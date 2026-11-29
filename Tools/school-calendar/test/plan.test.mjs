@@ -576,7 +576,7 @@ failsMain.forEach(f => console.log('  FAIL ' + f));
 const MUTANTS = [
   ['skip before closed', "  const closing = types.find((t) => t.noSchool);\n  if (closing) { out.why = \"closed:\" + closing.id; return out; }\n", ''],
   ['course pace ignored', "(pace[t.id] || t.pace || \"count\")", "(t.pace || \"count\")"],
-  ['rotation ignored', "&& out.letter !== course.meets", "&& false"],
+  ['rotation ignored', "&& out.letter !== cleanMeets(course.meets)", "&& false"],
   ['lost ignored', "if (lost) { out.why = \"lost:\" + lost.id; return out; }", ''],
   ['half not marked', "out.half = types.some(isHalfType);", ''],
   ['bump after its lesson', "      (before.get(l.id) || []).forEach((a) => slots.push({ kind: \"gap\", unitId: unitOf[l.id], adj: a, lessonId: l.id }));\n      slots.push({ kind: \"lesson\", unitId: unitOf[l.id], lesson: l });",

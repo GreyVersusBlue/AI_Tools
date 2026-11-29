@@ -583,7 +583,7 @@
       The cycle alternates on every school day (weekdays not tagged "No school" in a Day Type above) and skips
       weekends and no-school days entirely, so it stays correct across breaks. Pick a date you know for certain —
       today, or the first day of school. Once applied, every day on the calendar below shows its letter.
-      A school with more than two (A, B, C, D, or 1 to 6) types them in <em>Day letters</em>; courses and bell schedules set per letter still know only A and B.
+      A school with more than two (A, B, C, D, or 1 to 6) types them in <em>Day letters</em>; a course's <em>Meets on</em>, the bell schedule for each letter and <em>Split into</em> follow those letters. A course or schedule set for a letter you later take away is kept, and says so.
     </div>
   </div>
 
@@ -628,7 +628,7 @@
     </div>
     <details class="pace-help">
       <summary>Lesson naming convention &amp; how pacing works</summary>
-      <p>One lesson per line, named <code>U&lt;unit&gt;-&lt;lesson&gt;-&lt;A|B&gt;-&lt;Title&gt;</code>:</p>
+      <p>One lesson per line, named <code>U&lt;unit&gt;-&lt;lesson&gt;-&lt;A|B&gt;-&lt;Title&gt;</code> (the letter is one of your Day letters, A or B unless you set your own):</p>
       <ul>
         <li><code>U1-03-A-Urbanization &amp; Trade Networks</code> — Unit&nbsp;1, Lesson&nbsp;03, written for an A&nbsp;day.</li>
         <li><code>U2-BUF1-B-Buffer / Review Day</code> — buffer/review days use a token like <code>BUF1</code> instead of a number.</li>
@@ -648,10 +648,10 @@
       Tick <em>Buffer days take a lost day</em> and a day the course loses inside a unit (a closure, a day it didn't meet, a lesson that
       needed another day) uses up that unit's last buffer day instead, so the unit still ends when it was planned to; the table says how
       many were used. It is off unless you turn it on, so a lost day moves everything later and you decide.</p>
-      <p>An A/B course is one list of lessons for both letters. <em>Split into A and B</em> makes it two courses, one meeting on A days
+      <p>An A/B course is one list of lessons for both letters. <em>Split into A and B</em> (or into your own letters) makes it one course per letter, here A and B: one meeting on A days
       with the A lessons and one on B days with the B lessons, each with its own bumps, so a lesson that needs another day moves one
       track only. You see what would change first.</p>
-      <p>Each course is one prep's plan, with its own lessons, bumps and lost days; the calendar shows the course picked above. A course that meets on A days only counts A days as its class days. In a day's editor, <em>This lesson needs another day</em> puts an empty class day in front of that lesson and stays with it; <em>This class didn't meet</em> takes that date away from this course only (an assembly), whatever lesson was planned. When a change moves lessons, a bar at the top says what moved and offers Undo.</p>
+      <p>Each course is one prep's plan, with its own lessons, bumps and lost days; the calendar shows the course picked above. A course that meets on one letter only counts that letter's days as its class days. In a day's editor, <em>This lesson needs another day</em> puts an empty class day in front of that lesson and stays with it; <em>This class didn't meet</em> takes that date away from this course only (an assembly), whatever lesson was planned. When a change moves lessons, a bar at the top says what moved and offers Undo.</p>
       <p>Every other course's units show as thin coloured bands along the bottom of each day, one row a course in the order of the tabs, so you can see where your preps' units line up; hover a band for its course and unit, or open the day for every course's plan in words.</p>
       <p>Each course says how many class days it is behind its plan, or ahead of it, and why: the plan is the dates as they stood when you first gave the course its lessons or units, kept up to date while you are still planning and held fixed from its first class day, until you press <em>Make this the plan</em>. Behind is counted in that course's class days, so an A-day course is behind in A days.</p>
     </details>
@@ -721,7 +721,7 @@ import {
   diffPlacement, describeDiff, shortDate, PLACER_ALGO,
   newUnit, convertDatedUnits, unpinAfterFirst, unitProblemText,
   setBaseline, wantsBaseline, slip, describeSlip,
-  splitPreview, carryForward,
+  splitPreview, carryForward, cleanMeets, letterGone,
 } from './school-calendar/scv-plan.js';
 import { writeIcs, readIcs, planIcsImport, readTable } from './school-calendar/scv-ics.js';
 
@@ -1168,6 +1168,19 @@ function syncAbControls() {
   const labels = cycleLabels(ac);
   document.getElementById("abLabels").value = labels.join(", ");
   fillAnchorLetters(labels, ac.anchorLetter);
+}
+
+/** The "Meets on" choices follow the calendar's letters. A course whose letter the calendar does
+    not have (any more) keeps it, as one more choice that says so, so nothing is dropped. */
+function fillCourseMeets(course) {
+  const sel = document.getElementById("courseMeets");
+  const labels = cycleLabels(cal.abCycle);
+  const opt = (v, t) => { const o = document.createElement("option"); o.value = v; o.textContent = t; return o; };
+  const mine = cleanMeets(course.meets);
+  const opts = [opt("all", "Every school day"), ...labels.map(l => opt(l, l + " days"))];
+  if (mine !== "all" && !labels.includes(mine)) opts.push(opt(mine, mine + " days (not a day letter on this calendar)"));
+  sel.replaceChildren(...opts);
+  sel.value = mine;
 }
 
 /** The "…is a" choices follow the letters typed above; an unknown current letter falls to the first. */
@@ -1675,7 +1688,7 @@ function renderBell() {
       const b = ensureBell();
       b.schedules = b.schedules.filter(x => x !== s);
       if (b.regular === s.id) b.regular = null;
-      ["A", "B"].forEach(k => { if (b.letters[k] === s.id) b.letters[k] = null; });
+      Object.keys(b.letters).forEach(k => { if (b.letters[k] === s.id) b.letters[k] = null; });
       Object.keys(b.types).forEach(k => { if (b.types[k] === s.id) delete b.types[k]; });
       save(); renderBell();
       document.getElementById("btnAddBell").focus();
@@ -1738,9 +1751,14 @@ function renderBellAssign() {
   const b = cal.bell;
   const rows = [{ key: "regular", label: "An ordinary school day", none: "No bell schedule", get: () => b.regular, put: v => { ensureBell().regular = v; } }];
   if (cal.abCycle && cal.abCycle.enabled) {
-    ["A", "B"].forEach(k => rows.push({ key: "letter-" + k, label: k === "A" ? "An A day" : "A B day", none: "The ordinary day's",
+    const labels = cycleLabels(cal.abCycle);
+    labels.forEach(k => rows.push({ key: "letter-" + k, label: k === "A" ? "An A day" : k === "B" ? "A B day" : "A day lettered " + k, none: "The ordinary day's",
       get: () => b.letters && b.letters[k], put: v => { ensureBell().letters[k] = v; } }));
   }
+  // A schedule saved for a letter this calendar does not have (any more) stays, and says so.
+  const gone = !(cal.abCycle && cal.abCycle.enabled) ? [] : Object.keys(b.letters || {}).filter(k => b.letters[k] && !cycleLabels(cal.abCycle).includes(k));
+  gone.forEach(k => rows.push({ key: "letter-" + k, label: "A day lettered " + k + " (not a day letter on this calendar, kept)", none: "Remove it",
+    get: () => b.letters && b.letters[k], put: v => { ensureBell().letters[k] = v; } }));
   cal.dayTypes.filter(t => !t.noSchool).forEach(t => rows.push({ key: "type-" + t.id, label: `A day tagged "${t.label}"`, none: "No change",
     get: () => b.types && b.types[t.id], put: v => { const bb = ensureBell(); if (v) bb.types[t.id] = v; else delete bb.types[t.id]; } }));
   rows.forEach(r => {
@@ -2121,14 +2139,19 @@ function renderPacing() {
   document.getElementById("courseFields").hidden = !course;
   if (course) {
     document.getElementById("courseName").value = course.name;
-    document.getElementById("courseMeets").value = course.meets;
+    fillCourseMeets(course);
     document.getElementById("courseAbsorb").checked = !!course.absorb;
   }
   const letters = course ? new Set(course.lessons.map(l => l.letter)) : new Set();
-  document.getElementById("btnCourseSplit").hidden = !course || readOnly || course.meets !== "all" || !(letters.has("A") && letters.has("B"));
+  const cycleLetters = cycleLabels(cal.abCycle);
+  const splitInto = cycleLetters.filter(l => letters.has(l));
+  const splitBtn = document.getElementById("btnCourseSplit");
+  splitBtn.hidden = !course || readOnly || course.meets !== "all" || splitInto.length < 2;
+  splitBtn.textContent = "Split into " + (splitInto.length === 2 ? splitInto.join(" and ") : splitInto.length ? splitInto.join(", ") : "A and B") + "…";
   renderSplitPreview(false);
   const probs = [];
   if (course && placement.problems.some(x => x.code === "no-rotation")) probs.push(`${course.name} meets on ${course.meets} days, but the A/B Day Cycle is off, so it is paced on every school day. Turn the cycle on above.`);
+  if (course && placement.problems.some(x => x.code === "letter-gone")) probs.push(`${course.name} meets on ${course.meets} days, but this calendar's day letters are ${cycleLetters.join(", ")}, so it has no class days. The course is kept as it is: change its day, or add ${course.meets} to the Day letters above.`);
   if (course && placement.problems.some(x => x.code === "no-class-days")) probs.push(`${course.name} has no class days between its start date and the year's last day.`);
   document.getElementById("courseProblems").textContent = probs.join("\n");
   renderSlip(courses, course, readOnly);
@@ -2439,15 +2462,15 @@ function renderSplitPreview(open) {
   const box = document.createElement("div");
   box.className = "plan-preview"; box.id = "splitBox";
   box.setAttribute("role", "region"); box.setAttribute("aria-labelledby", "splitTitle");
-  const h = document.createElement("h3"); h.id = "splitTitle"; h.textContent = "Split " + course.name + " into A and B"; box.appendChild(h);
+  const h = document.createElement("h3"); h.id = "splitTitle"; const into = cycleLabels(cal.abCycle).filter(l => course.lessons.some(x => x.letter === l));
+  h.textContent = "Split " + course.name + " into " + (into.length === 2 ? into.join(" and ") : into.join(", ")); box.appendChild(h);
   const cycle = !!(cal.abCycle && cal.abCycle.enabled);
   const p = document.createElement("p");
-  if (sp.refused) p.textContent = "This course cannot be split: " + (sp.refused === "one-letter" ? "all of its lessons are for one letter." : sp.refused === "no-lessons" ? "it has no lessons." : "it already meets on one letter.");
+  if (sp.refused) p.textContent = "This course cannot be split: " + (sp.refused === "one-letter" ? "all of its lessons are for one letter." : sp.refused === "unknown-letter" ? `a lesson is coded ${sp.unknown.join(", ")}, which is not a day letter on this calendar (${cycleLabels(cal.abCycle).join(", ")}). Nothing is split, so no lesson is lost; change the Day letters above or the lesson codes.` : sp.refused === "no-lessons" ? "it has no lessons." : "it already meets on one letter.");
   else if (!cycle) p.textContent = "Turn the A/B Day Cycle on above first: without it there are no A days and B days to split the course across.";
   else {
-    const [a, b] = sp.courses;
     const bumps = c => c.adjustments.length ? ", " + c.adjustments.length + (c.adjustments.length === 1 ? " bump" : " bumps") : "";
-    p.textContent = `“${a.name}” meets on A days with ${a.lessons.length} lessons${bumps(a)}; “${b.name}” meets on B days with ${b.lessons.length} lessons${bumps(b)}. ` +
+    p.textContent = sp.courses.map(c => `“${c.name}” meets on ${c.meets} days with ${c.lessons.length} lessons${bumps(c)}`).join("; ") + ". " +
       `Days this course didn't meet go with both, and each starts again at 0 days behind. ` +
       (sp.text ? "Splitting " + sp.text.charAt(0).toLowerCase() + sp.text.slice(1) : "No lesson changes date.") +
       (sp.orphans.length ? ` ${sp.orphans.length === 1 ? "One bump" : sp.orphans.length + " bumps"} no longer matching a lesson ${sp.orphans.length === 1 ? "is" : "are"} left out.` : "");
@@ -2464,7 +2487,7 @@ function renderSplitPreview(open) {
     cal.plan.courses.splice(i, 1, ...fresh.courses);
     cal.plan.active = fresh.courses[0].id;
     renderSplitPreview(false);
-    save("Splitting " + c.name + " into A and B", "Split “" + c.name + "” into “" + fresh.courses[0].name + "” and “" + fresh.courses[1].name + "”." + (fresh.text ? " " + fresh.text : " No lesson changed date."));
+    save("Splitting " + c.name + " into " + fresh.courses.map(x => x.meets).join(", "), "Split “" + c.name + "” into " + fresh.courses.map(x => "“" + x.name + "”").join(", ") + "." + (fresh.text ? " " + fresh.text : " No lesson changed date."));
     render();
   });
   const cancel = document.createElement("button"); cancel.type = "button"; cancel.className = "small"; cancel.textContent = "Cancel";
@@ -2489,7 +2512,7 @@ document.getElementById("courseName").addEventListener("change", e => {
 });
 document.getElementById("courseMeets").addEventListener("change", e => {
   const c = activeCourse(); if (!c) return;
-  c.meets = e.target.value === "A" || e.target.value === "B" ? e.target.value : "all";
+  c.meets = cleanMeets(e.target.value);
   save(c.name + " now meets on " + (c.meets === "all" ? "every school day" : c.meets + " days")); render();
 });
 document.getElementById("btnCourseDelete").addEventListener("click", () => {
@@ -2501,7 +2524,7 @@ document.getElementById("btnCourseDelete").addEventListener("click", () => {
 });
 
 document.getElementById("btnPacePreview").addEventListener("click", () => {
-  const { lessons, errors } = parseLessonList(document.getElementById("paceInput").value);
+  const { lessons, errors } = parseLessonList(document.getElementById("paceInput").value, cycleLabels(cal.abCycle));
   const errEl = document.getElementById("paceErrors");
   const lines = [];
   if (lessons.length) lines.push(`${lessons.length} lesson${lessons.length === 1 ? "" : "s"} parsed OK.`);
@@ -2520,7 +2543,7 @@ document.getElementById("btnMakePlan").addEventListener("click", () => {
 });
 
 document.getElementById("btnPaceDistribute").addEventListener("click", () => {
-  const { lessons, errors } = parseLessonList(document.getElementById("paceInput").value);
+  const { lessons, errors } = parseLessonList(document.getElementById("paceInput").value, cycleLabels(cal.abCycle));
   if (!lessons.length) { alert("Paste at least one lesson code first (one per line — open the naming-convention help above for the format)."); return; }
   if (errors.length && !confirm(`${errors.length} line(s) don't match the naming convention and will be skipped:\n\n` +
     errors.slice(0, 5).map(e => `line ${e.line}: ${e.text}`).join("\n") + (errors.length > 5 ? "\n…" : "") + "\n\nContinue with the rest?")) return;
@@ -2591,7 +2614,7 @@ document.getElementById("filePaceXlsx").addEventListener("change", async e => {
       if (!sheetName) { alert("No sheet with that number."); return; }
     }
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, raw: true });
-    const { lessonRows, dayTags, errors } = parsePacingRows(rows);
+    const { lessonRows, dayTags, errors } = parsePacingRows(rows, cycleLabels(cal.abCycle));
     if (!lessonRows.length && !dayTags.length) {
       alert("No pacing rows found. Expected columns: A = date, B = lesson code, C = school notes.");
       return;

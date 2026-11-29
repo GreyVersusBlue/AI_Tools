@@ -71,7 +71,8 @@ function countEligibleFromUntil(cal, aISO, bISO) {
 }
 
 /** The cycle's letters: `abCycle.labels` when it is a usable list (2 to 8 distinct strings of
-    1 to 3 characters, trimmed), else ["A", "B"]. A record with no field is exactly the old
+    1 to 3 characters, trimmed, none of them "all", which a course's `meets` uses for every day),
+    else ["A", "B"]. A record with no field is exactly the old
     two-letter cycle. */
 export const DEFAULT_LABELS = ["A", "B"];
 export const MAX_LABELS = 8;
@@ -81,7 +82,7 @@ export function cycleLabels(ac) {
   const out = [];
   for (const v of raw) {
     const t = typeof v === "string" ? v.trim() : "";
-    if (!t || t.length > 3 || out.includes(t)) return DEFAULT_LABELS.slice();
+    if (!t || t.length > 3 || t === "all" || out.includes(t)) return DEFAULT_LABELS.slice();
     out.push(t);
   }
   return out;

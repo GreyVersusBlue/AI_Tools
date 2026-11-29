@@ -11,7 +11,7 @@
 // shows the seed and saves it over the calendar; one that meets an unknown field saves
 // it back):
 //   cal.plan = { v: 1, active: courseId|null, algo: 1, courses: [Course] }
-//   Course   = { id, name, color, meets: 'all'|'A'|'B', start: ISO|null,
+//   Course   = { id, name, color, meets: 'all'|<a cycle letter, 'A' or 'B' unless the calendar names its own>, start: ISO|null,
 //                pace: { [dayTypeId]: 'count'|'skip' }, lost: [{ id, date, reason }],
 //                units: [Unit], lessons: [Lesson], adjustments: [Adjustment], baseline }
 //   Lesson and Adjustment are scv-pacing.js's shapes plus `on`, the date last stamped.
@@ -38,7 +38,7 @@
 // new-year carry (increment 4).
 
 import { emptyPacing, unitInstructionalStats } from "./scv-pacing.js";
-import { abLetters } from "./scv-weeks.js";
+import { abLetters, cycleLabels } from "./scv-weeks.js";
 
 export const PLAN_VERSION = 1;
 export const PLACER_ALGO = 1;
@@ -72,6 +72,21 @@ export function emptyPlan() {
   return { v: PLAN_VERSION, active: null, algo: PLACER_ALGO, courses: [] };
 }
 
+/** A course's `meets`: 'all' or one cycle letter (1 to 3 characters, trimmed). What is not a
+    letter is 'all', as before. A letter the calendar does not have (any more) is kept as it
+    is: the course then meets on no day, and the page says so (letterGone). */
+export function cleanMeets(v) {
+  if (typeof v !== "string") return "all";
+  const t = v.trim();
+  return t && t.length <= 3 && t !== "all" ? t : "all";
+}
+
+/** True when `course` meets on one letter and the calendar's cycle has no such letter. */
+export function letterGone(cal, course) {
+  const m = cleanMeets(course && course.meets);
+  return m !== "all" && !cycleLabels(cal && cal.abCycle).includes(m);
+}
+
 /** A new course. `opts.id` names it; otherwise the next free `course_<n>` among
     `opts.taken`. Every field the design names is present. */
 export function newCourse(name, opts = {}) {
@@ -79,7 +94,7 @@ export function newCourse(name, opts = {}) {
     id: opts.id || nextId("course_", opts.taken || []),
     name: String(name || "Course").slice(0, 80),
     color: opts.color || null,
-    meets: opts.meets === "A" || opts.meets === "B" ? opts.meets : "all",
+    meets: cleanMeets(opts.meets),
     start: opts.start || null,
     pace: {},
     lost: [],
@@ -106,7 +121,7 @@ function normalCourse(c) {
   const out = { ...newCourse(c.name, { id: c.id }), ...c };
   ["lost", "units", "lessons", "adjustments"].forEach((k) => { if (!Array.isArray(out[k])) out[k] = []; });
   if (!isObj(out.pace)) out.pace = {};
-  if (out.meets !== "A" && out.meets !== "B") out.meets = "all";
+  out.meets = cleanMeets(out.meets);
   return out;
 }
 
@@ -187,7 +202,7 @@ export function courseRange(cal, course) {
 /** Whether `course` meets on `date`: { meets, why, half, letter }. `why` names the first
     test that fails, in this order: 'outside' (before the course starts or after the
     year ends), 'weekend', 'closed:<typeId>' (a "No school" type), 'skip:<typeId>' (a type
-    paced as skip for this course), 'rotation' (an A or B course on the other letter's
+    paced as skip for this course), 'rotation' (a course on one letter, on another letter's
     day; with the cycle off the course meets every day and placeCourse reports
     'no-rotation'), 'lost:<id>' (a date this course did not meet). A closing type wins
     over a skipping one, and both over a counting one. A half day is a whole class day,
@@ -204,7 +219,7 @@ export function dayValue(cal, course, date, letters) {
   const pace = isObj(course.pace) ? course.pace : {};
   const skipping = types.find((t) => (pace[t.id] || t.pace || "count") === "skip");
   if (skipping) { out.why = "skip:" + skipping.id; return out; }
-  if ((course.meets === "A" || course.meets === "B") && cycleOn(cal) && out.letter !== course.meets) {
+  if (cleanMeets(course.meets) !== "all" && cycleOn(cal) && out.letter !== cleanMeets(course.meets)) {
     out.why = "rotation"; return out;
   }
   const lost = (course.lost || []).find((x) => x && x.date === date);
@@ -429,7 +444,8 @@ export function placeCourse(cal, course0, letters) {
     slots: {}, byDate: {}, dateByLessonId: {}, vacated: {}, adjDates: {},
     units: [], overflow: [], orphanedAdjustmentIds: [], problems: [], order: [],
   };
-  if ((course.meets === "A" || course.meets === "B") && !cycleOn(cal)) out.problems.push({ code: "no-rotation", unitId: null, detail: course.meets });
+  if (course.meets !== "all" && !cycleOn(cal)) out.problems.push({ code: "no-rotation", unitId: null, detail: course.meets });
+  else if (course.meets !== "all" && letterGone(cal, course)) out.problems.push({ code: "letter-gone", unitId: null, detail: course.meets });
   const { slots, orphans } = slotsOf(course);
   out.orphanedAdjustmentIds = orphans;
   const stats = {}, unitById = {};
@@ -553,28 +569,34 @@ export function unpinAfterFirst(course) {
 
 /* --- the A/B split and the new year (increment 4) ----------------------------- */
 
-/** "Split into A and B" (P9-7: an A/B course stays one list until the teacher asks): two
-    new courses from one in lesson mode, `meets: 'A'` with the A lessons and `'B'` with the
-    B ones, each keeping its lessons' ids, the bumps anchored to them, the course's start,
+/** "Split into A and B" (P9-7: an A/B course stays one list until the teacher asks): new
+    courses from one in lesson mode, one for each letter its lessons use, in the calendar's
+    order (`opts.labels`, the cycle's letters; A and B when not given): `meets: 'A'` with the
+    A lessons and `'B'` with the B ones, each keeping its lessons' ids, the bumps anchored to them, the course's start,
     pace, lost dates and absorb setting, and its units' names, colours, pins and flex by
     code (syncUnits). Neither has a baseline or a unit's stamped dates: the page sets each
-    from its placement at the commit, so behind restarts at 0 for both. Returns { courses: [a, b], refused } where
-    `refused` is 'no-lessons', 'one-letter' (every lesson has the same letter) or
-    'already-split' (the course meets on one letter already), and `orphans`, the ids of
+    from its placement at the commit, so behind restarts at 0 for each. Returns { courses, refused } where
+    `refused` is 'no-lessons', 'one-letter' (every lesson has the same letter),
+    'unknown-letter' (a lesson has a letter the calendar does not have, named in `unknown`: nothing
+    is split, so no lesson is lost) or 'already-split' (the course meets on one letter already), and `orphans`, the ids of
     bumps whose lesson is gone, which neither half keeps. `opts.taken` names the ids in use;
     the A half takes the course's own id, so the active course stays active. */
 export function splitByLetter(course0, opts = {}) {
   const course = normalCourse(course0);
-  const out = { courses: [], refused: null, orphans: [] };
+  const out = { courses: [], refused: null, orphans: [], unknown: [] };
+  const labels = Array.isArray(opts.labels) && opts.labels.length ? opts.labels : ["A", "B"];
   if (course.meets !== "all") { out.refused = "already-split"; return out; }
   if (!course.lessons.length) { out.refused = "no-lessons"; return out; }
   const letters = new Set(course.lessons.map((l) => l.letter));
-  if (!(letters.has("A") && letters.has("B"))) { out.refused = "one-letter"; return out; }
+  out.unknown = [...letters].filter((x) => !labels.includes(x));
+  if (out.unknown.length) { out.refused = "unknown-letter"; return out; }
+  const used = labels.filter((x) => letters.has(x));
+  if (used.length < 2) { out.refused = "one-letter"; return out; }
   const ids = new Set(course.lessons.map((l) => l.id));
   out.orphans = course.adjustments.filter((a) => !ids.has(a.beforeLessonId)).map((a) => a.id);
   const taken = [...(opts.taken || []), course.id];
-  ["A", "B"].forEach((L) => {
-    const id = L === "A" ? course.id : nextId("course_", taken);
+  used.forEach((L, k) => {
+    const id = k === 0 ? course.id : nextId("course_", taken);
     taken.push(id);
     const c = clone(course);
     c.id = id;
@@ -599,7 +621,7 @@ export function splitByLetter(course0, opts = {}) {
     halves' merged, by lesson id; with no bumps on an alternating list the halves place
     every lesson where it was (the suite holds that on the seed). */
 export function splitPreview(cal, course, opts = {}) {
-  const r = splitByLetter(course, opts);
+  const r = splitByLetter(course, { ...opts, labels: cycleLabels(cal && cal.abCycle) });
   if (r.refused) return { ...r, diff: null, text: "" };
   const L = abLetters(cal);
   const before = placeCourse(cal, course, L);
@@ -832,7 +854,7 @@ export function whyWords(cal, course, why) {
   if (kind === "closed") return type ? type.label : "No school";
   if (kind === "skip") return (type ? type.label : "A day type") + ", not counted";
   if (kind === "lost") { const x = (course.lost || []).find((l) => l.id === id); return (x && x.reason) || "class didn't meet"; }
-  if (kind === "rotation") return "the other letter's day";
+  if (kind === "rotation") return "another letter's day";
   if (kind === "outside") return "outside the course's dates";
   return w;
 }

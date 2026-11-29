@@ -19,29 +19,42 @@
 // hyphen and may itself contain hyphens.
 
 export const LESSON_CODE_RE = /^U(\d+)-([A-Za-z0-9]+)-([AaBb])-(.+)$/;
+// The same code for a school that names its own cycle letters (up to three characters each).
+const LESSON_CODE_ANY_RE = /^U(\d+)-([A-Za-z0-9]+)-([A-Za-z0-9]{1,3})-(.+)$/;
 
 /** Parse one lesson code. Returns null when the string doesn't follow the
-    convention (the caller decides whether that's an error or a blank). */
-export function parseLessonCode(str) {
+    convention (the caller decides whether that's an error or a blank).
+    `labels` (optional) is the calendar's cycle letters: the letter must be one of them, in
+    its spelling (a different case matches); without it the letter is A or B, as always. */
+export function parseLessonCode(str, labels) {
   const raw = String(str || "").trim();
-  const m = LESSON_CODE_RE.exec(raw);
+  if (!Array.isArray(labels)) {
+    const m = LESSON_CODE_RE.exec(raw);
+    if (!m) return null;
+    return { raw, unit: m[1], num: m[2], letter: m[3].toUpperCase(), title: m[4].trim() };
+  }
+  const m = LESSON_CODE_ANY_RE.exec(raw);
   if (!m) return null;
-  return { raw, unit: m[1], num: m[2], letter: m[3].toUpperCase(), title: m[4].trim() };
+  const letter = labels.includes(m[3]) ? m[3] : labels.find((l) => String(l).toUpperCase() === m[3].toUpperCase());
+  if (letter === undefined) return null;
+  return { raw, unit: m[1], num: m[2], letter, title: m[4].trim() };
 }
 
 /** Parse a pasted list, one code per line. Blank lines are skipped; every
     non-blank line must parse. Line numbers in errors are 1-based. */
-export function parseLessonList(text) {
+export function parseLessonList(text, labels) {
+  const withLabels = Array.isArray(labels) && labels.length;
+  const shape = withLabels ? labels.join("|") : "A|B";
   const lessons = [];
   const errors = [];
   String(text || "").split(/\r\n|\n|\r/).forEach((line, i) => {
     const trimmed = line.trim();
     if (!trimmed) return;
-    const parsed = parseLessonCode(trimmed);
+    const parsed = parseLessonCode(trimmed, withLabels ? labels : undefined);
     if (parsed) {
       lessons.push({ id: "les_" + (lessons.length + 1), ...parsed });
     } else {
-      errors.push({ line: i + 1, text: trimmed, message: "doesn't match U<unit>-<lesson>-<A|B>-<Title>" });
+      errors.push({ line: i + 1, text: trimmed, message: "doesn't match U<unit>-<lesson>-<" + shape + ">-<Title>" });
     }
   });
   return { lessons, errors };
@@ -194,13 +207,14 @@ function cellToISO(a) {
 
 /**
  * Parse the 3-column county sheet (A=date, B=lesson code, C=school note).
+ * `labels` (optional) are the calendar's cycle letters, as for parseLessonCode.
  * Returns { lessonRows, dayTags, errors }:
  *   lessonRows — [{date, lesson}] sorted by date (lesson = parsed code)
  *   dayTags    — [{date, kind, label}] for every noted day (kind from
  *                classifySchoolNote; "info" rows keep just the label)
  *   errors     — [{row, message}] (1-based, header row included in count)
  */
-export function parsePacingRows(rows) {
+export function parsePacingRows(rows, labels) {
   const lessonRows = [];
   const dayTags = [];
   const errors = [];
@@ -213,7 +227,7 @@ export function parsePacingRows(rows) {
     const codeStr = String(b || "").trim();
     let lesson = null;
     if (codeStr) {
-      lesson = parseLessonCode(codeStr);
+      lesson = parseLessonCode(codeStr, Array.isArray(labels) ? labels : undefined);
       if (!lesson) errors.push({ row: idx + 1, message: `unreadable lesson code: "${codeStr}"` });
     }
     if (lesson) lessonRows.push({ date, lesson });

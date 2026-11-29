@@ -34,13 +34,14 @@ const plain = (d) => !(SEED.days[d]?.types || []).length;
 const P = (label, start, end) => ({ label, start, end });
 // school day k from the anchor, picked so that none is tagged (no half day), so the words are the letter alone
 const pick = (mod) => SCHOOL.slice(4).find((d, i) => plain(d) && (i + 4) % 4 === mod);
-const calendar = (extra) => {
+const calendar = (extra, letters) => {
   const cal = seedCalendar2026();
   cal.abCycle = { enabled: true, anchorDate: SCHOOL[0], anchorLetter: 'A', ...extra };
   cal.bell = { v: 1, schedules: [
     { id: 'reg', name: 'Regular', periods: [P('Period 1', '07:30', '08:20'), P('Period 2', '08:25', '09:15')] },
     { id: 'sa', name: 'Long A', periods: [P('Block 1', '07:30', '09:00')] },
-  ], regular: 'reg', letters: { A: 'sa', B: null }, types: {} };
+    { id: 'sc', name: 'Long C', periods: [P('Core 1', '07:30', '09:00')] },
+  ], regular: 'reg', letters: letters || { A: 'sa', B: null }, types: {} };
   return JSON.stringify(cal);
 };
 const at = (date, hm) => new Date(`${date}T${hm}:00`);
@@ -82,6 +83,24 @@ ok(C_DAY && D_DAY && A_DAY && B_DAY, 'the seed has plain days for every place in
   const a = await open(at(A_DAY, '08:30'), cal), b = await open(at(B_DAY, '08:30'), cal);
   eq([await text(a, '#nowDay'), await text(b, '#nowDay')], ['A day', 'B day'], 'older: a record with no labels still reads A and B');
   eq(a.__errs.concat(b.__errs), [], 'older: no page error');
+  for (const x of [a, b]) await x.context().close();
+}
+{
+  // a schedule set for C (AI-89): a C day uses it, the others fall back as before
+  const cal = calendar({ labels: ['A', 'B', 'C', 'D'] }, { A: 'sa', B: null, C: 'sc', D: null });
+  for (const [day, want, bell] of [[C_DAY, 'C day', 'Core 1'], [D_DAY, 'D day', 'Period 2'], [A_DAY, 'A day', 'Block 1']]) {
+    const p = await open(at(day, '08:30'), cal);
+    eq([await text(p, '#nowDay'), await text(p, '#nowPeriod')], [want, bell], `bell: ${want} uses ${bell}`);
+    eq(await raw(p), cal, 'bell: 010 does not write the calendar');
+    eq(p.__errs, [], 'bell: no page error');
+    await p.context().close();
+  }
+  // orphan: the calendar has no C any more; the C schedule stays in the record and nothing breaks
+  const orphan = calendar({}, { A: 'sa', B: null, C: 'sc' });
+  const a = await open(at(A_DAY, '08:30'), orphan), b = await open(at(B_DAY, '08:30'), orphan);
+  eq([await text(a, '#nowDay'), await text(a, '#nowPeriod'), await text(b, '#nowDay'), await text(b, '#nowPeriod')], ['A day', 'Block 1', 'B day', 'Period 2'], 'orphan: an A/B calendar with a C schedule reads as before');
+  eq([await raw(a), await raw(b)], [orphan, orphan], 'orphan: the record, C schedule included, is untouched');
+  eq(a.__errs.concat(b.__errs), [], 'orphan: no page error');
   for (const x of [a, b]) await x.context().close();
 }
 for (const bad of [['A'], 7, ['A', 'A'], 'AB']) {
