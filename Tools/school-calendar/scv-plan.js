@@ -11,7 +11,7 @@
 // shows the seed and saves it over the calendar; one that meets an unknown field saves
 // it back):
 //   cal.plan = { v: 1, active: courseId|null, algo: 1, courses: [Course] }
-//   Course   = { id, name, color, meets: 'all'|<a cycle letter, 'A' or 'B' unless the calendar names its own>, start: ISO|null,
+//   Course   = { id, name, color, meets: 'all'|'A'|'B', meetsLetter?: <another cycle letter, with meets 'all'; read through meetsOf()>, start: ISO|null,
 //                pace: { [dayTypeId]: 'count'|'skip' }, lost: [{ id, date, reason }],
 //                units: [Unit], lessons: [Lesson], adjustments: [Adjustment], baseline }
 //   Lesson and Adjustment are scv-pacing.js's shapes plus `on`, the date last stamped.
@@ -72,29 +72,53 @@ export function emptyPlan() {
   return { v: PLAN_VERSION, active: null, algo: PLACER_ALGO, courses: [] };
 }
 
-/** A course's `meets`: 'all' or one cycle letter (1 to 3 characters, trimmed). What is not a
-    letter is 'all', as before. A letter the calendar does not have (any more) is kept as it
-    is: the course then meets on no day, and the page says so (letterGone). */
+/** A `meets` value: 'all' or one cycle letter (1 to 3 characters, trimmed). Anything else is
+    'all', as before; text of 1 to 3 characters is read as a letter, since the calendar's own
+    letters are free text. A letter the calendar does not have (any more) is kept as it is: the
+    course then meets on no day, and the page says so (letterGone). */
 export function cleanMeets(v) {
   if (typeof v !== "string") return "all";
   const t = v.trim();
   return t && t.length <= 3 && t !== "all" ? t : "all";
 }
 
+/** The ONE reader of a course's meeting day: 'all' or a cycle letter. A page from before
+    letters wrote `meets` as 'all', 'A' or 'B' only and turns any other value into 'all' on
+    save, so a letter other than A or B is stored as `meets: 'all'` plus `meetsLetter`, which
+    an older page carries through untouched (it spreads what it does not know). `meetsLetter`
+    counts only while `meets` is 'all', so an older page that picks A or B afterwards wins.
+    A record a v611 page wrote with the letter in `meets` itself reads the same. */
+export function meetsOf(course) {
+  const m = cleanMeets(course && course.meets);
+  if (m !== "all") return m;
+  const x = course && course.meetsLetter;
+  return typeof x === "string" ? cleanMeets(x) : "all";
+}
+
+/** The ONE writer: sets `course.meets` (and `meetsLetter`) to `v`. 'all', 'A' and 'B' are
+    written exactly as before, and the extra field is removed; any other letter is
+    `meets: 'all'` and `meetsLetter: <letter>`. Returns the course. */
+export function setMeets(course, v) {
+  const m = cleanMeets(v);
+  if (m === "all" || m === "A" || m === "B") { course.meets = m; delete course.meetsLetter; }
+  else { course.meets = "all"; course.meetsLetter = m; }
+  return course;
+}
+
 /** True when `course` meets on one letter and the calendar's cycle has no such letter. */
 export function letterGone(cal, course) {
-  const m = cleanMeets(course && course.meets);
+  const m = meetsOf(course);
   return m !== "all" && !cycleLabels(cal && cal.abCycle).includes(m);
 }
 
 /** A new course. `opts.id` names it; otherwise the next free `course_<n>` among
     `opts.taken`. Every field the design names is present. */
 export function newCourse(name, opts = {}) {
-  return {
+  return setMeets({
     id: opts.id || nextId("course_", opts.taken || []),
     name: String(name || "Course").slice(0, 80),
     color: opts.color || null,
-    meets: cleanMeets(opts.meets),
+    meets: "all",
     start: opts.start || null,
     pace: {},
     lost: [],
@@ -103,7 +127,7 @@ export function newCourse(name, opts = {}) {
     adjustments: [],
     baseline: null,
     absorb: false,
-  };
+  }, opts.meets);
 }
 
 /** A typed unit (a course with no lessons). */
@@ -121,7 +145,7 @@ function normalCourse(c) {
   const out = { ...newCourse(c.name, { id: c.id }), ...c };
   ["lost", "units", "lessons", "adjustments"].forEach((k) => { if (!Array.isArray(out[k])) out[k] = []; });
   if (!isObj(out.pace)) out.pace = {};
-  out.meets = cleanMeets(out.meets);
+  setMeets(out, meetsOf(out));
   return out;
 }
 
@@ -219,7 +243,7 @@ export function dayValue(cal, course, date, letters) {
   const pace = isObj(course.pace) ? course.pace : {};
   const skipping = types.find((t) => (pace[t.id] || t.pace || "count") === "skip");
   if (skipping) { out.why = "skip:" + skipping.id; return out; }
-  if (cleanMeets(course.meets) !== "all" && cycleOn(cal) && out.letter !== cleanMeets(course.meets)) {
+  if (meetsOf(course) !== "all" && cycleOn(cal) && out.letter !== meetsOf(course)) {
     out.why = "rotation"; return out;
   }
   const lost = (course.lost || []).find((x) => x && x.date === date);
@@ -444,8 +468,9 @@ export function placeCourse(cal, course0, letters) {
     slots: {}, byDate: {}, dateByLessonId: {}, vacated: {}, adjDates: {},
     units: [], overflow: [], orphanedAdjustmentIds: [], problems: [], order: [],
   };
-  if (course.meets !== "all" && !cycleOn(cal)) out.problems.push({ code: "no-rotation", unitId: null, detail: course.meets });
-  else if (course.meets !== "all" && letterGone(cal, course)) out.problems.push({ code: "letter-gone", unitId: null, detail: course.meets });
+  const meets = meetsOf(course);
+  if (meets !== "all" && !cycleOn(cal)) out.problems.push({ code: "no-rotation", unitId: null, detail: meets });
+  else if (meets !== "all" && letterGone(cal, course)) out.problems.push({ code: "letter-gone", unitId: null, detail: meets });
   const { slots, orphans } = slotsOf(course);
   out.orphanedAdjustmentIds = orphans;
   const stats = {}, unitById = {};
@@ -585,7 +610,7 @@ export function splitByLetter(course0, opts = {}) {
   const course = normalCourse(course0);
   const out = { courses: [], refused: null, orphans: [], unknown: [] };
   const labels = Array.isArray(opts.labels) && opts.labels.length ? opts.labels : ["A", "B"];
-  if (course.meets !== "all") { out.refused = "already-split"; return out; }
+  if (meetsOf(course) !== "all") { out.refused = "already-split"; return out; }
   if (!course.lessons.length) { out.refused = "no-lessons"; return out; }
   const letters = new Set(course.lessons.map((l) => l.letter));
   out.unknown = [...letters].filter((x) => !labels.includes(x));
@@ -601,7 +626,7 @@ export function splitByLetter(course0, opts = {}) {
     const c = clone(course);
     c.id = id;
     c.name = (course.name + " (" + L + ")").slice(0, 80);
-    c.meets = L;
+    setMeets(c, L);
     c.baseline = null;
     c.lessons = c.lessons.filter((l) => l.letter === L);
     const mine = new Set(c.lessons.map((l) => l.id));
@@ -650,7 +675,7 @@ export function carryForward(plan0) {
     if (c.baseline) dropped.baselines++;
     if (c.start) dropped.starts++;
     c.units.forEach((u) => { if (u.pin) dropped.pins++; });
-    const n = newCourse(c.name, { id: c.id, color: c.color, meets: c.meets });
+    const n = newCourse(c.name, { id: c.id, color: c.color, meets: meetsOf(c) });
     n.pace = clone(c.pace);
     n.absorb = !!c.absorb;
     n.lessons = c.lessons.map((l) => { const x = { ...l }; delete x.on; return x; });

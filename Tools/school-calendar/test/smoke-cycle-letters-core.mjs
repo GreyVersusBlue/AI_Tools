@@ -22,11 +22,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { seedCalendar2026 } from '../scv-seed.js';
 import { abLetters, cycleLabels, parseLabels } from '../scv-weeks.js';
 import * as M from '../scv-plan.js';
 import { parseLessonCode, parseLessonList } from '../scv-pacing.js';
+import * as OLDPAGE from './_old-normal-course.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ctx = { window: {} };
@@ -61,8 +62,8 @@ const course = (meets, extra = {}) => ({ ...M.newCourse('Course', { id: 'c1', me
   eq(M.cleanMeets('B'), 'B', 'older: meets B reads B');
   eq(M.cleanMeets('all'), 'all', 'older: meets all reads all');
   eq([M.cleanMeets(undefined), M.cleanMeets(null), M.cleanMeets(3), M.cleanMeets(''), M.cleanMeets('toolong'), M.cleanMeets(' C ')], ['all', 'all', 'all', 'all', 'all', 'C'], 'shape: junk is all, a spaced letter is trimmed');
-  eq(M.newCourse('x', { meets: 'C' }).meets, 'C', 'meets: newCourse keeps a letter');
-  eq(M.newCourse('x', { meets: 'zzzz' }).meets, 'all', 'shape: newCourse refuses a long word');
+  eq(M.meetsOf(M.newCourse('x', { meets: 'C' })), 'C', 'meets: newCourse keeps a letter');
+  eq(M.meetsOf(M.newCourse('x', { meets: 'zzzz' })), 'all', 'shape: newCourse refuses a long word');
 
   // orphan: the calendar has A, B only, the course is on C
   const orphan = course('C');
@@ -70,8 +71,8 @@ const course = (meets, extra = {}) => ({ ...M.newCourse('Course', { id: 'c1', me
   ok(M.letterGone(OLD, orphan) && !M.letterGone(ABCD, orphan) && !M.letterGone(OLD, course('B')) && !M.letterGone(OLD, course('all')), 'orphan: letterGone says only a letter the calendar lacks');
   const p = M.placeCourse(OLD, orphan);
   ok(p.problems.some((x) => x.code === 'letter-gone' && x.detail === 'C'), 'orphan: placeCourse names letter-gone');
-  eq(orphan.meets, 'C', 'orphan: the record is kept as it is');
-  eq(M.readPlan({ ...OLD, plan: { v: M.PLAN_VERSION, active: 'c1', algo: M.PLACER_ALGO, courses: [orphan] } }).plan.courses[0].meets, 'C', 'orphan: a stored plan keeps the letter through readPlan');
+  eq(M.meetsOf(orphan), 'C', 'orphan: the record is kept as it is');
+  eq(M.readPlan({ ...OLD, plan: { v: M.PLAN_VERSION, active: 'c1', algo: M.PLACER_ALGO, courses: [orphan] } }).plan.courses.map(M.meetsOf)[0], 'C', 'orphan: a stored plan keeps the letter through readPlan');
   const off = M.placeCourse(OFF, course('C'));
   ok(off.problems.some((x) => x.code === 'no-rotation') && !off.problems.some((x) => x.code === 'letter-gone'), 'orphan: with the cycle off it is no-rotation, as for A and B');
   ok(!M.placeCourse(ABCD, course('C')).problems.some((x) => x.code === 'letter-gone'), 'meets: a C course on an A-B-C-D calendar has no letter problem');
@@ -122,17 +123,17 @@ const course = (meets, extra = {}) => ({ ...M.newCourse('Course', { id: 'c1', me
   const mk = (codes) => ({ ...course('all'), lessons: parseLessonList(codes.join('\n'), ['A', 'B', 'C', 'D']).lessons });
   const four = mk(['U1-01-A-a', 'U1-02-B-b', 'U1-03-C-c', 'U1-04-D-d', 'U1-05-A-e', 'U1-06-B-f']);
   const r = M.splitByLetter(four, { labels: ['A', 'B', 'C', 'D'], taken: [] });
-  eq(r.courses.map((c) => c.meets), ['A', 'B', 'C', 'D'], 'split: one course per letter, in the calendar\'s order');
+  eq(r.courses.map(M.meetsOf), ['A', 'B', 'C', 'D'], 'split: one course per letter, in the calendar\'s order');
   eq(r.courses.map((c) => c.lessons.length), [2, 2, 1, 1], 'split: each takes its own lessons');
   eq(r.courses.map((c) => c.id), ['c1', 'course_1', 'course_2', 'course_3'], 'split: the first keeps the id, the rest take new ones');
   eq(r.courses[2].name, 'Course (C)', 'split: named with its letter');
   const some = M.splitByLetter(mk(['U1-01-A-a', 'U1-02-C-c', 'U1-03-A-d']), { labels: ['A', 'B', 'C', 'D'] });
-  eq(some.courses.map((c) => c.meets), ['A', 'C'], 'split: only the letters the lessons use');
+  eq(some.courses.map(M.meetsOf), ['A', 'C'], 'split: only the letters the lessons use');
   eq(M.splitByLetter(mk(['U1-01-C-a', 'U1-02-C-b']), { labels: ['A', 'B', 'C', 'D'] }).refused, 'one-letter', 'split: one letter refuses');
   // older: A/B, with and without labels given, equals what it always did
   const ab = { ...course('all'), lessons: parseLessonList(['U1-01-A-a', 'U1-02-B-b', 'U1-03-A-c'].join('\n')).lessons };
   const s0 = M.splitByLetter(ab), s1 = M.splitByLetter(ab, { labels: ['A', 'B'] });
-  eq(s0.courses.map((c) => [c.id, c.meets, c.lessons.length]), [['c1', 'A', 2], ['course_1', 'B', 1]], 'older: the A/B split is unchanged');
+  eq(s0.courses.map((c) => [c.id, M.meetsOf(c), c.lessons.length]), [['c1', 'A', 2], ['course_1', 'B', 1]], 'older: the A/B split is unchanged');
   eq(JSON.stringify(s0.courses), JSON.stringify(s1.courses), 'older: the same with the labels written out');
   // orphan: a lesson coded with a letter the calendar lacks refuses and names it
   const o = M.splitByLetter(four, { labels: ['A', 'B'] });
@@ -140,7 +141,7 @@ const course = (meets, extra = {}) => ({ ...M.newCourse('Course', { id: 'c1', me
   ok(JSON.stringify(four.lessons.map((l) => l.letter)) === JSON.stringify(['A', 'B', 'C', 'D', 'A', 'B']), 'orphan: the course is untouched');
   eq(M.splitByLetter({ ...four, meets: 'C' }, { labels: ['A', 'B', 'C', 'D'] }).refused, 'already-split', 'split: a course on one letter is already split');
   const prev = M.splitPreview(ABCD, { ...four, lessons: four.lessons }, { taken: [], todayISO: '2026-09-01' });
-  eq(prev.courses.map((c) => c.meets), ['A', 'B', 'C', 'D'], 'split: the preview reads the calendar\'s letters');
+  eq(prev.courses.map(M.meetsOf), ['A', 'B', 'C', 'D'], 'split: the preview reads the calendar\'s letters');
   eq(M.splitPreview(OLD, four, {}).refused, 'unknown-letter', 'orphan: the preview on an A/B calendar refuses');
   ok(M.placeCourse(ABCD, prev.courses[2]).classDates.length > 0, 'split: the C half has class days on the calendar');
 }
@@ -170,6 +171,91 @@ const course = (meets, extra = {}) => ({ ...M.newCourse('Course', { id: 'c1', me
   const bytes = JSON.stringify(OLD);
   M.placePlan(OLD); SD.dayOf(OLD, '2026-09-01'); SD.cleanBell(OLD.bell);
   eq(JSON.stringify(OLD), bytes, 'shape: reading an older record changes none of its bytes');
+}
+
+/* ---- an older page saves over a course on another letter (the fix-up) ---- */
+{
+  // A page from before AI-89 turns a `meets` it does not know into 'all' when it saves, but it carries a field it
+  // does not know through untouched. So a letter other than A or B is `meets: 'all'` plus `meetsLetter`.
+  const mkRec = (meets) => ({ ...M.newCourse('Civics', { id: 'c1', meets }), lessons: parseLessonList('U1-01-A-a\nU1-02-B-b').lessons });
+  for (const m of ['all', 'A', 'B']) {
+    const rec = mkRec(m), bytes = JSON.stringify(rec);
+    eq(JSON.stringify(OLDPAGE.normalCourse(rec)), bytes, `older page: a ${m} course is byte-identical after the old page's read and write`);
+    const now = M.readPlan({ ...OLD, plan: { v: M.PLAN_VERSION, active: 'c1', algo: M.PLACER_ALGO, courses: [JSON.parse(bytes)] } }).plan.courses[0];
+    eq(JSON.stringify(now), bytes, `older page: a ${m} course is byte-identical after the current read`);
+    ok(!('meetsLetter' in rec), `older page: a ${m} course has no extra field`);
+  }
+  const c = mkRec('C');
+  eq([c.meets, c.meetsLetter], ['all', 'C'], 'older page: a C course is stored as meets all plus meetsLetter');
+  const round = JSON.parse(JSON.stringify(OLDPAGE.normalCourse(JSON.parse(JSON.stringify(c)))));
+  eq(M.meetsOf(round), 'C', 'older page: a C course survives the old page\'s read and write with its letter kept');
+  eq(JSON.stringify(round), JSON.stringify(c), 'older page: and its bytes are unchanged');
+  eq(M.readPlan({ ...ABCD, plan: { v: M.PLAN_VERSION, active: 'c1', algo: M.PLACER_ALGO, courses: [round] } }).plan.courses.map(M.meetsOf), ['C'], 'older page: the current page still reads C');
+  // an old page that then picks B wins over the leftover letter; picking all leaves the letter (nothing a v610 page can clear)
+  eq(M.meetsOf({ ...round, meets: 'B' }), 'B', 'older page: choosing B on it afterwards wins');
+  eq(M.meetsOf({ ...round, meets: 'A' }), 'A', 'older page: and so does A');
+  // the current page's own writer removes the extra field when the choice is all, A or B
+  for (const v of ['all', 'A', 'B']) { const w = M.setMeets(JSON.parse(JSON.stringify(round)), v); eq([w.meets, 'meetsLetter' in w], [v, false], `setMeets ${v} removes meetsLetter`); }
+  // a record the v611 page wrote, with the letter in `meets`, reads as C and is written back in the new shape
+  const v611 = { ...mkRec('all'), meets: 'C' };
+  eq(M.meetsOf(v611), 'C', 'v611 record: meets C reads C');
+  const back = M.readPlan({ ...ABCD, plan: { v: M.PLAN_VERSION, active: 'c1', algo: M.PLACER_ALGO, courses: [v611] } }).plan.courses[0];
+  eq([back.meets, back.meetsLetter], ['all', 'C'], 'v611 record: written back in the new shape');
+  // every reader agrees on one record
+  const L = abLetters(ABCD);
+  const sd = { ...ABCD, plan: { v: M.PLAN_VERSION, active: 'c1', algo: M.PLACER_ALGO, courses: [{ ...c, units: [M.newUnit('U', 5, { id: 'u1' })], lessons: [] }] } };
+  ok(M.dayValue(ABCD, round, Object.keys(L).find((d) => L[d] === 'C' && d > '2026-09-01'), L).meets === true, 'older page: dayValue meets on a C day');
+  ok(M.dayValue(ABCD, round, Object.keys(L).find((d) => L[d] === 'A' && d > '2026-09-01'), L).meets === false, 'older page: dayValue not on an A day');
+  ok(M.letterGone(OLD, round) && !M.letterGone(ABCD, round), 'older page: letterGone reads the letter');
+  eq(M.splitByLetter(round, { labels: ['A', 'B', 'C', 'D'] }).refused, 'already-split', 'older page: a C course is already split');
+  const cf = M.carryForward(sd.plan);
+  eq(cf.plan.courses.map((x) => [x.meets, x.meetsLetter]), [['all', 'C']], 'older page: carryForward keeps the letter in the new shape');
+  eq(SD.lessonsOn({ ...sd, plan: { ...sd.plan, courses: [{ ...sd.plan.courses[0], pace: {}, lost: [], start: null, units: [{ id: 'u1', name: 'U', code: null, days: 5, pin: null, flex: 0, start: Object.keys(L).find((d) => L[d] === 'C' && d > '2026-09-01'), end: Object.keys(L).find((d) => L[d] === 'C' && d > '2026-09-01'), placed: 1, short: 0 }] }] } }, Object.keys(L).find((d) => L[d] === 'A' && d > '2026-09-01')).length, 0, 'older page: school-day reads the letter too (nothing on an A day)');
+}
+
+/* ---- lesson codes with any label ---- */
+{
+  const labels = ['A+', 'É', 'D', 'D-1', 'E.F'];
+  for (const [code, want] of [['U1-01-A+-x', 'A+'], ['U2-03-É-y', 'É'], ['U1-02-D-1-z', 'D-1'], ['U1-02-D-q', 'D'], ['U1-02-E.F-q', 'E.F'], ['U1-02-é-q', 'É']]) {
+    const r = parseLessonCode(code, labels);
+    eq(r && r.letter, want, `labels: ${code} reads ${want}`);
+  }
+  eq(parseLessonCode('U1-02-EXF-q', labels), null, 'labels: a dot in a label is not a wildcard');
+  eq(parseLessonCode('U1-01-B-x', labels), null, 'labels: a letter that is not one of them is refused');
+  eq(parseLessonList('U1-01-A+-x\nU1-02-D-1-y', labels).errors, [], 'labels: a list of them reads');
+  const cal = { ...ABCD, abCycle: { ...ABCD.abCycle, labels } };
+  const cs = parseLessonList('U1-01-A+-x\nU1-02-É-y\nU1-03-D-1-z', labels).lessons;
+  eq(cs.map((l) => l.letter), ['A+', 'É', 'D-1'], 'labels: the lessons keep their letters');
+  const day = Object.keys(abLetters(cal)).sort().find((d) => d >= '2026-09-01');
+  const sdcal = { ...cal, plan: { v: M.PLAN_VERSION, active: 'c1', algo: M.PLACER_ALGO, courses: [{ ...M.newCourse('X', { id: 'c1' }), lessons: cs.map((l, i) => ({ ...l, on: i === 0 ? day : null })) }] } };
+  eq(SD.lessonsOn(sdcal, day).map((x) => x.code), ['U1-01-A+'], 'labels: school-day writes the code of a lesson on an A+ day');
+}
+
+/* ---- mutants: each must turn a probe red ---- */
+{
+  const probes = {
+    bell: (sd) => { const b = sd.cleanBell({ schedules: [{ id: 's1', name: 'S', periods: [] }], regular: null, letters: { C: 's1', É: 's1' } }); return b.bell.letters.C === 's1' && b.bell.letters['É'] === 's1'; },
+    gone: (m) => m.letterGone(OLD, M.newCourse('x', { meets: 'C' })) && !m.letterGone(ABCD, M.newCourse('x', { meets: 'C' })) && !m.letterGone(OLD, M.newCourse('x', { meets: 'B' })),
+    split: (m) => { const four = { ...course('all'), lessons: parseLessonList('U1-01-A-a\nU1-02-C-c', ['A', 'B', 'C']).lessons }; const r = m.splitByLetter(four, { labels: ['A', 'B'] }); return r.refused === 'unknown-letter' && r.courses.length === 0; },
+  };
+  const planSrc = fs.readFileSync(path.join(here, '..', 'scv-plan.js'), 'utf8');
+  const sdSrc = fs.readFileSync(path.join(here, '..', '..', '..', '_shared/school-day.js'), 'utf8');
+  const abs = (f) => JSON.stringify(pathToFileURL(path.join(here, '..', f)).href);
+  const loadPlan = (src) => import('data:text/javascript,' + encodeURIComponent(src.replace('"./scv-pacing.js"', abs('scv-pacing.js')).replace('"./scv-weeks.js"', abs('scv-weeks.js'))));
+  const loadSd = (src) => { const x = { window: {} }; vm.createContext(x); vm.runInContext(src, x); return x.window.SchoolDay; };
+  ok(probes.bell(SD) && probes.gone(M) && probes.split(M), 'mutants: every probe passes on the real source');
+  const MUT = [
+    ['bell', sdSrc, "if (id) out.letters[k] = id;", "", loadSd, 'cleanBell drops the extra letters'],
+    ['bell', sdSrc, "k.length > 3 || k === 'all') return;", "k.length > 3 || k === 'all' || true) return;", loadSd, 'cleanBell skips every letter'],
+    ['gone', planSrc, 'return m !== "all" && !cycleLabels(cal && cal.abCycle).includes(m);', 'return false;', loadPlan, 'letterGone never says so'],
+    ['gone', planSrc, 'return m !== "all" && !cycleLabels(cal && cal.abCycle).includes(m);', 'return m !== "all";', loadPlan, 'letterGone always says so'],
+    ['split', planSrc, 'if (out.unknown.length) { out.refused = "unknown-letter"; return out; }', '', loadPlan, 'the split never refuses an unknown letter'],
+  ];
+  for (const [probe, src, from, to, load, name] of MUT) {
+    if (!src.includes(from)) { ok(false, `mutant "${name}": its text is not in the source any more`); continue; }
+    let red; try { red = !probes[probe](await load(src.replace(from, to))); } catch { red = true; }
+    ok(red, `mutant "${name}" is caught`);
+  }
 }
 
 console.log(`${passed} passed${failed ? `, ${failed} FAILED` : ''}`);

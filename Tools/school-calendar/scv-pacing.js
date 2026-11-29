@@ -19,8 +19,13 @@
 // hyphen and may itself contain hyphens.
 
 export const LESSON_CODE_RE = /^U(\d+)-([A-Za-z0-9]+)-([AaBb])-(.+)$/;
-// The same code for a school that names its own cycle letters (up to three characters each).
-const LESSON_CODE_ANY_RE = /^U(\d+)-([A-Za-z0-9]+)-([A-Za-z0-9]{1,3})-(.+)$/;
+// The same code for a school that names its own cycle letters (up to three characters each, any
+// character): the letters are escaped and tried longest first, so `A+`, `É` and `D-1` all read.
+const escapeRe = (t) => String(t).replace(/[.*+?^${}()|[\]\\\-\/]/g, "\\$&");
+function labelCodeRe(labels, flags) {
+  const alt = [...labels].map(String).sort((x, y) => y.length - x.length).map(escapeRe).join("|");
+  return new RegExp("^U(\\d+)-([A-Za-z0-9]+)-(" + alt + ")-(.+)$", flags);
+}
 
 /** Parse one lesson code. Returns null when the string doesn't follow the
     convention (the caller decides whether that's an error or a blank).
@@ -28,14 +33,15 @@ const LESSON_CODE_ANY_RE = /^U(\d+)-([A-Za-z0-9]+)-([A-Za-z0-9]{1,3})-(.+)$/;
     its spelling (a different case matches); without it the letter is A or B, as always. */
 export function parseLessonCode(str, labels) {
   const raw = String(str || "").trim();
-  if (!Array.isArray(labels)) {
+  if (!Array.isArray(labels) || !labels.length) {
     const m = LESSON_CODE_RE.exec(raw);
     if (!m) return null;
     return { raw, unit: m[1], num: m[2], letter: m[3].toUpperCase(), title: m[4].trim() };
   }
-  const m = LESSON_CODE_ANY_RE.exec(raw);
+  const exact = labelCodeRe(labels, "").exec(raw);
+  const m = exact || labelCodeRe(labels, "i").exec(raw);
   if (!m) return null;
-  const letter = labels.includes(m[3]) ? m[3] : labels.find((l) => String(l).toUpperCase() === m[3].toUpperCase());
+  const letter = exact ? m[3] : labels.find((l) => String(l).toUpperCase() === m[3].toUpperCase());
   if (letter === undefined) return null;
   return { raw, unit: m[1], num: m[2], letter, title: m[4].trim() };
 }

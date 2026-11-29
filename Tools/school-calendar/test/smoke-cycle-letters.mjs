@@ -34,6 +34,7 @@ const browser = await launch();
 const page = await newPinnedPage(browser, BASE);
 const dialogs = [];
 page.on('dialog', (d) => { dialogs.push(d.message()); d.accept(); });
+const mo = (x) => (x.meets === 'all' && x.meetsLetter ? x.meetsLetter : x.meets);
 const rec = () => page.evaluate(() => JSON.parse(localStorage.getItem('scv_calendar_v1')));
 const settle = (ms = 250) => page.waitForTimeout(ms);
 const meetsOptions = () => page.evaluate(() => Array.from(document.querySelectorAll('#courseMeets option')).map((o) => o.value));
@@ -62,7 +63,7 @@ await page.fill('#paceInput', 'U1-05-C-Five'); await page.click('#btnPacePreview
 ok(/doesn't match U<unit>-<lesson>-<A\|B>-<Title>/.test(await page.textContent('#paceErrors')), 'older: a C lesson is an error naming A|B');
 await page.selectOption('#courseMeets', 'B'); await settle();
 c = await rec();
-eq(c.plan.courses[0].meets, 'B', 'older: choosing B days stores B');
+eq([c.plan.courses[0].meets, 'meetsLetter' in c.plan.courses[0]], ['B', false], 'older: choosing B days stores B');
 await page.selectOption('#courseMeets', 'all'); await settle();
 eq(await bellRows(), [], 'older: with no bell schedule there are no rows yet');
 await page.click('#btnAddBell'); await settle(200);
@@ -71,7 +72,7 @@ await page.click('#btnCourseSplit'); await settle(200);
 ok((await page.textContent('#splitBox')).includes('meets on A days') && (await page.textContent('#splitBox')).includes('meets on B days'), 'older: the preview names A and B');
 await page.click('#splitApply'); await settle(300);
 c = await rec();
-eq(c.plan.courses.map((x) => [x.meets, x.lessons.length]), [['A', 2], ['B', 2]], 'older: the split makes an A and a B course');
+eq(c.plan.courses.map((x) => [mo(x), x.lessons.length]), [['A', 2], ['B', 2]], 'older: the split makes an A and a B course');
 await page.click('#planUndo'); await settle(300);
 
 /* letters */
@@ -91,7 +92,7 @@ ok(!!bellSel, 'letters: the C select exists');
 eq((await page.textContent('#btnCourseSplit')).trim(), 'Split into A, B, C, D…', 'letters: the button names the four');
 await page.selectOption('#courseMeets', 'C'); await settle(300);
 c = await rec();
-eq(c.plan.courses[0].meets, 'C', 'letters: choosing C days stores C');
+eq([c.plan.courses[0].meets, c.plan.courses[0].meetsLetter], ['all', 'C'], 'letters: choosing C days stores meets all plus meetsLetter C (an older page keeps it)');
 const letters = await page.evaluate(() => SchoolDay.abLetters(JSON.parse(localStorage.getItem('scv_calendar_v1'))));
 const placed = c.plan.courses[0].lessons.map((l) => l.on).filter(Boolean);
 ok(placed.length === 8 && placed.every((d) => letters[d] === 'C'), `letters: every lesson of a C course sits on a C day (${placed.map((d) => d + letters[d]).join(', ')})`);
@@ -101,7 +102,8 @@ ok((await page.textContent('#splitTitle')).includes('into A, B, C, D'), 'letters
 await page.click('#splitApply'); await settle(300);
 c = await rec();
 eq(c.plan.courses.map((x) => x.lessons.length), [2, 2, 2, 2], 'letters: the split makes four courses of two lessons');
-eq(c.plan.courses.map((x) => x.meets), ['A', 'B', 'C', 'D'], 'letters: one for each letter, in order');
+eq(c.plan.courses.map(mo), ['A', 'B', 'C', 'D'], 'letters: one for each letter, in order');
+eq(c.plan.courses.map((x) => 'meetsLetter' in x), [false, false, true, true], 'letters: A and B halves are stored as an older page wrote them');
 eq(c.plan.courses.reduce((n, x) => n + x.lessons.length, 0), 8, 'letters: no lesson is lost');
 await page.click('#planUndo'); await settle(300);
 
@@ -116,7 +118,7 @@ await page.fill('#abLabels', 'A, B'); await page.dispatchEvent('#abLabels', 'inp
 await page.selectOption('#abAnchorLetter', 'A');
 await page.click('#btnApplyAb'); await settle(400);
 c = await rec();
-eq(c.plan.courses[0].meets, 'C', 'orphan: the course keeps meeting on C in the record');
+eq(mo(c.plan.courses[0]), 'C', 'orphan: the course keeps meeting on C in the record');
 eq(await meetsOptions(), ['all', 'A', 'B', 'C'], 'orphan: Meets on still lists C');
 ok((await page.textContent('#courseMeets option[value="C"]')).includes('not a day letter on this calendar'), 'orphan: and says it is not a day letter');
 ok((await page.textContent('#courseProblems')).includes('has no class days') || (await page.textContent('#courseProblems')).includes('meets on C days'), 'orphan: the page says the course has no class days');
@@ -132,6 +134,23 @@ await settle(200);
 const box = await page.isVisible('#splitBox') ? await page.textContent('#splitBox') : '';
 ok(!box || /not a day letter on this calendar/.test(box), 'orphan: a lesson coded C refuses the split and names it (' + box.slice(0, 120) + ')');
 eq((await rec()).plan.courses.length, 1, 'orphan: nothing was split');
+
+/* labels that are awkward: markup, punctuation, accents, a deleted schedule */
+await page.selectOption('#courseMeets', 'all'); await settle(200);
+await page.fill('#abLabels', 'A, <b>, É, È'); await page.dispatchEvent('#abLabels', 'input');
+await page.selectOption('#abAnchorLetter', 'A');
+await page.click('#btnApplyAb'); await settle(400);
+eq(await meetsOptions(), ['all', 'A', '<b>', 'É', 'È'], 'labels: Meets on offers them as typed');
+await page.selectOption('#courseMeets', '<b>'); await settle(300);
+const printHtml = await page.evaluate(() => { const h = document.querySelector('#unitsPrint .units-print-course'); return h ? { html: h.innerHTML, bold: !!h.querySelector('b') } : null; });
+ok(printHtml && !printHtml.bold && printHtml.html.includes('&lt;b&gt; days'), 'labels: the Units print says <b> as text, not markup (' + JSON.stringify(printHtml) + ')');
+const ids = await page.evaluate(() => Array.from(document.querySelectorAll('#bellAssign select')).map((x) => x.id));
+eq(new Set(ids).size, ids.length, 'labels: every bell row has its own id (' + ids.join(', ') + ')');
+ok(ids.includes('bellAssign-letter-A'), 'labels: an ordinary letter keeps its id');
+// a letter whose schedule was deleted is not listed as a kept row
+await page.evaluate(() => { const c = JSON.parse(localStorage.getItem('scv_calendar_v1')); c.bell.letters.Z = 'gone_schedule'; localStorage.setItem('scv_calendar_v1', JSON.stringify(c)); });
+await page.reload(); await settle(500);
+ok(!(await bellRows()).some((r) => r.includes('lettered Z')), 'labels: a letter pointing at a deleted schedule is not listed');
 
 eq(page.__errs, [], 'no page errors');
 await browser.close(); server.close && server.close();

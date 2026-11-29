@@ -448,10 +448,16 @@
 
   function longText(v) { return typeof v === 'string' ? v.trim().slice(0, MAX_LESSON_TEXT) : ''; }
 
-  /** A course's `meets` as scv-plan.js's cleanMeets() reads it: 'all' or one cycle letter. */
+  /** A course's meeting day as scv-plan.js's meetsOf() reads it: 'all' or one cycle letter. A letter
+      other than A or B is stored as `meets: 'all'` plus `meetsLetter` (so a page from before letters
+      keeps it), and counts only while `meets` is 'all'. */
+  function cleanLetter(v) {
+    var t = typeof v === 'string' ? v.trim() : '';
+    return t && t.length <= 3 && t !== 'all' ? t : 'all';
+  }
   function meetsLetter(course) {
-    var v = course && typeof course.meets === 'string' ? course.meets.trim() : '';
-    return v && v.length <= 3 && v !== 'all' ? v : 'all';
+    var m = cleanLetter(course && course.meets);
+    return m !== 'all' ? m : cleanLetter(course && course.meetsLetter);
   }
 
   /** Whether `course` meets on `iso`: scv-plan.js's dayValue(), reduced to its answer. */
@@ -473,7 +479,7 @@
   }
 
   function lessonCode(l) {
-    return /^\d+$/.test(String(l.unit)) && /^[A-Za-z0-9]+$/.test(String(l.num)) && /^[A-Za-z0-9]{1,3}$/.test(String(l.letter))
+    return /^\d+$/.test(String(l.unit)) && /^[A-Za-z0-9]+$/.test(String(l.num)) && cleanLetter(l.letter) === String(l.letter) && String(l.letter) !== 'all'
       ? 'U' + l.unit + '-' + l.num + '-' + l.letter : '';
   }
 
