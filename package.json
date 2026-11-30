@@ -209,6 +209,8 @@
     "test:school-calendar-week-start": "node Tools/school-calendar/test/smoke-week-start.mjs",
     "test:school-calendar-cycle-labels-core": "node Tools/school-calendar/test/smoke-cycle-labels-core.mjs",
     "test:school-calendar-cycle-labels": "node Tools/school-calendar/test/smoke-cycle-labels.mjs",
+    "test:school-calendar-cycle-letters-core": "node Tools/school-calendar/test/smoke-cycle-letters-core.mjs",
+    "test:school-calendar-cycle-letters": "node Tools/school-calendar/test/smoke-cycle-letters.mjs",
     "test:command-center-cycle-labels": "node Tools/command-center/test/smoke-cycle-labels.mjs",
     "test:packet-builder": "node Tools/packet-builder/test/smoke-packet-builder.mjs",
     "test:packet-providers": "node Tools/packet-builder/test/providers.test.mjs",

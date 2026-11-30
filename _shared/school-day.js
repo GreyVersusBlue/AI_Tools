@@ -168,7 +168,7 @@
     var out = [];
     for (var i = 0; i < raw.length; i++) {
       var t = typeof raw[i] === 'string' ? raw[i].trim() : '';
-      if (!t || t.length > 3 || out.indexOf(t) >= 0) return ['A', 'B'];
+      if (!t || t.length > 3 || t === 'all' || out.indexOf(t) >= 0) return ['A', 'B'];
       out.push(t);
     }
     return out;
@@ -238,6 +238,13 @@
     out.regular = ref(bell.regular);
     var letters = isObj(bell.letters) ? bell.letters : {};
     out.letters = { A: ref(letters.A), B: ref(letters.B) };
+    // A school's own cycle letters (abCycle.labels) keep their schedules too, including a letter
+    // the calendar no longer has: it is kept, and shown by the page, never dropped here.
+    Object.keys(letters).forEach(function (k) {
+      if (k === 'A' || k === 'B' || !k.trim() || k !== k.trim() || k.length > 3 || k === 'all') return;
+      var id = ref(letters[k]);
+      if (id) out.letters[k] = id;
+    });
     if (isObj(bell.types)) {
       Object.keys(bell.types).forEach(function (k) { var id = ref(bell.types[k]); if (id) out.types[k] = id; });
     }
@@ -441,6 +448,18 @@
 
   function longText(v) { return typeof v === 'string' ? v.trim().slice(0, MAX_LESSON_TEXT) : ''; }
 
+  /** A course's meeting day as scv-plan.js's meetsOf() reads it: 'all' or one cycle letter. A letter
+      other than A or B is stored as `meets: 'all'` plus `meetsLetter` (so a page from before letters
+      keeps it), and counts only while `meets` is 'all'. */
+  function cleanLetter(v) {
+    var t = typeof v === 'string' ? v.trim() : '';
+    return t && t.length <= 3 && t !== 'all' ? t : 'all';
+  }
+  function meetsLetter(course) {
+    var m = cleanLetter(course && course.meets);
+    return m !== 'all' ? m : cleanLetter(course && course.meetsLetter);
+  }
+
   /** Whether `course` meets on `iso`: scv-plan.js's dayValue(), reduced to its answer. */
   function courseMeets(cal, course, iso, letters) {
     // Its range test is left out: a stamped unit lies inside the course's range.
@@ -452,14 +471,15 @@
       if ((pace[types[i].id] || types[i].pace || 'count') === 'skip') return false;
     }
     var cycle = !!(cal.abCycle && cal.abCycle.enabled);
-    if ((course.meets === 'A' || course.meets === 'B') && cycle && letters[iso] !== course.meets) return false;
+    var m = meetsLetter(course);
+    if (m !== 'all' && cycle && letters[iso] !== m) return false;
     var lost = Array.isArray(course.lost) ? course.lost : [];
     for (var j = 0; j < lost.length; j++) if (isObj(lost[j]) && lost[j].date === iso) return false;
     return true;
   }
 
   function lessonCode(l) {
-    return /^\d+$/.test(String(l.unit)) && /^[A-Za-z0-9]+$/.test(String(l.num)) && /^[AB]$/.test(String(l.letter))
+    return /^\d+$/.test(String(l.unit)) && /^[A-Za-z0-9]+$/.test(String(l.num)) && cleanLetter(l.letter) === String(l.letter) && String(l.letter) !== 'all'
       ? 'U' + l.unit + '-' + l.num + '-' + l.letter : '';
   }
 

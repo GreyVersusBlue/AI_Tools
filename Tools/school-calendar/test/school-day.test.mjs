@@ -439,7 +439,7 @@ const MUTANTS = [
   ['every school day a deadline', "      if (isSchoolDay(cal, msToIso(ms))) return null;\n    }\n    return gp;", "    }\n    return gp;"],
   ['quarters in any year', "return of === 4 ? 'Quarter '", "return of ? 'Quarter '"],
   ['lessonsOn reads a newer plan', "plan.v !== PLAN_VERSION ||", ''],
-  ['lessonsOn ignores the rotation', "if ((course.meets === 'A' || course.meets === 'B') && cycle && letters[iso] !== course.meets) return false;", ''],
+  ['lessonsOn ignores the rotation', "if (m !== 'all' && cycle && letters[iso] !== m) return false;", ''],
   ['lessonsOn ignores a skipped day type', "if ((pace[types[i].id] || types[i].pace || 'count') === 'skip') return false;", ''],
   ['lessonsOn ignores lost dates for units', "for (var j = 0; j < lost.length; j++) if (isObj(lost[j]) && lost[j].date === iso) return false;", ''],
   ['unit day counted from the year', "for (var ms = isoToMs(u.start), end = isoToMs(iso); ms <= end; ms += DAY_MS) {", "for (var ms = isoToMs(cal.meta.start), end = isoToMs(iso); ms <= end; ms += DAY_MS) {"],
