@@ -345,6 +345,7 @@
     "Tools/current-events-discussion-guide-generator/test/smoke-media-literacy.mjs",
     "Tools/dbq-source-packet-builder/test/smoke-essay-levels.mjs",
     "Tools/primary-source-analysis-generator/test/smoke-levels.mjs",
+    "Tools/primary-source-analysis-generator/test/smoke-frameworks.mjs",
     "Tools/civics-role-card-generator/test/smoke-simulation-kit.mjs",
     "Tools/timeline-builder/test/smoke-story-worksheet.mjs",
     "Tools/timeline-builder/test/smoke-blank-order-core.mjs",

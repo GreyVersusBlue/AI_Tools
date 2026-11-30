@@ -9,6 +9,11 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+
+## AI-90 — 028's two open frameworks (v613, no decision numbers)
+
+`Document Analysis` (`nara`: type and physical features, date and author, audience, what it says and why, life at the time, a question for the author) and `Historical Thinking` (`histthink`: Sourcing, Contextualization, Corroboration, Close Reading) are added to `FRAMEWORKS` in 028, with their own step keys (`nara-*`, `ht-*`) so no saved note crosses over, and a Go-further prompt each. The questions are in plain words after the National Archives' written-document worksheet; **the worksheet could not be fetched from the build machine, so its order is from memory and not checked against today's page**. Consumers found: the picker, notes editor, print/answer key, GT extensions, `isPlausibleWorksheet`, the share link, `loadSheetByName`; 056's pull and `_shared/handoffs.js` only name `soapstone`. An unknown framework id (a link or sheet from a newer page) used to crash the notes editor and fail import; it now reads and prints as OPTIC and is saved back unchanged. New suite `smoke-frameworks.mjs` (11, port 8680; `npm run test:primary-source-frameworks`). Not verified: nothing printed on paper; the unknown-id save-back check would also pass if no save ran (no mutant tried). Left in the row: the shipped starter source collection.
+
 ## AI-88 (selector line code): a Latin future imperative and a German reflexive imperative (rank 56, Path 19 P3, 2026-11-27, `CACHE_VERSION` v610, no decision numbers)
 
 - **Latin.** A new extra tense `future-imperative` in `_shared/conjugate-la.js`: -tō for tū and is/ea/id, -tōte for vōs, -ntō for eī, nothing for ego and nōs (amātō, amātōte, amantō; monētō, monentō; regitō, reguntō; capitō, capiuntō; audītō, audiuntō). Typed irregulars: estō / suntō, fertō / feruntō, ītō / euntō, datō (short a, against the present dā). dīc, dūc and fac keep the full stem (dīcitō, dūcitō, facitō; only the present imperative drops -e), and compounds follow. posse and velle have none. A deponent's is -tor / -ntor (loquitor, loquuntor, hortātor, hortantor) with no vōs form, which needed one engine line: a tense may carry `deponentNone`, the slots a deponent lacks, beside `none`.

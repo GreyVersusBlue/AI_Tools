@@ -789,6 +789,74 @@
           'What questions do you still have about it?'
         ] }
       ]
+    },
+    /* Six parts in the order of the National Archives' written-document
+       worksheet (archives.gov/education/lessons/worksheets, a US government
+       work): type, physical qualities, date, author, audience, "document
+       information" (what it says, why it was written, evidence), what it tells
+       about life then, and a question left unanswered. Questions are reworded
+       in plain words; none of the worksheet's page layout is copied. The page
+       could not be re-fetched when this was written, so the order is from the
+       published worksheet as remembered, not checked against today's copy. */
+    nara: {
+      key: 'nara',
+      fullName: 'Document Analysis',
+      when: 'A step-by-step worksheet for any written document, modeled on the National Archives\u2019 document analysis worksheets — good for a first look at a letter, report, map, or official paper.',
+      steps: [
+        { key: 'nara-type', letter: '1', label: 'Type and Physical Features', questions: [
+          'What kind of document is this — a letter, newspaper article, report, map, telegram, advertisement, something else?',
+          'What do you notice about how it looks? Think about letterhead, handwriting or typing, stamps, seals, or notes in the margins.'
+        ] },
+        { key: 'nara-date-author', letter: '2', label: 'Date and Author', questions: [
+          'When was it written or made?',
+          'Who wrote or created it? What was their job or position?'
+        ] },
+        { key: 'nara-audience', letter: '3', label: 'Audience', questions: [
+          'Who was this document written for?'
+        ] },
+        { key: 'nara-information', letter: '4', label: 'What It Says and Why', questions: [
+          'List three things the author said that you think are important.',
+          'Why do you think this document was written?',
+          'Quote a line from the document that helps you know why it was written.'
+        ] },
+        { key: 'nara-life', letter: '5', label: 'Life at the Time', questions: [
+          'List two things the document tells you about life in that time and place.'
+        ] },
+        { key: 'nara-question', letter: '6', label: 'A Question for the Author', questions: [
+          'Write one question to the author that the document leaves unanswered.'
+        ] }
+      ]
+    },
+    /* Four historical-thinking habits, in our own words. Sourcing,
+       contextualization and corroboration are the three named in the
+       historical-thinking literature (Wineburg); close reading is added as the
+       fourth because it is what a student does with the words themselves. */
+    histthink: {
+      key: 'histthink',
+      fullName: 'Historical Thinking',
+      when: 'Sourcing, Contextualization, Corroboration and Close Reading — the habits historians use to decide how far to trust a source. Pairs well with Corroboration mode.',
+      steps: [
+        { key: 'ht-sourcing', letter: 'Src', label: 'Sourcing', questions: [
+          'Before reading closely: who made this, when, and for whom?',
+          'What might the creator have wanted from it, and how could that change what they included or left out?',
+          'How far would you trust it on its own, and why?'
+        ] },
+        { key: 'ht-context', letter: 'Ctx', label: 'Contextualization', questions: [
+          'What was going on in that time and place when it was made?',
+          'What would people living then have taken for granted that you would not?',
+          'Which details only make sense once you know that background?'
+        ] },
+        { key: 'ht-corroboration', letter: 'Cor', label: 'Corroboration', questions: [
+          'Which claims in this source could you check against another source?',
+          'Where might another source agree with it, and where might it disagree?',
+          'What kind of source would you look for next, and what would you ask it?'
+        ] },
+        { key: 'ht-close', letter: 'CR', label: 'Close Reading', questions: [
+          'Choose one phrase that seems important. What does it say, word for word?',
+          'What does the choice of words suggest about the creator\u2019s attitude?',
+          'What does the source say outright, and what does it only suggest?'
+        ] }
+      ]
     }
   };
 
@@ -962,7 +1030,7 @@
   }
 
   /* ---------- Honors GT: an open-ended extension per framework step ----------
-     Keyed by step key, which the six frameworks share a lot of (audience,
+     Keyed by step key, which the eight frameworks share a lot of (audience,
      purpose, point of view...), with a generic fallback built from the step
      label so a future framework still gets something real. */
   var GT_EXTENSIONS = {
@@ -993,7 +1061,17 @@
     'point-of-view': 'Where is this source most reliable and where is it least reliable? Name the specific claims.',
     see: 'What are you drawn to first, and what does that tell you about how the source was composed?',
     think: 'Argue the opposite interpretation as convincingly as you can.',
-    wonder: 'Which of your questions could a historian actually answer, and what evidence would that take?'
+    wonder: 'Which of your questions could a historian actually answer, and what evidence would that take?',
+    'nara-type': 'What does the form of this document tell you about who was expected to keep it or read it?',
+    'nara-date-author': 'What would you want to know about this author before trusting the date and the claims?',
+    'nara-audience': 'Would the document read differently if a different audience had received it? Show where.',
+    'nara-information': 'Which of your three important points would the author most want hidden, and why?',
+    'nara-life': 'What does the document take for granted about daily life that a reader today might miss?',
+    'nara-question': 'Where could you look to find an answer to your question, and what would you expect to find?',
+    'ht-sourcing': 'Name one claim you would trust more because of who made this, and one you would trust less.',
+    'ht-context': 'Which part of the context would change your reading most if it turned out to be wrong?',
+    'ht-corroboration': 'If another source flatly contradicted this one, how would you decide which to believe?',
+    'ht-close': 'Rewrite your chosen phrase in a neutral tone. What was lost?'
   };
   function gtExtensionFor(step) {
     return GT_EXTENSIONS[step.key] ||
@@ -1581,7 +1659,7 @@
   /* ---------- notes editor (rebuilt when framework changes) ---------- */
   function renderNotesEditor() {
     els.notesEditor.innerHTML = '';
-    var fw = FRAMEWORKS[state.framework];
+    var fw = FRAMEWORKS[state.framework] || FRAMEWORKS.optic;
     fw.steps.forEach(function (step) {
       var block = document.createElement('div');
       block.className = 'note-step';
@@ -2496,7 +2574,10 @@
   function isPlausibleWorksheet(obj) {
     return !!obj && typeof obj === 'object' &&
       typeof obj.name === 'string' &&
-      Object.prototype.hasOwnProperty.call(FRAMEWORKS, obj.framework) &&
+      /* A framework id this page does not know (a link from a newer
+         page) is kept as written, never rejected: the sheet reads and
+         prints as OPTIC until the id is known, and saving writes it back. */
+      typeof obj.framework === 'string' && obj.framework !== '' &&
       typeof obj.notes === 'object' &&
       // notesB / comparisonNotes are additive corroboration-mode fields — optional
       // so older exports/links without them still pass, but must be object-shaped
