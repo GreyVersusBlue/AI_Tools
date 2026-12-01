@@ -271,8 +271,8 @@ phase, is the alternative; it is a re-rank, and a re-rank is still not a session
 | 110 | A student-initiated request flow (**held: student-facing**, Devon's "nothing is student-facing right now" stands). The schedule half is built: a Period column and a "By period" report from 032's bell schedules through `SchoolDay` (v315) | 001 | ½ | | [001 Digital Hall Pass / Sign-Out Log](#001--digital-hall-pass--sign-out-log) |
 | 113 | A reconnecting mirror and phone remote (a platform edit to `_shared/webrtc-pair.js`: waits on Path 8 P1's remote kit, rank 8). The multi-timer board shipped v279 and "Rest of this period" from 032's bell schedule through `SchoolDay` v314 | 004 | ½ | | [004 Classroom Timer](#004--classroom-timer) |
 | 118 | Per-record conflict resolution ("keep the newer of each"; needs per-record timestamps) | 009 | ½ | | [009 Backup & Restore](#009--backup--restore) |
-| 136 | More frameworks; a shipped starter source collection | 028 | ½ | | [028 Primary Source Analysis Worksheet Generator](#028--primary-source-analysis-worksheet-generator) |
-| 140 | 035 what is left: the page's inline script is still ~1,870 lines (the `PresentationMode` object; the bell and subjects editors went to `sv-settings-editors.js` at v543, the snapshot manager to `sv-snapshots.js` at v550, the storage-headroom warning to `sv-storage.js` at v554, the whole autosave path (debounce, write, Saved indicator, load with its quarantine copy) to `sv-autosave.js` at v556-v558, `applyBlueprintData` to `sv-apply.js` at v559 the recovery manager (`RecoveryManager`, `formatRecoveryTime`) to `sv-recovery-ui.js` at v579 and the welcome and Help dialogs (`initOnboardingAndHelp()`) to `sv-onboarding.js` at v583 and the presentation wiring (`initPresentationMode()`) to `sv-presentation.js` at v607), so the next increment is the `PresentationMode` object itself (it stays on the page, with `AppState`, which the module reads by bare name). Accessibility routing (Path 11 P3) is built; what is left of it is accessibility-aware *evacuation* routing (a wheelchair user's route out: step-free and no elevator), which turns on P3's Devon question about what counts as an exit, so it stays out | 035 | ½ | | [035 School Layout Visualizer](#035--school-layout-visualizer) |
+| 136 | A shipped starter source collection | 028 | ½ | | [028 Primary Source Analysis Worksheet Generator](#028--primary-source-analysis-worksheet-generator) |
+| 140 | 035 what is left: the page's inline script is still ~1,860 lines. Moved out so far: the bell and subjects editors to `sv-settings-editors.js` at v543, the snapshot manager to `sv-snapshots.js` at v550, the storage-headroom warning to `sv-storage.js` at v554, the whole autosave path (debounce, write, Saved indicator, load with its quarantine copy) to `sv-autosave.js` at v556-v558, `applyBlueprintData` to `sv-apply.js` at v559, the recovery manager (`RecoveryManager`, `formatRecoveryTime`) to `sv-recovery-ui.js` at v579, the welcome and Help dialogs (`initOnboardingAndHelp()`) to `sv-onboarding.js` at v583, and presentation mode (`initPresentationMode()` at v607, the `PresentationMode` object at v614) to `sv-presentation.js`; the next increment is whatever the inline script still holds that is a self-contained object, read from the page first (`AppState` stays on the page, read by bare name). Accessibility routing (Path 11 P3) is built; what is left of it is accessibility-aware *evacuation* routing (a wheelchair user's route out: step-free and no elevator), which turns on P3's Devon question about what counts as an exit, so it stays out | 035 | ½ | | [035 School Layout Visualizer](#035--school-layout-visualizer) |
 | 143 | A second language beyond Spanish (needs a translation a person has checked), including for the new parent letter | 043 | ½ | | [043 Field Trip Permission Slip Generator](#043--field-trip-permission-slip-generator) |
 | 144 | 044 what is left of references by name: the plan saying *which* section the Sub Binder prints. 045's choice is built and saved (v549); 044 reads no key of 045 and the Sub Binder's included-sections object is its own, so the line would need a packet provider or a registry `reads` entry, a Path 10 call | 044 | ¼ | | [044 Sub Plan Builder](#044--sub-plan-builder) |
 
@@ -11079,11 +11079,9 @@ work, and don't promote one without Devon saying so.
 
 #### Quick Wins
 
-- **Partly done.** **More frameworks.** APPARTS and 5 W's already existed (this file
-  was stale — they were built in an earlier round not reflected here); HIPP
-  and See-Think-Wonder shipped this round. Still open: the NARA document
-  analysis worksheets and a dedicated Corroboration/Sourcing/Contextualization
-  set for historical thinking skills.
+- **Done (v613).** ~~More frameworks.~~ APPARTS, 5 W's, HIPP, See-Think-Wonder, and now
+  Document Analysis (NARA-style) and Historical Thinking (Sourcing, Contextualization,
+  Corroboration, Close Reading) — see HISTORY.
 No Quick Wins remain open.
 
 #### Major Features

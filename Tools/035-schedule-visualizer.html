@@ -4408,92 +4408,9 @@ document.addEventListener('DOMContentLoaded', init);
 
 /* Automatic recovery points (when to capture, the crash and unreadable-save banner, restore, the Settings list): schedule-visualizer/sv-recovery-ui.js */
 
-/* ==============================================
-   R58 — PRESENTATION MODE (Option P1)
-   One-click projector view for the Visualize tab: hides editing chrome via
-   body.presentation-mode, mirrors the legend into a floating card, pins the
-   congestion summary open, and optionally auto-cycles transition mods.
-   All hiding is CSS-only, so exit restores the normal layout; the only
-   stateful bit (congestion open/collapsed) is snapshotted and restored.
-============================================== */
-const PresentationMode = {
-  active: false,
-  _prevCongestionOpen: null,
-  _cycleTimer: null,
-
-  toggle() { this.active ? this.exit() : this.enter(); },
-
-  enter() {
-    if (this.active || AppState.ui.activeTab !== 'visualize') return;
-    this.active = true;
-    // Snapshot + pin the congestion dock open for the demo.
-    this._prevCongestionOpen = AppState.viz.congestionOpen;
-    AppState.viz.congestionOpen = true;
-    document.getElementById('viz-congestion-panel')?.classList.remove('collapsed');
-    document.body.classList.add('presentation-mode');
-    this.syncLegend();
-    this._dispatchResize();
-  },
-
-  exit() {
-    if (!this.active) return;
-    this.active = false;
-    this._stopCycle();
-    document.body.classList.remove('presentation-mode');
-    // Restore the exact prior congestion dock state.
-    if (this._prevCongestionOpen !== null) {
-      AppState.viz.congestionOpen = this._prevCongestionOpen;
-      document.getElementById('viz-congestion-panel')
-        ?.classList.toggle('collapsed', !this._prevCongestionOpen);
-      this._prevCongestionOpen = null;
-    }
-    this._dispatchResize();
-  },
-
-  /** Mirror the live legend list into the floating card. */
-  syncLegend() {
-    if (!this.active) return;
-    const src = document.getElementById('viz-legend-list');
-    const dst = document.getElementById('pres-legend-list');
-    if (src && dst) dst.innerHTML = src.innerHTML;
-  },
-
-  _dispatchResize() {
-    // Same settle pattern as the blueprint panel toggles: let the layout
-    // reflow, then force the canvas fit recalculation.
-    setTimeout(() => window.dispatchEvent(new Event('resize')), 240);
-  },
-
-  _startCycle() {
-    this._stopCycle();
-    const sec = parseInt(document.getElementById('pres-cycle-interval')?.value, 10) || 10;
-    this._cycleTimer = setInterval(() => this._advanceTransition(), sec * 1000);
-    document.getElementById('pres-cycle-play')?.classList.add('active');
-    const btn = document.getElementById('pres-cycle-play');
-    if (btn) { btn.textContent = '❚❚'; btn.title = 'Pause auto-cycle'; }
-  },
-
-  _stopCycle() {
-    if (this._cycleTimer) { clearInterval(this._cycleTimer); this._cycleTimer = null; }
-    const btn = document.getElementById('pres-cycle-play');
-    if (btn) { btn.classList.remove('active'); btn.textContent = '▶'; btn.title = 'Auto-cycle through transitions (off by default)'; }
-  },
-
-  /** Advance the transition-mod filter to the next concrete option (wraps). */
-  _advanceTransition() {
-    const sel = document.getElementById('viz-transition-select');
-    if (!sel) return;
-    const opts = Array.from(sel.options).filter(o => o.value !== '');
-    if (!opts.length) return;
-    const idx = opts.findIndex(o => o.value === sel.value);
-    sel.value = opts[(idx + 1) % opts.length].value;
-    sel.dispatchEvent(new Event('change'));
-  },
-};
-
-/* initPresentationMode() — the wiring for the Present and Exit buttons, the cycle controls,
-   the legend observer and the P / Escape keys — is schedule-visualizer/sv-presentation.js
-   (rank 140, tenth increment); PresentationMode itself stays above. */
+/* PresentationMode (the object) and initPresentationMode() (its wiring) — the Present and Exit buttons,
+   the cycle controls, the legend observer and the P / Escape keys — are schedule-visualizer/sv-presentation.js
+   (rank 140, the eleventh increment). */
 
 /* ==============================================
    ROOM SEARCH and the WHAT-IF SCHEDULE LAB — moved to

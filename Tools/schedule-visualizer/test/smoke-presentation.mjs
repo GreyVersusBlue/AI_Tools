@@ -10,7 +10,7 @@
 // auto-cycle timer and changing the interval while it runs restarts it; the mirrored legend
 // follows #viz-legend-list through the observer. Exits 1 on any failure.
 
-/* global PresentationMode, switchTab -- 035's page globals, read inside page.evaluate() */
+/* global PresentationMode, switchTab -- 035 page globals (PresentationMode is a window property copied from sv-presentation.js), read inside page.evaluate() */
 
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
 
