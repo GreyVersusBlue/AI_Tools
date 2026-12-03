@@ -227,6 +227,24 @@
   }
   body.present .jar-edit { display: none; }
 
+  /* teacher-entered poll / four corners (G09) */
+  .poll-wrap { flex: 1; min-height: 0; container-type: size; overflow: auto; display: flex; flex-direction: column; gap: .3rem; }
+  .poll-q { margin: 0; font-weight: 700; text-align: center; overflow-wrap: anywhere; font-size: clamp(.95rem, min(6cqw, 9cqh), 2.2rem); }
+  .poll-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; flex: 1; justify-content: center; }
+  .poll-row { display: grid; grid-template-columns: minmax(4.5em, 28%) 1fr auto auto; gap: .45rem; align-items: center; font-size: clamp(.8rem, min(4.2cqw, 7cqh), 1.8rem); }
+  .poll-t { font-weight: 700; overflow-wrap: anywhere; }
+  .poll-track { height: 1.4em; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card-2); overflow: hidden; }
+  .poll-bar { height: 100%; width: 0; background: var(--accent); }
+  .poll-n { font-family: Consolas, "Courier New", monospace; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; min-width: 5.2em; }
+  .poll-btns { display: flex; gap: .25rem; }
+  .poll-btns button { font-size: clamp(.9rem, min(4.2cqw, 7cqh), 1.6rem); min-width: 2em; }
+  .poll-total { margin: 0; text-align: center; font-weight: 700; font-size: clamp(.8rem, min(4cqw, 6cqh), 1.4rem); }
+  .poll-opt { display: flex; gap: .3rem; align-items: center; }
+  .poll-edit input[type="text"] { width: 12em; max-width: 100%; }
+  .poll-edit .poll-qin { width: 20em; }
+  body.present .poll-foot { display: none; }
+  @media (prefers-reduced-motion: no-preference) { .poll-bar { transition: width .3s ease-out; } }
+
   /* bell countdown */
   .big.bell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqh; }
   .bell-label { font-weight: 700; font-size: min(7cqw, 16cqh); line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
@@ -1341,6 +1359,129 @@
       fillEdit(); render();                            // a board opening says nothing
       return {
         snap: function () { return { count: d.count, goal: d.goal, reached: d.marks.filter(reached).length }; }
+      };
+    }
+  };
+
+  /* A poll (G09): the teacher's own tally of a show of hands or a four-corners
+     move. Devon's standing call (Path 22, 2026-09-25) is no student voting, so
+     nothing here comes from a student, a device or a link: the teacher counts
+     the room and presses + or −. Each bar is that option's share of the total,
+     with its count and percent written beside it, so it never rests on colour.
+     Present mode hides the editor and keeps the + and − buttons. */
+  TYPES.poll = {
+    title: 'Poll', icon: ['M4 6h10', 'M4 12h16', 'M4 18h6', 'M2 3v18'],
+    build: function (ctx) {
+      var d = ctx.data;
+      var qShow = el('p', { className: 'poll-q' });
+      var list = el('ul', { className: 'poll-list', 'aria-label': 'Poll results' });
+      var total = el('p', { className: 'poll-total' });
+      var status = el('span', { className: 'sr-only', 'aria-live': 'polite' });
+      var rows = [];                       // one { o, bar, n, minus, plus } per option
+      function optLabel(o, i) { return o.t || 'Option ' + (i + 1); }
+      /* A count changes in place, so the button just pressed keeps the focus. */
+      function refresh() {
+        var r = Core.pollShares(d.opts);
+        rows.forEach(function (row, i) {
+          var s = r.shares[i];
+          row.bar.style.width = (s.frac * 100) + '%';
+          row.n.textContent = row.o.n + ' · ' + s.pct + '%';
+          row.said.textContent = row.name + ': ' + row.o.n + ', ' + s.pct + ' percent';
+          row.minus.disabled = row.o.n <= 0;
+          row.plus.disabled = row.o.n >= Core.MAX_POLL_N;
+        });
+        total.textContent = 'Total: ' + r.total;
+        qShow.textContent = d.q;
+        qShow.hidden = !d.q;
+      }
+      function bump(o, i, by) {
+        var was = o.n;
+        o.n = Math.max(0, Math.min(Core.MAX_POLL_N, o.n + by));
+        if (o.n === was) return;
+        ctx.save(); refresh();
+        status.textContent = optLabel(o, i) + ' ' + o.n;
+      }
+      function renderRows() {
+        list.textContent = ''; rows = [];
+        d.opts.forEach(function (o, i) {
+          var name = optLabel(o, i);
+          var bar = el('div', { className: 'poll-bar' });
+          var n = el('span', { className: 'poll-n', 'aria-hidden': 'true' });   // "3 · 75%" on screen, said in full by .said
+          var said = el('span', { className: 'sr-only' });
+          var minus = el('button', { type: 'button', text: '−', 'aria-label': 'Remove one from ' + name, onclick: function () { bump(o, i, -1); } });
+          var plus = el('button', { type: 'button', className: 'primary', text: '+', 'aria-label': 'Add one to ' + name, onclick: function () { bump(o, i, 1); } });
+          list.appendChild(el('li', { className: 'poll-row' }, [
+            el('span', { className: 'poll-t', text: name, 'aria-hidden': 'true' }), said,
+            el('div', { className: 'poll-track', 'aria-hidden': 'true' }, [bar]),
+            n,
+            el('div', { className: 'poll-btns' }, [minus, plus])
+          ]));
+          rows.push({ o: o, name: name, bar: bar, n: n, said: said, minus: minus, plus: plus });
+        });
+        refresh();
+      }
+      function render() { renderRows(); renderEdit(); }
+
+      // editor: the question, each option's label, add/remove, a preset
+      var qIn = el('input', { type: 'text', id: ctx.id + '-pq', className: 'poll-qin', maxlength: String(Core.MAX_POLL_Q), placeholder: 'A statement, like: Homework should be optional.' });
+      qIn.addEventListener('input', function () { d.q = qIn.value.slice(0, Core.MAX_POLL_Q); ctx.save(); refresh(); });
+      var optsBox = el('div', { className: 'w-link-body' });
+      var addBtn = el('button', { type: 'button', text: 'Add option', onclick: function () {
+        if (d.opts.length >= Core.MAX_POLL) return;
+        d.opts.push({ t: 'Option ' + (d.opts.length + 1), n: 0 }); ctx.save(); render();
+      } });
+      function renderEdit() {
+        optsBox.textContent = '';
+        d.opts.forEach(function (o, i) {
+          var inp = el('input', { type: 'text', id: ctx.id + '-po' + i, maxlength: String(Core.MAX_POLL_OPT), 'aria-label': 'Option ' + (i + 1) + ' label' });
+          inp.value = o.t;
+          inp.addEventListener('change', function () {
+            o.t = inp.value.trim().slice(0, Core.MAX_POLL_OPT) || 'Option ' + (i + 1);
+            inp.value = o.t; rm.setAttribute('aria-label', 'Remove option ' + o.t);
+            ctx.save(); renderRows();                  // the editor stays, so the focus does too
+          });
+          var rm = el('button', { type: 'button', text: '×', 'aria-label': 'Remove option ' + optLabel(o, i), disabled: d.opts.length <= Core.MIN_POLL, onclick: function () {
+            if (d.opts.length <= Core.MIN_POLL) return;
+            d.opts.splice(i, 1); ctx.save(); render();
+          } });
+          optsBox.appendChild(el('span', { className: 'poll-opt' }, [inp, rm]));
+        });
+        addBtn.disabled = d.opts.length >= Core.MAX_POLL;
+      }
+      var presetSel = el('select', { id: ctx.id + '-pp' }, [el('option', { value: '', text: 'Choose…' })].concat(
+        Core.POLL_PRESETS.map(function (p) { return el('option', { value: p.id, text: p.title }); })));
+      var useBtn = el('button', { type: 'button', text: 'Use', 'aria-label': 'Use preset', onclick: function () {
+        var opts = Core.pollPreset(presetSel.value);
+        if (!opts) return;
+        d.opts = opts; presetSel.value = ''; ctx.save(); render();
+        status.textContent = 'Options replaced, counts at zero';
+      } });
+
+      ctx.body.appendChild(el('div', { className: 'poll-wrap' }, [qShow, list, total]));
+      ctx.body.appendChild(status);
+      ctx.body.appendChild(el('div', { className: 'w-foot poll-foot' }, [
+        el('button', { type: 'button', text: 'Zero counts', onclick: function () {
+          d.opts.forEach(function (o) { o.n = 0; }); ctx.save(); refresh(); status.textContent = 'Counts at zero';
+        } })
+      ]));
+      ctx.body.appendChild(el('details', { className: 'w-link poll-edit' }, [
+        el('summary', { text: 'Edit the poll' }),
+        el('div', { className: 'w-link-body' }, [
+          el('label', { for: qIn.id, text: 'Question ' }), qIn
+        ]),
+        optsBox,
+        el('div', { className: 'w-link-body' }, [
+          addBtn,
+          el('label', { for: presetSel.id, text: 'Start from ' }), presetSel, useBtn
+        ])
+      ]));
+      qIn.value = d.q;
+      render();
+      return {
+        snap: function () {
+          var r = Core.pollShares(d.opts);
+          return { counts: d.opts.map(function (o) { return o.n; }), total: r.total, pcts: r.shares.map(function (s) { return s.pct; }) };
+        }
       };
     }
   };

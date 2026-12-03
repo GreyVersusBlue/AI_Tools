@@ -38,7 +38,7 @@
   'use strict';
 
   var TYPES = ['text', 'timer', 'stopwatch', 'clock', 'youtube', 'traffic', 'names', 'dice',
-               'symbols', 'noise', 'draw', 'image', 'qr', 'groups', 'agenda', 'pie', 'sequence', 'bell', 'score', 'wheel', 'frame', 'jar'];
+               'symbols', 'noise', 'draw', 'image', 'qr', 'groups', 'agenda', 'pie', 'sequence', 'bell', 'score', 'wheel', 'frame', 'jar', 'poll'];
 
   /* Default size of a new widget, as a fraction of the board. */
   var DEFAULT_SIZE = {
@@ -63,7 +63,8 @@
     score:     { w: 0.40, h: 0.40 },
     wheel:     { w: 0.34, h: 0.50 },
     frame:     { w: 0.50, h: 0.70 },
-    jar:       { w: 0.28, h: 0.46 }
+    jar:       { w: 0.28, h: 0.46 },
+    poll:      { w: 0.40, h: 0.44 }
   };
 
   var MIN_W = 0.08, MIN_H = 0.08;
@@ -183,6 +184,54 @@
   /* A class goal (marble jar): one shared count toward a goal, with up to
      MAX_MARKS named milestones. The count may pass the goal. */
   var MAX_GOAL = 999, MAX_JAR = 9999, MAX_MARKS = 5, MAX_MARK_LABEL = 40;
+  /* A poll: the teacher's own tally of a show of hands or a four-corners
+     move, never a vote from a student's device (Devon, 2026-09-25: no
+     student voting). A question and MIN_POLL..MAX_POLL options, each a
+     label and a count. */
+  var MAX_POLL_Q = 120, MIN_POLL = 2, MAX_POLL = 6, MAX_POLL_OPT = 30, MAX_POLL_N = 999;
+  var POLL_PRESETS = [
+    { id: 'corners', title: 'Four corners', opts: ['Strongly agree', 'Agree', 'Disagree', 'Strongly disagree'] },
+    { id: 'yesno', title: 'Yes / No', opts: ['Yes', 'No'] },
+    { id: 'abcd', title: 'A B C D', opts: ['A', 'B', 'C', 'D'] }
+  ];
+  function pollPresets() {
+    return POLL_PRESETS.map(function (p) { return { id: p.id, title: p.title, opts: p.opts.slice() }; });
+  }
+  /* Options from a preset, every count at 0; null for an unknown id. */
+  function pollPreset(id) {
+    for (var i = 0; i < POLL_PRESETS.length; i++) {
+      if (POLL_PRESETS[i].id === id) return POLL_PRESETS[i].opts.map(function (t) { return { t: t, n: 0 }; });
+    }
+    return null;
+  }
+  /* Each option's share of the total, as a whole percent and as a bar
+     fraction. A total of 0 gives 0 for every option (no bar, no NaN). The
+     whole percents are rounded by largest remainder, so they add to exactly
+     100 whenever anything was counted. */
+  function pollShares(opts) {
+    var list = Array.isArray(opts) ? opts : [];
+    var total = 0;
+    list.forEach(function (o) { total += o && o.n > 0 ? o.n : 0; });
+    if (!total) return { total: 0, shares: list.map(function () { return { frac: 0, pct: 0 }; }) };
+    var raw = list.map(function (o) { return (o && o.n > 0 ? o.n : 0) * 100 / total; });
+    var pct = raw.map(Math.floor);
+    var left = 100 - pct.reduce(function (a, b) { return a + b; }, 0);
+    raw.map(function (r, i) { return { i: i, rem: r - pct[i] }; })
+      .sort(function (a, b) { return b.rem - a.rem || a.i - b.i; })
+      .slice(0, left).forEach(function (x) { pct[x.i]++; });
+    return { total: total, shares: list.map(function (o, i) { return { frac: (o && o.n > 0 ? o.n : 0) / total, pct: pct[i] }; }) };
+  }
+  function normalizePollOpts(list, dflt) {
+    var out = [];
+    (Array.isArray(list) ? list : []).forEach(function (o) {
+      if (out.length >= MAX_POLL || !isObj(o) || typeof o.t !== 'string') return;
+      var t = o.t.slice(0, MAX_POLL_OPT).trim();
+      if (!t) return;
+      var n = typeof o.n === 'number' && isFinite(o.n) ? Math.round(num(o.n, 0, MAX_POLL_N, 0)) : 0;
+      out.push({ t: t, n: n });
+    });
+    return out.length >= MIN_POLL ? out : dflt;
+  }
   var TEXT_SIZES = [1, 1.5, 2, 3, 4, 6];
   var LIGHTS = ['red', 'yellow', 'green'];
 
@@ -348,6 +397,7 @@
       case 'agenda': return { items: [] };
       case 'frame': return { tool: '' };
       case 'jar': return { label: 'Class goal', goal: 50, count: 0, marks: [] };
+      case 'poll': return { q: '', opts: [{ t: 'Agree', n: 0 }, { t: 'Disagree', n: 0 }] };
       case 'wheel': return { items: ['Choice 1', 'Choice 2', 'Choice 3', 'Choice 4'] };
       case 'score': return { teams: [1, 2, 3, 4].map(function (n) { return { name: 'Team ' + n, score: 0 }; }) };
       case 'sequence': return { steps: DEFAULT_STEPS.map(function (x) { return { label: x.label, sec: x.sec }; }), i: 0, endsAt: 0, remaining: DEFAULT_STEPS[0].sec };
@@ -581,6 +631,8 @@
           marks: normalizeMarks(d.marks, goal)
         };
       }
+      case 'poll':
+        return { q: str(d.q, MAX_POLL_Q, ''), opts: normalizePollOpts(d.opts, dd.opts) };
       case 'sequence': {
         var steps = normalizeSteps(d.steps);
         var at = Math.min(steps.length - 1, Math.max(0, Math.round(num(d.i, 0, MAX_STEPS, 0))));
@@ -1023,6 +1075,14 @@
     MAX_MARKS: MAX_MARKS,
     MAX_MARK_LABEL: MAX_MARK_LABEL,
     parseMarks: parseMarks,
+    MAX_POLL_Q: MAX_POLL_Q,
+    MIN_POLL: MIN_POLL,
+    MAX_POLL: MAX_POLL,
+    MAX_POLL_OPT: MAX_POLL_OPT,
+    MAX_POLL_N: MAX_POLL_N,
+    POLL_PRESETS: pollPresets(),
+    pollPreset: pollPreset,
+    pollShares: pollShares,
     formatMarks: formatMarks,
     parseSequence: parseSequence,
     formatSequence: formatSequence,
