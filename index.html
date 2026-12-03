@@ -755,7 +755,7 @@
         </svg>
       </span>
       <input id="filter" type="search" autocomplete="off" spellcheck="false"
-             placeholder="Filter by name or tag&hellip;">
+             placeholder="Filter by name, tag or description&hellip;">
       <span class="slash" aria-hidden="true">/</span>
     </label>
     <p class="count" id="count" role="status" aria-live="polite"><b>81 / 81</b> present</p>
@@ -937,7 +937,7 @@
     </a>
 
     <a class="row ink" style="--d:1420ms" href="Tools/087-class-screen.html"
-       data-tool="class-screen" data-tags="board widgets projector timer stopwatch clock text youtube video traffic light noise meter microphone dice random name groups group maker drawing whiteboard picture image qr code work symbols background screens layout front of room"
+       data-tool="class-screen" data-tags="board widgets projector timer stopwatch clock text youtube video traffic light noise meter microphone dice random name groups group maker drawing whiteboard picture image qr code work symbols background screens layout front of room do now brain break spinner"
        data-filter-tags="projector timer randomizer">
       <span class="per"><span class="lbl">Per</span><b>87</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Class Screen to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
       <span>
@@ -2594,8 +2594,14 @@
   var empty = document.getElementById('empty');
   var rows  = Array.prototype.slice.call(document.querySelectorAll('#rows .cat:not(.cat-pinned) .row'));
 
+  /* the search text is the name, pitch, chips and tags; the aria-hidden
+     .comment joke is left out, so a word only a joke contains finds nothing */
   var haystack = rows.map(function (row) {
-    return (row.getAttribute('data-tags') + ' ' + row.textContent)
+    var copy = row.cloneNode(true);
+    Array.prototype.forEach.call(copy.querySelectorAll('.comment'), function (c) {
+      c.parentNode.removeChild(c);
+    });
+    return (row.getAttribute('data-tags') + ' ' + copy.textContent)
       .toLowerCase().replace(/\s+/g, ' ');
   });
 

@@ -391,6 +391,7 @@
     "Tools/grade-distribution-visualizer/test/chart-svg-parity.test.mjs",
     "Tools/grade-distribution-visualizer/test/gd-items.test.mjs",
     "Tools/board-check/test/build-index.test.mjs",
+    "Tools/board-check/test/smoke-home.mjs",
     "Tools/phone-toolbar/test/smoke-phone-toolbar.mjs",
     "Tools/tap-targets/test/smoke-tap-targets.mjs",
     "Tools/wiki-race/test/seed-logic.test.mjs",
