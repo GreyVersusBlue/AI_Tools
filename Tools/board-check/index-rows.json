@@ -1212,7 +1212,7 @@
      "filterTags": "writing printable ela",
      "per": "49",
      "name": "Grammar Mad Libs Generator",
-     "pitch": "Printable fill-in-the-blank Mad-Libs-style worksheets built around a chosen part of speech, with a word bank and a reveal.",
+     "pitch": "Printable fill-in-the-blank Mad-Libs-style grammar worksheets: pick a story or write your own, blanks are marked by part of speech, with a word bank and a reveal.",
      "comment": "Nouns and verbs, now with jokes.",
      "chips": [
       "writing",
