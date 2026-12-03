@@ -9204,7 +9204,7 @@ lands naturally inside a tool you are already working on, take it.
 ### The simulation kit, `_shared/sim-kit.js` (improvement list S01): part (a) of three is built
 
 **Every science interactive (S02 on) waits on this.** The spec is `S01` in Devon's improvement specs (science); it is
-built in three parts, and only part (a) is on `main` (AI-109, 2026-12-03, v630). **No page loads the kit yet**: its
+built in three parts, and only part (a) is on `main` (AI-109, 2026-12-03, v631). **No page loads the kit yet**: its
 only readers are its two suites and a fixture under `test/`. Do not start a simulation page until (b) and (c) land.
 
 **Part (a), built: what `window.SimKit` holds today** (the file's header is the reference; this is the summary).

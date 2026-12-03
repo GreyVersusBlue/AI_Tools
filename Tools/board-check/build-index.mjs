@@ -24,6 +24,11 @@
 // visible tag spans), grade, gradeTitle, scribble (the grade circle's path), and optionally pin (when
 // the pin button's name differs from `name`) and icon (a sprite id like "t007").
 //
+// G01 (AI-106): two more optional fields, `added` and `updated`, each a YYYY-MM-DD date. Present, they are
+// written on the row's <a> as data-added / data-updated, and index.html's script shows a "New" badge for 30
+// days after `added` or an "Updated" one for 14 days after `updated`. Absent, the row is byte-for-byte what it
+// was. `added` is set only from a first-ship date HISTORY.md records; any other value is an error.
+//
 // README.md's "Tool | File | What it does" table (AI-44) is rendered from the same rows: `readme` is the
 // row's "What it does" cell (Markdown, written as README writes it; it is not the landing page's pitch),
 // the Tool cell is `name` with its HTML entities turned into characters unless `readmeName` says otherwise,
@@ -47,13 +52,21 @@ const CARET = '      <span class="caret" aria-hidden="true"><svg width="9" heigh
 const STAR = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
 const ARROW = '<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
 
+const DATE = /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+function dateAttr(r, field) {
+  if (r[field] === undefined) return '';
+  if (typeof r[field] !== 'string' || !DATE.test(r[field])) throw new Error(`build-index: row ${r.tool}: "${field}" must be a YYYY-MM-DD date (got ${JSON.stringify(r[field])})`);
+  return ` data-${field}="${r[field]}"`;
+}
+
 export function renderRow(r) {
+  const dates = dateAttr(r, 'added') + dateAttr(r, 'updated');
   const style = r.d ? ` style="--d:${r.d}"` : '';
   const icon = r.icon ? `        <svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#${r.icon}"/></svg>\n` : '';
   const chips = r.chips.map(c => `<span data-tag="${c}">${c}</span>`).join('');
   return `    <a class="row ink"${style} href="${r.href}"\n` +
     `       data-tool="${r.tool}" data-tags="${r.tags}"\n` +
-    `       data-filter-tags="${r.filterTags}">\n` +
+    `       data-filter-tags="${r.filterTags}"${dates}>\n` +
     `      <span class="per"><span class="lbl">Per</span><b>${r.per}</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin ${r.pin || r.name} to My Tools" data-pin>${STAR}</span></span>\n` +
     `      <span>\n${icon}` +
     `        <span class="name">${r.name}</span>\n` +
