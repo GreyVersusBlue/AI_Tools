@@ -9617,10 +9617,13 @@ quiet backbone that makes the other 45 tools feel like one product instead of
   with Seating Chart Generator), and a printable summary. Teachers are
   frequently asked to demonstrate equitable participation and currently have
   no artifact for it.
-- **Question-attached picks.** Combine the prompts bank with the picker so a
+- **Done (v458, Path 15 P4) —** **Question-attached picks.** Combine the prompts bank with the picker so a
   pick is "student + question", logged together — turning a random-name tool
   into a discussion-facilitation tool. Feeds the exit ticket and number talks
   workflow.
+- **Done (v625, AI-100, G24) —** **Skip for today.** The winner dialog's "Skip for today" (and S) undoes the pick and
+  keeps the student out of the rest of today's picks without marking them absent (`np_skipped`, date-stamped); the
+  Stats tab lists the day's skips with Put back. `npm run test:name-picker-skip`.
 - **Real roster records instead of name strings** (P2). Stable IDs, preferred
   name, period, photo, do-not-cold-call flag. This is the schema decision
   that unblocks the other 14 tools reading `np_rosters`, and it should be
@@ -9912,7 +9915,7 @@ None open. The grid types the row asked for are all there (hexagonal, polar, log
 semi-log, engineering at 5 squares per inch, Cornell notes, handwriting lines,
 storyboard frames, music staves), and so are the number-line kinds (integers with zero
 marked, decimals, fractions and mixed numbers, open, double (with a ratio table
-under each line since AI-103, v625), thermometer). Not built:
+under each line since AI-103, v628), thermometer). Not built:
 engineering paper's title block or border, a clef or key signature on the staves, and
 polar paper in radians.
 

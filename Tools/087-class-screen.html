@@ -180,6 +180,10 @@
   .wheel-result { font-weight: 700; text-align: center; min-height: 1.3em; font-size: clamp(1rem, 9cqw, 2.2rem); overflow-wrap: anywhere; margin: 0; }
   @media (prefers-reduced-motion: reduce) { .wheel-rot { transition: none; } }
   body.present .wheel-edit { display: none; }
+  .wheel-list-row { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .3rem .5rem; align-items: center; justify-content: center; }
+  .wheel-list { font: inherit; font-size: .85rem; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .2rem .35rem; }
+  .wheel-list-note { flex-basis: 100%; }
+  .wheel-list-note:empty { display: none; }
   .wheel-text { width: 14em; max-width: 100%; font: inherit; font-size: .85rem; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .3rem .45rem; }
 
   /* team scoreboard */
@@ -1166,7 +1170,7 @@
       spinBtn.addEventListener('click', spin);
       function apply() {
         var lines = edit.value.split('\n').map(function (x) { return x.trim().slice(0, Core.MAX_WHEEL_ITEM); }).filter(Boolean).slice(0, Core.MAX_WHEEL);
-        d.items = lines; ctx.save(); result.textContent = ''; angle = 0; spinning = false; clearTimeout(settleTimer); spinBtn.disabled = false;
+        d.items = lines; ctx.save(); result.textContent = ''; listNote.textContent = ''; angle = 0; spinning = false; clearTimeout(settleTimer); spinBtn.disabled = false;
         draw(); gate();
       }
       function gate() {
@@ -1174,6 +1178,22 @@
         note.textContent = d.items.length < 2 ? 'Add at least two entries to spin.' : '';
       }
       var note = el('p', { className: 'note' });
+      /* "Start from a list" only fills the box: the wheel changes on Set, so a
+         stray choice loses nothing. The menu goes back to its prompt so the
+         same list can be chosen again after editing the box. */
+      var listId = ctx.id + '-list';
+      var listSel = el('select', { id: listId, className: 'wheel-list' }, [el('option', { value: '', text: 'Choose a list…' })]);
+      var lists = Core.wheelLists();
+      lists.forEach(function (l) { listSel.appendChild(el('option', { value: l.id, text: l.title + ' (' + l.items.length + ')' })); });
+      var listNote = el('span', { className: 'wheel-list-note', 'aria-live': 'polite' });
+      listSel.addEventListener('change', function () {
+        var pick = null;
+        lists.forEach(function (l) { if (l.id === listSel.value) pick = l; });
+        if (!pick) return;
+        edit.value = pick.items.join('\n');
+        listSel.value = '';
+        listNote.textContent = pick.title + ' is in the box. Press Set to put it on the wheel.';
+      });
       ctx.body.appendChild(el('div', { className: 'wheel-stage' }, [el('div', { className: 'wheel-box' }, [svg])]));
       ctx.body.appendChild(result);
       ctx.body.appendChild(note);
@@ -1181,6 +1201,8 @@
       ctx.body.appendChild(el('details', { className: 'w-link wheel-edit' }, [
         el('summary', { text: 'Edit the wheel' }),
         el('div', { className: 'w-link-body' }, [
+          el('span', { className: 'wheel-list-row' }, [el('label', { for: listId, text: 'Start from a list' }), listSel]),
+          listNote,
           el('label', { for: editId, className: 'sr-only', text: 'Wheel entries, one per line' }), edit,
           el('button', { type: 'button', text: 'Set', onclick: apply })
         ])

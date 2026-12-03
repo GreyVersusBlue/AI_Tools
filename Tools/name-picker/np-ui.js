@@ -9,6 +9,8 @@
    addToHof, checkAchievements, saveHistory, updateHistoryUI, displayName, detailFor, escapeHtml, noteBoardRemoval,
    scatterNames, finishRolling, pickName). Two optional hooks (Path 15 P4): drawQuestion() gives the words of the next bank
    question or null, and qidFor(text) the bank id to log with a prompt; a host without them gets the code that was here before.
+   One more optional hook (G24): skipToday(name) undoes the pick just made and leaves that name out of the rest of today's
+   picks; a host that has it gets a "Skip for today" button (and the S key) in the winner dialog, which then rolls again.
    Held to the inline code it replaced by test/parity-ui.mjs. */
 
 export function createWinnerUi(host){
@@ -95,15 +97,24 @@ export function createWinnerUi(host){
        pick: a discussion question is asked of three or four students in a row, and
        re-rolling used to throw the question away and draw a new one. */
     const sameHTML=prompt?`<button id="modalSameQ">Same question, next student</button>`:'';
-    overlay.innerHTML=`<div class="modal ${host.crazy()?'crazy':''}">${rarityHTML}<div class="modal-label">🎉 Selected!</div>${winnerNameHTML(winnerCard.name)}${promptHTML}<div class="modal-buttons"><button class="btn-primary" id="modalDone">Done</button><button id="modalRoll">Roll Again</button>${sameHTML}<button id="modalRemoveRoll">Remove &amp; Roll Again</button></div></div>`;
+    /* "Skip for today" (G24): the student is not absent and was not called on. The pick is undone (history, stats, rotation
+       and the board go back), the name sits out the rest of today's picks, and the next student is rolled, with the same task if
+       the pick had one. */
+    const skipHTML=host.skipToday?`<button id="modalSkip" title="Undo this pick and leave this student out of the rest of today's picks. Not marked absent. (S)">Skip for today</button>`:'';
+    overlay.innerHTML=`<div class="modal ${host.crazy()?'crazy':''}">${rarityHTML}<div class="modal-label">🎉 Selected!</div>${winnerNameHTML(winnerCard.name)}${promptHTML}<div class="modal-buttons"><button class="btn-primary" id="modalDone">Done</button><button id="modalRoll">Roll Again</button>${sameHTML}${skipHTML}<button id="modalRemoveRoll">Remove &amp; Roll Again</button></div></div>`;
     document.body.appendChild(overlay);
     const cleanup=()=>{overlay.remove();document.removeEventListener('keydown',escHandler);};
-    const escHandler=(e)=>{if(e.key==='Escape'){cleanup();handleDone(winnerCard,coldCallMode);}};
+    const skip=()=>{cleanup();host.skipToday(winnerCard.name);if(prompt)stickyPrompt=prompt;handleRollAgain(winnerCard,false);};
+    const escHandler=(e)=>{
+      if(e.key==='Escape'){cleanup();handleDone(winnerCard,coldCallMode);}
+      else if(host.skipToday&&(e.key==='s'||e.key==='S')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();skip();}
+    };
     document.addEventListener('keydown',escHandler);
     document.getElementById('modalDone').onclick=()=>{cleanup();handleDone(winnerCard,coldCallMode);};
     document.getElementById('modalRoll').onclick=()=>{cleanup();handleRollAgain(winnerCard,coldCallMode);};
     document.getElementById('modalRemoveRoll').onclick=()=>{cleanup();handleRemoveAndRoll(winnerCard);};
     if(prompt)document.getElementById('modalSameQ').onclick=()=>{cleanup();stickyPrompt=prompt;handleRollAgain(winnerCard,coldCallMode);};
+    if(host.skipToday)document.getElementById('modalSkip').onclick=skip;
   }
 
   function showMultiWinnerModal(winners){
