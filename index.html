@@ -506,6 +506,8 @@
   .cat:not([open]) > summary.section-head{border-bottom-color:var(--line);}
   .cat > summary .cat-count{margin-left:auto;color:var(--faint);letter-spacing:.03em;text-transform:none;}
   .cat-pinned > summary .caret{color:var(--pen);}
+  /* G01: the "Recently used" strip's Clear button sits under its rows */
+  .recent-actions{display:flex;justify-content:flex-end;padding:.5rem 0 .2rem;}
 
   .row.soon{cursor:default;}
   .row.soon:hover,.row.soon:focus-visible{background:transparent;}
@@ -791,6 +793,16 @@
       <span class="cat-count" id="pinnedCount"></span>
     </summary>
     <div id="pinnedRows"></div>
+    </details>
+
+    <details class="cat cat-pinned cat-recent" id="recentCat" data-cat="recent" hidden>
+    <summary class="section-head ink">
+      <span class="caret" aria-hidden="true"><svg width="9" height="10" viewBox="0 0 9 10" fill="none"><path d="M2 1.5L6.5 5 2 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <h2>Recently used</h2>
+      <span class="cat-count" id="recentCount"></span>
+    </summary>
+    <div id="recentRows"></div>
+    <div class="recent-actions"><button type="button" class="tagclear" id="recentClear">Clear recently used</button></div>
     </details>
 
     <details class="cat" data-cat="classroom-mgmt" open>
@@ -2606,7 +2618,7 @@
   });
 
   /* ---------- categories, tag filters, pins ---------- */
-  var LS_CATS = 'gvb-home-cats', LS_PINS = 'gvb-home-pins';
+  var LS_CATS = 'gvb-home-cats', LS_PINS = 'gvb-home-pins', LS_RECENT = 'gvb-home-recent';
   function lsGet(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
   function lsSet(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
 
@@ -2614,6 +2626,10 @@
   var pinnedCat = document.getElementById('pinnedCat');
   var pinnedRows = document.getElementById('pinnedRows');
   var pinnedCount = document.getElementById('pinnedCount');
+  var recentCat = document.getElementById('recentCat');
+  var recentRows = document.getElementById('recentRows');
+  var recentCount = document.getElementById('recentCount');
+  var RECENT_MAX = 6;
   var tagChipsEl = document.getElementById('tagChips');
   var tagClear = document.getElementById('tagClear');
   var tagTally = document.getElementById('tagTally');
@@ -2633,6 +2649,12 @@
   }
   var pins = lsGet(LS_PINS) || [];
   if (Object.prototype.toString.call(pins) !== '[object Array]') pins = [];
+  /* G01: the last six tools opened FROM THIS PAGE, newest first, as slugs only.
+     A tool opened any other way (a bookmark, a link, the address bar) is not
+     seen here: knowing it would need a script in every tool page. */
+  var recent = lsGet(LS_RECENT) || [];
+  if (Object.prototype.toString.call(recent) !== '[object Array]') recent = [];
+  recent = recent.filter(function (s, i) { return typeof s === 'string' && recent.indexOf(s) === i; }).slice(0, RECENT_MAX);
 
   /* markup ships all categories closed; restore what the user left open */
   cats.forEach(function (cat) {
@@ -2703,6 +2725,35 @@
       pinnedRows.appendChild(clone);
     });
     pinnedCount.textContent = pins.length + (pins.length === 1 ? ' tool' : ' tools');
+  }
+
+  function rebuildRecent() {
+    recentRows.innerHTML = '';
+    var n = 0;
+    recent.forEach(function (slug) {
+      var orig = findRow(slug);
+      if (!orig) return;
+      var clone = orig.cloneNode(true);
+      clone.style.setProperty('--d', '0ms');
+      var pinBtn = clone.querySelector('[data-pin]');
+      if (pinBtn) pinBtn.setAttribute('aria-pressed', pins.indexOf(slug) !== -1 ? 'true' : 'false');
+      recentRows.appendChild(clone);
+      n++;
+    });
+    recentCount.textContent = n + (n === 1 ? ' tool' : ' tools');
+  }
+
+  function recordRecent(slug) {
+    if (!slug || !findRow(slug)) return;
+    var i = recent.indexOf(slug);
+    if (i !== -1) recent.splice(i, 1);
+    recent.unshift(slug);
+    if (recent.length > RECENT_MAX) recent.length = RECENT_MAX;
+    lsSet(LS_RECENT, recent);
+    /* the page is usually leaving; a Ctrl- or middle-click stays, so redraw.
+       Later, not now: the clicked link may be one of the strip's own clones,
+       and a link taken out of the page during its click does not navigate. */
+    setTimeout(function () { rebuildRecent(); applyFilters(); }, 0);
   }
 
   /* ---------- toast ---------- */
@@ -2840,6 +2891,8 @@
       if (vis) anyPinnedVisible = true;
     });
     pinnedCat.hidden = !anyPinnedVisible;
+    /* recently used is a shortcut back, not a result: hidden while filtering */
+    recentCat.hidden = filterActive || recentRows.children.length === 0;
 
     /* tag chips: count = result size if this tag were added to the current
        selection; zero-result chips grey out but stay clickable */
@@ -2884,6 +2937,7 @@
     if (i === -1) pins.push(slug); else pins.splice(i, 1);
     lsSet(LS_PINS, pins);
     rebuildPinned();
+    rebuildRecent();
     syncPinStars();
     if (pins.length) pinnedCat.open = true;
     applyFilters();
@@ -2902,7 +2956,27 @@
     var pin = e.target.closest('[data-pin]');
     if (pin) { e.preventDefault(); togglePin(pin); return; }
     var chip = e.target.closest('.tags [data-tag]');
-    if (chip) { e.preventDefault(); toggleTag(chip.getAttribute('data-tag')); }
+    if (chip) { e.preventDefault(); toggleTag(chip.getAttribute('data-tag')); return; }
+    var link = e.target.closest('a.row[data-tool]');
+    if (link) recordRecent(link.getAttribute('data-tool'));
+  });
+  /* a middle-click opens a new tab without a click event */
+  rowsWrap.addEventListener('auxclick', function (e) {
+    if (e.button !== 1 || !e.target.closest) return;
+    if (e.target.closest('[data-pin]') || e.target.closest('.tags [data-tag]')) return;
+    var link = e.target.closest('a.row[data-tool]');
+    if (link) recordRecent(link.getAttribute('data-tool'));
+  });
+  document.getElementById('recentClear').addEventListener('click', function () {
+    recent = [];
+    try { localStorage.removeItem('gvb-home-recent'); } catch (e) {}
+    rebuildRecent();
+    applyFilters();
+  });
+  recentCat.addEventListener('toggle', function () {
+    if (input.value.trim() !== '' || selectedTags.length > 0 || recentCat.hidden) return;
+    savedCatState.recent = recentCat.open;
+    lsSet(LS_CATS, savedCatState);
   });
   rowsWrap.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
@@ -2946,6 +3020,8 @@
   syncPinStars();
   rebuildPinned();
   if (pins.length) pinnedCat.open = true;
+  rebuildRecent();
+  recentCat.open = savedCatState.recent !== false;
   input.addEventListener('input', applyFilters);
   applyFilters();
 
@@ -2960,6 +3036,7 @@
     var perEl = row.querySelector('.per b');
     return {
       href: row.getAttribute('href'),
+      slug: row.getAttribute('data-tool'),
       name: nameEl ? nameEl.textContent : '',
       pitch: pitchEl ? pitchEl.textContent : '',
       per: perEl ? perEl.textContent : '',
@@ -3063,6 +3140,7 @@
   function cmdkGo(i) {
     var match = cmdkMatches[i];
     if (!match) return;
+    recordRecent(match.tool.slug);
     window.location.href = match.tool.href;
   }
 

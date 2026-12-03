@@ -132,6 +132,7 @@
         { k: 'gvb-a11y-prefs' },
         { k: 'gvb-brand:settings.v1' }, // the school accent: a setting, not student data
         { k: 'gvb-home-cats' },
+        { k: 'gvb-home-recent' }, // G01: the home page's last six tools opened from it, slugs only
         { k: 'gvb-tools-theme', legacy: true },
       ],
       /* The shared media store (_shared/media-db.js). ONE database for every
