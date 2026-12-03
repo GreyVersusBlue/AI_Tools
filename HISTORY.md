@@ -10,9 +10,15 @@ to add a to-do to this file, it belongs there instead.
 ---
 
 
-## AI-95 — 038's standard deviation names population or sample, with a choice (F4, v619, no decision numbers)
+## AI-95 — 038's standard deviation names population or sample, with a choice (F4, v620, no decision numbers)
 
 The stats grid under 038's chart divided by n under a bare "Std Dev". A "Standard deviation" fieldset beside the grid (shown only with it, kept off the paper) now picks Population (divide by n, the default, so no number moves and 037's "Standard deviation (population)" is matched) or Sample (divide by n − 1); the cell reads `Std Dev (population)` / `Std Dev (sample)`, and sample with one value shows a dash. `stdevMode: 'sample'` is written to `data-chart-builder-settings` and to the share state only when sample is picked, so a population teacher's stored settings and links are byte-for-byte as before; a link with no field, or any other value, opens as population (and opening a link saves nothing). Found while checking the spec: the stats *do* reach paper on a bare Ctrl+P (the print rules keep the chart and its statistics), so the mode's name now prints with them; the choice itself does not. New suite `Tools/data-chart-builder/test/smoke-stats.mjs` (`npm run test:chart-stats`, port 8793: 2 and 2.14 on 2,4,4,4,5,5,7,9, the dash, the saved settings both ways, reload, three kinds of link, print, axe); a mutant dividing by n in sample mode fails it 4 ways. Screenshot: `AI_Tools-IMPROVEMENT-SHOTS/AI-95/038-stats-sample-1920x1080.png`. Not verified: the phone layout, where "Std Dev (population)" wraps to two lines in its cell.
+
+## AI-96 — 026 hides the range boxes for the four templates that draw their own numbers (F6, v619, no decision numbers)
+
+`showTypeOptions()` hid `#rangeBlock` for Fraction Multiplication & Division only, but `mdg-generate.js` passes no range to the fraction, fracmuldiv, percent or order-of-operations generators, so for three templates the teacher could type ranges that changed nothing. The block is now hidden for those four operations (a `NO_RANGE` list read from the template's `operation`), and a new `#rangeNote` hint says "This template draws its own numbers, so there are no ranges to set." exactly when it is hidden. Saved custom ranges for those templates stay in storage untouched. The Leveled Set hint gains "Templates with no ranges make three sheets of the same difficulty." (the spec's default: button kept visible, not disabled or hidden). Nothing a generator draws changed: `golden-old-problems.json` and `golden-old-sheets.json` pass unchanged.
+
+**A deliberate assertion edit:** `smoke-frac-exp-eq.mjs` asserted `[false,false,false,true]` for `fractions` ("fraction addition: nothing new"), i.e. ranges shown, which encoded the bug. It now asserts the block hidden for `fractions`, `percent` and `ooo`, the note's text, and that eleven templates that do read ranges (the five facts sets, integers, decimals, exponents, equations, ×7, ÷3) still show the block and no note. Not verified: a teacher's eye on the projector beyond the headless screenshot.
 
 ## AI-94 — 055's built-in bank proofread: a real run-on fix and a Pronouns category (F1, v618, no decision numbers)
 

@@ -230,6 +230,7 @@
         </div>
         <button type="button" class="secondary" id="resetRangeBtn" style="margin-bottom:.8rem;">Reset range to template default</button>
         </div>
+        <p class="hint" id="rangeNote" hidden>This template draws its own numbers, so there are no ranges to set.</p>
 
         <div class="type-options" id="fracOptions" role="group" aria-labelledby="fracOptionsTitle" style="display:none;">
           <h2 id="fracOptionsTitle">Fraction options</h2>
@@ -350,7 +351,7 @@
 
         <button type="button" id="generateBtn">Generate new sheet</button>
         <button type="button" class="secondary" id="generateLeveledBtn">Generate Leveled Set (Easy / Medium / Hard)</button>
-        <p class="hint">Builds three matching sheets from this template in one pass &mdash; same problem count and layout, with the operand range scaled down for Easy and up for Hard &mdash; so you can hand out the right level to each student without reconfiguring anything.</p>
+        <p class="hint">Builds three matching sheets from this template in one pass &mdash; same problem count and layout, with the operand range scaled down for Easy and up for Hard &mdash; so you can hand out the right level to each student without reconfiguring anything. Templates with no ranges make three sheets of the same difficulty.</p>
 
         <div class="toggle-row" id="versionTabs" style="display:none;"></div>
 
@@ -395,7 +396,7 @@
    'timedFluency','fluencyTargetRow','fluencyTargetSeconds',
    'format','fontSize','perPage','seedDisplay','avoidTrivial','lockSeed','lockSeedHint',
    'sameSheetKey','sameSheetKeyModeRow','sameSheetKeyMode','reorderedVersions','selfCheck',
-   'rangeBlock','fracOptions','expOptions','eqOptions','fracOp','fracMixed','fracWhole','expPreset','expAllowLow',
+   'rangeBlock','rangeNote','fracOptions','expOptions','eqOptions','fracOp','fracMixed','fracWhole','expPreset','expAllowLow',
    'eqForms','eqNegatives','eqFractions'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
@@ -542,13 +543,19 @@
   var FRAC_OPS = ['both', 'multiply', 'divide'], EXP_PRESETS = ['custom', 'squares', 'cubes', 'tens'], EQ_FORMS = ['all', 'addsub', 'muldiv'];
   function oneOf(list, v) { return list.indexOf(v) >= 0 ? v : list[0]; }
 
+  /* These operations draw their own numbers (mdg-generate.js passes them no
+     range), so their range boxes would change nothing. A saved custom range
+     for one of them is left in storage as it is. */
+  var NO_RANGE = ['fraction', 'fracmuldiv', 'percent', 'ooo'];
   /** Show the options (and the range boxes) the chosen template uses. */
   function showTypeOptions() {
     var op = MathDrillTemplates.byKey(els.templateKey.value).operation;
     els.fracOptions.style.display = op === 'fracmuldiv' ? '' : 'none';
     els.expOptions.style.display = op === 'exponent' ? '' : 'none';
     els.eqOptions.style.display = op === 'equation' ? '' : 'none';
-    els.rangeBlock.style.display = op === 'fracmuldiv' ? 'none' : '';
+    var noRange = NO_RANGE.indexOf(op) >= 0;
+    els.rangeBlock.style.display = noRange ? 'none' : '';
+    els.rangeNote.hidden = !noRange;
   }
 
   function problemItemHtml(p, num) {
