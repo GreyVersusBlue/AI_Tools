@@ -128,6 +128,7 @@
     "test:formula-sheet": "node Tools/formula-sheet-builder/test/smoke-allowed.mjs",
     "test:formula-sheet-diagrams": "node Tools/formula-sheet-builder/test/smoke-diagrams.mjs",
     "test:formula-sheet-math": "node Tools/formula-sheet-builder/test/smoke-math.mjs",
+    "test:formula-sheet-templates": "node Tools/formula-sheet-builder/test/templates.test.mjs",
     "test:prompt-builder": "node Tools/prompt-builder/test/smoke-placeholders.mjs",
     "test:prompt-library-core": "node Tools/prompt-builder/test/library-core.test.mjs",
     "test:prompt-library": "node Tools/prompt-builder/test/smoke-library.mjs",

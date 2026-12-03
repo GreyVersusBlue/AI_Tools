@@ -196,6 +196,7 @@
     "Tools/formula-sheet-builder/test/smoke-allowed.mjs",
     "Tools/formula-sheet-builder/test/smoke-diagrams.mjs",
     "Tools/formula-sheet-builder/test/smoke-math.mjs",
+    "Tools/formula-sheet-builder/test/templates.test.mjs",
     "Tools/prompt-builder/test/smoke-placeholders.mjs",
     "Tools/prompt-builder/test/library-core.test.mjs",
     "Tools/prompt-builder/test/smoke-library.mjs",
