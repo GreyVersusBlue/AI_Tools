@@ -10895,9 +10895,11 @@ well but doesn't have a math coach.
 #### Quick Wins
 
 - ~~Sentence starters and a "if you're stuck" line~~ — **done 2026-10-07**
-  (v288, `wpg-scaffolds.js`; `HISTORY.md` lists every line for a teacher to read, and
-  they are unreviewed). Not done: help on the roster assignment sheet; a share link
-  for a random draw's own choice.
+  (v288, `wpg-scaffolds.js`). Read by a second model and 23 lines replaced on
+  2026-12-03 (AI-105, v627; the verdict table is in `HISTORY.md`); no teacher has read
+  them yet. A month of a prompt set prints as a Monday-to-Friday calendar since v627.
+  Not done: help on the roster assignment sheet; a share link for a random draw's own
+  choice.
 - **Tag prompts by purpose** (quick write, journal, on-demand assessment,
   creative) as well as genre.
 - **Import a prompt list** from a paste (P13) instead of one at a time.
