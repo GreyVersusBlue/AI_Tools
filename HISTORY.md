@@ -10,6 +10,30 @@ to add a to-do to this file, it belongs there instead.
 ---
 
 
+## AI-109 S01 part (b) (selector line code): the simulation kit gets its loop, readouts, live region, predict gate and keys (improvement list rank 21, 2026-12-03, `CACHE_VERSION` v633, no decision numbers)
+
+**What it is.** Part (b) of three of `_shared/sim-kit.js`: `SimKit.loop` (play, pause, step, speed and reset on part (a)'s `fixedStepper`), `SimKit.SPEEDS`, `SimKit.announcer` (the one polite live region), `SimKit.readouts` (a `<dl>` a sim keeps current), `SimKit.predict` (ask the class, veil what gives the answer away, reveal) and `SimKit.mountStage` (fullscreen through `stage.js`, and the keys), with CSS for `.sim-readouts`, `.sim-predict` and `.sim-veiled`. Nothing in part (a) was reshaped. No page loads the kit yet; `BACKLOG.md` ("The simulation kit") has the API as shipped and what part (c) owes.
+
+**Checked before building.** Part (a) was on `main` as its notes say (`window.SimKit` with eight names, the two suites, both files in `PRECACHE_URLS` and `SHELL_URLS`, `SimKit` in `SITE_GLOBALS`), and `Stage.mount`'s options are the ones the spec lists. One thing differed from what the spec assumes, below.
+
+**Calls made (each is one place in the file).**
+- *`mountStage` does not hand its keys to `Stage.mount`.* The spec says to wrap `Stage.mount(appEl, { hotkeys })` and return early when focus is in a button. `stage.js` calls `preventDefault()` before the handler runs, so an early return there has already taken Space from the button. The keys are heard by a document listener of the kit's own, behind `Stage.shouldHandleKey` and the spec's `button, [role=slider], a` guard; Stage still owns `f` and Escape.
+- *The spec's guard is kept as written: with focus in a button every hotkey is off, not only Space.* Recorded in `BACKLOG.md` as the one line to narrow if it annoys in use.
+- *`step()` and `reset()` both pause; `play()` at the end answers false.* The spec says `step` pauses and is silent on the other two.
+- *Two pause reasons beyond the spec's four:* `predict` (a gate opened, so a page can say why it stopped) and `error` (a model that throws must not leave a loop that says it is running).
+- *Reduced motion turning on mid-run pauses the run* (reason `reduced`) as well as holding the speed to 1x; the asked-for speed comes back with the setting and nothing restarts.
+- *`now()` is in milliseconds* and the timestamp `requestAnimationFrame` passes is not read, so a suite injects one clock.
+- *`predict` takes `loop` and `announcer`* (the spec's "pauses the sim" and "announces it" need them) and adds `next()`, `close()`, `open`, `revealed`. `correct` is `null`, not false, when no choice was recorded. `reveal()` also returns `answer`.
+- *The veil is `visibility: hidden`*, so nothing on the page moves when the answer comes back.
+- *The spec's `panel` option of `mountStage` is not taken*: nothing needed it.
+- *The spec's 40 KB target is dropped.* The kit is about 65 KB with its header, 45 KB without comments. The alternative (move the reference out of the header) is noted in `BACKLOG.md`.
+- *No third suite or port.* The browser checks for (b) are a second page in `smoke-controls.mjs` (port 8801), on a new fixture `Tools/sim-kit/test/fixture-stage.html`.
+
+**What did not work.** The first run of the browser half assumed the page had one `role="status"` element; `a11y.js` adds its own, so the suite counts `.sim-sr[role=status]`. A placeholder assertion that a question on show blocks Play was wrong (it does not, and should not) and was removed.
+
+**Tests.** `npm run test:sim-kit`: the part (a) cases, then the loop on a clock and a frame queue the suite owns, the announcer, readouts, predict and `mountStage` against a stand-in for `stage.js`; 66 mutants, 31 of them new, including the spec's third named one, "drop the hidden-tab pause", and "coming back resumes it". `npm run test:sim-kit-controls` (port 8801): Play and Pause on the browser's frames, Step exactly one dt, the keys, Space on a focused Play button playing once, a hidden tab, the end of a run, reduced motion, the gate veiling and revealing with nothing moving, fullscreen keeping the side column on screen, the projector sizes, axe with a question up in both themes.
+
+**Not verified:** Firefox or Safari; a touch screen; a screen reader (that the live region is read, and that the same words are read a second time); a projector; a real second tab (the suite overrides `document.hidden` and dispatches `visibilitychange`); real fullscreen as opposed to whichever of real and fallback headless Chromium gives.
 ## AI-109 S01 part (a) (selector line code): the simulation kit begins, `_shared/sim-kit.js` (improvement list rank 21, 2026-12-03, `CACHE_VERSION` v632, no decision numbers; built as v630, moved above AI-106 and AI-107 at the merges)
 
 **What it is.** The shared kit every science interactive (S02 on) will stand on, built in three parts. This is part (a): `window.SimKit` with the pure numbers (`clamp`, `roundTo`, `snapTo`, `nudge`), `fixedStepper` (the pure core of the loop that part (b) writes), `motion` (the one reader of `prefers-reduced-motion` for sim pages), `drag(el, opts)` and `controls(container, specs, opts)`, plus `_shared/sim-kit.css` for the controls panel, the drag handle, `.sim-sr` and `[hidden]`. No page loads it yet. Both files are in `PRECACHE_URLS` and `SHELL_URLS` (they are `_shared/`), and `SimKit` is in `SITE_GLOBALS`. `BACKLOG.md` ("The simulation kit") has the API as shipped and exactly what parts (b) and (c) owe.

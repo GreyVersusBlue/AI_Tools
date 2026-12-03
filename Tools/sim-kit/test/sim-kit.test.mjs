@@ -1,11 +1,15 @@
-// sim-kit.test.mjs — SimKit (_shared/sim-kit.js), improvement list S01, part (a).
-// The pure half of the simulation kit and the two DOM builders that part (a) ships, with no
+// sim-kit.test.mjs — SimKit (_shared/sim-kit.js), improvement list S01, parts (a) and (b).
+// The pure half of the simulation kit and the DOM builders that parts (a) and (b) ship, with no
 // browser: the numbers (clamp, roundTo, snapTo, nudge), the fixed-step core of the loop, the
 // reduced-motion reader, and drag() and controls() run against the small stand-in document
-// below (createElement, attributes, listeners: no layout, no real pointer). Then each rule is
+// below (createElement, attributes, listeners: no layout, no real pointer); then part (b): the
+// loop driven by a clock and a frame queue the suite owns (so "a hidden tab pauses it and
+// coming back does not resume it" is a plain assertion), the announcer, the readouts, the
+// predict gate, and mountStage against a stand-in for stage.js. Then each rule is
 // checked against a deliberately broken copy of the module, a "mutant", which must fail.
 // What a stand-in document cannot say (that a real range input moves on a key, that a real
-// pointer is captured, that axe is content) is smoke-controls.mjs's job.
+// pointer is captured, that a real Space on a real button presses Play once, that axe is
+// content) is smoke-controls.mjs's job.
 //   node Tools/sim-kit/test/sim-kit.test.mjs   (npm run test:sim-kit)
 // Pure Node, no browser, no port. Exits 1 on any failure.
 import fs from 'node:fs';
@@ -77,15 +81,37 @@ function fakeMedia(initial) {
   return { mq, flip(v) { mq.matches = v; mq.fns.forEach(fn => fn({ matches: v })); } };
 }
 
+/* stage.js's surface, as far as mountStage reads it: mount() records what it was handed, and
+   shouldHandleKey is the real file's rule (no modifier, not already handled, not typing). */
+function fakeStage() {
+  const stage = {
+    mounts: [],
+    mount(el, opts) {
+      const rec = { el, opts, destroyed: false };
+      rec.handle = { el, destroy() { rec.destroyed = true; } };
+      stage.mounts.push(rec);
+      return rec.handle;
+    },
+    shouldHandleKey(e, active) {
+      if (!e || e.ctrlKey || e.metaKey || e.altKey) return false;
+      if (e.prevented) return false;
+      const tag = active && active.tagName ? String(active.tagName).toUpperCase() : '';
+      return !(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT');
+    }
+  };
+  return stage;
+}
+
 function load(mutate, { reduced = false } = {}) {
   let src = KIT;
   if (mutate) { const o = mutate(src); if (o === src) throw new Error('mutant changed nothing'); src = o; }
   const dom = fakeDom();
   const media = fakeMedia(reduced);
-  const ctx = { document: dom.document, matchMedia: () => media.mq };
+  const stage = fakeStage(dom.document);
+  const ctx = { document: dom.document, matchMedia: () => media.mq, Stage: stage, performance: { now: () => 0 }, requestAnimationFrame: () => 1, cancelAnimationFrame: () => {} };
   ctx.window = ctx; vm.createContext(ctx);
   vm.runInContext(src, ctx);
-  return { S: ctx.SimKit, dom, media };
+  return { S: ctx.SimKit, dom, media, stage, ctx };
 }
 
 const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
@@ -396,6 +422,328 @@ function check(mutate) {
     ok(heard.length === n, 'the off function stops onChange');
     panel.destroy();
     ok(host.children.length === 0 && range.count('input') === 0, 'destroy removes the panel and its listeners');
+
+    /* 7. loop: driven by a clock and a frame queue the suite owns --------- */
+    const rig = (extra = {}) => {
+      const c = { t: 1000, q: [], steps: [], draws: [], heard: [] };
+      c.loop = S.loop(Object.assign({
+        dt: 0.01,
+        step: (dt, t) => c.steps.push([dt, t]),
+        draw: (a, t) => c.draws.push([a, t]),
+        now: () => c.t,
+        raf: fn => { c.q.push(fn); return c.q.length; }
+      }, extra));
+      ['play', 'pause', 'speed', 'tick', 'end', 'reset'].forEach(type => c.loop.on(type, (a, b) => c.heard.push(type + (a === undefined ? '' : ':' + a) + (b === undefined ? '' : ':' + b))));
+      c.frame = ms => { c.t += ms; const q = c.q.splice(0); q.forEach(fn => fn()); return q.length; };
+      return c;
+    };
+    let L = rig();
+    ok(L.loop.running === false && L.loop.time === 0 && L.loop.speed === 1 && L.loop.stepCount === 0 && L.q.length === 0, 'a loop opens paused at time 0, speed 1, and asks for no frame');
+    ok(L.loop.dt === 0.01 && L.loop.hiddenNote === 'Paused: this tab was hidden.', 'dt and hiddenNote');
+    ok(L.loop.play() === true && L.loop.running === true && L.heard.join() === 'play' && L.q.length === 1, 'play() runs, says so and asks for one frame');
+    ok(L.loop.play() === true && L.q.length === 1 && L.heard.length === 1, 'play() while running changes nothing');
+    L.frame(35);
+    ok(L.loop.stepCount === 3 && near(L.loop.time, 0.03), '35 ms at dt 0.01 is 3 steps: ' + L.loop.stepCount);
+    ok(L.steps.map(s => s[1].toFixed(2)).join() === '0.00,0.01,0.02' && L.steps[0][0] === 0.01, 'step(dt, t) gets dt and the time before the step: ' + L.steps.map(s => s[1]));
+    ok(L.draws.length === 1 && near(L.draws[0][0], 0.5) && near(L.draws[0][1], 0.03), 'draw runs once a frame with alpha 0.5: ' + JSON.stringify(L.draws));
+    ok(L.heard[1].startsWith('tick:0.03') && L.heard[1].endsWith(':3') && L.q.length === 1, 'tick carries the time and the steps, and the next frame is asked for: ' + L.heard[1]);
+    L.frame(5);
+    ok(L.loop.stepCount === 4, 'the half step left over is spent by the next frame: ' + L.loop.stepCount);
+    L.frame(5000);
+    ok(L.loop.stepCount === 14, 'a 5 second gap is held to maxFrame, 10 steps: ' + L.loop.stepCount);
+    // pause
+    L.frame(5);
+    let nd = L.draws.length;
+    ok(L.loop.pause() === true && L.loop.running === false && L.heard[L.heard.length - 1] === 'pause:user', 'pause() stops it; the reason defaults to user');
+    ok(L.draws.length === nd + 1 && L.draws[nd][0] === 0, 'pause draws once more at alpha 0, where the model is');
+    ok(L.loop.pause() === false, 'pause() while paused answers false');
+    let sc = L.loop.stepCount;
+    L.frame(100); L.frame(100);
+    ok(L.loop.stepCount === sc && L.q.length === 0, 'a frame asked for before the pause does nothing, and no more are asked for');
+    // step
+    nd = L.draws.length;
+    ok(L.loop.step() === 1 && L.loop.stepCount === sc + 1 && near(L.loop.time, (sc + 1) * 0.01), 'step() moves exactly one dt');
+    ok(L.draws.length === nd + 1 && L.draws[nd][0] === 0 && L.loop.running === false, 'step() draws once and leaves it paused');
+    ok(L.loop.step(5) === 5 && L.loop.stepCount === sc + 6 && L.draws.length === nd + 2, 'step(5) takes five steps and draws once');
+    L.loop.play();
+    L.loop.step();
+    ok(L.loop.running === false && L.heard.filter(h => h === 'pause:user').length === 2, 'step() pauses a running loop');
+    // toggle
+    ok(L.loop.toggle() === true && L.loop.running && L.loop.toggle() === false && !L.loop.running, 'toggle() plays, then pauses');
+    // speed
+    ok(L.loop.setSpeed(2) === 2 && L.loop.speed === 2 && L.heard[L.heard.length - 1] === 'speed:2', 'setSpeed(2) is heard');
+    let nh = L.heard.length;
+    ok(L.loop.setSpeed(2) === 2 && L.heard.length === nh, 'the same speed again is not heard');
+    ok(L.loop.setSpeed(3) === 4 && L.loop.setSpeed(1.4) === 1 && L.loop.setSpeed(0.3) === 0.25 && L.loop.setSpeed(100) === 4 && L.loop.setSpeed(0.01) === 0.25, 'setSpeed snaps to 0.25, 0.5, 1, 2 or 4');
+    ok(L.loop.setSpeed('x') === 1 && L.loop.setSpeed(-2) === 1, 'a speed that is not a positive number is 1');
+    ok(S.SPEEDS.join() === '0.25,0.5,1,2,4' && L.loop.speeds.join() === S.SPEEDS.join(), 'SimKit.SPEEDS');
+    ok(L.loop.faster() === 2 && L.loop.faster() === 4 && L.loop.faster() === 4 && L.loop.slower() === 2, 'faster() and slower() move one place and stop at the ends');
+    L.loop.setSpeed(0.25);
+    ok(L.loop.slower() === 0.25, 'slower() stops at 0.25');
+    sc = L.loop.stepCount;
+    L.loop.setSpeed(2); L.loop.play(); L.frame(50); L.loop.pause();
+    ok(L.loop.stepCount === sc + 10, 'at 2x, 50 ms is 10 steps: ' + (L.loop.stepCount - sc));
+    // reduced motion: the speed is held to 1, and a run is paused when the setting turns on
+    L.loop.setSpeed(4); L.loop.play();
+    nh = L.heard.length;
+    S.motion._force(true);
+    ok(L.loop.speed === 1 && L.loop.running === false, 'reduced motion holds the speed to 1 and pauses the run');
+    ok(L.heard.slice(nh).join() === 'speed:1,pause:reduced', 'heard as speed 1, then a pause with reason reduced: ' + L.heard.slice(nh));
+    ok(L.loop.setSpeed(4) === 1 && L.loop.setSpeed(0.5) === 0.5, 'under reduced motion setSpeed(4) runs at 1, and slower is still allowed');
+    sc = L.loop.stepCount;
+    L.loop.setSpeed(4);
+    ok(L.loop.play() === true, 'Play is still allowed under reduced motion');
+    L.frame(50); L.loop.pause();
+    ok(L.loop.stepCount === sc + 5, 'and runs at 1x: 50 ms is 5 steps, got ' + (L.loop.stepCount - sc));
+    S.motion._force(null);
+    ok(L.loop.speed === 4 && L.heard[L.heard.length - 1] === 'speed:4' && L.loop.running === false, 'the asked-for speed comes back with the setting, and nothing starts');
+    L.loop.setSpeed(1);
+    // the hidden tab
+    L.loop.play();
+    doc.hidden = true;
+    doc.fire('visibilitychange');
+    ok(L.loop.running === false && L.heard[L.heard.length - 1] === 'pause:hidden', 'a hidden tab pauses the loop, reason hidden');
+    sc = L.loop.stepCount;
+    doc.hidden = false;
+    doc.fire('visibilitychange');
+    L.frame(100); L.frame(100);
+    ok(L.loop.running === false && L.loop.stepCount === sc && L.q.length === 0, 'coming back does not resume it');
+    doc.fire('visibilitychange');
+    ok(L.heard[L.heard.length - 1] === 'pause:hidden', 'a visibility change on a paused loop says nothing');
+    // reset
+    let resets = 0;
+    L = rig({ onReset: () => { resets++; } });
+    L.loop.play(); L.frame(50);
+    L.loop.reset();
+    ok(L.loop.time === 0 && L.loop.stepCount === 0 && L.loop.running === false && resets === 1, 'reset() is time 0, paused, and calls onReset');
+    ok(L.heard.slice(-2).join() === 'pause:user,reset' && L.draws[L.draws.length - 1].join() === '0,0', 'reset is heard and draws time 0');
+    // until
+    L = rig({ until: t => t >= 0.05 - 1e-9 });
+    L.loop.play(); L.frame(100);
+    ok(L.loop.stepCount === 5 && L.loop.running === false, 'until() ends the run at 0.05 s, not at the frame\'s 10 steps: ' + L.loop.stepCount);
+    ok(L.heard.slice(-3).map(h => h.split(':')[0] + (h.startsWith('pause') ? ':' + h.split(':')[1] : '')).join() === 'tick,pause:end,end', 'heard as tick, pause with reason end, end: ' + L.heard.slice(-3));
+    ok(L.draws[L.draws.length - 1][0] === 0 && L.q.length === 0, 'the last picture is drawn at alpha 0 and no frame is asked for');
+    ok(L.loop.play() === false && L.loop.running === false && L.loop.step() === 0, 'at the end play() answers false and step() takes no step');
+    L.loop.reset();
+    ok(L.loop.play() === true, 'after reset() it plays again');
+    L.loop.pause();
+    ok(L.loop.step(99) === 5 && L.heard[L.heard.length - 1].startsWith('end'), 'step(99) stops at the end and says end');
+    // a tick listener that pauses
+    L = rig();
+    L.loop.on('tick', () => L.loop.pause('user'));
+    L.loop.play(); L.frame(20);
+    ok(L.loop.running === false && L.q.length === 0, 'a tick listener may pause the loop: no frame is asked for after it');
+    // a model that throws
+    L = rig({ step: () => { throw new Error('boom'); } });
+    L.loop.play();
+    let boom = '';
+    try { L.frame(20); } catch (e) { boom = e.message; }
+    ok(boom === 'boom' && L.loop.running === false && L.heard[L.heard.length - 1] === 'pause:error', 'a step that throws leaves the loop paused (reason error), and the error is not swallowed');
+    // off, destroy
+    L = rig();
+    const offTick = L.loop.on('tick', () => L.heard.push('mine'));
+    offTick();
+    L.loop.play(); L.frame(10);
+    ok(!L.heard.includes('mine'), 'on() returns an off function');
+    const visBefore = doc.count('visibilitychange');
+    L.loop.destroy();
+    ok(L.loop.running === false && doc.count('visibilitychange') === visBefore - 1 && L.loop.play() === false, 'destroy() stops it, takes its listener off the document, and play() does nothing after');
+    nh = L.heard.length;
+    S.motion._force(true); S.motion._force(null);
+    ok(L.heard.length === nh, 'a destroyed loop no longer hears the motion setting');
+    // a loop with the browser's own clock and frames still builds
+    ok(typeof S.loop({}).play === 'function', 'loop() with no options builds');
+
+    /* 8. announcer ------------------------------------------------------ */
+    const liveRoot = doc.createElement('div');
+    let liveNow = 0;
+    const live = S.announcer(liveRoot, { now: () => liveNow });
+    ok(live.el.parentNode === liveRoot && live.el.attrs.role === 'status' && live.el.attrs['aria-live'] === 'polite' && live.el.classList.contains('sim-sr'), 'the announcer is one role=status, aria-live=polite, .sim-sr element');
+    ok(live.announce('Paused.') === true && live.el.textContent === 'Paused.', 'announce() sets the text');
+    liveNow = 1000;
+    ok(live.announce('Paused.') === false, 'the same text inside 1500 ms is dropped');
+    liveNow = 1600;
+    ok(live.announce('Paused.') === true && live.el.textContent !== 'Paused.' && live.el.textContent.trim() === 'Paused.' && live.last() === 'Paused.', 'after 1500 ms it is said again, as a change a screen reader will read');
+    ok(live.announce('Step 3.') === true && live.el.textContent === 'Step 3.', 'different text is said at once');
+    ok(live.announce('Step 3.', { throttleMs: 0 }) === true, 'throttleMs can be set');
+    ok(live.announce('Sunk!', { assertive: true }) === true && live.el.attrs['aria-live'] === 'assertive', 'assertive');
+    ok(live.announce('Floating.') === true && live.el.attrs['aria-live'] === 'polite', 'and polite again for the next one');
+    ok(live.announce('') === false && live.announce(null) === false, 'nothing to say is not said');
+    live.clear();
+    ok(live.el.textContent === '' && live.announce('Floating.') === true, 'clear() forgets the last text');
+    live.destroy();
+    ok(liveRoot.children.length === 0, 'destroy() removes the element');
+    ok(S.announcer().el.parentNode === doc.body, 'with no root it goes on the body');
+
+    /* 9. readouts ------------------------------------------------------- */
+    const rHost = doc.createElement('div');
+    const outs = S.readouts(rHost, [
+      { id: 'period', label: 'Period', unit: 's', decimals: 3, help: 'One swing there and back.' },
+      { id: 'angle', label: 'Angle', format: v => Math.round(v) + '°' },
+      { id: 'phase', label: 'Phase' },
+      { id: 'mass', label: 'Mass', unit: 'kg', value: 2 }
+    ]);
+    ok(outs.el.tagName === 'dl' && outs.el.parentNode === rHost && outs.el.classList.contains('sim-readouts'), 'readouts is a dl.sim-readouts in its container');
+    ok(!('aria-live' in outs.el.attrs) && !('role' in outs.el.attrs), 'it is not a live region');
+    const rows = outs.el.children;
+    ok(rows.length === 4 && rows.map(r => r.attrs['data-sim-readout']).join() === 'period,angle,phase,mass', 'one row a readout, in order');
+    ok(rows[0].children[0].tagName === 'dt' && rows[0].children[0].textContent === 'Period' && rows[0].children[1].tagName === 'dd' && rows[0].children[1].attrs['data-sim-part'] === 'value', 'a row is a dt and a dd');
+    ok(rows[0].children[2].textContent === 'One swing there and back.' && rows[1].children.length === 2, 'help is a second dd, only where given');
+    ok(outs.text('period') === '—' && outs.get('period') === undefined, 'a readout with no value yet shows a dash');
+    ok(outs.text('mass') === '2 kg' && outs.get('mass') === 2, 'an opening value is shown');
+    outs.set('period', 2.00607);
+    ok(outs.text('period') === '2.006 s' && outs.get('period') === 2.00607, 'decimals and the unit; get() gives the number back: ' + outs.text('period'));
+    outs.set('angle', 14.6);
+    ok(outs.text('angle') === '15°', 'format() is used: ' + outs.text('angle'));
+    outs.set('mass', 0.1 + 0.2);
+    ok(outs.text('mass') === '0.3 kg', 'with neither, a number is rounded to 2 places: ' + outs.text('mass'));
+    outs.set('mass', NaN);
+    ok(outs.text('mass') === '—', 'NaN shows a dash, not "NaN kg"');
+    outs.setText('phase', 'Full Moon');
+    ok(outs.text('phase') === 'Full Moon' && outs.get('phase') === 'Full Moon', 'setText shows words, with no unit');
+    outs.setAll({ period: 1, mass: 5, nope: 3 });
+    ok(outs.text('period') === '1.000 s' && outs.text('mass') === '5 kg', 'setAll sets what it knows');
+    ok(JSON.stringify(outs.values()) === JSON.stringify({ period: 1, angle: 14.6, phase: 'Full Moon', mass: 5 }), 'values(): ' + JSON.stringify(outs.values()));
+    threw = '';
+    try { outs.set('nope', 1); } catch (e) { threw = e.message; }
+    ok(/no readout/.test(threw), 'set() of an unknown id throws');
+    threw = '';
+    try { S.readouts(null, [{ id: 'a', label: 'A' }, { id: 'a', label: 'B' }]); } catch (e) { threw = e.message; }
+    ok(/share the id/.test(threw), 'two readouts with one id throw');
+    outs.destroy();
+    ok(rHost.children.length === 0, 'destroy() removes the list');
+
+    /* 10. predict -------------------------------------------------------- */
+    const pHost = doc.createElement('div');
+    const secret = doc.createElement('div');
+    const secret2 = doc.createElement('div');
+    secret2.setAttribute('aria-hidden', 'false');
+    const said = [];
+    const shown = [], revealedLog = [];
+    const pl = rig();
+    let simState = { mass: 2 };
+    const gate = S.predict(pHost, {
+      prompts: [
+        { id: 'mass', question: 'Will a heavier bob swing faster?', choices: [{ id: 'A', label: 'Faster' }, { id: 'B', label: 'The same' }, { id: 'C', label: 'Slower' }], answer: 'B', explain: 'The period does not depend on the mass.' },
+        { id: 'len', question: 'And a longer string?', choices: [{ id: 'A', label: 'Faster' }, { id: 'C', label: 'Slower' }], answer: st => (st.mass > 1 ? 'C' : 'A'), explain: (st, r) => 'Mass ' + st.mass + ', correct ' + r.correct },
+        { id: 'open', question: 'What do you notice?' }
+      ],
+      hide: [secret, secret2], getState: () => simState, loop: pl.loop, announcer: { announce: t => said.push(t) },
+      onShow: p => shown.push(p.id), onReveal: r => revealedLog.push(r)
+    });
+    const gp = name => gate.el.find(n => n.attrs['data-sim-part'] === name);
+    const gChoices = () => gate.el.all(n => n.attrs['data-sim-part'] === 'choice');
+    ok(gate.el.parentNode === pHost && gate.el.hidden === true && gate.el.attrs.role === 'group' && gate.el.attrs['aria-label'] === 'Prediction', 'the gate is a hidden group named Prediction');
+    ok(gate.open === null && gate.revealed === false && gate.history().length === 0, 'nothing is open at first');
+    ok(gate.reveal() === null && gate.choose('A') === null, 'reveal() and choose() with nothing open do nothing');
+    pl.loop.play();
+    const shown1 = gate.show('mass');
+    ok(shown1 && shown1.id === 'mass' && gate.open === 'mass' && gate.el.hidden === false, 'show(id) opens that question');
+    ok(pl.loop.running === false && pl.heard[pl.heard.length - 1] === 'pause:predict', 'show() pauses the sim, reason predict');
+    ok(gp('question').textContent === 'Will a heavier bob swing faster?' && gChoices().map(b => b.textContent).join() === 'Faster,The same,Slower', 'the question and its choices are on show');
+    ok(secret.classList.contains('sim-veiled') && secret.attrs['aria-hidden'] === 'true' && secret2.classList.contains('sim-veiled') && secret2.attrs['aria-hidden'] === 'true', 'the hide targets are veiled and aria-hidden');
+    ok(gp('chosen').textContent === 'No choice recorded' && gChoices().every(b => b.attrs['aria-pressed'] === 'false'), 'no choice recorded at first');
+    ok(shown.join() === 'mass' && said[0] === 'Prediction: Will a heavier bob swing faster?', 'onShow is called and the question announced');
+    ok(gate.choose('A') === 'A' && gp('chosen').textContent === 'Class chose: Faster' && gChoices()[0].attrs['aria-pressed'] === 'true', 'choose() records what the teacher taps: ' + gp('chosen').textContent);
+    gChoices()[1].fire('click');
+    ok(gp('chosen').textContent === 'Class chose: The same' && gChoices()[0].attrs['aria-pressed'] === 'false' && gChoices()[1].attrs['aria-pressed'] === 'true', 'a choice button does the same');
+    gChoices()[1].fire('click');
+    ok(gp('chosen').textContent === 'No choice recorded', 'a second tap takes the choice back');
+    ok(gate.choose('Z') === null && gate.choose(null) === null, 'a choice that is not one of them, or null, is no choice');
+    gate.choose('A');
+    ok(secret.classList.contains('sim-veiled') && gp('answer').hidden === true, 'choosing does not reveal');
+    let res = gate.reveal();
+    ok(JSON.stringify(res) === JSON.stringify({ prompt: 'mass', chosen: 'A', answer: 'B', correct: false }), 'reveal() returns the prompt, the choice and whether it was right: ' + JSON.stringify(res));
+    ok(!secret.classList.contains('sim-veiled') && !('aria-hidden' in secret.attrs), 'reveal() takes the veil and aria-hidden off');
+    ok(secret2.attrs['aria-hidden'] === 'false', 'an aria-hidden the element had before is put back as it was');
+    ok(gp('answer').hidden === false && gp('answer').textContent === 'Answer: The same' && gp('explain').textContent === 'The period does not depend on the mass.' && gp('explain').hidden === false, 'the answer and the explanation are shown');
+    ok(said[1] === 'Answer: The same. The period does not depend on the mass.', 'and announced: ' + said[1]);
+    ok(gChoices()[1].classList.contains('sim-predict-right') && !gChoices()[0].classList.contains('sim-predict-right') && gChoices().every(b => b.disabled) && gp('reveal').disabled, 'the right choice is marked and the buttons are spent');
+    ok(gate.revealed === true && gate.reveal() === null && gate.choose('B') === null, 'a second reveal(), or a choice after it, does nothing');
+    ok(revealedLog.length === 1 && revealedLog[0].correct === false, 'onReveal is called once');
+    // next(), an answer and an explanation worked out from the state
+    const shown2 = gate.next();
+    ok(shown2.id === 'len' && gChoices().length === 2 && gp('answer').hidden === true && secret.classList.contains('sim-veiled') && !gp('reveal').disabled, 'next() shows the next question, veiled afresh');
+    gate.choose('C');
+    res = gate.reveal();
+    ok(res.correct === true && res.answer === 'C' && gp('explain').textContent === 'Mass 2, correct true', 'answer(state) and explain(state, result) are worked out at the reveal: ' + gp('explain').textContent);
+    // an open question, and no choice
+    gate.next();
+    ok(gate.open === 'open' && gChoices().length === 0, 'a prompt with no choices is an open question');
+    res = gate.reveal();
+    ok(res.chosen === null && res.correct === null && gp('answer').hidden === true && gp('explain').hidden === true, 'with no choice recorded correct is null, and an empty answer line stays hidden');
+    ok(gate.next().id === 'mass', 'next() comes round to the first again');
+    // close before the reveal records nothing
+    gp('close').fire('click');
+    ok(gate.open === null && gate.el.hidden === true && !secret.classList.contains('sim-veiled'), 'Close puts the panel away and takes the veil off');
+    ok(gate.history().length === 3 && gate.history().map(h => h.prompt).join() === 'mass,len,open', 'history() holds the three reveals and not the closed one');
+    gate.history()[0].chosen = 'tampered';
+    ok(gate.history()[0].chosen === 'A', 'history() hands out copies');
+    ok(gate.show('nope') === null && gate.open === null, 'show() of an unknown id shows nothing');
+    gate.show('mass');
+    gp('reveal').fire('click');
+    ok(gate.revealed === true && gate.history().length === 4 && gate.history()[3].correct === null, 'the Reveal button reveals');
+    gate.show('len');
+    gate.destroy();
+    ok(pHost.children.length === 0 && !secret.classList.contains('sim-veiled'), 'destroy() removes the panel and leaves nothing veiled');
+    ok(S.predict(null, {}).next() === null, 'a gate with no prompts shows nothing');
+
+    /* 11. mountStage ------------------------------------------------------ */
+    const app = doc.createElement('div');
+    const fsBtn = doc.createElement('button');
+    const ml = rig();
+    const mGate = S.predict(app, { prompts: [{ id: 'q1', question: 'One?' }, { id: 'q2', question: 'Two?' }], loop: ml.loop });
+    let extra = 0;
+    const m = S.mountStage(app, { fullscreenButton: fsBtn, loop: ml.loop, gate: mGate, hotkeys: { x: () => { extra++; } } });
+    const sm = env.stage.mounts[env.stage.mounts.length - 1];
+    ok(sm.el === app && sm.opts.button === fsBtn && sm.opts.hotkeysWhenActive === false && Object.keys(sm.opts.hotkeys).length === 0, 'Stage.mount gets the app, the button, and no hotkeys of ours');
+    ok(m.keys.join('') === ' .[]rpx' && m.stage === sm.handle, 'the keys it answers, and Stage\'s handle');
+    const key = (k, more = {}) => doc.fire('keydown', Object.assign({ key: k, target: { closest: () => null } }, more));
+    let kev = key(' ');
+    ok(ml.loop.running === true && kev.prevented, 'Space plays');
+    key(' ');
+    ok(ml.loop.running === false, 'Space again pauses');
+    key('.');
+    ok(ml.loop.stepCount === 1, 'the full stop steps once');
+    key(']');
+    ok(ml.loop.speed === 2, '] goes faster');
+    key('['); key('[');
+    ok(ml.loop.speed === 0.5, '[ goes slower');
+    key('R');
+    ok(ml.loop.stepCount === 0, 'r resets, in either case');
+    key('p');
+    ok(mGate.open === 'q1', 'p asks the next question');
+    key('p');
+    ok(mGate.open === 'q1', 'p leaves a question that still waits for its reveal');
+    mGate.reveal();
+    key('p');
+    ok(mGate.open === 'q2', 'after the reveal p moves on');
+    key('x');
+    ok(extra === 1, 'a sim\'s own hotkey is added');
+    // the guards
+    kev = key(' ', { target: { closest: sel => (sel === 'button, [role=slider], a' ? {} : null) } });
+    ok(ml.loop.running === false && !kev.prevented, 'Space with focus in a button is left to the button');
+    doc.activeElement = { tagName: 'INPUT' };
+    kev = key(' ');
+    ok(ml.loop.running === false && !kev.prevented, 'no key while the teacher is typing');
+    doc.activeElement = null;
+    kev = key('r', { ctrlKey: true });
+    ok(!kev.prevented, 'Ctrl+R is the browser\'s');
+    kev = key('q');
+    ok(!kev.prevented, 'a key that is not a hotkey is left alone');
+    m.destroy();
+    key(' ');
+    ok(ml.loop.running === false && sm.destroyed === true, 'destroy() takes the keys off and destroys the stage mount');
+    // only what it was given
+    const m2 = S.mountStage(app, {});
+    ok(m2.keys.length === 0, 'with no loop and no gate there are no keys');
+    m2.destroy();
+    const savedStage = env.ctx.Stage;
+    env.ctx.Stage = undefined;
+    threw = '';
+    try { S.mountStage(app, {}); } catch (e) { threw = e.message; }
+    env.ctx.Stage = savedStage;
+    ok(/stage\.js/.test(threw), 'without stage.js it says what is missing');
   } catch (e) {
     bad.push('threw: ' + (e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e));
   }
@@ -437,7 +785,39 @@ const MUTANTS = [
   ['controls: the stepper runs past its end', s => s.replace('plus.disabled = !enabled || value >= n.max;', 'plus.disabled = !enabled;')],
   ['controls: disable gives no reason', s => s.replace("it.why(on ? '' : (why || ''));", "it.why('');")],
   ['controls: a choice takes any value', s => s.replace('if (!pick(v)) pick(keep);', 'pick(v);')],
-  ['controls: destroy leaves its listeners', s => s.replace('cleanup.forEach(function (off) { off(); });', '')]
+  ['controls: destroy leaves its listeners', s => s.replace('cleanup.forEach(function (off) { off(); });', '')],
+  // part (b)
+  ['loop: the hidden-tab pause dropped', s => s.replace("if (doc.hidden && running) pause('hidden');", '')],
+  ['loop: coming back resumes it', s => s.replace("if (doc.hidden && running) pause('hidden');", "if (doc.hidden && running) pause('hidden'); else if (!doc.hidden) play();")],
+  ['loop: a frame asked for before a pause still runs', s => s.replace('if (mine === ticket && running) frame();', 'frame();')],
+  ['loop: pause leaves it running', s => s.replace('function halt() {\n      running = false;', 'function halt() {')],
+  ['loop: reduced motion does not hold the speed', s => s.replace('return motion.reduced() ? Math.min(wanted, 1) : wanted;', 'return wanted;')],
+  ['loop: reduced motion does not pause a run', s => s.replace("if (reduced && running) pause('reduced');", '')],
+  ['loop: setSpeed does not snap', s => s.replace('wanted = nearestSpeed(x);', 'wanted = Number(x) > 0 ? Number(x) : 1;')],
+  ['loop: step() does not pause', s => s.replace("if (dead) return 0;\n      pause('user');", 'if (dead) return 0;')],
+  ['loop: step() takes a frame\'s worth', s => s.replace('var done = advance(count);\n      draw(0);', 'var done = advance(count * 2);\n      draw(0);')],
+  ['loop: until() ignored', s => s.replace("function atEnd() { return typeof o.until === 'function' && !!o.until(time()); }", 'function atEnd() { return false; }')],
+  ['loop: reset keeps the time', s => s.replace('stepCount = 0;\n      stepper.reset();\n      if (typeof o.onReset', 'stepper.reset();\n      if (typeof o.onReset')],
+  ['loop: pause does not redraw', s => s.replace("stepper.reset();\n      draw(0);\n      ev.emit('pause', reason || 'user');", "stepper.reset();\n      ev.emit('pause', reason || 'user');")],
+  ['loop: a model that throws leaves it running', s => s.replace("if (!fine && running) { halt(); ev.emit('pause', 'error'); }", '')],
+  ['loop: destroy leaves its listener on the document', s => s.replace("if (doc && doc.removeEventListener) doc.removeEventListener('visibilitychange', onVisibility);", '')],
+  ['announcer: a repeat is not dropped', s => s.replace('if (s === lastText && t - lastAt < gap) return false;', '')],
+  ['announcer: assertive for good', s => s.replace("el.setAttribute('aria-live', a && a.assertive ? 'assertive' : 'polite');", "if (a && a.assertive) el.setAttribute('aria-live', 'assertive');")],
+  ['readouts: the unit left off', s => s.replace("return s + (spec.unit ? ' ' + spec.unit : '');", 'return s;')],
+  ['readouts: NaN shown', s => s.replace("if (typeof v !== 'number' || !isFinite(v)) return NO_VALUE;", "if (typeof v !== 'number') return NO_VALUE;")],
+  ['readouts: a live region', s => s.replace("var root = make('dl', 'sim-readouts');", "var root = make('dl', 'sim-readouts'); root.setAttribute('aria-live', 'polite');")],
+  ['predict: nothing is veiled', s => s.replace("addClass(t, 'sim-veiled');", '')],
+  ['predict: veiled but still read aloud', s => s.replace("t.setAttribute('aria-hidden', 'true');", '')],
+  ['predict: the veil stays after the reveal', s => s.replace('revealed = true;\n      unveil();', 'revealed = true;')],
+  ['predict: an earlier aria-hidden is lost', s => s.replace("if (v.had) v.el.setAttribute('aria-hidden', v.was);\n        else v.el.removeAttribute('aria-hidden');", "v.el.removeAttribute('aria-hidden');")],
+  ['predict: no choice counts as wrong', s => s.replace('correct: chosen === null || !hasAnswer ? null : String(chosen) === String(answer)', 'correct: String(chosen) === String(answer)')],
+  ['predict: show() does not pause the sim', s => s.replace("if (o.loop && typeof o.loop.pause === 'function') o.loop.pause('predict');", '')],
+  ['predict: a closed question is recorded', s => s.replace('function close() {\n      if (!current) return;', 'function close() {\n      if (!current) return;\n      past.push({ prompt: current.id, chosen: chosen, answer: null, correct: null });')],
+  ['predict: a choice can change after the reveal', s => s.replace('if (!current || revealed) return null;\n      chosen = ', 'if (!current) return null;\n      chosen = ')],
+  ['mountStage: a focused button also fires the key', s => s.replace("if (t && typeof t.closest === 'function' && t.closest(KEY_GUARD)) return;", '')],
+  ['mountStage: keys while typing', s => s.replace('if (!St.shouldHandleKey(e, doc.activeElement)) return;', '')],
+  ['mountStage: destroy leaves the keys on', s => s.replace("doc.removeEventListener('keydown', onKey);\n        stage.destroy();", 'stage.destroy();')],
+  ['mountStage: p skips a question still waiting', s => s.replace('if (gate.open === null || gate.revealed) gate.next();', 'gate.next();')]
 ];
 
 let failed = 0;
@@ -452,8 +832,8 @@ if (/innerHTML|outerHTML|insertAdjacentHTML|document\.write/.test(code)) { faile
 else console.log('  ok  no innerHTML, outerHTML, insertAdjacentHTML or document.write in the kit');
 if (/localStorage|sessionStorage|indexedDB|fetch\(|XMLHttpRequest/.test(code)) { failed++; console.log('  FAIL the kit names storage or the network'); }
 else console.log('  ok  no storage and no network call in the kit');
-// Reported, not asserted: the spec's target for the whole kit is 40,000 bytes, and part (a) with
-// its header is most of that already, so parts (b) and (c) will pass it. See BACKLOG.md.
+// Reported, not asserted: the spec's target for the whole kit was 40,000 bytes. Part (a) with its
+// header was most of that and part (b) passed it; the target is dropped. See BACKLOG.md.
 console.log('  note the kit is ' + Buffer.byteLength(KIT) + ' bytes with comments, ' + Buffer.byteLength(code) + ' without');
 
 for (const [name, m] of MUTANTS) {
