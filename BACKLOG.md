@@ -12137,9 +12137,10 @@ work, and don't promote one without Devon saying so.
 - **Partially done.** **A shipped library worth having.** Middle and high school math, physics,
   chemistry, plus unit conversions and geometry area/volume. The
   this backlog entry for a Unit Conversion Chart Builder is really a
-  request for this library to exist. *(The formula picker above makes the
-  existing five math templates browsable, but no new subject content was
-  added — the library itself is exactly as big as it was.)*
+  request for this library to exist. *(Partly done: 75 formulas. v623 (AI-101,
+  M01) added four grade 6–8 math topics (ratios and percent, Pythagorean theorem and
+  angles, exponent laws and scientific notation, probability) and two presets (Middle
+  school, Algebra 1). Physics, chemistry and unit conversions are still not there.)*
 - **Skipped — deferred.** **Interactive mode for the projector.** Tap a formula to see it solved for
   each variable, or plug in numbers and see the result, at a size the room
   can read — a teacher-driven demonstration surface rather than a static

@@ -79,7 +79,7 @@
       items: [
         { name: 'Unit Rate', expression: 'rate = \\frac{a}{b}', note: 'a per b; divide to get the amount for 1' },
         { name: 'Equivalent Ratios', expression: '\\frac{a}{b} = \\frac{a × k}{b × k}', note: 'k ≠ 0' },
-        { name: 'Proportion', expression: '\\frac{a}{b} = \\frac{c}{d}  →  ad = bc', note: 'cross products are equal' },
+        { name: 'Proportion', expression: '\\frac{a}{b} = \\frac{c}{d}  ⇒  ad = bc', note: 'cross products are equal' },
         { name: 'Percent Proportion', expression: '\\frac{part}{whole} = \\frac{percent}{100}', note: '' },
         { name: 'Percent of a Number', expression: 'part = percent × whole', note: 'write the percent as a decimal' },
         { name: 'Percent Change', expression: 'percent change = \\frac{new − old}{old} × 100%', note: 'positive = increase, negative = decrease' },
@@ -101,8 +101,8 @@
         { name: 'Complementary Angles', expression: 'x + y = 90°', note: '' },
         { name: 'Supplementary Angles', expression: 'x + y = 180°', note: '' },
         { name: 'Exterior Angle', expression: 'exterior angle = sum of the two remote interior angles', note: 'of a triangle' },
-        { name: 'Polygon Angle Sum', expression: 'S = (n − 2) × 180°', note: 'n = number of sides' },
-        { name: 'Each Angle, Regular Polygon', expression: '\\frac{(n − 2) × 180°}{n}', note: 'n = number of sides' },
+        { name: 'Polygon Angle Sum', expression: 'S = (n − 2) × 180°', note: 'sum of the interior angles; n = number of sides' },
+        { name: 'Each Angle, Regular Polygon', expression: 'each angle = \\frac{(n − 2) × 180°}{n}', note: 'n = number of sides' },
         { name: '45°-45°-90° Triangle', expression: 'x, x, x\\sqrt{2}', note: 'leg, leg, hypotenuse' },
         { name: '30°-60°-90° Triangle', expression: 'x, x\\sqrt{3}, 2x', note: 'short leg, long leg, hypotenuse' }
       ]
@@ -118,7 +118,7 @@
         { name: 'Zero Exponent', expression: 'a^0 = 1', note: 'a ≠ 0' },
         { name: 'Negative Exponent', expression: 'a^{−n} = \\frac{1}{a^n}', note: 'a ≠ 0' },
         { name: 'Scientific Notation', expression: 'N = a × 10^n', note: '1 ≤ a < 10, n an integer' },
-        { name: 'Multiplying in Scientific Notation', expression: '(a × 10^m)(b × 10^n) = ab × 10^{m+n}', note: 'if ab ≥ 10, move one factor of 10 into the exponent' },
+        { name: 'Multiplying in Scientific Notation', expression: '(a × 10^m)(b × 10^n) = ab × 10^{m+n}', note: 'if ab ≥ 10, divide ab by 10 and add 1 to the exponent' },
         { name: 'Square Root of a Square', expression: '\\sqrt{a^2} = a', note: 'a ≥ 0' },
         { name: 'Cube Root', expression: '\\sqrt[3]{a^3} = a', note: '' }
       ]

@@ -123,7 +123,9 @@ page.once('dialog', d => d.accept());
 await page.click('#loadTemplateBtn');
 await settle(page, 500);
 const ratioFm = await page.$$eval('#previewArea .fexpr .fm', e => e.length);
-ok(ratioFm >= 6, `the ratios topic draws its notation (${ratioFm} formulas drawn)`);
+// Five of its ten are typed with \frac (Unit Rate, Equivalent Ratios, Proportion, Percent Proportion,
+// Percent Change); the rest are plain words.
+eq(ratioFm, 5, 'the ratios topic draws its five fractions as notation');
 const unitRate = await page.$$eval('#previewArea .formula', els => {
   const row = els.find(r => r.querySelector('.fname') && r.querySelector('.fname').textContent === 'Unit Rate');
   return row ? { frac: !!row.querySelector('.fexpr .fm-frac'), raw: row.querySelector('.fexpr').textContent.includes('\\') } : null;
