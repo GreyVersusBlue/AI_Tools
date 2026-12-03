@@ -1691,6 +1691,19 @@
       keys: [],
     },
     {
+      slug: 'fluency-timing-sheet',
+      title: 'Fluency Timing Sheet',
+      file: 'Tools/092-fluency-timing-sheet.html',
+      category: 'ela',
+      /* Settings only (Devon's default, 2026-12-03): the chosen passage, its
+         grade filter, the words per line and the seconds. No student's score
+         is kept: the calculator forgets, the record sheet is paper. A pasted
+         passage is not stored either. */
+      keys: [
+        { k: 'ft_settings_v1' },
+      ],
+    },
+    {
       slug: 'pe-tournament-station-rotation',
       title: 'Tournament Bracket & Station Rotation',
       file: 'Tools/021-pe-tournament-stations.html',

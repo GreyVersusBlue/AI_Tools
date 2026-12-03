@@ -585,7 +585,9 @@
     "Tools/sub-binder-generator/test/smoke-binder-share.mjs",
     "Tools/student-anonymizer/test/sda-core.test.mjs",
     "Tools/student-anonymizer/test/sda-pdf.test.mjs",
-    "Tools/student-anonymizer/test/smoke-anonymizer.mjs"
+    "Tools/student-anonymizer/test/smoke-anonymizer.mjs",
+    "Tools/fluency-timing-sheet/test/ft-core.test.mjs",
+    "Tools/fluency-timing-sheet/test/smoke-fluency.mjs"
   ],
   "expectedFailures": []
 }
