@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SimKit part (a) fixture: drag and controls</title>
+<!-- A test page, not a tool: it lives under test/, so it is not precached, not on the landing
+     page and not in the offline zip. smoke-controls.mjs is its only reader. Part (c) of S01
+     adds the pendulum fixture, which uses the whole kit; this one holds drag() and controls()
+     in a real browser until then, and after. -->
+<link rel="stylesheet" href="../../../_shared/ink-paper.css">
+<link rel="stylesheet" href="../../../_shared/base.css">
+<link rel="stylesheet" href="../../../_shared/a11y.css">
+<link rel="stylesheet" href="../../../_shared/sim-kit.css">
+<style>
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: system-ui, sans-serif; }
+  main { display: grid; grid-template-columns: 1fr 320px; gap: 16px; padding: 16px; max-width: 1000px; }
+  #stage { border: 1px solid var(--line); border-radius: 8px; }
+  #stage svg { display: block; width: 100%; height: auto; }
+  #stage text { font-size: 20px; fill: var(--ink); }
+  #bob { fill: var(--accent); }
+  #knob { fill: var(--accent-2); }
+  #rail { stroke: var(--line-strong); stroke-width: 4; }
+</style>
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../../../_shared/a11y.js"></script>
+</head>
+<body>
+<main>
+  <div id="stage" class="paper-sheet">
+    <!-- role="group", not "img": an img may not hold things that take focus (axe: nested-interactive). -->
+    <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="A dot that can be dragged, and a slider on a rail">
+      <text id="where" x="20" y="36">300, 200</text>
+      <line id="rail" x1="100" y1="520" x2="800" y2="520"></line>
+      <circle id="bob" cx="300" cy="200" r="28"></circle>
+      <circle id="knob" cx="100" cy="520" r="24"></circle>
+    </svg>
+  </div>
+  <div id="side"></div>
+</main>
+<script src="../../../_shared/sim-kit.js"></script>
+<script>
+(function () {
+  var bob = document.getElementById('bob');
+  var knob = document.getElementById('knob');
+  var where = document.getElementById('where');
+  var pos = { x: 300, y: 200 };
+  var rail = 100;
+  var log = window.simLog = [];
+
+  function draw() {
+    bob.setAttribute('cx', pos.x); bob.setAttribute('cy', pos.y);
+    knob.setAttribute('cx', rail);
+    where.textContent = pos.x + ', ' + pos.y;
+  }
+
+  window.bobDrag = SimKit.drag(bob, {
+    label: 'Dot',
+    position: function () { return pos; },
+    bounds: { minX: 28, maxX: 872, minY: 28, maxY: 572 },
+    onStart: function () { log.push('start'); },
+    onMove: function (p) { pos = { x: Math.round(p.x), y: Math.round(p.y) }; draw(); },
+    onEnd: function () { log.push('end'); },
+    onCancel: function () { log.push('cancel'); },
+    valueText: function (p) { return Math.round(p.x) + ' across, ' + Math.round(p.y) + ' down'; }
+  });
+
+  window.knobDrag = SimKit.drag(knob, {
+    label: 'Rail position',
+    axis: 'x', snap: { x: 50, originX: 100 }, keyboardStep: 50, keyboardBig: 200,
+    position: function () { return { x: rail, y: 520 }; },
+    bounds: { minX: 100, maxX: 800 },
+    onMove: function (p) { rail = p.x; draw(); window.panel.set('rail', rail, { silent: true }); },
+    valueText: function (p) { return (p.x - 100) / 100 + ' m' ; }
+  });
+
+  window.panel = SimKit.controls(document.getElementById('side'), [
+    { type: 'slider', id: 'rail', label: 'Rail position', min: 100, max: 800, step: 50, value: 100, unit: 'units',
+      hint: 'The same value as the knob on the rail.', ticks: [100, 450, 800],
+      onInput: function (v) { rail = v; draw(); window.knobDrag.setPosition({ x: rail, y: 520 }); } },
+    { type: 'slider', id: 'length', label: 'Length', min: 0.1, max: 2, step: 0.05, value: 1, unit: 'm' },
+    { type: 'stepper', id: 'bobs', label: 'Bobs', min: 1, max: 3, step: 1, value: 1 },
+    { type: 'group', legend: 'Display', controls: [
+      { type: 'toggle', id: 'trail', label: 'Show the trail', value: true, hint: 'A line behind the dot.' },
+      { type: 'choice', id: 'planet', label: 'Gravity', options: [{ value: 9.81, label: 'Earth' }, { value: 1.62, label: 'Moon' }], value: 9.81 }
+    ] },
+    { type: 'button', id: 'home', label: 'Put the dot back', onClick: function () { pos = { x: 300, y: 200 }; draw(); window.bobDrag.setPosition(pos); } }
+  ], { legend: 'Controls' });
+  window.changes = [];
+  window.panel.onChange(function (id, v) { window.changes.push(id + '=' + v); });
+  draw();
+})();
+</script>
+</body>
+</html>
