@@ -6,7 +6,8 @@
 // Page half: a typed formula is drawn as a stacked fraction / root / super- and subscript on the
 // sheet, in the editor list and in the picker; a plain formula (the five original topics) comes out
 // byte-for-byte as before; a grade 6–8 topic draws its notation; nothing leaves the site;
-// 360 px does not scroll sideways.
+// 360 px does not scroll sideways; a science pack (S29) loads with its variables and worked
+// examples, on the sheet, in the editor, after a reload, in print and through the picker.
 // Exits 1 on any failure.
 
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
@@ -132,6 +133,67 @@ const unitRate = await page.$$eval('#previewArea .formula', els => {
 });
 ok(unitRate && unitRate.frac, 'the Unit Rate row is a stacked fraction');
 ok(unitRate && !unitRate.raw, 'and no backslash shows on the sheet');
+
+// Science packs (S29): five more entries after the presets, and Load template now keeps each
+// formula's variables and worked example (it copied only name, expression and note before).
+const allOptions = await page.$$eval('#templatePicker option', els => els.map(o => o.value));
+eq(allOptions.length, 16, 'the template picker offers 16 entries (9 math topics, 2 presets, 5 science packs)');
+eq(JSON.stringify(allOptions.slice(11)), JSON.stringify(['science-density', 'science-motion', 'science-force-energy', 'science-electricity', 'science-waves-heat']),
+  'the five science packs come last');
+await page.selectOption('#templatePicker', 'science-electricity');
+page.once('dialog', d => d.accept());
+await page.click('#loadTemplateBtn');
+await settle(page, 500);
+const elec = await page.$$eval('#previewArea .formula', els => els.map(r => ({
+  name: r.querySelector('.fname').textContent,
+  vars: r.querySelector('.fvars') ? r.querySelector('.fvars').textContent : '',
+  subs: r.querySelectorAll('.fvars .fm-sub').length,
+  example: r.querySelector('.fexample') ? r.querySelector('.fexample').textContent : ''
+})));
+eq(elec.length, 6, 'the electricity pack puts six formulas on the sheet');
+const ohm = elec.find(r => r.name === 'Ohm\'s Law');
+ok(ohm && /V = voltage \(V\).*I = current \(A\).*R = resistance \(Ω\)/.test(ohm.vars), 'Ohm\'s law shows its variables: ' + (ohm && ohm.vars));
+eq(ohm && ohm.example, 'Example: A 10 Ω bulb carries 0.45 A. V = 0.45 × 10 = 4.5 V.', 'and its worked example');
+ok(elec.every(r => r.vars && r.example), 'every formula in the pack has its variables and an example');
+const series = elec.find(r => r.name === 'Resistors in Series');
+ok(series && series.subs === 1 && !series.vars.includes('_'), 'a variable typed R_{total} is drawn with a subscript, no underscore');
+const editorList = await page.$$eval('#itemsList .item-row', els => els.map(r => ({
+  vars: !!r.querySelector('.item-vars'), ex: !!r.querySelector('.item-example') })));
+ok(editorList.length === 6 && editorList.every(r => r.vars && r.ex), 'the editor list shows the variables and example too');
+
+// They are saved with the sheet, so a reload keeps them.
+await page.reload({ waitUntil: 'networkidle' });
+await settle(page, 500);
+eq(await page.$$eval('#previewArea .formula .fexample', e => e.length), 6, 'after a reload the six worked examples are still on the sheet');
+
+// Print: the printed sheet carries them (window.print is stubbed; print media is emulated).
+await page.evaluate(() => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; });
+await page.click('#printBtn');
+await page.waitForFunction(() => window.__printed === 1);
+await page.emulateMedia({ media: 'print' });
+const printed = await page.evaluate(() => {
+  const area = document.getElementById('printArea');
+  const ex = Array.from(area.querySelectorAll('.fexample'));
+  return { examples: ex.length, visible: ex.every(e => getComputedStyle(e).visibility === 'visible' && e.getBoundingClientRect().height > 0),
+           vars: area.querySelectorAll('.fvars').length, ohm: area.textContent.includes('V = 0.45 × 10 = 4.5 V') };
+});
+eq(printed.examples, 6, 'the printed sheet has the six worked examples');
+eq(printed.vars, 6, 'and the six variable lines');
+ok(printed.visible && printed.ohm, 'and they show in print, Ohm\'s law among them');
+await page.emulateMedia({ media: 'screen' });
+
+// The formula picker's + Add copies the variables and example too.
+await page.click('#browsePickerBtn');
+await settle(page, 300);
+await page.click('[data-add-tmpl="science-density"][data-add-idx="0"]');
+await settle(page, 300);
+await page.click('#closePickerBtn');
+const added = await page.$$eval('#previewArea .formula', els => {
+  const r = els[els.length - 1];
+  return { name: r.querySelector('.fname').textContent, ex: r.querySelector('.fexample') ? r.querySelector('.fexample').textContent : '' };
+});
+eq(added.name, 'Density', 'the picker added Density to the end of the sheet');
+eq(added.ex, 'Example: A rock has a mass of 54 g and a volume of 20 cm³. D = 54 / 20 = 2.7 g/cm³.', 'with its worked example');
 
 // 360 px: nothing scrolls sideways.
 await page.setViewportSize({ width: 360, height: 800 });

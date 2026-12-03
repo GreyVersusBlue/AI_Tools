@@ -12146,18 +12146,18 @@ work, and don't promote one without Devon saying so.
   request for this library to exist. *(Partly done: 75 formulas. v624 (AI-101,
   M01) added four grade 6–8 math topics (ratios and percent, Pythagorean theorem and
   angles, exponent laws and scientific notation, probability) and two presets (Middle
-  school, Algebra 1). Physics, chemistry and unit conversions are still not there.)*
+  school, Algebra 1). v632 (AI-111, S29) added five science packs (density, motion, force
+  and energy, electricity, waves and heat; 27 formulas with variables and worked examples).
+  Chemistry and unit conversions are still not there.)*
 - **Skipped — deferred.** **Interactive mode for the projector.** Tap a formula to see it solved for
   each variable, or plug in numbers and see the result, at a size the room
   can read — a teacher-driven demonstration surface rather than a static
   sheet. *(Not attempted this round.)*
-- **Skipped — deferred.** **Subject packs beyond math**: chemistry (polyatomic ions, solubility
-  rules), physics (kinematics, circuits), grammar (parts of speech reference),
-  world language (verb endings). The engine is subject-agnostic; only the
-  content is math today. *(Not attempted this round — the picker and the
-  new per-item fields make this cheaper whenever someone does take it on,
-  since the display/print machinery no longer needs to change, only the
-  content.)*
+- **Partially done (v632, AI-111).** **Subject packs beyond math**: the physical-science packs
+  (kinematics, circuits, force and energy, density, waves and heat) shipped. Left: chemistry
+  (polyatomic ions, solubility rules), grammar (parts of speech reference), world language
+  (verb endings). The engine is subject-agnostic: a pack is data in `fsb-templates.js`, and
+  Load template now carries each formula's variables and worked example.
 
 #### Moonshot / North Star
 
