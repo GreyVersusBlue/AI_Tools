@@ -138,6 +138,7 @@
     "test:exit-ticket": "node Tools/exit-ticket-generator/test/smoke-response-area.mjs && node Tools/exit-ticket-generator/test/sequence-logic.test.mjs && node Tools/exit-ticket-generator/test/smoke-prompt-sets.mjs",
     "test:writing-prompt-scaffolds-core": "node Tools/writing-prompt-generator/test/smoke-scaffolds-core.mjs",
     "test:writing-prompt-scaffolds": "node Tools/writing-prompt-generator/test/smoke-scaffolds.mjs",
+    "test:writing-prompt-month": "node Tools/writing-prompt-generator/test/smoke-month.mjs",
     "test:writing-prompt": "node Tools/writing-prompt-generator/test/smoke-half-sheet.mjs && node Tools/writing-prompt-generator/test/smoke-writing-record.mjs",
     "test:number-talks-sketch": "node Tools/number-talks-board/test/smoke-strategy-sketch.mjs",
     "test:number-talks": "node Tools/number-talks-board/test/smoke-session-record.mjs && node Tools/number-talks-board/test/smoke-strategy-library.mjs && node Tools/number-talks-board/test/smoke-stage.mjs",

@@ -281,6 +281,9 @@
   .set-date-label input[type="date"] { font-family: inherit; font-size: .85rem; padding: .4rem .5rem; border: 1px solid var(--line-strong); border-radius: 6px; color: var(--ink); }
   .set-add-row { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: .6rem; }
   .set-add-row .hint { color: var(--muted); font-size: .82rem; }
+  .set-month-row { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: .8rem; }
+  .set-month-row input[type="month"] { font-family: inherit; font-size: .85rem; padding: .4rem .5rem; border: 1px solid var(--line-strong); border-radius: 6px; color: var(--ink); background: var(--card); }
+  .set-month-row .hint { color: var(--muted); font-size: .82rem; }
   .set-add-manual { display: flex; flex-direction: column; gap: .6rem; padding: .8rem; border: 1px dashed var(--line-strong); border-radius: 8px; margin-bottom: .9rem; }
   .set-add-manual textarea { width: 100%; font-family: inherit; font-size: .9rem; padding: .5rem .6rem; border: 1px solid var(--line-strong); border-radius: 6px; min-height: 3.6rem; resize: vertical; box-sizing: border-box; color: var(--ink); }
   .set-add-manual .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
@@ -427,7 +430,26 @@
     .rp-note { color: #333; margin: 0; }
     .rp-note b { font-weight: 800; }
 
+    /* month of prompts: a Monday-to-Friday calendar on one landscape sheet.
+       Cells size with min-height and grow with a long prompt; nothing clips. */
+    #monthPrintArea { page: wpg-month; }
+    #monthPrintArea.active { display: block; padding: 0; }
+    /* a named page breaks before itself, so the emptied editor must not be left in front of it */
+    body:has(#monthPrintArea.active) > :not(#monthPrintArea) { display: none !important; }
+    .mp-title { font-size: 16pt; font-weight: 800; margin: 0 0 .04in; color: #000; }
+    .mp-meta { font-size: 9pt; color: #333; margin: 0 0 .03in; }
+    .mp-note { font-size: 9pt; font-weight: 700; color: #000; margin: 0 0 .1in; }
+    .mp-grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .mp-grid th { font-size: 9pt; letter-spacing: .06em; text-transform: uppercase; text-align: left; color: #000; border: 1px solid #000; padding: .03in .07in; }
+    .mp-grid td { border: 1px solid #000; vertical-align: top; padding: .05in .07in; color: #000; }
+    .mp-grid tr { break-inside: avoid; page-break-inside: avoid; }
+    .mp-cell { min-height: 1.2in; }
+    .mp-date { font-size: 12pt; font-weight: 800; }
+    .mp-day { font-size: 7.5pt; letter-spacing: .06em; text-transform: uppercase; color: #444; margin-left: .06in; }
+    .mp-prompt { font-size: 9pt; line-height: 1.25; margin: .04in 0 0; }
+
     @page { size: letter portrait; margin: 0.5in; }
+    @page wpg-month { size: letter landscape; margin: 0.4in; }
   }
 </style>
 </head>
@@ -574,6 +596,11 @@
         <input type="text" id="setNameInput" placeholder="Set name (e.g. Week 3 Narrative Unit)">
         <label class="set-date-label">Start date <input type="date" id="setStartDate"></label>
       </div>
+      <div class="set-month-row">
+        <label class="set-date-label">Month <input type="month" id="setMonthInput" placeholder="YYYY-MM"></label>
+        <button type="button" id="printMonthBtn" title="Print this set as a Monday-to-Friday calendar for the month">&#128197; Print a month</button>
+        <span class="hint" id="setMonthHint" aria-live="polite"></span>
+      </div>
       <div class="set-add-row">
         <button type="button" id="addRandomToSetBtn">+ Add random prompt (current filters)</button>
         <span class="hint">or add a specific one below</span>
@@ -679,6 +706,7 @@
 <div class="print-only" id="handoutPrintArea"></div>
 <div class="print-only" id="rosterPrintArea"></div>
 <div class="print-only" id="recordPrintArea"></div>
+<div class="print-only" id="monthPrintArea"></div>
 
 <div class="anon-overlay" id="anonOverlay">
   <div class="anon-overlay-bar">
@@ -721,6 +749,7 @@
    'modeTabs','seqNavRow','seqSetSelect','seqPrevBtn','seqNextBtn','seqJumpBtn','seqDayLabel',
    'rubricRow','rubricSelect','openRubricBtn','rubricSummary',
    'setSelect','deleteSetBtn','setEditor','setNameInput','setStartDate','addRandomToSetBtn',
+   'setMonthInput','printMonthBtn','setMonthHint','monthPrintArea',
    'setItemText','setItemBand','setItemGenre','addManualToSetBtn','setItemsList','setEmptyMsg',
    'anonList','addAnonBtn','clearAnonBtn','anonViewTabs','projectAnonBtn',
    'anonOverlay','anonOverlayBody','anonOverlayNav','anonPrevBtn','anonNextBtn','anonPosLabel',
@@ -1295,15 +1324,131 @@
   function schoolDaysSince(startStr) {
     var start = parseDateLocal(startStr);
     if (!start) return 0;
-    var today = parseDateLocal(todayStr());
+    return weekdaysAfter(start, parseDateLocal(todayStr()));
+  }
+
+  // Weekdays in (start, end]: the one rule behind "Today" and the month sheet.
+  function weekdaysAfter(start, end) {
     var count = 0;
     var d = new Date(start.getTime());
-    while (d < today) {
+    while (d < end) {
       d.setDate(d.getDate() + 1);
       var day = d.getDay();
       if (day !== 0 && day !== 6) count++;
     }
     return count;
+  }
+
+  /* ---------- Print a month ---------- */
+  var MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+
+  function parseMonth(s) {
+    var m = /^(\d{4})-(\d{2})$/.exec(String(s || '').trim());
+    if (!m) return null;
+    var month = parseInt(m[2], 10) - 1;
+    if (month < 0 || month > 11) return null;
+    return { year: parseInt(m[1], 10), month: month };
+  }
+
+  function longDate(d) {
+    return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + ', ' + MONTH_NAMES[d.getMonth()].slice(0, 3) + ' ' + d.getDate() + ', ' + d.getFullYear();
+  }
+
+  // The weeks of a month as rows of five weekday cells. A set's item sits on a
+  // weekday counted the way the "Today" button counts (schoolDaysSince), so the
+  // sheet and the stage agree; holidays are not known and not skipped.
+  function monthPlan(set, ym) {
+    var start = parseDateLocal(set && set.startDate);
+    var mo = parseMonth(ym);
+    if (!start || !mo) return null;
+    var first = new Date(mo.year, mo.month, 1);
+    var last = new Date(mo.year, mo.month + 1, 0);
+    var monday = new Date(first.getTime());
+    while (monday.getDay() === 0 || monday.getDay() === 6) monday.setDate(monday.getDate() + 1);
+    monday.setDate(monday.getDate() - (monday.getDay() - 1));
+    var weeks = [], shown = [];
+    while (monday <= last) {
+      var row = [];
+      for (var i = 0; i < 5; i++) {
+        var d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+        var cell = { date: d, inMonth: d.getMonth() === mo.month, idx: -1, item: null };
+        if (cell.inMonth && d >= start) {
+          cell.idx = weekdaysAfter(start, d);
+          cell.item = set.items[cell.idx] || null;
+          if (cell.item) shown.push(cell.idx);
+        }
+        row.push(cell);
+      }
+      weeks.push(row);
+      monday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7);
+    }
+    return { year: mo.year, month: mo.month, start: start, weeks: weeks, shown: shown };
+  }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function renderMonthPrintArea(set, plan) {
+    var area = els.monthPrintArea;
+    area.textContent = '';
+    area.appendChild(el('h1', 'mp-title', set.name));
+    var range = plan.shown.length
+      ? 'Days ' + (plan.shown[0] + 1) + '\u2013' + (plan.shown[plan.shown.length - 1] + 1) + ' of ' + set.items.length + ' on this sheet'
+      : 'No prompt of this set falls in this month';
+    area.appendChild(el('p', 'mp-meta', MONTH_NAMES[plan.month] + ' ' + plan.year + ' \u00b7 Day 1 is ' + longDate(plan.start) + ' \u00b7 ' + range));
+    area.appendChild(el('p', 'mp-note', 'Holidays are not skipped; cross out and shift.'));
+    var table = el('table', 'mp-grid');
+    var head = table.appendChild(el('thead')).appendChild(el('tr'));
+    DAY_NAMES.forEach(function (n) { head.appendChild(el('th', null, n)).setAttribute('scope', 'col'); });
+    var body = table.appendChild(el('tbody'));
+    plan.weeks.forEach(function (row) {
+      var tr = body.appendChild(el('tr'));
+      row.forEach(function (c) {
+        var td = tr.appendChild(el('td'));
+        var box = td.appendChild(el('div', 'mp-cell'));
+        if (!c.inMonth) { td.className = 'mp-out'; return; }
+        box.dataset.date = c.date.getFullYear() + '-' + (c.date.getMonth() < 9 ? '0' : '') + (c.date.getMonth() + 1) + '-' + (c.date.getDate() < 10 ? '0' : '') + c.date.getDate();
+        box.appendChild(el('span', 'mp-date', String(c.date.getDate())));
+        if (c.item) {
+          box.appendChild(el('span', 'mp-day', 'Day ' + (c.idx + 1)));
+          box.appendChild(el('p', 'mp-prompt', c.item.text));
+        }
+      });
+    });
+    area.appendChild(table);
+  }
+
+  function monthOf(dateStr) { return isDate(dateStr) ? dateStr.slice(0, 7) : ''; }
+
+  // What the month row says and whether its button can print.
+  function renderMonthControls() {
+    var set = currentSet();
+    if (!set) return;
+    var why = '';
+    if (!set.items.length) why = 'Add prompts to print a month.';
+    else if (!set.startDate) why = 'Pick a start date to print a month.';
+    else if (!parseMonth(els.setMonthInput.value)) why = 'Pick a month (YYYY-MM).';
+    else {
+      var plan = monthPlan(set, els.setMonthInput.value);
+      if (!plan.shown.length) why = 'None of this set\u2019s prompts fall in that month.';
+    }
+    els.printMonthBtn.disabled = !!why;
+    els.setMonthHint.textContent = why;
+  }
+
+  function printMonth() {
+    var set = currentSet();
+    if (!set) return;
+    var plan = monthPlan(set, els.setMonthInput.value);
+    if (!plan || !plan.shown.length) { renderMonthControls(); return; }
+    renderMonthPrintArea(set, plan);
+    els.monthPrintArea.classList.add('active');
+    window.print();
   }
 
   function suggestedIndex(set) {
@@ -1370,10 +1515,12 @@
     els.setEmptyMsg.style.display = 'none';
     els.setNameInput.value = set.name;
     els.setStartDate.value = set.startDate || '';
+    els.setMonthInput.value = monthOf(set.startDate);
     renderSetItemsList(set);
   }
 
   function renderSetItemsList(set) {
+    renderMonthControls();
     if (!set.items.length) {
       els.setItemsList.innerHTML = '<li class="set-empty" style="border:none;padding:.4rem 0;">No prompts in this set yet &mdash; add one above.</li>';
       return;
@@ -2086,6 +2233,7 @@
     els.posterPrintArea.classList.remove('active');
     els.handoutPrintArea.classList.remove('active');
     els.recordPrintArea.classList.remove('active');
+    els.monthPrintArea.classList.remove('active');
   });
 
   /* ---------- Writing Record ---------- */
@@ -2177,8 +2325,13 @@
     if (!set) return;
     set.startDate = els.setStartDate.value || null;
     persistSets();
+    els.setMonthInput.value = monthOf(set.startDate);
+    renderMonthControls();
     if (settings.mode === 'sequence') renderSequenceStage();
   });
+  els.setMonthInput.addEventListener('input', renderMonthControls);
+  els.setMonthInput.addEventListener('change', renderMonthControls);
+  els.printMonthBtn.addEventListener('click', printMonth);
   els.addRandomToSetBtn.addEventListener('click', addRandomToSet);
   els.addManualToSetBtn.addEventListener('click', addManualToSet);
   els.seqPrevBtn.addEventListener('click', function () { sequenceStep(-1); });

@@ -10,7 +10,7 @@ to add a to-do to this file, it belongs there instead.
 ---
 
 
-## AI-106 G01 (selector line code): the home page's "Recently used" strip and "New" / "Updated" badges (improvement list rank 16, 2026-12-03, `CACHE_VERSION` v629, no decision numbers; built as v627, moved above AI-103 and AI-104 at the merge)
+## AI-106 G01 (selector line code): the home page's "Recently used" strip and "New" / "Updated" badges (improvement list rank 16, 2026-12-03, `CACHE_VERSION` v630, no decision numbers; built as v627, moved above AI-103, AI-104 and AI-105 at the merge)
 
 **Recently used.** A collapsible strip, `#recentCat` ("Recently used", a count, the rows, a "Clear recently used" button), sits right after My Tools and lists the last six tools opened **from the home page**, newest first. It is stored as slugs only in `gvb-home-recent` (a new line on the registry's `shared` row; the backup readout already skips every `gvb-home-` key). A tool is recorded on a click of a row link (a pin star or a tag chip is not), a middle-click (`auxclick`), and the command palette's Enter (`cmdkGo()`, whose tool records now carry the slug). Opening a tool again moves it to the front, and a seventh drops the oldest. It is cloned from the real rows the way My Tools is, carries the `cat-pinned` class so the category and row selectors leave it out, is hidden whenever a search or a tag filter is on, and remembers being collapsed in `gvb-home-cats` (`recent: false`; open by default). Clear removes the key and hides the strip. **A trap found while building it:** redrawing the strip inside the click handler took the clicked link out of the page when it was one of the strip's own copies, and a link that is no longer in the page does not navigate, so the redraw runs on the next tick (`smoke-home` case 10 clicks a strip row and waits for the tool's URL). **What it cannot know:** a tool opened from a bookmark, a link, the address bar or another tool is not recorded; seeing that would need a script in every tool page, which this row did not add.
 
@@ -21,6 +21,195 @@ to add a to-do to this file, it belongs there instead.
 **Tests.** `smoke-home.mjs` (`npm run test:home`, port 8792, no new suite) gains 30 checks: three opens listed newest first and kept over a reload, a repeat moves to the front without a duplicate, seven keep six, a strip row navigates, hidden under a search and under a tag, Clear (key gone, strip hidden, still hidden after reload); with the clock pinned, New on the day of `added`, still New at 26 days, none at 60 days or with no date, Updated at 4 days and not at 20, never both, the badge is not search text, and the pinned copy keeps it with a bare-name Unpin label; and an axe pass over the rows with the strip and a badge showing, in both themes, since the site sweep only sees the page with nothing opened. Each tool URL is answered with a stub page so the clicks are quick. `build-index.test.mjs` (`npm run test:build-index`) gains 19: no attributes without dates, the dated rows carry theirs in index.html and nowhere else, both dates render in order, three malformed dates throw, and two mutants. Screenshots for the record are written to `~/projects/AI_Tools-IMPROVEMENT-SHOTS/AI-106/` (outside the repo) at 1920 × 1080, light and dark, with the clock pinned to 2026-12-03.
 
 **Not verified:** on a real projector or with a screen reader (the hidden text was read from the DOM, not heard); a Ctrl-click or middle-click by hand (the suite drives plain clicks; the `auxclick` path is untested); whether teachers notice the strip below a long My Tools list.
+## AI-105 E06 (selector line code): 025's sentence starters and stuck lines read by a second model; "Print a month" (improvement list rank 15, 2026-12-03, `CACHE_VERSION` v629, no decision numbers; built as v627, moved above AI-103 and AI-104 at the merge)
+
+**The review.** All 168 lines in `Tools/writing-prompt-generator/wpg-scaffold-data.js` (118 starters, 50 "if you're stuck" lines; the spec's count, confirmed from the file) were read against the header's rules and five questions: would a student of that band understand it; does it fit every prompt its list can be paired with (`wpg-scaffolds.js` `TASKS`: `Convince` → audience, `Explain how to` / `the steps` / `the process of how` → steps, `begins:` / `starts in the middle` → opening); does a descriptive line stay off emotion; does it avoid inviting personal disclosure; is a stuck line one concrete step. The first reading (Opus) replaced 12. A second model (Sonnet) then read the 12 and all 156 kept lines: it disagreed with 4 of the 12 (taken, with its wording or close to it) and flagged 18 kept lines, of which 11 were taken (among them four starters that were complete sentences, which the header's rule forbids). The 7 not taken, with the reason: `A common mistake to avoid is...` and `The key to doing this well is...` (ms steps; a mistake and a key both make sense for making food or training a pet), `I still remember the moment...` (fits a pet), the stuck lines `Begin with the first thing someone said or thought, in quotation marks.`, `Decide what your main character is hiding, then let one detail hint at it.` (a hidden thing is a craft move any character can take), `Decide who is in the story and what each one wants, then begin with the one who wants it most.` (one decision then a start) and `Jot down five words that belong to it, then use the best two in a sentence.` (concrete). **23 lines changed, 145 kept.** `smoke-scaffolds-core.mjs` passes unchanged (23552 assertions); it was not loosened, and its line-6 comment ("Nobody has read the lines for sense") was left alone because the spec says the suite stays unchanged; it is now stale in that one respect.
+
+**The header no longer says "NOBODY HAS REVIEWED THESE LINES".** It says no teacher has: the lines were written by a model, read on 2026-12-03 by a second model against the stated rules, 23 replaced, the table below. **No teacher has read them**, and nothing here claims one has.
+
+**"Print a month"** sits in the prompt-set editor under the name and start date: a `<input type="month">` (filled with the start date's month when the set is opened or its start date changes) and a "Print a month" button, with a live hint that says why it is disabled (no prompts, no start date, no month, or no prompt of the set in that month). It prints `#monthPrintArea`, shown with `.active` like the handout (not the print kit, as the spec says): the set name as title, a line naming the month, Day 1's date and "Days a–b of N on this sheet", the line "Holidays are not skipped; cross out and shift.", and a Monday-to-Friday table, one row per week touching the month, the date and Day number in each weekday cell of the month with its prompt, blank cells once the set runs out and empty cells for days of the neighbouring months. An item's date is found by the same count the stage's "Jump to today" uses: `schoolDaysSince` now calls a new `weekdaysAfter(start, end)`, and so does the sheet, so the two cannot disagree (the suite pins the stage on Wed Jul 15 against the sheet). Teacher text reaches the sheet only through `textContent` (no new markup sink; `check:inline-sinks` unchanged). **Landscape**, US Letter, 0.4in margins, through a named page (`page: wpg-month`); because a named page breaks before itself, everything else in `<body>` is taken out of print while the month is active (`body:has(#monthPrintArea.active)`), or Chromium printed a blank portrait page first. Cells size with `min-height: 1.2in` and grow; 22 bank-length prompts are one page (read from Chromium's PDF).
+
+**Reported, not fixed (as the spec asks):** `schoolDaysSince` numbers a weekend start differently. A set that starts on a Saturday or Sunday has Day 1 on that weekend day, so Monday is Day 2 and Day 1 is printed nowhere; the month sheet follows the stage on purpose and the suite pins it ("a Sunday start makes Monday Day 2").
+
+**Tests.** New `smoke-month.mjs` (`npm run test:writing-prompt-month`, port 8799, 49 assertions): the control's states and hints, the month following the start date, axe on the prompt-set card; July 2026 (begins on a Wednesday, Day 1 Wed Jul 1) and November 2026 (begins on a Sunday, Day 1 Mon Nov 2) compared cell by cell with dates worked out in the test, the set running out (Fri Jul 31 blank; Day 22 on Tue Dec 1 on the December sheet), markup printed as text, only the month sheet visible in print, one landscape Letter page in the PDF, `afterprint` putting it away. `print-audit-prep.mjs` gains a 025 state that sets the seeded set's start date, so `audit-print --only 025` presses the new button (13 states, nothing to report). `smoke-half-sheet`, `smoke-scaffolds`, `smoke-writing-record` and `smoke-scaffolds-core` pass.
+
+**Not verified:** on paper; in Firefox or Safari (Firefox shows `type="month"` as a text box; the page accepts a typed `YYYY-MM` and says so in the hint, but this was not run there); with a screen reader.
+
+<details><summary>The review table: all 168 lines, verdict and replacement</summary>
+
+| List | Line | Verdict | Replacement |
+|---|---|---|---|
+| ms/narrative/any | It all started when... | Keep |  |
+| ms/narrative/any | I still remember the moment... | Keep |  |
+| ms/narrative/any | At first, I thought... | Keep |  |
+| ms/narrative/any | The first thing I noticed was... | Keep |  |
+| ms/narrative/any | Looking back now, I... | Keep |  |
+| ms/narrative/any | Everything changed when... | Replace: presumes a change; a pet, a family tradition or the best day may have none | The place I picture first is... |
+| ms/narrative/any | I will never forget how... | Keep |  |
+| ms/narrative/any | The hardest part was... | Replace: presumes difficulty; wrong for "the best day you've had this year" | One detail I can still picture is... |
+| ms/persuasive/position | I think this because... | Keep |  |
+| ms/persuasive/position | My main reason is... | Keep |  |
+| ms/persuasive/position | Some people believe the opposite, but... | Keep |  |
+| ms/persuasive/position | One fact that supports my side is... | Keep |  |
+| ms/persuasive/position | The strongest example I can give is... | Keep |  |
+| ms/persuasive/position | Someone on the other side might say... | Keep |  |
+| ms/persuasive/position | The most important thing to think about is... | Keep |  |
+| ms/persuasive/position | This matters because... | Keep |  |
+| ms/persuasive/audience | Here is the first thing I want you to think about... | Replace: a complete sentence; a starter must lead on | The first thing I want you to think about is... |
+| ms/persuasive/audience | You might be wondering why... | Keep |  |
+| ms/persuasive/audience | Imagine what it would be like if... | Keep |  |
+| ms/persuasive/audience | I understand you may be worried that... | Replace: presumes worry; odd for a favourite book or a hobby | One question you may have is... |
+| ms/persuasive/audience | My strongest reason is... | Keep |  |
+| ms/persuasive/audience | Please think about this... | Replace: empty: says nothing a student can carry on from | One thing you may not know is... |
+| ms/persuasive/audience | Let me tell you why... | Keep |  |
+| ms/descriptive/any | The first thing I notice is... | Keep |  |
+| ms/descriptive/any | It looks, sounds, and feels like... | Keep |  |
+| ms/descriptive/any | What stands out most is... | Keep |  |
+| ms/descriptive/any | If I close my eyes, I can... | Keep |  |
+| ms/descriptive/any | Everything about it makes me think of... | Replace: near-duplicate of "It reminds me of..." in the same list | Compared to everything around it, it is... |
+| ms/descriptive/any | The best way I can show it is... | Replace: too vague for grade 6 ("show it") | To someone who was not there, I would say... |
+| ms/descriptive/any | A small detail most people miss is... | Keep |  |
+| ms/descriptive/any | It reminds me of... | Keep |  |
+| ms/expository/any | One important thing to know is... | Keep |  |
+| ms/expository/any | To understand this, it helps to know... | Keep |  |
+| ms/expository/any | A good example of this is... | Keep |  |
+| ms/expository/any | This matters because... | Keep |  |
+| ms/expository/any | The main idea is... | Keep |  |
+| ms/expository/any | One detail that explains it is... | Keep |  |
+| ms/expository/any | People often miss that... | Keep |  |
+| ms/expository/any | The simplest way to say it is... | Keep |  |
+| ms/expository/steps | The first step is... | Keep |  |
+| ms/expository/steps | Start by... | Keep |  |
+| ms/expository/steps | The first thing to do is... | Replace: near-duplicate of "The first step is..." in the same list | Before getting into the steps, it helps to know... |
+| ms/expository/steps | The most important tip is... | Keep |  |
+| ms/expository/steps | A common mistake to avoid is... | Keep |  |
+| ms/expository/steps | To get started, think about... | Keep |  |
+| ms/expository/steps | The key to doing this well is... | Keep |  |
+| ms/creative/any | Nobody noticed at first, but... | Keep |  |
+| ms/creative/any | The strangest part was... | Keep |  |
+| ms/creative/any | Everything changed when... | Keep |  |
+| ms/creative/any | It was the kind of day when... | Keep |  |
+| ms/creative/any | Without warning,... | Replace: ",..." reads as a typo on paper | Without warning, there was... |
+| ms/creative/any | The first sign that something was wrong was... | Replace: presumes trouble; wrong for an invented holiday or a magic library | The first sign that something was different was... |
+| ms/creative/any | Then, out of nowhere... | Keep |  |
+| ms/creative/any | Just when things seemed normal... | Keep |  |
+| ms/creative/opening | Before anyone could say another word... | Keep |  |
+| ms/creative/opening | Nobody expected what happened next... | Replace: a complete sentence; a starter must lead on | Nobody expected that... |
+| ms/creative/opening | Everything went quiet when... | Keep |  |
+| ms/creative/opening | To understand how it got this far, you have to know... | Keep |  |
+| ms/creative/opening | The next thing that happened was... | Keep |  |
+| ms/creative/opening | The reason this was happening was... | Replace: awkward phrasing | It had all started earlier that day, when... |
+| hs/narrative/any | Looking back, the moment that mattered most was... | Keep |  |
+| hs/narrative/any | I did not know it yet, but... | Keep |  |
+| hs/narrative/any | What I remember most clearly is... | Keep |  |
+| hs/narrative/any | It began with something small... | Replace: a complete sentence; a starter must lead on | It began with something small, like... |
+| hs/narrative/any | At the time, I believed... | Keep |  |
+| hs/narrative/any | The part I rarely say out loud is... | Replace: invites a private disclosure | One detail that still stands out is... |
+| hs/narrative/any | Before that day, I had always... | Keep |  |
+| hs/narrative/any | What I understand now is... | Keep |  |
+| hs/persuasive/position | The central issue is... | Keep |  |
+| hs/persuasive/position | The strongest evidence for my position is... | Keep |  |
+| hs/persuasive/position | Critics of my position would say... | Keep |  |
+| hs/persuasive/position | A real-world example of this is... | Keep |  |
+| hs/persuasive/position | This matters beyond the classroom because... | Replace: presumes a school topic; wrong for the death penalty or a maximum wage | This matters in everyday life because... |
+| hs/persuasive/position | The most important thing to weigh is... | Keep |  |
+| hs/persuasive/position | My position rests on... | Keep |  |
+| hs/persuasive/position | What this debate often overlooks is... | Keep |  |
+| hs/persuasive/position | If we look at the long-term effects... | Keep |  |
+| hs/persuasive/audience | The first thing I ask you to consider is... | Keep |  |
+| hs/persuasive/audience | You may be skeptical because... | Keep |  |
+| hs/persuasive/audience | Consider what is at stake if... | Keep |  |
+| hs/persuasive/audience | I understand the concern that... | Keep |  |
+| hs/persuasive/audience | The strongest reason to act is... | Keep |  |
+| hs/persuasive/audience | Think about who this affects... | Replace: a complete imperative sentence; a starter must lead on | The people most affected by this are... |
+| hs/descriptive/any | What strikes me first is... | Keep |  |
+| hs/descriptive/any | The detail I keep returning to is... | Keep |  |
+| hs/descriptive/any | If I had to pick one image, it would be... | Keep |  |
+| hs/descriptive/any | Underneath the obvious details... | Keep |  |
+| hs/descriptive/any | A sound, smell, or texture that stays with me is... | Keep |  |
+| hs/descriptive/any | Up close, it is... | Keep |  |
+| hs/descriptive/any | If I stay with it long enough, I notice... | Keep |  |
+| hs/expository/any | To understand this, it helps to start with... | Keep |  |
+| hs/expository/any | The central idea is... | Keep |  |
+| hs/expository/any | One key factor is... | Keep |  |
+| hs/expository/any | A clear example of this is... | Keep |  |
+| hs/expository/any | What makes this important is... | Keep |  |
+| hs/expository/any | This is often misunderstood because... | Keep |  |
+| hs/expository/any | At its core, this is about... | Keep |  |
+| hs/expository/any | One way to look at it is... | Keep |  |
+| hs/expository/steps | The first step is... | Keep |  |
+| hs/expository/steps | Before starting, it helps to know... | Keep |  |
+| hs/expository/steps | The most important thing to get right is... | Keep |  |
+| hs/expository/steps | A common mistake is... | Replace: a "mistake" makes no sense for how a bill becomes law, the bank's one hs steps prompt | The step where things most often go wrong is... |
+| hs/expository/steps | To begin with... | Keep |  |
+| hs/expository/steps | The process starts with... | Keep |  |
+| hs/creative/any | By the time anyone noticed... | Keep |  |
+| hs/creative/any | The first sign that something was wrong was... | Replace: presumes trouble; wrong for an invented holiday or a magic library | The first sign that something was different was... |
+| hs/creative/any | It would have been easy to miss... | Keep |  |
+| hs/creative/any | What no one knew was... | Keep |  |
+| hs/creative/any | In the quiet before everything changed... | Keep |  |
+| hs/creative/any | Nothing about that morning suggested... | Replace: presumes a morning; wrong for a story set in an elevator or the last hour before an event | Nothing at first suggested... |
+| hs/creative/any | The truth only came out when... | Keep |  |
+| hs/creative/any | Had anyone been watching... | Keep |  |
+| hs/creative/opening | To understand how it got this far... | Keep |  |
+| hs/creative/opening | Before anyone could speak again... | Keep |  |
+| hs/creative/opening | What had led here was... | Keep |  |
+| hs/creative/opening | The silence that followed... | Keep |  |
+| hs/creative/opening | No one in the room knew that... | Keep |  |
+| hs/creative/opening | Everything about this moment pointed to... | Keep |  |
+| ms/stuck/narrative | Picture the exact moment, then write down what you could see and hear. | Keep |  |
+| ms/stuck/narrative | Ask yourself: what happened right before it, and who was there? | Keep |  |
+| ms/stuck/narrative | Begin with the first thing someone said or thought, in quotation marks. | Keep |  |
+| ms/stuck/narrative | Pick the one part you remember best and write only that part first. | Keep |  |
+| ms/stuck/narrative | Ask yourself: how did I feel when it was over, and what made me feel that way? | Replace: steers toward naming a feeling (disclosure), and "when it was over" fits no pet or tradition | Ask yourself: what did I do or say, and what happened because of it? |
+| ms/stuck/persuasive | Jot down one reason for each side, then circle the one you can explain best. | Keep |  |
+| ms/stuck/persuasive | Ask yourself: who would be affected by this, and how? | Keep |  |
+| ms/stuck/persuasive | Think of a real time this came up for you and use it as your example. | Keep |  |
+| ms/stuck/persuasive | Ask yourself what the other side would say, and write down one answer to it. | Keep |  |
+| ms/stuck/persuasive | Say your opinion out loud in one sentence, then write that sentence down. | Keep |  |
+| ms/stuck/descriptive | Close your eyes and name one thing you can see, one you can hear, and one you can smell. | Replace: self-contradicting: you cannot see with your eyes closed | Picture it and name one thing you can see, one you can hear, and one you can smell. |
+| ms/stuck/descriptive | Pick the smallest detail you can think of and describe only that. | Keep |  |
+| ms/stuck/descriptive | Ask yourself what you would notice first if you were seeing this for the first time. | Keep |  |
+| ms/stuck/descriptive | Think of something it looks or sounds like, and write that comparison. | Keep |  |
+| ms/stuck/descriptive | Jot down five words that belong to it, then use the best two in a sentence. | Keep |  |
+| ms/stuck/expository | Jot down the three most important things a beginner would need to know. | Keep |  |
+| ms/stuck/expository | Ask yourself what someone who knows nothing about this would ask first, then answer it. | Keep |  |
+| ms/stuck/expository | Think of one example you have seen or lived and use it to explain. | Keep |  |
+| ms/stuck/expository | List the main points on scrap paper, then number them in the order you will explain them. | Keep |  |
+| ms/stuck/expository | Say it out loud in your own words first, then write down what you said. | Keep |  |
+| ms/stuck/creative | Ask yourself: what does the main character want most, and what is in the way? | Keep |  |
+| ms/stuck/creative | Picture where the story happens and write down three things you can see there. | Keep |  |
+| ms/stuck/creative | Jot down the strangest thing that could happen next, then decide how a character would react. | Keep |  |
+| ms/stuck/creative | Decide who is in the story and what each one wants, then begin with the one who wants it most. | Keep |  |
+| ms/stuck/creative | Choose a first sentence that shows a character doing something, not just thinking. | Keep |  |
+| hs/stuck/narrative | Picture the exact moment and write down one detail only you would remember. | Keep |  |
+| hs/stuck/narrative | Ask yourself: what did I believe before this, and what did I believe after? | Keep |  |
+| hs/stuck/narrative | Start with the line of dialogue or the thought that you can still hear. | Keep |  |
+| hs/stuck/narrative | Pick the turning point first and write it alone, then add what came before and after. | Keep |  |
+| hs/stuck/narrative | Ask yourself what you would tell your younger self about it, then write what led to that. | Replace: two steps, close to a second prompt, and invites private reflection | Ask yourself: what do I understand now that I did not understand then? |
+| hs/stuck/persuasive | Put your claim in one sentence, then list the two strongest reasons behind it. | Keep |  |
+| hs/stuck/persuasive | Ask yourself what the strongest objection to your claim is, then answer it. | Keep |  |
+| hs/stuck/persuasive | Find one concrete example, a number, a story, or a rule, that would convince a skeptic. | Keep |  |
+| hs/stuck/persuasive | Ask yourself who gains and who loses if you are right, and write down both. | Keep |  |
+| hs/stuck/persuasive | Say your position out loud in one sentence, then write that sentence down. | Keep |  |
+| hs/stuck/descriptive | Pick the one sense you have used least so far and write one detail for it. | Keep |  |
+| hs/stuck/descriptive | Choose a single object, sound, or gesture that stands for the whole and describe it closely. | Keep |  |
+| hs/stuck/descriptive | Ask yourself what is missing or out of place, and what that says about the whole. | Keep |  |
+| hs/stuck/descriptive | Jot down a comparison that surprises you, then test whether it holds. | Keep |  |
+| hs/stuck/descriptive | Look at it first from far away, then from as close as you can get. | Replace: cannot be done for silence, a sound or your own mind, and has no writing step | Zoom in on the smallest part of it and write one detail in exact, specific words. |
+| hs/stuck/expository | Put the one-sentence answer first, then list what a reader needs to follow it. | Keep |  |
+| hs/stuck/expository | Ask yourself what a reader who knows nothing about this would ask first, then answer it. | Keep |  |
+| hs/stuck/expository | Find one specific example, a date, a name, or a number, to anchor your explanation. | Keep |  |
+| hs/stuck/expository | List the causes or parts on scrap paper, then rank them by how much they matter. | Keep |  |
+| hs/stuck/expository | Ask yourself what is most often misunderstood about this, and start by correcting it. | Keep |  |
+| hs/stuck/creative | Ask yourself: what does the main character want most, and what stands in the way? | Keep |  |
+| hs/stuck/creative | Think of the most surprising thing a character could do next, then decide what it costs them. | Keep |  |
+| hs/stuck/creative | Picture the setting at one exact moment and write three details a reader could not guess. | Keep |  |
+| hs/stuck/creative | Choose the moment the story could not go back from, and write that scene first. | Keep |  |
+| hs/stuck/creative | Decide what your main character is hiding, then let one detail hint at it. | Keep |  |
+
+</details>
+
 ## AI-103 — 012's double number line gets a ratio table under each pair (M12, v628, no decision numbers; built as v625, moved above AI-100, AI-102 and AI-104 at the merge)
 
 `renderDoubleLine` in `Tools/graph-paper-generator/gpg-render.js` takes `opts.table`. Off or absent, the sheet is byte for byte what it was: five option sets were hashed from the renderer before it changed, and `smoke-grid-types-core.mjs` section 9 pins those SHA-256s for `table` omitted and `table: false`. On, copies are capped at 3 and each pair gets a two-row table (`ratioTableSvg`): top at yc + 0.85, column *i* centred on mark *i*, dividers midway between marks, a heavier left border, the line names in the line's own gutter as row labels, text 0.11in (0.09in past 12 steps), the bottom row blanked by the line's own rule (all / 0 and the first step / 0 only). It returns `tableCells` = (n + 1) x 2 x copies, only when on.
