@@ -24,8 +24,8 @@ let failures = 0, checks = 0;
 function ok(cond, msg) { checks++; if (!cond) { failures++; console.error('FAIL: ' + msg); } }
 function eq(a, b, msg) { ok(JSON.stringify(a) === JSON.stringify(b), msg + ' — got ' + JSON.stringify(a) + ', want ' + JSON.stringify(b)); }
 
-const CATS = ['capitalization', 'punctuation', 'homophones', 'subject-verb', 'run-ons', 'other'];
-const LABELS = { capitalization: 'Capitalization', punctuation: 'Punctuation & Apostrophes', homophones: 'Homophones', 'subject-verb': 'Subject-Verb Agreement', 'run-ons': 'Run-ons & Comma Splices', other: 'Other' };
+const CATS = ['capitalization', 'punctuation', 'homophones', 'subject-verb', 'run-ons', 'pronouns', 'other'];
+const LABELS = { capitalization: 'Capitalization', punctuation: 'Punctuation & Apostrophes', homophones: 'Homophones', 'subject-verb': 'Subject-Verb Agreement', 'run-ons': 'Run-ons & Comma Splices', pronouns: 'Pronouns', other: 'Other' };
 const P = (t, o) => D.parse(t, Object.assign({ categories: CATS, labels: LABELS }, o || {}));
 
 // ---- separators
@@ -56,6 +56,10 @@ r = P('x bad | X bad. | punctuation');
 eq(r.rows[0].category, 'punctuation', 'so does the first word of a label');
 r = P('x bad | X bad. | Homoph');
 eq(r.rows[0].category, 'homophones', 'four letters of it are enough');
+r = P('me and him went | He and I went. | pronouns');
+eq(r.rows[0].category, 'pronouns', 'the pronouns key names its type');
+r = P('me and him went | He and I went. | Pronoun');
+eq(r.rows[0].category, 'pronouns', 'so does the start of its label');
 r = P('x bad | X bad. | hom');
 eq(r.rows[0].category + '/' + r.unknown, 'other/1', 'three letters are not (counted as unknown)');
 r = P('x bad | X bad. | mystery');
