@@ -17,8 +17,14 @@
 // 10. A row in the strip is a working link (the strip's redraw does not detach it mid-click).
 // 11. The strip is hidden while a search or a tag filter is on, and back after.
 // 12. Clear empties it, hides the strip and removes the key.
+// G01 (AI-106), "New" / "Updated" badges (data-added / data-updated, the page clock pinned):
+// 13. A row added today shows "New"; one added 60 days ago does not; one added 26 days ago does.
+// 14. A row updated 4 days ago shows "Updated"; 20 days ago it does not; a New row never also says Updated.
+// 15. The badge's words are not search text, and a pinned row's Unpin label is the name without them.
+// Screenshots (AI-106): the home page at 1920 x 1080 with the strip and 091's New badge, light and dark,
+// the clock pinned to 2026-12-03 (091's added date, 2026-11-13, keeps it New until 2026-12-12).
 // Screenshot: the home page at 1920 x 1080 with "jeopardy" typed in the filter, for the AI-92 record.
-import { serve, launch, prepPage, settle } from '../harness.mjs';
+import { serve, launch, prepPage, settle, a11yScan } from '../harness.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -161,6 +167,96 @@ try {
     await rp.reload(); await settle(rp, 400);
     check(!(await stripShown()), 'after Clear and a reload the strip stays hidden');
     await rp.context().close();
+  }
+  // ---------- G01 (AI-106): New / Updated badges ----------
+  {
+    const badgeOf = (p, slug) => p.evaluate(s => {
+      const b = document.querySelector(`#rows .cat:not(.cat-pinned) a.row[data-tool="${s}"] .name .badge`);
+      return b ? b.textContent.trim() : '';
+    }, slug);
+    const at = async (iso, patch) => {
+      const p = await prepPage(browser, base, { width: 1920, height: 1080 });
+      await p.clock.setFixedTime(new Date(iso));
+      if (patch) {
+        await p.route(/\/index\.html$/, async r => {
+          const res = await r.fetch();
+          r.fulfill({ response: res, body: patch(await res.text()) });
+        });
+      }
+      await p.goto(`${base}/index.html`);
+      await settle(p, 400);
+      return p;
+    };
+    // 13: 091 was added 2026-11-13, 090 on 2026-10-29, 087 on 2026-09-25 (60 days before 2026-11-24)
+    let bp = await at('2026-11-13T12:00:00');
+    let b = await badgeOf(bp, 'student-data-anonymizer');
+    check(b === 'New (new tool)', `a row added today shows New (got "${b}")`);
+    const vis = await bp.evaluate(() => document.querySelector('a.row[data-tool="student-data-anonymizer"] .badge [aria-hidden]').textContent);
+    check(vis === 'New', `its visible word is "New" (got "${vis}")`);
+    await bp.context().close();
+    bp = await at('2026-11-24T12:00:00');
+    b = await badgeOf(bp, 'class-screen');
+    check(b === '', `a row added 60 days ago shows no badge (got "${b}")`);
+    b = await badgeOf(bp, 'packet-builder');
+    check(b.startsWith('New'), `a row added 26 days ago still shows New (got "${b}")`);
+    const plain = await badgeOf(bp, 'name-picker');
+    check(plain === '', `a row with no date shows no badge (got "${plain}")`);
+    // 15
+    await bp.fill('#filter', 'new tool'); await settle(bp, 250);
+    const hits = await shown(bp);
+    check(!hits.includes('student-data-anonymizer') && !hits.includes('packet-builder'), `"new tool" does not find the rows only their badge says it on (got ${JSON.stringify(hits)})`);
+    await bp.fill('#filter', ''); await settle(bp, 250);
+    await bp.evaluate(() => document.querySelectorAll('#rows .cat:not(.cat-pinned)').forEach(c => { c.open = true; }));
+    await bp.click('#rows .cat:not(.cat-pinned) a.row[data-tool="student-data-anonymizer"] [data-pin]');
+    await settle(bp, 250);
+    const pinLabel = await bp.getAttribute('#pinnedRows a.row[data-tool="student-data-anonymizer"] [data-pin]', 'aria-label');
+    const pinBadge = await bp.$('#pinnedRows a.row[data-tool="student-data-anonymizer"] .badge');
+    check(pinLabel === 'Unpin Student Data Anonymizer from My Tools' && !!pinBadge, `the pinned copy keeps the badge and its Unpin label is the bare name (got "${pinLabel}")`);
+    await bp.context().close();
+    // 14: give Wiki Race an updated date, and 091 one too (it is New, so it must not also say Updated)
+    const patch = h => h
+      .replace('data-tool="wiki-race"', 'data-tool="wiki-race" data-updated="2026-11-20"')
+      .replace('data-tool="student-data-anonymizer"', 'data-tool="student-data-anonymizer" data-updated="2026-11-20"');
+    bp = await at('2026-11-24T12:00:00', patch);
+    b = await badgeOf(bp, 'wiki-race');
+    check(b === 'Updated (recently updated)', `a row updated 4 days ago shows Updated (got "${b}")`);
+    b = await badgeOf(bp, 'student-data-anonymizer');
+    check(b.startsWith('New') && (await bp.$$('#rows .cat:not(.cat-pinned) a.row[data-tool="student-data-anonymizer"] .badge')).length === 1, `a New row never also says Updated (got "${b}")`);
+    await bp.context().close();
+    bp = await at('2026-12-10T12:00:00', patch);
+    b = await badgeOf(bp, 'wiki-race');
+    check(b === '', `20 days after its update the row shows no badge (got "${b}")`);
+    await bp.context().close();
+  }
+
+  // ---------- screenshots (AI-106): the strip and a New badge, light and dark ----------
+  {
+    const SHOTS106 = path.join(process.env.HOME || '', 'projects', 'AI_Tools-IMPROVEMENT-SHOTS', 'AI-106');
+    fs.mkdirSync(SHOTS106, { recursive: true });
+    for (const theme of ['light', 'dark']) {
+      const sp = await prepPage(browser, base, { width: 1920, height: 1080 });
+      // pinned to a date inside 091's 30 New days, so the picture is the same whenever the suite runs
+      await sp.clock.setFixedTime(new Date('2026-12-03T12:00:00'));
+      await sp.addInitScript(t => {
+        try {
+          localStorage.setItem('gvb-a11y-prefs', JSON.stringify({ theme: t, textScale: 100, dyslexic: false }));
+          localStorage.setItem('gvb-home-recent', JSON.stringify(['student-data-anonymizer', 'name-picker', 'class-screen', 'review-game-board']));
+        } catch (e) { /* storage off */ }
+      }, theme);
+      await sp.goto(`${base}/index.html`);
+      await settle(sp, 2500); // the page's ink entrance animations finish drawing
+      const shows = await sp.evaluate(() => !document.getElementById('recentCat').hidden && !!document.querySelector('#recentRows .badge'));
+      check(shows, `${theme}: the strip shows, with 091's New badge in it`);
+      // the sweep's own pass sees the page with nothing opened, so the strip and the badge are scanned here
+      const v = await a11yScan(sp, { include: '#rows' });
+      check(v.length === 0, `${theme}: axe finds no serious or critical violation in the rows with the strip and a badge (got ${JSON.stringify(v.map(x => x.id))})`);
+      await sp.evaluate(() => { document.getElementById('recentCat').scrollIntoView({ block: 'start' }); window.scrollBy(0, -140); });
+      await settle(sp, 300);
+      const file = path.join(SHOTS106, `home-recent-new-${theme}-1920x1080.png`);
+      await sp.screenshot({ path: file });
+      console.log('ok   screenshot written to ' + file);
+      await sp.context().close();
+    }
   }
 } finally {
   await browser.close();
