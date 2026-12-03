@@ -176,6 +176,8 @@
   #stage { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
   .sliceRow { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
   .sliceRow input[type=range] { flex: 1; min-width: 0; }
+  .slicePlayRow { flex-wrap: wrap; font-size: 0.85rem; }
+  .slicePlayRow label { display: flex; align-items: center; gap: 6px; }
   .sliceFields { display: flex; gap: 12px; flex-wrap: wrap; margin: 6px 0; }
   .sliceFields label { display: flex; flex-direction: column; font-size: 12px; gap: 2px; }
   .sliceFields input { padding: 4px 6px; }
@@ -610,6 +612,11 @@
         <input type="range" id="sliceRange" min="0" max="0" step="1" value="0" aria-label="Time slice">
         <button id="btnSliceNext" class="small" aria-label="Next slice">&rsaquo;</button>
       </div>
+      <div class="sliceRow slicePlayRow">
+        <button id="btnSlicePlay" class="small" aria-pressed="false" title="Steps through the slices by itself; any click or key stops it">Play</button>
+        <label>Speed <select id="sliceSpeed" data-no-pan><option value="5000">Slow (5 s)</option><option value="3000" selected>Medium (3 s)</option><option value="1500">Fast (1.5 s)</option></select></label>
+        <label class="checkLabel"><input type="checkbox" id="sliceLoop" data-no-pan> Loop</label>
+      </div>
       <p id="sliceReadout" class="hint" aria-live="polite" style="margin:0 0 6px;"></p>
       <div class="sliceFields">
         <label>Slice name <input id="sliceName" type="text" maxlength="80" data-no-pan></label>
@@ -987,6 +994,7 @@ const viewport = el('viewport');
 const stage = el('stage');
 const mapImg = el('mapImg');
 
+let slicePlayTimer = null; // auto-play's pending step (H04); declared up here because refreshSliceUI() reads it from load on
 let sliceSheetBuilding = false; // while the slices sheet swaps each slice's annotations in, nothing may be saved
 function save() {
   if (sliceSheetBuilding) return;
@@ -4978,6 +4986,8 @@ function refreshSliceUI() {
   el('btnSliceDelete').disabled = list.length < 2;
   el('btnSliceAdd').disabled = el('btnSliceCopy').disabled = list.length >= Slices.MAX_SLICES;
   el('btnSlicePrint').disabled = el('btnSlicePdf').disabled = list.length < 2;
+  el('btnSlicePlay').disabled = list.length < 2;
+  if (list.length < 2) stopSlices();
 }
 
 function goToSlice(id) {
@@ -5002,11 +5012,63 @@ el('btnSliceStart').addEventListener('click', () => {
   el('sliceNote').textContent = 'Slices started: what is on the map is “Slice 1”. Add a slice, give each a name and a year, and move between them with the slider.';
 });
 el('sliceRange').addEventListener('input', () => {
+  stopSlices();
   const s = project.slices.list[Number(el('sliceRange').value)];
   if (s) goToSlice(s.id);
 });
-el('btnSlicePrev').addEventListener('click', () => sliceStep(-1));
-el('btnSliceNext').addEventListener('click', () => sliceStep(1));
+el('btnSlicePrev').addEventListener('click', () => { stopSlices(); sliceStep(-1); });
+el('btnSliceNext').addEventListener('click', () => { stopSlices(); sliceStep(1); });
+
+// Auto-play (H04): Play steps through the slices on a timer, through goToSlice(), so each step saves once and resets
+// the undo baseline exactly as a press of Next does, and nothing more. It stops at the last slice unless Loop is
+// ticked, and on any click or key outside its own controls (the slider, Previous and Next stop it too), and when the
+// tab is hidden. It never starts by itself. Under prefers-reduced-motion it does not run at all: the note says to
+// press Next instead. The speed and Loop are not saved: they are this page's, not the project's.
+const SLICE_PLAY_CONTROLS = ['btnSlicePlay', 'sliceSpeed', 'sliceLoop'];
+const reducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+function slicePlaying() { return slicePlayTimer !== null; }
+function setPlayButton(on) {
+  const b = el('btnSlicePlay');
+  b.textContent = on ? 'Pause' : 'Play';
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
+function stopSlices(note) {
+  if (!slicePlaying()) return;
+  clearTimeout(slicePlayTimer);
+  slicePlayTimer = null;
+  setPlayButton(false);
+  if (note !== undefined) el('sliceNote').textContent = note;
+}
+function scheduleSliceStep() {
+  slicePlayTimer = setTimeout(() => {
+    if (!Slices.hasSlices(project)) { stopSlices(''); return; }
+    const next = Slices.nextSlice(project.slices.list, project.slices.active, el('sliceLoop').checked);
+    if (!next) { stopSlices('Played to the last slice.'); return; }
+    goToSlice(next);
+    if (!Slices.nextSlice(project.slices.list, project.slices.active, el('sliceLoop').checked)) { stopSlices('Played to the last slice.'); return; }
+    scheduleSliceStep();
+  }, Number(el('sliceSpeed').value) || 3000);
+}
+function playSlices() {
+  if (!Slices.hasSlices(project) || project.slices.list.length < 2 || slicePlaying()) return;
+  if (reducedMotion()) {
+    el('sliceNote').textContent = 'Your device asks for reduced motion, so the slices do not change by themselves. Press Next to step.';
+    return;
+  }
+  // From the last slice without Loop, Play starts again from the first.
+  if (!Slices.nextSlice(project.slices.list, project.slices.active, el('sliceLoop').checked)) goToSlice(project.slices.list[0].id);
+  setPlayButton(true);
+  el('sliceNote').textContent = 'Playing. Any click or key stops it.';
+  scheduleSliceStep();
+}
+el('btnSlicePlay').addEventListener('click', () => { if (slicePlaying()) stopSlices('Paused.'); else playSlices(); });
+const isSlicePlayControl = t => SLICE_PLAY_CONTROLS.some(id => { const c = el(id); return c && (c === t || c.contains(t) || (c.labels && [...c.labels].some(l => l.contains(t)))); });
+document.addEventListener('pointerdown', e => { if (slicePlaying() && !isSlicePlayControl(e.target)) stopSlices('Stopped.'); }, true);
+document.addEventListener('keydown', e => {
+  if (!slicePlaying() || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+  if (e.key === 'Escape' || !isSlicePlayControl(e.target)) stopSlices('Stopped.');
+}, true);
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopSlices('Paused while the tab was hidden. Press Play to go on.'); });
 function addSliceAndShow(copy) {
   const id = Slices.addSlice(project, { copy });
   if (!id) { el('sliceNote').textContent = `Up to ${Slices.MAX_SLICES} slices fit on a sheet.`; return; }

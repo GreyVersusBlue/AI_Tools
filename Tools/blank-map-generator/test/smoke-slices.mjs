@@ -8,7 +8,8 @@
 // from the slice it was made from; sort puts the dated first; delete asks first and the last slice stays; the
 // slices survive a reload; a share link's slices are cleaned on arrival; the PDF sheet holds a different map
 // in each panel; "Preview the slices" opens the print kit's preview of the sheet (one Letter page, Print and Close, #printArea
-// emptied after) and "Print the slices" prints the same #printArea; and the slice send to Timeline Builder (see smoke-slices-handoff.mjs) is separate.
+// emptied after) and "Print the slices" prints the same #printArea; auto-play (H04) steps on Playwright's clock, stops at the
+// end or on a click or key, loops only when asked, and does not run under reduced motion; and the slice send to Timeline Builder (see smoke-slices-handoff.mjs) is separate.
 // Nothing is requested off-site by these steps.
 
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
@@ -301,6 +302,131 @@ await settle(arrived, 900);
 const got = await arrived.evaluate(() => { const w = JSON.parse(localStorage.getItem('bmg_workspace_v1')); return w.projects.find(q => q.id === w.activeId).data.slices; });
 ok(got && got.list.length === 2 && got.active === 's1' && got.list[1].year === null && got.list[1].content && got.list[1].content.labels.length === 0, 'a link\'s slices arrive cleaned: ' + JSON.stringify(got));
 await arrived.close();
+
+// auto-play (H04), on its own page with Playwright's clock so every step is timed exactly: the same three slices,
+// copied in from the page above. Play steps at the chosen speed, stops at the last slice (or loops with Loop), and a
+// click, a key, the slider, Next or a hidden tab stops it; it never starts by itself and does not run at all under
+// prefers-reduced-motion. Each step saves exactly as a press of Next does and leaves no undo.
+const workspace = await page.evaluate(() => localStorage.getItem('bmg_workspace_v1'));
+const pp = await prepPage(browser, BASE, { width: 1300, height: 950 });
+pp.on('pageerror', e => errors.push(e.message));
+pp.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+await pp.clock.install();
+await pp.goto(URL_PAGE, { waitUntil: 'networkidle' });
+await pp.evaluate(w => localStorage.setItem('bmg_workspace_v1', w), workspace);
+await pp.reload({ waitUntil: 'networkidle' });
+await settle(pp, 900);
+const readout = () => pp.textContent('#sliceReadout');
+const playState = () => pp.evaluate(() => { const b = document.getElementById('btnSlicePlay'); return b.textContent + '|' + b.getAttribute('aria-pressed'); });
+const S1 = 'Slice 1 of 3: 1803, 1803', S2 = 'Slice 2 of 3: 1803 (2), 1804', S3 = 'Slice 3 of 3: 1850, 1850';
+const toSlice = async i => { await pp.fill('#sliceRange', String(i)); await pp.dispatchEvent('#sliceRange', 'input'); };
+eq(await readout(), S1, 'auto-play: the copied project opens on slice 1');
+const playRow = await pp.evaluate(() => {
+  const b = document.getElementById('btnSlicePlay'), sp = document.getElementById('sliceSpeed');
+  return [b.tagName, b.disabled, [...sp.options].map(o => o.value + ':' + o.textContent).join(','), sp.value, document.getElementById('sliceLoop').checked].join('|');
+});
+eq(playRow, 'BUTTON|false|5000:Slow (5 s),3000:Medium (3 s),1500:Fast (1.5 s)|3000|false', 'a Play button, Slow/Medium/Fast with Medium chosen, and Loop off');
+await pp.clock.pauseAt((await pp.evaluate(() => Date.now())) + 1000);
+await pp.clock.runFor(10000);
+ok(await readout() === S1 && await playState() === 'Play|false', 'it never starts by itself');
+// what one press of Next writes, to hold a played step to
+await pp.evaluate(() => {
+  window.__writes = 0;
+  const set = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (k, v) { if (k === 'bmg_workspace_v1') window.__writes++; return set.call(this, k, v); };
+});
+await pp.click('#btnSliceNext');
+const perNext = await pp.evaluate(() => window.__writes);
+ok(perNext >= 1, 'a press of Next saves: ' + perNext);
+await toSlice(0);
+// Fast: a step every 1.5 s, then it stops on the last slice
+await pp.selectOption('#sliceSpeed', '1500');
+await pp.evaluate(() => { window.__writes = 0; });
+await pp.click('#btnSlicePlay');
+eq(await playState(), 'Pause|true', 'Play turns into Pause, pressed');
+await pp.clock.runFor(1499);
+eq(await readout(), S1, 'nothing moves before the first 1.5 s are up');
+await pp.clock.runFor(1);
+eq(await readout(), S2, 'at 1.5 s it shows slice 2');
+eq(await pp.evaluate(() => window.__writes), perNext, 'and that step saved exactly what a press of Next saves');
+await pp.clock.runFor(1500);
+eq(await readout(), S3, 'at 3 s, slice 3');
+eq(await playState(), 'Play|false', 'and it stops on the last slice');
+eq(await pp.textContent('#sliceNote'), 'Played to the last slice.', 'saying so');
+eq(await pp.evaluate(() => window.__writes), perNext * 2, 'two steps, two saves');
+ok(await pp.isDisabled('#btnUndo'), 'playing leaves nothing to undo');
+await pp.clock.runFor(6000);
+eq(await readout(), S3, 'no step after the end');
+// from the last slice Play starts again from the first; Slow is 5 s; a click on the map stops it
+await pp.selectOption('#sliceSpeed', '5000');
+await pp.click('#btnSlicePlay');
+eq(await readout(), S1, 'Play on the last slice starts again from the first');
+await pp.clock.runFor(4999);
+eq(await readout(), S1, 'Slow waits 5 s');
+await pp.clock.runFor(1);
+eq(await readout(), S2, 'then steps');
+await pp.click('#viewport', { position: { x: 40, y: 40 } });
+ok(await playState() === 'Play|false' && await pp.textContent('#sliceNote') === 'Stopped.', 'a click on the map stops it: ' + await pp.textContent('#sliceNote'));
+await pp.clock.runFor(12000);
+eq(await readout(), S2, 'and nothing moves after');
+// Loop: from the last slice, Medium, back round to the first; then a key stops it
+await pp.check('#sliceLoop');
+await pp.selectOption('#sliceSpeed', '3000');
+await toSlice(2);
+await pp.click('#btnSlicePlay');
+await pp.clock.runFor(3000);
+eq(await readout(), S1, 'with Loop the last slice goes on to the first, at Medium\'s 3 s');
+await pp.clock.runFor(3000);
+ok(await readout() === S2 && await playState() === 'Pause|true', 'and it keeps playing');
+await pp.keyboard.press('Escape');
+eq(await playState(), 'Play|false', 'Escape stops it');
+await pp.clock.runFor(9000);
+eq(await readout(), S2, 'for good');
+await pp.uncheck('#sliceLoop');
+// the speed and Loop are this page's: nothing of them is saved
+const savedPlay = JSON.parse(await pp.evaluate(() => localStorage.getItem('bmg_workspace_v1')));
+ok(!/sliceSpeed|sliceLoop|"loop"|"speed"/.test(JSON.stringify(savedPlay)), 'the speed and Loop are not saved');
+// a key anywhere else, Next, the slider and a hidden tab each stop it; Pause pauses
+const playThen = async fn => { await toSlice(0); await pp.click('#btnSlicePlay'); await fn(); const st = await playState(); await pp.clock.runFor(4000); return st; };
+eq(await playThen(() => pp.click('#btnSliceNext')), 'Play|false', 'Next stops it');
+eq(await readout(), S2, 'after moving one slice, by itself, not by the timer');
+eq(await playThen(async () => { await pp.focus('#sliceName'); await pp.keyboard.press('a'); }), 'Play|false', 'a key typed elsewhere stops it');
+eq(await readout(), S1, 'and it stays put');
+await pp.fill('#sliceName', '1803');
+await pp.dispatchEvent('#sliceName', 'change');
+eq(await playThen(() => pp.dispatchEvent('#sliceRange', 'input')), 'Play|false', 'the slider stops it');
+eq(await playThen(() => pp.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; })), 'Play|false', 'a hidden tab stops it');
+ok(/Paused while the tab was hidden/.test(await pp.textContent('#sliceNote')), 'saying so: ' + await pp.textContent('#sliceNote'));
+eq(await playThen(() => pp.click('#btnSlicePlay')), 'Play|false', 'Pause pauses');
+eq(await pp.textContent('#sliceNote'), 'Paused.', 'and says so');
+eq(await readout(), S1, 'on the slice it was on');
+// the keyboard: Space on the button plays, and the speed can be changed while it plays without stopping it
+await toSlice(0);
+await pp.focus('#btnSlicePlay');
+await pp.keyboard.press('Space');
+eq(await playState(), 'Pause|true', 'Space on the button plays');
+await pp.selectOption('#sliceSpeed', '1500');
+eq(await playState(), 'Pause|true', 'changing the speed does not stop it');
+await pp.clock.runFor(3000);
+eq(await readout(), S2, 'the step already timed keeps its 3 s');
+await pp.clock.runFor(1500);
+eq(await readout(), S3, 'the next one takes the new 1.5 s');
+// reduced motion: Play does not run, and the note says to press Next
+await toSlice(0);
+await pp.emulateMedia({ reducedMotion: 'reduce' });
+await pp.click('#btnSlicePlay');
+eq(await playState(), 'Play|false', 'under reduced motion Play does not start');
+ok(/Press Next to step\.$/.test(await pp.textContent('#sliceNote')), 'and the note says to press Next: ' + await pp.textContent('#sliceNote'));
+await pp.clock.runFor(12000);
+eq(await readout(), S1, 'nothing moves');
+await pp.emulateMedia({ reducedMotion: 'no-preference' });
+// one slice: nothing to play
+await pp.evaluate(() => { window.confirm = () => true; });
+await toSlice(1); await pp.click('#btnSliceDelete');
+await toSlice(1); await pp.click('#btnSliceDelete');
+ok(await pp.isDisabled('#btnSlicePlay'), 'with one slice left Play is off');
+await pp.clock.resume();
+await pp.context().close();
 
 // keyboard-only: the slider is a native range and the controls are reachable
 const a11y = await a11yScan(page, { impact: 'serious' });
