@@ -99,7 +99,7 @@
      no touching anyone else, nothing about bodies or looks; a movement break
      carries its seated version in the same line; "Would you rather" items are
      "A or B?" with both halves harmless. Checked by a second model, then
-     skimmed by Devon (G10, v624). */
+     skimmed by Devon (G10, v626). */
   var WHEEL_LISTS = [
     { id: 'brain-breaks', title: 'Brain breaks', items: [
       'Stretch tall, or reach up from your seat',

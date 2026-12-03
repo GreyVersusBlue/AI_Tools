@@ -4,8 +4,9 @@
 //
 // Pure half: the parser's output for each mark, the fallbacks, the escaping.
 // Page half: a typed formula is drawn as a stacked fraction / root / super- and subscript on the
-// sheet, in the editor list and in the picker; a plain formula (every shipped template) comes out
-// byte-for-byte as before; nothing leaves the site; 360 px does not scroll sideways.
+// sheet, in the editor list and in the picker; a plain formula (the five original topics) comes out
+// byte-for-byte as before; a grade 6–8 topic draws its notation; nothing leaves the site;
+// 360 px does not scroll sideways.
 // Exits 1 on any failure.
 
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
@@ -114,6 +115,23 @@ ok(listText.length >= 4, 'the editor lists the formulas');
 const stored = await page.evaluate(() => JSON.stringify(Object.keys(localStorage).map(k => localStorage.getItem(k))));
 ok(stored.includes('\\\\frac{4}{3}') || stored.includes('\\frac{4}{3}'), 'what is saved is the typed notation');
 ok(!stored.includes('fm-frac'), 'and no markup is saved');
+
+// A grade 6–8 topic (M01) is typed in notation, and it draws.
+ok(templates.includes('ratios-percent'), 'the template list offers Ratios, Rates & Percent');
+await page.selectOption('#templatePicker', 'ratios-percent');
+page.once('dialog', d => d.accept());
+await page.click('#loadTemplateBtn');
+await settle(page, 500);
+const ratioFm = await page.$$eval('#previewArea .fexpr .fm', e => e.length);
+// Five of its ten are typed with \frac (Unit Rate, Equivalent Ratios, Proportion, Percent Proportion,
+// Percent Change); the rest are plain words.
+eq(ratioFm, 5, 'the ratios topic draws its five fractions as notation');
+const unitRate = await page.$$eval('#previewArea .formula', els => {
+  const row = els.find(r => r.querySelector('.fname') && r.querySelector('.fname').textContent === 'Unit Rate');
+  return row ? { frac: !!row.querySelector('.fexpr .fm-frac'), raw: row.querySelector('.fexpr').textContent.includes('\\') } : null;
+});
+ok(unitRate && unitRate.frac, 'the Unit Rate row is a stacked fraction');
+ok(unitRate && !unitRate.raw, 'and no backslash shows on the sheet');
 
 // 360 px: nothing scrolls sideways.
 await page.setViewportSize({ width: 360, height: 800 });
