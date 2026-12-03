@@ -194,6 +194,35 @@
   .score-btns button { font-size: clamp(1rem, 5cqmin, 1.8rem); min-width: 2.2em; }
   body.present .score-btns.edit, body.present .score-foot { display: none; }
 
+  /* class goal (marble jar) */
+  .jar-wrap { flex: 1; min-height: 0; container-type: size; display: flex; gap: .5rem; align-items: stretch; overflow: hidden; }
+  .jar-svg { flex: none; height: 100%; width: auto; aspect-ratio: 130 / 130; max-width: 55cqw; display: block; }
+  .jar-glass { fill: var(--card-2); stroke: var(--line-strong); stroke-width: 2.5; }
+  .jar-rim { fill: var(--card); stroke: var(--line-strong); stroke-width: 2.5; }
+  .jar-fill { fill: var(--accent); }
+  .jar-tick { stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 3 2.5; }
+  .jar-tick.reached { stroke: var(--accent-ink); stroke-dasharray: none; stroke-width: 2; }   /* a reached tick is always under the fill */
+  .jar-ticknum { fill: var(--ink); font-size: 9px; font-weight: 700; dominant-baseline: middle; }
+  .jar-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .25rem; overflow: auto; }
+  .jar-num { font-family: Consolas, "Courier New", monospace; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; font-size: clamp(1.2rem, min(8.5cqw, 16cqh), 5rem); }
+  .jar-label { font-weight: 700; font-size: clamp(.85rem, min(6cqw, 8cqh), 1.8rem); overflow-wrap: anywhere; }
+  .jar-news { margin: 0; font-weight: 700; font-size: clamp(.8rem, min(5cqw, 7cqh), 1.5rem); overflow-wrap: anywhere; }
+  .jar-marks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .2rem; }
+  .jar-marks li { border: 1px solid var(--line); border-radius: 6px; padding: .15rem .35rem; display: flex; gap: .35rem; align-items: baseline; font-size: clamp(.75rem, min(4.5cqw, 6.5cqh), 1.4rem); }
+  .jar-marks li.reached { border: 2px solid var(--info-line); background: var(--info-bg); font-weight: 700; }
+  .jar-at { font-family: Consolas, "Courier New", monospace; font-weight: 700; flex: none; }
+  .jar-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .jar-done { flex: none; white-space: nowrap; }
+  .jar-text { width: 14em; max-width: 100%; font: inherit; font-size: .85rem; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .3rem .45rem; }
+  .jar-edit input[type="number"] { width: 5em; }
+  .w-foot.jar-foot button { font-size: 1.1rem; min-width: 2.6em; }
+  @media (prefers-reduced-motion: no-preference) {
+    .jar-fill { transition: y .35s ease-out, height .35s ease-out; }
+    .jar-marks li.just { animation: jar-pop .6s ease-out 2; }
+    @keyframes jar-pop { 50% { transform: scale(1.06); } }
+  }
+  body.present .jar-edit { display: none; }
+
   /* bell countdown */
   .big.bell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqh; }
   .bell-label { font-weight: 700; font-size: min(7cqw, 16cqh); line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
@@ -1160,6 +1189,136 @@
       return {
         destroy: function () { clearTimeout(settleTimer); },
         snap: function () { return { items: d.items.length, result: result.textContent }; }
+      };
+    }
+  };
+
+  /* A class goal (marble jar, G08): one shared count toward a goal the class
+     earns together, never a student's. The jar fills as count/goal; up to five
+     named milestones are ticks on the jar and lines beside it, and a reached
+     one says "Reached" with a check (not colour alone). A press that crosses a
+     milestone says so once, for that press; loading a board says nothing. */
+  TYPES.jar = {
+    title: 'Class goal', icon: ['M8 3h8', 'M9 3v3c-3 1-4 3-4 6v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7c0-3-1-5-4-6V3', 'M9 15a1 1 0 1 0 0 .01', 'M14 17a1 1 0 1 0 0 .01', 'M12 13a1 1 0 1 0 0 .01'],
+    build: function (ctx) {
+      var d = ctx.data;
+      var TOP = 30, BOTTOM = 124;                      // the fill's range inside the jar, in viewBox units
+      function svgEl(tag, attrs) {
+        var n = document.createElementNS(SVGNS, tag);
+        Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+        return n;
+      }
+      var clipId = ctx.id + '-jarclip';
+      var BODY = 'M34 14V22C18 27 12 36 12 50V116Q12 126 22 126H88Q98 126 98 116V50C98 36 92 27 76 22V14Z';
+      var svg = svgEl('svg', { viewBox: '0 0 130 130', class: 'jar-svg', 'aria-hidden': 'true', focusable: 'false' });
+      var defs = svgEl('defs', {});
+      var clip = svgEl('clipPath', { id: clipId });
+      clip.appendChild(svgEl('path', { d: BODY }));
+      defs.appendChild(clip);
+      svg.appendChild(defs);
+      svg.appendChild(svgEl('path', { d: BODY, class: 'jar-glass' }));
+      var fill = svgEl('rect', { x: '0', y: String(BOTTOM), width: '110', height: '0', class: 'jar-fill', 'clip-path': 'url(#' + clipId + ')' });
+      svg.appendChild(fill);
+      var ticks = svgEl('g', {});
+      svg.appendChild(ticks);
+      svg.appendChild(svgEl('rect', { x: '30', y: '6', width: '50', height: '9', rx: '2', class: 'jar-rim' }));
+
+      var big = el('div', { className: 'jar-num', 'aria-hidden': 'true' });
+      var label = el('div', { className: 'jar-label' });
+      var news = el('p', { className: 'jar-news', hidden: true });
+      var marksList = el('ol', { className: 'jar-marks', 'aria-label': 'Milestones' });
+      var status = el('span', { className: 'sr-only', 'aria-live': 'polite' });
+
+      function reached(m) { return d.count >= m.at; }
+      function render(fresh) {
+        var frac = Math.max(0, Math.min(1, d.count / d.goal));
+        var h = frac * (BOTTOM - TOP);
+        fill.setAttribute('y', (BOTTOM - h).toFixed(2));
+        fill.setAttribute('height', (h + 3).toFixed(2));            // runs under the jar's floor curve
+        ticks.textContent = '';
+        d.marks.forEach(function (m) {
+          var y = (BOTTOM - (m.at / d.goal) * (BOTTOM - TOP)).toFixed(2);
+          ticks.appendChild(svgEl('line', { x1: '12', x2: '98', y1: y, y2: y, class: 'jar-tick' + (reached(m) ? ' reached' : '') }));
+          var tn = svgEl('text', { x: '102', y: y, class: 'jar-ticknum' });
+          tn.textContent = (reached(m) ? '✓' : '') + m.at;
+          ticks.appendChild(tn);
+        });
+        big.textContent = d.count + ' / ' + d.goal;
+        label.textContent = d.label;
+        marksList.textContent = '';
+        d.marks.slice().reverse().forEach(function (m) {
+          var r = reached(m);
+          marksList.appendChild(el('li', { className: (r ? 'reached' : '') + (fresh && fresh.indexOf(m.at) !== -1 ? ' just' : '') }, [
+            el('span', { className: 'jar-at', text: String(m.at) }),
+            el('span', { className: 'jar-t', text: m.t || 'Milestone' }),
+            r ? el('span', { className: 'jar-done', text: '✓ Reached' }) : null
+          ]));
+        });
+        marksList.hidden = !d.marks.length;
+        minus.disabled = d.count <= 0;
+        plus1.disabled = plus5.disabled = d.count >= Core.MAX_JAR;
+      }
+      function sayCount(extra) {
+        status.textContent = d.label + ' ' + d.count + ' of ' + d.goal + (extra ? '. ' + extra : '');
+      }
+      function bump(by) {
+        var was = d.count;
+        d.count = Math.max(0, Math.min(Core.MAX_JAR, d.count + by));
+        if (d.count === was) return;
+        var crossed = d.marks.filter(function (m) { return was < m.at && d.count >= m.at; });
+        var goalNow = was < d.goal && d.count >= d.goal && !d.marks.some(function (m) { return m.at === d.goal; });
+        var said = crossed.map(function (m) { return 'Milestone reached: ' + (m.t || String(m.at)); });
+        if (goalNow) said.push('Goal reached!');
+        ctx.save();
+        render(crossed.map(function (m) { return m.at; }));
+        if (said.length) { news.textContent = said.join('. '); news.hidden = false; }
+        else if (by < 0) news.hidden = true;
+        sayCount(said.join('. '));
+      }
+      var plus1 = el('button', { type: 'button', className: 'primary', text: '+1', 'aria-label': '+1 marble', onclick: function () { bump(1); } });
+      var plus5 = el('button', { type: 'button', text: '+5', 'aria-label': '+5 marbles', onclick: function () { bump(5); } });
+      var minus = el('button', { type: 'button', text: '−1', 'aria-label': '−1 marble', onclick: function () { bump(-1); } });
+      var reset = el('button', { type: 'button', text: 'Reset', 'aria-label': 'Reset to zero', onclick: function () {
+        d.count = 0; news.hidden = true; ctx.save(); render(); sayCount();
+      } });
+
+      // edit: label, goal and milestones, applied together by Set
+      var labelIn = el('input', { type: 'text', id: ctx.id + '-jl', maxlength: String(60) });
+      var goalIn = el('input', { type: 'number', id: ctx.id + '-jg', min: '1', max: String(Core.MAX_GOAL), step: '1', inputmode: 'numeric' });
+      var marksIn = el('textarea', { id: ctx.id + '-jm', rows: '5', className: 'jar-text', spellcheck: 'false' });
+      var err = el('p', { className: 'err-note', hidden: true, role: 'alert' });
+      function fillEdit() { labelIn.value = d.label; goalIn.value = String(d.goal); marksIn.value = Core.formatMarks(d.marks); }
+      function apply() {
+        var g = Number(goalIn.value);
+        if (!goalIn.value.trim() || !Number.isInteger(g) || g < 1 || g > Core.MAX_GOAL) {
+          err.textContent = 'The goal is a whole number from 1 to ' + Core.MAX_GOAL + '.'; err.hidden = false; return;
+        }
+        var pm = Core.parseMarks(marksIn.value, g);
+        if (pm.error) { err.textContent = pm.error; err.hidden = false; return; }
+        err.hidden = true;
+        d.label = labelIn.value.trim().slice(0, 60) || 'Class goal';
+        d.goal = g;
+        d.marks = pm.marks;
+        news.hidden = true;
+        ctx.save(); render(); fillEdit(); sayCount();
+      }
+
+      ctx.body.appendChild(el('div', { className: 'jar-wrap' }, [svg, el('div', { className: 'jar-side' }, [big, label, news, marksList])]));
+      ctx.body.appendChild(status);
+      ctx.body.appendChild(el('div', { className: 'w-foot jar-foot' }, [plus1, plus5, minus, reset]));
+      ctx.body.appendChild(el('details', { className: 'w-link jar-edit' }, [
+        el('summary', { text: 'Edit the goal' }),
+        el('div', { className: 'w-link-body' }, [
+          el('label', { for: labelIn.id, text: 'Name ' }), labelIn,
+          el('label', { for: goalIn.id, text: 'Goal ' }), goalIn,
+          el('label', { for: marksIn.id, text: 'Milestones, one per line, like 10 Extra recess' }), marksIn,
+          el('button', { type: 'button', text: 'Set', onclick: apply }),
+          err
+        ])
+      ]));
+      fillEdit(); render();                            // a board opening says nothing
+      return {
+        snap: function () { return { count: d.count, goal: d.goal, reached: d.marks.filter(reached).length }; }
       };
     }
   };
