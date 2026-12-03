@@ -522,5 +522,46 @@ for (const bad of [null, 'pick', [], { cmd: 5 }, { cmd: 'eval' }, { cmd: '__prot
   eq(dup.screen.widgets.map((w) => w.data.tool), ['024', '', '080'], 'and an imported file is held to the same list');
 }
 
+// ── teacher-entered poll / four corners (G09) ─────────────────────────
+{
+  const poll = (data) => C.normalizeWidget({ type: 'poll', x: 0, y: 0, w: 0.4, h: 0.44, data }).data;
+  ok(C.TYPES.includes('poll'), 'the poll is a widget type');
+  eq(C.DEFAULT_SIZE.poll, { w: 0.40, h: 0.44 }, 'its default size');
+  eq(C.defaultData('poll'), { q: '', opts: [{ t: 'Agree', n: 0 }, { t: 'Disagree', n: 0 }] }, 'a new poll: no question, Agree and Disagree at 0');
+  eq(poll({}), C.defaultData('poll'), 'an empty record normalizes to the default');
+  eq(poll({ q: 'q'.repeat(300) }).q.length, C.MAX_POLL_Q, 'the question stops at 120 characters');
+  eq(poll({ q: 5 }).q, '', 'a non-string question is blank');
+  eq(poll({ opts: [{ t: '  Yes ', n: 3.6 }, { t: 'No', n: -2 }, { t: 'Maybe', n: 5000 }, { t: 'Huh', n: '4' }] }).opts,
+    [{ t: 'Yes', n: 4 }, { t: 'No', n: 0 }, { t: 'Maybe', n: C.MAX_POLL_N }, { t: 'Huh', n: 0 }], 'labels trimmed; counts whole, 0..999, junk is 0');
+  eq(poll({ opts: [{ t: 'z'.repeat(80), n: 1 }, { t: 'B', n: 0 }] }).opts[0].t.length, C.MAX_POLL_OPT, 'an option label stops at 30 characters');
+  eq(poll({ opts: Array.from({ length: 9 }, (_, i) => ({ t: 'O' + i, n: i })) }).opts.length, C.MAX_POLL, 'at most six options');
+  eq(poll({ opts: [{ t: 'A', n: 1 }, 'junk', null, { n: 4 }, { t: '   ', n: 2 }, { t: 7, n: 1 }, ['x'], { t: 'B', n: 2 }] }).opts,
+    [{ t: 'A', n: 1 }, { t: 'B', n: 2 }], 'malformed options are dropped');
+  eq(poll({ opts: [{ t: 'Only one', n: 5 }] }).opts, C.defaultData('poll').opts, 'fewer than two options restores the default');
+  eq(poll({ opts: 'not a list' }).opts, C.defaultData('poll').opts, 'a non-list restores the default');
+  eq(Object.keys(poll({ q: 'x', voters: ['Ana'], extra: '<img src=x onerror=alert(1)>' })).sort(), ['opts', 'q'], 'only the question and the options are kept');
+  eq(Object.keys(poll({ opts: [{ t: 'A', n: 1, who: 'Ana' }, { t: 'B', n: 0 }] }).opts[0]).sort(), ['n', 't'], 'an option keeps only its label and count');
+
+  eq(C.POLL_PRESETS.map((p) => p.title), ['Four corners', 'Yes / No', 'A B C D'], 'three presets');
+  eq(C.pollPreset('corners'), ['Strongly agree', 'Agree', 'Disagree', 'Strongly disagree'].map((t) => ({ t, n: 0 })), 'Four corners: four options at 0');
+  eq(C.pollPreset('nope'), null, 'an unknown preset is null');
+  eq(C.pollPreset('__proto__'), null, 'and so is a name from Object.prototype');
+  C.POLL_PRESETS[0].opts.push('mutated');
+  eq(C.pollPreset('corners').length, 4, 'the exported list is a copy');
+  C.POLL_PRESETS.forEach((p) => eq(poll({ opts: C.pollPreset(p.id) }).opts, C.pollPreset(p.id), `the ${p.title} preset survives normalizing`));
+
+  const sh = (ns) => C.pollShares(ns.map((n, i) => ({ t: 'o' + i, n })));
+  eq(sh([0, 0, 0, 0]), { total: 0, shares: [0, 0, 0, 0].map(() => ({ frac: 0, pct: 0 })) }, 'a total of 0 draws nothing, with no NaN');
+  eq(sh([3, 1, 0, 0]).shares.map((s) => s.frac), [0.75, 0.25, 0, 0], '3, 1, 0, 0 is 75%, 25%, 0, 0 of the bar');
+  eq(sh([3, 1, 0, 0]).shares.map((s) => s.pct), [75, 25, 0, 0], 'and the percents say so');
+  eq(sh([1, 1, 1]).shares.map((s) => s.pct), [34, 33, 33], 'thirds add up to 100');
+  for (const ns of [[1, 1, 1], [2, 2, 2, 1, 1, 1], [7, 3, 5, 9, 11, 2], [1, 0, 0, 0, 0, 998], [5, 5]]) {
+    const r = sh(ns);
+    eq(r.shares.reduce((a, s) => a + s.pct, 0), 100, `percents of ${ns.join(', ')} add to 100`);
+    eq(r.total, ns.reduce((a, b) => a + b, 0), `the total of ${ns.join(', ')}`);
+  }
+  eq(C.pollShares(null), { total: 0, shares: [] }, 'no list is no shares');
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

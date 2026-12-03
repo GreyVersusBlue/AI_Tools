@@ -9201,6 +9201,67 @@ lands naturally inside a tool you are already working on, take it.
 
 ---
 
+### The simulation kit, `_shared/sim-kit.js` (improvement list S01): part (a) of three is built
+
+**Every science interactive (S02 on) waits on this.** The spec is `S01` in Devon's improvement specs (science); it is
+built in three parts, and only part (a) is on `main` (AI-109, 2026-12-03, v632). **No page loads the kit yet**: its
+only readers are its two suites and a fixture under `test/`. Do not start a simulation page until (b) and (c) land.
+
+**Part (a), built: what `window.SimKit` holds today** (the file's header is the reference; this is the summary).
+- `clamp(v, lo, hi)`, `roundTo(v, step)`, `snapTo(v, step, origin)`, `nudge(value, key, shift, { step, big, min, max })`
+  (the value a key gives, or `null` for a key that moves nothing, so a caller knows to leave the event alone).
+- `fixedStepper({ dt = 1/120, maxFrame = 0.1 })` gives `{ dt, maxFrame, advance(wallSec, speed) -> { steps, alpha },
+  pending(), reset() }`. The wall gap is clamped **before** the speed is applied, so a 5 second gap at 4x is 40 steps
+  of 0.01, not 10.
+- `motion.reduced()`, `motion.onChange(fn) -> off`, `motion._force(true | false | null)` (suites only).
+- `drag(el, opts) -> { destroy(), cancel(), setValueText(s), setPosition({x, y}), dragging }`. Beyond the spec's
+  option list it takes `position()` (where the handle is now; give it, or the kit only knows where it last put the
+  handle), `frame` and `logical: { w, h }` for `coords: 'element'` (a canvas drawn smaller than its logical size), and
+  `label`. `p` is where the **handle** belongs (the grab offset is kept), after axis, snap, then bounds. A key calls
+  `onNudge(dx, dy, ev, p)` if given, else `onMove(p, ev)`. Escape or a cancelled pointer calls `onMove(start)` then
+  `onCancel(start)`, and no `onEnd`. Keys are spatial (Down is +y); on an x-only handle Up and Down are Right and Left.
+- `controls(container, specs, { legend }) -> { el, get, set, values, setValues, disable, control(id), onChange,
+  destroy }`, types `slider`, `stepper`, `toggle`, `choice`, `button`, `group`. `data-sim-control="<id>"` is on each
+  control's **wrapper**, and the parts inside carry `data-sim-part` (`input`, `output`, `minus`, `plus`, `option`,
+  `button`): a suite selects `[data-sim-control="length"] [data-sim-part="input"]`. `set()` clamps and rounds to the
+  step counted from `min`; a choice ignores a value that is not an option; a button has no value.
+- `_shared/sim-kit.css`: `[hidden]`, `.sim-sr`, the controls panel and `.sim-drag`. Nothing else yet.
+
+**Part (b) owes** (a later session; add the functions above the `global.SimKit = {` line and name them in it):
+1. `SimKit.loop({ step, draw, dt, speed, maxFrame, until, onReset, now, raf })` on `fixedStepper`, with `play`,
+   `pause(reason)`, `toggle`, `step(n)`, `reset`, `setSpeed` (0.25, 0.5, 1, 2, 4; snaps; capped at 1 while
+   `motion.reduced()`), `destroy`, `on(...)`, `hiddenNote`, and the pause on `visibilitychange` that does not resume.
+2. `SimKit.predict`, `SimKit.readouts`, `SimKit.announcer`, `SimKit.mountStage` (spec items 6, 7 and 10).
+3. In `sim-kit.test.mjs`: loop cases driven by an injected `now` and `raf` (the stand-in document has `fire()`, so
+   `document.fire('visibilitychange')` works once it also carries `hidden`), and the spec's third named mutant,
+   **drop the hidden-tab pause**, which part (a) could not write because the loop does not exist.
+4. CSS for `.sim-readouts`, `.sim-predict`, `.sim-veiled`, appended to `sim-kit.css`.
+
+**Part (c) owes:** `SimKit.snapshot`, `SimKit.state`, `SimKit.observationSheet`, `SimKit.mountPrint`,
+`SimKit.fitCanvas`, `SimKit.recorder`, `SimKit.plot` (spec items 8, 9, 11, 12); the page-layout CSS (`.sim-toolbar`,
+`.sim-app`, `.sim-stage`, `.sim-side`); `Tools/sim-kit/test/fixture-pendulum.html` and `smoke-sim-kit.mjs`
+(`test:sim-kit-smoke`, its own port: grep for the highest in use, 8801 is `smoke-controls.mjs`); the recorder and
+pendulum-period assertions of spec item 14; and the five fixture screenshots the spec's "Done when" names.
+
+**Found while building (a), for whoever builds (b) and (c):**
+- **The 40 KB target will not hold.** Part (a) is 36,899 bytes with its header and 26,135 without comments. Either the
+  target is dropped (the kit is precached once, in the shell) or the reference moves out of the header. Not decided;
+  the suite prints both sizes and asserts neither.
+- **An `<svg>` that holds drag handles must not be `role="img"`**: axe reports `nested-interactive` (serious). The
+  fixture uses `role="group"` with an `aria-label`. Every sim's stage does the same.
+- The spec's example for the epsilon is wrong: `3 * (1/60) / (1/60)` floors to 3 without it. `0.3 / 0.1` and
+  `0.7 / 0.1` are the real cases, and the suite uses those (the "epsilon dropped" mutant survives the spec's example).
+- A `matchMedia` change event reaches `motion.onChange` on the next frame, not inside `emulateMedia()`: a suite
+  settles before it reads what the listener heard. `reduced()` itself is already true.
+- A slider's `<output>` is `aria-live="off"`: `aria-valuetext` already speaks the value, and a live output would
+  say it twice. The stepper's output is left live, since its buttons have nothing else to announce the new value.
+- Six pages read the reduced-motion media query themselves, not the spec's five (007, 015, 030, 086, 087 and
+  `sv-viz.js`). None was changed; a sim page asks `SimKit.motion`.
+
+Suites: `npm run test:sim-kit` (pure Node: the cases, then 35 mutants that must each fail) and
+`npm run test:sim-kit-controls` (port 8801, a real mouse and keyboard on `Tools/sim-kit/test/fixture-controls.html`).
+Not verified: Firefox or Safari, a touch screen, a screen reader, a projector.
+
 ## Per-tool sections
 
 One section per tool that has recorded open ideas. Tools **082–086** (Citation Generator,
@@ -11754,9 +11815,9 @@ anywhere unless the teacher explicitly asks for it.
 
 #### Major Features
 
-- **Skipped — deferred.** **Section comparison, not just assignment comparison.** "How did 3rd period
+- **Done (v411–v415; per-question sections, `GradeItems.compare`) — Section comparison, not just assignment comparison.** "How did 3rd period
   do versus 6th?" is the question teachers actually ask, and it's a small
-  extension of the existing compare mode. *(Not attempted this round.)*
+  extension of the existing compare mode.
 - **Skipped — deferred.** **Trend across a quarter.** Several assignments over time, as a small
   multiple or a box plot per assignment — which is the shape a department or
   PLC conversation takes. *(Not attempted this round.)*
@@ -11773,10 +11834,13 @@ anywhere unless the teacher explicitly asks for it.
 - **Skipped — deferred.** **Direct handoff from Final Grade Checker** (P7) — same paste, same parsing,
   currently done twice. *(Not attempted this round — Final Grade Checker
   also got its own independent round in parallel; see that tool's file.)*
-- **Skipped — deferred.** **A printable "what this says" summary.** Plain-language observations —
+- **Done (v411–v415; `GradeItems.narrate`, printed through the print kit) — A printable "what this says" summary.** Plain-language observations —
   "the class median is 78; six students scored below 60; the distribution is
   left-skewed" — for a PLC binder or a reflection, generated rather than
-  written. *(Not attempted this round.)*
+  written.
+- **Done (AI-108, G18, v633) — Close to the next grade.** Under the letter table: "2 students are within 2 points
+  of an A; 1 within 2 of a B", with a points box (default 2, saved on the record only when changed) and a
+  this-tab-only "Show names" box that is never stored or printed. The sentence is in "What this says".
 - **Skipped — deferred.** **Reflection mode for students.** Show the distribution anonymously with the
   student's own score marked, as a printed slip. Powerful, and requires care
   to do without shaming anyone. *(Not attempted this round.)*
@@ -12146,18 +12210,18 @@ work, and don't promote one without Devon saying so.
   request for this library to exist. *(Partly done: 75 formulas. v624 (AI-101,
   M01) added four grade 6–8 math topics (ratios and percent, Pythagorean theorem and
   angles, exponent laws and scientific notation, probability) and two presets (Middle
-  school, Algebra 1). Physics, chemistry and unit conversions are still not there.)*
+  school, Algebra 1). v634 (AI-111, S29) added five science packs (density, motion, force
+  and energy, electricity, waves and heat; 27 formulas with variables and worked examples).
+  Chemistry and unit conversions are still not there.)*
 - **Skipped — deferred.** **Interactive mode for the projector.** Tap a formula to see it solved for
   each variable, or plug in numbers and see the result, at a size the room
   can read — a teacher-driven demonstration surface rather than a static
   sheet. *(Not attempted this round.)*
-- **Skipped — deferred.** **Subject packs beyond math**: chemistry (polyatomic ions, solubility
-  rules), physics (kinematics, circuits), grammar (parts of speech reference),
-  world language (verb endings). The engine is subject-agnostic; only the
-  content is math today. *(Not attempted this round — the picker and the
-  new per-item fields make this cheaper whenever someone does take it on,
-  since the display/print machinery no longer needs to change, only the
-  content.)*
+- **Partially done (v634, AI-111).** **Subject packs beyond math**: the physical-science packs
+  (kinematics, circuits, force and energy, density, waves and heat) shipped. Left: chemistry
+  (polyatomic ions, solubility rules), grammar (parts of speech reference), world language
+  (verb endings). The engine is subject-agnostic: a pack is data in `fsb-templates.js`, and
+  Load template now carries each formula's variables and worked example.
 
 #### Moonshot / North Star
 

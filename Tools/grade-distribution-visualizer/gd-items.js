@@ -195,10 +195,53 @@
     return { labels: sections.map(function (s) { return s.label; }), rows: rows, flagged: rows.filter(function (r) { return r.flagged; }).length };
   }
 
+  /* ---- close to the next grade (G18) ----
+     nearMiss(scores, cutoffs, within) -> [{ letter, cut, from, count, scores }], A to D, letters with
+       nobody close left out. A score is close to a letter when it is below that letter's cutoff, at
+       least `cut - within`, and not below the next letter down's cutoff: so a student is counted once,
+       against the grade directly above the one they have. Fractional scores and points allowed.
+     nearBand(score, cutoffs, within) -> the letter that score is close to, or null. */
+  var NEAR_LETTERS = ['A', 'B', 'C', 'D'];
+  var NEAR_DEFAULT = 2;
+  function nearFrom(cutoffs, i, within) {
+    var cut = cutoffs[NEAR_LETTERS[i]];
+    var lower = i + 1 < NEAR_LETTERS.length ? cutoffs[NEAR_LETTERS[i + 1]] : -Infinity;
+    var from = cut - within;
+    return lower < cut && lower > from ? lower : from;
+  }
+  function nearBand(score, cutoffs, within) {
+    if (!(within > 0) || typeof score !== 'number' || isNaN(score)) return null;
+    for (var i = 0; i < NEAR_LETTERS.length; i++) {
+      var cut = cutoffs[NEAR_LETTERS[i]];
+      if (score >= cut) return null;   // it already has this letter or better (the table reads top down)
+      if (score >= nearFrom(cutoffs, i, within)) return NEAR_LETTERS[i];
+    }
+    return null;
+  }
+  function nearMiss(scores, cutoffs, within) {
+    var out = NEAR_LETTERS.map(function (l, i) { return { letter: l, cut: cutoffs[l], from: nearFrom(cutoffs, i, within), count: 0, scores: [] }; });
+    (scores || []).forEach(function (s) {
+      var l = nearBand(s, cutoffs, within);
+      if (l) { var row = out[NEAR_LETTERS.indexOf(l)]; row.count++; row.scores.push(s); }
+    });
+    return out.filter(function (r) { return r.count > 0; });
+  }
+  function article(letter) { return /^[AEF]/.test(letter) ? 'an ' + letter : 'a ' + letter; }
+  /* "3 students are within 2 points of an A; 7 within 2 of a B." — '' when nobody is close. */
+  function nearSentence(rows, within) {
+    if (!rows || !rows.length) return '';
+    var w = r1(within), pts = (w === '1' ? ' point' : ' points');
+    return rows.map(function (r, i) {
+      return i === 0 ? plural(r.count, 'student is', 'students are') + ' within ' + w + pts + ' of ' + article(r.letter)
+        : r.count + ' within ' + w + ' of ' + article(r.letter);
+    }).join('; ') + '.';
+  }
+
   /* ---- the plain-language page ----
      narrate(m) -> [{ h, t }]: a heading and a paragraph each, from numbers only.
        m = { name, n, mean, median, stdev, min, max, letters: {A..F}, zeros,
-             compare: [{ name, mean }], sections: [{ label, res }], line }
+             compare: [{ name, mean }], sections: [{ label, res }], line,
+             near: nearMiss(...) (optional), nearWithin }
      English only. A sentence is written only when the number behind it supports it. */
   function pct0(v) { return Math.round(v) + '%'; }
   function r1(v) { return String(Math.round(v * 10) / 10); }
@@ -222,6 +265,7 @@
       else if (m.stdev <= 7) t += ' Scores are tightly bunched (standard deviation ' + r1(m.stdev) + ').';
       out.push({ h: 'How the class did', t: t });
       if (m.zeros > 0) out.push({ h: 'Zeros', t: plural(m.zeros, 'score was', 'scores were') + ' exactly 0 (' + pct0(m.zeros / n * 100) + ' of the class). Check whether those are work not turned in rather than work done badly.' });
+      if (m.near && m.near.length) out.push({ h: 'Close to the next grade', t: nearSentence(m.near, m.nearWithin == null ? NEAR_DEFAULT : m.nearWithin) });
     }
     (m.compare || []).forEach(function (c) {
       var d = m.mean - c.mean;
@@ -254,5 +298,5 @@
     return out;
   }
 
-  root.GradeItems = { analyze: analyze, tier: tier, chart: chart, compare: compare, narrate: narrate, DEFAULT_LINE: DEFAULT_LINE, WATCH_BAND: WATCH_BAND, GAP_FLAG: GAP_FLAG };
+  root.GradeItems = { analyze: analyze, tier: tier, chart: chart, compare: compare, narrate: narrate, nearMiss: nearMiss, nearBand: nearBand, nearSentence: nearSentence, NEAR_DEFAULT: NEAR_DEFAULT, DEFAULT_LINE: DEFAULT_LINE, WATCH_BAND: WATCH_BAND, GAP_FLAG: GAP_FLAG };
 })(typeof window !== 'undefined' ? window : globalThis);

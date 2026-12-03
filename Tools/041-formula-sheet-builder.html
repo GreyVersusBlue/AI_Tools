@@ -433,7 +433,7 @@
         '<div class="item-expr">' + FsbMath.toHtml(item.expression) + '</div>' +
         (item.note ? '<div class="item-note">' + escapeHtml(item.note) + '</div>' : '') +
         (item.variables && item.variables.length
-          ? '<div class="item-vars">' + item.variables.map(function (v) { return escapeHtml(v.symbol) + ' = ' + escapeHtml(v.meaning); }).join(', ') + '</div>'
+          ? '<div class="item-vars">' + item.variables.map(function (v) { return FsbMath.toHtml(v.symbol) + ' = ' + escapeHtml(v.meaning); }).join(', ') + '</div>'
           : '') +
         (item.workedExample ? '<div class="item-example">Example: ' + escapeHtml(item.workedExample) + '</div>' : '') +
         (item.image
@@ -601,7 +601,7 @@
           var varsHtml = (item.variables && item.variables.length)
             ? '<div class="fvars">' + item.variables
                 .filter(function (v) { return v.symbol || v.meaning; })
-                .map(function (v) { return escapeHtml(v.symbol) + ' = ' + escapeHtml(v.meaning); })
+                .map(function (v) { return FsbMath.toHtml(v.symbol) + ' = ' + escapeHtml(v.meaning); })
                 .join('&nbsp;&nbsp;&middot;&nbsp;&nbsp;') + '</div>'
             : '';
           var exampleHtml = item.workedExample
@@ -800,7 +800,8 @@
     if (state.items.length && !confirm('Replace the current formula list with this template? Anything on the sheet now will be lost.')) return;
     var tmpl = FormulaTemplates.byKey(els.templatePicker.value);
     if (!tmpl) return;
-    state.items = tmpl.items.map(function (i) { return normalizeItem({ name: i.name, expression: i.expression, note: i.note }); });
+    // The whole item, variables and worked example included (S29: they used to be dropped here).
+    state.items = tmpl.items.map(normalizeItem);
     if (!state.title) state.title = tmpl.label;
     openEditIndex = -1;
     renderAll();
@@ -845,7 +846,7 @@
     var idx = Number(btn.getAttribute('data-add-idx'));
     var item = tmpl && tmpl.items[idx];
     if (!item) return;
-    state.items.push(normalizeItem({ name: item.name, expression: item.expression, note: item.note }));
+    state.items.push(normalizeItem(item));
     save();
     renderItemsEditor();
     els.previewArea.innerHTML = sheetHtml(1);
