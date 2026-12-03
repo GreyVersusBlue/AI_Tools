@@ -506,6 +506,19 @@
   .cat:not([open]) > summary.section-head{border-bottom-color:var(--line);}
   .cat > summary .cat-count{margin-left:auto;color:var(--faint);letter-spacing:.03em;text-transform:none;}
   .cat-pinned > summary .caret{color:var(--pen);}
+  /* G01: "New" / "Updated" badges after a tool's name, from the row's data-added /
+     data-updated. Text, not colour alone: the word is the signal. Both inks clear
+     4.5:1 on panel, paper and panel-alt in both themes (pen 4.84 / 5.01 at worst,
+     accent 5.08 / 5.92). */
+  .badge{
+    display:inline-block;vertical-align:.12em;margin-left:.5rem;padding:.05rem .38rem;
+    font-family:var(--mono);font-size:.62rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+    line-height:1.3;color:var(--pen);border:1px solid currentColor;border-radius:3px;background:transparent;
+  }
+  .badge-updated{color:var(--accent);}
+  .badge .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
+  /* G01: the "Recently used" strip's Clear button sits under its rows */
+  .recent-actions{display:flex;justify-content:flex-end;padding:.5rem 1rem .6rem;}
 
   .row.soon{cursor:default;}
   .row.soon:hover,.row.soon:focus-visible{background:transparent;}
@@ -793,6 +806,16 @@
     <div id="pinnedRows"></div>
     </details>
 
+    <details class="cat cat-pinned cat-recent" id="recentCat" data-cat="recent" hidden>
+    <summary class="section-head ink">
+      <span class="caret" aria-hidden="true"><svg width="9" height="10" viewBox="0 0 9 10" fill="none"><path d="M2 1.5L6.5 5 2 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <h2>Recently used</h2>
+      <span class="cat-count" id="recentCount"></span>
+    </summary>
+    <div id="recentRows"></div>
+    <div class="recent-actions"><button type="button" class="tagclear" id="recentClear">Clear recently used</button></div>
+    </details>
+
     <details class="cat" data-cat="classroom-mgmt" open>
     <summary class="section-head ink" style="--d:460ms">
       <span class="caret" aria-hidden="true"><svg width="9" height="10" viewBox="0 0 9 10" fill="none"><path d="M2 1.5L6.5 5 2 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -938,7 +961,7 @@
 
     <a class="row ink" style="--d:1420ms" href="Tools/087-class-screen.html"
        data-tool="class-screen" data-tags="board widgets projector timer stopwatch clock text youtube video traffic light noise meter microphone dice random name groups group maker drawing whiteboard picture image qr code work symbols background screens layout front of room do now brain break spinner class goal"
-       data-filter-tags="projector timer randomizer">
+       data-filter-tags="projector timer randomizer" data-added="2026-09-25">
       <span class="per"><span class="lbl">Per</span><b>87</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Class Screen to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
       <span>
         <svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t087"/></svg>
@@ -1225,7 +1248,7 @@
 
     <a class="row ink" style="--d:1420ms" href="Tools/090-packet-builder.html"
        data-tool="packet-builder" data-tags="packet builder print pages combine sub plan emergency information binder preset order preview substitute bundle"
-       data-filter-tags="printable planning">
+       data-filter-tags="printable planning" data-added="2026-10-29">
       <span class="per"><span class="lbl">Per</span><b>90</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Packet Builder to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
       <span>
         <span class="name">Packet Builder</span>
@@ -1241,7 +1264,7 @@
 
     <a class="row ink" style="--d:1460ms" href="Tools/091-student-data-anonymizer.html"
        data-tool="student-data-anonymizer" data-tags="anonymize anonymizer de-identify deidentify student data privacy ferpa names ids code key reverse attendance gradebook assessment performance matters teacher access center esp reporting center pdf csv xlsx export"
-       data-filter-tags="grades export">
+       data-filter-tags="grades export" data-added="2026-11-13">
       <span class="per"><span class="lbl">Per</span><b>91</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Student Data Anonymizer to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
       <span>
         <span class="name">Student Data Anonymizer</span>
@@ -2265,7 +2288,7 @@
 
     <a class="row ink" style="--d:1400ms" href="Tools/088-braille-reading-trainer.html"
        data-tool="braille-reading-trainer" data-tags="braille ueb unified english braille reading sight lessons contractions grade 2 spaced repetition practice self study accessibility visual impairment"
-       data-filter-tags="reading reference world-language">
+       data-filter-tags="reading reference world-language" data-added="2026-10-02">
       <span class="per"><span class="lbl">Per</span><b>88</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Braille Reading Trainer to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
       <span>
         <span class="name">Braille Reading Trainer</span>
@@ -2605,8 +2628,51 @@
       .toLowerCase().replace(/\s+/g, ' ');
   });
 
+  /* ---------- G01: New / Updated badges ----------
+     After the haystack is built, so the badge's words are not search text, and
+     before the pinned and recent strips clone rows, so the clones carry it. A
+     tool is New for 30 days from its data-added date (local date) and Updated
+     for 14 days from its data-updated date, if it is not New. */
+  function daysSince(ymd, today) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || '');
+    if (!m) return null;
+    var then = new Date(+m[1], +m[2] - 1, +m[3]);
+    return Math.round((today - then) / 864e5);
+  }
+  (function () {
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    rows.forEach(function (row) {
+      var nameEl = row.querySelector('.name');
+      if (!nameEl) return;
+      var a = daysSince(row.getAttribute('data-added'), today);
+      var u = daysSince(row.getAttribute('data-updated'), today);
+      var kind = (a !== null && a >= 0 && a < 30) ? 'new' : (u !== null && u >= 0 && u < 14) ? 'updated' : '';
+      if (!kind) return;
+      var badge = document.createElement('span');
+      badge.className = 'badge badge-' + kind;
+      var seen = document.createElement('span');
+      seen.setAttribute('aria-hidden', 'true');
+      seen.textContent = kind === 'new' ? 'New' : 'Updated';
+      var heard = document.createElement('span');
+      heard.className = 'sr';
+      heard.textContent = kind === 'new' ? ' (new tool)' : ' (recently updated)';
+      badge.appendChild(seen);
+      badge.appendChild(heard);
+      nameEl.appendChild(badge);
+    });
+  })();
+  /* a row's name without its badge, for the palette and the pin labels */
+  function rowName(row) {
+    var nameEl = row.querySelector('.name');
+    if (!nameEl) return '';
+    var copy = nameEl.cloneNode(true);
+    Array.prototype.forEach.call(copy.querySelectorAll('.badge'), function (b) { b.parentNode.removeChild(b); });
+    return copy.textContent.trim();
+  }
+
   /* ---------- categories, tag filters, pins ---------- */
-  var LS_CATS = 'gvb-home-cats', LS_PINS = 'gvb-home-pins';
+  var LS_CATS = 'gvb-home-cats', LS_PINS = 'gvb-home-pins', LS_RECENT = 'gvb-home-recent';
   function lsGet(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
   function lsSet(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
 
@@ -2614,6 +2680,10 @@
   var pinnedCat = document.getElementById('pinnedCat');
   var pinnedRows = document.getElementById('pinnedRows');
   var pinnedCount = document.getElementById('pinnedCount');
+  var recentCat = document.getElementById('recentCat');
+  var recentRows = document.getElementById('recentRows');
+  var recentCount = document.getElementById('recentCount');
+  var RECENT_MAX = 6;
   var tagChipsEl = document.getElementById('tagChips');
   var tagClear = document.getElementById('tagClear');
   var tagTally = document.getElementById('tagTally');
@@ -2633,6 +2703,12 @@
   }
   var pins = lsGet(LS_PINS) || [];
   if (Object.prototype.toString.call(pins) !== '[object Array]') pins = [];
+  /* G01: the last six tools opened FROM THIS PAGE, newest first, as slugs only.
+     A tool opened any other way (a bookmark, a link, the address bar) is not
+     seen here: knowing it would need a script in every tool page. */
+  var recent = lsGet(LS_RECENT) || [];
+  if (Object.prototype.toString.call(recent) !== '[object Array]') recent = [];
+  recent = recent.filter(function (s, i) { return typeof s === 'string' && recent.indexOf(s) === i; }).slice(0, RECENT_MAX);
 
   /* markup ships all categories closed; restore what the user left open */
   cats.forEach(function (cat) {
@@ -2698,11 +2774,40 @@
       var pinBtn = clone.querySelector('[data-pin]');
       if (pinBtn) {
         pinBtn.setAttribute('aria-pressed', 'true');
-        pinBtn.setAttribute('aria-label', 'Unpin ' + (orig.querySelector('.name') ? orig.querySelector('.name').textContent : slug) + ' from My Tools');
+        pinBtn.setAttribute('aria-label', 'Unpin ' + (rowName(orig) || slug) + ' from My Tools');
       }
       pinnedRows.appendChild(clone);
     });
     pinnedCount.textContent = pins.length + (pins.length === 1 ? ' tool' : ' tools');
+  }
+
+  function rebuildRecent() {
+    recentRows.innerHTML = '';
+    var n = 0;
+    recent.forEach(function (slug) {
+      var orig = findRow(slug);
+      if (!orig) return;
+      var clone = orig.cloneNode(true);
+      clone.style.setProperty('--d', '0ms');
+      var pinBtn = clone.querySelector('[data-pin]');
+      if (pinBtn) pinBtn.setAttribute('aria-pressed', pins.indexOf(slug) !== -1 ? 'true' : 'false');
+      recentRows.appendChild(clone);
+      n++;
+    });
+    recentCount.textContent = n + (n === 1 ? ' tool' : ' tools');
+  }
+
+  function recordRecent(slug) {
+    if (!slug || !findRow(slug)) return;
+    var i = recent.indexOf(slug);
+    if (i !== -1) recent.splice(i, 1);
+    recent.unshift(slug);
+    if (recent.length > RECENT_MAX) recent.length = RECENT_MAX;
+    lsSet(LS_RECENT, recent);
+    /* the page is usually leaving; a Ctrl- or middle-click stays, so redraw.
+       Later, not now: the clicked link may be one of the strip's own clones,
+       and a link taken out of the page during its click does not navigate. */
+    setTimeout(function () { rebuildRecent(); applyFilters(); }, 0);
   }
 
   /* ---------- toast ---------- */
@@ -2840,6 +2945,8 @@
       if (vis) anyPinnedVisible = true;
     });
     pinnedCat.hidden = !anyPinnedVisible;
+    /* recently used is a shortcut back, not a result: hidden while filtering */
+    recentCat.hidden = filterActive || recentRows.children.length === 0;
 
     /* tag chips: count = result size if this tag were added to the current
        selection; zero-result chips grey out but stay clickable */
@@ -2884,6 +2991,7 @@
     if (i === -1) pins.push(slug); else pins.splice(i, 1);
     lsSet(LS_PINS, pins);
     rebuildPinned();
+    rebuildRecent();
     syncPinStars();
     if (pins.length) pinnedCat.open = true;
     applyFilters();
@@ -2902,7 +3010,27 @@
     var pin = e.target.closest('[data-pin]');
     if (pin) { e.preventDefault(); togglePin(pin); return; }
     var chip = e.target.closest('.tags [data-tag]');
-    if (chip) { e.preventDefault(); toggleTag(chip.getAttribute('data-tag')); }
+    if (chip) { e.preventDefault(); toggleTag(chip.getAttribute('data-tag')); return; }
+    var link = e.target.closest('a.row[data-tool]');
+    if (link) recordRecent(link.getAttribute('data-tool'));
+  });
+  /* a middle-click opens a new tab without a click event */
+  rowsWrap.addEventListener('auxclick', function (e) {
+    if (e.button !== 1 || !e.target.closest) return;
+    if (e.target.closest('[data-pin]') || e.target.closest('.tags [data-tag]')) return;
+    var link = e.target.closest('a.row[data-tool]');
+    if (link) recordRecent(link.getAttribute('data-tool'));
+  });
+  document.getElementById('recentClear').addEventListener('click', function () {
+    recent = [];
+    try { localStorage.removeItem('gvb-home-recent'); } catch (e) {}
+    rebuildRecent();
+    applyFilters();
+  });
+  recentCat.addEventListener('toggle', function () {
+    if (input.value.trim() !== '' || selectedTags.length > 0 || recentCat.hidden) return;
+    savedCatState.recent = recentCat.open;
+    lsSet(LS_CATS, savedCatState);
   });
   rowsWrap.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
@@ -2946,6 +3074,8 @@
   syncPinStars();
   rebuildPinned();
   if (pins.length) pinnedCat.open = true;
+  rebuildRecent();
+  recentCat.open = savedCatState.recent !== false;
   input.addEventListener('input', applyFilters);
   applyFilters();
 
@@ -2960,7 +3090,8 @@
     var perEl = row.querySelector('.per b');
     return {
       href: row.getAttribute('href'),
-      name: nameEl ? nameEl.textContent : '',
+      slug: row.getAttribute('data-tool'),
+      name: nameEl ? rowName(row) : '',
       pitch: pitchEl ? pitchEl.textContent : '',
       per: perEl ? perEl.textContent : '',
       tags: row.getAttribute('data-tags') || ''
@@ -3063,6 +3194,7 @@
   function cmdkGo(i) {
     var match = cmdkMatches[i];
     if (!match) return;
+    recordRecent(match.tool.slug);
     window.location.href = match.tool.href;
   }
 

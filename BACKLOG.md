@@ -10896,9 +10896,11 @@ well but doesn't have a math coach.
 #### Quick Wins
 
 - ~~Sentence starters and a "if you're stuck" line~~ — **done 2026-10-07**
-  (v288, `wpg-scaffolds.js`; `HISTORY.md` lists every line for a teacher to read, and
-  they are unreviewed). Not done: help on the roster assignment sheet; a share link
-  for a random draw's own choice.
+  (v288, `wpg-scaffolds.js`). Read by a second model and 23 lines replaced on
+  2026-12-03 (AI-105, v629; the verdict table is in `HISTORY.md`); no teacher has read
+  them yet. A month of a prompt set prints as a Monday-to-Friday calendar since v629.
+  Not done: help on the roster assignment sheet; a share link for a random draw's own
+  choice.
 - **Tag prompts by purpose** (quick write, journal, on-demand assessment,
   creative) as well as genre.
 - **Import a prompt list** from a paste (P13) instead of one at a time.
@@ -11775,7 +11777,7 @@ anywhere unless the teacher explicitly asks for it.
   "the class median is 78; six students scored below 60; the distribution is
   left-skewed" — for a PLC binder or a reflection, generated rather than
   written.
-- **Done (AI-108, G18, v629) — Close to the next grade.** Under the letter table: "2 students are within 2 points
+- **Done (AI-108, G18, v631) — Close to the next grade.** Under the letter table: "2 students are within 2 points
   of an A; 1 within 2 of a B", with a points box (default 2, saved on the record only when changed) and a
   this-tab-only "Show names" box that is never stored or printed. The sentence is in "What this says".
 - **Skipped — deferred.** **Reflection mode for students.** Show the distribution anonymously with the
