@@ -9204,7 +9204,7 @@ lands naturally inside a tool you are already working on, take it.
 ### The simulation kit, `_shared/sim-kit.js` (improvement list S01): parts (a) and (b) of three are built
 
 **Every science interactive (S02 on) waits on this.** The spec is `S01` in Devon's improvement specs (science); it is
-built in three parts, and parts (a) (AI-109, 2026-12-03, v632) and (b) (AI-109, 2026-12-03, v633) are on `main`.
+built in three parts, and parts (a) (AI-109, 2026-12-03, v632) and (b) (AI-109, 2026-12-03, v635) are on `main`.
 **No page loads the kit yet**: its only readers are its two suites and two fixtures under `test/`. Do not start a
 simulation page until (c) lands.
 
@@ -11850,9 +11850,9 @@ anywhere unless the teacher explicitly asks for it.
 
 #### Major Features
 
-- **Skipped — deferred.** **Section comparison, not just assignment comparison.** "How did 3rd period
+- **Done (v411–v415; per-question sections, `GradeItems.compare`) — Section comparison, not just assignment comparison.** "How did 3rd period
   do versus 6th?" is the question teachers actually ask, and it's a small
-  extension of the existing compare mode. *(Not attempted this round.)*
+  extension of the existing compare mode.
 - **Skipped — deferred.** **Trend across a quarter.** Several assignments over time, as a small
   multiple or a box plot per assignment — which is the shape a department or
   PLC conversation takes. *(Not attempted this round.)*
@@ -11869,10 +11869,13 @@ anywhere unless the teacher explicitly asks for it.
 - **Skipped — deferred.** **Direct handoff from Final Grade Checker** (P7) — same paste, same parsing,
   currently done twice. *(Not attempted this round — Final Grade Checker
   also got its own independent round in parallel; see that tool's file.)*
-- **Skipped — deferred.** **A printable "what this says" summary.** Plain-language observations —
+- **Done (v411–v415; `GradeItems.narrate`, printed through the print kit) — A printable "what this says" summary.** Plain-language observations —
   "the class median is 78; six students scored below 60; the distribution is
   left-skewed" — for a PLC binder or a reflection, generated rather than
-  written. *(Not attempted this round.)*
+  written.
+- **Done (AI-108, G18, v633) — Close to the next grade.** Under the letter table: "2 students are within 2 points
+  of an A; 1 within 2 of a B", with a points box (default 2, saved on the record only when changed) and a
+  this-tab-only "Show names" box that is never stored or printed. The sentence is in "What this says".
 - **Skipped — deferred.** **Reflection mode for students.** Show the distribution anonymously with the
   student's own score marked, as a printed slip. Powerful, and requires care
   to do without shaming anyone. *(Not attempted this round.)*
@@ -12242,18 +12245,18 @@ work, and don't promote one without Devon saying so.
   request for this library to exist. *(Partly done: 75 formulas. v624 (AI-101,
   M01) added four grade 6–8 math topics (ratios and percent, Pythagorean theorem and
   angles, exponent laws and scientific notation, probability) and two presets (Middle
-  school, Algebra 1). Physics, chemistry and unit conversions are still not there.)*
+  school, Algebra 1). v634 (AI-111, S29) added five science packs (density, motion, force
+  and energy, electricity, waves and heat; 27 formulas with variables and worked examples).
+  Chemistry and unit conversions are still not there.)*
 - **Skipped — deferred.** **Interactive mode for the projector.** Tap a formula to see it solved for
   each variable, or plug in numbers and see the result, at a size the room
   can read — a teacher-driven demonstration surface rather than a static
   sheet. *(Not attempted this round.)*
-- **Skipped — deferred.** **Subject packs beyond math**: chemistry (polyatomic ions, solubility
-  rules), physics (kinematics, circuits), grammar (parts of speech reference),
-  world language (verb endings). The engine is subject-agnostic; only the
-  content is math today. *(Not attempted this round — the picker and the
-  new per-item fields make this cheaper whenever someone does take it on,
-  since the display/print machinery no longer needs to change, only the
-  content.)*
+- **Partially done (v634, AI-111).** **Subject packs beyond math**: the physical-science packs
+  (kinematics, circuits, force and energy, density, waves and heat) shipped. Left: chemistry
+  (polyatomic ions, solubility rules), grammar (parts of speech reference), world language
+  (verb endings). The engine is subject-agnostic: a pack is data in `fsb-templates.js`, and
+  Load template now carries each formula's variables and worked example.
 
 #### Moonshot / North Star
 
