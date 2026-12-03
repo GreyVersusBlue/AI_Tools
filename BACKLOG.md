@@ -9235,9 +9235,10 @@ room and what was happening in class at the time.
 #### Open Questions
 
 - How long should archived hall pass history be retained, and should it
-  auto-expire at the end of a quarter? *(Still open — `HISTORY_LIMIT = 90`
-  entries was already the cap before this round; no auto-expiry-by-date
-  logic exists yet.)*
+  auto-expire at the end of a quarter? *(Decided, AI-97, v621: 200 archived
+  days, a school year, Devon's default. No auto-expiry by date; when an
+  archive would drop the oldest day, a dialog names it and offers it as a CSV
+  first. `npm run test:hall-pass-history`.)*
 
 #### Platform themes that matter here
 
