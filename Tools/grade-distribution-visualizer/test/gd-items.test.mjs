@@ -135,6 +135,28 @@ function check(G) {
   ok(G.narrate(Object.assign({}, base, { n: 0 }))[0].h === 'About these numbers', 'no scores: only the caveat');
   ok(nr[nr.length - 1].h === 'About these numbers', 'the caveat is last');
 
+  // 14b. (G18) close to the next grade
+  const CUT = { A: 90, B: 80, C: 70, D: 60 };
+  let nm = G.nearMiss([88, 89, 90, 78], CUT, 2);
+  ok(nm.length === 2 && nm[0].letter === 'A' && nm[0].count === 2 && nm[0].scores.join() === '88,89' && nm[1].letter === 'B' && nm[1].count === 1 && nm[1].scores.join() === '78', 'spec case: A 2 (88, 89), B 1 (78): ' + JSON.stringify(nm));
+  ok(G.nearMiss([90, 80, 70, 60, 100, 0], CUT, 2).length === 0, 'at a cutoff is not below it; nobody close: empty');
+  ok(G.nearMiss([87.9, 88], CUT, 2).map(r => r.count).join() === '1', 'the band starts at cut - within, inclusive');
+  ok(G.nearMiss([89.5, 89.4], CUT, 0.5).map(r => r.count + ':' + r.scores.join()).join() === '1:89.5', 'fractional points and scores');
+  nm = G.nearMiss([68, 72], CUT, 15);
+  ok(nm.map(r => r.letter + r.count).join() === 'B1,C1', 'a wide band stops at the next cutoff down: 68 counts for C only, 72 for B: ' + JSON.stringify(nm));
+  ok(G.nearMiss([52], CUT, 10).map(r => r.letter).join() === 'D', 'an F close to a D');
+  ok(G.nearBand(94, { A: 90, B: 95, C: 70, D: 60 }, 2) === null, 'cutoffs out of order: a score the table calls an A is not close to a B');
+  ok(G.nearBand(78, CUT, 2) === 'B' && G.nearBand(75, CUT, 2) === null && G.nearBand(78, CUT, 0) === null, 'nearBand');
+  ok(G.nearSentence(G.nearMiss([88, 89, 90, 78], CUT, 2), 2) === '2 students are within 2 points of an A; 1 within 2 of a B.', 'sentence: ' + G.nearSentence(G.nearMiss([88, 89, 90, 78], CUT, 2), 2));
+  ok(G.nearSentence(G.nearMiss([69.5], CUT, 1), 1) === '1 student is within 1 point of a C.', 'sentence, singular: ' + G.nearSentence(G.nearMiss([69.5], CUT, 1), 1));
+  ok(G.nearSentence([], 2) === '', 'no one close: no sentence');
+  const before = JSON.stringify(G.narrate(base));
+  ok(JSON.stringify(G.narrate(Object.assign({}, base, { near: [], nearWithin: 3 }))) === before, 'narrate unchanged when no one is close');
+  ok(!G.narrate(base).some(x => x.h === 'Close to the next grade'), 'narrate unchanged without near');
+  nr = G.narrate(Object.assign({}, base, { near: G.nearMiss([88, 89, 78], CUT, 2), nearWithin: 2 }));
+  ok(nr.length === G.narrate(base).length + 1 && nr.find(x => x.h === 'Close to the next grade').t === '2 students are within 2 points of an A; 1 within 2 of a B.', 'narrate adds one paragraph');
+  ok(nr.findIndex(x => x.h === 'Close to the next grade') === nr.findIndex(x => x.h === 'Zeros') + 1, 'after the zeros paragraph');
+
   // 15. (AI-56, H4) a student whose name starts "Max" is a student, not the points-possible row;
   // the label must be the whole cell ("Max", "Max points", "Points possible:", "Out of")
   r = G.analyze('Name\tQ1\tQ2\nAna\t2\t2\nMax Chen\t1\t0\nBo\t2\t1');
@@ -209,6 +231,14 @@ const MUTANTS = [
   ['points-row label not anchored (AI-56)', s => s.replace("out\\s+of)\\s*:?\\s*$/i;", "out\\s+of)\\b/i;")],
   ['numbered header not read (AI-56)', s => s.replace('!parsed.header && parsed.rows.length > 1 && numberedHeader', 'false && numberedHeader')],
   ['numbered header takes any numbers (AI-56)', s => s.replace("if (String(cells[i]).trim() !== String(i)) return false;", '')],
+  ['near: at the cutoff counts (G18)', s => s.replace('if (score >= cut) return null;', 'if (score > cut) return null;')],
+  ['near: no top-down stop (G18)', s => s.replace('if (score >= cut) return null;', 'if (score >= cut) continue;')],
+  ['near: band not stopped at the next cutoff (G18)', s => s.replace('return lower < cut && lower > from ? lower : from;', 'return from;')],
+  ['near: band start exclusive (G18)', s => s.replace('score >= nearFrom(cutoffs, i, within)', 'score > nearFrom(cutoffs, i, within)')],
+  ['near: empty letters kept (G18)', s => s.replace('return out.filter(function (r) { return r.count > 0; });', 'return out;')],
+  ['near: always "a" (G18)', s => s.replace("/^[AEF]/.test(letter) ? 'an ' + letter : ", '')],
+  ['near: no paragraph (G18)', s => s.replace('if (m.near && m.near.length) out.push', 'if (false) out.push')],
+  ['near: empty paragraph written (G18)', s => s.replace('if (m.near && m.near.length) out.push', 'if (m.near) out.push')],
   ['one word makes a name column (AI-56)', s => s.replace('(words > 0 && words > nums)', '(words > 0)')]
 ];
 

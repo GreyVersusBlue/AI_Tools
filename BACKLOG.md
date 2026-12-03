@@ -11752,9 +11752,9 @@ anywhere unless the teacher explicitly asks for it.
 
 #### Major Features
 
-- **Skipped — deferred.** **Section comparison, not just assignment comparison.** "How did 3rd period
+- **Done (v411–v415; per-question sections, `GradeItems.compare`) — Section comparison, not just assignment comparison.** "How did 3rd period
   do versus 6th?" is the question teachers actually ask, and it's a small
-  extension of the existing compare mode. *(Not attempted this round.)*
+  extension of the existing compare mode.
 - **Skipped — deferred.** **Trend across a quarter.** Several assignments over time, as a small
   multiple or a box plot per assignment — which is the shape a department or
   PLC conversation takes. *(Not attempted this round.)*
@@ -11771,10 +11771,13 @@ anywhere unless the teacher explicitly asks for it.
 - **Skipped — deferred.** **Direct handoff from Final Grade Checker** (P7) — same paste, same parsing,
   currently done twice. *(Not attempted this round — Final Grade Checker
   also got its own independent round in parallel; see that tool's file.)*
-- **Skipped — deferred.** **A printable "what this says" summary.** Plain-language observations —
+- **Done (v411–v415; `GradeItems.narrate`, printed through the print kit) — A printable "what this says" summary.** Plain-language observations —
   "the class median is 78; six students scored below 60; the distribution is
   left-skewed" — for a PLC binder or a reflection, generated rather than
-  written. *(Not attempted this round.)*
+  written.
+- **Done (AI-108, G18, v629) — Close to the next grade.** Under the letter table: "2 students are within 2 points
+  of an A; 1 within 2 of a B", with a points box (default 2, saved on the record only when changed) and a
+  this-tab-only "Show names" box that is never stored or printed. The sentence is in "What this says".
 - **Skipped — deferred.** **Reflection mode for students.** Show the distribution anonymously with the
   student's own score marked, as a printed slip. Powerful, and requires care
   to do without shaming anyone. *(Not attempted this round.)*

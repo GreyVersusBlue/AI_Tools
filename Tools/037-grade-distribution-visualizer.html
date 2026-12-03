@@ -152,6 +152,16 @@
   .hist-label.zero-label { font-weight: 700; color: var(--ink); }
   .chart-note { font-size: .78rem; color: var(--muted); margin: -.3rem 0 .8rem; }
 
+  /* Close to the next grade (G18): counts under the letter table; names only on screen, only when asked. */
+  .near-miss { border: 1px solid var(--line); border-radius: 8px; padding: .6rem .8rem; margin: -.6rem 0 1.4rem; }
+  .near-miss h4 { margin: 0 0 .4rem; font-size: .95rem; }
+  .near-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin-bottom: .4rem; font-size: .85rem; }
+  .near-controls label { margin: 0; font-weight: 600; }
+  .near-controls input[type="number"] { width: 5rem; margin: 0; }
+  .near-controls .near-names-label { font-weight: 400; display: inline-flex; align-items: center; gap: .3rem; }
+  .near-sentence { margin: 0; font-size: .9rem; }
+  .near-names { margin: .4rem 0 0; padding-left: 1.2rem; font-size: .85rem; }
+  .near-names-note { margin: .4rem 0 0; font-size: .82rem; color: var(--muted); }
   .outlier-note { font-size: .82rem; color: var(--err); background: var(--err-bg); border: 1px solid var(--err-line); border-radius: 6px; padding: .5rem .7rem; margin: -.4rem 0 1.2rem; }
 
   .compare-table-wrap { overflow-x: auto; }
@@ -219,6 +229,8 @@
     body.printing-reteach #reteachSheet, body.printing-reteach #reteachSheet * { visibility: visible; }
     /* The copy/download buttons under each chart sit inside the print area. */
     #printArea .chart-dl-row { display: none; }
+    /* The points box and the names are for the screen: no name is ever printed (G18). */
+    #printArea .near-controls, #printArea .near-names, #printArea .near-names-note { display: none; }
     #printArea {
       position: absolute; left: 0; top: 0; width: 100%; margin: 0;
       border: none; padding: 0.3in; box-shadow: none;
@@ -703,6 +715,85 @@
     return out;
   }
 
+  /* ---------- close to the next grade (G18) ----------
+     One block, made once and moved into #nearSlot on every render, so the points box keeps its focus
+     while the output is redrawn round it. Built with textContent only. The points setting is stored on
+     the assignment's record only when it is not the default 2. "Show names" is this tab only: a variable,
+     never stored, reset when another assignment is opened, and hidden in print. */
+  var nearShowNames = false;
+  var nearBlock = document.createElement('div');
+  nearBlock.className = 'near-miss';
+  nearBlock.innerHTML =
+    '<h4>Close to the next grade</h4>' +
+    '<div class="near-controls">' +
+      '<label for="nearWithin">Points from the next grade</label>' +
+      '<input type="number" id="nearWithin" value="2" min="0.5" max="20" step="0.5">' +
+      '<label class="near-names-label"><input type="checkbox" id="nearNames"> Show names (this screen only)</label>' +
+    '</div>' +
+    '<p class="near-sentence"></p>' +
+    '<div class="near-names-box"></div>';
+  var nearInput = nearBlock.querySelector('#nearWithin');
+  var nearNamesBox = nearBlock.querySelector('#nearNames');
+
+  /* The points setting: the box if it holds a usable number, else the record's, else 2. */
+  function nearWithin() {
+    var v = parseFloat(nearInput.value);
+    if (!isNaN(v) && v >= 0.5 && v <= 20) return v;
+    return state && state.nearWithin != null ? state.nearWithin : GradeItems.NEAR_DEFAULT;
+  }
+  /* The name part of a pasted line, cut where extractScore read the score; '' for a bare number. */
+  function lineName(line) {
+    var t = line.trim();
+    if (t.indexOf('\t') !== -1) {
+      var tabParts = PasteTable.splitLine(t, '\t', { quotes: false }).filter(function (p) { return p !== ''; });
+      if (tabParts.length && tryNumber(tabParts[tabParts.length - 1]) !== null) return tabParts.slice(0, -1).join(' ').trim();
+    }
+    var lastColon = t.lastIndexOf(':');
+    if (lastColon !== -1 && tryNumber(t.slice(lastColon + 1)) !== null) return t.slice(0, lastColon).trim();
+    var lastComma = t.lastIndexOf(',');
+    if (lastComma !== -1 && tryNumber(t.slice(lastComma + 1)) !== null) return t.slice(0, lastComma).trim();
+    if (tryNumber(t) !== null) return '';
+    var wsParts = t.split(/\s+/);
+    return wsParts.slice(0, -1).join(' ').trim();
+  }
+  function renderNear(cutoffs) {
+    var within = nearWithin();
+    var scores = parseScores(state.text).scores;
+    var rows = GradeItems.nearMiss(scores, cutoffs, within);
+    nearBlock.querySelector('.near-sentence').textContent = rows.length ? GradeItems.nearSentence(rows, within)
+      : 'No one is within ' + (Math.round(within * 10) / 10) + ' point' + (Math.round(within * 10) / 10 === 1 ? '' : 's') + ' of the next grade.';
+    nearNamesBox.checked = nearShowNames;
+    var box = nearBlock.querySelector('.near-names-box');
+    box.textContent = '';
+    if (!nearShowNames || !rows.length) return;
+    var lines = String(state.text || '').split(/\r?\n/), named = [], anyName = false;
+    lines.forEach(function (line) {
+      if (!line.trim()) return;
+      var v = extractScore(line);
+      if (v === null) return;
+      var l = GradeItems.nearBand(v, cutoffs, within);
+      if (!l) return;
+      var nm = lineName(line);
+      if (nm) anyName = true;
+      named.push({ letter: l, name: nm, score: v });
+    });
+    if (!anyName) { box.appendChild(node('p', 'near-names-note', 'No names in this paste.')); return; }
+    var ul = node('ul', 'near-names');
+    named.forEach(function (x) { ul.appendChild(node('li', '', (x.name || '(no name)') + ' \u2014 ' + fmt(x.score, 2) + ', close to ' + (x.letter === 'A' ? 'an ' : 'a ') + x.letter)); });
+    box.appendChild(ul);
+  }
+  nearInput.addEventListener('input', function () {
+    if (!state) return;
+    var v = parseFloat(nearInput.value);
+    if (isNaN(v) || v < 0.5 || v > 20) return;   // a half-typed number: keep the last good one
+    if (v === GradeItems.NEAR_DEFAULT) delete state.nearWithin; else state.nearWithin = v;
+    refresh();
+  });
+  nearNamesBox.addEventListener('change', function () {
+    nearShowNames = nearNamesBox.checked;
+    if (state) renderOutput();
+  });
+
   /* ---------- "what this says": plain sentences for a PLC binder ---------- */
   var lastBrief = null;
   function briefModel() {
@@ -713,6 +804,8 @@
       m.n = st.n; m.mean = st.mean; m.median = st.median; m.stdev = st.stdev; m.min = st.min; m.max = st.max;
       m.letters = computeLetters(parsed.scores, readCutoffs());
       m.zeros = parsed.scores.filter(function (v) { return v === 0; }).length;
+      m.nearWithin = nearWithin();
+      m.near = GradeItems.nearMiss(parsed.scores, readCutoffs(), m.nearWithin);
       (state.compareNames || []).forEach(function (nm) {
         var o = computeForSavedSet(nm);
         if (o) m.compare.push({ name: o.name, mean: o.stats.mean });
@@ -927,7 +1020,8 @@
         '<button type="button" class="secondary small" data-dl="letter-copy">📋 Copy image</button>' +
         '<button type="button" class="secondary small" data-dl="letter-svg">Download SVG</button>' +
         '<button type="button" class="secondary small" data-dl="letter-png">Download PNG</button>' +
-      '</div>';
+      '</div>' +
+      '<div id="nearSlot"></div>';
 
     var maxCount = buckets.reduce(function (m, b) { return Math.max(m, b.count); }, 0) || 1;
     var histBars = buckets.map(function (b) {
@@ -952,7 +1046,11 @@
 
     lastChartData = { name: state.name, stats: stats, letters: letters, letterOrder: letterOrder, buckets: buckets, bucketWidth: bucketWidth, excluded: parsed.skipped };
 
+    var nearFocus = nearBlock.contains(document.activeElement) ? document.activeElement : null;
     els.outputBody.innerHTML = statsHtml + letterHtml + histHtml + itemsHtml + briefHtml();
+    renderNear(cutoffs);
+    document.getElementById('nearSlot').appendChild(nearBlock);
+    if (nearFocus) nearFocus.focus();
     renderComparison();
   }
 
@@ -1174,6 +1272,8 @@
     els.cutC.value = state.cutC;
     els.cutD.value = state.cutD;
     els.bucketWidth.value = state.bucketWidth;
+    nearInput.value = state.nearWithin != null ? state.nearWithin : GradeItems.NEAR_DEFAULT;
+    nearShowNames = false;
     syncPresetSelectFromCutoffs();
   }
 
