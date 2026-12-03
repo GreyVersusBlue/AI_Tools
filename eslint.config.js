@@ -69,6 +69,7 @@ const SITE_GLOBALS = {
   Conjugate: 'readonly',
   RestoreKit: 'readonly',
   BrCrypto: 'readonly',
+  SimKit: 'readonly',
   // _shared/vendor/
   jspdf: 'readonly',
   XLSX: 'readonly',
