@@ -266,7 +266,7 @@
     }
 
     function fillChooser() {
-      var a = ac(), list = QB.sources({ peek: true }), known = false;
+      var a = ac(), list = QB.sources({ peek: true, named: true }), known = false;
       sourceSel.textContent = '';
       list.forEach(function (src) {
         var opt = el('option', '', QB.sourceLabel(src));

@@ -565,6 +565,42 @@ await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   await page.evaluate(() => { document.documentElement.removeAttribute('data-theme'); });
 }
 
+/* ── 2b. 030's named sets are in the chooser, and a match deals from one ─ */
+console.log('020 — the named sets 030 keeps are in the chooser; a match deals from one, and a link keeps it');
+{
+  const SET_ID = 'set-m1x9-ab12', SET = ['q-d1', 'q-d2', 'q-r1', 'q-r2'];
+  const SETBANK = JSON.stringify({ v: 1, data: { schema: 2, questions: BANK, legacy: {}, sets: [{ id: SET_ID, name: 'Unit 3 review', items: SET }] } });
+  const setPrompts = SET.map(id => BANK.find(x => x.id === id).prompt);
+  const sp = await fixedPage({ [KEY]: SETBANK });
+  await open(sp);
+  await build(sp, 'Named', ['Otters', 'Herons', 'Minnows', 'Kestrels']);
+  await sp.check('#acOn');
+  await settle(sp, 200);
+  eq(await sp.$$eval('#acSource option', os => os.map(o => o.textContent)), ['My question bank (10 questions)', 'Unit 3 review (named set, 4 questions)', 'Cultural Trivia (built in, 30 questions, read-only)', 'Geography Bee (built in, 90 questions, read-only)'], 'the chooser lists the named set after the bank, beside the built-in sets');
+  await sp.selectOption('#acSource', 'named:' + SET_ID);
+  await settle(sp, 200);
+  eq((await bracket(sp, 'Named')).academic.source, 'named:' + SET_ID, 'choosing the named set stores it in the bracket\'s source');
+  eq(await sp.$$eval('#acUnit option', os => os.map(o => o.textContent)), ['Every unit', 'Deltas', 'Rivers'], 'and its units are the set\'s questions\' units');
+  await openMatch(sp, '0_0');
+  const dealt = await prompts(sp);
+  ok(dealt.length > 0 && dealt.every(p => setPrompts.includes(p)), 'a match deals only the named set\'s questions: ' + JSON.stringify(dealt));
+  eq(await sp.evaluate(k => localStorage.getItem(k), KEY), SETBANK, 'and the bank is byte for byte what it was');
+  const sl = await shareLink(sp);
+  {
+    const there = await fixedPage({ [KEY]: SETBANK });
+    await open(there, sl);
+    eq((await bracket(there, 'Named')).academic.source, 'named:' + SET_ID, 'a link opened where the set is keeps the named source');
+    await there.context().close();
+  }
+  {
+    const without = await fixedPage({ [KEY]: BANK_TEXT });
+    await open(without, sl);
+    eq(await without.$eval('#acSource option:checked', o => o.textContent), 'A source this device does not have (0 questions)', 'a link naming a set this device lacks says so, and nothing is dealt from it');
+    await without.context().close();
+  }
+  await sp.context().close();
+}
+
 /* ── 7. a share link ────────────────────────────────────────────────────── */
 console.log('020 — a share link carries the mode, cleaned');
 await page.selectOption('#bracketSwitch', 'Quiz Cup');
