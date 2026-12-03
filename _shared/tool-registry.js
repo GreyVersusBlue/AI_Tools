@@ -191,6 +191,7 @@
         { k: 'np_retro_active' },
         { k: 'np_retro_unlocked' },
         { k: 'np_rosters', student: true, rollover: 'reduce' },
+        { k: 'np_skipped', student: true },
         { k: 'np_stats', student: true },
         { k: 'np_theme' },
         { k: 'np_theme_packs' },

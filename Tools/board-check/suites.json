@@ -73,6 +73,7 @@
     "Tools/name-picker/test/smoke-dashboard.mjs",
     "Tools/name-picker/test/qsource.test.mjs",
     "Tools/name-picker/test/smoke-qsource.mjs",
+    "Tools/name-picker/test/smoke-skip.mjs",
     "Tools/name-picker/test/smoke-handoff.mjs",
     "Tools/name-picker/test/theme-packs.test.mjs",
     "Tools/name-picker/test/smoke-theme-packs.mjs",

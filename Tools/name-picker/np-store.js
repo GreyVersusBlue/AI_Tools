@@ -1,4 +1,4 @@
-// np-store.js — the Name Picker's thirteen storage keys, on gvb-save.js.
+// np-store.js — the Name Picker's storage keys (seventeen since np_skipped), on gvb-save.js.
 //
 // The page used to call localStorage directly at forty-six sites across twelve
 // keys. Four of those were bare
@@ -228,6 +228,18 @@ export const KEYS = [
     // Tuesday, which is what a session-only Set silently did every reload.
     name: "absent", key: "np_absent", group: "roster", wire: "json",
     label: "Absent today", blank: () => ({ date: "", names: [] }),
+    ok: isObj,
+    fix: v => ({
+      date: /^\d{4}-\d{2}-\d{2}$/.test(v.date) ? v.date : "",
+      names: nameList(v.names)
+    })
+  },
+  {
+    // Who the teacher skipped for the rest of today from the winner dialog (G24). Not absent: no OUT badge, nothing
+    // another tool reads, and the pick it came from is undone, so it is not in np_history or np_stats. The same shape as
+    // np_absent and the same reason to be in `roster`; a list from an earlier day is simply dropped, not offered back.
+    name: "skipped", key: "np_skipped", group: "roster", wire: "json",
+    label: "Skipped today", blank: () => ({ date: "", names: [] }),
     ok: isObj,
     fix: v => ({
       date: /^\d{4}-\d{2}-\d{2}$/.test(v.date) ? v.date : "",
