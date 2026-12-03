@@ -726,7 +726,7 @@
           <dl class="memo ink" style="--d:100ms">
             <dt>To</dt><dd>All staff</dd>
             <dt>From</dt><dd>The toolkit</dd>
-            <dt>Date</dt><dd id="memo-date">2026-11-30</dd>
+            <dt>Date</dt><dd id="memo-date">2026-12-03</dd>
             <dt>CC</dt><dd>Whoever asked for the link again</dd>
             <dt>Includes</dt><dd>91 tools <span class="note">(browser-only, nothing to install)</span></dd>
           </dl>
@@ -755,7 +755,7 @@
         </svg>
       </span>
       <input id="filter" type="search" autocomplete="off" spellcheck="false"
-             placeholder="Filter by name or tag&hellip;">
+             placeholder="Filter by name, tag or description&hellip;">
       <span class="slash" aria-hidden="true">/</span>
     </label>
     <p class="count" id="count" role="status" aria-live="polite"><b>81 / 81</b> present</p>
@@ -937,7 +937,7 @@
     </a>
 
     <a class="row ink" style="--d:1420ms" href="Tools/087-class-screen.html"
-       data-tool="class-screen" data-tags="board widgets projector timer stopwatch clock text youtube video traffic light noise meter microphone dice random name groups group maker drawing whiteboard picture image qr code work symbols background screens layout front of room"
+       data-tool="class-screen" data-tags="board widgets projector timer stopwatch clock text youtube video traffic light noise meter microphone dice random name groups group maker drawing whiteboard picture image qr code work symbols background screens layout front of room do now brain break spinner"
        data-filter-tags="projector timer randomizer">
       <span class="per"><span class="lbl">Per</span><b>87</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Class Screen to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
       <span>
@@ -1787,7 +1787,7 @@
       <span>
         <svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t063"/></svg>
         <span class="name">Grammar Mad Libs Generator</span>
-        <span class="pitch">Printable fill-in-the-blank Mad-Libs-style worksheets built around a chosen part of speech, with a word bank and a reveal.</span>
+        <span class="pitch">Printable fill-in-the-blank Mad-Libs-style grammar worksheets: pick a story or write your own, blanks are marked by part of speech, with a word bank and a reveal.</span>
         <span class="comment" aria-hidden="true">Nouns and verbs, now with jokes.</span>
       </span>
       <span class="tags"><span data-tag="writing">writing</span><span data-tag="printable">printable</span><span data-tag="ela">ela</span></span>
@@ -2449,7 +2449,7 @@
     </div>
     <div class="meta">
       <span>Questions, bugs, contributions &mdash; email <span class="handle">@dsmoore</span>. Please advise.</span>
-      <span class="rhs">Built with Claude · rev <span id="rev">2026-11-30</span></span>
+      <span class="rhs">Built with Claude · rev <span id="rev">2026-12-03</span></span>
     </div>
   </footer>
 
@@ -2594,8 +2594,14 @@
   var empty = document.getElementById('empty');
   var rows  = Array.prototype.slice.call(document.querySelectorAll('#rows .cat:not(.cat-pinned) .row'));
 
+  /* the search text is the name, pitch, chips and tags; the aria-hidden
+     .comment joke is left out, so a word only a joke contains finds nothing */
   var haystack = rows.map(function (row) {
-    return (row.getAttribute('data-tags') + ' ' + row.textContent)
+    var copy = row.cloneNode(true);
+    Array.prototype.forEach.call(copy.querySelectorAll('.comment'), function (c) {
+      c.parentNode.removeChild(c);
+    });
+    return (row.getAttribute('data-tags') + ' ' + copy.textContent)
       .toLowerCase().replace(/\s+/g, ' ');
   });
 

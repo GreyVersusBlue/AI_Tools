@@ -179,7 +179,7 @@
      "d": "1420ms",
      "href": "Tools/087-class-screen.html",
      "tool": "class-screen",
-     "tags": "board widgets projector timer stopwatch clock text youtube video traffic light noise meter microphone dice random name groups group maker drawing whiteboard picture image qr code work symbols background screens layout front of room",
+     "tags": "board widgets projector timer stopwatch clock text youtube video traffic light noise meter microphone dice random name groups group maker drawing whiteboard picture image qr code work symbols background screens layout front of room do now brain break spinner",
      "filterTags": "projector timer randomizer",
      "per": "87",
      "name": "Class Screen",
@@ -1212,7 +1212,7 @@
      "filterTags": "writing printable ela",
      "per": "49",
      "name": "Grammar Mad Libs Generator",
-     "pitch": "Printable fill-in-the-blank Mad-Libs-style worksheets built around a chosen part of speech, with a word bank and a reveal.",
+     "pitch": "Printable fill-in-the-blank Mad-Libs-style grammar worksheets: pick a story or write your own, blanks are marked by part of speech, with a word bank and a reveal.",
      "comment": "Nouns and verbs, now with jokes.",
      "chips": [
       "writing",

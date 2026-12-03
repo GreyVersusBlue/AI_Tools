@@ -87,6 +87,7 @@
     "test:wiki-race-scoreboard": "node Tools/wiki-race/test/smoke-scoreboard.mjs",
     "test:wiki-race-seed": "node Tools/wiki-race/test/seed-logic.test.mjs",
     "test:build-index": "node Tools/board-check/test/build-index.test.mjs",
+    "test:home": "node Tools/board-check/test/smoke-home.mjs",
     "test:ss-glossary": "node Tools/ss-glossary/test/ss-glossary.test.mjs",
     "test:list-sentence": "node Tools/list-sentence/test/list-sentence.test.mjs",
     "test:paste-table": "node Tools/paste-table/test/paste-table.test.mjs",
