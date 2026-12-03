@@ -10583,9 +10583,10 @@ classroom device) over deepening student-device use.
   consolation: an option on single elimination, fed by first-round losers
   only, with a third-place game between the semifinal losers. A team that
   loses again in it is out; it is not a full loser's side.)*
-- **Academic tournament mode.** Bracketed review — pairs of students compete
+- **Academic tournament mode.** Done (v278; named sets added v615). Bracketed review — pairs of students compete
   on questions drawn from `030-review-game-board.html`'s question bank, with the
-  bracket advancing on answers rather than clicks.
+  bracket advancing on answers rather than clicks. The "Questions from" menu
+  lists 030's named question sets beside the bank and the built-in sets.
 - **Live projected standings.** A read-only display view of the bracket
   driven from the teacher's machine, optionally on a second screen, with the
   current match called out and the scoreboard large enough to read from the
