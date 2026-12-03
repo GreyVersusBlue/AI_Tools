@@ -46,7 +46,7 @@ function pdfPages(buf) {
 
 const NEW_KEYS = ['nlKind', 'nlIntMin', 'nlIntMax', 'nlDecMin', 'nlDecMax', 'nlDecStep', 'nlFracMin', 'nlFracMax', 'nlFracDen',
   'nlFracStyle', 'nlFracReduce', 'nlOpenTicks', 'nlDlTopStep', 'nlDlBottomStep', 'nlDlIntervals', 'nlDlTopName', 'nlDlBottomName',
-  'nlDlBottom', 'nlVtMin', 'nlVtMax', 'nlVtInterval', 'polarRays', 'polarRing', 'polarLabels', 'logKind', 'logDecades',
+  'nlDlBottom', 'nlDlTable', 'nlVtMin', 'nlVtMax', 'nlVtInterval', 'polarRays', 'polarRing', 'polarLabels', 'logKind', 'logDecades',
   'logStartExp', 'logXDivisions', 'logXDecades', 'logXStartExp', 'hexTop', 'sbFrames', 'sbAspect', 'sbCaption', 'msGap', 'msGrand'];
 
 /* ── 1. a preset saved before today ────────────────────────────────────── */
@@ -215,6 +215,23 @@ for (const [kind, drive, fn, opts] of cases) {
   eq(await preview(), await expected(fn, { ...base, ...opts, copies }), `${kind}: two copies reach the sheet`);
   await set('nlCopies', 1);
 }
+// the ratio table under the double line (M12): off by default, on with the checkbox, at most three per page
+await set('nlKind', 'double');
+eq(await page.$eval('#nlDlTable', e => e.checked), false, 'double: the ratio table is off by default');
+await set('nlDlTable', true);
+const dblOpts = { ...base, topStep: 2.5, bottomStep: 10, intervals: 8, topName: 'cups', bottomName: 'servings', bottom: 'example', table: true };
+eq(await preview(), await expected('renderDoubleLine', dblOpts), 'double: with the checkbox on, the preview is the renderer\'s sheet with the table');
+eq(await page.evaluate((o) => window.GraphPaperRender.renderDoubleLine(o).tableCells, dblOpts), 9 * 2, 'double: and that sheet has (8 + 1) x 2 table cells');
+ok(!(await visible('nlDlTableNote')), 'double: no "up to 3" note at one copy');
+await set('nlCopies', 4);
+ok(await visible('nlDlTableNote'), 'double: four copies with the table show the "up to 3 per page" note');
+eq(await preview(), await expected('renderDoubleLine', { ...dblOpts, copies: 4 }), 'double: and the sheet is the renderer\'s (three rows)');
+eq(await page.evaluate(() => JSON.parse(localStorage.getItem('gvb-graph-paper:data:My Settings')).nlDlTable), true, 'double: the checkbox is saved in the preset');
+await set('nlDlTable', false);
+ok(!(await visible('nlDlTableNote')), 'double: the note goes with the table');
+await set('nlCopies', 1);
+eq(await preview(), await expected('renderDoubleLine', { ...dblOpts, table: false }), 'double: with it off again the sheet is the one without a table');
+eq(page.__errs.length, 0, `double table: no page errors ${JSON.stringify(page.__errs.slice(0, 2))}`);
 // the standard line, with its range rows, is still reachable and unchanged
 await set('nlKind', 'standard');
 eq(await preview(), await expected('renderNumberLine', { orientation: 'portrait', min: 0, max: 20, interval: 1, labelEvery: 1, copies: 1, faded: false, header: null }), 'standard: back to the original line, byte for byte');

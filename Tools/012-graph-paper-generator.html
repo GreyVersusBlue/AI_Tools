@@ -305,7 +305,12 @@
               <option value="example">0 and the first step only (worked example)</option>
               <option value="none">0 only (students fill in)</option>
             </select>
+            <div class="checkline">
+              <input type="checkbox" id="nlDlTable">
+              <label style="margin:0;" for="nlDlTable">Ratio table under each double number line</label>
+            </div>
             <p class="hint">Up to 4 double lines on a page.</p>
+            <p class="hint" id="nlDlTableNote" style="display:none;">With the ratio table on, only 3 copies fit on a page.</p>
           </div>
 
           <div id="nlVerticalFields" style="display:none;">
@@ -599,7 +604,7 @@
   ['toolbar','presetSwitch','newPresetBtn','deletePresetBtn','presetName',
    'orientation','gridStyle','exactCountLine','boldCenterLine','gridSizePreset','gridSizeCustom','exactCount','exactCountFields','exactCols','exactRows','boldCenter',
    'labelAxesLine','labelAxes','labelAxesFields','labelInterval',
-   'nlKind','nlIntFields','nlIntMin','nlIntMax','nlDecFields','nlDecMin','nlDecMax','nlDecStep','nlFracFields','nlFracMin','nlFracMax','nlFracDen','nlFracStyle','nlFracReduce','nlOpenFields','nlOpenTicks','nlDoubleFields','nlDlTopStep','nlDlBottomStep','nlDlIntervals','nlDlTopName','nlDlBottomName','nlDlBottom','nlVerticalFields','nlVtMin','nlVtMax','nlVtInterval','nlLabelEveryWrap','nlIndependentLine',
+   'nlKind','nlIntFields','nlIntMin','nlIntMax','nlDecFields','nlDecMin','nlDecMax','nlDecStep','nlFracFields','nlFracMin','nlFracMax','nlFracDen','nlFracStyle','nlFracReduce','nlOpenFields','nlOpenTicks','nlDoubleFields','nlDlTopStep','nlDlBottomStep','nlDlIntervals','nlDlTopName','nlDlBottomName','nlDlBottom','nlDlTable','nlDlTableNote','nlVerticalFields','nlVtMin','nlVtMax','nlVtInterval','nlLabelEveryWrap','nlIndependentLine',
    'hexFields','hexTop','sbFrames','sbAspect','sbCaption','msGap','msGrand',
    'polarRays','polarRing','polarLabels','logKind','logDecades','logStartExp','logSemiFields','logXDivisions','logLogFields','logXDecades','logXStartExp',
    'nlUniformFields','nlMin','nlMax','nlInterval','nlLabelEvery','nlCopies','nlIndependent','nlRowsHint','nlRowsContainer',
@@ -632,7 +637,7 @@
       nlIndependent: false, nlRows: [],
       nlKind: 'standard', nlIntMin: -10, nlIntMax: 10, nlDecMin: 0, nlDecMax: 1, nlDecStep: 'tenths',
       nlFracMin: 0, nlFracMax: 2, nlFracDen: 4, nlFracStyle: 'mixed', nlFracReduce: true, nlOpenTicks: 10,
-      nlDlTopStep: 3, nlDlBottomStep: 12, nlDlIntervals: 6, nlDlTopName: '', nlDlBottomName: '', nlDlBottom: 'all',
+      nlDlTopStep: 3, nlDlBottomStep: 12, nlDlIntervals: 6, nlDlTopName: '', nlDlBottomName: '', nlDlBottom: 'all', nlDlTable: false,
       nlVtMin: 0, nlVtMax: 100, nlVtInterval: 10,
       polarRays: 12, polarRing: '0.5', polarLabels: true,
       hexTop: 'pointy', sbFrames: 6, sbAspect: '16:9', sbCaption: 2, msGap: '0.125', msGrand: false,
@@ -705,6 +710,7 @@
     els.nlDlIntervals.value = settings.nlDlIntervals;
     els.nlDlTopName.value = settings.nlDlTopName; els.nlDlBottomName.value = settings.nlDlBottomName;
     els.nlDlBottom.value = settings.nlDlBottom;
+    els.nlDlTable.checked = settings.nlDlTable === true;
     els.nlVtMin.value = settings.nlVtMin; els.nlVtMax.value = settings.nlVtMax; els.nlVtInterval.value = settings.nlVtInterval;
     els.hexTop.value = settings.hexTop;
     els.sbFrames.value = String(settings.sbFrames); els.sbAspect.value = settings.sbAspect; els.sbCaption.value = settings.sbCaption;
@@ -797,6 +803,7 @@
     settings.nlDlTopName = els.nlDlTopName.value;
     settings.nlDlBottomName = els.nlDlBottomName.value;
     settings.nlDlBottom = els.nlDlBottom.value;
+    settings.nlDlTable = els.nlDlTable.checked;
     settings.nlVtMin = parseFloat(els.nlVtMin.value) || 0;
     settings.nlVtMax = parseFloat(els.nlVtMax.value) || 0;
     settings.nlVtInterval = parseFloat(els.nlVtInterval.value) || 1;
@@ -992,7 +999,8 @@
       } else if (settings.nlKind === 'open') {
         result = G.renderOpenLine(Object.assign(nlBase, { ticks: settings.nlOpenTicks }));
       } else if (settings.nlKind === 'double') {
-        result = G.renderDoubleLine(Object.assign(nlBase, { topStep: settings.nlDlTopStep, bottomStep: settings.nlDlBottomStep, intervals: settings.nlDlIntervals, topName: settings.nlDlTopName, bottomName: settings.nlDlBottomName, bottom: settings.nlDlBottom }));
+        result = G.renderDoubleLine(Object.assign(nlBase, { topStep: settings.nlDlTopStep, bottomStep: settings.nlDlBottomStep, intervals: settings.nlDlIntervals, topName: settings.nlDlTopName, bottomName: settings.nlDlBottomName, bottom: settings.nlDlBottom, table: settings.nlDlTable }));
+        els.nlDlTableNote.style.display = (settings.nlDlTable && settings.nlCopies > 3) ? '' : 'none';
       } else {
         result = G.renderVerticalLine(Object.assign(nlBase, { min: settings.nlVtMin, max: settings.nlVtMax, interval: settings.nlVtInterval }));
       }
@@ -1118,6 +1126,7 @@
     settings = loaded;
     if (!settings.name) settings.name = name;
     if (!settings.nlRows) settings.nlRows = [];
+    if (settings.nlDlTable === undefined) settings.nlDlTable = false;
     if (!settings.isoStyle) settings.isoStyle = 'dot';
     if (!settings.isoSizePreset) settings.isoSizePreset = '0.5';
     if (!settings.isoSizeCustom) settings.isoSizeCustom = 2;

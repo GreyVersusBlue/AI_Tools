@@ -9914,7 +9914,8 @@ optionally imposed as a booklet — without any of it touching a cloud service.
 None open. The grid types the row asked for are all there (hexagonal, polar, log and
 semi-log, engineering at 5 squares per inch, Cornell notes, handwriting lines,
 storyboard frames, music staves), and so are the number-line kinds (integers with zero
-marked, decimals, fractions and mixed numbers, open, double, thermometer). Not built:
+marked, decimals, fractions and mixed numbers, open, double (with a ratio table
+under each line since AI-103, v628), thermometer). Not built:
 engineering paper's title block or border, a clef or key signature on the staves, and
 polar paper in radians.
 
