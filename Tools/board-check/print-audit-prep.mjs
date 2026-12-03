@@ -67,6 +67,13 @@ export const PRINT_PREP = {
       await page.click('#buildRosterSheetBtn');
       await page.fill('#recordStudentInput', 'Ada Lovelace');
     },
+  }, {
+    // "Print a month" waits for the set's start date, which the seed leaves empty.
+    name: 'a start date on the seeded set',
+    run: async page => {
+      await page.fill('#setStartDate', '2026-09-14');
+      await page.dispatchEvent('#setStartDate', 'change');
+    },
   }],
   // 035 — the Blueprint tab prints the active floor's plan, and an empty grid
   // prints one sentence. The plan is the schedule suite's invented school,

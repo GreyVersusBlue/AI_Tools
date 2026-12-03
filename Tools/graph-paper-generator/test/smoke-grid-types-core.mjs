@@ -535,6 +535,68 @@ console.log('9. double number line');
   // four double lines must not touch
   const four = axisLines(parse(R.renderDoubleLine({ orientation: 'landscape', topStep: 1, bottomStep: 2, intervals: 4, copies: 4 }).svg)).map(l => l.y1);
   ok(four.length === 8 && four[2] - four[1] > 0.5, 'double: four on a landscape page keep half an inch between pairs (' + (four[2] - four[1]).toFixed(2) + ')');
+
+  // The ratio table under each pair (M12). Without `table` the sheet is the one drawn
+  // before the table existed: these five hashes were taken from gpg-render.js before it changed.
+  const H2 = { title: 'Name & Date', showName: true, showDate: true };
+  const PINNED = [
+    ['64a05d2be32689de2f1fffce8441b27ff90b75f9bf59580b225d49913ef5a6f3', { orientation: 'portrait', topStep: 3, bottomStep: 12, intervals: 6, topName: 'miles', bottomName: 'minutes', bottom: 'all', copies: 1 }],
+    ['07ccfdf4cd7c6a8949949d39a12afe35157a747326b83a857e05e8ef3e467cad', { orientation: 'landscape', topStep: 2, bottomStep: 5, intervals: 4, bottom: 'example', copies: 4, header: H2 }],
+    ['81912ee54f3ecd86645397f285fc7518bb6f4be075ca8f7eaee6a74cd65cbb83', { orientation: 'portrait', topStep: 0.5, bottomStep: 2.5, intervals: 8, bottom: 'none', copies: 3, faded: true }],
+    ['0150d8c90be1cf146f72f0b6e5f6e2cb7c06371bbe7c246f0e27e94082462307', { orientation: 'landscape', topStep: 15, bottomStep: 4, intervals: 20, bottom: 'all', copies: 2 }],
+    ['c2dbcd4bbec69762b58323dc19214adc0dff7d635f97f7bb38d9079a400cb309', { orientation: 'portrait', topStep: 1, bottomStep: 2, intervals: 10, topName: 'cups', bottomName: 'servings', bottom: 'example', copies: 2, header: H2 }],
+  ];
+  PINNED.forEach(([hash, o], k) => {
+    eq(sha(R.renderDoubleLine(o).svg), hash, `double table: option set ${k + 1} with table omitted is the sheet from before`);
+    eq(sha(R.renderDoubleLine({ ...o, table: false }).svg), hash, `double table: option set ${k + 1} with table false is the sheet from before`);
+    ok(!('tableCells' in R.renderDoubleLine(o)), `double table: option set ${k + 1} without the table reports no tableCells`);
+  });
+
+  // The two rows of the first table: the centred texts in the band below the bottom line's numbers.
+  const tableRows = (out) => {
+    const yc = out.bottomY - 0.45;
+    const band = parse(out.svg).texts.filter(t => t.anchor === 'middle' && t.y > yc + 0.85 && t.y < yc + 1.3);
+    return clusterValues(band.map(t => t.y)).map(y => band.filter(t => Math.abs(t.y - y) < 0.01).sort((a, b) => a.x - b.x));
+  };
+  for (const orientation of ['portrait', 'landscape']) for (const header of [null, HEADER])
+    for (const [topStep, bottomStep, n] of [[3, 12, 6], [2, 5, 4], [0.5, 2.5, 8], [15, 4, 20], [2, 3, 2]])
+      for (const bottom of ['all', 'example', 'none']) for (const copies of [1, 2, 3]) {
+        const tag = `double table ${orientation}${header ? '+header' : ''} ${topStep}:${bottomStep} x${n} ${bottom} x${copies}`;
+        const out = R.renderDoubleLine({ orientation, topStep, bottomStep, intervals: n, topName: 'miles', bottomName: 'minutes', bottom, copies, header, table: true });
+        eq(out.tableCells, (n + 1) * 2 * copies, `${tag}: (n + 1) x 2 x copies table cells`);
+        const [topRow, botRow] = tableRows(out);
+        eq(topRow.map(t => t.s), Array.from({ length: n + 1 }, (_, i) => String(Math.round(i * topStep * 1000) / 1000)), `${tag}: the top row counts by ${topStep}`);
+        ok(topRow.every((t, i) => Math.abs(t.x - out.xs[i]) < 1e-3), `${tag}: each column is centred on its mark`);
+        const want = bottom === 'all' ? n + 1 : bottom === 'example' ? 2 : 1;
+        eq(botRow.length, want, `${tag}: the bottom row shows the same numbers as the line (${bottom})`);
+        ok(botRow.every(t => out.xs.some(x => Math.abs(x - t.x) < 1e-3)), `${tag}: every bottom number is centred on a mark`);
+        ok([...topRow, ...botRow].every(t => t.size === (n > 12 ? 0.09 : 0.11)), `${tag}: table text is ${n > 12 ? 0.09 : 0.11}in`);
+        eq(axisLines(parse(out.svg)).length, 2 * copies, `${tag}: the table adds no axis`);
+        onPaper(out.svg, PAGES[orientation], header ? HEADER_H : 0, tag);
+      }
+  // The spec's examples, read off the table.
+  const miles = R.renderDoubleLine({ orientation: 'portrait', topStep: 3, bottomStep: 12, intervals: 6, topName: 'miles', bottomName: 'minutes', bottom: 'all', copies: 1, table: true });
+  const [mT, mB] = tableRows(miles);
+  eq(mT.map(t => t.s), ['0', '3', '6', '9', '12', '15', '18'], 'double table: 3 miles a step reads 0, 3, ..., 18');
+  eq(mB.map(t => t.s), ['0', '12', '24', '36', '48', '60', '72'], 'double table: 12 minutes a step reads 0, 12, ..., 72');
+  eq(mT.slice(1).map((t, i) => [t.s, mB[i + 1].s]), [['3', '12'], ['6', '24'], ['9', '36'], ['12', '48'], ['15', '60'], ['18', '72']], 'double table: 3 : 12 with 6 steps gives the pairs (3, 12) ... (18, 72)');
+  const [eT, eB] = tableRows(R.renderDoubleLine({ orientation: 'portrait', topStep: 3, bottomStep: 12, intervals: 6, bottom: 'example', copies: 1, table: true }));
+  eq(eB.map(t => t.s), ['0', '12'], 'double table: "0 and the first step only" prints 0 and 12 in the bottom row');
+  eq(eT.length, 7, 'double table: and still every top number');
+  eq(tableRows(R.renderDoubleLine({ orientation: 'portrait', topStep: 3, bottomStep: 12, intervals: 6, bottom: 'none', copies: 1, table: true }))[1].map(t => t.s), ['0'], 'double table: "0 only" prints only 0 in the bottom row');
+  const [fT, fB] = tableRows(R.renderDoubleLine({ orientation: 'portrait', topStep: 2, bottomStep: 5, intervals: 4, bottom: 'all', copies: 1, table: true }));
+  eq(fT.slice(1).map((t, i) => [t.s, fB[i + 1].s]), [['2', '5'], ['4', '10'], ['6', '15'], ['8', '20']], 'double table: 2 : 5 with 4 steps gives (2, 5) ... (8, 20)');
+  const capped = R.renderDoubleLine({ orientation: 'portrait', topStep: 1, bottomStep: 2, intervals: 4, copies: 4, table: true });
+  eq(capped.rows, 3, 'double table: copies 4 with the table gives 3 rows');
+  eq(axisLines(parse(capped.svg)).length, 6, 'double table: and six lines');
+  eq(capped.tableCells, 5 * 2 * 3, 'double table: and 30 cells');
+  eq(R.renderDoubleLine({ orientation: 'portrait', topStep: 1, bottomStep: 2, intervals: 4, copies: 4 }).rows, 4, 'double table: without the table four copies still draw');
+  ok(!/<i>/.test(R.renderDoubleLine({ orientation: 'portrait', topStep: 1, bottomStep: 2, intervals: 4, topName: '<i>&', bottomName: 'x', copies: 1, table: true }).svg), 'double table: a name with markup is written as text in the table too');
+  // Three on a landscape page with a header: each table clears the next pair's top numbers.
+  const g3 = parse(R.renderDoubleLine({ orientation: 'landscape', topStep: 1, bottomStep: 2, intervals: 4, copies: 3, header: HEADER, table: true }).svg);
+  const ax3 = axisLines(g3).map(l => l.y1).sort((a, b) => a - b);
+  const frame3 = g3.lines.filter(l => horiz(l) && l.w === MID).map(l => l.y1).sort((a, b) => a - b);
+  ok(frame3.length === 6 && frame3[0] > ax3[1] + 0.35 && frame3[1] < ax3[2] - 0.62, 'double table: three on a landscape page with a header do not crowd the next pair (' + (ax3[2] - frame3[1]).toFixed(3) + 'in clear)');
 }
 
 /* ── 10. vertical number line / thermometer ────────────────────────────── */

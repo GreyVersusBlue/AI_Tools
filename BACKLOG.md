@@ -9914,7 +9914,8 @@ optionally imposed as a booklet — without any of it touching a cloud service.
 None open. The grid types the row asked for are all there (hexagonal, polar, log and
 semi-log, engineering at 5 squares per inch, Cornell notes, handwriting lines,
 storyboard frames, music staves), and so are the number-line kinds (integers with zero
-marked, decimals, fractions and mixed numbers, open, double, thermometer). Not built:
+marked, decimals, fractions and mixed numbers, open, double (with a ratio table
+under each line since AI-103, v628), thermometer). Not built:
 engineering paper's title block or border, a clef or key signature on the staves, and
 polar paper in radians.
 
@@ -10895,9 +10896,11 @@ well but doesn't have a math coach.
 #### Quick Wins
 
 - ~~Sentence starters and a "if you're stuck" line~~ — **done 2026-10-07**
-  (v288, `wpg-scaffolds.js`; `HISTORY.md` lists every line for a teacher to read, and
-  they are unreviewed). Not done: help on the roster assignment sheet; a share link
-  for a random draw's own choice.
+  (v288, `wpg-scaffolds.js`). Read by a second model and 23 lines replaced on
+  2026-12-03 (AI-105, v629; the verdict table is in `HISTORY.md`); no teacher has read
+  them yet. A month of a prompt set prints as a Monday-to-Friday calendar since v629.
+  Not done: help on the roster assignment sheet; a share link for a random draw's own
+  choice.
 - **Tag prompts by purpose** (quick write, journal, on-demand assessment,
   creative) as well as genre.
 - **Import a prompt list** from a paste (P13) instead of one at a time.

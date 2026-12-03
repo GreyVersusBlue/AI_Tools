@@ -97,5 +97,26 @@ const m6 = JSON.parse(JSON.stringify(data)); m6.categories[0].rows.pop();
 ok(renderSitemap(m6) !== sm, 'mutant: a removed row changes the sitemap');
 ok(robotsOk(fs.readFileSync(path.join(site, 'robots.txt'), 'utf8')), 'robots.txt allows all and names the sitemap');
 ok(!robotsOk('User-agent: *\nDisallow: /\n'), 'mutant: a robots.txt that blocks everything fails');
+// G01 (AI-106): optional added / updated dates become data-added / data-updated on the row's <a>, only when present
+const plain = rows.find(r => !r.added && !r.updated);
+ok(!renderRow(plain).includes('data-added') && !renderRow(plain).includes('data-updated'), 'a row with no dates renders no date attributes: ' + plain.tool);
+const dated = rows.filter(r => r.added);
+ok(dated.length >= 1, 'at least one row carries an added date (' + dated.map(r => r.tool).join(', ') + ')');
+for (const r of dated) {
+  ok(renderRow(r).includes(` data-added="${r.added}">`), 'the added date is on the row: ' + r.tool);
+  ok(html.includes(`data-tool="${r.tool}"`) && new RegExp(`data-tool="${r.tool}"[^>]*data-added="${r.added}"`).test(html), 'index.html carries the added date: ' + r.tool);
+}
+ok((html.match(/ data-added="/g) || []).length === dated.length, 'index.html has a data-added only on the rows that have one');
+ok(!html.includes(' data-updated="') || rows.some(r => r.updated), 'index.html has a data-updated only if a row has one');
+const both = { ...plain, added: '2026-11-13', updated: '2026-12-01' };
+ok(renderRow(both).includes('data-filter-tags="' + plain.filterTags + '" data-added="2026-11-13" data-updated="2026-12-01">'), 'both dates render, added first');
+ok(throws(() => renderRow({ ...plain, added: '2026-13-01' })), 'an added date that is not a date is an error');
+ok(throws(() => renderRow({ ...plain, updated: '12/01/2026' })), 'an updated date in another format is an error');
+ok(throws(() => renderRow({ ...plain, added: '' })), 'an empty added date is an error, not a missing one');
+const m7 = JSON.parse(JSON.stringify(data)); m7.categories[0].rows[0].added = '2026-12-01';
+ok(render(html, m7) !== html, 'mutant: a new added date changes the render');
+const m8 = JSON.parse(JSON.stringify(data)); for (const c of m8.categories) for (const r of c.rows) delete r.added;
+ok(render(html, m8) !== html && !render(html, m8).includes(' data-added="'), 'mutant: removing every added date removes the attributes');
+ok(renderReadme(md, m8) === md, 'the date fields leave README.md unchanged');
 console.log(`build-index: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
