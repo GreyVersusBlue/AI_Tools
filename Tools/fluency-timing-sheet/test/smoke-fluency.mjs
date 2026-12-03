@@ -144,7 +144,7 @@ try {
     for (const f of ['Student', 'Date', 'Words attempted', 'Errors', 'Seconds', 'WCPM', 'Accuracy']) ok(boxText.includes(f), `the scoring box has ${f}`);
     ok(!/benchmark|norm|at risk|on level/i.test(boxText), 'the scoring box gives no verdict');
     await page.click('#printRecordBtn');
-    eq(await page.$$eval('#printArea .ft-record tbody tr', r => r.length), 22, 'the record sheet has 22 rows');
+    eq(await page.$$eval('#printArea .ft-record tbody tr', r => r.length), 28, 'the record sheet has 28 rows');
     eq(await page.$$eval('#printArea .ft-record th.date', r => r.length), 6, 'and six date columns');
     eq(await page.$$eval('#printArea .ft-record th.sub', r => r.map(x => x.textContent)).then(a => a.slice(0, 2)), ['WCPM', 'Errors'], 'each split for WCPM and errors');
     eq(await page.$$eval('#printArea .ft-record tbody td', t => t.filter(x => x.textContent).length), 0, 'the record sheet is blank');

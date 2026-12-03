@@ -123,6 +123,7 @@
   .ft-box .ft-fields { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6pt 14pt; }
   .ft-box .ft-fields div { border-bottom: .8pt solid #000; min-height: 20pt; padding-top: 8pt; }
   .ft-box .ft-fields div.wide { grid-column: span 2; }
+  .ft-box .ft-fields div.full { grid-column: 1 / -1; }
   .ft-box .ft-formula { font-size: 8.5pt; margin: 6pt 0 0; }
   .ft-student h3 { font-size: 19pt; margin-bottom: 10pt; }
   .ft-student p { font-size: 15pt; line-height: 1.65; margin: 0; }
@@ -413,7 +414,7 @@
     box.appendChild(table);
     var score = el('div', 'ft-box');
     var fields = el('div', 'ft-fields');
-    [['Student', 'wide'], ['Date'], ['Words attempted'], ['Errors'], ['Seconds'], ['WCPM'], ['Accuracy (%)'], ['Notes']].forEach(function (f) {
+    [['Student', 'wide'], ['Date'], ['Words attempted'], ['Errors'], ['Seconds'], ['WCPM'], ['Accuracy (%)'], ['Notes', 'full']].forEach(function (f) {
       fields.appendChild(el('div', f[1] || '', f[0]));
     });
     score.appendChild(fields);
@@ -437,7 +438,7 @@
     return box;
   }
 
-  var RECORD_ROWS = 22, RECORD_DATES = 6;
+  var RECORD_ROWS = 28, RECORD_DATES = 6;
   function recordSheet() {
     var box = el('div', 'ft-sheet ft-record');
     box.appendChild(el('h3', '', 'Fluency record'));
