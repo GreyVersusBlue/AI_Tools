@@ -91,7 +91,7 @@ for (const t of C.TYPES) {
   if (firstOverlap === -1 && all.some((q) => hit(r, q))) firstOverlap = all.length;
   all.push(r);
 }
-ok(firstOverlap === -1 || firstOverlap >= 9, `one of each of the twenty-one: at least nine place before any overlap (first overlap at ${firstOverlap})`);
+ok(firstOverlap === -1 || firstOverlap >= 9, `one of each of the ${C.TYPES.length}: at least nine place before any overlap (first overlap at ${firstOverlap})`);
 const full = Array.from({ length: 20 }, () => C.placeNew('youtube', []));
 ok(full.every((r) => r.x >= 0 && r.y >= 0 && r.x + r.w <= 1 && r.y + r.h <= 1), 'placement on a crowded board stays on the board');
 
@@ -181,7 +181,10 @@ eq(C.mediaIds({ screens: [
   { bgImage: 'bg1', widgets: [{ type: 'image', data: { mediaId: 'img1' } }, { type: 'text', data: {} }] },
   { bgImage: '', widgets: [{ type: 'image', data: { mediaId: 'img1' } }, { type: 'image', data: { mediaId: '' } }] }
 ] }), ['bg1', 'img1'], 'media ids: backgrounds and images, each once');
-eq(C.TYPES.length, 21, 'twenty-one widget types');
+// The count is derived, not typed: each new widget row adds its type here
+// and in the page's dock, and neither assertion has to change with it.
+eq(C.TYPES.length, new Set(C.TYPES).size, `${C.TYPES.length} widget types, none named twice`);
+eq(Object.keys(C.DEFAULT_SIZE).sort(), C.TYPES.slice().sort(), 'a default size for every type and none for a type that does not exist');
 C.TYPES.forEach((t) => ok(C.DEFAULT_SIZE[t], `a default size for ${t}`));
 
 // ── P3: periods, starters, files ─────────────────────────────────────
@@ -368,6 +371,47 @@ for (const bad of [null, 'pick', [], { cmd: 5 }, { cmd: 'eval' }, { cmd: '__prot
   eq(sc({ teams: Array.from({ length: 20 }, (_, i) => ({ name: 'T' + i })) }).length, C.MAX_TEAMS, 'at most eight teams');
   eq(sc({ teams: [] }), [], 'no teams is a state a teacher can leave it in');
   eq(sc({ teams: 'x' }).length, 4, 'a non-list falls back to the starting four');
+}
+
+// ── class goal / marble jar (G08) ────────────────────────────────────
+{
+  const jar = (data) => C.normalizeWidget({ type: 'jar', x: 0, y: 0, w: 0.28, h: 0.46, data }).data;
+  ok(C.TYPES.includes('jar'), 'the jar is a widget type');
+  eq(C.DEFAULT_SIZE.jar, { w: 0.28, h: 0.46 }, 'its default size');
+  eq(C.defaultData('jar'), { label: 'Class goal', goal: 50, count: 0, marks: [] }, 'a new jar: Class goal, 0 of 50, no milestones');
+  eq(jar({}), C.defaultData('jar'), 'an empty record normalizes to the default');
+  eq(jar({ label: '  Kindness jar ', goal: 30.4, count: 12.6, marks: [] }), { label: 'Kindness jar', goal: 30, count: 13, marks: [] }, 'label trimmed, numbers made whole');
+  eq(jar({ label: 'x'.repeat(200) }).label.length, 60, 'the label stops at 60 characters');
+  eq(jar({ label: '   ' }).label, 'Class goal', 'a blank label is named again');
+  eq([jar({ goal: 0 }).goal, jar({ goal: 5000 }).goal, jar({ goal: -3 }).goal, jar({ goal: 'ten' }).goal, jar({ goal: NaN }).goal], [1, C.MAX_GOAL, 1, 50, 50], 'the goal is held to 1..999, junk is the default');
+  eq([jar({ count: -4 }).count, jar({ count: 123456 }).count, jar({ count: '7' }).count, jar({ goal: 10, count: 25 }).count], [0, C.MAX_JAR, 0, 25], 'the count is 0..9999 and may pass the goal');
+  eq(jar({ goal: 50, marks: [{ at: 25, t: 'Pick a game' }, { at: 10, t: 'Extra recess' }, { at: 10, t: 'Second ten' }, { at: 0, t: 'zero' }, { at: 51, t: 'past' }, { at: 'x', t: 'bad' }, 'junk', null, { at: 50, t: 'Pizza party' }] }).marks,
+    [{ at: 10, t: 'Extra recess' }, { at: 25, t: 'Pick a game' }, { at: 50, t: 'Pizza party' }], 'milestones: sorted, one per number (the first kept), out-of-range and junk dropped');
+  eq(jar({ goal: 100, marks: Array.from({ length: 9 }, (_, i) => ({ at: (i + 1) * 10, t: 'M' + i })) }).marks.length, C.MAX_MARKS, 'at most five milestones');
+  eq(jar({ goal: 20, marks: [{ at: 5, t: 'y'.repeat(100) }] }).marks[0].t.length, C.MAX_MARK_LABEL, 'a milestone label stops at 40 characters');
+  eq(jar({ goal: 20, marks: [{ at: 5.4 }] }).marks, [{ at: 5, t: '' }], 'a milestone with no label is kept, unnamed');
+  eq(jar({ goal: 20, marks: 'not a list' }).marks, [], 'a non-list is no milestones');
+  eq(Object.keys(jar({ goal: 20, extra: '<img src=x onerror=alert(1)>', __proto__: { polluted: 1 } })).sort(), ['count', 'goal', 'label', 'marks'], 'only the four fields are kept');
+  // the typed list
+  const typed = '10 Extra recess\n25 Pick a game\n\n50 Pizza party';
+  const pm = C.parseMarks(typed, 50);
+  eq(pm, { marks: [{ at: 10, t: 'Extra recess' }, { at: 25, t: 'Pick a game' }, { at: 50, t: 'Pizza party' }], error: '' }, 'typed milestones parse, blank lines skipped');
+  eq(C.formatMarks(pm.marks), '10 Extra recess\n25 Pick a game\n50 Pizza party', 'and format back one per line');
+  eq(C.parseMarks(C.formatMarks(pm.marks), 50).marks, pm.marks, 'the round trip is exact');
+  eq(C.parseMarks('  30   Movie day  \n5', 50).marks, [{ at: 5, t: '' }, { at: 30, t: 'Movie day' }], 'spaces trimmed, a bare number is an unnamed milestone, sorted');
+  eq(C.formatMarks([{ at: 5, t: '' }]), '5', 'an unnamed milestone formats as its number');
+  ok(C.parseMarks('Extra recess 10', 50).error.includes('Line 1'), 'a line that does not start with a number is refused, naming it');
+  ok(C.parseMarks('10 A\n60 B', 50).error.includes('Line 2'), 'a number past the goal is refused, naming the line');
+  ok(C.parseMarks('0 Nothing', 50).error !== '', 'zero is refused');
+  ok(C.parseMarks('10 A\n10 B', 50).error.includes('already'), 'a repeated number is refused');
+  ok(C.parseMarks('1 a\n2 b\n3 c\n4 d\n5 e\n6 f', 50).error.includes('at most'), 'a sixth milestone is refused');
+  eq(C.parseMarks('1 a\n2 b\n3 c\n4 d\n5 e', 50).marks.length, 5, 'five is allowed');
+  eq(C.parseMarks('', 50), { marks: [], error: '' }, 'an empty box clears the milestones');
+  eq(C.parseMarks(null, 50), { marks: [], error: '' }, 'a non-string is no milestones, not a crash');
+  ok(C.parseMarks('-5 Minus', 50).error !== '' && C.parseMarks('5.5 Half', 50).error !== '', 'negative and fractional numbers are refused');
+  eq(C.parseMarks('10 ' + 'z'.repeat(80), 50).marks[0].t.length, C.MAX_MARK_LABEL, 'a long typed label is cut to 40');
+  eq(C.parseMarks('10 <b>x</b>', 50).marks[0].t, '<b>x</b>', 'markup in a label is kept as text (the page writes it with textContent)');
+  eq(C.normalizeWidget({ type: 'jar', data: { goal: 50, marks: C.parseMarks(typed, 50).marks } }).data.marks.length, 3, 'parsed milestones survive normalizing');
 }
 
 // ── spinner wheel (Path 22 P9) ───────────────────────────────────────
