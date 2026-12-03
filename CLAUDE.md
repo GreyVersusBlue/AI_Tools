@@ -729,7 +729,7 @@ files must be added there too.
   already stored (no new key, no name shown), draws through `ChartSvg`, and prints the reteach list and the "What this says" page
   through the print kit in one `#reteachSheet` under `body.printing-reteach` (the preview's page count is held to Chromium's PDF in
   `test:gd-items-smoke`, port 8578). A new reader of the item table calls `GradeItems.analyze` and does not split the paste itself.
-- **A simulation page stands on `_shared/sim-kit.js`** (`SimKit`, improvement list S01, v631; **part (a) of three**, and no page
+- **A simulation page stands on `_shared/sim-kit.js`** (`SimKit`, improvement list S01, v632; **part (a) of three**, and no page
   loads it yet): `fixedStepper`, `motion`, `drag`, `controls`, and the numbers `clamp`, `roundTo`, `snapTo`, `nudge`, with
   `_shared/sim-kit.css`. A sim page reads reduced motion from `SimKit.motion` and never from `matchMedia`, drags through
   `SimKit.drag` (an `<svg>` holding handles is `role="group"`, never `"img"`), and builds its sliders with
