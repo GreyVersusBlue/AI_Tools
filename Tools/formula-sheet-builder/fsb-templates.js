@@ -144,5 +144,60 @@
     return null;
   }
 
+  /* Presets (M01): one-click mixed sheets, copied from the topics above at load by
+     (topic key, formula name), never by name alone ("Standard Form" is in two topics).
+     A formula is written once, in its topic; a preset holds copies, so the picker,
+     Load template and the renderer treat it as one more topic. A pick that names
+     nothing is left out (templates.test.mjs holds the counts). */
+  var PRESETS = [
+    {
+      key: 'preset-middle',
+      label: 'Preset — Middle school (6–8)',
+      picks: [
+        ['geometry-area-perimeter', ['Triangle — Area', 'Parallelogram — Area', 'Trapezoid — Area', 'Circle — Area', 'Circle — Circumference']],
+        ['geometry-volume-surface-area', ['Rectangular Prism — Volume', 'Cylinder — Volume', 'Cone — Volume', 'Sphere — Volume', 'Rectangular Prism — Surface Area']],
+        ['ratios-percent', ['Unit Rate', 'Proportion', 'Percent Proportion', 'Percent Change', 'Sale Price']],
+        ['pythagorean-angles', ['Pythagorean Theorem', 'Triangle Angle Sum', 'Polygon Angle Sum']],
+        ['exponents-sci', ['Product of Powers', 'Quotient of Powers', 'Scientific Notation']],
+        ['algebra-linear', ['Slope', 'Slope-Intercept Form']],
+        ['basic-statistics', ['Mean', 'Mean Absolute Deviation']],
+        ['probability', ['Probability of an Event', 'Counting Principle']]
+      ]
+    },
+    {
+      key: 'preset-algebra1',
+      label: 'Preset — Algebra 1',
+      picks: [
+        ['algebra-linear', ['Slope', 'Slope-Intercept Form', 'Point-Slope Form', 'Standard Form', 'Distance Formula', 'Midpoint Formula']],
+        ['algebra-quadratics', ['Standard Form', 'Quadratic Formula', 'Discriminant', 'Vertex Form', 'Axis of Symmetry']],
+        ['exponents-sci', ['Product of Powers', 'Quotient of Powers', 'Power of a Power', 'Zero Exponent', 'Negative Exponent']],
+        ['pythagorean-angles', ['Pythagorean Theorem']],
+        ['exponents-sci', ['Scientific Notation']],
+        ['basic-statistics', ['Mean', 'Mean Absolute Deviation']]
+      ]
+    }
+  ];
+
+  function pick(key, name) {
+    var t = byKey(key);
+    if (!t) return null;
+    for (var i = 0; i < t.items.length; i++) {
+      var it = t.items[i];
+      if (it.name === name) return { name: it.name, expression: it.expression, note: it.note };
+    }
+    return null;
+  }
+
+  PRESETS.forEach(function (p) {
+    var items = [];
+    p.picks.forEach(function (group) {
+      group[1].forEach(function (name) {
+        var it = pick(group[0], name);
+        if (it) items.push(it);
+      });
+    });
+    TEMPLATES.push({ key: p.key, label: p.label, items: items });
+  });
+
   global.FormulaTemplates = { TEMPLATES: TEMPLATES, byKey: byKey };
 })(typeof window !== 'undefined' ? window : global);
