@@ -38,7 +38,7 @@
   'use strict';
 
   var TYPES = ['text', 'timer', 'stopwatch', 'clock', 'youtube', 'traffic', 'names', 'dice',
-               'symbols', 'noise', 'draw', 'image', 'qr', 'groups', 'agenda', 'pie', 'sequence', 'bell', 'score', 'wheel', 'frame'];
+               'symbols', 'noise', 'draw', 'image', 'qr', 'groups', 'agenda', 'pie', 'sequence', 'bell', 'score', 'wheel', 'frame', 'jar'];
 
   /* Default size of a new widget, as a fraction of the board. */
   var DEFAULT_SIZE = {
@@ -62,7 +62,8 @@
     bell:      { w: 0.30, h: 0.26 },
     score:     { w: 0.40, h: 0.40 },
     wheel:     { w: 0.34, h: 0.50 },
-    frame:     { w: 0.50, h: 0.70 }
+    frame:     { w: 0.50, h: 0.70 },
+    jar:       { w: 0.28, h: 0.46 }
   };
 
   var MIN_W = 0.08, MIN_H = 0.08;
@@ -91,6 +92,9 @@
   }
   var MAX_WHEEL = 24, MAX_WHEEL_ITEM = 40;
   var MAX_TEAMS = 8, MAX_TEAM_NAME = 30, MAX_SCORE = 9999;
+  /* A class goal (marble jar): one shared count toward a goal, with up to
+     MAX_MARKS named milestones. The count may pass the goal. */
+  var MAX_GOAL = 999, MAX_JAR = 9999, MAX_MARKS = 5, MAX_MARK_LABEL = 40;
   var TEXT_SIZES = [1, 1.5, 2, 3, 4, 6];
   var LIGHTS = ['red', 'yellow', 'green'];
 
@@ -255,6 +259,7 @@
       case 'groups': return { roster: '', by: 'size', n: 4 };
       case 'agenda': return { items: [] };
       case 'frame': return { tool: '' };
+      case 'jar': return { label: 'Class goal', goal: 50, count: 0, marks: [] };
       case 'wheel': return { items: ['Choice 1', 'Choice 2', 'Choice 3', 'Choice 4'] };
       case 'score': return { teams: [1, 2, 3, 4].map(function (n) { return { name: 'Team ' + n, score: 0 }; }) };
       case 'sequence': return { steps: DEFAULT_STEPS.map(function (x) { return { label: x.label, sec: x.sec }; }), i: 0, endsAt: 0, remaining: DEFAULT_STEPS[0].sec };
@@ -337,6 +342,51 @@
   function wheelAt(n, angle) {
     var a = ((-angle % 360) + 360) % 360;
     return Math.min(n - 1, Math.floor(a / (360 / n)));
+  }
+
+  /* A class goal's milestones: at most MAX_MARKS of { at, t }, `at` a whole
+     number from 1 to the goal, `t` its label; sorted by `at`, one per `at`
+     (the first kept), bad rows dropped. A blank label is kept as ''. */
+  function normalizeMarks(list, goal) {
+    var out = [], seen = {};
+    (Array.isArray(list) ? list : []).forEach(function (m) {
+      if (!isObj(m) || typeof m.at !== 'number' || !isFinite(m.at)) return;
+      var at = Math.round(m.at);
+      if (at < 1 || at > goal || seen[at]) return;
+      seen[at] = true;
+      out.push({ at: at, t: str(m.t, MAX_MARK_LABEL, '').trim() });
+    });
+    out.sort(function (a, b) { return a.at - b.at; });
+    return out.slice(0, MAX_MARKS);
+  }
+  /* Typed one per line as "10 Extra recess": the leading whole number is where
+     the milestone sits, the rest of the line is its label. A blank line is
+     skipped; a line that does not start with a number, a number outside 1 to
+     the goal, a repeated number or a sixth milestone is refused, naming the
+     line, so nothing typed is lost quietly. */
+  function parseMarks(text, goal) {
+    goal = Math.round(num(goal, 1, MAX_GOAL, 50));
+    if (typeof text !== 'string') return { marks: [], error: '' };
+    var marks = [], seen = {}, error = '';
+    text.split('\n').forEach(function (raw, i) {
+      if (error) return;
+      var line = raw.trim();
+      if (!line) return;
+      var m = /^(\d{1,4})(?:\s+(.*))?$/.exec(line);
+      if (!m) { error = 'Line ' + (i + 1) + ' needs a number first, like 10 Extra recess.'; return; }
+      var at = parseInt(m[1], 10);
+      if (at < 1 || at > goal) { error = 'Line ' + (i + 1) + ': ' + at + ' is not between 1 and the goal, ' + goal + '.'; return; }
+      if (seen[at]) { error = 'Line ' + (i + 1) + ': there is already a milestone at ' + at + '.'; return; }
+      if (marks.length >= MAX_MARKS) { error = 'A goal holds at most ' + MAX_MARKS + ' milestones.'; return; }
+      seen[at] = true;
+      marks.push({ at: at, t: (m[2] || '').trim().slice(0, MAX_MARK_LABEL) });
+    });
+    if (error) return { marks: [], error: error };
+    marks.sort(function (a, b) { return a.at - b.at; });
+    return { marks: marks, error: '' };
+  }
+  function formatMarks(marks) {
+    return (marks || []).map(function (m) { return m.t ? m.at + ' ' + m.t : String(m.at); }).join('\n');
   }
 
   /* A team scoreboard: up to MAX_TEAMS teams, each { name, score }. A team is a
@@ -434,6 +484,15 @@
         return { items: normalizeWheelItems(d.items, dd.items) };
       case 'score':
         return { teams: normalizeTeams(d.teams, dd.teams) };
+      case 'jar': {
+        var goal = typeof d.goal === 'number' && isFinite(d.goal) ? Math.round(num(d.goal, 1, MAX_GOAL, dd.goal)) : dd.goal;
+        return {
+          label: str(d.label, MAX_NAME, dd.label).trim() || dd.label,
+          goal: goal,
+          count: typeof d.count === 'number' && isFinite(d.count) ? Math.round(num(d.count, 0, MAX_JAR, 0)) : 0,
+          marks: normalizeMarks(d.marks, goal)
+        };
+      }
       case 'sequence': {
         var steps = normalizeSteps(d.steps);
         var at = Math.min(steps.length - 1, Math.max(0, Math.round(num(d.i, 0, MAX_STEPS, 0))));
@@ -869,6 +928,12 @@
     MAX_TEAMS: MAX_TEAMS,
     MAX_TEAM_NAME: MAX_TEAM_NAME,
     MAX_SCORE: MAX_SCORE,
+    MAX_GOAL: MAX_GOAL,
+    MAX_JAR: MAX_JAR,
+    MAX_MARKS: MAX_MARKS,
+    MAX_MARK_LABEL: MAX_MARK_LABEL,
+    parseMarks: parseMarks,
+    formatMarks: formatMarks,
     parseSequence: parseSequence,
     formatSequence: formatSequence,
     parseYouTube: parseYouTube,

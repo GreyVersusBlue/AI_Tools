@@ -9621,7 +9621,7 @@ quiet backbone that makes the other 45 tools feel like one product instead of
   pick is "student + question", logged together — turning a random-name tool
   into a discussion-facilitation tool. Feeds the exit ticket and number talks
   workflow.
-- **Done (v623, AI-100, G24) —** **Skip for today.** The winner dialog's "Skip for today" (and S) undoes the pick and
+- **Done (v625, AI-100, G24) —** **Skip for today.** The winner dialog's "Skip for today" (and S) undoes the pick and
   keeps the student out of the rest of today's picks without marking them absent (`np_skipped`, date-stamped); the
   Stats tab lists the day's skips with Put back. `npm run test:name-picker-skip`.
 - **Real roster records instead of name strings** (P2). Stable IDs, preferred
@@ -12140,9 +12140,10 @@ work, and don't promote one without Devon saying so.
 - **Partially done.** **A shipped library worth having.** Middle and high school math, physics,
   chemistry, plus unit conversions and geometry area/volume. The
   this backlog entry for a Unit Conversion Chart Builder is really a
-  request for this library to exist. *(The formula picker above makes the
-  existing five math templates browsable, but no new subject content was
-  added — the library itself is exactly as big as it was.)*
+  request for this library to exist. *(Partly done: 75 formulas. v624 (AI-101,
+  M01) added four grade 6–8 math topics (ratios and percent, Pythagorean theorem and
+  angles, exponent laws and scientific notation, probability) and two presets (Middle
+  school, Algebra 1). Physics, chemistry and unit conversions are still not there.)*
 - **Skipped — deferred.** **Interactive mode for the projector.** Tap a formula to see it solved for
   each variable, or plug in numbers and see the result, at a size the room
   can read — a teacher-driven demonstration surface rather than a static
