@@ -585,7 +585,9 @@
     "Tools/sub-binder-generator/test/smoke-binder-share.mjs",
     "Tools/student-anonymizer/test/sda-core.test.mjs",
     "Tools/student-anonymizer/test/sda-pdf.test.mjs",
-    "Tools/student-anonymizer/test/smoke-anonymizer.mjs"
+    "Tools/student-anonymizer/test/smoke-anonymizer.mjs",
+    "Tools/sim-kit/test/sim-kit.test.mjs",
+    "Tools/sim-kit/test/smoke-controls.mjs"
   ],
   "expectedFailures": []
 }
