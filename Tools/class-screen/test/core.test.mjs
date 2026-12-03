@@ -444,6 +444,30 @@ for (const bad of [null, 'pick', [], { cmd: 5 }, { cmd: 'eval' }, { cmd: '__prot
   eq(C.spinTo(4, 0, () => 0.9999).index, 3, 'a draw just under one picks the last segment, not past it');
 }
 
+// ── the wheel's ready-made lists (G10) ───────────────────────────────
+{
+  const L = C.wheelLists();
+  const need = { 'brain-breaks': 24, 'would-you-rather': 24, 'partner-talk': 20 };
+  eq(L.map((l) => l.id), Object.keys(need), 'the lists offered, in order: brain breaks, would you rather, partner talk starters');
+  eq(new Set(L.map((l) => l.id)).size, L.length, 'list ids are unique');
+  ok(L.every((l) => typeof l.title === 'string' && l.title.trim()), 'every list has a title');
+  for (const l of L) {
+    eq(l.items.length, need[l.id], `${l.id}: exactly ${need[l.id]} items`);
+    ok(l.items.length <= C.MAX_WHEEL, `${l.id}: no more than the wheel holds`);
+    eq(l.items.filter((t) => typeof t !== 'string' || !t.trim() || t !== t.trim()), [], `${l.id}: no empty or untrimmed item`);
+    eq(l.items.filter((t) => t.length > C.MAX_WHEEL_ITEM), [], `${l.id}: every item within ${C.MAX_WHEEL_ITEM} characters`);
+    const lower = l.items.map((t) => t.toLowerCase());
+    eq(lower.filter((t, i) => lower.indexOf(t) !== i), [], `${l.id}: no repeats, case-insensitively`);
+    const head = lower.map((t) => t.slice(0, 15));
+    eq(head.filter((t, i) => head.indexOf(t) !== i), [], `${l.id}: the first 15 characters (what the wheel shows) differ`);
+    const w = C.normalizeWidget({ type: 'wheel', x: 0, y: 0, w: 0.34, h: 0.5, data: { items: l.items } }).data.items;
+    eq(w, l.items, `${l.id}: the list survives the wheel's own normalizer unchanged`);
+  }
+  eq(L.find((l) => l.id === 'would-you-rather').items.filter((t) => !/^\S.* or .+\?$/.test(t)), [], 'every "would you rather" item reads "A or B?"');
+  L[0].items.length = 0;
+  eq(C.wheelLists()[0].items.length, 24, 'wheelLists() hands out copies: changing one leaves the lists alone');
+}
+
 // ── P11: snap, minimize, colour, the page-wide switches ──────────────
 {
   const st = C.SNAP_STEP;

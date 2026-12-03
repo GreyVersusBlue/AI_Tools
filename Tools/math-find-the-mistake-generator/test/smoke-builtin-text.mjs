@@ -2,7 +2,7 @@
 //
 //   node Tools/math-find-the-mistake-generator/test/smoke-builtin-text.mjs        (port 8798)
 //
-// What this suite holds down (F2, CACHE_VERSION v626):
+// What this suite holds down (F2, CACHE_VERSION v627):
 //
 //   The bank. The Problem bank tab lists exactly 18 built-ins, ids b0-b17 in
 //   order (they are stored in mftm_disabled_builtins_v1, so they must not

@@ -91,6 +91,94 @@
     return null;
   }
   var MAX_WHEEL = 24, MAX_WHEEL_ITEM = 40;
+  /* Ready-made lists the wheel's edit panel offers under "Start from a list".
+     Choosing one only fills the entry box; the wheel changes on Set. Rules
+     (core.test.mjs holds the mechanical ones): at most MAX_WHEEL items of at
+     most MAX_WHEEL_ITEM characters, no repeats, the first 15 characters differ
+     (the wheel shows 15); kind and school-appropriate, no food, no equipment,
+     no touching anyone else, nothing about bodies or looks; a movement break
+     carries its seated version in the same line; "Would you rather" items are
+     "A or B?" with both halves harmless. Checked by a second model, then
+     skimmed by Devon (G10, v626). */
+  var WHEEL_LISTS = [
+    { id: 'brain-breaks', title: 'Brain breaks', items: [
+      'Stretch tall, or reach up from your seat',
+      'Five slow deep breaths',
+      'Shake out your hands',
+      'Silent seated dance',
+      'Draw a shape in the air',
+      'Count backwards from 20',
+      'Roll your shoulders five times',
+      'March in place, or tap your feet',
+      'Trace your name in the air',
+      'Squeeze and relax your fists',
+      'Name five things you can see',
+      'Look far away, then up close',
+      'Ten seconds of silence',
+      'Wiggle your fingers, then rest',
+      'Slowly look left, then right',
+      'Pat a soft pattern on your knees',
+      'Reach left, then reach right',
+      'Seated twist, left then right',
+      'Drum a soft beat on your desk',
+      'Think of a happy memory',
+      'Hum a tune very quietly',
+      'Hold your arms out wide for ten seconds',
+      'Ten jumping jacks, or seated arm jacks',
+      'Eyes closed or down: name three sounds'
+    ] },
+    { id: 'would-you-rather', title: 'Would you rather', items: [
+      'Fly or be invisible?',
+      'Always snow or always sun?',
+      'Talk to animals or speak every language?',
+      'Live in space or under the sea?',
+      'Visit the past or the future?',
+      'Be a dragon or a unicorn?',
+      'Read minds or see the future?',
+      'Have a pet owl or a pet dolphin?',
+      'Explore a jungle or a desert?',
+      'Be super fast or super strong?',
+      'Live in a treehouse or a castle?',
+      'Never be bored or never be tired?',
+      'Have a robot helper or a magic wand?',
+      'Climb a mountain or sail an ocean?',
+      'Be an athlete or a scientist?',
+      'Teleport or breathe underwater?',
+      'Only whisper or only sing?',
+      'Write a book or make a movie?',
+      'Shrink to ant size or grow giant?',
+      'Be a wizard or a superhero?',
+      'Ride a giant turtle or a giant eagle?',
+      'Know every song or every story?',
+      'Have a secret door or a secret map?',
+      'Draw perfectly or sing perfectly?'
+    ] },
+    { id: 'partner-talk', title: 'Partner talk starters', items: [
+      'Best thing you learned this week',
+      'A place you would love to visit',
+      'Something you are good at',
+      'A book or show you would recommend',
+      'A skill you want to learn',
+      'Something that made you laugh lately',
+      'Your dream job and why',
+      'The best invention ever',
+      'A goal for this month',
+      'Explain today\'s lesson in one sentence',
+      'A question you still have from class',
+      'If you ran the school for a day',
+      'Someone you look up to, and why',
+      'Your favorite season and why',
+      'Something kind someone did for you',
+      'A game you could play all day',
+      'An animal you would like to be',
+      'A superpower you would choose',
+      'The hardest part of today\'s work',
+      'A moment you felt proud'
+    ] }
+  ];
+  function wheelLists() {
+    return WHEEL_LISTS.map(function (l) { return { id: l.id, title: l.title, items: l.items.slice() }; });
+  }
   var MAX_TEAMS = 8, MAX_TEAM_NAME = 30, MAX_SCORE = 9999;
   /* A class goal (marble jar): one shared count toward a goal, with up to
      MAX_MARKS named milestones. The count may pass the goal. */
@@ -921,6 +1009,8 @@
     MAX_STEPS: MAX_STEPS,
     MAX_WHEEL: MAX_WHEEL,
     MAX_WHEEL_ITEM: MAX_WHEEL_ITEM,
+    WHEEL_LISTS: wheelLists(),
+    wheelLists: wheelLists,
     FRAME_TOOLS: FRAME_TOOLS.map(function (t) { return frameTool(t.id); }),
     frameTool: frameTool,
     spinTo: spinTo,
