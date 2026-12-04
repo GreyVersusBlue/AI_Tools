@@ -684,7 +684,7 @@
 
     /* 087 Class Screen: a Store envelope ({ v, data }), kept as one. The
        screens, every widget and its settings stay; only the names that 002
-       sent stay behind, in a group display's `fixed` groups (G12, v666), and
+       sent stay behind, in a group display's `fixed` groups (G12, v668), and
        they go: the field is deleted, which is the display's own "Make groups
        from a roster instead". A scoreboard's team names are labels the teacher
        sent or typed (Group 1, Red), not students, and stay (Devon, 2026-12-03:

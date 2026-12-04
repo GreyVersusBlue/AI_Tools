@@ -1664,6 +1664,27 @@
      "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t057",
      "readme": "A flat, original drawing of an animal cell (9 parts) or a plant cell (10) in which every part is a button: click it, or Tab to it from the outside in and press Enter, for a card with its name, its job, an “if this stopped” line and where it is found; Left and Right step through the parts and a Highlight menu picks one by name. Each part has a shape and an outline of its own, so colour is never the only clue. Labels on leader lines (on or off); a quiz mode that hides them and highlights one part at a time in a seeded order, with Show name and Show job and no score; Compare draws both cells side by side and marks the cell wall, chloroplasts and large central vacuole; three predict questions, a PNG snapshot and a share link. Prints a blank diagram with numbered lines, a word box, a match-the-job table and an answer key page. On the simulation kit; nothing is stored."
+    },
+    {
+     "href": "Tools/106-chemical-equation-balancer.html",
+     "tool": "equation-balancer",
+     "added": "2026-12-04",
+     "tags": "science chemistry chemical equation balancing balance coefficient subscript reactant product atom molecule conservation of mass law of conservation reaction formula combustion photosynthesis respiration projector printable",
+     "filterTags": "projector printable science",
+     "per": "106",
+     "name": "Chemical Equation Balancer",
+     "pitch": "Balance a chemical equation on the projector by changing only the big numbers, with each substance drawn as labelled atoms and a balance for every element that levels only when the atoms match, sixteen starter equations and a worksheet to print with a key.",
+     "comment": "Nothing created, nothing destroyed, nothing changed but the big numbers.",
+     "chips": [
+      "projector",
+      "printable",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: nothing created, nothing destroyed, nothing changed but the big numbers.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t074",
+     "readme": "An equation with a stepper on each coefficient (1 to 12, Up and Down keys, never 0), its substances drawn as molecules of lettered atom circles (H, C, N and O also have ring shapes of their own), and a row per element with the atoms on each side and a balance beam that tips toward the side with more and levels when they match; the equation says Balanced only when every element does. Sixteen starter equations (water, ammonia, rust, methane and propane burning, respiration, photosynthesis, an acid and a base, and more), 'Already balanced' and 'Try it: methane' presets, a box to type your own (read and checked, with the place of any mistake), Show a balanced answer as a hint, a hint toggle for which element is off, three predict questions, a PNG snapshot and a share link. Prints a worksheet of eight equations with a box before each formula and an atom inventory table, with the key on page two. On the simulation kit; nothing is stored."
     }
    ]
   },
@@ -2418,6 +2439,7 @@
   "primary-secondary-sort",
   "punnett-square",
   "cell-explorer",
+  "equation-balancer",
   "characterization-organizer"
  ]
 }

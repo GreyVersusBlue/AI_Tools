@@ -349,7 +349,7 @@
       keys: [
         /* Teacher content (screens and widgets) that can hold student names a
            teacher sent from 002: a group display's `fixed` groups. Not marked
-           student; the rollover strips only those names (G12, v666). */
+           student; the rollover strips only those names (G12, v668). */
         { k: 'cls-screen:state', rollover: 'reduce' },
       ],
       reads: [
@@ -1830,6 +1830,17 @@
       /* Nothing (a sim writes no localStorage: SimKit.state). The cell, the
          labels, the selected part and the quiz order's seed travel in a ?sim=
          link or a file. No settings key: the quiz keeps no score. */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
+      slug: 'equation-balancer',
+      title: 'Chemical Equation Balancer',
+      file: 'Tools/106-chemical-equation-balancer.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The starter or
+         the typed equation, the coefficients and the hint toggle travel in a
+         ?sim= link or a file. No settings key. */
       keys: [],
       share: { param: 'sim' },
     },

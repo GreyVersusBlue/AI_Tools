@@ -671,6 +671,29 @@ export function solve(section, opts = {}) {
   return result;
 }
 
+/* ---------------------------------------------------------------------------
+   Rotate seats (improvement list G15, AI-141). Auto-assign with the two history
+   preferences turned up for this one call: a seat a student has had costs the
+   most a preference can (3), and sitting beside someone they have sat beside
+   costs 2. Hard rules and pinned seats are untouched (they always outrank a
+   preference), and nothing is stored: the teacher's own `prefs` stay as set.
+--------------------------------------------------------------------------- */
+export const ROTATE_PREFS = Object.freeze({ noRepeatSeat: 3, newNeighbours: 2 });
+
+/** rotate(section, opts) → solve()'s result, with ROTATE_PREFS over the section's own preferences. */
+export function rotate(section, opts = {}) {
+  const prefs = { ...cleanPrefs(section && section.prefs), ...(opts.prefs || {}), ...ROTATE_PREFS };
+  return solve(section, { ...opts, prefs, keep: 'locked' });
+}
+
+/** True when a rotation should first record what is on the floor: somebody is seated and the
+    section has no history entry dated `today` (a second rotation the same day records nothing). */
+export function needsBeforeRotation(section, today) {
+  const seated = section && section.assign && Object.keys(section.assign).length;
+  if (!seated) return false;
+  return !(Array.isArray(section.history) && section.history.some(h => h && h.date === today));
+}
+
 /** blame(section, result, ctx) → one entry per broken hard rule:
     { ruleId, cause, by, desks, students }, cause 'impossible' (feasibility named
     it), 'held' (every desk that would mend it is held by a pinned seat, an empty,

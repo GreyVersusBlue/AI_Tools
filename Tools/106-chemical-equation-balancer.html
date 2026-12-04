@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Chemical Equation Balancer</title>
+<meta name="description" content="Balance a chemical equation on the projector by changing only the big numbers: a stepper on each coefficient, the molecules drawn as labelled atoms, and a balance for each element that levels only when every atom is accounted for, with sixteen starter equations and a printable worksheet with a key.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/106-chemical-equation-balancer.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/106-chemical-equation-balancer.html">
+<meta property="og:title" content="Chemical Equation Balancer — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Balance a chemical equation on the projector by changing only the big numbers: a stepper on each coefficient, the molecules drawn as labelled atoms, and a balance for each element that levels only when every atom is accounted for, with sixteen starter equations and a printable worksheet with a key.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Chemical Equation Balancer — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Balance a chemical equation on the projector by changing only the big numbers: a stepper on each coefficient, the molecules drawn as labelled atoms, and a balance for each element that levels only when every atom is accounted for, with sixteen starter equations and a printable worksheet with a key.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M16 7v18M6 12h20M6 12l-3 7h6zM26 12l-3 7h6zM11 25h10' fill='none' stroke='%231f3a5f' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E">
+<!-- 106 Chemical Equation Balancer (improvement list S18, AI-138, 2026-12-04). A tool page on the
+     simulation kit (_shared/sim-kit.js; its header is the reference), copied from 102 Moon Phases.
+
+     The chemistry is Tools/equation-balancer/eb-model.js (EquationModel), pure, held by
+     Tools/equation-balancer/test/eb-model.test.mjs: the formula and equation reader, the atom
+     counts, balance() by exact fractions, and the sixteen starter equations. This page draws one
+     900 by 600 SVG: the equation with real subscripts, each substance's molecules as labelled
+     atom circles, and a balance for each element (reactants on the left pan, products on the
+     right) that tips toward the side with more atoms of it.
+
+     Only the big numbers (coefficients) change; nothing on this page can change a subscript,
+     which would change the substance. "Balanced" is bookkeeping: it does not say a reaction
+     happens.
+
+     Kit pieces used: controls (a stepper per substance, rebuilt with the equation; Up and Down
+     keys added here, since the kit's stepper is two buttons), readouts, announcer (a change of
+     equation, of balanced or not, a preset, a reveal; never more often), predict (three
+     questions), mountStage (fullscreen and the keys; there is no loop: nothing moves by
+     itself), snapshot (a PNG: the kit has no .svg download), state (?sim= carries the equation
+     and the coefficients; NOTHING IS STORED ON THIS DEVICE), observationSheet and mountPrint (a
+     worksheet of eight equations with a box before each formula, an atom inventory table, and
+     the key on page two).
+
+     The beams tip with a short CSS transition, and jump straight to their angle when
+     SimKit.motion says the teacher asked for less motion. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<link rel="stylesheet" href="../_shared/sim-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .app-header { margin-bottom: 0.6rem; }
+  .sim-stage { background: var(--card); }
+  .sim-stage { width: min(100%, max(480px, calc((100vh - 12.5rem) * 1.5))); }
+
+  /* the picture */
+  #svg text { font-size: 19px; fill: var(--ink); }
+  #svg .eb-eq { font-size: 40px; }
+  #svg .eb-coef { fill: var(--accent); font-weight: 700; }
+  #svg .eb-side { font-size: 18px; fill: var(--muted); font-weight: 600; letter-spacing: 0.04em; }
+  #svg .eb-head { font-size: 18px; fill: var(--muted); }
+  #svg .eb-el { font-size: 28px; font-weight: 700; }
+  #svg .eb-count { font-size: 28px; }
+  #svg .eb-times { font-size: 26px; font-weight: 700; }
+  #svg .eb-verdict { font-size: 20px; font-weight: 600; }
+  #svg .eb-ok { fill: #1a6b31; }
+  #svg .eb-off { fill: var(--err); }
+  #svg .eb-status { font-size: 22px; font-weight: 700; }
+  #svg .eb-banner { font-size: 18px; }
+  .eb-rule { stroke: var(--line-strong); stroke-width: 2; }
+  .eb-beam { stroke: var(--ink); stroke-width: 5; stroke-linecap: round; }
+  .eb-pivot { fill: var(--ink); }
+  .eb-tick { stroke: var(--ink); stroke-width: 2; }
+  .eb-tilt { transition: transform 0.35s ease-out; transform-box: view-box; }
+  .eb-still .eb-tilt { transition: none; }
+  .eb-row-off { fill: var(--err-bg); }
+  .eb-mol { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+  /* atoms: a letter in every circle and a ring shape for H, C, N and O, so colour is never the only signal */
+  .eb-atom { stroke: var(--ink); stroke-width: 2; }
+  .eb-atom-H { stroke-dasharray: 3 3; }
+  .eb-atom-N { stroke-dasharray: 8 4; }
+  .eb-atom-O { stroke-width: 4; }
+  .eb-ring { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+  #svg .eb-sym { font-size: 18px; font-weight: 700; }
+  #svg .eb-sym-dark { fill: #000000; }
+  #svg .eb-sym-light { fill: #ffffff; }
+  [data-theme="dark"] #svg .eb-ok { fill: #6fd08c; }
+
+  /* the side column */
+  #coefs .sim-stepper { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  #coefs .sim-stepper-row { margin-top: 0; gap: 0.3rem; }
+  #coefs .sim-stepper-row .sim-value { min-width: 2em; font-size: 1.5rem; font-weight: 700; }
+  #preset { max-width: 15rem; }
+  .eb-own { margin: 0 0 0.8rem; }
+  .eb-own label { display: block; font-weight: 600; font-size: 1.1rem; margin-bottom: 0.25rem; }
+  .eb-own .eb-own-row { display: flex; gap: 0.4rem; }
+  .eb-own input { flex: 1 1 auto; min-width: 0; min-height: 44px; box-sizing: border-box; font-size: 1.1rem; padding: 0 0.5rem;
+    border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card); color: var(--ink); }
+  .eb-own .eb-err { margin: 0.3rem 0 0; color: var(--err); font-size: 1.05rem; }
+  .eb-own .eb-help { margin: 0.3rem 0 0; color: var(--muted); font-size: 1rem; }
+  #panel [data-sim-readout="status"] > dd, #panel [data-sim-readout="atoms"] > dd, #panel [data-sim-readout="hint"] > dd { flex-basis: 100%; font-size: 1.1rem; white-space: normal; }
+
+  /* the worksheet */
+  .eb-list { margin: 0 0 0.14in; padding: 0; list-style: none; }
+  .eb-list li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.05in; margin: 0 0 0.06in; font-size: 12pt; break-inside: avoid; }
+  .eb-list .eb-num { min-width: 0.3in; font-weight: 700; }
+  .eb-list .eb-words { flex-basis: 100%; margin-left: 0.35in; font-size: 9.5pt; }
+  .eb-box { display: inline-block; width: 0.4in; height: 0.3in; border: 1.5px solid #000; vertical-align: middle; }
+  .eb-key { break-before: page; }
+  .eb-key .eb-keyline { margin: 0 0 0.1in; font-size: 13pt; }
+  .eb-key p { font-size: 11pt; }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <a class="back-link" href="../index.html">&larr; Toolkit</a>
+    <h1>Chemical Equation Balancer</h1>
+    <p class="sub">Change only the big numbers until every element balances.</p>
+  </div>
+</header>
+<main>
+  <div class="toolbar sim-toolbar" id="bar">
+    <label for="preset">Starter equation</label>
+    <select id="preset"></select>
+    <button type="button" class="sim-btn" id="reset">Reset coefficients</button>
+    <button type="button" class="sim-btn" id="answer">Show a balanced answer</button>
+    <button type="button" class="sim-btn" id="ask">Predict</button>
+    <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="share">Share</button>
+    <button type="button" class="sim-btn" id="full">Fullscreen</button>
+    <button type="button" class="sim-btn" id="preview">Preview pages</button>
+    <button type="button" class="sim-btn" id="print">Print worksheet</button>
+  </div>
+  <p class="share-note" id="shareNote" hidden></p>
+  <div id="simApp" class="sim-app">
+    <div id="stage" class="sim-stage paper-sheet">
+      <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="The equation with each substance's molecules drawn as atoms, and a balance for each element comparing the reactants with the products">
+        <g id="top"></g>
+        <g id="rows"></g>
+        <g id="foot"></g>
+      </svg>
+    </div>
+    <div id="panel" class="sim-side">
+      <div id="coefs"></div>
+      <form class="eb-own" id="ownForm" novalidate>
+        <label for="own">Type your own</label>
+        <div class="eb-own-row">
+          <input id="own" type="text" spellcheck="false" autocomplete="off" aria-describedby="ownHelp ownErr" placeholder="Fe + O2 -> Fe2O3">
+          <button type="submit" class="sim-btn" id="ownGo">Use</button>
+        </div>
+        <p class="eb-help" id="ownHelp">Formulas typed plain, “+” between them, “-&gt;” between the sides.</p>
+        <p class="eb-err" id="ownErr" role="alert" hidden></p>
+      </form>
+    </div>
+  </div>
+</main>
+<div id="printArea" class="pk-paper"></div>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
+<script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/sim-kit.js"></script>
+<script src="equation-balancer/eb-model.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var M = EquationModel;
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = $('svg'), topG = $('top'), rowsG = $('rows'), footG = $('foot'), panelEl = $('panel'), stageEl = $('stage');
+  var MAX_TILT = 7;      // degrees a beam tips at most
+  var ATOM_R = 13;       // an atom circle's radius in the picture
+
+  /* atom fills, close to the colours chemistry kits use; the letter and the ring carry the meaning */
+  var FILL = { H: '#ffffff', C: '#555555', N: '#6f8cff', O: '#ff6b6b', Cl: '#7fd36b', Na: '#c7b2f0', K: '#c7b2f0',
+    Mg: '#9fe0a0', Ca: '#d6d6d6', Fe: '#e0a46a', Al: '#c9c9d9', Zn: '#a9b8d0', S: '#f2e15a' };
+  var OTHER_FILL = '#e6cf9a';
+
+  /* the equation now: what a link carries */
+  var state = { starter: 'water', text: M.starter('water').text, coefs: [1, 1, 1], showOff: true, hint: false };
+  var eq = M.parseEquation(state.text);
+
+  function el(name, attrs, parent, text) {
+    var n = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+  function f(v) { return (Math.round(v * 10) / 10).toString(); }
+
+  /* ── the formula with real subscripts, into an SVG <text> ── */
+  function formulaInto(t, formula, size) {
+    M.pieces(formula).forEach(function (p) {
+      if (p.sub) {
+        el('tspan', { dy: f(size * 0.28), style: 'font-size:' + f(size * 0.66) + 'px' }, t, p.t);
+        el('tspan', { dy: f(-size * 0.28) }, t, '​');
+      } else {
+        el('tspan', {}, t, p.t);
+      }
+    });
+  }
+  function textWidth(formula, size) {
+    return M.pieces(formula).reduce(function (w, p) { return w + p.t.length * (p.sub ? 0.66 : 1) * size * 0.62; }, 0);
+  }
+
+  /* ── one molecule as a little block of atom circles ── */
+  function atomList(formula) {
+    var c = M.parseFormula(formula), list = [];
+    Object.keys(c).forEach(function (s) { for (var i = 0; i < c[s]; i++) list.push(s); });
+    return list;
+  }
+  function molShape(n) { var cols = Math.ceil(Math.sqrt(n)); return { cols: cols, rows: Math.ceil(n / cols) }; }
+  function drawAtom(parent, x, y, sym) {
+    var g = el('g', { 'class': 'eb-atomg' }, parent);
+    var fill = FILL[sym] || OTHER_FILL;
+    el('circle', { cx: f(x), cy: f(y), r: ATOM_R, fill: fill, 'class': 'eb-atom eb-atom-' + sym }, g);
+    if (sym === 'C') el('circle', { cx: f(x), cy: f(y), r: ATOM_R - 4, 'class': 'eb-ring' }, g);
+    var dark = ChartSvg.textColorFor(fill, '#000000') === '#000000';
+    el('text', { x: f(x), y: f(y), 'text-anchor': 'middle', 'dominant-baseline': 'central',
+      'class': 'eb-sym ' + (dark ? 'eb-sym-dark' : 'eb-sym-light') }, g, sym);
+  }
+  function drawMolecule(parent, x, y, formula) {
+    var atoms = atomList(formula), sh = molShape(atoms.length), d = ATOM_R * 2 - 1;
+    var w = sh.cols * d, h = sh.rows * d;
+    el('rect', { x: f(x - 4), y: f(y - 4), width: f(w + 8), height: f(h + 8), rx: 10, 'class': 'eb-mol' }, parent);
+    atoms.forEach(function (s, i) {
+      drawAtom(parent, x + (i % sh.cols) * d + ATOM_R, y + Math.floor(i / sh.cols) * d + ATOM_R, s);
+    });
+    return { w: w + 8, h: h + 8 };
+  }
+  /* as many molecules as the coefficient says, when they fit in the box; else one and "× n" */
+  function drawMolecules(parent, box, formula, k) {
+    var atoms = atomList(formula), sh = molShape(atoms.length), d = ATOM_R * 2 - 1;
+    var mw = sh.cols * d + 8, mh = sh.rows * d + 8, gap = 10;
+    var across = Math.max(1, Math.floor((box.w + gap) / (mw + gap)));
+    var down = Math.max(1, Math.floor((box.h + gap) / (mh + gap)));
+    var g = el('g', { 'data-molecules': formula, 'data-count': k }, parent);
+    if (across * down >= k) {
+      var cols = Math.min(k, across), rows = Math.ceil(k / cols);
+      var x0 = box.x + (box.w - (cols * mw + (cols - 1) * gap)) / 2, y0 = box.y + (box.h - (rows * mh + (rows - 1) * gap)) / 2;
+      for (var i = 0; i < k; i++) drawMolecule(g, x0 + (i % cols) * (mw + gap) + 4, y0 + Math.floor(i / cols) * (mh + gap) + 4, formula);
+      g.setAttribute('data-drawn', String(k));
+    } else {
+      var tw = k > 1 ? 56 : 0;
+      var mx = box.x + (box.w - mw - tw) / 2, my = box.y + (box.h - mh) / 2;
+      drawMolecule(g, mx + 4, my + 4, formula);
+      el('text', { x: f(mx + mw + 6), y: f(box.y + box.h / 2), 'dominant-baseline': 'central', 'class': 'eb-times' }, g, '× ' + k);
+      g.setAttribute('data-drawn', '1');
+    }
+  }
+
+  /* ── the whole picture from the state ── */
+  function layout() {
+    var nl = eq.reactants.length, np = eq.products.length, n = nl + np;
+    var ARROW = 76, PLUS = 30, X0 = 16, W = 868;
+    var colW = (W - ARROW - PLUS * (n - 2)) / n;
+    var cols = [], x = X0;
+    for (var i = 0; i < n; i++) {
+      cols.push({ x: x, w: colW, cx: x + colW / 2 });
+      x += colW;
+      if (i === nl - 1) x += ARROW;
+      else if (i < n - 1) x += PLUS;
+    }
+    return { cols: cols, arrowX: cols[nl - 1].x + colW + ARROW / 2, plus: PLUS, colW: colW };
+  }
+
+  function draw() {
+    var lay = layout(), nl = eq.reactants.length, species = eq.reactants.concat(eq.products);
+    var counts = M.atomCounts(eq, state.coefs), els = M.elementsOf(eq), balanced = M.isBalanced(eq, state.coefs);
+
+    clear(topG);
+    var lr = lay.cols[0].x, rr = lay.cols[nl - 1].x + lay.colW, lp = lay.cols[nl].x, rp = lay.cols[species.length - 1].x + lay.colW;
+    el('text', { x: f((lr + rr) / 2), y: 30, 'text-anchor': 'middle', 'class': 'eb-side' }, topG, 'REACTANTS (left side)');
+    el('text', { x: f((lp + rp) / 2), y: 30, 'text-anchor': 'middle', 'class': 'eb-side' }, topG, 'PRODUCTS (right side)');
+    /* one size for the whole equation, the largest that fits every column: estimated, then measured */
+    var size = 40;
+    species.forEach(function (sp, i) {
+      var need = textWidth(String(state.coefs[i]) + ' ', 1) + textWidth(sp, 1);
+      size = Math.min(size, (lay.colW - 8) / need);
+    });
+    size = Math.max(22, Math.floor(size));
+    var eqG = el('g', {}, topG);
+    function drawEquation(sz) {
+      clear(eqG);
+      var widest = 0;
+      species.forEach(function (sp, i) {
+        var c = lay.cols[i];
+        var t = el('text', { x: f(c.cx), y: 84, 'text-anchor': 'middle', 'class': 'eb-eq', style: 'font-size:' + sz + 'px', 'data-species': i }, eqG);
+        el('tspan', { 'class': 'eb-coef' }, t, String(state.coefs[i]));
+        el('tspan', {}, t, '\u00a0');
+        formulaInto(t, sp, sz);
+        var w = t.getComputedTextLength ? t.getComputedTextLength() : 0;
+        widest = Math.max(widest, w / (c.w - 8));
+        if (i < species.length - 1 && i !== nl - 1) el('text', { x: f(c.x + c.w + lay.plus / 2), y: 84, 'text-anchor': 'middle', 'class': 'eb-eq', style: 'font-size:' + sz + 'px' }, eqG, '+');
+      });
+      return widest;
+    }
+    var over = drawEquation(size);
+    if (over > 1) drawEquation(Math.max(20, Math.floor(size / over)));
+    species.forEach(function (sp, i) {
+      var c = lay.cols[i];
+      drawMolecules(topG, { x: c.x + 2, y: 104, w: c.w - 4, h: 200 }, sp, state.coefs[i]);
+    });
+    el('text', { x: f(lay.arrowX), y: 84, 'text-anchor': 'middle', 'class': 'eb-eq', style: 'font-size:44px' }, topG, '→');
+
+    /* the element rows */
+    clear(rowsG);
+    el('line', { x1: 16, y1: 318, x2: 884, y2: 318, 'class': 'eb-rule' }, rowsG);
+    el('text', { x: 24, y: 344, 'class': 'eb-head' }, rowsG, 'Element');
+    el('text', { x: 200, y: 344, 'text-anchor': 'middle', 'class': 'eb-head' }, rowsG, 'Reactants');
+    el('text', { x: 600, y: 344, 'text-anchor': 'middle', 'class': 'eb-head' }, rowsG, 'Products');
+    el('text', { x: 884, y: 344, 'text-anchor': 'end', 'class': 'eb-status ' + (balanced ? 'eb-ok' : 'eb-off'), id: 'status' }, rowsG,
+      balanced ? '✓ Balanced' : 'Not balanced yet');
+    var top = 356, avail = 196, rowH = Math.min(52, avail / els.length);
+    els.forEach(function (sym, i) {
+      var l = counts.left[sym], r = counts.right[sym], diff = r - l, cy = top + rowH * i + rowH / 2;
+      var g = el('g', { 'data-element': sym, 'data-left': l, 'data-right': r }, rowsG);
+      if (diff !== 0 && state.showOff) el('rect', { x: 16, y: f(cy - rowH / 2 + 2), width: 868, height: f(rowH - 4), rx: 8, 'class': 'eb-row-off' }, g);
+      el('text', { x: 24, y: f(cy), 'dominant-baseline': 'central', 'class': 'eb-el' }, g, sym);
+      el('text', { x: 200, y: f(cy), 'text-anchor': 'middle', 'dominant-baseline': 'central', 'class': 'eb-count' }, g, String(l));
+      el('text', { x: 600, y: f(cy), 'text-anchor': 'middle', 'dominant-baseline': 'central', 'class': 'eb-count' }, g, String(r));
+      /* the balance: a pivot, and a beam that tips toward the heavier pan */
+      var px = 400, py = cy + 6, half = 125;
+      el('path', { d: 'M' + px + ' ' + f(py) + ' l-9 ' + f(Math.min(16, rowH / 2 - 4)) + ' h18 z', 'class': 'eb-pivot' }, g);
+      var angle = diff === 0 ? 0 : (diff > 0 ? 1 : -1) * Math.min(MAX_TILT, 2 + Math.abs(diff));
+      var tilt = el('g', { 'class': 'eb-tilt', 'data-angle': f(angle) }, g);
+      tilt.style.transformOrigin = px + 'px ' + f(py) + 'px';
+      tilt.style.transform = 'rotate(' + f(angle) + 'deg)';
+      el('line', { x1: px - half, y1: f(py), x2: px + half, y2: f(py), 'class': 'eb-beam' }, tilt);
+      ticks(tilt, px - 20, px - half + 4, py, l);
+      ticks(tilt, px + 20, px + half - 4, py, r);
+      if (diff === 0) {
+        el('text', { x: 690, y: f(cy), 'dominant-baseline': 'central', 'class': 'eb-verdict eb-ok' }, g, '✓ balanced');
+      } else if (state.showOff) {
+        el('text', { x: 690, y: f(cy), 'dominant-baseline': 'central', 'class': 'eb-verdict eb-off' }, g,
+          'off by ' + Math.abs(diff));
+      }
+    });
+    stageEl.classList.toggle('eb-still', SimKit.motion.reduced());
+    readouts();
+  }
+  /* a tick for each atom, from `from` toward `to`, closer together when there are many */
+  function ticks(parent, from, to, y, n) {
+    if (!n) return;
+    var span = Math.abs(to - from), dir = to > from ? 1 : -1, gap = Math.min(9, span / n);
+    for (var i = 0; i < n; i++) {
+      var x = from + dir * gap * (i + 0.5);
+      el('line', { x1: f(x), y1: f(y - 4), x2: f(x), y2: f(y - 14), 'class': 'eb-tick' }, parent);
+    }
+  }
+
+  (function still() {
+    el('text', { x: 450, y: 588, 'text-anchor': 'middle', 'class': 'eb-banner' }, footG,
+      'Atoms are never created or destroyed in a reaction, so the total mass stays the same.');
+  })();
+
+  /* ── the words ── */
+  function statusWords() {
+    if (M.isBalanced(eq, state.coefs)) return 'Balanced: every element has the same number of atoms on both sides.';
+    var off = M.offElements(eq, state.coefs);
+    if (!state.showOff) return 'Not balanced yet.';
+    return 'Not balanced yet: ' + off.map(function (o) { return o.el + ' is short on the ' + o.short; }).join(', ') + '.';
+  }
+  function atomWords() {
+    var c = M.atomCounts(eq, state.coefs);
+    return M.elementsOf(eq).map(function (s) { return s + ' ' + c.left[s] + ' left, ' + c.right[s] + ' right'; }).join('; ');
+  }
+  function eqText(ones) { return M.toText(eq, state.coefs, { arrow: '→', ones: ones }); }
+  function describe() { return eqText() + '. ' + statusWords(); }
+
+  /* ── the side column ── */
+  var live = window.live = SimKit.announcer(document.body);
+  var outs = window.outs = SimKit.readouts(panelEl, [
+    { id: 'status', label: 'Status' },
+    { id: 'total', label: 'Total atoms (left, right)' },
+    { id: 'atoms', label: 'Atoms by element' },
+    { id: 'hint', label: 'A balanced answer (hint)' }
+  ]);
+  var opts = window.panel = SimKit.controls(panelEl, [
+    { type: 'toggle', id: 'showOff', label: 'Hint: show which element is off', value: true },
+    { type: 'button', id: 'resetSide', label: 'Reset coefficients', onClick: function () { resetCoefs(); } }
+  ], { legend: 'Hints' });
+  panelEl.insertBefore($('ownForm'), opts.el);
+  opts.onChange(function (id, v) {
+    if (id === 'showOff') { state.showOff = !!v; draw(); live.announce(v ? 'Showing which element is off.' : 'Not showing which element is off.'); }
+  });
+
+  function readouts() {
+    var t = M.totals(M.atomCounts(eq, state.coefs));
+    outs.setText('status', statusWords());
+    outs.setText('total', t.left + ' and ' + t.right);
+    outs.setText('atoms', atomWords());
+    if (state.hint) {
+      var info = M.balanceInfo(eq);
+      outs.setText('hint', info.coefs ? M.toText(eq, info.coefs, { arrow: '→', ones: true }) +
+        (info.coefs.some(function (k) { return k > M.MAX_COEF; }) ? ' (it needs a number above ' + M.MAX_COEF + ')' : '')
+        : info.reason === 'many' ? 'More than one way: this line is not a single reaction.' : 'There is no way to balance this line.');
+    } else {
+      outs.setText('hint', 'Hidden. Press “Show a balanced answer”.');
+    }
+  }
+
+  /* the steppers: one per substance, rebuilt when the equation changes */
+  var coefPanel = null;
+  function buildSteppers() {
+    if (coefPanel) coefPanel.destroy();
+    clear($('coefs'));
+    var species = eq.reactants.concat(eq.products), nl = eq.reactants.length;
+    coefPanel = window.coefs = SimKit.controls($('coefs'), species.map(function (sp, i) {
+      return { type: 'stepper', id: 'c' + i, label: sp + (i < nl ? ' (reactant)' : ' (product)'), min: M.MIN_COEF, max: M.MAX_COEF, step: 1, value: state.coefs[i] };
+    }), { legend: 'Big numbers (coefficients)' });
+    coefPanel.onChange(function (id) {
+      var i = Number(id.slice(1));
+      setCoef(i, coefPanel.get(id));
+    });
+  }
+  var wasBalanced = false;
+  function setCoef(i, v) {
+    state.coefs[i] = SimKit.clamp(Math.round(v), M.MIN_COEF, M.MAX_COEF);
+    coefPanel.set('c' + i, state.coefs[i], { silent: true });
+    draw();
+    var now = M.isBalanced(eq, state.coefs);
+    live.announce(now && !wasBalanced ? 'Balanced! ' + eqText() + '.' : describe());
+    wasBalanced = now;
+  }
+  /* Up and Down on a stepper (the kit's stepper is two buttons; a key on either works it) */
+  $('coefs').addEventListener('keydown', function (e) {
+    var wrap = e.target.closest && e.target.closest('[data-sim-control]');
+    if (!wrap || e.altKey || e.ctrlKey || e.metaKey) return;
+    var id = wrap.getAttribute('data-sim-control'), by = 0;
+    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') by = 1;
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') by = -1;
+    else if (e.key === 'Home') by = -99;
+    else if (e.key === 'End') by = 99;
+    if (!by) return;
+    e.preventDefault();
+    var i = Number(id.slice(1)), next = SimKit.clamp(state.coefs[i] + by, M.MIN_COEF, M.MAX_COEF);
+    if (next !== state.coefs[i]) setCoef(i, next);
+    handOff(e.target);
+  });
+  /* a stepper button that has just turned disabled hands focus to its partner */
+  function handOff(b) {
+    if (!b || !b.disabled || b.tagName !== 'BUTTON') return;
+    var other = b.parentNode.querySelector('[data-sim-part="' + (b.getAttribute('data-sim-part') === 'minus' ? 'plus' : 'minus') + '"]');
+    if (other && !other.disabled) other.focus();
+  }
+  /* a button that turns disabled under the pointer or the keys hands focus to its partner */
+  $('coefs').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button');
+    if (!b) return;
+    setTimeout(function () { handOff(b); }, 0);
+  });
+
+  /* ── changing the equation ── */
+  function setEquation(next, coefs, how) {
+    eq = next;
+    state.coefs = (coefs || next.coefs).slice();
+    state.hint = false;
+    buildSteppers();
+    draw();
+    wasBalanced = M.isBalanced(eq, state.coefs);
+    if (how) live.announce(how + ' ' + describe());
+  }
+  function useStarter(id, how, keepGate) {
+    var s = M.starter(id);
+    if (!s) return false;
+    state.starter = id;
+    state.text = s.text;
+    if (!keepGate && gate.open !== null) gate.close();
+    setEquation(M.parseEquation(s.text), null, how === null ? null : how || (s.name + ': ' + s.words + '.'));
+    return true;
+  }
+  function resetCoefs() {
+    state.coefs = state.coefs.map(function () { return 1; });
+    state.hint = false;
+    species().forEach(function (sp, i) { coefPanel.set('c' + i, 1, { silent: true }); });
+    draw();
+    wasBalanced = M.isBalanced(eq, state.coefs);
+    live.announce('Every big number back to 1. ' + describe());
+  }
+  function species() { return eq.reactants.concat(eq.products); }
+
+  /* the starter select: two named presets, then the sixteen */
+  (function fillPresets() {
+    var sel = $('preset');
+    function opt(parent, value, label) { var o = document.createElement('option'); o.value = value; o.textContent = label; parent.appendChild(o); return o; }
+    opt(sel, '', 'Choose one…');
+    var pg = document.createElement('optgroup'); pg.label = 'Presets'; sel.appendChild(pg);
+    opt(pg, 'neutralize', 'Already balanced: acid and base');
+    opt(pg, 'methane', 'Try it: methane');
+    var sg = document.createElement('optgroup'); sg.label = 'Starter equations'; sel.appendChild(sg);
+    M.STARTERS.forEach(function (s) { opt(sg, s.id, s.name + ': ' + s.text.replace('->', '→')); });
+  })();
+  $('preset').addEventListener('change', function () {
+    var v = this.value;
+    this.value = '';
+    if (v === 'neutralize') useStarter(v, 'Already balanced as written: hydrochloric acid and sodium hydroxide react to form the products sodium chloride and water.');
+    else if (v === 'methane') useStarter(v, 'Try it: methane burning. Start with carbon, then hydrogen, then oxygen.');
+    else if (v) useStarter(v);
+  });
+
+  /* type your own */
+  var ownErr = $('ownErr');
+  $('ownForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var text = $('own').value.trim();
+    var res = M.parseEquation(text);
+    if (M.isError(res)) {
+      ownErr.textContent = 'Not used: ' + res.error + (text ? ' (at character ' + (res.pos + 1) + ')' : '') + ' The equation on screen is unchanged.';
+      ownErr.hidden = false;
+      $('own').setAttribute('aria-invalid', 'true');
+      return;
+    }
+    ownErr.hidden = true;
+    ownErr.textContent = '';
+    $('own').removeAttribute('aria-invalid');
+    state.starter = '';
+    state.text = text;
+    if (gate.open !== null) gate.close();
+    setEquation(res, null, 'Your equation.');
+  });
+
+  $('reset').addEventListener('click', resetCoefs);
+  $('answer').addEventListener('click', function () {
+    state.hint = true;
+    readouts();
+    live.announce('A balanced answer, as a hint: ' + outs.text('hint'));
+  });
+
+  /* ── the prediction ── */
+  var gate = window.gate = SimKit.predict(panelEl, {
+    prompts: [
+      { id: 'written', question: 'H2 + O2 → H2O, as written: is it balanced?',
+        choices: [{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'No' }],
+        answer: 'no',
+        explain: 'No. There are 2 oxygen atoms on the left (in O2) and only 1 on the right (in H2O). Hydrogen matches, 2 and 2, but every element has to match.' },
+      { id: 'subscript', question: 'To balance it, may we change the small numbers, for example H2O to H2O2?',
+        choices: [{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'No' }],
+        answer: 'no',
+        explain: 'No. The small numbers say what the substance is: H2O is water, H2O2 is hydrogen peroxide, a different substance. Only the big numbers in front (coefficients) change, and they say how many of each molecule (or atom) there are.' },
+      { id: 'count', question: 'In 2 H2 + O2 → 2 H2O, how many hydrogen atoms are on each side?',
+        choices: [{ id: 'two', label: '2' }, { id: 'four', label: '4' }, { id: 'six', label: '6' }],
+        answer: 'four',
+        explain: '4 on each side. On the left, 2 molecules of H2 have 2 × 2 = 4. On the right, 2 molecules of H2O have 2 × 2 = 4.' }
+    ],
+    hide: [rowsG, outs.el],
+    announcer: live,
+    onShow: function (prompt) {
+      if (state.starter !== 'water') useStarter('water', null, true);
+      var c = prompt.id === 'count' ? [2, 1, 2] : [1, 1, 1];
+      state.hint = false;
+      c.forEach(function (k, i) { state.coefs[i] = k; coefPanel.set('c' + i, k, { silent: true }); });
+      draw();
+      wasBalanced = M.isBalanced(eq, state.coefs);
+    }
+  });
+  panelEl.insertBefore(gate.el, panelEl.firstChild);
+  function ask() { if (gate.open === null || gate.revealed) gate.next(); }
+  $('ask').addEventListener('click', ask);
+
+  /* ── snapshot: a PNG of the picture, the equation and its status as the caption ── */
+  $('shot').addEventListener('click', function () {
+    var name = 'equation-' + (state.starter || 'own') + '-' + state.coefs.join('-');
+    SimKit.snapshot.save(svg, { filename: name, caption: describe(), announcer: live })
+      .catch(function (err) { live.announce(err.message, { assertive: true }); });
+  });
+
+  /* ── share: the equation and the coefficients ride in ?sim=; nothing is stored on this device ── */
+  var note = $('shareNote');
+  var link = window.simState = SimKit.state({
+    tool: 'equation-balancer',
+    get: function () { return { s: state.starter, t: state.starter ? '' : state.text, c: state.coefs.join(','), h: state.showOff }; },
+    set: function (clean) {
+      state.starter = clean.s;
+      state.text = clean.t;
+      state.showOff = clean.h;
+      opts.set('showOff', clean.h, { silent: true });
+      setEquation(clean.eq, clean.c, 'Opened a shared equation.');
+    },
+    validate: function (v) {
+      var s = typeof v.s === 'string' && M.starter(v.s) ? v.s : '';
+      var t = s ? M.starter(s).text : (typeof v.t === 'string' ? v.t.slice(0, 200) : '');
+      var parsed = M.parseEquation(t);
+      if (M.isError(parsed)) return null;
+      var n = parsed.coefs.length;
+      var c = typeof v.c === 'string' ? v.c.split(',').map(function (x) { return parseInt(x, 10); }) : [];
+      c = parsed.coefs.map(function (k, i) {
+        var x = c[i];
+        return typeof x === 'number' && isFinite(x) ? SimKit.clamp(x, M.MIN_COEF, M.MAX_COEF) : k;
+      }).slice(0, n);
+      return { s: s, t: t, eq: parsed, c: c, h: v.h !== false };
+    },
+    title: 'Share this equation',
+    noun: 'this equation',
+    filename: 'equation-balancer',
+    note: 'The equation and its big numbers travel in the link.',
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
+  link.mountShare($('share'));
+
+  /* ── print: eight equations with a box before each formula, an atom inventory, the key on page two ── */
+  function sheetEquations() {
+    var list = [];
+    if (!state.starter) list.push({ id: '', name: 'Your equation', words: '', text: state.text });
+    var start = 0;
+    M.STARTERS.forEach(function (s, i) { if (s.id === state.starter) start = i; });
+    for (var k = 0; list.length < 8 && k < M.STARTERS.length; k++) list.push(M.STARTERS[(start + k) % M.STARTERS.length]);
+    return list.map(function (s) { var e = M.parseEquation(s.text); return { s: s, eq: e, answer: M.balance(e) }; });
+  }
+  function formulaHtml(parent, formula) {
+    M.pieces(formula).forEach(function (p) {
+      if (p.sub) { var sb = document.createElement('sub'); sb.textContent = p.t; parent.appendChild(sb); }
+      else parent.appendChild(document.createTextNode(p.t));
+    });
+  }
+  /* "[ ] H2 + [ ] O2 → [ ] H2O" with boxes, or with the key's numbers */
+  function equationLine(parent, e, coefs) {
+    var all = e.reactants.concat(e.products), nl = e.reactants.length;
+    all.forEach(function (sp, i) {
+      if (i === nl) parent.appendChild(document.createTextNode(' → '));
+      else if (i > 0) parent.appendChild(document.createTextNode(' + '));
+      if (coefs) { var b = document.createElement('strong'); b.textContent = String(coefs[i]) + ' '; parent.appendChild(b); }
+      else { var box = document.createElement('span'); box.className = 'eb-box'; parent.appendChild(box); parent.appendChild(document.createTextNode(' ')); }
+      formulaHtml(parent, sp);
+    });
+  }
+  function buildSheet() {
+    var items = sheetEquations();
+    var first = items[0];
+    var c = M.atomCounts(first.eq, first.answer || first.eq.coefs);
+    var sheet = SimKit.observationSheet({
+      title: 'Balancing chemical equations',
+      learningGoal: 'Atoms are never created or destroyed in a reaction. Write a big number (coefficient) in each box so every element has the same number of atoms on both sides. Never change a small number (subscript): that would change the substance.',
+      setup: [{ label: 'On the board', value: eqText(true) + (M.isBalanced(eq, state.coefs) ? ' (balanced)' : ' (not balanced yet)') }],
+      prompts: [{ label: 'Why may we change only the big numbers, never the small ones?', lines: 2 }],
+      tables: [{
+        caption: 'Atom inventory for number 1 once it is balanced',
+        cols: ['Element', 'Atoms in the reactants (left)', 'Atoms in the products (right)'],
+        rows: Object.keys(c.left).map(function (s) { return [s, '', '']; })
+      }]
+    });
+    var listBox = document.createElement('section');
+    var h = document.createElement('h2');
+    h.className = 'sim-sheet-h';
+    h.textContent = 'Write a big number in each box. A 1 counts: write it.';
+    listBox.appendChild(h);
+    var ol = document.createElement('ol');
+    ol.className = 'eb-list';
+    items.forEach(function (it, i) {
+      var li = document.createElement('li');
+      var num = document.createElement('span'); num.className = 'eb-num'; num.textContent = (i + 1) + '.'; li.appendChild(num);
+      var line = document.createElement('span'); equationLine(line, it.eq, null); li.appendChild(line);
+      if (it.s.words) { var w = document.createElement('span'); w.className = 'eb-words'; w.textContent = it.s.words; li.appendChild(w); }
+      ol.appendChild(li);
+    });
+    listBox.appendChild(ol);
+    var firstPrompt = sheet.querySelector('.sim-sheet-prompt');
+    sheet.insertBefore(listBox, firstPrompt);
+
+    var key = document.createElement('section');
+    key.className = 'eb-key';
+    var kh = document.createElement('h2');
+    kh.textContent = 'Answer key';
+    key.appendChild(kh);
+    items.forEach(function (it, i) {
+      var p = document.createElement('p'); p.className = 'eb-keyline';
+      p.appendChild(document.createTextNode((i + 1) + '. '));
+      if (it.answer) equationLine(p, it.eq, it.answer);
+      else p.appendChild(document.createTextNode(it.s.text + ': this line cannot be balanced as one reaction.'));
+      key.appendChild(p);
+    });
+    var kt = document.createElement('p');
+    kt.textContent = 'Atom inventory for number 1: ' + Object.keys(c.left).map(function (s) { return s + ' ' + c.left[s] + ' and ' + c.right[s]; }).join('; ') + '. A 1 is usually left unwritten in an equation; on this sheet it is written so every box is filled. Balancing is bookkeeping: a balanced equation shows atoms are conserved, not that the reaction happens.';
+    key.appendChild(kt);
+    sheet.appendChild(key);
+    return sheet;
+  }
+  window.sheet = SimKit.mountPrint($('print'), $('preview'), buildSheet);
+
+  window.mounted = SimKit.mountStage($('simApp'), {
+    fullscreenButton: $('full'), gate: gate,
+    hotkeys: { p: ask, r: resetCoefs }
+  });
+  SimKit.motion.onChange(function (reduced) { stageEl.classList.toggle('eb-still', reduced); });
+
+  /* for the suite */
+  window.eb = { state: state, eq: function () { return eq; }, setCoef: setCoef, useStarter: useStarter, draw: draw };
+
+  setEquation(eq, state.coefs);
+  link.receive();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>
