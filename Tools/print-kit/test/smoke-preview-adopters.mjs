@@ -53,6 +53,7 @@
 //   Tools/016-qr-code-generator.html
 //   Tools/046-blank-map-generator.html
 //   Tools/092-fluency-timing-sheet.html
+//   Tools/094-primary-secondary-sort.html
 //
 // Exits 1 on any failure.
 
@@ -650,6 +651,20 @@ const TOOLS = [
       { name: 'a pasted passage of 600 words', paste: true, text: Array.from({ length: 60 }, (_, i) => `Made-up sentence number ${i + 1} has exactly ten words in it.`).join(' '), pages: [null, null, 1] },
     ],
   },
+  {
+    // 094 (AI-117): the cards (PrintKit.renderCards '4x3' and a key page) and the sort sheet (a table and the key), each built by its own Print button, a Preview button in front of each
+    n: '094', file: '094-primary-secondary-sort.html', piece: '.pss-card, .pss-sheet tr', paper: LETTER, several: true,
+    buttons: [
+      { preview: 'previewCardsBtn', print: 'printCardsBtn', what: ' cards', label: 'Preview cards' },
+      { preview: 'previewSortBtn', print: 'printSortBtn', what: ' sort sheet', label: 'Preview sort sheet' },
+    ],
+    store: s => s.set ? [['pss_settings_v1', JSON.stringify(s.set)]] : [],
+    states: [
+      { name: 'every topic, no depends cards', set: { topic: '', depends: false, seed: 4821 }, pages: [4, 2] },
+      { name: 'every topic with the depends cards', set: { topic: '', depends: true, seed: 4821 }, pages: [4, 2] },
+      { name: 'one topic', set: { topic: 'colonial', depends: false, seed: 99 }, pages: [2, 2] },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -719,7 +734,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046 and 092 (PrintKit.preview)');
+console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092 and 094 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

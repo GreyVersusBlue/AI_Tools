@@ -1704,6 +1704,19 @@
       ],
     },
     {
+      slug: 'primary-secondary-sort',
+      title: 'Primary vs Secondary Source Sort',
+      file: 'Tools/094-primary-secondary-sort.html',
+      category: 'social-studies',
+      /* Settings only: the topic filter, whether the "it depends" cards are
+         in, and the shuffle number. The sources are a fixed file
+         (pss-bank.js) and the class's answers on the projector are never
+         stored. */
+      keys: [
+        { k: 'pss_settings_v1' },
+      ],
+    },
+    {
       slug: 'pe-tournament-station-rotation',
       title: 'Tournament Bracket & Station Rotation',
       file: 'Tools/021-pe-tournament-stations.html',
