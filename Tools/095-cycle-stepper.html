@@ -566,7 +566,7 @@
   var FRAMES = [
     'The Sun’s energy causes ______________________ and ______________________.',
     'Gravity causes ______________________ and ______________________.',
-    'The Sun and gravity cause ______________________ and ______________________.'
+    'Together, the Sun’s energy and gravity keep water ______________________ through the cycle.'
   ];
   function buildSheet() {
     var c = cycle();
@@ -600,7 +600,7 @@
     key.appendChild(table('Processes (letters)', ['Letter', 'Process', 'From and to', 'Driven by'], procs));
     if (c.id === 'water') {
       var p = document.createElement('p');
-      p.textContent = 'Sentence frames: the Sun’s energy causes evaporation and transpiration (and snowmelt); gravity causes precipitation and runoff (and infiltration and groundwater flow); the Sun and gravity together keep water moving through the cycle.';
+      p.textContent = 'Sentence frames: the Sun’s energy causes evaporation and transpiration (snowmelt also fits); gravity causes precipitation and runoff (infiltration and groundwater flow also fit); together, the Sun’s energy and gravity keep water moving (cycling) through the cycle.';
       key.appendChild(p);
     }
     return key;

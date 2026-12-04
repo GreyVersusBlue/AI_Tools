@@ -187,7 +187,7 @@ try {
   eq(sheet.title, 'Water cycle: label the diagram', 'the sheet is the water cycle');
   eq([sheet.nodeTags, sheet.edgeTags], [6, 8], 'its diagram has 6 numbered stores and 8 lettered processes');
   eq(sheet.words, 14, 'its word bank has the 14 names');
-  eq(sheet.frames, ['The Sun’s energy cau', 'Gravity causes _____', 'The Sun and gravity '], 'the three sentence frames about the Sun and gravity');
+  eq(sheet.frames, ['The Sun’s energy cau', 'Gravity causes _____', 'Together, the Sun’s '], 'the three sentence frames about the Sun and gravity');
   eq(sheet.keyRows, [6, 8], 'the answer key lists every store and every process');
   await page.click('#preview');
   await page.waitForSelector('.pk-preview-status', { timeout: 5000 });
