@@ -3148,7 +3148,7 @@
   }
   /* Opened from 010's "Open Class Screen" (G13): ?period=<bell period id> shows the screen
      linked to that period. An id no screen is linked to leaves the board as it was, and the
-     id is never stored; only the screen choice is, as if the teacher had picked it. */
+     id is never stored; only the resulting screen choice is stored, as if the teacher had picked it. */
   (function () {
     var id = '';
     try { id = new URLSearchParams(location.search).get('period') || ''; } catch (e) { /* no URL */ }

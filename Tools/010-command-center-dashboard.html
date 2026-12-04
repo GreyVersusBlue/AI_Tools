@@ -316,7 +316,7 @@
       <span class="remote-live-badge" id="remoteLiveBadge"><span class="dot" aria-hidden="true"></span>Phone connected</span>
       <button type="button" class="secondary small" id="panelConfigBtn">Panels&hellip;</button>
       <button type="button" class="secondary small" id="remoteBtn">Remote control&hellip;</button>
-      <a class="header-link" id="classScreenLink" href="087-class-screen.html">Open Class Screen</a>
+      <a class="header-link" id="classScreenLink" href="087-class-screen.html" title="Opens Class Screen on the screen linked to this period">Open Class Screen</a>
       <button type="button" class="secondary small" id="projectorBtn">Projector mode</button>
       <button type="button" class="secondary small" id="fullscreenBtn">Fullscreen</button>
     </div>
@@ -346,7 +346,7 @@
     <div class="card-title"><span>Panels on this page</span><button type="button" class="secondary small" id="panelConfigDone">Done</button></div>
     <p class="hint">Turn a panel off if you never use it, and move the ones you glance at most to the top. A PE teacher and an English teacher want different dashboards.</p>
     <div id="panelConfigRows"></div>
-    <p class="btn-row pc-preset"><button type="button" class="secondary small" id="homeLayoutBtn">Home screen layout</button></p>
+    <p class="btn-row pc-preset"><button type="button" class="secondary small" id="homeLayoutBtn" title="Shows Message of the Day, Do Now / Agenda, Bell Schedule, Today, Timer, Seating Chart and Roster &amp; Quick Call, in that order, and hides the rest">Home screen layout</button></p>
   </div>
 
   <p class="binder-stale" hidden><a id="binderStatus" href="090-packet-builder.html?preset=emergency" hidden></a></p>
@@ -478,6 +478,7 @@
   var HOME_PANELS = ['motd', 'donow', 'schedule', 'today', 'timer', 'seating', 'roster'];
   var layoutBeforeHome = null;
   var homeLayoutBtn = document.getElementById('homeLayoutBtn');
+  var HOME_TITLE = homeLayoutBtn.title;
   function homeLayout() {
     var list = HOME_PANELS.filter(function (id) { return PANELS[id]; }).map(function (id) { return { id: id, on: true }; });
     Object.keys(PANELS).forEach(function (id) {
@@ -488,6 +489,7 @@
   function setLayoutUndo(prev) {
     layoutBeforeHome = prev;
     homeLayoutBtn.textContent = prev ? 'Restore my layout' : 'Home screen layout';
+    homeLayoutBtn.title = prev ? 'Puts back your previous panels (until you reload or change the list)' : HOME_TITLE;
   }
   homeLayoutBtn.addEventListener('click', function () {
     if (layoutBeforeHome) {
