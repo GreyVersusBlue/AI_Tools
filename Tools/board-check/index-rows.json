@@ -1248,6 +1248,27 @@
      "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t072",
      "readme": "A five-stage plot-mountain diagram (exposition through resolution) alongside a characters/setting/conflict/theme summary, printable or projectable as one shared reference."
+    },
+    {
+     "d": "1352ms",
+     "href": "Tools/092-fluency-timing-sheet.html",
+     "tool": "fluency-timing-sheet",
+     "added": "2026-12-03",
+     "tags": "ela fluency oral reading timing wcpm words correct per minute accuracy passage running record printable",
+     "filterTags": "reading printable ela",
+     "per": "92",
+     "name": "Fluency Timing Sheet",
+     "pitch": "Pick one of twelve original grade 6 to 8 passages or paste your own, print a teacher copy with a running word count on every line, a student copy and a blank class record sheet, then work out words correct per minute and accuracy.",
+     "comment": "Counts every word so you don&rsquo;t have to.",
+     "chips": [
+      "reading",
+      "printable",
+      "ela"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: counts every word so you don&rsquo;t have to.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "readme": "One-minute oral reading fluency timings: twelve original passages (four each for grades 6, 7 and 8, narrative and informational, 200 to 219 words) or a pasted passage, laid out in lines of 8, 10 or 12 words with the running word count at the end of each line. Prints a teacher copy with a scoring box, a large-type student copy and a blank class record sheet (a row per student, a column per date, each cell split for WCPM and errors) through the print kit, each with a preview. A calculator takes the stopping point (typed or picked from a line end), the errors and the seconds and shows words correct per minute, accuracy and the formula in words. No norms or benchmark verdicts; no student's score is saved, only the passage and timing settings."
     }
    ]
   },
@@ -2100,6 +2121,7 @@
   "socratic-seminar-prep-organizer",
   "parent-communication-templates",
   "wiki-race",
-  "class-screen"
+  "class-screen",
+  "fluency-timing-sheet"
  ]
 }

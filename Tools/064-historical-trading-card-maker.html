@@ -64,6 +64,20 @@
     padding: .45rem .55rem; margin-bottom: .6rem;
   }
   textarea { resize: vertical; min-height: 4rem; }
+  label.check-label { display: flex; align-items: center; gap: .45rem; font-weight: 400; font-size: .88rem; margin-bottom: .6rem; }
+  label.check-label input { width: auto; margin: 0; }
+
+  /* The stats table (H08): a row per card, a column per stat label, built
+     into #printArea in place of the card sheet. Sized with min-height, so a
+     long value wraps and grows its row instead of being cut off. */
+  .stats-sheet { color: #000; font-size: 10pt; }
+  .stats-sheet h2 { font-size: 15pt; margin: 0 0 .05in; }
+  .stats-sheet .stats-sub { margin: 0 0 .15in; font-size: 9.5pt; }
+  .stats-sheet .stats-who { margin: 0 0 .15in; font-size: 10.5pt; }
+  .stats-sheet table { width: 100%; border-collapse: collapse; }
+  .stats-sheet th, .stats-sheet td { border: 1px solid #000; padding: .06in .08in; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  .stats-sheet thead th { background: #e8e8e8; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .stats-sheet.blank tbody th, .stats-sheet.blank tbody td { height: .5in; }
   .add-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
   @media (min-width: 1000px) { .add-grid { grid-template-columns: 1fr 1fr auto; } }
   @media (max-width: 999px) { .preview-col { grid-column: 1 / -1; } }
@@ -420,6 +434,16 @@
   </div>
 
   <div class="card">
+    <h2>Stats table</h2>
+    <p class="hint">One sheet comparing every card in this deck: a row for each card, a column for each stat. The blank version keeps the names and the stat labels and leaves the values empty, for students to fill in from their research.</p>
+    <label for="tableBlank" class="check-label"><input type="checkbox" id="tableBlank"> Blank values (students fill them in)</label>
+    <div style="display:flex; gap:.5rem; flex-wrap:wrap; align-items:center;">
+      <button type="button" class="secondary" id="previewTableBtn">Preview table</button>
+      <button type="button" class="secondary" id="printTableBtn">Print stats table</button>
+    </div>
+  </div>
+
+  <div class="card">
     <h2 id="formTitle">Add a card</h2>
     <div class="add-grid">
       <div>
@@ -447,9 +471,18 @@
         </select>
       </div>
       <div>
+        <label for="statTemplate">Stat template</label>
+        <select id="statTemplate">
+          <option value="">Fill the stats box with&hellip;</option>
+          <option value="country">Country</option>
+          <option value="person">Person</option>
+          <option value="civilization">Civilization</option>
+          <option value="element">Element</option>
+        </select>
         <label for="newStats">Stats, one per line: Label: Value</label>
         <textarea id="newStats" placeholder="Born: 1822&#10;Died: 1913&#10;Known for: Underground Railroad&#10;Courage: 9/10 &larr; becomes a stat bar"></textarea>
         <p class="stat-warn" id="statWarn" style="display:none;">&#9888; Those stats don't all fit &mdash; they'll be clipped on the printed card. Trim the list or remove the photo.</p>
+        <p class="hint">Put a number&rsquo;s unit in its label, not its value (&ldquo;Population (millions): 203&rdquo;), so the review game compares like with like.</p>
       </div>
       <div class="preview-col">
         <label id="previewLabel">Live preview</label>
@@ -582,7 +615,7 @@
    'deckSelect', 'newDeckBtn', 'renameDeckBtn', 'deleteDeckBtn',
    'rosterBtn', 'rosterOverlay', 'rosterText', 'rosterAddBtn', 'rosterCancelBtn', 'rosterClassSelect',
    'shareBtn', 'shareNote', 'photoNote',
-   'sampleDeckBtn', 'sampleSelect',
+   'sampleDeckBtn', 'sampleSelect', 'statTemplate', 'tableBlank', 'previewTableBtn', 'printTableBtn',
    'gmTeamCount', 'gmTeamNames', 'gmStartBtn', 'gmResumeBtn', 'gmSetupNote', 'gameOverlay', 'gmRound',
    'gmScores', 'gmCloseBtn', 'gmEndBtn', 'gmTeamALabel', 'gmTeamBLabel', 'gmCardA', 'gmCardB',
    'gmMid', 'gmFacts', 'gmPrimaryBtn', 'gmFactsToggle', 'gmHint'].forEach(function (id) {
@@ -1170,6 +1203,138 @@
           facts: ['To formally approve something so that it becomes official.',
             'Nine of the thirteen states had to ratify the Constitution before it took effect.',
             'Word family: ratification, ratified.'] }
+      ] },
+
+    /* Improvement list H08 (v638). Every number here is a plain number with
+       its unit in the label, so the review game never weighs "1.4 billion"
+       against "331 million". Sources and the year each figure is "as of"
+       are in HISTORY.md (AI-113). Rarity is one level per deck and there are
+       no stars: a sample deck should not rank countries or people. */
+    { label: 'Ancient civilizations — Antiquity theme', deck: 'Ancient civilizations sample deck', theme: 'parchment',
+      setName: 'Ancient Civilizations', cards: [
+        { name: 'Mesopotamia (Sumer)', rarity: 'epic', stars: 0, theme: null,
+          stats: [['Region', 'Tigris and Euphrates rivers (Iraq)'], ['Years it lasted (about)', '1500'], ['Began (years ago, about)', '5500'], ['Writing system', 'Cuneiform']],
+          facts: ['Sumerian cities such as Uruk and Ur grew up between the Tigris and Euphrates from about 3500 BCE.',
+            'Cuneiform was written by pressing a cut reed into wet clay tablets.',
+            'Our 60-minute hour and 360-degree circle go back to Mesopotamian counting in 60s.'] },
+        { name: 'Ancient Egypt', rarity: 'epic', stars: 0, theme: null,
+          stats: [['Region', 'Nile River (northeast Africa)'], ['Years it lasted (about)', '3000'], ['Began (years ago, about)', '5100'], ['Writing system', 'Hieroglyphs']],
+          facts: ['Pharaohs ruled for about 3,000 years, from about 3100 BCE to 30 BCE.',
+            'Hieroglyphs were carved on stone and written on papyrus.',
+            'The Great Pyramid of Giza was built for Khufu about 2560 BCE.'] },
+        { name: 'Indus Valley', rarity: 'epic', stars: 0, theme: null,
+          stats: [['Region', 'Indus River (Pakistan and northwest India)'], ['Years it lasted (about)', '2000'], ['Began (years ago, about)', '5300'], ['Writing system', 'Indus script']],
+          facts: ['Its largest cities, Harappa and Mohenjo-daro, had streets laid out in a grid and covered drains.',
+            'Traders used weights of standard sizes, so a measure meant the same thing from city to city.',
+            'No one has yet deciphered the Indus script.'] },
+        { name: 'Shang China', rarity: 'epic', stars: 0, theme: null,
+          stats: [['Region', 'Yellow River (northern China)'], ['Years it lasted (about)', '550'], ['Began (years ago, about)', '3600'], ['Writing system', 'Oracle-bone script']],
+          facts: ['The Shang ruled along the Yellow River from about 1600 BCE until the Zhou overthrew them in 1046 BCE.',
+            'Questions for the ancestors were carved on bones and turtle shells, the oldest known Chinese writing.',
+            'Shang workshops cast large bronze vessels for ceremonies.'] },
+        { name: 'Ancient Greece', rarity: 'epic', stars: 0, theme: null,
+          stats: [['Region', 'Greece and the Aegean Sea'], ['Years it lasted (about)', '650'], ['Began (years ago, about)', '2800'], ['Writing system', 'Greek alphabet']],
+          facts: ['The first recorded Olympic Games were held in 776 BCE.',
+            'Athens set up an early democracy about 508 BCE, in which male citizens voted on laws.',
+            'The Greeks borrowed the Phoenician letters and added vowels to them.'] },
+        { name: 'Ancient Rome', rarity: 'epic', stars: 0, theme: null,
+          stats: [['Region', 'Italy and the Mediterranean'], ['Years it lasted (about)', '1200'], ['Began (years ago, about)', '2800'], ['Writing system', 'Latin alphabet']],
+          facts: ['By tradition Rome was founded in 753 BCE; the western empire ended in 476 CE.',
+            'Rome was a republic before Augustus became its first emperor in 27 BCE.',
+            'Spanish, French, Italian, Portuguese and Romanian all grew out of Latin.'] },
+        { name: 'Maya', rarity: 'epic', stars: 0, theme: null,
+          stats: [['Region', 'Southern Mexico and Central America'], ['Years it lasted (about)', '2500'], ['Began (years ago, about)', '3000'], ['Writing system', 'Maya glyphs']],
+          facts: ['Maya cities such as Tikal were at their largest between about 250 and 900 CE.',
+            'Maya astronomers kept detailed calendars and wrote numbers with a symbol for zero.',
+            'Millions of Maya people still live in the region and speak Mayan languages today.'] }
+      ] },
+
+    { label: 'Countries of the world — Classic theme', deck: 'Countries sample deck', theme: 'classic',
+      setName: 'Countries (2023, rounded)', cards: [
+        { name: 'Brazil', rarity: 'rare', stars: 0, theme: null,
+          stats: [['Population (millions)', '203'], ['Area (thousand sq km)', '8516'], ['Capital', 'Brasília'], ['Continent', 'South America']],
+          facts: ['The largest country in South America, covering nearly half of the continent.',
+            'Most of the Amazon rainforest lies inside Brazil.',
+            'Its official language is Portuguese, from its years as a colony of Portugal.'] },
+        { name: 'Japan', rarity: 'rare', stars: 0, theme: null,
+          stats: [['Population (millions)', '124'], ['Area (thousand sq km)', '378'], ['Capital', 'Tokyo'], ['Continent', 'Asia']],
+          facts: ['An island country of four main islands and thousands of smaller ones.',
+            'Mount Fuji, its highest mountain, is a volcano 3,776 meters tall.',
+            'About three in ten people in Japan are 65 or older, one of the oldest populations in the world.'] },
+        { name: 'India', rarity: 'rare', stars: 0, theme: null,
+          stats: [['Population (millions)', '1429'], ['Area (thousand sq km)', '3287'], ['Capital', 'New Delhi'], ['Continent', 'Asia']],
+          facts: ['In 2023 it passed China to become the country with the most people.',
+            'India became independent from Britain in 1947.',
+            'Its constitution lists 22 official languages; Hindi and English are used by the national government.'] },
+        { name: 'Nigeria', rarity: 'rare', stars: 0, theme: null,
+          stats: [['Population (millions)', '224'], ['Area (thousand sq km)', '924'], ['Capital', 'Abuja'], ['Continent', 'Africa']],
+          facts: ['More people live in Nigeria than in any other country in Africa.',
+            'It is home to more than 250 ethnic groups; the largest are the Hausa, Yoruba and Igbo.',
+            'Nigeria became independent from Britain in 1960, and its capital moved from Lagos to Abuja in 1991.'] },
+        { name: 'Egypt', rarity: 'rare', stars: 0, theme: null,
+          stats: [['Population (millions)', '113'], ['Area (thousand sq km)', '1001'], ['Capital', 'Cairo'], ['Continent', 'Africa']],
+          facts: ['Most Egyptians live in the Nile valley and delta; most of the rest of the country is desert.',
+            'The Suez Canal, opened in 1869, links the Mediterranean Sea to the Red Sea.',
+            'Its Sinai Peninsula is in Asia, so Egypt reaches across two continents.'] },
+        { name: 'Mexico', rarity: 'rare', stars: 0, theme: null,
+          stats: [['Population (millions)', '128'], ['Area (thousand sq km)', '1964'], ['Capital', 'Mexico City'], ['Continent', 'North America']],
+          facts: ['More people speak Spanish in Mexico than in any other country.',
+            'Mexico won its independence from Spain in 1821.',
+            'Mexico City stands where the Aztec capital, Tenochtitlan, once stood.'] },
+        { name: 'Canada', rarity: 'rare', stars: 0, theme: null,
+          stats: [['Population (millions)', '40'], ['Area (thousand sq km)', '9985'], ['Capital', 'Ottawa'], ['Continent', 'North America']],
+          facts: ['The second-largest country by area, after Russia.',
+            'It has two official languages, English and French.',
+            'Canada has the longest coastline of any country in the world.'] },
+        { name: 'Australia', rarity: 'rare', stars: 0, theme: null,
+          stats: [['Population (millions)', '27'], ['Area (thousand sq km)', '7741'], ['Capital', 'Canberra'], ['Continent', 'Australia (Oceania)']],
+          facts: ['The only country that covers a whole continent.',
+            'Most Australians live near the coast, especially in the southeast.',
+            'The Great Barrier Reef, off its northeast coast, is the largest coral reef system in the world.'] }
+      ] },
+
+    { label: 'Civil rights leaders — Classic theme', deck: 'Civil rights leaders sample deck', theme: 'classic',
+      setName: 'Civil Rights Leaders', cards: [
+        { name: 'Rosa Parks', rarity: 'legendary', stars: 0, theme: null,
+          stats: [['Born', '1913'], ['Died', '2005'], ['Known for', 'Montgomery bus boycott'], ['Age at a landmark event', '42']],
+          facts: ['On December 1, 1955, at age 42, she refused to give up her seat on a Montgomery, Alabama, bus.',
+            'Her arrest started the Montgomery bus boycott, which lasted 381 days.',
+            'She was already the secretary of the Montgomery chapter of the NAACP.'] },
+        { name: 'Martin Luther King Jr.', rarity: 'legendary', stars: 0, theme: null,
+          stats: [['Born', '1929'], ['Died', '1968'], ['Known for', 'Nonviolent protest'], ['Age at a landmark event', '34']],
+          facts: ['He gave his “I Have a Dream” speech at the March on Washington on August 28, 1963, at age 34.',
+            'He led the Montgomery bus boycott when he was 26.',
+            'In 1964 he won the Nobel Peace Prize, the youngest winner up to that time.'] },
+        { name: 'Thurgood Marshall', rarity: 'legendary', stars: 0, theme: null,
+          stats: [['Born', '1908'], ['Died', '1993'], ['Known for', 'Brown v. Board of Education'], ['Age at a landmark event', '45']],
+          facts: ['As a lawyer for the NAACP he argued Brown v. Board of Education, decided in 1954, when he was 45.',
+            'The Court ruled that separate public schools for Black and white students were unconstitutional.',
+            'In 1967 he became the first African American justice of the U.S. Supreme Court.'] },
+        { name: 'Fannie Lou Hamer', rarity: 'legendary', stars: 0, theme: null,
+          stats: [['Born', '1917'], ['Died', '1977'], ['Known for', 'Voting rights'], ['Age at a landmark event', '44']],
+          facts: ['In 1962, at age 44, she tried to register to vote in Mississippi and lost her job for it.',
+            'She helped found the Mississippi Freedom Democratic Party in 1964.',
+            'Her speech to the 1964 Democratic National Convention was broadcast on national television.'] },
+        { name: 'John Lewis', rarity: 'legendary', stars: 0, theme: null,
+          stats: [['Born', '1940'], ['Died', '2020'], ['Known for', 'Selma march, Congress'], ['Age at a landmark event', '25']],
+          facts: ['At 25 he led marchers across the Edmund Pettus Bridge in Selma, Alabama, on March 7, 1965.',
+            'He was the youngest speaker at the 1963 March on Washington.',
+            'He represented Georgia in the U.S. House of Representatives from 1987 until 2020.'] },
+        { name: 'Ruby Bridges', rarity: 'legendary', stars: 0, theme: null,
+          stats: [['Born', '1954'], ['Known for', 'School integration'], ['Age at a landmark event', '6']],
+          facts: ['On November 14, 1960, at age 6, she became the first Black student at William Frantz Elementary in New Orleans.',
+            'Federal marshals walked her to school each day.',
+            'Her teacher, Barbara Henry, taught her alone in a classroom for that whole year.'] },
+        { name: 'Cesar Chavez', rarity: 'legendary', stars: 0, theme: null,
+          stats: [['Born', '1927'], ['Died', '1993'], ['Known for', 'Farmworkers’ rights'], ['Age at a landmark event', '35']],
+          facts: ['In 1962, at age 35, he co-founded the National Farm Workers Association with Dolores Huerta.',
+            'He helped lead the Delano grape strike and a nationwide boycott of grapes from 1965 to 1970.',
+            'He used nonviolent methods, including long fasts.'] },
+        { name: 'Dolores Huerta', rarity: 'legendary', stars: 0, theme: null,
+          stats: [['Born', '1930'], ['Known for', 'Farmworkers’ rights'], ['Age at a landmark event', '32']],
+          facts: ['In 1962, at age 32, she co-founded the National Farm Workers Association with Cesar Chavez.',
+            'She came up with the rallying cry “Sí, se puede” (“Yes, we can”).',
+            'She was awarded the Presidential Medal of Freedom in 2012.'] }
       ] }
   ];
 
@@ -1562,6 +1727,97 @@
   });
   window.addEventListener('beforeprint', function () { if (!sheetBuilt && entries.length) buildPrintArea(); });
   window.addEventListener('afterprint', function () { sheetBuilt = false; });
+
+  /* ---------- the stats table (improvement list H08) ----------
+     Every card's stats on one sheet: a row per card, a column per stat label
+     (the union over the deck, in the order the labels first appear, matched
+     case-insensitively as the review game matches them). "Blank values"
+     keeps the names and labels and empties every cell, for students to fill
+     in from research. It borrows #printArea; Print cards, its Preview and
+     Ctrl+P (beforeprint) build the card sheet again, so nothing is put back. */
+  function statColumns(list) {
+    var seen = {}, cols = [];
+    list.forEach(function (e) {
+      (e.stats || []).forEach(function (st) {
+        var label = String(st.label || '').trim();
+        if (!label || seen[label.toLowerCase()]) return;
+        seen[label.toLowerCase()] = true;
+        cols.push(label);
+      });
+    });
+    return cols;
+  }
+  function statOf(e, label) {
+    var key = label.toLowerCase();
+    var hit = (e.stats || []).filter(function (st) { return String(st.label || '').trim().toLowerCase() === key; })[0];
+    return hit ? String(hit.value || '') : '';
+  }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function buildStatsTable(blank) {
+    var cols = statColumns(entries);
+    var setName = (entries[0] && entries[0].meta && entries[0].meta.setName) || '';
+    var sheet = el('section', 'stats-sheet pk-page' + (blank ? ' blank' : ''));
+    sheet.appendChild(el('h2', null, (setName || deckName) + ': stats'));
+    sheet.appendChild(el('p', 'stats-sub', entries.length + ' card' + (entries.length === 1 ? '' : 's') +
+      (blank ? '. Fill in each value from your research.' : '.')));
+    if (blank) sheet.appendChild(el('p', 'stats-who', 'Name ____________________________   Date ______________'));
+    var table = el('table');
+    var head = el('tr');
+    head.appendChild(el('th', null, 'Card')).setAttribute('scope', 'col');
+    cols.forEach(function (c) { head.appendChild(el('th', null, c)).setAttribute('scope', 'col'); });
+    table.appendChild(el('thead')).appendChild(head);
+    var body = table.appendChild(el('tbody'));
+    entries.forEach(function (e) {
+      var row = body.appendChild(el('tr', 'stats-row pk-keep'));
+      row.appendChild(el('th', null, e.name || 'Untitled')).setAttribute('scope', 'row');
+      cols.forEach(function (c) {
+        var v = blank ? '' : statOf(e, c);
+        row.appendChild(el('td', null, blank ? '' : (v || '—')));
+      });
+    });
+    sheet.appendChild(table);
+    els.printArea.textContent = '';
+    els.printArea.appendChild(sheet);
+  }
+  function printTable() {
+    if (!entries.length) { alert('Add at least one card first.'); return; }
+    buildStatsTable(els.tableBlank.checked);
+    sheetBuilt = true;
+    window.print();
+  }
+  els.printTableBtn.addEventListener('click', printTable);
+  els.previewTableBtn.addEventListener('click', function () {
+    if (!entries.length) { alert('Add at least one card first.'); return; }
+    buildStatsTable(els.tableBlank.checked);
+    PrintKit.preview({ trigger: els.previewTableBtn, onPrint: printTable });
+  });
+
+  /* ---------- stat templates (H08) ----------
+     Fills the stats box with the labels a kind of card needs, units in the
+     label so every value can be a plain number. An empty box is filled at
+     once; one with text in it is replaced only after asking. */
+  var STAT_TEMPLATES = {
+    country: ['Population (millions)', 'Area (thousand sq km)', 'Capital', 'Continent'],
+    person: ['Born', 'Died', 'Known for', 'Age at a landmark event'],
+    civilization: ['Region', 'Years it lasted (about)', 'Began (years ago, about)', 'Writing system'],
+    element: ['Symbol', 'Atomic number', 'Melting point (°C)', 'Group']
+  };
+  els.statTemplate.addEventListener('change', function () {
+    var key = els.statTemplate.value;
+    var labels = STAT_TEMPLATES[key];
+    els.statTemplate.value = '';
+    if (!labels) return;
+    if (els.newStats.value.trim() &&
+        !window.confirm('Replace the stats in the box with the ' + key + ' template?')) return;
+    els.newStats.value = labels.map(function (l) { return l + ': '; }).join('\n');
+    els.newStats.dispatchEvent(new Event('input', { bubbles: true }));
+    els.newStats.focus();
+  });
 
   /** Resolves once every <img> under `root` has loaded or failed, so a gone
       photo can never hang the print. A stored photo is an object URL, which
