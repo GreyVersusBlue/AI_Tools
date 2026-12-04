@@ -22,11 +22,15 @@
 //   The arithmetic is right. Each cell is parsed back into a whole-number ratio
 //   (BigInt, never a float) and checked against an oracle written here: the
 //   fraction is in lowest terms, a mixed number has a whole part and a proper
-//   remainder, an improper one has a numerator past its denominator, the decimal
-//   is the value to three places rounded half up (so repeating decimals, and a
-//   tie like 1 1/16, come out one way), and the percent is that same decimal
-//   times 100. A minus sign is on all three cells or none. Known rows are
-//   pinned to literals as well, so a wrong oracle cannot agree with a wrong page.
+//   remainder, an improper one has a numerator past its denominator, and the
+//   decimal and the percent are the value's exact digits by long division
+//   (BigInt), with the repeating block under a bar (read off the page's
+//   span.rep and written here as "0.[3]"), or, for a block longer than six
+//   digits (17ths and 19ths), "≈" and the value to three places rounded half
+//   up, the percent being that same decimal times 100. Before AI-114 every
+//   cell was the three-place rounding. A minus sign is on all three cells or
+//   none. Known rows are pinned to literals as well, so a wrong oracle cannot
+//   agree with a wrong page.
 //
 //   The options do what they say. Negatives on: at least one negative row on
 //   every sheet, about half over many; off: none. "Both kinds": both a mixed
@@ -92,6 +96,32 @@ const trim = (s) => (s.includes('.') ? s.replace(/0+$/, '').replace(/\.$/, '') :
 const decimalFromT = (t) => trim((t / 1000n).toString() + '.' + (t % 1000n).toString().padStart(3, '0'));
 const percentFromT = (t) => trim((t / 10n).toString() + '.' + (t % 10n).toString()) + '%';
 
+// num * scale / den, exactly: whole part, then digits until the remainder ends or comes round again
+function exactDigits(num, den, scale) {
+  const n = num * scale;
+  const seenAt = new Map();
+  const out = [];
+  let r = n % den;
+  while (r !== 0n && !seenAt.has(r)) {
+    seenAt.set(r, out.length);
+    out.push(((r * 10n) / den).toString());
+    r = (r * 10n) % den;
+  }
+  const cut = r === 0n ? out.length : seenAt.get(r);
+  return { whole: (n / den).toString(), lead: out.slice(0, cut).join(''), cycle: out.slice(cut).join('') };
+}
+// what a cell must read, in the notation cellNotation() gives: "0.[3]", "14.[285714]%", "≈0.059"
+function expectCell(num, den, neg, scale) {
+  const sign = neg ? '-' : '';
+  const pct = scale === 100n ? '%' : '';
+  const x = exactDigits(num, den, scale);
+  if (x.cycle.length > 6) {
+    const t = thousandths(num, den);
+    return '\u2248' + sign + (scale === 100n ? percentFromT(t) : decimalFromT(t));
+  }
+  return sign + x.whole + (x.lead || x.cycle ? '.' + x.lead : '') + (x.cycle ? '[' + x.cycle + ']' : '') + pct;
+}
+
 /** Everything wrong with one row, as a list of sentences. */
 function rowProblems(cells, { difficulty, range, negatives }) {
   const [f, d, p] = cells;
@@ -116,10 +146,9 @@ function rowProblems(cells, { difficulty, range, negatives }) {
     if (range === 'mixed' && fr.kind !== 'mixed') bad.push(`${f}: ${fr.kind} on a mixed sheet`);
   }
   if (!negatives && fr.neg) bad.push(`${f}: negative with negatives off`);
-  const sign = fr.neg ? '-' : '';
-  const t = thousandths(fr.num, fr.den);
-  if (d !== sign + decimalFromT(t)) bad.push(`${f}: decimal ${d}, want ${sign + decimalFromT(t)}`);
-  if (p !== sign + percentFromT(t)) bad.push(`${f}: percent ${p}, want ${sign + percentFromT(t)}`);
+  const wantD = expectCell(fr.num, fr.den, fr.neg, 1n), wantP = expectCell(fr.num, fr.den, fr.neg, 100n);
+  if (d !== wantD) bad.push(`${f}: decimal ${d}, want ${wantD}`);
+  if (p !== wantP) bad.push(`${f}: percent ${p}, want ${wantP}`);
   return bad;
 }
 
@@ -139,8 +168,15 @@ const browser = await launch();
 const page = await prepPage(browser, BASE, { width: 1100, height: 900 });
 await page.goto(URL_PAGE, { waitUntil: 'domcontentloaded' });
 
+// text: textContent (what the golden file holds); n: the cell in this suite's notation, the
+// barred digits in [brackets] and the screen-reader-only words left out
 const keyRows = () => page.evaluate(() => [...document.querySelectorAll('#keyTable tr')].slice(1)
-  .map((tr) => [...tr.children].slice(1).map((c) => ({ text: c.textContent, cls: c.className }))));
+  .map((tr) => [...tr.children].slice(1).map((c) => {
+    const k = c.cloneNode(true);
+    k.querySelectorAll('.sr-only').forEach((x) => x.remove());
+    k.querySelectorAll('.rep').forEach((x) => { x.textContent = '[' + x.textContent + ']'; });
+    return { text: c.textContent, cls: c.className, n: k.textContent };
+  })));
 async function load(settings) {
   await page.evaluate((s) => localStorage.setItem('fdp_settings_v1', JSON.stringify(s)), settings);
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -194,14 +230,14 @@ for (const difficulty of ['easy', 'medium', 'hard']) {
         const kinds = new Set();
         let neg = 0;
         for (const r of rows) {
-          const cells = r.map((c) => c.text);
+          const cells = r.map((c) => c.n);
           rowTotal++;
           const bad = rowProblems(cells, { difficulty, range, negatives });
           bad.forEach((b) => sheetProblems.push(`${tag}: ${b}`));
           givenProblems(r).forEach((b) => sheetProblems.push(`${tag}: ${b}`));
           const fr = parseFraction(cells[0]);
           if (fr) { kinds.add(fr.kind); if (fr.neg) neg++; }
-          if (!cells.every((c) => c.startsWith('-') === cells[0].startsWith('-'))) sheetProblems.push(`${tag}: a minus sign on only some of ${cells}`);
+          if (!cells.every((c) => c.replace(/^\u2248/, '').startsWith('-') === cells[0].startsWith('-'))) sheetProblems.push(`${tag}: a minus sign on only some of ${cells}`);
           if (r.filter((c) => c.cls === 'given').length !== 1) sheetProblems.push(`${tag}: not exactly one given cell in ${cells}`);
           seen.set(cells[0], [cells[1], cells[2]]);
         }
@@ -219,19 +255,21 @@ eq(sheetProblems.slice(0, 5), [], `${rowTotal} rows over ${sheetCount} sheets al
 {
   // pin the oracle itself: a repeating decimal, a tie, a percent over 100 and below 0
   const EXPECT = {
-    '7/3': ['2.333', '233.3%'], '5/3': ['1.667', '166.7%'], '9/8': ['1.125', '112.5%'],
-    '1 1/2': ['1.5', '150%'], '3 1/6': ['3.167', '316.7%'], '2 5/7': ['2.714', '271.4%'],
-    '1 1/16': ['1.063', '106.3%'], '3 2/3': ['3.667', '366.7%'], '5/4': ['1.25', '125%'],
-    '-7/3': ['-2.333', '-233.3%'], '-1 1/2': ['-1.5', '-150%'], '-2 1/3': ['-2.333', '-233.3%'],
-    '-1 1/16': ['-1.063', '-106.3%'], '-3/4': ['-0.75', '-75%'], '-1/3': ['-0.333', '-33.3%'],
-    '-5/4': ['-1.25', '-125%'], '-4 1/2': ['-4.5', '-450%']
+    // (until AI-114 these were three-place roundings: 7/3 was 2.333 and 233.3%, 1 1/16 was 1.063)
+    '7/3': ['2.[3]', '233.[3]%'], '5/3': ['1.[6]', '166.[6]%'], '9/8': ['1.125', '112.5%'],
+    '1 1/2': ['1.5', '150%'], '3 1/6': ['3.1[6]', '316.[6]%'], '2 5/7': ['2.[714285]', '271.[428571]%'],
+    '1 1/16': ['1.0625', '106.25%'], '3 2/3': ['3.[6]', '366.[6]%'], '5/4': ['1.25', '125%'],
+    '-7/3': ['-2.[3]', '-233.[3]%'], '-1 1/2': ['-1.5', '-150%'], '-2 1/3': ['-2.[3]', '-233.[3]%'],
+    '-1 1/16': ['-1.0625', '-106.25%'], '-3/4': ['-0.75', '-75%'], '-1/3': ['-0.[3]', '-33.[3]%'],
+    '-5/4': ['-1.25', '-125%'], '-4 1/2': ['-4.5', '-450%'],
+    '1/17': ['\u22480.059', '\u22485.9%'], '-1/19': ['\u2248-0.053', '\u2248-5.3%'], '2 1/17': ['\u22482.059', '\u2248205.9%']
   };
   // look for the ones the draw has not shown yet, on sheets that can make them
   const missing = () => Object.keys(EXPECT).filter((k) => !seen.has(k));
   for (let seed = 500; missing().length && seed < 500 + 260; seed++) {
     for (const [range, negatives] of [['both', true], ['improper', true], ['mixed', true], ['proper', true]]) {
       const rows = await load(base({ range, negatives, seed, rowCount: 30 }));
-      rows.forEach((r) => seen.set(r[0].text, [r[1].text, r[2].text]));
+      rows.forEach((r) => seen.set(r[0].n, [r[1].n, r[2].n]));
     }
   }
   const found = Object.keys(EXPECT).filter((k) => seen.has(k));
@@ -296,7 +334,7 @@ eq(sheetProblems.slice(0, 5), [], `${rowTotal} rows over ${sheetCount} sheets al
   eq(ws.length, 30, 'thirty worksheet rows');
   const givenSame = ws.every((r, i) => r.every((c, j) => (c.cls === 'given' ? key[i][j].cls === 'given' && key[i][j].text === c.text : key[i][j].cls === 'answer' && c.text.trim() === '')));
   ok(givenSame, 'every given cell on the worksheet is the key\'s, and every blank is an answer there');
-  eq(key.flatMap((r) => rowProblems(r.map((c) => c.text), { difficulty: 'hard', range: 'both', negatives: true })), [], 'the answer key\'s rows are all arithmetically right');
+  eq(key.flatMap((r) => rowProblems(r.map((c) => c.n), { difficulty: 'hard', range: 'both', negatives: true })), [], 'the answer key\'s rows are all arithmetically right');
   await page.click('.tab-btn[data-view="key"]');
   await page.click('#printKeyBtn');
   const printed = await page.evaluate(() => ({
