@@ -10844,6 +10844,12 @@ work, and don't promote one without Devon saying so.
   it is a PNG data URL under the cap. No new key. `test:number-talks-sketch` (port 8643).
   Not done: drawing on the projector stage, a drawing in a share link or a backup beyond the
   library's existing key, and any check on paper.
+- ~~Grade 6–8 strings~~ — **done 2026-12-04 (v660, AI-133, improvement list M09)**. Six
+  categories after the old nine (unit rates, percent change, comparing fractions, exponents
+  and roots, mental equations, distributive property), five strings each with a teaching note,
+  in `Tools/number-talks-board/nt-grade68.js`; a prompt may carry `answers` parallel to `exprs`
+  for what the evaluator cannot read (shown as "expression → answer"). `test:number-talks-grade68`
+  (port 8822). "Generate strings from a strategy" below is still open.
 - **Turn-and-talk timer** built into the reveal flow (P7 — the timer exists).
 - **A "wait time" pause** between reveal and discussion, since the routine
   depends on silent think time.
@@ -11038,8 +11044,10 @@ as the student improves.
   tools that don't know about each other.
 - **Reusable across the year.** Roles, question banks, and reading schedules
   saved as reusable templates rather than rebuilt per book.
-- **Meeting-day board.** Project today's circles, roles, chapter target, and a
-  discussion timer — the shape this tool takes on the actual day.
+- **Meeting-day board.** A discussion timer beside today's circles on the
+  projector — the shape this tool takes on the actual day. (Today's circles,
+  roles and checkpoint go fullscreen since AI-131, v659; the timer is what is
+  left.)
 
 #### Moonshot / North Star
 
