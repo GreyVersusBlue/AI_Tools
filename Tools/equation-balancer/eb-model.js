@@ -281,7 +281,7 @@
     { id: 'ammonia', name: 'Making ammonia', words: 'nitrogen + hydrogen → ammonia', text: 'N2 + H2 -> NH3', answer: [1, 3, 2] },
     { id: 'salt', name: 'Sodium and chlorine', words: 'sodium + chlorine → sodium chloride (table salt)', text: 'Na + Cl2 -> NaCl', answer: [2, 1, 2] },
     { id: 'magnesium', name: 'Magnesium burning', words: 'magnesium + oxygen → magnesium oxide', text: 'Mg + O2 -> MgO', answer: [2, 1, 2] },
-    { id: 'rust', name: 'Rusting', words: 'iron + oxygen → iron(III) oxide (rust)', text: 'Fe + O2 -> Fe2O3', answer: [4, 3, 2] },
+    { id: 'rust', name: 'Rusting', words: 'iron + oxygen → iron(III) oxide (the main part of rust; real rusting also needs water)', text: 'Fe + O2 -> Fe2O3', answer: [4, 3, 2] },
     { id: 'aluminum', name: 'Aluminum and oxygen', words: 'aluminum + oxygen → aluminum oxide', text: 'Al + O2 -> Al2O3', answer: [4, 3, 2] },
     { id: 'methane', name: 'Methane burning', words: 'methane + oxygen → carbon dioxide + water', text: 'CH4 + O2 -> CO2 + H2O', answer: [1, 2, 1, 2] },
     { id: 'propane', name: 'Propane burning', words: 'propane + oxygen → carbon dioxide + water', text: 'C3H8 + O2 -> CO2 + H2O', answer: [1, 5, 3, 4] },
@@ -292,7 +292,7 @@
     { id: 'limestone', name: 'Limestone and acid', words: 'calcium carbonate (limestone) + hydrochloric acid → calcium chloride + water + carbon dioxide', text: 'CaCO3 + HCl -> CaCl2 + H2O + CO2', answer: [1, 2, 1, 1, 1] },
     { id: 'slakedlime', name: 'Slaked lime and acid', words: 'calcium hydroxide (slaked lime) + hydrochloric acid → calcium chloride + water', text: 'Ca(OH)2 + HCl -> CaCl2 + H2O', answer: [1, 2, 1, 2] },
     { id: 'peroxide', name: 'Hydrogen peroxide breaking down', words: 'hydrogen peroxide → water + oxygen', text: 'H2O2 -> H2O + O2', answer: [2, 2, 1] },
-    { id: 'chlorate', name: 'Potassium chlorate breaking down', words: 'potassium chlorate → potassium chloride + oxygen', text: 'KClO3 -> KCl + O2', answer: [2, 2, 3] }
+    { id: 'chlorate', name: 'Potassium chlorate breaking down', words: 'potassium chlorate → potassium chloride + oxygen (when heated)', text: 'KClO3 -> KCl + O2', answer: [2, 2, 3] }
   ];
   function starter(id) {
     for (var i = 0; i < STARTERS.length; i++) if (STARTERS[i].id === id) return STARTERS[i];

@@ -1830,6 +1830,17 @@
       share: { param: 'sim' },
     },
     {
+      slug: 'equation-balancer',
+      title: 'Chemical Equation Balancer',
+      file: 'Tools/106-chemical-equation-balancer.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The starter or
+         the typed equation, the coefficients and the hint toggle travel in a
+         ?sim= link or a file. No settings key. */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
       slug: 'characterization-organizer',
       title: 'Characterization Organizer',
       file: 'Tools/105-characterization-organizer.html',
