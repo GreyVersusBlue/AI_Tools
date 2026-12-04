@@ -9,6 +9,26 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-133 M09 (selector line code): 024 Number Talks, 30 strings for grades 6–8 (improvement list rank 41, 2026-12-04, `CACHE_VERSION` v658, no decision numbers)
+
+**What shipped.** `Tools/number-talks-board/nt-grade68.js` (`NtGrade68 = { CATEGORIES, PROMPTS }`, a plain script loaded after `sketch.js`) holds six categories, five strings each, every string with a teaching note: `unit-rate`, `percent-change`, `compare-fractions`, `exponents-roots`, `mental-equations`, `distributive`. 024 appends them after its own nine at load, so those nine and their order are untouched (stored history and the library name categories by key). A prompt may carry `answers`, parallel to `exprs`: a non-empty string is shown under "Show answer (teacher only)", an empty one leaves that line to `computeAnswer()`, which was not changed. The answer is threaded through `pool()`, `nextPrompt()` and `setCurrent(…, answers)` into `current.answers`; one helper, `answerFor(i)`, feeds both the answer row and the printed session record's answers. Custom prompts and "My bank" carry none and behave as before.
+
+**Checked before building.** The spec's "Where things stand" held: `CATEGORIES` and `PROMPTS` inline (9 keys, l.521-618), the draw and `setCurrent` as described, `computeAnswer` taking only arithmetic and `N% of M`, saved settings validating the category against `CATEGORIES` (so it now accepts the new keys). One thing the spec did not name: the printed session record also called `computeAnswer` directly, so it got `answerFor` too.
+
+**Calls made.**
+- *A typed answer reads "expression → answer"*, not "= answer": "x + 5 = 12 = 7" would be false. The equation answers are written "x = 7" for the same reason (the spec's table has "7"); the suite holds the "x = …" text.
+- *"—" in the spec's table is an empty string*, so a ratio's given line ("6 apples cost $3") shows no answer rather than "→ —".
+- *Percent-change (c)*: the strings have no dollar sign, so the first two lines are left to the evaluator (4, 10) and the third is typed "30", not "$4 / $10 / $30".
+- *One commit*, not the spec's split after three categories: all six were done in one sitting.
+
+**Content check.** A second model (Sonnet) recomputed all 30 strings' answers and read every note: 30 OK, 0 errors. Three of its four wording suggestions were applied (the better-buy note, which said the bigger package is not automatically better on an example where it is; the discount note now says to treat 40 as a price; "crosses zero" became "the right side is negative"). Every answer was also recomputed by hand, and the suite recomputes each evaluator-read one with its own evaluator.
+
+**Tests.** `npm run test:number-talks-grade68` (port 8822, 448 checks): the data file alone (6 x 5, shapes, no entity, every answer against the suite's own table), then the page: 15 categories with the old nine first in order, five draws per new category giving its five distinct strings, each answer row's exact text, the spec's four spot checks, "All categories" drawing old and new, a custom prompt unchanged, axe. Turning `answerFor`'s typed branch off failed 26 checks. `test:number-talks` and `test:number-talks-sketch` unchanged and green.
+
+**Not verified:** paper (the session record's typed answers were not printed); a projector; a screen reader; a mathematics teacher's read of the notes.
+
+---
+
 ## AI-130 E21 (selector line code): new tool 105, Characterization Organizer (improvement list rank 40, 2026-12-04, `CACHE_VERSION` v657, no decision numbers; built as v655, moved above AI-127 and AI-128 at the merge)
 
 **What it is.** `Tools/105-characterization-organizer.html` with `Tools/characterization-organizer/chz-model.js` (`ChzModel`, pure: the five STEAL rows and their questions, `normalize`, `isEmpty`, `toggleTrait`, the sample) and `chz-traits.js` (`ChzTraits`: 60 traits `{ word, meaning, tone }`, 20 positive, 20 negative, 20 mixed). Up to six characters on ARIA tabs (arrow keys, Home, End); per character a STEAL chart (Speech, Thoughts, Effect on others, Actions, Looks), traits clicked in from the bank (pressed buttons; click again or the chip to take off; an own trait typed in; at most 12), and a change tracker (rows of chapters, what changed, a quote and a page, at most 12) between "At the start" and "By the end". Named saves (select, New, rename by the name box, Delete), a `?character=` share link (an arrival is saved under a free name, never over one), the SampleData bar with an invented character, and a Present overlay on `stage.js` that shows one character at a time (Previous, Next, the arrow keys, F, Esc), dark in both themes like 072's. Prints through the kit, portrait Letter, each with a Preview: the blank STEAL chart (one page: look-for question, evidence, what it shows, three trait lines), the filled charts (a page per character) and this character's tracker (its rows, or eight empty ones). Ctrl+P with no button prints the filled charts. No markup sink: everything reaches the page through `textContent` or a form value.

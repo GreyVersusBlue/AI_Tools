@@ -10844,6 +10844,12 @@ work, and don't promote one without Devon saying so.
   it is a PNG data URL under the cap. No new key. `test:number-talks-sketch` (port 8643).
   Not done: drawing on the projector stage, a drawing in a share link or a backup beyond the
   library's existing key, and any check on paper.
+- ~~Grade 6–8 strings~~ — **done 2026-12-04 (v658, AI-133, improvement list M09)**. Six
+  categories after the old nine (unit rates, percent change, comparing fractions, exponents
+  and roots, mental equations, distributive property), five strings each with a teaching note,
+  in `Tools/number-talks-board/nt-grade68.js`; a prompt may carry `answers` parallel to `exprs`
+  for what the evaluator cannot read (shown as "expression → answer"). `test:number-talks-grade68`
+  (port 8822). "Generate strings from a strategy" below is still open.
 - **Turn-and-talk timer** built into the reveal flow (P7 — the timer exists).
 - **A "wait time" pause** between reveal and discussion, since the routine
   depends on silent think time.
