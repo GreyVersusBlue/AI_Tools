@@ -1526,6 +1526,17 @@
       ],
     },
     {
+      slug: 'civilization-comparison-chart',
+      title: 'Civilization Comparison Chart',
+      file: 'Tools/096-civilization-comparison-chart.html',
+      category: 'social-studies',
+      /* The teacher's choices only: which civilizations, which view, which
+         category and which print. The chart's content is built in. */
+      keys: [
+        { k: 'ccc:settings' },
+      ],
+    },
+    {
       slug: 'wiki-race',
       title: 'Wiki Race',
       file: 'Tools/086-wiki-race.html',
@@ -1738,6 +1749,29 @@
          passage is not stored either. */
       keys: [
         { k: 'ft_settings_v1' },
+      ],
+    },
+    {
+      slug: 'cycle-stepper',
+      title: 'Cycle Stepper',
+      file: 'Tools/095-cycle-stepper.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The cycle, the
+         step and the label settings travel in a ?sim= link or a file. */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
+      slug: 'primary-secondary-sort',
+      title: 'Primary vs Secondary Source Sort',
+      file: 'Tools/094-primary-secondary-sort.html',
+      category: 'social-studies',
+      /* Settings only: the topic filter, whether the "it depends" cards are
+         in, and the shuffle number. The sources are a fixed file
+         (pss-bank.js) and the class's answers on the projector are never
+         stored. */
+      keys: [
+        { k: 'pss_settings_v1' },
       ],
     },
     {

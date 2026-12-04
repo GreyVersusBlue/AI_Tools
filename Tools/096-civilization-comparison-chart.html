@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Civilization Comparison Chart</title>
+<meta name="description" content="Compare seven ancient civilizations across the six GRAPES categories: geography, religion, achievements, politics, economics and social structure. Show the filled chart, a blank one for students, or one category at a time on the projector, and print three to seven civilizations on landscape pages, blank or filled.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/096-civilization-comparison-chart.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/096-civilization-comparison-chart.html">
+<meta property="og:title" content="Civilization Comparison Chart — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Compare seven ancient civilizations across the six GRAPES categories: geography, religion, achievements, politics, economics and social structure. Show the filled chart, a blank one for students, or one category at a time on the projector, and print three to seven civilizations on landscape pages, blank or filled.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Civilization Comparison Chart — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Compare seven ancient civilizations across the six GRAPES categories: geography, religion, achievements, politics, economics and social structure. Show the filled chart, a blank one for students, or one category at a time on the projector, and print three to seven civilizations on landscape pages, blank or filled.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M4 7h24v18H4zM4 13h24M4 19h24M10 7v18M16 7v18M22 7v18' fill='none' stroke='%231f3550' stroke-width='2'/%3E%3C/svg%3E">
+<!-- 096 Civilization Comparison Chart (H21, AI-119, 2026-12-03).
+
+     The six GRAPES categories (geography, religion, achievements, politics,
+     economics, social structure) down the side, seven ancient civilizations
+     across. The 42 cells are Tools/civilization-comparison-chart/ccc-data.js
+     (a second model checked every date, place and claim); the settings, the
+     page split and the word count are ccc-model.js. This page wires them to
+     the screen and to paper.
+
+     Three views: the filled key (a table in a region that scrolls from the
+     keyboard), the blank chart students fill in, and one category at a time
+     for the projector, one civilization revealed per click. The teacher picks
+     three to seven civilizations; the pick, the view and the print choice are
+     the one stored key, ccc:settings. Nothing about a student is stored and
+     nothing a teacher types reaches the page: every cell goes in through
+     textContent, and there is no markup sink in this file. No share link.
+
+     Prints go through the kit into #printArea (a direct child of <body>,
+     print-area.css on paper, `pk-paper` for a white sheet in either theme),
+     landscape Letter: up to four civilizations to a page, so 3 or 4 print on
+     one page and 5 to 7 on two, each page with the category column. The Print
+     button has a Preview button in front of it; Ctrl+P presses neither, so the
+     chart is built on beforeprint unless a button has just built it. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="civilization-comparison-chart/ccc-data.js"></script>
+<script src="civilization-comparison-chart/ccc-model.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1500px; margin: 0 auto; }
+  .app-header .sub { color: var(--muted); font-size: .9rem; margin: 0; max-width: 56em; }
+  label { font-weight: 600; font-size: .84rem; }
+  .hint { color: var(--muted); font-size: .82rem; margin: .2rem 0 .6rem; }
+  select {
+    font-family: inherit; font-size: .95rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .42rem .55rem;
+  }
+  button {
+    font-family: inherit; font-size: .88rem; font-weight: 600; cursor: pointer;
+    border-radius: 6px; padding: .5rem .9rem; border: 1px solid var(--accent);
+    background: var(--accent); color: var(--accent-ink);
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); color: var(--ink); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .status-note { font-size: .85rem; color: var(--accent-2); min-height: 1.2em; margin: .4rem 0 0; }
+  .status-note.error { color: var(--err); }
+  fieldset.choice { border: 0; padding: 0; margin: 0 0 .6rem; }
+  fieldset.choice legend { font-weight: 700; font-size: .9rem; padding: 0; margin-bottom: .35rem; }
+  label.check, label.radio { display: inline-flex; align-items: center; gap: .35rem; font-weight: 400; font-size: .92rem; margin: 0 1.1rem .3rem 0; }
+  .controls { display: grid; grid-template-columns: 3fr 2fr; gap: .6rem 1.6rem; }
+  @media (max-width: 900px) { .controls { grid-template-columns: 1fr; } }
+
+  /* ---- the screen chart ---- */
+  .chart-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .chart-scroll:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  table.chart { border-collapse: collapse; width: 100%; min-width: 760px; font-size: .95rem; }
+  table.chart caption { text-align: left; font-weight: 700; padding: .55rem .7rem; }
+  table.chart th, table.chart td { border: 1px solid var(--line); padding: .5rem .6rem; vertical-align: top; text-align: left; }
+  table.chart thead th { background: var(--card-2); }
+  table.chart thead th .dates { display: block; font-weight: 400; font-size: .8rem; color: var(--muted); }
+  table.chart tbody th { background: var(--card-2); width: 11rem; }
+  table.chart tbody th .prompt { display: block; font-weight: 400; font-size: .8rem; color: var(--muted); }
+  table.chart.blank td { height: 5.5rem; }
+
+  /* ---- one category at a time ---- */
+  .cat-head { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; justify-content: space-between; margin-bottom: .8rem; }
+  .cat-title { font-size: 1.6rem; margin: 0; }
+  .cat-title .prompt { display: block; font-size: 1rem; font-weight: 400; color: var(--muted); }
+  .cat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .8rem; list-style: none; padding: 0; margin: 0; }
+  .cat-card { border: 1px solid var(--line-strong); border-radius: 10px; padding: .8rem 1rem; background: var(--card); min-height: 11rem; display: flex; flex-direction: column; gap: .5rem; }
+  .cat-card h3 { margin: 0; font-size: 1.15rem; }
+  .cat-card h3 .dates { display: block; font-size: .8rem; font-weight: 400; color: var(--muted); }
+  .cat-card .cell { margin: 0; font-size: 1.15rem; line-height: 1.4; }
+  .cat-card button { align-self: flex-start; }
+
+  /* ---- the printed chart (on paper, or in the preview) ---- */
+  .ccc-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .ccc-sheet h3 { font-family: Georgia, "Times New Roman", serif; font-size: 15pt; margin: 0 0 2pt; }
+  .ccc-sheet .ccc-meta { font-size: 9.5pt; margin: 0 0 5pt; }
+  .ccc-sheet table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  .ccc-sheet th, .ccc-sheet td { border: .8pt solid #000; padding: 3pt 5pt; vertical-align: top; text-align: left; }
+  .ccc-sheet thead th { font-size: 10pt; background: #eee; }
+  .ccc-sheet thead th .ccc-dates { display: block; font-weight: 400; font-size: 8pt; }
+  .ccc-sheet tbody th { font-size: 10pt; background: #eee; width: 17%; }
+  .ccc-sheet tbody th .ccc-prompt { display: block; font-weight: 400; font-style: italic; font-size: 7.5pt; margin-top: 2pt; }
+  .ccc-sheet td { font-size: 9pt; line-height: 1.3; height: 1.02in; }
+  .ccc-sheet tr { break-inside: avoid; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Civilization Comparison Chart</h1>
+      <p class="sub">Seven ancient civilizations side by side across GRAPES: geography, religion, achievements, politics, economics and social structure. Show the filled key, a blank chart for students, or one category at a time, and print the civilizations you are teaching.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="controls">
+      <fieldset class="choice" id="civPick">
+        <legend>Civilizations (pick 3 to 7)</legend>
+        <div id="civBoxes"></div>
+        <div class="btnrow"><button type="button" class="secondary" id="allBtn">All seven</button></div>
+      </fieldset>
+      <fieldset class="choice">
+        <legend>View</legend>
+        <label class="radio"><input type="radio" name="view" id="viewFilled" value="filled"> Filled key</label>
+        <label class="radio"><input type="radio" name="view" id="viewBlank" value="blank"> Blank for students</label>
+        <label class="radio"><input type="radio" name="view" id="viewCategory" value="category"> One category at a time</label>
+      </fieldset>
+    </div>
+    <p class="status-note" id="note" aria-live="polite"></p>
+  </div>
+
+  <div class="card" id="tableCard">
+    <div class="chart-scroll" id="chartScroll" tabindex="0" role="region" aria-labelledby="chartCaption"></div>
+    <p class="hint">Each cell is one sentence written for seventh grade. Dates marked "about" are estimates historians still discuss.</p>
+  </div>
+
+  <div class="card" id="categoryCard" hidden>
+    <div class="cat-head">
+      <div>
+        <label for="catSelect">Category</label><br>
+        <select id="catSelect"></select>
+      </div>
+      <div class="btnrow">
+        <button type="button" id="revealBtn">Reveal next</button>
+        <button type="button" class="secondary" id="hideBtn">Hide all</button>
+      </div>
+    </div>
+    <h2 class="cat-title" id="catTitle"></h2>
+    <ul class="cat-cards" id="catCards"></ul>
+    <p class="status-note" id="catNote" aria-live="polite"></p>
+  </div>
+
+  <div class="card">
+    <h2>Print</h2>
+    <fieldset class="choice">
+      <legend>What to print</legend>
+      <label class="radio"><input type="radio" name="print" id="printBlankRadio" value="blank"> Blank for students</label>
+      <label class="radio"><input type="radio" name="print" id="printFilledRadio" value="filled"> Filled key</label>
+    </fieldset>
+    <div class="btnrow">
+      <button type="button" class="secondary" id="previewBtn">Preview pages</button>
+      <button type="button" id="printBtn">Print</button>
+    </div>
+    <p class="hint" id="printHint"></p>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'ccc:settings';
+  var D = CccData, M = CccModel;
+  var els = {};
+  ['civBoxes', 'allBtn', 'viewFilled', 'viewBlank', 'viewCategory', 'note', 'tableCard', 'chartScroll',
+   'categoryCard', 'catSelect', 'revealBtn', 'hideBtn', 'catTitle', 'catCards', 'catNote',
+   'printBlankRadio', 'printFilledRadio', 'previewBtn', 'printBtn', 'printHint', 'printArea'
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function setNote(text, isError) {
+    els.note.textContent = text || '';
+    els.note.className = 'status-note' + (isError ? ' error' : '');
+  }
+
+  /* ---------- settings: the one key ---------- */
+  var st;
+  try { st = M.normalize(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { st = M.defaults(); }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { setNote('Could not save your choices: this browser\'s storage may be full or blocked.', true); }
+  }
+  function picked() { return st.civs.map(M.civ); }
+  function category() { for (var i = 0; i < D.CATEGORIES.length; i++) if (D.CATEGORIES[i].key === st.category) return D.CATEGORIES[i]; return D.CATEGORIES[0]; }
+
+  /* ---------- the pick ---------- */
+  var boxes = {};
+  D.CIVILIZATIONS.forEach(function (c) {
+    var lab = el('label', 'check');
+    var cb = el('input'); cb.type = 'checkbox'; cb.id = 'civ-' + c.key; cb.value = c.key;
+    cb.addEventListener('change', function () {
+      var next = M.toggle(st.civs, c.key, cb.checked);
+      if (!next) { cb.checked = !cb.checked; setNote('Keep at least ' + M.MIN + ' civilizations on the chart.', true); return; }
+      st.civs = next; save(); setNote(''); render();
+    });
+    boxes[c.key] = cb;
+    lab.appendChild(cb); lab.appendChild(document.createTextNode(c.name));
+    els.civBoxes.appendChild(lab);
+  });
+  els.allBtn.addEventListener('click', function () { st.civs = M.ALL.slice(); save(); setNote(''); render(); });
+
+  /* ---------- the screen table (filled or blank) ---------- */
+  function headCell(tag, c, datesCls) {
+    var th = el(tag);
+    th.appendChild(document.createTextNode(c.name));
+    th.appendChild(el('span', datesCls, c.dates));
+    return th;
+  }
+  function catCell(tag, cat, promptCls) {
+    var th = el(tag);
+    th.appendChild(document.createTextNode(cat.label));
+    th.appendChild(el('span', promptCls, cat.prompt));
+    return th;
+  }
+  function screenTable(filled) {
+    var civs = picked();
+    var t = el('table', 'chart' + (filled ? '' : ' blank'));
+    var cap = el('caption', '', filled ? 'GRAPES chart: filled key' : 'GRAPES chart: blank for students');
+    cap.id = 'chartCaption';
+    t.appendChild(cap);
+    var hr = el('tr');
+    var corner = el('th', '', 'Category'); corner.scope = 'col'; hr.appendChild(corner);
+    civs.forEach(function (c) { var th = headCell('th', c, 'dates'); th.scope = 'col'; hr.appendChild(th); });
+    var thead = el('thead'); thead.appendChild(hr); t.appendChild(thead);
+    var tb = el('tbody');
+    D.CATEGORIES.forEach(function (cat) {
+      var tr = el('tr');
+      var th = catCell('th', cat, 'prompt'); th.scope = 'row'; tr.appendChild(th);
+      civs.forEach(function (c) { tr.appendChild(el('td', '', filled ? c.cells[cat.key] : '')); });
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    els.chartScroll.textContent = '';
+    els.chartScroll.appendChild(t);
+  }
+
+  /* ---------- one category at a time ---------- */
+  D.CATEGORIES.forEach(function (cat) { els.catSelect.appendChild(new Option(cat.label, cat.key)); });
+  var shown = {};
+  function renderCategory() {
+    var cat = category(), civs = picked();
+    els.catSelect.value = cat.key;
+    els.catTitle.textContent = '';
+    els.catTitle.appendChild(document.createTextNode(cat.label));
+    els.catTitle.appendChild(el('span', 'prompt', cat.prompt));
+    els.catCards.textContent = '';
+    civs.forEach(function (c) {
+      var li = el('li', 'cat-card');
+      li.appendChild(headCell('h3', c, 'dates'));
+      if (shown[c.key]) {
+        li.appendChild(el('p', 'cell', c.cells[cat.key]));
+      } else {
+        var b = el('button', 'secondary', 'Reveal ' + c.name); b.type = 'button';
+        b.addEventListener('click', function () { reveal(c.key, true); });
+        li.appendChild(b);
+      }
+      els.catCards.appendChild(li);
+    });
+    var left = civs.filter(function (c) { return !shown[c.key]; }).length;
+    els.revealBtn.disabled = left === 0;
+    els.hideBtn.disabled = left === civs.length;
+  }
+  function reveal(key, focusNext) {
+    shown[key] = true;
+    renderCategory();
+    var c = M.civ(key);
+    els.catNote.textContent = c.name + ': ' + c.cells[category().key];
+    if (focusNext) {
+      var next = els.catCards.querySelector('button');
+      (next || els.hideBtn).focus();
+    }
+  }
+  els.revealBtn.addEventListener('click', function () {
+    var next = picked().filter(function (c) { return !shown[c.key]; })[0];
+    if (next) reveal(next.key, false);
+    if (els.revealBtn.disabled) els.hideBtn.focus();
+  });
+  els.hideBtn.addEventListener('click', function () {
+    shown = {}; els.catNote.textContent = 'All hidden.'; renderCategory(); els.revealBtn.focus();
+  });
+  els.catSelect.addEventListener('change', function () {
+    st.category = els.catSelect.value; save(); shown = {}; els.catNote.textContent = ''; renderCategory();
+  });
+
+  /* ---------- views ---------- */
+  var VIEW_RADIO = { filled: els.viewFilled, blank: els.viewBlank, category: els.viewCategory };
+  Object.keys(VIEW_RADIO).forEach(function (v) {
+    VIEW_RADIO[v].addEventListener('change', function () { if (VIEW_RADIO[v].checked) { st.view = v; save(); render(); } });
+  });
+  var PRINT_RADIO = { blank: els.printBlankRadio, filled: els.printFilledRadio };
+  Object.keys(PRINT_RADIO).forEach(function (v) {
+    PRINT_RADIO[v].addEventListener('change', function () { if (PRINT_RADIO[v].checked) { st.print = v; save(); printHint(); } });
+  });
+
+  function printHint() {
+    var n = st.civs.length, p = M.pages(st.civs).length;
+    els.printHint.textContent = n + ' civilizations print on ' + (p === 1 ? 'one landscape page' : p + ' landscape pages') +
+      ' (up to ' + M.PER_PAGE + ' fit on a page), ' + (st.print === 'filled' ? 'filled in as the key.' : 'blank for students to fill in.');
+  }
+
+  function render() {
+    M.ALL.forEach(function (k) { boxes[k].checked = st.civs.indexOf(k) !== -1; });
+    VIEW_RADIO[st.view].checked = true;
+    PRINT_RADIO[st.print].checked = true;
+    var cat = st.view === 'category';
+    els.tableCard.hidden = cat;
+    els.categoryCard.hidden = !cat;
+    if (cat) renderCategory(); else screenTable(st.view === 'filled');
+    printHint();
+  }
+
+  /* ---------- the printed chart ---------- */
+  PrintKit.setPage({ paper: 'letter', orientation: 'landscape', margin: '0.4in' });
+  var built = false;
+
+  function sheet(civs, filled, n, of) {
+    var box = el('div', 'ccc-sheet');
+    box.appendChild(el('h3', '', 'Comparing ancient civilizations: GRAPES' + (filled ? ' (key)' : '') + (of > 1 ? ', page ' + n + ' of ' + of : '')));
+    box.appendChild(el('p', 'ccc-meta', filled
+      ? 'Geography, Religion, Achievements, Politics, Economics, Social structure. Dates marked "about" are estimates.'
+      : 'Name ______________________________   Date ____________   Fill in each box with one or two facts in your own words.'));
+    var t = el('table');
+    var hr = el('tr');
+    var corner = el('th', '', 'Category'); corner.scope = 'col'; hr.appendChild(corner);
+    civs.forEach(function (c) { var th = headCell('th', c, 'ccc-dates'); th.scope = 'col'; hr.appendChild(th); });
+    var thead = el('thead'); thead.appendChild(hr); t.appendChild(thead);
+    var tb = el('tbody');
+    D.CATEGORIES.forEach(function (cat) {
+      var tr = el('tr');
+      var th = catCell('th', cat, 'ccc-prompt'); th.scope = 'row'; tr.appendChild(th);
+      civs.forEach(function (c) { tr.appendChild(el('td', '', filled ? c.cells[cat.key] : '')); });
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    box.appendChild(t);
+    return box;
+  }
+
+  function build() {
+    built = true;
+    var pages = M.pages(st.civs), filled = st.print === 'filled';
+    PrintKit.renderSet(els.printArea, function (s) { return sheet(pages[s.n - 1], filled, s.n, pages.length); },
+      { mode: 'blank', count: pages.length, sheet: 'page', header: false, footer: false });
+    return true;
+  }
+  function printSheet() { if (build()) window.print(); }
+  els.printBtn.addEventListener('click', printSheet);
+  els.previewBtn.addEventListener('click', function () {
+    if (build()) PrintKit.preview({ trigger: els.previewBtn, onPrint: printSheet });
+  });
+  window.addEventListener('beforeprint', function () { if (!built) build(); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  render();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>
