@@ -11038,8 +11038,10 @@ as the student improves.
   tools that don't know about each other.
 - **Reusable across the year.** Roles, question banks, and reading schedules
   saved as reusable templates rather than rebuilt per book.
-- **Meeting-day board.** Project today's circles, roles, chapter target, and a
-  discussion timer — the shape this tool takes on the actual day.
+- **Meeting-day board.** A discussion timer beside today's circles on the
+  projector — the shape this tool takes on the actual day. (Today's circles,
+  roles and checkpoint go fullscreen since AI-131, v659; the timer is what is
+  left.)
 
 #### Moonshot / North Star
 
