@@ -124,6 +124,10 @@
   .pn-sheet .sim-sheet-data { font-size: 10pt; }
   .pn-sheet .sim-sheet-data td, .pn-sheet .sim-sheet-data th { padding: 0.02in 0.06in; }
   .pn-sheet .pn-strip td { height: 0.2in; }
+  /* Thirteen controls on one row at 1920 in any font the board has: under
+     DejaVu Sans (CI's, and many Linux boards') the kit's 0.9rem side padding
+     wrapped Print sheet to a second row. */
+  #bar .sim-btn { padding-left: .6rem; padding-right: .6rem; }
 </style>
 </head>
 <body>
@@ -229,7 +233,7 @@
     { id: 'test',    label: 'Test cross Rr × rr',            set: 'shape', p1: 'Rr',   p2: 'rr' },
     { id: 'pure',    label: 'Pure parents RR × rr',          set: 'shape', p1: 'RR',   p2: 'rr' },
     { id: 'di',      label: 'Dihybrid RrYy × RrYy',          set: 'two',   p1: 'RrYy', p2: 'RrYy' },
-    { id: 'di-test', label: 'Dihybrid test cross RrYy × rryy', set: 'two', p1: 'RrYy', p2: 'rryy' },
+    { id: 'di-test', label: 'Test cross RrYy × rryy',        set: 'two', p1: 'RrYy', p2: 'rryy' },
     { id: 'snap-rw', label: 'Snapdragon red × white',        set: 'snap',  p1: 'RR',   p2: 'rr' },
     { id: 'snap-pp', label: 'Snapdragon pink × pink',        set: 'snap',  p1: 'Rr',   p2: 'Rr' }
   ];
