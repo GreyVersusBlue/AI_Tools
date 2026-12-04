@@ -592,6 +592,8 @@
     "Tools/sim-kit/test/sim-kit.test.mjs",
     "Tools/sim-kit/test/smoke-controls.mjs",
     "Tools/sim-kit/test/smoke-sim-kit.mjs",
+    "Tools/class-jobs-chart/test/core.test.mjs",
+    "Tools/class-jobs-chart/test/smoke-class-jobs.mjs",
     "Tools/fluency-timing-sheet/test/ft-core.test.mjs",
     "Tools/fluency-timing-sheet/test/smoke-fluency.mjs",
     "Tools/source-corroboration-matrix/test/scm-model.test.mjs",
