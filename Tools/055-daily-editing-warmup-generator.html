@@ -32,6 +32,7 @@
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/paste-table.js"></script>
+<script src="../_shared/stage.js"></script>
 <script src="daily-editing-warmup-generator/deg-import.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -95,6 +96,23 @@
   .display-cat { display: none; font-style: italic; }
   .display-cat.shown { display: block; }
   .display-nav { display: flex; gap: .8rem; justify-content: center; margin-top: 1rem; }
+
+  /* On stage (_shared/stage.js, G06): the display tab fills the projector,
+     the sentence is as big as the room needs, and Shuffle steps aside. The
+     Fullscreen button stays in the row above the card, inside the stage. */
+  #stage-display.is-fullscreen {
+    width: 100vw; height: 100vh; margin: 0; padding: 1.5rem 2.5rem 2rem;
+    background: var(--paper); overflow: auto;
+    display: flex; flex-direction: column;
+  }
+  #stage-display.is-fullscreen .display-tools { justify-content: flex-end; }
+  #stage-display.is-fullscreen #shuffleBtn { display: none; }
+  #stage-display.is-fullscreen .display-card { flex: 1; padding: 2rem 3rem; gap: 2rem; }
+  #stage-display.is-fullscreen .display-num { font-size: 1.4rem; }
+  #stage-display.is-fullscreen .display-broken,
+  #stage-display.is-fullscreen .display-fixed { font-size: clamp(2.2rem, 4.4vw, 4.4rem); line-height: 1.3; }
+  #stage-display.is-fullscreen .hint { font-size: 1.4rem; }
+  #stage-display.is-fullscreen .display-nav button { font-size: 1.3rem; padding: .7rem 1.4rem; }
 
   .bank-row { display: flex; align-items: center; gap: .5rem; padding: .4rem 0; border-bottom: 1px dashed var(--line); font-size: .87rem; }
   .bank-row:last-child { border-bottom: none; }
@@ -165,8 +183,9 @@
   </div>
 
   <div class="stage active" id="stage-display">
-    <div class="btnrow" style="margin-bottom:1rem;">
+    <div class="btnrow display-tools" style="margin-bottom:1rem;">
       <button class="secondary small" id="shuffleBtn">Shuffle order</button>
+      <button type="button" class="secondary small" id="fullscreenBtn" title="Fullscreen (F). Arrow keys step, Space reveals.">Fullscreen</button>
     </div>
     <div class="display-card">
       <div class="display-num" id="displayNum"></div>
@@ -298,7 +317,7 @@
   ].map(function (row, i) { return { broken: row[0], fixed: row[1], category: row[2], custom: false, id: 'b' + i }; });
 
   var els = {};
-  ['displayNum', 'displayBroken', 'displayFixed', 'displayCat', 'prevBtn', 'revealBtn', 'nextBtn', 'shuffleBtn',
+  ['displayNum', 'displayBroken', 'displayFixed', 'displayCat', 'prevBtn', 'revealBtn', 'nextBtn', 'shuffleBtn', 'fullscreenBtn',
    'sheetCount', 'buildSheetBtn', 'printBtn', 'sheetProblems', 'sheetKey', 'categoryFilter',
    'newBroken', 'newFixed', 'newCategory', 'addSentenceBtn', 'bankCount', 'bankList',
    'shareBtn', 'shareNote', 'bulkText', 'bulkCategory', 'bulkCheckBtn', 'bulkPreview', 'bulkSummary', 'bulkSkipped',
@@ -590,6 +609,22 @@
         document.getElementById('stage-' + s).classList.toggle('active', s === stage);
       });
     });
+  });
+
+  /* ---------- fullscreen for the projector display: _shared/stage.js (G06) --
+     The display tab is the stage; its own Prev / Reveal / Next are inside it,
+     and so is the button. F (and, while on stage, the arrows and Space) work
+     only while that tab is the one showing. */
+  Stage.mount(document.getElementById('stage-display'), {
+    button: els.fullscreenBtn,
+    labels: { enter: 'Fullscreen', exit: 'Exit fullscreen' },
+    hotkeysWhenActive: true,
+    hotkeys: {
+      ArrowRight: function (e) { e.preventDefault(); els.nextBtn.click(); },
+      ArrowLeft: function (e) { e.preventDefault(); els.prevBtn.click(); },
+      ' ': function (e) { e.preventDefault(); els.revealBtn.click(); }
+    },
+    enabled: function () { return document.getElementById('stage-display').classList.contains('active'); }
   });
 
   /* ---------- share your own sentences: _shared/share.js (Path 6 P3) -------

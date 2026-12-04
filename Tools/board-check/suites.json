@@ -609,12 +609,16 @@
     "Tools/factor-trees-charts/test/smoke-factor-charts.mjs",
     "Tools/cycle-stepper/test/cy-data.test.mjs",
     "Tools/cycle-stepper/test/smoke-cycle-stepper.mjs",
+    "Tools/moon-phases/test/mp-model.test.mjs",
+    "Tools/moon-phases/test/smoke-moon-phases.mjs",
     "Tools/primary-secondary-sort/test/pss-bank.test.mjs",
     "Tools/primary-secondary-sort/test/smoke-sort.mjs",
     "Tools/pythagorean-explorer/test/pt-core.test.mjs",
     "Tools/pythagorean-explorer/test/smoke-pythagorean.mjs",
     "Tools/punnett/test/pn-model.test.mjs",
-    "Tools/punnett/test/smoke-punnett.mjs"
+    "Tools/punnett/test/smoke-punnett.mjs",
+    "Tools/cell-explorer/test/ce-data.test.mjs",
+    "Tools/cell-explorer/test/smoke-cell-explorer.mjs"
   ],
   "expectedFailures": []
 }

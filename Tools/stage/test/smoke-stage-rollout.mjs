@@ -1,7 +1,8 @@
 // smoke-stage-rollout.mjs — the tools that adopted _shared/stage.js after 024:
 // 021, 023 and 025 (Path 5 P2's remaining "known copies"), and 001 and 004
 // (Path 5 P3's stage rollout — the last two pages on the site that were still
-// hand-rolling requestFullscreen).
+// hand-rolling requestFullscreen), and since G06 part (a) 055, 038 and 057,
+// three pages that had no fullscreen at all.
 //
 //   node Tools/stage/test/smoke-stage-rollout.mjs      (or: npm run test:stage)
 //
@@ -63,7 +64,7 @@ const eq = (a, b, label) => ok(a === b, `${label} (got ${JSON.stringify(a)}, wan
 const server = await serve(PORT);
 const browser = await launch();
 
-console.log('Stage rollout — 001, 004, 017, 021, 023, 025, 030 and 064 on _shared/stage.js');
+console.log('Stage rollout — 001, 004, 017, 021, 023, 025, 030, 038, 055, 057 and 064 on _shared/stage.js');
 
 /** The state every one of these checks reads, for a given stage + button. */
 const readState = (page, stageSel, btnSel) => page.evaluate(({ stageSel, btnSel }) => {
@@ -355,6 +356,113 @@ await driveStage(browser, {
   btn: '#fullscreenBtn',
   hudded: false,
 });
+
+/* ── 055 — Daily Editing Warm-Up, the Projector display tab (G06) ─────────
+   The tab panel is the stage; its button sits in the row above the card,
+   inside the panel, so nothing has to be moved in. */
+await driveStage(browser, {
+  label: '055 display',
+  url: BASE + '/Tools/055-daily-editing-warmup-generator.html',
+  stage: '#stage-display',
+  stageName: 'stage-display',
+  btn: '#fullscreenBtn',
+  hudded: false,
+});
+
+/* ── 038 — Data Chart Builder, the preview card (G06) ────────────────────
+   The sample data is loaded first, so the stage holds a drawn chart and its
+   statistics, the state a teacher projects. */
+await driveStage(browser, {
+  label: '038 preview',
+  url: BASE + '/Tools/038-data-chart-builder.html',
+  stage: '#previewCard',
+  stageName: 'previewCard',
+  btn: '#fullscreenBtn',
+  hudded: false,
+  prep: async page => {
+    await page.click('.sample-bar button:has-text("Load sample data")');
+    await settle(page, 400);
+  },
+});
+
+/* ── 057 — Dichotomous Key Builder, the Tree view (G06) ──────────────────
+   The starter key every empty install shows is enough for a tree. */
+await driveStage(browser, {
+  label: '057 tree',
+  url: BASE + '/Tools/057-dichotomous-key-builder.html',
+  stage: '#treeCard',
+  stageName: 'treeCard',
+  btn: '#treeFullscreenBtn',
+  hudded: false,
+});
+
+/* ── 055's keys: arrows and Space only on stage, F only on its tab ─────── */
+{
+  const page = await prepPage(browser, BASE, { width: 1280, height: 900 });
+  await page.goto(BASE + '/Tools/055-daily-editing-warmup-generator.html', { waitUntil: 'networkidle' });
+  await settle(page, 300);
+  const num = () => page.evaluate(() => document.getElementById('displayNum').textContent);
+  const fs = () => page.evaluate(() => document.fullscreenElement ? document.fullscreenElement.id : null);
+  const shown = () => page.evaluate(() => document.getElementById('displayFixed').classList.contains('shown'));
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
+  const first = await num();
+  await page.keyboard.press('ArrowRight');
+  await settle(page, 150);
+  eq(await num(), first, '055: off stage, ArrowRight is the page\'s own (it does not step the sentence)');
+
+  await page.click('.tab-btn[data-stage="bank"]');
+  await settle(page, 200);
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
+  await page.keyboard.press('f');
+  await settle(page, 300);
+  eq(await fs(), null, '055: on the Sentence bank tab, F is just a letter');
+
+  await page.click('.tab-btn[data-stage="display"]');
+  await settle(page, 200);
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
+  await page.keyboard.press('f');
+  await settle(page, 400);
+  eq(await fs(), 'stage-display', '055: on the display tab, F puts the display on stage');
+  await page.keyboard.press('ArrowRight');
+  await settle(page, 150);
+  ok(/^Sentence 2 of \d+$/.test(await num()), `055: on stage, ArrowRight steps to the next sentence (${await num()})`);
+  await page.keyboard.press('ArrowLeft');
+  await settle(page, 150);
+  eq(await num(), first, '055: and ArrowLeft steps back');
+  ok(!(await shown()), '055: the correction is hidden before Space');
+  await page.focus('#fullscreenBtn');  // where focus is after a teacher clicks it
+  await page.keyboard.press(' ');
+  await settle(page, 150);
+  ok(await shown(), '055: Space reveals the correction');
+  eq(await fs(), 'stage-display', '055: and Space did not press the focused Fullscreen button (still on stage)');
+  await page.keyboard.press('f');
+  await settle(page, 300);
+  eq(await fs(), null, '055: F leaves');
+  await page.close();
+}
+
+/* ── 057: F typed into the key's title is a letter; a closed tree opens ─── */
+{
+  const page = await prepPage(browser, BASE, { width: 1280, height: 900 });
+  await page.goto(BASE + '/Tools/057-dichotomous-key-builder.html', { waitUntil: 'networkidle' });
+  await settle(page, 300);
+  await page.focus('#keyTitle');
+  await page.keyboard.press('f');
+  await settle(page, 300);
+  eq(await page.evaluate(() => document.fullscreenElement ? document.fullscreenElement.id : null),
+     null, '057: F typed into the title box is a letter, not a hotkey');
+  ok((await page.evaluate(() => document.getElementById('keyTitle').value)).endsWith('f'),
+     '057: and the letter reached the box');
+  await page.evaluate(() => { document.getElementById('treeCard').open = false; document.activeElement.blur(); });
+  await page.keyboard.press('f');
+  await settle(page, 400);
+  eq(await page.evaluate(() => document.fullscreenElement ? document.fullscreenElement.id : null),
+     'treeCard', '057: F puts a closed tree view on stage');
+  ok(await page.evaluate(() => document.getElementById('treeCard').open), '057: and opens it, so the tree is what the room sees');
+  await page.keyboard.press('f');
+  await settle(page, 300);
+  await page.close();
+}
 
 /* ── the two-stage gate: F belongs to the stage whose tab (or overlay) is up ─ */
 {
