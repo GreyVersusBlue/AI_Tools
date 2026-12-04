@@ -1,5 +1,6 @@
 // smoke-periods.mjs — 087 Class Screen's Path 22 P3 in a real browser:
-// starter screens, linking a screen to a bell period, "Follow the bell", and
+// starter screens, linking a screen to a bell period, "Follow the bell", opening
+// on a period's screen from ?period= (010's Open Class Screen, G13), and
 // exporting a screen (with its picture) to a file and importing it back.
 //
 //   node Tools/class-screen/test/smoke-periods.mjs
@@ -111,6 +112,18 @@ await page.uncheck('#followBell');
 await page.selectOption('#screenSelect', first.id);
 await page.clock.runFor(60 * 60 * 1000);
 eq((await st()).current, first.id, 'with follow off, bells change nothing');
+
+// ── ?period= from 010's Open Class Screen (G13) ──────────────────────
+await page.goto(URL_PAGE + '?period=p2');
+await settle(page, 300);
+eq((await st()).current, group.id, '?period= opens the screen linked to that period, follow off');
+await page.selectOption('#screenSelect', first.id);
+await page.goto(URL_PAGE + '?period=p9');
+await settle(page, 300);
+eq((await st()).current, first.id, 'an unknown ?period= leaves the board as it was');
+ok(!JSON.stringify(await st()).includes('p9'), 'and the id is not stored');
+await page.goto(URL_PAGE);
+await settle(page, 300);
 
 // ── More menu ────────────────────────────────────────────────────────
 await page.click('#moreMenu summary');
