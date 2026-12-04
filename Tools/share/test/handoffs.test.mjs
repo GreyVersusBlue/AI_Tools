@@ -55,6 +55,26 @@ function make({ noRegistry = false, withBracket = false } = {}) {
   return win;
 }
 
+/* A sim page (095, 102, 103, 104) receives through SimKit.state(opts), which
+   hands Share.receive() its own receiver inside _shared/sim-kit.js, so the
+   page's source never says Share.receive(. It receives when it builds the
+   state and calls .receive() on it; the parameter is opts.param, which the
+   kit defaults to 'sim'. Returns a match-shaped [whole, param], or null. */
+function simReceiver(html) {
+  const at = html.indexOf('SimKit.state(');
+  if (at === -1 || !/\.receive\(\s*\)/.test(html)) return null;
+  /* The call's own text, by bracket depth, so a param: elsewhere on the page is not read. */
+  let depth = 0, end = at + 'SimKit.state'.length;
+  for (; end < html.length; end++) {
+    const c = html[end];
+    if (c === '(' || c === '{' || c === '[') depth++;
+    else if (c === ')' || c === '}' || c === ']') { depth--; if (depth === 0) break; }
+  }
+  const call = html.slice(at, end + 1);
+  const named = call.match(/\bparam\s*:\s*'([a-z]+)'/);
+  return [call, named ? named[1] : 'sim'];
+}
+
 /* ── 1. the registry's share.param matches every receiving page ──────────── */
 console.log('handoffs — the registry cannot drift from the pages');
 {
@@ -70,10 +90,12 @@ console.log('handoffs — the registry cannot drift from the pages');
     if (!row) continue;
     /* 064, P1's own adopter, consumes the parameter through StateLink.getParam
        directly; every later adopter goes through Share.receive(). */
-    const receives = html.indexOf('Share.receive(') !== -1 || html.indexOf('StateLink.getParam(SHARE_PARAM)') !== -1;
+    const sim = simReceiver(html);
+    const receives = html.indexOf('Share.receive(') !== -1 || html.indexOf('StateLink.getParam(SHARE_PARAM)') !== -1 || !!sim;
     /* The parameter the page reads, off its own source: a SHARE_PARAM
-       constant, or the literal in its Share.receive({ param }) call (007). */
-    const m = html.match(/SHARE_PARAM\s*=\s*'([a-z]+)'/) || html.match(/Share\.receive\(\{\s*param\s*:\s*'([a-z]+)'/);
+       constant, the literal in its Share.receive({ param }) call (007), or
+       the one its SimKit.state() call names ('sim' when it names none). */
+    const m = html.match(/SHARE_PARAM\s*=\s*'([a-z]+)'/) || html.match(/Share\.receive\(\{\s*param\s*:\s*'([a-z]+)'/) || sim;
     if (receives) {
       receivers++;
       ok(m, `${file.slice(0, 3)}: a page that consumes a share parameter names its parameter in a way this suite can read`);
