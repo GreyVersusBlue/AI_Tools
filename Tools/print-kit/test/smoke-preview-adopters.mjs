@@ -55,6 +55,7 @@
 //   Tools/092-fluency-timing-sheet.html
 //   Tools/093-source-corroboration-matrix.html
 //   Tools/096-civilization-comparison-chart.html
+//   Tools/099-function-machine.html
 //
 // Exits 1 on any failure.
 
@@ -693,6 +694,23 @@ const TOOLS = [
       { name: 'all seven, filled', settings: { civs: ['sumer', 'egypt', 'indus', 'china', 'greece', 'rome', 'maya'], print: 'filled' }, pages: [2] },
     ],
   },
+  {
+    // 099 (AI-122): portrait Letter; the worksheet, and the answer key on a second page when ticked. The table is never
+    // stored, so each state feeds its inputs through the page's own box.
+    n: '099', file: '099-function-machine.html', piece: '.fm-sheet tbody tr', paper: LETTER,
+    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: '' }],
+    store: s => [['fmach:settings', JSON.stringify({ level: s.level, key: s.key })]],
+    after: async (page, s) => {
+      await page.fill('#seedInput', '4'); await page.dispatchEvent('#seedInput', 'change');
+      for (const x of s.xs) { await page.fill('#xInput', String(x)); await page.press('#xInput', 'Enter'); }
+    },
+    states: [
+      { name: 'four rows, level 2, with the key', level: 2, key: true, xs: [0, 1, 2, 5], pages: [2] },
+      { name: 'four rows, level 2, no key', level: 2, key: false, xs: [0, 1, 2, 5], pages: [1] },
+      { name: 'ten rows, level 3, with the key', level: 3, key: true, xs: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], pages: [2] },
+      { name: 'one row, level 4, with the key', level: 4, key: true, xs: [4], pages: [2] },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -762,7 +780,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093 and 096 (PrintKit.preview)');
+console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096 and 099 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

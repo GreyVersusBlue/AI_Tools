@@ -1026,6 +1026,17 @@
       ],
     },
     {
+      slug: 'function-machine',
+      title: 'Function Machine',
+      file: 'Tools/099-function-machine.html',
+      category: 'math',
+      /* The level and whether to print the answer key, nothing else: the
+         rule and the table are never stored. */
+      keys: [
+        { k: 'fmach:settings' },
+      ],
+    },
+    {
       slug: 'vocab-flashcard-generator',
       title: 'Vocabulary Flashcard & Word Wall Generator',
       file: 'Tools/040-vocab-flashcard-generator.html',

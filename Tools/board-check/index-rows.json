@@ -1050,6 +1050,28 @@
      "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t061",
      "readme": "Randomized conversion rows across three difficulty tiers, one form given and the other two left blank, with a matching answer key."
+    },
+    {
+     "d": null,
+     "href": "Tools/099-function-machine.html",
+     "tool": "function-machine",
+     "added": "2026-12-03",
+     "tags": "math function machine input output table rule guess the rule pattern linear equation graph plot squares algebra in and out box projector printable worksheet key",
+     "filterTags": "projector printable math",
+     "per": "99",
+     "name": "Function Machine",
+     "pitch": "A machine with a hidden rule for the projector. Feed it numbers, watch the outputs fill an input and output table, let the class guess, then reveal the rule and show the graph. Four levels from one-step rules to squares, and a function-table worksheet with an answer key to print.",
+     "comment": "Keeps its rule to itself until asked.",
+     "chips": [
+      "projector",
+      "printable",
+      "math"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: keeps its rule to itself until asked.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t012",
+     "readme": "A machine with a hidden rule, for the projector: feed it numbers (typed, or offered by Suggest an input), and each output drops into an input and output table of up to ten rows. Reveal the rule writes it on the machine; Show the graph plots the table's points on a plane scaled to them, with the rule's line or curve once it is revealed. Four levels (one step; two steps; squares; divide then add, with inputs that keep the outputs whole), each rule from a level and a rule number, so the same rule can come back for another class. Fullscreen, with Enter feeding the next input. Prints a function-table worksheet (the inputs filled, the outputs blank) and an answer key page with the outputs, the rule and the graph, through the print kit with a preview. Stores only the level and the key choice. Works offline."
     }
    ]
   },
@@ -2157,6 +2179,7 @@
   "virtual-manipulatives-board",
   "math-find-the-mistake-generator",
   "fraction-decimal-percent-drill-generator",
+  "function-machine",
   "book-tasting-menu-generator",
   "grammar-mad-libs-generator",
   "plot-diagram-builder",
