@@ -140,11 +140,12 @@ console.log('Command Center — agenda in the strip, Open Class Screen, Home scr
   eq((await st()).current, linked.id, 'link: 087 opens on the screen linked to the period');
   eq(await page.inputValue('#screenSelect'), linked.id, 'link: and its screen list shows it');
   await page.selectOption('#screenSelect', first.id);
-  await settle(page, 300);
+  await settle(page, 400);
+  const beforeUnknown = JSON.stringify(await st());
   await page.goto(CLASS_SCREEN + '?period=nope', { waitUntil: 'networkidle' });
   await settle(page, 300);
   eq((await st()).current, first.id, 'link: an unknown period id changes nothing');
-  ok(!JSON.stringify(await st()).includes('nope'), 'link: and is not stored');
+  eq(JSON.stringify(await st()), beforeUnknown, 'link: and stores nothing');
 }
 
 // ── Home screen layout ───────────────────────────────────────────────

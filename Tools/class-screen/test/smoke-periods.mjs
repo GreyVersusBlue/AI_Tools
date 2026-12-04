@@ -118,10 +118,12 @@ await page.goto(URL_PAGE + '?period=p2');
 await settle(page, 300);
 eq((await st()).current, group.id, '?period= opens the screen linked to that period, follow off');
 await page.selectOption('#screenSelect', first.id);
+await settle(page, 400);
+const beforeUnknown = JSON.stringify(await st());
 await page.goto(URL_PAGE + '?period=p9');
 await settle(page, 300);
 eq((await st()).current, first.id, 'an unknown ?period= leaves the board as it was');
-ok(!JSON.stringify(await st()).includes('p9'), 'and the id is not stored');
+eq(JSON.stringify(await st()), beforeUnknown, 'and stores nothing');
 await page.goto(URL_PAGE);
 await settle(page, 300);
 
