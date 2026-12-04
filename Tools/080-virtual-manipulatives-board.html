@@ -33,6 +33,7 @@
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/export.js"></script>
+<script src="../_shared/stage.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -116,6 +117,11 @@
   .nl-controls input { width: 6rem; font-family: inherit; font-size: .9rem; padding: .4rem .5rem; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card); color: var(--ink); }
   #numberLineWrap { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 3rem 2rem 2rem; height: 30vh; min-height: 220px; position: relative; }
   #nlLine { position: absolute; left: 2rem; right: 2rem; top: 50%; height: 2px; background: var(--ink); }
+  /* The ticks, their numbers and the markers sit on the line: the same box as
+     #nlLine, so a tick's left % is a share of the line and not of the card
+     (until AI-131 they hung from the card's top edge, off the line). */
+  #nlTicks, #nlMarkers { position: absolute; left: 2rem; right: 2rem; top: 50%; height: 0; }
+  #nlTicks { pointer-events: none; }  /* a click on a tick is a click on the line */
   .nl-tick { position: absolute; top: -6px; width: 1px; height: 14px; background: var(--ink); }
   .nl-tick-label { position: absolute; top: 14px; font-size: .78rem; transform: translateX(-50%); color: var(--muted); }
   .nl-marker { position: absolute; top: -22px; transform: translateX(-50%); cursor: grab; font-size: 1.6rem; color: var(--accent); }
@@ -124,6 +130,31 @@
 
   .snapshot-preview { margin-top: 1rem; }
   .snapshot-preview canvas { border: 1px solid var(--line); max-width: 100%; }
+
+  /* On stage (_shared/stage.js, G06): each pane is its own stage, with its own
+     Fullscreen button in its own button row. The palette stays on the blocks
+     stage (a teacher drags pieces from it while the room watches); the
+     snapshot buttons, the number line's range boxes and the hint step aside,
+     and the board or the line takes the rest of the screen. */
+  #pane-blocks.is-fullscreen, #pane-numberline.is-fullscreen {
+    width: 100vw; height: 100vh; margin: 0; padding: 1rem 1.5rem 1.5rem;
+    background: var(--paper); overflow: auto;
+    display: flex; flex-direction: column;
+  }
+  #pane-blocks.is-fullscreen .palette { margin-bottom: .6rem; }
+  #pane-blocks.is-fullscreen .palette button { font-size: 1rem; padding: .45rem .85rem; }
+  #pane-blocks.is-fullscreen #snapshotBoardBtn { display: none; }
+  #pane-blocks.is-fullscreen #board { flex: 1; height: auto; min-height: 0; }
+  #pane-numberline.is-fullscreen .nl-hint,
+  #pane-numberline.is-fullscreen .nl-controls > div,
+  #pane-numberline.is-fullscreen #rebuildLineBtn,
+  #pane-numberline.is-fullscreen #snapshotLineBtn { display: none; }
+  #pane-numberline.is-fullscreen .nl-controls { justify-content: flex-end; }
+  #pane-numberline.is-fullscreen #numberLineWrap { flex: 1; height: auto; margin: auto 0; max-height: 60vh; }
+  #pane-numberline.is-fullscreen .nl-tick-label { font-size: 1.5rem; top: 18px; }
+  #pane-numberline.is-fullscreen .nl-tick { height: 20px; top: -9px; }
+  #pane-numberline.is-fullscreen #nlLine { height: 3px; }
+  #pane-numberline.is-fullscreen .nl-marker { font-size: 2.6rem; top: -40px; }
 
   .saved-bar { padding: .7rem .8rem; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
   .saved-bar .bar-label { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
@@ -171,6 +202,7 @@
       <button class="action" id="snapshotBoardBtn">Snapshot board</button>
       <label class="snap-row" for="snapToggle"><input type="checkbox" id="snapToggle"> Snap to grid</label>
       <button class="action secondary" id="alignPiecesBtn" style="display:none;" title="Move every piece already on the board onto the grid">Align pieces</button>
+      <button type="button" class="action secondary" id="blocksFullscreenBtn" title="Fullscreen (F): the palette and the board on the whole screen">Fullscreen</button>
     </div>
     <div id="board" class="paper-sheet"></div>
   </div>
@@ -183,6 +215,7 @@
       <button class="action secondary" id="rebuildLineBtn">Rebuild line</button>
       <button class="action secondary" id="clearMarkersBtn">Clear markers</button>
       <button class="action" id="snapshotLineBtn">Snapshot number line</button>
+      <button type="button" class="action secondary" id="lineFullscreenBtn" title="Fullscreen (F): the number line on the whole screen">Fullscreen</button>
     </div>
     <div id="numberLineWrap" class="paper-sheet">
       <div id="nlLine"></div>
@@ -914,6 +947,33 @@
   });
   document.getElementById('snapshotLineBtn').addEventListener('click', function () {
     snapshotEl(document.getElementById('numberLineWrap'), 'Number line snapshot');
+  });
+
+  /* ---------- fullscreen for the projector: _shared/stage.js (G06) ----------
+     Two stages, one per pane, each with its own button inside it. F belongs
+     to whichever pane is showing; a piece dragged on the bigger board keeps
+     the px position it was given, so nothing moves on the way in. On the way
+     out the board is smaller again, so a piece dragged past its edge on the
+     projector is pulled back inside it rather than left hidden by the
+     board's overflow (the board saves where it ends up). */
+  function keepPiecesOnBoard() {
+    var w = board.clientWidth, h = board.clientHeight, moved = false;  // inside the dashed border
+    Array.prototype.forEach.call(board.querySelectorAll('.piece'), function (el) {
+      var left = parseFloat(el.style.left) || 0, top = parseFloat(el.style.top) || 0;
+      var l = Math.max(0, Math.min(w - el.offsetWidth, left));
+      var t = Math.max(0, Math.min(h - el.offsetHeight, top));
+      if (l !== left || t !== top) { el.style.left = l + 'px'; el.style.top = t + 'px'; moved = true; }
+    });
+    if (moved) touch();
+  }
+  ['blocks', 'numberline'].forEach(function (name) {
+    var pane = document.getElementById('pane-' + name);
+    Stage.mount(pane, {
+      button: document.getElementById(name === 'blocks' ? 'blocksFullscreenBtn' : 'lineFullscreenBtn'),
+      labels: { enter: 'Fullscreen', exit: 'Exit fullscreen' },
+      enabled: function () { return pane.classList.contains('active'); },
+      onChange: name === 'blocks' ? function (active) { if (!active) keepPiecesOnBoard(); } : undefined
+    });
   });
 
   /* ---------- boot ---------- */
