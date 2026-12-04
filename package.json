@@ -245,6 +245,8 @@
     "test:source-matrix-model": "node Tools/source-corroboration-matrix/test/scm-model.test.mjs",
     "test:civ-chart": "node Tools/civilization-comparison-chart/test/smoke-chart.mjs",
     "test:civ-chart-model": "node Tools/civilization-comparison-chart/test/ccc-model.test.mjs",
+    "test:cycle-stepper": "node Tools/cycle-stepper/test/cy-data.test.mjs",
+    "test:cycle-stepper-smoke": "node Tools/cycle-stepper/test/smoke-cycle-stepper.mjs",
     "test:primary-secondary-bank": "node Tools/primary-secondary-sort/test/pss-bank.test.mjs",
     "test:primary-secondary": "node Tools/primary-secondary-sort/test/smoke-sort.mjs",
     "test:school-day": "node Tools/school-calendar/test/school-day.test.mjs",

@@ -1446,6 +1446,27 @@
      "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t057",
      "readme": "Numbered couplets branching to another step or a final answer, with example specimens tagged per result, printed as a shuffled classification worksheet plus a matching answer key."
+    },
+    {
+     "d": "1368ms",
+     "href": "Tools/095-cycle-stepper.html",
+     "tool": "cycle-stepper",
+     "added": "2026-12-03",
+     "tags": "science water cycle carbon cycle rock cycle evaporation condensation precipitation photosynthesis respiration weathering erosion magma projector diagram printable",
+     "filterTags": "projector printable science",
+     "per": "95",
+     "name": "Cycle Stepper",
+     "pitch": "Walk the water, carbon and rock cycles one process at a time on the projector, each with a caption and what drives it, then show them all, compare fast and slow carbon, and print a blank-label diagram with a word bank.",
+     "comment": "Goes round and round, one arrow at a time.",
+     "chips": [
+      "projector",
+      "printable",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: goes round and round, one arrow at a time.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "readme": "A labelled diagram of the water (8 processes), carbon (14) and rock (10, drawn as a web) cycles that lights one process at a time with a caption, the stores it joins and the energy or force that drives it: Previous, Next, Play (a step every 4 s, the kit's speeds), Show all, a fast-and-slow carbon view (dotted arrows for the slow stores), one predict question per cycle, a PNG snapshot and a share link. Prints a blank-label sheet (numbered stores, lettered processes, a word bank, sentence frames for the water cycle) with an answer key page. The first tool on the simulation kit; opens paused; nothing is stored."
     }
    ]
   },
@@ -2190,6 +2211,7 @@
   "wiki-race",
   "class-screen",
   "fluency-timing-sheet",
+  "cycle-stepper",
   "primary-secondary-sort"
  ]
 }

@@ -1733,6 +1733,16 @@
       ],
     },
     {
+      slug: 'cycle-stepper',
+      title: 'Cycle Stepper',
+      file: 'Tools/095-cycle-stepper.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The cycle, the
+         step and the label settings travel in a ?sim= link or a file. */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
       slug: 'primary-secondary-sort',
       title: 'Primary vs Secondary Source Sort',
       file: 'Tools/094-primary-secondary-sort.html',
