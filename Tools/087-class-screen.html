@@ -209,6 +209,9 @@
   .jar-tick.reached { stroke: var(--accent-ink); stroke-dasharray: none; stroke-width: 2; }   /* a reached tick is always under the fill */
   .jar-ticknum { fill: var(--ink); font-size: 9px; font-weight: 700; dominant-baseline: middle; }
   .jar-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .25rem; overflow: auto; }
+  /* The side scrolls when a long label or many milestones (or a wider font)
+     outgrow the widget, so it is a tab stop: the keyboard can scroll it too. */
+  .jar-side:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }   /* inside: .jar-wrap clips */
   .jar-num { font-family: Consolas, "Courier New", monospace; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; font-size: clamp(1.2rem, min(8.5cqw, 16cqh), 5rem); }
   .jar-label { font-weight: 700; font-size: clamp(.85rem, min(6cqw, 8cqh), 1.8rem); overflow-wrap: anywhere; }
   .jar-news { margin: 0; font-weight: 700; font-size: clamp(.8rem, min(5cqw, 7cqh), 1.5rem); overflow-wrap: anywhere; }
@@ -1370,7 +1373,7 @@
         ctx.save(); render(); fillEdit(); sayCount();
       }
 
-      ctx.body.appendChild(el('div', { className: 'jar-wrap' }, [svg, el('div', { className: 'jar-side' }, [big, label, news, marksList])]));
+      ctx.body.appendChild(el('div', { className: 'jar-wrap' }, [svg, el('div', { className: 'jar-side', tabindex: '0', role: 'group', 'aria-label': 'Class goal count and milestones' }, [big, label, news, marksList])]));
       ctx.body.appendChild(status);
       ctx.body.appendChild(el('div', { className: 'w-foot jar-foot' }, [plus1, plus5, minus, reset]));
       ctx.body.appendChild(el('details', { className: 'w-link jar-edit' }, [
