@@ -345,8 +345,12 @@
       title: 'Class Screen',
       file: 'Tools/087-class-screen.html',
       category: 'classroom-mgmt',
+      share: { param: 'groups' },
       keys: [
-        { k: 'cls-screen:state' },
+        /* Teacher content (screens and widgets) that can hold student names a
+           teacher sent from 002: a group display's `fixed` groups. Not marked
+           student; the rollover strips only those names (G12, v666). */
+        { k: 'cls-screen:state', rollover: 'reduce' },
       ],
       reads: [
         'gvb-command-center:settings',

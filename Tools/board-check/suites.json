@@ -182,6 +182,7 @@
     "Tools/class-screen/test/smoke-comforts.mjs",
     "Tools/class-screen/test/smoke-frame.mjs",
     "Tools/class-screen/test/smoke-class-goal.mjs",
+    "Tools/class-screen/test/smoke-send-to-class-screen.mjs",
     "Tools/class-screen/test/smoke-poll.mjs",
     "Tools/class-screen/test/smoke-coin-until.mjs",
     "Tools/braille-trainer/test/core.test.mjs",

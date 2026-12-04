@@ -682,6 +682,42 @@
       return keeps(r, 'standing details for a sub', 1);
     } },
 
+    /* 087 Class Screen: a Store envelope ({ v, data }), kept as one. The
+       screens, every widget and its settings stay; only the names that 002
+       sent stay behind, in a group display's `fixed` groups (G12, v666), and
+       they go: the field is deleted, which is the display's own "Make groups
+       from a roster instead". A scoreboard's team names are labels the teacher
+       sent or typed (Group 1, Red), not students, and stay (Devon, 2026-12-03:
+       "Strip only the imported names"). A board that never had groups sent to
+       it is left byte for byte. */
+    { key: 'cls-screen:state', tool: '087', kind: 'reduce', reduce: function (v) {
+      var env = isObj(v) && typeof v.v === 'number' && isObj(v.data);
+      var data = env ? v.data : v;
+      if (!isObj(data) || !Array.isArray(data.screens)) return UNREADABLE;
+      var r = result(env ? shallow(v) : null), names = 0, groups = 0, sample = [];
+      var out = shallow(data);
+      out.screens = data.screens.map(function (sc) {
+        if (!isObj(sc) || !Array.isArray(sc.widgets)) return sc;
+        var q = shallow(sc);
+        q.widgets = sc.widgets.map(function (w) {
+          if (!isObj(w) || w.type !== 'groups' || !isObj(w.data) || !('fixed' in w.data)) return w;
+          var c = shallow(w);
+          c.data = shallow(w.data);
+          arr(w.data.fixed).forEach(function (g) {
+            groups++;
+            arr(isObj(g) ? g.members : null).forEach(function (m) { names++; sample.push(m); });
+          });
+          delete c.data.fixed;
+          return c;
+        });
+        return q;
+      });
+      if (env) r.value.data = out; else r.value = out;
+      took(r, 'names sent from the Group Generator', names, sample);
+      took(r, 'groups sent from the Group Generator', groups);
+      return keeps(r, 'screens', data.screens.length);
+    } },
+
     /* 042 Certificates: the design stays; the student, the batch of names,
        and a reason or link naming a student go, to '' — never removed:
        batchNames.split throws on undefined. */

@@ -9,6 +9,37 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-139 G12 (selector line code): 002 sends its groups to 087 Class Screen (improvement list rank 46, 2026-12-04, `CACHE_VERSION` v666, no decision numbers)
+
+**What shipped.** 002's share sheet has a "Send to Class Screen" row (`_shared/handoffs.js`, `group-team-generator` -> `class-screen`,
+the same transform as the 022 entry: labels and names, a blank name and an empty group dropped). 087 now loads `state-link.js` and
+`share.js` and receives `?groups=` (registry row `share: { param: 'groups' }`; `inline-sinks-baseline.json` has its line, 0 sinks).
+`ClassScreenCore.fromGroups(payload)` makes a new screen, "<title> (groups)", after the teacher's own: a group display holding the
+groups as an optional `fixed` field (only present once used; at most 20 groups of 12 names, labels to 30, names to 60) and a
+scoreboard with one team per group (the first 8; the toast says "Showing 8 of N groups on the scoreboard" when there are more).
+A display with `fixed` draws those groups by their labels (`Group N` for a blank one), hides the roster, by and how-many controls,
+and offers "Make groups from a roster instead", which deletes the field. A link with more than 20 groups, or a group of more than
+12, is refused whole with a toast, not cut: a group shown without some of its members would be wrong on the board. So is a link
+that cannot be read, and the arrival when there are already 30 screens. Nothing is saved in any of those cases.
+
+**The rollover (Devon's answer to the open question, 2026-12-03: "Strip only the imported names").** `cls-screen:state` stays
+unmarked (it is teacher content) and gets `rollover: 'reduce'` and a kind-D rule in `Tools/backup-restore/br-rollover.js`: every
+group display's `fixed` is deleted, and nothing else changes. The spec suggested also resetting scoreboard team names to
+"Team N"; that was **not** done, because a team name is a group label the teacher sent or typed (Group 1, Red), not a student, and
+002's own rule keeps its group labels too. If a team name should ever be treated as a name, it is one line in that rule.
+A board that never had groups sent to it is rewritten byte for byte as it was (the rule only copies what it changes).
+
+**Tests.** `npm run test:send-to-class-screen` (new, port 8840, 41 checks): 002's row and link, the new screen with the same
+groups and labels, the teacher's screen untouched, a reload, a second open adding "… (groups) 2", the three refusals changing
+nothing, and "Make groups from a roster instead" leaving no sent name in storage; axe clean on the new screen. `core.test.mjs`
+holds `fromGroups` and the `fixed` caps; `handoffs.test.mjs` the entry; `rollover.test.mjs` the new fixture (with idempotency and
+bad input); `smoke-rollover-tools.mjs` opens 087 after a rollover (marker "Lab day (groups)").
+
+**Not verified:** a real projector; a screen reader on the fixed display; 002's link on another device (it is the ordinary share
+link, so it goes through `share.js` as every other handoff does).
+
+---
+
 ## AI-137 (selector line code): the four CI failures of landing PR #396 (fix row, 2026-12-04, `CACHE_VERSION` v665, no decision numbers)
 
 The 2026-12-04 landing of AI-92..AI-136 went red in four suites (`MERGE-LOG.md`, 14:13). One commit each:

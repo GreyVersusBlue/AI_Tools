@@ -23,7 +23,7 @@
        never writes 039's keys, so it cannot strand anything, and it is the
        one-click path on a device that already has both tools' data.
 
-   The roster chain (006/007 -> 002 -> 022 -> 005) was decided hop by hop
+   The roster chain (006/007 -> 002 -> 022 -> 005, and 002 -> 087) was decided hop by hop
    on 2026-09-24, each against the same rule:
 
      006/007 -> 002 (roster -> groups) is NOT an entry. 002 already reads
@@ -40,6 +40,12 @@
        and nothing 002's sheet does not. 022 keeps the groups as made and
        hands out its roles; its role history, safety-contract status and
        keep-apart pairs never came from 002 and do not go back.
+     002 -> 087 (groups -> Class Screen) IS an entry (G12, 2026-12-04). It
+       carries the same labels and names as 002 -> 022 and nothing else; 087
+       saves them as a new screen with a group display and a scoreboard, one
+       team per group, after the teacher's own screens. The names live on in
+       087's board until the year rollover strips them (br-rollover.js's
+       cls-screen:state rule); the screen, its widgets and the team labels stay.
      022 -> 005 (lab groups -> seating) IS an entry, sent from 022's own
        button (no sheet row: 022 has no share sheet). Only the names and who
        sits with whom travel. Roles, role history, absences, who has not
@@ -291,6 +297,26 @@
          groups: [{ label, members }] } — the sheet's getState. The same
          labels and names travel, and nothing else: 002's roster, keep-apart
          and keep-together rules, skill numbers and pairing memory stay. */
+      transform: function (state) {
+        var groups = (state && Array.isArray(state.groups) ? state.groups : []).map(function (g) {
+          return { label: clip(g && g.label, 80), members: nameGroups([g && g.members])[0] || [] };
+        }).filter(function (g) { return g.members.length; });
+        return {
+          v: 1,
+          name: clip(state && state.title, 200) || 'Groups from the Group Generator',
+          groups: groups
+        };
+      }
+    },
+    {
+      from: 'group-team-generator',
+      to: 'class-screen',
+      label: 'Send to Class Screen',
+      note: 'the groups, with a scoreboard',
+      sent: 'Sent the groups to Class Screen in a new tab. They are saved there as a new screen with the groups and a scoreboard; editing it does not change this grouping.',
+      /* The same cleaning as 002 -> 022: labels and names, a blank name and an
+         empty group dropped. 087's own limits (20 groups, 12 names, shorter
+         labels) are applied by its reader, which says what it left out. */
       transform: function (state) {
         var groups = (state && Array.isArray(state.groups) ? state.groups : []).map(function (g) {
           return { label: clip(g && g.label, 80), members: nameGroups([g && g.members])[0] || [] };
