@@ -243,6 +243,18 @@
     return trimNumberString(Math.floor(t / 10) + '.' + (t % 10)) + '%';
   }
 
+  /* Whether num/den ends within three decimal places: its denominator, in
+     lowest terms, divides 1000. 1/8, 1/20 and 1/25 do; 1/3 does not, and nor
+     does 1/16 (0.0625 ends, but not within three places). Only a value that
+     terminates is ever the given decimal or percent. */
+  function terminates(num, den) {
+    var g = gcd(num, den) || 1;
+    return 1000 % (den / g) === 0;
+  }
+  function terminatingDenoms(difficulty) {
+    return DENOMS[difficulty].filter(function (d) { return 1000 % d === 0; });
+  }
+
   /* Values above 1 run to just under MAX_WHOLE + 1. */
   var MAX_WHOLE = 4;
 
@@ -256,12 +268,26 @@
   function makeRow(rng, difficulty, givenSetting, range, negatives, force) {
     var den = pick(rng, DENOMS[difficulty]);
     var num, rem, whole = 0, mixed = false;
+    /* A sheet whose given form is fixed at decimal or percent never hands a
+       student 0.333 to turn back into a fraction: a value that does not end
+       within three places is drawn again, from the denominators that do. One
+       re-draw is enough (each of those terminates whatever the numerator), and
+       a row that never draws such a value draws exactly as before. */
+    var fixedDecimal = givenSetting === 'decimal' || givenSetting === 'percent';
     if (range === 'proper') {
       rem = randInt(rng, 1, den - 1);
+      if (fixedDecimal && !terminates(rem, den)) {
+        den = pick(rng, terminatingDenoms(difficulty));
+        rem = randInt(rng, 1, den - 1);
+      }
       num = rem;
     } else {
       whole = randInt(rng, 1, MAX_WHOLE);
       rem = randInt(rng, 1, den - 1);
+      if (fixedDecimal && !terminates(rem, den)) {
+        den = pick(rng, terminatingDenoms(difficulty));
+        rem = randInt(rng, 1, den - 1);
+      }
       num = whole * den + rem;
       if (range === 'mixed') mixed = true;
       else if (range === 'both') mixed = force && force.kind ? force.kind === 'mixed' : rng() < 0.5;
@@ -273,6 +299,9 @@
     var decimal = sign + decimalOf(t);
     var percent = sign + percentOf(t);
     var given = givenSetting === 'random' ? pick(rng, ['fraction', 'decimal', 'percent']) : givenSetting;
+    /* On a "random" sheet the same rule moves the given cell to the fraction,
+       with no draw of its own, so the rows are the ones the seed always made. */
+    if (given !== 'fraction' && !terminates(num, den)) given = 'fraction';
     return { fraction: fraction, decimal: decimal, percent: percent, given: given, mixed: mixed, negative: negative };
   }
 

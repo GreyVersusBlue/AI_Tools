@@ -12,6 +12,12 @@
 //   as it stood at ab678d3, before any of this: every row of every one, and the
 //   settings string the page saves, must come out unchanged. A saved state with
 //   none of the new fields, and a share link made before them, load the same.
+//   The 60 easy sheets are still the ab678d3 ones. The 120 medium and hard ones
+//   were re-recorded on purpose (AI-114, improvement F3): a decimal or percent
+//   is now given only when it ends within three places, so on those sheets a
+//   fixed decimal or percent re-draws such a row and a random one moves the
+//   given cell to the fraction. The re-recording checked that the saved string
+//   and, on fraction-given and random sheets, the fraction column did not move.
 //
 //   The arithmetic is right. Each cell is parsed back into a whole-number ratio
 //   (BigInt, never a float) and checked against an oracle written here: the
@@ -117,6 +123,16 @@ function rowProblems(cells, { difficulty, range, negatives }) {
   return bad;
 }
 
+// the given decimal or percent ends within three places: its reduced denominator divides 1000
+function givenProblems(row) {
+  const gi = row.findIndex((c) => c.cls === 'given');
+  if (gi < 1) return [];
+  const fr = parseFraction(row[0].text);
+  if (!fr) return [];
+  const den = fr.den / gcd(fr.num, fr.den);
+  return 1000n % den === 0n ? [] : [`${row[0].text}: the ${gi === 1 ? 'decimal' : 'percent'} is given and does not end within three places`];
+}
+
 /* ── the page ────────────────────────────────────────────────────────────── */
 const server = await serve(PORT);
 const browser = await launch();
@@ -182,6 +198,7 @@ for (const difficulty of ['easy', 'medium', 'hard']) {
           rowTotal++;
           const bad = rowProblems(cells, { difficulty, range, negatives });
           bad.forEach((b) => sheetProblems.push(`${tag}: ${b}`));
+          givenProblems(r).forEach((b) => sheetProblems.push(`${tag}: ${b}`));
           const fr = parseFraction(cells[0]);
           if (fr) { kinds.add(fr.kind); if (fr.neg) neg++; }
           if (!cells.every((c) => c.startsWith('-') === cells[0].startsWith('-'))) sheetProblems.push(`${tag}: a minus sign on only some of ${cells}`);
