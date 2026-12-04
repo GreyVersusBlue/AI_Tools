@@ -41,6 +41,7 @@
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/export.js"></script>
+<script src="../_shared/stage.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -230,8 +231,49 @@
   .analytics-list li:last-child { border-bottom: none; }
   .analytics-list li.lowest { background: var(--err-bg); font-weight: 700; }
   .analytics-bar-wrap { flex: 1; background: var(--line); border-radius: 4px; overflow: hidden; height: .6rem; align-self: center; }
-  .analytics-bar { height: 100%; background: var(--accent-2); }
+  .analytics-bar { display: block; height: 100%; background: var(--accent-2); }
   .analytics-list li.lowest .analytics-bar { background: var(--err); }
+  .analytics-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .4rem; }
+
+  /* ---- projector view (G17): Stage (_shared/stage.js) puts #rubricStage or
+     #reteachStage on the screen with .is-fullscreen, real fullscreen or its
+     fixed overlay. Large type on the page's own tokens, so it follows the
+     theme: while projected the sheet is not paper (markProjectedSheet() puts
+     .paper-sheet-off on it), and the light literals the preview keeps for
+     paper are replaced here. Nothing in either view names a student. */
+  #reteachStage:not(.is-fullscreen) .project-only { display: none; }
+  #rubricStage.is-fullscreen #projectRubricBtn { width: auto; margin: 1.2rem 0 0; }
+  #reteachStage.is-fullscreen .screen-only { display: none; }
+  #rubricStage.is-fullscreen, #reteachStage.is-fullscreen {
+    background: var(--card); color: var(--ink); overflow: auto; padding: 3vh 3vw;
+  }
+  #rubricStage.is-fullscreen .rubric-sheet {
+    background: var(--card); color: var(--ink); box-shadow: none; padding: 0;
+    min-width: 0; max-width: none; overflow: visible;
+  }
+  #rubricStage.is-fullscreen .sheet-title { font-size: clamp(1.6rem, 3.4vw, 3.2rem); }
+  #rubricStage.is-fullscreen table th, #rubricStage.is-fullscreen table td {
+    font-size: clamp(1.1rem, 2.4vw, 2.2rem); background: var(--card); color: var(--ink);
+    border-color: var(--line-strong); padding: .5em .6em;
+  }
+  #rubricStage.is-fullscreen thead th, #rubricStage.is-fullscreen .crit-name-cell,
+  #rubricStage.is-fullscreen .comment-row td { background: var(--card-2); }
+  #rubricStage.is-fullscreen .pts, #rubricStage.is-fullscreen .crit-desc,
+  #rubricStage.is-fullscreen .peer-look-for { font-size: .62em; }
+  #rubricStage.is-fullscreen .rubric-table .self-assess-cell,
+  #rubricStage.is-fullscreen .rubric-table .blank-note-cell { background: var(--card); }
+  #reteachStage.is-fullscreen #analyticsCard {
+    background: var(--card); border: none; box-shadow: none; margin: 0; max-width: none;
+  }
+  #reteachStage.is-fullscreen .analytics-head label { font-size: clamp(1rem, 1.4vw, 1.3rem); }
+  #reteachStage.is-fullscreen h2 { font-size: clamp(1.6rem, 3.4vw, 3.2rem); margin: .2em 0 .5em; }
+  #reteachStage.is-fullscreen .analytics-list li {
+    font-size: clamp(1.1rem, 2.4vw, 2.2rem); padding: .5em .3em; flex-wrap: wrap; align-items: center;
+  }
+  #reteachStage.is-fullscreen .analytics-bar-wrap { height: 1em; min-width: 20%; }
+  #reteachStage.is-fullscreen #projectReteachBtn { font-size: 1rem; padding: .5rem 1rem; }
+  #reteachStage.is-fullscreen .analytics-pct { font-size: 1.5em; font-weight: 700; }
+  #reteachStage.is-fullscreen .reteach-detail { font-size: clamp(1rem, 1.9vw, 1.8rem); margin-top: 1em; white-space: pre-line; }
 
   /* Peer-review form: no point columns anywhere, and two lines to write on
      per criterion — one for what worked, one for what to try. */
@@ -347,6 +389,7 @@
           <select id="singlePointLevel"></select>
         </div>
         <button type="button" id="printBtn" class="full">Print</button>
+        <button type="button" class="secondary full" id="projectRubricBtn">Project rubric</button>
       </div>
     </div>
 
@@ -355,7 +398,7 @@
         <p class="preview-note" style="margin:0;" id="previewNote">Live preview &mdash; this is exactly what prints (one page, landscape).</p>
         <div class="stat-points" id="totalPoints"></div>
       </div>
-      <div id="previewArea"></div>
+      <div id="rubricStage"><div id="previewArea"></div></div>
     </div>
   </div>
 
@@ -424,10 +467,17 @@
     <p class="hint" id="classEmptyHint" style="display:none;">No students yet &mdash; load a roster or add one above.</p>
   </div>
 
+  <div id="reteachStage">
   <div class="card" id="analyticsCard" style="display:none;">
-    <label style="margin-bottom:.4rem;">Rubric analytics</label>
-    <p class="hint">Class average per criterion, lowest first &mdash; the reteaching signal.</p>
+    <div class="analytics-head">
+      <label style="margin:0;">Rubric analytics</label>
+      <button type="button" class="secondary small" id="projectReteachBtn">Project reteach list</button>
+    </div>
+    <h2 class="project-only" id="reteachTitle">Where to reteach</h2>
+    <p class="hint screen-only">Class average per criterion, lowest first &mdash; the reteaching signal.</p>
     <ul class="analytics-list" id="analyticsList"></ul>
+    <p class="project-only reteach-detail" id="reteachDetail"></p>
+  </div>
   </div>
 
   <footer class="note">
@@ -457,7 +507,8 @@
    'overallCommentCard','overallCommentInput',
    'scorePreviewArea','printScoreBtn','exportScoresCsvBtn','exportScoresGdvBtn',
    'classRosterSelect','classRosterLoadBtn','classAddStudentInput','classAddStudentBtn',
-   'exportClassCsvBtn','exportClassGdvBtn','classGridTable','classEmptyHint','analyticsList'
+   'exportClassCsvBtn','exportClassGdvBtn','classGridTable','classEmptyHint','analyticsList',
+   'rubricStage','projectRubricBtn','reteachStage','projectReteachBtn','reteachTitle','reteachDetail'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
   var state = null; // { name, title, levels: [{id,label,points}], criteria: [{id,name,weight,cells:{levelId:text},studentCells:{levelId:text},commentBank:[str]}], showStudentText, singlePointLevelId }
@@ -465,6 +516,25 @@
   var currentMode = 'build'; // 'build' | 'score' | 'class'
   var currentScore = null; // { student, selections: {critId: {levelId, half, comment}}, overallComment } — the student currently being scored, or null
   var rosterNameCache = []; // names from the last "Load" in Score mode, merged into the datalist
+
+  /* Projector view (G17). One Stage per mode; `f` toggles the one whose mode
+     is showing, Escape leaves it. The reteach list projects criterion
+     averages only, so it needs a scored student and never shows a name. */
+  var rubricStage = Stage.mount(els.rubricStage, {
+    button: els.projectRubricBtn,
+    hud: els.projectRubricBtn,   // real fullscreen shows only the stage, so the way out comes along
+    labels: { enter: 'Project rubric', exit: 'Exit projector' },
+    hotkeys: {},
+    enabled: function () { return currentMode === 'build'; },
+    onChange: function () { markProjectedSheet(); }
+  });
+  var reteachStage = Stage.mount(els.reteachStage, {
+    button: els.projectReteachBtn,
+    labels: { enter: 'Project reteach list', exit: 'Exit projector' },
+    hotkeys: {},
+    enabled: function () { return currentMode === 'class' && !els.projectReteachBtn.disabled; },
+    onChange: function () { if (state) renderAnalytics(); }
+  });
 
   function escapeHtml(s) {
     return String(s || '').replace(/[&<>"']/g, function (c) {
@@ -1085,6 +1155,15 @@
     updateTotalPointsDisplay();
     updateWeightPercentLabels();
     els.previewArea.innerHTML = currentPreviewHtml();
+    markProjectedSheet();
+  }
+
+  /* While #rubricStage is projected its sheet follows the theme instead of
+     staying white paper; back on the desk it is paper again. */
+  function markProjectedSheet() {
+    var on = !!(rubricStage && rubricStage.isActive());
+    var sheets = els.previewArea.querySelectorAll('.paper-sheet');
+    for (var i = 0; i < sheets.length; i++) sheets[i].classList.toggle('paper-sheet-off', on);
   }
 
   function renderEditor() {
@@ -1375,12 +1454,19 @@
   }
 
   function renderAnalytics() {
-    if (!state.criteria.length || !classStudentList().length) {
+    var scoredCount = classStudentList().length;
+    var canProject = !!(state.criteria.length && scoredCount);
+    els.projectReteachBtn.disabled = !canProject && !(reteachStage && reteachStage.isActive());
+    els.projectReteachBtn.title = canProject ? '' : 'Score at least one student to project the reteach list';
+    els.reteachTitle.textContent = 'Where to reteach: ' + (state.title || state.name || 'this rubric');
+    if (!canProject) {
       els.analyticsList.innerHTML = '<li>No class scores yet &mdash; score at least one student to see the reteaching signal here.</li>';
+      els.reteachDetail.textContent = '';
       return;
     }
     var rows = classAnalytics();
     var firstScored = rows.filter(function (r) { return r.avgPct != null; })[0];
+    els.reteachDetail.textContent = reteachDetailText(scoredCount, firstScored);
     els.analyticsList.innerHTML = rows.map(function (r) {
       var isLowest = firstScored && r === firstScored;
       if (r.avgPct == null) {
@@ -1389,9 +1475,24 @@
       return '<li' + (isLowest ? ' class="lowest"' : '') + '>' +
         '<span>' + escapeHtml(r.criterion.name || 'Untitled') + (isLowest ? ' — lowest, possible reteach target' : '') + '</span>' +
         '<span class="analytics-bar-wrap"><span class="analytics-bar" style="width:' + Math.max(0, Math.min(100, r.avgPct)) + '%"></span></span>' +
-        '<span>' + fmtNum(r.avg) + ' / ' + fmtNum(r.maxForCrit) + ' (' + fmtNum(r.avgPct) + '%, n=' + r.count + ')</span>' +
+        '<span>' + fmtNum(r.avg) + ' / ' + fmtNum(r.maxForCrit) + ' (<span class="analytics-pct">' + fmtNum(r.avgPct) + '%</span>, n=' + r.count + ')</span>' +
       '</li>';
     }).join('');
+  }
+
+  /* The projected reteach list's footer: how many students are scored, and
+     for the lowest criterion the wording of the rubric's lowest level, read
+     from its cell. Counts and rubric text only, never a name. */
+  function reteachDetailText(scoredCount, lowest) {
+    var lines = [scoredCount + (scoredCount === 1 ? ' student' : ' students') + ' scored'];
+    if (lowest) {
+      var bottom = state.levels.slice().sort(function (a, b) { return levelPointsOf(a) - levelPointsOf(b); })[0];
+      var text = bottom ? String(lowest.criterion.cells[bottom.id] || '').trim() : '';
+      if (text) {
+        lines.push('Lowest average: ' + (lowest.criterion.name || 'Untitled') + '. ' + (bottom.label || 'The lowest level') + ' means: ' + text);
+      }
+    }
+    return lines.join('\n');
   }
 
   /* The file is ExportKit.toCsv()'s (_shared/export.js, Path 7 P4): RFC 4180

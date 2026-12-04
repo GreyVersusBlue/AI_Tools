@@ -120,7 +120,17 @@ await fresh();
   await choose('equations');
   eq(JSON.stringify(await vis()), '[false,false,true,true]', 'equations: only its options, ranges shown');
   await choose('fractions');
-  eq(JSON.stringify(await vis()), '[false,false,false,true]', 'fraction addition: nothing new');
+  eq(JSON.stringify(await vis()), '[false,false,false,false]', 'fraction addition: ranges hidden, it draws its own numbers');
+  await choose('percent');
+  eq(JSON.stringify(await vis()), '[false,false,false,false]', 'percent of a number: ranges hidden');
+  await choose('ooo');
+  eq(JSON.stringify(await vis()), '[false,false,false,false]', 'order of operations: ranges hidden');
+  const note = () => page.evaluate(() => { const n = document.getElementById('rangeNote'); return getComputedStyle(n).display !== 'none' ? n.textContent : null; });
+  eq(await note(), 'This template draws its own numbers, so there are no ranges to set.', 'a template with no ranges says why');
+  for (const k of ['addition', 'subtraction', 'multiplication', 'division', 'mixed', 'integers', 'decimals', 'exponents', 'equations', 'mult7', 'div3']) {
+    await choose(k);
+    ok((await vis())[3] && (await note()) === null, k + ': ranges shown, no note');
+  }
 
   // every control has an accessible name and is a native control
   const names = await page.evaluate(() => ['fracOp', 'fracMixed', 'fracWhole', 'expPreset', 'expAllowLow', 'eqForms', 'eqNegatives', 'eqFractions'].map(id => {

@@ -506,6 +506,19 @@
   .cat:not([open]) > summary.section-head{border-bottom-color:var(--line);}
   .cat > summary .cat-count{margin-left:auto;color:var(--faint);letter-spacing:.03em;text-transform:none;}
   .cat-pinned > summary .caret{color:var(--pen);}
+  /* G01: "New" / "Updated" badges after a tool's name, from the row's data-added /
+     data-updated. Text, not colour alone: the word is the signal. Both inks clear
+     4.5:1 on panel, paper and panel-alt in both themes (pen 4.84 / 5.01 at worst,
+     accent 5.08 / 5.92). */
+  .badge{
+    display:inline-block;vertical-align:.12em;margin-left:.5rem;padding:.05rem .38rem;
+    font-family:var(--mono);font-size:.62rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+    line-height:1.3;color:var(--pen);border:1px solid currentColor;border-radius:3px;background:transparent;
+  }
+  .badge-updated{color:var(--accent);}
+  .badge .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
+  /* G01: the "Recently used" strip's Clear button sits under its rows */
+  .recent-actions{display:flex;justify-content:flex-end;padding:.5rem 1rem .6rem;}
 
   .row.soon{cursor:default;}
   .row.soon:hover,.row.soon:focus-visible{background:transparent;}
@@ -688,7 +701,7 @@
 
   <div class="app-bar ink" style="--d:40ms">
     <span><span class="wordmark">ASPERMYLESSONPLAN<span class="tld">.COM</span></span> · Unofficial Toolbook · Term 2026–27</span>
-    <span class="rhs"><span class="dot" aria-hidden="true"></span>91 records · local only · nothing syncs<span class="offline-status" id="offlineStatus" data-sw-offline-status role="status" aria-live="polite" hidden></span><a class="backup-status" id="backupStatus" href="Tools/009-backup-restore.html" hidden></a><a class="backup-status stale" id="binderStatus" href="Tools/090-packet-builder.html?preset=emergency" hidden></a><button type="button" class="clear-rosters" id="clearRostersBtn" aria-haspopup="dialog" aria-controls="clearRostersDlg" hidden>Clear all rosters</button><button type="button" class="cmdk-hint" id="cmdkOpenBtn" aria-haspopup="dialog" aria-controls="cmdkOverlay" aria-label="Open quick jump search (Control or Command plus K)"><span aria-hidden="true">&#8984;K</span> Quick jump</button></span>
+    <span class="rhs"><span class="dot" aria-hidden="true"></span>105 records · local only · nothing syncs<span class="offline-status" id="offlineStatus" data-sw-offline-status role="status" aria-live="polite" hidden></span><a class="backup-status" id="backupStatus" href="Tools/009-backup-restore.html" hidden></a><a class="backup-status stale" id="binderStatus" href="Tools/090-packet-builder.html?preset=emergency" hidden></a><button type="button" class="clear-rosters" id="clearRostersBtn" aria-haspopup="dialog" aria-controls="clearRostersDlg" hidden>Clear all rosters</button><button type="button" class="cmdk-hint" id="cmdkOpenBtn" aria-haspopup="dialog" aria-controls="cmdkOverlay" aria-label="Open quick jump search (Control or Command plus K)"><span aria-hidden="true">&#8984;K</span> Quick jump</button></span>
   </div>
 
   <div class="letterhead ink" style="--d:90ms" aria-hidden="true">
@@ -726,9 +739,9 @@
           <dl class="memo ink" style="--d:100ms">
             <dt>To</dt><dd>All staff</dd>
             <dt>From</dt><dd>The toolkit</dd>
-            <dt>Date</dt><dd id="memo-date">2026-11-30</dd>
+            <dt>Date</dt><dd id="memo-date">2026-12-04</dd>
             <dt>CC</dt><dd>Whoever asked for the link again</dd>
-            <dt>Includes</dt><dd>91 tools <span class="note">(browser-only, nothing to install)</span></dd>
+            <dt>Includes</dt><dd>105 tools <span class="note">(browser-only, nothing to install)</span></dd>
           </dl>
         </div>
       </div>
@@ -755,7 +768,7 @@
         </svg>
       </span>
       <input id="filter" type="search" autocomplete="off" spellcheck="false"
-             placeholder="Filter by name or tag&hellip;">
+             placeholder="Filter by name, tag or description&hellip;">
       <span class="slash" aria-hidden="true">/</span>
     </label>
     <p class="count" id="count" role="status" aria-live="polite"><b>81 / 81</b> present</p>
@@ -793,11 +806,21 @@
     <div id="pinnedRows"></div>
     </details>
 
+    <details class="cat cat-pinned cat-recent" id="recentCat" data-cat="recent" hidden>
+    <summary class="section-head ink">
+      <span class="caret" aria-hidden="true"><svg width="9" height="10" viewBox="0 0 9 10" fill="none"><path d="M2 1.5L6.5 5 2 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <h2>Recently used</h2>
+      <span class="cat-count" id="recentCount"></span>
+    </summary>
+    <div id="recentRows"></div>
+    <div class="recent-actions"><button type="button" class="tagclear" id="recentClear">Clear recently used</button></div>
+    </details>
+
     <details class="cat" data-cat="classroom-mgmt" open>
     <summary class="section-head ink" style="--d:460ms">
       <span class="caret" aria-hidden="true"><svg width="9" height="10" viewBox="0 0 9 10" fill="none"><path d="M2 1.5L6.5 5 2 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <h2>Classroom Management &amp; Engagement</h2>
-      <span class="cat-count">11 tools</span>
+      <span class="cat-count">12 tools</span>
     </summary>
 
     <a class="row ink" style="--d:480ms" href="Tools/007-Name%20Picker.html"
@@ -937,8 +960,8 @@
     </a>
 
     <a class="row ink" style="--d:1420ms" href="Tools/087-class-screen.html"
-       data-tool="class-screen" data-tags="board widgets projector timer stopwatch clock text youtube video traffic light noise meter microphone dice random name groups group maker drawing whiteboard picture image qr code work symbols background screens layout front of room"
-       data-filter-tags="projector timer randomizer">
+       data-tool="class-screen" data-tags="board widgets projector timer stopwatch clock text youtube video traffic light noise meter microphone dice random name groups group maker drawing whiteboard picture image qr code work symbols background screens layout front of room do now brain break spinner class goal"
+       data-filter-tags="projector timer randomizer" data-added="2026-09-25">
       <span class="per"><span class="lbl">Per</span><b>87</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Class Screen to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
       <span>
         <svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t087"/></svg>
@@ -965,6 +988,23 @@
       </span>
       <span class="tags"><span data-tag="schedule">schedule</span><span data-tag="planning">planning</span><span data-tag="printable">printable</span></span>
       <span class="grade" title="Comment: nobody forgets cafeteria duty again.">A
+        <svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </span>
+      <span class="open">Open<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+    </a>
+
+    <a class="row ink" href="Tools/097-class-jobs-chart.html"
+       data-tool="class-jobs-chart" data-tags="class jobs classroom helpers chores chart rotate rotation weekly line leader roster absent wall chart printable projector"
+       data-filter-tags="roster randomizer printable projector" data-added="2026-12-03">
+      <span class="per"><span class="lbl">Per</span><b>97</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Class Jobs Chart to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
+      <span>
+        <svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t058"/></svg>
+        <span class="name">Class Jobs Chart</span>
+        <span class="pitch">List your class jobs and how many students each needs, pick a class, and press New week: every job is filled, nobody repeats one while another is open to them, students take turns sitting out when there are more students than jobs, and absent students are skipped. Print a landscape wall chart or job slips, or project it.</span>
+        <span class="comment" aria-hidden="true">Line leader is not a lifetime appointment.</span>
+      </span>
+      <span class="tags"><span data-tag="roster">roster</span><span data-tag="randomizer">randomizer</span><span data-tag="printable">printable</span></span>
+      <span class="grade" title="Comment: line leader is not a lifetime appointment.">A
         <svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
       </span>
       <span class="open">Open<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
@@ -1225,7 +1265,7 @@
 
     <a class="row ink" style="--d:1420ms" href="Tools/090-packet-builder.html"
        data-tool="packet-builder" data-tags="packet builder print pages combine sub plan emergency information binder preset order preview substitute bundle"
-       data-filter-tags="printable planning">
+       data-filter-tags="printable planning" data-added="2026-10-29">
       <span class="per"><span class="lbl">Per</span><b>90</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Packet Builder to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
       <span>
         <span class="name">Packet Builder</span>
@@ -1241,7 +1281,7 @@
 
     <a class="row ink" style="--d:1460ms" href="Tools/091-student-data-anonymizer.html"
        data-tool="student-data-anonymizer" data-tags="anonymize anonymizer de-identify deidentify student data privacy ferpa names ids code key reverse attendance gradebook assessment performance matters teacher access center esp reporting center pdf csv xlsx export"
-       data-filter-tags="grades export">
+       data-filter-tags="grades export" data-added="2026-11-13">
       <span class="per"><span class="lbl">Per</span><b>91</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Student Data Anonymizer to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
       <span>
         <span class="name">Student Data Anonymizer</span>
@@ -1497,7 +1537,7 @@
     <summary class="section-head ink" style="--d:500ms">
       <span class="caret" aria-hidden="true"><svg width="9" height="10" viewBox="0 0 9 10" fill="none"><path d="M2 1.5L6.5 5 2 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <h2>Math</h2>
-      <span class="cat-count">9 tools</span>
+      <span class="cat-count">13 tools</span>
     </summary>
 
     <a class="row ink" style="--d:1428ms" href="Tools/012-graph-paper-generator.html"
@@ -1602,6 +1642,23 @@
       <span class="open">Open<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
     </a>
 
+    <a class="row ink" href="Tools/098-pythagorean-explorer.html"
+       data-tool="pythagorean-explorer" data-tags="math pythagorean theorem right triangle squares angle sum hypotenuse leg triples worksheet answer key projector printable geometry"
+       data-filter-tags="projector printable math" data-added="2026-12-03">
+      <span class="per"><span class="lbl">Per</span><b>98</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Pythagorean &amp; Triangle Explorer to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
+      <span>
+        <svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t041"/></svg>
+        <span class="name">Pythagorean &amp; Triangle Explorer</span>
+        <span class="pitch">Drag a right triangle on a grid and watch real squares on all three sides show a² + b² = c², with the three angles adding to 180°. Quick buttons for the common triples, an any-triangle mode for the angle sum, and a seeded find-the-missing-side worksheet with a key.</span>
+        <span class="comment" aria-hidden="true">The squares are real. So is the 180.</span>
+      </span>
+      <span class="tags"><span data-tag="projector">projector</span><span data-tag="printable">printable</span><span data-tag="math">math</span></span>
+      <span class="grade" title="Comment: the squares are real. So is the 180.">A
+        <svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </span>
+      <span class="open">Open<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+    </a>
+
     <a class="row ink" style="--d:1324ms" href="Tools/078-unit-conversion-chart-builder.html"
        data-tool="unit-conversion-chart-builder" data-tags="math unit conversion reference chart printable metric customary"
        data-filter-tags="reference printable math">
@@ -1652,13 +1709,64 @@
       </span>
       <span class="open">Open<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
     </a>
+
+    <a class="row ink" href="Tools/099-function-machine.html"
+       data-tool="function-machine" data-tags="math function machine input output table rule guess the rule pattern linear equation graph plot squares algebra in and out box projector printable worksheet key"
+       data-filter-tags="projector printable math" data-added="2026-12-03">
+      <span class="per"><span class="lbl">Per</span><b>99</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Function Machine to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
+      <span>
+        <svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t012"/></svg>
+        <span class="name">Function Machine</span>
+        <span class="pitch">A machine with a hidden rule for the projector. Feed it numbers, watch the outputs fill an input and output table, let the class guess, then reveal the rule and show the graph. Four levels from one-step rules to squares, and a function-table worksheet with an answer key to print.</span>
+        <span class="comment" aria-hidden="true">Keeps its rule to itself until asked.</span>
+      </span>
+      <span class="tags"><span data-tag="projector">projector</span><span data-tag="printable">printable</span><span data-tag="math">math</span></span>
+      <span class="grade" title="Comment: keeps its rule to itself until asked.">A
+        <svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </span>
+      <span class="open">Open<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+    </a>
+
+    <a class="row ink" href="Tools/100-percent-bar-grid.html"
+       data-tool="percent-bar-grid" data-tags="math percent grid bar hundred grid 10 by 10 percent of a number discount sale price tax tip percent change increase decrease double number line tape diagram money projector printable"
+       data-filter-tags="projector printable math" data-added="2026-12-04">
+      <span class="per"><span class="lbl">Per</span><b>100</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Percent Bar & Grid to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
+      <span>
+        <svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t061"/></svg>
+        <span class="name">Percent Bar & Grid</span>
+        <span class="pitch">A projector picture of percents: type or slide a percent and a 10 by 10 grid and a percent bar shade to match, with a double number line and the equation written out. Four tabs: percent of a number, percent change, discount, and tax and tip. Exact to the cent, and prints the view or six blank grids.</span>
+        <span class="comment" aria-hidden="true">Gives 110% only when the slider is at 110.</span>
+      </span>
+      <span class="tags"><span data-tag="projector">projector</span><span data-tag="printable">printable</span><span data-tag="math">math</span></span>
+      <span class="grade" title="Comment: gives 110% only when the slider is at 110.">A
+        <svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </span>
+      <span class="open">Open<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+    </a>
+
+    <a class="row ink" href="Tools/101-factor-trees-charts.html"
+       data-tool="factor-trees-charts" data-tags="math factor tree prime factorization factorisation gcf lcm greatest common factor least common multiple hundreds chart sieve of eratosthenes primes multiples skip counting multiplication chart times table projector printable"
+       data-filter-tags="projector printable math" data-added="2026-12-03">
+      <span class="per"><span class="lbl">Per</span><b>101</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Factor Trees & Number Charts to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
+      <span>
+        <svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t026"/></svg>
+        <span class="name">Factor Trees & Number Charts</span>
+        <span class="pitch">Four number tools for the projector: a factor tree you show whole or build split by split, GCF and LCM from two numbers factored side by side, a hundreds chart with a step-by-step Sieve of Eratosthenes and skip-count highlights, and a multiplication chart with highlighted rows and hidden products. Each tab prints.</span>
+        <span class="comment" aria-hidden="true">Splits every number until it can't.</span>
+      </span>
+      <span class="tags"><span data-tag="projector">projector</span><span data-tag="printable">printable</span><span data-tag="math">math</span></span>
+      <span class="grade" title="Comment: splits every number until it can't.">A
+        <svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </span>
+      <span class="open">Open<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+    </a>
     </details>
 
     <details class="cat" data-cat="ela">
     <summary class="section-head ink" style="--d:540ms">
       <span class="caret" aria-hidden="true"><svg width="9" height="10" viewBox="0 0 9 10" fill="none"><path d="M2 1.5L6.5 5 2 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <h2>English / Language Arts</h2>
-      <span class="cat-count">9 tools</span>
+      <span class="cat-count">11 tools</span>
     </summary>
 
     <a class="row ink" style="--d:1448ms" href="Tools/040-vocab-flashcard-generator.html"
@@ -1787,7 +1895,7 @@
       <span>
         <svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t063"/></svg>
         <span class="name">Grammar Mad Libs Generator</span>
-        <span class="pitch">Printable fill-in-the-blank Mad-Libs-style worksheets built around a chosen part of speech, with a word bank and a reveal.</span>
+        <span class="pitch">Printable fill-in-the-blank Mad-Libs-style grammar worksheets: pick a story or write your own, blanks are marked by part of speech, with a word bank and a reveal.</span>
         <span class="comment" aria-hidden="true">Nouns and verbs, now with jokes.</span>
       </span>
       <span class="tags"><span data-tag="writing">writing</span><span data-tag="printable">printable</span><span data-tag="ela">ela</span></span>
@@ -1813,13 +1921,46 @@
       </span>
       <span class="open">Open<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
     </a>
+
+    <a class="row ink" href="Tools/105-characterization-organizer.html"
+       data-tool="characterization-organizer" data-tags="ela characterization character traits steal speech thoughts effect actions looks trait bank character change arc tracker novel printable projector share link"
+       data-filter-tags="reading printable charts ela" data-added="2026-12-04">
+      <span class="per"><span class="lbl">Per</span><b>105</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Characterization Organizer to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
+      <span>
+        <svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t072"/></svg>
+        <span class="name">Characterization Organizer</span>
+        <span class="pitch">A STEAL chart (speech, thoughts, effect on others, actions, looks) for up to six characters, sixty trait words to click in, and a tracker for how each one changes chapter by chapter. Project one character at a time, print the chart blank or filled in, and save organizers by name.</span>
+        <span class="comment" aria-hidden="true">Says, thinks, does: we noticed.</span>
+      </span>
+      <span class="tags"><span data-tag="reading">reading</span><span data-tag="printable">printable</span><span data-tag="charts">charts</span></span>
+      <span class="grade" title="Comment: says, thinks, does: we noticed.">A
+        <svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </span>
+      <span class="open">Open<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+    </a>
+
+    <a class="row ink" style="--d:1352ms" href="Tools/092-fluency-timing-sheet.html"
+       data-tool="fluency-timing-sheet" data-tags="ela fluency oral reading timing wcpm words correct per minute accuracy passage running record printable"
+       data-filter-tags="reading printable ela" data-added="2026-12-03">
+      <span class="per"><span class="lbl">Per</span><b>92</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Fluency Timing Sheet to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
+      <span>
+        <span class="name">Fluency Timing Sheet</span>
+        <span class="pitch">Pick one of twelve original grade 6 to 8 passages or paste your own, print a teacher copy with a running word count on every line, a student copy and a blank class record sheet, then work out words correct per minute and accuracy.</span>
+        <span class="comment" aria-hidden="true">Counts every word so you don&rsquo;t have to.</span>
+      </span>
+      <span class="tags"><span data-tag="reading">reading</span><span data-tag="printable">printable</span><span data-tag="ela">ela</span></span>
+      <span class="grade" title="Comment: counts every word so you don&rsquo;t have to.">A
+        <svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </span>
+      <span class="open">Open<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+    </a>
     </details>
 
     <details class="cat" data-cat="science">
     <summary class="section-head ink" style="--d:580ms">
       <span class="caret" aria-hidden="true"><svg width="9" height="10" viewBox="0 0 9 10" fill="none"><path d="M2 1.5L6.5 5 2 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <h2>Science</h2>
-      <span class="cat-count">8 tools</span>
+      <span class="cat-count">12 tools</span>
     </summary>
 
     <a class="row ink" style="--d:1488ms" href="Tools/022-lab-group-role-randomizer.html"
@@ -1957,13 +2098,80 @@
       </span>
       <span class="open">Open<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
     </a>
+
+    <a class="row ink" style="--d:1368ms" href="Tools/095-cycle-stepper.html"
+       data-tool="cycle-stepper" data-tags="science water cycle carbon cycle rock cycle evaporation condensation precipitation photosynthesis respiration weathering erosion magma projector diagram printable"
+       data-filter-tags="projector printable science" data-added="2026-12-03">
+      <span class="per"><span class="lbl">Per</span><b>95</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Cycle Stepper to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
+      <span>
+        <span class="name">Cycle Stepper</span>
+        <span class="pitch">Walk the water, carbon and rock cycles one process at a time on the projector, each with a caption and what drives it, then show them all, compare fast and slow carbon, and print a blank-label diagram with a word bank.</span>
+        <span class="comment" aria-hidden="true">Goes round and round, one arrow at a time.</span>
+      </span>
+      <span class="tags"><span data-tag="projector">projector</span><span data-tag="printable">printable</span><span data-tag="science">science</span></span>
+      <span class="grade" title="Comment: goes round and round, one arrow at a time.">A
+        <svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </span>
+      <span class="open">Open<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+    </a>
+
+    <a class="row ink" style="--d:1372ms" href="Tools/103-punnett-square-lab.html"
+       data-tool="punnett-square" data-tags="science genetics heredity punnett square genotype phenotype allele dominant recessive incomplete dominance snapdragon pea plant mendel probability ratio dihybrid offspring projector printable"
+       data-filter-tags="projector printable science" data-added="2026-12-04">
+      <span class="per"><span class="lbl">Per</span><b>103</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Punnett Square Lab to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
+      <span>
+        <svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t057"/></svg>
+        <span class="name">Punnett Square Lab</span>
+        <span class="pitch">Pick each parent's genotype for one trait or two, have the class predict, then fill the Punnett square and make 1, 20 or 100 random offspring to set beside the expected ratio. Pea plants and snapdragons; prints a blank grid with a coin-flip tally.</span>
+        <span class="comment" aria-hidden="true">Three to one, give or take a pea.</span>
+      </span>
+      <span class="tags"><span data-tag="projector">projector</span><span data-tag="printable">printable</span><span data-tag="science">science</span></span>
+      <span class="grade" title="Comment: three to one, give or take a pea.">A
+        <svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </span>
+      <span class="open">Open<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+    </a>
+
+    <a class="row ink" href="Tools/102-moon-phases.html"
+       data-tool="moon-phases" data-tags="science moon phases eclipse solar lunar orbit tilt node waxing waning crescent gibbous quarter full new moonrise astronomy earth sun simulation projector printable"
+       data-filter-tags="projector printable science" data-added="2026-12-04">
+      <span class="per"><span class="lbl">Per</span><b>102</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Moon Phases & Eclipses to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
+      <span>
+        <svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t059"/></svg>
+        <span class="name">Moon Phases & Eclipses</span>
+        <span class="pitch">Drag the Moon round Earth on the projector and watch the view from above and the Moon as seen from Earth change together, with its phase, lit percent and rise and set times, then tilt the orbit to show why eclipses are rare.</span>
+        <span class="comment" aria-hidden="true">Always half lit, never fully understood.</span>
+      </span>
+      <span class="tags"><span data-tag="projector">projector</span><span data-tag="printable">printable</span><span data-tag="science">science</span></span>
+      <span class="grade" title="Comment: always half lit, never fully understood.">A
+        <svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </span>
+      <span class="open">Open<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+    </a>
+
+    <a class="row ink" style="--d:1376ms" href="Tools/104-cell-explorer.html"
+       data-tool="cell-explorer" data-tags="science biology cell cells organelle animal cell plant cell nucleus mitochondria chloroplast cell wall membrane cytoplasm ribosome vacuole golgi lysosome endoplasmic reticulum diagram quiz projector printable"
+       data-filter-tags="projector printable science" data-added="2026-12-04">
+      <span class="per"><span class="lbl">Per</span><b>104</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Cell Explorer to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
+      <span>
+        <svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t057"/></svg>
+        <span class="name">Cell Explorer</span>
+        <span class="pitch">A large drawing of an animal or plant cell for the projector: click a part for its name, its job and what would happen if it stopped, hide the labels for a quiz you run, compare the two cells side by side, and print blank diagrams with a key.</span>
+        <span class="comment" aria-hidden="true">The powerhouse is only one of eleven.</span>
+      </span>
+      <span class="tags"><span data-tag="projector">projector</span><span data-tag="printable">printable</span><span data-tag="science">science</span></span>
+      <span class="grade" title="Comment: the powerhouse is only one of eleven.">A
+        <svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </span>
+      <span class="open">Open<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+    </a>
     </details>
 
     <details class="cat" data-cat="social-studies">
     <summary class="section-head ink" style="--d:620ms">
       <span class="caret" aria-hidden="true"><svg width="9" height="10" viewBox="0 0 9 10" fill="none"><path d="M2 1.5L6.5 5 2 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <h2>Social Studies</h2>
-      <span class="cat-count">10 tools</span>
+      <span class="cat-count">13 tools</span>
     </summary>
 
     <a class="row ink" style="--d:1532ms" href="Tools/046-blank-map-generator.html"
@@ -2119,6 +2327,39 @@
       <span class="open">Open<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
     </a>
 
+    <a class="row ink" href="Tools/093-source-corroboration-matrix.html"
+       data-tool="source-corroboration-matrix" data-tags="social studies corroboration sources reliability point of view purpose sourcing historical thinking primary source matrix grid printable landscape boston massacre leveled academic honors gt share link"
+       data-filter-tags="reading printable analysis social-studies" data-added="2026-12-03">
+      <span class="per"><span class="lbl">Per</span><b>93</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Source Corroboration Matrix to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
+      <span>
+        <span class="name">Source Corroboration Matrix</span>
+        <span class="pitch">Put up to six sources on one question into a landscape grid: who made each one and when, why, from what point of view, how reliable on four boxes, what it adds and which others it agrees with. Print it blank or with the sources filled in, at three levels, with a worked Boston Massacre example and its teacher key.</span>
+        <span class="comment" aria-hidden="true">Five sources, one night in Boston.</span>
+      </span>
+      <span class="tags"><span data-tag="reading">reading</span><span data-tag="printable">printable</span><span data-tag="analysis">analysis</span></span>
+      <span class="grade" title="Comment: five sources, one night in boston.">A
+        <svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </span>
+      <span class="open">Open<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+    </a>
+
+    <a class="row ink" href="Tools/096-civilization-comparison-chart.html"
+       data-tool="civilization-comparison-chart" data-tags="social studies ancient civilizations grapes geography religion achievements politics economics social structure compare comparison chart mesopotamia sumer egypt indus valley china shang zhou greece rome maya printable landscape projector"
+       data-filter-tags="printable projector social-studies" data-added="2026-12-03">
+      <span class="per"><span class="lbl">Per</span><b>96</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Civilization Comparison Chart to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
+      <span>
+        <svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t046"/></svg>
+        <span class="name">Civilization Comparison Chart</span>
+        <span class="pitch">Compare seven ancient civilizations across the six GRAPES categories: geography, religion, achievements, politics, economics and social structure. Show the filled chart, a blank one for students, or one category at a time on the projector, and print three to seven civilizations on landscape pages, blank or filled.</span>
+        <span class="comment" aria-hidden="true">Seven civilizations, six letters, no rankings.</span>
+      </span>
+      <span class="tags"><span data-tag="printable">printable</span><span data-tag="projector">projector</span><span data-tag="social-studies">social-studies</span></span>
+      <span class="grade" title="Comment: seven civilizations, six letters, no rankings.">A
+        <svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </span>
+      <span class="open">Open<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+    </a>
+
     <a class="row ink" href="Tools/086-wiki-race.html"
        data-tool="wiki-race" data-tags="social studies wikipedia race game seed phrase deterministic navigation links geography history research trivia timer bulldogs"
        data-filter-tags="review-game projector social-studies">
@@ -2131,6 +2372,23 @@
       </span>
       <span class="tags"><span data-tag="review-game">review-game</span><span data-tag="projector">projector</span><span data-tag="social-studies">social-studies</span></span>
       <span class="grade" title="Comment: six clicks from cheese to charlemagne.">A
+        <svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </span>
+      <span class="open">Open<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+    </a>
+
+    <a class="row ink" href="Tools/094-primary-secondary-sort.html"
+       data-tool="primary-secondary-sort" data-tags="social studies history primary source secondary source sort sorting cards evidence projector printable answer key dbq"
+       data-filter-tags="projector printable cards social-studies" data-added="2026-12-03">
+      <span class="per"><span class="lbl">Per</span><b>94</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Primary vs Secondary Source Sort to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
+      <span>
+        <svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t028"/></svg>
+        <span class="name">Primary vs Secondary Source Sort</span>
+        <span class="pitch">Show 34 short source descriptions one at a time on the projector, let the class decide primary or secondary, then reveal the answer and a one-line reason. Or print the same shuffle as cut-apart cards or a sorting sheet, each with an answer key. Four &ldquo;it depends&rdquo; cards show that the question decides.</span>
+        <span class="comment" aria-hidden="true">A diary is primary. A diary in a textbook is complicated.</span>
+      </span>
+      <span class="tags"><span data-tag="projector">projector</span><span data-tag="printable">printable</span><span data-tag="cards">cards</span></span>
+      <span class="grade" title="Comment: a diary is primary. a diary in a textbook is complicated.">A
         <svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
       </span>
       <span class="open">Open<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
@@ -2265,7 +2523,7 @@
 
     <a class="row ink" style="--d:1400ms" href="Tools/088-braille-reading-trainer.html"
        data-tool="braille-reading-trainer" data-tags="braille ueb unified english braille reading sight lessons contractions grade 2 spaced repetition practice self study accessibility visual impairment"
-       data-filter-tags="reading reference world-language">
+       data-filter-tags="reading reference world-language" data-added="2026-10-02">
       <span class="per"><span class="lbl">Per</span><b>88</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin Braille Reading Trainer to My Tools" data-pin><svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
       <span>
         <span class="name">Braille Reading Trainer</span>
@@ -2449,7 +2707,7 @@
     </div>
     <div class="meta">
       <span>Questions, bugs, contributions &mdash; email <span class="handle">@dsmoore</span>. Please advise.</span>
-      <span class="rhs">Built with Claude · rev <span id="rev">2026-11-30</span></span>
+      <span class="rhs">Built with Claude · rev <span id="rev">2026-12-04</span></span>
     </div>
   </footer>
 
@@ -2594,13 +2852,62 @@
   var empty = document.getElementById('empty');
   var rows  = Array.prototype.slice.call(document.querySelectorAll('#rows .cat:not(.cat-pinned) .row'));
 
+  /* the search text is the name, pitch, chips and tags; the aria-hidden
+     .comment joke is left out, so a word only a joke contains finds nothing */
   var haystack = rows.map(function (row) {
-    return (row.getAttribute('data-tags') + ' ' + row.textContent)
+    var copy = row.cloneNode(true);
+    Array.prototype.forEach.call(copy.querySelectorAll('.comment'), function (c) {
+      c.parentNode.removeChild(c);
+    });
+    return (row.getAttribute('data-tags') + ' ' + copy.textContent)
       .toLowerCase().replace(/\s+/g, ' ');
   });
 
+  /* ---------- G01: New / Updated badges ----------
+     After the haystack is built, so the badge's words are not search text, and
+     before the pinned and recent strips clone rows, so the clones carry it. A
+     tool is New for 30 days from its data-added date (local date) and Updated
+     for 14 days from its data-updated date, if it is not New. */
+  function daysSince(ymd, today) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || '');
+    if (!m) return null;
+    var then = new Date(+m[1], +m[2] - 1, +m[3]);
+    return Math.round((today - then) / 864e5);
+  }
+  (function () {
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    rows.forEach(function (row) {
+      var nameEl = row.querySelector('.name');
+      if (!nameEl) return;
+      var a = daysSince(row.getAttribute('data-added'), today);
+      var u = daysSince(row.getAttribute('data-updated'), today);
+      var kind = (a !== null && a >= 0 && a < 30) ? 'new' : (u !== null && u >= 0 && u < 14) ? 'updated' : '';
+      if (!kind) return;
+      var badge = document.createElement('span');
+      badge.className = 'badge badge-' + kind;
+      var seen = document.createElement('span');
+      seen.setAttribute('aria-hidden', 'true');
+      seen.textContent = kind === 'new' ? 'New' : 'Updated';
+      var heard = document.createElement('span');
+      heard.className = 'sr';
+      heard.textContent = kind === 'new' ? ' (new tool)' : ' (recently updated)';
+      badge.appendChild(seen);
+      badge.appendChild(heard);
+      nameEl.appendChild(badge);
+    });
+  })();
+  /* a row's name without its badge, for the palette and the pin labels */
+  function rowName(row) {
+    var nameEl = row.querySelector('.name');
+    if (!nameEl) return '';
+    var copy = nameEl.cloneNode(true);
+    Array.prototype.forEach.call(copy.querySelectorAll('.badge'), function (b) { b.parentNode.removeChild(b); });
+    return copy.textContent.trim();
+  }
+
   /* ---------- categories, tag filters, pins ---------- */
-  var LS_CATS = 'gvb-home-cats', LS_PINS = 'gvb-home-pins';
+  var LS_CATS = 'gvb-home-cats', LS_PINS = 'gvb-home-pins', LS_RECENT = 'gvb-home-recent';
   function lsGet(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
   function lsSet(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
 
@@ -2608,6 +2915,10 @@
   var pinnedCat = document.getElementById('pinnedCat');
   var pinnedRows = document.getElementById('pinnedRows');
   var pinnedCount = document.getElementById('pinnedCount');
+  var recentCat = document.getElementById('recentCat');
+  var recentRows = document.getElementById('recentRows');
+  var recentCount = document.getElementById('recentCount');
+  var RECENT_MAX = 6;
   var tagChipsEl = document.getElementById('tagChips');
   var tagClear = document.getElementById('tagClear');
   var tagTally = document.getElementById('tagTally');
@@ -2627,6 +2938,12 @@
   }
   var pins = lsGet(LS_PINS) || [];
   if (Object.prototype.toString.call(pins) !== '[object Array]') pins = [];
+  /* G01: the last six tools opened FROM THIS PAGE, newest first, as slugs only.
+     A tool opened any other way (a bookmark, a link, the address bar) is not
+     seen here: knowing it would need a script in every tool page. */
+  var recent = lsGet(LS_RECENT) || [];
+  if (Object.prototype.toString.call(recent) !== '[object Array]') recent = [];
+  recent = recent.filter(function (s, i) { return typeof s === 'string' && recent.indexOf(s) === i; }).slice(0, RECENT_MAX);
 
   /* markup ships all categories closed; restore what the user left open */
   cats.forEach(function (cat) {
@@ -2692,11 +3009,40 @@
       var pinBtn = clone.querySelector('[data-pin]');
       if (pinBtn) {
         pinBtn.setAttribute('aria-pressed', 'true');
-        pinBtn.setAttribute('aria-label', 'Unpin ' + (orig.querySelector('.name') ? orig.querySelector('.name').textContent : slug) + ' from My Tools');
+        pinBtn.setAttribute('aria-label', 'Unpin ' + (rowName(orig) || slug) + ' from My Tools');
       }
       pinnedRows.appendChild(clone);
     });
     pinnedCount.textContent = pins.length + (pins.length === 1 ? ' tool' : ' tools');
+  }
+
+  function rebuildRecent() {
+    recentRows.innerHTML = '';
+    var n = 0;
+    recent.forEach(function (slug) {
+      var orig = findRow(slug);
+      if (!orig) return;
+      var clone = orig.cloneNode(true);
+      clone.style.setProperty('--d', '0ms');
+      var pinBtn = clone.querySelector('[data-pin]');
+      if (pinBtn) pinBtn.setAttribute('aria-pressed', pins.indexOf(slug) !== -1 ? 'true' : 'false');
+      recentRows.appendChild(clone);
+      n++;
+    });
+    recentCount.textContent = n + (n === 1 ? ' tool' : ' tools');
+  }
+
+  function recordRecent(slug) {
+    if (!slug || !findRow(slug)) return;
+    var i = recent.indexOf(slug);
+    if (i !== -1) recent.splice(i, 1);
+    recent.unshift(slug);
+    if (recent.length > RECENT_MAX) recent.length = RECENT_MAX;
+    lsSet(LS_RECENT, recent);
+    /* the page is usually leaving; a Ctrl- or middle-click stays, so redraw.
+       Later, not now: the clicked link may be one of the strip's own clones,
+       and a link taken out of the page during its click does not navigate. */
+    setTimeout(function () { rebuildRecent(); applyFilters(); }, 0);
   }
 
   /* ---------- toast ---------- */
@@ -2834,6 +3180,8 @@
       if (vis) anyPinnedVisible = true;
     });
     pinnedCat.hidden = !anyPinnedVisible;
+    /* recently used is a shortcut back, not a result: hidden while filtering */
+    recentCat.hidden = filterActive || recentRows.children.length === 0;
 
     /* tag chips: count = result size if this tag were added to the current
        selection; zero-result chips grey out but stay clickable */
@@ -2878,6 +3226,7 @@
     if (i === -1) pins.push(slug); else pins.splice(i, 1);
     lsSet(LS_PINS, pins);
     rebuildPinned();
+    rebuildRecent();
     syncPinStars();
     if (pins.length) pinnedCat.open = true;
     applyFilters();
@@ -2896,7 +3245,27 @@
     var pin = e.target.closest('[data-pin]');
     if (pin) { e.preventDefault(); togglePin(pin); return; }
     var chip = e.target.closest('.tags [data-tag]');
-    if (chip) { e.preventDefault(); toggleTag(chip.getAttribute('data-tag')); }
+    if (chip) { e.preventDefault(); toggleTag(chip.getAttribute('data-tag')); return; }
+    var link = e.target.closest('a.row[data-tool]');
+    if (link) recordRecent(link.getAttribute('data-tool'));
+  });
+  /* a middle-click opens a new tab without a click event */
+  rowsWrap.addEventListener('auxclick', function (e) {
+    if (e.button !== 1 || !e.target.closest) return;
+    if (e.target.closest('[data-pin]') || e.target.closest('.tags [data-tag]')) return;
+    var link = e.target.closest('a.row[data-tool]');
+    if (link) recordRecent(link.getAttribute('data-tool'));
+  });
+  document.getElementById('recentClear').addEventListener('click', function () {
+    recent = [];
+    try { localStorage.removeItem('gvb-home-recent'); } catch (e) {}
+    rebuildRecent();
+    applyFilters();
+  });
+  recentCat.addEventListener('toggle', function () {
+    if (input.value.trim() !== '' || selectedTags.length > 0 || recentCat.hidden) return;
+    savedCatState.recent = recentCat.open;
+    lsSet(LS_CATS, savedCatState);
   });
   rowsWrap.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
@@ -2940,6 +3309,8 @@
   syncPinStars();
   rebuildPinned();
   if (pins.length) pinnedCat.open = true;
+  rebuildRecent();
+  recentCat.open = savedCatState.recent !== false;
   input.addEventListener('input', applyFilters);
   applyFilters();
 
@@ -2954,7 +3325,8 @@
     var perEl = row.querySelector('.per b');
     return {
       href: row.getAttribute('href'),
-      name: nameEl ? nameEl.textContent : '',
+      slug: row.getAttribute('data-tool'),
+      name: nameEl ? rowName(row) : '',
       pitch: pitchEl ? pitchEl.textContent : '',
       per: perEl ? perEl.textContent : '',
       tags: row.getAttribute('data-tags') || ''
@@ -3057,6 +3429,7 @@
   function cmdkGo(i) {
     var match = cmdkMatches[i];
     if (!match) return;
+    recordRecent(match.tool.slug);
     window.location.href = match.tool.href;
   }
 

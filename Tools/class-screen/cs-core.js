@@ -38,7 +38,7 @@
   'use strict';
 
   var TYPES = ['text', 'timer', 'stopwatch', 'clock', 'youtube', 'traffic', 'names', 'dice',
-               'symbols', 'noise', 'draw', 'image', 'qr', 'groups', 'agenda', 'pie', 'sequence', 'bell', 'score', 'wheel', 'frame'];
+               'symbols', 'noise', 'draw', 'image', 'qr', 'groups', 'agenda', 'pie', 'sequence', 'bell', 'score', 'wheel', 'frame', 'jar', 'poll', 'coin', 'until'];
 
   /* Default size of a new widget, as a fraction of the board. */
   var DEFAULT_SIZE = {
@@ -62,7 +62,11 @@
     bell:      { w: 0.30, h: 0.26 },
     score:     { w: 0.40, h: 0.40 },
     wheel:     { w: 0.34, h: 0.50 },
-    frame:     { w: 0.50, h: 0.70 }
+    frame:     { w: 0.50, h: 0.70 },
+    jar:       { w: 0.28, h: 0.46 },
+    poll:      { w: 0.40, h: 0.44 },
+    coin:      { w: 0.22, h: 0.30 },
+    until:     { w: 0.26, h: 0.28 }
   };
 
   var MIN_W = 0.08, MIN_H = 0.08;
@@ -80,17 +84,222 @@
   /* Another site tool shown in a frame (Path 22 P12). The list is fixed and the
      frame's address is built only from a row of it: the saved widget holds an
      `id`, never a URL, so nothing a teacher, a file or an older build writes can
-     point the frame anywhere else. Each file is relative to Tools/, same origin. */
+     point the frame anywhere else. Each file is relative to Tools/, same origin.
+     In id order. A row is a precached projector tool (never an OPEN_ONCE page,
+     never 004, 007 or 010) that smoke-frame.mjs loads in the frame with no
+     error and no axe violation (G11, v664); a new projector tool adds its own
+     row in its own change and passes that loop. */
   var FRAME_TOOLS = [
     { id: '024', title: 'Number Talks', file: '024-number-talks-board.html' },
-    { id: '080', title: 'Virtual Manipulatives', file: '080-virtual-manipulatives-board.html' }
+    { id: '055', title: 'Daily Editing', file: '055-daily-editing-warmup-generator.html' },
+    { id: '066', title: 'Find the Mistake', file: '066-math-find-the-mistake-generator.html' },
+    { id: '067', title: 'Sight-Reading', file: '067-music-sightreading-generator.html' },
+    { id: '080', title: 'Virtual Manipulatives', file: '080-virtual-manipulatives-board.html' },
+    { id: '081', title: 'Word Problems', file: '081-word-problem-warmup-generator.html' },
+    { id: '094', title: 'Primary vs Secondary Source Sort', file: '094-primary-secondary-sort.html' },
+    { id: '095', title: 'Cycle Stepper', file: '095-cycle-stepper.html' },
+    { id: '097', title: 'Class Jobs Chart', file: '097-class-jobs-chart.html' },
+    { id: '098', title: 'Pythagorean & Triangle Explorer', file: '098-pythagorean-explorer.html' },
+    { id: '099', title: 'Function Machine', file: '099-function-machine.html' },
+    { id: '100', title: 'Percent Bar & Grid', file: '100-percent-bar-grid.html' },
+    { id: '101', title: 'Factor Trees & Number Charts', file: '101-factor-trees-charts.html' },
+    { id: '102', title: 'Moon Phases & Eclipses', file: '102-moon-phases.html' },
+    { id: '103', title: 'Punnett Square Lab', file: '103-punnett-square-lab.html' },
+    { id: '104', title: 'Cell Explorer', file: '104-cell-explorer.html' },
+    { id: '105', title: 'Characterization Organizer', file: '105-characterization-organizer.html' }
   ];
   function frameTool(id) {
     for (var i = 0; i < FRAME_TOOLS.length; i++) if (FRAME_TOOLS[i].id === id) return { id: id, title: FRAME_TOOLS[i].title, file: FRAME_TOOLS[i].file };
     return null;
   }
   var MAX_WHEEL = 24, MAX_WHEEL_ITEM = 40;
+  /* Ready-made lists the wheel's edit panel offers under "Start from a list".
+     Choosing one only fills the entry box; the wheel changes on Set. Rules
+     (core.test.mjs holds the mechanical ones): at most MAX_WHEEL items of at
+     most MAX_WHEEL_ITEM characters, no repeats, the first 15 characters differ
+     (the wheel shows 15); kind and school-appropriate, no food, no equipment,
+     no touching anyone else, nothing about bodies or looks; a movement break
+     carries its seated version in the same line; "Would you rather" items are
+     "A or B?" with both halves harmless. Checked by a second model, then
+     skimmed by Devon (G10, v626). */
+  var WHEEL_LISTS = [
+    { id: 'brain-breaks', title: 'Brain breaks', items: [
+      'Stretch tall, or reach up from your seat',
+      'Five slow deep breaths',
+      'Shake out your hands',
+      'Silent seated dance',
+      'Draw a shape in the air',
+      'Count backwards from 20',
+      'Roll your shoulders five times',
+      'March in place, or tap your feet',
+      'Trace your name in the air',
+      'Squeeze and relax your fists',
+      'Name five things you can see',
+      'Look far away, then up close',
+      'Ten seconds of silence',
+      'Wiggle your fingers, then rest',
+      'Slowly look left, then right',
+      'Pat a soft pattern on your knees',
+      'Reach left, then reach right',
+      'Seated twist, left then right',
+      'Drum a soft beat on your desk',
+      'Think of a happy memory',
+      'Hum a tune very quietly',
+      'Hold your arms out wide for ten seconds',
+      'Ten jumping jacks, or seated arm jacks',
+      'Eyes closed or down: name three sounds'
+    ] },
+    { id: 'would-you-rather', title: 'Would you rather', items: [
+      'Fly or be invisible?',
+      'Always snow or always sun?',
+      'Talk to animals or speak every language?',
+      'Live in space or under the sea?',
+      'Visit the past or the future?',
+      'Be a dragon or a unicorn?',
+      'Read minds or see the future?',
+      'Have a pet owl or a pet dolphin?',
+      'Explore a jungle or a desert?',
+      'Be super fast or super strong?',
+      'Live in a treehouse or a castle?',
+      'Never be bored or never be tired?',
+      'Have a robot helper or a magic wand?',
+      'Climb a mountain or sail an ocean?',
+      'Be an athlete or a scientist?',
+      'Teleport or breathe underwater?',
+      'Only whisper or only sing?',
+      'Write a book or make a movie?',
+      'Shrink to ant size or grow giant?',
+      'Be a wizard or a superhero?',
+      'Ride a giant turtle or a giant eagle?',
+      'Know every song or every story?',
+      'Have a secret door or a secret map?',
+      'Draw perfectly or sing perfectly?'
+    ] },
+    { id: 'partner-talk', title: 'Partner talk starters', items: [
+      'Best thing you learned this week',
+      'A place you would love to visit',
+      'Something you are good at',
+      'A book or show you would recommend',
+      'A skill you want to learn',
+      'Something that made you laugh lately',
+      'Your dream job and why',
+      'The best invention ever',
+      'A goal for this month',
+      'Explain today\'s lesson in one sentence',
+      'A question you still have from class',
+      'If you ran the school for a day',
+      'Someone you look up to, and why',
+      'Your favorite season and why',
+      'Something kind someone did for you',
+      'A game you could play all day',
+      'An animal you would like to be',
+      'A superpower you would choose',
+      'The hardest part of today\'s work',
+      'A moment you felt proud'
+    ] }
+  ];
+  function wheelLists() {
+    return WHEEL_LISTS.map(function (l) { return { id: l.id, title: l.title, items: l.items.slice() }; });
+  }
   var MAX_TEAMS = 8, MAX_TEAM_NAME = 30, MAX_SCORE = 9999;
+  /* A class goal (marble jar): one shared count toward a goal, with up to
+     MAX_MARKS named milestones. The count may pass the goal. */
+  var MAX_GOAL = 999, MAX_JAR = 9999, MAX_MARKS = 5, MAX_MARK_LABEL = 40;
+  /* A poll: the teacher's own tally of a show of hands or a four-corners
+     move, never a vote from a student's device (Devon, 2026-09-25: no
+     student voting). A question and MIN_POLL..MAX_POLL options, each a
+     label and a count. */
+  /* A coin flip (G07): the side showing and a running tally of each. */
+  var MAX_TALLY = 9999;
+  function tally(v) { return typeof v === 'number' && isFinite(v) ? Math.round(num(v, 0, MAX_TALLY, 0)) : 0; }
+
+  /* Days until (G07): a label and a typed date. Counts are whole calendar days
+     between two local dates, worked on their Y-M-D parts: never Date.parse on a
+     typed string and never a UTC "now" (the page passes SchoolDay.localISO). */
+  var MAX_UNTIL_LABEL = 60, MAX_SCHOOL_SPAN = 400;
+  var ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+  function dayNumber(iso) {
+    var m = typeof iso === 'string' ? ISO_DATE_RE.exec(iso) : null;
+    if (!m) return null;
+    var y = +m[1], mo = +m[2], dd = +m[3];
+    var back = new Date(Date.UTC(y, mo - 1, dd));
+    if (back.getUTCFullYear() !== y || back.getUTCMonth() !== mo - 1 || back.getUTCDate() !== dd) return null;
+    return Math.round(back.getTime() / 86400000);
+  }
+  function isIsoDate(iso) { return dayNumber(iso) !== null; }
+  /** Whole days from `fromIso` to `toIso` (negative when it is past), or null. */
+  function daysBetween(fromIso, toIso) {
+    var a = dayNumber(fromIso), b = dayNumber(toIso);
+    return a === null || b === null ? null : b - a;
+  }
+  /** What the widget shows for n days: the big text, the line under it, and a sentence. */
+  function untilWords(n) {
+    if (typeof n !== 'number' || !isFinite(n)) return { big: '–', words: 'Choose a date', said: 'No date chosen' };
+    if (n === 0) return { big: 'Today', words: '', said: 'Today' };
+    if (n === 1) return { big: 'Tomorrow', words: '', said: 'Tomorrow' };
+    if (n === -1) return { big: '1', words: 'day ago', said: '1 day ago' };
+    if (n > 0) return { big: String(n), words: 'days to go', said: n + ' days to go' };
+    return { big: String(-n), words: 'days ago', said: -n + ' days ago' };
+  }
+  /** School days from `fromIso` (counted) up to `toIso` (not counted), by
+      `isSchool(iso)`. null when the date is not ahead or is more than
+      MAX_SCHOOL_SPAN days away, so the loop is bounded. */
+  function countSchoolDays(fromIso, toIso, isSchool) {
+    var a = dayNumber(fromIso), b = dayNumber(toIso);
+    if (a === null || b === null || b <= a || b - a > MAX_SCHOOL_SPAN || typeof isSchool !== 'function') return null;
+    var n = 0;
+    for (var k = a; k < b; k++) {
+      var dt = new Date(k * 86400000);
+      var iso = dt.getUTCFullYear() + '-' + (dt.getUTCMonth() < 9 ? '0' : '') + (dt.getUTCMonth() + 1) + '-' + (dt.getUTCDate() < 10 ? '0' : '') + dt.getUTCDate();
+      if (isSchool(iso)) n++;
+    }
+    return n;
+  }
+
+  var MAX_POLL_Q = 120, MIN_POLL = 2, MAX_POLL = 6, MAX_POLL_OPT = 30, MAX_POLL_N = 999;
+  var POLL_PRESETS = [
+    { id: 'corners', title: 'Four corners', opts: ['Strongly agree', 'Agree', 'Disagree', 'Strongly disagree'] },
+    { id: 'yesno', title: 'Yes / No', opts: ['Yes', 'No'] },
+    { id: 'abcd', title: 'A B C D', opts: ['A', 'B', 'C', 'D'] }
+  ];
+  function pollPresets() {
+    return POLL_PRESETS.map(function (p) { return { id: p.id, title: p.title, opts: p.opts.slice() }; });
+  }
+  /* Options from a preset, every count at 0; null for an unknown id. */
+  function pollPreset(id) {
+    for (var i = 0; i < POLL_PRESETS.length; i++) {
+      if (POLL_PRESETS[i].id === id) return POLL_PRESETS[i].opts.map(function (t) { return { t: t, n: 0 }; });
+    }
+    return null;
+  }
+  /* Each option's share of the total, as a whole percent and as a bar
+     fraction. A total of 0 gives 0 for every option (no bar, no NaN). The
+     whole percents are rounded by largest remainder, so they add to exactly
+     100 whenever anything was counted. */
+  function pollShares(opts) {
+    var list = Array.isArray(opts) ? opts : [];
+    var total = 0;
+    list.forEach(function (o) { total += o && o.n > 0 ? o.n : 0; });
+    if (!total) return { total: 0, shares: list.map(function () { return { frac: 0, pct: 0 }; }) };
+    var raw = list.map(function (o) { return (o && o.n > 0 ? o.n : 0) * 100 / total; });
+    var pct = raw.map(Math.floor);
+    var left = 100 - pct.reduce(function (a, b) { return a + b; }, 0);
+    raw.map(function (r, i) { return { i: i, rem: r - pct[i] }; })
+      .sort(function (a, b) { return b.rem - a.rem || a.i - b.i; })
+      .slice(0, left).forEach(function (x) { pct[x.i]++; });
+    return { total: total, shares: list.map(function (o, i) { return { frac: (o && o.n > 0 ? o.n : 0) / total, pct: pct[i] }; }) };
+  }
+  function normalizePollOpts(list, dflt) {
+    var out = [];
+    (Array.isArray(list) ? list : []).forEach(function (o) {
+      if (out.length >= MAX_POLL || !isObj(o) || typeof o.t !== 'string') return;
+      var t = o.t.slice(0, MAX_POLL_OPT).trim();
+      if (!t) return;
+      var n = typeof o.n === 'number' && isFinite(o.n) ? Math.round(num(o.n, 0, MAX_POLL_N, 0)) : 0;
+      out.push({ t: t, n: n });
+    });
+    return out.length >= MIN_POLL ? out : dflt;
+  }
   var TEXT_SIZES = [1, 1.5, 2, 3, 4, 6];
   var LIGHTS = ['red', 'yellow', 'green'];
 
@@ -255,6 +464,10 @@
       case 'groups': return { roster: '', by: 'size', n: 4 };
       case 'agenda': return { items: [] };
       case 'frame': return { tool: '' };
+      case 'jar': return { label: 'Class goal', goal: 50, count: 0, marks: [] };
+      case 'poll': return { q: '', opts: [{ t: 'Agree', n: 0 }, { t: 'Disagree', n: 0 }] };
+      case 'coin': return { side: 'heads', heads: 0, tails: 0 };
+      case 'until': return { label: 'Days until…', date: '' };
       case 'wheel': return { items: ['Choice 1', 'Choice 2', 'Choice 3', 'Choice 4'] };
       case 'score': return { teams: [1, 2, 3, 4].map(function (n) { return { name: 'Team ' + n, score: 0 }; }) };
       case 'sequence': return { steps: DEFAULT_STEPS.map(function (x) { return { label: x.label, sec: x.sec }; }), i: 0, endsAt: 0, remaining: DEFAULT_STEPS[0].sec };
@@ -337,6 +550,51 @@
   function wheelAt(n, angle) {
     var a = ((-angle % 360) + 360) % 360;
     return Math.min(n - 1, Math.floor(a / (360 / n)));
+  }
+
+  /* A class goal's milestones: at most MAX_MARKS of { at, t }, `at` a whole
+     number from 1 to the goal, `t` its label; sorted by `at`, one per `at`
+     (the first kept), bad rows dropped. A blank label is kept as ''. */
+  function normalizeMarks(list, goal) {
+    var out = [], seen = {};
+    (Array.isArray(list) ? list : []).forEach(function (m) {
+      if (!isObj(m) || typeof m.at !== 'number' || !isFinite(m.at)) return;
+      var at = Math.round(m.at);
+      if (at < 1 || at > goal || seen[at]) return;
+      seen[at] = true;
+      out.push({ at: at, t: str(m.t, MAX_MARK_LABEL, '').trim() });
+    });
+    out.sort(function (a, b) { return a.at - b.at; });
+    return out.slice(0, MAX_MARKS);
+  }
+  /* Typed one per line as "10 Extra recess": the leading whole number is where
+     the milestone sits, the rest of the line is its label. A blank line is
+     skipped; a line that does not start with a number, a number outside 1 to
+     the goal, a repeated number or a sixth milestone is refused, naming the
+     line, so nothing typed is lost quietly. */
+  function parseMarks(text, goal) {
+    goal = Math.round(num(goal, 1, MAX_GOAL, 50));
+    if (typeof text !== 'string') return { marks: [], error: '' };
+    var marks = [], seen = {}, error = '';
+    text.split('\n').forEach(function (raw, i) {
+      if (error) return;
+      var line = raw.trim();
+      if (!line) return;
+      var m = /^(\d{1,4})(?:\s+(.*))?$/.exec(line);
+      if (!m) { error = 'Line ' + (i + 1) + ' needs a number first, like 10 Extra recess.'; return; }
+      var at = parseInt(m[1], 10);
+      if (at < 1 || at > goal) { error = 'Line ' + (i + 1) + ': ' + at + ' is not between 1 and the goal, ' + goal + '.'; return; }
+      if (seen[at]) { error = 'Line ' + (i + 1) + ': there is already a milestone at ' + at + '.'; return; }
+      if (marks.length >= MAX_MARKS) { error = 'A goal holds at most ' + MAX_MARKS + ' milestones.'; return; }
+      seen[at] = true;
+      marks.push({ at: at, t: (m[2] || '').trim().slice(0, MAX_MARK_LABEL) });
+    });
+    if (error) return { marks: [], error: error };
+    marks.sort(function (a, b) { return a.at - b.at; });
+    return { marks: marks, error: '' };
+  }
+  function formatMarks(marks) {
+    return (marks || []).map(function (m) { return m.t ? m.at + ' ' + m.t : String(m.at); }).join('\n');
   }
 
   /* A team scoreboard: up to MAX_TEAMS teams, each { name, score }. A team is a
@@ -434,6 +692,21 @@
         return { items: normalizeWheelItems(d.items, dd.items) };
       case 'score':
         return { teams: normalizeTeams(d.teams, dd.teams) };
+      case 'jar': {
+        var goal = typeof d.goal === 'number' && isFinite(d.goal) ? Math.round(num(d.goal, 1, MAX_GOAL, dd.goal)) : dd.goal;
+        return {
+          label: str(d.label, MAX_NAME, dd.label).trim() || dd.label,
+          goal: goal,
+          count: typeof d.count === 'number' && isFinite(d.count) ? Math.round(num(d.count, 0, MAX_JAR, 0)) : 0,
+          marks: normalizeMarks(d.marks, goal)
+        };
+      }
+      case 'poll':
+        return { q: str(d.q, MAX_POLL_Q, ''), opts: normalizePollOpts(d.opts, dd.opts) };
+      case 'coin':
+        return { side: d.side === 'tails' ? 'tails' : 'heads', heads: tally(d.heads), tails: tally(d.tails) };
+      case 'until':
+        return { label: str(d.label, MAX_UNTIL_LABEL, dd.label), date: isIsoDate(d.date) ? d.date : '' };
       case 'sequence': {
         var steps = normalizeSteps(d.steps);
         var at = Math.min(steps.length - 1, Math.max(0, Math.round(num(d.i, 0, MAX_STEPS, 0))));
@@ -862,6 +1135,8 @@
     MAX_STEPS: MAX_STEPS,
     MAX_WHEEL: MAX_WHEEL,
     MAX_WHEEL_ITEM: MAX_WHEEL_ITEM,
+    WHEEL_LISTS: wheelLists(),
+    wheelLists: wheelLists,
     FRAME_TOOLS: FRAME_TOOLS.map(function (t) { return frameTool(t.id); }),
     frameTool: frameTool,
     spinTo: spinTo,
@@ -869,6 +1144,27 @@
     MAX_TEAMS: MAX_TEAMS,
     MAX_TEAM_NAME: MAX_TEAM_NAME,
     MAX_SCORE: MAX_SCORE,
+    MAX_GOAL: MAX_GOAL,
+    MAX_JAR: MAX_JAR,
+    MAX_MARKS: MAX_MARKS,
+    MAX_MARK_LABEL: MAX_MARK_LABEL,
+    parseMarks: parseMarks,
+    MAX_POLL_Q: MAX_POLL_Q,
+    MIN_POLL: MIN_POLL,
+    MAX_POLL: MAX_POLL,
+    MAX_POLL_OPT: MAX_POLL_OPT,
+    MAX_POLL_N: MAX_POLL_N,
+    POLL_PRESETS: pollPresets(),
+    pollPreset: pollPreset,
+    pollShares: pollShares,
+    MAX_TALLY: MAX_TALLY,
+    MAX_UNTIL_LABEL: MAX_UNTIL_LABEL,
+    MAX_SCHOOL_SPAN: MAX_SCHOOL_SPAN,
+    isIsoDate: isIsoDate,
+    daysBetween: daysBetween,
+    untilWords: untilWords,
+    countSchoolDays: countSchoolDays,
+    formatMarks: formatMarks,
     parseSequence: parseSequence,
     formatSequence: formatSequence,
     parseYouTube: parseYouTube,

@@ -116,7 +116,7 @@ console.log("name-picker smoke\n");
   assert(store.get("luckyEnabled") === true, "np_lucky_enabled '1' decodes to true");
   assert(store.get("retroActive") === false, "np_retro_active '0' decodes to false");
   assert(store.get("retroUnlocked") === true, "the retro unlock survives — it is an earned thing");
-  assert(KEYS.length === 16, "twelve original keys plus np_options, np_absent, np_daily and np_theme_packs");
+  assert(KEYS.length === 17, "twelve original keys plus np_options, np_absent, np_daily, np_theme_packs and np_skipped");
   assert(KEYS.filter(d => LEGACY_DISK[d.key] !== undefined).length === 12,
          "all twelve original keys are covered by a descriptor");
 }
@@ -425,7 +425,7 @@ console.log("name-picker smoke\n");
   assert(before.tracked === 24, "census counts students with pick counts");
 
   const cleared = store.clearStudentData();
-  assert(cleared.length === 8, "eight keys hold student names: rosters, current, lucky, absent, stats, history, daily, hof");
+  assert(cleared.length === 9, "nine keys hold student names: rosters, current, lucky, absent, skipped, stats, history, daily, hof");
   assert(cleared.includes("lucky"), "np_lucky counts as student data — it stores a name");
 
   const after = store.census();
@@ -667,6 +667,26 @@ console.log("name-picker smoke\n");
   const withNames = createStore({ storage: stubStorage() });
   withNames.set("absent", { date: "2026-08-10", names: ["Rosa Reyes"] });
   assert(withNames.clearStudentData().includes("absent"), "erasing student data erases the absent list");
+}
+
+/* np_skipped (G24): the same date-stamped shape as np_absent, its own key, and student data. */
+{
+  const base = stubStorage();
+  const store = createStore({ storage: base });
+  const s0 = store.get("skipped");
+  assert(s0.names.length === 0 && s0.date === "", "np_skipped starts empty");
+  store.set("skipped", { date: "2026-12-03", names: ["Rosa Reyes", "Rosa Reyes", " ", "Zoe Zaman"] });
+  const s = store.get("skipped");
+  assert(s.date === "2026-12-03" && s.names.length === 2, "skipped names keep their date, de-duplicated, blanks dropped");
+  assert(JSON.parse(base.getItem("np_skipped")).date === "2026-12-03", "the skip list is stored under np_skipped");
+  assert(base.getItem("np_absent") === null, "skipping writes nothing to np_absent");
+  store.set("skipped", { date: "today", names: ["Rosa Reyes"] });
+  assert(store.get("skipped").date === "", "a malformed skip date reads as no date, so the list is stale");
+  const d = KEYS.find(k => k.key === "np_skipped");
+  assert(d && d.group === "roster", "np_skipped is in the roster group");
+  const withSkips = createStore({ storage: stubStorage() });
+  withSkips.set("skipped", { date: "2026-12-03", names: ["Rosa Reyes"] });
+  assert(withSkips.clearStudentData().includes("skipped"), "erasing student data erases the skip list");
 }
 
 /* =====================================================================

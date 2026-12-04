@@ -14,6 +14,7 @@
 // Exits 1 on any failure.
 
 /* global __classScreen -- the page's read-only test hook */
+/* global ClassScreenCore -- the page's pure core, read inside page.evaluate() */
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
 const PORT = 8442;
@@ -53,7 +54,8 @@ const more = async (id) => { if (!(await page.locator('#moreMenu').evaluate((d) 
 // ── empty start ──────────────────────────────────────────────────────
 ok(await page.locator('#boardEmpty').isVisible(), 'empty board shows the hint');
 eq((await st()).screens.length, 1, 'one screen to start');
-eq(await page.locator('#dock button[data-add]').count(), 21, 'dock offers twenty-one widgets');
+eq(await page.locator('#dock button[data-add]').count(), await page.evaluate(() => ClassScreenCore.TYPES.length), 'the dock offers one button per widget type');
+ok(await page.evaluate(() => ClassScreenCore.TYPES.length) >= 22, 'and there are at least the twenty-two types this suite has seen');
 
 // ── add every widget ─────────────────────────────────────────────────
 for (const t of ['text', 'timer', 'stopwatch', 'clock', 'youtube', 'traffic', 'names', 'dice']) {

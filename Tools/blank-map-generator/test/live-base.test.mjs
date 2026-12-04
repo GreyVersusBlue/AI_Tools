@@ -1,5 +1,5 @@
 // live-base.test.mjs — bmg-live.js on its own (Path 20 P3, step 1), pure Node, no port.
-// parseBaseMapId round-trips every id baseMapId() can make (nine presets x two styles x borders x
+// parseBaseMapId round-trips every id baseMapId() can make (eleven presets x two styles x borders x
 // relief x a choroKey); drawExtent answers the preset's own bounds at the fit view and a quarter
 // of each span at 4x; loadSource over the vendored files (a recording path stub, fetch reading
 // the files from disk) yields one land path with the polar closure and a stroke path without it,
@@ -53,7 +53,7 @@ async function suite(M, label) {
     // the id of what it parsed is the same id
     if (p) ok(V.baseMapId(preset, p.style, p.borders, p.choroKey, p.relief) === id, 'id round trip ' + id);
   }
-  ok(n === 9 * 2 * 2 * 2 * 2, 'covered every id');
+  ok(n === 11 * 2 * 2 * 2 * 2, 'covered every id');
   ok(M.parseBaseMapId('upload:abc') === null && M.parseBaseMapId('File:Map of Kansas.svg') === null && M.parseBaseMapId('') === null && M.parseBaseMapId(null) === null, 'null for uploads and Commons ids');
   ok(M.parseBaseMapId('vector:world:84,-90,-180:outline') === null, 'null for short bounds');
   ok(M.parseBaseMapId('vector:world:84,-90,-180,x:outline') === null, 'null for non-numeric bounds');

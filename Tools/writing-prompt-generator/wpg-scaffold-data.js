@@ -1,9 +1,13 @@
 /* Writing Prompt Generator — sentence starters and "if you're stuck" lines.
 
    This file is only words, so a teacher (or whoever keeps this site) can change
-   a line without touching any code. NOBODY HAS REVIEWED THESE LINES: they were
-   written in one sitting and checked only by rules a test can state. Read them
-   before a class does.
+   a line without touching any code. NO TEACHER HAS REVIEWED THESE LINES. They
+   were written in one sitting by an AI model, then on 2026-12-03 a second model
+   read all 168 against the rules below and the questions in HISTORY.md (would a
+   student of that band understand it, does it fit every prompt its list can be
+   paired with, does it stay off emotion words and personal disclosure, is a
+   stuck line one step) and 23 were replaced; the table of verdicts is in
+   HISTORY.md. That is not a teacher's reading: read them before a class does.
 
    How a line is found: wpg-scaffolds.js looks at the prompt's grade band
    ('ms' or 'hs'), its genre, and a task read off the prompt's own words
@@ -32,9 +36,9 @@
           'At first, I thought...',
           'The first thing I noticed was...',
           'Looking back now, I...',
-          'Everything changed when...',
+          'The place I picture first is...',
           'I will never forget how...',
-          'The hardest part was...'
+          'One detail I can still picture is...'
         ]
       },
       persuasive: {
@@ -49,12 +53,12 @@
           'This matters because...'
         ],
         audience: [
-          'Here is the first thing I want you to think about...',
+          'The first thing I want you to think about is...',
           'You might be wondering why...',
           'Imagine what it would be like if...',
-          'I understand you may be worried that...',
+          'One question you may have is...',
           'My strongest reason is...',
-          'Please think about this...',
+          'One thing you may not know is...',
           'Let me tell you why...'
         ]
       },
@@ -64,8 +68,8 @@
           'It looks, sounds, and feels like...',
           'What stands out most is...',
           'If I close my eyes, I can...',
-          'Everything about it makes me think of...',
-          'The best way I can show it is...',
+          'Compared to everything around it, it is...',
+          'To someone who was not there, I would say...',
           'A small detail most people miss is...',
           'It reminds me of...'
         ]
@@ -84,7 +88,7 @@
         steps: [
           'The first step is...',
           'Start by...',
-          'The first thing to do is...',
+          'Before getting into the steps, it helps to know...',
           'The most important tip is...',
           'A common mistake to avoid is...',
           'To get started, think about...',
@@ -97,18 +101,18 @@
           'The strangest part was...',
           'Everything changed when...',
           'It was the kind of day when...',
-          'Without warning,...',
-          'The first sign that something was wrong was...',
+          'Without warning, there was...',
+          'The first sign that something was different was...',
           'Then, out of nowhere...',
           'Just when things seemed normal...'
         ],
         opening: [
           'Before anyone could say another word...',
-          'Nobody expected what happened next...',
+          'Nobody expected that...',
           'Everything went quiet when...',
           'To understand how it got this far, you have to know...',
           'The next thing that happened was...',
-          'The reason this was happening was...'
+          'It had all started earlier that day, when...'
         ]
       }
     },
@@ -118,9 +122,9 @@
           'Looking back, the moment that mattered most was...',
           'I did not know it yet, but...',
           'What I remember most clearly is...',
-          'It began with something small...',
+          'It began with something small, like...',
           'At the time, I believed...',
-          'The part I rarely say out loud is...',
+          'One detail that still stands out is...',
           'Before that day, I had always...',
           'What I understand now is...'
         ]
@@ -131,7 +135,7 @@
           'The strongest evidence for my position is...',
           'Critics of my position would say...',
           'A real-world example of this is...',
-          'This matters beyond the classroom because...',
+          'This matters in everyday life because...',
           'The most important thing to weigh is...',
           'My position rests on...',
           'What this debate often overlooks is...',
@@ -143,7 +147,7 @@
           'Consider what is at stake if...',
           'I understand the concern that...',
           'The strongest reason to act is...',
-          'Think about who this affects...'
+          'The people most affected by this are...'
         ]
       },
       descriptive: {
@@ -172,7 +176,7 @@
           'The first step is...',
           'Before starting, it helps to know...',
           'The most important thing to get right is...',
-          'A common mistake is...',
+          'The step where things most often go wrong is...',
           'To begin with...',
           'The process starts with...'
         ]
@@ -180,11 +184,11 @@
       creative: {
         any: [
           'By the time anyone noticed...',
-          'The first sign that something was wrong was...',
+          'The first sign that something was different was...',
           'It would have been easy to miss...',
           'What no one knew was...',
           'In the quiet before everything changed...',
-          'Nothing about that morning suggested...',
+          'Nothing at first suggested...',
           'The truth only came out when...',
           'Had anyone been watching...'
         ],
@@ -207,7 +211,7 @@
         'Ask yourself: what happened right before it, and who was there?',
         'Begin with the first thing someone said or thought, in quotation marks.',
         'Pick the one part you remember best and write only that part first.',
-        'Ask yourself: how did I feel when it was over, and what made me feel that way?'
+        'Ask yourself: what did I do or say, and what happened because of it?'
       ],
       persuasive: [
         'Jot down one reason for each side, then circle the one you can explain best.',
@@ -217,7 +221,7 @@
         'Say your opinion out loud in one sentence, then write that sentence down.'
       ],
       descriptive: [
-        'Close your eyes and name one thing you can see, one you can hear, and one you can smell.',
+        'Picture it and name one thing you can see, one you can hear, and one you can smell.',
         'Pick the smallest detail you can think of and describe only that.',
         'Ask yourself what you would notice first if you were seeing this for the first time.',
         'Think of something it looks or sounds like, and write that comparison.',
@@ -244,7 +248,7 @@
         'Ask yourself: what did I believe before this, and what did I believe after?',
         'Start with the line of dialogue or the thought that you can still hear.',
         'Pick the turning point first and write it alone, then add what came before and after.',
-        'Ask yourself what you would tell your younger self about it, then write what led to that.'
+        'Ask yourself: what do I understand now that I did not understand then?'
       ],
       persuasive: [
         'Put your claim in one sentence, then list the two strongest reasons behind it.',
@@ -258,7 +262,7 @@
         'Choose a single object, sound, or gesture that stands for the whole and describe it closely.',
         'Ask yourself what is missing or out of place, and what that says about the whole.',
         'Jot down a comparison that surprises you, then test whether it holds.',
-        'Look at it first from far away, then from as close as you can get.'
+        'Zoom in on the smallest part of it and write one detail in exact, specific words.'
       ],
       expository: [
         'Put the one-sentence answer first, then list what a reader needs to follow it.',

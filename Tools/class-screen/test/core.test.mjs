@@ -91,7 +91,7 @@ for (const t of C.TYPES) {
   if (firstOverlap === -1 && all.some((q) => hit(r, q))) firstOverlap = all.length;
   all.push(r);
 }
-ok(firstOverlap === -1 || firstOverlap >= 9, `one of each of the twenty-one: at least nine place before any overlap (first overlap at ${firstOverlap})`);
+ok(firstOverlap === -1 || firstOverlap >= 9, `one of each of the ${C.TYPES.length}: at least nine place before any overlap (first overlap at ${firstOverlap})`);
 const full = Array.from({ length: 20 }, () => C.placeNew('youtube', []));
 ok(full.every((r) => r.x >= 0 && r.y >= 0 && r.x + r.w <= 1 && r.y + r.h <= 1), 'placement on a crowded board stays on the board');
 
@@ -181,7 +181,10 @@ eq(C.mediaIds({ screens: [
   { bgImage: 'bg1', widgets: [{ type: 'image', data: { mediaId: 'img1' } }, { type: 'text', data: {} }] },
   { bgImage: '', widgets: [{ type: 'image', data: { mediaId: 'img1' } }, { type: 'image', data: { mediaId: '' } }] }
 ] }), ['bg1', 'img1'], 'media ids: backgrounds and images, each once');
-eq(C.TYPES.length, 21, 'twenty-one widget types');
+// The count is derived, not typed: each new widget row adds its type here
+// and in the page's dock, and neither assertion has to change with it.
+eq(C.TYPES.length, new Set(C.TYPES).size, `${C.TYPES.length} widget types, none named twice`);
+eq(Object.keys(C.DEFAULT_SIZE).sort(), C.TYPES.slice().sort(), 'a default size for every type and none for a type that does not exist');
 C.TYPES.forEach((t) => ok(C.DEFAULT_SIZE[t], `a default size for ${t}`));
 
 // ── P3: periods, starters, files ─────────────────────────────────────
@@ -370,6 +373,47 @@ for (const bad of [null, 'pick', [], { cmd: 5 }, { cmd: 'eval' }, { cmd: '__prot
   eq(sc({ teams: 'x' }).length, 4, 'a non-list falls back to the starting four');
 }
 
+// ── class goal / marble jar (G08) ────────────────────────────────────
+{
+  const jar = (data) => C.normalizeWidget({ type: 'jar', x: 0, y: 0, w: 0.28, h: 0.46, data }).data;
+  ok(C.TYPES.includes('jar'), 'the jar is a widget type');
+  eq(C.DEFAULT_SIZE.jar, { w: 0.28, h: 0.46 }, 'its default size');
+  eq(C.defaultData('jar'), { label: 'Class goal', goal: 50, count: 0, marks: [] }, 'a new jar: Class goal, 0 of 50, no milestones');
+  eq(jar({}), C.defaultData('jar'), 'an empty record normalizes to the default');
+  eq(jar({ label: '  Kindness jar ', goal: 30.4, count: 12.6, marks: [] }), { label: 'Kindness jar', goal: 30, count: 13, marks: [] }, 'label trimmed, numbers made whole');
+  eq(jar({ label: 'x'.repeat(200) }).label.length, 60, 'the label stops at 60 characters');
+  eq(jar({ label: '   ' }).label, 'Class goal', 'a blank label is named again');
+  eq([jar({ goal: 0 }).goal, jar({ goal: 5000 }).goal, jar({ goal: -3 }).goal, jar({ goal: 'ten' }).goal, jar({ goal: NaN }).goal], [1, C.MAX_GOAL, 1, 50, 50], 'the goal is held to 1..999, junk is the default');
+  eq([jar({ count: -4 }).count, jar({ count: 123456 }).count, jar({ count: '7' }).count, jar({ goal: 10, count: 25 }).count], [0, C.MAX_JAR, 0, 25], 'the count is 0..9999 and may pass the goal');
+  eq(jar({ goal: 50, marks: [{ at: 25, t: 'Pick a game' }, { at: 10, t: 'Extra recess' }, { at: 10, t: 'Second ten' }, { at: 0, t: 'zero' }, { at: 51, t: 'past' }, { at: 'x', t: 'bad' }, 'junk', null, { at: 50, t: 'Pizza party' }] }).marks,
+    [{ at: 10, t: 'Extra recess' }, { at: 25, t: 'Pick a game' }, { at: 50, t: 'Pizza party' }], 'milestones: sorted, one per number (the first kept), out-of-range and junk dropped');
+  eq(jar({ goal: 100, marks: Array.from({ length: 9 }, (_, i) => ({ at: (i + 1) * 10, t: 'M' + i })) }).marks.length, C.MAX_MARKS, 'at most five milestones');
+  eq(jar({ goal: 20, marks: [{ at: 5, t: 'y'.repeat(100) }] }).marks[0].t.length, C.MAX_MARK_LABEL, 'a milestone label stops at 40 characters');
+  eq(jar({ goal: 20, marks: [{ at: 5.4 }] }).marks, [{ at: 5, t: '' }], 'a milestone with no label is kept, unnamed');
+  eq(jar({ goal: 20, marks: 'not a list' }).marks, [], 'a non-list is no milestones');
+  eq(Object.keys(jar({ goal: 20, extra: '<img src=x onerror=alert(1)>', __proto__: { polluted: 1 } })).sort(), ['count', 'goal', 'label', 'marks'], 'only the four fields are kept');
+  // the typed list
+  const typed = '10 Extra recess\n25 Pick a game\n\n50 Pizza party';
+  const pm = C.parseMarks(typed, 50);
+  eq(pm, { marks: [{ at: 10, t: 'Extra recess' }, { at: 25, t: 'Pick a game' }, { at: 50, t: 'Pizza party' }], error: '' }, 'typed milestones parse, blank lines skipped');
+  eq(C.formatMarks(pm.marks), '10 Extra recess\n25 Pick a game\n50 Pizza party', 'and format back one per line');
+  eq(C.parseMarks(C.formatMarks(pm.marks), 50).marks, pm.marks, 'the round trip is exact');
+  eq(C.parseMarks('  30   Movie day  \n5', 50).marks, [{ at: 5, t: '' }, { at: 30, t: 'Movie day' }], 'spaces trimmed, a bare number is an unnamed milestone, sorted');
+  eq(C.formatMarks([{ at: 5, t: '' }]), '5', 'an unnamed milestone formats as its number');
+  ok(C.parseMarks('Extra recess 10', 50).error.includes('Line 1'), 'a line that does not start with a number is refused, naming it');
+  ok(C.parseMarks('10 A\n60 B', 50).error.includes('Line 2'), 'a number past the goal is refused, naming the line');
+  ok(C.parseMarks('0 Nothing', 50).error !== '', 'zero is refused');
+  ok(C.parseMarks('10 A\n10 B', 50).error.includes('already'), 'a repeated number is refused');
+  ok(C.parseMarks('1 a\n2 b\n3 c\n4 d\n5 e\n6 f', 50).error.includes('at most'), 'a sixth milestone is refused');
+  eq(C.parseMarks('1 a\n2 b\n3 c\n4 d\n5 e', 50).marks.length, 5, 'five is allowed');
+  eq(C.parseMarks('', 50), { marks: [], error: '' }, 'an empty box clears the milestones');
+  eq(C.parseMarks(null, 50), { marks: [], error: '' }, 'a non-string is no milestones, not a crash');
+  ok(C.parseMarks('-5 Minus', 50).error !== '' && C.parseMarks('5.5 Half', 50).error !== '', 'negative and fractional numbers are refused');
+  eq(C.parseMarks('10 ' + 'z'.repeat(80), 50).marks[0].t.length, C.MAX_MARK_LABEL, 'a long typed label is cut to 40');
+  eq(C.parseMarks('10 <b>x</b>', 50).marks[0].t, '<b>x</b>', 'markup in a label is kept as text (the page writes it with textContent)');
+  eq(C.normalizeWidget({ type: 'jar', data: { goal: 50, marks: C.parseMarks(typed, 50).marks } }).data.marks.length, 3, 'parsed milestones survive normalizing');
+}
+
 // ── spinner wheel (Path 22 P9) ───────────────────────────────────────
 {
   const wh = (data) => C.normalizeWidget({ type: 'wheel', x: 0, y: 0, w: 0.34, h: 0.5, data }).data.items;
@@ -398,6 +442,30 @@ for (const bad of [null, 'pick', [], { cmd: 5 }, { cmd: 'eval' }, { cmd: '__prot
   eq(pick.size, 6, 'every one of six segments gets picked in 400 spins');
   eq(C.spinTo(1, 0, () => 0.5).index, 0, 'a one-segment wheel picks it');
   eq(C.spinTo(4, 0, () => 0.9999).index, 3, 'a draw just under one picks the last segment, not past it');
+}
+
+// ── the wheel's ready-made lists (G10) ───────────────────────────────
+{
+  const L = C.wheelLists();
+  const need = { 'brain-breaks': 24, 'would-you-rather': 24, 'partner-talk': 20 };
+  eq(L.map((l) => l.id), Object.keys(need), 'the lists offered, in order: brain breaks, would you rather, partner talk starters');
+  eq(new Set(L.map((l) => l.id)).size, L.length, 'list ids are unique');
+  ok(L.every((l) => typeof l.title === 'string' && l.title.trim()), 'every list has a title');
+  for (const l of L) {
+    eq(l.items.length, need[l.id], `${l.id}: exactly ${need[l.id]} items`);
+    ok(l.items.length <= C.MAX_WHEEL, `${l.id}: no more than the wheel holds`);
+    eq(l.items.filter((t) => typeof t !== 'string' || !t.trim() || t !== t.trim()), [], `${l.id}: no empty or untrimmed item`);
+    eq(l.items.filter((t) => t.length > C.MAX_WHEEL_ITEM), [], `${l.id}: every item within ${C.MAX_WHEEL_ITEM} characters`);
+    const lower = l.items.map((t) => t.toLowerCase());
+    eq(lower.filter((t, i) => lower.indexOf(t) !== i), [], `${l.id}: no repeats, case-insensitively`);
+    const head = lower.map((t) => t.slice(0, 15));
+    eq(head.filter((t, i) => head.indexOf(t) !== i), [], `${l.id}: the first 15 characters (what the wheel shows) differ`);
+    const w = C.normalizeWidget({ type: 'wheel', x: 0, y: 0, w: 0.34, h: 0.5, data: { items: l.items } }).data.items;
+    eq(w, l.items, `${l.id}: the list survives the wheel's own normalizer unchanged`);
+  }
+  eq(L.find((l) => l.id === 'would-you-rather').items.filter((t) => !/^\S.* or .+\?$/.test(t)), [], 'every "would you rather" item reads "A or B?"');
+  L[0].items.length = 0;
+  eq(C.wheelLists()[0].items.length, 24, 'wheelLists() hands out copies: changing one leaves the lists alone');
 }
 
 // ── P11: snap, minimize, colour, the page-wide switches ──────────────
@@ -437,7 +505,7 @@ for (const bad of [null, 'pick', [], { cmd: 5 }, { cmd: 'eval' }, { cmd: '__prot
 
 // ── P12: another site tool in a frame ────────────────────────────────
 {
-  eq(C.FRAME_TOOLS.map((t) => t.id), ['024', '080'], 'two tools can be framed');
+  eq(C.FRAME_TOOLS.map((t) => t.id), ['024', '055', '066', '067', '080', '081', '094', '095', '097', '098', '099', '100', '101', '102', '103', '104', '105'], 'seventeen tools can be framed (G11), in id order');
   C.FRAME_TOOLS.forEach((t) => ok(/^\d{3}-[\w-]+\.html$/.test(t.file) && !/[/:\\]/.test(t.file), `${t.id}'s file is a bare file name in Tools/ (${t.file})`));
   eq(C.frameTool('024').file, '024-number-talks-board.html', 'a known id gives its file');
   eq(C.frameTool('https://evil.example/'), null, 'a URL is not an id');
@@ -452,6 +520,107 @@ for (const bad of [null, 'pick', [], { cmd: 5 }, { cmd: 'eval' }, { cmd: '__prot
   eq(two.screens[0].widgets.map((w) => w.data.tool), ['024', '', '080'], 'two frames of one tool on a screen: the second must choose again');
   const dup = C.readImport(C.exportScreen(two.screens[0], {}));
   eq(dup.screen.widgets.map((w) => w.data.tool), ['024', '', '080'], 'and an imported file is held to the same list');
+}
+
+// ── teacher-entered poll / four corners (G09) ─────────────────────────
+{
+  const poll = (data) => C.normalizeWidget({ type: 'poll', x: 0, y: 0, w: 0.4, h: 0.44, data }).data;
+  ok(C.TYPES.includes('poll'), 'the poll is a widget type');
+  eq(C.DEFAULT_SIZE.poll, { w: 0.40, h: 0.44 }, 'its default size');
+  eq(C.defaultData('poll'), { q: '', opts: [{ t: 'Agree', n: 0 }, { t: 'Disagree', n: 0 }] }, 'a new poll: no question, Agree and Disagree at 0');
+  eq(poll({}), C.defaultData('poll'), 'an empty record normalizes to the default');
+  eq(poll({ q: 'q'.repeat(300) }).q.length, C.MAX_POLL_Q, 'the question stops at 120 characters');
+  eq(poll({ q: 5 }).q, '', 'a non-string question is blank');
+  eq(poll({ opts: [{ t: '  Yes ', n: 3.6 }, { t: 'No', n: -2 }, { t: 'Maybe', n: 5000 }, { t: 'Huh', n: '4' }] }).opts,
+    [{ t: 'Yes', n: 4 }, { t: 'No', n: 0 }, { t: 'Maybe', n: C.MAX_POLL_N }, { t: 'Huh', n: 0 }], 'labels trimmed; counts whole, 0..999, junk is 0');
+  eq(poll({ opts: [{ t: 'z'.repeat(80), n: 1 }, { t: 'B', n: 0 }] }).opts[0].t.length, C.MAX_POLL_OPT, 'an option label stops at 30 characters');
+  eq(poll({ opts: Array.from({ length: 9 }, (_, i) => ({ t: 'O' + i, n: i })) }).opts.length, C.MAX_POLL, 'at most six options');
+  eq(poll({ opts: [{ t: 'A', n: 1 }, 'junk', null, { n: 4 }, { t: '   ', n: 2 }, { t: 7, n: 1 }, ['x'], { t: 'B', n: 2 }] }).opts,
+    [{ t: 'A', n: 1 }, { t: 'B', n: 2 }], 'malformed options are dropped');
+  eq(poll({ opts: [{ t: 'Only one', n: 5 }] }).opts, C.defaultData('poll').opts, 'fewer than two options restores the default');
+  eq(poll({ opts: 'not a list' }).opts, C.defaultData('poll').opts, 'a non-list restores the default');
+  eq(Object.keys(poll({ q: 'x', voters: ['Ana'], extra: '<img src=x onerror=alert(1)>' })).sort(), ['opts', 'q'], 'only the question and the options are kept');
+  eq(Object.keys(poll({ opts: [{ t: 'A', n: 1, who: 'Ana' }, { t: 'B', n: 0 }] }).opts[0]).sort(), ['n', 't'], 'an option keeps only its label and count');
+
+  eq(C.POLL_PRESETS.map((p) => p.title), ['Four corners', 'Yes / No', 'A B C D'], 'three presets');
+  eq(C.pollPreset('corners'), ['Strongly agree', 'Agree', 'Disagree', 'Strongly disagree'].map((t) => ({ t, n: 0 })), 'Four corners: four options at 0');
+  eq(C.pollPreset('nope'), null, 'an unknown preset is null');
+  eq(C.pollPreset('__proto__'), null, 'and so is a name from Object.prototype');
+  C.POLL_PRESETS[0].opts.push('mutated');
+  eq(C.pollPreset('corners').length, 4, 'the exported list is a copy');
+  C.POLL_PRESETS.forEach((p) => eq(poll({ opts: C.pollPreset(p.id) }).opts, C.pollPreset(p.id), `the ${p.title} preset survives normalizing`));
+
+  const sh = (ns) => C.pollShares(ns.map((n, i) => ({ t: 'o' + i, n })));
+  eq(sh([0, 0, 0, 0]), { total: 0, shares: [0, 0, 0, 0].map(() => ({ frac: 0, pct: 0 })) }, 'a total of 0 draws nothing, with no NaN');
+  eq(sh([3, 1, 0, 0]).shares.map((s) => s.frac), [0.75, 0.25, 0, 0], '3, 1, 0, 0 is 75%, 25%, 0, 0 of the bar');
+  eq(sh([3, 1, 0, 0]).shares.map((s) => s.pct), [75, 25, 0, 0], 'and the percents say so');
+  eq(sh([1, 1, 1]).shares.map((s) => s.pct), [34, 33, 33], 'thirds add up to 100');
+  for (const ns of [[1, 1, 1], [2, 2, 2, 1, 1, 1], [7, 3, 5, 9, 11, 2], [1, 0, 0, 0, 0, 998], [5, 5]]) {
+    const r = sh(ns);
+    eq(r.shares.reduce((a, s) => a + s.pct, 0), 100, `percents of ${ns.join(', ')} add to 100`);
+    eq(r.total, ns.reduce((a, b) => a + b, 0), `the total of ${ns.join(', ')}`);
+  }
+  eq(C.pollShares(null), { total: 0, shares: [] }, 'no list is no shares');
+}
+
+// ── coin flip (G07) ──────────────────────────────────────────────────
+{
+  const coin = (data) => C.normalizeWidget({ type: 'coin', x: 0, y: 0, w: 0.22, h: 0.3, data }).data;
+  ok(C.TYPES.includes('coin'), 'the coin is a widget type');
+  eq(C.DEFAULT_SIZE.coin, { w: 0.22, h: 0.30 }, 'its default size');
+  eq(C.defaultData('coin'), { side: 'heads', heads: 0, tails: 0 }, 'a new coin: heads, an empty tally');
+  eq(coin({}), C.defaultData('coin'), 'an empty record normalizes to the default');
+  eq(coin({ side: 'tails', heads: 3, tails: 2 }), { side: 'tails', heads: 3, tails: 2 }, 'a good record is kept');
+  eq([coin({ side: 'edge' }).side, coin({ side: 'TAILS' }).side, coin({ side: 1 }).side], ['heads', 'heads', 'heads'], 'a side is heads or tails, anything else heads');
+  eq([coin({ heads: -4 }).heads, coin({ heads: 123456 }).heads, coin({ heads: '7' }).heads, coin({ heads: 2.6 }).heads, coin({ tails: NaN }).tails, coin({ tails: Infinity }).tails],
+    [0, C.MAX_TALLY, 0, 3, 0, 0], 'a tally is a whole number 0..9999, junk is 0');
+  eq(C.MAX_TALLY, 9999, 'the tally cap');
+  eq(Object.keys(coin({ side: 'tails', extra: '<img src=x onerror=alert(1)>', names: ['Ana'] })).sort(), ['heads', 'side', 'tails'], 'only the three fields are kept');
+}
+
+// ── days until (G07) ─────────────────────────────────────────────────
+{
+  const until = (data) => C.normalizeWidget({ type: 'until', x: 0, y: 0, w: 0.26, h: 0.28, data }).data;
+  ok(C.TYPES.includes('until'), 'days until is a widget type');
+  eq(C.DEFAULT_SIZE.until, { w: 0.26, h: 0.28 }, 'its default size');
+  eq(C.defaultData('until'), { label: 'Days until…', date: '' }, 'a new one: "Days until…", no date');
+  eq(until({}), C.defaultData('until'), 'an empty record normalizes to the default');
+  eq(until({ label: 'Spring concert', date: '2027-04-10' }), { label: 'Spring concert', date: '2027-04-10' }, 'a good record is kept');
+  eq(until({ label: 'x'.repeat(200) }).label.length, 60, 'the label stops at 60 characters');
+  for (const bad of ['2026-02-30', '2026-13-01', '2026-00-10', '2026-4-1', '04/10/2026', '2026-04-10T00:00', ' 2026-04-10', '0000-01-01', '0099-01-01', 20260410, null, {}]) {
+    eq(until({ date: bad }).date, '', `a bad date (${JSON.stringify(bad)}) is dropped`);
+  }
+  eq(until({ date: '2028-02-29' }).date, '2028-02-29', 'a leap day in a leap year is kept');
+  eq(Object.keys(until({ label: 'a', date: '', extra: '<img src=x onerror=alert(1)>' })).sort(), ['date', 'label'], 'only the two fields are kept');
+
+  eq([C.isIsoDate('2026-03-10'), C.isIsoDate('2026-02-29'), C.isIsoDate('')], [true, false, false], 'isIsoDate');
+  eq(C.daysBetween('2026-03-10', '2026-03-11'), 1, 'tomorrow is 1');
+  eq(C.daysBetween('2026-03-10', '2026-03-10'), 0, 'today is 0');
+  eq(C.daysBetween('2026-03-10', '2026-03-07'), -3, 'three days back is -3');
+  eq(C.daysBetween('2026-03-01', '2026-03-31'), 30, 'across the March clock change: whole days');
+  eq(C.daysBetween('2026-10-31', '2026-11-02'), 2, 'across the November clock change: whole days');
+  eq(C.daysBetween('2027-12-31', '2028-03-01'), 61, 'across a leap February');
+  eq(C.daysBetween('2026-03-10', 'nope'), null, 'a bad date is null');
+
+  eq(C.untilWords(null), { big: '–', words: 'Choose a date', said: 'No date chosen' }, 'no date asks for one');
+  eq(C.untilWords(0).big, 'Today', 'today');
+  eq(C.untilWords(1), { big: 'Tomorrow', words: '', said: 'Tomorrow' }, 'tomorrow says Tomorrow, as today says Today');
+  eq([C.untilWords(31).big, C.untilWords(31).words], ['31', 'days to go'], 'days to go');
+  eq([C.untilWords(-1).big, C.untilWords(-1).words], ['1', 'day ago'], 'one day ago');
+  eq([C.untilWords(-3).big, C.untilWords(-3).words, C.untilWords(-3).said], ['3', 'days ago', '3 days ago'], 'days ago');
+
+  const weekdays = (iso) => { const d = new Date(iso + 'T12:00:00Z').getUTCDay(); return d !== 0 && d !== 6; };
+  eq(C.countSchoolDays('2026-03-09', '2026-03-16', weekdays), 5, 'a Monday to the next Monday is 5 weekdays (the day itself not counted)');
+  eq(C.countSchoolDays('2026-03-10', '2026-03-11', weekdays), 1, 'tomorrow is 1 school day (today counted)');
+  eq(C.countSchoolDays('2026-03-10', '2026-03-10', weekdays), null, 'today has no count');
+  eq(C.countSchoolDays('2026-03-10', '2026-03-01', weekdays), null, 'the past has no count');
+  eq(C.daysBetween('2026-01-01', '2027-02-05'), 400, '(1 Jan 2026 to 5 Feb 2027 is 400 days)');
+  eq(C.countSchoolDays('2026-01-01', '2027-02-06', weekdays), null, 'more than 400 days ahead has no count');
+  ok(C.countSchoolDays('2026-01-01', '2027-02-05', weekdays) !== null, 'exactly 400 days ahead is counted');
+  let calls = 0;
+  C.countSchoolDays('2026-01-01', '2027-02-05', () => { calls++; return true; });
+  eq(calls, 400, 'the loop looks at no more than 400 days');
+  eq(C.countSchoolDays('2026-03-10', '2026-03-20', 'not a function'), null, 'no rule, no count');
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

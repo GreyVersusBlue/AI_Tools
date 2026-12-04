@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Cell Explorer: Animal and Plant Cells</title>
+<meta name="description" content="A large drawing of an animal or plant cell for the projector: click an organelle for its name, its job and what would happen if it stopped, hide the labels for a teacher-run quiz, compare the two cells side by side, and print blank diagrams with a word bank and an answer key.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/104-cell-explorer.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/104-cell-explorer.html">
+<meta property="og:title" content="Cell Explorer: Animal and Plant Cells — AsPerMyLessonPlan.com">
+<meta property="og:description" content="A large drawing of an animal or plant cell for the projector: click an organelle for its name, its job and what would happen if it stopped, hide the labels for a teacher-run quiz, compare the two cells side by side, and print blank diagrams with a word bank and an answer key.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cell Explorer: Animal and Plant Cells — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="A large drawing of an animal or plant cell for the projector: click an organelle for its name, its job and what would happen if it stopped, hide the labels for a teacher-run quiz, compare the two cells side by side, and print blank diagrams with a word bank and an answer key.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M16 4C8 4 4 10 4.5 17 5 25 11 28.5 17 28 24 27.5 28 22 27.5 15 27 8 22 4 16 4z' fill='none' stroke='%231f3a5f' stroke-width='2.2'/%3E%3Ccircle cx='17' cy='15' r='5' fill='%231f3a5f'/%3E%3C/svg%3E">
+<!-- 104 Cell Explorer (improvement list S15, AI-127, 2026-12-04). A teacher-driven
+     projector tool on the simulation kit (_shared/sim-kit.js; its header is the
+     reference; 095 Cycle Stepper is the labelled-SVG page this one follows).
+
+     The parts and their words are data: Tools/cell-explorer/ce-data.js (CellData),
+     pure, held by Tools/cell-explorer/test/ce-data.test.mjs. This page draws an
+     animal cell, a plant cell, or both side by side, as flat original shapes in
+     one 900 by 600 SVG. Every part is a focusable button in the drawing.
+
+     Kit pieces used: controls (cell type, labels, quiz mode), readouts, announcer
+     (on a selection, a quiz step and a reveal, never per frame), predict (three
+     questions; the labels, the card and the readouts are veiled until Reveal),
+     mountStage (fullscreen and the keys), snapshot (a PNG: the kit has no .svg
+     download), state (?sim= carries the cell, the toggles, the selection and the
+     quiz seed; NOTHING IS STORED ON THIS DEVICE), observationSheet and mountPrint
+     (the blank diagram, a word bank, a match-the-job table and the key on its own
+     page), and motion (the quiz ring pulses, and is a thick still ring under
+     reduced motion). There is no loop: nothing moves by itself. The quiz order is
+     Grouping.rng (_shared/grouping.js) from a seed the link carries. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<link rel="stylesheet" href="../_shared/sim-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .app-header { margin-bottom: 0.6rem; }
+
+  /* The drawing's colours. The stage is a .paper-sheet, so it stays light in the dark
+     theme and these are the only values needed. Colour is never the only signal: each
+     part has a shape and an outline of its own (solid, dashed, dotted, striped). */
+  .sim-stage {
+    --ce-cyto: #fdf4e3; --ce-cyto-dot: #c9a66b; --ce-cyto-sel: #f9e2b4;
+    --ce-membrane: #7a4f24;
+    --ce-nucleus: #ddcdef; --ce-nucleus-line: #5b3a86; --ce-nucleolus: #8e6bb8;
+    --ce-mito: #f7c9b0; --ce-mito-line: #a3472a;
+    --ce-er: #e2f1f3; --ce-er-line: #2f7482;
+    --ce-golgi: #f6dd86; --ce-golgi-line: #7d6200;
+    --ce-lyso: #f6c1cb; --ce-lyso-line: #963049;
+    --ce-vac: #d4e9f7; --ce-vac-line: #2f6690;
+    --ce-ribo: #3b2f29;
+    --ce-wall: #cfe5b6; --ce-wall-line: #3f6f22;
+    --ce-chloro: #a8d78f; --ce-chloro-line: #2b6326;
+    background: var(--card);
+    width: min(100%, max(480px, calc((100vh - 17rem) * 1.5)));
+  }
+  .sim-app.is-fullscreen .sim-stage { width: min(100%, calc((100vh - 6rem) * 1.5)); }
+  #svg { display: block; width: 100%; height: auto; }
+  #svg text { font-size: 20px; fill: var(--ink); }
+  #svg .ce-title { font-size: 24px; font-weight: 700; }
+
+  .ce-sh { stroke-width: 2.5; stroke-linejoin: round; }
+  .ce-ln { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ce-hit { fill: transparent; stroke: none; }
+  .ce-hit-line { fill: none; stroke: transparent; stroke-width: 26; }
+  .ce-part { cursor: pointer; }
+  .ce-part:focus { outline: none; }
+
+  .ce-bg { pointer-events: none; }
+  .ce-bg-fill { fill: var(--ce-cyto); }
+  .ce-bg-dot { fill: var(--ce-cyto-dot); }
+  .ce-cell.cyto-on .ce-bg-fill { fill: var(--ce-cyto-sel); }
+  [data-part="cytoplasm"] .ce-sh { fill: transparent; stroke: none; }
+  [data-part="membrane"] .ce-sh { fill: none; stroke: var(--ce-membrane); stroke-width: 6; }
+  [data-part="wall"] .ce-sh { fill: url(#ce-hatch); stroke: var(--ce-wall-line); stroke-width: 3; fill-rule: evenodd; }
+  [data-part="nucleus"] .ce-sh { fill: var(--ce-nucleus); stroke: var(--ce-nucleus-line); stroke-width: 3; }
+  [data-part="nucleus"] .ce-ln { stroke: var(--ce-nucleus-line); }
+  [data-part="nucleus"] .ce-nucleolus { fill: var(--ce-nucleolus); stroke: none; }
+  [data-part="mitochondrion"] .ce-sh { fill: var(--ce-mito); stroke: var(--ce-mito-line); }
+  [data-part="mitochondrion"] .ce-ln { stroke: var(--ce-mito-line); }
+  [data-part="er"] .ce-sh { fill: var(--ce-er); stroke: var(--ce-er-line); }
+  [data-part="er"] .ce-ln { stroke: var(--ce-er-line); stroke-width: 3; }
+  [data-part="golgi"] .ce-sh { fill: var(--ce-golgi); stroke: var(--ce-golgi-line); }
+  [data-part="lysosome"] .ce-sh { fill: var(--ce-lyso); stroke: var(--ce-lyso-line); stroke-dasharray: 4 3; }
+  [data-part="lysosome"] .ce-dot { fill: var(--ce-lyso-line); }
+  [data-part="vacuole"] .ce-sh { fill: var(--ce-vac); stroke: var(--ce-vac-line); stroke-dasharray: 12 6; }
+  [data-part="vacuole"] .ce-ln { stroke: var(--ce-vac-line); stroke-width: 1.5; }
+  [data-part="ribosomes"] .ce-sh { fill: var(--ce-ribo); stroke: var(--ce-ribo); stroke-width: 1; }
+  [data-part="chloroplast"] .ce-sh { fill: var(--ce-chloro); stroke: var(--ce-chloro-line); }
+  [data-part="chloroplast"] .ce-ln { stroke: var(--ce-chloro-line); stroke-width: 3.5; }
+  #ce-hatch path { stroke: var(--ce-wall-line); stroke-width: 1.6; }
+
+  /* selected: a thick ring in the accent colour, everything else faded */
+  #svg.has-sel .ce-part:not(.is-sel):not([data-part="cytoplasm"]):not([data-part="wall"]) { opacity: 0.45; }
+  .ce-part.is-sel .ce-sh { stroke: var(--accent); stroke-width: 7; stroke-dasharray: none; }
+  .ce-part.is-sel[data-part="membrane"] .ce-sh { stroke-width: 11; }
+  .ce-part.is-sel[data-part="ribosomes"] .ce-sh { stroke-width: 5; }
+  .ce-part.is-sel[data-part="cytoplasm"] .ce-sh { stroke: var(--accent); stroke-width: 8; stroke-dasharray: 3 9; }
+  /* keyboard focus: a dotted ring in ink, so it reads apart from a selection */
+  .ce-part:focus-visible .ce-sh { stroke: var(--ink); stroke-width: 5; stroke-dasharray: 2 5; }
+  .ce-part.is-sel:focus-visible .ce-sh { stroke: var(--accent); stroke-width: 8; stroke-dasharray: 10 4; }
+  /* Compare: what the plant cell has that the animal cell does not, dashed in the accent */
+  .ce-part.is-diff .ce-sh { stroke: var(--accent); stroke-width: 6; stroke-dasharray: 14 6; }
+  /* the quiz target: a ring that pulses, or a thick still ring under reduced motion */
+  .ce-part.is-quiz .ce-sh { stroke: var(--accent); stroke-width: 8; stroke-dasharray: none; animation: ce-pulse 1.4s ease-in-out infinite; }
+  .ce-part.is-quiz[data-part="ribosomes"] .ce-sh { stroke-width: 6; }
+  .ce-part.is-quiz[data-part="cytoplasm"] .ce-sh { stroke-dasharray: 3 9; }
+  .ce-still .ce-part.is-quiz .ce-sh { animation: none; stroke-width: 11; }
+  .ce-still .ce-part.is-quiz[data-part="ribosomes"] .ce-sh { stroke-width: 7; }
+  @keyframes ce-pulse { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: 0.25; } }
+  #svg.has-quiz .ce-part:not(.is-quiz):not([data-part="cytoplasm"]):not([data-part="wall"]) { opacity: 0.55; }
+
+  /* labels: leader lines and names, 20 logical px */
+  .ce-leader { stroke: var(--ink); stroke-width: 2; fill: none; }
+  .ce-leader-halo { stroke: var(--card); stroke-width: 6; fill: none; stroke-linecap: round; }
+  .ce-anchor { fill: var(--ink); }
+  #svg .ce-label { font-weight: 600; }
+  #svg .ce-label.is-sel { font-weight: 800; fill: var(--accent); }
+  .ce-tag circle { fill: var(--card); stroke: var(--accent); stroke-width: 3; }
+  #svg .ce-tag text { font-weight: 700; font-size: 20px; }
+
+  .ce-caption { margin: 0; padding: 0.5rem 1rem 0.7rem; border-top: 1px solid var(--line); font-size: 1.05rem; color: var(--muted); }
+
+  /* the card */
+  .ce-card { padding: 0.8rem 1rem; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--card); }
+  .ce-card h2 { margin: 0 0 0.35rem; font-size: 1.6rem; line-height: 1.2; }
+  .ce-card p { margin: 0.35rem 0; font-size: 1.2rem; line-height: 1.4; }
+  .ce-card .ce-note { color: var(--muted); font-size: 1.05rem; }
+  .ce-card .ce-hint { color: var(--muted); }
+  .ce-quiz { order: -1; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.7rem 0.8rem; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--card); }
+  .ce-quiz h2 { flex-basis: 100%; margin: 0; font-size: 1.1rem; }
+  .ce-quiz p { flex-basis: 100%; margin: 0; font-size: 1.05rem; }
+
+  /* the copy the print is made from: laid out (so its paint can be read) but off screen */
+  .ce-print-src { position: absolute; left: -10000px; top: 0; width: 900px; }
+
+  /* the printed sheet */
+  .ce-sheet .sim-sheet-picture:only-child { flex-basis: 5.9in; }
+  .ce-sheet .sim-sheet-data { font-size: 9.5pt; }
+  .ce-sheet .sim-sheet-data td { height: 0.2in; padding: 0.03in 0.08in; }
+  .ce-sheet + .ce-sheet, .ce-key { break-before: page; }
+  .ce-key h2 { margin: 0 0 0.12in; font-size: 16pt; }
+  .ce-key .sim-sheet-table { font-size: 10.5pt; margin-bottom: 0.18in; }
+  .ce-key .sim-sheet-table th, .ce-key .sim-sheet-table td { padding: 0.03in 0.06in; }
+  .ce-sheet .sim-sheet-data td:first-child { width: 72%; }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <a class="back-link" href="../index.html">&larr; Toolkit</a>
+    <h1>Cell Explorer</h1>
+    <p class="sub">Animal and plant cells: click a part for its name and its job.</p>
+  </div>
+</header>
+<main>
+  <div class="toolbar sim-toolbar" id="bar">
+    <label for="preset">Show</label>
+    <select id="preset">
+      <option value="animal">Animal cell</option>
+      <option value="plant">Plant cell</option>
+      <option value="compare">Compare</option>
+      <option value="quiz-animal">Quiz: animal</option>
+      <option value="quiz-plant">Quiz: plant</option>
+    </select>
+    <label for="highlight">Highlight</label>
+    <select id="highlight"></select>
+    <button type="button" class="sim-btn" id="ask">Predict</button>
+    <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="share">Share</button>
+    <button type="button" class="sim-btn" id="full">Fullscreen</button>
+    <button type="button" class="sim-btn" id="preview">Preview pages</button>
+    <button type="button" class="sim-btn" id="print">Print blank diagram</button>
+  </div>
+  <p class="share-note" id="shareNote" hidden></p>
+  <div id="simApp" class="sim-app">
+    <div id="stage" class="sim-stage paper-sheet">
+      <svg id="svg" viewBox="0 0 900 600" role="group" aria-labelledby="svgTitle">
+        <title id="svgTitle">An animal cell</title>
+        <defs>
+          <pattern id="ce-hatch" patternUnits="userSpaceOnUse" width="12" height="12">
+            <rect width="12" height="12" fill="#cfe5b6"></rect>
+            <path d="M0 12L12 0M-3 3L3 -3M9 15L15 9M0 0L12 12"></path>
+          </pattern>
+        </defs>
+        <g id="cells"></g>
+        <g id="labels"></g>
+      </svg>
+      <p class="ce-caption" id="caption"></p>
+    </div>
+    <div id="side" class="sim-side">
+      <section class="ce-card" id="card" aria-labelledby="cardName">
+        <h2 id="cardName">Click a part of the cell</h2>
+        <p id="cardJob" class="ce-hint">Or press Tab to visit the parts from the outside in, and Enter to pick one.</p>
+        <p id="cardStopped" hidden><strong>If this stopped:</strong> <span id="cardStoppedText"></span></p>
+        <p id="cardNote" class="ce-note" hidden></p>
+      </section>
+      <section class="ce-quiz" id="quizBox" aria-labelledby="quizHead" hidden>
+        <h2 id="quizHead">Quiz</h2>
+        <button type="button" class="sim-btn" id="quizNext">Next organelle</button>
+        <button type="button" class="sim-btn" id="quizName">Show name</button>
+        <button type="button" class="sim-btn" id="quizJob">Show job</button>
+        <button type="button" class="sim-btn" id="quizNew">New order</button>
+        <p id="quizWhere">Press Next organelle to highlight a part.</p>
+      </section>
+    </div>
+  </div>
+  <div class="ce-print-src" aria-hidden="true">
+    <svg id="printSvg" viewBox="0 0 900 600"></svg>
+  </div>
+</main>
+<div id="printArea" class="pk-paper"></div>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
+<script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/grouping.js"></script>
+<script src="../_shared/sim-kit.js"></script>
+<script src="cell-explorer/ce-data.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = $('svg'), cellsG = $('cells'), labelsG = $('labels'), side = $('side');
+
+  /* the setup (what a link carries) */
+  var state = { type: 'animal', labels: true, quiz: false, sel: '', selSide: 'animal', seed: 1, qi: -1, shownName: false, shownJob: false };
+  function shown() { return state.type === 'compare' ? ['animal', 'plant'] : [state.type]; }
+  function quizType() { return state.type === 'plant' ? 'plant' : 'animal'; }
+  function quizList() { return CellData.quizOrder(quizType(), state.seed); }
+  function quizTarget() { return state.quiz && state.qi >= 0 ? quizList()[state.qi] : ''; }
+
+  /* ── drawing helpers ── */
+  function el(name, attrs, parent, text) {
+    var n = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function f(n) { return (Math.round(n * 10) / 10).toString(); }
+  /* A smooth closed curve through the points (Catmull-Rom, as cubic Beziers). */
+  function smooth(pts) {
+    var n = pts.length, d = 'M' + f(pts[0][0]) + ' ' + f(pts[0][1]);
+    for (var i = 0; i < n; i++) {
+      var p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+      var c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+      var c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += ' C' + f(c1[0]) + ' ' + f(c1[1]) + ' ' + f(c2[0]) + ' ' + f(c2[1]) + ' ' + f(p2[0]) + ' ' + f(p2[1]);
+    }
+    return d + 'Z';
+  }
+  function roundRect(x, y, w, h, r) {
+    return 'M' + (x + r) + ' ' + y + 'H' + (x + w - r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + w) + ' ' + (y + r) +
+      'V' + (y + h - r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + w - r) + ' ' + (y + h) +
+      'H' + (x + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + x + ' ' + (y + h - r) +
+      'V' + (y + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + r) + ' ' + y + 'Z';
+  }
+  /* A capsule (a mitochondrion or a chloroplast) centred at cx, cy, turned by deg. */
+  function capsule(g, cx, cy, w, h, deg) {
+    return el('g', { transform: 'translate(' + cx + ' ' + cy + ') rotate(' + deg + ')' }, g);
+  }
+
+  /* ── the parts, in each cell's own 560 by 520 box ──
+     Every part is drawn by a function of (group, paper) and has an anchor, the
+     point its leader line starts from. */
+  var ANIMAL_OUTLINE = [[280, 12], [420, 40], [530, 130], [548, 280], [500, 420], [400, 500], [250, 510], [110, 470], [28, 360], [18, 210], [80, 80], [180, 22]];
+  var SHAPES = {
+    animal: {
+      cytoplasm: { anchor: [300, 492], draw: function (g) { el('path', { d: outline('animal'), 'class': 'ce-sh' }, g); } },
+      membrane: { anchor: [545, 230], draw: function (g) {
+        el('path', { d: smooth(ANIMAL_OUTLINE), 'class': 'ce-sh' }, g);
+        el('path', { d: smooth(ANIMAL_OUTLINE), 'class': 'ce-hit-line' }, g);
+      } },
+      vacuole: { anchor: [455, 398], draw: function (g) {
+        el('ellipse', { cx: 448, cy: 400, rx: 34, ry: 24, 'class': 'ce-sh' }, g);
+        el('ellipse', { cx: 92, cy: 200, rx: 26, ry: 20, 'class': 'ce-sh' }, g);
+      } },
+      mitochondrion: { anchor: [440, 145], draw: function (g) {
+        [[160, 122, -22], [418, 135, 28], [205, 455, 12]].forEach(function (m) { mito(g, m[0], m[1], m[2]); });
+      } },
+      lysosome: { anchor: [345, 440], draw: function (g) {
+        [[118, 332], [345, 440]].forEach(function (c) {
+          el('circle', { cx: c[0], cy: c[1], r: 19, 'class': 'ce-sh' }, g);
+          [[-6, -5], [6, -3], [-1, 7]].forEach(function (d) { el('circle', { cx: c[0] + d[0], cy: c[1] + d[1], r: 2.8, 'class': 'ce-dot' }, g); });
+        });
+      } },
+      golgi: { anchor: [452, 262], draw: function (g) { golgi(g, 452, 262, 1); } },
+      ribosomes: { anchor: [480, 205], draw: function (g) {
+        [[300, 120], [255, 95], [350, 92], [480, 205], [500, 300], [285, 470], [150, 260], [60, 300], [395, 470], [520, 250], [235, 60], [130, 200]].forEach(function (p) { ribosome(g, p[0], p[1]); });
+        /* rough ER: ribosomes along its outer edge */
+        erArcs(300, 255, 1, 110, 235).outer.forEach(function (p) { ribosome(g, p[0], p[1], true); });
+      } },
+      er: { anchor: [254, 384], draw: function (g) { er(g, 300, 255, 1, 110, 235); } },
+      nucleus: { anchor: [340, 290], draw: function (g) { nucleus(g, 300, 255, 78); } }
+    },
+    plant: {
+      wall: { anchor: [11, 300], draw: function (g) {
+        el('path', { d: roundRect(2, 2, 556, 516, 28) + ' ' + roundRect(22, 22, 516, 476, 16), 'class': 'ce-sh' }, g);
+      } },
+      cytoplasm: { anchor: [118, 345], draw: function (g) { el('path', { d: outline('plant'), 'class': 'ce-sh' }, g); } },
+      membrane: { anchor: [22, 250], draw: function (g) {
+        el('path', { d: roundRect(22, 22, 516, 476, 16), 'class': 'ce-sh' }, g);
+        el('path', { d: roundRect(22, 22, 516, 476, 16), 'class': 'ce-hit-line' }, g);
+      } },
+      chloroplast: { anchor: [62, 400], draw: function (g) {
+        [[62, 300, 90], [62, 400, 90], [498, 228, 90], [498, 330, 90], [160, 462, 0], [300, 466, 0], [420, 462, 0]].forEach(function (c) { chloro(g, c[0], c[1], c[2]); });
+      } },
+      mitochondrion: { anchor: [330, 70], draw: function (g) {
+        mito(g, 498, 428, 80); mito(g, 330, 70, 8);
+      } },
+      vacuole: { anchor: [170, 330], draw: function (g) {
+        el('path', { d: smooth([[205, 178], [320, 162], [440, 180], [462, 290], [440, 400], [300, 420], [175, 402], [152, 295]]), 'class': 'ce-sh' }, g);
+        [[220, 250, 300], [250, 320, 360]].forEach(function (w) {
+          el('path', { d: 'M' + w[0] + ' ' + w[1] + 'q15 -8 30 0t30 0t30 0', 'class': 'ce-ln' }, g);
+        });
+      } },
+      golgi: { anchor: [428, 92], draw: function (g) { golgi(g, 455, 92, 0.85); } },
+      ribosomes: { anchor: [95, 225], draw: function (g) {
+        [[230, 140], [390, 132], [95, 225], [500, 160], [230, 470], [360, 470], [110, 470], [62, 350], [498, 280], [400, 40]].forEach(function (p) { ribosome(g, p[0], p[1]); });
+        erArcs(100, 105, 0.62, -15, 80).outer.forEach(function (p) { ribosome(g, p[0], p[1], true); });
+      } },
+      er: { anchor: [115, 190], draw: function (g) { er(g, 100, 105, 0.62, -15, 80); } },
+      nucleus: { anchor: [62, 112], draw: function (g) { nucleus(g, 100, 105, 55); } }
+    }
+  };
+  function mito(g, cx, cy, deg) {
+    var t = capsule(g, cx, cy, 0, 0, deg);
+    el('path', { d: roundRect(-44, -21, 88, 42, 21), 'class': 'ce-sh' }, t);
+    el('path', { d: 'M-34 0 L-26 -13 L-18 11 L-10 -13 L-2 11 L6 -13 L14 11 L22 -13 L30 4', 'class': 'ce-ln' }, t);
+  }
+  function chloro(g, cx, cy, deg) {
+    var t = capsule(g, cx, cy, 0, 0, deg);
+    el('ellipse', { cx: 0, cy: 0, rx: 40, ry: 20, 'class': 'ce-sh' }, t);
+    [-22, -8, 6, 20].forEach(function (x) { el('path', { d: 'M' + x + ' -9V9', 'class': 'ce-ln' }, t); });
+  }
+  function ribosome(g, x, y, onEr) {
+    el('circle', { cx: f(x), cy: f(y), r: onEr ? 3.6 : 4.4, 'class': 'ce-sh' }, g);
+    el('circle', { cx: f(x), cy: f(y), r: 8, 'class': 'ce-hit' }, g);
+  }
+  function nucleus(g, cx, cy, r) {
+    el('circle', { cx: cx, cy: cy, r: r, 'class': 'ce-sh' }, g);
+    el('circle', { cx: cx, cy: cy, r: r - 8, 'class': 'ce-ln', 'stroke-dasharray': '2 7' }, g);
+    el('circle', { cx: cx + r * 0.18, cy: cy - r * 0.12, r: r * 0.32, 'class': 'ce-nucleolus' }, g);
+    [[-0.45, 0.3], [-0.2, 0.5], [0.35, 0.35], [-0.5, -0.25]].forEach(function (d) {
+      el('path', { d: 'M' + f(cx + d[0] * r) + ' ' + f(cy + d[1] * r) + 'q8 -6 16 0', 'class': 'ce-ln' }, g);
+    });
+  }
+  /* The ER: bands curving round the nucleus on its left and below, s scales them. */
+  function erArcs(cx, cy, s, from, to) {
+    var bands = [], outer = [];
+    [98, 118, 138].forEach(function (rr, k) {
+      var pts = [];
+      for (var a = from; a <= to; a += 5) {
+        var rad = a * Math.PI / 180, w = rr * s + Math.sin(a / 7) * 4 * s;
+        pts.push([cx + Math.cos(rad) * w, cy + Math.sin(rad) * w]);
+      }
+      bands.push(pts);
+      if (k === 2) for (var i = 2; i < pts.length; i += 4) {
+        var q = pts[i], dx = q[0] - cx, dy = q[1] - cy, l = Math.hypot(dx, dy);
+        outer.push([q[0] + dx / l * 9 * s, q[1] + dy / l * 9 * s]);
+      }
+    });
+    return { bands: bands, outer: outer };
+  }
+  function er(g, cx, cy, s, from, to) {
+    var a = erArcs(cx, cy, s, from, to);
+    a.bands.forEach(function (pts) {
+      var d = 'M' + pts.map(function (p) { return f(p[0]) + ' ' + f(p[1]); }).join(' L');
+      el('path', { d: d, 'class': 'ce-sh ce-tube', 'data-w': f(13 * s), 'stroke-linecap': 'round', style: 'fill:none;stroke-width:' + f(13 * s) + 'px' }, g);
+      el('path', { d: d, 'class': 'ce-ln' }, g);
+    });
+  }
+  function golgi(g, cx, cy, s) {
+    [0, 1, 2, 3].forEach(function (k) {
+      var w = (70 - k * 8) * s, y = cy + (k * 17 - 26) * s;
+      el('path', { d: 'M' + f(cx - w / 2) + ' ' + f(y) + 'Q' + f(cx) + ' ' + f(y - 18 * s) + ' ' + f(cx + w / 2) + ' ' + f(y) +
+        'Q' + f(cx) + ' ' + f(y - 6 * s) + ' ' + f(cx - w / 2) + ' ' + f(y) + 'Z', 'class': 'ce-sh', transform: 'translate(0 ' + f(10 * s) + ')' }, g);
+    });
+    [[cx + 44 * s, cy - 18 * s], [cx + 50 * s, cy + 6 * s]].forEach(function (p) { el('circle', { cx: f(p[0]), cy: f(p[1]), r: 5 * s, 'class': 'ce-sh' }, g); });
+  }
+
+  /* Where each cell goes in the 900 by 600 viewBox. */
+  function placement(type) {
+    if (state.type === 'compare') return type === 'animal' ? { x: 6, y: 64, s: 440 / 560 } : { x: 454, y: 64, s: 440 / 560 };
+    return { x: 14, y: 52, s: 1 };
+  }
+
+  /* The cell's outline, and the cytoplasm's look: a background layer under every part,
+     so the parts can sit in the DOM in Tab order (outside in: the cytoplasm comes after
+     the membrane) without the cytoplasm's fill covering the membrane. */
+  function outline(type) {
+    return type === 'plant' ? roundRect(22, 22, 516, 476, 16) : smooth(ANIMAL_OUTLINE);
+  }
+  var CYTO_DOTS = {
+    animal: [[70, 260], [130, 400], [460, 240], [300, 490], [420, 90], [60, 170], [520, 330], [240, 380], [470, 470], [160, 490], [390, 260], [210, 60], [350, 50], [100, 440]],
+    plant: [[205, 495], [60, 220], [500, 140], [260, 50], [480, 490], [120, 440], [440, 60], [60, 160], [500, 270]]
+  };
+  /* Draw one cell into `into`: its background, then its parts in Tab order. */
+  function drawCell(into, type, opts) {
+    var P = opts.place;
+    /* The plant cell is drawn mirrored, so its nucleus sits next to the names. */
+    var tf = type === 'plant' ? 'translate(' + f(P.x + 560 * P.s) + ' ' + P.y + ') scale(' + f3(-P.s) + ' ' + f3(P.s) + ')'
+      : 'translate(' + P.x + ' ' + P.y + ') scale(' + f3(P.s) + ')';
+    var g = el('g', { 'class': 'ce-cell', 'data-cell': type, transform: tf }, into);
+    var bg = el('g', { 'class': 'ce-bg' }, g);
+    el('path', { d: outline(type), 'class': 'ce-bg-fill' }, bg);
+    if (!opts.paper) CYTO_DOTS[type].forEach(function (p) { el('circle', { cx: p[0], cy: p[1], r: 2.6, 'class': 'ce-bg-dot' }, bg); });
+    CellData.ids(type).forEach(function (id, i) {
+      var v = CellData.view(id, type);
+      var pg = el('g', { 'class': 'ce-part', 'data-part': id, 'data-cell': type }, g);
+      if (!opts.paper) {
+        pg.setAttribute('tabindex', '0');
+        pg.setAttribute('role', 'button');
+        pg.setAttribute('aria-pressed', 'false');
+        pg.setAttribute('aria-label', state.quiz ? 'Cell part ' + (i + 1) : v.name + (state.type === 'compare' ? ', ' + type + ' cell' : ''));
+      }
+      SHAPES[type][id].draw(pg, !!opts.paper);
+    });
+    return g;
+  }
+  /* A point in a cell's own box, in the viewBox (the plant cell is mirrored). */
+  function at(type, place, x, y) {
+    return { x: place.x + (type === 'plant' ? 560 - x : x) * place.s, y: place.y + y * place.s };
+  }
+  function f3(n) { return (Math.round(n * 1000) / 1000).toString(); }
+
+  /* Label positions: names in a column at the right, each on a leader line from its anchor,
+     ordered by height so no two leaders cross at the column. */
+  function labelSlots(type, place) {
+    var ids = CellData.ids(type);
+    var items = ids.map(function (id) {
+      var a = SHAPES[type][id].anchor;
+      var p = at(type, place, a[0], a[1]);
+      return { id: id, ax: p.x, ay: p.y };
+    }).sort(function (a, b) { return a.ay - b.ay; });
+    var top = 40, bottom = 580, gap = 52;
+    var ys = items.map(function (it) { return Math.max(top, Math.min(bottom, it.ay)); });
+    for (var i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] + gap);
+    if (ys[ys.length - 1] > bottom) {
+      ys[ys.length - 1] = bottom;
+      for (var j = ys.length - 2; j >= 0; j--) ys[j] = Math.min(ys[j], ys[j + 1] - gap);
+    }
+    items.forEach(function (it, k) { it.ly = ys[k]; });
+    /* Then swap slots between pairs while that removes a crossing of two leaders (or, with
+       no fewer crossings, shortens them): deterministic, and quick for ten names. */
+    var endX = 568;
+    function cost() {
+      var c = 0, len = 0;
+      for (var i = 0; i < items.length; i++) {
+        var a = items[i];
+        len += Math.hypot(endX - a.ax, a.ly - a.ay);
+        for (var j = i + 1; j < items.length; j++) if (cross(a, items[j])) c++;
+      }
+      return c * 100000 + len;
+    }
+    function cross(a, b) {
+      function side(px, py, qx, qy, rx, ry) { return (qx - px) * (ry - py) - (qy - py) * (rx - px); }
+      var d1 = side(a.ax, a.ay, endX, a.ly, b.ax, b.ay), d2 = side(a.ax, a.ay, endX, a.ly, endX, b.ly);
+      var d3 = side(b.ax, b.ay, endX, b.ly, a.ax, a.ay), d4 = side(b.ax, b.ay, endX, b.ly, endX, a.ly);
+      return d1 * d2 < 0 && d3 * d4 < 0;
+    }
+    var best = cost();
+    for (var pass = 0, better = true; better && pass < 40; pass++) {
+      better = false;
+      for (var i2 = 0; i2 < items.length; i2++) for (var j2 = i2 + 1; j2 < items.length; j2++) {
+        var t = items[i2].ly; items[i2].ly = items[j2].ly; items[j2].ly = t;
+        var c2 = cost();
+        if (c2 < best - 1e-6) { best = c2; better = true; }
+        else { t = items[i2].ly; items[i2].ly = items[j2].ly; items[j2].ly = t; }
+      }
+    }
+    return items.sort(function (a, b) { return a.ly - b.ly; });
+  }
+  function drawLabels(into, type, place, opts) {
+    var items = labelSlots(type, place);
+    var only = opts.only || null;
+    items.forEach(function (it, k) {
+      if (only && only !== it.id) return;
+      var g = el('g', { 'class': 'ce-lab', 'data-label': it.id }, into);
+      var lx = 604, endX = lx - 6;
+      var d = 'M' + f(it.ax) + ' ' + f(it.ay) + ' L568 ' + f(it.ly) + ' L' + endX + ' ' + f(it.ly);
+      var halo = el('path', { d: d, 'class': 'ce-leader-halo' }, g);
+      var line = el('path', { d: d, 'class': 'ce-leader' }, g);
+      var dot = el('circle', { cx: f(it.ax), cy: f(it.ay), r: 4.5, 'class': 'ce-anchor' }, g);
+      if (opts.paper) {
+        halo.style.stroke = '#fff'; halo.style.strokeWidth = '6'; halo.style.fill = 'none';
+        line.style.stroke = '#000'; line.style.strokeWidth = '2'; line.style.fill = 'none';
+        dot.style.fill = '#000';
+        var tag = el('g', { 'class': 'ce-num', 'data-num': String(k + 1) }, g);
+        var c = el('circle', { cx: lx + 16, cy: f(it.ly), r: 16 }, tag);
+        c.style.fill = '#fff'; c.style.stroke = '#000'; c.style.strokeWidth = '2';
+        var t = el('text', { x: lx + 16, y: f(it.ly), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, tag, String(k + 1));
+        t.style.fill = '#000'; t.style.fontSize = '19px'; t.style.fontWeight = '700';
+        var blank = el('path', { d: 'M' + (lx + 40) + ' ' + f(it.ly + 12) + 'H' + 890 }, g);
+        blank.style.stroke = '#000'; blank.style.strokeWidth = '1.5';
+        return;
+      }
+      var v = CellData.view(it.id, type);
+      el('text', { x: lx, y: f(it.ly), 'dominant-baseline': 'central', 'class': 'ce-label' + (state.sel === it.id ? ' is-sel' : '') }, g, v.name);
+    });
+    return items;
+  }
+
+  /* Paper: black lines on white, no colour, no pattern. */
+  function toPaper(root) {
+    [].forEach.call(root.querySelectorAll('.ce-bg-fill'), function (n) { n.style.fill = '#fff'; n.style.stroke = 'none'; });
+    [].forEach.call(root.querySelectorAll('[data-part="cytoplasm"] .ce-sh'), function (n) { n.remove(); });
+    [].forEach.call(root.querySelectorAll('.ce-sh'), function (n) {
+      var part = n.closest('[data-part]').getAttribute('data-part');
+      n.style.fill = part === 'ribosomes' ? '#000' : (n.classList.contains('ce-tube') ? 'none' : '#fff');
+      n.style.stroke = '#000'; n.style.strokeWidth = part === 'membrane' ? '4' : part === 'er' ? '' : '2';
+      n.style.strokeDasharray = part === 'vacuole' ? '12 6' : part === 'lysosome' ? '4 3' : 'none';
+      if (part === 'wall') { n.style.fillRule = 'evenodd'; n.style.fill = '#fff'; }
+      if (part === 'er') { n.style.stroke = '#000'; n.style.strokeWidth = n.getAttribute('data-w') + 'px'; }
+    });
+    [].forEach.call(root.querySelectorAll('.ce-ln'), function (n) {
+      var tube = n.previousSibling && n.previousSibling.getAttribute && n.previousSibling.getAttribute('data-w');
+      n.style.fill = 'none';
+      n.style.stroke = tube ? '#fff' : '#000';
+      n.style.strokeWidth = tube ? Math.max(1.5, Number(tube) - 4.5) + 'px' : '1.6px';
+    });
+    [].forEach.call(root.querySelectorAll('.ce-dot, .ce-nucleolus'), function (n) { n.style.fill = '#000'; n.style.stroke = 'none'; });
+    [].forEach.call(root.querySelectorAll('[data-part="nucleus"] .ce-nucleolus'), function (n) { n.style.fill = '#fff'; n.style.stroke = '#000'; n.style.strokeWidth = '1.6'; });
+    [].forEach.call(root.querySelectorAll('.ce-hit, .ce-hit-line'), function (n) { n.remove(); });
+  }
+
+  /* ── the side column ── */
+  var live = window.live = SimKit.announcer(document.body);
+
+  var panel = window.panel = SimKit.controls(side, [
+    { type: 'choice', id: 'type', label: 'Cell type', value: 'animal',
+      options: [{ value: 'animal', label: 'Animal' }, { value: 'plant', label: 'Plant' }, { value: 'compare', label: 'Compare' }] },
+    { type: 'toggle', id: 'labels', label: 'Labels', value: true, hint: 'The name of every part, on a leader line.' },
+    { type: 'toggle', id: 'quiz', label: 'Quiz mode', value: false, hint: 'Hides the labels; you reveal one part at a time.' }
+  ], { legend: 'Cell' });
+  side.insertBefore(panel.el, side.firstChild);
+
+  var outs = window.outs = SimKit.readouts(side, [
+    { id: 'part', label: 'Selected' },
+    { id: 'found', label: 'Found in' },
+    { id: 'count', label: 'Parts shown' }
+  ]);
+  side.insertBefore(outs.el, $('card').nextSibling);
+
+  var gate = null;
+
+  /* ── the whole picture from the state ── */
+  function update(announce) {
+    var types = shown();
+    if (state.type === 'compare') state.quiz = false;
+    var target = quizTarget();
+    var still = SimKit.motion.reduced();
+    svg.classList.toggle('ce-still', still);
+    while (cellsG.firstChild) cellsG.removeChild(cellsG.firstChild);
+    while (labelsG.firstChild) labelsG.removeChild(labelsG.firstChild);
+
+    types.forEach(function (type) {
+      var place = placement(type);
+      drawCell(cellsG, type, { place: place });
+      if (state.type === 'compare') {
+        el('text', { x: f(place.x + 220), y: 40, 'text-anchor': 'middle', 'class': 'ce-title' }, labelsG, type === 'animal' ? 'Animal cell' : 'Plant cell');
+      } else if (state.quiz) {
+        if (target && state.shownName) drawLabels(labelsG, type, place, { only: target });
+      } else if (state.labels) {
+        drawLabels(labelsG, type, place, {});
+      }
+    });
+    if (state.type === 'compare') compareMarks();
+
+    /* selection, quiz target */
+    [].forEach.call(svg.querySelectorAll('.ce-part'), function (p) {
+      var id = p.getAttribute('data-part');
+      var on = !state.quiz && state.sel === id;
+      p.classList.toggle('is-sel', on);
+      p.setAttribute('aria-pressed', on || (state.quiz && target === id) ? 'true' : 'false');
+      p.classList.toggle('is-quiz', !!target && target === id);
+    });
+    svg.classList.toggle('has-sel', !state.quiz && !!state.sel);
+    [].forEach.call(svg.querySelectorAll('.ce-cell'), function (c) {
+      c.classList.toggle('cyto-on', (!state.quiz && state.sel === 'cytoplasm') || target === 'cytoplasm');
+    });
+    svg.classList.toggle('has-quiz', !!target);
+
+    var titleWords = state.type === 'compare' ? 'An animal cell and a plant cell, side by side' : (state.type === 'plant' ? 'A plant cell' : 'An animal cell');
+    $('svgTitle').textContent = titleWords + (state.quiz ? ' (quiz)' : state.sel ? ', ' + CellData.view(state.sel, state.selSide).name + ' selected' : '');
+
+    /* caption */
+    var cap = $('caption');
+    cap.textContent = CellData.NOTES.scale + ' ' + CellData.NOTES.shape;
+
+    fillCard(target);
+    fillQuiz(target);
+    fillHighlight();
+
+    outs.setText('count', state.type === 'compare' ? 'Animal ' + CellData.ids('animal').length + ', plant ' + CellData.ids('plant').length : CellData.countLine(state.type));
+    panel.disable('quiz', state.type === 'compare', 'Pick Animal or Plant for a quiz.');
+    $('quizBox').hidden = !state.quiz;
+    syncPreset();
+    if (gate && gate.open !== null && !gate.revealed) labelsG.classList.add('sim-veiled');
+    if (announce) live.announce(announce);
+  }
+
+  function compareMarks() {
+    var n = 0;
+    CellData.DIFFERENCES.forEach(function (id) {
+      var p = svg.querySelector('.ce-cell[data-cell="plant"] [data-part="' + id + '"]');
+      if (!p) return;
+      p.classList.add('is-diff');
+      n += 1;
+      var a = SHAPES.plant[id].anchor, P = placement('plant');
+      var q = id === 'wall' ? at('plant', P, 548, 12) : at('plant', P, a[0], a[1]);
+      var x = q.x, y = q.y;
+      var tag = el('g', { 'class': 'ce-tag', 'data-diff': id }, labelsG);
+      el('circle', { cx: f(x), cy: f(y), r: 17 }, tag);
+      el('text', { x: f(x), y: f(y), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, tag, String(n));
+    });
+    var LEGEND = { wall: 'cell wall', chloroplast: 'chloroplasts', vacuole: 'large central vacuole' };
+    var words = CellData.DIFFERENCES.map(function (id, i) { return (i + 1) + ' ' + LEGEND[id]; });
+    el('text', { x: 450, y: 540, 'text-anchor': 'middle' }, labelsG, 'Marked: what the plant cell has that the animal cell does not:');
+    el('text', { x: 450, y: 572, 'text-anchor': 'middle', 'font-weight': '700' }, labelsG, words.join(',  '));
+  }
+
+  function setCard(name, job, stopped, note) {
+    $('cardName').textContent = name;
+    $('cardJob').textContent = job;
+    $('cardJob').classList.toggle('ce-hint', !stopped && !!job);
+    $('cardStopped').hidden = !stopped;
+    $('cardStoppedText').textContent = stopped || '';
+    $('cardNote').hidden = !note;
+    $('cardNote').textContent = note || '';
+  }
+  function fillCard(target) {
+    if (state.quiz) {
+      var qt = quizType();
+      if (!target) { setCard('Quiz: ' + qt + ' cell', 'Press Next organelle to highlight a part, or click one.', '', ''); }
+      else {
+        var q = CellData.view(target, qt);
+        setCard(state.shownName ? q.name : 'Which part is this?', state.shownJob ? q.job : 'Show job reveals what it does.',
+          state.shownJob ? q.stopped : '', state.shownJob ? q.note : '');
+      }
+      outs.setText('part', target && state.shownName ? CellData.view(target, qt).name : target ? '?' : '–');
+      outs.setText('found', target && state.shownName ? CellData.view(target, qt).foundIn : '–');
+      return;
+    }
+    if (!state.sel) {
+      setCard('Click a part of the cell', 'Or press Tab to visit the parts from the outside in, and Enter to pick one.', '', '');
+      outs.setText('part', '–'); outs.setText('found', '–');
+      return;
+    }
+    var v = CellData.view(state.sel, state.selSide);
+    setCard(v.name, v.job, v.stopped, v.note);
+    outs.setText('part', v.name);
+    outs.setText('found', v.foundIn);
+  }
+  function fillQuiz(target) {
+    var list = quizList();
+    $('quizWhere').textContent = !state.quiz ? '' : target
+      ? 'Organelle ' + (state.qi + 1) + ' of ' + list.length + '. Order number ' + state.seed + '.'
+      : 'Press Next organelle to highlight a part. Order number ' + state.seed + '.';
+    $('quizName').disabled = !target || state.shownName;
+    $('quizJob').disabled = !target || state.shownJob;
+  }
+  function fillHighlight() {
+    var sel = $('highlight');
+    var ids = state.type === 'compare' ? CellData.ORDER.slice() : CellData.ids(state.type);
+    while (sel.firstChild) sel.removeChild(sel.firstChild);
+    var none = document.createElement('option'); none.value = ''; none.textContent = state.quiz ? '(quiz: names hidden)' : 'Choose a part';
+    sel.appendChild(none);
+    if (!state.quiz) ids.forEach(function (id) {
+      var o = document.createElement('option');
+      o.value = id;
+      o.textContent = CellData.view(id, state.type === 'plant' ? 'plant' : 'animal').name + (id === 'vacuole' && state.type === 'compare' ? ' (large in the plant cell)' : '');
+      sel.appendChild(o);
+    });
+    sel.value = state.quiz ? '' : state.sel;
+    sel.disabled = state.quiz;
+  }
+
+  /* ── choosing a part ── */
+  function select(id, cellType, how) {
+    var type = cellType || (state.type === 'compare' ? (CellData.get(id).animal ? 'animal' : 'plant') : state.type);
+    if (state.quiz) {
+      var list = quizList();
+      state.qi = list.indexOf(id);
+      state.shownName = false; state.shownJob = false;
+      update('Organelle ' + (state.qi + 1) + ' of ' + list.length + ' highlighted. Which part is it?');
+      return;
+    }
+    state.sel = id; state.selSide = type;
+    var v = CellData.view(id, type);
+    update(how === 'quiet' ? '' : v.name + ': ' + v.job);
+  }
+  function clearSel() { state.sel = ''; update('Nothing selected.'); }
+  function focusPart(id, type) {
+    var p = svg.querySelector('.ce-part[data-part="' + id + '"][data-cell="' + type + '"]');
+    if (p) p.focus();
+  }
+  /* Left and Right: the previous or next part in Tab order (in the cell that has focus). */
+  function move(dir) {
+    var a = document.activeElement;
+    var type = a && a.getAttribute && a.getAttribute('data-cell') || (state.type === 'compare' ? state.selSide : state.type);
+    var ids = CellData.ids(type);
+    var cur = a && a.getAttribute && a.getAttribute('data-part');
+    if (!cur) cur = state.quiz ? quizTarget() : state.sel;
+    var i = ids.indexOf(cur);
+    var n = i < 0 ? (dir > 0 ? 0 : ids.length - 1) : (i + dir + ids.length) % ids.length;
+    select(ids[n], type);
+    focusPart(ids[n], type);
+  }
+
+  svg.addEventListener('click', function (e) {
+    var p = e.target.closest && e.target.closest('.ce-part');
+    if (!p) return;
+    select(p.getAttribute('data-part'), p.getAttribute('data-cell'));
+    focusPart(p.getAttribute('data-part'), p.getAttribute('data-cell'));
+  });
+  svg.addEventListener('keydown', function (e) {
+    var p = e.target.closest && e.target.closest('.ce-part');
+    if (!p || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      select(p.getAttribute('data-part'), p.getAttribute('data-cell'));
+      focusPart(p.getAttribute('data-part'), p.getAttribute('data-cell'));
+    }
+  });
+
+  /* ── the quiz ── */
+  function quizNext() {
+    if (!state.quiz) return;
+    var list = quizList();
+    var wrapped = state.qi >= list.length - 1;
+    state.qi = wrapped ? 0 : state.qi + 1;
+    state.shownName = false; state.shownJob = false;
+    update((wrapped ? 'Back to the first. ' : '') + 'Organelle ' + (state.qi + 1) + ' of ' + list.length + ' highlighted. Which part is it?');
+  }
+  function quizName() {
+    var t = quizTarget();
+    if (!t) return;
+    state.shownName = true;
+    update('It is the ' + CellData.view(t, quizType()).name.toLowerCase() + '.');
+  }
+  function quizJob() {
+    var t = quizTarget();
+    if (!t) return;
+    state.shownJob = true;
+    var v = CellData.view(t, quizType());
+    update('Its job: ' + v.job);
+  }
+  function quizNew() {
+    state.seed = Grouping.newSeed() % 1000000;
+    state.qi = -1; state.shownName = false; state.shownJob = false;
+    update('A new order, number ' + state.seed + '.');
+  }
+  function setQuiz(on, how) {
+    state.quiz = !!on && state.type !== 'compare';
+    state.qi = -1; state.shownName = false; state.shownJob = false;
+    panel.set('quiz', state.quiz, { silent: true });
+    update(how === 'quiet' ? '' : state.quiz ? 'Quiz mode: labels hidden. Press Next organelle.' : 'Quiz mode off.');
+  }
+  $('quizNext').addEventListener('click', quizNext);
+  $('quizName').addEventListener('click', quizName);
+  $('quizJob').addEventListener('click', quizJob);
+  $('quizNew').addEventListener('click', quizNew);
+
+  function setType(type, how) {
+    state.type = type;
+    if (type === 'compare') state.quiz = false;
+    if (state.sel && type !== 'compare' && CellData.ids(type).indexOf(state.sel) < 0) state.sel = '';
+    if (type !== 'compare') state.selSide = type;
+    state.qi = -1; state.shownName = false; state.shownJob = false;
+    panel.setValues({ type: type, quiz: state.quiz }, { silent: true });
+    update(how === 'quiet' ? '' : type === 'compare'
+      ? 'Compare: an animal cell and a plant cell. Marked: cell wall, chloroplasts and the large central vacuole.'
+      : (type === 'plant' ? 'A plant cell. ' : 'An animal cell. ') + CellData.countLine(type));
+  }
+
+  panel.onChange(function (id, v) {
+    if (id === 'type') setType(v);
+    else if (id === 'labels') { state.labels = v; update(v ? 'Labels shown.' : 'Labels hidden.'); }
+    else if (id === 'quiz') setQuiz(v);
+  });
+  $('highlight').addEventListener('change', function () {
+    if (this.value) select(this.value, state.type === 'compare' ? null : state.type);
+    else clearSel();
+  });
+
+  $('preset').addEventListener('change', function () {
+    var v = this.value;
+    if (v === 'quiz-animal' || v === 'quiz-plant') { state.type = v === 'quiz-plant' ? 'plant' : 'animal'; state.sel = ''; panel.set('type', state.type, { silent: true }); setQuiz(true); }
+    else { if (state.quiz) { state.quiz = false; panel.set('quiz', false, { silent: true }); } setType(v); }
+  });
+  function syncPreset() {
+    $('preset').value = state.quiz ? 'quiz-' + quizType() : state.type;
+  }
+
+  /* ── predict: three questions; the labels, the card and the readouts are veiled ── */
+  gate = window.gate = SimKit.predict(side, {
+    prompts: CellData.PROMPTS.map(function (p) {
+      return { id: p.id, question: p.question, choices: p.choices, answer: p.answer, explain: p.explain };
+    }),
+    hide: [labelsG, $('card'), outs.el],
+    announcer: live
+  });
+  $('ask').addEventListener('click', function () { if (gate.open === null || gate.revealed) gate.next(); });
+
+  /* ── snapshot: a PNG of the drawing ── */
+  $('shot').addEventListener('click', function () {
+    var name = (state.type === 'compare' ? 'animal-and-plant-cells' : state.type + '-cell') + (state.sel && !state.quiz ? '-' + state.sel : '');
+    SimKit.snapshot.save(svg, { filename: name, caption: CellData.NOTES.scale, announcer: live })
+      .catch(function (err) { live.announce(err.message, { assertive: true }); });
+  });
+
+  /* ── share: the setup rides in ?sim=; nothing is stored on this device ── */
+  var note = $('shareNote');
+  var link = window.simState = SimKit.state({
+    tool: 'cell-explorer',
+    get: function () {
+      return { type: state.type, labels: state.labels, quiz: state.quiz, sel: state.sel, side: state.selSide,
+        seed: state.seed, qi: state.qi, name: state.shownName, job: state.shownJob };
+    },
+    set: function (c) {
+      state.type = c.type; state.labels = c.labels; state.quiz = c.quiz; state.sel = c.sel; state.selSide = c.side;
+      state.seed = c.seed; state.qi = c.qi; state.shownName = c.name; state.shownJob = c.job;
+      panel.setValues({ type: c.type, labels: c.labels, quiz: c.quiz }, { silent: true });
+      update('Opened a shared cell: ' + (c.type === 'compare' ? 'animal and plant' : c.type) + '.');
+    },
+    validate: function (v) {
+      var type = ['animal', 'plant', 'compare'].indexOf(v.type) >= 0 ? v.type : null;
+      if (!type) return null;
+      var sideType = v.side === 'plant' ? 'plant' : 'animal';
+      if (type !== 'compare') sideType = type;
+      var sel = typeof v.sel === 'string' && CellData.ids(sideType).indexOf(v.sel) >= 0 ? v.sel : '';
+      var seed = typeof v.seed === 'number' && isFinite(v.seed) ? Math.max(0, Math.min(999999, Math.round(v.seed))) : 1;
+      var quiz = v.quiz === true && type !== 'compare';
+      var n = CellData.ids(type === 'plant' ? 'plant' : 'animal').length;
+      var qi = quiz && typeof v.qi === 'number' && isFinite(v.qi) ? Math.max(-1, Math.min(n - 1, Math.round(v.qi))) : -1;
+      return { type: type, labels: v.labels !== false, quiz: quiz, sel: quiz ? '' : sel, side: sideType, seed: seed, qi: qi,
+        name: qi >= 0 && v.name === true, job: qi >= 0 && v.job === true };
+    },
+    title: 'Share this cell',
+    noun: 'this cell',
+    filename: 'cell-explorer',
+    note: 'The cell, the labels, the selected part and the quiz order travel in the link.',
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
+  link.mountShare($('share'));
+
+  /* ── print: blank diagrams with numbered leader lines, a word bank, a match-the-job
+     table, and the key on a page of its own ── */
+  var printSvg = $('printSvg');
+  function paperCell(type) {
+    while (printSvg.firstChild) printSvg.removeChild(printSvg.firstChild);
+    var place = { x: 14, y: 52, s: 1 };
+    var cellG = el('g', {}, printSvg);
+    var saveQuiz = state.quiz; state.quiz = false;
+    drawCell(cellG, type, { place: place, paper: true });
+    state.quiz = saveQuiz;
+    toPaper(cellG);
+    var labs = el('g', {}, printSvg);
+    var items = drawLabels(labs, type, place, { paper: true });
+    return items;
+  }
+  function names(type) { return CellData.ids(type).map(function (id) { return CellData.view(id, type).name; }); }
+  function buildSheet() {
+    var types = shown();
+    var wrap = document.createElement('div');
+    var keys = [];
+    types.forEach(function (type) {
+      var items = paperCell(type);
+      var jobs = items.map(function (it) { return CellData.view(it.id, type).job; }).sort(function (a, b) { return a.localeCompare(b); });
+      var sheet = SimKit.observationSheet({
+        title: (type === 'plant' ? 'Plant cell' : 'Animal cell') + ': label the parts',
+        learningGoal: 'Name each numbered part (use the word box), then write each job’s part number.',
+        picture: printSvg,
+        pictureAlt: 'A blank ' + type + ' cell diagram with ' + items.length + ' numbered parts',
+        prompts: [],
+        tables: [{ caption: 'Match the job to the part', cols: ['Job', 'Number'], rows: jobs.map(function (j) { return [j, '']; }) }],
+        vocab: names(type).slice().sort(function (a, b) { return a.localeCompare(b); })
+      });
+      sheet.classList.add('ce-sheet');
+      sheet.setAttribute('data-cell', type);
+      wrap.appendChild(sheet);
+      keys.push({ type: type, items: items });
+    });
+    wrap.appendChild(answerKey(keys));
+    return wrap;
+  }
+  function answerKey(keys) {
+    var key = document.createElement('section');
+    key.className = 'ce-key';
+    var h = document.createElement('h2');
+    h.textContent = 'Answer key';
+    key.appendChild(h);
+    keys.forEach(function (k) {
+      key.appendChild(table((k.type === 'plant' ? 'Plant cell' : 'Animal cell'), ['Number', 'Part', 'Job'],
+        k.items.map(function (it, i) { var v = CellData.view(it.id, k.type); return [String(i + 1), v.name, v.job]; })));
+    });
+    var p = document.createElement('p');
+    p.textContent = CellData.NOTES.scale + ' ' + CellData.NOTES.shape + ' Plant cells have mitochondria too. Lysosomes are drawn only in the animal cell; plant cells do much of that job in the vacuole.';
+    key.appendChild(p);
+    return key;
+  }
+  function table(capText, cols, rows) {
+    var t = document.createElement('table');
+    t.className = 'sim-sheet-table';
+    var cap = document.createElement('caption'); cap.textContent = capText; t.appendChild(cap);
+    var thead = document.createElement('thead'), tr = document.createElement('tr');
+    cols.forEach(function (col) { var th = document.createElement('th'); th.scope = 'col'; th.textContent = col; tr.appendChild(th); });
+    thead.appendChild(tr); t.appendChild(thead);
+    var tb = document.createElement('tbody');
+    rows.forEach(function (r) {
+      var row = document.createElement('tr');
+      r.forEach(function (v) { var td = document.createElement('td'); td.textContent = v; row.appendChild(td); });
+      tb.appendChild(row);
+    });
+    t.appendChild(tb);
+    return t;
+  }
+  window.sheet = SimKit.mountPrint($('print'), $('preview'), buildSheet);
+
+  window.mounted = SimKit.mountStage($('simApp'), {
+    fullscreenButton: $('full'), gate: gate,
+    hotkeys: {
+      ArrowRight: function () { move(1); },
+      ArrowLeft: function () { move(-1); },
+      n: quizNext,
+      l: function () { if (!state.quiz && state.type !== 'compare') { state.labels = !state.labels; panel.set('labels', state.labels, { silent: true }); update(state.labels ? 'Labels shown.' : 'Labels hidden.'); } },
+      Escape: function () { if (state.sel) clearSel(); }
+    }
+  });
+
+  SimKit.motion.onChange(function () { update(''); });
+
+  /* for the suite */
+  window.ce = { state: state, select: select, setType: setType, setQuiz: setQuiz, quizNext: quizNext, quizName: quizName, quizJob: quizJob, quizList: quizList, labelSlots: labelSlots, placement: placement };
+
+  update('');
+  link.receive();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

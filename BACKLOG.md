@@ -8086,7 +8086,7 @@ runtime, the one content fetch that leaves the browser.
     slice (all slices, or just the one on the map). Markers with a caption go as places too. A change to `handoffs.js`'s entry and 046's
     `timelinePlaces()` only; 015 already accepts the payload (`events[].yearStart`). **Coming back (015 to a map project) is not built**,
     and will not be (Devon, 2026-11-03, 60: kept the default).
-  - *Not decided here, and so not built:* a slice-specific base map or view; animation or auto-play of the scrubber; slice-level legends
+  - *Auto-play of the scrubber is built* (AI-112, v636: Play, Slow/Medium/Fast, Loop; see HISTORY). *Not decided here, and so not built:* a slice-specific base map or view; animation between slices; fullscreen for the map; slice-level legends
     (the key text is per slice because it is part of the content, which is the only cheap way to keep it from showing another date's words).
 - **P5 — Quiz memory and the network question. Built, v434 (AI-28, 2026-10-29), as designed below; both halves were answered by Devon.** Persist which labels a class
   missed across sessions (the reteaching signal); make the Wikimedia lookup an
@@ -8507,7 +8507,10 @@ ranked against anything else. Moving them up is a re-rank, which is his call.
   on a screen is refused. Sandboxed (scripts, same-origin, modals, downloads: no top navigation, popups or forms), a
   frame that leaves its page is sent back, and offline with the tool not cached it shows a note. A frame is sized like
   any widget. **Which tools behave in a frame:** no tool page sets a CSP or frame rule or looks at its parent
-  (`smoke-frame.mjs` holds that), but only 024 and 080 were driven; every other tool is untested in a frame. Keys
+  (`smoke-frame.mjs` holds that). Since G11 (v664, AI-136) the list has 17 rows (024, 055, 066, 067, 080, 081, 094, 095,
+  097-105) and `smoke-frame.mjs` loops over every row: file there, precached and not open-once, loads in the frame with
+  no console error, one click changes it, axe clean inside the frame, a reload keeps it. A new projector tool adds its
+  own row and a line in that suite's `CLICK`; tools not on the list are untested in a frame. Keys
   pressed with focus inside a frame belong to the tool (Esc and a clicker do not reach the board until focus is back on it).
 - **P13 — shipped (v536, AI-32).** 004's phase (countdown, transition, round robin, agenda) does its start, pause,
   resume, station or segment change and tick on `_shared/countdown.js` through `Tools/classroom-timer/ct-engine.js`;
@@ -9235,9 +9238,10 @@ room and what was happening in class at the time.
 #### Open Questions
 
 - How long should archived hall pass history be retained, and should it
-  auto-expire at the end of a quarter? *(Still open — `HISTORY_LIMIT = 90`
-  entries was already the cap before this round; no auto-expiry-by-date
-  logic exists yet.)*
+  auto-expire at the end of a quarter? *(Decided, AI-97, v621: 200 archived
+  days, a school year, Devon's default. No auto-expiry by date; when an
+  archive would drop the oldest day, a dialog names it and offers it as a CSV
+  first. `npm run test:hall-pass-history`.)*
 
 #### Platform themes that matter here
 
@@ -9616,10 +9620,13 @@ quiet backbone that makes the other 45 tools feel like one product instead of
   with Seating Chart Generator), and a printable summary. Teachers are
   frequently asked to demonstrate equitable participation and currently have
   no artifact for it.
-- **Question-attached picks.** Combine the prompts bank with the picker so a
+- **Done (v458, Path 15 P4) —** **Question-attached picks.** Combine the prompts bank with the picker so a
   pick is "student + question", logged together — turning a random-name tool
   into a discussion-facilitation tool. Feeds the exit ticket and number talks
   workflow.
+- **Done (v625, AI-100, G24) —** **Skip for today.** The winner dialog's "Skip for today" (and S) undoes the pick and
+  keeps the student out of the rest of today's picks without marking them absent (`np_skipped`, date-stamped); the
+  Stats tab lists the day's skips with Put back. `npm run test:name-picker-skip`.
 - **Real roster records instead of name strings** (P2). Stable IDs, preferred
   name, period, photo, do-not-cold-call flag. This is the schema decision
   that unblocks the other 14 tools reading `np_rosters`, and it should be
@@ -9803,16 +9810,16 @@ before it does it — all with nothing ever leaving the machine.
 
 #### Major Features
 
-- **A true classroom home screen.** Today's agenda, the current period's
-  timer, the bell schedule, who's out, today's do-now prompt, the current
-  seating chart, and the day's calendar note — assembled from the tools that
-  already hold each piece, on one page you leave projected all day.
+- **Done (AI-129, G13, v658) —** **A true classroom home screen.** "Home screen layout" in the Panels card
+  puts Message of the Day, Do Now / Agenda, Bell Schedule, Today, Timer, Seating and Roster on, in that order,
+  with the rest off; the same button ("Restore my layout") puts the earlier layout back (memory only).
+  "Open Class Screen" in the header opens 087 at `?period=<current period id>`, on the screen linked to it.
 - **Remote control from a phone** (P9). Start the timer, call the next
   student, sign someone back in — while walking the room, with the projector
   showing the result.
-- **Do Now / agenda strip.** A slim always-visible band with the day's agenda
-  and the current segment highlighted, pairing with the Classroom Timer agenda
-  idea.
+- **Done (AI-129, G13, v658) —** **Do Now / agenda strip.** The clock strip names the running Classroom
+  Timer agenda segment and its time left ("Do Now · 04:10 left"), read-only from `ct_running_v1`, larger in
+  projector mode, empty with no run.
 
 #### Moonshot / North Star
 
@@ -9910,7 +9917,8 @@ optionally imposed as a booklet — without any of it touching a cloud service.
 None open. The grid types the row asked for are all there (hexagonal, polar, log and
 semi-log, engineering at 5 squares per inch, Cornell notes, handwriting lines,
 storyboard frames, music staves), and so are the number-line kinds (integers with zero
-marked, decimals, fractions and mixed numbers, open, double, thermometer). Not built:
+marked, decimals, fractions and mixed numbers, open, double (with a ratio table
+under each line since AI-103, v628), thermometer). Not built:
 engineering paper's title block or border, a clef or key signature on the staves, and
 polar paper in radians.
 
@@ -10583,9 +10591,10 @@ classroom device) over deepening student-device use.
   consolation: an option on single elimination, fed by first-round losers
   only, with a third-place game between the semifinal losers. A team that
   loses again in it is out; it is not a full loser's side.)*
-- **Academic tournament mode.** Bracketed review — pairs of students compete
+- **Academic tournament mode.** Done (v278; named sets added v615). Bracketed review — pairs of students compete
   on questions drawn from `030-review-game-board.html`'s question bank, with the
-  bracket advancing on answers rather than clicks.
+  bracket advancing on answers rather than clicks. The "Questions from" menu
+  lists 030's named question sets beside the bank and the built-in sets.
 - **Live projected standings.** A read-only display view of the bracket
   driven from the teacher's machine, optionally on a second screen, with the
   current match called out and the scoreboard large enough to read from the
@@ -10838,6 +10847,12 @@ work, and don't promote one without Devon saying so.
   it is a PNG data URL under the cap. No new key. `test:number-talks-sketch` (port 8643).
   Not done: drawing on the projector stage, a drawing in a share link or a backup beyond the
   library's existing key, and any check on paper.
+- ~~Grade 6–8 strings~~ — **done 2026-12-04 (v660, AI-133, improvement list M09)**. Six
+  categories after the old nine (unit rates, percent change, comparing fractions, exponents
+  and roots, mental equations, distributive property), five strings each with a teaching note,
+  in `Tools/number-talks-board/nt-grade68.js`; a prompt may carry `answers` parallel to `exprs`
+  for what the evaluator cannot read (shown as "expression → answer"). `test:number-talks-grade68`
+  (port 8822). "Generate strings from a strategy" below is still open.
 - **Turn-and-talk timer** built into the reveal flow (P7 — the timer exists).
 - **A "wait time" pause** between reveal and discussion, since the routine
   depends on silent think time.
@@ -10890,9 +10905,11 @@ well but doesn't have a math coach.
 #### Quick Wins
 
 - ~~Sentence starters and a "if you're stuck" line~~ — **done 2026-10-07**
-  (v288, `wpg-scaffolds.js`; `HISTORY.md` lists every line for a teacher to read, and
-  they are unreviewed). Not done: help on the roster assignment sheet; a share link
-  for a random draw's own choice.
+  (v288, `wpg-scaffolds.js`). Read by a second model and 23 lines replaced on
+  2026-12-03 (AI-105, v629; the verdict table is in `HISTORY.md`); no teacher has read
+  them yet. A month of a prompt set prints as a Monday-to-Friday calendar since v629.
+  Not done: help on the roster assignment sheet; a share link for a random draw's own
+  choice.
 - **Tag prompts by purpose** (quick write, journal, on-demand assessment,
   creative) as well as genre.
 - **Import a prompt list** from a paste (P13) instead of one at a time.
@@ -11028,10 +11045,23 @@ as the student improves.
 - **Book and reading-log integration** (P7). `033-ssr-log-tracker.html` already
   tracks books and pages; a student in a novel study is doing both, in two
   tools that don't know about each other.
+- **Done (v663, AI-134, improvement E07) — Skill roles and discussion stems.** Under "+ Add role" an *Add skill roles*
+  list offers six roles built round one reading skill (Theme Tracker, Character Change Tracker, Author's Craft
+  Spotter, Figurative Language Finder, Questioner, Predictor), each with four prompts and four discussion stems from
+  `Tools/novel-study-circles-manager/nsc-role-packs.js` (`NscRolePacks`); ticked ones are copied into the project
+  and edited like any role, and a name the project already has is skipped and named. Every role has an optional
+  *Discussion stems* box (`stems`, newline-separated, on the role record, absent when empty, so an older project
+  reads and saves unchanged); the role card prints them under "Say it like this". Suites `test:nsc-role-packs-core`
+  and `test:nsc-role-packs` (port 8824). Not done: the spec's optional stretch, stems for the six classic roles
+  behind an "Add stems to the classic roles" button (a separate row if wanted). Not on paper.
 - **Reusable across the year.** Roles, question banks, and reading schedules
-  saved as reusable templates rather than rebuilt per book.
-- **Meeting-day board.** Project today's circles, roles, chapter target, and a
-  discussion timer — the shape this tool takes on the actual day.
+  saved as reusable templates rather than rebuilt per book. (The six skill roles
+  above are a fixed pack in the code; a teacher's own roles still live in one
+  project and are rebuilt for the next book.)
+- **Meeting-day board.** A discussion timer beside today's circles on the
+  projector — the shape this tool takes on the actual day. (Today's circles,
+  roles and checkpoint go fullscreen since AI-131, v659; the timer is what is
+  left.)
 
 #### Moonshot / North Star
 
@@ -11746,9 +11776,9 @@ anywhere unless the teacher explicitly asks for it.
 
 #### Major Features
 
-- **Skipped — deferred.** **Section comparison, not just assignment comparison.** "How did 3rd period
+- **Done (v411–v415; per-question sections, `GradeItems.compare`) — Section comparison, not just assignment comparison.** "How did 3rd period
   do versus 6th?" is the question teachers actually ask, and it's a small
-  extension of the existing compare mode. *(Not attempted this round.)*
+  extension of the existing compare mode.
 - **Skipped — deferred.** **Trend across a quarter.** Several assignments over time, as a small
   multiple or a box plot per assignment — which is the shape a department or
   PLC conversation takes. *(Not attempted this round.)*
@@ -11765,10 +11795,13 @@ anywhere unless the teacher explicitly asks for it.
 - **Skipped — deferred.** **Direct handoff from Final Grade Checker** (P7) — same paste, same parsing,
   currently done twice. *(Not attempted this round — Final Grade Checker
   also got its own independent round in parallel; see that tool's file.)*
-- **Skipped — deferred.** **A printable "what this says" summary.** Plain-language observations —
+- **Done (v411–v415; `GradeItems.narrate`, printed through the print kit) — A printable "what this says" summary.** Plain-language observations —
   "the class median is 78; six students scored below 60; the distribution is
   left-skewed" — for a PLC binder or a reflection, generated rather than
-  written. *(Not attempted this round.)*
+  written.
+- **Done (AI-108, G18, v633) — Close to the next grade.** Under the letter table: "2 students are within 2 points
+  of an A; 1 within 2 of a B", with a points box (default 2, saved on the record only when changed) and a
+  this-tab-only "Show names" box that is never stored or printed. The sentence is in "What this says".
 - **Skipped — deferred.** **Reflection mode for students.** Show the distribution anonymously with the
   student's own score marked, as a printed slip. Powerful, and requires care
   to do without shaming anyone. *(Not attempted this round.)*
@@ -12135,20 +12168,21 @@ work, and don't promote one without Devon saying so.
 - **Partially done.** **A shipped library worth having.** Middle and high school math, physics,
   chemistry, plus unit conversions and geometry area/volume. The
   this backlog entry for a Unit Conversion Chart Builder is really a
-  request for this library to exist. *(The formula picker above makes the
-  existing five math templates browsable, but no new subject content was
-  added — the library itself is exactly as big as it was.)*
+  request for this library to exist. *(Partly done: 75 formulas. v624 (AI-101,
+  M01) added four grade 6–8 math topics (ratios and percent, Pythagorean theorem and
+  angles, exponent laws and scientific notation, probability) and two presets (Middle
+  school, Algebra 1). v634 (AI-111, S29) added five science packs (density, motion, force
+  and energy, electricity, waves and heat; 27 formulas with variables and worked examples).
+  Chemistry and unit conversions are still not there.)*
 - **Skipped — deferred.** **Interactive mode for the projector.** Tap a formula to see it solved for
   each variable, or plug in numbers and see the result, at a size the room
   can read — a teacher-driven demonstration surface rather than a static
   sheet. *(Not attempted this round.)*
-- **Skipped — deferred.** **Subject packs beyond math**: chemistry (polyatomic ions, solubility
-  rules), physics (kinematics, circuits), grammar (parts of speech reference),
-  world language (verb endings). The engine is subject-agnostic; only the
-  content is math today. *(Not attempted this round — the picker and the
-  new per-item fields make this cheaper whenever someone does take it on,
-  since the display/print machinery no longer needs to change, only the
-  content.)*
+- **Partially done (v634, AI-111).** **Subject packs beyond math**: the physical-science packs
+  (kinematics, circuits, force and energy, density, waves and heat) shipped. Left: chemistry
+  (polyatomic ions, solubility rules), grammar (parts of speech reference), world language
+  (verb endings). The engine is subject-agnostic: a pack is data in `fsb-templates.js`, and
+  Load template now carries each formula's variables and worked example.
 
 #### Moonshot / North Star
 
@@ -13095,6 +13129,7 @@ this gets without a server" version of this tool.
 
 #### Major Features
 
+- **Done (AI-94, 2026-12-03, v618).** The 24 built-in pairs proofread: `b20` is a real run-on with a real fix, and a Pronouns error type holds `b4`. HISTORY has the detail.
 - **Done (rank 87, 2026-11-01, v511).** Import a whole custom bank from a pasted list: an "Add many sentences at once" card on the Sentence bank tab (`daily-editing-warmup-generator/deg-import.js`), tab or `|` between the broken and the fixed sentence, an optional third cell for the error type, a preview before anything is stored. Left out on purpose: a file chooser (paste only), and the 500-sentence cap is a guess.
 - **Difficulty/grade-band tiers** in the built-in bank (elementary vs
   middle vs high school errors), the way Math Fact Drill Sheet Generator
@@ -13462,21 +13497,11 @@ reporting requirements instead of just a spreadsheet substitute.
 
 #### Quick Wins
 
-- **Seeded generation**, matching Math Fact Drill Sheet Generator's
-  pattern (a "lock seed" checkbox), so a sheet can be reprinted identically
-  for a make-up.
-- **Settings persistence** — difficulty, given-form, and row count all
-  reset to defaults on every page load, unlike most other drill/generator
-  tools in this toolkit.
 - **A "show all three, ask which is odd one out" mode** as a quick
   alternate format — a set of rows where two of the three forms are
   correct and one is deliberately wrong, spot-the-error style (natural
   overlap with Math "Find the Mistake" Warm-Up Generator, built earlier in
   this same round).
-- **Repeating-decimal notation** (e.g. a bar over repeating digits, or an
-  explicit "&hellip;" ellipsis) for hard-tier fractions like thirds and
-  sevenths, instead of silently rounding to 3 places with no indication
-  that the true value repeats.
 
 #### Major Features
 

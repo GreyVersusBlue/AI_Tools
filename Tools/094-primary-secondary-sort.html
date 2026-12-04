@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Primary vs Secondary Source Sort</title>
+<meta name="description" content="Sort 34 short source descriptions into primary and secondary as a class: one at a time on the projector with a reveal and a one-line reason, or printed as cut-apart cards or a sorting sheet, each with an answer key. Four more cards show that the question you ask can decide.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/094-primary-secondary-sort.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/094-primary-secondary-sort.html">
+<meta property="og:title" content="Primary vs Secondary Source Sort — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Sort 34 short source descriptions into primary and secondary as a class: one at a time on the projector with a reveal and a one-line reason, or printed as cut-apart cards or a sorting sheet, each with an answer key. Four more cards show that the question you ask can decide.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Primary vs Secondary Source Sort — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Sort 34 short source descriptions into primary and secondary as a class: one at a time on the projector with a reveal and a one-line reason, or printed as cut-apart cards or a sorting sheet, each with an answer key. Four more cards show that the question you ask can decide.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Crect x='5' y='8' width='9' height='16' rx='1.5' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Crect x='18' y='8' width='9' height='16' rx='1.5' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Cpath d='M8 13h3M8 17h3M21 13h3M21 17h3' stroke='%231f3a5f' stroke-width='1.6'/%3E%3C/svg%3E">
+<!-- 094 Primary vs Secondary Source Sort (H20, AI-117, 2026-12-03).
+
+     The sources are Tools/primary-secondary-sort/pss-bank.js (PssBank): 34
+     fixed records, 15 primary, 15 secondary and 4 "it depends", each with a
+     one-line reason, and the pure select/order/run that pick a run from the
+     teacher's choices. This page wires them to the projector and to paper.
+
+     THE ONE KEY, pss_settings_v1, holds the topic filter, whether the depends
+     cards are in, and the shuffle seed: nothing else. The class's answers on
+     the projector are never stored; a reload starts the run again. The seed
+     is shown on screen and printed on every sheet, so a printed set and a
+     projector run with the same seed are in the same order.
+
+     The projector view is #stageArea, made fullscreen by Stage.mount; its own
+     buttons are inside it, so nothing has to ride in as a HUD. The teacher
+     presses the button the class chose (1, 2, 3), which shows the answer; the
+     class never touches the page (no student devices, no voting by students).
+
+     Printing is the kit's: the cards are PrintKit.renderCards ('4x3', twelve
+     to a page) with the answer key as one more `.pk-page` after them; the sort
+     sheet is a `.pk-page` table with the same key after it. Each has a Preview
+     button in front of its Print button (PrintKit.preview). print-area.css
+     puts #printArea alone on the paper, `pk-paper` makes it white in either
+     theme. Ctrl+P presses neither, so beforeprint builds the cards unless a
+     button has just built a sheet. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/grouping.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="primary-secondary-sort/pss-bank.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; }
+  .layout { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 1.4rem; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+  label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .3rem; }
+  label.check { display: flex; align-items: center; gap: .45rem; font-weight: 400; }
+  .hint { color: var(--muted); font-size: .82rem; margin: -.15rem 0 .7rem; }
+  input[type="number"], select {
+    width: 100%; font-family: inherit; font-size: .92rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .45rem .55rem; margin-bottom: .7rem;
+  }
+  .seed-row { display: flex; gap: .5rem; align-items: flex-start; }
+  .seed-row input { flex: 1 1 auto; }
+
+  button {
+    font-family: inherit; font-size: .92rem; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+    border-radius: 7px; padding: .55rem 1rem;
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  button:disabled, button:disabled:hover { opacity: .45; cursor: default; background: var(--accent); border-color: var(--accent); }
+  button.secondary:disabled, button.secondary:disabled:hover { background: var(--card); border-color: var(--line-strong); }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .6rem; }
+  .summary { font-size: .88rem; color: var(--muted); margin: 0 0 .4rem; }
+  .summary strong { color: var(--ink); }
+
+  /* ---- the projector view ---- */
+  .pss-stage {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 1.2rem 1.4rem; min-height: 26rem; display: flex; flex-direction: column; gap: 1rem;
+  }
+  .pss-top { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; color: var(--muted); font-size: .95rem; }
+  .pss-top strong { color: var(--ink); }
+  .pss-text { font-size: 1.7rem; line-height: 1.3; font-weight: 600; margin: .4rem 0; min-height: 4.5em; }
+  .pss-votes { display: flex; gap: .8rem; flex-wrap: wrap; }
+  .pss-votes button { flex: 1 1 12rem; font-size: 1.35rem; padding: .9rem 1rem; }
+  .pss-votes button .k { font-weight: 400; opacity: .8; margin-right: .4rem; }
+  .pss-votes button[aria-pressed="true"] { outline: 4px solid var(--ink); outline-offset: 2px; }
+  .pss-reveal { border-left: 6px solid var(--accent); background: var(--card-2); border-radius: 6px; padding: .8rem 1rem; }
+  .pss-answer { font-size: 1.6rem; font-weight: 700; margin: 0 0 .2rem; }
+  .pss-why { font-size: 1.2rem; margin: 0 0 .3rem; }
+  .pss-said { font-size: 1rem; color: var(--muted); margin: 0; }
+  .pss-nav { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: auto; }
+  .pss-nav .keys { color: var(--muted); font-size: .85rem; margin-left: auto; }
+  .pss-done { font-size: 1.5rem; font-weight: 600; }
+
+  #stageArea.is-fullscreen {
+    min-height: 100vh; border-radius: 0; border: 0; padding: 3vh 4vw; gap: 2.5vh; overflow: auto;
+  }
+  #stageArea.is-fullscreen .pss-top { font-size: 1.4rem; }
+  #stageArea.is-fullscreen .pss-text { font-size: clamp(2rem, 4.4vw, 4.4rem); }
+  #stageArea.is-fullscreen .pss-votes button { font-size: clamp(1.4rem, 2.6vw, 2.6rem); padding: 1.4vh 1rem; }
+  #stageArea.is-fullscreen .pss-answer { font-size: clamp(1.8rem, 3.2vw, 3.2rem); }
+  #stageArea.is-fullscreen .pss-why { font-size: clamp(1.3rem, 2.2vw, 2.2rem); }
+  #stageArea.is-fullscreen .pss-said { font-size: clamp(1rem, 1.5vw, 1.5rem); }
+  #stageArea.is-fullscreen .pss-done { font-size: clamp(2rem, 3.5vw, 3.5rem); }
+
+  /* ---- paper (only ever seen in #printArea, black on white) ---- */
+  .pss-card { border: 1.5px dashed #333; border-radius: 6px; padding: .5rem .55rem; color: #000; display: flex; flex-direction: column; }
+  .pss-card .num { font-size: 9pt; font-weight: 700; color: #000; margin-bottom: .2rem; }
+  .pss-card .txt { font-size: 11pt; line-height: 1.3; }
+  .pss-card .foot { margin-top: auto; font-size: 7pt; color: #333; }
+  .pss-sheet { color: #000; font-family: Arial, sans-serif; }
+  .pss-sheet h3 { margin: 0 0 .15rem; font-size: 15pt; }
+  .pss-sheet .meta { margin: 0 0 .4rem; font-size: 9pt; }
+  .pss-sheet .lines { display: flex; gap: 2rem; font-size: 10pt; margin: 0 0 .4rem; }
+  .pss-sheet .lines span { flex: 1; border-bottom: 1px solid #000; padding-bottom: 2pt; }
+  .pss-sheet table { width: 100%; border-collapse: collapse; }
+  .pss-sheet th, .pss-sheet td { border: 1px solid #000; padding: 2.5pt 4pt; text-align: left; vertical-align: top; }
+  .pss-sheet th { font-size: 8.5pt; }
+  .pss-sheet td { font-size: 9pt; line-height: 1.25; }
+  .pss-sheet td.n { width: 2.2em; text-align: right; font-weight: 700; }
+  .pss-sheet td.box { width: 5.4em; }
+  .pss-sheet td.ans { width: 6.5em; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Primary vs Secondary Source Sort</h1>
+      <p class="sub">Show one source at a time, let the class decide, reveal the answer and the reason. Or print the same sources as cards or a sorting sheet.</p>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="card">
+        <h2>Sources</h2>
+        <label for="topicSelect">Topic</label>
+        <select id="topicSelect"></select>
+        <label class="check" for="dependsBox"><input type="checkbox" id="dependsBox"> Include the &ldquo;it depends&rdquo; cards</label>
+        <p class="hint">Four sources whose answer turns on the question you ask of them. Off to start; turn them on once the class has the basic idea.</p>
+        <label for="seedInput">Shuffle number</label>
+        <div class="seed-row">
+          <input type="number" id="seedInput" min="1" max="9999" step="1" inputmode="numeric">
+          <button type="button" class="secondary" id="newSeedBtn">New shuffle</button>
+        </div>
+        <p class="hint">The same number gives the same order on the projector and on paper.</p>
+        <p class="summary" id="summary" aria-live="polite"></p>
+      </div>
+
+      <div class="card">
+        <h2>Print</h2>
+        <p class="hint">Cards: twelve to a page with a dashed cut line, the answer key on the last page. Sort sheet: one table to tick, then the key.</p>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewCardsBtn">Preview cards</button>
+          <button type="button" class="secondary" id="printCardsBtn">Print cards</button>
+        </div>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewSortBtn">Preview sort sheet</button>
+          <button type="button" class="secondary" id="printSortBtn">Print sort sheet</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>On the projector</h2>
+        <div id="stageArea" class="pss-stage" aria-label="Source sort">
+          <div class="pss-top">
+            <span id="countLine"></span>
+            <span id="scoreLine"></span>
+          </div>
+          <div id="itemBox">
+            <p class="pss-text" id="itemText"></p>
+            <div class="pss-votes" role="group" aria-label="What the class decided">
+              <button type="button" id="votePrimary" data-vote="primary" aria-pressed="false"><span class="k">1</span>Primary</button>
+              <button type="button" id="voteSecondary" data-vote="secondary" aria-pressed="false"><span class="k">2</span>Secondary</button>
+              <button type="button" id="voteDepends" data-vote="depends" aria-pressed="false"><span class="k">3</span>It depends</button>
+            </div>
+          </div>
+          <div id="revealBox" class="pss-reveal" hidden>
+            <p class="pss-answer" id="answerText"></p>
+            <p class="pss-why" id="whyText"></p>
+            <p class="pss-said" id="saidText"></p>
+          </div>
+          <p class="pss-done" id="doneText" hidden></p>
+          <p class="sr-only" id="announce" aria-live="polite"></p>
+          <div class="pss-nav">
+            <button type="button" class="secondary" id="backBtn">&larr; Back</button>
+            <button type="button" id="revealBtn">Reveal</button>
+            <button type="button" class="secondary" id="nextBtn">Next &rarr;</button>
+            <button type="button" class="secondary" id="stageBtn">Present fullscreen</button>
+            <span class="keys">Keys: 1 2 3 choose, space reveal or next, arrows move, F fullscreen</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'pss_settings_v1';
+  var A = PssBank.ANSWERS;
+
+  var els = {};
+  ['topicSelect', 'dependsBox', 'seedInput', 'newSeedBtn', 'summary', 'previewCardsBtn', 'printCardsBtn',
+   'previewSortBtn', 'printSortBtn', 'stageArea', 'countLine', 'scoreLine', 'itemBox', 'itemText',
+   'votePrimary', 'voteSecondary', 'voteDepends', 'revealBox', 'answerText', 'whyText', 'saidText',
+   'doneText', 'announce', 'backBtn', 'revealBtn', 'nextBtn', 'stageBtn', 'printArea'].forEach(function (id) {
+    els[id] = document.getElementById(id);
+  });
+
+  /* ---------- settings: topic, depends, seed; nothing else ---------- */
+  function freshSeed() { return 1000 + (Grouping.newSeed() % 9000); }
+  function cleanSeed(n) { n = Math.floor(Number(n)); return isFinite(n) && n >= 1 && n <= 9999 ? n : null; }
+  var settings = { topic: '', depends: false, seed: 0 };
+  function load() {
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { s = null; }
+    if (s && typeof s === 'object') {
+      settings.topic = PssBank.TOPICS.some(function (t) { return t.id === s.topic; }) ? s.topic : '';
+      settings.depends = s.depends === true;
+      settings.seed = cleanSeed(s.seed) || 0;
+    }
+    if (!settings.seed) { settings.seed = freshSeed(); save(); }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ topic: settings.topic, depends: settings.depends, seed: settings.seed })); } catch (e) { /* storage full or blocked */ }
+  }
+  function topicLabel() {
+    var t = PssBank.TOPICS.filter(function (x) { return x.id === settings.topic; })[0];
+    return t ? t.label : 'All topics';
+  }
+  function currentRun() { return PssBank.run(settings, Grouping.rng); }
+
+  /* ---------- the projector run (never stored) ---------- */
+  var run = [];
+  var idx = 0;
+  var votes = {};
+  var shown = {};
+
+  function restart() {
+    run = currentRun();
+    idx = 0; votes = {}; shown = {};
+    drawSummary();
+    drawStage();
+  }
+
+  function drawSummary() {
+    var counts = { primary: 0, secondary: 0, depends: 0 };
+    run.forEach(function (it) { counts[it.answer]++; });
+    var parts = [counts.primary + ' primary', counts.secondary + ' secondary'];
+    if (settings.depends) parts.push(counts.depends + ' it depends');
+    els.summary.textContent = '';
+    var b = document.createElement('strong');
+    b.textContent = run.length + ' sources';
+    els.summary.appendChild(b);
+    els.summary.appendChild(document.createTextNode(' (' + parts.join(', ') + ') · ' + topicLabel() + ' · shuffle ' + settings.seed));
+  }
+
+  function scored() {
+    var right = 0, n = 0;
+    run.forEach(function (it) { if (votes[it.id] && shown[it.id]) { n++; if (votes[it.id] === it.answer) right++; } });
+    return { right: right, n: n };
+  }
+
+  function drawStage() {
+    var done = idx >= run.length;
+    var sc = scored();
+    els.scoreLine.textContent = sc.n ? 'Class right so far: ' + sc.right + ' of ' + sc.n : 'Shuffle ' + settings.seed;
+    els.voteDepends.hidden = !settings.depends;
+    if (!run.length) {
+      els.countLine.textContent = 'No sources';
+      els.itemBox.hidden = true; els.revealBox.hidden = true;
+      els.doneText.hidden = false;
+      els.doneText.textContent = 'No sources match this topic without the "it depends" cards. Pick another topic or turn them on.';
+      els.revealBtn.disabled = true; els.nextBtn.disabled = true; els.backBtn.disabled = true;
+      return;
+    }
+    els.backBtn.disabled = idx === 0;
+    if (done) {
+      els.countLine.textContent = 'Finished: ' + run.length + ' of ' + run.length;
+      els.itemBox.hidden = true; els.revealBox.hidden = true;
+      els.doneText.hidden = false;
+      els.doneText.textContent = 'That’s all ' + run.length + ' sources.' +
+        (sc.n ? ' The class sorted ' + sc.right + ' of ' + sc.n + ' right.' : '') + ' Press Next to start again.';
+      els.revealBtn.disabled = true;
+      els.nextBtn.disabled = false;
+      els.nextBtn.textContent = 'Start again';
+      return;
+    }
+    var it = run[idx];
+    els.nextBtn.textContent = 'Next →';
+    els.nextBtn.disabled = false;
+    els.doneText.hidden = true;
+    els.itemBox.hidden = false;
+    els.countLine.textContent = 'Source ' + (idx + 1) + ' of ' + run.length;
+    els.itemText.textContent = it.text;
+    [els.votePrimary, els.voteSecondary, els.voteDepends].forEach(function (b) {
+      b.setAttribute('aria-pressed', votes[it.id] === b.getAttribute('data-vote') ? 'true' : 'false');
+    });
+    var open = !!shown[it.id];
+    els.revealBox.hidden = !open;
+    els.revealBtn.disabled = open;
+    if (open) {
+      els.answerText.textContent = A[it.answer] + (it.answer === 'depends' ? '' : ' source');
+      els.whyText.textContent = it.why;
+      var v = votes[it.id];
+      els.saidText.textContent = v ? 'The class said ' + A[v] + (v === it.answer ? '. Right.' : '. Not this time.') : 'The class did not choose before the reveal.';
+    }
+  }
+
+  function reveal() {
+    var it = run[idx];
+    if (!it || shown[it.id]) return;
+    shown[it.id] = true;
+    drawStage();
+    els.announce.textContent = els.answerText.textContent + '. ' + it.why;
+  }
+  function vote(answer) {
+    var it = run[idx];
+    if (!it || shown[it.id]) return;
+    if (answer === 'depends' && !settings.depends) return;
+    votes[it.id] = answer;
+    reveal();
+  }
+  function next() {
+    if (idx >= run.length) { restart(); return; }
+    idx++;
+    drawStage();
+  }
+  function back() { if (idx > 0) { idx--; drawStage(); } }
+  function spaceKey() {
+    var it = run[idx];
+    if (it && !shown[it.id]) reveal(); else next();
+  }
+
+  [els.votePrimary, els.voteSecondary, els.voteDepends].forEach(function (b) {
+    b.addEventListener('click', function () { vote(b.getAttribute('data-vote')); });
+  });
+  els.revealBtn.addEventListener('click', reveal);
+  els.nextBtn.addEventListener('click', next);
+  els.backBtn.addEventListener('click', back);
+
+  Stage.mount(els.stageArea, {
+    button: els.stageBtn,
+    labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' },
+    hotkeys: {
+      '1': function () { vote('primary'); },
+      '2': function () { vote('secondary'); },
+      '3': function () { vote('depends'); },
+      ' ': spaceKey,
+      ArrowRight: next,
+      ArrowLeft: back
+    }
+  });
+
+  /* ---------- the printed sheets ---------- */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var built = false;
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function stamp() { return topicLabel() + ' · shuffle ' + settings.seed; }
+
+  function keyPage(list) {
+    var box = el('div', 'pss-sheet pk-page');
+    box.appendChild(el('h3', '', 'Answer key'));
+    box.appendChild(el('p', 'meta', 'Primary vs Secondary Source Sort · ' + stamp() + ' · the numbers match the cards and the sort sheet'));
+    var table = el('table');
+    var thead = el('thead'), hr = el('tr');
+    ['#', 'Answer', 'Why'].forEach(function (h) { var th = el('th', '', h); th.scope = 'col'; hr.appendChild(th); });
+    thead.appendChild(hr); table.appendChild(thead);
+    var tb = el('tbody');
+    list.forEach(function (it, i) {
+      var tr = el('tr', 'pk-keep');
+      tr.appendChild(el('td', 'n', String(i + 1)));
+      tr.appendChild(el('td', 'ans', A[it.answer]));
+      tr.appendChild(el('td', '', it.why));
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    box.appendChild(table);
+    return box;
+  }
+
+  function buildCards() {
+    var list = currentRun();
+    if (!list.length) { alert('No sources match this topic. Pick another topic or include the "it depends" cards.'); return false; }
+    built = true;
+    PrintKit.renderCards(els.printArea, list, '4x3', function (it, i) {
+      var card = el('div', 'pss-card');
+      card.appendChild(el('div', 'num', String(i + 1)));
+      card.appendChild(el('div', 'txt', it.text));
+      card.appendChild(el('div', 'foot', 'Primary or secondary? · shuffle ' + settings.seed));
+      return card;
+    });
+    els.printArea.appendChild(keyPage(list));
+    return true;
+  }
+
+  function buildSort() {
+    var list = currentRun();
+    if (!list.length) { alert('No sources match this topic. Pick another topic or include the "it depends" cards.'); return false; }
+    built = true;
+    var cols = [A.primary, A.secondary];
+    if (settings.depends) cols.push(A.depends);
+    while (els.printArea.firstChild) els.printArea.removeChild(els.printArea.firstChild);
+    var box = el('div', 'pss-sheet pk-page');
+    box.appendChild(el('h3', '', 'Primary or secondary?'));
+    var lines = el('div', 'lines');
+    lines.appendChild(el('span', '', 'Name'));
+    lines.appendChild(el('span', '', 'Date'));
+    box.appendChild(lines);
+    box.appendChild(el('p', 'meta', 'Tick one box for each source. ' +
+      (settings.depends ? 'Tick "It depends" when the answer turns on the question you ask. ' : '') + stamp()));
+    var table = el('table');
+    var thead = el('thead'), hr = el('tr');
+    ['#', 'Source'].concat(cols).forEach(function (h) { var th = el('th', '', h); th.scope = 'col'; hr.appendChild(th); });
+    thead.appendChild(hr); table.appendChild(thead);
+    var tb = el('tbody');
+    list.forEach(function (it, i) {
+      var tr = el('tr', 'pk-keep');
+      tr.appendChild(el('td', 'n', String(i + 1)));
+      tr.appendChild(el('td', '', it.text));
+      cols.forEach(function () { tr.appendChild(el('td', 'box', '')); });
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    box.appendChild(table);
+    els.printArea.appendChild(box);
+    els.printArea.appendChild(keyPage(list));
+    return true;
+  }
+
+  function wirePreview(previewBtn, build, printBtn) {
+    printBtn.addEventListener('click', function () { if (build()) window.print(); });
+    previewBtn.addEventListener('click', function () {
+      if (build()) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); } });
+    });
+  }
+  wirePreview(els.previewCardsBtn, buildCards, els.printCardsBtn);
+  wirePreview(els.previewSortBtn, buildSort, els.printSortBtn);
+  window.addEventListener('beforeprint', function () { if (!built) buildCards(); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------- wiring ---------- */
+  function fillTopics() {
+    els.topicSelect.textContent = '';
+    var all = el('option', '', 'All topics'); all.value = '';
+    els.topicSelect.appendChild(all);
+    PssBank.TOPICS.forEach(function (t) { var o = el('option', '', t.label); o.value = t.id; els.topicSelect.appendChild(o); });
+  }
+  function changed() { built = false; save(); restart(); }
+  els.topicSelect.addEventListener('change', function () { settings.topic = els.topicSelect.value; changed(); });
+  els.dependsBox.addEventListener('change', function () { settings.depends = els.dependsBox.checked; changed(); });
+  els.seedInput.addEventListener('change', function () {
+    var n = cleanSeed(els.seedInput.value);
+    if (!n) { els.seedInput.value = String(settings.seed); return; }
+    settings.seed = n; changed();
+  });
+  els.newSeedBtn.addEventListener('click', function () {
+    var n = freshSeed();
+    while (n === settings.seed) n = freshSeed();
+    settings.seed = n; els.seedInput.value = String(n); changed();
+  });
+
+  /* ---------- boot ---------- */
+  load();
+  fillTopics();
+  els.topicSelect.value = settings.topic;
+  els.dependsBox.checked = settings.depends;
+  els.seedInput.value = String(settings.seed);
+  restart();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

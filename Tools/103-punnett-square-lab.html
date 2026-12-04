@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Punnett Square Lab</title>
+<meta name="description" content="Pick each parent's genotype for one trait or two, predict, then fill the Punnett square and make 1, 20 or 100 seeded random offspring to compare with the expected ratio, on the projector. Pea plants and snapdragons, with a printable blank grid and coin-flip tally.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/103-punnett-square-lab.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/103-punnett-square-lab.html">
+<meta property="og:title" content="Punnett Square Lab — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Pick each parent's genotype for one trait or two, predict, then fill the Punnett square and make 1, 20 or 100 seeded random offspring to compare with the expected ratio, on the projector. Pea plants and snapdragons, with a printable blank grid and coin-flip tally.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Punnett Square Lab — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Pick each parent's genotype for one trait or two, predict, then fill the Punnett square and make 1, 20 or 100 seeded random offspring to compare with the expected ratio, on the projector. Pea plants and snapdragons, with a printable blank grid and coin-flip tally.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M6 6h20v20H6zM16 6v20M6 16h20' fill='none' stroke='%231f3a5f' stroke-width='2.5'/%3E%3C/svg%3E">
+<!-- 103 Punnett Square Lab (improvement list S03, AI-126, 2026-12-04). A page on the
+     simulation kit (_shared/sim-kit.js; Tools/sim-kit/test/fixture-pendulum.html and
+     095 Cycle Stepper are the pages it was copied from).
+
+     The genetics is Tools/punnett/pn-model.js (PunnettModel), pure, held by
+     Tools/punnett/test/pn-model.test.mjs. Randomness is Grouping.rng(seed), one
+     Grouping.newSeed() per Make press; never Math.random. A press is kept as
+     { seed, n }, so a ?sim= link carries every press and makes the same offspring.
+
+     The stage is HTML, not one 900x600 SVG: the Punnett square is a real <table>
+     with row and column headers (spec, "Keyboard"). The snapshot and the printed
+     grid are SVGs drawn from the same model (drawGridSvg), black on white.
+
+     Kit pieces used: controls (trait set, each parent's genes), readouts,
+     announcer (once per press, preset and reveal), predict (the grid stays empty
+     until a Reveal; three questions), mountStage (fullscreen and the keys),
+     snapshot, state (?sim=; NOTHING IS STORED ON THIS DEVICE), observationSheet
+     and mountPrint. No loop: nothing here runs by itself. The only motion is the
+     offspring dots appearing, and under reduced motion they appear at once. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<link rel="stylesheet" href="../_shared/sim-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .app-header { margin-bottom: 0.6rem; }
+
+  /* the stage: HTML that scales with its own width */
+  .pn-stage { background: var(--card); container-type: inline-size; }
+  .pn-scene { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 1.2em;
+    padding: 0.9em 1.1em 1.1em; font-size: clamp(12px, 1.55cqw, 30px); line-height: 1.3; }
+  .pn-scene h2 { margin: 0 0 0.35em; font-size: 1.15em; }
+
+  /* parents */
+  .pn-parents { display: flex; align-items: center; justify-content: center; gap: 0.8em; margin-bottom: 0.8em; }
+  .pn-parent { margin: 0; display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 0.6em;
+    padding: 0.4em 0.8em; border: 2px solid var(--line-strong); border-radius: 0.5em; min-width: 9.5em; }
+  .pn-parent figcaption { grid-column: 1 / -1; font-size: 0.85em; color: var(--muted); font-weight: 600; }
+  .pn-parent svg { width: 3.2em; height: 3.2em; grid-row: span 2; }
+  .pn-geno-big { font-size: 1.8em; font-weight: 700; letter-spacing: 0.04em; margin: 0; }
+  .pn-pheno { margin: 0; font-size: 0.95em; }
+  .pn-x { font-size: 1.8em; font-weight: 700; }
+
+  /* the Punnett square */
+  .pn-grid { border-collapse: collapse; margin: 0 auto; }
+  .pn-grid caption { caption-side: top; font-size: 0.85em; color: var(--muted); padding-bottom: 0.3em; }
+  .pn-grid th { font-size: 1.35em; font-weight: 700; padding: 0.15em 0.4em; color: var(--ink); }
+  .pn-grid thead th { border-bottom: 3px solid var(--ink); }
+  .pn-grid tbody th { border-right: 3px solid var(--ink); }
+  .pn-grid td { border: 2px solid var(--line-strong); text-align: center; vertical-align: middle;
+    width: 6.4em; height: 6.4em; padding: 0.2em; }
+  .pn-grid.pn-4 td { width: 4.15em; height: 4.15em; }
+  .pn-grid td.pn-corner { border: none; width: auto; height: auto; }
+  .pn-grid caption { max-width: 22em; margin: 0 auto; }
+  .pn-grid.pn-4 thead th, .pn-grid.pn-4 tbody th { font-size: 1.1em; }
+  .pn-cell svg { display: block; margin: 0 auto 0.15em; width: 2.6em; height: 2.6em; }
+  .pn-grid.pn-4 .pn-cell svg { width: 1.9em; height: 1.9em; }
+  .pn-cell-geno { font-weight: 700; font-size: 1.15em; }
+  .pn-grid.pn-4 .pn-cell-geno { font-size: 0.95em; }
+  .pn-grid-note { text-align: center; margin: 0.5em 0 0; font-size: 0.95em; color: var(--muted); }
+
+  /* the drawings */
+  .pn-outline { stroke: var(--ink); stroke-width: 2; }
+  .pn-mark { stroke: #1d2a12; stroke-width: 1.6; }
+  .pn-dot { fill: #6b1735; }
+
+  /* results */
+  .pn-tally { width: 100%; border-collapse: collapse; font-size: 0.92em; font-variant-numeric: tabular-nums; }
+  .pn-tally th, .pn-tally td { padding: 0.15em 0.35em; border-bottom: 1px solid var(--line); text-align: right; }
+  .pn-tally th:first-child, .pn-tally td:first-child, .pn-tally th:nth-child(2), .pn-tally td:nth-child(2) { text-align: left; }
+  .pn-tally thead th { font-size: 0.88em; color: var(--muted); border-bottom: 2px solid var(--line-strong); }
+  .pn-tally td svg { width: 1.2em; height: 1.2em; vertical-align: -0.25em; margin-right: 0.3em; }
+  .pn-tally tbody th { font-weight: 700; }
+  .pn-bar { display: block; width: 100%; height: auto; margin-top: 0.6em; }
+  .pn-bar text { font-size: 15px; fill: var(--ink); }
+  .pn-bar .pn-seg-num { font-weight: 700; fill: #111; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+  .pn-dots { display: block; width: 100%; height: auto; margin-top: 0.5em; }
+  .pn-dots-cap { margin: 0.2em 0 0; font-size: 0.85em; color: var(--muted); }
+  .pn-vary { margin: 0.5em 0 0; padding: 0.35em 0.6em; border-left: 4px solid var(--accent); font-size: 0.95em; }
+  .pn-new { animation: pn-pop 0.35s ease-out both; }
+  @keyframes pn-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .pn-new { animation: none; } }
+  .pn-dots g { transform-box: fill-box; transform-origin: center; }
+
+  #side [data-sim-readout] > dd { white-space: normal; }
+  #side [data-sim-readout="genoRatio"] > dd, #side [data-sim-readout="phenoRatio"] > dd,
+  #side [data-sim-readout="observed"] > dd { flex-basis: 100%; }
+  .pn-note { margin: 0; font-size: 0.95rem; color: var(--muted); }
+
+  /* the SVGs the snapshot and the print are made from: laid out, off screen */
+  .pn-src { position: absolute; left: -10000px; top: 0; width: 900px; }
+
+  /* the printed sheet */
+  .pn-sheet .sim-sheet-picture { flex-basis: 3.4in; }
+  .pn-sheet .sim-sheet-data { font-size: 10pt; }
+  .pn-sheet .sim-sheet-data td, .pn-sheet .sim-sheet-data th { padding: 0.02in 0.06in; }
+  .pn-sheet .pn-strip td { height: 0.2in; }
+  /* Thirteen controls on one row at 1920 in any font the board has: under
+     DejaVu Sans (CI's, and many Linux boards') the kit's 0.9rem side padding
+     wrapped Print sheet to a second row. */
+  #bar .sim-btn { padding-left: .6rem; padding-right: .6rem; }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <a class="back-link" href="../index.html">&larr; Toolkit</a>
+    <h1>Punnett Square Lab</h1>
+    <p class="sub">Predict, fill the grid, then make real random offspring.</p>
+  </div>
+</header>
+<main>
+  <div class="toolbar sim-toolbar" id="bar">
+    <label for="preset">Start from</label>
+    <select id="preset">
+      <option value="">A cross…</option>
+    </select>
+    <button type="button" class="sim-btn" id="make1">Make 1</button>
+    <button type="button" class="sim-btn" id="make20">Make 20</button>
+    <button type="button" class="sim-btn" id="make100">Make 100</button>
+    <button type="button" class="sim-btn" id="clear">Clear offspring</button>
+    <button type="button" class="sim-btn" id="showGrid" aria-pressed="false">Show the grid</button>
+    <button type="button" class="sim-btn" id="ask">Predict</button>
+    <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="share">Share</button>
+    <button type="button" class="sim-btn" id="full">Fullscreen</button>
+    <button type="button" class="sim-btn" id="preview">Preview pages</button>
+    <button type="button" class="sim-btn" id="print">Print sheet</button>
+  </div>
+  <p class="share-note" id="shareNote" hidden></p>
+  <div id="simApp" class="sim-app">
+    <div id="stage" class="sim-stage paper-sheet pn-stage">
+      <div class="pn-scene">
+        <div class="pn-left">
+          <div class="pn-parents">
+            <figure class="pn-parent" id="par1">
+              <figcaption>Parent 1 (across the top)</figcaption>
+              <svg viewBox="0 0 60 60" aria-hidden="true"></svg>
+              <p class="pn-geno-big"></p>
+              <p class="pn-pheno"></p>
+            </figure>
+            <span class="pn-x" aria-label="crossed with">×</span>
+            <figure class="pn-parent" id="par2">
+              <figcaption>Parent 2 (down the side)</figcaption>
+              <svg viewBox="0 0 60 60" aria-hidden="true"></svg>
+              <p class="pn-geno-big"></p>
+              <p class="pn-pheno"></p>
+            </figure>
+          </div>
+          <table class="pn-grid" id="grid"></table>
+          <p class="pn-grid-note" id="gridNote"></p>
+        </div>
+        <div class="pn-right" id="results">
+          <h2>Offspring</h2>
+          <table class="pn-tally" id="tally"></table>
+          <svg class="pn-bar" id="barSvg" viewBox="0 0 520 150" role="img" aria-labelledby="barTitle"><title id="barTitle">Expected and observed</title></svg>
+          <svg class="pn-dots" id="dots" viewBox="0 0 520 130" role="img" aria-labelledby="dotsTitle"><title id="dotsTitle">No offspring yet</title></svg>
+          <p class="pn-dots-cap" id="dotsCap"></p>
+          <p class="pn-vary" id="vary" hidden>Small samples vary. Bigger samples usually come closer to the ratio, but not always exactly.</p>
+        </div>
+      </div>
+    </div>
+    <div id="side" class="sim-side">
+      <div id="outHolder"></div>
+      <div id="setHolder"></div>
+      <div id="parentHolder"></div>
+      <p class="pn-note" id="domNote">Dominant means the trait shows even when there is only one copy of its allele. It does not mean the trait is more common or stronger.</p>
+      <p class="pn-note" id="snapNote" hidden>In snapdragon flower color, neither allele is dominant: one of each (Rr) gives pink.</p>
+    </div>
+  </div>
+  <div class="pn-src" aria-hidden="true">
+    <svg id="snapSvg" viewBox="0 0 900 600"></svg>
+    <svg id="printSvg" viewBox="0 0 560 560"></svg>
+  </div>
+</main>
+<div id="printArea" class="pk-paper"></div>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
+<script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/grouping.js"></script>
+<script src="../_shared/sim-kit.js"></script>
+<script src="punnett/pn-model.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var NS = 'http://www.w3.org/2000/svg';
+  var M = window.PunnettModel;
+  var MAX_OFFSPRING = 1000;          // per cross; Clear to start again
+  var MAX_PRESSES = 60;
+  var SIZES = [1, 20, 100];
+
+  /* ── the setup (what a link carries) ── */
+  var state = { set: 'shape', p1: 'Rr', p2: 'Rr', filled: false, draws: [] };
+  var children = [];                 // every offspring made, oldest first
+  var lastNew = 0;                   // how many of them the last press made (for the dots)
+
+  var PRESETS = [
+    { id: 'rr-rr',   label: 'Rr × Rr (seed shape)',          set: 'shape', p1: 'Rr',   p2: 'Rr' },
+    { id: 'test',    label: 'Test cross Rr × rr',            set: 'shape', p1: 'Rr',   p2: 'rr' },
+    { id: 'pure',    label: 'Pure parents RR × rr',          set: 'shape', p1: 'RR',   p2: 'rr' },
+    { id: 'di',      label: 'Dihybrid RrYy × RrYy',          set: 'two',   p1: 'RrYy', p2: 'RrYy' },
+    { id: 'di-test', label: 'Test cross RrYy × rryy',        set: 'two', p1: 'RrYy', p2: 'rryy' },
+    { id: 'snap-rw', label: 'Snapdragon red × white',        set: 'snap',  p1: 'RR',   p2: 'rr' },
+    { id: 'snap-pp', label: 'Snapdragon pink × pink',        set: 'snap',  p1: 'Rr',   p2: 'Rr' }
+  ];
+  PRESETS.forEach(function (p) {
+    var o = document.createElement('option'); o.value = p.id; o.textContent = p.label; $('preset').appendChild(o);
+  });
+
+  function cross() { return M.cross(state.p1, state.p2, state.set); }
+  function word(ph) { return ph.replace(', ', ' '); }
+  /* what the card's drawing is: a seed for the seed traits, a flower otherwise */
+  function parentWords(g) {
+    var ph = word(M.phenotype(g, state.set));
+    if (state.set === 'snap') return ph + ' snapdragon';
+    if (state.set === 'flower') return 'pea plant with ' + ph + ' flowers';
+    return ph + ' pea seed';
+  }
+  function crossText() { return state.p1 + ' × ' + state.p2; }
+  function fmtNum(x) { var r = Math.round(x * 10) / 10; return r % 1 === 0 ? String(r) : r.toFixed(1); }
+  /* to two places at most, trailing zeros dropped: 6.25, 12.5, 25 */
+  function fmt2(x) { return String(Math.round(x * 100) / 100); }
+  function pct(x) { return fmtNum(x * 100) + '%'; }
+  function fraction(k, n) {
+    if (k === 0) return '0';
+    if (k === n) return '1';
+    var g = M.gcd(k, n); return (k / g) + '/' + (n / g);
+  }
+  /* the double recessive: what the "what fraction" question asks about */
+  function target() {
+    var g = M.traitsOf(state.set).map(function (t) { var l = t.letter.toLowerCase(); return l + l; }).join('');
+    return { genotype: g, words: M.phenotypeParts(g, state.set).join(' and ') };
+  }
+
+  /* ── drawings: a pea seed or a flower, the trait never shown by colour alone ── */
+  var FILL = { seed: '#e3cf98', yellow: '#f3d03e', green: '#5e9e3e', purple: '#7a49a6',
+    white: '#ffffff', red: '#c9372c', pink: '#f4a9c2' };
+  function el(name, attrs, parent, text) {
+    var n = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function paint(n, fill, paper) {
+    n.setAttribute('fill', fill);
+    if (paper) { n.style.stroke = '#000'; n.style.strokeWidth = '2'; }
+    else n.setAttribute('class', 'pn-outline');
+    return n;
+  }
+  /* green: three diagonal strokes across the seed (its hatch) */
+  function hatch(g, cx, cy, r, paper) {
+    [-0.45, 0, 0.45].forEach(function (k) {
+      var d = k * r, h = Math.sqrt(r * r - d * d) * 0.82, s = Math.SQRT1_2;
+      var mx = cx + d * s, my = cy + d * s;
+      var ln = el('line', { x1: (mx - h * s).toFixed(1), y1: (my + h * s).toFixed(1), x2: (mx + h * s).toFixed(1), y2: (my - h * s).toFixed(1), 'class': 'pn-mark' }, g);
+      if (paper) { ln.style.stroke = '#000'; ln.style.strokeWidth = '1.6'; }
+    });
+  }
+  function wavy(cx, cy, r) {
+    var d = '';
+    for (var i = 0; i <= 72; i++) {
+      var a = i / 72 * Math.PI * 2, rr = r * (1 + 0.1 * Math.sin(a * 9));
+      d += (i ? 'L' : 'M') + (cx + rr * Math.cos(a)).toFixed(1) + ' ' + (cy + rr * Math.sin(a)).toFixed(1);
+    }
+    return d + 'Z';
+  }
+  /* One offspring or parent: draw(g, cx, cy, r) into g, for this trait set. */
+  function drawIcon(g, genotype, setId, cx, cy, r, paper) {
+    var parts = M.phenotypeParts(genotype, setId), traits = M.traitsOf(setId);
+    var has = {};
+    traits.forEach(function (t, i) { has[t.id] = parts[i]; });
+    if (has.flower || has.snap) {
+      var colour = has.flower || has.snap;
+      for (var k = 0; k < 5; k++) {
+        var a = -Math.PI / 2 + k * 2 * Math.PI / 5;
+        paint(el('circle', { cx: (cx + Math.cos(a) * r * 0.52).toFixed(1), cy: (cy + Math.sin(a) * r * 0.52).toFixed(1), r: (r * 0.46).toFixed(1) }, g), FILL[colour], paper);
+      }
+      if (colour === 'pink') {
+        for (var j = 0; j < 5; j++) {
+          var b = -Math.PI / 2 + j * 2 * Math.PI / 5;
+          var dot = el('circle', { cx: (cx + Math.cos(b) * r * 0.62).toFixed(1), cy: (cy + Math.sin(b) * r * 0.62).toFixed(1), r: (r * 0.09).toFixed(1), 'class': 'pn-dot' }, g);
+          if (paper) dot.style.fill = '#6b1735';
+        }
+      }
+      paint(el('circle', { cx: cx, cy: cy, r: (r * 0.24).toFixed(1) }, g), '#f0c419', paper);
+      return;
+    }
+    var fill = has.colour ? FILL[has.colour] : FILL.seed;
+    var shape = has.shape === 'wrinkled' ? paint(el('path', { d: wavy(cx, cy, r * 0.86) }, g), fill, paper)
+      : paint(el('circle', { cx: cx, cy: cy, r: (r * 0.86).toFixed(1) }, g), fill, paper);
+    if (has.colour === 'green') hatch(g, cx, cy, r * 0.78, paper);
+    return shape;
+  }
+  function iconSvg(genotype, setId, label) {
+    var s = el('svg', { viewBox: '0 0 60 60', 'aria-hidden': 'true', focusable: 'false' });
+    if (label) { s.setAttribute('role', 'img'); s.removeAttribute('aria-hidden'); s.setAttribute('aria-label', label); }
+    drawIcon(s, genotype, setId, 30, 30, 26);
+    return s;
+  }
+  function clear(n) { while (n.lastChild && n.lastChild.nodeName !== 'title') n.removeChild(n.lastChild); }
+
+  /* ── the side column ── */
+  var live = window.live = SimKit.announcer(document.body);
+  var setPanel = window.setPanel = SimKit.controls($('setHolder'), [
+    { type: 'choice', id: 'set', label: 'Trait set', value: 'shape',
+      options: M.SETS.map(function (s) { return { value: s.id, label: s.label }; }) }
+  ], { legend: 'What to cross' });
+
+  var GENE_OPTS = { dd: 0, dr: 1, rr: 2 };
+  function geneOptions(t) {
+    var L = t.letter, l = L.toLowerCase();
+    return t.kind === 'incomplete'
+      ? [{ value: 'dd', label: 'Two ' + L + ' (' + L + L + ')' }, { value: 'dr', label: 'One of each (' + L + l + ')' }, { value: 'rr', label: 'Two ' + l + ' (' + l + l + ')' }]
+      : [{ value: 'dd', label: 'Two dominant alleles (' + L + L + ')' }, { value: 'dr', label: 'One of each (' + L + l + ')' }, { value: 'rr', label: 'Two recessive alleles (' + l + l + ')' }];
+  }
+  function pairCode(p) { return p[0] !== p[0].toUpperCase() ? 'rr' : p[1] !== p[1].toUpperCase() ? 'dr' : 'dd'; }
+  function codePair(t, code) { var L = t.letter, l = L.toLowerCase(); return code === 'dd' ? L + L : code === 'dr' ? L + l : l + l; }
+
+  var parentPanel = null;
+  function buildParents() {
+    if (parentPanel) parentPanel.destroy();
+    var traits = M.traitsOf(state.set);
+    var specs = [1, 2].map(function (who) {
+      var g = who === 1 ? state.p1 : state.p2, ps = M.pairs(g);
+      return { type: 'group', legend: 'Parent ' + who + (who === 1 ? ' (top)' : ' (side)'),
+        controls: traits.map(function (t, i) {
+          return { type: 'choice', id: 'p' + who + '_' + i, label: t.name, value: pairCode(ps[i]), options: geneOptions(t) };
+        }) };
+    });
+    parentPanel = window.parentPanel = SimKit.controls($('parentHolder'), specs, { legend: 'Parents' });
+    parentPanel.onChange(function () {
+      var v = parentPanel.values();
+      var g1 = traits.map(function (t, i) { return codePair(t, v['p1_' + i]); }).join('');
+      var g2 = traits.map(function (t, i) { return codePair(t, v['p2_' + i]); }).join('');
+      setCross({ set: state.set, p1: g1, p2: g2 }, 'Now crossing ' + g1 + ' × ' + g2 + '.');
+    });
+  }
+
+  var outs = window.outs = SimKit.readouts($('outHolder'), [
+    { id: 'genoRatio', label: 'Expected genotypes' },
+    { id: 'phenoRatio', label: 'Expected phenotypes' },
+    { id: 'made', label: 'Offspring made' },
+    { id: 'observed', label: 'Observed phenotypes' },
+    { id: 'drawSet', label: 'Draw set', help: 'Each Make press draws with a new number; a shared link makes the same offspring.' }
+  ]);
+
+  /* ── the whole picture from the state ── */
+  function remake() {
+    children = [];
+    state.draws.forEach(function (d) { children = children.concat(M.draw(state.p1, state.p2, d.n, Grouping.rng(d.seed))); });
+  }
+
+  function renderParents() {
+    [['par1', state.p1], ['par2', state.p2]].forEach(function (pair) {
+      var f = $(pair[0]), svg = f.querySelector('svg');
+      clear(svg);
+      drawIcon(svg, pair[1], state.set, 30, 30, 26);
+      f.querySelector('.pn-geno-big').textContent = pair[1];
+      f.querySelector('.pn-pheno').textContent = parentWords(pair[1]);
+    });
+  }
+
+  function renderGrid() {
+    var c = cross(), t = $('grid');
+    while (t.firstChild) t.removeChild(t.firstChild);
+    t.className = 'pn-grid' + (c.top.length > 2 ? ' pn-4' : '');
+    var cap = document.createElement('caption');
+    cap.textContent = 'Punnett square for ' + crossText() + ': parent 1’s gametes across the top, parent 2’s down the side';
+    t.appendChild(cap);
+    var thead = document.createElement('thead'), hr = document.createElement('tr');
+    var corner = document.createElement('td'); corner.className = 'pn-corner'; hr.appendChild(corner);
+    c.top.forEach(function (gm) { var th = document.createElement('th'); th.scope = 'col'; th.textContent = gm; hr.appendChild(th); });
+    thead.appendChild(hr); t.appendChild(thead);
+    var tb = document.createElement('tbody');
+    c.grid.forEach(function (row, r) {
+      var tr = document.createElement('tr');
+      var th = document.createElement('th'); th.scope = 'row'; th.textContent = c.left[r]; tr.appendChild(th);
+      row.forEach(function (kid) {
+        var td = document.createElement('td');
+        td.className = 'pn-cell';
+        if (state.filled) {
+          td.appendChild(iconSvg(kid, state.set));
+          var s = document.createElement('span'); s.className = 'pn-cell-geno'; s.textContent = kid; td.appendChild(s);
+          var sr = document.createElement('span'); sr.className = 'sim-sr'; sr.textContent = ', ' + word(M.phenotype(kid, state.set)); td.appendChild(sr);
+        } else {
+          var e = document.createElement('span'); e.className = 'sim-sr'; e.textContent = 'empty'; td.appendChild(e);
+        }
+        tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    $('gridNote').textContent = state.filled
+      ? 'Each box is one equally likely outcome: ' + c.total + ' boxes, so each is a 1 in ' + c.total + ' chance.'
+      : 'Predict first, then press Show the grid to fill it in.';
+    var b = $('showGrid');
+    b.textContent = state.filled ? 'Hide the grid' : 'Show the grid';
+    b.setAttribute('aria-pressed', state.filled ? 'true' : 'false');
+  }
+
+  function renderTally() {
+    var c = cross(), obs = M.tally(children, state.set), n = children.length, t = $('tally');
+    while (t.firstChild) t.removeChild(t.firstChild);
+    var thead = document.createElement('thead'), hr = document.createElement('tr');
+    ['Genotype', 'Phenotype', 'Expected', n ? 'Expected of ' + n : 'Expected of n', 'Observed'].forEach(function (h) {
+      var th = document.createElement('th'); th.scope = 'col'; th.textContent = h; hr.appendChild(th);
+    });
+    thead.appendChild(hr); t.appendChild(thead);
+    var tb = document.createElement('tbody');
+    var rows = M.genotypeOrder(state.set).filter(function (g) { return c.genotypes[g] || obs.genotypes[g]; });
+    rows.forEach(function (g) {
+      var tr = document.createElement('tr');
+      var th = document.createElement('th'); th.scope = 'row'; th.textContent = g; tr.appendChild(th);
+      var td = document.createElement('td'); td.appendChild(iconSvg(g, state.set)); td.appendChild(document.createTextNode(word(M.phenotype(g, state.set)))); tr.appendChild(td);
+      var share = (c.genotypes[g] || 0) / c.total;
+      [state.filled ? fmt2(share * 100) + '%' : '–', state.filled && n ? fmt2(share * n) : '–', n ? String(obs.genotypes[g] || 0) : '–'].forEach(function (v) {
+        var d = document.createElement('td'); d.textContent = v; tr.appendChild(d);
+      });
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+  }
+
+  /* Bars of phenotype shares: Expected (once the grid is filled) and Observed. */
+  function segMarks(g, ph, x, y, w, h, paper) {
+    var parts = ph.split(', ');
+    function line(x1, y1, x2, y2) {
+      var ln = el('line', { x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1), 'class': 'pn-mark' }, g);
+      if (paper) { ln.style.stroke = '#000'; ln.style.strokeWidth = '1.6'; }
+    }
+    if (parts.indexOf('green') >= 0) for (var yy = y + 6; yy < y + h - 2; yy += 8) line(x + 1, yy, x + w - 1, yy);
+    if (parts.indexOf('wrinkled') >= 0) for (var xx = x + 5; xx < x + w - 2; xx += 9) line(xx, y + 1, xx, y + h - 1);
+    if (parts.indexOf('pink') >= 0) for (var dx = x + 6; dx < x + w - 3; dx += 11) for (var dy = y + 6; dy < y + h - 3; dy += 11) {
+      var d = el('circle', { cx: dx, cy: dy, r: 1.8, 'class': 'pn-dot' }, g); if (paper) d.style.fill = '#6b1735';
+    }
+  }
+  function phFill(ph) {
+    var parts = ph.split(', ');
+    for (var i = parts.length - 1; i >= 0; i--) if (FILL[parts[i]] && parts[i] !== 'white') return FILL[parts[i]];
+    if (parts.indexOf('white') >= 0) return FILL.white;
+    return parts[0] === 'wrinkled' ? '#c7aa6c' : FILL.seed;
+  }
+  function drawBar(g, x0, y0, w, opts) {
+    var c = cross(), obs = M.tally(children, state.set), order = M.phenotypeOrder(state.set), paper = opts && opts.paper;
+    var rows = [];
+    if (state.filled) rows.push({ label: 'Expected', counts: c.phenotypes, total: c.total, ratio: true });
+    rows.push({ label: 'Observed', counts: obs.phenotypes, total: obs.total });
+    var lw = 92, bh = 34, gap = 14;
+    rows.forEach(function (row, i) {
+      var y = y0 + i * (bh + gap);
+      var t = el('text', { x: x0, y: y + bh / 2, 'dominant-baseline': 'central' }, g, row.label);
+      if (paper) t.style.fill = '#000';
+      var x = x0 + lw, bw = w - lw;
+      if (!row.total) {
+        var e = el('text', { x: x + 6, y: y + bh / 2, 'dominant-baseline': 'central' }, g, 'none made yet');
+        if (paper) e.style.fill = '#000'; else e.setAttribute('fill', 'var(--muted)');
+        var box = el('rect', { x: x, y: y, width: bw, height: bh, fill: 'none', 'class': 'pn-outline' }, g);
+        box.setAttribute('stroke-dasharray', '4 4');
+        if (paper) box.style.stroke = '#000';
+        return;
+      }
+      order.forEach(function (ph) {
+        var k = row.counts[ph] || 0;
+        if (!k) return;
+        var sw = bw * k / row.total;
+        paint(el('rect', { x: x.toFixed(1), y: y, width: sw.toFixed(1), height: bh }, g), phFill(ph), paper);
+        segMarks(g, ph, x, y, sw, bh, paper);
+        var label = row.ratio ? fraction(k, row.total).replace(/^1$/, 'all') : String(k);
+        if (sw >= label.length * 9 + 6) {
+          var n = el('text', { x: (x + sw / 2).toFixed(1), y: y + bh / 2, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'class': 'pn-seg-num' }, g, label);
+          if (paper) { n.style.fill = '#111'; n.style.stroke = '#fff'; n.style.strokeWidth = '3px'; n.style.paintOrder = 'stroke'; n.style.fontWeight = '700'; }
+        }
+        x += sw;
+      });
+    });
+    /* the key: a swatch, the drawing and the words for each trait */
+    /* four traits go in two columns, or one when the bar is narrow (the snapshot's) */
+    var cols = order.length <= 3 ? order.length : w >= 400 ? 2 : 1;
+    var ky = y0 + rows.length * (bh + gap) + 4, kx = x0, step = w / cols;
+    order.forEach(function (ph, i) {
+      var col = i % cols, row = Math.floor(i / cols);
+      var gx = kx + col * step, gy = ky + row * 28;
+      paint(el('rect', { x: gx, y: gy, width: 26, height: 20 }, g), phFill(ph), paper);
+      segMarks(g, ph, gx, gy, 26, 20, paper);
+      var tt = el('text', { x: gx + 34, y: gy + 10, 'dominant-baseline': 'central' }, g, word(ph));
+      if (paper) tt.style.fill = '#000';
+    });
+    return ky + Math.ceil(order.length / cols) * 28;
+  }
+  function renderBar() {
+    var s = $('barSvg');
+    clear(s);
+    var h = drawBar(s, 4, 6, 512);
+    s.setAttribute('viewBox', '0 0 520 ' + Math.ceil(h + 4));
+    var obs = M.tally(children, state.set);
+    $('barTitle').textContent = (state.filled ? 'Expected ' + M.ratio(cross().phenotypes, M.phenotypeOrder(state.set)) + '. ' : '') +
+      (obs.total ? 'Observed of ' + obs.total + ': ' + observedText(obs) + '.' : 'No offspring yet.');
+  }
+
+  function renderDots() {
+    var s = $('dots'), shown = children.slice(-100), start = children.length - shown.length;
+    clear(s);
+    var perRow = 20, size = 26;
+    var rowsN = Math.max(1, Math.ceil(shown.length / perRow));
+    s.setAttribute('viewBox', '0 0 ' + (perRow * size) + ' ' + (rowsN * size));
+    var animate = !SimKit.motion.reduced();
+    var firstNew = children.length - lastNew;
+    shown.forEach(function (kid, i) {
+      var g = el('g', {}, s);
+      drawIcon(g, kid, state.set, (i % perRow) * size + size / 2, Math.floor(i / perRow) * size + size / 2, size / 2 - 2);
+      if (animate && start + i >= firstNew) {
+        g.setAttribute('class', 'pn-new');
+        g.style.animationDelay = Math.min(1200, (start + i - firstNew) * 12) + 'ms';
+      }
+    });
+    lastNew = 0;
+    $('dotsTitle').textContent = children.length ? 'The last ' + shown.length + ' offspring made, oldest first' : 'No offspring yet';
+    $('dotsCap').textContent = children.length > 100 ? 'Showing the last 100 of ' + children.length + '.' : children.length ? '' : 'Press Make 20 to make some offspring.';
+  }
+
+  function render() {
+    renderParents();
+    renderGrid();
+    renderTally();
+    renderBar();
+    renderDots();
+    var c = cross(), obs = M.tally(children, state.set), n = children.length;
+    outs.setText('genoRatio', state.filled ? M.ratio(c.genotypes, M.genotypeOrder(state.set)) : '–');
+    outs.setText('phenoRatio', state.filled ? M.ratio(phLabels(c.phenotypes), M.phenotypeOrder(state.set).map(word)) : '–');
+    outs.setText('made', String(n));
+    outs.setText('observed', n ? observedText(obs) : '–');
+    var last = state.draws[state.draws.length - 1];
+    outs.setText('drawSet', last ? '#' + last.seed : '–');
+    $('vary').hidden = !(n > 0 && n < 40);
+    [['make1', 1], ['make20', 20], ['make100', 100]].forEach(function (p) {
+      $(p[0]).disabled = n + p[1] > MAX_OFFSPRING || state.draws.length >= MAX_PRESSES;
+    });
+    $('clear').disabled = !n;
+    $('domNote').hidden = state.set === 'snap';
+    $('snapNote').hidden = state.set !== 'snap';
+    syncControls();
+  }
+  function phLabels(counts) {
+    var out = {};
+    Object.keys(counts).forEach(function (k) { out[word(k)] = counts[k]; });
+    return out;
+  }
+  function observedText(obs) {
+    return M.phenotypeOrder(state.set).filter(function (ph) { return obs.phenotypes[ph]; }).map(function (ph) {
+      var k = obs.phenotypes[ph];
+      return k + ' ' + word(ph) + ' (' + pct(k / obs.total) + ')';
+    }).join(', ');
+  }
+  function syncControls() {
+    setPanel.set('set', state.set, { silent: true });
+    var match = PRESETS.filter(function (p) { return p.set === state.set && p.p1 === state.p1 && p.p2 === state.p2; })[0];
+    $('preset').value = match ? match.id : '';
+  }
+
+  /* ── changing the cross ── */
+  function setCross(next, how) {
+    var rebuild = next.set !== state.set || !parentPanel;
+    state.set = next.set; state.p1 = next.p1; state.p2 = next.p2;
+    state.filled = !!next.filled;
+    state.draws = next.draws ? next.draws.slice() : [];
+    remake();
+    if (rebuild) buildParents();
+    else {
+      var traits = M.traitsOf(state.set), vals = {};
+      traits.forEach(function (t, i) { vals['p1_' + i] = pairCode(M.pairs(state.p1)[i]); vals['p2_' + i] = pairCode(M.pairs(state.p2)[i]); });
+      parentPanel.setValues(vals, { silent: true });
+    }
+    if (gate && gate.open !== null && !gate.revealed && !asking) gate.close();
+    render();
+    if (how) live.announce(how);
+  }
+  setPanel.onChange(function (id, v) {
+    /* a new trait set starts from one of each for both parents */
+    var g = M.traitsOf(v).map(function (t) { return t.letter + t.letter.toLowerCase(); }).join('');
+    setCross({ set: v, p1: g, p2: g }, M.getSet(v).label + '. Both parents ' + g + '.');
+  });
+  function applyPreset(id, quiet) {
+    var p = PRESETS.filter(function (x) { return x.id === id; })[0];
+    if (!p) return;
+    setCross({ set: p.set, p1: p.p1, p2: p.p2 }, quiet ? '' : p.label + '. The grid is empty until you show it.');
+  }
+  $('preset').addEventListener('change', function () { if (this.value) applyPreset(this.value); });
+
+  /* ── making offspring ── */
+  function make(n) {
+    if (children.length + n > MAX_OFFSPRING || state.draws.length >= MAX_PRESSES) {
+      live.announce('That is as many as one cross holds. Press Clear offspring to start again.', { assertive: true });
+      return false;
+    }
+    var seed = Grouping.newSeed();
+    state.draws.push({ seed: seed, n: n });
+    var made = M.draw(state.p1, state.p2, n, Grouping.rng(seed));
+    children = children.concat(made);
+    lastNew = n;
+    render();
+    var t = M.tally(made, state.set);
+    live.announce('Made ' + n + (n === 1 ? ' offspring: ' : ' offspring, draw set ' + seed + ': ') +
+      M.phenotypeOrder(state.set).filter(function (ph) { return t.phenotypes[ph]; }).map(function (ph) { return t.phenotypes[ph] + ' ' + word(ph); }).join(', ') +
+      '. ' + children.length + ' made in all.');
+    return true;
+  }
+  SIZES.forEach(function (n) { $('make' + n).addEventListener('click', function () { make(n); }); });
+  function clearOffspring() {
+    state.draws = []; children = []; render();
+    live.announce('Offspring cleared.');
+  }
+  $('clear').addEventListener('click', clearOffspring);
+
+  /* ── the prediction: the grid stays empty until a Reveal ── */
+  var gate = null, asking = false;
+  var ONE = [{ id: '0', label: '0' }, { id: '1/4', label: '1/4' }, { id: '1/2', label: '1/2' }, { id: '3/4', label: '3/4' }, { id: '1', label: 'All of them' }];
+  var TWO = [{ id: '0', label: '0' }, { id: '1/16', label: '1/16' }, { id: '1/8', label: '1/8' }, { id: '1/4', label: '1/4' }, { id: '1/2', label: '1/2' }, { id: '1', label: 'All of them' }];
+  function targetShare() {
+    var c = cross(), tg = target();
+    return { k: c.genotypes[tg.genotype] || 0, n: c.total, tg: tg };
+  }
+  var fractionPrompt = {
+    id: 'fraction',
+    get question() { var tg = target(); return crossText() + ': what fraction of the offspring do you expect to be ' + tg.words + ' (' + tg.genotype + ')?'; },
+    get choices() { return state.set === 'two' ? TWO : ONE; },
+    answer: function () { var s = targetShare(); return fraction(s.k, s.n); },
+    explain: function () {
+      var s = targetShare();
+      if (!s.k) return 'No box in the grid is ' + s.tg.genotype + ', so none of the offspring can be ' + s.tg.words + '.';
+      if (s.k === s.n) return 'All ' + s.n + ' boxes are ' + s.tg.genotype + ', so every offspring will be ' + s.tg.words + '.';
+      return s.k + ' of the ' + s.n + ' boxes ' + (s.k === 1 ? 'is ' : 'are ') + s.tg.genotype + ', so each offspring has a ' + fraction(s.k, s.n) +
+        ' chance of being ' + s.tg.words + '. That is a chance, not a promise: make some offspring and see.';
+    }
+  };
+  gate = window.gate = SimKit.predict($('side'), {
+    prompts: [
+      fractionPrompt,
+      { id: 'fifth', question: 'Rr × Rr: if the first four offspring were all round, what is the chance the fifth is wrinkled?',
+        choices: ONE.slice(0, 4), answer: '1/4',
+        explain: 'Still 1/4. Each offspring gets a new random gamete from each parent, so the first four do not change the chance for the fifth.' },
+      { id: 'kinds', question: 'RR × rr: how many different genotypes will the offspring have?',
+        choices: [{ id: '1', label: 'One' }, { id: '2', label: 'Two' }, { id: '3', label: 'Three' }, { id: '4', label: 'Four' }], answer: '1',
+        explain: 'One. Every offspring gets R from the RR parent and r from the rr parent, so every one is Rr (and round).' }
+    ],
+    hide: [$('results'), outs.el],
+    announcer: live,
+    onShow: function (p) {
+      asking = true;
+      if (p.id === 'fifth') applyPreset('rr-rr', true);
+      else if (p.id === 'kinds') applyPreset('pure', true);
+      if (state.filled) { state.filled = false; render(); }
+      asking = false;
+    },
+    onReveal: function () { state.filled = true; render(); }
+  });
+  function ask() { if (gate.open === null || gate.revealed) gate.next(); }
+  $('ask').addEventListener('click', ask);
+  function showGrid() {
+    if (state.filled) { state.filled = false; render(); live.announce('Grid emptied.'); return; }
+    if (gate.open !== null && !gate.revealed) { gate.reveal(); return; }
+    gate.show('fraction');
+  }
+  $('showGrid').addEventListener('click', showGrid);
+
+  /* ── the snapshot and the printed grid: SVG, black on white ── */
+  function drawGridSvg(target, opts) {
+    clear(target);
+    var c = cross(), n = c.top.length, x0 = opts.x || 0, y0 = opts.y || 0, size = opts.size;
+    var head = 84, cell = (size - head) / n, blank = !opts.filled;
+    var g = el('g', {}, target);
+    function txt(x, y, s, attrs) {
+      var t = el('text', Object.assign({ x: x, y: y, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, attrs || {}), g, s);
+      t.style.fill = '#000'; t.style.fontFamily = 'system-ui, sans-serif';
+      return t;
+    }
+    function rect(x, y, w, h, sw) {
+      var r = el('rect', { x: x.toFixed(1), y: y.toFixed(1), width: w.toFixed(1), height: h.toFixed(1) }, g);
+      r.style.fill = '#fff'; r.style.stroke = '#000'; r.style.strokeWidth = String(sw || 2);
+    }
+    txt(x0 + head + (size - head) / 2, y0 + 16, 'Parent 1: ' + state.p1, { 'font-size': 22, 'font-weight': 700 });
+    var side = txt(x0 + 16, y0 + head + (size - head) / 2, 'Parent 2: ' + state.p2, { 'font-size': 22, 'font-weight': 700 });
+    side.setAttribute('transform', 'rotate(-90 ' + (x0 + 16) + ' ' + (y0 + head + (size - head) / 2) + ')');
+    c.top.forEach(function (gm, i) { txt(x0 + head + cell * (i + 0.5), y0 + head - 22, gm, { 'font-size': n > 2 ? 24 : 30, 'font-weight': 700 }); });
+    c.left.forEach(function (gm, i) { txt(x0 + head - 28, y0 + head + cell * (i + 0.5), gm, { 'font-size': n > 2 ? 24 : 30, 'font-weight': 700 }); });
+    c.grid.forEach(function (row, r) {
+      row.forEach(function (kid, k) {
+        var x = x0 + head + cell * k, y = y0 + head + cell * r;
+        rect(x, y, cell, cell, 2);
+        if (blank) return;
+        var ig = el('g', {}, g);
+        drawIcon(ig, kid, state.set, x + cell / 2, y + cell * 0.38, cell * 0.24, true);
+        txt(x + cell / 2, y + cell * 0.8, kid, { 'font-size': n > 2 ? 20 : 30, 'font-weight': 700 });
+      });
+    });
+  }
+  function buildSnapshot() {
+    var s = $('snapSvg');
+    drawGridSvg(s, { x: 20, y: 40, size: 540, filled: state.filled });
+    var t = el('text', { x: 20, y: 22, 'dominant-baseline': 'central' }, s, 'Punnett square: ' + crossText() + ' (' + M.getSet(state.set).label.replace(/^\w+ traits?: /, '') + ')');
+    t.style.fill = '#000'; t.style.fontSize = '22px'; t.style.fontWeight = '700'; t.style.fontFamily = 'system-ui, sans-serif';
+    var bg = el('g', { transform: 'translate(586 70)' }, s);
+    var barEnd = drawBar(bg, 0, 0, 300, { paper: true });
+    var obs = M.tally(children, state.set);
+    var lines = [];
+    if (state.filled) lines.push('Expected: ' + M.ratio(phLabels(cross().phenotypes), M.phenotypeOrder(state.set).map(word)));
+    lines.push(obs.total ? 'Observed of ' + obs.total + ': ' + observedText(obs) : 'No offspring made yet.');
+    var y = 70 + barEnd + 34;
+    lines.forEach(function (line) {
+      var words = line.split(' '), cur = '';
+      words.forEach(function (wd) {
+        if ((cur + ' ' + wd).length > 30) { addLine(cur); cur = wd; } else cur = cur ? cur + ' ' + wd : wd;
+      });
+      addLine(cur); y += 10;
+    });
+    function addLine(text) {
+      var tl = el('text', { x: 590, y: y }, s, text);
+      tl.style.fill = '#000'; tl.style.fontSize = '18px'; tl.style.fontFamily = 'system-ui, sans-serif';
+      y += 24;
+    }
+    return s;
+  }
+  $('shot').addEventListener('click', function () {
+    var obs = M.tally(children, state.set);
+    SimKit.snapshot.save(buildSnapshot(), {
+      filename: 'punnett-' + state.p1 + '-x-' + state.p2,
+      caption: obs.total ? 'Draw set #' + state.draws[state.draws.length - 1].seed + ', ' + obs.total + ' offspring' : 'Punnett square ' + crossText(),
+      announcer: live
+    }).catch(function (err) { live.announce(err.message, { assertive: true }); });
+  });
+
+  /* ── share: the cross and every Make press ride in ?sim=; nothing is stored ── */
+  var note = $('shareNote');
+  function drawsText(list) { return list.map(function (d) { return d.seed + '*' + d.n; }).join('.'); }
+  function parseDraws(s) {
+    if (typeof s !== 'string' || !s) return [];
+    var out = [], total = 0, parts = s.split('.');
+    for (var i = 0; i < parts.length && out.length < MAX_PRESSES; i++) {
+      var m = /^(\d{1,10})\*(1|20|100)$/.exec(parts[i]);
+      if (!m) continue;
+      var seed = Number(m[1]), n = Number(m[2]);
+      if (seed > 4294967295 || total + n > MAX_OFFSPRING) continue;
+      out.push({ seed: seed, n: n }); total += n;
+    }
+    return out;
+  }
+  var link = window.simState = SimKit.state({
+    tool: 'punnett-square',
+    get: function () { return { set: state.set, p1: state.p1, p2: state.p2, filled: state.filled, draws: drawsText(state.draws) }; },
+    set: function (clean) { setCross(clean, 'Opened a shared cross: ' + clean.p1 + ' × ' + clean.p2 + (clean.draws.length ? ', with its offspring.' : '.')); },
+    validate: function (v) {
+      var set = M.getSet(v.set) ? v.set : null;
+      if (!set) return null;
+      var p1 = M.parse(v.p1, set), p2 = M.parse(v.p2, set);
+      if (!p1 || !p2) return null;
+      return { set: set, p1: p1, p2: p2, filled: v.filled === true, draws: parseDraws(v.draws) };
+    },
+    title: 'Share this cross',
+    noun: 'this cross',
+    filename: 'punnett-square',
+    note: 'The parents, whether the grid is shown and the draw numbers of every Make press travel in the link, so it opens with the same offspring.',
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
+  link.mountShare($('share'));
+
+  /* ── print: a blank grid with the gametes on its edges, a prediction, a coin-flip tally ── */
+  function buildSheet() {
+    var c = cross(), order = M.phenotypeOrder(state.set), traits = M.traitsOf(state.set), tg = target();
+    var ps = $('printSvg');
+    drawGridSvg(ps, { x: 0, y: 0, size: 560, filled: false });
+    var coins = traits.length > 1 ? 'two coins (one for each gene)' : 'a coin';
+    var sheet = SimKit.observationSheet({
+      title: 'Punnett square: ' + crossText(),
+      learningGoal: 'Use a Punnett square to predict the chance of each trait, then compare the prediction with real results.',
+      setup: [
+        { label: 'Trait' + (traits.length > 1 ? 's' : ''), value: traits.map(function (t) { return t.name.toLowerCase(); }).join(' and ') },
+        { label: 'Parent 1 (top)', value: state.p1 + ', ' + word(M.phenotype(state.p1, state.set)) },
+        { label: 'Parent 2 (side)', value: state.p2 + ', ' + word(M.phenotype(state.p2, state.set)) }
+      ],
+      picture: ps,
+      pictureAlt: 'A blank ' + c.top.length + ' by ' + c.top.length + ' Punnett square with the parents’ gametes on its edges',
+      prompts: [
+        { label: 'My prediction: what fraction of the offspring do you expect to be ' + tg.words + ' (' + tg.genotype + ')? Then fill in every box of the grid and check.', lines: 2 },
+        { label: traits.length > 1
+          ? 'Make 20 offspring. For each one, each parent flips two coins, one for each gene. For each gene, heads gives the first letter of that parent’s pair, tails the second (for RrYy, the R coin picks R or r and the Y coin picks Y or y). Put one letter from each parent together, then write the offspring’s genotype and phenotype.'
+          : 'Make 20 offspring. For each one, each parent flips a coin: heads gives the first letter of that parent’s pair, tails the second. Put the two letters together, then write the offspring’s genotype and phenotype.', lines: 0 }
+      ],
+      tables: [
+        { caption: 'Coin-flip tally', cols: ['#', 'Parent 1 flip' + (traits.length > 1 ? 's' : ''), 'Parent 2 flip' + (traits.length > 1 ? 's' : ''), 'Genotype', 'Phenotype'],
+          rows: Array.apply(null, { length: 20 }).map(function (_, i) { return [String(i + 1)]; }) },
+        { caption: 'Expected and our results', cols: ['Phenotype', 'Expected fraction', 'Expected of 20', 'Our count of 20'],
+          rows: order.map(function (ph) { return [word(ph), '', '', '']; }) }
+      ],
+      vocab: ['genotype', 'phenotype', 'allele', 'dominant', 'recessive', 'gamete'].concat(state.set === 'snap' ? ['incomplete dominance'] : [])
+    });
+    sheet.classList.add('pn-sheet');
+    var strip = sheet.querySelectorAll('.sim-sheet-data')[0];
+    if (strip) strip.classList.add('pn-strip');
+    return sheet;
+  }
+  window.sheet = SimKit.mountPrint($('print'), $('preview'), buildSheet);
+
+  window.mounted = SimKit.mountStage($('simApp'), {
+    fullscreenButton: $('full'), gate: gate,
+    hotkeys: {
+      g: showGrid,
+      m: function () { make(20); },
+      c: function () { if (children.length) clearOffspring(); },
+      p: ask
+    }
+  });
+
+  /* for the suite */
+  window.pn = { state: state, children: function () { return children.slice(); }, make: make, applyPreset: applyPreset, setCross: setCross, buildSnapshot: buildSnapshot };
+
+  buildParents();
+  remake();
+  render();
+  link.receive();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

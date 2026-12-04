@@ -362,6 +362,31 @@ await wl.getByRole('button', { name: 'Set', exact: true }).click();
 eq((await dataOf('wheel')).items.length, 24, 'a wheel stops at 24 entries');
 await wlText.fill('Red\nBlue\nGreen');
 await wl.getByRole('button', { name: 'Set', exact: true }).click();
+// "Start from a list" (G10): choosing fills the box only; Set applies it
+const wlList = wl.getByLabel('Start from a list');
+const offered = await wlList.locator('option').allTextContents();
+eq(offered, ['Choose a list…', 'Brain breaks (24)', 'Would you rather (24)', 'Partner talk starters (20)'], 'the list menu offers the three lists after its prompt');
+const brain = await page.evaluate(() => ClassScreenCore.wheelLists()[0].items);
+await wlList.selectOption('brain-breaks');
+eq(await wlText.inputValue(), brain.join('\n'), 'choosing Brain breaks fills the box with its 24 entries');
+eq((await dataOf('wheel')).items, ['Red', 'Blue', 'Green'], 'and the saved wheel is as it was');
+eq(await wl.locator('.wheel-seg').count(), 3, 'and so is the picture');
+eq(await wlList.inputValue(), '', 'the menu goes back to its prompt');
+ok((await wl.locator('.wheel-list-note').textContent()).includes('Press Set'), 'a note says Set puts it on the wheel');
+await wl.getByRole('button', { name: 'Set', exact: true }).click();
+eq((await dataOf('wheel')).items, brain, 'Set puts the list on the wheel');
+eq(await wl.locator('.wheel-seg').count(), 24, 'drawn as 24 segments');
+eq(await wl.locator('.wheel-list-note').textContent(), '', 'and the note clears');
+await page.emulateMedia({ reducedMotion: 'reduce' });
+await page.evaluate(() => { Math.random = () => 0.3; });
+await wl.getByRole('button', { name: 'Spin', exact: true }).click();
+const got = await wl.locator('.wheel-result').textContent();
+ok(brain.includes(got), `a spin names one of the brain breaks (${got})`);
+await page.emulateMedia({ reducedMotion: 'no-preference' });
+const wyr = await page.evaluate(() => ClassScreenCore.wheelLists()[1].items);
+await wlList.selectOption('would-you-rather');
+eq(await wlText.inputValue(), wyr.join('\n'), 'Would you rather fills the box the same way');
+eq((await dataOf('wheel')).items, brain, 'and leaves the wheel on brain breaks until Set');
 await modes('wheel', wl.locator('.wheel-svg'), wlText, 'wheel');
 
 // an older board (no agenda; a timer with no link) still opens, link-free

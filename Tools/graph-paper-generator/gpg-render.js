@@ -1210,9 +1210,13 @@
   // bottomStep. bottom: 'all' shows every bottom number; 'example' shows 0 and the
   // first; 'none' shows only 0, for students to fill in.
   // opts: { orientation, topStep, bottomStep, intervals (2..20), topName, bottomName,
-  //         bottom, copies (1..4), faded, header }
+  //         bottom, copies (1..4), faded, header, table }
+  // table: true adds a two-row ratio table under each pair of lines (copies then
+  // capped at 3), one column under each mark, the bottom row blanked by the same
+  // `bottom` rule as the line. Without it the sheet is byte for byte what it was.
   function renderDoubleLine(opts) {
-    var copiesIn = clampInt(opts.copies, 1, 4, 1);
+    var table = opts.table === true;
+    var copiesIn = table ? clampInt(opts.copies, 1, 3, 1) : clampInt(opts.copies, 1, 4, 1);
     var fr = rowFrame(opts, copiesIn);
     var n = clampInt(opts.intervals, 2, 20, 6);
     var topStep = Number(opts.topStep), botStep = Number(opts.bottomStep);
@@ -1239,8 +1243,39 @@
         var showBottom = mode === 'all' || i === 0 || (mode === 'example' && i === 1);
         if (showBottom) parts.push(textEl(x, yB + 0.3, formatNum(i * botStep), 'middle'));
       }
+      if (table) parts.push(ratioTableSvg(fr, yc, xA, xB, tA, tB, n, topStep, botStep, mode, topName, botName));
     }
-    return { svg: wrapSheet(fr.page, fr.headerH, opts, parts), xs: xs, intervals: n, rows: fr.copies, topY: fr.yc(0) - 0.45, bottomY: fr.yc(0) + 0.45 };
+    var out = { svg: wrapSheet(fr.page, fr.headerH, opts, parts), xs: xs, intervals: n, rows: fr.copies, topY: fr.yc(0) - 0.45, bottomY: fr.yc(0) + 0.45 };
+    if (table) out.tableCells = (n + 1) * 2 * fr.copies;
+    return out;
+  }
+
+  // The double line's ratio table: top at yc + 0.85, two rows of 0.2in (less only
+  // when the slot is too short, three copies on a landscape page with a header),
+  // column i centred on mark i, dividers midway between marks, the two outer
+  // columns stopped at the line's own ends. The names go in the line's gutter.
+  function ratioTableSvg(fr, yc, xA, xB, tA, tB, n, topStep, botStep, mode, topName, botName) {
+    var top = yc + 0.85;
+    var rowH = Math.min(0.2, (fr.spacing / 2 - 0.85 - 0.01) / 2);
+    var mid = top + rowH, bot = top + rowH * 2;
+    var cellW = (tB - tA) / n;
+    var size = n > 12 ? 0.09 : 0.11;
+    var out = '';
+    out += lineEl(xA, top, xB, top, MID) + lineEl(xA, mid, xB, mid, THIN) + lineEl(xA, bot, xB, bot, MID);
+    out += lineEl(xA, top, xA, bot, BOLD) + lineEl(xB, top, xB, bot, MID);
+    for (var i = 0; i < n; i++) {
+      var xd = tA + cellW * (i + 0.5);
+      out += lineEl(xd, top, xd, bot, THIN);
+    }
+    if (topName) out += textEl(fr.xA, mid - rowH / 2 + size * 0.35, escapeXml(topName), 'start', size);
+    if (botName) out += textEl(fr.xA, bot - rowH / 2 + size * 0.35, escapeXml(botName), 'start', size);
+    for (var j = 0; j <= n; j++) {
+      var x = tA + (j / n) * (tB - tA);
+      out += textEl(x, mid - rowH / 2 + size * 0.35, formatNum(j * topStep), 'middle', size);
+      var show = mode === 'all' || j === 0 || (mode === 'example' && j === 1);
+      if (show) out += textEl(x, bot - rowH / 2 + size * 0.35, formatNum(j * botStep), 'middle', size);
+    }
+    return out;
   }
 
   // Vertical number line drawn as a thermometer: a tube with a bulb, marks and

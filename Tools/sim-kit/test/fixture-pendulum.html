@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SimKit fixture: a pendulum on the whole kit</title>
+<!-- A test page, not a tool: it lives under test/, so it is not precached, not on the landing
+     page and not in the offline zip. smoke-sim-kit.mjs is its only reader. It is the one page
+     that uses every part of the simulation kit the way a science page will (S02 on), so it is
+     also the example to copy: the standard layout (toolbar, #simApp with the stage and the side
+     column, #printArea as a child of <body>), and the wiring the kit leaves to the page (the
+     Play button's label, the speed readout, announcing loop.hiddenNote).
+
+     The model is the small-angle pendulum, angle'' = -(g / L) * angle, so its period is
+     2 * pi * sqrt(L / g): 2.006 s at 1.00 m. The model is here and not in the kit: the kit
+     holds no model. Add ?autoplay=1 to start it running on load, which the kit's motion
+     policy forbids under reduced motion; the suite checks both. -->
+<link rel="stylesheet" href="../../../_shared/ink-paper.css">
+<link rel="stylesheet" href="../../../_shared/base.css">
+<link rel="stylesheet" href="../../../_shared/a11y.css">
+<link rel="stylesheet" href="../../../_shared/print-area.css">
+<link rel="stylesheet" href="../../../_shared/print-kit.css">
+<link rel="stylesheet" href="../../../_shared/sim-kit.css">
+<style>
+  body { margin: 0; padding: 16px; background: var(--paper); color: var(--ink); font-family: system-ui, sans-serif; }
+  .app-header { margin-bottom: 0.6rem; }
+  #svg text { font-size: 20px; fill: var(--ink); }
+  #beam { stroke: var(--ink); stroke-width: 8; stroke-linecap: round; }
+  #rest { stroke: var(--line-strong); stroke-width: 2; stroke-dasharray: 6 8; }
+  #rod { stroke: var(--ink); stroke-width: 4; }
+  #bob { fill: var(--accent); stroke: var(--ink); stroke-width: 2; }
+  #pivot { fill: var(--ink); }
+</style>
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../../../_shared/a11y.js"></script>
+</head>
+<body>
+<header class="app-header">
+  <h1>Pendulum</h1>
+</header>
+<main>
+  <div class="toolbar sim-toolbar" id="bar">
+    <label for="preset">Start from</label>
+    <select id="preset">
+      <option value="">A setup…</option>
+      <option value="short">A short pendulum (0.25 m)</option>
+      <option value="metre">A one-metre pendulum</option>
+      <option value="long">A long pendulum (2 m)</option>
+    </select>
+    <button type="button" class="sim-btn" id="play">Play</button>
+    <button type="button" class="sim-btn" id="step">Step</button>
+    <button type="button" class="sim-btn" id="slower" aria-label="Slower">−</button>
+    <output class="sim-speed" id="speed" aria-label="Speed">1x</output>
+    <button type="button" class="sim-btn" id="faster" aria-label="Faster">+</button>
+    <button type="button" class="sim-btn" id="reset">Reset</button>
+    <button type="button" class="sim-btn" id="ask">Predict</button>
+    <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="share">Share</button>
+    <button type="button" class="sim-btn" id="full">Fullscreen</button>
+    <button type="button" class="sim-btn" id="preview">Preview pages</button>
+    <button type="button" class="sim-btn" id="print">Print observation sheet</button>
+  </div>
+  <p class="share-note" id="shareNote" hidden></p>
+  <div id="simApp" class="sim-app">
+    <div id="stage" class="sim-stage paper-sheet">
+      <!-- role="group", not "img": the bob takes focus (axe: nested-interactive). -->
+      <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="A pendulum hanging from a beam">
+        <line id="beam" x1="300" y1="60" x2="600" y2="60"></line>
+        <line id="rest" x1="450" y1="60" x2="450" y2="560"></line>
+        <line id="rod" x1="450" y1="60" x2="450" y2="280"></line>
+        <circle id="pivot" cx="450" cy="60" r="7"></circle>
+        <circle id="bob" cx="450" cy="280" r="22"></circle>
+        <text id="clock" x="20" y="36">0.00 s</text>
+      </svg>
+      <p class="sim-note">Bob size is not to scale</p>
+    </div>
+    <div id="side" class="sim-side"></div>
+  </div>
+</main>
+<div id="printArea" class="pk-paper"></div>
+<script src="../../../_shared/state-link.js"></script>
+<script src="../../../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../../../_shared/qr-draw.js"></script>
+<script src="../../../_shared/share.js"></script>
+<script src="../../../_shared/chart-svg.js"></script>
+<script src="../../../_shared/print-kit.js"></script>
+<script src="../../../_shared/stage.js"></script>
+<script src="../../../_shared/sim-kit.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var svg = $('svg'), bob = $('bob'), rod = $('rod'), clock = $('clock'), side = $('side');
+  var G = 9.81;                 // m/s2
+  var PIVOT = { x: 450, y: 60 };
+  var PX_PER_M = 220;           // 2 m reaches y = 500
+  var MAX_DEG = 30;             // the small-angle model is only accurate for small swings
+  var RAD = Math.PI / 180;
+
+  /* the setup (what a link carries) and the model's state */
+  var setup = { length: 1, mass: 0.5, angle: 10 };
+  var theta = setup.angle * RAD, omega = 0;
+
+  function periodOf(L) { return 2 * Math.PI * Math.sqrt(L / G); }
+  function bobAt(angle) {
+    var r = setup.length * PX_PER_M;
+    return { x: PIVOT.x + r * Math.sin(angle), y: PIVOT.y + r * Math.cos(angle) };
+  }
+  function angleWords(deg) {
+    var d = Math.round(deg);
+    return d === 0 ? 'hanging straight down' : Math.abs(d) + (Math.abs(d) === 1 ? ' degree to the ' : ' degrees to the ') + (d > 0 ? 'right' : 'left');
+  }
+
+  var live = window.live = SimKit.announcer(document.body);
+  var rec = window.rec = SimKit.recorder({ max: 4000 });
+
+  var panel = window.panel = SimKit.controls(side, [
+    { type: 'slider', id: 'length', label: 'Length', min: 0.25, max: 2, step: 0.05, value: setup.length, unit: 'm',
+      format: function (v) { return v.toFixed(2); }, ticks: [0.25, 1, 2] },
+    { type: 'slider', id: 'mass', label: 'Bob mass', min: 0.1, max: 2, step: 0.1, value: setup.mass, unit: 'kg',
+      format: function (v) { return v.toFixed(1); }, hint: 'A heavier bob is drawn bigger.' },
+    { type: 'slider', id: 'angle', label: 'Start angle', min: -MAX_DEG, max: MAX_DEG, step: 1, value: setup.angle, unit: '°',
+      hint: 'Or drag the bob.' }
+  ], { legend: 'Setup' });
+
+  var outs = window.outs = SimKit.readouts(side, [
+    { id: 'time', label: 'Time', unit: 's', decimals: 2, value: 0 },
+    { id: 'angle', label: 'Angle', unit: '°', decimals: 1, value: setup.angle },
+    { id: 'period', label: 'One swing, there and back', unit: 's', decimals: 3, value: periodOf(setup.length),
+      help: 'Worked out from the length.' }
+  ]);
+
+  var plotCanvas = document.createElement('canvas');
+  plotCanvas.className = 'sim-plot';
+  side.appendChild(plotCanvas);
+  var graph = window.graph = SimKit.plot(plotCanvas, {
+    series: [{ key: 'angle', label: 'Angle (°)' }], xLabel: 'Time (s)', window: 10, w: 320, h: 190, font: 13
+  });
+
+  function draw(alpha, t) {
+    var shown = theta + (alpha || 0) * omega * loop.dt;
+    var p = bobAt(shown);
+    rod.setAttribute('x2', p.x.toFixed(2)); rod.setAttribute('y2', p.y.toFixed(2));
+    bob.setAttribute('cx', p.x.toFixed(2)); bob.setAttribute('cy', p.y.toFixed(2));
+    bob.setAttribute('r', (14 + 9 * setup.mass).toFixed(1));
+    clock.textContent = t.toFixed(2) + ' s';
+    outs.set('time', t);
+    outs.set('angle', shown / RAD);
+    outs.set('period', periodOf(setup.length));
+    graph.draw(rec.decimate(240), { cursor: t });
+  }
+
+  var loop = window.loop = SimKit.loop({
+    step: function (dt, t) {
+      omega += -(G / setup.length) * theta * dt;
+      theta += omega * dt;
+      rec.push(t + dt, { angle: theta / RAD });
+    },
+    draw: draw,
+    onReset: function () { theta = setup.angle * RAD; omega = 0; rec.clear(); rec.push(0, { angle: setup.angle }); }
+  });
+
+  /* A change to the setup starts the run again from it. */
+  function applySetup(next, how) {
+    setup.length = next.length; setup.mass = next.mass; setup.angle = next.angle;
+    panel.setValues(setup, { silent: true });
+    loop.reset();
+    handle.setPosition(bobAt(theta));
+    if (how) live.announce(how);
+  }
+  panel.onChange(function (id, v, all) { applySetup(all); });
+
+  /* the bob, dragged along its arc */
+  var handle = window.handle = SimKit.drag(bob, {
+    label: 'Pendulum bob',
+    position: function () { return bobAt(theta); },
+    keyboardStep: 8, keyboardBig: 40,
+    onStart: function () { loop.pause('user'); },
+    onMove: function (p) {
+      var deg = Math.atan2(p.x - PIVOT.x, Math.max(1, p.y - PIVOT.y)) / RAD;
+      deg = SimKit.clamp(Math.round(deg), -MAX_DEG, MAX_DEG);
+      applySetup({ length: setup.length, mass: setup.mass, angle: deg });
+    },
+    onEnd: function () { live.announce('Start angle ' + angleWords(setup.angle) + '.'); },
+    valueText: function () { return angleWords(setup.angle); }
+  });
+
+  /* the prediction */
+  var gate = window.gate = SimKit.predict(side, {
+    prompts: [
+      { id: 'mass', question: 'Will a heavier bob swing faster?',
+        choices: [{ id: 'faster', label: 'Faster' }, { id: 'slower', label: 'Slower' }, { id: 'same', label: 'The same' }],
+        answer: 'same',
+        explain: 'The time for one swing, there and back, depends on the length of the pendulum, not on the mass of the bob.' },
+      { id: 'length', question: 'Will a longer pendulum take more time for one swing?',
+        choices: [{ id: 'more', label: 'More time' }, { id: 'less', label: 'Less time' }, { id: 'same', label: 'The same' }],
+        answer: 'more',
+        explain: 'A longer pendulum takes more time for each swing. Four times the length takes twice the time.' }
+    ],
+    hide: [outs.el.querySelector('[data-sim-readout="period"]'), plotCanvas],
+    loop: loop,
+    announcer: live
+  });
+
+  /* ── the wiring the kit leaves to the page ── */
+  var playBtn = $('play'), speedOut = $('speed');
+  function showSpeed() { speedOut.textContent = loop.speed + 'x'; }
+  loop.on('play', function () { playBtn.textContent = 'Pause'; });
+  loop.on('pause', function (reason) {
+    playBtn.textContent = 'Play';
+    if (reason === 'hidden') live.announce(loop.hiddenNote);
+    else if (reason === 'user') live.announce('Paused at ' + loop.time.toFixed(2) + ' seconds.');
+  });
+  loop.on('speed', function () { showSpeed(); live.announce('Speed ' + loop.speed + 'x.'); });
+  playBtn.addEventListener('click', function () { loop.toggle(); });
+  $('step').addEventListener('click', function () { loop.step(); live.announce('Time ' + loop.time.toFixed(3) + ' seconds.'); });
+  $('slower').addEventListener('click', function () { loop.slower(); });
+  $('faster').addEventListener('click', function () { loop.faster(); });
+  $('reset').addEventListener('click', function () { loop.reset(); live.announce('Back to the start.'); });
+  $('ask').addEventListener('click', function () { if (gate.open === null || gate.revealed) gate.next(); });
+
+  var PRESETS = { short: 0.25, metre: 1, long: 2 };
+  $('preset').addEventListener('change', function () {
+    var L = PRESETS[this.value];
+    if (L) applySetup({ length: L, mass: setup.mass, angle: setup.angle }, 'Length set to ' + L.toFixed(2) + ' meters.');
+    this.value = '';
+  });
+
+  /* snapshot */
+  function caption() {
+    return 'Length ' + setup.length.toFixed(2) + ' m, bob ' + setup.mass.toFixed(1) + ' kg, start ' + angleWords(setup.angle);
+  }
+  $('shot').addEventListener('click', function () {
+    SimKit.snapshot.save(svg, { filename: 'pendulum', caption: caption(), announcer: live })
+      .catch(function (e) { live.announce(e.message, { assertive: true }); });
+  });
+
+  /* share: the setup rides in ?sim=; nothing is stored on this device */
+  var note = $('shareNote');
+  var link = window.simState = SimKit.state({
+    tool: 'sim-kit-fixture',
+    get: function () { return setup; },
+    set: function (clean) { applySetup(clean, 'Opened a shared setup.'); },
+    validate: function (v) {
+      if (typeof v.length !== 'number' || typeof v.mass !== 'number' || typeof v.angle !== 'number') return null;
+      return {
+        length: SimKit.clamp(SimKit.roundTo(v.length, 0.05), 0.25, 2),
+        mass: SimKit.clamp(SimKit.roundTo(v.mass, 0.1), 0.1, 2),
+        angle: SimKit.clamp(Math.round(v.angle), -MAX_DEG, MAX_DEG)
+      };
+    },
+    title: 'Share this pendulum',
+    noun: 'this pendulum',
+    filename: 'pendulum',
+    note: 'The length, the mass of the bob and the start angle travel in the link.',
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
+  link.mountShare($('share'));
+
+  /* print */
+  window.sheet = SimKit.mountPrint($('print'), $('preview'), function () {
+    return SimKit.observationSheet({
+      title: 'Pendulum: observation sheet',
+      learningGoal: 'Find out what changes the time a pendulum takes for one swing, there and back.',
+      setup: [
+        { label: 'Length', value: setup.length.toFixed(2) + ' m' },
+        { label: 'Bob mass', value: setup.mass.toFixed(1) + ' kg' },
+        { label: 'Start angle', value: angleWords(setup.angle) }
+      ],
+      picture: svg,
+      pictureAlt: 'The pendulum as it was set up',
+      tables: [{ caption: 'My measurements', cols: ['Length (m)', 'Bob mass (kg)', 'Time for 10 swings, there and back (s)', 'Time for 1 swing (s)'], rows: 4 }],
+      vocab: ['pendulum', 'swing', 'length', 'mass', 'gravity']
+    });
+  });
+
+  window.mounted = SimKit.mountStage($('simApp'), { fullscreenButton: $('full'), loop: loop, gate: gate });
+
+  /* The time of one swing (there and back), measured from the run itself: the
+     mean gap between successive moments the bob passes the middle going right. */
+  window.measuredPeriod = function () {
+    var d = rec.data(), crossings = [];
+    for (var i = 1; i < d.length; i++) {
+      var a = d[i - 1].vals.angle, b = d[i].vals.angle;
+      if (a < 0 && b >= 0) crossings.push(d[i - 1].t + (d[i].t - d[i - 1].t) * (-a / (b - a)));
+    }
+    return crossings.length < 2 ? null
+      : { swings: crossings.length - 1, period: (crossings[crossings.length - 1] - crossings[0]) / (crossings.length - 1) };
+  };
+
+  loop.reset();
+  showSpeed();
+  link.receive();
+  /* The motion policy: under reduced motion a sim opens paused, whatever asked for a run. */
+  if (/[?&]autoplay=1\b/.test(location.search) && !SimKit.motion.reduced()) loop.play();
+})();
+</script>
+</body>
+</html>

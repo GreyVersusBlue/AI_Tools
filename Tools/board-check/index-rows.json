@@ -179,7 +179,8 @@
      "d": "1420ms",
      "href": "Tools/087-class-screen.html",
      "tool": "class-screen",
-     "tags": "board widgets projector timer stopwatch clock text youtube video traffic light noise meter microphone dice random name groups group maker drawing whiteboard picture image qr code work symbols background screens layout front of room",
+     "added": "2026-09-25",
+     "tags": "board widgets projector timer stopwatch clock text youtube video traffic light noise meter microphone dice random name groups group maker drawing whiteboard picture image qr code work symbols background screens layout front of room do now brain break spinner class goal",
      "filterTags": "projector timer randomizer",
      "per": "87",
      "name": "Class Screen",
@@ -216,6 +217,28 @@
      "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t058",
      "readme": "Editable duty locations and staff list, a round-robin auto-fill across the week, and a printable Monday–Friday grid for the workroom board."
+    },
+    {
+     "d": null,
+     "href": "Tools/097-class-jobs-chart.html",
+     "tool": "class-jobs-chart",
+     "added": "2026-12-03",
+     "tags": "class jobs classroom helpers chores chart rotate rotation weekly line leader roster absent wall chart printable projector",
+     "filterTags": "roster randomizer printable projector",
+     "per": "97",
+     "name": "Class Jobs Chart",
+     "pitch": "List your class jobs and how many students each needs, pick a class, and press New week: every job is filled, nobody repeats one while another is open to them, students take turns sitting out when there are more students than jobs, and absent students are skipped. Print a landscape wall chart or job slips, or project it.",
+     "comment": "Line leader is not a lifetime appointment.",
+     "chips": [
+      "roster",
+      "randomizer",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: line leader is not a lifetime appointment.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t058",
+     "readme": "Class jobs with 1 to 4 students each and an optional note, for a class from a saved roster or typed in. New week hands them out so nobody repeats a job while another is open to them; with more students than slots, students sit out in turn, and with more slots than students every job is still filled. Students marked absent today in Class Roster Hub are left out and named; tap two names to swap; one-step undo (this visit only); 12 weeks of history by student, which follows a rename made in the roster. Prints a one-page landscape wall chart and “My job this week” slips, each with a preview; projects the chart. Names stay on this computer. Works offline."
     },
     {
      "d": null,
@@ -532,6 +555,7 @@
      "d": "1420ms",
      "href": "Tools/090-packet-builder.html",
      "tool": "packet-builder",
+     "added": "2026-10-29",
      "tags": "packet builder print pages combine sub plan emergency information binder preset order preview substitute bundle",
      "filterTags": "printable planning",
      "per": "90",
@@ -551,6 +575,7 @@
      "d": "1460ms",
      "href": "Tools/091-student-data-anonymizer.html",
      "tool": "student-data-anonymizer",
+     "added": "2026-11-13",
      "tags": "anonymize anonymizer de-identify deidentify student data privacy ferpa names ids code key reverse attendance gradebook assessment performance matters teacher access center esp reporting center pdf csv xlsx export",
      "filterTags": "grades export",
      "per": "91",
@@ -985,6 +1010,28 @@
      "readme": "Randomized word problems by operation and grade band, projected one at a time with a reveal-answer button or printed as a worksheet with a matching answer key."
     },
     {
+     "d": null,
+     "href": "Tools/098-pythagorean-explorer.html",
+     "tool": "pythagorean-explorer",
+     "added": "2026-12-03",
+     "tags": "math pythagorean theorem right triangle squares angle sum hypotenuse leg triples worksheet answer key projector printable geometry",
+     "filterTags": "projector printable math",
+     "per": "98",
+     "name": "Pythagorean &amp; Triangle Explorer",
+     "pitch": "Drag a right triangle on a grid and watch real squares on all three sides show a² + b² = c², with the three angles adding to 180°. Quick buttons for the common triples, an any-triangle mode for the angle sum, and a seeded find-the-missing-side worksheet with a key.",
+     "comment": "The squares are real. So is the 180.",
+     "chips": [
+      "projector",
+      "printable",
+      "math"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: the squares are real. So is the 180.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t041",
+     "readme": "A projector page with a right triangle on a grid: drag a corner (or use the arrow keys) and true squares on all three sides show their areas, with the readout \"9 + 16 = 25, so c = 5\" and an exact radical when c is not whole (\"√52 = 2√13 ≈ 7.2\"). An angle panel shows the three angles adding to exactly 180.0°, quick buttons jump to 3-4-5, 5-12-13, 8-15-17, 7-24-25 and 6-8-10, and \"Any triangle\" frees all three corners for the angle sum. Snapshot saves a PNG. A second tab prints a seeded find-the-missing-side worksheet (6 to 16 problems, whole-number triples or nearest tenth, legs or hypotenuse, each drawn to scale) with a key that shows the work, through the print kit with a preview. Stores only the worksheet settings. Works offline."
+    },
+    {
      "d": "1324ms",
      "href": "Tools/078-unit-conversion-chart-builder.html",
      "tool": "unit-conversion-chart-builder",
@@ -1047,6 +1094,72 @@
      "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t061",
      "readme": "Randomized conversion rows across three difficulty tiers, one form given and the other two left blank, with a matching answer key."
+    },
+    {
+     "d": null,
+     "href": "Tools/099-function-machine.html",
+     "tool": "function-machine",
+     "added": "2026-12-03",
+     "tags": "math function machine input output table rule guess the rule pattern linear equation graph plot squares algebra in and out box projector printable worksheet key",
+     "filterTags": "projector printable math",
+     "per": "99",
+     "name": "Function Machine",
+     "pitch": "A machine with a hidden rule for the projector. Feed it numbers, watch the outputs fill an input and output table, let the class guess, then reveal the rule and show the graph. Four levels from one-step rules to squares, and a function-table worksheet with an answer key to print.",
+     "comment": "Keeps its rule to itself until asked.",
+     "chips": [
+      "projector",
+      "printable",
+      "math"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: keeps its rule to itself until asked.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t012",
+     "readme": "A machine with a hidden rule, for the projector: feed it numbers (typed, or offered by Suggest an input), and each output drops into an input and output table of up to ten rows. Reveal the rule writes it on the machine; Show the graph plots the table's points on a plane scaled to them, with the rule's line or curve once it is revealed. Four levels (one step; two steps; squares; divide then add, with inputs that keep the outputs whole), each rule from a level and a rule number, so the same rule can come back for another class. Fullscreen, with Enter feeding the next input. Prints a function-table worksheet (the inputs filled, the outputs blank) and an answer key page with the outputs, the rule and the graph, through the print kit with a preview. Stores only the level and the key choice. Works offline."
+    },
+    {
+     "d": null,
+     "href": "Tools/100-percent-bar-grid.html",
+     "tool": "percent-bar-grid",
+     "added": "2026-12-04",
+     "tags": "math percent grid bar hundred grid 10 by 10 percent of a number discount sale price tax tip percent change increase decrease double number line tape diagram money projector printable",
+     "filterTags": "projector printable math",
+     "per": "100",
+     "name": "Percent Bar & Grid",
+     "pitch": "A projector picture of percents: type or slide a percent and a 10 by 10 grid and a percent bar shade to match, with a double number line and the equation written out. Four tabs: percent of a number, percent change, discount, and tax and tip. Exact to the cent, and prints the view or six blank grids.",
+     "comment": "Gives 110% only when the slider is at 110.",
+     "chips": [
+      "projector",
+      "printable",
+      "math"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: gives 110% only when the slider is at 110.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t061",
+     "readme": "A projector picture of percents: a percent typed or slid (0 to 300, by 1 or by 0.5) shades a 10 by 10 grid in reading order, with a hatch as well as a colour (a second and third grid past 100%), and a bar of 10% sections with a bracket on the part and a double number line under it. Tabs for Percent of, Percent change (two bars on one scale, \"about\" once when the percent was rounded), Discount (the amount off and the sale price) and Tax and tip (the extra and the total), each with an equation line. Integer arithmetic throughout: amounts in cents, percents in tenths of a percent. Fullscreen. Prints this view or six blank grids for students to shade, through the print kit with a preview. Stores only the tab, the numbers and the ticks. Works offline."
+    },
+    {
+     "d": null,
+     "href": "Tools/101-factor-trees-charts.html",
+     "tool": "factor-trees-charts",
+     "added": "2026-12-03",
+     "tags": "math factor tree prime factorization factorisation gcf lcm greatest common factor least common multiple hundreds chart sieve of eratosthenes primes multiples skip counting multiplication chart times table projector printable",
+     "filterTags": "projector printable math",
+     "per": "101",
+     "name": "Factor Trees & Number Charts",
+     "pitch": "Four number tools for the projector: a factor tree you show whole or build split by split, GCF and LCM from two numbers factored side by side, a hundreds chart with a step-by-step Sieve of Eratosthenes and skip-count highlights, and a multiplication chart with highlighted rows and hidden products. Each tab prints.",
+     "comment": "Splits every number until it can't.",
+     "chips": [
+      "projector",
+      "printable",
+      "math"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: splits every number until it can't.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t026",
+     "readme": "Four tabs for the projector, each printed as it shows. Factor Tree: a number from 2 to 10,000, shown whole (the smallest prime split off each time) or built by the class (pick a composite, then one of its true divisor pairs), primes circled with a double ring, the factorisation under it (84 = 2² × 3 × 7) and the splits written out. GCF & LCM: two numbers factored in lined-up columns with the shared primes marked, the GCF from the smallest powers and the LCM from the largest, the check GCF × LCM = a × b, and Euclid's steps. Hundreds Chart: the Sieve of Eratosthenes one step at a time (Step, Run all, Reset) and a highlight for the multiples of 2 to 12. Multiplication Chart: 12 × 12 or 15 × 15, a row and a column highlighted from their headers, and Hide the products for a blank fact sheet. Fullscreen. Stores only the tab, the numbers and the chart choices. Works offline."
     }
    ]
   },
@@ -1212,7 +1325,7 @@
      "filterTags": "writing printable ela",
      "per": "49",
      "name": "Grammar Mad Libs Generator",
-     "pitch": "Printable fill-in-the-blank Mad-Libs-style worksheets built around a chosen part of speech, with a word bank and a reveal.",
+     "pitch": "Printable fill-in-the-blank Mad-Libs-style grammar worksheets: pick a story or write your own, blanks are marked by part of speech, with a word bank and a reveal.",
      "comment": "Nouns and verbs, now with jokes.",
      "chips": [
       "writing",
@@ -1245,6 +1358,49 @@
      "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t072",
      "readme": "A five-stage plot-mountain diagram (exposition through resolution) alongside a characters/setting/conflict/theme summary, printable or projectable as one shared reference."
+    },
+    {
+     "d": null,
+     "href": "Tools/105-characterization-organizer.html",
+     "tool": "characterization-organizer",
+     "added": "2026-12-04",
+     "tags": "ela characterization character traits steal speech thoughts effect actions looks trait bank character change arc tracker novel printable projector share link",
+     "filterTags": "reading printable charts ela",
+     "per": "105",
+     "name": "Characterization Organizer",
+     "pitch": "A STEAL chart (speech, thoughts, effect on others, actions, looks) for up to six characters, sixty trait words to click in, and a tracker for how each one changes chapter by chapter. Project one character at a time, print the chart blank or filled in, and save organizers by name.",
+     "comment": "Says, thinks, does: we noticed.",
+     "chips": [
+      "reading",
+      "printable",
+      "charts"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: says, thinks, does: we noticed.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t072",
+     "readme": "A STEAL characterization chart (speech, thoughts, effect on others, actions, looks) for up to six characters on tabs, a bank of sixty trait words (twenty positive, twenty negative, twenty mixed, checked by a second model) clicked onto a character, and a change tracker of chapter rows with a quote and a page between \"At the start\" and \"By the end\". Present shows one character at a time; prints the blank chart (one page), the filled charts (a page per character) and the tracker through the print kit, each with a preview. An invented sample character, named organizers, a share link, nothing about a student stored. Works offline."
+    },
+    {
+     "d": "1352ms",
+     "href": "Tools/092-fluency-timing-sheet.html",
+     "tool": "fluency-timing-sheet",
+     "added": "2026-12-03",
+     "tags": "ela fluency oral reading timing wcpm words correct per minute accuracy passage running record printable",
+     "filterTags": "reading printable ela",
+     "per": "92",
+     "name": "Fluency Timing Sheet",
+     "pitch": "Pick one of twelve original grade 6 to 8 passages or paste your own, print a teacher copy with a running word count on every line, a student copy and a blank class record sheet, then work out words correct per minute and accuracy.",
+     "comment": "Counts every word so you don&rsquo;t have to.",
+     "chips": [
+      "reading",
+      "printable",
+      "ela"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: counts every word so you don&rsquo;t have to.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "readme": "One-minute oral reading fluency timings: twelve original passages (four each for grades 6, 7 and 8, narrative and informational, 200 to 219 words) or a pasted passage, laid out in lines of 8, 10 or 12 words with the running word count at the end of each line. Prints a teacher copy with a scoring box, a large-type student copy and a blank class record sheet (a row per student, a column per date, each cell split for WCPM and errors) through the print kit, each with a preview. A calculator takes the stopping point (typed or picked from a line end), the errors and the seconds and shows words correct per minute, accuracy and the formula in words. No norms or benchmark verdicts; no student's score is saved, only the passage and timing settings."
     }
    ]
   },
@@ -1422,6 +1578,92 @@
      "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t057",
      "readme": "Numbered couplets branching to another step or a final answer, with example specimens tagged per result, printed as a shuffled classification worksheet plus a matching answer key."
+    },
+    {
+     "d": "1368ms",
+     "href": "Tools/095-cycle-stepper.html",
+     "tool": "cycle-stepper",
+     "added": "2026-12-03",
+     "tags": "science water cycle carbon cycle rock cycle evaporation condensation precipitation photosynthesis respiration weathering erosion magma projector diagram printable",
+     "filterTags": "projector printable science",
+     "per": "95",
+     "name": "Cycle Stepper",
+     "pitch": "Walk the water, carbon and rock cycles one process at a time on the projector, each with a caption and what drives it, then show them all, compare fast and slow carbon, and print a blank-label diagram with a word bank.",
+     "comment": "Goes round and round, one arrow at a time.",
+     "chips": [
+      "projector",
+      "printable",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: goes round and round, one arrow at a time.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "readme": "A labelled diagram of the water (8 processes), carbon (14) and rock (10, drawn as a web) cycles that lights one process at a time with a caption, the stores it joins and the energy or force that drives it: Previous, Next, Play (a step every 4 s, the kit's speeds), Show all, a fast-and-slow carbon view (dotted arrows for the slow stores), one predict question per cycle, a PNG snapshot and a share link. Prints a blank-label sheet (numbered stores, lettered processes, a word bank, sentence frames for the water cycle) with an answer key page. The first tool on the simulation kit; opens paused; nothing is stored."
+    },
+    {
+     "d": "1372ms",
+     "href": "Tools/103-punnett-square-lab.html",
+     "tool": "punnett-square",
+     "added": "2026-12-04",
+     "tags": "science genetics heredity punnett square genotype phenotype allele dominant recessive incomplete dominance snapdragon pea plant mendel probability ratio dihybrid offspring projector printable",
+     "filterTags": "projector printable science",
+     "per": "103",
+     "name": "Punnett Square Lab",
+     "pitch": "Pick each parent's genotype for one trait or two, have the class predict, then fill the Punnett square and make 1, 20 or 100 random offspring to set beside the expected ratio. Pea plants and snapdragons; prints a blank grid with a coin-flip tally.",
+     "comment": "Three to one, give or take a pea.",
+     "chips": [
+      "projector",
+      "printable",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: three to one, give or take a pea.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t057",
+     "readme": "Crosses for one trait (pea seed shape, seed color or flower color, complete dominance; snapdragon flower color, incomplete dominance) or two (shape and color): pick each parent's genes, predict (three questions, the class's choice tapped in), then the Punnett square fills as a real table with a drawing in each box, the trait never shown by color alone. Make 1, 20 or 100 offspring, each press a new seeded draw, with a tally of expected and observed counts, a stacked bar of the two and the line \"small samples vary\" under 40. Seven presets (Rr x Rr, test cross, pure parents, dihybrid 9:3:3:1, dihybrid test cross, snapdragon red x white and pink x pink). PNG snapshot, a share link that makes the same offspring, and a printed sheet: a blank grid with the gametes on its edges, a prediction, a 20-row coin-flip tally and a ratio table. On the simulation kit; nothing is stored."
+    },
+    {
+     "href": "Tools/102-moon-phases.html",
+     "tool": "moon-phases",
+     "added": "2026-12-04",
+     "tags": "science moon phases eclipse solar lunar orbit tilt node waxing waning crescent gibbous quarter full new moonrise astronomy earth sun simulation projector printable",
+     "filterTags": "projector printable science",
+     "per": "102",
+     "name": "Moon Phases & Eclipses",
+     "pitch": "Drag the Moon round Earth on the projector and watch the view from above and the Moon as seen from Earth change together, with its phase, lit percent and rise and set times, then tilt the orbit to show why eclipses are rare.",
+     "comment": "Always half lit, never fully understood.",
+     "chips": [
+      "projector",
+      "printable",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: always half lit, never fully understood.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t059",
+     "readme": "A top-down space view (sunlight from the left, Earth, a draggable Moon whose lit half always faces the Sun) beside the Moon as seen from Earth (Northern or Southern Hemisphere) and the orbit seen edge-on: phase name, lit percent, degrees from the Sun, day of the cycle, rise and set times and the Moon's height above the Earth-Sun plane, with an eclipse line. A real 5° tilt and a node line show why most new and full moons miss; presets for the four phases, a solar eclipse, a lunar eclipse, 'the tilt is why' and 'if the orbit were flat'; Next eclipse chance; Let time pass (a day a second, the node turning too); three predict questions, a PNG snapshot and a share link. Prints a one-page observation sheet with eight circles to shade. On the simulation kit; opens paused; nothing is stored."
+    },
+    {
+     "d": "1376ms",
+     "href": "Tools/104-cell-explorer.html",
+     "tool": "cell-explorer",
+     "added": "2026-12-04",
+     "tags": "science biology cell cells organelle animal cell plant cell nucleus mitochondria chloroplast cell wall membrane cytoplasm ribosome vacuole golgi lysosome endoplasmic reticulum diagram quiz projector printable",
+     "filterTags": "projector printable science",
+     "per": "104",
+     "name": "Cell Explorer",
+     "pitch": "A large drawing of an animal or plant cell for the projector: click a part for its name, its job and what would happen if it stopped, hide the labels for a quiz you run, compare the two cells side by side, and print blank diagrams with a key.",
+     "comment": "The powerhouse is only one of eleven.",
+     "chips": [
+      "projector",
+      "printable",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: the powerhouse is only one of eleven.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t057",
+     "readme": "A flat, original drawing of an animal cell (9 parts) or a plant cell (10) in which every part is a button: click it, or Tab to it from the outside in and press Enter, for a card with its name, its job, an “if this stopped” line and where it is found; Left and Right step through the parts and a Highlight menu picks one by name. Each part has a shape and an outline of its own, so colour is never the only clue. Labels on leader lines (on or off); a quiz mode that hides them and highlights one part at a time in a seeded order, with Show name and Show job and no score; Compare draws both cells side by side and marks the cell wall, chloroplasts and large central vacuole; three predict questions, a PNG snapshot and a share link. Prints a blank diagram with numbered lines, a word box, a match-the-job table and an answer key page. On the simulation kit; nothing is stored."
     }
    ]
   },
@@ -1623,6 +1865,49 @@
     },
     {
      "d": null,
+     "href": "Tools/093-source-corroboration-matrix.html",
+     "tool": "source-corroboration-matrix",
+     "added": "2026-12-03",
+     "tags": "social studies corroboration sources reliability point of view purpose sourcing historical thinking primary source matrix grid printable landscape boston massacre leveled academic honors gt share link",
+     "filterTags": "reading printable analysis social-studies",
+     "per": "93",
+     "name": "Source Corroboration Matrix",
+     "pitch": "Put up to six sources on one question into a landscape grid: who made each one and when, why, from what point of view, how reliable on four boxes, what it adds and which others it agrees with. Print it blank or with the sources filled in, at three levels, with a worked Boston Massacre example and its teacher key.",
+     "comment": "Five sources, one night in Boston.",
+     "chips": [
+      "reading",
+      "printable",
+      "analysis"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: five sources, one night in boston.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "readme": "A corroboration grid for up to six sources (rows A to F) with fixed columns: who made it and when, purpose, point of view, reliability on a 1 to 4 tick scale, what it adds that the others do not, and which sources it agrees or disagrees with. Prints landscape through the print kit, blank (six empty rows) or with the sources filled in and the judgment columns empty, with a preview; Academic adds a sentence starter under each heading, Honors GT adds two closing questions. A built-in Boston Massacre example (five sources, facts checked by a second model) comes with a teacher key of sample judgments. Named matrices, a share link, nothing about a student stored. Works offline."
+    },
+    {
+     "d": null,
+     "href": "Tools/096-civilization-comparison-chart.html",
+     "tool": "civilization-comparison-chart",
+     "added": "2026-12-03",
+     "tags": "social studies ancient civilizations grapes geography religion achievements politics economics social structure compare comparison chart mesopotamia sumer egypt indus valley china shang zhou greece rome maya printable landscape projector",
+     "filterTags": "printable projector social-studies",
+     "per": "96",
+     "name": "Civilization Comparison Chart",
+     "pitch": "Compare seven ancient civilizations across the six GRAPES categories: geography, religion, achievements, politics, economics and social structure. Show the filled chart, a blank one for students, or one category at a time on the projector, and print three to seven civilizations on landscape pages, blank or filled.",
+     "comment": "Seven civilizations, six letters, no rankings.",
+     "chips": [
+      "printable",
+      "projector",
+      "social-studies"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: seven civilizations, six letters, no rankings.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t046",
+     "readme": "A GRAPES chart (geography, religion, achievements, politics, economics, social structure) across seven ancient civilizations: Mesopotamia (Sumer), Egypt, the Indus Valley, Shang and Zhou China, Greece, Rome and the Maya. Its 42 cells are one sentence each at a seventh-grade level, with every date and claim checked by a second model. Three views: the filled key, a blank chart for students, and one category at a time for the projector with one civilization revealed per click. Pick three to seven civilizations and print blank or filled through the print kit with a preview: up to four fit on a landscape page, so five to seven print on two. Stores only the teacher's choices. Works offline."
+    },
+    {
+     "d": null,
      "href": "Tools/086-wiki-race.html",
      "tool": "wiki-race",
      "tags": "social studies wikipedia race game seed phrase deterministic navigation links geography history research trivia timer bulldogs",
@@ -1641,6 +1926,28 @@
      "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t086",
      "readme": "Classroom Wikipedia race: one seed phrase gives the whole class the identical start→target matchup, with a live timer, click count, breadcrumb path, and verifiable finish codes. Fully self-contained single file; Wikipedia races need internet, or play with no network on 66 short articles written for the tool."
+    },
+    {
+     "d": null,
+     "href": "Tools/094-primary-secondary-sort.html",
+     "tool": "primary-secondary-sort",
+     "added": "2026-12-03",
+     "tags": "social studies history primary source secondary source sort sorting cards evidence projector printable answer key dbq",
+     "filterTags": "projector printable cards social-studies",
+     "per": "94",
+     "name": "Primary vs Secondary Source Sort",
+     "pitch": "Show 34 short source descriptions one at a time on the projector, let the class decide primary or secondary, then reveal the answer and a one-line reason. Or print the same shuffle as cut-apart cards or a sorting sheet, each with an answer key. Four &ldquo;it depends&rdquo; cards show that the question decides.",
+     "comment": "A diary is primary. A diary in a textbook is complicated.",
+     "chips": [
+      "projector",
+      "printable",
+      "cards"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: a diary is primary. a diary in a textbook is complicated.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t028",
+     "readme": "A class sort of source descriptions: 34 built-in sources (15 primary, 15 secondary, 4 that depend on the question asked), each with a one-line reason, filtered by topic and shuffled by a number shown on screen. The projector view shows one source with Primary, Secondary and (optionally) It depends buttons the teacher presses for the class, then the answer and why, with keys and fullscreen. Prints cut-apart cards (twelve to a page) or a tick-box sorting sheet, each followed by an answer key, through the print kit with previews. Stores only the topic, the depends setting and the shuffle number."
     }
    ]
   },
@@ -1802,6 +2109,7 @@
      "d": "1400ms",
      "href": "Tools/088-braille-reading-trainer.html",
      "tool": "braille-reading-trainer",
+     "added": "2026-10-02",
      "tags": "braille ueb unified english braille reading sight lessons contractions grade 2 spaced repetition practice self study accessibility visual impairment",
      "filterTags": "reading reference world-language",
      "per": "88",
@@ -2055,6 +2363,7 @@
   "parent-contact-log",
   "staff-directory-builder",
   "word-problem-warmup-generator",
+  "pythagorean-explorer",
   "unit-conversion-chart-builder",
   "daily-editing-warmup-generator",
   "peer-feedback-checklist-generator",
@@ -2063,11 +2372,15 @@
   "verb-conjugation-poster-generator",
   "art-critique-worksheet-generator",
   "duty-roster-builder",
+  "class-jobs-chart",
   "sub-note-feedback-slip",
   "testing-accommodations-card-generator",
   "virtual-manipulatives-board",
   "math-find-the-mistake-generator",
   "fraction-decimal-percent-drill-generator",
+  "function-machine",
+  "percent-bar-grid",
+  "factor-trees-charts",
   "book-tasting-menu-generator",
   "grammar-mad-libs-generator",
   "plot-diagram-builder",
@@ -2093,9 +2406,18 @@
   "pe-warmup-circuit-generator",
   "citation-generator",
   "propaganda-analysis-worksheet-generator",
+  "source-corroboration-matrix",
+  "civilization-comparison-chart",
   "socratic-seminar-prep-organizer",
   "parent-communication-templates",
   "wiki-race",
-  "class-screen"
+  "class-screen",
+  "fluency-timing-sheet",
+  "cycle-stepper",
+  "moon-phases",
+  "primary-secondary-sort",
+  "punnett-square",
+  "cell-explorer",
+  "characterization-organizer"
  ]
 }

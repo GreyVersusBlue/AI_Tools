@@ -132,6 +132,7 @@
         { k: 'gvb-a11y-prefs' },
         { k: 'gvb-brand:settings.v1' }, // the school accent: a setting, not student data
         { k: 'gvb-home-cats' },
+        { k: 'gvb-home-recent' }, // G01: the home page's last six tools opened from it, slugs only
         { k: 'gvb-tools-theme', legacy: true },
       ],
       /* The shared media store (_shared/media-db.js). ONE database for every
@@ -191,6 +192,7 @@
         { k: 'np_retro_active' },
         { k: 'np_retro_unlocked' },
         { k: 'np_rosters', student: true, rollover: 'reduce' },
+        { k: 'np_skipped', student: true },
         { k: 'np_stats', student: true },
         { k: 'np_theme' },
         { k: 'np_theme_packs' },
@@ -349,6 +351,7 @@
       reads: [
         'gvb-command-center:settings',
         'np_rosters',
+        'scv_calendar_v1',
       ],
     },
     {
@@ -363,6 +366,26 @@
       /* Path 3 P3 wired this tool's "Load from a saved roster" control to
          _shared/roster.js; it reads np_rosters and never writes it. */
       reads: [
+        'np_rosters',
+      ],
+    },
+    {
+      slug: 'class-jobs-chart',
+      title: 'Class Jobs Chart',
+      file: 'Tools/097-class-jobs-chart.html',
+      category: 'classroom-mgmt',
+      /* One key per teacher: each class's students (names and this tool's own
+         ids), its jobs, its last 12 weeks and the rotation memory. Names are
+         student data; the rollover keeps each class's jobs and roster link
+         and clears its students, weeks and memory. It reads the
+         roster and its sidecar (to follow a rename) and 006's "Absent today"
+         flags, and writes none of them. */
+      keys: [
+        { k: 'cjc_v1', student: true, rollover: 'reduce' },
+      ],
+      reads: [
+        'crh_flags_v1',
+        'crh_students_v1',
         'np_rosters',
       ],
     },
@@ -989,6 +1012,17 @@
       ],
     },
     {
+      slug: 'pythagorean-explorer',
+      title: 'Pythagorean & Triangle Explorer',
+      file: 'Tools/098-pythagorean-explorer.html',
+      category: 'math',
+      /* The worksheet's sheet number, whether it is kept, the count and the
+         kinds. The triangle on the Explore tab is not stored. */
+      keys: [
+        { k: 'pyth:settings' },
+      ],
+    },
+    {
       slug: 'unit-conversion-chart-builder',
       title: 'Unit Conversion Reference Chart Builder',
       file: 'Tools/078-unit-conversion-chart-builder.html',
@@ -1020,6 +1054,40 @@
       share: { param: 'drill' },
       keys: [
         { k: 'fdp_settings_v1' },
+      ],
+    },
+    {
+      slug: 'function-machine',
+      title: 'Function Machine',
+      file: 'Tools/099-function-machine.html',
+      category: 'math',
+      /* The level and whether to print the answer key, nothing else: the
+         rule and the table are never stored. */
+      keys: [
+        { k: 'fmach:settings' },
+      ],
+    },
+    {
+      slug: 'percent-bar-grid',
+      title: 'Percent Bar & Grid',
+      file: 'Tools/100-percent-bar-grid.html',
+      category: 'math',
+      /* The tab, the numbers in the boxes (cents and tenths of a percent)
+         and the two ticks; no student data. */
+      keys: [
+        { k: 'pbg:settings' },
+      ],
+    },
+    {
+      slug: 'factor-trees-charts',
+      title: 'Factor Trees & Number Charts',
+      file: 'Tools/101-factor-trees-charts.html',
+      category: 'math',
+      /* The tab, the numbers typed and the chart choices (size, multiples
+         highlight), nothing else: no student data, and the sieve's step,
+         a built tree and the highlighted row are never stored. */
+      keys: [
+        { k: 'numkit:settings' },
       ],
     },
     {
@@ -1487,6 +1555,34 @@
       ],
     },
     {
+      slug: 'source-corroboration-matrix',
+      title: 'Source Corroboration Matrix',
+      file: 'Tools/093-source-corroboration-matrix.html',
+      category: 'social-studies',
+      share: { param: 'matrix' },
+      /* Named matrices, like 083's worksheets: the sources, the question, the
+         level and (for the built-in example) a sample key. Nothing about a
+         student: the sheets are filled in on paper. */
+      keys: [
+        { k: 'scm:current' },
+        { k: 'scm:list' },
+      ],
+      prefixes: [
+        { p: 'scm:data:' },
+      ],
+    },
+    {
+      slug: 'civilization-comparison-chart',
+      title: 'Civilization Comparison Chart',
+      file: 'Tools/096-civilization-comparison-chart.html',
+      category: 'social-studies',
+      /* The teacher's choices only: which civilizations, which view, which
+         category and which print. The chart's content is built in. */
+      keys: [
+        { k: 'ccc:settings' },
+      ],
+    },
+    {
       slug: 'wiki-race',
       title: 'Wiki Race',
       file: 'Tools/086-wiki-race.html',
@@ -1687,6 +1783,92 @@
          and the key are held in the tab's memory and gone when it closes. A key
          is seen only when the teacher chooses the file again. */
       keys: [],
+    },
+    {
+      slug: 'fluency-timing-sheet',
+      title: 'Fluency Timing Sheet',
+      file: 'Tools/092-fluency-timing-sheet.html',
+      category: 'ela',
+      /* Settings only (Devon's default, 2026-12-03): the chosen passage, its
+         grade filter, the words per line and the seconds. No student's score
+         is kept: the calculator forgets, the record sheet is paper. A pasted
+         passage is not stored either. */
+      keys: [
+        { k: 'ft_settings_v1' },
+      ],
+    },
+    {
+      slug: 'cycle-stepper',
+      title: 'Cycle Stepper',
+      file: 'Tools/095-cycle-stepper.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The cycle, the
+         step and the label settings travel in a ?sim= link or a file. */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
+      slug: 'punnett-square',
+      title: 'Punnett Square Lab',
+      file: 'Tools/103-punnett-square-lab.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The cross, whether
+         the grid is shown and the seed of every Make press travel in a ?sim=
+         link or a file, so the link makes the same offspring. */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
+      slug: 'cell-explorer',
+      title: 'Cell Explorer',
+      file: 'Tools/104-cell-explorer.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The cell, the
+         labels, the selected part and the quiz order's seed travel in a ?sim=
+         link or a file. No settings key: the quiz keeps no score. */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
+      slug: 'characterization-organizer',
+      title: 'Characterization Organizer',
+      file: 'Tools/105-characterization-organizer.html',
+      category: 'ela',
+      share: { param: 'character' },
+      /* Named organizers, like 093's matrices: STEAL charts, traits and change
+         trackers for characters in a book. Nothing about a student: the sheets
+         are filled in on paper. */
+      keys: [
+        { k: 'chz:current' },
+        { k: 'chz:list' },
+      ],
+      prefixes: [
+        { p: 'chz:data:' },
+      ],
+    },
+    {
+      slug: 'moon-phases',
+      title: 'Moon Phases & Eclipses',
+      file: 'Tools/102-moon-phases.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The Moon's
+         position, the node, the tilt and the observer travel in a ?sim= link
+         or a file. */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
+      slug: 'primary-secondary-sort',
+      title: 'Primary vs Secondary Source Sort',
+      file: 'Tools/094-primary-secondary-sort.html',
+      category: 'social-studies',
+      /* Settings only: the topic filter, whether the "it depends" cards are
+         in, and the shuffle number. The sources are a fixed file
+         (pss-bank.js) and the class's answers on the projector are never
+         stored. */
+      keys: [
+        { k: 'pss_settings_v1' },
+      ],
     },
     {
       slug: 'pe-tournament-station-rotation',

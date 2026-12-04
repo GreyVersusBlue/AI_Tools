@@ -35,6 +35,7 @@
 <script src="class-screen/cs-remote.js"></script>
 <script src="../_shared/countdown.js"></script>
 <script src="../_shared/grouping.js"></script>
+<script src="../_shared/school-day.js"></script>
 <script src="class-screen/cs-core.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -180,6 +181,10 @@
   .wheel-result { font-weight: 700; text-align: center; min-height: 1.3em; font-size: clamp(1rem, 9cqw, 2.2rem); overflow-wrap: anywhere; margin: 0; }
   @media (prefers-reduced-motion: reduce) { .wheel-rot { transition: none; } }
   body.present .wheel-edit { display: none; }
+  .wheel-list-row { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .3rem .5rem; align-items: center; justify-content: center; }
+  .wheel-list { font: inherit; font-size: .85rem; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .2rem .35rem; }
+  .wheel-list-note { flex-basis: 100%; }
+  .wheel-list-note:empty { display: none; }
   .wheel-text { width: 14em; max-width: 100%; font: inherit; font-size: .85rem; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .3rem .45rem; }
 
   /* team scoreboard */
@@ -193,6 +198,80 @@
   .score-btns { display: flex; gap: .3rem; }
   .score-btns button { font-size: clamp(1rem, 5cqmin, 1.8rem); min-width: 2.2em; }
   body.present .score-btns.edit, body.present .score-foot { display: none; }
+
+  /* class goal (marble jar) */
+  .jar-wrap { flex: 1; min-height: 0; container-type: size; display: flex; gap: .5rem; align-items: stretch; overflow: hidden; }
+  .jar-svg { flex: none; height: 100%; width: auto; aspect-ratio: 130 / 130; max-width: 55cqw; display: block; }
+  .jar-glass { fill: var(--card-2); stroke: var(--line-strong); stroke-width: 2.5; }
+  .jar-rim { fill: var(--card); stroke: var(--line-strong); stroke-width: 2.5; }
+  .jar-fill { fill: var(--accent); }
+  .jar-tick { stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 3 2.5; }
+  .jar-tick.reached { stroke: var(--accent-ink); stroke-dasharray: none; stroke-width: 2; }   /* a reached tick is always under the fill */
+  .jar-ticknum { fill: var(--ink); font-size: 9px; font-weight: 700; dominant-baseline: middle; }
+  .jar-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .25rem; overflow: auto; }
+  /* The side scrolls when a long label or many milestones (or a wider font)
+     outgrow the widget, so it is a tab stop: the keyboard can scroll it too. */
+  .jar-side:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }   /* inside: .jar-wrap clips */
+  .jar-num { font-family: Consolas, "Courier New", monospace; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; font-size: clamp(1.2rem, min(8.5cqw, 16cqh), 5rem); }
+  .jar-label { font-weight: 700; font-size: clamp(.85rem, min(6cqw, 8cqh), 1.8rem); overflow-wrap: anywhere; }
+  .jar-news { margin: 0; font-weight: 700; font-size: clamp(.8rem, min(5cqw, 7cqh), 1.5rem); overflow-wrap: anywhere; }
+  .jar-marks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .2rem; }
+  .jar-marks li { border: 1px solid var(--line); border-radius: 6px; padding: .15rem .35rem; display: flex; gap: .35rem; align-items: baseline; font-size: clamp(.75rem, min(4.5cqw, 6.5cqh), 1.4rem); }
+  .jar-marks li.reached { border: 2px solid var(--info-line); background: var(--info-bg); font-weight: 700; }
+  .jar-at { font-family: Consolas, "Courier New", monospace; font-weight: 700; flex: none; }
+  .jar-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .jar-done { flex: none; white-space: nowrap; }
+  .jar-text { width: 14em; max-width: 100%; font: inherit; font-size: .85rem; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .3rem .45rem; }
+  .jar-edit input[type="number"] { width: 5em; }
+  .w-foot.jar-foot button { font-size: 1.1rem; min-width: 2.6em; }
+  @media (prefers-reduced-motion: no-preference) {
+    .jar-fill { transition: y .35s ease-out, height .35s ease-out; }
+    .jar-marks li.just { animation: jar-pop .6s ease-out 2; }
+    @keyframes jar-pop { 50% { transform: scale(1.06); } }
+  }
+  body.present .jar-edit { display: none; }
+
+  /* teacher-entered poll / four corners (G09) */
+  .poll-wrap { flex: 1; min-height: 0; container-type: size; overflow: auto; display: flex; flex-direction: column; gap: .3rem; }
+  .poll-q { margin: 0; font-weight: 700; text-align: center; overflow-wrap: anywhere; font-size: clamp(.95rem, min(6cqw, 9cqh), 2.2rem); }
+  .poll-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; flex: 1; justify-content: center; }
+  .poll-row { display: grid; grid-template-columns: minmax(4.5em, 28%) 1fr auto auto; gap: .45rem; align-items: center; font-size: clamp(.8rem, min(4.2cqw, 7cqh), 1.8rem); }
+  .poll-t { font-weight: 700; overflow-wrap: anywhere; }
+  .poll-track { height: 1.4em; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card-2); overflow: hidden; }
+  .poll-bar { height: 100%; width: 0; background: var(--accent); }
+  .poll-n { font-family: Consolas, "Courier New", monospace; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; min-width: 5.2em; }
+  .poll-btns { display: flex; gap: .25rem; }
+  .poll-btns button { font-size: clamp(.9rem, min(4.2cqw, 7cqh), 1.6rem); min-width: 2em; }
+  .poll-total { margin: 0; text-align: center; font-weight: 700; font-size: clamp(.8rem, min(4cqw, 6cqh), 1.4rem); }
+  .poll-opt { display: flex; gap: .3rem; align-items: center; }
+  .poll-edit input[type="text"] { width: 12em; max-width: 100%; }
+  .poll-edit .poll-qin { width: 20em; }
+  body.present .poll-foot { display: none; }
+  @media (prefers-reduced-motion: no-preference) { .poll-bar { transition: width .3s ease-out; } }
+
+  /* coin flip (G07) */
+  .coin-wrap { flex: 1; min-height: 0; container-type: size; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; overflow: hidden; perspective: 40em; }
+  .coin { width: min(66cqw, 62cqh); aspect-ratio: 1; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--card-2); border: 4px solid var(--line-strong); box-shadow: inset 0 0 0 .35em var(--card); color: var(--ink); }
+  .coin.tails { background: var(--info-bg); border-color: var(--info-line); }
+  .coin-mark { font-weight: 800; line-height: 1; font-size: min(30cqw, 28cqh); }
+  .coin-word { font-weight: 700; line-height: 1.1; font-size: min(10cqw, 9cqh); }
+  .coin-tally { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; font-size: clamp(.8rem, min(7cqw, 8cqh), 1.8rem); }
+  .w-foot.coin-foot button.primary { font-size: 1.1rem; min-width: 4em; }
+  @media (prefers-reduced-motion: no-preference) {
+    .coin.flipping { animation: coin-flip .5s ease-in-out; }
+    @keyframes coin-flip { 0% { transform: rotateY(0); } 100% { transform: rotateY(1080deg); } }
+  }
+  body.present .coin-zero { display: none; }
+
+  /* days until (G07) */
+  .until-wrap { flex: 1; min-height: 0; container-type: size; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; overflow: hidden; text-align: center; }
+  .until-label { font-weight: 700; overflow-wrap: anywhere; font-size: clamp(.85rem, min(8cqw, 12cqh), 2.2rem); }
+  .until-num { font-family: Consolas, "Courier New", monospace; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; font-size: clamp(1.6rem, min(28cqw, 40cqh), 9rem); }
+  .until-num.word { font-size: clamp(1.4rem, min(15cqw, 30cqh), 6rem); }
+  .until-words { font-weight: 700; font-size: clamp(.8rem, min(7cqw, 10cqh), 1.8rem); }
+  .until-school { margin: 0; color: var(--muted); font-weight: 700; font-size: clamp(.75rem, min(6cqw, 9cqh), 1.5rem); }
+  .until-foot input[type="text"] { width: 10em; max-width: 100%; }
+  body.present .until-foot { display: none; }
 
   /* bell countdown */
   .big.bell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqh; }
@@ -262,9 +341,11 @@
   .yt-form label { font-size: .85rem; font-weight: 600; }
   .yt-form input { width: 100%; }
   .site-frame { flex: 1; min-height: 0; width: 100%; border: 0; border-radius: 6px; background: var(--card); }
-  .frame-pick { flex: 1; display: flex; flex-direction: column; gap: .5rem; justify-content: center; align-items: center; text-align: center; }
+  /* Seventeen tools since G11: a grid that scrolls inside the widget, centred while it fits. */
+  .frame-pick { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: .5rem; justify-content: safe center; align-items: stretch; text-align: center; }
   .frame-lead { margin: 0; font-weight: 700; }
-  .frame-choices { display: flex; flex-direction: column; gap: .4rem; align-items: stretch; }
+  .frame-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: .4rem; }
+  .frame-choices button { text-align: left; }
   body.present .frame-foot { display: none; }
   .yt-offline { flex: 1; display: grid; place-items: center; text-align: center; color: var(--muted); font-size: .9rem; padding: .5rem; }
 
@@ -1137,7 +1218,7 @@
       spinBtn.addEventListener('click', spin);
       function apply() {
         var lines = edit.value.split('\n').map(function (x) { return x.trim().slice(0, Core.MAX_WHEEL_ITEM); }).filter(Boolean).slice(0, Core.MAX_WHEEL);
-        d.items = lines; ctx.save(); result.textContent = ''; angle = 0; spinning = false; clearTimeout(settleTimer); spinBtn.disabled = false;
+        d.items = lines; ctx.save(); result.textContent = ''; listNote.textContent = ''; angle = 0; spinning = false; clearTimeout(settleTimer); spinBtn.disabled = false;
         draw(); gate();
       }
       function gate() {
@@ -1145,6 +1226,22 @@
         note.textContent = d.items.length < 2 ? 'Add at least two entries to spin.' : '';
       }
       var note = el('p', { className: 'note' });
+      /* "Start from a list" only fills the box: the wheel changes on Set, so a
+         stray choice loses nothing. The menu goes back to its prompt so the
+         same list can be chosen again after editing the box. */
+      var listId = ctx.id + '-list';
+      var listSel = el('select', { id: listId, className: 'wheel-list' }, [el('option', { value: '', text: 'Choose a list…' })]);
+      var lists = Core.wheelLists();
+      lists.forEach(function (l) { listSel.appendChild(el('option', { value: l.id, text: l.title + ' (' + l.items.length + ')' })); });
+      var listNote = el('span', { className: 'wheel-list-note', 'aria-live': 'polite' });
+      listSel.addEventListener('change', function () {
+        var pick = null;
+        lists.forEach(function (l) { if (l.id === listSel.value) pick = l; });
+        if (!pick) return;
+        edit.value = pick.items.join('\n');
+        listSel.value = '';
+        listNote.textContent = pick.title + ' is in the box. Press Set to put it on the wheel.';
+      });
       ctx.body.appendChild(el('div', { className: 'wheel-stage' }, [el('div', { className: 'wheel-box' }, [svg])]));
       ctx.body.appendChild(result);
       ctx.body.appendChild(note);
@@ -1152,6 +1249,8 @@
       ctx.body.appendChild(el('details', { className: 'w-link wheel-edit' }, [
         el('summary', { text: 'Edit the wheel' }),
         el('div', { className: 'w-link-body' }, [
+          el('span', { className: 'wheel-list-row' }, [el('label', { for: listId, text: 'Start from a list' }), listSel]),
+          listNote,
           el('label', { for: editId, className: 'sr-only', text: 'Wheel entries, one per line' }), edit,
           el('button', { type: 'button', text: 'Set', onclick: apply })
         ])
@@ -1160,6 +1259,365 @@
       return {
         destroy: function () { clearTimeout(settleTimer); },
         snap: function () { return { items: d.items.length, result: result.textContent }; }
+      };
+    }
+  };
+
+  /* A class goal (marble jar, G08): one shared count toward a goal the class
+     earns together, never a student's. The jar fills as count/goal; up to five
+     named milestones are ticks on the jar and lines beside it, and a reached
+     one says "Reached" with a check (not colour alone). A press that crosses a
+     milestone says so once, for that press; loading a board says nothing. */
+  TYPES.jar = {
+    title: 'Class goal', icon: ['M8 3h8', 'M9 3v3c-3 1-4 3-4 6v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7c0-3-1-5-4-6V3', 'M9 15a1 1 0 1 0 0 .01', 'M14 17a1 1 0 1 0 0 .01', 'M12 13a1 1 0 1 0 0 .01'],
+    build: function (ctx) {
+      var d = ctx.data;
+      var TOP = 30, BOTTOM = 124;                      // the fill's range inside the jar, in viewBox units
+      function svgEl(tag, attrs) {
+        var n = document.createElementNS(SVGNS, tag);
+        Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+        return n;
+      }
+      var clipId = ctx.id + '-jarclip';
+      var BODY = 'M34 14V22C18 27 12 36 12 50V116Q12 126 22 126H88Q98 126 98 116V50C98 36 92 27 76 22V14Z';
+      var svg = svgEl('svg', { viewBox: '0 0 130 130', class: 'jar-svg', 'aria-hidden': 'true', focusable: 'false' });
+      var defs = svgEl('defs', {});
+      var clip = svgEl('clipPath', { id: clipId });
+      clip.appendChild(svgEl('path', { d: BODY }));
+      defs.appendChild(clip);
+      svg.appendChild(defs);
+      svg.appendChild(svgEl('path', { d: BODY, class: 'jar-glass' }));
+      var fill = svgEl('rect', { x: '0', y: String(BOTTOM), width: '110', height: '0', class: 'jar-fill', 'clip-path': 'url(#' + clipId + ')' });
+      svg.appendChild(fill);
+      var ticks = svgEl('g', {});
+      svg.appendChild(ticks);
+      svg.appendChild(svgEl('rect', { x: '30', y: '6', width: '50', height: '9', rx: '2', class: 'jar-rim' }));
+
+      var big = el('div', { className: 'jar-num', 'aria-hidden': 'true' });
+      var label = el('div', { className: 'jar-label' });
+      var news = el('p', { className: 'jar-news', hidden: true });
+      var marksList = el('ol', { className: 'jar-marks', 'aria-label': 'Milestones' });
+      var status = el('span', { className: 'sr-only', 'aria-live': 'polite' });
+
+      function reached(m) { return d.count >= m.at; }
+      function render(fresh) {
+        var frac = Math.max(0, Math.min(1, d.count / d.goal));
+        var h = frac * (BOTTOM - TOP);
+        fill.setAttribute('y', (BOTTOM - h).toFixed(2));
+        fill.setAttribute('height', (h + 3).toFixed(2));            // runs under the jar's floor curve
+        ticks.textContent = '';
+        d.marks.forEach(function (m) {
+          var y = (BOTTOM - (m.at / d.goal) * (BOTTOM - TOP)).toFixed(2);
+          ticks.appendChild(svgEl('line', { x1: '12', x2: '98', y1: y, y2: y, class: 'jar-tick' + (reached(m) ? ' reached' : '') }));
+          var tn = svgEl('text', { x: '102', y: y, class: 'jar-ticknum' });
+          tn.textContent = (reached(m) ? '✓' : '') + m.at;
+          ticks.appendChild(tn);
+        });
+        big.textContent = d.count + ' / ' + d.goal;
+        label.textContent = d.label;
+        marksList.textContent = '';
+        d.marks.slice().reverse().forEach(function (m) {
+          var r = reached(m);
+          marksList.appendChild(el('li', { className: (r ? 'reached' : '') + (fresh && fresh.indexOf(m.at) !== -1 ? ' just' : '') }, [
+            el('span', { className: 'jar-at', text: String(m.at) }),
+            el('span', { className: 'jar-t', text: m.t || 'Milestone' }),
+            r ? el('span', { className: 'jar-done', text: '✓ Reached' }) : null
+          ]));
+        });
+        marksList.hidden = !d.marks.length;
+        minus.disabled = d.count <= 0;
+        plus1.disabled = plus5.disabled = d.count >= Core.MAX_JAR;
+      }
+      function sayCount(extra) {
+        status.textContent = d.label + ' ' + d.count + ' of ' + d.goal + (extra ? '. ' + extra : '');
+      }
+      function bump(by) {
+        var was = d.count;
+        d.count = Math.max(0, Math.min(Core.MAX_JAR, d.count + by));
+        if (d.count === was) return;
+        var crossed = d.marks.filter(function (m) { return was < m.at && d.count >= m.at; });
+        var goalNow = was < d.goal && d.count >= d.goal && !d.marks.some(function (m) { return m.at === d.goal; });
+        var said = crossed.map(function (m) { return 'Milestone reached: ' + (m.t || String(m.at)); });
+        if (goalNow) said.push('Goal reached!');
+        ctx.save();
+        render(crossed.map(function (m) { return m.at; }));
+        if (said.length) { news.textContent = said.join('. '); news.hidden = false; }
+        else if (by < 0) news.hidden = true;
+        sayCount(said.join('. '));
+      }
+      var plus1 = el('button', { type: 'button', className: 'primary', text: '+1', 'aria-label': '+1 marble', onclick: function () { bump(1); } });
+      var plus5 = el('button', { type: 'button', text: '+5', 'aria-label': '+5 marbles', onclick: function () { bump(5); } });
+      var minus = el('button', { type: 'button', text: '−1', 'aria-label': '−1 marble', onclick: function () { bump(-1); } });
+      var reset = el('button', { type: 'button', text: 'Reset', 'aria-label': 'Reset to zero', onclick: function () {
+        d.count = 0; news.hidden = true; ctx.save(); render(); sayCount();
+      } });
+
+      // edit: label, goal and milestones, applied together by Set
+      var labelIn = el('input', { type: 'text', id: ctx.id + '-jl', maxlength: String(60) });
+      var goalIn = el('input', { type: 'number', id: ctx.id + '-jg', min: '1', max: String(Core.MAX_GOAL), step: '1', inputmode: 'numeric' });
+      var marksIn = el('textarea', { id: ctx.id + '-jm', rows: '5', className: 'jar-text', spellcheck: 'false' });
+      var err = el('p', { className: 'err-note', hidden: true, role: 'alert' });
+      function fillEdit() { labelIn.value = d.label; goalIn.value = String(d.goal); marksIn.value = Core.formatMarks(d.marks); }
+      function apply() {
+        var g = Number(goalIn.value);
+        if (!goalIn.value.trim() || !Number.isInteger(g) || g < 1 || g > Core.MAX_GOAL) {
+          err.textContent = 'The goal is a whole number from 1 to ' + Core.MAX_GOAL + '.'; err.hidden = false; return;
+        }
+        var pm = Core.parseMarks(marksIn.value, g);
+        if (pm.error) { err.textContent = pm.error; err.hidden = false; return; }
+        err.hidden = true;
+        d.label = labelIn.value.trim().slice(0, 60) || 'Class goal';
+        d.goal = g;
+        d.marks = pm.marks;
+        news.hidden = true;
+        ctx.save(); render(); fillEdit(); sayCount();
+      }
+
+      ctx.body.appendChild(el('div', { className: 'jar-wrap' }, [svg, el('div', { className: 'jar-side', tabindex: '0', role: 'group', 'aria-label': 'Class goal count and milestones' }, [big, label, news, marksList])]));
+      ctx.body.appendChild(status);
+      ctx.body.appendChild(el('div', { className: 'w-foot jar-foot' }, [plus1, plus5, minus, reset]));
+      ctx.body.appendChild(el('details', { className: 'w-link jar-edit' }, [
+        el('summary', { text: 'Edit the goal' }),
+        el('div', { className: 'w-link-body' }, [
+          el('label', { for: labelIn.id, text: 'Name ' }), labelIn,
+          el('label', { for: goalIn.id, text: 'Goal ' }), goalIn,
+          el('label', { for: marksIn.id, text: 'Milestones, one per line, like 10 Extra recess' }), marksIn,
+          el('button', { type: 'button', text: 'Set', onclick: apply }),
+          err
+        ])
+      ]));
+      fillEdit(); render();                            // a board opening says nothing
+      return {
+        snap: function () { return { count: d.count, goal: d.goal, reached: d.marks.filter(reached).length }; }
+      };
+    }
+  };
+
+  /* A poll (G09): the teacher's own tally of a show of hands or a four-corners
+     move. Devon's standing call (Path 22, 2026-09-25) is no student voting, so
+     nothing here comes from a student, a device or a link: the teacher counts
+     the room and presses + or −. Each bar is that option's share of the total,
+     with its count and percent written beside it, so it never rests on colour.
+     Present mode hides the editor and keeps the + and − buttons. */
+  TYPES.poll = {
+    title: 'Poll', icon: ['M4 6h10', 'M4 12h16', 'M4 18h6', 'M2 3v18'],
+    build: function (ctx) {
+      var d = ctx.data;
+      var qShow = el('p', { className: 'poll-q' });
+      var list = el('ul', { className: 'poll-list', 'aria-label': 'Poll results' });
+      var total = el('p', { className: 'poll-total' });
+      var status = el('span', { className: 'sr-only', 'aria-live': 'polite' });
+      var rows = [];                       // one { o, bar, n, minus, plus } per option
+      function optLabel(o, i) { return o.t || 'Option ' + (i + 1); }
+      /* A count changes in place, so the button just pressed keeps the focus. */
+      function refresh() {
+        var r = Core.pollShares(d.opts);
+        rows.forEach(function (row, i) {
+          var s = r.shares[i];
+          row.bar.style.width = (s.frac * 100) + '%';
+          row.n.textContent = row.o.n + ' · ' + s.pct + '%';
+          row.said.textContent = row.name + ': ' + row.o.n + ', ' + s.pct + ' percent';
+          row.minus.disabled = row.o.n <= 0;
+          row.plus.disabled = row.o.n >= Core.MAX_POLL_N;
+        });
+        total.textContent = 'Total: ' + r.total;
+        qShow.textContent = d.q;
+        qShow.hidden = !d.q;
+      }
+      function bump(o, i, by) {
+        var was = o.n;
+        o.n = Math.max(0, Math.min(Core.MAX_POLL_N, o.n + by));
+        if (o.n === was) return;
+        ctx.save(); refresh();
+        status.textContent = optLabel(o, i) + ' ' + o.n;
+      }
+      function renderRows() {
+        list.textContent = ''; rows = [];
+        d.opts.forEach(function (o, i) {
+          var name = optLabel(o, i);
+          var bar = el('div', { className: 'poll-bar' });
+          var n = el('span', { className: 'poll-n', 'aria-hidden': 'true' });   // "3 · 75%" on screen, said in full by .said
+          var said = el('span', { className: 'sr-only' });
+          var minus = el('button', { type: 'button', text: '−', 'aria-label': 'Remove one from ' + name, onclick: function () { bump(o, i, -1); } });
+          var plus = el('button', { type: 'button', className: 'primary', text: '+', 'aria-label': 'Add one to ' + name, onclick: function () { bump(o, i, 1); } });
+          list.appendChild(el('li', { className: 'poll-row' }, [
+            el('span', { className: 'poll-t', text: name, 'aria-hidden': 'true' }), said,
+            el('div', { className: 'poll-track', 'aria-hidden': 'true' }, [bar]),
+            n,
+            el('div', { className: 'poll-btns' }, [minus, plus])
+          ]));
+          rows.push({ o: o, name: name, bar: bar, n: n, said: said, minus: minus, plus: plus });
+        });
+        refresh();
+      }
+      function render() { renderRows(); renderEdit(); }
+
+      // editor: the question, each option's label, add/remove, a preset
+      var qIn = el('input', { type: 'text', id: ctx.id + '-pq', className: 'poll-qin', maxlength: String(Core.MAX_POLL_Q), placeholder: 'A statement, like: Homework should be optional.' });
+      qIn.addEventListener('input', function () { d.q = qIn.value.slice(0, Core.MAX_POLL_Q); ctx.save(); refresh(); });
+      var optsBox = el('div', { className: 'w-link-body' });
+      var addBtn = el('button', { type: 'button', text: 'Add option', onclick: function () {
+        if (d.opts.length >= Core.MAX_POLL) return;
+        d.opts.push({ t: 'Option ' + (d.opts.length + 1), n: 0 }); ctx.save(); render();
+      } });
+      function renderEdit() {
+        optsBox.textContent = '';
+        d.opts.forEach(function (o, i) {
+          var inp = el('input', { type: 'text', id: ctx.id + '-po' + i, maxlength: String(Core.MAX_POLL_OPT), 'aria-label': 'Option ' + (i + 1) + ' label' });
+          inp.value = o.t;
+          inp.addEventListener('change', function () {
+            o.t = inp.value.trim().slice(0, Core.MAX_POLL_OPT) || 'Option ' + (i + 1);
+            inp.value = o.t; rm.setAttribute('aria-label', 'Remove option ' + o.t);
+            ctx.save(); renderRows();                  // the editor stays, so the focus does too
+          });
+          var rm = el('button', { type: 'button', text: '×', 'aria-label': 'Remove option ' + optLabel(o, i), disabled: d.opts.length <= Core.MIN_POLL, onclick: function () {
+            if (d.opts.length <= Core.MIN_POLL) return;
+            d.opts.splice(i, 1); ctx.save(); render();
+          } });
+          optsBox.appendChild(el('span', { className: 'poll-opt' }, [inp, rm]));
+        });
+        addBtn.disabled = d.opts.length >= Core.MAX_POLL;
+      }
+      var presetSel = el('select', { id: ctx.id + '-pp' }, [el('option', { value: '', text: 'Choose…' })].concat(
+        Core.POLL_PRESETS.map(function (p) { return el('option', { value: p.id, text: p.title }); })));
+      var useBtn = el('button', { type: 'button', text: 'Use', 'aria-label': 'Use preset', onclick: function () {
+        var opts = Core.pollPreset(presetSel.value);
+        if (!opts) return;
+        d.opts = opts; presetSel.value = ''; ctx.save(); render();
+        status.textContent = 'Options replaced, counts at zero';
+      } });
+
+      ctx.body.appendChild(el('div', { className: 'poll-wrap' }, [qShow, list, total]));
+      ctx.body.appendChild(status);
+      ctx.body.appendChild(el('div', { className: 'w-foot poll-foot' }, [
+        el('button', { type: 'button', text: 'Zero counts', onclick: function () {
+          d.opts.forEach(function (o) { o.n = 0; }); ctx.save(); refresh(); status.textContent = 'Counts at zero';
+        } })
+      ]));
+      ctx.body.appendChild(el('details', { className: 'w-link poll-edit' }, [
+        el('summary', { text: 'Edit the poll' }),
+        el('div', { className: 'w-link-body' }, [
+          el('label', { for: qIn.id, text: 'Question ' }), qIn
+        ]),
+        optsBox,
+        el('div', { className: 'w-link-body' }, [
+          addBtn,
+          el('label', { for: presetSel.id, text: 'Start from ' }), presetSel, useBtn
+        ])
+      ]));
+      qIn.value = d.q;
+      render();
+      return {
+        snap: function () {
+          var r = Core.pollShares(d.opts);
+          return { counts: d.opts.map(function (o) { return o.n; }), total: r.total, pcts: r.shares.map(function (s) { return s.pct; }) };
+        }
+      };
+    }
+  };
+
+  /* A coin flip (G07): Math.random() < 0.5, as the dice roll. The side is
+     decided and saved before the coin turns; with reduced motion it shows at
+     once, otherwise after a 500 ms spin. No phone command (the spec's call). */
+  TYPES.coin = {
+    title: 'Coin flip', icon: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'],
+    build: function (ctx) {
+      var d = ctx.data;
+      function reduced() { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+      function word(side) { return side === 'tails' ? 'Tails' : 'Heads'; }
+      var mark = el('span', { className: 'coin-mark', 'aria-hidden': 'true' });
+      var face = el('span', { className: 'coin-word', 'aria-hidden': 'true' });
+      var coin = el('div', { className: 'coin', role: 'img' }, [mark, face]);
+      var tallyLine = el('p', { className: 'coin-tally' });
+      var status = el('span', { className: 'sr-only', 'aria-live': 'polite' });
+      var timer = 0;
+      function render() {
+        coin.classList.toggle('tails', d.side === 'tails');
+        mark.textContent = d.side === 'tails' ? 'T' : 'H';
+        face.textContent = word(d.side);
+        coin.setAttribute('aria-label', 'Coin showing ' + word(d.side));
+        tallyLine.textContent = 'Heads ' + d.heads + ' · Tails ' + d.tails;
+      }
+      function land() {
+        timer = 0;
+        coin.classList.remove('flipping');
+        flipBtn.disabled = false;
+        render();
+        status.textContent = word(d.side);
+      }
+      function flip() {
+        if (timer) return;
+        d.side = Math.random() < 0.5 ? 'heads' : 'tails';
+        if (d[d.side] < Core.MAX_TALLY) d[d.side]++;
+        ctx.save();
+        if (reduced()) { land(); return; }
+        status.textContent = '';
+        coin.classList.remove('flipping');
+        void coin.offsetWidth;                         // restart the spin
+        coin.classList.add('flipping');
+        flipBtn.disabled = true;
+        timer = setTimeout(land, 500);
+      }
+      var flipBtn = el('button', { type: 'button', className: 'primary', text: 'Flip', onclick: flip });
+      var zero = el('button', { type: 'button', className: 'coin-zero', text: 'Zero tally', onclick: function () {
+        d.heads = 0; d.tails = 0; ctx.save(); render(); status.textContent = 'Tally at zero';
+      } });
+      ctx.body.appendChild(el('div', { className: 'coin-wrap' }, [coin, tallyLine]));
+      ctx.body.appendChild(status);
+      ctx.body.appendChild(el('div', { className: 'w-foot coin-foot' }, [flipBtn, zero]));
+      render();                                        // a board opening says nothing
+      return { snap: function () { return { side: d.side, heads: d.heads, tails: d.tails }; } };
+    }
+  };
+
+  /* Days until (G07): a label, a typed date and the whole days left, counted
+     from the teacher's local date (SchoolDay.localISO, never UTC). When 032's
+     calendar is saved on this device, a second line counts the school days
+     before the date (Core.countSchoolDays over SchoolDay.isSchoolDay, today
+     counted, the day itself not). The tick redraws only when the date changes. */
+  TYPES.until = {
+    title: 'Days until', icon: ['M4 6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z', 'M4 10h16', 'M8 3v4', 'M16 3v4', 'M10 15h4'],
+    build: function (ctx) {
+      var d = ctx.data;
+      var labelShow = el('div', { className: 'until-label' });
+      var big = el('div', { className: 'until-num' });
+      var words = el('div', { className: 'until-words' });
+      var school = el('p', { className: 'until-school', hidden: true });
+      var shownFor = '';
+      var last = { days: null, school: null };
+      function render(force) {
+        var today = window.SchoolDay ? SchoolDay.localISO(new Date()) : '';
+        if (!force && today === shownFor) return;
+        shownFor = today;
+        var n = d.date ? Core.daysBetween(today, d.date) : null;
+        var w = Core.untilWords(n);
+        labelShow.textContent = d.label;
+        labelShow.hidden = !d.label;
+        big.textContent = w.big;
+        big.classList.toggle('word', !/^\d+$/.test(w.big));   // Today, Tomorrow, a dash: a word, drawn smaller
+        words.textContent = w.words;
+        words.hidden = !w.words;
+        var cal = window.SchoolDay ? SchoolDay.read(localStorage) : null;
+        var sc = cal && n !== null && n > 0 ? Core.countSchoolDays(today, d.date, function (iso) { return SchoolDay.isSchoolDay(cal, iso); }) : null;
+        school.textContent = sc === null ? '' : sc + (sc === 1 ? ' school day' : ' school days');
+        school.hidden = sc === null;
+        last = { days: n, school: sc };
+      }
+      var labelIn = el('input', { type: 'text', id: ctx.id + '-ul', maxlength: String(Core.MAX_UNTIL_LABEL), 'aria-label': 'What it counts to' });
+      labelIn.value = d.label;
+      labelIn.addEventListener('input', function () { d.label = labelIn.value.slice(0, Core.MAX_UNTIL_LABEL); ctx.save(); render(true); });
+      var dateIn = el('input', { type: 'date', id: ctx.id + '-ud', 'aria-label': 'Date' });
+      dateIn.value = d.date;
+      dateIn.addEventListener('change', function () {
+        d.date = Core.isIsoDate(dateIn.value) ? dateIn.value : '';
+        ctx.save(); render(true);
+      });
+      ctx.body.appendChild(el('div', { className: 'until-wrap' }, [labelShow, big, words, school]));
+      ctx.body.appendChild(el('div', { className: 'w-foot until-foot' }, [labelIn, dateIn]));
+      render(true);
+      return {
+        tick: function () { render(false); },
+        snap: function () { return { label: d.label, date: d.date, days: last.days, school: last.school }; }
       };
     }
   };
@@ -2693,6 +3151,15 @@
     state.current = target.id; saveNow(); renderBoard();
     showToast(at.current.label + ': showing “' + target.name + '”.', false);
   }
+  /* Opened from 010's "Open Class Screen" (G13): ?period=<bell period id> shows the screen
+     linked to that period. An id no screen is linked to leaves the board as it was, and the
+     id is never stored; only the resulting screen choice is stored, as if the teacher had picked it. */
+  (function () {
+    var id = '';
+    try { id = new URLSearchParams(location.search).get('period') || ''; } catch (e) { /* no URL */ }
+    var target = Core.screenForPeriod(state, id);
+    if (target && target.id !== state.current) { state.current = target.id; saveNow(); }
+  })();
   setInterval(checkBell, 5000);
   window.addEventListener('storage', function (e) { if (e.key === BELL_KEY) { renderScreenBar(); checkBell(); } });
 

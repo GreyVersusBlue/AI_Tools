@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Moon Phases &amp; Eclipses</title>
+<meta name="description" content="Drag the Moon round Earth on the projector and watch a top-down space view and the Moon as seen from Earth change together, with the phase, the lit percent, rise and set times, a tilt toggle that shows why eclipses are rare, presets and a printable observation sheet.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/102-moon-phases.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/102-moon-phases.html">
+<meta property="og:title" content="Moon Phases &amp; Eclipses — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Drag the Moon round Earth on the projector and watch a top-down space view and the Moon as seen from Earth change together, with the phase, the lit percent, rise and set times, a tilt toggle that shows why eclipses are rare, presets and a printable observation sheet.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Moon Phases &amp; Eclipses — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Drag the Moon round Earth on the projector and watch a top-down space view and the Moon as seen from Earth change together, with the phase, the lit percent, rise and set times, a tilt toggle that shows why eclipses are rare, presets and a printable observation sheet.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%231f3a5f' stroke-width='2.5'/%3E%3Cpath d='M16 6a10 10 0 0 1 0 20z' fill='%231f3a5f'/%3E%3C/svg%3E">
+<!-- 102 Moon Phases & Eclipses (improvement list S02, AI-125, 2026-12-04). The second tool
+     page on the simulation kit (_shared/sim-kit.js; its header is the reference), copied from
+     Tools/sim-kit/test/fixture-pendulum.html and 095 Cycle Stepper.
+
+     The arithmetic is Tools/moon-phases/mp-model.js (MoonModel), pure, held by
+     Tools/moon-phases/test/mp-model.test.mjs: the lit fraction, the phase names, the day of the
+     cycle, rise and set, the Moon's height above the Earth-Sun plane and the eclipse limits.
+     This page draws one 900 by 600 SVG: the space view seen from above the North Pole (the Sun
+     far off to the left, Earth, the Moon on its orbit), the Moon as seen from Earth, and the
+     orbit seen from the side.
+
+     Kit pieces used: drag (the Moon is a role="slider" of its angle: the kit's x-only drag
+     gives the slider role, and the angle is read from the pointer itself, because the kit's
+     drags are straight lines), controls, readouts, announcer (presets, steps, pauses, and an
+     eclipse that time passing reaches, never per frame), loop (Let time pass: a day per second
+     at 1x), predict (three questions), mountStage, snapshot (a PNG: the kit has no .svg
+     download), state (?sim= carries the angle, the node, the tilt and the observer; NOTHING IS
+     STORED ON THIS DEVICE), observationSheet and mountPrint (the observation sheet with eight
+     circles to shade). No marker-end anywhere (SimKit's copy keeps one since AI-132; none
+     was needed).
+
+     It always opens paused; time passes only when the teacher asks for it. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<link rel="stylesheet" href="../_shared/sim-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .app-header { margin-bottom: 0.6rem; }
+  .sim-stage { background: var(--card); }
+
+  /* the space view */
+  #svg text { font-size: 19px; fill: var(--ink); }
+  #svg .mp-small { font-size: 18px; }
+  .mp-ray { stroke: #d39b12; stroke-width: 3; fill: none; }
+  .mp-ray-head { fill: #d39b12; }
+  .mp-orbit { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+  .mp-orbit-below { stroke-dasharray: 9 8; }
+  .mp-node { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 3 9; stroke-linecap: round; }
+  #svg .mp-node-label { fill: var(--accent); font-weight: 600; }
+  .mp-dir { fill: var(--ink); }
+  #svg .mp-halo { paint-order: stroke; stroke: var(--card); stroke-width: 6px; stroke-linejoin: round; }
+  [data-sim-control^="go"] { display: inline-block; margin: 0 0.3rem 0.3rem 0; }
+  .mp-body-dark { fill: #2b3140; stroke: var(--ink); stroke-width: 2; }
+  .mp-body-lit { fill: #f6efc9; }
+  .mp-earth-lit { fill: #8fc3f0; }
+  .mp-hit { fill: transparent; }
+  #moon { cursor: grab; }
+  #moon:focus { outline: none; }
+  #moon:focus-visible .mp-ring { stroke: var(--accent); stroke-width: 4; }
+  .mp-ring { fill: none; stroke: transparent; stroke-width: 4; }
+
+  /* the sky view and the side view: a night sky, the same in either theme */
+  .mp-sky { fill: #0e1a33; }
+  #svg .mp-sky-text { fill: #ffffff; }
+  .mp-moon-dark { fill: #3c4352; }
+  .mp-moon-lit { fill: #f6efc9; }
+  .mp-moon-red { fill: #b4552f; }
+  .mp-moon-eclipse { fill: #05070d; }
+  .mp-sun { fill: #ffd34d; }
+  .mp-corona { fill: #fff6c8; opacity: 0.55; }
+  .mp-plane { stroke: #9fb3d9; stroke-width: 2; stroke-dasharray: 8 6; }
+  .mp-side-orbit { fill: none; stroke: #ffffff; stroke-width: 2; }
+  .mp-side-earth { fill: #8fc3f0; }
+  .mp-side-moon { fill: #f6efc9; stroke: #0e1a33; stroke-width: 2; }
+  .mp-shadow { fill: #000000; opacity: 0.7; }
+
+  .sim-stage { width: min(100%, max(480px, calc((100vh - 12.5rem) * 1.5))); }
+  #panel [data-sim-readout="eclipse"] > dd, #panel [data-sim-readout="up"] > dd, #panel [data-sim-readout="height"] > dd { flex-basis: 100%; font-size: 1.1rem; white-space: normal; }
+
+  /* the eight circles on the sheet */
+  .mp-circles { margin: 0 0 0.14in; break-inside: avoid; }
+  .mp-circles ol { display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.06in 0.1in; margin: 0.06in 0 0; padding: 0; list-style: none; }
+  .mp-circles li { text-align: center; font-size: 9.5pt; }
+  .mp-circle { display: block; width: 0.72in; height: 0.72in; margin: 0 auto 0.04in; border: 2px solid #000; border-radius: 50%; }
+  .mp-namebox { display: block; min-height: 0.24in; margin-top: 0.03in; border: 1px solid #000; }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <a class="back-link" href="../index.html">&larr; Toolkit</a>
+    <h1>Moon Phases &amp; Eclipses</h1>
+    <p class="sub">Drag the Moon round Earth; the view from Earth changes with it.</p>
+  </div>
+</header>
+<main>
+  <div class="toolbar sim-toolbar" id="bar">
+    <label for="preset">Start from</label>
+    <select id="preset">
+      <option value="">A setup…</option>
+      <option value="first">First quarter</option>
+      <option value="new">New moon</option>
+      <option value="full">Full moon</option>
+      <option value="third">Third quarter</option>
+      <option value="solar">Solar eclipse</option>
+      <option value="lunar">Lunar eclipse</option>
+      <option value="tilt">No eclipse: the tilt is why</option>
+      <option value="flat">If the orbit were flat</option>
+    </select>
+    <button type="button" class="sim-btn" id="play">Play</button>
+    <button type="button" class="sim-btn" id="step">Step a day</button>
+    <button type="button" class="sim-btn" id="slower" aria-label="Slower">&minus;</button>
+    <output class="sim-speed" id="speed" aria-label="Speed">1x</output>
+    <button type="button" class="sim-btn" id="faster" aria-label="Faster">+</button>
+    <button type="button" class="sim-btn" id="ask">Predict</button>
+    <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="share">Share</button>
+    <button type="button" class="sim-btn" id="full">Fullscreen</button>
+    <button type="button" class="sim-btn" id="preview">Preview pages</button>
+    <button type="button" class="sim-btn" id="print">Print observation sheet</button>
+  </div>
+  <p class="share-note" id="shareNote" hidden></p>
+  <div id="simApp" class="sim-app">
+    <div id="stage" class="sim-stage paper-sheet">
+      <!-- role="group", not "img": the Moon takes focus (axe: nested-interactive). -->
+      <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="The Sun's light, Earth and the Moon seen from above, the Moon as seen from Earth, and the orbit seen from the side">
+        <g id="space"></g>
+        <g id="moon"></g>
+        <g id="sky"></g>
+        <g id="side"></g>
+      </svg>
+    </div>
+    <div id="panel" class="sim-side"></div>
+  </div>
+</main>
+<div id="printArea" class="pk-paper"></div>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
+<script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/sim-kit.js"></script>
+<script src="moon-phases/mp-model.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var M = MoonModel;
+  var NS = 'http://www.w3.org/2000/svg';
+  var RAD = Math.PI / 180;
+  var DAYS_PER_SECOND = 1;            // Let time pass: one day per second of loop time at 1x
+  var svg = $('svg'), spaceG = $('space'), moonG = $('moon'), skyG = $('sky'), sideG = $('side'), panelEl = $('panel');
+
+  /* the geometry of the picture */
+  var EARTH = { x: 330, y: 285 }, ORBIT_R = 170, EARTH_R = 34, MOON_R = 20;
+  var SKY = { x: 735, y: 178, r: 100 };
+  var SIDE = { x: 735, y: 468, r: 118, lift: 4 };   // the side view draws heights 4 times bigger
+
+  /* the setup (what a link carries) */
+  var state = { e: 90, nu: 90, tilted: true, south: false };
+
+  function el(name, attrs, parent, text) {
+    var n = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+  function f(v) { return (Math.round(v * 10) / 10).toString(); }
+  /* where the Moon is at angle a: the Sun is to the left, e grows counter-clockwise */
+  function onOrbit(a, r) {
+    return { x: EARTH.x - r * Math.cos(a * RAD), y: EARTH.y + r * Math.sin(a * RAD) };
+  }
+  /* A body lit from the left: its dark disc, then its left half lit. */
+  function litBody(parent, x, y, r, litClass) {
+    el('circle', { cx: f(x), cy: f(y), r: r, 'class': 'mp-body-dark' }, parent);
+    el('path', { d: 'M' + f(x) + ' ' + f(y - r) + ' A' + r + ' ' + r + ' 0 0 0 ' + f(x) + ' ' + f(y + r) + 'Z', 'class': litClass }, parent);
+  }
+  function arrowHead(parent, tip, dir, size, cls) {
+    var bx = tip.x - dir.x * size, by = tip.y - dir.y * size;
+    el('path', { d: 'M' + f(tip.x) + ' ' + f(tip.y) + ' L' + f(bx - dir.y * size * 0.6) + ' ' + f(by + dir.x * size * 0.6) +
+      ' L' + f(bx + dir.y * size * 0.6) + ' ' + f(by - dir.x * size * 0.6) + 'Z', 'class': cls }, parent);
+  }
+  function wordsDeg(v) { var a = Math.abs(v); return (a === 1 ? '1 degree' : a.toFixed(a % 1 ? 1 : 0) + ' degrees'); }
+
+  /* ── the parts of the picture that do not move ── */
+  (function still() {
+    [135, 210, 285, 360, 435].forEach(function (y) {
+      el('path', { d: 'M18 ' + y + ' L100 ' + y, 'class': 'mp-ray' }, spaceG);
+      arrowHead(spaceG, { x: 114, y: y }, { x: 1, y: 0 }, 14, 'mp-ray-head');
+    });
+    el('text', { x: 16, y: 34 }, spaceG, 'Sunlight');
+    el('text', { x: 16, y: 58, 'class': 'mp-small' }, spaceG, 'from the far-off Sun');
+    el('text', { x: 16, y: 556, 'class': 'mp-small' }, spaceG, 'The Moon is always half lit; how much of that half we see changes.');
+    el('text', { x: 16, y: 584, 'class': 'mp-small' }, spaceG, 'Not to scale: the Moon is about 30 Earth-widths away.');
+    el('rect', { x: 588, y: 14, width: 296, height: 316, rx: 12, 'class': 'mp-sky' }, skyG);
+    el('rect', { x: 588, y: 342, width: 296, height: 244, rx: 12, 'class': 'mp-sky' }, sideG);
+  })();
+  var spaceLive = el('g', {}, spaceG);
+  var skyLive = el('g', {}, skyG);
+  var sideLive = el('g', {}, sideG);
+
+  /* the Moon, the handle */
+  el('circle', { cx: 0, cy: 0, r: 34, 'class': 'mp-hit' }, moonG);
+  el('circle', { cx: 0, cy: 0, r: MOON_R + 7, 'class': 'mp-ring' }, moonG);
+  litBody(moonG, 0, 0, MOON_R, 'mp-body-lit');
+
+  /* ── the whole picture from the state ── */
+  function draw() {
+    var e = state.e, nu = state.nu, tilted = state.tilted;
+    var ecl = M.eclipse(e, nu, tilted);
+
+    /* space view */
+    clear(spaceLive);
+    if (tilted) {
+      /* the half of the orbit above the plane (e from nu to nu + 180) solid, the other half dashed */
+      var a0 = onOrbit(nu, ORBIT_R), a1 = onOrbit(nu + 180, ORBIT_R);
+      /* from nu round to nu + 180 counter-clockwise on screen is sweep 0 */
+      el('path', { d: 'M' + f(a0.x) + ' ' + f(a0.y) + ' A' + ORBIT_R + ' ' + ORBIT_R + ' 0 0 0 ' + f(a1.x) + ' ' + f(a1.y), 'class': 'mp-orbit', 'data-orbit': 'above' }, spaceLive);
+      el('path', { d: 'M' + f(a1.x) + ' ' + f(a1.y) + ' A' + ORBIT_R + ' ' + ORBIT_R + ' 0 0 0 ' + f(a0.x) + ' ' + f(a0.y), 'class': 'mp-orbit mp-orbit-below', 'data-orbit': 'below' }, spaceLive);
+      var n0 = onOrbit(nu, ORBIT_R + 18), n1 = onOrbit(nu + 180, ORBIT_R + 18);
+      el('line', { x1: f(n0.x), y1: f(n0.y), x2: f(n1.x), y2: f(n1.y), 'class': 'mp-node', id: 'nodeLine' }, spaceLive);
+      [nu, nu + 180].forEach(function (a) {
+        var p = onOrbit(a, ORBIT_R + 38);
+        el('text', { x: f(p.x), y: f(p.y), 'text-anchor': 'middle', 'dominant-baseline': 'central', 'class': 'mp-node-label mp-small mp-halo' }, spaceLive, 'node');
+      });
+      el('path', { d: 'M380 26 L412 26', 'class': 'mp-orbit' }, spaceLive);
+      el('text', { x: 420, y: 32, 'class': 'mp-small' }, spaceLive, 'orbit above');
+      el('path', { d: 'M380 52 L412 52', 'class': 'mp-orbit mp-orbit-below' }, spaceLive);
+      el('text', { x: 420, y: 58, 'class': 'mp-small' }, spaceLive, 'orbit below');
+      el('text', { x: 380, y: 84, 'class': 'mp-small mp-halo' }, spaceLive, 'the Earth-Sun plane');
+    } else {
+      el('circle', { cx: EARTH.x, cy: EARTH.y, r: ORBIT_R, 'class': 'mp-orbit', 'data-orbit': 'flat' }, spaceLive);
+      el('text', { x: 16, y: 500, 'class': 'mp-small' }, spaceLive, 'A flat orbit in the Earth-Sun plane:');
+      el('text', { x: 16, y: 524, 'class': 'mp-small' }, spaceLive, 'this is not the real Moon.');
+    }
+    /* which way the Moon goes: an arrowhead on the orbit at 225 degrees, pointing counter-clockwise */
+    var dirAt = 225, tip = onOrbit(dirAt, ORBIT_R);
+    arrowHead(spaceLive, tip, { x: Math.sin(dirAt * RAD), y: Math.cos(dirAt * RAD) }, 14, 'mp-dir');
+    litBody(spaceLive, EARTH.x, EARTH.y, EARTH_R, 'mp-earth-lit');
+    el('text', { x: EARTH.x, y: EARTH.y + EARTH_R + 24, 'text-anchor': 'middle', 'class': 'mp-halo' }, spaceLive, 'Earth');
+    var lp = onOrbit(e + 14, ORBIT_R - 44);
+    el('text', { x: f(lp.x), y: f(lp.y), 'text-anchor': 'middle', 'dominant-baseline': 'central', id: 'moonLabel', 'class': 'mp-halo' }, spaceLive, 'Moon');
+
+    var mp = onOrbit(e, ORBIT_R);
+    moonG.setAttribute('transform', 'translate(' + f(mp.x) + ' ' + f(mp.y) + ')');
+
+    /* sky view: what the Moon looks like from Earth */
+    clear(skyLive);
+    el('text', { x: SKY.x, y: 44, 'text-anchor': 'middle', 'class': 'mp-sky-text' }, skyLive, 'Seen from Earth');
+    el('text', { x: SKY.x, y: 68, 'text-anchor': 'middle', 'class': 'mp-sky-text mp-small' }, skyLive,
+      state.south ? '(Southern Hemisphere)' : '(Northern Hemisphere)');
+    var disc = el('g', { transform: 'translate(' + SKY.x + ' ' + (SKY.y + 10) + ')', id: 'skyDisc' }, skyLive);
+    if (ecl.kind === 'solar') {
+      el('circle', { cx: 0, cy: 0, r: SKY.r * 0.78 + 22, 'class': 'mp-corona' }, disc);
+      el('circle', { cx: 0, cy: 0, r: SKY.r * 0.78 + 6, 'class': 'mp-sun' }, disc);
+    }
+    var r = ecl.kind === 'solar' ? SKY.r * 0.78 + 7 : SKY.r;
+    el('circle', { cx: 0, cy: 0, r: f(r), 'class': ecl.kind === 'solar' ? 'mp-moon-eclipse' : 'mp-moon-dark' }, disc);
+    var lit = M.litPath(e, r);
+    var shape = el('path', { d: lit.d, 'class': ecl.kind === 'lunar' ? 'mp-moon-red' : 'mp-moon-lit', id: 'litShape', 'data-rx': lit.rx }, disc);
+    if (!M.litOnRight(e, state.south)) shape.setAttribute('transform', 'scale(-1 1)');
+    el('text', { x: SKY.x, y: 314, 'text-anchor': 'middle', 'class': 'mp-sky-text', id: 'skyName' }, skyLive,
+      ecl.kind === 'solar' ? 'Solar eclipse' : ecl.kind === 'lunar' ? 'Lunar eclipse' : M.phaseName(e));
+
+    /* side view: the orbit seen edge-on, heights drawn 4 times bigger */
+    clear(sideLive);
+    el('text', { x: SIDE.x, y: 370, 'text-anchor': 'middle', 'class': 'mp-sky-text' }, sideLive, 'Seen from the side');
+    el('line', { x1: 600, y1: SIDE.y, x2: 872, y2: SIDE.y, 'class': 'mp-plane' }, sideLive);
+    el('text', { x: 600, y: 402, 'class': 'mp-sky-text mp-small' }, sideLive, '◀ to the Sun');
+    if (ecl.kind === 'lunar') el('rect', { x: SIDE.x, y: SIDE.y - 9, width: 140, height: 18, 'class': 'mp-shadow', id: 'earthShadow' }, sideLive);
+    var pts = [];
+    for (var a = 0; a <= 360; a += 6) pts.push(sidePoint(a));
+    el('path', { d: 'M' + pts.map(function (p) { return f(p.x) + ' ' + f(p.y); }).join(' L'), 'class': 'mp-side-orbit' }, sideLive);
+    el('circle', { cx: SIDE.x, cy: SIDE.y, r: 10, 'class': 'mp-side-earth' }, sideLive);
+    var sm = sidePoint(e);
+    el('circle', { cx: f(sm.x), cy: f(sm.y), r: 8, 'class': 'mp-side-moon', id: 'sideMoon' }, sideLive);
+    el('text', { x: SIDE.x, y: 552, 'text-anchor': 'middle', 'class': 'mp-sky-text mp-small' }, sideLive, 'Heights drawn 4 times bigger');
+    el('text', { x: SIDE.x, y: 576, 'text-anchor': 'middle', 'class': 'mp-sky-text mp-small' }, sideLive, 'Dashed: the Earth-Sun plane');
+
+    readouts(ecl);
+    handle.setPosition({ x: Math.round(M.wrap360(e)) % 360, y: 0 });
+  }
+  function sidePoint(a) {
+    var h = M.height(a, state.nu, state.tilted) * RAD;   // radians; sin is near enough to h at 5 degrees
+    return { x: SIDE.x - SIDE.r * Math.cos(a * RAD), y: SIDE.y - SIDE.r * Math.sin(h) * SIDE.lift };
+  }
+
+  /* ── the words ── */
+  function eclipseWords(ecl) {
+    var h = ecl.height;
+    if (ecl.kind === 'solar' && !state.tilted) return 'Solar eclipse: with a flat orbit the Moon would block the Sun at every new moon. The real orbit is tilted, so this does not happen every month: eclipses come only a few times a year.';
+    if (ecl.kind === 'lunar' && !state.tilted) return 'Lunar eclipse: with a flat orbit the Moon would pass through Earth’s shadow at every full moon. The real orbit is tilted, so this does not happen every month: eclipses come only a few times a year.';
+    if (ecl.kind === 'solar') return 'Solar eclipse: the Moon is between the Sun and Earth, and near a node, so its shadow falls on Earth.';
+    if (ecl.kind === 'lunar') return 'Lunar eclipse: Earth is between the Sun and the Moon, and the Moon is near a node, so it passes through Earth’s shadow.';
+    if (ecl.at === 'new') return 'No eclipse: the Moon passes ' + wordsDeg(h) + (h > 0 ? ' above' : ' below') + ' the Sun as seen from Earth.';
+    if (ecl.at === 'full') return 'No eclipse: the Moon passes ' + wordsDeg(h) + (h > 0 ? ' above' : ' below') + ' the centre of Earth’s shadow, so it misses the shadow.';
+    return 'No eclipse: an eclipse can happen only at a new moon or a full moon.';
+  }
+  function heightWords(h) {
+    if (!state.tilted) return '0 degrees (a flat orbit)';
+    if (Math.abs(h) < 0.05) return '0 degrees (on the plane)';
+    return Math.abs(h).toFixed(1) + (h > 0 ? ' degrees above' : ' degrees below');
+  }
+  function upWords(e) {
+    return 'Moon is up from about ' + M.clockOf(M.moonrise(e)) + ' to ' + M.clockOf(M.moonset(e));
+  }
+
+  /* ── the side column ── */
+  var live = window.live = SimKit.announcer(document.body);
+
+  var outs = window.outs = SimKit.readouts(panelEl, [
+    { id: 'phase', label: 'Phase' },
+    { id: 'lit', label: 'Lit part we see', format: function (v) { return Math.round(v * 100) + '%'; } },
+    { id: 'deg', label: 'Orbit angle from the Sun', format: function (v) { return Math.round(v) + '°'; } },
+    { id: 'day', label: 'Day of the cycle', format: function (v) { return v.toFixed(1); } },
+    { id: 'up', label: 'Rise and set' },
+    { id: 'height', label: 'Angle above or below the Earth-Sun plane' },
+    { id: 'eclipse', label: 'Eclipse' }
+  ]);
+  var panel = window.panel = SimKit.controls(panelEl, [
+    { type: 'slider', id: 'e', label: 'Moon position (degrees round its orbit from the Sun)', min: 0, max: 359, step: 1, value: state.e, unit: '°',
+      ticks: [0, 90, 180, 270], hint: 'Or drag the Moon. 0 is new, 90 first quarter, 180 full, 270 third quarter.' },
+    { type: 'choice', id: 'tilt', label: 'Tilt of the Moon’s orbit', value: 'real',
+      options: [{ value: 'real', label: 'Real (5°)' }, { value: 'none', label: 'None' }] },
+    { type: 'slider', id: 'nu', label: 'Node line: where the orbit crosses the Earth-Sun plane (degrees from the Sun)', min: 0, max: 180, step: 1, value: state.nu, unit: '°',
+      ticks: [0, 90, 180] },
+    { type: 'toggle', id: 'time', label: 'Let time pass (moon and node together)', value: false, hint: 'A day each second at 1x.' },
+    { type: 'choice', id: 'obs', label: 'Observer', value: 'north',
+      options: [{ value: 'north', label: 'Northern Hemisphere' }, { value: 'south', label: 'Southern Hemisphere' }] },
+    { type: 'group', legend: 'Jump to', controls: [
+      { type: 'button', id: 'goNew', label: 'New Moon', onClick: function () { moveTo(0); } },
+      { type: 'button', id: 'goFirst', label: 'First Quarter', onClick: function () { moveTo(90); } },
+      { type: 'button', id: 'goFull', label: 'Full Moon', onClick: function () { moveTo(180); } },
+      { type: 'button', id: 'goThird', label: 'Third Quarter', onClick: function () { moveTo(270); } },
+      { type: 'button', id: 'goEclipse', label: 'Next eclipse chance', hint: 'Puts a node on the Sun’s line and goes to the next new or full moon.',
+        onClick: function () { loop.pause('user'); apply(setup({ e: M.nextSyzygy(state.e), nu: 0 })); live.announce(describe()); } }
+    ] }
+  ], { legend: 'The Moon' });
+
+  function readouts(ecl) {
+    var e = state.e;
+    outs.setText('phase', M.phaseName(e));
+    outs.set('lit', M.litFraction(e));
+    outs.set('deg', M.wrap360(e));
+    outs.set('day', M.dayOfCycle(e));
+    outs.setText('up', upWords(e));
+    outs.setText('height', heightWords(ecl.height));
+    outs.setText('eclipse', eclipseWords(ecl));
+  }
+
+  /* ── changing the setup ── */
+  var lastKind = 'none';
+  function apply(next, how) {
+    state.e = M.wrap360(next.e);
+    state.nu = Math.max(0, Math.min(180, next.nu));
+    state.tilted = !!next.tilted;
+    state.south = !!next.south;
+    panel.setValues({ e: Math.round(state.e) % 360, nu: Math.round(state.nu), tilt: state.tilted ? 'real' : 'none', obs: state.south ? 'south' : 'north' }, { silent: true });
+    panel.disable('nu', !state.tilted, 'A flat orbit has no node.');
+    draw();
+    lastKind = M.eclipse(state.e, state.nu, state.tilted).kind;
+    if (how) live.announce(how);
+  }
+  function setup(changes) { return Object.assign({ e: state.e, nu: state.nu, tilted: state.tilted, south: state.south }, changes); }
+  function describe() {
+    var ecl = M.eclipse(state.e, state.nu, state.tilted);
+    return M.phaseName(state.e) + ', ' + Math.round(M.litFraction(state.e) * 100) + ' percent lit. ' + eclipseWords(ecl);
+  }
+  function moveTo(e, how) { loop.pause('user'); apply(setup({ e: e })); live.announce(how || describe()); }
+
+  panel.onChange(function (id, v) {
+    if (id === 'e') { loop.pause('user'); apply(setup({ e: v })); }
+    else if (id === 'nu') apply(setup({ nu: v }), 'Node line at ' + v + ' degrees. ' + eclipseWords(M.eclipse(state.e, v, state.tilted)));
+    else if (id === 'tilt') apply(setup({ tilted: v === 'real' }), v === 'real' ? 'The orbit is tilted 5 degrees. ' + eclipseWords(M.eclipse(state.e, state.nu, true))
+      : 'A flat orbit: every new moon and full moon would be an eclipse. The real orbit is tilted, so this does not happen every month.');
+    else if (id === 'obs') apply(setup({ south: v === 'south' }), v === 'south' ? 'Seen from the Southern Hemisphere.' : 'Seen from the Northern Hemisphere.');
+    else if (id === 'time') { if (v) loop.play(); else loop.pause('user'); }
+  });
+
+  /* ── the Moon, dragged round its orbit; a slider of its angle to the keyboard ── */
+  function angleFrom(ev) {
+    var m = svg.getScreenCTM();
+    if (!m || !ev || ev.clientX === undefined) return null;
+    var inv = m.inverse();
+    var x = inv.a * ev.clientX + inv.c * ev.clientY + inv.e, y = inv.b * ev.clientX + inv.d * ev.clientY + inv.f;
+    var a = Math.atan2(y - EARTH.y, -(x - EARTH.x)) / RAD;
+    return M.snap(a);
+  }
+  var handle = window.handle = SimKit.drag(moonG, {
+    axis: 'x',
+    bounds: { minX: 0, maxX: 359 },
+    label: 'Moon (degrees round its orbit from the Sun)',
+    position: function () { return { x: Math.round(M.wrap360(state.e)) % 360, y: 0 }; },
+    keyboardStep: 1, keyboardBig: 15,
+    onStart: function () { loop.pause('user'); },
+    onMove: function (p, ev) {
+      var a = angleFrom(ev);
+      if (a !== null) apply(setup({ e: a }));
+      else handle.setPosition({ x: Math.round(state.e) % 360, y: 0 });
+    },
+    onNudge: function (dx, dy, ev) {
+      loop.pause('user');
+      var k = ev.key, by = ev.shiftKey || k === 'PageUp' || k === 'PageDown' ? 15 : 1;
+      var e = Math.round(state.e);
+      if (k === 'ArrowRight' || k === 'ArrowUp' || k === 'PageUp') e += by;
+      else if (k === 'ArrowLeft' || k === 'ArrowDown' || k === 'PageDown') e -= by;
+      else if (k === 'Home') e = 0;
+      else if (k === 'End') e = 359;
+      apply(setup({ e: M.wrap360(e) }));
+    },
+    onEnd: function () { live.announce(describe()); },
+    valueText: function () { return Math.round(state.e) % 360 + ' degrees round the orbit, ' + M.phaseName(state.e); }
+  });
+
+  /* ── time passing ── */
+  var loop = window.loop = SimKit.loop({
+    dt: 1 / 24,
+    step: function (dt) {
+      var n = M.advance(state, dt * DAYS_PER_SECOND);
+      state.e = n.e; state.nu = n.nu;
+    },
+    draw: function () {
+      if (!loop) return;
+      panel.setValues({ e: Math.round(state.e) % 360, nu: Math.round(state.nu) }, { silent: true });
+      draw();
+      var kind = M.eclipse(state.e, state.nu, state.tilted).kind;
+      if (kind !== lastKind) {
+        if (kind !== 'none') live.announce(kind === 'solar' ? 'Solar eclipse.' : 'Lunar eclipse.');
+        lastKind = kind;
+      }
+    }
+  });
+
+  /* ── the wiring the kit leaves to the page ── */
+  var playBtn = $('play'), speedOut = $('speed');
+  function showSpeed() { speedOut.textContent = loop.speed + 'x'; }
+  loop.on('play', function () {
+    playBtn.textContent = 'Pause';
+    panel.set('time', true, { silent: true });
+    live.announce('Time passing: ' + (loop.speed === 1 ? 'a day every second.' : loop.speed > 1 ? loop.speed + ' days every second.' : 'a day every ' + (1 / loop.speed) + ' seconds.'));
+  });
+  loop.on('pause', function (reason) {
+    playBtn.textContent = 'Play';
+    panel.set('time', false, { silent: true });
+    if (reason === 'hidden') live.announce(loop.hiddenNote);
+    else if (reason === 'user') live.announce('Paused. ' + describe());
+  });
+  loop.on('speed', function () { showSpeed(); live.announce('Speed ' + loop.speed + 'x.'); });
+  playBtn.addEventListener('click', function () { loop.toggle(); });
+  function stepDay() { loop.step(Math.round(1 / loop.dt / DAYS_PER_SECOND)); live.announce('A day later. ' + describe()); }
+  $('step').addEventListener('click', stepDay);
+  $('slower').addEventListener('click', function () { loop.slower(); });
+  $('faster').addEventListener('click', function () { loop.faster(); });
+
+  var PRESETS = {
+    first: { e: 90, nu: 90, tilted: true, say: 'First quarter.' },
+    'new': { e: 0, nu: 90, tilted: true, say: 'New moon.' },
+    full: { e: 180, nu: 90, tilted: true, say: 'Full moon.' },
+    third: { e: 270, nu: 90, tilted: true, say: 'Third quarter.' },
+    solar: { e: 0, nu: 5, tilted: true, say: 'Solar eclipse setup.' },
+    lunar: { e: 180, nu: 170, tilted: true, say: 'Lunar eclipse setup.' },
+    tilt: { e: 0, nu: 90, tilted: true, say: 'New moon, with the node line at right angles to the Sun’s line.' },
+    flat: { e: 0, nu: 90, tilted: false, say: 'If the orbit were flat, every new moon and full moon would be an eclipse. The real orbit is tilted, so this does not happen every month: eclipses come only a few times a year.' }
+  };
+  function preset(id) {
+    var p = PRESETS[id];
+    if (!p) return;
+    loop.pause('user');
+    apply(setup({ e: p.e, nu: p.nu, tilted: p.tilted }));
+    live.announce(p.say + ' ' + (id === 'flat' ? '' : describe()));
+  }
+  $('preset').addEventListener('change', function () { preset(this.value); this.value = ''; });
+
+  /* ── the prediction ── */
+  var gate = window.gate = SimKit.predict(panelEl, {
+    prompts: [
+      { id: 'side', question: 'The Moon is at the first-quarter position. Which side of the Moon will look lit from Earth (Northern Hemisphere)?',
+        choices: [{ id: 'right', label: 'Right' }, { id: 'left', label: 'Left' }, { id: 'all', label: 'All' }, { id: 'none', label: 'None' }],
+        answer: 'right',
+        explain: 'The lit half always faces the Sun. At first quarter the Moon is high in the south at sunset, with the Sun just set in the west, on your right, so we see the right half lit.' },
+      { id: 'rise', question: 'Which phase rises at about sunset?',
+        choices: [{ id: 'new', label: 'New' }, { id: 'first', label: 'First quarter' }, { id: 'full', label: 'Full' }, { id: 'third', label: 'Third quarter' }],
+        answer: 'full',
+        explain: 'A full moon is on the opposite side of Earth from the Sun, so it rises in the east at about the time the Sun sets in the west, and sets at about sunrise.' },
+      { id: 'eclipse', question: 'The Moon passes between the Sun and Earth every month, at new moon. Is there a solar eclipse every month?',
+        choices: [{ id: 'yes', label: 'Yes, every month' }, { id: 'no', label: 'No, never' }, { id: 'some', label: 'Only in some months' }],
+        answer: 'some',
+        explain: 'The Moon’s orbit is tilted about 5 degrees, so most months the new moon passes above or below the Sun as seen from Earth. A solar eclipse happens only when a new moon comes near a node, where the orbit crosses the Earth-Sun plane. On screen now the nodes are a quarter-turn from the Sun, so this new moon passes about 5 degrees below the Sun: no eclipse this month.' }
+    ],
+    hide: [skyG, sideG, outs.el],
+    loop: loop,
+    announcer: live,
+    onShow: function (prompt) {
+      if (prompt.id === 'side') apply(setup({ e: 90, south: false }));
+      else if (prompt.id === 'eclipse') apply(setup({ e: 0, nu: 90, tilted: true }));
+    },
+    onReveal: function (res) {
+      if (res.prompt === 'rise') apply(setup({ e: 180 }));
+    }
+  });
+  panelEl.insertBefore(gate.el, panel.el);
+  function ask() { if (gate.open === null || gate.revealed) gate.next(); }
+  $('ask').addEventListener('click', ask);
+
+  /* ── snapshot: a PNG of the picture, the readouts as its caption ── */
+  $('shot').addEventListener('click', function () {
+    var name = 'moon-' + M.phaseName(state.e).toLowerCase().replace(/\s+/g, '-') + '-' + Math.round(state.e);
+    SimKit.snapshot.save(svg, { filename: name, caption: describe(), announcer: live })
+      .catch(function (err) { live.announce(err.message, { assertive: true }); });
+  });
+
+  /* ── share: the setup rides in ?sim=; nothing is stored on this device ── */
+  var note = $('shareNote');
+  var link = window.simState = SimKit.state({
+    tool: 'moon-phases',
+    get: function () { return { e: Math.round(state.e) % 360, nu: Math.round(state.nu), tilted: state.tilted, south: state.south }; },
+    set: function (clean) { loop.pause('user'); apply(clean, 'Opened a shared setup. ' + describe()); },
+    validate: function (v) {
+      if (typeof v.e !== 'number' || !isFinite(v.e)) return null;
+      return {
+        e: M.wrap360(Math.round(v.e)) % 360,
+        nu: typeof v.nu === 'number' && isFinite(v.nu) ? SimKit.clamp(Math.round(v.nu), 0, 180) : 90,
+        tilted: v.tilted !== false,
+        south: v.south === true
+      };
+    },
+    title: 'Share this Moon',
+    noun: 'this setup',
+    filename: 'moon-phases',
+    note: 'The Moon’s position, the node line, the tilt and the observer travel in the link.',
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
+  link.mountShare($('share'));
+
+  /* ── print: the observation sheet ── */
+  var CIRCLE_DAYS = [0, 45, 90, 135, 180, 225, 270, 315];
+  function buildSheet() {
+    var e = state.e;
+    var sheet = SimKit.observationSheet({
+      title: 'Moon phase observation sheet',
+      learningGoal: 'Explain why the Moon seems to change shape over a month, and why eclipses do not happen every month.',
+      setup: [
+        { label: 'Moon position', value: Math.round(e) % 360 + '° round the orbit from the Sun, ' + Math.round(M.litFraction(e) * 100) + '% lit' },
+        { label: 'Orbit tilt, observer', value: (state.tilted ? 'Real (5°)' : 'None (not real)') + ', ' + (state.south ? 'Southern Hemisphere' : 'Northern Hemisphere') }
+      ],
+      prompts: [{ label: 'My prediction', lines: 1 }, { label: 'What happened', lines: 1 }, { label: 'Why', lines: 1 }],
+      tables: [{
+        caption: 'The Moon on screen (first row), then on days or nights I look',
+        cols: ['Day of the cycle', 'Phase', 'Rises at about', 'Sets at about'],
+        rows: [[M.dayOfCycle(e).toFixed(1), M.phaseName(e), M.clockOf(M.moonrise(e)), M.clockOf(M.moonset(e))], [], [], []]
+      }],
+      vocab: ['new moon', 'waxing', 'crescent', 'first quarter', 'gibbous', 'full moon', 'waning', 'third quarter', 'orbit', 'node', 'eclipse']
+    });
+    var box = document.createElement('section');
+    box.className = 'mp-circles';
+    var h = document.createElement('h2');
+    h.className = 'sim-sheet-h';
+    h.textContent = 'Shade the dark part of each Moon as seen from the ' + (state.south ? 'Southern' : 'Northern') + ' Hemisphere, then name the phase.';
+    box.appendChild(h);
+    var ol = document.createElement('ol');
+    CIRCLE_DAYS.forEach(function (a) {
+      var li = document.createElement('li');
+      var c = document.createElement('span'); c.className = 'mp-circle'; li.appendChild(c);
+      li.appendChild(document.createTextNode('Day ' + (a ? M.dayOfCycle(a).toFixed(1) : '0')));
+      var n = document.createElement('span'); n.className = 'mp-namebox'; li.appendChild(n);
+      ol.appendChild(li);
+    });
+    box.appendChild(ol);
+    var firstPrompt = sheet.querySelector('.sim-sheet-prompt');
+    sheet.insertBefore(box, firstPrompt);
+    return sheet;
+  }
+  window.sheet = SimKit.mountPrint($('print'), $('preview'), buildSheet);
+
+  window.mounted = SimKit.mountStage($('simApp'), {
+    fullscreenButton: $('full'), loop: loop, gate: gate,
+    hotkeys: {
+      '.': stepDay,
+      p: ask,
+      n: function () { moveTo(0); },
+      q: function () { moveTo(90); },
+      u: function () { moveTo(180); }
+    }
+  });
+
+  /* for the suite */
+  window.mp = { state: state, apply: apply, preset: preset, draw: draw };
+
+  apply(state);
+  showSpeed();
+  link.receive();
+  /* Always opens paused. ?autoplay=1 starts time passing, except under reduced motion (the kit's policy). */
+  if (/[?&]autoplay=1\b/.test(location.search) && !SimKit.motion.reduced()) loop.play();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

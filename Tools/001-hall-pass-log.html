@@ -229,6 +229,9 @@
   .sync-body { padding: 1.1rem 1.2rem; font-size: .88rem; line-height: 1.5; }
   .sync-body p { margin: 0 0 .8rem; color: var(--muted); }
   .sync-body canvas { display: block; max-width: 100%; height: auto; margin: 0 auto .8rem; border-radius: 6px; } /* sized by QrDraw.fit(), never by a max-width here */
+  .trim-dialog { border: none; border-radius: 12px; padding: 0; max-width: 460px; width: calc(100% - 2rem); background: var(--card); color: var(--ink); box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+  .trim-dialog::backdrop { background: rgba(20,20,18,.55); }
+  .trim-dialog .sync-body p { color: var(--ink); }
   .sync-body video { display: block; width: 100%; max-width: 280px; margin: 0 auto .8rem; border-radius: 6px; background: #000; }
   .sync-body textarea { font-family: Consolas, monospace; font-size: .72rem; min-height: 3.6rem; }
   .sync-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .6rem; }
@@ -416,7 +419,7 @@
 
       <div class="card">
         <div class="card-title"><span>Long-Range Report</span></div>
-        <div class="hint">Per-student totals across a date range you pick &mdash; pulls from archived history (kept up to 90 days) plus today&rsquo;s log. Good for a quarter recap or a parent conversation.</div>
+        <div class="hint">Per-student totals across a date range you pick &mdash; pulls from archived history (kept up to 200 school days, a year) plus today&rsquo;s log. Good for a quarter recap or a parent conversation.</div>
         <div class="roster-load-row">
           <div style="flex:1;"><label for="rangeFrom">From</label><input type="date" id="rangeFrom" style="margin-bottom:0;"></div>
           <div style="flex:1;"><label for="rangeTo">To</label><input type="date" id="rangeTo" style="margin-bottom:0;"></div>
@@ -505,6 +508,18 @@
   </div>
 </div>
 
+<dialog class="trim-dialog" id="trimDialog" aria-labelledby="trimTitle" aria-describedby="trimText">
+  <div class="sync-head"><h2 id="trimTitle">The history is full</h2></div>
+  <div class="sync-body">
+    <p id="trimText"></p>
+    <div class="btn-row">
+      <button type="button" id="trimDownloadBtn">Download it, then archive</button>
+      <button type="button" class="secondary" id="trimArchiveBtn">Archive without downloading</button>
+      <button type="button" class="secondary" id="trimCancelBtn" autofocus>Cancel</button>
+    </div>
+  </div>
+</dialog>
+
 <div class="print-only" id="printArea">
   <h2 id="printTitle">Hall Pass Log</h2>
   <p class="p-sub" id="printSub"></p>
@@ -541,7 +556,10 @@
 
   // Read by Tools/packet-builder/providers.js (090 Packet Builder): the settings half only ({ sets: { name: { destinations, oneOutAtATime, weeklyBudget } } }), never the pass log. Keep the shape or bump the key.
   var STORAGE_KEY = 'hall-pass-log-sections';
-  var HISTORY_LIMIT = 90;
+  // One entry per archived day; about 180 school days in a year. At ~140 bytes a trip,
+  // 40 trips a day for 200 days is ~1.1 MB of one set's history. When the next archive
+  // would drop a day, the trim dialog names it and offers it as a CSV first.
+  var HISTORY_LIMIT = 200;
   var LOG_LIMIT = 300;
   var OVER_TIME_MIN = 9;
   var LIVE_REFRESH_MS = 20000;
@@ -559,7 +577,8 @@
    'passOverlay', 'passCode', 'passName', 'passDest', 'passTime', 'passInitials', 'passPrintBtn', 'passCloseBtn',
    'passPrintArea', 'passPrintCode', 'passPrintName', 'passPrintDest', 'passPrintTime', 'passPrintInitials',
    'rangeFrom', 'rangeTo', 'buildRangeBtn', 'rangeReportWrap',
-   'rangePrintArea', 'rangePrintTitle', 'rangePrintSub', 'rangePrintBody', 'rangePrintPeriods'
+   'rangePrintArea', 'rangePrintTitle', 'rangePrintSub', 'rangePrintBody', 'rangePrintPeriods',
+   'trimDialog', 'trimText', 'trimDownloadBtn', 'trimArchiveBtn', 'trimCancelBtn'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
   var DEFAULT_DESTS = [
@@ -590,15 +609,19 @@
     } catch (e) { return { current: null, sets: {} }; }
   }
   function saveStore(store) {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); }
-    catch (e) { /* private browsing / storage full — silently skip */ }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); return true; }
+    catch (e) {
+      // Storage full or blocked (private browsing): say so, never lose a day quietly.
+      showMsg('Couldn\u2019t save: this browser\u2019s storage is full or blocked. Download a range report as CSV and delete an old set to make room.', 'error');
+      return false;
+    }
   }
   function save() {
-    if (!state) return;
+    if (!state) return false;
     var store = loadStore();
     store.sets[state.name] = state;
     store.current = state.name;
-    saveStore(store);
+    return saveStore(store);
   }
   function listNames() {
     var store = loadStore();
@@ -1331,14 +1354,51 @@
   }
 
   // ── Archive day ──────────────────────────────────────────────────────────
-  els.archiveBtn.addEventListener('click', function () {
+  function readyToArchive() {
     if (state.outNow.length) {
       showMsg('Sign in ' + state.outNow.length + ' student(s) still out before archiving the day.', 'error');
-      return;
+      return false;
     }
-    if (!state.log.length) { showMsg('Nothing logged yet today — nothing to archive.', 'info'); return; }
-    if (!confirm('Archive today\u2019s log to history and start a fresh day?')) return;
+    if (!state.log.length) { showMsg('Nothing logged yet today — nothing to archive.', 'info'); return false; }
+    return true;
+  }
 
+  function passCount(n) { return n + ' pass' + (n !== 1 ? 'es' : ''); }
+
+  els.archiveBtn.addEventListener('click', function () {
+    if (!readyToArchive()) return;
+    if (state.history.length >= HISTORY_LIMIT) { openTrimDialog(); return; }
+    if (!confirm('Archive today\u2019s log to history and start a fresh day?')) return;
+    archiveDay(false);
+  });
+
+  // The history is full: name the day that would go, and offer it as a CSV first.
+  function openTrimDialog() {
+    var oldest = state.history[state.history.length - 1];
+    els.trimText.textContent = 'The history is full (' + HISTORY_LIMIT + ' days). Archiving today drops the oldest day, ' +
+      oldest.date + ' (' + passCount(oldest.rows.length) + ').';
+    els.trimDialog.showModal();
+    els.trimCancelBtn.focus();
+  }
+  function oldestDayCsv(day) {
+    var rows = [['Date', 'Student', 'Destination', 'Out', 'Back', 'Minutes', 'Note']].concat(
+      day.rows.map(function (r) { return [day.date, r.name, r.destLabel, r.outStr, r.inStr, r.durationMin, r.note || '']; }));
+    ExportKit.download(ExportKit.toCsv(rows),
+      safeFilename((state.name || 'hall-pass') + ' oldest day ' + day.date, 'csv'), 'text/csv;charset=utf-8');
+  }
+  els.trimCancelBtn.addEventListener('click', function () { els.trimDialog.close(); });
+  els.trimArchiveBtn.addEventListener('click', function () {
+    els.trimDialog.close();
+    if (readyToArchive()) archiveDay(false);
+  });
+  els.trimDownloadBtn.addEventListener('click', function () {
+    els.trimDialog.close();
+    if (!readyToArchive()) return;
+    oldestDayCsv(state.history[state.history.length - 1]);
+    archiveDay(true);
+  });
+
+  function archiveDay(downloaded) {
     state.history.unshift({
       date: new Date().toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' }),
       dateMs: Date.now(),
@@ -1346,7 +1406,8 @@
         return { name: e.name, destLabel: e.destLabel, outStr: e.outStr, outMs: e.outMs, outHour: e.outHour, inStr: e.inStr, durationMin: e.durationMin, note: e.note || '' };
       }),
     });
-    if (state.history.length > HISTORY_LIMIT) state.history.length = HISTORY_LIMIT;
+    // Never more than one day per archive.
+    var dropped = state.history.length > HISTORY_LIMIT ? state.history.pop() : null;
 
     state.log = [];
     lastAction = null;
@@ -1355,9 +1416,12 @@
     renderTodayLog();
     renderHistory();
     renderWeekly();
-    save();
-    showMsg('Day archived. Ready for a fresh day.', 'info');
-  });
+    if (!save()) return;
+    showMsg(dropped
+      ? 'Day archived. The oldest day, ' + dropped.date + ' (' + passCount(dropped.rows.length) + '), left the history' +
+        (downloaded ? '; its CSV was downloaded.' : '.')
+      : 'Day archived. Ready for a fresh day.', 'info');
+  }
 
   function renderHistory() {
     if (!state.history.length) { els.historyWrap.innerHTML = ''; refreshPrintSelect(); return; }
@@ -1992,8 +2056,10 @@
   }
 
   function exportFilename(ext) {
-    var base = (state && state.name ? state.name : 'hall-pass') + ' ' +
-      lastRangeReport.fromLabel + ' to ' + lastRangeReport.toLabel;
+    return safeFilename((state && state.name ? state.name : 'hall-pass') + ' ' +
+      lastRangeReport.fromLabel + ' to ' + lastRangeReport.toLabel, ext);
+  }
+  function safeFilename(base, ext) {
     return base.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() + '.' + ext;
   }
 

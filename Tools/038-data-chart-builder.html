@@ -113,6 +113,9 @@
   .stat-cell { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.5rem; text-align: center; }
   .stat-num { font-family: var(--mono); font-size: 1.1rem; color: var(--accent2); }
   .stat-label { font-size: 0.68rem; color: var(--text-dim); margin-top: 0.15rem; letter-spacing: 0.03em; }
+  .stdev-mode { border: 1px solid var(--border); border-radius: 8px; padding: 0.4rem 0.75rem 0.5rem; margin: 0.6rem 0 0; display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; font-size: 0.8rem; }
+  .stdev-mode legend { font-size: 0.75rem; color: var(--text-dim); padding: 0 0.3rem; }
+  .stdev-mode label { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
 
   #msg { font-size: 0.78rem; padding: 0.55rem 0.75rem; border-radius: 6px; display: none; margin-top: 0.75rem; width: 100%; white-space: pre-line; }
   #msg.error { display: block; background: rgba(248, 113, 113, 0.12); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.3); }
@@ -157,8 +160,31 @@
     body:not(.printing) .col-right .card { border: none; box-shadow: none; background: none; padding: 0; }
     body:not(.printing) #chart-stage svg { width: 100%; height: auto; }
     .stat-cell { break-inside: avoid; page-break-inside: avoid; }
+    .stdev-mode { display: none !important; }
     @page { size: letter landscape; margin: 0.4in; }
   }
+  /* On stage (_shared/stage.js, G06): the preview card fills the projector
+     with the chart and its statistics; the filename, download, share and
+     worksheet controls step aside. The Fullscreen button's row stays. */
+  .preview-stage-bar { justify-content: flex-end; margin-top: -0.5rem; margin-bottom: 0.6rem; }
+  #previewCard.is-fullscreen {
+    width: 100vw; height: 100vh; margin: 0; border: none; border-radius: 0; padding: 1rem 1.5rem 1.25rem;
+    display: flex; flex-direction: column; overflow: auto;
+  }
+  #previewCard.is-fullscreen .card-title,
+  #previewCard.is-fullscreen .control-group,
+  #previewCard.is-fullscreen .btn-row:not(.preview-stage-bar),
+  #previewCard.is-fullscreen .hint,
+  #previewCard.is-fullscreen .share-note,
+  #previewCard.is-fullscreen .stdev-mode { display: none !important; }
+  #previewCard.is-fullscreen .preview-stage-bar { margin: 0 0 0.6rem; }
+  #previewCard.is-fullscreen #chart-stage { flex: 1 1 auto; min-height: 0; padding: 1.25rem; }
+  #previewCard.is-fullscreen #chart-stage svg { width: 100%; height: 100%; max-height: none; }
+  #previewCard.is-fullscreen #chart-stage .empty-hint { font-size: 1.4rem; }
+  #previewCard.is-fullscreen .stats-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.8rem; }
+  #previewCard.is-fullscreen .stat-num { font-size: 2rem; }
+  #previewCard.is-fullscreen .stat-label { font-size: 1rem; }
+
   .back-link { display: inline-block; color: var(--text-dim); text-decoration: none; font-size: .85rem; padding: .3rem .5rem .3rem 0; }
   .back-link:hover { color: var(--accent); }
 
@@ -343,13 +369,21 @@
   </div>
 
   <div class="col-right">
-    <div class="card">
+    <div class="card" id="previewCard">
       <div class="card-title">4 · Preview &amp; Download</div>
+      <div class="btn-row preview-stage-bar">
+        <button type="button" class="btn-secondary" id="fullscreenBtn" title="Show the chart and its statistics on the whole screen (F)">Fullscreen</button>
+      </div>
       <div class="chart-stage paper-sheet" id="chart-stage">
         <p class="empty-hint">Paste a data table on the left to get started.</p>
       </div>
       <div id="chart-announce" class="sr-only" role="status" aria-live="polite"></div>
       <div class="stats-grid" id="stats-grid" style="display:none;"></div>
+      <fieldset class="stdev-mode" id="stdev-mode" style="display:none;">
+        <legend>Standard deviation</legend>
+        <label><input type="radio" name="stdev-mode" id="stdev-pop" value="population" checked> Population (divide by n)</label>
+        <label><input type="radio" name="stdev-mode" id="stdev-sample" value="sample"> Sample (divide by n &minus; 1)</label>
+      </fieldset>
       <div class="control-group" style="margin-top:1rem;">
         <label for="filename">Download filename</label>
         <input type="text" id="filename" value="chart" placeholder="chart">
@@ -403,6 +437,7 @@
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/paste-table.js"></script>
 <script src="../_shared/print-kit.js"></script>
+<script src="../_shared/stage.js"></script>
 <script src="data-chart-builder/dcb-fit.js"></script>
 <script src="../_shared/sample-data.js"></script>
 <script>
@@ -429,7 +464,7 @@
   var els = {};
   ['data-input', 'has-headers', 'preview-table-wrap', 'preview-table', 'columns-card', 'category-col',
    'value-cols-list', 'value-cols-note', 'scatter-cols-group', 'scatter-x-col', 'scatter-y-col', 'show-trendline', 'scatter-extra-group', 'scatter-extra-list', 'notes-card', 'note-type', 'note-a', 'note-b', 'note-c', 'note-d', 'note-text', 'note-add', 'notes-msg', 'notes-list', 'trend-model-group', 'trend-model', 'fit-note', 'x-log', 'y-log', 'log-note', 'options-card', 'chart-title',
-   'y-axis-label-group', 'y-axis-label', 'show-values', 'sort-row', 'sort-values', 'chart-stage', 'stats-grid', 'filename', 'btn-png', 'btn-svg', 'msg',
+   'y-axis-label-group', 'y-axis-label', 'show-values', 'sort-row', 'sort-values', 'chart-stage', 'stats-grid', 'stdev-mode', 'stdev-pop', 'stdev-sample', 'filename', 'btn-png', 'btn-svg', 'msg',
    'btn-choose-file', 'file-input', 'dataset-name', 'btn-save-dataset', 'saved-datasets-select',
    'btn-load-dataset', 'btn-delete-dataset', 'btn-undo-delete-dataset', 'grayscale-mode', 'show-error-bars', 'error-bars-config',
    'btn-print-worksheet', 'print-area', 'shareBtn', 'shareNote',
@@ -452,15 +487,20 @@
       if (s.hasHeaders === false) els.hasHeaders.checked = false;
       if (s.chartType) { var el = document.getElementById('type-' + s.chartType); if (el) el.checked = true; }
       if (s.showValues === false) els.showValues.checked = false;
+      if (s.stdevMode === 'sample') els.stdevSample.checked = true;
     } catch (e) { /* ignore */ }
   }
   function saveSettings() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      var s = {
         hasHeaders: els.hasHeaders.checked,
         chartType: getChartType(),
         showValues: els.showValues.checked,
-      }));
+      };
+      /* Population is the default and is not written, so the saved settings of a
+         teacher who never picks sample stay exactly as they were. */
+      if (getStdevMode() === 'sample') s.stdevMode = 'sample';
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
     } catch (e) { /* ignore */ }
   }
 
@@ -846,6 +886,9 @@
   els.chartTitle.addEventListener('input', scheduleRender);
   els.yAxisLabel.addEventListener('input', scheduleRender);
   els.showValues.addEventListener('change', function () { saveSettings(); scheduleRender(); });
+  [els.stdevPop, els.stdevSample].forEach(function (r) {
+    r.addEventListener('change', function () { saveSettings(); scheduleRender(); });
+  });
   els.sortValues.addEventListener('change', scheduleRender);
   document.querySelectorAll('input[name="chart-type"]').forEach(function (r) {
     r.addEventListener('change', function () { saveSettings(); syncChartTypeUI(); scheduleRender(); });
@@ -1132,24 +1175,31 @@
   }
 
   // ── Stats ────────────────────────────────────────────────────────────────
+  /* Standard deviation divides by n (population, the default: what this page always
+     showed, and what 037 shows) or by n - 1 (sample), as the teacher picks; the
+     cell names which. With one value the sample figure is undefined, so it shows a dash. */
+  function getStdevMode() { return els.stdevSample.checked ? 'sample' : 'population'; }
   function renderStats(values, label) {
-    if (!values || !values.length) { els.statsGrid.style.display = 'none'; return; }
+    if (!values || !values.length) { els.statsGrid.style.display = 'none'; els.stdevMode.style.display = 'none'; return; }
     var n = values.length;
     var sum = values.reduce(function (a, b) { return a + b; }, 0);
     var mean = sum / n;
     var sorted = values.slice().sort(function (a, b) { return a - b; });
     var median = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
-    var variance = values.reduce(function (a, v) { return a + Math.pow(v - mean, 2); }, 0) / n;
-    var stdev = Math.sqrt(variance);
+    var mode = getStdevMode();
+    var divisor = mode === 'sample' ? n - 1 : n;
+    var squares = values.reduce(function (a, v) { return a + Math.pow(v - mean, 2); }, 0);
+    var stdevText = divisor > 0 ? round2(Math.sqrt(squares / divisor)) : '\u2014';
 
     var cells = [
       ['n', n], ['Min', round2(sorted[0])], ['Max', round2(sorted[n - 1])],
-      ['Mean', round2(mean)], ['Median', round2(median)], ['Std Dev', round2(stdev)],
+      ['Mean', round2(mean)], ['Median', round2(median)], ['Std Dev (' + mode + ')', stdevText],
     ];
     els.statsGrid.innerHTML = cells.map(function (c) {
       return '<div class="stat-cell"><div class="stat-num">' + c[1] + '</div><div class="stat-label">' + c[0] + '</div></div>';
     }).join('');
     els.statsGrid.style.display = 'grid';
+    els.stdevMode.style.display = '';
   }
   var round2 = ChartSvg.round2;
 
@@ -1385,7 +1435,8 @@
         yLabel: els.yAxisLabel.value,
         showValues: els.showValues.checked,
         sortValues: els.sortValues.checked,
-        grayscale: els.grayscaleMode.checked
+        grayscale: els.grayscaleMode.checked,
+        stdevMode: getStdevMode() === 'sample' ? 'sample' : undefined
       };
     },
     param: SHARE_PARAM,
@@ -1416,6 +1467,8 @@
         els.showValues.checked = c.showValues !== false;
         els.sortValues.checked = !!c.sortValues;
         els.grayscaleMode.checked = !!c.grayscale;
+        /* Only 'sample' selects sample; an older link (no field) or anything else opens as population. */
+        (c.stdevMode === 'sample' ? els.stdevSample : els.stdevPop).checked = true;
         els.showTrendline.checked = !!c.trendline;
         els.xLog.checked = c.xLog === true;
         els.yLog.checked = c.yLog === true;
@@ -1460,6 +1513,15 @@
   }
 
   // ── Init ─────────────────────────────────────────────────────────────────
+  /* ---------- fullscreen for the projector: _shared/stage.js (G06) ----------
+     The preview card is the stage: the chart and its statistics on the whole
+     screen, the controls hidden by the #previewCard.is-fullscreen rules. The
+     button is inside the card; F works whenever no box has focus. */
+  Stage.mount(document.getElementById('previewCard'), {
+    button: document.getElementById('fullscreenBtn'),
+    labels: { enter: 'Fullscreen', exit: 'Exit fullscreen' }
+  });
+
   loadSettings();
   syncNoteForm();
   syncChartTypeUI();

@@ -50,6 +50,8 @@ eq([0, -2, 'x', 21, 99, 7.8, '4'].map(per => A.clean({ seed: 5, per }).per), [3,
 eq(A.clean({ seed: 5, source: 'x'.repeat(200), unit: 'u'.repeat(300) }).source.length + '/' + A.clean({ seed: 5, source: 'x'.repeat(200), unit: 'u'.repeat(300) }).unit.length, '80/120', 'a source and a unit are cut to their limits');
 eq(A.clean({ seed: 5, source: 9, unit: {} }).source + '|' + A.clean({ seed: 5, source: 9, unit: {} }).unit, '|', 'and are text or nothing');
 eq(Object.keys(A.clean({ seed: 5, extra: 1, html: '<img>', name: 'x' })), ['on', 'seed', 'source', 'unit', 'per', 'drawn', 'marks'], 'a field it does not know is dropped');
+eq(A.clean({ seed: 5, source: 'named:set-m1x9-ab12' }).source, 'named:set-m1x9-ab12', 'a named set\'s source id (named:<set id>) is kept as it is');
+eq(A.clean({ seed: 5, source: 'named:' + 'z'.repeat(120) }).source.length, 80, 'and a long named source is cut to the source limit');
 {
   const raw = JSON.parse('{"seed":5,"drawn":{"__proto__":["a"],"0_0":["a","a","",7,null,"b"],"A B":["x"],"<img>":["x"],"1_1":"abc","2_2":[],"' + 'k'.repeat(41) + '":["x"]}}');
   const c = A.clean(raw);

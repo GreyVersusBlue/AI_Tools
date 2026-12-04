@@ -52,11 +52,22 @@
 //   Tools/escape-room-builder/monitor.html (019's teacher monitor)
 //   Tools/016-qr-code-generator.html
 //   Tools/046-blank-map-generator.html
+//   Tools/092-fluency-timing-sheet.html
+//   Tools/093-source-corroboration-matrix.html
+//   Tools/096-civilization-comparison-chart.html
+//   Tools/094-primary-secondary-sort.html
+//   Tools/097-class-jobs-chart.html
+//   Tools/099-function-machine.html
+//   Tools/101-factor-trees-charts.html
+//   Tools/098-pythagorean-explorer.html
+//   Tools/100-percent-bar-grid.html
+//   Tools/105-characterization-organizer.html
 //
 // Exits 1 on any failure.
 
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { SITE, serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
 const PORT = 8495;
@@ -241,6 +252,36 @@ const inventoryOf = n => Object.fromEntries(Array.from({ length: n }, (_, i) => 
 }]));
 
 const LETTER = ['816px', '1056px'];
+
+// 093: the built-in example, read from its own file, and a matrix of six made-up sources with long names
+const SCM = (() => { const c = {}; c.window = c; vm.createContext(c); vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/source-corroboration-matrix/scm-example.js'), 'utf8'), c); return c.ScmExample; })();
+const scmExample = over => ({ ...SCM.doc(), ...over });
+const SCM_SIX = {
+  name: 'Six sources', level: 'academic', prefill: 'sources', title: 'A made-up question about six made-up sources that runs on for a while',
+  intro: 'Made-up background. '.repeat(12).trim(),
+  rows: Array.from({ length: 6 }, (_, i) => ({ title: `A made-up source number ${i + 1} with a long title that wraps over more than one line`, creator: 'An invented writer of Port Azul', date: String(1800 + i), type: 'letter', note: '' })),
+};
+// 097: a class of n invented students and `jobs` jobs (the first five of two slots once there are more than
+// six), with or without the week drawn; the week is filled in order, not by the engine
+const cjcClass = (n, jobs, drawn) => {
+  const students = Array.from({ length: n }, (_, i) => ({ id: 's' + i, name: `Invented Student ${i + 1}${n > 6 ? ' Longername' : ''}`, rid: null }));
+  const js = Array.from({ length: jobs }, (_, i) => ({ id: 'j' + i, title: jobs > 6 ? `Made-up job ${i + 1} with a longer title` : `Job ${i + 1}`, slots: jobs > 6 && i < 5 ? 2 : 1, note: i % 3 ? '' : 'A made-up note that runs on for a while to wrap.' }));
+  const assign = {}; let k = 0;
+  js.forEach(j => { assign[j.id] = []; for (let x = 0; x < j.slots && k < n; x++) assign[j.id].push(students[k++].id); });
+  const weeks = drawn ? [{ monday: '2026-12-07', assign, idle: students.slice(k).map(s => s.id), absent: [] }] : [];
+  return { rosterName: '', students, jobs: js, weeks };
+};
+// 105: the invented sample, read from its own file, and six made-up characters with long entries
+const CHZ = (() => { const c = {}; c.window = c; vm.createContext(c); vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/characterization-organizer/chz-model.js'), 'utf8'), c); return c.ChzModel; })();
+const CHZ_SIX = {
+  name: 'Six', title: 'A made-up novel',
+  characters: Array.from({ length: 6 }, (_, i) => ({
+    name: 'Made-up person ' + (i + 1),
+    steal: { speech: 'Says made-up things. '.repeat(6).trim(), thoughts: 'Thinks made-up thoughts. '.repeat(6).trim(), effect: 'Others react. '.repeat(8).trim(), actions: 'Does made-up things. '.repeat(6).trim(), looks: 'Looks made up. '.repeat(6).trim() },
+    traits: ['loyal', 'stubborn', 'curious'], start: 'Made-up start. '.repeat(4).trim(), end: 'Made-up end. '.repeat(4).trim(),
+    changes: Array.from({ length: 12 }, (_, j) => ({ label: 'Ch. ' + (j + 1), note: 'A made-up change that runs on for a while ' + j, evidence: '"A made-up quote that runs on for a while," said someone.', page: String(10 + j) })),
+  })),
+};
 const ONE = [{ preview: 'previewBtn', print: 'printBtn', what: '' }];
 
 // `store(state)` is what goes into localStorage before the page loads;
@@ -324,6 +365,15 @@ const TOOLS = [
   },
   {
     n: '064', file: '064-historical-trading-card-maker.html', piece: '.pk-card', paper: LETTER, print: 'Print cards',
+    // H08 (v638): the stats table is a second sheet with its own Preview
+    calls: 2,
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: printSheet \}\)/,
+      /PrintKit\.preview\(\{ trigger: els\.previewTableBtn, onPrint: printTable \}\)/],
+    buttons: [
+      { preview: 'previewBtn', print: 'printBtn', what: '' },
+      { preview: 'previewTableBtn', print: 'printTableBtn', what: ' stats table', label: 'Preview table', piece: '.stats-row' },
+    ],
+    after: async (page, s) => { if (s.blank) await page.check('#tableBlank'); },
     store: s => [
       ['htcm:list', JSON.stringify(['Invented deck'])],
       ['htcm:data:Invented deck', JSON.stringify(s.deck)],
@@ -336,7 +386,12 @@ const TOOLS = [
       { size: 'reference', n: 1, pages: 2 }, { size: 'reference', n: 6, pages: 4 }, { size: 'reference', n: 7, pages: 4 }, { size: 'reference', n: 13, pages: 8 },
       { size: 'standard', n: 4, long: true, pages: 2 }, { size: 'fill', n: 4, theme: 'parchment', long: true, pages: 2 },
       { size: 'reference', n: 5, theme: 'blueprint', long: true, pages: 4 }, { size: 'standard', n: 9, theme: 'science', pages: 4 },
-    ].map(s => ({ ...s, deck: deck(s.n, s.size, s.theme, s.long), name: `${s.n} ${s.size} card${s.n === 1 ? '' : 's'}${s.theme ? ', ' + s.theme : ''}${s.long ? ', one long' : ''}` })),
+    ].map(s => ({ ...s, only: 'previewBtn', deck: deck(s.n, s.size, s.theme, s.long), name: `${s.n} ${s.size} card${s.n === 1 ? '' : 's'}${s.theme ? ', ' + s.theme : ''}${s.long ? ', one long' : ''}` })).concat([
+      { name: 'a stats table of one card', n: 1, pages: 1 },
+      { name: 'a stats table of eight cards', n: 8, pages: 1 },
+      { name: 'a blank stats table of eight cards', n: 8, blank: true, pages: 1 },
+      { name: 'a stats table of forty cards', n: 40, pages: 2 },
+    ].map(s => ({ ...s, only: 'previewTableBtn', deck: deck(s.n, 'standard') }))),
   },
   {
     n: '043', file: '043-field-trip-permission-slip.html', piece: '.pk-sheet, .nothing-missing, .pk-card', paper: LETTER, several: true,
@@ -612,6 +667,178 @@ const TOOLS = [
       { name: 'five slices, a square custom page (shown on Letter)', n: 5, format: 'custom', ratio: [10, 10], pages: 1, paper: LETTER },
     ],
   },
+  {
+    // 092 (AI-110): three sheets, each built by its own Print button into #printArea, a Preview button in front of each
+    n: '092', file: '092-fluency-timing-sheet.html', piece: '.pk-sheet', paper: LETTER, several: true,
+    buttons: [
+      { preview: 'previewTeacherBtn', print: 'printTeacherBtn', what: ' teacher copy', label: 'Preview teacher copy' },
+      { preview: 'previewStudentBtn', print: 'printStudentBtn', what: ' student copy', label: 'Preview student copy' },
+      { preview: 'previewRecordBtn', print: 'printRecordBtn', what: ' record sheet', label: 'Preview record sheet' },
+    ],
+    store: s => s.set ? [['ft_settings_v1', JSON.stringify(s.set)]] : [],
+    after: async (page, s) => {
+      if (!s.paste) return;
+      await page.check('#srcPaste');
+      if (s.text) await page.fill('#pasteText', s.text);
+    },
+    off: { paste: true, buttons: ['previewTeacherBtn', 'previewStudentBtn'] },
+    states: [
+      { name: 'a first visit', set: null, pages: [1, 1, 1] },
+      { name: 'grade 8, 8 words a line', set: { id: 'g8-debate', grade: '8', perLine: 8, seconds: 60 }, pages: [1, 1, 1] },
+      { name: 'grade 7, 12 words a line', set: { id: 'g7-substitute', grade: 'all', perLine: 12, seconds: 60 }, pages: [1, 1, 1] },
+      // a pasted passage of 600 words runs on: its count is the PDF's, not pinned
+      { name: 'a pasted passage of 600 words', paste: true, text: Array.from({ length: 60 }, (_, i) => `Made-up sentence number ${i + 1} has exactly ten words in it.`).join(' '), pages: [null, null, 1] },
+    ],
+  },
+  {
+    // 097 (AI-120): the wall chart on landscape Letter and the job slips eight to a portrait page, each with its Preview
+    n: '097', file: '097-class-jobs-chart.html', paper: LETTER, several: true,
+    buttons: [
+      { preview: 'previewChartBtn', print: 'printChartBtn', what: ' wall chart', label: 'Preview wall chart', piece: '.cjc-job' },
+      { preview: 'previewSlipsBtn', print: 'printSlipsBtn', what: ' job slips', label: 'Preview job slips', piece: '.cjc-slip' },
+    ],
+    store: s => [['cjc_v1', JSON.stringify({ v: 1, data: { v: 1, current: 'Invented class', classes: { 'Invented class': cjcClass(s.n, s.jobs, s.drawn) } } })]],
+    states: [
+      { name: 'six jobs, no week drawn yet', n: 6, jobs: 6, drawn: false, only: 'previewChartBtn', pages: 1, paper: [LETTER[1], LETTER[0]] },
+      { name: 'six jobs for six students', n: 6, jobs: 6, drawn: true, only: 'previewChartBtn', pages: 1, paper: [LETTER[1], LETTER[0]] },
+      { name: 'twenty long jobs for thirty students', n: 30, jobs: 20, drawn: true, only: 'previewChartBtn', pages: 1, paper: [LETTER[1], LETTER[0]] },
+      { name: 'six students', n: 6, jobs: 6, drawn: true, only: 'previewSlipsBtn', pages: 1 },
+      { name: 'thirty students, twenty-five with a job', n: 30, jobs: 20, drawn: true, only: 'previewSlipsBtn', pages: 4 },
+    ],
+  },
+  {
+    // 093 (AI-116): landscape Letter; the student sheet (blank or sources filled in) and the teacher key, each with its Preview
+    n: '093', file: '093-source-corroboration-matrix.html', piece: '.scm-sheet tbody tr:not([aria-hidden])', paper: [LETTER[1], LETTER[0]], several: true,
+    buttons: [
+      { preview: 'previewSheetBtn', print: 'printSheetBtn', what: ' student sheet', label: 'Preview student sheet' },
+      { preview: 'previewKeyBtn', print: 'printKeyBtn', what: ' teacher key', label: 'Preview teacher key' },
+    ],
+    store: s => s.doc ? [['scm:list', JSON.stringify([s.doc.name])], ['scm:current', s.doc.name], ['scm:data:' + s.doc.name, JSON.stringify(s.doc)]] : [],
+    states: [
+      // a first visit has no example, so no key: its buttons are off; the example's key runs to two pages
+      { name: 'a first visit (the blank grid)', doc: null, pages: [1, 0] },
+      { name: 'the example, Academic, sources filled in', doc: scmExample({}), pages: [1, 2] },
+      { name: 'the example, Honors, blank', doc: scmExample({ level: 'honors', prefill: 'blank' }), pages: [1, 2] },
+      { name: 'the example, Honors GT, sources filled in', doc: scmExample({ level: 'gt' }), pages: [1, 2] },
+      { name: 'six long sources, Academic', doc: SCM_SIX, pages: [1, 0] },
+      { name: 'six long sources, Honors GT, blank', doc: { ...SCM_SIX, level: 'gt', prefill: 'blank' }, pages: [1, 0] },
+    ],
+  },
+  {
+    // 096 (AI-119): landscape Letter; up to four civilizations a page, so 3 or 4 on one page and 5 to 7 on two
+    n: '096', file: '096-civilization-comparison-chart.html', piece: '.ccc-sheet tbody tr', paper: [LETTER[1], LETTER[0]],
+    buttons: ONE,
+    store: s => s.settings ? [['ccc:settings', JSON.stringify(s.settings)]] : [],
+    states: [
+      { name: 'a first visit (all seven, blank)', settings: null, pages: [2] },
+      { name: 'four civilizations, blank', settings: { civs: ['sumer', 'egypt', 'greece', 'rome'], print: 'blank' }, pages: [1] },
+      { name: 'four civilizations, filled', settings: { civs: ['sumer', 'egypt', 'greece', 'rome'], print: 'filled' }, pages: [1] },
+      { name: 'three civilizations, filled', settings: { civs: ['indus', 'china', 'maya'], print: 'filled' }, pages: [1] },
+      { name: 'all seven, filled', settings: { civs: ['sumer', 'egypt', 'indus', 'china', 'greece', 'rome', 'maya'], print: 'filled' }, pages: [2] },
+    ],
+  },
+  {
+    // 094 (AI-117): the cards (PrintKit.renderCards '4x3' and a key page) and the sort sheet (a table and the key), each built by its own Print button, a Preview button in front of each
+    n: '094', file: '094-primary-secondary-sort.html', piece: '.pss-card, .pss-sheet tr', paper: LETTER, several: true,
+    buttons: [
+      { preview: 'previewCardsBtn', print: 'printCardsBtn', what: ' cards', label: 'Preview cards' },
+      { preview: 'previewSortBtn', print: 'printSortBtn', what: ' sort sheet', label: 'Preview sort sheet' },
+    ],
+    store: s => s.set ? [['pss_settings_v1', JSON.stringify(s.set)]] : [],
+    states: [
+      { name: 'every topic, no depends cards', set: { topic: '', depends: false, seed: 4821 }, pages: [4, 2] },
+      { name: 'every topic with the depends cards', set: { topic: '', depends: true, seed: 4821 }, pages: [4, 2] },
+      { name: 'one topic', set: { topic: 'colonial', depends: false, seed: 99 }, pages: [2, 2] },
+    ],
+  },
+  {
+    // 099 (AI-122): portrait Letter; the worksheet, and the answer key on a second page when ticked. The table is never
+    // stored, so each state feeds its inputs through the page's own box.
+    n: '099', file: '099-function-machine.html', piece: '.fm-sheet tbody tr', paper: LETTER,
+    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: '' }],
+    store: s => [['fmach:settings', JSON.stringify({ level: s.level, key: s.key })]],
+    after: async (page, s) => {
+      await page.fill('#seedInput', '4'); await page.dispatchEvent('#seedInput', 'change');
+      for (const x of s.xs) { await page.fill('#xInput', String(x)); await page.press('#xInput', 'Enter'); }
+    },
+    states: [
+      { name: 'four rows, level 2, with the key', level: 2, key: true, xs: [0, 1, 2, 5], pages: [2] },
+      { name: 'four rows, level 2, no key', level: 2, key: false, xs: [0, 1, 2, 5], pages: [1] },
+      { name: 'ten rows, level 3, with the key', level: 3, key: true, xs: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], pages: [2] },
+      { name: 'one row, level 4, with the key', level: 4, key: true, xs: [4], pages: [2] },
+    ],
+  },
+  {
+    // 101 (AI-124): portrait Letter; the tab that is showing, as it shows. The sieve's step and Hide the
+    // products are never stored, so each state presses them on the page.
+    n: '101', file: '101-factor-trees-charts.html', piece: '.fc-sheet', paper: LETTER,
+    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: '' }],
+    store: s => [['numkit:settings', JSON.stringify(s.settings)]],
+    after: async (page, s) => {
+      for (let i = 0; i < (s.steps || 0); i++) await page.click('#stepBtn');
+      if (s.hide) await page.click('#hideBtn');
+    },
+    states: [
+      { name: 'factor tree of 9,240', settings: { tab: 'tree', n: 9240, mode: 'show' }, pages: [1] },
+      { name: 'GCF and LCM of 36 and 48', settings: { tab: 'gcf', a: 36, b: 48 }, pages: [1] },
+      { name: 'hundreds chart, five steps into the sieve, multiples of 7', settings: { tab: 'hundred', mult: 7 }, steps: 5, pages: [1] },
+      { name: 'multiplication chart 15 x 15, products hidden', settings: { tab: 'mul', size: 15 }, hide: true, pages: [1] },
+    ],
+  },
+  {
+    // 098 (AI-121): portrait Letter; the worksheet is twelve problems to a page (13 to 16 split evenly over two),
+    // the key one page; both buttons live on the Worksheet tab
+    n: '098', file: '098-pythagorean-explorer.html', piece: '.pt-grid > li, .pt-key > li', paper: LETTER, calls: 2,
+    buttons: [
+      { preview: 'previewSheetBtn', print: 'printSheetBtn', what: ' worksheet', label: 'Preview worksheet', tab: '#tabSheet' },
+      { preview: 'previewKeyBtn', print: 'printKeyBtn', what: ' key', label: 'Preview key', tab: '#tabSheet' },
+    ],
+    wiring: [
+      /PrintKit\.preview\(\{ trigger: els\.previewSheetBtn, onPrint: function \(\) \{ printIt\('sheet'\); \} \}\)/,
+      /PrintKit\.preview\(\{ trigger: els\.previewKeyBtn, onPrint: function \(\) \{ printIt\('key'\); \} \}\)/,
+    ],
+    store: s => s.settings ? [['pyth:settings', JSON.stringify(s.settings)]] : [],
+    states: [
+      { name: 'a first visit (twelve problems)', settings: null, pages: [1, 1] },
+      { name: 'six whole-number problems', settings: { locked: true, seed: 31, count: 6, kinds: ['hyp-triple', 'leg-triple'] }, pages: [1, 1] },
+      { name: 'thirteen nearest-tenth problems', settings: { locked: true, seed: 913, count: 13, kinds: ['hyp-tenth', 'leg-tenth'] }, pages: [2, 1] },
+      { name: 'sixteen problems of every kind', settings: { locked: true, seed: 2026, count: 16, kinds: ['hyp-triple', 'leg-triple', 'hyp-tenth', 'leg-tenth'] }, pages: [2, 1] },
+    ],
+  },
+  {
+    // 100 (AI-123): portrait Letter, one page either way: this view (the equation, the grids and the bar)
+    // or six blank grids, each button with its own preview. The numbers come from pbg:settings.
+    n: '100', file: '100-percent-bar-grid.html', piece: '.pbg-sheet figure', paper: LETTER, calls: 2,
+    buttons: [
+      { preview: 'previewBtn', print: 'printBtn', what: ' this view', label: 'Preview this view' },
+      { preview: 'previewBlankBtn', print: 'printBlankBtn', what: ' blank grids', label: 'Preview blank grids' },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ printSheet\('view'\); \} \}\)/,
+      /PrintKit\.preview\(\{ trigger: els\.previewBlankBtn, onPrint: function \(\) \{ printSheet\('blank'\); \} \}\)/],
+    store: s => [['pbg:settings', JSON.stringify(s.settings)]],
+    states: [
+      { name: 'percent of, 35% of 80', settings: { tab: 'of', pct: { of: 350, discount: 250, extra: 80 }, whole: 8000 }, pages: [1, 1] },
+      { name: 'percent of, 250% (three grids)', settings: { tab: 'of', pct: { of: 2500, discount: 250, extra: 80 }, whole: 8000 }, pages: [1, 1] },
+      { name: 'percent change, 30 to 40', settings: { tab: 'change', old: 3000, now: 4000 }, pages: [1, 1] },
+      { name: 'discount, 25% off $40', settings: { tab: 'discount', pct: { of: 350, discount: 250, extra: 80 }, price: 4000 }, pages: [1, 1] },
+    ],
+  },
+  {
+    // 105 (AI-130): portrait Letter; the blank STEAL chart (one page), the filled charts (a page per character)
+    // and this character's change tracker (eight empty rows when it has none), each with its Preview
+    n: '105', file: '105-characterization-organizer.html', piece: '.chz-sheet tbody tr', paper: LETTER, several: true,
+    buttons: [
+      { preview: 'previewBlankBtn', print: 'printBlankBtn', what: ' blank chart', label: 'Preview blank chart' },
+      { preview: 'previewFilledBtn', print: 'printFilledBtn', what: ' filled charts', label: 'Preview filled charts' },
+      { preview: 'previewTrackBtn', print: 'printTrackBtn', what: ' tracker', label: 'Preview tracker' },
+    ],
+    store: s => s.doc ? [['chz:list', JSON.stringify([s.doc.name])], ['chz:current', s.doc.name], ['chz:data:' + s.doc.name, JSON.stringify(s.doc)]] : [],
+    states: [
+      { name: 'a first visit (one empty character)', doc: null, pages: [1, 1, 1] },
+      { name: 'the sample (two characters)', doc: CHZ.sample(), pages: [1, 2, 1] },
+      { name: 'six characters, long text, twelve tracker rows', doc: CHZ_SIX, pages: [1, 6, 1] },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -681,7 +908,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016 and 046 (PrintKit.preview)');
+console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101 and 105 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

@@ -364,6 +364,15 @@ body.sudden-death{animation:bgPulseChaos 0.6s ease-in-out infinite;}
 .name-card .nocall-tag,.tournament-tile .nocall-tag{display:block;font-size:0.45em;letter-spacing:1px;font-family:'Bungee',sans-serif;opacity:0.9;}
 .nocall-badge{background:var(--name-bg);color:var(--name-text);border:1px dashed currentColor;font-size:0.62em;padding:1px 6px;border-radius:4px;font-family:'Bungee',sans-serif;letter-spacing:1px;margin-left:4px;}
 #rosterFlagNotice[hidden]{display:none;}
+/* "Skip for today" (G24): on the board like a no-cold-call student (there, out of reach, labelled), never as absent. */
+.name-card.skipped-card,.tournament-tile.skipped-card{opacity:0.45;border-style:dotted;cursor:default;}
+.name-card .skip-tag,.tournament-tile .skip-tag{display:block;font-size:0.45em;letter-spacing:1px;font-family:'Bungee',sans-serif;opacity:0.9;}
+#skippedToday[hidden]{display:none;}
+.skipped-today{margin:0 0 12px;padding:10px 12px;border:1px dashed var(--muted);border-radius:8px;}
+.skipped-today h3{margin:0 0 4px;font-size:1em;}
+.skipped-today p{margin:0 0 8px;font-size:0.85em;color:var(--muted);}
+.skipped-today ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;}
+.skipped-today li{display:flex;align-items:center;gap:6px;}
 .absent-badge{background:#dc2626;color:#fff;font-size:0.62em;padding:2px 7px;border-radius:4px;font-family:'Bungee',sans-serif;letter-spacing:1px;margin-left:4px;}
 
 /* === ACHIEVEMENT TOAST === */
@@ -607,6 +616,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
       <button id="resetStats" class="btn-danger">Reset Stats</button>
     </div>
     <div id="absentNotice"></div>
+    <section id="skippedToday" class="skipped-today" aria-labelledby="skippedHeading" hidden>
+      <h3 id="skippedHeading">Skipped today</h3>
+      <p>Skipped from the picked-name dialog: out of the rest of today's picks, not marked absent, and the pick was not counted. The list clears tomorrow.</p>
+      <ul id="skippedList"></ul>
+    </section>
     <div id="statsList"></div>
   </div>
   <div class="tab-content" id="tab-equity">
@@ -843,7 +857,7 @@ let rotation = freshRotation();
 let names=[],originalNames=[],history=[],nameCards=[],isRolling=false,mode='jump',speed=130,crazyMode=false,prompts=[],statsCache={},lastPickTime=0,comboCount=0,comboTimer=null,currentStatsSort='most';
 
 /* === New feature state === */
-let absentSet=new Set(),hallOfFame=[],retroUnlocked=false,retroActive=false,tournamentMode=false,suddenDeath=false,luckyStudent=null,luckyDate=null,konamiBuffer=[],achievementsShown=new Set(),chaosParticleTimer=null,sessionMythicCount=0;
+let absentSet=new Set(),skipSet=new Set(),hallOfFame=[],retroUnlocked=false,retroActive=false,tournamentMode=false,suddenDeath=false,luckyStudent=null,luckyDate=null,konamiBuffer=[],achievementsShown=new Set(),chaosParticleTimer=null,sessionMythicCount=0;
 
 /* === New feature state: Team Draft mode === */
 /* The draft's teams, turn and started flag live in np-mode-draft.js now (draft.clear() empties them). Every host member
@@ -907,7 +921,10 @@ function rosterFlags(name){
 }
 function isAbsent(n){return absentSet.has(n)||rosterFlags(n).absent;}
 function isNoCall(n){return !isAbsent(n)&&rosterFlags(n).noCall;}
-function isSkipped(n){return isAbsent(n)||rosterFlags(n).noCall;}
+/* Out of today's picks: absent, a Roster Hub "do not cold call", or skipped for today from the winner dialog (G24). The
+   last is deliberately not isAbsent(): no OUT badge, nothing written anywhere another tool reads. */
+function isSkipped(n){return isAbsent(n)||rosterFlags(n).noCall||skipSet.has(n);}
+function isSkippedToday(n){return skipSet.has(n)&&!isAbsent(n)&&!rosterFlags(n).noCall;}
 function renderRosterFlagNotice(){
   const box=document.getElementById('rosterFlagNotice');
   if(!box)return;
@@ -989,6 +1006,8 @@ function scatterNames(){
     card.textContent=name;
     const noCall=isNoCall(name);
     if(noCall){card.classList.add('nocall-card');const tag=document.createElement('span');tag.className='nocall-tag';tag.textContent='no cold call';card.appendChild(tag);}
+    const skipped=isSkippedToday(name);
+    if(skipped){card.classList.add('skipped-card');const tag=document.createElement('span');tag.className='skip-tag';tag.textContent='skipped';card.appendChild(tag);}
     card.style.fontSize=fontSize+'em';
     card.style.animationDelay=(Math.random()*-3)+'s';
     card.style.visibility='hidden';
@@ -1016,7 +1035,7 @@ function scatterNames(){
     card.style.top=y+'px';
     card.style.visibility='visible';
     placed.push({x,y,w,h});
-    nameCards.push({name,el:card,active:!noCall});
+    nameCards.push({name,el:card,active:!noCall&&!skipped});
   });
   updateCountDisplay();
 }
@@ -1026,12 +1045,14 @@ function updateCountDisplay(){
   const active=names.filter(n=>!isSkipped(n)).length;
   const absent=names.filter(n=>isAbsent(n)).length;
   const noCall=names.filter(n=>isNoCall(n)).length;
+  const skipped=names.filter(n=>isSkippedToday(n)).length;
   const el=document.getElementById('countDisplay');
   renderRosterFlagNotice();
   if(!total){el.textContent='';return;}
   const out=[];
   if(absent)out.push(`${absent} absent`);
   if(noCall)out.push(`${noCall} not cold called`);
+  if(skipped)out.push(`${skipped} skipped today`);
   el.textContent=out.length?`${active} active (${out.join(', ')}) / ${total} total`:`${active} name${active===1?'':'s'} in pool`;
 }
 
@@ -1184,7 +1205,7 @@ function pickName(){
   if(isRolling||names.length===0)return;
   if(mode==='draft')return;
   const activeNames=names.filter(n=>!isSkipped(n));
-  if(activeNames.length===0){alert(names.some(n=>isNoCall(n))?'Every student is marked absent or not to be cold called. Absences can be toggled on the Stats tab; Class Roster Hub flags are changed there.':'All students are marked absent. Toggle some back as present in the Stats tab.');return;}
+  if(activeNames.length===0){alert(names.some(n=>isSkippedToday(n))?'Every student is absent, not to be cold called, or skipped for today. Skipped students can be put back on the Stats tab.':names.some(n=>isNoCall(n))?'Every student is marked absent or not to be cold called. Absences can be toggled on the Stats tab; Class Roster Hub flags are changed there.':'All students are marked absent. Toggle some back as present in the Stats tab.');return;}
   const multi=parseInt(document.getElementById('multiPickCount').value,10)||1;
   if(multi>1){multiPick(multi);return;}
   if(tournamentMode){tournamentPick();return;}
@@ -1268,7 +1289,7 @@ const winnerUi=createWinnerUi({
   addToHof:(n,r)=>addToHof(n,r),checkAchievements:(r,n)=>checkAchievements(r,n),saveHistory:()=>saveHistory(),
   updateHistoryUI:()=>updateHistoryUI(),displayName:(n,d)=>displayName(n,d),detailFor:(n)=>detailFor(n),
   escapeHtml:(s)=>escapeHtml(s),noteBoardRemoval:()=>noteBoardRemoval(),scatterNames:()=>scatterNames(),
-  finishRolling:()=>finishRolling(),pickName:()=>pickName()
+  finishRolling:()=>finishRolling(),pickName:()=>pickName(),skipToday:(n)=>skipToday(n)
 });
 const selectWinner=(card)=>winnerUi.selectWinner(card);
 const selectTournamentWinner=(card)=>winnerUi.selectTournamentWinner(card);
@@ -1291,6 +1312,7 @@ function saveStats(){store.set('stats',statsCache);}
 function incrementStats(name){statsCache[name]=(statsCache[name]||0)+1;saveStats();updateStatsUI();}
 
 function updateStatsUI(){
+  renderSkippedToday();
   const list=document.getElementById('statsList');
   if(!names.length){list.innerHTML='<p class="muted-text">Load a roster to see pick counts.</p>';return;}
   const rows=names.map(n=>{const f=rosterFlags(n);return {name:n,count:statsCache[n]||0,absent:isAbsent(n),hubAbsent:f.absent,noCall:!isAbsent(n)&&f.noCall};});
@@ -1479,6 +1501,8 @@ function loadNamesFromInput(){
   saveAbsent();
   staleAbsent=null;
   renderAbsentNotice();
+  skipSet=new Set();
+  saveSkipped();
   clearUndoPoint();
   sessionMythicCount=0;
   achievementsShown.clear();
@@ -1589,6 +1613,58 @@ function renderAbsentNotice(){
 }
 
 /* =====================================================================
+   SKIP FOR TODAY (G24) — "not now" without "absent"
+
+   A student who has just presented, is at the nurse for ten minutes, or is
+   having a day: the teacher wants them out of the rest of today's picks without
+   an OUT badge, without a Roster Hub flag, and without the pick counting as a
+   call. The winner dialog's "Skip for today" undoes the pick (history, stats,
+   rotation, board) and then adds the name here. Date-stamped like np_absent; a
+   list from an earlier day is dropped on load, not offered back, because a skip
+   is about today only. Put back on the Stats tab undoes a skip.
+   ===================================================================== */
+function saveSkipped(){store.set('skipped',{date:todayKey(),names:Array.from(skipSet)});}
+
+function loadSkipped(){
+  const stored=store.get('skipped');
+  if(stored.date===todayKey())skipSet=new Set(stored.names);
+  else{skipSet=new Set();if(stored.names.length||stored.date)store.set('skipped',{date:'',names:[]});}
+}
+
+function skipToday(name){
+  /* Into the set first: the undo re-scatters the board, and the card must come back already out of reach. */
+  skipSet.add(name);
+  saveSkipped();
+  if(lastPickUndo&&lastPickUndo.picked.length===1&&lastPickUndo.picked[0]===name)undoLastPick({quiet:true});
+  else if(!isRolling)scatterNames();
+  updateStatsUI();updateCountDisplay();
+  showAchievement('⏭️','SKIPPED FOR TODAY',name+' sits out the rest of today’s picks. Put back on the Stats tab.','skip_'+Date.now());
+}
+
+function putBackSkipped(name){
+  skipSet.delete(name);
+  saveSkipped();
+  updateStatsUI();
+  if(!isRolling)scatterNames();else updateCountDisplay();
+}
+
+function renderSkippedToday(){
+  const box=document.getElementById('skippedToday'),list=document.getElementById('skippedList');
+  if(!box||!list)return;
+  const shown=names.filter(n=>skipSet.has(n));
+  list.replaceChildren();
+  shown.forEach(n=>{
+    const li=document.createElement('li');
+    const span=document.createElement('span');span.textContent=n;
+    const btn=document.createElement('button');btn.type='button';btn.textContent='Put back';
+    btn.setAttribute('aria-label','Put '+n+' back in today’s picks');
+    btn.addEventListener('click',()=>putBackSkipped(n));
+    li.append(span,btn);list.appendChild(li);
+  });
+  box.hidden=!shown.length;
+}
+
+/* =====================================================================
    UNDO — one level, for the mis-click
 
    Deliberately one level and not a stack. The case this exists for is a
@@ -1626,8 +1702,9 @@ function updateUndoBar(){
   if(lastPickUndo)btn.title='Undo the pick of '+lastPickUndo.picked.join(', ');
 }
 
-function undoLastPick(){
+function undoLastPick(opts){
   if(!lastPickUndo)return;
+  const quiet=!!(opts&&opts.quiet===true);
   const u=lastPickUndo;
   lastPickUndo=null;
   history.length=Math.min(history.length,u.historyLen);
@@ -1640,6 +1717,7 @@ function undoLastPick(){
   saveStats();saveHistory();saveHof();
   updateHistoryUI();updateStatsUI();updateHofTicker();updateDataTab();updateUndoBar();
   scatterNames();
+  if(quiet)return;
   showAchievement('↩️','UNDONE',u.picked.join(', ')+' — pick reversed, board restored.','undo_'+Date.now());
 }
 
@@ -1910,6 +1988,7 @@ function renderTournamentGrid(){
     if(luckyStudent===name)tile.classList.add('lucky-card');
     tile.innerHTML=`<span class="tile-num">#${idx+1}</span>${escapeHtml(name)}`;
     if(isNoCall(name)){tile.classList.add('nocall-card');const tag=document.createElement('span');tag.className='nocall-tag';tag.textContent='no cold call';tile.appendChild(tag);}
+    if(isSkippedToday(name)){tile.classList.add('skipped-card');const tag=document.createElement('span');tag.className='skip-tag';tag.textContent='skipped';tile.appendChild(tag);}
     grid.appendChild(tile);
     nameCards.push({name,el:tile,active:!isSkipped(name)});
   });
@@ -2271,7 +2350,7 @@ function eraseStudentData(){
   if(!ok)return;
   store.clearStudentData();
   names=[];originalNames=[];history=[];rolledUp=0;statsCache={};hallOfFame=[];
-  absentSet=new Set();luckyStudent=null;luckyDate=null;
+  absentSet=new Set();skipSet=new Set();luckyStudent=null;luckyDate=null;
   draft.clear();
   rotation=freshRotation();
   document.getElementById('namesInput').value='';
@@ -2284,7 +2363,7 @@ function eraseEverything(){
   store.clearAll();
   opts={...OPTION_DEFAULTS};
   names=[];originalNames=[];history=[];rolledUp=0;statsCache={};hallOfFame=[];prompts=[];
-  absentSet=new Set();luckyStudent=null;luckyDate=null;
+  absentSet=new Set();skipSet=new Set();luckyStudent=null;luckyDate=null;
   draft.clear();
   retroUnlocked=false;retroActive=false;crazyMode=false;
   rotation=freshRotation();
@@ -2638,7 +2717,7 @@ window.addEventListener('load',()=>{
     document.body.classList.add('retro-mode');
   }
 
-  loadStats();loadHistory();loadPrompts();loadHof();loadAbsent();updateRosterUI();updateCountDisplay();updateDataTab();updateUndoBar();
+  loadStats();loadHistory();loadPrompts();loadHof();loadAbsent();loadSkipped();updateRosterUI();updateCountDisplay();updateDataTab();updateUndoBar();
 
   /* A browser that blocks storage does not white-screen, but the teacher has to
      know before typing twenty-eight names into a page that will forget them. */

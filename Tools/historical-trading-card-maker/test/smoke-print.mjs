@@ -297,6 +297,100 @@ for (const theme of ['light', 'dark']) {
   }
 }
 
+// ---- the stats table (H08, v638) ----------------------------------------------
+{
+  // eight cards with a stat only some of them have, and a typed label in two cases
+  const doc = deck(8, 'standard', 'classic');
+  doc.cards[2].stats.push({ label: 'Population (millions)', value: '203' });
+  doc.cards[5].stats.push({ label: 'population (MILLIONS)', value: '40' });
+  doc.cards[1].name = '<b>Not bold</b>';
+  for (const theme of ['light', 'dark']) {
+    const page = await open(browser, doc, theme);
+    try {
+      await page.click('#printTableBtn');
+      await settle(page, 200);
+      eq(await page.evaluate(() => window.__printCalls), 1, `stats table (${theme}): Print stats table prints once`);
+      const t = await page.evaluate(() => {
+        const area = document.getElementById('printArea');
+        const rows = [...area.querySelectorAll('tbody tr')];
+        return {
+          cards: area.querySelectorAll('.trading-card').length,
+          head: [...area.querySelectorAll('thead th')].map(th => th.textContent),
+          names: rows.map(r => r.querySelector('th').textContent),
+          row3: [...rows[2].querySelectorAll('td')].map(td => td.textContent),
+          row6: [...rows[5].querySelectorAll('td')].map(td => td.textContent),
+          row1: [...rows[0].querySelectorAll('td')].map(td => td.textContent),
+          bold: area.querySelectorAll('tbody b').length,
+          ink: getComputedStyle(area.querySelector('td')).color,
+        };
+      });
+      eq(t.cards, 0, `stats table (${theme}): no cards on that sheet`);
+      eq(JSON.stringify(t.head), JSON.stringify(['Card', 'Born', 'From', 'Population (millions)']), `stats table (${theme}): a column per stat label, the first spelling kept`);
+      eq(t.names.length, 8, `stats table (${theme}): a row per card`);
+      eq(t.names[1], '<b>Not bold</b>', `stats table (${theme}): a typed name is text`);
+      eq(t.bold, 0, `stats table (${theme}): and makes no element`);
+      eq(JSON.stringify(t.row3), JSON.stringify(['1702', 'Port Azul', '203']), `stats table (${theme}): values under their labels`);
+      eq(t.row6[2], '40', `stats table (${theme}): a label typed in other case lands in the same column`);
+      eq(t.row1[2], '—', `stats table (${theme}): a stat a card lacks is a dash`);
+      eq(t.ink, 'rgb(0, 0, 0)', `stats table (${theme}): black ink on the paper`);
+      await page.emulateMedia({ media: null });
+      eq(pdfPageCount(await page.pdf({ preferCSSPageSize: true, printBackground: false })), 1, `stats table (${theme}): eight cards print on one page`);
+
+      await page.check('#tableBlank');
+      await page.click('#printTableBtn');
+      await settle(page, 200);
+      const b = await page.evaluate(() => {
+        const area = document.getElementById('printArea');
+        return {
+          head: [...area.querySelectorAll('thead th')].map(th => th.textContent).length,
+          names: [...area.querySelectorAll('tbody th')].map(th => th.textContent).length,
+          filled: [...area.querySelectorAll('tbody td')].filter(td => td.textContent.trim()).length,
+          cells: area.querySelectorAll('tbody td').length,
+          who: !!area.querySelector('.stats-who'),
+        };
+      });
+      eq(JSON.stringify([b.head, b.names, b.cells, b.filled, b.who]), JSON.stringify([4, 8, 24, 0, true]), `blank stats table (${theme}): names and labels kept, every value empty, a name line`);
+      eq(pdfPageCount(await page.pdf({ preferCSSPageSize: true, printBackground: false })), 1, `blank stats table (${theme}): still one page for eight cards`);
+      // Ctrl+P after the table prints the cards again
+      await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+      await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+      ok(await page.locator('#printArea .trading-card').count() > 0, `stats table (${theme}): Ctrl+P afterwards prints the cards`);
+    } finally {
+      await page.context().close();
+    }
+  }
+  const empty = await open(browser, deck(0, 'standard', 'classic'), 'light');
+  try {
+    let said = '';
+    empty.on('dialog', d => { said = d.message(); d.dismiss(); });
+    await empty.click('#printTableBtn');
+    await settle(empty, 150);
+    eq(JSON.stringify([said, await empty.evaluate(() => window.__printCalls)]), JSON.stringify(['Add at least one card first.', 0]), 'stats table, an empty deck: says so and prints nothing');
+  } finally {
+    await empty.context().close();
+  }
+}
+
+// ---- the stat template menu (H08) -----------------------------------------
+{
+  const page = await open(browser, deck(1, 'standard', 'classic'), 'light');
+  try {
+    await page.selectOption('#statTemplate', 'country');
+    eq(await page.inputValue('#newStats'), 'Population (millions): \nArea (thousand sq km): \nCapital: \nContinent: ', 'an empty stats box takes the country template at once, units in the labels');
+    eq(await page.inputValue('#statTemplate'), '', 'and the menu goes back to its prompt');
+    let asked = '';
+    page.once('dialog', d => { asked = d.message(); d.dismiss(); });
+    await page.selectOption('#statTemplate', 'person');
+    ok(/Replace/.test(asked), 'a box with text in it asks first');
+    ok((await page.inputValue('#newStats')).startsWith('Population'), 'and keeps the text when the answer is no');
+    page.once('dialog', d => d.accept());
+    await page.selectOption('#statTemplate', 'civilization');
+    ok((await page.inputValue('#newStats')).startsWith('Region: \nYears it lasted (about): '), 'and replaces it when the answer is yes');
+  } finally {
+    await page.context().close();
+  }
+}
+
 await browser.close();
 server.close();
 

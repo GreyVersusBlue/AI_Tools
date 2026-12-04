@@ -32,6 +32,7 @@
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/paste-table.js"></script>
+<script src="../_shared/stage.js"></script>
 <script src="daily-editing-warmup-generator/deg-import.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -96,6 +97,23 @@
   .display-cat.shown { display: block; }
   .display-nav { display: flex; gap: .8rem; justify-content: center; margin-top: 1rem; }
 
+  /* On stage (_shared/stage.js, G06): the display tab fills the projector,
+     the sentence is as big as the room needs, and Shuffle steps aside. The
+     Fullscreen button stays in the row above the card, inside the stage. */
+  #stage-display.is-fullscreen {
+    width: 100vw; height: 100vh; margin: 0; padding: 1.5rem 2.5rem 2rem;
+    background: var(--paper); overflow: auto;
+    display: flex; flex-direction: column;
+  }
+  #stage-display.is-fullscreen .display-tools { justify-content: flex-end; }
+  #stage-display.is-fullscreen #shuffleBtn { display: none; }
+  #stage-display.is-fullscreen .display-card { flex: 1; padding: 2rem 3rem; gap: 2rem; }
+  #stage-display.is-fullscreen .display-num { font-size: 1.4rem; }
+  #stage-display.is-fullscreen .display-broken,
+  #stage-display.is-fullscreen .display-fixed { font-size: clamp(2.2rem, 4.4vw, 4.4rem); line-height: 1.3; }
+  #stage-display.is-fullscreen .hint { font-size: 1.4rem; }
+  #stage-display.is-fullscreen .display-nav button { font-size: 1.3rem; padding: .7rem 1.4rem; }
+
   .bank-row { display: flex; align-items: center; gap: .5rem; padding: .4rem 0; border-bottom: 1px dashed var(--line); font-size: .87rem; }
   .bank-row:last-child { border-bottom: none; }
   .bank-row .btext { flex: 1; }
@@ -151,6 +169,7 @@
           <option value="homophones">Homophones</option>
           <option value="subject-verb">Subject-Verb Agreement</option>
           <option value="run-ons">Run-ons &amp; Comma Splices</option>
+          <option value="pronouns">Pronouns</option>
           <option value="other">Other</option>
         </select>
       </div>
@@ -164,8 +183,9 @@
   </div>
 
   <div class="stage active" id="stage-display">
-    <div class="btnrow" style="margin-bottom:1rem;">
+    <div class="btnrow display-tools" style="margin-bottom:1rem;">
       <button class="secondary small" id="shuffleBtn">Shuffle order</button>
+      <button type="button" class="secondary small" id="fullscreenBtn" title="Fullscreen (F). Arrow keys step, Space reveals.">Fullscreen</button>
     </div>
     <div class="display-card">
       <div class="display-num" id="displayNum"></div>
@@ -217,13 +237,14 @@
         <option value="homophones">Homophones</option>
         <option value="subject-verb">Subject-Verb Agreement</option>
         <option value="run-ons">Run-ons &amp; Comma Splices</option>
+        <option value="pronouns">Pronouns</option>
         <option value="other" selected>Other</option>
       </select>
       <button id="addSentenceBtn">Add to bank</button>
     </div>
     <div class="card" id="bulkCard">
       <h2>Add many sentences at once</h2>
-      <p class="hint">One sentence per line: the broken sentence, then the corrected one, with a <b>tab</b> between them (a spreadsheet paste) or a <b>|</b>. A third cell may name the error type (<i>capitalization</i>, <i>punctuation</i>, <i>homophones</i>, <i>subject-verb</i>, <i>run-ons</i>, <i>other</i>). A heading line is fine. Commas are not separators. You will see what would be added before anything is.</p>
+      <p class="hint">One sentence per line: the broken sentence, then the corrected one, with a <b>tab</b> between them (a spreadsheet paste) or a <b>|</b>. A third cell may name the error type (<i>capitalization</i>, <i>punctuation</i>, <i>homophones</i>, <i>subject-verb</i>, <i>run-ons</i>, <i>pronouns</i>, <i>other</i>). A heading line is fine. Commas are not separators. You will see what would be added before anything is.</p>
       <label for="bulkText">Pasted sentences</label>
       <textarea id="bulkText" rows="6" placeholder="me and him is going to the store | He and I are going to the store. | subject-verb"></textarea>
       <label for="bulkCategory">Error type for lines that do not name one</label>
@@ -233,6 +254,7 @@
         <option value="homophones">Homophones</option>
         <option value="subject-verb">Subject-Verb Agreement</option>
         <option value="run-ons">Run-ons &amp; Comma Splices</option>
+        <option value="pronouns">Pronouns</option>
         <option value="other" selected>Other</option>
       </select>
       <button type="button" class="secondary" id="bulkCheckBtn">Check the list</button>
@@ -264,7 +286,7 @@
   var CAT_LABELS = {
     capitalization: 'Capitalization', punctuation: 'Punctuation & Apostrophes',
     homophones: 'Homophones', 'subject-verb': 'Subject-Verb Agreement',
-    'run-ons': 'Run-ons & Comma Splices', other: 'Other'
+    'run-ons': 'Run-ons & Comma Splices', pronouns: 'Pronouns', other: 'Other'
   };
 
   var BUILTIN = [
@@ -272,7 +294,7 @@
     ['the dog chased its tail for an hour', 'The dog chased its tail for an hour.', 'capitalization'],
     ['your the best friend ive ever had', 'You’re the best friend I’ve ever had.', 'homophones'],
     ['i cant believe theyre already here', 'I can’t believe they’re already here.', 'punctuation'],
-    ['me and him went to the game yesterday', 'He and I went to the game yesterday.', 'other'],
+    ['me and him went to the game yesterday', 'He and I went to the game yesterday.', 'pronouns'],
     ['the students was working quietly on there project', 'The students were working quietly on their project.', 'subject-verb'],
     ['she dont know where the book is', 'She doesn’t know where the book is.', 'subject-verb'],
     ['we seen that movie last weekend', 'We saw that movie last weekend.', 'other'],
@@ -288,14 +310,14 @@
     ['i walked to the store then i walked home', 'I walked to the store, and then I walked home.', 'run-ons'],
     ['the weather were nice so we played outside', 'The weather was nice, so we played outside.', 'subject-verb'],
     ['neither of the boys have finished their test', 'Neither of the boys has finished his test.', 'subject-verb'],
-    ['she is one of the best players on the team her coach says', 'She is one of the best players on the team, her coach says.', 'run-ons'],
+    ['the game was close we won by one point', 'The game was close, and we won by one point.', 'run-ons'],
     ['im going to bring my lunch box and my jacket', 'I’m going to bring my lunch box and my jacket.', 'punctuation'],
     ['the books on the top shelf is mine', 'The books on the top shelf are mine.', 'subject-verb'],
     ['every one of the students need a pencil', 'Every one of the students needs a pencil.', 'subject-verb']
   ].map(function (row, i) { return { broken: row[0], fixed: row[1], category: row[2], custom: false, id: 'b' + i }; });
 
   var els = {};
-  ['displayNum', 'displayBroken', 'displayFixed', 'displayCat', 'prevBtn', 'revealBtn', 'nextBtn', 'shuffleBtn',
+  ['displayNum', 'displayBroken', 'displayFixed', 'displayCat', 'prevBtn', 'revealBtn', 'nextBtn', 'shuffleBtn', 'fullscreenBtn',
    'sheetCount', 'buildSheetBtn', 'printBtn', 'sheetProblems', 'sheetKey', 'categoryFilter',
    'newBroken', 'newFixed', 'newCategory', 'addSentenceBtn', 'bankCount', 'bankList',
    'shareBtn', 'shareNote', 'bulkText', 'bulkCategory', 'bulkCheckBtn', 'bulkPreview', 'bulkSummary', 'bulkSkipped',
@@ -587,6 +609,22 @@
         document.getElementById('stage-' + s).classList.toggle('active', s === stage);
       });
     });
+  });
+
+  /* ---------- fullscreen for the projector display: _shared/stage.js (G06) --
+     The display tab is the stage; its own Prev / Reveal / Next are inside it,
+     and so is the button. F (and, while on stage, the arrows and Space) work
+     only while that tab is the one showing. */
+  Stage.mount(document.getElementById('stage-display'), {
+    button: els.fullscreenBtn,
+    labels: { enter: 'Fullscreen', exit: 'Exit fullscreen' },
+    hotkeysWhenActive: true,
+    hotkeys: {
+      ArrowRight: function (e) { e.preventDefault(); els.nextBtn.click(); },
+      ArrowLeft: function (e) { e.preventDefault(); els.prevBtn.click(); },
+      ' ': function (e) { e.preventDefault(); els.revealBtn.click(); }
+    },
+    enabled: function () { return document.getElementById('stage-display').classList.contains('active'); }
   });
 
   /* ---------- share your own sentences: _shared/share.js (Path 6 P3) -------
