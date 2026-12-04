@@ -12,10 +12,16 @@
 //   - every tone in the menu builds oscillators on Test, each one different,
 //     each new one over within 1.5 s, and 'none' builds nothing;
 //   - a teacher who never touches the new options writes the same ct_prefs as
-//     before (the single-timer golden in smoke-board.mjs holds the bytes).
+//     before (the single-timer golden in smoke-board.mjs holds the bytes);
+//   - "My own sound file…": a WAV made here is kept in IndexedDB (gvb-media,
+//     ct-sounds/alert), only its name and size go in ct_prefs, it survives a
+//     reload and plays on Test; a file over 1 MB or 20 s, one that is not
+//     audio and one the browser cannot decode are refused with a message; a
+//     stored file that has gone bad or missing plays the chime and says so;
+//     "Forget this file" deletes it.
 // Exits 1 on any failure.
 
-import { serve, launch, prepPage } from '../../board-check/harness.mjs';
+import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
 const PORT = 8830;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -30,6 +36,23 @@ const ok = (cond, label) => {
   failed++; fails.push(label); console.log('  FAIL ' + label); return false;
 };
 const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
+
+// A mono 16-bit PCM WAV of a sine wave, made here so no audio is fetched.
+function wav(seconds, rate = 8000, freq = 440) {
+  const n = Math.round(seconds * rate);
+  const b = Buffer.alloc(44 + n * 2);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVE', 8);
+  b.write('fmt ', 12); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34);
+  b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(Math.sin(2 * Math.PI * freq * i / rate) * 12000), 44 + i * 2);
+  return b;
+}
+const GOOD = { name: 'Class bell.wav', mimeType: 'audio/wav', buffer: wav(0.6) };
+const LONG = { name: 'Long song.wav', mimeType: 'audio/wav', buffer: wav(25, 4000) };            // 200 KB, 25 s
+const BIG = { name: 'Huge.wav', mimeType: 'audio/wav', buffer: wav(15, 44100) };                // 1.3 MB, 15 s
+const JUNK = { name: 'Broken.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from('this is not audio at all '.repeat(40)) };
+const TEXT = { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') };
 
 const server = await serve(PORT);
 const browser = await launch();
@@ -82,6 +105,8 @@ async function fresh() {
 }
 const audio = (page) => page.evaluate(() => window.__audio);
 const clear = (page) => page.evaluate(() => { const a = window.__audio; a.osc = []; a.src = []; a.toSpeakers = 0; });
+let window_dark_rest = null;   // the whole page in dark, printed for the record
+const localStorage_ok = (raw) => typeof raw === 'string' && raw.length < 2000 && !/data:|base64|RIFF/.test(raw);
 const prefs = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('ct_prefs') || 'null'));
 
 console.log('Classroom Timer — alert sounds');
@@ -144,8 +169,131 @@ console.log('Classroom Timer — alert sounds');
   await page.close();
 }
 
+/* ── 4. My own sound file ─────────────────────────────────────────────── */
+{
+  const page = await fresh();
+  const msg = () => page.textContent('#soundFileMsg');
+  const isErr = () => page.evaluate(() => document.getElementById('soundFileMsg').classList.contains('is-err'));
+  const stored = () => page.evaluate(() => window.MediaDB.store({ ns: 'ct-sounds' }).list().then((l) => l.map((r) => [r.id, r.name, r.size])));
+  eq(await page.isVisible('#soundFileRow'), false, 'the file row is put away until the option is chosen');
+  ok((await page.textContent('#soundChoice option[value="file"]')).includes('My own sound file'), 'the menu offers "My own sound file…"');
+  await page.selectOption('#soundChoice', 'file');
+  eq(await page.isVisible('#soundFileRow'), true, 'choosing it shows the file row');
+  ok(/1 MB and 20 seconds/.test(await msg()) && /Until then the alert stays “Chime”/.test(await msg()), `and says the limits and what plays meanwhile (${await msg()})`);
+  eq(await prefs(page), null, 'nothing is saved until a file is kept');
+
+  // a good file, through the real file chooser
+  await clear(page);
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#soundFileChoose')]);
+  await chooser.setFiles(GOOD);
+  await page.waitForFunction(() => /your alert sound/.test(document.getElementById('soundFileMsg').textContent));
+  ok(/Class bell\.wav/.test(await msg()) && !(await isErr()), `a WAV is kept and named (${await msg()})`);
+  let a = await audio(page);
+  eq([a.src.length, a.src[0] && a.src[0].started, a.src[0] && Math.round(a.src[0].duration * 10)], [1, true, 6], 'and plays once, the whole 0.6 s');
+  eq(a.osc.length, 0, 'with no tone mixed in');
+  const p1 = await prefs(page);
+  eq([p1.sound.choice, p1.sound.file], ['file', { name: 'Class bell.wav', size: GOOD.buffer.length }], 'ct_prefs holds the choice and the file\'s name and size only');
+  ok(localStorage_ok(await page.evaluate(() => localStorage.getItem('ct_prefs'))), 'with no audio, no data URL, in it');
+  eq(await stored(page), [['alert', 'Class bell.wav', GOOD.buffer.length]], 'the audio is in gvb-media under ct-sounds/alert');
+  eq(await page.textContent('#soundFileName'), 'Class bell.wav', 'the card names the file');
+  eq(await page.isVisible('#soundFileForget'), true, 'and offers to forget it');
+
+  // it survives a reload and plays on Test
+  await page.reload({ waitUntil: 'load' });
+  eq(await page.inputValue('#soundChoice'), 'file', 'after a reload the file is still the sound');
+  eq(await page.textContent('#soundFileName'), 'Class bell.wav', 'and is named');
+  await clear(page);
+  await page.click('#soundTest');
+  await page.waitForFunction(() => window.__audio.src.length > 0);
+  a = await audio(page);
+  eq([a.src.length, a.osc.length, a.toSpeakers >= 1], [1, 0, true], 'Test reads it back from the browser and plays it');
+  await clear(page);
+  await page.click('#soundTest');
+  await page.waitForFunction(() => window.__audio.src.length > 0);
+  eq((await audio(page)).decoded, 1, 'and decodes it once, not on every ring');
+
+  // refusals: each leaves the kept file where it was
+  for (const [file, re, what] of [
+    [BIG, /1\.3 MB; the limit is 1 MB/, 'a file over 1 MB'],
+    [LONG, /25 seconds long; the limit is 20 seconds/, 'a file over 20 seconds'],
+    [JUNK, /could not be played in this browser, so it was not kept/, 'a file the browser cannot decode'],
+    [TEXT, /is not an audio file/, 'a file that is not audio'],
+  ]) {
+    await page.selectOption('#soundChoice', 'file');
+    await page.setInputFiles('#soundFileInput', file);
+    await page.waitForFunction(() => document.getElementById('soundFileMsg').classList.contains('is-err'));
+    ok(re.test(await msg()), `${what} is refused with a message (${await msg()})`);
+    ok(/The alert stays “Class bell\.wav”/.test(await msg()), `${what}: and the message names the sound that stays`);
+    eq(await stored(page), [['alert', 'Class bell.wav', GOOD.buffer.length]], `${what}: the kept file is untouched`);
+    eq((await prefs(page)).sound.file.name, 'Class bell.wav', `${what}: and so is ct_prefs`);
+    await page.evaluate(() => { document.getElementById('soundFileMsg').classList.remove('is-err'); });
+  }
+
+  // a kept file that has gone bad plays the chime and says so
+  await page.evaluate(() => window.MediaDB.store({ ns: 'ct-sounds' }).put('alert', new Blob(['garbage'.repeat(50)], { type: 'audio/wav' }), { name: 'Class bell.wav' }));
+  await page.reload({ waitUntil: 'load' });
+  await clear(page);
+  await page.click('#soundTest');
+  await page.waitForFunction(() => window.__audio.osc.length > 0);
+  a = await audio(page);
+  eq([a.osc.length, a.src.length], [3, 0], 'a stored file that cannot be decoded falls back to the chime (three tones)');
+  ok(/could not be played, so the chime played instead/.test(await msg()) && await isErr(), `with a message (${await msg()})`);
+  // and one that is gone
+  await page.evaluate(() => window.MediaDB.store({ ns: 'ct-sounds' }).remove('alert'));
+  await page.reload({ waitUntil: 'load' });
+  await clear(page);
+  await page.click('#soundTest');
+  await page.waitForFunction(() => window.__audio.osc.length > 0);
+  eq((await audio(page)).osc.length, 3, 'a file that is no longer stored plays the chime');
+  ok(/no longer in this browser/.test(await msg()), `and says so (${await msg()})`);
+
+  // keep a file again, then forget it
+  await page.setInputFiles('#soundFileInput', GOOD);
+  await page.waitForFunction(() => /your alert sound/.test(document.getElementById('soundFileMsg').textContent));
+  // the file row and its messages, shown, in light and dark
+  await page.setInputFiles('#soundFileInput', TEXT);
+  await page.waitForFunction(() => document.getElementById('soundFileMsg').classList.contains('is-err'));
+  const card = '#soundChoice';
+  let v = await a11yScan(page, { impact: 'serious' });
+  eq(v.map((x) => x.id + ' ' + x.nodes.join('|')), [], 'axe finds nothing serious with the file row and an error showing');
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+  await settle(page, 500);   // the page fades its colours; axe must not sample mid-fade
+  v = await a11yScan(page, { impact: 'serious', include: 'section.card:has(#soundChoice)' });
+  eq(v.map((x) => x.id + ' ' + x.nodes.join('|')), [], 'and the Alert Sound card in dark');
+  await settle(page, 2000);
+  window_dark_rest = (await a11yScan(page, { impact: 'serious' })).map((x) => x.id + ' ' + x.nodes.join('|'));
+  await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+  ok(await page.isVisible(card), 'the card is still there');
+  await page.click('#soundFileForget');
+  await page.waitForFunction(() => /gone from this browser/.test(document.getElementById('soundFileMsg').textContent));
+  eq(await stored(page), [], '"Forget this file" deletes it from the browser');
+  const p2 = await prefs(page);
+  eq([p2.sound.choice, 'file' in p2.sound], ['chime', false], 'and ct_prefs goes back to the chime with no file');
+  eq(await page.isVisible('#soundFileRow'), false, 'and the file row is put away');
+  eq(page.__errs, [], 'no console or page errors: ' + JSON.stringify(page.__errs.slice(0, 3)));
+  eq(page.__blocked, [], 'no request left the site: ' + JSON.stringify(page.__blocked.slice(0, 3)));
+  await page.close();
+}
+
+/* ── 5. the board rings the teacher's file too ────────────────────────── */
+{
+  const page = await fresh();
+  await page.selectOption('#soundChoice', 'file');
+  await page.setInputFiles('#soundFileInput', GOOD);
+  await page.waitForFunction(() => /your alert sound/.test(document.getElementById('soundFileMsg').textContent));
+  await page.click('#boardBtn');
+  await page.fill('.bt[data-i="0"] input[aria-label="Timer 1 minutes"]', '0'); await page.dispatchEvent('.bt[data-i="0"] input[aria-label="Timer 1 minutes"]', 'change');
+  await page.fill('.bt[data-i="0"] input[aria-label="Timer 1 seconds"]', '1'); await page.dispatchEvent('.bt[data-i="0"] input[aria-label="Timer 1 seconds"]', 'change');
+  await clear(page);
+  await page.click('.bt[data-i="0"] .bt-go');
+  await page.waitForFunction(() => window.__audio.src.length > 0, null, { timeout: 5000 });
+  eq((await audio(page)).src.length, 1, 'a board timer reaching zero plays the file');
+  await page.close();
+}
+
 await browser.close();
 server.close();
 
+console.log('  (whole page in dark, informational: ' + JSON.stringify(window_dark_rest) + ')');
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) { fails.forEach((f) => console.log('  - ' + f)); process.exit(1); }

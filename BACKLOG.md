@@ -9445,10 +9445,16 @@ work, and don't promote one without Devon saying so.
   single-timer view is the default and is pinned to the v276 page by a golden.
   Not done: the mirror, the ambient strip and the phone remote still show and
   drive the single timer only; there is no share link on this page; board timers
-  stop at zero (no overtime) and have no sounds of their own.
-- **Sound design that survives a school laptop.** Ship several vendored
-  alert sounds (not just three tones), allow a locally-chosen audio file, and
-  fall back to Web Audio synthesis when a file won't play.
+  have no sound of their own (they ring the Alert Sound card's). Since G14 (v666,
+  AI-140) a board timer counts up past zero as "+M:SS" on its state line when the
+  Display card's overtime is on (in memory only, not across a reload).
+- **Done (AI-140, G14, v666) — Sound design that survives a school laptop.** Eight
+  synthesized tones (gong, marimba, ding, harp and alarm added to chime, bell and
+  buzzer; oscillators only, no audio files shipped) and "My own sound file…": a
+  file of up to 1 MB and 20 s kept in `gvb-media` (namespace `ct-sounds`, id
+  `alert`), with only its name and size in `ct_prefs`; a stored file that cannot
+  be read or decoded plays the chime and says so. Not done: a sound per board
+  timer (the spec's optional step 5).
 - **Reconnecting mirror (a platform edit; waits on Path 8 P1's remote kit).** `webrtc-pair.js` pairing currently has to be
   redone if the connection drops. Persist the pairing and auto-reoffer, and
   let the paired device act as a *remote* (start/pause/next-segment from a
