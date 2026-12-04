@@ -73,6 +73,10 @@
   table.drill-table td.given { font-weight: 700; color: var(--accent); }
   table.drill-table td.blank { color: transparent; }
   table.drill-table td.answer { color: var(--accent-2); font-weight: 600; }
+  /* The bar over a repeating block. Text decoration prints, and needs no height of its own. */
+  .rep { text-decoration: overline; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .key-note { font-size: .85rem; color: var(--muted); margin: .6rem 0 0; }
 
   /* Before the print block, not after it: the two rules have the same
      specificity, and with this one last the sheet stayed display:none on
@@ -112,7 +116,7 @@
         <select id="difficulty">
           <option value="easy">Easy (halves, quarters, fifths, tenths&hellip;)</option>
           <option value="medium" selected>Medium (adds thirds, sixths, eighths)</option>
-          <option value="hard">Hard (any denominator 2&ndash;20, rounded decimals)</option>
+          <option value="hard">Hard (any denominator 2&ndash;20, repeating decimals)</option>
         </select>
       </div>
       <div class="field">
@@ -175,6 +179,7 @@
     <div class="card">
       <button class="secondary" id="printKeyBtn">Print answer key</button>
       <table class="drill-table" id="keyTable" style="margin-top:1rem;"></table>
+      <p class="key-note" id="keyNote" hidden></p>
     </div>
   </div>
 </div>
@@ -188,6 +193,7 @@
   <div class="sheet-page">
     <h2 class="sheet-title">Answer Key</h2>
     <table class="drill-table" id="printKeyTable"></table>
+    <p class="key-note" id="printKeyNote" hidden></p>
   </div>
 </div>
 
@@ -232,15 +238,65 @@
 
   /* num/den to thousandths, rounded half up, in whole numbers. A float
      (num / den * 1000) can land a hair under a .5 and round the wrong way, and
-     a value above 1 or below 0 has more digits to go wrong. Everything the
-     three columns show comes from this one integer, so the decimal and the
-     percent can never disagree: 0.333 and 33.3%, 2.333 and 233.3%. */
+     a value above 1 or below 0 has more digits to go wrong. Since the key
+     bars a repeating block (valueHtml below), this rounding is shown only for
+     17ths and 19ths, after "≈", where the decimal and the percent both come
+     from this one integer and cannot disagree: ≈0.059 and ≈5.9%. */
   function thousandths(num, den) { return Math.floor((2000 * num + den) / (2 * den)); }
   function decimalOf(t) {
     return trimNumberString(Math.floor(t / 1000) + '.' + ('00' + (t % 1000)).slice(-3));
   }
   function percentOf(t) {
     return trimNumberString(Math.floor(t / 10) + '.' + (t % 10)) + '%';
+  }
+
+  /* Whether num/den ends within three decimal places: its denominator, in
+     lowest terms, divides 1000. 1/8, 1/20 and 1/25 do; 1/3 does not, and nor
+     does 1/16 (0.0625 ends, but not within three places). Only a value that
+     terminates is ever the given decimal or percent. */
+  function terminates(num, den) {
+    var g = gcd(num, den) || 1;
+    return 1000 % (den / g) === 0;
+  }
+  function terminatingDenoms(difficulty) {
+    return DENOMS[difficulty].filter(function (d) { return 1000 % d === 0; });
+  }
+
+  /* num * scale / den by long division (num and den positive whole numbers;
+     scale 1 for the decimal, 100 for the percent): the whole part, the digits
+     before the repeating block and the repeating block itself, which is empty
+     when the division ends. 1/6 -> 0, "1", "6"; 100/7 -> 14, "", "285714". */
+  function repeatParts(num, den, scale) {
+    var n = num * scale;
+    var r = n % den, digits = [], at = {};
+    while (r !== 0 && !(r in at)) {
+      at[r] = digits.length;
+      r *= 10;
+      digits.push(Math.floor(r / den));
+      r %= den;
+    }
+    var start = r === 0 ? digits.length : at[r];
+    return { int: Math.floor(n / den), pre: digits.slice(0, start).join(''), rep: digits.slice(start).join('') };
+  }
+
+  /* A repeating block longer than this (17ths and 19ths, hard sheets only:
+     16 and 18 digits) cannot be barred legibly, so the cell shows "≈" and the
+     three-place rounding, and the key says what "≈" means. */
+  var MAX_BAR = 6;
+
+  /* The decimal or percent cell as markup: digits only, so it is safe in a
+     table built with innerHTML. A repeating block is a span with a bar over it,
+     followed by " repeating" for a screen reader. */
+  function valueHtml(num, den, scale, sign) {
+    var suffix = scale === 100 ? '%' : '';
+    var p = repeatParts(num, den, scale);
+    if (p.rep.length > MAX_BAR) {
+      var t = thousandths(num, den);
+      return { html: '\u2248' + sign + (scale === 100 ? percentOf(t) : decimalOf(t)), approx: true };
+    }
+    var html = sign + p.int + (p.pre || p.rep ? '.' + p.pre : '');
+    if (p.rep) html += '<span class="rep">' + p.rep + '</span><span class="sr-only"> repeating</span>';
+    return { html: html + suffix, approx: false };
   }
 
   /* Values above 1 run to just under MAX_WHOLE + 1. */
@@ -256,12 +312,26 @@
   function makeRow(rng, difficulty, givenSetting, range, negatives, force) {
     var den = pick(rng, DENOMS[difficulty]);
     var num, rem, whole = 0, mixed = false;
+    /* A sheet whose given form is fixed at decimal or percent never hands a
+       student 0.333 to turn back into a fraction: a value that does not end
+       within three places is drawn again, from the denominators that do. One
+       re-draw is enough (each of those terminates whatever the numerator), and
+       a row that never draws such a value draws exactly as before. */
+    var fixedDecimal = givenSetting === 'decimal' || givenSetting === 'percent';
     if (range === 'proper') {
       rem = randInt(rng, 1, den - 1);
+      if (fixedDecimal && !terminates(rem, den)) {
+        den = pick(rng, terminatingDenoms(difficulty));
+        rem = randInt(rng, 1, den - 1);
+      }
       num = rem;
     } else {
       whole = randInt(rng, 1, MAX_WHOLE);
       rem = randInt(rng, 1, den - 1);
+      if (fixedDecimal && !terminates(rem, den)) {
+        den = pick(rng, terminatingDenoms(difficulty));
+        rem = randInt(rng, 1, den - 1);
+      }
       num = whole * den + rem;
       if (range === 'mixed') mixed = true;
       else if (range === 'both') mixed = force && force.kind ? force.kind === 'mixed' : rng() < 0.5;
@@ -269,17 +339,19 @@
     var negative = negatives ? (force && force.negative ? true : rng() < 0.5) : false;
     var sign = negative ? '-' : '';
     var fraction = sign + (mixed ? whole + ' ' + fmtFraction(rem, den) : fmtFraction(num, den));
-    var t = thousandths(num, den);
-    var decimal = sign + decimalOf(t);
-    var percent = sign + percentOf(t);
+    var decimal = valueHtml(num, den, 1, sign);
+    var percent = valueHtml(num, den, 100, sign);
     var given = givenSetting === 'random' ? pick(rng, ['fraction', 'decimal', 'percent']) : givenSetting;
-    return { fraction: fraction, decimal: decimal, percent: percent, given: given, mixed: mixed, negative: negative };
+    /* On a "random" sheet the same rule moves the given cell to the fraction,
+       with no draw of its own, so the rows are the ones the seed always made. */
+    if (given !== 'fraction' && !terminates(num, den)) given = 'fraction';
+    return { fraction: fraction, decimal: decimal.html, percent: percent.html, approx: decimal.approx, given: given, mixed: mixed, negative: negative };
   }
 
   var els = {};
   ['difficulty', 'givenForm', 'range', 'negatives', 'rowCount', 'generateBtn', 'worksheetTable', 'keyTable',
    'printWorksheetBtn', 'printKeyBtn', 'printWorksheetTable', 'printKeyTable',
-   'seedDisplay', 'lockSeed', 'shareBtn', 'shareNote'].forEach(function (id) {
+   'seedDisplay', 'lockSeed', 'shareBtn', 'shareNote', 'keyNote', 'printKeyNote'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
 
@@ -376,9 +448,19 @@
     buildRows();
   }
 
+  var APPROX_NOTE = '\u2248 means the decimal repeats in a block too long to show, so it is rounded to three decimal places (the percent to one decimal place).';
+
+  /* The note under the key, there only when a row on it is rounded. */
+  function setKeyNote(el) {
+    var any = rows.some(function (r) { return r.approx; });
+    el.textContent = any ? APPROX_NOTE : '';
+    el.hidden = !any;
+  }
+
   function render() {
     els.worksheetTable.innerHTML = tableHtml(false);
     els.keyTable.innerHTML = tableHtml(true);
+    setKeyNote(els.keyNote);
   }
 
   els.generateBtn.addEventListener('click', generate);
@@ -396,11 +478,13 @@
   els.printWorksheetBtn.addEventListener('click', function () {
     els.printWorksheetTable.innerHTML = tableHtml(false);
     els.printKeyTable.innerHTML = tableHtml(true);
+    setKeyNote(els.printKeyNote);
     window.print();
   });
   els.printKeyBtn.addEventListener('click', function () {
     els.printWorksheetTable.innerHTML = tableHtml(false);
     els.printKeyTable.innerHTML = tableHtml(true);
+    setKeyNote(els.printKeyNote);
     window.print();
   });
 

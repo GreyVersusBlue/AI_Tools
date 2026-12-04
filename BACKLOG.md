@@ -13475,21 +13475,11 @@ reporting requirements instead of just a spreadsheet substitute.
 
 #### Quick Wins
 
-- **Seeded generation**, matching Math Fact Drill Sheet Generator's
-  pattern (a "lock seed" checkbox), so a sheet can be reprinted identically
-  for a make-up.
-- **Settings persistence** — difficulty, given-form, and row count all
-  reset to defaults on every page load, unlike most other drill/generator
-  tools in this toolkit.
 - **A "show all three, ask which is odd one out" mode** as a quick
   alternate format — a set of rows where two of the three forms are
   correct and one is deliberately wrong, spot-the-error style (natural
   overlap with Math "Find the Mistake" Warm-Up Generator, built earlier in
   this same round).
-- **Repeating-decimal notation** (e.g. a bar over repeating digits, or an
-  explicit "&hellip;" ellipsis) for hard-tier fractions like thirds and
-  sevenths, instead of silently rounding to 3 places with no indication
-  that the true value repeats.
 
 #### Major Features
 
