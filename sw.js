@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v644';
+const CACHE_VERSION = 'v647';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -415,10 +415,14 @@ const PRECACHE_URLS = [
   "Tools/068-parent-contact-log.html",
   "Tools/021-pe-tournament-stations.html",
   "Tools/069-pe-warmup-circuit-generator.html",
+  "Tools/097-class-jobs-chart.html",
+  "Tools/class-jobs-chart/cjc-core.js",
   "Tools/091-student-data-anonymizer.html",
   "Tools/student-anonymizer/sda-core.js",
   "Tools/student-anonymizer/sda-io.js",
   "Tools/student-anonymizer/sda-pdf.js",
+  "Tools/094-primary-secondary-sort.html",
+  "Tools/primary-secondary-sort/pss-bank.js",
   "Tools/092-fluency-timing-sheet.html",
   "Tools/093-source-corroboration-matrix.html",
   "Tools/source-corroboration-matrix/scm-model.js",
@@ -430,6 +434,8 @@ const PRECACHE_URLS = [
   "Tools/pythagorean-explorer/pt-core.js",
   "Tools/fluency-timing-sheet/ft-core.js",
   "Tools/fluency-timing-sheet/ft-passages.js",
+  "Tools/095-cycle-stepper.html",
+  "Tools/cycle-stepper/cy-data.js",
   "Tools/090-packet-builder.html",
   "Tools/packet-builder/providers.js",
   "Tools/packet-builder/sections.js",

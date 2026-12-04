@@ -220,6 +220,28 @@
     },
     {
      "d": null,
+     "href": "Tools/097-class-jobs-chart.html",
+     "tool": "class-jobs-chart",
+     "added": "2026-12-03",
+     "tags": "class jobs classroom helpers chores chart rotate rotation weekly line leader roster absent wall chart printable projector",
+     "filterTags": "roster randomizer printable projector",
+     "per": "97",
+     "name": "Class Jobs Chart",
+     "pitch": "List your class jobs and how many students each needs, pick a class, and press New week: every job is filled, nobody repeats one while another is open to them, students take turns sitting out when there are more students than jobs, and absent students are skipped. Print a landscape wall chart or job slips, or project it.",
+     "comment": "Line leader is not a lifetime appointment.",
+     "chips": [
+      "roster",
+      "randomizer",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: line leader is not a lifetime appointment.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t058",
+     "readme": "Class jobs with 1 to 4 students each and an optional note, for a class from a saved roster or typed in. New week hands them out so nobody repeats a job while another is open to them; with more students than slots, students sit out in turn, and with more slots than students every job is still filled. Students marked absent today in Class Roster Hub are left out and named; tap two names to swap; one-step undo (this visit only); 12 weeks of history by student, which follows a rename made in the roster. Prints a one-page landscape wall chart and “My job this week” slips, each with a preview; projects the chart. Names stay on this computer. Works offline."
+    },
+    {
+     "d": null,
      "href": "Tools/084-socratic-seminar-prep-organizer.html",
      "tool": "socratic-seminar-prep-organizer",
      "tags": "general socratic seminar discussion claim evidence rebuttal speaking order fishbowl tracker",
@@ -1468,6 +1490,27 @@
      "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t057",
      "readme": "Numbered couplets branching to another step or a final answer, with example specimens tagged per result, printed as a shuffled classification worksheet plus a matching answer key."
+    },
+    {
+     "d": "1368ms",
+     "href": "Tools/095-cycle-stepper.html",
+     "tool": "cycle-stepper",
+     "added": "2026-12-03",
+     "tags": "science water cycle carbon cycle rock cycle evaporation condensation precipitation photosynthesis respiration weathering erosion magma projector diagram printable",
+     "filterTags": "projector printable science",
+     "per": "95",
+     "name": "Cycle Stepper",
+     "pitch": "Walk the water, carbon and rock cycles one process at a time on the projector, each with a caption and what drives it, then show them all, compare fast and slow carbon, and print a blank-label diagram with a word bank.",
+     "comment": "Goes round and round, one arrow at a time.",
+     "chips": [
+      "projector",
+      "printable",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: goes round and round, one arrow at a time.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "readme": "A labelled diagram of the water (8 processes), carbon (14) and rock (10, drawn as a web) cycles that lights one process at a time with a caption, the stores it joins and the energy or force that drives it: Previous, Next, Play (a step every 4 s, the kit's speeds), Show all, a fast-and-slow carbon view (dotted arrows for the slow stores), one predict question per cycle, a PNG snapshot and a share link. Prints a blank-label sheet (numbered stores, lettered processes, a word bank, sentence frames for the water cycle) with an answer key page. The first tool on the simulation kit; opens paused; nothing is stored."
     }
    ]
   },
@@ -1730,6 +1773,28 @@
      "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t086",
      "readme": "Classroom Wikipedia race: one seed phrase gives the whole class the identical start→target matchup, with a live timer, click count, breadcrumb path, and verifiable finish codes. Fully self-contained single file; Wikipedia races need internet, or play with no network on 66 short articles written for the tool."
+    },
+    {
+     "d": null,
+     "href": "Tools/094-primary-secondary-sort.html",
+     "tool": "primary-secondary-sort",
+     "added": "2026-12-03",
+     "tags": "social studies history primary source secondary source sort sorting cards evidence projector printable answer key dbq",
+     "filterTags": "projector printable cards social-studies",
+     "per": "94",
+     "name": "Primary vs Secondary Source Sort",
+     "pitch": "Show 34 short source descriptions one at a time on the projector, let the class decide primary or secondary, then reveal the answer and a one-line reason. Or print the same shuffle as cut-apart cards or a sorting sheet, each with an answer key. Four &ldquo;it depends&rdquo; cards show that the question decides.",
+     "comment": "A diary is primary. A diary in a textbook is complicated.",
+     "chips": [
+      "projector",
+      "printable",
+      "cards"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: a diary is primary. a diary in a textbook is complicated.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t028",
+     "readme": "A class sort of source descriptions: 34 built-in sources (15 primary, 15 secondary, 4 that depend on the question asked), each with a one-line reason, filtered by topic and shuffled by a number shown on screen. The projector view shows one source with Primary, Secondary and (optionally) It depends buttons the teacher presses for the class, then the answer and why, with keys and fullscreen. Prints cut-apart cards (twelve to a page) or a tick-box sorting sheet, each followed by an answer key, through the print kit with previews. Stores only the topic, the depends setting and the shuffle number."
     }
    ]
   },
@@ -2154,6 +2219,7 @@
   "verb-conjugation-poster-generator",
   "art-critique-worksheet-generator",
   "duty-roster-builder",
+  "class-jobs-chart",
   "sub-note-feedback-slip",
   "testing-accommodations-card-generator",
   "virtual-manipulatives-board",
@@ -2190,6 +2256,8 @@
   "parent-communication-templates",
   "wiki-race",
   "class-screen",
-  "fluency-timing-sheet"
+  "fluency-timing-sheet",
+  "cycle-stepper",
+  "primary-secondary-sort"
  ]
 }
