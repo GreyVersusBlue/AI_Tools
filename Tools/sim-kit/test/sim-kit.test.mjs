@@ -1,15 +1,18 @@
-// sim-kit.test.mjs — SimKit (_shared/sim-kit.js), improvement list S01, parts (a) and (b).
+// sim-kit.test.mjs — SimKit (_shared/sim-kit.js), improvement list S01, all three parts.
 // The pure half of the simulation kit and the DOM builders that parts (a) and (b) ship, with no
 // browser: the numbers (clamp, roundTo, snapTo, nudge), the fixed-step core of the loop, the
 // reduced-motion reader, and drag() and controls() run against the small stand-in document
 // below (createElement, attributes, listeners: no layout, no real pointer); then part (b): the
 // loop driven by a clock and a frame queue the suite owns (so "a hidden tab pauses it and
 // coming back does not resume it" is a plain assertion), the announcer, the readouts, the
-// predict gate, and mountStage against a stand-in for stage.js. Then each rule is
+// predict gate, and mountStage against a stand-in for stage.js; then part (c): the recorder,
+// the plot's axes, fitCanvas, state against a stand-in for share.js, the observation sheet's
+// DOM, and mountPrint against a stand-in for print-kit.js and the window. Then each rule is
 // checked against a deliberately broken copy of the module, a "mutant", which must fail.
 // What a stand-in document cannot say (that a real range input moves on a key, that a real
 // pointer is captured, that a real Space on a real button presses Play once, that axe is
-// content) is smoke-controls.mjs's job.
+// content) is smoke-controls.mjs's job, and what part (c) draws (the snapshot's pixels, the
+// plot, the sheet on paper, a real share link) is smoke-sim-kit.mjs's.
 //   node Tools/sim-kit/test/sim-kit.test.mjs   (npm run test:sim-kit)
 // Pure Node, no browser, no port. Exits 1 on any failure.
 import fs from 'node:fs';
@@ -40,6 +43,7 @@ function fakeDom() {
       };
     }
     get id() { return this._id; }
+    get firstChild() { return this.children[0] || null; }
     set id(v) { if (this._id) byId.delete(this._id); this._id = v; if (v) byId.set(v, this); }
     set innerHTML(v) { throw new Error('the kit must not write innerHTML'); }
     setAttribute(k, v) { this.attrs[k] = String(v); }
@@ -78,7 +82,9 @@ function fakeDom() {
 /* A media query the suite can flip, as the OS would. */
 function fakeMedia(initial) {
   const mq = { matches: initial, fns: [], addEventListener(t, fn) { mq.fns.push(fn); } };
-  return { mq, flip(v) { mq.matches = v; mq.fns.forEach(fn => fn({ matches: v })); } };
+  /* quiet(v) is the OS changing with no event sent: what Chromium does when `matches` is read
+     before the frame that would have sent it. */
+  return { mq, flip(v) { mq.matches = v; mq.fns.forEach(fn => fn({ matches: v })); }, quiet(v) { mq.matches = v; } };
 }
 
 /* stage.js's surface, as far as mountStage reads it: mount() records what it was handed, and
@@ -108,10 +114,30 @@ function load(mutate, { reduced = false } = {}) {
   const dom = fakeDom();
   const media = fakeMedia(reduced);
   const stage = fakeStage(dom.document);
-  const ctx = { document: dom.document, matchMedia: () => media.mq, Stage: stage, performance: { now: () => 0 }, requestAnimationFrame: () => 1, cancelAnimationFrame: () => {} };
+  const micro = [];
+  /* share.js, print-kit.js and the window's own events, as far as part (c) reads them */
+  const share = {
+    mounts: [], incoming: undefined, files: [],
+    mount(button, opts) { share.mounts.push({ button, opts }); return { button }; },
+    receive(opts) {
+      if (share.incoming === undefined) return false;
+      const p = share.incoming; share.incoming = undefined;
+      if (!opts.validate(p)) { if (opts.onError) opts.onError('This link could not be opened.'); return false; }
+      return opts.onState(p);
+    },
+    receiveFile(file, opts) { share.files.push(file); return opts.validate(file) ? opts.onState(file) : false; }
+  };
+  const printKit = { pages: [], previews: [], setPage(o) { printKit.pages.push(o); return o; }, preview(o) { printKit.previews.push(o); return o; } };
+  const winEvents = {};
+  const ctx = { document: dom.document, matchMedia: () => media.mq, Stage: stage, Share: share, PrintKit: printKit, printed: 0,
+    print() { ctx.printed++; },
+    addEventListener(t, fn) { (winEvents[t] = winEvents[t] || []).push(fn); },
+    removeEventListener(t, fn) { winEvents[t] = (winEvents[t] || []).filter(f => f !== fn); },
+    fireWindow(t) { (winEvents[t] || []).slice().forEach(fn => fn({ type: t })); },
+    queueMicrotask: fn => micro.push(fn), performance: { now: () => 0 }, requestAnimationFrame: () => 1, cancelAnimationFrame: () => {} };
   ctx.window = ctx; vm.createContext(ctx);
   vm.runInContext(src, ctx);
-  return { S: ctx.SimKit, dom, media, stage, ctx };
+  return { S: ctx.SimKit, dom, media, stage, share, printKit, ctx, flush() { while (micro.length) micro.shift()(); } };
 }
 
 const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
@@ -207,6 +233,31 @@ function check(mutate) {
     media.flip(false);
     ok(seen.length === 5, 'the off function stops the listener: ' + seen.length);
     ok(load(null, { reduced: true }).S.motion.reduced() === true, 'a page opened under reduced motion says so at once');
+    // Chromium sends no change event when `matches` was read before the frame that would have
+    // sent it: the read that notices has to tell the listeners, once, and not inside the read.
+    {
+      const q = load(mutate);
+      const told = [];
+      q.S.motion.onChange(v => told.push(v));
+      q.media.quiet(true);
+      ok(q.S.motion.reduced() === true && told.length === 0, 'a read that finds a change nobody was told answers first and tells nobody inside the read: ' + told.join());
+      q.S.motion.reduced();
+      q.flush();
+      ok(told.join() === 'true', 'and then the listeners are told once, with no event from the browser: ' + told.join());
+      q.media.flip(true);
+      q.S.motion.reduced(); q.flush();
+      ok(told.join() === 'true', 'the event arriving after all is not a second telling: ' + told.join());
+      q.media.flip(false);
+      q.S.motion.reduced(); q.flush();
+      ok(told.join() === 'true,false', 'a change the event did bring is told once, and the read after it adds nothing: ' + told.join());
+      const q2 = load(mutate);
+      q2.media.quiet(true);
+      q2.S.motion.reduced(); q2.flush();
+      const told2 = [];
+      q2.S.motion.onChange(v => told2.push(v));
+      q2.S.motion.reduced(); q2.flush();
+      ok(told2.length === 0, 'a listener added after a change is not told about it: ' + told2.join());
+    }
 
     /* 4. drag: a two-axis handle in an svg ------------------------------ */
     const svg = doc.createElement('svg');
@@ -744,6 +795,188 @@ function check(mutate) {
     try { S.mountStage(app, {}); } catch (e) { threw = e.message; }
     env.ctx.Stage = savedStage;
     ok(/stage\.js/.test(threw), 'without stage.js it says what is missing');
+
+    /* ══ part (c) ══ */
+    {
+
+    /* recorder -------------------------------------------------------- */
+    const rec = S.recorder({ max: 5 });
+    for (let i = 0; i < 4; i++) rec.push(i, { v: i * 10 });
+    ok(rec.size() === 4 && rec.data().map(r => r.t).join() === '0,1,2,3', 'recorder keeps what it is given, oldest first');
+    const sample = { v: 99 };
+    rec.push(4, sample); sample.v = -1;
+    ok(rec.data()[4].vals.v === 99, 'a sample is copied: changing the object afterwards changes nothing');
+    rec.push(5, { v: 50 }); rec.push(6, { v: 60 });
+    ok(rec.size() === 5 && rec.data().map(r => r.t).join() === '2,3,4,5,6', 'past max the oldest samples go and the order holds: ' + rec.data().map(r => r.t).join());
+    ok(rec.push(NaN, { v: 1 }) === false && rec.size() === 5, 'a sample with no time is refused');
+    rec.push(1, { v: 7 });
+    ok(rec.data().map(r => r.t).join() === '1', 'time going backwards is a reset: the old run is dropped');
+    rec.clear();
+    ok(rec.size() === 0 && rec.data().length === 0, 'clear() empties it');
+    const big = S.recorder({ max: 1000 });
+    for (let i = 0; i <= 100; i++) big.push(i * 0.1, { v: i });
+    const dec = big.decimate(11);
+    ok(dec.length === 11, 'decimate(11) of 101 samples is 11: ' + dec.length);
+    ok(dec[0].vals.v === 0 && dec[10].vals.v === 100, 'decimation keeps the first and the last point: ' + dec[0].vals.v + ', ' + dec[10].vals.v);
+    ok(dec.map(r => r.vals.v).join() === '0,10,20,30,40,50,60,70,80,90,100', 'and takes the rest evenly: ' + dec.map(r => r.vals.v).join());
+    ok(big.decimate(500).length === 101 && big.decimate(1).length === 101, 'asked for more than it has, or fewer than two, it gives everything');
+    const slow = S.recorder({ minDt: 0.1 });
+    const kept = [0, 0.05, 0.1, 0.19, 0.2, 0.3].map(t => slow.push(t, { v: t }));
+    ok(kept.join() === 'true,false,true,false,true,true', 'minDt drops a sample that comes too soon after the last one kept: ' + kept.join());
+    ok(S.recorder().max === 600, 'the ring holds 600 samples unless told');
+
+    /* plotRange -------------------------------------------------------- */
+    const series = [0, 1, 2, 3, 4].map(i => ({ t: i, vals: { a: i * 3, b: -i } }));
+    let pr = S.plotRange(series, ['a']);
+    ok(pr.x0 === 0 && pr.x1 === 4 && pr.y0 === 0 && pr.y1 === 20, 'plotRange: the whole run, y from 0 to a round top: ' + JSON.stringify(pr));
+    pr = S.plotRange(series, ['a', 'b']);
+    ok(pr.y0 === -20 && pr.y1 === 20, 'a negative value makes the axis the same distance either side of 0: ' + JSON.stringify(pr));
+    pr = S.plotRange(series, ['a'], 2);
+    ok(pr.x0 === 2 && pr.x1 === 4, 'a window shows the last seconds of the run: ' + JSON.stringify(pr));
+    pr = S.plotRange(series.slice(0, 2), ['a'], 10);
+    ok(pr.x0 === 0 && pr.x1 === 10 && pr.y1 === 5, 'a run shorter than the window starts at the left edge: ' + JSON.stringify(pr));
+    pr = S.plotRange(series, ['b'], 2);
+    ok(pr.y1 === 5, 'the top is found from what is in the window (4, so 5): ' + JSON.stringify(pr));
+    pr = S.plotRange([{ t: 0, vals: { a: 100 } }, { t: 1, vals: { a: 1 } }, { t: 2, vals: { a: 2 } }, { t: 3, vals: { a: 3 } }], ['a'], 2);
+    ok(pr.x0 === 1 && pr.y1 === 5, 'a tall value that has left the window no longer sets the top: ' + JSON.stringify(pr));
+    pr = S.plotRange([], ['a']);
+    ok(pr.x1 > pr.x0 && pr.y1 > pr.y0, 'no samples still gives axes with some width');
+    threw = '';
+    try { S.plot(doc.createElement('canvas'), { series: [{ key: 'a' }, { key: 'b' }, { key: 'c' }, { key: 'd' }] }); } catch (e) { threw = e.message; }
+    ok(/at most three/.test(threw), 'plot refuses a fourth series: ' + threw);
+
+    /* fitCanvas -------------------------------------------------------- */
+    const fakeCanvas = () => {
+      const c = doc.createElement('canvas');
+      c.calls = [];
+      c.getContext = () => ({ setTransform(...a) { c.calls.push(a); } });
+      return c;
+    };
+    env.ctx.devicePixelRatio = 3;
+    let cv = fakeCanvas();
+    let fit = S.fitCanvas(cv, 900, 600);
+    ok(fit.dpr === 2 && cv.width === 1800 && cv.height === 1200, 'fitCanvas holds the backing store to twice the logical size on a 3x screen: ' + cv.width);
+    ok(fit.w === 900 && fit.h === 600 && cv.calls[0].join() === '2,0,0,2,0,0', 'and scales the context so the sim draws in logical units');
+    ok(cv.attrs['data-sim-w'] === '900' && cv.attrs['data-sim-h'] === '600', 'the logical size is left on the canvas for the snapshot');
+    env.ctx.devicePixelRatio = 1;
+    cv = fakeCanvas();
+    fit = S.fitCanvas(cv);
+    ok(fit.dpr === 1 && cv.width === 900 && cv.height === 600, 'the default is 900 by 600 at 1x');
+    env.ctx.devicePixelRatio = undefined;
+
+    /* state ------------------------------------------------------------ */
+    const { share, printKit } = env;
+    const setTo = [];
+    const notes = [];
+    let model = { length: 1, on: true, name: 'a', bad: NaN, nested: { x: 1 }, list: [1], fn() {} };
+    const validate = v => (typeof v.length !== 'number' ? null : { length: S.clamp(v.length, 0.25, 2), on: v.on !== false });
+    const st = S.state({ tool: 'pendulum', get: () => model, set: v => setTo.push(v), validate, onMessage: (t, e) => notes.push([t, e]) });
+    ok(st.param === 'sim' && st.schema === 1, 'the link parameter is "sim" and the schema 1 unless told');
+    ok(JSON.stringify(st.payload()) === '{"schema":1,"values":{"length":1,"on":true,"name":"a"}}', 'the payload is the schema and only numbers, strings and booleans: ' + JSON.stringify(st.payload()));
+    ok(JSON.stringify(st.check({ schema: 1, values: { length: 99 } })) === '{"length":2,"on":true}', 'check() hands back what the sim\'s validate() clamped');
+    ok(st.check({ schema: 2, values: { length: 1 } }) === null, 'another schema is refused');
+    ok(st.check({ schema: 1, values: { length: 'long' } }) === null, 'what validate() refuses is refused');
+    ok(st.check({ schema: 1 }) === null && st.check(null) === null && st.check({ schema: 1, values: [1] }) === null, 'a payload with no values is refused');
+    ok(JSON.stringify(st.check({ schema: 1, values: { length: 1, on: { deep: 1 } } })) === '{"length":1,"on":true}', 'an object where a value belongs never reaches validate()');
+    ok(st.apply({ schema: 1, values: { length: 0.1 } }) === true && JSON.stringify(setTo) === '[{"length":0.25,"on":true}]', 'apply() sets the clamped values');
+    ok(st.apply({ schema: 9, values: { length: 1 } }) === false && setTo.length === 1, 'apply() of a refused payload sets nothing');
+    ok(S.state({ get: () => model, set() {} }).check({ schema: 1, values: { length: 1 } }) === null, 'a sim with no validate() opens no link at all');
+    // receive: through share.js
+    ok(st.receive() === false && setTo.length === 1, 'receive() with no link in the address does nothing');
+    share.incoming = { schema: 1, values: { length: 5, on: false } };
+    ok(st.receive() === true && JSON.stringify(setTo[1]) === '{"length":2,"on":false}', 'receive() opens a good link, with its values clamped: ' + JSON.stringify(setTo[1]));
+    share.incoming = { schema: 3, values: { length: 1.5 } };
+    ok(st.receive() === false && setTo.length === 2 && notes.length === 1 && notes[0][1] === true, 'a refused link sets nothing and tells the page, as an error');
+    const btn = doc.createElement('button');
+    st.mountShare(btn);
+    const sm2 = share.mounts[share.mounts.length - 1];
+    ok(sm2.button === btn && sm2.opts.param === 'sim' && sm2.opts.tool === 'pendulum', 'mountShare() hands share.js the button, the parameter and the tool');
+    ok(JSON.stringify(sm2.opts.getState()) === JSON.stringify(st.payload()), 'and the payload as the state to share');
+    sm2.opts.onMessage('Link copied.', false);
+    ok(notes[notes.length - 1][0] === 'Link copied.' && notes[notes.length - 1][1] === false, 'the sheet\'s messages reach the page');
+    const savedShare = env.ctx.Share;
+    env.ctx.Share = undefined;
+    threw = '';
+    try { st.receive(); } catch (e) { threw = e.message; }
+    env.ctx.Share = savedShare;
+    ok(/share\.js/.test(threw), 'without share.js it says what is missing');
+
+    /* observationSheet ------------------------------------------------- */
+    const cls = c => n => n.className.split(/\s+/).includes(c);
+    const tag = t => n => n.tagName === t;
+    const picture = doc.createElement('canvas');
+    picture.toDataURL = type => 'data:' + type + ';base64,AAAA';
+    const sh = S.observationSheet({
+      title: 'Pendulum', learningGoal: 'Find what changes the period.',
+      setup: [{ label: 'Length', value: '1.00 m' }, { label: 'Mass', value: '0.5 kg' }],
+      picture, pictureAlt: 'The pendulum',
+      tables: [{ caption: 'My measurements', cols: ['Length', 'Time'], rows: 3 }, { cols: ['A', 'B'], rows: [['1', '2']] }],
+      lines: 2, vocab: ['period', 'mass']
+    });
+    ok(sh.find(cls('sim-sheet-title')).textContent === 'Pendulum', 'the sheet has its title');
+    ok(sh.all(cls('sim-sheet-field')).map(f => f.children[0].textContent).join() === 'Name,Date', 'a name line and a date line');
+    ok(sh.all(cls('sim-sheet-blank')).length === 2, 'each with a blank to write on');
+    const goal = sh.find(cls('sim-sheet-goal'));
+    ok(goal.children[0].textContent === 'Learning goal: ' && goal.children[1].textContent === 'Find what changes the period.', 'the learning goal');
+    const setupRows = sh.find(cls('sim-sheet-setup')).all(tag('tr'));
+    ok(setupRows.length === 2 && setupRows[0].children[0].textContent === 'Length' && setupRows[0].children[1].textContent === '1.00 m', 'the setup table: a label and its value a row');
+    ok(setupRows[0].children[0].tagName === 'th' && setupRows[0].children[0].attrs.scope === 'row', 'whose labels are row headers');
+    const img = sh.find(cls('sim-sheet-picture')).children[0];
+    ok(img.tagName === 'img' && img.src === 'data:image/png;base64,AAAA' && img.alt === 'The pendulum', 'a canvas becomes an image of its pixels, with its alt text');
+    ok(sh.all(cls('sim-sheet-h')).map(h => h.textContent).join() === 'My prediction,What happened,Why,Notes,Word box', 'the prompts, in order: ' + sh.all(cls('sim-sheet-h')).map(h => h.textContent).join());
+    ok(sh.all(cls('sim-sheet-line')).length === 8, 'two ruled lines under each prompt and the two asked for under Notes: ' + sh.all(cls('sim-sheet-line')).length);
+    const tables = sh.all(cls('sim-sheet-data'));
+    ok(tables[0].find(tag('caption')).textContent === 'My measurements' && tables[0].find(tag('tbody')).children.length === 3, 'a table with a number of rows is that many blank rows');
+    ok(tables[0].find(tag('thead')).all(tag('th')).map(h => h.textContent + h.attrs.scope).join() === 'Lengthcol,Timecol', 'its columns are column headers');
+    ok(tables[0].find(tag('tbody')).children[0].children.length === 2 && tables[0].find(tag('tbody')).children[0].children[0].textContent === '', 'each blank row has a cell a column');
+    ok(tables[1].find(tag('tbody')).children[0].children.map(c => c.textContent).join() === '1,2' && !tables[1].find(tag('caption')), 'a table given rows shows them');
+    ok(sh.find(cls('sim-sheet-words')).children.map(l => l.textContent).join() === 'period,mass', 'the word box');
+    const bare = S.observationSheet({});
+    ok(bare.find(cls('sim-sheet-title')).textContent === 'Observation sheet' && !bare.find(cls('sim-sheet-top')) && !bare.find(cls('sim-sheet-vocab')) && bare.all(cls('sim-sheet-line')).length === 6, 'with nothing given: a title, the name line and the three prompts');
+    const custom = S.observationSheet({ prompts: ['Draw it', { label: 'Explain', lines: 5 }] });
+    ok(custom.all(cls('sim-sheet-h')).map(h => h.textContent).join() === 'Draw it,Explain' && custom.all(cls('sim-sheet-line')).length === 7, 'a sim\'s own prompts replace the three, each with its own lines');
+    ok(S.observationSheet({ prompts: [] }).all(cls('sim-sheet-prompt')).length === 0, 'an empty list of prompts is no prompts');
+
+    /* mountPrint ------------------------------------------------------- */
+    const area = doc.createElement('div');
+    area.id = 'printArea';
+    const printBtn = doc.createElement('button'), previewBtn = doc.createElement('button');
+    let builds = 0;
+    const mp = S.mountPrint(printBtn, previewBtn, () => { builds++; const n = doc.createElement('div'); n.textContent = 'sheet ' + builds; return n; });
+    ok(printKit.pages.length === 1 && printKit.pages[0].paper === 'letter' && printKit.pages[0].orientation === 'portrait' && printKit.pages[0].margin === '0.5in', 'mountPrint sets the page: letter, portrait, half-inch margins');
+    ok(mp.area === area && area.children.length === 0 && builds === 0, 'it finds #printArea and builds nothing until asked');
+    printBtn.fire('click');
+    ok(builds === 1 && env.ctx.printed === 1 && area.children.length === 1 && area.children[0].textContent === 'sheet 1', 'Print builds the sheet into #printArea and prints');
+    previewBtn.fire('click');
+    ok(builds === 2 && env.ctx.printed === 1 && area.children.length === 1 && area.children[0].textContent === 'sheet 2', 'Preview builds it afresh (one sheet, not two) and prints nothing');
+    const pv = printKit.previews[0];
+    ok(printKit.previews.length === 1 && pv.trigger === previewBtn && typeof pv.onPrint === 'function', 'and opens PrintKit.preview with the button to go back to');
+    pv.onPrint();
+    ok(builds === 3 && env.ctx.printed === 2, 'the preview\'s own Print button prints');
+    env.ctx.fireWindow('beforeprint');
+    ok(builds === 4 && area.children[0].textContent === 'sheet 4', 'Ctrl+P presses no button: beforeprint builds the sheet');
+    // print() fires beforeprint itself in a browser: the sheet the button just built is not built twice
+    const realPrint = env.ctx.print;
+    env.ctx.print = () => { env.ctx.printed++; env.ctx.fireWindow('beforeprint'); };
+    printBtn.fire('click');
+    ok(builds === 5, 'the beforeprint that Print itself causes does not build it a second time: ' + builds);
+    env.ctx.fireWindow('beforeprint');
+    ok(builds === 6, 'and a Ctrl+P after that builds it again');
+    env.ctx.print = realPrint;
+    mp.destroy();
+    printBtn.fire('click'); previewBtn.fire('click'); env.ctx.fireWindow('beforeprint');
+    ok(builds === 6 && env.ctx.printed === 3, 'destroy() takes the buttons and the beforeprint listener off');
+    area.id = '';
+    threw = '';
+    try { S.mountPrint(printBtn, previewBtn, () => null); } catch (e) { threw = e.message; }
+    ok(/printArea/.test(threw), 'with no #printArea it says what is missing');
+    const savedKit = env.ctx.PrintKit;
+    env.ctx.PrintKit = undefined;
+    threw = '';
+    try { S.mountPrint(printBtn, previewBtn, () => null); } catch (e) { threw = e.message; }
+    env.ctx.PrintKit = savedKit;
+    ok(/print-kit\.js/.test(threw), 'without print-kit.js it says what is missing');
+    }
   } catch (e) {
     bad.push('threw: ' + (e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e));
   }
@@ -763,7 +996,10 @@ const MUTANTS = [
   ['nudge: Shift ignored', s => s.replace('var by = shift ? big : step;', 'var by = step;')],
   ['nudge: every key moves', s => s.replace("else if (key === 'End') next = hasMax ? o.max : value;\n    else return null;", "else next = hasMax ? o.max : value;")],
   ['motion: _force ignored', s => s.replace('if (forced !== null) return forced;', '')],
-  ['motion: the OS change not heard', s => s.replace("if (m.addEventListener) m.addEventListener('change', emit);", '')],
+  ['motion: the OS change not heard', s => s.replace("if (m.addEventListener) m.addEventListener('change', tell);", '')],
+  ['motion: a change the browser sent no event for is never told', s => s.replace('if (wired && now !== known && !asked) {', 'if (false) {')],
+  ['motion: a change is told twice (the read, then the event)', s => s.replace('if (now === known) return;\n      known = now;', 'known = now;')],
+  ['motion: told in the middle of the read', s => s.replace('later(function () { asked = false; tell(); });', 'asked = false; tell();')],
   ['drag: the grab offset dropped', s => s.replace('grabX: pt.x - start.x, grabY: pt.y - start.y', 'grabX: 0, grabY: 0')],
   ['drag: client pixels, not svg units', s => s.replace("if (coords === 'svg' && svg && svg.getScreenCTM) {", 'if (false) {')],
   ['drag: the bounds dropped', s => s.replace("if (o.axis !== 'y') x = clamp(x, b.minX, b.maxX);", '')],
@@ -817,7 +1053,38 @@ const MUTANTS = [
   ['mountStage: a focused button also fires the key', s => s.replace("if (t && typeof t.closest === 'function' && t.closest(KEY_GUARD)) return;", '')],
   ['mountStage: keys while typing', s => s.replace('if (!St.shouldHandleKey(e, doc.activeElement)) return;', '')],
   ['mountStage: destroy leaves the keys on', s => s.replace("doc.removeEventListener('keydown', onKey);\n        stage.destroy();", 'stage.destroy();')],
-  ['mountStage: p skips a question still waiting', s => s.replace('if (gate.open === null || gate.revealed) gate.next();', 'gate.next();')]
+  ['mountStage: p skips a question still waiting', s => s.replace('if (gate.open === null || gate.revealed) gate.next();', 'gate.next();')],
+  // part (c)
+  ['recorder: decimation loses the last point', s => s.replace('out.push(all[Math.round(i * (all.length - 1) / (want - 1))]);', 'out.push(all[Math.floor(i * all.length / want)]);')],
+  ['recorder: the ring never drops the oldest', s => s.replace('if (buf.length < max) buf.push(rec);\n        else { buf[head] = rec; head = (head + 1) % max; }', 'buf.push(rec);')],
+  ['recorder: a full ring comes back out of order', s => s.replace('function data() { return buf.slice(head).concat(buf.slice(0, head)); }', 'function data() { return buf.slice(); }')],
+  ['recorder: minDt ignored', s => s.replace('if (time - lastT < minDt - EPS) return false;', '')],
+  ['recorder: a sample is kept by reference', s => s.replace('var rec = { t: time, vals: copy };', 'var rec = { t: time, vals: vals };')],
+  ['recorder: a reset run is kept', s => s.replace("if (time < lastT) { buf = []; head = 0; lastT = -Infinity; }   // the run was reset", '')],
+  ['plotRange: negatives fall off the bottom', s => s.replace('return { x0: x0, x1: x1, y0: below ? -y1 : 0, y1: y1 };', 'return { x0: x0, x1: x1, y0: 0, y1: y1 };')],
+  ['plotRange: the window ignored', s => s.replace('if (windowSec > 0) { x1 = Math.max(x1, windowSec); x0 = x1 - windowSec; }', '')],
+  ['plotRange: the top counts what is off the left edge', s => s.replace('if (rec.t < x0 - EPS) return;\n      (keys || [])', '(keys || [])')],
+  ['plot: a fourth series is drawn', s => s.replace("if (series.length > 3) throw new Error('SimKit.plot draws at most three series; it was given ' + series.length);", '')],
+  ['fitCanvas: the pixel ratio is not capped', s => s.replace('var dpr = clamp(Number(global.devicePixelRatio) || 1, 1, 2);', 'var dpr = Number(global.devicePixelRatio) || 1;')],
+  ['fitCanvas: the context is not scaled', s => s.replace('if (ctx && ctx.setTransform) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);', '')],
+  ['state: another schema is opened', s => s.replace("if (!p || typeof p !== 'object' || p.schema !== schema) return null;", "if (!p || typeof p !== 'object') return null;")],
+  ['state: a link is applied without validate()', s => s.replace("if (typeof o.validate !== 'function') return null;\n      var clean = o.validate(plainValues(p.values));", "var clean = typeof o.validate === 'function' ? o.validate(plainValues(p.values)) : p.values;")],
+  ['state: what validate() refused is applied', s => s.replace("return clean && typeof clean === 'object' ? clean : null;", "return clean && typeof clean === 'object' ? clean : p.values;")],
+  ['state: objects ride in the link', s => s.replace("if (typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && isFinite(v))) out[k] = v;", 'out[k] = v;')],
+  ['state: the raw link values are set, not the clamped ones', s => s.replace("onState: function () { if (typeof o.set === 'function') o.set(clean); return true; },", "onState: function (p) { if (typeof o.set === 'function') o.set(p.values); return true; },")],
+  ['state: a refused link is silent', s => s.replace('onError: function (message) { note(message, true); }', 'onError: function () {}')],
+  ['sheet: no name and date line', s => s.replace('root.appendChild(who);', '')],
+  ['sheet: the setup table left off', s => s.replace('top.appendChild(setup);', '')],
+  ['sheet: a blank table has no rows', s => s.replace("var count = typeof t.rows === 'number' ? Math.max(0, Math.floor(t.rows)) : rows.length;", 'var count = rows.length;')],
+  ['sheet: the three prompts cannot be replaced', s => s.replace('(s.prompts === undefined ? SHEET_PROMPTS : s.prompts || []).forEach', 'SHEET_PROMPTS.forEach')],
+  ['sheet: a picture with no alt text', s => s.replace("img.alt = alt;\n      img.src = source.toDataURL('image/png');", "img.src = source.toDataURL('image/png');")],
+  ['mountPrint: Ctrl+P prints the last sheet', s => s.replace('function onBeforePrint() { if (!fresh) render(); }', 'function onBeforePrint() {}')],
+  ['mountPrint: Print builds the sheet twice', s => s.replace('function onBeforePrint() { if (!fresh) render(); }', 'function onBeforePrint() { render(); }')],
+  ['mountPrint: Print stays "fresh", so the next Ctrl+P is stale', s => s.replace('try { global.print(); } finally { fresh = false; }', 'global.print();')],
+  ['mountPrint: sheets pile up in #printArea', s => s.replace('while (area.firstChild) area.removeChild(area.firstChild);', '')],
+  ['mountPrint: Preview prints', s => s.replace("return PK.preview({ trigger: previewBtn, onPrint: print });", "print(); return PK.preview({ trigger: previewBtn, onPrint: print });")],
+  ['mountPrint: the page is never set', s => s.replace("PK.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });", '')],
+  ['mountPrint: destroy leaves beforeprint on', s => s.replace("if (global.removeEventListener) global.removeEventListener('beforeprint', onBeforePrint);", '')]
 ];
 
 let failed = 0;
@@ -833,7 +1100,7 @@ else console.log('  ok  no innerHTML, outerHTML, insertAdjacentHTML or document.
 if (/localStorage|sessionStorage|indexedDB|fetch\(|XMLHttpRequest/.test(code)) { failed++; console.log('  FAIL the kit names storage or the network'); }
 else console.log('  ok  no storage and no network call in the kit');
 // Reported, not asserted: the spec's target for the whole kit was 40,000 bytes. Part (a) with its
-// header was most of that and part (b) passed it; the target is dropped. See BACKLOG.md.
+// header was most of that and part (b) passed it; the target is dropped. See HISTORY.md.
 console.log('  note the kit is ' + Buffer.byteLength(KIT) + ' bytes with comments, ' + Buffer.byteLength(code) + ' without');
 
 for (const [name, m] of MUTANTS) {

@@ -351,6 +351,7 @@
       reads: [
         'gvb-command-center:settings',
         'np_rosters',
+        'scv_calendar_v1',
       ],
     },
     {

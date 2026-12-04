@@ -19,7 +19,7 @@
 // with a question up in both themes. The tab is "hidden" by overriding document.hidden and
 // dispatching visibilitychange: headless Chromium has no second tab to switch to.
 //
-// Part (c) of S01 adds smoke-sim-kit.mjs and the pendulum fixture for the whole kit.
+// smoke-sim-kit.mjs drives the pendulum fixture, which uses the whole kit (part (c)).
 // Exits 1 on any failure.
 
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
@@ -245,7 +245,9 @@ try {
   await page.evaluate(() => { window.motionSeen = []; SimKit.motion.onChange(v => window.motionSeen.push(v)); });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   eq(await page.evaluate(() => SimKit.motion.reduced()), true, 'motion.reduced() reads the OS setting live');
-  // the media query's change event arrives with a later frame; under load, more than one
+  // Chromium sends no change event at all when `matches` was read first, which the line above
+  // has just done (this check failed about one run in two until the kit told its listeners from
+  // the read that noticed; sim-kit.test.mjs has the case). The telling comes a microtask later.
   await page.waitForFunction(() => window.motionSeen.length > 0, null, { timeout: 5000 }).catch(() => {});
   eq(await page.evaluate(() => window.motionSeen), [true], 'and onChange hears it');
   await page.evaluate(() => SimKit.motion._force(false));
