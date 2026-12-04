@@ -259,6 +259,8 @@
     "test:moon-phases-smoke": "node Tools/moon-phases/test/smoke-moon-phases.mjs",
     "test:punnett": "node Tools/punnett/test/pn-model.test.mjs",
     "test:punnett-smoke": "node Tools/punnett/test/smoke-punnett.mjs",
+    "test:cell-explorer": "node Tools/cell-explorer/test/ce-data.test.mjs",
+    "test:cell-explorer-smoke": "node Tools/cell-explorer/test/smoke-cell-explorer.mjs",
     "test:primary-secondary-bank": "node Tools/primary-secondary-sort/test/pss-bank.test.mjs",
     "test:primary-secondary": "node Tools/primary-secondary-sort/test/smoke-sort.mjs",
     "test:pythagorean-explorer": "node Tools/pythagorean-explorer/test/smoke-pythagorean.mjs",

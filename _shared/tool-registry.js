@@ -1818,6 +1818,17 @@
       share: { param: 'sim' },
     },
     {
+      slug: 'cell-explorer',
+      title: 'Cell Explorer',
+      file: 'Tools/104-cell-explorer.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The cell, the
+         labels, the selected part and the quiz order's seed travel in a ?sim=
+         link or a file. No settings key: the quiz keeps no score. */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
       slug: 'moon-phases',
       title: 'Moon Phases & Eclipses',
       file: 'Tools/102-moon-phases.html',

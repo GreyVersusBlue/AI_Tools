@@ -1620,6 +1620,28 @@
      "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t059",
      "readme": "A top-down space view (sunlight from the left, Earth, a draggable Moon whose lit half always faces the Sun) beside the Moon as seen from Earth (Northern or Southern Hemisphere) and the orbit seen edge-on: phase name, lit percent, degrees from the Sun, day of the cycle, rise and set times and the Moon's height above the Earth-Sun plane, with an eclipse line. A real 5° tilt and a node line show why most new and full moons miss; presets for the four phases, a solar eclipse, a lunar eclipse, 'the tilt is why' and 'if the orbit were flat'; Next eclipse chance; Let time pass (a day a second, the node turning too); three predict questions, a PNG snapshot and a share link. Prints a one-page observation sheet with eight circles to shade. On the simulation kit; opens paused; nothing is stored."
+    },
+    {
+     "d": "1376ms",
+     "href": "Tools/104-cell-explorer.html",
+     "tool": "cell-explorer",
+     "added": "2026-12-04",
+     "tags": "science biology cell cells organelle animal cell plant cell nucleus mitochondria chloroplast cell wall membrane cytoplasm ribosome vacuole golgi lysosome endoplasmic reticulum diagram quiz projector printable",
+     "filterTags": "projector printable science",
+     "per": "104",
+     "name": "Cell Explorer",
+     "pitch": "A large drawing of an animal or plant cell for the projector: click a part for its name, its job and what would happen if it stopped, hide the labels for a quiz you run, compare the two cells side by side, and print blank diagrams with a key.",
+     "comment": "The powerhouse is only one of eleven.",
+     "chips": [
+      "projector",
+      "printable",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: the powerhouse is only one of eleven.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t057",
+     "readme": "A flat, original drawing of an animal cell (9 parts) or a plant cell (10) in which every part is a button: click it, or Tab to it from the outside in and press Enter, for a card with its name, its job, an “if this stopped” line and where it is found; Left and Right step through the parts and a Highlight menu picks one by name. Each part has a shape and an outline of its own, so colour is never the only clue. Labels on leader lines (on or off); a quiz mode that hides them and highlights one part at a time in a seeded order, with Show name and Show job and no score; Compare draws both cells side by side and marks the cell wall, chloroplasts and large central vacuole; three predict questions, a PNG snapshot and a share link. Prints a blank diagram with numbered lines, a word box, a match-the-job table and an answer key page. On the simulation kit; nothing is stored."
     }
    ]
   },
@@ -2372,6 +2394,7 @@
   "cycle-stepper",
   "moon-phases",
   "primary-secondary-sort",
-  "punnett-square"
+  "punnett-square",
+  "cell-explorer"
  ]
 }
