@@ -40,6 +40,7 @@
 <script src="../_shared/undo.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="novel-study-circles-manager/nsc-assess.js"></script>
+<script src="novel-study-circles-manager/nsc-role-packs.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -95,6 +96,17 @@
   .role-row .x:hover { background: var(--err); color: var(--status-ink); border-color: var(--err); }
   .role-row .role-prompts { margin: .4rem 0 0; min-height: 4.5rem; font-family: inherit; font-size: .8rem; }
   .role-row .role-prompts-label { font-size: .72rem; font-weight: 600; color: var(--muted); margin: 0 0 .2rem; text-transform: uppercase; letter-spacing: .03em; }
+  .role-row .role-stems-label { margin-top: .45rem; }
+  /* E07: the "Add skill roles" list under + Add role. */
+  .skill-roles { margin-top: .6rem; border: 1px solid var(--line); border-radius: 8px; padding: .45rem .6rem; background: var(--card); }
+  .skill-roles summary { cursor: pointer; font-weight: 700; font-size: .88rem; }
+  .skill-roles fieldset { border: 0; margin: .4rem 0 0; padding: 0; }
+  .skill-roles legend { font-size: .78rem; color: var(--muted); padding: 0; margin-bottom: .3rem; line-height: 1.45; }
+  .skill-roles .skill-role-opt { display: flex; gap: .45rem; align-items: baseline; font-size: .85rem; margin: 0 0 .3rem; font-weight: 600; }
+  .skill-roles .skill-role-opt input { margin: 0; width: auto; flex-shrink: 0; }
+  .skill-roles .skill-role-opt .skill-role-gist { font-weight: 400; color: var(--muted); font-size: .78rem; }
+  .skill-roles button { width: 100%; margin-top: .3rem; }
+  .skill-roles .skill-roles-status { margin: .4rem 0 0; }
   .role-list { margin-bottom: .6rem; }
 
   .schedule-table-wrap { overflow-x: auto; }
@@ -197,6 +209,9 @@
   .role-cards-grid .role-card ol { margin: 0; padding-left: 1.15rem; font-size: .82rem; }
   .role-cards-grid .role-card ol li { margin-bottom: .35rem; }
   .role-cards-grid .role-card .rc-no-prompts { font-size: .8rem; color: #555; }
+  .role-cards-grid .role-card .rc-stems-head { font-size: .78rem; font-weight: 700; color: #000; margin: .5rem 0 .2rem; text-transform: uppercase; letter-spacing: .03em; }
+  .role-cards-grid .role-card ul.rc-stems { margin: 0; padding-left: 1.15rem; font-size: .82rem; }
+  .role-cards-grid .role-card ul.rc-stems li { margin-bottom: .25rem; font-style: italic; }
 
   .acct-sheet { border: 1px solid #999; border-radius: 8px; padding: .8rem 1rem; margin-bottom: .7rem; break-inside: avoid; }
   .acct-sheet h3 { margin: 0 0 .1rem; font-size: 1.02rem; color: #000; }
@@ -363,6 +378,15 @@
         <p class="hint">Every group gets these roles, one per student, distinct within the group. Extra students beyond the role list are labeled "Group Member." Give each role a few starter prompts &mdash; they print on that student's role card.</p>
         <div class="role-list" id="roleList"></div>
         <button type="button" class="secondary small" id="addRoleBtn" style="width:100%;">+ Add role</button>
+        <details class="skill-roles" id="skillRoles">
+          <summary>Add skill roles</summary>
+          <fieldset>
+            <legend>Roles built around one reading skill, each with starter prompts and discussion stems you can edit after adding. A role this project already has is skipped.</legend>
+            <div id="skillRoleList"></div>
+          </fieldset>
+          <button type="button" class="secondary small" id="addSkillRolesBtn">Add ticked roles</button>
+          <p class="hint skill-roles-status" id="skillRolesStatus" role="status" aria-live="polite"></p>
+        </details>
       </div>
 
       <div class="card">
@@ -561,11 +585,16 @@
   function defaultPromptsFor(name) { return (DEFAULT_ROLE_PROMPTS[name] || []).join('\n'); }
 
   /** Roles were plain strings before role prompts existed. Accepts either
-      shape so old saved projects and imports keep working. */
+      shape so old saved projects and imports keep working. E07: a role may
+      carry `stems` (discussion stems, one per line, printed under "Say it like
+      this"). The field is kept only when it holds text, so a project saved
+      before stems existed reads, saves and exports exactly as it did. */
   function normalizeRoles(roles) {
     return (roles || []).map(function (r) {
       if (typeof r === 'string') return { name: r, prompts: defaultPromptsFor(r) };
-      return { name: r && r.name || '', prompts: (r && typeof r.prompts === 'string') ? r.prompts : '' };
+      var out = { name: r && r.name || '', prompts: (r && typeof r.prompts === 'string') ? r.prompts : '' };
+      if (r && typeof r.stems === 'string' && r.stems.trim()) out.stems = r.stems;
+      return out;
     });
   }
   function defaultRoleObjects() { return DEFAULT_ROLES.map(function (r) { return { name: r, prompts: defaultPromptsFor(r) }; }); }
@@ -574,7 +603,7 @@
   ['toolbar', 'projectSwitch', 'newProjectBtn', 'deleteProjectBtn', 'exportProjectBtn', 'importProjectBtn', 'importProjectFile', 'projectName', 'bookTitle',
    'namesInput', 'rosterHubSelect', 'rosterHubLoadBtn',
    'splitValueLabel', 'splitValue', 'splitBtn', 'groupEditList',
-   'roleList', 'addRoleBtn',
+   'roleList', 'addRoleBtn', 'skillRoleList', 'addSkillRolesBtn', 'skillRolesStatus',
    'meetingDate', 'checkpointInputs', 'meetingVocab', 'logMeetingBtn', 'printBtn', 'printLogBtn', 'resetHistoryBtn', 'historyHint',
    'resultsArea', 'meetingHistory', 'vocabLog', 'printVocabBtn', 'exportVocabBtn', 'exportReviewBoardBtn', 'msg', 'undoRow', 'undoBtn',
    'printArea', 'printTitle', 'printSub', 'printGroups',
@@ -796,7 +825,9 @@
         '<button type="button" class="x" data-remove-role="' + i + '" title="Remove role">&#10005;</button>' +
         '</div>' +
         '<p class="role-prompts-label">Starter prompts (one per line, printed on the role card)</p>' +
-        '<textarea class="role-prompts" data-role-prompts-idx="' + i + '" placeholder="e.g. What was the turning point of this section?">' + escapeHtml(role.prompts) + '</textarea>' +
+        '<textarea class="role-prompts" data-role-prompts-idx="' + i + '" placeholder="e.g. What was the turning point of this section?" aria-label="' + escapeHtml(role.name || ('Role ' + (i + 1))) + ' starter prompts">' + escapeHtml(role.prompts) + '</textarea>' +
+        '<p class="role-prompts-label role-stems-label">Discussion stems (one per line, optional, printed as "Say it like this")</p>' +
+        '<textarea class="role-prompts role-stems" data-role-stems-idx="' + i + '" placeholder="e.g. I noticed that ... because ..." aria-label="' + escapeHtml(role.name || ('Role ' + (i + 1))) + ' discussion stems">' + escapeHtml(role.stems || '') + '</textarea>' +
         '</div>';
     }).join('');
   }
@@ -806,12 +837,24 @@
     if (!r || !r.prompts) return [];
     return r.prompts.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
   }
+  function roleStemsByName(name) {
+    var r = state.roles.find(function (r) { return r.name === name; });
+    if (!r || typeof r.stems !== 'string') return [];
+    return r.stems.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+  }
 
   els.roleList.addEventListener('input', function (e) {
     var nameInput = e.target.closest('[data-role-idx]');
     if (nameInput) { state.roles[parseInt(nameInput.dataset.roleIdx, 10)].name = nameInput.value; saveCurrent(); return; }
     var promptsInput = e.target.closest('[data-role-prompts-idx]');
     if (promptsInput) { state.roles[parseInt(promptsInput.dataset.rolePromptsIdx, 10)].prompts = promptsInput.value; saveCurrent(); return; }
+    var stemsInput = e.target.closest('[data-role-stems-idx]');
+    if (stemsInput) {
+      // Absent when empty, so clearing the box leaves the role as it was before stems existed.
+      var role = state.roles[parseInt(stemsInput.dataset.roleStemsIdx, 10)];
+      if (stemsInput.value.trim()) role.stems = stemsInput.value; else delete role.stems;
+      saveCurrent(); return;
+    }
   });
 
   els.roleList.addEventListener('click', function (e) {
@@ -830,6 +873,62 @@
     var inputs = els.roleList.querySelectorAll('input[type="text"]');
     if (inputs.length) inputs[inputs.length - 1].focus();
   });
+
+  // ── Add skill roles (E07) ─────────────────────────────────────────────────
+  // NscRolePacks.skill (nsc-role-packs.js) is six roles built round one reading
+  // skill. Ticked ones are copied into the project as ordinary role records, with
+  // their prompts and stems, and are edited like any other role afterwards. A
+  // role whose name the project already has (any case, ignoring spaces) is
+  // skipped and named, never doubled or overwritten. Built with DOM calls: the
+  // names are the pack's, but nothing here goes through innerHTML.
+  function renderSkillRoleList() {
+    var list = els.skillRoleList;
+    while (list.firstChild) list.removeChild(list.firstChild);
+    NscRolePacks.skill.forEach(function (r, i) {
+      var label = document.createElement('label');
+      label.className = 'skill-role-opt';
+      var box = document.createElement('input');
+      box.type = 'checkbox';
+      box.value = r.name;
+      box.id = 'skillRole' + i;
+      box.setAttribute('data-skill-role', r.name);
+      label.htmlFor = box.id;
+      var text = document.createElement('span');
+      text.appendChild(document.createTextNode(r.name + ' '));
+      var gist = document.createElement('span');
+      gist.className = 'skill-role-gist';
+      gist.textContent = r.prompts[0];
+      text.appendChild(gist);
+      label.appendChild(box);
+      label.appendChild(text);
+      list.appendChild(label);
+    });
+  }
+  function roleKey(name) { return String(name || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+
+  els.addSkillRolesBtn.addEventListener('click', function () {
+    if (!state) return;
+    var ticked = Array.prototype.slice.call(els.skillRoleList.querySelectorAll('input[data-skill-role]:checked'));
+    if (!ticked.length) { els.skillRolesStatus.textContent = 'Tick at least one role to add.'; return; }
+    var have = {};
+    state.roles.forEach(function (r) { have[roleKey(r.name)] = true; });
+    var added = [], skipped = [];
+    ticked.forEach(function (box) {
+      var pack = NscRolePacks.find(box.getAttribute('data-skill-role'));
+      if (!pack) return;
+      if (have[roleKey(pack.name)]) { skipped.push(pack.name); return; }
+      state.roles.push(NscRolePacks.toRole(pack));
+      have[roleKey(pack.name)] = true;
+      added.push(pack.name);
+    });
+    ticked.forEach(function (box) { box.checked = false; });
+    if (added.length) { renderRoleList(); saveCurrent(); }
+    var bits = [];
+    if (added.length) bits.push('Added ' + added.join(', ') + '.');
+    if (skipped.length) bits.push('Skipped ' + skipped.join(', ') + ': this project already has ' + (skipped.length === 1 ? 'that role' : 'those roles') + '.');
+    els.skillRolesStatus.textContent = bits.join(' ');
+  });
+  renderSkillRoleList();
 
   // ── Reading schedule planner ────────────────────────────────────────────
   function fmtDate(d) {
@@ -1724,7 +1823,7 @@
     meeting.groups.forEach(function (g) {
       g.assignment.forEach(function (s) {
         if (!s.role) return; // "Group Member" has no job to print a card for
-        cards.push({ group: g, name: s.name, role: s.role, checkpoint: g.checkpoint, prompts: rolePromptsByName(s.role) });
+        cards.push({ group: g, name: s.name, role: s.role, checkpoint: g.checkpoint, prompts: rolePromptsByName(s.role), stems: roleStemsByName(s.role) });
       });
     });
     if (!cards.length) { showMsg('No roles were assigned in the latest meeting.'); return; }
@@ -1740,6 +1839,9 @@
         (c.prompts.length
           ? '<ol>' + c.prompts.map(function (p) { return '<li>' + escapeHtml(p) + '</li>'; }).join('') + '</ol>'
           : '<p class="rc-no-prompts">Come ready to lead this job in the discussion.</p>') +
+        (c.stems.length
+          ? '<p class="rc-stems-head">Say it like this</p><ul class="rc-stems">' + c.stems.map(function (p) { return '<li>' + escapeHtml(p) + '</li>'; }).join('') + '</ul>'
+          : '') +
         '</div>';
     }).join('');
     document.querySelectorAll('.print-only').forEach(function (el) { el.classList.remove('active'); });

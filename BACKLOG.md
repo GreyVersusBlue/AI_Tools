@@ -11036,8 +11036,19 @@ as the student improves.
 - **Book and reading-log integration** (P7). `033-ssr-log-tracker.html` already
   tracks books and pages; a student in a novel study is doing both, in two
   tools that don't know about each other.
+- **Done (v660, AI-134, improvement E07) — Skill roles and discussion stems.** Under "+ Add role" an *Add skill roles*
+  list offers six roles built round one reading skill (Theme Tracker, Character Change Tracker, Author's Craft
+  Spotter, Figurative Language Finder, Questioner, Predictor), each with four prompts and four discussion stems from
+  `Tools/novel-study-circles-manager/nsc-role-packs.js` (`NscRolePacks`); ticked ones are copied into the project
+  and edited like any role, and a name the project already has is skipped and named. Every role has an optional
+  *Discussion stems* box (`stems`, newline-separated, on the role record, absent when empty, so an older project
+  reads and saves unchanged); the role card prints them under "Say it like this". Suites `test:nsc-role-packs-core`
+  and `test:nsc-role-packs` (port 8824). Not done: the spec's optional stretch, stems for the six classic roles
+  behind an "Add stems to the classic roles" button (a separate row if wanted). Not on paper.
 - **Reusable across the year.** Roles, question banks, and reading schedules
-  saved as reusable templates rather than rebuilt per book.
+  saved as reusable templates rather than rebuilt per book. (The six skill roles
+  above are a fixed pack in the code; a teacher's own roles still live in one
+  project and are rebuilt for the next book.)
 - **Meeting-day board.** A discussion timer beside today's circles on the
   projector — the shape this tool takes on the actual day. (Today's circles,
   roles and checkpoint go fullscreen since AI-131, v659; the timer is what is

@@ -345,6 +345,8 @@
     "test:novel-study": "node Tools/novel-study-circles-manager/test/smoke-multi-book-unit.mjs && node Tools/novel-study-circles-manager/test/smoke-undo.mjs",
     "test:nsc-assess-core": "node Tools/novel-study-circles-manager/test/nsc-assess.test.mjs",
     "test:nsc-assess": "node Tools/novel-study-circles-manager/test/smoke-assess.mjs",
+    "test:nsc-role-packs-core": "node Tools/novel-study-circles-manager/test/nsc-role-packs.test.mjs",
+    "test:nsc-role-packs": "node Tools/novel-study-circles-manager/test/smoke-role-packs.mjs",
     "test:bracket": "node Tools/bracket-tournament-generator/test/smoke-standings.mjs && node Tools/bracket-tournament-generator/test/smoke-pools-swiss.mjs && node Tools/bracket-tournament-generator/test/smoke-share.mjs",
     "test:bracket-academic-core": "node Tools/bracket-tournament-generator/test/smoke-academic-core.mjs",
     "test:bracket-academic": "node Tools/bracket-tournament-generator/test/smoke-academic.mjs",
