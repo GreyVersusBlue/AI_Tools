@@ -5,7 +5,7 @@
    "the teacher has asked for less motion". This file is where that lives, so
    that a teacher who has used one simulation has used all of them.
 
-   IT IS BUILT IN THREE PARTS. This is part (a). What is here today:
+   IT IS BUILT IN THREE PARTS. Parts (a) and (b) are here. Part (a):
 
        SimKit.clamp(v, lo, hi)
        SimKit.roundTo(v, step)          0.1 + 0.2 to step 0.1 is 0.3, not 0.30000000000000004
@@ -19,16 +19,24 @@
        SimKit.controls(container, specs, opts)   sliders, steppers, toggles,
                                         choices, buttons, groups
 
+   Part (b):
+
+       SimKit.loop(opts)                play, pause, step, speed, on a fixedStepper
+       SimKit.SPEEDS                    [0.25, 0.5, 1, 2, 4]
+       SimKit.announcer(root)           the one polite live region
+       SimKit.readouts(container, specs)   a <dl> of numbers a sim keeps current
+       SimKit.predict(el, opts)         ask the class, hide the giveaway, reveal
+       SimKit.mountStage(appEl, opts)   fullscreen (stage.js) and the keys
+
    Still to come, and deliberately NOT stubbed here (a stub that does nothing
    is worse than a missing name: a page would load and silently not work):
 
-       part (b)  loop, predict, readouts, announcer, mountStage
        part (c)  snapshot, state, observationSheet, mountPrint, fitCanvas,
                  recorder, plot, and the pendulum fixture with its browser suite
 
-   Each part adds functions above the `global.SimKit = {` at the bottom and
-   names them there; nothing in part (a) should need reshaping for them.
-   `BACKLOG.md` ("The simulation kit") says exactly what (b) and (c) owe.
+   It adds its functions above the `global.SimKit = {` at the bottom and
+   names them there; nothing in (a) or (b) should need reshaping for them.
+   `BACKLOG.md` ("The simulation kit") says exactly what (c) owes.
 
    ── fixedStepper ────────────────────────────────────────────────────────
        var s = SimKit.fixedStepper({ dt: 1/120, maxFrame: 0.1 });
@@ -116,6 +124,95 @@
    leaves it out. Ids are one flat namespace across groups; a repeat throws.
    Everything is built with createElement and textContent: no markup string
    reaches the page, so a sim page's inline-sinks count stays 0.
+
+   ── loop ────────────────────────────────────────────────────────────────
+       var loop = SimKit.loop({
+         step(dt, t):   advance the model by one fixed dt seconds; t is the
+                        sim time before the step
+         draw(alpha, t): once a frame; alpha (0 to 1) is how far the picture
+                        is into the next step, 0 whenever the loop is paused
+         dt: 1/120, speed: 1, maxFrame: 0.1
+         until(t):      true when the run is over at sim time t
+         onReset():     put the model back to its start
+         now, raf, caf: for a suite; now() is in MILLISECONDS, as
+                        performance.now() is, and the argument requestAnimationFrame
+                        passes is not read
+       });
+       loop.play(); loop.pause(reason); loop.toggle(); loop.step(n = 1);
+       loop.reset(); loop.setSpeed(x); loop.slower(); loop.faster(); loop.destroy();
+       loop.time; loop.running; loop.speed; loop.stepCount; loop.dt;
+       loop.hiddenNote; loop.speeds;
+       var off = loop.on('play' | 'pause' | 'speed' | 'tick' | 'end' | 'reset', fn);
+   `time` is stepCount * dt, so it never drifts. `step(n)` pauses, takes n
+   steps and draws once. `reset()` pauses too, sets time 0, calls onReset and
+   draws. `setSpeed` snaps to the nearest of SimKit.SPEEDS (by ratio) and
+   answers the speed the loop now runs at; `speed` is that asked-for speed
+   held to 1 while motion.reduced(), and it comes back when the setting does.
+   Events: 'pause' carries its reason: 'user', 'hidden', 'end', 'reduced'
+   (the OS setting turned on mid-run), 'predict' (a gate opened) or 'error'
+   (step or draw threw; the error still reaches the console). 'speed' carries
+   the new speed, 'tick' (time, stepsTaken) follows every draw the loop makes
+   after stepping, 'end' (time) follows the pause that until() caused. At the
+   end play() answers false and starts nothing: reset first.
+   THE HIDDEN TAB: a `visibilitychange` to hidden pauses a running loop and
+   coming back does NOT resume it. `loop.hiddenNote` ("Paused: this tab was
+   hidden.") is what the page announces when it hears that pause.
+
+   ── announcer ───────────────────────────────────────────────────────────
+       var live = SimKit.announcer(root);      // root defaults to <body>
+       live.announce(text, { assertive, throttleMs: 1500 });  // false if dropped
+       live.last(); live.clear(); live.destroy(); live.el
+   One `role="status"` `aria-live="polite"` `.sim-sr` element. The same text
+   again inside throttleMs is dropped. THE RULE: announce on pause, step,
+   preset, reveal and discrete events (sinks, eclipse, balanced). Never per
+   frame.
+
+   ── readouts ────────────────────────────────────────────────────────────
+       var out = SimKit.readouts(container, [
+         { id, label, unit, decimals, format(v), help, value }
+       ]);
+       out.set(id, number); out.setText(id, 'words'); out.get(id); out.text(id);
+       out.setAll({ id: number }); out.values(); out.destroy(); out.el
+   A `<dl class="sim-readouts">`, one `<div data-sim-readout="<id>">` a row
+   with its `<dt>` and a `<dd data-sim-part="value">`. It is NOT a live
+   region: a sim sets these every frame. A number is shown by `format`, else
+   to `decimals` places, else rounded to 2; anything that is not a finite
+   number shows a dash. `get` gives back what was set, not the text.
+
+   ── predict ─────────────────────────────────────────────────────────────
+       var gate = SimKit.predict(el, {
+         prompts: [{ id, question, choices: [{ id, label }],
+                     answer: id | fn(state), explain: text | fn(state, result) }],
+         hide:     [elements]   what would give the answer away
+         getState: () => the sim's state, handed to answer() and explain()
+         loop:     paused (reason 'predict') when a question is shown
+         announcer: says the question, and the answer at the reveal
+         onShow(prompt), onReveal(result)
+       });
+       gate.show(id); gate.next(); gate.choose(choiceId | null); gate.reveal();
+       gate.close(); gate.history(); gate.open; gate.revealed; gate.destroy(); gate.el
+   `show` puts the question up and veils the `hide` targets (class
+   `sim-veiled`, `aria-hidden="true"`; what aria-hidden was is put back).
+   `choose` records what the TEACHER taps for the class ("Class chose: B",
+   or "No choice recorded"); the choice buttons do the same, and a second tap
+   takes it back. `reveal` unveils, shows the answer and the explanation and
+   returns `{ prompt, chosen, answer, correct }`; correct is null when no
+   choice was recorded. `next()` shows the prompt after the last one shown,
+   round again from the first. `close` before a reveal records nothing.
+   `history()` is in memory only. It is not a student-response tool: no
+   student types anything and nothing is stored.
+
+   ── mountStage ──────────────────────────────────────────────────────────
+       var m = SimKit.mountStage(appEl, { fullscreenButton, loop, gate, hotkeys, onChange });
+       m.stage (Stage.mount's handle); m.keys; m.destroy();
+   Needs `_shared/stage.js` loaded first. `f` is fullscreen (Stage's own key).
+   With a loop: Space plays or pauses, `.` steps once, `[` and `]` go slower
+   and faster, `r` resets. With a gate: `p` asks the next question. `hotkeys`
+   adds a sim's own or replaces one of these. A key does nothing while the
+   teacher is typing (Stage's guard), with Ctrl, Alt or Meta down, or while
+   focus is inside `button, [role=slider], a`: a focused Play button answers
+   Space by itself. `appEl` holds the stage, the controls and the readouts,
+   so all of them stay on screen in fullscreen.
 
    The kit holds NO model (no orbit, wave, circuit or particle), no storage
    key, no network call and no library. Styles are `_shared/sim-kit.css`.
@@ -858,7 +955,567 @@
     };
   }
 
-  /* Parts (b) and (c) add their functions above this line and their names below. */
+  /* ── a small event list, for loop and predict ────────────────────── */
+
+  function emitter() {
+    var map = {};
+    return {
+      on: function (type, fn) {
+        if (typeof fn !== 'function') return function () {};
+        (map[type] = map[type] || []).push(fn);
+        return function () {
+          var list = map[type] || [];
+          var i = list.indexOf(fn);
+          if (i >= 0) list.splice(i, 1);
+        };
+      },
+      emit: function (type, a, b) {
+        (map[type] || []).slice().forEach(function (fn) { fn(a, b); });
+      },
+      clear: function () { map = {}; }
+    };
+  }
+
+  /* ── loop ────────────────────────────────────────────────────────── */
+
+  var SPEEDS = [0.25, 0.5, 1, 2, 4];
+  var HIDDEN_NOTE = 'Paused: this tab was hidden.';
+
+  /* The allowed speed nearest x, by ratio: 3 is nearer 4 than 2, 0.3 is 0.25. */
+  function nearestSpeed(x) {
+    var n = Number(x);
+    if (!(n > 0) || !isFinite(n)) return 1;
+    var best = SPEEDS[0], gap = Infinity;
+    SPEEDS.forEach(function (s) {
+      var g = Math.abs(Math.log(n / s));
+      if (g < gap - EPS) { gap = g; best = s; }
+    });
+    return best;
+  }
+
+  function loop(opts) {
+    var o = opts || {};
+    var stepper = fixedStepper({ dt: o.dt, maxFrame: o.maxFrame });
+    var dt = stepper.dt;
+    var now = typeof o.now === 'function' ? o.now : function () {
+      return global.performance && global.performance.now ? global.performance.now() : Date.now();
+    };
+    var raf = typeof o.raf === 'function' ? o.raf
+      : (global.requestAnimationFrame ? function (fn) { return global.requestAnimationFrame(fn); }
+        : function (fn) { return global.setTimeout(fn, 16); });
+    var caf = typeof o.caf === 'function' ? o.caf
+      : (typeof o.raf === 'function' ? null
+        : (global.cancelAnimationFrame ? function (h) { global.cancelAnimationFrame(h); }
+          : function (h) { global.clearTimeout(h); }));
+    var ev = emitter();
+    var running = false;
+    var dead = false;
+    var stepCount = 0;
+    var wanted = nearestSpeed(o.speed === undefined || o.speed === null ? 1 : o.speed);
+    var last = 0;             // now() at the frame before this one
+    var ticket = 0;           // a frame asked for before a pause finds its ticket stale
+    var handle = null;
+
+    function time() { return stepCount * dt; }
+    /* What the loop runs at: what was asked for, held to 1x under reduced motion. */
+    function speed() { return motion.reduced() ? Math.min(wanted, 1) : wanted; }
+    var told = speed();
+    function tellSpeed() {
+      var s = speed();
+      if (s !== told) { told = s; ev.emit('speed', s); }
+    }
+    function atEnd() { return typeof o.until === 'function' && !!o.until(time()); }
+    function draw(alpha) { if (typeof o.draw === 'function') o.draw(alpha, time()); }
+    /* Up to n steps of the model, stopping where until() says the run is over. */
+    function advance(n) {
+      var done = 0;
+      for (var i = 0; i < n; i++) {
+        if (atEnd()) break;
+        if (typeof o.step === 'function') o.step(dt, time());
+        stepCount += 1;
+        done += 1;
+      }
+      return done;
+    }
+    function schedule() {
+      var mine = ++ticket;
+      handle = raf(function () { if (mine === ticket && running) frame(); });
+    }
+    function halt() {
+      running = false;
+      ticket += 1;
+      if (handle !== null && caf) { try { caf(handle); } catch (e) { /* nothing to cancel */ } }
+      handle = null;
+    }
+    function frame() {
+      var t = now();
+      var r = stepper.advance((t - last) / 1000, speed());
+      last = t;
+      var fine = false;
+      try {
+        var done = advance(r.steps);
+        var ended = atEnd();
+        draw(ended ? 0 : r.alpha);
+        ev.emit('tick', time(), done);
+        fine = true;
+      } finally {
+        /* A model that throws must not leave a loop that says it is running and is not. */
+        if (!fine && running) { halt(); ev.emit('pause', 'error'); }
+      }
+      if (!running) return;   // a tick listener paused it
+      if (ended) { halt(); ev.emit('pause', 'end'); ev.emit('end', time()); }
+      else schedule();
+    }
+
+    function play() {
+      if (dead || running) return running;
+      if (atEnd()) return false;
+      running = true;
+      stepper.reset();
+      last = now();
+      ev.emit('play');
+      schedule();
+      return true;
+    }
+    /* The part of a step the last frame had drawn ahead is dropped, and the
+       picture is drawn again where the model is, so it agrees with the readouts. */
+    function pause(reason) {
+      if (!running) return false;
+      halt();
+      stepper.reset();
+      draw(0);
+      ev.emit('pause', reason || 'user');
+      return true;
+    }
+    function toggle() { return running ? (pause('user'), false) : play(); }
+    function stepBy(n) {
+      if (dead) return 0;
+      pause('user');
+      var count = n === undefined || n === null ? 1 : Math.floor(Number(n));
+      if (!(count >= 1)) count = 1;
+      var done = advance(count);
+      draw(0);
+      ev.emit('tick', time(), done);
+      if (done && atEnd()) ev.emit('end', time());
+      return done;
+    }
+    function reset() {
+      if (dead) return;
+      pause('user');
+      stepCount = 0;
+      stepper.reset();
+      if (typeof o.onReset === 'function') o.onReset();
+      draw(0);
+      ev.emit('reset');
+    }
+    function setSpeed(x) {
+      wanted = nearestSpeed(x);
+      tellSpeed();
+      return speed();
+    }
+    function shift(by) {
+      var i = SPEEDS.indexOf(speed()) + by;
+      return setSpeed(SPEEDS[clamp(i, 0, SPEEDS.length - 1)]);
+    }
+
+    /* A hidden tab pauses the sim, and coming back does not start it: a teacher
+       who went to the slides must not return to a sim that ran without them. */
+    function onVisibility() {
+      if (doc.hidden && running) pause('hidden');
+    }
+    if (doc && doc.addEventListener) doc.addEventListener('visibilitychange', onVisibility);
+    var offMotion = motion.onChange(function (reduced) {
+      tellSpeed();
+      if (reduced && running) pause('reduced');
+    });
+
+    var api = {
+      dt: dt,
+      speeds: SPEEDS.slice(),
+      hiddenNote: HIDDEN_NOTE,
+      play: play,
+      pause: pause,
+      toggle: toggle,
+      step: stepBy,
+      reset: reset,
+      setSpeed: setSpeed,
+      slower: function () { return shift(-1); },
+      faster: function () { return shift(1); },
+      on: ev.on,
+      destroy: function () {
+        if (dead) return;
+        dead = true;
+        halt();
+        if (doc && doc.removeEventListener) doc.removeEventListener('visibilitychange', onVisibility);
+        offMotion();
+        ev.clear();
+      }
+    };
+    Object.defineProperty(api, 'time', { enumerable: true, get: time });
+    Object.defineProperty(api, 'running', { enumerable: true, get: function () { return running; } });
+    Object.defineProperty(api, 'speed', { enumerable: true, get: speed });
+    Object.defineProperty(api, 'stepCount', { enumerable: true, get: function () { return stepCount; } });
+    return api;
+  }
+
+  /* ── announcer: the one live region ──────────────────────────────── */
+
+  function announcer(root, opts) {
+    var o = opts || {};
+    var clock = typeof o.now === 'function' ? o.now : function () { return Date.now(); };
+    var el = make('div', 'sim-sr');
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    el.setAttribute('aria-atomic', 'true');
+    (root || doc.body || doc.documentElement).appendChild(el);
+    var lastText = '';
+    var lastAt = -Infinity;
+    return {
+      el: el,
+      /* true when it was said, false when it was dropped as a repeat. */
+      announce: function (text, a) {
+        var s = text === undefined || text === null ? '' : String(text);
+        if (!s) return false;
+        var gap = a && a.throttleMs >= 0 ? Number(a.throttleMs) : 1500;
+        var t = clock();
+        if (s === lastText && t - lastAt < gap) return false;
+        lastText = s;
+        lastAt = t;
+        el.setAttribute('aria-live', a && a.assertive ? 'assertive' : 'polite');
+        /* The same words set twice change nothing, and a screen reader reads
+           a change: a no-break space makes the second one a change. */
+        el.textContent = el.textContent === s ? s + ' ' : s;
+        return true;
+      },
+      last: function () { return lastText; },
+      clear: function () { lastText = ''; lastAt = -Infinity; el.textContent = ''; },
+      destroy: function () { if (el.parentNode) el.parentNode.removeChild(el); }
+    };
+  }
+
+  /* ── readouts ────────────────────────────────────────────────────── */
+
+  var NO_VALUE = '—';
+
+  function readouts(container, specs) {
+    var root = make('dl', 'sim-readouts');
+    var items = {};
+    var order = [];
+
+    function text(spec, v) {
+      if (typeof v !== 'number' || !isFinite(v)) return NO_VALUE;
+      var s;
+      if (typeof spec.format === 'function') s = String(spec.format(v));
+      else if (typeof spec.decimals === 'number') s = v.toFixed(clamp(Math.round(spec.decimals), 0, 12));
+      else s = String(tidy(v, 2));
+      return s + (spec.unit ? ' ' + spec.unit : '');
+    }
+    function need(id) {
+      var it = items[String(id)];
+      if (!it) throw new Error('SimKit.readouts: no readout "' + id + '"');
+      return it;
+    }
+    function set(id, v) {
+      var it = need(id);
+      it.value = v;
+      var t = text(it.spec, v);
+      if (t !== it.shown) { it.shown = t; it.dd.textContent = t; }
+    }
+
+    (specs || []).forEach(function (spec) {
+      if (!spec) return;
+      if (spec.id === undefined || spec.id === null || spec.id === '') throw new Error('SimKit.readouts: a readout needs an id');
+      var id = String(spec.id);
+      if (items[id]) throw new Error('SimKit.readouts: two readouts share the id "' + id + '"');
+      var row = make('div', 'sim-readout');
+      row.setAttribute('data-sim-readout', id);
+      var dd = make('dd', 'sim-value');
+      dd.setAttribute('data-sim-part', 'value');
+      row.appendChild(make('dt', 'sim-label', spec.label));
+      row.appendChild(dd);
+      if (spec.help) row.appendChild(make('dd', 'sim-hint', spec.help));
+      root.appendChild(row);
+      items[id] = { spec: spec, dd: dd, value: undefined, shown: null };
+      order.push(id);
+      set(id, spec.value);
+    });
+    if (container) container.appendChild(root);
+
+    return {
+      el: root,
+      set: set,
+      /* Words in place of a number ("New Moon", "Balanced"): no unit is added. */
+      setText: function (id, s) {
+        var it = need(id);
+        it.value = s === undefined || s === null ? '' : String(s);
+        it.shown = it.value;
+        it.dd.textContent = it.value;
+      },
+      get: function (id) { return need(id).value; },
+      text: function (id) { return need(id).dd.textContent; },
+      setAll: function (obj) {
+        Object.keys(obj || {}).forEach(function (id) { if (items[id]) set(id, obj[id]); });
+      },
+      values: function () {
+        var out = {};
+        order.forEach(function (id) { out[id] = items[id].value; });
+        return out;
+      },
+      destroy: function () { if (root.parentNode) root.parentNode.removeChild(root); }
+    };
+  }
+
+  /* ── predict: ask, hide, then show ───────────────────────────────── */
+
+  var NO_CHOICE = 'No choice recorded';
+
+  function predict(el, opts) {
+    var o = opts || {};
+    var prompts = (o.prompts || []).filter(Boolean);
+    var targets = [].concat(o.hide || []).filter(Boolean);
+    var past = [];
+    var veiled = [];          // { el, had, was }: what aria-hidden was before the veil
+    var current = null;       // the prompt on show
+    var chosen = null;
+    var revealed = false;
+    var nextAt = 0;
+    var buttons = [];
+    var cleanup = [];
+
+    var root = make('div', 'sim-predict');
+    root.setAttribute('role', 'group');
+    root.setAttribute('aria-label', 'Prediction');
+    root.hidden = true;
+    var question = make('p', 'sim-predict-q');
+    question.setAttribute('data-sim-part', 'question');
+    var list = make('div', 'sim-predict-choices');
+    var chosenLine = make('p', 'sim-predict-chosen', NO_CHOICE);
+    chosenLine.setAttribute('data-sim-part', 'chosen');
+    var actions = make('div', 'sim-predict-actions');
+    var revealBtn = make('button', 'sim-btn', 'Reveal the answer');
+    revealBtn.type = 'button';
+    revealBtn.setAttribute('data-sim-part', 'reveal');
+    var closeBtn = make('button', 'sim-btn', 'Close');
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('data-sim-part', 'close');
+    var answerLine = make('p', 'sim-predict-answer');
+    answerLine.setAttribute('data-sim-part', 'answer');
+    answerLine.hidden = true;
+    var explainLine = make('p', 'sim-predict-explain');
+    explainLine.setAttribute('data-sim-part', 'explain');
+    explainLine.hidden = true;
+    actions.appendChild(revealBtn);
+    actions.appendChild(closeBtn);
+    [question, list, chosenLine, actions, answerLine, explainLine].forEach(function (n) { root.appendChild(n); });
+    if (el) el.appendChild(root);
+
+    function listen(node, type, fn) {
+      node.addEventListener(type, fn);
+      cleanup.push(function () { node.removeEventListener(type, fn); });
+    }
+    function say(text) {
+      if (o.announcer && typeof o.announcer.announce === 'function') o.announcer.announce(text);
+    }
+    function state() { return typeof o.getState === 'function' ? o.getState() : undefined; }
+    function labelOf(p, id) {
+      var hit = null;
+      (p.choices || []).forEach(function (c) { if (hit === null && String(c.id) === String(id)) hit = c; });
+      return hit ? String(hit.label === undefined ? hit.id : hit.label) : null;
+    }
+    function veil() {
+      targets.forEach(function (t) {
+        veiled.push({ el: t, had: t.hasAttribute('aria-hidden'), was: t.getAttribute('aria-hidden') });
+        addClass(t, 'sim-veiled');
+        t.setAttribute('aria-hidden', 'true');
+      });
+    }
+    function unveil() {
+      veiled.forEach(function (v) {
+        removeClass(v.el, 'sim-veiled');
+        if (v.had) v.el.setAttribute('aria-hidden', v.was);
+        else v.el.removeAttribute('aria-hidden');
+      });
+      veiled = [];
+    }
+    function paint() {
+      buttons.forEach(function (b) {
+        b.node.setAttribute('aria-pressed', chosen !== null && String(b.id) === String(chosen) ? 'true' : 'false');
+        b.node.disabled = revealed;
+      });
+      var label = current && chosen !== null ? labelOf(current, chosen) : null;
+      chosenLine.textContent = label === null ? NO_CHOICE : 'Class chose: ' + label;
+      revealBtn.disabled = revealed;
+    }
+    function find(id) {
+      for (var i = 0; i < prompts.length; i++) if (String(prompts[i].id) === String(id)) return i;
+      return -1;
+    }
+
+    function show(id) {
+      var i = id === undefined || id === null ? nextAt % Math.max(1, prompts.length) : find(id);
+      var p = prompts[i];
+      if (!p) return null;
+      if (current) close();
+      nextAt = i + 1;
+      current = p;
+      chosen = null;
+      revealed = false;
+      if (o.loop && typeof o.loop.pause === 'function') o.loop.pause('predict');
+      question.textContent = String(p.question);
+      buttons.forEach(function (b) { list.removeChild(b.node); });
+      buttons = [];
+      (p.choices || []).forEach(function (c) {
+        var b = make('button', 'sim-btn sim-predict-choice', c.label === undefined ? c.id : c.label);
+        b.type = 'button';
+        b.setAttribute('data-sim-part', 'choice');
+        b.setAttribute('data-sim-choice', String(c.id));
+        /* The teacher taps what the class said; a second tap takes it back. */
+        b.addEventListener('click', function () { choose(chosen !== null && String(chosen) === String(c.id) ? null : c.id); });
+        list.appendChild(b);
+        buttons.push({ id: c.id, node: b });
+      });
+      answerLine.hidden = true; answerLine.textContent = '';
+      explainLine.hidden = true; explainLine.textContent = '';
+      veil();
+      paint();
+      root.hidden = false;
+      if (typeof o.onShow === 'function') o.onShow(p);
+      say('Prediction: ' + String(p.question));
+      return p;
+    }
+    function choose(id) {
+      if (!current || revealed) return null;
+      chosen = id === undefined || id === null || labelOf(current, id) === null ? null : id;
+      paint();
+      return chosen;
+    }
+    function reveal() {
+      if (!current || revealed) return null;
+      var p = current;
+      var st = state();
+      var answer = typeof p.answer === 'function' ? p.answer(st) : p.answer;
+      var hasAnswer = answer !== undefined && answer !== null;
+      /* No choice recorded is not a wrong answer: correct is null then. */
+      var result = {
+        prompt: p.id,
+        chosen: chosen,
+        answer: hasAnswer ? answer : null,
+        correct: chosen === null || !hasAnswer ? null : String(chosen) === String(answer)
+      };
+      revealed = true;
+      unveil();
+      var label = hasAnswer ? labelOf(p, answer) : null;
+      var answerText = hasAnswer ? 'Answer: ' + (label === null ? String(answer) : label) : '';
+      var why = typeof p.explain === 'function' ? p.explain(st, result) : p.explain;
+      why = why === undefined || why === null ? '' : String(why);
+      answerLine.textContent = answerText;
+      answerLine.hidden = !answerText;
+      explainLine.textContent = why;
+      explainLine.hidden = !why;
+      buttons.forEach(function (b) {
+        if (hasAnswer && String(b.id) === String(answer)) addClass(b.node, 'sim-predict-right');
+      });
+      paint();
+      past.push(result);
+      if (typeof o.onReveal === 'function') o.onReveal(result);
+      say(answerText && why ? answerText + (/[.!?]$/.test(answerText) ? ' ' : '. ') + why : answerText || why);
+      return { prompt: result.prompt, chosen: result.chosen, answer: result.answer, correct: result.correct };
+    }
+    /* Put the panel away. Closed before the reveal, nothing is recorded. */
+    function close() {
+      if (!current) return;
+      unveil();
+      current = null;
+      chosen = null;
+      revealed = false;
+      root.hidden = true;
+    }
+
+    listen(revealBtn, 'click', function () { reveal(); });
+    listen(closeBtn, 'click', function () { close(); });
+
+    var api = {
+      el: root,
+      show: show,
+      next: function () { return show(); },
+      choose: choose,
+      reveal: reveal,
+      close: close,
+      /* In memory only: a reload forgets it, and nothing here is a student's. */
+      history: function () {
+        return past.map(function (r) { return { prompt: r.prompt, chosen: r.chosen, answer: r.answer, correct: r.correct }; });
+      },
+      destroy: function () {
+        close();
+        cleanup.forEach(function (off) { off(); });
+        cleanup = [];
+        if (root.parentNode) root.parentNode.removeChild(root);
+      }
+    };
+    Object.defineProperty(api, 'open', { enumerable: true, get: function () { return current ? current.id : null; } });
+    Object.defineProperty(api, 'revealed', { enumerable: true, get: function () { return revealed; } });
+    return api;
+  }
+
+  /* ── mountStage: fullscreen and the keys ─────────────────────────── */
+
+  var KEY_GUARD = 'button, [role=slider], a';
+
+  function mountStage(appEl, opts) {
+    var o = opts || {};
+    var St = global.Stage;
+    if (!St || typeof St.mount !== 'function') throw new Error('SimKit.mountStage needs _shared/stage.js loaded before it');
+    var lp = o.loop || null;
+    var gate = o.gate || null;
+    var keys = {};
+    if (lp) {
+      keys[' '] = function () { lp.toggle(); };
+      keys['.'] = function () { lp.step(1); };
+      keys['['] = function () { lp.slower(); };
+      keys[']'] = function () { lp.faster(); };
+      keys.r = function () { lp.reset(); };
+    }
+    if (gate) {
+      /* The next question; while one waits for its reveal, p leaves it be. */
+      keys.p = function () { if (gate.open === null || gate.revealed) gate.next(); };
+    }
+    Object.keys(o.hotkeys || {}).forEach(function (k) { keys[k] = o.hotkeys[k]; });
+
+    /* Stage gets no hotkeys of ours: it calls preventDefault before its
+       handler runs, so a handler that then declines the key has already
+       taken it from the button that had focus. The keys are heard here. */
+    var stage = St.mount(appEl, {
+      button: o.fullscreenButton,
+      hotkeysWhenActive: false,
+      hotkeys: {},
+      onChange: o.onChange
+    });
+    function onKey(e) {
+      if (!St.shouldHandleKey(e, doc.activeElement)) return;
+      var t = e.target;
+      /* A focused button answers Space itself; hearing it here too would
+         press Play twice. */
+      if (t && typeof t.closest === 'function' && t.closest(KEY_GUARD)) return;
+      var k = e.key;
+      var fn = Object.prototype.hasOwnProperty.call(keys, k) ? keys[k]
+        : (k && k.length === 1 && Object.prototype.hasOwnProperty.call(keys, k.toLowerCase()) ? keys[k.toLowerCase()] : null);
+      if (typeof fn !== 'function') return;
+      e.preventDefault();
+      fn(e);
+    }
+    doc.addEventListener('keydown', onKey);
+
+    return {
+      stage: stage,
+      keys: Object.keys(keys),
+      destroy: function () {
+        doc.removeEventListener('keydown', onKey);
+        stage.destroy();
+      }
+    };
+  }
+
+  /* Part (c) adds its functions above this line and their names below. */
   global.SimKit = {
     clamp: clamp,
     roundTo: roundTo,
@@ -867,6 +1524,12 @@
     fixedStepper: fixedStepper,
     motion: motion,
     drag: drag,
-    controls: controls
+    controls: controls,
+    SPEEDS: SPEEDS.slice(),
+    loop: loop,
+    announcer: announcer,
+    readouts: readouts,
+    predict: predict,
+    mountStage: mountStage
   };
 })(typeof window !== 'undefined' ? window : globalThis);

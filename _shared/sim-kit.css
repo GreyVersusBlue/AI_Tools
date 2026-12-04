@@ -5,9 +5,9 @@
    window.A11Y_NATIVE_THEME follows both themes with no rule of its own, and
    a control inside a `.paper-sheet` stays light with the sheet.
 
-   Part (a) of three: the controls panel and the drag handle. Parts (b) and
-   (c) add the page layout (`.sim-toolbar`, `.sim-app`, `.sim-stage`,
-   `.sim-side`), the readouts, the predict gate (`.sim-veiled`) and the
+   Parts (a) and (b) of three: the controls panel and the drag handle, then
+   the readouts and the predict gate (`.sim-veiled`). Part (c) adds the page
+   layout (`.sim-toolbar`, `.sim-app`, `.sim-stage`, `.sim-side`) and the
    observation sheet, below the last rule here.
 
    Sizes are for a projector: labels are 1.1rem at the smallest, a slider's
@@ -203,3 +203,82 @@ fieldset.sim-controls,
 
 .sim-drag { cursor: grab; }
 .sim-drag.sim-dragging { cursor: grabbing; }
+
+/* ── readouts (part b) ──────────────────────────────────────────────── */
+
+.sim-readouts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  color: var(--ink);
+  font-size: 1.1rem;
+}
+.sim-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.1rem 0.75rem;
+  min-width: 0;
+}
+.sim-readout > dt,
+.sim-readout > dd { margin: 0; }
+/* The number is what the room reads from the back: a size up, and bold. */
+.sim-readout > .sim-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.sim-readout > .sim-hint { flex-basis: 100%; }
+
+/* ── the predict gate (part b) ──────────────────────────────────────── */
+
+.sim-predict {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 2px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 1.1rem;
+}
+.sim-predict p { margin: 0; }
+.sim-predict-q {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.sim-predict-choices,
+.sim-predict-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.sim-predict-choice { text-align: left; }
+/* Pressed is the fill; the tick says it again without colour. */
+.sim-predict-choice[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.sim-predict-choice[aria-pressed="true"]::before { content: "\2713\00a0"; }
+.sim-predict-choice[aria-pressed="true"]:hover:not(:disabled) { background: var(--accent); }
+.sim-predict-choice[aria-pressed="true"]:disabled { color: var(--accent-ink); }
+/* The right answer after the reveal: a heavy ink border, and the Answer line
+   under the buttons says it in words. */
+.sim-predict-right,
+.sim-predict-right:disabled {
+  border: 3px solid var(--ink);
+  color: var(--ink);
+}
+.sim-predict-right[aria-pressed="true"]:disabled { color: var(--accent-ink); }
+.sim-predict-chosen { color: var(--muted); }
+.sim-predict-answer { font-weight: 700; }
+
+/* What a prediction must not give away. It keeps its room, so nothing on the
+   page moves when the answer comes back. */
+.sim-veiled { visibility: hidden !important; }
