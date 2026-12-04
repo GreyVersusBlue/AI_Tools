@@ -58,6 +58,7 @@
 //   Tools/094-primary-secondary-sort.html
 //   Tools/097-class-jobs-chart.html
 //   Tools/099-function-machine.html
+//   Tools/101-factor-trees-charts.html
 //   Tools/098-pythagorean-explorer.html
 //
 // Exits 1 on any failure.
@@ -755,6 +756,23 @@ const TOOLS = [
     ],
   },
   {
+    // 101 (AI-124): portrait Letter; the tab that is showing, as it shows. The sieve's step and Hide the
+    // products are never stored, so each state presses them on the page.
+    n: '101', file: '101-factor-trees-charts.html', piece: '.fc-sheet', paper: LETTER,
+    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: '' }],
+    store: s => [['numkit:settings', JSON.stringify(s.settings)]],
+    after: async (page, s) => {
+      for (let i = 0; i < (s.steps || 0); i++) await page.click('#stepBtn');
+      if (s.hide) await page.click('#hideBtn');
+    },
+    states: [
+      { name: 'factor tree of 9,240', settings: { tab: 'tree', n: 9240, mode: 'show' }, pages: [1] },
+      { name: 'GCF and LCM of 36 and 48', settings: { tab: 'gcf', a: 36, b: 48 }, pages: [1] },
+      { name: 'hundreds chart, five steps into the sieve, multiples of 7', settings: { tab: 'hundred', mult: 7 }, steps: 5, pages: [1] },
+      { name: 'multiplication chart 15 x 15, products hidden', settings: { tab: 'mul', size: 15 }, hide: true, pages: [1] },
+    ],
+  },
+  {
     // 098 (AI-121): portrait Letter; the worksheet is twelve problems to a page (13 to 16 split evenly over two),
     // the key one page; both buttons live on the Worksheet tab
     n: '098', file: '098-pythagorean-explorer.html', piece: '.pt-grid > li, .pt-key > li', paper: LETTER, calls: 2,
@@ -843,7 +861,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099 and 098 (PrintKit.preview)');
+console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098 and 101 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();
