@@ -35,6 +35,7 @@
 <script src="class-screen/cs-remote.js"></script>
 <script src="../_shared/countdown.js"></script>
 <script src="../_shared/grouping.js"></script>
+<script src="../_shared/school-day.js"></script>
 <script src="class-screen/cs-core.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -258,6 +259,16 @@
     @keyframes coin-flip { 0% { transform: rotateY(0); } 100% { transform: rotateY(1080deg); } }
   }
   body.present .coin-zero { display: none; }
+
+  /* days until (G07) */
+  .until-wrap { flex: 1; min-height: 0; container-type: size; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; overflow: hidden; text-align: center; }
+  .until-label { font-weight: 700; overflow-wrap: anywhere; font-size: clamp(.85rem, min(8cqw, 12cqh), 2.2rem); }
+  .until-num { font-family: Consolas, "Courier New", monospace; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; font-size: clamp(1.6rem, min(28cqw, 40cqh), 9rem); }
+  .until-num.word { font-size: clamp(1.4rem, min(15cqw, 30cqh), 6rem); }
+  .until-words { font-weight: 700; font-size: clamp(.8rem, min(7cqw, 10cqh), 1.8rem); }
+  .until-school { margin: 0; color: var(--muted); font-weight: 700; font-size: clamp(.75rem, min(6cqw, 9cqh), 1.5rem); }
+  .until-foot input[type="text"] { width: 10em; max-width: 100%; }
+  body.present .until-foot { display: none; }
 
   /* bell countdown */
   .big.bell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqh; }
@@ -1551,6 +1562,58 @@
       ctx.body.appendChild(el('div', { className: 'w-foot coin-foot' }, [flipBtn, zero]));
       render();                                        // a board opening says nothing
       return { snap: function () { return { side: d.side, heads: d.heads, tails: d.tails }; } };
+    }
+  };
+
+  /* Days until (G07): a label, a typed date and the whole days left, counted
+     from the teacher's local date (SchoolDay.localISO, never UTC). When 032's
+     calendar is saved on this device, a second line counts the school days
+     before the date (Core.countSchoolDays over SchoolDay.isSchoolDay, today
+     counted, the day itself not). The tick redraws only when the date changes. */
+  TYPES.until = {
+    title: 'Days until', icon: ['M4 6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z', 'M4 10h16', 'M8 3v4', 'M16 3v4', 'M10 15h4'],
+    build: function (ctx) {
+      var d = ctx.data;
+      var labelShow = el('div', { className: 'until-label' });
+      var big = el('div', { className: 'until-num' });
+      var words = el('div', { className: 'until-words' });
+      var school = el('p', { className: 'until-school', hidden: true });
+      var shownFor = '';
+      var last = { days: null, school: null };
+      function render(force) {
+        var today = window.SchoolDay ? SchoolDay.localISO(new Date()) : '';
+        if (!force && today === shownFor) return;
+        shownFor = today;
+        var n = d.date ? Core.daysBetween(today, d.date) : null;
+        var w = Core.untilWords(n);
+        labelShow.textContent = d.label;
+        labelShow.hidden = !d.label;
+        big.textContent = w.big;
+        big.classList.toggle('word', !/^\d+$/.test(w.big));   // Today, Tomorrow, a dash: a word, drawn smaller
+        words.textContent = w.words;
+        words.hidden = !w.words;
+        var cal = window.SchoolDay ? SchoolDay.read(localStorage) : null;
+        var sc = cal && n !== null && n > 0 ? Core.countSchoolDays(today, d.date, function (iso) { return SchoolDay.isSchoolDay(cal, iso); }) : null;
+        school.textContent = sc === null ? '' : sc + (sc === 1 ? ' school day' : ' school days');
+        school.hidden = sc === null;
+        last = { days: n, school: sc };
+      }
+      var labelIn = el('input', { type: 'text', id: ctx.id + '-ul', maxlength: String(Core.MAX_UNTIL_LABEL), 'aria-label': 'What it counts to' });
+      labelIn.value = d.label;
+      labelIn.addEventListener('input', function () { d.label = labelIn.value.slice(0, Core.MAX_UNTIL_LABEL); ctx.save(); render(true); });
+      var dateIn = el('input', { type: 'date', id: ctx.id + '-ud', 'aria-label': 'Date' });
+      dateIn.value = d.date;
+      dateIn.addEventListener('change', function () {
+        d.date = Core.isIsoDate(dateIn.value) ? dateIn.value : '';
+        ctx.save(); render(true);
+      });
+      ctx.body.appendChild(el('div', { className: 'until-wrap' }, [labelShow, big, words, school]));
+      ctx.body.appendChild(el('div', { className: 'w-foot until-foot' }, [labelIn, dateIn]));
+      render(true);
+      return {
+        tick: function () { render(false); },
+        snap: function () { return { label: d.label, date: d.date, days: last.days, school: last.school }; }
+      };
     }
   };
 

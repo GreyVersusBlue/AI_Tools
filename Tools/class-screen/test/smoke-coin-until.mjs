@@ -10,6 +10,13 @@
 // persists over a reload and "Zero tally" clears it; with reduced motion the
 // side shows at once, otherwise after the 500 ms spin; no phone command.
 //
+// Days until: with the page clock pinned (page.clock.setFixedTime), exact
+// counts for tomorrow, today, the past and a month ahead; a saved date that
+// does not exist is dropped; no 032 calendar means no school-day line, and a
+// seeded scv_calendar_v1 with a no-school week gives the school days without
+// it; the count moves on its own when the local date changes; present mode
+// hides the editor; axe in light, dark and present.
+//
 // Exits 1 on any failure.
 
 /* global __classScreen -- the page's read-only test hook */
@@ -124,6 +131,89 @@ ok(await c2.getByRole('button', { name: 'Zero tally', exact: true }).isHidden(),
 const vp = await a11yScan(page);
 eq(vp.map((x) => x.id + ' ' + x.nodes.join('|')), [], 'axe finds no serious violation in present mode');
 await page.click('#presentExit');
+
+// ── days until: the page clock pinned to Tue 10 Mar 2026, 10:00 local ──
+await page.clock.setFixedTime(new Date(2026, 2, 10, 10, 0, 0));
+await page.evaluate(([k]) => {
+  const s = { v: 1, data: {} };
+  s.data.screens = [{ id: 'su', name: 'Until', bg: 'dots', bgImage: '', period: '', widgets: [
+    { id: 'wu0', type: 'until', x: 0.05, y: 0.05, w: 0.26, h: 0.28, z: 1, data: { label: 'Bad date', date: '2026-02-30' } }
+  ] }];
+  s.data.current = 'su';
+  localStorage.setItem(k, JSON.stringify(s));
+  localStorage.removeItem('scv_calendar_v1');
+}, [KEY]);
+await page.reload();
+await settle(page, 400);
+eq((await dataOf('until')).date, '', 'a saved date that does not exist (30 February) is dropped');
+eq(await widget('until').locator('.until-num').textContent(), '–', 'and the widget asks for a date');
+await widget('until').locator('.w-close').click();
+await settle(page, 200);
+
+const untilDock = page.locator('#dock button[data-add="until"]');
+eq(await untilDock.getAttribute('aria-label'), 'Add days until', 'the dock offers "Add days until"');
+await untilDock.click();
+await settle(page, 300);
+const until = widget('until');
+eq(await dataOf('until'), { label: 'Days until…', date: '' }, 'a new one: "Days until…", no date');
+eq(await until.locator('.until-words').textContent(), 'Choose a date', 'with no date it asks for one');
+const num = () => until.locator('.until-num').textContent();
+const words = () => until.locator('.until-words').evaluate((n) => (n.hidden ? '' : n.textContent));
+const schoolLine = () => until.locator('.until-school').evaluate((n) => (n.hidden ? null : n.textContent));
+const setDate = async (iso) => { await until.getByLabel('Date', { exact: true }).fill(iso); await settle(page, 100); };
+
+await setDate('2026-03-11');
+eq([await num(), await words()], ['Tomorrow', ''], 'tomorrow says Tomorrow');
+ok(await until.locator('.until-num').evaluate((n) => n.scrollWidth <= n.parentElement.clientWidth), 'and the word fits the widget');
+await setDate('2026-03-10');
+eq([await num(), await words()], ['Today', ''], 'today says Today');
+await setDate('2026-03-07');
+eq([await num(), await words()], ['3', 'days ago'], 'three days back says 3 days ago');
+await setDate('2026-04-10');
+eq([await num(), await words()], ['31', 'days to go'], 'a month ahead is 31 days');
+eq(await schoolLine(), null, 'no calendar saved: no school-day line');
+eq((await dataOf('until')).date, '2026-04-10', 'the date is saved');
+await until.getByLabel('What it counts to').fill('Spring concert');
+eq((await dataOf('until')).label, 'Spring concert', 'the label is saved as typed');
+eq(await until.locator('.until-label').textContent(), 'Spring concert', 'and shown');
+
+// 032's calendar, with a no-school week (23 to 27 March)
+await page.evaluate(() => {
+  const days = {};
+  for (const d of ['23', '24', '25', '26', '27']) days['2026-03-' + d] = { types: ['spring'] };
+  localStorage.setItem('scv_calendar_v1', JSON.stringify({
+    __v: 2, meta: { start: '2025-09-02', end: '2026-06-19', yearLabel: '2025-26' },
+    dayTypes: [{ id: 'spring', label: 'Spring break', noSchool: true }], days
+  }));
+});
+await page.reload();
+await settle(page, 400);
+// 10 Mar (counted) to 10 Apr (not): 23 weekdays, less the five of spring break
+eq(await schoolLine(), '18 school days', 'with the calendar: 18 school days, the break week left out');
+eq(await num(), '31', 'and the calendar days are unchanged');
+eq((await page.evaluate(() => __classScreen.state())).screens.length >= 1, true, 'the board is still there');
+await setDate('2026-03-11');
+eq(await schoolLine(), '1 school day', 'tomorrow is 1 school day');
+await setDate('2026-03-07');
+eq(await schoolLine(), null, 'a past date has no school-day line');
+await setDate('2026-04-10');
+
+// the tick redraws when the local date changes
+await page.clock.setFixedTime(new Date(2026, 2, 11, 0, 0, 5));
+await page.waitForTimeout(500);
+eq([await num(), await schoolLine()], ['30', '17 school days'], 'past midnight the count drops by one on its own');
+await page.clock.setFixedTime(new Date(2026, 2, 10, 10, 0, 0));
+await page.waitForTimeout(500);
+
+// present mode hides the editor
+await page.click('#presentBtn');
+ok(await until.getByLabel('Date', { exact: true }).isHidden(), 'present hides the date field');
+ok(await until.locator('.until-num').isVisible(), 'and keeps the count');
+const vu = await a11yScan(page);
+eq(vu.map((x) => x.id + ' ' + x.nodes.join('|')), [], 'axe finds no serious violation in present mode (days until)');
+await page.click('#presentExit');
+const vu2 = await a11yScan(page);
+eq(vu2.map((x) => x.id + ' ' + x.nodes.join('|')), [], 'axe finds no serious violation (days until, light)');
 
 // ── axe, light and dark ─────────────────────────────────────────────
 const v = await a11yScan(page);

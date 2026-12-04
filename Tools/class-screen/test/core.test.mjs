@@ -578,5 +578,50 @@ for (const bad of [null, 'pick', [], { cmd: 5 }, { cmd: 'eval' }, { cmd: '__prot
   eq(Object.keys(coin({ side: 'tails', extra: '<img src=x onerror=alert(1)>', names: ['Ana'] })).sort(), ['heads', 'side', 'tails'], 'only the three fields are kept');
 }
 
+// ── days until (G07) ─────────────────────────────────────────────────
+{
+  const until = (data) => C.normalizeWidget({ type: 'until', x: 0, y: 0, w: 0.26, h: 0.28, data }).data;
+  ok(C.TYPES.includes('until'), 'days until is a widget type');
+  eq(C.DEFAULT_SIZE.until, { w: 0.26, h: 0.28 }, 'its default size');
+  eq(C.defaultData('until'), { label: 'Days until…', date: '' }, 'a new one: "Days until…", no date');
+  eq(until({}), C.defaultData('until'), 'an empty record normalizes to the default');
+  eq(until({ label: 'Spring concert', date: '2027-04-10' }), { label: 'Spring concert', date: '2027-04-10' }, 'a good record is kept');
+  eq(until({ label: 'x'.repeat(200) }).label.length, 60, 'the label stops at 60 characters');
+  for (const bad of ['2026-02-30', '2026-13-01', '2026-00-10', '2026-4-1', '04/10/2026', '2026-04-10T00:00', ' 2026-04-10', '0000-01-01', '0099-01-01', 20260410, null, {}]) {
+    eq(until({ date: bad }).date, '', `a bad date (${JSON.stringify(bad)}) is dropped`);
+  }
+  eq(until({ date: '2028-02-29' }).date, '2028-02-29', 'a leap day in a leap year is kept');
+  eq(Object.keys(until({ label: 'a', date: '', extra: '<img src=x onerror=alert(1)>' })).sort(), ['date', 'label'], 'only the two fields are kept');
+
+  eq([C.isIsoDate('2026-03-10'), C.isIsoDate('2026-02-29'), C.isIsoDate('')], [true, false, false], 'isIsoDate');
+  eq(C.daysBetween('2026-03-10', '2026-03-11'), 1, 'tomorrow is 1');
+  eq(C.daysBetween('2026-03-10', '2026-03-10'), 0, 'today is 0');
+  eq(C.daysBetween('2026-03-10', '2026-03-07'), -3, 'three days back is -3');
+  eq(C.daysBetween('2026-03-01', '2026-03-31'), 30, 'across the March clock change: whole days');
+  eq(C.daysBetween('2026-10-31', '2026-11-02'), 2, 'across the November clock change: whole days');
+  eq(C.daysBetween('2027-12-31', '2028-03-01'), 61, 'across a leap February');
+  eq(C.daysBetween('2026-03-10', 'nope'), null, 'a bad date is null');
+
+  eq(C.untilWords(null), { big: '–', words: 'Choose a date', said: 'No date chosen' }, 'no date asks for one');
+  eq(C.untilWords(0).big, 'Today', 'today');
+  eq(C.untilWords(1), { big: 'Tomorrow', words: '', said: 'Tomorrow' }, 'tomorrow says Tomorrow, as today says Today');
+  eq([C.untilWords(31).big, C.untilWords(31).words], ['31', 'days to go'], 'days to go');
+  eq([C.untilWords(-1).big, C.untilWords(-1).words], ['1', 'day ago'], 'one day ago');
+  eq([C.untilWords(-3).big, C.untilWords(-3).words, C.untilWords(-3).said], ['3', 'days ago', '3 days ago'], 'days ago');
+
+  const weekdays = (iso) => { const d = new Date(iso + 'T12:00:00Z').getUTCDay(); return d !== 0 && d !== 6; };
+  eq(C.countSchoolDays('2026-03-09', '2026-03-16', weekdays), 5, 'a Monday to the next Monday is 5 weekdays (the day itself not counted)');
+  eq(C.countSchoolDays('2026-03-10', '2026-03-11', weekdays), 1, 'tomorrow is 1 school day (today counted)');
+  eq(C.countSchoolDays('2026-03-10', '2026-03-10', weekdays), null, 'today has no count');
+  eq(C.countSchoolDays('2026-03-10', '2026-03-01', weekdays), null, 'the past has no count');
+  eq(C.daysBetween('2026-01-01', '2027-02-05'), 400, '(1 Jan 2026 to 5 Feb 2027 is 400 days)');
+  eq(C.countSchoolDays('2026-01-01', '2027-02-06', weekdays), null, 'more than 400 days ahead has no count');
+  ok(C.countSchoolDays('2026-01-01', '2027-02-05', weekdays) !== null, 'exactly 400 days ahead is counted');
+  let calls = 0;
+  C.countSchoolDays('2026-01-01', '2027-02-05', () => { calls++; return true; });
+  eq(calls, 400, 'the loop looks at no more than 400 days');
+  eq(C.countSchoolDays('2026-03-10', '2026-03-20', 'not a function'), null, 'no rule, no count');
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
