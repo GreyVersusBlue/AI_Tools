@@ -101,7 +101,7 @@
     var msg = n ? 'Added ' + n + ' prompt' + (n === 1 ? '' : 's') : 'Added nothing';
     if (plan.skipped) msg += ', skipped ' + plan.skipped + ' already listed';
     msg += '.';
-    if (plan.overCap) msg += ' ' + plan.overCap + ' more did not fit: My Prompts holds ' + MAX_BANK + ' at most.';
+    if (plan.overCap) msg += ' ' + plan.overCap + (n ? ' more' : '') + ' did not fit: My Prompts holds ' + MAX_BANK + ' at most.';
     if (plan.trimmed) msg += ' ' + plan.trimmed + ' long prompt' + (plan.trimmed === 1 ? ' was' : 's were') + ' cut to ' + MAX_TEXT + ' characters.';
     return msg;
   }

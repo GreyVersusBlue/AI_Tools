@@ -9,6 +9,34 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-142 G19 (selector line code): 023 purpose tags, favourites, paste import, and yesterday's reteach count (improvement list row 49, 2026-12-04, `CACHE_VERSION` v667, no decision numbers)
+
+**What shipped.** In My Prompts each saved prompt has a star and four purpose chips (Recall, Reflection, Prediction,
+Self-assessment); a stored item gains `tags` and `fav: true` only once used, so an older bank loads and is stored byte for
+byte as it was. "Paste many prompts at once" (a `<details>` under the list) adds one prompt per line, skips blanks, skips a
+line whose lower-cased text is already listed or earlier in the paste, cuts a line to 400 characters, stops the bank at 200,
+takes any trailing `#recall`/`#reflection`/`#prediction`/`#self-assessment` as tags (a `#` word that is not a purpose stays
+in the text), and says "Added N prompts, skipped M already listed." A Purpose select and "Favourites only" beside "Also
+include My Prompts" narrow only the My Prompts items `pool()` draws (built-ins carry no purpose); they are in `settings` only
+when set. Saving the triage with any status marked stamps `savedOn` (today); the Prompt & Display tab then shows "Yesterday's
+reteach list: N students" (a count, never a name) with Open triage and Dismiss for today (`dismissedOn`), on any later day
+until a mark is made that day. The rules are pure in the new `Tools/exit-ticket-generator/etg-bank.js` (precached). The bank
+list is now built from elements, so 023's inline-sinks baseline went 17 → 16. Registry: no new key; the triage comment names
+the two dates. Share links are unchanged: a shared prompt arrives untagged. Suites: `npm run test:exit-ticket-bank-logic`
+(pure, nine mutants) and `npm run test:exit-ticket-bank-tags` (port 8845, page clock pinned).
+
+**Calls made.** A list older than yesterday (a Friday list seen on Monday) reads "Reteach list from Friday, Dec 4: N
+students" rather than claiming "yesterday". The optional "don't show this one again" flag (spec step 5) was not built: the
+star plus Favourites only covers narrowing, and a hide flag is one more control per row. A paste that adds nothing shows its
+note in the error style.
+
+**Found.** The spec's "Where things stand" held line for line, with one detail it did not say: `loadTriage()` rebuilt the
+record from known fields only, so `savedOn` had to be added there too or it would have been dropped on every load.
+
+**Not verified:** a real class; the reminder on a school day after a weekend with a real clock (the suites pin the clock).
+
+---
+
 ## AI-141 G15 (selector line code): 005 "Rotate seats" that keeps the rules (improvement list row 48, 2026-12-04, `CACHE_VERSION` v666, no decision numbers)
 
 **What shipped.** A "Rotate seats" button right after Auto-assign. `rotateSeats()` in the page refuses with no students, no

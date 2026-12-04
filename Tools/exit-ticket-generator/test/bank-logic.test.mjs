@@ -81,6 +81,7 @@ function checks(B, report) {
   e(cp.items.length, 2, 'the bank stops at 200');
   e(cp.overCap, 2, 'and the rest are counted as not fitting');
   t(/2 more did not fit/.test(B.pasteMessage(cp)), 'the sentence says how many did not fit');
+  e(B.pasteMessage({ items: [], skipped: 0, overCap: 1, trimmed: 0 }), 'Added nothing. 1 did not fit: My Prompts holds 200 at most.', 'a full bank: no "more" when nothing was added');
 
   // Tags and stars.
   let item = { id: 'x', text: 'T', extra: 1 };

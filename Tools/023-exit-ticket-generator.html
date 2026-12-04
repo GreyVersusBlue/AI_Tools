@@ -1218,7 +1218,7 @@
   function renderStage() {
     if (!currentPrompt.text) {
       els.promptText.textContent = settings.category === MINE_KEY && customBank.length && mineFiltered() && !pool().length
-        ? 'None of My Prompts matches the Purpose and Favourites filters.'
+        ? 'None of My Prompts matches the ' + (settings.purpose && settings.favOnly ? 'Purpose and Favourites filters.' : settings.purpose ? 'Purpose filter.' : 'Favourites filter.')
         : 'Press Shuffle to get a prompt.';
       els.promptText.classList.add('empty');
       els.metaRow.innerHTML = '';
