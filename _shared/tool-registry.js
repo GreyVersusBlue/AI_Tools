@@ -1078,6 +1078,18 @@
       ],
     },
     {
+      slug: 'factor-trees-charts',
+      title: 'Factor Trees & Number Charts',
+      file: 'Tools/101-factor-trees-charts.html',
+      category: 'math',
+      /* The tab, the numbers typed and the chart choices (size, multiples
+         highlight), nothing else: no student data, and the sieve's step,
+         a built tree and the highlighted row are never stored. */
+      keys: [
+        { k: 'numkit:settings' },
+      ],
+    },
+    {
       slug: 'vocab-flashcard-generator',
       title: 'Vocabulary Flashcard & Word Wall Generator',
       file: 'Tools/040-vocab-flashcard-generator.html',

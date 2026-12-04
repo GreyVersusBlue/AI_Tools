@@ -604,6 +604,8 @@
     "Tools/function-machine/test/smoke-function-machine.mjs",
     "Tools/percent-bar-grid/test/pbg-core.test.mjs",
     "Tools/percent-bar-grid/test/smoke-percent-bar-grid.mjs",
+    "Tools/factor-trees-charts/test/fc-core.test.mjs",
+    "Tools/factor-trees-charts/test/smoke-factor-charts.mjs",
     "Tools/cycle-stepper/test/cy-data.test.mjs",
     "Tools/cycle-stepper/test/smoke-cycle-stepper.mjs",
     "Tools/primary-secondary-sort/test/pss-bank.test.mjs",
