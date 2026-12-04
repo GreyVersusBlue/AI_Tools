@@ -1360,6 +1360,28 @@
      "readme": "A five-stage plot-mountain diagram (exposition through resolution) alongside a characters/setting/conflict/theme summary, printable or projectable as one shared reference."
     },
     {
+     "d": null,
+     "href": "Tools/105-characterization-organizer.html",
+     "tool": "characterization-organizer",
+     "added": "2026-12-04",
+     "tags": "ela characterization character traits steal speech thoughts effect actions looks trait bank character change arc tracker novel printable projector share link",
+     "filterTags": "reading printable charts ela",
+     "per": "105",
+     "name": "Characterization Organizer",
+     "pitch": "A STEAL chart (speech, thoughts, effect on others, actions, looks) for up to six characters, sixty trait words to click in, and a tracker for how each one changes chapter by chapter. Project one character at a time, print the chart blank or filled in, and save organizers by name.",
+     "comment": "Says, thinks, does: we noticed.",
+     "chips": [
+      "reading",
+      "printable",
+      "charts"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: says, thinks, does: we noticed.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t072",
+     "readme": "A STEAL characterization chart (speech, thoughts, effect on others, actions, looks) for up to six characters on tabs, a bank of sixty trait words (twenty positive, twenty negative, twenty mixed, checked by a second model) clicked onto a character, and a change tracker of chapter rows with a quote and a page between \"At the start\" and \"By the end\". Present shows one character at a time; prints the blank chart (one page), the filled charts (a page per character) and the tracker through the print kit, each with a preview. An invented sample character, named organizers, a share link, nothing about a student stored. Works offline."
+    },
+    {
      "d": "1352ms",
      "href": "Tools/092-fluency-timing-sheet.html",
      "tool": "fluency-timing-sheet",
@@ -2395,6 +2417,7 @@
   "moon-phases",
   "primary-secondary-sort",
   "punnett-square",
-  "cell-explorer"
+  "cell-explorer",
+  "characterization-organizer"
  ]
 }

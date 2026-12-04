@@ -61,6 +61,7 @@
 //   Tools/101-factor-trees-charts.html
 //   Tools/098-pythagorean-explorer.html
 //   Tools/100-percent-bar-grid.html
+//   Tools/105-characterization-organizer.html
 //
 // Exits 1 on any failure.
 
@@ -269,6 +270,17 @@ const cjcClass = (n, jobs, drawn) => {
   js.forEach(j => { assign[j.id] = []; for (let x = 0; x < j.slots && k < n; x++) assign[j.id].push(students[k++].id); });
   const weeks = drawn ? [{ monday: '2026-12-07', assign, idle: students.slice(k).map(s => s.id), absent: [] }] : [];
   return { rosterName: '', students, jobs: js, weeks };
+};
+// 105: the invented sample, read from its own file, and six made-up characters with long entries
+const CHZ = (() => { const c = {}; c.window = c; vm.createContext(c); vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/characterization-organizer/chz-model.js'), 'utf8'), c); return c.ChzModel; })();
+const CHZ_SIX = {
+  name: 'Six', title: 'A made-up novel',
+  characters: Array.from({ length: 6 }, (_, i) => ({
+    name: 'Made-up person ' + (i + 1),
+    steal: { speech: 'Says made-up things. '.repeat(6).trim(), thoughts: 'Thinks made-up thoughts. '.repeat(6).trim(), effect: 'Others react. '.repeat(8).trim(), actions: 'Does made-up things. '.repeat(6).trim(), looks: 'Looks made up. '.repeat(6).trim() },
+    traits: ['loyal', 'stubborn', 'curious'], start: 'Made-up start. '.repeat(4).trim(), end: 'Made-up end. '.repeat(4).trim(),
+    changes: Array.from({ length: 12 }, (_, j) => ({ label: 'Ch. ' + (j + 1), note: 'A made-up change that runs on for a while ' + j, evidence: '"A made-up quote that runs on for a while," said someone.', page: String(10 + j) })),
+  })),
 };
 const ONE = [{ preview: 'previewBtn', print: 'printBtn', what: '' }];
 
@@ -811,6 +823,22 @@ const TOOLS = [
       { name: 'discount, 25% off $40', settings: { tab: 'discount', pct: { of: 350, discount: 250, extra: 80 }, price: 4000 }, pages: [1, 1] },
     ],
   },
+  {
+    // 105 (AI-130): portrait Letter; the blank STEAL chart (one page), the filled charts (a page per character)
+    // and this character's change tracker (eight empty rows when it has none), each with its Preview
+    n: '105', file: '105-characterization-organizer.html', piece: '.chz-sheet tbody tr', paper: LETTER, several: true,
+    buttons: [
+      { preview: 'previewBlankBtn', print: 'printBlankBtn', what: ' blank chart', label: 'Preview blank chart' },
+      { preview: 'previewFilledBtn', print: 'printFilledBtn', what: ' filled charts', label: 'Preview filled charts' },
+      { preview: 'previewTrackBtn', print: 'printTrackBtn', what: ' tracker', label: 'Preview tracker' },
+    ],
+    store: s => s.doc ? [['chz:list', JSON.stringify([s.doc.name])], ['chz:current', s.doc.name], ['chz:data:' + s.doc.name, JSON.stringify(s.doc)]] : [],
+    states: [
+      { name: 'a first visit (one empty character)', doc: null, pages: [1, 1, 1] },
+      { name: 'the sample (two characters)', doc: CHZ.sample(), pages: [1, 2, 1] },
+      { name: 'six characters, long text, twelve tracker rows', doc: CHZ_SIX, pages: [1, 6, 1] },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -880,7 +908,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100 and 101 (PrintKit.preview)');
+console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101 and 105 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

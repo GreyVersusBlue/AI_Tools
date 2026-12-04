@@ -256,6 +256,7 @@
     "Tools/school-calendar/test/smoke-cycle-letters-core.mjs",
     "Tools/school-calendar/test/smoke-cycle-letters.mjs",
     "Tools/command-center/test/smoke-cycle-labels.mjs",
+    "Tools/command-center/test/smoke-home-strip.mjs",
     "Tools/school-calendar/test/school-day.test.mjs",
     "Tools/school-calendar/test/smoke-bell.mjs",
     "Tools/schedule-visualizer/test/smoke-bell-from-calendar.mjs",
@@ -617,7 +618,9 @@
     "Tools/punnett/test/pn-model.test.mjs",
     "Tools/punnett/test/smoke-punnett.mjs",
     "Tools/cell-explorer/test/ce-data.test.mjs",
-    "Tools/cell-explorer/test/smoke-cell-explorer.mjs"
+    "Tools/cell-explorer/test/smoke-cell-explorer.mjs",
+    "Tools/characterization-organizer/test/chz-traits.test.mjs",
+    "Tools/characterization-organizer/test/smoke-character.mjs"
   ],
   "expectedFailures": []
 }
