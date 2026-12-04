@@ -663,18 +663,18 @@ const TOOLS = [
   },
   {
     // 093 (AI-116): landscape Letter; the student sheet (blank or sources filled in) and the teacher key, each with its Preview
-    n: '093', file: '093-source-corroboration-matrix.html', piece: '.scm-sheet tbody tr', paper: [LETTER[1], LETTER[0]], several: true,
+    n: '093', file: '093-source-corroboration-matrix.html', piece: '.scm-sheet tbody tr:not([aria-hidden])', paper: [LETTER[1], LETTER[0]], several: true,
     buttons: [
       { preview: 'previewSheetBtn', print: 'printSheetBtn', what: ' student sheet', label: 'Preview student sheet' },
       { preview: 'previewKeyBtn', print: 'printKeyBtn', what: ' teacher key', label: 'Preview teacher key' },
     ],
     store: s => s.doc ? [['scm:list', JSON.stringify([s.doc.name])], ['scm:current', s.doc.name], ['scm:data:' + s.doc.name, JSON.stringify(s.doc)]] : [],
     states: [
-      // a first visit has no example, so no key: its buttons are off
+      // a first visit has no example, so no key: its buttons are off; the example's key runs to two pages
       { name: 'a first visit (the blank grid)', doc: null, pages: [1, 0] },
-      { name: 'the example, Academic, sources filled in', doc: scmExample({}), pages: [1, 1] },
-      { name: 'the example, Honors, blank', doc: scmExample({ level: 'honors', prefill: 'blank' }), pages: [1, 1] },
-      { name: 'the example, Honors GT, sources filled in', doc: scmExample({ level: 'gt' }), pages: [1, 1] },
+      { name: 'the example, Academic, sources filled in', doc: scmExample({}), pages: [1, 2] },
+      { name: 'the example, Honors, blank', doc: scmExample({ level: 'honors', prefill: 'blank' }), pages: [1, 2] },
+      { name: 'the example, Honors GT, sources filled in', doc: scmExample({ level: 'gt' }), pages: [1, 2] },
       { name: 'six long sources, Academic', doc: SCM_SIX, pages: [1, 0] },
       { name: 'six long sources, Honors GT, blank', doc: { ...SCM_SIX, level: 'gt', prefill: 'blank' }, pages: [1, 0] },
     ],

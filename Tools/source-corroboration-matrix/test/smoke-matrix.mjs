@@ -135,7 +135,7 @@ try {
     await page.check('#fillBlank'); await settle(page, 50);
     await press(page, 'printSheetBtn');
     const b = await sheet(page);
-    eq([b.rows.length, b.rows.every(r => r.slice(1).every(c => c === '')), b.ticks], [6, true, 0], 'the blank sheet is six empty rows, A to F, scoring nothing');
+    eq([b.rows.length, b.rows.every(r => r.slice(1).every((c, i) => i === 4 ? c === '1234LowHigh' : c === '')), b.ticks], [6, true, 0], 'the blank sheet is six empty rows (only the reliability scale printed), A to F, scoring nothing');
     eq(b.rows.map(r => r[0]).join(''), 'ABCDEF', 'lettered A to F');
     await press(page, 'printKeyBtn');
     const k = await sheet(page);

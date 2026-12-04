@@ -44,7 +44,7 @@
         }
       },
       {
-        title: 'A British soldier\'s account of the shooting',
+        title: 'British soldiers\' accounts of the shooting',
         creator: 'A composite of British soldiers\' statements and defense testimony (paraphrased for classroom use)',
         date: '1770',
         type: 'account (composite)',
