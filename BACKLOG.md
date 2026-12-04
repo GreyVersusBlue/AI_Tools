@@ -8086,7 +8086,7 @@ runtime, the one content fetch that leaves the browser.
     slice (all slices, or just the one on the map). Markers with a caption go as places too. A change to `handoffs.js`'s entry and 046's
     `timelinePlaces()` only; 015 already accepts the payload (`events[].yearStart`). **Coming back (015 to a map project) is not built**,
     and will not be (Devon, 2026-11-03, 60: kept the default).
-  - *Not decided here, and so not built:* a slice-specific base map or view; animation or auto-play of the scrubber; slice-level legends
+  - *Auto-play of the scrubber is built* (AI-112, v636: Play, Slow/Medium/Fast, Loop; see HISTORY). *Not decided here, and so not built:* a slice-specific base map or view; animation between slices; fullscreen for the map; slice-level legends
     (the key text is per slice because it is part of the content, which is the only cheap way to keep it from showing another date's words).
 - **P5 — Quiz memory and the network question. Built, v434 (AI-28, 2026-10-29), as designed below; both halves were answered by Devon.** Persist which labels a class
   missed across sessions (the reteaching signal); make the Wikimedia lookup an
