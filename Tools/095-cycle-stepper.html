@@ -82,7 +82,7 @@
   .sim-stage { background: var(--card); width: min(100%, max(480px, calc((100vh - 19rem) * 1.5))); }
   .sim-app.is-fullscreen .sim-stage { width: min(100%, calc((100vh - 8rem) * 1.5)); }
   /* the two long readouts take a line of their own and wrap */
-  #side [data-sim-readout="route"] > dd, #side [data-sim-readout="driver"] > dd { flex-basis: 100%; font-size: 1.15rem; }
+  #side [data-sim-readout="route"] > dd, #side [data-sim-readout="driver"] > dd { flex-basis: 100%; font-size: 1.15rem; white-space: normal; }
 
   /* the word bank, shown with blank labels */
   .cy-bank { padding: 0.7rem 0.9rem; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); }
@@ -206,6 +206,9 @@
     var e = exitPoint(B, pts.length ? pts[pts.length - 1] : a, 12);
     var f = function (p) { return p.x.toFixed(1) + ' ' + p.y.toFixed(1); };
     var d, mid;
+    var last = pts.length ? pts[pts.length - 1] : s;
+    var dl = Math.hypot(e.x - last.x, e.y - last.y) || 1;
+    var dir = { x: (e.x - last.x) / dl, y: (e.y - last.y) / dl };
     if (!pts.length) {
       d = 'M' + f(s) + ' L' + f(e);
       mid = { x: (s.x + e.x) / 2, y: (s.y + e.y) / 2 };
@@ -218,7 +221,7 @@
       d = 'M' + f(s) + ' C' + f(c1) + ' ' + f(c2) + ' ' + f(e);
       mid = { x: 0.125 * s.x + 0.375 * c1.x + 0.375 * c2.x + 0.125 * e.x, y: 0.125 * s.y + 0.375 * c1.y + 0.375 * c2.y + 0.125 * e.y };
     }
-    return { d: d, mid: mid };
+    return { d: d, mid: mid, end: e, dir: dir };
   }
 
   /* ── drawing ── */
@@ -292,8 +295,19 @@
       var main = null;
       targets.forEach(function (tid, i) {
         var a = arrow(from, CycleData.node(c, tid), i ? (e.alsoVia || [])[i - 1] : e.via);
-        var p = el('path', { d: a.d, 'marker-end': 'url(#' + idp + '-' + (isCur ? 'head-current' : 'head') + ')' }, g);
-        if (paper) { p.style.stroke = ink; p.style.strokeWidth = '3'; p.style.fill = 'none'; }
+        var p;
+        if (paper) {
+          /* On paper the head is a triangle of its own: SimKit's copy of the picture
+             renames ids but not a marker-end that points at one. */
+          p = el('path', { d: a.d }, g);
+          p.style.stroke = ink; p.style.strokeWidth = '3'; p.style.fill = 'none';
+          var t = { x: a.end.x + a.dir.x * 8, y: a.end.y + a.dir.y * 8 }, b = { x: a.end.x - a.dir.x * 12, y: a.end.y - a.dir.y * 12 };
+          var head = el('path', { d: 'M' + t.x.toFixed(1) + ' ' + t.y.toFixed(1) + ' L' + (b.x - a.dir.y * 9).toFixed(1) + ' ' + (b.y + a.dir.x * 9).toFixed(1) +
+            ' L' + (b.x + a.dir.y * 9).toFixed(1) + ' ' + (b.y - a.dir.x * 9).toFixed(1) + 'Z', 'data-head': '' }, g);
+          head.style.fill = ink; head.style.stroke = 'none';
+        } else {
+          p = el('path', { d: a.d, 'marker-end': 'url(#' + idp + '-' + (isCur ? 'head-current' : 'head') + ')' }, g);
+        }
         if (!i) main = a;
       });
       var lx = e.lx !== undefined ? e.lx : main.mid.x, ly = e.ly !== undefined ? e.ly : main.mid.y;

@@ -52,7 +52,7 @@
         { id: 'condensation', from: 'atmosphere', to: 'cloud', label: 'Condensation', lx: 420, ly: 52,
           driver: 'Cooling: the vapor loses heat energy as it rises',
           caption: 'Condensation: as water vapor rises, it cools and turns back into tiny liquid droplets or ice crystals that gather into clouds.' },
-        { id: 'precipitation', from: 'cloud', to: 'land', also: ['snow', 'ocean'], label: 'Precipitation', via: [600, 210], alsoVia: [null, [400, 190]], lx: 680, ly: 190,
+        { id: 'precipitation', from: 'cloud', to: 'land', also: ['snow', 'ocean'], label: 'Precipitation', via: [600, 210], alsoVia: [null, [400, 190]], lx: 528, ly: 200,
           driver: 'Gravity',
           caption: 'Precipitation: when the droplets or ice crystals in a cloud grow heavy enough, gravity pulls them down as rain, snow, sleet or hail onto the land, the mountains and the ocean.' },
         { id: 'snowmelt', from: 'snow', to: 'land', label: 'Snowmelt', lx: 738, ly: 300,
@@ -67,7 +67,7 @@
         { id: 'infiltration', from: 'land', to: 'groundwater', label: 'Infiltration', via: [720, 400], lx: 805, ly: 410,
           driver: 'Gravity',
           caption: 'Infiltration: some water soaks down through the soil and into cracks and spaces in rock, where it becomes groundwater.' },
-        { id: 'groundwater-flow', from: 'groundwater', to: 'ocean', label: 'Groundwater flow', lx: 625, ly: 488,
+        { id: 'groundwater-flow', from: 'groundwater', to: 'ocean', label: 'Groundwater flow', lx: 650, ly: 582,
           driver: 'Gravity',
           caption: 'Groundwater flow: water underground moves slowly downhill through soil and rock, and some of it reaches the ocean. This can take months to thousands of years.' }
       ],

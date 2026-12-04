@@ -49,6 +49,10 @@ try {
   ok(/^Evaporation: the Sun/.test(await caption()), 'its caption names the Sun: ' + (await caption()).slice(0, 60));
   eq(await readout('step'), '1 of 8', 'the step readout');
   eq(await readout('driver'), 'The Sun’s energy', 'the driver readout');
+  await page.evaluate(() => { window.cy.setCycle('carbon', 'quiet'); window.cy.go(3, 'quiet'); });
+  ok(await page.evaluate(() => { const s = document.getElementById('side').getBoundingClientRect(); return [...document.querySelectorAll('#side .sim-readout dd')].every(d => d.getBoundingClientRect().right <= s.right + 1); }),
+    'the long readouts wrap inside the side column');
+  await page.evaluate(() => { window.cy.setCycle('water', 'quiet'); window.cy.go(0, 'quiet'); });
   eq(await readout('route'), 'Ocean to Water vapor in the air', 'the from-and-to readout');
   eq(await page.evaluate(() => getComputedStyle(document.querySelector('#svg .cy-edge.is-current path')).strokeDasharray !== 'none'), true,
     'the current arrow is dashed, not only coloured');
@@ -181,12 +185,14 @@ try {
       words: a.querySelectorAll('.sim-sheet-words li').length,
       frames: [...a.querySelectorAll('.sim-sheet-prompt .sim-sheet-h')].map(h => h.textContent.slice(0, 20)),
       keyRows: [...a.querySelectorAll('.cy-key tbody')].map(tb => tb.rows.length),
+      heads: pic ? pic.querySelectorAll('[data-head]').length : -1,
       ink: pic ? getComputedStyle(pic.querySelector('rect')).stroke : ''
     };
   });
   eq(sheet.title, 'Water cycle: label the diagram', 'the sheet is the water cycle');
   eq([sheet.nodeTags, sheet.edgeTags], [6, 8], 'its diagram has 6 numbered stores and 8 lettered processes');
   eq(sheet.words, 14, 'its word bank has the 14 names');
+  eq(sheet.heads, 10, 'every printed arrow has its head (8 processes, precipitation with three)');
   eq(sheet.frames, ['The Sun’s energy cau', 'Gravity causes _____', 'Together, the Sun’s '], 'the three sentence frames about the Sun and gravity');
   eq(sheet.keyRows, [6, 8], 'the answer key lists every store and every process');
   await page.click('#preview');
