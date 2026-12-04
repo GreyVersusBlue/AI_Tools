@@ -1838,8 +1838,17 @@
      written onto each node of a copy. */
   var SVG_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linecap',
     'stroke-linejoin', 'stroke-opacity', 'opacity', 'font-family', 'font-size', 'font-weight', 'font-style',
-    'text-anchor', 'dominant-baseline', 'visibility', 'display'];
+    'text-anchor', 'dominant-baseline', 'visibility', 'display', 'marker-start', 'marker-mid', 'marker-end'];
   var SVG_NS = 'http://www.w3.org/2000/svg';
+  /* presentation attributes whose value may be url(#id) */
+  var URL_ATTRS = ['marker-start', 'marker-mid', 'marker-end', 'fill', 'stroke', 'clip-path', 'mask', 'filter'];
+  /* url(#id), url('#id') and url("#id") of each id in `ids`, with any address
+     before the # that a computed value may carry, become url("#<prefix>id") */
+  function renameUrls(text, ids, prefix) {
+    return String(text).replace(/url\(\s*(["']?)([^"')]*)#([^"')\s]+)\1\s*\)/g, function (all, q, before, id) {
+      return ids.indexOf(id) >= 0 ? 'url("#' + prefix + id + '")' : all;
+    });
+  }
 
   function svgSize(svgEl) {
     var vb = svgEl.viewBox && svgEl.viewBox.baseVal;
@@ -1863,15 +1872,23 @@
       var cs = global.getComputedStyle(node);
       SVG_PROPS.forEach(function (p) {
         var v = cs.getPropertyValue(p);
-        if (v) target.style.setProperty(p, v);
+        if (!v || (v === 'none' && p.indexOf('marker') === 0)) return;
+        /* visibility only where a node differs from its parent's. On a Ctrl+P the
+           copy is made on beforeprint, after a print rule (print-area.css's
+           `body * { visibility: hidden }`) has hidden every node of the page; written
+           inline, that hid the whole picture on paper. What a sim hides on purpose
+           still differs from its parent and is kept. */
+        if (p === 'visibility' && node.parentNode && node.parentNode.nodeType === 1 &&
+            global.getComputedStyle(node.parentNode).getPropertyValue('visibility') === v) return;
+        target.style.setProperty(p, v);
       });
       target.removeAttribute('class');
       target.removeAttribute('tabindex');
-      if (prefix && target.id) ids.push(target.id);
+      if (target.id) ids.push(target.id);
     });
-    if (prefix) {
-      to.forEach(function (target) {
-        if (!target.style) return;
+    to.forEach(function (target) {
+      if (!target.style) return;
+      if (prefix) {
         if (target.id) target.id = prefix + target.id;
         ['href', 'xlink:href', 'aria-describedby', 'aria-labelledby'].forEach(function (a) {
           var v = target.getAttribute(a);
@@ -1879,16 +1896,16 @@
           if (a.indexOf('href') >= 0) { if (v.charAt(0) === '#') target.setAttribute(a, '#' + prefix + v.slice(1)); }
           else target.removeAttribute(a);
         });
-        var style = target.getAttribute('style');
-        if (style && style.indexOf('url(') >= 0) {
-          ids.forEach(function (id) {
-            style = style.split('url("#' + id + '")').join('url("#' + prefix + id + '")')
-              .split('url(#' + id + ')').join('url(#' + prefix + id + ')');
-          });
-          target.setAttribute('style', style);
-        }
+      }
+      /* every url(#id) that names an id in the copy: in the style the copy carries
+         and in the attributes that point at one (an arrowhead's marker-end, a
+         gradient fill). Renamed with the prefix, and with any page address a
+         computed value carried taken off, so a standalone copy still finds it. */
+      ['style'].concat(URL_ATTRS).forEach(function (a) {
+        var v = target.getAttribute(a);
+        if (v && v.indexOf('url(') >= 0) target.setAttribute(a, renameUrls(v, ids, prefix || ''));
       });
-    }
+    });
     var size = svgSize(svgEl);
     copy.setAttribute('xmlns', SVG_NS);
     copy.setAttribute('width', String(size.w));

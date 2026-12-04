@@ -9,6 +9,42 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-132 (selector line code): the simulation kit's picture copy prints on Ctrl+P and keeps its arrowheads (fix row for S01, 2026-12-04, `CACHE_VERSION` v657, no decision numbers)
+
+**The two bugs.** `styledClone()` in `_shared/sim-kit.js` writes each node's computed paint onto a copy of an `<svg>`
+(the observation sheet's picture, and the PNG snapshot). (1) *Found by AI-127.* `mountPrint` rebuilds the sheet on
+`beforeprint`, when print media already applies, so `print-area.css`'s `body * { visibility: hidden }` was read off
+every node of the source and written inline on the copy, where it beat `#printArea * { visibility: visible }`: a plain
+Ctrl+P (no Print button) printed the picture blank. Reproduced before the fix with print emulation and a dispatched
+`beforeprint`: 095 54 of 54 shapes hidden, 103 10 of 10, the pendulum fixture 6 of 6; 104 0 only because of its own
+`visibility: visible !important` rule; 102's sheet has no picture. (2) *Found by AI-118 (master list ML-83).* The copy
+renamed every id with its prefix but left `marker-end="url(#id)"` pointing at the old id, so arrowheads vanished; a
+marker given by a class was lost with the class.
+
+**The fix.** `visibility` is written only where a node's differs from its parent's: the print rule hides every node
+alike, so nothing is written and `#printArea`'s rule shows the copy, while a node a sim hides on purpose still differs
+and stays hidden. `marker-start`/`-mid`/`-end` are copied with the paint (not when `none`), and every `url(#id)` naming
+an id in the copy, in the `style` it carries and in the attributes `marker-*`, `fill`, `stroke`, `clip-path`, `mask`
+and `filter`, is renamed with the prefix, with any page address a computed value carried taken off (so a standalone
+snapshot finds it too). No public API changed.
+
+**Workarounds removed, both made redundant.** 104's `.ce-print-src svg * { visibility: visible !important }` (its
+Ctrl+P PDF is byte-identical with and without it now). 095's paper copy drew each arrowhead as a triangle of its own
+(`data-head`); it now uses the same `marker-end` as the screen, its marker's path inked black on paper, and its suite
+counts arrows whose `marker-end` names a marker inside the printed copy (10 on the water cycle, as before). 102's header
+comment saying the kit drops a marker-end is reworded.
+
+**Checks.** `smoke-sim-kit.mjs` (port 8803) gained two: a Ctrl+P sheet's picture has no hidden shape, and a copy's
+`marker-end` (attribute and class) and gradient `fill` name its own renamed ids while a hidden-on-purpose node stays
+hidden; both FAIL on the old `sim-kit.js` (`[true,6]`; `attr:false, byClass:false`) and pass on the new. 095's smoke
+gained the Ctrl+P check. Suites: test:sim-kit, -controls 169, -smoke 129, cycle-stepper-smoke 105, moon-phases-smoke
+92, punnett-smoke 96, cell-explorer-smoke 84. Both ways (Print button and Ctrl+P) checked for 095, 102, 103, 104 and the
+pendulum by a scratch script: 0 hidden shapes, 095's 10 markers all resolve.
+
+**Not done, and not verified.** No sheet was printed on paper. The `smoke-preview-adopters.mjs` mode for pages that
+print through `SimKit.mountPrint` (the other half of ML-83) is still not built; with the blank Ctrl+P gone it looks like
+an entry per tool plus a way to name the kit's Preview button, but that was not tried.
+
 ## AI-127 S15 (selector line code): new tool 104, Cell Explorer, on the simulation kit (improvement list rank 37, 2026-12-04, `CACHE_VERSION` v656, no decision numbers; built as v655, moved above AI-128 at the merge)
 
 **What it is.** `Tools/104-cell-explorer.html` (first shipped 2026-12-04, the date its `index-rows.json` row's `added` carries) with `Tools/cell-explorer/ce-data.js` (`CellData`, pure): a flat, original drawing of an animal cell (9 parts) or a plant cell (10) in one 900 by 600 SVG, every part a focusable `role="button"` with `aria-pressed`. Clicking a part (or Tab, outside in, and Enter; Left and Right step; a Highlight menu picks by name) shows a card with its name, job, an "if this stopped" line and a note, and readouts for the part, where it is found and the count ("This cell shows 9 of the parts"). Labels on leader lines (toggle); a teacher-run quiz mode (labels and the parts' accessible names hidden, Next organelle in a seeded order from `Grouping.rng`, Show name, Show job, New order, no score or time kept); Compare draws both cells at 440 px and marks cell wall, chloroplasts and the large central vacuole in the plant cell with dashed rings and numbered tags; three predict questions (labels, card and readouts veiled); PNG snapshot; `?sim=` link (cell, labels, selection, quiz seed and position). Print: per cell a blank diagram with numbered leader lines and writing lines, a match-the-job table and a word box on one page, and an answer key on its own page (2 PDF pages for one cell, 3 for Compare). Nothing is stored, so there is **no settings key** (the operator's note asked for Common #6 naming if there was one; a sim writes no localStorage, and the quiz keeps no score). Not added to 087's `FRAME_TOOLS` (G11 does that) or to `smoke-preview-adopters.mjs` (the answer key is appended to the observation sheet, as on 095; that needs a `mountPrint` mode the adopters harness does not have). Icon reuses t057.
