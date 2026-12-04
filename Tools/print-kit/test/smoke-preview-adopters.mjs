@@ -324,6 +324,15 @@ const TOOLS = [
   },
   {
     n: '064', file: '064-historical-trading-card-maker.html', piece: '.pk-card', paper: LETTER, print: 'Print cards',
+    // H08 (v635): the stats table is a second sheet with its own Preview
+    calls: 2,
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: printSheet \}\)/,
+      /PrintKit\.preview\(\{ trigger: els\.previewTableBtn, onPrint: printTable \}\)/],
+    buttons: [
+      { preview: 'previewBtn', print: 'printBtn', what: '' },
+      { preview: 'previewTableBtn', print: 'printTableBtn', what: ' stats table', label: 'Preview table', piece: '.stats-row' },
+    ],
+    after: async (page, s) => { if (s.blank) await page.check('#tableBlank'); },
     store: s => [
       ['htcm:list', JSON.stringify(['Invented deck'])],
       ['htcm:data:Invented deck', JSON.stringify(s.deck)],
@@ -336,7 +345,12 @@ const TOOLS = [
       { size: 'reference', n: 1, pages: 2 }, { size: 'reference', n: 6, pages: 4 }, { size: 'reference', n: 7, pages: 4 }, { size: 'reference', n: 13, pages: 8 },
       { size: 'standard', n: 4, long: true, pages: 2 }, { size: 'fill', n: 4, theme: 'parchment', long: true, pages: 2 },
       { size: 'reference', n: 5, theme: 'blueprint', long: true, pages: 4 }, { size: 'standard', n: 9, theme: 'science', pages: 4 },
-    ].map(s => ({ ...s, deck: deck(s.n, s.size, s.theme, s.long), name: `${s.n} ${s.size} card${s.n === 1 ? '' : 's'}${s.theme ? ', ' + s.theme : ''}${s.long ? ', one long' : ''}` })),
+    ].map(s => ({ ...s, only: 'previewBtn', deck: deck(s.n, s.size, s.theme, s.long), name: `${s.n} ${s.size} card${s.n === 1 ? '' : 's'}${s.theme ? ', ' + s.theme : ''}${s.long ? ', one long' : ''}` })).concat([
+      { name: 'a stats table of one card', n: 1, pages: 1 },
+      { name: 'a stats table of eight cards', n: 8, pages: 1 },
+      { name: 'a blank stats table of eight cards', n: 8, blank: true, pages: 1 },
+      { name: 'a stats table of forty cards', n: 40, pages: 2 },
+    ].map(s => ({ ...s, only: 'previewTableBtn', deck: deck(s.n, 'standard') }))),
   },
   {
     n: '043', file: '043-field-trip-permission-slip.html', piece: '.pk-sheet, .nothing-missing, .pk-card', paper: LETTER, several: true,
