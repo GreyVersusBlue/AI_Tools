@@ -9,9 +9,16 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-116b (selector line code): 093's Boston Massacre example, source B reads as the composite its title says (follow-up to AI-116, 2026-12-04, `CACHE_VERSION` v649, no decision numbers)
+## AI-116b (selector line code): 093's Boston Massacre example, source B reads as the composite its title says (follow-up to AI-116, 2026-12-04, `CACHE_VERSION` v650, no decision numbers; built as v649, moved above AI-117b at the merge)
 
 Source B in `Tools/source-corroboration-matrix/scm-example.js` is titled a composite of several soldiers' statements and defense testimony, but its note and key read as one man ("He believed his life was in danger", "defend himself", "He was there"). They are plural now ("The soldiers say", "They believed their lives were in danger", "defend them against the charge of murder", "The soldiers were there"). A second model (Opus) checked the rewrite against the title and the facts AI-116's check approved (March 5, 1770; five colonists killed; Preston and eight soldiers tried; Preston and six acquitted; two convicted of manslaughter; John Adams for the defense): no fact problems, and two wording fixes applied, "someone who was not the captain shouted 'fire'" (the old order hung the clause on "fire") and "what it felt like to face the crowd" (the soldiers were not inside it). Sources A, C, D and E were read for the same title/text mismatch: none. `npm run test:source-matrix` 62/0 and `test:source-matrix-model` 30/0. Not verified: no history teacher has read the change; nothing printed.
+
+## AI-117b (selector line code): 094 Primary vs Secondary Source Sort, the "it depends" cards corrected (2026-12-04, `CACHE_VERSION` v649, no decision numbers)
+
+- **What was wrong.** Card d01's why said a newspaper story about today's protest, "used years from now to study the past, would be a secondary source". It would not: an account written at the time by someone there stays a primary source for that event however old it gets. d01 now reads "A newspaper story about a protest, written the same day by a reporter who was there", and its why says it is primary for what the reporter saw (and stays so) and secondary for the parts the reporter only heard from others.
+- **The other three re-read.** d02 (a textbook reprinting an 1863 letter) was right and is unchanged. d04's why gave one flat answer (the replica is secondary), which told students the card belonged under Secondary; it now names both questions: secondary for learning about the Vikings, primary for how museums today rebuild the past. d03's "Neither" became "not a primary source" for Rome (it was made long after and mixes fact with story), and "a primary source only for how people today imagine Rome".
+- **Content check.** A second model (Opus) read all four cards: d01 and d02 OK, d03 and d04 nits whose suggested sentences are what shipped. Only `Tools/primary-secondary-sort/pss-bank.js` changed (4 items of 34); the ids, answers and key are as before.
+- **Not verified.** No social studies teacher has read the new wording; nothing printed.
 
 ## AI-121 M21 (selector line code): new tool 098, Pythagorean & Triangle Explorer (improvement list rank 31, 2026-12-03, `CACHE_VERSION` v648, no decision numbers; built as v644, moved above AI-117, AI-118, AI-120 and AI-122 at the merges)
 
