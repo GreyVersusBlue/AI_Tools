@@ -135,6 +135,18 @@ export function contentOf(project, id) {
   return s.id === project.slices.active ? liveContent(project) : clone(s.content || blankContent());
 }
 
+/**
+ * The id auto-play moves to after `activeId` in `list` (H04): the next slice, or null at the last one, unless
+ * `loop`, which goes back to the first. An unknown active id starts from the first. Fewer than two slices: null.
+ */
+export function nextSlice(list, activeId, loop = false) {
+  if (!Array.isArray(list) || list.length < 2) return null;
+  const i = list.findIndex(s => s && s.id === activeId);
+  if (i < 0) return list[0].id;
+  if (i + 1 < list.length) return list[i + 1].id;
+  return loop ? list[0].id : null;
+}
+
 /** "1803", "1803 BCE", or "" for an undated slice. */
 export function yearText(year) {
   return year === null || year === undefined ? '' : year < 0 ? Math.abs(year) + ' BCE' : String(year);

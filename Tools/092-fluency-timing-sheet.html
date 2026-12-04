@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Fluency Timing Sheet</title>
+<meta name="description" content="Time a student reading a passage aloud. Pick one of twelve original grade 6 to 8 passages or paste your own; print a teacher copy with a running word count on every line, a student copy and a blank class record sheet, and work out words correct per minute and accuracy. Nothing about a student is saved.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/092-fluency-timing-sheet.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/092-fluency-timing-sheet.html">
+<meta property="og:title" content="Fluency Timing Sheet — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Time a student reading a passage aloud. Pick one of twelve original grade 6 to 8 passages or paste your own; print a teacher copy with a running word count on every line, a student copy and a blank class record sheet, and work out words correct per minute and accuracy. Nothing about a student is saved.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Fluency Timing Sheet — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Time a student reading a passage aloud. Pick one of twelve original grade 6 to 8 passages or paste your own; print a teacher copy with a running word count on every line, a student copy and a blank class record sheet, and work out words correct per minute and accuracy. Nothing about a student is saved.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M6 10h14M6 16h14M6 22h10' stroke='%231f3a5f' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M24 8v16' stroke='%231f3a5f' stroke-width='2' stroke-dasharray='2 2'/%3E%3C/svg%3E">
+<!-- 092 Fluency Timing Sheet (E25, AI-110, 2026-12-03).
+
+     The arithmetic is Tools/fluency-timing-sheet/ft-core.js (FtCore: words,
+     lines with their running counts, WCPM, accuracy, the formulas in words)
+     and the twelve built-in passages are ft-passages.js (FtPassages). This
+     page wires them to the screen and to paper.
+
+     NOTHING ABOUT A STUDENT IS STORED (Devon's default, 2026-12-03: the
+     calculator and the printed record sheet only). The one key,
+     ft_settings_v1, holds the chosen passage id, its grade filter, the words
+     per line and the seconds. A pasted passage is not stored either: it is in
+     the box until the tab closes.
+
+     The three sheets print through the kit: one at a time into #printArea
+     (print-area.css puts it alone on the paper; `pk-paper` makes it a white
+     sheet in either theme), each with a Print button and a "Preview" button in
+     front of it (PrintKit.preview, opening no print dialog), wired by
+     wirePreview(). Ctrl+P presses none of them, so the teacher copy is built
+     on beforeprint unless a button has just built a sheet.
+
+     There is no norms table and no "meets benchmark" line, on purpose: the
+     teacher decides their own target. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="fluency-timing-sheet/ft-core.js"></script>
+<script src="fluency-timing-sheet/ft-passages.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; }
+  .layout { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 1.4rem; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+  label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .3rem; }
+  .hint { color: var(--muted); font-size: .82rem; margin: -.15rem 0 .6rem; }
+  input[type="text"], input[type="number"], select, textarea {
+    width: 100%; font-family: inherit; font-size: .92rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .45rem .55rem; margin-bottom: .7rem;
+  }
+  textarea { min-height: 9rem; resize: vertical; line-height: 1.4; }
+  fieldset { border: 0; padding: 0; margin: 0 0 .7rem; }
+  legend { font-weight: 600; font-size: .85rem; margin-bottom: .3rem; padding: 0; }
+  label.radio { display: inline-flex; align-items: center; gap: .35rem; font-weight: 400; margin-right: 1rem; }
+
+  button {
+    font-family: inherit; font-size: .92rem; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+    border-radius: 7px; padding: .55rem 1rem;
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .6rem; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+  .three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .7rem; }
+  .readout { font-size: .85rem; color: var(--muted); margin: 0 0 .4rem; }
+
+  .result { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; margin: .2rem 0 .6rem; }
+  .result div { border: 1px solid var(--line); border-radius: 8px; padding: .6rem .8rem; background: var(--card-2); }
+  .result b { display: block; font-size: 2.2rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .result span { font-size: .82rem; color: var(--muted); }
+  .formula { font-size: .88rem; margin: 0; }
+  .calc-why { color: var(--err); font-size: .88rem; margin: 0 0 .4rem; min-height: 1.2em; }
+
+  /* The teacher copy on screen: the same lines and counts as the printed one. */
+  .copy-head h2 { margin-bottom: .1rem; }
+  .copy-meta { color: var(--muted); font-size: .86rem; margin: 0 0 .8rem; }
+  table.lines { border-collapse: collapse; width: 100%; font-family: Georgia, "Times New Roman", serif; font-size: 1.05rem; }
+  table.lines th { text-align: left; font-family: "Segoe UI", system-ui, sans-serif; font-size: .78rem; color: var(--muted); font-weight: 600; padding: 0 .4rem .2rem; }
+  table.lines th.n { text-align: right; }
+  table.lines td { padding: .28rem .4rem; border-bottom: 1px dotted var(--line); vertical-align: top; }
+  table.lines td.n { text-align: right; width: 3.5rem; font-family: "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--muted); font-size: .9rem; }
+  table.lines tr.stop td { background: var(--card-2); }
+  table.lines tr.stop td.n { color: var(--ink); font-weight: 700; }
+  .empty { color: var(--muted); font-style: italic; }
+
+  /* ---- the printed sheets (only ever seen on paper, or in the preview) ---- */
+  .ft-sheet { font-family: Georgia, "Times New Roman", serif; color: #000; }
+  .ft-sheet h3 { font-size: 16pt; margin: 0 0 2pt; }
+  .ft-sheet .ft-meta { font-family: Arial, sans-serif; font-size: 9.5pt; margin: 0 0 8pt; }
+  .ft-teacher table { border-collapse: collapse; width: 100%; font-size: 11.5pt; }
+  .ft-teacher td { padding: 1.5pt 4pt; line-height: 1.32; border-bottom: .5pt solid #999; vertical-align: bottom; }
+  .ft-teacher td.n { text-align: right; width: .55in; font-family: Arial, sans-serif; font-size: 10pt; font-weight: 700; }
+  .ft-teacher tr { break-inside: avoid; }
+  .ft-box { margin-top: 10pt; border: 1.2pt solid #000; padding: 4pt 10pt 6pt; font-family: Arial, sans-serif; font-size: 10.5pt; break-inside: avoid; }
+  .ft-box .ft-fields { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6pt 14pt; }
+  .ft-box .ft-fields div { border-bottom: .8pt solid #000; min-height: 20pt; padding-top: 8pt; }
+  .ft-box .ft-fields div.wide { grid-column: span 2; }
+  .ft-box .ft-fields div.full { grid-column: 1 / -1; }
+  .ft-box .ft-formula { font-size: 8.5pt; margin: 6pt 0 0; }
+  .ft-student h3 { font-size: 19pt; margin-bottom: 10pt; }
+  .ft-student p { font-size: 15pt; line-height: 1.65; margin: 0; }
+  .ft-record table { border-collapse: collapse; width: 100%; font-family: Arial, sans-serif; font-size: 9pt; table-layout: fixed; }
+  .ft-record th, .ft-record td { border: .7pt solid #000; padding: 2pt 3pt; text-align: center; }
+  .ft-record th.name, .ft-record td.name { width: 1.7in; text-align: left; }
+  .ft-record th.date { height: 22pt; vertical-align: top; text-align: left; font-weight: 400; }
+  .ft-record th.sub { font-weight: 400; font-size: 7.5pt; }
+  .ft-record td { height: 21pt; }
+  .ft-record td.err { border-left: .5pt dashed #000; }
+  .ft-record td.wcpm { border-right: 0; }
+  .ft-record .ft-lines { display: grid; grid-template-columns: 1fr 1fr; gap: 14pt; font-family: Arial, sans-serif; font-size: 10pt; margin: 0 0 8pt; }
+  .ft-record .ft-lines span { border-bottom: .8pt solid #000; min-height: 16pt; display: block; padding-top: 4pt; }
+  .ft-record .ft-note { font-family: Arial, sans-serif; font-size: 8pt; margin: 6pt 0 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Fluency Timing Sheet</h1>
+      <p class="sub">Pick a passage, print the copies, time the reading, and work out words correct per minute.</p>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="card">
+        <h2>Passage</h2>
+        <fieldset>
+          <legend>Where the passage comes from</legend>
+          <label class="radio" for="srcBank"><input type="radio" name="src" id="srcBank" value="bank" checked> Built-in passage</label>
+          <label class="radio" for="srcPaste"><input type="radio" name="src" id="srcPaste" value="paste"> Paste your own</label>
+        </fieldset>
+        <div id="bankBox">
+          <div class="two">
+            <div>
+              <label for="gradeSelect">Grade</label>
+              <select id="gradeSelect">
+                <option value="all">All grades</option>
+                <option value="6">Grade 6</option>
+                <option value="7">Grade 7</option>
+                <option value="8">Grade 8</option>
+              </select>
+            </div>
+            <div>
+              <label for="passageSelect">Passage</label>
+              <select id="passageSelect"></select>
+            </div>
+          </div>
+        </div>
+        <div id="pasteBox" hidden>
+          <label for="pasteTitle">Title</label>
+          <input type="text" id="pasteTitle" placeholder="e.g. Chapter 3 opening" maxlength="120">
+          <label for="pasteText">Passage text</label>
+          <textarea id="pasteText" placeholder="Paste the passage here."></textarea>
+          <p class="hint">A pasted passage is counted and laid out here and is not saved: it is gone when the tab closes.</p>
+        </div>
+        <label for="perLine">Words per line on the teacher copy</label>
+        <select id="perLine">
+          <option value="8">8</option>
+          <option value="10" selected>10</option>
+          <option value="12">12</option>
+        </select>
+        <p class="readout" id="readout" aria-live="polite"></p>
+      </div>
+
+      <div class="card">
+        <h2>Score a reading</h2>
+        <div class="two">
+          <div>
+            <label for="attempted">Stopping point (words attempted)</label>
+            <input type="number" id="attempted" min="1" step="1" inputmode="numeric">
+          </div>
+          <div>
+            <label for="lineEnd">Or pick a line end</label>
+            <select id="lineEnd"></select>
+          </div>
+        </div>
+        <div class="two">
+          <div>
+            <label for="errors">Errors</label>
+            <input type="number" id="errors" min="0" step="1" value="0" inputmode="numeric">
+          </div>
+          <div>
+            <label for="seconds">Seconds (1 to 300)</label>
+            <input type="number" id="seconds" min="1" max="300" step="1" value="60" inputmode="numeric">
+          </div>
+        </div>
+        <p class="calc-why" id="calcWhy" aria-live="polite"></p>
+        <div class="result" aria-live="polite">
+          <div><b id="wcpmOut">&ndash;</b><span>words correct per minute</span></div>
+          <div><b id="accOut">&ndash;</b><span>accuracy</span></div>
+        </div>
+        <p class="formula" id="formula"></p>
+        <p class="hint" style="margin-top:.6rem">Nothing here is saved. Write the numbers on the teacher copy or the record sheet.</p>
+      </div>
+
+      <div class="card">
+        <h2>Print</h2>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewTeacherBtn">Preview teacher copy</button>
+          <button type="button" id="printTeacherBtn">Print teacher copy</button>
+        </div>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewStudentBtn">Preview student copy</button>
+          <button type="button" id="printStudentBtn">Print student copy</button>
+        </div>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewRecordBtn">Preview record sheet</button>
+          <button type="button" id="printRecordBtn">Print record sheet</button>
+        </div>
+        <p class="hint">The teacher copy has the running word count at the end of every line and a box for the scores. The student copy is the passage alone, in larger type. The record sheet is blank: a row per student and a column per date, each cell split for WCPM and errors.</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" id="teacherCard">
+        <div class="copy-head">
+          <h2 id="copyTitle">Teacher copy</h2>
+          <p class="copy-meta" id="copyMeta"></p>
+        </div>
+        <table class="lines" id="linesTable" aria-describedby="copyMeta">
+          <thead><tr><th scope="col">Passage</th><th scope="col" class="n">Words so far</th></tr></thead>
+          <tbody id="linesBody"></tbody>
+        </table>
+        <p class="empty" id="linesEmpty" hidden>Paste a passage to see it laid out in lines.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'ft_settings_v1';
+  var $ = function (id) { return document.getElementById(id); };
+  var els = {};
+  ['srcBank', 'srcPaste', 'bankBox', 'pasteBox', 'gradeSelect', 'passageSelect', 'pasteTitle', 'pasteText', 'perLine',
+   'readout', 'attempted', 'lineEnd', 'errors', 'seconds', 'calcWhy', 'wcpmOut', 'accOut', 'formula',
+   'copyTitle', 'copyMeta', 'linesBody', 'linesEmpty', 'linesTable', 'printArea',
+   'previewTeacherBtn', 'printTeacherBtn', 'previewStudentBtn', 'printStudentBtn', 'previewRecordBtn', 'printRecordBtn'
+  ].forEach(function (id) { els[id] = $(id); });
+
+  var ALL = FtPassages.all();
+  var KIND = { narrative: 'Narrative', informational: 'Informational' };
+
+  /* ---------- settings: no student data, only what the teacher picked ---------- */
+  var settings = { id: ALL[0].id, grade: 'all', perLine: 10, seconds: 60 };
+  function load() {
+    try {
+      var s = JSON.parse(localStorage.getItem('ft_settings_v1') || 'null');
+      if (s && typeof s === 'object') {
+        if (FtPassages.byId(s.id)) settings.id = s.id;
+        if (['all', '6', '7', '8'].indexOf(String(s.grade)) >= 0) settings.grade = String(s.grade);
+        if ([8, 10, 12].indexOf(Number(s.perLine)) >= 0) settings.perLine = Number(s.perLine);
+        var sec = Number(s.seconds);
+        if (Math.floor(sec) === sec && sec >= FtCore.MIN_SECONDS && sec <= FtCore.MAX_SECONDS) settings.seconds = sec;
+      }
+    } catch (e) { /* a bad value is ignored; the defaults stand */ }
+  }
+  function save() {
+    try { localStorage.setItem('ft_settings_v1', JSON.stringify(settings)); } catch (e) { /* not saved; nothing lost but the choice */ }
+  }
+
+  /* ---------- the current passage ---------- */
+  function pasting() { return els.srcPaste.checked; }
+  function current() {
+    if (pasting()) {
+      var t = els.pasteText.value.replace(/\s+/g, ' ').trim();
+      return { title: els.pasteTitle.value.trim() || 'Your passage', meta: '', text: t };
+    }
+    var p = FtPassages.byId(settings.id) || ALL[0];
+    return { title: p.title, meta: 'Grade ' + p.grade + ' · ' + KIND[p.kind], text: p.text };
+  }
+
+  function fillPassages() {
+    var sel = els.passageSelect;
+    while (sel.firstChild) sel.removeChild(sel.firstChild);
+    var list = ALL.filter(function (p) { return settings.grade === 'all' || String(p.grade) === settings.grade; });
+    list.forEach(function (p) {
+      var o = document.createElement('option');
+      o.value = p.id;
+      o.textContent = (settings.grade === 'all' ? 'Gr ' + p.grade + ': ' : '') + p.title + ' (' + KIND[p.kind].toLowerCase() + ')';
+      sel.appendChild(o);
+    });
+    if (!list.some(function (p) { return p.id === settings.id; })) settings.id = list[0].id;
+    sel.value = settings.id;
+  }
+
+  function td(text, cls) { var c = document.createElement('td'); if (cls) c.className = cls; c.textContent = text; return c; }
+
+  function draw() {
+    var p = current();
+    var lines = FtCore.lines(p.text, settings.perLine);
+    var total = FtCore.count(p.text);
+    els.copyTitle.textContent = p.title;
+    els.copyMeta.textContent = (p.meta ? p.meta + ' · ' : '') + total + ' words · ' + settings.perLine + ' words to a line';
+    els.readout.textContent = total ? total + ' words in ' + lines.length + ' line' + (lines.length === 1 ? '' : 's') + '.' : 'No passage yet.';
+    var body = els.linesBody;
+    while (body.firstChild) body.removeChild(body.firstChild);
+    lines.forEach(function (l) {
+      var tr = document.createElement('tr');
+      tr.dataset.end = String(l.end);
+      tr.appendChild(td(l.text));
+      tr.appendChild(td(String(l.end), 'n'));
+      body.appendChild(tr);
+    });
+    els.linesTable.hidden = !lines.length;
+    els.linesEmpty.hidden = !!lines.length;
+
+    var sel = els.lineEnd;
+    while (sel.firstChild) sel.removeChild(sel.firstChild);
+    var none = document.createElement('option');
+    none.value = ''; none.textContent = lines.length ? 'Choose a line…' : 'No lines yet';
+    sel.appendChild(none);
+    lines.forEach(function (l, i) {
+      var o = document.createElement('option');
+      o.value = String(l.end);
+      o.textContent = 'End of line ' + (i + 1) + ': ' + l.end + ' words';
+      sel.appendChild(o);
+    });
+    sel.disabled = !lines.length;
+    [els.printTeacherBtn, els.previewTeacherBtn, els.printStudentBtn, els.previewStudentBtn].forEach(function (b) { b.disabled = !total; });
+    calc();
+  }
+
+  /* ---------- the calculator ---------- */
+  function calc() {
+    var total = FtCore.count(current().text);
+    var a = els.attempted.value, e = els.errors.value, s = els.seconds.value;
+    var stop = Number(a);
+    var opt = els.lineEnd.querySelector('option[value="' + (Math.floor(stop) === stop ? stop : '') + '"]');
+    els.lineEnd.value = opt && a !== '' ? String(stop) : '';
+    [].forEach.call(els.linesBody.children, function (tr) { tr.classList.toggle('stop', a !== '' && tr.dataset.end === String(stop)); });
+    var sec = Number(s);
+    if (Math.floor(sec) === sec && sec >= FtCore.MIN_SECONDS && sec <= FtCore.MAX_SECONDS && sec !== settings.seconds) {
+      settings.seconds = sec; save();
+    }
+    if (a === '') {
+      els.calcWhy.textContent = '';
+      els.wcpmOut.textContent = '–'; els.accOut.textContent = '–';
+      els.formula.textContent = 'Type where the reader stopped, or pick a line end, then the errors and the seconds.';
+      return;
+    }
+    var c = FtCore.clean(a, e, s, total || undefined);
+    if (!c.ok) {
+      els.calcWhy.textContent = c.why;
+      els.wcpmOut.textContent = '–'; els.accOut.textContent = '–';
+      els.formula.textContent = '';
+      return;
+    }
+    els.calcWhy.textContent = '';
+    els.wcpmOut.textContent = String(FtCore.wcpm(a, e, s));
+    els.accOut.textContent = FtCore.accuracy(a, e) + '%';
+    els.formula.textContent = FtCore.explain(a, e, s);
+  }
+
+  /* ---------- the printed sheets ---------- */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var built = false;
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function render(build) {
+    built = true;
+    PrintKit.renderSet(els.printArea, build, { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
+  }
+
+  function teacherSheet() {
+    var p = current();
+    var lines = FtCore.lines(p.text, settings.perLine);
+    var box = el('div', 'ft-sheet ft-teacher');
+    box.appendChild(el('h3', '', p.title));
+    box.appendChild(el('p', 'ft-meta', 'Teacher copy · ' + (p.meta ? p.meta + ' · ' : '') + FtCore.count(p.text) + ' words · the number at the end of each line is the words so far'));
+    var table = el('table');
+    var tb = el('tbody');
+    lines.forEach(function (l) {
+      var tr = el('tr');
+      tr.appendChild(el('td', '', l.text));
+      tr.appendChild(el('td', 'n', String(l.end)));
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    box.appendChild(table);
+    var score = el('div', 'ft-box');
+    var fields = el('div', 'ft-fields');
+    [['Student', 'wide'], ['Date'], ['Words attempted'], ['Errors'], ['Seconds'], ['WCPM'], ['Accuracy (%)'], ['Notes', 'full']].forEach(function (f) {
+      fields.appendChild(el('div', f[1] || '', f[0]));
+    });
+    score.appendChild(fields);
+    score.appendChild(el('p', 'ft-formula', 'WCPM = (words attempted − errors) ÷ seconds × 60.   Accuracy = (words attempted − errors) ÷ words attempted × 100.'));
+    box.appendChild(score);
+    return box;
+  }
+
+  /* The passage as one paragraph, its lines as inline spans so a long pasted
+     passage that runs onto a second page still has a piece on that page. */
+  function studentSheet() {
+    var p = current();
+    var box = el('div', 'ft-sheet ft-student');
+    box.appendChild(el('h3', '', p.title));
+    var para = el('p');
+    FtCore.lines(p.text, 10).forEach(function (l, i) {
+      if (i) para.appendChild(document.createTextNode(' '));
+      para.appendChild(el('span', '', l.text));
+    });
+    box.appendChild(para);
+    return box;
+  }
+
+  var RECORD_ROWS = 28, RECORD_DATES = 6;
+  function recordSheet() {
+    var box = el('div', 'ft-sheet ft-record');
+    box.appendChild(el('h3', '', 'Fluency record'));
+    var top = el('div', 'ft-lines');
+    top.appendChild(el('span', '', 'Class'));
+    top.appendChild(el('span', '', 'Passages'));
+    box.appendChild(top);
+    var table = el('table');
+    var thead = el('thead');
+    var r1 = el('tr'), r2 = el('tr');
+    var nameTh = el('th', 'name', 'Student');
+    nameTh.rowSpan = 2; nameTh.scope = 'col';
+    r1.appendChild(nameTh);
+    for (var d = 0; d < RECORD_DATES; d++) {
+      var th = el('th', 'date', 'Date');
+      th.colSpan = 2; th.scope = 'colgroup';
+      r1.appendChild(th);
+      var w = el('th', 'sub', 'WCPM'); w.scope = 'col';
+      var e = el('th', 'sub', 'Errors'); e.scope = 'col';
+      r2.appendChild(w); r2.appendChild(e);
+    }
+    thead.appendChild(r1); thead.appendChild(r2);
+    table.appendChild(thead);
+    var tb = el('tbody');
+    for (var i = 0; i < RECORD_ROWS; i++) {
+      var tr = el('tr');
+      tr.appendChild(el('td', 'name', ''));
+      for (var k = 0; k < RECORD_DATES; k++) { tr.appendChild(el('td', 'wcpm', '')); tr.appendChild(el('td', 'err', '')); }
+      tb.appendChild(tr);
+    }
+    table.appendChild(tb);
+    box.appendChild(table);
+    box.appendChild(el('p', 'ft-note', 'WCPM = (words attempted − errors) ÷ seconds × 60.'));
+    return box;
+  }
+
+  /* Each Print button builds its sheet and prints; the Preview button in front
+     of it builds the same sheet and shows the pages (PrintKit.preview), and the
+     preview's own Print presses the Print button it stands beside. */
+  function needsText(fn) {
+    return function () {
+      if (!FtCore.count(current().text)) { alert('Paste a passage first.'); return false; }
+      render(fn); return true;
+    };
+  }
+  var buildTeacher = needsText(teacherSheet);
+  var buildStudent = needsText(studentSheet);
+  function buildRecord() { render(recordSheet); return true; }
+  function wirePreview(previewBtn, build, printBtn) {
+    printBtn.addEventListener('click', function () { if (build()) window.print(); });
+    previewBtn.addEventListener('click', function () {
+      if (build()) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); } });
+    });
+  }
+  wirePreview(els.previewTeacherBtn, buildTeacher, els.printTeacherBtn);
+  wirePreview(els.previewStudentBtn, buildStudent, els.printStudentBtn);
+  wirePreview(els.previewRecordBtn, buildRecord, els.printRecordBtn);
+  /* Ctrl+P presses no button, so beforeprint builds the teacher copy (or,
+     with no passage, the record sheet); `built` keeps it from replacing a
+     sheet a button has just built, until that print is over. */
+  window.addEventListener('beforeprint', function () {
+    if (built) return;
+    if (FtCore.count(current().text)) render(teacherSheet); else render(recordSheet);
+  });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------- wiring ---------- */
+  function setSource() {
+    els.bankBox.hidden = pasting();
+    els.pasteBox.hidden = !pasting();
+    draw();
+  }
+  els.srcBank.addEventListener('change', setSource);
+  els.srcPaste.addEventListener('change', setSource);
+  els.gradeSelect.addEventListener('change', function () { settings.grade = els.gradeSelect.value; fillPassages(); save(); draw(); });
+  els.passageSelect.addEventListener('change', function () { settings.id = els.passageSelect.value; save(); els.attempted.value = ''; draw(); });
+  els.perLine.addEventListener('change', function () { settings.perLine = Number(els.perLine.value); save(); draw(); });
+  els.pasteText.addEventListener('input', draw);
+  els.pasteTitle.addEventListener('input', draw);
+  els.lineEnd.addEventListener('change', function () { if (els.lineEnd.value) { els.attempted.value = els.lineEnd.value; calc(); } });
+  [els.attempted, els.errors, els.seconds].forEach(function (i) { i.addEventListener('input', calc); });
+
+  /* ---------- boot ---------- */
+  load();
+  els.gradeSelect.value = settings.grade;
+  els.perLine.value = String(settings.perLine);
+  els.seconds.value = String(settings.seconds);
+  fillPassages();
+  setSource();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>
