@@ -38,8 +38,9 @@
      through the print kit into #printArea (a direct child of <body>,
      print-area.css on paper, pk-paper for a white sheet in either theme),
      portrait Letter, twelve problems to a page. Each print button has a
-     Preview button in front of it; Ctrl+P builds the worksheet unless a
-     button has just built a sheet.
+     Preview button in front of it. The worksheet is kept built in #printArea
+     (at load and after every change), so Ctrl+P prints it; beforeprint
+     rebuilds it unless a button has just built a sheet.
 
      The pure rules are pythagorean-explorer/pt-core.js. Stored: the one key
      pyth:settings (the seed and its lock, the count and the kinds). Nothing
@@ -713,6 +714,8 @@
     st.seed = sheet.seed; st.count = sheet.count; st.kinds = sheet.kinds;
     syncControls();
     drawScreen();
+    // keep what Ctrl+P prints current: the worksheet, until a button builds a sheet
+    if (typeof buildPrint === 'function' && els.printArea) { buildPrint('sheet'); built = false; }
   }
 
   function sideText(p, k) {
