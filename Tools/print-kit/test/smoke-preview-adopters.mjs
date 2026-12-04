@@ -58,6 +58,7 @@
 //   Tools/094-primary-secondary-sort.html
 //   Tools/097-class-jobs-chart.html
 //   Tools/099-function-machine.html
+//   Tools/100-percent-bar-grid.html
 //
 // Exits 1 on any failure.
 
@@ -753,6 +754,24 @@ const TOOLS = [
       { name: 'one row, level 4, with the key', level: 4, key: true, xs: [4], pages: [2] },
     ],
   },
+  {
+    // 100 (AI-123): portrait Letter, one page either way: this view (the equation, the grids and the bar)
+    // or six blank grids, each button with its own preview. The numbers come from pbg:settings.
+    n: '100', file: '100-percent-bar-grid.html', piece: '.pbg-sheet figure', paper: LETTER, calls: 2,
+    buttons: [
+      { preview: 'previewBtn', print: 'printBtn', what: ' this view', label: 'Preview this view' },
+      { preview: 'previewBlankBtn', print: 'printBlankBtn', what: ' blank grids', label: 'Preview blank grids' },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ printSheet\('view'\); \} \}\)/,
+      /PrintKit\.preview\(\{ trigger: els\.previewBlankBtn, onPrint: function \(\) \{ printSheet\('blank'\); \} \}\)/],
+    store: s => [['pbg:settings', JSON.stringify(s.settings)]],
+    states: [
+      { name: 'percent of, 35% of 80', settings: { tab: 'of', pct: { of: 350, discount: 250, extra: 80 }, whole: 8000 }, pages: [1, 1] },
+      { name: 'percent of, 250% (three grids)', settings: { tab: 'of', pct: { of: 2500, discount: 250, extra: 80 }, whole: 8000 }, pages: [1, 1] },
+      { name: 'percent change, 30 to 40', settings: { tab: 'change', old: 3000, now: 4000 }, pages: [1, 1] },
+      { name: 'discount, 25% off $40', settings: { tab: 'discount', pct: { of: 350, discount: 250, extra: 80 }, price: 4000 }, pages: [1, 1] },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -822,7 +841,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097 and 099 (PrintKit.preview)');
+console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099 and 100 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

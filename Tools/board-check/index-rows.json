@@ -1094,6 +1094,28 @@
      "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t012",
      "readme": "A machine with a hidden rule, for the projector: feed it numbers (typed, or offered by Suggest an input), and each output drops into an input and output table of up to ten rows. Reveal the rule writes it on the machine; Show the graph plots the table's points on a plane scaled to them, with the rule's line or curve once it is revealed. Four levels (one step; two steps; squares; divide then add, with inputs that keep the outputs whole), each rule from a level and a rule number, so the same rule can come back for another class. Fullscreen, with Enter feeding the next input. Prints a function-table worksheet (the inputs filled, the outputs blank) and an answer key page with the outputs, the rule and the graph, through the print kit with a preview. Stores only the level and the key choice. Works offline."
+    },
+    {
+     "d": null,
+     "href": "Tools/100-percent-bar-grid.html",
+     "tool": "percent-bar-grid",
+     "added": "2026-12-04",
+     "tags": "math percent grid bar hundred grid 10 by 10 percent of a number discount sale price tax tip percent change increase decrease double number line tape diagram money projector printable",
+     "filterTags": "projector printable math",
+     "per": "100",
+     "name": "Percent Bar & Grid",
+     "pitch": "A projector picture of percents: type or slide a percent and a 10 by 10 grid and a percent bar shade to match, with a double number line and the equation written out. Four tabs: percent of a number, percent change, discount, and tax and tip. Exact to the cent, and prints the view or six blank grids.",
+     "comment": "Gives 110% only when the slider is at 110.",
+     "chips": [
+      "projector",
+      "printable",
+      "math"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: gives 110% only when the slider is at 110.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t061",
+     "readme": "A projector picture of percents: a percent typed or slid (0 to 300, by 1 or by 0.5) shades a 10 by 10 grid in reading order, with a hatch as well as a colour (a second and third grid past 100%), and a bar of 10% sections with a bracket on the part and a double number line under it. Tabs for Percent of, Percent change (two bars on one scale, \"about\" once when the percent was rounded), Discount (the amount off and the sale price) and Tax and tip (the extra and the total), each with an equation line. Integer arithmetic throughout: amounts in cents, percents in tenths of a percent. Fullscreen. Prints this view or six blank grids for students to shade, through the print kit with a preview. Stores only the tab, the numbers and the ticks. Works offline."
     }
    ]
   },
@@ -2225,6 +2247,7 @@
   "math-find-the-mistake-generator",
   "fraction-decimal-percent-drill-generator",
   "function-machine",
+  "percent-bar-grid",
   "book-tasting-menu-generator",
   "grammar-mad-libs-generator",
   "plot-diagram-builder",
