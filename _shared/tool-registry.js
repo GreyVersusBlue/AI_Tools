@@ -376,11 +376,12 @@
       category: 'classroom-mgmt',
       /* One key per teacher: each class's students (names and this tool's own
          ids), its jobs, its last 12 weeks and the rotation memory. Names are
-         student data, so the rollover deletes it with them. It reads the
+         student data; the rollover keeps each class's jobs and roster link
+         and clears its students, weeks and memory. It reads the
          roster and its sidecar (to follow a rename) and 006's "Absent today"
          flags, and writes none of them. */
       keys: [
-        { k: 'cjc_v1', student: true },
+        { k: 'cjc_v1', student: true, rollover: 'reduce' },
       ],
       reads: [
         'crh_flags_v1',

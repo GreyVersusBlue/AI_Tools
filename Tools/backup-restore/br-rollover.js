@@ -930,6 +930,31 @@
     } },
     { key: 'sslt_current_v1', tool: '033', kind: 'keep' },
 
+    /* 097 Class Jobs Chart: a Store envelope ({ v, data }), kept as one, as
+       073's is. Each class's name, roster link (rosterName) and jobs (titles,
+       slots, notes) stay; the students, the drawn weeks and the engine's
+       memory of who did which job go, to blankClass()'s values (memory null,
+       which cleanClass() reads as an empty history). */
+    { key: 'cjc_v1', tool: '097', kind: 'reduce', reduce: function (v) {
+      if (!isObj(v) || typeof v.v !== 'number' || !isObj(v.data) || !isObj(v.data.classes)) return UNREADABLE;
+      var r = result(shallow(v)), names = 0, weeks = 0, jobs = 0, sample = [], n = 0;
+      r.value.data = shallow(v.data);
+      r.value.data.classes = {};
+      Object.keys(v.data.classes).forEach(function (k) {
+        var c = v.data.classes[k];
+        if (!isObj(c)) { r.value.data.classes[k] = c; return; }
+        var q = shallow(c);
+        arr(c.students).forEach(function (st) { names++; sample.push(nameOf(st)); });
+        weeks += size(c.weeks); jobs += size(c.jobs);
+        q.students = []; q.weeks = []; q.memory = null;
+        r.value.data.classes[k] = q;
+        n++;
+      });
+      took(r, 'names', names, sample); took(r, 'weeks of jobs', weeks);
+      keeps(r, 'classes', n);
+      return keeps(r, 'jobs', jobs);
+    } },
+
     /* 060 Fitness Tracker: the events stay; the roster and results go.
        roster must stay an array, or load() throws the whole save away. */
     { key: 'fsat_tracker_v1', tool: '060', kind: 'reduce', reduce: function (v) {
