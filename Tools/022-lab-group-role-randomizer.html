@@ -45,6 +45,7 @@
 <script src="../_shared/share.js"></script>
 <script src="../_shared/tool-registry.js"></script>
 <script src="../_shared/handoffs.js"></script>
+<script src="../_shared/stage.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -218,6 +219,36 @@
   /* the hints sit on --desk, where --muted is under 4.5:1 */
   .results-wrap .absent-hint, .results-wrap .lock-hint { color: var(--ink); }
 
+  /* On stage (_shared/stage.js, G06): the groups fill the projector in big
+     type. The Fullscreen button lives in the Shuffle card (the editor, which
+     never prints) and is moved into the stage as a hud, top right, because
+     #resultsArea is rewritten on every render and on every print (the stage
+     is fixed-position both in real fullscreen and in the fallback, so it is
+     the button's containing block without a position of its own). What the
+     printed sheet leaves out, the room does not see either: the hints, the
+     keep and absent ticks, the equipment rows and an absent student's line.
+     The "No contract" badge stays off the projector too; it is the teacher's
+     note about one student, not something the class needs to read. */
+  #resultsWrap.is-fullscreen {
+    width: 100vw; height: 100vh; margin: 0; border-radius: 0;
+    padding: 3.6rem 2rem 2rem; overflow: auto;
+  }
+  #resultsWrap.is-fullscreen > #fullscreenBtn { position: absolute; top: .9rem; right: 1.2rem; width: auto; }
+  #resultsWrap.is-fullscreen .absent-hint, #resultsWrap.is-fullscreen .lock-hint,
+  #resultsWrap.is-fullscreen .lock-ctl, #resultsWrap.is-fullscreen .checkout-row,
+  #resultsWrap.is-fullscreen .absent-check input[type="checkbox"],
+  #resultsWrap.is-fullscreen .group-card li.absent-row,
+  #resultsWrap.is-fullscreen .no-contract-badge { display: none !important; }
+  #resultsWrap.is-fullscreen .groups-grid { grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 1.2rem; }
+  #resultsWrap.is-fullscreen .group-card { padding: 1.2rem 1.4rem; }
+  #resultsWrap.is-fullscreen .group-card h3 { font-size: 1.7rem; margin-bottom: .7rem; }
+  #resultsWrap.is-fullscreen .group-card .group-station { font-size: 1.1rem; }
+  #resultsWrap.is-fullscreen .group-card ul { gap: .55rem; }
+  #resultsWrap.is-fullscreen .group-card li,
+  #resultsWrap.is-fullscreen .group-card li .absent-check { font-size: 1.45rem; }
+  #resultsWrap.is-fullscreen .group-card li .role { font-size: 1.05rem; }
+  #resultsWrap.is-fullscreen .empty-hint { font-size: 1.4rem; }
+
   @media print {
     body { background: #fff; padding: 0; }
     .app-header, .toolbar, .layout > .editor, footer.note, #msg, #warnArea { display: none !important; }
@@ -367,6 +398,9 @@
           <button type="button" id="shuffleBtn">Shuffle groups &amp; roles</button>
         </div>
         <div class="btn-row">
+          <button type="button" class="secondary" id="fullscreenBtn" title="Fullscreen (F): the groups on the whole projector">Fullscreen</button>
+        </div>
+        <div class="btn-row">
           <button type="button" class="secondary" id="undoBtn" disabled>Undo last shuffle</button>
         </div>
         <div class="btn-row">
@@ -393,7 +427,7 @@
 
     </div>
 
-    <div class="results-wrap">
+    <div class="results-wrap" id="resultsWrap">
       <div id="print-title"></div>
       <div id="warnArea"></div>
       <div id="resultsArea">
@@ -1520,6 +1554,16 @@
     if (!state.lastGroups || !state.lastGroups.length) { showMsg('Shuffle groups before printing.'); return; }
     els.printTitle.textContent = (state.name ? state.name + ' — ' : '') + 'Lab Groups & Roles — ' + new Date().toLocaleDateString();
     window.print();
+  });
+
+  // ── Fullscreen for the projector: _shared/stage.js (G06) ─────────────────
+  // The stage is the results panel; the button (in the Shuffle card) comes
+  // with it as a hud and goes back afterwards.
+  var fullscreenBtn = document.getElementById('fullscreenBtn');
+  Stage.mount(document.getElementById('resultsWrap'), {
+    button: fullscreenBtn,
+    hud: fullscreenBtn,
+    labels: { enter: 'Fullscreen', exit: 'Exit fullscreen' }
   });
 
   // ── Printable table tents: one foldable name-card per group ──────────────

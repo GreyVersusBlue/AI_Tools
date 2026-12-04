@@ -38,6 +38,7 @@
 <script src="../_shared/roster.js"></script>
 <script src="../_shared/grouping.js"></script>
 <script src="../_shared/undo.js"></script>
+<script src="../_shared/stage.js"></script>
 <script src="novel-study-circles-manager/nsc-assess.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -211,6 +212,26 @@
   .group-card .unit-status { font-size: .78rem; color: var(--muted); font-weight: 600; margin: 0 0 .5rem; }
   .group-card .unit-status.meeting { color: var(--accent-2); }
 
+  /* On stage (_shared/stage.js, G06): today's roles fill the projector in big
+     type. The Fullscreen button is in its own row inside the panel (the whole
+     layout is left off the printed page, so it never prints). */
+  .results-tools { display: flex; justify-content: flex-end; margin: -.6rem -.6rem .6rem 0; }
+  .results-tools button { margin: 0; }
+  #resultsWrap.is-fullscreen {
+    width: 100vw; height: 100vh; margin: 0; border-radius: 0;
+    padding: 1.2rem 2rem 2rem; overflow: auto;
+  }
+  #resultsWrap.is-fullscreen .results-tools { margin: 0 0 .6rem; }
+  #resultsWrap.is-fullscreen #resultsArea > .hint { font-size: 1.4rem; }
+  #resultsWrap.is-fullscreen .groups-grid { grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 1.2rem; }
+  #resultsWrap.is-fullscreen .group-card { padding: 1.2rem 1.4rem; }
+  #resultsWrap.is-fullscreen .group-card h3 { font-size: 1.7rem; margin-bottom: .4rem; }
+  #resultsWrap.is-fullscreen .group-card .checkpoint { font-size: 1.15rem; margin-bottom: .8rem; }
+  #resultsWrap.is-fullscreen .group-card ul { gap: .55rem; }
+  #resultsWrap.is-fullscreen .group-card li { font-size: 1.45rem; }
+  #resultsWrap.is-fullscreen .group-card li .role { font-size: 1.05rem; }
+  #resultsWrap.is-fullscreen .empty-hint { font-size: 1.4rem; }
+
   @media print {
     body { background: #fff; padding: 0; }
     .wrap > *:not(.print-only) { display: none !important; }
@@ -378,7 +399,10 @@
     </div>
 
     <div class="main-col">
-      <div class="results-wrap">
+      <div class="results-wrap" id="resultsWrap">
+        <div class="results-tools">
+          <button type="button" class="secondary small" id="fullscreenBtn" title="Fullscreen (F): today's roles on the whole projector">Fullscreen</button>
+        </div>
         <div id="resultsArea">
           <p class="empty-hint">Add a roster, split into groups, set up roles, then log a meeting to assign today's roles.</p>
         </div>
@@ -1408,6 +1432,14 @@
   });
 
   // ── Print ────────────────────────────────────────────────────────────────
+  // ── Fullscreen for the projector: _shared/stage.js (G06) ─────────────────
+  // The stage is the panel holding today's roles; its button is inside it,
+  // above #resultsArea (which is rewritten on every render).
+  Stage.mount(document.getElementById('resultsWrap'), {
+    button: document.getElementById('fullscreenBtn'),
+    labels: { enter: 'Fullscreen', exit: 'Exit fullscreen' }
+  });
+
   els.printBtn.addEventListener('click', function () {
     var meeting = currentMeeting();
     if (!meeting) { showMsg('Log a meeting before printing.'); return; }

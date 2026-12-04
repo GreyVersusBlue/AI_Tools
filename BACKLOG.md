@@ -9807,16 +9807,16 @@ before it does it — all with nothing ever leaving the machine.
 
 #### Major Features
 
-- **A true classroom home screen.** Today's agenda, the current period's
-  timer, the bell schedule, who's out, today's do-now prompt, the current
-  seating chart, and the day's calendar note — assembled from the tools that
-  already hold each piece, on one page you leave projected all day.
+- **Done (AI-129, G13, v658) —** **A true classroom home screen.** "Home screen layout" in the Panels card
+  puts Message of the Day, Do Now / Agenda, Bell Schedule, Today, Timer, Seating and Roster on, in that order,
+  with the rest off; the same button ("Restore my layout") puts the earlier layout back (memory only).
+  "Open Class Screen" in the header opens 087 at `?period=<current period id>`, on the screen linked to it.
 - **Remote control from a phone** (P9). Start the timer, call the next
   student, sign someone back in — while walking the room, with the projector
   showing the result.
-- **Do Now / agenda strip.** A slim always-visible band with the day's agenda
-  and the current segment highlighted, pairing with the Classroom Timer agenda
-  idea.
+- **Done (AI-129, G13, v658) —** **Do Now / agenda strip.** The clock strip names the running Classroom
+  Timer agenda segment and its time left ("Do Now · 04:10 left"), read-only from `ct_running_v1`, larger in
+  projector mode, empty with no run.
 
 #### Moonshot / North Star
 
@@ -10844,7 +10844,7 @@ work, and don't promote one without Devon saying so.
   it is a PNG data URL under the cap. No new key. `test:number-talks-sketch` (port 8643).
   Not done: drawing on the projector stage, a drawing in a share link or a backup beyond the
   library's existing key, and any check on paper.
-- ~~Grade 6–8 strings~~ — **done 2026-12-04 (v658, AI-133, improvement list M09)**. Six
+- ~~Grade 6–8 strings~~ — **done 2026-12-04 (v660, AI-133, improvement list M09)**. Six
   categories after the old nine (unit rates, percent change, comparing fractions, exponents
   and roots, mental equations, distributive property), five strings each with a teaching note,
   in `Tools/number-talks-board/nt-grade68.js`; a prompt may carry `answers` parallel to `exprs`
@@ -11044,8 +11044,10 @@ as the student improves.
   tools that don't know about each other.
 - **Reusable across the year.** Roles, question banks, and reading schedules
   saved as reusable templates rather than rebuilt per book.
-- **Meeting-day board.** Project today's circles, roles, chapter target, and a
-  discussion timer — the shape this tool takes on the actual day.
+- **Meeting-day board.** A discussion timer beside today's circles on the
+  projector — the shape this tool takes on the actual day. (Today's circles,
+  roles and checkpoint go fullscreen since AI-131, v659; the timer is what is
+  left.)
 
 #### Moonshot / North Star
 

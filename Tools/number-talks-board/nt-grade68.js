@@ -1,5 +1,5 @@
 /* nt-grade68.js — 024 Number Talks Board: six grade 6–8 categories, five
-   strings each (improvement list M09, CACHE_VERSION v658).
+   strings each (improvement list M09, CACHE_VERSION v660).
 
    The page appends these to its own CATEGORIES and PROMPTS at load, after
    its nine built-in categories, so the old nine are untouched and this file

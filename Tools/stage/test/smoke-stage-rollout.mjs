@@ -2,7 +2,8 @@
 // 021, 023 and 025 (Path 5 P2's remaining "known copies"), and 001 and 004
 // (Path 5 P3's stage rollout — the last two pages on the site that were still
 // hand-rolling requestFullscreen), and since G06 part (a) 055, 038 and 057,
-// three pages that had no fullscreen at all.
+// three pages that had no fullscreen at all, and since part (b) 080 (two
+// panes, two stages), 022 and 027 (the groups and today's roles).
 //
 //   node Tools/stage/test/smoke-stage-rollout.mjs      (or: npm run test:stage)
 //
@@ -64,7 +65,7 @@ const eq = (a, b, label) => ok(a === b, `${label} (got ${JSON.stringify(a)}, wan
 const server = await serve(PORT);
 const browser = await launch();
 
-console.log('Stage rollout — 001, 004, 017, 021, 023, 025, 030, 038, 055, 057 and 064 on _shared/stage.js');
+console.log('Stage rollout — 001, 004, 017, 021, 022, 023, 025, 027, 030, 038, 055, 057, 064 and 080 on _shared/stage.js');
 
 /** The state every one of these checks reads, for a given stage + button. */
 const readState = (page, stageSel, btnSel) => page.evaluate(({ stageSel, btnSel }) => {
@@ -461,6 +462,175 @@ await driveStage(browser, {
   ok(await page.evaluate(() => document.getElementById('treeCard').open), '057: and opens it, so the tree is what the room sees');
   await page.keyboard.press('f');
   await settle(page, 300);
+  await page.close();
+}
+
+/* ── 080 — Virtual Manipulatives Board, two panes, two stages (G06) ──────
+   Each pane carries its own button in its own button row, so neither is a
+   hud. A piece is placed first: a board with something on it is the state a
+   teacher projects. */
+await driveStage(browser, {
+  label: '080 blocks',
+  url: BASE + '/Tools/080-virtual-manipulatives-board.html',
+  stage: '#pane-blocks',
+  stageName: 'pane-blocks',
+  btn: '#blocksFullscreenBtn',
+  hudded: false,
+  prep: async page => {
+    await page.click('#palette [data-add="ten"]');
+    await settle(page, 150);
+  },
+});
+await driveStage(browser, {
+  label: '080 number line',
+  url: BASE + '/Tools/080-virtual-manipulatives-board.html',
+  stage: '#pane-numberline',
+  stageName: 'pane-numberline',
+  btn: '#lineFullscreenBtn',
+  hudded: false,
+  prep: async page => {
+    await page.click('.tab-btn[data-pane="numberline"]');
+    await settle(page, 200);
+  },
+});
+
+/* ── 022 — Lab Group & Role Randomizer, the groups (G06) ─────────────────
+   #resultsArea is rewritten on every render and every print, so the stage is
+   its wrapper and the button (in the Shuffle card) comes in as a hud. */
+const LAB_CLASS = ['Avery Lin', 'Bo Okafor', 'Cam Ruiz', 'Dani Shah', 'Eli Moreau', 'Fen Adair', 'Gus Varga', 'Hana Ito'];
+await driveStage(browser, {
+  label: '022 groups',
+  url: BASE + '/Tools/022-lab-group-role-randomizer.html',
+  stage: '#resultsWrap',
+  stageName: 'resultsWrap',
+  btn: '#fullscreenBtn',
+  hudded: true,
+  prep: async page => {
+    await page.fill('#namesInput', LAB_CLASS.join('\n'));
+    await page.click('#shuffleBtn');
+    await settle(page, 300);
+  },
+});
+
+/* ── 027 — Novel Study Circles, today's roles (G06) ──────────────────────
+   A meeting has to be logged before there are roles to show. */
+const CIRCLE = ['Ada Brook', 'Ben Cole', 'Cara Dunn', 'Deja Fox', 'Eli Grant', 'Fay Hale', 'Gus Ivey', 'Hana Jule'];
+const prep027 = async page => {
+  await page.fill('#bookTitle', 'The Giver');
+  await page.fill('#namesInput', CIRCLE.join('\n'));
+  await page.click('#splitBtn');
+  await settle(page, 250);
+  await page.fill('#meetingDate', '2026-12-04');
+  await page.click('#logMeetingBtn');
+  await settle(page, 300);
+};
+await driveStage(browser, {
+  label: '027 roles',
+  url: BASE + '/Tools/027-novel-study-circles-manager.html',
+  stage: '#resultsWrap',
+  stageName: 'resultsWrap',
+  btn: '#fullscreenBtn',
+  hudded: false,
+  prep: prep027,
+});
+
+/* ── 080: the palette works on stage, F is gated to the pane, nothing hides ─ */
+{
+  const page = await prepPage(browser, BASE, { width: 1280, height: 900 });
+  await page.goto(BASE + '/Tools/080-virtual-manipulatives-board.html', { waitUntil: 'networkidle' });
+  await settle(page, 300);
+  const fs = () => page.evaluate(() => document.fullscreenElement ? document.fullscreenElement.id : null);
+  const pieces = () => page.evaluate(() => document.querySelectorAll('#board .piece').length);
+  await page.click('#blocksFullscreenBtn');
+  await settle(page, 400);
+  eq(await fs(), 'pane-blocks', '080: the blocks pane is on stage');
+  ok(await page.evaluate(() => { const r = document.getElementById('palette').getBoundingClientRect(); return r.height > 0 && r.top >= 0; }),
+     '080: the palette is showing on stage');
+  const before = await pieces();
+  await page.click('#palette [data-add="unit"]');
+  await settle(page, 150);
+  eq(await pieces(), before + 1, '080: a palette button adds a piece while on stage');
+  const boardBox = await page.evaluate(() => { const r = document.getElementById('board').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; });
+  ok(boardBox[3] > 600, `080: the board takes the screen's height on stage (${Math.round(boardBox[3])}px)`);
+  // drag the new piece to the bottom right of the big board
+  const piece = await page.evaluate(() => { const els = document.querySelectorAll('#board .piece'); const r = els[els.length - 1].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+  await page.mouse.move(piece[0], piece[1]);
+  await page.mouse.down();
+  await page.mouse.move(boardBox[0] + boardBox[2] - 20, boardBox[1] + boardBox[3] - 20, { steps: 8 });
+  await page.mouse.up();
+  await settle(page, 150);
+  const lowTop = await page.evaluate(() => { const els = document.querySelectorAll('#board .piece'); return parseFloat(els[els.length - 1].style.top); });
+  ok(lowTop > 500, `080: a piece drags on the stage board (top ${lowTop}px)`);
+  await page.keyboard.press('f');
+  await settle(page, 400);
+  eq(await fs(), null, '080: F leaves');
+  const inside = await page.evaluate(() => {
+    const board = document.getElementById('board'), o = board.getBoundingClientRect();
+    const b = { top: o.top + board.clientTop, left: o.left + board.clientLeft };  // inside the border
+    b.bottom = b.top + board.clientHeight; b.right = b.left + board.clientWidth;
+    return Array.prototype.every.call(document.querySelectorAll('#board .piece'), el => {
+      const r = el.getBoundingClientRect();
+      return r.top >= b.top - 1 && r.bottom <= b.bottom + 1 && r.left >= b.left - 1 && r.right <= b.right + 1;
+    });
+  });
+  ok(inside, '080: off stage, every piece is back inside the smaller board (none hidden by its overflow)');
+
+  await page.click('.tab-btn[data-pane="numberline"]');
+  await settle(page, 200);
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
+  await page.keyboard.press('f');
+  await settle(page, 400);
+  eq(await fs(), 'pane-numberline', '080: on the Number Line tab, F stages the line and not the hidden blocks pane');
+  const onLine = await page.evaluate(() => {
+    const line = document.getElementById('nlLine').getBoundingClientRect();
+    const ticks = Array.prototype.map.call(document.querySelectorAll('#nlTicks .nl-tick'), t => t.getBoundingClientRect());
+    return ticks.length > 1 && ticks.every(t => t.top <= line.top && t.bottom >= line.bottom) &&
+      Math.abs(ticks[0].left - line.left) <= 1 && Math.abs(ticks[ticks.length - 1].left - line.right) <= 2;
+  });
+  ok(onLine, '080: on stage the ticks cross the line and span it end to end');
+  const zero = await page.evaluate(() => { const t = document.querySelectorAll('#nlTicks .nl-tick')[10].getBoundingClientRect(); return [t.x + t.width / 2, t.y + t.height / 2]; });
+  await page.mouse.click(zero[0], zero[1]);
+  await settle(page, 150);
+  eq(await page.evaluate(() => document.querySelectorAll('#nlMarkers .nl-marker').length), 1,
+     '080: a click on the 0 tick drops a marker (the tick does not swallow the click)');
+  await page.keyboard.press('f');
+  await settle(page, 300);
+  await page.focus('#nlMin');
+  await page.keyboard.press('f');
+  await settle(page, 300);
+  eq(await fs(), null, '080: F typed into the Min box does not fullscreen');
+  await page.close();
+}
+
+/* ── 022: the room sees names and roles, not the teacher's ticks ─────────── */
+{
+  const page = await prepPage(browser, BASE, { width: 1280, height: 900 });
+  await page.goto(BASE + '/Tools/022-lab-group-role-randomizer.html', { waitUntil: 'networkidle' });
+  await settle(page, 300);
+  await page.fill('#namesInput', LAB_CLASS.join('\n'));
+  await page.click('#shuffleBtn');
+  await settle(page, 300);
+  await page.click('[data-absent-name="Bo Okafor"]');
+  await settle(page, 200);
+  await page.click('#fullscreenBtn');
+  await settle(page, 400);
+  const seen = await page.evaluate(() => {
+    const vis = sel => Array.prototype.some.call(document.querySelectorAll('#resultsWrap ' + sel), el => el.getClientRects().length > 0);
+    return { lock: vis('.lock-ctl'), hint: vis('.lock-hint'), tick: vis('.absent-check input'), absent: vis('li.absent-row'),
+             names: document.querySelectorAll('#resultsWrap .group-card li:not(.absent-row) .name').length,
+             size: parseFloat(getComputedStyle(document.querySelector('#resultsWrap .group-card li .name')).fontSize) };
+  });
+  ok(!seen.lock && !seen.hint && !seen.tick, '022: on stage the keep and absent ticks and the hints are off the projector');
+  ok(!seen.absent, '022: and so is the absent student\'s line, as on the printed sheet');
+  eq(seen.names, LAB_CLASS.length - 1, '022: every present student is on stage');
+  ok(seen.size >= 22, `022: names are projector-sized (${seen.size}px)`);
+  await page.click('#fullscreenBtn');
+  await settle(page, 300);
+  ok(await page.evaluate(() => document.getElementById('fullscreenBtn').closest('.editor') !== null),
+     '022: the button is back in the Shuffle card');
+  await page.click('#shuffleBtn');
+  await settle(page, 300);
+  ok(await page.evaluate(() => !!document.getElementById('fullscreenBtn')), '022: a reshuffle off stage leaves the button in place');
   await page.close();
 }
 
