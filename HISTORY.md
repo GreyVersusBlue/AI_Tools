@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-140 G14 (selector line code): 004's alert sounds, a teacher's own sound file, overtime on the timer board (improvement list rank 47, 2026-12-04, `CACHE_VERSION` v666, no decision numbers)
+## AI-140 G14 (selector line code): 004's alert sounds, a teacher's own sound file, overtime on the timer board (improvement list rank 47, 2026-12-04, `CACHE_VERSION` v670, no decision numbers; built as v666, moved above AI-138, AI-139 and AI-142 at the merge)
 
 **What shipped.** Two increments, one commit each. (1) `Tools/classroom-timer/ct-sounds.js` synthesizes five more tones, gong, marimba, ding, harp and alarm, each oscillators only and over within 1.5 s; they are in `SOUND_NAMES`, in `ct-store.js`'s `SOUNDS` and in the Sound menu. A board timer that reaches zero with the Display card's "Count up past zero" on keeps counting up on its state line, "⏰ Time's up +1:42" (the end message first when one is set); it rings once, at zero; Reset or Start ends it; switching overtime off shows "⏰ Time's up" again and back on resumes from the same zero. The zero instant is `entry.overAt` in `ct-board-core.js` (`tick()` sets it from the end time, so a late tick counts right; `overMs`, `anyOver`, `doneText`), held in memory only. The board keeps ticking and holds the wake lock while a timer is in overtime, as the single timer's overtime does. (2) "My own sound file…": the teacher picks an audio file (at most 1 MB and 20 s, decoded to check), kept by `_shared/media-db.js` in `gvb-media` under the new namespace `ct-sounds`, id `alert` (registered in `_shared/tool-registry.js`, not student data). `ct_prefs` gets `sound.file = { name, size }` only once a file is kept, so a default save is byte for byte what it was. It plays through an `AudioBuffer` decoded once and reused; a stored file that is gone or cannot be decoded plays the chime and the card says why. A file over a limit, not audio, or undecodable is refused with a message and the sound does not change. "Forget this file" deletes it. 004 now loads `media-db.js` (already precached).
 
@@ -24,6 +24,114 @@ to add a to-do to this file, it belongs there instead.
 **Found, not fixed (not this row's):** with dark mode on, axe reports `color-contrast` on 004's active mode tab and `#startBtn` in the single-timer view, on `main` as it is (checked against the shared checkout); the site sweep scans light only. `smoke-sounds.mjs` prints the whole-page dark result as information and holds only the Alert Sound card to zero.
 
 **Not done.** The spec's optional step 5, a sound per board timer. **Not verified:** any sound heard through a speaker (the suites see only the node graph); an MP3 or M4A file (the suite uses WAV); Safari's `decodeAudioData`.
+
+---
+
+## AI-142 G19 (selector line code): 023 purpose tags, favourites, paste import, and yesterday's reteach count (improvement list row 49, 2026-12-04, `CACHE_VERSION` v669, no decision numbers; built as v667, moved above AI-138's v667 and AI-139's v668 at the merge)
+
+**What shipped.** In My Prompts each saved prompt has a star and four purpose chips (Recall, Reflection, Prediction,
+Self-assessment); a stored item gains `tags` and `fav: true` only once used, so an older bank loads and is stored byte for
+byte as it was. "Paste many prompts at once" (a `<details>` under the list) adds one prompt per line, skips blanks, skips a
+line whose lower-cased text is already listed or earlier in the paste, cuts a line to 400 characters, stops the bank at 200,
+takes any trailing `#recall`/`#reflection`/`#prediction`/`#self-assessment` as tags (a `#` word that is not a purpose stays
+in the text), and says "Added N prompts, skipped M already listed." A Purpose select and "Favourites only" beside "Also
+include My Prompts" narrow only the My Prompts items `pool()` draws (built-ins carry no purpose); they are in `settings` only
+when set. Saving the triage with any status marked stamps `savedOn` (today); the Prompt & Display tab then shows "Yesterday's
+reteach list: N students" (a count, never a name) with Open triage and Dismiss for today (`dismissedOn`), on any later day
+until a mark is made that day. The rules are pure in the new `Tools/exit-ticket-generator/etg-bank.js` (precached). The bank
+list is now built from elements, so 023's inline-sinks baseline went 17 → 16. Registry: no new key; the triage comment names
+the two dates. Share links are unchanged: a shared prompt arrives untagged. Suites: `npm run test:exit-ticket-bank-logic`
+(pure, nine mutants) and `npm run test:exit-ticket-bank-tags` (port 8845, page clock pinned).
+
+**Calls made.** A list older than yesterday (a Friday list seen on Monday) reads "Reteach list from Friday, Dec 4: N
+students" rather than claiming "yesterday". The optional "don't show this one again" flag (spec step 5) was not built: the
+star plus Favourites only covers narrowing, and a hide flag is one more control per row. A paste that adds nothing shows its
+note in the error style.
+
+**Found.** The spec's "Where things stand" held line for line, with one detail it did not say: `loadTriage()` rebuilt the
+record from known fields only, so `savedOn` had to be added there too or it would have been dropped on every load.
+
+**Not verified:** a real class; the reminder on a school day after a weekend with a real clock (the suites pin the clock).
+
+---
+
+## AI-139 G12 (selector line code): 002 sends its groups to 087 Class Screen (improvement list rank 46, 2026-12-04, `CACHE_VERSION` v668, no decision numbers; built as v666, moved above AI-141's v666 and AI-138's v667 at the merge)
+
+**What shipped.** 002's share sheet has a "Send to Class Screen" row (`_shared/handoffs.js`, `group-team-generator` -> `class-screen`,
+the same transform as the 022 entry: labels and names, a blank name and an empty group dropped). 087 now loads `state-link.js` and
+`share.js` and receives `?groups=` (registry row `share: { param: 'groups' }`; `inline-sinks-baseline.json` has its line, 0 sinks).
+`ClassScreenCore.fromGroups(payload)` makes a new screen, "<title> (groups)", after the teacher's own: a group display holding the
+groups as an optional `fixed` field (only present once used; at most 20 groups of 12 names, labels to 30, names to 60) and a
+scoreboard with one team per group (the first 8; the toast says "Showing 8 of N groups on the scoreboard" when there are more).
+A display with `fixed` draws those groups by their labels (`Group N` for a blank one), hides the roster, by and how-many controls,
+and offers "Make groups from a roster instead", which deletes the field. A link with more than 20 groups, or a group of more than
+12, is refused whole with a toast, not cut: a group shown without some of its members would be wrong on the board. So is a link
+that cannot be read, and the arrival when there are already 30 screens. Nothing is saved in any of those cases.
+
+**The rollover (Devon's answer to the open question, 2026-12-03: "Strip only the imported names").** `cls-screen:state` stays
+unmarked (it is teacher content) and gets `rollover: 'reduce'` and a kind-D rule in `Tools/backup-restore/br-rollover.js`: every
+group display's `fixed` is deleted, and nothing else changes. The spec suggested also resetting scoreboard team names to
+"Team N"; that was **not** done, because a team name is a group label the teacher sent or typed (Group 1, Red), not a student, and
+002's own rule keeps its group labels too. If a team name should ever be treated as a name, it is one line in that rule.
+A board that never had groups sent to it is rewritten byte for byte as it was (the rule only copies what it changes).
+
+**Tests.** `npm run test:send-to-class-screen` (new, port 8840, 41 checks): 002's row and link, the new screen with the same
+groups and labels, the teacher's screen untouched, a reload, a second open adding "… (groups) 2", the three refusals changing
+nothing, and "Make groups from a roster instead" leaving no sent name in storage; axe clean on the new screen. `core.test.mjs`
+holds `fromGroups` and the `fixed` caps; `handoffs.test.mjs` the entry; `rollover.test.mjs` the new fixture (with idempotency and
+bad input); `smoke-rollover-tools.mjs` opens 087 after a rollover (marker "Lab day (groups)").
+
+**Not verified:** a real projector; a screen reader on the fixed display; 002's link on another device (it is the ordinary share
+link, so it goes through `share.js` as every other handoff does).
+
+---
+
+## AI-141 G15 (selector line code): 005 "Rotate seats" that keeps the rules (improvement list row 48, 2026-12-04, `CACHE_VERSION` v666, no decision numbers)
+
+**What shipped.** A "Rotate seats" button right after Auto-assign. `rotateSeats()` in the page refuses with no students, no
+desks, or nobody seated and no history; otherwise it pushes one undo step, records the chart on the floor as "Before rotation"
+when the section has no history entry dated today (`needsBeforeRotation()`), and reseats through `rotate()`, which is
+`solve()` with `ROTATE_PREFS` (`noRepeatSeat: 3`, `newNeighbours: 2`) over the section's own preferences for that call and
+`keep: 'locked'` forced. Both helpers are new exports of `Tools/seating-chart/seating-solve.mjs`; the solver's scoring and
+`golden.json` are untouched, nothing new is stored on a section, and no registry change was needed. `recordHistory()` and
+`rotateSeats()` share one `addHistoryEntry()`. On a phone the button folds behind More (`.tb-fold`), so the Path 14 P1 swipe
+check is unchanged. Suites: `npm run test:seating-rotate-logic` (pure, 46 checks; dropping the override or the forced keep
+fails it) and `npm run test:seating-rotate` (port 8829: 20 students, a recorded unit, two keep-apart pairs, one pin; one
+Ctrl+Z takes back the record and the chart; a second rotation the same day records nothing), both also in `test:seating`.
+
+**Found.** The spec's "Where things stand" held: room geometry was already built (Path 14 P4), so its BACKLOG line is marked
+done; there was no rotate action. The Why? panel's line for the pinned student reads "sits where they have sat before; every
+other desk broke a harder rule or was taken", which is `explain()`'s existing wording for a pin and was left as it is.
+
+**Not built:** the spec's optional "move everyone one seat along" mode. **Not verified:** a real class; how often a full room
+(no spare desks) still leaves repeats, which the solver can then only minimise.
+
+---
+
+## AI-138 S18 (selector line code): new tool 106, Chemical Equation Balancer, on the simulation kit (improvement list rank 41, 2026-12-04, `CACHE_VERSION` v667, no decision numbers; built as v666, moved above AI-141 at the merge)
+
+**What it is.** `Tools/106-chemical-equation-balancer.html` with `Tools/equation-balancer/eb-model.js` (`EquationModel`, pure: `parseFormula` reads `Ca(OH)2` as `{ Ca: 1, O: 2, H: 2 }`, a capital and at most one lower-case letter that must be one of the 118 symbols, one level of brackets with a multiplier, and answers `{ error, pos }` on bad input, never throwing; `parseEquation` reads `+` and `->` (or `→`, `=>`, `=`), a leading number as a coefficient, at most 6 substances, 4 on a side and 6 elements, and refuses an element found on one side only; `atomCounts`, `isBalanced`, `offElements`; `balance()` by Gaussian elimination in exact fractions on the element-by-substance matrix, null for no positive solution or for more than one way; the 16 starters). One 900 by 600 SVG: "REACTANTS (left side)" and "PRODUCTS (right side)", the equation with real subscripts and the coefficients in the accent colour (one font size for the whole line, measured with `getComputedTextLength` so the five-substance limestone line fits), each substance's molecules as lettered atom circles (H dotted, C a double ring, N dashed, O a thick ring, so colour is never the only signal), a row per element with the atoms on each side and a beam that tips toward the side with more and lies level when they match ("✓ balanced" or "off by n"), an overall "✓ Balanced" or "Not balanced yet", and the banner "Atoms are never created or destroyed in a reaction, so the total mass stays the same." Side column: a stepper per substance (1 to 12; Up, Down, Home and End added on the page, since the kit's stepper is two buttons; a button that turns disabled hands focus to its partner), Type your own, the readouts (status naming each element that is short and on which side, total atoms, atoms by element, the hint), "Hint: show which element is off" and Reset. Toolbar: the starter select (two presets, "Already balanced: acid and base" and "Try it: methane", then the 16), Reset coefficients, Show a balanced answer (a hint in the readouts; the steppers do not move), Predict (the spec's three), Snapshot, Share, Fullscreen, Preview pages, Print worksheet. Nothing is stored. Not added to 087's `FRAME_TOOLS` (the Operator: G11 reruns later).
+
+**Checked before building.** The spec's "Where things stand" held: no chemistry tool in `Tools/` and no formula parser (`parseFormula`, "chemical formula", "molar mass" found nothing outside this work). Four tool pages were already on the kit (095, 102, 103, 104), so 102 was the page copied rather than the pendulum fixture.
+
+**Calls made.**
+- *Steppers in the side column, not in the picture.* The kit's stepper is native and the snapshot holds the picture; the coefficients are drawn big in the SVG and changed beside it. The stepper panel is rebuilt whenever the equation changes.
+- *Molecules when they fit.* A substance draws as many molecules as its coefficient when they fit its column at an atom radius of 13 (big enough for an 18 px letter); otherwise one molecule and "× n" (12 CaCO3, 6 C6H12O6). The element rows carry the counts either way.
+- *The hint toggle is on by default* (the spec's rows show "off by 2"); off, the rows show only counts and beams and the status says "Not balanced yet."
+- *"Show a balanced answer" is not gated by Predict* (the spec's "if the teacher wishes"): it would need a setting, and a sim stores nothing. It writes the answer into the readouts only.
+- *"Aluminum"* (US spelling, for an NGSS classroom; the spec says aluminium).
+- *The worksheet* is eight equations: the one on the board first (a typed one included), then the starters after it in list order. Each has a box before every formula and its word equation; then one prompt, the atom inventory for number 1, and the key on page two with every coefficient written, 1 included (the sheet says so). A word box made it three pages and was dropped; the terms are in the learning goal.
+- *The beams' tip* is a 0.35 s CSS transition on an inline `transform`, dropped (`.eb-still`) when `SimKit.motion.reduced()`; a snapshot keeps the angle, since the inline style is copied.
+- *Snapshot is a PNG*, as for 095 and 102 (the kit has no `.svg` download).
+- *Storage key (Common #6):* none. Registry row `keys: []`, `share: { param: 'sim' }`; the link carries the starter id (or the typed text), the coefficients as `"2,1,2"` and the hint toggle, clamped and re-parsed by `validate()`.
+- *Icon:* `t074` (074 Science Safety Label Maker's flask) reused; nothing was rendered.
+- *Not in `smoke-preview-adopters.mjs`*, for 095's and 102's reason; the page's own suite holds the preview (2 pages) to Chromium's PDF.
+
+**Content check.** A second model (Opus) checked 36 items: the 16 starters (formulas, names, word equations, answers in lowest terms atom by atom) and 20 strings (the predictions, banner, sheet text, preset announcements, status and hint lines). No errors; five wording changes, all taken: rust's words now say iron(III) oxide is "the main part of rust; real rusting also needs water"; the chlorate starter says "(when heated)"; the key note reads "Balancing is bookkeeping: a balanced equation shows atoms are conserved, not that the reaction happens"; the subscript prediction says coefficients count "each molecule (or atom)", since Na, Mg, Fe, Al and Zn are atoms; the acid-and-base preset says the two "react to form the products" (was "gives"); and the banner says "total mass".
+
+**Tests.** `npm run test:equation-balancer` (pure Node): the spec's cases (Ca(OH)2, Al2(SO4)3, C6H12O6; `h2o` at 0 and `H2O)` at 3 with positions; all 16 answers exact; balanced at each answer and not at all ones for the 15; `balance(['H2','O2'],['H2O'])`; two reactions in one line null), the equation reader and its refusals, counts and words; 12 mutants killed, the spec's two first (only the first element after a bracket counted; the multiplier after `)` ignored). `npm run test:equation-balancer-smoke` (port 8827, 138 checks): the layout whole on 1920 by 1080, text at least 18 px, 2-1-2 flipping the status, the stepper's limits and keys, the hint and its toggle, every starter loading and balancing at its answer with the equation fitting across the picture, a bad typed formula refused with its place and the old equation kept, the link round trip (a starter, a typed line clamped, a bad line refused), the three predictions veiling the rows, the worksheet's eight lines, boxes, inventory and key, 2 pages in the preview and the PDF, a PNG snapshot, reduced motion, axe clean in both themes and with a question up, nothing stored and nothing offsite. It also passes under a DejaVu-only fontconfig (CI's fonts).
+
+**Not verified:** a projector; a touch screen; a screen reader; Firefox or Safari; the worksheet on paper; real fullscreen; the share sheet's QR scanned. No science teacher has read the starters (a second model did).
 
 ---
 

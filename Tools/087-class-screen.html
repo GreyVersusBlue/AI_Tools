@@ -36,6 +36,8 @@
 <script src="../_shared/countdown.js"></script>
 <script src="../_shared/grouping.js"></script>
 <script src="../_shared/school-day.js"></script>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/share.js"></script>
 <script src="class-screen/cs-core.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -2337,13 +2339,39 @@
         el('p', null, ['No class rosters saved yet. Add one in ', el('a', { href: ROSTER_HUB, text: 'Class Roster Hub' }), ' and it appears here.'])
       ]);
       var note = el('p', { className: 'note' });
+      /* Groups sent from 002 (G12) are shown as given, with no roster controls,
+         until the teacher chooses to make groups here instead. */
+      var unfixBtn = el('button', { type: 'button', text: 'Make groups from a roster instead' });
+      var fixedFoot = el('div', { className: 'w-foot' }, [unfixBtn]);
       ctx.body.appendChild(out);
       ctx.body.appendChild(emptyBox);
       ctx.body.appendChild(foot);
+      ctx.body.appendChild(fixedFoot);
       ctx.body.appendChild(note);
+
+      function showGroups(groups, label) {
+        out.textContent = '';
+        groups.forEach(function (gr, k) {
+          var ul = el('ul');
+          gr.forEach(function (nm) { ul.appendChild(el('li', { text: nm })); });
+          out.appendChild(el('div', { className: 'group' }, [el('h3', { text: label(k) }), ul]));
+        });
+      }
+      function showFixed() {
+        showGroups(d.fixed.map(function (g) { return g.members; }), function (k) { return Core.fixedLabel(d.fixed[k], k); });
+        out.hidden = false; emptyBox.hidden = true; foot.hidden = true; fixedFoot.hidden = false;
+        var people = d.fixed.reduce(function (a, g) { return a + g.members.length; }, 0);
+        note.textContent = d.fixed.length + ' groups, ' + people + ' names, sent from the Group Generator';
+        note.hidden = false;
+      }
+      unfixBtn.addEventListener('click', function () {
+        delete d.fixed; out.textContent = ''; ctx.save(); fillRosters();
+      });
 
       function names() { return window.Roster && d.roster ? Roster.getRoster(d.roster) : []; }
       function fillRosters() {
+        if (d.fixed) { showFixed(); return; }
+        fixedFoot.hidden = true;
         var list = window.Roster ? Roster.listRosters() : [];
         sel.textContent = '';
         list.forEach(function (r) { sel.appendChild(el('option', { value: r, text: r })); });
@@ -2355,13 +2383,9 @@
         note.hidden = !list.length;
       }
       function make() {
+        if (d.fixed) return;
         var groups = Core.makeGroups(names(), d.by, d.n);
-        out.textContent = '';
-        groups.forEach(function (gr, k) {
-          var ul = el('ul');
-          gr.forEach(function (nm) { ul.appendChild(el('li', { text: nm })); });
-          out.appendChild(el('div', { className: 'group' }, [el('h3', { text: 'Group ' + (k + 1) }), ul]));
-        });
+        showGroups(groups, function (k) { return 'Group ' + (k + 1); });
         note.textContent = groups.length + ' groups from ' + names().length + ' names';
       }
       sel.addEventListener('change', function () { d.roster = sel.value; out.textContent = ''; ctx.save(); fillRosters(); });
@@ -3431,6 +3455,32 @@
   renderBoard();
   collectMedia();
   checkBell();
+
+  /* ── groups sent from 002 (G12) ───────────────────────────────────── */
+  /* _shared/handoffs.js's 002 -> 087 entry opens this page at ?groups=. The
+     arrival is a new screen after the teacher's own, never over one; a link
+     that cannot be read, or holds more than a group display does, adds
+     nothing and says why. */
+  var SHARE_PARAM = 'groups';
+  if (window.Share) {
+    Share.receive({
+      param: SHARE_PARAM,
+      validate: function (p) { return !!p && typeof p === 'object' && !Array.isArray(p); },
+      onError: function (message) { showToast(message, false); },
+      onState: function (payload) {
+        if (state.screens.length >= Core.MAX_SCREENS) {
+          showToast('You already have ' + Core.MAX_SCREENS + ' screens, so the groups were not added. Delete one and open the link again.', false);
+          return false;
+        }
+        var r = Core.fromGroups(payload);
+        if (r.error) { showToast(r.error, false); return false; }
+        r.screen.name = uniqueName(r.screen.name);
+        state.screens.push(r.screen); state.current = r.screen.id; saveNow(); renderBoard();
+        showToast(['Added the “' + r.screen.name + '” screen with the groups and a scoreboard.'].concat(r.notes).join(' '), false);
+        return true;
+      }
+    });
+  }
 
   /* For the smoke suite: the saved state, read-only. */
   window.__classScreen = {

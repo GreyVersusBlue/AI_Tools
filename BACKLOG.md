@@ -9445,10 +9445,10 @@ work, and don't promote one without Devon saying so.
   single-timer view is the default and is pinned to the v276 page by a golden.
   Not done: the mirror, the ambient strip and the phone remote still show and
   drive the single timer only; there is no share link on this page; board timers
-  have no sound of their own (they ring the Alert Sound card's). Since G14 (v666,
+  have no sound of their own (they ring the Alert Sound card's). Since G14 (v670,
   AI-140) a board timer counts up past zero as "+M:SS" on its state line when the
   Display card's overtime is on (in memory only, not across a reload).
-- **Done (AI-140, G14, v666) — Sound design that survives a school laptop.** Eight
+- **Done (AI-140, G14, v670) — Sound design that survives a school laptop.** Eight
   synthesized tones (gong, marimba, ding, harp and alarm added to chime, bell and
   buzzer; oscillators only, no audio files shipped) and "My own sound file…": a
   file of up to 1 MB and 20 s kept in `gvb-media` (namespace `ct-sounds`, id
@@ -9511,10 +9511,14 @@ link and have the whole period paced for them.
   near the door", "needs a partner who can read the board", vision/hearing
   seating, height ordering, and a scored auto-assign that satisfies as many
   soft constraints as possible and *explains* which ones it had to break.
-- **Real room geometry.** Doors, windows, the teacher desk, lab benches,
+- **Done (Path 14 P4) — Real room geometry.** (Doors, windows, the teacher desk, benches, a projector and
+  obstacles are room marks in `Tools/seating-chart/seating-room.mjs`; the text below is the original request.)
+  Doors, windows, the teacher desk, lab benches,
   a projector wall, immovable obstacles — enough that the printed chart is a
-  map of the room rather than a grid of boxes. The Schedule Visualizer already
-  has a full tile-based floor editor; some of that machinery is reusable (P7).
+  map of the room rather than a grid of boxes.
+- **Done (AI-141, v666) — Rotate seats that keeps the rules.** One toolbar button after Auto-assign records today's
+  chart as "Before rotation" (once a day) and reseats everyone with no-repeat-seat and new-neighbours turned up for that
+  call only; pinned seats and Must rules hold. Left (optional, not built): a "move everyone one seat along" mode.
 - **Done (2026-08-10) — Sub-friendly export** — chart plus notes plus "these
   students should not / should sit together" as a single printable page.
   Currently one section at a time (see Status for why); not yet wired into
@@ -10781,10 +10785,10 @@ the bell.
   half of the row is the student-device feature below, out of scope.
   *(The new Paper Triage tab reads `np_rosters` for its own picker; the
   handout tab itself is untouched.)*
-- **Skipped — deferred, Round 4.** **Tag prompts by subject and by purpose** (recall, reflection, prediction,
-  self-assessment) so the bank is browsable rather than only shuffleable.
-- **Skipped — deferred, Round 4.** **Pin / favourite prompts** and a "don't show me this one again" control.
-- **Skipped — deferred, Round 4.** **Import a prompt list** from a paste (P13) instead of adding one at a time.
+- **Done (AI-142, v669) —** **Tag prompts by subject and by purpose**, **favourite prompts**, and **import a prompt list
+  from a paste**: purpose chips and a star on each My Prompt, Purpose and Favourites-only filters, a paste box with
+  `#purpose` suffixes, and yesterday's reteach count on the Prompt & Display tab (`HISTORY.md`, AI-142). Not built: a
+  "don't show me this one again" control.
 
 #### Major Features
 

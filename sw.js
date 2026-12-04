@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v666';
+const CACHE_VERSION = 'v670';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -342,6 +342,7 @@ const PRECACHE_URLS = [
   "Tools/escape-room-builder/lock.html",
   "Tools/escape-room-builder/monitor.html",
   "Tools/023-exit-ticket-generator.html",
+  "Tools/exit-ticket-generator/etg-bank.js",
   "Tools/exit-ticket-generator/etg-sequence.js",
   "Tools/059-experiment-design-planner.html",
   "Tools/043-field-trip-permission-slip.html",
@@ -444,6 +445,8 @@ const PRECACHE_URLS = [
   "Tools/punnett/pn-model.js",
   "Tools/104-cell-explorer.html",
   "Tools/cell-explorer/ce-data.js",
+  "Tools/106-chemical-equation-balancer.html",
+  "Tools/equation-balancer/eb-model.js",
   "Tools/105-characterization-organizer.html",
   "Tools/characterization-organizer/chz-traits.js",
   "Tools/characterization-organizer/chz-model.js",

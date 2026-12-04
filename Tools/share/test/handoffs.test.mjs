@@ -247,6 +247,17 @@ console.log('\nhandoffs — groups to lab roles, lab groups to a seating chart')
   ok(H.url(lab[0], lg).url.indexOf('/Tools/022-lab-group-role-randomizer.html?labgroups=') !== -1,
     '022\'s page and ?labgroups= come off the registry');
 
+  /* 002 -> 087 (G12): the same labels and names as 002 -> 022, nothing else. */
+  const cs = one('group-team-generator', 'class-screen');
+  eq(cs.length, 1, '002 -> 087 is declared once');
+  ok(cs[0].sheet !== false, 'and it is a row in 002\'s sheet');
+  eq(cs[0].label, 'Send to Class Screen', 'labelled Send to Class Screen');
+  const cg = cs[0].transform({ v: 1, title: 'Period 3', groups: [
+    { label: 'Red', members: ['Ada', '  ', 'Bram'] }, { label: 'Blue', members: [] }, { label: 'Green', members: ['Cleo'] }],
+    roster: 'must not travel', pairHistory: {} });
+  eq(cg, lg, 'it carries exactly what 002 -> 022 carries');
+  ok(H.url(cs[0], cg).url.indexOf('/Tools/087-class-screen.html?groups=') !== -1, '087\'s page and ?groups= come off the registry');
+
   /* 022 -> 005: a whole section, one pod per group, everyone seated. */
   const seat = one('lab-group-role-randomizer', 'seating-chart');
   eq(seat.length, 1, '022 -> 005 is declared once');

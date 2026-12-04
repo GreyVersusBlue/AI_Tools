@@ -345,8 +345,12 @@
       title: 'Class Screen',
       file: 'Tools/087-class-screen.html',
       category: 'classroom-mgmt',
+      share: { param: 'groups' },
       keys: [
-        { k: 'cls-screen:state' },
+        /* Teacher content (screens and widgets) that can hold student names a
+           teacher sent from 002: a group display's `fixed` groups. Not marked
+           student; the rollover strips only those names (G12, v668). */
+        { k: 'cls-screen:state', rollover: 'reduce' },
       ],
       reads: [
         'gvb-command-center:settings',
@@ -636,8 +640,10 @@
         { k: 'gvb-exit-ticket:sets' },
         { k: 'gvb-exit-ticket:settings' },
         { k: 'gvb-exit-ticket:tally', student: true },
-        /* { groupSize, students: [{ id, name, status }] } — names with a
-           got/almost/reteach mark beside each. */
+        /* { groupSize, students: [{ id, name, status }], savedOn?, dismissedOn? }
+           — names with a got/almost/reteach mark beside each; `savedOn` is the
+           local date a mark was last made and `dismissedOn` the date the
+           Prompt & Display tab's reteach-count reminder was dismissed (G19). */
         { k: 'gvb-exit-ticket:triage', student: true },
       ],
       prefixes: [
@@ -1826,6 +1832,17 @@
       /* Nothing (a sim writes no localStorage: SimKit.state). The cell, the
          labels, the selected part and the quiz order's seed travel in a ?sim=
          link or a file. No settings key: the quiz keeps no score. */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
+      slug: 'equation-balancer',
+      title: 'Chemical Equation Balancer',
+      file: 'Tools/106-chemical-equation-balancer.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The starter or
+         the typed equation, the coefficients and the hint toggle travel in a
+         ?sim= link or a file. No settings key. */
       keys: [],
       share: { param: 'sim' },
     },
