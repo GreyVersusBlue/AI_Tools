@@ -493,6 +493,7 @@
 
 <script src="number-talks-board/dot-images.js"></script>
 <script src="number-talks-board/sketch.js"></script>
+<script src="number-talks-board/nt-grade68.js"></script>
 <script>
 (function () {
   'use strict';
@@ -617,9 +618,21 @@
     ]
   };
 
+  /* The grade 6–8 strings (M09) live in number-talks-board/nt-grade68.js and
+     are appended after the nine above, never between them: stored history and
+     the strategy library name categories by key. A prompt there may carry
+     `answers`, parallel to `exprs`, for what the evaluator below cannot read. */
+  if (window.NtGrade68) {
+    window.NtGrade68.CATEGORIES.forEach(function (c) {
+      if (PROMPTS[c.key]) return;
+      CATEGORIES.push({ key: c.key, label: c.label });
+      PROMPTS[c.key] = window.NtGrade68.PROMPTS[c.key] || [];
+    });
+  }
+
   /* ---------- state ---------- */
   var settings = { category: 'all', mode: 'strings', dotCountMode: 'subitize', dotLayout: 'random', dotDuration: '2500', recordAnswers: true };
-  var current = null;     // { category, exprs, revealed, note }
+  var current = null;     // { category, exprs, revealed, note, answers? }
   var history = [];       // [{category, text}]  (in-memory only, session-only)
   var myBank = [];         // [{id, category, exprs, note}]  the teacher's own saved favorites — persists in localStorage
   var strategies = [];    // [{id, name, text}]  (in-memory only, session-only)
@@ -920,7 +933,7 @@
     var items = [];
     keys.forEach(function (key) {
       PROMPTS[key].forEach(function (entry) {
-        items.push({ category: key, exprs: entry.exprs, note: entry.note || '' });
+        items.push({ category: key, exprs: entry.exprs, note: entry.note || '', answers: entry.answers });
       });
     });
     return items;
@@ -936,7 +949,7 @@
     var candidates = items.filter(function (i) { return recent.indexOf(promptText(i.exprs)) === -1; });
     if (!candidates.length) candidates = items;
     var pick = candidates[Math.floor(Math.random() * candidates.length)];
-    setCurrent(pick.category, pick.exprs.slice(), pick.note);
+    setCurrent(pick.category, pick.exprs.slice(), pick.note, pick.answers);
   }
 
   function parseCustomLines() {
@@ -1011,8 +1024,9 @@
     if (removeBtn) removeFromBank(removeBtn.dataset.removeBank);
   });
 
-  function setCurrent(category, exprs, note) {
+  function setCurrent(category, exprs, note, answers) {
     current = { category: category, exprs: exprs, revealed: 1, note: note || '' };
+    if (Array.isArray(answers) && answers.length === exprs.length) current.answers = answers.slice();
 
     logStringUsed(category, exprs);
 
@@ -1143,15 +1157,26 @@
     }
   }
 
+  /* The answer for expression i of the current prompt: a typed answer from the
+     bank (a non-empty string in `answers`) wins, otherwise the evaluator's.
+     Returns { text, typed } or null. Custom prompts and "My bank" carry no
+     `answers`, so they behave exactly as before. */
+  function answerFor(i) {
+    var typed = current && current.answers ? current.answers[i] : null;
+    if (typeof typed === 'string' && typed.trim()) return { text: typed.trim(), typed: true };
+    var ans = computeAnswer(current.exprs[i]);
+    return ans === null ? null : { text: ans, typed: false };
+  }
+
   function renderAnswerKey() {
     if (!current) {
       els.answerKeyRow.style.display = 'none';
       answerKeyVisible = false;
       return;
     }
-    var parts = current.exprs.map(function (e) {
-      var ans = computeAnswer(e);
-      return ans === null ? null : (e + ' = ' + ans);
+    var parts = current.exprs.map(function (e, i) {
+      var ans = answerFor(i);
+      return ans === null ? null : (e + (ans.typed ? ' → ' : ' = ') + ans.text);
     }).filter(function (p) { return p !== null; });
     if (!parts.length) {
       els.answerKeyRow.style.display = 'none';
@@ -1677,14 +1702,15 @@
     }
     if (!current) return '<p class="rec-empty">No number string on the board.</p>';
     var rows = current.exprs.map(function (e, i) {
-      // computeAnswer() returns null for anything outside the arithmetic forms
-      // it can parse (word problems, "as a percent"). Print the expression
-      // anyway and just leave the answer off, rather than dropping the line.
-      var ans = withAnswers ? computeAnswer(e) : null;
+      // answerFor() returns null for anything outside the arithmetic forms
+      // computeAnswer() can parse (word problems, "as a percent") unless the
+      // bank typed an answer for it. Print the expression anyway and just
+      // leave the answer off, rather than dropping the line.
+      var ans = withAnswers ? answerFor(i) : null;
       return '<div class="rec-expr">' +
         (current.exprs.length > 1 ? '<span class="print-num">' + (i + 1) + '.</span>' : '') +
         escapeHtml(e) +
-        (ans === null ? '' : ' <span class="rec-answer">= ' + escapeHtml(String(ans)) + '</span>') +
+        (ans === null ? '' : ' <span class="rec-answer">' + (ans.typed ? '→ ' : '= ') + escapeHtml(String(ans.text)) + '</span>') +
         '</div>';
     }).join('');
     /* The teaching note is prose but it is not safe: several of them give the
