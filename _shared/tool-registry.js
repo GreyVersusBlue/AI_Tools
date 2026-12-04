@@ -370,6 +370,25 @@
       ],
     },
     {
+      slug: 'class-jobs-chart',
+      title: 'Class Jobs Chart',
+      file: 'Tools/097-class-jobs-chart.html',
+      category: 'classroom-mgmt',
+      /* One key per teacher: each class's students (names and this tool's own
+         ids), its jobs, its last 12 weeks and the rotation memory. Names are
+         student data, so the rollover deletes it with them. It reads the
+         roster and its sidecar (to follow a rename) and 006's "Absent today"
+         flags, and writes none of them. */
+      keys: [
+        { k: 'cjc_v1', student: true },
+      ],
+      reads: [
+        'crh_flags_v1',
+        'crh_students_v1',
+        'np_rosters',
+      ],
+    },
+    {
       slug: 'socratic-seminar-prep-organizer',
       title: 'Socratic Seminar Prep & Tracker',
       file: 'Tools/084-socratic-seminar-prep-organizer.html',
@@ -1752,6 +1771,19 @@
          step and the label settings travel in a ?sim= link or a file. */
       keys: [],
       share: { param: 'sim' },
+    },
+    {
+      slug: 'primary-secondary-sort',
+      title: 'Primary vs Secondary Source Sort',
+      file: 'Tools/094-primary-secondary-sort.html',
+      category: 'social-studies',
+      /* Settings only: the topic filter, whether the "it depends" cards are
+         in, and the shuffle number. The sources are a fixed file
+         (pss-bank.js) and the class's answers on the projector are never
+         stored. */
+      keys: [
+        { k: 'pss_settings_v1' },
+      ],
     },
     {
       slug: 'pe-tournament-station-rotation',

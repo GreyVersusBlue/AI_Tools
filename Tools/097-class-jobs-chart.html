@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Class Jobs Chart</title>
+<meta name="description" content="List your class jobs and how many students each needs, pick a class, and press New week: every job is filled, nobody repeats a job while another is open to them, students take turns sitting out when there are more students than jobs, and absent students are skipped. Print a landscape wall chart or job slips, or project it.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/097-class-jobs-chart.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/097-class-jobs-chart.html">
+<meta property="og:title" content="Class Jobs Chart — AsPerMyLessonPlan.com">
+<meta property="og:description" content="List your class jobs and how many students each needs, pick a class, and press New week: every job is filled, nobody repeats a job while another is open to them, students take turns sitting out when there are more students than jobs, and absent students are skipped. Print a landscape wall chart or job slips, or project it.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Class Jobs Chart — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="List your class jobs and how many students each needs, pick a class, and press New week: every job is filled, nobody repeats a job while another is open to them, students take turns sitting out when there are more students than jobs, and absent students are skipped. Print a landscape wall chart or job slips, or project it.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M6 6h20v20H6zM6 13h20M6 20h20M13 6v20' fill='none' stroke='%231f3550' stroke-width='2'/%3E%3C/svg%3E">
+<!-- 097 Class Jobs Chart (G27, AI-120, 2026-12-03).
+
+     The teacher lists class jobs (title, 1 to 4 slots, an optional note),
+     picks a class from the shared roster, and presses New week. The rules are
+     Tools/class-jobs-chart/cjc-core.js (pure): the slots become role names and
+     go to _shared/grouping.js's rotateRoles with method 'best', so nobody
+     repeats a job while another is open to them; when there are more students
+     than slots, idleFirst() sits out the ones whose last week off is longest
+     ago; absent students (StudentFlags' "Absent today", or ticked here) are
+     left out and named; when there are more slots than students, the slots
+     left over go round again, so every job is filled.
+
+     One key, cjc_v1 (through Store), student data: names stay on this
+     computer. No share link, no export. Every name reaches the page through
+     textContent; there is no markup sink in this file.
+
+     Prints go through the kit into #printArea (a direct child of <body>,
+     print-area.css alone on paper, pk-paper for a white sheet in either
+     theme): the wall chart on one landscape Letter page, and job slips, eight
+     to a portrait page. Each has a Preview button; Ctrl+P prints the wall
+     chart. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/roster.js"></script>
+<script src="../_shared/student-flags.js"></script>
+<script src="../_shared/grouping.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="class-jobs-chart/cjc-core.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+  .app-header .sub { color: var(--muted); font-size: .9rem; margin: 0; max-width: 52em; }
+  label { display: block; font-weight: 600; font-size: .84rem; margin-bottom: .3rem; }
+  .hint { color: var(--muted); font-size: .84rem; margin: .2rem 0 .6rem; }
+  select, input[type="text"], input[type="date"], textarea {
+    width: 100%; font-family: inherit; font-size: .92rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .42rem .55rem;
+  }
+  button {
+    font-family: inherit; font-size: .88rem; font-weight: 600; cursor: pointer;
+    border-radius: 6px; padding: .5rem .9rem; border: 1px solid var(--accent);
+    background: var(--accent); color: var(--accent-ink);
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); color: var(--ink); }
+  button.danger { background: var(--card); color: var(--err); border-color: var(--err); }
+  button.danger:hover { background: var(--err-bg); color: var(--err); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .toprow { display: flex; flex-wrap: wrap; gap: .8rem; align-items: flex-end; }
+  .toprow .grow { flex: 1 1 13rem; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .status-note { font-size: .88rem; color: var(--ink); min-height: 1.2em; margin: .5rem 0 0; }
+  .status-note.error { color: var(--err); }
+
+  .tabs { display: flex; gap: .3rem; margin: 0 0 -.1rem; flex-wrap: wrap; }
+  .tabs button[role="tab"] { background: var(--card-2); color: var(--ink); border-color: var(--line-strong); border-radius: 8px 8px 0 0; }
+  .tabs button[role="tab"][aria-selected="true"] { background: var(--card); border-bottom-color: var(--card); }
+
+  .job-row { display: grid; grid-template-columns: 2fr 7rem 3fr auto; gap: .5rem .7rem; align-items: end; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+  @media (max-width: 760px) { .job-row { grid-template-columns: 1fr 1fr; } }
+
+  .absent-list { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; border: 1px solid var(--line); border-radius: 8px; padding: .5rem .8rem; margin: 0 0 .8rem; }
+  .absent-list legend { font-weight: 600; font-size: .84rem; padding: 0 .3rem; }
+  .absent-list label { display: inline-flex; gap: .35rem; align-items: center; font-weight: 400; margin: 0; }
+
+  /* the chart on screen, and on the projector */
+  #chartStage { background: var(--card); border-radius: 8px; padding: .4rem 0; }
+  #chartStage h3 { margin: .2rem 0 .7rem; font-size: 1.35rem; }
+  .job-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .7rem; }
+  .job-card { border: 1px solid var(--line-strong); border-radius: 8px; padding: .6rem .8rem; background: var(--card); }
+  .job-card h4 { margin: 0 0 .4rem; font-size: 1.08rem; }
+  .job-card .note { color: var(--muted); font-size: .82rem; margin: .35rem 0 0; }
+  .names { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .names button { background: var(--card-2); color: var(--ink); border: 1px solid var(--line-strong); padding: .3rem .6rem; font-weight: 600; }
+  .names button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .names .open { color: var(--muted); font-style: italic; font-size: .88rem; }
+  .offrow { margin-top: .9rem; }
+  .offrow h4 { margin: 0 0 .4rem; font-size: 1rem; }
+  #chartStage.is-fullscreen { padding: 3vh 3vw; overflow: auto; }
+  #chartStage.is-fullscreen h3 { font-size: 3.2vw; }
+  #chartStage.is-fullscreen .job-grid { grid-template-columns: repeat(auto-fill, minmax(22vw, 1fr)); gap: 1.4vw; }
+  #chartStage.is-fullscreen .job-card h4 { font-size: 2.2vw; }
+  #chartStage.is-fullscreen .names button { font-size: 1.7vw; }
+  #chartStage.is-fullscreen .offrow h4 { font-size: 1.8vw; }
+
+  .table-wrap { overflow-x: auto; }
+  table.hist { border-collapse: collapse; font-size: .85rem; min-width: 100%; }
+  table.hist th, table.hist td { border: 1px solid var(--line); padding: .3rem .45rem; text-align: left; vertical-align: top; white-space: nowrap; }
+  table.hist thead th { background: var(--card-2); }
+  table.hist td.off { color: var(--muted); font-style: italic; }
+
+  /* ---- the printed sheets (on paper, or in the preview) ---- */
+  .cjc-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .cjc-sheet h3 { font-size: 26pt; margin: 0; }
+  .cjc-sheet .cjc-sub { font-size: 13pt; margin: 2pt 0 10pt; }
+  .cjc-grid { display: grid; grid-template-columns: repeat(var(--cjc-cols, 3), 1fr); gap: 8pt; }
+  .cjc-job { border: 1.5pt solid #000; border-radius: 6pt; padding: 6pt 8pt; break-inside: avoid; min-height: .9in; }
+  .cjc-job .t { font-size: 20pt; font-weight: 700; margin: 0 0 3pt; }
+  .cjc-job .n { font-size: 16pt; margin: 0; }
+  .cjc-job .o { font-size: 10pt; font-style: italic; margin: 3pt 0 0; }
+  .cjc-off { font-size: 13pt; margin: 10pt 0 0; }
+  .cjc-sheet.dense h3 { font-size: 20pt; }
+  .cjc-sheet.dense .cjc-job { min-height: 0; padding: 4pt 6pt; }
+  .cjc-sheet.dense .cjc-job .t { font-size: 13pt; }
+  .cjc-sheet.dense .cjc-job .n { font-size: 11pt; }
+  .cjc-sheet.dense .cjc-job .o { font-size: 8pt; }
+  .cjc-sheet.tight h3 { font-size: 16pt; }
+  .cjc-sheet.tight .cjc-sub { font-size: 10pt; margin-bottom: 5pt; }
+  .cjc-sheet.tight .cjc-grid { gap: 4pt; }
+  .cjc-sheet.tight .cjc-job { min-height: 0; padding: 3pt 5pt; border-width: 1pt; }
+  .cjc-sheet.tight .cjc-job .t { font-size: 10.5pt; margin-bottom: 1pt; }
+  .cjc-sheet.tight .cjc-job .n { font-size: 9pt; }
+  .cjc-sheet.tight .cjc-job .o { font-size: 7pt; margin-top: 1pt; }
+  .cjc-sheet.tight .cjc-off { font-size: 9pt; margin-top: 5pt; }
+  .cjc-slip { font-family: Arial, Helvetica, sans-serif; color: #000; border: 1pt dashed #000; padding: 10pt 12pt; }
+  .cjc-slip .h { font-size: 11pt; text-transform: uppercase; letter-spacing: .05em; margin: 0; }
+  .cjc-slip .who { font-size: 18pt; font-weight: 700; margin: 4pt 0; }
+  .cjc-slip .job { font-size: 16pt; margin: 0; }
+  .cjc-slip .wk { font-size: 10pt; margin: 4pt 0 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Class Jobs Chart</h1>
+      <p class="sub">List your class jobs, pick a class and press New week. Every job is filled, nobody repeats a job while another is open to them, students take turns sitting out when there are more students than jobs, and absent students are skipped. Names stay on this computer.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toprow">
+      <div class="grow">
+        <label for="classPick">Class</label>
+        <select id="classPick"></select>
+      </div>
+      <div class="grow">
+        <label for="rosterPick">Add a class (from a saved roster, or type names)</label>
+        <select id="rosterPick"></select>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="resyncBtn">Update names from the roster</button>
+        <button type="button" class="danger" id="removeClassBtn">Remove this class</button>
+      </div>
+    </div>
+    <div id="manualBox" hidden>
+      <div class="toprow" style="margin-top:.7rem">
+        <div class="grow">
+          <label for="manualName">Class name</label>
+          <input type="text" id="manualName" placeholder="Period 3">
+        </div>
+      </div>
+      <label for="manualNames" style="margin-top:.6rem">Student names, one per line</label>
+      <textarea id="manualNames" rows="5"></textarea>
+      <div class="btnrow" style="margin-top:.5rem"><button type="button" id="manualUseBtn">Use these names</button></div>
+    </div>
+    <p class="status-note" id="note" role="status" aria-live="polite"></p>
+  </div>
+
+  <div id="main" hidden>
+    <div class="tabs" role="tablist" aria-label="Class jobs">
+      <button type="button" role="tab" id="tab-chart" aria-controls="panel-chart" aria-selected="true">Chart</button>
+      <button type="button" role="tab" id="tab-jobs" aria-controls="panel-jobs" aria-selected="false">Jobs</button>
+      <button type="button" role="tab" id="tab-history" aria-controls="panel-history" aria-selected="false">History</button>
+    </div>
+
+    <div class="card" role="tabpanel" id="panel-jobs" aria-labelledby="tab-jobs" hidden>
+      <h2>Jobs</h2>
+      <p class="hint" id="slotHint"></p>
+      <div id="jobList"></div>
+      <div class="btnrow" style="margin-top:.7rem">
+        <button type="button" class="secondary" id="addJobBtn">Add a job</button>
+        <button type="button" class="secondary" id="defaultsBtn">Add the usual jobs</button>
+      </div>
+    </div>
+
+    <div class="card" role="tabpanel" id="panel-chart" aria-labelledby="tab-chart">
+      <h2>Jobs chart</h2>
+      <div class="toprow">
+        <div style="flex:0 1 13rem">
+          <label for="weekDate">Week of</label>
+          <input type="date" id="weekDate">
+        </div>
+        <div class="btnrow">
+          <button type="button" id="newWeekBtn">New week</button>
+          <button type="button" class="secondary" id="undoBtn" disabled>Undo</button>
+        </div>
+      </div>
+      <fieldset class="absent-list" id="absentBox" style="margin-top:.8rem">
+        <legend>Leave out of the next draw (absent)</legend>
+      </fieldset>
+      <p class="status-note" id="report" aria-live="polite"></p>
+      <div id="chartStage">
+        <h3 id="chartTitle"></h3>
+        <p class="hint" id="swapHint" hidden>To swap two students, tap one name and then the other.</p>
+        <div class="job-grid" id="jobGrid"></div>
+        <div class="offrow" id="offRow" hidden>
+          <h4>This week off</h4>
+          <div class="names" id="offNames"></div>
+        </div>
+      </div>
+      <div class="btnrow" style="margin-top:1rem">
+        <button type="button" class="secondary" id="projectBtn">Project chart</button>
+        <button type="button" class="secondary" id="previewChartBtn">Preview wall chart</button>
+        <button type="button" id="printChartBtn">Print wall chart</button>
+        <button type="button" class="secondary" id="previewSlipsBtn">Preview job slips</button>
+        <button type="button" class="secondary" id="printSlipsBtn">Print job slips</button>
+      </div>
+    </div>
+
+    <div class="card" role="tabpanel" id="panel-history" aria-labelledby="tab-history" hidden>
+      <h2>History</h2>
+      <p class="hint">The last 12 weeks, newest first. “Off” is a week sitting out; “Away” is a week marked absent.</p>
+      <div class="table-wrap" id="histWrap"></div>
+    </div>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORE_KEY = 'cjc_v1';
+  var C = CjcCore;
+  var els = {};
+  ['classPick', 'rosterPick', 'resyncBtn', 'removeClassBtn', 'manualBox', 'manualName', 'manualNames', 'manualUseBtn', 'note',
+   'main', 'tab-jobs', 'tab-chart', 'tab-history', 'panel-jobs', 'panel-chart', 'panel-history', 'slotHint', 'jobList', 'addJobBtn',
+   'defaultsBtn', 'weekDate', 'newWeekBtn', 'undoBtn', 'absentBox', 'report', 'chartStage', 'chartTitle', 'swapHint', 'jobGrid',
+   'offRow', 'offNames', 'projectBtn', 'previewChartBtn', 'printChartBtn', 'previewSlipsBtn', 'printSlipsBtn', 'histWrap', 'printArea'
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+  function setNote(text, isError) {
+    els.note.textContent = text || '';
+    els.note.className = 'status-note' + (isError ? ' error' : '');
+  }
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  var jobSeq = 0;
+  function mintJob() { return 'j' + Date.now().toString(36) + (jobSeq++).toString(36); }
+  function mintStudent() { return Roster.newId(); }
+
+  /* ---------- storage ---------- */
+  var doc = C.normalize(Store.get(STORE_KEY, { 'default': null }));
+  var writing = false;
+  function save() { writing = true; try { Store.set(STORE_KEY, doc); } finally { writing = false; } }
+  function cls() { return doc.current ? doc.classes[doc.current] : null; }
+  function putClass(c) { doc.classes[doc.current] = c; save(); }
+
+  /* one-step undo, this visit only: the class as it was before the last draw or swap */
+  var undoState = null;
+  function remember() { undoState = { name: doc.current, cls: JSON.parse(JSON.stringify(cls())) }; els.undoBtn.disabled = false; }
+  function forget() { undoState = null; els.undoBtn.disabled = true; }
+
+  /* ---------- classes ---------- */
+  function refreshClassPick() {
+    els.classPick.textContent = '';
+    var names = Object.keys(doc.classes);
+    if (!names.length) els.classPick.appendChild(new Option('No classes yet: add one from a roster or type names', ''));
+    names.forEach(function (n) { var o = new Option(n, n); o.selected = n === doc.current; els.classPick.appendChild(o); });
+    els.classPick.disabled = !names.length;
+    els.main.hidden = !cls();
+    els.removeClassBtn.disabled = !cls();
+    els.resyncBtn.hidden = !(cls() && cls().rosterName);
+  }
+
+  function rosterStudents(rosterName) {
+    var recs = Roster.getStudents(rosterName) || [];
+    if (recs.length) return recs.map(function (r) { return { name: r.name, id: r.id || null }; });
+    return (Roster.getRoster(rosterName) || []).map(function (n) { return { name: n, id: null }; });
+  }
+
+  /* A class loaded from a roster follows that roster: opening it brings the names up to date (a rename made in Class Roster Hub keeps the student). */
+  function syncFromRoster(quiet) {
+    var c = cls();
+    if (!c || !c.rosterName) return;
+    var list = rosterStudents(c.rosterName);
+    if (!list.length) { if (!quiet) setNote('The roster "' + c.rosterName + '" is empty or gone; the names saved here are kept.', true); return; }
+    var before = JSON.stringify(c.students);
+    var next = C.syncStudents(c, list, mintStudent);
+    if (JSON.stringify(next.students) !== before) { putClass(next); if (!quiet) setNote('Names updated from "' + c.rosterName + '".'); }
+    else if (!quiet) setNote('The names already match "' + c.rosterName + '".');
+  }
+
+  function openClass(name, fromRoster, students) {
+    if (!doc.classes[name]) {
+      var c = C.blankClass(fromRoster ? name : '');
+      c.jobs = C.defaultJobs(mintJob);
+      doc.classes[name] = c;
+    }
+    doc.current = name;
+    if (students) doc.classes[name] = C.syncStudents(doc.classes[name], students, mintStudent);
+    save();
+    forget();
+    if (fromRoster) syncFromRoster(true);
+    refreshAll();
+  }
+
+  var rosterPicker = Roster.mountRosterPicker(els.rosterPick, {
+    includeManualOption: true,
+    placeholder: 'Pick a roster…',
+    emptyLabel: 'No saved rosters (type names instead)',
+    onChange: function (name) {
+      if (els.rosterPick.value && !name) { els.manualBox.hidden = false; els.manualName.focus(); return; }
+      els.manualBox.hidden = true;
+      if (!name) return;
+      openClass(name, true);
+      setNote('Class "' + name + '" ready: ' + plural(C.present(cls()).length, 'student') + '.');
+      els.rosterPick.value = '';
+    }
+  });
+  els.manualUseBtn.addEventListener('click', function () {
+    var name = els.manualName.value.replace(/\s+/g, ' ').trim();
+    var names = Roster.parseNames(els.manualNames.value).names;
+    if (!name) { setNote('Give the class a name first.', true); els.manualName.focus(); return; }
+    if (!names.length) { setNote('Type at least one name.', true); els.manualNames.focus(); return; }
+    var c = doc.classes[name];
+    if (c && c.rosterName) { setNote('"' + name + '" is a class loaded from a roster; pick another name.', true); return; }
+    openClass(name, false, names.map(function (n) { return { name: n, id: null }; }));
+    els.manualBox.hidden = true; els.rosterPick.value = ''; els.manualNames.value = ''; els.manualName.value = '';
+    setNote('Class "' + name + '" ready: ' + plural(C.present(cls()).length, 'student') + '.');
+  });
+
+  els.classPick.addEventListener('change', function () {
+    if (!doc.classes[els.classPick.value]) return;
+    doc.current = els.classPick.value; save(); forget(); syncFromRoster(true); setNote(''); refreshAll();
+  });
+  els.resyncBtn.addEventListener('click', function () { syncFromRoster(false); refreshAll(); });
+  els.removeClassBtn.addEventListener('click', function () {
+    if (!cls() || !window.confirm('Remove the class "' + doc.current + '" with its jobs and its history? The roster itself is not touched.')) return;
+    delete doc.classes[doc.current];
+    doc.current = Object.keys(doc.classes)[0] || '';
+    save(); forget(); refreshAll();
+  });
+
+  /* ---------- tabs ---------- */
+  var TABS = ['chart', 'jobs', 'history'];
+  function showTab(t) {
+    TABS.forEach(function (x) {
+      els['tab-' + x].setAttribute('aria-selected', String(x === t));
+      els['tab-' + x].tabIndex = x === t ? 0 : -1;
+      els['panel-' + x].hidden = x !== t;
+    });
+  }
+  TABS.forEach(function (t, i) {
+    var b = els['tab-' + t];
+    b.addEventListener('click', function () { showTab(t); });
+    b.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      var n = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
+      showTab(n); els['tab-' + n].focus(); e.preventDefault();
+    });
+  });
+
+  /* ---------- jobs ---------- */
+  function slotHint() {
+    var c = cls();
+    var slots = C.expandRoles(c.jobs).length, n = C.present(c).length;
+    var t = c.jobs.length + (c.jobs.length === 1 ? ' job, ' : ' jobs, ') + slots + (slots === 1 ? ' slot' : ' slots') + ' for ' + n + (n === 1 ? ' student' : ' students') + '. ';
+    if (!slots) t += 'Add a job to draw a week.';
+    else if (n > slots) t += (n - slots) + (n - slots === 1 ? ' student sits' : ' students sit') + ' out each week, in turn.';
+    else if (n < slots) t += 'Some students get more than one job each week, so every job is filled.';
+    else t += 'Everyone has exactly one job.';
+    els.slotHint.textContent = t;
+  }
+
+  function changeJobs(mutate) {
+    var c = cls();
+    var jobs = c.jobs.map(function (j) { return Object.assign({}, j); });
+    mutate(jobs);
+    var used = {};
+    c.jobs = C.uniqueTitles(jobs.map(function (j) { return C.cleanJob(j, used); }).filter(Boolean)).slice(0, C.MAX_JOBS);
+    putClass(c);
+  }
+
+  function renderJobs() {
+    var c = cls();
+    els.jobList.textContent = '';
+    c.jobs.forEach(function (j, i) {
+      var row = el('div', 'job-row');
+      var tw = el('div');
+      var tl = el('label', '', 'Job'); tl.htmlFor = 'job-t-' + i;
+      var ti = el('input'); ti.type = 'text'; ti.id = 'job-t-' + i; ti.value = j.title; ti.maxLength = 60;
+      ti.addEventListener('change', function () {
+        var v = ti.value.replace(/\s+/g, ' ').trim();
+        if (!v) { ti.value = j.title; setNote('A job needs a name; use Remove to take it off.', true); return; }
+        changeJobs(function (jobs) { jobs[i].title = v; }); renderJobs(); renderChart();
+      });
+      tw.appendChild(tl); tw.appendChild(ti); row.appendChild(tw);
+      var sw = el('div');
+      var sl = el('label', '', 'Students'); sl.htmlFor = 'job-s-' + i;
+      var ss = el('select'); ss.id = 'job-s-' + i;
+      for (var n = 1; n <= C.MAX_SLOTS; n++) { var o = new Option(String(n), String(n)); o.selected = n === j.slots; ss.appendChild(o); }
+      ss.addEventListener('change', function () { changeJobs(function (jobs) { jobs[i].slots = +ss.value; }); slotHint(); });
+      sw.appendChild(sl); sw.appendChild(ss); row.appendChild(sw);
+      var nw = el('div');
+      var nl = el('label', '', 'Note (optional, prints under the job)'); nl.htmlFor = 'job-n-' + i;
+      var ni = el('input'); ni.type = 'text'; ni.id = 'job-n-' + i; ni.value = j.note; ni.maxLength = 120;
+      ni.addEventListener('change', function () { changeJobs(function (jobs) { jobs[i].note = ni.value; }); renderChart(); });
+      nw.appendChild(nl); nw.appendChild(ni); row.appendChild(nw);
+      var rm = el('button', 'danger', 'Remove'); rm.type = 'button';
+      rm.setAttribute('aria-label', 'Remove ' + j.title);
+      rm.addEventListener('click', function () { changeJobs(function (jobs) { jobs.splice(i, 1); }); renderJobs(); renderChart(); });
+      row.appendChild(rm);
+      els.jobList.appendChild(row);
+    });
+    if (!c.jobs.length) els.jobList.appendChild(el('p', 'hint', 'No jobs yet. Add one, or add the usual jobs.'));
+    els.addJobBtn.disabled = c.jobs.length >= C.MAX_JOBS;
+    slotHint();
+  }
+  els.addJobBtn.addEventListener('click', function () {
+    var n = 1;
+    while (cls().jobs.some(function (j) { return j.title.toLowerCase() === ('new job ' + n); })) n++;
+    changeJobs(function (jobs) { jobs.push({ id: mintJob(), title: 'New job ' + n, slots: 1, note: '' }); });
+    renderJobs();
+    var inp = document.getElementById('job-t-' + (cls().jobs.length - 1));
+    if (inp) { inp.focus(); inp.select(); }
+  });
+  els.defaultsBtn.addEventListener('click', function () {
+    var have = {};
+    cls().jobs.forEach(function (j) { have[j.title.toLowerCase()] = true; });
+    var add = C.defaultJobs(mintJob).filter(function (j) { return !have[j.title.toLowerCase()]; });
+    if (!add.length) { setNote('The usual jobs are already on the list.'); return; }
+    changeJobs(function (jobs) { add.forEach(function (j) { jobs.push(j); }); });
+    renderJobs(); setNote('Added ' + add.map(function (j) { return j.title; }).join(', ') + '.');
+  });
+
+  /* ---------- the draw ---------- */
+  var flagged = {};     // student id -> true, the boxes ticked for the next draw
+  function flagsToday() {
+    var out = {};
+    var fd;
+    try { fd = StudentFlags.read(window.localStorage); } catch (e) { return out; }
+    C.present(cls()).forEach(function (s) { if (s.rid && StudentFlags.get(fd, s.rid).absent) out[s.id] = true; });
+    return out;
+  }
+  function renderAbsent() {
+    var box = els.absentBox;
+    while (box.childNodes.length > 1) box.removeChild(box.lastChild);
+    var people = C.present(cls());
+    var fromFlags = flagsToday();
+    people.forEach(function (s, i) {
+      if (fromFlags[s.id]) flagged[s.id] = true;
+      var lab = el('label');
+      var cb = el('input'); cb.type = 'checkbox'; cb.id = 'abs-' + i; cb.checked = !!flagged[s.id];
+      cb.addEventListener('change', function () { if (cb.checked) flagged[s.id] = true; else delete flagged[s.id]; });
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(s.name + (fromFlags[s.id] ? ' (absent today in Class Roster Hub)' : '')));
+      box.appendChild(lab);
+    });
+    if (!people.length) box.appendChild(el('span', 'hint', 'No students in this class.'));
+  }
+
+  function names(ids) { return ids.map(function (id) { return C.nameOf(cls(), id); }).join(', '); }
+
+  els.newWeekBtn.addEventListener('click', function () {
+    var c = cls();
+    var absent = Object.keys(flagged).filter(function (id) { return C.present(c).some(function (s) { return s.id === id; }); });
+    var rng = Grouping.rng(Grouping.newSeed());
+    var r = C.newWeek(c, els.weekDate.value, rng, { absent: absent });
+    var err = r.report.error;
+    if (err) {
+      setReport(err === 'jobs' ? 'Add a job first (Jobs tab).'
+        : err === 'nobody' ? 'Everyone is marked absent: untick someone first.'
+        : err === 'order' ? 'The week of ' + C.longDate(r.report.after) + ' is already drawn. Pick a later week.'
+        : 'Pick the week first.', true);
+      return;
+    }
+    remember();
+    putClass(r.cls);
+    flagged = {};
+    var bits = ['Drew the week of ' + C.longDate(r.week.monday) + '.'];
+    if (r.report.absent.length) bits.push('Absent, left out: ' + names(r.report.absent) + '.');
+    if (r.report.idle.length) bits.push('Week off in turn: ' + names(r.report.idle) + '.');
+    if (r.report.doubled.length) bits.push('More than one job this week (more slots than students): ' + names(r.report.doubled) + '.');
+    if (r.report.repeats.length) bits.push('Same job as last week, as no other was open: ' + names(r.report.repeats) + '.');
+    setReport(bits.join(' '));
+    renderAll();
+  });
+  els.undoBtn.addEventListener('click', function () {
+    if (!undoState) return;
+    doc.current = undoState.name;
+    doc.classes[undoState.name] = C.normalizeClass(undoState.cls);
+    save(); forget(); setReport('Undone.'); selected = null; refreshAll();
+  });
+  function setReport(text, isError) {
+    els.report.textContent = text || '';
+    els.report.className = 'status-note' + (isError ? ' error' : '');
+  }
+
+  /* ---------- the chart, and swapping two students ---------- */
+  var selected = null;   // { job, id }
+  function nameButton(place) {
+    var b = el('button', '', C.nameOf(cls(), place.id)); b.type = 'button';
+    b.setAttribute('aria-pressed', String(!!(selected && selected.id === place.id && selected.job === place.job)));
+    b.addEventListener('click', function () { pick(place); });
+    return b;
+  }
+  function pick(place) {
+    if (!selected) { selected = place; setReport('Now tap the student to swap with ' + C.nameOf(cls(), place.id) + '.'); renderChart(); return; }
+    if (selected.id === place.id && selected.job === place.job) { selected = null; setReport(''); renderChart(); return; }
+    var next = C.swap(cls(), selected, place);
+    var a = C.nameOf(cls(), selected.id), b = C.nameOf(cls(), place.id);
+    selected = null;
+    if (!next) { setReport('Those two cannot swap: one of them would hold the same job twice.', true); renderChart(); return; }
+    remember();
+    putClass(next);
+    setReport('Swapped ' + a + ' and ' + b + '.');
+    renderChart(); renderHistory();
+  }
+
+  function renderChart() {
+    var c = cls(), w = c.weeks[0];
+    els.weekDate.value = C.nextMonday(c, today()) || '';
+    els.jobGrid.textContent = '';
+    els.offNames.textContent = '';
+    els.swapHint.hidden = !w;
+    if (!w) {
+      els.chartTitle.textContent = 'No week drawn yet';
+      els.jobGrid.appendChild(el('p', 'hint', c.jobs.length ? 'Press New week to hand out the jobs.' : 'Add your jobs on the Jobs tab, then press New week.'));
+      els.offRow.hidden = true;
+      return;
+    }
+    els.chartTitle.textContent = 'Class Jobs, week of ' + C.longDate(w.monday);
+    c.jobs.forEach(function (j) {
+      var card = el('div', 'job-card');
+      card.appendChild(el('h4', '', j.title));
+      var ns = el('div', 'names');
+      var ids = w.assign[j.id] || [];
+      ids.forEach(function (id) { ns.appendChild(nameButton({ job: j.id, id: id })); });
+      if (!ids.length) ns.appendChild(el('span', 'open', 'Nobody yet: this job was added after the week was drawn. It is filled from the next draw.'));
+      card.appendChild(ns);
+      if (j.note) card.appendChild(el('p', 'note', j.note));
+      els.jobGrid.appendChild(card);
+    });
+    els.offRow.hidden = !w.idle.length;
+    w.idle.forEach(function (id) { els.offNames.appendChild(nameButton({ job: null, id: id })); });
+  }
+
+  /* ---------- history ---------- */
+  function renderHistory() {
+    var c = cls();
+    els.histWrap.textContent = '';
+    if (!c.weeks.length) { els.histWrap.appendChild(el('p', 'hint', 'No weeks drawn yet.')); return; }
+    var t = el('table', 'hist');
+    var cap = el('caption', 'hint', 'Each student’s jobs, week by week'); cap.style.textAlign = 'left';
+    t.appendChild(cap);
+    var hr = el('tr');
+    var th0 = el('th', '', 'Student'); th0.scope = 'col'; hr.appendChild(th0);
+    c.weeks.forEach(function (w) { var th = el('th', '', w.monday.slice(5).replace('-', '/')); th.scope = 'col'; th.title = 'Week of ' + C.longDate(w.monday); hr.appendChild(th); });
+    var thead = el('thead'); thead.appendChild(hr); t.appendChild(thead);
+    var tb = el('tbody');
+    c.students.forEach(function (s) {
+      var tr = el('tr');
+      var th = el('th', '', s.name + (s.gone ? ' (left the roster)' : '')); th.scope = 'row'; tr.appendChild(th);
+      C.jobsOf(c, s.id).forEach(function (x) {
+        var txt = x.jobs.length ? x.jobs.join(' + ') : x.off === 'idle' ? 'Off' : x.off === 'absent' ? 'Away' : '';
+        tr.appendChild(el('td', x.jobs.length ? '' : 'off', txt));
+      });
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    els.histWrap.appendChild(t);
+  }
+
+  function renderAll() { renderJobs(); renderAbsent(); renderChart(); renderHistory(); }
+  function refreshAll() { refreshClassPick(); if (cls()) renderAll(); }
+
+  /* ---------- projector ---------- */
+  Stage.mount(els.chartStage, {
+    button: els.projectBtn,
+    hud: [],
+    labels: { enter: 'Project chart', exit: 'Exit projector' },
+    hotkeys: {},
+    enabled: function () { return !!cls() && !els['panel-chart'].hidden; }
+  });
+
+  /* ---------- printing ---------- */
+  var built = false;
+  function wallSheet() {
+    var c = cls(), w = c.weeks[0];
+    var box = el('div', 'cjc-sheet');
+    box.appendChild(el('h3', '', 'Class Jobs'));
+    box.appendChild(el('p', 'cjc-sub', (w ? 'Week of ' + C.longDate(w.monday) : 'Week of ______________') + ' · ' + doc.current));
+    var grid = el('div', 'cjc-grid');
+    var n = c.jobs.length;
+    grid.style.setProperty('--cjc-cols', String(n <= 4 ? 2 : n <= 9 ? 3 : n <= 16 ? 4 : 5));
+    c.jobs.forEach(function (j) {
+      var card = el('div', 'cjc-job');
+      card.appendChild(el('p', 't', j.title));
+      var ids = w ? (w.assign[j.id] || []) : [];
+      card.appendChild(el('p', 'n', ids.length ? names(ids) : ' '));
+      if (j.note) card.appendChild(el('p', 'o', j.note));
+      grid.appendChild(card);
+    });
+    box.appendChild(grid);
+    if (w && w.idle.length) box.appendChild(el('p', 'cjc-off', 'This week off: ' + names(w.idle)));
+    return fit(box);
+  }
+  /* One landscape page, whatever the class: the sheet is measured at the printable size of landscape Letter
+     with 0.4in margins (10.2 by 7.7 in) and steps down to smaller type until it fits. Type is in pt, so the
+     screen measures what paper gets. */
+  function fit(box) {
+    var probe = el('div');
+    probe.style.cssText = 'position:absolute;left:-20000px;top:0;width:10.2in;visibility:hidden';
+    document.body.appendChild(probe);
+    probe.appendChild(box);
+    var max = 7.5 * 96;
+    ['', 'dense', 'tight'].some(function (lv) {
+      box.classList.remove('dense', 'tight');
+      if (lv) box.classList.add(lv);
+      return box.offsetHeight <= max;
+    });
+    document.body.removeChild(probe);
+    return box;
+  }
+  function buildChart() {
+    if (!cls() || !cls().jobs.length) { setReport('Add a job first (Jobs tab).', true); return false; }
+    built = true;
+    PrintKit.setPage({ paper: 'letter', orientation: 'landscape', margin: '0.4in' });
+    PrintKit.renderSet(els.printArea, wallSheet, { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
+    return true;
+  }
+  function buildSlips() {
+    var c = cls(), w = c && c.weeks[0];
+    if (!w) { setReport('Draw a week first: the slips are this week’s jobs.', true); return false; }
+    built = true;
+    var titles = {};
+    c.jobs.forEach(function (j) { titles[j.id] = j.title; });
+    var items = [];
+    c.students.forEach(function (s) {
+      var jobs = Object.keys(w.assign).filter(function (j) { return w.assign[j].indexOf(s.id) > -1 && titles[j]; }).map(function (j) { return titles[j]; });
+      if (jobs.length) items.push({ name: s.name, jobs: jobs });
+    });
+    PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+    PrintKit.renderCards(els.printArea, items, '2x4', function (it) {
+      var card = el('div', 'cjc-slip');
+      card.appendChild(el('p', 'h', 'My job this week'));
+      card.appendChild(el('p', 'who', it.name));
+      card.appendChild(el('p', 'job', it.jobs.join(' and ')));
+      card.appendChild(el('p', 'wk', 'Week of ' + C.longDate(w.monday)));
+      return card;
+    });
+    return true;
+  }
+  function wirePreview(previewBtn, build, printBtn) {
+    printBtn.addEventListener('click', function () { if (build()) window.print(); });
+    previewBtn.addEventListener('click', function () {
+      if (build()) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); } });
+    });
+  }
+  wirePreview(els.previewChartBtn, buildChart, els.printChartBtn);
+  wirePreview(els.previewSlipsBtn, buildSlips, els.printSlipsBtn);
+  window.addEventListener('beforeprint', function () { if (!built && cls() && cls().jobs.length) buildChart(); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  Store.onChange(STORE_KEY, function () {
+    /* another tab saved: take its copy (this tab's own writes are ignored) */
+    if (writing) return;
+    doc = C.normalize(Store.get(STORE_KEY, { 'default': null }));
+    forget(); selected = null; refreshAll();
+  });
+
+  if (cls()) syncFromRoster(true);
+  refreshAll();
+  void rosterPicker;
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>
