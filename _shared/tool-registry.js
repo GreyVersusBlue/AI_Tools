@@ -1067,6 +1067,29 @@
       ],
     },
     {
+      slug: 'percent-bar-grid',
+      title: 'Percent Bar & Grid',
+      file: 'Tools/100-percent-bar-grid.html',
+      category: 'math',
+      /* The tab, the numbers in the boxes (cents and tenths of a percent)
+         and the two ticks; no student data. */
+      keys: [
+        { k: 'pbg:settings' },
+      ],
+    },
+    {
+      slug: 'factor-trees-charts',
+      title: 'Factor Trees & Number Charts',
+      file: 'Tools/101-factor-trees-charts.html',
+      category: 'math',
+      /* The tab, the numbers typed and the chart choices (size, multiples
+         highlight), nothing else: no student data, and the sieve's step,
+         a built tree and the highlighted row are never stored. */
+      keys: [
+        { k: 'numkit:settings' },
+      ],
+    },
+    {
       slug: 'vocab-flashcard-generator',
       title: 'Vocabulary Flashcard & Word Wall Generator',
       file: 'Tools/040-vocab-flashcard-generator.html',

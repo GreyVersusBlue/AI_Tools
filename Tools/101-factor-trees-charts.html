@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Factor Trees &amp; Number Charts</title>
+<meta name="description" content="Four number tools for the projector: a factor tree you show whole or build split by split, GCF and LCM from two numbers factored side by side, a hundreds chart with a step-by-step Sieve of Eratosthenes and skip-count highlights, and a multiplication chart with highlighted rows and hidden products. Each tab prints.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/101-factor-trees-charts.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/101-factor-trees-charts.html">
+<meta property="og:title" content="Factor Trees &amp; Number Charts — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Four number tools for the projector: a factor tree you show whole or build split by split, GCF and LCM from two numbers factored side by side, a hundreds chart with a step-by-step Sieve of Eratosthenes and skip-count highlights, and a multiplication chart with highlighted rows and hidden products. Each tab prints.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Factor Trees &amp; Number Charts — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Four number tools for the projector: a factor tree you show whole or build split by split, GCF and LCM from two numbers factored side by side, a hundreds chart with a step-by-step Sieve of Eratosthenes and skip-count highlights, and a multiplication chart with highlighted rows and hidden products. Each tab prints.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M16 7L9 16M16 7l7 9M9 16l-4 8M9 16l4 8' fill='none' stroke='%231f3550' stroke-width='2'/%3E%3Ccircle cx='16' cy='6' r='3' fill='%231f3550'/%3E%3C/svg%3E">
+<!-- 101 Factor Trees & Number Charts (M25, AI-124, 2026-12-03).
+
+     Four tabs for the projector, each of which prints:
+     - Factor Tree: a number from 2 to 10,000, shown whole (the smallest prime split off each time) or built
+       by the class (choose a composite, then one of its divisor pairs; only true pairs are offered). Primes
+       are circled with a double ring and bold, never by colour alone, and the line under the tree reads
+       "84 = 2² × 3 × 7". The splits are also written out as text.
+     - GCF & LCM: two numbers factored in lined-up columns, the shared primes marked "shared", the GCF
+       (smallest powers of the shared primes), the LCM (largest powers of every prime), the check
+       GCF × LCM = a × b, and Euclid's steps.
+     - Hundreds Chart: 1 to 100 with the Sieve of Eratosthenes one step at a time (Step, Run all, Reset)
+       and a skip-count highlight (multiples of 2 to 12).
+     - Multiplication Chart: 12 × 12 or 15 × 15; a row or column header highlights its line; Hide the
+       products blanks the cells for a fact-practice sheet.
+
+     The arithmetic is Tools/factor-trees-charts/fc-core.js (NumberKit, pure, whole numbers only). The one
+     key, numkit:settings, holds the tab, the numbers typed and the chart choices; no student data.
+     Nothing a teacher types reaches markup: every string goes in through textContent and the SVG is
+     built with createElementNS.
+
+     Print goes through the kit into #printArea (a direct child of <body>, print-area.css on paper,
+     pk-paper for a white sheet in either theme), portrait Letter, the tab that is showing, as it is
+     showing (the sieve at its step, the chart blank or full). Preview pages sits in front of Print;
+     Ctrl+P builds the sheet on beforeprint. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="factor-trees-charts/fc-core.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1500px; margin: 0 auto; }
+  .app-header .sub { color: var(--muted); font-size: .9rem; margin: 0; max-width: 56em; }
+  label { font-weight: 600; font-size: .84rem; }
+  .hint { color: var(--muted); font-size: .82rem; margin: .2rem 0 .6rem; }
+  select, input[type="text"] {
+    font-family: inherit; font-size: .95rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .42rem .55rem;
+  }
+  input.num { width: 8rem; font-size: 1.2rem; }
+  button {
+    font-family: inherit; font-size: .88rem; font-weight: 600; cursor: pointer;
+    border-radius: 6px; padding: .5rem .9rem; border: 1px solid var(--accent);
+    background: var(--accent); color: var(--accent-ink);
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); color: var(--ink); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .controls { display: flex; flex-wrap: wrap; gap: .8rem 1.2rem; align-items: flex-end; margin-bottom: .8rem; }
+  .controls .field { display: flex; flex-direction: column; gap: .2rem; min-width: 0; max-width: 100%; }
+  .status-note { font-size: .9rem; color: var(--accent-2); min-height: 1.3em; margin: .4rem 0 0; }
+  .status-note.error { color: var(--err); }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  fieldset.seg { border: 0; padding: 0; margin: 0; display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; }
+  fieldset.seg legend { font-weight: 600; font-size: .84rem; padding: 0; margin-bottom: .2rem; }
+  label.check { display: inline-flex; align-items: center; gap: .35rem; font-weight: 400; font-size: .95rem; }
+
+  /* ---- tabs ---- */
+  #stageArea { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; }
+  #stageArea.is-fullscreen { padding: 2vh 3vw; overflow: auto; border: 0; border-radius: 0; font-size: 1.25rem; }
+  .stage-top { display: flex; justify-content: space-between; align-items: flex-end; gap: .6rem; flex-wrap: wrap; border-bottom: 2px solid var(--line-strong); margin-bottom: 1rem; }
+  [role="tablist"] { display: flex; flex-wrap: wrap; gap: .3rem; }
+  [role="tab"] {
+    background: var(--card-2); color: var(--ink); border: 1px solid var(--line-strong); border-bottom: 0;
+    border-radius: 8px 8px 0 0; padding: .55rem 1rem; font-size: .95rem;
+  }
+  [role="tab"]:hover { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  [role="tab"][aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .stage-top .btnrow { padding-bottom: .4rem; }
+
+  .big-line { font-size: 1.7rem; font-weight: 700; margin: .6rem 0 .2rem; font-variant-numeric: tabular-nums; }
+  .is-fullscreen .big-line { font-size: 2.6rem; }
+  #sieveLine { font-size: 1.35rem; margin-top: 0; }
+  .is-fullscreen #sieveLine { font-size: 1.9rem; }
+  #gcfAnswer, #treeLine { white-space: pre-wrap; }
+  .text-line { margin: .3rem 0; }
+  .legend { color: var(--muted); font-size: .88rem; margin: .2rem 0; }
+
+  /* ---- factor tree ---- */
+  .tree-wrap { overflow-x: auto; }
+  #treeSvg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  .is-fullscreen #treeSvg { max-height: 62vh; width: auto; }
+  .t-edge { stroke: var(--ink); stroke-width: 3; }
+  .t-box { fill: var(--card); stroke: var(--line-strong); stroke-width: 2.5; }
+  .t-num { fill: var(--ink); font: 400 24px "Segoe UI", system-ui, sans-serif; }
+  .t-prime .t-ring { fill: var(--card); stroke: var(--ink); stroke-width: 3; }
+  .t-prime .t-ring2 { fill: none; stroke: var(--ink); stroke-width: 2; }
+  .t-prime .t-num { font-weight: 800; }
+  .t-open .t-box { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 7 5; cursor: pointer; }
+  .t-open:focus { outline: none; }
+  .t-open:focus .t-box, .t-open.t-picked .t-box { stroke-width: 5; stroke-dasharray: none; fill: var(--info-bg); }
+  .pairs { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: .6rem 0; }
+  .pairs .pair { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+
+  /* ---- GCF and LCM ---- */
+  table.cmp { border-collapse: collapse; font-size: 1.35rem; font-variant-numeric: tabular-nums; margin: .4rem 0 .8rem; }
+  table.cmp caption { text-align: left; font-weight: 700; font-size: 1rem; padding-bottom: .4rem; }
+  table.cmp th, table.cmp td { border: 2px solid var(--line-strong); padding: .35rem .9rem; text-align: center; min-width: 4.5rem; }
+  table.cmp thead th { background: var(--card-2); }
+  table.cmp th[scope="row"] { text-align: left; font-size: 1rem; background: var(--card-2); }
+  table.cmp .shared { background: var(--info-bg); font-weight: 800; }
+  table.cmp thead .shared { border-top: 5px solid var(--ink); }
+  table.cmp .tag { display: block; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  table.cmp tr.total td, table.cmp tr.total th { border-top: 4px double var(--ink); }
+  .is-fullscreen table.cmp { font-size: 2rem; }
+  details.euclid { margin-top: .6rem; }
+  details.euclid summary { cursor: pointer; font-weight: 600; }
+  details.euclid ol { font-variant-numeric: tabular-nums; font-size: 1.1rem; }
+
+  /* ---- the hundreds and multiplication charts ---- */
+  table.grid { border-collapse: collapse; font-variant-numeric: tabular-nums; margin: .2rem 0 .6rem; }
+  table.grid td, table.grid th { border: 1.5px solid var(--line-strong); text-align: center; position: relative; }
+  #hundredGrid td { width: 3.4rem; height: 3rem; font-size: 1.3rem; }
+  .is-fullscreen #hundredGrid td { width: 6.4vh; height: 6.4vh; font-size: 2.9vh; }
+  #hundredGrid td.mult { background: var(--info-bg); box-shadow: inset 0 0 0 3px var(--ink); font-weight: 700; }
+  #hundredGrid td.crossed { color: var(--muted); text-decoration: line-through; }
+  #hundredGrid td.crossed::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(to top right, transparent calc(50% - 1.5px), var(--err) calc(50% - 1.5px), var(--err) calc(50% + 1.5px), transparent calc(50% + 1.5px));
+  }
+  #hundredGrid td.circled span.v { display: inline-block; min-width: 2.2em; line-height: 2em; border: 3px solid var(--ink); border-radius: 50%; font-weight: 800; box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink); }
+  #hundredGrid td.fresh { outline: 3px dashed var(--accent); outline-offset: -5px; }
+  .chart-row { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: flex-start; }
+  .chart-side { flex: 1 1 18rem; min-width: 0; }
+
+  #mulGrid th, #mulGrid td { width: 3rem; height: 2.5rem; font-size: 1.1rem; }
+  .is-fullscreen #mulGrid th, .is-fullscreen #mulGrid td { width: 5vh; height: 5vh; font-size: 2.3vh; }
+  #mulGrid thead th, #mulGrid tbody th { background: var(--card-2); padding: 0; }
+  #mulGrid th button { width: 100%; height: 100%; min-height: 2.4rem; padding: .2rem; border: 0; border-radius: 0; background: transparent; color: var(--ink); font-size: inherit; font-weight: 800; }
+  #mulGrid th button:hover { background: var(--card); color: var(--ink); }
+  #mulGrid th button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  #mulGrid td.hl { background: var(--info-bg); font-weight: 700; }
+  #mulGrid td.both { box-shadow: inset 0 0 0 4px var(--ink); font-weight: 800; }
+
+  /* ---- the printed sheet (on paper, or in the preview) ---- */
+  .fc-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .fc-sheet h3 { font-family: Georgia, "Times New Roman", serif; font-size: 18pt; margin: 0 0 4pt; }
+  .fc-sheet .fc-meta { font-size: 11pt; margin: 0 0 10pt; }
+  .fc-sheet .fc-say { font-size: 11.5pt; margin: 0 0 8pt; }
+  .fc-sheet .fc-big { font-size: 18pt; font-weight: 700; margin: 8pt 0; }
+  .fc-sheet svg { display: block; margin: 0 auto 8pt; max-width: 100%; max-height: 7.2in; width: auto; height: auto; }
+  .fc-sheet .t-edge { stroke: #000; }
+  .fc-sheet .t-box { fill: #fff; stroke: #000; }
+  .fc-sheet .t-num { fill: #000; }
+  .fc-sheet .t-prime .t-ring { fill: #fff; stroke: #000; }
+  .fc-sheet .t-prime .t-ring2 { stroke: #000; }
+  .fc-sheet table { border-collapse: collapse; margin: 0 0 10pt; }
+  .fc-sheet th, .fc-sheet td { border: 1pt solid #000; text-align: center; }
+  .fc-sheet table.cmp th, .fc-sheet table.cmp td { padding: 4pt 10pt; font-size: 14pt; }
+  .fc-sheet table.cmp .shared { background: #e6e6e6; font-weight: 800; }
+  .fc-sheet table.cmp .tag { display: block; font-size: 8pt; text-transform: uppercase; }
+  .fc-sheet table.hund td { width: .62in; min-height: .55in; height: .55in; font-size: 15pt; position: relative; }
+  .fc-sheet table.hund td.crossed { text-decoration: line-through; color: #555; }
+  .fc-sheet table.hund td.crossed::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top right, transparent calc(50% - 1pt), #000 calc(50% - 1pt), #000 calc(50% + 1pt), transparent calc(50% + 1pt)); }
+  .fc-sheet table.hund td.circled span { display: inline-block; min-width: 2em; line-height: 1.8em; border: 2pt solid #000; border-radius: 50%; font-weight: 800; }
+  .fc-sheet table.hund td.mult { background: #e6e6e6; font-weight: 700; box-shadow: inset 0 0 0 2pt #000; }
+  .fc-sheet table.mul th, .fc-sheet table.mul td { min-height: .4in; height: .4in; font-size: 12pt; padding: 0 2pt; }
+  .fc-sheet table.mul.big th, .fc-sheet table.mul.big td { min-height: .38in; height: .38in; font-size: 11pt; }
+  .fc-sheet table.mul th { background: #e6e6e6; }
+  .fc-sheet table.mul td.hl { background: #eee; font-weight: 700; }
+  .fc-sheet tr { break-inside: avoid; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Factor Trees &amp; Number Charts</h1>
+      <p class="sub">Factor trees, GCF and LCM, the hundreds chart with the Sieve of Eratosthenes, and a multiplication chart, for the projector. Each tab prints.</p>
+    </div>
+  </div>
+
+  <div id="stageArea">
+    <div class="stage-top">
+      <div role="tablist" aria-label="Number tools" id="tabList">
+        <button type="button" role="tab" id="tab-tree" aria-controls="panel-tree" data-tab="tree">Factor Tree</button>
+        <button type="button" role="tab" id="tab-gcf" aria-controls="panel-gcf" data-tab="gcf">GCF &amp; LCM</button>
+        <button type="button" role="tab" id="tab-hundred" aria-controls="panel-hundred" data-tab="hundred">Hundreds Chart</button>
+        <button type="button" role="tab" id="tab-mul" aria-controls="panel-mul" data-tab="mul">Multiplication Chart</button>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="fullscreenBtn">Fullscreen</button>
+        <button type="button" class="secondary" id="exitFullscreenBtn" hidden>Exit fullscreen</button>
+      </div>
+    </div>
+
+    <!-- Factor Tree -->
+    <section role="tabpanel" id="panel-tree" aria-labelledby="tab-tree" tabindex="0">
+      <form class="controls" id="treeForm">
+        <div class="field">
+          <label for="treeN">Number (2 to 10,000)</label>
+          <input type="text" class="num" id="treeN" inputmode="numeric" autocomplete="off" aria-describedby="treeNote">
+        </div>
+        <fieldset class="seg">
+          <legend>How</legend>
+          <label class="check"><input type="radio" name="treeMode" value="show" id="modeShow"> Show the full tree</label>
+          <label class="check"><input type="radio" name="treeMode" value="build" id="modeBuild"> Build it</label>
+        </fieldset>
+        <button type="submit" id="treeGo">Start</button>
+      </form>
+      <p class="status-note" id="treeNote" aria-live="polite"></p>
+      <div class="tree-wrap">
+        <svg id="treeSvg" role="group" aria-labelledby="treeTitle"><title id="treeTitle"></title></svg>
+      </div>
+      <div id="pairBox" hidden>
+        <div class="pairs" id="pairs" role="group" aria-labelledby="pairLabel"></div>
+      </div>
+      <div class="btnrow" id="buildBtns" hidden>
+        <button type="button" class="secondary" id="undoBtn">Undo last split</button>
+        <button type="button" class="secondary" id="restartBtn">Start over</button>
+      </div>
+      <p class="big-line" id="treeLine" aria-live="polite"></p>
+      <p class="text-line" id="treeSplits"></p>
+      <p class="legend">Primes are circled with a double ring and written in bold. A number that is not prime (a composite) is in a box.</p>
+    </section>
+
+    <!-- GCF & LCM -->
+    <section role="tabpanel" id="panel-gcf" aria-labelledby="tab-gcf" tabindex="0" hidden>
+      <form class="controls" id="gcfForm">
+        <div class="field">
+          <label for="gcfA">First number</label>
+          <input type="text" class="num" id="gcfA" inputmode="numeric" autocomplete="off" aria-describedby="gcfNote">
+        </div>
+        <div class="field">
+          <label for="gcfB">Second number</label>
+          <input type="text" class="num" id="gcfB" inputmode="numeric" autocomplete="off" aria-describedby="gcfNote">
+        </div>
+        <button type="submit" id="gcfGo">Find GCF and LCM</button>
+      </form>
+      <p class="status-note" id="gcfNote" aria-live="polite"></p>
+      <div id="gcfOut"></div>
+    </section>
+
+    <!-- Hundreds Chart -->
+    <section role="tabpanel" id="panel-hundred" aria-labelledby="tab-hundred" tabindex="0" hidden>
+      <div class="controls">
+        <div class="btnrow">
+          <button type="button" id="stepBtn">Step</button>
+          <button type="button" class="secondary" id="runAllBtn">Run all</button>
+          <button type="button" class="secondary" id="resetBtn">Reset</button>
+        </div>
+        <div class="field">
+          <label for="multSelect">Highlight multiples of</label>
+          <select id="multSelect"></select>
+        </div>
+      </div>
+      <div class="chart-row">
+        <table class="grid" id="hundredGrid"><caption class="sr-only">Hundreds chart, 1 to 100</caption><tbody id="hundredBody"></tbody></table>
+        <div class="chart-side">
+          <p class="big-line" id="sieveLine" aria-live="polite"></p>
+          <p class="text-line" id="sieveCount"></p>
+          <p class="text-line" id="multLine"></p>
+          <p class="legend">Crossed out: struck through with a line. Circled: prime, with a double ring and bold. Highlighted multiples: shaded and boxed. The numbers changed by the last step have a dashed box.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Multiplication Chart -->
+    <section role="tabpanel" id="panel-mul" aria-labelledby="tab-mul" tabindex="0" hidden>
+      <div class="controls">
+        <div class="field">
+          <label for="mulSize">Size</label>
+          <select id="mulSize"><option value="12">12 × 12</option><option value="15">15 × 15</option></select>
+        </div>
+        <button type="button" class="secondary" id="hideBtn" aria-pressed="false">Hide the products</button>
+        <button type="button" class="secondary" id="clearHlBtn">Clear highlight</button>
+      </div>
+      <p class="hint">Press a number in the top row or the left column to highlight its column or row.</p>
+      <div class="tree-wrap">
+        <table class="grid" id="mulGrid"><caption class="sr-only">Multiplication chart</caption><thead id="mulHead"></thead><tbody id="mulBody"></tbody></table>
+      </div>
+      <p class="text-line" id="mulLine" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <div class="card">
+    <h2>Print</h2>
+    <p class="hint" id="printHint">Prints the tab that is showing, as it is now.</p>
+    <div class="btnrow">
+      <button type="button" class="secondary" id="previewBtn">Preview pages</button>
+      <button type="button" id="printBtn">Print this tab</button>
+    </div>
+    <p class="status-note" id="printNote" aria-live="polite"></p>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var K = NumberKit;
+  var KEY = 'numkit:settings';
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var X = K.TIMES;
+  var TABS = ['tree', 'gcf', 'hundred', 'mul'];
+  var els = {};
+  ['stageArea', 'tabList', 'fullscreenBtn', 'exitFullscreenBtn',
+   'treeForm', 'treeN', 'modeShow', 'modeBuild', 'treeNote', 'treeSvg', 'treeTitle', 'pairBox', 'pairs', 'buildBtns',
+   'undoBtn', 'restartBtn', 'treeLine', 'treeSplits',
+   'gcfForm', 'gcfA', 'gcfB', 'gcfNote', 'gcfOut',
+   'stepBtn', 'runAllBtn', 'resetBtn', 'multSelect', 'hundredBody', 'sieveLine', 'sieveCount', 'multLine',
+   'mulSize', 'hideBtn', 'clearHlBtn', 'mulHead', 'mulBody', 'mulLine',
+   'printHint', 'previewBtn', 'printBtn', 'printNote', 'printArea'
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function svg(tag, attrs, text) {
+    var n = document.createElementNS(SVGNS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function note(target, text, isError) {
+    target.textContent = text || '';
+    target.className = 'status-note' + (isError ? ' error' : '');
+  }
+  var C = K.comma;
+  function listText(nums, max) {
+    if (nums.length <= max) return nums.map(C).join(', ');
+    return nums.slice(0, max - 1).map(C).join(', ') + ' … ' + C(nums[nums.length - 1]);
+  }
+
+  /* ---------- settings: one key, no student data ---------- */
+  var st = { tab: 'tree', n: 84, mode: 'show', a: 36, b: 48, size: 12, mult: 0 };
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved && typeof saved === 'object') {
+      if (TABS.indexOf(saved.tab) !== -1) st.tab = saved.tab;
+      ['n', 'a', 'b'].forEach(function (k) { if (K.parse(saved[k]).value) st[k] = saved[k]; });
+      if (saved.mode === 'build' || saved.mode === 'show') st.mode = saved.mode;
+      if (saved.size === 12 || saved.size === 15) st.size = saved.size;
+      if (saved.mult >= 2 && saved.mult <= 12 && Math.floor(saved.mult) === saved.mult) st.mult = saved.mult;
+    }
+  } catch (e) { /* a broken value is the defaults */ }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { note(els.printNote, 'Could not save your choices: this browser\'s storage may be full or blocked.', true); }
+  }
+
+  /* ---------- tabs ---------- */
+  var tabs = [].slice.call(els.tabList.querySelectorAll('[role="tab"]'));
+  function showTab(name, focus) {
+    st.tab = name; save();
+    tabs.forEach(function (t) {
+      var on = t.getAttribute('data-tab') === name;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+      if (on && focus) t.focus();
+    });
+    els.printBtn.textContent = 'Print the ' + TAB_NAMES[name];
+    note(els.printNote, '');
+    built = false;
+  }
+  var TAB_NAMES = { tree: 'factor tree', gcf: 'GCF and LCM', hundred: 'hundreds chart', mul: 'multiplication chart' };
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { showTab(t.getAttribute('data-tab')); });
+    t.addEventListener('keydown', function (e) {
+      var j = null;
+      if (e.key === 'ArrowRight') j = (i + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') j = (i + tabs.length - 1) % tabs.length;
+      else if (e.key === 'Home') j = 0;
+      else if (e.key === 'End') j = tabs.length - 1;
+      if (j !== null) { e.preventDefault(); showTab(tabs[j].getAttribute('data-tab'), true); }
+    });
+  });
+
+  /* =====================================================================
+     Factor tree
+     ===================================================================== */
+  var root = null, picked = null, history = [];
+  function leaf(n) { return { n: n, prime: K.isPrime(n), kids: null }; }
+  function fromTree(t) { return { n: t.n, prime: t.prime, kids: t.kids ? [fromTree(t.kids[0]), fromTree(t.kids[1])] : null }; }
+  function openNodes(node, out) {
+    out = out || [];
+    if (node.kids) { openNodes(node.kids[0], out); openNodes(node.kids[1], out); }
+    else if (!node.prime) out.push(node);
+    return out;
+  }
+  function leafNums(node) { return node.kids ? leafNums(node.kids[0]).concat(leafNums(node.kids[1])) : [node.n]; }
+  function splitsOf(node) {
+    if (!node.kids) return [];
+    return [[node.n, node.kids[0].n, node.kids[1].n]].concat(splitsOf(node.kids[0]), splitsOf(node.kids[1]));
+  }
+  function depthOf(node) { return node.kids ? 1 + Math.max(depthOf(node.kids[0]), depthOf(node.kids[1])) : 0; }
+
+  /* Draw a tree into an <svg>: leaves spaced evenly left to right, a parent over the middle of its kids.
+     `open` makes the unsplit composites buttons (the build mode on screen). */
+  var GAP = 96, ROW = 100, PAD = 40;
+  function drawTree(target, tree, open) {
+    while (target.lastChild && target.lastChild.tagName !== 'title') target.removeChild(target.lastChild);
+    var count = 0, pos = [];
+    (function place(node, d) {
+      var x;
+      if (node.kids) { var l = place(node.kids[0], d + 1), r = place(node.kids[1], d + 1); x = (l + r) / 2; }
+      else { x = PAD + 50 + count * GAP; count++; }
+      pos.push({ node: node, x: x, y: PAD + 10 + d * ROW });
+      return x;
+    })(tree, 0);
+    var W = Math.max(PAD * 2 + 100 + (count - 1) * GAP, 260), H = PAD * 2 + 20 + depthOf(tree) * ROW;
+    target.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    target.setAttribute('width', String(W));
+    target.setAttribute('height', String(H));
+    var at = function (node) { for (var i = 0; i < pos.length; i++) if (pos[i].node === node) return pos[i]; return null; };
+    var edges = svg('g', { 'aria-hidden': 'true' });
+    pos.forEach(function (p) {
+      if (!p.node.kids) return;
+      p.node.kids.forEach(function (k) {
+        var q = at(k);
+        edges.appendChild(svg('line', { 'class': 't-edge', x1: p.x, y1: p.y + 26, x2: q.x, y2: q.y - 28 }));
+      });
+    });
+    target.appendChild(edges);
+    pos.forEach(function (p) {
+      var node = p.node, label = C(node.n), w = Math.max(64, 18 + label.length * 14);
+      var g = svg('g', { 'class': node.prime ? 't-prime' : 't-comp' });
+      if (node.prime) {
+        g.appendChild(svg('circle', { 'class': 't-ring', cx: p.x, cy: p.y, r: Math.max(27, w / 2 - 2) }));
+        g.appendChild(svg('circle', { 'class': 't-ring2', cx: p.x, cy: p.y, r: Math.max(27, w / 2 - 2) - 6 }));
+      } else {
+        g.appendChild(svg('rect', { 'class': 't-box', x: p.x - w / 2, y: p.y - 24, width: w, height: 48, rx: 8 }));
+      }
+      g.appendChild(svg('text', { 'class': 't-num', x: p.x, y: p.y + 8, 'text-anchor': 'middle' }, label));
+      if (open && !node.prime && !node.kids) {
+        g.setAttribute('class', 't-comp t-open' + (node === picked ? ' t-picked' : ''));
+        g.setAttribute('role', 'button');
+        g.setAttribute('tabindex', '0');
+        g.setAttribute('aria-label', 'Split ' + label);
+        g.setAttribute('data-n', String(node.n));
+        g.addEventListener('click', function () { pick(node, true); });
+        g.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(node, true); }
+        });
+      } else if (node.prime) {
+        g.setAttribute('aria-label', label + ', prime');
+        g.setAttribute('role', 'img');
+      }
+      target.appendChild(g);
+    });
+  }
+  function treeSentence(tree) {
+    var sp = splitsOf(tree);
+    if (!sp.length) return tree.prime ? C(tree.n) + ' is prime, so its tree is just ' + C(tree.n) + ', circled.' : 'Not split yet.';
+    return 'Splits: ' + sp.map(function (s) { return C(s[0]) + ' = ' + C(s[1]) + ' ' + X + ' ' + C(s[2]); }).join('; ') + '.';
+  }
+  function factorLine(n) {
+    var f = K.factorize(n);
+    return K.isPrime(n) ? C(n) + ' is prime.' : C(n) + ' = ' + K.power(f);
+  }
+  function renderTree() {
+    if (!root) return;
+    var building = st.mode === 'build';
+    drawTree(els.treeSvg, root, building);
+    var open = openNodes(root);
+    var done = !open.length;
+    els.treeTitle.textContent = 'Factor tree of ' + C(root.n) + '. ' + treeSentence(root);
+    els.treeSplits.textContent = treeSentence(root);
+    if (done) {
+      els.treeLine.textContent = factorLine(root.n);
+    } else {
+      var leaves = leafNums(root);
+      els.treeLine.textContent = leaves.length > 1
+        ? 'So far: ' + C(root.n) + ' = ' + leaves.map(C).join(' ' + X + ' ')
+        : C(root.n) + ' = ?';
+    }
+    els.buildBtns.hidden = !building;
+    els.undoBtn.disabled = !history.length;
+    renderPairs();
+    built = false;
+  }
+  function renderPairs() {
+    els.pairs.textContent = '';
+    var building = st.mode === 'build';
+    var open = root ? openNodes(root) : [];
+    els.pairBox.hidden = !building || !open.length || !picked;
+    if (els.pairBox.hidden) {
+      if (building && root && !open.length) note(els.treeNote, 'Every branch ends in a prime: the tree is finished.');
+      return;
+    }
+    var lab = el('span', '', 'Split ' + C(picked.n) + ' into:');
+    lab.id = 'pairLabel';
+    els.pairs.appendChild(lab);
+    K.splits(picked.n).forEach(function (p) {
+      var b = el('button', 'secondary pair', C(p[0]) + ' ' + X + ' ' + C(p[1]));
+      b.type = 'button';
+      b.setAttribute('data-pair', p[0] + 'x' + p[1]);
+      b.addEventListener('click', function () { split(picked, p); });
+      els.pairs.appendChild(b);
+    });
+  }
+  function pick(node, focusPairs) {
+    picked = node;
+    renderTree();
+    note(els.treeNote, 'Choose a pair of factors for ' + C(node.n) + '.');
+    if (focusPairs) { var first = els.pairs.querySelector('button'); if (first) first.focus(); }
+  }
+  function split(node, p) {
+    history.push(node);
+    node.kids = [leaf(p[0]), leaf(p[1])];
+    var open = openNodes(root);
+    picked = open[0] || null;
+    renderTree();
+    if (picked) {
+      note(els.treeNote, C(node.n) + ' = ' + C(p[0]) + ' ' + X + ' ' + C(p[1]) + '. Next: choose a pair for ' + C(picked.n) + '.');
+      var first = els.pairs.querySelector('button'); if (first) first.focus();
+    } else {
+      note(els.treeNote, C(node.n) + ' = ' + C(p[0]) + ' ' + X + ' ' + C(p[1]) + '. Every branch ends in a prime: ' + factorLine(root.n));
+      els.restartBtn.focus();
+    }
+  }
+  function startTree() {
+    var r = K.parse(els.treeN.value);
+    if (r.error) { note(els.treeNote, r.error, true); return false; }
+    st.n = r.value; st.mode = els.modeBuild.checked ? 'build' : 'show'; save();
+    history = [];
+    if (st.mode === 'show') {
+      root = fromTree(K.tree(st.n, 'smallest')); picked = null;
+      note(els.treeNote, K.isPrime(st.n) ? C(st.n) + ' is prime: it cannot be split.' : 'The full tree of ' + C(st.n) + ', splitting off the smallest prime each time.');
+    } else {
+      root = leaf(st.n);
+      picked = root.prime ? null : root;
+      note(els.treeNote, root.prime ? C(st.n) + ' is prime: it cannot be split.' : 'Choose a pair of factors for ' + C(st.n) + '.');
+    }
+    renderTree();
+    return true;
+  }
+  els.treeForm.addEventListener('submit', function (e) { e.preventDefault(); startTree(); });
+  els.modeShow.addEventListener('change', startTree);
+  els.modeBuild.addEventListener('change', startTree);
+  els.undoBtn.addEventListener('click', function () {
+    var node = history.pop();
+    if (!node) return;
+    node.kids = null; picked = node;
+    note(els.treeNote, 'Undid the split of ' + C(node.n) + '.');
+    renderTree();
+  });
+  els.restartBtn.addEventListener('click', function () { startTree(); els.treeN.focus(); });
+
+  /* =====================================================================
+     GCF and LCM
+     ===================================================================== */
+  var cmp = null;
+  function powCell(p, e) { return e === 0 ? '—' : (e === 1 ? C(p) : K.power([[p, e]])); }
+  function cmpTable(c, forPrint) {
+    var t = el('table', 'cmp');
+    if (!forPrint) t.appendChild(el('caption', '', 'Both numbers as products of primes, one column per prime'));
+    var hr = el('tr');
+    var corner = el('th', '', 'Prime'); corner.scope = 'col'; hr.appendChild(corner);
+    c.primes.forEach(function (r) {
+      var th = el('th', r.shared ? 'shared' : '', C(r.p)); th.scope = 'col';
+      if (r.shared) th.appendChild(el('span', 'tag', 'shared'));
+      hr.appendChild(th);
+    });
+    var thead = el('thead'); thead.appendChild(hr); t.appendChild(thead);
+    var tb = el('tbody');
+    function row(label, key, cls) {
+      var tr = el('tr', cls || '');
+      var th = el('th', '', label); th.scope = 'row'; tr.appendChild(th);
+      c.primes.forEach(function (r) { tr.appendChild(el('td', r.shared ? 'shared' : '', powCell(r.p, r[key]))); });
+      tb.appendChild(tr);
+    }
+    row(C(c.a), 'a');
+    row(C(c.b), 'b');
+    row('GCF: smallest powers of the shared primes', 'gcf', 'total');
+    row('LCM: largest power of each prime in either number', 'lcm');
+    t.appendChild(tb);
+    return t;
+  }
+  function gcfLines(c) {
+    var shared = c.primes.filter(function (r) { return r.shared; });
+    return [
+      K.isPrime(c.a) ? C(c.a) + ' is prime' : C(c.a) + ' = ' + K.power(c.aFactors),
+      K.isPrime(c.b) ? C(c.b) + ' is prime' : C(c.b) + ' = ' + K.power(c.bFactors),
+      shared.length
+        ? 'GCF = ' + K.power(c.gcfFactors) + ' = ' + C(c.gcf) + '   (the smallest power of each shared prime)'
+        : 'GCF = 1   (no prime is shared)',
+      'LCM = ' + K.power(c.lcmFactors) + ' = ' + C(c.lcm) + '   (the largest power of each prime in either number)',
+      'Check: GCF ' + X + ' LCM = ' + C(c.gcf) + ' ' + X + ' ' + C(c.lcm) + ' = ' + C(c.gcf * c.lcm) + ', and ' + C(c.a) + ' ' + X + ' ' + C(c.b) + ' = ' + C(c.a * c.b) + '.'
+    ];
+  }
+  function renderGcf() {
+    els.gcfOut.textContent = '';
+    if (!cmp) return;
+    var big = el('p', 'big-line');
+    big.id = 'gcfAnswer';
+    big.textContent = 'GCF = ' + C(cmp.gcf) + ' and LCM = ' + C(cmp.lcm);
+    els.gcfOut.appendChild(big);
+    els.gcfOut.appendChild(cmpTable(cmp, false));
+    var lines = el('div');
+    lines.id = 'gcfLines';
+    gcfLines(cmp).forEach(function (s) { lines.appendChild(el('p', 'text-line', s)); });
+    els.gcfOut.appendChild(lines);
+    var d = el('details', 'euclid');
+    d.appendChild(el('summary', '', 'Another way to the GCF: Euclid\'s method'));
+    var ol = el('ol');
+    K.euclid(cmp.a, cmp.b).forEach(function (s) {
+      ol.appendChild(el('li', '', C(s.a) + ' = ' + C(s.q) + ' ' + X + ' ' + C(s.b) + ' + ' + C(s.r)));
+    });
+    d.appendChild(ol);
+    d.appendChild(el('p', 'text-line', 'Divide the larger number by the smaller. Then divide the divisor by the remainder. Repeat until the remainder is 0. The divisor in the last step, ' + C(cmp.gcf) + ', is the GCF.'));
+    els.gcfOut.appendChild(d);
+    built = false;
+  }
+  function runGcf() {
+    var a = K.parse(els.gcfA.value), b = K.parse(els.gcfB.value);
+    if (a.error) { note(els.gcfNote, 'First number: ' + a.error, true); return false; }
+    if (b.error) { note(els.gcfNote, 'Second number: ' + b.error, true); return false; }
+    st.a = a.value; st.b = b.value; save();
+    cmp = K.compare(st.a, st.b);
+    note(els.gcfNote, 'GCF of ' + C(st.a) + ' and ' + C(st.b) + ' is ' + C(cmp.gcf) + '; LCM is ' + C(cmp.lcm) + '.');
+    renderGcf();
+    return true;
+  }
+  els.gcfForm.addEventListener('submit', function (e) { e.preventDefault(); runGcf(); });
+
+  /* =====================================================================
+     Hundreds chart and the sieve
+     ===================================================================== */
+  var LIMIT = 100, STEPS = K.sieveSteps(LIMIT), stepAt = 0;
+  var cells = [];
+  (function buildHundred() {
+    for (var r = 0; r < 10; r++) {
+      var tr = el('tr');
+      for (var c = 1; c <= 10; c++) {
+        var n = r * 10 + c, td = el('td');
+        td.appendChild(el('span', 'v', String(n)));
+        td.appendChild(el('span', 'sr-only', ''));
+        tr.appendChild(td);
+        cells[n] = td;
+      }
+      els.hundredBody.appendChild(tr);
+    }
+  })();
+  var none = new Option('None', '0'); els.multSelect.appendChild(none);
+  for (var m = 2; m <= 12; m++) els.multSelect.appendChild(new Option(String(m), String(m)));
+
+  function stepText(s) {
+    if (!s) return 'The chart before the sieve starts. Press Step.';
+    if (s.kind === 'one') return 'Cross out 1: it is not prime.';
+    if (s.kind === 'circle') return 'Circle ' + s.p + (s.p === 2 ? ': the first number left, so it is prime.' : ': the next number not crossed out, so it is prime.');
+    if (s.kind === 'cross') {
+      return 'Cross out the multiples of ' + s.p + ', starting at ' + s.p + ' ' + X + ' ' + s.p + ' = ' + (s.p * s.p) + '. ' +
+        s.nums.length + ' more crossed out' + (s.p > 2 ? ' (the smaller multiples, such as ' + (2 * s.p) + ', are already crossed out).' : '.');
+    }
+    return 'Stop: the next number not crossed out is 11, and 11 ' + X + ' 11 = 121 is past 100. Every number up to 100 that is not prime has already been crossed out, so circle the rest: they are all prime.';
+  }
+  function sieveState() { return K.sieveState(LIMIT, stepAt); }
+  function renderHundred() {
+    var s = sieveState();
+    var crossed = {}, circled = {};
+    s.crossed.forEach(function (n) { crossed[n] = true; });
+    s.circled.forEach(function (n) { circled[n] = true; });
+    var last = stepAt ? STEPS[stepAt - 1] : null, fresh = {};
+    if (last) last.nums.forEach(function (n) { fresh[n] = true; });
+    var mult = {};
+    if (st.mult) K.multiples(st.mult, LIMIT).forEach(function (n) { mult[n] = true; });
+    for (var n = 1; n <= LIMIT; n++) {
+      var td = cells[n], cls = [], words = [];
+      if (crossed[n]) { cls.push('crossed'); words.push('crossed out'); }
+      if (circled[n]) { cls.push('circled'); words.push('circled, prime'); }
+      if (mult[n]) { cls.push('mult'); words.push('multiple of ' + st.mult); }
+      if (fresh[n]) cls.push('fresh');
+      td.className = cls.join(' ');
+      td.lastChild.textContent = words.length ? ' (' + words.join('; ') + ')' : '';
+    }
+    els.sieveLine.textContent = (stepAt ? 'Step ' + stepAt + ' of ' + STEPS.length + ': ' : '') + stepText(last);
+    els.sieveCount.textContent = s.done
+      ? s.circled.length + ' primes up to 100: ' + s.circled.join(', ') + '.'
+      : 'Crossed out so far: ' + s.crossed.length + '. Circled so far: ' + s.circled.length + (s.circled.length ? ' (' + s.circled.join(', ') + ')' : '') + '.';
+    els.multLine.textContent = st.mult
+      ? 'Multiples of ' + st.mult + ' up to 100 (' + K.multiples(st.mult, LIMIT).length + ' numbers): ' + K.multiples(st.mult, LIMIT).join(', ') + '.'
+      : '';
+    els.stepBtn.disabled = els.runAllBtn.disabled = s.done;
+    els.resetBtn.disabled = stepAt === 0;
+    built = false;
+  }
+  els.stepBtn.addEventListener('click', function () { if (stepAt < STEPS.length) { stepAt++; renderHundred(); } if (els.stepBtn.disabled) els.resetBtn.focus(); });
+  els.runAllBtn.addEventListener('click', function () { stepAt = STEPS.length; renderHundred(); els.resetBtn.focus(); });
+  els.resetBtn.addEventListener('click', function () { stepAt = 0; renderHundred(); els.stepBtn.focus(); });
+  els.multSelect.addEventListener('change', function () { st.mult = Number(els.multSelect.value) || 0; save(); renderHundred(); });
+
+  /* =====================================================================
+     Multiplication chart
+     ===================================================================== */
+  var hlRow = 0, hlCol = 0, hidden = false;
+  function renderMul() {
+    var N = st.size;
+    els.mulHead.textContent = ''; els.mulBody.textContent = '';
+    var hr = el('tr');
+    var corner = el('th', '', X); corner.scope = 'col';
+    corner.appendChild(el('span', 'sr-only', ' (rows times columns)'));
+    hr.appendChild(corner);
+    function headBtn(k, isRow) {
+      var b = el('button', '', String(k));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', (isRow ? hlRow : hlCol) === k ? 'true' : 'false');
+      b.setAttribute('aria-label', (isRow ? 'Row ' : 'Column ') + k);
+      b.setAttribute('data-' + (isRow ? 'row' : 'col'), String(k));
+      b.addEventListener('click', function () {
+        if (isRow) hlRow = hlRow === k ? 0 : k; else hlCol = hlCol === k ? 0 : k;
+        renderMul();
+        var again = els.mulBody.parentNode.querySelector('[data-' + (isRow ? 'row' : 'col') + '="' + k + '"]');
+        if (again) again.focus();
+      });
+      return b;
+    }
+    for (var c = 1; c <= N; c++) { var th = el('th'); th.scope = 'col'; th.appendChild(headBtn(c, false)); hr.appendChild(th); }
+    els.mulHead.appendChild(hr);
+    for (var r = 1; r <= N; r++) {
+      var tr = el('tr');
+      var rh = el('th'); rh.scope = 'row'; rh.appendChild(headBtn(r, true)); tr.appendChild(rh);
+      for (var k = 1; k <= N; k++) {
+        var on = r === hlRow || k === hlCol;
+        var td = el('td', (on ? 'hl' : '') + (r === hlRow && k === hlCol ? ' both' : ''), hidden ? '' : String(r * k));
+        tr.appendChild(td);
+      }
+      els.mulBody.appendChild(tr);
+    }
+    els.hideBtn.textContent = hidden ? 'Show the products' : 'Hide the products';
+    els.hideBtn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+    var bits = [];
+    if (hlRow) bits.push('row ' + hlRow);
+    if (hlCol) bits.push('column ' + hlCol);
+    var s = bits.length ? 'Highlighted: ' + bits.join(' and ') + '.' : 'Nothing highlighted.';
+    if (hlRow && hlCol) s += ' ' + hlRow + ' ' + X + ' ' + hlCol + ' = ' + (hidden ? '?' : hlRow * hlCol) + '.';
+    else if (hlRow || hlCol) {
+      var k2 = hlRow || hlCol;
+      s += ' The multiples of ' + k2 + ': ' + (hidden ? 'hidden' : K.multiples(k2, k2 * N).join(', ')) + '.';
+    }
+    if (hidden) s += ' The products are hidden.';
+    els.mulLine.textContent = s;
+    els.clearHlBtn.disabled = !hlRow && !hlCol;
+    built = false;
+  }
+  els.mulSize.addEventListener('change', function () {
+    st.size = Number(els.mulSize.value) === 15 ? 15 : 12; save();
+    if (hlRow > st.size) hlRow = 0;
+    if (hlCol > st.size) hlCol = 0;
+    renderMul();
+  });
+  els.hideBtn.addEventListener('click', function () { hidden = !hidden; renderMul(); });
+  els.clearHlBtn.addEventListener('click', function () { hlRow = hlCol = 0; renderMul(); els.hideBtn.focus(); });
+
+  /* ---------- fullscreen ---------- */
+  Stage.mount(els.stageArea, { enterButton: els.fullscreenBtn, exitButton: els.exitFullscreenBtn });
+
+  /* =====================================================================
+     Print: the tab that is showing
+     ===================================================================== */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.6in' });
+  var built = false;
+  function head(box, title) {
+    box.appendChild(el('h3', '', title));
+    box.appendChild(el('p', 'fc-meta', 'Name ______________________________   Date ____________'));
+  }
+  function treeSheet() {
+    var box = el('div', 'fc-sheet');
+    head(box, 'Factor tree of ' + C(root.n));
+    var g = svg('svg', { role: 'img' });
+    g.appendChild(svg('title', {}, 'Factor tree of ' + C(root.n) + '. ' + treeSentence(root)));
+    drawTree(g, root, false);
+    g.removeAttribute('width'); g.removeAttribute('height');
+    var vb = g.getAttribute('viewBox').split(' ').map(Number);
+    g.style.width = Math.min(7.3, vb[2] / 96) + 'in';
+    box.appendChild(g);
+    box.appendChild(el('p', 'fc-big', els.treeLine.textContent));
+    box.appendChild(el('p', 'fc-say', treeSentence(root) + ' Primes are circled.'));
+    return box;
+  }
+  function gcfSheet() {
+    var box = el('div', 'fc-sheet');
+    head(box, 'GCF and LCM of ' + C(cmp.a) + ' and ' + C(cmp.b));
+    box.appendChild(cmpTable(cmp, true));
+    gcfLines(cmp).forEach(function (s, i) { box.appendChild(el('p', i >= 2 && i <= 3 ? 'fc-big' : 'fc-say', s)); });
+    return box;
+  }
+  function hundredSheet() {
+    var box = el('div', 'fc-sheet');
+    var s = sieveState();
+    head(box, stepAt ? 'The Sieve of Eratosthenes' + (s.done ? '' : ' (step ' + stepAt + ' of ' + STEPS.length + ')') : 'Hundreds chart');
+    var t = el('table', 'hund'), tb = el('tbody');
+    var crossed = {}, circled = {}, mult = {};
+    s.crossed.forEach(function (n) { crossed[n] = true; });
+    s.circled.forEach(function (n) { circled[n] = true; });
+    if (st.mult) K.multiples(st.mult, LIMIT).forEach(function (n) { mult[n] = true; });
+    for (var r = 0; r < 10; r++) {
+      var tr = el('tr');
+      for (var c = 1; c <= 10; c++) {
+        var n = r * 10 + c;
+        var td = el('td', [crossed[n] ? 'crossed' : '', circled[n] ? 'circled' : '', mult[n] ? 'mult' : ''].join(' ').trim());
+        td.appendChild(el('span', '', String(n)));
+        tr.appendChild(td);
+      }
+      tb.appendChild(tr);
+    }
+    t.appendChild(tb);
+    box.appendChild(t);
+    if (stepAt) box.appendChild(el('p', 'fc-say', (s.done ? '' : 'Next: ') + (s.done ? els.sieveCount.textContent : stepText(STEPS[stepAt]))));
+    if (st.mult) box.appendChild(el('p', 'fc-say', 'Shaded: ' + els.multLine.textContent));
+    return box;
+  }
+  function mulSheet() {
+    var box = el('div', 'fc-sheet');
+    var N = st.size;
+    head(box, 'Multiplication chart' + (hidden ? ': fill in the products' : ''));
+    var t = el('table', 'mul' + (N > 12 ? ' big' : ''));
+    var hr = el('tr'); hr.appendChild(el('th', '', X));
+    for (var c = 1; c <= N; c++) hr.appendChild(el('th', '', String(c)));
+    var thead = el('thead'); thead.appendChild(hr); t.appendChild(thead);
+    var tb = el('tbody');
+    for (var r = 1; r <= N; r++) {
+      var tr = el('tr'); tr.appendChild(el('th', '', String(r)));
+      for (var k = 1; k <= N; k++) tr.appendChild(el('td', (r === hlRow || k === hlCol) ? 'hl' : '', hidden ? '' : String(r * k)));
+      tb.appendChild(tr);
+    }
+    t.appendChild(tb);
+    box.appendChild(t);
+    return box;
+  }
+  function build() {
+    var make = { tree: treeSheet, gcf: gcfSheet, hundred: hundredSheet, mul: mulSheet }[st.tab];
+    PrintKit.renderSet(els.printArea, function () { return make(); }, { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
+    built = true;
+    return true;
+  }
+  function ready() {
+    if (st.tab === 'tree' && !root) { note(els.printNote, 'Make a tree first: type a number and press Start.', true); return false; }
+    if (st.tab === 'gcf' && !cmp) { note(els.printNote, 'Type two numbers and press Find GCF and LCM first.', true); return false; }
+    note(els.printNote, '');
+    return true;
+  }
+  function printSheet() { if (ready() && build()) window.print(); }
+  els.printBtn.addEventListener('click', printSheet);
+  els.previewBtn.addEventListener('click', function () {
+    if (ready() && build()) PrintKit.preview({ trigger: els.previewBtn, onPrint: printSheet });
+  });
+  window.addEventListener('beforeprint', function () { if (!built && ready()) build(); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------- start ---------- */
+  els.treeN.value = String(st.n);
+  (st.mode === 'build' ? els.modeBuild : els.modeShow).checked = true;
+  els.gcfA.value = String(st.a); els.gcfB.value = String(st.b);
+  els.mulSize.value = String(st.size);
+  els.multSelect.value = String(st.mult);
+  startTree();
+  runGcf();
+  note(els.treeNote, ''); note(els.gcfNote, '');
+  renderHundred();
+  renderMul();
+  showTab(st.tab);
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>
