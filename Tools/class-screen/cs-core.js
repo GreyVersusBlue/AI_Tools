@@ -38,7 +38,7 @@
   'use strict';
 
   var TYPES = ['text', 'timer', 'stopwatch', 'clock', 'youtube', 'traffic', 'names', 'dice',
-               'symbols', 'noise', 'draw', 'image', 'qr', 'groups', 'agenda', 'pie', 'sequence', 'bell', 'score', 'wheel', 'frame', 'jar', 'poll'];
+               'symbols', 'noise', 'draw', 'image', 'qr', 'groups', 'agenda', 'pie', 'sequence', 'bell', 'score', 'wheel', 'frame', 'jar', 'poll', 'coin', 'until'];
 
   /* Default size of a new widget, as a fraction of the board. */
   var DEFAULT_SIZE = {
@@ -64,7 +64,9 @@
     wheel:     { w: 0.34, h: 0.50 },
     frame:     { w: 0.50, h: 0.70 },
     jar:       { w: 0.28, h: 0.46 },
-    poll:      { w: 0.40, h: 0.44 }
+    poll:      { w: 0.40, h: 0.44 },
+    coin:      { w: 0.22, h: 0.30 },
+    until:     { w: 0.26, h: 0.28 }
   };
 
   var MIN_W = 0.08, MIN_H = 0.08;
@@ -188,6 +190,53 @@
      move, never a vote from a student's device (Devon, 2026-09-25: no
      student voting). A question and MIN_POLL..MAX_POLL options, each a
      label and a count. */
+  /* A coin flip (G07): the side showing and a running tally of each. */
+  var MAX_TALLY = 9999;
+  function tally(v) { return typeof v === 'number' && isFinite(v) ? Math.round(num(v, 0, MAX_TALLY, 0)) : 0; }
+
+  /* Days until (G07): a label and a typed date. Counts are whole calendar days
+     between two local dates, worked on their Y-M-D parts: never Date.parse on a
+     typed string and never a UTC "now" (the page passes SchoolDay.localISO). */
+  var MAX_UNTIL_LABEL = 60, MAX_SCHOOL_SPAN = 400;
+  var ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+  function dayNumber(iso) {
+    var m = typeof iso === 'string' ? ISO_DATE_RE.exec(iso) : null;
+    if (!m) return null;
+    var y = +m[1], mo = +m[2], dd = +m[3];
+    var back = new Date(Date.UTC(y, mo - 1, dd));
+    if (back.getUTCFullYear() !== y || back.getUTCMonth() !== mo - 1 || back.getUTCDate() !== dd) return null;
+    return Math.round(back.getTime() / 86400000);
+  }
+  function isIsoDate(iso) { return dayNumber(iso) !== null; }
+  /** Whole days from `fromIso` to `toIso` (negative when it is past), or null. */
+  function daysBetween(fromIso, toIso) {
+    var a = dayNumber(fromIso), b = dayNumber(toIso);
+    return a === null || b === null ? null : b - a;
+  }
+  /** What the widget shows for n days: the big text, the line under it, and a sentence. */
+  function untilWords(n) {
+    if (typeof n !== 'number' || !isFinite(n)) return { big: '–', words: 'Choose a date', said: 'No date chosen' };
+    if (n === 0) return { big: 'Today', words: '', said: 'Today' };
+    if (n === 1) return { big: 'Tomorrow', words: '', said: 'Tomorrow' };
+    if (n === -1) return { big: '1', words: 'day ago', said: '1 day ago' };
+    if (n > 0) return { big: String(n), words: 'days to go', said: n + ' days to go' };
+    return { big: String(-n), words: 'days ago', said: -n + ' days ago' };
+  }
+  /** School days from `fromIso` (counted) up to `toIso` (not counted), by
+      `isSchool(iso)`. null when the date is not ahead or is more than
+      MAX_SCHOOL_SPAN days away, so the loop is bounded. */
+  function countSchoolDays(fromIso, toIso, isSchool) {
+    var a = dayNumber(fromIso), b = dayNumber(toIso);
+    if (a === null || b === null || b <= a || b - a > MAX_SCHOOL_SPAN || typeof isSchool !== 'function') return null;
+    var n = 0;
+    for (var k = a; k < b; k++) {
+      var dt = new Date(k * 86400000);
+      var iso = dt.getUTCFullYear() + '-' + (dt.getUTCMonth() < 9 ? '0' : '') + (dt.getUTCMonth() + 1) + '-' + (dt.getUTCDate() < 10 ? '0' : '') + dt.getUTCDate();
+      if (isSchool(iso)) n++;
+    }
+    return n;
+  }
+
   var MAX_POLL_Q = 120, MIN_POLL = 2, MAX_POLL = 6, MAX_POLL_OPT = 30, MAX_POLL_N = 999;
   var POLL_PRESETS = [
     { id: 'corners', title: 'Four corners', opts: ['Strongly agree', 'Agree', 'Disagree', 'Strongly disagree'] },
@@ -398,6 +447,8 @@
       case 'frame': return { tool: '' };
       case 'jar': return { label: 'Class goal', goal: 50, count: 0, marks: [] };
       case 'poll': return { q: '', opts: [{ t: 'Agree', n: 0 }, { t: 'Disagree', n: 0 }] };
+      case 'coin': return { side: 'heads', heads: 0, tails: 0 };
+      case 'until': return { label: 'Days until…', date: '' };
       case 'wheel': return { items: ['Choice 1', 'Choice 2', 'Choice 3', 'Choice 4'] };
       case 'score': return { teams: [1, 2, 3, 4].map(function (n) { return { name: 'Team ' + n, score: 0 }; }) };
       case 'sequence': return { steps: DEFAULT_STEPS.map(function (x) { return { label: x.label, sec: x.sec }; }), i: 0, endsAt: 0, remaining: DEFAULT_STEPS[0].sec };
@@ -633,6 +684,10 @@
       }
       case 'poll':
         return { q: str(d.q, MAX_POLL_Q, ''), opts: normalizePollOpts(d.opts, dd.opts) };
+      case 'coin':
+        return { side: d.side === 'tails' ? 'tails' : 'heads', heads: tally(d.heads), tails: tally(d.tails) };
+      case 'until':
+        return { label: str(d.label, MAX_UNTIL_LABEL, dd.label), date: isIsoDate(d.date) ? d.date : '' };
       case 'sequence': {
         var steps = normalizeSteps(d.steps);
         var at = Math.min(steps.length - 1, Math.max(0, Math.round(num(d.i, 0, MAX_STEPS, 0))));
@@ -1083,6 +1138,13 @@
     POLL_PRESETS: pollPresets(),
     pollPreset: pollPreset,
     pollShares: pollShares,
+    MAX_TALLY: MAX_TALLY,
+    MAX_UNTIL_LABEL: MAX_UNTIL_LABEL,
+    MAX_SCHOOL_SPAN: MAX_SCHOOL_SPAN,
+    isIsoDate: isIsoDate,
+    daysBetween: daysBetween,
+    untilWords: untilWords,
+    countSchoolDays: countSchoolDays,
     formatMarks: formatMarks,
     parseSequence: parseSequence,
     formatSequence: formatSequence,

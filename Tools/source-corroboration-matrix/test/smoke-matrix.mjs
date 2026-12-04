@@ -1,0 +1,207 @@
+// smoke-matrix.mjs — the page of 093 Source Corroboration Matrix (H22), driven in Chromium.
+//
+//   node Tools/source-corroboration-matrix/test/smoke-matrix.mjs   (npm run test:source-matrix)
+//
+// Pins: a first visit (no sources, no key, the blank grid prints); the Boston Massacre example loads beside
+// what is saved, never over it, and shows its key; sources are added, edited and kept after a reload, in
+// the scm: keys only; the three levels print different headers (Academic's starters, Honors plain, Honors
+// GT's closing questions); the blank sheet is six empty rows, the filled-in sheet names the sources and
+// ticks no reliability box, the key ticks one per row; Chromium's PDF of the blank and of six filled-in
+// sources is ONE landscape Letter page at every level; Ctrl+P with no button pressed prints the student
+// sheet; a ?matrix= link round-trips (sources, level, key) as a new matrix, never over one, and its text
+// stays text; a junk link is refused; axe finds nothing serious, light and dark. print() is stubbed.
+//
+// Port 8806. Exits 1 on any failure.
+import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
+
+const PORT = 8806;
+const BASE = `http://127.0.0.1:${PORT}`;
+const URL = `${BASE}/Tools/093-source-corroboration-matrix.html`;
+
+let passed = 0, failed = 0;
+const ok = (c, m) => { if (c) { passed++; return true; } failed++; console.log('  FAIL ' + m); return false; };
+const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
+const pdfPages = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+const mediaBoxes = buf => [...new Set((buf.toString('latin1').match(/\/MediaBox\s*\[[^\]]*\]/g) || []).map(s => s.replace(/\s+/g, ' ')))];
+
+const server = await serve(PORT);
+const browser = await launch();
+
+async function open(opts = {}) {
+  const page = await prepPage(browser, BASE, { width: 1280, height: 900 });
+  page.on('dialog', d => d.accept());
+  await page.addInitScript(([dark, pairs]) => {
+    window.__printCalls = 0; window.print = () => { window.__printCalls++; };
+    if (dark) localStorage.setItem('gvb-a11y-prefs', JSON.stringify({ theme: 'dark' }));
+    (pairs || []).forEach(([k, v]) => { if (localStorage.getItem(k) === null) localStorage.setItem(k, v); });
+  }, [!!opts.dark, opts.store || null]);
+  await page.goto(opts.url || URL, { waitUntil: 'load' });
+  await settle(page, 200);
+  return page;
+}
+const text = (page, sel) => page.$eval(sel, e => e.textContent.trim());
+const sheet = page => page.evaluate(() => {
+  const a = document.getElementById('printArea');
+  const rows = [...a.querySelectorAll('.scm-sheet tbody tr')].map(tr => [...tr.children].map(td => td.textContent.trim()));
+  return {
+    title: (a.querySelector('.scm-sheet h3') || {}).textContent || '',
+    dir: (a.querySelector('.scm-dir') || {}).textContent || '',
+    heads: [...a.querySelectorAll('.scm-sheet thead th')].map(th => th.firstChild ? th.firstChild.textContent : ''),
+    starters: a.querySelectorAll('.scm-starter').length,
+    closing: [...a.querySelectorAll('.scm-closing p')].map(p => p.textContent),
+    rows, boxes: a.querySelectorAll('.scm-box').length,
+    ticks: [...a.querySelectorAll('.scm-box .b')].filter(b => b.textContent).length,
+  };
+});
+async function press(page, id) { await page.click('#' + id); await settle(page, 100); }
+const pdfOf = async page => { await page.emulateMedia({ media: null }); return page.pdf({ preferCSSPageSize: true, printBackground: false }); };
+const six = level => ({ name: 'Six', level, prefill: 'sources', title: 'A made-up question that runs on and on for a while to wrap',
+  intro: 'Made-up background. '.repeat(14).trim(),
+  rows: Array.from({ length: 6 }, (_, i) => ({ title: `Made-up source ${i + 1} with a long title that wraps over more than one line`, creator: 'An invented writer', date: String(1800 + i), type: 'letter', note: '' })) });
+const store = doc => [['scm:list', JSON.stringify([doc.name])], ['scm:current', doc.name], ['scm:data:' + doc.name, JSON.stringify(doc)]];
+
+try {
+  console.log('093 Source Corroboration Matrix: first visit, example, sources, levels, prints, one landscape page, share, a11y');
+
+  // ---- a first visit ----
+  {
+    const page = await open();
+    eq(await page.$$eval('#srcList fieldset', f => f.length), 0, 'a first visit has no sources');
+    ok(await page.$eval('#keyCard', c => c.hidden), 'and no key card');
+    ok(await page.$eval('#printKeyBtn', b => b.disabled) && await page.$eval('#previewKeyBtn', b => b.disabled), 'and the key cannot be printed');
+    eq(await page.$$eval('#levelSelect option', o => o.map(x => x.textContent)), ['Academic', 'Honors', 'Honors GT'], 'the three levels, from Levels');
+    await press(page, 'printSheetBtn');
+    const s = await sheet(page);
+    eq([s.rows.length, s.title, await page.evaluate(() => window.__printCalls)], [6, 'Source corroboration matrix', 1], 'with no sources the student sheet is the blank grid of six rows, and it prints');
+
+    // ---- the example, beside what is saved ----
+    await page.fill('#titleInput', 'My own question'); await page.press('#titleInput', 'Tab'); await settle(page, 50);
+    await press(page, 'exampleBtn');
+    eq(await page.$eval('#projName', i => i.value), 'Boston Massacre (example)', 'the example loads as its own matrix');
+    eq(await page.$$eval('#projSwitch option', o => o.map(x => x.value)), ['New matrix', 'Boston Massacre (example)'], 'beside the one already here');
+    eq(await page.$$eval('#srcList fieldset legend', l => l.map(x => x.textContent)), ['Source A', 'Source B', 'Source C', 'Source D', 'Source E'], 'with five sources, lettered');
+    ok(!(await page.$eval('#keyCard', c => c.hidden)), 'its key card shows');
+    eq(await page.$$eval('#keyWrap tbody tr', r => r.length), 5, 'a sample judgment for each source');
+    ok(/Has a Patriot point of view/.test(await text(page, '#keyWrap')) && !/\bbiased\b/i.test(await text(page, '#keyWrap')), 'the key says "has a point of view", never "biased"');
+    await press(page, 'exampleBtn');
+    eq(await page.$eval('#projName', i => i.value), 'Boston Massacre (example) (2)', 'loading it again adds a second copy, never over the first');
+    await page.selectOption('#projSwitch', 'New matrix'); await settle(page, 100);
+    eq(await page.$eval('#titleInput', i => i.value), 'My own question', 'and the teacher\'s own matrix is untouched');
+
+    // ---- add and edit a source; it comes back after a reload ----
+    await press(page, 'addBtn');
+    await page.fill('#src0-title', 'A made-up diary'); await page.fill('#src0-creator', 'An invented sailor');
+    await page.fill('#src0-date', '1771'); await page.fill('#src0-type', 'diary'); await page.press('#src0-type', 'Tab');
+    await page.fill('#src0-note', 'Only for me.'); await page.press('#src0-note', 'Tab');
+    await page.selectOption('#levelSelect', 'honors');
+    await settle(page, 50);
+    await page.reload({ waitUntil: 'load' }); await settle(page, 200);
+    eq([await page.$eval('#src0-title', i => i.value), await page.$eval('#src0-date', i => i.value), await page.$eval('#levelSelect', s => s.value)],
+      ['A made-up diary', '1771', 'honors'], 'a source and the level come back after a reload');
+    const keys = await page.evaluate(() => Object.keys(localStorage).filter(k => k !== 'gvb-a11y-prefs').sort());
+    ok(keys.length && keys.every(k => /^scm:(list|current|data:.+)$/.test(k)), 'the page stores only scm: keys (' + keys.join(', ') + ')');
+    await press(page, 'printSheetBtn');
+    const one = await sheet(page);
+    eq(one.rows.map(r => r.slice(0, 3)), [['A', 'A made-up diary (diary)', 'An invented sailor, 1771']], 'the filled-in sheet names the source, its maker and date');
+    ok(!JSON.stringify(one).includes('Only for me'), 'the teacher\'s notes are not printed');
+    // removing it
+    await press(page, 'addBtn');
+    eq(await page.$$eval('#srcList fieldset', f => f.length), 2, 'a second source is added');
+    await page.click('#srcList fieldset:nth-of-type(1) button.danger'); await settle(page, 100);
+    eq([await page.$$eval('#srcList fieldset', f => f.length), await page.$eval('#src0-title', i => i.value)], [1, ''], 'removing A moves B up to A');
+    eq(page.__errs, [], 'no page errors');
+    eq(page.__blocked, [], 'no offsite requests');
+    await page.context().close();
+  }
+
+  // ---- three levels print three different headers; blank / filled / key ----
+  {
+    const page = await open();
+    await press(page, 'exampleBtn');
+    const got = {};
+    for (const lv of ['academic', 'honors', 'gt']) {
+      await page.selectOption('#levelSelect', lv); await settle(page, 50);
+      await press(page, 'printSheetBtn');
+      got[lv] = await sheet(page);
+    }
+    eq([got.academic.starters, got.honors.starters, got.gt.starters], [6, 0, 0], 'Academic prints a starter under each judgment heading; Honors and GT do not');
+    eq([got.academic.closing.length, got.honors.closing.length, got.gt.closing], [0, 0, ['Which claim do two or more sources support?', 'Which claim stands alone?']], 'only Honors GT ends with the two closing questions');
+    eq(new Set([got.academic.dir, got.honors.dir, got.gt.dir]).size, 3, 'each level has its own directions line');
+    eq(got.honors.heads.slice(1), ['Source', 'Who made it and when', 'Why they made it (purpose)', 'Point of view or bias', 'How reliable? (1 Low to 4 High)', 'What it adds that the others do not', 'Agrees or disagrees with (letters)'], 'the seven fixed column heads');
+    const f = got.honors;
+    eq([f.rows.length, f.title, f.boxes, f.ticks], [5, 'Why did the Boston Massacre have two stories?', 20, 0], 'the filled-in sheet: five sources, four reliability boxes each, none ticked');
+    ok(f.rows.every(r => r[1] && r[2] && !r[3] && !r[4] && !r[6] && !r[7]), 'source and maker filled in; purpose, point of view, adds and agrees left empty');
+    ok(!/agree|disagree/i.test(f.rows.map(r => r.slice(3).join('')).join('')), 'no comparison answers on the student sheet');
+    await page.check('#fillBlank'); await settle(page, 50);
+    await press(page, 'printSheetBtn');
+    const b = await sheet(page);
+    eq([b.rows.length, b.rows.every(r => r.slice(1).every((c, i) => i === 4 ? c === '1234LowHigh' : c === '')), b.ticks], [6, true, 0], 'the blank sheet is six empty rows (only the reliability scale printed), A to F, scoring nothing');
+    eq(b.rows.map(r => r[0]).join(''), 'ABCDEF', 'lettered A to F');
+    await press(page, 'printKeyBtn');
+    const k = await sheet(page);
+    eq([k.rows.length, k.ticks, k.starters, k.closing.length], [5, 5, 0, 0], 'the key: five rows, one box ticked in each, no starters or closing lines');
+    ok(/teacher key/.test(k.title) && k.rows.every(r => r[3] && r[4] && r[6] && r[7]), 'and every judgment filled in');
+    // Ctrl+P with no button: the student sheet, as chosen
+    await page.evaluate(() => { window.dispatchEvent(new Event('afterprint')); document.getElementById('printArea').textContent = ''; window.dispatchEvent(new Event('beforeprint')); });
+    eq((await sheet(page)).rows.length, 6, 'Ctrl+P with no button pressed prints the student sheet (blank, as chosen)');
+    await page.context().close();
+  }
+
+  // ---- ONE landscape page: blank and six filled-in sources, every level ----
+  for (const lv of ['academic', 'honors', 'gt']) {
+    for (const prefill of ['blank', 'sources']) {
+      const page = await open({ store: store({ ...six(lv), prefill }) });
+      await press(page, 'printSheetBtn');
+      eq((await sheet(page)).rows.length, 6, `${lv}, ${prefill}: six rows`);
+      const pdf = await pdfOf(page);
+      eq(pdfPages(pdf), 1, `${lv}, ${prefill}: Chromium's PDF is one page`);
+      eq(mediaBoxes(pdf), ['/MediaBox [0 0 792 612]'], `${lv}, ${prefill}: landscape Letter`);
+      await page.context().close();
+    }
+  }
+
+  // ---- share: a ?matrix= link round-trips as a new matrix ----
+  {
+    const page = await open();
+    await press(page, 'exampleBtn');
+    await page.selectOption('#levelSelect', 'gt'); await settle(page, 50);
+    const link = await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('scm:data:' + localStorage.getItem('scm:current')));
+      d.title = '<img src=x onerror="window.__xss=1">Shared';
+      return StateLink.buildShareUrl('matrix', d, { base: location.href.split('?')[0] });
+    });
+    await page.context().close();
+    const p2 = await open({ url: link, store: store({ name: 'Boston Massacre (example)', level: 'honors', prefill: 'blank', title: 'Mine', intro: '', rows: [] }) });
+    eq(await p2.$eval('#projName', i => i.value), 'Boston Massacre (example) (2)', 'an arrival is saved under a free name, never over a matrix with its name');
+    eq(await p2.$$eval('#projSwitch option', o => o.length), 2, 'beside the one already here');
+    eq([await p2.$eval('#levelSelect', s => s.value), await p2.$$eval('#srcList fieldset', f => f.length), await p2.$$eval('#keyWrap tbody tr', r => r.length)],
+      ['gt', 5, 5], 'the level, the five sources and the key all came through');
+    eq(await p2.$eval('#titleInput', i => i.value), '<img src=x onerror="window.__xss=1">Shared', 'a title from a link is text');
+    await press(p2, 'printSheetBtn');
+    eq([await p2.evaluate(() => window.__xss || 0), await p2.$$eval('#printArea img', i => i.length)], [0, 0], 'and stays text on the sheet');
+    ok(!/[?&]matrix=/.test(p2.url()), 'the link parameter is taken off the address');
+    await p2.selectOption('#projSwitch', 'Boston Massacre (example)'); await settle(p2, 100);
+    eq(await p2.$eval('#titleInput', i => i.value), 'Mine', 'the matrix already here is unchanged');
+    await p2.context().close();
+    const p3 = await open({ url: URL + '?matrix=not-a-real-link' });
+    ok((await text(p3, '#note')).length > 0 && await p3.$eval('#note', n => n.classList.contains('error')), 'a junk link is refused with a message');
+    eq(await p3.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('scm:data:')).length), 0, 'and saves nothing');
+    await p3.context().close();
+  }
+
+  // ---- axe, light and dark, with the example loaded ----
+  for (const dark of [false, true]) {
+    const page = await open({ dark });
+    await press(page, 'exampleBtn');
+    const v = await a11yScan(page, { impact: 'serious' });
+    eq(v.map(x => x.id), [], `axe finds nothing serious (${dark ? 'dark' : 'light'})`);
+    await page.context().close();
+  }
+} catch (e) {
+  failed++; console.log('  FAIL threw: ' + (e && e.stack || e));
+} finally {
+  await browser.close();
+  server.close();
+}
+console.log(`${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

@@ -53,12 +53,14 @@
 //   Tools/016-qr-code-generator.html
 //   Tools/046-blank-map-generator.html
 //   Tools/092-fluency-timing-sheet.html
+//   Tools/093-source-corroboration-matrix.html
 //   Tools/094-primary-secondary-sort.html
 //
 // Exits 1 on any failure.
 
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { SITE, serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
 const PORT = 8495;
@@ -243,6 +245,15 @@ const inventoryOf = n => Object.fromEntries(Array.from({ length: n }, (_, i) => 
 }]));
 
 const LETTER = ['816px', '1056px'];
+
+// 093: the built-in example, read from its own file, and a matrix of six made-up sources with long names
+const SCM = (() => { const c = {}; c.window = c; vm.createContext(c); vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/source-corroboration-matrix/scm-example.js'), 'utf8'), c); return c.ScmExample; })();
+const scmExample = over => ({ ...SCM.doc(), ...over });
+const SCM_SIX = {
+  name: 'Six sources', level: 'academic', prefill: 'sources', title: 'A made-up question about six made-up sources that runs on for a while',
+  intro: 'Made-up background. '.repeat(12).trim(),
+  rows: Array.from({ length: 6 }, (_, i) => ({ title: `A made-up source number ${i + 1} with a long title that wraps over more than one line`, creator: 'An invented writer of Port Azul', date: String(1800 + i), type: 'letter', note: '' })),
+};
 const ONE = [{ preview: 'previewBtn', print: 'printBtn', what: '' }];
 
 // `store(state)` is what goes into localStorage before the page loads;
@@ -652,6 +663,24 @@ const TOOLS = [
     ],
   },
   {
+    // 093 (AI-116): landscape Letter; the student sheet (blank or sources filled in) and the teacher key, each with its Preview
+    n: '093', file: '093-source-corroboration-matrix.html', piece: '.scm-sheet tbody tr:not([aria-hidden])', paper: [LETTER[1], LETTER[0]], several: true,
+    buttons: [
+      { preview: 'previewSheetBtn', print: 'printSheetBtn', what: ' student sheet', label: 'Preview student sheet' },
+      { preview: 'previewKeyBtn', print: 'printKeyBtn', what: ' teacher key', label: 'Preview teacher key' },
+    ],
+    store: s => s.doc ? [['scm:list', JSON.stringify([s.doc.name])], ['scm:current', s.doc.name], ['scm:data:' + s.doc.name, JSON.stringify(s.doc)]] : [],
+    states: [
+      // a first visit has no example, so no key: its buttons are off; the example's key runs to two pages
+      { name: 'a first visit (the blank grid)', doc: null, pages: [1, 0] },
+      { name: 'the example, Academic, sources filled in', doc: scmExample({}), pages: [1, 2] },
+      { name: 'the example, Honors, blank', doc: scmExample({ level: 'honors', prefill: 'blank' }), pages: [1, 2] },
+      { name: 'the example, Honors GT, sources filled in', doc: scmExample({ level: 'gt' }), pages: [1, 2] },
+      { name: 'six long sources, Academic', doc: SCM_SIX, pages: [1, 0] },
+      { name: 'six long sources, Honors GT, blank', doc: { ...SCM_SIX, level: 'gt', prefill: 'blank' }, pages: [1, 0] },
+    ],
+  },
+  {
     // 094 (AI-117): the cards (PrintKit.renderCards '4x3' and a key page) and the sort sheet (a table and the key), each built by its own Print button, a Preview button in front of each
     n: '094', file: '094-primary-secondary-sort.html', piece: '.pss-card, .pss-sheet tr', paper: LETTER, several: true,
     buttons: [
@@ -734,7 +763,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092 and 094 (PrintKit.preview)');
+console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093 and 094 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();
