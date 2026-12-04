@@ -183,6 +183,7 @@
     "Tools/class-screen/test/smoke-frame.mjs",
     "Tools/class-screen/test/smoke-class-goal.mjs",
     "Tools/class-screen/test/smoke-poll.mjs",
+    "Tools/class-screen/test/smoke-coin-until.mjs",
     "Tools/braille-trainer/test/core.test.mjs",
     "Tools/braille-trainer/test/smoke-braille-trainer.mjs",
     "Tools/countdown/test/countdown.test.mjs",
@@ -593,6 +594,10 @@
     "Tools/sim-kit/test/smoke-sim-kit.mjs",
     "Tools/fluency-timing-sheet/test/ft-core.test.mjs",
     "Tools/fluency-timing-sheet/test/smoke-fluency.mjs",
+    "Tools/source-corroboration-matrix/test/scm-model.test.mjs",
+    "Tools/source-corroboration-matrix/test/smoke-matrix.mjs",
+    "Tools/civilization-comparison-chart/test/ccc-model.test.mjs",
+    "Tools/civilization-comparison-chart/test/smoke-chart.mjs",
     "Tools/cycle-stepper/test/cy-data.test.mjs",
     "Tools/cycle-stepper/test/smoke-cycle-stepper.mjs"
   ],

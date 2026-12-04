@@ -351,6 +351,7 @@
       reads: [
         'gvb-command-center:settings',
         'np_rosters',
+        'scv_calendar_v1',
       ],
     },
     {
@@ -1486,6 +1487,34 @@
       ],
       prefixes: [
         { p: 'propa:data:' },
+      ],
+    },
+    {
+      slug: 'source-corroboration-matrix',
+      title: 'Source Corroboration Matrix',
+      file: 'Tools/093-source-corroboration-matrix.html',
+      category: 'social-studies',
+      share: { param: 'matrix' },
+      /* Named matrices, like 083's worksheets: the sources, the question, the
+         level and (for the built-in example) a sample key. Nothing about a
+         student: the sheets are filled in on paper. */
+      keys: [
+        { k: 'scm:current' },
+        { k: 'scm:list' },
+      ],
+      prefixes: [
+        { p: 'scm:data:' },
+      ],
+    },
+    {
+      slug: 'civilization-comparison-chart',
+      title: 'Civilization Comparison Chart',
+      file: 'Tools/096-civilization-comparison-chart.html',
+      category: 'social-studies',
+      /* The teacher's choices only: which civilizations, which view, which
+         category and which print. The chart's content is built in. */
+      keys: [
+        { k: 'ccc:settings' },
       ],
     },
     {
