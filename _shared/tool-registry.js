@@ -1704,6 +1704,16 @@
       ],
     },
     {
+      slug: 'cycle-stepper',
+      title: 'Cycle Stepper',
+      file: 'Tools/095-cycle-stepper.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The cycle, the
+         step and the label settings travel in a ?sim= link or a file. */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
       slug: 'pe-tournament-station-rotation',
       title: 'Tournament Bracket & Station Rotation',
       file: 'Tools/021-pe-tournament-stations.html',

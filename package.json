@@ -240,6 +240,8 @@
     "test:anonymizer-pdf": "node Tools/student-anonymizer/test/sda-pdf.test.mjs",
     "test:fluency-core": "node Tools/fluency-timing-sheet/test/ft-core.test.mjs",
     "test:fluency-sheet": "node Tools/fluency-timing-sheet/test/smoke-fluency.mjs",
+    "test:cycle-stepper": "node Tools/cycle-stepper/test/cy-data.test.mjs",
+    "test:cycle-stepper-smoke": "node Tools/cycle-stepper/test/smoke-cycle-stepper.mjs",
     "test:school-day": "node Tools/school-calendar/test/school-day.test.mjs",
     "test:school-calendar-plan": "node Tools/school-calendar/test/plan.test.mjs",
     "test:school-calendar-bell": "node Tools/school-calendar/test/smoke-bell.mjs",
