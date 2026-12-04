@@ -9,6 +9,37 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-144 G22 (selector line code): 042 award log for the year and "Fill from a threshold" (improvement list row 51, 2026-12-04, `CACHE_VERSION` v669, no decision numbers)
+
+**What shipped.** Both increments of the spec. `Tools/certificate-award-maker/cam-awards.js` (`CamAwards`, pure, a classic script with a
+`module.exports` tail): `normalize`, `add`, `remove`, `byStudent`, `withoutAward`, and for the fill `atLeast`, `pointsTotals`,
+`readingTotals`, `batchLines`. 042 has a "Record these awards" button under Print (off until there is a name), which files the batch's
+lines (each line's own title and reason over the shared ones) in `gvb-certificate-maker:awards` = `[{ id, name, title, reason, iso }]`,
+at most 600 lines, reasons to 200 characters; a line whose name, title and date are already there is skipped, so recording twice adds
+once, and the note offers one Undo. Below the editor, an "Awards this year" card (Student, Awards, Latest, and Remove, which takes the
+student's latest award, with an Undo), "Who has no award yet" against a saved roster with "Put these names in the batch box", and
+Export CSV through `ExportKit.toCsv`/`download` (one row per award). A "Fill from a threshold" card reads 008's
+`behavior-points-tracker-sections` through its own `BPTerm.summarize` (term.js, now loaded by 042) or 033's `sslt_sections_v1`
+(minutes summed in the date range), keeps the students at or over the minimum, and writes `Name, <reason>` lines into the batch box,
+with an editable reason that follows the source and minimum until the teacher types one; a non-empty box is replaced only after a
+confirm. Neither card prints: `print-area.css` puts only `#printArea` on paper.
+
+**Registry and rollover.** The new key is `student: true` on 042's row and has a `delete` rule in `br-rollover.js` ("the year's award
+log"); `registry-shape.test.mjs` lists it as a key added since the migration. 042's `reads` gained the 008 and 033 keys; it writes
+neither (the smoke suite compares both keys before and after).
+
+**Two calls made here.** (1) The award's date is the certificate's date box (what printed), today only when the box is empty; the spec
+said today, but a teacher printing Friday's awards on Thursday would otherwise record the wrong day. (2) "Remove" on a per-student row
+takes that student's latest award, not every award, and has an Undo; the CSV lists every line for anything older.
+
+**Tests.** `npm run test:cam-awards-core` (pure, 47 checks and 9 mutants, including 20/25/31 points at a minimum of 25 giving exactly
+two lines through the real `BPTerm`), `npm run test:cam-awards` (port 8856, 48 checks: record, repeat, Undo, the table across two
+dates, Remove, CSV, no-award-yet, both sources, the confirm, read-only, print, axe). `_csv-adopters.mjs` has a 042 row.
+
+**Not verified:** a teacher's real 008 or 033 data (fixtures only); a screen reader on the new cards; the CSV opened in a spreadsheet.
+
+---
+
 ## AI-139 G12 (selector line code): 002 sends its groups to 087 Class Screen (improvement list rank 46, 2026-12-04, `CACHE_VERSION` v668, no decision numbers; built as v666, moved above AI-141's v666 and AI-138's v667 at the merge)
 
 **What shipped.** 002's share sheet has a "Send to Class Screen" row (`_shared/handoffs.js`, `group-team-generator` -> `class-screen`,
