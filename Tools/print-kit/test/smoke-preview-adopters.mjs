@@ -52,6 +52,7 @@
 //   Tools/escape-room-builder/monitor.html (019's teacher monitor)
 //   Tools/016-qr-code-generator.html
 //   Tools/046-blank-map-generator.html
+//   Tools/092-fluency-timing-sheet.html
 //
 // Exits 1 on any failure.
 
@@ -324,7 +325,7 @@ const TOOLS = [
   },
   {
     n: '064', file: '064-historical-trading-card-maker.html', piece: '.pk-card', paper: LETTER, print: 'Print cards',
-    // H08 (v635): the stats table is a second sheet with its own Preview
+    // H08 (v638): the stats table is a second sheet with its own Preview
     calls: 2,
     wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: printSheet \}\)/,
       /PrintKit\.preview\(\{ trigger: els\.previewTableBtn, onPrint: printTable \}\)/],
@@ -626,6 +627,29 @@ const TOOLS = [
       { name: 'five slices, a square custom page (shown on Letter)', n: 5, format: 'custom', ratio: [10, 10], pages: 1, paper: LETTER },
     ],
   },
+  {
+    // 092 (AI-110): three sheets, each built by its own Print button into #printArea, a Preview button in front of each
+    n: '092', file: '092-fluency-timing-sheet.html', piece: '.pk-sheet', paper: LETTER, several: true,
+    buttons: [
+      { preview: 'previewTeacherBtn', print: 'printTeacherBtn', what: ' teacher copy', label: 'Preview teacher copy' },
+      { preview: 'previewStudentBtn', print: 'printStudentBtn', what: ' student copy', label: 'Preview student copy' },
+      { preview: 'previewRecordBtn', print: 'printRecordBtn', what: ' record sheet', label: 'Preview record sheet' },
+    ],
+    store: s => s.set ? [['ft_settings_v1', JSON.stringify(s.set)]] : [],
+    after: async (page, s) => {
+      if (!s.paste) return;
+      await page.check('#srcPaste');
+      if (s.text) await page.fill('#pasteText', s.text);
+    },
+    off: { paste: true, buttons: ['previewTeacherBtn', 'previewStudentBtn'] },
+    states: [
+      { name: 'a first visit', set: null, pages: [1, 1, 1] },
+      { name: 'grade 8, 8 words a line', set: { id: 'g8-debate', grade: '8', perLine: 8, seconds: 60 }, pages: [1, 1, 1] },
+      { name: 'grade 7, 12 words a line', set: { id: 'g7-substitute', grade: 'all', perLine: 12, seconds: 60 }, pages: [1, 1, 1] },
+      // a pasted passage of 600 words runs on: its count is the PDF's, not pinned
+      { name: 'a pasted passage of 600 words', paste: true, text: Array.from({ length: 60 }, (_, i) => `Made-up sentence number ${i + 1} has exactly ten words in it.`).join(' '), pages: [null, null, 1] },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -695,7 +719,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016 and 046 (PrintKit.preview)');
+console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046 and 092 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

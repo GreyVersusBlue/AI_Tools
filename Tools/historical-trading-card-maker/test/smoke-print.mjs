@@ -297,7 +297,7 @@ for (const theme of ['light', 'dark']) {
   }
 }
 
-// ---- the stats table (H08, v635) ----------------------------------------------
+// ---- the stats table (H08, v638) ----------------------------------------------
 {
   // eight cards with a stat only some of them have, and a typed label in two cases
   const doc = deck(8, 'standard', 'classic');

@@ -588,7 +588,9 @@
     "Tools/student-anonymizer/test/sda-pdf.test.mjs",
     "Tools/student-anonymizer/test/smoke-anonymizer.mjs",
     "Tools/sim-kit/test/sim-kit.test.mjs",
-    "Tools/sim-kit/test/smoke-controls.mjs"
+    "Tools/sim-kit/test/smoke-controls.mjs",
+    "Tools/fluency-timing-sheet/test/ft-core.test.mjs",
+    "Tools/fluency-timing-sheet/test/smoke-fluency.mjs"
   ],
   "expectedFailures": []
 }

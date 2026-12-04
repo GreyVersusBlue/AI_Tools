@@ -293,7 +293,7 @@ const expected = [
   { index: '2', deck: 'Math concepts sample deck', theme: 'blueprint', has: 'Pi' },
   { index: '3', deck: 'Novel characters sample deck', theme: 'literary', has: 'Odysseus' },
   { index: '4', deck: 'Vocabulary sample deck', theme: 'vocab', has: 'Scarcity' },
-  // H08 (v635): three social-studies decks, six to eight cards each
+  // H08 (v638): three social-studies decks, six to eight cards each
   { index: '5', deck: 'Ancient civilizations sample deck', theme: 'parchment', has: 'Ancient Egypt', n: 7 },
   { index: '6', deck: 'Countries sample deck', theme: 'classic', has: 'Brazil', n: 8 },
   { index: '7', deck: 'Civil rights leaders sample deck', theme: 'classic', has: 'Rosa Parks', n: 8 },

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SimKit part (b) fixture: loop, readouts, predict, keys</title>
+<!-- A test page, not a tool: it lives under test/, so it is not precached, not on the landing
+     page and not in the offline zip. smoke-controls.mjs is its only reader. It holds part (b) of
+     S01 in a real browser: a dot that crosses the stage at a steady 100 units a second, so every
+     number the suite reads is known. Part (c) adds the pendulum fixture, which uses the whole kit. -->
+<link rel="stylesheet" href="../../../_shared/ink-paper.css">
+<link rel="stylesheet" href="../../../_shared/base.css">
+<link rel="stylesheet" href="../../../_shared/a11y.css">
+<link rel="stylesheet" href="../../../_shared/sim-kit.css">
+<style>
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: system-ui, sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px 0; align-items: center; }
+  #bar label { font-size: 1.1rem; }
+  #note { font-size: 1.1rem; padding: 6px 10px; min-width: 12em; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card); color: var(--ink); }
+  #simApp { display: grid; grid-template-columns: 1fr 320px; gap: 16px; padding: 16px; max-width: 1240px; }
+  #simApp.is-fullscreen { max-width: none; background: var(--paper); align-content: start; }
+  #stage { border: 1px solid var(--line); border-radius: 8px; align-self: start; }
+  #stage svg { display: block; width: 100%; height: auto; }
+  #stage text { font-size: 20px; fill: var(--ink); }
+  #dot { fill: var(--accent); }
+  #finish { stroke: var(--line-strong); stroke-width: 4; }
+  #side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+</style>
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../../../_shared/a11y.js"></script>
+</head>
+<body>
+<div id="bar">
+  <button type="button" class="sim-btn" id="play">Play</button>
+  <button type="button" class="sim-btn" id="step">Step</button>
+  <button type="button" class="sim-btn" id="reset">Reset</button>
+  <button type="button" class="sim-btn" id="ask">Predict</button>
+  <button type="button" class="sim-btn" id="full">Fullscreen</button>
+  <label for="note">Note</label> <input id="note" type="text">
+  <a id="link" href="#bar">A link</a>
+</div>
+<div id="simApp">
+  <div id="stage" class="paper-sheet">
+    <svg id="svg" viewBox="0 0 900 600" role="img" aria-label="A dot crossing the stage toward a finish line">
+      <text id="clock" x="20" y="36">0.00 s</text>
+      <line id="finish" x1="700" y1="100" x2="700" y2="500"></line>
+      <circle id="dot" cx="100" cy="300" r="28"></circle>
+    </svg>
+  </div>
+  <div id="side"></div>
+</div>
+<script src="../../../_shared/stage.js"></script>
+<script src="../../../_shared/sim-kit.js"></script>
+<script>
+(function () {
+  var dot = document.getElementById('dot');
+  var clock = document.getElementById('clock');
+  var side = document.getElementById('side');
+  var playBtn = document.getElementById('play');
+  var SPEED = 100;            // units a second
+  var x = 100;
+  window.simSteps = 0;
+  window.simDraws = [];
+  window.simHeard = [];
+
+  var live = window.live = SimKit.announcer(document.body);
+  var outs = window.outs = SimKit.readouts(side, [
+    { id: 'time', label: 'Time', unit: 's', decimals: 2, value: 0 },
+    { id: 'x', label: 'Position', unit: 'units', decimals: 0, value: 100, help: 'Measured from the left edge.' },
+    { id: 'state', label: 'State' }
+  ]);
+  outs.setText('state', 'Paused');
+
+  var loop = window.loop = SimKit.loop({
+    step: function (dt) { x += SPEED * dt; window.simSteps += 1; },
+    draw: function (alpha, t) {
+      dot.setAttribute('cx', (x + alpha * SPEED * loop.dt).toFixed(3));
+      clock.textContent = t.toFixed(2) + ' s';
+      outs.set('time', t);
+      outs.set('x', x);
+      window.simDraws.push(alpha);
+    },
+    until: function (t) { return t >= 6 - 1e-9; },    // 600 units: the right edge
+    onReset: function () { x = 100; }
+  });
+  ['play', 'pause', 'speed', 'end', 'reset'].forEach(function (type) {
+    loop.on(type, function (a) { window.simHeard.push(a === undefined ? type : type + ':' + a); });
+  });
+  loop.on('play', function () { playBtn.textContent = 'Pause'; outs.setText('state', 'Running'); });
+  loop.on('pause', function (reason) {
+    playBtn.textContent = 'Play';
+    outs.setText('state', 'Paused');
+    live.announce(reason === 'hidden' ? loop.hiddenNote : 'Paused at ' + loop.time.toFixed(2) + ' seconds.');
+  });
+
+  var gate = window.gate = SimKit.predict(side, {
+    prompts: [
+      { id: 'finish', question: 'Where will the dot be after 3 seconds?',
+        choices: [{ id: 'before', label: 'Before the line' }, { id: 'past', label: 'Past the line' }],
+        answer: function () { return 100 + 3 * SPEED < 700 ? 'before' : 'past'; },
+        explain: 'It moves 100 units a second, so after 3 seconds it is at 400. The line is at 700.' },
+      { id: 'double', question: 'At 2x speed, does the dot reach the line in less of its own time?',
+        choices: [{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'No' }],
+        answer: 'no',
+        explain: 'The speed button changes how fast we watch, not how fast the dot moves.' }
+    ],
+    hide: [document.getElementById('clock'), outs.el],
+    loop: loop,
+    announcer: live
+  });
+
+  playBtn.addEventListener('click', function () { loop.toggle(); });
+  document.getElementById('step').addEventListener('click', function () { loop.step(); });
+  document.getElementById('reset').addEventListener('click', function () { loop.reset(); });
+  document.getElementById('ask').addEventListener('click', function () { gate.next(); });
+
+  window.mounted = SimKit.mountStage(document.getElementById('simApp'), {
+    fullscreenButton: document.getElementById('full'), loop: loop, gate: gate
+  });
+})();
+</script>
+</body>
+</html>

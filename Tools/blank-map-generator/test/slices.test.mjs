@@ -1,7 +1,7 @@
 // slices.test.mjs — bmg-slices.js on its own (Path 20 P4), pure Node, no port.
 // Named cases for the time-slice store: a project with no slices is untouched, switching keeps each slice's
 // annotations apart and exact, copy versus blank, the limit, deleting, naming and years, ordering, reading a
-// slice's content, and cleaning what arrives from a link or file. Then each MUTANT re-imports the source with
+// slice's content, cleaning what arrives from a link or file, and auto-play's next slice (H04). Then each MUTANT re-imports the source with
 // one deliberate defect and the suite must notice.
 //
 //   node Tools/blank-map-generator/test/slices.test.mjs   (npm run test:blank-map-slices)
@@ -121,6 +121,14 @@ function suite(M) {
   t(M.cleanSlices(null) === undefined && M.cleanSlices({}) === undefined && M.cleanSlices({ list: [] }) === undefined && M.cleanSlices({ list: [1] }) === undefined, 'nothing usable cleans to nothing');
   t(M.cleanSlices({ list: Array.from({ length: 40 }, (_, i) => ({ id: 's' + (i + 1), name: 'n' + i })) }).list.length === M.MAX_SLICES, 'a flood of slices is cut at the limit');
   t(M.cleanSlices({ list: [{ id: 's1', name: 'A' }, { id: 's2', content: { labels: new Array(5001).fill({}) } }] }).list[1].content.labels.length === 0, 'a stored list of over 5,000 items is dropped');
+
+  // auto-play's next slice (H04)
+  const three = [{ id: 's1' }, { id: 's4' }, { id: 's2' }];
+  t(M.nextSlice(three, 's1') === 's4' && M.nextSlice(three, 's4') === 's2', 'auto-play steps to the next slice in list order, not id order');
+  t(M.nextSlice(three, 's2') === null && M.nextSlice(three, 's2', false) === null, 'and stops at the last');
+  t(M.nextSlice(three, 's2', true) === 's1' && M.nextSlice(three, 's1', true) === 's4', 'Loop goes from the last back to the first, and steps as usual elsewhere');
+  t(M.nextSlice(three, 'gone') === 's1', 'an active id that is not in the list starts from the first');
+  t(M.nextSlice([{ id: 's1' }], 's1', true) === null && M.nextSlice([], null, true) === null && M.nextSlice(null, 's1') === null, 'one slice, none or no list: nothing to play, even with Loop');
   return bad;
 }
 
@@ -138,6 +146,11 @@ const MUTANTS = [
   ['cleaning has no count limit', 'raw.list.slice(0, MAX_SLICES)', 'raw.list'],
   ['next does not follow the highest id', 'Math.max(top + 1, Number.isInteger(raw.next) ? raw.next : 0)', 'Number.isInteger(raw.next) ? raw.next : 0'],
   ['a new slice is placed at the end', 'S.list.splice(at, 0,', 'S.list.splice(S.list.length, 0,'],
+  ['auto-play loops without Loop', 'return loop ? list[0].id : null;', 'return list[0].id;'],
+  ['auto-play never loops', 'return loop ? list[0].id : null;', 'return null;'],
+  ['auto-play skips a slice', 'if (i + 1 < list.length) return list[i + 1].id;', 'if (i + 2 < list.length) return list[i + 2].id;'],
+  ['auto-play plays a single slice', '!Array.isArray(list) || list.length < 2', '!Array.isArray(list) || list.length < 1'],
+  ['an unknown active id stops auto-play', 'if (i < 0) return list[0].id;', 'if (i < 0) return null;'],
   ['the active slice keeps a stale stored copy', 'target.content = null; // the live', '; // the live'],
 ];
 

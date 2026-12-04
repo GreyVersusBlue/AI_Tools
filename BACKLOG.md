@@ -8086,7 +8086,7 @@ runtime, the one content fetch that leaves the browser.
     slice (all slices, or just the one on the map). Markers with a caption go as places too. A change to `handoffs.js`'s entry and 046's
     `timelinePlaces()` only; 015 already accepts the payload (`events[].yearStart`). **Coming back (015 to a map project) is not built**,
     and will not be (Devon, 2026-11-03, 60: kept the default).
-  - *Not decided here, and so not built:* a slice-specific base map or view; animation or auto-play of the scrubber; slice-level legends
+  - *Auto-play of the scrubber is built* (AI-112, v636: Play, Slow/Medium/Fast, Loop; see HISTORY). *Not decided here, and so not built:* a slice-specific base map or view; animation between slices; fullscreen for the map; slice-level legends
     (the key text is per slice because it is part of the content, which is the only cheap way to keep it from showing another date's words).
 - **P5 — Quiz memory and the network question. Built, v434 (AI-28, 2026-10-29), as designed below; both halves were answered by Devon.** Persist which labels a class
   missed across sessions (the reteaching signal); make the Wikimedia lookup an
@@ -9201,13 +9201,14 @@ lands naturally inside a tool you are already working on, take it.
 
 ---
 
-### The simulation kit, `_shared/sim-kit.js` (improvement list S01): part (a) of three is built
+### The simulation kit, `_shared/sim-kit.js` (improvement list S01): parts (a) and (b) of three are built
 
 **Every science interactive (S02 on) waits on this.** The spec is `S01` in Devon's improvement specs (science); it is
-built in three parts, and only part (a) is on `main` (AI-109, 2026-12-03, v632). **No page loads the kit yet**: its
-only readers are its two suites and a fixture under `test/`. Do not start a simulation page until (b) and (c) land.
+built in three parts, and parts (a) (AI-109, 2026-12-03, v632) and (b) (AI-109, 2026-12-03, v635) are on `main`.
+**No page loads the kit yet**: its only readers are its two suites and two fixtures under `test/`. Do not start a
+simulation page until (c) lands.
 
-**Part (a), built: what `window.SimKit` holds today** (the file's header is the reference; this is the summary).
+**Part (a), built** (the file's header is the reference; this is the summary).
 - `clamp(v, lo, hi)`, `roundTo(v, step)`, `snapTo(v, step, origin)`, `nudge(value, key, shift, { step, big, min, max })`
   (the value a key gives, or `null` for a key that moves nothing, so a caller knows to leave the event alone).
 - `fixedStepper({ dt = 1/120, maxFrame = 0.1 })` gives `{ dt, maxFrame, advance(wallSec, speed) -> { steps, alpha },
@@ -9225,42 +9226,76 @@ only readers are its two suites and a fixture under `test/`. Do not start a simu
   control's **wrapper**, and the parts inside carry `data-sim-part` (`input`, `output`, `minus`, `plus`, `option`,
   `button`): a suite selects `[data-sim-control="length"] [data-sim-part="input"]`. `set()` clamps and rounds to the
   step counted from `min`; a choice ignores a value that is not an option; a button has no value.
-- `_shared/sim-kit.css`: `[hidden]`, `.sim-sr`, the controls panel and `.sim-drag`. Nothing else yet.
 
-**Part (b) owes** (a later session; add the functions above the `global.SimKit = {` line and name them in it):
-1. `SimKit.loop({ step, draw, dt, speed, maxFrame, until, onReset, now, raf })` on `fixedStepper`, with `play`,
-   `pause(reason)`, `toggle`, `step(n)`, `reset`, `setSpeed` (0.25, 0.5, 1, 2, 4; snaps; capped at 1 while
-   `motion.reduced()`), `destroy`, `on(...)`, `hiddenNote`, and the pause on `visibilitychange` that does not resume.
-2. `SimKit.predict`, `SimKit.readouts`, `SimKit.announcer`, `SimKit.mountStage` (spec items 6, 7 and 10).
-3. In `sim-kit.test.mjs`: loop cases driven by an injected `now` and `raf` (the stand-in document has `fire()`, so
-   `document.fire('visibilitychange')` works once it also carries `hidden`), and the spec's third named mutant,
-   **drop the hidden-tab pause**, which part (a) could not write because the loop does not exist.
-4. CSS for `.sim-readouts`, `.sim-predict`, `.sim-veiled`, appended to `sim-kit.css`.
+**Part (b), built** (again the header is the reference).
+- `loop({ step(dt, t), draw(alpha, t), dt, speed, maxFrame, until(t), onReset, now, raf, caf })` gives `play()`,
+  `pause(reason)`, `toggle()`, `step(n = 1)`, `reset()`, `setSpeed(x)`, `slower()`, `faster()`, `destroy()`,
+  `on(type, fn) -> off`, the read-only `time`, `running`, `speed`, `stepCount`, and `dt`, `speeds`, `hiddenNote`.
+  `now()` is in **milliseconds** (as `performance.now()` is) and the argument `requestAnimationFrame` passes is not
+  read. `time` is `stepCount * dt`. Events: `play`, `pause` (reason), `speed` (the new speed), `tick` (time, steps
+  taken), `end` (time), `reset`. Pause reasons are the spec's `user`, `hidden`, `end`, `reduced`, and two more:
+  `predict` (a gate opened) and `error` (step or draw threw; the loop stops and the error is not swallowed).
+  `step()` and `reset()` both pause. At the end `play()` answers false: reset first. `speed` is the asked-for speed
+  held to 1 while `motion.reduced()`, and comes back when the setting does; the setting turning on mid-run pauses the
+  run. A `visibilitychange` to hidden pauses a running loop and coming back does **not** resume it.
+- `SPEEDS` is `[0.25, 0.5, 1, 2, 4]`; `setSpeed` snaps to the nearest by ratio (3 is 4, 1.4 is 1).
+- `announcer(root, { now }) -> { el, announce(text, { assertive, throttleMs = 1500 }), last(), clear(), destroy() }`:
+  one `role="status"` `aria-live="polite"` `.sim-sr` element; the same text inside `throttleMs` is dropped
+  (`announce` answers false).
+- `readouts(container, [{ id, label, unit, decimals, format, help, value }]) -> { el, set(id, v), setText(id, s),
+  get(id), text(id), setAll(obj), values(), destroy() }`: a `<dl class="sim-readouts">`, each row a
+  `<div data-sim-readout="<id>">` holding a `<dt>` and a `<dd data-sim-part="value">`. Not live. A value that is not a
+  finite number shows a dash.
+- `predict(el, { prompts, hide, getState, loop, announcer, onShow, onReveal }) -> { el, show(id), next(),
+  choose(id | null), reveal(), close(), history(), open, revealed, destroy() }`. `reveal()` returns
+  `{ prompt, chosen, answer, correct }`, and `correct` is `null` when no choice was recorded. `close()` before a
+  reveal records nothing. Parts carry `data-sim-part` (`question`, `choice`, `chosen`, `reveal`, `close`, `answer`,
+  `explain`) and a choice button `data-sim-choice="<id>"`. The veil is `visibility: hidden` plus `aria-hidden`, so a
+  veiled thing keeps its room.
+- `mountStage(appEl, { fullscreenButton, loop, gate, hotkeys, onChange }) -> { stage, keys, destroy() }`: Space, `.`,
+  `[`, `]`, `r` with a loop, `p` with a gate, `f` from `stage.js`. **It does not hand its keys to `Stage.mount`**
+  (see below), and the spec's `panel` option is not taken: nothing needed it, since `appEl` holds the panel.
+- `_shared/sim-kit.css`: `[hidden]`, `.sim-sr`, the controls panel, `.sim-drag`, and since (b) `.sim-readouts`,
+  `.sim-predict` and `.sim-veiled`.
 
 **Part (c) owes:** `SimKit.snapshot`, `SimKit.state`, `SimKit.observationSheet`, `SimKit.mountPrint`,
 `SimKit.fitCanvas`, `SimKit.recorder`, `SimKit.plot` (spec items 8, 9, 11, 12); the page-layout CSS (`.sim-toolbar`,
 `.sim-app`, `.sim-stage`, `.sim-side`); `Tools/sim-kit/test/fixture-pendulum.html` and `smoke-sim-kit.mjs`
 (`test:sim-kit-smoke`, its own port: grep for the highest in use, 8801 is `smoke-controls.mjs`); the recorder and
-pendulum-period assertions of spec item 14; and the five fixture screenshots the spec's "Done when" names.
+pendulum-period assertions of spec item 14; and the five fixture screenshots the spec's "Done when" names. It adds its
+functions above the `global.SimKit = {` line and names them in it. The pendulum fixture is also where the page wiring
+that (b) left to the page gets its one example: announcing `loop.hiddenNote` on a `hidden` pause, the Play button's
+label, and a speed readout.
 
-**Found while building (a), for whoever builds (b) and (c):**
-- **The 40 KB target will not hold.** Part (a) is 36,899 bytes with its header and 26,135 without comments. Either the
-  target is dropped (the kit is precached once, in the shell) or the reference moves out of the header. Not decided;
-  the suite prints both sizes and asserts neither.
+**Found while building (a) and (b), for whoever builds (c):**
+- **The 40 KB target is dropped** (decided in (b); reverse it by moving the reference out of the header). The kit is
+  about 65 KB with its header and 45 KB without comments after (b), and (c) adds more. It is precached once, in the
+  shell. The suite prints both sizes and asserts neither.
 - **An `<svg>` that holds drag handles must not be `role="img"`**: axe reports `nested-interactive` (serious). The
   fixture uses `role="group"` with an `aria-label`. Every sim's stage does the same.
+- **`Stage.mount` calls `preventDefault()` before it calls a hotkey's handler** (`stage.js`, `m.onKey`), so the spec's
+  plan (hand the keys to Stage and return early when focus is in a button) would take Space from the focused button
+  and then do nothing with it. `mountStage` gives Stage an empty map and hears `keydown` on the document itself,
+  through `Stage.shouldHandleKey` and the spec's `button, [role=slider], a` guard. Measured in Chromium: Space on the
+  focused Play button plays once.
+- **With focus in a button, every hotkey is off, not only Space** (the spec's guard, kept as written). A teacher who
+  clicks Play with the mouse and then presses `.` gets nothing until focus leaves the button. If that annoys in use,
+  narrow the guard to Space and Enter in `mountStage`'s `onKey`; it is one line and the suite has the case.
 - The spec's example for the epsilon is wrong: `3 * (1/60) / (1/60)` floors to 3 without it. `0.3 / 0.1` and
   `0.7 / 0.1` are the real cases, and the suite uses those (the "epsilon dropped" mutant survives the spec's example).
 - A `matchMedia` change event reaches `motion.onChange` on the next frame, not inside `emulateMedia()`: a suite
   settles before it reads what the listener heard. `reduced()` itself is already true.
 - A slider's `<output>` is `aria-live="off"`: `aria-valuetext` already speaks the value, and a live output would
   say it twice. The stepper's output is left live, since its buttons have nothing else to announce the new value.
+- `a11y.js` puts a `role="status"` element of its own on the page, so a suite counts `.sim-sr[role=status]`.
 - Six pages read the reduced-motion media query themselves, not the spec's five (007, 015, 030, 086, 087 and
   `sv-viz.js`). None was changed; a sim page asks `SimKit.motion`.
 
-Suites: `npm run test:sim-kit` (pure Node: the cases, then 35 mutants that must each fail) and
-`npm run test:sim-kit-controls` (port 8801, a real mouse and keyboard on `Tools/sim-kit/test/fixture-controls.html`).
-Not verified: Firefox or Safari, a touch screen, a screen reader, a projector.
+Suites: `npm run test:sim-kit` (pure Node: the cases, then 66 mutants that must each fail) and
+`npm run test:sim-kit-controls` (port 8801, a real mouse and keyboard on `Tools/sim-kit/test/fixture-controls.html`
+for (a) and `Tools/sim-kit/test/fixture-stage.html` for (b)).
+Not verified: Firefox or Safari, a touch screen, a screen reader, a projector, a real second tab (the suite makes
+the tab "hidden" by overriding `document.hidden`).
 
 ## Per-tool sections
 
