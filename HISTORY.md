@@ -9,6 +9,21 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-137 (selector line code): the four CI failures of landing PR #396 (fix row, 2026-12-04, `CACHE_VERSION` v665, no decision numbers)
+
+The 2026-12-04 landing of AI-92..AI-136 went red in four suites (`MERGE-LOG.md`, 14:13). One commit each:
+
+- **`rollover.test`: 097's `cjc_v1` had no rollover rule.** It is kind B, so `br-rollover.js` has a `reduce` rule: the Store envelope is kept as one (as 073's is), each class keeps its name, `rosterName` and jobs (titles, slots, notes), and loses `students`, `weeks` and `memory` (`null`, `blankClass()`'s value without Grouping, which `cleanClass()` reads as an empty history). The registry row says `rollover: 'reduce'` (registry-shape's check 10 holds the rule and the mark together), `_rollover-fixtures.mjs` has a fixture, and `smoke-rollover-tools.mjs` holds 097 to the marker "Plant waterer" after the rollover.
+- **`handoffs.test`: the four sim pages (095, 102, 103, 104) read as "no receiver".** They receive `?sim=` through `SimKit.state(opts).receive()`, which calls `Share.receive()` inside `_shared/sim-kit.js`. The suite now counts a page that calls `SimKit.state(` and `.receive()` as a receiver of the `param` its call names (read by bracket depth out of the call itself), `'sim'` when it names none, which is the kit's own default. The kit is unchanged. A registry param changed to `'simx'` on 104 fails the suite, checked by hand.
+- **`smoke-class-goal`: axe `scrollable-region-focusable` on 087's `.jar-side` in present mode.** Under a wider font the side column (count, label, news, milestones) overflows and scrolls. It is now a tab stop (`tabindex="0"`, `role="group"`, "Class goal count and milestones") with a focus ring drawn inside, since `.jar-wrap` clips.
+- **`smoke-punnett`: 103's toolbar wrapped "Print sheet" to a second row at 1920.** Under DejaVu Sans the thirteen controls needed 2,002 px of 1,880. The toolbar's buttons take `0.6rem` side padding (the kit's is `0.9rem`; a page rule, `#bar .sim-btn`, so the kit is unchanged) and the longest preset, which sets the menu's width, reads "Test cross RrYy × rryy" (was "Dihybrid test cross RrYy × rryy"; its genotypes still say it is two traits). Now 1,815 px with every control kept.
+
+**How 3 and 4 were reproduced.** Huginn resolves the pages' fonts to Noto Sans; CI's runner has only DejaVu. A `FONTCONFIG_FILE` naming only `/usr/share/fonts/truetype/dejavu` and aliasing sans-serif, serif and monospace to DejaVu made both suites fail here exactly as in CI (axe on `.jar-side`; the toolbar at 96 px) before the fix and pass after; both pass under Huginn's own fonts too. That file is not committed: it is a way to check, not a suite. **A layout assertion that passes on Huginn is not evidence about CI** while the fonts differ.
+
+**Not verified:** a real board's font on 103; a screen reader on 087's new tab stop.
+
+---
+
 ## AI-136 G11 (selector line code): seventeen site tools in the Class Screen frame widget (improvement list rank 45, 2026-12-04, `CACHE_VERSION` v664, no decision numbers; built as v661, moved above AI-132, AI-135 and AI-134 at the merges)
 
 **What shipped.** `FRAME_TOOLS` in `Tools/class-screen/cs-core.js` goes from 2 rows to 17, in id order: 024 Number Talks, 055 Daily Editing, 066 Find the Mistake, 067 Sight-Reading, 080 Virtual Manipulatives, 081 Word Problems (the spec's four, with its short titles), and the projector tools that landed on 12-03/04: 094 Primary vs Secondary Source Sort, 095 Cycle Stepper, 097 Class Jobs Chart, 098 Pythagorean & Triangle Explorer, 099 Function Machine, 100 Percent Bar & Grid, 101 Factor Trees & Number Charts, 102 Moon Phases & Eclipses, 103 Punnett Square Lab, 104 Cell Explorer, 105 Characterization Organizer (titles from `_shared/tool-registry.js`). 087's chooser was a single column, which seventeen buttons overflow in a new widget, so it is now a grid (`repeat(auto-fill, minmax(min(100%, 14rem), 1fr))`) that scrolls inside the widget and stays centred while it fits (`justify-content: safe center`). Sandbox flags, the saved id, the one-frame-per-tool rule and the offline note are unchanged.
