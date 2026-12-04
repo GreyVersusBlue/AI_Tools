@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-135 H01 (selector line code): 046 Blank Map Generator, ten more label sets (improvement list rank 43, 2026-12-04, `CACHE_VERSION` v661, no decision numbers; built as v659, moved above AI-131's v659 and AI-133's v660 at the merge)
+## AI-135 H01 (selector line code): 046 Blank Map Generator, ten more label sets (improvement list rank 43, 2026-12-04, `CACHE_VERSION` v662, no decision numbers; built as v659, moved above AI-131's v659, AI-133's v660 and AI-132's v661 at the merges)
 
 - **What shipped.** Ten sets appended to `BUILT_IN_LABEL_SETS` in `Tools/blank-map-generator/bmg-label-sets.js`, after the seven that were there (their order and keys untouched): `asia-countries` (48), `north-america-countries` (23), `middle-east-countries` (16 countries and 6 seas and gulfs, 22), `latin-america-caribbean` (33), `oceania-countries` (14), `us-state-capitals` (50), `us-census-regions` (4), `us-census-divisions` (9), `us-rivers-lakes` (12 rivers and 10 lakes, 22) and `world-rivers-lakes` (15 rivers and 9 lakes and inland seas, 24): 236 places. Each hint names its base map by the picker's own label, and every place the 1:110m data cannot draw. Two bounds-only presets in `bmg-vector.js`'s `BASE_MAP_PRESETS`, `middle-east` (44, 11, 24, 63) and `latin-america` (33, -56, -120, -30), placed after `oceania`, so they sit with the other world crops in the picker. No map data was added.
 - **Calls made.** The presets went in, as the spec's default and the questions table said. Country names follow the site's existing lists (`bmg-geography.js`): "Turkey", with "Turkey's government uses the name Türkiye" in the two hints that list it. The Asia and Middle East hints say borders and names follow Natural Earth and some (Palestine, Taiwan) are disputed. Capitals are labelled by city alone; the hint names the five ambiguous ones (Springfield, Columbia, Charleston, Jackson, Columbus). The nine US rivers that form a state line (or the Mexican border) have their anchor on that line, found by scanning `us-states-10m.json`, so the label sits on the river even though the base map draws none. The US rivers set has 22 places and the world set 24, the spec's "about 24".
@@ -17,6 +17,41 @@ to add a to-do to this file, it belongs there instead.
 - **Content check.** Sonnet read every one of the 236 items against the UN and State Department lists and the capitals: no errors. It made four optional notes, none changed: Kiribati straddles the equator (the hint's "north of it" holds for its Tarawa anchor); Lake of the Woods' anchor is near 49.2° N (it lands in the Northwest Angle in the data); Cyprus is not in the site's Asia list (as before, on purpose); the Aral Sea anchor is the old basin.
 - **Not verified.** The labels were placed in Chromium on each set's base map (all ten, counts and the "Skipped 6" note as expected, no console errors) and looked at in screenshots, but nothing was printed. At continent scale several sets crowd (the small Caribbean islands, the Persian Gulf states); "Spread out overlapping labels" is on by default and does its usual nudging.
 
+## AI-132 (selector line code): the simulation kit's picture copy prints on Ctrl+P and keeps its arrowheads (fix row for S01, 2026-12-04, `CACHE_VERSION` v661, no decision numbers; built as v657, moved above AI-130, AI-129, AI-131 and AI-133 at the merges)
+
+**The two bugs.** `styledClone()` in `_shared/sim-kit.js` writes each node's computed paint onto a copy of an `<svg>`
+(the observation sheet's picture, and the PNG snapshot). (1) *Found by AI-127.* `mountPrint` rebuilds the sheet on
+`beforeprint`, when print media already applies, so `print-area.css`'s `body * { visibility: hidden }` was read off
+every node of the source and written inline on the copy, where it beat `#printArea * { visibility: visible }`: a plain
+Ctrl+P (no Print button) printed the picture blank. Reproduced before the fix with print emulation and a dispatched
+`beforeprint`: 095 54 of 54 shapes hidden, 103 10 of 10, the pendulum fixture 6 of 6; 104 0 only because of its own
+`visibility: visible !important` rule; 102's sheet has no picture. (2) *Found by AI-118 (master list ML-83).* The copy
+renamed every id with its prefix but left `marker-end="url(#id)"` pointing at the old id, so arrowheads vanished; a
+marker given by a class was lost with the class.
+
+**The fix.** `visibility` is written only where a node's differs from its parent's: the print rule hides every node
+alike, so nothing is written and `#printArea`'s rule shows the copy, while a node a sim hides on purpose still differs
+and stays hidden. `marker-start`/`-mid`/`-end` are copied with the paint (not when `none`), and every `url(#id)` naming
+an id in the copy, in the `style` it carries and in the attributes `marker-*`, `fill`, `stroke`, `clip-path`, `mask`
+and `filter`, is renamed with the prefix, with any page address a computed value carried taken off (so a standalone
+snapshot finds it too). No public API changed.
+
+**Workarounds removed, both made redundant.** 104's `.ce-print-src svg * { visibility: visible !important }` (its
+Ctrl+P PDF is byte-identical with and without it now). 095's paper copy drew each arrowhead as a triangle of its own
+(`data-head`); it now uses the same `marker-end` as the screen, its marker's path inked black on paper, and its suite
+counts arrows whose `marker-end` names a marker inside the printed copy (10 on the water cycle, as before). 102's header
+comment saying the kit drops a marker-end is reworded.
+
+**Checks.** `smoke-sim-kit.mjs` (port 8803) gained two: a Ctrl+P sheet's picture has no hidden shape, and a copy's
+`marker-end` (attribute and class) and gradient `fill` name its own renamed ids while a hidden-on-purpose node stays
+hidden; both FAIL on the old `sim-kit.js` (`[true,6]`; `attr:false, byClass:false`) and pass on the new. 095's smoke
+gained the Ctrl+P check. Suites: test:sim-kit, -controls 169, -smoke 129, cycle-stepper-smoke 105, moon-phases-smoke
+92, punnett-smoke 96, cell-explorer-smoke 84. Both ways (Print button and Ctrl+P) checked for 095, 102, 103, 104 and the
+pendulum by a scratch script: 0 hidden shapes, 095's 10 markers all resolve.
+
+**Not done, and not verified.** No sheet was printed on paper. The `smoke-preview-adopters.mjs` mode for pages that
+print through `SimKit.mountPrint` (the other half of ML-83) is still not built; with the blank Ctrl+P gone it looks like
+an entry per tool plus a way to name the kit's Preview button, but that was not tried.
 ## AI-133 M09 (selector line code): 024 Number Talks, 30 strings for grades 6–8 (improvement list rank 41, 2026-12-04, `CACHE_VERSION` v660, no decision numbers; built as v658, moved above AI-131's v659)
 
 **What shipped.** `Tools/number-talks-board/nt-grade68.js` (`NtGrade68 = { CATEGORIES, PROMPTS }`, a plain script loaded after `sketch.js`) holds six categories, five strings each, every string with a teaching note: `unit-rate`, `percent-change`, `compare-fractions`, `exponents-roots`, `mental-equations`, `distributive`. 024 appends them after its own nine at load, so those nine and their order are untouched (stored history and the library name categories by key). A prompt may carry `answers`, parallel to `exprs`: a non-empty string is shown under "Show answer (teacher only)", an empty one leaves that line to `computeAnswer()`, which was not changed. The answer is threaded through `pool()`, `nextPrompt()` and `setCurrent(…, answers)` into `current.answers`; one helper, `answerFor(i)`, feeds both the answer row and the printed session record's answers. Custom prompts and "My bank" carry none and behave as before.

@@ -283,7 +283,53 @@ try {
   }));
   eq(onPaper, { area: 'block', app: 'none', ink: 'rgb(0, 0, 0)', clipped: 0 }, 'on paper: the sheet alone, black ink, nothing clipped');
   eq(pdfPageCount(await page.pdf({ format: 'Letter' })), 1, 'Chromium prints it on one page, as the preview said');
+  /* A plain Ctrl+P builds the sheet on beforeprint, when print-area.css's `body * { visibility:
+     hidden }` already applies to the stage it copies. The copy once carried that hidden inline on
+     every node and printed a blank picture (AI-132; 095 and 103 did, 104 worked round it). */
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  const ctrlP = await page.evaluate(() => {
+    const shapes = [...document.querySelectorAll('#printArea .sim-sheet-picture svg *')].filter(n => /^(path|circle|line|rect|text|ellipse|polygon)$/.test(n.tagName.toLowerCase()));
+    return [shapes.length > 0, shapes.filter(n => getComputedStyle(n).visibility !== 'visible').length];
+  });
+  eq(ctrlP, [true, 0], 'Ctrl+P: the sheet built on beforeprint draws the picture, none of it hidden');
   await page.emulateMedia({ media: 'screen' });
+
+  /* A copy keeps what points at an id in it (AI-132, ML-83): an arrowhead's marker-end, given as
+     an attribute or by a class, and a gradient fill, renamed with the copy's ids; and what a sim
+     hides on purpose stays hidden. */
+  const refs = await page.evaluate(() => {
+    const NS = 'http://www.w3.org/2000/svg';
+    const style = document.createElement('style');
+    style.textContent = '.t-arrow { marker-end: url(#t-head); } .t-off { visibility: hidden; }';
+    document.head.appendChild(style);
+    const host = document.createElement('div');
+    host.innerHTML = '<svg xmlns="' + NS + '" viewBox="0 0 100 100"><defs>' +
+      '<marker id="t-head" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z"/></marker>' +
+      '<linearGradient id="t-grad"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>' +
+      '<path id="t-a" d="M10 10L90 10" stroke="#000" marker-end="url(#t-head)"/>' +
+      '<path id="t-b" class="t-arrow" d="M10 50L90 50" stroke="#000"/>' +
+      '<rect x="10" y="70" width="80" height="20" fill="url(#t-grad)"/>' +
+      '<text class="t-off" x="10" y="95">hidden</text></svg>';
+    document.body.appendChild(host);
+    const sheet = SimKit.observationSheet({ title: 't', picture: host.firstChild });
+    const copy = sheet.querySelector('.sim-sheet-picture svg');
+    document.getElementById('printArea').appendChild(sheet);
+    const resolves = (n, prop) => {
+      const m = /url\("?#([^")]+)"?\)/.exec(getComputedStyle(n).getPropertyValue(prop));
+      const target = m && document.getElementById(m[1]);
+      return !!target && copy.contains(target);
+    };
+    const paths = copy.querySelectorAll(':scope > path');
+    const out = {
+      attr: resolves(paths[0], 'marker-end'),
+      byClass: resolves(paths[1], 'marker-end'),
+      grad: resolves(copy.querySelector(':scope > rect'), 'fill'),
+      hidden: getComputedStyle(copy.querySelector('text')).visibility
+    };
+    sheet.remove(); host.remove(); style.remove();
+    return out;
+  });
+  eq(refs, { attr: true, byClass: true, grad: true, hidden: 'hidden' }, 'a copy\'s marker-end (attribute or class) and gradient fill name its own renamed ids; a hidden-on-purpose node stays hidden');
   // the Print button builds the sheet and calls print()
   await page.evaluate(() => { window.printed = 0; window.print = () => { window.printed++; }; window.panel.set('mass', 1.2); });
   await page.click('#print');

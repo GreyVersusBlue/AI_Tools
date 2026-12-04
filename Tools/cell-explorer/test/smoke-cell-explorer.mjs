@@ -187,7 +187,8 @@ try {
     eq([sh.jobs, sh.words, sh.keyRows], [n, n, n], `${type}: a match-the-job row, a word-bank word and a key row per part`);
     await page.emulateMedia({ media: 'print' });
     /* Ctrl+P builds the sheet on beforeprint, after print-area.css has hidden the page: the
-       picture must still be drawn (SimKit copies each node's visibility with its paint). */
+       picture must still be drawn (SimKit copies visibility only where a node differs from its
+       parent, AI-132, so print-area.css's hiding does not reach the copy). */
     const hiddenOnPaper = await page.evaluate(() => {
       window.dispatchEvent(new Event('beforeprint'));
       const s = document.querySelector('#printArea .sim-sheet-picture svg');
