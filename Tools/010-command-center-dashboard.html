@@ -86,6 +86,9 @@
   .now-day { font-size: .95rem; font-weight: 600; }
   .now-left { color: var(--muted); font-size: .95rem; }
   .now-left.soon { color: var(--err); font-weight: 700; }
+  /* The running Classroom Timer agenda segment (G13): read-only, empty when no run. */
+  .now-agenda { font-size: .95rem; font-weight: 600; }
+  .now-agenda:empty { display: none; }
   .now-next { color: var(--muted); font-size: .88rem; margin-left: auto; text-align: right; }
 
   .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; align-items: start; }
@@ -116,6 +119,12 @@
   button:disabled { opacity: .45; cursor: not-allowed; }
   button.small { padding: .35rem .6rem; font-size: .78rem; }
   button.tiny { padding: .2rem .45rem; font-size: .74rem; }
+  /* A link that sits among the header's small secondary buttons and looks like one. */
+  a.header-link {
+    display: inline-block; font-size: .78rem; font-weight: 600; line-height: 1.35; text-decoration: none;
+    background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 7px; padding: .35rem .6rem;
+  }
+  a.header-link:hover { background: var(--card-2); border-color: var(--muted); }
   .btn-row { display: flex; gap: .5rem; flex-wrap: wrap; }
 
   .empty-hint { color: var(--muted); font-size: .85rem; padding: 1rem 0; }
@@ -224,6 +233,7 @@
   .pc-row { display: flex; align-items: center; gap: .6rem; padding: .35rem 0; border-top: 1px dashed var(--line); font-size: .9rem; }
   .pc-row:first-of-type { border-top: none; }
   .pc-row .pc-name { flex: 1; }
+  .pc-preset { margin: .7rem 0 0; }
   .pc-row label { margin: 0; display: flex; align-items: center; gap: .4rem; font-weight: 600; }
 
   /* ── Seating chart panel ───────────────────────────────────────────────
@@ -274,6 +284,7 @@
   body.projector .now-strip { padding: 1rem 1.4rem; }
   body.projector .now-clock { font-size: clamp(2.4rem, 7vw, 4.5rem); }
   body.projector .now-period { font-size: clamp(1.4rem, 3.6vw, 2.4rem); }
+  body.projector .now-agenda { font-size: clamp(1.2rem, 3vw, 2rem); }
   body.projector .card-title a, body.projector .card-title button { display: none; }
   body.projector .hint, body.projector .roster-list, body.projector .roster-flag-note, body.projector .period-row:not(.current) { display: none; }
   body.projector .seating-pick { display: none; }
@@ -305,6 +316,7 @@
       <span class="remote-live-badge" id="remoteLiveBadge"><span class="dot" aria-hidden="true"></span>Phone connected</span>
       <button type="button" class="secondary small" id="panelConfigBtn">Panels&hellip;</button>
       <button type="button" class="secondary small" id="remoteBtn">Remote control&hellip;</button>
+      <a class="header-link" id="classScreenLink" href="087-class-screen.html">Open Class Screen</a>
       <button type="button" class="secondary small" id="projectorBtn">Projector mode</button>
       <button type="button" class="secondary small" id="fullscreenBtn">Fullscreen</button>
     </div>
@@ -325,6 +337,7 @@
     <span class="now-day" id="nowDay"></span>
     <span class="now-period" id="nowPeriod"></span>
     <span class="now-left" id="nowLeft"></span>
+    <span class="now-agenda" id="nowAgenda"></span>
     <span class="now-next" id="nowNext"></span>
     <button type="button" class="secondary small exit-projector" id="exitProjectorBtn">Exit projector mode</button>
   </div>
@@ -333,6 +346,7 @@
     <div class="card-title"><span>Panels on this page</span><button type="button" class="secondary small" id="panelConfigDone">Done</button></div>
     <p class="hint">Turn a panel off if you never use it, and move the ones you glance at most to the top. A PE teacher and an English teacher want different dashboards.</p>
     <div id="panelConfigRows"></div>
+    <p class="btn-row pc-preset"><button type="button" class="secondary small" id="homeLayoutBtn">Home screen layout</button></p>
   </div>
 
   <p class="binder-stale" hidden><a id="binderStatus" href="090-packet-builder.html?preset=emergency" hidden></a></p>
@@ -456,9 +470,41 @@
     }).join('');
   }
 
+  /* "Home screen layout" (G13): one tap gives the front-of-room board, the
+     panels a teacher glances at all period, in that order, the rest off. The
+     layout it replaced is kept in memory only, so the same button says
+     "Restore my layout" and puts it back. A hand edit to the list afterwards
+     makes that layout the teacher's own, and the undo is dropped. */
+  var HOME_PANELS = ['motd', 'donow', 'schedule', 'today', 'timer', 'seating', 'roster'];
+  var layoutBeforeHome = null;
+  var homeLayoutBtn = document.getElementById('homeLayoutBtn');
+  function homeLayout() {
+    var list = HOME_PANELS.filter(function (id) { return PANELS[id]; }).map(function (id) { return { id: id, on: true }; });
+    Object.keys(PANELS).forEach(function (id) {
+      if (HOME_PANELS.indexOf(id) < 0) list.push({ id: id, on: false });
+    });
+    return list;
+  }
+  function setLayoutUndo(prev) {
+    layoutBeforeHome = prev;
+    homeLayoutBtn.textContent = prev ? 'Restore my layout' : 'Home screen layout';
+  }
+  homeLayoutBtn.addEventListener('click', function () {
+    if (layoutBeforeHome) {
+      storePanels(layoutBeforeHome);
+      setLayoutUndo(null);
+    } else {
+      var prev = panelSettings();
+      storePanels(homeLayout());
+      setLayoutUndo(prev);
+    }
+    renderBoard();
+  });
+
   document.getElementById('panelConfigRows').addEventListener('change', function (e) {
     var id = e.target.getAttribute('data-panel-on');
     if (!id) return;
+    setLayoutUndo(null);
     var list = panelSettings();
     list.forEach(function (p) { if (p.id === id) p.on = e.target.checked; });
     storePanels(list);
@@ -476,6 +522,7 @@
       var j = Number(down);
       if (j < list.length - 1) list.splice(j + 1, 0, list.splice(j, 1)[0]);
     } else return;
+    setLayoutUndo(null);
     storePanels(list);
     renderBoard();
   });
@@ -592,6 +639,10 @@
     var nextEl = document.getElementById('nowNext');
     var cal = schoolCalendar();
     document.getElementById('nowDay').textContent = cal ? SchoolDay.describe(cal, calendarToday().day) : '';
+    document.getElementById('nowAgenda').textContent = agendaStripText();
+    /* Open Class Screen (G13) names the current period, so 087 opens on the screen linked to it. */
+    document.getElementById('classScreenLink').href = ToolRegistry.href('class-screen') +
+      (at.current && at.current.id ? '?period=' + encodeURIComponent(at.current.id) : '');
 
     if (at.source === 'closed' || (at.source === 'page' && !periods().length)) {
       periodEl.textContent = '';
@@ -1395,22 +1446,41 @@
       return parsed.phase;
     } catch (e) { return null; }
   }
-  function buildDoNowPanel(el) {
+  /** The running agenda segment, worked out from the stored run: { name, paused, remainingMs,
+      next, frac }, or null when no agenda is running or paused. Read-only, like loadAgendaRun();
+      the Do Now panel and the clock strip both draw from it (G13). */
+  function agendaNow() {
     var run = loadAgendaRun();
-    if (run && Array.isArray(run.segments) && run.segments.length) {
-      var idx = run.segIndex || 0;
-      var seg = run.segments[idx] || {};
-      var remainingMs = run.status === 'paused'
-        ? Math.max(0, run.remainingAtPause || 0)
-        : Math.max(0, (run.endAt || Date.now()) - Date.now());
-      var next = idx < run.segments.length - 1 ? run.segments[idx + 1].name : null;
-      var doneMs = (run.agendaElapsedBase || 0) + Math.max(0, (run.totalMs || 0) - remainingMs);
-      var frac = run.agendaTotalMs ? Math.min(1, doneMs / run.agendaTotalMs) : 0;
-      el.innerHTML = '<div class="donow-current">' + escapeHtml(seg.name || 'Segment') +
-        (run.status === 'paused' ? ' <span style="color:var(--muted);font-size:.7em;">(paused)</span>' : '') + '</div>' +
-        '<div class="donow-remaining">' + formatTime(remainingMs / 1000) + ' left</div>' +
-        '<div class="donow-next">' + (next ? 'Next: ' + escapeHtml(next) : 'Last segment') + '</div>' +
-        '<div class="donow-bar-track"><div class="donow-bar-fill" style="width:' + Math.round(frac * 100) + '%"></div></div>';
+    if (!run || !Array.isArray(run.segments) || !run.segments.length) return null;
+    var idx = run.segIndex || 0;
+    var seg = run.segments[idx] || {};
+    var remainingMs = run.status === 'paused'
+      ? Math.max(0, run.remainingAtPause || 0)
+      : Math.max(0, (run.endAt || Date.now()) - Date.now());
+    var next = idx < run.segments.length - 1 ? (run.segments[idx + 1] || {}).name : null;
+    var doneMs = (run.agendaElapsedBase || 0) + Math.max(0, (run.totalMs || 0) - remainingMs);
+    return {
+      name: String(seg.name || 'Segment'),
+      paused: run.status === 'paused',
+      remainingMs: remainingMs,
+      next: next ? String(next) : null,
+      frac: run.agendaTotalMs ? Math.min(1, doneMs / run.agendaTotalMs) : 0
+    };
+  }
+  /** The strip's words for the running segment: "Do Now · 04:10 left", or '' with no run. */
+  function agendaStripText() {
+    var a = agendaNow();
+    if (!a) return '';
+    return a.name + ' · ' + formatTime(a.remainingMs / 1000) + ' left' + (a.paused ? ' (paused)' : '');
+  }
+  function buildDoNowPanel(el) {
+    var a = agendaNow();
+    if (a) {
+      el.innerHTML = '<div class="donow-current">' + escapeHtml(a.name) +
+        (a.paused ? ' <span style="color:var(--muted);font-size:.7em;">(paused)</span>' : '') + '</div>' +
+        '<div class="donow-remaining">' + formatTime(a.remainingMs / 1000) + ' left</div>' +
+        '<div class="donow-next">' + (a.next ? 'Next: ' + escapeHtml(a.next) : 'Last segment') + '</div>' +
+        '<div class="donow-bar-track"><div class="donow-bar-fill" style="width:' + Math.round(a.frac * 100) + '%"></div></div>';
       return;
     }
     var plan = loadAgendaPlan();
