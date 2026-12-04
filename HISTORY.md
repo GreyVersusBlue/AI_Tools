@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-136 G11 (selector line code): seventeen site tools in the Class Screen frame widget (improvement list rank 45, 2026-12-04, `CACHE_VERSION` v661, no decision numbers)
+## AI-136 G11 (selector line code): seventeen site tools in the Class Screen frame widget (improvement list rank 45, 2026-12-04, `CACHE_VERSION` v662, no decision numbers; built as v661, moved above AI-132 at the merge)
 
 **What shipped.** `FRAME_TOOLS` in `Tools/class-screen/cs-core.js` goes from 2 rows to 17, in id order: 024 Number Talks, 055 Daily Editing, 066 Find the Mistake, 067 Sight-Reading, 080 Virtual Manipulatives, 081 Word Problems (the spec's four, with its short titles), and the projector tools that landed on 12-03/04: 094 Primary vs Secondary Source Sort, 095 Cycle Stepper, 097 Class Jobs Chart, 098 Pythagorean & Triangle Explorer, 099 Function Machine, 100 Percent Bar & Grid, 101 Factor Trees & Number Charts, 102 Moon Phases & Eclipses, 103 Punnett Square Lab, 104 Cell Explorer, 105 Characterization Organizer (titles from `_shared/tool-registry.js`). 087's chooser was a single column, which seventeen buttons overflow in a new widget, so it is now a grid (`repeat(auto-fill, minmax(min(100%, 14rem), 1fr))`) that scrolls inside the widget and stays centred while it fits (`justify-content: safe center`). Sandbox flags, the saved id, the one-frame-per-tool rule and the offline note are unchanged.
 
@@ -20,6 +20,46 @@ to add a to-do to this file, it belongs there instead.
 **For the next projector tool:** its own row adds one `FRAME_TOOLS` entry and one `CLICK` line in `smoke-frame.mjs`, and must pass the loop; `core.test.mjs`'s id list moves with it.
 
 **Not verified:** a projector; a screen reader inside a frame; keyboard use of each tool inside a frame beyond the one click; any tool's print from inside a frame.
+
+---
+
+## AI-132 (selector line code): the simulation kit's picture copy prints on Ctrl+P and keeps its arrowheads (fix row for S01, 2026-12-04, `CACHE_VERSION` v661, no decision numbers; built as v657, moved above AI-130, AI-129, AI-131 and AI-133 at the merges)
+
+**The two bugs.** `styledClone()` in `_shared/sim-kit.js` writes each node's computed paint onto a copy of an `<svg>`
+(the observation sheet's picture, and the PNG snapshot). (1) *Found by AI-127.* `mountPrint` rebuilds the sheet on
+`beforeprint`, when print media already applies, so `print-area.css`'s `body * { visibility: hidden }` was read off
+every node of the source and written inline on the copy, where it beat `#printArea * { visibility: visible }`: a plain
+Ctrl+P (no Print button) printed the picture blank. Reproduced before the fix with print emulation and a dispatched
+`beforeprint`: 095 54 of 54 shapes hidden, 103 10 of 10, the pendulum fixture 6 of 6; 104 0 only because of its own
+`visibility: visible !important` rule; 102's sheet has no picture. (2) *Found by AI-118 (master list ML-83).* The copy
+renamed every id with its prefix but left `marker-end="url(#id)"` pointing at the old id, so arrowheads vanished; a
+marker given by a class was lost with the class.
+
+**The fix.** `visibility` is written only where a node's differs from its parent's: the print rule hides every node
+alike, so nothing is written and `#printArea`'s rule shows the copy, while a node a sim hides on purpose still differs
+and stays hidden. `marker-start`/`-mid`/`-end` are copied with the paint (not when `none`), and every `url(#id)` naming
+an id in the copy, in the `style` it carries and in the attributes `marker-*`, `fill`, `stroke`, `clip-path`, `mask`
+and `filter`, is renamed with the prefix, with any page address a computed value carried taken off (so a standalone
+snapshot finds it too). No public API changed.
+
+**Workarounds removed, both made redundant.** 104's `.ce-print-src svg * { visibility: visible !important }` (its
+Ctrl+P PDF is byte-identical with and without it now). 095's paper copy drew each arrowhead as a triangle of its own
+(`data-head`); it now uses the same `marker-end` as the screen, its marker's path inked black on paper, and its suite
+counts arrows whose `marker-end` names a marker inside the printed copy (10 on the water cycle, as before). 102's header
+comment saying the kit drops a marker-end is reworded.
+
+**Checks.** `smoke-sim-kit.mjs` (port 8803) gained two: a Ctrl+P sheet's picture has no hidden shape, and a copy's
+`marker-end` (attribute and class) and gradient `fill` name its own renamed ids while a hidden-on-purpose node stays
+hidden; both FAIL on the old `sim-kit.js` (`[true,6]`; `attr:false, byClass:false`) and pass on the new. 095's smoke
+gained the Ctrl+P check. Suites: test:sim-kit, -controls 169, -smoke 129, cycle-stepper-smoke 105, moon-phases-smoke
+92, punnett-smoke 96, cell-explorer-smoke 84. Both ways (Print button and Ctrl+P) checked for 095, 102, 103, 104 and the
+pendulum by a scratch script: 0 hidden shapes, 095's 10 markers all resolve.
+
+**Not done, and not verified.** No sheet was printed on paper. The `smoke-preview-adopters.mjs` mode for pages that
+print through `SimKit.mountPrint` (the other half of ML-83) is still not built; with the blank Ctrl+P gone it looks like
+an entry per tool plus a way to name the kit's Preview button, but that was not tried.
+
+---
 
 ## AI-133 M09 (selector line code): 024 Number Talks, 30 strings for grades 6–8 (improvement list rank 41, 2026-12-04, `CACHE_VERSION` v660, no decision numbers; built as v658, moved above AI-131's v659)
 

@@ -8507,7 +8507,7 @@ ranked against anything else. Moving them up is a re-rank, which is his call.
   on a screen is refused. Sandboxed (scripts, same-origin, modals, downloads: no top navigation, popups or forms), a
   frame that leaves its page is sent back, and offline with the tool not cached it shows a note. A frame is sized like
   any widget. **Which tools behave in a frame:** no tool page sets a CSP or frame rule or looks at its parent
-  (`smoke-frame.mjs` holds that). Since G11 (v661, AI-136) the list has 17 rows (024, 055, 066, 067, 080, 081, 094, 095,
+  (`smoke-frame.mjs` holds that). Since G11 (v662, AI-136) the list has 17 rows (024, 055, 066, 067, 080, 081, 094, 095,
   097-105) and `smoke-frame.mjs` loops over every row: file there, precached and not open-once, loads in the frame with
   no console error, one click changes it, axe clean inside the frame, a reload keeps it. A new projector tool adds its
   own row and a line in that suite's `CLICK`; tools not on the list are untested in a frame. Keys

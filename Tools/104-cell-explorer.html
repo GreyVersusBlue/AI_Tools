@@ -149,12 +149,8 @@
   .ce-quiz h2 { flex-basis: 100%; margin: 0; font-size: 1.1rem; }
   .ce-quiz p { flex-basis: 100%; margin: 0; font-size: 1.05rem; }
 
-  /* the copy the print is made from: laid out (so its paint can be read) but off screen.
-     SimKit copies each node's computed paint, visibility included, and on a Ctrl+P it
-     makes the copy after print-area.css has hidden everything outside #printArea; this
-     keeps the source visible (it is never on paper: print-area.css takes <main> out). */
+  /* the copy the print is made from: laid out (so its paint can be read) but off screen */
   .ce-print-src { position: absolute; left: -10000px; top: 0; width: 900px; }
-  .ce-print-src svg, .ce-print-src svg * { visibility: visible !important; }
 
   /* the printed sheet */
   .ce-sheet .sim-sheet-picture:only-child { flex-basis: 5.9in; }
