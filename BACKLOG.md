@@ -9807,16 +9807,16 @@ before it does it — all with nothing ever leaving the machine.
 
 #### Major Features
 
-- **A true classroom home screen.** Today's agenda, the current period's
-  timer, the bell schedule, who's out, today's do-now prompt, the current
-  seating chart, and the day's calendar note — assembled from the tools that
-  already hold each piece, on one page you leave projected all day.
+- **Done (AI-129, G13, v658) —** **A true classroom home screen.** "Home screen layout" in the Panels card
+  puts Message of the Day, Do Now / Agenda, Bell Schedule, Today, Timer, Seating and Roster on, in that order,
+  with the rest off; the same button ("Restore my layout") puts the earlier layout back (memory only).
+  "Open Class Screen" in the header opens 087 at `?period=<current period id>`, on the screen linked to it.
 - **Remote control from a phone** (P9). Start the timer, call the next
   student, sign someone back in — while walking the room, with the projector
   showing the result.
-- **Do Now / agenda strip.** A slim always-visible band with the day's agenda
-  and the current segment highlighted, pairing with the Classroom Timer agenda
-  idea.
+- **Done (AI-129, G13, v658) —** **Do Now / agenda strip.** The clock strip names the running Classroom
+  Timer agenda segment and its time left ("Do Now · 04:10 left"), read-only from `ct_running_v1`, larger in
+  projector mode, empty with no run.
 
 #### Moonshot / North Star
 
