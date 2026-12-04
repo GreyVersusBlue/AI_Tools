@@ -80,11 +80,11 @@ function checks(W, REG) {
   const html = (id, data) => { const b = PS.build([id], ctxOf(W, data)); return PS.toHtml(b.sections); };
   const ev = (id, data) => PS.evaluate(ctxOf(W, data)).find(e => e.id === id);
 
-  t('the eleven sections are registered, in this order', () => PS.ids().join() === 'sub-plan,emergency-info,hall-pass-log,school-calendar,class-rosters,seating,behavior-plan,exit-ticket,sub-plan-days,do-now,sub-feedback');
+  t('the twelve sections are registered, in this order', () => PS.ids().join() === 'sub-plan,emergency-info,hall-pass-log,school-calendar,class-rosters,seating,behavior-plan,exit-ticket,sub-plan-days,do-now,sub-feedback,daily-agenda');
   t('nothing saved: every section is unavailable', () => PS.evaluate(ctxOf(W, {})).every(e => !e.available && e.status.length > 0));
   t('a broken value reads as nothing saved', () => PS.evaluate(ctxOf(W, {
     'subPlanBuilder.standingDetails.v1': 'x', 'hall-pass-log-sections': [], 'scv_calendar_v1': { meta: 1 }, 'np_rosters': 7, 'crh_students_v1': 'x',
-    'behavior-points-tracker-sections': 'x', 'gvb-exit-ticket:customPrompts': 7, 'subPlanBuilder.lastAbsence.v1': 'x', 'subPlanBuilder.history.v1': 'x', 'seating-chart-v1': 'x', snfs_slip_v1: 'x'
+    'behavior-points-tracker-sections': 'x', 'gvb-exit-ticket:customPrompts': 7, 'subPlanBuilder.lastAbsence.v1': 'x', 'subPlanBuilder.history.v1': 'x', 'seating-chart-v1': 'x', snfs_slip_v1: 'x', 'daily-agenda': 'x'
   })).every(e => !e.available));
 
   // the registry contract
@@ -253,6 +253,21 @@ function checks(W, REG) {
   });
   t('feedback: status counts the questions', () => ev('sub-feedback', { snfs_slip_v1: SLIP }).status.includes('2 questions'));
 
+  // the day's agenda from 107 Daily Agenda (G28); ctxOf's todayISO is 2026-10-29
+  const AG = { v: 1, data: { current: '2026-10-29', defaults: { className: 'Period 3' }, days: {
+    '2026-10-29': { doNow: 'Name two causes.', objective: 'I can  explain\nthe fall of Rome.', standard: 'SS.7.2', materials: 'Text', homework: 'Read p. 40',
+      agenda: [{ t: 'Warm-up', min: 5, done: true }, { t: '  ' }, { t: 'Notes <b>', min: 20 }, 'bare', { t: 'Long', min: 900 }, { t: 'Bad min', min: '10' }] },
+    '2026-10-28': { doNow: 'Yesterday' } } } };
+  const ag = (v, today) => PS.load('daily-agenda', { ...ctxOf(W, v === undefined ? {} : { 'daily-agenda': v }), ...(today === undefined ? {} : { todayISO: today }) });
+  t('agenda: the day at todayISO, with its fields', () => { const a = ag(AG); return a.date === '2026-10-29' && a.className === 'Period 3' && a.doNow === 'Name two causes.' && a.objective === 'I can explain the fall of Rome.' && a.homework === 'Read p. 40' && a.materials === 'Text' && a.standard === 'SS.7.2'; });
+  t('agenda: items with words only, minutes 1-240 when a number, and never a tick', () => JSON.stringify(ag(AG).agenda) === JSON.stringify([{ t: 'Warm-up', min: 5 }, { t: 'Notes <b>', min: 20 }, { t: 'Long', min: 240 }, { t: 'Bad min' }]));
+  t('agenda: another day is not today', () => ag(AG, '2026-10-28').doNow === 'Yesterday' && ag(AG, '2026-10-30') === null && ag(AG, '') === null);
+  t('agenda: a bare document (no envelope) is read too', () => ag(AG.data).objective.startsWith('I can'));
+  t('agenda: nothing saved, a broken document or an empty day is unavailable', () => [undefined, 'x', 7, { days: 'x' }, { data: { days: { '2026-10-29': 'x' } } }, { days: { '2026-10-29': { agenda: [{ t: ' ' }] } } }].every(v => ag(v) === null && !ev('daily-agenda', v === undefined ? {} : { 'daily-agenda': v }).available));
+  t('agenda: at most eight items, each clipped to 140 characters', () => { const many = { days: { '2026-10-29': { agenda: Array.from({ length: 12 }, () => ({ t: 'x'.repeat(300) })) } } }; const a = ag(many); return a.agenda.length === 8 && a.agenda[0].t.length === 140; });
+  t('agenda: the page prints every part, escaped, with the minutes', () => { const h = html('daily-agenda', { 'daily-agenda': AG }); return h.includes('Name two causes.') && h.includes('Notes &lt;b&gt; (20 min)') && !h.includes('<b>') && h.includes('Read p. 40') && h.includes('(SS.7.2)') && !h.includes('Yesterday'); });
+  t('agenda: status counts the items', () => ev('daily-agenda', { 'daily-agenda': AG }).status === 'Saved (4 items).');
+
   // load(): what 045 prints from
   t('load: each provider with a load returns the saved data, or null for nothing or a broken value', () => {
     const none = ctxOf(W, {}), bad = ctxOf(W, { 'subPlanBuilder.standingDetails.v1': 'x', 'hall-pass-log-sections': [], 'seating-chart-v1': { sections: 4 }, 'behavior-points-tracker-sections': { sets: 3 }, scv_calendar_v1: { meta: 1 } });
@@ -307,6 +322,12 @@ const MUTANTS = [
   ['do-now takes every question', s => s.replace('!q.tags.some(isDoNowTag)', 'false')],
   ['do-now is case sensitive', s => s.replace('t.trim().toLowerCase().replace', 't.trim().replace')],
   ['do-now prints the answer', s => s.replace("prompt: q.prompt.trim().slice(0, DONOW_TEXT) });", "prompt: q.prompt.trim().slice(0, DONOW_TEXT) + ' ' + q.answer });")],
+  ['agenda ignores the envelope', s => s.replace('isObj(raw) && isObj(raw.data) ? raw.data : raw;\n    var iso', 'raw;\n    var iso')],
+  ['agenda reads any day', s => s.replace("var d = doc.days[iso];", "var d = doc.days[iso] || doc.days[Object.keys(doc.days)[0]];").replace("|| !Object.prototype.hasOwnProperty.call(doc.days, iso)) return null;", ") return null;")],
+  ['agenda carries the ticks', s => s.replace('var o = { t: t };', 'var o = { t: t }; if (it.done) o.done = true;')],
+  ['agenda has no item cap', s => s.replace('.filter(Boolean).slice(0, AGENDA_ITEMS);', '.filter(Boolean);')],
+  ['agenda does not cap minutes', s => s.replace('Math.min(Math.round(it.min), AGENDA_MIN)', 'Math.round(it.min)')],
+  ['an empty agenda day is available', s => s.replace('return out.doNow || out.objective || out.materials || out.homework || agenda.length ? out : null;', 'return out;')],
   ['do-now has no cap', s => s.replace('out.length >= DONOW_MAX || ', '')],
   ['do-now does not clip', s => s.replace('.slice(0, DONOW_TEXT)', '')],
   ['do-now ignores the envelope', s => s.replace('isObj(raw.data) ? raw.data : raw', 'raw')],

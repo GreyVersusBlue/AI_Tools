@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Daily Agenda</title>
+<meta name="description" content="One page per day: the Do Now, the &ldquo;I can&rdquo; objective, up to eight agenda items with minutes, materials and homework. Project it in large type and tick items off as the lesson goes, print it on one page, or copy yesterday's to start today.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/107-daily-agenda.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/107-daily-agenda.html">
+<meta property="og:title" content="Daily Agenda — AsPerMyLessonPlan.com">
+<meta property="og:description" content="One page per day: the Do Now, the &ldquo;I can&rdquo; objective, up to eight agenda items with minutes, materials and homework. Project it in large type and tick items off as the lesson goes, print it on one page, or copy yesterday's to start today.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Daily Agenda — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="One page per day: the Do Now, the &ldquo;I can&rdquo; objective, up to eight agenda items with minutes, materials and homework. Project it in large type and tick items off as the lesson goes, print it on one page, or copy yesterday's to start today.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M8 10l2 2 4-4M8 17l2 2 4-4' fill='none' stroke='%231f3550' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M17 10h8M17 17h8M8 24h17' fill='none' stroke='%231f3550' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- 107 Daily Agenda (G28, AI-145, 2026-12-04).
+
+     One page per day: Do Now, the "I can" objective, a standard, up to eight
+     agenda items (each with optional minutes), materials and homework. The
+     day's model is Tools/daily-agenda-slide/das-core.js (pure); this page holds
+     the document in one key, 'daily-agenda', through _shared/store.js. It is
+     lesson content: no student's name is asked for or stored.
+
+     Project is _shared/stage.js on #slide: large type, the agenda items as
+     buttons the teacher taps, Space ticks the next item and Backspace takes
+     the last tick off (only while projecting). Ticks are saved with the day.
+     Copy yesterday's copies the latest earlier day with something in it
+     (Friday, on a Monday) without its ticks.
+
+     Others read the key, never write it: 087 Class Screen frames this page
+     (cs-core.js FRAME_TOOLS), and the Packet Builder's 'daily-agenda' provider
+     (Tools/packet-builder/providers.js) hands the day to 044's "Pull" button
+     and to 090. Every string typed here reaches the page through textContent
+     or a form value: there is no markup sink in this file.
+
+     Print goes through the kit into #printArea (a direct child of <body>,
+     print-area.css alone on paper, `pk-paper` for a white sheet in either
+     theme): the day on one portrait Letter page, built by the Print and
+     Preview buttons and on beforeprint, so Ctrl+P prints it too. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/school-day.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="daily-agenda-slide/das-core.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1000px; margin: 0 auto; }
+  label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .3rem; }
+  .hint { color: var(--muted); font-size: .8rem; margin: .1rem 0 .6rem; }
+  input[type="text"], input[type="number"], input[type="date"], textarea {
+    width: 100%; font: inherit; font-size: .95rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .45rem .55rem; margin-bottom: .7rem;
+  }
+  textarea { resize: vertical; min-height: 3.2rem; }
+  button {
+    font: inherit; font-size: .92rem; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+    border-radius: 7px; padding: .5rem .95rem;
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  button.danger { background: var(--card); color: var(--err); border-color: var(--err); }
+  button.danger:hover { background: var(--err); color: var(--status-ink); }
+  button.small { padding: .25rem .55rem; font-size: .8rem; }
+  button:disabled { opacity: .55; cursor: default; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+  @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
+  .day-row { display: flex; gap: .5rem; align-items: flex-end; flex-wrap: wrap; }
+  .day-row > div { flex: 0 1 12rem; }
+  .day-row input { margin-bottom: 0; }
+  .day-line { font-size: 1.05rem; font-weight: 600; margin: .7rem 0 .1rem; }
+  .school-line { color: var(--muted); font-size: .88rem; margin: 0; min-height: 1.2em; }
+  .msg { font-size: .85rem; color: var(--muted); margin: .5rem 0 0; min-height: 1.2em; }
+
+  .item-row { display: grid; grid-template-columns: 1.6rem 1fr 6.5rem auto; gap: .45rem; align-items: center; margin-bottom: .4rem; }
+  .item-row input { margin-bottom: 0; }
+  .item-num { color: var(--muted); font-weight: 600; text-align: right; }
+  .item-total { font-size: .85rem; color: var(--muted); margin: .2rem 0 .6rem; }
+
+  /* ---------- the slide ----------
+     Off stage it is a preview card; on stage (_shared/stage.js puts
+     .is-fullscreen on it, real fullscreen or the fixed fallback) it is the
+     projector: two columns at 16:9, sizes from the viewport so 1280x720 and
+     1920x1080 both fill, the objective never under 36px. */
+  .slide {
+    background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 10px;
+    padding: 1rem 1.2rem; display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "head head" "left right" "foot foot";
+    gap: .6rem 1.4rem; font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; outline: none;
+  }
+  .slide-head { grid-area: head; display: flex; flex-wrap: wrap; gap: .2rem 1rem; align-items: baseline; justify-content: space-between; border-bottom: 2px solid var(--line-strong); padding-bottom: .35rem; }
+  .slide-title { font-weight: 700; font-size: 1.05rem; }
+  .slide-sub { color: var(--muted); font-size: .9rem; }
+  .slide-left { grid-area: left; display: flex; flex-direction: column; gap: .8rem; min-width: 0; }
+  .slide-right { grid-area: right; min-width: 0; }
+  .slide-foot { grid-area: foot; display: flex; gap: 1.4rem; flex-wrap: wrap; border-top: 2px solid var(--line-strong); padding-top: .4rem; }
+  .slide-foot > div { flex: 1 1 14rem; min-width: 0; }
+  .slide h2.lab { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 .15rem; font-weight: 700; }
+  .s-donow { font-size: 1rem; white-space: pre-line; margin: 0; }
+  .s-objective { font-size: 1.35rem; font-weight: 700; line-height: 1.25; margin: 0; }
+  .s-standard { color: var(--muted); font-size: .85rem; margin: .15rem 0 0; }
+  .s-foot-text { font-size: .95rem; white-space: pre-line; margin: 0; }
+  .s-empty { color: var(--muted); font-style: italic; }
+  .s-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; }
+  .s-item {
+    display: flex; width: 100%; align-items: flex-start; gap: .55rem; text-align: left; font: inherit; font-size: 1rem; font-weight: 500;
+    background: transparent; color: var(--ink); border: 1px solid transparent; border-radius: 8px; padding: .2rem .35rem; line-height: 1.25;
+  }
+  .s-item:hover { background: var(--card-2); border-color: var(--line); color: var(--ink); }
+  .s-box {
+    flex: 0 0 auto; width: 1.05em; height: 1.05em; margin-top: .1em; border: .12em solid var(--ink); border-radius: .18em;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 1em; line-height: 1;
+  }
+  .s-item[aria-pressed="true"] .s-box::after { content: "\2713"; font-weight: 800; font-size: .9em; color: var(--good); }
+  .s-item[aria-pressed="true"] .s-text { text-decoration: line-through; text-decoration-thickness: .08em; color: var(--muted); }
+  .s-item.s-next { border-color: var(--accent); }
+  .s-min { color: var(--muted); font-weight: 600; white-space: nowrap; margin-left: auto; padding-left: .5rem; }
+  .s-exit { position: absolute; top: .8vh; right: .8vw; }
+  .s-keys { display: none; }
+
+  #slide.is-fullscreen {
+    position: relative; background: var(--paper); border: 0; border-radius: 0; overflow: auto;
+    padding: 3vh 3.2vw; gap: 2.2vh 3vw; grid-template-rows: auto 1fr auto; align-content: stretch;
+  }
+  #slide.is-fullscreen .slide-title { font-size: max(20px, min(2vw, 3.4vh)); }
+  #slide.is-fullscreen .slide-sub { font-size: max(16px, min(1.5vw, 2.6vh)); }
+  #slide.is-fullscreen h2.lab { font-size: max(15px, min(1.25vw, 2.3vh)); }
+  #slide.is-fullscreen .s-donow { font-size: max(22px, min(2.2vw, 3.8vh)); }
+  #slide.is-fullscreen .s-objective { font-size: max(36px, min(3.4vw, 6vh)); }
+  #slide.is-fullscreen .s-standard { font-size: max(15px, min(1.3vw, 2.3vh)); }
+  #slide.is-fullscreen .s-item { font-size: max(22px, min(2.3vw, 4.1vh)); }
+  #slide.is-fullscreen .s-list { gap: 1vh; }
+  #slide.is-fullscreen .s-foot-text { font-size: max(18px, min(1.8vw, 3.2vh)); }
+  #slide.is-fullscreen .slide-left { gap: 3vh; }
+  #slide.is-fullscreen .s-keys { display: block; color: var(--muted); font-size: max(13px, min(1vw, 1.8vh)); margin: 0; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .s-item { transition: background-color .15s ease, color .15s ease; }
+  }
+
+  /* ---------- the printed day (only ever on paper) ---------- */
+  /* Sized for an ordinary day; fitSheet() steps down to .da-s1 / .da-s2 when a long one would
+     run past the page, measured on a copy at the page's own width before printing. */
+  .da-sheet { font-family: "Segoe UI", system-ui, Arial, sans-serif; color: #000; line-height: 1.3; }
+  .da-sheet h1 { font-size: 20pt; margin: 0 0 2pt; line-height: 1.15; }
+  .da-sheet .da-meta { font-size: 11pt; margin: 0 0 8pt; color: #333; }
+  .da-sheet h2 { font-size: 10pt; text-transform: uppercase; letter-spacing: .06em; margin: 11pt 0 3pt; color: #333; }
+  .da-sheet .da-text { font-size: 12pt; margin: 0; white-space: pre-line; }
+  .da-sheet .da-obj { font-size: 16pt; font-weight: 700; margin: 0; line-height: 1.2; }
+  .da-sheet ol { list-style: none; margin: 0; padding: 0; }
+  .da-sheet li { display: flex; gap: 8pt; align-items: baseline; font-size: 13pt; padding: 4pt 0; border-bottom: 1px solid #999; break-inside: avoid; }
+  .da-sheet.da-s1 h1 { font-size: 17pt; }
+  .da-sheet.da-s1 h2 { margin: 8pt 0 2pt; }
+  .da-sheet.da-s1 .da-text { font-size: 11pt; }
+  .da-sheet.da-s1 .da-obj { font-size: 14pt; }
+  .da-sheet.da-s1 li { font-size: 11pt; padding: 2.5pt 0; }
+  .da-sheet.da-s2 { line-height: 1.2; }
+  .da-sheet.da-s2 h1 { font-size: 15pt; }
+  .da-sheet.da-s2 .da-meta { font-size: 9.5pt; margin-bottom: 5pt; }
+  .da-sheet.da-s2 h2 { font-size: 8.5pt; margin: 6pt 0 1pt; }
+  .da-sheet.da-s2 .da-text { font-size: 9.5pt; }
+  .da-sheet.da-s2 .da-obj { font-size: 12pt; }
+  .da-sheet.da-s2 li { font-size: 9.5pt; padding: 1.5pt 0; }
+  .da-fit { position: absolute; left: -10000px; top: 0; width: 7.5in; visibility: hidden; }
+  .da-sheet .da-box { flex: 0 0 auto; width: 11pt; height: 11pt; border: 1.5pt solid #000; border-radius: 2pt; align-self: center; }
+  .da-sheet .da-min { margin-left: auto; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Daily Agenda</h1>
+      <p class="sub">The Do Now, the &ldquo;I can&rdquo;, the agenda and the homework for one day, on the board and on paper.</p>
+    </div>
+    <div class="btnrow">
+      <button type="button" id="projectBtn">Project</button>
+      <button type="button" class="secondary" id="previewBtn">Preview pages</button>
+      <button type="button" class="secondary" id="printBtn">Print</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Day</h2>
+    <div class="day-row">
+      <button type="button" class="secondary" id="prevDayBtn" aria-label="Previous school day">&larr; Previous</button>
+      <div><label for="dateInput">Date</label><input type="date" id="dateInput"></div>
+      <button type="button" class="secondary" id="nextDayBtn" aria-label="Next school day">Next &rarr;</button>
+      <button type="button" class="secondary" id="todayBtn">Today</button>
+    </div>
+    <p class="day-line" id="dayLine"></p>
+    <p class="school-line" id="schoolLine"></p>
+    <div class="btnrow" style="margin-top:.6rem;">
+      <button type="button" class="secondary" id="copyBtn">Copy yesterday&rsquo;s</button>
+      <button type="button" class="secondary" id="untickBtn">Take off every tick</button>
+      <button type="button" class="danger" id="clearBtn">Clear this day</button>
+    </div>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  </div>
+
+  <div class="card">
+    <h2>Lesson</h2>
+    <label for="className">Class <span class="hint">(optional; on every day&rsquo;s slide and sheet)</span></label>
+    <input type="text" id="className" maxlength="60" placeholder="e.g. Period 3 · World History">
+    <label for="doNow">Do Now</label>
+    <textarea id="doNow" rows="2" maxlength="300" placeholder="List two things you remember about yesterday's map."></textarea>
+    <label for="objective">&ldquo;I can&rdquo; objective</label>
+    <input type="text" id="objective" maxlength="200" placeholder="I can explain two causes of the fall of Rome.">
+    <label for="standard">Standard <span class="hint">(optional)</span></label>
+    <input type="text" id="standard" maxlength="80" placeholder="e.g. SS.7.2">
+  </div>
+
+  <div class="card">
+    <h2>Agenda</h2>
+    <p class="hint">Up to eight items, each with minutes if you want them. On the board, tap an item or press Space to tick the next one.</p>
+    <div id="items"></div>
+    <p class="item-total" id="itemTotal"></p>
+    <button type="button" class="secondary small" id="addItemBtn">+ Add an item</button>
+  </div>
+
+  <div class="card">
+    <div class="grid2">
+      <div>
+        <label for="materials">Materials</label>
+        <textarea id="materials" rows="2" maxlength="300" placeholder="Notebook, pencil, chapter 4 handout"></textarea>
+      </div>
+      <div>
+        <label for="homework">Homework</label>
+        <textarea id="homework" rows="2" maxlength="300" placeholder="Read pages 40 to 44."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>The slide</h2>
+    <p class="hint">What Project shows, in large type. Press F or the Project button; Escape leaves.</p>
+    <section id="slide" class="slide" tabindex="-1" aria-label="Agenda slide">
+      <div class="slide-head">
+        <span class="slide-title" id="sTitle"></span>
+        <span class="slide-sub" id="sSub"></span>
+      </div>
+      <div class="slide-left">
+        <div><h2 class="lab">Do Now</h2><p class="s-donow" id="sDoNow"></p></div>
+        <div><h2 class="lab">I can</h2><p class="s-objective" id="sObjective"></p><p class="s-standard" id="sStandard" hidden></p></div>
+      </div>
+      <div class="slide-right">
+        <h2 class="lab">Agenda</h2>
+        <ol class="s-list" id="sList"></ol>
+        <p class="s-empty" id="sListEmpty">No agenda items yet.</p>
+      </div>
+      <div class="slide-foot">
+        <div id="sMatWrap"><h2 class="lab">Materials</h2><p class="s-foot-text" id="sMaterials"></p></div>
+        <div id="sHwWrap"><h2 class="lab">Homework</h2><p class="s-foot-text" id="sHomework"></p></div>
+        <p class="s-keys">Space: tick the next item · Backspace: take the last tick off · Esc: leave</p>
+      </div>
+      <button type="button" class="secondary small s-exit" id="exitBtn" hidden>Exit</button>
+    </section>
+    <p class="msg" id="tickSay" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+  var A = window.DailyAgenda;
+  var KEY = 'daily-agenda';
+  var L = A.LIMITS;
+
+  var els = {};
+  ['projectBtn', 'previewBtn', 'printBtn', 'prevDayBtn', 'dateInput', 'nextDayBtn', 'todayBtn', 'dayLine', 'schoolLine',
+   'copyBtn', 'untickBtn', 'clearBtn', 'msg', 'className', 'doNow', 'objective', 'standard', 'items', 'itemTotal', 'addItemBtn',
+   'materials', 'homework', 'slide', 'sTitle', 'sSub', 'sDoNow', 'sObjective', 'sStandard', 'sList', 'sListEmpty',
+   'sMatWrap', 'sMaterials', 'sHwWrap', 'sHomework', 'exitBtn', 'tickSay', 'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  function todayIso() { return A.localISO(new Date()); }
+  function longDate(iso) {
+    if (!A.isIso(iso)) return '';
+    return new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  }
+  function weekday(iso) { return new Date(iso + 'T00:00:00Z').getUTCDay(); }
+
+  /* ---------- the document ----------
+     `doc` is what is stored. `rows` is the agenda as the editor holds it: it
+     may have a blank row being typed, which clean() leaves out of the save. */
+  var doc = A.cleanDoc(Store.get(KEY, { default: null }), todayIso());
+  /* It opens on the day it was left on if that is today or later (planned last night), else on today. */
+  if (!doc.current || doc.current < todayIso()) doc.current = todayIso();
+  var rows = [];
+  var writing = false;
+
+  function persist() {
+    writing = true;
+    try { Store.set(KEY, doc); } finally { writing = false; }
+  }
+  /* The form is the day doc.current names: save() files it there. */
+  function save() {
+    var day = A.clean(collect());
+    var days = {};
+    Object.keys(doc.days).forEach(function (k) { if (k !== doc.current) days[k] = doc.days[k]; });
+    if (!A.isEmpty(day)) days[doc.current] = day;
+    doc.days = A.prune(days, L.keepDays);
+    doc.defaults.className = els.className.value.replace(/\s+/g, ' ').trim().slice(0, L.className);
+    persist();
+  }
+  /* Another tab (or 087's frame of this page) saved: show its version unless the teacher is typing here. */
+  Store.onChange(KEY, function () {
+    if (writing) return;
+    var a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return;
+    var cur = doc.current;
+    doc = A.cleanDoc(Store.get(KEY, { default: null }), todayIso());
+    doc.current = cur;
+    showDay();
+  });
+
+  function collect() {
+    return {
+      doNow: els.doNow.value, objective: els.objective.value, standard: els.standard.value,
+      materials: els.materials.value, homework: els.homework.value,
+      agenda: rows.map(function (r) { var it = { t: r.t }; if (r.min !== '' && r.min != null) it.min = r.min; if (r.done) it.done = true; return it; })
+    };
+  }
+
+  /* ---------- the editor ---------- */
+  function showDay() {
+    var day = A.dayAt(doc, doc.current);
+    els.dateInput.value = doc.current;
+    els.dayLine.textContent = longDate(doc.current) + (doc.current === todayIso() ? ' (today)' : '');
+    els.className.value = doc.defaults.className;
+    ['doNow', 'objective', 'standard', 'materials', 'homework'].forEach(function (f) { els[f].value = day[f]; });
+    rows = day.agenda.map(function (it) { return { t: it.t, min: it.min || '', done: !!it.done }; });
+    if (!rows.length) rows.push({ t: '', min: '', done: false });
+    renderRows();
+    renderSchool();
+    renderSlide();
+    els.copyBtn.disabled = !A.previousDay(doc.days, doc.current);
+  }
+
+  function renderSchool() {
+    var cal = window.SchoolDay ? SchoolDay.read(localStorage) : null;
+    if (!cal) { els.schoolLine.textContent = ''; return; }
+    var day = SchoolDay.dayOf(cal, doc.current);
+    var words = SchoolDay.describe(cal, day);
+    els.schoolLine.textContent = words ? 'School calendar: ' + words : '';
+  }
+  function schoolWords() {
+    var cal = window.SchoolDay ? SchoolDay.read(localStorage) : null;
+    if (!cal) return '';
+    var day = SchoolDay.dayOf(cal, doc.current);
+    return day.school ? SchoolDay.describe(cal, day) : '';
+  }
+
+  function renderRows() {
+    var box = els.items;
+    while (box.firstChild) box.removeChild(box.firstChild);
+    rows.forEach(function (r, i) {
+      var row = document.createElement('div');
+      row.className = 'item-row';
+      var num = document.createElement('span');
+      num.className = 'item-num'; num.textContent = (i + 1) + '.';
+      num.setAttribute('aria-hidden', 'true');
+      var t = document.createElement('input');
+      t.type = 'text'; t.maxLength = L.item; t.value = r.t; t.setAttribute('data-i', i); t.setAttribute('data-f', 't');
+      t.setAttribute('aria-label', 'Agenda item ' + (i + 1));
+      var m = document.createElement('input');
+      m.type = 'number'; m.min = '1'; m.max = String(L.minutes); m.step = '1'; m.value = r.min === '' ? '' : String(r.min);
+      m.setAttribute('data-i', i); m.setAttribute('data-f', 'min');
+      m.setAttribute('aria-label', 'Minutes for item ' + (i + 1)); m.placeholder = 'min';
+      var del = document.createElement('button');
+      del.type = 'button'; del.className = 'danger small'; del.textContent = 'Remove';
+      del.setAttribute('data-del', i); del.setAttribute('aria-label', 'Remove item ' + (i + 1));
+      row.appendChild(num); row.appendChild(t); row.appendChild(m); row.appendChild(del);
+      box.appendChild(row);
+    });
+    els.addItemBtn.disabled = rows.length >= L.items;
+    els.addItemBtn.textContent = rows.length >= L.items ? 'Eight items is the most' : '+ Add an item';
+    renderTotal();
+  }
+  function renderTotal() {
+    var tot = A.totalMinutes(A.clean(collect()));
+    els.itemTotal.textContent = tot ? 'Minutes given: ' + tot + '.' : '';
+  }
+
+  els.items.addEventListener('input', function (e) {
+    var i = +e.target.getAttribute('data-i'), f = e.target.getAttribute('data-f');
+    if (!rows[i] || !f) return;
+    if (f === 't') rows[i].t = e.target.value;
+    else { var n = parseInt(e.target.value, 10); rows[i].min = isFinite(n) && n >= 1 ? Math.min(n, L.minutes) : ''; }
+    save(); renderTotal(); renderSlide();
+  });
+  els.items.addEventListener('click', function (e) {
+    var d = e.target.getAttribute('data-del');
+    if (d === null) return;
+    rows.splice(+d, 1);
+    if (!rows.length) rows.push({ t: '', min: '', done: false });
+    save(); renderRows(); renderSlide();
+    var next = els.items.querySelector('input[data-i="' + Math.min(+d, rows.length - 1) + '"]');
+    if (next) next.focus();
+  });
+  els.addItemBtn.addEventListener('click', function () {
+    if (rows.length >= L.items) return;
+    rows.push({ t: '', min: '', done: false });
+    renderRows();
+    var last = els.items.querySelector('input[data-i="' + (rows.length - 1) + '"]');
+    if (last) last.focus();
+  });
+  ['className', 'doNow', 'objective', 'standard', 'materials', 'homework'].forEach(function (id) {
+    els[id].addEventListener('input', function () { save(); renderSlide(); });
+  });
+
+  function say(text) { els.msg.textContent = text; }
+
+  /* ---------- moving between days ---------- */
+  function goTo(iso) {
+    if (!A.isIso(iso)) return;
+    save();
+    doc.current = iso;
+    persist();
+    showDay();
+    say('');
+  }
+  function step(dir) {
+    var iso = A.addDays(doc.current, dir);
+    while (weekday(iso) === 0 || weekday(iso) === 6) iso = A.addDays(iso, dir);
+    goTo(iso);
+  }
+  els.prevDayBtn.addEventListener('click', function () { step(-1); });
+  els.nextDayBtn.addEventListener('click', function () { step(1); });
+  els.todayBtn.addEventListener('click', function () { goTo(todayIso()); });
+  els.dateInput.addEventListener('change', function () { if (A.isIso(els.dateInput.value)) goTo(els.dateInput.value); });
+
+  els.copyBtn.addEventListener('click', function () {
+    var from = A.previousDay(doc.days, doc.current);
+    if (!from) { say('There is no earlier day saved to copy.'); return; }
+    if (!A.isEmpty(collect()) && !window.confirm('Replace what is on ' + longDate(doc.current) + ' with ' + longDate(from) + '’s agenda?')) return;
+    doc.days = A.copyForward(doc.days, from, doc.current);
+    persist();
+    showDay();
+    say('Copied ' + longDate(from) + '. Its ticks were left off.');
+  });
+  els.untickBtn.addEventListener('click', function () {
+    rows.forEach(function (r) { r.done = false; });
+    save(); renderSlide();
+    say('Every tick is off.');
+  });
+  els.clearBtn.addEventListener('click', function () {
+    if (A.isEmpty(collect())) { say('This day is already empty.'); return; }
+    if (!window.confirm('Clear everything on ' + longDate(doc.current) + '? This cannot be undone.')) return;
+    ['doNow', 'objective', 'standard', 'materials', 'homework'].forEach(function (f) { els[f].value = ''; });
+    rows = [{ t: '', min: '', done: false }];
+    save(); showDay();
+    say('Cleared ' + longDate(doc.current) + '.');
+  });
+
+  /* ---------- the slide ---------- */
+  /* Which editor row each slide item is: the slide leaves blank rows out. */
+  var slideMap = [];
+  function renderSlide() {
+    var day = A.clean(collect());
+    var cls = els.className.value.replace(/\s+/g, ' ').trim();
+    els.sTitle.textContent = cls || 'Today';
+    var sub = [longDate(doc.current)];
+    var sw = schoolWords();
+    if (sw && sw !== 'A school day') sub.push(sw);
+    els.sSub.textContent = sub.join(' · ');
+    setText(els.sDoNow, day.doNow, 'Nothing yet.');
+    setText(els.sObjective, day.objective, 'Nothing yet.');
+    els.sStandard.hidden = !day.standard;
+    els.sStandard.textContent = day.standard ? 'Standard: ' + day.standard : '';
+    setText(els.sMaterials, day.materials, '');
+    setText(els.sHomework, day.homework, 'None tonight.');
+    els.sMatWrap.hidden = !day.materials;
+
+    slideMap = [];
+    rows.forEach(function (r, i) { if (String(r.t).replace(/\s+/g, ' ').trim()) slideMap.push(i); });
+    var list = els.sList;
+    while (list.firstChild) list.removeChild(list.firstChild);
+    var next = A.nextIndex(day);
+    day.agenda.forEach(function (it, k) {
+      var li = document.createElement('li');
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 's-item' + (k === next ? ' s-next' : '');
+      b.setAttribute('aria-pressed', it.done ? 'true' : 'false');
+      b.setAttribute('data-k', k);
+      var box = document.createElement('span'); box.className = 's-box'; box.setAttribute('aria-hidden', 'true');
+      var tx = document.createElement('span'); tx.className = 's-text'; tx.textContent = it.t;
+      b.appendChild(box); b.appendChild(tx);
+      if (it.min) { var mn = document.createElement('span'); mn.className = 's-min'; mn.textContent = it.min + ' min'; b.appendChild(mn); }
+      li.appendChild(b);
+      list.appendChild(li);
+    });
+    els.sListEmpty.hidden = day.agenda.length > 0;
+  }
+  function setText(node, text, empty) {
+    node.textContent = text || empty;
+    node.classList.toggle('s-empty', !text);
+  }
+
+  function setTick(k, on) {
+    var i = slideMap[k];
+    if (i === undefined || !rows[i]) return;
+    rows[i].done = on;
+    save(); renderSlide();
+    els.tickSay.textContent = (on ? 'Ticked: ' : 'Tick taken off: ') + String(rows[i].t).trim();
+  }
+  els.sList.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-k]');
+    if (!b) return;
+    var k = +b.getAttribute('data-k');
+    setTick(k, b.getAttribute('aria-pressed') !== 'true');
+    var again = els.sList.querySelector('button[data-k="' + k + '"]');
+    if (e.detail > 0 && stage.isActive()) els.slide.focus();   // a tap leaves Space ticking the next item
+    else if (again) again.focus();
+  });
+  function tickNext(e) {
+    if (e) e.preventDefault();
+    var k = A.nextIndex(A.clean(collect()));
+    if (k < 0) { els.tickSay.textContent = 'Every item is ticked.'; return; }
+    setTick(k, true);
+  }
+  function untickLast(e) {
+    if (e) e.preventDefault();
+    var k = A.lastTicked(A.clean(collect()));
+    if (k >= 0) setTick(k, false);
+  }
+
+  var stage = Stage.mount(els.slide, {
+    enterButton: els.projectBtn,
+    exitButton: els.exitBtn,
+    labels: { enter: 'Project', exit: 'Exit' },
+    hotkeys: { ' ': tickNext, ArrowRight: tickNext, Backspace: untickLast, ArrowLeft: untickLast },
+    hotkeysWhenActive: true,
+    onChange: function (active) { if (active) els.slide.focus(); }
+  });
+
+  /* ---------- print: one page, through the kit ---------- */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var PAGE_W = '7.5in', PAGE_H_PX = 10 * 96 - 8;   // Letter less the two half-inch margins, and a little room
+  /* The smallest step at which the sheet is no taller than the page, measured on an off-screen copy at the
+     page's width (screen and print lay text out alike). The last step is used even if it is still too tall:
+     then the kit lets it run to a second page, and nothing is ever clipped. */
+  function fitSheet(sheet) {
+    var probe = document.createElement('div');
+    probe.className = 'da-fit';
+    probe.style.width = PAGE_W;
+    document.body.appendChild(probe);
+    var copy = sheet.cloneNode(true);
+    copy.classList.remove('pk-page');
+    probe.appendChild(copy);
+    var steps = ['', 'da-s1', 'da-s2'], pick = 'da-s2';
+    for (var i = 0; i < steps.length; i++) {
+      copy.classList.remove('da-s1', 'da-s2');
+      if (steps[i]) copy.classList.add(steps[i]);
+      if (copy.getBoundingClientRect().height <= PAGE_H_PX) { pick = steps[i]; break; }
+    }
+    document.body.removeChild(probe);
+    if (pick) sheet.classList.add(pick);
+    return pick;
+  }
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+  function buildSheet() {
+    var day = A.clean(collect());
+    var area = els.printArea;
+    while (area.firstChild) area.removeChild(area.firstChild);
+    var sheet = node('div', 'da-sheet pk-page');
+    var cls = els.className.value.replace(/\s+/g, ' ').trim();
+    sheet.appendChild(node('h1', '', 'Agenda' + (cls ? ': ' + cls : '')));
+    var meta = [longDate(doc.current)];
+    var sw = schoolWords();
+    if (sw && sw !== 'A school day') meta.push(sw);
+    if (day.standard) meta.push('Standard: ' + day.standard);
+    sheet.appendChild(node('p', 'da-meta', meta.join(' · ')));
+    function part(label, text, cls2) {
+      if (!text) return;
+      sheet.appendChild(node('h2', '', label));
+      sheet.appendChild(node('p', cls2 || 'da-text', text));
+    }
+    part('Do Now', day.doNow);
+    part('I can', day.objective, 'da-obj');
+    if (day.agenda.length) {
+      sheet.appendChild(node('h2', '', 'Agenda'));
+      var ol = node('ol');
+      day.agenda.forEach(function (it) {
+        var li = node('li');
+        li.appendChild(node('span', 'da-box'));
+        li.appendChild(node('span', '', it.t));
+        if (it.min) li.appendChild(node('span', 'da-min', it.min + ' min'));
+        ol.appendChild(li);
+      });
+      sheet.appendChild(ol);
+    }
+    part('Materials', day.materials);
+    part('Homework', day.homework);
+    if (A.isEmpty(day)) sheet.appendChild(node('p', 'da-text', 'Nothing is written for this day yet.'));
+    fitSheet(sheet);
+    area.appendChild(sheet);
+  }
+  function printSheet() { buildSheet(); window.print(); }
+  els.printBtn.addEventListener('click', printSheet);
+  els.previewBtn.addEventListener('click', function () {
+    buildSheet();
+    PrintKit.preview({ trigger: els.previewBtn, onPrint: printSheet });
+  });
+  window.addEventListener('beforeprint', buildSheet);
+
+  /* ---------- boot ---------- */
+  showDay();
+  window.dailyAgenda = { doc: function () { return doc; }, stage: stage };
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

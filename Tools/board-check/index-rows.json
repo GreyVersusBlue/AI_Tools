@@ -417,6 +417,28 @@
      "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t075",
      "readme": "Add staff one at a time or paste a whole list from a spreadsheet, sort and search, print a clean one-page directory (name, room, extension, subject) for the workroom wall or a new teacher's binder."
+    },
+    {
+     "d": "1420ms",
+     "href": "Tools/107-daily-agenda.html",
+     "tool": "daily-agenda",
+     "added": "2026-12-04",
+     "tags": "general do now agenda objective i can learning target homework materials slide projector daily plan printable",
+     "filterTags": "projector planning printable",
+     "per": "107",
+     "name": "Daily Agenda",
+     "pitch": "One page per day: the Do Now, the &ldquo;I can&rdquo; objective, up to eight agenda items with minutes, materials and homework. Project it in large type and tick items off as the lesson goes, print it on one page, or copy yesterday&rsquo;s to start today.",
+     "comment": "The first thing on the board. Every single day.",
+     "chips": [
+      "projector",
+      "planning",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: the first thing on the board. Every single day.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t044",
+     "readme": "One page per day: a Do Now, an \"I can\" objective, a standard, up to eight agenda items each with optional minutes, materials and homework. Project shows it in large type (the objective never under 36 px at 1280 by 720) with the items as buttons to tick, Space ticking the next one; Copy yesterday’s brings the last saved day forward without its ticks; one page prints through the print kit with a preview. Class Screen can frame it, and the Sub Plan Builder pulls the day’s Do Now, objective, agenda and homework. Nothing about a student is stored. Works offline."
     }
    ]
   },
@@ -2440,6 +2462,7 @@
   "punnett-square",
   "cell-explorer",
   "equation-balancer",
-  "characterization-organizer"
+  "characterization-organizer",
+  "daily-agenda"
  ]
 }

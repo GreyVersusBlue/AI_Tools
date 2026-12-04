@@ -62,6 +62,7 @@
 //   Tools/098-pythagorean-explorer.html
 //   Tools/100-percent-bar-grid.html
 //   Tools/105-characterization-organizer.html
+//   Tools/107-daily-agenda.html
 //
 // Exits 1 on any failure.
 
@@ -282,6 +283,13 @@ const CHZ_SIX = {
     changes: Array.from({ length: 12 }, (_, j) => ({ label: 'Ch. ' + (j + 1), note: 'A made-up change that runs on for a while ' + j, evidence: '"A made-up quote that runs on for a while," said someone.', page: String(10 + j) })),
   })),
 };
+// 107: the day on screen is today (the page opens on today), so the stored day is keyed by today's local date
+const DA_TODAY = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date());
+const DA_LONG = n => 'A made-up line of agenda text that runs on. '.repeat(10).slice(0, n).trim();
+const DA_DAY = { doNow: 'List two things you remember about the map.', objective: 'I can explain two causes of the fall of Rome.', homework: 'Read pages 40 to 44.', materials: 'Chapter 4 handout',
+  agenda: [{ t: 'Do Now', min: 5, done: true }, { t: 'Notes on causes', min: 20 }, { t: 'Partner talk' }, { t: 'Exit ticket', min: 5 }] };
+const DA_FULL = { doNow: DA_LONG(300), objective: DA_LONG(200), standard: 'SS.7.2', materials: DA_LONG(300), homework: DA_LONG(300),
+  agenda: Array.from({ length: 8 }, (_, i) => ({ t: DA_LONG(140), min: 5 + i })) };
 const ONE = [{ preview: 'previewBtn', print: 'printBtn', what: '' }];
 
 // `store(state)` is what goes into localStorage before the page loads;
@@ -839,6 +847,16 @@ const TOOLS = [
       { name: 'six characters, long text, twelve tracker rows', doc: CHZ_SIX, pages: [1, 6, 1] },
     ],
   },
+  {
+    // 107 (AI-145, G28): the day on one portrait Letter page; a long day steps its type down to stay on one
+    n: '107', file: '107-daily-agenda.html', piece: '.da-sheet h1, .da-sheet li', paper: LETTER,
+    store: s => s.day ? [['daily-agenda', JSON.stringify({ v: 1, data: { current: DA_TODAY, defaults: { className: 'Period 3' }, days: { [DA_TODAY]: s.day } } })]] : [],
+    states: [
+      { name: 'a first visit', day: null, pages: 1 },
+      { name: 'an ordinary day, four items', day: DA_DAY, pages: 1 },
+      { name: 'every field at its cap, eight items', day: DA_FULL, pages: 1 },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -908,7 +926,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101 and 105 (PrintKit.preview)');
+console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105 and 107 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

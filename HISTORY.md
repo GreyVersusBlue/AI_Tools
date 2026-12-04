@@ -9,6 +9,49 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-145 G28 (selector line code): new tool 107, Daily Agenda (improvement list row 52, 2026-12-04, `CACHE_VERSION` v670, no decision numbers)
+
+**What shipped.** `Tools/107-daily-agenda.html` (category scheduling-subs, landing number 107): one page per day with a
+Do Now, an "I can" objective, an optional standard, up to eight agenda items each with optional minutes (1-240),
+materials and homework, and a class name shown on every day. A date stepper (Previous/Next skip the weekend, Today, a
+date box), "Copy yesterday's" (the latest earlier day with something in it, so Friday on a Monday; text and minutes,
+never the ticks; asks before replacing a day that has text), "Take off every tick" and "Clear this day". Project is
+`_shared/stage.js` on `#slide`: two columns at 16:9, type sized from the viewport (the objective `max(36px, min(3.4vw,
+6vh))`, 43 px at 1280x720), the items as buttons with `aria-pressed`, Space or Right ticks the next item and Backspace or
+Left takes the last tick off, only while projecting; a tap hands the focus back to the slide so Space keeps advancing.
+Ticks are saved with the day. Print and "Preview pages" go through the kit: the day on one portrait Letter page in
+`#printArea.pk-paper`, built on `beforeprint` too; `fitSheet()` measures an off-screen copy at the page's 7.5 in width
+and steps the type down (`.da-s1`, `.da-s2`) until it fits, so a day with every field at its cap is one page (checked
+under the default fonts and under DejaVu only). The model is `Tools/daily-agenda-slide/das-core.js` (pure:
+`blankDay`, `clean` with the spec's caps, `cleanDoc`, `previousDay`, `copyForward`, `tick`, `nextIndex`, `lastTicked`,
+`prune` to 60 days, `totalMinutes`). SchoolDay adds "School calendar: B day · ..." under the date when 032 has a calendar.
+
+**Feeds.** 087: one `FRAME_TOOLS` row (`107`, "Daily Agenda"), its `CLICK` line in `smoke-frame.mjs` (`#addItemBtn`)
+and core.test.mjs's id list (eighteen tools). Packet Builder: a twelfth provider, `daily-agenda` ("Today's agenda"),
+reading the day at `ctx.todayISO`, never a tick; 090's registry `reads` gained `daily-agenda`; `providers.test.mjs` has
+eight cases and six mutants for it, and `smoke-packet-builder.mjs` counts twelve sections and seeds today's agenda. 044:
+"Pull today's agenda" (or "Pull the agenda for <day>" on another date) beside the do-now pull, shown only when 107 has
+that day; it puts the Do Now first in the schedule (044's own `putDoNow`), appends the items with their minutes, puts
+`**Objective:** ...` at the top of the Overview and `**Homework:** ...` at its end, fills an empty materials box, and
+adds nothing on a second press. 044 has no objective field, so the objective goes into the Overview. 044 names no key
+of 107 (the provider's id happens to be the key's name; the suite checks for storage calls, not the string).
+
+**Calls made.** The key is `daily-agenda` through `Store` (`{ v: 1, data }`), not the spec's `das_v1`: Common #6 says
+a key never carries the schema version, and nothing read `das_v1`. The file is `107-daily-agenda.html` (the Operator's
+number) with the spec's folder name. The page opens on the day it was left on if that is today or later (a day planned
+the night before), else on today. Icon: 044's (`t044`), reused rather than drawing a new one. Not built (spec step 6,
+and BACKLOG's 107 section): sending the agenda into 004's `ct_prefs`.
+
+**What went wrong.** The first draft's day change called `save()` after moving `doc.current`, which filed the old day's
+form under the new date; the suite's "Monday is empty" caught it, and `persist()` now writes the move without reading
+the form. The first print sizes put a full day on two pages; the fit step replaced guessing at sizes.
+
+**Suites.** `npm run test:agenda-slide-core` (pure, 29 checks, 12 mutants), `npm run test:agenda-slide` (port 8870,
+clock pinned to Friday 2026-12-04), `npm run test:sub-plan-agenda` (port 8871), a 107 entry in
+`smoke-preview-adopters.mjs`, plus the changed `test:packet-providers`, `smoke-packet-builder.mjs`, class-screen
+`core.test.mjs` and `smoke-frame.mjs`. Not verified: nothing printed on paper; no real projector; the frame on a
+teacher's installed app offline was not opened by hand (the frame suite checks it is precached).
+
 ## AI-142 G19 (selector line code): 023 purpose tags, favourites, paste import, and yesterday's reteach count (improvement list row 49, 2026-12-04, `CACHE_VERSION` v669, no decision numbers; built as v667, moved above AI-138's v667 and AI-139's v668 at the merge)
 
 **What shipped.** In My Prompts each saved prompt has a star and four purpose chips (Recall, Reflection, Prediction,
