@@ -11042,7 +11042,7 @@ as the student improves.
 - **Book and reading-log integration** (P7). `033-ssr-log-tracker.html` already
   tracks books and pages; a student in a novel study is doing both, in two
   tools that don't know about each other.
-- **Done (v662, AI-134, improvement E07) — Skill roles and discussion stems.** Under "+ Add role" an *Add skill roles*
+- **Done (v663, AI-134, improvement E07) — Skill roles and discussion stems.** Under "+ Add role" an *Add skill roles*
   list offers six roles built round one reading skill (Theme Tracker, Character Change Tracker, Author's Craft
   Spotter, Figurative Language Finder, Questioner, Predictor), each with four prompts and four discussion stems from
   `Tools/novel-study-circles-manager/nsc-role-packs.js` (`NscRolePacks`); ticked ones are copied into the project
