@@ -93,6 +93,7 @@
     "test:ss-glossary": "node Tools/ss-glossary/test/ss-glossary.test.mjs",
     "test:sim-kit": "node Tools/sim-kit/test/sim-kit.test.mjs",
     "test:sim-kit-controls": "node Tools/sim-kit/test/smoke-controls.mjs",
+    "test:sim-kit-smoke": "node Tools/sim-kit/test/smoke-sim-kit.mjs",
     "test:list-sentence": "node Tools/list-sentence/test/list-sentence.test.mjs",
     "test:paste-table": "node Tools/paste-table/test/paste-table.test.mjs",
     "test:paste-table-bmg-parity": "node Tools/paste-table/test/paste-table-bmg-parity.test.mjs",

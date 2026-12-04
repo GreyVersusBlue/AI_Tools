@@ -729,15 +729,20 @@ files must be added there too.
   already stored (no new key, no name shown), draws through `ChartSvg`, and prints the reteach list and the "What this says" page
   through the print kit in one `#reteachSheet` under `body.printing-reteach` (the preview's page count is held to Chromium's PDF in
   `test:gd-items-smoke`, port 8578). A new reader of the item table calls `GradeItems.analyze` and does not split the paste itself.
-- **A simulation page stands on `_shared/sim-kit.js`** (`SimKit`, improvement list S01, v632 and v635; **parts (a) and (b) of
-  three**, and no page loads it yet): `fixedStepper`, `motion`, `drag`, `controls`, the numbers `clamp`, `roundTo`, `snapTo`,
-  `nudge`, and since v635 `loop`, `announcer`, `readouts`, `predict` and `mountStage`, with `_shared/sim-kit.css`. A sim page
-  reads reduced motion from `SimKit.motion` and never from `matchMedia`, drags through `SimKit.drag` (an `<svg>` holding
-  handles is `role="group"`, never `"img"`), builds its sliders with `SimKit.controls`, runs on `SimKit.loop` (never its own
-  `requestAnimationFrame`; a hidden tab pauses it and coming back does not resume it), speaks through one
-  `SimKit.announcer` (on pause, step, preset and reveal, never per frame) and takes its keys from `SimKit.mountStage`, which
-  needs `stage.js` loaded first. The kit holds no model, no storage key and no markup string. `BACKLOG.md`'s "The simulation
-  kit" lists what part (c) owes; do not start a sim page before it lands. `npm run test:sim-kit`, `npm run test:sim-kit-controls`.
+- **A simulation page stands on `_shared/sim-kit.js`** (`SimKit`, improvement list S01, v632, v635 and v636: all three parts
+  are built, and no tool page loads it yet), with `_shared/sim-kit.css`. **Copy `Tools/sim-kit/test/fixture-pendulum.html`**,
+  the one page that uses all of it; the file's header is the reference. A sim page reads reduced motion from `SimKit.motion`
+  and never from `matchMedia` (Chromium drops the `change` event when `matches` was read first, which the kit works round),
+  drags through `SimKit.drag` (an `<svg>` holding handles is `role="group"`, never `"img"`), builds its sliders with
+  `SimKit.controls`, runs on `SimKit.loop` (never its own `requestAnimationFrame`; a hidden tab pauses it and coming back does
+  not resume it), speaks through one `SimKit.announcer` (on pause, step, preset and reveal, never per frame), takes its keys
+  from `SimKit.mountStage` (`stage.js` loaded first), saves a picture with `SimKit.snapshot` (on `ChartSvg.toPngBlob`; do not
+  write a rasterizer), shares its setup through `SimKit.state` (`?sim=`, on `share.js`; a `validate()` that clamps every field
+  is required, and **a sim writes no localStorage**), plots with `SimKit.recorder` and `SimKit.plot` (three series at most),
+  and prints `SimKit.observationSheet` through `SimKit.mountPrint` (the print kit; `#printArea.pk-paper` a direct child of
+  `<body>`, the sheet rebuilt on `beforeprint`). The kit holds no model, no storage key and no markup string. `HISTORY.md`
+  (AI-109, three entries) has what differs from the spec. `npm run test:sim-kit` (pure, mutants), `npm run
+  test:sim-kit-controls` (port 8801), `npm run test:sim-kit-smoke` (port 8803, the pendulum).
 - **A paired-phone data channel is `_shared/remote-channel.js`** (`RemoteChannel.host(label, opts)` / `.join(offer, opts)`, Path 22 P14, v537):
   handler lists, JSON in and out, send only while open, over `webrtc-pair.js` (load that first). 010's `cc-remote.js`, 087's `cs-remote.js` and
   004's `ct-mirror.js` are one call each and keep their own labels and export names; a message's vocabulary stays in the tool. A new wrapper calls

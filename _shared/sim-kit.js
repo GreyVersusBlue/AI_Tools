@@ -5,7 +5,7 @@
    "the teacher has asked for less motion". This file is where that lives, so
    that a teacher who has used one simulation has used all of them.
 
-   IT IS BUILT IN THREE PARTS. Parts (a) and (b) are here. Part (a):
+   IT WAS BUILT IN THREE PARTS, and reads in that order. Part (a):
 
        SimKit.clamp(v, lo, hi)
        SimKit.roundTo(v, step)          0.1 + 0.2 to step 0.1 is 0.3, not 0.30000000000000004
@@ -28,15 +28,24 @@
        SimKit.predict(el, opts)         ask the class, hide the giveaway, reveal
        SimKit.mountStage(appEl, opts)   fullscreen (stage.js) and the keys
 
-   Still to come, and deliberately NOT stubbed here (a stub that does nothing
-   is worse than a missing name: a page would load and silently not work):
+   Part (c):
 
-       part (c)  snapshot, state, observationSheet, mountPrint, fitCanvas,
-                 recorder, plot, and the pendulum fixture with its browser suite
+       SimKit.recorder({ max, minDt })  the last samples of a run, for a plot
+       SimKit.fitCanvas(canvas, w, h)   a canvas drawn in logical units
+       SimKit.plot(canvas, opts)        up to three series against time
+       SimKit.plotRange(data, keys, window)   the axes those samples need (pure)
+       SimKit.snapshot                  svg(), canvas(), stage(), save(): a PNG
+       SimKit.state(opts)               the setup a share link carries
+       SimKit.observationSheet(spec)    the sheet a student writes on
+       SimKit.mountPrint(printBtn, previewBtn, build)   that sheet on paper
 
-   It adds its functions above the `global.SimKit = {` at the bottom and
-   names them there; nothing in (a) or (b) should need reshaping for them.
-   `BACKLOG.md` ("The simulation kit") says exactly what (c) owes.
+   THE PAGE TO COPY is Tools/sim-kit/test/fixture-pendulum.html: the standard
+   layout, every part of the kit in use, and the wiring the kit leaves to the
+   page. What each part needs loaded BEFORE this file: mountStage, stage.js;
+   snapshot, chart-svg.js; state, state-link.js and share.js (and the QR
+   encoder and qr-draw.js for the sheet's QR row); mountPrint, print-kit.js,
+   with print-area.css and print-kit.css linked. A part whose file is missing
+   says so when it is called, not when the page loads.
 
    ── fixedStepper ────────────────────────────────────────────────────────
        var s = SimKit.fixedStepper({ dt: 1/120, maxFrame: 0.1 });
@@ -60,7 +69,9 @@
    never tweens (a change jumps to its end state), speed is capped at 1x, and
    every state stays reachable through Step and the sliders. Pressing Play is
    still allowed: the teacher asked for it. Five pages each read the media
-   query themselves; a sim page does not, it asks here.
+   query themselves; a sim page does not, it asks here. A listener is told
+   once for each change, by the media query's event or, where Chromium drops
+   that event because `matches` was read first, by the read that noticed.
 
    ── drag ────────────────────────────────────────────────────────────────
        var d = SimKit.drag(el, {
@@ -214,6 +225,108 @@
    Space by itself. `appEl` holds the stage, the controls and the readouts,
    so all of them stay on screen in fullscreen.
 
+   ── recorder ────────────────────────────────────────────────────────────
+       var rec = SimKit.recorder({ max: 600, minDt: 0 });
+       rec.push(t, { angle: 3.2 });   // false when it came sooner than minDt
+       rec.data();        // [{ t, vals }], oldest first
+       rec.decimate(n);   // at most n of them, the first and the last kept
+       rec.clear(); rec.size(); rec.max
+   A ring: past `max` the oldest sample goes. A time earlier than the last
+   one means the run was reset, and the old samples are dropped. Pure.
+
+   ── fitCanvas, plot ─────────────────────────────────────────────────────
+       var fit = SimKit.fitCanvas(canvas, 900, 600);   // { ctx, w, h, dpr }
+   The backing store is the logical size times min(devicePixelRatio, 2) and
+   the context is scaled to match, so a sim draws in logical units. Run it
+   again after a resize. The CSS size is the page's (`.sim-stage > canvas`).
+       var graph = SimKit.plot(canvas, {
+         series: [{ key, label, color, dash }],   // at most three; a fourth throws
+         xLabel, yLabel, window: seconds, cursor: t,
+         w: 900, h: 300, font: 18
+       });
+       graph.draw(rec.decimate(240), { cursor: loop.time }); graph.range(); graph.el
+   Lines against time, the newest `window` seconds (or the whole run). The y
+   axis runs from 0 to a round top (ChartSvg.niceMax when chart-svg.js is
+   loaded), or the same distance either side of 0 once a value is negative.
+   Each series has a dash of its own, so colour is never the only signal; a
+   series with no `color` is drawn in the canvas's own CSS `color`. The
+   canvas is given `role="img"` and a name. It is a line plot and no more.
+
+   ── snapshot ────────────────────────────────────────────────────────────
+       SimKit.snapshot.svg(svgEl, { scale: 2, background: '#fff', caption })
+       SimKit.snapshot.canvas(canvasEl, opts)
+       SimKit.snapshot.stage(stageEl, { width, ...opts })
+       SimKit.snapshot.save(source, { filename, caption, announcer })
+   Each gives a Promise of a PNG Blob; a 900x600 svg is 1800x1200. `svg`
+   copies the computed paint of every node onto a clone (a CSS variable does
+   not survive a standalone SVG) and rasterizes it with ChartSvg.toPngBlob:
+   there is no second rasterizer here. `stage` puts every <svg> and <canvas>
+   inside the stage element where it is on screen (`width` is the logical
+   width of the picture when the stage is drawn at another size). A caption
+   is a strip under the picture. `save` downloads `<filename>.png` through
+   ChartSvg.downloadBlob and announces "Saved <filename>.png". Something a
+   prediction has veiled is veiled in the picture too.
+
+   ── state ───────────────────────────────────────────────────────────────
+       var link = SimKit.state({
+         tool, param: 'sim', schema: 1,
+         get():        the setup, as plain numbers, strings and booleans
+         validate(v):  REQUIRED to open a link: clamp every field and give
+                       back the clean object, or null to refuse
+         set(clean):   apply it
+         shareButton, title, noun, filename, note, successMessage,
+         onMessage(text, isError)
+       });
+       link.mountShare(button);   // the one share sheet (share.js)
+       link.receive();            // opens ?sim= on load; true when applied
+       link.receiveFile(file); link.payload(); link.check(p); link.apply(p)
+   What travels is `{ schema, values }`. A payload of another schema, one
+   with no values, and one validate() refuses are all refused, and the page
+   is told through onMessage. Anything in `values` that is not a finite
+   number, a string or a boolean never reaches validate(). A SIM WRITES NO
+   localStorage: the link and the downloaded file are the persistence.
+
+   ── observationSheet, mountPrint ────────────────────────────────────────
+       var el = SimKit.observationSheet({
+         title, learningGoal,
+         setup:   [{ label, value }]      how the sim was set
+         picture: an <svg> or a <canvas>  the stage as it is now
+         pictureAlt,
+         prompts: ['My prediction', 'What happened', 'Why'] by default;
+                  each a string or { label, lines } (2 ruled lines unless told)
+         tables:  [{ caption, cols: [..], rows: n blank rows | [[..]] }]
+         lines:   n more ruled lines, under "Notes"
+         vocab:   [words] for the word box
+       });
+   A name and date line come first. The picture is ready the moment the
+   sheet is in the page, because Ctrl+P does not wait: an <svg> goes in as a
+   copy with its paint written on each node and its ids renamed, a <canvas>
+   as an <img> of its pixels.
+       var p = SimKit.mountPrint(printBtn, previewBtn, build);
+       p.render(); p.print(); p.preview(); p.destroy(); p.area
+   `build()` returns the sheet (call observationSheet in it). The page is
+   set to letter, portrait, half-inch margins; Print builds the sheet into
+   `#printArea` and prints; Preview builds it and opens PrintKit.preview;
+   and `beforeprint` builds it for a Ctrl+P that pressed neither. The page
+   needs `<div id="printArea" class="pk-paper">` as a direct child of <body>.
+
+   ── the page ────────────────────────────────────────────────────────────
+       .app-header (base.css)
+       .toolbar.sim-toolbar    presets, Play, Step, speed, Reset, Predict,
+                               Snapshot, Share, Fullscreen, Preview, Print
+       #simApp.sim-app         what goes fullscreen
+         .sim-stage.paper-sheet   one 900x600 <svg viewBox> or canvas;
+                                  role="group" on an svg that holds a handle;
+                                  stage text at least 18 logical px; a
+                                  `.sim-note` in the corner for "not to scale"
+         .sim-side                .sim-controls, .sim-readouts, .sim-predict
+       #printArea.pk-paper     a direct child of <body>
+   What the kit leaves to the page, each a line or two in the fixture: the
+   Play button's label (loop.on('play' / 'pause')), a speed readout
+   (loop.on('speed')), announcing loop.hiddenNote on a 'hidden' pause, and
+   opening paused: a page that would start by itself must not when
+   motion.reduced().
+
    The kit holds NO model (no orbit, wave, circuit or particle), no storage
    key, no network call and no library. Styles are `_shared/sim-kit.css`.
 
@@ -318,6 +431,8 @@
     var listeners = [];
     var mq = null;
     var wired = false;
+    var known = null;         // what the listeners were last told
+    var asked = false;        // a tell() is already waiting its turn
 
     function query() {
       if (mq === null) {
@@ -326,22 +441,45 @@
       }
       return mq;
     }
-    function reduced() {
+    function read() {
       if (forced !== null) return forced;
       var m = query();
       return !!(m && m.matches);
     }
-    function emit() {
-      var now = reduced();
+    /* Tell the listeners, once for each change however it was found out. */
+    function tell() {
+      var now = read();
+      if (now === known) return;
+      known = now;
       listeners.slice().forEach(function (fn) { fn(now); });
+    }
+    function later(fn) {
+      if (typeof global.queueMicrotask === 'function') global.queueMicrotask(fn);
+      else if (typeof global.Promise === 'function') global.Promise.resolve().then(fn);
+      else global.setTimeout(fn, 0);
+    }
+    /* CHROMIUM DROPS THE CHANGE EVENT WHEN `matches` IS READ FIRST: the read
+       brings the list up to date, and the frame that would have sent the
+       event then finds nothing changed (measured: 0 of 10 heard after a read,
+       10 of 10 without). A running loop reads this every frame, so the event
+       alone would never pause a run. So a read that finds a value the
+       listeners were not told says so itself, after the caller has finished. */
+    function reduced() {
+      var now = read();
+      if (wired && now !== known && !asked) {
+        asked = true;
+        later(function () { asked = false; tell(); });
+      }
+      return now;
     }
     function wire() {
       if (wired) return;
       wired = true;
+      known = read();
       var m = query();
       if (!m) return;
-      if (m.addEventListener) m.addEventListener('change', emit);
-      else if (m.addListener) m.addListener(emit);
+      if (m.addEventListener) m.addEventListener('change', tell);
+      else if (m.addListener) m.addListener(tell);
     }
     function onChange(fn) {
       if (typeof fn !== 'function') return function () {};
@@ -354,9 +492,8 @@
     }
     /* Suites only. true or false pins the answer; null goes back to the media query. */
     function force(v) {
-      var before = reduced();
       forced = v === null || v === undefined ? null : !!v;
-      if (reduced() !== before) emit();
+      if (wired) tell();
     }
     return { reduced: reduced, onChange: onChange, _force: force };
   })();
@@ -1515,7 +1652,611 @@
     };
   }
 
-  /* Part (c) adds its functions above this line and their names below. */
+  /* ══ part (c) ══════════════════════════════════════════════════════ */
+
+  /* ── recorder: the last `max` samples of a run ───────────────────── */
+
+  function recorder(opts) {
+    var o = opts || {};
+    var max = o.max >= 2 ? Math.floor(o.max) : 600;
+    var minDt = o.minDt > 0 ? Number(o.minDt) : 0;
+    var buf = [];
+    var head = 0;             // where the oldest sample is, once the ring is full
+    var lastT = -Infinity;
+    function data() { return buf.slice(head).concat(buf.slice(0, head)); }
+    return {
+      max: max,
+      /* false when the sample came sooner than minDt after the last one kept. */
+      push: function (t, vals) {
+        var time = Number(t);
+        if (!isFinite(time)) return false;
+        if (time < lastT) { buf = []; head = 0; lastT = -Infinity; }   // the run was reset
+        if (time - lastT < minDt - EPS) return false;
+        var copy = {};
+        Object.keys(vals || {}).forEach(function (k) { copy[k] = vals[k]; });
+        var rec = { t: time, vals: copy };
+        if (buf.length < max) buf.push(rec);
+        else { buf[head] = rec; head = (head + 1) % max; }
+        lastT = time;
+        return true;
+      },
+      data: data,
+      /* At most n samples, evenly taken, the first and the last always kept. */
+      decimate: function (n) {
+        var all = data();
+        var want = Math.floor(Number(n));
+        if (!(want >= 2) || all.length <= want) return all;
+        var out = [];
+        for (var i = 0; i < want; i++) out.push(all[Math.round(i * (all.length - 1) / (want - 1))]);
+        return out;
+      },
+      clear: function () { buf = []; head = 0; lastT = -Infinity; },
+      size: function () { return buf.length; }
+    };
+  }
+
+  /* ── fitCanvas ───────────────────────────────────────────────────── */
+
+  function fitCanvas(canvas, w, h) {
+    var lw = w > 0 ? Number(w) : 900;
+    var lh = h > 0 ? Number(h) : 600;
+    var dpr = clamp(Number(global.devicePixelRatio) || 1, 1, 2);
+    canvas.width = Math.round(lw * dpr);
+    canvas.height = Math.round(lh * dpr);
+    canvas.setAttribute('data-sim-w', String(lw));
+    canvas.setAttribute('data-sim-h', String(lh));
+    var ctx = canvas.getContext('2d');
+    if (ctx && ctx.setTransform) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, w: lw, h: lh, dpr: dpr };
+  }
+
+  /* ── plot: up to three series against time, on a canvas ──────────── */
+
+  var PLOT_DASHES = [[], [10, 6], [2, 5]];
+
+  function niceTop(v) {
+    var C = global.ChartSvg;
+    if (C && typeof C.niceMax === 'function') return C.niceMax(v);
+    if (!(v > 0)) return 1;
+    var mag = Math.pow(10, Math.floor(Math.log(v) / Math.LN10));
+    var norm = v / mag;
+    return (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10) * mag;
+  }
+
+  /* The axes a set of samples needs: x over the last `window` seconds (or the
+     whole run), y from 0 up, or the same distance either side of 0 when any
+     value is negative. Pure. */
+  function plotRange(data, keys, windowSec) {
+    var list = data || [];
+    var x1 = list.length ? list[list.length - 1].t : 0;
+    var x0 = list.length ? list[0].t : 0;
+    if (windowSec > 0) { x1 = Math.max(x1, windowSec); x0 = x1 - windowSec; }
+    if (!(x1 > x0)) x1 = x0 + 1;
+    var top = 0, below = false;
+    list.forEach(function (rec) {
+      if (rec.t < x0 - EPS) return;
+      (keys || []).forEach(function (k) {
+        var v = rec.vals ? rec.vals[k] : undefined;
+        if (typeof v !== 'number' || !isFinite(v)) return;
+        if (v < 0) below = true;
+        if (Math.abs(v) > top) top = Math.abs(v);
+      });
+    });
+    var y1 = niceTop(top);
+    return { x0: x0, x1: x1, y0: below ? -y1 : 0, y1: y1 };
+  }
+
+  function plot(canvas, opts) {
+    var o = opts || {};
+    var series = (o.series || []).filter(Boolean);
+    if (series.length > 3) throw new Error('SimKit.plot draws at most three series; it was given ' + series.length);
+    var fit = fitCanvas(canvas, o.w > 0 ? o.w : 900, o.h > 0 ? o.h : 300);
+    var ctx = fit.ctx, W = fit.w, H = fit.h;
+    var font = o.font > 0 ? Number(o.font) : 18;
+    var keys = series.map(function (s) { return s.key; });
+    if (!canvas.hasAttribute('role')) canvas.setAttribute('role', 'img');
+    if (!canvas.hasAttribute('aria-label')) {
+      canvas.setAttribute('aria-label', 'Graph of ' + series.map(function (s) { return s.label || s.key; }).join(', ') +
+        ' against ' + (o.xLabel || 'time'));
+    }
+    var lastRange = null;
+
+    function num(v) {
+      var C = global.ChartSvg;
+      return C && typeof C.formatNum === 'function' ? C.formatNum(v) : String(tidy(v, 2));
+    }
+    function draw(data, d) {
+      var list = data || [];
+      var ink = (global.getComputedStyle ? global.getComputedStyle(canvas).color : '') || '#000';
+      var r = plotRange(list, keys, o.window);
+      lastRange = r;
+      var left = font * 3.4, right = font * 0.8, top = font * 1.7, bottom = font * 2.6;
+      var pw = W - left - right, ph = H - top - bottom;
+      function px(t) { return left + (t - r.x0) / (r.x1 - r.x0) * pw; }
+      function py(v) { return top + (r.y1 - v) / (r.y1 - r.y0) * ph; }
+      ctx.clearRect(0, 0, W, H);
+      ctx.font = font + 'px system-ui, sans-serif';
+      ctx.fillStyle = ink; ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.5; ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(left, top); ctx.lineTo(left, top + ph); ctx.lineTo(left + pw, top + ph);
+      if (r.y0 < 0) { ctx.moveTo(left, py(0)); ctx.lineTo(left + pw, py(0)); }
+      ctx.stroke();
+      ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
+      ctx.fillText(num(r.y1), left - 6, top);
+      ctx.fillText(num(r.y0), left - 6, top + ph);
+      ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+      ctx.fillText(num(tidy(r.x0, 2)), left, top + ph + 6);
+      ctx.textAlign = 'right';
+      ctx.fillText(num(tidy(r.x1, 2)), left + pw, top + ph + 6);
+      ctx.textAlign = 'center';
+      if (o.xLabel) ctx.fillText(String(o.xLabel), left + pw / 2, top + ph + 6);
+      if (o.yLabel) { ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(String(o.yLabel), 4, 0); }
+      /* the series: colour is one signal, the dash a second */
+      var lx = W - right;
+      series.forEach(function (s, i) {
+        var dash = s.dash || PLOT_DASHES[i];
+        ctx.strokeStyle = s.color || ink;
+        ctx.lineWidth = 3;
+        ctx.setLineDash(dash);
+        ctx.beginPath();
+        var pen = false;
+        list.forEach(function (rec) {
+          var v = rec.vals ? rec.vals[s.key] : undefined;
+          if (rec.t < r.x0 - EPS || typeof v !== 'number' || !isFinite(v)) { pen = false; return; }
+          if (pen) ctx.lineTo(px(rec.t), py(v)); else ctx.moveTo(px(rec.t), py(v));
+          pen = true;
+        });
+        ctx.stroke();
+        /* the legend, right to left along the top */
+        var label = String(s.label || s.key);
+        ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillStyle = ink;
+        ctx.fillText(label, lx, 0);
+        lx -= ctx.measureText(label).width + 6;
+        ctx.beginPath(); ctx.moveTo(lx - 34, font * 0.55); ctx.lineTo(lx, font * 0.55); ctx.stroke();
+        lx -= 34 + font;
+      });
+      ctx.setLineDash([]);
+      var cursor = d && d.cursor !== undefined ? d.cursor : o.cursor;
+      if (typeof cursor === 'number' && cursor >= r.x0 && cursor <= r.x1) {
+        ctx.strokeStyle = ink; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(px(cursor), top); ctx.lineTo(px(cursor), top + ph); ctx.stroke();
+      }
+      return r;
+    }
+    draw([]);
+    return {
+      el: canvas,
+      draw: draw,
+      range: function () { return lastRange; }
+    };
+  }
+
+  /* ── snapshot: the stage as a PNG ────────────────────────────────── */
+
+  /* What a standalone SVG loses with the page's stylesheet, and so what is
+     written onto each node of a copy. */
+  var SVG_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linecap',
+    'stroke-linejoin', 'stroke-opacity', 'opacity', 'font-family', 'font-size', 'font-weight', 'font-style',
+    'text-anchor', 'dominant-baseline', 'visibility', 'display'];
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function svgSize(svgEl) {
+    var vb = svgEl.viewBox && svgEl.viewBox.baseVal;
+    if (vb && vb.width > 0 && vb.height > 0) return { w: vb.width, h: vb.height };
+    var r = svgEl.getBoundingClientRect();
+    return { w: Math.round(r.width) || 900, h: Math.round(r.height) || 600 };
+  }
+
+  /* A copy of an <svg> that draws the same with no stylesheet: each node
+     carries its computed paint. CSS variables do not survive a standalone
+     SVG, and neither does a class. `prefix` renames every id (and what
+     points at one), for a copy that goes back into the same document. */
+  function styledClone(svgEl, prefix) {
+    var copy = svgEl.cloneNode(true);
+    var from = [svgEl].concat([].slice.call(svgEl.querySelectorAll('*')));
+    var to = [copy].concat([].slice.call(copy.querySelectorAll('*')));
+    var ids = [];
+    from.forEach(function (node, i) {
+      var target = to[i];
+      if (!target || !target.style) return;
+      var cs = global.getComputedStyle(node);
+      SVG_PROPS.forEach(function (p) {
+        var v = cs.getPropertyValue(p);
+        if (v) target.style.setProperty(p, v);
+      });
+      target.removeAttribute('class');
+      target.removeAttribute('tabindex');
+      if (prefix && target.id) ids.push(target.id);
+    });
+    if (prefix) {
+      to.forEach(function (target) {
+        if (!target.style) return;
+        if (target.id) target.id = prefix + target.id;
+        ['href', 'xlink:href', 'aria-describedby', 'aria-labelledby'].forEach(function (a) {
+          var v = target.getAttribute(a);
+          if (v === null) return;
+          if (a.indexOf('href') >= 0) { if (v.charAt(0) === '#') target.setAttribute(a, '#' + prefix + v.slice(1)); }
+          else target.removeAttribute(a);
+        });
+        var style = target.getAttribute('style');
+        if (style && style.indexOf('url(') >= 0) {
+          ids.forEach(function (id) {
+            style = style.split('url("#' + id + '")').join('url("#' + prefix + id + '")')
+              .split('url(#' + id + ')').join('url(#' + prefix + id + ')');
+          });
+          target.setAttribute('style', style);
+        }
+      });
+    }
+    var size = svgSize(svgEl);
+    copy.setAttribute('xmlns', SVG_NS);
+    copy.setAttribute('width', String(size.w));
+    copy.setAttribute('height', String(size.h));
+    if (!copy.getAttribute('viewBox')) copy.setAttribute('viewBox', '0 0 ' + size.w + ' ' + size.h);
+    copy.style.setProperty('display', 'block');
+    return { el: copy, w: size.w, h: size.h };
+  }
+
+  function needChart() {
+    var C = global.ChartSvg;
+    if (!C || typeof C.toPngBlob !== 'function') throw new Error('SimKit.snapshot needs _shared/chart-svg.js loaded before it');
+    return C;
+  }
+  function svgToBlob(svgEl) {
+    return new global.Promise(function (resolve, reject) {
+      var C = needChart();
+      var c = styledClone(svgEl);
+      var text = new global.XMLSerializer().serializeToString(c.el);
+      C.toPngBlob(text, c.w, c.h, resolve, function () { reject(new Error('The picture could not be drawn.')); });
+    });
+  }
+  function blobToImage(blob) {
+    return new global.Promise(function (resolve, reject) {
+      var url = global.URL.createObjectURL(blob);
+      var img = new global.Image();
+      img.onload = function () { global.URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function () { global.URL.revokeObjectURL(url); reject(new Error('The picture could not be read back.')); };
+      img.src = url;
+    });
+  }
+  function canvasToBlob(canvas) {
+    return new global.Promise(function (resolve, reject) {
+      canvas.toBlob(function (b) { if (b) resolve(b); else reject(new Error('The picture could not be saved.')); }, 'image/png');
+    });
+  }
+  function canvasSize(c) {
+    var w = Number(c.getAttribute('data-sim-w')), h = Number(c.getAttribute('data-sim-h'));
+    if (w > 0 && h > 0) return { w: w, h: h };
+    var r = c.getBoundingClientRect();
+    return { w: Math.round(r.width) || c.width, h: Math.round(r.height) || c.height };
+  }
+  var CAPTION_H = 44;
+
+  /* layers: [{ source: an image or a canvas, x, y, w, h }] in logical px, onto
+     one canvas `scale` times that size, on `background`, a caption under it. */
+  function compose(layers, w, h, o) {
+    var scale = o.scale > 0 ? Number(o.scale) : 2;
+    var caption = o.caption === undefined || o.caption === null ? '' : String(o.caption);
+    var out = doc.createElement('canvas');
+    out.width = Math.round(w * scale);
+    out.height = Math.round((h + (caption ? CAPTION_H : 0)) * scale);
+    var ctx = out.getContext('2d');
+    ctx.fillStyle = o.background || '#fff';
+    ctx.fillRect(0, 0, out.width, out.height);
+    layers.forEach(function (l) { ctx.drawImage(l.source, l.x * scale, l.y * scale, l.w * scale, l.h * scale); });
+    if (caption) {
+      ctx.fillStyle = '#111';
+      ctx.font = (20 * scale) + 'px system-ui, sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(caption, 12 * scale, (h + CAPTION_H / 2) * scale, (w - 24) * scale);
+    }
+    return canvasToBlob(out);
+  }
+  function plainShot(o) {
+    return !o.caption && (o.scale === undefined || o.scale === 2) && (!o.background || o.background === '#fff');
+  }
+
+  var snapshot = {
+    /* An <svg> as a PNG, `scale` (2) times its viewBox: a 900x600 stage is 1800x1200. */
+    svg: function (svgEl, opts) {
+      var o = opts || {};
+      var size = svgSize(svgEl);
+      return svgToBlob(svgEl).then(function (blob) {
+        if (plainShot(o)) return blob;
+        return blobToImage(blob).then(function (img) {
+          return compose([{ source: img, x: 0, y: 0, w: size.w, h: size.h }], size.w, size.h, o);
+        });
+      });
+    },
+    canvas: function (canvasEl, opts) {
+      var size = canvasSize(canvasEl);
+      return compose([{ source: canvasEl, x: 0, y: 0, w: size.w, h: size.h }], size.w, size.h, opts || {});
+    },
+    /* Every <svg> and <canvas> inside the stage, each where it is on screen. */
+    stage: function (stageEl, opts) {
+      var o = opts || {};
+      var box = stageEl.getBoundingClientRect();
+      var parts = [].slice.call(stageEl.querySelectorAll('svg, canvas')).filter(function (n) {
+        var r = n.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && !(n.parentNode && n.parentNode.closest && n.parentNode.closest('svg'));
+      });
+      return global.Promise.all(parts.map(function (n) {
+        var r = n.getBoundingClientRect();
+        var place = { x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height };
+        if (String(n.tagName).toLowerCase() === 'canvas') { place.source = n; return place; }
+        return svgToBlob(n).then(blobToImage).then(function (img) { place.source = img; return place; });
+      })).then(function (layers) {
+        /* width: the logical width of the picture, when the stage is drawn smaller than it is meant */
+        var k = o.width > 0 && box.width > 0 ? o.width / box.width : 1;
+        layers.forEach(function (l) { l.x *= k; l.y *= k; l.w *= k; l.h *= k; });
+        return compose(layers, box.width * k, box.height * k, o);
+      });
+    },
+    /* Download it. source is an <svg>, a <canvas>, or the stage element. */
+    save: function (source, opts) {
+      var o = opts || {};
+      var tag = String(source.tagName).toLowerCase();
+      var job = tag === 'svg' ? snapshot.svg(source, o) : tag === 'canvas' ? snapshot.canvas(source, o) : snapshot.stage(source, o);
+      var name = String(o.filename === undefined || o.filename === null ? '' : o.filename)
+        .replace(/\.png$/i, '').replace(/[^\w\- ]+/g, '').replace(/\s+/g, ' ').trim() || 'simulation';
+      return job.then(function (blob) {
+        needChart().downloadBlob(blob, name + '.png');
+        if (o.announcer && typeof o.announcer.announce === 'function') o.announcer.announce('Saved ' + name + '.png');
+        return blob;
+      });
+    }
+  };
+
+  /* ── state: what a share link carries ────────────────────────────── */
+
+  /* Only what a link should hold: finite numbers, strings and booleans. */
+  function plainValues(obj) {
+    var out = {};
+    if (!obj || typeof obj !== 'object') return out;
+    Object.keys(obj).forEach(function (k) {
+      var v = obj[k];
+      if (typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && isFinite(v))) out[k] = v;
+    });
+    return out;
+  }
+
+  function state(opts) {
+    var o = opts || {};
+    var param = o.param || 'sim';
+    var schema = o.schema === undefined || o.schema === null ? 1 : o.schema;
+    function need() {
+      var Sh = global.Share;
+      if (!Sh || typeof Sh.mount !== 'function') throw new Error('SimKit.state needs _shared/share.js (and state-link.js) loaded before it');
+      return Sh;
+    }
+    function note(text, isError) { if (typeof o.onMessage === 'function') o.onMessage(text, !!isError); }
+    function payload() {
+      return { schema: schema, values: plainValues(typeof o.get === 'function' ? o.get() : {}) };
+    }
+    /* The values a payload may set, each one clamped by the sim's validate();
+       null when it is not this sim's, not this schema, or validate() said no. */
+    function check(p) {
+      if (!p || typeof p !== 'object' || p.schema !== schema) return null;
+      if (!p.values || typeof p.values !== 'object' || Array.isArray(p.values)) return null;
+      if (typeof o.validate !== 'function') return null;
+      var clean = o.validate(plainValues(p.values));
+      return clean && typeof clean === 'object' ? clean : null;
+    }
+    function apply(p) {
+      var clean = check(p);
+      if (clean === null) return false;
+      if (typeof o.set === 'function') o.set(clean);
+      return true;
+    }
+    function receiver() {
+      var clean = null;
+      return {
+        param: param,
+        validate: function (p) { clean = check(p); return clean !== null; },
+        onState: function () { if (typeof o.set === 'function') o.set(clean); return true; },
+        onError: function (message) { note(message, true); }
+      };
+    }
+    return {
+      param: param,
+      schema: schema,
+      payload: payload,
+      check: check,
+      apply: apply,
+      mountShare: function (button) {
+        var Sh = need();
+        return Sh.mount(button || o.shareButton, {
+          getState: payload,
+          param: param,
+          tool: o.tool,
+          title: o.title || 'Share this setup',
+          noun: o.noun || 'this setup',
+          filename: o.filename || o.tool || 'simulation',
+          note: o.note,
+          successMessage: o.successMessage,
+          onMessage: note
+        });
+      },
+      /* Opens ?sim= if the address has one. true when a setup was applied. */
+      receive: function () { return !!need().receive(receiver()); },
+      receiveFile: function (file) { return need().receiveFile(file, receiver()); }
+    };
+  }
+
+  /* ── observationSheet: what a student writes on ──────────────────── */
+
+  var SHEET_PROMPTS = ['My prediction', 'What happened', 'Why'];
+  var sheetCount = 0;
+
+  function ruled(into, n) {
+    for (var i = 0; i < n; i++) into.appendChild(make('div', 'sim-sheet-line'));
+  }
+  /* The stage as it is now, in a form that is ready the moment it is in the
+     page (Ctrl+P does not wait): an <svg> is copied with its paint written on
+     each node, a <canvas> becomes an <img> of its pixels. */
+  function sheetPicture(source, alt) {
+    var tag = String(source.tagName).toLowerCase();
+    if (tag === 'canvas') {
+      var img = make('img');
+      img.alt = alt;
+      img.src = source.toDataURL('image/png');
+      return img;
+    }
+    if (tag === 'svg' && typeof source.cloneNode === 'function' && global.getComputedStyle) {
+      sheetCount += 1;
+      var copy = styledClone(source, 'sim-sheet-' + sheetCount + '-').el;
+      copy.removeAttribute('width');
+      copy.removeAttribute('height');
+      copy.setAttribute('role', 'img');
+      copy.setAttribute('aria-label', alt);
+      [].slice.call(copy.querySelectorAll('[role], [aria-label], [aria-roledescription], [aria-valuenow], [aria-valuemin], [aria-valuemax], [aria-valuetext], [aria-orientation], [aria-hidden]')).forEach(function (n) {
+        ['role', 'aria-label', 'aria-roledescription', 'aria-valuenow', 'aria-valuemin', 'aria-valuemax', 'aria-valuetext', 'aria-orientation', 'aria-hidden'].forEach(function (a) { n.removeAttribute(a); });
+      });
+      return copy;
+    }
+    return source;   // an element the sim made itself
+  }
+
+  function observationSheet(spec) {
+    var s = spec || {};
+    var root = make('div', 'sim-sheet');
+    root.appendChild(make('h1', 'sim-sheet-title', s.title || 'Observation sheet'));
+    var who = make('p', 'sim-sheet-who');
+    [['Name', 'sim-sheet-blank sim-sheet-blank-long'], ['Date', 'sim-sheet-blank']].forEach(function (pair) {
+      var item = make('span', 'sim-sheet-field');
+      item.appendChild(make('span', '', pair[0]));
+      item.appendChild(make('span', pair[1]));
+      who.appendChild(item);
+    });
+    root.appendChild(who);
+    if (s.learningGoal) {
+      var goal = make('p', 'sim-sheet-goal');
+      goal.appendChild(make('strong', '', 'Learning goal: '));
+      goal.appendChild(make('span', '', s.learningGoal));
+      root.appendChild(goal);
+    }
+    /* the setup and the picture share a row, so the sheet stays one page */
+    var top = make('div', 'sim-sheet-top');
+    if (s.setup && s.setup.length) {
+      var setup = make('table', 'sim-sheet-table sim-sheet-setup');
+      setup.appendChild(make('caption', '', 'Setup'));
+      var body = make('tbody');
+      s.setup.forEach(function (row) {
+        if (!row) return;
+        var tr = make('tr');
+        var th = make('th', '', row.label);
+        th.setAttribute('scope', 'row');
+        tr.appendChild(th);
+        tr.appendChild(make('td', '', row.value));
+        body.appendChild(tr);
+      });
+      setup.appendChild(body);
+      top.appendChild(setup);
+    }
+    if (s.picture) {
+      var fig = make('div', 'sim-sheet-picture');
+      fig.appendChild(sheetPicture(s.picture, s.pictureAlt || 'The simulation as it was set up'));
+      top.appendChild(fig);
+    }
+    if (top.children.length) root.appendChild(top);
+    (s.prompts === undefined ? SHEET_PROMPTS : s.prompts || []).forEach(function (p) {
+      if (!p) return;
+      var label = typeof p === 'string' ? p : p.label;
+      var n = typeof p === 'object' && p.lines >= 0 ? Math.floor(p.lines) : 2;
+      var block = make('div', 'sim-sheet-prompt');
+      block.appendChild(make('h2', 'sim-sheet-h', label));
+      ruled(block, n);
+      root.appendChild(block);
+    });
+    (s.tables || []).forEach(function (t) {
+      if (!t) return;
+      var table = make('table', 'sim-sheet-table sim-sheet-data');
+      if (t.caption) table.appendChild(make('caption', '', t.caption));
+      var head = make('thead');
+      var hr = make('tr');
+      (t.cols || []).forEach(function (c) {
+        var th = make('th', '', c);
+        th.setAttribute('scope', 'col');
+        hr.appendChild(th);
+      });
+      head.appendChild(hr);
+      table.appendChild(head);
+      var tb = make('tbody');
+      var rows = typeof t.rows === 'number' ? [] : (t.rows || []);
+      var count = typeof t.rows === 'number' ? Math.max(0, Math.floor(t.rows)) : rows.length;
+      for (var i = 0; i < count; i++) {
+        var tr = make('tr');
+        for (var j = 0; j < (t.cols || []).length; j++) {
+          var cell = rows[i] ? rows[i][j] : undefined;
+          tr.appendChild(make('td', '', cell === undefined || cell === null ? '' : cell));
+        }
+        tb.appendChild(tr);
+      }
+      table.appendChild(tb);
+      root.appendChild(table);
+    });
+    if (s.lines > 0) {
+      var notes = make('div', 'sim-sheet-prompt');
+      notes.appendChild(make('h2', 'sim-sheet-h', 'Notes'));
+      ruled(notes, Math.floor(s.lines));
+      root.appendChild(notes);
+    }
+    if (s.vocab && s.vocab.length) {
+      var box = make('div', 'sim-sheet-vocab');
+      box.appendChild(make('h2', 'sim-sheet-h', 'Word box'));
+      var words = make('ul', 'sim-sheet-words');
+      s.vocab.forEach(function (w) { if (w) words.appendChild(make('li', '', w)); });
+      box.appendChild(words);
+      root.appendChild(box);
+    }
+    return root;
+  }
+
+  /* ── mountPrint: the sheet on paper, and its preview ─────────────── */
+
+  function mountPrint(printBtn, previewBtn, build, opts) {
+    var o = opts || {};
+    var PK = global.PrintKit;
+    if (!PK || typeof PK.setPage !== 'function') throw new Error('SimKit.mountPrint needs _shared/print-kit.js loaded before it');
+    var area = o.area || doc.getElementById('printArea');
+    if (!area) throw new Error('SimKit.mountPrint needs an element with id="printArea", a direct child of <body>');
+    var fresh = false;        // a button built the sheet a moment ago; Ctrl+P did not
+    PK.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+
+    function render() {
+      while (area.firstChild) area.removeChild(area.firstChild);
+      var sheet = build();
+      if (sheet) area.appendChild(sheet);
+      return sheet;
+    }
+    function print() {
+      render();
+      fresh = true;
+      try { global.print(); } finally { fresh = false; }
+    }
+    function preview() {
+      render();
+      return PK.preview({ trigger: previewBtn, onPrint: print });
+    }
+    /* Ctrl+P presses no button: the sheet is built for it here. */
+    function onBeforePrint() { if (!fresh) render(); }
+    if (printBtn) printBtn.addEventListener('click', print);
+    if (previewBtn) previewBtn.addEventListener('click', preview);
+    if (global.addEventListener) global.addEventListener('beforeprint', onBeforePrint);
+    return {
+      area: area,
+      render: render,
+      print: print,
+      preview: preview,
+      destroy: function () {
+        if (printBtn) printBtn.removeEventListener('click', print);
+        if (previewBtn) previewBtn.removeEventListener('click', preview);
+        if (global.removeEventListener) global.removeEventListener('beforeprint', onBeforePrint);
+      }
+    };
+  }
+
   global.SimKit = {
     clamp: clamp,
     roundTo: roundTo,
@@ -1530,6 +2271,14 @@
     announcer: announcer,
     readouts: readouts,
     predict: predict,
-    mountStage: mountStage
+    mountStage: mountStage,
+    recorder: recorder,
+    fitCanvas: fitCanvas,
+    plotRange: plotRange,
+    plot: plot,
+    snapshot: snapshot,
+    state: state,
+    observationSheet: observationSheet,
+    mountPrint: mountPrint
   };
 })(typeof window !== 'undefined' ? window : globalThis);
