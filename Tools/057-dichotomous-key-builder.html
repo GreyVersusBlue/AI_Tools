@@ -33,6 +33,7 @@
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
+<script src="../_shared/stage.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -149,6 +150,25 @@
   details.tree-card > summary { cursor: pointer; font-size: 1.05rem; font-weight: 700; }
   details.tree-card > summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
+  /* On stage (_shared/stage.js, G06): the tree view fills the projector at a
+     size the back row can read, using the full width; the explanation and the
+     print button step aside, and the Fullscreen button stays in its row. */
+  #treeCard.is-fullscreen {
+    width: 100vw; height: 100vh; margin: 0; padding: 1.25rem 2rem 1.5rem;
+    background: var(--paper); color: var(--ink); overflow: auto;
+  }
+  #treeCard.is-fullscreen > summary { font-size: 1.6rem; pointer-events: none; list-style: none; }
+  #treeCard.is-fullscreen > summary::-webkit-details-marker { display: none; }
+  #treeCard.is-fullscreen > .hint,
+  #treeCard.is-fullscreen #printTreeBtn { display: none; }
+  #treeCard.is-fullscreen .tree-summary { font-size: 1.2rem; }
+  #treeCard.is-fullscreen .tree-scroll { width: 100%; }
+  #treeCard.is-fullscreen .tv { font-size: clamp(1.2rem, 1.5vw, 1.9rem); }
+  #treeCard.is-fullscreen .tv .tn { max-width: 16em; padding: .4em .7em; }
+  #treeCard.is-fullscreen .tv .tn .route,
+  #treeCard.is-fullscreen .tv .tn .also { font-size: .75em; }
+  #treeCard.is-fullscreen .tree-notes { font-size: 1.1rem; }
+
   /* paper: fixed colours on purpose, like the specimen table */
   #printArea .tree-fit { width: max-content; }
   #printArea .tv { color: #000; font-size: 10pt; }
@@ -214,6 +234,7 @@
       <ul class="tree-notes" id="treeNotes"></ul>
       <div class="btnrow" style="margin-top:.6rem;">
         <button type="button" class="secondary" id="printTreeBtn">Print tree overview (one page)</button>
+        <button type="button" class="secondary" id="treeFullscreenBtn" title="Show the tree on the whole screen (F)">Fullscreen</button>
       </div>
     </details>
   </div>
@@ -781,6 +802,20 @@
       }
     });
   }
+
+  /* ---------- fullscreen for the tree view: _shared/stage.js (G06) ----------
+     The Tree view <details> is the stage, with its button in its own row. It
+     is opened on the way in (a closed one would put only its summary on the
+     projector), and the summary does not close it while on stage. */
+  var treeCard = document.getElementById('treeCard');
+  var treeStage = Stage.mount(treeCard, {
+    button: document.getElementById('treeFullscreenBtn'),
+    labels: { enter: 'Fullscreen', exit: 'Exit fullscreen' },
+    onChange: function (active) { if (active) treeCard.open = true; }
+  });
+  treeCard.addEventListener('toggle', function () {
+    if (!treeCard.open && treeStage.isActive()) treeCard.open = true;
+  });
 
   /* ---------- boot ---------- */
   var hadSaved = load();

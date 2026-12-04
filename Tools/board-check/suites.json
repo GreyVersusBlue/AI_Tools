@@ -616,6 +616,8 @@
     "Tools/pythagorean-explorer/test/smoke-pythagorean.mjs",
     "Tools/punnett/test/pn-model.test.mjs",
     "Tools/punnett/test/smoke-punnett.mjs",
+    "Tools/cell-explorer/test/ce-data.test.mjs",
+    "Tools/cell-explorer/test/smoke-cell-explorer.mjs",
     "Tools/characterization-organizer/test/chz-traits.test.mjs",
     "Tools/characterization-organizer/test/smoke-character.mjs"
   ],
