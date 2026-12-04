@@ -729,7 +729,7 @@ files must be added there too.
   already stored (no new key, no name shown), draws through `ChartSvg`, and prints the reteach list and the "What this says" page
   through the print kit in one `#reteachSheet` under `body.printing-reteach` (the preview's page count is held to Chromium's PDF in
   `test:gd-items-smoke`, port 8578). A new reader of the item table calls `GradeItems.analyze` and does not split the paste itself.
-- **A simulation page stands on `_shared/sim-kit.js`** (`SimKit`, improvement list S01, v632, v635 and v638: all three parts
+- **A simulation page stands on `_shared/sim-kit.js`** (`SimKit`, improvement list S01, v632, v635 and v639: all three parts
   are built, and no tool page loads it yet), with `_shared/sim-kit.css`. **Copy `Tools/sim-kit/test/fixture-pendulum.html`**,
   the one page that uses all of it; the file's header is the reference. A sim page reads reduced motion from `SimKit.motion`
   and never from `matchMedia` (Chromium drops the `change` event when `matches` was read first, which the kit works round),
