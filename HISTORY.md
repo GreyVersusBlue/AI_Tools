@@ -9,6 +9,48 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-143 G20 (selector line code): 030 long clues fit a 720p projector; points by difficulty; a missed clue passes to the next team (improvement list row 50, 2026-12-04, `CACHE_VERSION` v668, no decision numbers)
+
+**What shipped.** (1) Projector view fits an overlay that still runs past the screen: `fitOverlay(box)` lowers `--pj-fit`, an
+inline style on `#overlay` or `#roundOverlay` that is never stored, from 1 to .55 by .05 until `scrollHeight <= clientHeight`.
+It is run by one `MutationObserver` on both overlays (so no path that fills one can forget it) and on resize, through one
+`requestAnimationFrame`; with the view off, or when the clue fits at 1, the box has no inline style at all. The multiplier
+shrinks the overlay's padding and gaps, the timer, the heading and the clue and answer, with the clue and answer held by
+`max()` at the long step's floors (2.6u and 2.2u: 33 and 28 px at 720p), and widens the every-team marking panel so the teams
+take fewer rows. The 300-character clue with six teams marking it ran 128 px past 1280x720 and 113 px past 1920x1080; it now
+fits at .85 and .9. `.pj-long` is kept. (2) `hyphens: auto` on the projected category header. (3) The bank pull row has
+"Points by difficulty" (ticked by default, not stored) and three numbers, 100 / 200 / 300 (`ReviewBoardPlay.DIFF_POINTS`):
+a question with a difficulty and no points of its own is pulled at its difficulty's number (`difficultyPoints()`); a
+teacher's own points win; a question with no difficulty keeps the old rule (a seed with no points gets 100, 200, ... by row).
+(4) A board option "Missed clues pass to the next team", one optional field `passOn` (absent until ticked, like
+`everyTeam`), kept through a reload, Edit questions and a file. One-team play only: after the answer the award row says
+which team answers ("Otters answers for 100.") and ends with "Wrong: pass to <next team>"; Wrong greys out that team's
+button ("Otters missed") and moves to the next team that has not tried (`ReviewBoardPlay.nextTeam()`, round the list),
+until a team is right or every team has tried ("Every team has tried: nobody scores", focus on Mark used & close). A miss
+costs nothing. Suites: `smoke-projector.mjs` (`test:projector-view`) section 3 (the 30-character category word wraps inside
+its column) and section 4 (the six-team long clue fits at both sizes with the clue at its floor; no inline style left after
+closing, on a clue that fits, or with the view off); new `smoke-play-pass.mjs` (`test:play-pass`, port 8850, 31 checks);
+pure cases in `smoke-play-core.mjs`.
+
+**Checked before building.** The spec's "Where things stand" held except two points: the projected `.cat-header` already
+had `overflow-wrap: anywhere` (so step 2 was only the hyphen and a test), and the clue in the stress case was already at
+its 33 px floor, so a multiplier on the clue alone (the spec's wording) could not have closed a 128 px gap; the spacing,
+timer, heading and panel width had to give way instead. Quiz-bowl's teacher-side buzz order is built, so its BACKLOG line
+is marked done.
+
+**Calls made.** The first team to try a clue in pass mode rotates (team 1 on the first clue after a load, then the next
+team each clue) and lives in the page's memory, not the board: the spec named no rule for who goes first, and storing a
+turn would have been a second new field. Every team keeps its own `+points` button in pass mode, so a teacher can still
+award any team and the number keys still mean team 1, 2, 3; the pass button goes last. Undo of a passed clue also puts the
+turn back, so the same team goes first when it is asked again. The difficulty numbers are not stored (each visit starts at
+100 / 200 / 300): they only matter at the moment of a pull, and storing them would need a registry row.
+
+**Not verified.** A real projector; a hyphenated category word (no hyphenation dictionary in Chromium on Linux); a
+round-overlay state that needs fitting (none of the suite's states overflows, so the round overlay's fit is exercised only
+by the observer staying quiet); how the pass row reads with nine teams.
+
+---
+
 ## AI-141 G15 (selector line code): 005 "Rotate seats" that keeps the rules (improvement list row 48, 2026-12-04, `CACHE_VERSION` v666, no decision numbers)
 
 **What shipped.** A "Rotate seats" button right after Auto-assign. `rotateSeats()` in the page refuses with no students, no
