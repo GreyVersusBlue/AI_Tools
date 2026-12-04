@@ -182,6 +182,7 @@
     "Tools/class-screen/test/smoke-comforts.mjs",
     "Tools/class-screen/test/smoke-frame.mjs",
     "Tools/class-screen/test/smoke-class-goal.mjs",
+    "Tools/class-screen/test/smoke-send-to-class-screen.mjs",
     "Tools/class-screen/test/smoke-poll.mjs",
     "Tools/class-screen/test/smoke-coin-until.mjs",
     "Tools/braille-trainer/test/core.test.mjs",
@@ -627,6 +628,8 @@
     "Tools/punnett/test/smoke-punnett.mjs",
     "Tools/cell-explorer/test/ce-data.test.mjs",
     "Tools/cell-explorer/test/smoke-cell-explorer.mjs",
+    "Tools/equation-balancer/test/eb-model.test.mjs",
+    "Tools/equation-balancer/test/smoke-equation-balancer.mjs",
     "Tools/characterization-organizer/test/chz-traits.test.mjs",
     "Tools/characterization-organizer/test/smoke-character.mjs"
   ],

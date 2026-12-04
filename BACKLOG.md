@@ -10779,7 +10779,7 @@ the bell.
   half of the row is the student-device feature below, out of scope.
   *(The new Paper Triage tab reads `np_rosters` for its own picker; the
   handout tab itself is untouched.)*
-- **Done (AI-142, v667) —** **Tag prompts by subject and by purpose**, **favourite prompts**, and **import a prompt list
+- **Done (AI-142, v669) —** **Tag prompts by subject and by purpose**, **favourite prompts**, and **import a prompt list
   from a paste**: purpose chips and a star on each My Prompt, Purpose and Favourites-only filters, a paste box with
   `#purpose` suffixes, and yesterday's reteach count on the Prompt & Display tab (`HISTORY.md`, AI-142). Not built: a
   "don't show me this one again" control.
