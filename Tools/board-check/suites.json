@@ -300,6 +300,7 @@
     "Tools/dichotomous-key-builder/test/smoke-trace-path.mjs",
     "Tools/dichotomous-key-builder/test/smoke-tree-view.mjs",
     "Tools/fraction-decimal-percent-drill-generator/test/smoke-value-range.mjs",
+    "Tools/fraction-decimal-percent-drill-generator/test/smoke-repeating.mjs",
     "Tools/music-sightreading-generator/test/smoke-glyph-fallback.mjs",
     "Tools/music-sightreading-generator/test/metronome.test.mjs",
     "Tools/music-sightreading-generator/test/smoke-metronome.mjs",
@@ -590,6 +591,7 @@
     "Tools/student-anonymizer/test/smoke-anonymizer.mjs",
     "Tools/sim-kit/test/sim-kit.test.mjs",
     "Tools/sim-kit/test/smoke-controls.mjs",
+    "Tools/sim-kit/test/smoke-sim-kit.mjs",
     "Tools/fluency-timing-sheet/test/ft-core.test.mjs",
     "Tools/fluency-timing-sheet/test/smoke-fluency.mjs"
   ],
