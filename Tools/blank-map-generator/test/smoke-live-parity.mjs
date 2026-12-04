@@ -2,7 +2,7 @@
 //
 //   node Tools/blank-map-generator/test/smoke-live-parity.mjs   (npm run test:blank-map-live-parity, port 8584)
 //
-// In Chromium, for each of the nine presets x outline/land x borders on/off (relief on for the
+// In Chromium, for each of the eleven presets x outline/land x borders on/off (relief on for the
 // world, shading on the world and the 50 states): bmg-vector.js's renderBaseMapCanvas() at 4000 px
 // and bmg-live.js's drawBaseMap() at the identity view onto a canvas of the same size must be the
 // same bytes. Then the property the live path exists for: at a 12x view the border's cross-section

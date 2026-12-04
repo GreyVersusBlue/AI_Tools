@@ -64,6 +64,10 @@ export const BASE_MAP_PRESETS = Object.freeze([
   { key: 'north-america', label: 'North America', dataset: 'world', bounds: { north: 72, south: 5, west: -170, east: -50 } },
   { key: 'south-america', label: 'South America', dataset: 'world', bounds: { north: 14, south: -56, west: -82, east: -33 } },
   { key: 'oceania', label: 'Australia & Oceania', dataset: 'world', bounds: { north: 0, south: -48, west: 110, east: 180 } },
+  // H01 (AI-135): two crops of the same world data for the Middle East and Latin America label
+  // sets. Bounds only; no map data was added.
+  { key: 'middle-east', label: 'Middle East', dataset: 'world', bounds: { north: 44, south: 11, west: 24, east: 63 } },
+  { key: 'latin-america', label: 'Latin America & the Caribbean', dataset: 'world', bounds: { north: 33, south: -56, west: -120, east: -30 } },
   { key: 'usa-48', label: 'United States (lower 48)', dataset: 'us', bounds: { north: 50, south: 24, west: -125, east: -66.5 },
     note: 'State outlines. Alaska and Hawaii are outside this crop — use the 50-state map for those.' },
   { key: 'usa-50', label: 'United States (all 50 states)', dataset: 'us', bounds: { north: 72, south: 18, west: -170, east: -66 },

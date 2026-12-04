@@ -208,16 +208,28 @@ try {
     eq(seen.size, 5, `2: five draws in ${cat.key} give its five distinct strings`);
   }
 
-  /* The spec's spot checks, said again as their own lines. */
+  /* The spec's spot checks, said again as their own lines.
+     Deterministic: 024 skips whatever is in the last AVOID_REPEAT_WINDOW (15)
+     entries of its string history, so a target drawn by an earlier hunt would
+     be held out and a fixed number of tries could miss it (it did, twice).
+     Each spot check therefore empties that history and reloads first; with an
+     empty window every draw in a five-string category excludes the ones
+     before it, so five draws are exactly the category's five strings and the
+     target is always among them. */
   const spot = async (key, first, needle) => {
+    await page.evaluate(() => localStorage.removeItem('gvb-number-talks:stringHistory'));
+    await page.reload({ waitUntil: 'networkidle' });
+    await settle(page, 200);
+    eq(await page.evaluate(() => localStorage.getItem('gvb-number-talks:stringHistory')), null,
+      `2: spot check "${first}" starts from an empty string history`);
     await page.selectOption('#categorySelect', key);
-    for (let n = 0; n < 10; n++) {
+    for (let n = 0; n < 5; n++) {
       await page.click('#nextPromptBtn');
       await settle(page, 100);
       const d = await readDraw();
       if (d.exprs[0] === first) return ok(d.answer && d.answer.includes(needle), `2: spot check "${first}" shows ${needle} (got ${JSON.stringify(d.answer)})`);
     }
-    return ok(false, `2: spot check never drew "${first}"`);
+    return ok(false, `2: spot check never drew "${first}" in its category's five draws`);
   };
   await spot('distributive', '7 x 8', '7 x 88 = 616');
   await spot('percent-change', '10% of 20', '10% of 20 = 2   ·   5% of 20 = 1   ·   15% of 20 = 3   ·   20 + 3 = 23');
