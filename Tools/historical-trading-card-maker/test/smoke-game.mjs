@@ -285,7 +285,7 @@ await samples.goto(URL_PAGE, { waitUntil: 'networkidle' });
 await settle(samples, 300);
 const options = await samples.evaluate(() =>
   Array.from(document.getElementById('sampleSelect').options).map(o => o.textContent));
-eq(options.length, 5, 'five sample decks are on offer: ' + JSON.stringify(options));
+eq(options.length, 8, 'eight sample decks are on offer: ' + JSON.stringify(options));
 ok(/Founding figures/.test(options[0]), 'with the original history deck still first (so the button alone loads it)');
 
 const expected = [
@@ -293,6 +293,10 @@ const expected = [
   { index: '2', deck: 'Math concepts sample deck', theme: 'blueprint', has: 'Pi' },
   { index: '3', deck: 'Novel characters sample deck', theme: 'literary', has: 'Odysseus' },
   { index: '4', deck: 'Vocabulary sample deck', theme: 'vocab', has: 'Scarcity' },
+  // H08 (v635): three social-studies decks, six to eight cards each
+  { index: '5', deck: 'Ancient civilizations sample deck', theme: 'parchment', has: 'Ancient Egypt', n: 7 },
+  { index: '6', deck: 'Countries sample deck', theme: 'classic', has: 'Brazil', n: 8 },
+  { index: '7', deck: 'Civil rights leaders sample deck', theme: 'classic', has: 'Rosa Parks', n: 8 },
 ];
 for (const s of expected) {
   await samples.selectOption('#sampleSelect', s.index);
@@ -301,7 +305,7 @@ for (const s of expected) {
   eq(await samples.inputValue('#deckSelect'), s.deck, `"${s.deck}" loads as its own deck`);
   const doc = await samples.evaluate(name => JSON.parse(localStorage.getItem('htcm:data:' + name)), s.deck);
   eq(doc.settings.theme, s.theme, `and arrives on the ${s.theme} theme`);
-  eq(doc.cards.length, 4, 'with four cards');
+  eq(doc.cards.length, s.n || 4, `with ${s.n || 4} cards`);
   ok(doc.cards.some(c => c.name === s.has), `including ${s.has}`);
   ok(doc.cards.every(c => c.facts.length >= 3), 'each with real facts on the back');
   ok(doc.cards.every(c => !c.image), 'and no photos, which are always the teacher’s own');
@@ -310,6 +314,22 @@ for (const s of expected) {
      'every card in it can play the review game');
   eq(await samples.isDisabled('#gmStartBtn'), false, 'so the deck can start a game the moment it loads');
 }
+
+/* H08: a number's unit lives in its label, never in its value, so the game
+   only ever weighs millions against millions */
+for (const name of ['Ancient civilizations sample deck', 'Countries sample deck', 'Civil rights leaders sample deck']) {
+  const doc = await samples.evaluate(n => JSON.parse(localStorage.getItem('htcm:data:' + n)), name);
+  const numeric = doc.cards.flatMap(c => c.stats).filter(s => /^-?\d/.test(s.value));
+  ok(numeric.length > 0 && numeric.every(s => /^\d+$/.test(s.value)),
+     `${name}: every numeric stat is a bare whole number: ` +
+     JSON.stringify(numeric.filter(s => !/^\d+$/.test(s.value)).slice(0, 3)));
+  ok(doc.cards.every(c => c.facts.length >= 3 && c.facts.length <= 4), `${name}: three or four facts on every card`);
+  ok(doc.cards.every(c => !/\/\d/.test(c.stats.map(s => s.value).join(' '))), `${name}: no x/10 ratings`);
+}
+const countries = await samples.evaluate(() => JSON.parse(localStorage.getItem('htcm:data:Countries sample deck')));
+const brazil = countries.cards.find(c => c.name === 'Brazil');
+eq(brazil.stats.find(s => s.label === 'Population (millions)').value, '203', 'Brazil carries its 2022 census figure, in millions');
+eq(countries.cards[0].meta.setName, 'Countries (2023, rounded)', 'and the set says how old and how rounded the figures are');
 
 /* the subject decks are built to share stat labels, which is what makes them
    play as proper top-trumps rather than falling back on the wildcard */
