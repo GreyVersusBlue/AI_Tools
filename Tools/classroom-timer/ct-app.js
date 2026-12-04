@@ -983,6 +983,7 @@ function initDisplayPanel() {
   });
   els.overtimeEnabled.addEventListener('change', () => {
     prefs = save({ display: { ...prefs.display, overtimeEnabled: els.overtimeEnabled.checked } });
+    if (board) board.refresh();
   });
   els.endMessage.addEventListener('change', () => {
     prefs = save({ display: { ...prefs.display, endMessage: els.endMessage.value.slice(0, 60) } });

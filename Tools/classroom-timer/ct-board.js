@@ -93,8 +93,10 @@ export function initBoard(opts) {
     if (st === 'running' || st === 'paused') urgency = Core.urgencyOf(fraction, prefs.display.amberPct, prefs.display.redPct);
     const badge = urgency === 'critical' ? '⏰ Almost time' : urgency === 'warn' ? '⚠ Wrapping up' : '';
     let stateText = STATE_TEXT[st];
-    if (st === 'done') stateText = '⏰ ' + ((prefs.display.endMessage || '').trim() || "Time's up");
+    const overtime = st === 'done' && !!prefs.display.overtimeEnabled && !!e.overAt;
+    if (st === 'done') stateText = Core.doneText(prefs.display.endMessage, overtime, Core.overMs(e, now));
     else if (st === 'idle' && total <= 0) stateText = 'Set a time first';
+    if (overtime) r.card.dataset.over = '1'; else delete r.card.dataset.over;
     if (r.state.textContent !== stateText) r.state.textContent = stateText;
     if (r.badge.textContent !== badge) r.badge.textContent = badge;
     r.card.dataset.state = st;
@@ -178,12 +180,18 @@ export function initBoard(opts) {
   function startTicking() { if (!timerId) timerId = setInterval(onTick, TICK_MS); }
   function stopTicking() { if (timerId) { clearInterval(timerId); timerId = null; } }
 
+  // Overtime keeps the board ticking (and the screen awake, as the single
+  // timer's overtime does) after every timer has stopped.
+  function busy() {
+    return Core.anyRunning(entries, count) || (!!opts.getPrefs().display.overtimeEnabled && Core.anyOver(entries, count));
+  }
+
   function afterChange() {
     persist();
     paintAll();
-    const running = Core.anyRunning(entries, count);
-    if (running) startTicking(); else stopTicking();
-    opts.onRunning(running);
+    const going = busy();
+    if (going) startTicking(); else stopTicking();
+    opts.onRunning(going);
   }
 
   function toggleTimer(i) {
@@ -203,6 +211,7 @@ export function initBoard(opts) {
       return;
     }
     for (let i = 0; i < count; i++) paintRow(i, now);
+    if (!busy()) { stopTicking(); opts.onRunning(false); }
   }
 
   /* ---- switching views --------------------------------------------------- */
@@ -269,6 +278,8 @@ export function initBoard(opts) {
   return {
     isOpen: () => open,
     isBusy: () => Core.anyRunning(entries, count),
+    // The Display card's overtime box changed: start or stop the count-up.
+    refresh: () => { if (open) afterChange(); },
   };
 }
 

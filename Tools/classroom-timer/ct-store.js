@@ -10,7 +10,7 @@ const KEY = 'ct_prefs';
 // a fixed schema, so this gets its own guarded, unvalidated read/write.
 const RUNNING_KEY = 'ct_running_v1';
 const TABS = ['countdown', 'transition', 'random', 'stopwatch', 'roundrobin', 'agenda'];
-const SOUNDS = ['chime', 'bell', 'buzzer', 'none'];
+const SOUNDS = ['chime', 'bell', 'buzzer', 'gong', 'marimba', 'ding', 'harp', 'alarm', 'none'];
 
 export const MAX_CUSTOM_PRESETS = 12;
 export const MAX_AGENDA_SEGMENTS = 20;
