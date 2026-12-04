@@ -1818,6 +1818,23 @@
       share: { param: 'sim' },
     },
     {
+      slug: 'characterization-organizer',
+      title: 'Characterization Organizer',
+      file: 'Tools/105-characterization-organizer.html',
+      category: 'ela',
+      share: { param: 'character' },
+      /* Named organizers, like 093's matrices: STEAL charts, traits and change
+         trackers for characters in a book. Nothing about a student: the sheets
+         are filled in on paper. */
+      keys: [
+        { k: 'chz:current' },
+        { k: 'chz:list' },
+      ],
+      prefixes: [
+        { p: 'chz:data:' },
+      ],
+    },
+    {
       slug: 'moon-phases',
       title: 'Moon Phases & Eclipses',
       file: 'Tools/102-moon-phases.html',
