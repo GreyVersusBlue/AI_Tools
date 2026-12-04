@@ -563,5 +563,20 @@ for (const bad of [null, 'pick', [], { cmd: 5 }, { cmd: 'eval' }, { cmd: '__prot
   eq(C.pollShares(null), { total: 0, shares: [] }, 'no list is no shares');
 }
 
+// ── coin flip (G07) ──────────────────────────────────────────────────
+{
+  const coin = (data) => C.normalizeWidget({ type: 'coin', x: 0, y: 0, w: 0.22, h: 0.3, data }).data;
+  ok(C.TYPES.includes('coin'), 'the coin is a widget type');
+  eq(C.DEFAULT_SIZE.coin, { w: 0.22, h: 0.30 }, 'its default size');
+  eq(C.defaultData('coin'), { side: 'heads', heads: 0, tails: 0 }, 'a new coin: heads, an empty tally');
+  eq(coin({}), C.defaultData('coin'), 'an empty record normalizes to the default');
+  eq(coin({ side: 'tails', heads: 3, tails: 2 }), { side: 'tails', heads: 3, tails: 2 }, 'a good record is kept');
+  eq([coin({ side: 'edge' }).side, coin({ side: 'TAILS' }).side, coin({ side: 1 }).side], ['heads', 'heads', 'heads'], 'a side is heads or tails, anything else heads');
+  eq([coin({ heads: -4 }).heads, coin({ heads: 123456 }).heads, coin({ heads: '7' }).heads, coin({ heads: 2.6 }).heads, coin({ tails: NaN }).tails, coin({ tails: Infinity }).tails],
+    [0, C.MAX_TALLY, 0, 3, 0, 0], 'a tally is a whole number 0..9999, junk is 0');
+  eq(C.MAX_TALLY, 9999, 'the tally cap');
+  eq(Object.keys(coin({ side: 'tails', extra: '<img src=x onerror=alert(1)>', names: ['Ana'] })).sort(), ['heads', 'side', 'tails'], 'only the three fields are kept');
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

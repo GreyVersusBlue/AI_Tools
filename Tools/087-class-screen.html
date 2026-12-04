@@ -245,6 +245,20 @@
   body.present .poll-foot { display: none; }
   @media (prefers-reduced-motion: no-preference) { .poll-bar { transition: width .3s ease-out; } }
 
+  /* coin flip (G07) */
+  .coin-wrap { flex: 1; min-height: 0; container-type: size; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; overflow: hidden; perspective: 40em; }
+  .coin { width: min(66cqw, 62cqh); aspect-ratio: 1; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--card-2); border: 4px solid var(--line-strong); box-shadow: inset 0 0 0 .35em var(--card); color: var(--ink); }
+  .coin.tails { background: var(--info-bg); border-color: var(--info-line); }
+  .coin-mark { font-weight: 800; line-height: 1; font-size: min(30cqw, 28cqh); }
+  .coin-word { font-weight: 700; line-height: 1.1; font-size: min(10cqw, 9cqh); }
+  .coin-tally { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; font-size: clamp(.8rem, min(7cqw, 8cqh), 1.8rem); }
+  .w-foot.coin-foot button.primary { font-size: 1.1rem; min-width: 4em; }
+  @media (prefers-reduced-motion: no-preference) {
+    .coin.flipping { animation: coin-flip .5s ease-in-out; }
+    @keyframes coin-flip { 0% { transform: rotateY(0); } 100% { transform: rotateY(1080deg); } }
+  }
+  body.present .coin-zero { display: none; }
+
   /* bell countdown */
   .big.bell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqh; }
   .bell-label { font-weight: 700; font-size: min(7cqw, 16cqh); line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
@@ -1483,6 +1497,60 @@
           return { counts: d.opts.map(function (o) { return o.n; }), total: r.total, pcts: r.shares.map(function (s) { return s.pct; }) };
         }
       };
+    }
+  };
+
+  /* A coin flip (G07): Math.random() < 0.5, as the dice roll. The side is
+     decided and saved before the coin turns; with reduced motion it shows at
+     once, otherwise after a 500 ms spin. No phone command (the spec's call). */
+  TYPES.coin = {
+    title: 'Coin flip', icon: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'],
+    build: function (ctx) {
+      var d = ctx.data;
+      function reduced() { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+      function word(side) { return side === 'tails' ? 'Tails' : 'Heads'; }
+      var mark = el('span', { className: 'coin-mark', 'aria-hidden': 'true' });
+      var face = el('span', { className: 'coin-word', 'aria-hidden': 'true' });
+      var coin = el('div', { className: 'coin', role: 'img' }, [mark, face]);
+      var tallyLine = el('p', { className: 'coin-tally' });
+      var status = el('span', { className: 'sr-only', 'aria-live': 'polite' });
+      var timer = 0;
+      function render() {
+        coin.classList.toggle('tails', d.side === 'tails');
+        mark.textContent = d.side === 'tails' ? 'T' : 'H';
+        face.textContent = word(d.side);
+        coin.setAttribute('aria-label', 'Coin showing ' + word(d.side));
+        tallyLine.textContent = 'Heads ' + d.heads + ' · Tails ' + d.tails;
+      }
+      function land() {
+        timer = 0;
+        coin.classList.remove('flipping');
+        flipBtn.disabled = false;
+        render();
+        status.textContent = word(d.side);
+      }
+      function flip() {
+        if (timer) return;
+        d.side = Math.random() < 0.5 ? 'heads' : 'tails';
+        if (d[d.side] < Core.MAX_TALLY) d[d.side]++;
+        ctx.save();
+        if (reduced()) { land(); return; }
+        status.textContent = '';
+        coin.classList.remove('flipping');
+        void coin.offsetWidth;                         // restart the spin
+        coin.classList.add('flipping');
+        flipBtn.disabled = true;
+        timer = setTimeout(land, 500);
+      }
+      var flipBtn = el('button', { type: 'button', className: 'primary', text: 'Flip', onclick: flip });
+      var zero = el('button', { type: 'button', className: 'coin-zero', text: 'Zero tally', onclick: function () {
+        d.heads = 0; d.tails = 0; ctx.save(); render(); status.textContent = 'Tally at zero';
+      } });
+      ctx.body.appendChild(el('div', { className: 'coin-wrap' }, [coin, tallyLine]));
+      ctx.body.appendChild(status);
+      ctx.body.appendChild(el('div', { className: 'w-foot coin-foot' }, [flipBtn, zero]));
+      render();                                        // a board opening says nothing
+      return { snap: function () { return { side: d.side, heads: d.heads, tails: d.tails }; } };
     }
   };
 

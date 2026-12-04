@@ -121,6 +121,7 @@
     "test:class-screen-frame": "node Tools/class-screen/test/smoke-frame.mjs",
     "test:class-screen-goal": "node Tools/class-screen/test/smoke-class-goal.mjs",
     "test:class-screen-poll": "node Tools/class-screen/test/smoke-poll.mjs",
+    "test:class-screen-coin-until": "node Tools/class-screen/test/smoke-coin-until.mjs",
     "test:command-center": "node Tools/command-center/test/smoke-seating-panel.mjs && node Tools/command-center/test/smoke-remote-commands.mjs",
     "test:gallery-walk": "node Tools/gallery-walk-qr/test/smoke-projector.mjs && node Tools/gallery-walk-qr/test/smoke-scan-verify.mjs",
     "test:accommodations": "node Tools/testing-accommodations-card-generator/test/smoke-filter.mjs",

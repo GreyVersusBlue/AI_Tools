@@ -38,7 +38,7 @@
   'use strict';
 
   var TYPES = ['text', 'timer', 'stopwatch', 'clock', 'youtube', 'traffic', 'names', 'dice',
-               'symbols', 'noise', 'draw', 'image', 'qr', 'groups', 'agenda', 'pie', 'sequence', 'bell', 'score', 'wheel', 'frame', 'jar', 'poll'];
+               'symbols', 'noise', 'draw', 'image', 'qr', 'groups', 'agenda', 'pie', 'sequence', 'bell', 'score', 'wheel', 'frame', 'jar', 'poll', 'coin'];
 
   /* Default size of a new widget, as a fraction of the board. */
   var DEFAULT_SIZE = {
@@ -64,7 +64,8 @@
     wheel:     { w: 0.34, h: 0.50 },
     frame:     { w: 0.50, h: 0.70 },
     jar:       { w: 0.28, h: 0.46 },
-    poll:      { w: 0.40, h: 0.44 }
+    poll:      { w: 0.40, h: 0.44 },
+    coin:      { w: 0.22, h: 0.30 }
   };
 
   var MIN_W = 0.08, MIN_H = 0.08;
@@ -188,6 +189,10 @@
      move, never a vote from a student's device (Devon, 2026-09-25: no
      student voting). A question and MIN_POLL..MAX_POLL options, each a
      label and a count. */
+  /* A coin flip (G07): the side showing and a running tally of each. */
+  var MAX_TALLY = 9999;
+  function tally(v) { return typeof v === 'number' && isFinite(v) ? Math.round(num(v, 0, MAX_TALLY, 0)) : 0; }
+
   var MAX_POLL_Q = 120, MIN_POLL = 2, MAX_POLL = 6, MAX_POLL_OPT = 30, MAX_POLL_N = 999;
   var POLL_PRESETS = [
     { id: 'corners', title: 'Four corners', opts: ['Strongly agree', 'Agree', 'Disagree', 'Strongly disagree'] },
@@ -398,6 +403,7 @@
       case 'frame': return { tool: '' };
       case 'jar': return { label: 'Class goal', goal: 50, count: 0, marks: [] };
       case 'poll': return { q: '', opts: [{ t: 'Agree', n: 0 }, { t: 'Disagree', n: 0 }] };
+      case 'coin': return { side: 'heads', heads: 0, tails: 0 };
       case 'wheel': return { items: ['Choice 1', 'Choice 2', 'Choice 3', 'Choice 4'] };
       case 'score': return { teams: [1, 2, 3, 4].map(function (n) { return { name: 'Team ' + n, score: 0 }; }) };
       case 'sequence': return { steps: DEFAULT_STEPS.map(function (x) { return { label: x.label, sec: x.sec }; }), i: 0, endsAt: 0, remaining: DEFAULT_STEPS[0].sec };
@@ -633,6 +639,8 @@
       }
       case 'poll':
         return { q: str(d.q, MAX_POLL_Q, ''), opts: normalizePollOpts(d.opts, dd.opts) };
+      case 'coin':
+        return { side: d.side === 'tails' ? 'tails' : 'heads', heads: tally(d.heads), tails: tally(d.tails) };
       case 'sequence': {
         var steps = normalizeSteps(d.steps);
         var at = Math.min(steps.length - 1, Math.max(0, Math.round(num(d.i, 0, MAX_STEPS, 0))));
@@ -1083,6 +1091,7 @@
     POLL_PRESETS: pollPresets(),
     pollPreset: pollPreset,
     pollShares: pollShares,
+    MAX_TALLY: MAX_TALLY,
     formatMarks: formatMarks,
     parseSequence: parseSequence,
     formatSequence: formatSequence,
