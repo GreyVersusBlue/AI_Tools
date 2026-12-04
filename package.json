@@ -253,6 +253,8 @@
     "test:percent-bar-grid-core": "node Tools/percent-bar-grid/test/pbg-core.test.mjs",
     "test:cycle-stepper": "node Tools/cycle-stepper/test/cy-data.test.mjs",
     "test:cycle-stepper-smoke": "node Tools/cycle-stepper/test/smoke-cycle-stepper.mjs",
+    "test:punnett": "node Tools/punnett/test/pn-model.test.mjs",
+    "test:punnett-smoke": "node Tools/punnett/test/smoke-punnett.mjs",
     "test:primary-secondary-bank": "node Tools/primary-secondary-sort/test/pss-bank.test.mjs",
     "test:primary-secondary": "node Tools/primary-secondary-sort/test/smoke-sort.mjs",
     "test:pythagorean-explorer": "node Tools/pythagorean-explorer/test/smoke-pythagorean.mjs",
