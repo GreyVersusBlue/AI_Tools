@@ -555,6 +555,8 @@
     "Tools/seating-chart/test/smoke-live-handoff.mjs",
     "Tools/seating-chart/test/room-zone.test.mjs",
     "Tools/seating-chart/test/smoke-room-edit.mjs",
+    "Tools/seating-chart/test/rotate.test.mjs",
+    "Tools/seating-chart/test/smoke-rotate.mjs",
     "Tools/a11y-sweep/test/smoke-a11y-sweep.mjs",
     "Tools/a11y-sweep/test/smoke-tap-targets.mjs",
     "Tools/board-check/test/select-suites.test.mjs",

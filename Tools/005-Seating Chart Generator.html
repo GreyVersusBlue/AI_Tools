@@ -438,6 +438,8 @@
     .toolbar .tb-more{display:none; flex-wrap:wrap; align-items:center; gap:8px; flex:0 0 100%;}
     .toolbar .tb-more .sep{display:none;} /* a 1px rule wrapped onto its own line is just a stray mark */
     .toolbar.expanded .tb-more{display:flex;}
+    .toolbar .tb-primary .tb-fold{display:none;} /* Rotate seats folds behind More with the building tools */
+    .toolbar.expanded .tb-primary .tb-fold{display:inline-block;}
     .toolbar .spacer{display:none;}
     .toolbar > .status{flex:0 0 100%; margin:0; min-height:0;}
     .toolbar > .status:empty{display:none;}
@@ -764,6 +766,8 @@
       <div class="tb-primary">
       <div class="grp">
         <button class="btn sm teal" onclick="autoAssign()">Auto-assign</button>
+        <button class="btn sm teal tb-fold" id="rotateBtn" onclick="rotateSeats()"
+                title="Give everyone a seat and neighbours they have not had, keeping pinned seats and Must rules">Rotate seats</button>
         <button class="btn sm ghost" onclick="autoAssign()" title="Try another arrangement">Shuffle</button>
         <button class="btn sm ghost" onclick="fillGaps()" title="Seat the students who have no desk and leave everyone else where they are">Fill the gaps</button>
         <button class="btn sm ghost" onclick="clearSeats()">Clear seats</button>
@@ -893,7 +897,7 @@ import {
   todayISO, suggestQuarter, newHistoryEntry, checkHistoryConstraints,
   studentHistoryRows, classHistorySummary,
 } from './seating-chart/seating.mjs';
-import { solve, normalizeRules } from './seating-chart/seating-solve.mjs';
+import { solve, rotate, needsBeforeRotation, normalizeRules } from './seating-chart/seating-solve.mjs';
 import { explain } from './seating-chart/seating-explain.mjs';
 import { MARK_KINDS, createRoom, attachSection, detachSection, setRoomDesks, setMark, editMark, removeMark, deleteRoom, desksNear, sectionsIn, syncMarkRules } from './seating-chart/seating-room.mjs';
 import { forShare, subRules, buildRule, addRule, removeRule, pruneRules, describeRule } from './seating-chart/seating-rules.mjs';
@@ -1738,6 +1742,14 @@ function setQuarter(v){
   state.currentQuarter = (v || '').trim() || suggestQuarter(todayISO());
   renderAll();
 }
+/* One history entry for today, on `s`: recordHistory() and rotateSeats() both write through
+   here. The caller pushes the undo step and renders. */
+function addHistoryEntry(s, label, quarter){
+  const entry = newHistoryEntry(s, { date: todayISO(), label: (label || '').trim(), quarter: (quarter || '').trim() });
+  s.history.push(entry);
+  if (entry.quarter) state.currentQuarter = entry.quarter;
+  return entry;
+}
 function recordHistory(){
   const s = sec();
   if (!s.desks.length){ say('Add some desks first.', 'bad'); return; }
@@ -1750,9 +1762,7 @@ function recordHistory(){
   const quarter = prompt("Which quarter is this for? Used by the front-row-once-per-quarter check.", suggested);
   if (quarter === null) return;
   pushUndo();
-  const entry = newHistoryEntry(s, { date: today, label: (label || '').trim(), quarter: (quarter || '').trim() });
-  s.history.push(entry);
-  if (entry.quarter) state.currentQuarter = entry.quarter;
+  const entry = addHistoryEntry(s, label, quarter);
   renderAll();
   say(`Recorded "${entry.label}" (${entry.quarter}) &mdash; ${Object.keys(s.assign).length} students on record.`, 'good');
 }
@@ -1878,6 +1888,25 @@ function autoAssign(){
   selectedStudent = null;
   renderAll();
   reportConstraints(r);
+  showWhy(explain(s, r));
+}
+/* Rotate seats (improvement list G15): record today's chart if it is not on record yet, then
+   auto-assign with no-repeat-seat and new-neighbours turned up for this call only (rotate() in
+   seating-solve.mjs). Pinned seats and Must rules hold as they do for Auto-assign. One undo step
+   takes back both the record and the new chart. */
+function rotateSeats(){
+  const s = sec();
+  if (!s.students.length){ say('Add some students first.', 'bad'); return; }
+  if (!s.desks.length){ say('Add some desks first. Try "Make grid".', 'bad'); return; }
+  const record = needsBeforeRotation(s, todayISO());
+  if (!record && !s.history.length){ say('Seat the class first (Auto-assign), then rotate.', 'bad'); return; }
+  pushUndo();
+  if (record) addHistoryEntry(s, 'Before rotation', state.currentQuarter || suggestQuarter(todayISO()));
+  const r = rotate(s, { quarter: state.currentQuarter });
+  s.assign = r.assign;
+  selectedStudent = null;
+  renderAll();
+  reportConstraints(r, record ? 'Rotated; the old chart is in Seating history as "Before rotation".' : 'Rotated.');
   showWhy(explain(s, r));
 }
 /* Fill the gaps: seat the students who have no desk and leave everyone else where they are, unless
@@ -2906,7 +2935,7 @@ Object.assign(window, {
   removeRuleById,
   setQuarter, recordHistory, deleteHistoryEntry, printStudentHistory, printClassHistory,
   addDesk, addRow, addPod, makeGrid, clearDesks, clearSeats,
-  autoAssign, fillGaps, setPref, syncRuleForm, toggleTapDesks, addRuleFromForm, undo, pickStudent, toggleZoom, toggleMirror, toggleNumbered, toggleToolbarMore,
+  autoAssign, rotateSeats, fillGaps, setPref, syncRuleForm, toggleTapDesks, addRuleFromForm, undo, pickStudent, toggleZoom, toggleMirror, toggleNumbered, toggleToolbarMore,
   printChart, printAllSections, printBlankChart, printSubExport, printSubExportAll, setPrintOpt,
   poolDragOver, poolDragLeave, poolDrop, poolClick,
 });

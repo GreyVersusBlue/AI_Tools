@@ -9,6 +9,28 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-141 G15 (selector line code): 005 "Rotate seats" that keeps the rules (improvement list row 48, 2026-12-04, `CACHE_VERSION` v666, no decision numbers)
+
+**What shipped.** A "Rotate seats" button right after Auto-assign. `rotateSeats()` in the page refuses with no students, no
+desks, or nobody seated and no history; otherwise it pushes one undo step, records the chart on the floor as "Before rotation"
+when the section has no history entry dated today (`needsBeforeRotation()`), and reseats through `rotate()`, which is
+`solve()` with `ROTATE_PREFS` (`noRepeatSeat: 3`, `newNeighbours: 2`) over the section's own preferences for that call and
+`keep: 'locked'` forced. Both helpers are new exports of `Tools/seating-chart/seating-solve.mjs`; the solver's scoring and
+`golden.json` are untouched, nothing new is stored on a section, and no registry change was needed. `recordHistory()` and
+`rotateSeats()` share one `addHistoryEntry()`. On a phone the button folds behind More (`.tb-fold`), so the Path 14 P1 swipe
+check is unchanged. Suites: `npm run test:seating-rotate-logic` (pure, 46 checks; dropping the override or the forced keep
+fails it) and `npm run test:seating-rotate` (port 8829: 20 students, a recorded unit, two keep-apart pairs, one pin; one
+Ctrl+Z takes back the record and the chart; a second rotation the same day records nothing), both also in `test:seating`.
+
+**Found.** The spec's "Where things stand" held: room geometry was already built (Path 14 P4), so its BACKLOG line is marked
+done; there was no rotate action. The Why? panel's line for the pinned student reads "sits where they have sat before; every
+other desk broke a harder rule or was taken", which is `explain()`'s existing wording for a pin and was left as it is.
+
+**Not built:** the spec's optional "move everyone one seat along" mode. **Not verified:** a real class; how often a full room
+(no spare desks) still leaves repeats, which the solver can then only minimise.
+
+---
+
 ## AI-137 (selector line code): the four CI failures of landing PR #396 (fix row, 2026-12-04, `CACHE_VERSION` v665, no decision numbers)
 
 The 2026-12-04 landing of AI-92..AI-136 went red in four suites (`MERGE-LOG.md`, 14:13). One commit each:
