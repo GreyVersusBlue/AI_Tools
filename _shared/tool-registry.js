@@ -1807,6 +1807,28 @@
       share: { param: 'sim' },
     },
     {
+      slug: 'punnett-square',
+      title: 'Punnett Square Lab',
+      file: 'Tools/103-punnett-square-lab.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The cross, whether
+         the grid is shown and the seed of every Make press travel in a ?sim=
+         link or a file, so the link makes the same offspring. */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
+      slug: 'moon-phases',
+      title: 'Moon Phases & Eclipses',
+      file: 'Tools/102-moon-phases.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The Moon's
+         position, the node, the tilt and the observer travel in a ?sim= link
+         or a file. */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
       slug: 'primary-secondary-sort',
       title: 'Primary vs Secondary Source Sort',
       file: 'Tools/094-primary-secondary-sort.html',
