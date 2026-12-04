@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Percent Bar &amp; Grid</title>
+<meta name="description" content="A projector picture of percents: type or slide a percent and a 10 by 10 grid and a percent bar shade to match, with a double number line and the equation written out. Four tabs: percent of a number, percent change, discount, and tax and tip. Exact to the cent, and prints the view or six blank grids.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/100-percent-bar-grid.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/100-percent-bar-grid.html">
+<meta property="og:title" content="Percent Bar &amp; Grid — AsPerMyLessonPlan.com">
+<meta property="og:description" content="A projector picture of percents: type or slide a percent and a 10 by 10 grid and a percent bar shade to match, with a double number line and the equation written out. Four tabs: percent of a number, percent change, discount, and tax and tip. Exact to the cent, and prints the view or six blank grids.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Percent Bar &amp; Grid — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="A projector picture of percents: type or slide a percent and a 10 by 10 grid and a percent bar shade to match, with a double number line and the equation written out. Four tabs: percent of a number, percent change, discount, and tax and tip. Exact to the cent, and prints the view or six blank grids.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M5 5h22v22H5zM5 16h22M16 5v22' fill='none' stroke='%231f3550' stroke-width='2'/%3E%3Cpath d='M6 6h10v10H6z' fill='%231f3550'/%3E%3C/svg%3E">
+<!-- 100 Percent Bar & Grid (M24, AI-123, 2026-12-03).
+
+     A projector picture of percents. A percent (typed, or slid: 0 to 300, by 1,
+     or by 0.5 with the box ticked) shades a 10 by 10 grid in reading order, row
+     by row from the top left, with a hatch as well as a colour (over 100% a
+     second and a third grid), and a percent bar of 10% sections with a bracket
+     on the part and a double number line under it (the amounts above the line,
+     the percents below). Four tabs: Percent of (percent and whole, to the part),
+     Percent change (old and new, to the percent and its direction, two bars on
+     one scale), Discount (price and percent off, to the amount off and the sale
+     price) and Tax and tip (price and percent, to the extra and the total). An
+     equation line writes each result, with "about" once when it was rounded.
+
+     All the arithmetic is Tools/percent-bar-grid/pbg-core.js (PercentModel,
+     pure): amounts in hundredths (cents), percents in tenths of a percent,
+     rounding half up on integers. This page only draws. Nothing a teacher types
+     reaches markup: strings go in through textContent and the SVG is built with
+     createElementNS. The one key, pbg:settings, holds the tab, the numbers in
+     the boxes and the two ticks; no student data.
+
+     Fullscreen is Stage.mount on #stageArea (the controls go with it). Print
+     goes through the kit into #printArea (a direct child of <body>, print-area.css
+     on paper, pk-paper for a white sheet in either theme), portrait Letter:
+     "Print this view" (the equation, the grids and the bar) or "Print 6 blank
+     grids" (for students to shade a given percent), each with a preview. Ctrl+P
+     builds this view on beforeprint unless a button has just built a sheet. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="percent-bar-grid/pbg-core.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1500px; margin: 0 auto; }
+  .app-header .sub { color: var(--muted); font-size: .9rem; margin: 0; max-width: 56em; }
+  label { font-weight: 600; font-size: .84rem; }
+  .hint { color: var(--muted); font-size: .82rem; margin: .2rem 0 .6rem; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  input[type="text"], input[type="number"] {
+    font-family: inherit; font-size: 1.1rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .4rem .55rem; width: 8.5rem; max-width: 100%;
+  }
+  button {
+    font-family: inherit; font-size: .88rem; font-weight: 600; cursor: pointer;
+    border-radius: 6px; padding: .5rem .9rem; border: 1px solid var(--accent);
+    background: var(--accent); color: var(--accent-ink);
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); color: var(--ink); }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .status-note { font-size: .9rem; color: var(--accent-2); min-height: 1.3em; margin: .4rem 0 0; }
+  .status-note.error { color: var(--err); }
+  label.check { display: inline-flex; align-items: center; gap: .35rem; font-weight: 400; font-size: .92rem; }
+
+  /* ---- the stage: tabs, controls, equation, grids and bar ---- */
+  #stageArea { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; }
+  #stageArea.is-fullscreen { padding: 2vh 3vw; overflow: auto; border: 0; border-radius: 0; }
+  .stage-top { display: flex; justify-content: space-between; align-items: flex-end; gap: .6rem; flex-wrap: wrap; border-bottom: 2px solid var(--line-strong); margin-bottom: .9rem; }
+  .tabs { display: flex; flex-wrap: wrap; gap: .25rem; }
+  .tabs [role="tab"] {
+    background: var(--card-2); color: var(--ink); border: 1px solid var(--line-strong); border-bottom: 0;
+    border-radius: 8px 8px 0 0; font-size: 1rem; padding: .55rem 1rem; margin-bottom: -2px;
+  }
+  .tabs [role="tab"]:hover { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  .tabs [role="tab"][aria-selected="true"] { background: var(--card); border: 2px solid var(--accent); border-bottom: 2px solid var(--card); }
+  .stage-top .btnrow { padding-bottom: .4rem; }
+  .controls { display: flex; flex-wrap: wrap; gap: .8rem 1.6rem; align-items: flex-end; margin-bottom: .6rem; }
+  .field { display: flex; flex-direction: column; gap: .2rem; min-width: 0; max-width: 100%; }
+  .pct-row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+  #pctRange { width: 22rem; max-width: 100%; accent-color: var(--accent); height: 1.6rem; }
+  #pctNum { width: 6.5rem; }
+  .pct-row .unit { font-weight: 700; font-size: 1.1rem; }
+
+  .eq-line { font-size: 2rem; font-weight: 700; margin: .4rem 0 0; font-variant-numeric: tabular-nums; }
+  .eq-work { font-size: 1.15rem; color: var(--muted); margin: .1rem 0 .8rem; font-variant-numeric: tabular-nums; }
+  .is-fullscreen .eq-line { font-size: 3rem; }
+  .is-fullscreen .eq-work { font-size: 1.6rem; }
+
+  .pics { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(300px, 5fr); gap: 1rem 2rem; align-items: start; }
+  @media (max-width: 820px) { .pics { grid-template-columns: 1fr; } }
+  .grids { display: flex; flex-wrap: wrap; gap: .8rem; }
+  .grids figure { margin: 0; flex: 1 1 200px; max-width: 340px; }
+  .grids.many figure { flex-basis: 150px; }
+  .grids figcaption { font-size: .9rem; color: var(--muted); text-align: center; }
+  .grid-svg { width: 100%; height: auto; display: block; }
+  .bar-svg { width: 100%; height: auto; display: block; }
+  .grid-note { color: var(--muted); }
+
+  /* the pictures' colours; the hatch says the same as the colour */
+  .g-cell { fill: var(--card); stroke: var(--line-strong); stroke-width: 1; }
+  .g-frame { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+  .g-ten { stroke: var(--ink); stroke-width: 1.6; }
+  .h-bg-shade { fill: var(--accent); }
+  .h-bg-off { fill: var(--err); }
+  .h-bg-extra { fill: var(--accent-2); }
+  .h-line { stroke: var(--card); stroke-width: 3; }
+  .b-sec { fill: var(--card); stroke: var(--line-strong); stroke-width: 1.5; }
+  .b-frame { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+  .b-gap { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 8 5; }
+  .b-hundred { stroke: var(--ink); stroke-width: 3; }
+  .b-text { fill: var(--ink); font: 700 20px "Segoe UI", system-ui, sans-serif; }
+  .b-tick-text { fill: var(--ink); font: 15px "Segoe UI", system-ui, sans-serif; }
+  .b-key-text { fill: var(--ink); font: 700 17px "Segoe UI", system-ui, sans-serif; paint-order: stroke; stroke: var(--card); stroke-width: 6px; stroke-linejoin: round; }
+  .pbg-sheet .b-key-text { stroke: #fff; }
+  .b-axis { stroke: var(--ink); stroke-width: 2; }
+  .b-bracket { fill: none; stroke: var(--ink); stroke-width: 2; }
+  .b-key { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 3; }
+  .legend { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; font-size: .95rem; margin: .4rem 0 0; padding: 0; list-style: none; }
+  .legend li { display: inline-flex; align-items: center; gap: .4rem; }
+  .legend svg { width: 22px; height: 22px; flex: none; }
+  .lg-sw { stroke: var(--ink); stroke-width: 1.5; }
+  .lg-none { fill: var(--card); }
+
+  /* ---- the printed sheet (on paper, or in the preview) ---- */
+  .pbg-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .pbg-sheet h3 { font-family: Georgia, "Times New Roman", serif; font-size: 18pt; margin: 0 0 4pt; }
+  .pbg-sheet .pbg-meta { font-size: 11pt; margin: 0 0 10pt; }
+  .pbg-sheet .pbg-eq { font-size: 17pt; font-weight: 700; margin: 0 0 3pt; }
+  .pbg-sheet .pbg-work { font-size: 12pt; margin: 0 0 12pt; }
+  .pbg-sheet .pbg-grids { display: flex; flex-wrap: wrap; gap: .2in; margin: 0 0 .2in; }
+  .pbg-sheet .pbg-grids figure { margin: 0; width: 2.3in; break-inside: avoid; }
+  .pbg-sheet .pbg-grids figcaption { font-size: 10pt; text-align: center; }
+  .pbg-sheet .pbg-bar { width: 7.2in; height: auto; display: block; break-inside: avoid; }
+  .pbg-sheet .pbg-blank { display: grid; grid-template-columns: 1fr 1fr; gap: .15in .5in; }
+  .pbg-sheet .pbg-blank figure { margin: 0; width: 2.4in; justify-self: center; break-inside: avoid; }
+  .pbg-sheet .pbg-blank figcaption { font-size: 12pt; text-align: left; margin-top: 4pt; }
+  .pbg-sheet .g-cell { fill: #fff; stroke: #777; }
+  .pbg-sheet .g-frame, .pbg-sheet .g-ten, .pbg-sheet .b-frame, .pbg-sheet .b-gap, .pbg-sheet .b-hundred,
+  .pbg-sheet .b-axis, .pbg-sheet .b-bracket, .pbg-sheet .b-key { stroke: #000; }
+  .pbg-sheet .h-bg-shade { fill: #9a9a9a; }
+  .pbg-sheet .h-bg-off { fill: #5a5a5a; }
+  .pbg-sheet .h-bg-extra { fill: #c4c4c4; }
+  .pbg-sheet .h-line { stroke: #fff; }
+  .pbg-sheet .b-sec { fill: #fff; stroke: #777; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Percent Bar &amp; Grid</h1>
+      <p class="sub">Type or slide a percent and the grid and the bar shade to match. Pick a tab for a percent of a number, a percent change, a discount, or tax and tip; the equation line writes the answer.</p>
+    </div>
+  </div>
+
+  <div id="stageArea">
+    <div class="stage-top">
+      <div class="tabs" role="tablist" aria-label="What to show">
+        <button type="button" role="tab" id="tab-of" aria-controls="panel" data-tab="of">Percent of</button>
+        <button type="button" role="tab" id="tab-change" aria-controls="panel" data-tab="change">Percent change</button>
+        <button type="button" role="tab" id="tab-discount" aria-controls="panel" data-tab="discount">Discount</button>
+        <button type="button" role="tab" id="tab-extra" aria-controls="panel" data-tab="extra">Tax and tip</button>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="fullscreenBtn">Fullscreen</button>
+        <button type="button" class="secondary" id="exitFullscreenBtn" hidden>Exit fullscreen</button>
+      </div>
+    </div>
+
+    <div id="panel" role="tabpanel" aria-labelledby="tab-of">
+      <div class="controls">
+        <div class="field" id="pctField">
+          <label for="pctNum" id="pctLabel">Percent</label>
+          <div class="pct-row">
+            <input type="number" id="pctNum" min="0" max="300" step="0.1" inputmode="decimal" aria-describedby="inputNote">
+            <span class="unit" aria-hidden="true">%</span>
+            <input type="range" id="pctRange" min="0" max="300" step="1" aria-label="Percent slider">
+            <label class="check"><input type="checkbox" id="halfBox"> Steps of 0.5</label>
+          </div>
+        </div>
+        <div class="field" id="wholeField">
+          <label for="wholeInput">Whole</label>
+          <input type="text" id="wholeInput" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="inputNote">
+        </div>
+        <div class="field" id="oldField">
+          <label for="oldInput">Old amount</label>
+          <input type="text" id="oldInput" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="inputNote">
+        </div>
+        <div class="field" id="newField">
+          <label for="newInput">New amount</label>
+          <input type="text" id="newInput" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="inputNote">
+        </div>
+        <div class="field" id="priceField">
+          <label for="priceInput">Price ($)</label>
+          <input type="text" id="priceInput" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="inputNote">
+        </div>
+        <label class="check" id="moneyField"><input type="checkbox" id="moneyBox"> Dollars and cents</label>
+      </div>
+      <p class="status-note" id="inputNote"></p>
+    </div>
+
+    <p class="eq-line" id="eqLine"></p>
+    <p class="eq-work" id="eqWork"></p>
+    <p class="sr-only" id="live" aria-live="polite"></p>
+
+    <div class="pics">
+      <div>
+        <div class="grids" id="grids"></div>
+        <p class="grid-note" id="gridNote" hidden></p>
+      </div>
+      <div>
+        <svg class="bar-svg" id="bar" viewBox="0 0 1000 260" role="img" aria-labelledby="barLabel"><title id="barLabel"></title></svg>
+        <ul class="legend" id="legend"></ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Print</h2>
+    <p class="hint">"Print this view" puts the equation, the grids and the bar on one page. "Print 6 blank grids" gives students six empty 10 by 10 grids, each with a line for the percent to shade.</p>
+    <div class="btnrow">
+      <button type="button" class="secondary" id="previewBtn">Preview this view</button>
+      <button type="button" id="printBtn">Print this view</button>
+      <button type="button" class="secondary" id="previewBlankBtn">Preview blank grids</button>
+      <button type="button" id="printBlankBtn">Print 6 blank grids</button>
+    </div>
+    <p class="status-note" id="printNote" aria-live="polite"></p>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var P = PercentModel;
+  var KEY = 'pbg:settings';
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var TABS = ['of', 'change', 'discount', 'extra'];
+  var els = {};
+  ['stageArea', 'panel', 'fullscreenBtn', 'exitFullscreenBtn', 'pctField', 'pctLabel', 'pctNum', 'pctRange', 'halfBox',
+   'wholeField', 'wholeInput', 'oldField', 'oldInput', 'newField', 'newInput', 'priceField', 'priceInput', 'moneyField',
+   'moneyBox', 'inputNote', 'eqLine', 'eqWork', 'live', 'grids', 'gridNote', 'bar', 'barLabel', 'legend',
+   'previewBtn', 'printBtn', 'previewBlankBtn', 'printBlankBtn', 'printNote', 'printArea'
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
+  var tabBtns = TABS.map(function (t) { return document.getElementById('tab-' + t); });
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function svg(tag, attrs, text) {
+    var n = document.createElementNS(SVGNS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function note(target, text, isError) {
+    target.textContent = text || '';
+    target.className = 'status-note' + (isError ? ' error' : '');
+  }
+
+  /* ---------- settings: the one key ---------- */
+  var DEFAULTS = { tab: 'of', half: false, money: false, pct: { of: 350, discount: 250, extra: 80 }, whole: 8000, old: 6000, now: 7500, price: 4000 };
+  var st = JSON.parse(JSON.stringify(DEFAULTS));
+  function cents(v) { return typeof v === 'number' && v >= 0 && v <= P.MAX_CENTS && v === Math.floor(v); }
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved && typeof saved === 'object') {
+      if (TABS.indexOf(saved.tab) !== -1) st.tab = saved.tab;
+      if (typeof saved.half === 'boolean') st.half = saved.half;
+      if (typeof saved.money === 'boolean') st.money = saved.money;
+      ['of', 'discount', 'extra'].forEach(function (k) {
+        var v = saved.pct && saved.pct[k];
+        if (typeof v === 'number' && v === Math.floor(v) && v >= 0 && v <= (k === 'discount' ? 1000 : P.MAX_TENTHS)) st.pct[k] = v;
+      });
+      ['whole', 'old', 'now', 'price'].forEach(function (k) { if (cents(saved[k])) st[k] = saved[k]; });
+      if (!(st.old > 0)) st.old = DEFAULTS.old;
+    }
+  } catch (e) { /* a broken value is the defaults */ }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { note(els.printNote, 'Could not save your numbers: this browser\'s storage may be full or blocked.', true); }
+  }
+
+  /* ---------- the pictures ---------- */
+  var HATCH = { shade: 45, off: -45, extra: 0 };
+  function hatchDefs(prefix) {
+    var defs = svg('defs');
+    Object.keys(HATCH).forEach(function (k) {
+      var p = svg('pattern', { id: prefix + '-' + k, width: 9, height: 9, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(' + HATCH[k] + ')' });
+      p.appendChild(svg('rect', { 'class': 'h-bg-' + k, width: 9, height: 9 }));
+      p.appendChild(svg('line', { 'class': 'h-line', x1: 0, y1: 0, x2: 0, y2: 9 }));
+      defs.appendChild(p);
+    });
+    return defs;
+  }
+  function fillOf(prefix, kind) { return 'url(#' + prefix + '-' + kind + ')'; }
+
+  /* One 10 by 10 grid, `full` cells shaded and `partial` of the next, in reading order. */
+  function gridSvg(prefix, full, partial, kind) {
+    var C = 30, s = svg('svg', { 'class': 'grid-svg', viewBox: '-2 -2 304 304', role: 'img' });
+    s.appendChild(svg('title', {}, ''));
+    s.appendChild(hatchDefs(prefix));
+    for (var i = 0; i < 100; i++) {
+      var x = (i % 10) * C, y = Math.floor(i / 10) * C;
+      s.appendChild(svg('rect', { 'class': 'g-cell', x: x, y: y, width: C, height: C }));
+      if (i < full) s.appendChild(svg('rect', { 'class': 'g-on', x: x, y: y, width: C, height: C, fill: fillOf(prefix, kind), 'data-cell': i }));
+      else if (i === full && partial > 0) s.appendChild(svg('rect', { 'class': 'g-part', x: x, y: y, width: C * partial, height: C, fill: fillOf(prefix, kind), 'data-cell': i }));
+    }
+    s.appendChild(svg('line', { 'class': 'g-ten', x1: 150, y1: 0, x2: 150, y2: 300 }));
+    s.appendChild(svg('line', { 'class': 'g-ten', x1: 0, y1: 150, x2: 300, y2: 150 }));
+    s.appendChild(svg('rect', { 'class': 'g-frame', x: 0, y: 0, width: 300, height: 300 }));
+    return s;
+  }
+  function cellsText(full, partial) {
+    var whole = full + (partial ? ' and ' + Math.round(partial * 10) + ' tenths' : '');
+    return whole + ' of 100 squares shaded';
+  }
+
+  /* The grids for a percent (tenths); null past 300%. */
+  function drawGrids(target, prefix, pct, kind, opts) {
+    target.textContent = '';
+    var g = P.gridCells(pct);
+    if (!g) return null;
+    target.classList.toggle('many', g.grids.length > 1);
+    g.grids.forEach(function (one, i) {
+      var fig = el('figure');
+      var s = gridSvg(prefix + '-g' + i, one.full, one.partial, kind);
+      var cap = g.grids.length > 1 ? 'Grid ' + (i + 1) + ': ' + (i * 100) + '% to ' + ((i + 1) * 100) + '%' : 'One square is 1%';
+      s.querySelector('title').textContent = (g.grids.length > 1 ? cap + '. ' : '') + cellsText(one.full, one.partial) + '.';
+      fig.appendChild(s);
+      if (!(opts && opts.noCaption)) fig.appendChild(el('figcaption', '', cap));
+      target.appendChild(fig);
+    });
+    return g;
+  }
+
+  /* The bar: one or two rows on one scale of 10% sections, each row a list of segments, a
+     bracket over a segment, and a double number line under the rows (the amounts above the
+     line, the percents below). `base` is the amount at 100%. Positions in tenths. */
+  function drawBar(target, prefix, cfg) {
+    while (target.lastChild && target.lastChild.tagName !== 'title') target.removeChild(target.lastChild);
+    var L = 30, R = 970, Wd = R - L, ROW = 64, GAP = 54, TOP = 52;
+    var scale = cfg.scale;
+    var X = function (t) { return L + t / scale * Wd; };
+    target.appendChild(hatchDefs(prefix));
+    var y = TOP;
+    cfg.rows.forEach(function (row) {
+      if (row.bracket) {
+        row.bracket.forEach(function (b) {
+          var x1 = X(b.from), x2 = X(b.to), by = y - 10;
+          target.appendChild(svg('path', { 'class': 'b-bracket', d: 'M' + x1 + ' ' + (by + 6) + ' V' + by + ' H' + x2 + ' V' + (by + 6) }));
+          var tx = Math.min(Math.max((x1 + x2) / 2, L + 80), R - 80);
+          target.appendChild(svg('text', { 'class': 'b-text', x: tx, y: by - 8, 'text-anchor': 'middle' }, b.text));
+        });
+      }
+      var rowEnd = Math.max(1000, row.end || 1000);
+      for (var t = 0; t < rowEnd; t += 100) {
+        target.appendChild(svg('rect', { 'class': 'b-sec', x: X(t), y: y, width: X(t + 100) - X(t), height: ROW }));
+      }
+      row.segs.forEach(function (sg) {
+        if (sg.kind === 'gap') {
+          target.appendChild(svg('rect', { 'class': 'b-gap', x: X(sg.from), y: y + 3, width: Math.max(0, X(sg.to) - X(sg.from)), height: ROW - 6, fill: fillOf(prefix, 'off') }));
+        } else {
+          target.appendChild(svg('rect', { 'class': 'b-on', x: X(sg.from), y: y, width: Math.max(0, X(sg.to) - X(sg.from)), height: ROW, fill: fillOf(prefix, sg.kind) }));
+        }
+      });
+      target.appendChild(svg('rect', { 'class': 'b-frame', x: L, y: y, width: X(rowEnd) - L, height: ROW }));
+      for (var h = 1000; h < rowEnd; h += 1000) target.appendChild(svg('line', { 'class': 'b-hundred', x1: X(h), y1: y - 4, x2: X(h), y2: y + ROW + 4 }));
+      y += ROW + GAP;
+    });
+    // the double number line
+    var ly = y - GAP + 34;
+    target.appendChild(svg('line', { 'class': 'b-axis', x1: L, y1: ly, x2: R, y2: ly }));
+    var labelEvery = scale <= 1000 ? 100 : scale <= 1500 ? 200 : 500;
+    var keyT = cfg.key;
+    for (var k = 0; k <= scale; k += 100) {
+      var big = k % 1000 === 0;
+      target.appendChild(svg('line', { 'class': 'b-axis', x1: X(k), y1: ly - (big ? 10 : 6), x2: X(k), y2: ly + (big ? 10 : 6) }));
+      var near = keyT !== null && keyT !== undefined && Math.abs(X(k) - X(keyT)) < 52 && k !== keyT;
+      if (k % labelEvery === 0 && !near) {
+        target.appendChild(svg('text', { 'class': 'b-tick-text', x: X(k), y: ly + 28, 'text-anchor': 'middle' }, P.formatPercent(k)));
+      }
+      if (k % 1000 === 0 && !(near)) {
+        target.appendChild(svg('text', { 'class': 'b-tick-text', x: X(k), y: ly - 14, 'text-anchor': 'middle' }, P.formatAmount(P.part(cfg.base, k).cents, cfg.money)));
+      }
+    }
+    if (keyT !== null && keyT !== undefined) {
+      var kx = X(keyT);
+      target.appendChild(svg('line', { 'class': 'b-key', x1: kx, y1: TOP, x2: kx, y2: ly + 10 }));
+      if (keyT % 1000 !== 0 || keyT === 0) {
+        target.appendChild(svg('text', { 'class': 'b-key-text', x: kx, y: ly + 28, 'text-anchor': 'middle' }, cfg.keyPct));
+        target.appendChild(svg('text', { 'class': 'b-key-text', x: kx, y: ly - 14, 'text-anchor': 'middle' }, cfg.keyAmount));
+      }
+    }
+    target.setAttribute('viewBox', '0 0 1000 ' + Math.ceil(ly + 40));
+  }
+
+  /* ---------- what each tab shows ---------- */
+  function readAmount(input, key, label) {
+    var r = P.parseAmount(input.value);
+    if (r.error) return { error: label + ': ' + r.error };
+    st[key] = r.cents;
+    return { cents: r.cents };
+  }
+  function compute() {
+    var t = st.tab, money = t === 'discount' || t === 'extra' ? true : st.money;
+    if (t === 'of') {
+      var e = P.equation.of(st.whole, st.pct.of, money);
+      return {
+        eq: e, grid: { pct: st.pct.of, kind: 'shade' }, money: money,
+        bar: { scale: P.barScale(st.pct.of), base: st.whole, money: money, key: st.pct.of,
+          keyPct: P.formatPercent(st.pct.of), keyAmount: (e.about ? '\u2248' : '') + P.formatAmount(e.result.cents, money),
+          rows: [{ name: 'Whole', end: P.barScale(st.pct.of), segs: [{ from: 0, to: st.pct.of, kind: 'shade' }],
+            bracket: [{ from: 0, to: st.pct.of, text: 'part ' + (e.about ? '\u2248 ' : '= ') + P.formatAmount(e.result.cents, money) }] }] },
+        legend: [['shade', P.formatPercent(st.pct.of) + ' of the whole']],
+      };
+    }
+    if (t === 'discount') {
+      var d = P.equation.discount(st.price, st.pct.discount);
+      return {
+        eq: d, grid: { pct: st.pct.discount, kind: 'off' }, money: true,
+        bar: { scale: 1000, base: st.price, money: true, key: st.pct.discount, keyPct: P.formatPercent(st.pct.discount),
+          keyAmount: (d.about ? '\u2248' : '') + P.formatAmount(d.result.off, true),
+          rows: [{ end: 1000, segs: [{ from: 0, to: st.pct.discount, kind: 'off' }],
+            bracket: [{ from: 0, to: st.pct.discount, text: 'off ' + (d.about ? '\u2248 ' : '= ') + P.formatAmount(d.result.off, true) },
+              { from: st.pct.discount, to: 1000, text: 'sale price = ' + P.formatAmount(d.result.sale, true) }].filter(function (b) { return b.to > b.from; }) }] },
+        legend: [['off', 'Amount off (' + P.formatPercent(st.pct.discount) + ')'], ['none', 'Sale price, what you pay (' + P.formatPercent(1000 - st.pct.discount) + ')']],
+      };
+    }
+    if (t === 'extra') {
+      var x = P.equation.extra(st.price, st.pct.extra), end = P.barScale(1000 + st.pct.extra);
+      return {
+        eq: x, grid: { pct: st.pct.extra, kind: 'extra' }, money: true,
+        bar: { scale: end, base: st.price, money: true, key: 1000 + st.pct.extra, keyPct: P.formatPercent(1000 + st.pct.extra),
+          keyAmount: P.formatAmount(x.result.total, true),
+          rows: [{ end: end, segs: [{ from: 1000, to: 1000 + st.pct.extra, kind: 'extra' }],
+            bracket: [{ from: 0, to: 1000, text: 'price = ' + P.formatAmount(st.price, true) },
+              { from: 1000, to: 1000 + st.pct.extra, text: '+ ' + (x.about ? '\u2248 ' : '') + P.formatAmount(x.result.extra, true) }].filter(function (b) { return b.to > b.from; }) }] },
+        legend: [['none', 'The price (100%)'], ['extra', 'Tax or tip (' + P.formatPercent(st.pct.extra) + ')']],
+      };
+    }
+    // change
+    var c = P.equation.change(st.old, st.now, money);
+    if (!c) return { error: 'The old amount has to be more than 0 for a percent change.' };
+    var r = c.result;
+    var pcText = function (sign) { return r.pct === 0 ? '< 0.1%' : (r.exact ? '' : '\u2248 ') + sign + P.formatPercent(r.pct); };
+    var newT = st.now * 1000 / st.old;   // where the new amount sits on the old one's scale (drawing only)
+    var scaleC = P.barScale(Math.ceil(newT));
+    var tooBig = scaleC > 4000;
+    var row2 = { name: 'New', end: scaleC, segs: [], bracket: [] };
+    if (r.direction === 'increase') {
+      row2.segs = [{ from: 1000, to: newT, kind: 'extra' }];
+      row2.bracket = [{ from: 1000, to: newT, text: '+' + P.formatAmount(r.diff, money) + ' (' + pcText('+') + ')' }];
+    } else if (r.direction === 'decrease') {
+      row2.end = 1000;
+      row2.segs = [{ from: newT, to: 1000, kind: 'gap' }];
+      row2.bracket = [{ from: newT, to: 1000, text: '−' + P.formatAmount(r.diff, money) + ' (' + pcText('\u2212') + ')' }];
+    }
+    row2.bracket.unshift({ from: 0, to: Math.min(newT, 1000), text: 'new = ' + P.formatAmount(st.now, money) });
+    if (r.direction === 'increase') row2.bracket[0].to = 1000;
+    row2.bracket = row2.bracket.filter(function (b) { return b.to > b.from; });
+    return {
+      eq: c, money: money, tooBig: tooBig,
+      grid: { pct: r.pct, kind: r.direction === 'decrease' ? 'off' : 'extra' },
+      bar: { scale: scaleC, base: st.old, money: money, key: r.direction === 'none' ? null : newT,
+        keyPct: (r.exact ? '' : '≈') + P.formatPercent(Math.round(newT)), keyAmount: P.formatAmount(st.now, money),
+        rows: [
+          { name: 'Old', end: 1000, segs: [], bracket: [{ from: 0, to: 1000, text: 'old = ' + P.formatAmount(st.old, money) }] },
+          row2,
+        ] },
+      legend: r.direction === 'increase' ? [['none', 'The old amount (100%)'], ['extra', 'The increase']]
+        : r.direction === 'decrease' ? [['none', 'The new amount'], ['off', 'The decrease']] : [['none', 'No change']],
+    };
+  }
+
+  function barSentence(v) {
+    var t = st.tab, e = v.eq;
+    if (t === 'of') return 'A bar for the whole, ' + P.formatAmount(st.whole, v.money) + ', in sections of 10%, with ' + P.formatPercent(st.pct.of) + ' shaded: ' + e.spoken;
+    if (t === 'discount') return 'A bar for the price, ' + P.formatAmount(st.price, true) + ', in sections of 10%: the first ' + P.formatPercent(st.pct.discount) + ' is the amount off, the rest is the sale price. ' + e.spoken;
+    if (t === 'extra') return 'A bar for the price, ' + P.formatAmount(st.price, true) + ', at 100%, extended by ' + P.formatPercent(st.pct.extra) + ' for the tax or tip. ' + e.spoken;
+    return 'Two bars on one scale: the old amount at 100% and the new amount under it. ' + e.spoken;
+  }
+
+  function legendItem(kind, text) {
+    var li = el('li');
+    var s = svg('svg', { viewBox: '0 0 22 22', 'aria-hidden': 'true', focusable: 'false' });
+    var id = 'pbg-lg-' + kind;
+    s.appendChild(hatchDefs(id));
+    s.appendChild(svg('rect', { 'class': 'lg-sw' + (kind === 'none' ? ' lg-none' : ''), x: 1, y: 1, width: 20, height: 20, fill: kind === 'none' ? 'none' : fillOf(id, kind) }));
+    li.appendChild(s);
+    li.appendChild(document.createTextNode(text));
+    return li;
+  }
+
+  var liveTimer = 0, lastView = null;
+  function render() {
+    var v = compute();
+    lastView = v;
+    if (v.error) {
+      els.eqLine.textContent = ''; els.eqWork.textContent = '';
+      note(els.inputNote, v.error, true);
+      return;
+    }
+    els.eqLine.textContent = v.eq.line;
+    els.eqWork.textContent = v.eq.work;
+    clearTimeout(liveTimer);
+    liveTimer = setTimeout(function () { els.live.textContent = v.eq.spoken; }, 350);
+    var g = drawGrids(els.grids, 'pbg-s', v.grid.pct, v.grid.kind);
+    els.gridNote.hidden = !!g;
+    els.gridNote.textContent = g ? '' : 'The change is more than 300%, so the grids are not drawn.';
+    if (v.tooBig) {
+      while (els.bar.lastChild && els.bar.lastChild.tagName !== 'title') els.bar.removeChild(els.bar.lastChild);
+      els.bar.setAttribute('viewBox', '0 0 1000 60');
+      els.bar.appendChild(svg('text', { 'class': 'b-tick-text', x: 500, y: 36, 'text-anchor': 'middle' }, 'The new amount is more than four times the old one: the bars are not drawn.'));
+      els.barLabel.textContent = 'The bars are not drawn: the new amount is more than four times the old one.';
+    } else {
+      drawBar(els.bar, 'pbg-b', v.bar);
+      els.barLabel.textContent = barSentence(v);
+    }
+    els.legend.textContent = '';
+    v.legend.forEach(function (l) { els.legend.appendChild(legendItem(l[0], l[1])); });
+  }
+
+  /* ---------- the controls ---------- */
+  function pctKey() { return st.tab === 'change' ? null : st.tab; }
+  function showControls() {
+    var t = st.tab;
+    tabBtns.forEach(function (b, i) {
+      var on = TABS[i] === t;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    els.panel.setAttribute('aria-labelledby', 'tab-' + t);
+    els.pctField.hidden = t === 'change';
+    els.wholeField.hidden = t !== 'of';
+    els.oldField.hidden = els.newField.hidden = t !== 'change';
+    els.priceField.hidden = !(t === 'discount' || t === 'extra');
+    els.moneyField.hidden = !(t === 'of' || t === 'change');
+    els.pctLabel.textContent = t === 'discount' ? 'Percent off' : t === 'extra' ? 'Tax or tip percent' : 'Percent';
+    var max = t === 'discount' ? 100 : 300;
+    els.pctRange.max = els.pctNum.max = String(max);
+    els.pctRange.step = st.half ? '0.5' : '1';
+    els.pctRange.setAttribute('aria-label', els.pctLabel.textContent + ' slider');
+    els.halfBox.checked = st.half;
+    els.moneyBox.checked = st.money;
+    var k = pctKey();
+    if (k) {
+      var text = P.formatPercent(st.pct[k]).replace('%', '');
+      if (document.activeElement !== els.pctNum) els.pctNum.value = text;
+      els.pctRange.value = text;
+      els.pctRange.setAttribute('aria-valuetext', text + '%');
+    }
+    var money = t === 'discount' || t === 'extra' || st.money;
+    function put(input, v) { if (document.activeElement !== input) input.value = P.formatAmount(v, money).replace('$', ''); }
+    put(els.wholeInput, st.whole); put(els.oldInput, st.old); put(els.newInput, st.now); put(els.priceInput, st.price);
+  }
+  function update() { showControls(); render(); save(); }
+
+  function setPercentFrom(text, from) {
+    var k = pctKey();
+    var r = P.parsePercent(text);
+    if (r.error) { note(els.inputNote, r.error, true); return; }
+    if (k === 'discount' && r.tenths > 1000) { note(els.inputNote, 'A discount is at most 100%.', true); return; }
+    note(els.inputNote, '');
+    st.pct[k] = r.tenths;
+    if (from === 'range') els.pctNum.value = P.formatPercent(r.tenths).replace('%', '');
+    update();
+  }
+  els.pctNum.addEventListener('input', function () { setPercentFrom(els.pctNum.value, 'num'); });
+  els.pctNum.addEventListener('change', function () { showControls(); });
+  els.pctRange.addEventListener('input', function () { setPercentFrom(els.pctRange.value, 'range'); });
+  els.halfBox.addEventListener('change', function () { st.half = els.halfBox.checked; update(); });
+  els.moneyBox.addEventListener('change', function () { st.money = els.moneyBox.checked; update(); });
+
+  [['wholeInput', 'whole', 'Whole'], ['oldInput', 'old', 'Old amount'], ['newInput', 'now', 'New amount'], ['priceInput', 'price', 'Price']].forEach(function (a) {
+    var input = els[a[0]];
+    input.addEventListener('input', function () {
+      var r = readAmount(input, a[1], a[2]);
+      if (r.error) { note(els.inputNote, r.error, true); return; }
+      if (a[1] === 'old' && r.cents === 0) { note(els.inputNote, 'Old amount: it has to be more than 0 for a percent change.', true); st.old = 0; return; }
+      note(els.inputNote, '');
+      update();
+    });
+    input.addEventListener('change', function () { if (!els.inputNote.classList.contains('error')) showControls(); });
+  });
+
+  /* tabs: click, and arrows / Home / End between them */
+  function selectTab(t, focus) {
+    st.tab = t;
+    if (!(st.old > 0)) st.old = DEFAULTS.old;
+    note(els.inputNote, '');
+    update();
+    if (focus) document.getElementById('tab-' + t).focus();
+  }
+  tabBtns.forEach(function (b, i) {
+    b.addEventListener('click', function () { selectTab(TABS[i], false); });
+    b.addEventListener('keydown', function (e) {
+      var j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[e.key];
+      if (j === undefined) return;
+      e.preventDefault();
+      selectTab(TABS[(j + TABS.length) % TABS.length], true);
+    });
+  });
+
+  Stage.mount(els.stageArea, { enterButton: els.fullscreenBtn, exitButton: els.exitFullscreenBtn });
+
+  /* ---------- print: this view, or six blank grids ---------- */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var built = false;
+  var TAB_TITLES = { of: 'Percent of a number', change: 'Percent change', discount: 'Discount', extra: 'Tax and tip' };
+
+  function viewSheet() {
+    var v = lastView || compute();
+    var box = el('div', 'pbg-sheet');
+    box.appendChild(el('h3', '', TAB_TITLES[st.tab]));
+    box.appendChild(el('p', 'pbg-meta', 'Name ______________________________   Date ____________'));
+    box.appendChild(el('p', 'pbg-eq', v.eq.line));
+    box.appendChild(el('p', 'pbg-work', v.eq.work));
+    var grids = el('div', 'pbg-grids');
+    if (drawGrids(grids, 'pbg-p', v.grid.pct, v.grid.kind)) box.appendChild(grids);
+    if (!v.tooBig) {
+      var b = svg('svg', { 'class': 'pbg-bar bar-svg', viewBox: '0 0 1000 260', role: 'img' });
+      b.appendChild(svg('title', {}, barSentence(v)));
+      drawBar(b, 'pbg-pb', v.bar);
+      box.appendChild(b);
+    }
+    return box;
+  }
+  function blankSheet() {
+    var box = el('div', 'pbg-sheet');
+    box.appendChild(el('h3', '', 'Shade the percent'));
+    box.appendChild(el('p', 'pbg-meta', 'Name ______________________________   Date ____________'));
+    box.appendChild(el('p', 'pbg-work', 'Each grid has 100 squares, so one square is 1%. Shade the percent written under each grid.'));
+    var wrap = el('div', 'pbg-blank');
+    for (var i = 0; i < 6; i++) {
+      var fig = el('figure');
+      var s = gridSvg('pbg-bl' + i, 0, 0, 'shade');
+      s.querySelector('title').textContent = 'An empty grid of 100 squares.';
+      fig.appendChild(s);
+      fig.appendChild(el('figcaption', '', (i + 1) + '.  Shade ________ %'));
+      wrap.appendChild(fig);
+    }
+    box.appendChild(wrap);
+    return box;
+  }
+  function build(mode) {
+    built = true;
+    PrintKit.renderSet(els.printArea, function () { return mode === 'blank' ? blankSheet() : viewSheet(); },
+      { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
+    return true;
+  }
+  function ready(mode) {
+    if (mode === 'blank' || (lastView && !lastView.error)) { note(els.printNote, ''); return true; }
+    note(els.printNote, 'Fix the number marked above first: there is nothing to print yet.', true);
+    return false;
+  }
+  function printSheet(mode) { if (ready(mode) && build(mode)) window.print(); }
+  els.printBtn.addEventListener('click', function () { printSheet('view'); });
+  els.printBlankBtn.addEventListener('click', function () { printSheet('blank'); });
+  els.previewBtn.addEventListener('click', function () {
+    if (ready('view') && build('view')) PrintKit.preview({ trigger: els.previewBtn, onPrint: function () { printSheet('view'); } });
+  });
+  els.previewBlankBtn.addEventListener('click', function () {
+    if (ready('blank') && build('blank')) PrintKit.preview({ trigger: els.previewBlankBtn, onPrint: function () { printSheet('blank'); } });
+  });
+  window.addEventListener('beforeprint', function () { if (!built && ready('view')) build('view'); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  update();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

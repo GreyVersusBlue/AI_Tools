@@ -1067,6 +1067,17 @@
       ],
     },
     {
+      slug: 'percent-bar-grid',
+      title: 'Percent Bar & Grid',
+      file: 'Tools/100-percent-bar-grid.html',
+      category: 'math',
+      /* The tab, the numbers in the boxes (cents and tenths of a percent)
+         and the two ticks; no student data. */
+      keys: [
+        { k: 'pbg:settings' },
+      ],
+    },
+    {
       slug: 'vocab-flashcard-generator',
       title: 'Vocabulary Flashcard & Word Wall Generator',
       file: 'Tools/040-vocab-flashcard-generator.html',
