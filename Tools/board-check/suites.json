@@ -600,6 +600,8 @@
     "Tools/source-corroboration-matrix/test/smoke-matrix.mjs",
     "Tools/civilization-comparison-chart/test/ccc-model.test.mjs",
     "Tools/civilization-comparison-chart/test/smoke-chart.mjs",
+    "Tools/function-machine/test/fm-core.test.mjs",
+    "Tools/function-machine/test/smoke-function-machine.mjs",
     "Tools/cycle-stepper/test/cy-data.test.mjs",
     "Tools/cycle-stepper/test/smoke-cycle-stepper.mjs",
     "Tools/primary-secondary-sort/test/pss-bank.test.mjs",
