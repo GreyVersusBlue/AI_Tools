@@ -185,7 +185,13 @@ try {
       words: a.querySelectorAll('.sim-sheet-words li').length,
       frames: [...a.querySelectorAll('.sim-sheet-prompt .sim-sheet-h')].map(h => h.textContent.slice(0, 20)),
       keyRows: [...a.querySelectorAll('.cy-key tbody')].map(tb => tb.rows.length),
-      heads: pic ? pic.querySelectorAll('[data-head]').length : -1,
+      /* every printed arrow's marker-end names a marker inside the printed copy (SimKit renames
+         the ids of the copy and, since AI-132, the url(#id)s that point at them) */
+      heads: pic ? [...pic.querySelectorAll('[data-edge] path')].filter(p => {
+        const m = /url\("?#([^")]+)"?\)/.exec(getComputedStyle(p).markerEnd);
+        const mk = m && document.getElementById(m[1]);
+        return !!mk && pic.contains(mk) && mk.tagName.toLowerCase() === 'marker';
+      }).length : -1,
       ink: pic ? getComputedStyle(pic.querySelector('rect')).stroke : ''
     };
   });
@@ -209,6 +215,14 @@ try {
   }));
   eq(onPaper, { area: 'block', app: 'none', ink: 'rgb(0, 0, 0)' }, 'on paper: the sheet alone, in black');
   eq(pdfPageCount(await page.pdf({ format: 'Letter' })), 2, 'Chromium prints two pages, as the preview said');
+  /* a plain Ctrl+P builds the sheet on beforeprint, with print-area.css already hiding the page:
+     the diagram must still be drawn (it printed blank until AI-132's kit fix) */
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  eq(await page.evaluate(() => {
+    const s = document.querySelector('#printArea .sim-sheet-picture svg');
+    const shapes = [...s.querySelectorAll('path, rect, text')].filter(n => !n.closest('marker'));
+    return [shapes.length > 0, shapes.filter(n => getComputedStyle(n).visibility !== 'visible').length];
+  }), [true, 0], 'Ctrl+P: the diagram on the sheet is drawn, none of it hidden');
   await page.emulateMedia({ media: 'screen' });
   for (const [cycle, nodes] of [['carbon', 7], ['rock', 5]]) {
     await page.selectOption('#preset', cycle);

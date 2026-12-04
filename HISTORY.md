@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-134 E07 (selector line code): 027 skill roles with discussion stems; Questioner and Predictor (improvement list rank 42, 2026-12-04, `CACHE_VERSION` v660, no decision numbers)
+## AI-134 E07 (selector line code): 027 skill roles with discussion stems; Questioner and Predictor (improvement list rank 42, 2026-12-04, `CACHE_VERSION` v662, no decision numbers; built as v660, moved above AI-133 and AI-132 at the merge)
 
 One commit: the pack, the page, two suites and the bookkeeping. The spec's optional stretch (stems for the six classic roles behind a button) was not built.
 
@@ -20,6 +20,60 @@ One commit: the pack, the page, two suites and the bookkeeping. The spec's optio
 - **Found, not changed.** Rotation trims role names (`state.roles.map(r => r.name.trim())`) but the card looks prompts up by the untrimmed stored name, so a role saved as "Questioner " prints with no prompts. Pre-existing; the new suite records the trim and does not depend on it.
 - **Suites.** `npm run test:nsc-role-packs-core` (pure, 196 assertions; two deliberate breaks, a pack role named like a classic one and a stem without its blank, both caught) and `npm run test:nsc-role-packs` (port 8824, 35 assertions).
 - **Not verified.** Nothing printed on paper; the role-card height was checked with `audit-print --only novel-study-circles-manager` and `check:print-clip`, not with a ruler. No language teacher or ELA teacher has read the pack.
+## AI-132 (selector line code): the simulation kit's picture copy prints on Ctrl+P and keeps its arrowheads (fix row for S01, 2026-12-04, `CACHE_VERSION` v661, no decision numbers; built as v657, moved above AI-130, AI-129, AI-131 and AI-133 at the merges)
+
+**The two bugs.** `styledClone()` in `_shared/sim-kit.js` writes each node's computed paint onto a copy of an `<svg>`
+(the observation sheet's picture, and the PNG snapshot). (1) *Found by AI-127.* `mountPrint` rebuilds the sheet on
+`beforeprint`, when print media already applies, so `print-area.css`'s `body * { visibility: hidden }` was read off
+every node of the source and written inline on the copy, where it beat `#printArea * { visibility: visible }`: a plain
+Ctrl+P (no Print button) printed the picture blank. Reproduced before the fix with print emulation and a dispatched
+`beforeprint`: 095 54 of 54 shapes hidden, 103 10 of 10, the pendulum fixture 6 of 6; 104 0 only because of its own
+`visibility: visible !important` rule; 102's sheet has no picture. (2) *Found by AI-118 (master list ML-83).* The copy
+renamed every id with its prefix but left `marker-end="url(#id)"` pointing at the old id, so arrowheads vanished; a
+marker given by a class was lost with the class.
+
+**The fix.** `visibility` is written only where a node's differs from its parent's: the print rule hides every node
+alike, so nothing is written and `#printArea`'s rule shows the copy, while a node a sim hides on purpose still differs
+and stays hidden. `marker-start`/`-mid`/`-end` are copied with the paint (not when `none`), and every `url(#id)` naming
+an id in the copy, in the `style` it carries and in the attributes `marker-*`, `fill`, `stroke`, `clip-path`, `mask`
+and `filter`, is renamed with the prefix, with any page address a computed value carried taken off (so a standalone
+snapshot finds it too). No public API changed.
+
+**Workarounds removed, both made redundant.** 104's `.ce-print-src svg * { visibility: visible !important }` (its
+Ctrl+P PDF is byte-identical with and without it now). 095's paper copy drew each arrowhead as a triangle of its own
+(`data-head`); it now uses the same `marker-end` as the screen, its marker's path inked black on paper, and its suite
+counts arrows whose `marker-end` names a marker inside the printed copy (10 on the water cycle, as before). 102's header
+comment saying the kit drops a marker-end is reworded.
+
+**Checks.** `smoke-sim-kit.mjs` (port 8803) gained two: a Ctrl+P sheet's picture has no hidden shape, and a copy's
+`marker-end` (attribute and class) and gradient `fill` name its own renamed ids while a hidden-on-purpose node stays
+hidden; both FAIL on the old `sim-kit.js` (`[true,6]`; `attr:false, byClass:false`) and pass on the new. 095's smoke
+gained the Ctrl+P check. Suites: test:sim-kit, -controls 169, -smoke 129, cycle-stepper-smoke 105, moon-phases-smoke
+92, punnett-smoke 96, cell-explorer-smoke 84. Both ways (Print button and Ctrl+P) checked for 095, 102, 103, 104 and the
+pendulum by a scratch script: 0 hidden shapes, 095's 10 markers all resolve.
+
+**Not done, and not verified.** No sheet was printed on paper. The `smoke-preview-adopters.mjs` mode for pages that
+print through `SimKit.mountPrint` (the other half of ML-83) is still not built; with the blank Ctrl+P gone it looks like
+an entry per tool plus a way to name the kit's Preview button, but that was not tried.
+## AI-133 M09 (selector line code): 024 Number Talks, 30 strings for grades 6–8 (improvement list rank 41, 2026-12-04, `CACHE_VERSION` v660, no decision numbers; built as v658, moved above AI-131's v659)
+
+**What shipped.** `Tools/number-talks-board/nt-grade68.js` (`NtGrade68 = { CATEGORIES, PROMPTS }`, a plain script loaded after `sketch.js`) holds six categories, five strings each, every string with a teaching note: `unit-rate`, `percent-change`, `compare-fractions`, `exponents-roots`, `mental-equations`, `distributive`. 024 appends them after its own nine at load, so those nine and their order are untouched (stored history and the library name categories by key). A prompt may carry `answers`, parallel to `exprs`: a non-empty string is shown under "Show answer (teacher only)", an empty one leaves that line to `computeAnswer()`, which was not changed. The answer is threaded through `pool()`, `nextPrompt()` and `setCurrent(…, answers)` into `current.answers`; one helper, `answerFor(i)`, feeds both the answer row and the printed session record's answers. Custom prompts and "My bank" carry none and behave as before.
+
+**Checked before building.** The spec's "Where things stand" held: `CATEGORIES` and `PROMPTS` inline (9 keys, l.521-618), the draw and `setCurrent` as described, `computeAnswer` taking only arithmetic and `N% of M`, saved settings validating the category against `CATEGORIES` (so it now accepts the new keys). One thing the spec did not name: the printed session record also called `computeAnswer` directly, so it got `answerFor` too.
+
+**Calls made.**
+- *A typed answer reads "expression → answer"*, not "= answer": "x + 5 = 12 = 7" would be false. The equation answers are written "x = 7" for the same reason (the spec's table has "7"); the suite holds the "x = …" text.
+- *"—" in the spec's table is an empty string*, so a ratio's given line ("6 apples cost $3") shows no answer rather than "→ —".
+- *Percent-change (c)*: the strings have no dollar sign, so the first two lines are left to the evaluator (4, 10) and the third is typed "30", not "$4 / $10 / $30".
+- *One commit*, not the spec's split after three categories: all six were done in one sitting.
+
+**Content check.** A second model (Sonnet) recomputed all 30 strings' answers and read every note: 30 OK, 0 errors. Three of its four wording suggestions were applied (the better-buy note, which said the bigger package is not automatically better on an example where it is; the discount note now says to treat 40 as a price; "crosses zero" became "the right side is negative"). Every answer was also recomputed by hand, and the suite recomputes each evaluator-read one with its own evaluator.
+
+**Tests.** `npm run test:number-talks-grade68` (port 8822, 448 checks): the data file alone (6 x 5, shapes, no entity, every answer against the suite's own table), then the page: 15 categories with the old nine first in order, five draws per new category giving its five distinct strings, each answer row's exact text, the spec's four spot checks, "All categories" drawing old and new, a custom prompt unchanged, axe. Turning `answerFor`'s typed branch off failed 26 checks. `test:number-talks` and `test:number-talks-sketch` unchanged and green.
+
+**Not verified:** paper (the session record's typed answers were not printed); a projector; a screen reader; a mathematics teacher's read of the notes.
+
+---
 
 ## AI-131 G06 part (b) (selector line code): a Fullscreen stage on 080, 022 and 027 (improvement list rank 38, 2026-12-04, `CACHE_VERSION` v659, no decision numbers)
 
