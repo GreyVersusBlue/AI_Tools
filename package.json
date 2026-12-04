@@ -243,6 +243,8 @@
     "test:fluency-sheet": "node Tools/fluency-timing-sheet/test/smoke-fluency.mjs",
     "test:source-matrix": "node Tools/source-corroboration-matrix/test/smoke-matrix.mjs",
     "test:source-matrix-model": "node Tools/source-corroboration-matrix/test/scm-model.test.mjs",
+    "test:civ-chart": "node Tools/civilization-comparison-chart/test/smoke-chart.mjs",
+    "test:civ-chart-model": "node Tools/civilization-comparison-chart/test/ccc-model.test.mjs",
     "test:school-day": "node Tools/school-calendar/test/school-day.test.mjs",
     "test:school-calendar-plan": "node Tools/school-calendar/test/plan.test.mjs",
     "test:school-calendar-bell": "node Tools/school-calendar/test/smoke-bell.mjs",

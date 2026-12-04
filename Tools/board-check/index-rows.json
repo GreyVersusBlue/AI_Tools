@@ -1668,6 +1668,28 @@
     },
     {
      "d": null,
+     "href": "Tools/096-civilization-comparison-chart.html",
+     "tool": "civilization-comparison-chart",
+     "added": "2026-12-03",
+     "tags": "social studies ancient civilizations grapes geography religion achievements politics economics social structure compare comparison chart mesopotamia sumer egypt indus valley china shang zhou greece rome maya printable landscape projector",
+     "filterTags": "printable projector social-studies",
+     "per": "96",
+     "name": "Civilization Comparison Chart",
+     "pitch": "Compare seven ancient civilizations across the six GRAPES categories: geography, religion, achievements, politics, economics and social structure. Show the filled chart, a blank one for students, or one category at a time on the projector, and print three to seven civilizations on landscape pages, blank or filled.",
+     "comment": "Seven civilizations, six letters, no rankings.",
+     "chips": [
+      "printable",
+      "projector",
+      "social-studies"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: seven civilizations, six letters, no rankings.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t046",
+     "readme": "A GRAPES chart (geography, religion, achievements, politics, economics, social structure) across seven ancient civilizations: Mesopotamia (Sumer), Egypt, the Indus Valley, Shang and Zhou China, Greece, Rome and the Maya. Its 42 cells are one sentence each at a seventh-grade level, with every date and claim checked by a second model. Three views: the filled key, a blank chart for students, and one category at a time for the projector with one civilization revealed per click. Pick three to seven civilizations and print blank or filled through the print kit with a preview: up to four fit on a landscape page, so five to seven print on two. Stores only the teacher's choices. Works offline."
+    },
+    {
+     "d": null,
      "href": "Tools/086-wiki-race.html",
      "tool": "wiki-race",
      "tags": "social studies wikipedia race game seed phrase deterministic navigation links geography history research trivia timer bulldogs",
@@ -2140,6 +2162,7 @@
   "citation-generator",
   "propaganda-analysis-worksheet-generator",
   "source-corroboration-matrix",
+  "civilization-comparison-chart",
   "socratic-seminar-prep-organizer",
   "parent-communication-templates",
   "wiki-race",

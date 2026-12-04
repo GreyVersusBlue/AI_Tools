@@ -595,7 +595,9 @@
     "Tools/fluency-timing-sheet/test/ft-core.test.mjs",
     "Tools/fluency-timing-sheet/test/smoke-fluency.mjs",
     "Tools/source-corroboration-matrix/test/scm-model.test.mjs",
-    "Tools/source-corroboration-matrix/test/smoke-matrix.mjs"
+    "Tools/source-corroboration-matrix/test/smoke-matrix.mjs",
+    "Tools/civilization-comparison-chart/test/ccc-model.test.mjs",
+    "Tools/civilization-comparison-chart/test/smoke-chart.mjs"
   ],
   "expectedFailures": []
 }

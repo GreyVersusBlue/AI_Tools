@@ -1507,6 +1507,17 @@
       ],
     },
     {
+      slug: 'civilization-comparison-chart',
+      title: 'Civilization Comparison Chart',
+      file: 'Tools/096-civilization-comparison-chart.html',
+      category: 'social-studies',
+      /* The teacher's choices only: which civilizations, which view, which
+         category and which print. The chart's content is built in. */
+      keys: [
+        { k: 'ccc:settings' },
+      ],
+    },
+    {
       slug: 'wiki-race',
       title: 'Wiki Race',
       file: 'Tools/086-wiki-race.html',
