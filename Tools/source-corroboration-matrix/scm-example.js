@@ -48,13 +48,13 @@
         creator: 'A composite of British soldiers\' statements and defense testimony (paraphrased for classroom use)',
         date: '1770',
         type: 'account (composite)',
-        note: 'Says a crowd pressed in, shouted insults, threw ice and swung clubs, and someone shouted "fire" who was not the captain. He believed his life was in danger.',
+        note: 'The soldiers say a crowd pressed in, shouted insults, threw ice and swung clubs, and someone who was not the captain shouted "fire". They believed their lives were in danger.',
         key: {
-          purpose: 'To explain why the soldiers fired and to defend himself and the others.',
-          pov: 'Has the point of view of a soldier who could be blamed for the deaths.',
+          purpose: 'To explain why the soldiers fired and to defend them against the charge of murder.',
+          pov: 'Has the point of view of the soldiers, who could be blamed for the deaths.',
           reliability: 2,
-          why: 'He was there, but he had a strong reason to make the soldiers look like they acted in self-defense.',
-          adds: 'What it felt like inside the crowd: ice, clubs, insults and confusion about who said "fire".',
+          why: 'The soldiers were there, but they had a strong reason to make it look like they acted in self-defense.',
+          adds: 'What it felt like to face the crowd: ice, clubs, insults and confusion about who said "fire".',
           agrees: 'Agrees with D and E. Disagrees with A and C.'
         }
       },

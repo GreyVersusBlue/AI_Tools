@@ -137,17 +137,17 @@
 
     // ---- it depends (4) ----
     { id: 'd01', topic: 'modern', answer: 'depends',
-      text: 'Today’s newspaper story about a protest that happened today.',
-      why: 'It turns on what you are studying. For a study of this protest, a story written as it happened is primary. Used years from now to study the past, it would be a secondary source.' },
+      text: 'A newspaper story about a protest, written the same day by a reporter who was there.',
+      why: 'It turns on your question. For what the reporter saw, it is a primary source, and it stays one years from now. For the parts the reporter only heard from others, it passes on secondhand news, so for those it is secondary.' },
     { id: 'd02', topic: 'nineteenth', answer: 'depends',
       text: 'A textbook that reprints a letter written in 1863.',
       why: 'The textbook is secondary, but the letter printed inside it is a primary source.' },
     { id: 'd03', topic: 'ancient', answer: 'depends',
       text: 'A movie made today that is set in ancient Rome.',
-      why: 'Neither, for learning about Rome: it is fiction. It is a source only for how people today imagine Rome.' },
+      why: 'For learning about Rome it is not a primary source: it was made long after, and it mixes facts with a made-up story. It is a primary source only for how people today imagine Rome.' },
     { id: 'd04', topic: 'ancient', answer: 'depends',
       text: 'A history museum’s full-size replica of a Viking ship.',
-      why: 'The replica is secondary, built later from what we know. The real ship it copies is primary.' }
+      why: 'It turns on your question. For learning about the Vikings, the replica is secondary, built long after from what we know. For learning how museums today rebuild and show the past, it is a primary source.' }
   ];
 
   function topicOk(id) { return TOPICS.some(function (t) { return t.id === id; }); }
