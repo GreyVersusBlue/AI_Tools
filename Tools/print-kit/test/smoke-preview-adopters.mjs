@@ -54,6 +54,7 @@
 //   Tools/046-blank-map-generator.html
 //   Tools/092-fluency-timing-sheet.html
 //   Tools/093-source-corroboration-matrix.html
+//   Tools/096-civilization-comparison-chart.html
 //   Tools/094-primary-secondary-sort.html
 //
 // Exits 1 on any failure.
@@ -681,6 +682,19 @@ const TOOLS = [
     ],
   },
   {
+    // 096 (AI-119): landscape Letter; up to four civilizations a page, so 3 or 4 on one page and 5 to 7 on two
+    n: '096', file: '096-civilization-comparison-chart.html', piece: '.ccc-sheet tbody tr', paper: [LETTER[1], LETTER[0]],
+    buttons: ONE,
+    store: s => s.settings ? [['ccc:settings', JSON.stringify(s.settings)]] : [],
+    states: [
+      { name: 'a first visit (all seven, blank)', settings: null, pages: [2] },
+      { name: 'four civilizations, blank', settings: { civs: ['sumer', 'egypt', 'greece', 'rome'], print: 'blank' }, pages: [1] },
+      { name: 'four civilizations, filled', settings: { civs: ['sumer', 'egypt', 'greece', 'rome'], print: 'filled' }, pages: [1] },
+      { name: 'three civilizations, filled', settings: { civs: ['indus', 'china', 'maya'], print: 'filled' }, pages: [1] },
+      { name: 'all seven, filled', settings: { civs: ['sumer', 'egypt', 'indus', 'china', 'greece', 'rome', 'maya'], print: 'filled' }, pages: [2] },
+    ],
+  },
+  {
     // 094 (AI-117): the cards (PrintKit.renderCards '4x3' and a key page) and the sort sheet (a table and the key), each built by its own Print button, a Preview button in front of each
     n: '094', file: '094-primary-secondary-sort.html', piece: '.pss-card, .pss-sheet tr', paper: LETTER, several: true,
     buttons: [
@@ -763,7 +777,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093 and 094 (PrintKit.preview)');
+console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096 and 094 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

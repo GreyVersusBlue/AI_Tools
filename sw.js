@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v643';
+const CACHE_VERSION = 'v644';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -425,6 +425,9 @@ const PRECACHE_URLS = [
   "Tools/093-source-corroboration-matrix.html",
   "Tools/source-corroboration-matrix/scm-model.js",
   "Tools/source-corroboration-matrix/scm-example.js",
+  "Tools/096-civilization-comparison-chart.html",
+  "Tools/civilization-comparison-chart/ccc-data.js",
+  "Tools/civilization-comparison-chart/ccc-model.js",
   "Tools/fluency-timing-sheet/ft-core.js",
   "Tools/fluency-timing-sheet/ft-passages.js",
   "Tools/090-packet-builder.html",
