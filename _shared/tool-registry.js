@@ -1011,6 +1011,17 @@
       ],
     },
     {
+      slug: 'pythagorean-explorer',
+      title: 'Pythagorean & Triangle Explorer',
+      file: 'Tools/098-pythagorean-explorer.html',
+      category: 'math',
+      /* The worksheet's sheet number, whether it is kept, the count and the
+         kinds. The triangle on the Explore tab is not stored. */
+      keys: [
+        { k: 'pyth:settings' },
+      ],
+    },
+    {
       slug: 'unit-conversion-chart-builder',
       title: 'Unit Conversion Reference Chart Builder',
       file: 'Tools/078-unit-conversion-chart-builder.html',

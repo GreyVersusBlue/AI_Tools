@@ -255,6 +255,8 @@
     "test:cycle-stepper-smoke": "node Tools/cycle-stepper/test/smoke-cycle-stepper.mjs",
     "test:primary-secondary-bank": "node Tools/primary-secondary-sort/test/pss-bank.test.mjs",
     "test:primary-secondary": "node Tools/primary-secondary-sort/test/smoke-sort.mjs",
+    "test:pythagorean-explorer": "node Tools/pythagorean-explorer/test/smoke-pythagorean.mjs",
+    "test:pythagorean-explorer-core": "node Tools/pythagorean-explorer/test/pt-core.test.mjs",
     "test:school-day": "node Tools/school-calendar/test/school-day.test.mjs",
     "test:school-calendar-plan": "node Tools/school-calendar/test/plan.test.mjs",
     "test:school-calendar-bell": "node Tools/school-calendar/test/smoke-bell.mjs",

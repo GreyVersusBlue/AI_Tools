@@ -1010,6 +1010,28 @@
      "readme": "Randomized word problems by operation and grade band, projected one at a time with a reveal-answer button or printed as a worksheet with a matching answer key."
     },
     {
+     "d": null,
+     "href": "Tools/098-pythagorean-explorer.html",
+     "tool": "pythagorean-explorer",
+     "added": "2026-12-03",
+     "tags": "math pythagorean theorem right triangle squares angle sum hypotenuse leg triples worksheet answer key projector printable geometry",
+     "filterTags": "projector printable math",
+     "per": "98",
+     "name": "Pythagorean &amp; Triangle Explorer",
+     "pitch": "Drag a right triangle on a grid and watch real squares on all three sides show a² + b² = c², with the three angles adding to 180°. Quick buttons for the common triples, an any-triangle mode for the angle sum, and a seeded find-the-missing-side worksheet with a key.",
+     "comment": "The squares are real. So is the 180.",
+     "chips": [
+      "projector",
+      "printable",
+      "math"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: the squares are real. So is the 180.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t041",
+     "readme": "A projector page with a right triangle on a grid: drag a corner (or use the arrow keys) and true squares on all three sides show their areas, with the readout \"9 + 16 = 25, so c = 5\" and an exact radical when c is not whole (\"√52 = 2√13 ≈ 7.2\"). An angle panel shows the three angles adding to exactly 180.0°, quick buttons jump to 3-4-5, 5-12-13, 8-15-17, 7-24-25 and 6-8-10, and \"Any triangle\" frees all three corners for the angle sum. Snapshot saves a PNG. A second tab prints a seeded find-the-missing-side worksheet (6 to 16 problems, whole-number triples or nearest tenth, legs or hypotenuse, each drawn to scale) with a key that shows the work, through the print kit with a preview. Stores only the worksheet settings. Works offline."
+    },
+    {
      "d": "1324ms",
      "href": "Tools/078-unit-conversion-chart-builder.html",
      "tool": "unit-conversion-chart-builder",
@@ -2232,6 +2254,7 @@
   "parent-contact-log",
   "staff-directory-builder",
   "word-problem-warmup-generator",
+  "pythagorean-explorer",
   "unit-conversion-chart-builder",
   "daily-editing-warmup-generator",
   "peer-feedback-checklist-generator",

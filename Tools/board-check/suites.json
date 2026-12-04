@@ -607,7 +607,9 @@
     "Tools/cycle-stepper/test/cy-data.test.mjs",
     "Tools/cycle-stepper/test/smoke-cycle-stepper.mjs",
     "Tools/primary-secondary-sort/test/pss-bank.test.mjs",
-    "Tools/primary-secondary-sort/test/smoke-sort.mjs"
+    "Tools/primary-secondary-sort/test/smoke-sort.mjs",
+    "Tools/pythagorean-explorer/test/pt-core.test.mjs",
+    "Tools/pythagorean-explorer/test/smoke-pythagorean.mjs"
   ],
   "expectedFailures": []
 }

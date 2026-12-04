@@ -58,6 +58,7 @@
 //   Tools/094-primary-secondary-sort.html
 //   Tools/097-class-jobs-chart.html
 //   Tools/099-function-machine.html
+//   Tools/098-pythagorean-explorer.html
 //   Tools/100-percent-bar-grid.html
 //
 // Exits 1 on any failure.
@@ -755,6 +756,26 @@ const TOOLS = [
     ],
   },
   {
+    // 098 (AI-121): portrait Letter; the worksheet is twelve problems to a page (13 to 16 split evenly over two),
+    // the key one page; both buttons live on the Worksheet tab
+    n: '098', file: '098-pythagorean-explorer.html', piece: '.pt-grid > li, .pt-key > li', paper: LETTER, calls: 2,
+    buttons: [
+      { preview: 'previewSheetBtn', print: 'printSheetBtn', what: ' worksheet', label: 'Preview worksheet', tab: '#tabSheet' },
+      { preview: 'previewKeyBtn', print: 'printKeyBtn', what: ' key', label: 'Preview key', tab: '#tabSheet' },
+    ],
+    wiring: [
+      /PrintKit\.preview\(\{ trigger: els\.previewSheetBtn, onPrint: function \(\) \{ printIt\('sheet'\); \} \}\)/,
+      /PrintKit\.preview\(\{ trigger: els\.previewKeyBtn, onPrint: function \(\) \{ printIt\('key'\); \} \}\)/,
+    ],
+    store: s => s.settings ? [['pyth:settings', JSON.stringify(s.settings)]] : [],
+    states: [
+      { name: 'a first visit (twelve problems)', settings: null, pages: [1, 1] },
+      { name: 'six whole-number problems', settings: { locked: true, seed: 31, count: 6, kinds: ['hyp-triple', 'leg-triple'] }, pages: [1, 1] },
+      { name: 'thirteen nearest-tenth problems', settings: { locked: true, seed: 913, count: 13, kinds: ['hyp-tenth', 'leg-tenth'] }, pages: [2, 1] },
+      { name: 'sixteen problems of every kind', settings: { locked: true, seed: 2026, count: 16, kinds: ['hyp-triple', 'leg-triple', 'hyp-tenth', 'leg-tenth'] }, pages: [2, 1] },
+    ],
+  },
+  {
     // 100 (AI-123): portrait Letter, one page either way: this view (the equation, the grids and the bar)
     // or six blank grids, each button with its own preview. The numbers come from pbg:settings.
     n: '100', file: '100-percent-bar-grid.html', piece: '.pbg-sheet figure', paper: LETTER, calls: 2,
@@ -841,7 +862,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099 and 100 (PrintKit.preview)');
+console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098 and 100 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

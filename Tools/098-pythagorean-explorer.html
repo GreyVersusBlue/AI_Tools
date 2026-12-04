@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Pythagorean &amp; Triangle Explorer</title>
+<meta name="description" content="Drag a right triangle on a grid and watch real squares on all three sides show a² + b² = c², with the three angles adding to 180°. Quick buttons for the common triples, an any-triangle mode for the angle sum, and a seeded find-the-missing-side worksheet with a key.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/098-pythagorean-explorer.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/098-pythagorean-explorer.html">
+<meta property="og:title" content="Pythagorean &amp; Triangle Explorer — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Drag a right triangle on a grid and watch real squares on all three sides show a² + b² = c², with the three angles adding to 180°. Quick buttons for the common triples, an any-triangle mode for the angle sum, and a seeded find-the-missing-side worksheet with a key.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pythagorean &amp; Triangle Explorer — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Drag a right triangle on a grid and watch real squares on all three sides show a² + b² = c², with the three angles adding to 180°. Quick buttons for the common triples, an any-triangle mode for the angle sum, and a seeded find-the-missing-side worksheet with a key.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M7 25V11l14 14zM7 11V4h-0M7 25h14' fill='none' stroke='%231f3550' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+<!-- 098 Pythagorean & Triangle Explorer (M21, AI-121, 2026-12-03).
+
+     A projector page. Explore: a right triangle on a grid with the right
+     angle at C, legs a (BC) and b (CA) and hypotenuse c (AB), the textbook's
+     naming. Drag B or A (or focus one and use the arrow keys) and the
+     hypotenuse follows; real squares of side a, b and c sit on the three
+     sides with their areas in them, the readout says "9 + 16 = 25, so c = 5",
+     and the angle panel shows the three angles adding to exactly 180.0 (the
+     two smaller rounded, the third 180 minus them: PythTri.angles). "Any
+     triangle" frees all three corners on the lattice and hides the squares.
+     Snapshot saves the drawing and its readout as a PNG through ChartSvg.
+
+     Worksheet: a seeded "find the missing side" sheet (PythTri.makeSheet;
+     the same seed, count and kinds give the same sheet), printed with its key
+     through the print kit into #printArea (a direct child of <body>,
+     print-area.css on paper, pk-paper for a white sheet in either theme),
+     portrait Letter, twelve problems to a page. Each print button has a
+     Preview button in front of it. The worksheet is kept built in #printArea
+     (at load and after every change), so Ctrl+P prints it; beforeprint
+     rebuilds it unless a button has just built a sheet.
+
+     The pure rules are pythagorean-explorer/pt-core.js. Stored: the one key
+     pyth:settings (the seed and its lock, the count and the kinds). Nothing
+     about a student; nothing typed reaches markup (every string goes in
+     through textContent or an SVG attribute). No share link. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/chart-svg.js"></script>
+<script src="pythagorean-explorer/pt-core.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1600px; margin: 0 auto; }
+  .app-header .sub { color: var(--muted); font-size: .9rem; margin: 0; max-width: 60em; }
+  .hint { color: var(--muted); font-size: .85rem; margin: .3rem 0 .6rem; }
+  label { font-size: .92rem; }
+  input[type="number"] {
+    font-family: inherit; font-size: .95rem; color: var(--ink); width: 7.5em;
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .38rem .5rem;
+  }
+  button {
+    font-family: inherit; font-size: .92rem; font-weight: 600; cursor: pointer;
+    border-radius: 6px; padding: .5rem .9rem; border: 1px solid var(--accent);
+    background: var(--accent); color: var(--accent-ink);
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); color: var(--ink); }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .status-note { font-size: .85rem; color: var(--accent-2); min-height: 1.2em; margin: .4rem 0 0; }
+  label.check { display: inline-flex; align-items: center; gap: .4rem; margin: 0 1.1rem .4rem 0; }
+  fieldset.choice { border: 0; padding: 0; margin: 0 0 .7rem; }
+  fieldset.choice legend { font-weight: 700; font-size: .92rem; padding: 0; margin-bottom: .35rem; }
+
+  /* ---- tabs ---- */
+  .tabs { display: flex; gap: .4rem; margin: 0 0 1rem; border-bottom: 2px solid var(--line); }
+  .tabs [role="tab"] {
+    background: transparent; color: var(--ink); border: 1px solid transparent; border-bottom: 0;
+    border-radius: 8px 8px 0 0; font-size: 1rem; padding: .55rem 1.2rem; margin-bottom: -2px;
+  }
+  .tabs [role="tab"]:hover { background: var(--card-2); color: var(--ink); border-color: transparent; }
+  .tabs [role="tab"][aria-selected="true"] { background: var(--card); border-color: var(--line); border-bottom: 2px solid var(--card); }
+
+  /* ---- explore ---- */
+  .explore { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 1rem; align-items: start; }
+  @media (max-width: 1000px) { .explore { grid-template-columns: minmax(0, 1fr); } }
+  .stage-card { padding: .5rem; }
+  .stage {
+    --sq-a: #1d5fa8; --sq-b: #b5531a; --sq-c: #2c7a4b;
+    display: block; width: 100%; height: min(74vh, 900px); min-height: 280px;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  [data-theme="dark"] .stage { --sq-a: #7db4ee; --sq-b: #f0a46b; --sq-c: #7fd1a2; }
+  .stage .grid line { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .stage .grid line.major { stroke: var(--line-strong); }
+  .stage .sq { stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+  .stage .sq-a { stroke: var(--sq-a); fill: url(#hatchA); }
+  .stage .sq-b { stroke: var(--sq-b); fill: url(#hatchB); }
+  .stage .sq-c { stroke: var(--sq-c); fill: url(#hatchC); }
+  .stage #hatchA line { stroke: var(--sq-a); }
+  .stage #hatchB line { stroke: var(--sq-b); }
+  .stage #hatchC line { stroke: var(--sq-c); }
+  .stage pattern rect { fill: var(--card); }
+  .stage pattern line { stroke-width: .05; opacity: .6; }
+  .stage .tri { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .stage .tri-fill { fill: var(--card); opacity: .7; }
+  .stage .mark, .stage .arc { fill: none; stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .stage text { fill: var(--ink); font-family: "Segoe UI", system-ui, Arial, sans-serif; font-weight: 700;
+    paint-order: stroke; stroke: var(--card); stroke-linejoin: round; }
+  .stage text.area { font-weight: 800; }
+  .stage text.vlabel { font-style: italic; }
+  .stage .handle { cursor: grab; }
+  .stage .handle circle.hit { fill: transparent; stroke: none; }
+  .stage .handle circle.dot { fill: var(--accent); stroke: var(--card); stroke-width: 3; vector-effect: non-scaling-stroke; }
+  .stage .handle:focus { outline: none; }
+  .stage .handle:focus-visible circle.ring, .stage .handle.dragging circle.ring { stroke: var(--accent); stroke-width: 3; fill: none; vector-effect: non-scaling-stroke; }
+  .stage .handle circle.ring { stroke: none; fill: none; }
+  .stage .handle.fixed { cursor: default; }
+  .stage .handle.fixed circle.dot { fill: var(--ink); }
+
+  .panel h2 { margin: 0 0 .5rem; font-size: 1.1rem; }
+  .readout { font-size: 1.5rem; font-weight: 700; line-height: 1.35; margin: .2rem 0 .8rem; }
+  .readout .eq { display: block; font-size: 1rem; font-weight: 600; color: var(--muted); }
+  .angles { list-style: none; padding: 0; margin: 0 0 .4rem; font-size: 1.2rem; }
+  .angles li { margin: .15rem 0; }
+  .angle-sum { font-size: 1.35rem; font-weight: 700; margin: .3rem 0 0; }
+  .legend { list-style: none; padding: 0; margin: .4rem 0 0; display: flex; gap: .3rem 1rem; flex-wrap: wrap; font-size: .9rem; }
+  .legend .sw { display: inline-block; width: 1em; height: 1em; border: 2px solid; vertical-align: -.15em; margin-right: .3em; border-radius: 2px; }
+  .legend .sw-a { border-color: var(--sq-a); } .legend .sw-b { border-color: var(--sq-b); } .legend .sw-c { border-color: var(--sq-c); }
+  .panel { --sq-a: #1d5fa8; --sq-b: #b5531a; --sq-c: #2c7a4b; }
+  [data-theme="dark"] .panel { --sq-a: #7db4ee; --sq-b: #f0a46b; --sq-c: #7fd1a2; }
+  .quick button { min-width: 5.2em; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  /* ---- worksheet on screen ---- */
+  .ws-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .4rem 1.6rem; }
+  .ws-screen { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .8rem; }
+  .ws-screen li { border: 1px solid var(--line); border-radius: 8px; padding: .5rem .7rem; background: var(--card); }
+  .ws-screen .pnum { font-weight: 700; }
+  .ws-screen svg { display: block; width: 100%; height: 9rem; color: var(--ink); }
+  .ws-screen .ask { margin: .2rem 0 0; font-size: .92rem; }
+  .ws-screen .ans { margin: .3rem 0 0; font-size: .9rem; font-weight: 600; color: var(--accent-2); }
+  .tri-pic text { font-family: Arial, Helvetica, sans-serif; fill: currentColor; }
+  .tri-pic .side { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .tri-pic .mark { fill: none; stroke: currentColor; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+  .key-list { columns: 2 22rem; margin: .4rem 0 0; padding-left: 1.6rem; }
+  .key-list li { break-inside: avoid; margin: 0 0 .3rem; }
+  .key-list .work { color: var(--muted); font-size: .9rem; }
+
+  /* ---- the printed sheets (on paper, or in the preview) ---- */
+  .pt-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .pt-sheet h3 { font-family: Georgia, "Times New Roman", serif; font-size: 16pt; margin: 0 0 3pt; }
+  .pt-sheet .pt-meta { font-size: 10pt; margin: 0 0 4pt; }
+  .pt-sheet .pt-rule { font-size: 10pt; margin: 0 0 8pt; }
+  .pt-sheet ol.pt-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6pt 10pt; }
+  .pt-sheet ol.pt-grid li { border: .7pt solid #000; border-radius: 4pt; padding: 4pt 6pt; min-height: 1.9in; break-inside: avoid; }
+  .pt-sheet .pnum { font-weight: 700; font-size: 11pt; }
+  .pt-sheet svg { display: block; width: 100%; height: 1.05in; color: #000; }
+  .pt-sheet .ask { font-size: 9pt; line-height: 1.25; margin: 2pt 0 0; }
+  .pt-sheet .line { font-size: 10pt; margin: 6pt 0 0; }
+  .pt-sheet ol.pt-key { margin: 0; padding-left: 22pt; columns: 2; column-gap: 18pt; font-size: 10.5pt; }
+  .pt-sheet ol.pt-key li { break-inside: avoid; margin: 0 0 6pt; }
+  .pt-sheet ol.pt-key .work { display: block; font-size: 9.5pt; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Pythagorean &amp; Triangle Explorer</h1>
+      <p class="sub">Drag a corner of the right triangle and watch the squares on its sides: the two smaller squares always fill the big one. The angles always add to 180°. Print a find-the-missing-side worksheet with its key on the second tab.</p>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Explorer sections">
+    <button type="button" role="tab" id="tabExplore" aria-controls="explorePanel" aria-selected="true">Explore</button>
+    <button type="button" role="tab" id="tabSheet" aria-controls="sheetPanel" aria-selected="false" tabindex="-1">Worksheet</button>
+  </div>
+
+  <section id="explorePanel" role="tabpanel" aria-labelledby="tabExplore">
+    <div class="explore">
+      <div class="card stage-card">
+        <svg class="stage" id="stage" role="group" aria-label="Right triangle on a grid. Corners B and A can be dragged, or focused and moved with the arrow keys." xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="hatchA" patternUnits="userSpaceOnUse" width=".5" height=".5" patternTransform="rotate(45)"><rect width=".5" height=".5"/><line x1="0" y1="0" x2="0" y2=".5"/></pattern>
+            <pattern id="hatchB" patternUnits="userSpaceOnUse" width=".5" height=".5" patternTransform="rotate(-45)"><rect width=".5" height=".5"/><line x1="0" y1="0" x2="0" y2=".5"/></pattern>
+            <pattern id="hatchC" patternUnits="userSpaceOnUse" width=".5" height=".5"><rect width=".5" height=".5"/><line x1="0" y1=".25" x2=".5" y2=".25"/></pattern>
+          </defs>
+          <g id="scene"></g>
+          <g id="handles"></g>
+        </svg>
+      </div>
+      <div class="card panel">
+        <h2>Squares on the sides</h2>
+        <p class="readout" id="readout"></p>
+        <ul class="legend" id="legend">
+          <li><span class="sw sw-a"></span>square on a</li>
+          <li><span class="sw sw-b"></span>square on b</li>
+          <li><span class="sw sw-c"></span>square on c</li>
+        </ul>
+        <h2 style="margin-top:1rem">Angles</h2>
+        <ul class="angles" id="angleList"></ul>
+        <p class="angle-sum" id="angleSum"></p>
+
+        <h2 style="margin-top:1rem">Quick triangles</h2>
+        <div class="btnrow quick" id="quick"></div>
+
+        <h2 style="margin-top:1rem">Options</h2>
+        <label class="check"><input type="checkbox" id="snapBox" checked> Snap to whole units</label><br>
+        <label class="check"><input type="checkbox" id="anyBox"> Any triangle</label>
+        <p class="hint" id="moveHint">Drag corner B or A. With a corner focused, the arrow keys move it one unit.</p>
+        <div class="btnrow"><button type="button" class="secondary" id="snapshotBtn">Snapshot (PNG)</button></div>
+        <p class="status-note" id="snapNote" role="status" aria-live="polite"></p>
+        <p class="visually-hidden" id="live" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="sheetPanel" role="tabpanel" aria-labelledby="tabSheet" hidden>
+    <div class="card">
+      <h2>Find the missing side</h2>
+      <div class="ws-controls">
+        <div>
+          <label for="countInput">Problems (6 to 16)</label><br>
+          <input type="number" id="countInput" min="6" max="16" step="1">
+        </div>
+        <div>
+          <label for="seedInput">Sheet number (the seed)</label><br>
+          <input type="number" id="seedInput" min="1" max="999999" step="1">
+          <label class="check" style="margin-left:.6rem"><input type="checkbox" id="lockBox"> Keep this sheet number</label>
+        </div>
+      </div>
+      <fieldset class="choice" id="kindPick">
+        <legend>Kinds of problem</legend>
+        <div id="kindBoxes"></div>
+      </fieldset>
+      <div class="btnrow">
+        <button type="button" id="generateBtn">Generate</button>
+        <button type="button" class="secondary" id="previewSheetBtn">Preview worksheet</button>
+        <button type="button" class="secondary" id="printSheetBtn">Print worksheet</button>
+        <button type="button" class="secondary" id="previewKeyBtn">Preview key</button>
+        <button type="button" class="secondary" id="printKeyBtn">Print key</button>
+      </div>
+      <p class="status-note" id="sheetNote" aria-live="polite"></p>
+      <p class="hint">The same sheet number, count and kinds always give the same sheet, so a make-up copy matches. Tick "Keep this sheet number" to keep it after a reload.</p>
+    </div>
+    <div class="card">
+      <h2 id="sheetTitle">Worksheet</h2>
+      <ol class="ws-screen" id="sheetScreen"></ol>
+    </div>
+    <div class="card">
+      <details id="keyDetails">
+        <summary><strong>Answer key</strong></summary>
+        <ol class="key-list" id="keyScreen"></ol>
+      </details>
+    </div>
+  </section>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var P = PythTri;
+  var KEY = 'pyth:settings';
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var els = {};
+  ['tabExplore', 'tabSheet', 'explorePanel', 'sheetPanel', 'stage', 'scene', 'handles', 'readout', 'legend',
+   'angleList', 'angleSum', 'quick', 'snapBox', 'anyBox', 'moveHint', 'snapshotBtn', 'snapNote', 'live',
+   'countInput', 'seedInput', 'lockBox', 'kindBoxes', 'generateBtn', 'previewSheetBtn', 'printSheetBtn',
+   'previewKeyBtn', 'printKeyBtn', 'sheetNote', 'sheetTitle', 'sheetScreen', 'keyScreen', 'printArea'
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function sv(tag, attrs, text) {
+    var n = document.createElementNS(SVGNS, tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function r3(x) { return Math.round(x * 1000) / 1000; }
+
+  /* ---------- tabs ---------- */
+  var TABS = [[els.tabExplore, els.explorePanel], [els.tabSheet, els.sheetPanel]];
+  function showTab(i, focus) {
+    TABS.forEach(function (t, j) {
+      t[0].setAttribute('aria-selected', String(i === j));
+      t[0].tabIndex = i === j ? 0 : -1;
+      t[1].hidden = i !== j;
+    });
+    if (focus) TABS[i][0].focus();
+  }
+  TABS.forEach(function (t, i) {
+    t[0].addEventListener('click', function () { showTab(i, false); });
+    t[0].addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); showTab((i + 1) % 2, true); }
+    });
+  });
+
+  /* ========== Explore ========== */
+  var right = { a: 3, b: 4 };
+  var any = { A: [2, 7], B: [9, 2], C: [2, 2] };
+  var mode = 'right';
+  var dragging = null;
+  var view = null;   // the fitted box in math units: { x0, x1, y0, y1 }
+
+  function snapping() { return els.snapBox.checked; }
+  function corners() {
+    if (mode === 'right') return { A: [0, right.b], B: [right.a, 0], C: [0, 0] };
+    return { A: any.A, B: any.B, C: any.C };
+  }
+  function dist(p, q) { return Math.sqrt((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1])); }
+  function add(p, v, k) { return [p[0] + v[0] * k, p[1] + v[1] * k]; }
+
+  /* The squares on the three sides, outward from the triangle. */
+  function squares() {
+    var a = right.a, b = right.b;
+    return {
+      a: [[0, 0], [a, 0], [a, -a], [0, -a]],
+      b: [[0, 0], [0, b], [-b, b], [-b, 0]],
+      c: [[0, b], [a, 0], [a + b, a], [b, a + b]]
+    };
+  }
+
+  var ANY_BOX = { x0: -1, x1: 17, y0: -1, y1: 13 };
+  var ANY_LIM = { x: [0, 16], y: [0, 12] };
+  function fit() {
+    if (mode === 'any') { view = { x0: ANY_BOX.x0, x1: ANY_BOX.x1, y0: ANY_BOX.y0, y1: ANY_BOX.y1 }; return; }
+    var pts = [], sq = squares();
+    ['a', 'b', 'c'].forEach(function (k) { pts = pts.concat(sq[k]); });
+    var xs = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return p[1]; });
+    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    var span = Math.max(x1 - x0, y1 - y0, 12), m = Math.max(1, span * 0.05);
+    var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = Math.max(x1 - x0, 12) / 2 + m, h = Math.max(y1 - y0, 12) / 2 + m;
+    view = { x0: cx - w, x1: cx + w, y0: cy - h, y1: cy + h };
+  }
+  function span() { return Math.max(view.x1 - view.x0, view.y1 - view.y0); }
+  /* math y is up; the SVG's y is down */
+  function X(p) { return r3(p[0]); }
+  function Y(p) { return r3(-p[1]); }
+  function pts(list) { return list.map(function (p) { return X(p) + ',' + Y(p); }).join(' '); }
+
+  function drawGrid(g) {
+    var grid = sv('g', { class: 'grid' });
+    var step = span() > 40 ? 2 : 1;
+    for (var x = Math.ceil(view.x0 / step) * step; x <= view.x1; x += step) {
+      grid.appendChild(sv('line', { x1: x, y1: r3(-view.y1), x2: x, y2: r3(-view.y0), class: x === 0 ? 'major' : '' }));
+    }
+    for (var y = Math.ceil(view.y0 / step) * step; y <= view.y1; y += step) {
+      grid.appendChild(sv('line', { x1: r3(view.x0), y1: -y, x2: r3(view.x1), y2: -y, class: y === 0 ? 'major' : '' }));
+    }
+    g.appendChild(grid);
+  }
+
+  function centroid(list) {
+    var x = 0, y = 0;
+    list.forEach(function (p) { x += p[0]; y += p[1]; });
+    return [x / list.length, y / list.length];
+  }
+
+  function label(g, p, lines, size, cls) {
+    var t = sv('text', { x: X(p), y: Y(p), 'text-anchor': 'middle', 'font-size': r3(size), 'stroke-width': r3(size * 0.18), class: cls || '' });
+    lines.forEach(function (s, i) {
+      var ts = sv('tspan', { x: X(p), dy: i === 0 ? r3(-(lines.length - 1) * size * 0.55 + size * 0.35) : r3(size * 1.1) }, s);
+      t.appendChild(ts);
+    });
+    g.appendChild(t);
+  }
+
+  /* The angle arc at corner p between the rays to q and r, its value beside it. */
+  function arc(g, p, q, r, deg, size) {
+    var lq = dist(p, q), lr = dist(p, r);
+    var u = [(q[0] - p[0]) / lq, (q[1] - p[1]) / lq], v = [(r[0] - p[0]) / lr, (r[1] - p[1]) / lr];
+    var rad = Math.max(span() * 0.025, Math.min(lq, lr) * 0.22);
+    var bis = [u[0] + v[0], u[1] + v[1]], bl = Math.sqrt(bis[0] * bis[0] + bis[1] * bis[1]) || 1;
+    bis = [bis[0] / bl, bis[1] / bl];
+    if (Math.abs(deg - 90) < 0.05) {
+      var s = rad * 0.75, m1 = add(p, u, s), m2 = add(add(p, u, s), v, s), m3 = add(p, v, s);
+      g.appendChild(sv('polyline', { class: 'mark', points: pts([m1, m2, m3]) }));
+    } else {
+      var s1 = add(p, u, rad), s2 = add(p, v, rad);
+      var cross = u[0] * v[1] - u[1] * v[0];
+      // in SVG's flipped y, a counter-clockwise turn in math is clockwise on screen
+      g.appendChild(sv('path', { class: 'arc', d: 'M' + X(s1) + ' ' + Y(s1) + ' A' + r3(rad) + ' ' + r3(rad) + ' 0 0 ' + (cross > 0 ? 0 : 1) + ' ' + X(s2) + ' ' + Y(s2) }));
+    }
+    return bis;
+  }
+
+  function render() {
+    if (!dragging) fit();
+    els.stage.setAttribute('viewBox', [r3(view.x0), r3(-view.y1), r3(view.x1 - view.x0), r3(view.y1 - view.y0)].join(' '));
+    var g = els.scene;
+    g.textContent = '';
+    drawGrid(g);
+    var c = corners(), size = span() / 30;
+    var ang = P.angles(c.A, c.B, c.C);
+
+    if (mode === 'right') {
+      var sq = squares(), ro = P.readout(right.a, right.b);
+      var hyp = ro.c;
+      var lines = {
+        a: ['a = ' + P.num(right.a), 'a² = ' + ro.a2],
+        b: ['b = ' + P.num(right.b), 'b² = ' + ro.b2],
+        c: [(hyp.exact ? 'c = ' : 'c ≈ ') + P.num(hyp.root), 'c² = ' + ro.c2]
+      };
+      var sides = { a: right.a, b: right.b, c: dist(c.A, c.B) };
+      ['a', 'b', 'c'].forEach(function (k) {
+        g.appendChild(sv('polygon', { class: 'sq sq-' + k, points: pts(sq[k]) }));
+      });
+      ['a', 'b', 'c'].forEach(function (k) {
+        var fs = Math.min(size * 1.15, sides[k] * 0.2);
+        label(g, centroid(sq[k]), lines[k], fs, 'area');
+      });
+    }
+    g.appendChild(sv('polygon', { class: 'tri-fill', points: pts([c.A, c.B, c.C]) }));
+    g.appendChild(sv('polygon', { class: 'tri', points: pts([c.A, c.B, c.C]) }));
+    /* Each corner's letter and angle sit outside the triangle on the far
+       side of the corner, which on a right triangle is the open gap
+       between two squares. */
+    var bis = ang ? [arc(g, c.A, c.B, c.C, ang[0], size), arc(g, c.B, c.C, c.A, ang[1], size), arc(g, c.C, c.A, c.B, ang[2], size)] : null;
+    var mid = centroid([c.A, c.B, c.C]);
+    ['A', 'B', 'C'].forEach(function (k, i) {
+      var p = c[k], out;
+      if (bis) out = [-bis[i][0], -bis[i][1]];
+      else { var d = dist(p, mid) || 1; out = [(p[0] - mid[0]) / d, (p[1] - mid[1]) / d]; }
+      var lines = bis ? [k, ang[i].toFixed(1) + '°'] : [k];
+      label(g, add(p, out, size * 2.3), lines, size * 1.05, 'vlabel');
+    });
+    drawHandles(c, size);
+    panel(c, ang);
+  }
+
+  /* ---------- handles: persistent nodes, so a drag keeps its pointer capture ---------- */
+  var handles = {};
+  ['A', 'B', 'C'].forEach(function (k) {
+    var h = sv('g', { class: 'handle', tabindex: '0', role: 'slider', 'data-corner': k });
+    h.appendChild(sv('circle', { class: 'hit' }));
+    h.appendChild(sv('circle', { class: 'ring' }));
+    h.appendChild(sv('circle', { class: 'dot' }));
+    els.handles.appendChild(h);
+    handles[k] = h;
+    h.addEventListener('pointerdown', function (e) { startDrag(k, e); });
+    h.addEventListener('keydown', function (e) { keyMove(k, e); });
+  });
+
+  function drawHandles(c, size) {
+    ['A', 'B', 'C'].forEach(function (k) {
+      var h = handles[k], p = c[k], movable = mode === 'any' || k !== 'C';
+      h.querySelector('.hit').setAttribute('r', r3(size * 1.3));
+      h.querySelector('.ring').setAttribute('r', r3(size * 0.9));
+      h.querySelector('.dot').setAttribute('r', r3(size * 0.5));
+      ['hit', 'ring', 'dot'].forEach(function (cl) { var n = h.querySelector('.' + cl); n.setAttribute('cx', X(p)); n.setAttribute('cy', Y(p)); });
+      h.classList.toggle('fixed', !movable);
+      if (movable) {
+        h.setAttribute('tabindex', '0');
+        h.setAttribute('role', 'slider');
+        if (mode === 'right') {
+          var leg = k === 'B' ? 'a' : 'b', val = right[leg];
+          h.setAttribute('aria-label', 'Corner ' + k + ': leg ' + leg);
+          h.setAttribute('aria-valuemin', String(P.LEG.min));
+          h.setAttribute('aria-valuemax', String(P.LEG.max));
+          h.setAttribute('aria-valuenow', String(val));
+          h.setAttribute('aria-valuetext', leg + ' = ' + P.num(val) + ', c ' + (P.hypotenuse(right.a, right.b).exact ? '= ' : '≈ ') + P.num(P.hypotenuse(right.a, right.b).root));
+          h.setAttribute('aria-orientation', k === 'B' ? 'horizontal' : 'vertical');
+        } else {
+          h.setAttribute('aria-label', 'Corner ' + k);
+          h.setAttribute('aria-valuemin', String(ANY_LIM.x[0]));
+          h.setAttribute('aria-valuemax', String(ANY_LIM.x[1]));
+          h.setAttribute('aria-valuenow', String(p[0]));
+          h.setAttribute('aria-valuetext', k + ' at (' + P.num(p[0]) + ', ' + P.num(p[1]) + ')');
+          h.removeAttribute('aria-orientation');
+        }
+      } else {
+        h.removeAttribute('tabindex');
+        h.removeAttribute('role');
+        ['aria-label', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext', 'aria-orientation'].forEach(function (a) { h.removeAttribute(a); });
+        h.setAttribute('aria-hidden', 'true');
+      }
+      if (movable) h.removeAttribute('aria-hidden');
+    });
+  }
+
+  function panel(c, ang) {
+    els.readout.textContent = '';
+    if (mode === 'right') {
+      var ro = P.readout(right.a, right.b);
+      var head = ro.line.split(': ');
+      els.readout.appendChild(el('span', 'eq', head[0]));
+      els.readout.appendChild(document.createTextNode(head.slice(1).join(': ')));
+    } else {
+      els.readout.appendChild(el('span', 'eq', 'Any triangle: the squares are hidden.'));
+      els.readout.appendChild(document.createTextNode('AB = ' + P.fmt1(dist(c.A, c.B)) + ', BC = ' + P.fmt1(dist(c.B, c.C)) + ', CA = ' + P.fmt1(dist(c.C, c.A))));
+    }
+    els.legend.hidden = mode !== 'right';
+    els.angleList.textContent = '';
+    if (ang) {
+      ['A', 'B', 'C'].forEach(function (k, i) { els.angleList.appendChild(el('li', '', '∠' + k + ' = ' + ang[i].toFixed(1) + '°')); });
+      els.angleSum.textContent = P.angleSum(ang).replace(/(\d)( \+| =|$)/g, '$1°$2');
+    } else {
+      els.angleSum.textContent = '';
+    }
+  }
+
+  function summary() {
+    var c = corners(), ang = P.angles(c.A, c.B, c.C);
+    var s = mode === 'right' ? P.readout(right.a, right.b).line + '.' : 'A (' + c.A.join(', ') + '), B (' + c.B.join(', ') + '), C (' + c.C.join(', ') + ').';
+    return s + (ang ? ' Angles ' + P.angleSum(ang) + '.' : '');
+  }
+  function announce() { els.live.textContent = summary(); }
+
+  /* ---------- moving a corner ---------- */
+  function toMath(e) {
+    var pt = els.stage.createSVGPoint();
+    pt.x = e.clientX; pt.y = e.clientY;
+    var m = els.stage.getScreenCTM();
+    if (!m) return null;
+    var q = pt.matrixTransform(m.inverse());
+    return [q.x, -q.y];
+  }
+  function stepOf() { return snapping() ? 1 : 0.1; }
+  function snapTo(v) { var s = stepOf(); return Math.round(Math.round(v / s) * s * 10) / 10; }
+
+  /* Put corner k at p (math units), within the rules; false if nothing changed. */
+  function place(k, p) {
+    if (mode === 'right') {
+      if (k === 'C') return false;
+      var leg = k === 'B' ? 'a' : 'b';
+      var v = P.clampLeg(k === 'B' ? p[0] : p[1], snapping());
+      if (v === right[leg]) return false;
+      right[leg] = v;
+      return true;
+    }
+    var q = [Math.max(ANY_LIM.x[0], Math.min(ANY_LIM.x[1], snapTo(p[0]))), Math.max(ANY_LIM.y[0], Math.min(ANY_LIM.y[1], snapTo(p[1])))];
+    if (q[0] === any[k][0] && q[1] === any[k][1]) return false;
+    var trial = { A: any.A, B: any.B, C: any.C };
+    trial[k] = q;
+    if (!P.angles(trial.A, trial.B, trial.C)) return false;   // a flat triangle is refused
+    any[k] = q;
+    return true;
+  }
+
+  function startDrag(k, e) {
+    if (mode === 'right' && k === 'C') return;
+    e.preventDefault();
+    dragging = k;
+    handles[k].classList.add('dragging');
+    try { handles[k].setPointerCapture(e.pointerId); } catch (err) { /* synthetic events have no capture */ }
+    handles[k].focus();
+  }
+  els.stage.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    var p = toMath(e);
+    if (p && place(dragging, p)) render();
+  });
+  function endDrag() {
+    if (!dragging) return;
+    handles[dragging].classList.remove('dragging');
+    dragging = null;
+    render();
+    announce();
+  }
+  els.stage.addEventListener('pointerup', endDrag);
+  els.stage.addEventListener('pointercancel', endDrag);
+
+  function keyMove(k, e) {
+    var step = snapping() ? 1 : (e.shiftKey ? 0.1 : 1);
+    var d = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    var c = corners(), p = c[k];
+    if (mode === 'right') {
+      // a slider either way: right and up grow the leg
+      var grow = d[0] + d[1];
+      var leg = k === 'B' ? 'a' : 'b';
+      var v = Math.round((right[leg] + grow * step) * 10) / 10;
+      p = k === 'B' ? [v, 0] : [0, v];
+    } else {
+      p = [Math.round((p[0] + d[0] * step) * 10) / 10, Math.round((p[1] + d[1] * step) * 10) / 10];
+    }
+    if (place(k, p)) render();
+  }
+
+  /* ---------- quick triangles and options ---------- */
+  [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [6, 8, 10]].forEach(function (t) {
+    var b = el('button', 'secondary', t.join('-'));
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Show the ' + t.join(', ') + ' right triangle');
+    b.addEventListener('click', function () {
+      if (mode !== 'right') { els.anyBox.checked = false; setMode('right'); }
+      right.a = t[0]; right.b = t[1];
+      render(); announce();
+    });
+    els.quick.appendChild(b);
+  });
+
+  els.snapBox.addEventListener('change', function () {
+    if (snapping()) {
+      right.a = P.clampLeg(right.a, true); right.b = P.clampLeg(right.b, true);
+      var keep = { A: any.A, B: any.B, C: any.C };
+      ['A', 'B', 'C'].forEach(function (k) { any[k] = [Math.round(any[k][0]), Math.round(any[k][1])]; });
+      if (!P.angles(any.A, any.B, any.C)) any = keep;
+    }
+    hint(); render(); announce();
+  });
+  function setMode(m) {
+    mode = m;
+    hint();
+  }
+  els.anyBox.addEventListener('change', function () { setMode(els.anyBox.checked ? 'any' : 'right'); render(); announce(); });
+  function hint() {
+    var keys = snapping() ? 'the arrow keys move it one unit.' : 'the arrow keys move it one unit, Shift with an arrow one tenth.';
+    els.moveHint.textContent = (mode === 'right' ? 'Drag corner B or A. With a corner focused, ' : 'Drag any corner. With a corner focused, ') + keys;
+    els.stage.setAttribute('aria-label', mode === 'right'
+      ? 'Right triangle on a grid with squares on its sides. Corners B and A can be dragged, or focused and moved with the arrow keys.'
+      : 'Any triangle on a grid. All three corners can be dragged, or focused and moved with the arrow keys.');
+  }
+
+  /* ---------- snapshot: the drawing and its readout, as a PNG on white ---------- */
+  var SNAP_CSS = [
+    '.grid line{stroke:#d9dde3;stroke-width:1px}.grid line.major{stroke:#9aa3ae}',
+    '.sq{stroke-width:2.5px}.sq-a{stroke:#1d5fa8;fill:url(#hatchA)}.sq-b{stroke:#b5531a;fill:url(#hatchB)}.sq-c{stroke:#2c7a4b;fill:url(#hatchC)}',
+    '#hatchA line{stroke:#1d5fa8}#hatchB line{stroke:#b5531a}#hatchC line{stroke:#2c7a4b}pattern rect{fill:#fff}pattern line{stroke-width:.05;opacity:.6}',
+    '.tri{fill:none;stroke:#1f2430;stroke-width:3.5px;stroke-linejoin:round}.tri-fill{fill:#fff;opacity:.7}.mark,.arc{fill:none;stroke:#1f2430;stroke-width:2px}',
+    'text{fill:#1f2430;font-family:Arial,Helvetica,sans-serif;font-weight:700;paint-order:stroke;stroke:#fff;stroke-linejoin:round}text.vlabel{font-style:italic}',
+    '.handle .dot{fill:#1f2430}.handle .hit,.handle .ring{display:none}'
+  ].join('');
+  function snapshotSvg() {
+    var vb = els.stage.getAttribute('viewBox').split(' ').map(Number);
+    var W = 1200, H = Math.round(W * vb[3] / vb[2]), foot = 90;
+    var clone = els.stage.cloneNode(true);
+    clone.removeAttribute('class'); clone.removeAttribute('role'); clone.removeAttribute('aria-label');
+    clone.querySelectorAll('[tabindex]').forEach(function (n) { n.removeAttribute('tabindex'); });
+    var vector = '';
+    // non-scaling strokes do not survive a rasterizer everywhere; widths are in px of the 1200-wide image
+    var unit = vb[2] / W;
+    vector = SNAP_CSS.replace(/(\d+(?:\.\d+)?)px/g, function (m, n) { return r3(Number(n) * unit) + ''; });
+    var style = sv('style', null, vector);
+    clone.insertBefore(style, clone.firstChild);
+    var outer = sv('svg', { xmlns: SVGNS, width: W, height: H + foot, viewBox: '0 0 ' + W + ' ' + (H + foot) });
+    outer.appendChild(sv('rect', { width: W, height: H + foot, fill: '#fff' }));
+    clone.setAttribute('width', W); clone.setAttribute('height', H); clone.setAttribute('x', 0); clone.setAttribute('y', 0);
+    outer.appendChild(clone);
+    var c = corners(), ang = P.angles(c.A, c.B, c.C);
+    var line1 = mode === 'right' ? P.readout(right.a, right.b).line : 'Any triangle';
+    var line2 = ang ? 'Angles: ' + P.angleSum(ang) : '';
+    outer.appendChild(sv('text', { x: 24, y: H + 36, 'font-family': 'Arial, Helvetica, sans-serif', 'font-size': 26, 'font-weight': 700, fill: '#1f2430' }, line1));
+    outer.appendChild(sv('text', { x: 24, y: H + 72, 'font-family': 'Arial, Helvetica, sans-serif', 'font-size': 22, fill: '#1f2430' }, line2));
+    return { svg: new XMLSerializer().serializeToString(outer), w: W, h: H + foot };
+  }
+  els.snapshotBtn.addEventListener('click', function () {
+    var s = snapshotSvg();
+    var name = mode === 'right' ? 'pythagorean-' + P.num(right.a) + '-' + P.num(right.b) : 'triangle-angles';
+    ChartSvg.toPngBlob(s.svg, s.w, s.h, function (blob) {
+      ChartSvg.downloadBlob(blob, name + '.png');
+      els.snapNote.textContent = 'Saved ' + name + '.png.';
+    }, function () { els.snapNote.textContent = 'Could not make the picture in this browser.'; });
+  });
+
+  /* ========== Worksheet ========== */
+  var st;
+  try { st = P.normalizeSettings(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { st = P.normalizeSettings(null); }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { els.sheetNote.textContent = 'Could not save your choices: this browser\'s storage may be full or blocked.'; }
+  }
+  function newSeed() { return 1 + Math.floor(Math.random() * 999999); }
+  if (!st.locked) st.seed = newSeed();
+
+  var kindBoxes = {};
+  P.KINDS.forEach(function (k) {
+    var lab = el('label', 'check');
+    var cb = el('input'); cb.type = 'checkbox'; cb.id = 'kind-' + k; cb.value = k;
+    cb.addEventListener('change', function () {
+      var next = P.KINDS.filter(function (x) { return kindBoxes[x].checked; });
+      if (!next.length) { cb.checked = true; els.sheetNote.textContent = 'Keep at least one kind of problem.'; return; }
+      st.kinds = next; save(); build();
+    });
+    kindBoxes[k] = cb;
+    lab.appendChild(cb); lab.appendChild(document.createTextNode(P.KIND_LABEL[k]));
+    els.kindBoxes.appendChild(lab);
+  });
+
+  function syncControls() {
+    els.countInput.value = st.count;
+    els.seedInput.value = st.seed;
+    els.lockBox.checked = st.locked;
+    P.KINDS.forEach(function (k) { kindBoxes[k].checked = st.kinds.indexOf(k) !== -1; });
+  }
+
+  var sheet = null;
+  function build() {
+    sheet = P.makeSheet({ seed: st.seed, count: st.count, kinds: st.kinds });
+    st.seed = sheet.seed; st.count = sheet.count; st.kinds = sheet.kinds;
+    syncControls();
+    drawScreen();
+    // keep what Ctrl+P prints current: the worksheet, until a button builds a sheet
+    if (typeof buildPrint === 'function' && els.printArea) { buildPrint('sheet'); built = false; }
+  }
+
+  function sideText(p, k) {
+    var v = p.sides[k];
+    return k + ' = ' + (v === null ? '?' : P.num(v) + ' ' + p.unit);
+  }
+
+  /* A right triangle with true proportions, right angle bottom left:
+     a along the bottom, b up the left side, c the slope. */
+  function triPic(p, W, H) {
+    var pad = { l: 78, r: 12, t: 12, b: 26 };
+    var a = p.shape.a, b = p.shape.b;
+    var k = Math.min((W - pad.l - pad.r) / a, (H - pad.t - pad.b) / b);
+    var w = a * k, h = b * k, x0 = pad.l + (W - pad.l - pad.r - w) / 2, y0 = H - pad.b;
+    var svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'tri-pic', role: 'img',
+      'aria-label': 'Right triangle: leg ' + sideText(p, 'a') + ', leg ' + sideText(p, 'b') + ', hypotenuse ' + sideText(p, 'c') });
+    var C = [x0, y0], B = [x0 + w, y0], A = [x0, y0 - h];
+    svg.appendChild(sv('polygon', { class: 'side', points: [A, B, C].map(function (q) { return r3(q[0]) + ',' + r3(q[1]); }).join(' ') }));
+    var m = Math.min(10, w * 0.3, h * 0.3);
+    svg.appendChild(sv('polyline', { class: 'mark', points: [[x0 + m, y0], [x0 + m, y0 - m], [x0, y0 - m]].map(function (q) { return r3(q[0]) + ',' + r3(q[1]); }).join(' ') }));
+    var fs = 14;
+    svg.appendChild(sv('text', { x: r3(x0 + w / 2), y: r3(y0 + 18), 'text-anchor': 'middle', 'font-size': fs, 'font-weight': p.unknown === 'a' ? 700 : 400 }, sideText(p, 'a')));
+    svg.appendChild(sv('text', { x: r3(x0 - 6), y: r3(y0 - h / 2 + 5), 'text-anchor': 'end', 'font-size': fs, 'font-weight': p.unknown === 'b' ? 700 : 400 }, sideText(p, 'b')));
+    // the hypotenuse's label sits off its midpoint, away from the right angle
+    var mx = x0 + w / 2, my = y0 - h / 2, len = Math.sqrt(w * w + h * h) || 1;
+    var nx = h / len, ny = -w / len, ct = sideText(p, 'c');
+    var cx = Math.min(mx + nx * 14, W - 2 - ct.length * fs * 0.56);
+    svg.appendChild(sv('text', { x: r3(cx), y: r3(Math.max(fs, my + ny * 14 + 5)), 'text-anchor': 'start', 'font-size': fs, 'font-weight': p.unknown === 'c' ? 700 : 400 }, ct));
+    return svg;
+  }
+
+  function answerText(p) {
+    return p.unknown + (p.exact ? ' = ' : ' ≈ ') + (p.exact ? P.num(p.answer) : p.answer.toFixed(1)) + ' ' + p.unit;
+  }
+
+  function drawScreen() {
+    els.sheetTitle.textContent = 'Worksheet: sheet ' + sheet.seed + ', ' + sheet.count + ' problems';
+    els.sheetScreen.textContent = '';
+    els.keyScreen.textContent = '';
+    sheet.problems.forEach(function (p, i) {
+      var li = el('li');
+      li.appendChild(el('span', 'pnum', (i + 1) + '.'));
+      li.appendChild(triPic(p, 220, 150));
+      li.appendChild(el('p', 'ask', P.ask(p)));
+      els.sheetScreen.appendChild(li);
+      var k = el('li');
+      k.appendChild(el('strong', '', answerText(p)));
+      k.appendChild(document.createTextNode(' '));
+      k.appendChild(el('span', 'work', p.work));
+      els.keyScreen.appendChild(k);
+    });
+  }
+
+  els.countInput.addEventListener('change', function () { st.count = P.normalizeOpts({ count: els.countInput.value }).count; save(); build(); });
+  els.seedInput.addEventListener('change', function () { st.seed = P.normalizeOpts({ seed: els.seedInput.value }).seed; save(); build(); });
+  els.lockBox.addEventListener('change', function () { st.locked = els.lockBox.checked; save(); });
+  els.generateBtn.addEventListener('click', function () {
+    if (!st.locked) st.seed = newSeed();
+    save(); build();
+    els.sheetNote.textContent = 'Sheet ' + st.seed + ': ' + st.count + ' problems.' + (st.locked ? ' (Kept sheet number, so the same sheet.)' : '');
+  });
+
+  /* ---------- the printed worksheet and key ---------- */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var built = false;
+
+  function sheetPage(range, n, of) {
+    var box = el('div', 'pt-sheet');
+    box.appendChild(el('h3', '', 'Find the missing side' + (of > 1 ? ' (page ' + n + ' of ' + of + ')' : '')));
+    box.appendChild(el('p', 'pt-meta', 'Name ______________________________   Date ____________   Sheet ' + sheet.seed));
+    box.appendChild(el('p', 'pt-rule', 'Use a² + b² = c². The legs are a and b; c is the hypotenuse, across from the right angle. The pictures are drawn to scale.'));
+    var ol = el('ol', 'pt-grid');
+    for (var i = range[0]; i < range[1]; i++) {
+      var p = sheet.problems[i], li = el('li');
+      li.appendChild(el('span', 'pnum', (i + 1) + '.'));
+      li.appendChild(triPic(p, 220, 140));
+      li.appendChild(el('p', 'ask', P.ask(p)));
+      li.appendChild(el('p', 'line', p.unknown + ' = ______________'));
+      ol.appendChild(li);
+    }
+    box.appendChild(ol);
+    return box;
+  }
+  function keyPage() {
+    var box = el('div', 'pt-sheet');
+    box.appendChild(el('h3', '', 'Find the missing side: key'));
+    box.appendChild(el('p', 'pt-meta', 'Sheet ' + sheet.seed + ', ' + sheet.count + ' problems. Answers that are not whole are rounded to the nearest tenth.'));
+    var ol = el('ol', 'pt-key');
+    sheet.problems.forEach(function (p) {
+      var li = el('li');
+      li.appendChild(el('strong', '', answerText(p)));
+      li.appendChild(el('span', 'work', p.work));
+      ol.appendChild(li);
+    });
+    box.appendChild(ol);
+    return box;
+  }
+
+  function buildPrint(what) {
+    built = true;
+    if (!sheet) build();
+    if (what === 'key') {
+      PrintKit.renderSet(els.printArea, function () { return keyPage(); },
+        { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
+    } else {
+      var pages = P.pages(sheet.problems.length);
+      PrintKit.renderSet(els.printArea, function (s) { return sheetPage(pages[s.n - 1], s.n, pages.length); },
+        { mode: 'blank', count: pages.length, sheet: 'page', header: false, footer: false });
+    }
+    return true;
+  }
+  function printIt(what) { if (buildPrint(what)) window.print(); }
+  els.printSheetBtn.addEventListener('click', function () { printIt('sheet'); });
+  els.printKeyBtn.addEventListener('click', function () { printIt('key'); });
+  els.previewSheetBtn.addEventListener('click', function () {
+    if (buildPrint('sheet')) PrintKit.preview({ trigger: els.previewSheetBtn, onPrint: function () { printIt('sheet'); } });
+  });
+  els.previewKeyBtn.addEventListener('click', function () {
+    if (buildPrint('key')) PrintKit.preview({ trigger: els.previewKeyBtn, onPrint: function () { printIt('key'); } });
+  });
+  window.addEventListener('beforeprint', function () { if (!built) buildPrint('sheet'); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  syncControls();
+  build();
+  hint();
+  render();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>
