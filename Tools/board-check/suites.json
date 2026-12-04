@@ -604,6 +604,8 @@
     "Tools/function-machine/test/smoke-function-machine.mjs",
     "Tools/cycle-stepper/test/cy-data.test.mjs",
     "Tools/cycle-stepper/test/smoke-cycle-stepper.mjs",
+    "Tools/moon-phases/test/mp-model.test.mjs",
+    "Tools/moon-phases/test/smoke-moon-phases.mjs",
     "Tools/primary-secondary-sort/test/pss-bank.test.mjs",
     "Tools/primary-secondary-sort/test/smoke-sort.mjs",
     "Tools/pythagorean-explorer/test/pt-core.test.mjs",

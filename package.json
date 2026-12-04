@@ -251,6 +251,8 @@
     "test:function-machine-core": "node Tools/function-machine/test/fm-core.test.mjs",
     "test:cycle-stepper": "node Tools/cycle-stepper/test/cy-data.test.mjs",
     "test:cycle-stepper-smoke": "node Tools/cycle-stepper/test/smoke-cycle-stepper.mjs",
+    "test:moon-phases": "node Tools/moon-phases/test/mp-model.test.mjs",
+    "test:moon-phases-smoke": "node Tools/moon-phases/test/smoke-moon-phases.mjs",
     "test:primary-secondary-bank": "node Tools/primary-secondary-sort/test/pss-bank.test.mjs",
     "test:primary-secondary": "node Tools/primary-secondary-sort/test/smoke-sort.mjs",
     "test:pythagorean-explorer": "node Tools/pythagorean-explorer/test/smoke-pythagorean.mjs",
