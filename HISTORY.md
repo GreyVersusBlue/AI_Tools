@@ -9,7 +9,29 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-138 S18 (selector line code): new tool 106, Chemical Equation Balancer, on the simulation kit (improvement list rank 41, 2026-12-04, `CACHE_VERSION` v666, no decision numbers)
+## AI-141 G15 (selector line code): 005 "Rotate seats" that keeps the rules (improvement list row 48, 2026-12-04, `CACHE_VERSION` v666, no decision numbers)
+
+**What shipped.** A "Rotate seats" button right after Auto-assign. `rotateSeats()` in the page refuses with no students, no
+desks, or nobody seated and no history; otherwise it pushes one undo step, records the chart on the floor as "Before rotation"
+when the section has no history entry dated today (`needsBeforeRotation()`), and reseats through `rotate()`, which is
+`solve()` with `ROTATE_PREFS` (`noRepeatSeat: 3`, `newNeighbours: 2`) over the section's own preferences for that call and
+`keep: 'locked'` forced. Both helpers are new exports of `Tools/seating-chart/seating-solve.mjs`; the solver's scoring and
+`golden.json` are untouched, nothing new is stored on a section, and no registry change was needed. `recordHistory()` and
+`rotateSeats()` share one `addHistoryEntry()`. On a phone the button folds behind More (`.tb-fold`), so the Path 14 P1 swipe
+check is unchanged. Suites: `npm run test:seating-rotate-logic` (pure, 46 checks; dropping the override or the forced keep
+fails it) and `npm run test:seating-rotate` (port 8829: 20 students, a recorded unit, two keep-apart pairs, one pin; one
+Ctrl+Z takes back the record and the chart; a second rotation the same day records nothing), both also in `test:seating`.
+
+**Found.** The spec's "Where things stand" held: room geometry was already built (Path 14 P4), so its BACKLOG line is marked
+done; there was no rotate action. The Why? panel's line for the pinned student reads "sits where they have sat before; every
+other desk broke a harder rule or was taken", which is `explain()`'s existing wording for a pin and was left as it is.
+
+**Not built:** the spec's optional "move everyone one seat along" mode. **Not verified:** a real class; how often a full room
+(no spare desks) still leaves repeats, which the solver can then only minimise.
+
+---
+
+## AI-138 S18 (selector line code): new tool 106, Chemical Equation Balancer, on the simulation kit (improvement list rank 41, 2026-12-04, `CACHE_VERSION` v667, no decision numbers; built as v666, moved above AI-141 at the merge)
 
 **What it is.** `Tools/106-chemical-equation-balancer.html` with `Tools/equation-balancer/eb-model.js` (`EquationModel`, pure: `parseFormula` reads `Ca(OH)2` as `{ Ca: 1, O: 2, H: 2 }`, a capital and at most one lower-case letter that must be one of the 118 symbols, one level of brackets with a multiplier, and answers `{ error, pos }` on bad input, never throwing; `parseEquation` reads `+` and `->` (or `→`, `=>`, `=`), a leading number as a coefficient, at most 6 substances, 4 on a side and 6 elements, and refuses an element found on one side only; `atomCounts`, `isBalanced`, `offElements`; `balance()` by Gaussian elimination in exact fractions on the element-by-substance matrix, null for no positive solution or for more than one way; the 16 starters). One 900 by 600 SVG: "REACTANTS (left side)" and "PRODUCTS (right side)", the equation with real subscripts and the coefficients in the accent colour (one font size for the whole line, measured with `getComputedTextLength` so the five-substance limestone line fits), each substance's molecules as lettered atom circles (H dotted, C a double ring, N dashed, O a thick ring, so colour is never the only signal), a row per element with the atoms on each side and a beam that tips toward the side with more and lies level when they match ("✓ balanced" or "off by n"), an overall "✓ Balanced" or "Not balanced yet", and the banner "Atoms are never created or destroyed in a reaction, so the total mass stays the same." Side column: a stepper per substance (1 to 12; Up, Down, Home and End added on the page, since the kit's stepper is two buttons; a button that turns disabled hands focus to its partner), Type your own, the readouts (status naming each element that is short and on which side, total atoms, atoms by element, the hint), "Hint: show which element is off" and Reset. Toolbar: the starter select (two presets, "Already balanced: acid and base" and "Try it: methane", then the 16), Reset coefficients, Show a balanced answer (a hint in the readouts; the steppers do not move), Predict (the spec's three), Snapshot, Share, Fullscreen, Preview pages, Print worksheet. Nothing is stored. Not added to 087's `FRAME_TOOLS` (the Operator: G11 reruns later).
 

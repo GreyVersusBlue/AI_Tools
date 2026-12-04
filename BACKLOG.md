@@ -9505,10 +9505,14 @@ link and have the whole period paced for them.
   near the door", "needs a partner who can read the board", vision/hearing
   seating, height ordering, and a scored auto-assign that satisfies as many
   soft constraints as possible and *explains* which ones it had to break.
-- **Real room geometry.** Doors, windows, the teacher desk, lab benches,
+- **Done (Path 14 P4) — Real room geometry.** (Doors, windows, the teacher desk, benches, a projector and
+  obstacles are room marks in `Tools/seating-chart/seating-room.mjs`; the text below is the original request.)
+  Doors, windows, the teacher desk, lab benches,
   a projector wall, immovable obstacles — enough that the printed chart is a
-  map of the room rather than a grid of boxes. The Schedule Visualizer already
-  has a full tile-based floor editor; some of that machinery is reusable (P7).
+  map of the room rather than a grid of boxes.
+- **Done (AI-141, v666) — Rotate seats that keeps the rules.** One toolbar button after Auto-assign records today's
+  chart as "Before rotation" (once a day) and reseats everyone with no-repeat-seat and new-neighbours turned up for that
+  call only; pinned seats and Must rules hold. Left (optional, not built): a "move everyone one seat along" mode.
 - **Done (2026-08-10) — Sub-friendly export** — chart plus notes plus "these
   students should not / should sit together" as a single printable page.
   Currently one section at a time (see Status for why); not yet wired into
