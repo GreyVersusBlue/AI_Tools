@@ -387,6 +387,7 @@
     "Tools/blank-map-generator/test/dropped.test.mjs",
     "Tools/blank-map-generator/test/smoke-dropped.mjs",
     "Tools/blank-map-generator/test/live-base.test.mjs",
+    "Tools/blank-map-generator/test/label-sets.test.mjs",
     "Tools/blank-map-generator/test/smoke-live-parity.mjs",
     "Tools/blank-map-generator/test/smoke-live-viewer.mjs",
     "Tools/blank-map-generator/test/smoke-live-keys.mjs",

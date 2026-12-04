@@ -1,6 +1,6 @@
 // geo-project-parity.test.mjs — _shared/geo-project.js against 046's own geometry as
 // it was before Path 20 P1 moved it (_legacy-geo.mjs, frozen). Both are fed the real
-// four GeoJSON files under all nine presets and must give identical answers:
+// four GeoJSON files under all eleven presets and must give identical answers:
 //   - every recorded path operation (moveTo/lineTo/closePath, in order, to the last
 //     digit) for the whole layer stroked and filled and for every feature on its own;
 //   - drawableRings for every ring of every feature, stroke and fill;
