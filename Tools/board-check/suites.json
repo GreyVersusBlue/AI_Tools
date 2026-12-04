@@ -590,7 +590,9 @@
     "Tools/sim-kit/test/sim-kit.test.mjs",
     "Tools/sim-kit/test/smoke-controls.mjs",
     "Tools/fluency-timing-sheet/test/ft-core.test.mjs",
-    "Tools/fluency-timing-sheet/test/smoke-fluency.mjs"
+    "Tools/fluency-timing-sheet/test/smoke-fluency.mjs",
+    "Tools/source-corroboration-matrix/test/scm-model.test.mjs",
+    "Tools/source-corroboration-matrix/test/smoke-matrix.mjs"
   ],
   "expectedFailures": []
 }

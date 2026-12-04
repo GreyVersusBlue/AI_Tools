@@ -239,6 +239,8 @@
     "test:anonymizer-pdf": "node Tools/student-anonymizer/test/sda-pdf.test.mjs",
     "test:fluency-core": "node Tools/fluency-timing-sheet/test/ft-core.test.mjs",
     "test:fluency-sheet": "node Tools/fluency-timing-sheet/test/smoke-fluency.mjs",
+    "test:source-matrix": "node Tools/source-corroboration-matrix/test/smoke-matrix.mjs",
+    "test:source-matrix-model": "node Tools/source-corroboration-matrix/test/scm-model.test.mjs",
     "test:school-day": "node Tools/school-calendar/test/school-day.test.mjs",
     "test:school-calendar-plan": "node Tools/school-calendar/test/plan.test.mjs",
     "test:school-calendar-bell": "node Tools/school-calendar/test/smoke-bell.mjs",

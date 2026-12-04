@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Source Corroboration Matrix</title>
+<meta name="description" content="Print a landscape grid with a row for each of up to six sources and columns for who made it, its purpose, its point of view, how reliable it is, what it adds and which sources it agrees with. Print it blank or with the sources filled in, at three levels, with a worked Boston Massacre example and its teacher key.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/093-source-corroboration-matrix.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/093-source-corroboration-matrix.html">
+<meta property="og:title" content="Source Corroboration Matrix — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Print a landscape grid with a row for each of up to six sources and columns for who made it, its purpose, its point of view, how reliable it is, what it adds and which sources it agrees with. Print it blank or with the sources filled in, at three levels, with a worked Boston Massacre example and its teacher key.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Source Corroboration Matrix — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Print a landscape grid with a row for each of up to six sources and columns for who made it, its purpose, its point of view, how reliable it is, what it adds and which sources it agrees with. Print it blank or with the sources filled in, at three levels, with a worked Boston Massacre example and its teacher key.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M5 7h22v18H5zM5 13h22M5 19h22M12 7v18M20 7v18' fill='none' stroke='%231f3550' stroke-width='2'/%3E%3C/svg%3E">
+<!-- 093 Source Corroboration Matrix (H22, AI-116, 2026-12-03).
+
+     A grid, one row per source (A to F, up to six), with fixed columns: who
+     made it and when, purpose, point of view, reliability on four boxes, what
+     it adds, and which sources it agrees or disagrees with. The model (the
+     columns, the level wording, what each print fills in) is
+     Tools/source-corroboration-matrix/scm-model.js; the worked example and its
+     teacher key are scm-example.js. This page wires them to the screen and to
+     paper.
+
+     It is the many-source grid. 028's corroboration mode compares exactly two
+     sources with its own closing questions; this page does not repeat those.
+
+     Named matrices, like 083's worksheets: scm:list, scm:current and a
+     scm:data:<name> per matrix. Nothing about a student is stored: a matrix is
+     sources and settings, and the sheets are filled in on paper.
+
+     Every string a teacher typed (or a share link carried) reaches the page
+     through textContent; there is no markup sink in this file.
+
+     Prints go through the kit into #printArea (a direct child of <body>,
+     print-area.css alone on paper, `pk-paper` for a white sheet in either
+     theme), landscape Letter. Each Print button has a Preview button in front
+     of it; Ctrl+P presses neither, so the matrix is built on beforeprint unless
+     a button has just built a sheet. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/levels.js"></script>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="source-corroboration-matrix/scm-model.js"></script>
+<script src="source-corroboration-matrix/scm-example.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; }
+  .app-header .sub { color: var(--muted); font-size: .9rem; margin: 0; max-width: 52em; }
+  label { display: block; font-weight: 600; font-size: .84rem; margin-bottom: .3rem; }
+  .hint { color: var(--muted); font-size: .8rem; margin: -.1rem 0 .6rem; }
+  select, input[type="text"], textarea {
+    width: 100%; font-family: inherit; font-size: .92rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .42rem .55rem;
+  }
+  textarea { resize: vertical; min-height: 3.2rem; }
+  button {
+    font-family: inherit; font-size: .88rem; font-weight: 600; cursor: pointer;
+    border-radius: 6px; padding: .5rem .9rem; border: 1px solid var(--accent);
+    background: var(--accent); color: var(--accent-ink);
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); color: var(--ink); }
+  button.danger { background: var(--card); color: var(--err); border-color: var(--err); }
+  button.danger:hover { background: var(--err-bg); color: var(--err); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .toprow { display: flex; flex-wrap: wrap; gap: .8rem; align-items: flex-end; }
+  .toprow .grow { flex: 1 1 13rem; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .two { display: grid; grid-template-columns: 2fr 1fr; gap: .8rem; margin-bottom: .7rem; }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+  .status-note { font-size: .85rem; color: var(--accent-2); min-height: 1.2em; margin: .5rem 0 0; }
+  .status-note.error { color: var(--err); }
+
+  .src { border: 1px solid var(--line); border-radius: 8px; padding: .7rem .9rem .8rem; margin: 0 0 .7rem; }
+  .src legend { font-weight: 700; padding: 0 .3rem; }
+  .src-grid { display: grid; grid-template-columns: 2fr 2fr 1fr 1fr; gap: .5rem .7rem; }
+  .src-grid .wide { grid-column: 1 / -1; }
+  @media (max-width: 760px) { .src-grid { grid-template-columns: 1fr 1fr; } }
+  .src .keyflag { font-size: .8rem; color: var(--muted); margin: .4rem 0 0; }
+  .src-foot { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-top: .5rem; }
+  fieldset.choice { border: 0; padding: 0; margin: 0 0 .7rem; }
+  fieldset.choice legend { font-weight: 600; font-size: .84rem; padding: 0; margin-bottom: .3rem; }
+  label.radio { display: inline-flex; align-items: center; gap: .35rem; font-weight: 400; margin-right: 1.2rem; }
+  .printgrid { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem 1.2rem; }
+  @media (max-width: 760px) { .printgrid { grid-template-columns: 1fr; } }
+
+  table.keytable { border-collapse: collapse; width: 100%; font-size: .86rem; }
+  table.keytable th, table.keytable td { border: 1px solid var(--line); padding: .35rem .5rem; vertical-align: top; text-align: left; }
+  table.keytable th { background: var(--card-2); }
+
+  /* ---- the printed sheets (on paper, or in the preview) ---- */
+  .scm-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .scm-sheet h3 { font-family: Georgia, "Times New Roman", serif; font-size: 15pt; margin: 0 0 2pt; }
+  .scm-sheet .scm-meta { font-size: 9.5pt; margin: 0 0 3pt; }
+  .scm-sheet .scm-dir { font-size: 9pt; margin: 0 0 3pt; }
+  .scm-sheet .scm-intro { font-size: 9pt; font-style: italic; margin: 0 0 5pt; }
+  .scm-sheet table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  .scm-sheet th, .scm-sheet td { border: .8pt solid #000; padding: 3pt 4pt; vertical-align: top; text-align: left; }
+  .scm-sheet th { font-size: 8.5pt; background: #eee; }
+  .scm-sheet th .scm-starter { display: block; font-weight: 400; font-style: italic; font-size: 7.5pt; margin-top: 2pt; }
+  .scm-sheet td { font-size: 8pt; height: .82in; }
+  .scm-sheet td.scm-letter { font-size: 13pt; font-weight: 700; text-align: center; vertical-align: middle; }
+  .scm-sheet td.scm-src { font-size: 8.5pt; font-weight: 700; }
+  .scm-sheet tr { break-inside: avoid; }
+  .scm-boxes { display: flex; gap: 4pt; align-items: flex-end; }
+  .scm-box { display: inline-flex; flex-direction: column; align-items: center; font-size: 7pt; }
+  .scm-box span.b { width: 13pt; height: 13pt; border: 1pt solid #000; display: block; text-align: center; font-size: 10pt; line-height: 13pt; font-weight: 700; }
+  .scm-ends { display: flex; justify-content: space-between; font-size: 6.5pt; width: 74pt; margin-top: 1pt; }
+  .scm-why { margin-top: 3pt; }
+  .scm-closing { margin-top: 6pt; font-size: 9pt; break-inside: avoid; }
+  .scm-closing p { margin: 0 0 2pt; }
+  .scm-closing .scm-line { border-bottom: .8pt solid #000; min-height: 14pt; margin-bottom: 4pt; }
+  .scm-keynote { font-size: 8.5pt; margin: 5pt 0 0; }
+  .colA { width: 3.5%; } .colS { width: 15%; } .colM { width: 13%; } .colP { width: 14%; }
+  .colV { width: 14%; } .colR { width: 13%; } .colD { width: 15%; } .colG { width: 12.5%; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Source Corroboration Matrix</h1>
+      <p class="sub">List up to six sources on one question and print a landscape grid where students judge each one: who made it, why, from what point of view, how far to trust it, what it adds and which other sources back it up.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toprow">
+      <div class="grow">
+        <label for="projName">Matrix name</label>
+        <input type="text" id="projName">
+      </div>
+      <div class="grow">
+        <label for="projSwitch">Saved matrices</label>
+        <select id="projSwitch"></select>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="newBtn">New matrix</button>
+        <button type="button" class="secondary" id="exampleBtn">Load the Boston Massacre example</button>
+        <button type="button" class="secondary" id="shareBtn">Share matrix…</button>
+        <button type="button" class="danger" id="delBtn">Delete</button>
+      </div>
+    </div>
+    <p class="status-note" id="note" aria-live="polite"></p>
+  </div>
+
+  <div class="card">
+    <h2>Question and level</h2>
+    <div class="two">
+      <div>
+        <label for="titleInput">Question or title printed at the top</label>
+        <input type="text" id="titleInput" placeholder="Why did the Boston Massacre have two stories?">
+      </div>
+      <div>
+        <label for="levelSelect">Level</label>
+        <select id="levelSelect"></select>
+      </div>
+    </div>
+    <label for="introInput">Background for students (optional, printed under the title on the filled-in sheet)</label>
+    <textarea id="introInput" rows="2"></textarea>
+    <p class="hint" id="levelHint"></p>
+  </div>
+
+  <div class="card">
+    <h2>Sources <span class="hint" id="countHint"></span></h2>
+    <p class="hint">The title, type, maker and date print on the filled-in sheet. Your notes stay on this screen.</p>
+    <div id="srcList"></div>
+    <button type="button" class="secondary" id="addBtn">Add a source</button>
+  </div>
+
+  <div class="card">
+    <h2>Print</h2>
+    <fieldset class="choice">
+      <legend>Student sheet</legend>
+      <label class="radio"><input type="radio" name="prefill" id="fillSources" value="sources"> Fill in the sources, leave the judgments empty</label>
+      <label class="radio"><input type="radio" name="prefill" id="fillBlank" value="blank"> Blank grid, six empty rows</label>
+    </fieldset>
+    <div class="printgrid">
+      <div class="btnrow">
+        <button type="button" class="secondary" id="previewSheetBtn">Preview student sheet</button>
+        <button type="button" id="printSheetBtn">Print student sheet</button>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="previewKeyBtn">Preview teacher key</button>
+        <button type="button" class="secondary" id="printKeyBtn">Print teacher key</button>
+      </div>
+    </div>
+    <p class="hint" id="keyHint"></p>
+  </div>
+
+  <div class="card" id="keyCard" hidden>
+    <h2>Teacher key: sample judgments</h2>
+    <p class="hint">Sample answers, not the only answers. Accept a different judgment a student backs with evidence from the sources.</p>
+    <div id="keyWrap"></div>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LIST_KEY = 'scm:list';
+  var DATA_PREFIX = 'scm:data:';
+  var CURRENT_KEY = 'scm:current';
+  var SHARE_PARAM = 'matrix';
+  var LEVEL_LABEL = Levels.labels();
+  var M = ScmModel;
+  var FIELDS = [
+    { f: 'title', label: 'Title', ph: 'e.g. a letter, a cartoon, a speech' },
+    { f: 'creator', label: 'Made by', ph: 'Who made it' },
+    { f: 'date', label: 'Date', ph: 'Year or date' },
+    { f: 'type', label: 'Type', ph: 'letter, photo, map…' }
+  ];
+
+  var els = {};
+  ['projName', 'projSwitch', 'newBtn', 'exampleBtn', 'shareBtn', 'delBtn', 'note', 'titleInput', 'levelSelect',
+   'introInput', 'levelHint', 'countHint', 'srcList', 'addBtn', 'fillSources', 'fillBlank', 'previewSheetBtn',
+   'printSheetBtn', 'previewKeyBtn', 'printKeyBtn', 'keyHint', 'keyCard', 'keyWrap', 'printArea'
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  /* ---------- storage: named matrices ---------- */
+  var doc = null;
+  function listNames() { try { var a = JSON.parse(localStorage.getItem(LIST_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function loadDoc(name) {
+    try { var raw = localStorage.getItem(DATA_PREFIX + name); return raw ? M.normalize(JSON.parse(raw), name) : null; } catch (e) { return null; }
+  }
+  function saveDoc() {
+    try {
+      localStorage.setItem(DATA_PREFIX + doc.name, JSON.stringify(doc));
+      var names = listNames();
+      if (names.indexOf(doc.name) === -1) { names.push(doc.name); localStorage.setItem(LIST_KEY, JSON.stringify(names)); }
+      localStorage.setItem(CURRENT_KEY, doc.name);
+    } catch (e) { setNote('Could not save: this browser\'s storage may be full.', true); }
+  }
+  function deleteDoc(name) {
+    try {
+      localStorage.removeItem(DATA_PREFIX + name);
+      localStorage.setItem(LIST_KEY, JSON.stringify(listNames().filter(function (n) { return n !== name; })));
+    } catch (e) { /* nothing to undo */ }
+  }
+  function uniqueName(base) {
+    var names = listNames();
+    if (names.indexOf(base) === -1) return base;
+    var i = 2;
+    while (names.indexOf(base + ' (' + i + ')') !== -1) i++;
+    return base + ' (' + i + ')';
+  }
+  function setNote(text, isError) {
+    els.note.textContent = text || '';
+    els.note.className = 'status-note' + (isError ? ' error' : '');
+  }
+
+  /* ---------- the screen ---------- */
+  Levels.LEVELS.forEach(function (l) { els.levelSelect.appendChild(new Option(l.label, l.id)); });
+
+  function refreshSwitch() {
+    var names = listNames();
+    if (names.indexOf(doc.name) === -1) names.push(doc.name);
+    els.projSwitch.textContent = '';
+    names.forEach(function (n) { var o = new Option(n, n); o.selected = n === doc.name; els.projSwitch.appendChild(o); });
+  }
+
+  function levelHint() {
+    var lv = doc.level;
+    var t = M.LEVEL_TEXT[lv].directions;
+    if (lv === 'academic') t += ' Academic prints a sentence starter under each heading.';
+    else if (lv === 'gt') t += ' Honors GT adds two closing questions under the grid.';
+    else t += ' Honors prints the plain grid.';
+    els.levelHint.textContent = 'Directions on the sheet: ' + t;
+  }
+
+  function renderSources() {
+    els.srcList.textContent = '';
+    doc.rows.forEach(function (row, i) {
+      var fs = el('fieldset', 'src');
+      fs.appendChild(el('legend', '', 'Source ' + M.letter(i)));
+      var grid = el('div', 'src-grid');
+      FIELDS.forEach(function (F) {
+        var wrap = el('div');
+        var id = 'src' + i + '-' + F.f;
+        var lab = el('label', '', F.label); lab.htmlFor = id;
+        var inp = el('input'); inp.type = 'text'; inp.id = id; inp.value = row[F.f]; inp.placeholder = F.ph;
+        inp.addEventListener('change', function () { row[F.f] = inp.value.trim(); saveDoc(); renderKey(); });
+        wrap.appendChild(lab); wrap.appendChild(inp); grid.appendChild(wrap);
+      });
+      var nw = el('div', 'wide');
+      var nid = 'src' + i + '-note';
+      var nl = el('label', '', 'Your notes (not printed)'); nl.htmlFor = nid;
+      var ta = el('textarea'); ta.id = nid; ta.rows = 2; ta.value = row.note;
+      ta.addEventListener('change', function () { row.note = ta.value.trim(); saveDoc(); });
+      nw.appendChild(nl); nw.appendChild(ta); grid.appendChild(nw);
+      fs.appendChild(grid);
+      var foot = el('div', 'src-foot');
+      foot.appendChild(el('p', 'keyflag', row.key ? 'This source has a sample judgment in the teacher key.' : ''));
+      var rm = el('button', 'danger', 'Remove source ' + M.letter(i)); rm.type = 'button';
+      rm.addEventListener('click', function () {
+        if ((row.title || row.creator || row.note) && !window.confirm('Remove source ' + M.letter(i) + '? The letters after it move up.')) return;
+        doc.rows.splice(i, 1); saveDoc(); refreshAll();
+      });
+      foot.appendChild(rm);
+      fs.appendChild(foot);
+      els.srcList.appendChild(fs);
+    });
+    var n = doc.rows.length;
+    els.countHint.textContent = '(' + n + ' of ' + M.MAX_ROWS + ')';
+    els.addBtn.disabled = n >= M.MAX_ROWS;
+  }
+
+  function renderKey() {
+    var has = M.hasKey(doc);
+    els.keyCard.hidden = !has;
+    els.previewKeyBtn.disabled = els.printKeyBtn.disabled = !has;
+    els.keyHint.textContent = has ? 'The teacher key prints the same grid with the sample judgments filled in.'
+      : 'A teacher key comes with the Boston Massacre example; a matrix you build has none.';
+    els.keyWrap.textContent = '';
+    if (!has) return;
+    var t = el('table', 'keytable');
+    var hr = el('tr');
+    ['', 'Source', 'Purpose', 'Point of view', 'Reliability', 'Adds', 'Agrees or disagrees'].forEach(function (h) {
+      var th = el('th', '', h); th.scope = 'col'; hr.appendChild(th);
+    });
+    var thead = el('thead'); thead.appendChild(hr); t.appendChild(thead);
+    var tb = el('tbody');
+    M.printRows(doc, 'key').forEach(function (r) {
+      var tr = el('tr');
+      var lt = el('th', '', r.letter); lt.scope = 'row'; tr.appendChild(lt);
+      tr.appendChild(el('td', '', r.source));
+      tr.appendChild(el('td', '', r.purpose));
+      tr.appendChild(el('td', '', r.pov));
+      tr.appendChild(el('td', '', r.reliability ? r.reliability + ' of 4. ' + r.why : ''));
+      tr.appendChild(el('td', '', r.adds));
+      tr.appendChild(el('td', '', r.agrees));
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    els.keyWrap.appendChild(t);
+  }
+
+  function refreshAll() {
+    els.projName.value = doc.name;
+    els.titleInput.value = doc.title;
+    els.introInput.value = doc.intro;
+    els.levelSelect.value = doc.level;
+    els.fillSources.checked = doc.prefill === 'sources';
+    els.fillBlank.checked = doc.prefill === 'blank';
+    refreshSwitch();
+    levelHint();
+    renderSources();
+    renderKey();
+  }
+
+  els.titleInput.addEventListener('change', function () { doc.title = els.titleInput.value.trim(); saveDoc(); });
+  els.introInput.addEventListener('change', function () { doc.intro = els.introInput.value.trim(); saveDoc(); });
+  els.levelSelect.addEventListener('change', function () { doc.level = els.levelSelect.value; saveDoc(); levelHint(); });
+  [els.fillSources, els.fillBlank].forEach(function (r) {
+    r.addEventListener('change', function () { if (r.checked) { doc.prefill = r.value; saveDoc(); } });
+  });
+  els.addBtn.addEventListener('click', function () {
+    if (doc.rows.length >= M.MAX_ROWS) return;
+    doc.rows.push(M.normalize({ rows: [{}] }).rows[0]);
+    saveDoc(); renderSources();
+    var inp = document.getElementById('src' + (doc.rows.length - 1) + '-title');
+    if (inp) inp.focus();
+  });
+
+  els.projSwitch.addEventListener('change', function () {
+    var d = loadDoc(els.projSwitch.value);
+    if (!d) return;
+    doc = d; saveDoc(); setNote(''); refreshAll();
+  });
+  els.newBtn.addEventListener('click', function () {
+    var name = window.prompt('Name this matrix:', uniqueName('New matrix'));
+    if (!name || !name.trim()) return;
+    doc = M.blankDoc(uniqueName(name.trim())); saveDoc(); refreshAll();
+  });
+  /* The example is always added as a new matrix beside what is here; it never
+     replaces a matrix the teacher built. */
+  els.exampleBtn.addEventListener('click', function () {
+    var ex = ScmExample.doc();
+    doc = M.normalize(ex, uniqueName(ex.name)); saveDoc(); refreshAll();
+    setNote('Loaded the example as "' + doc.name + '". Nothing already saved here was changed.');
+  });
+  els.projName.addEventListener('change', function () {
+    var n = els.projName.value.trim();
+    if (!n || n === doc.name) { els.projName.value = doc.name; return; }
+    if (listNames().indexOf(n) > -1) { setNote('A matrix with that name already exists.', true); els.projName.value = doc.name; return; }
+    deleteDoc(doc.name); doc.name = n; saveDoc(); refreshSwitch();
+  });
+  els.delBtn.addEventListener('click', function () {
+    if (!window.confirm('Delete "' + doc.name + '"? This cannot be undone.')) return;
+    deleteDoc(doc.name);
+    var names = listNames();
+    doc = (names.length && loadDoc(names[0])) || M.blankDoc('New matrix');
+    saveDoc(); refreshAll();
+  });
+
+  /* ---------- the printed sheets ---------- */
+  PrintKit.setPage({ paper: 'letter', orientation: 'landscape', margin: '0.4in' });
+  var COLS = ['colS', 'colM', 'colP', 'colV', 'colR', 'colD', 'colG'];
+  var built = false;
+
+  function boxes(chosen) {
+    var wrap = el('div');
+    var row = el('div', 'scm-boxes');
+    for (var n = 1; n <= 4; n++) {
+      var b = el('span', 'scm-box');
+      var sq = el('span', 'b', chosen === n ? '✓' : '');
+      b.appendChild(sq); b.appendChild(el('span', '', String(n)));
+      row.appendChild(b);
+    }
+    wrap.appendChild(row);
+    var ends = el('div', 'scm-ends');
+    ends.appendChild(el('span', '', 'Low')); ends.appendChild(el('span', '', 'High'));
+    wrap.appendChild(ends);
+    return wrap;
+  }
+
+  /* mode: 'sources' | 'blank' | 'key' */
+  function sheet(mode) {
+    var lv = doc.level, text = M.LEVEL_TEXT[lv];
+    var box = el('div', 'scm-sheet');
+    var title = doc.title || 'Source corroboration matrix';
+    box.appendChild(el('h3', '', title + (mode === 'key' ? ' (teacher key)' : '')));
+    box.appendChild(el('p', 'scm-meta', mode === 'key'
+      ? 'Sample judgments. Accept a different judgment a student backs with evidence. Level: ' + LEVEL_LABEL[lv]
+      : 'Name ______________________________   Date ____________   Level: ' + LEVEL_LABEL[lv]));
+    if (mode !== 'key') box.appendChild(el('p', 'scm-dir', text.directions));
+    if (mode !== 'blank' && doc.intro) box.appendChild(el('p', 'scm-intro', doc.intro));
+    var t = el('table');
+    var cg = el('colgroup');
+    cg.appendChild(el('col', 'colA'));
+    COLS.forEach(function (c) { cg.appendChild(el('col', c)); });
+    t.appendChild(cg);
+    var hr = el('tr');
+    var th0 = el('th', '', ''); th0.scope = 'col'; th0.setAttribute('aria-label', 'Letter'); hr.appendChild(th0);
+    M.COLUMNS.forEach(function (c) {
+      var th = el('th', '', c.head); th.scope = 'col';
+      if (lv === 'academic' && c.starter && mode !== 'key') th.appendChild(el('span', 'scm-starter', c.starter));
+      hr.appendChild(th);
+    });
+    var thead = el('thead'); thead.appendChild(hr); t.appendChild(thead);
+    var tb = el('tbody');
+    M.printRows(doc, mode).forEach(function (r) {
+      var tr = el('tr');
+      tr.appendChild(el('td', 'scm-letter', r.letter));
+      tr.appendChild(el('td', 'scm-src', r.source));
+      tr.appendChild(el('td', '', r.made));
+      tr.appendChild(el('td', '', r.purpose));
+      tr.appendChild(el('td', '', r.pov));
+      var rel = el('td'); rel.appendChild(boxes(r.reliability));
+      if (r.why) rel.appendChild(el('div', 'scm-why', r.why));
+      tr.appendChild(rel);
+      tr.appendChild(el('td', '', r.adds));
+      tr.appendChild(el('td', '', r.agrees));
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    box.appendChild(t);
+    if (lv === 'gt' && mode !== 'key') {
+      var cl = el('div', 'scm-closing');
+      text.closing.forEach(function (q) { cl.appendChild(el('p', '', q)); cl.appendChild(el('div', 'scm-line')); });
+      box.appendChild(cl);
+    }
+    if (mode === 'key') {
+      box.appendChild(el('p', 'scm-keynote', 'Reliability is a judgment, not a fact: grade the reason given, not the number picked.'));
+    }
+    return box;
+  }
+
+  function render(mode) {
+    built = true;
+    PrintKit.renderSet(els.printArea, function () { return sheet(mode); }, { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
+  }
+  /* With no sources yet, the student sheet is the blank grid either way. */
+  function sheetMode() { return doc.prefill === 'sources' && doc.rows.length ? 'sources' : 'blank'; }
+  function buildSheet() { render(sheetMode()); return true; }
+  function buildKey() { if (!M.hasKey(doc)) return false; render('key'); return true; }
+  function wirePreview(previewBtn, build, printBtn) {
+    printBtn.addEventListener('click', function () { if (build()) window.print(); });
+    previewBtn.addEventListener('click', function () {
+      if (build()) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); } });
+    });
+  }
+  wirePreview(els.previewSheetBtn, buildSheet, els.printSheetBtn);
+  wirePreview(els.previewKeyBtn, buildKey, els.printKeyBtn);
+  window.addEventListener('beforeprint', function () {
+    if (built) return;
+    render(sheetMode());
+  });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------- share a matrix ---------- */
+  Share.mount(els.shareBtn, {
+    getState: function () { saveDoc(); return doc; },
+    param: SHARE_PARAM,
+    tool: 'source-corroboration-matrix',
+    title: 'Share this matrix',
+    noun: 'this matrix',
+    filename: function () { return (doc && doc.name) || 'source corroboration matrix'; },
+    note: 'The question, the background line, the level and the sources (with the sample key if it has one). Opening the link saves this matrix on the receiving device as a new saved matrix; nothing already saved there is changed.',
+    successMessage: 'Link copied. Opening it anywhere saves this matrix there alongside whatever is already saved.',
+    onMessage: function (text, isError) { setNote(text, isError); }
+  });
+
+  function receiveShared() {
+    return Share.receive({
+      param: SHARE_PARAM,
+      validate: function (o) { return !!o && typeof o === 'object' && !Array.isArray(o) && Array.isArray(o.rows); },
+      onError: function (message) { setNote(message, true); },
+      onState: function (decoded) {
+        var wanted = String(decoded.name || decoded.title || '').trim() || 'Shared matrix';
+        doc = M.normalize(decoded, uniqueName(wanted));
+        saveDoc();
+        setNote('Loaded a shared matrix as "' + doc.name + '". Nothing already saved here was changed.');
+        return true;
+      }
+    });
+  }
+
+  function init() {
+    if (!receiveShared()) {
+      var last = null;
+      try { last = localStorage.getItem(CURRENT_KEY); } catch (e) { /* storage blocked */ }
+      doc = (last && loadDoc(last)) || null;
+      if (!doc) { var names = listNames(); doc = (names.length && loadDoc(names[0])) || M.blankDoc('New matrix'); }
+    }
+    refreshAll();
+  }
+  init();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

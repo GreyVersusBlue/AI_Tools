@@ -1489,6 +1489,23 @@
       ],
     },
     {
+      slug: 'source-corroboration-matrix',
+      title: 'Source Corroboration Matrix',
+      file: 'Tools/093-source-corroboration-matrix.html',
+      category: 'social-studies',
+      share: { param: 'matrix' },
+      /* Named matrices, like 083's worksheets: the sources, the question, the
+         level and (for the built-in example) a sample key. Nothing about a
+         student: the sheets are filled in on paper. */
+      keys: [
+        { k: 'scm:current' },
+        { k: 'scm:list' },
+      ],
+      prefixes: [
+        { p: 'scm:data:' },
+      ],
+    },
+    {
       slug: 'wiki-race',
       title: 'Wiki Race',
       file: 'Tools/086-wiki-race.html',

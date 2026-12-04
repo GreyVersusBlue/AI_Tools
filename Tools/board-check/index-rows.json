@@ -1647,6 +1647,27 @@
     },
     {
      "d": null,
+     "href": "Tools/093-source-corroboration-matrix.html",
+     "tool": "source-corroboration-matrix",
+     "added": "2026-12-03",
+     "tags": "social studies corroboration sources reliability point of view purpose sourcing historical thinking primary source matrix grid printable landscape boston massacre leveled academic honors gt share link",
+     "filterTags": "reading printable analysis social-studies",
+     "per": "93",
+     "name": "Source Corroboration Matrix",
+     "pitch": "Put up to six sources on one question into a landscape grid: who made each one and when, why, from what point of view, how reliable on four boxes, what it adds and which others it agrees with. Print it blank or with the sources filled in, at three levels, with a worked Boston Massacre example and its teacher key.",
+     "comment": "Five sources, one night in Boston.",
+     "chips": [
+      "reading",
+      "printable",
+      "analysis"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: five sources, one night in boston.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "readme": "A corroboration grid for up to six sources (rows A to F) with fixed columns: who made it and when, purpose, point of view, reliability on a 1 to 4 tick scale, what it adds that the others do not, and which sources it agrees or disagrees with. Prints landscape through the print kit, blank (six empty rows) or with the sources filled in and the judgment columns empty, with a preview; Academic adds a sentence starter under each heading, Honors GT adds two closing questions. A built-in Boston Massacre example (five sources, facts checked by a second model) comes with a teacher key of sample judgments. Named matrices, a share link, nothing about a student stored. Works offline."
+    },
+    {
+     "d": null,
      "href": "Tools/086-wiki-race.html",
      "tool": "wiki-race",
      "tags": "social studies wikipedia race game seed phrase deterministic navigation links geography history research trivia timer bulldogs",
@@ -2118,6 +2139,7 @@
   "pe-warmup-circuit-generator",
   "citation-generator",
   "propaganda-analysis-worksheet-generator",
+  "source-corroboration-matrix",
   "socratic-seminar-prep-organizer",
   "parent-communication-templates",
   "wiki-race",
