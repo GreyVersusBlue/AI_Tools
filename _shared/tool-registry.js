@@ -636,8 +636,10 @@
         { k: 'gvb-exit-ticket:sets' },
         { k: 'gvb-exit-ticket:settings' },
         { k: 'gvb-exit-ticket:tally', student: true },
-        /* { groupSize, students: [{ id, name, status }] } — names with a
-           got/almost/reteach mark beside each. */
+        /* { groupSize, students: [{ id, name, status }], savedOn?, dismissedOn? }
+           — names with a got/almost/reteach mark beside each; `savedOn` is the
+           local date a mark was last made and `dismissedOn` the date the
+           Prompt & Display tab's reteach-count reminder was dismissed (G19). */
         { k: 'gvb-exit-ticket:triage', student: true },
       ],
       prefixes: [
