@@ -2,8 +2,11 @@
 //
 //   node Tools/class-screen/test/smoke-frame.mjs
 //
-// A "Site tool" widget shows 024 Number Talks or 080 Virtual Manipulatives in a
-// same-origin frame. The list is fixed: the widget saves an id and the address
+// A "Site tool" widget shows one of cs-core's FRAME_TOOLS (024 Number Talks and
+// 080 Virtual Manipulatives first, seventeen since G11) in a same-origin frame.
+// Every row is checked here: its file exists, is precached (never open-once),
+// and its page loads in the board's frame with no console error and no serious
+// axe violation inside the frame, takes one click, and comes back after a reload. The list is fixed: the widget saves an id and the address
 // is built from the list, so no stored value, file or link can point the frame
 // elsewhere. This drives the real pages in the frame, then the new widget through
 // present mode, spotlight, undo, the shortcuts and P11's comforts. Nothing here
@@ -14,6 +17,7 @@
 /* global __classScreen -- the page's read-only test hook */
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { serve, launch, prepPage, settle, a11yScan, SITE } from '../../board-check/harness.mjs';
 
 const PORT = 8653;
@@ -42,8 +46,28 @@ console.log(' frame and CSP rules');
   ok(!fs.existsSync(path.join(SITE, '_headers')), 'no _headers file sets one for the host');
   const busting = pages.filter((f) => /window\.top\b|top\.location|self\s*!==\s*top|window\.parent\b/.test(fs.readFileSync(path.join(tools, f), 'utf8')));
   eq(busting, [], 'no tool page looks at its parent or tries to break out of a frame');
+}
+
+// ── every row of FRAME_TOOLS, read from cs-core.js itself ────────────
+console.log(' the list');
+const coreCtx = { window: {}, URL };
+vm.createContext(coreCtx);
+['_shared/countdown.js', '_shared/grouping.js', 'Tools/class-screen/cs-core.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(SITE, f), 'utf8'), coreCtx));
+const FRAME_TOOLS = coreCtx.window.ClassScreenCore.FRAME_TOOLS.map((t) => ({ id: t.id, title: t.title, file: t.file }));
+{
   const sw = fs.readFileSync(path.join(SITE, 'sw.js'), 'utf8');
-  ['024-number-talks-board.html', '080-virtual-manipulatives-board.html'].forEach((f) => ok(sw.includes('"Tools/' + f + '"'), `${f} is precached, so its frame works offline`));
+  const block = (name, open, close) => { const a = sw.indexOf(name); return sw.slice(a, sw.indexOf(close, a)); };
+  const precached = new Set(JSON.parse(block('const PRECACHE_URLS = [', '[', '\n];').replace(/^[^[]*/, '').replace(/\/\/.*$/gm, '').replace(/,\s*$/, '') + ']'));
+  const onceText = block('const OPEN_ONCE = {', '{', '\n};');
+  ok(FRAME_TOOLS.length >= 6, `the list has its tools (${FRAME_TOOLS.length})`);
+  eq(FRAME_TOOLS.map((t) => t.id), [...new Set(FRAME_TOOLS.map((t) => t.id))].sort(), 'ids are unique and in order');
+  eq(FRAME_TOOLS.filter((t) => ['004', '007', '010'].includes(t.id)).map((t) => t.id), [], 'not 004, 007 or 010, which are Class Screen widgets already');
+  FRAME_TOOLS.forEach((t) => {
+    ok(t.file.startsWith(t.id + '-') && fs.existsSync(path.join(SITE, 'Tools', t.file)), `${t.id}: ${t.file} exists in Tools/`);
+    ok(precached.has('Tools/' + t.file), `${t.id}: precached, so its frame works offline`);
+    ok(!onceText.includes('"Tools/' + t.file + '"'), `${t.id}: not an open-once page`);
+    ok(t.title && t.title.length <= 40, `${t.id}: a short title (${t.title})`);
+  });
 }
 
 const server = await serve(PORT);
@@ -69,7 +93,14 @@ let w1 = (await frames())[0];
 eq(w1.data, { tool: '' }, 'a new Site tool has nothing chosen');
 const n1 = widgetNode(w1.id);
 eq(await n1.locator('iframe').count(), 0, 'and no frame yet');
-eq(await n1.locator('button[data-tool]').allTextContents(), ['024 Number Talks', '080 Virtual Manipulatives'], 'it offers the two tools on the list, as buttons, not a box to type an address in');
+eq(await n1.locator('button[data-tool]').allTextContents(), FRAME_TOOLS.map((t) => t.id + ' ' + t.title), 'it offers every tool on the list, as buttons, not a box to type an address in');
+{
+  const bodyBox = await n1.locator('.w-body').boundingBox();
+  const last = await n1.locator('button[data-tool]').last();
+  await last.scrollIntoViewIfNeeded();
+  const lb = await last.boundingBox();
+  ok(lb && lb.y + lb.height <= bodyBox.y + bodyBox.height + 1, 'the whole list can be reached inside a new widget (it scrolls when it does not fit)');
+}
 eq(await n1.locator('input, textarea').count(), 0, 'there is no field to type an address into');
 await n1.locator('button[data-tool="024"]').click();
 await settle(page, 1500);
@@ -120,7 +151,7 @@ hostile.screens[0].widgets.find((w) => w.id === w2.id).data = { tool: '../index.
 await page.evaluate(([k, d]) => localStorage.setItem(k, JSON.stringify({ v: 1, data: d })), [KEY, hostile]);
 await page.reload(); await settle(page, 800);
 eq(await page.locator('#board iframe').count(), 0, 'a stored address or path opens no frame');
-eq(await page.locator('#board button[data-tool]').count(), 4, 'both widgets are back at the chooser');
+eq(await page.locator('#board button[data-tool]').count(), 2 * FRAME_TOOLS.length, 'both widgets are back at the chooser');
 eq(page.frames().filter((fr) => fr !== page.mainFrame()).map((fr) => fr.url()), [], 'and nothing else was loaded');
 // and the guard against a frame that wandered
 await page.locator('#board button[data-tool="024"]').first().click();
@@ -216,6 +247,61 @@ await page.context().setOffline(false);
 await page.evaluate(() => caches.delete('aplp-test'));
 await page.evaluate(() => window.dispatchEvent(new Event('online')));
 await settle(page, 1200);
+
+// ── every tool on the list, in the board's frame ─────────────────────
+// One frame on a fresh board for each row: chosen from the chooser, its own page
+// and heading, a click that changes it, no console error, axe clean inside the
+// frame, and still there after a reload. A new row needs a line in CLICK.
+console.log(' every tool in a frame');
+const CLICK = {
+  '024': '#modeDotsBtn', '055': '#revealBtn', '066': '#revealBtn', '067': '#pitchTabBtn',
+  '080': 'button[data-add="hundred"]', '081': '#revealBtn', '094': '#newSeedBtn', '095': '#next',
+  '097': async (fr) => {                          // made-up names, typed in as a new class
+    const opts = await fr.locator('#rosterPick option').evaluateAll((os) => os.map((o) => o.value));
+    await fr.locator('#rosterPick').selectOption(opts[opts.length - 1]);
+    await fr.locator('#manualName').fill('Test class', { timeout: 5000 });
+    await fr.locator('#manualNames').fill('Test One\nTest Two\nTest Three');
+    await fr.locator('#manualUseBtn').click({ timeout: 5000 });
+  }, '098': '#tabSheet', '099': '#revealBtn', '100': '#tab-change',
+  '101': '#tab-gcf', '102': '#step', '103': '#make20', '104': '#ask', '105': 'button:has-text("Load a sample character")'
+};
+eq(FRAME_TOOLS.filter((t) => !CLICK[t.id]).map((t) => t.id), [], 'every row has a click to try');
+{
+  const lp = await prepPage(browser, BASE, { width: 1920, height: 1080 });
+  await lp.goto(URL_PAGE);
+  for (const t of FRAME_TOOLS) {
+    const pageTitle = (fs.readFileSync(path.join(SITE, 'Tools', t.file), 'utf8').match(/<title>([^<]*)<\/title>/) || [])[1]
+      .replace(/&amp;/g, '&').replace(/&ldquo;|&rdquo;/g, '"').replace(/&quot;/g, '"').trim();
+    await lp.evaluate(() => localStorage.clear());
+    await lp.evaluate(([k, d]) => localStorage.setItem(k, JSON.stringify({ v: 1, data: d })), [KEY, { current: 's', screens: [{ id: 's', name: 'Frames', widgets: [{ id: 'f', type: 'frame', x: 0.02, y: 0.02, w: 0.96, h: 0.94, z: 1, data: { tool: '' } }] }] }]);
+    await lp.reload(); await settle(lp, 400);
+    const errsBefore = lp.__errs.length;
+    const node = lp.locator('#board .w[data-id="f"]');
+    await node.locator(`button[data-tool="${t.id}"]`).click();
+    await lp.waitForFunction((file) => { const f = document.querySelector('#board iframe'); return f && f.contentDocument && f.contentDocument.readyState === 'complete' && f.contentWindow.location.pathname.endsWith('/' + file); }, t.file, { timeout: 15000 }).catch(() => {});
+    await settle(lp, 1500);
+    const fr = lp.frames().find((x) => x.url().endsWith('/Tools/' + t.file));
+    if (!ok(!!fr, `${t.id}: ${t.file} loads in the frame`)) continue;
+    eq((await fr.title()).replace(/\s+/g, ' ').trim(), pageTitle.replace(/\s+/g, ' '), `${t.id}: with its own title`);
+    ok(await fr.locator('h1').first().isVisible(), `${t.id}: its heading is there`);
+    const sig = () => fr.evaluate(() => document.body.innerText + '|' + [...document.querySelectorAll('[aria-selected],[aria-pressed],[aria-expanded]')].map((n) => n.getAttribute('aria-selected') + n.getAttribute('aria-pressed') + n.getAttribute('aria-expanded')).join('') + '|' + document.body.innerHTML.length);
+    const before = await sig();
+    const act = CLICK[t.id];
+    await (typeof act === 'function' ? act(fr) : fr.locator(act).first().click({ timeout: 5000 })).catch((e) => ok(false, `${t.id}: the click on ${act} could not be made (${String(e).split('\n')[0]})`));
+    await settle(lp, 600);
+    if (await fr.locator('dialog[open]').count()) { await lp.keyboard.press('Escape'); await settle(lp, 300); }
+    ok((await sig()) !== before, `${t.id}: a click (${typeof act === 'function' ? 'a class typed in' : act}) inside the frame changes the tool`);
+    const stage = await fr.evaluate(() => typeof window.Stage);
+    if (stage !== 'undefined') ok(await fr.evaluate(() => !!document.querySelector('h1') && document.readyState === 'complete'), `${t.id}: its Stage script is loaded and the page still stands`);
+    const v = await a11yScan(fr);
+    eq(v.map((x) => x.id + ' ' + x.nodes.join('|')), [], `${t.id}: axe, no serious violations inside the frame`);
+    await settle(lp, 600);
+    await lp.reload(); await settle(lp, 1500);
+    ok(!!lp.frames().find((x) => x.url().endsWith('/Tools/' + t.file)), `${t.id}: a reload keeps the widget and its tool`);
+    eq(lp.__errs.slice(errsBefore), [], `${t.id}: no page or console errors, in the board or the frame`);
+  }
+  await lp.context().close();
+}
 
 // ── from a folder (the offline copy) there is no origin to frame ──────
 console.log(' file://');

@@ -505,7 +505,7 @@ for (const bad of [null, 'pick', [], { cmd: 5 }, { cmd: 'eval' }, { cmd: '__prot
 
 // ── P12: another site tool in a frame ────────────────────────────────
 {
-  eq(C.FRAME_TOOLS.map((t) => t.id), ['024', '080'], 'two tools can be framed');
+  eq(C.FRAME_TOOLS.map((t) => t.id), ['024', '055', '066', '067', '080', '081', '094', '095', '097', '098', '099', '100', '101', '102', '103', '104', '105'], 'seventeen tools can be framed (G11), in id order');
   C.FRAME_TOOLS.forEach((t) => ok(/^\d{3}-[\w-]+\.html$/.test(t.file) && !/[/:\\]/.test(t.file), `${t.id}'s file is a bare file name in Tools/ (${t.file})`));
   eq(C.frameTool('024').file, '024-number-talks-board.html', 'a known id gives its file');
   eq(C.frameTool('https://evil.example/'), null, 'a URL is not an id');

@@ -84,10 +84,29 @@
   /* Another site tool shown in a frame (Path 22 P12). The list is fixed and the
      frame's address is built only from a row of it: the saved widget holds an
      `id`, never a URL, so nothing a teacher, a file or an older build writes can
-     point the frame anywhere else. Each file is relative to Tools/, same origin. */
+     point the frame anywhere else. Each file is relative to Tools/, same origin.
+     In id order. A row is a precached projector tool (never an OPEN_ONCE page,
+     never 004, 007 or 010) that smoke-frame.mjs loads in the frame with no
+     error and no axe violation (G11, v661); a new projector tool adds its own
+     row in its own change and passes that loop. */
   var FRAME_TOOLS = [
     { id: '024', title: 'Number Talks', file: '024-number-talks-board.html' },
-    { id: '080', title: 'Virtual Manipulatives', file: '080-virtual-manipulatives-board.html' }
+    { id: '055', title: 'Daily Editing', file: '055-daily-editing-warmup-generator.html' },
+    { id: '066', title: 'Find the Mistake', file: '066-math-find-the-mistake-generator.html' },
+    { id: '067', title: 'Sight-Reading', file: '067-music-sightreading-generator.html' },
+    { id: '080', title: 'Virtual Manipulatives', file: '080-virtual-manipulatives-board.html' },
+    { id: '081', title: 'Word Problems', file: '081-word-problem-warmup-generator.html' },
+    { id: '094', title: 'Primary vs Secondary Source Sort', file: '094-primary-secondary-sort.html' },
+    { id: '095', title: 'Cycle Stepper', file: '095-cycle-stepper.html' },
+    { id: '097', title: 'Class Jobs Chart', file: '097-class-jobs-chart.html' },
+    { id: '098', title: 'Pythagorean & Triangle Explorer', file: '098-pythagorean-explorer.html' },
+    { id: '099', title: 'Function Machine', file: '099-function-machine.html' },
+    { id: '100', title: 'Percent Bar & Grid', file: '100-percent-bar-grid.html' },
+    { id: '101', title: 'Factor Trees & Number Charts', file: '101-factor-trees-charts.html' },
+    { id: '102', title: 'Moon Phases & Eclipses', file: '102-moon-phases.html' },
+    { id: '103', title: 'Punnett Square Lab', file: '103-punnett-square-lab.html' },
+    { id: '104', title: 'Cell Explorer', file: '104-cell-explorer.html' },
+    { id: '105', title: 'Characterization Organizer', file: '105-characterization-organizer.html' }
   ];
   function frameTool(id) {
     for (var i = 0; i < FRAME_TOOLS.length; i++) if (FRAME_TOOLS[i].id === id) return { id: id, title: FRAME_TOOLS[i].title, file: FRAME_TOOLS[i].file };
