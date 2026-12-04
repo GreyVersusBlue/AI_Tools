@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v653';
+const CACHE_VERSION = 'v654';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -438,6 +438,8 @@ const PRECACHE_URLS = [
   "Tools/pythagorean-explorer/pt-core.js",
   "Tools/100-percent-bar-grid.html",
   "Tools/percent-bar-grid/pbg-core.js",
+  "Tools/103-punnett-square-lab.html",
+  "Tools/punnett/pn-model.js",
   "Tools/fluency-timing-sheet/ft-core.js",
   "Tools/fluency-timing-sheet/ft-passages.js",
   "Tools/095-cycle-stepper.html",

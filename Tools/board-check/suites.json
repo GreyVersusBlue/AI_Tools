@@ -613,7 +613,9 @@
     "Tools/primary-secondary-sort/test/pss-bank.test.mjs",
     "Tools/primary-secondary-sort/test/smoke-sort.mjs",
     "Tools/pythagorean-explorer/test/pt-core.test.mjs",
-    "Tools/pythagorean-explorer/test/smoke-pythagorean.mjs"
+    "Tools/pythagorean-explorer/test/smoke-pythagorean.mjs",
+    "Tools/punnett/test/pn-model.test.mjs",
+    "Tools/punnett/test/smoke-punnett.mjs"
   ],
   "expectedFailures": []
 }
