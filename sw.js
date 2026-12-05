@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v673';
+const CACHE_VERSION = 'v675';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -451,8 +451,12 @@ const PRECACHE_URLS = [
   "Tools/105-characterization-organizer.html",
   "Tools/characterization-organizer/chz-traits.js",
   "Tools/characterization-organizer/chz-model.js",
+  "Tools/107-daily-agenda.html",
+  "Tools/daily-agenda-slide/das-core.js",
   "Tools/108-weekly-newsletter.html",
   "Tools/weekly-newsletter-builder/wnb-core.js",
+  "Tools/109-puzzle-maker-from-a-list.html",
+  "Tools/puzzle-maker/pm-render.js",
   "Tools/fluency-timing-sheet/ft-core.js",
   "Tools/fluency-timing-sheet/ft-passages.js",
   "Tools/095-cycle-stepper.html",

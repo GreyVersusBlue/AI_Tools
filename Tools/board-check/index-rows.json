@@ -417,6 +417,28 @@
      "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t075",
      "readme": "Add staff one at a time or paste a whole list from a spreadsheet, sort and search, print a clean one-page directory (name, room, extension, subject) for the workroom wall or a new teacher's binder."
+    },
+    {
+     "d": "1420ms",
+     "href": "Tools/107-daily-agenda.html",
+     "tool": "daily-agenda",
+     "added": "2026-12-04",
+     "tags": "general do now agenda objective i can learning target homework materials slide projector daily plan printable",
+     "filterTags": "projector planning printable",
+     "per": "107",
+     "name": "Daily Agenda",
+     "pitch": "One page per day: the Do Now, the &ldquo;I can&rdquo; objective, up to eight agenda items with minutes, materials and homework. Project it in large type and tick items off as the lesson goes, print it (a long day shrinks to fit one page), or copy yesterday&rsquo;s to start today.",
+     "comment": "The first thing on the board. Every single day.",
+     "chips": [
+      "projector",
+      "planning",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: the first thing on the board. Every single day.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t044",
+     "readme": "One page per day: a Do Now, an \"I can\" objective, a standard, up to eight agenda items each with optional minutes, materials and homework. Project shows it in large type (the objective never under 36 px at 1280 by 720) with the items as buttons to tick, Space ticking the next one; Copy yesterday’s brings the last saved day forward without its ticks; one page prints through the print kit with a preview. Class Screen can frame it, and the Sub Plan Builder pulls the day’s Do Now, objective, agenda and homework. Nothing about a student is stored. Works offline."
     }
    ]
   },
@@ -1402,6 +1424,28 @@
      "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t072",
      "readme": "A STEAL characterization chart (speech, thoughts, effect on others, actions, looks) for up to six characters on tabs, a bank of sixty trait words (twenty positive, twenty negative, twenty mixed, checked by a second model) clicked onto a character, and a change tracker of chapter rows with a quote and a page between \"At the start\" and \"By the end\". Present shows one character at a time; prints the blank chart (one page), the filled charts (a page per character) and the tracker through the print kit, each with a preview. An invented sample character, named organizers, a share link, nothing about a student stored. Works offline."
+    },
+    {
+     "d": null,
+     "href": "Tools/109-puzzle-maker-from-a-list.html",
+     "tool": "puzzle-maker",
+     "added": "2026-12-04",
+     "tags": "ela bingo word search crossword puzzle vocabulary any list answer key caller list printable",
+     "filterTags": "vocab printable review-game ela",
+     "per": "109",
+     "name": "Bingo, Word Search &amp; Crossword Maker",
+     "pitch": "Type or paste any list of words and print a word search, a crossword (with word: clue lines) or up to twelve bingo cards, each with its answer key. New puzzle deals a different one from the same list when the list allows.",
+     "comment": "Hid every word. Found them all too.",
+     "chips": [
+      "vocab",
+      "printable",
+      "review-game"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: hid every word. Found them all too.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t040",
+     "readme": "Paste any list of words, one per line or as \"word: clue\" (or two spreadsheet columns), and print a word search, a crossword or one to twelve bingo cards (a page each, 3×3, 4×4 or 5×5 by how many entries the list has, the word or the clue on the card), each with its answer key or caller's list, through the print kit with a preview. The puzzles are 040's own generators, loaded unchanged; the layout is seeded, so the same list and seed give the same puzzle and New puzzle deals another when the list allows. Remembers the last list. Works offline."
     },
     {
      "d": "1352ms",
@@ -2463,6 +2507,8 @@
   "cell-explorer",
   "equation-balancer",
   "characterization-organizer",
-  "weekly-newsletter"
+  "daily-agenda",
+  "weekly-newsletter",
+  "puzzle-maker"
  ]
 }

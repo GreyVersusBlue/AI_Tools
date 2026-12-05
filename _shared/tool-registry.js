@@ -531,6 +531,7 @@
       reads: [
         'behavior-points-tracker-sections',
         'crh_students_v1',
+        'daily-agenda',
         'gvb-exit-ticket:customPrompts',
         'gvb-question-bank',
         'hall-pass-log-sections',
@@ -551,6 +552,22 @@
       share: { param: 'slip' },
       keys: [
         { k: 'snfs_slip_v1' },
+      ],
+    },
+    {
+      slug: 'daily-agenda',
+      title: 'Daily Agenda',
+      file: 'Tools/107-daily-agenda.html',
+      category: 'scheduling-subs',
+      /* One document (G28): the days, each with its Do Now, objective, agenda
+         (with ticks), materials and homework, and the class name. Lesson
+         content, not student data. The Packet Builder's 'daily-agenda'
+         provider reads it for 044 and 090; nothing else writes it. */
+      keys: [
+        { k: 'daily-agenda' },
+      ],
+      reads: [
+        'scv_calendar_v1',
       ],
     },
     {
@@ -1869,6 +1886,18 @@
       ],
       reads: [
         'scv_calendar_v1',
+      ],
+    },
+    {
+      slug: 'puzzle-maker',
+      title: 'Bingo, Word Search & Crossword Maker',
+      file: 'Tools/109-puzzle-maker-from-a-list.html',
+      category: 'ela',
+      /* One record, the last puzzle made: the title, the typed word list, the
+         mode, the seed and the bingo settings. A word list is the teacher's;
+         nothing about a student. */
+      keys: [
+        { k: 'pm:last' },
       ],
     },
     {

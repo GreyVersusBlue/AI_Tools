@@ -11263,7 +11263,7 @@ browser.
   quarter beside a long clue) with its shape kept. Nothing in `_shared/` changed; the rules are page-local under
   `body.projector` in `@media screen`. Suite `smoke-projector.mjs` (`test:projector-view`, port 8526). **Not
   done / not known:** nobody looked at it on a real projector (two 1920x1080 captures were looked at on huginn);
-  since AI-143 (v673) a clue that still runs past the screen is fitted (`fitOverlay()`, an unstored `--pj-fit`
+  since AI-143 (v675) a clue that still runs past the screen is fitted (`fitOverlay()`, an unstored `--pj-fit`
   from 1 to .55; the 300-character clue with six teams marking it fits 720p at .85) and the overlay scrolls only
   past .55; a category word longer than a column still breaks where it runs out of room (`hyphens: auto` adds
   a hyphen only where the browser has a dictionary, which Chromium on Linux does not); the page's own chrome
@@ -11289,7 +11289,7 @@ browser.
   scoring-UI change rather than a device problem.
 - **Done (Path 12 P3, quiz-bowl) — Teacher-side buzz order.** Quiz-bowl's toss-up takes the buzzes in the
   order the teacher presses them.
-- **Done (AI-143, v673) — Difficulty-aware point values, and a wrong answer passing to the next team.** Pulling
+- **Done (AI-143, v675) — Difficulty-aware point values, and a wrong answer passing to the next team.** Pulling
   from the bank gives a question with a difficulty and no points 100 / 200 / 300 (three numbers by the pull button,
   a box to untick); "Missed clues pass to the next team" (`passOn`) adds a Wrong: pass button to one-team play.
 
@@ -12396,6 +12396,10 @@ thing forward to next year's dates in two clicks.
 
 #### Quick Wins
 
+- **Found 2026-12-04 (AI-145), not fixed — the first day out is the UTC date.** `el('planDate').valueAsDate = new Date()`
+  fills the date box with the UTC date, so from 7 pm Eastern (8 pm in summer) the plan opens on tomorrow, and on a
+  Friday evening on Monday. Use the local date (`todayISO()`, already in the file). A teacher planning tonight for
+  tomorrow may like the current behaviour by accident; decide and say so in HISTORY.
 - **Partly done — 2026-11-01 (AI-31, v545, rank 144). Seating chart and roster references by name.** A standing
   option "Name the classes whose seating chart and roster the Sub Binder prints" adds one line to Important Notes
   (plain text and Word), built from the Packet Builder's own seating and class-rosters providers (class names only; no
@@ -14709,6 +14713,17 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 - **P15 (first run)** — settings persistence removes the "reset every visit"
   friction on a tool meant for daily warm-up use.
 - **P3 (share links)** — an on-screen answer-input mode, later.
+
+### 107 — Daily Agenda
+
+*`Tools/107-daily-agenda.html`, support in `Tools/daily-agenda-slide/`. Shipped 2026-12-04 (AI-145, improvement
+list G28, v673): see HISTORY.*
+
+- **Needs Devon — send the agenda to Classroom Timer.** A button writing the day's items and minutes into 004's
+  `ct_prefs.agenda.segments` would make the timer run the lesson. It is a write into another tool's key, which the
+  G28 spec left out on purpose; not built.
+- **Not built — a share link or file for a day.** A department sharing one week's agendas is the case; nothing asks
+  for it yet.
 
 
 ## Deferred notes moved from index.html (AI-75)

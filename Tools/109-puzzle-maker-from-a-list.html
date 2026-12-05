@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Bingo, Word Search &amp; Crossword Maker</title>
+<meta name="description" content="Type or paste any list of words, one per line or as word: clue, and print a word search, a crossword or a set of bingo cards, each with its answer key. New puzzle deals a different one from the same list when the list allows.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/109-puzzle-maker-from-a-list.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/109-puzzle-maker-from-a-list.html">
+<meta property="og:title" content="Bingo, Word Search &amp; Crossword Maker — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Type or paste any list of words, one per line or as word: clue, and print a word search, a crossword or a set of bingo cards, each with its answer key. New puzzle deals a different one from the same list when the list allows.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bingo, Word Search &amp; Crossword Maker — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Type or paste any list of words, one per line or as word: clue, and print a word search, a crossword or a set of bingo cards, each with its answer key. New puzzle deals a different one from the same list when the list allows.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M7 7h18v18H7zM13 7v18M19 7v18M7 13h18M7 19h18' fill='none' stroke='%232A6DB0' stroke-width='1.6'/%3E%3C/svg%3E">
+<!-- 109 Bingo, Word Search & Crossword Maker (G32, AI-147, 2026-12-04).
+
+     A list of words in, a printed puzzle and its answer key out. The puzzles
+     are 040's generators, loaded unmodified from vocab-flashcard-generator/
+     (vfg-layout.js reads "word: clue", tab and comma lines; vfg-printables.js
+     makes the word search, the crossword and the bingo cards). A line with no
+     clue at all is a word on its own here, which 040's reader skips, so this
+     page reads each line and keeps a bare word as a term. The sheets are
+     puzzle-maker/pm-render.js, built with textContent; nothing a teacher types
+     reaches a markup sink.
+
+     The layout is seeded, never Math.random: with no seed it is the
+     generator's own hash of the words, and New puzzle steps the seed (from the
+     one before it, so the run of puzzles is the same on every machine) until
+     the puzzle differs. The crossword generator takes no seed, so here the
+     seed shuffles the order the words are handed to it, which changes which
+     word goes first among words of the same length. A list whose crossword
+     comes out the same whatever the order says so.
+
+     One record, `pm:last` through Store (version 1 in its envelope): the
+     title, the list, the mode, the seed and the bingo settings. A word list is
+     the teacher's, not a student's.
+
+     Prints go through the kit into #printArea (a direct child of <body>,
+     print-area.css alone on paper, `pk-paper` for a white sheet in either
+     theme), portrait Letter with 0.5 in margins: the puzzle on its own page
+     and the answer key on its own page; bingo prints a page per card and the
+     caller's list as its key. Each Print button has a Preview button in front
+     of it; Ctrl+P presses neither, so the puzzle is built on beforeprint
+     unless a button has just built a sheet. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="vocab-flashcard-generator/vfg-layout.js"></script>
+<script src="vocab-flashcard-generator/vfg-printables.js"></script>
+<script src="puzzle-maker/pm-render.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  .app-header .sub { color: var(--muted); font-size: .9rem; margin: 0; max-width: 52em; }
+  label { display: block; font-weight: 600; font-size: .84rem; margin-bottom: .3rem; }
+  .hint { color: var(--muted); font-size: .8rem; margin: .3rem 0 0; font-weight: 400; }
+  select, input[type="text"], input[type="number"], textarea {
+    width: 100%; font-family: inherit; font-size: .92rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .42rem .55rem;
+  }
+  textarea { resize: vertical; min-height: 14rem; font-family: Consolas, "Courier New", monospace; font-size: .9rem; }
+  button {
+    font-family: inherit; font-size: .88rem; font-weight: 600; cursor: pointer;
+    border-radius: 6px; padding: .5rem .9rem; border: 1px solid var(--accent);
+    background: var(--accent); color: var(--accent-ink);
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); color: var(--ink); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .layout { display: grid; grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+  @media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+  .field { margin-bottom: .9rem; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin-top: .6rem; }
+  .status-note { font-size: .88rem; color: var(--ink); min-height: 1.3em; margin: .6rem 0 0; }
+  .status-note.error { color: var(--err); font-weight: 600; }
+  .opts-row { display: flex; gap: .8rem; flex-wrap: wrap; }
+  .opts-row > div { flex: 1 1 9rem; }
+
+  /* mode tabs */
+  .tabs { display: flex; flex-wrap: wrap; gap: .35rem; border-bottom: 2px solid var(--line); margin-bottom: .9rem; }
+  .tabs [role="tab"] {
+    background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); border-bottom: 0;
+    border-radius: 8px 8px 0 0; padding: .45rem .9rem; margin-bottom: -2px;
+  }
+  .tabs [role="tab"][aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+  /* the sheet shown on screen: a white page in either theme */
+  .screen-sheets { display: grid; gap: 1rem; }
+  .screen-sheet { background: var(--card); border: 1px solid var(--line-strong); border-radius: 4px; padding: .5in; box-shadow: 0 2px 8px rgba(0,0,0,.12); overflow-x: auto; }
+  .screen-more { color: var(--muted); font-size: .85rem; margin: 0; }
+
+  /* ---- the sheets (on screen, on paper, in the preview) ---- */
+  .pm-sheet { font-family: Arial, Helvetica, sans-serif; color: var(--ink); }
+  .pm-title { font-family: Georgia, "Times New Roman", serif; font-size: 18pt; margin: 0 0 2pt; }
+  .pm-sub { font-size: 10.5pt; margin: 0 0 10pt; display: flex; justify-content: space-between; gap: 12pt; flex-wrap: wrap; }
+  .pm-name { margin-left: auto; }
+  .pm-note { font-size: 9.5pt; font-style: italic; margin: 8pt 0 0; }
+  .pm-sheet h3 { font-size: 11.5pt; margin: 0 0 4pt; }
+
+  .pm-ws-grid { display: grid; margin: 0 auto 12pt; width: max-content; border: 1pt solid var(--ink); }
+  .pm-ws-cell { display: flex; align-items: center; justify-content: center; font-family: "Courier New", Consolas, monospace; font-weight: 700; }
+  .pm-key .pm-ws-cell { color: var(--muted); font-weight: 400; }
+  .pm-key .pm-ws-cell.pm-found { color: var(--ink); font-weight: 800; border: 1.4pt solid var(--ink); border-radius: 50%; }
+  .pm-wordlist { break-inside: avoid; }
+  .pm-wordlist ul { columns: 3; column-gap: 18pt; margin: 0; padding-left: 14pt; font-size: 11pt; }
+  .pm-key .pm-wordlist ul { columns: 2; font-size: 9.5pt; }
+  .pm-wordlist li { margin-bottom: 2pt; break-inside: avoid; }
+
+  .pm-cw-grid { display: grid; margin: 0 auto 12pt; width: max-content; }
+  .pm-cw-cell { position: relative; display: flex; align-items: center; justify-content: center; border: .9pt solid var(--ink); margin: 0 -.9pt -.9pt 0; }
+  .pm-cw-num { position: absolute; top: 1pt; left: 2pt; font-size: 6.5pt; font-weight: 700; line-height: 1; }
+  .pm-cw-letter { font-family: "Courier New", Consolas, monospace; font-weight: 700; }
+  .pm-clues { display: grid; grid-template-columns: 1fr 1fr; gap: 16pt; font-size: 10.5pt; }
+  .pm-clue-list { margin: 0; padding-left: 20pt; }
+  .pm-clue-list li { margin-bottom: 3pt; break-inside: avoid; }
+  .pm-key .pm-clues { font-size: 9.5pt; }
+  .pm-key .pm-clue-list li { margin-bottom: 2pt; }
+  .pm-none { margin: 0; font-style: italic; }
+
+  .pm-bingo .pm-title { text-align: center; }
+  .pm-bingo-grid { display: grid; width: 6.6in; margin: 8pt auto 0; border: 2pt solid var(--ink); }
+  .pm-bingo-cell {
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    border: .9pt solid var(--ink); padding: 4pt; overflow-wrap: anywhere; hyphens: auto;
+  }
+  .pm-bingo-3 .pm-bingo-cell { min-height: 2.1in; font-size: 15pt; }
+  .pm-bingo-4 .pm-bingo-cell { min-height: 1.6in; font-size: 12.5pt; }
+  .pm-bingo-5 .pm-bingo-cell { min-height: 1.28in; font-size: 10.5pt; }
+  .pm-bingo-cell.pm-free { font-weight: 800; font-size: 14pt; letter-spacing: .08em; }
+
+  .pm-how { font-size: 10.5pt; margin: 0 0 8pt; }
+  .pm-call-list { columns: 2; column-gap: 20pt; margin: 0; padding-left: 22pt; font-size: 10.5pt; }
+  .pm-call-list li { margin-bottom: 3pt; break-inside: avoid; }
+  .pm-tick { font-size: 11pt; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Bingo, Word Search &amp; Crossword Maker</h1>
+      <p class="sub">Type or paste any list of words and print a word search, a crossword or bingo cards, each with its answer key. No word list to set up first: the list you type is the puzzle.</p>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="card">
+      <h2>Your list</h2>
+      <div class="field">
+        <label for="titleInput">Title on the sheet (optional)</label>
+        <input type="text" id="titleInput" maxlength="120" placeholder="Unit 4 vocabulary">
+      </div>
+      <div class="field">
+        <label for="listInput">Words, one per line</label>
+        <textarea id="listInput" spellcheck="false" aria-describedby="listHint" placeholder="photosynthesis&#10;chlorophyll&#10;stomata: tiny openings in a leaf&#10;xylem: carries water up the stem"></textarea>
+        <p class="hint" id="listHint">A word on its own is enough for a word search, or for bingo with the word on the card. A crossword needs a clue: type <b>word: clue</b>, or paste two columns from a spreadsheet. A comma also splits a line into word and clue.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="tabs" role="tablist" aria-label="Kind of puzzle" id="modeTabs">
+        <button type="button" role="tab" id="tab-wordsearch" data-mode="wordsearch" aria-controls="modePanel">Word search</button>
+        <button type="button" role="tab" id="tab-crossword" data-mode="crossword" aria-controls="modePanel">Crossword</button>
+        <button type="button" role="tab" id="tab-bingo" data-mode="bingo" aria-controls="modePanel">Bingo</button>
+      </div>
+      <div id="modePanel" role="tabpanel">
+        <p class="hint" id="modeHint"></p>
+        <div class="opts-row" id="bingoOpts" hidden>
+          <div>
+            <label for="bingoCount">Cards (1 to 12)</label>
+            <input type="number" id="bingoCount" min="1" max="12" step="1" value="4">
+          </div>
+          <div>
+            <label for="bingoField">On the card</label>
+            <select id="bingoField">
+              <option value="term">The word</option>
+              <option value="definition">The clue</option>
+            </select>
+          </div>
+        </div>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="newBtn">New puzzle</button>
+        </div>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewPuzzleBtn">Preview puzzle</button>
+          <button type="button" id="printPuzzleBtn">Print puzzle</button>
+          <button type="button" class="secondary" id="previewKeyBtn">Preview answer key</button>
+          <button type="button" id="printKeyBtn">Print answer key</button>
+        </div>
+        <p class="status-note" id="status" role="status" aria-live="polite"></p>
+      </div>
+      <h2>The puzzle</h2>
+      <div class="screen-sheets" id="screenSheets"></div>
+    </div>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'pm:last';
+  var MODES = ['wordsearch', 'crossword', 'bingo'];
+  var P = VfgPrintables;
+
+  var els = {};
+  ['titleInput', 'listInput', 'modeTabs', 'modeHint', 'bingoOpts', 'bingoCount', 'bingoField', 'newBtn',
+   'previewPuzzleBtn', 'printPuzzleBtn', 'previewKeyBtn', 'printKeyBtn', 'status', 'screenSheets', 'printArea'
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  /* ---------- the record ---------- */
+  function blank() { return { title: '', text: '', mode: 'wordsearch', seed: null, bingoCount: 4, bingoField: 'term' }; }
+  function clean(d) {
+    var b = blank();
+    if (!d || typeof d !== 'object') return b;
+    return {
+      title: typeof d.title === 'string' ? d.title.slice(0, 120) : '',
+      text: typeof d.text === 'string' ? d.text.slice(0, 20000) : '',
+      mode: MODES.indexOf(d.mode) !== -1 ? d.mode : b.mode,
+      seed: typeof d.seed === 'number' && isFinite(d.seed) ? d.seed >>> 0 : null,
+      bingoCount: Math.max(1, Math.min(12, parseInt(d.bingoCount, 10) || 4)),
+      bingoField: d.bingoField === 'definition' ? 'definition' : 'term',
+    };
+  }
+  var doc = clean(Store.get(KEY, { version: 1, 'default': null }));
+  function save() { Store.set(KEY, doc, { version: 1 }); }
+
+  /* ---------- the list ----------
+     040's reader (VocabLayout.parseWordList) takes "word: clue", tab and comma
+     lines; a line with none of those is skipped there, and here it is a word. */
+  function readList(text) {
+    var out = [];
+    String(text || '').replace(/\r\n?/g, '\n').split('\n').forEach(function (line) {
+      if (!line.trim()) return;
+      var got = VocabLayout.parseWordList(line);
+      if (got.length) out.push(got[0]);
+      else out.push({ term: line.trim(), definition: '', example: '', pronunciation: '', partOfSpeech: '' });
+    });
+    return out;
+  }
+
+  /* The crossword generator takes no seed; a seed shuffles the order the words go in. */
+  function seededOrder(items, seed) {
+    var a = items.slice();
+    var rng = P.mulberry32(seed);
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(rng() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function generate(mode, items, seed) {
+    var o = seed == null ? {} : { seed: seed };
+    if (mode === 'wordsearch') return P.generateWordSearch(items, o);
+    if (mode === 'crossword') return P.generateCrossword(seed == null ? items : seededOrder(items, seed));
+    return P.generateBingoCards(items, { count: doc.bingoCount, cellField: doc.bingoField, seed: o.seed });
+  }
+
+  /* The same wording as 040's printableFailureMessage, with the minimums read from the generators. */
+  function failureMessage(mode, res) {
+    if (mode === 'crossword' && res.reason === 'no-fit') {
+      return 'None of the current terms share any letters with each other, so no crossword could be built. ' +
+        'Try a list of related terms (a crossword needs overlap), or use the word search instead.';
+    }
+    var need = res.minTerms != null ? res.minTerms : res.minItems;
+    var labels = {
+      wordsearch: 'A word search needs at least ' + need + ' terms with 2+ letters',
+      crossword: 'A crossword needs at least ' + need + ' terms that each have a definition',
+      bingo: 'Bingo cards need at least ' + need + ' words or definitions to fill even the smallest (3×3) card'
+    };
+    return (labels[mode] || 'Not enough terms yet') + ' (currently ' + res.have + ').';
+  }
+
+  /* A fingerprint of a puzzle, to tell whether New puzzle changed it. */
+  function shape(res) {
+    if (!res || !res.ok) return '';
+    if (res.cards) return JSON.stringify(res.cards);
+    return JSON.stringify(res.grid);
+  }
+
+  /* ---------- current puzzle ---------- */
+  var current = null;   // { mode, res }
+  function compute() {
+    current = { mode: doc.mode, res: generate(doc.mode, readList(doc.text), doc.seed) };
+    return current;
+  }
+
+  function sheets(kind) {
+    var res = current.res, meta = { title: doc.title };
+    if (!res.ok) return [];
+    if (current.mode === 'wordsearch') return PuzzleRender.renderWordSearch(res, kind === 'key', meta);
+    if (current.mode === 'crossword') return PuzzleRender.renderCrossword(res, kind === 'key', meta);
+    return kind === 'key' ? PuzzleRender.renderBingoCaller(res, meta) : PuzzleRender.renderBingo(res, meta);
+  }
+
+  var HINTS = {
+    wordsearch: 'Words hide across, down and diagonally downward, never backwards. Spaces and punctuation are left out of the grid. The grid grows with the list, up to 22 letters across.',
+    crossword: 'Only lines with a clue (word: clue) go in the crossword. A word that cannot be fitted across another word is left out.',
+    bingo: 'With 9 to 15 entries the cards are 3 by 3, with 16 to 24 they are 4 by 4, and with 25 or more 5 by 5 with a free middle square. Each card prints on its own page.'
+  };
+  var LABELS = {
+    wordsearch: ['Preview puzzle', 'Print puzzle', 'Preview answer key', 'Print answer key'],
+    crossword: ['Preview puzzle', 'Print puzzle', 'Preview answer key', 'Print answer key'],
+    bingo: ['Preview cards', 'Print cards', 'Preview caller’s list', 'Print caller’s list']
+  };
+
+  var statusExtra = '';
+  function setStatus(text, isError) {
+    els.status.textContent = text;
+    els.status.classList.toggle('error', !!isError);
+  }
+
+  function draw() {
+    compute();
+    var res = current.res, mode = current.mode;
+    // tabs and options
+    Array.prototype.forEach.call(els.modeTabs.querySelectorAll('[role="tab"]'), function (t) {
+      var on = t.getAttribute('data-mode') === mode;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+    });
+    document.getElementById('modePanel').setAttribute('aria-labelledby', 'tab-' + mode);
+    els.modeHint.textContent = HINTS[mode];
+    els.bingoOpts.hidden = mode !== 'bingo';
+    var l = LABELS[mode];
+    els.previewPuzzleBtn.textContent = l[0]; els.printPuzzleBtn.textContent = l[1];
+    els.previewKeyBtn.textContent = l[2]; els.printKeyBtn.textContent = l[3];
+    [els.previewPuzzleBtn, els.printPuzzleBtn, els.previewKeyBtn, els.printKeyBtn].forEach(function (b) { b.disabled = !res.ok; });
+    els.newBtn.disabled = !res.ok;
+
+    // the status line
+    if (!res.ok) {
+      setStatus(failureMessage(mode, res), true);
+    } else {
+      var msg;
+      if (mode === 'wordsearch') {
+        msg = res.placements.length + ' words hidden in a ' + res.size + ' by ' + res.size + ' grid.';
+        if (res.skipped.length) msg += ' Left out (no room): ' + res.skipped.join(', ') + '.';
+      } else if (mode === 'crossword') {
+        msg = res.placements.length + ' words in the crossword.';
+        if (res.skipped.length) msg += ' Left out (no place to cross another word): ' + res.skipped.join(', ') + '.';
+      } else {
+        msg = res.cards.length + (res.cards.length === 1 ? ' card, ' : ' cards, ') + res.size + ' by ' + res.size +
+          ', from ' + res.callList.length + ' entries.';
+      }
+      setStatus(msg + (statusExtra ? ' ' + statusExtra : ''), false);
+    }
+    statusExtra = '';
+
+    // the sheet on screen: the puzzle (the first card for bingo)
+    while (els.screenSheets.firstChild) els.screenSheets.removeChild(els.screenSheets.firstChild);
+    var pages = sheets('puzzle');
+    if (pages.length) {
+      var box = document.createElement('div');
+      box.className = 'screen-sheet paper-sheet';
+      box.appendChild(pages[0]);
+      els.screenSheets.appendChild(box);
+      if (pages.length > 1) {
+        var more = document.createElement('p');
+        more.className = 'screen-more';
+        more.textContent = 'Card 1 is shown. Preview cards shows all ' + pages.length + '.';
+        els.screenSheets.appendChild(more);
+      }
+    }
+  }
+
+  /* ---------- the controls ---------- */
+  els.titleInput.value = doc.title;
+  els.listInput.value = doc.text;
+  els.bingoCount.value = doc.bingoCount;
+  els.bingoField.value = doc.bingoField;
+
+  var timer = null;
+  function edited() {
+    doc.title = els.titleInput.value.slice(0, 120);
+    doc.text = els.listInput.value;
+    save();
+    clearTimeout(timer);
+    timer = setTimeout(draw, 150);
+  }
+  els.titleInput.addEventListener('input', edited);
+  els.listInput.addEventListener('input', edited);
+
+  els.bingoCount.addEventListener('change', function () {
+    doc.bingoCount = Math.max(1, Math.min(12, parseInt(els.bingoCount.value, 10) || 4));
+    els.bingoCount.value = doc.bingoCount;
+    save(); draw();
+  });
+  els.bingoField.addEventListener('change', function () {
+    doc.bingoField = els.bingoField.value === 'definition' ? 'definition' : 'term';
+    save(); draw();
+  });
+
+  function pickMode(mode, focus) {
+    if (MODES.indexOf(mode) === -1) return;
+    doc.mode = mode; save(); draw();
+    if (focus) document.getElementById('tab-' + mode).focus();
+  }
+  els.modeTabs.addEventListener('click', function (e) {
+    var t = e.target.closest('[role="tab"]');
+    if (t) pickMode(t.getAttribute('data-mode'));
+  });
+  els.modeTabs.addEventListener('keydown', function (e) {
+    var i = MODES.indexOf(doc.mode), n = null;
+    if (e.key === 'ArrowRight') n = (i + 1) % MODES.length;
+    else if (e.key === 'ArrowLeft') n = (i + MODES.length - 1) % MODES.length;
+    else if (e.key === 'Home') n = 0;
+    else if (e.key === 'End') n = MODES.length - 1;
+    if (n == null) return;
+    e.preventDefault();
+    pickMode(MODES[n], true);
+  });
+
+  /* New puzzle: the next seed in a fixed run (from the seed before it, or the
+     words' own hash), stepping on until the puzzle is a different one. */
+  els.newBtn.addEventListener('click', function () {
+    var before = shape(compute().res);
+    var s = doc.seed == null ? P.hashString(doc.text) : doc.seed;
+    for (var tries = 0; tries < 12; tries++) {
+      s = Math.floor(P.mulberry32(s)() * 4294967296) >>> 0;
+      if (shape(generate(doc.mode, readList(doc.text), s)) !== before) {
+        doc.seed = s; save(); draw();
+        return;
+      }
+    }
+    statusExtra = 'This list only makes one ' + (doc.mode === 'crossword' ? 'crossword' : 'puzzle') +
+      ': no other order of its words came out different.';
+    draw();
+  });
+
+  /* ---------- the printed sheets ---------- */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var built = false;
+
+  function render(kind) {
+    compute();
+    if (!current.res.ok) {
+      while (els.printArea.firstChild) els.printArea.removeChild(els.printArea.firstChild);
+      draw();
+      return false;
+    }
+    built = true;
+    var pages = sheets(kind);
+    PrintKit.renderSet(els.printArea, function (sheet) {
+      return pages[sheet.n - 1];
+    }, { mode: 'blank', count: pages.length, sheet: 'page', header: false, footer: false });
+    return true;
+  }
+  function wirePreview(previewBtn, kind, printBtn) {
+    printBtn.addEventListener('click', function () { if (render(kind)) window.print(); });
+    previewBtn.addEventListener('click', function () {
+      if (render(kind)) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); } });
+    });
+  }
+  wirePreview(els.previewPuzzleBtn, 'puzzle', els.printPuzzleBtn);
+  wirePreview(els.previewKeyBtn, 'key', els.printKeyBtn);
+  window.addEventListener('beforeprint', function () {
+    if (built) return;
+    render('puzzle');
+  });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  draw();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

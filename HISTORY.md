@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-143 G20 (selector line code): 030 long clues fit a 720p projector; points by difficulty; a missed clue passes to the next team (improvement list row 50, 2026-12-04, `CACHE_VERSION` v673, no decision numbers; built as v668, moved above AI-139's v668, AI-142's v669, AI-140's v670, AI-144's v671 and AI-146's v672 at the merge)
+## AI-143 G20 (selector line code): 030 long clues fit a 720p projector; points by difficulty; a missed clue passes to the next team (improvement list row 50, 2026-12-04, `CACHE_VERSION` v675, no decision numbers; built as v668, moved above AI-139's v668, AI-142's v669, AI-140's v670, AI-144's v671, AI-146's v672, AI-145's v673 and AI-147's v674 at the merges)
 
 **What shipped.** (1) Projector view fits an overlay that still runs past the screen: `fitOverlay(box)` lowers `--pj-fit`, an
 inline style on `#overlay` or `#roundOverlay` that is never stored, from 1 to .55 by .05 until `scrollHeight <= clientHeight`.
@@ -59,6 +59,97 @@ turn back, so the same team goes first when it is asked again. The difficulty nu
 **Not verified.** A real projector; a hyphenated category word (no hyphenation dictionary in Chromium on Linux); a
 round-overlay state that needs fitting with huginn's own fonts (only the DejaVu run of the final round's wager screen
 exercises it); how the pass row reads with nine teams.
+
+---
+
+## AI-147 G32 (selector line code): new tool 109, Bingo, Word Search & Crossword Maker (improvement list row 54, 2026-12-04, `CACHE_VERSION` v674, no decision numbers; built as v672, moved above AI-146's v672 and AI-145's v673 at the merges)
+
+**What shipped.** `Tools/109-puzzle-maker-from-a-list.html` (category `ela`, beside 040) and `Tools/puzzle-maker/pm-render.js`
+(`PuzzleRender`): type or paste any list, choose Word search, Crossword or Bingo on tabs, and print the puzzle and its answer key
+(bingo: a page per card, 1 to 12 cards, the word or the clue on the card, and the caller's list as its key) through the print kit,
+portrait Letter, 0.5 in margins, each Print with a Preview in front of it; Ctrl+P prints the puzzle. The puzzles are 040's generators,
+`vfg-layout.js` and `vfg-printables.js`, loaded from `vocab-flashcard-generator/` **unchanged**; the sheets are built with
+`textContent` only (no markup sink, so no inline-sinks baseline line). One record, `pm:last` through `Store` (version 1 in the envelope;
+the spec's `pm_v1` carried the version in the name, which Common #6 forbids): title, list, mode, seed, bingo count and field.
+
+**Calls made here.** (1) A line with no `:`, tab or comma is a word: 040's `parseWordList` drops such a line, so 109 reads line by line
+and keeps a bare line as a term. (2) The crossword generator takes no seed, so a seed shuffles the order the words are handed to it;
+New puzzle steps the seed with `mulberry32` from the one before (or the words' hash), never `Math.random`, up to twelve times until the
+puzzle differs, and says so when the list only makes one. (3) Nothing on a sheet relies on a background colour (a browser prints
+without them by default): the word search key rings found letters, and a crossword's empty square is not drawn rather than black.
+(4) A key's grid is drawn smaller than its puzzle's, because its list is longer: with 15 words the keys were two pages under
+DejaVu Sans (CI's font) until then. (5) The too-short message is 040's `printableFailureMessage` wording, as the spec asked; the
+second-model check found its "no-fit" sentence ("None of the current terms share any letters") is not what the generator tests
+(it means nothing could cross the longest word). It is left as 040 says it; a fix belongs in both pages. The optional fourth tab
+(matching quiz) and "Load from my Word Lists" were not built.
+
+**Content.** The page's wording, `pm-render.js`'s sheet text and the invented fifteen-word water-cycle list the suites type
+(`Tools/puzzle-maker/test/_water-list.mjs`) were checked by a second model; it corrected the hints (words are never placed backwards;
+spaces and punctuation are left out of the grid; a crossword word is left out when it cannot be fitted across another, not only when
+it shares no letter), "reservoir" and "estuary", and "New puzzle deals another" (only when the list allows).
+
+**Tests.** `npm run test:puzzle-maker` (port 8880, 74 checks: first visit and too-short lists with Print doing nothing; 12 words whose
+key rings exactly the placed words' letters; 10 crossword clues numbered as the grid; six distinct bingo cards a page each; seed
+round trip and New puzzle; one Letter page a sheet at 15 words; typed markup stays text; only `pm:last` written; axe light and dark),
+passing with the default fonts and with DejaVu only. `smoke-preview-adopters.mjs` has a 109 entry (two buttons, four states, the off
+state). `printables-logic.test.mjs` passes unchanged.
+
+**Not verified:** nothing printed on paper; no screen reader; a real class list longer than fifteen words on one page (the grids
+shrink to fit; the clue lists do not).
+
+---
+
+## AI-145 G28 (selector line code): new tool 107, Daily Agenda (improvement list row 52, 2026-12-04, `CACHE_VERSION` v673, no decision numbers; built as v670, moved above AI-140's v670, AI-144's v671 and AI-146's v672 at the merges)
+
+**What shipped.** `Tools/107-daily-agenda.html` (category scheduling-subs, landing number 107): one page per day with a
+Do Now, an "I can" objective, an optional standard, up to eight agenda items each with optional minutes (1-240),
+materials and homework, and a class name shown on every day. A date stepper (Previous/Next skip the weekend, Today, a
+date box), "Copy yesterday's" (the latest earlier day with something in it, so Friday on a Monday; text and minutes,
+never the ticks; asks before replacing a day that has text), "Take off every tick" and "Clear this day". Project is
+`_shared/stage.js` on `#slide`: two columns at 16:9, type sized from the viewport (the objective `max(36px, min(3.4vw,
+6vh))`, 43 px at 1280x720), the items as buttons with `aria-pressed`, Space or Right ticks the next item and Backspace or
+Left takes the last tick off, only while projecting; a tap hands the focus back to the slide so Space keeps advancing.
+Ticks are saved with the day. Print and "Preview pages" go through the kit: the day on one portrait Letter page in
+`#printArea.pk-paper`, built on `beforeprint` too; `fitSheet()` measures an off-screen copy at the page's 7.5 in width
+and steps the type down (`.da-s1`, `.da-s2`) until it fits, so a day with every field at its cap is one page (checked
+under the default fonts and under DejaVu only). The model is `Tools/daily-agenda-slide/das-core.js` (pure:
+`blankDay`, `clean` with the spec's caps, `cleanDoc`, `previousDay`, `copyForward`, `tick`, `nextIndex`, `lastTicked`,
+`prune` to 60 days, `totalMinutes`). SchoolDay adds "School calendar: B day · ..." under the date when 032 has a calendar.
+
+**Feeds.** 087: one `FRAME_TOOLS` row (`107`, "Daily Agenda"), its `CLICK` line in `smoke-frame.mjs` (`#addItemBtn`)
+and core.test.mjs's id list (eighteen tools). Packet Builder: a twelfth provider, `daily-agenda` ("Today's agenda"),
+reading the day at `ctx.todayISO`, never a tick; 090's registry `reads` gained `daily-agenda`; `providers.test.mjs` has
+eight cases and six mutants for it, and `smoke-packet-builder.mjs` counts twelve sections and seeds today's agenda. 044:
+"Pull today's agenda" (or "Pull the agenda for <day>" on another date) beside the do-now pull, shown only when 107 has
+that day; it puts the Do Now first in the schedule (044's own `putDoNow`), appends the items with their minutes, puts
+`**Objective:** ...` at the top of the Overview and `**Homework:** ...` at its end, fills an empty materials box, and
+adds nothing on a second press. 044 has no objective field, so the objective goes into the Overview. 044 names no key
+of 107 (the provider's id happens to be the key's name; the suite checks for storage calls, not the string).
+
+**Calls made.** The key is `daily-agenda` through `Store` (`{ v: 1, data }`), not the spec's `das_v1`: Common #6 says
+a key never carries the schema version, and nothing read `das_v1`. The file is `107-daily-agenda.html` (the Operator's
+number) with the spec's folder name. The page opens on the day it was left on if that is today or later (a day planned
+the night before), else on today. Icon: 044's (`t044`), reused rather than drawing a new one. Not built (spec step 6,
+and BACKLOG's 107 section): sending the agenda into 004's `ct_prefs`.
+
+**What went wrong.** The first draft's day change called `save()` after moving `doc.current`, which filed the old day's
+form under the new date; the suite's "Monday is empty" caught it, and `persist()` now writes the move without reading
+the form. The first print sizes put a full day on two pages; the fit step replaced guessing at sizes.
+A second model (Opus) read every visible string and found six wording faults, all fixed: 044's note counted items
+the pull had skipped and never named the materials (it now counts what went in and says "Everything from Daily Agenda
+is already on the plan." when nothing did); Space on a day with no items said "Every item is ticked."; the provider said
+"Saved (0 items)." for a day with only a Do Now; the copy confirm said "agenda" when it replaces the whole day; the
+description promised one page where a very long day may still take two; "Minutes given" became "Total: N minutes.".
+The standard placeholder no longer shows a made-up code.
+After the merge the 044 pull suite failed at 7:30 pm: 044 fills its first day with `valueAsDate = new Date()`, the UTC
+date, so on a Friday evening the plan's day was Monday. The suite now pins the page clock (a Wednesday, 10:00) and
+skips the weekend as 044 does; the 044 behaviour itself is left alone and is a line in BACKLOG's 044 section.
+
+**Suites.** `npm run test:agenda-slide-core` (pure, 29 checks, 12 mutants), `npm run test:agenda-slide` (port 8870,
+clock pinned to Friday 2026-12-04), `npm run test:sub-plan-agenda` (port 8871), a 107 entry in
+`smoke-preview-adopters.mjs`, plus the changed `test:packet-providers`, `smoke-packet-builder.mjs`, class-screen
+`core.test.mjs` and `smoke-frame.mjs`. Not verified: nothing printed on paper; no real projector; the frame on a
+teacher's installed app offline was not opened by hand (the frame suite checks it is precached).
 
 ---
 
