@@ -9,6 +9,14 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-167 S24 step 5 (selector line code): 059 -> 065 hand-off carries trials and measure (improvement list row 70, last part, 2026-12-05, `CACHE_VERSION` v692, no decision numbers)
+
+**What shipped.** The 059 -> 065 entry's `transform` in `_shared/handoffs.js`: a plan's `trials` (a whole number 1-10, read as `EdpFair.trialsOf` reads it; anything else is not sent) becomes 065's `dataRows`, and a plan with a `measure` written sends `columns` as the generic lab's two with a number column between them, `[Trial (number), Measurement (number), Observation (text)]`. The Measurement column's units are a trailing `(unit)` on the measure, or else on the dependent variable. A plan with neither field sends exactly what it sent before (`handoffs.test.mjs` compares the two outputs and the key list). The 038 -> 065 entry was not touched.
+
+**Calls made.** The column is named "Measurement", as the spec says, not after the dependent variable, and the words of the measure and of the variable do not travel: before this, the hand-off kept the variables on the plan on purpose (065 has no field for them), and only the unit is needed for the table. The generic columns go with it because a link that sends `columns` replaces 065's generic table rather than adding to it. A measure alone leaves 065's default of 5 rows; trials alone keep the generic columns. Only `(unit)` is read: 059's own sample measure, "a stopwatch, in seconds", sends a Measurement column with no units, and "in seconds" was not parsed because the spec names the bracket form only and a guess at free wording would be wrong as often as right.
+
+**Checked.** `node Tools/share/test/handoffs.test.mjs` (the new cases: unchanged output with neither field, bad trials refused, the unit rules, no words of the measure or variable in the payload); `npm run test:lab-report-handoff` drives 059 to 065 with trials 4 and "a stopwatch (s)" and reads four rows and the three columns back off 065. Not verified: nothing printed on paper.
+
 ## AI-163 S23 (selector line code): 065 starters, CER frame, Safety section, a data table from 038, and `_shared/safety-symbols.js` (improvement list row 69, 2026-12-05, `CACHE_VERSION` v691, no decision numbers; built as v690, moved above AI-164's v690 at the merge)
 
 **What shipped.** On 065 (Lab Report Template Builder): three more starters beside the four old ones, untouched (Earth Science

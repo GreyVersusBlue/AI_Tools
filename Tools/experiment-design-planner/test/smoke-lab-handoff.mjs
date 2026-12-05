@@ -126,6 +126,32 @@ ok(/Objective/.test(printed) && /Hypothesis/.test(printed) && /Materials/.test(p
 ok(/If the soil is sandy, then water will drain faster/.test(printed) && /Poke five holes/.test(printed), 'with the plan in it');
 await lab.close();
 
+// ---- S24 (AI-167): trials and measure become 065's data table
+const tm = await openPlan({ ...PLAN_STATE, title: 'Trials and measure', trials: 4, measure: 'a stopwatch (s)' });
+await tm.click('#labReportBtn');
+const tmUrl = await tm.evaluate(() => window.__opened[0].url);
+const tmPayload = await tm.evaluate((u) => window.StateLink.decodeState(new URL(u).searchParams.get('template')), tmUrl);
+eq([tmPayload.dataRows, tmPayload.columns], [4, [{ text: 'Trial', type: 'number' }, { text: 'Measurement', type: 'number', units: 's' }, { text: 'Observation', type: 'text' }]],
+  'trials are the row count and the measure a number column with its unit');
+ok(!/a stopwatch|seconds to drain/.test(JSON.stringify(tmPayload)), 'the measure and the variable keep their words on the plan');
+await tm.close();
+const lab3 = await prepPage(browser, BASE, { width: 1200, height: 900 });
+await lab3.goto(tmUrl, { waitUntil: 'networkidle' });
+await settle(lab3, 400);
+await lab3.click('#previewBtn');
+await settle(lab3, 200);
+const got3 = await lab3.evaluate(() => ({
+  rows: document.getElementById('dataRows').value,
+  cols: [...document.querySelectorAll('#columnsWrap input[data-field="text"], #columnsWrap input[type="text"]:not([data-field="units"])')].map((i) => i.value),
+  units: [...document.querySelectorAll('#columnsWrap input[data-field="units"]')].map((i) => i.value),
+  body: document.querySelectorAll('#previewBody .data-table tbody tr').length,
+  head: [...document.querySelectorAll('#previewBody .data-table thead th')].map((t) => t.textContent.trim()),
+}));
+eq([got3.rows, got3.cols, got3.units], ['4', ['Trial', 'Measurement', 'Observation'], ['', 's', '']], '065 shows four rows and the three columns, "s" on Measurement');
+eq(got3.body, 4, 'its preview table has four blank rows');
+ok(got3.head.length === 3 && /Measurement/.test(got3.head[1]) && /\bs\b/.test(got3.head[1]), 'and the Measurement heading carries its unit: ' + JSON.stringify(got3.head));
+await lab3.close();
+
 // ---- 065's own share is unchanged: an empty columns list sent stays empty
 const own = await prepPage(browser, BASE, { width: 1200, height: 900 });
 await own.goto(LAB, { waitUntil: 'networkidle' });
