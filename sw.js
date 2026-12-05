@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v709';
+const CACHE_VERSION = 'v712';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -567,13 +567,6 @@ const PRECACHE_URLS = [
   "Tools/086-wiki-race.html",
   "Tools/081-word-problem-warmup-generator.html",
   "Tools/word-problem-warmup-generator/wp-twostep.js",
-  "Tools/025-writing-prompt-generator.html",
-  "Tools/writing-prompt-generator/wpg-prompts.js",
-  "Tools/writing-prompt-generator/wpg-rubric-link.js",
-  "Tools/writing-prompt-generator/wpg-scaffold-data.js",
-  "Tools/writing-prompt-generator/wpg-scaffolds.js",
-  "Tools/writing-prompt-generator/wpg-store.js",
-  "Tools/writing-prompt-generator/wpg-tags.js",
   "_ds/industry-dbdf1714-c448-4b04-9ea3-c77c792b4c8a/styles.css",
   "_shared/a11y.css",
   "_shared/a11y.js",
@@ -691,6 +684,7 @@ const PRECACHE_URLS = [
 // folder) at 200,000 bytes, and a vendored library file at 300,000. 040 (E04, v683)
 // is in by the page and the four files only it loads (past 200,000 bytes with the
 // two it shares); vfg-layout.js and vfg-printables.js stay precached, as 109 loads them.
+// 025 (E05, v710) crossed the line with its 112 reading and poetry prompts and their tags.
 const OPEN_ONCE = {
   "Tools/001-hall-pass-log.html": [
     "_shared/vendor/xlsx/xlsx.full.min.js"
@@ -723,6 +717,15 @@ const OPEN_ONCE = {
     "Tools/timeline-builder/tlb-store.js",
     "Tools/timeline-builder/tlb-story.js",
     "Tools/timeline-builder/tlb-worksheet.js"
+  ],
+  "Tools/025-writing-prompt-generator.html": [
+    "Tools/025-writing-prompt-generator.html",
+    "Tools/writing-prompt-generator/wpg-prompts.js",
+    "Tools/writing-prompt-generator/wpg-rubric-link.js",
+    "Tools/writing-prompt-generator/wpg-scaffold-data.js",
+    "Tools/writing-prompt-generator/wpg-scaffolds.js",
+    "Tools/writing-prompt-generator/wpg-store.js",
+    "Tools/writing-prompt-generator/wpg-tags.js"
   ],
   "Tools/030-review-game-board.html": [
     "Tools/030-review-game-board.html",

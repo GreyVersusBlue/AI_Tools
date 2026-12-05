@@ -18,7 +18,8 @@
 //      updates it
 //   4. nothing new prints by default; "Show length and difficulty on the key
 //      page" adds one teacher page after everything else (once, for all
-//      three levels too) with "Source A: 93 words, Challenging" lines, leaves
+//      three levels too) with "Source A: 93 words, Challenging" lines (a
+//      composite's line ends ", composite (written for this packet)"), leaves
 //      every student page byte-identical, is saved, and leaves no field on a
 //      packet record while it is off
 //
@@ -188,6 +189,29 @@ ex.sources.forEach((s, i) => {
   const want = `Source ${'ABCD'[i]}: ${a.words} words, ${tagFor(a.grade)}`;
   ok(onText[onText.length - 1].includes(want), `the teacher page says "${want}"`);
 });
+// A composite is marked so on the teacher page too (AI-182), an excerpt is not.
+const statLines = await page.$$eval('#printArea .stats-list li', ls => ls.map(l => l.textContent));
+ex.sources.forEach((s, i) => {
+  const composite = /Written for this packet/.test(s.citation);
+  eq(/, composite \(written for this packet\)$/.test(statLines[i] || ''), composite,
+    `teacher page line ${'ABCD'[i]} ${composite ? 'says' : 'does not say'} composite`);
+});
+// And an excerpt packet's lines carry no such mark.
+{
+  const rev = EXAMPLES.find(e => e.key === 'revolution');
+  await page.selectOption('#exampleSelect', 'revolution');
+  await page.click('#loadExampleBtn'); await settle(page, 250);
+  await page.check('#statsToggle'); await settle(page, 100);
+  await page.click('#printBtn'); await settle(page, 150);
+  const revLines = await page.$$eval('#printArea .stats-list li', ls => ls.map(l => l.textContent));
+  eq(revLines.map(l => /composite/.test(l) ? 'C' : 'V').join(''),
+    rev.sources.map(s => /Written for this packet/.test(s.citation) ? 'C' : 'V').join(''),
+    'Revolution: only the loyalist letter is marked composite on the teacher page');
+  await page.uncheck('#statsToggle'); await settle(page, 100);
+  await page.selectOption('#exampleSelect', ex.key);
+  await page.click('#loadExampleBtn'); await settle(page, 250);
+  await page.check('#statsToggle'); await settle(page, 100);
+}
 await page.click('#printAllLevelsBtn'); await settle(page, 150);
 const allText = await page.$$eval('#printArea .source-page', ps => ps.map(p => p.textContent));
 eq(allText.filter(t => /Teacher page/.test(t)).length, 1, '"Print all three levels" prints the teacher page once');

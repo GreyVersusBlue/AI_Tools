@@ -9725,7 +9725,7 @@ hold that responsibility.
   `test:behavior-term-core` and `test:behavior-term` (port 8642). Not done: team points per day
   (needs a stored shape: row 117), a printed term report, and a stretch longer than a section's 90
   kept days.
-- ~~**Redeemable points / classroom economy.**~~ Shipped as the Class store (G16, AI-184, v709;
+- ~~**Redeemable points / classroom economy.**~~ Shipped as the Class store (G16, AI-184, v712;
   `HISTORY.md`). Not done: a balance on the printed report.
 
 #### Moonshot / North Star
@@ -10929,14 +10929,12 @@ well but doesn't have a math coach.
   them yet. A month of a prompt set prints as a Monday-to-Friday calendar since v629.
   Not done: help on the roster assignment sheet; a share link for a random draw's own
   choice.
-- ~~Tag prompts by purpose~~ — **done 2026-12-05** (E05 session 1, AI-176, v705,
+- ~~Tag prompts by purpose~~ — **done 2026-12-05** (E05, AI-176 v705 and AI-181 v710,
   `wpg-tags.js`): Grade (6/7/8) and Purpose menus, and four new genres (Response to
-  Reading, Literary Analysis, Poetry, CER). **Left (E05 session 2):** the four new
-  genres hold 4 placeholder prompts per band; write 18 ms (6 each for grades 6, 7,
-  8) and 10 hs per genre (112, replacing or keeping the 32), each tagged in
-  `wpg-tags.js`, second-model checked, then update the "200 prompts" text in the
-  page's three meta descriptions, the footer and `index-rows.json` (watch 025's
-  200,000 B HEAVY line in `check:precache`). The 88 scaffold lines are written.
+  Reading, Literary Analysis, Poetry, CER) with 112 prompts (18 ms, 6 per grade, and 10
+  hs each), every one tagged; 025 is open-once since v710. Not done: no teacher has read
+  the 112 prompts or the 88 scaffold lines, and the poetry starters were written before
+  the forms (acrostic, cinquain, haiku) a starter cannot open.
 - **Import a prompt list** from a paste (P13) instead of one at a time.
 
 #### Major Features
@@ -13224,13 +13222,6 @@ sentences on loop.
 
 - **The 028 pairing is now both ways.** A text source becomes a SOAPSTone worksheet in 028 (SS demo
   round 2); a source saved in 028's library can be added to a packet (**done 2026-11-01, v519**, below).
-- **Two more example packets (improvement list H07, session 2 of 2).** Session 1 (AI-179, v707) shipped
-  the "Example packet" menu, the per-source length and difficulty gauge with its teacher page, and
-  Causes of the American Revolution and Westward Expansion (`dbq-examples.js`). Left: **Fall of the
-  Roman Republic** (Plutarch, *Tiberius Gracchus*, Dryden–Clough 1859; Suetonius, *Julius* 32, Rolfe
-  1914; two composites) and **The Silk Road** (four composites, real details only), each added to
-  `dbq-examples.js` with its words and hashes frozen in `example-packets.test.mjs`, every excerpt
-  checked word for word against a public-domain text and by a second model (HISTORY, AI-179).
 
 #### Major Features
 
