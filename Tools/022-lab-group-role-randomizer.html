@@ -46,7 +46,7 @@
 <script src="../_shared/tool-registry.js"></script>
 <script src="../_shared/handoffs.js"></script>
 <script src="../_shared/stage.js"></script>
-<!-- S27 (v692): role presets by kind of lab, and the multi-day rotation
+<!-- S27 (v693): role presets by kind of lab, and the multi-day rotation
      (deal(), the role hand-out this page always had, now shared with it). -->
 <script src="lab-group-role-randomizer/lgrr-presets.js"></script>
 <script src="lab-group-role-randomizer/lgrr-rotate.js"></script>
@@ -568,7 +568,7 @@
   //   lastExcludedForSafety: [studentName, ...] — who "exclude" mode left out of
   //   the most recent shuffle, kept only for the post-shuffle message,
   //   day?: 2, 3, … — present only after "Keep these groups, rotate roles (next
-  //   day)" (S27, v692): which day of a multi-day lab lastGroups is; a shuffle
+  //   day)" (S27, v693): which day of a multi-day lab lastGroups is; a shuffle
   //   (new groups) removes it, and a roster that never rotated never has it }
   var state = null;
 
@@ -1192,7 +1192,7 @@
       the next group is handed out, as the page always did. Returns
       { name: role|null } (null is "Team Member", which is not remembered). */
   function handOutRoles(members, roles, pinned) {
-    /* LabRotation.deal() since S27 (v692): this function's body, moved word
+    /* LabRotation.deal() since S27 (v693): this function's body, moved word
        for word into lgrr-rotate.js so the multi-day rotation runs the same
        hand-out. No seed here, so a shuffle draws as it always did. */
     var dealt = LabRotation.deal(state.groupHistory, members, roles, { pinned: pinned, idsFor: idsForRoster });

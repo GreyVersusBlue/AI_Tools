@@ -1,4 +1,4 @@
-/* Lab Group & Role Randomizer (022): role presets by kind of lab (S27, v692).
+/* Lab Group & Role Randomizer (022): role presets by kind of lab (S27, v693).
    Publishes window.LabRolePresets. A plain script; it needs nothing.
 
      LabRolePresets.list()   -> [{ id, label, roles: [{ name, description }] }]

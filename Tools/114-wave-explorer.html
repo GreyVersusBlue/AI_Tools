@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Wave Explorer</title>
+<meta name="description" content="A line of dots carrying a transverse or a longitudinal wave on the projector, with amplitude, frequency and wavelength sliders, the speed, period and relative energy worked out as they move, a same-medium lock, a graph of one dot over time, an optional tone, presets and a printable observation sheet.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/114-wave-explorer.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/114-wave-explorer.html">
+<meta property="og:title" content="Wave Explorer — AsPerMyLessonPlan.com">
+<meta property="og:description" content="A line of dots carrying a transverse or a longitudinal wave on the projector, with amplitude, frequency and wavelength sliders, the speed, period and relative energy worked out as they move, a same-medium lock, a graph of one dot over time, an optional tone, presets and a printable observation sheet.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Wave Explorer — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="A line of dots carrying a transverse or a longitudinal wave on the projector, with amplitude, frequency and wavelength sliders, the speed, period and relative energy worked out as they move, a same-medium lock, a graph of one dot over time, an optional tone, presets and a printable observation sheet.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M3 16c3-9 7-9 10 0s7 9 10 0 5-6 6-4' fill='none' stroke='%231f3a5f' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- 114 Wave Explorer (improvement list S05, AI-162, 2026-12-05). A tool page on the simulation
+     kit (_shared/sim-kit.js; its header is the reference), copied from 102 Moon Phases.
+
+     The arithmetic is Tools/wave-explorer/we-model.js (WaveModel), pure, held by
+     Tools/wave-explorer/test/we-model.test.mjs: y = A sin(2 pi (x / lambda - f t)), v = f lambda,
+     T = 1 / f, the longitudinal shift, the relative energy (A / 1.5)^2, the same-medium lock and
+     the tone's pitch and loudness. The tone is Tools/wave-explorer/we-audio.js (WaveAudio): one
+     AudioContext, made on the first press of the tone toggle, never on load.
+
+     The stage is a 900 by 400 SVG (60 dots, the rulers, the marked dot) over a 900 by 200 canvas
+     (SimKit.plot: the marked dot's displacement against time). The spec asked for one canvas;
+     the dots are an SVG, as 102's picture is, so the marked dot is a real focusable handle
+     (SimKit.drag, role="slider") and both themes reach it through CSS.
+
+     Kit pieces used: loop, controls, readouts, announcer, predict (three questions), recorder and
+     plot, drag (the marked dot), mountStage, snapshot (the stage: the dots and the graph), state
+     (?sim= carries the five settings and the marked dot; NOTHING IS STORED ON THIS DEVICE, and the
+     tone never travels in a link), observationSheet and mountPrint.
+
+     It always opens paused, with no sound. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<link rel="stylesheet" href="../_shared/sim-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .app-header { margin-bottom: 0.6rem; }
+  .sim-stage { background: var(--card); }
+  .sim-stage { width: min(100%, max(480px, calc((100vh - 14rem) * 1.5))); }
+
+  #svg text { font-size: 19px; fill: var(--ink); }
+  #svg .we-small { font-size: 18px; }
+  #svg .we-halo { paint-order: stroke; stroke: var(--card); stroke-width: 6px; stroke-linejoin: round; }
+  .we-rest { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 6; }
+  .we-rope { fill: none; stroke: var(--muted); stroke-width: 2; }
+  .we-dot { fill: var(--ink); }
+  .we-coil { stroke: var(--ink); stroke-width: 2.5; }
+  .we-ruler { stroke: var(--accent); stroke-width: 3; fill: none; }
+  .we-ruler-end { fill: var(--accent); }
+  #svg .we-ruler-text { fill: var(--accent); font-weight: 600; }
+  .we-zone { fill: var(--accent); opacity: 0.12; }
+  .we-dir { fill: var(--ink); }
+  .we-mark { fill: #e8590c; stroke: var(--ink); stroke-width: 2; }
+  .we-mark-swing { stroke: #c2410c; stroke-width: 3; }
+  .we-hit { fill: transparent; }
+  .we-ring { fill: none; stroke: transparent; stroke-width: 4; }
+  #marker { cursor: grab; }
+  #marker:focus { outline: none; }
+  #marker:focus-visible .we-ring { stroke: var(--accent); }
+  #panel [data-sim-readout="pitch"] > dd { white-space: normal; }
+
+  /* the sketching grid on the sheet */
+  .we-grid { margin: 0 0 0.12in; break-inside: avoid; }
+  .we-grid svg { display: block; width: 100%; max-width: 7.5in; height: auto; }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <a class="back-link" href="../index.html">&larr; Toolkit</a>
+    <h1>Wave Explorer</h1>
+    <p class="sub">Change the amplitude, frequency and wavelength; watch the speed, the period and the relative energy.</p>
+  </div>
+</header>
+<main>
+  <div class="toolbar sim-toolbar" id="bar">
+    <label for="preset">Start from</label>
+    <select id="preset">
+      <option value="">A setup…</option>
+      <option value="gentle">Gentle</option>
+      <option value="big">Big and slow</option>
+      <option value="fast">Fast and short</option>
+      <option value="sound">Sound-like: longitudinal</option>
+      <option value="medium">Same medium: double the frequency</option>
+    </select>
+    <button type="button" class="sim-btn" id="play">Play</button>
+    <button type="button" class="sim-btn" id="step">Step 1/8 cycle</button>
+    <button type="button" class="sim-btn" id="slower" aria-label="Slower">&minus;</button>
+    <output class="sim-speed" id="speed" aria-label="Speed">1x</output>
+    <button type="button" class="sim-btn" id="faster" aria-label="Faster">+</button>
+    <button type="button" class="sim-btn" id="reset">Reset</button>
+    <button type="button" class="sim-btn" id="ask">Predict</button>
+    <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="share">Share</button>
+    <button type="button" class="sim-btn" id="full">Fullscreen</button>
+    <button type="button" class="sim-btn" id="preview">Preview pages</button>
+    <button type="button" class="sim-btn" id="print">Print observation sheet</button>
+  </div>
+  <p class="share-note" id="shareNote" hidden></p>
+  <div id="simApp" class="sim-app">
+    <div id="stage" class="sim-stage paper-sheet">
+      <!-- role="group", not "img": the marked dot takes focus (axe: nested-interactive). -->
+      <svg id="svg" viewBox="0 0 900 400" role="group" aria-label="A line of 60 dots carrying a wave to the right, with rulers for one wavelength and the amplitude">
+        <g id="wave"></g>
+        <g id="marker"></g>
+      </svg>
+      <canvas id="plot" class="sim-plot"></canvas>
+    </div>
+    <div id="panel" class="sim-side"></div>
+  </div>
+</main>
+<div id="printArea" class="pk-paper"></div>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
+<script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/sim-kit.js"></script>
+<script src="wave-explorer/we-model.js"></script>
+<script src="wave-explorer/we-audio.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var W = WaveModel, R = W.RANGES;
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = $('svg'), waveG = $('wave'), markG = $('marker'), panelEl = $('panel'), plotCanvas = $('plot');
+
+  /* the geometry of the picture: 60 dots 0.1 m apart, 0 to 5.9 m */
+  var N = 60, GAP = 0.1, LEN = (N - 1) * GAP;
+  var LEFT = 150, PX_PER_M = 124, MID = 196, PX_PER_UNIT = 36;
+  function px(x) { return LEFT + x * PX_PER_M; }
+
+  /* the setup (what a link carries) and the run */
+  var state = { A: 1.5, f: 0.5, lambda: 2, type: 'transverse', linked: false, v: 1, mark: 10 };
+  var cycles = 0, simT = 0;
+
+  function el(name, attrs, parent, text) {
+    var n = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+  function f1(v) { return (Math.round(v * 10) / 10).toString(); }
+  function two(v) { return (Math.round(v * 100) / 100).toFixed(2); }
+  function arrowHead(parent, tip, dx, dy, size, cls) {
+    var bx = tip.x - dx * size, by = tip.y - dy * size;
+    el('path', { d: 'M' + f1(tip.x) + ' ' + f1(tip.y) + ' L' + f1(bx - dy * size * 0.6) + ' ' + f1(by + dx * size * 0.6) +
+      ' L' + f1(bx + dy * size * 0.6) + ' ' + f1(by - dx * size * 0.6) + 'Z', 'class': cls }, parent);
+  }
+  /* a two-headed ruler from a to b */
+  function ruler(parent, a, b) {
+    el('line', { x1: f1(a.x), y1: f1(a.y), x2: f1(b.x), y2: f1(b.y), 'class': 'we-ruler' }, parent);
+    var len = Math.hypot(b.x - a.x, b.y - a.y) || 1, dx = (b.x - a.x) / len, dy = (b.y - a.y) / len;
+    arrowHead(parent, b, dx, dy, 11, 'we-ruler-end');
+    arrowHead(parent, a, -dx, -dy, 11, 'we-ruler-end');
+  }
+  /* Where a one-wavelength ruler starts: the first point at one of these phases (fractions of a
+     cycle, in order of preference) with a whole wavelength of line after it. Quarter-cycle points
+     are lambda / 4 apart, at most 1 m, and the line has at least 1.9 m to spare, so one always fits. */
+  function anchor(c, lambda, phases) {
+    var frac = c - Math.floor(c);
+    for (var k = 0; k < phases.length; k++) {
+      for (var n = -1; n < 20; n++) {
+        var x = lambda * (frac + n + phases[k]);
+        if (x >= -1e-9 && x + lambda <= LEN + 1e-9) return Math.max(0, x);
+        if (x > LEN) break;
+      }
+    }
+    return 0;
+  }
+  function isLong() { return state.type === 'longitudinal'; }
+  /* the marked dot's displacement now, in units of amplitude (+ is up, or to the right) */
+  function markDisp(c) { return W.displacementAtCycles((state.mark - 1) * GAP, c, state.A, state.lambda); }
+
+  /* ── the picture ── */
+  var live = el('g', {}, waveG);
+  el('circle', { cx: 0, cy: 0, r: 26, 'class': 'we-hit' }, markG);
+  el('circle', { cx: 0, cy: 0, r: 17, 'class': 'we-ring' }, markG);
+  el('circle', { cx: 0, cy: 0, r: 11, 'class': 'we-mark' }, markG);
+
+  function draw(c) {
+    var A = state.A, lambda = state.lambda;
+    clear(live);
+    el('text', { x: 16, y: 30, id: 'kind' }, live, isLong()
+      ? 'Longitudinal wave: the dots move back and forth along the line'
+      : 'Transverse wave: the dots move up and down');
+    el('text', { x: 772, y: 30, 'text-anchor': 'end' }, live, 'The wave moves');
+    el('line', { x1: 782, y1: 24, x2: 860, y2: 24, 'class': 'we-ruler', style: 'stroke: var(--ink)' }, live);
+    arrowHead(live, { x: 878, y: 24 }, 1, 0, 16, 'we-dir');
+    el('line', { x1: px(0) - 20, y1: MID, x2: px(LEN) + 20, y2: MID, 'class': 'we-rest' }, live);
+    var mx, my;
+    if (!isLong()) {
+      /* the rope, finely sampled, then the dots on it */
+      var pts = [];
+      for (var s = 0; s <= LEN + 1e-9; s += 0.02) pts.push(f1(px(s)) + ' ' + f1(MID - W.displacementAtCycles(s, c, A, lambda) * PX_PER_UNIT));
+      el('path', { d: 'M' + pts.join(' L'), 'class': 'we-rope' }, live);
+      var dots = el('g', { id: 'dots' }, live);
+      for (var i = 0; i < N; i++) {
+        var x0 = i * GAP, y = W.displacementAtCycles(x0, c, A, lambda);
+        el('circle', { cx: f1(px(x0)), cy: f1(MID - y * PX_PER_UNIT), r: 6, 'class': 'we-dot' }, dots);
+      }
+      /* the wavelength, crest to crest, and the amplitude at the first crest */
+      var cr = W.crests(c, lambda, LEN);
+      var start = anchor(c, lambda, [0.25, 0.75, 0, 0.5]);   // crest, then trough, then a rest crossing
+      var top = MID - A * PX_PER_UNIT;
+      ruler(live, { x: px(start), y: top - 16 }, { x: px(start + lambda), y: top - 16 });
+      el('text', { x: f1(px(start + lambda / 2)), y: f1(top - 26), 'text-anchor': 'middle', 'class': 'we-ruler-text we-halo', id: 'lambdaLabel' }, live,
+        '1 wavelength = ' + two(lambda) + ' m');
+      /* the amplitude, in the margin: rest line to crest height */
+      el('line', { x1: 104, y1: f1(top), x2: px(0) - 20, y2: f1(top), 'class': 'we-rest' }, live);
+      ruler(live, { x: 118, y: MID }, { x: 118, y: top });
+      el('text', { x: 16, y: f1(MID - A * PX_PER_UNIT / 2 - 4), 'class': 'we-ruler-text we-small', id: 'ampLabel' }, live, 'amplitude');
+      el('text', { x: 16, y: f1(MID - A * PX_PER_UNIT / 2 + 18), 'class': 'we-ruler-text we-small' }, live, A.toFixed(1) + ' units');
+      mx = px((state.mark - 1) * GAP); my = MID - markDisp(c) * PX_PER_UNIT;
+      el('text', { x: 16, y: 386, 'class': 'we-small' }, live, 'rest position (dashed)');
+    } else {
+      var cs = W.centres(c, lambda, LEN);
+      /* every compression shaded; one compression and one rarefaction named, away from the ends */
+      cs.compressions.forEach(function (x) {
+        el('rect', { x: f1(px(x) - 22), y: MID - 66, width: 44, height: 132, rx: 8, 'class': 'we-zone', 'data-zone': 'compression' }, live);
+      });
+      var inner = function (x) { return x >= 0.6 && x <= LEN - 0.6; };
+      var nc = cs.compressions.filter(inner)[0], nr = cs.rarefactions.filter(inner)[0];
+      if (nc !== undefined) el('text', { x: f1(px(nc)), y: MID - 78, 'text-anchor': 'middle', 'class': 'we-small we-halo', id: 'compLabel' }, live, 'compression');
+      if (nr !== undefined) el('text', { x: f1(px(nr)), y: MID - 78, 'text-anchor': 'middle', 'class': 'we-small we-halo', id: 'rareLabel' }, live, 'rarefaction');
+      var coils = el('g', { id: 'dots' }, live);
+      for (var j = 0; j < N; j++) {
+        var xx = W.longPositionAtCycles(j * GAP, c, A, lambda);
+        el('line', { x1: f1(px(xx)), y1: MID - 44, x2: f1(px(xx)), y2: MID + 44, 'class': 'we-coil' }, coils);
+        el('circle', { cx: f1(px(xx)), cy: MID, r: 6, 'class': 'we-dot' }, coils);
+      }
+      /* the wavelength, compression to compression; the marked dot's swing */
+      var cc = anchor(c, lambda, [0.5, 0, 0.25, 0.75]);        // compression, then rarefaction, then between
+      ruler(live, { x: px(cc), y: 324 }, { x: px(cc + lambda), y: 324 });
+      el('text', { x: f1(px(cc + lambda / 2)), y: 352, 'text-anchor': 'middle', 'class': 'we-ruler-text we-halo', id: 'lambdaLabel' }, live,
+        '1 wavelength = ' + two(lambda) + ' m');
+      var m0 = (state.mark - 1) * GAP, D = W.longShift(A, lambda);
+      el('line', { x1: f1(px(m0 - D)), y1: MID + 56, x2: f1(px(m0 + D)), y2: MID + 56, 'class': 'we-mark-swing', id: 'swing' }, live);
+      el('line', { x1: f1(px(m0 - D)), y1: MID + 48, x2: f1(px(m0 - D)), y2: MID + 64, 'class': 'we-mark-swing' }, live);
+      el('line', { x1: f1(px(m0 + D)), y1: MID + 48, x2: f1(px(m0 + D)), y2: MID + 64, 'class': 'we-mark-swing' }, live);
+      mx = px(W.longPositionAtCycles(m0, c, A, lambda)); my = MID;
+      el('text', { x: 16, y: 386, 'class': 'we-small' }, live, 'Back-and-forth shifts exaggerated so you can see them; the bar under the marked dot is its swing.');
+    }
+    el('text', { x: 16, y: isLong() ? 66 : 358, 'class': 'we-small', id: 'note' }, live,
+      'Dots show the medium; the wave moves right, the dots do not travel.');
+    markG.setAttribute('transform', 'translate(' + f1(mx) + ' ' + f1(my) + ')');
+  }
+
+  /* ── the side column ── */
+  var announcer = window.live = SimKit.announcer(document.body);
+  var outs = window.outs = SimKit.readouts(panelEl, [
+    { id: 'lambda', label: 'Wavelength', format: function (v) { return two(v) + ' m'; } },
+    { id: 'f', label: 'Frequency', format: function (v) { return two(v) + ' Hz'; } },
+    { id: 'T', label: 'Period (time for one cycle)', format: function (v) { return two(v) + ' s'; } },
+    { id: 'v', label: 'Wave speed v = f × λ', format: function (v) { return two(v) + ' m/s'; } },
+    { id: 'A', label: 'Amplitude', format: function (v) { return v.toFixed(1) + ' units'; } },
+    { id: 'E', label: 'Relative energy (at the same frequency)', format: function (v) { return v.toFixed(1); } },
+    { id: 'pitch', label: 'Tone pitch (scaled up to hear)', format: function (v) { return Math.round(v) + ' Hz'; } }
+  ]);
+  var panel = window.panel = SimKit.controls(panelEl, [
+    { type: 'slider', id: 'A', label: 'Amplitude', min: R.A.min, max: R.A.max, step: R.A.step, value: state.A, unit: 'units',
+      format: function (v) { return v.toFixed(1); } },
+    { type: 'slider', id: 'f', label: 'Frequency (hertz)', min: R.f.min, max: R.f.max, step: R.f.step, value: state.f, unit: 'Hz',
+      format: function (v) { return v.toFixed(2); } },
+    { type: 'slider', id: 'lambda', label: 'Wavelength (metres)', min: R.lambda.min, max: R.lambda.max, step: R.lambda.step, value: state.lambda, unit: 'm',
+      format: function (v) { return v.toFixed(1); } },
+    { type: 'toggle', id: 'linked', label: 'Same medium (speed stays fixed)', value: false,
+      hint: 'Holds the speed, as one medium does: frequency and wavelength then change together. Off, a new speed means a different medium.' },
+    { type: 'choice', id: 'type', label: 'Wave type', value: 'transverse',
+      options: [{ value: 'transverse', label: 'Transverse' }, { value: 'longitudinal', label: 'Longitudinal' }] },
+    { type: 'slider', id: 'phase', label: 'Moment in the wave cycle', min: 0, max: 1, step: 0.05, value: 0, unit: 'of a cycle',
+      format: function (v) { return v.toFixed(2); }, hint: 'Moves the wave by hand; it pauses the wave.' },
+    { type: 'toggle', id: 'tone', label: 'Play a tone (pitch scaled up so it is audible)', value: false,
+      hint: 'Sounds only while the wave moves. Higher frequency, higher pitch; bigger amplitude, louder.' }
+  ], { legend: 'The wave' });
+
+  function readouts() {
+    outs.set('lambda', state.lambda);
+    outs.set('f', state.f);
+    outs.set('T', W.period(state.f));
+    outs.set('v', W.speed(state.f, state.lambda));
+    outs.set('A', state.A);
+    outs.set('E', W.energyIndex(state.A));
+    outs.set('pitch', W.audible(state.f));
+  }
+  function describe() {
+    return (isLong() ? 'Longitudinal' : 'Transverse') + ' wave. Wavelength ' + two(state.lambda) + ' metres, frequency ' + two(state.f) +
+      ' hertz, speed ' + two(W.speed(state.f, state.lambda)) + ' metres per second, amplitude ' + state.A.toFixed(1) +
+      ' units, relative energy ' + W.energyIndex(state.A).toFixed(1) + ' (at the same frequency).';
+  }
+
+  /* ── the graph of the marked dot ── */
+  var rec = window.rec = SimKit.recorder({ max: 2400, minDt: 1 / 30 });
+  var graph = window.graph = SimKit.plot(plotCanvas, {
+    series: [{ key: 'y', label: 'Marked dot' }], xLabel: 'Time (s)', yLabel: 'Displacement (units)', window: 8, w: 900, h: 200, font: 18
+  });
+  plotCanvas.setAttribute('aria-label', 'Graph of the marked dot\'s displacement against time');
+  /* the last 8 seconds at the present settings: what a scrub or a new marked dot shows */
+  function refill() {
+    rec.clear();
+    var from = Math.max(0, simT - 8);
+    for (var t = from; t < simT - 1e-9; t += 1 / 30) rec.push(t, { y: markDisp(cycles - state.f * (simT - t)) });
+    rec.push(simT, { y: markDisp(cycles) });
+  }
+  function render(alpha) {
+    var c = cycles + (alpha || 0) * state.f * loop.dt;
+    draw(c);
+    graph.draw(rec.decimate(300), { cursor: simT });
+  }
+
+  /* ── the tone ── */
+  var tone = window.tone = WaveAudio.create();
+  function toneLevel() { return { hz: W.audible(state.f), gain: W.gain(state.A) }; }
+  function syncTone() {
+    var on = panel.get('tone') && loop.running;
+    var l = toneLevel();
+    if (on && !tone.playing) tone.start(l.hz, l.gain);
+    else if (on) tone.set(l.hz, l.gain);
+    else tone.stop();
+  }
+
+  /* ── changing the setup ── */
+  function apply(next, how) {
+    state.A = SimKit.clamp(next.A, R.A.min, R.A.max);
+    state.f = SimKit.clamp(next.f, R.f.min, R.f.max);
+    state.lambda = SimKit.clamp(next.lambda, R.lambda.min, R.lambda.max);
+    state.type = next.type === 'longitudinal' ? 'longitudinal' : 'transverse';
+    state.linked = !!next.linked;
+    state.v = state.linked && next.v > 0 ? next.v : W.speed(state.f, state.lambda);
+    state.mark = SimKit.clamp(Math.round(next.mark), 1, N);
+    panel.setValues({ A: state.A, f: state.f, lambda: state.lambda, type: state.type, linked: state.linked }, { silent: true });
+    if (!loop.running) refill();
+    readouts();
+    render(0);
+    handle.setPosition({ x: state.mark, y: 0 });
+    syncTone();
+    if (how) announcer.announce(how);
+  }
+  function setup(changes) {
+    return Object.assign({ A: state.A, f: state.f, lambda: state.lambda, type: state.type, linked: state.linked, v: state.v, mark: state.mark }, changes);
+  }
+  function showPhase() { panel.set('phase', SimKit.roundTo(cycles - Math.floor(cycles), 0.05) % 1, { silent: true }); }
+
+  panel.onChange(function (id, val) {
+    if (id === 'A') apply(setup({ A: val }));
+    else if (id === 'f') apply(setup(state.linked ? W.linked('f', val, state.v) : { f: val }));
+    else if (id === 'lambda') apply(setup(state.linked ? W.linked('lambda', val, state.v) : { lambda: val }));
+    else if (id === 'linked') apply(setup({ linked: val, v: W.speed(state.f, state.lambda) }), val
+      ? 'Same medium: the speed stays at ' + two(W.speed(state.f, state.lambda)) + ' metres per second. Frequency and wavelength now change together.'
+      : 'Frequency and wavelength now change on their own, so the speed changes too: that would mean a different medium. In one medium the speed stays the same.');
+    else if (id === 'type') apply(setup({ type: val }), val === 'longitudinal'
+      ? 'Longitudinal: the dots move back and forth along the line, making compressions and rarefactions.'
+      : 'Transverse: the dots move up and down, across the direction the wave travels.');
+    else if (id === 'phase') {
+      loop.pause('user');
+      cycles = Math.floor(cycles) + val;
+      simT = cycles / state.f;
+      refill();
+      render(0);
+    } else if (id === 'tone') {
+      if (val && tone.supported) {
+        if (loop.running) syncTone();
+        else { tone.prepare(); announcer.announce('Tone on. It sounds while the wave moves: press Play.'); }
+      } else syncTone();
+    }
+  });
+  if (!tone.supported) panel.disable('tone', true, 'This browser cannot make sound.');
+
+  /* ── the marked dot: drag it along the line; a slider of its number to the keyboard ── */
+  function dotFrom(ev) {
+    var m = svg.getScreenCTM();
+    if (!m || !ev || ev.clientX === undefined) return null;
+    var inv = m.inverse();
+    var x = inv.a * ev.clientX + inv.c * ev.clientY + inv.e;
+    return SimKit.clamp(Math.round((x - LEFT) / PX_PER_M / GAP) + 1, 1, N);
+  }
+  function markAt(n) { state.mark = n; refill(); render(0); handle.setPosition({ x: n, y: 0 }); }
+  var handle = window.handle = SimKit.drag(markG, {
+    axis: 'x',
+    bounds: { minX: 1, maxX: N },
+    label: 'Marked dot (number along the line)',
+    position: function () { return { x: state.mark, y: 0 }; },
+    keyboardStep: 1, keyboardBig: 5,
+    onMove: function (p, ev) {
+      var n = dotFrom(ev);
+      if (n !== null && n !== state.mark) markAt(n);
+      else handle.setPosition({ x: state.mark, y: 0 });
+    },
+    onNudge: function (dx, dy, ev) {
+      var k = ev.key, by = ev.shiftKey || k === 'PageUp' || k === 'PageDown' ? 5 : 1, n = state.mark;
+      if (k === 'ArrowRight' || k === 'ArrowUp' || k === 'PageUp') n += by;
+      else if (k === 'ArrowLeft' || k === 'ArrowDown' || k === 'PageDown') n -= by;
+      else if (k === 'Home') n = 1;
+      else if (k === 'End') n = N;
+      markAt(SimKit.clamp(n, 1, N));
+    },
+    onEnd: function () { announcer.announce('Marked dot ' + state.mark + ' of ' + N + '. The graph shows its movement.'); },
+    valueText: function () { return 'Dot ' + state.mark + ' of ' + N + ', ' + f1((state.mark - 1) * GAP) + ' metres along'; }
+  });
+
+  /* ── the run ── */
+  var loop = window.loop = SimKit.loop({
+    dt: 1 / 60,
+    step: function (dt) {
+      cycles += state.f * dt;
+      simT += dt;
+      rec.push(simT, { y: markDisp(cycles) });
+    },
+    draw: function (alpha) { if (loop) { render(alpha); if (loop.running) showPhase(); } },
+    onReset: function () { cycles = 0; simT = 0; rec.clear(); rec.push(0, { y: markDisp(0) }); if (loop) showPhase(); }
+  });
+
+  var playBtn = $('play'), speedOut = $('speed');
+  function showSpeed() { speedOut.textContent = loop.speed + 'x'; }
+  loop.on('play', function () { playBtn.textContent = 'Pause'; syncTone(); announcer.announce('Playing. ' + describe()); });
+  loop.on('pause', function (reason) {
+    playBtn.textContent = 'Play';
+    syncTone();
+    showPhase();
+    if (reason === 'hidden') announcer.announce(loop.hiddenNote);
+    else if (reason === 'user') announcer.announce('Paused. ' + describe());
+  });
+  loop.on('speed', function () { showSpeed(); announcer.announce('Speed ' + loop.speed + 'x.'); });
+  playBtn.addEventListener('click', function () { loop.toggle(); });
+  /* exactly an eighth of a cycle, whatever the frequency (whole loop steps would round it) */
+  function stepEighth() {
+    loop.pause('user');
+    cycles += 0.125;
+    simT += W.period(state.f) / 8;
+    rec.push(simT, { y: markDisp(cycles) });
+    render(0);
+    showPhase();
+    announcer.announce('An eighth of a cycle later. Marked dot at ' + markDisp(cycles).toFixed(1) + ' units.');
+  }
+  $('step').addEventListener('click', stepEighth);
+  $('slower').addEventListener('click', function () { loop.slower(); });
+  $('faster').addEventListener('click', function () { loop.faster(); });
+  $('reset').addEventListener('click', function () { loop.reset(); announcer.announce('Back to the start.'); });
+
+  var PRESETS = {
+    gentle: { A: 1, f: 0.5, lambda: 2, type: 'transverse', linked: false, say: 'Gentle.' },
+    big: { A: 3, f: 0.25, lambda: 4, type: 'transverse', linked: false, say: 'Big and slow.' },
+    fast: { A: 1.5, f: 2, lambda: 0.5, type: 'transverse', linked: false, say: 'Fast and short.' },
+    sound: { A: 1.5, f: 1, lambda: 1, type: 'longitudinal', linked: false, say: 'Sound-like: a longitudinal wave. Sound travels through air this way.' },
+    medium: { A: 1.5, f: 0.5, lambda: 4, type: 'transverse', linked: true, v: 2, say: 'Same medium: the speed is held at 2 metres per second. Now double the frequency to 1 hertz and watch the wavelength.' }
+  };
+  function preset(id) {
+    var p = PRESETS[id];
+    if (!p) return;
+    loop.pause('user');
+    apply(setup({ A: p.A, f: p.f, lambda: p.lambda, type: p.type, linked: p.linked, v: p.v }));
+    announcer.announce(p.say + ' ' + describe());
+  }
+  $('preset').addEventListener('change', function () { preset(this.value); this.value = ''; });
+
+  /* ── the prediction ── */
+  var gate = window.gate = SimKit.predict(panelEl, {
+    prompts: [
+      { id: 'energy', question: 'We double the amplitude. The energy carried becomes:',
+        choices: [{ id: 'x2', label: '2 times as much' }, { id: 'x4', label: '4 times as much' }, { id: 'same', label: 'The same' }],
+        answer: 'x4',
+        explain: 'The energy a wave carries grows with the square of its amplitude: twice the amplitude carries 2 × 2 = 4 times the energy, at the same frequency. The readout went from 1.0 to 4.0.' },
+      { id: 'medium', question: 'In the same medium the speed is fixed. If we double the frequency, the wavelength becomes:',
+        choices: [{ id: 'twice', label: 'Twice as long' }, { id: 'half', label: 'Half as long' }, { id: 'same', label: 'The same' }],
+        answer: 'half',
+        explain: 'v = f × λ, and the medium holds v. At 2 metres per second, 0.5 hertz gives a 4-metre wavelength and 1 hertz gives a 2-metre one: double the frequency, half the wavelength.' },
+      { id: 'long', question: 'In a longitudinal wave the dots move:',
+        choices: [{ id: 'up', label: 'Up and down' }, { id: 'along', label: 'Back and forth along the wave' }, { id: 'forever', label: 'Along with the wave, forever' }],
+        answer: 'along',
+        explain: 'Each dot moves back and forth along the line the wave travels, and stays near its own place. The wave (the pattern of compressions and rarefactions) moves on; the dots do not. Sound in air is a longitudinal wave.' }
+    ],
+    hide: [svg, plotCanvas, outs.el],
+    loop: loop,
+    announcer: announcer,
+    onShow: function (prompt) {
+      if (prompt.id === 'energy') apply(setup({ A: 1.5, type: 'transverse' }));
+      else if (prompt.id === 'medium') apply(setup({ f: 0.5, lambda: 4, linked: true, v: 2 }));
+      else if (prompt.id === 'long') apply(setup({ type: 'longitudinal' }));
+    },
+    onReveal: function (res) {
+      if (res.prompt === 'energy') apply(setup({ A: 3 }));
+      else if (res.prompt === 'medium') apply(setup(W.linked('f', 1, state.v)));
+    }
+  });
+  panelEl.insertBefore(gate.el, panel.el);
+  function ask() { if (gate.open === null || gate.revealed) gate.next(); }
+  $('ask').addEventListener('click', ask);
+
+  /* ── snapshot: the dots and the graph, the settings as the caption ── */
+  $('shot').addEventListener('click', function () {
+    var name = 'wave-' + state.type + '-f' + two(state.f) + '-l' + two(state.lambda);
+    SimKit.snapshot.save($('stage'), { filename: name.replace(/\./g, '_'), width: 900, caption: describe(), announcer: announcer })
+      .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
+  });
+
+  /* ── share: the setup rides in ?sim=; nothing is stored on this device; the tone never travels ── */
+  var note = $('shareNote');
+  var link = window.simState = SimKit.state({
+    tool: 'wave-explorer',
+    get: function () {
+      return { A: state.A, f: state.f, lambda: Math.round(state.lambda * 1000) / 1000, type: state.type, linked: state.linked,
+        v: Math.round(state.v * 1000) / 1000, mark: state.mark };
+    },
+    set: function (clean) { loop.pause('user'); apply(clean, 'Opened a shared setup. ' + describe()); },
+    validate: function (v) {
+      function num(x, lo, hi, d) { return typeof x === 'number' && isFinite(x) ? SimKit.clamp(x, lo, hi) : d; }
+      var clean = {
+        A: SimKit.roundTo(num(v.A, R.A.min, R.A.max, R.A.value), 0.1),
+        f: num(v.f, R.f.min, R.f.max, R.f.value),
+        lambda: num(v.lambda, R.lambda.min, R.lambda.max, R.lambda.value),
+        type: v.type === 'longitudinal' ? 'longitudinal' : 'transverse',
+        linked: v.linked === true,
+        mark: Math.round(num(v.mark, 1, N, 10))
+      };
+      clean.v = W.speed(clean.f, clean.lambda);
+      return clean;
+    },
+    title: 'Share this wave',
+    noun: 'this wave',
+    filename: 'wave-explorer',
+    note: 'The amplitude, frequency, wavelength, wave type, the same-medium lock and the marked dot travel in the link. The tone does not: it is only ever turned on here.',
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
+  link.mountShare($('share'));
+
+  /* ── print: the observation sheet ── */
+  function gridSketch() {
+    var box = document.createElement('section');
+    box.className = 'we-grid';
+    var h = document.createElement('h2');
+    h.className = 'sim-sheet-h';
+    h.textContent = 'Sketch one wavelength of a transverse wave. Label A and λ.';
+    box.appendChild(h);
+    var g = document.createElementNS(NS, 'svg');
+    g.setAttribute('viewBox', '0 0 720 126');
+    g.setAttribute('role', 'img');
+    g.setAttribute('aria-label', 'A blank grid with a rest line across the middle');
+    for (var x = 40; x <= 700; x += 15) el('line', { x1: x, y1: 5, x2: x, y2: 110, stroke: '#bbb', 'stroke-width': 1 }, g);
+    for (var y = 5; y <= 110; y += 15) el('line', { x1: 40, y1: y, x2: 700, y2: y, stroke: '#bbb', 'stroke-width': 1 }, g);
+    el('line', { x1: 40, y1: 5, x2: 40, y2: 110, stroke: '#000', 'stroke-width': 2 }, g);
+    el('line', { x1: 40, y1: 57.5, x2: 700, y2: 57.5, stroke: '#000', 'stroke-width': 2 }, g);
+    el('text', { x: 44, y: 54, 'font-size': 12, fill: '#000' }, g, 'rest position');
+    el('text', { x: 700, y: 123, 'font-size': 12, fill: '#000', 'text-anchor': 'end' }, g, 'distance along the medium →');
+    el('text', { x: 0, y: 14, 'font-size': 12, fill: '#000' }, g, '↑ up');
+    box.appendChild(g);
+    return box;
+  }
+  function buildSheet() {
+    var v = W.speed(state.f, state.lambda);
+    var sheet = SimKit.observationSheet({
+      title: 'Waves: observation sheet',
+      learningGoal: 'Connect frequency, wavelength and speed, and amplitude and energy.',
+      setup: [
+        { label: 'Wave', value: (isLong() ? 'Longitudinal' : 'Transverse') + ', amplitude ' + state.A.toFixed(1) + ' units' + (state.linked ? ', same medium (speed held)' : '') },
+        { label: 'f, λ, v', value: two(state.f) + ' Hz, ' + two(state.lambda) + ' m, ' + two(v) + ' m/s' }
+      ],
+      prompts: [{ label: 'My prediction', lines: 1 }, { label: 'What happened, and why', lines: 1 }],
+      tables: [
+        { caption: 'Three settings, the first as on screen:  v = f × λ  and  T = 1 ÷ f',
+          cols: ['f (Hz)', 'λ (m)', 'v = f × λ (m/s)', 'T = 1 ÷ f (s)'],
+          rows: [[two(state.f), two(state.lambda), two(v), two(W.period(state.f))], [], []] },
+        { caption: 'Compare transverse and longitudinal waves',
+          cols: ['', 'Transverse', 'Longitudinal'],
+          rows: [['How the medium moves', '', ''], ['An example', '', '']] }
+      ],
+      vocab: ['medium', 'amplitude', 'wavelength', 'frequency', 'compression', 'rarefaction']
+    });
+    sheet.insertBefore(gridSketch(), sheet.querySelector('.sim-sheet-prompt'));
+    return sheet;
+  }
+  window.sheet = SimKit.mountPrint($('print'), $('preview'), buildSheet);
+
+  window.mounted = SimKit.mountStage($('simApp'), {
+    fullscreenButton: $('full'), loop: loop, gate: gate,
+    hotkeys: { '.': stepEighth, p: ask }
+  });
+
+  /* for the suite */
+  window.we = { state: state, apply: apply, preset: preset, setup: setup, cycles: function () { return cycles; } };
+
+  loop.reset();
+  apply(state);
+  showSpeed();
+  link.receive();
+  /* Always opens paused, with no sound. ?autoplay=1 starts the wave, except under reduced motion (the kit's policy). */
+  if (/[?&]autoplay=1\b/.test(location.search) && !SimKit.motion.reduced()) loop.play();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

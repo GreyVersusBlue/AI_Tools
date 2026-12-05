@@ -1,5 +1,5 @@
 /* Lab Group & Role Randomizer (022): handing out roles, and the multi-day
-   rotation (S27, v692). Publishes window.LabRotation. A plain script that
+   rotation (S27, v693). Publishes window.LabRotation. A plain script that
    needs _shared/grouping.js loaded first; it touches no storage and no DOM.
 
      LabRotation.deal(memory, members, roles, { pinned, idsFor, seed })
