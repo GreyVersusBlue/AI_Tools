@@ -6,7 +6,7 @@
    function of the rng the page hands in, so the same seed gives the same sheet
    (081's whole point) and a suite can draw thousands of them.
 
-   A problem is { text, answer, work, op: 'two-step', kind, ops, nums, steps }.
+   A problem is { text, answer, work, eq, op: 'two-step', kind, ops, nums, steps }.
      steps  two arithmetic steps { l, op, r, res [, rem] }; the second uses the
             first's result. `res` is whole and at least 1 in every step, the
             first step's `rem` is only ever set by the two remainder kinds.
@@ -14,6 +14,11 @@
             Every one is inside the grades 6-8 range for what it is: `add`
             15-400, `factor` 6-15, `divisor` 6-15, `dividend` up to 900.
      work   the key line, "6 × 8 = 48, then 48 − 15 = 33", built from `steps`.
+     eq     the whole problem as one expression, "(6 × 8) − 15", for the page's
+            "Show the equation" option (M06). The two remainder kinds say in
+            words which part of the division they use: "[whole groups of
+            100 ÷ 7] × 9", "[left over from 100 ÷ 7] + 9". The page shows it
+            only when that option is on.
    Each kind keeps its own smaller sub-range where the full one would make a
    silly story (a points total in the tens of thousands); the sub-ranges sit
    inside the band's, and smoke-two-step-core.mjs holds both.
@@ -161,17 +166,37 @@
     }
     var steps = [s0, s1];
     return {
-      text: built.text, answer: s1.res, work: workOf(steps), op: 'two-step',
+      text: built.text, answer: s1.res, work: workOf(steps), eq: eqOf(k, built, s0, s1), op: 'two-step',
       kind: k.id, ops: k.ops,
       nums: built.nums.map(function (n) { return { v: n[0], role: n[1] }; }),
       steps: steps
     };
   }
 
+  /* The equation, from the steps: the first step in brackets and the second
+     after it, written in the order the second step takes its operands. */
+  function eqOf(k, built, s0, s1) {
+    var first = s0.l + ' ' + s0.op + ' ' + s0.r;
+    if (k.id === 'rem-full-boxes') return '[whole groups of ' + first + '] ' + s1.op + ' ' + s1.r;
+    if (k.id === 'rem-last-group') return '[left over from ' + first + '] ' + s1.op + ' ' + s1.r;
+    if (s1.l === s0.res && !(built.again && s1.op !== '−')) return '(' + first + ') ' + s1.op + ' ' + s1.r;
+    return s1.l + ' ' + s1.op + ' (' + first + ')';
+  }
+
   /* One two-step problem for the upper band. Draws from rng in a fixed order:
-     the kind, the names, the item, then the kind's own numbers. */
-  function makeProblem(rng) {
-    var k = pick(rng, KINDS);
+     the kind, the names, the item, then the kind's own numbers.
+     `allowed` (M06) is a list of kind ids the teacher ticked. Without it, or
+     when it names every kind, the kind is pick(rng, KINDS) as it always was, so
+     an old seed makes the old sheet; otherwise the kind is drawn, with the same
+     one draw, from the allowed kinds in KINDS order. Ids it does not know are
+     ignored, and a list naming none it knows counts as no list. */
+  function allowedKinds(allowed) {
+    if (!Array.isArray(allowed)) return KINDS;
+    var some = KINDS.filter(function (k) { return allowed.indexOf(k.id) >= 0; });
+    return some.length ? some : KINDS;
+  }
+  function makeProblem(rng, allowed) {
+    var k = pick(rng, allowedKinds(allowed));
     var name = pick(rng, NAMES), name2 = otherName(rng, name), item = pick(rng, ITEMS);
     return finish(k, k.make(rng, name, name2, item));
   }
@@ -188,8 +213,37 @@
     return mode === 'two' || (mode === 'mixed' && coin < 0.5);
   }
 
+  /* What the page's "Two-step kinds" boxes call each kind (M06). */
+  var LABELS = {
+    'mult-add': 'Groups, then add more',
+    'mult-sub': 'Groups, then give some away',
+    'add-mult': 'Add, then multiply',
+    'sub-mult': 'Take away, then multiply',
+    'div-add': 'Pack into boxes, then add',
+    'div-sub': 'Pack into boxes, then take away',
+    'div-mult': 'Share, then multiply',
+    'mult-div': 'Groups, then share',
+    'add-sub': 'Add, then subtract',
+    'cmp-more-total': 'More than, find the total',
+    'cmp-fewer-total': 'Fewer than, find the total',
+    'cmp-times-total': 'Times as many, find the total',
+    'cmp-times-diff': 'Times as many, find how many more',
+    'rem-full-boxes': 'Leftovers: full boxes only',
+    'rem-last-group': 'Leftovers: the last group'
+  };
+
+  /* A list of kind ids as the page saves and shares it: only ids this build
+     knows, each once, in KINDS order; undefined when that is every kind or
+     none, which both mean "all fifteen". */
+  function cleanKinds(list) {
+    if (!Array.isArray(list)) return undefined;
+    var ids = KINDS.filter(function (k) { return list.indexOf(k.id) >= 0; }).map(function (k) { return k.id; });
+    return ids.length && ids.length < KINDS.length ? ids : undefined;
+  }
+
   global.WpTwoStep = {
-    KINDS: KINDS.map(function (k) { return { id: k.id, ops: k.ops, remainder: !!k.remainder }; }),
+    KINDS: KINDS.map(function (k) { return { id: k.id, ops: k.ops, remainder: !!k.remainder, label: LABELS[k.id] }; }),
+    cleanKinds: cleanKinds,
     BAND: BAND,
     makeProblem: makeProblem,
     effectiveMode: effectiveMode,
