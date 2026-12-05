@@ -9,6 +9,39 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-161 (selector line code): the landing page's tool rows slimmed under check:precache's 300,000-byte line (fix row, 2026-12-05, `CACHE_VERSION` v688, no decision numbers)
+
+`index.html` was 298,974 bytes at 112 rows, and a row was about 1,936 bytes, most of it markup every row repeats:
+the pin star's SVG, the red-pen ring round the grade (one path, the same in all 112 rows, kept as a per-row
+`scribble` field), the Open arrow's SVG, the pin's five button attributes, and indentation. Tool 112 (AI-159) took
+the page to 301,072 bytes, past check:precache's HEAVY limit, so every next tool was blocked. The Operator's call
+was to slim the rows, not raise the limit.
+
+- `build-index.mjs` writes a row without those parts: no inline SVG but the tool icon, a bare `<span class="pin">`,
+  the grade's letter alone, "Open" alone, and one line per grid cell with no indentation (a newline is kept between
+  text-bearing spans, so the search haystack's words stay apart). `index.html` holds the three SVGs once, in
+  `<template id="row-parts">` after the rows, and the first thing its main script does is put a copy of each into
+  every row and write the pin's `role`, `tabindex`, `aria-pressed`, `aria-label` ("Pin <name> to My Tools", from
+  `.name`) and `data-pin`, before the search text, the New badges, the pins, the strips and the palette read a row.
+  The one row whose pin names something other than its name (Socratic Seminar Prep) carries a static `aria-label`
+  from its `pin` field, which the script leaves alone. `scribble` is gone from `index-rows.json`; a row still carrying
+  one is an error, so a branch cut before this cannot bring it back quietly.
+- **Bytes:** a row 1,936 to 1,078 on average (44.3% fewer); `index.html` 298,974 to 205,227 at 112 rows, the template
+  and the script included. At about 1,080 bytes a row there is room for roughly 85 more tools before the line.
+- **Proof the page is the same:** a scratch script loaded the page before and after (1920x1080 and 390 px wide, light
+  and dark, one tool pinned) and serialized every row's DOM after load, attributes sorted and whitespace collapsed:
+  all 113 rows (112 and the pinned clone) identical in all four. Screenshots before and after, full page and with a
+  row hovered (ring and arrow showing), were compared pixel by pixel: 0 pixels differ in all six. `test:home`,
+  `test:tap-targets`, the axe sweep on index, `test:theme`, `test:command-center-home-strip`,
+  `test:binder-stale-smoke` and `test:sw-tiers` pass; `test:build-index` gained a case per row (no inline SVG but the
+  icon, no pin semantics in the markup, the static label only where `pin` is set), the scribble error, the template
+  check and a per-row byte ceiling of 1,200.
+- **What is different, and not verified:** with script off the rows have no star, ring or arrow and the pin is a plain
+  span. Before, the pin was a focusable "button" that did nothing without script, so nothing a person could use was
+  lost; the ring and arrow are decorative. The screenshots were taken with reduced motion (the ring always drawn); the
+  hover animation targets `.grade svg path`, which is the same element after load, but it was not filmed.
+- The README table is untouched (it never carried the row markup).
+
 ## AI-158 E16 (selector line code): new tool 111, CER / Argument Paragraph Builder (improvement list row 65, 2026-12-05, `CACHE_VERSION` v687, no decision numbers; built as v685, moved above AI-157's v685 and AI-160's v686 at the merge)
 
 **What shipped.** `Tools/111-cer-argument-builder.html`, a print-first ELA page that also projects: six boxes in order (Question, Claim, Evidence, Reasoning, Counterclaim, Rebuttal), each with a menu of five sentence stems and "(no stem)", Evidence holding one to three pieces each with an optional source, and a live preview of the paragraph `CerParagraph.build()` makes, every sentence carrying a label chip and an underline in its family's tint and border style, under a four-chip legend. Copy paragraph (plain text), Present (the question and the paragraph large on 105's dark overlay, `Stage.mount`), named saves, a `?cer=` share link and the SampleData bar, all on 105's pattern. Prints through the kit, each with a Preview: the blank organizer (stems on or off, one to three evidence boxes, one portrait Letter page in every combination) and the finished paragraph (marked, then plain). Support files `Tools/cer-paragraph-builder/cer-stems.js` (`CerStems`: 25 stems, the two openers, the boxes and the four families) and `cer-model.js` (`CerParagraph`: the record, `normalize`, `sentence`, `build`, the sample). Colour is never alone: a 6 px left border and the chip carry the tint, the fill stays `var(--card)`, the label word is always printed, and the families have four border styles (claim solid, evidence double, reasoning dashed, counterclaim and rebuttal dotted). The tints are tokens in the page's `<style>` with dark values, the overlay's own and paper's own. Keys `cer:list`, `cer:current`, prefix `cer:data:` (registry row, nothing about a student); icon reused: `t084`.

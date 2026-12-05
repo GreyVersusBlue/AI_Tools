@@ -118,5 +118,19 @@ ok(render(html, m7) !== html, 'mutant: a new added date changes the render');
 const m8 = JSON.parse(JSON.stringify(data)); for (const c of m8.categories) for (const r of c.rows) delete r.added;
 ok(render(html, m8) !== html && !render(html, m8).includes(' data-added="'), 'mutant: removing every added date removes the attributes');
 ok(renderReadme(md, m8) === md, 'the date fields leave README.md unchanged');
+// AI-161: a row carries none of what every row repeats; the page puts it back from <template id="row-parts">
+for (const r of rows) {
+  const out = renderRow(r);
+  ok((out.match(/<svg/g) || []).length === (r.icon ? 1 : 0), 'a row carries no inline svg but its tool icon: ' + r.tool);
+  ok(!/role="button"|tabindex=|aria-pressed=|data-pin/.test(out), 'the pin\'s button semantics are the script\'s, not the row\'s: ' + r.tool);
+  ok(out.includes('<span class="pin"' + (r.pin ? ' aria-label="Pin ' + r.pin + ' to My Tools"' : '') + '></span>'), 'only a row whose pin names something else carries a static label: ' + r.tool);
+}
+ok(rows.some(r => r.pin), 'at least one row names its pin differently (keeps the static-label branch tested)');
+ok(throws(() => renderRow({ ...plain, scribble: 'M0 0' })), 'a row still carrying a scribble is an error (the ring is one shared shape)');
+const tpl = html.match(/<template id="row-parts">([\s\S]*?)<\/template>/);
+ok(tpl && (tpl[1].match(/<svg /g) || []).length === 3, 'index.html has the one row-parts template, with the star, the ring and the arrow');
+ok(html.indexOf('<template id="row-parts">') > html.lastIndexOf('    </details>\n') && html.indexOf("getElementById('row-parts')") > 0, 'the template sits outside the generated blocks, and the script reads it');
+const perRow = rows.reduce((n, r) => n + Buffer.byteLength(renderRow(r)), 0) / rows.length;
+ok(perRow < 1200, 'a row is under 1,200 bytes on average (1,936 before AI-161; now ' + Math.round(perRow) + ')');
 console.log(`build-index: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
