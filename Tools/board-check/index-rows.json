@@ -1592,7 +1592,7 @@
      "grade": "A",
      "gradeTitle": "Comment: every bin knows what it is now.",
      "icon": "t074",
-     "readme": "Ten hazard/equipment icons, custom label text and copy counts, printed as a grid of storage-bin labels."
+     "readme": "22 symbols (the nine GHS pictograms, nine lab hazards, three equipment signs), three ready-made label sets, custom label text and copy counts, printed as a grid of storage-bin labels; projected Hazard cards and a printable GHS legend."
     },
     {
      "d": "1356ms",
@@ -1944,6 +1944,44 @@
      "readme": "A US map (Alaska and Hawaii in boxes): click a state once for Candidate A, again for Candidate B, again to clear, and a bar shows each side&rsquo;s electoral votes against the 270 needed, with a line when one side reaches 270 and when it is 269 to 269 (a tie goes to the House of Representatives). Each candidate has a name you type, a colour and a pattern (lines, dots, or stripes for an optional grey third candidate). A small-and-split strip gives DC, the small Northeast states and Maine&rsquo;s and Nebraska&rsquo;s statewide and district votes a button each, and every state is also a button for the keyboard. Electoral votes from the 2020 census or the 2010 one. Loads the 2024, 2020, 2016 and 2012 results as won on election night (the winner shown as Candidate A; 2016 notes the seven electors who voted otherwise), and turns a class mock election&rsquo;s per-state vote counts (counts only, no names) into a map, ties left unassigned and marked. Remembers the map on this device. Works offline once opened."
     },
     {
+     "href": "Tools/116-coordinates-battleship.html",
+     "tool": "coordinates-battleship",
+     "added": "2026-12-05",
+     "tags": "social studies geography latitude longitude coordinates grid map battleship game teams projector world continents",
+     "filterTags": "maps projector social-studies",
+     "per": "116",
+     "name": "Coordinates Battleship",
+     "pitch": "Teams hide ships on paper maps and call latitude and longitude; each shot is plotted on the projected grid and you mark it hit or miss.",
+     "comment": "Latitude practice with a reason to get it right.",
+     "chips": [
+      "maps",
+      "projector",
+      "social-studies"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: latitude practice with a reason to get it right.",
+     "readme": "A world or continent map with a latitude and longitude grid for the projector. Teams hide a fleet (ships of 5, 4, 3, 3 and 2) on the grid crossings of a printed team board; type the coordinate a team calls (30N 90W, 30&deg; N, 90&deg; W, 30 north 90 west, or 30, -90 in signed degrees), Fire plots it, and Hit or Miss marks it as a filled dot or an open ring. A tally by team, Undo, full screen, an optional country name at a hit, and a numbered call sheet of 20 crossings. Prints a board for each team (the map and grid, a fleet checklist, a ten-line shot log) and the call sheet, each with a preview. Remembers the game on this device. Works offline once opened."
+    },
+    {
+     "href": "Tools/117-map-scale-distance.html",
+     "tool": "map-scale-distance",
+     "added": "2026-12-05",
+     "tags": "social studies geography map skills scale bar distance ruler compass direction cardinal intermediate miles kilometers worksheet answer key projector usa europe africa",
+     "filterTags": "maps printable social-studies",
+     "per": "117",
+     "name": "Map Scale & Distance Generator",
+     "pitch": "A map with a scale bar, a compass and six lettered cities, and ruler questions on distance and direction, with a key that gives the range to accept.",
+     "comment": "Hands out rulers, collects reasoning.",
+     "chips": [
+      "maps",
+      "printable",
+      "social-studies"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: hands out rulers, collects reasoning.",
+     "readme": "A map of the lower 48 United States, Europe or Africa with a scale bar in miles or kilometers, a compass and six cities lettered A to F, and up to twelve questions: how far it is from one city to another, which two cities are about a given distance apart, which of two cities is closer to a third, and in what direction one city is from another (eight points). Every answer is what a ruler and the printed bar give, and only pairs within 10% of the true distance along the globe are asked about; the map says its scale is accurate along its middle. Prints the worksheet and the key (about N, accept a 10% range either side) one page each, or shows one question at a time on the projector with a reveal. Worksheets are saved by name on this device. Works offline once opened."
+    },
+    {
      "d": "1380ms",
      "href": "Tools/062-geography-bee-quiz-generator.html",
      "tool": "geography-bee-quiz-generator",
@@ -2064,6 +2102,26 @@
      "gradeTitle": "Comment: a diary is primary. a diary in a textbook is complicated.",
      "icon": "t028",
      "readme": "A class sort of source descriptions: 34 built-in sources (15 primary, 15 secondary, 4 that depend on the question asked), each with a one-line reason, filtered by topic and shuffled by a number shown on screen. The projector view shows one source with Primary, Secondary and (optionally) It depends buttons the teacher presses for the class, then the answer and why, with keys and fullscreen. Prints cut-apart cards (twelve to a page) or a tick-box sorting sheet, each followed by an answer key, through the print kit with previews. Stores only the topic, the depends setting and the shuffle number."
+    },
+    {
+     "href": "Tools/118-constitution-cards.html",
+     "tool": "constitution-cards",
+     "added": "2026-12-05",
+     "tags": "social studies civics government constitution amendments bill of rights preamble rights voting scenarios matching cards projector printable answer key",
+     "filterTags": "projector printable cards social-studies",
+     "per": "118",
+     "name": "Constitution &amp; Amendments Cards",
+     "pitch": "The 27 amendments in plain words: match numbers to meanings or sort 24 situations by amendment on the projector, then reveal. Prints cut-apart cards, a scenario sheet with its key, and the founding words.",
+     "comment": "Plead the Fifth on the homework.",
+     "chips": [
+      "projector",
+      "printable",
+      "cards"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: plead the fifth on the homework.",
+     "icon": "t050",
+     "readme": "The 27 amendments as cards, each with its ratification year and one plain-language sentence (the Second Amendment shown in its own words), scoped to the Bill of Rights, rights and voting, or all 27. On the projector: Which amendment? (24 situations, one at a time, reveal the amendment and why), Match (up to six numbers and six lettered meanings, reveal), and the Preamble and the First and Second Amendments in their own words. Prints two-sided cut-apart cards (number on the front, meaning on the back, 28 to a page), a scenario sheet with a key, and the founding words, through the print kit with previews. Stores only the scope, the mode and the shuffle number."
     }
    ]
   },
@@ -2528,6 +2586,9 @@
   "cer-paragraph-builder",
   "poetry-toolkit",
   "wave-explorer",
-  "electoral-college-map"
+  "electoral-college-map",
+  "coordinates-battleship",
+  "map-scale-distance",
+  "constitution-cards"
  ]
 }

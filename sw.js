@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v699';
+const CACHE_VERSION = 'v708';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -337,6 +337,7 @@ const PRECACHE_URLS = [
   "Tools/056-dbq-source-packet-builder.html",
   "Tools/dbq-source-packet-builder/dbq-image.js",
   "Tools/dbq-source-packet-builder/dbq-psa-pull.js",
+  "Tools/dbq-source-packet-builder/dbq-examples.js",
   "Tools/057-dichotomous-key-builder.html",
   "Tools/031-docx-merger.html",
   "Tools/docx-merger/dm-frame.js",
@@ -380,12 +381,15 @@ const PRECACHE_URLS = [
   "Tools/lab-group-role-randomizer/lgrr-rotate.js",
   "Tools/065-lab-report-template-builder.html",
   "Tools/013-lab-safety-contract-tracker.html",
+  "Tools/lab-safety-contract-tracker/lsct-rules.js",
+  "Tools/lab-safety-contract-tracker/lsct-scene.js",
   "Tools/026-math-drill-generator.html",
   "Tools/math-drill-generator/mdg-generate.js",
   "Tools/math-drill-generator/mdg-selfcheck.js",
   "Tools/math-drill-generator/mdg-store.js",
   "Tools/math-drill-generator/mdg-templates.js",
   "Tools/066-math-find-the-mistake-generator.html",
+  "Tools/math-find-the-mistake-generator/mftm-bank.js",
   "Tools/067-music-sightreading-generator.html",
   "Tools/music-sightreading-generator/msrg-audio.js",
   "Tools/name-picker/fonts/bungee-latin-400-normal.woff2",
@@ -516,6 +520,7 @@ const PRECACHE_URLS = [
   "Tools/science-fair-project-tracker/sfpt-ics.js",
   "Tools/science-fair-project-tracker/sfpt-judging.js",
   "Tools/074-science-safety-label-maker.html",
+  "Tools/science-safety-label-maker/presets.js",
   "Tools/seating-chart/scg-photo.js",
   "Tools/seating-chart/seating-explain.mjs",
   "Tools/seating-chart/seating-room.mjs",
@@ -548,6 +553,15 @@ const PRECACHE_URLS = [
   "Tools/electoral-college-map/ecm-data.js",
   "Tools/electoral-college-map/ecm-logic.js",
   "Tools/electoral-college-map/ecm-map.js",
+  "Tools/116-coordinates-battleship.html",
+  "Tools/coordinates-battleship/cb-logic.js",
+  "Tools/coordinates-battleship/cb-map.js",
+  "Tools/117-map-scale-distance.html",
+  "Tools/map-scale-distance/msd-logic.js",
+  "Tools/map-scale-distance/msd-map.js",
+  "Tools/118-constitution-cards.html",
+  "Tools/constitution-cards/cc-data.js",
+  "Tools/constitution-cards/cc-logic.js",
   "Tools/086-wiki-race.html",
   "Tools/081-word-problem-warmup-generator.html",
   "Tools/word-problem-warmup-generator/wp-twostep.js",
@@ -557,6 +571,7 @@ const PRECACHE_URLS = [
   "Tools/writing-prompt-generator/wpg-scaffold-data.js",
   "Tools/writing-prompt-generator/wpg-scaffolds.js",
   "Tools/writing-prompt-generator/wpg-store.js",
+  "Tools/writing-prompt-generator/wpg-tags.js",
   "_ds/industry-dbdf1714-c448-4b04-9ea3-c77c792b4c8a/styles.css",
   "_shared/a11y.css",
   "_shared/a11y.js",
@@ -873,6 +888,16 @@ const OPEN_ONCE = {
   ],
   "Tools/115-electoral-college-map.html": [
     "Tools/blank-map-generator/data/us-states-10m.json"
+  ],
+  "Tools/116-coordinates-battleship.html": [
+    "Tools/blank-map-generator/bmg-vector.js",
+    "Tools/blank-map-generator/data/world-countries-110m.json"
+  ],
+  "Tools/117-map-scale-distance.html": [
+    "Tools/blank-map-generator/bmg-latlong.js",
+    "Tools/blank-map-generator/bmg-vector.js",
+    "Tools/blank-map-generator/data/us-states-10m.json",
+    "Tools/blank-map-generator/data/world-countries-110m.json"
   ]
 };
 

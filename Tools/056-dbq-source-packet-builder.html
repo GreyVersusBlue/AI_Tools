@@ -41,6 +41,8 @@
 <script src="../_shared/media-db.js"></script>
 <script src="dbq-source-packet-builder/dbq-image.js"></script>
 <script src="dbq-source-packet-builder/dbq-psa-pull.js"></script>
+<script src="current-events-discussion-guide-generator/cedg-readability.js"></script>
+<script src="dbq-source-packet-builder/dbq-examples.js"></script>
 <style>
   * { box-sizing: border-box; }
   body {
@@ -108,6 +110,13 @@
   .opt-row > div { flex: 1 1 220px; }
   .check-row { display: flex; align-items: center; gap: .45rem; margin-bottom: .45rem; }
   .check-row input[type="checkbox"] { width: auto; margin: 0; }
+  /* H07: the per-source length and difficulty gauge under a text source. */
+  .src-gauge { margin: -.35rem 0 .7rem; }
+  .src-tag { display: inline-block; font-weight: 700; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 0 .5rem; margin-right: .35rem; }
+  .example-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .6rem; }
+  .example-row label { margin: 0; }
+  .example-row select { width: auto; margin: 0; }
+  .stats-list { font-size: .9rem; margin: .4rem 0 .8rem; padding-left: 1.2rem; }
   .check-row label { margin: 0; font-weight: 600; font-size: .84rem; }
 
   .rubric-scroll { overflow-x: auto; }
@@ -174,6 +183,10 @@
       <button type="button" class="secondary small" id="newPacketBtn">+ New packet</button>
       <button type="button" class="secondary small" id="duplicatePacketBtn">Duplicate</button>
       <button type="button" class="danger small" id="deletePacketBtn">Delete</button>
+    </div>
+    <div class="example-row">
+      <label for="exampleSelect">Example packet</label>
+      <select id="exampleSelect"></select>
       <button type="button" class="secondary small" id="loadExampleBtn">Load example packet</button>
     </div>
     <p class="hint" style="margin:.5rem 0 0;">Each packet saves separately, so a unit with several DBQ activities stays ready without one overwriting another.</p>
@@ -211,6 +224,8 @@
     <p class="hint">Honors is the baseline packet. Academic keeps every question and adds reading support: a short word gloss on each source and a sentence starter under each question. Honors GT opens the planning page up, drops the frames, and asks for outside evidence. Use &ldquo;Print all three levels&rdquo; to run one set of each, footer-tagged so the piles stay sorted.</p>
     <div class="check-row"><input type="checkbox" id="organizerToggle"><label for="organizerToggle">Include the essay planning organizer page</label></div>
     <div class="check-row"><input type="checkbox" id="rubricToggle"><label for="rubricToggle">Include the scoring rubric page</label></div>
+    <div class="check-row"><input type="checkbox" id="statsToggle"><label for="statsToggle">Show length and difficulty on the key page</label></div>
+    <p class="hint" style="margin:.1rem 0 .4rem;">Adds a teacher page at the end with each source&rsquo;s word count and difficulty tag. Students&rsquo; pages are unchanged.</p>
     <p class="hint" style="margin:.4rem 0 0;">Pages print in this order: cover, sources, essay prompt, organizer, rubric.</p>
   </div>
 
@@ -291,7 +306,7 @@
   var els = {};
   ['packetTitle', 'packetContext', 'essayPrompt', 'sharedQWrap', 'addSharedQBtn', 'sourcesWrap', 'addSourceBtn', 'printBtn', 'printAllLevelsBtn', 'printArea',
    'toggleBankBtn', 'bankPanel', 'bankWrap', 'bankFilter', 'bankNote', 'psaFilter', 'psaWrap',
-   'packetSwitch', 'packetName', 'newPacketBtn', 'duplicatePacketBtn', 'deletePacketBtn', 'loadExampleBtn',
+   'packetSwitch', 'packetName', 'newPacketBtn', 'duplicatePacketBtn', 'deletePacketBtn', 'loadExampleBtn', 'exampleSelect', 'statsToggle',
    'levelSelect', 'organizerToggle', 'rubricToggle', 'rubricStyle', 'rubricGrid', 'addCriterionBtn', 'resetRubricBtn',
    'shareBtn', 'exportJsonBtn', 'importJsonBtn', 'importJsonFile', 'shareNote'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
@@ -457,7 +472,7 @@
     data = (data && typeof data === 'object') ? data : {};
     var name = (typeof data.name === 'string' && data.name.trim()) ? data.name : (fallbackName || 'New Packet');
     var essay = typeof data.essayPrompt === 'string' ? data.essayPrompt : '';
-    return {
+    var packet = {
       name: name,
       title: typeof data.title === 'string' ? data.title : '',
       context: typeof data.context === 'string' ? data.context : '',
@@ -474,6 +489,11 @@
       sharedQuestions: Array.isArray(data.sharedQuestions) && data.sharedQuestions.length ? data.sharedQuestions.map(repairQuestion) : defaultSharedQuestions(),
       sources: Array.isArray(data.sources) && data.sources.length ? data.sources.map(function (s) { return repairSource(s, trusted); }) : [blankSource()]
     };
+    // H07: the teacher page of word counts and difficulty tags. Opt-in, and
+    // the field is only there once it is on, so every packet saved, shared or
+    // exported before it is exactly the same record.
+    if (data.showStats === true) packet.showStats = true;
+    return packet;
   }
 
   /* A worked 3-source mini-DBQ (Industrial Revolution child labor) so a
@@ -515,6 +535,74 @@
         }
       ]
     };
+  }
+
+  /* H07: the example menu. Child Labor (above, unchanged) is the first-run
+     packet; the rest are data in dbq-source-packet-builder/dbq-examples.js,
+     turned into packets here with the page's own ids, rubric and shared
+     questions. Each source there is a verbatim public-domain excerpt or a
+     composite whose citation says "written for this packet". */
+  function packetFromExample(ex, name) {
+    return {
+      name: name,
+      title: ex.title,
+      context: ex.context,
+      essayPrompt: ex.essayPrompt,
+      level: 'honors',
+      organizerEnabled: true,
+      rubricEnabled: true,
+      rubric: defaultRubric(),
+      sharedQuestions: defaultSharedQuestions(),
+      sources: ex.sources.map(function (src) {
+        return {
+          id: uid(), title: src.title, type: 'text', text: src.text,
+          image: null, imgW: 0, imgH: 0, crop: { x: 0, y: 0, w: 1, h: 1 }, widthPct: 100,
+          citation: src.citation,
+          questions: [{ id: uid(), text: src.question }]
+        };
+      })
+    };
+  }
+  var EXAMPLE_PACKETS = { childLabor: { label: 'Child Labor in the Industrial Revolution', build: examplePacket } };
+  var EXAMPLE_ORDER = ['childLabor'];
+  ((window.DbqExamples && window.DbqExamples.packets) || []).forEach(function (ex) {
+    EXAMPLE_PACKETS[ex.key] = { label: ex.label, build: function (name) { return packetFromExample(ex, name); } };
+    EXAMPLE_ORDER.push(ex.key);
+  });
+
+  /* ---------- H07: length and difficulty of a text source ----------
+     CedgReadability (054's estimator) gives the words and a grade band; the
+     tag reads off its Flesch-Kincaid grade. It is a rough gauge and says so:
+     it cannot see that "plantations" or "whatsoever" is hard for a
+     seventh grader, so old documents read harder or easier than it thinks. */
+  var GAUGE_NOTE = 'A rough gauge: it cannot judge old-fashioned words, so read the source yourself.';
+  function sourceGauge(text) {
+    var R = window.CedgReadability;
+    if (!R || !String(text || '').trim()) return null;
+    var a = R.analyze(text);
+    var tag = null;
+    if (a.enough) tag = a.grade < 7 ? 'Easier' : (a.grade < 10 ? 'On level' : 'Challenging');
+    return { words: a.words, tag: tag, line: R.summaryLine(text) };
+  }
+  /** Fills a gauge element with nodes (no markup: the text is the teacher's). */
+  function fillGauge(el, text) {
+    var g = sourceGauge(text);
+    el.textContent = '';
+    if (!g) { el.textContent = 'Paste or type the source to see its length and difficulty.'; return; }
+    if (g.tag) {
+      var t = document.createElement('span');
+      t.className = 'src-tag';
+      t.textContent = g.tag;
+      el.appendChild(t);
+    }
+    el.appendChild(document.createTextNode(g.line + (g.tag ? '. ' + GAUGE_NOTE : '')));
+  }
+  function statsLine(src, i) {
+    var label = 'Source ' + LETTERS[i % 26];
+    if (src.type !== 'text') return label + ': an image, not counted';
+    var g = sourceGauge(src.text);
+    if (!g) return label + ': no text';
+    return label + ': ' + g.words + ' words, ' + (g.tag || 'too short to estimate');
   }
 
   function packetHasContent(p) {
@@ -1044,6 +1132,10 @@
   });
   els.organizerToggle.addEventListener('change', function () { state.organizerEnabled = els.organizerToggle.checked; save(); });
   els.rubricToggle.addEventListener('change', function () { state.rubricEnabled = els.rubricToggle.checked; save(); });
+  els.statsToggle.addEventListener('change', function () {
+    if (els.statsToggle.checked) state.showStats = true; else delete state.showStats;
+    save();
+  });
 
   function renderAll() {
     renderPacketSwitch();
@@ -1054,6 +1146,7 @@
     els.levelSelect.value = state.level;
     els.organizerToggle.checked = !!state.organizerEnabled;
     els.rubricToggle.checked = !!state.rubricEnabled;
+    els.statsToggle.checked = state.showStats === true;
     els.rubricStyle.value = state.rubric.style;
     renderRubric();
     renderSharedQ();
@@ -1116,10 +1209,17 @@
     }
   });
 
+  EXAMPLE_ORDER.forEach(function (key) {
+    var o = document.createElement('option');
+    o.value = key;
+    o.textContent = EXAMPLE_PACKETS[key].label;
+    els.exampleSelect.appendChild(o);
+  });
   els.loadExampleBtn.addEventListener('click', function () {
-    if (packetHasContent(state) && !confirm('Replace what’s in “' + state.name + '” with the example DBQ packet? This can’t be undone.')) return;
+    var ex = EXAMPLE_PACKETS[els.exampleSelect.value] || EXAMPLE_PACKETS.childLabor;
+    if (packetHasContent(state) && !confirm('Replace what’s in “' + state.name + '” with the example packet “' + ex.label + '”? This can’t be undone.')) return;
     var name = state.name;
-    state = examplePacket(name);
+    state = ex.build(name);
     save(); renderAll();
   });
 
@@ -1405,7 +1505,8 @@
         '<label>Source title</label><input type="text" data-field="title" data-src="' + src.id + '" value="' + escapeAttr(src.title) + '" aria-label="Title of ' + escapeAttr(label) + '">' +
         '<label>Type</label><select data-field="type" data-src="' + src.id + '" aria-label="Type of ' + escapeAttr(label) + '"><option value="text"' + (src.type === 'text' ? ' selected' : '') + '>Text</option><option value="image"' + (src.type === 'image' ? ' selected' : '') + '>Image</option></select>' +
         (src.type === 'text'
-          ? '<label>Source text</label><textarea data-field="text" data-src="' + src.id + '" aria-label="Text of ' + escapeAttr(label) + '">' + escapeHtml(src.text) + '</textarea>'
+          ? '<label>Source text</label><textarea data-field="text" data-src="' + src.id + '" aria-label="Text of ' + escapeAttr(label) + '">' + escapeHtml(src.text) + '</textarea>' +
+            '<p class="hint src-gauge" data-gauge="' + src.id + '"></p>'
           : imgMissingHint + imgPreview + '<label>Upload image</label><input type="file" accept="image/*" data-field="image" data-src="' + src.id + '" aria-label="Upload image for ' + escapeAttr(label) + '">') +
         '<label>Citation</label><input type="text" data-field="citation" data-src="' + src.id + '" value="' + escapeAttr(src.citation) + '" placeholder="e.g. Letter from John Adams, 1776">' +
         '<label>Source-specific questions</label>' + questions +
@@ -1422,6 +1523,10 @@
         '<button type="button" class="danger small" data-del-src-btn="' + src.id + '" style="margin-left:.5rem;">Remove source</button>' +
         '</div>';
     }).join('');
+    Array.prototype.forEach.call(els.sourcesWrap.querySelectorAll('[data-gauge]'), function (el) {
+      var src = findSource(el.getAttribute('data-gauge'));
+      fillGauge(el, src ? src.text : '');
+    });
   }
 
   function findSource(id) { return state.sources.find(function (s) { return s.id === id; }); }
@@ -1455,6 +1560,10 @@
       }
       src[field] = ev.target.value;
       save();
+      if (field === 'text') {
+        var gauge = ev.target.parentNode.querySelector('[data-gauge="' + srcId + '"]');
+        if (gauge) fillGauge(gauge, src.text);
+      }
     }
   });
 
@@ -1755,15 +1864,29 @@
     return cover + sourcesHtml + essayHtml + organizerHtml + rubricHtml;
   }
 
+  /* H07: the teacher page, only when "Show length and difficulty on the key
+     page" is on. Printed once, after everything else (once for all three
+     levels too), so no student page changes. */
+  function statsPageHtml() {
+    if (state.showStats !== true) return '';
+    var title = (state.title || '').trim() || 'DBQ Source Packet';
+    return '<div class="source-page"><h2>Teacher page: source length and difficulty</h2>' +
+      '<p class="print-context">' + escapeHtml(title) + '</p>' +
+      '<ul class="stats-list">' + state.sources.map(function (src, i) {
+        return '<li>' + escapeHtml(statsLine(src, i)) + '</li>';
+      }).join('') + '</ul>' +
+      '<p class="doc-key">' + escapeHtml(GAUGE_NOTE) + ' Easier is below grade 7, On level grades 7 to 9, Challenging grade 10 and up.</p></div>';
+  }
+
   els.printBtn.addEventListener('click', function () {
     if (!state.sources.length) { alert('Add at least one source first.'); return; }
-    els.printArea.innerHTML = buildPacketHtml(state.level, false);
+    els.printArea.innerHTML = buildPacketHtml(state.level, false) + statsPageHtml();
     window.print();
   });
 
   els.printAllLevelsBtn.addEventListener('click', function () {
     if (!state.sources.length) { alert('Add at least one source first.'); return; }
-    els.printArea.innerHTML = LEVELS.map(function (l) { return buildPacketHtml(l.key, true); }).join('');
+    els.printArea.innerHTML = LEVELS.map(function (l) { return buildPacketHtml(l.key, true); }).join('') + statsPageHtml();
     window.print();
   });
 

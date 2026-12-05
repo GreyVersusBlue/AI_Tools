@@ -1619,6 +1619,46 @@
       ],
     },
     {
+      slug: 'coordinates-battleship',
+      title: 'Coordinates Battleship',
+      file: 'Tools/116-coordinates-battleship.html',
+      category: 'social-studies',
+      /* One record: the map, the grid step, the team names the teacher typed (2 to 4),
+         the shots (coordinate, firing team, target team, hit or miss, the country at a
+         hit) and the call sheet's number. Fleets live on paper and are never stored. */
+      keys: [
+        { k: 'cb_game_v1' },
+      ],
+    },
+    {
+      slug: 'map-scale-distance',
+      title: 'Map Scale & Distance Generator',
+      file: 'Tools/117-map-scale-distance.html',
+      category: 'social-studies',
+      /* Named worksheets, like 083's: the index (the names and which is open) and one record per
+         worksheet (map, unit, question count, seed, question kinds, the names switch). Nothing
+         about a student: the sheets are filled in on paper. */
+      keys: [
+        { k: 'msd_docs_v1' },
+      ],
+      prefixes: [
+        { p: 'msd_doc:' },
+      ],
+    },
+    {
+      slug: 'constitution-cards',
+      title: 'Constitution & Amendments Cards',
+      file: 'Tools/118-constitution-cards.html',
+      category: 'social-studies',
+      /* Settings only: the scope (Bill of Rights, rights and voting, all 27),
+         the projector mode and the shuffle number. The amendments and
+         scenarios are a fixed file (cc-data.js) and what the class says is
+         never asked for or stored. */
+      keys: [
+        { k: 'cc_settings_v1' },
+      ],
+    },
+    {
       slug: 'propaganda-analysis-worksheet-generator',
       title: 'Propaganda & Persuasion Analysis Worksheet Generator',
       file: 'Tools/083-propaganda-analysis-worksheet-generator.html',

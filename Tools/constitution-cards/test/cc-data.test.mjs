@@ -1,0 +1,126 @@
+// cc-data.test.mjs — the content and the deal of 118 Constitution & Amendments Cards (H19), pure Node.
+//
+//   node Tools/constitution-cards/test/cc-data.test.mjs   (npm run test:constitution-cards-data)
+//
+// Pins: 27 amendments numbered 1 to 27 in order, each with its ratification year (the table a second
+// model checked against the National Archives), a name, a short title and a one-sentence plain meaning;
+// the Bill of Rights is exactly 1 to 10; the Second Amendment is its own words in full and no scenario
+// answers it; the three founding texts are the public-domain words; 24 scenarios with unique ids, each
+// answer an amendment that exists and each why non-empty; the scopes take the amendments and scenarios
+// the spec names; order() is a permutation, chunks() balanced, and the same seed deals the same run and
+// the same match sets (with _shared/grouping.js's rng, which the page uses), a different seed another;
+// clean() makes any stored value safe.
+//
+// Exits 1 on any failure.
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const ctx = {}; ctx.window = ctx; ctx.globalThis = ctx; vm.createContext(ctx);
+for (const f of ['_shared/grouping.js', 'Tools/constitution-cards/cc-data.js', 'Tools/constitution-cards/cc-logic.js']) {
+  vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx);
+}
+const { CcData, CcLogic, Grouping } = ctx;
+
+let passed = 0, failed = 0;
+const ok = (c, m) => { if (c) { passed++; return true; } failed++; console.log('  FAIL ' + m); return false; };
+const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
+
+console.log('118 cc-data / cc-logic: amendments, texts, scenarios, scopes, deal');
+
+// ---- amendments ----
+const A = CcData.AMENDMENTS;
+eq(A.length, 27, 'there are 27 amendments');
+eq(A.map(a => a.n), Array.from({ length: 27 }, (_, i) => i + 1), 'numbered 1 to 27, in order');
+const YEARS = { 1: 1791, 2: 1791, 3: 1791, 4: 1791, 5: 1791, 6: 1791, 7: 1791, 8: 1791, 9: 1791, 10: 1791,
+  11: 1795, 12: 1804, 13: 1865, 14: 1868, 15: 1870, 16: 1913, 17: 1913, 18: 1919, 19: 1920, 20: 1933,
+  21: 1933, 22: 1951, 23: 1961, 24: 1964, 25: 1967, 26: 1971, 27: 1992 };
+for (const a of A) {
+  eq(a.year, YEARS[a.n], `${a.n}: ratified ${YEARS[a.n]}`);
+  eq(a.bor, a.n <= 10, `${a.n}: bor is ${a.n <= 10}`);
+  ok(/ Amendment$/.test(a.name) && a.name.length > 12, `${a.n}: has a name`);
+  ok(typeof a.short === 'string' && a.short.length >= 5 && a.short.length <= 48, `${a.n}: short title of 5 to 48 characters`);
+  ok(typeof a.plain === 'string' && /[.]$/.test(a.plain), `${a.n}: plain meaning ends with a full stop`);
+  ok(a.plain.length <= 190, `${a.n}: plain meaning fits a card (${a.plain.length} <= 190)`);
+  ok(!/[<>&]/.test(a.plain + a.short + a.name), `${a.n}: no markup characters`);
+  ok(a.quote || (a.plain.replace(/\b(U\.S|D\.C)\./g, '').match(/[.]\s/g) || []).length === 0, `${a.n}: one sentence`);
+}
+eq(A.filter(a => a.quote).map(a => a.n), [2], 'only the Second Amendment is a quotation');
+const SECOND = 'A well regulated Militia, being necessary to the security of a free State, the right of the people to keep and bear Arms, shall not be infringed.';
+eq(CcLogic.byN(2).plain, SECOND, 'the Second Amendment card is its own words in full');
+eq(CcLogic.byN(19).plain, 'No citizen can be denied the vote because of sex.', 'the 19th protects citizens, as its text says');
+
+// ---- texts ----
+const T = CcData.TEXTS;
+eq(T.map(t => t.id), ['preamble', 'first', 'second'], 'three founding texts');
+ok(T[0].words.startsWith('We the People of the United States, in Order to form a more perfect Union,') &&
+  T[0].words.endsWith('do ordain and establish this Constitution for the United States of America.'), 'the Preamble in its own words');
+ok(T[0].words.includes('provide for the common defence'), 'the Preamble keeps "defence" as ratified');
+ok(T[1].words.startsWith('Congress shall make no law respecting an establishment of religion') &&
+  T[1].words.endsWith('and to petition the Government for a redress of grievances.'), 'the First Amendment in its own words');
+eq(T[2].words, SECOND, 'the Second Amendment text card');
+ok(!('plain' in T[2]), 'the Second Amendment text card has no paraphrase');
+
+// ---- scenarios ----
+const S = CcData.SCENARIOS;
+eq(S.length, 24, 'there are 24 scenarios');
+eq(new Set(S.map(s => s.id)).size, 24, 'every scenario id is unique');
+for (const s of S) {
+  ok(/^sc\d\d$/.test(s.id), `${s.id}: id is sc and two digits`);
+  ok(!!CcLogic.byN(s.answer), `${s.id}: answer ${s.answer} is an amendment`);
+  ok(typeof s.text === 'string' && s.text.trim().length > 20 && /[.]$/.test(s.text), `${s.id}: has text ending in a full stop`);
+  ok(typeof s.why === 'string' && s.why.trim().length > 20 && /[.]$/.test(s.why), `${s.id}: has a non-empty why`);
+  ok(!/[<>&]/.test(s.text + s.why), `${s.id}: no markup characters`);
+  ok(!/\bv\.\s/.test(s.text + s.why), `${s.id}: names no court case`);
+}
+ok(!S.some(s => s.answer === 2), 'no scenario answers the Second Amendment');
+const want = [1, 1, 1, 4, 5, 6, 5, 8, 7, 3, 10, 9, 13, 14, 15, 16, 17, 19, 24, 26, 22, 23, 25, 27];
+eq(S.map(s => s.answer), want, 'the answers are the spec\'s, in its order');
+
+// ---- scopes ----
+eq(CcData.SCOPES.map(s => s.id), ['bor', 'rights', 'all'], 'three scopes');
+eq(CcLogic.amendmentsIn('bor').map(a => a.n), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'Bill of Rights is 1 to 10');
+eq(CcLogic.amendmentsIn('rights').map(a => a.n), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14, 15, 19, 24, 26], 'rights and voting');
+eq(CcLogic.amendmentsIn('all').length, 27, 'all 27');
+eq(CcLogic.amendmentsIn('nonsense').length, 27, 'an unknown scope is all 27');
+eq(CcLogic.scenariosIn('bor').length, 12, 'twelve scenarios in the Bill of Rights');
+eq(CcLogic.scenariosIn('rights').length, 18, 'eighteen in rights and voting');
+eq(CcLogic.scenariosIn('all').length, 24, 'all 24');
+ok(CcLogic.scenariosIn('rights').every(s => CcData.SCOPES[1].ns.includes(s.answer)), 'every scoped scenario answers inside its scope');
+
+// ---- the deal ----
+const perm = (a, b) => JSON.stringify(a.map(x => x.id || x.n).sort()) === JSON.stringify(b.map(x => x.id || x.n).sort());
+const r1 = CcLogic.scenarioRun({ scope: 'all', seed: 4821 }, Grouping.rng);
+const r2 = CcLogic.scenarioRun({ scope: 'all', seed: 4821 }, Grouping.rng);
+const r3 = CcLogic.scenarioRun({ scope: 'all', seed: 4822 }, Grouping.rng);
+ok(perm(r1, S), 'a run is a permutation of the scenarios');
+eq(r1.map(s => s.id), r2.map(s => s.id), 'the same seed gives the same run');
+ok(JSON.stringify(r1.map(s => s.id)) !== JSON.stringify(r3.map(s => s.id)), 'another seed gives another run');
+eq(CcLogic.chunks(Array.from({ length: 27 }), 6).map(c => c.length), [6, 6, 5, 5, 5], '27 deal as 6, 6, 5, 5, 5');
+eq(CcLogic.chunks(Array.from({ length: 10 }), 6).map(c => c.length), [5, 5], '10 deal as 5, 5');
+eq(CcLogic.chunks(Array.from({ length: 16 }), 6).map(c => c.length), [6, 5, 5], '16 deal as 6, 5, 5');
+eq(CcLogic.chunks([], 6), [], 'nothing deals as nothing');
+for (const sc of ['bor', 'rights', 'all']) {
+  const sets = CcLogic.matchSets({ scope: sc, seed: 77 }, Grouping.rng);
+  const again = CcLogic.matchSets({ scope: sc, seed: 77 }, Grouping.rng);
+  const flat = sets.flatMap(s => s.pairs);
+  ok(perm(flat, CcLogic.amendmentsIn(sc)), `${sc}: the match sets hold every amendment once`);
+  ok(sets.every(s => s.pairs.length <= 6 && s.pairs.length === s.meanings.length), `${sc}: at most six pairs a set, as many meanings`);
+  ok(sets.every(s => s.pairs.every((a, i) => !i || s.pairs[i - 1].n < a.n)), `${sc}: numbers in order within a set`);
+  ok(sets.every(s => perm(s.meanings.map(m => m.a), s.pairs) && s.meanings.map(m => m.letter).join('') === 'ABCDEF'.slice(0, s.pairs.length)),
+    `${sc}: each set's meanings are its pairs, lettered A on`);
+  eq(JSON.stringify(sets), JSON.stringify(again), `${sc}: the same seed deals the same sets`);
+}
+eq(CcLogic.cardOrder({ scope: 'bor' }).map(a => a.n), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'cards print in number order');
+
+// ---- settings ----
+eq(CcLogic.clean(null), { scope: 'all', mode: 'which', seed: 0 }, 'clean(null)');
+eq(CcLogic.clean({ scope: 'bor', mode: 'match', seed: 42 }), { scope: 'bor', mode: 'match', seed: 42 }, 'clean keeps good values');
+eq(CcLogic.clean({ scope: '<x>', mode: 'play', seed: 99999, extra: 1 }), { scope: 'all', mode: 'which', seed: 0 }, 'clean drops bad values and extras');
+eq(CcLogic.clean({ seed: '12.7' }).seed, 12, 'a seed is a whole number');
+eq([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 27].map(CcLogic.ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '27th'], 'ordinals');
+
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

@@ -4,7 +4,7 @@
 //   node Tools/writing-prompt-generator/test/smoke-scaffolds-core.mjs
 //
 // Nobody has read the lines for sense; this holds them to every rule a machine
-// can state, against every prompt they can appear with: the bank's 200, a
+// can state, against every prompt they can appear with: the whole bank, a
 // spread of teacher-style prompts, and every seed 0 to 19. The files are read
 // into a vm context so a deliberate break can point WPG_DATA_FILE or
 // WPG_SCAFFOLDS_FILE at a damaged copy.
@@ -34,7 +34,10 @@ const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label
 
 const BANDS = ['ms', 'hs'];
 const GENRES = BANK.GENRES.map(g => g.key);
-const TASKS = { narrative: ['any'], persuasive: ['position', 'audience'], descriptive: ['any'], expository: ['any', 'steps'], creative: ['any', 'opening'] };
+const TASKS = { narrative: ['any'], persuasive: ['position', 'audience'], descriptive: ['any'], expository: ['any', 'steps'], creative: ['any', 'opening'],
+  response: ['any'], analysis: ['any'], poetry: ['any'], cer: ['any'] };
+// every genre the bank has must be in TASKS, or the loops below would skip it
+for (const g of GENRES) if (!TASKS[g]) throw new Error(`TASKS has no row for genre ${g}`);
 
 console.log('Writing prompt scaffolds — words and choice');
 
@@ -184,12 +187,16 @@ for (const b of BANDS) for (const g of GENRES) {
   for (let seed = 0; seed < 20; seed++) stuckSet.add(S.stuck(b, g, text, seed));
   ok(stuckSet.size >= 2, `${b}/${g}: the seed also moves the stuck line (${stuckSet.size})`);
 }
-// the lines are spread over the bank, not the same few for every prompt
+// the lines are spread over the bank, not the same few for every prompt:
+// at least 2 in 5 prompts get a pair of their own, and 1 in 5 a stuck line of
+// their own (8 and 4 for a genre's twenty prompts, as before E05; the genres
+// E05 added hold fewer prompts until their content lands)
 for (const b of BANDS) for (const g of GENRES) {
+  const n = BANK.PROMPTS[b][g].length;
   const firsts = new Set(BANK.PROMPTS[b][g].map(t => S.starters(b, g, t, 2, 0).join('|')));
-  ok(firsts.size >= 8, `${b}/${g}: twenty prompts get at least eight different pairs of starters (${firsts.size})`);
+  ok(firsts.size >= Math.ceil(n * 0.4), `${b}/${g}: ${n} prompts get at least ${Math.ceil(n * 0.4)} different pairs of starters (${firsts.size})`);
   const stucks = new Set(BANK.PROMPTS[b][g].map(t => S.stuck(b, g, t, 0)));
-  ok(stucks.size >= 4, `${b}/${g}: twenty prompts get at least four different stuck lines (${stucks.size})`);
+  ok(stucks.size >= Math.ceil(n * 0.2), `${b}/${g}: ${n} prompts get at least ${Math.ceil(n * 0.2)} different stuck lines (${stucks.size})`);
 }
 
 /* ── 6. edges ─────────────────────────────────────────────────────────── */

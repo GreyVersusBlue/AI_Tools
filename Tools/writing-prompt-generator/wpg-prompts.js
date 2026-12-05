@@ -1,7 +1,12 @@
 /* Writing Prompt Generator — prompt bank.
-   Organized by grade band (ms/hs) then genre. 20 prompts per genre per band
-   (5 genres x 2 bands x 20 = 200 total), written distinctly for each band
-   rather than reusing the same prompts with a relabel. */
+   Organized by grade band (ms/hs) then genre. The first five genres have 20
+   prompts per genre per band (5 genres x 2 bands x 20 = 200), written
+   distinctly for each band rather than reusing the same prompts with a relabel.
+   The four genres E05 added (response, analysis, poetry, cer) hold 4 prompts
+   per band for now; the response, analysis and CER prompts work with any text
+   a class has read. Grades and purposes are in wpg-tags.js, keyed by a
+   prompt's exact text: edit a prompt and its tags there too (the test fails
+   on a tag that names no prompt). */
 (function (global) {
   'use strict';
 
@@ -10,8 +15,19 @@
     { key: 'persuasive', label: 'Persuasive / Argumentative' },
     { key: 'descriptive', label: 'Descriptive' },
     { key: 'expository', label: 'Expository / Informative' },
-    { key: 'creative', label: 'Creative / Fiction' }
+    { key: 'creative', label: 'Creative / Fiction' },
+    // Added by E05 (2026-12). Never reorder or rename a key above: they are
+    // stored in history, prompt sets, the Writing Record and share links.
+    { key: 'response', label: 'Response to Reading' },
+    { key: 'analysis', label: 'Literary Analysis' },
+    { key: 'poetry', label: 'Poetry' },
+    { key: 'cer', label: 'CER / Evidence-Based' }
   ];
+
+  // The five genres "All genres" draws from: the bank as it was before E05.
+  // The four added ones are chosen by name (three of them need a text the
+  // class has read), so an old "All genres" draw is the draw it always was.
+  var MIXED = ['narrative', 'persuasive', 'descriptive', 'expository', 'creative'];
 
   var PROMPTS = {
     ms: {
@@ -124,6 +140,30 @@
         "Your character finds a map that leads somewhere in your own town.",
         "Write a story that starts in the middle of an argument, and explain what led there.",
         "A character's shadow starts acting on its own."
+      ],
+      response: [
+        "Choose one moment from the text that surprised you. Explain what the author did to surprise you, and point to one detail from the text that shows it.",
+        "Pick one choice a person or character makes in the text. Explain why they made that choice, using one detail from the text as evidence.",
+        "Choose one word or phrase the author repeats in the text. Explain why the author might repeat it and what it adds, using two examples from the text.",
+        "Which part of the text would you most want to talk over with a classmate? Explain why, and point to one sentence from the text that shows what you mean."
+      ],
+      analysis: [
+        "Explain how one character changes from the beginning of the text to the end. Name what causes the change and give two details from the text as proof.",
+        "Find one detail in the text that tells you something important about a person or character. Explain what that one detail shows.",
+        "Compare how the text begins with how it ends. Explain why the author might have chosen that ending, using one detail from each part as evidence.",
+        "Explain what you think the main idea or theme of the text is. Support it with two details from the text and explain how they connect to each other."
+      ],
+      poetry: [
+        "Write a poem of at least eight lines about a place you know well. Use at least two of the five senses and one comparison with like or as.",
+        "Write a poem of at least ten lines about a change of season. Use one metaphor, and use one line at least twice.",
+        "Write a found poem of eight to twelve lines using only words and phrases taken from the text. Arrange them so the poem shows the most important idea of the text.",
+        "Write a sequence of three haiku about one ordinary moment in a school day. Follow the five-seven-five syllable pattern in each one."
+      ],
+      cer: [
+        "Write a claim about what a main character values most. Support your claim with two pieces of evidence from the text, and explain how each piece of evidence proves your claim.",
+        "Make a claim about whether the title is a good fit for the text. Give one piece of evidence from the text, and explain how it supports your claim.",
+        "Write a claim about the most important idea in the text. Support it with two pieces of evidence from the text, and explain how each one supports your claim.",
+        "Write a claim about how the author wants readers to see the topic or a character. Support it with two examples of word choice, and explain how each example shows this."
       ]
     },
     hs: {
@@ -236,9 +276,33 @@
         "Write about an AI character grappling with whether it has free will.",
         "Write a story where the setting is itself a kind of character.",
         "Write about the last person on Earth to remember something everyone else has forgotten."
+      ],
+      response: [
+        "Choose the passage in the text that changed how you understood it. Explain what shifted for you, and quote one or two lines that caused the shift.",
+        "Identify a question the text leaves unanswered. Explain why the author might have left it open, using two details from the text as evidence.",
+        "Pick the one sentence in the text you would argue is the most important. In one paragraph, explain your choice and how it connects to the rest of the text.",
+        "Connect the text to another text you have read this year. Explain one way they are alike and one way they differ, with a detail from each."
+      ],
+      analysis: [
+        "Analyze how the point of view of the text shapes what readers learn and do not learn. Support your analysis with three pieces of evidence from the text.",
+        "Explain how the structure of the text, such as its order, its sections or its line breaks, builds its meaning. Use two specific examples from the text.",
+        "Trace one image, symbol or repeated word through the text. Explain how its meaning develops, citing at least three places where it appears.",
+        "Analyze the tone of the text and how it changes. Point to two word choices that create the tone, and explain the effect of each one."
+      ],
+      poetry: [
+        "Write a sonnet of fourteen lines about something that is slowly disappearing. Choose a rhyme scheme, and use the last two lines to turn the poem in a new direction.",
+        "Write a poem of at least twelve lines in which every stanza begins with the same phrase. Use the repetition to build toward a change in the final stanza.",
+        "Write a free-verse poem that answers one line from the text. Place that line at the top as an epigraph, and use at least two images of your own.",
+        "Write a poem of at least ten lines from the point of view of an object in your classroom. Use enjambment at least three times, and end on a strong image."
+      ],
+      cer: [
+        "Write a claim about the central conflict or problem in the text. Support it with three pieces of evidence, and explain how each piece connects to your claim.",
+        "Make a claim about whether the author or narrator of the text can be trusted. Give two pieces of evidence from the text, and explain your reasoning for each.",
+        "Write a claim about what the author wants readers to do or believe after reading. Support it with two quotations, and explain how each one points to that purpose.",
+        "Make a claim about which detail in the text a careful reader should not skip. Give one piece of evidence, and write two sentences of reasoning on why it matters."
       ]
     }
   };
 
-  global.WritingPrompts = { GENRES: GENRES, PROMPTS: PROMPTS };
+  global.WritingPrompts = { GENRES: GENRES, MIXED: MIXED, PROMPTS: PROMPTS };
 })(typeof window !== 'undefined' ? window : global);
