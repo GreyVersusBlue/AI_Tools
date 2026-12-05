@@ -10,7 +10,7 @@
    - a short TRUE EXCERPT of a public-domain text. The words are the
      document's own, spelling and capitals as printed; an omission is marked
      with an ellipsis (...) and nothing else is changed. Where each was
-     checked is recorded in HISTORY.md (AI-179).
+     checked is recorded in HISTORY.md (AI-179, AI-182).
    - an ORIGINAL COMPOSITE, whose citation says "written for this packet".
      It is never given a real person's name.
    Do not "tidy" an excerpt's old spelling or punctuation: it is a quotation.
@@ -94,6 +94,78 @@
           text: 'I am tired of fighting. Our chiefs are killed. Looking Glass is dead. Too-hul-hul-sote is dead. The old men are all dead. It is the young men who say yes or no. He who led on the young men is dead. It is cold and we have no blankets. The little children are freezing to death. My people, some of them, have run away to the hills, and have no blankets, no food; no one knows where they are—perhaps freezing to death. I want to have time to look for my children and see how many of them I can find. Maybe I shall find them among the dead. Hear me, my chiefs. I am tired; my heart is sick and sad. From where the sun now stands I will fight no more forever.',
           citation: 'Chief Joseph of the Nez Perce, surrender words at the Bear Paw Mountains, Montana Territory, October 5, 1877, spoken through an interpreter and recorded by Lt. C. E. S. Wood: verbatim.',
           question: 'What has the war cost Chief Joseph’s people, according to his words?'
+        }
+      ]
+    },
+    {
+      key: 'romanRepublic',
+      label: 'Fall of the Roman Republic',
+      title: 'Fall of the Roman Republic',
+      context: 'In 133 BCE Rome ruled lands all around the Mediterranean, but it was still governed as a republic: two consuls elected each year, a Senate of former officials, assemblies of citizens, and tribunes of the people who could veto. Wealthy families had gathered huge estates worked by enslaved people, while many small farmers who served in the army lost their land. When the tribune Tiberius Gracchus proposed giving public land to poor citizens, senators and their supporters killed him in a riot. Over the next century, generals with loyal armies fought one another for power. In 49 BCE Julius Caesar led his army across the Rubicon into Italy, and in 27 BCE his heir Octavian took the name Augustus and became Rome’s sole ruler in practice, though he kept the Republic’s offices and forms. Use the sources below to explain how that happened.',
+      essayPrompt: 'Using the sources and what you know, explain why the Roman Republic turned to one-man rule in the century between 133 BCE and 27 BCE.',
+      sources: [
+        {
+          title: 'Tiberius Gracchus Speaks for the Poor',
+          text: '"The savage beasts," said he, "in Italy, have their particular dens, they have their places of repose and refuge; but the men who bear arms, and expose their lives for the safety of their country, enjoy in the meantime nothing more in it but the air and light; and having no houses or settlements of their own, are constrained to wander from place to place with their wives and children." ... They fought indeed, and were slain, but it was to maintain the luxury and the wealth of other men. They were styled the masters of the world, but in the meantime had not one foot of ground which they could call their own.',
+          citation: 'Plutarch, Life of Tiberius Gracchus, written about 100 CE, reporting a speech of 133 BCE; the translation known as Dryden’s, revised by Arthur Hugh Clough, 1859: excerpt, verbatim with omissions marked (...).',
+          question: 'According to Tiberius Gracchus, as Plutarch reports him, what is unfair about the way Rome treats its soldiers?'
+        },
+        {
+          title: 'A Senator Defends the Old Order',
+          text: 'Our ancestors gave this city its laws, and they gave the Senate the care of them. For nearly four hundred years the Senate has guided Rome through its wars, against Carthage and against the kings of the East, and Rome has never been greater. Now a tribune would take public land that good families have farmed and improved for generations, and hand it out by a vote of the crowd. When another tribune used his lawful veto, the same crowd voted him out of office. If one man may do that, what law is safe? Today it is land. Tomorrow it will be the treasury, and then the armies. If reform is needed, let it come through the Senate, as it always has.',
+          citation: 'A senator’s speech, 133 BCE. Written for this packet: a composite of arguments Roman senators made against land reform, not a real document.',
+          question: 'Why does the senator say the land reform is dangerous, and who does he think should decide on reform?'
+        },
+        {
+          title: 'A Veteran’s Complaint',
+          text: 'I joined the legions with nothing but my name, because the general would take men who owned no land. For six years I marched where he sent me, to Africa against King Jugurtha and north against the Cimbri. We were told there would be land for us when we were discharged. That was two years ago, and I still have no farm. The Senate argues about whether veterans should have land at all, and the men who sit there already own estates worked by slaves. My general has kept faith with us more often than Rome has. If he ever calls on his old soldiers again, he will not have to call twice.',
+          citation: 'A discharged soldier’s complaint, about 100 BCE. Written for this packet: a composite of the situation of veterans after the army reforms of 107 BCE, not a real document.',
+          question: 'Why is the veteran more loyal to his general than to the Senate?'
+        },
+        {
+          title: 'Caesar Crosses the Rubicon',
+          text: 'Then, overtaking his cohorts at the river Rubicon, which was the boundary of his province, he paused for a while, and realising what a step he was taking, he turned to those about him and said: "Even yet we may draw back; but once cross yon little bridge, and the whole issue is with the sword." As he stood in doubt, this sign was given him. ... Then Caesar cried: "Take we the course which the signs of the gods and the false dealing of our foes point out. The die is cast," said he.',
+          citation: 'Suetonius, The Life of Julius Caesar, sections 31 and 32, written about 121 CE, describing January 49 BCE; translated by J. C. Rolfe, Loeb Classical Library, 1913: excerpt, verbatim with omissions marked (...).',
+          question: 'Why does Caesar hesitate at the Rubicon, and what does he mean when he finally says “the die is cast”?'
+        }
+      ]
+    },
+    {
+      key: 'silkRoad',
+      label: 'The Silk Road',
+      title: 'The Silk Road',
+      context: 'The Silk Road was not one road but a web of routes across Asia, linking China with Central Asia, India, Persia and the Mediterranean. Around 138 BCE the Han emperor Wu sent the envoy Zhang Qian west to look for allies, and his reports turned China’s attention to the lands beyond its borders. For more than a thousand years afterward, caravans carried silk, paper, spices, glass, horses and much else, usually passing goods from trader to trader rather than travelling the whole way. Ideas travelled too: Buddhism spread from India into China along these routes. All four sources were written for this packet from what historians know. Use them to see what moved along the road, and what it cost.',
+      essayPrompt: 'Using the sources and what you know, explain how the Silk Road spread goods and ideas across Asia, and who paid the costs.',
+      sources: [
+        {
+          title: 'A Han Court Record',
+          text: 'In this year the envoy Zhang Qian returned to Chang\'an after thirteen years away. He had been sent west to seek the Yuezhi as allies against the Xiongnu, but the Xiongnu captured him and held him for more than ten years. He escaped and reached the kingdoms of the west, and on his way home he was captured again. Of the more than one hundred men who set out with him, only two returned. He reports that the horses of Dayuan are of great strength, and that in Daxia he saw cloth and bamboo canes from our own southwest, brought there by traders through India. The emperor has ordered that more envoys be sent.',
+          citation: 'A Han court record, about 126 BCE. Written for this packet: a composite based on the Han histories’ account of Zhang Qian’s mission, not a real document.',
+          question: 'What did Zhang Qian’s journey cost, and what did China learn from it?'
+        },
+        {
+          title: 'A Monk’s Letter',
+          text: 'To my teacher at the monastery in Kucha: we reached Dunhuang after two months on the road. I carry the sutras wrapped in oiled cloth, and I guard them more closely than the merchants guard their silk. One of our brothers fell sick in the desert, and we buried him beside the road. At every oasis there are people who have heard of the Buddha\'s teaching but cannot read it in their own language, so I spend the evenings explaining what I can. In Chang\'an, I am told, the ruler wishes the scriptures put into Chinese. If I live to reach it, that will be my work.',
+          citation: 'A Buddhist monk’s letter, about 400 CE. Written for this packet: a composite of what monks travelling east to China wrote and faced, not a real document.',
+          question: 'How did the monk help Buddhism spread, and what did the journey cost him and his companions?'
+        },
+        {
+          title: 'A Caravan Guide’s Advice',
+          text: 'You want to go on to Kashgar? Then listen. The Taklamakan Desert fills the middle of the Tarim Basin, and caravans avoid crossing it. We go around it, along the oasis towns at the foot of the mountains, from well to well. Load your camels lightly and carry water for four days, because a sandstorm can bury a well or hide the road. If you hear voices calling in the desert at night, do not follow them. Travel with others, because bandits watch the passes. And pay the officials at every town without complaint. Each will take his share of your goods, but without his pass you go no further.',
+          citation: 'A caravan guide at Dunhuang, about 650 CE. Written for this packet: a composite of the dangers and costs travellers described, not a real document.',
+          question: 'What dangers and costs does the guide warn about, and how did travellers try to avoid them?'
+        },
+        {
+          title: 'A Merchant’s Ledger',
+          text: 'Bought in Chang\'an: 40 bolts of silk; 300 sheets of paper. Paid in silver coins and in 6 bolts of silk.\n' +
+            'Paid at Turfan: a share of the goods to the officials, and a new pass.\n' +
+            'Lost in the desert: one camel, with its load of paper.\n' +
+            'Sold in Samarkand: 20 bolts of silk, at twice what they cost.\n' +
+            'Bought from a Persian trader: 12 glass cups, packed in straw. Two broke on the road.\n' +
+            'Bought from a trader from India: pepper, 2 sacks.\n' +
+            'Note for my son: do not sell all the silk here. It fetches more in Persia, and the glass and pepper fetch more in Chang\'an.',
+          citation: 'A Sogdian merchant’s ledger, Samarkand, about 720 CE. Written for this packet: a composite of the goods Sogdian traders carried, not a real document.',
+          question: 'Which goods moved west and which moved east, and why did the merchant carry them so far?'
         }
       ]
     }

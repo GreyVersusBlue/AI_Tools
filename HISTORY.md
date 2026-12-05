@@ -9,6 +9,32 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-182 H07 session 2 (selector line code): 056's Fall of the Roman Republic and The Silk Road example packets (improvement list row 83, 2026-12-05, `CACHE_VERSION` v709, no decision numbers)
+
+**Where things stood.** As session 1 left it (AI-179 above): the "Example packet" menu with Child Labor, Revolution and Westward; `DbqExamples.packets` in `Tools/dbq-source-packet-builder/dbq-examples.js`; words and text hashes frozen in `example-packets.test.mjs`; `smoke-example-packets.mjs` driving every entry of the data file, so new packets are tested by the same loop with no new suite. Nothing differed.
+
+**What shipped.** Two packets added to `dbq-examples.js`, so the menu now has five: Child Labor, Causes of the American Revolution, Westward Expansion, Fall of the Roman Republic, The Silk Road.
+- *Fall of the Roman Republic* has four sources: an excerpt of Plutarch's *Tiberius Gracchus* (the "savage beasts... air and light" speech), a composite senator's defence of the old order (133 BCE), a composite discharged soldier's complaint (about 100 BCE, after the army reforms of 107 BCE), and an excerpt of Suetonius's *Julius* 31–32 (the Rubicon and "The die is cast"). Word counts are 113, 123, 113 and 94. Prompt: why the Republic turned to one-man rule between 133 and 27 BCE.
+- *The Silk Road* has four composites: a Han court record of Zhang Qian's return (about 126 BCE), a Buddhist monk's letter from Dunhuang (about 400 CE), a caravan guide's advice at Dunhuang (about 650 CE) and a Sogdian merchant's ledger from Samarkand (about 720 CE). Word counts are 114, 107, 110 and 109. The context paragraph says that all four were written for this packet.
+- The teacher page (from "Show length and difficulty on the key page") now ends a composite's line with ", composite (written for this packet)". The mark is read off the citation, so an excerpt is never marked. This was the optional fix suggested by AI-179's verifier.
+
+**Calls made, each cheap to reverse.**
+- *The Suetonius citation says 1913, not the spec's 1914.* 1913 is what LacusCurtius gives for the Rolfe Loeb volume, and that is the copy checked; catalogues differ. Both years are public domain.
+- *The Silk Road is all composite,* as the spec says. No real name is given as an author. Zhang Qian appears only in the third person, in a record whose citation says it is "a composite based on the Han histories' account".
+- *A citation's year may be an ancient one.* `example-packets.test.mjs` now accepts "133 BCE" or "about 400 CE" as well as a four-digit year. The test also requires every composite's title to start with "A"/"An", naming a role rather than a person.
+- *Composite titles carry no "(composite)" suffix.* The second model suggested one, but the citation, the context paragraph (Silk Road) and the teacher page already say it, and the Revolution packet's composite has no suffix either.
+
+**Where each excerpt was checked word for word** (every fragment between omissions was found by script in the downloaded text, 2026-12-05):
+- Plutarch, *Life of Tiberius Gracchus*, Dryden's translation revised by A. H. Clough (1859): Project Gutenberg #674, https://www.gutenberg.org/cache/epub/674/pg674.txt
+- Suetonius, *Julius* 31.2–32, translated by J. C. Rolfe (Loeb, 1913): LacusCurtius, https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Suetonius/12Caesars/Julius*.html. The page's section marker "32 1", which falls between two quoted sentences, is not text.
+
+**Second-model check.** A Sonnet subagent re-ran both quote checks against the same files and checked every fact in the contexts and composites. It found no factual or quotation errors. Three of its wording suggestions were taken:
+- Augustus "became Rome's sole ruler in practice, though he kept the Republic's offices and forms", in place of "ruled alone".
+- The Caesar question now asks why he hesitates and what "the die is cast" means. The cut leaves out why crossing under arms was illegal, so the old question could not be answered from the source.
+- The guide says caravans "avoid crossing" the Taklamakan, in place of "no caravan crosses it".
+
+**Not verified.** Nothing was printed on paper. The tags read Plutarch and Suetonius as Challenging and the composites as Easier; the thresholds were not tuned. The "about 400 CE" monk and the "about 720 CE" ledger are plausible settings, not documented events.
+
 ## AI-180 H19 (selector line code): new tool 118, Constitution & Amendments Cards (improvement list row 84, 2026-12-05, `CACHE_VERSION` v708, no decision numbers; built as v706, moved above AI-178's v706 and AI-179's v707 when main was merged in)
 
 **Where things stood.** As the spec said: not built. 094 (H20, built since the spec was written) is the nearer model than 064's overlay, and 118 copies its page: settings key, seed shown on screen, `Stage.mount` with the buttons inside the stage, `PrintKit.renderCards` and a key page, a Preview button in front of each Print button. `ExportKit.mirrorPageRows` is the duplex helper 064 calls (the spec's "see ExportKit").
