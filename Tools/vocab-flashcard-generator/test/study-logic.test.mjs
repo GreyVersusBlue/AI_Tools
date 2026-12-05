@@ -127,5 +127,57 @@ eq(nou.units.map(u => u.unit), ['No unit'], 'words with no unit are one unit');
 ok(S.wallSystem([], () => '', []).ok === false, 'nothing to wall');
 eq(S.wallSystem(items.slice(0, 2), () => 'A', ['A']).index, [], 'all retired: no index');
 
+/* ── word parts (E04): one `parts:<prefix>|<root>|<suffix>` tag on the hub word ── */
+eq(S.partsOf(['noun', 'parts:un|happi|ness']), { prefix: 'un', root: 'happi', suffix: 'ness' }, 'parts tag read');
+eq(S.partsOf(['Parts:|port|able', 'parts:x|y|z']), { prefix: '', root: 'port', suffix: 'able' }, 'prefix case-insensitive, empty pieces allowed, first wins');
+eq(S.partsOf(['parts:||', 'parts:  |  | ']), null, 'a parts tag with every piece empty is no parts');
+eq(S.partsOf(['parts:re|act']), { prefix: 're', root: 'act', suffix: '' }, 'a missing piece is empty');
+eq(S.partsOf(null), null, 'null tags');
+eq(S.partsOf(['unit:A']), null, 'no parts tag');
+eq(S.withParts(['noun', 'parts:a|b|c', 'unit:U'], { prefix: 'pre', root: 'dict', suffix: 'ion' }), ['noun', 'unit:U', 'parts:pre|dict|ion'], 'parts replaced, other tags stay in order');
+eq(S.withParts(['noun', 'parts:a|b|c', 'parts:d|e|f'], { prefix: '', root: ' ', suffix: '' }), ['noun'], 'all empty removes every parts tag');
+eq(S.withParts(['noun', 'parts:a|b|c'], null), ['noun'], 'null parts removes the tag');
+eq(S.withParts(undefined, { root: '  tele | phone; x,y ' }), ['parts:|tele phone x y|'], 'a piece loses | ; and , and extra spaces');
+eq(S.partsOf(S.withParts([], { prefix: 'in', root: 'vis', suffix: 'ible' })), { prefix: 'in', root: 'vis', suffix: 'ible' }, 'withParts and partsOf round-trip');
+const partsMap = { cat: { prefix: '', root: 'cat', suffix: '' }, run: { prefix: 're', root: 'run', suffix: '' } };
+const wpKnown = S.wordParts(items.slice(0, 4), t => partsMap[t.toLowerCase()] || null, { fill: 'known' });
+eq(wpKnown.cards.map(c => [c.term, c.prefix, c.root, c.suffix]), [['cat', '', 'cat', ''], ['Dog', '', '', ''], ['run', 're', 'run', ''], ['café', '', '', '']], 'filled: a word with parts has them, one without has empty boxes');
+eq(wpKnown.cards[0].definition, 'a small pet', 'the definition is on the card');
+eq(wpKnown.withParts, 2, 'counts the words that have parts');
+eq(wpKnown.pages.map(p => p.length), [3, 1], 'three cards to a page');
+const wpBlank = S.wordParts(items.slice(0, 4), t => partsMap[t.toLowerCase()] || null, { fill: 'blank' });
+ok(wpBlank.cards.every(c => !c.prefix && !c.root && !c.suffix), 'blank: every box is empty');
+eq(wpBlank.fill, 'blank', 'blank is the default kind');
+eq(S.wordParts(items, null, {}).cards.length, items.length, 'no word is dropped, a repeat included');
+ok(S.wordParts([], null, {}).ok === false, 'nothing to split');
+
+/* ── a class review round (E04): in memory, got it / missed it ── */
+let rd = S.reviewStart(4, {});
+eq(rd.order, [0, 1, 2, 3], 'unshuffled: list order');
+S.reviewMark(rd, 'got'); S.reviewMark(rd, 'missed');
+eq([rd.i, rd.got, rd.missed], [2, [0], [1]], 'two marked: one each pile');
+rd.shown = true;
+S.reviewBack(rd);
+eq([rd.i, rd.got, rd.missed, rd.shown], [1, [0], [], false], 'back takes the last mark off its pile and hides the answer');
+S.reviewMark(rd, 'missed'); S.reviewMark(rd, 'got'); S.reviewMark(rd, 'missed');
+ok(S.reviewDone(rd), 'four marks finish a four-card round');
+eq([rd.got, rd.missed], [[0, 2], [1, 3]], 'the piles at the end');
+S.reviewMark(rd, 'got');
+eq([rd.i, rd.got.length], [4, 2], 'marking a finished round changes nothing');
+S.reviewBack(S.reviewStart(3, {}));
+eq(S.reviewBack(S.reviewStart(3, {})).i, 0, 'back at the first card does nothing');
+let seed = 7; const rng = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+const sh = S.reviewStart(20, { shuffle: true, rng });
+eq(sh.order.slice().sort((a, b) => a - b), Array.from({ length: 20 }, (_, k) => k), 'shuffled: every card once');
+ok(sh.order.join() !== Array.from({ length: 20 }, (_, k) => k).join(), 'shuffled: not in list order');
+const sh2 = S.reviewStart(20, { shuffle: true, rng });
+sh2.order.forEach(() => S.reviewMark(sh2, sh2.order[sh2.i] % 3 === 0 ? 'missed' : 'got'));
+eq(sh2.missed.slice().sort((a, b) => a - b), [0, 3, 6, 9, 12, 15, 18], 'shuffled round: the missed pile is exactly the words marked missed');
+eq(sh2.got.length + sh2.missed.length, 20, 'every card in one pile');
+const df = S.reviewStart(2, { definitionFirst: true });
+eq([df.definitionFirst, df.shown], [true, false], 'definition first is kept on the round; nothing is revealed yet');
+eq(S.reviewStart(0, {}).order, [], 'an empty round');
+ok(S.reviewDone(S.reviewStart(0, {})), 'an empty round is done');
+
 if (failures) { console.error(failures + ' of ' + checks + ' checks failed'); process.exit(1); }
 console.log('study-logic: ' + checks + ' checks passed');

@@ -14,6 +14,10 @@
                                teaching day, for a printed drill
      unitOf / withUnit         a word's unit is a `unit:<name>` tag on the hub word
      wallSystem(items, units)  cards by unit, the printable index, the take-down list
+     partsOf / withParts       a word's parts are one `parts:<prefix>|<root>|<suffix>` tag
+     wordParts(items, partsFor, opts)  the word-parts cards (prefix, root, suffix)
+     reviewStart / reviewMark / reviewBack  a projected class review round (got it / missed it),
+                               in memory only: the pile is words, never a student
 
    Randomness is seeded from the words (hashString + mulberry32, copied from
    vfg-printables.js's public surface), so the same list prints the same sheet. */
@@ -212,9 +216,113 @@
       unitNames: order };
   }
 
+  /* ---------- word parts (E04) ---------- */
+
+  var PARTS_PREFIX = 'parts:';
+  var PART_NAMES = ['prefix', 'root', 'suffix'];
+
+  /* One piece of a word, safe inside the tag: ; and , split tags in Word Lists and | splits the
+     pieces, so all three go, with extra spaces. */
+  function cleanPiece(v) { return str(v).replace(/[;,|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30); }
+
+  /* A word's parts from its first `parts:<prefix>|<root>|<suffix>` tag: { prefix, root, suffix },
+     any of them '' ; null when the word has no such tag or every piece is empty. */
+  function partsOf(tags) {
+    var list = Array.isArray(tags) ? tags : [];
+    for (var i = 0; i < list.length; i++) {
+      var t = str(list[i]);
+      if (t.toLowerCase().indexOf(PARTS_PREFIX) !== 0) continue;
+      var bits = t.slice(PARTS_PREFIX.length).split('|');
+      var p = { prefix: cleanPiece(bits[0]), root: cleanPiece(bits[1]), suffix: cleanPiece(bits[2]) };
+      if (p.prefix || p.root || p.suffix) return p;
+    }
+    return null;
+  }
+
+  /* The tags with the parts replaced (all three empty, or null, removes them). Every other tag
+     stays, in order. */
+  function withParts(tags, p) {
+    var out = (Array.isArray(tags) ? tags : []).filter(function (t) { return str(t).toLowerCase().indexOf(PARTS_PREFIX) !== 0; });
+    p = p || {};
+    var bits = PART_NAMES.map(function (k) { return cleanPiece(p[k]); });
+    if (bits.join('')) out.push(PARTS_PREFIX + bits.join('|'));
+    return out;
+  }
+
+  /* items: the list's items; partsFor(term) -> { prefix, root, suffix } or null.
+     opts.fill: 'known' writes a word's parts in its boxes (a word with none has empty boxes);
+     'blank' leaves every box empty for students to split the word. Three cards to a page.
+     Words are never dropped. */
+  function wordParts(items, partsFor, opts) {
+    opts = opts || {};
+    var fill = opts.fill === 'known' ? 'known' : 'blank';
+    var perPage = 3;
+    var list = (items || []).filter(function (it) { return it && str(it.term); });
+    if (!list.length) return { ok: false, reason: 'too-few', have: 0, minItems: 1 };
+    var withAny = 0;
+    var cards = list.map(function (it) {
+      var p = partsFor ? partsFor(str(it.term)) : null;
+      if (p) withAny++;
+      var show = fill === 'known' && p;
+      return {
+        term: str(it.term), definition: str(it.definition), partOfSpeech: str(it.partOfSpeech),
+        prefix: show ? cleanPiece(p.prefix) : '', root: show ? cleanPiece(p.root) : '', suffix: show ? cleanPiece(p.suffix) : ''
+      };
+    });
+    var pages = [];
+    for (var i = 0; i < cards.length; i += perPage) pages.push(cards.slice(i, i + perPage));
+    return { ok: true, fill: fill, perPage: perPage, cards: cards, pages: pages, withParts: withAny };
+  }
+
+  /* ---------- a projected class review round (E04) ----------
+     The round is { order, i, shown, got, missed, marks, definitionFirst }: order is item
+     indexes, i the card showing, shown whether its answer is showing yet (the definition, or the
+     term when definitionFirst), got and missed the item indexes marked so far (the pile is words; there are no
+     students here), marks the order they were marked in, so Back can take the last one off.
+     Nothing here is stored. rng is Math.random or a seeded one. */
+  function reviewStart(count, opts) {
+    opts = opts || {};
+    var order = [];
+    for (var k = 0; k < Math.max(0, count | 0); k++) order.push(k);
+    if (opts.shuffle) {
+      var rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
+      for (var j = order.length - 1; j > 0; j--) {
+        var r = Math.floor(rng() * (j + 1)), tmp = order[j];
+        order[j] = order[r]; order[r] = tmp;
+      }
+    }
+    return { order: order, i: 0, shown: false, got: [], missed: [], marks: [], definitionFirst: !!opts.definitionFirst };
+  }
+
+  function reviewDone(round) { return round.i >= round.order.length; }
+
+  /* Marks the card showing 'got' or 'missed' and moves on. A finished round is unchanged. */
+  function reviewMark(round, how) {
+    if (reviewDone(round)) return round;
+    var idx = round.order[round.i];
+    var pile = how === 'missed' ? 'missed' : 'got';
+    round[pile].push(idx);
+    round.marks.push(pile);
+    round.i++;
+    round.shown = false;
+    return round;
+  }
+
+  /* Back one card, taking its mark off its pile. At the first card it does nothing. */
+  function reviewBack(round) {
+    if (round.i <= 0) return round;
+    round.i--;
+    var pile = round.marks.pop();
+    if (pile) round[pile].pop();
+    round.shown = false;
+    return round;
+  }
+
   global.VfgStudy = {
     frayer: frayer, cloze: cloze, blankOut: blankOut,
     schedule: schedule, DEFAULT_STEPS: DEFAULT_STEPS.slice(), parseDate: parseDate, fmtDate: fmtDate,
-    unitOf: unitOf, withUnit: withUnit, wallSystem: wallSystem, NO_UNIT: NO_UNIT
+    unitOf: unitOf, withUnit: withUnit, wallSystem: wallSystem, NO_UNIT: NO_UNIT,
+    partsOf: partsOf, withParts: withParts, wordParts: wordParts,
+    reviewStart: reviewStart, reviewMark: reviewMark, reviewBack: reviewBack, reviewDone: reviewDone
   };
 })(typeof window !== 'undefined' ? window : global);

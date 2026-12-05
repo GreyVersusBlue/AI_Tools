@@ -87,7 +87,7 @@ every edit. The deduplication work that established them is summarised in
   files fetched into the runtime cache the first time that page is opened
   online, and those files are in **no** `PRECACHE_URLS` entry. What is in it:
   every tool whose own files (page plus the folders only it names) reach
-  200,000 bytes (009, 011, 015, 030, 034, 035, 036, 046, 064, 071, 087), and
+  200,000 bytes (009, 011, 015, 030, 034, 035, 036, 046, 064, 071, 087), 040 (E04: past the line counting the two files it shares with 109), and
   the vendored libraries over 300,000 bytes (pdf.js, SheetJS, jsPDF), listed
   under every page that names them (that page may stay precached). The
   promise is therefore "each tool works offline after you have opened it

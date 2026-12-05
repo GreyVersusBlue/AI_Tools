@@ -62,6 +62,8 @@
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/print-kit.js"></script>
+<!-- Class review (E04) goes on the projector through the one fullscreen helper. -->
+<script src="../_shared/stage.js"></script>
 <script src="../_shared/export.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -231,6 +233,56 @@
   .quiz-nav button.secondary { width: auto; margin: 0; }
   .quiz-empty { text-align: center; color: var(--desk-muted); padding: 3rem; }
 
+  /* ---- class review (E04): the projector card, on stage through _shared/stage.js ---- */
+  .review-stage { max-width: 760px; margin: 0 auto; text-align: center; }
+  .rv-top { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .7rem; }
+  .rv-top button { width: auto; margin: 0; }
+  .rv-head { margin: 0; color: var(--desk-muted); font-weight: 700; font-size: .95rem; }
+  button.rv-card, button.rv-card:hover {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; width: 100%;
+    min-height: 260px; padding: 1.6rem; margin: 0; background: var(--card); color: var(--ink); border: 1px solid var(--line-strong);
+    border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.1); cursor: pointer; font: inherit;
+  }
+  .rv-term { font-weight: 800; font-size: 2.6rem; line-height: 1.15; overflow-wrap: anywhere; }
+  .rv-def { font-size: 1.4rem; line-height: 1.35; overflow-wrap: anywhere; }
+  .rv-answer { border-top: 2px solid var(--line-strong); padding-top: .6rem; }
+  .rv-pos { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; font-weight: 700; }
+  .rv-hint { color: var(--muted); font-size: .85rem; }
+  .rv-nav { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin-top: 1rem; }
+  .rv-nav button { width: auto; margin: 0; }
+  button.rv-miss, button.rv-miss:hover { background: var(--err); border-color: var(--err); color: var(--status-ink); }
+  button.rv-card:hover { border-color: var(--accent); }
+  .rv-end { background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 14px; padding: 1.2rem 1.4rem; text-align: left; }
+  .rv-end h2 { margin: 0 0 .6rem; text-align: center; }
+  .rv-missed { margin: 0; padding-left: 1.6rem; line-height: 1.6; }
+  #reviewStage.is-fullscreen { max-width: none; display: flex; flex-direction: column; justify-content: center; padding: 3vh 5vw; background: var(--paper); overflow: auto; }
+  #reviewStage.is-fullscreen .rv-head { font-size: 1.6rem; color: var(--ink); }
+  #reviewStage.is-fullscreen .rv-card { min-height: 60vh; }
+  #reviewStage.is-fullscreen .rv-term { font-size: 7vw; }
+  #reviewStage.is-fullscreen .rv-def { font-size: 3.4vw; }
+  #reviewStage.is-fullscreen .rv-nav button { font-size: 1.3rem; padding: .7rem 1.4rem; }
+  #reviewStage.is-fullscreen .rv-end { font-size: 1.5rem; }
+  .rt-note { margin: 0 0 .6rem; font-size: .9rem; }
+  .rt-list { margin: 0; padding-left: 1.6rem; font-size: 1.05rem; line-height: 1.5; }
+  .rt-list li { margin-bottom: .45rem; break-inside: avoid; }
+  .rt-ex { display: block; font-style: italic; font-size: .9rem; }
+
+  /* ---- word parts (E04): three cards to a page; min-height only, nothing clips ---- */
+  .wp-card { border: 2px solid #000; padding: .45rem .6rem .5rem; margin-bottom: .22in; break-inside: avoid; }
+  .wp-word { font-weight: 800; font-size: 1.5rem; text-align: center; margin-bottom: .35rem; overflow-wrap: anywhere; }
+  .wp-word small { display: block; font-weight: 400; font-size: .7rem; text-transform: uppercase; letter-spacing: .03em; }
+  .wp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid #000; }
+  .wp-box { min-height: 1.35in; padding: .3rem .45rem; border: 1px solid #000; display: flex; flex-direction: column; }
+  .wp-box h3 { margin: 0; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+  .wp-fill { flex: 1; margin: .2rem 0; font-size: 1.3rem; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
+  .wp-means { margin: 0; font-size: .8rem; border-bottom: 1px solid #000; padding-bottom: .25rem; min-height: 1.4em; }
+  .wp-def { margin: .35rem 0 0; font-size: .9rem; }
+  .parts-rows { margin: .3rem 0 .8rem; max-height: 16rem; overflow: auto; }
+  .parts-row { display: grid; grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)); gap: .3rem; align-items: center; margin-bottom: .25rem; }
+  .parts-row input { margin: 0; padding: .3rem .4rem; }
+  .parts-term { font-weight: 600; font-size: .85rem; overflow-wrap: anywhere; }
+  .parts-headrow span { font-size: .75rem; font-weight: 700; color: var(--muted); }
+
   /* ---- more printables: word search / crossword / bingo / matching quiz ---- */
   .printable-title { margin: 0 0 .5rem; font-size: 1.15rem; }
   .printable-note { font-size: .82rem; color: var(--err); background: rgba(176,42,42,.08); border: 1px solid rgba(176,42,42,.3); border-radius: 6px; padding: .5rem .7rem; margin: 0 0 .8rem; }
@@ -375,6 +427,8 @@
           <div class="mode-tab" data-mode="cloze">Fill in the blank</div>
           <div class="mode-tab" data-mode="schedule">Review schedule</div>
           <div class="mode-tab" data-mode="wallsystem">Word wall system</div>
+          <div class="mode-tab" data-mode="review">Class review</div>
+          <div class="mode-tab" data-mode="wordparts">Word parts</div>
         </div>
 
         <div class="row2">
@@ -386,7 +440,7 @@
               <option value="za">Z &rarr; A (term)</option>
             </select>
           </div>
-          <label style="display:flex;align-items:center;gap:.4rem;font-weight:600;font-size:.85rem;margin-top:1.55rem;">
+          <label id="shuffleWrap" style="display:flex;align-items:center;gap:.4rem;font-weight:600;font-size:.85rem;margin-top:1.55rem;">
             <input type="checkbox" id="shuffleOrder" style="width:auto;margin:0;"> Shuffle order
           </label>
         </div>
@@ -566,6 +620,29 @@
           <div id="unitRetire" class="unit-retire"></div>
         </div>
 
+        <div id="reviewOptions" style="display:none;">
+          <label class="check-toggle"><input type="checkbox" id="reviewShuffle"> Shuffle the cards</label>
+          <label class="check-toggle"><input type="checkbox" id="reviewDefFirst"> Show the definition first</label>
+          <button type="button" class="secondary" id="reviewRestartBtn">Start a new round</button>
+          <p class="hint" style="margin:.4rem 0 .6rem;">For the whole class on the projector. Show the word, let the class
+            answer, then click to reveal and press <strong>Got it</strong> or <strong>Missed it</strong>. The missed
+            words become a reteach list at the end. In fullscreen: Space reveals, &rarr; or G marks Got it, M marks Missed it,
+            &larr; goes back one card. The round is kept only until you leave the page; it names no student.</p>
+        </div>
+
+        <div id="partsOptions" style="display:none;">
+          <label for="partsFill">Boxes</label>
+          <select id="partsFill">
+            <option value="known">Parts filled in</option>
+            <option value="blank">Blank, for students to split the word</option>
+          </select>
+          <p class="hint" style="margin:.4rem 0 .3rem;">Three cards to a page: the word, then its prefix, root and suffix,
+            each with a &ldquo;means&rdquo; line, and the definition. Split each word below (leave a box empty if the
+            word has no such part). The parts are kept with the word in Word Lists; a share link carries only the
+            words, so the parts do not go with it.</p>
+          <div id="partsRows" class="parts-rows" role="group" aria-label="Parts of each word"></div>
+        </div>
+
         <button type="button" class="secondary" id="previewBtn">Preview pages</button>
         <button type="button" id="printBtn">Print</button>
       </div>
@@ -636,6 +713,36 @@
       <div id="printNote" class="print-note" style="display:none;"></div>
       <div class="sheet-view" id="sheetView"></div>
       <div id="previewArea"></div>
+      <div id="reviewStage" class="review-stage" hidden>
+        <div class="rv-top">
+          <p class="rv-head" id="reviewHead" aria-live="polite"></p>
+          <button type="button" class="secondary" id="reviewFsBtn">Fullscreen</button>
+        </div>
+        <div id="reviewPlay">
+          <button type="button" class="rv-card" id="reviewCard"></button>
+          <div class="rv-nav">
+            <button type="button" class="secondary" id="reviewBackBtn">&larr; Back</button>
+            <button type="button" class="secondary" id="reviewShowBtn">Show</button>
+            <button type="button" class="rv-got" id="reviewGotBtn">Got it</button>
+            <button type="button" class="rv-miss" id="reviewMissBtn">Missed it</button>
+          </div>
+        </div>
+        <div id="reviewEnd" class="rv-end" hidden>
+          <h2 id="reviewSummary"></h2>
+          <p id="reviewNone" hidden>No word was missed.</p>
+          <ol id="reviewMissedList" class="rv-missed"></ol>
+          <div class="rv-nav">
+            <button type="button" id="reviewAgainBtn">Review the missed words</button>
+            <button type="button" class="secondary" id="reviewAllBtn">Review every word again</button>
+          </div>
+          <div class="rv-nav">
+            <button type="button" class="secondary" id="reviewPreviewBtn">Preview the reteach list</button>
+            <button type="button" class="secondary" id="reviewPrintBtn">Print the reteach list</button>
+            <button type="button" class="secondary" id="reviewListBtn">Make a list from the missed words</button>
+          </div>
+          <p class="bank-status" id="reviewStatus" role="status"></p>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -655,7 +762,10 @@
   ['toolbar','listSwitch','newListBtn','deleteListBtn','exportListBtn','importListBtn','importListFile','listName','wordInput',
    'importBridgeRow','addFromListSelect','addFromListBtn',
    'flashOptions','wallOptions','quizOptions','wsOptions','cwOptions','bingoOptions','matchOptions',
-   'frayerOptions','clozeOptions','srOptions','wallSysOptions','frayerFill','frayerPerPage','clozeBank','srPart','srDay','srDayWrap','srPerDay','srSteps','srStart',
+   'frayerOptions','clozeOptions','srOptions','wallSysOptions','reviewOptions','partsOptions','partsFill','partsRows','shuffleWrap',
+   'reviewShuffle','reviewDefFirst','reviewRestartBtn','reviewStage','reviewHead','reviewFsBtn','reviewPlay','reviewCard','reviewBackBtn',
+   'reviewShowBtn','reviewGotBtn','reviewMissBtn','reviewEnd','reviewSummary','reviewNone','reviewMissedList','reviewAgainBtn','reviewAllBtn',
+   'reviewPreviewBtn','reviewPrintBtn','reviewListBtn','reviewStatus','frayerFill','frayerPerPage','clozeBank','srPart','srDay','srDayWrap','srPerDay','srSteps','srStart',
    'quizLang','quizLangNote','wallPart','unitAll','unitAllBtn','unitRows','unitNames','unitRetire',
    'flashCols','flashRows','cardSizePreset','flashLayout','wallPerPage','wallShowDef',
    'sortOrder','shuffleOrder','showGuides','bingoCount','bingoField',
@@ -685,7 +795,7 @@
     '4x6': { cols: 2, rows: 1, wIn: 4, hIn: 6 }
   };
 
-  var VALID_MODES = ['flashcards', 'wordwall', 'quiz', 'wordsearch', 'crossword', 'bingo', 'matching', 'frayer', 'cloze', 'schedule', 'wallsystem'];
+  var VALID_MODES = ['flashcards', 'wordwall', 'quiz', 'wordsearch', 'crossword', 'bingo', 'matching', 'frayer', 'cloze', 'schedule', 'wallsystem', 'review', 'wordparts'];
 
   function escapeHtml(s) {
     return String(s || '').replace(/[&<>"']/g, function (c) {
@@ -733,7 +843,8 @@
     var cur = studyClean({
       frayerFill: els.frayerFill.value, frayerPerPage: parseInt(els.frayerPerPage.value, 10), clozeBank: els.clozeBank.checked,
       srStart: els.srStart.value, srPerDay: els.srPerDay.value, srSteps: els.srSteps.value, srPart: els.srPart.value, srDay: els.srDay.value,
-      wallPart: els.wallPart.value, speakLang: els.quizLang.value === speakDefault() ? '' : els.quizLang.value, retiredUnits: studyClean(state.study).retiredUnits
+      wallPart: els.wallPart.value, speakLang: els.quizLang.value === speakDefault() ? '' : els.quizLang.value, retiredUnits: studyClean(state.study).retiredUnits,
+      partsFill: els.partsFill.value
     });
     if (state.study || JSON.stringify(cur) !== JSON.stringify(studyClean(null))) state.study = cur;
   }
@@ -742,7 +853,7 @@
      one default, here. */
   function studyClean(src) {
     src = src && typeof src === 'object' ? src : {};
-    return {
+    var out = {
       frayerFill: src.frayerFill === 'known' ? 'known' : 'blank',
       frayerPerPage: parseInt(src.frayerPerPage, 10) === 2 ? 2 : 1,
       clozeBank: src.clozeBank !== false,
@@ -757,6 +868,10 @@
         ? src.retiredUnits.filter(function (u) { return typeof u === 'string' && u.trim(); }).map(function (u) { return u.trim().slice(0, 40); }).slice(0, 100)
         : []
     };
+    /* Word parts' Boxes (E04): a field only when it is not the default, so a list that had a
+       `study` record before word parts existed is stored exactly as it was. */
+    if (src.partsFill === 'blank') out.partsFill = 'blank';
+    return out;
   }
 
   /** Sorted + shuffled items for whatever's currently in the textarea —
@@ -1214,7 +1329,7 @@
      pages. studyBuild() returns the pages as nodes, built with textContent, and the live preview and
      the printed sheet both draw from it, so they cannot differ. A unit is a `unit:<name>` tag on
      the word in Word Lists; a retired unit is the list's `retiredUnits`. Nothing here names a student. */
-  var STUDY_MODES = ['frayer', 'cloze', 'schedule', 'wallsystem'];
+  var STUDY_MODES = ['frayer', 'cloze', 'schedule', 'wallsystem', 'wordparts'];
 
   function studyPage() { return el('div', pageClass()); }
 
@@ -1223,6 +1338,91 @@
     var l = hubDo(function () { return WordList.get(state.name); });
     if (l) l.words.forEach(function (w) { map[w.term.toLowerCase()] = VfgStudy.unitOf(w.tags); });
     return map;
+  }
+
+  /* ---------- word parts (E04) ----------
+     A word's prefix, root and suffix are one `parts:<prefix>|<root>|<suffix>` tag on the word in
+     Word Lists (VfgStudy.partsOf / withParts), as its unit is a `unit:` tag. The editor below the
+     Boxes setting writes that tag; the list's text and a share link do not carry it. */
+  function hubPartsMap() {
+    var map = {};
+    var l = hubDo(function () { return WordList.get(state.name); });
+    if (l) l.words.forEach(function (w) { var p = VfgStudy.partsOf(w.tags); if (p && !map[w.term.toLowerCase()]) map[w.term.toLowerCase()] = p; });
+    return map;
+  }
+
+  function wordPartsPages(res) {
+    return res.pages.map(function (group, pi) {
+      var page = studyPage();
+      page.appendChild(el('h2', 'printable-title', 'Word parts' + (state.name ? ' — ' + state.name : '') + (res.pages.length > 1 ? ' (' + (pi + 1) + ' of ' + res.pages.length + ')' : '')));
+      group.forEach(function (c) {
+        var card = el('div', 'wp-card');
+        var word = el('div', 'wp-word', c.term);
+        if (c.partOfSpeech) word.appendChild(el('small', '', c.partOfSpeech));
+        card.appendChild(word);
+        var grid = el('div', 'wp-grid');
+        [['Prefix', c.prefix], ['Root', c.root], ['Suffix', c.suffix]].forEach(function (q) {
+          var box = el('div', 'wp-box');
+          box.appendChild(el('h3', '', q[0]));
+          box.appendChild(el('p', 'wp-fill', q[1]));
+          box.appendChild(el('p', 'wp-means', 'means:'));
+          grid.appendChild(box);
+        });
+        card.appendChild(grid);
+        card.appendChild(el('p', 'wp-def', c.definition ? 'Definition: ' + c.definition : 'Definition:'));
+        page.appendChild(card);
+      });
+      return page;
+    });
+  }
+
+  /** The three boxes for each word of the list. Changing one writes the word's parts tag in
+      Word Lists; the list's text is unchanged. */
+  function renderPartsTable(items) {
+    var parts = hubPartsMap();
+    var seen = {};
+    els.partsRows.textContent = '';
+    var head = el('div', 'parts-row parts-headrow');
+    ['Word', 'Prefix', 'Root', 'Suffix'].forEach(function (h) { head.appendChild(el('span', '', h)); });
+    head.setAttribute('aria-hidden', 'true');
+    els.partsRows.appendChild(head);
+    items.forEach(function (it) {
+      var key = it.term.toLowerCase();
+      if (seen[key]) return;
+      seen[key] = 1;
+      var p = parts[key] || { prefix: '', root: '', suffix: '' };
+      var row = el('div', 'parts-row');
+      row.appendChild(el('span', 'parts-term', it.term));
+      var inputs = {};
+      [['prefix', 'Prefix'], ['root', 'Root'], ['suffix', 'Suffix']].forEach(function (k) {
+        var inp = document.createElement('input');
+        inp.type = 'text'; inp.maxLength = 30; inp.value = p[k[0]];
+        inp.setAttribute('aria-label', k[1] + ' of ' + it.term);
+        inp.dataset.part = k[0];
+        inputs[k[0]] = inp;
+        inp.addEventListener('change', function () {
+          setWordParts(it.term, { prefix: inputs.prefix.value, root: inputs.root.value, suffix: inputs.suffix.value });
+        });
+        row.appendChild(inp);
+      });
+      els.partsRows.appendChild(row);
+    });
+  }
+
+  /** Sets (or, with three empty pieces, clears) the parts on every word of the open list whose
+      term is `term`, keeping the word's other tags and fields. */
+  function setWordParts(term, p) {
+    readFormIntoState();
+    save();
+    hubDo(function () {
+      var l = WordList.get(state.name);
+      if (!l) return;
+      l.words.forEach(function (w) {
+        if (w.term.toLowerCase() === String(term).toLowerCase()) w.tags = VfgStudy.withParts(w.tags, p);
+      });
+      WordList.put(state.name, l.words);
+    });
+    renderPreview();
   }
 
   function frayerPages(res) {
@@ -1393,7 +1593,8 @@
       frayer: 'Add a word first: a Frayer page is one per word.',
       cloze: 'Fill in the blank needs at least 2 words whose example sentence contains the word',
       schedule: 'Add some words first: the schedule is built from the list.',
-      wallsystem: 'Add some words first: the wall is built from the list.'
+      wallsystem: 'Add some words first: the wall is built from the list.',
+      wordparts: 'Add a word first: a word-parts card is one per word.'
     }[mode];
     if (mode === 'cloze') msg += ' (currently ' + res.have + ').';
     if (mode === 'cloze' && res.skipped && res.skipped.length) {
@@ -1425,6 +1626,13 @@
       return { ok: true, pages: pages, note: S.srPart === 'day'
         ? 'Day ' + dayNo + ' of ' + res.days.length + ': ' + res.days[dayNo - 1].learn.length + ' new, ' + res.days[dayNo - 1].review.length + ' to review.'
         : res.words + ' word(s) over ' + res.days.length + ' teaching day(s).' };
+    }
+    if (mode === 'wordparts') {
+      var pmap = hubPartsMap();
+      res = VfgStudy.wordParts(items, function (t) { return pmap[String(t).toLowerCase()] || null; }, { fill: S.partsFill === 'blank' ? 'blank' : 'known' });
+      if (!res.ok) return { ok: false, message: studyFailure(mode, res) };
+      return { ok: true, pages: wordPartsPages(res), note: res.cards.length + ' word(s), ' + res.pages.length + ' page(s); ' +
+        (res.fill === 'blank' ? 'the boxes are blank.' : res.withParts + ' word(s) have their parts filled in.') };
     }
     var units = hubUnitMap();
     var sys = VfgStudy.wallSystem(items, function (t) { return units[String(t).toLowerCase()] || ''; }, S.retiredUnits);
@@ -1566,6 +1774,153 @@
     els.previewNote.textContent = items.length + ' word(s). Self-quiz mode is for on-screen use and isn’t part of the printed output.';
   }
 
+  /* ---------- class review (E04) ----------
+     The whole class on the projector: one word large, a click shows the definition, and the
+     teacher presses Got it or Missed it. The round (VfgStudy.reviewStart/Mark/Back) is in memory
+     only and its pile is words, never a student. The end screen lists the missed words, can start
+     a round over them, print them as a reteach list, or make them a new list; that new list is
+     the one thing this mode ever stores. Built with textContent throughout. */
+  var review = { round: null, items: [], sig: '', missedRound: false };
+
+  /** The list's words in the order Sort gives (the review has its own shuffle). */
+  function reviewSource() {
+    return VocabLayout.sortItems(VocabLayout.parseWordList(state.words), state.sortOrder || 'none');
+  }
+  function reviewSig(items) { return JSON.stringify(items.map(function (it) { return [it.term, it.definition]; })); }
+
+  function startReview(items, missedRound) {
+    review.items = items.slice();
+    review.missedRound = !!missedRound;
+    review.round = VfgStudy.reviewStart(review.items.length, { shuffle: els.reviewShuffle.checked, definitionFirst: els.reviewDefFirst.checked });
+    els.reviewStatus.textContent = '';
+  }
+
+  function reviewCurrent() { var r = review.round; return r && !VfgStudy.reviewDone(r) ? review.items[r.order[r.i]] : null; }
+  function reviewMissedItems() { return review.round ? review.round.missed.map(function (i) { return review.items[i]; }) : []; }
+
+  function reviewReveal() { if (reviewCurrent()) { review.round.shown = !review.round.shown; drawReview(); } }
+  function reviewGot() { if (reviewCurrent()) { VfgStudy.reviewMark(review.round, 'got'); drawReview(); } }
+  function reviewMissed() { if (reviewCurrent()) { VfgStudy.reviewMark(review.round, 'missed'); drawReview(); } }
+  function reviewBackOne() { if (review.round && review.round.i > 0) { VfgStudy.reviewBack(review.round); drawReview(); } }
+
+  function renderReview() {
+    var items = reviewSource();
+    var sig = reviewSig(items);
+    // A new round when the list's words change (or there is none yet); a round over the missed
+    // pile keeps going while the list is the same.
+    if (!review.round || sig !== review.sig) { review.sig = sig; startReview(items, false); }
+    els.printNote.style.display = 'none';
+    els.previewNote.textContent = items.length + ' word(s). Class review is for the projector and isn’t part of the printed output.';
+    drawReview();
+  }
+
+  function drawReview() {
+    var r = review.round;
+    if (!r) return;
+    var done = VfgStudy.reviewDone(r);
+    els.reviewPlay.hidden = done;
+    els.reviewEnd.hidden = !done;
+    var total = r.order.length;
+    if (!done) {
+      els.reviewHead.textContent = (review.missedRound ? 'Missed words · ' : '') + 'Card ' + (r.i + 1) + ' of ' + total + ' · missed ' + r.missed.length;
+      var it = reviewCurrent();
+      var defFirst = r.definitionFirst;
+      var front = defFirst ? (it.definition || '(no definition)') : it.term;
+      var back = defFirst ? it.term : (it.definition || '(no definition)');
+      els.reviewCard.textContent = '';
+      var f = el('span', defFirst ? 'rv-def' : 'rv-term', front);
+      els.reviewCard.appendChild(f);
+      if (!defFirst && it.partOfSpeech) els.reviewCard.appendChild(el('span', 'rv-pos', it.partOfSpeech));
+      if (r.shown) els.reviewCard.appendChild(el('span', defFirst ? 'rv-term rv-answer' : 'rv-def rv-answer', back));
+      else els.reviewCard.appendChild(el('span', 'rv-hint', defFirst ? 'Click to show the word' : 'Click to show the definition'));
+      els.reviewCard.setAttribute('aria-label', front + (r.shown ? ': ' + back : '. Click to show the ' + (defFirst ? 'word' : 'definition')));
+      els.reviewShowBtn.textContent = r.shown ? 'Hide' : 'Show';
+      els.reviewBackBtn.disabled = r.i === 0;
+      return;
+    }
+    els.reviewHead.textContent = (review.missedRound ? 'Missed words · ' : '') + 'Round over · ' + total + ' card(s)';
+    els.reviewSummary.textContent = 'Got ' + r.got.length + ' of ' + total + ' · missed ' + r.missed.length;
+    var missed = reviewMissedItems();
+    els.reviewNone.hidden = missed.length > 0;
+    els.reviewMissedList.textContent = '';
+    missed.forEach(function (m) {
+      var li = el('li');
+      li.appendChild(el('strong', '', m.term));
+      if (m.definition) li.appendChild(document.createTextNode(' — ' + m.definition));
+      els.reviewMissedList.appendChild(li);
+    });
+    els.reviewAgainBtn.disabled = els.reviewPreviewBtn.disabled = els.reviewPrintBtn.disabled = els.reviewListBtn.disabled = !missed.length;
+  }
+
+  /** The reteach list: one page of the missed words, with their definitions, into #printArea. */
+  function buildReteach() {
+    var missed = reviewMissedItems();
+    if (!missed.length) { els.printArea.textContent = ''; return false; }
+    var page = studyPage();
+    page.appendChild(el('h2', 'printable-title', 'Reteach list' + (state.name ? ' — ' + state.name : '')));
+    page.appendChild(el('p', 'rt-note', missed.length + ' word(s) missed in class review.'));
+    var ol = el('ol', 'rt-list');
+    missed.forEach(function (m) {
+      var li = el('li');
+      li.appendChild(el('strong', '', m.term));
+      li.appendChild(document.createTextNode(m.definition ? ' — ' + m.definition : ''));
+      if (m.example) li.appendChild(el('span', 'rt-ex', m.example));
+      ol.appendChild(li);
+    });
+    page.appendChild(ol);
+    els.printArea.textContent = '';
+    els.printArea.appendChild(page);
+    return true;
+  }
+
+  /** A new saved list holding exactly the missed words (each with the tags and fields it has in
+      Word Lists), opened in Class review. */
+  function makeReteachList() {
+    var missed = reviewMissedItems();
+    if (!missed.length) return;
+    var src = hubDo(function () { return WordList.get(state.name); });
+    var byTerm = {};
+    if (src) src.words.forEach(function (w) { var k = w.term.toLowerCase(); if (!byTerm[k]) byTerm[k] = w; });
+    var seen = {};
+    var words = [];
+    missed.forEach(function (m) {
+      var k = m.term.toLowerCase();
+      if (seen[k]) return;
+      seen[k] = 1;
+      var w = byTerm[k];
+      words.push(w ? { term: w.term, definition: w.definition, example: w.example, pronunciation: w.pronunciation, partOfSpeech: w.partOfSpeech, gender: w.gender, tags: w.tags }
+        : { term: m.term, definition: m.definition, example: m.example, pronunciation: m.pronunciation, partOfSpeech: m.partOfSpeech });
+    });
+    var name = uniqueListName(state.name + ' (reteach)');
+    newList(name);
+    hubDo(function () { WordList.put(name, words); });
+    state.words = WordList.toText(words);
+    state.mode = 'review';
+    review.round = null;
+    applyStateToForm();
+    renderPreview();
+    els.reviewStatus.textContent = '';
+    els.previewNote.textContent = 'Made the list “' + name + '” from ' + words.length + ' missed word(s).';
+  }
+
+  var reviewStage = Stage.mount(els.reviewStage, {
+    button: els.reviewFsBtn,
+    hotkeys: { ' ': reviewReveal, ArrowRight: reviewGot, g: reviewGot, m: reviewMissed, ArrowLeft: reviewBackOne },
+    hotkeysWhenActive: true
+  });
+  els.reviewCard.addEventListener('click', reviewReveal);
+  els.reviewShowBtn.addEventListener('click', reviewReveal);
+  els.reviewGotBtn.addEventListener('click', reviewGot);
+  els.reviewMissBtn.addEventListener('click', reviewMissed);
+  els.reviewBackBtn.addEventListener('click', reviewBackOne);
+  els.reviewAgainBtn.addEventListener('click', function () { var m = reviewMissedItems(); if (m.length) { startReview(m, true); drawReview(); } });
+  els.reviewAllBtn.addEventListener('click', function () { startReview(reviewSource(), false); drawReview(); });
+  els.reviewRestartBtn.addEventListener('click', function () { startReview(reviewSource(), false); drawReview(); });
+  [els.reviewShuffle, els.reviewDefFirst].forEach(function (c) {
+    c.addEventListener('change', function () { startReview(reviewSource(), false); drawReview(); });
+  });
+  els.reviewListBtn.addEventListener('click', makeReteachList);
+
   /** The "Page 1, Page 2…" buttons over the preview. */
   function pageButtons(count) {
     for (var p = 0; p < count; p++) {
@@ -1587,6 +1942,10 @@
     var items = currentItems();
     renderPictures(items);
     els.sheetView.innerHTML = '';
+    var reviewing = state.mode === 'review' && items.length > 0;
+    els.reviewStage.hidden = !reviewing;
+    els.previewArea.hidden = reviewing;
+    if (!reviewing && reviewStage.isActive()) reviewStage.exit();
 
     if (!items.length) {
       els.previewArea.innerHTML = '<p class="quiz-empty">Add some words to preview.</p>';
@@ -1597,6 +1956,8 @@
 
     if (state.mode === 'quiz') {
       renderQuiz(items);
+    } else if (state.mode === 'review') {
+      renderReview();
     } else if (state.mode === 'flashcards' && state.flashLayout === 'fold') {
       els.printNote.style.display = '';
       els.printNote.textContent = 'Single-sided fold-over layout: the term prints above the fold, the definition ' +
@@ -1722,6 +2083,7 @@
     } else if (STUDY_MODES.indexOf(state.mode) !== -1) {
       els.printNote.style.display = 'none';
       if (state.mode === 'wallsystem') renderUnitTable(items);
+      if (state.mode === 'wordparts') renderPartsTable(items);
       var built = studyBuild(state.mode, items);
       els.previewArea.textContent = '';
       if (!built.ok) {
@@ -1743,6 +2105,7 @@
     var items = currentItems();
     var spec = cardSpec(items);
     if (spec) { renderCardPages(els.printArea, spec); return; }
+    if (state.mode === 'review') { buildReteach(); return; }
     if (STUDY_MODES.indexOf(state.mode) !== -1) {
       var built = studyBuild(state.mode, items);
       els.printArea.textContent = '';
@@ -1789,7 +2152,7 @@
       sortOrder: 'none', shuffle: false, showGuides: true, bingoCount: 4, bingoField: 'term'
     };
     VocabStore.setCurrentName(name);
-    quizIndex = 0; quizFlipped = false;
+    quizIndex = 0; quizFlipped = false; review.round = null;
     applyStateToForm();
     refreshSwitcher();
     els.toolbar.style.display = '';
@@ -1808,7 +2171,7 @@
     if (!state.bingoCount) state.bingoCount = 4;
     if (state.bingoField !== 'definition') state.bingoField = 'term';
     VocabStore.setCurrentName(name);
-    quizIndex = 0; quizFlipped = false;
+    quizIndex = 0; quizFlipped = false; review.round = null;
     applyStateToForm();
     refreshSwitcher();
     // newList() reveals the toolbar; loading a saved list has to as well.
@@ -1841,6 +2204,7 @@
     els.srStart.value = st.srStart; els.srPerDay.value = st.srPerDay; els.srSteps.value = st.srSteps;
     els.srPart.value = st.srPart; els.srDay.value = st.srDay; els.wallPart.value = st.wallPart;
     els.quizLang.value = st.speakLang || speakDefault();
+    els.partsFill.value = st.partsFill === 'blank' ? 'blank' : 'known';
     document.querySelectorAll('.mode-tab').forEach(function (t) { t.classList.toggle('active', t.dataset.mode === state.mode); });
     syncModeOptionVisibility();
     refreshImportBridge();
@@ -1849,14 +2213,17 @@
   /** Which option panel and Print button show for the current mode — one place,
       called from applyStateToForm() (loading/switching lists) and the mode-tab
       click handler, so the two can't drift apart on which panel goes with which
-      mode. Only "Self-quiz" is on-screen-only; everything else prints. */
+      mode. "Self-quiz" and "Class review" are on-screen-only (Class review prints its reteach
+      list from its own end screen); everything else prints. */
   function syncModeOptionVisibility() {
     var panels = { flashcards: els.flashOptions, wordwall: els.wallOptions, quiz: els.quizOptions,
       wordsearch: els.wsOptions, crossword: els.cwOptions, bingo: els.bingoOptions, matching: els.matchOptions,
-      frayer: els.frayerOptions, cloze: els.clozeOptions, schedule: els.srOptions, wallsystem: els.wallSysOptions };
+      frayer: els.frayerOptions, cloze: els.clozeOptions, schedule: els.srOptions, wallsystem: els.wallSysOptions,
+      review: els.reviewOptions, wordparts: els.partsOptions };
     els.srDayWrap.style.display = els.srPart.value === 'day' ? '' : 'none';
     Object.keys(panels).forEach(function (m) { panels[m].style.display = state.mode === m ? '' : 'none'; });
-    els.printBtn.style.display = els.previewBtn.style.display = state.mode === 'quiz' ? 'none' : '';
+    els.printBtn.style.display = els.previewBtn.style.display = state.mode === 'quiz' || state.mode === 'review' ? 'none' : '';
+    els.shuffleWrap.style.display = state.mode === 'review' ? 'none' : 'flex';
     syncAlignTestVisibility();
   }
 
@@ -1927,7 +2294,7 @@
   els.showGuides.addEventListener('change', renderPreview);
   els.bingoCount.addEventListener('input', function () { currentPreviewIndex = 0; renderPreview(); });
   els.bingoField.addEventListener('change', renderPreview);
-  [els.frayerFill, els.frayerPerPage, els.clozeBank, els.srPart, els.wallPart, els.srStart, els.quizLang].forEach(function (c) {
+  [els.frayerFill, els.frayerPerPage, els.clozeBank, els.partsFill, els.srPart, els.wallPart, els.srStart, els.quizLang].forEach(function (c) {
     c.addEventListener('change', function () { currentPreviewIndex = 0; renderPreview(); syncModeOptionVisibility(); });
   });
   [els.srDay, els.srPerDay, els.srSteps].forEach(function (c) {
@@ -1948,6 +2315,7 @@
       currentPreviewSide = 'front';
       quizIndex = 0;
       quizFlipped = false;
+      review.round = null;
       renderPreview();
     });
   });
@@ -2176,6 +2544,7 @@
   }
   wirePreview(els.previewBtn, renderSheet, els.printBtn);
   wirePreview(els.previewAlignTestBtn, renderAlignTest, els.alignTestBtn);
+  wirePreview(els.reviewPreviewBtn, buildReteach, els.reviewPrintBtn);
 
   /* ---------- the site's question bank (Path 12 P2) ----------------------------
      A question is a card and a card is a question; vfg-bank.js has the mapping

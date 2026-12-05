@@ -1053,6 +1053,17 @@
       ],
     },
     {
+      slug: 'slope-line-explorer',
+      title: 'Slope & Line Explorer',
+      file: 'Tools/110-slope-line-explorer.html',
+      category: 'math',
+      /* Half-unit snapping, the equation's form and the table's start. The
+         two points are not stored. */
+      keys: [
+        { k: 'slope_settings' },
+      ],
+    },
+    {
       slug: 'unit-conversion-chart-builder',
       title: 'Unit Conversion Reference Chart Builder',
       file: 'Tools/078-unit-conversion-chart-builder.html',
