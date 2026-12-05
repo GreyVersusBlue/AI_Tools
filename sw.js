@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v693';
+const CACHE_VERSION = 'v694';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -787,6 +787,7 @@ const OPEN_ONCE = {
     "Tools/blank-map-generator/bmg-choropleth.js",
     "Tools/blank-map-generator/bmg-colors.js",
     "Tools/blank-map-generator/bmg-commons.js",
+    "Tools/blank-map-generator/bmg-coordsheet.js",
     "Tools/blank-map-generator/bmg-dropped.js",
     "Tools/blank-map-generator/bmg-geo-store.js",
     "Tools/blank-map-generator/bmg-geography.js",
