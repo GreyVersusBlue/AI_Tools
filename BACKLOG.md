@@ -13388,8 +13388,7 @@ Ideas Backlog's "rotating" framing.
 
 #### Quick Wins
 
-- **Done (S24, AI-164, 2026-12-05, v690).** Reorder buttons and the IV = DV sanity hint (both built earlier; the hint now also catches reordered and contained wording), multiple named saved plans, trials and "how will you measure it" fields, a fair-test checklist and the "Plan it together" projector walk. `HISTORY.md` has the entry.
-- **Left from S24 (step 5):** extend the 059 -> 065 hand-off's `transform` in `_shared/handoffs.js` so `trials` becomes 065's `dataRows` and the measure plus the dependent variable become a "Measurement" number column (unit split off a trailing "(unit)"), held by `handoffs.test.mjs` and `test:lab-report-handoff`.
+- **Done (S24, AI-164 and AI-167, 2026-12-05, v690 and v694).** Reorder buttons and the IV = DV sanity hint (both built earlier; the hint now also catches reordered and contained wording), multiple named saved plans, trials and "how will you measure it" fields, a fair-test checklist and the "Plan it together" projector walk; since v694 the "Start a lab report" hand-off sends the trials as 065's row count and a measure as a "Measurement" number column. `HISTORY.md` has both entries.
 - **A subject hint/example toggle**, showing a filled-in example (like
   Lab Report Template Builder's subject templates) as a reference without
   actually populating the student's own fields.
@@ -14199,7 +14198,7 @@ worth of novel studies stays organized instead of overwriting itself.
   students mark their own milestones complete from their own device,
   instead of a teacher manually checking every box for every student.
 - *(Shipped: the .ics export of milestone due dates, the judging rubric and score tally, and the
-  display board checklist, S28, v694 — see `HISTORY.md`.)*
+  display board checklist, S28, v695 — see `HISTORY.md`.)*
 
 #### Moonshot / North Star
 

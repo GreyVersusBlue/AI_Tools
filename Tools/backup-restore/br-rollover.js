@@ -1004,7 +1004,7 @@
 
     /* 073 Science Fair: a Store envelope ({ v: 2, data }), kept as one, or
        store.js reads it as legacy and every tracker is lost. Each tracker's
-       name and milestones stay; roster, done and notes go. Since S28 (v694)
+       name and milestones stay; roster, done and notes go. Since S28 (v695)
        a tracker may carry `judging`: its rubric stays and its projects, which
        are named after students, go with their scores. */
     { key: 'sfpt_tracker_v1', tool: '073', kind: 'reduce', reduce: function (v) {
