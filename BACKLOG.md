@@ -14666,13 +14666,23 @@ instead of just displaying icons that represent it.
 - **A per-problem operation label** (small badge showing "multiplication",
   etc.) in the worksheet view, useful when operations are mixed on one
   sheet.
+- **"rem-last-group" calls a too-big group small** (found by the M06 content
+  check, 2026-12-04): the leftover plus `c` is often larger than a full group
+  ("17 in the last small group" with groups of 11). Keep `r + c` under `b`, or
+  reword to "one more pile". Either changes the sheet an old two-step seed
+  makes, so it needs a note in HISTORY and the two-step suites' expectations
+  re-read; left alone in M06 for that reason.
 
 #### Major Features
 
 - *(Shipped, v274: Problem type — One-step, Two-step or Mixed — with fifteen
   chained-operation kinds for grades 6&ndash;8, `Tools/word-problem-warmup-generator/wp-twostep.js`.
-  What it does not do: grades 3&ndash;5 have no two-step problems, and a
-  teacher cannot choose which kinds a sheet draws from.)*
+  What it does not do: grades 3&ndash;5 have no two-step problems.)*
+- *(Shipped, v676, improvement list M06 steps 1-3: "Show the equation before the
+  answer" (Reveal steps equation, answer, hide; the key puts the equation in front
+  of the working) and a "Two-step kinds" box of fifteen ticks, saved and shared
+  only when not all. Both off by default, so every old sheet, key and link is
+  unchanged. M06's step 4, the teacher's own sentences, is the row below.)*
 - **Fractions/decimals/percents templates**, sharing the operand-generation
   approach this backlog separately lists for a
   fraction-decimal-percent drill generator — this tool's template structure
@@ -14681,6 +14691,9 @@ instead of just displaying icons that represent it.
   with `{a}`/`{b}`/`{name}`/`{item}` placeholders, so class-specific context
   (a current novel's characters, a science unit's vocabulary) can replace
   the generic name/item lists.
+  Improvement list M06 step 4 has the spec (a card of up to 30 sentences
+  per operation, a new `wpwg_templates_v1` key with its registry row, the
+  sentences in the share link and escaped on arrival); not built.
 - **On-screen student answer input** with instant right/wrong feedback via
   a share link (this toolkit's P3 pattern), instead of only projector
   display or paper.

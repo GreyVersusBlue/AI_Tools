@@ -82,6 +82,11 @@
   .display-text { font-size: 1.9rem; max-width: 46rem; }
   .display-answer { font-size: 1.6rem; color: var(--accent-2); font-weight: 700; display: none; }
   .display-answer.shown { display: block; }
+  .display-eq { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  [hidden] { display: none !important; }
+  .kinds { border: 1px solid var(--line); border-radius: 8px; padding: .6rem .8rem .7rem; margin: 0 0 .8rem; }
+  .kinds legend { font-weight: 600; font-size: .82rem; padding: 0 .3rem; }
+  .kinds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .25rem .9rem; margin: .3rem 0 .5rem; }
   .display-nav { display: flex; gap: .8rem; justify-content: center; margin-top: 1rem; flex-wrap: wrap; }
   .copy-note { font-size: .8rem; color: var(--muted); margin: .4rem 0 0; }
 
@@ -154,6 +159,15 @@
       </div>
     </div>
     <p class="copy-note" id="stepHint" style="margin:0 0 .8rem;"></p>
+    <fieldset class="kinds" id="kindsBox" hidden>
+      <legend>Two-step kinds</legend>
+      <div class="kinds-grid" id="kindsGrid"></div>
+      <div class="btnrow">
+        <button type="button" class="secondary small" id="kindsAll">All</button>
+        <button type="button" class="secondary small" id="kindsNone">None</button>
+      </div>
+      <p class="copy-note" id="kindsNote" aria-live="polite"></p>
+    </fieldset>
     <div class="controls" style="margin-bottom:0;">
       <div class="field" style="min-width:10rem;">
         <label for="seedDisplay">Sheet seed</label>
@@ -161,6 +175,9 @@
       </div>
       <div class="field" style="min-width:16rem;">
         <label class="op-check" style="font-weight:600;"><input type="checkbox" id="lockSeed"> Lock seed &mdash; reprint this exact set</label>
+      </div>
+      <div class="field" style="min-width:16rem;">
+        <label class="op-check" style="font-weight:600;"><input type="checkbox" id="eqFirst"> Show the equation before the answer</label>
       </div>
     </div>
   </div>
@@ -174,6 +191,7 @@
     <div class="display-card">
       <div class="display-num" id="displayNum">Problem 1 of 6</div>
       <div class="display-text" id="displayText">Click Generate to make a set of warm-up problems.</div>
+      <div class="display-eq" id="displayEquation" hidden></div>
       <div class="display-answer" id="displayAnswer"></div>
       <div class="display-nav">
         <button class="secondary" id="prevBtn">&larr; Prev</button>
@@ -265,6 +283,8 @@
     ]
   };
 
+  var SIGN = { addition: '+', subtraction: '\u2212', multiplication: '\u00d7', division: '\u00f7' };
+
   function makeProblem(op, band, rng) {
     var r = RANGES[band];
     var name = pick(rng, NAMES), item = pick(rng, ITEMS);
@@ -285,6 +305,8 @@
     fn = pick(rng, TEMPLATES[op]);
     var p = fn(a, b, name, item);
     p.op = op;
+    /* M06: shown only when "Show the equation" is on. */
+    p.eq = a + ' ' + SIGN[op] + ' ' + b;
     return p;
   }
 
@@ -293,12 +315,53 @@
   ['gradeBand', 'problemCount', 'generateBtn', 'displayNum', 'displayText', 'displayAnswer',
    'prevBtn', 'revealBtn', 'nextBtn', 'printBtn', 'sheetProblems', 'sheetKey',
    'seedDisplay', 'lockSeed', 'copyBtn', 'copyNote', 'stepMode', 'stepHint',
-   'shareBtn', 'shareNote'].forEach(function (id) {
+   'shareBtn', 'shareNote', 'eqFirst', 'displayEquation', 'kindsBox', 'kindsGrid', 'kindsAll',
+   'kindsNone', 'kindsNote'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
 
   var problems = [];
   var idx = 0;
+  var revealStage = 0;   /* with eqFirst on: 0 nothing, 1 the equation, 2 the answer */
+
+  /* ---------- M06: which two-step kinds a sheet draws from ----------
+     Fifteen boxes built from the module's own list. All ticked is the old
+     behaviour and is neither saved nor shared; at least one always stays
+     ticked. Grades 3-5 and one-step sheets ignore it (and hide it). */
+  WpTwoStep.KINDS.forEach(function (k) {
+    var lab = document.createElement('label');
+    lab.className = 'op-check';
+    var cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = true; cb.setAttribute('data-kind', k.id);
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(' ' + k.label));
+    els.kindsGrid.appendChild(lab);
+  });
+  function kindBoxes() { return Array.prototype.slice.call(document.querySelectorAll('[data-kind]')); }
+  /* The allowed list, or undefined for all fifteen. */
+  function selectedKinds() {
+    return WpTwoStep.cleanKinds(kindBoxes().filter(function (cb) { return cb.checked; })
+      .map(function (cb) { return cb.getAttribute('data-kind'); }));
+  }
+  function setKinds(list) {
+    var ids = WpTwoStep.cleanKinds(list);
+    kindBoxes().forEach(function (cb) { cb.checked = !ids || ids.indexOf(cb.getAttribute('data-kind')) >= 0; });
+  }
+  function setKindsNote(text) { els.kindsNote.textContent = text || ''; }
+  els.kindsGrid.addEventListener('change', function (e) {
+    var cb = e.target;
+    if (!cb.hasAttribute || !cb.hasAttribute('data-kind')) return;
+    if (!kindBoxes().some(function (b) { return b.checked; })) {
+      cb.checked = true;
+      setKindsNote('At least one kind stays ticked.');
+    } else setKindsNote('');
+  });
+  els.kindsAll.addEventListener('click', function () { setKinds(undefined); setKindsNote(''); });
+  els.kindsNone.addEventListener('click', function () {
+    var boxes = kindBoxes();
+    boxes.forEach(function (cb, i) { cb.checked = i === 0; });
+    setKindsNote('At least one kind stays ticked: \u201c' + WpTwoStep.KINDS[0].label + '\u201d is left on.');
+  });
   var settings = { seed: null };
 
   function selectedOps() {
@@ -320,6 +383,8 @@
       if (saved.problemCount) els.problemCount.value = saved.problemCount;
       els.stepMode.value = (saved.mode === 'two' || saved.mode === 'mixed') ? saved.mode : 'one';
       els.lockSeed.checked = !!saved.lockSeed;
+      els.eqFirst.checked = saved.eqFirst === true;
+      setKinds(saved.kinds);
       settings.lockSeed = !!saved.lockSeed;
       settings.seed = (typeof saved.seed === 'number') ? saved.seed : null;
     } catch (e) { /* ignore */ }
@@ -334,6 +399,10 @@
        touches Problem type saves exactly what the page always saved. */
     if (els.stepMode.value === 'two' || els.stepMode.value === 'mixed') settings.mode = els.stepMode.value;
     else delete settings.mode;
+    /* M06: both written only when they are not the default, for the same reason. */
+    if (els.eqFirst.checked) settings.eqFirst = true; else delete settings.eqFirst;
+    var kinds = selectedKinds();
+    if (kinds) settings.kinds = kinds; else delete settings.kinds;
     try { localStorage.setItem(STORE_KEY, JSON.stringify(settings)); } catch (e) { /* storage full/blocked */ }
   }
 
@@ -354,12 +423,13 @@
     settings.seed = (typeof forcedSeed === 'number') ? forcedSeed : nextSeed();
     saveSettings(ops, band, count);
     var rng = makeRng(settings.seed);
+    var allowed = selectedKinds();
     problems = [];
     for (var i = 0; i < count; i++) {
       /* One-step takes exactly the draws it always did, so an old seed makes
          the old sheet; a mixed sheet takes one more draw per problem first. */
       var coin = mode === 'mixed' ? rng() : 1;
-      if (WpTwoStep.isTwoStep(mode, coin)) problems.push(WpTwoStep.makeProblem(rng));
+      if (WpTwoStep.isTwoStep(mode, coin)) problems.push(WpTwoStep.makeProblem(rng, allowed));
       else problems.push(makeProblem(pick(rng, ops), band, rng));
     }
     idx = 0;
@@ -373,12 +443,38 @@
     return p.work ? p.answer + ' (' + p.work + ')' : String(p.answer);
   }
 
+  /* M06: with "Show the equation" on, the key line has the equation in front
+     of the working, "(6 × 8) − 15 = 33 (6 × 8 = 48, then 48 − 15 = 33)". Off,
+     it is answerText() exactly as it was. */
+  function keyText(p) {
+    return els.eqFirst.checked && p.eq ? p.eq + ' = ' + answerText(p) : answerText(p);
+  }
+
+  /* With the option off, Reveal shows and hides the answer as it always has and
+     its label never changes. On, it steps: the equation with "= ?", then the
+     equation with its answer and the answer line, then back to nothing. */
+  var REVEAL_LABELS = ['Show the equation', 'Reveal answer', 'Hide answer'];
+  function showRevealStage() {
+    var p = problems[idx];
+    var on = els.eqFirst.checked && p && p.eq;
+    els.displayEquation.hidden = !on || revealStage < 1;
+    if (on) els.displayEquation.textContent = p.eq + ' = ' + (revealStage >= 2 ? p.answer : '?');
+    if (on) {
+      els.displayAnswer.classList.toggle('shown', revealStage >= 2);
+      els.revealBtn.textContent = REVEAL_LABELS[revealStage];
+    } else if (els.revealBtn.textContent !== 'Reveal answer') {
+      els.revealBtn.textContent = 'Reveal answer';
+    }
+  }
+
   function renderDisplay() {
     if (!problems.length) return;
     els.displayNum.textContent = 'Problem ' + (idx + 1) + ' of ' + problems.length;
     els.displayText.textContent = problems[idx].text;
     els.displayAnswer.textContent = 'Answer: ' + answerText(problems[idx]);
     els.displayAnswer.classList.remove('shown');
+    revealStage = 0;
+    showRevealStage();
   }
 
   function renderSheet() {
@@ -387,7 +483,7 @@
         ' <span class="answer-line">&nbsp;</span></div>';
     }).join('');
     els.sheetKey.innerHTML = problems.map(function (p, i) {
-      return '<li>' + (i + 1) + '. ' + answerText(p) + '</li>';
+      return '<li>' + (i + 1) + '. ' + keyText(p) + '</li>';
     }).join('');
   }
 
@@ -403,6 +499,7 @@
       : mode === 'mixed' ? 'About half the problems are two-step; the operation boxes choose the one-step half.'
       : '';
     els.stepHint.style.display = els.stepHint.textContent ? '' : 'none';
+    els.kindsBox.hidden = elementary || mode === 'one';
   }
   els.gradeBand.addEventListener('change', updateStepHint);
   els.stepMode.addEventListener('change', updateStepHint);
@@ -421,7 +518,21 @@
     renderDisplay();
   });
   els.revealBtn.addEventListener('click', function () {
-    els.displayAnswer.classList.toggle('shown');
+    if (els.eqFirst.checked && problems.length && problems[idx].eq) {
+      revealStage = (revealStage + 1) % 3;
+      showRevealStage();
+    } else {
+      els.displayAnswer.classList.toggle('shown');
+    }
+  });
+  /* The option is a display preference: it is saved at once, redraws the key,
+     and starts the current problem's reveal over. It does not travel in a link. */
+  els.eqFirst.addEventListener('change', function () {
+    if (els.eqFirst.checked) settings.eqFirst = true; else delete settings.eqFirst;
+    try { if (settings.seed != null) localStorage.setItem(STORE_KEY, JSON.stringify(settings)); } catch (e) { /* storage full/blocked */ }
+    if (!problems.length) return;
+    renderDisplay();
+    renderSheet();
   });
 
   /* Copy the current problem + answer as plain text, for pasting into a
@@ -496,7 +607,12 @@
         problemCount: Math.max(1, Math.min(20, parseInt(els.problemCount.value, 10) || 6))
       };
       /* Only when it is not one-step, so a one-step link is the link it always was. */
-      if (els.stepMode.value === 'two' || els.stepMode.value === 'mixed') state.mode = els.stepMode.value;
+      if (els.stepMode.value === 'two' || els.stepMode.value === 'mixed') {
+        state.mode = els.stepMode.value;
+        /* M06: only when not all fifteen, so an all-kinds link is the link it was. */
+        var kinds = settings.kinds;
+        if (kinds) state.kinds = kinds;
+      }
       return state;
     },
     param: SHARE_PARAM,
@@ -537,6 +653,9 @@
         /* A link with no mode is an old one-step link: set one-step, so this
            device's own Problem type cannot change what the link makes. */
         els.stepMode.value = (decoded.mode === 'two' || decoded.mode === 'mixed') ? decoded.mode : 'one';
+        /* M06: a link without kinds is all fifteen, whatever this device saved;
+           cleanKinds() keeps only ids this build knows. */
+        setKinds(decoded.kinds);
         updateStepHint();
         var count = parseInt(decoded.problemCount, 10);
         els.problemCount.value = String(count >= 1 && count <= 20 ? count : 6);

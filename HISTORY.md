@@ -9,6 +9,41 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-150 M06 (selector line code): 081 Word Problem Warm-Up shows the equation and lets a teacher choose the two-step kinds (improvement list row 59, 2026-12-04, `CACHE_VERSION` v676, no decision numbers)
+
+**What shipped.** Steps 1-3 of the improvement list's M06. `wp-twostep.js` gives every two-step problem an `eq`, the whole
+problem as one expression with the first step in brackets ("(6 × 8) − 15"; the comparison kinds "a + (a op b)" or "(a × b) − a";
+the two remainder kinds in words, "[whole groups of N ÷ b] × c" and "[left over from N ÷ b] + c"), and one-step problems get
+"a op b" on the page. A new box, **Show the equation before the answer** (`eqFirst`, saved only when ticked, not in the share link:
+it is a display preference like the seed lock), makes Reveal step through the equation with "= ?", then the equation with its
+answer and the answer line, then nothing; the button says which, and the key puts "equation = " in front of each line.
+`WpTwoStep.makeProblem(rng, allowed)` takes the kind ids a teacher ticked in the new **Two-step kinds** fieldset (fifteen boxes
+built from the module's `KINDS`, All and None, shown only for Two-step and Mixed at grades 6-8); `cleanKinds()` keeps known ids in
+`KINDS` order and returns undefined for all or none, and that is what is saved (`kinds`) and shared, so an all-kinds sheet, save
+and link are byte-for-byte what they were. The kind is still one `pick()` draw, over the allowed list. Tests:
+`test:word-problem-two-step-core` section 7 evaluates every equation (a bracket-only parser written in the suite) against the
+answer, holds the remainder readings exactly and checks the spec's spot checks; section 8 holds one allowed kind over 1,000 draws
+each, the old sequence for 7 seeds with all/none/unknown/non-list, and no extra rng draw. `test:word-problem-two-step` section H
+drives the three-stage reveal, the key both ways, the save, the share link (and a link without `kinds` loading all fifteen, and a
+link's junk ids dropped), and axe with both new parts showing. Sections A-G (the 112 recorded sets) pass unchanged.
+
+**Calls made here.** (1) The ranked table's note "Add no option UI (golden hashes pin it)" was read as "the options must change
+nothing while off", since the spec's Done-when needs the checkbox and the kinds box on the page; the golden hashes cover the sheet,
+key, display and saved string, and none of them changes with both options off. (2) "At least one stays ticked": unticking the last
+box puts it back with a note, and None leaves the first kind ticked and says so. (3) Two labels differ from the spec's: `div-add`
+and `div-sub` are "Pack into boxes, then add / take away", because their stories pack items into boxes of N; the second-model check
+said "Share" would mislead. (4) The share link carries the kinds of the sheet last generated (`settings.kinds`), so the receiver
+makes the sheet the sender sees. (5) Copy is unchanged: it does not add the equation.
+
+**Content check.** Opus read 10 generated problems of every kind (150 items: story, equation in both stages, key working) and found
+every equation correct. It flagged the shipped `rem-last-group` story calling a too-big group "small"; that would change old
+seeds' sheets, so it is a BACKLOG row under 081, not fixed here.
+
+**Not done or not verified.** M06 step 4 (the teacher's own sentences) is not built; it stays in BACKLOG's 081 "Custom template
+editor" row. Nothing was printed on paper; the key with equations was read on screen only.
+
+---
+
 ## AI-147 G32 (selector line code): new tool 109, Bingo, Word Search & Crossword Maker (improvement list row 54, 2026-12-04, `CACHE_VERSION` v674, no decision numbers; built as v672, moved above AI-146's v672 and AI-145's v673 at the merges)
 
 **What shipped.** `Tools/109-puzzle-maker-from-a-list.html` (category `ela`, beside 040) and `Tools/puzzle-maker/pm-render.js`
