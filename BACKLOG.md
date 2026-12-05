@@ -10929,14 +10929,12 @@ well but doesn't have a math coach.
   them yet. A month of a prompt set prints as a Monday-to-Friday calendar since v629.
   Not done: help on the roster assignment sheet; a share link for a random draw's own
   choice.
-- ~~Tag prompts by purpose~~ — **done 2026-12-05** (E05 session 1, AI-176, v705,
+- ~~Tag prompts by purpose~~ — **done 2026-12-05** (E05, AI-176 v705 and AI-181 v709,
   `wpg-tags.js`): Grade (6/7/8) and Purpose menus, and four new genres (Response to
-  Reading, Literary Analysis, Poetry, CER). **Left (E05 session 2):** the four new
-  genres hold 4 placeholder prompts per band; write 18 ms (6 each for grades 6, 7,
-  8) and 10 hs per genre (112, replacing or keeping the 32), each tagged in
-  `wpg-tags.js`, second-model checked, then update the "200 prompts" text in the
-  page's three meta descriptions, the footer and `index-rows.json` (watch 025's
-  200,000 B HEAVY line in `check:precache`). The 88 scaffold lines are written.
+  Reading, Literary Analysis, Poetry, CER) with 112 prompts (18 ms, 6 per grade, and 10
+  hs each), every one tagged; 025 is open-once since v709. Not done: no teacher has read
+  the 112 prompts or the 88 scaffold lines, and the poetry starters were written before
+  the forms (acrostic, cinquain, haiku) a starter cannot open.
 - **Import a prompt list** from a paste (P13) instead of one at a time.
 
 #### Major Features

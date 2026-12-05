@@ -9,6 +9,23 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-181 E05 session 2 (selector line code): 025's 112 reading and poetry prompts and their tags (improvement list row 81, 2026-12-05, `CACHE_VERSION` v709, no decision numbers)
+
+**Where things stood.** As AI-176 left it and the verifier's brief said: four new genres with 4 placeholder prompts per band (32), all tagged; the page's text still said "200 prompts"; 025's own files were 194,464 bytes, under the 200,000 B open-once line.
+
+**What shipped.** `wpg-prompts.js` holds 18 middle school prompts per new genre (6 tagged for each of grades 6, 7 and 8) and 10 high school ones: 72 + 40 = 112, the 32 placeholders kept and 80 added, each tagged in `wpg-tags.js` with one grade (ms) and one or two purposes. The page's three meta descriptions, its footer and the index row (pitch and README text) now say 312 prompts in nine genres. 025's files are 222 KB, so the page and its six files moved from `PRECACHE_URLS` to an `OPEN_ONCE` list (CLAUDE.md's list of open-once tools names 025).
+
+**Calls made, each cheap to reverse.**
+- *Four placeholders were reworded*, keys and bank together: the grade 7 analysis "one character changes" and the grade 8 CER "a main character values most" now say "person, character or idea" / "person or main character" so they fit an article (the second model's point), and two said "after reading" or "a character" without "the text", which the brief requires. No test or golden named them.
+- *"All genres" still mixes the old five only* (AI-176's call, kept: the golden).
+- *The poetry starters were not rewritten.* The verifier flagged that "If you look closely..." does not open a found poem; with acrostics, cinquains and haiku in the list now, no shared starter fits every form, and that is E06's review of the starters, not this row.
+
+**Second-model content check** (Sonnet; content pack `Tools/writing-prompt-generator/wpg-prompts.js` + `wpg-tags.js`, 112 prompts): every poetic form's definition right (cinquain 2-4-6-8-2, villanelle, golden shovel, haiku, ABAB quatrains, sonnet). It accepted 100 of 112 and asked for 10 changes, all taken (two reworded so they still say "the text"): a title prompt too close to the grade 6 CER's title prompt (now a comparison-or-contrast prompt); "one character changes" and "a main character values most" (fiction only); "turning point" (now "where the story, argument or idea shifts"); "tell the text from its point of view" (awkward); the golden shovel's line capped at six to ten words; two hs analysis prompts too close to hs response placeholders (now a contrast prompt and a kinds-of-evidence prompt); "which choice in the text" (now names who chooses); "I hear" put in quotation marks. Of its two watch items one was taken: the grade 8 "analyze one sentence" prompt is a journal, not a quick write.
+
+**Tests.** `npm run test:writing-prompt-tags` now pins the counts (18 and 10 per genre, six per grade, 72 and 40) and the brief's mechanical rules for every new prompt: full stop or question mark, ASCII, "the text" and an amount of evidence in every reading prompt, a poem asked for in every poetry prompt, claim, evidence and reasoning in every CER prompt (1163 checks; the "the text" check caught six of the 112 on its first run). `test:writing-prompt-genres` 84/0 (the old settings blob byte-identical after Generate), `test:writing-prompt-scaffolds-core` 38432/0, `test:writing-prompt-scaffolds` 139/0, `test:writing-prompt` 26+40, `test:writing-prompt-month` 49/0, `test:sw-tiers` 33/0, `test:a11y -- --only 025` clean, every guard including `check:precache -- --base origin/main`.
+
+**Not verified.** No teacher has read the 112 prompts; nothing printed.
+
 ## AI-180 H19 (selector line code): new tool 118, Constitution & Amendments Cards (improvement list row 84, 2026-12-05, `CACHE_VERSION` v708, no decision numbers; built as v706, moved above AI-178's v706 and AI-179's v707 when main was merged in)
 
 **Where things stood.** As the spec said: not built. 094 (H20, built since the spec was written) is the nearer model than 064's overlay, and 118 copies its page: settings key, seed shown on screen, `Stage.mount` with the buttons inside the stage, `PrintKit.renderCards` and a key page, a Preview button in front of each Print button. `ExportKit.mirrorPageRows` is the duplex helper 064 calls (the spec's "see ExportKit").
