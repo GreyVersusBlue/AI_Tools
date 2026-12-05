@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v684';
+const CACHE_VERSION = 'v687';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -445,6 +445,9 @@ const PRECACHE_URLS = [
   "Tools/pythagorean-explorer/pt-core.js",
   "Tools/110-slope-line-explorer.html",
   "Tools/slope-line-explorer/sl-core.js",
+  "Tools/113-spelling-list-builder.html",
+  "Tools/spelling-list-builder/sl-words.js",
+  "Tools/spelling-list-builder/sl-core.js",
   "Tools/100-percent-bar-grid.html",
   "Tools/percent-bar-grid/pbg-core.js",
   "Tools/103-punnett-square-lab.html",
@@ -456,6 +459,9 @@ const PRECACHE_URLS = [
   "Tools/105-characterization-organizer.html",
   "Tools/characterization-organizer/chz-traits.js",
   "Tools/characterization-organizer/chz-model.js",
+  "Tools/111-cer-argument-builder.html",
+  "Tools/cer-paragraph-builder/cer-stems.js",
+  "Tools/cer-paragraph-builder/cer-model.js",
   "Tools/107-daily-agenda.html",
   "Tools/daily-agenda-slide/das-core.js",
   "Tools/108-weekly-newsletter.html",
@@ -473,6 +479,7 @@ const PRECACHE_URLS = [
   "Tools/packet-builder/sections.js",
   "Tools/pe-warmup-circuit-generator/circuit-run.js",
   "Tools/070-peer-feedback-checklist-generator.html",
+  "Tools/peer-feedback-checklist-generator/pfc-templates.js",
   "Tools/072-plot-diagram-builder.html",
   "Tools/028-primary-source-analysis-generator.html",
   "Tools/primary-source-analysis-generator/psa-image.js",
