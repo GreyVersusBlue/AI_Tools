@@ -10,7 +10,7 @@ const KEY = 'ct_prefs';
 // a fixed schema, so this gets its own guarded, unvalidated read/write.
 const RUNNING_KEY = 'ct_running_v1';
 const TABS = ['countdown', 'transition', 'random', 'stopwatch', 'roundrobin', 'agenda'];
-const SOUNDS = ['chime', 'bell', 'buzzer', 'none'];
+const SOUNDS = ['chime', 'bell', 'buzzer', 'gong', 'marimba', 'ding', 'harp', 'alarm', 'file', 'none'];
 
 export const MAX_CUSTOM_PRESETS = 12;
 export const MAX_AGENDA_SEGMENTS = 20;
@@ -91,6 +91,15 @@ function sanitize(raw) {
     out.sound.volume = clamp(raw.sound.volume, 0, 1, out.sound.volume);
     out.sound.muted = !!raw.sound.muted;
     out.sound.flashEnabled = !!raw.sound.flashEnabled;
+    // The teacher's own sound file (G14): only its name and size are here, for
+    // the card to show; the audio is in IndexedDB (gvb-media, namespace
+    // ct-sounds, id 'alert'). Written only once a file is chosen, so a default
+    // save is byte for byte what it was.
+    const f = raw.sound.file;
+    if (f && typeof f === 'object' && typeof f.name === 'string' && f.name.trim()) {
+      out.sound.file = { name: f.name.trim().slice(0, 120), size: Math.floor(clamp(f.size, 0, 1024 * 1024, 0)) };
+    }
+    if (out.sound.choice === 'file' && !out.sound.file) out.sound.choice = 'chime';
   }
   if (raw.display && typeof raw.display === 'object') {
     out.display.amberPct = clamp(raw.display.amberPct, 1, 90, out.display.amberPct);

@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v665';
+const CACHE_VERSION = 'v681';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -182,6 +182,8 @@ const SHELL_URLS = [
   "_shared/levels.js",
   "_shared/ss-glossary.js",
   "_shared/list-sentence.js",
+  "_shared/math-notation.js",
+  "_shared/math-notation.css",
   "_shared/paste-table.js",
   "_shared/base.css",
   "_shared/gvb-save.js",
@@ -290,6 +292,7 @@ const PRECACHE_URLS = [
   "Tools/certificate-award-maker/art/seal-green.webp",
   "Tools/certificate-award-maker/art/seal-red.webp",
   "Tools/certificate-award-maker/art/seal-silver.webp",
+  "Tools/certificate-award-maker/cam-awards.js",
   "Tools/certificate-award-maker/cam-borders.js",
   "Tools/certificate-award-maker/cam-image.js",
   "Tools/certificate-award-maker/cam-store.js",
@@ -342,6 +345,7 @@ const PRECACHE_URLS = [
   "Tools/escape-room-builder/lock.html",
   "Tools/escape-room-builder/monitor.html",
   "Tools/023-exit-ticket-generator.html",
+  "Tools/exit-ticket-generator/etg-bank.js",
   "Tools/exit-ticket-generator/etg-sequence.js",
   "Tools/059-experiment-design-planner.html",
   "Tools/043-field-trip-permission-slip.html",
@@ -349,7 +353,7 @@ const PRECACHE_URLS = [
   "Tools/061-fraction-decimal-percent-drill-generator.html",
   "Tools/041-formula-sheet-builder.html",
   "Tools/formula-sheet-builder/fsb-image.js",
-  "Tools/formula-sheet-builder/fsb-math.js",
+  "Tools/formula-sheet-builder/fsb-scaffold.js",
   "Tools/formula-sheet-builder/fsb-store.js",
   "Tools/formula-sheet-builder/fsb-templates.js",
   "Tools/017-gallery-walk-qr.html",
@@ -444,9 +448,17 @@ const PRECACHE_URLS = [
   "Tools/punnett/pn-model.js",
   "Tools/104-cell-explorer.html",
   "Tools/cell-explorer/ce-data.js",
+  "Tools/106-chemical-equation-balancer.html",
+  "Tools/equation-balancer/eb-model.js",
   "Tools/105-characterization-organizer.html",
   "Tools/characterization-organizer/chz-traits.js",
   "Tools/characterization-organizer/chz-model.js",
+  "Tools/107-daily-agenda.html",
+  "Tools/daily-agenda-slide/das-core.js",
+  "Tools/108-weekly-newsletter.html",
+  "Tools/weekly-newsletter-builder/wnb-core.js",
+  "Tools/109-puzzle-maker-from-a-list.html",
+  "Tools/puzzle-maker/pm-render.js",
   "Tools/fluency-timing-sheet/ft-core.js",
   "Tools/fluency-timing-sheet/ft-passages.js",
   "Tools/095-cycle-stepper.html",
@@ -498,6 +510,7 @@ const PRECACHE_URLS = [
   "Tools/077-testing-accommodations-card-generator.html",
   "Tools/testing-accommodations-card-generator/rooms.js",
   "Tools/078-unit-conversion-chart-builder.html",
+  "Tools/unit-conversion-chart-builder/ucb-practice.js",
   "Tools/079-verb-conjugation-poster-generator.html",
   "Tools/verb-conjugation-poster-generator/irregulars.js",
   "Tools/080-virtual-manipulatives-board.html",
@@ -527,6 +540,8 @@ const PRECACHE_URLS = [
   "_shared/levels.js",
   "_shared/ss-glossary.js",
   "_shared/list-sentence.js",
+  "_shared/math-notation.js",
+  "_shared/math-notation.css",
   "_shared/paste-table.js",
   "_shared/base.css",
   "_shared/gvb-save.js",

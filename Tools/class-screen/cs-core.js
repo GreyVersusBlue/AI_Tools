@@ -106,7 +106,8 @@
     { id: '102', title: 'Moon Phases & Eclipses', file: '102-moon-phases.html' },
     { id: '103', title: 'Punnett Square Lab', file: '103-punnett-square-lab.html' },
     { id: '104', title: 'Cell Explorer', file: '104-cell-explorer.html' },
-    { id: '105', title: 'Characterization Organizer', file: '105-characterization-organizer.html' }
+    { id: '105', title: 'Characterization Organizer', file: '105-characterization-organizer.html' },
+    { id: '107', title: 'Daily Agenda', file: '107-daily-agenda.html' }
   ];
   function frameTool(id) {
     for (var i = 0; i < FRAME_TOOLS.length; i++) if (FRAME_TOOLS[i].id === id) return { id: id, title: FRAME_TOOLS[i].title, file: FRAME_TOOLS[i].file };
@@ -202,6 +203,10 @@
     return WHEEL_LISTS.map(function (l) { return { id: l.id, title: l.title, items: l.items.slice() }; });
   }
   var MAX_TEAMS = 8, MAX_TEAM_NAME = 30, MAX_SCORE = 9999;
+  /* Groups sent from 002 (G12): a group display holds them as `fixed`, at most
+     MAX_FIXED groups of at most MAX_FIXED_MEMBERS names, each label at most
+     MAX_FIXED_LABEL characters and each name at most MAX_NAME. */
+  var MAX_FIXED = 20, MAX_FIXED_MEMBERS = 12, MAX_FIXED_LABEL = 30;
   /* A class goal (marble jar): one shared count toward a goal, with up to
      MAX_MARKS named milestones. The count may pass the goal. */
   var MAX_GOAL = 999, MAX_JAR = 9999, MAX_MARKS = 5, MAX_MARK_LABEL = 40;
@@ -612,6 +617,28 @@
     return out;
   }
 
+  /* A group display's given groups: [{ label, members }], a blank name and a
+     group with nobody in it dropped, a blank label left blank (shown as
+     "Group N"). null when nothing is left, so the field is only ever present
+     with groups in it. */
+  function normalizeFixed(list) {
+    if (!Array.isArray(list)) return null;
+    var out = [];
+    list.forEach(function (g) {
+      if (out.length >= MAX_FIXED || !isObj(g) || !Array.isArray(g.members)) return;
+      var members = [];
+      g.members.forEach(function (m) {
+        if (members.length >= MAX_FIXED_MEMBERS || typeof m !== 'string') return;
+        var t = m.trim().slice(0, MAX_NAME).trim();
+        if (t) members.push(t);
+      });
+      if (!members.length) return;
+      out.push({ label: str(g.label, MAX_FIXED_LABEL * 4, '').trim().slice(0, MAX_FIXED_LABEL).trim(), members: members });
+    });
+    return out.length ? out : null;
+  }
+  function fixedLabel(g, i) { return (g && g.label) || 'Group ' + (i + 1); }
+
   /* An agenda: up to MAX_AGENDA lines, each { t, done }. A blank line is dropped. */
   function normalizeAgenda(list) {
     var out = [];
@@ -678,12 +705,17 @@
         };
       case 'qr':
         return { text: str(d.text, MAX_URL, '') };
-      case 'groups':
-        return {
+      case 'groups': {
+        var g = {
           roster: str(d.roster, 200, ''),
           by: d.by === 'count' ? 'count' : 'size',
           n: Math.round(num(d.n, 2, 12, dd.n))
         };
+        /* Only once used, so a board that never had groups sent to it is unchanged. */
+        var fixed = normalizeFixed(d.fixed);
+        if (fixed) g.fixed = fixed;
+        return g;
+      }
       case 'agenda':
         return { items: normalizeAgenda(d.items) };
       case 'frame':
@@ -1001,6 +1033,42 @@
     return screen;
   }
 
+  /* ---- groups sent from 002 (G12) --------------------------------------- */
+
+  /* 002's handoff payload, { v: 1, name, groups: [{ label, members }] }, is
+     untrusted like a file. A link with more groups or bigger groups than a
+     group display holds is refused whole rather than cut: a group shown
+     without some of its members would be wrong on the board. Returns
+     { screen, notes } or { error }. The screen is "<name> (groups)": a group
+     display with exactly those groups and a scoreboard with one team per
+     group (the first MAX_TEAMS, and a note says so when there are more). */
+  var GROUPS_SUFFIX = ' (groups)';
+  function fromGroups(payload) {
+    if (!isObj(payload) || payload.v !== 1 || !Array.isArray(payload.groups)) {
+      return { error: 'That link is not a set of groups Class Screen can open.' };
+    }
+    if (payload.groups.length > MAX_FIXED) {
+      return { error: 'That link has ' + payload.groups.length + ' groups. A Class Screen group display holds at most ' + MAX_FIXED + ', so nothing was added.' };
+    }
+    var big = payload.groups.filter(function (g) { return isObj(g) && Array.isArray(g.members) && g.members.length > MAX_FIXED_MEMBERS; }).length;
+    if (big) {
+      return { error: 'That link has a group of more than ' + MAX_FIXED_MEMBERS + ' people. A Class Screen group display holds at most ' + MAX_FIXED_MEMBERS + ' to a group, so nothing was added.' };
+    }
+    var fixed = normalizeFixed(payload.groups);
+    if (!fixed) return { error: 'That link had groups with nobody in them, so there was nothing to add.' };
+    var title = str(payload.name, 200, '').trim().slice(0, MAX_NAME - GROUPS_SUFFIX.length - 3).trim() || 'Groups';
+    var teams = fixed.slice(0, MAX_TEAMS).map(function (g, i) { return { name: fixedLabel(g, i).slice(0, MAX_TEAM_NAME), score: 0 }; });
+    var groupsData = defaultData('groups');
+    groupsData.fixed = fixed;
+    var screen = normalizeScreen({ id: newId('s'), name: title + GROUPS_SUFFIX, bg: 'dots', widgets: [
+      { id: newId('w'), type: 'groups', x: 0.02, y: 0.03, w: 0.6, h: 0.94, z: 1, data: groupsData },
+      { id: newId('w'), type: 'score', x: 0.64, y: 0.03, w: 0.34, h: 0.94, z: 2, data: { teams: teams } }
+    ] }, 0);
+    var notes = [];
+    if (fixed.length > MAX_TEAMS) notes.push('Showing ' + MAX_TEAMS + ' of ' + fixed.length + ' groups on the scoreboard.');
+    return { screen: screen, notes: notes };
+  }
+
   /* ---- a screen as a file ---------------------------------------------- */
 
   var EXPORT_KIND = 'gvb-class-screen';
@@ -1122,6 +1190,12 @@
     normalizeStrokes: normalizeStrokes,
     strokePoints: strokePoints,
     makeGroups: makeGroups,
+    fromGroups: fromGroups,
+    fixedLabel: fixedLabel,
+    MAX_FIXED: MAX_FIXED,
+    MAX_FIXED_MEMBERS: MAX_FIXED_MEMBERS,
+    MAX_FIXED_LABEL: MAX_FIXED_LABEL,
+    MAX_NAME: MAX_NAME,
     mediaIds: mediaIds,
     DEFAULT_SIZE: DEFAULT_SIZE,
     TEXT_SIZES: TEXT_SIZES,

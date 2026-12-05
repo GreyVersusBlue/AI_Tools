@@ -12,6 +12,12 @@
 // (they differ only when it was paused in the very millisecond it started, but
 // then "Ready" would be a lie). A save with no `board` is a save from before
 // the board existed.
+//
+// Overtime (G14): when the Display card's "Count up past zero" is on, a timer
+// that reaches zero keeps counting up, shown as "+M:SS" on its state line, until
+// it is reset or started again. The zero instant is `entry.overAt`, held in
+// memory only: like 004's own overtime it does not survive a reload (a timer that
+// ran out while the page was closed comes back finished, not in overtime).
 
 import '../../_shared/list-sentence.js';
 
@@ -73,7 +79,7 @@ export function defaultTimers() {
 export function fromSaved(saved, now) {
   const t = sanitizeTimer(saved);
   const r = window.Countdown.restore({ totalMs: totalMsOf(t), endAt: t.endAt, leftMs: t.leftMs }, now);
-  return { entry: { label: t.label, minutes: t.minutes, seconds: t.seconds, paused: t.paused, c: r.c }, expired: r.expired };
+  return { entry: { label: t.label, minutes: t.minutes, seconds: t.seconds, paused: t.paused, c: r.c, overAt: 0 }, expired: r.expired };
 }
 
 export function toSaved(entry) {
@@ -102,6 +108,7 @@ export function stateOf(entry) {
 export function toggle(entry, now) {
   if (entry.c.totalMs <= 0) return false;
   const wasRunning = window.Countdown.isRunning(entry.c);
+  entry.overAt = 0;
   window.Countdown.toggle(entry.c, now);
   entry.paused = wasRunning && !window.Countdown.isRunning(entry.c) && entry.c.leftMs > 0;
   return true;
@@ -109,6 +116,7 @@ export function toggle(entry, now) {
 
 export function reset(entry) {
   entry.paused = false;
+  entry.overAt = 0;
   window.Countdown.reset(entry.c);
 }
 
@@ -123,13 +131,39 @@ export function setDuration(entry, minutes, seconds) {
 }
 
 /** One tick over the first `count` entries: the indexes that reached zero on
-    this tick, each reported once (Countdown.expire leaves the timer finished). */
+    this tick, each reported once (Countdown.expire leaves the timer finished).
+    Each one's zero instant is kept as `overAt`, for overtime: it is the end
+    time, not `now`, so a tick that came late (a throttled tab) counts right. */
 export function tick(entries, count, now) {
   const finished = [];
   for (let i = 0; i < count; i++) {
-    if (window.Countdown.expire(entries[i].c, now)) finished.push(i);
+    const zeroAt = entries[i].c.endAt;
+    if (window.Countdown.expire(entries[i].c, now)) {
+      entries[i].overAt = zeroAt;
+      finished.push(i);
+    }
   }
   return finished;
+}
+
+/** Milliseconds past zero of a finished timer that reached zero while the page
+    was open, or 0 (not finished, reset, started again, or finished while closed). */
+export function overMs(entry, now) {
+  if (!entry.overAt || stateOf(entry) !== 'done') return 0;
+  return Math.max(0, now - entry.overAt);
+}
+
+/** True while one of the first `count` timers is in overtime. */
+export function anyOver(entries, count) {
+  for (let i = 0; i < count; i++) if (entries[i].overAt && stateOf(entries[i]) === 'done') return true;
+  return false;
+}
+
+/** The state line of a finished timer: the end message, and with overtime on,
+    how long ago it hit zero as "+M:SS". */
+export function doneText(endMessage, overtime, over) {
+  const msg = '⏰ ' + ((endMessage || '').trim() || "Time's up");
+  return overtime ? msg + ' +' + window.Countdown.format(over, { round: 'floor' }) : msg;
 }
 
 /** Hidden timers must not run: the smallest count that still shows every
@@ -163,4 +197,4 @@ export function finishedMessage(labels) {
   return globalThis.ListSentence.join(labels) + ": time's up";
 }
 
-export default { MIN_TIMERS, MAX_TIMERS, sanitizeBoard, defaultTimers, fromSaved, toSaved, stateOf, toggle, reset, setDuration, tick, minCountFor, anyRunning, urgencyOf, finishedMessage, totalMsOf };
+export default { MIN_TIMERS, MAX_TIMERS, sanitizeBoard, defaultTimers, fromSaved, toSaved, stateOf, toggle, reset, setDuration, tick, minCountFor, anyRunning, urgencyOf, finishedMessage, totalMsOf, overMs, anyOver, doneText };

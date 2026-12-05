@@ -1,4 +1,4 @@
-// smoke-math.mjs — the formula sheet's local math notation (fsb-math.js) and its use on the page.
+// smoke-math.mjs — the formula sheet's local math notation (_shared/math-notation.js, moved from fsb-math.js in G04) and its use on the page.
 //
 //   node Tools/formula-sheet-builder/test/smoke-math.mjs
 //
@@ -11,9 +11,9 @@
 // Exits 1 on any failure.
 
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
-import '../fsb-math.js';
+import '../../../_shared/math-notation.js';
 
-const M = globalThis.FsbMath;
+const M = globalThis.MathNotation;
 const PORT = 8632;
 const BASE = `http://127.0.0.1:${PORT}`;
 const URL_PAGE = BASE + '/Tools/041-formula-sheet-builder.html';

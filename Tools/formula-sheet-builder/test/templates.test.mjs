@@ -5,16 +5,17 @@
 // Holds the library's shape: keys unique, names unique within a topic, the
 // five original topics untouched and first, the grade 6–8 topics' item
 // counts, the two presets as exact copies of the formulas they name by
-// (topic, name), and every expression either plain text or notation fsb-math.js can
+// (topic, name), and every expression either plain text or notation MathNotation can
 // draw (a typo in a \frac would otherwise print as raw backslashes), and the five science
-// packs (S29) after the presets, with every worked example recomputed from its givens.
+// packs (S29) after the presets, with every worked example recomputed from its givens,
+// and (M02) a worked plug-in example under every math formula, recomputed too.
 // Exits 1 on any failure.
 
-import '../fsb-math.js';
+import '../../../_shared/math-notation.js';
 globalThis.window ??= globalThis;
 await import('../fsb-templates.js');
 
-const M = globalThis.FsbMath;
+const M = globalThis.MathNotation;
 const T = globalThis.FormulaTemplates;
 
 let passed = 0, failed = 0;
@@ -129,9 +130,11 @@ SCIENCE.forEach(([key, label, n], idx) => {
   eq(T.byKey(key) && T.byKey(key).items.length, n, `${key} has ${n} formulas`);
 });
 eq(new Set(SCIENCE.map(s => s[0])).size, 5, 'the five science keys are unique');
-// No science formula slipped into a preset (they copy only name, expression and note).
+// No science formula slipped into a preset. Since M02 a preset copies the whole formula,
+// worked example included, so the test is by topic, not by the fields a science formula has.
 for (const p of ['preset-middle', 'preset-algebra1']) {
-  ok(T.byKey(p).items.every(i => !('workedExample' in i) && !('variables' in i)), `${p} holds no science formula`);
+  ok(T.byKey(p).items.every(i => !(i.variables && i.variables.length)), `${p} holds no science formula`);
+  ok(T.byKey(p).items.every(i => typeof i.workedExample === 'string' && i.workedExample.length > 0), `${p}: every formula came with its worked example`);
 }
 
 // Every worked example, recomputed. calc() takes the numbers of the example's first
@@ -229,6 +232,126 @@ eq(answerOf('science-waves-heat', 'Celsius to Fahrenheit'), 77, '25 °C = 77 °F
 ok(T.byKey('science-force-energy').items.find(i => i.name === 'Weight').note.includes('9.8 N/kg'), 'g = 9.8 N/kg is on the sheet');
 ok(T.byKey('science-waves-heat').items.find(i => i.name === 'Heat Energy').note.includes('4.18 J/g·°C'), 'c of water = 4.18 J/g·°C is on the sheet');
 ok(T.byKey('science-waves-heat').items.find(i => i.name === 'Celsius to Kelvin').expression.includes('273.15'), 'K = °C + 273.15');
+
+/* ── M02: a worked plug-in example under every math formula, recomputed ── */
+// Each entry recomputes the answer from the givens written here, independently of the
+// example's text, and names the text the example must end with: so a slip in the answer,
+// or an example that stops before its answer, fails. Results that are π multiples are
+// held to two decimals as printed.
+const r2 = x => x.toFixed(2);
+const PI = Math.PI;
+const MATH_EX = {
+  'geometry-area-perimeter': {
+    'Rectangle — Area': `= ${8 * 5}`,
+    'Rectangle — Perimeter': `= ${2 * 8 + 2 * 5}`,
+    'Square — Area': `= ${7 ** 2}`,
+    'Square — Perimeter': `= ${4 * 7}`,
+    'Triangle — Area': `= ${0.5 * 10 * 6}`,
+    'Triangle — Perimeter': `= ${3 + 4 + 5}`,
+    'Parallelogram — Area': `= ${9 * 4}`,
+    'Trapezoid — Area': `= ${0.5 * (6 + 10) * 4}`,
+    'Circle — Area': `= ${3 ** 2}π ≈ ${r2(PI * 9)}`,
+    'Circle — Circumference': `= ${2 * 5}π ≈ ${r2(2 * PI * 5)}`
+  },
+  'geometry-volume-surface-area': {
+    'Cube — Volume': `= ${4 ** 3}`,
+    'Cube — Surface Area': `= ${6 * 4 ** 2}`,
+    'Rectangular Prism — Volume': `= ${5 * 3 * 2}`,
+    'Rectangular Prism — Surface Area': `= ${2 * (5 * 3 + 5 * 2 + 3 * 2)}`,
+    'Cylinder — Volume': `= ${9 * 5}π ≈ ${r2(PI * 9 * 5)}`,
+    'Cylinder — Surface Area': `= ${2 * 9 + 2 * 3 * 5}π ≈ ${r2(2 * PI * 9 + 2 * PI * 3 * 5)}`,
+    'Sphere — Volume': `= ${4 / 3 * 27}π ≈ ${r2(4 / 3 * PI * 27)}`,
+    'Sphere — Surface Area': `= ${4 * 9}π ≈ ${r2(4 * PI * 9)}`,
+    'Cone — Volume': `= ${9 * 4 / 3}π ≈ ${r2(PI * 9 * 4 / 3)}`
+  },
+  'algebra-linear': {
+    'Slope': `= ${(8 - 2) / (4 - 1)}`,
+    'Slope-Intercept Form': `= ${3 * 4 - 2}`,
+    'Point-Slope Form': `y = 2x + ${5 - 2 * 1}`,
+    'Standard Form': `y-intercept 12 ÷ 3 = ${12 / 3}`,
+    'Distance Formula': `= ${Math.hypot(4 - 1, 6 - 2)}`,
+    'Midpoint Formula': `= (${(2 + 8) / 2}, ${(4 + 10) / 2})`
+  },
+  'algebra-quadratics': {
+    'Standard Form': `= ${2 ** 2 - 4 * 2 + 3}`.replace('-', '−'),
+    'Quadratic Formula': `= ${(5 + Math.sqrt(25 - 24)) / 2} or ${(5 - Math.sqrt(25 - 24)) / 2}`,
+    'Discriminant': `= ${2 ** 2 - 4 * 1 * 5}, no real roots`.replace('-', '−'),
+    'Vertex Form': 'vertex (3, 1)',
+    'Axis of Symmetry': `= ${6 / (2 * 1)}`
+  },
+  'basic-statistics': {
+    'Mean': `= ${(4 + 7 + 9 + 12) / 4}`,
+    'Median': `median ${[3, 9, 5, 7, 1].sort((a, b) => a - b)[2]}`,
+    'Mode': 'mode 3',
+    'Range': `= ${31 - 18}`,
+    'Mean Absolute Deviation': `= ${[2, 4, 6, 8].reduce((s, x) => s + Math.abs(x - 5), 0) / 4}`
+  },
+  'ratios-percent': {
+    'Unit Rate': `= ${150 / 3} miles per hour`,
+    'Equivalent Ratios': `= ${2 * 4}/${3 * 4}`,
+    'Proportion': `x = ${3 * 20 / 5}`,
+    'Percent Proportion': `p = ${18 / 24 * 100}, so ${18 / 24 * 100}%`,
+    'Percent of a Number': `= ${Math.round(0.35 * 80 * 100) / 100}`,
+    'Percent Change': `= ${(50 - 40) / 40 * 100}% increase`,
+    'Sale Price': `= $${80 * 0.75}`,
+    'Price With Tax': `= $${(40 * 1.08).toFixed(2)}`,
+    'Simple Interest': `= $${Math.round(500 * 0.04 * 3)}`,
+    'Distance': `= ${55 * 2.5} miles`
+  },
+  'pythagorean-angles': {
+    'Pythagorean Theorem': `c = ${Math.sqrt(36 + 64)}`,
+    'Finding a Leg': `= ${Math.sqrt(169 - 25)}`,
+    'Finding the Hypotenuse': `= ${Math.sqrt(25 + 144)}`,
+    'Right-Triangle Test': `= ${Math.sqrt(49 + 576)}², a right triangle`,
+    'Triangle Angle Sum': `= ${180 - 50 - 60}°`,
+    'Complementary Angles': `= ${90 - 35}°`,
+    'Supplementary Angles': `= ${180 - 112}°`,
+    'Exterior Angle': `= ${40 + 65}°`,
+    'Polygon Angle Sum': `= ${(6 - 2) * 180}°`,
+    'Each Angle, Regular Polygon': `= ${(5 - 2) * 180 / 5}°`,
+    '45°-45°-90° Triangle': `5√2 ≈ ${r2(5 * Math.SQRT2)}`,
+    '30°-60°-90° Triangle': `4√3 ≈ ${r2(4 * Math.sqrt(3))}, ${2 * 4}`
+  },
+  'exponents-sci': {
+    'Product of Powers': `= ${2 ** 7}`,
+    'Quotient of Powers': `= ${5 ** 4}`,
+    'Power of a Power': `= ${3 ** 6}`,
+    'Power of a Product': `= ${(2 * 3) ** 2}`,
+    'Zero Exponent': `= ${7 ** 0}`,
+    'Negative Exponent': `= 1/${2 ** 3}`,
+    'Scientific Notation': `= ${45000 / 10 ** 4} × 10⁴`,
+    'Multiplying in Scientific Notation': `= ${4 * 5 / 10} × 10⁶`,
+    'Square Root of a Square': `= ${Math.sqrt(49)}`,
+    'Cube Root': `= ${Math.round(Math.cbrt(27))}`
+  },
+  'probability': {
+    'Probability of an Event': '= 2/6 = 1/3',
+    'Complement': `= ${Math.round((1 - 0.3) * 10) / 10}`,
+    'Independent Events': `= 1/${2 * 6}`,
+    'Dependent Events': `= ${3 * 2 / 2}/${5 * 4 / 2}`,
+    'Experimental Probability': `= ${18 / 30}`,
+    'Expected Count': `= ${60 / 6}`,
+    'Counting Principle': `= ${3 * 4} outfits`,
+    'Fair Coin Flips': `= ${2 ** 4} outcomes`
+  }
+};
+// Exponent results above are written with superscripts in the examples; their checks name them.
+let mathExamples = 0;
+for (const [key, byName] of Object.entries(MATH_EX)) {
+  const t = T.byKey(key);
+  eq(Object.keys(byName).length, t.items.length, `${key}: the suite recomputes every formula`);
+  for (const i of t.items) {
+    const where = `${key} / ${i.name}`;
+    const want = byName[i.name];
+    if (!ok(typeof want === 'string', `${where}: the suite knows its answer`)) continue;
+    const ex = i.workedExample || '';
+    ok(ex.endsWith(want), `${where}: the example ends with "${want}" (got "${ex}")`);
+    ok(ex.includes(' → ') || /^[^→]*=/.test(ex), `${where}: the example shows its givens or its working`);
+    ok(!/[\\{}^_]/.test(ex), `${where}: plain text, no notation (the example field is not typeset)`);
+    mathExamples++;
+  }
+}
+eq(mathExamples, 75, 'all 75 math formulas carry a worked example that recomputes (M02)');
 
 /* ── every expression draws ───────────────────────────────────────────── */
 let marked = 0;

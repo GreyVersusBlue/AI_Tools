@@ -27,6 +27,9 @@
      subPlanBuilder.lastAbsence.v1 { dates: [iso] } and subPlanBuilder.history.v1 [{ date, lessonTitle, overviewText,
        scheduleText, materialsNote, ... }]  044's dated plans.
      snfs_slip_v1  076's feedback slips: { v: 2, sets: [{ id, name, prompts: [{ text }] }], currentId } or the older bare { prompts }.
+     daily-agenda  107's document through Store ({ v: 1, data: { current, days: { 'YYYY-MM-DD': { doNow, objective,
+       standard, materials, homework, agenda: [{ t, min?, done? }] } }, defaults: { className } } }); only the day at
+       ctx.todayISO is read, and never a tick.
      np_rosters  { <roster name>: [student names] }, with crh_students_v1's
        { version: 1, rosters: { <name>: { students: [{ name, preferred }] } } } for preferred names. */
 (function (root) {
@@ -525,6 +528,67 @@
         { type: 'note', text: 'Please fill this in before you leave and leave it on the desk.' },
         { type: 'html', html: boxes }
       ] }] : [] };
+    }
+  });
+
+  /* ---- the day's agenda: 107 Daily Agenda (G28) ---- */
+
+  var AGENDA_KEY = 'daily-agenda';
+  var AGENDA_ITEMS = 8, AGENDA_ITEM = 140, AGENDA_TEXT = 300, AGENDA_OBJ = 200, AGENDA_MIN = 240;
+
+  function agendaText(v, max) { return has(v) ? v.replace(/\r\n?/g, '\n').trim().slice(0, max) : ''; }
+  function agendaLine(v, max) { return has(v) ? v.replace(/\s+/g, ' ').trim().slice(0, max) : ''; }
+
+  /* 107 stores through Store ({ v, data }); the day read is the one at ctx.todayISO (090: today; 044: its plan's
+     date). Returns { date, className, doNow, objective, standard, materials, homework, agenda: [{ t, min? }] },
+     or null when that day has nothing in it. Ticks stay on the board: a sub's copy starts fresh. */
+  function agendaDay(ctx) {
+    var raw = ctx.read(AGENDA_KEY);
+    var doc = isObj(raw) && isObj(raw.data) ? raw.data : raw;
+    var iso = ctx.todayISO;
+    if (!isObj(doc) || !isObj(doc.days) || !has(iso) || !Object.prototype.hasOwnProperty.call(doc.days, iso)) return null;
+    var d = doc.days[iso];
+    if (!isObj(d)) return null;
+    var agenda = (Array.isArray(d.agenda) ? d.agenda : []).map(function (it) {
+      if (!isObj(it)) return null;
+      var t = agendaLine(it.t, AGENDA_ITEM);
+      if (!t) return null;
+      var o = { t: t };
+      if (typeof it.min === 'number' && isFinite(it.min) && Math.round(it.min) >= 1) o.min = Math.min(Math.round(it.min), AGENDA_MIN);
+      return o;
+    }).filter(Boolean).slice(0, AGENDA_ITEMS);
+    var out = {
+      date: iso,
+      className: isObj(doc.defaults) ? agendaLine(doc.defaults.className, 60) : '',
+      doNow: agendaText(d.doNow, AGENDA_TEXT), objective: agendaLine(d.objective, AGENDA_OBJ), standard: agendaLine(d.standard, 80),
+      materials: agendaText(d.materials, AGENDA_TEXT), homework: agendaText(d.homework, AGENDA_TEXT), agenda: agenda
+    };
+    return out.doNow || out.objective || out.materials || out.homework || agenda.length ? out : null;
+  }
+
+  PS.register({
+    id: 'daily-agenda',
+    title: "Today's agenda",
+    sourceSlug: 'daily-agenda',
+    setupHint: 'Write today in Daily Agenda.',
+    storageKeys: [AGENDA_KEY],
+    load: agendaDay,
+    evaluate: function (ctx) {
+      var a = agendaDay(ctx);
+      if (!a) return { available: false, status: 'No agenda saved for today.' };
+      return { available: true, status: a.agenda.length ? 'Saved (' + a.agenda.length + (a.agenda.length === 1 ? ' item' : ' items') + ').' : 'Saved.' };
+    },
+    build: function (ctx) {
+      var a = agendaDay(ctx);
+      if (!a) return { pages: [] };
+      var blocks = [];
+      if (a.className) blocks.push({ type: 'note', text: a.className });
+      if (a.doNow) blocks.push({ type: 'h', level: 3, text: 'Do Now' }, { type: 'p', text: a.doNow });
+      if (a.objective) blocks.push({ type: 'h', level: 3, text: 'I can' }, { type: 'p', text: a.objective + (a.standard ? ' (' + a.standard + ')' : '') });
+      if (a.agenda.length) blocks.push({ type: 'h', level: 3, text: 'Agenda' }, { type: 'list', items: a.agenda.map(function (it) { return it.t + (it.min ? ' (' + it.min + ' min)' : ''); }) });
+      if (a.materials) blocks.push({ type: 'h', level: 3, text: 'Materials' }, { type: 'p', text: a.materials });
+      if (a.homework) blocks.push({ type: 'h', level: 3, text: 'Homework' }, { type: 'p', text: a.homework });
+      return { pages: [{ title: "Today's agenda", blocks: blocks }] };
     }
   });
 })(typeof window !== 'undefined' ? window : globalThis);

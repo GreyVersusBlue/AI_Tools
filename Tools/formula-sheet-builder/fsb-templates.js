@@ -1,6 +1,8 @@
 /* Formula Reference Sheet Builder — template config.
    Each template is a plain data object: a label plus a list of
-   {name, expression, note} formula entries. Adding a new topic later is
+   {name, expression, note, workedExample, variables?} formula entries. Every
+   shipped formula carries one worked plug-in example (M02), plain text as the
+   editor's example field is; templates.test.mjs recomputes each one. Adding a new topic later is
    just adding an entry to TEMPLATES — the picker and renderer don't change. */
 (function (global) {
   'use strict';
@@ -10,131 +12,206 @@
       key: 'geometry-area-perimeter',
       label: 'Geometry — Area & Perimeter',
       items: [
-        { name: 'Rectangle — Area', expression: 'A = l × w', note: 'length × width' },
-        { name: 'Rectangle — Perimeter', expression: 'P = 2l + 2w', note: '' },
-        { name: 'Square — Area', expression: 'A = s²', note: 's = side length' },
-        { name: 'Square — Perimeter', expression: 'P = 4s', note: '' },
-        { name: 'Triangle — Area', expression: 'A = ½ b h', note: 'b = base, h = height' },
-        { name: 'Triangle — Perimeter', expression: 'P = a + b + c', note: 'sum of all three sides' },
-        { name: 'Parallelogram — Area', expression: 'A = b h', note: '' },
-        { name: 'Trapezoid — Area', expression: 'A = ½ (b₁ + b₂) h', note: 'b₁, b₂ = parallel sides' },
-        { name: 'Circle — Area', expression: 'A = π r²', note: '' },
-        { name: 'Circle — Circumference', expression: 'C = 2π r', note: '' }
+        { name: 'Rectangle — Area', expression: 'A = l × w', note: 'length × width',
+          workedExample: 'l = 8, w = 5 → A = 8 × 5 = 40' },
+        { name: 'Rectangle — Perimeter', expression: 'P = 2l + 2w', note: '',
+          workedExample: 'l = 8, w = 5 → P = 2(8) + 2(5) = 26' },
+        { name: 'Square — Area', expression: 'A = s²', note: 's = side length',
+          workedExample: 's = 7 → A = 7² = 49' },
+        { name: 'Square — Perimeter', expression: 'P = 4s', note: '',
+          workedExample: 's = 7 → P = 4 × 7 = 28' },
+        { name: 'Triangle — Area', expression: 'A = ½ b h', note: 'b = base, h = height',
+          workedExample: 'b = 10, h = 6 → A = ½ × 10 × 6 = 30' },
+        { name: 'Triangle — Perimeter', expression: 'P = a + b + c', note: 'sum of all three sides',
+          workedExample: 'sides 3, 4, 5 → P = 3 + 4 + 5 = 12' },
+        { name: 'Parallelogram — Area', expression: 'A = b h', note: '',
+          workedExample: 'b = 9, h = 4 → A = 9 × 4 = 36' },
+        { name: 'Trapezoid — Area', expression: 'A = ½ (b₁ + b₂) h', note: 'b₁, b₂ = parallel sides',
+          workedExample: 'b₁ = 6, b₂ = 10, h = 4 → A = ½(6 + 10)(4) = 32' },
+        { name: 'Circle — Area', expression: 'A = π r²', note: '',
+          workedExample: 'r = 3 → A = π × 3² = 9π ≈ 28.27' },
+        { name: 'Circle — Circumference', expression: 'C = 2π r', note: '',
+          workedExample: 'r = 5 → C = 2π(5) = 10π ≈ 31.42' }
       ]
     },
     {
       key: 'geometry-volume-surface-area',
       label: 'Geometry — Volume & Surface Area',
       items: [
-        { name: 'Cube — Volume', expression: 'V = s³', note: '' },
-        { name: 'Cube — Surface Area', expression: 'SA = 6s²', note: '' },
-        { name: 'Rectangular Prism — Volume', expression: 'V = l × w × h', note: '' },
-        { name: 'Rectangular Prism — Surface Area', expression: 'SA = 2(lw + lh + wh)', note: '' },
-        { name: 'Cylinder — Volume', expression: 'V = π r² h', note: '' },
-        { name: 'Cylinder — Surface Area', expression: 'SA = 2π r² + 2π r h', note: '' },
-        { name: 'Sphere — Volume', expression: 'V = 4⁄3 π r³', note: '' },
-        { name: 'Sphere — Surface Area', expression: 'SA = 4π r²', note: '' },
-        { name: 'Cone — Volume', expression: 'V = 1⁄3 π r² h', note: '' }
+        { name: 'Cube — Volume', expression: 'V = s³', note: '',
+          workedExample: 's = 4 → V = 4³ = 64' },
+        { name: 'Cube — Surface Area', expression: 'SA = 6s²', note: '',
+          workedExample: 's = 4 → SA = 6 × 4² = 96' },
+        { name: 'Rectangular Prism — Volume', expression: 'V = l × w × h', note: '',
+          workedExample: 'l = 5, w = 3, h = 2 → V = 5 × 3 × 2 = 30' },
+        { name: 'Rectangular Prism — Surface Area', expression: 'SA = 2(lw + lh + wh)', note: '',
+          workedExample: 'l = 5, w = 3, h = 2 → SA = 2(15 + 10 + 6) = 62' },
+        { name: 'Cylinder — Volume', expression: 'V = π r² h', note: '',
+          workedExample: 'r = 3, h = 5 → V = π × 3² × 5 = 45π ≈ 141.37' },
+        { name: 'Cylinder — Surface Area', expression: 'SA = 2π r² + 2π r h', note: '',
+          workedExample: 'r = 3, h = 5 → SA = 2π(9) + 2π(15) = 48π ≈ 150.80' },
+        { name: 'Sphere — Volume', expression: 'V = 4⁄3 π r³', note: '',
+          workedExample: 'r = 3 → V = 4⁄3 π × 27 = 36π ≈ 113.10' },
+        { name: 'Sphere — Surface Area', expression: 'SA = 4π r²', note: '',
+          workedExample: 'r = 3 → SA = 4π × 9 = 36π ≈ 113.10' },
+        { name: 'Cone — Volume', expression: 'V = 1⁄3 π r² h', note: '',
+          workedExample: 'r = 3, h = 4 → V = 1⁄3 π × 9 × 4 = 12π ≈ 37.70' }
       ]
     },
     {
       key: 'algebra-linear',
       label: 'Algebra — Linear Equations',
       items: [
-        { name: 'Slope', expression: 'm = (y₂ − y₁) / (x₂ − x₁)', note: 'rise over run' },
-        { name: 'Slope-Intercept Form', expression: 'y = mx + b', note: 'b = y-intercept' },
-        { name: 'Point-Slope Form', expression: 'y − y₁ = m(x − x₁)', note: '' },
-        { name: 'Standard Form', expression: 'Ax + By = C', note: '' },
-        { name: 'Distance Formula', expression: 'd = √[(x₂−x₁)² + (y₂−y₁)²]', note: '' },
-        { name: 'Midpoint Formula', expression: 'M = ((x₁+x₂)/2, (y₁+y₂)/2)', note: '' }
+        { name: 'Slope', expression: 'm = (y₂ − y₁) / (x₂ − x₁)', note: 'rise over run',
+          workedExample: '(1, 2) and (4, 8) → m = (8 − 2) / (4 − 1) = 6 / 3 = 2' },
+        { name: 'Slope-Intercept Form', expression: 'y = mx + b', note: 'b = y-intercept',
+          workedExample: 'm = 3, b = −2, x = 4 → y = 3(4) − 2 = 10' },
+        { name: 'Point-Slope Form', expression: 'y − y₁ = m(x − x₁)', note: '',
+          workedExample: 'm = 2 through (1, 5) → y − 5 = 2(x − 1), so y = 2x + 3' },
+        { name: 'Standard Form', expression: 'Ax + By = C', note: '',
+          workedExample: '2x + 3y = 12 → x-intercept 12 ÷ 2 = 6, y-intercept 12 ÷ 3 = 4' },
+        { name: 'Distance Formula', expression: 'd = √[(x₂−x₁)² + (y₂−y₁)²]', note: '',
+          workedExample: '(1, 2) and (4, 6) → d = √(3² + 4²) = √25 = 5' },
+        { name: 'Midpoint Formula', expression: 'M = ((x₁+x₂)/2, (y₁+y₂)/2)', note: '',
+          workedExample: '(2, 4) and (8, 10) → M = ((2 + 8)/2, (4 + 10)/2) = (5, 7)' }
       ]
     },
     {
       key: 'algebra-quadratics',
       label: 'Algebra — Quadratics',
       items: [
-        { name: 'Standard Form', expression: 'y = ax² + bx + c', note: '' },
-        { name: 'Quadratic Formula', expression: 'x = [−b ± √(b² − 4ac)] / 2a', note: '' },
-        { name: 'Discriminant', expression: 'Δ = b² − 4ac', note: '> 0 two roots, = 0 one root, < 0 none real' },
-        { name: 'Vertex Form', expression: 'y = a(x − h)² + k', note: '(h, k) = vertex' },
-        { name: 'Axis of Symmetry', expression: 'x = −b / 2a', note: '' }
+        { name: 'Standard Form', expression: 'y = ax² + bx + c', note: '',
+          workedExample: 'y = x² − 4x + 3 at x = 2 → y = 4 − 8 + 3 = −1' },
+        { name: 'Quadratic Formula', expression: 'x = [−b ± √(b² − 4ac)] / 2a', note: '',
+          workedExample: 'x² − 5x + 6 = 0 → x = (5 ± √1) / 2 = 3 or 2' },
+        { name: 'Discriminant', expression: 'Δ = b² − 4ac', note: '> 0 two roots, = 0 one root, < 0 none real',
+          workedExample: 'x² + 2x + 5 → Δ = 2² − 4(1)(5) = 4 − 20 = −16, no real roots' },
+        { name: 'Vertex Form', expression: 'y = a(x − h)² + k', note: '(h, k) = vertex',
+          workedExample: 'y = 2(x − 3)² + 1 → vertex (3, 1)' },
+        { name: 'Axis of Symmetry', expression: 'x = −b / 2a', note: '',
+          workedExample: 'y = x² − 6x + 5 → x = −(−6) / 2(1) = 6 / 2 = 3' }
       ]
     },
     {
       key: 'basic-statistics',
       label: 'Basic Statistics',
       items: [
-        { name: 'Mean', expression: 'x̄ = (Σx) / n', note: 'sum of values ÷ count' },
-        { name: 'Median', expression: 'middle value', note: 'of data sorted least to greatest' },
-        { name: 'Mode', expression: 'most frequent value', note: '' },
-        { name: 'Range', expression: 'max − min', note: '' },
-        { name: 'Mean Absolute Deviation', expression: 'MAD = (Σ|x − x̄|) / n', note: '' }
+        { name: 'Mean', expression: 'x̄ = (Σx) / n', note: 'sum of values ÷ count',
+          workedExample: '4, 7, 9, 12 → 32 ÷ 4 = 8' },
+        { name: 'Median', expression: 'middle value', note: 'of data sorted least to greatest',
+          workedExample: '3, 9, 5, 7, 1 → sorted 1, 3, 5, 7, 9 → median 5' },
+        { name: 'Mode', expression: 'most frequent value', note: '',
+          workedExample: '2, 3, 3, 4, 5, 3 → 3 appears most often → mode 3' },
+        { name: 'Range', expression: 'max − min', note: '',
+          workedExample: '18, 25, 31 → 31 − 18 = 13' },
+        { name: 'Mean Absolute Deviation', expression: 'MAD = (Σ|x − x̄|) / n', note: '',
+          workedExample: '2, 4, 6, 8 → mean 5, distances 3, 1, 1, 3 → 8 ÷ 4 = 2' }
       ]
     },
-    /* Grades 6–8 topics (M01). These use fsb-math.js notation (\frac, \sqrt, ^);
+    /* Grades 6–8 topics (M01). These use MathNotation (_shared/math-notation.js) notation (\frac, \sqrt, ^);
        the five topics above stay plain text, so sheets saved from them print as before. */
     {
       key: 'ratios-percent',
       label: 'Ratios, Rates & Percent',
       items: [
-        { name: 'Unit Rate', expression: 'rate = \\frac{a}{b}', note: 'a per b; divide to get the amount for 1' },
-        { name: 'Equivalent Ratios', expression: '\\frac{a}{b} = \\frac{a × k}{b × k}', note: 'k ≠ 0' },
-        { name: 'Proportion', expression: '\\frac{a}{b} = \\frac{c}{d}  ⇒  ad = bc', note: 'cross products are equal' },
-        { name: 'Percent Proportion', expression: '\\frac{part}{whole} = \\frac{percent}{100}', note: '' },
-        { name: 'Percent of a Number', expression: 'part = percent × whole', note: 'write the percent as a decimal' },
-        { name: 'Percent Change', expression: 'percent change = \\frac{new − old}{old} × 100%', note: 'positive = increase, negative = decrease' },
-        { name: 'Sale Price', expression: 'sale price = original × (1 − discount rate)', note: 'discount rate as a decimal' },
-        { name: 'Price With Tax', expression: 'total = price × (1 + tax rate)', note: 'tax rate as a decimal' },
-        { name: 'Simple Interest', expression: 'I = Prt', note: 'P = principal, r = yearly rate as a decimal, t = years' },
-        { name: 'Distance', expression: 'd = rt', note: 'r = rate (speed), t = time' }
+        { name: 'Unit Rate', expression: 'rate = \\frac{a}{b}', note: 'a per b; divide to get the amount for 1',
+          workedExample: '150 miles in 3 hours → 150 ÷ 3 = 50 miles per hour' },
+        { name: 'Equivalent Ratios', expression: '\\frac{a}{b} = \\frac{a × k}{b × k}', note: 'k ≠ 0',
+          workedExample: '2/3, k = 4 → (2 × 4)/(3 × 4) = 8/12' },
+        { name: 'Proportion', expression: '\\frac{a}{b} = \\frac{c}{d}  ⇒  ad = bc', note: 'cross products are equal',
+          workedExample: '3/5 = x/20 → 5x = 60, x = 12' },
+        { name: 'Percent Proportion', expression: '\\frac{part}{whole} = \\frac{percent}{100}', note: '',
+          workedExample: '18 out of 24 → 18/24 = p/100, p = 75, so 75%' },
+        { name: 'Percent of a Number', expression: 'part = percent × whole', note: 'write the percent as a decimal',
+          workedExample: '35% of 80 → 0.35 × 80 = 28' },
+        { name: 'Percent Change', expression: 'percent change = \\frac{new − old}{old} × 100%', note: 'positive = increase, negative = decrease',
+          workedExample: '40 → 50: (50 − 40)/40 × 100 = 25% increase' },
+        { name: 'Sale Price', expression: 'sale price = original × (1 − discount rate)', note: 'discount rate as a decimal',
+          workedExample: '$80, 25% off → 80 × (1 − 0.25) = 80 × 0.75 = $60' },
+        { name: 'Price With Tax', expression: 'total = price × (1 + tax rate)', note: 'tax rate as a decimal',
+          workedExample: '$40, 8% tax → 40 × 1.08 = $43.20' },
+        { name: 'Simple Interest', expression: 'I = Prt', note: 'P = principal, r = yearly rate as a decimal, t = years',
+          workedExample: 'P = $500, r = 0.04, t = 3 → I = 500 × 0.04 × 3 = $60' },
+        { name: 'Distance', expression: 'd = rt', note: 'r = rate (speed), t = time',
+          workedExample: '55 mph for 2.5 h → d = 55 × 2.5 = 137.5 miles' }
       ]
     },
     {
       key: 'pythagorean-angles',
       label: 'Pythagorean Theorem & Angles',
       items: [
-        { name: 'Pythagorean Theorem', expression: 'a^2 + b^2 = c^2', note: 'right triangle; c = hypotenuse' },
-        { name: 'Finding a Leg', expression: 'a = \\sqrt{c^2 − b^2}', note: '' },
-        { name: 'Finding the Hypotenuse', expression: 'c = \\sqrt{a^2 + b^2}', note: '' },
-        { name: 'Right-Triangle Test', expression: 'a^2 + b^2 = c^2  ⇒  right triangle', note: 'c is the longest side' },
-        { name: 'Triangle Angle Sum', expression: '∠A + ∠B + ∠C = 180°', note: '' },
-        { name: 'Complementary Angles', expression: 'x + y = 90°', note: '' },
-        { name: 'Supplementary Angles', expression: 'x + y = 180°', note: '' },
-        { name: 'Exterior Angle', expression: 'exterior angle = sum of the two remote interior angles', note: 'of a triangle' },
-        { name: 'Polygon Angle Sum', expression: 'S = (n − 2) × 180°', note: 'sum of the interior angles; n = number of sides' },
-        { name: 'Each Angle, Regular Polygon', expression: 'each angle = \\frac{(n − 2) × 180°}{n}', note: 'n = number of sides' },
-        { name: '45°-45°-90° Triangle', expression: 'x, x, x\\sqrt{2}', note: 'leg, leg, hypotenuse' },
-        { name: '30°-60°-90° Triangle', expression: 'x, x\\sqrt{3}, 2x', note: 'short leg, long leg, hypotenuse' }
+        { name: 'Pythagorean Theorem', expression: 'a^2 + b^2 = c^2', note: 'right triangle; c = hypotenuse',
+          workedExample: 'legs 6 and 8 → 36 + 64 = 100 = c², c = 10' },
+        { name: 'Finding a Leg', expression: 'a = \\sqrt{c^2 − b^2}', note: '',
+          workedExample: 'c = 13, b = 5 → a = √(169 − 25) = √144 = 12' },
+        { name: 'Finding the Hypotenuse', expression: 'c = \\sqrt{a^2 + b^2}', note: '',
+          workedExample: 'legs 5 and 12 → c = √(25 + 144) = √169 = 13' },
+        { name: 'Right-Triangle Test', expression: 'a^2 + b^2 = c^2  ⇒  right triangle', note: 'c is the longest side',
+          workedExample: '7, 24, 25 → 49 + 576 = 625 = 25², a right triangle' },
+        { name: 'Triangle Angle Sum', expression: '∠A + ∠B + ∠C = 180°', note: '',
+          workedExample: '50° and 60° → third angle = 180° − 110° = 70°' },
+        { name: 'Complementary Angles', expression: 'x + y = 90°', note: '',
+          workedExample: 'x = 35° → y = 90° − 35° = 55°' },
+        { name: 'Supplementary Angles', expression: 'x + y = 180°', note: '',
+          workedExample: 'x = 112° → y = 180° − 112° = 68°' },
+        { name: 'Exterior Angle', expression: 'exterior angle = sum of the two remote interior angles', note: 'of a triangle',
+          workedExample: 'remote interior angles 40° and 65° → exterior angle = 105°' },
+        { name: 'Polygon Angle Sum', expression: 'S = (n − 2) × 180°', note: 'sum of the interior angles; n = number of sides',
+          workedExample: 'hexagon, n = 6 → S = (6 − 2) × 180° = 720°' },
+        { name: 'Each Angle, Regular Polygon', expression: 'each angle = \\frac{(n − 2) × 180°}{n}', note: 'n = number of sides',
+          workedExample: 'pentagon, n = 5 → (5 − 2) × 180° ÷ 5 = 108°' },
+        { name: '45°-45°-90° Triangle', expression: 'x, x, x\\sqrt{2}', note: 'leg, leg, hypotenuse',
+          workedExample: 'leg 5 → sides 5, 5, 5√2 ≈ 7.07' },
+        { name: '30°-60°-90° Triangle', expression: 'x, x\\sqrt{3}, 2x', note: 'short leg, long leg, hypotenuse',
+          workedExample: 'short leg 4 → sides 4, 4√3 ≈ 6.93, 8' }
       ]
     },
     {
       key: 'exponents-sci',
       label: 'Exponent Laws & Scientific Notation',
       items: [
-        { name: 'Product of Powers', expression: 'a^m × a^n = a^{m+n}', note: '' },
-        { name: 'Quotient of Powers', expression: '\\frac{a^m}{a^n} = a^{m−n}', note: 'a ≠ 0' },
-        { name: 'Power of a Power', expression: '(a^m)^n = a^{mn}', note: '' },
-        { name: 'Power of a Product', expression: '(ab)^n = a^n b^n', note: '' },
-        { name: 'Zero Exponent', expression: 'a^0 = 1', note: 'a ≠ 0' },
-        { name: 'Negative Exponent', expression: 'a^{−n} = \\frac{1}{a^n}', note: 'a ≠ 0' },
-        { name: 'Scientific Notation', expression: 'N = a × 10^n', note: '1 ≤ a < 10, n an integer' },
-        { name: 'Multiplying in Scientific Notation', expression: '(a × 10^m)(b × 10^n) = ab × 10^{m+n}', note: 'if ab ≥ 10, divide ab by 10 and add 1 to the exponent' },
-        { name: 'Square Root of a Square', expression: '\\sqrt{a^2} = a', note: 'a ≥ 0' },
-        { name: 'Cube Root', expression: '\\sqrt[3]{a^3} = a', note: '' }
+        { name: 'Product of Powers', expression: 'a^m × a^n = a^{m+n}', note: '',
+          workedExample: '2³ × 2⁴ = 2⁷ = 128' },
+        { name: 'Quotient of Powers', expression: '\\frac{a^m}{a^n} = a^{m−n}', note: 'a ≠ 0',
+          workedExample: '5⁶ ÷ 5² = 5⁴ = 625' },
+        { name: 'Power of a Power', expression: '(a^m)^n = a^{mn}', note: '',
+          workedExample: '(3²)³ = 3⁶ = 729' },
+        { name: 'Power of a Product', expression: '(ab)^n = a^n b^n', note: '',
+          workedExample: '(2 × 3)² = 2² × 3² = 4 × 9 = 36' },
+        { name: 'Zero Exponent', expression: 'a^0 = 1', note: 'a ≠ 0',
+          workedExample: '7⁰ = 1' },
+        { name: 'Negative Exponent', expression: 'a^{−n} = \\frac{1}{a^n}', note: 'a ≠ 0',
+          workedExample: '2⁻³ = 1/2³ = 1/8' },
+        { name: 'Scientific Notation', expression: 'N = a × 10^n', note: '1 ≤ a < 10, n an integer',
+          workedExample: '45,000 = 4.5 × 10⁴' },
+        { name: 'Multiplying in Scientific Notation', expression: '(a × 10^m)(b × 10^n) = ab × 10^{m+n}', note: 'if ab ≥ 10, divide ab by 10 and add 1 to the exponent',
+          workedExample: '(4 × 10³)(5 × 10²) = 20 × 10⁵ = 2 × 10⁶' },
+        { name: 'Square Root of a Square', expression: '\\sqrt{a^2} = a', note: 'a ≥ 0',
+          workedExample: '√(7²) = √49 = 7' },
+        { name: 'Cube Root', expression: '\\sqrt[3]{a^3} = a', note: '',
+          workedExample: '∛27 = ∛(3³) = 3' }
       ]
     },
     {
       key: 'probability',
       label: 'Probability',
       items: [
-        { name: 'Probability of an Event', expression: 'P(event) = \\frac{favorable outcomes}{total outcomes}', note: 'equally likely outcomes; from 0 (impossible) to 1 (certain)' },
-        { name: 'Complement', expression: 'P(not A) = 1 − P(A)', note: '' },
-        { name: 'Independent Events', expression: 'P(A and B) = P(A) × P(B)', note: 'one does not change the other' },
-        { name: 'Dependent Events', expression: 'P(A and B) = P(A) × P(B after A)', note: 'the first changes the second' },
-        { name: 'Experimental Probability', expression: 'P = \\frac{times it happened}{number of trials}', note: '' },
-        { name: 'Expected Count', expression: 'expected = P(event) × trials', note: '' },
-        { name: 'Counting Principle', expression: 'total outcomes = m × n', note: 'm ways for one choice, n ways for the next' },
-        { name: 'Fair Coin Flips', expression: 'outcomes = 2^n', note: 'n = number of flips' }
+        { name: 'Probability of an Event', expression: 'P(event) = \\frac{favorable outcomes}{total outcomes}', note: 'equally likely outcomes; from 0 (impossible) to 1 (certain)',
+          workedExample: 'roll a number cube, more than 4 (5 or 6) → P = 2/6 = 1/3' },
+        { name: 'Complement', expression: 'P(not A) = 1 − P(A)', note: '',
+          workedExample: 'P(rain) = 0.3 → P(no rain) = 1 − 0.3 = 0.7' },
+        { name: 'Independent Events', expression: 'P(A and B) = P(A) × P(B)', note: 'one does not change the other',
+          workedExample: 'heads (1/2) and then a 6 on a number cube (1/6) → 1/2 × 1/6 = 1/12' },
+        { name: 'Dependent Events', expression: 'P(A and B) = P(A) × P(B after A)', note: 'the first changes the second',
+          workedExample: '3 red and 2 blue marbles, draw 2 without putting back, P(both red) → 3/5 × 2/4 = 3/10' },
+        { name: 'Experimental Probability', expression: 'P = \\frac{times it happened}{number of trials}', note: '',
+          workedExample: '18 heads in 30 flips → P = 18/30 = 0.6' },
+        { name: 'Expected Count', expression: 'expected = P(event) × trials', note: '',
+          workedExample: 'P(6) = 1/6, 60 rolls → 1/6 × 60 = 10' },
+        { name: 'Counting Principle', expression: 'total outcomes = m × n', note: 'm ways for one choice, n ways for the next',
+          workedExample: '3 shirts and 4 pants → 3 × 4 = 12 outfits' },
+        { name: 'Fair Coin Flips', expression: 'outcomes = 2^n', note: 'n = number of flips',
+          workedExample: '4 flips → 2⁴ = 16 outcomes' }
       ]
     }
   ];
@@ -183,7 +260,8 @@
     if (!t) return null;
     for (var i = 0; i < t.items.length; i++) {
       var it = t.items[i];
-      if (it.name === name) return { name: it.name, expression: it.expression, note: it.note };
+      // The whole formula, its worked example included (M02); a copy, never the source.
+      if (it.name === name) return JSON.parse(JSON.stringify(it));
     }
     return null;
   }

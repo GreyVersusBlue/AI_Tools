@@ -31,8 +31,9 @@
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <script src="formula-sheet-builder/fsb-templates.js"></script>
-<script src="formula-sheet-builder/fsb-math.js"></script>
+<script src="../_shared/math-notation.js"></script>
 <script src="formula-sheet-builder/fsb-store.js"></script>
+<script src="formula-sheet-builder/fsb-scaffold.js"></script>
 <script src="../_shared/media-db.js"></script>
 <script src="formula-sheet-builder/fsb-image.js"></script>
 <script src="../_shared/state-link.js"></script>
@@ -182,6 +183,13 @@
   .formula .fvars { font-size: calc(.76rem * var(--fs-scale)); color: var(--muted); margin-top: .1rem; }
   .formula .fexample { font-size: calc(.8rem * var(--fs-scale)); color: var(--accent-2); margin-top: .15rem; }
   .formula .fexample .fexample-label { font-weight: 700; }
+  /* Part-blank and Blank sheets (M02): a ruled line to write the formula on.
+     min-height, never a fixed height, and nothing hidden: it is a line, not a box. */
+  .sheet-fill { text-align: center; font-size: calc(.85rem * var(--fs-scale)); font-weight: 700; margin: 0 0 calc(.4rem * var(--fs-scale)); }
+  .formula .fpart { display: flex; align-items: flex-end; gap: .35em; }
+  .formula .fpart .fblank { flex: 1; margin-top: 0; }
+  .formula .fblank { border-bottom: 1.5px solid #333; min-height: calc(1.7rem * var(--fs-scale)); margin-top: .1rem; }
+  .key-break { break-before: page; }
   .formula .fimg { float: right; max-width: 2.6rem; max-height: 2.6rem; margin: 0 0 .3rem .5rem; }
   .empty-sheet { color: var(--muted); text-align: center; padding: 3rem 1rem; font-style: italic; }
 
@@ -202,16 +210,9 @@
     .print-page-grid .sheet { width: 100% !important; height: 100% !important; min-height: 0 !important; box-shadow: none; }
     @page { size: letter portrait; margin: 0; }
   }
-  /* Math notation (fsb-math.js) */
-  .fm{white-space:nowrap}
-  .fm sup,.fm sub{font-size:.7em;line-height:0}
-  .fm-frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em}
-  .fm-num{border-bottom:1.5px solid currentColor;padding:0 .2em .05em}
-  .fm-den{padding:.05em .2em 0}
-  .fm-root{display:inline-flex;align-items:flex-end}
-  .fm-rootidx{margin-right:-.1em;align-self:flex-start}
-  .fm-rb{border-top:1.5px solid currentColor;padding:0 .12em;margin-left:-.05em}
 </style>
+<!-- Math notation styles (MathNotation); after the <style> above, where they used to sit. -->
+<link rel="stylesheet" href="../_shared/math-notation.css">
 </head>
 <body>
 <div class="wrap">
@@ -258,6 +259,18 @@
           <option value="half">Half sheet (8.5&times;5.5") &mdash; 2 per printed page</option>
           <option value="card">Index card size (4.25&times;5.5") &mdash; 4 per printed page</option>
         </select>
+
+        <label for="sheetStyle">Sheet style</label>
+        <select id="sheetStyle">
+          <option value="full">Full &mdash; every formula written out</option>
+          <option value="part">Part-blank &mdash; the left side given, the rest to fill in</option>
+          <option value="blank">Blank &mdash; name and note only, the formula to fill in</option>
+        </select>
+        <div id="withFilledRow" style="display:none;">
+          <label class="allow-box" for="withFilledBox" style="font-size:.85rem;color:var(--ink);font-weight:600;margin-top:.4rem;">
+            <input type="checkbox" id="withFilledBox"> Print the filled-in sheet on the next page
+          </label>
+        </div>
 
         <label for="templatePicker">Start from a template</label>
         <select id="templatePicker"></select>
@@ -336,6 +349,7 @@
    'itemsList','emptyHint','newName','newExpr','newNote','addItemBtn',
    'printBtn','previewArea','autofitNote','pageSizeNote',
    'allowedOnlyBox','assessmentRow','assessmentName','allowCount',
+   'sheetStyle','withFilledRow','withFilledBox',
    'formulaPickerModal','closePickerBtn','pickerList'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
@@ -430,10 +444,10 @@
       fields.className = 'fields';
       fields.innerHTML =
         '<div class="item-name">' + escapeHtml(item.name) + '</div>' +
-        '<div class="item-expr">' + FsbMath.toHtml(item.expression) + '</div>' +
+        '<div class="item-expr">' + MathNotation.toHtml(item.expression) + '</div>' +
         (item.note ? '<div class="item-note">' + escapeHtml(item.note) + '</div>' : '') +
         (item.variables && item.variables.length
-          ? '<div class="item-vars">' + item.variables.map(function (v) { return FsbMath.toHtml(v.symbol) + ' = ' + escapeHtml(v.meaning); }).join(', ') + '</div>'
+          ? '<div class="item-vars">' + item.variables.map(function (v) { return MathNotation.toHtml(v.symbol) + ' = ' + escapeHtml(v.meaning); }).join(', ') + '</div>'
           : '') +
         (item.workedExample ? '<div class="item-example">Example: ' + escapeHtml(item.workedExample) + '</div>' : '') +
         (item.image
@@ -594,14 +608,40 @@
     return state.items.filter(function (i) { return i.allowed !== false; });
   }
 
-  function sheetHtml(scale) {
+  /** The style this sheet prints in (M02). A sheet with no `scaffold` is Full. */
+  function sheetStyle() {
+    return state && FsbScaffold.isStyle(state.scaffold) ? state.scaffold : 'full';
+  }
+
+  /** One formula on a Part-blank or Blank sheet: the name, the diagram and the
+      note, and a line to write the formula on. Part gives the left side when
+      the formula has one ("A = ____"); variables and the worked example are left
+      off, since they give the formula away. */
+  function scaffoldItemHtml(item, style) {
+    var left = style === 'part' ? FsbScaffold.leftSide(item.expression) : '';
+    return '<div class="formula">' +
+      (imageSrc(item.image) ? '<img class="fimg" src="' + escapeHtml(imageSrc(item.image)) + '" alt="">' : '') +
+      '<div class="fname">' + escapeHtml(item.name) + '</div>' +
+      (left
+        ? '<div class="fexpr fpart">' + MathNotation.toHtml(left) + ' =<div class="fblank"></div></div>'
+        : '<div class="fblank"></div>') +
+      (item.note ? '<div class="fnote">' + escapeHtml(item.note) + '</div>' : '') +
+    '</div>';
+  }
+
+  /* `style` overrides the sheet's own (the filled-in page printed after a
+     scaffolded one). A Full sheet's markup is byte for byte what it was before
+     M02: smoke-scaffold.mjs holds it to hashes taken from the old page. */
+  function sheetHtml(scale, style) {
+    style = style || sheetStyle();
     var printed = sheetItems();
     var itemsHtml = printed.length
       ? printed.map(function (item) {
+          if (style !== 'full') return scaffoldItemHtml(item, style);
           var varsHtml = (item.variables && item.variables.length)
             ? '<div class="fvars">' + item.variables
                 .filter(function (v) { return v.symbol || v.meaning; })
-                .map(function (v) { return FsbMath.toHtml(v.symbol) + ' = ' + escapeHtml(v.meaning); })
+                .map(function (v) { return MathNotation.toHtml(v.symbol) + ' = ' + escapeHtml(v.meaning); })
                 .join('&nbsp;&nbsp;&middot;&nbsp;&nbsp;') + '</div>'
             : '';
           var exampleHtml = item.workedExample
@@ -611,7 +651,7 @@
             // A diagram not in this browser is left off the page, not drawn broken.
             (imageSrc(item.image) ? '<img class="fimg" src="' + escapeHtml(imageSrc(item.image)) + '" alt="">' : '') +
             '<div class="fname">' + escapeHtml(item.name) + '</div>' +
-            '<div class="fexpr">' + FsbMath.toHtml(item.expression) + '</div>' +
+            '<div class="fexpr">' + MathNotation.toHtml(item.expression) + '</div>' +
             (item.note ? '<div class="fnote">' + escapeHtml(item.note) + '</div>' : '') +
             varsHtml + exampleHtml +
           '</div>';
@@ -627,11 +667,12 @@
     // full-page padding.
     var padV = Math.round((dims.h * (0.7 / 11)) * 100) / 100;
     var padH = Math.round((dims.w * (0.65 / 8.5)) * 100) / 100;
-    var sheetStyle = '--fs-scale:' + (scale == null ? lastFitScale : scale) + ';' +
+    var boxStyle = '--fs-scale:' + (scale == null ? lastFitScale : scale) + ';' +
       'width:' + dims.w + 'in;min-height:' + dims.h + 'in;padding:' + padV + 'in ' + padH + 'in;';
     return (
-      '<div class="sheet paper-sheet" style="' + sheetStyle + '">' +
+      '<div class="sheet paper-sheet" style="' + boxStyle + '">' +
         '<div class="sheet-title">' + escapeHtml(state.title || state.name) + '</div>' +
+        (style !== 'full' ? '<div class="sheet-fill">Fill in the formulas</div>' : '') +
         /* The line that makes the page defensible. Without a named assessment
            it still says the sheet is a permitted subset, because "these are
            the only ones you may use" is the claim being made either way. */
@@ -656,13 +697,7 @@
     var sheetEl = els.previewArea.querySelector('.sheet');
     if (!sheetEl) { els.autofitNote.textContent = ''; els.autofitNote.className = 'autofit-note'; return; }
     var maxPx = pageDims().h * 96;
-    var scale = 1;
-    var minScale = 0.6;
-    sheetEl.style.setProperty('--fs-scale', scale);
-    while (sheetEl.scrollHeight > maxPx && scale > minScale) {
-      scale = Math.max(minScale, Math.round((scale - 0.06) * 100) / 100);
-      sheetEl.style.setProperty('--fs-scale', scale);
-    }
+    var scale = fitScale(sheetEl, maxPx);
     lastFitScale = scale;
     if (sheetEl.scrollHeight > maxPx) {
       els.autofitNote.className = 'autofit-note warn';
@@ -675,6 +710,32 @@
       els.autofitNote.className = 'autofit-note';
       els.autofitNote.textContent = '';
     }
+  }
+
+  var MIN_SCALE = 0.6;
+  /** Steps --fs-scale down on a drawn sheet until it fits maxPx or reaches the
+      smallest readable size, and returns the scale it stopped at. */
+  function fitScale(sheetEl, maxPx) {
+    var scale = 1;
+    sheetEl.style.setProperty('--fs-scale', scale);
+    while (sheetEl.scrollHeight > maxPx && scale > MIN_SCALE) {
+      scale = Math.max(MIN_SCALE, Math.round((scale - 0.06) * 100) / 100);
+      sheetEl.style.setProperty('--fs-scale', scale);
+    }
+    return scale;
+  }
+
+  /** The fit scale the sheet would get in another style, measured off screen:
+      the filled-in page after a Blank one is longer than the Blank one. */
+  function fitScaleFor(style) {
+    var probe = document.createElement('div');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = 'position:absolute;left:-10000px;top:0;visibility:hidden;';
+    probe.innerHTML = sheetHtml(1, style);
+    document.body.appendChild(probe);
+    var scale = fitScale(probe.querySelector('.sheet'), pageDims().h * 96);
+    probe.remove();
+    return scale;
   }
 
   /* How many of the sheet's formulas are ticked, and a plain warning when
@@ -714,6 +775,9 @@
     els.allowedOnlyBox.checked = !!state.allowedOnly;
     els.assessmentRow.style.display = state.allowedOnly ? '' : 'none';
     els.assessmentName.value = state.assessment || '';
+    els.sheetStyle.value = sheetStyle();
+    els.withFilledBox.checked = state.withFilled === true;
+    els.withFilledRow.style.display = sheetStyle() === 'full' ? 'none' : '';
     renderAllowCount();
     renderItemsEditor();
     els.previewArea.innerHTML = sheetHtml(1);
@@ -739,6 +803,16 @@
     };
   }
 
+  /* The style fields are written only when they say something (M02), as
+     `allowedOnly` is read: a Full sheet stores no `scaffold`, and a sheet with
+     no follow-on page stores no `withFilled`. So a sheet saved before M02, and
+     a Full sheet saved after it, are the same bytes in storage. */
+  function tidyStyle(s) {
+    if (!FsbScaffold.isStyle(s.scaffold) || s.scaffold === 'full') delete s.scaffold;
+    if (s.withFilled !== true || !s.scaffold) delete s.withFilled;
+    return s;
+  }
+
   function newSheet(name) {
     state = { name: name, title: '', columns: 2, pageSize: 'full', items: [], allowedOnly: false, assessment: '' };
     FormulaSheetStore.setCurrentName(name);
@@ -753,6 +827,7 @@
     if (!state.columns) state.columns = 2; // sheets saved before this field existed
     if (!state.pageSize || !PAGE_SIZES[state.pageSize]) state.pageSize = 'full'; // sheets saved before this round
     state.items = (state.items || []).map(normalizeItem); // additive fields for sheets saved before this round
+    tidyStyle(state);
     FormulaSheetStore.setCurrentName(name);
     openEditIndex = -1;
     renderAll();
@@ -793,6 +868,19 @@
     updatePageSizeNote();
   });
 
+  els.sheetStyle.addEventListener('change', function () {
+    if (!state) return;
+    state.scaffold = els.sheetStyle.value;
+    tidyStyle(state);
+    renderAll();
+  });
+  els.withFilledBox.addEventListener('change', function () {
+    if (!state) return;
+    state.withFilled = els.withFilledBox.checked;
+    tidyStyle(state);
+    save();
+  });
+
   // Load template already discards the current list, so — same as the
   // Delete button — it's confirm-gated whenever there's anything to lose.
   els.loadTemplateBtn.addEventListener('click', function () {
@@ -824,7 +912,7 @@
         t.items.map(function (item, idx) {
           return '<div class="picker-item-row"><div class="picker-fields">' +
             '<div class="picker-name">' + escapeHtml(item.name) + '</div>' +
-            '<div class="picker-expr">' + FsbMath.toHtml(item.expression) + '</div>' +
+            '<div class="picker-expr">' + MathNotation.toHtml(item.expression) + '</div>' +
           '</div><button type="button" class="secondary small" data-add-tmpl="' + escapeHtml(t.key) + '" data-add-idx="' + idx + '">+ Add</button></div>';
         }).join('');
     }).join('');
@@ -886,14 +974,20 @@
   els.printBtn.addEventListener('click', function () {
     var dims = pageDims();
     var printArea = document.getElementById('printArea');
-    if (dims.perPage <= 1) {
-      printArea.innerHTML = sheetHtml();
-    } else {
-      var oneCopy = sheetHtml();
+    /* One page of the sheet as it is styled; a scaffolded sheet with "Print the
+       filled-in sheet on the next page" ticked gets a second page, the Full
+       sheet at its own fit scale (M02). */
+    function onePage(html) {
+      if (dims.perPage <= 1) return html;
       var cells = '';
-      for (var k = 0; k < dims.perPage; k++) { cells += '<div class="cut-cell">' + oneCopy + '</div>'; }
-      printArea.innerHTML = '<div class="print-page-grid pp-' + dims.perPage + '">' + cells + '</div>';
+      for (var k = 0; k < dims.perPage; k++) { cells += '<div class="cut-cell">' + html + '</div>'; }
+      return '<div class="print-page-grid pp-' + dims.perPage + '">' + cells + '</div>';
     }
+    var html = onePage(sheetHtml());
+    if (sheetStyle() !== 'full' && state.withFilled === true) {
+      html += '<div class="key-break">' + onePage(sheetHtml(fitScaleFor('full'), 'full')) + '</div>';
+    }
+    printArea.innerHTML = html;
     // A stored diagram is an object URL, which loads asynchronously; a data
     // URL was ready at once, which is why this never had to wait before.
     waitForImages(printArea).then(function () { window.print(); });
@@ -974,8 +1068,11 @@
         title: decoded.title || '',
         columns: decoded.columns || 2,
         pageSize: PAGE_SIZES[decoded.pageSize] ? decoded.pageSize : 'full',
+        scaffold: decoded.scaffold,
+        withFilled: decoded.withFilled,
         items: decoded.items.map(normalizeItem)
       };
+      tidyStyle(arrived);
       /* Only a real inline image is kept from a file (fsb-image.js); an
          `idb:` reference names a diagram in another browser. What is kept is
          stored before the sheet is saved, so it never lands in localStorage. */
@@ -1027,7 +1124,7 @@
     title: 'Share this formula sheet',
     noun: 'this sheet',
     filename: function () { return (state && state.name) || 'formula sheet'; },
-    note: 'Every formula with its variables and worked example, the printed title, the column count and print size, and which formulas are ticked as allowed on the assessment. Opening the link saves this sheet on the receiving device as a new saved sheet; nothing already saved there is changed.',
+    note: 'Every formula with its variables and worked example, the printed title, the column count, print size and sheet style, and which formulas are ticked as allowed on the assessment. Opening the link saves this sheet on the receiving device as a new saved sheet; nothing already saved there is changed.',
     successMessage: 'Link copied. Opening it anywhere saves this sheet there alongside whatever is already saved.',
     onMessage: function (text, isError) { setShareNote(text, isError); }
   };
@@ -1059,15 +1156,19 @@
       every formula through the same normalizeItem() a stored sheet goes
       through, so a sheet saved before `allowed` existed still opens. */
   function normalizeSheet(obj, name) {
-    return {
+    return tidyStyle({
       name: name,
       title: typeof obj.title === 'string' ? obj.title : '',
       columns: obj.columns || 2,
       pageSize: PAGE_SIZES[obj.pageSize] ? obj.pageSize : 'full',
       allowedOnly: obj.allowedOnly === true,
       assessment: typeof obj.assessment === 'string' ? obj.assessment : '',
+      // M02: present only when not Full (tidyStyle drops anything else), so
+      // an older link, which has neither, opens as a Full sheet.
+      scaffold: obj.scaffold,
+      withFilled: obj.withFilled,
       items: obj.items.map(normalizeItem)
-    };
+    });
   }
 
   /** Consumes a ?sheet= link on load, saving the arrival as a NEW named sheet.

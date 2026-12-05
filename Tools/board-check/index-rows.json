@@ -417,6 +417,28 @@
      "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t075",
      "readme": "Add staff one at a time or paste a whole list from a spreadsheet, sort and search, print a clean one-page directory (name, room, extension, subject) for the workroom wall or a new teacher's binder."
+    },
+    {
+     "d": "1420ms",
+     "href": "Tools/107-daily-agenda.html",
+     "tool": "daily-agenda",
+     "added": "2026-12-04",
+     "tags": "general do now agenda objective i can learning target homework materials slide projector daily plan printable",
+     "filterTags": "projector planning printable",
+     "per": "107",
+     "name": "Daily Agenda",
+     "pitch": "One page per day: the Do Now, the &ldquo;I can&rdquo; objective, up to eight agenda items with minutes, materials and homework. Project it in large type and tick items off as the lesson goes, print it (a long day shrinks to fit one page), or copy yesterday&rsquo;s to start today.",
+     "comment": "The first thing on the board. Every single day.",
+     "chips": [
+      "projector",
+      "planning",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: the first thing on the board. Every single day.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t044",
+     "readme": "One page per day: a Do Now, an \"I can\" objective, a standard, up to eight agenda items each with optional minutes, materials and homework. Project shows it in large type (the objective never under 36 px at 1280 by 720) with the items as buttons to tick, Space ticking the next one; Copy yesterday’s brings the last saved day forward without its ticks; one page prints through the print kit with a preview. Class Screen can frame it, and the Sub Plan Builder pulls the day’s Do Now, objective, agenda and homework. Nothing about a student is stored. Works offline."
     }
    ]
   },
@@ -875,6 +897,28 @@
      "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t082",
      "readme": "Add books, articles, websites, Wikipedia pages, videos, and more, then print a Works Cited, References, or Bibliography page in MLA, APA, or Chicago style, alphabetized automatically."
+    },
+    {
+     "d": null,
+     "href": "Tools/108-weekly-newsletter.html",
+     "tool": "weekly-newsletter",
+     "added": "2026-12-04",
+     "tags": "newsletter weekly parents letter family update home communication calendar coming up homework reminders shout-outs printable email",
+     "filterTags": "communication printable letters",
+     "per": "108",
+     "name": "Weekly Newsletter Builder",
+     "pitch": "Write a one-page letter home in sections (This week, Coming up, Reminders, Homework, Shout-outs, Contact), fill Coming up from your school calendar in one press, then print it or copy it as plain text for an email.",
+     "comment": "Friday's letter home, before Friday.",
+     "chips": [
+      "communication",
+      "printable",
+      "letters"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: Friday's letter home, before Friday.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t085",
+     "readme": "A weekly letter home in named sections (This week, Coming up, Reminders, Homework, Shout-outs, Contact), each with an on/off switch, an editable heading and Up/Down to reorder, up to eight. The page beside the form is the printed page: one sheet of Letter, the type stepped down when it runs long, and a warning (never a clip) when it still runs past one page. Fill Coming up from my calendar lists the named days, days off, half days and other marked days of the 7, 14 or 21 days from that week's Monday on the School Calendar Visualizer, one per line, to edit. Copy as text for an email, Preview pages, Print. The last 30 weeks are kept; Start next week keeps the title, class, From line, sections (and which are on) and the Contact section's words; the other sections start empty."
     }
    ]
   },
@@ -1382,6 +1426,28 @@
      "readme": "A STEAL characterization chart (speech, thoughts, effect on others, actions, looks) for up to six characters on tabs, a bank of sixty trait words (twenty positive, twenty negative, twenty mixed, checked by a second model) clicked onto a character, and a change tracker of chapter rows with a quote and a page between \"At the start\" and \"By the end\". Present shows one character at a time; prints the blank chart (one page), the filled charts (a page per character) and the tracker through the print kit, each with a preview. An invented sample character, named organizers, a share link, nothing about a student stored. Works offline."
     },
     {
+     "d": null,
+     "href": "Tools/109-puzzle-maker-from-a-list.html",
+     "tool": "puzzle-maker",
+     "added": "2026-12-04",
+     "tags": "ela bingo word search crossword puzzle vocabulary any list answer key caller list printable",
+     "filterTags": "vocab printable review-game ela",
+     "per": "109",
+     "name": "Bingo, Word Search &amp; Crossword Maker",
+     "pitch": "Type or paste any list of words and print a word search, a crossword (with word: clue lines) or up to twelve bingo cards, each with its answer key. New puzzle deals a different one from the same list when the list allows.",
+     "comment": "Hid every word. Found them all too.",
+     "chips": [
+      "vocab",
+      "printable",
+      "review-game"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: hid every word. Found them all too.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t040",
+     "readme": "Paste any list of words, one per line or as \"word: clue\" (or two spreadsheet columns), and print a word search, a crossword or one to twelve bingo cards (a page each, 3×3, 4×4 or 5×5 by how many entries the list has, the word or the clue on the card), each with its answer key or caller's list, through the print kit with a preview. The puzzles are 040's own generators, loaded unchanged; the layout is seeded, so the same list and seed give the same puzzle and New puzzle deals another when the list allows. Remembers the last list. Works offline."
+    },
+    {
      "d": "1352ms",
      "href": "Tools/092-fluency-timing-sheet.html",
      "tool": "fluency-timing-sheet",
@@ -1664,6 +1730,27 @@
      "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t057",
      "readme": "A flat, original drawing of an animal cell (9 parts) or a plant cell (10) in which every part is a button: click it, or Tab to it from the outside in and press Enter, for a card with its name, its job, an “if this stopped” line and where it is found; Left and Right step through the parts and a Highlight menu picks one by name. Each part has a shape and an outline of its own, so colour is never the only clue. Labels on leader lines (on or off); a quiz mode that hides them and highlights one part at a time in a seeded order, with Show name and Show job and no score; Compare draws both cells side by side and marks the cell wall, chloroplasts and large central vacuole; three predict questions, a PNG snapshot and a share link. Prints a blank diagram with numbered lines, a word box, a match-the-job table and an answer key page. On the simulation kit; nothing is stored."
+    },
+    {
+     "href": "Tools/106-chemical-equation-balancer.html",
+     "tool": "equation-balancer",
+     "added": "2026-12-04",
+     "tags": "science chemistry chemical equation balancing balance coefficient subscript reactant product atom molecule conservation of mass law of conservation reaction formula combustion photosynthesis respiration projector printable",
+     "filterTags": "projector printable science",
+     "per": "106",
+     "name": "Chemical Equation Balancer",
+     "pitch": "Balance a chemical equation on the projector by changing only the big numbers, with each substance drawn as labelled atoms and a balance for every element that levels only when the atoms match, sixteen starter equations and a worksheet to print with a key.",
+     "comment": "Nothing created, nothing destroyed, nothing changed but the big numbers.",
+     "chips": [
+      "projector",
+      "printable",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: nothing created, nothing destroyed, nothing changed but the big numbers.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t074",
+     "readme": "An equation with a stepper on each coefficient (1 to 12, Up and Down keys, never 0), its substances drawn as molecules of lettered atom circles (H, C, N and O also have ring shapes of their own), and a row per element with the atoms on each side and a balance beam that tips toward the side with more and levels when they match; the equation says Balanced only when every element does. Sixteen starter equations (water, ammonia, rust, methane and propane burning, respiration, photosynthesis, an acid and a base, and more), 'Already balanced' and 'Try it: methane' presets, a box to type your own (read and checked, with the place of any mistake), Show a balanced answer as a hint, a hint toggle for which element is off, three predict questions, a PNG snapshot and a share link. Prints a worksheet of eight equations with a box before each formula and an atom inventory table, with the key on page two. On the simulation kit; nothing is stored."
     }
    ]
   },
@@ -2418,6 +2505,10 @@
   "primary-secondary-sort",
   "punnett-square",
   "cell-explorer",
-  "characterization-organizer"
+  "equation-balancer",
+  "characterization-organizer",
+  "daily-agenda",
+  "weekly-newsletter",
+  "puzzle-maker"
  ]
 }

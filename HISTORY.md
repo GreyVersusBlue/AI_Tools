@@ -9,6 +9,502 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-153 G04 step 2 (selector line code): 041's notation moves to `_shared/math-notation.js` + `.css` (improvement list row 57, 2026-12-04, `CACHE_VERSION` v681, no decision numbers; built as v678, moved above AI-150, AI-151 and AI-152)
+
+**What shipped.** `Tools/formula-sheet-builder/fsb-math.js` was `git mv`ed to `_shared/math-notation.js` with its parser untouched; the global is now `MathNotation` (`toHtml`, `toText`, `hasMarkup`, `parse`, `GREEK`, and `module.exports`), and `FsbMath` is gone (nothing else read it). The `.fm-*` rules left 041's `<style>` for `_shared/math-notation.css`, linked straight after that `<style>`, where they sat, so the cascade is unchanged. Two helpers are new: `MathNotation.frac(n, d)` is exactly `toHtml('\\frac{n}{d}')` for non-negative whole numbers (numbers or digit strings up to 15 digits; a leading zero is dropped) and escaped text `n/d` for anything else; `MathNotation.mixed(w, n, d)` is one `role="math"` span, the whole number then the stacked fraction, labelled "1 and 3/4", or the text `w n/d`. Both files are in `SHELL_URLS` and `PRECACHE_URLS`; `fsb-math.js` left `PRECACHE_URLS`; `MathNotation` is in `eslint.config.js`'s `SITE_GLOBALS`. No tool page draws a stacked fraction yet beyond 041 (M04 does that).
+
+**Where things stood, checked against the spec.** As the spec read: the 185-line file, the API, 041 loading it once and calling it from the editor list, the sheet and the picker (six call sites now, not three: AI-148's part-blank row and two variable lines were added since), the precache entry, and `smoke-math.mjs` importing it. Differences: the CSS is eight rules, not six; `templates.test.mjs` and `scaffold.test.mjs` import the file too and were switched with it (import line and `const M` only).
+
+**Byte-identical.** `smoke-math.mjs`, `templates.test.mjs` and `scaffold.test.mjs` changed only their import and `const M` lines; every assertion is as it was and passes. A one-off check (not committed) loaded the old file from git beside the new one and compared `toHtml`, `toText`, `hasMarkup` and `parse` over 59,785 strings (every string in `fsb-templates.js`, 50,000 seeded random strings over the notation's characters, 12,000 built commands): 0 differences. 041's `#previewArea` markup hashed the same before and after for seven templates (three topics, both presets, two science packs) at 1920×1080 and 1280×720. The screenshots of the sheet (a stacked fraction on it) are byte-identical PNGs at both sizes, and so is the whole 1280×720 window; the whole 1920×1080 window differs in 8 pixels by at most one colour level, on the anti-aliased rounded corner of the editor's first card (repeatable: a second shot of the untouched tree matched the first exactly), which is rasterising noise from the extra stylesheet, not a rule.
+
+**Tests.** `npm run test:math-notation` (pure, 305 checks): `frac()` against `toHtml` over 250 pairs, its fallbacks (negative, decimal, NaN, Infinity, past a safe integer, padded, letters, markup, braces, null, objects), `mixed()`'s markup and label, the stylesheet's eight rules and no literal colour, 041 linking both files in the right place with no `.fm` rule left inline, `fsb-math.js` gone, and both files twice in `sw.js`.
+
+**Left of G04.** Step 1, `_shared/rng.js` (it waited for AI-150's 081 work, which has now landed, so it is free to start), and step 3, `_shared/expr.js` (012 and 024's parsers). 
+
+**Not verified.** Nothing was printed on paper; no tool other than 041 loads the files.
+
+---
+
+## AI-151 M13 (selector line code): 080 integer counters, a live readout, an equation mat (improvement list row 60, 2026-12-04, `CACHE_VERSION` v680, no decision numbers; built as v676, moved above AI-149's v676, AI-148's v677, AI-150's v678 and AI-152's v679 at the merges)
+
+**What shipped.** (1) An **Integer Counters** family in `FAMILIES` (`kind: 'counter'`, after Algebra Tiles): "+1 counter" and
+"−1 counter" make `ctr-pos` / `ctr-neg`, 30 px CSS discs (yellow `#f2c230` with "+" in `--ink`, red `#b3261e` with "−" in
+`--status-ink`; the sign is text, so colour is never the only signal), named "Integer counter, positive/negative one". No
+atlas cell, no `renders.json` change. `isKnownType`, `addByType` and so `cleanState` know them; the snapshot paints each
+`[data-disc]` as a filled circle and its sign. (2) **A readout** under the board (`#readout`, `aria-live="polite"`), set from
+`touch()` and after every restore: algebra tiles, counters and base-ten blocks (1, 10, 100) add up into a x² + b x + c in the
+page's wording ("2x − 3", "−x", "0", U+2212 minus); a board of counters alone reads "Counters: +5 and −3, net +2"; empty is
+"Nothing on the board."; fraction tiles, pattern blocks and dice are not counted, and a board of only those says so. Nothing
+cancels or pairs (151-1 stands). (3) **Equation mat** (a box next to Snap): a line and a large "=" down the board's middle
+(CSS `::before`/`::after`, `pointer-events: none`, under the pieces through `isolation: isolate` and `z-index: -1`); a piece is
+on the side its centre is on, and the readout is "left = right" ("0" for an empty side). **Show solution** (shown only with the
+mat on) adds "x = 2", "x = −5", "x = 3/2" for a x + b = c with a ≠ 0, else "No single-variable solution here."; any change hides
+it again. The board stores `mat: true` only while on (`serializeState`, `applyState`, `cleanState` keeps only a literal
+`true`), so a board saved before opens unchanged; `FILE_KIND` and the three keys are unchanged. The snapshot with the mat on
+draws the line and "=" under the pieces and the readout in a 48 px strip below the board. `.btnrow` now wraps. On stage the
+blocks pane is a grid and the readout sits beside the button row at 2rem: under the board it cost the board 60 px, and the
+stage rollout suite's "the board takes the screen's height on stage" failed at 591 px (now 649 px at 1280x900; the assertion
+was not touched).
+
+**A call made here.** The mat's line is the board's middle, and the board is wider on stage and after a resize, so with px
+positions a piece on the right would cross the "=" on the way into fullscreen and change the equation on the projector. A
+`ResizeObserver` on the board (mat on only, a hidden pane ignored) moves the pieces right of the old middle by half the change
+in width, so each keeps its side. It does move saved positions, as `keepPiecesOnBoard()` already did on the way out.
+Reverse it by deleting that block. **The Chance pane (spec step 4) was not built**: the ranked list's "Questions for Devon"
+default for M13 is "Left to M17" (Probability Lab). Step 5 (a base-ten "Value:" line, a fraction-tile sum) was not built.
+
+**Tests.** New `smoke-readout.mjs` (port 8894, moved above AI-148's 8890 at the merge; `test:manipulatives-readout`, also in `test:manipulatives`): the spec's cases,
+pieces dragged across the middle with the mouse, solutions, the mat through reload, resize, the stage, Export and Import
+(a hostile `mat: 'yes'` is off), the snapshot's disc pixels and the readout strip, axe in both themes with the mat on; 65 pass,
+also under the DejaVu fontconfig. `smoke-families-export.mjs` now checks the palette against the golden markup less the new
+group, the group's place and two buttons, and 26 buttons. The readout's math and wording were read by a second model
+(32 items, no fixes). **Not verified:** a touchscreen, a real projector, and anyone reading the discs from the back of a room.
+
+---
+
+## AI-152 M15 (selector line code): 078 gains the metric staircase, a dimensional-analysis worked example and a practice sheet with key (improvement list row 61, 2026-12-04, `CACHE_VERSION` v679, no decision numbers; built as v677, moved above AI-148's v677 and AI-150's v678 at the merge)
+
+**What shipped.** Two new unit sets at the end of 078's `TEMPLATES`, each with no lines and a `graphic` the page draws in
+their place, on screen and on the sheet: **Metric staircase** (`metric_staircase`, seven steps kilo- to milli- as inline SVG
+built with the DOM, the two "each step" notes and "3.5 km to m: 3 steps down, 3.5 × 1,000 = 3,500 m") and **Worked example:
+dimensional analysis** (`dim_analysis`: from the chart's first exact line, 3 U1 → 3N U2 and 2N U2 → 2 U1 with stacked
+fractions and the cancelled units struck through, plus 60 mph = 88 ft/s when the mile, hour and minute lines are all
+showing; "Tick a set with exact conversions to see an example." when none is). A drawn set's group spans the whole sheet and
+has group move buttons only. **Print practice sheet** (beside Print chart, with a Practice sheet card: 5-20 problems, default
+10, and a sheet number that is the seed, printed at the foot of the sheet) writes "Convert 3 feet to inches = ____" problems from
+every visible exact line ("1 U1 = N U2"; never ≈ or temperature lines) and custom lines that parse, and the key on a second page.
+With no exact line the button says why. The pure part is `Tools/unit-conversion-chart-builder/ucb-practice.js` (`UcbPractice`).
+Markup sinks stay at 3: the pictures and the sheet are built with `createElement` into empty slots.
+
+**Calls made here.** (1) The middle-school preset still ticks only the eleven sets with lines, not "by `Object.keys`" as the spec
+said: the preset's sheet is pinned by `golden-old-sheets.json` and the Operator's rule was to keep goldens unchanged; the two
+drawn sets are ticked by hand. (2) The sheet number is not saved with the chart (the chart schema is unchanged); a new one is
+drawn on each load. (3) 078 does not print through the print kit and gained no Preview button: the spec asked for the sheet in
+`#printArea`, and moving 078 onto the kit is its own change. (4) An unknown custom unit is pluralised by -y → -ies, -s/-x/-z/-ch/-sh
+→ -es, else + s; an abbreviation (two letters or fewer, or with a dot) is left as it is. (5) Optional step 5 (≈ lines in practice) was
+not built.
+
+**Tests.** `npm run test:unit-chart-practice` (pure): parse rules, plurals, 3,000 seeded problems each worked out again from the
+printed text, the spec's spot checks, same seed same sheet, the example and staircase numbers; five hand mutants each fail it.
+`npm run test:unit-chart-practice-smoke` (port 8897): Length (Customary) gives 10 problems whose key is recomputed from the
+text, Chromium's PDF of the practice sheet is two pages, the no-exact-line message, a custom line, the staircase's seven steps, the
+examples and their answers, the speed example leaving when the hour line is removed, axe clean, old chart and middle preset
+unchanged; also passes under DejaVu Sans only. `test:unit-chart-saves` (goldens) unchanged and green.
+
+**Checked by a second model.** Opus read the module, the page's new text and the printed sheets: no wrong numbers; its five wording
+and plural notes were applied (the staircase label, "exact (=) lines", "temperature lines", plural rules for custom units, the
+example skipping a line practice cannot use).
+
+**Not verified.** No sheet was printed on paper. "1 year = 365 days" is used as exact, as the chart has always printed it.
+
+---
+
+## AI-150 M06 (selector line code): 081 Word Problem Warm-Up shows the equation and lets a teacher choose the two-step kinds (improvement list row 59, 2026-12-04, `CACHE_VERSION` v678, no decision numbers; built as v676, moved above AI-149's v676 and AI-148's v677 at the merge)
+
+**What shipped.** Steps 1-3 of the improvement list's M06. `wp-twostep.js` gives every two-step problem an `eq`, the whole
+problem as one expression with the first step in brackets ("(6 × 8) − 15"; the comparison kinds "a + (a op b)" or "(a × b) − a";
+the two remainder kinds in words, "[whole groups of N ÷ b] × c" and "[left over from N ÷ b] + c"), and one-step problems get
+"a op b" on the page. A new box, **Show the equation before the answer** (`eqFirst`, saved only when ticked, not in the share link:
+it is a display preference like the seed lock), makes Reveal step through the equation with "= ?", then the equation with its
+answer and the answer line, then nothing; the button says which, and the key puts "equation = " in front of each line.
+`WpTwoStep.makeProblem(rng, allowed)` takes the kind ids a teacher ticked in the new **Two-step kinds** fieldset (fifteen boxes
+built from the module's `KINDS`, All and None, shown only for Two-step and Mixed at grades 6-8); `cleanKinds()` keeps known ids in
+`KINDS` order and returns undefined for all or none, and that is what is saved (`kinds`) and shared, so an all-kinds sheet, save
+and link are byte-for-byte what they were. The kind is still one `pick()` draw, over the allowed list. Tests:
+`test:word-problem-two-step-core` section 7 evaluates every equation (a bracket-only parser written in the suite) against the
+answer, holds the remainder readings exactly and checks the spec's spot checks; section 8 holds one allowed kind over 1,000 draws
+each, the old sequence for 7 seeds with all/none/unknown/non-list, and no extra rng draw. `test:word-problem-two-step` section H
+drives the three-stage reveal, the key both ways, the save, the share link (and a link without `kinds` loading all fifteen, and a
+link's junk ids dropped), and axe with both new parts showing. Sections A-G (the 112 recorded sets) pass unchanged.
+
+**Calls made here.** (1) The ranked table's note "Add no option UI (golden hashes pin it)" was read as "the options must change
+nothing while off", since the spec's Done-when needs the checkbox and the kinds box on the page; the golden hashes cover the sheet,
+key, display and saved string, and none of them changes with both options off. (2) "At least one stays ticked": unticking the last
+box puts it back with a note, and None leaves the first kind ticked and says so. (3) Two labels differ from the spec's: `div-add`
+and `div-sub` are "Pack into boxes, then add / take away", because their stories pack items into boxes of N; the second-model check
+said "Share" would mislead. (4) The share link carries the kinds of the sheet last generated (`settings.kinds`), so the receiver
+makes the sheet the sender sees. (5) Copy is unchanged: it does not add the equation. (6) `.controls input { width: 100% }` also stretched the checkboxes, so "Lock seed" sat
+wrapped in a narrow column far from its box (before this change too); checkboxes in `.controls` are `width: auto` now, a layout-only
+fix that changes no text a golden reads.
+
+**Content check.** Opus read 10 generated problems of every kind (150 items: story, equation in both stages, key working) and found
+every equation correct. It flagged the shipped `rem-last-group` story calling a too-big group "small"; that would change old
+seeds' sheets, so it is a BACKLOG row under 081, not fixed here.
+
+**Not done or not verified.** M06 step 4 (the teacher's own sentences) is not built; it stays in BACKLOG's 081 "Custom template
+editor" row. Nothing was printed on paper; the key with equations was read on screen only.
+
+---
+
+## AI-148 M02 (selector line code): 041 worked plug-in examples and Full / Part-blank / Blank sheet styles (improvement list row 55, 2026-12-04, `CACHE_VERSION` v677, no decision numbers; built as v674, moved above AI-147's v674, AI-143's v675 and AI-149's v676 at the merges)
+
+**What shipped.** Every shipped math formula in `fsb-templates.js` (the 35 original and M01's 40) carries a worked plug-in example in `workedExample`, plain text as the editor's field is ("l = 8, w = 5 → A = 8 × 5 = 40"); the two presets now copy the whole formula, example included. A "Sheet style" select prints the sheet as Full (unchanged), Part-blank (the formula's left side, then "=" and a ruled line; a formula with no left side, such as "middle value", gets the line alone) or Blank (name, note and diagram, then the line), both under a "Fill in the formulas" heading and without the variables or the example, which give the formula away. "Print the filled-in sheet on the next page" (the spec's optional step 3) appends the Full sheet after a page break, at its own fit scale, measured off screen; at half and card size it is a second grid of copies. The splitter is the new pure file `Tools/formula-sheet-builder/fsb-scaffold.js` (precached).
+
+**Where things stood, checked against the spec.** The spec's step 1 asked to change Load template and the picker to pass the example fields: S29 (AI-111, v634) had already done that, and its science packs already use the field names `workedExample` and `variables`, so the data uses those names, not the spec's `example`/`vars`. The allowed-on-the-test sheet was already built, as the spec said; its BACKLOG line still read "deferred" and is corrected. No `vars` were added to math formulas (optional in the spec).
+
+**Decisions taken here.** The splitter takes the first `=` at brace depth 0 with or without spaces round it (the spec said " = "; a teacher typing "A=lw" should still get "A = ____"), and an escaped `\=` is not a split. `scaffold` and `withFilled` are stored only when they say something (`tidyStyle()`), so a Full sheet's stored record and its share link are the bytes they were. The Import JSON route carries the style too (the spec named only the share link). The Blank sheet keeps the note even where it hints at the formula ("length × width"), as the spec says.
+
+**Tests.** `test:formula-sheet-scaffold` (browser, port 8893, 60 checks; also passed under DejaVu Sans only): Full's preview and print markup for full, half and card sizes are hashed against values read off the page at main 049ef115 before the change (fit scale masked), Part/Blank content, the two-page PDF with the filled-in sheet, share links both ways and an unknown style, examples under every Geometry formula and from "+ Add", axe clean. `test:formula-sheet-scaffold-logic` (pure, 481 checks: the spec's three splitter cases and every shipped formula's left side). `templates.test.mjs` recomputes all 75 math examples from givens written in the suite (a mutant answer fails it). `path7:next --only 041` and `test:print-tail` clean.
+
+**Second-model check.** Opus recomputed all 75 examples: 75 of 75 correct. Its two optional wording notes were taken: Axis of Symmetry now shows −(−6) / 2(1), and Dependent Events names the marbles and P(both red).
+
+**Changed assertion.** `templates.test.mjs`'s "no science formula slipped into a preset" checked that preset items had no `workedExample`; presets now carry one, so the check is by variables (only science formulas have them), plus a new "every preset formula came with its example".
+
+**Not verified.** Nothing was printed on paper or written on; the blank line's height was judged on screen only.
+
+---
+
+## AI-149 M03 (selector line code): 026 gains seven grades 6-8 templates (improvement list row 56, 2026-12-04, `CACHE_VERSION` v676, no decision numbers; built as v675, moved above AI-143's v675)
+
+**What shipped.** Two-Step Equations, Distributive Property, Evaluating Expressions, Integer Division, Scientific Notation, Unit Rate
+& Proportions and Square Roots, as seven template rows after One-Step Equations in `mdg-templates.js` and seven `make…Problem`
+functions in `mdg-generate.js` (each built from the answer up; ranges a teacher sets are read and raised to each type's floor by
+`rangeOf()`). No option UI, as the spec said (`smoke-frac-exp-eq.mjs` pins the three option groups). The page's only change is
+`scinot` in `NO_RANGE`, so the range boxes hide for it. `makeRng`, every older `make…` function and every older draw order are
+untouched: the 320-sheet and 33-setting goldens pass unchanged (`test:math-drill`, `-frac-exp-eq-core`, `-frac-exp-eq`).
+
+**Tests.** `npm run test:math-drill-grade68` (pure): `_grade68-oracle.mjs` works every key out again from the printed line, never
+from `answer`, over 5,000 seeded 30-problem sheets per type, with each type's bounds, the spec's spot checks, the form shares per
+draw, custom ranges and a pinned hash per type for seed 20261204; six hand mutants (a wrong product, an off-by-one constant, x²
+dropped, a misplaced decimal point, n = d allowed, √ of a perfect square in "between") each fail the oracle, not only the pins.
+`npm run test:math-drill-grade68-smoke` (port 8890): the picker, worksheet and key through the same oracle, vertical format,
+two versions, the same-sheet key, riddle / colour-by-answer / maze for every type, print, no console errors; a wrong-key mutant
+fails it three ways.
+
+**Calls made here.** (1) A negative number is written with a hyphen-minus (`56 ÷ (-7)`, key `-8`), as the integer drill on the
+same page writes it; the spec's examples use U+2212. Operators stay `−`. (2) Unit-rate contexts are chosen for rates of 2-12:
+dollars per pound, ticket and notebook; miles per hour, pages per day, points per game, students per table, pencils per pack. The
+spec's "words per minute" is not one (2-12 words a minute is not believable), and the second model's review replaced beads per
+bracelet with pencils per pack. (3) The x² form of Evaluating Expressions uses x of 2-6 (the spec said at most 6): x = 1 squared
+teaches nothing, a point the second-model review raised. (4) A proportion's n is moved to d − 1 when it draws n = d, so 5/5 never
+appears; the fraction may still be unreduced or improper (9/3), which the spec allows.
+
+**Checked by a second model.** Opus read 70 problems (10 per type, seed 31415) and the generator code: all 70 keys correct, no
+input that gives a wrong key (it fuzzed every type over ranges including 0, negatives, min > max and 1-1000).
+
+**Not verified.** No sheet was printed on paper. Generate Leveled Set's Hard sheet widens the maxima by half (two-step a up to 13,
+a rate up to 17); the keys stay right (the oracle's bounds are checked on default ranges only), and a high custom range gives
+odd unit-rate sentences ("999 students per table"), which is the teacher's choice. Options for these types are a later row.
+
+---
+
+## AI-143 G20 (selector line code): 030 long clues fit a 720p projector; points by difficulty; a missed clue passes to the next team (improvement list row 50, 2026-12-04, `CACHE_VERSION` v675, no decision numbers; built as v668, moved above AI-139's v668, AI-142's v669, AI-140's v670, AI-144's v671, AI-146's v672, AI-145's v673 and AI-147's v674 at the merges)
+
+**What shipped.** (1) Projector view fits an overlay that still runs past the screen: `fitOverlay(box)` lowers `--pj-fit`, an
+inline style on `#overlay` or `#roundOverlay` that is never stored, from 1 to .55 by .05 until `scrollHeight <= clientHeight`.
+It is run by one `MutationObserver` on both overlays (so no path that fills one can forget it) and on resize, through one
+`requestAnimationFrame`; with the view off, or when the clue fits at 1, the box has no inline style at all. The multiplier
+shrinks the overlay's padding and gaps, the timer, the heading and the clue and answer, with the clue and answer held by
+`max()` at the long step's floors (2.6u and 2.2u: 33 and 28 px at 720p), so it also widens the clue and answer (by 1/fit²)
+and the every-team marking panel and the round box (by 1/fit) so they take fewer lines and rows. If .55 is not enough it tries
+once more with `pj-tight` on the box, which lets a long team name's final-round wager label wrap so two boxes share a row. The
+300-character clue with six teams marking it ran 128 px past 1280x720 and 113 px past 1920x1080; it now fits at .85 and .9
+with the fonts huginn's Chromium picks, and at .55 and .7 under the DejaVu fontconfig CI renders with. `.pj-long` is kept. (2) `hyphens: auto` on the projected category header. (3) The bank pull row has
+"Points by difficulty" (ticked by default, not stored) and three numbers, 100 / 200 / 300 (`ReviewBoardPlay.DIFF_POINTS`):
+a question with a difficulty and no points of its own is pulled at its difficulty's number (`difficultyPoints()`); a
+teacher's own points win; a question with no difficulty keeps the old rule (a seed with no points gets 100, 200, ... by row).
+(4) A board option "Missed clues pass to the next team", one optional field `passOn` (absent until ticked, like
+`everyTeam`), kept through a reload, Edit questions and a file. One-team play only: after the answer the award row says
+which team answers ("Otters answers for 100.") and ends with "Wrong: pass to <next team>"; Wrong greys out that team's
+button ("Otters missed") and moves to the next team that has not tried (`ReviewBoardPlay.nextTeam()`, round the list),
+until a team is right or every team has tried ("Every team has tried: nobody scores", focus on Mark used & close). A miss
+costs nothing; a team that has tried keeps a struck-through, dashed, disabled button. Suites: `smoke-projector.mjs` (`test:projector-view`) section 3 (the 30-character category word wraps inside
+its column) and section 4 (the six-team long clue fits at both sizes with the clue at its floor; no inline style left after
+closing, on a clue that fits, or with the view off); new `smoke-play-pass.mjs` (`test:play-pass`, port 8850, 31 checks);
+pure cases in `smoke-play-core.mjs`. `_projector-off.mjs` (section 1's view-off capture, pinned to the v290 page) now drops
+the one new board option, with the line break before it, from the board card before hashing: a deliberate edit, so every
+other byte of the play screen is still held to v290.
+
+**Checked before building.** The spec's "Where things stand" held except two points: the projected `.cat-header` already
+had `overflow-wrap: anywhere` (so step 2 was only the hyphen and a test), and the clue in the stress case was already at
+its 33 px floor, so a multiplier on the clue alone (the spec's wording) could not have closed a 128 px gap; the spacing,
+timer, heading and panel width had to give way instead. Quiz-bowl's teacher-side buzz order is built, so its BACKLOG line
+is marked done.
+
+**Found while testing under DejaVu.** The first fit passed every check with huginn's own fonts and failed under the DejaVu
+fontconfig: DejaVu Serif is wide enough that the clue took seven lines at its floor and .55 left it 122 px over. Shrinking the
+gaps cannot beat a floor; widening the text column at low fit is what did it. The same run showed that the final round's
+wager screen with six teams already scrolled under DejaVu on `main` (841 px of 720), which nothing recorded; the fit and
+`pj-tight` now bring it to 720. The six-team long clue fits DejaVu at exactly .55 (720 of 720), so it has no headroom left
+there.
+
+**Calls made.** The first team to try a clue in pass mode rotates (team 1 on the first clue after a load, then the next
+team each clue) and lives in the page's memory, not the board: the spec named no rule for who goes first, and storing a
+turn would have been a second new field. Every team keeps its own `+points` button in pass mode, so a teacher can still
+award any team and the number keys still mean team 1, 2, 3; the pass button goes last. Undo of a passed clue also puts the
+turn back, so the same team goes first when it is asked again. The difficulty numbers are not stored (each visit starts at
+100 / 200 / 300): they only matter at the moment of a pull, and storing them would need a registry row.
+
+**Not verified.** A real projector; a hyphenated category word (no hyphenation dictionary in Chromium on Linux); a
+round-overlay state that needs fitting with huginn's own fonts (only the DejaVu run of the final round's wager screen
+exercises it); how the pass row reads with nine teams.
+
+---
+
+## AI-147 G32 (selector line code): new tool 109, Bingo, Word Search & Crossword Maker (improvement list row 54, 2026-12-04, `CACHE_VERSION` v674, no decision numbers; built as v672, moved above AI-146's v672 and AI-145's v673 at the merges)
+
+**What shipped.** `Tools/109-puzzle-maker-from-a-list.html` (category `ela`, beside 040) and `Tools/puzzle-maker/pm-render.js`
+(`PuzzleRender`): type or paste any list, choose Word search, Crossword or Bingo on tabs, and print the puzzle and its answer key
+(bingo: a page per card, 1 to 12 cards, the word or the clue on the card, and the caller's list as its key) through the print kit,
+portrait Letter, 0.5 in margins, each Print with a Preview in front of it; Ctrl+P prints the puzzle. The puzzles are 040's generators,
+`vfg-layout.js` and `vfg-printables.js`, loaded from `vocab-flashcard-generator/` **unchanged**; the sheets are built with
+`textContent` only (no markup sink, so no inline-sinks baseline line). One record, `pm:last` through `Store` (version 1 in the envelope;
+the spec's `pm_v1` carried the version in the name, which Common #6 forbids): title, list, mode, seed, bingo count and field.
+
+**Calls made here.** (1) A line with no `:`, tab or comma is a word: 040's `parseWordList` drops such a line, so 109 reads line by line
+and keeps a bare line as a term. (2) The crossword generator takes no seed, so a seed shuffles the order the words are handed to it;
+New puzzle steps the seed with `mulberry32` from the one before (or the words' hash), never `Math.random`, up to twelve times until the
+puzzle differs, and says so when the list only makes one. (3) Nothing on a sheet relies on a background colour (a browser prints
+without them by default): the word search key rings found letters, and a crossword's empty square is not drawn rather than black.
+(4) A key's grid is drawn smaller than its puzzle's, because its list is longer: with 15 words the keys were two pages under
+DejaVu Sans (CI's font) until then. (5) The too-short message is 040's `printableFailureMessage` wording, as the spec asked; the
+second-model check found its "no-fit" sentence ("None of the current terms share any letters") is not what the generator tests
+(it means nothing could cross the longest word). It is left as 040 says it; a fix belongs in both pages. The optional fourth tab
+(matching quiz) and "Load from my Word Lists" were not built.
+
+**Content.** The page's wording, `pm-render.js`'s sheet text and the invented fifteen-word water-cycle list the suites type
+(`Tools/puzzle-maker/test/_water-list.mjs`) were checked by a second model; it corrected the hints (words are never placed backwards;
+spaces and punctuation are left out of the grid; a crossword word is left out when it cannot be fitted across another, not only when
+it shares no letter), "reservoir" and "estuary", and "New puzzle deals another" (only when the list allows).
+
+**Tests.** `npm run test:puzzle-maker` (port 8880, 74 checks: first visit and too-short lists with Print doing nothing; 12 words whose
+key rings exactly the placed words' letters; 10 crossword clues numbered as the grid; six distinct bingo cards a page each; seed
+round trip and New puzzle; one Letter page a sheet at 15 words; typed markup stays text; only `pm:last` written; axe light and dark),
+passing with the default fonts and with DejaVu only. `smoke-preview-adopters.mjs` has a 109 entry (two buttons, four states, the off
+state). `printables-logic.test.mjs` passes unchanged.
+
+**Not verified:** nothing printed on paper; no screen reader; a real class list longer than fifteen words on one page (the grids
+shrink to fit; the clue lists do not).
+
+---
+
+## AI-145 G28 (selector line code): new tool 107, Daily Agenda (improvement list row 52, 2026-12-04, `CACHE_VERSION` v673, no decision numbers; built as v670, moved above AI-140's v670, AI-144's v671 and AI-146's v672 at the merges)
+
+**What shipped.** `Tools/107-daily-agenda.html` (category scheduling-subs, landing number 107): one page per day with a
+Do Now, an "I can" objective, an optional standard, up to eight agenda items each with optional minutes (1-240),
+materials and homework, and a class name shown on every day. A date stepper (Previous/Next skip the weekend, Today, a
+date box), "Copy yesterday's" (the latest earlier day with something in it, so Friday on a Monday; text and minutes,
+never the ticks; asks before replacing a day that has text), "Take off every tick" and "Clear this day". Project is
+`_shared/stage.js` on `#slide`: two columns at 16:9, type sized from the viewport (the objective `max(36px, min(3.4vw,
+6vh))`, 43 px at 1280x720), the items as buttons with `aria-pressed`, Space or Right ticks the next item and Backspace or
+Left takes the last tick off, only while projecting; a tap hands the focus back to the slide so Space keeps advancing.
+Ticks are saved with the day. Print and "Preview pages" go through the kit: the day on one portrait Letter page in
+`#printArea.pk-paper`, built on `beforeprint` too; `fitSheet()` measures an off-screen copy at the page's 7.5 in width
+and steps the type down (`.da-s1`, `.da-s2`) until it fits, so a day with every field at its cap is one page (checked
+under the default fonts and under DejaVu only). The model is `Tools/daily-agenda-slide/das-core.js` (pure:
+`blankDay`, `clean` with the spec's caps, `cleanDoc`, `previousDay`, `copyForward`, `tick`, `nextIndex`, `lastTicked`,
+`prune` to 60 days, `totalMinutes`). SchoolDay adds "School calendar: B day · ..." under the date when 032 has a calendar.
+
+**Feeds.** 087: one `FRAME_TOOLS` row (`107`, "Daily Agenda"), its `CLICK` line in `smoke-frame.mjs` (`#addItemBtn`)
+and core.test.mjs's id list (eighteen tools). Packet Builder: a twelfth provider, `daily-agenda` ("Today's agenda"),
+reading the day at `ctx.todayISO`, never a tick; 090's registry `reads` gained `daily-agenda`; `providers.test.mjs` has
+eight cases and six mutants for it, and `smoke-packet-builder.mjs` counts twelve sections and seeds today's agenda. 044:
+"Pull today's agenda" (or "Pull the agenda for <day>" on another date) beside the do-now pull, shown only when 107 has
+that day; it puts the Do Now first in the schedule (044's own `putDoNow`), appends the items with their minutes, puts
+`**Objective:** ...` at the top of the Overview and `**Homework:** ...` at its end, fills an empty materials box, and
+adds nothing on a second press. 044 has no objective field, so the objective goes into the Overview. 044 names no key
+of 107 (the provider's id happens to be the key's name; the suite checks for storage calls, not the string).
+
+**Calls made.** The key is `daily-agenda` through `Store` (`{ v: 1, data }`), not the spec's `das_v1`: Common #6 says
+a key never carries the schema version, and nothing read `das_v1`. The file is `107-daily-agenda.html` (the Operator's
+number) with the spec's folder name. The page opens on the day it was left on if that is today or later (a day planned
+the night before), else on today. Icon: 044's (`t044`), reused rather than drawing a new one. Not built (spec step 6,
+and BACKLOG's 107 section): sending the agenda into 004's `ct_prefs`.
+
+**What went wrong.** The first draft's day change called `save()` after moving `doc.current`, which filed the old day's
+form under the new date; the suite's "Monday is empty" caught it, and `persist()` now writes the move without reading
+the form. The first print sizes put a full day on two pages; the fit step replaced guessing at sizes.
+A second model (Opus) read every visible string and found six wording faults, all fixed: 044's note counted items
+the pull had skipped and never named the materials (it now counts what went in and says "Everything from Daily Agenda
+is already on the plan." when nothing did); Space on a day with no items said "Every item is ticked."; the provider said
+"Saved (0 items)." for a day with only a Do Now; the copy confirm said "agenda" when it replaces the whole day; the
+description promised one page where a very long day may still take two; "Minutes given" became "Total: N minutes.".
+The standard placeholder no longer shows a made-up code.
+After the merge the 044 pull suite failed at 7:30 pm: 044 fills its first day with `valueAsDate = new Date()`, the UTC
+date, so on a Friday evening the plan's day was Monday. The suite now pins the page clock (a Wednesday, 10:00) and
+skips the weekend as 044 does; the 044 behaviour itself is left alone and is a line in BACKLOG's 044 section.
+
+**Suites.** `npm run test:agenda-slide-core` (pure, 29 checks, 12 mutants), `npm run test:agenda-slide` (port 8870,
+clock pinned to Friday 2026-12-04), `npm run test:sub-plan-agenda` (port 8871), a 107 entry in
+`smoke-preview-adopters.mjs`, plus the changed `test:packet-providers`, `smoke-packet-builder.mjs`, class-screen
+`core.test.mjs` and `smoke-frame.mjs`. Not verified: nothing printed on paper; no real projector; the frame on a
+teacher's installed app offline was not opened by hand (the frame suite checks it is precached).
+
+---
+
+## AI-146 G29 (selector line code): new tool 108, Weekly Newsletter Builder (improvement list row 53, 2026-12-04, `CACHE_VERSION` v672, no decision numbers; built as v671, moved above AI-144's v671 at the merge)
+
+**What shipped.** `Tools/108-weekly-newsletter.html` with its pure half `Tools/weekly-newsletter-builder/wnb-core.js`. A letter home in named sections (This week, Coming up, Reminders, Homework, Shout-outs, Contact), each with a Print switch, an editable heading, its words (1,200 characters) and Up/Down; up to eight, and added ones can be removed. The right-hand pane is the printed page: one builder fills it and `#printArea` at the printed width (Letter, half-inch margins) and the same type size, so the preview is the print (the smoke suite holds the two elements equal). When the letter runs long its type steps down (94%, 88%, 82%); if it still runs past one page the page says so, marks where page two starts, and prints on two: nothing is clipped. "Fill Coming up from my calendar" (7, 14 or 21 days from the issue's Monday) reads 032's calendar through `SchoolDay` (read only) and writes one line per named day, closed day, half day or other tagged school day, in `describe()`'s words, with the A/B letter when the cycle is on; a weekend or summer day only when named. With no calendar it says so and changes nothing. Copy as text (headings in capitals, bullets as "- "), Preview pages (the kit's), Print. Saved weeks (the newest 30), "Start next week" (keeps the title, class, From line, sections and their switches, and the Contact words; the template is saved), a "Week of" date to move an issue, and Delete.
+
+**Decisions taken here.** The key is `wnb:issues`, not the spec's `wnb_v1` (Common #6: no version in a key name; the version is a field). The spec's separate `dates` field was dropped: Fill writes into the Coming up section, which is what the teacher edits and what prints, so one place holds the dates. Only Contact's words carry into next week (the same every week); every other body is cleared. The key is marked `rollover: 'ask'` with a new kind E rule in `br-rollover.js`: a week whose text names this year's students goes whole, the template too if it names one, and `current` moves to the newest left (fixture in `_rollover-fixtures.mjs`, marker '108' in `smoke-rollover-tools.mjs`). Icon: 085's (`t085`), reused, no new art. No share link, no FRAME_TOOLS row (print-first), no SampleData bar.
+
+**Tests.** `test:newsletter-core` (pure, 56 checks, a fixture calendar through the real `school-day.js`: a Picture Day and a closed Monday give those two lines in order) and `test:newsletter` (browser, port 8875, 59 checks, also passed under DejaVu only): no calendar does nothing, 032's key is byte for byte unchanged after a fill, the pane equals `#printArea`, a reload, switches and reorder, Start next week, the copied text, a usual issue is one Letter page in Chromium's PDF, a long one warns and prints on more than one with no box hiding overflow, axe clean light and dark. A `smoke-preview-adopters.mjs` entry (one page and two pages).
+
+**Second-model check.** A second model read the wording and the date logic (14 items). The dates were right. Fixed: "Start next week" was described as clearing the class and From line, which it keeps; "the week of … issue" messages reworded; the span label and readme said "the next N days" when the span starts at the issue's Monday; section names were capitalized one way in the pitch and another in the readme; and moving an issue to a week older than the thirty kept would have dropped it silently (now refused with a message).
+
+**Found in the screenshots, not by the first suite.** The pane's letter title was drawn at 1rem: `base.css`'s `.card h2` reached it, because the pane is a card, while `#printArea` is not; and the pane scaled the sheet to the card's width without its padding, so the sheet ran past the card's edge. Both fixed, and the suite now compares the pane's and the sheet's computed type sizes and margins and checks that the scaled sheet sits inside its card: comparing the two elements' markup alone could not see either.
+
+**Not verified.** Nothing was printed on paper; the copied text was not pasted into a real mail client (the clipboard is stubbed); fonts other than this machine's and DejaVu.
+
+---
+
+## AI-144 G22 (selector line code): 042 award log for the year and "Fill from a threshold" (improvement list row 51, 2026-12-04, `CACHE_VERSION` v671, no decision numbers; built as v669, moved above AI-142's v669 and AI-140's v670 at the merge)
+
+**What shipped.** Both increments of the spec. `Tools/certificate-award-maker/cam-awards.js` (`CamAwards`, pure, a classic script with a
+`module.exports` tail): `normalize`, `add`, `remove`, `byStudent`, `withoutAward`, and for the fill `atLeast`, `pointsTotals`,
+`readingTotals`, `batchLines`. 042 has a "Record these awards" button under Print (off until there is a name), which files the batch's
+lines (each line's own title and reason over the shared ones) in `gvb-certificate-maker:awards` = `[{ id, name, title, reason, iso }]`,
+at most 600 lines, reasons to 200 characters; a line whose name, title and date are already there is skipped, so recording twice adds
+once, and the note offers one Undo. Below the editor, an "Awards this year" card (Student, Awards, Latest, and Remove, which takes the
+student's latest award, with an Undo), "Who has no award yet" against a saved roster with "Put these names in the batch box", and
+Export CSV through `ExportKit.toCsv`/`download` (one row per award). A "Fill from a threshold" card reads 008's
+`behavior-points-tracker-sections` through its own `BPTerm.summarize` (term.js, now loaded by 042) or 033's `sslt_sections_v1`
+(minutes summed in the date range), keeps the students at or over the minimum, and writes `Name, <reason>` lines into the batch box,
+with an editable reason that follows the source and minimum until the teacher types one; a non-empty box is replaced only after a
+confirm. Neither card prints: `print-area.css` puts only `#printArea` on paper.
+
+**Registry and rollover.** The new key is `student: true` on 042's row and has a `delete` rule in `br-rollover.js` ("the year's award
+log"); `registry-shape.test.mjs` lists it as a key added since the migration. 042's `reads` gained the 008 and 033 keys; it writes
+neither (the smoke suite compares both keys before and after).
+
+**Two calls made here.** (1) The award's date is the certificate's date box (what printed), today only when the box is empty; the spec
+said today, but a teacher printing Friday's awards on Thursday would otherwise record the wrong day. (2) "Remove" on a per-student row
+takes that student's latest award, not every award, and has an Undo; the CSV lists every line for anything older.
+
+**Tests.** `npm run test:cam-awards-core` (pure, 47 checks and 9 mutants, including 20/25/31 points at a minimum of 25 giving exactly
+two lines through the real `BPTerm`), `npm run test:cam-awards` (port 8856, 48 checks: record, repeat, Undo, the table across two
+dates, Remove, CSV, no-award-yet, both sources, the confirm, read-only, print, axe). `_csv-adopters.mjs` has a 042 row.
+
+**Not verified:** a teacher's real 008 or 033 data (fixtures only); a screen reader on the new cards; the CSV opened in a spreadsheet.
+
+---
+
+## AI-140 G14 (selector line code): 004's alert sounds, a teacher's own sound file, overtime on the timer board (improvement list rank 47, 2026-12-04, `CACHE_VERSION` v670, no decision numbers; built as v666, moved above AI-138, AI-139 and AI-142 at the merge)
+
+**What shipped.** Two increments, one commit each. (1) `Tools/classroom-timer/ct-sounds.js` synthesizes five more tones, gong, marimba, ding, harp and alarm, each oscillators only and over within 1.5 s; they are in `SOUND_NAMES`, in `ct-store.js`'s `SOUNDS` and in the Sound menu. A board timer that reaches zero with the Display card's "Count up past zero" on keeps counting up on its state line, "⏰ Time's up +1:42" (the end message first when one is set); it rings once, at zero; Reset or Start ends it; switching overtime off shows "⏰ Time's up" again and back on resumes from the same zero. The zero instant is `entry.overAt` in `ct-board-core.js` (`tick()` sets it from the end time, so a late tick counts right; `overMs`, `anyOver`, `doneText`), held in memory only. The board keeps ticking and holds the wake lock while a timer is in overtime, as the single timer's overtime does. (2) "My own sound file…": the teacher picks an audio file (at most 1 MB and 20 s, decoded to check), kept by `_shared/media-db.js` in `gvb-media` under the new namespace `ct-sounds`, id `alert` (registered in `_shared/tool-registry.js`, not student data). `ct_prefs` gets `sound.file = { name, size }` only once a file is kept, so a default save is byte for byte what it was. It plays through an `AudioBuffer` decoded once and reused; a stored file that is gone or cannot be decoded plays the chime and the card says why. A file over a limit, not audio, or undecodable is refused with a message and the sound does not change. "Forget this file" deletes it. 004 now loads `media-db.js` (already precached).
+
+**Decisions taken here.** The overtime count is on the state line, as the spec says, and the big digits stay at 00:00; the single timer puts "+M:SS" on its big digits, so the two views differ (the board's digits are what the older suite assertions hold, and a four-timer board reads "00:00" as done at a glance). Choosing "My own sound file…" with nothing kept shows the file row and saves nothing until a file is kept. A file refused at choosing time is not stored at all (the spec's "undecodable falls back to chime" is the play-time path, for a stored file that has gone bad).
+
+**The single-timer golden.** The spec said not to change `golden-single-view.json`, and adding options to the Alert Sound card changes its markup hash. The golden file is unchanged: `_single-view.mjs` now hashes a copy of the card with exactly the G14 additions taken out (the six new option values in `G14_ADDED` and the elements marked `data-g14`, each with the whitespace before it), so everything that was in the card is still compared byte for byte, and the `ct_prefs` and `ct_running_v1` strings are compared unchanged.
+
+**Tests.** New `smoke-sounds.mjs` (in `npm run test:timer`, port 8830): every tone builds oscillators on Test, connected to the speakers, the five new ones over within 1.5 s, no two alike; None and Mute build nothing; a kept WAV (made in the suite) is in IndexedDB with only name and size in `ct_prefs`, survives a reload, plays on Test and is decoded once; the four refusals; a corrupt and a missing stored file play the chime with a message; Forget; a board timer at zero plays the file. It listens in on Chromium's real `AudioContext` rather than replacing it. `smoke-board.mjs` gains overtime on and off (164 checks).
+
+**Second-model check.** A second model read the tones (note names against frequencies, the 1.5 s limit) and the card's messages. The tones were right. Five messages were fixed: a size just over 1 MB read "1.0 MB" (now rounded up); a refusal named "My own sound file…" rather than the kept file's name; a raw browser error could reach the teacher; "Forget this file" claimed success when removal failed, and reset a non-file choice to Chime; the first prompt did not say what plays until a file is kept.
+
+**Found, not fixed (not this row's):** with dark mode on, axe reports `color-contrast` on 004's active mode tab and `#startBtn` in the single-timer view, on `main` as it is (checked against the shared checkout); the site sweep scans light only. `smoke-sounds.mjs` prints the whole-page dark result as information and holds only the Alert Sound card to zero.
+
+**Not done.** The spec's optional step 5, a sound per board timer. **Not verified:** any sound heard through a speaker (the suites see only the node graph); an MP3 or M4A file (the suite uses WAV); Safari's `decodeAudioData`.
+
+---
+
+## AI-142 G19 (selector line code): 023 purpose tags, favourites, paste import, and yesterday's reteach count (improvement list row 49, 2026-12-04, `CACHE_VERSION` v669, no decision numbers; built as v667, moved above AI-138's v667 and AI-139's v668 at the merge)
+
+**What shipped.** In My Prompts each saved prompt has a star and four purpose chips (Recall, Reflection, Prediction,
+Self-assessment); a stored item gains `tags` and `fav: true` only once used, so an older bank loads and is stored byte for
+byte as it was. "Paste many prompts at once" (a `<details>` under the list) adds one prompt per line, skips blanks, skips a
+line whose lower-cased text is already listed or earlier in the paste, cuts a line to 400 characters, stops the bank at 200,
+takes any trailing `#recall`/`#reflection`/`#prediction`/`#self-assessment` as tags (a `#` word that is not a purpose stays
+in the text), and says "Added N prompts, skipped M already listed." A Purpose select and "Favourites only" beside "Also
+include My Prompts" narrow only the My Prompts items `pool()` draws (built-ins carry no purpose); they are in `settings` only
+when set. Saving the triage with any status marked stamps `savedOn` (today); the Prompt & Display tab then shows "Yesterday's
+reteach list: N students" (a count, never a name) with Open triage and Dismiss for today (`dismissedOn`), on any later day
+until a mark is made that day. The rules are pure in the new `Tools/exit-ticket-generator/etg-bank.js` (precached). The bank
+list is now built from elements, so 023's inline-sinks baseline went 17 → 16. Registry: no new key; the triage comment names
+the two dates. Share links are unchanged: a shared prompt arrives untagged. Suites: `npm run test:exit-ticket-bank-logic`
+(pure, nine mutants) and `npm run test:exit-ticket-bank-tags` (port 8845, page clock pinned).
+
+**Calls made.** A list older than yesterday (a Friday list seen on Monday) reads "Reteach list from Friday, Dec 4: N
+students" rather than claiming "yesterday". The optional "don't show this one again" flag (spec step 5) was not built: the
+star plus Favourites only covers narrowing, and a hide flag is one more control per row. A paste that adds nothing shows its
+note in the error style.
+
+**Found.** The spec's "Where things stand" held line for line, with one detail it did not say: `loadTriage()` rebuilt the
+record from known fields only, so `savedOn` had to be added there too or it would have been dropped on every load.
+
+**Not verified:** a real class; the reminder on a school day after a weekend with a real clock (the suites pin the clock).
+
+---
+
+## AI-139 G12 (selector line code): 002 sends its groups to 087 Class Screen (improvement list rank 46, 2026-12-04, `CACHE_VERSION` v668, no decision numbers; built as v666, moved above AI-141's v666 and AI-138's v667 at the merge)
+
+**What shipped.** 002's share sheet has a "Send to Class Screen" row (`_shared/handoffs.js`, `group-team-generator` -> `class-screen`,
+the same transform as the 022 entry: labels and names, a blank name and an empty group dropped). 087 now loads `state-link.js` and
+`share.js` and receives `?groups=` (registry row `share: { param: 'groups' }`; `inline-sinks-baseline.json` has its line, 0 sinks).
+`ClassScreenCore.fromGroups(payload)` makes a new screen, "<title> (groups)", after the teacher's own: a group display holding the
+groups as an optional `fixed` field (only present once used; at most 20 groups of 12 names, labels to 30, names to 60) and a
+scoreboard with one team per group (the first 8; the toast says "Showing 8 of N groups on the scoreboard" when there are more).
+A display with `fixed` draws those groups by their labels (`Group N` for a blank one), hides the roster, by and how-many controls,
+and offers "Make groups from a roster instead", which deletes the field. A link with more than 20 groups, or a group of more than
+12, is refused whole with a toast, not cut: a group shown without some of its members would be wrong on the board. So is a link
+that cannot be read, and the arrival when there are already 30 screens. Nothing is saved in any of those cases.
+
+**The rollover (Devon's answer to the open question, 2026-12-03: "Strip only the imported names").** `cls-screen:state` stays
+unmarked (it is teacher content) and gets `rollover: 'reduce'` and a kind-D rule in `Tools/backup-restore/br-rollover.js`: every
+group display's `fixed` is deleted, and nothing else changes. The spec suggested also resetting scoreboard team names to
+"Team N"; that was **not** done, because a team name is a group label the teacher sent or typed (Group 1, Red), not a student, and
+002's own rule keeps its group labels too. If a team name should ever be treated as a name, it is one line in that rule.
+A board that never had groups sent to it is rewritten byte for byte as it was (the rule only copies what it changes).
+
+**Tests.** `npm run test:send-to-class-screen` (new, port 8840, 41 checks): 002's row and link, the new screen with the same
+groups and labels, the teacher's screen untouched, a reload, a second open adding "… (groups) 2", the three refusals changing
+nothing, and "Make groups from a roster instead" leaving no sent name in storage; axe clean on the new screen. `core.test.mjs`
+holds `fromGroups` and the `fixed` caps; `handoffs.test.mjs` the entry; `rollover.test.mjs` the new fixture (with idempotency and
+bad input); `smoke-rollover-tools.mjs` opens 087 after a rollover (marker "Lab day (groups)").
+
+**Not verified:** a real projector; a screen reader on the fixed display; 002's link on another device (it is the ordinary share
+link, so it goes through `share.js` as every other handoff does).
+
+---
+
+## AI-141 G15 (selector line code): 005 "Rotate seats" that keeps the rules (improvement list row 48, 2026-12-04, `CACHE_VERSION` v666, no decision numbers)
+
+**What shipped.** A "Rotate seats" button right after Auto-assign. `rotateSeats()` in the page refuses with no students, no
+desks, or nobody seated and no history; otherwise it pushes one undo step, records the chart on the floor as "Before rotation"
+when the section has no history entry dated today (`needsBeforeRotation()`), and reseats through `rotate()`, which is
+`solve()` with `ROTATE_PREFS` (`noRepeatSeat: 3`, `newNeighbours: 2`) over the section's own preferences for that call and
+`keep: 'locked'` forced. Both helpers are new exports of `Tools/seating-chart/seating-solve.mjs`; the solver's scoring and
+`golden.json` are untouched, nothing new is stored on a section, and no registry change was needed. `recordHistory()` and
+`rotateSeats()` share one `addHistoryEntry()`. On a phone the button folds behind More (`.tb-fold`), so the Path 14 P1 swipe
+check is unchanged. Suites: `npm run test:seating-rotate-logic` (pure, 46 checks; dropping the override or the forced keep
+fails it) and `npm run test:seating-rotate` (port 8829: 20 students, a recorded unit, two keep-apart pairs, one pin; one
+Ctrl+Z takes back the record and the chart; a second rotation the same day records nothing), both also in `test:seating`.
+
+**Found.** The spec's "Where things stand" held: room geometry was already built (Path 14 P4), so its BACKLOG line is marked
+done; there was no rotate action. The Why? panel's line for the pinned student reads "sits where they have sat before; every
+other desk broke a harder rule or was taken", which is `explain()`'s existing wording for a pin and was left as it is.
+
+**Not built:** the spec's optional "move everyone one seat along" mode. **Not verified:** a real class; how often a full room
+(no spare desks) still leaves repeats, which the solver can then only minimise.
+
+---
+
+## AI-138 S18 (selector line code): new tool 106, Chemical Equation Balancer, on the simulation kit (improvement list rank 41, 2026-12-04, `CACHE_VERSION` v667, no decision numbers; built as v666, moved above AI-141 at the merge)
+
+**What it is.** `Tools/106-chemical-equation-balancer.html` with `Tools/equation-balancer/eb-model.js` (`EquationModel`, pure: `parseFormula` reads `Ca(OH)2` as `{ Ca: 1, O: 2, H: 2 }`, a capital and at most one lower-case letter that must be one of the 118 symbols, one level of brackets with a multiplier, and answers `{ error, pos }` on bad input, never throwing; `parseEquation` reads `+` and `->` (or `→`, `=>`, `=`), a leading number as a coefficient, at most 6 substances, 4 on a side and 6 elements, and refuses an element found on one side only; `atomCounts`, `isBalanced`, `offElements`; `balance()` by Gaussian elimination in exact fractions on the element-by-substance matrix, null for no positive solution or for more than one way; the 16 starters). One 900 by 600 SVG: "REACTANTS (left side)" and "PRODUCTS (right side)", the equation with real subscripts and the coefficients in the accent colour (one font size for the whole line, measured with `getComputedTextLength` so the five-substance limestone line fits), each substance's molecules as lettered atom circles (H dotted, C a double ring, N dashed, O a thick ring, so colour is never the only signal), a row per element with the atoms on each side and a beam that tips toward the side with more and lies level when they match ("✓ balanced" or "off by n"), an overall "✓ Balanced" or "Not balanced yet", and the banner "Atoms are never created or destroyed in a reaction, so the total mass stays the same." Side column: a stepper per substance (1 to 12; Up, Down, Home and End added on the page, since the kit's stepper is two buttons; a button that turns disabled hands focus to its partner), Type your own, the readouts (status naming each element that is short and on which side, total atoms, atoms by element, the hint), "Hint: show which element is off" and Reset. Toolbar: the starter select (two presets, "Already balanced: acid and base" and "Try it: methane", then the 16), Reset coefficients, Show a balanced answer (a hint in the readouts; the steppers do not move), Predict (the spec's three), Snapshot, Share, Fullscreen, Preview pages, Print worksheet. Nothing is stored. Not added to 087's `FRAME_TOOLS` (the Operator: G11 reruns later).
+
+**Checked before building.** The spec's "Where things stand" held: no chemistry tool in `Tools/` and no formula parser (`parseFormula`, "chemical formula", "molar mass" found nothing outside this work). Four tool pages were already on the kit (095, 102, 103, 104), so 102 was the page copied rather than the pendulum fixture.
+
+**Calls made.**
+- *Steppers in the side column, not in the picture.* The kit's stepper is native and the snapshot holds the picture; the coefficients are drawn big in the SVG and changed beside it. The stepper panel is rebuilt whenever the equation changes.
+- *Molecules when they fit.* A substance draws as many molecules as its coefficient when they fit its column at an atom radius of 13 (big enough for an 18 px letter); otherwise one molecule and "× n" (12 CaCO3, 6 C6H12O6). The element rows carry the counts either way.
+- *The hint toggle is on by default* (the spec's rows show "off by 2"); off, the rows show only counts and beams and the status says "Not balanced yet."
+- *"Show a balanced answer" is not gated by Predict* (the spec's "if the teacher wishes"): it would need a setting, and a sim stores nothing. It writes the answer into the readouts only.
+- *"Aluminum"* (US spelling, for an NGSS classroom; the spec says aluminium).
+- *The worksheet* is eight equations: the one on the board first (a typed one included), then the starters after it in list order. Each has a box before every formula and its word equation; then one prompt, the atom inventory for number 1, and the key on page two with every coefficient written, 1 included (the sheet says so). A word box made it three pages and was dropped; the terms are in the learning goal.
+- *The beams' tip* is a 0.35 s CSS transition on an inline `transform`, dropped (`.eb-still`) when `SimKit.motion.reduced()`; a snapshot keeps the angle, since the inline style is copied.
+- *Snapshot is a PNG*, as for 095 and 102 (the kit has no `.svg` download).
+- *Storage key (Common #6):* none. Registry row `keys: []`, `share: { param: 'sim' }`; the link carries the starter id (or the typed text), the coefficients as `"2,1,2"` and the hint toggle, clamped and re-parsed by `validate()`.
+- *Icon:* `t074` (074 Science Safety Label Maker's flask) reused; nothing was rendered.
+- *Not in `smoke-preview-adopters.mjs`*, for 095's and 102's reason; the page's own suite holds the preview (2 pages) to Chromium's PDF.
+
+**Content check.** A second model (Opus) checked 36 items: the 16 starters (formulas, names, word equations, answers in lowest terms atom by atom) and 20 strings (the predictions, banner, sheet text, preset announcements, status and hint lines). No errors; five wording changes, all taken: rust's words now say iron(III) oxide is "the main part of rust; real rusting also needs water"; the chlorate starter says "(when heated)"; the key note reads "Balancing is bookkeeping: a balanced equation shows atoms are conserved, not that the reaction happens"; the subscript prediction says coefficients count "each molecule (or atom)", since Na, Mg, Fe, Al and Zn are atoms; the acid-and-base preset says the two "react to form the products" (was "gives"); and the banner says "total mass".
+
+**Tests.** `npm run test:equation-balancer` (pure Node): the spec's cases (Ca(OH)2, Al2(SO4)3, C6H12O6; `h2o` at 0 and `H2O)` at 3 with positions; all 16 answers exact; balanced at each answer and not at all ones for the 15; `balance(['H2','O2'],['H2O'])`; two reactions in one line null), the equation reader and its refusals, counts and words; 12 mutants killed, the spec's two first (only the first element after a bracket counted; the multiplier after `)` ignored). `npm run test:equation-balancer-smoke` (port 8827, 138 checks): the layout whole on 1920 by 1080, text at least 18 px, 2-1-2 flipping the status, the stepper's limits and keys, the hint and its toggle, every starter loading and balancing at its answer with the equation fitting across the picture, a bad typed formula refused with its place and the old equation kept, the link round trip (a starter, a typed line clamped, a bad line refused), the three predictions veiling the rows, the worksheet's eight lines, boxes, inventory and key, 2 pages in the preview and the PDF, a PNG snapshot, reduced motion, axe clean in both themes and with a question up, nothing stored and nothing offsite. It also passes under a DejaVu-only fontconfig (CI's fonts).
+
+**Not verified:** a projector; a touch screen; a screen reader; Firefox or Safari; the worksheet on paper; real fullscreen; the share sheet's QR scanned. No science teacher has read the starters (a second model did).
+
+---
+
 ## AI-137 (selector line code): the four CI failures of landing PR #396 (fix row, 2026-12-04, `CACHE_VERSION` v665, no decision numbers)
 
 The 2026-12-04 landing of AI-92..AI-136 went red in four suites (`MERGE-LOG.md`, 14:13). One commit each:

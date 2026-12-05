@@ -272,6 +272,11 @@ if (want(3)) {
   await openStress();
   eq(await bodyClass(), 'projector', 'the view is on, from the stored key');
   await state('the board', null, BOARD_ROOTS, BOARD_GROUPS, [['.cat-header', 'category'], ['.cell:not(.used)', 'value'], ['.team-chip .score', 'score'], ['.team-chip input', 'teamName']]);
+  for (const [w, h] of SIZES) {
+    await setSize(w, h);
+    const c = await page.evaluate(() => { const hd = Array.from(document.querySelectorAll('.cat-header')).find(e => /Counterrevolutionaries/.test(e.textContent)); const lh = parseFloat(getComputedStyle(hd).lineHeight); const r = document.createRange(); r.selectNodeContents(hd); return { lines: Math.round(r.getBoundingClientRect().height / lh), sw: hd.scrollWidth, cw: hd.clientWidth, wrap: getComputedStyle(hd).overflowWrap }; });
+    ok(c.lines >= 2 && c.sw <= c.cw && c.wrap === 'anywhere', `at ${w}x${h} the 30-character category word wraps inside its column (${c.lines} lines, ${c.sw}px in ${c.cw}px)`);
+  }
   await openStress(TYPICAL_BOARD);
   for (const [w, h] of SIZES) {
     await setSize(w, h);
@@ -305,6 +310,32 @@ if (want(4)) {
   await page.check('#everyTeamToggle');
   await settle(page, 150);
   await state('every-team marking, six teams', async () => { if (await page.evaluate(() => document.getElementById('overlay').classList.contains('show'))) await press('Escape'); await page.click('#boardCols .cell:not(.used):not(.blank) >> nth=0'); await settle(page, 200); await press('Space'); }, ['#overlay'], OVERLAY_GROUPS.concat(['#etaTeams .eta-team label']), [['.eta-team legend', 'label'], ['.eta-team label', 'label'], ['#etaScoreBtn', 'award']]);
+  /* the long clue with six teams marking it ran about 130 px past 720p and the
+     overlay scrolled: fitOverlay() now steps --pj-fit down until it fits,
+     with the clue held at its long floor (G20) */
+  const fitNow = () => page.evaluate(() => { const o = document.getElementById('overlay'); return { over: o.scrollHeight - o.clientHeight, fit: o.style.getPropertyValue('--pj-fit'), style: o.getAttribute('style') }; });
+  await state('every-team marking, the long clue, six teams', async () => { if (await page.evaluate(() => document.getElementById('overlay').classList.contains('show'))) await press('Escape'); await page.click('#boardCols .cell:not(.used):not(.blank) >> nth=10'); await settle(page, 200); await press('Space'); await settle(page, 200); }, ['#overlay'], OVERLAY_GROUPS.concat(['#etaTeams .eta-team label']), [['#overlayQuestion', 'clueLong'], ['#overlayAnswer', 'answerLong'], ['.eta-team legend', 'label'], ['.eta-team label', 'label'], ['#etaScoreBtn', 'award']]);
+  for (const [w, h] of SIZES) {
+    await setSize(w, h);
+    await settle(page, 200);
+    const f = await fitNow();
+    ok(f.over <= 0 && f.fit !== '' && Number(f.fit) < 1 && Number(f.fit) >= 0.55, `at ${w}x${h} the six-team long clue fits without scrolling (${f.over}px over) at --pj-fit ${f.fit}`);
+  }
+  await press('Escape');
+  await settle(page, 150);
+  eq(await page.evaluate(() => document.getElementById('overlay').getAttribute('style')), null, 'closed, the overlay keeps no fit: no inline style is left on it');
+  await page.click('#boardCols .cell:not(.used):not(.blank) >> nth=0');
+  await settle(page, 200);
+  eq((await fitNow()).style, null, 'and a short clue that fits at full size is given none');
+  await press('Escape');
+  await click('#projectorBtn');
+  await page.click('#boardCols .cell:not(.used):not(.blank) >> nth=10');
+  await settle(page, 200);
+  await press('Space');
+  await settle(page, 200);
+  eq((await fitNow()).style, null, 'with the view off nothing is fitted: the overlay has no inline style');
+  await press('Escape');
+  await click('#projectorBtn');
 }
 
 if (want(5)) {

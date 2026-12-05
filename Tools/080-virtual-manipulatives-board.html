@@ -66,12 +66,29 @@
   button.action:hover { background: var(--accent-2); border-color: var(--accent-2); }
   button.action.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
   button.action.secondary:hover { background: var(--card-2); }
-  .btnrow { display: flex; gap: .6rem; margin-bottom: .8rem; }
+  .btnrow { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: .8rem; }
+  [hidden] { display: none !important; }
 
   #board {
     position: relative; background: var(--card); border: 2px dashed var(--line-strong); border-radius: 10px;
     height: 60vh; min-height: 420px; overflow: hidden;
+    isolation: isolate;  /* the equation mat's line and "=" sit under the pieces (z-index: -1) */
   }
+  /* The equation mat (M13): a line and a large "=" down the board's middle,
+     drawn by CSS and never in the way of a drag. A piece whose centre is left
+     of the line is on the left side of the equation. */
+  #board.mat::before {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; margin-left: -1px;
+    background: var(--line-strong); pointer-events: none; z-index: -1;
+  }
+  #board.mat::after {
+    content: "="; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    font-size: 5rem; font-weight: 700; line-height: 1; color: var(--muted);
+    background: var(--card); padding: 0 .2em; pointer-events: none; z-index: -1;
+  }
+  /* What is on the board, in words; refreshed after every change. */
+  #readout { margin: .6rem 0 0; font-size: 1.3rem; font-weight: 600; min-height: 1.6em; }
+  #readout .solution { margin-left: 1.5em; color: var(--accent-2); }
   /* The grid is drawn only while snapping is on, so a teacher can see what the
      pieces are lining up to. One cell = one unit block. */
   #board.snap {
@@ -109,6 +126,13 @@
   .algebra-tile { display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .8rem; }
   .algebra-tile.pos { color: var(--ink); }
   .algebra-tile.neg { color: var(--status-ink); }
+  /* Integer counters (M13) are CSS discs, not atlas art. The sign is text on
+     the disc, so colour is never the only signal; the board is a .paper-sheet,
+     light in both themes, so these fills are fixed like the atlas's. */
+  .counter-disc { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 20px; line-height: 1; border: 1px solid rgba(0, 0, 0, .35); }
+  .counter-disc.pos { background: #f2c230; color: var(--ink); }
+  .counter-disc.neg { background: #b3261e; color: var(--status-ink); }
   .piece .roll { position: absolute; top: -8px; right: 32px; width: 18px; height: 18px; border-radius: 50%; background: var(--card); border: 1px solid var(--line-strong); color: var(--ink); font-size: 11px; line-height: 16px; text-align: center; cursor: pointer; display: none; z-index: 2; }
   .piece:hover .roll { display: block; }
 
@@ -145,6 +169,13 @@
   #pane-blocks.is-fullscreen .palette button { font-size: 1rem; padding: .45rem .85rem; }
   #pane-blocks.is-fullscreen #snapshotBoardBtn { display: none; }
   #pane-blocks.is-fullscreen #board { flex: 1; height: auto; min-height: 0; }
+  /* On stage the readout sits beside the button row rather than under the
+     board, so the board keeps the screen's height (M13). */
+  #pane-blocks.is-fullscreen { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto 1fr; column-gap: 1.5rem; }
+  #pane-blocks.is-fullscreen .palette { grid-column: 1 / -1; }
+  #pane-blocks.is-fullscreen .btnrow { grid-column: 1; grid-row: 2; }
+  #pane-blocks.is-fullscreen #readout { grid-column: 2; grid-row: 2; margin: 0 0 .8rem; align-self: center; font-size: 2rem; line-height: 1.2; min-height: 0; }
+  #pane-blocks.is-fullscreen #board { grid-column: 1 / -1; grid-row: 3; }
   #pane-numberline.is-fullscreen .nl-hint,
   #pane-numberline.is-fullscreen .nl-controls > div,
   #pane-numberline.is-fullscreen #rebuildLineBtn,
@@ -169,7 +200,7 @@
     <div>
       <a class="back-link" href="../index.html">&larr; Toolkit</a>
       <h1>Virtual Manipulatives Board</h1>
-      <p class="sub">Drag base-ten blocks, fraction tiles, algebra tiles, pattern blocks and dice to demonstrate live &mdash; snapshot the board when you're done.</p>
+      <p class="sub">Drag base-ten blocks, fraction tiles, algebra tiles, integer counters, pattern blocks and dice to demonstrate live &mdash; the line under the board says what is on it, and the equation mat splits it into two sides. Snapshot the board when you're done.</p>
     </div>
   </div>
 
@@ -202,9 +233,12 @@
       <button class="action" id="snapshotBoardBtn">Snapshot board</button>
       <label class="snap-row" for="snapToggle"><input type="checkbox" id="snapToggle"> Snap to grid</label>
       <button class="action secondary" id="alignPiecesBtn" style="display:none;" title="Move every piece already on the board onto the grid">Align pieces</button>
+      <label class="snap-row" for="matToggle"><input type="checkbox" id="matToggle"> Equation mat</label>
+      <button type="button" class="action secondary" id="showSolutionBtn" hidden title="Solve the equation on the mat for x">Show solution</button>
       <button type="button" class="action secondary" id="blocksFullscreenBtn" title="Fullscreen (F): the palette and the board on the whole screen">Fullscreen</button>
     </div>
     <div id="board" class="paper-sheet"></div>
+    <p id="readout" aria-live="polite"><span id="readoutText"></span><span id="readoutSolution" class="solution" hidden></span></p>
   </div>
 
   <div class="pane" id="pane-numberline">
@@ -331,9 +365,10 @@
      the atlas), not a new function. A family's `pieces` are single-cell pieces
      ({ type, label (button, HTML), name (screen reader), cell, cls?, text? }, where
      `cls` and `text` make the cell an algebra tile that carries its sign); the
-     three families whose pieces are made rather than listed say how in `kind`:
+     families whose pieces are made rather than listed say how in `kind`:
      'fraction' (a whole of n segments, one shaded; `denominators` are the buttons,
-     any n in FRACTION_WORDS loads), 'die' (a face from 1 to `faces`, rolled). */
+     any n in FRACTION_WORDS loads), 'die' (a face from 1 to `faces`, rolled),
+     'counter' (a CSS disc carrying its sign, `disc` 'pos' or 'neg'; no atlas cell). */
   var FAMILIES = [
     { id: 'base-ten', label: 'Base-Ten', pieces: [
       { type: 'unit', label: '+1', name: 'Unit block, 1', cell: 'unit' },
@@ -350,6 +385,10 @@
       { type: 'alg-posx2', label: '+x&sup2;', name: 'Algebra tile, positive x squared', cell: 'alg-posx2', cls: 'algebra-tile pos', text: '+x&sup2;' },
       { type: 'alg-negx2', label: '&minus;x&sup2;', name: 'Algebra tile, negative x squared', cell: 'alg-negx2', cls: 'algebra-tile neg', text: '&minus;x&sup2;' }
     ] },
+    { id: 'counters', label: 'Integer Counters', kind: 'counter', pieces: [
+      { type: 'ctr-pos', label: '+1 counter', name: 'Integer counter, positive one', disc: 'pos', text: '+' },
+      { type: 'ctr-neg', label: '&minus;1 counter', name: 'Integer counter, negative one', disc: 'neg', text: '&minus;' }
+    ] },
     { id: 'pattern', label: 'Pattern Blocks', pieces: [
       { type: 'pb-hex', label: 'Hexagon', name: 'Pattern block, yellow hexagon', cell: 'pb-hex' },
       { type: 'pb-trapezoid', label: 'Trapezoid', name: 'Pattern block, red trapezoid', cell: 'pb-trapezoid' },
@@ -362,9 +401,11 @@
   ];
 
   var SINGLE = {};   // type -> a single-cell piece's row
+  var COUNTER = {};  // type -> an integer counter's row
   var DIE_FACES = 6;
   FAMILIES.forEach(function (fam) {
     if (fam.kind === 'die') DIE_FACES = fam.faces;
+    else if (fam.kind === 'counter') fam.pieces.forEach(function (spec) { COUNTER[spec.type] = spec; });
     else if (!fam.kind) fam.pieces.forEach(function (spec) { SINGLE[spec.type] = spec; });
   });
 
@@ -388,7 +429,7 @@
   /** Whether a saved or imported record's type names a piece this board can make. */
   function isKnownType(type) {
     type = String(type);
-    if (SINGLE[type] || type === 'die') return true;
+    if (SINGLE[type] || COUNTER[type] || type === 'die') return true;
     if (type.indexOf('fraction-') === 0) return !!FRACTION_WORDS[parseInt(type.slice(9), 10)];
     var m = /^die-(\d+)$/.exec(type);
     return !!m && +m[1] >= 1 && +m[1] <= DIE_FACES;
@@ -415,6 +456,9 @@
   }
 
   function addSingle(spec) { return addPieceEl(cellHtml(spec.cell, spec.cls, spec.text), spec.type, spec.name); }
+  function addCounter(spec) {
+    return addPieceEl('<div class="counter-disc ' + spec.disc + '" data-disc="' + spec.disc + '">' + spec.text + '</div>', spec.type, spec.name);
+  }
   function addFraction(n) {
     var segs = cellHtml('frac-fill', 'seg filled', '<span class="lbl">1/' + n + '</span>');
     for (var i = 1; i < n; i++) segs += cellHtml('frac-empty', 'seg');
@@ -447,6 +491,7 @@
     type = String(type);
     if (!isKnownType(type)) return null;
     if (SINGLE[type]) return addSingle(SINGLE[type]);
+    if (COUNTER[type]) return addCounter(COUNTER[type]);
     if (type.indexOf('fraction-') === 0) return addFraction(parseInt(type.slice('fraction-'.length), 10));
     if (type === 'die') return addDie(rollFace());
     return addDie(parseInt(type.slice(4), 10));
@@ -494,6 +539,123 @@
       document.getElementById('pane-numberline').classList.toggle('active', pane === 'numberline');
     });
   });
+
+
+  /* ---------- the readout and the equation mat (M13) ----------
+     A line under the board says what is on it. Algebra tiles, integer counters
+     and base-ten blocks add up into a x² + b x + c (a unit, a +1 tile and a +1
+     counter are each 1; a ten-rod 10, a flat 100); fraction tiles, pattern
+     blocks and dice are not counted. A board of counters alone is read as
+     counters: how many of each colour, then the net. Nothing is cancelled or
+     paired (Devon, 2026-11-03: no zero pairs); the readout only counts.
+     With the mat on, a piece is on the side its centre is on, and the readout
+     is "left = right". "Show solution" is the teacher's: it adds x = … for an
+     equation in x alone, and any change hides it again. */
+  var MINUS = '−';
+  var VALUE = {
+    'alg-posx2': [1, 0, 0], 'alg-negx2': [-1, 0, 0], 'alg-posx': [0, 1, 0], 'alg-negx': [0, -1, 0],
+    'alg-pos1': [0, 0, 1], 'alg-neg1': [0, 0, -1], 'ctr-pos': [0, 0, 1], 'ctr-neg': [0, 0, -1],
+    'unit': [0, 0, 1], 'ten': [0, 0, 10], 'hundred': [0, 0, 100]
+  };
+  var matEl = document.getElementById('matToggle');
+  var solveBtn = document.getElementById('showSolutionBtn');
+  var readoutText = document.getElementById('readoutText');
+  var readoutSolution = document.getElementById('readoutSolution');
+
+  function matOn() { return matEl.checked; }
+
+  /** Sums a list of piece types: { terms: [x², x, 1], counted, pos, neg, onlyCounters }. */
+  function sumTypes(types) {
+    var t = [0, 0, 0], counted = 0, pos = 0, neg = 0, other = 0;
+    types.forEach(function (type) {
+      var v = VALUE[type];
+      if (!v) return;
+      counted++;
+      t[0] += v[0]; t[1] += v[1]; t[2] += v[2];
+      if (type === 'ctr-pos') pos++; else if (type === 'ctr-neg') neg++; else other++;
+    });
+    return { terms: t, counted: counted, pos: pos, neg: neg, onlyCounters: counted > 0 && other === 0 };
+  }
+  /** a x² + b x + c in the board's own wording: "2x − 3", "−x", "0". */
+  function exprText(t) {
+    var out = '';
+    [[t[0], 'x²'], [t[1], 'x'], [t[2], '']].forEach(function (p) {
+      var n = p[0];
+      if (!n) return;
+      var abs = Math.abs(n), body = p[1] ? (abs === 1 ? '' : abs) + p[1] : String(abs);
+      if (!out) out = (n < 0 ? MINUS : '') + body;
+      else out += (n < 0 ? ' ' + MINUS + ' ' : ' + ') + body;
+    });
+    return out || '0';
+  }
+  function signed(n) { return n > 0 ? '+' + n : n < 0 ? MINUS + Math.abs(n) : '0'; }
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var r = a % b; a = b; b = r; } return a; }
+  /** x for left = right when that is a x + b = c with a ≠ 0, as "x = 2" or "x = −3/2"; else null. */
+  function solveText(left, right) {
+    var sq = left[0] - right[0], a = left[1] - right[1], c = right[2] - left[2];
+    if (sq !== 0 || a === 0) return null;
+    if (a < 0) { a = -a; c = -c; }
+    var g = gcd(c, a) || 1, num = c / g, den = a / g;
+    return 'x = ' + (num < 0 ? MINUS : '') + Math.abs(num) + (den === 1 ? '' : '/' + den);
+  }
+
+  /** Every piece on the board as { type, side }, side by its centre against the middle. */
+  function boardPieces() {
+    var mid = board.clientWidth / 2;
+    return Array.prototype.map.call(board.querySelectorAll('.piece'), function (p) {
+      var centre = (parseFloat(p.style.left) || 0) + p.offsetWidth / 2;
+      return { type: p.getAttribute('data-piece-type'), side: centre < mid ? 'left' : 'right' };
+    });
+  }
+  function readoutModel() {
+    var list = boardPieces();
+    if (!list.length) return { text: 'Nothing on the board.', solution: null };
+    var types = function (side) { return list.filter(function (p) { return !side || p.side === side; }).map(function (p) { return p.type; }); };
+    if (matOn()) {
+      var l = sumTypes(types('left')).terms, r = sumTypes(types('right')).terms;
+      return { text: exprText(l) + ' = ' + exprText(r), solution: solveText(l, r) || 'No single-variable solution here.' };
+    }
+    var all = sumTypes(types());
+    if (!all.counted) return { text: 'Nothing to add up: the readout counts algebra tiles, integer counters and base-ten blocks.', solution: null };
+    if (all.onlyCounters) return { text: 'Counters: +' + all.pos + ' and ' + MINUS + all.neg + ', net ' + signed(all.pos - all.neg), solution: null };
+    return { text: exprText(all.terms), solution: null };
+  }
+  function updateReadout() {
+    var m = readoutModel();
+    if (readoutText.textContent !== m.text) readoutText.textContent = m.text;
+    readoutSolution.hidden = true;
+    readoutSolution.textContent = '';
+    solveBtn.hidden = !matOn();
+  }
+  solveBtn.addEventListener('click', function () {
+    var m = readoutModel();
+    readoutSolution.textContent = m.solution || '';
+    readoutSolution.hidden = !m.solution;
+  });
+
+  function applyMatUi() { board.classList.toggle('mat', matOn()); }
+  matEl.addEventListener('change', function () { applyMatUi(); touch(); });
+
+  /* The mat's line is the board's middle, and the board is wider on stage
+     (and after a window resize). A piece on the right keeps its distance from
+     the line rather than its distance from the left edge, so going fullscreen
+     does not move a piece across the "=" and change the equation. */
+  var lastBoardW = 0;
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () {
+      var w = board.clientWidth;
+      if (!w) return;   // the pane is hidden: nothing to measure
+      if (lastBoardW && w !== lastBoardW && matOn()) {
+        var oldMid = lastBoardW / 2, shift = (w - lastBoardW) / 2;
+        Array.prototype.forEach.call(board.querySelectorAll('.piece'), function (el) {
+          var left = parseFloat(el.style.left) || 0;
+          if (left + el.offsetWidth / 2 >= oldMid) el.style.left = Math.max(0, Math.round(left + shift)) + 'px';
+        });
+        touch();
+      }
+      lastBoardW = w;
+    }).observe(board);
+  }
 
   /* ---------- number line ---------- */
   var nlLine = document.getElementById('nlLine');
@@ -626,7 +788,9 @@
       };
     });
     var r = nlRange();
-    return { pieces: pieces, line: { min: r.min, max: r.max, markers: markers.slice() } };
+    var out = { pieces: pieces, line: { min: r.min, max: r.max, markers: markers.slice() } };
+    if (matOn()) out.mat = true;   // only when on, so a board saved before M13 reads the same
+    return out;
   }
 
   function applyState(st) {
@@ -646,11 +810,14 @@
       if (typeof line.min === 'number') nlMin.value = line.min;
       if (typeof line.max === 'number') nlMax.value = line.max;
       markers = Array.isArray(line.markers) ? line.markers.filter(function (v) { return typeof v === 'number'; }) : [];
+      matEl.checked = st.mat === true;
+      applyMatUi();
       buildTicks();
       renderMarkers();
     } finally {
       restoring = false;
     }
+    updateReadout();
   }
 
   function setStatus(msg) { els.status.textContent = msg || ''; }
@@ -658,6 +825,7 @@
   /** Autosave hook — called from every mutation of the board or the line. */
   function touch() {
     if (restoring) return;
+    updateReadout();
     try { localStorage.setItem(WORKING_KEY, JSON.stringify({ v: 1, name: currentName, state: serializeState() })); } catch (e) { /* quota — the board still works, it just won't survive a reload */ }
     if (currentName) {
       setStatus(isDirty() ? 'Unsaved changes to "' + currentName + '"' : 'Showing "' + currentName + '"');
@@ -814,6 +982,7 @@
     var line = st.line && typeof st.line === 'object' ? st.line : {};
     var lo = Math.round(Number(line.min)), hi = Math.round(Number(line.max));
     if (isFinite(lo) && isFinite(hi) && lo >= -1000 && hi <= 1000 && hi > lo) { out.line.min = lo; out.line.max = hi; }
+    if (st.mat === true) out.mat = true;
     (Array.isArray(line.markers) ? line.markers : []).forEach(function (v) {
       if (typeof v === 'number' && isFinite(v) && out.line.markers.length < MAX_MARKERS) out.line.markers.push(Math.round(v)); else dropped++;
     });
@@ -897,15 +1066,44 @@
     ctx.textBaseline = 'middle';
     ctx.fillText(el.textContent, r.left - rect.left + r.width / 2, r.top - rect.top + r.height / 2);
   }
+  /** An integer counter: its filled disc, its outline and its sign. */
+  function drawDisc(ctx, rect, el) {
+    var r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+    ctx.beginPath();
+    ctx.arc(r.left - rect.left + r.width / 2, r.top - rect.top + r.height / 2, r.width / 2 - .5, 0, Math.PI * 2);
+    ctx.fillStyle = cs.backgroundColor;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0, 0, 0, .35)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    drawLabel(ctx, rect, el);
+  }
+  /** The mat's line and "=", drawn first so the pieces lie over them as on screen. */
+  function drawMat(ctx, w, h) {
+    ctx.fillStyle = '#8c897f';
+    ctx.fillRect(w / 2 - 1, 0, 3, h);
+    ctx.font = '700 80px Georgia, "Times New Roman", serif';
+    var eqW = ctx.measureText('=').width + 32;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(w / 2 - eqW / 2, h / 2 - 40, eqW, 80);
+    ctx.fillStyle = '#6b6a63';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('=', w / 2, h / 2);
+  }
+  var READOUT_STRIP = 48;
   function snapshotEl(containerEl, previewLabel) {
     var rect = containerEl.getBoundingClientRect();
+    var withMat = containerEl === board && matOn();
+    var strip = withMat ? READOUT_STRIP : 0;   // the readout, written under the board
     var canvas = document.createElement('canvas');
-    canvas.width = Math.round(rect.width * SNAP_SCALE); canvas.height = Math.round(rect.height * SNAP_SCALE);
+    canvas.width = Math.round(rect.width * SNAP_SCALE); canvas.height = Math.round((rect.height + strip) * SNAP_SCALE);
     canvas.style.width = rect.width + 'px';
     var ctx = canvas.getContext('2d');
     ctx.scale(SNAP_SCALE, SNAP_SCALE);
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, rect.width, rect.height);
+    ctx.fillRect(0, 0, rect.width, rect.height + strip);
+    if (withMat) drawMat(ctx, rect.width, rect.height);
     Array.prototype.forEach.call(containerEl.children, function (child) {
       if (child.classList.contains('piece')) {
         Array.prototype.forEach.call(child.querySelectorAll('[data-cell]'), function (el) {
@@ -913,6 +1111,7 @@
           var text = el.classList.contains('algebra-tile') ? el : el.querySelector('.lbl');
           if (text && text.textContent) drawLabel(ctx, rect, text);
         });
+        Array.prototype.forEach.call(child.querySelectorAll('[data-disc]'), function (el) { drawDisc(ctx, rect, el); });
       } else if (child.classList.contains('nl-marker')) {
         var mRect = child.getBoundingClientRect();
         var mx = mRect.left - rect.left, my = mRect.top - rect.top;
@@ -928,6 +1127,13 @@
     });
     ctx.strokeStyle = '#999';
     ctx.strokeRect(0, 0, rect.width, rect.height);
+    if (withMat) {
+      ctx.fillStyle = '#1f2430';  // --ink-light: the board is a light sheet in both themes
+      ctx.font = '600 24px Georgia, "Times New Roman", serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(readoutText.textContent, 12, rect.height + strip / 2);
+    }
     var preview = document.getElementById('snapshotPreview');
     preview.innerHTML = '<p style="font-size:.85rem;color:var(--muted);margin:0 0 .4rem;">' + previewLabel + ' &mdash; right-click to save, or use the download link below.</p>';
     preview.appendChild(canvas);
@@ -980,6 +1186,7 @@
   buildTicks();
   renderMarkers();
   restoreWorking();
+  updateReadout();
   refreshSelect();
 })();
 </script>

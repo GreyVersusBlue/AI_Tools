@@ -9445,10 +9445,16 @@ work, and don't promote one without Devon saying so.
   single-timer view is the default and is pinned to the v276 page by a golden.
   Not done: the mirror, the ambient strip and the phone remote still show and
   drive the single timer only; there is no share link on this page; board timers
-  stop at zero (no overtime) and have no sounds of their own.
-- **Sound design that survives a school laptop.** Ship several vendored
-  alert sounds (not just three tones), allow a locally-chosen audio file, and
-  fall back to Web Audio synthesis when a file won't play.
+  have no sound of their own (they ring the Alert Sound card's). Since G14 (v670,
+  AI-140) a board timer counts up past zero as "+M:SS" on its state line when the
+  Display card's overtime is on (in memory only, not across a reload).
+- **Done (AI-140, G14, v670) — Sound design that survives a school laptop.** Eight
+  synthesized tones (gong, marimba, ding, harp and alarm added to chime, bell and
+  buzzer; oscillators only, no audio files shipped) and "My own sound file…": a
+  file of up to 1 MB and 20 s kept in `gvb-media` (namespace `ct-sounds`, id
+  `alert`), with only its name and size in `ct_prefs`; a stored file that cannot
+  be read or decoded plays the chime and says so. Not done: a sound per board
+  timer (the spec's optional step 5).
 - **Reconnecting mirror (a platform edit; waits on Path 8 P1's remote kit).** `webrtc-pair.js` pairing currently has to be
   redone if the connection drops. Persist the pairing and auto-reoffer, and
   let the paired device act as a *remote* (start/pause/next-segment from a
@@ -9505,10 +9511,14 @@ link and have the whole period paced for them.
   near the door", "needs a partner who can read the board", vision/hearing
   seating, height ordering, and a scored auto-assign that satisfies as many
   soft constraints as possible and *explains* which ones it had to break.
-- **Real room geometry.** Doors, windows, the teacher desk, lab benches,
+- **Done (Path 14 P4) — Real room geometry.** (Doors, windows, the teacher desk, benches, a projector and
+  obstacles are room marks in `Tools/seating-chart/seating-room.mjs`; the text below is the original request.)
+  Doors, windows, the teacher desk, lab benches,
   a projector wall, immovable obstacles — enough that the printed chart is a
-  map of the room rather than a grid of boxes. The Schedule Visualizer already
-  has a full tile-based floor editor; some of that machinery is reusable (P7).
+  map of the room rather than a grid of boxes.
+- **Done (AI-141, v666) — Rotate seats that keeps the rules.** One toolbar button after Auto-assign records today's
+  chart as "Before rotation" (once a day) and reseats everyone with no-repeat-seat and new-neighbours turned up for that
+  call only; pinned seats and Must rules hold. Left (optional, not built): a "move everyone one seat along" mode.
 - **Done (2026-08-10) — Sub-friendly export** — chart plus notes plus "these
   students should not / should sit together" as a single printable page.
   Currently one section at a time (see Status for why); not yet wired into
@@ -10775,10 +10785,10 @@ the bell.
   half of the row is the student-device feature below, out of scope.
   *(The new Paper Triage tab reads `np_rosters` for its own picker; the
   handout tab itself is untouched.)*
-- **Skipped — deferred, Round 4.** **Tag prompts by subject and by purpose** (recall, reflection, prediction,
-  self-assessment) so the bank is browsable rather than only shuffleable.
-- **Skipped — deferred, Round 4.** **Pin / favourite prompts** and a "don't show me this one again" control.
-- **Skipped — deferred, Round 4.** **Import a prompt list** from a paste (P13) instead of adding one at a time.
+- **Done (AI-142, v669) —** **Tag prompts by subject and by purpose**, **favourite prompts**, and **import a prompt list
+  from a paste**: purpose chips and a star on each My Prompt, Purpose and Favourites-only filters, a paste box with
+  `#purpose` suffixes, and yesterday's reteach count on the Prompt & Display tab (`HISTORY.md`, AI-142). Not built: a
+  "don't show me this one again" control.
 
 #### Major Features
 
@@ -10974,7 +10984,10 @@ work, and don't promote one without Devon saying so.
   exponents (base and exponent from the two ranges, squares / cubes / powers of ten
   presets, zero and first powers by an option, no answer above 1,000,000) and
   one-step equations (x + a, x − a, ax, x ÷ a; whole-number answers, options for
-  negatives and for fraction answers in ax = b) followed. Originally worded as:
+  negatives and for fraction answers in ax = b) followed. Seven more (2026-12-04,
+  v676, improvement list M03): two-step equations, distributive property,
+  evaluating expressions, integer division, scientific notation, unit rate and
+  proportions, square roots, with no options of their own yet. Originally worded as:
   this backlog lists a fraction–decimal–percent drill as a separate tool; it
   belongs here.
 
@@ -11253,9 +11266,11 @@ browser.
   quarter beside a long clue) with its shape kept. Nothing in `_shared/` changed; the rules are page-local under
   `body.projector` in `@media screen`. Suite `smoke-projector.mjs` (`test:projector-view`, port 8526). **Not
   done / not known:** nobody looked at it on a real projector (two 1920x1080 captures were looked at on huginn);
-  a 300-character clue with six teams on every-team marking runs about 130 px past a 720p screen and the overlay
-  scrolls instead of clipping; a category word longer than a column breaks mid-word; the page's own chrome (title,
-  tabs, toolbar) is not restyled, the board is scrolled to when the view is turned on.
+  since AI-143 (v675) a clue that still runs past the screen is fitted (`fitOverlay()`, an unstored `--pj-fit`
+  from 1 to .55; the 300-character clue with six teams marking it fits 720p at .85) and the overlay scrolls only
+  past .55; a category word longer than a column still breaks where it runs out of room (`hyphens: auto` adds
+  a hyphen only where the browser has a dictionary, which Chromium on Linux does not); the page's own chrome
+  (title, tabs, toolbar) is not restyled, the board is scrolled to when the view is turned on.
 
 #### Major Features
 
@@ -11275,11 +11290,11 @@ browser.
   answer on a whiteboard and the teacher taps which teams got it — awarding
   points to all of them at once. Keeps the quiet teams playing, and it's a
   scoring-UI change rather than a device problem.
-- **Teacher-side buzz order.** A simple on-screen row of team buttons the
-  teacher taps in the order hands went up, so ties and disputes have an
-  answer without any student hardware.
-- **Difficulty-aware point values**, and a mode where a wrong answer passes
-  the question to the next team.
+- **Done (Path 12 P3, quiz-bowl) — Teacher-side buzz order.** Quiz-bowl's toss-up takes the buzzes in the
+  order the teacher presses them.
+- **Done (AI-143, v675) — Difficulty-aware point values, and a wrong answer passing to the next team.** Pulling
+  from the bank gives a question with a difficulty and no points 100 / 200 / 300 (three numbers by the pull button,
+  a box to untick); "Missed clues pass to the next team" (`passOn`) adds a Wrong: pass button to one-team play.
 
 #### Moonshot / North Star
 
@@ -12149,22 +12164,24 @@ work, and don't promote one without Devon saying so.
 #### Quick Wins
 
 - **Done (v505).** **Real math rendering.** Built as a local subset renderer
-  (`Tools/formula-sheet-builder/fsb-math.js`, no library, no network): `\frac{a}{b}`, `\sqrt{x}`,
+  (`fsb-math.js` then; since v681, AI-153, it is `_shared/math-notation.js` (`MathNotation`, with
+  `frac()` and `mixed()` for numbers) and `_shared/math-notation.css`, so any tool can draw it;
+  no library, no network): `\frac{a}{b}`, `\sqrt{x}`,
   `\sqrt[n]{x}`, `^` and `_`, and Greek letters; plain text prints as typed. A vendored KaTeX
   stays unneeded for middle school sheets. Left: matrices, sums/integrals and an on-screen
   button palette for the notation.
 
 #### Major Features
 
-- **Skipped — deferred.** **Printed scaffolding variants of the same sheet** (teacher-generated, given
-  out on paper — not a student-operated feature). A blank version where the
-  student fills in the formulas, a partially-blank version, and a full
-  version — generated from one source. This is the standard scaffolding
-  progression and it's three print modes over the same data. *(Not attempted
-  this round.)*
-- **Skipped — deferred.** **Allowed-on-the-test sheet.** Mark which formulas are permitted on an
-  assessment and print exactly that subset with a header saying so — the most
-  common real reason this sheet gets made. *(Not attempted this round.)*
+- **Done (v677, AI-148, M02).** **Printed scaffolding variants of the same sheet.** A "Sheet style"
+  control prints Full, Part-blank (each formula's left side given, a ruled line for the rest) or
+  Blank (name and note, a line for the formula), with "Print the filled-in sheet on the next page";
+  `fsb-scaffold.js` holds the splitter. Every shipped math formula also carries a worked plug-in
+  example now (75, recomputed by `templates.test.mjs`). Full prints byte for byte as before
+  (`npm run test:formula-sheet-scaffold`).
+- **Done (already shipped before AI-148).** **Allowed-on-the-test sheet.** Tick the permitted
+  formulas and print that subset with an "Approved for …" line (`npm run test:formula-sheet`).
+  This line said "deferred" after it had shipped; corrected 2026-12-04.
 - **Partially done.** **A shipped library worth having.** Middle and high school math, physics,
   chemistry, plus unit conversions and geometry area/volume. The
   this backlog entry for a Unit Conversion Chart Builder is really a
@@ -12225,14 +12242,13 @@ work, and don't promote one without Devon saying so.
 
 #### Major Features
 
-- **Skipped — deferred.** **Award tracking across the year.** Who has received what, so the same three
-  students don't get everything and so "perfect attendance, Q1–Q4" is
-  computable rather than remembered. Pairs naturally with
-  `008-behavior-points-tracker.html` and `033-ssr-log-tracker.html`, both of which
-  already know who has earned something (P7).
-- **Skipped — deferred.** **Data-driven batch generation.** Pull from another tool: everyone above a
-  reading-goal threshold, everyone with a positive behavior trend, everyone
-  who finished the novel study — and generate that certificate set in one pass.
+- **Shipped (v671, G22, `HISTORY.md` AI-144).** **Award tracking across the year.** "Record these awards"
+  files each certificate in `gvb-certificate-maker:awards` (student data, deleted at the rollover) and the
+  "Awards this year" card counts them per student, with "Who has no award yet" against a saved roster and a
+  CSV. Left: "perfect attendance, Q1–Q4" as a computed award (there is no attendance source to read).
+- **Shipped in part (v671, G22).** **Data-driven batch generation.** "Fill from a threshold" fills the batch
+  box from 008's points or 033's minutes over a date range. Left: a positive behavior *trend*, and
+  "finished the novel study" (no tool records it yet).
 - **Partly done (v506).** **A real template system.** The five designs are data
   (`Tools/certificate-award-maker/cam-templates.js`: font key, ink, paper, title look and
   size, kicker colour, an optional suggested seal) and a teacher can make up to twelve of
@@ -12385,6 +12401,10 @@ thing forward to next year's dates in two clicks.
 
 #### Quick Wins
 
+- **Found 2026-12-04 (AI-145), not fixed — the first day out is the UTC date.** `el('planDate').valueAsDate = new Date()`
+  fills the date box with the UTC date, so from 7 pm Eastern (8 pm in summer) the plan opens on tomorrow, and on a
+  Friday evening on Monday. Use the local date (`todayISO()`, already in the file). A teacher planning tonight for
+  tomorrow may like the current behaviour by accident; decide and say so in HISTORY.
 - **Partly done — 2026-11-01 (AI-31, v545, rank 144). Seating chart and roster references by name.** A standing
   option "Name the classes whose seating chart and roster the Sub Binder prints" adds one line to Important Notes
   (plain text and Word), built from the Packet Builder's own seating and class-rosters providers (class names only; no
@@ -14472,6 +14492,11 @@ instead of quietly going stale.
   chart only (its name and order too) and asks before it replaces the open
   chart or, on Cancel, offers to add it as a new save. The link itself was
   already there from #239 (Path 6 P3). Suite `test:unit-chart-saves`.
+- **Shipped (v679, AI-152, improvement list M15):** the Metric staircase and the
+  dimensional-analysis worked example as two drawn unit sets, and Print practice
+  sheet (5-20 problems from the chart's exact lines, a reprintable sheet number,
+  the key on page 2). Not built: ≈ lines in practice, and a print-kit preview.
+  Suites `test:unit-chart-practice`, `test:unit-chart-practice-smoke`.
 - **Open a chart from a downloaded .json.** The share sheet's Download file row
   writes one, and `Share.receiveFile()` reads one back; this page has no
   "Open a chart file" button wired to it yet (015 and 039 are the examples).
@@ -14611,9 +14636,12 @@ every year the same unit comes around.
   ten-rod; algebra tiles cancel in +1/-1 pairs). A "snap into place" or
   "combine" interaction, even a simple one, would make this feel like an
   actual manipulatives board rather than a bag of draggable shapes.
-- **A labeled equation/expression readout** that updates live from what's
-  on the board (e.g. "+2x + 3" from the current algebra tiles) — turns the
-  board into a live worked-example generator, not just a visual aid.
+- **Done 2026-12-04 (AI-151, v680, improvement list M13). A labeled equation/expression readout**: the line under
+  the board (`#readout`) says what is on it ("2x − 3", "Counters: +5 and −3, net +2"), from algebra tiles, the new
+  **Integer Counters** (yellow +1 and red −1 CSS discs carrying their sign) and base-ten blocks; the **Equation mat**
+  box draws a line and "=" down the middle and reads "left = right", with a teacher's Show solution ("x = 2") for
+  a x + b = c. The mat is `mat: true` in a board only while on. Nothing cancels or pairs (151-1). The small Chance
+  pane of M13 was left to M17 Probability Lab (the ranked list's default). `smoke-readout.mjs`.
 - **A proper zero-pair/cancel animation** for algebra tiles (drag a +1 onto
   a -1 and both disappear) — the standard way algebra tiles demonstrate
   simplification, and currently unsupported (they just sit next to each
@@ -14632,8 +14660,8 @@ instead of just displaying icons that represent it.
 
 - ~~A preview picture per saved board?~~ Closed (Devon, 2026-11-03, 080-2): no preview, as built.
 - ~~Is snap/cancel worth its complexity?~~ Closed (Devon, 2026-11-03, 151-1): not worth it;
-  the simpler Snap to grid and Align pieces stay, and combining and pattern
-  blocks are not built.
+  the simpler Snap to grid and Align pieces stay, and combining is not built. (Pattern blocks
+  are built: the Pattern Blocks family, six atlas pieces.)
 
 #### Platform themes that matter here
 
@@ -14653,13 +14681,23 @@ instead of just displaying icons that represent it.
 - **A per-problem operation label** (small badge showing "multiplication",
   etc.) in the worksheet view, useful when operations are mixed on one
   sheet.
+- **"rem-last-group" calls a too-big group small** (found by the M06 content
+  check, 2026-12-04): the leftover plus `c` is often larger than a full group
+  ("17 in the last small group" with groups of 11). Keep `r + c` under `b`, or
+  reword to "one more pile". Either changes the sheet an old two-step seed
+  makes, so it needs a note in HISTORY and the two-step suites' expectations
+  re-read; left alone in M06 for that reason.
 
 #### Major Features
 
 - *(Shipped, v274: Problem type — One-step, Two-step or Mixed — with fifteen
   chained-operation kinds for grades 6&ndash;8, `Tools/word-problem-warmup-generator/wp-twostep.js`.
-  What it does not do: grades 3&ndash;5 have no two-step problems, and a
-  teacher cannot choose which kinds a sheet draws from.)*
+  What it does not do: grades 3&ndash;5 have no two-step problems.)*
+- *(Shipped, v678, improvement list M06 steps 1-3: "Show the equation before the
+  answer" (Reveal steps equation, answer, hide; the key puts the equation in front
+  of the working) and a "Two-step kinds" box of fifteen ticks, saved and shared
+  only when not all. Both off by default, so every old sheet, key and link is
+  unchanged. M06's step 4, the teacher's own sentences, is the row below.)*
 - **Fractions/decimals/percents templates**, sharing the operand-generation
   approach this backlog separately lists for a
   fraction-decimal-percent drill generator — this tool's template structure
@@ -14668,6 +14706,9 @@ instead of just displaying icons that represent it.
   with `{a}`/`{b}`/`{name}`/`{item}` placeholders, so class-specific context
   (a current novel's characters, a science unit's vocabulary) can replace
   the generic name/item lists.
+  Improvement list M06 step 4 has the spec (a card of up to 30 sentences
+  per operation, a new `wpwg_templates_v1` key with its registry row, the
+  sentences in the share link and escaped on arrival); not built.
 - **On-screen student answer input** with instant right/wrong feedback via
   a share link (this toolkit's P3 pattern), instead of only projector
   display or paper.
@@ -14698,6 +14739,17 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 - **P15 (first run)** — settings persistence removes the "reset every visit"
   friction on a tool meant for daily warm-up use.
 - **P3 (share links)** — an on-screen answer-input mode, later.
+
+### 107 — Daily Agenda
+
+*`Tools/107-daily-agenda.html`, support in `Tools/daily-agenda-slide/`. Shipped 2026-12-04 (AI-145, improvement
+list G28, v673): see HISTORY.*
+
+- **Needs Devon — send the agenda to Classroom Timer.** A button writing the day's items and minutes into 004's
+  `ct_prefs.agenda.segments` would make the timer run the lesson. It is a write into another tool's key, which the
+  G28 spec left out on purpose; not built.
+- **Not built — a share link or file for a day.** A department sharing one week's agendas is the case; nothing asks
+  for it yet.
 
 
 ## Deferred notes moved from index.html (AI-75)

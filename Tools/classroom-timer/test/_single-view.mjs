@@ -13,6 +13,10 @@
 const URL_PAGE = (base) => base + '/Tools/004-Classroom%20Timer.html';
 const T0 = new Date('2026-03-02T15:00:00Z').getTime();
 
+// The option values G14 added to the Sound menu; its other new controls carry
+// a `data-g14` attribute.
+export const G14_ADDED = ['gong', 'marimba', 'ding', 'harp', 'alarm', 'file'];
+
 export const OLD_SAVE = JSON.stringify({
   v: 1, activeTab: 'transition',
   countdown: { minutes: 12, seconds: 30, untilEnabled: false, untilTime: '' },
@@ -31,7 +35,7 @@ export async function capture(browser, base) {
     await page.clock.install({ time: T0 }); await page.clock.pauseAt(T0 + 1000);
     await page.goto(URL_PAGE(base), { waitUntil: 'load' });
     await page.waitForSelector('#timeDisplay');
-    out.dom = await page.evaluate(async () => {
+    out.dom = await page.evaluate(async (G14_ADDED) => {
       const h = async (s) => {
         const b = new TextEncoder().encode(s);
         const d = await crypto.subtle.digest('SHA-256', b);
@@ -45,12 +49,25 @@ export async function capture(browser, base) {
         displayCard: document.getElementById('amberPct').closest('section.card'),
         strip: document.getElementById('ambientStrip'),
       };
+      // G14 added sounds to the Alert Sound card on purpose (five tones and
+      // "My own sound file…" with its controls). The card is held to the v276
+      // golden with exactly those additions taken out of a copy, so everything
+      // that was in it is still compared byte for byte.
+      const card = parts.soundCard.cloneNode(true);
+      const cut = (n) => {
+        const p = n.previousSibling;
+        if (p && p.nodeType === 3 && !p.textContent.trim()) p.remove();
+        n.remove();
+      };
+      card.querySelectorAll(G14_ADDED.map((v) => `option[value="${v}"]`).join(',')).forEach(cut);
+      card.querySelectorAll('[data-g14]').forEach(cut);
+      parts.soundCard = card;
       const r = {};
       for (const k of Object.keys(parts)) r[k] = await h(parts[k].outerHTML);
       r.display = document.getElementById('timeDisplay').textContent;
       r.prefsWritten = localStorage.getItem('ct_prefs');
       return r;
-    });
+    }, G14_ADDED);
     await ctx.close();
   }
   // 2. the bytes it writes after a fixed sequence on a frozen clock

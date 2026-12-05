@@ -505,7 +505,7 @@ for (const bad of [null, 'pick', [], { cmd: 5 }, { cmd: 'eval' }, { cmd: '__prot
 
 // ── P12: another site tool in a frame ────────────────────────────────
 {
-  eq(C.FRAME_TOOLS.map((t) => t.id), ['024', '055', '066', '067', '080', '081', '094', '095', '097', '098', '099', '100', '101', '102', '103', '104', '105'], 'seventeen tools can be framed (G11), in id order');
+  eq(C.FRAME_TOOLS.map((t) => t.id), ['024', '055', '066', '067', '080', '081', '094', '095', '097', '098', '099', '100', '101', '102', '103', '104', '105', '107'], 'eighteen tools can be framed (G11, and 107 since G28), in id order');
   C.FRAME_TOOLS.forEach((t) => ok(/^\d{3}-[\w-]+\.html$/.test(t.file) && !/[/:\\]/.test(t.file), `${t.id}'s file is a bare file name in Tools/ (${t.file})`));
   eq(C.frameTool('024').file, '024-number-talks-board.html', 'a known id gives its file');
   eq(C.frameTool('https://evil.example/'), null, 'a URL is not an id');
@@ -621,6 +621,47 @@ for (const bad of [null, 'pick', [], { cmd: 5 }, { cmd: 'eval' }, { cmd: '__prot
   C.countSchoolDays('2026-01-01', '2027-02-05', () => { calls++; return true; });
   eq(calls, 400, 'the loop looks at no more than 400 days');
   eq(C.countSchoolDays('2026-03-10', '2026-03-20', 'not a function'), null, 'no rule, no count');
+}
+
+/* ── groups sent from 002 (G12) ─────────────────────────────────────── */
+{
+  const G = [{ label: 'Red', members: ['Ada Quill', '  ', 'Bram Sorrel'] }, { label: '', members: ['Cleo Varga'] }, { label: 'Empty', members: [] }];
+  const r = C.fromGroups({ v: 1, name: 'Period 3', groups: G });
+  ok(!r.error && r.screen, 'fromGroups: a good payload makes a screen');
+  eq(r.screen.name, 'Period 3 (groups)', 'fromGroups: the screen is "<name> (groups)"');
+  eq(r.screen.widgets.map(w => w.type), ['groups', 'score'], 'fromGroups: a group display and a scoreboard');
+  eq(r.screen.widgets[0].data.fixed, [{ label: 'Red', members: ['Ada Quill', 'Bram Sorrel'] }, { label: '', members: ['Cleo Varga'] }],
+    'fromGroups: exactly the groups, a blank name and an empty group dropped');
+  eq(r.screen.widgets[1].data.teams, [{ name: 'Red', score: 0 }, { name: 'Group 2', score: 0 }], 'fromGroups: one team per group, a blank label as "Group N"');
+  eq(r.notes, [], 'fromGroups: no note under 8 groups');
+  eq(C.normalizeWidget(JSON.parse(JSON.stringify(r.screen.widgets[0]))), r.screen.widgets[0], 'fromGroups: the group display survives a save and load');
+
+  const nine = Array.from({ length: 9 }, (_, i) => ({ label: 'T' + (i + 1), members: ['P' + i] }));
+  const r9 = C.fromGroups({ v: 1, name: 'Big', groups: nine });
+  eq(r9.screen.widgets[0].data.fixed.length, 9, 'fromGroups: nine groups all shown');
+  eq(r9.screen.widgets[1].data.teams.map(t => t.name), nine.slice(0, 8).map(g => g.label), 'fromGroups: the scoreboard takes the first 8');
+  eq(r9.notes, ['Showing 8 of 9 groups on the scoreboard.'], 'fromGroups: and says so');
+
+  ok(C.fromGroups({ v: 1, groups: Array.from({ length: C.MAX_FIXED + 1 }, () => ({ label: 'x', members: ['a'] })) }).error, 'fromGroups: more than MAX_FIXED groups is refused whole');
+  ok(C.fromGroups({ v: 1, groups: [{ label: 'x', members: Array.from({ length: C.MAX_FIXED_MEMBERS + 1 }, (_, i) => 'N' + i) }] }).error, 'fromGroups: a group over MAX_FIXED_MEMBERS is refused whole');
+  ok(C.fromGroups({ v: 1, groups: Array.from({ length: C.MAX_FIXED }, () => ({ label: 'x', members: Array(C.MAX_FIXED_MEMBERS).fill('a') })) }).screen, 'fromGroups: exactly at both limits is fine');
+  for (const bad of [null, 42, 'groups', [], { v: 2, groups: [] }, { v: 1 }, { v: 1, groups: 'x' }, { v: 1, groups: [] }, { v: 1, groups: [{ label: 'a', members: [] }] }, { v: 1, groups: [{ label: 'a', members: [7, null] }] }]) {
+    ok(C.fromGroups(bad).error, 'fromGroups: refuses ' + JSON.stringify(bad));
+  }
+  const long = C.fromGroups({ v: 1, name: 'N'.repeat(300), groups: [{ label: 'L'.repeat(100), members: ['M'.repeat(100)] }] });
+  ok(long.screen.name.length <= 60 - 3 && /\(groups\)$/.test(long.screen.name), 'fromGroups: a long name is clipped, leaving room for " 2"');
+  eq(long.screen.widgets[0].data.fixed[0].label.length, C.MAX_FIXED_LABEL, 'fromGroups: a label is clipped to MAX_FIXED_LABEL');
+  eq(long.screen.widgets[0].data.fixed[0].members[0].length, C.MAX_NAME, 'fromGroups: a name is clipped to MAX_NAME');
+  eq(long.screen.widgets[1].data.teams[0].name.length, C.MAX_TEAM_NAME, 'fromGroups: a team name fits the scoreboard');
+  ok(C.fromGroups({ v: 1, groups: G }).screen.name === 'Groups (groups)', 'fromGroups: an untitled payload still names the screen');
+
+  eq(C.normalizeWidget({ id: 'w1', type: 'groups', x: 0, y: 0, w: 0.4, h: 0.4, data: { roster: 'P3', by: 'size', n: 4 } }).data,
+    { roster: 'P3', by: 'size', n: 4 }, 'fixed: a group display never sent groups has no fixed field');
+  eq(C.normalizeWidget({ id: 'w1', type: 'groups', x: 0, y: 0, w: 0.4, h: 0.4, data: { fixed: [{ label: 'a', members: [' '] }, 'x'] } }).data.fixed, undefined,
+    'fixed: a fixed list with nobody in it is dropped');
+  const capped = C.normalizeWidget({ id: 'w1', type: 'groups', x: 0, y: 0, w: 0.4, h: 0.4, data: { fixed: Array.from({ length: 30 }, () => ({ label: 'x', members: Array(20).fill('a') })) } }).data.fixed;
+  eq([capped.length, capped[0].members.length], [C.MAX_FIXED, C.MAX_FIXED_MEMBERS], 'fixed: stored groups are capped at 20 of 12');
+  ok(!C.normalizeState({ screens: [r.screen] }).screens[0].widgets[1].data.fixed, 'fixed: the scoreboard carries no names');
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

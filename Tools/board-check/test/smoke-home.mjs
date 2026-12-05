@@ -8,7 +8,8 @@
 //    is in Review Game Board's pitch and in no tag, so it finds that row.
 // 4. A word that appears only in a joke (the aria-hidden .comment) finds nothing: "Sony" is in
 //    Review Game Board's joke, and "wheel" is in Name Picker's joke, so neither finds a row.
-// 5. "bingo" matches no tool, and the empty-state line shows.
+// 5. "zzyzx" matches no tool, and the empty-state line shows. (It was "bingo" until tool 109, Bingo,
+//    Word Search & Crossword Maker, arrived and rightly matched it; a made-up word cannot be taken.)
 // 6. The 087 synonyms are searchable: "spinner" finds Class Screen.
 // G01 (AI-106), "Recently used" (gvb-home-recent):
 // 7. Opening three tools from the page lists them newest first, and the list survives a reload.
@@ -72,13 +73,16 @@ try {
   check(!wheel.includes('name-picker'), `"wheel" (only in Name Picker's joke) does not show Name Picker (got ${JSON.stringify(wheel)})`);
 
   // 5
+  const none = await searchFor(page, 'zzyzx');
+  check(none.length === 0, `"zzyzx" shows no rows (got ${JSON.stringify(none)})`);
   const bingo = await searchFor(page, 'bingo');
-  check(bingo.length === 0, `"bingo" shows no rows (got ${JSON.stringify(bingo)})`);
+  check(bingo.includes('puzzle-maker'), `"bingo" shows 109 Puzzle Maker (got ${JSON.stringify(bingo)})`);
+  await searchFor(page, 'zzyzx');
   const emptyShown = await page.evaluate(() => {
     const e = document.getElementById('empty');
     return !!e && !e.hidden && getComputedStyle(e).display !== 'none';
   });
-  check(emptyShown, 'the empty-state line shows for "bingo"');
+  check(emptyShown, 'the empty-state line shows for "zzyzx"');
 
   // 6
   const spin = await searchFor(page, 'spinner');

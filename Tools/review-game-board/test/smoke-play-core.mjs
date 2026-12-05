@@ -56,6 +56,14 @@ eq(P.score(100, null), [], 'no marks, no scores');
 
 eq([P.nextMark('n'), P.nextMark('r'), P.nextMark('w')], ['r', 'w', 'n'], 'a number key goes no answer, right, wrong and round again');
 eq(P.nextMark(undefined), 'r', 'and from nothing to right');
+
+/* passing a missed clue on, and points by difficulty (G20) */
+eq([P.nextTeam([false, false, false], 0), P.nextTeam([true, false, false], 2), P.nextTeam([true, true, false], 1)], [1, 1, 2], 'a missed clue passes to the next team that has not tried it, round the list');
+eq([P.nextTeam([true, true, true], 1), P.nextTeam([], 0), P.nextTeam([false], 0)], [-1, -1, 0], 'and to nobody once every team has tried; a lone team is its own next only while it has not tried');
+eq(P.nextTeam([false, true, false, true], 2), 0, 'a team that has tried is skipped');
+eq(P.DIFF_POINTS, { Easy: 100, Medium: 200, Hard: 300 }, 'difficulty points: 100, 200, 300');
+eq([P.difficultyPoints(0, 'Hard', P.DIFF_POINTS), P.difficultyPoints(undefined, 'Easy', P.DIFF_POINTS), P.difficultyPoints(0, 'Medium', { Easy: 50, Medium: 150, Hard: 250 })], [300, 100, 150], 'a question with a difficulty and no points takes its difficulty\'s number');
+eq([P.difficultyPoints(400, 'Hard', P.DIFF_POINTS), P.difficultyPoints(0, '', P.DIFF_POINTS), P.difficultyPoints(0, 'Hard', null)], [400, null, null], 'a teacher\'s own points win; no difficulty, or the box unticked, leaves the pull\'s own rule');
 eq([P.markWord('r'), P.markWord('w'), P.markWord('n'), P.markWord('?')], ['right', 'wrong', 'no answer', 'no answer'], 'the words for the marks');
 
 eq(P.summary('Deltas 100', 100, ['Otters', 'Herons', 'Finches', 'Wrens'], ['r', 'r', 'w', 'n']),
