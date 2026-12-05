@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v681';
+const CACHE_VERSION = 'v684';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -184,6 +184,7 @@ const SHELL_URLS = [
   "_shared/list-sentence.js",
   "_shared/math-notation.js",
   "_shared/math-notation.css",
+  "_shared/rng.js",
   "_shared/paste-table.js",
   "_shared/base.css",
   "_shared/gvb-save.js",
@@ -442,6 +443,8 @@ const PRECACHE_URLS = [
   "Tools/factor-trees-charts/fc-core.js",
   "Tools/098-pythagorean-explorer.html",
   "Tools/pythagorean-explorer/pt-core.js",
+  "Tools/110-slope-line-explorer.html",
+  "Tools/slope-line-explorer/sl-core.js",
   "Tools/100-percent-bar-grid.html",
   "Tools/percent-bar-grid/pbg-core.js",
   "Tools/103-punnett-square-lab.html",
@@ -516,13 +519,8 @@ const PRECACHE_URLS = [
   "Tools/080-virtual-manipulatives-board.html",
   "Tools/virtual-manipulatives-board/art/pieces.webp",
   "Tools/039-vocab-conjugation-drill.html",
-  "Tools/040-vocab-flashcard-generator.html",
-  "Tools/vocab-flashcard-generator/vfg-bank.js",
   "Tools/vocab-flashcard-generator/vfg-layout.js",
   "Tools/vocab-flashcard-generator/vfg-printables.js",
-  "Tools/vocab-flashcard-generator/vfg-study.js",
-  "Tools/vocab-flashcard-generator/vfg-pictures.js",
-  "Tools/vocab-flashcard-generator/vfg-store.js",
   "Tools/086-wiki-race.html",
   "Tools/081-word-problem-warmup-generator.html",
   "Tools/word-problem-warmup-generator/wp-twostep.js",
@@ -542,6 +540,7 @@ const PRECACHE_URLS = [
   "_shared/list-sentence.js",
   "_shared/math-notation.js",
   "_shared/math-notation.css",
+  "_shared/rng.js",
   "_shared/paste-table.js",
   "_shared/base.css",
   "_shared/gvb-save.js",
@@ -644,7 +643,9 @@ const PRECACHE_URLS = [
 // OPEN_ONCE file is in PRECACHE_URLS, none is missing from disk, every library
 // a page names is in its list, and no precached file is over 300,000 bytes.
 // Measured on 2026-11-21: the line is a tool's own files (page plus its own
-// folder) at 200,000 bytes, and a vendored library file at 300,000.
+// folder) at 200,000 bytes, and a vendored library file at 300,000. 040 (E04, v683)
+// is in by the page and the four files only it loads (past 200,000 bytes with the
+// two it shares); vfg-layout.js and vfg-printables.js stay precached, as 109 loads them.
 const OPEN_ONCE = {
   "Tools/001-hall-pass-log.html": [
     "_shared/vendor/xlsx/xlsx.full.min.js"
@@ -754,6 +755,13 @@ const OPEN_ONCE = {
   ],
   "Tools/038-data-chart-builder.html": [
     "_shared/vendor/xlsx/xlsx.full.min.js"
+  ],
+  "Tools/040-vocab-flashcard-generator.html": [
+    "Tools/040-vocab-flashcard-generator.html",
+    "Tools/vocab-flashcard-generator/vfg-bank.js",
+    "Tools/vocab-flashcard-generator/vfg-pictures.js",
+    "Tools/vocab-flashcard-generator/vfg-store.js",
+    "Tools/vocab-flashcard-generator/vfg-study.js"
   ],
   "Tools/046-blank-map-generator.html": [
     "Tools/046-blank-map-generator.html",

@@ -37,6 +37,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+/* mdg-generate.js and mdg-selfcheck.js read the seeded generator from _shared/rng.js (G04),
+   which the page loads first; this sets globalThis.Rng the same way. */
+import '../../../_shared/rng.js';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const MOD = process.env.MDG_DIR || path.join(dir, '..');

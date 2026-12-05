@@ -53,20 +53,8 @@
 
   /* ---------- shared tiny helpers ---------- */
 
-  /** Same mulberry32 as mdg-generate.js, kept as a local copy rather than a
-      cross-module dependency so this file stays a standalone, independently
-      testable unit — the same "pure, no DOM" contract as the other support
-      modules, just without reaching into a sibling script for eight lines. */
-  function makeRng(seed) {
-    if (seed == null) return Math.random;
-    var state = seed >>> 0;
-    return function () {
-      state |= 0; state = (state + 0x6D2B79F5) | 0;
-      var t = Math.imul(state ^ (state >>> 15), 1 | state);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
+  /* Same seeded generator as mdg-generate.js: _shared/rng.js, loaded before this file. */
+  var makeRng = Rng.make;
 
   function shuffleWithRng(arr, rng) {
     var out = arr.slice();
