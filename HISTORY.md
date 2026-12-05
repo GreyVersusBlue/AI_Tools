@@ -9,6 +9,22 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-186 G03 part 2 (selector line code): the home page's "By subject" / "I need to…" switch (improvement list row 85, 2026-12-05, `CACHE_VERSION` v711, no decision numbers)
+
+**Where things stood.** As AI-183 left it: `<section id="tasks" hidden>` rendered above `.table-head`, outside `#rows`, and read by nothing. Two things differed from the spec: the foot comment "localStorage: …" it asks to update does not exist in `index.html` (the page's keys are named in the script at `LS_CATS`, and the backup-reminder scan already skips every `gvb-home-` key), and the page's palette is its own `:root`, not ink-paper's, so the switch and cards use the page's tokens.
+
+**What it is.** A `role="group"` labelled Browse with two `aria-pressed` buttons, "By subject" and "I need to…", between the search row and the tag bar. The task view shows the seven cards (a grid, 18rem a card, one column on a phone) and hides `.listbar`, `.table-head` and `#rows`. The choice is `gvb-home-view` (`'subject'`, the default, or `'tasks'`), declared in the registry's `shared` row. `showView()` runs at the end of `applyFilters()`: any text in `#filter` or a picked tag shows the subject list without changing the stored choice, and clearing brings the cards back. Pressing "I need to…" while a search or a tag is on clears them. `index.html` is 222,642 bytes (219,019 before).
+
+**Calls made, each cheap to reverse.**
+- *Weekly Newsletter Builder joins Talk with families* (the verifier's suggestion; five links now). *Daily Agenda did not join Start class*: that card already has six, the most a card may hold.
+- *The pressed button is `--panel` on `--accent`*, as the pressed tag chips already are, so `test:brand` reads it the same way.
+
+**Second-model content check** (Opus; the one new line and the three labels): all OK, nothing changed.
+
+**Tests.** `npm run test:home` gains cases 16-20: the default is By subject with no stored view; I need to… shows seven cards and hides the bar, head and list, is stored and survives a reload; every task link's href, name and why are its row's in `index-rows.json` (38 links) and on the page; "jeopardy" in the filter shows only Review Game Board's row, clearing brings the cards back; a picked tag is cleared by I need to…; Enter and Space work; axe (serious and critical, and heading-order, link-name and button-name at any impact) is clean on the task view in both themes. Screenshots in `~/projects/AI_Tools-IMPROVEMENT-SHOTS/AI-186/` (light and dark at 1920 x 1080, 1280 x 720 and 375 x 812). Also run: `test:build-index`, `test:registry`, `test:theme`, `test:a11y -- --only index`, `test:brand`, and the guards (`check:index`, `check:registry`, `check:hidden-flex`, `check:entities`, `check:print-clip`, `check:inline-sinks`, `check:precache -- --base origin/main`, `check:docs-commands`, `check:social`, `check:tests`, `check:dedupe`, `lint`).
+
+**Not verified.** No teacher has used the task view; nothing printed (the home page has no print view).
+
 ## AI-181 E05 session 2 (selector line code): 025's 112 reading and poetry prompts and their tags (improvement list row 81, 2026-12-05, `CACHE_VERSION` v710, no decision numbers; built as v709, moved above AI-183's v709 when main was merged in)
 
 **Where things stood.** As AI-176 left it and the verifier's brief said: four new genres with 4 placeholder prompts per band (32), all tagged; the page's text still said "200 prompts"; 025's own files were 194,464 bytes, under the 200,000 B open-once line.

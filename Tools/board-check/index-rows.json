@@ -2757,6 +2757,10 @@
      "why": "Fill-in letters, one at a time or for a whole roster."
     },
     {
+     "tool": "weekly-newsletter",
+     "why": "A one-page letter home each week, printed or copied into an email."
+    },
+    {
      "tool": "progress-report-parser",
      "why": "A family-friendly progress report from Student Detail Report PDFs."
     },
