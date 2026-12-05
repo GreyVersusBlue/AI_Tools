@@ -23,7 +23,7 @@ const isErr = (v, re, label) => ok(typeof v === 'string' && (!re || re.test(v)),
 const P3090 = { lat: 30, lon: -90 };
 for (const t of ['30N 90W', '30° N, 90° W', '30 north 90 west', '30 North, 90 West', '30n90w', '30°N 90°W', ' 30 N  90 W ',
   '90W 30N', '90° W, 30° N', 'N 30 W 90', 'n30 w90', '30, -90', '+30 -90', '30 degrees north 90 degrees west', '30 N and 90 W',
-  '30 −90', '30N; 90W', '30N / 90W', '30 N, -90']) {
+  '30 −90', '30N; 90W', '30N / 90W', '30 N, -90', '30 N, −90']) {
   eq(parseCoord(t), P3090, 'parseCoord(' + JSON.stringify(t) + ')');
 }
 eq(parseCoord('-30, -90'), { lat: -30, lon: -90 }, 'signed: -30, -90 is 30 S, 90 W');
@@ -37,9 +37,12 @@ eq(parseCoord('0S 0W'), { lat: 0, lon: 0 }, 'zero with a south or west letter is
 ok(!Object.is(parseCoord('0S 0W').lat, -0), 'no -0 latitude');
 eq(parseCoord('90N 180W'), { lat: 90, lon: -180 }, 'the ends of the ranges are allowed');
 eq(parseCoord('-90 180'), { lat: -90, lon: 180 }, 'the ends of the ranges, signed');
-eq(parseCoord('40 W 30'), { lat: 30, lon: -40 }, 'one letter on the second-typed number: the other is latitude');
-eq(parseCoord('30 90W'), P3090, 'one letter on the longitude only');
-eq(parseCoord('30N 90'), { lat: 30, lon: 90 }, 'one letter on the latitude only: the bare longitude is east');
+isErr(parseCoord('30N 90'), /^Add E or W to 90, so it says which way\.$/, 'a bare longitude beside a lettered latitude is refused, not read as east');
+isErr(parseCoord('30 north 90'), /Add E or W to 90/, 'the same in words');
+eq([parseCoord('0 90W'), parseCoord('30N 0'), parseCoord('30N 180')], [{ lat: 0, lon: -90 }, { lat: 30, lon: 0 }, { lat: 30, lon: 180 }], '0° and 180° of longitude need no letter');
+isErr(parseCoord('30 90W'), /^Add N or S to 30/, 'a bare latitude beside a lettered longitude');
+isErr(parseCoord('40 W 30'), /Add N or S to 30/, 'a letter on the first-typed number, a bare second');
+eq(parseCoord('30 N -90'), P3090, 'a signed bare number beside a lettered one is read by its sign');
 
 isErr(parseCoord(''), /Type a coordinate/, 'empty');
 isErr(parseCoord('   '), /Type a coordinate/, 'blank');
@@ -63,7 +66,8 @@ isErr(parseCoord('91N 0'), /Latitude runs from 90° S to 90° N; 91°/, 'latitud
 isErr(parseCoord('-90.5, 0'), /Latitude runs/, 'latitude past 90 south');
 isErr(parseCoord('0 181'), /Longitude runs from 180° W to 180° E; 181°/, 'longitude past 180');
 isErr(parseCoord('0 200W'), /Longitude runs/, 'longitude past 180 west');
-isErr(parseCoord('100 30'), /Latitude runs/, 'a latitude over 90 typed first (bare numbers are latitude first)');
+isErr(parseCoord('100 30'), /Latitude runs from 90° S to 90° N; 100° is out of range\. Latitude comes first\./, 'a latitude over 90 typed first: says latitude comes first');
+isErr(parseCoord('100N 30W'), /out of range\.$/, 'with letters it does not say latitude comes first');
 
 /* ── labels ── */
 eq([latLabel(30), latLabel(-30), latLabel(0), lonLabel(-90), lonLabel(90), lonLabel(0), lonLabel(180), lonLabel(-180)],
@@ -102,6 +106,18 @@ ok(gridLines(FALLBACK_BOUNDS.asia, 10).lons.length > 13, 'Asia at 10° would be 
 eq(snap({ lat: 34, lon: -94 }, 10), { lat: 30, lon: -90 }, 'snap to the nearest crossing');
 eq(snap({ lat: 35, lon: -95 }, 10), { lat: 40, lon: -90 }, 'snap: halves round up (toward +infinity)');
 eq(snap({ lat: -34, lon: 176 }, 30), { lat: -30, lon: -180 }, 'snap past 165 E on a 30° grid lands on 180, written -180');
+const AS15 = gridLines(FALLBACK_BOUNDS.asia, 15), AS20 = gridLines(FALLBACK_BOUNDS.asia, 20), OC = gridLines(FALLBACK_BOUNDS.oceania, 10);
+eq(snap({ lat: 31, lon: 178 }, 15, AS15), { lat: 30, lon: 180 }, 'on a grid that holds +180, snap writes +180');
+for (const [t, grid, step, want, label] of [
+  ['30N 180W', AS15, 15, { lat: 30, lon: 180 }, 'Asia 15°: 180° W is the 180 line'],
+  ['30N 180E', AS15, 15, { lat: 30, lon: 180 }, 'Asia 15°: 180° E'],
+  ['30N 178E', AS15, 15, { lat: 30, lon: 180 }, 'Asia 15°: 178° E snaps to 180'],
+  ['30N 179W', AS15, 15, { lat: 30, lon: 180 }, 'Asia 15°: 179° W snaps across to 180'],
+  ['40N 180E', AS20, 20, { lat: 40, lon: 180 }, 'Asia 20°: 40 N 180'],
+  ['30N 180E', AS20, 20, { lat: 40, lon: 180 }, 'Asia 20°: 30 N 180 snaps to 40 N 180'],
+  ['20S 180W', OC, 10, { lat: -20, lon: 180 }, 'Oceania: 180° W'],
+]) { const r = placeShot(parseCoord(t), grid, step); eq([r.ok, r.point], [true, want], label + ' (' + r.note + ')'); }
+ok(onGrid({ lat: 30, lon: -180 }, AS15) && onGrid({ lat: 30, lon: 180 }, AS15), 'onGrid: -180 and 180 are one line on Asia too');
 ok(onGrid({ lat: 30, lon: -90 }, NAG) && !onGrid({ lat: 35, lon: -90 }, NAG) && !onGrid({ lat: 80, lon: -90 }, NAG), 'onGrid');
 const WG = gridLines(FALLBACK_BOUNDS.world, 30);
 ok(onGrid({ lat: 0, lon: 180 }, WG), '180 E is the -180 line on the world grid');
@@ -113,7 +129,7 @@ eq([pl.ok, pl.point, pl.snapped], [true, { lat: 30, lon: -90 }, true], 'a shot b
 ok(/33° N, 88° W is between grid lines: plotted at the nearest crossing, 30° N, 90° W\./.test(pl.note), 'and says so: ' + pl.note);
 pl = placeShot({ lat: -30, lon: 90 }, NAG, 10);
 eq(pl.ok, false, 'a shot off the map is refused');
-ok(/30° S, 90° E is not on this map\. Its grid runs 70° N to 10° N and 170° W to 50° W\./.test(pl.note), 'and names the grid: ' + pl.note);
+ok(/30° S, 90° E is outside this grid\. Its grid runs 70° N to 10° N and 170° W to 50° W\./.test(pl.note), 'and names the grid: ' + pl.note);
 pl = placeShot({ lat: 0, lon: 180 }, WG, 30);
 eq([pl.ok, pl.point, pl.snapped], [true, { lat: 0, lon: -180 }, false], '0, 180 on the world grid is the -180 crossing');
 pl = placeShot({ lat: 4, lon: -171 }, NAG, 10);
@@ -154,9 +170,9 @@ const good = [
 eq(fleetOk(good, NAG, 10), { ok: true, problems: [] }, 'a legal fleet of 5, 4, 3, 3, 2');
 eq(fleetOk(good.slice().reverse(), NAG, 10).ok, true, 'in any order');
 let r = fleetOk(good.slice(0, 4), NAG, 10);
-ok(!r.ok && /ships of 5, 4, 3, 3, 2 intersections; this one has 5, 4, 3, 3/.test(r.problems[0]), 'a missing ship: ' + r.problems[0]);
+ok(!r.ok && /ships of 5, 4, 3, 3 and 2 crossings; this one has 5, 4, 3 and 3\./.test(r.problems[0]), 'a missing ship: ' + r.problems[0]);
 r = fleetOk([good[0], good[1], good[2], good[3], shipPoints({ lat: 70, lon: -150 }, { lat: 60, lon: -150 }, 10)], NAG, 10);
-ok(!r.ok && r.problems.some(p => /Ship 5 overlaps ship 1 at 70° N, 150° W/.test(p)), 'two ships on one crossing: ' + r.problems.join(' '));
+ok(!r.ok && r.problems.some(p => /Ship 5 overlaps Ship 1 at 70° N, 150° W/.test(p)), 'two ships on one crossing: ' + r.problems.join(' '));
 r = fleetOk([good[0], good[1], good[2], good[3], [{ lat: 10, lon: -100 }, { lat: 20, lon: -90 }]], NAG, 10);
 ok(!r.ok && r.problems.some(p => /Ship 5 is not in a straight line/.test(p)), 'a bent ship');
 r = fleetOk([good[0], good[1], good[2], good[3], [{ lat: 10, lon: -100 }, { lat: 10, lon: -80 }]], NAG, 10);

@@ -1960,7 +1960,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: latitude practice with a reason to get it right.",
-     "readme": "A world or continent map with a latitude and longitude grid for the projector. Teams hide a fleet (ships of 5, 4, 3, 3 and 2) on the grid crossings of a printed team board; type the coordinate a team calls (30N 90W, 30&deg; N, 90&deg; W, 30 north 90 west or -30, -90), Fire plots it, and Hit or Miss marks it as a filled dot or an open ring. A tally by team, Undo, full screen, an optional country name at a hit, and a numbered call sheet of 20 crossings. Prints a board for each team (the map and grid, a fleet checklist, a ten-line shot log) and the call sheet, each with a preview. Remembers the game on this device. Works offline once opened."
+     "readme": "A world or continent map with a latitude and longitude grid for the projector. Teams hide a fleet (ships of 5, 4, 3, 3 and 2) on the grid crossings of a printed team board; type the coordinate a team calls (30N 90W, 30&deg; N, 90&deg; W, 30 north 90 west, or 30, -90 in signed degrees), Fire plots it, and Hit or Miss marks it as a filled dot or an open ring. A tally by team, Undo, full screen, an optional country name at a hit, and a numbered call sheet of 20 crossings. Prints a board for each team (the map and grid, a fleet checklist, a ten-line shot log) and the call sheet, each with a preview. Remembers the game on this device. Works offline once opened."
     },
     {
      "d": "1380ms",

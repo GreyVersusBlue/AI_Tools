@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Coordinates Battleship</title>
-<meta name="description" content="A latitude and longitude grid on a world or continent map for the projector: teams call coordinates, each shot is plotted where the grid lines cross, and you mark it hit or miss from the other team's paper board. Prints team boards and a call sheet.">
+<meta name="description" content="A latitude and longitude grid on a world or continent map for the projector: teams call coordinates, each shot is plotted where the grid lines cross, and you mark it hit or miss from the paper board of the team fired at. Prints team boards and a call sheet.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/116-coordinates-battleship.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/116-coordinates-battleship.html">
 <meta property="og:title" content="Coordinates Battleship — AsPerMyLessonPlan.com">
-<meta property="og:description" content="A latitude and longitude grid on a world or continent map for the projector: teams call coordinates, each shot is plotted where the grid lines cross, and you mark it hit or miss from the other team's paper board. Prints team boards and a call sheet.">
+<meta property="og:description" content="A latitude and longitude grid on a world or continent map for the projector: teams call coordinates, each shot is plotted where the grid lines cross, and you mark it hit or miss from the paper board of the team fired at. Prints team boards and a call sheet.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Coordinates Battleship — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="A latitude and longitude grid on a world or continent map for the projector: teams call coordinates, each shot is plotted where the grid lines cross, and you mark it hit or miss from the other team's paper board. Prints team boards and a call sheet.">
+<meta name="twitter:description" content="A latitude and longitude grid on a world or continent map for the projector: teams call coordinates, each shot is plotted where the grid lines cross, and you mark it hit or miss from the paper board of the team fired at. Prints team boards and a call sheet.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M4 10h24M4 22h24M10 4v24M22 4v24' stroke='%231f3a5f' stroke-width='1.6'/%3E%3Ccircle cx='22' cy='10' r='4' fill='%231f3a5f'/%3E%3Ccircle cx='10' cy='22' r='3.5' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3C/svg%3E">
 <!-- 116 Coordinates Battleship (improvement list H16, AI-173, 2026-12-05). The file layout of
@@ -145,7 +145,7 @@
   <div>
     <a class="back-link" href="../index.html">&larr; Toolkit</a>
     <h1>Coordinates Battleship</h1>
-    <p class="sub">Teams hide their ships on paper boards, on the crossings of the latitude and longitude lines. Type the coordinate a team calls, fire, and mark the shot Hit or Miss from the other team's board.</p>
+    <p class="sub">Teams hide their ships on paper boards, on the crossings of the latitude and longitude lines. Type the coordinate a team calls, fire, and mark the shot Hit or Miss from the board of the team fired at.</p>
   </div>
 </header>
 <main>
@@ -162,7 +162,7 @@
       <button type="button" class="cb-btn" id="newGame">New game</button>
     </div>
     <div class="cb-teams" id="teamNames"></div>
-    <p class="cb-muted" id="setupNote">Changing the map or the grid starts a new game.</p>
+    <p class="cb-muted" id="setupNote">Changing the map, the grid or the number of teams starts a new game.</p>
   </section>
 
   <section id="playStage" aria-labelledby="playHead">
@@ -228,7 +228,7 @@
       </div>
       <details style="margin-top:0.8rem">
         <summary>Check a team's fleet</summary>
-        <p class="cb-muted">One ship a line, its two ends joined by "to", for example <span lang="en">30° N, 90° W to 30° N, 50° W</span>. This only checks the ships are placed by the rules; nothing is stored.</p>
+        <p class="cb-muted">One ship a line, its two ends joined by "to", for example <span id="fleetEg">30° N, 90° W to 30° N, 50° W</span>. This only checks the ships are placed by the rules; nothing is stored.</p>
         <label for="fleetText" class="sr-only">The fleet, one ship a line</label>
         <textarea id="fleetText" spellcheck="false"></textarea>
         <div class="cb-row"><button type="button" class="cb-btn" id="fleetBtn">Check the fleet</button></div>
@@ -338,7 +338,7 @@ async function drawBoard() {
     $('mapLoading').hidden = true;
   } catch (err) {
     $('mapLoading').hidden = false;
-    $('mapLoading').textContent = 'The map could not be drawn (' + err.message + '). The grid still works.';
+    $('mapLoading').textContent = 'The map could not be drawn: ' + err.message + '. The grid still works.';
   }
   drawBase($('board'), board);
   render();
@@ -400,13 +400,20 @@ function renderPlay() {
   if (board) drawShots();
 }
 
+function renderFleetExample() {
+  if (!board) return;
+  const { lats, lons } = board.grid;
+  const lat = lats[Math.floor(lats.length / 2)];
+  $('fleetEg').textContent = formatCoord({ lat, lon: lons[0] }) + ' to ' + formatCoord({ lat, lon: lons[Math.min(4, lons.length - 1)] });
+}
+
 function renderCalls() {
   $('seed').value = String(game.seed);
   if (!board) return;
   $('calls').replaceChildren(...callSheet(board.grid, game.seed).map(c => el('li', null, formatCoord(c))));
 }
 
-function render() { renderSetup(); renderPlay(); renderCalls(); }
+function render() { renderSetup(); renderPlay(); renderCalls(); renderFleetExample(); }
 
 /* ── playing ─────────────────────────────────────────────────────────── */
 
@@ -432,7 +439,7 @@ function mark(result) {
   remember();
   s.result = result;
   delete s.place;
-  if (result === 'hit' && game.nameAtHit && geo && board) s.place = countryAt(geo, board, s) || 'open sea';
+  if (result === 'hit' && game.nameAtHit && geo && board) s.place = countryAt(geo, board, s) || 'the open sea';
   save();
   renderPlay();
   say(teamName(s.by) + ' at ' + formatCoord(s) + ': ' + (result === 'hit' ? 'Hit' : 'Miss') + (s.place ? ', in ' + s.place : '') + '.');
@@ -454,30 +461,31 @@ $('showSel').addEventListener('change', drawShots);
 
 /* ── setup ───────────────────────────────────────────────────────────── */
 
+const cleared = () => game.shots.length === 1 ? 'The 1 shot so far is cleared.' : 'The ' + game.shots.length + ' shots so far are cleared.';
 function restart(change, question) {
-  if (game.shots.length && !window.confirm(question)) { renderSetup(); return; }
+  if (game.shots.length && !window.confirm(question + ' ' + cleared())) { renderSetup(); return false; }
   remember();
   change();
   game.shots = [];
   game.turn = 0;
   save();
   drawBoard();
+  return true;
 }
 $('mapSel').addEventListener('change', () => {
   const v = $('mapSel').value;
-  restart(() => { game.map = v; game.step = null; }, 'Start a new game on the ' + mapLabel(v) + ' map? The ' + game.shots.length + ' shots so far are cleared.');
+  restart(() => { game.map = v; game.step = null; }, 'Start a new game on the ' + mapLabel(v) + ' map?');
 });
 $('stepSel').addEventListener('change', () => {
   const v = Number($('stepSel').value);
-  restart(() => { game.step = v; }, 'Start a new game with grid lines every ' + v + '°? The ' + game.shots.length + ' shots so far are cleared.');
+  restart(() => { game.step = v; }, 'Start a new game with grid lines every ' + v + '°?');
 });
 $('teamCount').addEventListener('change', () => {
   const n = Math.max(MIN_TEAMS, Math.min(MAX_TEAMS, Number($('teamCount').value)));
-  restart(() => { game.teams = defaultTeams(n).map((d, i) => game.teams[i] || d); }, 'Start a new game with ' + n + ' teams? The ' + game.shots.length + ' shots so far are cleared.');
+  restart(() => { game.teams = defaultTeams(n).map((d, i) => game.teams[i] || d); }, 'Start a new game with ' + n + ' teams?');
 });
 $('newGame').addEventListener('click', () => {
-  restart(() => {}, 'Start a new game? The ' + game.shots.length + ' shots so far are cleared.');
-  say('A new game: ' + teamName(0) + ' fires first.');
+  if (restart(() => {}, 'Start a new game?')) say('A new game: ' + teamName(0) + ' fires first.');
 });
 $('nameAtHit').addEventListener('change', () => { game.nameAtHit = $('nameAtHit').checked; save(); });
 
@@ -498,7 +506,7 @@ $('fleetBtn').addEventListener('click', () => {
   else {
     const r = fleetOk(read.ships, board && board.grid, game.step);
     bad = !r.ok;
-    text = r.ok ? 'This fleet follows the rules: ships of ' + FLEET.join(', ') + ' crossings, in straight lines, none sharing a crossing.' : r.problems.join(' ');
+    text = r.ok ? 'This fleet follows the rules: ships of ' + FLEET.join(', ') + ' crossings, in straight lines with no gaps, none sharing a crossing.' : r.problems.join(' ');
   }
   out.textContent = text;
   out.classList.toggle('err', bad);
@@ -523,7 +531,7 @@ function teamBoard(i) {
   svg.setAttribute('aria-label', 'The ' + mapLabel(game.map) + ' map with its latitude and longitude grid');
   drawBase(svg, board);
   box.appendChild(svg);
-  box.appendChild(el('p', 'rule', 'Put each ship on the crossings where grid lines meet, in a straight line along one line of latitude or longitude, with no crossing shared by two ships. Keep this sheet hidden. When a team calls a crossing one of your ships is on, it is a hit.'));
+  box.appendChild(el('p', 'rule', 'Put each ship on the crossings where grid lines meet, in a straight line of neighbouring crossings (no gaps) along one line of latitude or longitude, with no crossing shared by two ships. Keep this sheet hidden. When a team calls a crossing one of your ships is on, it is a hit.'));
   const cols = el('div', 'cols');
   const left = el('div'), right = el('div');
   left.appendChild(el('h4', null, 'Our fleet'));

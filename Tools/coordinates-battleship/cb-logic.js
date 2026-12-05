@@ -88,16 +88,20 @@ export function parseCoord(text) {
   if (a.hemi && b.hemi) {
     if (isLat(a.hemi) === isLat(b.hemi)) return isLat(a.hemi) ? 'Both numbers say north or south: one should say east or west.' : 'Both numbers say east or west: one should say north or south.';
     [latN, lonN] = isLat(a.hemi) ? [a, b] : [b, a];
-  } else if (a.hemi) {
-    [latN, lonN] = isLat(a.hemi) ? [a, b] : [b, a];
-  } else if (b.hemi) {
-    [latN, lonN] = isLat(b.hemi) ? [b, a] : [a, b];
+  } else if (a.hemi || b.hemi) {
+    // One number has a letter. The other must say its own direction, by a letter or a sign:
+    // "30 north 90" for the United States means west, and reading it as east would plot it in China.
+    const [lettered, bare] = a.hemi ? [a, b] : [b, a];
+    // 0° (and 180° of longitude) has no direction, so it needs none.
+    const needsWay = bare.num !== 0 && !(isLat(lettered.hemi) && bare.num === 180);
+    if (!bare.signed && needsWay) return 'Add ' + (isLat(lettered.hemi) ? 'E or W' : 'N or S') + ' to ' + bare.num + ', so it says which way.';
+    [latN, lonN] = isLat(lettered.hemi) ? [lettered, bare] : [bare, lettered];
   } else {
     [latN, lonN] = [a, b];
   }
   const lat = tidy(latN.hemi === 's' ? -latN.num : latN.num);
   const lon = tidy(lonN.hemi === 'w' ? -lonN.num : lonN.num);
-  if (Math.abs(lat) > 90 + EPS) return 'Latitude runs from 90° S to 90° N; ' + Math.abs(latN.num) + '° is out of range.';
+  if (Math.abs(lat) > 90 + EPS) return 'Latitude runs from 90° S to 90° N; ' + Math.abs(latN.num) + '° is out of range.' + (latN.hemi ? '' : ' Latitude comes first.');
   if (Math.abs(lon) > 180 + EPS) return 'Longitude runs from 180° W to 180° E; ' + Math.abs(lonN.num) + '° is out of range.';
   return { lat, lon };
 }
@@ -142,17 +146,22 @@ export function stepsFor(bounds) {
   });
 }
 
-/** The nearest grid intersection to a coordinate (longitude 180° is written -180°). */
-export function snap(coord, step) {
+/** 180° E and 180° W are one line: written the way `grid` holds it (-180 when there is no grid or it has -180). */
+function sameMeridian(lon, grid) {
+  if (Math.abs(Math.abs(lon) - 180) > EPS) return lon;
+  return grid && grid.lons.includes(180) && !grid.lons.includes(-180) ? 180 : -180;
+}
+
+/** The nearest grid intersection to a coordinate; 180° is written as `grid` holds it. */
+export function snap(coord, step, grid) {
   const lat = tidy(Math.round(coord.lat / step) * step);
-  let lon = tidy(Math.round(coord.lon / step) * step);
-  if (lon === 180) lon = -180;
+  const lon = sameMeridian(tidy(Math.round(coord.lon / step) * step), grid);
   return { lat, lon };
 }
 
 /** Whether a coordinate is exactly one of the grid's intersections. */
 export function onGrid(coord, grid) {
-  const lon = Math.abs(coord.lon - 180) < EPS && grid.lons.includes(-180) ? -180 : coord.lon;
+  const lon = sameMeridian(coord.lon, grid);
   return grid.lats.some(v => Math.abs(v - coord.lat) < EPS) && grid.lons.some(v => Math.abs(v - lon) < EPS);
 }
 
@@ -163,9 +172,9 @@ export function onGrid(coord, grid) {
  */
 export function placeShot(coord, grid, step) {
   const exact = onGrid(coord, grid);
-  const point = exact ? { lat: coord.lat, lon: Math.abs(coord.lon - 180) < EPS && grid.lons.includes(-180) ? -180 : coord.lon } : snap(coord, step);
+  const point = exact ? { lat: coord.lat, lon: sameMeridian(coord.lon, grid) } : snap(coord, step, grid);
   if (!onGrid(point, grid)) {
-    return { ok: false, note: formatCoord(coord) + ' is not on this map. Its grid runs ' + latLabel(grid.lats[0]) + ' to ' +
+    return { ok: false, note: formatCoord(coord) + ' is outside this grid. Its grid runs ' + latLabel(grid.lats[0]) + ' to ' +
       latLabel(grid.lats[grid.lats.length - 1]) + ' and ' + lonLabel(grid.lons[0]) + ' to ' + lonLabel(grid.lons[grid.lons.length - 1]) + '.' };
   }
   return { ok: true, point, snapped: !exact, note: exact ? '' : formatCoord(coord) + ' is between grid lines: plotted at the nearest crossing, ' + formatCoord(point) + '.' };
@@ -208,7 +217,8 @@ export function fleetOk(ships, grid, step) {
   const lengths = list.map(s => (Array.isArray(s) ? s.length : 0)).sort((a, b) => b - a);
   const want = FLEET.slice().sort((a, b) => b - a);
   if (lengths.join() !== want.join()) {
-    problems.push('The fleet should be ships of ' + want.join(', ') + ' intersections; this one has ' + (lengths.length ? lengths.join(', ') : 'none') + '.');
+    const list = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : String(a[0]);
+    problems.push('The fleet should be ships of ' + list(want) + ' crossings; this one has ' + (lengths.length ? list(lengths) : 'none') + '.');
   }
   const seen = new Map();
   list.forEach((ship, i) => {
@@ -220,7 +230,7 @@ export function fleetOk(ships, grid, step) {
     else if (ship.length > 1 && step) {
       const vals = ship.map(c => (rowLine ? c.lon : c.lat)).sort((a, b) => a - b);
       for (let k = 1; k < vals.length; k++) {
-        if (!same(vals[k] - vals[k - 1], step)) { problems.push(name + ' has a gap or a repeat: its intersections must be next to each other.'); break; }
+        if (!same(vals[k] - vals[k - 1], step)) { problems.push(name + ' has a gap or a repeat: its crossings must be next to each other.'); break; }
       }
     }
     for (const c of ship) {
@@ -228,7 +238,7 @@ export function fleetOk(ships, grid, step) {
     }
     for (const c of ship) {
       const k = key(c);
-      if (seen.has(k) && seen.get(k) !== i) { problems.push(name + ' overlaps ship ' + (seen.get(k) + 1) + ' at ' + formatCoord(c) + '.'); break; }
+      if (seen.has(k) && seen.get(k) !== i) { problems.push(name + ' overlaps Ship ' + (seen.get(k) + 1) + ' at ' + formatCoord(c) + '.'); break; }
       seen.set(k, i);
     }
   });

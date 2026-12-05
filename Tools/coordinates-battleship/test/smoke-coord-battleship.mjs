@@ -84,10 +84,12 @@ try {
   eq(await page.evaluate(() => getComputedStyle(document.querySelector('#board .cb-node')).fill !== 'none'), true, 'crossings are dots');
 
   /* ── the forms, the refusals, snapping ── */
+  await fire('40 north 100');
+  ok(/Add E or W to 100/.test(await msg()), 'a bare longitude beside a lettered latitude: asks which way');
   await fire('40 north 100 west');
   await page.click('#missBtn');
   await fire('-30, -90');
-  ok(/30° S, 90° W is not on this map\. Its grid runs 70° N to 10° N and 170° W to 50° W\./.test(await msg()), 'off the map: refused, the grid named');
+  ok(/30° S, 90° W is outside this grid\. Its grid runs 70° N to 10° N and 170° W to 50° W\./.test(await msg()), 'off the map: refused, the grid named');
   eq(await page.evaluate(() => document.getElementById('msg').classList.contains('err')), true, 'shown as an error');
   await fire('banana');
   ok(/I could not read "banana"/.test(await msg()), 'junk: refused');
@@ -125,8 +127,8 @@ try {
   ok(/Team 2 at 40° N, 100° W: Hit, in United States of America\./.test(await msg()), 'the country at a hit, named for the team that fired: ' + await msg());
   await fire('20N 160W');
   await page.click('#hitBtn');
-  ok(/Hit, in open sea/.test(await msg()), 'a hit at sea says so');
-  eq(await page.evaluate(() => [...document.querySelectorAll('#logBody tr')].map(r => r.lastChild.textContent)), ['Hit (open sea)', 'Hit (United States of America)', 'Hit'], 'the shot log, newest first');
+  ok(/Hit, in the open sea\./.test(await msg()), 'a hit at sea says so');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#logBody tr')].map(r => r.lastChild.textContent)), ['Hit (the open sea)', 'Hit (United States of America)', 'Hit'], 'the shot log, newest first');
 
   /* ── the call sheet ── */
   const calls = () => page.evaluate(() => [...document.querySelectorAll('#calls li')].map(l => l.textContent));
@@ -152,7 +154,7 @@ try {
   ok(/follows the rules/.test(await page.textContent('#fleetOut')), 'a legal fleet');
   await page.fill('#fleetText', '70N 170W to 70N 130W\n50N 120W to 20N 120W\n40N 90W to 40N 70W\n20N 60W to 20N 80W\n70N 150W to 60N 150W');
   await page.click('#fleetBtn');
-  ok(/overlaps ship 1 at 70° N, 150° W/.test(await page.textContent('#fleetOut')), 'an overlap is named');
+  ok(/overlaps Ship 1 at 70° N, 150° W/.test(await page.textContent('#fleetOut')), 'an overlap is named');
   eq(await page.evaluate(() => Object.keys(localStorage).filter(k => !/^gvb-a11y/.test(k))), ['cb_game_v1'], 'the fleet is not stored');
 
   /* ── full screen ── */
