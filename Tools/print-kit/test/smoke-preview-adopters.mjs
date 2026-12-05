@@ -66,6 +66,7 @@
 //   Tools/108-weekly-newsletter.html
 //   Tools/109-puzzle-maker-from-a-list.html
 //   Tools/110-slope-line-explorer.html
+//   Tools/113-spelling-list-builder.html
 //
 // Exits 1 on any failure.
 
@@ -913,6 +914,24 @@ const TOOLS = [
       { name: 'point-slope, the equation hidden', settings: { half: true, form: 'point-slope', start: -10 }, hide: true, pages: [1] },
     ],
   },
+  {
+    // 113 (AI-160): four sheets, each on its own tab with a Preview button in front of its Print, portrait Letter,
+    // one page each up to 20 words. A first visit makes a list with Math.random; the seeded states fix the words.
+    n: '113', file: '113-spelling-list-builder.html', piece: '.sl-row', paper: LETTER, several: true,
+    buttons: [
+      { preview: 'previewListBtn', print: 'printListBtn', what: ' word list', label: 'Preview word list', tab: '#tab-list' },
+      { preview: 'previewScrambleBtn', print: 'printScrambleBtn', what: ' scramble sheet', label: 'Preview scramble sheet', tab: '#tab-scramble' },
+      { preview: 'previewFillBtn', print: 'printFillBtn', what: ' fill-in sheet', label: 'Preview fill-in sheet', tab: '#tab-fill' },
+      { preview: 'previewKeyBtn', print: 'printKeyBtn', what: ' answer key', label: 'Preview answer key', tab: '#tab-key' },
+    ],
+    store: s => s.words ? [['spl_settings', JSON.stringify({ v: 1, data: { pattern: 'misspelled', grade: '8', count: 20, tab: 'list', name: s.title || '', from: '', words: s.words } })]] : [],
+    off: { name: 'an empty list', words: [], buttons: ['previewListBtn', 'previewScrambleBtn', 'previewFillBtn', 'previewKeyBtn'] },
+    states: [
+      { name: 'a first visit (15 words)', words: null, pages: [1, 1, 1, 1] },
+      { name: 'ten words of its own', words: ['glimm[e]r', 'w[ea]ther', 'rec[ei]pt', 'b[ou]nce', 'cr[y]pt', 'fl[oa]t', 'ch[ai]n', 'st[ea]m', 'cl[ou]d', 'thr[ea]d'], pages: [1, 1, 1, 1] },
+      { name: 'twenty words, a long name', title: 'Week 14: words often misspelled, all twenty of them, for the test on Friday', words: ['bec[au]se', 'se[par]ate', 'to[mo]rrow', 'un[til]', 'li[brar]y', 'pro[bab]ly', 'calen[dar]', 'ne[cess]ary', 'defi[nite]ly', 'emba[rr]ass', 'gove[rnm]ent', 'envir[onm]ent', 'rest[aur]ant', 'w[ei]rd', 'a[ccomm]odate', 'con[sci]entious', 'r[hyth]m', 'mi[llenn]ium', 'privi[lege]', 'o[ccas]ionally'], pages: [1, 1, 1, 1] },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -982,7 +1001,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109 and 110 (PrintKit.preview)');
+console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110 and 113 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();
