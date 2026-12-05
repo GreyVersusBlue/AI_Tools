@@ -12394,6 +12394,10 @@ thing forward to next year's dates in two clicks.
 
 #### Quick Wins
 
+- **Found 2026-12-04 (AI-145), not fixed — the first day out is the UTC date.** `el('planDate').valueAsDate = new Date()`
+  fills the date box with the UTC date, so from 7 pm Eastern (8 pm in summer) the plan opens on tomorrow, and on a
+  Friday evening on Monday. Use the local date (`todayISO()`, already in the file). A teacher planning tonight for
+  tomorrow may like the current behaviour by accident; decide and say so in HISTORY.
 - **Partly done — 2026-11-01 (AI-31, v545, rank 144). Seating chart and roster references by name.** A standing
   option "Name the classes whose seating chart and roster the Sub Binder prints" adds one line to Important Notes
   (plain text and Word), built from the Packet Builder's own seating and class-rosters providers (class names only; no

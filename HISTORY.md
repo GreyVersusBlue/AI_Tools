@@ -51,6 +51,9 @@ is already on the plan." when nothing did); Space on a day with no items said "E
 "Saved (0 items)." for a day with only a Do Now; the copy confirm said "agenda" when it replaces the whole day; the
 description promised one page where a very long day may still take two; "Minutes given" became "Total: N minutes.".
 The standard placeholder no longer shows a made-up code.
+After the merge the 044 pull suite failed at 7:30 pm: 044 fills its first day with `valueAsDate = new Date()`, the UTC
+date, so on a Friday evening the plan's day was Monday. The suite now pins the page clock (a Wednesday, 10:00) and
+skips the weekend as 044 does; the 044 behaviour itself is left alone and is a line in BACKLOG's 044 section.
 
 **Suites.** `npm run test:agenda-slide-core` (pure, 29 checks, 12 mutants), `npm run test:agenda-slide` (port 8870,
 clock pinned to Friday 2026-12-04), `npm run test:sub-plan-agenda` (port 8871), a 107 entry in

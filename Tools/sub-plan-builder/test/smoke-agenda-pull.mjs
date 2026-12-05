@@ -43,11 +43,16 @@ const server = await serve(PORT);
 const browser = await launch();
 try {
   const page = await prepPage(browser, BASE, { width: 1100, height: 1000 });
+  // A Wednesday morning. 044 fills its date with valueAsDate = new Date(), which is the UTC date, so on the real
+  // clock after 7 pm Eastern on a Friday the plan's first day is Monday; pinning the clock keeps the fixture still.
+  await page.clock.setFixedTime(new Date(2026, 11, 2, 10, 0, 0));
   await page.goto(`${BASE}/Tools/${FILE}`, { waitUntil: 'load' });
   await settle(page, 400);
   eq(await page.$eval('#agendaPullRow', e => e.hidden), true, 'no agenda saved: the button is hidden');
-  const date = await page.inputValue('#planDate');
+  // The day on screen is the first school day on or after the plan's date (044 skips the weekend).
+  let date = await page.inputValue('#planDate');
   ok(/^\d{4}-\d{2}-\d{2}$/.test(date), 'the plan has a date (' + date + ')');
+  while ([0, 6].includes(new Date(date + 'T00:00:00Z').getUTCDay())) { const d = new Date(date + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); date = d.toISOString().slice(0, 10); }
 
   const other = date === '2026-01-05' ? '2026-01-06' : '2026-01-05';
   await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [KEY, { v: 1, data: { current: date, defaults: { className: 'Period 3' }, days: { [other]: { doNow: 'Another day' } } } }]);
