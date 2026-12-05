@@ -71,6 +71,7 @@
 //   Tools/111-cer-argument-builder.html
 //   Tools/113-spelling-list-builder.html
 //   Tools/083-propaganda-analysis-worksheet-generator.html
+//   Tools/116-coordinates-battleship.html
 //   Tools/117-map-scale-distance.html
 //
 // Exits 1 on any failure.
@@ -1029,6 +1030,26 @@ const TOOLS = [
     ],
   },
   {
+    // 116 (AI-173): portrait Letter; one team board a page (the map and grid, the fleet checklist, a ten-line log) for
+    // each of two to four teams, and the call sheet of 20 on one page. The tall maps (South America, Africa) are held
+    // to a page by the board's max-height; smoke-coord-battleship.mjs runs every map and step.
+    n: '116', file: '116-coordinates-battleship.html', piece: '.cb-sheet h3, .cb-sheet tbody tr', paper: LETTER,
+    buttons: [
+      { preview: 'previewBoardsBtn', print: 'printBoardsBtn', what: ' team boards', label: 'Preview team boards' },
+      { preview: 'previewCallsBtn', print: 'printCallsBtn', what: ' call sheet', label: 'Preview call sheet' },
+    ],
+    wiring: [
+      /PrintKit\.preview\(\{ trigger: previewBtn, onPrint: \(\) => \{ printBtn\.click\(\); \} \}\)/,
+      /wirePrint\(\$\('previewBoardsBtn'\), 'boards', \$\('printBoardsBtn'\)\);\s*wirePrint\(\$\('previewCallsBtn'\), 'calls', \$\('printCallsBtn'\)\);/,
+    ],
+    store: s => s.game ? [['cb_game_v1', JSON.stringify({ v: 1, data: s.game })]] : [],
+    states: [
+      { name: 'a first visit (two teams, North America)', game: null, pages: [2, 1] },
+      { name: 'four teams on South America', game: { map: 'south-america', step: 10, teams: ['Team 1', 'Team 2', 'Team 3', 'Team 4'], shots: [], turn: 0, seed: 42 }, pages: [4, 1] },
+      { name: 'three long team names on the world map', game: { map: 'world', step: 30, teams: ['The team with the longest name we could think of', 'Blue', 'Gold'], shots: [{ lat: 30, lon: -90, by: 0, at: 1, result: 'hit' }], turn: 1, seed: 999999 }, pages: [3, 1] },
+    ],
+  },
+  {
     // 117 (AI-174): portrait Letter; the worksheet (map, bar, compass, questions) and the key, one page each, up to
     // twelve questions on any of the three maps. The map is drawn after its data loads, so `after` waits for it.
     n: '117', file: '117-map-scale-distance.html', piece: '.sheet h1, .sheet svg, .sheet .pq li, .sheet tbody tr', paper: LETTER, calls: 2,
@@ -1117,7 +1138,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083 and 117 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116 and 117 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

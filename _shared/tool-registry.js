@@ -1619,6 +1619,18 @@
       ],
     },
     {
+      slug: 'coordinates-battleship',
+      title: 'Coordinates Battleship',
+      file: 'Tools/116-coordinates-battleship.html',
+      category: 'social-studies',
+      /* One record: the map, the grid step, the team names the teacher typed (2 to 4),
+         the shots (coordinate, firing team, target team, hit or miss, the country at a
+         hit) and the call sheet's number. Fleets live on paper and are never stored. */
+      keys: [
+        { k: 'cb_game_v1' },
+      ],
+    },
+    {
       slug: 'map-scale-distance',
       title: 'Map Scale & Distance Generator',
       file: 'Tools/117-map-scale-distance.html',
