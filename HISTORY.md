@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-163 S23 (selector line code): 065 starters, CER frame, Safety section, a data table from 038, and `_shared/safety-symbols.js` (improvement list row 69, 2026-12-05, `CACHE_VERSION` v690, no decision numbers)
+## AI-163 S23 (selector line code): 065 starters, CER frame, Safety section, a data table from 038, and `_shared/safety-symbols.js` (improvement list row 69, 2026-12-05, `CACHE_VERSION` v691, no decision numbers; built as v690, moved above AI-164's v690 at the merge)
 
 **What shipped.** On 065 (Lab Report Template Builder): three more starters beside the four old ones, untouched (Earth Science
 Observation Lab, Forces and Motion Lab, Ecology Field Study); an optional claim-evidence-reasoning frame (`cerFrame: true`, written
@@ -43,6 +43,24 @@ checks), and `handoffs.test.mjs` (in `npm run test:share`) extended with the spe
 with and without PasteTable. 074's three suites, 065's two, 059's hand-off and `smoke-send-to` pass unchanged.
 
 **Not verified.** Nothing printed on paper; no teacher has read the starters; the symbols' colours on a black-and-white printer.
+
+---
+
+## AI-164 S24 (selector line code): 059 named plans, trials and measure, fair-test checklist, "Plan it together" (improvement list row 70, 2026-12-05, `CACHE_VERSION` v690, no decision numbers; a Partial: the 059 -> 065 hand-off change is left)
+
+**What shipped.** `Tools/059-experiment-design-planner.html`: several plans saved by name (a Saved plan select with New, Duplicate, Rename and Delete, 073's pattern; deleting the last leaves a blank "My plan"), stored through `_shared/store.js` at the same key `edp_planner_v1` as `{ current, list: [{ id, name, ...plan }] }` at envelope version 2 (no registry change). The v1 plan (one bare object) is read as version 0 and becomes one plan named "My plan" with every field exactly as it was; nothing is written on load, and a plan with no new fields saves to the same bytes every time. Two new fields under Variables, each stored only once typed and taken off when emptied: `trials` (1 to 10, placeholder 3, labelled "for each condition") and `measure` ("How will you measure the dependent variable?", the tool and the unit), printed as "Trials: N for each condition" (or a blank line) and "Measured with: ...". A Fair-test checklist card of six rows that tick themselves from the plan (`Tools/experiment-design-planner/edp-fair.js`, `EdpFair`, pure): one thing changed and different from what is measured; at least one controlled variable; a measure written; at least 3 trials; materials and at least 3 steps; and a safety check the teacher ticks. A teacher's tick that differs from the rule is stored in `fairOverrides`, one that agrees is not, and the field goes when empty; the checklist prints as a box at the end of the sheet. The IV = DV hint now uses `EdpFair.sameVariable`, which also catches the same words in another order and one variable inside the other ("water temperature" / "temperature of the water"), as a warning only. "Plan it together" puts a `#walk` panel on stage (`Stage.mount`): the five steps one per screen at 3 rem, the plan's own words, an "Ask the class" prompt each, Left/Right to move, Exit and Esc to leave. Ctrl+P now builds the sheet too (`beforeprint`). The sample plan gained trials, a measure, a safety step, rinse-and-repeat, and fuller materials (still five rows, which `test:sample-data` counts).
+
+**Already built, confirmed.** The IV = DV hint (exact match only before this), the reorder buttons and the 059 -> 065 hand-off were in place as the spec said; the reorder and delete buttons gained `aria-label`s.
+
+**Left (spec step 5).** The hand-off's `transform` in `_shared/handoffs.js` (trials as 065's `dataRows`, a "Measurement" column from the measure and the dependent variable) is not done: it is shared code and 065 was being changed by another worker in the same batch (AI-163), so it was left for a later session. The current hand-off ignores the new fields; `test:lab-report-handoff` passes unchanged.
+
+**Calls made.** The doc is Store's envelope `{ v: 2, data: { current, list } }` rather than a `version` field inside the doc (Store owns versions). Trials has no stored default: the box shows 3 as a placeholder, and "repeat" ticks only when a number of 3 or more is typed, so the checklist never claims what nobody decided. No print preview button was added (059 prints through `print-area.css`, unchanged; not moved to the print kit).
+
+**Checked by a second model.** Opus checked the six checklist rows, the same-variable rule and its warning, the field labels, the five walk prompts, the sample plan and the card hint (20 items): 10 changes, all taken. The rows now say what the rule checks ("One thing is changed on purpose ... different from what is measured", "the same way every time", "3 trials for each condition", "The plan was checked for safety"); the warning says sharing a word is fine (drop height / bounce height), since a one-word variable inside the other is flagged; the Variables prompt asks what we measure and how; the sample's controlled variables match its stirring step, its materials name the measuring cup and spoons and cap warm water at about 40 °C, and its procedure adds "Do not taste anything" and fresh water for each trial.
+
+**Tests.** `npm run test:edp-fair` (pure Node, 27 cases and 8 mutants: "water temperature" / "temperature of the water" warn, "sugar amount" / "dissolving time" pass, trials 2 fails "repeat" and 3 passes, an empty controlled list fails, overrides stored only when they differ). `npm run test:edp-plans` (port 8921, 60 checks: migration and byte-stable re-save, nothing written on load, the checklist from the plan and the overrides, the hint, the print sheet's trials, measure and checklist, Ctrl+P, the walk's five screens by keyboard at 3 rem, New/Duplicate/Rename/Delete/switch, axe on the page and the walk; also passes under DejaVu Sans only). `test:lab-report-handoff`, `test:sample-data`, `test:a11y -- --only 059`, `test:theme` and `test:brand` pass.
+
+**Not verified.** Nothing printed on paper; no projector tried; no teacher has read the checklist rows or the walk prompts.
 
 ---
 
