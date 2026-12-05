@@ -24,6 +24,7 @@ to add a to-do to this file, it belongs there instead.
 **Not verified.** Nothing printed on paper; no calendar app has imported the file (the format is checked against RFC 5545's rules and `scv-ics.js`, not by Google Calendar or Outlook); no science teacher has read the rubric or the checklist.
 
 ---
+
 ## AI-167 S24 step 5 (selector line code): 059 -> 065 hand-off carries trials and measure (improvement list row 70, last part, 2026-12-05, `CACHE_VERSION` v694, no decision numbers; built as v692, moved above AI-162's v692 and AI-165's v693 at the merge)
 
 **What shipped.** The 059 -> 065 entry's `transform` in `_shared/handoffs.js`: a plan's `trials` (a whole number 1-10, read as `EdpFair.trialsOf` reads it; anything else is not sent) becomes 065's `dataRows`, and a plan with a `measure` written sends `columns` as the generic lab's two with a number column between them, `[Trial (number), Measurement (number), Observation (text)]`. The Measurement column's units are a trailing `(unit)` on the measure, or else on the dependent variable. A plan with neither field sends exactly what it sent before (`handoffs.test.mjs` compares the two outputs and the key list). The 038 -> 065 entry was not touched.
