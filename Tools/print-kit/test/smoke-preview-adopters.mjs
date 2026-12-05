@@ -166,6 +166,8 @@ const cats070 = (nc, ni) => Array.from({ length: nc }, (_, c) => ({
   items: Array.from({ length: ni }, (_, i) => ({ id: `i${c}_${i}`, text: `Checklist item ${i + 1} of category ${c + 1}` })),
 }));
 const checklist = (copyCount, ratingStyle, categories, assignmentName = 'Essay') => ({ assignmentName, copyCount, ratingStyle, categories });
+// 070's "two stars and a wish" sheet (E10, AI-157, v685): the same checklist, another sheet style.
+const starsWish = (...a) => ({ ...checklist(...a), sheetStyle: 'stars-wish' });
 const klass = n => Array.from({ length: n }, (_, i) => `Student ${String(i + 1).padStart(2, '0')} Testname`);
 
 // 023
@@ -481,6 +483,9 @@ const TOOLS = [
       { name: 'a class of seven, with reviewers', state: checklist(2, 'three', cats070(3, 3)), klass: 7, reviewer: true, pages: 4, only: 'previewClassBtn' },
       { name: 'a class of twenty-eight', state: checklist(2, 'check', cats070(3, 3)), klass: 28, pages: 14, only: 'previewClassBtn' },
       { name: 'a class of five, sixteen lines', state: checklist(2, 'check', cats070(4, 4)), klass: 5, pages: 5, only: 'previewClassBtn' },
+      { name: 'stars and a wish, one copy', state: starsWish(1, 'check', cats070(3, 3)), pages: 1, only: 'previewBtn' },
+      { name: 'stars and a wish, six blanks', state: starsWish(6, 'check', cats070(4, 2)), pages: 3, only: 'previewBtn' },
+      { name: 'stars and a wish, a class of seven, with reviewers', state: starsWish(2, 'check', cats070(3, 3)), klass: 7, reviewer: true, pages: 4, only: 'previewClassBtn' },
     ],
   },
   {

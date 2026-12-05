@@ -477,6 +477,7 @@ const PRECACHE_URLS = [
   "Tools/packet-builder/sections.js",
   "Tools/pe-warmup-circuit-generator/circuit-run.js",
   "Tools/070-peer-feedback-checklist-generator.html",
+  "Tools/peer-feedback-checklist-generator/pfc-templates.js",
   "Tools/072-plot-diagram-builder.html",
   "Tools/028-primary-source-analysis-generator.html",
   "Tools/primary-source-analysis-generator/psa-image.js",
