@@ -502,7 +502,12 @@
          Left out on purpose: the variables, which 065 has no field for (its data table's columns are
          the teacher's to set), and every field a plan does not have (columns, observations prompt,
          conclusion questions, which packet a section prints in): 065 fills those from its generic
-         lab when a link omits them. Nothing about a student is in a plan, so nothing is cut. */
+         lab when a link omits them. Nothing about a student is in a plan, so nothing is cut.
+         S24 (AI-167): a plan's optional `trials` (a whole number 1-10, as EdpFair.trialsOf reads it)
+         becomes dataRows, one blank row per trial. A plan with a `measure` written sends the generic
+         lab's columns with a number column "Measurement" between them; its units are a trailing
+         "(unit)" on the measure, or else on the dependent variable. The words of the measure and of
+         the variable stay on the plan, as before. A plan with neither field sends what it always did. */
       transform: function (state) {
         function lines(list) {
           return (Array.isArray(list) ? list : []).map(function (x) { return clip(x && x.text, 300); })
@@ -512,7 +517,7 @@
         var blank = '____';
         var hyp = 'If ' + (clip(state && state.hypIf, 300) || blank) + ', then ' + (clip(state && state.hypThen, 300) || blank) +
           ', because ' + (clip(state && state.hypBecause, 400) || blank) + '.';
-        return {
+        var out = {
           v: 1,
           from: 'scientific-method-planner',
           name: title || 'Lab report from an experiment plan',
@@ -522,6 +527,18 @@
           materials: lines(state && state.materials),
           procedure: lines(state && state.procedure)
         };
+        var trials = Number(state && state.trials);
+        if (state && state.trials !== '' && state.trials != null && isFinite(trials) &&
+            Math.floor(trials) === trials && trials >= 1 && trials <= 10) out.dataRows = trials;
+        var measure = clip(state && state.measure, 300);
+        if (measure) {
+          var unitOf = function (t) { var m = String(t || '').match(/\(([^()]{1,20})\)\s*$/); return m ? m[1].trim() : ''; };
+          var units = unitOf(measure) || unitOf(clip(state && state.varDependent, 300));
+          var col = { text: 'Measurement', type: 'number' };
+          if (units) col.units = units;
+          out.columns = [{ text: 'Trial', type: 'number' }, col, { text: 'Observation', type: 'text' }];
+        }
+        return out;
       },
       maxLink: 7500,
       tooLong: function (built) {

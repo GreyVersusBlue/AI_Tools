@@ -1004,19 +1004,27 @@
 
     /* 073 Science Fair: a Store envelope ({ v: 2, data }), kept as one, or
        store.js reads it as legacy and every tracker is lost. Each tracker's
-       name and milestones stay; roster, done and notes go. */
+       name and milestones stay; roster, done and notes go. Since S28 (v695)
+       a tracker may carry `judging`: its rubric stays and its projects, which
+       are named after students, go with their scores. */
     { key: 'sfpt_tracker_v1', tool: '073', kind: 'reduce', reduce: function (v) {
       if (!isObj(v) || typeof v.v !== 'number' || !isObj(v.data) || !Array.isArray(v.data.list)) return UNREADABLE;
-      var r = result(shallow(v)), names = 0, notes = 0, sample = [];
+      var r = result(shallow(v)), names = 0, notes = 0, sample = [], judged = 0, judgedSample = [];
       r.value.data = shallow(v.data);
       r.value.data.list = v.data.list.map(function (t) {
         if (!isObj(t)) return t;
         var q = shallow(t);
         names += size(t.roster); sample = sample.concat(arr(t.roster)); notes += size(t.notes);
         q.roster = []; q.done = {}; q.notes = {};
+        if (isObj(t.judging)) {
+          var jp = arr(t.judging.projects);
+          judged += jp.length; judgedSample = judgedSample.concat(jp.map(function (p) { return isObj(p) ? p.name : ''; }));
+          q.judging = shallow(t.judging); q.judging.projects = [];
+        }
         return q;
       });
       took(r, 'names', names, sample); took(r, 'notes', notes);
+      took(r, 'judged projects and their scores', judged, judgedSample);
       return keeps(r, 'trackers with their milestones', v.data.list.length);
     } },
 

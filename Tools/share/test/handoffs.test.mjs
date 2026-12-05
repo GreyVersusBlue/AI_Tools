@@ -439,6 +439,26 @@ console.log('\nhandoffs — an experiment plan to a lab report template');
   ok(/Nothing was sent/.test(r.message) && /7,500/.test(r.message), 'with the sentence: ' + r.message.slice(0, 80));
   const ok2 = H.url(e[0], {}, { base: 'https://aspermylessonplan.com/Tools/059-experiment-design-planner.html' });
   eq(win.StateLink.decodeState(new URL(ok2.url).searchParams.get('template')).hypothesisPrompt, 'If ____, then ____, because ____.', 'an empty plan is still a well-formed link');
+
+  /* S24 (AI-167): trials and measure. A plan with neither sends exactly what it did before. */
+  const T = e[0].transform;
+  eq(T({ ...plan, trials: undefined }), T(plan), 'a plan with no trials and no measure: unchanged');
+  eq(Object.keys(T(plan)).sort(), ['from', 'hypothesisPrompt', 'materials', 'name', 'objective', 'procedure', 'title', 'v'], 'and the same keys as before S24');
+  eq(T({ ...plan, trials: '', measure: '   ' }), T(plan), 'an emptied trials and a blank measure send nothing more');
+  eq(T({ ...plan, trials: 4 }).dataRows, 4, 'trials become dataRows');
+  eq(T({ ...plan, trials: '6' }).dataRows, 6, 'a typed string counts too');
+  ok(!('columns' in T({ ...plan, trials: 4 })), 'trials alone keep 065\'s generic columns');
+  for (const bad of [0, 11, 2.5, 'x', -1]) ok(!('dataRows' in T({ ...plan, trials: bad })), 'trials ' + JSON.stringify(bad) + ' are not sent');
+  const m = T({ ...plan, trials: 3, measure: 'stopwatch (s)' });
+  eq([m.dataRows, m.columns], [3, [{ text: 'Trial', type: 'number' }, { text: 'Measurement', type: 'number', units: 's' }, { text: 'Observation', type: 'text' }]],
+    'a measure adds a number column "Measurement", its "(unit)" split off');
+  eq(T({ ...plan, measure: 'a stopwatch', varDependent: 'time to drain (seconds) ' }).columns[1], { text: 'Measurement', type: 'number', units: 'seconds' },
+    'no unit on the measure: the dependent variable\'s trailing "(unit)"');
+  eq(T({ ...plan, measure: 'ruler (cm)', varDependent: 'height (m)' }).columns[1].units, 'cm', 'the measure\'s unit wins');
+  eq(T({ ...plan, measure: 'a stopwatch, in seconds' }).columns[1], { text: 'Measurement', type: 'number' }, 'no "(unit)" anywhere: no units');
+  ok(!('dataRows' in T({ ...plan, measure: 'ruler' })), 'a measure alone leaves 065\'s default row count');
+  const mj = JSON.stringify(T({ ...plan, measure: 'a secret ruler (cm)', varDependent: 'secs drained (s)' }));
+  ok(!/secret|drained/.test(mj), 'the words of the measure and the variable stay on the plan');
 }
 
 /* ── 038 -> 065: a data table starts a lab report (S23) ─────────────────── */

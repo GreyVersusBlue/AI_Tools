@@ -34,10 +34,16 @@
 <script src="../_shared/share.js"></script>
 <script src="../_shared/store.js"></script>
 <script src="../_shared/roster.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/export.js"></script>
+<script src="science-fair-project-tracker/sfpt-ics.js"></script>
+<script src="science-fair-project-tracker/sfpt-judging.js"></script>
+<script src="science-fair-project-tracker/sfpt-board.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
 <link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
 <style>
   * { box-sizing: border-box; }
   body {
@@ -108,6 +114,81 @@
   .missing-list { margin-top: 1.5rem; }
   .missing-list h3 { font-size: 1rem; border-bottom: 1.5px solid #333; padding-bottom: .2rem; }
 
+  [hidden] { display: none !important; }
+  .msg { font-size: .82rem; color: var(--muted); min-height: 1.2em; margin: .4rem 0 0; }
+  .msg.error { color: var(--err); }
+
+  /* calendar file (S28 part 1) */
+  .ics-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: .9rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+  .ics-row label { margin: 0; font-weight: 500; }
+
+  /* judging (S28 part 2) */
+  .jd-crit { border: 1px solid var(--line); border-radius: 8px; padding: .6rem .7rem; margin: 0 0 .7rem; }
+  .jd-crit legend { font-weight: 700; font-size: .84rem; padding: 0 .3rem; }
+  .jd-crit-top { display: flex; gap: .6rem; align-items: flex-end; flex-wrap: wrap; }
+  .jd-crit-top .jd-name { flex: 1 1 16rem; }
+  .jd-crit-top .jd-max { flex: 0 0 6rem; }
+  .jd-crit-top input { margin-bottom: 0; }
+  .jd-levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .5rem; margin-top: .5rem; }
+  .jd-levels textarea { min-height: 4.2rem; font-size: .82rem; margin-bottom: 0; }
+  input.jd-num { width: 4.2rem; margin: 0; text-align: center; }
+  input[type="number"] { font-family: inherit; font-size: .9rem; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .4rem .5rem; width: 100%; }
+  input.jd-score { width: 3.2rem; text-align: center; font-family: inherit; font-size: .9rem; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .3rem .2rem; }
+  input.jd-score[aria-invalid="true"] { border-color: var(--err); background: var(--err-bg); }
+  table.grid-table td.jd-total { font-weight: 700; }
+  table.grid-table tfoot td { font-size: .78rem; color: var(--muted); background: var(--card-2); }
+  .jd-actions { margin-top: .8rem; }
+  details.jd-rubric summary { cursor: pointer; font-weight: 700; margin: .3rem 0 .6rem; }
+
+  /* display board (S28 part 3) */
+  .board { border: 2px solid var(--line-strong); border-radius: 8px; padding: .5rem; max-width: 46rem; margin: 0 auto .9rem; background: var(--card); }
+  .board-panels { display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: .4rem; }
+  .board-panel { border: 1.5px solid var(--line-strong); border-radius: 5px; padding: .4rem .5rem; min-height: 8rem; }
+  .board-panel h3, .board-strip h3 { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 .3rem; }
+  .board-panel ul, .board-strip ul { list-style: none; margin: 0; padding: 0; font-size: .82rem; }
+  .board-panel li, .board-strip li { padding: .1rem 0; }
+  .board-strip { margin-top: .4rem; border: 1.5px dashed var(--line-strong); border-radius: 5px; padding: .35rem .5rem; }
+  .board-strip ul { display: flex; flex-wrap: wrap; gap: .2rem 1.4rem; }
+  .bc-list h3 { font-size: .9rem; margin: .8rem 0 .3rem; }
+  .bc-list ul { list-style: none; margin: 0; padding: 0; }
+  .bc-list li { display: flex; gap: .5rem; align-items: baseline; padding: .25rem 0; border-bottom: 1px solid var(--line); }
+  .bc-list li input { flex: 0 0 auto; }
+  .bc-list .bc-look { color: var(--muted); font-size: .8rem; display: block; }
+  .bc-view { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .3rem 0 .4rem; }
+  .bc-view input[type="text"] { width: auto; flex: 1 1 14rem; margin: 0; }
+  .bc-view label { margin: 0; }
+
+  /* printed sheets: #printArea is .pk-paper, so these are always ink on white */
+  .jd-sheet h1, .bc-sheet h1, .jr-sheet h1 { font-size: 1.25rem; margin: 0 0 .2rem; }
+  /* a judge sheet is one landscape page with the site's own font or with a plain fallback (DejaVu): keep it compact */
+  .jd-sheet { line-height: 1.25; }
+  .jd-sheet h1 { font-size: 1.1rem; }
+  .jd-sheet .jd-who { display: flex; gap: 2rem; margin: .2rem 0 .45rem; font-size: .88rem; }
+  .jd-sheet .jd-who span { flex: 1; border-bottom: 1px solid #000; padding-bottom: .1rem; }
+  table.jd-table { width: 100%; border-collapse: collapse; font-size: .68rem; }
+  table.jd-table th, table.jd-table td { border: 1px solid #000; padding: .2rem .3rem; vertical-align: top; text-align: left; }
+  table.jd-table thead th { background: #eee; font-size: .72rem; }
+  table.jd-table td.jd-box { width: 5.2rem; text-align: center; vertical-align: middle; font-size: .9rem; white-space: nowrap; }
+  table.jd-table tr { break-inside: avoid; }
+  .jd-sheet .jd-comments { margin-top: .4rem; font-size: .8rem; }
+  .jd-sheet .jd-comments p { margin: 0; }
+  .jd-sheet .jd-comments div { border-bottom: 1px solid #000; min-height: 1.4rem; }
+  table.jr-table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+  table.jr-table th, table.jr-table td { border: 1px solid #000; padding: .25rem .35rem; text-align: center; }
+  table.jr-table th:nth-child(2), table.jr-table td:nth-child(2) { text-align: left; }
+  table.jr-table thead th { background: #eee; }
+  table.jr-table tr.jr-mean td { font-style: italic; border-top: 2px solid #000; }
+  table.jr-table tr { break-inside: avoid; }
+  .bc-sheet .board { background: #fff; border-color: #000; max-width: none; }
+  .bc-sheet .board-panel, .bc-sheet .board-strip { border-color: #000; min-height: 0; }
+  .bc-sheet .board-panel h3, .bc-sheet .board-strip h3 { color: #000; }
+  .bc-sheet .bc-list { columns: 2; column-gap: 1.4rem; font-size: .85rem; }
+  .bc-sheet .bc-list h3 { break-after: avoid; margin-top: .5rem; }
+  .bc-sheet .bc-list ul { break-inside: avoid; }
+  .bc-sheet .bc-list li { border-color: #999; break-inside: avoid; padding: .2rem 0; }
+  .bc-sheet .bc-list .bc-look { color: #333; }
+  .bc-sheet .bc-box { font-size: 1rem; }
+
 </style>
 </head>
 <body>
@@ -155,6 +236,11 @@
     <h2>Milestones</h2>
     <div id="milestonesWrap"></div>
     <button class="secondary small" id="addMilestoneBtn">+ Add milestone</button>
+    <div class="ics-row">
+      <button type="button" class="secondary" id="icsBtn" aria-describedby="icsReason">Download due dates (.ics)</button>
+      <label for="icsNames"><input type="checkbox" id="icsNames" style="margin-right:.35rem;">Include names of students not done</label>
+    </div>
+    <p class="msg" id="icsReason" role="status" aria-live="polite"></p>
   </div>
 
   <div class="card">
@@ -167,9 +253,61 @@
       <table class="grid-table" id="progressTable"></table>
     </div>
   </div>
+
+  <div class="card" id="judgeCard">
+    <h2>Judging</h2>
+    <div id="judgeOff">
+      <p class="hint" style="margin:0 0 .6rem;">A rubric with six criteria (24 points), a score table with totals, ranks and means, judge sheets to print and a results sheet. The projects start as this tracker&rsquo;s students; you can type project names instead. Judging stays on this device: the share link carries milestones only.</p>
+      <button type="button" class="secondary" id="judgeStartBtn">Set up judging</button>
+    </div>
+    <div id="judgeOn" hidden>
+      <details class="jd-rubric" id="judgeRubric">
+        <summary>Rubric: criteria and level descriptors</summary>
+        <div id="judgeCriteria"></div>
+        <button type="button" class="secondary small" id="judgeAddCritBtn">+ Add criterion</button>
+      </details>
+      <label for="judgeProjects">Projects, one per line</label>
+      <textarea id="judgeProjects" placeholder="Ada Quill&#10;Plant growth under colored light"></textarea>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="judgeSaveProjectsBtn">Save projects</button>
+        <button type="button" class="secondary" id="judgeFromRosterBtn">Use the students above</button>
+      </div>
+      <p class="hint" style="margin:.4rem 0 .8rem;">Scores stay with a project&rsquo;s name, so renaming a project here starts it with no scores.</p>
+      <div style="overflow-x:auto;">
+        <table class="grid-table" id="judgeTable"></table>
+      </div>
+      <p class="msg" id="judgeMsg" role="status" aria-live="polite"></p>
+      <div class="btnrow jd-actions">
+        <button type="button" class="secondary" id="previewJudgeBtn">Preview judge sheets</button>
+        <button type="button" id="printJudgeBtn">Print judge sheets</button>
+        <button type="button" class="secondary" id="previewResultsBtn">Preview results</button>
+        <button type="button" id="printResultsBtn">Print results</button>
+        <button type="button" class="danger" id="judgeRemoveBtn">Remove judging</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="boardCard">
+    <h2>Display board checklist</h2>
+    <p class="hint" style="margin:0 0 .6rem;">What goes where on a tri-fold board. Turn on Project view to tick a board as you walk the room; the ticks are not saved.</p>
+    <div id="boardDiagram"></div>
+    <div class="bc-view">
+      <label for="boardView"><input type="checkbox" id="boardView" style="margin-right:.35rem;">Project view</label>
+      <span id="boardViewBits" hidden style="display:contents;">
+        <input type="text" id="boardFor" aria-label="Project being checked" placeholder="Project being checked (optional)">
+        <button type="button" class="secondary small" id="boardClearBtn">Clear ticks</button>
+        <span id="boardCount" class="hint" style="margin:0;" aria-live="polite"></span>
+      </span>
+    </div>
+    <div class="bc-list" id="boardList"></div>
+    <div class="btnrow jd-actions">
+      <button type="button" class="secondary" id="previewBoardBtn">Preview checklist</button>
+      <button type="button" id="printBoardBtn">Print checklist</button>
+    </div>
+  </div>
 </div>
 
-<div id="printArea"></div>
+<div id="printArea" class="pk-paper"></div>
 
 <script>
 (function () {
@@ -181,7 +319,8 @@
 
   var els = {};
   ['rosterHubSelect', 'rosterHubLoadBtn', 'rosterInput', 'saveRosterBtn', 'milestonesWrap', 'addMilestoneBtn', 'progressTable', 'printBtn', 'printArea', 'summaryBar', 'sortLeastComplete',
-   'shareBtn', 'shareNote', 'trackerSelect', 'newTrackerBtn', 'dupTrackerBtn', 'renameTrackerBtn', 'deleteTrackerBtn', 'trackerMsg'].forEach(function (id) {
+   'shareBtn', 'shareNote', 'trackerSelect', 'newTrackerBtn', 'dupTrackerBtn', 'renameTrackerBtn', 'deleteTrackerBtn', 'trackerMsg',
+   'previewJudgeBtn', 'printJudgeBtn', 'previewResultsBtn', 'printResultsBtn', 'previewBoardBtn', 'printBoardBtn'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
 
@@ -234,7 +373,7 @@
   }
   function makeTracker(name, parts) {
     parts = parts || {};
-    return {
+    var t = {
       id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       name: name,
       roster: parts.roster || [],
@@ -242,6 +381,10 @@
       done: parts.done || {},
       notes: parts.notes || {}
     };
+    /* judging (S28) is an optional last field: a tracker that never opened it has no such key,
+       so it re-saves byte for byte as it was. */
+    if (parts.judging) t.judging = parts.judging;
+    return t;
   }
   function cleanParts(e) {
     return {
@@ -249,7 +392,8 @@
       milestones: Array.isArray(e.milestones) ? e.milestones.filter(function (m) { return m && typeof m === 'object' && typeof m.id === 'string'; })
         .map(function (m) { return { id: m.id, name: String(m.name == null ? '' : m.name), due: String(m.due || '') }; }) : [],
       done: e.done && typeof e.done === 'object' ? e.done : {},
-      notes: e.notes && typeof e.notes === 'object' ? e.notes : {}
+      notes: e.notes && typeof e.notes === 'object' ? e.notes : {},
+      judging: FairJudging.clean(e.judging)
     };
   }
   function normalizeDoc(d) {
@@ -341,6 +485,7 @@
     renderTrackerSelect();
     renderMilestones();
     renderTable();
+    renderJudging();
   }
   function switchTo(id) {
     if (!doc.list.some(function (e) { return e.id === id; })) return;
@@ -478,6 +623,7 @@
 
   function renderTable() {
     renderSummaryBar();
+    renderIcs();
     if (!state.roster.length) {
       els.progressTable.innerHTML = '<tr><td class="hint" style="text-align:left;">Save a roster above first.</td></tr>';
       return;
@@ -559,6 +705,7 @@
       return '<p><b>' + escapeHtml(m.name) + '</b>' + (m.due ? ' (due ' + fmtDate(m.due) + ')' : '') + ': ' +
         (missing.length ? listed : 'everyone done') + '</p>';
     }).join('');
+    PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
     els.printArea.innerHTML = '<h1 class="print-title">Science Fair Progress Report</h1>' +
       '<p class="print-sub">' + (doc.list.length ? escapeHtml(state.name) + ' &middot; ' : '') + 'Printed ' + new Date().toLocaleDateString() + '</p>' +
       '<table class="print-table">' + head + rows + '</table>' +
@@ -649,6 +796,422 @@
       }
     });
   }
+
+  /* ---------- S28: calendar file, judging, display board ----------
+     Everything below builds its markup with the DOM: project names, criteria and descriptors are
+     typed text, and this page takes link input (share.js), so nothing here reaches innerHTML. */
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+  function byId(id) { return document.getElementById(id); }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+  function trackerName() { return (state.name && String(state.name).trim()) || 'Science fair'; }
+
+  /* ---- 1. the calendar file (sfpt-ics.js) ---- */
+  var icsBtn = byId('icsBtn'), icsNames = byId('icsNames'), icsReason = byId('icsReason');
+  function renderIcs() {
+    var n = SfptIcs.dated(state).length;
+    icsBtn.disabled = !n;
+    icsReason.classList.remove('error');
+    icsReason.textContent = n ? '' : 'Give a milestone a due date first: the calendar file holds one all-day event per dated milestone.';
+  }
+  icsBtn.addEventListener('click', function () {
+    var n = SfptIcs.dated(state).length;
+    if (!n) { renderIcs(); return; }
+    var text = SfptIcs.write(state, { stamp: new Date(), includeNames: icsNames.checked });
+    ExportKit.download(text, ExportKit.filename(trackerName() + ' due dates', 'ics'), 'text/calendar;charset=utf-8');
+    icsReason.textContent = 'Saved ' + n + ' due date' + (n === 1 ? '' : 's') + ' as all-day events' +
+      (icsNames.checked ? ', with the names of students not done.' : ', with a count of students not done and no names.');
+  });
+
+  /* ---- 2. judging (sfpt-judging.js) ----
+     state.judging exists only once "Set up judging" is pressed, and goes again with "Remove
+     judging". Score boxes are updated in place (totals, ranks and means), never rebuilt while
+     a teacher is typing, so Tab moves on as expected. */
+  var J = {
+    off: byId('judgeOff'), on: byId('judgeOn'), crit: byId('judgeCriteria'), projects: byId('judgeProjects'),
+    table: byId('judgeTable'), msg: byId('judgeMsg')
+  };
+  function judgeSay(text, isError) { J.msg.textContent = text || ''; J.msg.classList.toggle('error', !!isError); }
+  function fmtMean(v) { return v === null ? '–' : (Math.round(v * 10) / 10).toFixed(1); }
+
+  function renderJudging() {
+    var j = state.judging;
+    J.off.hidden = !!j;
+    J.on.hidden = !j;
+    judgeSay('');
+    if (!j) return;
+    J.projects.value = j.projects.map(function (p) { return p.name; }).join('\n');
+    renderCriteria();
+    renderJudgeTable();
+  }
+
+  function renderCriteria() {
+    var j = state.judging;
+    clear(J.crit);
+    j.criteria.forEach(function (c, i) {
+      var fs = el('fieldset', 'jd-crit');
+      fs.setAttribute('data-cid', c.id);
+      fs.appendChild(el('legend', null, 'Criterion ' + (i + 1)));
+      var top = el('div', 'jd-crit-top');
+      var nameWrap = el('div', 'jd-name');
+      var nameId = 'jdName-' + c.id;
+      var nl = el('label', null, 'Name'); nl.htmlFor = nameId;
+      var ni = el('input'); ni.type = 'text'; ni.id = nameId; ni.value = c.name; ni.setAttribute('data-field', 'name');
+      nameWrap.appendChild(nl); nameWrap.appendChild(ni);
+      var maxWrap = el('div', 'jd-max');
+      var maxId = 'jdMax-' + c.id;
+      var ml = el('label', null, 'Out of'); ml.htmlFor = maxId;
+      var mi = el('input', 'jd-num'); mi.type = 'number'; mi.min = '1'; mi.max = String(FairJudging.MAX_LIMIT); mi.step = '1';
+      mi.id = maxId; mi.value = String(c.max); mi.setAttribute('data-field', 'max');
+      maxWrap.appendChild(ml); maxWrap.appendChild(mi);
+      var del = el('button', 'danger small', 'Remove'); del.type = 'button'; del.setAttribute('data-del-crit', c.id);
+      del.setAttribute('aria-label', 'Remove criterion ' + (c.name || (i + 1)));
+      top.appendChild(nameWrap); top.appendChild(maxWrap); top.appendChild(del);
+      fs.appendChild(top);
+      var lv = el('div', 'jd-levels');
+      FairJudging.LEVEL_NAMES.forEach(function (lname, k) {
+        var w = el('div');
+        var id = 'jdLv-' + c.id + '-' + k;
+        var l = el('label', null, (k + 1) + ' – ' + lname); l.htmlFor = id;
+        var t = el('textarea'); t.id = id; t.value = c.levels[k] || ''; t.setAttribute('data-level', String(k));
+        w.appendChild(l); w.appendChild(t); lv.appendChild(w);
+      });
+      fs.appendChild(lv);
+      J.crit.appendChild(fs);
+    });
+  }
+  function critFor(node) {
+    var fs = node.closest('[data-cid]');
+    if (!fs || !state.judging) return null;
+    var cid = fs.getAttribute('data-cid');
+    return state.judging.criteria.find(function (c) { return c.id === cid; }) || null;
+  }
+  J.crit.addEventListener('input', function (ev) {
+    var c = critFor(ev.target);
+    if (!c) return;
+    var lvl = ev.target.getAttribute('data-level');
+    if (lvl !== null) { c.levels[+lvl] = ev.target.value; save(); return; }
+    if (ev.target.getAttribute('data-field') === 'name') { c.name = ev.target.value; save(); }
+  });
+  J.crit.addEventListener('change', function (ev) {
+    var c = critFor(ev.target);
+    if (!c) return;
+    var field = ev.target.getAttribute('data-field');
+    if (field === 'name') { renderJudgeTable(); return; }
+    if (field !== 'max') return;
+    var n = Number(ev.target.value);
+    if (!Number.isInteger(n) || n < 1 || n > FairJudging.MAX_LIMIT) {
+      ev.target.value = String(c.max);
+      judgeSay('“' + (c.name || 'This criterion') + '” is out of a whole number from 1 to ' + FairJudging.MAX_LIMIT + '.', true);
+      return;
+    }
+    c.max = n;
+    var dropped = 0;
+    state.judging.projects.forEach(function (p) {
+      if (p.scores[c.id] > n) { delete p.scores[c.id]; dropped++; }
+    });
+    save(); renderJudgeTable();
+    judgeSay('“' + (c.name || 'This criterion') + '” is now out of ' + n + '; the rubric totals ' + FairJudging.maxTotal(state.judging) + '.' +
+      (dropped ? ' ' + dropped + ' score' + (dropped === 1 ? ' was' : 's were') + ' above ' + n + ' and ' + (dropped === 1 ? 'was' : 'were') + ' cleared.' : ''));
+  });
+  J.crit.addEventListener('click', function (ev) {
+    var id = ev.target.getAttribute && ev.target.getAttribute('data-del-crit');
+    if (!id) return;
+    var j = state.judging;
+    var c = j.criteria.find(function (x) { return x.id === id; });
+    var scored = j.projects.filter(function (p) { return p.scores[id] !== undefined; }).length;
+    if (scored && !confirm('Remove “' + (c ? c.name : 'this criterion') + '” and its ' + scored + ' score' + (scored === 1 ? '' : 's') + '?')) return;
+    j.criteria = j.criteria.filter(function (x) { return x.id !== id; });
+    j.projects.forEach(function (p) { delete p.scores[id]; });
+    save(); renderCriteria(); renderJudgeTable();
+  });
+  byId('judgeAddCritBtn').addEventListener('click', function () {
+    var j = state.judging;
+    if (j.criteria.length >= 12) { judgeSay('A rubric here has at most 12 criteria.', true); return; }
+    j.criteria.push({ id: 'c' + uid(), name: 'New criterion', max: 4, levels: ['', '', '', ''] });
+    save(); renderCriteria(); renderJudgeTable();
+    var last = J.crit.lastElementChild && J.crit.lastElementChild.querySelector('input[type="text"]');
+    if (last) last.focus();
+  });
+
+  function renderJudgeTable() {
+    var j = state.judging;
+    var t = J.table;
+    clear(t);
+    if (!j.projects.length) {
+      var r0 = t.insertRow(); var c0 = r0.insertCell(); c0.className = 'hint'; c0.style.textAlign = 'left';
+      c0.textContent = 'Add projects above, one per line, and press Save projects.';
+      return;
+    }
+    var thead = t.createTHead(); var hr = thead.insertRow();
+    function th(row, text, sub) {
+      var h = el('th', null, text); h.scope = 'col';
+      if (sub) h.appendChild(el('span', 'due', sub));
+      row.appendChild(h); return h;
+    }
+    th(hr, 'Project');
+    j.criteria.forEach(function (c) { th(hr, c.name || 'Criterion', 'out of ' + c.max); });
+    th(hr, 'Total', 'out of ' + FairJudging.maxTotal(j));
+    th(hr, 'Rank');
+    var tb = t.createTBody();
+    j.projects.forEach(function (p, i) {
+      var r = tb.insertRow(); r.setAttribute('data-row', String(i));
+      var name = el('th', null, p.name); name.scope = 'row'; r.appendChild(name);
+      j.criteria.forEach(function (c) {
+        var td = r.insertCell();
+        var inp = el('input', 'jd-score');
+        inp.type = 'text'; inp.inputMode = 'numeric'; inp.autocomplete = 'off';
+        inp.value = p.scores[c.id] === undefined ? '' : String(p.scores[c.id]);
+        inp.setAttribute('data-p', String(i)); inp.setAttribute('data-c', c.id);
+        inp.setAttribute('aria-label', (c.name || 'Criterion') + ' score for ' + p.name + ', out of ' + c.max);
+        td.appendChild(inp);
+      });
+      var tot = r.insertCell(); tot.className = 'jd-total';
+      r.insertCell().className = 'jd-rank';
+    });
+    var tf = t.createTFoot(); var fr = tf.insertRow();
+    var lab = el('th', null, 'Mean'); lab.scope = 'row'; fr.appendChild(lab);
+    j.criteria.forEach(function (c) { var td = fr.insertCell(); td.setAttribute('data-mean', c.id); });
+    fr.insertCell(); fr.insertCell();
+    updateTally();
+  }
+  function updateTally() {
+    var j = state.judging;
+    var tl = FairJudging.tally(j);
+    tl.rows.forEach(function (row) {
+      var tr = J.table.querySelector('tr[data-row="' + row.index + '"]');
+      if (!tr) return;
+      tr.querySelector('.jd-total').textContent = row.scored ? String(row.total) : '–';
+      tr.querySelector('.jd-rank').textContent = row.rank === null ? '–' : String(row.rank);
+    });
+    j.criteria.forEach(function (c) {
+      var td = J.table.querySelector('[data-mean="' + c.id + '"]');
+      if (td) td.textContent = fmtMean(tl.means[c.id]);
+    });
+  }
+  J.table.addEventListener('change', function (ev) {
+    var inp = ev.target;
+    if (!inp.classList || !inp.classList.contains('jd-score')) return;
+    var i = +inp.getAttribute('data-p'), cid = inp.getAttribute('data-c');
+    var r = FairJudging.setScore(state.judging, i, cid, inp.value);
+    if (!r.ok) {
+      var old = state.judging.projects[i] && state.judging.projects[i].scores[cid];
+      inp.value = old === undefined ? '' : String(old);
+      inp.setAttribute('aria-invalid', 'true');
+      judgeSay(r.reason + ' The score for ' + state.judging.projects[i].name + ' was not changed.', true);
+      return;
+    }
+    inp.removeAttribute('aria-invalid');
+    inp.value = r.value === null ? '' : String(r.value);
+    judgeSay('');
+    save(); updateTally();
+  });
+
+  byId('judgeStartBtn').addEventListener('click', function () {
+    state.judging = FairJudging.create(state.roster);
+    save(); renderJudging();
+    judgeSay(state.judging.projects.length ? 'Judging is set up with ' + state.judging.projects.length + ' projects from the students above.' :
+      'Judging is set up. Type the project names below and press Save projects.');
+  });
+  function setProjects(names) {
+    var j = state.judging;
+    var byName = {};
+    j.projects.forEach(function (p) { byName[p.name] = p; });
+    var fresh = FairJudging.create(names).projects;
+    var kept = 0;
+    j.projects = fresh.map(function (p) {
+      if (byName[p.name]) { kept++; return byName[p.name]; }
+      return p;
+    });
+    save(); J.projects.value = j.projects.map(function (p) { return p.name; }).join('\n'); renderJudgeTable();
+    judgeSay(j.projects.length + ' project' + (j.projects.length === 1 ? '' : 's') + (kept ? ', ' + kept + ' with their scores kept.' : '.'));
+  }
+  byId('judgeSaveProjectsBtn').addEventListener('click', function () { setProjects(J.projects.value.split('\n')); });
+  byId('judgeFromRosterBtn').addEventListener('click', function () {
+    if (!state.roster.length) { judgeSay('Save a roster above first.', true); return; }
+    J.projects.value = state.roster.join('\n');
+    judgeSay('The students are in the box. Press Save projects to use them.');
+  });
+  byId('judgeRemoveBtn').addEventListener('click', function () {
+    if (!confirm('Remove judging from “' + trackerName() + '”, with its rubric and every score? This cannot be undone.')) return;
+    delete state.judging;
+    save(); renderJudging();
+  });
+
+  /* ---- the printed sheets: the print kit, one sheet at a time in #printArea ---- */
+  function judgeSheet(sheet) {
+    var j = state.judging;
+    var box = el('div', 'jd-sheet');
+    box.appendChild(el('h1', null, 'Science fair judging sheet'));
+    var who = el('div', 'jd-who');
+    who.appendChild(el('span', null, 'Project: ' + sheet.name));
+    who.appendChild(el('span', null, 'Judge:'));
+    box.appendChild(who);
+    var t = el('table', 'jd-table');
+    var hr = t.createTHead().insertRow();
+    ['Criterion'].concat(FairJudging.LEVEL_NAMES.map(function (n, k) { return (k + 1) + ' – ' + n; })).concat(['Score']).forEach(function (h) {
+      var c = el('th', null, h); c.scope = 'col'; hr.appendChild(c);
+    });
+    var tb = t.createTBody();
+    j.criteria.forEach(function (c) {
+      var r = tb.insertRow();
+      var h = el('th', null, c.name); h.scope = 'row'; r.appendChild(h);
+      for (var k = 0; k < 4; k++) r.insertCell().textContent = c.levels[k] || '';
+      var s = r.insertCell(); s.className = 'jd-box'; s.textContent = '____ / ' + c.max;
+    });
+    var fr = tb.insertRow();
+    var fh = el('th', null, 'Total'); fh.scope = 'row'; fh.colSpan = 5; fr.appendChild(fh);
+    var ft = fr.insertCell(); ft.className = 'jd-box'; ft.textContent = '____ / ' + FairJudging.maxTotal(j);
+    box.appendChild(t);
+    var com = el('div', 'jd-comments');
+    com.appendChild(el('p', null, 'Comments for the student:'));
+    for (var i = 0; i < 2; i++) com.appendChild(el('div'));
+    box.appendChild(com);
+    return box;
+  }
+  function resultsSheet() {
+    var j = state.judging;
+    var tl = FairJudging.tally(j);
+    var box = el('div', 'jr-sheet');
+    box.appendChild(el('h1', null, 'Science fair results'));
+    box.appendChild(el('p', 'print-sub', trackerName() + ' · Printed ' + new Date().toLocaleDateString()));
+    var t = el('table', 'jr-table');
+    var hr = t.createTHead().insertRow();
+    ['Rank', 'Project'].concat(j.criteria.map(function (c) { return c.name + ' (/' + c.max + ')'; })).concat(['Total (/' + tl.max + ')']).forEach(function (h) {
+      var c = el('th', null, h); c.scope = 'col'; hr.appendChild(c);
+    });
+    var tb = t.createTBody();
+    tl.ranked.forEach(function (row) {
+      var p = j.projects[row.index];
+      var r = tb.insertRow();
+      r.insertCell().textContent = row.rank === null ? 'not judged' : String(row.rank);
+      r.insertCell().textContent = p.name;
+      j.criteria.forEach(function (c) { r.insertCell().textContent = p.scores[c.id] === undefined ? '' : String(p.scores[c.id]); });
+      r.insertCell().textContent = row.scored ? String(row.total) + (row.complete ? '' : ' (incomplete)') : '';
+    });
+    /* the mean row is the body's last row, not a <tfoot>: Chromium repeats a tfoot on every page */
+    var fr = tb.insertRow(); fr.className = 'jr-mean';
+    fr.insertCell(); fr.insertCell().textContent = 'Mean';
+    j.criteria.forEach(function (c) { fr.insertCell().textContent = fmtMean(tl.means[c.id]); });
+    fr.insertCell();
+    box.appendChild(t);
+    return box;
+  }
+
+  /* ---- 3. the display board checklist (sfpt-board.js); ticks are in memory only ---- */
+  var B = { diagram: byId('boardDiagram'), list: byId('boardList'), view: byId('boardView'), bits: byId('boardViewBits'),
+    forName: byId('boardFor'), count: byId('boardCount') };
+  var boardTicks = {};
+  function boardDiagram() {
+    var board = el('div', 'board');
+    board.setAttribute('role', 'img');
+    board.setAttribute('aria-label', 'A tri-fold display board: ' + FairBoard.PANELS.map(function (p) {
+      return p.name + ', ' + p.items.map(function (it) { return it.name; }).join(', ');
+    }).join('; ') + '.');
+    var row = el('div', 'board-panels');
+    FairBoard.PANELS.forEach(function (p) {
+      var box = el('div', p.id === 'bottom' ? 'board-strip' : 'board-panel');
+      box.appendChild(el('h3', null, p.name));
+      var ul = el('ul');
+      p.items.forEach(function (it) { ul.appendChild(el('li', null, it.name)); });
+      box.appendChild(ul);
+      if (p.id === 'bottom') board.appendChild(row), board.appendChild(box); else row.appendChild(box);
+    });
+    return board;
+  }
+  function boardList(forPrint) {
+    var wrap = el('div', 'bc-list');
+    var view = B.view.checked;
+    FairBoard.PANELS.forEach(function (p) {
+      wrap.appendChild(el('h3', null, p.name));
+      var ul = el('ul');
+      p.items.forEach(function (it) {
+        var key = p.id + '.' + it.id;
+        var li = el('li');
+        if (forPrint) li.appendChild(el('span', 'bc-box', view && boardTicks[key] ? '☑' : '☐'));
+        else if (view) {
+          var cb = el('input'); cb.type = 'checkbox'; cb.id = 'bc-' + p.id + '-' + it.id; cb.checked = !!boardTicks[key];
+          cb.setAttribute('data-bc', key);
+          li.appendChild(cb);
+        }
+        var body = el(!forPrint && view ? 'label' : 'span');
+        if (!forPrint && view) { body.htmlFor = 'bc-' + p.id + '-' + it.id; body.style.margin = '0'; }
+        body.appendChild(el('strong', null, it.name));
+        body.appendChild(el('span', 'bc-look', it.look));
+        li.appendChild(body);
+        ul.appendChild(li);
+      });
+      wrap.appendChild(ul);
+    });
+    return wrap;
+  }
+  function boardCountText() {
+    var all = FairBoard.items().length;
+    var n = Object.keys(boardTicks).filter(function (k) { return boardTicks[k]; }).length;
+    return n + ' of ' + all + ' on the board';
+  }
+  function renderBoard() {
+    clear(B.diagram); B.diagram.appendChild(boardDiagram());
+    var list = boardList(false);
+    B.list.replaceWith(list); list.id = 'boardList'; B.list = list;
+    B.bits.hidden = !B.view.checked;
+    B.count.textContent = B.view.checked ? boardCountText() : '';
+  }
+  B.view.addEventListener('change', renderBoard);
+  document.addEventListener('change', function (ev) {
+    var key = ev.target.getAttribute && ev.target.getAttribute('data-bc');
+    if (!key) return;
+    boardTicks[key] = ev.target.checked;
+    B.count.textContent = boardCountText();
+  });
+  byId('boardClearBtn').addEventListener('click', function () {
+    boardTicks = {}; B.forName.value = ''; renderBoard();
+  });
+  function boardSheet() {
+    var box = el('div', 'bc-sheet');
+    box.appendChild(el('h1', null, 'Display board checklist'));
+    var who = B.view.checked && B.forName.value.trim() ? 'Project: ' + B.forName.value.trim() + ' · ' + boardCountText() : 'Project: ______________________________';
+    box.appendChild(el('p', 'print-sub', who));
+    box.appendChild(boardDiagram());
+    box.appendChild(boardList(true));
+    return box;
+  }
+
+  /* Each Print button builds its sheet and prints; the Preview button in front of it builds the
+     same sheet and shows the pages (PrintKit.preview), whose own Print presses that Print button. */
+  function render(build, orientation) {
+    PrintKit.setPage({ paper: 'letter', orientation: orientation, margin: '0.5in' });
+    PrintKit.renderSet(els.printArea, build, { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
+  }
+  function buildJudge() {
+    var j = state.judging;
+    if (!j || !j.projects.length) { judgeSay('Add projects first: a judge sheet is printed for each one.', true); return false; }
+    if (!j.criteria.length) { judgeSay('Add a criterion first.', true); return false; }
+    PrintKit.setPage({ paper: 'letter', orientation: 'landscape', margin: '0.5in' });
+    PrintKit.renderSet(els.printArea, judgeSheet, { mode: 'set', roster: j.projects.map(function (p) { return p.name; }), sheet: 'page', header: false, footer: true });
+    return true;
+  }
+  function buildResults() {
+    var j = state.judging;
+    if (!j || !j.projects.length) { judgeSay('Add projects first.', true); return false; }
+    render(resultsSheet, 'portrait');
+    return true;
+  }
+  function buildBoard() { render(boardSheet, 'portrait'); return true; }
+  function wirePreview(previewBtn, build, printBtn) {
+    printBtn.addEventListener('click', function () { if (build()) window.print(); });
+    previewBtn.addEventListener('click', function () {
+      if (build()) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); } });
+    });
+  }
+  wirePreview(els.previewJudgeBtn, buildJudge, els.printJudgeBtn);
+  wirePreview(els.previewResultsBtn, buildResults, els.printResultsBtn);
+  wirePreview(els.previewBoardBtn, buildBoard, els.printBoardBtn);
+  renderBoard();
 
   /* ---------- boot ---------- */
   var hadSaved = load();

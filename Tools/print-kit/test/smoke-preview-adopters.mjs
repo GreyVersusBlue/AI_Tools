@@ -52,6 +52,7 @@
 //   Tools/escape-room-builder/monitor.html (019's teacher monitor)
 //   Tools/016-qr-code-generator.html
 //   Tools/046-blank-map-generator.html
+//   Tools/073-science-fair-project-tracker.html
 //   Tools/092-fluency-timing-sheet.html
 //   Tools/093-source-corroboration-matrix.html
 //   Tools/096-civilization-comparison-chart.html
@@ -220,6 +221,16 @@ function hunt(pp, n, t, long) {
 }
 
 
+// 073: a tracker with judging set up for n made-up projects, scored unevenly so ranks tie and some are blank
+const SFPT_CRIT = ['question', 'method', 'data', 'conclusion', 'board', 'presentation'];
+const sfptTracker = n => ({
+  id: 't1', name: 'Invented fair', roster: [], milestones: [{ id: 'm1', name: 'Board', due: '2027-02-12' }], done: {}, notes: {},
+  judging: {
+    criteria: SFPT_CRIT.map(id => ({ id, name: 'Criterion ' + id, max: 4, levels: [1, 2, 3, 4].map(k => `A made-up descriptor for level ${k} of ${id} that runs on over a line or two of the judge sheet.`) })),
+    projects: Array.from({ length: n }, (_, i) => ({ name: 'Project ' + String(i + 1).padStart(2, '0') + ' Testname',
+      scores: i % 5 === 4 ? {} : Object.fromEntries(SFPT_CRIT.map((id, k) => [id, (i + k) % 5 === 0 ? 4 : 2 + ((i * k) % 3)])) })),
+  },
+});
 // 019's teacher monitor: a saved room and the record the monitor kept of its play
 const T0_MON = Date.UTC(2026, 9, 28, 14, 0, 0);
 function monitorRoom(n, t) {
@@ -712,6 +723,24 @@ const TOOLS = [
     ],
   },
   {
+    // 073 (S28, AI-166): judge sheets (one landscape page per project), the results sheet and the display board
+    // checklist, each built by its own Print button into #printArea, a Preview button in front of each
+    n: '073', file: '073-science-fair-project-tracker.html', paper: LETTER, several: true, view: { width: 1300, height: 900 },
+    buttons: [
+      { preview: 'previewJudgeBtn', print: 'printJudgeBtn', what: ' judge sheets', label: 'Preview judge sheets', piece: '.jd-table tbody tr:not([aria-hidden])' },
+      { preview: 'previewResultsBtn', print: 'printResultsBtn', what: ' results', label: 'Preview results', piece: '.jr-table tbody tr:not([aria-hidden])' },
+      { preview: 'previewBoardBtn', print: 'printBoardBtn', what: ' board checklist', label: 'Preview checklist', piece: '.bc-list li' },
+    ],
+    store: s => [['sfpt_tracker_v1', JSON.stringify({ v: 2, data: { list: [sfptTracker(s.n)], currentId: 't1' } })]],
+    states: [
+      { name: 'three projects', n: 3, only: 'previewJudgeBtn', pages: 3, paper: [LETTER[1], LETTER[0]] },
+      { name: 'twelve projects', n: 12, only: 'previewJudgeBtn', pages: 12, paper: [LETTER[1], LETTER[0]] },
+      { name: 'three projects', n: 3, only: 'previewResultsBtn', pages: 1 },
+      { name: 'forty projects', n: 40, only: 'previewResultsBtn', pages: 3 },
+      { name: 'a tracker with judging', n: 3, only: 'previewBoardBtn', pages: 1 },
+    ],
+  },
+  {
     // 092 (AI-110): three sheets, each built by its own Print button into #printArea, a Preview button in front of each
     n: '092', file: '092-fluency-timing-sheet.html', piece: '.pk-sheet', paper: LETTER, several: true,
     buttons: [
@@ -1053,7 +1082,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112 and 113 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112 and 113 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();
