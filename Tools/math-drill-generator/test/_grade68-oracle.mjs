@@ -128,7 +128,7 @@ const CHECK = {
     if (!e) return bad('unreadable');
     if (key !== String(e.value)) return bad('key ' + key + ' ≠ ' + e.value);
     if (!(e.value > 0)) return bad('result not positive');
-    if (e.sq && e.x > 6) return bad('x² with x over 6');
+    if (e.sq && (e.x > 6 || e.x < 2)) return bad('x² with x outside 2-6');
     if (e.x < 1 || e.x > 9) return bad('x outside 1-9');
     if (e.hasY && e.s < 0) return bad('ax − by is not a form');
   },

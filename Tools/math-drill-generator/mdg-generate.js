@@ -466,7 +466,7 @@
     };
   }
 
-  /** Evaluating expressions: ax + b, ax − b, ax² + b (x at most 6), ax + by.
+  /** Evaluating expressions: ax + b, ax − b, ax² + b (x 2-6), ax + by.
       Operand 1: x. Operand 2: a (2 or more). b and y are 1-9; the result is
       always positive. */
   function makeEvaluateProblem(range1, range2, rng) {
@@ -474,8 +474,9 @@
     var xr = rangeOf(range1, 1, 1, 9), ar = rangeOf(range2, 2, 2, 9);
     var a = randInt(rng, ar.lo, ar.hi), x, b, y, value, expr, given;
     if (form === 'square') {
+      /* x² for x = 1 teaches nothing, so 2-6 unless the range allows only 1. */
       var hi = Math.min(6, xr.hi);
-      x = randInt(rng, Math.min(xr.lo, hi), hi);
+      x = randInt(rng, Math.min(Math.max(2, xr.lo), hi), hi);
     } else {
       x = randInt(rng, xr.lo, xr.hi);
     }
@@ -557,7 +558,7 @@
     { what: 'pages', unit: 'day', units: 'days', verb: 'in' },
     { what: 'points', unit: 'game', units: 'games', verb: 'in' },
     { what: 'students', unit: 'table', units: 'tables', verb: 'at' },
-    { what: 'beads', unit: 'bracelet', units: 'bracelets', verb: 'for' }
+    { what: 'pencils', unit: 'pack', units: 'packs', verb: 'in' }
   ];
 
   /** Unit rate (half) and proportions (half). Unit rate: operand 1 is the

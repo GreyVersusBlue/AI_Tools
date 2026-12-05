@@ -9,6 +9,38 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-149 M03 (selector line code): 026 gains seven grades 6-8 templates (improvement list row 56, 2026-12-04, `CACHE_VERSION` v675, no decision numbers)
+
+**What shipped.** Two-Step Equations, Distributive Property, Evaluating Expressions, Integer Division, Scientific Notation, Unit Rate
+& Proportions and Square Roots, as seven template rows after One-Step Equations in `mdg-templates.js` and seven `make…Problem`
+functions in `mdg-generate.js` (each built from the answer up; ranges a teacher sets are read and raised to each type's floor by
+`rangeOf()`). No option UI, as the spec said (`smoke-frac-exp-eq.mjs` pins the three option groups). The page's only change is
+`scinot` in `NO_RANGE`, so the range boxes hide for it. `makeRng`, every older `make…` function and every older draw order are
+untouched: the 320-sheet and 33-setting goldens pass unchanged (`test:math-drill`, `-frac-exp-eq-core`, `-frac-exp-eq`).
+
+**Tests.** `npm run test:math-drill-grade68` (pure): `_grade68-oracle.mjs` works every key out again from the printed line, never
+from `answer`, over 5,000 seeded 30-problem sheets per type, with each type's bounds, the spec's spot checks, the form shares per
+draw, custom ranges and a pinned hash per type for seed 20261204; six hand mutants (a wrong product, an off-by-one constant, x²
+dropped, a misplaced decimal point, n = d allowed, √ of a perfect square in "between") each fail the oracle, not only the pins.
+`npm run test:math-drill-grade68-smoke` (port 8890): the picker, worksheet and key through the same oracle, vertical format,
+two versions, the same-sheet key, riddle / colour-by-answer / maze for every type, print, no console errors; a wrong-key mutant
+fails it three ways.
+
+**Calls made here.** (1) A negative number is written with a hyphen-minus (`56 ÷ (-7)`, key `-8`), as the integer drill on the
+same page writes it; the spec's examples use U+2212. Operators stay `−`. (2) Unit-rate contexts are chosen for rates of 2-12:
+dollars per pound, ticket and notebook; miles per hour, pages per day, points per game, students per table, pencils per pack. The
+spec's "words per minute" is not one (2-12 words a minute is not believable), and the second model's review replaced beads per
+bracelet with pencils per pack. (3) The x² form of Evaluating Expressions uses x of 2-6 (the spec said at most 6): x = 1 squared
+teaches nothing, a point the second-model review raised. (4) A proportion's n is moved to d − 1 when it draws n = d, so 5/5 never
+appears; the fraction may still be unreduced or improper (9/3), which the spec allows.
+
+**Checked by a second model.** Opus read 70 problems (10 per type, seed 31415) and the generator code: all 70 keys correct, no
+input that gives a wrong key (it fuzzed every type over ranges including 0, negatives, min > max and 1-1000).
+
+**Not verified.** No sheet was printed on paper. Generate Leveled Set's Hard sheet widens the maxima by half (two-step a up to 13,
+a rate up to 17); the keys stay right (the oracle's bounds are checked on default ranges only), and a high custom range gives
+odd unit-rate sentences ("999 students per table"), which is the teacher's choice. Options for these types are a later row.
+
 ## AI-147 G32 (selector line code): new tool 109, Bingo, Word Search & Crossword Maker (improvement list row 54, 2026-12-04, `CACHE_VERSION` v674, no decision numbers; built as v672, moved above AI-146's v672 and AI-145's v673 at the merges)
 
 **What shipped.** `Tools/109-puzzle-maker-from-a-list.html` (category `ela`, beside 040) and `Tools/puzzle-maker/pm-render.js`

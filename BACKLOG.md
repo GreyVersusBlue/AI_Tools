@@ -10984,7 +10984,10 @@ work, and don't promote one without Devon saying so.
   exponents (base and exponent from the two ranges, squares / cubes / powers of ten
   presets, zero and first powers by an option, no answer above 1,000,000) and
   one-step equations (x + a, x − a, ax, x ÷ a; whole-number answers, options for
-  negatives and for fraction answers in ax = b) followed. Originally worded as:
+  negatives and for fraction answers in ax = b) followed. Seven more (2026-12-04,
+  v675, improvement list M03): two-step equations, distributive property,
+  evaluating expressions, integer division, scientific notation, unit rate and
+  proportions, square roots, with no options of their own yet. Originally worded as:
   this backlog lists a fraction–decimal–percent drill as a separate tool; it
   belongs here.
 

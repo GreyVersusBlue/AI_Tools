@@ -149,10 +149,10 @@ group('Fixed seed');
   const PINNED = {
     twostep: '3db1e66121c20fec',
     distribute: 'd5bda768b55e2097',
-    evaluate: '0e869e2f7ed7df7c',
+    evaluate: '922ebef19b5d927f',
     intdiv: 'e77df252ccfbd876',
     scinot: '242257c5aa00f608',
-    unitrate: '81e355496c4ea100',
+    unitrate: 'e16521f24fd74a5f',
     sqrt: '21a3349538f254dd'
   };
   const got = {};
