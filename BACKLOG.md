@@ -14262,7 +14262,7 @@ turns a teacher-maintained spreadsheet into a shared, live status board.
 - **Multiple named saved label sets** (e.g. "Chem Storage Room," "Bio Lab
   Stations"), matching the multi-save convention used by most builder
   tools in this round — right now one flat queue per browser. *Partly done
-  (AI-177, S25, v702):* three built-in ready-made sets (Chemical storage, Bio
+  (AI-177, S25, v703):* three built-in ready-made sets (Chemical storage, Bio
   bench, Physics cart) load into the queue; saving a teacher's own named sets
   is still open.
 - **Direct integration with Lab Safety Contract Tracker**, which the
@@ -14274,7 +14274,7 @@ turns a teacher-maintained spreadsheet into a shared, live status board.
   (Globally Harmonized System) hazard pictograms used on real chemical
   labeling. A school with formal chemical safety compliance requirements
   might need labels that match the actual standard exactly. *Partly done
-  (AI-177, S25, v702):* the nine GHS pictograms (GHS01-GHS09, red-bordered
+  (AI-177, S25, v703):* the nine GHS pictograms (GHS01-GHS09, red-bordered
   diamonds) and eyewash, extinguisher and first-aid signs are in
   `_shared/safety-symbols.js`, original drawings from the published
   descriptions, offered for classroom labelling only (no compliance claim);

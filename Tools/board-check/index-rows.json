@@ -1944,6 +1944,25 @@
      "readme": "A US map (Alaska and Hawaii in boxes): click a state once for Candidate A, again for Candidate B, again to clear, and a bar shows each side&rsquo;s electoral votes against the 270 needed, with a line when one side reaches 270 and when it is 269 to 269 (a tie goes to the House of Representatives). Each candidate has a name you type, a colour and a pattern (lines, dots, or stripes for an optional grey third candidate). A small-and-split strip gives DC, the small Northeast states and Maine&rsquo;s and Nebraska&rsquo;s statewide and district votes a button each, and every state is also a button for the keyboard. Electoral votes from the 2020 census or the 2010 one. Loads the 2024, 2020, 2016 and 2012 results as won on election night (the winner shown as Candidate A; 2016 notes the seven electors who voted otherwise), and turns a class mock election&rsquo;s per-state vote counts (counts only, no names) into a map, ties left unassigned and marked. Remembers the map on this device. Works offline once opened."
     },
     {
+     "href": "Tools/116-coordinates-battleship.html",
+     "tool": "coordinates-battleship",
+     "added": "2026-12-05",
+     "tags": "social studies geography latitude longitude coordinates grid map battleship game teams projector world continents",
+     "filterTags": "maps projector social-studies",
+     "per": "116",
+     "name": "Coordinates Battleship",
+     "pitch": "Teams hide ships on paper maps and call latitude and longitude; each shot is plotted on the projected grid and you mark it hit or miss.",
+     "comment": "Latitude practice with a reason to get it right.",
+     "chips": [
+      "maps",
+      "projector",
+      "social-studies"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: latitude practice with a reason to get it right.",
+     "readme": "A world or continent map with a latitude and longitude grid for the projector. Teams hide a fleet (ships of 5, 4, 3, 3 and 2) on the grid crossings of a printed team board; type the coordinate a team calls (30N 90W, 30&deg; N, 90&deg; W, 30 north 90 west, or 30, -90 in signed degrees), Fire plots it, and Hit or Miss marks it as a filled dot or an open ring. A tally by team, Undo, full screen, an optional country name at a hit, and a numbered call sheet of 20 crossings. Prints a board for each team (the map and grid, a fleet checklist, a ten-line shot log) and the call sheet, each with a preview. Remembers the game on this device. Works offline once opened."
+    },
+    {
      "d": "1380ms",
      "href": "Tools/062-geography-bee-quiz-generator.html",
      "tool": "geography-bee-quiz-generator",
@@ -2528,6 +2547,7 @@
   "cer-paragraph-builder",
   "poetry-toolkit",
   "wave-explorer",
-  "electoral-college-map"
+  "electoral-college-map",
+  "coordinates-battleship"
  ]
 }

@@ -281,6 +281,8 @@
     "test:wave-explorer-smoke": "node Tools/wave-explorer/test/smoke-wave-explorer.mjs",
     "test:electoral-map": "node Tools/electoral-college-map/test/ecm-logic.test.mjs",
     "test:electoral-map-smoke": "node Tools/electoral-college-map/test/smoke-electoral-map.mjs",
+    "test:coord-battleship": "node Tools/coordinates-battleship/test/cb-logic.test.mjs",
+    "test:coord-battleship-smoke": "node Tools/coordinates-battleship/test/smoke-coord-battleship.mjs",
     "test:punnett": "node Tools/punnett/test/pn-model.test.mjs",
     "test:punnett-smoke": "node Tools/punnett/test/smoke-punnett.mjs",
     "test:cell-explorer": "node Tools/cell-explorer/test/ce-data.test.mjs",

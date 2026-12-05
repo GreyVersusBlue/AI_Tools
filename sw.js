@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v702';
+const CACHE_VERSION = 'v703';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -552,6 +552,9 @@ const PRECACHE_URLS = [
   "Tools/electoral-college-map/ecm-data.js",
   "Tools/electoral-college-map/ecm-logic.js",
   "Tools/electoral-college-map/ecm-map.js",
+  "Tools/116-coordinates-battleship.html",
+  "Tools/coordinates-battleship/cb-logic.js",
+  "Tools/coordinates-battleship/cb-map.js",
   "Tools/086-wiki-race.html",
   "Tools/081-word-problem-warmup-generator.html",
   "Tools/word-problem-warmup-generator/wp-twostep.js",
@@ -877,6 +880,10 @@ const OPEN_ONCE = {
   ],
   "Tools/115-electoral-college-map.html": [
     "Tools/blank-map-generator/data/us-states-10m.json"
+  ],
+  "Tools/116-coordinates-battleship.html": [
+    "Tools/blank-map-generator/bmg-vector.js",
+    "Tools/blank-map-generator/data/world-countries-110m.json"
   ]
 };
 
