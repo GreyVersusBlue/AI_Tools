@@ -39,9 +39,9 @@ const ok = (cond, label) => {
 const eq = (a, b, label) => ok(a === b, `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 
 const MINUS = '−';
-// M07: part 2 (b43-b66) raises these to 67 and 60.
-const TOTAL = 43;
-const MIDDLE = 36;
+// M07 complete (part 2 added b43-b66).
+const TOTAL = 67;
+const MIDDLE = 60;
 const EXPECT = {
   b2: { problem: 'Add: 1/2 + 1/3', work: '1/2 + 1/3 = 2/3', fix: '3/6 + 2/6 = 5/6' },
   b3: { explain: 'To undo ' + MINUS + '5, add 5 to both sides: 11 + 5 = 16, so 2x = 16 and x = 8. The work subtracted 5 from 11 instead.' },

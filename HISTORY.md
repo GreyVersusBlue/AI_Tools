@@ -9,6 +9,16 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-178 M07 part 2 (selector line code): 066's built-in bank complete at 67 (improvement list row 80, 2026-12-05, `CACHE_VERSION` v703, no decision numbers)
+
+**What shipped.** The other 24 middle-band problems, `b43`-`b66`, in the spec's order after AI-175's `b42`: percents 3 (increase 60 by 25%, 0.07 as a percent, 18 is 40% of what), negative numbers 5, ratios and rates 6, expressions 5, geometry and measurement 5, each with its `misconception` and exactly one error in `work`. The bank is 67 built-ins, 60 middle; the three new categories have 6, 5 and 5. `test/bank.test.mjs` has `COMPLETE = true` (67, 60, at least 3 per category) and `smoke-builtin-text.mjs` walks all 67.
+
+**Calls made.** (1) The circle problem says "Use 3.14 for π", so `pi` joined the suite's list of entities the bank may write (HTML has it; the rendered-text check holds). (2) The triangle's mistake reads "Forgot the 1/2", a slash fraction, as AI-175 said part 2 would. (3) The problems carry no units (as the spec's stems), so the geometry answers are bare numbers.
+
+- **Content check.** I worked every step myself; a second model (Sonnet) checked all 24: 24 OK, 0 errors. Its optional notes (units on the geometry answers, a sharper name for b60's mistake, b43 sharing b4's numbers) were not taken. Spot checks hold: 5/8 = x/24 gives 15, 18 ÷ 0.4 = 45, legs 6 and 8 give 10.
+- **Tests.** `test:find-the-mistake-bank` 17/0, `test:find-the-mistake-builtin` 960/0, `test:find-the-mistake-import` 125/0.
+- **Not verified.** On a real projector or on paper.
+
 ## AI-173 H16 (selector line code): new tool 116, Coordinates Battleship (improvement list row 78, 2026-12-05, `CACHE_VERSION` v702, no decision numbers; built as v700, moved above AI-175's v700 and AI-172's v701 at the merge)
 
 **Where things stood.** As the spec said: not built, and every piece it named was where it said (`projectPoint` / `unprojectPoint` at `_shared/geo-project.js:42,50`, `buildRegionIndex` / `hitTestRegion` at 191 and 232, 046's presets in `bmg-vector.js`, 062's guarded import and loader in `gbq-map.js`). 115 (AI-171) had since shown the SVG route (`traceFeature` into a path recorder), which this tool copies instead of 062's canvas.
