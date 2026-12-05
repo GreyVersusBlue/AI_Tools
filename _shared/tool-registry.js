@@ -1253,6 +1253,19 @@
       ],
     },
     {
+      slug: 'spelling-list-builder',
+      title: 'Spelling List Builder',
+      file: 'Tools/113-spelling-list-builder.html',
+      category: 'ela',
+      /* Words only, the teacher's: the pattern, grade and count picked, the
+         open tab and the list being worked on; and the named lists. No
+         student data. */
+      keys: [
+        { k: 'spl_settings' },
+        { k: 'spl_lists' },
+      ],
+    },
+    {
       slug: 'peer-feedback-checklist-generator',
       title: 'Peer Feedback / Editing Checklist Generator',
       file: 'Tools/070-peer-feedback-checklist-generator.html',
@@ -1938,6 +1951,23 @@
       ],
       prefixes: [
         { p: 'chz:data:' },
+      ],
+    },
+    {
+      slug: 'cer-paragraph-builder',
+      title: 'CER / Argument Paragraph Builder',
+      file: 'Tools/111-cer-argument-builder.html',
+      category: 'ela',
+      share: { param: 'cer' },
+      /* Named paragraphs, like 105's organizers: the teacher's model claim,
+         evidence and reasoning paragraph and the stems chosen. Nothing about a
+         student: the organizer is filled in on paper. */
+      keys: [
+        { k: 'cer:current' },
+        { k: 'cer:list' },
+      ],
+      prefixes: [
+        { p: 'cer:data:' },
       ],
     },
     {

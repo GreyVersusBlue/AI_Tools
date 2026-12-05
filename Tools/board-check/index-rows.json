@@ -1342,6 +1342,28 @@
      "readme": "A bank of broken sentences reveals one at a time on the projector with a click-to-show corrected version, plus a printable worksheet mode and a teacher-added custom sentence bank."
     },
     {
+     "d": null,
+     "href": "Tools/113-spelling-list-builder.html",
+     "tool": "spelling-list-builder",
+     "added": "2026-12-05",
+     "tags": "ela spelling word list weekly spelling test scramble fill in missing letters spelling bee caller read aloud patterns suffixes roots ie ei printable projector",
+     "filterTags": "printable projector vocab ela",
+     "per": "113",
+     "name": "Spelling List Builder",
+     "pitch": "Pick a spelling pattern and a grade for a weekly list of 10 to 20 words, edit it, and print the list, a scramble sheet, a fill-in-the-missing-letters sheet and the key. A bee caller reads each word aloud and shows the spelling when you ask.",
+     "comment": "Twelve patterns, and not one silent letter left out.",
+     "chips": [
+      "printable",
+      "projector",
+      "vocab"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: twelve patterns, and not one silent letter left out.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t040",
+     "readme": "Pick one of twelve spelling patterns (-tion, -sion and -cian; -able and -ible; -ant and -ent; -ance and -ence; ie and ei; doubling the final consonant; dropping the silent e; changing y to i; Greek and Latin roots; silent letters; words often misspelled; 240 grade 6 to 8 words in all) and a grade, and Make the list gives 10 to 20 words, the grade's own first. Edit a word, reorder, add your own (square brackets mark the letters to blank: rec[ei]ve), and save named lists. Print the word list A to Z with the pattern's rule, a scramble sheet (each word's scramble is fixed by the word, never the word itself), a fill-in-the-missing-letters sheet and an answer key, each with a preview. The Bee caller says each word aloud with this device's voice, keeps it hidden until Show spelling, and has no score and no timer; with no English voice it shows the word instead. Stores only its settings and your saved lists. Works offline."
+    },
+    {
      "d": "1336ms",
      "href": "Tools/070-peer-feedback-checklist-generator.html",
      "tool": "peer-feedback-checklist-generator",
@@ -1446,6 +1468,28 @@
      "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t072",
      "readme": "A STEAL characterization chart (speech, thoughts, effect on others, actions, looks) for up to six characters on tabs, a bank of sixty trait words (twenty positive, twenty negative, twenty mixed, checked by a second model) clicked onto a character, and a change tracker of chapter rows with a quote and a page between \"At the start\" and \"By the end\". Present shows one character at a time; prints the blank chart (one page), the filled charts (a page per character) and the tracker through the print kit, each with a preview. An invented sample character, named organizers, a share link, nothing about a student stored. Works offline."
+    },
+    {
+     "d": null,
+     "href": "Tools/111-cer-argument-builder.html",
+     "tool": "cer-paragraph-builder",
+     "added": "2026-12-05",
+     "tags": "ela cer claim evidence reasoning argument argumentative paragraph counterclaim rebuttal sentence stems writing organizer modelling printable projector share link",
+     "filterTags": "writing printable projector ela",
+     "per": "111",
+     "name": "CER / Argument Paragraph Builder",
+     "pitch": "Colour-coded boxes for a claim, evidence, reasoning, a counterclaim and a rebuttal, five sentence stems for each, and a live preview of the paragraph with every part marked. Project it to model, print a blank organizer or the finished paragraph, and save paragraphs by name. No student accounts.",
+     "comment": "Claim noted. Evidence, please.",
+     "chips": [
+      "writing",
+      "printable",
+      "projector"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: claim noted. Evidence, please.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t084",
+     "readme": "Colour-coded boxes for a question, a claim, one to three pieces of evidence (each with a source), reasoning, a counterclaim and a rebuttal, with five sentence stems for each part (checked by a second model) and a live preview of the paragraph with every part marked by a tinted chip and its own border style, so it still reads in greyscale. Present shows the paragraph large for modelling; prints a blank one-page organizer (stems on or off, one to three evidence boxes) and the finished paragraph through the print kit, each with a preview. A made-up sample, named paragraphs, a share link, no student accounts. Works offline."
     },
     {
      "d": null,
@@ -2498,6 +2542,7 @@
   "slope-line-explorer",
   "unit-conversion-chart-builder",
   "daily-editing-warmup-generator",
+  "spelling-list-builder",
   "peer-feedback-checklist-generator",
   "lab-report-template-builder",
   "current-events-discussion-guide",
@@ -2555,6 +2600,7 @@
   "daily-agenda",
   "weekly-newsletter",
   "puzzle-maker",
+  "cer-paragraph-builder",
   "poetry-toolkit"
  ]
 }
