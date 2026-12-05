@@ -229,6 +229,28 @@ export const ADOPTERS = [
     ],
   },
   {
+    /* G22: the year award log. Names, titles and reasons are typed; the log is
+       sorted by name and then date, and whitespace inside a cell is folded on
+       load, so no line break is seeded here. */
+    tool: '042', file: 'Tools/042-certificate-award-maker.html', button: '#awardsCsvBtn', name: /^awards-this-year-\d{4}-\d\d-\d\d\.csv$/,
+    numeric: () => false,
+    seed: {
+      'gvb-certificate-maker:awards': j([
+        { id: 'a1', name: H.uni, title: H.eq, reason: H.plus, iso: '2026-12-08' },
+        { id: 'a2', name: H.comma, title: 'Most Improved', reason: H.minus, iso: '2026-12-01' },
+        { id: 'a3', name: H.quote, title: H.at, reason: '', iso: '2026-11-20' },
+        { id: 'a4', name: H.uni, title: 'Reading Milestone', reason: 'for 300 minutes, in "November"', iso: '2026-11-30' },
+      ]),
+    },
+    table: [
+      ['Student', 'Award', 'Reason', 'Date'],
+      [H.quote, H.at, '', '2026-11-20'],
+      [H.comma, 'Most Improved', H.minus, '2026-12-01'],
+      [H.uni, 'Reading Milestone', 'for 300 minutes, in "November"', '2026-11-30'],
+      [H.uni, H.eq, H.plus, '2026-12-08'],
+    ],
+  },
+  {
     /* The groups template: a header that follows the school's period count
        and naming (five "hours" here, not the default eight "mods"), and two
        example rows the tool writes itself. Nothing in it is typed. Its own

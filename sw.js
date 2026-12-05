@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v670';
+const CACHE_VERSION = 'v672';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -290,6 +290,7 @@ const PRECACHE_URLS = [
   "Tools/certificate-award-maker/art/seal-green.webp",
   "Tools/certificate-award-maker/art/seal-red.webp",
   "Tools/certificate-award-maker/art/seal-silver.webp",
+  "Tools/certificate-award-maker/cam-awards.js",
   "Tools/certificate-award-maker/cam-borders.js",
   "Tools/certificate-award-maker/cam-image.js",
   "Tools/certificate-award-maker/cam-store.js",

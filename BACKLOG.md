@@ -9445,10 +9445,16 @@ work, and don't promote one without Devon saying so.
   single-timer view is the default and is pinned to the v276 page by a golden.
   Not done: the mirror, the ambient strip and the phone remote still show and
   drive the single timer only; there is no share link on this page; board timers
-  stop at zero (no overtime) and have no sounds of their own.
-- **Sound design that survives a school laptop.** Ship several vendored
-  alert sounds (not just three tones), allow a locally-chosen audio file, and
-  fall back to Web Audio synthesis when a file won't play.
+  have no sound of their own (they ring the Alert Sound card's). Since G14 (v670,
+  AI-140) a board timer counts up past zero as "+M:SS" on its state line when the
+  Display card's overtime is on (in memory only, not across a reload).
+- **Done (AI-140, G14, v670) — Sound design that survives a school laptop.** Eight
+  synthesized tones (gong, marimba, ding, harp and alarm added to chime, bell and
+  buzzer; oscillators only, no audio files shipped) and "My own sound file…": a
+  file of up to 1 MB and 20 s kept in `gvb-media` (namespace `ct-sounds`, id
+  `alert`), with only its name and size in `ct_prefs`; a stored file that cannot
+  be read or decoded plays the chime and says so. Not done: a sound per board
+  timer (the spec's optional step 5).
 - **Reconnecting mirror (a platform edit; waits on Path 8 P1's remote kit).** `webrtc-pair.js` pairing currently has to be
   redone if the connection drops. Persist the pairing and auto-reoffer, and
   let the paired device act as a *remote* (start/pause/next-segment from a
@@ -12229,14 +12235,13 @@ work, and don't promote one without Devon saying so.
 
 #### Major Features
 
-- **Skipped — deferred.** **Award tracking across the year.** Who has received what, so the same three
-  students don't get everything and so "perfect attendance, Q1–Q4" is
-  computable rather than remembered. Pairs naturally with
-  `008-behavior-points-tracker.html` and `033-ssr-log-tracker.html`, both of which
-  already know who has earned something (P7).
-- **Skipped — deferred.** **Data-driven batch generation.** Pull from another tool: everyone above a
-  reading-goal threshold, everyone with a positive behavior trend, everyone
-  who finished the novel study — and generate that certificate set in one pass.
+- **Shipped (v671, G22, `HISTORY.md` AI-144).** **Award tracking across the year.** "Record these awards"
+  files each certificate in `gvb-certificate-maker:awards` (student data, deleted at the rollover) and the
+  "Awards this year" card counts them per student, with "Who has no award yet" against a saved roster and a
+  CSV. Left: "perfect attendance, Q1–Q4" as a computed award (there is no attendance source to read).
+- **Shipped in part (v671, G22).** **Data-driven batch generation.** "Fill from a threshold" fills the batch
+  box from 008's points or 033's minutes over a date range. Left: a positive behavior *trend*, and
+  "finished the novel study" (no tool records it yet).
 - **Partly done (v506).** **A real template system.** The five designs are data
   (`Tools/certificate-award-maker/cam-templates.js`: font key, ink, paper, title look and
   size, kicker colour, an optional suggested seal) and a teacher can make up to twelve of
@@ -14706,7 +14711,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 ### 107 — Daily Agenda
 
 *`Tools/107-daily-agenda.html`, support in `Tools/daily-agenda-slide/`. Shipped 2026-12-04 (AI-145, improvement
-list G28, v670): see HISTORY.*
+list G28, v672): see HISTORY.*
 
 - **Needs Devon — send the agenda to Classroom Timer.** A button writing the day's items and minutes into 004's
   `ct_prefs.agenda.segments` would make the timer run the lesson. It is a write into another tool's key, which the

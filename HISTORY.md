@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-145 G28 (selector line code): new tool 107, Daily Agenda (improvement list row 52, 2026-12-04, `CACHE_VERSION` v670, no decision numbers)
+## AI-145 G28 (selector line code): new tool 107, Daily Agenda (improvement list row 52, 2026-12-04, `CACHE_VERSION` v672, no decision numbers; built as v670, moved above AI-140's v670 and AI-144's v671 at the merge)
 
 **What shipped.** `Tools/107-daily-agenda.html` (category scheduling-subs, landing number 107): one page per day with a
 Do Now, an "I can" objective, an optional standard, up to eight agenda items each with optional minutes (1-240),
@@ -57,6 +57,54 @@ clock pinned to Friday 2026-12-04), `npm run test:sub-plan-agenda` (port 8871), 
 `smoke-preview-adopters.mjs`, plus the changed `test:packet-providers`, `smoke-packet-builder.mjs`, class-screen
 `core.test.mjs` and `smoke-frame.mjs`. Not verified: nothing printed on paper; no real projector; the frame on a
 teacher's installed app offline was not opened by hand (the frame suite checks it is precached).
+## AI-144 G22 (selector line code): 042 award log for the year and "Fill from a threshold" (improvement list row 51, 2026-12-04, `CACHE_VERSION` v671, no decision numbers; built as v669, moved above AI-142's v669 and AI-140's v670 at the merge)
+
+**What shipped.** Both increments of the spec. `Tools/certificate-award-maker/cam-awards.js` (`CamAwards`, pure, a classic script with a
+`module.exports` tail): `normalize`, `add`, `remove`, `byStudent`, `withoutAward`, and for the fill `atLeast`, `pointsTotals`,
+`readingTotals`, `batchLines`. 042 has a "Record these awards" button under Print (off until there is a name), which files the batch's
+lines (each line's own title and reason over the shared ones) in `gvb-certificate-maker:awards` = `[{ id, name, title, reason, iso }]`,
+at most 600 lines, reasons to 200 characters; a line whose name, title and date are already there is skipped, so recording twice adds
+once, and the note offers one Undo. Below the editor, an "Awards this year" card (Student, Awards, Latest, and Remove, which takes the
+student's latest award, with an Undo), "Who has no award yet" against a saved roster with "Put these names in the batch box", and
+Export CSV through `ExportKit.toCsv`/`download` (one row per award). A "Fill from a threshold" card reads 008's
+`behavior-points-tracker-sections` through its own `BPTerm.summarize` (term.js, now loaded by 042) or 033's `sslt_sections_v1`
+(minutes summed in the date range), keeps the students at or over the minimum, and writes `Name, <reason>` lines into the batch box,
+with an editable reason that follows the source and minimum until the teacher types one; a non-empty box is replaced only after a
+confirm. Neither card prints: `print-area.css` puts only `#printArea` on paper.
+
+**Registry and rollover.** The new key is `student: true` on 042's row and has a `delete` rule in `br-rollover.js` ("the year's award
+log"); `registry-shape.test.mjs` lists it as a key added since the migration. 042's `reads` gained the 008 and 033 keys; it writes
+neither (the smoke suite compares both keys before and after).
+
+**Two calls made here.** (1) The award's date is the certificate's date box (what printed), today only when the box is empty; the spec
+said today, but a teacher printing Friday's awards on Thursday would otherwise record the wrong day. (2) "Remove" on a per-student row
+takes that student's latest award, not every award, and has an Undo; the CSV lists every line for anything older.
+
+**Tests.** `npm run test:cam-awards-core` (pure, 47 checks and 9 mutants, including 20/25/31 points at a minimum of 25 giving exactly
+two lines through the real `BPTerm`), `npm run test:cam-awards` (port 8856, 48 checks: record, repeat, Undo, the table across two
+dates, Remove, CSV, no-award-yet, both sources, the confirm, read-only, print, axe). `_csv-adopters.mjs` has a 042 row.
+
+**Not verified:** a teacher's real 008 or 033 data (fixtures only); a screen reader on the new cards; the CSV opened in a spreadsheet.
+
+---
+
+## AI-140 G14 (selector line code): 004's alert sounds, a teacher's own sound file, overtime on the timer board (improvement list rank 47, 2026-12-04, `CACHE_VERSION` v670, no decision numbers; built as v666, moved above AI-138, AI-139 and AI-142 at the merge)
+
+**What shipped.** Two increments, one commit each. (1) `Tools/classroom-timer/ct-sounds.js` synthesizes five more tones, gong, marimba, ding, harp and alarm, each oscillators only and over within 1.5 s; they are in `SOUND_NAMES`, in `ct-store.js`'s `SOUNDS` and in the Sound menu. A board timer that reaches zero with the Display card's "Count up past zero" on keeps counting up on its state line, "⏰ Time's up +1:42" (the end message first when one is set); it rings once, at zero; Reset or Start ends it; switching overtime off shows "⏰ Time's up" again and back on resumes from the same zero. The zero instant is `entry.overAt` in `ct-board-core.js` (`tick()` sets it from the end time, so a late tick counts right; `overMs`, `anyOver`, `doneText`), held in memory only. The board keeps ticking and holds the wake lock while a timer is in overtime, as the single timer's overtime does. (2) "My own sound file…": the teacher picks an audio file (at most 1 MB and 20 s, decoded to check), kept by `_shared/media-db.js` in `gvb-media` under the new namespace `ct-sounds`, id `alert` (registered in `_shared/tool-registry.js`, not student data). `ct_prefs` gets `sound.file = { name, size }` only once a file is kept, so a default save is byte for byte what it was. It plays through an `AudioBuffer` decoded once and reused; a stored file that is gone or cannot be decoded plays the chime and the card says why. A file over a limit, not audio, or undecodable is refused with a message and the sound does not change. "Forget this file" deletes it. 004 now loads `media-db.js` (already precached).
+
+**Decisions taken here.** The overtime count is on the state line, as the spec says, and the big digits stay at 00:00; the single timer puts "+M:SS" on its big digits, so the two views differ (the board's digits are what the older suite assertions hold, and a four-timer board reads "00:00" as done at a glance). Choosing "My own sound file…" with nothing kept shows the file row and saves nothing until a file is kept. A file refused at choosing time is not stored at all (the spec's "undecodable falls back to chime" is the play-time path, for a stored file that has gone bad).
+
+**The single-timer golden.** The spec said not to change `golden-single-view.json`, and adding options to the Alert Sound card changes its markup hash. The golden file is unchanged: `_single-view.mjs` now hashes a copy of the card with exactly the G14 additions taken out (the six new option values in `G14_ADDED` and the elements marked `data-g14`, each with the whitespace before it), so everything that was in the card is still compared byte for byte, and the `ct_prefs` and `ct_running_v1` strings are compared unchanged.
+
+**Tests.** New `smoke-sounds.mjs` (in `npm run test:timer`, port 8830): every tone builds oscillators on Test, connected to the speakers, the five new ones over within 1.5 s, no two alike; None and Mute build nothing; a kept WAV (made in the suite) is in IndexedDB with only name and size in `ct_prefs`, survives a reload, plays on Test and is decoded once; the four refusals; a corrupt and a missing stored file play the chime with a message; Forget; a board timer at zero plays the file. It listens in on Chromium's real `AudioContext` rather than replacing it. `smoke-board.mjs` gains overtime on and off (164 checks).
+
+**Second-model check.** A second model read the tones (note names against frequencies, the 1.5 s limit) and the card's messages. The tones were right. Five messages were fixed: a size just over 1 MB read "1.0 MB" (now rounded up); a refusal named "My own sound file…" rather than the kept file's name; a raw browser error could reach the teacher; "Forget this file" claimed success when removal failed, and reset a non-file choice to Chime; the first prompt did not say what plays until a file is kept.
+
+**Found, not fixed (not this row's):** with dark mode on, axe reports `color-contrast` on 004's active mode tab and `#startBtn` in the single-timer view, on `main` as it is (checked against the shared checkout); the site sweep scans light only. `smoke-sounds.mjs` prints the whole-page dark result as information and holds only the Alert Sound card to zero.
+
+**Not done.** The spec's optional step 5, a sound per board timer. **Not verified:** any sound heard through a speaker (the suites see only the node graph); an MP3 or M4A file (the suite uses WAV); Safari's `decodeAudioData`.
+
+---
 
 ## AI-142 G19 (selector line code): 023 purpose tags, favourites, paste import, and yesterday's reteach count (improvement list row 49, 2026-12-04, `CACHE_VERSION` v669, no decision numbers; built as v667, moved above AI-138's v667 and AI-139's v668 at the merge)
 

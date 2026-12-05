@@ -154,7 +154,7 @@
              not listed here. ToolRegistry.mediaNamespaces(). */
           namespaces: [
             { ns: 'seating', student: true },
-            { ns: 'bmg-geo' }, { ns: 'cam' }, { ns: 'class-screen' }, { ns: 'dbq' }, { ns: 'escape-room' }, { ns: 'fsb' }, { ns: 'htcm' },
+            { ns: 'bmg-geo' }, { ns: 'cam' }, { ns: 'class-screen' }, { ns: 'ct-sounds' }, { ns: 'dbq' }, { ns: 'escape-room' }, { ns: 'fsb' }, { ns: 'htcm' },
             { ns: 'labels' }, { ns: 'ppg' }, { ns: 'psa' }, { ns: 'rgb' }, { ns: 'scavenger-hunt' }, { ns: 'stviz-trace' }, { ns: 'tlb' }, { ns: 'vocab' },
           ] },
       ],
@@ -838,13 +838,20 @@
         { k: 'gvb-certificate-maker:last', rollover: 'reduce' },
         { k: 'gvb-certificate-maker:list', rollover: 'reduce' },
         { k: 'gvb-certificate-maker:templates' },
+        /* G22: the year's award log, [{ id, name, title, reason, iso }]. Names
+           students, so the rollover deletes it whole. */
+        { k: 'gvb-certificate-maker:awards', student: true },
       ],
       prefixes: [
         { p: 'gvb-certificate-maker:', legacy: true },
         { p: 'gvb-certificate-maker:data:', rollover: 'reduce' },
       ],
+      /* G22: "Fill from a threshold" reads 008's points and 033's reading
+         minutes; it never writes either. */
       reads: [
         'np_rosters',
+        'behavior-points-tracker-sections',
+        'sslt_sections_v1',
       ],
     },
     {
