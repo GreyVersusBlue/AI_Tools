@@ -14490,6 +14490,11 @@ instead of quietly going stale.
   chart only (its name and order too) and asks before it replaces the open
   chart or, on Cancel, offers to add it as a new save. The link itself was
   already there from #239 (Path 6 P3). Suite `test:unit-chart-saves`.
+- **Shipped (v677, AI-152, improvement list M15):** the Metric staircase and the
+  dimensional-analysis worked example as two drawn unit sets, and Print practice
+  sheet (5-20 problems from the chart's exact lines, a reprintable sheet number,
+  the key on page 2). Not built: ≈ lines in practice, and a print-kit preview.
+  Suites `test:unit-chart-practice`, `test:unit-chart-practice-smoke`.
 - **Open a chart from a downloaded .json.** The share sheet's Download file row
   writes one, and `Share.receiveFile()` reads one back; this page has no
   "Open a chart file" button wired to it yet (015 and 039 are the examples).
