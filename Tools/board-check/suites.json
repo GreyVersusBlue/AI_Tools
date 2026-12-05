@@ -653,7 +653,9 @@
     "Tools/weekly-newsletter-builder/test/smoke-newsletter.mjs",
     "Tools/puzzle-maker/test/smoke-puzzle-maker.mjs",
     "Tools/slope-line-explorer/test/sl-core.test.mjs",
-    "Tools/slope-line-explorer/test/smoke-slope-line.mjs"
+    "Tools/slope-line-explorer/test/smoke-slope-line.mjs",
+    "Tools/cer-paragraph-builder/test/cer-paragraph.test.mjs",
+    "Tools/cer-paragraph-builder/test/smoke-cer.mjs"
   ],
   "expectedFailures": []
 }

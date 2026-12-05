@@ -66,6 +66,7 @@
 //   Tools/108-weekly-newsletter.html
 //   Tools/109-puzzle-maker-from-a-list.html
 //   Tools/110-slope-line-explorer.html
+//   Tools/111-cer-argument-builder.html
 //
 // Exits 1 on any failure.
 
@@ -294,6 +295,14 @@ const DA_DAY = { doNow: 'List two things you remember about the map.', objective
   agenda: [{ t: 'Do Now', min: 5, done: true }, { t: 'Notes on causes', min: 20 }, { t: 'Partner talk' }, { t: 'Exit ticket', min: 5 }] };
 const DA_FULL = { doNow: DA_LONG(300), objective: DA_LONG(200), standard: 'SS.7.2', materials: DA_LONG(300), homework: DA_LONG(300),
   agenda: Array.from({ length: 8 }, (_, i) => ({ t: DA_LONG(140), min: 5 + i })) };
+// 111: the made-up sample, read from its own file, and a paragraph with three long pieces of evidence
+const CER = (() => { const c = {}; c.window = c; vm.createContext(c); for (const f of ['cer-stems.js', 'cer-model.js']) vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/cer-paragraph-builder', f), 'utf8'), c); return c.CerParagraph; })();
+const CER_LONG = (() => {
+  const d = CER.sample(); d.name = 'Long';
+  d.evidence = [1, 2, 3].map(i => ({ text: 'A made-up finding that runs on for a while, number ' + i + ', ' + 'with more made-up words after it. '.repeat(5).trim(), source: 'a made-up source ' + i }));
+  d.reasoning = 'Made-up reasoning that explains how the evidence supports the claim. '.repeat(5).trim();
+  return d;
+})();
 const ONE = [{ preview: 'previewBtn', print: 'printBtn', what: '' }];
 
 // 108: an issue whose six sections (eight with `n` past 1) each hold `n` copies of a made-up paragraph
@@ -913,6 +922,22 @@ const TOOLS = [
       { name: 'point-slope, the equation hidden', settings: { half: true, form: 'point-slope', start: -10 }, hide: true, pages: [1] },
     ],
   },
+  {
+    // 111 (AI-158): portrait Letter; the blank organizer (stems on, two or three evidence boxes; one page) and
+    // the finished paragraph (marked, then plain), each with its Preview
+    n: '111', file: '111-cer-argument-builder.html', piece: '.cer-sheet h3, .cer-sheet .sbox, .cer-sheet .part, .cer-sheet .plain-h, .cer-sheet .plain span', paper: LETTER, several: true,
+    buttons: [
+      { preview: 'previewBlankBtn', print: 'printBlankBtn', what: ' blank organizer', label: 'Preview blank organizer' },
+      { preview: 'previewFilledBtn', print: 'printFilledBtn', what: ' paragraph', label: 'Preview paragraph' },
+    ],
+    store: s => s.doc ? [['cer:list', JSON.stringify([s.doc.name])], ['cer:current', s.doc.name], ['cer:data:' + s.doc.name, JSON.stringify(s.doc)]] : [],
+    after: async (page, s) => { if (s.evidence) await page.selectOption('#blankEvidence', s.evidence); },
+    states: [
+      { name: 'a first visit (nothing written)', doc: null, pages: [1, 1] },
+      { name: 'the sample', doc: CER.sample(), pages: [1, 1] },
+      { name: 'three long pieces of evidence, three evidence boxes', doc: CER_LONG, evidence: '3', pages: [1, 2] },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -982,7 +1007,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109 and 110 (PrintKit.preview)');
+console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110 and 111 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

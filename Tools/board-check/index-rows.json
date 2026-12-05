@@ -1449,6 +1449,28 @@
     },
     {
      "d": null,
+     "href": "Tools/111-cer-argument-builder.html",
+     "tool": "cer-paragraph-builder",
+     "added": "2026-12-05",
+     "tags": "ela cer claim evidence reasoning argument argumentative paragraph counterclaim rebuttal sentence stems writing organizer modelling printable projector share link",
+     "filterTags": "writing printable projector ela",
+     "per": "111",
+     "name": "CER / Argument Paragraph Builder",
+     "pitch": "Colour-coded boxes for a claim, evidence, reasoning, a counterclaim and a rebuttal, five sentence stems for each, and a live preview of the paragraph with every part marked. Project it to model, print a blank organizer or the finished paragraph, and save paragraphs by name. No student accounts.",
+     "comment": "Claim noted. Evidence, please.",
+     "chips": [
+      "writing",
+      "printable",
+      "projector"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: claim noted. Evidence, please.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t084",
+     "readme": "Colour-coded boxes for a question, a claim, one to three pieces of evidence (each with a source), reasoning, a counterclaim and a rebuttal, with five sentence stems for each part (checked by a second model) and a live preview of the paragraph with every part marked by a tinted chip and its own border style, so it still reads in greyscale. Present shows the paragraph large for modelling; prints a blank one-page organizer (stems on or off, one to three evidence boxes) and the finished paragraph through the print kit, each with a preview. A made-up sample, named paragraphs, a share link, no student accounts. Works offline."
+    },
+    {
+     "d": null,
      "href": "Tools/109-puzzle-maker-from-a-list.html",
      "tool": "puzzle-maker",
      "added": "2026-12-04",
@@ -2532,6 +2554,7 @@
   "characterization-organizer",
   "daily-agenda",
   "weekly-newsletter",
-  "puzzle-maker"
+  "puzzle-maker",
+  "cer-paragraph-builder"
  ]
 }

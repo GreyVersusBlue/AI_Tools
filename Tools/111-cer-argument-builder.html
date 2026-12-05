@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>CER / Argument Paragraph Builder</title>
+<meta name="description" content="Build a claim, evidence and reasoning paragraph in colour-coded boxes, with a counterclaim and a rebuttal, five sentence stems for each part and a live preview with every part marked. Project it for modelling, print a blank organizer or the finished paragraph, and save paragraphs by name. No student accounts.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/111-cer-argument-builder.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/111-cer-argument-builder.html">
+<meta property="og:title" content="CER / Argument Paragraph Builder — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Build a claim, evidence and reasoning paragraph in colour-coded boxes, with a counterclaim and a rebuttal, five sentence stems for each part and a live preview with every part marked. Project it for modelling, print a blank organizer or the finished paragraph, and save paragraphs by name. No student accounts.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CER / Argument Paragraph Builder — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Build a claim, evidence and reasoning paragraph in colour-coded boxes, with a counterclaim and a rebuttal, five sentence stems for each part and a live preview with every part marked. Project it for modelling, print a blank organizer or the finished paragraph, and save paragraphs by name. No student accounts.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M7 8h18M7 14h18M7 20h12' fill='none' stroke='%231f3550' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M4 6v18' stroke='%231f5fa8' stroke-width='3'/%3E%3C/svg%3E">
+<!-- 111 CER / Argument Paragraph Builder (E16, AI-158, 2026-12-05).
+
+     Six boxes in order (Question, Claim, Evidence (one to three pieces, each
+     with a source), Reasoning, Counterclaim, Rebuttal), a menu of five
+     sentence stems for each part from Tools/cer-paragraph-builder/cer-stems.js,
+     and a live preview of the paragraph CerParagraph.build() makes from them
+     (cer-model.js), every sentence marked with its part. Modelled on 072 and
+     105: named saves (select, New, Rename by the name box, Delete), a ?cer=
+     share link, the SampleData bar, and a Present overlay on _shared/stage.js
+     that shows the paragraph large.
+
+     Colour is never alone: each family (claim, evidence, reasoning, and the
+     counterclaim with its rebuttal) has a tint on a 6 px left border and on a
+     label chip, a border style of its own (solid, double, dashed, dotted) so a
+     greyscale print still tells them apart, and its label word always
+     printed. The four tints are tokens below with dark values; the fills stay
+     var(--card).
+
+     Storage is three kinds of key only: cer:list, cer:current and a
+     cer:data:<name> per paragraph. Nothing about a student is stored: the
+     paragraph is the teacher's model, and the organizer is filled in on paper.
+     Every string a teacher typed (or a share link carried) reaches the page
+     through textContent or a form value; there is no markup sink in this file.
+
+     Prints go through the kit into #printArea (a direct child of <body>,
+     print-area.css on paper, `pk-paper` for a white sheet in either theme),
+     portrait Letter: the blank organizer (stems printed or not, one to three
+     evidence boxes; one page) and the finished paragraph. Each Print button
+     has a Preview button in front of it; Ctrl+P presses neither, so the
+     finished paragraph is built on beforeprint unless a button has just built
+     a sheet. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="cer-paragraph-builder/cer-stems.js"></script>
+<script src="cer-paragraph-builder/cer-model.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  /* the four part tints: light, dark, the Present overlay (always dark) and paper (always light) */
+  body { --cer-claim: #1f5fa8; --cer-evidence: #1b7a3a; --cer-reasoning: #94560c; --cer-counter: #8a2f86; }
+  [data-theme="dark"] body { --cer-claim: #7fb3ff; --cer-evidence: #6fd18a; --cer-reasoning: #f0b45a; --cer-counter: #e59ade; }
+  #presentStage { --cer-claim: #7fb3ff; --cer-evidence: #6fd18a; --cer-reasoning: #f0b45a; --cer-counter: #e59ade; }
+  .cer-sheet { --cer-claim: #1f5fa8; --cer-evidence: #1b7a3a; --cer-reasoning: #94560c; --cer-counter: #8a2f86; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+  .app-header .sub { color: var(--muted); font-size: .9rem; margin: 0; max-width: 52em; }
+  label { display: block; font-weight: 600; font-size: .84rem; margin-bottom: .3rem; }
+  .hint { color: var(--muted); font-size: .8rem; margin: -.1rem 0 .5rem; font-weight: 400; }
+  select, input[type="text"], textarea {
+    width: 100%; font-family: inherit; font-size: .92rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .42rem .55rem;
+  }
+  textarea { resize: vertical; min-height: 3rem; }
+  button {
+    font-family: inherit; font-size: .88rem; font-weight: 600; cursor: pointer;
+    border-radius: 6px; padding: .5rem .9rem; border: 1px solid var(--accent);
+    background: var(--accent); color: var(--accent-ink);
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); color: var(--ink); }
+  button.danger { background: var(--card); color: var(--err); border-color: var(--err); }
+  button.danger:hover { background: var(--err-bg); color: var(--err); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .toprow { display: flex; flex-wrap: wrap; gap: .8rem; align-items: flex-end; }
+  .toprow .grow { flex: 1 1 13rem; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .status-note { font-size: .85rem; color: var(--accent-2); min-height: 1.2em; margin: .5rem 0 0; }
+  .status-note.error { color: var(--err); }
+  label.inline { display: inline-flex; align-items: center; gap: .4rem; font-weight: 400; }
+
+  /* ---- the six boxes: colour on a 6 px left border and the chip only ---- */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+  .previewcol { position: sticky; top: 12px; }
+  @media (max-width: 900px) { .previewcol { position: static; } }
+  .cer-box {
+    background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--line-strong);
+    border-radius: 8px; padding: .75rem .9rem .8rem; margin-bottom: .8rem;
+  }
+  .g-claim { --tint: var(--cer-claim); --bstyle: solid; }
+  .g-evidence { --tint: var(--cer-evidence); --bstyle: double; }
+  .g-reasoning { --tint: var(--cer-reasoning); --bstyle: dashed; }
+  .g-counter { --tint: var(--cer-counter); --bstyle: dotted; }
+  .cer-box.g-claim, .cer-box.g-evidence, .cer-box.g-reasoning, .cer-box.g-counter { border-left: 6px var(--bstyle) var(--tint); }
+  .boxhead { display: flex; align-items: center; gap: .55rem; margin-bottom: .2rem; }
+  .boxhead label, .boxhead .boxtitle { margin: 0; }
+  .boxhead .chip { font-size: .85rem; padding: .1rem .7rem; }
+  .chip {
+    display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase;
+    color: var(--ink); background: var(--card); border: 2px solid var(--line-strong); border-radius: 999px;
+    padding: .05rem .55rem; line-height: 1.4; white-space: nowrap;
+  }
+  .g-claim .chip, .chip.g-claim, .g-evidence .chip, .chip.g-evidence, .g-reasoning .chip, .chip.g-reasoning, .g-counter .chip, .chip.g-counter { border: 2px var(--bstyle) var(--tint); }
+  .chip.g-evidence, .g-evidence .chip { border-width: 3px; }
+  .stemrow { display: grid; grid-template-columns: auto 1fr; gap: .5rem; align-items: center; margin: .3rem 0 .45rem; }
+  .stemrow label { margin: 0; font-weight: 400; font-size: .8rem; color: var(--muted); }
+  .piece { border-top: 1px dashed var(--line); padding-top: .55rem; margin-top: .55rem; }
+  .piece:first-of-type { border-top: 0; padding-top: 0; margin-top: .2rem; }
+  .piecehead { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .25rem; }
+  .piecehead label { margin: 0; }
+  .piecehead button { padding: .25rem .6rem; font-size: .8rem; }
+  .piece .srcrow { margin-top: .35rem; }
+  .piece .srcrow label { font-weight: 400; font-size: .8rem; color: var(--muted); margin-bottom: .15rem; }
+
+  /* ---- the live preview ---- */
+  .legend { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .7rem; padding: 0; list-style: none; }
+  .para-q { font-weight: 700; margin: 0 0 .5rem; }
+  .para { font-size: 1.05rem; line-height: 2.05; margin: 0; }
+  .para .part { border-bottom: 3px var(--bstyle) var(--tint); padding-bottom: 1px; }
+  .para .chip { margin-right: .3rem; vertical-align: .12em; }
+  .para-empty { color: var(--muted); font-style: italic; }
+
+  /* ---- Present: the paragraph large, dark in both themes (see 072) ---- */
+  #presentStage { display: none; }
+  #presentStage.active {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: fixed; inset: 0; z-index: 2147483000;
+    background: #0c0f16; color: #f4f6fa;
+    padding: clamp(1.2rem, 3vw, 3rem) clamp(1.2rem, 4vw, 3.5rem);
+    overflow: auto;
+  }
+  body.stage-presenting { overflow: hidden; }
+  .present-bar { position: absolute; top: 1rem; right: 1rem; display: flex; gap: .5rem; }
+  .present-bar button {
+    background: rgba(255,255,255,.08); color: #f4f6fa; border: 1px solid rgba(255,255,255,.25);
+    border-radius: 8px; padding: .5rem .9rem; font-size: .85rem; font-weight: 600;
+  }
+  .present-bar button:hover { background: rgba(255,255,255,.18); }
+  .present-content { width: min(92vw, 1500px); margin: 0 auto; }
+  .present-q { font-size: clamp(1.4rem, 2.6vw, 2.4rem); margin: 0 0 1.2rem; color: #b9c2cf; }
+  #presentStage .para { font-size: clamp(1.4rem, 2.5vw, 2.5rem); line-height: 1.95; }
+  #presentStage .para .part { border-bottom-width: 4px; }
+  #presentStage .chip { color: #f4f6fa; background: #0c0f16; font-size: .5em; }
+  #presentStage .legend .chip { font-size: clamp(.8rem, 1.1vw, 1.05rem); }
+  #presentStage .para-empty { color: #8b95a6; }
+
+  /* ---- the printed sheets (on paper, or in the preview) ---- */
+  .cer-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .cer-sheet h3 { font-family: Georgia, "Times New Roman", serif; font-size: 17pt; margin: 0 0 2pt; }
+  .cer-sheet .cer-meta { font-size: 10pt; margin: 0 0 6pt; }
+  .cer-sheet .chip { color: #000; background: #fff; font-size: 8pt; }
+  .cer-sheet .sbox {
+    border: .8pt solid #000; border-left: 6px solid #000; border-radius: 4pt;
+    padding: 3pt 7pt 4pt; margin: 0 0 5pt; break-inside: avoid;
+  }
+  .cer-sheet .sbox.g-claim, .cer-sheet .sbox.g-evidence, .cer-sheet .sbox.g-reasoning, .cer-sheet .sbox.g-counter { border-left: 6px var(--bstyle) var(--tint); }
+  .cer-sheet .shead { display: flex; align-items: baseline; gap: 6pt; font-size: 9pt; }
+  .cer-sheet .shead i { font-size: 8.5pt; }
+  .cer-sheet .stems { font-size: 8pt; margin: 1pt 0 0; }
+  .cer-sheet .wline { border-bottom: .7pt solid #000; height: 17pt; }
+  .cer-sheet .srcline { font-size: 8.5pt; margin-top: 3pt; }
+  .cer-sheet .para { font-size: 12pt; line-height: 2; }
+  .cer-sheet .para .chip { font-size: 7pt; }
+  .cer-sheet .plain-h { font-size: 10pt; font-weight: 700; margin: 14pt 0 3pt; }
+  .cer-sheet .plain { font-size: 12pt; line-height: 1.7; margin: 0; }
+  .cer-sheet .para-q { font-size: 12pt; }
+  .cer-sheet .legend { margin-bottom: 8pt; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>CER / Argument Paragraph Builder</h1>
+      <p class="sub">Write a claim, evidence and reasoning paragraph one part at a time, with a counterclaim and a rebuttal, using a sentence stem for each part. The preview marks every part. Project it to model, print a blank organizer or the finished paragraph, and save it by name.</p>
+    </div>
+    <div>
+      <button type="button" class="secondary" id="presentBtn">Present</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toprow">
+      <div class="grow">
+        <label for="projName">Paragraph name</label>
+        <input type="text" id="projName">
+      </div>
+      <div class="grow">
+        <label for="projSwitch">Saved paragraphs</label>
+        <select id="projSwitch"></select>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="newBtn">New paragraph</button>
+        <button type="button" class="secondary" id="shareBtn">Share paragraph…</button>
+        <button type="button" class="danger" id="delBtn">Delete</button>
+      </div>
+    </div>
+    <p class="status-note" id="note" aria-live="polite"></p>
+  </div>
+
+  <div class="layout" id="layout">
+    <div id="boxes"></div>
+    <div class="previewcol">
+      <div class="card">
+        <h2>Preview</h2>
+        <ul class="legend" id="legend" aria-label="What each mark means"></ul>
+        <p class="para-q" id="previewQ" hidden></p>
+        <p class="para" id="preview"></p>
+        <div class="btnrow" style="margin-top:.8rem">
+          <button type="button" class="secondary" id="copyBtn">Copy paragraph</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Print</h2>
+        <h3>Blank organizer</h3>
+        <p class="hint">One page, for students to fill in on paper.</p>
+        <label class="inline"><input type="checkbox" id="printStems" checked> Print the sentence stems</label>
+        <div class="stemrow" style="max-width:20rem">
+          <label for="blankEvidence">Evidence boxes</label>
+          <select id="blankEvidence"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select>
+        </div>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewBlankBtn">Preview blank organizer</button>
+          <button type="button" id="printBlankBtn">Print blank organizer</button>
+        </div>
+        <h3 style="margin-top:1rem">Finished paragraph</h3>
+        <p class="hint">The paragraph with each part marked, then the same paragraph plain.</p>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewFilledBtn">Preview paragraph</button>
+          <button type="button" id="printFilledBtn">Print paragraph</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="presentStage" aria-hidden="true" role="dialog" aria-label="Present the paragraph">
+  <div class="present-bar">
+    <button type="button" id="presentExitBtn" title="Exit presentation (Esc)">Exit presentation</button>
+  </div>
+  <div class="present-content" id="presentContent"></div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script src="../_shared/sample-data.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var LIST_KEY = 'cer:list';
+  var DATA_PREFIX = 'cer:data:';
+  var CURRENT_KEY = 'cer:current';
+  var SHARE_PARAM = 'cer';
+  var M = CerParagraph;
+  var S = CerStems;
+
+  var els = {};
+  ['presentBtn', 'projName', 'projSwitch', 'newBtn', 'shareBtn', 'delBtn', 'note', 'layout', 'boxes',
+   'legend', 'previewQ', 'preview', 'copyBtn', 'printStems', 'blankEvidence',
+   'previewBlankBtn', 'printBlankBtn', 'previewFilledBtn', 'printFilledBtn',
+   'presentStage', 'presentExitBtn', 'presentContent', 'printArea'
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function chip(group, text) { return el('span', 'chip' + (group ? ' g-' + group : ''), text); }
+
+  /* ---------- storage: named paragraphs ---------- */
+  var doc = null;
+  function listNames() { try { var a = JSON.parse(localStorage.getItem(LIST_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function loadDoc(name) {
+    try { var raw = localStorage.getItem(DATA_PREFIX + name); return raw ? M.normalize(JSON.parse(raw), name) : null; } catch (e) { return null; }
+  }
+  function saveDoc() {
+    try {
+      localStorage.setItem(DATA_PREFIX + doc.name, JSON.stringify(doc));
+      var names = listNames();
+      if (names.indexOf(doc.name) === -1) { names.push(doc.name); localStorage.setItem(LIST_KEY, JSON.stringify(names)); }
+      localStorage.setItem(CURRENT_KEY, doc.name);
+    } catch (e) { setNote('Could not save: this browser\'s storage may be full.', true); }
+  }
+  function deleteDoc(name) {
+    try {
+      localStorage.removeItem(DATA_PREFIX + name);
+      localStorage.setItem(LIST_KEY, JSON.stringify(listNames().filter(function (n) { return n !== name; })));
+    } catch (e) { /* nothing to undo */ }
+  }
+  function uniqueName(base) {
+    var names = listNames();
+    if (names.indexOf(base) === -1) return base;
+    var i = 2;
+    while (names.indexOf(base + ' (' + i + ')') !== -1) i++;
+    return base + ' (' + i + ')';
+  }
+  function setNote(text, isError) {
+    els.note.textContent = text || '';
+    els.note.className = 'status-note' + (isError ? ' error' : '');
+  }
+  function changed() { saveDoc(); renderPreview(); }
+
+  /* ---------- the six boxes ---------- */
+  function stemSelect(kind, id) {
+    var row = el('div', 'stemrow');
+    var lab = el('label', '', 'Sentence stem'); lab.htmlFor = id;
+    var sel = el('select'); sel.id = id;
+    sel.appendChild(new Option('(no stem)', ''));
+    S.STEMS[kind].forEach(function (t) { sel.appendChild(new Option(t, t)); });
+    sel.value = doc.stems[kind];
+    sel.addEventListener('change', function () { doc.stems[kind] = sel.value; changed(); });
+    row.appendChild(lab); row.appendChild(sel);
+    return row;
+  }
+  function boxHead(p, forId) {
+    var h = el('div', 'boxhead');
+    var lab = forId ? el('label') : el('span', 'boxtitle');
+    if (forId) lab.htmlFor = forId;
+    lab.appendChild(chip(p.group, p.label));
+    h.appendChild(lab);
+    return h;
+  }
+  function textBox(p) {
+    var box = el('section', 'cer-box' + (p.group ? ' g-' + p.group : ''));
+    box.id = 'box-' + p.key;
+    var id = 'f-' + p.key;
+    box.appendChild(boxHead(p, id));
+    var hint = el('p', 'hint', p.hint); hint.id = id + '-hint';
+    box.appendChild(hint);
+    if (p.key !== 'question') box.appendChild(stemSelect(p.key, 'stem-' + p.key));
+    var ta = el('textarea'); ta.id = id; ta.rows = p.key === 'question' ? 2 : 3;
+    ta.value = doc[p.key];
+    ta.setAttribute('aria-describedby', hint.id);
+    ta.addEventListener('input', function () { doc[p.key] = ta.value; changed(); });
+    box.appendChild(ta);
+    return box;
+  }
+  function evidenceBox(p) {
+    var box = el('section', 'cer-box g-evidence');
+    box.id = 'box-evidence';
+    box.appendChild(boxHead(p, null));
+    box.appendChild(el('p', 'hint', p.hint + ' One to three pieces; a second and third open with "Also," and "In addition," when the first has a stem.'));
+    box.appendChild(stemSelect('evidence', 'stem-evidence'));
+    var list = el('div'); list.id = 'pieces';
+    doc.evidence.forEach(function (e, i) {
+      var piece = el('div', 'piece');
+      var head = el('div', 'piecehead');
+      var lab = el('label', '', 'Evidence ' + (i + 1)); lab.htmlFor = 'ev' + i;
+      var rm = el('button', 'danger', 'Remove'); rm.type = 'button'; rm.id = 'evRemove' + i;
+      rm.setAttribute('aria-label', 'Remove evidence ' + (i + 1));
+      rm.addEventListener('click', function () {
+        if ((e.text.trim() || e.source.trim()) && !window.confirm('Remove evidence ' + (i + 1) + '?')) return;
+        doc.evidence.splice(i, 1); changed(); renderBoxes();
+        var add = document.getElementById('addEvidenceBtn'); if (add) add.focus();
+      });
+      head.appendChild(lab); head.appendChild(rm);
+      var ta = el('textarea'); ta.id = 'ev' + i; ta.rows = 3; ta.value = e.text;
+      ta.addEventListener('input', function () { e.text = ta.value; changed(); });
+      var src = el('div', 'srcrow');
+      var sl = el('label', '', 'Source (optional; shown in brackets)'); sl.htmlFor = 'evSrc' + i;
+      var si = el('input'); si.type = 'text'; si.id = 'evSrc' + i; si.value = e.source;
+      si.placeholder = 'e.g. the article, page 4';
+      si.addEventListener('input', function () { e.source = si.value; changed(); });
+      src.appendChild(sl); src.appendChild(si);
+      piece.appendChild(head); piece.appendChild(ta); piece.appendChild(src);
+      list.appendChild(piece);
+    });
+    if (!doc.evidence.length) list.appendChild(el('p', 'hint', 'No evidence yet.'));
+    box.appendChild(list);
+    var add = el('button', 'secondary', '+ Add evidence'); add.type = 'button'; add.id = 'addEvidenceBtn';
+    add.disabled = doc.evidence.length >= M.MAX_EVIDENCE;
+    add.style.marginTop = '.6rem';
+    add.addEventListener('click', function () {
+      if (doc.evidence.length >= M.MAX_EVIDENCE) return;
+      doc.evidence.push(M.blankEvidence()); changed(); renderBoxes();
+      var t = document.getElementById('ev' + (doc.evidence.length - 1)); if (t) t.focus();
+    });
+    box.appendChild(add);
+    return box;
+  }
+  function renderBoxes() {
+    els.boxes.textContent = '';
+    S.PARTS.forEach(function (p) {
+      els.boxes.appendChild(p.key === 'evidence' ? evidenceBox(p) : textBox(p));
+    });
+  }
+
+  /* ---------- the paragraph, marked (the preview, Present and the printed sheet) ---------- */
+  function legendInto(ul) {
+    ul.textContent = '';
+    S.GROUPS.forEach(function (g) {
+      var li = el('li'); li.appendChild(chip(g.key, g.label)); ul.appendChild(li);
+    });
+  }
+  function paragraphInto(p, built) {
+    p.textContent = '';
+    if (!built.parts.length) { p.appendChild(el('span', 'para-empty', 'The paragraph appears here as you write.')); return; }
+    built.parts.forEach(function (part, i) {
+      var span = el('span', 'part g-' + part.group);
+      span.dataset.kind = part.kind;
+      span.appendChild(chip(part.group, part.label));
+      span.appendChild(document.createTextNode(part.sentence));
+      p.appendChild(span);
+      if (i < built.parts.length - 1) p.appendChild(document.createTextNode(' '));
+    });
+  }
+  function renderPreview() {
+    var built = M.build(doc);
+    var q = doc.question.trim();
+    els.previewQ.hidden = !q;
+    els.previewQ.textContent = q;
+    paragraphInto(els.preview, built);
+    if (presentStage && presentStage.isActive()) renderPresent();
+  }
+
+  function refreshSwitch() {
+    var names = listNames();
+    if (names.indexOf(doc.name) === -1) names.push(doc.name);
+    els.projSwitch.textContent = '';
+    names.forEach(function (n) { var o = new Option(n, n); o.selected = n === doc.name; els.projSwitch.appendChild(o); });
+  }
+  function refreshAll() {
+    els.projName.value = doc.name;
+    refreshSwitch();
+    renderBoxes();
+    renderPreview();
+  }
+
+  legendInto(els.legend);
+
+  els.projSwitch.addEventListener('change', function () {
+    var d = loadDoc(els.projSwitch.value);
+    if (!d) return;
+    doc = d; saveDoc(); setNote(''); refreshAll();
+  });
+  els.newBtn.addEventListener('click', function () {
+    var name = window.prompt('Name this paragraph:', uniqueName('New paragraph'));
+    if (!name || !name.trim()) return;
+    doc = M.blankDoc(uniqueName(name.trim())); saveDoc(); refreshAll();
+  });
+  els.projName.addEventListener('change', function () {
+    var n = els.projName.value.trim();
+    if (!n || n === doc.name) { els.projName.value = doc.name; return; }
+    if (listNames().indexOf(n) > -1) { setNote('A paragraph with that name already exists.', true); els.projName.value = doc.name; return; }
+    deleteDoc(doc.name); doc.name = n; saveDoc(); refreshSwitch();
+  });
+  els.delBtn.addEventListener('click', function () {
+    if (!window.confirm('Delete "' + doc.name + '"? This cannot be undone.')) return;
+    deleteDoc(doc.name);
+    var names = listNames();
+    doc = (names.length && loadDoc(names[0])) || M.blankDoc('New paragraph');
+    saveDoc(); refreshAll();
+  });
+  els.copyBtn.addEventListener('click', function () {
+    var text = M.build(doc).text;
+    if (!text) { setNote('There is no paragraph to copy yet.', true); return; }
+    var done = function () { setNote('Copied the paragraph as plain text.'); };
+    var fail = function () { setNote('This browser would not copy. Select the preview and copy it instead.', true); };
+    try { navigator.clipboard.writeText(text).then(done, fail); } catch (e) { fail(); }
+  });
+
+  /* ---------- Present: the paragraph large ---------- */
+  var presentStage = null;
+  function renderPresent() {
+    var box = els.presentContent;
+    box.textContent = '';
+    var q = doc.question.trim();
+    if (q) box.appendChild(el('h2', 'present-q', q));
+    var ul = el('ul', 'legend'); ul.setAttribute('aria-label', 'What each mark means');
+    legendInto(ul); box.appendChild(ul);
+    var p = el('p', 'para');
+    paragraphInto(p, M.build(doc));
+    box.appendChild(p);
+  }
+  presentStage = Stage.mount(els.presentStage, {
+    exitButton: els.presentExitBtn,
+    fullscreenKey: false,
+    hotkeys: {
+      f: function () { if (presentStage.isActive()) presentStage.exit(); else enterPresent(); }
+    },
+    onChange: function (active) {
+      if (active) { els.presentExitBtn.focus(); return; }
+      els.presentStage.classList.remove('active');
+      els.presentStage.setAttribute('aria-hidden', 'true');
+      els.presentBtn.focus();
+    }
+  });
+  function enterPresent() {
+    if (presentStage.isActive()) return;
+    renderPresent();
+    els.presentStage.classList.add('active');
+    els.presentStage.setAttribute('aria-hidden', 'false');
+    presentStage.enter();
+  }
+  els.presentBtn.addEventListener('click', enterPresent);
+
+  /* ---------- the printed sheets ---------- */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var built = false;
+
+  function lines(n) {
+    var f = document.createDocumentFragment();
+    for (var i = 0; i < n; i++) f.appendChild(el('div', 'wline'));
+    return f;
+  }
+  function sheetBox(p, title, nLines, withStems, stemList) {
+    var b = el('div', 'sbox' + (p.group ? ' g-' + p.group : ''));
+    var h = el('div', 'shead');
+    h.appendChild(chip(p.group, title));
+    h.appendChild(el('i', '', p.hint));
+    b.appendChild(h);
+    if (withStems && stemList) b.appendChild(el('p', 'stems', 'Stems: ' + stemList.join('   ')));
+    b.appendChild(lines(nLines));
+    return b;
+  }
+
+  /* The blank organizer: one page, for students. */
+  function blankSheet() {
+    var withStems = els.printStems.checked;
+    var nEv = Math.max(1, Math.min(3, parseInt(els.blankEvidence.value, 10) || 2));
+    var box = el('div', 'cer-sheet blank');
+    box.appendChild(el('h3', '', 'Argument paragraph organizer'));
+    box.appendChild(el('p', 'cer-meta', 'Name ______________________________   Date ____________'));
+    var nLines = nEv === 1 ? 3 : 2;
+    var qBox = sheetBox(S.part('question'), 'Question', 0, false);
+    var q = doc.question.trim();
+    if (q) qBox.appendChild(el('p', 'stems', q)); else qBox.appendChild(lines(1));
+    box.appendChild(qBox);
+    box.appendChild(sheetBox(S.part('claim'), 'Claim', 2, withStems, S.STEMS.claim));
+    for (var i = 0; i < nEv; i++) {
+      var title = nEv > 1 ? 'Evidence ' + (i + 1) : 'Evidence';
+      if (i > 0 && withStems) title += ': ' + S.MORE_EVIDENCE[i - 1];
+      var b = sheetBox(S.part('evidence'), title, nLines, withStems && i === 0, S.STEMS.evidence);
+      b.appendChild(el('p', 'srcline', 'Source: ________________________________________________'));
+      box.appendChild(b);
+    }
+    box.appendChild(sheetBox(S.part('reasoning'), 'Reasoning', nEv === 3 ? 2 : 3, withStems, S.STEMS.reasoning));
+    box.appendChild(sheetBox(S.part('counterclaim'), 'Counterclaim', 2, withStems, S.STEMS.counterclaim));
+    box.appendChild(sheetBox(S.part('rebuttal'), 'Rebuttal', 2, withStems, S.STEMS.rebuttal));
+    return box;
+  }
+
+  /* The finished paragraph: marked, then plain. */
+  function filledSheet() {
+    var b = M.build(doc);
+    var box = el('div', 'cer-sheet');
+    box.appendChild(el('h3', '', 'Argument paragraph'));
+    var q = doc.question.trim();
+    box.appendChild(el('p', 'para-q', q ? 'Question: ' + q : 'Question: ______________________________________________'));
+    var ul = el('ul', 'legend'); legendInto(ul); box.appendChild(ul);
+    var p = el('p', 'para'); paragraphInto(p, b); box.appendChild(p);
+    if (b.text) {
+      box.appendChild(el('p', 'plain-h', 'The same paragraph, plain'));
+      var plain = el('p', 'plain');
+      b.parts.forEach(function (part, i) {
+        if (i) plain.appendChild(document.createTextNode(' '));
+        plain.appendChild(el('span', '', part.sentence));
+      });
+      box.appendChild(plain);
+    }
+    return box;
+  }
+
+  function render(kind) {
+    built = true;
+    PrintKit.renderSet(els.printArea, function () {
+      return kind === 'blank' ? blankSheet() : filledSheet();
+    }, { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
+    return true;
+  }
+  function wirePreview(previewBtn, kind, printBtn) {
+    printBtn.addEventListener('click', function () { if (render(kind)) window.print(); });
+    previewBtn.addEventListener('click', function () {
+      if (render(kind)) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); } });
+    });
+  }
+  wirePreview(els.previewBlankBtn, 'blank', els.printBlankBtn);
+  wirePreview(els.previewFilledBtn, 'filled', els.printFilledBtn);
+  window.addEventListener('beforeprint', function () {
+    if (built) return;
+    render('filled');
+  });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------- share a paragraph ---------- */
+  Share.mount(els.shareBtn, {
+    getState: function () { saveDoc(); return doc; },
+    param: SHARE_PARAM,
+    tool: 'cer-paragraph-builder',
+    title: 'Share this paragraph',
+    noun: 'this paragraph',
+    filename: function () { return (doc && doc.name) || 'argument paragraph'; },
+    note: 'The question, every part, the sources and the stems chosen. Opening the link saves this paragraph on the receiving device as a new saved paragraph; nothing already saved there is changed.',
+    successMessage: 'Link copied. Opening it anywhere saves this paragraph there alongside whatever is already saved.',
+    onMessage: function (text, isError) { setNote(text, isError); }
+  });
+
+  function receiveShared() {
+    return Share.receive({
+      param: SHARE_PARAM,
+      validate: function (o) { return !!o && typeof o === 'object' && !Array.isArray(o) && typeof o.claim === 'string' && Array.isArray(o.evidence); },
+      onError: function (message) { setNote(message, true); },
+      onState: function (decoded) {
+        var wanted = String(decoded.name || '').trim() || 'Shared paragraph';
+        doc = M.normalize(decoded, uniqueName(wanted));
+        saveDoc();
+        setNote('Loaded a shared paragraph as "' + doc.name + '". Nothing already saved here was changed.');
+        return true;
+      }
+    });
+  }
+
+  function init() {
+    if (!receiveShared()) {
+      var last = null;
+      try { last = localStorage.getItem(CURRENT_KEY); } catch (e) { /* storage blocked */ }
+      doc = (last && loadDoc(last)) || null;
+      if (!doc) { var names = listNames(); doc = (names.length && loadDoc(names[0])) || M.blankDoc('New paragraph'); }
+    }
+    refreshAll();
+  }
+  init();
+
+  /* ---------- sample (P15, _shared/sample-data.js) ----------
+     An invented question with made-up numbers. It fills the paragraph on
+     screen, which saves like anything typed; Clear sample empties it again. */
+  if (window.SampleData) SampleData.mount({
+    before: els.layout,
+    label: 'Load a sample paragraph',
+    what: 'It is saved to this paragraph until you clear it.',
+    isEmpty: function () { return M.isEmpty(doc); },
+    snapshot: function () { var c = JSON.parse(JSON.stringify(doc)); delete c.name; return JSON.stringify(c); },
+    fill: function () {
+      var s = M.sample();
+      s.name = doc.name; doc = s;
+      saveDoc(); refreshAll();
+    },
+    clear: function () {
+      doc = M.blankDoc(doc.name);
+      saveDoc(); refreshAll();
+    }
+  });
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

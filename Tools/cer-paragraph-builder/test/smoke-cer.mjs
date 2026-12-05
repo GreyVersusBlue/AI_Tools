@@ -1,0 +1,221 @@
+// smoke-cer.mjs — the page of 111 CER / Argument Paragraph Builder (E16), driven in Chromium.
+//
+//   node Tools/cer-paragraph-builder/test/smoke-cer.mjs   (npm run test:cer-paragraph)
+//
+// Pins: a first visit (one evidence box, the legend, the sample bar, an empty preview); the sample loads and
+// clears; the preview keeps the order and the marks with 0, 1, 2 and 3 pieces of evidence, and a stem picked
+// from a menu changes it; each family's box has its own left-border style and tint over the card's fill, in
+// light and dark; everything survives a reload, in cer: keys only; Copy gives the plain paragraph; Present
+// shows the paragraph large and Exit closes it; the blank organizer is ONE portrait Letter page in Chromium's PDF with three
+// evidence boxes and its stems on or off; the finished paragraph prints marked and plain, and Ctrl+P with no
+// button prints it; on paper the four families keep four border styles; a ?cer= link round-trips as a new
+// paragraph, never over one, and its text stays text; a junk link is refused; axe finds nothing serious, light
+// and dark, and on Present. print() and the clipboard are stubbed.
+//
+// Port 8911. Exits 1 on any failure.
+import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
+
+const PORT = 8911;
+const BASE = `http://127.0.0.1:${PORT}`;
+const URL = `${BASE}/Tools/111-cer-argument-builder.html`;
+
+let passed = 0, failed = 0;
+const ok = (c, m) => { if (c) { passed++; return true; } failed++; console.log('  FAIL ' + m); return false; };
+const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
+const pdfPages = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+const mediaBoxes = buf => [...new Set((buf.toString('latin1').match(/\/MediaBox\s*\[[^\]]*\]/g) || []).map(s => s.replace(/\s+/g, ' ')))];
+
+const server = await serve(PORT);
+const browser = await launch();
+
+async function open(opts = {}) {
+  const page = await prepPage(browser, BASE, { width: 1280, height: 900 });
+  page.on('dialog', d => d.accept());
+  await page.addInitScript(([dark, pairs]) => {
+    window.__printCalls = 0; window.print = () => { window.__printCalls++; };
+    window.__copied = null;
+    try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.__copied = t; return Promise.resolve(); } } }); } catch (e) { /* keep the real one */ }
+    if (dark) localStorage.setItem('gvb-a11y-prefs', JSON.stringify({ theme: 'dark' }));
+    (pairs || []).forEach(([k, v]) => { if (localStorage.getItem(k) === null) localStorage.setItem(k, v); });
+  }, [!!opts.dark, opts.store || null]);
+  await page.goto(opts.url || URL, { waitUntil: 'load' });
+  await settle(page, 200);
+  return page;
+}
+async function press(page, sel) { await page.click(sel.startsWith('#') || sel.startsWith('[') || sel.includes(' ') ? sel : '#' + sel); await settle(page, 100); }
+const marks = (page, root = '#preview') => page.$$eval(root + ' .part', ps => ps.map(p => [p.dataset.kind, p.querySelector('.chip').textContent]));
+const sheet = page => page.evaluate(() => {
+  const s = document.querySelector('#printArea .cer-sheet');
+  return s ? { boxes: [...s.querySelectorAll('.sbox .chip')].map(c => c.textContent), stems: s.querySelectorAll('.stems').length, parts: s.querySelectorAll('.para .part').length, plain: (s.querySelector('.plain') || {}).textContent || '', text: s.textContent } : null;
+});
+const pdfOf = async page => { await page.emulateMedia({ media: null }); return page.pdf({ preferCSSPageSize: true, printBackground: false }); };
+const store = doc => [['cer:list', JSON.stringify([doc.name])], ['cer:current', doc.name], ['cer:data:' + doc.name, JSON.stringify(doc)]];
+const borders = (page, sel) => page.$$eval(sel, bs => bs.map(b => { const c = getComputedStyle(b); return [b.id || b.className, c.borderLeftStyle, c.borderLeftWidth, c.borderLeftColor, c.backgroundColor]; }));
+
+try {
+  console.log('111 CER / Argument Paragraph Builder: first visit, sample, evidence 0-3, stems, borders, storage, copy, Present, prints, share, a11y');
+
+  // ---- a first visit, the sample ----
+  {
+    const page = await open();
+    eq(await page.$$eval('#boxes .cer-box', b => b.map(x => x.id)), ['box-question', 'box-claim', 'box-evidence', 'box-reasoning', 'box-counterclaim', 'box-rebuttal'], 'six boxes in order');
+    eq(await page.$$eval('#pieces textarea', t => t.length), 1, 'one evidence box to start');
+    eq(await page.$$eval('#legend .chip', c => c.map(x => x.textContent)), ['Claim', 'Evidence', 'Reasoning', 'Counterclaim and rebuttal'], 'the legend names the four families');
+    ok((await page.$eval('#preview', p => p.textContent)).includes('appears here'), 'the preview says where the paragraph will appear');
+    eq(await page.$$eval('#stem-claim option', o => o.length), 6, 'a stem menu: (no stem) and five stems');
+    ok(await page.isVisible('[data-sample-bar] button:has-text("Load a sample paragraph")'), 'the sample bar offers the sample');
+    await press(page, '[data-sample-bar] button:has-text("Load a sample paragraph")');
+    eq(await marks(page), [['claim', 'Claim'], ['evidence', 'Evidence 1'], ['evidence', 'Evidence 2'], ['reasoning', 'Reasoning'], ['counterclaim', 'Counterclaim'], ['rebuttal', 'Rebuttal']], 'the sample: six marked sentences in order');
+    ok((await page.$eval('#previewQ', q => q.textContent)).includes('made-up'), 'its question says it is made up');
+    eq(await page.$eval('#projName', i => i.value), 'New paragraph', 'the sample does not rename the paragraph');
+    await press(page, '[data-sample-bar] button:has-text("Clear sample")');
+    eq([await marks(page), await page.$eval('#f-claim', t => t.value), await page.$$eval('#pieces textarea', t => t.length)], [[], '', 1], 'Clear sample empties it again');
+    eq(page.__errs, [], 'no page errors');
+    await page.context().close();
+  }
+
+  // ---- 0, 1, 2, 3 pieces of evidence; stems; storage ----
+  {
+    const page = await open();
+    await page.fill('#f-question', 'Should recess be longer?');
+    await page.fill('#f-claim', 'Recess should be longer.');
+    await page.fill('#f-reasoning', 'Rested students learn more.');
+    await page.fill('#f-counterclaim', 'Class time would be lost.');
+    await page.fill('#f-rebuttal', 'Focused time is worth more.');
+    await settle(page, 50);
+    eq((await marks(page)).map(m => m[0]), ['claim', 'reasoning', 'counterclaim', 'rebuttal'], '0 pieces of evidence (one empty box): the order holds');
+    await page.fill('#ev0', 'A made-up study found students focus better after play.');
+    await page.fill('#evSrc0', 'a made-up study');
+    await settle(page, 50);
+    eq(await marks(page), [['claim', 'Claim'], ['evidence', 'Evidence'], ['reasoning', 'Reasoning'], ['counterclaim', 'Counterclaim'], ['rebuttal', 'Rebuttal']], '1 piece: unnumbered, after the claim');
+    await press(page, 'addEvidenceBtn');
+    eq(await page.evaluate(() => document.activeElement.id), 'ev1', 'Add evidence puts the cursor in the new box');
+    await page.keyboard.type('Teachers in the made-up survey agreed.');
+    await settle(page, 50);
+    eq((await marks(page)).map(m => m[1]), ['Claim', 'Evidence 1', 'Evidence 2', 'Reasoning', 'Counterclaim', 'Rebuttal'], '2 pieces: numbered, in order');
+    await press(page, 'addEvidenceBtn');
+    await page.fill('#ev2', 'Lunch lines move faster.');
+    await settle(page, 50);
+    eq((await marks(page)).map(m => m[1]), ['Claim', 'Evidence 1', 'Evidence 2', 'Evidence 3', 'Reasoning', 'Counterclaim', 'Rebuttal'], '3 pieces: numbered, in order');
+    ok(await page.$eval('#addEvidenceBtn', b => b.disabled), 'and no fourth');
+    const sentences = await page.$$eval('#preview .part', ps => ps.map(p => p.lastChild.textContent));
+    eq(sentences.slice(0, 4), ['My claim is that recess should be longer.', 'For example, a made-up study found students focus better after play (a made-up study).', 'Also, teachers in the made-up survey agreed.', 'In addition, lunch lines move faster.'], 'stems, the source and the openers in the sentences');
+    await page.selectOption('#stem-claim', 'I believe that ...'); await settle(page, 50);
+    eq(await page.$eval('#preview .part', p => p.lastChild.textContent), 'I believe that recess should be longer.', 'a stem picked from the menu changes the preview');
+    await page.selectOption('#stem-rebuttal', ''); await settle(page, 50);
+    eq(await page.$eval('#preview .part:last-child', p => p.lastChild.textContent), 'Focused time is worth more.', '(no stem) leaves the text alone');
+    await press(page, 'evRemove1');
+    eq((await marks(page)).map(m => m[1]).slice(1, 3), ['Evidence 1', 'Evidence 2'], 'removing the middle piece renumbers the rest');
+    await press(page, 'copyBtn');
+    ok(/^I believe that recess should be longer\. For example, .* Focused time is worth more\.$/.test(await page.evaluate(() => window.__copied)), 'Copy gives the plain paragraph');
+    await page.reload({ waitUntil: 'load' }); await settle(page, 200);
+    eq([await page.$eval('#f-question', t => t.value), await page.$eval('#stem-claim', s => s.value), await page.$eval('#stem-rebuttal', s => s.value), await page.$$eval('#pieces textarea', t => t.length), await page.$eval('#evSrc0', i => i.value)],
+      ['Should recess be longer?', 'I believe that ...', '', 2, 'a made-up study'], 'the question, the stems, the evidence and its source come back after a reload');
+    const keys = await page.evaluate(() => Object.keys(localStorage).filter(k => k !== 'gvb-a11y-prefs').sort());
+    ok(keys.length && keys.every(k => /^cer:(list|current|data:.+)$/.test(k)), 'the page stores only cer: keys (' + keys.join(', ') + ')');
+
+    // ---- the boxes: a border style and tint of their own, the fill the card's ----
+    const light = await borders(page, '#boxes .cer-box');
+    eq(light.map(b => [b[0], b[1], b[2]]), [['box-question', 'solid', '6px'], ['box-claim', 'solid', '6px'], ['box-evidence', 'double', '6px'], ['box-reasoning', 'dashed', '6px'], ['box-counterclaim', 'dotted', '6px'], ['box-rebuttal', 'dotted', '6px']], 'a 6 px left border: solid, double, dashed, dotted');
+    eq(new Set(light.slice(1, 5).map(b => b[3])).size, 4, 'four tints');
+    const card = await page.evaluate(() => getComputedStyle(document.querySelector('.card')).backgroundColor);
+    ok(light.every(b => b[4] === card), 'every box keeps the card\'s fill');
+
+    // ---- Present ----
+    await press(page, 'presentBtn');
+    ok(await page.$eval('#presentStage', s => s.classList.contains('active')), 'Present opens');
+    eq([(await marks(page, '#presentContent')).length, await page.$eval('.present-q', h => h.textContent)], [6, 'Should recess be longer?'], 'it shows the question and the six marked sentences');
+    const big = await page.$eval('#presentContent .para', p => parseFloat(getComputedStyle(p).fontSize));
+    ok(big >= 28, 'large (' + big + 'px)');
+    await press(page, 'presentExitBtn');
+    ok(!(await page.$eval('#presentStage', s => s.classList.contains('active'))), 'Exit closes it');
+
+    // ---- prints ----
+    await press(page, 'printFilledBtn');
+    const f = await sheet(page);
+    eq([f.parts, await page.evaluate(() => window.__printCalls)], [6, 1], 'the finished paragraph: six marked sentences, and it prints');
+    ok(f.plain.startsWith('I believe that recess should be longer.') && f.text.includes('Question: Should recess be longer?'), 'then the paragraph plain, under its question');
+    await page.evaluate(() => { window.dispatchEvent(new Event('afterprint')); document.getElementById('printArea').textContent = ''; window.dispatchEvent(new Event('beforeprint')); });
+    eq((await sheet(page)).parts, 6, 'Ctrl+P with no button pressed prints the finished paragraph');
+    eq(page.__errs, [], 'no page errors');
+    eq(page.__blocked, [], 'no offsite requests');
+    await page.context().close();
+  }
+
+  // ---- the blank organizer: one page; stems on and off; three evidence boxes; greyscale ----
+  {
+    const page = await open();
+    await page.selectOption('#blankEvidence', '3');
+    await press(page, 'printBlankBtn');
+    let b = await sheet(page);
+    eq(b.boxes, ['Question', 'Claim', 'Evidence 1', 'Evidence 2: Also, ...', 'Evidence 3: In addition, ...', 'Reasoning', 'Counterclaim', 'Rebuttal'], 'the blank organizer: every box, three for evidence, the later two with their openers');
+    eq(b.stems, 5, 'with the five stems printed under each part');
+    ok(b.text.includes('My claim is that ...') && b.text.includes('In addition, ...'), 'the stems are the list\'s');
+    let pdf = await pdfOf(page);
+    eq([pdfPages(pdf), mediaBoxes(pdf)], [1, ['/MediaBox [0 0 612 792]']], 'Chromium\'s PDF of it is one portrait Letter page');
+    const print = await page.$$eval('#printArea .sbox', bs => bs.map(x => getComputedStyle(x).borderLeftStyle));
+    eq(print, ['solid', 'solid', 'double', 'double', 'double', 'dashed', 'dotted', 'dotted'], 'on paper each family keeps its border style, so greyscale still tells them apart');
+    await page.emulateMedia({ media: 'screen' });
+    await page.uncheck('#printStems');
+    await page.selectOption('#blankEvidence', '1');
+    await press(page, 'printBlankBtn');
+    b = await sheet(page);
+    eq([b.stems, b.boxes.filter(x => /Evidence/.test(x))], [0, ['Evidence']], 'stems off, one evidence box');
+    pdf = await pdfOf(page);
+    eq(pdfPages(pdf), 1, 'and one page');
+    await page.context().close();
+  }
+
+  // ---- share: a ?cer= link round-trips as a new paragraph ----
+  {
+    const page = await open();
+    await press(page, '[data-sample-bar] button:has-text("Load a sample paragraph")');
+    const link = await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('cer:data:' + localStorage.getItem('cer:current')));
+      d.claim = '<img src=x onerror="window.__xss=1">Our day should start later.';
+      return StateLink.buildShareUrl('cer', d, { base: location.href.split('?')[0] });
+    });
+    await page.context().close();
+    const p2 = await open({ url: link, store: store({ name: 'New paragraph', question: 'Mine', claim: 'Mine.', evidence: [] }) });
+    eq(await p2.$eval('#projName', i => i.value), 'New paragraph (2)', 'an arrival is saved under a free name, never over a paragraph with its name');
+    eq((await marks(p2)).length, 6, 'every part came through');
+    ok((await p2.$eval('#preview .part', p => p.textContent)).includes('<img src=x'), 'and a claim from a link is text');
+    await press(p2, 'printFilledBtn');
+    await press(p2, 'presentBtn');
+    eq([await p2.evaluate(() => window.__xss || 0), await p2.$$eval('#printArea img, #presentContent img, #preview img', i => i.length)], [0, 0], 'it stays text on the sheet, on Present and in the preview');
+    await press(p2, 'presentExitBtn');
+    ok(!/[?&]cer=/.test(p2.url()), 'the link parameter is taken off the address');
+    await p2.selectOption('#projSwitch', 'New paragraph'); await settle(p2, 100);
+    eq(await p2.$eval('#f-question', t => t.value), 'Mine', 'the paragraph already here is unchanged');
+    await p2.context().close();
+    const p3 = await open({ url: URL + '?cer=not-a-real-link' });
+    ok((await p3.$eval('#note', n => n.textContent)).length > 0 && await p3.$eval('#note', n => n.classList.contains('error')), 'a junk link is refused with a message');
+    eq(await p3.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('cer:data:')).length), 0, 'and saves nothing');
+    await p3.context().close();
+  }
+
+  // ---- dark: the tints change, the fills stay the card's; axe, light and dark, and on Present ----
+  for (const dark of [false, true]) {
+    const page = await open({ dark });
+    await press(page, '[data-sample-bar] button:has-text("Load a sample paragraph")');
+    if (dark) {
+      const d = await borders(page, '#boxes .cer-box');
+      const card = await page.evaluate(() => getComputedStyle(document.querySelector('.card')).backgroundColor);
+      ok(d.every(b => b[4] === card) && new Set(d.slice(1, 5).map(b => b[3])).size === 4, 'dark: four tints, every fill the card\'s');
+      ok(!d.some(b => b[3] === 'rgb(31, 95, 168)'), 'dark uses its own tint values');
+    }
+    let v = await a11yScan(page, { impact: 'serious' });
+    eq(v.map(x => x.id), [], `axe finds nothing serious (${dark ? 'dark' : 'light'})`);
+    await press(page, 'presentBtn');
+    v = await a11yScan(page, { impact: 'serious' });
+    eq(v.map(x => x.id), [], `nor on Present (${dark ? 'dark' : 'light'})`);
+    await page.context().close();
+  }
+} catch (e) {
+  failed++; console.log('  FAIL threw: ' + (e && e.stack || e));
+} finally {
+  await browser.close();
+  server.close();
+}
+console.log(`${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

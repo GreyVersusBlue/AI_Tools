@@ -1929,6 +1929,23 @@
       ],
     },
     {
+      slug: 'cer-paragraph-builder',
+      title: 'CER / Argument Paragraph Builder',
+      file: 'Tools/111-cer-argument-builder.html',
+      category: 'ela',
+      share: { param: 'cer' },
+      /* Named paragraphs, like 105's organizers: the teacher's model claim,
+         evidence and reasoning paragraph and the stems chosen. Nothing about a
+         student: the organizer is filled in on paper. */
+      keys: [
+        { k: 'cer:current' },
+        { k: 'cer:list' },
+      ],
+      prefixes: [
+        { p: 'cer:data:' },
+      ],
+    },
+    {
       slug: 'moon-phases',
       title: 'Moon Phases & Eclipses',
       file: 'Tools/102-moon-phases.html',
