@@ -78,6 +78,8 @@
     "test:blank-map-slices": "node Tools/blank-map-generator/test/slices.test.mjs",
     "test:blank-map-slices-smoke": "node Tools/blank-map-generator/test/smoke-slices.mjs",
     "test:blank-map-quiz-memory": "node Tools/blank-map-generator/test/quiz-memory.test.mjs",
+    "test:blank-map-coordsheet": "node Tools/blank-map-generator/test/coordsheet.test.mjs",
+    "test:blank-map-coordsheet-smoke": "node Tools/blank-map-generator/test/smoke-coordsheet.mjs",
     "test:blank-map-quiz-memory-smoke": "node Tools/blank-map-generator/test/smoke-quiz-memory.mjs",
     "test:blank-map-live-parity": "node Tools/blank-map-generator/test/smoke-live-parity.mjs",
     "test:geo-bee-parity": "node Tools/geography-bee-quiz-generator/test/geo-bee-parity.test.mjs",
