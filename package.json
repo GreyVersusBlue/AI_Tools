@@ -98,6 +98,7 @@
     "test:sim-kit-controls": "node Tools/sim-kit/test/smoke-controls.mjs",
     "test:sim-kit-smoke": "node Tools/sim-kit/test/smoke-sim-kit.mjs",
     "test:list-sentence": "node Tools/list-sentence/test/list-sentence.test.mjs",
+    "test:math-notation": "node Tools/math-notation/test/math-notation.test.mjs",
     "test:paste-table": "node Tools/paste-table/test/paste-table.test.mjs",
     "test:paste-table-bmg-parity": "node Tools/paste-table/test/paste-table-bmg-parity.test.mjs",
     "test:paste-table-038-parity": "node Tools/paste-table/test/paste-table-038-parity.test.mjs",

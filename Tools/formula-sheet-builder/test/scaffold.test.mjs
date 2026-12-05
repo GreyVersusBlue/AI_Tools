@@ -8,13 +8,13 @@
 // \frac or a subscript in half would print raw notation on a student's sheet.
 // Exits 1 on any failure.
 
-import '../fsb-math.js';
+import '../../../_shared/math-notation.js';
 import '../fsb-scaffold.js';
 globalThis.window ??= globalThis;
 await import('../fsb-templates.js');
 
 const S = globalThis.FsbScaffold;
-const M = globalThis.FsbMath;
+const M = globalThis.MathNotation;
 const T = globalThis.FormulaTemplates;
 
 let passed = 0, failed = 0;

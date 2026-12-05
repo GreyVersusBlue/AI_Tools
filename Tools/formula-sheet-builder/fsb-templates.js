@@ -108,7 +108,7 @@
           workedExample: '2, 4, 6, 8 → mean 5, distances 3, 1, 1, 3 → 8 ÷ 4 = 2' }
       ]
     },
-    /* Grades 6–8 topics (M01). These use fsb-math.js notation (\frac, \sqrt, ^);
+    /* Grades 6–8 topics (M01). These use MathNotation (_shared/math-notation.js) notation (\frac, \sqrt, ^);
        the five topics above stay plain text, so sheets saved from them print as before. */
     {
       key: 'ratios-percent',

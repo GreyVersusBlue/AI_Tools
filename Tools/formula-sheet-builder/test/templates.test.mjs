@@ -5,17 +5,17 @@
 // Holds the library's shape: keys unique, names unique within a topic, the
 // five original topics untouched and first, the grade 6–8 topics' item
 // counts, the two presets as exact copies of the formulas they name by
-// (topic, name), and every expression either plain text or notation fsb-math.js can
+// (topic, name), and every expression either plain text or notation MathNotation can
 // draw (a typo in a \frac would otherwise print as raw backslashes), and the five science
 // packs (S29) after the presets, with every worked example recomputed from its givens,
 // and (M02) a worked plug-in example under every math formula, recomputed too.
 // Exits 1 on any failure.
 
-import '../fsb-math.js';
+import '../../../_shared/math-notation.js';
 globalThis.window ??= globalThis;
 await import('../fsb-templates.js');
 
-const M = globalThis.FsbMath;
+const M = globalThis.MathNotation;
 const T = globalThis.FormulaTemplates;
 
 let passed = 0, failed = 0;

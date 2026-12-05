@@ -31,7 +31,7 @@
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <script src="formula-sheet-builder/fsb-templates.js"></script>
-<script src="formula-sheet-builder/fsb-math.js"></script>
+<script src="../_shared/math-notation.js"></script>
 <script src="formula-sheet-builder/fsb-store.js"></script>
 <script src="formula-sheet-builder/fsb-scaffold.js"></script>
 <script src="../_shared/media-db.js"></script>
@@ -210,16 +210,9 @@
     .print-page-grid .sheet { width: 100% !important; height: 100% !important; min-height: 0 !important; box-shadow: none; }
     @page { size: letter portrait; margin: 0; }
   }
-  /* Math notation (fsb-math.js) */
-  .fm{white-space:nowrap}
-  .fm sup,.fm sub{font-size:.7em;line-height:0}
-  .fm-frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em}
-  .fm-num{border-bottom:1.5px solid currentColor;padding:0 .2em .05em}
-  .fm-den{padding:.05em .2em 0}
-  .fm-root{display:inline-flex;align-items:flex-end}
-  .fm-rootidx{margin-right:-.1em;align-self:flex-start}
-  .fm-rb{border-top:1.5px solid currentColor;padding:0 .12em;margin-left:-.05em}
 </style>
+<!-- Math notation styles (MathNotation); after the <style> above, where they used to sit. -->
+<link rel="stylesheet" href="../_shared/math-notation.css">
 </head>
 <body>
 <div class="wrap">
@@ -451,10 +444,10 @@
       fields.className = 'fields';
       fields.innerHTML =
         '<div class="item-name">' + escapeHtml(item.name) + '</div>' +
-        '<div class="item-expr">' + FsbMath.toHtml(item.expression) + '</div>' +
+        '<div class="item-expr">' + MathNotation.toHtml(item.expression) + '</div>' +
         (item.note ? '<div class="item-note">' + escapeHtml(item.note) + '</div>' : '') +
         (item.variables && item.variables.length
-          ? '<div class="item-vars">' + item.variables.map(function (v) { return FsbMath.toHtml(v.symbol) + ' = ' + escapeHtml(v.meaning); }).join(', ') + '</div>'
+          ? '<div class="item-vars">' + item.variables.map(function (v) { return MathNotation.toHtml(v.symbol) + ' = ' + escapeHtml(v.meaning); }).join(', ') + '</div>'
           : '') +
         (item.workedExample ? '<div class="item-example">Example: ' + escapeHtml(item.workedExample) + '</div>' : '') +
         (item.image
@@ -630,7 +623,7 @@
       (imageSrc(item.image) ? '<img class="fimg" src="' + escapeHtml(imageSrc(item.image)) + '" alt="">' : '') +
       '<div class="fname">' + escapeHtml(item.name) + '</div>' +
       (left
-        ? '<div class="fexpr fpart">' + FsbMath.toHtml(left) + ' =<div class="fblank"></div></div>'
+        ? '<div class="fexpr fpart">' + MathNotation.toHtml(left) + ' =<div class="fblank"></div></div>'
         : '<div class="fblank"></div>') +
       (item.note ? '<div class="fnote">' + escapeHtml(item.note) + '</div>' : '') +
     '</div>';
@@ -648,7 +641,7 @@
           var varsHtml = (item.variables && item.variables.length)
             ? '<div class="fvars">' + item.variables
                 .filter(function (v) { return v.symbol || v.meaning; })
-                .map(function (v) { return FsbMath.toHtml(v.symbol) + ' = ' + escapeHtml(v.meaning); })
+                .map(function (v) { return MathNotation.toHtml(v.symbol) + ' = ' + escapeHtml(v.meaning); })
                 .join('&nbsp;&nbsp;&middot;&nbsp;&nbsp;') + '</div>'
             : '';
           var exampleHtml = item.workedExample
@@ -658,7 +651,7 @@
             // A diagram not in this browser is left off the page, not drawn broken.
             (imageSrc(item.image) ? '<img class="fimg" src="' + escapeHtml(imageSrc(item.image)) + '" alt="">' : '') +
             '<div class="fname">' + escapeHtml(item.name) + '</div>' +
-            '<div class="fexpr">' + FsbMath.toHtml(item.expression) + '</div>' +
+            '<div class="fexpr">' + MathNotation.toHtml(item.expression) + '</div>' +
             (item.note ? '<div class="fnote">' + escapeHtml(item.note) + '</div>' : '') +
             varsHtml + exampleHtml +
           '</div>';
@@ -919,7 +912,7 @@
         t.items.map(function (item, idx) {
           return '<div class="picker-item-row"><div class="picker-fields">' +
             '<div class="picker-name">' + escapeHtml(item.name) + '</div>' +
-            '<div class="picker-expr">' + FsbMath.toHtml(item.expression) + '</div>' +
+            '<div class="picker-expr">' + MathNotation.toHtml(item.expression) + '</div>' +
           '</div><button type="button" class="secondary small" data-add-tmpl="' + escapeHtml(t.key) + '" data-add-idx="' + idx + '">+ Add</button></div>';
         }).join('');
     }).join('');

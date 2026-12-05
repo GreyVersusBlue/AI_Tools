@@ -1,4 +1,7 @@
-/* Formula Reference Sheet Builder — local math notation (Path rank 78).
+/* _shared/math-notation.js — MathNotation, the site's local math notation (G04 step 2).
+   Written for 041 Formula Sheet Builder as fsb-math.js (Path rank 78) and moved here
+   unchanged so other tools can draw stacked fractions too; its styles are
+   _shared/math-notation.css, which a page links beside this file.
    A formula is typed as text. If it holds none of the marks below it comes out
    exactly as before (escaped, nothing else), so every sheet saved earlier prints
    the same. The marks are a small LaTeX-like subset, no library, no network:
@@ -10,9 +13,14 @@
      \pi \alpha ...   Greek letters (see GREEK)
      \\ \{ \} \^ \_   a literal backslash, brace, caret or underscore
 
-   The styles for the .fm- classes live in 041's own <style>. A formula that does not parse (a missing brace, \frac with one part, nesting
+   The styles for the .fm- classes are _shared/math-notation.css. A formula that does not parse (a missing brace, \frac with one part, nesting
    deeper than MAX_DEPTH) is shown as the text typed, never half-drawn.
-   toHtml() returns markup built only from escaped text and the fixed tags below. */
+   toHtml() returns markup built only from escaped text and the fixed tags below.
+
+   frac(n, d) and mixed(whole, n, d) are shorthands for a number: non-negative whole
+   numbers only, anything else comes back as escaped plain text ("n/d", "w n/d").
+   frac(3, 4) is exactly toHtml('\\frac{3}{4}'); mixed(1, 3, 4) is one role="math" span,
+   the whole number then the stacked fraction, labelled "1 and 3/4". */
 (function (global) {
   'use strict';
 
@@ -180,6 +188,36 @@
     return t ? text(t) : String(src == null ? '' : src);
   }
 
-  global.FsbMath = { toHtml: toHtml, toText: toText, hasMarkup: hasMarkup, parse: tree, GREEK: GREEK };
-  if (typeof module !== 'undefined' && module.exports) module.exports = global.FsbMath;
+  function wholeNumber(v) {
+    if (typeof v === 'number') return Number.isSafeInteger(v) && v >= 0 ? String(v) : null;
+    if (typeof v === 'string' && /^[0-9]{1,15}$/.test(v)) return String(Number(v));
+    return null;
+  }
+
+  function plain(v) {
+    return typeof v === 'number' || typeof v === 'string' ? String(v) : '';
+  }
+
+  /* frac(n, d) -> a stacked fraction for two non-negative whole numbers, else the text "n/d". */
+  function frac(n, d) {
+    var a = wholeNumber(n), b = wholeNumber(d);
+    if (a === null || b === null) return escapeHtml(plain(n) + '/' + plain(d));
+    return toHtml('\\frac{' + a + '}{' + b + '}');
+  }
+
+  /* mixed(whole, n, d) -> "1 and 3/4" drawn as 1 then a stacked 3/4, else the text "1 3/4". */
+  function mixed(whole, n, d) {
+    var w = wholeNumber(whole), a = wholeNumber(n), b = wholeNumber(d);
+    if (w === null || a === null || b === null) {
+      return escapeHtml(plain(whole) + ' ' + plain(n) + '/' + plain(d));
+    }
+    return '<span class="fm" role="math" aria-label="' + w + ' and ' + a + '/' + b + '"><span aria-hidden="true">' +
+           w + html([{ t: 'frac', n: [{ t: 'text', s: a }], d: [{ t: 'text', s: b }] }]) + '</span></span>';
+  }
+
+  global.MathNotation = {
+    toHtml: toHtml, toText: toText, hasMarkup: hasMarkup, parse: tree, GREEK: GREEK,
+    frac: frac, mixed: mixed
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = global.MathNotation;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

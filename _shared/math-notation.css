@@ -1,0 +1,13 @@
+/* _shared/math-notation.css — the styles for _shared/math-notation.js's markup (MathNotation).
+   Moved unchanged from 041's own <style> (G04 step 2). A page that draws notation links this
+   beside the script; 041 links it after its own <style>, where the rules used to sit, so the
+   cascade is what it was. Sizes are in em so notation follows the text around it, and the
+   bars are currentColor so they print and theme with the text. */
+.fm{white-space:nowrap}
+.fm sup,.fm sub{font-size:.7em;line-height:0}
+.fm-frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em}
+.fm-num{border-bottom:1.5px solid currentColor;padding:0 .2em .05em}
+.fm-den{padding:.05em .2em 0}
+.fm-root{display:inline-flex;align-items:flex-end}
+.fm-rootidx{margin-right:-.1em;align-self:flex-start}
+.fm-rb{border-top:1.5px solid currentColor;padding:0 .12em;margin-left:-.05em}

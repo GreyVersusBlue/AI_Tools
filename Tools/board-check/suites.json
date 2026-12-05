@@ -426,6 +426,7 @@
     "Tools/wiki-race/test/smoke-corpus.mjs",
     "Tools/wiki-race/test/smoke-scoreboard.mjs",
     "Tools/list-sentence/test/list-sentence.test.mjs",
+    "Tools/math-notation/test/math-notation.test.mjs",
     "Tools/ss-glossary/test/ss-glossary.test.mjs",
     "Tools/paste-table/test/paste-table.test.mjs",
     "Tools/paste-table/test/paste-table-bmg-parity.test.mjs",

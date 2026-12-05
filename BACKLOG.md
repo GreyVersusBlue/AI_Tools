@@ -12164,7 +12164,9 @@ work, and don't promote one without Devon saying so.
 #### Quick Wins
 
 - **Done (v505).** **Real math rendering.** Built as a local subset renderer
-  (`Tools/formula-sheet-builder/fsb-math.js`, no library, no network): `\frac{a}{b}`, `\sqrt{x}`,
+  (`fsb-math.js` then; since v678, AI-153, it is `_shared/math-notation.js` (`MathNotation`, with
+  `frac()` and `mixed()` for numbers) and `_shared/math-notation.css`, so any tool can draw it;
+  no library, no network): `\frac{a}{b}`, `\sqrt{x}`,
   `\sqrt[n]{x}`, `^` and `_`, and Greek letters; plain text prints as typed. A vendored KaTeX
   stays unneeded for middle school sheets. Left: matrices, sums/integrals and an on-screen
   button palette for the notation.
