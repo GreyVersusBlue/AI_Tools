@@ -186,6 +186,8 @@
     "test:dbq-psa-pull": "node Tools/dbq-source-packet-builder/test/psa-pull.test.mjs && node Tools/dbq-source-packet-builder/test/smoke-psa-pull.mjs",
     "test:dbq-images": "node Tools/dbq-source-packet-builder/test/smoke-images.mjs",
     "test:lab-safety": "node Tools/lab-safety-contract-tracker/test/smoke-contact-sheet.mjs",
+    "test:lab-rules": "node Tools/lab-safety-contract-tracker/test/lab-rules.test.mjs",
+    "test:lab-rules-smoke": "node Tools/lab-safety-contract-tracker/test/smoke-lab-rules.mjs",
     "test:ssr": "node Tools/ssr-log-tracker/test/smoke-genres.mjs",
     "test:ssr-report-core": "node Tools/ssr-log-tracker/test/report-core.test.mjs",
     "test:ssr-report": "node Tools/ssr-log-tracker/test/smoke-report.mjs",

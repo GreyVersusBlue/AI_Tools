@@ -9999,6 +9999,9 @@ lesson is about — with an answer key, true to scale, on one sheet.
   flags students with no signed contract; 013 keeps a date received per student per document
   (the Date received column and a date field that backdates), the "still missing" count against
   the lab day, and the missing list and contact sheet.
+- **Done —** **Lab rules sheet and "Spot the hazard"** (improvement list S26, AI-172, v700). "Add the lab
+  rules document" adds twelve editable rules with `SafetySymbols` pictures that print above the signature
+  lines; the projected scene has twelve planted hazards, each citing a rule, with its own two-page print.
 - **Parent contact list for the stragglers** — print the missing list with a
   place to record call/email attempts, which is what the follow-up actually
   requires.

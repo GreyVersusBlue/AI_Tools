@@ -237,6 +237,8 @@
     "Tools/schedule-visualizer/test/smoke-editor.mjs",
     "Tools/schedule-visualizer/test/smoke-step-free.mjs",
     "Tools/lab-safety-contract-tracker/test/smoke-contact-sheet.mjs",
+    "Tools/lab-safety-contract-tracker/test/lab-rules.test.mjs",
+    "Tools/lab-safety-contract-tracker/test/smoke-lab-rules.mjs",
     "Tools/ssr-log-tracker/test/smoke-genres.mjs",
     "Tools/ssr-log-tracker/test/report-core.test.mjs",
     "Tools/ssr-log-tracker/test/smoke-report.mjs",
