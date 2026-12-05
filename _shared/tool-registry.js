@@ -1607,6 +1607,18 @@
       ],
     },
     {
+      slug: 'electoral-college-map',
+      title: 'Electoral College Map',
+      file: 'Tools/115-electoral-college-map.html',
+      category: 'social-studies',
+      /* One record: the shading, the candidate names the teacher typed, the
+         census, the third-candidate switch and the class mock election's
+         per-state vote COUNTS. No student name is ever asked for. */
+      keys: [
+        { k: 'ecm_state_v1' },
+      ],
+    },
+    {
       slug: 'propaganda-analysis-worksheet-generator',
       title: 'Propaganda & Persuasion Analysis Worksheet Generator',
       file: 'Tools/083-propaganda-analysis-worksheet-generator.html',

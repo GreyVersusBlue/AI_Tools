@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Electoral College Map</title>
+<meta name="description" content="Click the states to give them to one candidate or the other and watch the electoral votes add up to 270, load the 2012 to 2024 results, or turn a class mock election's counts into a map.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/115-electoral-college-map.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/115-electoral-college-map.html">
+<meta property="og:title" content="Electoral College Map — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Click the states to give them to one candidate or the other and watch the electoral votes add up to 270, load the 2012 to 2024 results, or turn a class mock election's counts into a map.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Electoral College Map — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Click the states to give them to one candidate or the other and watch the electoral votes add up to 270, load the 2012 to 2024 results, or turn a class mock election's counts into a map.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Crect x='4' y='13' width='24' height='6' rx='1' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Crect x='4' y='13' width='13' height='6' fill='%231f3a5f'/%3E%3Cpath d='M16 9v14' stroke='%231f3a5f' stroke-width='2'/%3E%3C/svg%3E">
+<!-- 115 Electoral College Map (improvement list H14, AI-171, 2026-12-05). The file layout of
+     062: this page plus Tools/electoral-college-map/ with ecm-data.js (the two electoral-vote
+     tables, the 2012-2024 results, the tally's messages), ecm-logic.js (pure: units, the click
+     cycle, the tally, the mock election, the stored-state cleaner) and ecm-map.js (the outline
+     map from 046's us-states-10m.json, framed by 046's usa-50 preset, drawn through
+     _shared/geo-project.js's traceFeature as SVG paths and hit-tested with its buildRegionIndex).
+
+     Stored: ecm_state_v1 through Store, the shading, the candidate names, the census, the third
+     candidate switch and the mock election's per-state COUNTS. No student name, no popular vote,
+     no party. A past result names its winner Candidate A, whoever it was. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<style>
+  [hidden] { display: none !important; }
+  :root {
+    --ecm-a: #2f8f83; --ecm-b: #d9822b; --ecm-c: #9a9a94; --ecm-open: var(--card-2);
+    --ecm-hatch: rgba(20, 24, 32, 0.42); --ecm-edge: #ffffff;
+  }
+  :root[data-theme="dark"]:not(.a11y-filter-dark) {
+    --ecm-a: #3aa596; --ecm-b: #e0913d; --ecm-c: #8d8d88; --ecm-hatch: rgba(10, 12, 16, 0.5); --ecm-edge: #14171c;
+  }
+  body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .app-header { margin-bottom: 0.6rem; }
+  button, select, input { font: inherit; }
+  .ecm-btn { padding: 0.4rem 0.8rem; border: 1px solid var(--line-strong); border-radius: 6px;
+    background: var(--card); color: var(--ink); cursor: pointer; }
+  .ecm-btn:hover { border-color: var(--accent-2); }
+  .ecm-btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .ecm-btn:focus-visible, .ecm-chip:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; align-items: center; margin-bottom: 0.7rem; }
+  .toolbar label { font-weight: 600; }
+  .toolbar select { padding: 0.35rem 0.4rem; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card); color: var(--ink); }
+  .ecm-layout { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1rem; align-items: start; }
+  @media (max-width: 900px) { .ecm-layout { grid-template-columns: 1fr; } }
+  .ecm-panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0.8rem 1rem; }
+  .ecm-panel h2 { font-size: 1.05rem; margin: 0 0 0.5rem; }
+
+  /* the tally */
+  .ecm-tally { margin-bottom: 0.7rem; }
+  .ecm-nums { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; }
+  .ecm-num { display: flex; flex-direction: column; min-width: 0; }
+  .ecm-num .who { font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; }
+  .ecm-num .n { font-size: 2.4rem; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .ecm-num.right { text-align: right; align-items: flex-end; }
+  .ecm-num.mid { text-align: center; align-items: center; color: var(--muted); }
+  .ecm-num.mid .n { font-size: 1.4rem; }
+  .ecm-bar { position: relative; height: 34px; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; background: var(--ecm-open); display: flex; margin-top: 0.3rem; }
+  .ecm-bar > span { display: block; height: 100%; }
+  .ecm-bar svg { display: block; width: 100%; height: 100%; }
+  .ecm-line { position: absolute; top: -2px; bottom: -2px; left: calc(270 / 538 * 100%); border-left: 3px solid var(--ink); }
+  .ecm-line-label { text-align: center; font-weight: 600; font-size: 0.95rem; margin-top: 0.2rem; }
+  .ecm-verdict { min-height: 1.5em; font-size: 1.15rem; font-weight: 600; margin: 0.35rem 0 0; }
+  .ecm-verdict.tie, .ecm-verdict.noMajority { color: var(--err); }
+
+  /* the map */
+  .ecm-mapbox { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0.4rem; }
+  #map { display: block; width: 100%; height: auto; cursor: pointer; touch-action: manipulation; }
+  #map .st { stroke: var(--ecm-edge); stroke-width: 0.9; stroke-linejoin: round; }
+  #map .st.open { fill: var(--ecm-open); stroke: var(--line-strong); }
+  #map .st.A { fill: url(#hatchA); }
+  #map .st.B { fill: url(#hatchB); }
+  #map .st.C { fill: url(#hatchC); }
+  #map text { font-size: 14px; font-weight: 700; fill: var(--ink); text-anchor: middle; pointer-events: none;
+    paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+  #map text .ev { font-weight: 400; }
+  .fillA { fill: var(--ecm-a); } .fillB { fill: var(--ecm-b); } .fillC { fill: var(--ecm-c); }
+  .hatch { stroke: var(--ecm-hatch); stroke-width: 1.6; fill: none; }
+  .hatch-dot { fill: var(--ecm-hatch); }
+  .ecm-mapnote { color: var(--muted); font-size: 0.88rem; margin: 0.3rem 0.3rem 0; }
+  .ecm-loading { padding: 3rem 1rem; text-align: center; color: var(--muted); }
+
+  /* the small-and-split strip and the every-state list */
+  .ecm-strip { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
+  .ecm-strip h2 { width: 100%; font-size: 1rem; margin: 0.2rem 0 0; }
+  .ecm-chip { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; min-width: 64px; padding: 0.2rem 0.55rem;
+    border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); color: var(--ink); cursor: pointer; font-weight: 600; }
+  .ecm-chip .sw { width: 18px; height: 18px; border-radius: 3px; border: 1px solid var(--line-strong); flex: none; overflow: hidden; background: var(--ecm-open); }
+  .ecm-chip .sw svg { display: block; width: 100%; height: 100%; }
+  .ecm-chip .ev { font-weight: 400; }
+  .ecm-chip .own { font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+  details.ecm-all { margin-top: 0.8rem; }
+  details.ecm-all summary { cursor: pointer; font-weight: 600; }
+  .ecm-all .ecm-strip { margin-top: 0.4rem; }
+
+  /* the side panel */
+  .ecm-cand { display: grid; grid-template-columns: 22px 1fr; gap: 0.3rem 0.5rem; align-items: center; margin-bottom: 0.5rem; }
+  .ecm-cand label { grid-column: 2; font-size: 0.88rem; color: var(--muted); }
+  .ecm-cand .sw { width: 22px; height: 22px; border-radius: 4px; border: 1px solid var(--line-strong); overflow: hidden; }
+  .ecm-cand .sw svg { display: block; width: 100%; height: 100%; }
+  .ecm-cand input { width: 100%; box-sizing: border-box; padding: 0.35rem 0.45rem; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card); color: var(--ink); }
+  .ecm-note { font-size: 0.9rem; color: var(--ink); background: var(--info-bg); border: 1px solid var(--info-line); border-radius: 8px; padding: 0.5rem 0.7rem; margin: 0.6rem 0 0; }
+  .ecm-muted { color: var(--muted); font-size: 0.88rem; }
+  .ecm-check { display: flex; gap: 0.45rem; align-items: center; margin: 0.4rem 0; }
+
+  /* the mock election */
+  .ecm-mock { margin-top: 1rem; }
+  .ecm-mock-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.4rem 0 0.6rem; }
+  .ecm-mock-wrap { max-height: 28rem; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+  table.ecm-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  .ecm-table th, .ecm-table td { padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--line); text-align: left; }
+  .ecm-table thead th { position: sticky; top: 0; background: var(--card-2); z-index: 1; }
+  .ecm-table td.num, .ecm-table th.num { text-align: right; }
+  .ecm-table input { width: 5.5rem; padding: 0.25rem 0.35rem; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--card); color: var(--ink); }
+  .ecm-table tr.tie td { background: var(--err-bg); }
+  .ecm-table .res.tie { color: var(--err); font-weight: 600; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <a class="back-link" href="../index.html">&larr; Toolkit</a>
+    <h1>Electoral College Map</h1>
+    <p class="sub">Click a state once for Candidate A, again for Candidate B, again to clear. 270 of the 538 electoral votes wins.</p>
+  </div>
+</header>
+<main>
+  <div class="toolbar" id="bar">
+    <label for="year">Past result</label>
+    <select id="year">
+      <option value="">Choose a year…</option>
+      <option value="2024">2024</option>
+      <option value="2020">2020</option>
+      <option value="2016">2016</option>
+      <option value="2012">2012</option>
+    </select>
+    <button type="button" class="ecm-btn" id="loadYear">Load</button>
+    <label for="census">Electoral votes from</label>
+    <select id="census">
+      <option value="2020">the 2020 census (2024, 2028)</option>
+      <option value="2010">the 2010 census (2012 to 2020)</option>
+    </select>
+    <button type="button" class="ecm-btn" id="clearMap">Clear the map</button>
+  </div>
+
+  <div class="ecm-layout">
+    <div>
+      <section class="ecm-tally" aria-labelledby="tallyHead">
+        <h2 id="tallyHead" class="sr-only">The tally</h2>
+        <div class="ecm-nums">
+          <div class="ecm-num"><span class="who" id="nameOutA">Candidate A</span><span class="n" id="numA">0</span></div>
+          <div class="ecm-num mid" id="midC" hidden><span class="who" id="nameOutC">Candidate C</span><span class="n" id="numC">0</span></div>
+          <div class="ecm-num mid"><span class="who">Not given out</span><span class="n" id="numOpen">538</span></div>
+          <div class="ecm-num right"><span class="who" id="nameOutB">Candidate B</span><span class="n" id="numB">0</span></div>
+        </div>
+        <div class="ecm-bar" id="bar270" role="img" aria-label="">
+          <span id="segA"></span><span id="segC"></span><span id="segOpen" style="flex:1"></span><span id="segB"></span>
+          <span class="ecm-line" aria-hidden="true"></span>
+        </div>
+        <p class="ecm-line-label" aria-hidden="true">270 to win</p>
+        <p class="ecm-verdict" id="verdict" role="status" aria-live="polite"></p>
+      </section>
+
+      <div class="ecm-mapbox">
+        <svg id="map" viewBox="0 0 1040 540" role="img" aria-labelledby="mapLabel">
+          <title id="mapLabel">Map of the United States: each state is shaded and hatched by the candidate it is given to</title>
+          <defs id="defs">
+            <pattern id="hatchA" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
+              <rect width="8" height="8" class="fillA"/><path d="M0 0V8" class="hatch"/>
+            </pattern>
+            <pattern id="hatchB" patternUnits="userSpaceOnUse" width="8" height="8">
+              <rect width="8" height="8" class="fillB"/><circle cx="4" cy="4" r="1.6" class="hatch-dot"/>
+            </pattern>
+            <pattern id="hatchC" patternUnits="userSpaceOnUse" width="8" height="8">
+              <rect width="8" height="8" class="fillC"/><path d="M0 4H8" class="hatch"/>
+            </pattern>
+          </defs>
+          <g id="states"></g>
+          <g id="labels"></g>
+        </svg>
+        <p class="ecm-loading" id="mapLoading">Drawing the map…</p>
+        <p class="ecm-mapnote">Alaska and Hawaii are shown where they are. Territories cast no electoral votes and are not drawn.</p>
+      </div>
+
+      <section class="ecm-strip" id="strip" aria-labelledby="stripHead">
+        <h2 id="stripHead">Small and split: tap these instead of the map</h2>
+      </section>
+      <p class="ecm-muted">Maine and Nebraska give 2 votes to the statewide winner and 1 to the winner of each congressional district.</p>
+
+      <details class="ecm-all">
+        <summary>Every state as a button</summary>
+        <div class="ecm-strip" id="allUnits"></div>
+      </details>
+    </div>
+
+    <aside class="ecm-panel" aria-labelledby="candHead">
+      <h2 id="candHead">Candidates</h2>
+      <div class="ecm-cand"><span class="sw" data-side="A"></span><input id="nameA" maxlength="40" aria-label="Name of Candidate A" value="Candidate A"></div>
+      <div class="ecm-cand"><span class="sw" data-side="B"></span><input id="nameB" maxlength="40" aria-label="Name of Candidate B" value="Candidate B"></div>
+      <div class="ecm-cand" id="candC" hidden><span class="sw" data-side="C"></span><input id="nameC" maxlength="40" aria-label="Name of Candidate C" value="Candidate C"></div>
+      <label class="ecm-check"><input type="checkbox" id="third"> A third candidate (grey)</label>
+      <p class="ecm-muted">Each candidate has a colour and a pattern too: lines, dots, or (the third) stripes across.</p>
+      <p class="ecm-note" id="yearNote" hidden></p>
+    </aside>
+  </div>
+
+  <section class="ecm-panel ecm-mock" aria-labelledby="mockHead">
+    <h2 id="mockHead">Class mock election</h2>
+    <p class="ecm-muted">Type how many votes each candidate got in each state (counts only, no names). The larger count wins the state; a tie leaves it unassigned and is marked.</p>
+    <div class="ecm-mock-tools">
+      <button type="button" class="ecm-btn primary" id="applyMock">Put the class result on the map</button>
+      <button type="button" class="ecm-btn" id="clearMock">Clear the counts</button>
+      <span id="mockMsg" role="status" aria-live="polite"></span>
+    </div>
+    <div class="ecm-mock-wrap" tabindex="0" role="region" aria-labelledby="mockHead">
+      <table class="ecm-table">
+        <thead><tr><th scope="col">State</th><th scope="col" class="num">Electoral votes</th>
+          <th scope="col" class="num" id="mockHeadA">Candidate A</th><th scope="col" class="num" id="mockHeadB">Candidate B</th>
+          <th scope="col" class="num" id="mockHeadC" hidden>Candidate C</th><th scope="col">Result</th></tr></thead>
+        <tbody id="mockBody"></tbody>
+      </table>
+    </div>
+  </section>
+  <p class="sr-only" id="announce" role="status" aria-live="polite"></p>
+</main>
+<script src="../_shared/store.js"></script>
+<script type="module">
+import { STATES, STRIP, TOTAL } from './electoral-college-map/ecm-data.js';
+import { units, nextOwner, tally, verdict, resultAssignment, findResult, mockAssignment, cleanState, cleanCount, idForName } from './electoral-college-map/ecm-logic.js';
+import { loadBounds, loadStates, buildMap, stateAt } from './electoral-college-map/ecm-map.js';
+
+const KEY = 'ecm_state_v1';
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const W = 1040, H = 540;
+const SIDE_WORD = { A: 'lines', B: 'dots', C: 'stripes' };
+
+let state = cleanState(window.Store.get('ecm_state_v1', { default: null }));
+let mapIndex = null;
+const unitById = () => Object.fromEntries(units(state.apportionment).map(u => [u.id, u]));
+
+function save() { window.Store.set('ecm_state_v1', state); }
+function nameOf(side) { return state.names[side]; }
+function ownerText(side) { return side ? nameOf(side) : 'not given out'; }
+
+/* a small swatch: the side's colour and pattern */
+function swatch(side) {
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  if (side) {
+    const r = document.createElementNS(NS, 'rect');
+    r.setAttribute('width', '16'); r.setAttribute('height', '16'); r.setAttribute('fill', 'url(#hatch' + side + ')');
+    svg.appendChild(r);
+  }
+  return svg;
+}
+function setSwatch(span, side) { span.replaceChildren(swatch(side)); }
+
+/* ── the map ───────────────────────────────────────────────────────────── */
+const nameToId = Object.fromEntries(STATES.map(s => [s.name, s.abbr]));
+const stripSet = new Set(STRIP);
+
+async function drawMap() {
+  try {
+    const [geo, bounds] = await Promise.all([loadStates(), loadBounds()]);
+    const { shapes, index } = buildMap(geo, bounds, W, H, nameToId);
+    mapIndex = index;
+    const g = $('states'), lg = $('labels');
+    for (const s of shapes) {
+      const p = document.createElementNS(NS, 'path');
+      p.setAttribute('d', s.d);
+      p.setAttribute('fill-rule', 'evenodd');
+      p.dataset.id = s.id;
+      p.classList.add('st');
+      g.appendChild(p);
+      if (stripSet.has(s.id) && s.id !== 'ME' && s.id !== 'NE') continue;
+      const t = document.createElementNS(NS, 'text');
+      t.setAttribute('x', s.label.x); t.setAttribute('y', s.label.y);
+      t.dataset.id = s.id;
+      const a = document.createElementNS(NS, 'tspan'); a.textContent = s.id;
+      const b = document.createElementNS(NS, 'tspan'); b.setAttribute('x', s.label.x); b.setAttribute('dy', '15'); b.classList.add('ev');
+      t.append(a, b);
+      lg.appendChild(t);
+    }
+    $('mapLoading').hidden = true;
+    render();
+  } catch (err) {
+    $('mapLoading').textContent = 'The map could not be drawn (' + err.message + '). The buttons below still work.';
+  }
+}
+
+function mapPoint(ev) {
+  const svg = $('map');
+  const pt = svg.createSVGPoint();
+  pt.x = ev.clientX; pt.y = ev.clientY;
+  const m = svg.getScreenCTM();
+  return m ? pt.matrixTransform(m.inverse()) : null;
+}
+
+$('map').addEventListener('click', ev => {
+  if (!mapIndex) return;
+  const p = mapPoint(ev);
+  const name = p && stateAt(mapIndex, p.x, p.y);
+  const id = name && idForName(name);
+  if (id) cycle(id);
+});
+
+/* ── changing who has what ─────────────────────────────────────────────── */
+function cycle(id) {
+  const next = nextOwner(state.assign[id] || '', state.third);
+  if (next) state.assign[id] = next; else delete state.assign[id];
+  state.year = 0;
+  save();
+  render();
+  const u = unitById()[id];
+  const t = tally(state.assign, state.apportionment);
+  $('announce').textContent = u.label + ', ' + u.votes + ' votes: ' + ownerText(next) + '. ' +
+    nameOf('A') + ' ' + t.A + ', ' + nameOf('B') + ' ' + t.B + (state.third ? ', ' + nameOf('C') + ' ' + t.C : '') + '.';
+}
+
+function chip(u) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'ecm-chip';
+  b.dataset.id = u.id;
+  const sw = document.createElement('span'); sw.className = 'sw';
+  const ab = document.createElement('span'); ab.textContent = u.abbr;
+  const ev = document.createElement('span'); ev.className = 'ev'; ev.textContent = String(u.votes);
+  const own = document.createElement('span'); own.className = 'own';
+  b.append(sw, ab, ev, own);
+  b.addEventListener('click', () => cycle(u.id));
+  return b;
+}
+
+function buildButtons() {
+  const all = units(state.apportionment);
+  const strip = $('strip');
+  strip.querySelectorAll('.ecm-chip').forEach(c => c.remove());
+  for (const id of STRIP) strip.appendChild(chip(all.find(u => u.id === id)));
+  $('allUnits').replaceChildren(...all.map(chip));
+  buildMockRows();
+}
+
+/* ── drawing the state ─────────────────────────────────────────────────── */
+function render() {
+  const byId = unitById();
+  const t = tally(state.assign, state.apportionment);
+  for (const side of ['A', 'B', 'C']) {
+    $('nameOut' + side).textContent = nameOf(side);
+    $('num' + side).textContent = String(t[side]);
+    $('mockHead' + side).textContent = nameOf(side);
+  }
+  $('numOpen').textContent = String(t.open);
+  $('midC').hidden = !state.third;
+  $('candC').hidden = !state.third;
+  $('mockHeadC').hidden = !state.third;
+  const pct = n => (n / TOTAL * 100) + '%';
+  for (const side of ['A', 'B', 'C']) {
+    const seg = $('seg' + side);
+    seg.style.width = pct(t[side]);
+    if (!seg.firstChild) seg.appendChild(swatch(side));
+  }
+  $('bar270').setAttribute('aria-label', nameOf('A') + ' ' + t.A + ', ' + nameOf('B') + ' ' + t.B +
+    (state.third ? ', ' + nameOf('C') + ' ' + t.C : '') + ', not given out ' + t.open + ', of 538; 270 to win');
+  const v = verdict(t, state.names);
+  const vEl = $('verdict');
+  vEl.textContent = v.text;
+  vEl.className = 'ecm-verdict' + (v.kind ? ' ' + v.kind : '');
+
+  // the map: ME and NE take their statewide colour, and say so when a district differs
+  document.querySelectorAll('#states .st').forEach(p => {
+    const side = state.assign[p.dataset.id] || '';
+    p.classList.remove('A', 'B', 'C', 'open');
+    p.classList.add(side || 'open');
+  });
+  document.querySelectorAll('#labels text').forEach(tx => {
+    const id = tx.dataset.id;
+    const u = byId[id];
+    let total = u.votes, split = false;
+    if (id === 'ME' || id === 'NE') {
+      const parts = Object.values(byId).filter(x => x.state === id);
+      total = parts.reduce((s, x) => s + x.votes, 0);
+      split = parts.some(x => (state.assign[x.id] || '') !== (state.assign[id] || ''));
+    }
+    tx.lastChild.textContent = String(total) + (split ? ' split' : '');
+  });
+  document.querySelectorAll('.ecm-chip').forEach(c => {
+    const u = byId[c.dataset.id];
+    const side = state.assign[u.id] || '';
+    c.querySelector('.ev').textContent = String(u.votes);
+    setSwatch(c.querySelector('.sw'), side);
+    c.querySelector('.own').textContent = side ? nameOf(side) : '';
+    c.setAttribute('aria-label', u.label + ', ' + u.votes + (u.votes === 1 ? ' vote' : ' votes') + ': ' + ownerText(side) + '. Press to change.');
+  });
+  document.querySelectorAll('.ecm-cand .sw').forEach(s => setSwatch(s, s.dataset.side));
+  $('census').value = state.apportionment;
+  $('third').checked = state.third;
+  for (const side of ['A', 'B', 'C']) if (document.activeElement !== $('name' + side)) $('name' + side).value = nameOf(side);
+  const r = state.year ? findResult(state.year) : null;
+  const note = $('yearNote');
+  note.hidden = !r;
+  if (r) {
+    note.textContent = 'The ' + r.year + ' result: ' + r.a + ' ' + r.aTotal + ', ' + r.b + ' ' + r.bTotal +
+      '. The winner is shown as Candidate A every year.' + (r.note ? ' ' + r.note : '');
+  }
+  renderMockResults();
+}
+
+/* ── the toolbar ───────────────────────────────────────────────────────── */
+function handShaded() { return !state.year && Object.keys(state.assign).length > 0; }
+
+$('loadYear').addEventListener('click', () => {
+  const r = findResult($('year').value);
+  if (!r) { $('announce').textContent = 'Choose a year first.'; $('year').focus(); return; }
+  if (handShaded() && !window.confirm('Replace the states you have shaded with the ' + r.year + ' result?')) return;
+  const apportionmentChanged = state.apportionment !== r.apportionment;
+  state.apportionment = r.apportionment;
+  state.assign = resultAssignment(r);
+  state.names = { A: r.a, B: r.b, C: state.names.C };
+  state.third = false;
+  state.year = r.year;
+  if (apportionmentChanged) buildButtons();
+  save();
+  render();
+  $('announce').textContent = 'Loaded ' + r.year + ': ' + r.a + ' ' + r.aTotal + ', ' + r.b + ' ' + r.bTotal + '.';
+});
+
+$('census').addEventListener('change', () => {
+  state.apportionment = $('census').value === '2010' ? '2010' : '2020';
+  state.year = 0;
+  buildButtons();
+  save();
+  render();
+});
+
+$('clearMap').addEventListener('click', () => {
+  if (handShaded() && !window.confirm('Clear every state on the map?')) return;
+  state.assign = {};
+  state.year = 0;
+  save();
+  render();
+  $('announce').textContent = 'The map is clear.';
+});
+
+$('third').addEventListener('change', () => {
+  state.third = $('third').checked;
+  if (!state.third) for (const id of Object.keys(state.assign)) if (state.assign[id] === 'C') delete state.assign[id];
+  state.year = 0;
+  buildMockRows();
+  save();
+  render();
+});
+
+for (const side of ['A', 'B', 'C']) {
+  $('name' + side).addEventListener('input', () => {
+    const v = $('name' + side).value.trim();
+    state.names[side] = v || ('Candidate ' + side);
+    save();
+    render();
+  });
+}
+
+/* ── the mock election ─────────────────────────────────────────────────── */
+function buildMockRows() {
+  const body = $('mockBody');
+  const rows = units(state.apportionment).map(u => {
+    const tr = document.createElement('tr');
+    tr.dataset.id = u.id;
+    const th = document.createElement('th'); th.scope = 'row'; th.textContent = u.label;
+    const ev = document.createElement('td'); ev.className = 'num'; ev.textContent = String(u.votes);
+    tr.append(th, ev);
+    for (const side of ['A', 'B', 'C']) {
+      const td = document.createElement('td'); td.className = 'num';
+      if (side === 'C' && !state.third) td.hidden = true;
+      const inp = document.createElement('input');
+      inp.type = 'number'; inp.min = '0'; inp.step = '1'; inp.inputMode = 'numeric';
+      inp.dataset.side = side;
+      const have = state.counts[u.id] && state.counts[u.id][side];
+      inp.value = have ? String(have) : '';
+      inp.addEventListener('input', () => {
+        const n = cleanCount(inp.value);
+        const row = state.counts[u.id] || {};
+        if (n) row[side] = n; else delete row[side];
+        if (Object.keys(row).length) state.counts[u.id] = row; else delete state.counts[u.id];
+        save();
+        renderMockResults();
+      });
+      td.appendChild(inp);
+      tr.appendChild(td);
+    }
+    const res = document.createElement('td'); res.className = 'res';
+    tr.appendChild(res);
+    return tr;
+  });
+  body.replaceChildren(...rows);
+  renderMockResults();
+}
+
+function renderMockResults() {
+  const m = mockAssignment(state.counts, state.apportionment, state.third);
+  const ties = new Set(m.ties);
+  document.querySelectorAll('#mockBody tr').forEach(tr => {
+    const id = tr.dataset.id;
+    const u = unitById()[id];
+    tr.querySelectorAll('input').forEach(inp => {
+      inp.setAttribute('aria-label', u.label + ', votes for ' + nameOf(inp.dataset.side));
+    });
+    const res = tr.querySelector('.res');
+    const tie = ties.has(id);
+    tr.classList.toggle('tie', tie);
+    res.classList.toggle('tie', tie);
+    res.textContent = tie ? 'Tie: left unassigned' : (m.assign[id] ? nameOf(m.assign[id]) : '');
+  });
+}
+
+$('applyMock').addEventListener('click', () => {
+  const m = mockAssignment(state.counts, state.apportionment, state.third);
+  const n = Object.keys(m.assign).length;
+  if (!n && !m.ties.length) { $('mockMsg').textContent = 'Type some counts first.'; return; }
+  state.assign = m.assign;
+  state.year = 0;
+  save();
+  render();
+  const byId = unitById();
+  $('mockMsg').textContent = n + (n === 1 ? ' place' : ' places') + ' given out from the class counts.' +
+    (m.ties.length ? ' Tied, left unassigned: ' + m.ties.map(id => byId[id].label).join(', ') + '.' : '');
+});
+
+$('clearMock').addEventListener('click', () => {
+  if (Object.keys(state.counts).length && !window.confirm('Clear every count in the mock election?')) return;
+  state.counts = {};
+  buildMockRows();
+  save();
+  $('mockMsg').textContent = 'The counts are clear.';
+});
+
+buildButtons();
+render();
+drawMap();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

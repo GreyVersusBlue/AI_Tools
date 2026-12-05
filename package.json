@@ -276,6 +276,8 @@
     "test:moon-phases-smoke": "node Tools/moon-phases/test/smoke-moon-phases.mjs",
     "test:wave-explorer": "node Tools/wave-explorer/test/we-model.test.mjs",
     "test:wave-explorer-smoke": "node Tools/wave-explorer/test/smoke-wave-explorer.mjs",
+    "test:electoral-map": "node Tools/electoral-college-map/test/ecm-logic.test.mjs",
+    "test:electoral-map-smoke": "node Tools/electoral-college-map/test/smoke-electoral-map.mjs",
     "test:punnett": "node Tools/punnett/test/pn-model.test.mjs",
     "test:punnett-smoke": "node Tools/punnett/test/smoke-punnett.mjs",
     "test:cell-explorer": "node Tools/cell-explorer/test/ce-data.test.mjs",
