@@ -1847,6 +1847,24 @@
       share: { param: 'sim' },
     },
     {
+      slug: 'weekly-newsletter',
+      title: 'Weekly Newsletter Builder',
+      file: 'Tools/108-weekly-newsletter.html',
+      category: 'docs-comm',
+      /* The last thirty weeks' letters home and the template "Start next
+         week" begins from. The tool puts no student in it, but Shout-outs is
+         free text a teacher may type a name into, so the rollover asks, the
+         way it does for 007's prompts (br-rollover.js, kind E). 032's
+         calendar is read through school-day.js for "Fill Coming up", never
+         written. */
+      keys: [
+        { k: 'wnb:issues', rollover: 'ask' },
+      ],
+      reads: [
+        'scv_calendar_v1',
+      ],
+    },
+    {
       slug: 'characterization-organizer',
       title: 'Characterization Organizer',
       file: 'Tools/105-characterization-organizer.html',

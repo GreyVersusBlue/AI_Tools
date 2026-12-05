@@ -167,6 +167,11 @@ export const FIX = {
   'pct:custom': [[{ id: 'custom_1', title: 'Note home', body: 'Dear family of Blake Rivers' }, { id: 'custom_2', title: 'Field trip', body: 'Dear families' }],
     a => [[a.length === 1 && a[0].id === 'custom_2', 'the template naming a student goes']]],
   'np_prompts': [['Avery Stone, share first', 'Pair and share'], a => [[J(a) === '["Pair and share"]', 'the prompt naming a student goes']]],
+  'wnb:issues': [{ v: 1, current: '2027-05-10', template: { title: 'Room 12 News', sections: [{ id: 'contact', heading: 'Contact', on: true, body: 'Call the office' }] },
+      issues: { '2027-05-03': { week: '2027-05-03', title: 'Room 12 News', sections: [{ id: 'week', heading: 'This week', on: true, body: 'Cells' }] },
+        '2027-05-10': { week: '2027-05-10', title: 'Room 12 News', sections: [{ id: 'shoutouts', heading: 'Shout-outs', on: true, body: 'Well done, Casey Lund' }] } } },
+    a => [[J(Object.keys(a.issues)) === '["2027-05-03"]' && a.issues['2027-05-03'].sections[0].body === 'Cells', 'the week naming a student goes, the other stays'],
+          [a.current === '2027-05-03' && a.template.title === 'Room 12 News' && a.v === 1, 'current moves to the newest left; the template stays']]],
   'cls-screen:state': [{ v: 1, data: { current: 's1', follow: false, screens: [
       { id: 's1', name: 'Lab day (groups)', bg: 'dots', bgImage: '', period: '', widgets: [
         { id: 'w1', type: 'groups', x: 0.02, y: 0.03, w: 0.6, h: 0.94, z: 1, data: { roster: '', by: 'size', n: 4,

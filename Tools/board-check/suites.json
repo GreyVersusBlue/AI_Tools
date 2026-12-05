@@ -632,7 +632,9 @@
     "Tools/equation-balancer/test/eb-model.test.mjs",
     "Tools/equation-balancer/test/smoke-equation-balancer.mjs",
     "Tools/characterization-organizer/test/chz-traits.test.mjs",
-    "Tools/characterization-organizer/test/smoke-character.mjs"
+    "Tools/characterization-organizer/test/smoke-character.mjs",
+    "Tools/weekly-newsletter-builder/test/core.test.mjs",
+    "Tools/weekly-newsletter-builder/test/smoke-newsletter.mjs"
   ],
   "expectedFailures": []
 }
