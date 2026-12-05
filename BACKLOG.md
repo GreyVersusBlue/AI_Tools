@@ -14190,8 +14190,8 @@ worth of novel studies stays organized instead of overwriting itself.
 - **Student self-check-in via a share link** (this toolkit's P3 pattern):
   students mark their own milestones complete from their own device,
   instead of a teacher manually checking every box for every student.
-- **Export to Google Calendar/ICS** for milestone due dates, so deadlines
-  show up wherever a teacher already tracks their calendar.
+- *(Shipped: the .ics export of milestone due dates, the judging rubric and score tally, and the
+  display board checklist, S28, v691 — see `HISTORY.md`.)*
 
 #### Moonshot / North Star
 
@@ -14209,8 +14209,8 @@ turns a teacher-maintained spreadsheet into a shared, live status board.
   or is trusting student self-report sufficient for a formative tracking
   tool like this?
 - Next round could pick up any of the Major Features above. Multiple named
-  trackers and per-milestone notes are both shipped; the other two need
-  new toolkit-wide infrastructure (P3 share-link plumbing, ICS export).
+  trackers, per-milestone notes and the ICS export are shipped; student
+  self-check-in is the one left, and it is a student-facing call (not a session's).
 
 #### Platform themes that matter here
 
