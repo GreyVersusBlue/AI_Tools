@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v689';
+const CACHE_VERSION = 'v690';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -373,6 +373,8 @@ const PRECACHE_URLS = [
   "Tools/group-team-generator/gtg-teams.js",
   "Tools/001-hall-pass-log.html",
   "Tools/022-lab-group-role-randomizer.html",
+  "Tools/lab-group-role-randomizer/lgrr-presets.js",
+  "Tools/lab-group-role-randomizer/lgrr-rotate.js",
   "Tools/065-lab-report-template-builder.html",
   "Tools/013-lab-safety-contract-tracker.html",
   "Tools/026-math-drill-generator.html",

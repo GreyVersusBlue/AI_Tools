@@ -46,6 +46,10 @@
 <script src="../_shared/tool-registry.js"></script>
 <script src="../_shared/handoffs.js"></script>
 <script src="../_shared/stage.js"></script>
+<!-- S27 (v690): role presets by kind of lab, and the multi-day rotation
+     (deal(), the role hand-out this page always had, now shared with it). -->
+<script src="lab-group-role-randomizer/lgrr-presets.js"></script>
+<script src="lab-group-role-randomizer/lgrr-rotate.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -249,6 +253,51 @@
   #resultsWrap.is-fullscreen .group-card li .role { font-size: 1.05rem; }
   #resultsWrap.is-fullscreen .empty-hint { font-size: 1.4rem; }
 
+  /* Today's lab (S27): the bar over the groups, on stage only. The chip is a
+     count, never a list of names; it is there only while the safety gate is
+     on and its class was found. A card that does not fit is on the next page
+     (Right / Left, or the buttons); "Names only" drops the roles and the
+     station for a read from the back of the room. */
+  [hidden] { display: none !important; }
+  .today-head { display: none; }
+  #resultsWrap.is-fullscreen .today-head {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem;
+    margin: -2.6rem 12rem 1.2rem 0; min-height: 2.6rem;
+  }
+  .today-head h2 { margin: 0; font-size: 2rem; color: var(--ink); }
+  .cleared-chip {
+    display: inline-block; font-size: 1.3rem; font-weight: 700; color: var(--ink);
+    background: var(--card); border: 2px solid var(--accent); border-radius: 999px; padding: .2rem .9rem;
+  }
+  .today-head .today-spacer { flex: 1; }
+  .today-head .page-info { font-size: 1.1rem; font-weight: 600; color: var(--ink); }
+  .today-head button { width: auto; margin: 0; }
+  #resultsWrap.is-fullscreen .rotate-ctl { display: none !important; }
+  #resultsWrap.is-fullscreen .groups-grid { grid-template-columns: repeat(auto-fill, minmax(min(460px, 100%), 1fr)); }
+  #resultsWrap.is-fullscreen .group-card h3 { font-size: 2.4rem; }
+  #resultsWrap.is-fullscreen .group-card .group-station { font-size: 1.4rem; }
+  #resultsWrap.is-fullscreen .group-card li,
+  #resultsWrap.is-fullscreen .group-card li .absent-check { font-size: 2rem; }
+  #resultsWrap.is-fullscreen .group-card li .role { font-size: 1.3rem; white-space: normal; }
+  #resultsWrap.is-fullscreen.names-only .group-card li .role,
+  #resultsWrap.is-fullscreen.names-only .group-card .group-station { display: none; }
+  #resultsWrap.is-fullscreen.names-only .group-card li,
+  #resultsWrap.is-fullscreen.names-only .group-card li .absent-check { font-size: 2.6rem; }
+
+  .rotate-ctl { margin-top: .6rem; }
+  .preset-row { display: flex; gap: .5rem; align-items: center; margin-bottom: .7rem; }
+  .preset-row select { margin-bottom: 0; flex: 1; }
+  .sched-days { display: flex; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+  .sched-days label { margin: 0; white-space: nowrap; }
+  .sched-days input { margin-bottom: 0; width: 5rem; }
+  .sched-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .8rem; }
+  .sched-head h2 { margin: 0; font-size: 1.1rem; flex: 1; color: var(--ink); }
+  .sched-head button { width: auto; margin: 0; }
+  .sched-note { color: var(--ink); font-size: .82rem; margin: 0 0 .8rem; }
+  .sched-group { background: var(--card); border: 1px solid var(--line-strong); border-radius: 8px; padding: .8rem 1rem; margin-bottom: .8rem; }
+  .sched-group h3 { font-size: .95rem; color: var(--accent); margin: 0 0 .5rem; }
+  .sched-group .history-table td:first-child { font-weight: 600; }
+
   @media print {
     body { background: #fff; padding: 0; }
     .app-header, .toolbar, .layout > .editor, footer.note, #msg, #warnArea { display: none !important; }
@@ -269,6 +318,10 @@
     .absent-check input[type="checkbox"] { display: none !important; }
     .absent-hint { display: none !important; }
     .lock-ctl, .lock-hint { display: none !important; }
+    .rotate-ctl, .sched-head button, .today-head { display: none !important; }
+    .sched-head h2 { color: #000; }
+    .sched-group { border: 1px solid #999; break-inside: avoid; background: #fff; }
+    .sched-group h3 { color: #000; }
 
     .tent-card { border: none; break-after: page; break-inside: avoid; display: flex; flex-direction: column; justify-content: space-between; min-height: 9in; margin: 0; }
     .tent-card:last-child { break-after: auto; }
@@ -369,6 +422,11 @@
       <div class="card">
         <div class="card-title">4 &middot; Roles</div>
         <p class="hint">Every group gets these roles, one per student, distinct within the group. Extra students beyond the role list are labeled "Team Member." Add, rename, or remove roles freely.</p>
+        <div class="preset-row">
+          <select id="rolePresetSelect" aria-label="Role preset: replace the roles below with a set for one kind of lab">
+            <option value="">Role preset&hellip;</option>
+          </select>
+        </div>
         <div class="role-list" id="roleList"></div>
         <button type="button" class="secondary small" id="addRoleBtn" style="width:100%;">+ Add role</button>
       </div>
@@ -398,7 +456,17 @@
           <button type="button" id="shuffleBtn">Shuffle groups &amp; roles</button>
         </div>
         <div class="btn-row">
-          <button type="button" class="secondary" id="fullscreenBtn" title="Fullscreen (F): the groups on the whole projector">Fullscreen</button>
+          <button type="button" class="secondary" id="fullscreenBtn" title="Fullscreen (F): today's lab on the whole projector">Fullscreen</button>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="secondary" id="rotateDayBtn" title="The same groups and stations; everyone gets a role they have not had, where there is one">Keep these groups, rotate roles (next day)</button>
+        </div>
+        <div class="sched-days">
+          <label for="schedDays">Days in the schedule</label>
+          <input type="number" id="schedDays" min="2" max="6" value="4">
+        </div>
+        <div class="btn-row">
+          <button type="button" class="secondary" id="scheduleBtn">Preview rotation schedule</button>
         </div>
         <div class="btn-row">
           <button type="button" class="secondary" id="undoBtn" disabled>Undo last shuffle</button>
@@ -428,6 +496,15 @@
     </div>
 
     <div class="results-wrap" id="resultsWrap">
+      <div class="today-head" id="todayHead">
+        <h2 id="todayTitle">Today&rsquo;s lab</h2>
+        <span class="cleared-chip" id="clearedChip" role="status" hidden></span>
+        <span class="today-spacer"></span>
+        <span class="page-info" id="pageInfo" hidden></span>
+        <button type="button" class="secondary small" id="pagePrevBtn" hidden>&larr; Previous</button>
+        <button type="button" class="secondary small" id="pageNextBtn" hidden>Next &rarr;</button>
+        <button type="button" class="secondary small" id="namesOnlyBtn" aria-pressed="false">Names only</button>
+      </div>
       <div id="print-title"></div>
       <div id="warnArea"></div>
       <div id="resultsArea">
@@ -470,7 +547,9 @@
    'stationList', 'addStationBtn',
    'pairA', 'pairB', 'addPairBtn', 'pairList',
    'shuffleBtn', 'undoBtn', 'printBtn', 'printHistoryBtn', 'printFairnessBtn', 'printTentsBtn', 'printCheckoutBtn', 'resetHistoryBtn',
-   'historyHint', 'resultsArea', 'warnArea', 'printTitle', 'msg', 'rosterHubSelect', 'rosterHubLoadBtn', 'seatBtn'
+   'historyHint', 'resultsArea', 'warnArea', 'printTitle', 'msg', 'rosterHubSelect', 'rosterHubLoadBtn', 'seatBtn',
+   'rolePresetSelect', 'rotateDayBtn', 'scheduleBtn', 'schedDays',
+   'resultsWrap', 'todayHead', 'todayTitle', 'clearedChip', 'pageInfo', 'pagePrevBtn', 'pageNextBtn', 'namesOnlyBtn'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
   els.printTitle = document.getElementById('print-title');
   els.nameCount = document.getElementById('name-count');
@@ -487,7 +566,10 @@
   //   reset to [] on every reshuffle (a new shuffle is a new day's attendance),
   //   safetyGate: { enabled: bool, section: lsctSectionName, mode: 'flag'|'exclude' },
   //   lastExcludedForSafety: [studentName, ...] — who "exclude" mode left out of
-  //   the most recent shuffle, kept only for the post-shuffle message }
+  //   the most recent shuffle, kept only for the post-shuffle message,
+  //   day?: 2, 3, … — present only after "Keep these groups, rotate roles (next
+  //   day)" (S27, v690): which day of a multi-day lab lastGroups is; a shuffle
+  //   (new groups) removes it, and a roster that never rotated never has it }
   var state = null;
 
   function escapeHtml(s) {
@@ -826,6 +908,28 @@
     if (inputs.length) inputs[inputs.length - 1].focus();
   });
 
+  /* Role presets (S27, lgrr-presets.js): a set of four roles for one kind of
+     lab replaces the list above, after asking. Cancel keeps the list as it
+     was. The roles become this roster's own, as if typed; nothing records
+     which preset they came from. */
+  LabRolePresets.list().forEach(function (p) {
+    var opt = document.createElement('option');
+    opt.value = p.id;
+    opt.textContent = p.label + ' (' + p.roles.map(function (r) { return r.name; }).join(', ') + ')';
+    els.rolePresetSelect.appendChild(opt);
+  });
+  els.rolePresetSelect.addEventListener('change', function () {
+    var preset = LabRolePresets.get(els.rolePresetSelect.value);
+    els.rolePresetSelect.value = '';
+    if (!preset) return;
+    if (!window.confirm('Replace the ' + state.roles.length + ' role' + (state.roles.length === 1 ? '' : 's') +
+        ' in the list with the ' + preset.label + ' roles (' + preset.roles.map(function (r) { return r.name; }).join(', ') + ')?')) return;
+    state.roles = preset.roles;
+    renderRoleList();
+    saveCurrent();
+    showMsg('Roles set to the ' + preset.label + ' preset. The next shuffle or rotation hands these out; the groups on screen keep the roles they have.', true);
+  });
+
   // ── Station / equipment list editor ─────────────────────────────────────
   // Each station is { name, equipment }. Optional — an empty list means the
   // tool only assigns groups and roles, no stations.
@@ -1063,14 +1167,7 @@
 
   /** A memory holding only the members at `idx`, in that order, so the map
       written from it keeps the order the old map's entries had. */
-  function pickMembers(h, idx) {
-    var out = { v: h.v, gen: h.gen, keys: [], names: [], seen: [], pairs: {}, roles: {} };
-    idx.forEach(function (i, j) {
-      out.keys.push(h.keys[i]); out.names.push(h.names[i]); out.seen.push(h.seen[i]);
-      if (h.roles[i]) out.roles[j] = h.roles[i].slice();
-    });
-    return Grouping.history.normalize(out);
-  }
+  function pickMembers(h, idx) { return LabRotation.pickMembers(h, idx); }
 
   /** The memory a saved record holds. Its groupHistory with the old map
       absorbed into it, or, on a record from before the field (or one an older
@@ -1095,41 +1192,15 @@
       the next group is handed out, as the page always did. Returns
       { name: role|null } (null is "Team Member", which is not remembered). */
   function handOutRoles(members, roles, pinned) {
-    var H = Grouping.history;
-    var names = members.filter(function (n, i) { return members.indexOf(n) === i; });
-    var keyOf = {};
-    var ided = H.identify(state.groupHistory, names, Roster.idsFor(names, state.rosterName || ''));
-    ided.members.forEach(function (m) { keyOf['#' + m.name] = m.key; });
-    var keys = members.map(function (name) { return keyOf['#' + name]; });
-    var assignment = {};
-    if (pinned && members.some(function (n) { return pinned[n]; })) {
-      /* A kept role (Keep role) is handed out first, as it was; the rest of the
-         group draws from the roles that are left, by the same memory. */
-      var openRoles = roles.filter(function (r) { return members.every(function (n) { return pinned[n] !== r; }); });
-      var freeIdx = [];
-      members.forEach(function (n, i) { if (pinned[n]) assignment[n] = pinned[n]; else freeIdx.push(i); });
-      if (freeIdx.length) {
-        Grouping.rotateRoles([freeIdx.map(function (i) { return keys[i]; })], openRoles, ided.history, { method: 'best' }).byGroup[0].forEach(function (x, j) {
-          assignment[members[freeIdx[j]]] = x.role;
-        });
-      }
-    } else {
-      Grouping.rotateRoles([keys], roles, ided.history, { method: 'best' }).byGroup[0].forEach(function (x, i) {
-        assignment[members[i]] = x.role;
-      });
-    }
-    // One entry per member in group order, so a name that is in the group
-    // twice is pushed twice, as the old recordHistory() pushed it.
-    var h = H.record(ided.history, [], { pairs: false, roles: [members.map(function (name, i) {
-      return { key: keys[i], role: assignment[name] };
-    })] });
-    members.forEach(function (name, i) { var at = h.keys.indexOf(keys[i]); if (at !== -1) h.names[at] = name; });
-    /* identify() makes a member of every student it keys; the memory holds
-       only those with a role, as it always has, so a student who has only
-       been "Team Member" joins the map when they first get one, where they did. */
-    setRoleMemory(pickMembers(h, h.keys.map(function (k, i) { return i; }).filter(function (i) { return h.roles[i] && h.roles[i].length; })));
-    return assignment;
+    /* LabRotation.deal() since S27 (v690): this function's body, moved word
+       for word into lgrr-rotate.js so the multi-day rotation runs the same
+       hand-out. No seed here, so a shuffle draws as it always did. */
+    var dealt = LabRotation.deal(state.groupHistory, members, roles, { pinned: pinned, idsFor: idsForRoster });
+    setRoleMemory(dealt.memory);
+    return dealt.assignment;
   }
+
+  function idsForRoster(names) { return Roster.idsFor(names, state.rosterName || ''); }
 
   /** A rename for the memory: the roles move when `to` has none, and the
       entry goes to the end of the map, where the old move put it. A student
@@ -1268,7 +1339,7 @@
       }
     }
 
-    undoStack.push({ lastGroups: state.lastGroups, groupHistory: state.groupHistory, checkoutLog: state.checkoutLog, absent: state.absent, lastExcludedForSafety: state.lastExcludedForSafety });
+    pushUndo();
 
     var held = heldFromLastShuffle(names, roleNames);
     var pool = names.slice();
@@ -1322,6 +1393,7 @@
     state.checkoutLog = newLog;
     state.absent = []; // a new shuffle is a new day's attendance — old absences don't carry over
     state.lastExcludedForSafety = excludedNames;
+    delete state.day; // new groups start a new lab: day 1
     saveCurrent();
     clearMsg();
     var warnings = [];
@@ -1361,6 +1433,132 @@
 
   els.shuffleBtn.addEventListener('click', shuffleAll);
 
+  /** One undo entry: what a shuffle or a rotation replaces. */
+  function pushUndo() {
+    undoStack.push({ lastGroups: state.lastGroups, groupHistory: state.groupHistory, checkoutLog: state.checkoutLog, absent: state.absent,
+      lastExcludedForSafety: state.lastExcludedForSafety, day: state.day });
+  }
+
+  // ── Multi-day labs (S27): keep the groups, rotate the roles ─────────────
+  /* The members, their stations and "Keep this group" stay; each group's roles
+     are dealt again from the role memory, so nobody repeats a role while there
+     is one they have not had (Grouping.rotateRoles(), method 'best', through
+     LabRotation). A kept role stays kept. The draw for day N is seeded by the
+     roster and N, so the rotation schedule printed today is the rotation the
+     button then gives on each day, as long as nothing else changes the memory
+     in between (a shuffle, a reset, a single group's "new roles"). */
+  function roleNamesNow() {
+    return (state.roles || []).map(function (r) { return (r.name || '').trim(); }).filter(Boolean);
+  }
+  function daySeed(day) { return 'lgrr:' + (state.name || '') + ':day' + day; }
+  function currentDay() { return state.day || 1; }
+
+  els.rotateDayBtn.addEventListener('click', function () {
+    if (!state.lastGroups || !state.lastGroups.length) { showMsg('Shuffle groups first; then the groups can stay together while the roles rotate.'); return; }
+    var roles = roleNamesNow();
+    if (!roles.length) { showMsg('Add at least one role first.'); return; }
+    pushUndo();
+    var day = currentDay() + 1;
+    var r = LabRotation.nextDay(state.lastGroups, roles, state.groupHistory, { idsFor: idsForRoster, seed: daySeed(day) });
+    state.lastGroups = r.groups;
+    setRoleMemory(r.memory);
+    state.checkoutLog = r.groups.map(function () { return { outAt: null, inAt: null }; }); // a new day's checkout
+    state.absent = []; // a new day's attendance, as after a shuffle
+    state.day = day;
+    saveCurrent();
+    els.warnArea.textContent = '';
+    renderResults(state.lastGroups);
+    renderHistoryHint();
+    showMsg('Day ' + day + ': same groups and stations, new roles. Undo puts day ' + (day - 1) + ' back.', true);
+  });
+
+  function rotateOneGroup(i) {
+    var g = (state.lastGroups || [])[i];
+    var roles = roleNamesNow();
+    if (!g || !roles.length) return;
+    pushUndo();
+    var r = LabRotation.rotateGroup(g, roles, state.groupHistory, { idsFor: idsForRoster });
+    state.lastGroups = state.lastGroups.slice();
+    state.lastGroups[i] = r.group;
+    setRoleMemory(r.memory);
+    saveCurrent();
+    renderResults(state.lastGroups);
+    renderHistoryHint();
+    showMsg('Group ' + (i + 1) + ' has new roles; its members and station stayed. Undo puts the old roles back.', true);
+  }
+
+  /* The rotation schedule: days 1-N (N up to 6) of the groups on screen, each
+     member's role on each day, worked out by the same rotation on a copy of
+     the memory. Shown in the results panel first, then printed from there in
+     this page's own way (window.print() over the panel). Built from elements;
+     no name reaches markup. */
+  function scheduleDays() {
+    var n = parseInt(els.schedDays.value, 10);
+    n = Math.max(2, Math.min(6, isNaN(n) ? 4 : n));
+    els.schedDays.value = n;
+    return n;
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function showSchedule() {
+    if (!state.lastGroups || !state.lastGroups.length) { showMsg('Shuffle groups first, then there is a schedule to show.'); return; }
+    var roles = roleNamesNow();
+    if (!roles.length) { showMsg('Add at least one role first.'); return; }
+    clearMsg();
+    var n = scheduleDays();
+    var plan = LabRotation.schedule(state.lastGroups, roles, state.groupHistory, {
+      days: n, firstDay: currentDay(), idsFor: idsForRoster, seedFor: daySeed
+    });
+    var first = plan[0].day, last = plan[plan.length - 1].day;
+    els.warnArea.textContent = '';
+    els.resultsArea.textContent = '';
+    var head = el('div', 'sched-head');
+    head.appendChild(el('h2', '', 'Rotation schedule, days ' + first + ' to ' + last));
+    var printB = el('button', 'secondary small', 'Print schedule'); printB.type = 'button'; printB.id = 'schedPrintBtn';
+    var closeB = el('button', 'secondary small', 'Back to the groups'); closeB.type = 'button'; closeB.id = 'schedCloseBtn';
+    head.appendChild(printB); head.appendChild(closeB);
+    els.resultsArea.appendChild(head);
+    els.resultsArea.appendChild(el('p', 'sched-note',
+      'Same groups and stations every day; the roles rotate so nobody repeats one while there is one they have not had. ' +
+      'Press "Keep these groups, rotate roles (next day)" at the start of each day to put the next column on screen.'));
+    state.lastGroups.forEach(function (g, gi) {
+      var box = el('div', 'sched-group');
+      box.appendChild(el('h3', '', 'Group ' + (gi + 1) + (g.station && g.station.name ? ' \u2014 ' + g.station.name : '')));
+      var table = el('table', 'history-table');
+      var thead = el('thead'), hr = el('tr');
+      hr.appendChild(el('th', '', 'Student'));
+      plan.forEach(function (d) { hr.appendChild(el('th', '', 'Day ' + d.day)); });
+      thead.appendChild(hr); table.appendChild(thead);
+      var tbody = el('tbody');
+      g.members.forEach(function (m, mi) {
+        var tr = el('tr');
+        tr.appendChild(el('td', '', m.name));
+        plan.forEach(function (d) {
+          var dm = d.groups[gi] && d.groups[gi].members[mi];
+          tr.appendChild(el('td', '', (dm && dm.role) || MEMBER_LABEL));
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      box.appendChild(table);
+      els.resultsArea.appendChild(box);
+    });
+    printB.addEventListener('click', function () {
+      els.printTitle.textContent = (state.name ? state.name + ' — ' : '') + 'Lab Role Rotation Schedule — ' + new Date().toLocaleDateString();
+      window.print();
+      els.printTitle.textContent = '';
+    });
+    closeB.addEventListener('click', function () { renderResults(state.lastGroups); els.scheduleBtn.focus(); });
+    printB.focus();
+  }
+  els.scheduleBtn.addEventListener('click', showSchedule);
+
   els.undoBtn.addEventListener('click', function () {
     var undoSnapshot = undoStack.undo();
     if (!undoSnapshot) return;
@@ -1369,6 +1567,7 @@
     state.checkoutLog = undoSnapshot.checkoutLog || [];
     state.absent = undoSnapshot.absent || [];
     state.lastExcludedForSafety = undoSnapshot.lastExcludedForSafety || [];
+    if (undoSnapshot.day) state.day = undoSnapshot.day; else delete state.day;
     saveCurrent();
     var violations = state.lastGroups ? findApartViolations(state.lastGroups.map(function (g) { return g.members.map(function (m) { return m.name; }); })) : [];
     els.warnArea.innerHTML = violations.length ? '<div class="warn-box">⚠ This restored grouping still leaves ' + violations.length +
@@ -1470,6 +1669,7 @@
   function renderResults(result) {
     if (!result || !result.length) {
       els.resultsArea.innerHTML = '<p class="empty-hint">Add a roster on the left, then click "Shuffle groups &amp; roles."</p>';
+      renderTodayHead();
       return;
     }
     refreshHubFlags();
@@ -1501,12 +1701,16 @@
                 ' aria-label="Keep ' + escapeHtml(m.name) + ' as ' + escapeHtml(m.role) + ' next shuffle"> Keep role</label>' : '') +
             '</li>';
         }).join('') + '</ul>' +
+        '<button type="button" class="secondary small rotate-ctl" data-rotate-group="' + i + '">Keep members, new roles</button>' +
         checkoutRowHtml(i, group.station) +
         '</div>';
     }).join('') + '</div>';
+    renderTodayHead();
   }
 
   els.resultsArea.addEventListener('click', function (e) {
+    var rot = e.target.closest('[data-rotate-group]');
+    if (rot) { rotateOneGroup(parseInt(rot.dataset.rotateGroup, 10)); return; }
     var btn = e.target.closest('[data-checkout-idx]');
     if (!btn) return;
     var idx = parseInt(btn.dataset.checkoutIdx, 10);
@@ -1560,11 +1764,88 @@
   // The stage is the results panel; the button (in the Shuffle card) comes
   // with it as a hud and goes back afterwards.
   var fullscreenBtn = document.getElementById('fullscreenBtn');
-  Stage.mount(document.getElementById('resultsWrap'), {
+  var stage = Stage.mount(els.resultsWrap, {
     button: fullscreenBtn,
     hud: fullscreenBtn,
-    labels: { enter: 'Fullscreen', exit: 'Exit fullscreen' }
+    labels: { enter: 'Fullscreen', exit: 'Exit fullscreen' },
+    hotkeys: { ArrowRight: function () { turnPage(1); }, ArrowLeft: function () { turnPage(-1); } },
+    hotkeysWhenActive: true,
+    onChange: function () { pageAt = 0; renderTodayHead(); }
   });
+
+  /* ── Today's lab (S27): the bar on stage, the count, the pages ───────────
+     "Cleared for lab: N of M" counts the students on the roster who are here
+     today (not absent in Class Roster Hub, not ticked absent) and, of them,
+     those with every required document signed in the Lab Safety Contract
+     Tracker, by the gate's own isSignedForSection(). Only while the gate is
+     on and its class was found; otherwise there is no chip. A count only:
+     who is not cleared stays on the badge, off the projector. */
+  var pageAt = 0, pageCount = 1, namesOnly = false;
+
+  function clearedCount() {
+    var status = currentSafetyStatus();
+    if (!status || !status.ok) return null;
+    var present = studentNames().filter(function (n) { return !isAbsentNow(n); });
+    return { cleared: present.filter(function (n) { return isSignedForSection(n, status); }).length, of: present.length };
+  }
+
+  function renderTodayHead() {
+    if (!els.todayHead || !state) return;
+    var day = state.lastGroups && state.lastGroups.length && state.day ? state.day : 0;
+    els.todayTitle.textContent = 'Today\u2019s lab' + (day ? ' \u00b7 Day ' + day : '');
+    var c = state.lastGroups && state.lastGroups.length ? clearedCount() : null;
+    els.clearedChip.hidden = !c;
+    els.clearedChip.textContent = c ? 'Cleared for lab: ' + c.cleared + ' of ' + c.of : '';
+    paginate();
+  }
+
+  /** On stage, the cards that fit below the bar are one page; the rest wait
+      for Right. Off stage every card shows. Measured, because the cards are
+      as tall as their groups. */
+  function paginate() {
+    var cards = Array.prototype.slice.call(els.resultsArea.querySelectorAll('.group-card'));
+    cards.forEach(function (c) { c.hidden = false; });
+    var pages = [[0, cards.length]];
+    if (stage && stage.isActive() && cards.length > 1) {
+      els.resultsWrap.scrollTop = 0;
+      var wrapBox = els.resultsWrap.getBoundingClientRect();
+      var limit = wrapBox.top + els.resultsWrap.clientHeight - (parseFloat(getComputedStyle(els.resultsWrap).paddingBottom) || 0);
+      pages = [];
+      var start = 0;
+      while (start < cards.length) {
+        cards.forEach(function (c, i) { c.hidden = i < start; });
+        var end = start + 1;
+        while (end < cards.length && cards[end].getBoundingClientRect().bottom <= limit + 0.5) end++;
+        pages.push([start, end]);
+        start = end;
+      }
+    }
+    pageCount = pages.length;
+    pageAt = Math.max(0, Math.min(pageAt, pageCount - 1));
+    var span = pages[pageAt];
+    cards.forEach(function (c, i) { c.hidden = i < span[0] || i >= span[1]; });
+    var many = pageCount > 1;
+    els.pageInfo.hidden = els.pagePrevBtn.hidden = els.pageNextBtn.hidden = !many;
+    els.pageInfo.textContent = many ? 'Groups ' + (span[0] + 1) + '\u2013' + span[1] + ' of ' + cards.length : '';
+    els.pagePrevBtn.disabled = pageAt === 0;
+    els.pageNextBtn.disabled = pageAt >= pageCount - 1;
+  }
+
+  function turnPage(step) {
+    var to = Math.max(0, Math.min(pageCount - 1, pageAt + step));
+    if (to === pageAt) return;
+    pageAt = to;
+    paginate();
+  }
+  els.pagePrevBtn.addEventListener('click', function () { turnPage(-1); });
+  els.pageNextBtn.addEventListener('click', function () { turnPage(1); });
+  els.namesOnlyBtn.addEventListener('click', function () {
+    namesOnly = !namesOnly;
+    els.resultsWrap.classList.toggle('names-only', namesOnly);
+    els.namesOnlyBtn.setAttribute('aria-pressed', namesOnly ? 'true' : 'false');
+    paginate();
+  });
+  window.addEventListener('resize', function () { if (stage.isActive()) paginate(); });
 
   // ── Printable table tents: one foldable name-card per group ──────────────
   // Each card prints the same panel twice, the top copy rotated 180°, so
@@ -1878,7 +2159,7 @@
     } else {
       checkoutLog = [];
     }
-    return {
+    var out = {
       name: name,
       students: (typeof loaded.students === 'string') ? loaded.students : '',
       roles: normalizeRoles(loaded.roles),
@@ -1907,6 +2188,11 @@
       rosterName: (typeof loaded.rosterName === 'string') ? loaded.rosterName : '',
       idNames: (loaded.idNames && typeof loaded.idNames === 'object') ? loaded.idNames : {}
     };
+    /* S27: which day of a multi-day lab the groups are on. Only on a roster
+       that has rotated, and only while it has groups, so every other record
+       saves exactly as it did. */
+    if (lastGroups && typeof loaded.day === 'number' && loaded.day >= 2 && loaded.day <= 999 && Math.floor(loaded.day) === loaded.day) out.day = loaded.day;
+    return out;
   }
 
   function newRoster(name) {
