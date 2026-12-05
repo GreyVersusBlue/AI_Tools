@@ -9,6 +9,24 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-148 M02 (selector line code): 041 worked plug-in examples and Full / Part-blank / Blank sheet styles (improvement list row 55, 2026-12-04, `CACHE_VERSION` v674, no decision numbers)
+
+**What shipped.** Every shipped math formula in `fsb-templates.js` (the 35 original and M01's 40) carries a worked plug-in example in `workedExample`, plain text as the editor's field is ("l = 8, w = 5 → A = 8 × 5 = 40"); the two presets now copy the whole formula, example included. A "Sheet style" select prints the sheet as Full (unchanged), Part-blank (the formula's left side, then "=" and a ruled line; a formula with no left side, such as "middle value", gets the line alone) or Blank (name, note and diagram, then the line), both under a "Fill in the formulas" heading and without the variables or the example, which give the formula away. "Print the filled-in sheet on the next page" (the spec's optional step 3) appends the Full sheet after a page break, at its own fit scale, measured off screen; at half and card size it is a second grid of copies. The splitter is the new pure file `Tools/formula-sheet-builder/fsb-scaffold.js` (precached).
+
+**Where things stood, checked against the spec.** The spec's step 1 asked to change Load template and the picker to pass the example fields: S29 (AI-111, v634) had already done that, and its science packs already use the field names `workedExample` and `variables`, so the data uses those names, not the spec's `example`/`vars`. The allowed-on-the-test sheet was already built, as the spec said; its BACKLOG line still read "deferred" and is corrected. No `vars` were added to math formulas (optional in the spec).
+
+**Decisions taken here.** The splitter takes the first `=` at brace depth 0 with or without spaces round it (the spec said " = "; a teacher typing "A=lw" should still get "A = ____"), and an escaped `\=` is not a split. `scaffold` and `withFilled` are stored only when they say something (`tidyStyle()`), so a Full sheet's stored record and its share link are the bytes they were. The Import JSON route carries the style too (the spec named only the share link). The Blank sheet keeps the note even where it hints at the formula ("length × width"), as the spec says.
+
+**Tests.** `test:formula-sheet-scaffold` (browser, port 8893, 60 checks; also passed under DejaVu Sans only): Full's preview and print markup for full, half and card sizes are hashed against values read off the page at main 049ef115 before the change (fit scale masked), Part/Blank content, the two-page PDF with the filled-in sheet, share links both ways and an unknown style, examples under every Geometry formula and from "+ Add", axe clean. `test:formula-sheet-scaffold-logic` (pure, 481 checks: the spec's three splitter cases and every shipped formula's left side). `templates.test.mjs` recomputes all 75 math examples from givens written in the suite (a mutant answer fails it). `path7:next --only 041` and `test:print-tail` clean.
+
+**Second-model check.** Opus recomputed all 75 examples: 75 of 75 correct. Its two optional wording notes were taken: Axis of Symmetry now shows −(−6) / 2(1), and Dependent Events names the marbles and P(both red).
+
+**Changed assertion.** `templates.test.mjs`'s "no science formula slipped into a preset" checked that preset items had no `workedExample`; presets now carry one, so the check is by variables (only science formulas have them), plus a new "every preset formula came with its example".
+
+**Not verified.** Nothing was printed on paper or written on; the blank line's height was judged on screen only.
+
+---
+
 ## AI-145 G28 (selector line code): new tool 107, Daily Agenda (improvement list row 52, 2026-12-04, `CACHE_VERSION` v673, no decision numbers; built as v670, moved above AI-140's v670, AI-144's v671 and AI-146's v672 at the merges)
 
 **What shipped.** `Tools/107-daily-agenda.html` (category scheduling-subs, landing number 107): one page per day with a
