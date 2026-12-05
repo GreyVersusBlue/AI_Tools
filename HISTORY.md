@@ -16,9 +16,11 @@ inline style on `#overlay` or `#roundOverlay` that is never stored, from 1 to .5
 It is run by one `MutationObserver` on both overlays (so no path that fills one can forget it) and on resize, through one
 `requestAnimationFrame`; with the view off, or when the clue fits at 1, the box has no inline style at all. The multiplier
 shrinks the overlay's padding and gaps, the timer, the heading and the clue and answer, with the clue and answer held by
-`max()` at the long step's floors (2.6u and 2.2u: 33 and 28 px at 720p), and widens the every-team marking panel so the teams
-take fewer rows. The 300-character clue with six teams marking it ran 128 px past 1280x720 and 113 px past 1920x1080; it now
-fits at .85 and .9. `.pj-long` is kept. (2) `hyphens: auto` on the projected category header. (3) The bank pull row has
+`max()` at the long step's floors (2.6u and 2.2u: 33 and 28 px at 720p), so it also widens the clue and answer (by 1/fit²)
+and the every-team marking panel and the round box (by 1/fit) so they take fewer lines and rows. If .55 is not enough it tries
+once more with `pj-tight` on the box, which lets a long team name's final-round wager label wrap so two boxes share a row. The
+300-character clue with six teams marking it ran 128 px past 1280x720 and 113 px past 1920x1080; it now fits at .85 and .9
+with the fonts huginn's Chromium picks, and at .55 and .7 under the DejaVu fontconfig CI renders with. `.pj-long` is kept. (2) `hyphens: auto` on the projected category header. (3) The bank pull row has
 "Points by difficulty" (ticked by default, not stored) and three numbers, 100 / 200 / 300 (`ReviewBoardPlay.DIFF_POINTS`):
 a question with a difficulty and no points of its own is pulled at its difficulty's number (`difficultyPoints()`); a
 teacher's own points win; a question with no difficulty keeps the old rule (a seed with no points gets 100, 200, ... by row).
@@ -27,16 +29,25 @@ teacher's own points win; a question with no difficulty keeps the old rule (a se
 which team answers ("Otters answers for 100.") and ends with "Wrong: pass to <next team>"; Wrong greys out that team's
 button ("Otters missed") and moves to the next team that has not tried (`ReviewBoardPlay.nextTeam()`, round the list),
 until a team is right or every team has tried ("Every team has tried: nobody scores", focus on Mark used & close). A miss
-costs nothing. Suites: `smoke-projector.mjs` (`test:projector-view`) section 3 (the 30-character category word wraps inside
+costs nothing; a team that has tried keeps a struck-through, dashed, disabled button. Suites: `smoke-projector.mjs` (`test:projector-view`) section 3 (the 30-character category word wraps inside
 its column) and section 4 (the six-team long clue fits at both sizes with the clue at its floor; no inline style left after
 closing, on a clue that fits, or with the view off); new `smoke-play-pass.mjs` (`test:play-pass`, port 8850, 31 checks);
-pure cases in `smoke-play-core.mjs`.
+pure cases in `smoke-play-core.mjs`. `_projector-off.mjs` (section 1's view-off capture, pinned to the v290 page) now drops
+the one new board option, with the line break before it, from the board card before hashing: a deliberate edit, so every
+other byte of the play screen is still held to v290.
 
 **Checked before building.** The spec's "Where things stand" held except two points: the projected `.cat-header` already
 had `overflow-wrap: anywhere` (so step 2 was only the hyphen and a test), and the clue in the stress case was already at
 its 33 px floor, so a multiplier on the clue alone (the spec's wording) could not have closed a 128 px gap; the spacing,
 timer, heading and panel width had to give way instead. Quiz-bowl's teacher-side buzz order is built, so its BACKLOG line
 is marked done.
+
+**Found while testing under DejaVu.** The first fit passed every check with huginn's own fonts and failed under the DejaVu
+fontconfig: DejaVu Serif is wide enough that the clue took seven lines at its floor and .55 left it 122 px over. Shrinking the
+gaps cannot beat a floor; widening the text column at low fit is what did it. The same run showed that the final round's
+wager screen with six teams already scrolled under DejaVu on `main` (841 px of 720), which nothing recorded; the fit and
+`pj-tight` now bring it to 720. The six-team long clue fits DejaVu at exactly .55 (720 of 720), so it has no headroom left
+there.
 
 **Calls made.** The first team to try a clue in pass mode rotates (team 1 on the first clue after a load, then the next
 team each clue) and lives in the page's memory, not the board: the spec named no rule for who goes first, and storing a

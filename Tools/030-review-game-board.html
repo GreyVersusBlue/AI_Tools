@@ -378,6 +378,7 @@
   .award-row.show { display: flex; }
   .award-row button { background: #fff; color: var(--board-btn-ink); }
   .award-row .pass-line { flex: 1 0 100%; margin: 0; color: #fff; font-weight: 700; }
+  #awardRow button:disabled { background: transparent; color: #cfd6ea; border: 1px dashed rgba(255,255,255,.55); text-decoration: line-through; cursor: default; }
   .overlay button.ghost { background: transparent; color: #cfd6ea; border-color: #445; }
 
   .board-options { display: flex; align-items: center; gap: 1rem; margin-bottom: .9rem; flex-wrap: wrap; }
@@ -496,8 +497,11 @@
      open overlay that is never stored, from 1 to .55 in steps of .05. That
      shrinks the gaps, the timer, the heading and the clue and answer, but
      the clue and answer never go under the long step's floors (2.6u, 2.2u),
-     and the marking panel widens so the teams take fewer rows. Past .55 the
-     overlay scrolls, as before.
+     so the clue, the answer and the marking panel also widen (the clue and
+     answer by 1/fit squared, reaching the full width by .85) so they take
+     fewer lines. If .55 is not enough it tries once more with pj-tight on
+     the box (a long wager label wraps). Past that the overlay scrolls, as
+     before.
      The teacher's own controls are not hidden: they sit after the board in
      their usual small type, still reachable by keyboard. */
   @media screen {
@@ -559,13 +563,13 @@
     body.projector .overlay .question-text {
       --pj-q: 3.6;
       font-size: max(calc(var(--u) * 2.6), calc(var(--u) * var(--pj-q) * var(--pj-fit, 1)));
-      line-height: calc(1.1 + .15 * var(--pj-fit, 1)); max-width: min(100%, calc(var(--u) * 80));
+      line-height: calc(1.02 + .23 * var(--pj-fit, 1)); max-width: min(100%, calc(var(--u) * 80 / var(--pj-fit, 1) / var(--pj-fit, 1)));
       margin-bottom: calc(var(--u) * 1.2 * var(--pj-fit, 1)); overflow-wrap: anywhere;
     }
     body.projector .overlay .answer-text {
       --pj-a: 2.8;
       font-size: max(calc(var(--u) * 2.2), calc(var(--u) * var(--pj-a) * var(--pj-fit, 1)));
-      line-height: calc(1.1 + .15 * var(--pj-fit, 1)); max-width: min(100%, calc(var(--u) * 80));
+      line-height: calc(1.02 + .23 * var(--pj-fit, 1)); max-width: min(100%, calc(var(--u) * 80 / var(--pj-fit, 1) / var(--pj-fit, 1)));
       margin-bottom: calc(var(--u) * 1.2 * var(--pj-fit, 1)); padding-top: calc(var(--u) * .9 * var(--pj-fit, 1)); overflow-wrap: anywhere;
     }
     body.projector .overlay.pj-long .question-text { --pj-q: 2.6; }
@@ -587,14 +591,16 @@
     body.projector .eta-teams { gap: calc(.7rem * var(--pj-fit, 1)); margin-bottom: calc(1rem * var(--pj-fit, 1)); }
     body.projector .eta-team { padding: calc(.5rem * var(--pj-fit, 1)) calc(.8rem * var(--pj-fit, 1)) calc(.6rem * var(--pj-fit, 1)); }
     body.projector .eta-rule, body.projector .eta-status { font-size: calc(var(--u) * 1.5); }
+    body.projector .eta-status { min-height: calc(1.3rem * var(--pj-fit, 1)); }
     body.projector .eta-team legend { font-size: calc(var(--u) * 1.6); }
     body.projector .eta-team label { font-size: calc(var(--u) * 1.5); }
     body.projector .eta-team input[type="radio"] { width: calc(var(--u) * 1.4); height: calc(var(--u) * 1.4); }
-    body.projector .round-box { max-width: min(100%, calc(var(--u) * 80)); }
+    body.projector .round-box { max-width: min(100%, calc(var(--u) * 80 / var(--pj-fit, 1) / var(--pj-fit, 1))); }
     body.projector .round-list { font-size: calc(var(--u) * 2.2); }
     body.projector .round-list.round-small { font-size: calc(var(--u) * 1.6); }
     body.projector .round-note { font-size: calc(var(--u) * 1.4); }
     body.projector .round-wager input { font-size: calc(var(--u) * 1.8); }
+    body.projector .pj-tight .round-wager label { max-width: calc(var(--u) * 34); }
   }
 
   footer.note { color: var(--muted); font-size: .82rem; margin-top: 2rem; }
@@ -2436,10 +2442,17 @@
   function fitOverlay(box) {
     if (box.style.getPropertyValue('--pj-fit')) box.style.removeProperty('--pj-fit');
     if (box.hasAttribute('style') && !box.getAttribute('style')) box.removeAttribute('style');
+    box.classList.remove('pj-tight');
     if (!projectorOn || !box.classList.contains('show')) return;
-    for (var k = 100; k > FIT_MIN && box.scrollHeight > box.clientHeight + 1; ) {
-      k -= FIT_STEP;
-      box.style.setProperty('--pj-fit', String(k / 100));
+    // Two passes: the second, only when .55 was not enough, adds pj-tight
+    // (a long team name's wager label wraps, so two boxes share a row).
+    for (var pass = 0; pass < 2; pass++) {
+      if (pass) { box.style.removeProperty('--pj-fit'); box.classList.add('pj-tight'); }
+      for (var k = 100; k > FIT_MIN && box.scrollHeight > box.clientHeight + 1; ) {
+        k -= FIT_STEP;
+        box.style.setProperty('--pj-fit', String(k / 100));
+      }
+      if (box.scrollHeight <= box.clientHeight + 1) return;
     }
   }
   var fitQueued = false;
