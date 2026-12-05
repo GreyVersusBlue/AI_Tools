@@ -38,6 +38,8 @@
     "test:certificate-images": "node Tools/certificate-award-maker/test/smoke-images.mjs",
     "test:certificate-seals": "node Tools/certificate-award-maker/test/smoke-seals.mjs",
     "test:certificate-templates": "node Tools/certificate-award-maker/test/smoke-templates.mjs",
+    "test:cam-awards-core": "node Tools/certificate-award-maker/test/awards-core.test.mjs",
+    "test:cam-awards": "node Tools/certificate-award-maker/test/smoke-awards.mjs",
     "test:critique-rubric": "node Tools/art-critique-worksheet-generator/test/smoke-rubric.mjs",
     "test:hall-pass": "node Tools/hall-pass-log/test/smoke-export.mjs && node Tools/hall-pass-log/test/smoke-hallway-sync.mjs",
     "test:hall-pass-history": "node Tools/hall-pass-log/test/smoke-history-cap.mjs",

@@ -40,6 +40,9 @@
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="certificate-award-maker/cam-store.js"></script>
+<script src="certificate-award-maker/cam-awards.js"></script>
+<script src="../_shared/export.js"></script>
+<script src="behavior-points-tracker/term.js"></script>
 <script src="certificate-award-maker/cam-templates.js"></script>
 <script src="certificate-award-maker/cam-borders.js"></script>
 <script src="../_shared/media-db.js"></script>
@@ -270,6 +273,32 @@
     width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important;
     aspect-ratio: auto !important;
   }
+  /* G22: the year's award log and the threshold fill, below the editor. Screen
+     only: print-area.css takes everything but #printArea off the paper, so
+     neither card is ever printed on a certificate. */
+  [hidden] { display: none !important; }
+  .year-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.4rem; margin-top: 1.6rem; align-items: start; }
+  .year-cards h2 { margin-top: 0; }
+  .year-cards input[type="number"] {
+    width: 100%; font-family: inherit; font-size: .92rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .5rem .6rem; margin-bottom: .8rem;
+  }
+  .field-pair { display: flex; gap: .6rem; }
+  .field-pair > div { flex: 1; min-width: 0; }
+  .check-line { display: flex; align-items: center; gap: .5rem; font-weight: 600; font-size: .85rem; margin: 0 0 .8rem; }
+  .check-line input { width: auto; margin: 0; }
+  .awards-table { width: 100%; border-collapse: collapse; font-size: .88rem; margin-bottom: .9rem; }
+  .awards-table th, .awards-table td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .awards-table th { font-size: .78rem; color: var(--muted); }
+  .awards-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .awards-table .when { display: block; color: var(--muted); font-size: .78rem; }
+  .awards-missing { margin: 0 0 .9rem; padding-left: 1.2rem; font-size: .88rem; }
+  .status-line { font-size: .85rem; margin: .5rem 0 0; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+  .status-line button { width: auto; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .btn-row { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .btn-row button { width: auto; }
 </style>
 </head>
 <body>
@@ -441,6 +470,11 @@
 
         <button type="button" class="secondary" id="previewBtn">Preview pages</button>
         <button type="button" id="printBtn">Print / Save as PDF</button>
+        <button type="button" class="secondary" id="recordBtn" style="margin-top:.5rem;">Record these awards</button>
+        <p class="hint" style="margin-top:.4rem;">Files each certificate (student, award, reason, date) in this year&rsquo;s
+          award log below. Recording the same certificate for the same date twice adds it once.</p>
+        <p class="status-line" id="recordNote" role="status"><span id="recordMsg"></span>
+          <button type="button" class="secondary small" id="recordUndo" hidden>Undo</button></p>
       </div>
     </div>
 
@@ -451,6 +485,59 @@
       </div>
       <p class="preview-note" id="previewNote">Live preview &mdash; this is exactly what prints.</p>
       <div id="previewArea"></div>
+    </div>
+  </div>
+
+  <div class="year-cards">
+    <div class="card" id="awardsCard">
+      <h2>Awards this year</h2>
+      <p class="hint">Who has received what, so the same few students don&rsquo;t get everything. Kept in this
+        browser only, and cleared by Backup &amp; Restore&rsquo;s &ldquo;Start a new school year&rdquo;.</p>
+      <div class="roster-row">
+        <select id="awardsRoster" aria-label="Roster to check against"><option value="">Check against a saved roster&hellip;</option></select>
+      </div>
+      <label class="check-line"><input type="checkbox" id="awardsNoneOnly"> Show only students with no award yet</label>
+      <p class="hint" id="awardsEmpty">No awards recorded yet. Print certificates, then press &ldquo;Record these awards&rdquo;.</p>
+      <table class="awards-table" id="awardsTable" hidden>
+        <caption class="sr-only">Awards recorded this year, one row per student</caption>
+        <thead><tr><th scope="col">Student</th><th scope="col" class="num">Awards</th><th scope="col">Latest</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
+        <tbody id="awardsBody"></tbody>
+      </table>
+      <div id="awardsMissingWrap" hidden>
+        <p class="hint" id="awardsMissingNote"></p>
+        <ul class="awards-missing" id="awardsMissing"></ul>
+        <button type="button" class="secondary" id="awardsMissingFill" style="width:auto;">Put these names in the batch box</button>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="secondary" id="awardsCsvBtn">Export CSV</button>
+      </div>
+      <p class="status-line" id="awardsNote" role="status"><span id="awardsMsg"></span>
+        <button type="button" class="secondary small" id="awardsUndo" hidden>Undo</button></p>
+    </div>
+    <div class="card" id="thresholdCard">
+      <h2>Fill from a threshold</h2>
+      <p class="hint">Fills the batch box with the students whose Behavior &amp; Points Tracker points or Silent
+        Reading Log Tracker minutes reach a number you choose. It reads those tools&rsquo; data in this browser and
+        changes nothing in them. Points are the net points of archived days: today&rsquo;s count once you press
+        &ldquo;Archive Day &amp; Reset&rdquo; there.</p>
+      <label for="thSource">Source</label>
+      <select id="thSource">
+        <option value="points">Behavior &amp; Points Tracker: net points (archived days)</option>
+        <option value="reading">Silent Reading Log Tracker: minutes read</option>
+      </select>
+      <label for="thSection">Class</label>
+      <select id="thSection"></select>
+      <div class="field-pair">
+        <div><label for="thFrom">From</label><input type="date" id="thFrom"></div>
+        <div><label for="thTo">To</label><input type="date" id="thTo"></div>
+      </div>
+      <p class="hint">Leave both dates empty to count everything saved.</p>
+      <label for="thMin">At least</label>
+      <input type="number" id="thMin" min="0" step="1" value="25">
+      <label for="thReason">Reason on each line</label>
+      <input type="text" id="thReason" maxlength="200">
+      <button type="button" id="thFill">Fill the batch box</button>
+      <p class="status-line" id="thNote" role="status"><span id="thMsg"></span></p>
     </div>
   </div>
 
@@ -974,6 +1061,7 @@
   /* ---------- render ---------- */
   function renderAll() {
     persist();
+    syncRecordBtn();
 
     if (settings.mode === 'single') {
       els.viewToggle.style.display = 'none';
@@ -1288,6 +1376,234 @@
   // button only, and anything else printed an empty page.
   window.addEventListener('beforeprint', buildPrintArea);
 
+  /* ---------- the year's award log (G22) ----------
+     CamAwards (cam-awards.js) is the pure half; this reads and writes its one
+     key. Student data: the registry marks it, the rollover deletes it, and it
+     is in no share link or handoff. */
+  var AWARDS_KEY = 'gvb-certificate-maker:awards';
+  var aw = {};
+  ['recordBtn', 'recordMsg', 'recordUndo', 'awardsRoster', 'awardsNoneOnly', 'awardsEmpty', 'awardsTable', 'awardsBody',
+   'awardsMissingWrap', 'awardsMissingNote', 'awardsMissing', 'awardsMissingFill', 'awardsCsvBtn', 'awardsMsg', 'awardsUndo'
+  ].forEach(function (id) { aw[id] = document.getElementById(id); });
+
+  function loadAwards() {
+    try { return CamAwards.normalize(JSON.parse(localStorage.getItem(AWARDS_KEY) || '[]')); } catch (e) { return []; }
+  }
+  function saveAwards(log) {
+    try { localStorage.setItem(AWARDS_KEY, JSON.stringify(CamAwards.normalize(log))); return true; } catch (e) { return false; }
+  }
+
+  /* What "Record these awards" would file: the batch box's lines in batch mode
+     (each line's own title and reason over the shared ones), the one name in
+     single mode. */
+  function entriesToRecord() {
+    var title = effectiveTitle();
+    if (settings.mode === 'batch') {
+      return batchEntriesList().filter(function (e) { return e.name; }).map(function (e) {
+        return { name: e.name, title: e.title || title, reason: e.reason || settings.reason };
+      });
+    }
+    var n = (settings.studentName || '').trim();
+    return n ? [{ name: n, title: title, reason: settings.reason }] : [];
+  }
+  /* The certificate's own date is the award's date (it is what printed); today
+     when the date box is empty. */
+  function recordDate() {
+    return /^\d{4}-\d{2}-\d{2}$/.test(settings.certDate || '') ? settings.certDate : todayLocalISO();
+  }
+  function syncRecordBtn() {
+    if (!aw || !aw.recordBtn || !settings) return;
+    aw.recordBtn.disabled = entriesToRecord().length === 0;
+  }
+
+  function showNote(msgEl, undoEl, text, undo) {
+    msgEl.textContent = text;
+    undoEl.hidden = !undo;
+    undoEl.onclick = undo ? function () { undo(); undoEl.hidden = true; } : null;
+  }
+
+  aw.recordBtn.addEventListener('click', function () {
+    var entries = entriesToRecord();
+    if (!entries.length) return;
+    var before = loadAwards();
+    var r = CamAwards.add(before, entries, recordDate());
+    if (!r.added.length) {
+      showNote(aw.recordMsg, aw.recordUndo, r.skipped === 1 ? 'Already recorded for that date.' : 'All ' + r.skipped + ' are already recorded for that date.', null);
+      return;
+    }
+    if (!saveAwards(r.log)) { showNote(aw.recordMsg, aw.recordUndo, 'Could not save: this browser’s storage is full or blocked.', null); return; }
+    var added = r.added;
+    showNote(aw.recordMsg, aw.recordUndo,
+      'Recorded ' + added.length + (added.length === 1 ? ' award' : ' awards') + (r.skipped ? ' (' + r.skipped + ' already recorded, skipped).' : '.'),
+      function () {
+        saveAwards(CamAwards.remove(loadAwards(), added));
+        aw.recordMsg.textContent = 'Undone: nothing was recorded.';
+        renderAwards();
+      });
+    renderAwards();
+  });
+
+  function prettyDate(iso) {
+    var d = new Date(iso + 'T00:00:00');
+    return isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+
+  var awardsRosterPicker = Roster.mountRosterPicker(aw.awardsRoster, {
+    placeholder: 'Check against a saved roster…',
+    emptyLabel: 'No saved rosters found',
+    onChange: function () { renderAwards(); }
+  });
+  aw.awardsRoster.addEventListener('change', function () { renderAwards(); });
+  aw.awardsNoneOnly.addEventListener('change', function () { renderAwards(); });
+
+  function renderAwards() {
+    var log = loadAwards();
+    var rows = CamAwards.byStudent(log);
+    var noneOnly = aw.awardsNoneOnly.checked;
+    aw.awardsEmpty.hidden = noneOnly || rows.length > 0;
+    aw.awardsTable.hidden = noneOnly || rows.length === 0;
+    aw.awardsMissingWrap.hidden = !noneOnly;
+    aw.awardsCsvBtn.disabled = log.length === 0;
+
+    aw.awardsBody.textContent = '';
+    rows.forEach(function (r) {
+      var tr = document.createElement('tr');
+      var name = document.createElement('td'); name.textContent = r.name;
+      var count = document.createElement('td'); count.className = 'num'; count.textContent = String(r.count);
+      var latest = document.createElement('td');
+      latest.textContent = r.latest.title || 'Award';
+      var when = document.createElement('span'); when.className = 'when'; when.textContent = prettyDate(r.latest.iso);
+      latest.appendChild(when);
+      var act = document.createElement('td');
+      var btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'secondary small'; btn.textContent = 'Remove latest';
+      btn.setAttribute('aria-label', 'Remove ' + r.name + '’s latest award, ' + (r.latest.title || 'Award') + ', ' + prettyDate(r.latest.iso));
+      var gone = r.latest;
+      btn.addEventListener('click', function () {
+        var before = loadAwards();
+        saveAwards(CamAwards.remove(before, gone.id));
+        showNote(aw.awardsMsg, aw.awardsUndo, 'Removed ' + gone.name + '’s ' + (gone.title || 'award') + ' (' + prettyDate(gone.iso) + ').', function () {
+          saveAwards(CamAwards.normalize(loadAwards().concat([gone])));
+          aw.awardsMsg.textContent = 'Put back.';
+          renderAwards();
+        });
+        renderAwards();
+      });
+      act.appendChild(btn);
+      tr.appendChild(name); tr.appendChild(count); tr.appendChild(latest); tr.appendChild(act);
+      aw.awardsBody.appendChild(tr);
+    });
+
+    if (noneOnly) {
+      aw.awardsMissing.textContent = '';
+      var picked = awardsRosterPicker ? awardsRosterPicker.getSelected() : null;
+      var missing = picked ? CamAwards.withoutAward(log, awardsRosterPicker.getNames()) : [];
+      missing.forEach(function (n) {
+        var li = document.createElement('li'); li.textContent = n; aw.awardsMissing.appendChild(li);
+      });
+      aw.awardsMissingNote.textContent = !picked ? 'Choose a saved roster above to see who on it has no award yet.'
+        : missing.length ? (missing.length === 1 ? '1 student on ' + picked + ' has no award yet:' : missing.length + ' students on ' + picked + ' have no award yet:')
+        : 'Everyone on ' + picked + ' has at least one award.';
+      aw.awardsMissingFill.hidden = missing.length === 0;
+    }
+  }
+
+  /* Fills the batch box, asking first when it already holds names. Switches
+     to batch mode, which is where the box is. */
+  function fillBatchBox(text) {
+    if (els.batchNames.value.trim() && !window.confirm('Replace the names already in the batch box?')) return false;
+    if (settings.mode !== 'batch') document.querySelector('.mode-tab[data-mode="batch"]').click();
+    els.batchNames.value = text;
+    settings.batchNames = text;
+    renderAll();
+    return true;
+  }
+  aw.awardsMissingFill.addEventListener('click', function () {
+    var names = Array.prototype.map.call(aw.awardsMissing.querySelectorAll('li'), function (li) { return li.textContent; });
+    if (names.length && fillBatchBox(CamAwards.batchLines(names.map(function (n) { return { name: n }; }), ''))) {
+      showNote(aw.awardsMsg, aw.awardsUndo, 'Put ' + names.length + (names.length === 1 ? ' name' : ' names') + ' in the batch box.', null);
+    }
+  });
+
+  aw.awardsCsvBtn.addEventListener('click', function () {
+    var log = loadAwards().slice().sort(function (a, b) {
+      return a.name.localeCompare(b.name) || (a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : 0);
+    });
+    if (!log.length) return;
+    var rows = [['Student', 'Award', 'Reason', 'Date']].concat(log.map(function (e) { return [e.name, e.title, e.reason, e.iso]; }));
+    ExportKit.download(ExportKit.toCsv(rows), 'awards-this-year-' + todayLocalISO() + '.csv', 'text/csv;charset=utf-8');
+  });
+
+  /* Another tab may record awards or save a roster. */
+  window.addEventListener('storage', function (ev) {
+    if (ev.key === AWARDS_KEY || ev.key === null) renderAwards();
+    if (ev.key === 'np_rosters' && awardsRosterPicker) { awardsRosterPicker.refresh(); renderAwards(); }
+  });
+
+  /* ---------- Fill from a threshold (G22, step 4) ----------
+     Reads 008's and 033's keys and never writes them (both are in this tool's
+     registry `reads`). 008's points are summed by its own BPTerm.summarize
+     (term.js); 033's minutes by CamAwards.readingTotals. */
+  var th = {};
+  ['thSource', 'thSection', 'thFrom', 'thTo', 'thMin', 'thReason', 'thFill', 'thMsg'].forEach(function (id) { th[id] = document.getElementById(id); });
+  var thReasonTyped = false;
+
+  function readJson(key) {
+    try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; }
+  }
+  function pointsSets() {
+    var store = readJson('behavior-points-tracker-sections');
+    return store && store.sets && typeof store.sets === 'object' ? store.sets : {};
+  }
+  function readingSections() { return readJson('sslt_sections_v1') || {}; }
+  function thSourceData() { return th.thSource.value === 'reading' ? readingSections() : pointsSets(); }
+  function thMin() { var n = Number(th.thMin.value); return th.thMin.value.trim() !== '' && isFinite(n) ? n : NaN; }
+  function thDefaultReason() {
+    var m = thMin(), shown = isFinite(m) ? String(m) : 'N';
+    if (th.thSource.value === 'reading') return 'for reading at least ' + shown + (m === 1 ? ' minute' : ' minutes');
+    return 'for earning at least ' + shown + (m === 1 ? ' behavior point' : ' behavior points');
+  }
+  function thRefresh() {
+    var data = thSourceData();
+    var names = Object.keys(data).sort(function (a, b) { return a.localeCompare(b); });
+    var keep = th.thSection.value;
+    th.thSection.textContent = '';
+    names.forEach(function (n) { var o = document.createElement('option'); o.value = n; o.textContent = n; th.thSection.appendChild(o); });
+    if (names.indexOf(keep) !== -1) th.thSection.value = keep;
+    th.thSection.disabled = !names.length;
+    th.thFill.disabled = !names.length;
+    th.thMsg.textContent = names.length ? '' : th.thSource.value === 'reading'
+      ? 'No Silent Reading Log Tracker data in this browser yet.'
+      : 'No Behavior & Points Tracker data in this browser yet.';
+    if (!thReasonTyped) th.thReason.value = thDefaultReason();
+  }
+  th.thSource.addEventListener('change', thRefresh);
+  th.thMin.addEventListener('input', function () { if (!thReasonTyped) th.thReason.value = thDefaultReason(); });
+  th.thReason.addEventListener('input', function () { thReasonTyped = th.thReason.value.trim() !== ''; });
+
+  th.thFill.addEventListener('click', function () {
+    var min = thMin(), sec = th.thSection.value;
+    if (!sec) return;
+    if (!isFinite(min)) { th.thMsg.textContent = 'Type a number in \u201cAt least\u201d.'; return; }
+    var from = th.thFrom.value, to = th.thTo.value;
+    if (from && to && from > to) { th.thMsg.textContent = '\u201cFrom\u201d is after \u201cTo\u201d.'; return; }
+    var totals = th.thSource.value === 'reading'
+      ? CamAwards.readingTotals(readingSections()[sec], from, to)
+      : CamAwards.pointsTotals(BPTerm.summarize(pointsSets(), { from: from, to: to, sections: [sec] }));
+    var over = CamAwards.atLeast(totals, min);
+    if (!over.length) {
+      th.thMsg.textContent = 'No student in ' + sec + ' has ' + min + (th.thSource.value === 'reading' ? ' minutes' : ' points') + ' or more' +
+        (from || to ? ' between those dates.' : '.');
+      return;
+    }
+    if (!fillBatchBox(CamAwards.batchLines(over, th.thReason.value))) { th.thMsg.textContent = 'Left the batch box as it was.'; return; }
+    th.thMsg.textContent = 'Filled the batch box with ' + over.length + (over.length === 1 ? ' student' : ' students') + ' from ' + sec + '.';
+  });
+  window.addEventListener('storage', function (ev) {
+    if (ev.key === 'behavior-points-tracker-sections' || ev.key === 'sslt_sections_v1' || ev.key === null) thRefresh();
+  });
+  thRefresh();
+
   /* ---------- boot ---------- */
   CertificateStore.migrateLegacyIfNeeded();
   var current = CertificateStore.getCurrentName();
@@ -1298,6 +1614,7 @@
     if (existing.length) loadPresetByName(existing[0]);
     else newPreset('My Certificate');
   }
+  renderAwards();
 
   /* Path 4 P4: move any data: URL image in ANY saved preset (the open one and
      every other, and one promoted from the legacy key) into the media store,

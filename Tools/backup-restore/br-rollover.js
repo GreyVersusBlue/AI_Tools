@@ -878,6 +878,7 @@
     { key: 'subPlanBuilder.subSaid.v1', tool: '044', kind: 'delete', what: 'the notes about what each sub said' },
     { key: 'pcl_entries_v1', tool: '068', kind: 'delete' },
     { key: 'pcl_idnames_v1', tool: '068', kind: 'delete' },
+    { key: 'gvb-certificate-maker:awards', tool: '042', kind: 'delete', what: 'the year’s award log' },
     { key: 'pcl_roster_v1', tool: '068', kind: 'delete' },
     { prefix: 'gvb-rubric-builder:scores:', tool: '003', kind: 'delete' },
     { key: 'gvb-exit-ticket:tally', tool: '023', kind: 'delete' },

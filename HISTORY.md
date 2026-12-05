@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-146 G29 (selector line code): new tool 108, Weekly Newsletter Builder (improvement list row 53, 2026-12-04, `CACHE_VERSION` v671, no decision numbers)
+## AI-146 G29 (selector line code): new tool 108, Weekly Newsletter Builder (improvement list row 53, 2026-12-04, `CACHE_VERSION` v672, no decision numbers; built as v671, moved above AI-144's v671 at the merge)
 
 **What shipped.** `Tools/108-weekly-newsletter.html` with its pure half `Tools/weekly-newsletter-builder/wnb-core.js`. A letter home in named sections (This week, Coming up, Reminders, Homework, Shout-outs, Contact), each with a Print switch, an editable heading, its words (1,200 characters) and Up/Down; up to eight, and added ones can be removed. The right-hand pane is the printed page: one builder fills it and `#printArea` at the printed width (Letter, half-inch margins) and the same type size, so the preview is the print (the smoke suite holds the two elements equal). When the letter runs long its type steps down (94%, 88%, 82%); if it still runs past one page the page says so, marks where page two starts, and prints on two: nothing is clipped. "Fill Coming up from my calendar" (7, 14 or 21 days from the issue's Monday) reads 032's calendar through `SchoolDay` (read only) and writes one line per named day, closed day, half day or other tagged school day, in `describe()`'s words, with the A/B letter when the cycle is on; a weekend or summer day only when named. With no calendar it says so and changes nothing. Copy as text (headings in capitals, bullets as "- "), Preview pages (the kit's), Print. Saved weeks (the newest 30), "Start next week" (keeps the title, class, From line, sections and their switches, and the Contact words; the template is saved), a "Week of" date to move an issue, and Delete.
 
@@ -22,6 +22,37 @@ to add a to-do to this file, it belongs there instead.
 **Found in the screenshots, not by the first suite.** The pane's letter title was drawn at 1rem: `base.css`'s `.card h2` reached it, because the pane is a card, while `#printArea` is not; and the pane scaled the sheet to the card's width without its padding, so the sheet ran past the card's edge. Both fixed, and the suite now compares the pane's and the sheet's computed type sizes and margins and checks that the scaled sheet sits inside its card: comparing the two elements' markup alone could not see either.
 
 **Not verified.** Nothing was printed on paper; the copied text was not pasted into a real mail client (the clipboard is stubbed); fonts other than this machine's and DejaVu.
+
+---
+
+## AI-144 G22 (selector line code): 042 award log for the year and "Fill from a threshold" (improvement list row 51, 2026-12-04, `CACHE_VERSION` v671, no decision numbers; built as v669, moved above AI-142's v669 and AI-140's v670 at the merge)
+
+**What shipped.** Both increments of the spec. `Tools/certificate-award-maker/cam-awards.js` (`CamAwards`, pure, a classic script with a
+`module.exports` tail): `normalize`, `add`, `remove`, `byStudent`, `withoutAward`, and for the fill `atLeast`, `pointsTotals`,
+`readingTotals`, `batchLines`. 042 has a "Record these awards" button under Print (off until there is a name), which files the batch's
+lines (each line's own title and reason over the shared ones) in `gvb-certificate-maker:awards` = `[{ id, name, title, reason, iso }]`,
+at most 600 lines, reasons to 200 characters; a line whose name, title and date are already there is skipped, so recording twice adds
+once, and the note offers one Undo. Below the editor, an "Awards this year" card (Student, Awards, Latest, and Remove, which takes the
+student's latest award, with an Undo), "Who has no award yet" against a saved roster with "Put these names in the batch box", and
+Export CSV through `ExportKit.toCsv`/`download` (one row per award). A "Fill from a threshold" card reads 008's
+`behavior-points-tracker-sections` through its own `BPTerm.summarize` (term.js, now loaded by 042) or 033's `sslt_sections_v1`
+(minutes summed in the date range), keeps the students at or over the minimum, and writes `Name, <reason>` lines into the batch box,
+with an editable reason that follows the source and minimum until the teacher types one; a non-empty box is replaced only after a
+confirm. Neither card prints: `print-area.css` puts only `#printArea` on paper.
+
+**Registry and rollover.** The new key is `student: true` on 042's row and has a `delete` rule in `br-rollover.js` ("the year's award
+log"); `registry-shape.test.mjs` lists it as a key added since the migration. 042's `reads` gained the 008 and 033 keys; it writes
+neither (the smoke suite compares both keys before and after).
+
+**Two calls made here.** (1) The award's date is the certificate's date box (what printed), today only when the box is empty; the spec
+said today, but a teacher printing Friday's awards on Thursday would otherwise record the wrong day. (2) "Remove" on a per-student row
+takes that student's latest award, not every award, and has an Undo; the CSV lists every line for anything older.
+
+**Tests.** `npm run test:cam-awards-core` (pure, 47 checks and 9 mutants, including 20/25/31 points at a minimum of 25 giving exactly
+two lines through the real `BPTerm`), `npm run test:cam-awards` (port 8856, 48 checks: record, repeat, Undo, the table across two
+dates, Remove, CSV, no-award-yet, both sources, the confirm, read-only, print, axe). `_csv-adopters.mjs` has a 042 row.
+
+**Not verified:** a teacher's real 008 or 033 data (fixtures only); a screen reader on the new cards; the CSV opened in a spreadsheet.
 
 ---
 

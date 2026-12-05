@@ -12235,14 +12235,13 @@ work, and don't promote one without Devon saying so.
 
 #### Major Features
 
-- **Skipped — deferred.** **Award tracking across the year.** Who has received what, so the same three
-  students don't get everything and so "perfect attendance, Q1–Q4" is
-  computable rather than remembered. Pairs naturally with
-  `008-behavior-points-tracker.html` and `033-ssr-log-tracker.html`, both of which
-  already know who has earned something (P7).
-- **Skipped — deferred.** **Data-driven batch generation.** Pull from another tool: everyone above a
-  reading-goal threshold, everyone with a positive behavior trend, everyone
-  who finished the novel study — and generate that certificate set in one pass.
+- **Shipped (v671, G22, `HISTORY.md` AI-144).** **Award tracking across the year.** "Record these awards"
+  files each certificate in `gvb-certificate-maker:awards` (student data, deleted at the rollover) and the
+  "Awards this year" card counts them per student, with "Who has no award yet" against a saved roster and a
+  CSV. Left: "perfect attendance, Q1–Q4" as a computed award (there is no attendance source to read).
+- **Shipped in part (v671, G22).** **Data-driven batch generation.** "Fill from a threshold" fills the batch
+  box from 008's points or 033's minutes over a date range. Left: a positive behavior *trend*, and
+  "finished the novel study" (no tool records it yet).
 - **Partly done (v506).** **A real template system.** The five designs are data
   (`Tools/certificate-award-maker/cam-templates.js`: font key, ink, paper, title look and
   size, kicker colour, an optional suggested seal) and a teacher can make up to twelve of

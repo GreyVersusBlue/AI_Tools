@@ -44,6 +44,7 @@ const PAGES = [
   'Tools/008-behavior-points-tracker.html',
   'Tools/018-qr-scavenger-hunt-builder.html',
   'Tools/033-ssr-log-tracker.html',
+  'Tools/042-certificate-award-maker.html',
   'Tools/035-schedule-visualizer.html',
   'Tools/060-fitness-skill-assessment-tracker.html',
   'Tools/068-parent-contact-log.html',
