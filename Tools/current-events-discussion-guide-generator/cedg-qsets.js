@@ -2,7 +2,8 @@
    Events Discussion Guide Generator. A plain script that publishes one global,
    `CedgSets`, so the page can call it and a pure-Node suite can import it.
 
-   The six built-in guiding questions are one fixed set. A teacher who wants a
+   The six built-in guiding questions are one fixed set, and STARTERS are five
+   more, read-only. A teacher who wants a
    set skewed toward persuasive-writing follow-up, or toward historical
    context, saves the questions a guide is asking as a named set and swaps it
    in on the next guide. A set is only a list of question texts; it holds
@@ -58,7 +59,7 @@
       var name = cleanName(s.name), qs = cleanQuestions(s.questions);
       if (!name || !qs.length || names[name.toLowerCase()] || out.length >= MAX_SETS) return;
       names[name.toLowerCase()] = 1;
-      out.push({ id: typeof s.id === 'string' && s.id ? s.id : uid(), name: name, questions: qs, ts: typeof s.ts === 'number' ? s.ts : 0 });
+      out.push({ id: typeof s.id === 'string' && s.id && !isStarter(s.id) ? s.id : uid(), name: name, questions: qs, ts: typeof s.ts === 'number' ? s.ts : 0 });
     });
     return out;
   }
@@ -91,6 +92,58 @@
     return { sets: next, status: 'replaced', dropped: dropped };
   }
 
+  /* Five read-only starter sets (H11), listed in the set menu after the six
+     built-in questions. They are not in the stored bank, cannot be deleted,
+     and "Use this set" copies their questions into a guide like any other
+     set. Topic-neutral, so each one fits any article; 7th-grade wording. */
+  var STARTERS = [
+    { id: 'starter:point-of-view', name: 'Point of view and bias', questions: [
+      'Whose voice do we hear most in this article? Whose do we not hear?',
+      'Pick one adjective the writer uses. What feeling does it give you?',
+      'What would a person on the other side of this issue say is missing?',
+      'Is the headline fair to what the article says? Why or why not?',
+      'What does the writer want you to do or believe by the end?',
+      'Where could you check one claim in this article?'
+    ] },
+    { id: 'starter:cause-effect', name: 'Cause and effect', questions: [
+      'What happened in this article, and what led up to it?',
+      'Who or what caused this to happen? What clues in the article tell you?',
+      'Who is affected by this event, and how?',
+      'What is one result we might see in the next few weeks?',
+      'What is one result we might still see years from now?',
+      'What could have gone differently? How would that have changed what happened?'
+    ] },
+    { id: 'starter:civics', name: 'Government and civic action', questions: [
+      'Which level of government is involved here: local, state, or federal? How can you tell?',
+      'Who has the power to make the decision in this story?',
+      'Is there a law or rule in this story? What does it say?',
+      'Who does this law or rule apply to? Is anyone left out?',
+      'How could an ordinary citizen take part or make their voice heard on this issue?',
+      'What would have to happen for this law or rule to change?'
+    ] },
+    { id: 'starter:economics', name: 'Economics in the news', questions: [
+      'What is scarce in this story? What is there not enough of for everyone who wants it?',
+      'Who pays the costs here, and who gains the benefits?',
+      'What trade-off is someone making? What do they give up to get something else?',
+      'How could this change prices or jobs for people?',
+      'What incentive is pushing people to act the way they do in this story?',
+      'Who gets to make the final decision about how the money or resources are used?'
+    ] },
+    { id: 'starter:geography', name: 'Geography and place', questions: [
+      'Where does this story take place? Why do you think it happens there and not somewhere else?',
+      'How do land, water, weather, or distance matter in this story?',
+      'How do people, goods, or ideas move from place to place in this story?',
+      'How are the people in this place connected to people in other places?',
+      'If you drew a map for this article, what would you put on it?',
+      'How has this place changed over time, and what caused those changes?'
+    ] }
+  ];
+  STARTERS.forEach(function (s) { Object.freeze(s.questions); Object.freeze(s); });
+  Object.freeze(STARTERS);
+
+  function isStarter(id) { return typeof id === 'string' && id.indexOf('starter:') === 0; }
+  function findStarter(id) { for (var i = 0; i < STARTERS.length; i++) if (STARTERS[i].id === id) return STARTERS[i]; return null; }
+
   function remove(sets, id) { return sets.filter(function (s) { return s.id !== id; }); }
   function find(sets, id) { for (var i = 0; i < sets.length; i++) if (sets[i].id === id) return sets[i]; return null; }
 
@@ -106,6 +159,7 @@
   global.CedgSets = {
     KEY: KEY, MAX_SETS: MAX_SETS, MAX_QUESTIONS: MAX_QUESTIONS, NAME_MAX: NAME_MAX, QUESTION_MAX: QUESTION_MAX,
     plain: plain, cleanName: cleanName, cleanQuestions: cleanQuestions,
-    load: load, dump: dump, save: save, remove: remove, find: find, merge: merge, indexOfName: indexOfName
+    load: load, dump: dump, save: save, remove: remove, find: find, merge: merge, indexOfName: indexOfName,
+    STARTERS: STARTERS, isStarter: isStarter, findStarter: findStarter
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

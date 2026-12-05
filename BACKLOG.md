@@ -13104,8 +13104,18 @@ from the same content, with no retyping."
   the bank is the new device-wide key `cedg_qsets_v1` (registry row, not student data), in no
   guide, link or guide file. It is its own bank rather than `QuestionBank`: a discussion question
   has no answer, unit or standard. Not done: sharing a set by link or file, the comparison
-  questions as a bank, and any content (no starter sets were written; they are Devon's to write).
+  questions as a bank, and any content (no starter sets were written then; H11 below added five).
   `test:question-sets` (port 8645).
+- ~~Projected questions, starter sets, fact-or-opinion sort~~ — **done 2026-12-05 (v697, AI-169,
+  improvement list H11)**. Five read-only starter sets (`CedgSets.STARTERS`, listed "(starter)"
+  after the six, no Delete); **Project the questions** puts the guide's questions on a `Stage`
+  one per screen (arrows, Space, Escape); the **Fact or opinion sort** card lists the article's
+  sentences with `cedg-claims.js` hints ("checkable", "opinion words", each labelled "suggestion,
+  you decide"), the teacher ticks up to 10 and tags each, projects them with three buttons and a
+  reveal, and can add them to the claim rows. The ticks are an optional `sortPicks` field on the
+  guide. Print output unchanged for a guide that does not use it. `test:cedg-claims` (pure,
+  mutants), `test:question-sets`. Not done: the sort is not in `Print all three levels` as its
+  own page, and no real projector has been tried.
 
 #### Moonshot / North Star
 
