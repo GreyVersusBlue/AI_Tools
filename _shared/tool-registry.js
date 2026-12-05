@@ -1999,6 +1999,17 @@
       share: { param: 'sim' },
     },
     {
+      slug: 'wave-explorer',
+      title: 'Wave Explorer',
+      file: 'Tools/114-wave-explorer.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The amplitude,
+         frequency, wavelength, wave type, the same-medium lock and the marked
+         dot travel in a ?sim= link or a file; the tone never does. */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
       slug: 'primary-secondary-sort',
       title: 'Primary vs Secondary Source Sort',
       file: 'Tools/094-primary-secondary-sort.html',

@@ -269,6 +269,8 @@
     "test:cycle-stepper-smoke": "node Tools/cycle-stepper/test/smoke-cycle-stepper.mjs",
     "test:moon-phases": "node Tools/moon-phases/test/mp-model.test.mjs",
     "test:moon-phases-smoke": "node Tools/moon-phases/test/smoke-moon-phases.mjs",
+    "test:wave-explorer": "node Tools/wave-explorer/test/we-model.test.mjs",
+    "test:wave-explorer-smoke": "node Tools/wave-explorer/test/smoke-wave-explorer.mjs",
     "test:punnett": "node Tools/punnett/test/pn-model.test.mjs",
     "test:punnett-smoke": "node Tools/punnett/test/smoke-punnett.mjs",
     "test:cell-explorer": "node Tools/cell-explorer/test/ce-data.test.mjs",

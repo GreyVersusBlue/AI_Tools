@@ -636,6 +636,8 @@
     "Tools/cycle-stepper/test/smoke-cycle-stepper.mjs",
     "Tools/moon-phases/test/mp-model.test.mjs",
     "Tools/moon-phases/test/smoke-moon-phases.mjs",
+    "Tools/wave-explorer/test/we-model.test.mjs",
+    "Tools/wave-explorer/test/smoke-wave-explorer.mjs",
     "Tools/primary-secondary-sort/test/pss-bank.test.mjs",
     "Tools/primary-secondary-sort/test/smoke-sort.mjs",
     "Tools/pythagorean-explorer/test/pt-core.test.mjs",
