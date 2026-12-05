@@ -10728,8 +10728,12 @@ because the gym wifi does not work.
   group card holds its students, roles, station and checkout row at the same number while Shuffle
   regroups everyone else; a *Keep role* box on a student holds that role in whatever group they land
   in. Stored as optional `locked` / `keep` fields on `lastGroups`; a lock whose student is no longer
-  eligible is dropped and said. Not done: keeping a group's *members* but redealing its roles, and
-  locks in 002's pair memory (002 has its own locked groups).
+  eligible is dropped and said. Keeping a group's *members* but redealing its roles was done in
+  S27 (v693, below). Not done: locks in 002's pair memory (002 has its own locked groups).
+- **Done (v693, S27) —** **Role presets** (Chemistry, Biology (microscope), Physics, Earth science,
+  Engineering design; `Tools/lab-group-role-randomizer/lgrr-presets.js`) and **Today's lab** on the
+  stage: bigger cards, a "Cleared for lab: N of M" count while the safety gate is on, Right/Left pages
+  when the groups do not fit, and Names only.
 - **Group size that matches the equipment.** "I have 7 microscopes" is the
   real constraint, not "make groups of 4".
 - **Names on the tent in a size readable from the front of the room.**
@@ -10741,10 +10745,10 @@ because the gym wifi does not work.
   formation, and two of them implement role rotation with recency memory. The
   logic should be shared. *(Necessarily touches other tools; left for a
   dedicated cross-tool round.)*
-- **Multi-day lab projects.** A lab that runs three days needs the same groups
-  with rotating roles across sessions — which is exactly what
-  `027-novel-study-circles-manager.html` does for reading circles, in a different
-  tool.
+- **Done (v693, S27) — Multi-day lab projects.** "Keep these groups, rotate roles (next day)" and a
+  per-group "Keep members, new roles" (`Tools/lab-group-role-randomizer/lgrr-rotate.js`), an optional
+  `day` on the saved roster, and a previewed, printable rotation schedule of up to six days that is the
+  same draw the button then gives.
 - **Lab report handoff** (P7). The groups and roles should flow into a lab
   report template (already on this backlog) with the group's names
   pre-filled.
@@ -14195,7 +14199,7 @@ worth of novel studies stays organized instead of overwriting itself.
   students mark their own milestones complete from their own device,
   instead of a teacher manually checking every box for every student.
 - *(Shipped: the .ics export of milestone due dates, the judging rubric and score tally, and the
-  display board checklist, S28, v692 — see `HISTORY.md`.)*
+  display board checklist, S28, v694 — see `HISTORY.md`.)*
 
 #### Moonshot / North Star
 
