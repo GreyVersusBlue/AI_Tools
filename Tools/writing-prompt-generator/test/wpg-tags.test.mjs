@@ -59,7 +59,28 @@ for (const b of BANDS) for (const g of GENRES) {
   ok(Array.isArray(BANK.PROMPTS[b][g]), `${b}/${g} has an array`);
 }
 for (const b of BANDS) for (const g of OLD) eq(BANK.PROMPTS[b][g].length, 20, `${b}/${g} still has its twenty prompts`);
-for (const b of BANDS) for (const g of NEW) ok(BANK.PROMPTS[b][g].length >= 4, `${b}/${g} has at least four prompts (${BANK.PROMPTS[b][g].length})`);
+// E05 session 2: 18 middle school prompts per new genre (6 for each grade) and
+// 10 high school ones, so 72 + 40 = 112.
+for (const g of NEW) eq(BANK.PROMPTS.ms[g].length, 18, `ms/${g} has eighteen prompts`);
+for (const g of NEW) eq(BANK.PROMPTS.hs[g].length, 10, `hs/${g} has ten prompts`);
+for (const g of NEW) for (const n of [6, 7, 8]) {
+  eq(BANK.PROMPTS.ms[g].filter(text => (T.TAGS[text] && T.TAGS[text].grades || []).join() === String(n)).length, 6, `ms/${g} has six grade ${n} prompts`);
+}
+eq(NEW.reduce((sum, g) => sum + BANK.PROMPTS.ms[g].length, 0), 72, '72 new middle school prompts');
+eq(NEW.reduce((sum, g) => sum + BANK.PROMPTS.hs[g].length, 0), 40, '40 new high school prompts');
+// The content brief's mechanical rules: a full stop or question mark at the end,
+// plain ASCII, no title; reading prompts say "the text"; a poem is written; a
+// CER prompt names a claim, a count of evidence and the reasoning.
+const COUNT = /\b(one|two|three|a|each|every|single)\b.*\b(detail|details|evidence|examples?|pieces?|passages?|quotations?|sentences?|line|lines|words?|moments|places|parts?)\b/i;
+for (const b of BANDS) for (const g of NEW) for (const text of BANK.PROMPTS[b][g]) {
+  const short = `${b}/${g} "${text.slice(0, 40)}"`;
+  ok(/[.?]$/.test(text), `${short} ends with a full stop or question mark`);
+  ok(/^[\x20-\x7e]+$/.test(text), `${short} is plain ASCII`);
+  if (g !== 'poetry') ok(/\bthe text\b/.test(text), `${short} says "the text"`);
+  if (g !== 'poetry') ok(COUNT.test(text), `${short} says how much evidence`);
+  if (g === 'poetry') ok(/^(Write|Choose a poem)/.test(text) && /\b(poem|haiku|sonnet|cinquain|villanelle|ode|elegy|quatrains)\b/.test(text), `${short} asks for a poem`);
+  if (g === 'cer') ok(/\bclaim\b/.test(text) && /\b(evidence|quotations?|examples?)\b/.test(text) && /\b(explain|reasoning)\b/i.test(text), `${short} names claim, evidence and reasoning`);
+}
 ok(new Set(ITEMS.map(i => i.text)).size === ITEMS.length, 'no prompt text appears twice in the bank');
 
 /* ── 2. every tag names a prompt, and is well formed ──────────────────── */

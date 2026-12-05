@@ -33,6 +33,13 @@
 // the Tool cell is `name` with its HTML entities turned into characters unless `readmeName` says otherwise,
 // and the File cell is the decoded `href`. The table's order is the top-level `readmeOrder` list of slugs,
 // which must name every row exactly once. Only the lines between README_START and README_END are written.
+//
+// G03 (AI-183, part 1): the top-level `tasks` list is the home page's "I need to…" view: [{ id, title, blurb,
+// tools: [{ tool: slug, why }] }]. Each tool's name and href come from its row, never from the task, so a renamed
+// or moved tool cannot leave a stale link; a slug that is not a row, an empty task, a repeated id or slug, or
+// missing text is an error, and the build stops. It is written between TASKS_START and TASKS_END in index.html as
+// one <section id="tasks" hidden>, an <article> per task. `title`, `blurb` and `why` are plain text (escaped here).
+// Until part 2 adds the By subject / I need to… switch the section stays hidden and nothing on the page reads it.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -97,6 +104,35 @@ export function historyStamp(history) {
   return dates.sort().pop();
 }
 
+export const TASKS_START = '<!-- tasks:start (generated from Tools/board-check/index-rows.json; edit the data, then run npm run build:index) -->';
+export const TASKS_END = '<!-- tasks:end -->';
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const text = (v, where) => {
+  if (typeof v !== 'string' || !v.trim() || v.includes('\n')) throw new Error('build-index: ' + where + ' needs one line of text (got ' + JSON.stringify(v) + ')');
+  return esc(v);
+};
+export function renderTasks(data) {
+  const tasks = data.tasks;
+  if (!Array.isArray(tasks) || !tasks.length) throw new Error('build-index: "tasks" must be a non-empty list');
+  const bySlug = new Map(data.categories.flatMap(c => c.rows).map(r => [r.tool, r]));
+  const ids = new Set();
+  return '<section id="tasks" hidden aria-label="Tools by task">\n' + tasks.map(t => {
+    if (typeof t.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(t.id)) throw new Error('build-index: a task id must be a lowercase slug (got ' + JSON.stringify(t.id) + ')');
+    if (ids.has(t.id)) throw new Error('build-index: task id "' + t.id + '" is used twice');
+    ids.add(t.id);
+    if (!Array.isArray(t.tools) || !t.tools.length) throw new Error('build-index: task "' + t.id + '" has no tools');
+    const seen = new Set();
+    const items = t.tools.map(x => {
+      const r = bySlug.get(x.tool);
+      if (!r) throw new Error('build-index: task "' + t.id + '" names "' + x.tool + '", which is not a row in index-rows.json');
+      if (seen.has(x.tool)) throw new Error('build-index: task "' + t.id + '" names "' + x.tool + '" twice');
+      seen.add(x.tool);
+      return `<li><a href="${r.href}">${r.name}</a> <span>${text(x.why, 'task "' + t.id + '", tool "' + x.tool + '": why')}</span></li>\n`;
+    }).join('');
+    return `<article data-task="${t.id}"><h2>${text(t.title, 'task "' + t.id + '": title')}</h2>\n<p>${text(t.blurb, 'task "' + t.id + '": blurb')}</p>\n<ul>\n${items}</ul></article>\n`;
+  }).join('') + '</section>\n';
+}
+
 export function render(html, data, stamp) {
   const first = html.indexOf('    <details class="cat" data-cat="' + data.categories[0].key + '"');
   const endMark = '\n  </div>\n';
@@ -105,6 +141,9 @@ export function render(html, data, stamp) {
   const end = lastCat + '    </details>\n'.length;
   const total = data.categories.reduce((n, c) => n + c.rows.length, 0);
   let out = html.slice(0, first) + data.categories.map(renderCategory).join('\n') + html.slice(end);
+  const a = out.indexOf(TASKS_START), b = out.indexOf(TASKS_END);
+  if (a < 0 || b < a || out.indexOf(TASKS_START, a + 1) >= 0) throw new Error('build-index: index.html needs one ' + TASKS_START + ' … ' + TASKS_END + ' pair');
+  out = out.slice(0, a) + TASKS_START + '\n' + renderTasks(data) + out.slice(b);
   out = out.replace(/\d+ records( · local only)/, total + ' records$1').replace(/<dd>\d+ tools /, '<dd>' + total + ' tools ');
   if (stamp) {
     out = out.replace(/(<dd id="memo-date">)[^<]*/, '$1' + stamp).replace(/(<span id="rev">)[^<]*/, '$1' + stamp);
