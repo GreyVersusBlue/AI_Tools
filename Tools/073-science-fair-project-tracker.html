@@ -160,15 +160,19 @@
 
   /* printed sheets: #printArea is .pk-paper, so these are always ink on white */
   .jd-sheet h1, .bc-sheet h1, .jr-sheet h1 { font-size: 1.25rem; margin: 0 0 .2rem; }
-  .jd-sheet .jd-who { display: flex; gap: 2rem; margin: .3rem 0 .6rem; font-size: .9rem; }
+  /* a judge sheet is one landscape page with the site's own font or with a plain fallback (DejaVu): keep it compact */
+  .jd-sheet { line-height: 1.25; }
+  .jd-sheet h1 { font-size: 1.1rem; }
+  .jd-sheet .jd-who { display: flex; gap: 2rem; margin: .2rem 0 .45rem; font-size: .88rem; }
   .jd-sheet .jd-who span { flex: 1; border-bottom: 1px solid #000; padding-bottom: .1rem; }
-  table.jd-table { width: 100%; border-collapse: collapse; font-size: .74rem; }
-  table.jd-table th, table.jd-table td { border: 1px solid #000; padding: .25rem .3rem; vertical-align: top; text-align: left; }
+  table.jd-table { width: 100%; border-collapse: collapse; font-size: .68rem; }
+  table.jd-table th, table.jd-table td { border: 1px solid #000; padding: .2rem .3rem; vertical-align: top; text-align: left; }
   table.jd-table thead th { background: #eee; font-size: .72rem; }
   table.jd-table td.jd-box { width: 5.2rem; text-align: center; vertical-align: middle; font-size: .9rem; white-space: nowrap; }
   table.jd-table tr { break-inside: avoid; }
-  .jd-sheet .jd-comments { margin-top: .6rem; font-size: .82rem; }
-  .jd-sheet .jd-comments div { border-bottom: 1px solid #000; height: 1.5rem; }
+  .jd-sheet .jd-comments { margin-top: .4rem; font-size: .8rem; }
+  .jd-sheet .jd-comments p { margin: 0; }
+  .jd-sheet .jd-comments div { border-bottom: 1px solid #000; min-height: 1.4rem; }
   table.jr-table { width: 100%; border-collapse: collapse; font-size: .8rem; }
   table.jr-table th, table.jr-table td { border: 1px solid #000; padding: .25rem .35rem; text-align: center; }
   table.jr-table th:nth-child(2), table.jr-table td:nth-child(2) { text-align: left; }
@@ -1065,7 +1069,7 @@
     box.appendChild(t);
     var com = el('div', 'jd-comments');
     com.appendChild(el('p', null, 'Comments for the student:'));
-    for (var i = 0; i < 3; i++) com.appendChild(el('div'));
+    for (var i = 0; i < 2; i++) com.appendChild(el('div'));
     box.appendChild(com);
     return box;
   }
