@@ -10929,8 +10929,14 @@ well but doesn't have a math coach.
   them yet. A month of a prompt set prints as a Monday-to-Friday calendar since v629.
   Not done: help on the roster assignment sheet; a share link for a random draw's own
   choice.
-- **Tag prompts by purpose** (quick write, journal, on-demand assessment,
-  creative) as well as genre.
+- ~~Tag prompts by purpose~~ — **done 2026-12-05** (E05 session 1, AI-176, v705,
+  `wpg-tags.js`): Grade (6/7/8) and Purpose menus, and four new genres (Response to
+  Reading, Literary Analysis, Poetry, CER). **Left (E05 session 2):** the four new
+  genres hold 4 placeholder prompts per band; write 18 ms (6 each for grades 6, 7,
+  8) and 10 hs per genre (112, replacing or keeping the 32), each tagged in
+  `wpg-tags.js`, second-model checked, then update the "200 prompts" text in the
+  page's three meta descriptions, the footer and `index-rows.json` (watch 025's
+  200,000 B HEAVY line in `check:precache`). The 88 scaffold lines are written.
 - **Import a prompt list** from a paste (P13) instead of one at a time.
 
 #### Major Features
@@ -13801,7 +13807,7 @@ mean updating two different tools.
 
 *`Tools/066-math-find-the-mistake-generator.html`.*
 
-- **M07 is done (improvement list row 80; AI-175 v700 and AI-178 v703).** The built-ins live in
+- **M07 is done (improvement list row 80; AI-175 v700 and AI-178 v706).** The built-ins live in
   `Tools/math-find-the-mistake-generator/mftm-bank.js`: 67, b0-b66, 60 middle, every one with a `misconception`, every
   category with at least 3. `test/bank.test.mjs` pins the full bank (`COMPLETE = true`). A new built-in goes on the end
   as `b67`, never in the middle (ids are stored in `mftm_disabled_builtins_v1`).
@@ -14258,7 +14264,10 @@ turns a teacher-maintained spreadsheet into a shared, live status board.
 
 - **Multiple named saved label sets** (e.g. "Chem Storage Room," "Bio Lab
   Stations"), matching the multi-save convention used by most builder
-  tools in this round — right now one flat queue per browser.
+  tools in this round — right now one flat queue per browser. *Partly done
+  (AI-177, S25, v703):* three built-in ready-made sets (Chemical storage, Bio
+  bench, Physics cart) load into the queue; saving a teacher's own named sets
+  is still open.
 - **Direct integration with Lab Safety Contract Tracker**, which the
   backlog explicitly names as a pairing — e.g. a shared hazard/equipment
   vocabulary, or a link from one tool to the other, rather than two
@@ -14267,7 +14276,13 @@ turns a teacher-maintained spreadsheet into a shared, live status board.
   originals in this toolkit's house style, not the standardized GHS
   (Globally Harmonized System) hazard pictograms used on real chemical
   labeling. A school with formal chemical safety compliance requirements
-  might need labels that match the actual standard exactly.
+  might need labels that match the actual standard exactly. *Partly done
+  (AI-177, S25, v703):* the nine GHS pictograms (GHS01-GHS09, red-bordered
+  diamonds) and eyewash, extinguisher and first-aid signs are in
+  `_shared/safety-symbols.js`, original drawings from the published
+  descriptions, offered for classroom labelling only (no compliance claim);
+  074 also has Hazard cards and a printed GHS legend. Not done: a check of the
+  drawings against the official artwork by someone who uses it.
 - **A QR code per label** linking to an SDS (Safety Data Sheet) reference
   or a longer safety procedure, reusing this toolkit's QR Code Generator
   pattern — turns a static hazard label into a quick-reference gateway.

@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Map Scale &amp; Distance Generator</title>
+<meta name="description" content="A map of the United States, Europe or Africa with a scale bar, a compass and six lettered cities, and questions about distance and direction to answer with a ruler, with an answer key. Print it, or project one question at a time.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/117-map-scale-distance.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/117-map-scale-distance.html">
+<meta property="og:title" content="Map Scale &amp; Distance Generator — AsPerMyLessonPlan.com">
+<meta property="og:description" content="A map of the United States, Europe or Africa with a scale bar, a compass and six lettered cities, and questions about distance and direction to answer with a ruler, with an answer key. Print it, or project one question at a time.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Map Scale &amp; Distance Generator — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="A map of the United States, Europe or Africa with a scale bar, a compass and six lettered cities, and questions about distance and direction to answer with a ruler, with an answer key. Print it, or project one question at a time.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M4 24h24M4 21v6M10 22v4M16 21v6M22 22v4M28 21v6' stroke='%231f3a5f' stroke-width='2'/%3E%3Ccircle cx='9' cy='9' r='2.5' fill='%231f3a5f'/%3E%3Ccircle cx='23' cy='13' r='2.5' fill='%231f3a5f'/%3E%3Cpath d='M9 9l14 4' stroke='%231f3a5f' stroke-width='1.5' stroke-dasharray='2 2'/%3E%3C/svg%3E">
+<!-- 117 Map Scale & Distance Generator (improvement list H17, AI-174, 2026-12-05). The page
+     structure of 083 (named worksheets, a print area, a projector view through _shared/stage.js)
+     and the map drawing of 062 / 115: this page plus Tools/map-scale-distance/ with msd-logic.js
+     (pure: the cities, the frame, the scale bar through 046's bmg-latlong.js, the 10% check
+     against the globe, the questions and the key) and msd-map.js (046's data files and presets,
+     traced by _shared/geo-project.js into SVG paths).
+
+     Prints go through the print kit into #printArea (a direct child of <body>, print-area.css on
+     paper, `pk-paper` for a white sheet in either theme), portrait Letter, 0.5in: the worksheet
+     (the map, the bar, the compass and the questions, one page) and the key (one page), each
+     with a Preview button. Ctrl+P presses no button, so the worksheet is built on beforeprint
+     unless a button has just built a sheet.
+
+     Stored: msd_docs_v1 (the names of the saved worksheets and which is open) and msd_doc:<name>
+     (one worksheet: map, unit, count, seed, question styles, the names switch), through Store.
+     Nothing about a student; no share link. Everything on screen is built with textContent and
+     createElementNS. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/stage.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 20px 20px 80px; line-height: 1.45;
+  }
+  .wrap { max-width: 1150px; margin: 0 auto; }
+  .app-header h1 { font-size: 1.6rem; margin: 0 0 .2rem; }
+  .app-header .sub { color: var(--muted); font-size: .9rem; margin: 0; max-width: 48em; }
+  label { font-weight: 600; font-size: .85rem; }
+  .field label { display: block; margin-bottom: .25rem; }
+  .hint { color: var(--muted); font-size: .82rem; margin: .2rem 0 .7rem; }
+  select, input[type="text"], input[type="number"] {
+    font: inherit; font-size: .9rem; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line-strong); border-radius: 6px; padding: .4rem .5rem;
+  }
+  input[type="text"] { width: 100%; }
+  input[type="number"] { width: 5rem; }
+  button {
+    font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer;
+    border-radius: 6px; padding: .5rem .9rem; border: 1px solid var(--accent); min-height: 2.5rem;
+  }
+  button.primary { background: var(--accent); color: var(--accent-ink); }
+  button.primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--accent); }
+  button.secondary:hover { background: var(--card-2); }
+  button.danger { background: var(--card); color: var(--err); border-color: var(--err); }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+  .toprow { display: flex; flex-wrap: wrap; gap: .8rem; align-items: flex-end; }
+  .toprow .grow { flex: 1 1 12rem; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .settings { display: flex; flex-wrap: wrap; gap: .8rem 1.4rem; align-items: flex-end; margin-bottom: .6rem; }
+  fieldset { border: 1px solid var(--line); border-radius: 8px; padding: .4rem .8rem .5rem; margin: 0; }
+  legend { font-weight: 600; font-size: .85rem; padding: 0 .3rem; }
+  .checks { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+  .checks label, .inline { font-weight: 400; display: inline-flex; gap: .35rem; align-items: center; min-height: 2rem; }
+  .status-note { font-size: .85rem; color: var(--accent-2); min-height: 1.2em; margin: .4rem 0 0; }
+  .status-note.error { color: var(--err); }
+
+  /* The map: tokens, so it follows the theme on screen. The printed copy is paper (below). */
+  .msd-map { display: block; width: 100%; height: auto; }
+  .msd-map .sea { fill: var(--card); }
+  .msd-map .land { fill: var(--card-2); stroke: var(--muted); stroke-width: 1; stroke-linejoin: round; }
+  .msd-map .frame { fill: none; stroke: var(--line-strong); stroke-width: 2; }
+  .msd-map .strip { fill: var(--card); }
+  .msd-map .dot { fill: var(--ink); stroke: var(--paper); stroke-width: 2; }
+  .msd-map .lbl { fill: var(--ink); stroke: var(--paper); stroke-width: 6; paint-order: stroke; stroke-linejoin: round; font-weight: 700; font-family: Arial, sans-serif; }
+  .msd-map .bar-a { fill: var(--ink); }
+  .msd-map .bar-b { fill: var(--card); stroke: var(--ink); stroke-width: 1.5; }
+  .msd-map .bar-t { fill: var(--ink); font-family: Arial, sans-serif; font-size: 24px; }
+  .msd-map .tick { stroke: var(--ink); stroke-width: 1.5; }
+  .msd-map .rose { fill: none; stroke: var(--ink); stroke-width: 2; }
+  .msd-map .rose-n { fill: var(--ink); }
+  .msd-map .note-t { fill: var(--muted); font-family: Arial, sans-serif; font-size: 20px; }
+
+  .preview-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr); gap: 1rem; align-items: start; }
+  .preview-map { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .legend-list { list-style: none; padding: 0; margin: .5rem 0 0; display: flex; flex-wrap: wrap; gap: .2rem 1rem; font-size: .9rem; }
+  .qlist { margin: 0; padding-left: 1.6rem; }
+  .qlist li { margin-bottom: .55rem; }
+  .qlist .ans { display: block; color: var(--accent-2); font-size: .86rem; }
+  .qlist .why { display: block; color: var(--muted); font-size: .8rem; }
+
+  /* The projector view: _shared/stage.js, #msdStage.is-fullscreen. */
+  .stage-box { border: 1px solid var(--line); border-radius: 10px; background: var(--card-2); padding: 1rem 1.2rem; }
+  .stage-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(14rem, 2fr); gap: 1.2rem; align-items: center; }
+  .stage-map { background: var(--card); border-radius: 8px; overflow: hidden; }
+  .stage-count { color: var(--muted); margin: 0 0 .4rem; font-size: .95rem; }
+  .stage-q { font-size: 1.4rem; font-weight: 700; margin: 0 0 .8rem; line-height: 1.3; }
+  .stage-a { border-top: 3px solid var(--accent); padding-top: .6rem; }
+  .stage-a .big { font-size: 1.3rem; font-weight: 700; margin: 0 0 .3rem; }
+  .stage-a .why { margin: 0; color: var(--muted); }
+  #msdStage.is-fullscreen { display: flex; flex-direction: column; justify-content: center; padding: 2vh 3vw; overflow: auto; border-radius: 0; background: var(--paper); }
+  #msdStage.is-fullscreen .stage-grid { grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr); }
+  #msdStage.is-fullscreen .stage-map .msd-map { max-height: 86vh; }
+  #msdStage.is-fullscreen .stage-count { font-size: 1.5rem; }
+  #msdStage.is-fullscreen .stage-q { font-size: clamp(1.8rem, 2.8vw, 3.2rem); }
+  #msdStage.is-fullscreen .stage-a .big { font-size: clamp(1.6rem, 2.4vw, 2.8rem); }
+  #msdStage.is-fullscreen .stage-a .why { font-size: clamp(1.1rem, 1.4vw, 1.6rem); }
+  #msdStage.is-fullscreen .btnrow { justify-content: flex-end; }
+
+  /* Paper: white, black ink, in either theme. Sized with max-height and natural flow; nothing
+     is clipped. */
+  #printArea .sheet { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  #printArea h1 { font-size: 15pt; margin: 0 0 .05in; }
+  #printArea .meta { font-size: 10.5pt; margin: 0 0 .1in; }
+  #printArea .msd-map { width: auto; max-width: 100%; max-height: 6in; margin: 0 auto; }
+  #printArea .sheet.many .msd-map { max-height: 4.4in; }
+  #printArea .sheet.many .pq .line { min-height: .24in; }
+  #printArea .key.many .msd-map { max-height: 2.3in; }
+  #printArea .key.many .pk-table { font-size: 9pt; }
+  #printArea .key.many .pk-table .why { font-size: 8pt; }
+  #printArea .key .msd-map { max-height: 3.4in; }
+  #printArea .msd-map .sea, #printArea .msd-map .strip, #printArea .msd-map .bar-b { fill: #fff; }
+  #printArea .msd-map .land { fill: #ececec; stroke: #555; }
+  #printArea .msd-map .frame { stroke: #000; }
+  #printArea .msd-map .dot, #printArea .msd-map .lbl, #printArea .msd-map .bar-a, #printArea .msd-map .bar-t, #printArea .msd-map .rose-n { fill: #000; }
+  #printArea .msd-map .dot, #printArea .msd-map .lbl { stroke: #fff; }
+  #printArea .msd-map .bar-b, #printArea .msd-map .tick, #printArea .msd-map .rose { stroke: #000; }
+  #printArea .msd-map .note-t { fill: #333; }
+  #printArea .legend-list { font-size: 10pt; margin: .06in 0 .1in; justify-content: center; }
+  #printArea .pq { display: grid; grid-template-columns: 1fr 1fr; gap: .08in .3in; margin: .1in 0 0; padding: 0; list-style: none; }
+  #printArea .pq li { font-size: 10.5pt; break-inside: avoid; }
+  #printArea .pq .line { border-bottom: 1px solid #666; min-height: .3in; }
+  #printArea .pk-table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-top: .08in; }
+  #printArea .pk-table th, #printArea .pk-table td { border-bottom: 1px solid #999; padding: .03in .05in; text-align: left; vertical-align: top; }
+  #printArea .pk-table .why { color: #333; font-size: 8.5pt; }
+  #printArea .keynote { font-size: 9pt; margin: .08in 0 0; }
+
+  @media (max-width: 800px) {
+    .preview-grid, .stage-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Map Scale &amp; Distance Generator</h1>
+      <p class="sub">A map with a scale bar, a compass and six lettered cities, with questions to answer with a ruler: how far, which two, which is closer, and in what direction. Print the worksheet and its key, or put one question at a time on the projector.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toprow">
+      <div class="field grow">
+        <label for="docName">Worksheet name</label>
+        <input type="text" id="docName" maxlength="80">
+      </div>
+      <div class="field grow">
+        <label for="docSwitch">Saved worksheets</label>
+        <select id="docSwitch"></select>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="newDocBtn">New worksheet</button>
+        <button type="button" class="danger" id="delDocBtn">Delete</button>
+      </div>
+    </div>
+    <p class="status-note" id="note" aria-live="polite"></p>
+  </div>
+
+  <div class="card">
+    <h2>Map and questions</h2>
+    <div class="settings">
+      <div class="field">
+        <label for="mapSel">Map</label>
+        <select id="mapSel"></select>
+      </div>
+      <div class="field">
+        <label for="unitSel">Units</label>
+        <select id="unitSel">
+          <option value="mi">Miles</option>
+          <option value="km">Kilometers</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="countIn">Questions</label>
+        <input type="number" id="countIn" min="1" max="12" step="1">
+      </div>
+      <fieldset>
+        <legend>Kinds of question</legend>
+        <div class="checks" id="styleChecks"></div>
+      </fieldset>
+      <label class="inline"><input type="checkbox" id="namesChk"> City names on the worksheet</label>
+      <button type="button" class="secondary" id="reseedBtn">New cities and questions</button>
+    </div>
+    <p class="hint" id="scaleHint"></p>
+    <div class="preview-grid">
+      <div>
+        <div class="preview-map" id="previewMap"></div>
+        <ul class="legend-list" id="legendList" aria-label="The six cities"></ul>
+      </div>
+      <div>
+        <h3>Questions and answers</h3>
+        <ol class="qlist" id="qList"></ol>
+      </div>
+    </div>
+    <div class="btnrow" style="margin-top:.8rem">
+      <button type="button" class="secondary" id="previewSheetBtn">Preview worksheet</button>
+      <button type="button" class="primary" id="printSheetBtn">Print worksheet</button>
+      <button type="button" class="secondary" id="previewKeyBtn">Preview key</button>
+      <button type="button" class="primary" id="printKeyBtn">Print key</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>On the projector</h2>
+    <p class="hint">One question at a time on the map. The class measures, then you reveal the answer. Keys while presenting: R reveals, the arrow keys move, F or Esc leaves.</p>
+    <div id="msdStage" class="stage-box" role="region" aria-label="Projector view">
+      <div class="btnrow" style="margin-bottom:.6rem">
+        <button type="button" class="secondary" id="stPrevBtn">Previous</button>
+        <button type="button" class="primary" id="stRevealBtn">Reveal</button>
+        <button type="button" class="secondary" id="stNextBtn">Next</button>
+        <button type="button" class="secondary" id="stPresentBtn">Present</button>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-map" id="stageMap"></div>
+        <div>
+          <p class="stage-count" id="stCount"></p>
+          <p class="stage-q" id="stQ"></p>
+          <div aria-live="polite">
+            <div class="stage-a" id="stA" hidden>
+              <p class="big" id="stAns"></p>
+              <p class="why" id="stWhy"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script type="module">
+import { MAPS, MAP_KEYS, UNITS, STYLES, STYLE_LABELS, makeQuestions, scaleNote, cleanDoc, place } from './map-scale-distance/msd-logic.js';
+import { loadMap } from './map-scale-distance/msd-map.js';
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const els = {};
+['docName', 'docSwitch', 'newDocBtn', 'delDocBtn', 'note', 'mapSel', 'unitSel', 'countIn', 'styleChecks', 'namesChk',
+  'reseedBtn', 'scaleHint', 'previewMap', 'legendList', 'qList', 'previewSheetBtn', 'printSheetBtn', 'previewKeyBtn',
+  'printKeyBtn', 'msdStage', 'stPrevBtn', 'stRevealBtn', 'stNextBtn', 'stPresentBtn', 'stageMap', 'stCount', 'stQ', 'stA',
+  'stAns', 'stWhy', 'printArea'].forEach(id => { els[id] = $(id); });
+
+/* ── stored worksheets: msd_docs_v1 = { names, current }, msd_doc:<name> = one worksheet ── */
+function readIndex() {
+  const v = window.Store.get('msd_docs_v1', { default: null });
+  const names = v && Array.isArray(v.names) ? v.names.filter(n => typeof n === 'string' && n) : [];
+  return { names, current: v && typeof v.current === 'string' ? v.current : '' };
+}
+function writeIndex(ix) { window.Store.set('msd_docs_v1', ix); }
+function loadDoc(name) {
+  const raw = window.Store.get('msd_doc:' + name, { default: null });
+  return raw ? cleanDoc(raw, name) : null;
+}
+function saveDoc() {
+  const r = window.Store.set('msd_doc:' + doc.name, doc);
+  const ix = readIndex();
+  if (!ix.names.includes(doc.name)) ix.names.push(doc.name);
+  ix.current = doc.name;
+  writeIndex(ix);
+  if (r && r.ok === false) setNote('Could not save: this browser’s storage is full or blocked.', true);
+}
+function deleteDoc(name) {
+  window.Store.remove('msd_doc:' + name);
+  const ix = readIndex();
+  ix.names = ix.names.filter(n => n !== name);
+  writeIndex(ix);
+}
+function newSeed() { return 1 + Math.floor(Math.random() * 999998); }
+function freshDoc(name) { return cleanDoc({ seed: newSeed() }, name); }
+
+function setNote(text, isError) {
+  els.note.textContent = text || '';
+  els.note.className = 'status-note' + (isError ? ' error' : '');
+}
+
+let doc = null;
+let result = null;   // makeQuestions() for the open worksheet
+let mapData = null;  // { bounds, frame, paths } for result.map
+
+/* ── drawing ── */
+function svgEl(tag, attrs, text) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+const STRIP_H = 124;
+let clipCount = 0;
+
+/** The map as an SVG: outlines, the six cities, and under the map a strip with the bar, the compass and the note. */
+function drawMap(opts) {
+  const f = result.frame;
+  const W = f.width, H = f.height;
+  const big = !!opts.big;
+  const svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + Math.round(H + STRIP_H), class: 'msd-map', role: 'img',
+    'aria-label': MAPS[result.map].label + ' map with a scale bar, a compass and six cities lettered A to F' });
+  svg.appendChild(svgEl('rect', { x: 0, y: 0, width: W, height: H, class: 'sea' }));
+  // Clip the outlines to the frame: a letterboxed SVG (the projector's) would otherwise show
+  // the land that lies outside the viewBox.
+  const clipId = 'msdClip' + (++clipCount);
+  const clip = svgEl('clipPath', { id: clipId });
+  clip.appendChild(svgEl('rect', { x: 0, y: 0, width: W, height: H }));
+  svg.appendChild(svgEl('defs', {})).appendChild(clip);
+  const g = svgEl('g', { 'clip-path': 'url(#' + clipId + ')' });
+  for (const p of mapData.paths) g.appendChild(svgEl('path', { d: p.d, class: 'land', 'fill-rule': 'evenodd' }));
+  svg.appendChild(g);
+  const size = big ? 34 : 28;
+  for (const c of result.cities) {
+    const pt = place(f, c);
+    svg.appendChild(svgEl('circle', { cx: pt.x.toFixed(1), cy: pt.y.toFixed(1), r: big ? 8 : 7, class: 'dot' }));
+    const left = pt.x > W - 60;
+    svg.appendChild(svgEl('text', { x: (pt.x + (left ? -12 : 12)).toFixed(1), y: (pt.y - 10).toFixed(1), class: 'lbl',
+      'font-size': size, 'text-anchor': left ? 'end' : 'start' }, c.letter));
+  }
+  svg.appendChild(svgEl('rect', { x: 0, y: 0, width: W, height: H, class: 'frame' }));
+  // The strip: the scale bar on the left, the compass on the right, the note under the bar.
+  svg.appendChild(svgEl('rect', { x: 0, y: H, width: W, height: STRIP_H, class: 'strip' }));
+  const bar = result.bar;
+  if (bar) {
+    const x0 = 30, y0 = H + 44, bh = 14;
+    for (let i = 0; i < bar.parts; i++) {
+      const a = bar.ticks[i].at, b = bar.ticks[i + 1].at;
+      svg.appendChild(svgEl('rect', { x: (x0 + a).toFixed(2), y: y0, width: (b - a).toFixed(2), height: bh, class: i % 2 ? 'bar-b' : 'bar-a' }));
+    }
+    svg.appendChild(svgEl('rect', { x: x0, y: y0, width: bar.widthUnits.toFixed(2), height: bh, class: 'bar-b', 'fill-opacity': 0 }));
+    bar.ticks.forEach((t, i) => {
+      svg.appendChild(svgEl('line', { x1: (x0 + t.at).toFixed(2), x2: (x0 + t.at).toFixed(2), y1: y0 - 4, y2: y0 + bh, class: 'tick' }));
+      if (i === 0 || i === bar.parts || (bar.parts === 4 && i === 2)) {
+        const label = t.value.toLocaleString('en-US') + (i === bar.parts ? ' ' + UNITS[bar.unit].label : '');
+        svg.appendChild(svgEl('text', { x: (x0 + t.at).toFixed(2), y: y0 - 8, class: 'bar-t', 'text-anchor': 'middle' }, label));
+      }
+    });
+    svg.appendChild(svgEl('text', { x: x0, y: y0 + bh + 30, class: 'note-t' }, 'Scale accurate along the middle of the map.'));
+  }
+  // Compass rose: eight points, N filled and labelled.
+  const cx = W - 60, cy = H + STRIP_H / 2 + 6, r = 36;
+  const rose = svgEl('g', {});
+  for (let k = 0; k < 8; k++) {
+    const ang = (k * 45 - 90) * Math.PI / 180;
+    const len = k % 2 ? r * 0.55 : r;
+    rose.appendChild(svgEl('line', { x1: cx, y1: cy, x2: (cx + len * Math.cos(ang)).toFixed(1), y2: (cy + len * Math.sin(ang)).toFixed(1), class: 'rose' }));
+  }
+  rose.appendChild(svgEl('path', { d: 'M' + cx + ' ' + (cy - r) + 'L' + (cx - 8) + ' ' + (cy - 8) + 'L' + (cx + 8) + ' ' + (cy - 8) + 'Z', class: 'rose-n' }));
+  rose.appendChild(svgEl('text', { x: cx - r - 16, y: cy - r + 14, class: 'bar-t', 'text-anchor': 'middle', 'font-weight': 700 }, 'N'));
+  svg.appendChild(rose);
+  return svg;
+}
+
+function legendItems(ul) {
+  ul.replaceChildren();
+  for (const c of result.cities) {
+    const li = document.createElement('li');
+    const b = document.createElement('b');
+    b.textContent = c.letter;
+    li.append(b, ' ' + c.name);
+    ul.appendChild(li);
+  }
+}
+
+/* ── the screen ── */
+function renderPreview() {
+  els.previewMap.replaceChildren(drawMap({}));
+  legendItems(els.legendList);
+  els.scaleHint.textContent = scaleNote(result.frame) + ' Every pair asked about was checked: the ruler answer is within 10% of the distance along the globe.';
+  els.qList.replaceChildren();
+  for (const q of result.questions) {
+    const li = document.createElement('li');
+    const t = document.createElement('span'); t.textContent = q.text;
+    const a = document.createElement('span'); a.className = 'ans'; a.textContent = 'Answer: ' + q.answer;
+    const w = document.createElement('span'); w.className = 'why'; w.textContent = q.detail;
+    li.append(t, a, w);
+    els.qList.appendChild(li);
+  }
+  if (!result.questions.length) {
+    const li = document.createElement('li');
+    li.textContent = 'No question of the ticked kinds fits these six cities. Tick another kind or press New cities and questions.';
+    els.qList.appendChild(li);
+  }
+}
+
+function refreshDocSelect() {
+  const ix = readIndex();
+  const names = ix.names.includes(doc.name) ? ix.names : ix.names.concat(doc.name);
+  els.docSwitch.replaceChildren(...names.map(n => { const o = new Option(n, n); o.selected = n === doc.name; return o; }));
+}
+
+function refreshControls() {
+  els.docName.value = doc.name;
+  els.mapSel.value = doc.map;
+  els.unitSel.value = doc.unit;
+  els.countIn.value = String(doc.count);
+  els.namesChk.checked = doc.names;
+  els.styleChecks.querySelectorAll('input').forEach(i => { i.checked = doc.styles.includes(i.value); });
+  refreshDocSelect();
+}
+
+let token = 0;
+async function rebuild() {
+  const my = ++token;
+  try {
+    const data = await loadMap(doc.map);
+    if (my !== token) return;
+    mapData = data;
+    result = makeQuestions({ map: doc.map, seed: doc.seed, count: doc.count, unit: doc.unit, styles: doc.styles, bounds: data.bounds });
+    renderPreview();
+    stage.at = 0; stage.shown = false;
+    renderStage();
+    document.body.dataset.ready = 'yes';
+  } catch (err) {
+    setNote('The map could not be drawn: ' + err.message + '. Open this page once while online so it is saved for offline use.', true);
+  }
+}
+
+function change(fn) { fn(); saveDoc(); refreshControls(); rebuild(); }
+
+MAP_KEYS.forEach(k => els.mapSel.appendChild(new Option(MAPS[k].label, k)));
+STYLES.forEach(s => {
+  const l = document.createElement('label');
+  const i = document.createElement('input');
+  i.type = 'checkbox'; i.value = s;
+  l.append(i, ' ' + STYLE_LABELS[s]);
+  els.styleChecks.appendChild(l);
+  i.addEventListener('change', () => {
+    const on = [...els.styleChecks.querySelectorAll('input:checked')].map(x => x.value);
+    if (!on.length) { i.checked = true; setNote('At least one kind of question stays ticked.'); return; }
+    change(() => { doc.styles = on; });
+  });
+});
+els.mapSel.addEventListener('change', () => change(() => { doc.map = els.mapSel.value; }));
+els.unitSel.addEventListener('change', () => change(() => { doc.unit = els.unitSel.value; }));
+els.countIn.addEventListener('change', () => change(() => { doc = cleanDoc(Object.assign({}, doc, { count: els.countIn.value }), doc.name); }));
+els.namesChk.addEventListener('change', () => { doc.names = els.namesChk.checked; saveDoc(); });
+els.reseedBtn.addEventListener('click', () => change(() => { doc.seed = newSeed(); }));
+
+els.docSwitch.addEventListener('change', () => {
+  const d = loadDoc(els.docSwitch.value);
+  if (!d) return;
+  doc = d; saveDoc(); refreshControls(); rebuild();
+});
+els.newDocBtn.addEventListener('click', () => {
+  const ix = readIndex();
+  let name = 'Worksheet ' + (ix.names.length + 1), i = ix.names.length + 1;
+  while (ix.names.includes(name)) name = 'Worksheet ' + (++i);
+  doc = freshDoc(name); saveDoc(); refreshControls(); rebuild();
+  setNote('Started “' + name + '”. Type a name above to rename it.');
+});
+els.docName.addEventListener('change', () => {
+  const nn = els.docName.value.trim().slice(0, 80);
+  if (!nn || nn === doc.name) { els.docName.value = doc.name; return; }
+  if (readIndex().names.includes(nn)) { setNote('A worksheet with that name is already saved.', true); els.docName.value = doc.name; return; }
+  deleteDoc(doc.name);
+  doc.name = nn; saveDoc(); refreshDocSelect();
+});
+els.delDocBtn.addEventListener('click', () => {
+  if (!window.confirm('Delete “' + doc.name + '”? This cannot be undone.')) return;
+  deleteDoc(doc.name);
+  const ix = readIndex();
+  doc = (ix.names.length && loadDoc(ix.names[0])) || freshDoc('Worksheet 1');
+  saveDoc(); refreshControls(); rebuild();
+});
+
+/* ── printing: the worksheet (one page) and the key (one page) ── */
+PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+let built = false;
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function buildSheet() {
+  const s = el('div', result.questions.length > 8 ? 'sheet many' : 'sheet');
+  s.appendChild(el('h1', '', 'Map Scale and Distance: ' + MAPS[result.map].label));
+  s.appendChild(el('p', 'meta', 'Name: ______________________________   Date: ____________   Use a ruler and the scale bar.'));
+  s.appendChild(drawMap({}));
+  if (doc.names) { const ul = el('ul', 'legend-list'); legendItems(ul); s.appendChild(ul); }
+  const ol = el('ol', 'pq');
+  for (const q of result.questions) {
+    const li = el('li');
+    li.appendChild(el('div', '', q.n + '. ' + q.text));
+    li.appendChild(el('div', 'line'));
+    ol.appendChild(li);
+  }
+  s.appendChild(ol);
+  return s;
+}
+function buildKey() {
+  const s = el('div', result.questions.length > 8 ? 'sheet key many' : 'sheet key');
+  s.appendChild(el('h1', '', 'Answer key: ' + MAPS[result.map].label + ' (' + doc.name + ')'));
+  s.appendChild(drawMap({}));
+  const ul = el('ul', 'legend-list'); legendItems(ul); s.appendChild(ul);
+  const t = el('table', 'pk-table');
+  const hr = el('tr'); ['#', 'Question', 'Answer'].forEach(h => hr.appendChild(el('th', '', h)));
+  t.appendChild(el('thead')).appendChild(hr);
+  const tb = el('tbody');
+  for (const q of result.questions) {
+    const tr = el('tr');
+    tr.appendChild(el('td', '', String(q.n)));
+    tr.appendChild(el('td', '', q.short));
+    const td = el('td', '', q.answer);
+    td.appendChild(el('div', 'why', q.detail));
+    tr.appendChild(td);
+    tb.appendChild(tr);
+  }
+  t.appendChild(tb);
+  s.appendChild(t);
+  s.appendChild(el('p', 'keynote', 'The scale is accurate along the middle of the map (about ' + midLatText(result.frame) + '). Every ruler answer here is within 10% of the distance along the globe.'));
+  return s;
+}
+function midLatText(f) {
+  const lat = Math.round(f.midLat);
+  return lat === 0 ? 'the equator' : Math.abs(lat) + '° ' + (lat > 0 ? 'N' : 'S');
+}
+function fill(which) { built = true; els.printArea.replaceChildren(which === 'key' ? buildKey() : buildSheet()); }
+function printIt(which) { if (!result) return; fill(which); window.print(); }
+els.printSheetBtn.addEventListener('click', () => printIt('sheet'));
+els.printKeyBtn.addEventListener('click', () => printIt('key'));
+els.previewSheetBtn.addEventListener('click', () => {
+  if (!result) return;
+  fill('sheet');
+  PrintKit.preview({ trigger: els.previewSheetBtn, onPrint: () => printIt('sheet'), title: 'Worksheet preview' });
+});
+els.previewKeyBtn.addEventListener('click', () => {
+  if (!result) return;
+  fill('key');
+  PrintKit.preview({ trigger: els.previewKeyBtn, onPrint: () => printIt('key'), title: 'Key preview' });
+});
+window.addEventListener('beforeprint', () => { if (!built && result) els.printArea.replaceChildren(buildSheet()); });
+window.addEventListener('afterprint', () => { built = false; });
+
+/* ── the projector: one question at a time; nothing stored ── */
+const stage = { at: 0, shown: false };
+function renderStage() {
+  if (!result) return;
+  const qs = result.questions;
+  els.stageMap.replaceChildren(drawMap({ big: true }));
+  const q = qs[stage.at];
+  els.stCount.textContent = qs.length ? 'Question ' + (stage.at + 1) + ' of ' + qs.length : '';
+  els.stQ.textContent = q ? q.text : 'No questions.';
+  els.stAns.textContent = q ? q.answer : '';
+  els.stWhy.textContent = q ? q.detail : '';
+  els.stA.hidden = !stage.shown || !q;
+  els.stRevealBtn.textContent = stage.shown ? 'Hide answer' : 'Reveal';
+  els.stPrevBtn.disabled = stage.at === 0;
+  els.stNextBtn.disabled = stage.at >= qs.length - 1;
+}
+function stReveal() { stage.shown = !stage.shown; renderStage(); }
+function stMove(d) {
+  const n = result ? result.questions.length : 0;
+  const to = Math.max(0, Math.min(n - 1, stage.at + d));
+  if (to === stage.at) return;
+  stage.at = to; stage.shown = false; renderStage();
+}
+els.stRevealBtn.addEventListener('click', stReveal);
+els.stPrevBtn.addEventListener('click', () => stMove(-1));
+els.stNextBtn.addEventListener('click', () => stMove(1));
+Stage.mount(els.msdStage, {
+  button: els.stPresentBtn,
+  labels: { enter: 'Present', exit: 'Exit presenting' },
+  hotkeysWhenActive: true,
+  hotkeys: { r: stReveal, ArrowRight: () => stMove(1), ArrowLeft: () => stMove(-1) },
+});
+
+/* ── start ── */
+(function init() {
+  const ix = readIndex();
+  doc = (ix.current && loadDoc(ix.current)) || (ix.names.length && loadDoc(ix.names[0])) || freshDoc('Worksheet 1');
+  saveDoc();
+  refreshControls();
+  rebuild();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

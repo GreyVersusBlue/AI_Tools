@@ -33,6 +33,7 @@
 <script src="../_shared/roster.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="writing-prompt-generator/wpg-prompts.js"></script>
+<script src="writing-prompt-generator/wpg-tags.js"></script>
 <script src="writing-prompt-generator/wpg-scaffold-data.js"></script>
 <script src="writing-prompt-generator/wpg-scaffolds.js"></script>
 <script src="writing-prompt-generator/wpg-store.js"></script>
@@ -63,6 +64,7 @@
 
   .controls { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; margin-bottom: 1.2rem; }
   .band-tabs, .genre-select { display: flex; gap: .4rem; flex-wrap: wrap; }
+  .filter-note { flex-basis: 100%; margin: 0; font-size: .85rem; color: var(--muted); }
   .pill {
     padding: .5rem 1rem; border: 1px solid var(--line-strong); border-radius: 999px;
     background: var(--card); cursor: pointer; font-weight: 700; font-size: .85rem; color: var(--muted);
@@ -148,7 +150,7 @@
     width: 100%; font-family: inherit; font-size: .92rem; padding: .5rem .6rem; border: 1px solid var(--line-strong);
     border-radius: 6px; min-height: 4.5rem; resize: vertical; margin-bottom: .6rem; box-sizing: border-box; color: var(--ink);
   }
-  .custom-panel .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-bottom: .6rem; }
+  .custom-panel .row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .6rem; margin-bottom: .6rem; }
   .custom-panel .row2 select { width: 100%; }
   .custom-panel .add-btn { font-size: .85rem; padding: .5rem 1rem; }
   .custom-list { list-style: none; margin: 1rem 0 0; padding: 0; }
@@ -476,6 +478,14 @@
       <div class="pill active" data-band="hs">High School</div>
     </div>
     <select id="genreSelect" aria-label="Genre"></select>
+    <select id="gradeSelect" aria-label="Grade">
+      <option value="any">Any grade</option>
+      <option value="6">Grade 6</option>
+      <option value="7">Grade 7</option>
+      <option value="8">Grade 8</option>
+    </select>
+    <select id="purposeSelect" aria-label="Purpose"></select>
+    <p class="filter-note" id="filterNote" aria-live="polite" hidden></p>
   </div>
 
   <div class="mode-tabs" id="modeTabs">
@@ -576,6 +586,7 @@
           <option value="hs">High School</option>
         </select>
         <select id="customPromptGenre"></select>
+        <select id="customPromptPurpose" aria-label="Purpose of this prompt"><option value="">Any purpose</option></select>
       </div>
       <button type="button" class="add-btn" id="addCustomPromptBtn">Add prompt</button>
       <ul class="custom-list" id="customPromptsList"></ul>
@@ -733,7 +744,7 @@
   'use strict';
 
   var els = {};
-  ['bandTabs','genreSelect','stage','stagePrompt','metaRow','generateBtn','generateRow','historyList','fullscreenBtn',
+  ['bandTabs','genreSelect','gradeSelect','purposeSelect','filterNote','customPromptPurpose','stage','stagePrompt','metaRow','generateBtn','generateRow','historyList','fullscreenBtn',
    'printPosterBtn','posterPrintArea',
    'printHandoutBtn','handoutPrintArea','handoutSpacingSelect','handoutNameLineCheck',
    'scaffoldRow','scaffoldStartersSelect','scaffoldStuckCheck','scaffoldFor',
@@ -806,6 +817,10 @@
       settings.genre = saved.genre;
     }
     if (saved && typeof saved.includeCustom === 'boolean') settings.includeCustom = saved.includeCustom;
+    // Grade and purpose (E05): written only when not "Any", so a blob saved
+    // before them loads and saves exactly as it was.
+    if (saved && WpgTags.isGrade(saved.grade)) settings.grade = saved.grade;
+    if (saved && WpgTags.isPurpose(saved.purpose)) settings.purpose = saved.purpose;
     if (saved && (saved.mode === 'draw' || saved.mode === 'sequence')) settings.mode = saved.mode;
     if (saved && (saved.anonView === 'one' || saved.anonView === 'grid')) settings.anonView = saved.anonView;
     if (saved && typeof saved.timerMinutes === 'number' && saved.timerMinutes >= 1 && saved.timerMinutes <= 180) {
@@ -837,6 +852,9 @@
       return p && typeof p.text === 'string' && p.text.trim() &&
         validBandsWithBoth.indexOf(p.band) !== -1 &&
         validGenres.indexOf(p.genre) !== -1;
+    }).map(function (p) {
+      if ('purpose' in p && !WpgTags.isPurpose(p.purpose)) delete p.purpose;
+      return p;
     });
 
     promptSets = WritingPromptStore.loadSets().filter(function (s) {
@@ -846,7 +864,9 @@
         return it && typeof it.id === 'string' && typeof it.text === 'string' && it.text.trim() &&
           validBands.indexOf(it.band) !== -1 && validGenres.indexOf(it.genre) !== -1;
       }).map(function (it) {
-        return { id: it.id, band: it.band, genre: it.genre, text: it.text, rubricName: typeof it.rubricName === 'string' ? it.rubricName : null };
+        var item = { id: it.id, band: it.band, genre: it.genre, text: it.text, rubricName: typeof it.rubricName === 'string' ? it.rubricName : null };
+        if (WpgTags.isPurpose(it.purpose)) item.purpose = it.purpose;
+        return item;
       });
       var cursor = typeof s.cursor === 'number' && s.cursor >= 0 ? Math.floor(s.cursor) : 0;
       var loaded = { id: s.id, name: s.name, startDate: isDate(s.startDate) ? s.startDate : null, cursor: cursor, items: items };
@@ -884,15 +904,48 @@
   function persistRecord() { WritingPromptStore.saveRecord(writingRecord); }
 
   function buildGenreSelect() {
+    // "All genres" mixes the five writing genres it always has (MIXED); the
+    // four E05 added are picked by name, since three need a text the class has read.
     var allOpt = document.createElement('option');
-    allOpt.value = 'all'; allOpt.textContent = 'All genres';
+    allOpt.value = 'all'; allOpt.textContent = 'All writing genres (mixed)';
     els.genreSelect.appendChild(allOpt);
-    WritingPrompts.GENRES.forEach(function (g) {
-      var opt = document.createElement('option');
-      opt.value = g.key; opt.textContent = g.label;
-      els.genreSelect.appendChild(opt);
+    var groups = [['Writing genres', WritingPrompts.MIXED], ['Reading and poetry', null]];
+    groups.forEach(function (gr) {
+      var og = document.createElement('optgroup');
+      og.label = gr[0];
+      WritingPrompts.GENRES.forEach(function (g) {
+        var inMix = WritingPrompts.MIXED.indexOf(g.key) !== -1;
+        if (gr[1] ? !inMix : inMix) return;
+        var opt = document.createElement('option');
+        opt.value = g.key; opt.textContent = g.label;
+        og.appendChild(opt);
+      });
+      els.genreSelect.appendChild(og);
     });
     els.genreSelect.value = settings.genre;
+  }
+
+  function buildFilterSelects() {
+    var anyOpt = document.createElement('option');
+    anyOpt.value = 'any'; anyOpt.textContent = 'Any purpose';
+    els.purposeSelect.appendChild(anyOpt);
+    WpgTags.PURPOSES.forEach(function (p) {
+      var opt = document.createElement('option');
+      opt.value = p.key; opt.textContent = p.label;
+      els.purposeSelect.appendChild(opt);
+      var own = document.createElement('option');
+      own.value = p.key; own.textContent = p.label;
+      els.customPromptPurpose.appendChild(own);
+    });
+    els.gradeSelect.value = settings.grade ? String(settings.grade) : 'any';
+    els.purposeSelect.value = settings.purpose || 'any';
+  }
+
+  function filterActive() { return !!(settings.grade || settings.purpose); }
+
+  function setFilterNote(text) {
+    els.filterNote.textContent = text || '';
+    els.filterNote.hidden = !text;
   }
 
   function applyBandTabs() {
@@ -908,13 +961,15 @@
   }
 
   function pool() {
-    var genres = settings.genre === 'all' ? WritingPrompts.GENRES.map(function (g) { return g.key; }) : [settings.genre];
+    var genres = settings.genre === 'all' ? WritingPrompts.MIXED.slice() : [settings.genre];
     var bands = settings.bands.length ? settings.bands : ['ms', 'hs'];
+    var filter = { grade: settings.grade, purpose: settings.purpose };
     var items = [];
     bands.forEach(function (band) {
       genres.forEach(function (genre) {
         WritingPrompts.PROMPTS[band][genre].forEach(function (text) {
-          items.push({ band: band, genre: genre, text: text });
+          var item = { band: band, genre: genre, text: text };
+          if (WpgTags.matches(item, filter)) items.push(item);
         });
       });
     });
@@ -923,7 +978,9 @@
         customPrompts.forEach(function (p) {
           if (p.band !== band && p.band !== 'both') return;
           if (genres.indexOf(p.genre) === -1) return;
-          items.push({ band: band, genre: p.genre, text: p.text });
+          var item = { band: band, genre: p.genre, text: p.text };
+          if (p.purpose) item.purpose = p.purpose;
+          if (WpgTags.matches(item, filter)) items.push(item);
         });
       });
     }
@@ -953,7 +1010,8 @@
       return '<li data-id="' + escapeHtml(p.id) + '">' +
         '<span class="cp-text">' + escapeHtml(p.text) + '</span>' +
         '<span class="cp-tags"><span class="tag">' + bandLabel(p.band) + '</span>' +
-          '<span class="tag">' + escapeHtml(genreLabel(p.genre)) + '</span></span>' +
+          '<span class="tag">' + escapeHtml(genreLabel(p.genre)) + '</span>' +
+          (p.purpose ? '<span class="tag">' + escapeHtml(WpgTags.purposeLabel(p.purpose)) + '</span>' : '') + '</span>' +
         '<button type="button" class="remove-btn" data-id="' + escapeHtml(p.id) + '">Remove</button>' +
       '</li>';
     }).join('');
@@ -969,12 +1027,14 @@
   function addCustomPrompt() {
     var text = els.customPromptText.value.trim();
     if (!text) return;
-    customPrompts.push({
+    var added = {
       id: 'cp' + Date.now() + Math.floor(Math.random() * 1000),
       text: text,
       band: els.customPromptBand.value,
       genre: els.customPromptGenre.value
-    });
+    };
+    if (WpgTags.isPurpose(els.customPromptPurpose.value)) added.purpose = els.customPromptPurpose.value;
+    customPrompts.push(added);
     persistCustom();
     els.customPromptText.value = '';
     renderCustomPromptsList();
@@ -987,6 +1047,13 @@
   function generate() {
     var items = pool();
     if (!items.length) {
+      if (filterActive()) {
+        var none = document.createElement('p');
+        none.className = 'empty';
+        none.textContent = 'No prompt matches this genre, grade and purpose. Set Grade or Purpose back to Any.';
+        els.stagePrompt.replaceChildren(none);
+        return;
+      }
       els.stagePrompt.innerHTML = '<p class="empty">Pick at least one grade band.</p>';
       return;
     }
@@ -1594,7 +1661,9 @@
     var fresh = items.filter(function (i) { return existingTexts.indexOf(i.text) === -1; });
     var candidates = fresh.length ? fresh : items;
     var pick = candidates[Math.floor(Math.random() * candidates.length)];
-    set.items.push({ id: 'si' + Date.now() + Math.floor(Math.random() * 1000), band: pick.band, genre: pick.genre, text: pick.text, rubricName: null });
+    var added = { id: 'si' + Date.now() + Math.floor(Math.random() * 1000), band: pick.band, genre: pick.genre, text: pick.text, rubricName: null };
+    if (pick.purpose) added.purpose = pick.purpose;
+    set.items.push(added);
     persistSets();
     renderSetSelects();
     renderSetItemsList(set);
@@ -2175,6 +2244,11 @@
       var idx = settings.bands.indexOf(band);
       if (idx === -1) settings.bands.push(band);
       else if (settings.bands.length > 1) settings.bands.splice(idx, 1); // keep at least one selected
+      if (band === 'hs' && idx === -1 && settings.grade) {
+        delete settings.grade;
+        els.gradeSelect.value = 'any';
+        setFilterNote('Grade is back to Any: high school prompts have no grade.');
+      }
       applyBandTabs();
       persist();
     });
@@ -2182,6 +2256,30 @@
 
   els.genreSelect.addEventListener('change', function () {
     settings.genre = els.genreSelect.value;
+    persist();
+  });
+
+  els.gradeSelect.addEventListener('change', function () {
+    var n = Number(els.gradeSelect.value);
+    if (WpgTags.isGrade(n)) {
+      settings.grade = n;
+      if (settings.bands.indexOf('hs') !== -1) {
+        settings.bands = ['ms'];
+        applyBandTabs();
+        setFilterNote('High School is off: grades 6, 7 and 8 are middle school prompts.');
+      } else {
+        setFilterNote('');
+      }
+    } else {
+      delete settings.grade;
+      setFilterNote('');
+    }
+    persist();
+  });
+
+  els.purposeSelect.addEventListener('change', function () {
+    if (WpgTags.isPurpose(els.purposeSelect.value)) settings.purpose = els.purposeSelect.value;
+    else delete settings.purpose;
     persist();
   });
 
@@ -2377,10 +2475,16 @@
 
   Share.mount(els.shareBtn, {
     getState: function () {
-      var custom = customPrompts.map(function (p) { return { text: p.text, band: p.band, genre: p.genre }; });
+      var custom = customPrompts.map(function (p) {
+        var c = { text: p.text, band: p.band, genre: p.genre };
+        if (p.purpose) c.purpose = p.purpose;
+        return c;
+      });
       var sets = promptSets.filter(function (st) { return st.items.length; }).map(function (st) {
         var out = { name: st.name, items: st.items.map(function (it) {
-          return { band: it.band, genre: it.genre, text: it.text, rubricName: it.rubricName || null };
+          var o = { band: it.band, genre: it.genre, text: it.text, rubricName: it.rubricName || null };
+          if (it.purpose) o.purpose = it.purpose;
+          return o;
         }) };
         if (WpgScaffolds.isOn(st.scaffold)) out.scaffold = WpgScaffolds.normalize(st.scaffold);
         return out;
@@ -2424,24 +2528,28 @@
         var custom = (Array.isArray(decoded.custom) ? decoded.custom : []).map(function (p) {
           var text = String(p && p.text != null ? p.text : '').trim();
           if (!text) return null;
-          return {
+          var c = {
             text: text,
             band: p.band === 'both' || validBands.indexOf(p.band) !== -1 ? p.band : 'both',
             genre: validGenres.indexOf(p.genre) !== -1 ? p.genre : validGenres[0]
           };
+          if (WpgTags.isPurpose(p.purpose)) c.purpose = p.purpose;
+          return c;
         }).filter(Boolean);
         var sets = (Array.isArray(decoded.sets) ? decoded.sets : []).map(function (st) {
           if (!st || typeof st !== 'object') return null;
           var items = (Array.isArray(st.items) ? st.items : []).map(function (it) {
             var text = String(it && it.text != null ? it.text : '').trim();
             if (!text) return null;
-            return {
+            var si = {
               id: 'si' + Date.now() + Math.floor(Math.random() * 100000),
               band: validBands.indexOf(it.band) !== -1 ? it.band : validBands[0],
               genre: validGenres.indexOf(it.genre) !== -1 ? it.genre : validGenres[0],
               text: text,
               rubricName: typeof it.rubricName === 'string' && it.rubricName ? it.rubricName : null
             };
+            if (WpgTags.isPurpose(it.purpose)) si.purpose = it.purpose;
+            return si;
           }).filter(Boolean);
           if (!items.length) return null;
           var arrived = { name: String(st.name == null ? '' : st.name).trim() || 'Shared set', items: items };
@@ -2459,7 +2567,9 @@
           var k = p.text.toLowerCase();
           if (have[k]) { skipped++; return; }
           have[k] = true;
-          customPrompts.push({ id: 'cp' + Date.now() + Math.floor(Math.random() * 100000), text: p.text, band: p.band, genre: p.genre });
+          var mine = { id: 'cp' + Date.now() + Math.floor(Math.random() * 100000), text: p.text, band: p.band, genre: p.genre };
+          if (p.purpose) mine.purpose = p.purpose;
+          customPrompts.push(mine);
           added++;
         });
         if (added) persistCustom();
@@ -2486,6 +2596,7 @@
   loadSaved();
   importSharedPrompts();
   buildGenreSelect();
+  buildFilterSelects();
   buildCustomGenreSelect();
   buildSetItemGenreSelect();
   applyBandTabs();

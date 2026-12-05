@@ -20,7 +20,7 @@
     expository: [['steps', /^\s*explain\s+(how\s+to|the\s+steps|the\s+process\s+of\s+how)\b/i]],
     creative: [['opening', /\bbegins\s*:|\bstarts\s+in\s+the\s+middle\b/i]]
   };
-  var DEFAULT_TASK = { narrative: 'any', persuasive: 'position', descriptive: 'any', expository: 'any', creative: 'any' };
+  var DEFAULT_TASK = { narrative: 'any', persuasive: 'position', descriptive: 'any', expository: 'any', creative: 'any', response: 'any', analysis: 'any', poetry: 'any', cer: 'any' };
 
   function taskOf(genre, text) {
     var rules = TASKS[genre] || [];

@@ -72,6 +72,7 @@
 //   Tools/113-spelling-list-builder.html
 //   Tools/083-propaganda-analysis-worksheet-generator.html
 //   Tools/116-coordinates-battleship.html
+//   Tools/117-map-scale-distance.html
 //
 // Exits 1 on any failure.
 
@@ -1048,6 +1049,26 @@ const TOOLS = [
       { name: 'three long team names on the world map', game: { map: 'world', step: 30, teams: ['The team with the longest name we could think of', 'Blue', 'Gold'], shots: [{ lat: 30, lon: -90, by: 0, at: 1, result: 'hit' }], turn: 1, seed: 999999 }, pages: [3, 1] },
     ],
   },
+  {
+    // 117 (AI-174): portrait Letter; the worksheet (map, bar, compass, questions) and the key, one page each, up to
+    // twelve questions on any of the three maps. The map is drawn after its data loads, so `after` waits for it.
+    n: '117', file: '117-map-scale-distance.html', piece: '.sheet h1, .sheet svg, .sheet .pq li, .sheet tbody tr', paper: LETTER, calls: 2,
+    buttons: [
+      { preview: 'previewSheetBtn', print: 'printSheetBtn', what: ' worksheet', label: 'Preview worksheet' },
+      { preview: 'previewKeyBtn', print: 'printKeyBtn', what: ' key', label: 'Preview key' },
+    ],
+    wiring: [
+      /PrintKit\.preview\(\{ trigger: els\.previewSheetBtn, onPrint: \(\) => printIt\('sheet'\), title: 'Worksheet preview' \}\)/,
+      /PrintKit\.preview\(\{ trigger: els\.previewKeyBtn, onPrint: \(\) => printIt\('key'\), title: 'Key preview' \}\)/,
+    ],
+    store: s => s.doc ? [['msd_docs_v1', JSON.stringify({ v: 1, data: { names: ['W'], current: 'W' } })], ['msd_doc:W', JSON.stringify({ v: 1, data: Object.assign({ name: 'W' }, s.doc) })]] : [],
+    after: async page => { await page.waitForSelector('body[data-ready="yes"]', { timeout: 20000 }); },
+    states: [
+      { name: 'a first visit (the USA, eight questions)', doc: null, pages: [1, 1] },
+      { name: 'Europe, twelve questions in kilometers', doc: { map: 'europe', unit: 'km', count: 12, seed: 4242 }, pages: [1, 1] },
+      { name: 'Africa, twelve questions, no names', doc: { map: 'africa', unit: 'mi', count: 12, seed: 99, names: false }, pages: [1, 1] },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -1117,7 +1138,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083 and 116 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116 and 117 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

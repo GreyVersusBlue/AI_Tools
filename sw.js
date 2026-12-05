@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v703';
+const CACHE_VERSION = 'v706';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -519,6 +519,7 @@ const PRECACHE_URLS = [
   "Tools/science-fair-project-tracker/sfpt-ics.js",
   "Tools/science-fair-project-tracker/sfpt-judging.js",
   "Tools/074-science-safety-label-maker.html",
+  "Tools/science-safety-label-maker/presets.js",
   "Tools/seating-chart/scg-photo.js",
   "Tools/seating-chart/seating-explain.mjs",
   "Tools/seating-chart/seating-room.mjs",
@@ -554,6 +555,9 @@ const PRECACHE_URLS = [
   "Tools/116-coordinates-battleship.html",
   "Tools/coordinates-battleship/cb-logic.js",
   "Tools/coordinates-battleship/cb-map.js",
+  "Tools/117-map-scale-distance.html",
+  "Tools/map-scale-distance/msd-logic.js",
+  "Tools/map-scale-distance/msd-map.js",
   "Tools/086-wiki-race.html",
   "Tools/081-word-problem-warmup-generator.html",
   "Tools/word-problem-warmup-generator/wp-twostep.js",
@@ -563,6 +567,7 @@ const PRECACHE_URLS = [
   "Tools/writing-prompt-generator/wpg-scaffold-data.js",
   "Tools/writing-prompt-generator/wpg-scaffolds.js",
   "Tools/writing-prompt-generator/wpg-store.js",
+  "Tools/writing-prompt-generator/wpg-tags.js",
   "_ds/industry-dbdf1714-c448-4b04-9ea3-c77c792b4c8a/styles.css",
   "_shared/a11y.css",
   "_shared/a11y.js",
@@ -882,6 +887,12 @@ const OPEN_ONCE = {
   ],
   "Tools/116-coordinates-battleship.html": [
     "Tools/blank-map-generator/bmg-vector.js",
+    "Tools/blank-map-generator/data/world-countries-110m.json"
+  ],
+  "Tools/117-map-scale-distance.html": [
+    "Tools/blank-map-generator/bmg-latlong.js",
+    "Tools/blank-map-generator/bmg-vector.js",
+    "Tools/blank-map-generator/data/us-states-10m.json",
     "Tools/blank-map-generator/data/world-countries-110m.json"
   ]
 };
