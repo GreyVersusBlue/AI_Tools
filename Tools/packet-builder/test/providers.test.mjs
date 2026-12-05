@@ -266,7 +266,7 @@ function checks(W, REG) {
   t('agenda: nothing saved, a broken document or an empty day is unavailable', () => [undefined, 'x', 7, { days: 'x' }, { data: { days: { '2026-10-29': 'x' } } }, { days: { '2026-10-29': { agenda: [{ t: ' ' }] } } }].every(v => ag(v) === null && !ev('daily-agenda', v === undefined ? {} : { 'daily-agenda': v }).available));
   t('agenda: at most eight items, each clipped to 140 characters', () => { const many = { days: { '2026-10-29': { agenda: Array.from({ length: 12 }, () => ({ t: 'x'.repeat(300) })) } } }; const a = ag(many); return a.agenda.length === 8 && a.agenda[0].t.length === 140; });
   t('agenda: the page prints every part, escaped, with the minutes', () => { const h = html('daily-agenda', { 'daily-agenda': AG }); return h.includes('Name two causes.') && h.includes('Notes &lt;b&gt; (20 min)') && !h.includes('<b>') && h.includes('Read p. 40') && h.includes('(SS.7.2)') && !h.includes('Yesterday'); });
-  t('agenda: status counts the items', () => ev('daily-agenda', { 'daily-agenda': AG }).status === 'Saved (4 items).');
+  t('agenda: status counts the items, and says only Saved for a day with none', () => ev('daily-agenda', { 'daily-agenda': AG }).status === 'Saved (4 items).' && ev('daily-agenda', { 'daily-agenda': { days: { '2026-10-29': { doNow: 'x' } } } }).status === 'Saved.');
 
   // load(): what 045 prints from
   t('load: each provider with a load returns the saved data, or null for nothing or a broken value', () => {

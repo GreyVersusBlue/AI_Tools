@@ -68,7 +68,7 @@ try {
     }
     await page.fill('#materials', 'Chapter 4 handout');
     await page.fill('#homework', 'Read pages 40 to 44.');
-    eq(await page.textContent('#itemTotal'), 'Minutes given: 30.', 'the minutes are added up');
+    eq(await page.textContent('#itemTotal'), 'Total: 30 minutes.', 'the minutes are added up');
     const s = await stored(page);
     eq([s.v, s.data.current, s.data.defaults.className, Object.keys(s.data.days)], [1, FRIDAY, 'Period 3', [FRIDAY]], "stored through Store's envelope, one day");
     eq(s.data.days[FRIDAY].agenda, [{ t: 'Do Now', min: 5 }, { t: 'Notes on causes', min: 20 }, { t: 'Partner talk <b>loud</b>' }, { t: 'Exit ticket', min: 5 }], 'the agenda is stored as typed');

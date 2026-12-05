@@ -45,6 +45,12 @@ and BACKLOG's 107 section): sending the agenda into 004's `ct_prefs`.
 **What went wrong.** The first draft's day change called `save()` after moving `doc.current`, which filed the old day's
 form under the new date; the suite's "Monday is empty" caught it, and `persist()` now writes the move without reading
 the form. The first print sizes put a full day on two pages; the fit step replaced guessing at sizes.
+A second model (Opus) read every visible string and found six wording faults, all fixed: 044's note counted items
+the pull had skipped and never named the materials (it now counts what went in and says "Everything from Daily Agenda
+is already on the plan." when nothing did); Space on a day with no items said "Every item is ticked."; the provider said
+"Saved (0 items)." for a day with only a Do Now; the copy confirm said "agenda" when it replaces the whole day; the
+description promised one page where a very long day may still take two; "Minutes given" became "Total: N minutes.".
+The standard placeholder no longer shows a made-up code.
 
 **Suites.** `npm run test:agenda-slide-core` (pure, 29 checks, 12 mutants), `npm run test:agenda-slide` (port 8870,
 clock pinned to Friday 2026-12-04), `npm run test:sub-plan-agenda` (port 8871), a 107 entry in

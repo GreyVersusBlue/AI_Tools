@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Daily Agenda</title>
-<meta name="description" content="One page per day: the Do Now, the &ldquo;I can&rdquo; objective, up to eight agenda items with minutes, materials and homework. Project it in large type and tick items off as the lesson goes, print it on one page, or copy yesterday's to start today.">
+<meta name="description" content="One page per day: the Do Now, the &ldquo;I can&rdquo; objective, up to eight agenda items with minutes, materials and homework. Project it in large type and tick items off as the lesson goes, print it (a long day shrinks to fit one page), or copy yesterday's to start today.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/107-daily-agenda.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/107-daily-agenda.html">
 <meta property="og:title" content="Daily Agenda — AsPerMyLessonPlan.com">
-<meta property="og:description" content="One page per day: the Do Now, the &ldquo;I can&rdquo; objective, up to eight agenda items with minutes, materials and homework. Project it in large type and tick items off as the lesson goes, print it on one page, or copy yesterday's to start today.">
+<meta property="og:description" content="One page per day: the Do Now, the &ldquo;I can&rdquo; objective, up to eight agenda items with minutes, materials and homework. Project it in large type and tick items off as the lesson goes, print it (a long day shrinks to fit one page), or copy yesterday's to start today.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Daily Agenda — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="One page per day: the Do Now, the &ldquo;I can&rdquo; objective, up to eight agenda items with minutes, materials and homework. Project it in large type and tick items off as the lesson goes, print it on one page, or copy yesterday's to start today.">
+<meta name="twitter:description" content="One page per day: the Do Now, the &ldquo;I can&rdquo; objective, up to eight agenda items with minutes, materials and homework. Project it in large type and tick items off as the lesson goes, print it (a long day shrinks to fit one page), or copy yesterday's to start today.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M8 10l2 2 4-4M8 17l2 2 4-4' fill='none' stroke='%231f3550' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M17 10h8M17 17h8M8 24h17' fill='none' stroke='%231f3550' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
 <!-- 107 Daily Agenda (G28, AI-145, 2026-12-04).
@@ -229,9 +229,9 @@
     <label for="doNow">Do Now</label>
     <textarea id="doNow" rows="2" maxlength="300" placeholder="List two things you remember about yesterday's map."></textarea>
     <label for="objective">&ldquo;I can&rdquo; objective</label>
-    <input type="text" id="objective" maxlength="200" placeholder="I can explain two causes of the fall of Rome.">
+    <input type="text" id="objective" maxlength="200" placeholder="I can explain two causes of the fall of the Western Roman Empire.">
     <label for="standard">Standard <span class="hint">(optional)</span></label>
-    <input type="text" id="standard" maxlength="80" placeholder="e.g. SS.7.2">
+    <input type="text" id="standard" maxlength="80" placeholder="e.g. your state standard&rsquo;s code">
   </div>
 
   <div class="card">
@@ -404,7 +404,7 @@
   }
   function renderTotal() {
     var tot = A.totalMinutes(A.clean(collect()));
-    els.itemTotal.textContent = tot ? 'Minutes given: ' + tot + '.' : '';
+    els.itemTotal.textContent = tot ? 'Total: ' + tot + ' minutes.' : '';
   }
 
   els.items.addEventListener('input', function (e) {
@@ -458,7 +458,7 @@
   els.copyBtn.addEventListener('click', function () {
     var from = A.previousDay(doc.days, doc.current);
     if (!from) { say('There is no earlier day saved to copy.'); return; }
-    if (!A.isEmpty(collect()) && !window.confirm('Replace what is on ' + longDate(doc.current) + ' with ' + longDate(from) + '’s agenda?')) return;
+    if (!A.isEmpty(collect()) && !window.confirm('Replace everything on ' + longDate(doc.current) + ' with what was on ' + longDate(from) + '?')) return;
     doc.days = A.copyForward(doc.days, from, doc.current);
     persist();
     showDay();
@@ -541,7 +541,7 @@
   function tickNext(e) {
     if (e) e.preventDefault();
     var k = A.nextIndex(A.clean(collect()));
-    if (k < 0) { els.tickSay.textContent = 'Every item is ticked.'; return; }
+    if (k < 0) { els.tickSay.textContent = A.clean(collect()).agenda.length ? 'Every item is ticked.' : 'There are no agenda items to tick.'; return; }
     setTick(k, true);
   }
   function untickLast(e) {

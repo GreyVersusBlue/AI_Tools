@@ -576,7 +576,7 @@
     evaluate: function (ctx) {
       var a = agendaDay(ctx);
       if (!a) return { available: false, status: 'No agenda saved for today.' };
-      return { available: true, status: 'Saved (' + a.agenda.length + (a.agenda.length === 1 ? ' item' : ' items') + ').' };
+      return { available: true, status: a.agenda.length ? 'Saved (' + a.agenda.length + (a.agenda.length === 1 ? ' item' : ' items') + ').' : 'Saved.' };
     },
     build: function (ctx) {
       var a = agendaDay(ctx);

@@ -70,7 +70,7 @@ try {
     'the schedule: the Do Now first, the typed line kept, then the agenda items with their minutes');
   eq(await page.inputValue('#overviewText'), '**Objective:** I can explain two causes of the fall of Rome.\nA quiet day.\n**Homework:** Read pages 40 to 44.', 'the overview: the objective first, the homework last');
   eq(await page.inputValue('#materialsNote'), 'Chapter 4 handout', 'the empty materials box gets the materials');
-  ok(/Pulled the Do Now, the objective, 3 agenda items and the homework from Daily Agenda\./.test(await page.textContent('#agendaPullNote')), 'it says what it pulled (' + await page.textContent('#agendaPullNote') + ')');
+  ok(/Pulled the Do Now, the objective, 3 agenda items, the homework and the materials from Daily Agenda\./.test(await page.textContent('#agendaPullNote')), 'it says what it pulled (' + await page.textContent('#agendaPullNote') + ')');
 
   await page.fill('#materialsNote', 'My own note');
   await page.click('#agendaPullBtn');
@@ -80,6 +80,7 @@ try {
     'a second press adds nothing to the schedule');
   eq(await page.inputValue('#overviewText'), '**Objective:** I can explain two causes of the fall of Rome.\nA quiet day.\n**Homework:** Read pages 40 to 44.', 'nor to the overview');
   eq(await page.inputValue('#materialsNote'), 'My own note', 'materials already typed are kept');
+  eq(await page.textContent('#agendaPullNote'), 'Everything from Daily Agenda is already on the plan.', 'and it says nothing new went in');
   eq(await page.evaluate(k => localStorage.getItem(k), KEY), JSON.stringify(stored), "107's key is exactly as it was");
 
   const bad = await a11yScan(page);

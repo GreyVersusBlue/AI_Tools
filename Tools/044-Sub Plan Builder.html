@@ -1513,6 +1513,7 @@ Ms. Foyle may assist with the ESOL student in this class"></textarea>
     const a = agendaFor(currentDay);
     if (!a) { renderAgendaPull(); return; }
     const sched = el('scheduleText'), over = el('overviewText'), mat = el('materialsNote');
+    const before = [sched.value, over.value, mat.value];
     let s = sched.value;
     if (a.doNow) s = putDoNow(s, a.doNow);
     const have = new Set(s.split('\n').map(l => l.trim()));
@@ -1523,9 +1524,14 @@ Ms. Foyle may assist with the ESOL student in this class"></textarea>
     if (a.objective) o = withLine(o, '**Objective:** ', '**Objective:** ' + a.objective.replace(/\*\*/g, ''), true);
     if (a.homework) o = withLine(o, '**Homework:** ', '**Homework:** ' + a.homework.replace(/\*\*/g, '').replace(/\s+/g, ' '), false);
     over.value = o;
-    if (a.materials && !mat.value.trim()) mat.value = a.materials;
+    const matFilled = !!(a.materials && !mat.value.trim());
+    if (matFilled) mat.value = a.materials;
+    if (sched.value === before[0] && over.value === before[1] && mat.value === before[2]) {
+      el('agendaPullNote').textContent = 'Everything from Daily Agenda is already on the plan.';
+      return;
+    }
     [sched, over, mat].forEach(f => f.dispatchEvent(new Event('input', { bubbles: true })));
-    const got = [a.doNow && 'the Do Now', a.objective && 'the objective', a.agenda.length && (a.agenda.length + (a.agenda.length === 1 ? ' agenda item' : ' agenda items')), a.homework && 'the homework'].filter(Boolean);
+    const got = [a.doNow && 'the Do Now', a.objective && 'the objective', items.length && (items.length + (items.length === 1 ? ' agenda item' : ' agenda items')), a.homework && 'the homework', matFilled && 'the materials'].filter(Boolean);
     el('agendaPullNote').textContent = 'Pulled ' + (window.ListSentence ? ListSentence.join(got) : got.join(', ')) + ' from Daily Agenda.';
   });
   renderAgendaPull();
