@@ -202,7 +202,8 @@
   .proj-stage button { font-size: 1.6rem; padding: .6rem 1.4rem; border-radius: 10px; }
   .proj-sort button.sort-choice { min-width: 10rem; }
   .proj-sort button.sort-choice[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  .proj-sort button.sort-choice.is-answer { outline: 5px solid var(--good); outline-offset: 3px; }
+  .proj-sort button.sort-choice.is-answer { outline: 5px solid var(--accent-2); outline-offset: 4px; }
+  .proj-sort button.sort-choice.is-answer::after { content: " \2713"; }
   .proj-reveal-line { margin: 0; font-size: 2rem; font-weight: 700; min-height: 2.6rem; }
   .proj-nav { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
   .proj-keys { margin: 0 0 0 auto; color: var(--muted); font-size: 1.1rem; }
