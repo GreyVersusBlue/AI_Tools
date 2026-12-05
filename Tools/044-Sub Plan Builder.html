@@ -421,6 +421,10 @@
     <select id="doNowPick" aria-label="Do-now prompt from your question bank"></select>
     <button type="button" class="small" id="doNowPullBtn">Put this at the top as the do-now</button>
   </div>
+  <div class="toggle-row" id="agendaPullRow" style="gap:10px; flex-wrap:wrap; margin-top:6px;" hidden>
+    <button type="button" class="small" id="agendaPullBtn">Pull today's agenda</button>
+    <span class="opt" id="agendaPullNote" role="status" aria-live="polite"></span>
+  </div>
 
   <div class="toggle-row">
     <input type="checkbox" id="samePeriods" checked>
@@ -892,6 +896,7 @@ Ms. Foyle may assist with the ESOL student in this class"></textarea>
     el('dayType').value = dp.dayType || 'lesson';
     renderPerPeriodBlocks();
     if (fresh) suggestTitle(dateStr);
+    renderAgendaPull();
   }
 
   function switchToDay(dateStr) {
@@ -1482,6 +1487,54 @@ Ms. Foyle may assist with the ESOL student in this class"></textarea>
     f.dispatchEvent(new Event('input', { bubbles: true }));
   });
   renderDoNowPull();
+
+  // G28: the day's agenda from 107 Daily Agenda. The Packet Builder's daily-agenda provider reads 107's key and
+  // hands back the day asked for (here: the day on screen, currentDay); this page names no key of 107 and writes
+  // nothing there. The Do Now goes to the top of the schedule (as the do-now above does), the agenda items after
+  // it, the objective to the top of the overview and the homework to its end, the materials only into an empty
+  // box. Lines already there are not added again, so pulling twice changes nothing.
+  function agendaFor(iso) {
+    if (!window.PacketSections || !iso) return null;
+    try { return PacketSections.load('daily-agenda', { read: PacketSections.readerFor(localStorage), todayISO: iso }) || null; } catch (e) { return null; }
+  }
+  function renderAgendaPull() {
+    const row = el('agendaPullRow');
+    if (!row) return;
+    const a = agendaFor(currentDay);
+    row.hidden = !a;
+    if (a) el('agendaPullBtn').textContent = currentDay === todayISO() ? "Pull today's agenda" : 'Pull the agenda for ' + dayLabelLong(currentDay);
+  }
+  function withLine(text, lead, line, atTop) {
+    const rest = String(text || '').split('\n').filter(l => l.trim() && !l.startsWith(lead));
+    const lines = atTop ? [line].concat(rest) : rest.concat([line]);
+    return lines.join('\n');
+  }
+  el('agendaPullBtn').addEventListener('click', () => {
+    const a = agendaFor(currentDay);
+    if (!a) { renderAgendaPull(); return; }
+    const sched = el('scheduleText'), over = el('overviewText'), mat = el('materialsNote');
+    const before = [sched.value, over.value, mat.value];
+    let s = sched.value;
+    if (a.doNow) s = putDoNow(s, a.doNow);
+    const have = new Set(s.split('\n').map(l => l.trim()));
+    const items = a.agenda.map(it => it.t.replace(/\*\*/g, '') + (it.min ? ' (' + it.min + ' min)' : '')).filter(l => !have.has(l));
+    if (items.length) s = s.replace(/\n+$/, '') + (s.trim() ? '\n' : '') + items.join('\n');
+    sched.value = s;
+    let o = over.value;
+    if (a.objective) o = withLine(o, '**Objective:** ', '**Objective:** ' + a.objective.replace(/\*\*/g, ''), true);
+    if (a.homework) o = withLine(o, '**Homework:** ', '**Homework:** ' + a.homework.replace(/\*\*/g, '').replace(/\s+/g, ' '), false);
+    over.value = o;
+    const matFilled = !!(a.materials && !mat.value.trim());
+    if (matFilled) mat.value = a.materials;
+    if (sched.value === before[0] && over.value === before[1] && mat.value === before[2]) {
+      el('agendaPullNote').textContent = 'Everything from Daily Agenda is already on the plan.';
+      return;
+    }
+    [sched, over, mat].forEach(f => f.dispatchEvent(new Event('input', { bubbles: true })));
+    const got = [a.doNow && 'the Do Now', a.objective && 'the objective', items.length && (items.length + (items.length === 1 ? ' agenda item' : ' agenda items')), a.homework && 'the homework', matFilled && 'the materials'].filter(Boolean);
+    el('agendaPullNote').textContent = 'Pulled ' + (window.ListSentence ? ListSentence.join(got) : got.join(', ')) + ' from Daily Agenda.';
+  });
+  renderAgendaPull();
 
   // Path 10 P4: draw the room from the seating chart saved in the Seating Chart Generator instead of
   // asking for an image. The Packet Builder's seating section (packet-builder/providers.js) reads the
