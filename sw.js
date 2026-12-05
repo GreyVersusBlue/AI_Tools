@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v681';
+const CACHE_VERSION = 'v682';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -184,6 +184,7 @@ const SHELL_URLS = [
   "_shared/list-sentence.js",
   "_shared/math-notation.js",
   "_shared/math-notation.css",
+  "_shared/rng.js",
   "_shared/paste-table.js",
   "_shared/base.css",
   "_shared/gvb-save.js",
@@ -542,6 +543,7 @@ const PRECACHE_URLS = [
   "_shared/list-sentence.js",
   "_shared/math-notation.js",
   "_shared/math-notation.css",
+  "_shared/rng.js",
   "_shared/paste-table.js",
   "_shared/base.css",
   "_shared/gvb-save.js",

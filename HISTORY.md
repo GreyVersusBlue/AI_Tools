@@ -9,6 +9,37 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-154 G04 step 1 (selector line code): one seeded generator, `_shared/rng.js`, for 026, 061 and 081 (improvement list row 57, 2026-12-05, `CACHE_VERSION` v682, no decision numbers)
+
+**What shipped.** `_shared/rng.js` publishes `Rng` (classic script, `window` or `globalThis`, the `list-sentence.js` wrapper):
+`Rng.make(seed)` (`seed == null` gives `Math.random` itself, otherwise the generator), `Rng.mulberry32(seed)` (always seeded),
+`Rng.int(rng, min, max)` (the old `randInt`) and `Rng.pick(rng, arr)`. 026's `mdg-generate.js` and `mdg-selfcheck.js`, 061 and 081
+dropped their four copies of `makeRng` and three of `randInt`/`pick`; each keeps the old names as one line of local aliases
+(`var makeRng = Rng.make, randInt = Rng.int, pick = Rng.pick;`, only `makeRng` in `mdg-selfcheck.js`), so no call site changed.
+026 loads `../_shared/rng.js` before `mdg-generate.js`; 061 and 081 load it after `share.js`. Precached in both tiers.
+
+**Where things stood, checked against the spec.** As the spec read: the `makeRng` family in `mdg-generate.js` (l.21-33), `mdg-selfcheck.js` (l.56-67),
+061 (l.212-223) and 081 (l.237-248), within a few lines of the spec's numbers, all four byte-identical bodies; and the `mulberry32` family
+(`a = (a + 0x6D2B79F5) >>> 0`) in 046, 062, 086, `tlb-worksheet.js`, `teams.js`, `cffb-worksheets.js` and `vfg-printables.js`. Two things the
+spec did not say: 026's `pick` was spelt `arr[Math.floor(rng() * arr.length)]` and 061/081's `arr[randInt(rng, 0, arr.length - 1)]`
+(the same number, one draw each; the suite holds `Rng.pick` to both), and 081's `wp-twostep.js` has a `randInt`/`pick` of its own
+but no generator (it is handed the page's `rng`), so it was left alone.
+
+**Byte-identical, proved.** `npm run test:rng` (pure, `Tools/rng/test/rng.test.mjs`) freezes both old spellings of the generator and
+the old `randInt` and both picks, and compares 2,000 seeds (0, 1, 2^31, 2^32-1, 2^32, 2^53-1, negatives, fractions, a spread) x 1,000
+draws: all four generators give identical floats, so the `|0` and `>>>0` spellings really are the same generator. It pins seed 42's
+first three draws, and three mutants (a constant, the `+ 1` in `int`, `!seed` for `seed == null`) each turn it red. 026's three Node
+suites gained one `import '../../../_shared/rng.js'` line each and no assertion changed; every goldens suite passes unchanged:
+`golden-old-problems.json` and `golden-old-sheets.json` (026), 061's `golden-old-sheets.json` (`smoke-value-range.mjs`) and 081's
+`golden-old-sets.json` (`smoke-two-step.mjs`).
+
+**Left of G04.** Step 3, `_shared/expr.js` (012 and 024's parsers). The seven `mulberry32` copies listed above stay where they are
+for a later row; `rng.js`'s header names them.
+
+**Not verified.** Nothing printed on paper. No tool beyond 026, 061 and 081 loads the file.
+
+---
+
 ## AI-153 G04 step 2 (selector line code): 041's notation moves to `_shared/math-notation.js` + `.css` (improvement list row 57, 2026-12-04, `CACHE_VERSION` v681, no decision numbers; built as v678, moved above AI-150, AI-151 and AI-152)
 
 **What shipped.** `Tools/formula-sheet-builder/fsb-math.js` was `git mv`ed to `_shared/math-notation.js` with its parser untouched; the global is now `MathNotation` (`toHtml`, `toText`, `hasMarkup`, `parse`, `GREEK`, and `module.exports`), and `FsbMath` is gone (nothing else read it). The `.fm-*` rules left 041's `<style>` for `_shared/math-notation.css`, linked straight after that `<style>`, where they sat, so the cascade is unchanged. Two helpers are new: `MathNotation.frac(n, d)` is exactly `toHtml('\\frac{n}{d}')` for non-negative whole numbers (numbers or digit strings up to 15 digits; a leading zero is dropped) and escaped text `n/d` for anything else; `MathNotation.mixed(w, n, d)` is one `role="math"` span, the whole number then the stacked fraction, labelled "1 and 3/4", or the text `w n/d`. Both files are in `SHELL_URLS` and `PRECACHE_URLS`; `fsb-math.js` left `PRECACHE_URLS`; `MathNotation` is in `eslint.config.js`'s `SITE_GLOBALS`. No tool page draws a stacked fraction yet beyond 041 (M04 does that).

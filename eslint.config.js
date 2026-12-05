@@ -57,6 +57,7 @@ const SITE_GLOBALS = {
   ThemeToggle: 'readonly',
   Countdown: 'readonly',
   MathNotation: 'readonly',
+  Rng: 'readonly',
   PrintKit: 'readonly',
   ExportKit: 'readonly',
   ChartSvg: 'readonly',

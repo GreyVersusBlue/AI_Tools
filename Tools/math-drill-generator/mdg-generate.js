@@ -18,25 +18,9 @@
      problem), which the renderer prefers when present. `vertical: false` marks
      the ones that must not be stacked into a column-addition layout. */
 
-  /** mulberry32 — small, fast, seedable PRNG so a sheet can be reprinted
-      identically (same seed + same settings = same problems). Falls back to
-      Math.random when no seed is given, which is the prior behavior. */
-  function makeRng(seed) {
-    if (seed == null) return Math.random;
-    var state = seed >>> 0;
-    return function () {
-      state |= 0; state = (state + 0x6D2B79F5) | 0;
-      var t = Math.imul(state ^ (state >>> 15), 1 | state);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-
-  function randInt(rng, min, max) {
-    return Math.floor(rng() * (max - min + 1)) + min;
-  }
-
-  function pick(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
+  /* The seeded generator is _shared/rng.js (loaded before this file): same seed + same
+     settings = same problems, and no seed means Math.random, the prior behavior. */
+  var makeRng = Rng.make, randInt = Rng.int, pick = Rng.pick;
 
   /** One problem for a specific concrete operation (never 'mixed' itself). */
   function makeProblem(op, range1, range2, rng, typeOpts) {
