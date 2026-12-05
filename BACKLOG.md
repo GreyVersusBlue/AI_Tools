@@ -12171,15 +12171,15 @@ work, and don't promote one without Devon saying so.
 
 #### Major Features
 
-- **Skipped — deferred.** **Printed scaffolding variants of the same sheet** (teacher-generated, given
-  out on paper — not a student-operated feature). A blank version where the
-  student fills in the formulas, a partially-blank version, and a full
-  version — generated from one source. This is the standard scaffolding
-  progression and it's three print modes over the same data. *(Not attempted
-  this round.)*
-- **Skipped — deferred.** **Allowed-on-the-test sheet.** Mark which formulas are permitted on an
-  assessment and print exactly that subset with a header saying so — the most
-  common real reason this sheet gets made. *(Not attempted this round.)*
+- **Done (v677, AI-148, M02).** **Printed scaffolding variants of the same sheet.** A "Sheet style"
+  control prints Full, Part-blank (each formula's left side given, a ruled line for the rest) or
+  Blank (name and note, a line for the formula), with "Print the filled-in sheet on the next page";
+  `fsb-scaffold.js` holds the splitter. Every shipped math formula also carries a worked plug-in
+  example now (75, recomputed by `templates.test.mjs`). Full prints byte for byte as before
+  (`npm run test:formula-sheet-scaffold`).
+- **Done (already shipped before AI-148).** **Allowed-on-the-test sheet.** Tick the permitted
+  formulas and print that subset with an "Approved for …" line (`npm run test:formula-sheet`).
+  This line said "deferred" after it had shipped; corrected 2026-12-04.
 - **Partially done.** **A shipped library worth having.** Middle and high school math, physics,
   chemistry, plus unit conversions and geometry area/volume. The
   this backlog entry for a Unit Conversion Chart Builder is really a
@@ -14490,7 +14490,7 @@ instead of quietly going stale.
   chart only (its name and order too) and asks before it replaces the open
   chart or, on Cancel, offers to add it as a new save. The link itself was
   already there from #239 (Path 6 P3). Suite `test:unit-chart-saves`.
-- **Shipped (v677, AI-152, improvement list M15):** the Metric staircase and the
+- **Shipped (v679, AI-152, improvement list M15):** the Metric staircase and the
   dimensional-analysis worked example as two drawn unit sets, and Print practice
   sheet (5-20 problems from the chart's exact lines, a reprintable sheet number,
   the key on page 2). Not built: ≈ lines in practice, and a print-kit preview.
@@ -14676,13 +14676,23 @@ instead of just displaying icons that represent it.
 - **A per-problem operation label** (small badge showing "multiplication",
   etc.) in the worksheet view, useful when operations are mixed on one
   sheet.
+- **"rem-last-group" calls a too-big group small** (found by the M06 content
+  check, 2026-12-04): the leftover plus `c` is often larger than a full group
+  ("17 in the last small group" with groups of 11). Keep `r + c` under `b`, or
+  reword to "one more pile". Either changes the sheet an old two-step seed
+  makes, so it needs a note in HISTORY and the two-step suites' expectations
+  re-read; left alone in M06 for that reason.
 
 #### Major Features
 
 - *(Shipped, v274: Problem type — One-step, Two-step or Mixed — with fifteen
   chained-operation kinds for grades 6&ndash;8, `Tools/word-problem-warmup-generator/wp-twostep.js`.
-  What it does not do: grades 3&ndash;5 have no two-step problems, and a
-  teacher cannot choose which kinds a sheet draws from.)*
+  What it does not do: grades 3&ndash;5 have no two-step problems.)*
+- *(Shipped, v678, improvement list M06 steps 1-3: "Show the equation before the
+  answer" (Reveal steps equation, answer, hide; the key puts the equation in front
+  of the working) and a "Two-step kinds" box of fifteen ticks, saved and shared
+  only when not all. Both off by default, so every old sheet, key and link is
+  unchanged. M06's step 4, the teacher's own sentences, is the row below.)*
 - **Fractions/decimals/percents templates**, sharing the operand-generation
   approach this backlog separately lists for a
   fraction-decimal-percent drill generator — this tool's template structure
@@ -14691,6 +14701,9 @@ instead of just displaying icons that represent it.
   with `{a}`/`{b}`/`{name}`/`{item}` placeholders, so class-specific context
   (a current novel's characters, a science unit's vocabulary) can replace
   the generic name/item lists.
+  Improvement list M06 step 4 has the spec (a card of up to 30 sentences
+  per operation, a new `wpwg_templates_v1` key with its registry row, the
+  sentences in the share link and escaped on arrival); not built.
 - **On-screen student answer input** with instant right/wrong feedback via
   a share link (this toolkit's P3 pattern), instead of only projector
   display or paper.

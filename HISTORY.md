@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-152 M15 (selector line code): 078 gains the metric staircase, a dimensional-analysis worked example and a practice sheet with key (improvement list row 61, 2026-12-04, `CACHE_VERSION` v677, no decision numbers)
+## AI-152 M15 (selector line code): 078 gains the metric staircase, a dimensional-analysis worked example and a practice sheet with key (improvement list row 61, 2026-12-04, `CACHE_VERSION` v679, no decision numbers; built as v677, moved above AI-148's v677 and AI-150's v678 at the merge)
 
 **What shipped.** Two new unit sets at the end of 078's `TEMPLATES`, each with no lines and a `graphic` the page draws in
 their place, on screen and on the sheet: **Metric staircase** (`metric_staircase`, seven steps kilo- to milli- as inline SVG
@@ -44,6 +44,63 @@ example skipping a line practice cannot use).
 
 **Not verified.** No sheet was printed on paper. "1 year = 365 days" is used as exact, as the chart has always printed it.
 
+---
+
+## AI-150 M06 (selector line code): 081 Word Problem Warm-Up shows the equation and lets a teacher choose the two-step kinds (improvement list row 59, 2026-12-04, `CACHE_VERSION` v678, no decision numbers; built as v676, moved above AI-149's v676 and AI-148's v677 at the merge)
+
+**What shipped.** Steps 1-3 of the improvement list's M06. `wp-twostep.js` gives every two-step problem an `eq`, the whole
+problem as one expression with the first step in brackets ("(6 × 8) − 15"; the comparison kinds "a + (a op b)" or "(a × b) − a";
+the two remainder kinds in words, "[whole groups of N ÷ b] × c" and "[left over from N ÷ b] + c"), and one-step problems get
+"a op b" on the page. A new box, **Show the equation before the answer** (`eqFirst`, saved only when ticked, not in the share link:
+it is a display preference like the seed lock), makes Reveal step through the equation with "= ?", then the equation with its
+answer and the answer line, then nothing; the button says which, and the key puts "equation = " in front of each line.
+`WpTwoStep.makeProblem(rng, allowed)` takes the kind ids a teacher ticked in the new **Two-step kinds** fieldset (fifteen boxes
+built from the module's `KINDS`, All and None, shown only for Two-step and Mixed at grades 6-8); `cleanKinds()` keeps known ids in
+`KINDS` order and returns undefined for all or none, and that is what is saved (`kinds`) and shared, so an all-kinds sheet, save
+and link are byte-for-byte what they were. The kind is still one `pick()` draw, over the allowed list. Tests:
+`test:word-problem-two-step-core` section 7 evaluates every equation (a bracket-only parser written in the suite) against the
+answer, holds the remainder readings exactly and checks the spec's spot checks; section 8 holds one allowed kind over 1,000 draws
+each, the old sequence for 7 seeds with all/none/unknown/non-list, and no extra rng draw. `test:word-problem-two-step` section H
+drives the three-stage reveal, the key both ways, the save, the share link (and a link without `kinds` loading all fifteen, and a
+link's junk ids dropped), and axe with both new parts showing. Sections A-G (the 112 recorded sets) pass unchanged.
+
+**Calls made here.** (1) The ranked table's note "Add no option UI (golden hashes pin it)" was read as "the options must change
+nothing while off", since the spec's Done-when needs the checkbox and the kinds box on the page; the golden hashes cover the sheet,
+key, display and saved string, and none of them changes with both options off. (2) "At least one stays ticked": unticking the last
+box puts it back with a note, and None leaves the first kind ticked and says so. (3) Two labels differ from the spec's: `div-add`
+and `div-sub` are "Pack into boxes, then add / take away", because their stories pack items into boxes of N; the second-model check
+said "Share" would mislead. (4) The share link carries the kinds of the sheet last generated (`settings.kinds`), so the receiver
+makes the sheet the sender sees. (5) Copy is unchanged: it does not add the equation. (6) `.controls input { width: 100% }` also stretched the checkboxes, so "Lock seed" sat
+wrapped in a narrow column far from its box (before this change too); checkboxes in `.controls` are `width: auto` now, a layout-only
+fix that changes no text a golden reads.
+
+**Content check.** Opus read 10 generated problems of every kind (150 items: story, equation in both stages, key working) and found
+every equation correct. It flagged the shipped `rem-last-group` story calling a too-big group "small"; that would change old
+seeds' sheets, so it is a BACKLOG row under 081, not fixed here.
+
+**Not done or not verified.** M06 step 4 (the teacher's own sentences) is not built; it stays in BACKLOG's 081 "Custom template
+editor" row. Nothing was printed on paper; the key with equations was read on screen only.
+
+---
+
+## AI-148 M02 (selector line code): 041 worked plug-in examples and Full / Part-blank / Blank sheet styles (improvement list row 55, 2026-12-04, `CACHE_VERSION` v677, no decision numbers; built as v674, moved above AI-147's v674, AI-143's v675 and AI-149's v676 at the merges)
+
+**What shipped.** Every shipped math formula in `fsb-templates.js` (the 35 original and M01's 40) carries a worked plug-in example in `workedExample`, plain text as the editor's field is ("l = 8, w = 5 → A = 8 × 5 = 40"); the two presets now copy the whole formula, example included. A "Sheet style" select prints the sheet as Full (unchanged), Part-blank (the formula's left side, then "=" and a ruled line; a formula with no left side, such as "middle value", gets the line alone) or Blank (name, note and diagram, then the line), both under a "Fill in the formulas" heading and without the variables or the example, which give the formula away. "Print the filled-in sheet on the next page" (the spec's optional step 3) appends the Full sheet after a page break, at its own fit scale, measured off screen; at half and card size it is a second grid of copies. The splitter is the new pure file `Tools/formula-sheet-builder/fsb-scaffold.js` (precached).
+
+**Where things stood, checked against the spec.** The spec's step 1 asked to change Load template and the picker to pass the example fields: S29 (AI-111, v634) had already done that, and its science packs already use the field names `workedExample` and `variables`, so the data uses those names, not the spec's `example`/`vars`. The allowed-on-the-test sheet was already built, as the spec said; its BACKLOG line still read "deferred" and is corrected. No `vars` were added to math formulas (optional in the spec).
+
+**Decisions taken here.** The splitter takes the first `=` at brace depth 0 with or without spaces round it (the spec said " = "; a teacher typing "A=lw" should still get "A = ____"), and an escaped `\=` is not a split. `scaffold` and `withFilled` are stored only when they say something (`tidyStyle()`), so a Full sheet's stored record and its share link are the bytes they were. The Import JSON route carries the style too (the spec named only the share link). The Blank sheet keeps the note even where it hints at the formula ("length × width"), as the spec says.
+
+**Tests.** `test:formula-sheet-scaffold` (browser, port 8893, 60 checks; also passed under DejaVu Sans only): Full's preview and print markup for full, half and card sizes are hashed against values read off the page at main 049ef115 before the change (fit scale masked), Part/Blank content, the two-page PDF with the filled-in sheet, share links both ways and an unknown style, examples under every Geometry formula and from "+ Add", axe clean. `test:formula-sheet-scaffold-logic` (pure, 481 checks: the spec's three splitter cases and every shipped formula's left side). `templates.test.mjs` recomputes all 75 math examples from givens written in the suite (a mutant answer fails it). `path7:next --only 041` and `test:print-tail` clean.
+
+**Second-model check.** Opus recomputed all 75 examples: 75 of 75 correct. Its two optional wording notes were taken: Axis of Symmetry now shows −(−6) / 2(1), and Dependent Events names the marbles and P(both red).
+
+**Changed assertion.** `templates.test.mjs`'s "no science formula slipped into a preset" checked that preset items had no `workedExample`; presets now carry one, so the check is by variables (only science formulas have them), plus a new "every preset formula came with its example".
+
+**Not verified.** Nothing was printed on paper or written on; the blank line's height was judged on screen only.
+
+---
+
 ## AI-149 M03 (selector line code): 026 gains seven grades 6-8 templates (improvement list row 56, 2026-12-04, `CACHE_VERSION` v676, no decision numbers; built as v675, moved above AI-143's v675)
 
 **What shipped.** Two-Step Equations, Distributive Property, Evaluating Expressions, Integer Division, Scientific Notation, Unit Rate
@@ -75,6 +132,9 @@ input that gives a wrong key (it fuzzed every type over ranges including 0, nega
 **Not verified.** No sheet was printed on paper. Generate Leveled Set's Hard sheet widens the maxima by half (two-step a up to 13,
 a rate up to 17); the keys stay right (the oracle's bounds are checked on default ranges only), and a high custom range gives
 odd unit-rate sentences ("999 students per table"), which is the teacher's choice. Options for these types are a later row.
+
+---
+
 ## AI-143 G20 (selector line code): 030 long clues fit a 720p projector; points by difficulty; a missed clue passes to the next team (improvement list row 50, 2026-12-04, `CACHE_VERSION` v675, no decision numbers; built as v668, moved above AI-139's v668, AI-142's v669, AI-140's v670, AI-144's v671, AI-146's v672, AI-145's v673 and AI-147's v674 at the merges)
 
 **What shipped.** (1) Projector view fits an overlay that still runs past the screen: `fitOverlay(box)` lowers `--pj-fit`, an
