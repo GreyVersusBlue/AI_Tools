@@ -13559,9 +13559,9 @@ reporting requirements instead of just a spreadsheet substitute.
   whichever of the three conversion directions (fraction&rarr;decimal vs
   decimal&rarr;percent, etc.) a student has been missing, the same
   longitudinal gap flagged on Math Fact Drill Sheet Generator.
-- **A visual model option** (a fraction bar or percent-grid alongside the
-  numeric row) for students who need a concrete representation before the
-  abstract conversion clicks.
+- **A visual model option**: the Convert sheet has one since AI-185 (v710,
+  a fraction bar or a 10 x 10 percent grid beside each row); the Compare and
+  order sheet has none yet.
 
 #### Moonshot / North Star
 

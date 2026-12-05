@@ -31,6 +31,7 @@
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/rng.js"></script>
+<script src="fraction-decimal-percent-drill-generator/fdp-sheets.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -94,6 +95,19 @@
   }
   .sheet-title { font-size: 1.3rem; margin: 0 0 .1rem; }
   .sheet-sub { color: #555; font-size: .85rem; margin: 0 0 1rem; }
+  /* The Compare and order and Percent sheets (fdp-sheets.js), and the Convert sheet's pictures. */
+  .sheet-instr { margin: .2rem 0 .8rem; font-size: .92rem; }
+  .order-set { border: 1px solid var(--line-strong); border-radius: 8px; padding: .5rem .8rem .3rem; margin: 0 0 .8rem; break-inside: avoid; page-break-inside: avoid; }
+  .order-set h3 { font-size: .95rem; margin: 0 0 .3rem; }
+  .order-nums { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; margin: 0 0 .4rem; font-size: 1.15rem; font-weight: 700; }
+  .order-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0 0 .3rem; font-size: .95rem; }
+  .order-box { display: inline-block; min-width: 4.2rem; min-height: 1.7rem; border-bottom: 1.5px solid currentColor; text-align: center; font-weight: 700; padding: 0 .2rem; }
+  .fdp-line { display: block; max-width: 720px; }
+  table.drill-table td.problem { text-align: left; }
+  table.drill-table td.pic { padding: .3rem; }
+  .fdp-pic { display: block; margin: 0 auto; }
+  .pic-note { font-size: .78rem; color: var(--muted); }
+  .sheet-hint { font-size: .85rem; color: var(--muted); margin: .6rem 0 0; }
 </style>
 </head>
 <body>
@@ -112,6 +126,22 @@
 
   <div class="card">
     <div class="controls">
+      <div class="field">
+        <label for="sheet">Sheet</label>
+        <select id="sheet">
+          <option value="convert" selected>Convert (fraction, decimal, percent)</option>
+          <option value="order">Compare and order on a number line</option>
+          <option value="percent">Percent of and percent change</option>
+        </select>
+      </div>
+      <div class="field" id="pictureField">
+        <label for="picture">Picture</label>
+        <select id="picture">
+          <option value="none" selected>None</option>
+          <option value="bar">Fraction bar</option>
+          <option value="grid">Percent grid (10 &times; 10)</option>
+        </select>
+      </div>
       <div class="field">
         <label for="difficulty">Difficulty</label>
         <select id="difficulty">
@@ -162,6 +192,7 @@
         </label>
       </div>
     </div>
+    <p class="sheet-hint" id="sheetHint" hidden></p>
   </div>
 
   <div class="tabs">
@@ -173,6 +204,7 @@
     <div class="card">
       <button class="secondary" id="printWorksheetBtn">Print worksheet</button>
       <table class="drill-table" id="worksheetTable" style="margin-top:1rem;"></table>
+      <div id="worksheetBody" style="margin-top:1rem;" hidden></div>
     </div>
   </div>
 
@@ -180,6 +212,7 @@
     <div class="card">
       <button class="secondary" id="printKeyBtn">Print answer key</button>
       <table class="drill-table" id="keyTable" style="margin-top:1rem;"></table>
+      <div id="keyBody" style="margin-top:1rem;" hidden></div>
       <p class="key-note" id="keyNote" hidden></p>
     </div>
   </div>
@@ -187,13 +220,15 @@
 
 <div id="printArea">
   <div class="sheet-page">
-    <h2 class="sheet-title">Fraction&ndash;Decimal&ndash;Percent Conversion Drill</h2>
+    <h2 class="sheet-title" id="printWorksheetTitle">Fraction&ndash;Decimal&ndash;Percent Conversion Drill</h2>
     <p class="sheet-sub">Name: __________________________ &nbsp; Date: __________</p>
     <table class="drill-table" id="printWorksheetTable"></table>
+    <div id="printWorksheetBody" hidden></div>
   </div>
   <div class="sheet-page">
-    <h2 class="sheet-title">Answer Key</h2>
+    <h2 class="sheet-title" id="printKeyTitle">Answer Key</h2>
     <table class="drill-table" id="printKeyTable"></table>
+    <div id="printKeyBody" hidden></div>
     <p class="key-note" id="printKeyNote" hidden></p>
   </div>
 </div>
@@ -340,14 +375,19 @@
   var els = {};
   ['difficulty', 'givenForm', 'range', 'negatives', 'rowCount', 'generateBtn', 'worksheetTable', 'keyTable',
    'printWorksheetBtn', 'printKeyBtn', 'printWorksheetTable', 'printKeyTable',
-   'seedDisplay', 'lockSeed', 'shareBtn', 'shareNote', 'keyNote', 'printKeyNote'].forEach(function (id) {
+   'seedDisplay', 'lockSeed', 'shareBtn', 'shareNote', 'keyNote', 'printKeyNote',
+   'sheet', 'picture', 'pictureField', 'sheetHint', 'worksheetBody', 'keyBody',
+   'printWorksheetBody', 'printKeyBody', 'printWorksheetTitle'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
 
   var DIFFICULTIES = ['easy', 'medium', 'hard'];
   var GIVEN_FORMS = ['random', 'fraction', 'decimal', 'percent'];
   var RANGES = ['proper', 'improper', 'mixed', 'both'];
-  var settings = { difficulty: 'medium', givenForm: 'random', range: 'proper', negatives: false, rowCount: 12, lockSeed: false, seed: null };
+  /* M14: the sheet (Convert is the one this tool always drew) and the Convert sheet's picture. */
+  var SHEETS = ['convert', 'order', 'percent'];
+  var PICTURES = ['none', 'bar', 'grid'];
+  var settings = { difficulty: 'medium', givenForm: 'random', range: 'proper', negatives: false, rowCount: 12, lockSeed: false, seed: null, sheet: 'convert', picture: 'none' };
 
   /* The two options that came later are written only when they are on, so a
      sheet that uses neither saves and shares exactly the four-number state it
@@ -356,6 +396,8 @@
     var o = { difficulty: settings.difficulty, givenForm: settings.givenForm, rowCount: settings.rowCount };
     if (settings.range !== 'proper') o.range = settings.range;
     if (settings.negatives) o.negatives = true;
+    if (settings.sheet !== 'convert') o.sheet = settings.sheet;
+    if (settings.picture !== 'none') o.picture = settings.picture;
     if (withLock) o.lockSeed = settings.lockSeed;
     o.seed = settings.seed;
     return o;
@@ -369,6 +411,8 @@
         if (saved.rowCount) settings.rowCount = saved.rowCount;
         settings.range = RANGES.indexOf(saved.range) === -1 ? 'proper' : saved.range;
         settings.negatives = saved.negatives === true;
+        settings.sheet = SHEETS.indexOf(saved.sheet) === -1 ? 'convert' : saved.sheet;
+        settings.picture = PICTURES.indexOf(saved.picture) === -1 ? 'none' : saved.picture;
         settings.lockSeed = !!saved.lockSeed;
         settings.seed = typeof saved.seed === 'number' ? saved.seed : null;
       }
@@ -381,18 +425,55 @@
   }
 
   var rows = [];
+  /* The Compare and order sheet's sets and the Percent sheet's rows (fdp-sheets.js). */
+  var orderSets = [], percentRows = [];
 
+  /* With no picture this is, character for character, the table this tool always drew. */
   function tableHtml(showAnswers) {
-    var head = '<tr><th>#</th><th>' + (settings.range === 'mixed' || settings.range === 'both' ? 'Fraction / mixed number' : 'Fraction') + '</th><th>Decimal</th><th>Percent</th></tr>';
+    var pic = settings.picture !== 'none';
+    var head = '<tr><th>#</th><th>' + (settings.range === 'mixed' || settings.range === 'both' ? 'Fraction / mixed number' : 'Fraction') + '</th><th>Decimal</th><th>Percent</th>' +
+      (pic ? '<th>Picture</th>' : '') + '</tr>';
     var body = rows.map(function (r, i) {
       function cell(form, value) {
         if (form === r.given) return '<td class="given">' + value + '</td>';
         if (showAnswers) return '<td class="answer">' + value + '</td>';
         return '<td>&nbsp;</td>';
       }
-      return '<tr><td>' + (i + 1) + '</td>' + cell('fraction', r.fraction) + cell('decimal', r.decimal) + cell('percent', r.percent) + '</tr>';
+      var picCell = pic ? '<td class="pic">' + FdpSheets.pictureHtml(r.fraction, settings.picture, showAnswers).html + '</td>' : '';
+      return '<tr><td>' + (i + 1) + '</td>' + cell('fraction', r.fraction) + cell('decimal', r.decimal) + cell('percent', r.percent) + picCell + '</tr>';
     }).join('');
     return head + body;
+  }
+
+  var SHEET_TITLES = {
+    convert: 'Fraction\u2013Decimal\u2013Percent Conversion Drill',
+    order: 'Compare and Order: Fractions, Decimals and Percents',
+    percent: 'Percent Of and Percent Change'
+  };
+  var ORDER_INSTR = 'Write each set from least to greatest. Then mark and label each number on its number line.';
+  var PERCENT_INSTR = 'Find each answer. For a change, give the percent and say whether it is an increase or a decrease.';
+
+  /* Every value below is digits, signs, "/", ".", "%" or a fixed word from fdp-sheets.js
+     or this page, never a teacher's typing, so the markup is safe in innerHTML. */
+  function orderHtml(showAnswers) {
+    return '<p class="sheet-instr">' + ORDER_INSTR + '</p>' + orderSets.map(function (set, i) {
+      var nums = set.items.map(function (it) { return '<span>' + it.text + '</span>'; }).join('');
+      var boxes = (showAnswers ? set.sorted : set.items).map(function (it) {
+        return '<span class="order-box">' + (showAnswers ? it.text : '&nbsp;') + '</span>';
+      }).join(' &lt; ');
+      return '<div class="order-set"><h3>Set ' + (i + 1) + '</h3><div class="order-nums">' + nums + '</div>' +
+        '<div class="order-row">Least to greatest: ' + boxes + '</div>' + FdpSheets.lineSvg(set, showAnswers) + '</div>';
+    }).join('');
+  }
+  function percentHtml(showAnswers) {
+    return '<p class="sheet-instr">' + PERCENT_INSTR + '</p><table class="drill-table"><tr><th>#</th><th>Problem</th><th>Answer</th></tr>' +
+      percentRows.map(function (r, i) {
+        return '<tr><td>' + (i + 1) + '</td><td class="problem">' + r.problem + '</td>' +
+          (showAnswers ? '<td class="answer">' + r.key + '</td>' : '<td>&nbsp;</td>') + '</tr>';
+      }).join('') + '</table>';
+  }
+  function bodyHtml(showAnswers) {
+    return settings.sheet === 'order' ? orderHtml(showAnswers) : percentHtml(showAnswers);
   }
 
   function nextSeed() {
@@ -406,7 +487,20 @@
      a different worksheet from the one they were sent. */
   function buildRows() {
     var rng = makeRng(settings.seed);
-    rows = [];
+    rows = []; orderSets = []; percentRows = [];
+    if (settings.sheet === 'order') {
+      orderSets = FdpSheets.makeOrderSets(rng, FdpSheets.setsFor(settings.rowCount),
+        { difficulty: settings.difficulty, range: settings.range, negatives: settings.negatives });
+      els.seedDisplay.value = settings.seed;
+      render();
+      return;
+    }
+    if (settings.sheet === 'percent') {
+      percentRows = FdpSheets.makePercentRows(rng, settings.rowCount);
+      els.seedDisplay.value = settings.seed;
+      render();
+      return;
+    }
     var sawNegative = false, sawMixed = false, sawImproper = false;
     for (var i = 0; i < settings.rowCount; i++) {
       var force = null;
@@ -432,6 +526,8 @@
     settings.negatives = els.negatives.checked;
     settings.rowCount = Math.max(4, Math.min(30, parseInt(els.rowCount.value, 10) || 12));
     settings.lockSeed = els.lockSeed.checked;
+    settings.sheet = els.sheet.value;
+    settings.picture = els.picture.value;
     settings.seed = nextSeed();
     saveSettings();
     buildRows();
@@ -446,13 +542,52 @@
     el.hidden = !any;
   }
 
+  /* Convert fills the two tables, as it always has; the other sheets fill the two bodies. */
+  function fill(table, body, showAnswers) {
+    var convert = settings.sheet === 'convert';
+    table.innerHTML = convert ? tableHtml(showAnswers) : '';
+    table.hidden = !convert;
+    body.innerHTML = convert ? '' : bodyHtml(showAnswers);
+    body.hidden = convert;
+  }
+
   function render() {
-    els.worksheetTable.innerHTML = tableHtml(false);
-    els.keyTable.innerHTML = tableHtml(true);
+    fill(els.worksheetTable, els.worksheetBody, false);
+    fill(els.keyTable, els.keyBody, true);
     setKeyNote(els.keyNote);
+    showControls();
+  }
+
+  /* What applies to the sheet chosen: the picture is the Convert sheet's; the order sheet
+     shows each value in a form of its own; the percent sheet uses none of the four. */
+  function showControls() {
+    var sheet = els.sheet.value;
+    els.pictureField.hidden = sheet !== 'convert';
+    els.givenForm.disabled = sheet !== 'convert';
+    els.difficulty.disabled = els.range.disabled = els.negatives.disabled = sheet === 'percent';
+    var hint = '';
+    if (sheet === 'order') {
+      hint = 'Compare and order: ' + FdpSheets.setsFor(parseInt(els.rowCount.value, 10) || 12) +
+        ' sets of five numbers, one set for every three rows. Medium and hard also use thirds, sixths and twelfths, shown as fractions. The Values and negative-values settings choose the number line\u2019s range.';
+    } else if (sheet === 'percent') {
+      hint = 'Percent of and percent change: the Difficulty, Given form and Values settings do not apply to this sheet. Every answer is a whole number.';
+    }
+    els.sheetHint.textContent = hint;
+    els.sheetHint.hidden = !hint;
   }
 
   els.generateBtn.addEventListener('click', generate);
+  /* A new sheet or picture redraws from the same seed: no Generate needed. */
+  els.sheet.addEventListener('change', function () {
+    settings.sheet = els.sheet.value;
+    saveSettings();
+    buildRows();
+  });
+  els.picture.addEventListener('change', function () {
+    settings.picture = els.picture.value;
+    saveSettings();
+    render();
+  });
 
   document.querySelectorAll('.tab-btn').forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -464,16 +599,18 @@
     });
   });
 
-  els.printWorksheetBtn.addEventListener('click', function () {
-    els.printWorksheetTable.innerHTML = tableHtml(false);
-    els.printKeyTable.innerHTML = tableHtml(true);
+  function fillPrint() {
+    fill(els.printWorksheetTable, els.printWorksheetBody, false);
+    fill(els.printKeyTable, els.printKeyBody, true);
+    els.printWorksheetTitle.textContent = SHEET_TITLES[settings.sheet];
     setKeyNote(els.printKeyNote);
+  }
+  els.printWorksheetBtn.addEventListener('click', function () {
+    fillPrint();
     window.print();
   });
   els.printKeyBtn.addEventListener('click', function () {
-    els.printWorksheetTable.innerHTML = tableHtml(false);
-    els.printKeyTable.innerHTML = tableHtml(true);
-    setKeyNote(els.printKeyNote);
+    fillPrint();
     window.print();
   });
 
@@ -501,7 +638,7 @@
 
   Share.mount(els.shareBtn, {
     getState: function () {
-      if (settings.seed == null || !rows.length) return null;
+      if (settings.seed == null || !(rows.length || orderSets.length || percentRows.length)) return null;
       return stateOf(false);
     },
     param: SHARE_PARAM,
@@ -531,10 +668,13 @@
         settings.rowCount = Math.max(4, Math.min(30, parseInt(decoded.rowCount, 10) || 12));
         settings.range = RANGES.indexOf(decoded.range) === -1 ? 'proper' : decoded.range;
         settings.negatives = decoded.negatives === true;
+        settings.sheet = SHEETS.indexOf(decoded.sheet) === -1 ? 'convert' : decoded.sheet;
+        settings.picture = PICTURES.indexOf(decoded.picture) === -1 ? 'none' : decoded.picture;
         settings.seed = decoded.seed >>> 0;
         saveSettings();
-        setShareNote('Loaded a shared drill sheet — the same ' + settings.rowCount +
-          ' rows and the same answer key as the device that sent it.');
+        setShareNote(settings.sheet === 'convert'
+          ? 'Loaded a shared drill sheet — the same ' + settings.rowCount + ' rows and the same answer key as the device that sent it.'
+          : 'Loaded a shared drill sheet — the same sheet and the same answer key as the device that sent it.');
         return true;
       }
     });
@@ -549,6 +689,9 @@
   els.negatives.checked = settings.negatives;
   els.rowCount.value = settings.rowCount;
   els.lockSeed.checked = settings.lockSeed;
+  els.sheet.value = settings.sheet;
+  els.picture.value = settings.picture;
+  els.rowCount.addEventListener('input', showControls);
   /* generate() draws a NEW seed unless the seed is locked, so a shared sheet
      is rebuilt from the seed that arrived rather than generated. */
   if (arrived) buildRows(); else generate();

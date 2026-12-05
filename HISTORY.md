@@ -9,6 +9,25 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-185 M14 (selector line code): 061's Compare and order sheet, Percent of and percent change sheet, and pictures beside Convert rows (improvement list row 91, 2026-12-05, `CACHE_VERSION` v710, no decision numbers)
+
+**Where things stood.** As the spec said in substance: none of the three existed. What differed from its reading: the line numbers have moved (`makeRow` is l.301, `tableHtml` l.385); the seeded generator is `_shared/rng.js` (`Rng.make`) now, not a local `makeRng`; and the repeating-decimal bar the spec said not to touch has since shipped (`valueHtml`, `smoke-repeating.mjs`), and is still untouched.
+
+**What it is.** `Tools/fraction-decimal-percent-drill-generator/fdp-sheets.js` (`FdpSheets`, pure, precached): `makeOrderSet`/`makeOrderSets`/`lineSvg` for Compare and order, `ofRow`/`wholeRow`/`changeRow` and their seeded makers for the Percent sheet, `barSvg`/`gridSvg`/`pictureHtml` for the pictures. Every order is a cross-multiplication, every count a whole-number division. The page gains a Sheet select (`convert` default, `order`, `percent`) and a Picture select (`none`, `bar`, `grid`; shown on Convert only), both saved and shared only when not the default and clamped on arrival, so a Convert sheet saves and shares exactly the string it did; changing either redraws from the same seed. `makeRow`, `thousandths`, the default table and its draw order are unchanged (the 180 goldens pass). The print buttons keep their ids and print the sheet showing, under its own title. The screen and print markup now go through one `fill()` helper, so 061's inline-sinks baseline fell 6 → 2.
+
+**Calls made, each cheap to reverse.**
+- *Sets per sheet are the Rows setting divided by three* (`setsFor`: 12 rows → 4 sets, 2 to 8), so no new control; the hint under the controls says so.
+- *Above 1 the values are 1 to 3 on a 0-to-3 line*; with negatives each value is mirrored at random and every set has at least one negative, on a -1..1 (or -3..3) line. Key labels alternate above and below the line, so neighbours never share a side.
+- *The Percent sheet is a third percent-of, a third find-the-whole, the rest change*, in that order, no problem twice; Difficulty, Given form and Values are disabled there (they do not apply).
+- *A grid that cannot shade the percent exactly shades the floor (the spec) and its key note gives the exact value*: "about 16 2/3 of 100 (16 squares shaded)", so 1/6's 16 is not read as a rounding slip (the second model's point). Notes name full bars and grids: "1 full bar + 3 of 4".
+- *No PrintKit preview was adopted*: 061 still prints through its own `#printArea` and print block, as the spec's step 5 asked; adopting the kit is a separate row.
+
+**Second-model content check** (Opus; the sheet titles, both instructions, the two hints, the problem wordings, one sample key of each sheet type and the picture notes, 9 groups): the math all correct; three wording points, all taken (both hints reworded, the grid note's exact value, "full bar" wording).
+
+**Tests.** `npm run test:fdp-sheets` (pure, 37 checks: 5,000 seeds of order sets re-read with BigInt for distinctness, exact forms, the sorted key and the 0.04 gap; every percent row recomputed; bar and grid counts read back off the SVG; the spec's spot checks as literals; 7 mutants, each caught). `npm run test:fdp-sheets-smoke` (page, port 8972, 61 checks: switching sheets, worksheet and key, the key re-sorted with BigInt, pictures, links old and new and junk, the print titles, PDF page counts, axe). `test:fraction-decimal-percent` and `-repeating` unchanged and green.
+
+**Not verified.** Nothing printed on paper. Above 1 with pictures, a 12-row Convert sheet runs to three PDF pages (up to five stacked bars a row); the suite allows up to two each and says so. `npm run path7:next -- --only 061`: nothing to report.
+
 ## AI-183 G03 part 1 (selector line code): the home page's "I need to…" task data and its build-index rendering (improvement list row 85, 2026-12-05, `CACHE_VERSION` v709, no decision numbers)
 
 **Where things stood.** As the spec said: no task view, "I need to" nowhere in `index.html`, and every slug in the spec's seven lists a row of `index-rows.json`. One thing differed: the spec counts 4-6 links a card and lists 38 (not the 40 the Operator's note assumed).
