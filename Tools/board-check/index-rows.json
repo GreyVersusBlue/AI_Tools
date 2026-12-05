@@ -1445,6 +1445,27 @@
      "readme": "Paste any list of words, one per line or as \"word: clue\" (or two spreadsheet columns), and print a word search, a crossword or one to twelve bingo cards (a page each, 3×3, 4×4 or 5×5 by how many entries the list has, the word or the clue on the card), each with its answer key or caller's list, through the print kit with a preview. The puzzles are 040's own generators, loaded unchanged; the layout is seeded, so the same list and seed give the same puzzle and New puzzle deals another when the list allows. Remembers the last list. Works offline."
     },
     {
+     "d": null,
+     "href": "Tools/112-poetry-toolkit.html",
+     "tool": "poetry-toolkit",
+     "added": "2026-12-05",
+     "tags": "ela poetry poem haiku limerick sonnet cinquain acrostic free verse syllable counter syllables rhyme scheme tpcastt analysis printable projector share link",
+     "filterTags": "writing printable projector ela",
+     "per": "112",
+     "name": "Poetry Toolkit",
+     "pitch": "Pick a form (haiku, limerick, sonnet, cinquain, acrostic or free verse), type a poem, and see each line's syllables against the form's target with its rhyme letter. Click any word to set its count. Print a blank template or a TPCASTT sheet, blank or filled in, and project the poem large.",
+     "comment": "Five, seven, five: counted, and checked.",
+     "chips": [
+      "writing",
+      "printable",
+      "projector"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: five, seven, five: counted, and checked.",
+     "icon": "t063",
+     "readme": "Pick a form (haiku 5-7-5, limerick AABBA with 7-10 and 5-7 lines, Shakespearean sonnet of fourteen 10-syllable lines, cinquain 2-4-6-8-2, acrostic or free verse), type or paste a poem, and each line shows its words' syllable counts, its total against the target (✓ on target, \"close\" one out) and its rhyme letter as a label (no rhyme is detected). The counter is a rule with an exceptions table, not a dictionary: an unsure word shows \"?\", its line says \"about\", and a click on a word sets its count for that poem. A TPCASTT sheet (seven steps with their prompts) is filled in on screen; prints the form's blank template with each line's target, and the TPCASTT sheet blank or filled, through the print kit with a preview. Present projects the poem large. An invented sample haiku, named poems, a share link (the form and the lines), nothing about a student stored. Works offline."
+    },
+    {
      "d": "1352ms",
      "href": "Tools/092-fluency-timing-sheet.html",
      "tool": "fluency-timing-sheet",
@@ -2466,6 +2487,7 @@
   "daily-agenda",
   "weekly-newsletter",
   "puzzle-maker",
-  "cer-paragraph-builder"
+  "cer-paragraph-builder",
+  "poetry-toolkit"
  ]
 }

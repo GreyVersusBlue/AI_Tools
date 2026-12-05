@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Poetry Toolkit</title>
+<meta name="description" content="Pick a form (haiku, limerick, sonnet, cinquain, acrostic or free verse), type or paste a poem, and see each line's syllable count against the form's target with its rhyme letter. Print a blank form template and a TPCASTT analysis sheet, blank or filled in, and project the poem large for modelling.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/112-poetry-toolkit.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/112-poetry-toolkit.html">
+<meta property="og:title" content="Poetry Toolkit — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Pick a form (haiku, limerick, sonnet, cinquain, acrostic or free verse), type or paste a poem, and see each line's syllable count against the form's target with its rhyme letter. Print a blank form template and a TPCASTT analysis sheet, blank or filled in, and project the poem large for modelling.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Poetry Toolkit — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Pick a form (haiku, limerick, sonnet, cinquain, acrostic or free verse), type or paste a poem, and see each line's syllable count against the form's target with its rhyme letter. Print a blank form template and a TPCASTT analysis sheet, blank or filled in, and project the poem large for modelling.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M7 9h12M7 15h16M7 21h9' fill='none' stroke='%231f3550' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M22 19l3 3 5-6' fill='none' stroke='%231f3550' stroke-width='2'/%3E%3C/svg%3E">
+<!-- 112 Poetry Toolkit (E20, AI-159, 2026-12-05).
+
+     Pick a form, type or paste a poem, and each counted line shows its words'
+     syllable counts, its total against the form's target and its rhyme
+     letter. The counter (Tools/poetry-toolkit/pt-syllables.js) is NOT exact
+     and the page never says it is: a word it is unsure of shows "?", a line
+     with one says "about", and a click on any word lets the teacher set its
+     count for this poem (`overrides`). Rhyme letters are labels: nothing here
+     decides whether two lines rhyme.
+
+     Modelled on 072 and 105: named saves (pt:list, pt:current, a
+     pt:data:<name> per poem), a share link (?poem=, the form and the lines
+     only), the SampleData bar, a Present overlay on _shared/stage.js (dark in
+     both themes, a projector surface), and the print kit: the form's blank
+     template with each line's target, and the TPCASTT sheet blank or filled,
+     each with a Preview button. Ctrl+P with no button prints the template.
+
+     Every string a teacher typed (or a link carried) reaches the page through
+     textContent or a form value; there is no markup sink in this file. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="poetry-toolkit/pt-syllables.js"></script>
+<script src="poetry-toolkit/pt-forms.js"></script>
+<script src="poetry-toolkit/pt-model.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  /* Tool-local tints for a line's status. ink-paper.css has no name for
+     these; the text on them stays var(--ink), and the status is also a word
+     (✓, "close"), never the colour alone. */
+  :root { --pt-match-bg: #e8f4ea; --pt-match-line: #2e7a3a; --pt-close-bg: #fdf2de; --pt-close-line: #a5600a; }
+  :root[data-theme="dark"]:not(.a11y-filter-dark) { --pt-match-bg: #15301e; --pt-match-line: #6cc07a; --pt-close-bg: #382a12; --pt-close-line: #e0a24a; }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+  .app-header .sub { color: var(--muted); font-size: .9rem; margin: 0; max-width: 54em; }
+  label { display: block; font-weight: 600; font-size: .84rem; margin-bottom: .3rem; }
+  .hint { color: var(--muted); font-size: .8rem; margin: -.1rem 0 .6rem; font-weight: 400; }
+  select, input[type="text"], textarea {
+    width: 100%; font-family: inherit; font-size: .92rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .42rem .55rem;
+  }
+  textarea { resize: vertical; min-height: 3.2rem; }
+  button {
+    font-family: inherit; font-size: .88rem; font-weight: 600; cursor: pointer;
+    border-radius: 6px; padding: .5rem .9rem; border: 1px solid var(--accent);
+    background: var(--accent); color: var(--accent-ink);
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); color: var(--ink); }
+  button.danger { background: var(--card); color: var(--err); border-color: var(--err); }
+  button.danger:hover { background: var(--err-bg); color: var(--err); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .toprow { display: flex; flex-wrap: wrap; gap: .8rem; align-items: flex-end; }
+  .toprow .grow { flex: 1 1 13rem; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .status-note { font-size: .85rem; color: var(--accent-2); min-height: 1.2em; margin: .5rem 0 0; }
+  .status-note.error { color: var(--err); }
+
+  /* the poem: the lines as typed beside the counted reading */
+  .poem-grid { display: grid; grid-template-columns: minmax(16rem, 2fr) 3fr; gap: 1.2rem; align-items: start; margin-top: .8rem; }
+  @media (max-width: 900px) { .poem-grid { grid-template-columns: 1fr; } }
+  #linesInput { min-height: 16rem; font-family: Georgia, "Times New Roman", serif; font-size: 1.02rem; line-height: 1.6; }
+  .counted { list-style: none; margin: 0; padding: 0; }
+  .pt-line {
+    display: grid; grid-template-columns: 2.4rem 1.6rem 1fr auto; gap: .2rem .5rem; align-items: center;
+    border: 1px solid var(--line); border-left-width: 5px; border-radius: 6px;
+    padding: .35rem .55rem; margin-bottom: .4rem; background: var(--card);
+  }
+  .pt-line.st-match { background: var(--pt-match-bg); border-left-color: var(--pt-match-line); }
+  .pt-line.st-close { background: var(--pt-close-bg); border-left-color: var(--pt-close-line); }
+  .pt-num { color: var(--muted); font-size: .8rem; }
+  .pt-rhyme { font-weight: 800; font-size: 1rem; text-align: center; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--card); }
+  .pt-words { display: flex; flex-wrap: wrap; gap: .25rem .35rem; }
+  .pt-word {
+    font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: .98rem;
+    background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 5px; padding: .08rem .38rem;
+  }
+  .pt-word:hover { background: var(--card-2); color: var(--ink); border-color: var(--line-strong); }
+  .pt-word sup { font-family: "Segoe UI", system-ui, sans-serif; font-weight: 700; font-size: .72rem; margin-left: .2rem; color: var(--accent-2); }
+  .pt-word.set { border-color: var(--accent); }
+  .pt-word.set sup { color: var(--ink); }
+  .pt-total { font-size: .86rem; font-weight: 600; text-align: right; white-space: nowrap; }
+  .poem-grid > div { min-width: 0; }
+  @media (max-width: 600px) {
+    .pt-line { grid-template-columns: 2rem 1.4rem 1fr; }
+    .pt-total { grid-column: 1 / -1; text-align: left; white-space: normal; }
+  }
+  .pt-more { color: var(--muted); font-size: .86rem; margin: .4rem 0 0; }
+  .pt-empty { color: var(--muted); font-size: .9rem; }
+  .form-about { color: var(--muted); font-size: .84rem; margin: .35rem 0 0; }
+
+  /* TPCASTT on screen */
+  .tp-row { display: grid; grid-template-columns: 2.8rem 1fr; gap: .2rem .8rem; margin-bottom: .7rem; align-items: start; }
+  .tp-letter { font-size: 1.7rem; font-weight: 800; line-height: 1; text-align: center; color: var(--accent-ink); background: var(--accent); border-radius: 8px; padding: .45rem 0; }
+  .printgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem 1.2rem; }
+  @media (max-width: 900px) { .printgrid { grid-template-columns: 1fr; } }
+  .printgrid h3 { font-size: .9rem; margin: 0 0 .35rem; }
+
+  /* the word-count dialog */
+  #countDialog { border: 1px solid var(--line-strong); border-radius: 10px; background: var(--card); color: var(--ink); max-width: 26rem; }
+  #countDialog::backdrop { background: rgba(0,0,0,.35); }
+  #countDialog h2 { font-size: 1.05rem; margin: 0 0 .4rem; }
+  .count-choices { display: flex; flex-wrap: wrap; gap: .35rem; margin: .6rem 0; }
+  .count-choices button { min-width: 2.6rem; }
+  .count-choices button[aria-pressed="true"] { outline: 3px solid var(--accent-2); outline-offset: 1px; }
+
+  /* ---- Present: the poem, large, dark in both themes (see 072) ---- */
+  #presentStage { display: none; }
+  #presentStage.active {
+    display: flex; flex-direction: column; align-items: center;
+    position: fixed; inset: 0; z-index: 2147483000;
+    background: #0c0f16; color: #f4f6fa;
+    padding: clamp(1.2rem, 3vw, 3rem) clamp(1.2rem, 4vw, 3.5rem);
+    overflow: auto;
+  }
+  body.stage-presenting { overflow: hidden; }
+  .present-bar { position: absolute; top: 1rem; right: 1rem; display: flex; gap: .5rem; }
+  .present-bar button {
+    background: rgba(255,255,255,.08); color: #f4f6fa; border: 1px solid rgba(255,255,255,.25);
+    border-radius: 8px; padding: .5rem .9rem; font-size: .85rem; font-weight: 600;
+  }
+  .present-bar button:hover { background: rgba(255,255,255,.18); }
+  .present-content { width: min(94vw, 1500px); margin: 0 auto; }
+  .present-title { font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.8rem, 4vw, 3.2rem); margin: 0 0 .1rem; text-align: center; }
+  .present-sub { font-size: clamp(1rem, 1.6vw, 1.4rem); color: #b9c2cf; margin: 0 0 1.2rem; text-align: center; }
+  .present-lines { list-style: none; margin: 0 auto; padding: 0; max-width: 72rem; }
+  .present-line { display: grid; grid-template-columns: 2.4em 1fr auto; gap: .6em; align-items: baseline; padding: .35em .6em; border-left: 6px solid transparent; margin-bottom: .2em; font-size: clamp(1.3rem, 2.6vw, 2.5rem); }
+  .present-line.st-match { border-left-color: #6cc07a; }
+  .present-line.st-close { border-left-color: #e0a24a; }
+  .present-rhyme { color: #8fb4d6; font-weight: 800; text-align: center; }
+  .present-words { font-family: Georgia, "Times New Roman", serif; }
+  .present-words span { margin-right: .35em; white-space: nowrap; }
+  .present-words sup { font-family: "Segoe UI", system-ui, sans-serif; font-size: .45em; color: #8fb4d6; font-weight: 700; margin-left: .1em; }
+  .present-total { font-size: .55em; color: #dbe7f3; white-space: nowrap; }
+  .present-empty { text-align: center; color: #8b95a6; font-style: italic; font-size: 1.5rem; }
+
+  /* ---- the printed sheets (on paper, or in the preview) ---- */
+  .pt-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .pt-sheet h3 { font-family: Georgia, "Times New Roman", serif; font-size: 18pt; margin: 0 0 2pt; }
+  .pt-sheet .pt-meta { font-size: 10pt; margin: 0 0 6pt; }
+  .pt-sheet .pt-about { font-size: 10pt; font-style: italic; margin: 0 0 10pt; }
+  .pt-sheet table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  .pt-sheet tr { break-inside: avoid; }
+  .pt-sheet.template td { border-bottom: .8pt solid #000; padding: 0 4pt; height: .5in; vertical-align: bottom; font-size: 10pt; }
+  .pt-sheet.template td.pt-n { width: 7%; border-bottom: 0; font-weight: 700; }
+  .pt-sheet.template td.pt-l { width: 7%; border-bottom: 0; font-size: 18pt; font-weight: 800; text-align: center; }
+  .pt-sheet.template td.pt-t { width: 16%; border-bottom: 0; text-align: right; font-size: 9pt; }
+  .pt-sheet.template td.pt-r { width: 6%; border-bottom: 0; text-align: center; font-weight: 700; font-size: 11pt; }
+  .pt-sheet.template .pt-sb { break-inside: avoid; }
+  .pt-sheet.template td.pt-gap { height: .18in; border-bottom: 0; }
+  .pt-sheet.tpcastt th, .pt-sheet.tpcastt td { border: .8pt solid #000; padding: 4pt 6pt; vertical-align: top; text-align: left; }
+  .pt-sheet.tpcastt td.tp-l { width: 9%; text-align: center; vertical-align: middle; font-size: 22pt; font-weight: 800; }
+  .pt-sheet.tpcastt td.tp-q { width: 30%; font-size: 9.5pt; }
+  .pt-sheet.tpcastt td.tp-q b { display: block; font-size: 11pt; margin-bottom: 2pt; }
+  .pt-sheet.tpcastt td.tp-a { font-size: 10.5pt; }
+  .pt-sheet.tpcastt.blank td.tp-a { height: 1.05in; }
+  .pt-sheet.tpcastt .pt-poem { font-family: Georgia, "Times New Roman", serif; font-size: 11pt; white-space: pre-wrap; margin: 0 0 8pt; padding: 6pt 8pt; border: .8pt solid #000; break-inside: avoid; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Poetry Toolkit</h1>
+      <p class="sub">Pick a form, type or paste a poem, and see each line's syllable count against the form's target, with rhyme letters as labels. The counter is a good guess, not a dictionary: click any word to set its count. Print a blank template or a TPCASTT analysis sheet, and project the poem for modelling.</p>
+    </div>
+    <div>
+      <button type="button" class="secondary" id="presentBtn">Present</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toprow">
+      <div class="grow">
+        <label for="projName">Poem name</label>
+        <input type="text" id="projName">
+      </div>
+      <div class="grow">
+        <label for="projSwitch">Saved poems</label>
+        <select id="projSwitch"></select>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="newBtn">New poem</button>
+        <button type="button" class="secondary" id="shareBtn">Share poem…</button>
+        <button type="button" class="danger" id="delBtn">Delete</button>
+      </div>
+    </div>
+    <p class="status-note" id="note" aria-live="polite"></p>
+  </div>
+
+  <div class="card" id="poemCard">
+    <div class="toprow">
+      <div class="grow">
+        <label for="formSelect">Form</label>
+        <select id="formSelect"></select>
+      </div>
+      <div class="grow">
+        <label for="titleInput">Title</label>
+        <input type="text" id="titleInput" placeholder="The poem's title">
+      </div>
+    </div>
+    <p class="form-about" id="formAbout"></p>
+    <div class="poem-grid">
+      <div>
+        <label for="linesInput">The poem</label>
+        <p class="hint" id="linesHint">One line of the poem per line here. A blank line starts a new stanza and is not counted.</p>
+        <textarea id="linesInput" spellcheck="true" aria-describedby="linesHint"></textarea>
+      </div>
+      <div>
+        <h2 id="countedHead">Syllables, line by line</h2>
+        <p class="hint" id="countedHint">A number is the word's syllables; "?" means the counter is not sure. Click a word to set its count for this poem.</p>
+        <ol class="counted" id="countedList" aria-labelledby="countedHead" aria-describedby="countedHint"></ol>
+        <p class="pt-empty" id="countedEmpty">Type or paste a poem to see its counts.</p>
+        <p class="pt-more" id="moreNote"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="tpCard">
+    <h2>TPCASTT analysis</h2>
+    <p class="hint">Seven steps for reading a poem closely. Fill them in as a model, or print the sheet blank for students.</p>
+    <div id="tpRows"></div>
+  </div>
+
+  <div class="card">
+    <h2>Print</h2>
+    <div class="printgrid">
+      <div>
+        <h3>Blank template</h3>
+        <p class="hint" id="templateHint">Numbered lines for this form, each labelled with its syllable target and rhyme letter.</p>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewTemplateBtn">Preview template</button>
+          <button type="button" id="printTemplateBtn">Print template</button>
+        </div>
+      </div>
+      <div>
+        <h3>Blank TPCASTT sheet</h3>
+        <p class="hint">The seven steps with their questions and room to write.</p>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewBlankBtn">Preview blank sheet</button>
+          <button type="button" id="printBlankBtn">Print blank sheet</button>
+        </div>
+      </div>
+      <div>
+        <h3>Filled TPCASTT sheet</h3>
+        <p class="hint">This poem and the answers above, as a model.</p>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewFilledBtn">Preview filled sheet</button>
+          <button type="button" id="printFilledBtn">Print filled sheet</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<dialog id="countDialog" aria-labelledby="countHead">
+  <h2 id="countHead">Syllables</h2>
+  <p class="hint" id="countGuess"></p>
+  <div class="count-choices" id="countChoices" role="group" aria-labelledby="countHead"></div>
+  <div class="btnrow">
+    <button type="button" class="secondary" id="countResetBtn">Use the counter's guess</button>
+    <button type="button" class="secondary" id="countCloseBtn">Cancel</button>
+  </div>
+</dialog>
+
+<div id="presentStage" aria-hidden="true" role="dialog" aria-label="Present the poem">
+  <div class="present-bar">
+    <button type="button" id="presentCountsBtn" aria-pressed="true">Hide word counts</button>
+    <button type="button" id="presentExitBtn" title="Exit presentation (Esc)">Exit presentation</button>
+  </div>
+  <div class="present-content" id="presentContent"></div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script src="../_shared/sample-data.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var LIST_KEY = 'pt:list';
+  var DATA_PREFIX = 'pt:data:';
+  var CURRENT_KEY = 'pt:current';
+  var SHARE_PARAM = 'poem';
+  var M = PtModel, F = PtForms, S = PtSyllables;
+
+  var els = {};
+  ['presentBtn', 'projName', 'projSwitch', 'newBtn', 'shareBtn', 'delBtn', 'note', 'poemCard', 'formSelect', 'formAbout',
+   'titleInput', 'linesInput', 'countedList', 'countedEmpty', 'moreNote', 'tpRows', 'templateHint',
+   'previewTemplateBtn', 'printTemplateBtn', 'previewBlankBtn', 'printBlankBtn', 'previewFilledBtn', 'printFilledBtn',
+   'countDialog', 'countHead', 'countGuess', 'countChoices', 'countResetBtn', 'countCloseBtn',
+   'presentStage', 'presentCountsBtn', 'presentExitBtn', 'presentContent', 'printArea'
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  /* ---------- storage: named poems ---------- */
+  var doc = null, docName = '';
+  function listNames() { try { var a = JSON.parse(localStorage.getItem(LIST_KEY) || '[]'); return Array.isArray(a) ? a.filter(function (n) { return typeof n === 'string'; }) : []; } catch (e) { return []; } }
+  function loadDoc(name) {
+    try { var raw = localStorage.getItem(DATA_PREFIX + name); return raw ? M.normalize(JSON.parse(raw)) : null; } catch (e) { return null; }
+  }
+  function saveDoc() {
+    try {
+      localStorage.setItem(DATA_PREFIX + docName, JSON.stringify(doc));
+      var names = listNames();
+      if (names.indexOf(docName) === -1) { names.push(docName); localStorage.setItem(LIST_KEY, JSON.stringify(names)); }
+      localStorage.setItem(CURRENT_KEY, docName);
+    } catch (e) { setNote('Could not save: this browser\'s storage may be full.', true); }
+  }
+  function deleteDoc(name) {
+    try {
+      localStorage.removeItem(DATA_PREFIX + name);
+      localStorage.setItem(LIST_KEY, JSON.stringify(listNames().filter(function (n) { return n !== name; })));
+    } catch (e) { /* nothing to undo */ }
+  }
+  function uniqueName(base) {
+    var names = listNames();
+    if (names.indexOf(base) === -1) return base;
+    var i = 2;
+    while (names.indexOf(base + ' (' + i + ')') !== -1) i++;
+    return base + ' (' + i + ')';
+  }
+  function setNote(text, isError) {
+    els.note.textContent = text || '';
+    els.note.className = 'status-note' + (isError ? ' error' : '');
+  }
+
+  /* ---------- the counted lines ---------- */
+  function totalText(row) {
+    var about = row.unsure ? 'about ' : '';
+    var n = row.n + (row.n === 1 ? ' syllable' : ' syllables');
+    if (row.letter) return row.letter.ok ? '✓ starts with ' + row.letter.want : 'should start with ' + row.letter.want;
+    if (row.extra) return about + n + ' · extra line';
+    if (!row.target) return about + n;
+    var t = F.targetText(row.target);
+    if (row.status === 'match') return '✓ ' + about + n + ' (target ' + t + ')';
+    if (row.status === 'close') return 'close: ' + about + n + ' (target ' + t + ')';
+    return about + n + ' (target ' + t + ')';
+  }
+
+  function renderCounted() {
+    var rows = M.counted(doc);
+    els.countedList.textContent = '';
+    rows.forEach(function (row) {
+      var st = row.letter ? (row.letter.ok ? 'match' : 'off') : row.status;
+      var li = el('li', 'pt-line st-' + st);
+      li.appendChild(el('span', 'pt-num', String(row.index + 1)));
+      var r = el('span', 'pt-rhyme', row.rhyme);
+      if (row.rhyme) r.setAttribute('aria-label', 'rhyme ' + row.rhyme); else r.style.visibility = 'hidden';
+      li.appendChild(r);
+      var ws = el('span', 'pt-words');
+      row.words.forEach(function (w) {
+        var b = el('button', 'pt-word' + (w.set ? ' set' : ''));
+        b.type = 'button';
+        b.appendChild(document.createTextNode(w.text));
+        b.appendChild(el('sup', '', String(w.n) + (w.unsure ? '?' : '')));
+        b.dataset.key = w.key;
+        b.setAttribute('aria-label', w.text + ', ' + w.n + (w.n === 1 ? ' syllable' : ' syllables') +
+          (w.unsure ? ', not sure' : '') + (w.set ? ', set by you' : '') + '. Set the count');
+        b.addEventListener('click', function () { openCount(w); });
+        ws.appendChild(b);
+      });
+      li.appendChild(ws);
+      li.appendChild(el('span', 'pt-total', totalText(row)));
+      els.countedList.appendChild(li);
+    });
+    els.countedEmpty.hidden = rows.length > 0;
+    var want = F.lineCount(doc.form, doc.title);
+    var more = '';
+    if (want !== null && rows.length < want) {
+      var left = want - rows.length;
+      var f = F.get(doc.form);
+      if (f.acrostic) more = left + ' more ' + (left === 1 ? 'line' : 'lines') + ' to go: ' + F.acrosticLetters(doc.title).slice(rows.length).join(', ') + '.';
+      else {
+        var ts = [];
+        for (var i = rows.length; i < want; i++) ts.push(F.targetText(F.target(doc.form, i)));
+        more = left + ' more ' + (left === 1 ? 'line' : 'lines') + ' to go: ' + ts.join(', ') + ' syllables.';
+      }
+    } else if (F.get(doc.form).acrostic && !F.acrosticLetters(doc.title).length) {
+      more = 'Give the poem a title: the first letters of the lines spell it.';
+    }
+    els.moreNote.textContent = more;
+  }
+
+  /* ---------- a word's count, set by the teacher ---------- */
+  var counting = null;
+  function openCount(w) {
+    counting = w;
+    els.countHead.textContent = 'Syllables in "' + w.text + '"';
+    var alts = S.alternatives(w.text);
+    els.countGuess.textContent = 'The counter says ' + w.guess + (alts ? ', but it could be ' + alts.filter(function (a) { return a !== w.guess; }).join(' or ') : '') +
+      '. Your choice applies to this word everywhere in this poem.';
+    els.countChoices.textContent = '';
+    for (var n = 1; n <= 8; n++) {
+      (function (n) {
+        var b = el('button', 'secondary', String(n)); b.type = 'button';
+        b.setAttribute('aria-pressed', w.set && w.n === n ? 'true' : 'false');
+        b.addEventListener('click', function () { setOverride(n); });
+        els.countChoices.appendChild(b);
+      })(n);
+    }
+    els.countResetBtn.disabled = !w.set;
+    if (els.countDialog.showModal) els.countDialog.showModal(); else els.countDialog.setAttribute('open', '');
+    var first = els.countChoices.querySelector('[aria-pressed="true"]') || els.countChoices.children[Math.max(0, Math.min(7, w.n - 1))];
+    if (first) first.focus();
+  }
+  function closeCount() {
+    if (els.countDialog.close) els.countDialog.close(); else els.countDialog.removeAttribute('open');
+  }
+  function setOverride(n) {
+    if (!counting) return;
+    var key = counting.key;
+    if (n === null) delete doc.overrides[key]; else doc.overrides[key] = n;
+    saveDoc(); closeCount(); renderCounted();
+    var back = els.countedList.querySelector('.pt-word[data-key="' + key.replace(/[^a-z0-9]/g, '') + '"]');
+    if (back) back.focus();
+    counting = null;
+  }
+  els.countResetBtn.addEventListener('click', function () { setOverride(null); });
+  els.countCloseBtn.addEventListener('click', closeCount);
+
+  /* ---------- TPCASTT on screen ---------- */
+  function buildTp() {
+    els.tpRows.textContent = '';
+    M.STEPS.forEach(function (s) {
+      var row = el('div', 'tp-row');
+      var letter = el('div', 'tp-letter', s.letter); letter.setAttribute('aria-hidden', 'true');
+      var box = el('div');
+      var id = 'tp-' + s.key;
+      var lab = el('label', '', s.letter + ': ' + s.head); lab.htmlFor = id;
+      var hint = el('p', 'hint', s.ask); hint.id = id + '-ask';
+      var ta = el('textarea'); ta.id = id; ta.rows = 2;
+      ta.setAttribute('aria-describedby', hint.id);
+      ta.addEventListener('input', function () { doc.analysis[s.key] = ta.value; saveDoc(); });
+      box.appendChild(lab); box.appendChild(hint); box.appendChild(ta);
+      row.appendChild(letter); row.appendChild(box);
+      els.tpRows.appendChild(row);
+    });
+  }
+
+  /* ---------- the whole screen ---------- */
+  function refreshSwitch() {
+    var names = listNames();
+    if (names.indexOf(docName) === -1) names.push(docName);
+    els.projSwitch.textContent = '';
+    names.forEach(function (n) { var o = new Option(n, n); o.selected = n === docName; els.projSwitch.appendChild(o); });
+  }
+  function refreshForm() {
+    els.formSelect.value = doc.form;
+    els.formAbout.textContent = F.get(doc.form).about;
+  }
+  function refreshAll() {
+    els.projName.value = docName;
+    els.titleInput.value = doc.title;
+    els.linesInput.value = M.linesToText(doc.lines);
+    M.STEPS.forEach(function (s) { document.getElementById('tp-' + s.key).value = doc.analysis[s.key]; });
+    refreshSwitch();
+    refreshForm();
+    renderCounted();
+  }
+
+  F.list().forEach(function (f) { els.formSelect.appendChild(new Option(f.name, f.id)); });
+  buildTp();
+  els.formSelect.addEventListener('change', function () { doc.form = els.formSelect.value; saveDoc(); refreshForm(); renderCounted(); });
+  els.titleInput.addEventListener('input', function () { doc.title = els.titleInput.value; saveDoc(); renderCounted(); });
+  els.linesInput.addEventListener('input', function () { doc.lines = M.textToLines(els.linesInput.value); saveDoc(); renderCounted(); });
+
+  els.projSwitch.addEventListener('change', function () {
+    var d = loadDoc(els.projSwitch.value);
+    if (!d) return;
+    doc = d; docName = els.projSwitch.value; saveDoc(); setNote(''); refreshAll();
+  });
+  els.newBtn.addEventListener('click', function () {
+    var name = window.prompt('Name this poem:', uniqueName('New poem'));
+    if (!name || !name.trim()) return;
+    docName = uniqueName(name.trim()); doc = M.blankDoc(); saveDoc(); setNote(''); refreshAll();
+  });
+  els.projName.addEventListener('change', function () {
+    var n = els.projName.value.trim();
+    if (!n || n === docName) { els.projName.value = docName; return; }
+    if (listNames().indexOf(n) > -1) { setNote('A poem with that name already exists.', true); els.projName.value = docName; return; }
+    deleteDoc(docName); docName = n; saveDoc(); refreshSwitch(); setNote('');
+  });
+  els.delBtn.addEventListener('click', function () {
+    if (!window.confirm('Delete "' + docName + '"? This cannot be undone.')) return;
+    deleteDoc(docName);
+    var names = listNames();
+    var next = names.length ? loadDoc(names[0]) : null;
+    if (next) { doc = next; docName = names[0]; } else { doc = M.blankDoc(); docName = 'New poem'; }
+    saveDoc(); setNote(''); refreshAll();
+  });
+
+  /* ---------- Present ---------- */
+  var showCounts = true;
+  function renderPresent() {
+    var box = els.presentContent;
+    box.textContent = '';
+    box.appendChild(el('h2', 'present-title', doc.title.trim() || 'Untitled'));
+    box.appendChild(el('p', 'present-sub', F.get(doc.form).name));
+    var rows = M.counted(doc);
+    if (!rows.length) { box.appendChild(el('p', 'present-empty', 'No lines yet.')); return; }
+    var ol = el('ol', 'present-lines');
+    rows.forEach(function (row) {
+      var st = row.letter ? (row.letter.ok ? 'match' : 'off') : row.status;
+      var li = el('li', 'present-line st-' + st);
+      li.appendChild(el('span', 'present-rhyme', row.rhyme));
+      var ws = el('span', 'present-words');
+      row.words.forEach(function (w) {
+        var sp = el('span', '', w.text);
+        if (showCounts) sp.appendChild(el('sup', '', String(w.n) + (w.unsure ? '?' : '')));
+        ws.appendChild(sp);
+      });
+      li.appendChild(ws);
+      li.appendChild(el('span', 'present-total', totalText(row)));
+      ol.appendChild(li);
+    });
+    box.appendChild(ol);
+  }
+  var presentStage = Stage.mount(els.presentStage, {
+    exitButton: els.presentExitBtn,
+    fullscreenKey: false,
+    hotkeys: { f: function () { if (presentStage.isActive()) presentStage.exit(); else enterPresent(); } },
+    onChange: function (active) {
+      if (active) { els.presentExitBtn.focus(); return; }
+      els.presentStage.classList.remove('active');
+      els.presentStage.setAttribute('aria-hidden', 'true');
+      els.presentBtn.focus();
+    }
+  });
+  function enterPresent() {
+    if (presentStage.isActive()) return;
+    renderPresent();
+    els.presentStage.classList.add('active');
+    els.presentStage.setAttribute('aria-hidden', 'false');
+    presentStage.enter();
+  }
+  els.presentBtn.addEventListener('click', enterPresent);
+  els.presentCountsBtn.addEventListener('click', function () {
+    showCounts = !showCounts;
+    els.presentCountsBtn.setAttribute('aria-pressed', showCounts ? 'true' : 'false');
+    els.presentCountsBtn.textContent = showCounts ? 'Hide word counts' : 'Show word counts';
+    renderPresent();
+  });
+
+  /* ---------- the printed sheets ---------- */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var built = false;
+  var FREE_LINES = 14, ACROSTIC_BLANK = 8;
+
+  /* The blank template: numbered lines with each line's target and rhyme
+     letter; an acrostic shows the title's letters; free verse, plain lines. */
+  function templateSheet() {
+    var f = F.get(doc.form);
+    var box = el('div', 'pt-sheet template');
+    box.appendChild(el('h3', '', f.name + (doc.title.trim() ? ': ' + doc.title.trim() : '')));
+    box.appendChild(el('p', 'pt-meta', 'Name ______________________________   Date ____________' + (doc.title.trim() ? '' : '   Title ______________________________')));
+    box.appendChild(el('p', 'pt-about', f.about));
+    var t = el('table');
+    var letters = f.acrostic ? F.acrosticLetters(doc.title) : [];
+    var n = f.targets ? f.targets.length : f.acrostic ? (letters.length || ACROSTIC_BLANK) : FREE_LINES;
+    var tb = el('tbody', 'pt-sb');
+    for (var i = 0; i < n; i++) {
+      // a quatrain break in a sonnet's template, so the rhyme groups read as stanzas
+      if (doc.form === 'sonnet' && (i === 4 || i === 8 || i === 12)) {
+        t.appendChild(tb); tb = el('tbody', 'pt-sb');
+        var gap = el('tr'); var gtd = el('td', 'pt-gap'); gtd.colSpan = 4; gap.appendChild(gtd); tb.appendChild(gap);
+      }
+      var tr = el('tr');
+      if (f.acrostic) tr.appendChild(el('td', 'pt-l', letters[i] || ''));
+      else tr.appendChild(el('td', 'pt-n', (i + 1) + '.'));
+      tr.appendChild(el('td', '', ''));
+      var tg = F.target(doc.form, i);
+      tr.appendChild(el('td', 'pt-t', tg ? F.targetText(tg) + ' syllables' : ''));
+      tr.appendChild(el('td', 'pt-r', F.rhymeLetter(doc.form, i)));
+      tb.appendChild(tr);
+    }
+    t.appendChild(tb);
+    box.appendChild(t);
+    return box;
+  }
+
+  /* TPCASTT: blank, for students; or filled, this poem and the model answers. */
+  function tpSheet(filled) {
+    var box = el('div', 'pt-sheet tpcastt' + (filled ? '' : ' blank'));
+    var title = doc.title.trim();
+    box.appendChild(el('h3', '', 'TPCASTT' + (filled && title ? ': ' + title : '')));
+    if (filled) {
+      var lines = doc.lines.join('\n').replace(/^\n+|\n+$/g, '');
+      if (lines.trim()) box.appendChild(el('div', 'pt-poem', lines));
+    } else {
+      box.appendChild(el('p', 'pt-meta', 'Name ______________________________   Date ____________'));
+      box.appendChild(el('p', 'pt-meta', 'Poem ____________________________________   Poet ______________________________'));
+    }
+    var t = el('table');
+    var tb = el('tbody');
+    M.STEPS.forEach(function (s) {
+      var tr = el('tr');
+      tr.appendChild(el('td', 'tp-l', s.letter));
+      var q = el('td', 'tp-q'); q.appendChild(el('b', '', s.head)); q.appendChild(document.createTextNode(s.ask));
+      tr.appendChild(q);
+      tr.appendChild(el('td', 'tp-a', filled ? doc.analysis[s.key].trim() : ''));
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    box.appendChild(t);
+    return box;
+  }
+
+  function render(kind) {
+    built = true;
+    PrintKit.renderSet(els.printArea, function () {
+      if (kind === 'template') return templateSheet();
+      return tpSheet(kind === 'filled');
+    }, { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
+    return true;
+  }
+  function wirePreview(previewBtn, kind, printBtn) {
+    printBtn.addEventListener('click', function () { if (render(kind)) window.print(); });
+    previewBtn.addEventListener('click', function () {
+      if (render(kind)) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); } });
+    });
+  }
+  wirePreview(els.previewTemplateBtn, 'template', els.printTemplateBtn);
+  wirePreview(els.previewBlankBtn, 'blank', els.printBlankBtn);
+  wirePreview(els.previewFilledBtn, 'filled', els.printFilledBtn);
+  window.addEventListener('beforeprint', function () {
+    if (built) return;
+    render('template');
+  });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------- share a poem: the form and the lines only ---------- */
+  Share.mount(els.shareBtn, {
+    getState: function () { saveDoc(); return { form: doc.form, lines: doc.lines.slice() }; },
+    param: SHARE_PARAM,
+    tool: 'poetry-toolkit',
+    title: 'Share this poem',
+    noun: 'this poem',
+    filename: function () { return docName || 'poem'; },
+    note: 'The form and the lines travel; the title, your word counts and the TPCASTT answers stay here. Opening the link saves the poem on the receiving device as a new saved poem; nothing already saved there is changed.',
+    successMessage: 'Link copied. Opening it anywhere saves this poem there alongside whatever is already saved.',
+    onMessage: function (text, isError) { setNote(text, isError); }
+  });
+
+  function receiveShared() {
+    return Share.receive({
+      param: SHARE_PARAM,
+      validate: function (o) {
+        return !!o && typeof o === 'object' && !Array.isArray(o) && Array.isArray(o.lines) &&
+          o.lines.every(function (l) { return typeof l === 'string'; });
+      },
+      onError: function (message) { setNote(message, true); },
+      onState: function (decoded) {
+        docName = uniqueName('Shared poem');
+        doc = M.normalize({ form: decoded.form, lines: decoded.lines });
+        saveDoc();
+        setNote('Loaded a shared poem as "' + docName + '". Nothing already saved here was changed.');
+        return true;
+      }
+    });
+  }
+
+  function init() {
+    if (!receiveShared()) {
+      var last = null;
+      try { last = localStorage.getItem(CURRENT_KEY); } catch (e) { /* storage blocked */ }
+      var names = listNames();
+      if (last && names.indexOf(last) > -1) doc = loadDoc(last);
+      if (doc) docName = last;
+      else if (names.length && (doc = loadDoc(names[0]))) docName = names[0];
+      else { doc = M.blankDoc(); docName = 'New poem'; }
+    }
+    refreshAll();
+  }
+  init();
+
+  /* ---------- sample (P15, _shared/sample-data.js) ----------
+     An invented haiku with a model TPCASTT, written for this tool. It fills
+     the poem on screen, which saves like anything typed; Clear sample
+     empties it again. */
+  if (window.SampleData) SampleData.mount({
+    before: els.poemCard,
+    label: 'Load a sample poem',
+    what: 'It is saved to this poem until you clear it.',
+    isEmpty: function () { return M.isEmpty(doc); },
+    snapshot: function () { return JSON.stringify([doc.form, doc.title, doc.lines, doc.analysis]); },
+    fill: function () {
+      var s = M.sample();
+      doc.form = s.form; doc.title = s.title; doc.lines = s.lines; doc.overrides = s.overrides; doc.analysis = s.analysis;
+      saveDoc(); refreshAll();
+    },
+    clear: function () {
+      var b = M.blankDoc();
+      doc.form = b.form; doc.title = b.title; doc.lines = b.lines; doc.overrides = b.overrides; doc.analysis = b.analysis;
+      saveDoc(); refreshAll();
+    }
+  });
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>
