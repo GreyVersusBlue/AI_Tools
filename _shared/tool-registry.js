@@ -1259,7 +1259,19 @@
       category: 'ela',
       share: { param: 'checklist' },
       keys: [
-        { k: 'pfc_checklist_v1' },
+        { k: 'pfc_checklist_v1', legacy: true },   // the one checklist kept before E10; moved in once as "My checklist", never written again
+        { k: 'pfc_current' },
+        { k: 'pfc_list' },
+      ],
+      prefixes: [
+        { p: 'pfc_data:' },
+      ],
+      reads: [
+        'gvb-rubric-builder:list',
+        'pfc_checklist_v1',
+      ],
+      readPrefixes: [
+        'gvb-rubric-builder:data:',
       ],
     },
     {

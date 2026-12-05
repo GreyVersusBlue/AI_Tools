@@ -14034,18 +14034,12 @@ long" without a teacher needing to track it by hand.
 - **Done — Print layout QA** — on-screen size warning plus two-tier print
   font/spacing scaling. *(A true measured-height layout is still the more
   robust option if this heuristic proves insufficient in practice.)*
-- **A "duplicate template as starting point" option** — right now loading
-  a template always fully replaces the current checklist; cloning it into
-  an editable copy under a new name would let a teacher build variations
-  faster. *(Still open — most useful once multiple named checklists exist,
-  see Major Features.)*
+- *(Shipped: Duplicate, with the named saves, AI-157 / E10, v685 — see `HISTORY.md`.)*
 
 #### Major Features
 
-- **Multiple named saved checklists**, matching the multi-save convention
-  in Formula Sheet Builder and Rubric Builder — right now there's exactly
-  one checklist per browser, so "Narrative Draft 1" and "Persuasive Essay"
-  checklists can't both be kept ready at once.
+- *(Shipped: multiple named saved checklists, six more templates, a "two stars and a
+  wish" sheet style and "Start from a saved rubric", AI-157 / E10, v685 — see `HISTORY.md`.)*
 - **JSON export/import** for sharing a built checklist between teachers or
   across the same PLC/grade-level team.
 - **Done (v260) — Roster-driven half-sheets**: a "Print for a class" card reads a saved

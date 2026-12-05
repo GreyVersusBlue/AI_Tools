@@ -41,6 +41,8 @@
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/store.js"></script>
 <script src="../_shared/roster.js"></script>
+<script src="../_shared/list-sentence.js"></script>
+<script src="peer-feedback-checklist-generator/pfc-templates.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -129,6 +131,18 @@
   .half-sheet.tight { font-size: .76em; }
   .half-sheet.tight .pf-cat { margin-bottom: .2rem; }
   .half-sheet.tight .comments-line { height: .8rem; }
+
+  /* "Two stars and a wish" (E10): the same half sheet, with what to look for
+     and three boxes to write in instead of a line per item. */
+  .half-sheet .sw-look { font-size: .84rem; margin: 0 0 .5rem; }
+  .half-sheet .sw-box { border: 1.5px solid var(--ink); border-radius: 6px; padding: .35rem .6rem .45rem; margin-bottom: .45rem; }
+  .half-sheet .sw-box h4 { margin: 0; font-size: .86rem; text-transform: uppercase; letter-spacing: .04em; color: var(--accent-2); }
+  .half-sheet .sw-box h4 span { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--ink); }
+  .half-sheet .sw-box .comments-line { height: 1.2rem; }
+
+  /* The saved-checklists row (E10). */
+  .saves-row { display: flex; gap: .4rem; flex-wrap: wrap; }
+  .saves-row button { flex: 1 1 auto; }
 </style>
 </head>
 <body>
@@ -150,14 +164,30 @@
   <div class="layout">
     <div>
       <div class="card">
+        <h2>Saved checklists</h2>
+        <label for="saveSelect">Checklist you are editing</label>
+        <select id="saveSelect"></select>
+        <div class="saves-row">
+          <button type="button" class="secondary small" id="newSaveBtn">+ New</button>
+          <button type="button" class="secondary small" id="duplicateSaveBtn">Duplicate</button>
+          <button type="button" class="secondary small" id="renameSaveBtn">Rename</button>
+          <button type="button" class="danger small" id="deleteSaveBtn">Delete</button>
+        </div>
+        <p class="hint" style="margin-top:.5rem;">Each checklist is kept on this device under its own name, and every change is saved as you type.</p>
+      </div>
+
+      <div class="card">
         <h2>Start from a template</h2>
-        <select id="templateSelect" aria-label="Checklist template to start from">
-          <option value="narrative">Narrative Writing</option>
-          <option value="argumentative">Argumentative / Persuasive</option>
-          <option value="informative">Informative / Expository</option>
-          <option value="blank">Blank / General</option>
-        </select>
+        <select id="templateSelect" aria-label="Checklist template to start from"></select>
         <button class="secondary full" id="loadTemplateBtn">Load template (replaces current checklist)</button>
+      </div>
+
+      <div class="card">
+        <h2>Start from a saved rubric</h2>
+        <label for="rubricSelect">Rubric from Rubric Builder</label>
+        <select id="rubricSelect"></select>
+        <button type="button" class="secondary full" id="rubricBtn">Add its criteria as a category</button>
+        <p class="hint" id="rubricNote" aria-live="polite" style="margin-top:.5rem;"></p>
       </div>
 
       <div class="card">
@@ -172,6 +202,12 @@
           <option value="three">Yes / Somewhat / No boxes</option>
         </select>
         <p class="hint">Yes / Somewhat / No records <em>degree</em>, not just presence &mdash; a reviewer can say &ldquo;kind of&rdquo; instead of leaving a box ambiguously empty.</p>
+        <label for="sheetStyle">Sheet style</label>
+        <select id="sheetStyle">
+          <option value="checklist">Checklist (a box per line)</option>
+          <option value="stars-wish">Two stars and a wish</option>
+        </select>
+        <p class="hint">Two stars and a wish prints the category names as what to look for, then two boxes for what works and one for what to change.</p>
       </div>
 
       <div class="card">
@@ -202,74 +238,187 @@
 <script>
 (function () {
   'use strict';
-  var STORE_KEY = 'pfc_checklist_v1';
+  /* Storage (E10). Each checklist is saved under its own name: the names in
+     LIST_KEY, one record per name under DATA_PREFIX, and the one on screen in
+     CURRENT_KEY (072's list pattern). Before E10 the page kept one checklist
+     in LEGACY_KEY; the first load with no list copies it in as "My checklist"
+     and leaves the old key as it was, so an older copy of the page and an old
+     backup still find it. */
+  var LEGACY_KEY = 'pfc_checklist_v1';
+  var LIST_KEY = 'pfc_list';
+  var DATA_PREFIX = 'pfc_data:';
+  var CURRENT_KEY = 'pfc_current';
+  var FIRST_NAME = 'My checklist';
 
-  var TEMPLATES = {
-    narrative: {
-      name: 'Personal Narrative',
-      categories: [
-        { name: 'Story Elements', items: ['Has a clear beginning, middle, and end', 'Characters and setting are introduced clearly', 'There is a clear problem or turning point'] },
-        { name: 'Language & Style', items: ['Uses descriptive or sensory details', 'Sentences vary in length and structure', 'Dialogue (if used) is punctuated correctly'] },
-        { name: 'Grammar & Mechanics', items: ['Complete sentences, no run-ons or fragments', 'Correct capitalization and punctuation', 'Spelling has been checked'] }
-      ]
-    },
-    argumentative: {
-      name: 'Argumentative / Persuasive Essay',
-      categories: [
-        { name: 'Argument & Evidence', items: ['States a clear claim or thesis', 'Gives at least two pieces of evidence or support', 'Addresses a counterargument'] },
-        { name: 'Structure & Organization', items: ['Introduction has a clear hook and states the claim', 'Body paragraphs are organized logically', 'Conclusion restates the claim and wraps up'] },
-        { name: 'Grammar & Mechanics', items: ['Complete sentences, no run-ons or fragments', 'Correct capitalization and punctuation', 'Spelling has been checked'] }
-      ]
-    },
-    informative: {
-      name: 'Informative / Expository Writing',
-      categories: [
-        { name: 'Content & Accuracy', items: ['Topic or focus is clearly stated', 'Facts and details support the topic', 'Includes at least one interesting example'] },
-        { name: 'Structure & Organization', items: ['Ideas are in a logical order', 'Transitions connect ideas smoothly', 'Strong introduction and conclusion'] },
-        { name: 'Grammar & Mechanics', items: ['Complete sentences, no run-ons or fragments', 'Correct capitalization and punctuation', 'Spelling has been checked'] }
-      ]
-    },
-    blank: {
-      name: 'General Peer Feedback',
-      categories: [
-        { name: 'Content', items: ['The main idea is clear', 'Ideas are supported with details or examples'] },
-        { name: 'Organization', items: ['Writing is organized in a logical order', 'Has a clear beginning and ending'] },
-        { name: 'Grammar & Mechanics', items: ['Complete sentences', 'Punctuation and capitalization are correct'] }
-      ]
-    }
-  };
+  /* Rubric Builder's (003) keys, read here and never written. The read is a
+     copy of Tools/writing-prompt-generator/wpg-rubric-link.js's, as E10 asks:
+     a list of names, and per name a record whose criteria[].name are what the
+     teacher typed. */
+  var RUBRIC_LIST_KEY = 'gvb-rubric-builder:list';
+  var RUBRIC_DATA_PREFIX = 'gvb-rubric-builder:data:';
+
+  var TEMPLATES = window.PfcTemplates;
 
   var els = {};
   ['templateSelect', 'loadTemplateBtn', 'assignmentName', 'copyCount', 'categoriesWrap',
    'addCategoryBtn', 'printBtn', 'previewBtn', 'previewClassBtn', 'printArea', 'sizeWarning', 'ratingStyle',
-   'shareBtn', 'shareNote', 'rosterSelect', 'withReviewer', 'rosterNote', 'printClassBtn'].forEach(function (id) { els[id] = document.getElementById(id); });
+   'shareBtn', 'shareNote', 'rosterSelect', 'withReviewer', 'rosterNote', 'printClassBtn',
+   'saveSelect', 'newSaveBtn', 'duplicateSaveBtn', 'renameSaveBtn', 'deleteSaveBtn', 'sheetStyle',
+   'rubricSelect', 'rubricBtn', 'rubricNote'].forEach(function (id) { els[id] = document.getElementById(id); });
 
-  var state = { assignmentName: '', copyCount: 6, categories: [], ratingStyle: 'check' };
+  function blankState() { return { assignmentName: '', copyCount: 6, categories: [], ratingStyle: 'check', sheetStyle: 'checklist' }; }
+  var state = blankState();
+  var currentName = null;
 
   function uid() { return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function escapeAttr(s) { return String(s == null ? '' : s).replace(/"/g, '&quot;'); }
 
-  /** True when there was a saved checklist here — which is what tells an
-      arriving share link whether it is about to replace somebody's work. */
-  function load() {
-    var had = false;
-    try {
-      var saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-      if (saved && Array.isArray(saved.categories)) { state = saved; had = true; }
-    } catch (e) { /* ignore */ }
-    if (state.ratingStyle !== 'three') state.ratingStyle = 'check'; // added 2026-08; single checkbox for pre-existing saves
-    return had;
+  function safeParse(json, fallback) {
+    if (json == null) return fallback;
+    try { var v = JSON.parse(json); return v == null ? fallback : v; } catch (e) { return fallback; }
   }
-  function save() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* storage full/blocked */ }
+  function listSaves() {
+    var names = safeParse(localStorage.getItem(LIST_KEY), []);
+    return Array.isArray(names) ? names.filter(function (n) { return typeof n === 'string' && n; }) : [];
+  }
+  function setList(names) { try { localStorage.setItem(LIST_KEY, JSON.stringify(names)); } catch (e) { /* storage full/blocked */ } }
+  function readSave(name) {
+    var data = safeParse(localStorage.getItem(DATA_PREFIX + name), null);
+    return data && typeof data === 'object' && Array.isArray(data.categories) ? data : null;
+  }
+  function writeSave(name, data) {
+    var names = listSaves();
+    if (names.indexOf(name) === -1) { names.push(name); setList(names); }
+    try { localStorage.setItem(DATA_PREFIX + name, JSON.stringify(data)); } catch (e) { /* storage full/blocked */ }
+  }
+  function removeSave(name) {
+    setList(listSaves().filter(function (n) { return n !== name; }));
+    try { localStorage.removeItem(DATA_PREFIX + name); } catch (e) { /* ignore */ }
+  }
+  function setCurrentName(name) {
+    try { localStorage.setItem(CURRENT_KEY, name); } catch (e) { /* ignore */ }
+  }
+  function uniqueName(base, existing) {
+    var name = base, n = 2;
+    while (existing.indexOf(name) !== -1) { name = base + ' (' + n + ')'; n++; }
+    return name;
   }
 
-  function fromTemplate(key) {
-    var t = TEMPLATES[key];
-    state.categories = t.categories.map(function (c) {
+  /** The fields a checklist has, whatever was stored. */
+  function tidy(saved) {
+    var out = saved;
+    if (out.ratingStyle !== 'three') out.ratingStyle = 'check'; // added 2026-08; single checkbox for pre-existing saves
+    if (out.sheetStyle !== 'stars-wish') out.sheetStyle = 'checklist'; // added in E10
+    if (typeof out.assignmentName !== 'string') out.assignmentName = '';
+    return out;
+  }
+
+  /** The one checklist kept before E10, moved in once as "My checklist". */
+  function migrateLegacy() {
+    if (listSaves().length) return;
+    var legacy = safeParse(localStorage.getItem(LEGACY_KEY), null);
+    if (!legacy || typeof legacy !== 'object' || !Array.isArray(legacy.categories)) return;
+    writeSave(FIRST_NAME, tidy(legacy));
+    setCurrentName(FIRST_NAME);
+  }
+
+  function save() {
+    if (currentName) writeSave(currentName, state);
+  }
+
+  function templateCategories(key) {
+    return TEMPLATES[key].categories.map(function (c) {
       return { id: uid(), name: c.name, items: c.items.map(function (text) { return { id: uid(), text: text }; }) };
     });
   }
+  function fromTemplate(key) { state.categories = templateCategories(key); }
+
+  function renderSaveSelect() {
+    els.saveSelect.textContent = '';
+    listSaves().forEach(function (n) {
+      var opt = document.createElement('option');
+      opt.value = n; opt.textContent = n;
+      if (n === currentName) opt.selected = true;
+      els.saveSelect.appendChild(opt);
+    });
+  }
+
+  /** Puts the checklist's fields on the form. */
+  function populate() {
+    els.assignmentName.value = state.assignmentName || '';
+    els.copyCount.value = state.copyCount || 6;
+    els.ratingStyle.value = state.ratingStyle;
+    els.sheetStyle.value = state.sheetStyle;
+    renderCategories();
+    renderSaveSelect();
+  }
+
+  function switchTo(name) {
+    var data = readSave(name);
+    if (!data) return false;
+    currentName = name;
+    state = tidy(data);
+    setCurrentName(name);
+    populate();
+    return true;
+  }
+
+  /** A new save holding `data`, under a free name based on `base`, shown. */
+  function addSave(base, data) {
+    var name = uniqueName(base, listSaves());
+    writeSave(name, data);
+    switchTo(name);
+    return name;
+  }
+
+  function askName(question, suggestion) {
+    var name = prompt(question, suggestion);
+    if (name === null) return null;
+    return name.trim();
+  }
+
+  els.saveSelect.addEventListener('change', function () { switchTo(els.saveSelect.value); });
+
+  els.newSaveBtn.addEventListener('click', function () {
+    var name = askName('Name for the new checklist (e.g. the assignment it is for):', '');
+    if (name === null) return;
+    var fresh = blankState();
+    fresh.categories = templateCategories('blank');
+    addSave(name || 'New checklist', fresh);
+  });
+
+  els.duplicateSaveBtn.addEventListener('click', function () {
+    if (!currentName) return;
+    addSave(currentName + ' copy', JSON.parse(JSON.stringify(state)));
+  });
+
+  els.renameSaveBtn.addEventListener('click', function () {
+    if (!currentName) return;
+    var name = askName('Rename this checklist:', currentName);
+    if (!name || name === currentName) return;
+    var names = listSaves();
+    var at = names.indexOf(currentName);
+    var finalName = uniqueName(name, names.filter(function (n) { return n !== currentName; }));
+    try { localStorage.setItem(DATA_PREFIX + finalName, JSON.stringify(state)); } catch (e) { /* storage full/blocked */ }
+    try { localStorage.removeItem(DATA_PREFIX + currentName); } catch (e) { /* ignore */ }
+    names[at === -1 ? names.length : at] = finalName; // keeps its place in the list
+    setList(names);
+    currentName = finalName;
+    setCurrentName(finalName);
+    renderSaveSelect();
+  });
+
+  els.deleteSaveBtn.addEventListener('click', function () {
+    if (!currentName) return;
+    if (!confirm('Delete the checklist “' + currentName + '”? This can’t be undone.')) return;
+    removeSave(currentName);
+    currentName = null;
+    var remaining = listSaves();
+    if (remaining.length && switchTo(remaining[0])) return;
+    var fresh = blankState();
+    fresh.categories = templateCategories('blank');
+    addSave(FIRST_NAME, fresh);
+  });
 
   function contentWeight() {
     return state.categories.reduce(function (sum, c) { return sum + 1 + c.items.length; }, 0);
@@ -319,6 +468,12 @@
     }).join('');
     renderSizeWarning();
   }
+
+  TEMPLATES.ORDER.forEach(function (key) {
+    var opt = document.createElement('option');
+    opt.value = key; opt.textContent = TEMPLATES[key].label;
+    els.templateSelect.appendChild(opt);
+  });
 
   els.loadTemplateBtn.addEventListener('click', function () {
     if (state.categories.length && !confirm('Replace the current checklist with this template?')) return;
@@ -394,6 +549,55 @@
   els.assignmentName.addEventListener('input', function () { state.assignmentName = els.assignmentName.value; save(); });
   els.copyCount.addEventListener('input', function () { state.copyCount = parseInt(els.copyCount.value, 10) || 1; save(); });
   els.ratingStyle.addEventListener('change', function () { state.ratingStyle = els.ratingStyle.value === 'three' ? 'three' : 'check'; save(); });
+  els.sheetStyle.addEventListener('change', function () { state.sheetStyle = els.sheetStyle.value === 'stars-wish' ? 'stars-wish' : 'checklist'; save(); });
+
+  /* ---------- start from a saved rubric (E10) ----------
+     Read-only: 003's keys are never written here. The category is named for
+     the rubric and holds one line per criterion, its name as typed in 003;
+     the teacher rewords the lines into yes-or-no statements afterwards. */
+  function listRubricNames() {
+    var names = safeParse(localStorage.getItem(RUBRIC_LIST_KEY), []);
+    return Array.isArray(names) ? names.filter(function (n) { return typeof n === 'string' && n; }) : [];
+  }
+  function rubricCriteria(name) {
+    var data = safeParse(localStorage.getItem(RUBRIC_DATA_PREFIX + name), null);
+    if (!data || !Array.isArray(data.criteria)) return null;
+    return data.criteria.map(function (c) { return (c && typeof c.name === 'string') ? c.name : ''; })
+      .filter(function (n) { return n.trim(); });
+  }
+  function renderRubricSelect() {
+    var names = listRubricNames();
+    var was = els.rubricSelect.value;
+    els.rubricSelect.textContent = '';
+    if (!names.length) {
+      var none = document.createElement('option');
+      none.value = ''; none.textContent = 'No saved rubrics on this device';
+      els.rubricSelect.appendChild(none);
+    }
+    names.forEach(function (n) {
+      var opt = document.createElement('option');
+      opt.value = n; opt.textContent = n;
+      els.rubricSelect.appendChild(opt);
+    });
+    if (names.indexOf(was) !== -1) els.rubricSelect.value = was;
+    els.rubricSelect.disabled = els.rubricBtn.disabled = !names.length;
+    els.rubricNote.textContent = names.length
+      ? 'Adds a category named for the rubric with a line per criterion. The rubric itself is not changed.'
+      : 'Rubrics saved in Rubric Builder on this device are offered here.';
+  }
+  els.rubricBtn.addEventListener('click', function () {
+    var name = els.rubricSelect.value;
+    var criteria = name ? rubricCriteria(name) : null;
+    if (!criteria || !criteria.length) { els.rubricNote.textContent = 'That rubric has no named criteria to copy.'; return; }
+    state.categories.push({ id: uid(), name: name, items: criteria.map(function (text) { return { id: uid(), text: text }; }) });
+    save();
+    renderCategories();
+    els.rubricNote.textContent = 'Added “' + name + '” with ' + criteria.length + (criteria.length === 1 ? ' line' : ' lines') +
+      '. Reword each into something a reviewer can check.';
+  });
+  window.addEventListener('storage', function (ev) {
+    if (!ev.key || ev.key === RUBRIC_LIST_KEY) renderRubricSelect();
+  });
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -418,6 +622,7 @@
       and a name that is empty stays a write-in line. */
   function buildSheet(who) {
     who = who || {};
+    if (state.sheetStyle === 'stars-wish') return buildStarsWish(who);
     var three = state.ratingStyle === 'three';
     var sheet = el('div', 'half-sheet' + sizeClassFor(contentWeight()));
     sheet.appendChild(el('h3', '', state.assignmentName.trim() || 'Peer Feedback Checklist'));
@@ -448,6 +653,34 @@
     comments.appendChild(el('span', 'comments-line'));
     comments.appendChild(el('span', 'comments-line'));
     sheet.appendChild(comments);
+    return sheet;
+  }
+
+  /** "Two stars and a wish" (E10): the title and names as on a checklist, the
+      category names as what to look for, then two boxes for what works and
+      one for what to change, each with lines to write on. */
+  function buildStarsWish(who) {
+    var sheet = el('div', 'half-sheet stars-wish');
+    sheet.appendChild(el('h3', '', state.assignmentName.trim() || 'Two Stars and a Wish'));
+    var line = '_____________________';
+    sheet.appendChild(el('div', 'names', 'Author: ' + (who.author || line) + ' \u00a0 Reviewer: ' + (who.reviewer || line)));
+    var look = state.categories.map(function (c) { return String(c.name || '').trim().replace(/[.?!:;,]+$/, ''); }).filter(Boolean);
+    if (look.length) {
+      var p = el('p', 'sw-look');
+      p.appendChild(el('b', '', 'Look for: '));
+      p.appendChild(document.createTextNode(ListSentence.join(look) + '.'));
+      sheet.appendChild(p);
+    }
+    [['\u2605 Star', 'Something that works well, and where'],
+     ['\u2605 Star', 'Another thing that works well, and where'],
+     ['\u2727 Wish', 'One thing to change, and how']].forEach(function (box) {
+      var b = el('div', 'sw-box');
+      var h = el('h4', '', box[0] + ': ');
+      h.appendChild(el('span', '', box[1]));
+      b.appendChild(h);
+      for (var i = 0; i < 3; i++) b.appendChild(el('span', 'comments-line'));
+      sheet.appendChild(b);
+    });
     return sheet;
   }
 
@@ -544,9 +777,9 @@
      as the class size the checklist was built for, and a receiving teacher who
      wants a different number changes one field.
 
-     This tool keeps ONE checklist, so an arriving link has nowhere to land
-     except on top of what is here; it asks first, and only when `load()` found
-     something saved. */
+     Since E10 the page keeps named checklists, so an arriving link is saved
+     beside them under a free name (its assignment title, or "Shared
+     checklist") and nothing is asked: it takes nothing away. */
   var SHARE_PARAM = 'checklist';
 
   function setShareNote(text, isError) {
@@ -562,8 +795,8 @@
     title: 'Share this checklist',
     noun: 'this checklist',
     filename: function () { return state.assignmentName || 'peer feedback checklist'; },
-    note: 'Every category and line travels, with the rating style and the number of copies. Opening it replaces the checklist on the receiving device, which is asked first.',
-    successMessage: 'Link copied. Opening it on another device offers this whole checklist in place of whatever is there.',
+    note: 'Every category and line travels, with the rating style, the sheet style and the number of copies. Opening it adds it beside the checklists saved on the receiving device.',
+    successMessage: 'Link copied. Opening it on another device adds this checklist beside the ones saved there.',
     onMessage: function (text, isError) { setShareNote(text, isError); }
   });
 
@@ -579,6 +812,7 @@
       assignmentName: typeof obj.assignmentName === 'string' ? obj.assignmentName : '',
       copyCount: (count >= 1 && count <= 60) ? count : 6,
       ratingStyle: obj.ratingStyle === 'three' ? 'three' : 'check',
+      sheetStyle: obj.sheetStyle === 'stars-wish' ? 'stars-wish' : 'checklist',
       categories: obj.categories.map(function (c) {
         return {
           id: uid(),
@@ -591,34 +825,38 @@
     };
   }
 
-  function importSharedChecklist(hadSaved) {
+  function importSharedChecklist() {
     return Share.receive({
       param: SHARE_PARAM,
       validate: isPlausibleChecklist,
       onError: function (message) { setShareNote(message, true); },
       onState: function (decoded) {
         var incoming = normalizeChecklist(decoded);
-        if (hadSaved && !confirm('Replace the checklist saved here with the shared one (' + incoming.categories.length + ' categories)?')) {
-          setShareNote('Kept the checklist already on this device. The shared one was not loaded.');
-          return false;
-        }
-        state = incoming;
-        save();
+        var name = addSave(incoming.assignmentName.trim() || 'Shared checklist', incoming);
         setShareNote('Loaded a shared checklist' + (state.assignmentName ? ' — “' + state.assignmentName + '”' : '') +
-          ', ' + state.categories.length + ' categories.');
+          ', ' + state.categories.length + ' categories, saved here as “' + name + '”.');
         return true;
       }
     });
   }
 
-  /* ---------- boot ---------- */
-  var hadSaved = load();
-  importSharedChecklist(hadSaved);
-  els.assignmentName.value = state.assignmentName || '';
-  els.copyCount.value = state.copyCount || 6;
-  els.ratingStyle.value = state.ratingStyle;
-  if (!state.categories.length) fromTemplate('narrative');
-  renderCategories();
+  /* ---------- boot ----------
+     The old single checklist moves in first, then a link is filed beside
+     whatever is here; only a device with nothing at all gets a first checklist
+     from the narrative template, as a first visit always did. */
+  migrateLegacy();
+  var arrived = importSharedChecklist();
+  if (!arrived) {
+    var names = listSaves();
+    var current = localStorage.getItem(CURRENT_KEY);
+    if (!(names.indexOf(current) !== -1 && switchTo(current)) && !names.some(switchTo)) {
+      var first = blankState();
+      first.categories = templateCategories('narrative');
+      addSave(FIRST_NAME, first);
+    }
+  }
+  if (!state.categories.length) { fromTemplate('narrative'); renderCategories(); }
+  renderRubricSelect();
   syncRosterUi();
 })();
 </script>
