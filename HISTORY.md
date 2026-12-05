@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-179 H07 session 1 (selector line code): 056's example-packet menu, a length and difficulty gauge per source, two new packets (improvement list row 83, 2026-12-05, `CACHE_VERSION` v705, no decision numbers)
+## AI-179 H07 session 1 (selector line code): 056's example-packet menu, a length and difficulty gauge per source, two new packets (improvement list row 83, 2026-12-05, `CACHE_VERSION` v706, no decision numbers; built as v705, moved above AI-176's v705)
 
 **Where things stood.** As the spec said: one example, `examplePacket(name)`, loaded by `#loadExampleBtn` and used on a brand-new install; its three sources composite and cited as adapted; no word count or difficulty anywhere in 056; `CedgReadability` (054's estimator, `analyze`, `summaryLine`, `MIN_WORDS` 40) already in `PRECACHE_URLS`. Line numbers had moved by a few lines; nothing else differed. There was no key page in 056, so the spec's "teacher-key line" became a teacher page of its own (below).
 
@@ -35,6 +35,26 @@ to add a to-do to this file, it belongs there instead.
 **Tests.** `npm run test:dbq-examples`: `example-packets.test.mjs` (pure Node, 99 checks: 3+ sources, 60 to 140 words by `CedgReadability`'s count and frozen per source, citations non-empty with a year and exactly one of "verbatim" / "Written for this packet", "..." for omissions, each text pinned by hash) and `smoke-example-packets.mjs` (port 8970, 104 checks: Child Labor's print at Honors, Academic, Honors GT and all three levels hashed against `golden-child-labor.json`, which was written from main's page before this change; the menu; each packet loads and prints its pages with citations and questions; the gauge's count equals Node's; the teacher page only when on, last, once, every student page byte-identical, the field present only while on). The five existing 056 suites pass unchanged.
 
 **Not verified.** Nothing printed on paper. The excerpts were checked against online transcriptions, not against facsimiles of the 1765/1766/1830/1845/1862 printings. Session 2 (Fall of the Roman Republic, The Silk Road) is open in `BACKLOG.md`'s 056 section.
+
+---
+
+## AI-176 E05 session 1 (selector line code): 025 gets four new genres, Grade and Purpose menus, tags by purpose (improvement list row 81, 2026-12-05, `CACHE_VERSION` v705, no decision numbers; built as v702, moved above AI-177's v702 and AI-174's v704 when main was merged in)
+
+**What shipped.** `GENRES` in `wpg-prompts.js` gains `response` (Response to Reading), `analysis` (Literary Analysis), `poetry` and `cer` (CER / Evidence-Based), after the five old keys, which keep their order; every band has an array for every genre, 4 placeholder prompts each (32), written to the spec's content brief. New `Tools/writing-prompt-generator/wpg-tags.js` (`WpgTags`, precached): `TAGS` keyed by a prompt's exact text (`{ grades, purposes }`), per-genre default purposes, `gradesOf`, `purposesOf`, `matches`. The page has `#gradeSelect` (Any, 6, 7, 8) and `#purposeSelect` (Any, Quick write, Journal, On-demand assessment, Creative) beside the genre menu, and `pool()` filters on them. Choosing a grade turns High School off with a one-line note. `grade` and `purpose` are written to settings only when not Any. A teacher's own prompt takes an optional purpose, and the share payload, a prompt set's items and the stored prompts carry `purpose` only when it is there. `wpg-scaffold-data.js` has 6 starters and 5 stuck lines per new genre per band (88 lines).
+
+**Calls made, each cheap to reverse.**
+- *"All genres" still mixes only the five old genres* (`WritingPrompts.MIXED`); the four new ones are picked by name, in their own optgroup ("Reading and poetry"), and the option now reads "All writing genres (mixed)". The spec asks both for the new genres in the menu and for `golden-old-sheets.json` to be unchanged. Two of its scenarios draw from "All genres" with a seeded `Math.random`, so a longer pool would draw other prompts. Three of the four new genres also need a text the class has read, which a mixed warm-up cannot assume.
+- *Default purposes for the new genres* (the spec named only the old five): response quick write and journal, analysis and CER assessment, poetry creative. Every new prompt is tagged explicitly anyway.
+- *Turning High School back on while a grade is set puts the grade back to Any*, with a note (the reverse of a grade turning High School off), so the page never shows a band the grade filter would empty.
+- *A filter that matches nothing* says so on the stage ("No prompt matches this genre, grade and purpose...") instead of the old "Pick at least one grade band".
+- *Changed tests, on purpose:* `smoke-scaffolds-core.mjs`'s TASKS table has the four genres, and its spread check scales with a genre's prompt count (2 in 5 pairs, 1 in 5 stuck lines: 8 and 4 for twenty prompts, as before); `smoke-scaffolds.mjs`'s "the bank is 200" now reads "the five old genres are 200", and its print check measures every prompt (232 x 8).
+- *The page's "200 prompts" text is left for session 2*, which changes the count again.
+
+**Second-model content check** (Sonnet): 32 prompts with their tags and 88 scaffold lines. It asked for 3 prompt or tag changes (all applied: the grade 6 surprise prompt now asks for one detail instead of how the student felt; "use one line at least twice"; the hs tone prompt is tagged assessment), 16 starters (all applied: "this ..." or "another ..." at the front of a response points at nothing) and 15 stuck lines. Four stuck lines were applied (two questions in one, or too vague). The other 11 were "X, then Y" lines, and those were kept, because the reviewed bank already treats that pattern as one step (for example persuasive's "Jot down one reason for each side, then circle...").
+
+**Tests.** `npm run test:writing-prompt-tags` (pure Node, 269 checks: every `TAGS` key names a prompt, with a deliberate edited-key break; every new ms prompt has exactly one grade and every new hs one none; each new genre has a grade 6, 7 and 8 prompt; a grade filter over the bank never leaks another grade), `npm run test:writing-prompt-genres` (page, port 8961, 84 checks: the menus; "All" draws only the old five in 120 draws; each new genre in both bands, with a purpose, each grade, and grade plus purpose; grade 7 over 200 draws for All, response and cer; the High School note; an old blob byte-identical after Generate and after a re-save, and again after grade and purpose go back to Any; custom purpose; share-link purpose; old history and sets load). `test:writing-prompt-scaffolds` golden group still passes against 529c79c.
+
+**Not verified.** No teacher has read the placeholder prompts or the 88 lines; nothing printed on paper; the Share button's outgoing payload is read only through what is stored, not by opening the share sheet.
 
 ## AI-174 H17 (selector line code): new tool 117, Map Scale & Distance Generator (improvement list row 79, 2026-12-05, `CACHE_VERSION` v704, no decision numbers; built as v700, moved above AI-175's v700, AI-172's v701, AI-173's v702 and AI-177's v703 at the merge)
 

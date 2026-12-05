@@ -8,6 +8,10 @@
    paired with, does it stay off emotion words and personal disclosure, is a
    stuck line one step) and 23 were replaced; the table of verdicts is in
    HISTORY.md. That is not a teacher's reading: read them before a class does.
+   The 88 lines for the four genres E05 added (response, analysis, poetry,
+   cer; 6 starters and 5 stuck lines per genre per band) were written the same
+   way on 2026-12-05 and read by a second model against these rules; HISTORY.md
+   has what it changed. No teacher has read those either.
 
    How a line is found: wpg-scaffolds.js looks at the prompt's grade band
    ('ms' or 'hs'), its genre, and a task read off the prompt's own words
@@ -114,6 +118,46 @@
           'The next thing that happened was...',
           'It had all started earlier that day, when...'
         ]
+      },
+      response: {
+        any: [
+          'One part that stood out to me was...',
+          'When I read the part where...',
+          'The author made me wonder...',
+          'One part reminds me of...',
+          'One sentence I keep thinking about is...',
+          'In the text, the author...'
+        ]
+      },
+      analysis: {
+        any: [
+          'In the text, the author shows...',
+          'One detail that reveals the most is...',
+          'At the beginning of the text...',
+          'By the end of the text...',
+          'One detail that matters is...',
+          'The author uses one detail to show...'
+        ]
+      },
+      poetry: {
+        any: [
+          'If you look closely...',
+          'Nobody notices the way...',
+          'It is not just a...',
+          'Listen to the sound of...',
+          'Every time I pass by, I...',
+          'What I remember most is...'
+        ]
+      },
+      cer: {
+        any: [
+          'My claim is that...',
+          'One piece of evidence is...',
+          'The text says...',
+          'My evidence proves my claim because...',
+          'A piece of evidence I could add is...',
+          'That evidence shows that...'
+        ]
       }
     },
     hs: {
@@ -200,6 +244,46 @@
           'No one in the room knew that...',
           'Everything about this moment pointed to...'
         ]
+      },
+      response: {
+        any: [
+          'The passage I want to focus on is...',
+          'What I notice about the text is...',
+          'As I read, I began to see...',
+          'One line that stays with me is...',
+          'This text connects to...',
+          'At first the text seems to say...'
+        ]
+      },
+      analysis: {
+        any: [
+          'One way the author builds meaning is...',
+          'One choice the author makes is...',
+          'One pattern in the text is...',
+          'Through one detail, the author...',
+          'A closer look at the language shows...',
+          'The structure of the text...'
+        ]
+      },
+      poetry: {
+        any: [
+          'Somewhere between...',
+          'No one tells you that...',
+          'What stays with me is...',
+          'Even now, the...',
+          'This is the hour when...',
+          'At the edge of...'
+        ]
+      },
+      cer: {
+        any: [
+          'I claim that...',
+          'The strongest evidence for this is...',
+          'According to the text...',
+          'My strongest evidence supports my claim because...',
+          'A reader might object that...',
+          'The evidence points to...'
+        ]
       }
     }
   };
@@ -240,6 +324,34 @@
         'Jot down the strangest thing that could happen next, then decide how a character would react.',
         'Decide who is in the story and what each one wants, then begin with the one who wants it most.',
         'Choose a first sentence that shows a character doing something, not just thinking.'
+      ],
+      response: [
+        'Skim the text again and put a star next to the part you remember best.',
+        'Ask yourself: which part of the text would I tell a friend about first?',
+        'Find one sentence you could read aloud to show what you mean, and copy it.',
+        'Ask yourself: what question would I ask the author if I could?',
+        'Jot down three words that come to mind about the text, then pick one to explain.'
+      ],
+      analysis: [
+        'Find the first and last paragraph or stanza and jot down one difference between them.',
+        'Ask yourself: what does this detail show that the author never says outright?',
+        'Underline two details that seem to point to the same idea.',
+        'Ask yourself: what would be lost if the author had left this part out?',
+        'Make a two-column list of what the text says and what it shows.'
+      ],
+      poetry: [
+        'Picture your subject and jot down one thing you can see, one you can hear, and one you can touch.',
+        'Ask yourself: what is it like, and could I say that with like or as?',
+        'Start with one plain line about it, then add a detail on the next line.',
+        'Count the lines or syllables the form needs and number your page before you begin.',
+        'Jot down five words that belong to your subject, then use the best two in your first line.'
+      ],
+      cer: [
+        'Say your claim to yourself in one sentence, then put it at the top of your page.',
+        'Find two sentences in the text that back up your claim and put a star by each.',
+        'Ask yourself: how does this piece of evidence prove my claim?',
+        'Reread the question and circle the words that tell you what your claim must be about.',
+        'Ask yourself: if someone disagreed, which sentence in the text would I show them?'
       ]
     },
     hs: {
@@ -277,6 +389,34 @@
         'Picture the setting at one exact moment and write three details a reader could not guess.',
         'Choose the moment the story could not go back from, and write that scene first.',
         'Decide what your main character is hiding, then let one detail hint at it.'
+      ],
+      response: [
+        'Reread the passage that stayed with you and mark the exact words that did it.',
+        'Ask yourself: what does the text assume its reader already believes?',
+        'Ask yourself: where did my understanding of the text change, and why?',
+        'Copy the one line you would argue about, then jot down what it seems to say.',
+        'Jot down one question the text raises and one place in it that hints at an answer.'
+      ],
+      analysis: [
+        'Ask yourself: what would change if the author swapped one key word for another?',
+        'Ask yourself: what does one word or choice in the text make a reader notice?',
+        'Mark every place the image, word, or idea appears, then look at how it changes.',
+        'List what the reader knows at the start and at the end, then name the moment between.',
+        'Ask yourself: what would a reader miss if one key part came later in the text?'
+      ],
+      poetry: [
+        'Pick one concrete image first, and build the poem outward from it.',
+        'Ask yourself: where should the poem turn, and what changes after that line?',
+        'Read your draft aloud and break each line where you naturally pause.',
+        'Jot down ten exact nouns for your subject, then cross out the five most expected.',
+        'Ask yourself: what one image should a reader still see after the poem ends?'
+      ],
+      cer: [
+        'State your claim in one sentence that someone could reasonably disagree with.',
+        'Rank your pieces of evidence and lead with the one that is hardest to argue with.',
+        'Ask yourself: what does this quotation prove that my claim needs?',
+        'Ask yourself: what would a skeptical reader say, and which evidence answers them?',
+        'Cut any evidence you cannot connect to your claim in one sentence of reasoning.'
       ]
     }
   };

@@ -207,7 +207,11 @@ if (GROUPS.includes('print')) {
     await page.context().close();
     return b;
   })();
-  eq(bank.length, 200, 'the bank is 200 prompts');
+  // E05 added four genres: the five old ones still hold their 200, and the
+  // print check below measures every prompt, the new genres' too
+  const OLD5 = ['narrative', 'persuasive', 'descriptive', 'expository', 'creative'];
+  eq(bank.filter(x => OLD5.includes(x.genre)).length, 200, 'the five old genres are 200 prompts');
+  ok(bank.length > 200, `the bank holds the E05 genres too (${bank.length})`);
   const items = bank.map((b, i) => ({ id: 'q' + i, band: b.band, genre: b.genre, text: b.text, rubricName: null }));
   const store = {
     settings: { bands: ['ms', 'hs'], genre: 'all', includeCustom: true, mode: 'sequence', wordGoal: 250 },
@@ -255,7 +259,7 @@ if (GROUPS.includes('print')) {
     }
     return out;
   }, { n: bank.length });
-  eq(result.cases, 200 * 8, 'every prompt in 8 ruling and name-line combinations was measured');
+  eq(result.cases, bank.length * 8, 'every prompt in 8 ruling and name-line combinations was measured');
   eq(result.bad.slice(0, 5), [], 'no half-sheet or poster runs past its page (any over 4.95in tall, or ruled lines/help/meta below the sheet)');
   ok(result.worstPoster <= 10, `the poster, with four starters and the stuck line, is at most 10in tall for every prompt (worst ${result.worstPoster.toFixed(2)}in)`);
   ok(result.worstOverflow <= 0.001, `nothing on a half-sheet passes its bottom edge (worst ${result.worstOverflow.toFixed(3)}in)`);
