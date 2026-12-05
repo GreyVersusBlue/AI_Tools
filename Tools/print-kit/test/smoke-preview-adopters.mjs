@@ -62,6 +62,7 @@
 //   Tools/098-pythagorean-explorer.html
 //   Tools/100-percent-bar-grid.html
 //   Tools/105-characterization-organizer.html
+//   Tools/109-puzzle-maker-from-a-list.html
 //
 // Exits 1 on any failure.
 
@@ -69,6 +70,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { SITE, serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
+import { WATER } from '../../puzzle-maker/test/_water-list.mjs';
 
 const PORT = 8495;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -839,6 +841,23 @@ const TOOLS = [
       { name: 'six characters, long text, twelve tracker rows', doc: CHZ_SIX, pages: [1, 6, 1] },
     ],
   },
+  {
+    // 109 (AI-147): portrait Letter; the puzzle and its answer key, each a page; bingo a page per card and the
+    // caller's list. Fifteen invented water-cycle words, as smoke-puzzle-maker.mjs types them
+    n: '109', file: '109-puzzle-maker-from-a-list.html', piece: '.pm-ws-cell, .pm-cw-cell, .pm-bingo-cell, .pm-clue-list li, .pm-wordlist li, .pm-call-list li', paper: LETTER, several: true,
+    buttons: [
+      { preview: 'previewPuzzleBtn', print: 'printPuzzleBtn', what: ' puzzle', label: 'Preview puzzle' },
+      { preview: 'previewKeyBtn', print: 'printKeyBtn', what: ' answer key', label: 'Preview answer key' },
+    ],
+    store: s => s.rec ? [['pm:last', JSON.stringify({ v: 1, data: { title: 'The water cycle', seed: null, bingoCount: 4, bingoField: 'term', ...s.rec } })]] : [],
+    states: [
+      { name: 'a word search of fifteen words', rec: { mode: 'wordsearch', text: WATER.join('\n') }, pages: [1, 1] },
+      { name: 'a crossword of fifteen words', rec: { mode: 'crossword', text: WATER.join('\n') }, pages: [1, 1] },
+      { name: 'four bingo cards of fifteen words', rec: { mode: 'bingo', text: WATER.join('\n') }, pages: [4, 1] },
+      { name: 'twelve bingo cards, the clue on the card', rec: { mode: 'bingo', text: WATER.join('\n'), bingoCount: 12, bingoField: 'definition' }, pages: [12, 1] },
+    ],
+    off: { name: 'two words', rec: { mode: 'wordsearch', text: 'apple\npear' }, buttons: ['previewPuzzleBtn', 'previewKeyBtn'] },
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -908,7 +927,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101 and 105 (PrintKit.preview)');
+console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105 and 109 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

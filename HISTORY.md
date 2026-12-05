@@ -9,6 +9,43 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-147 G32 (selector line code): new tool 109, Bingo, Word Search & Crossword Maker (improvement list row 54, 2026-12-04, `CACHE_VERSION` v672, no decision numbers)
+
+**What shipped.** `Tools/109-puzzle-maker-from-a-list.html` (category `ela`, beside 040) and `Tools/puzzle-maker/pm-render.js`
+(`PuzzleRender`): type or paste any list, choose Word search, Crossword or Bingo on tabs, and print the puzzle and its answer key
+(bingo: a page per card, 1 to 12 cards, the word or the clue on the card, and the caller's list as its key) through the print kit,
+portrait Letter, 0.5 in margins, each Print with a Preview in front of it; Ctrl+P prints the puzzle. The puzzles are 040's generators,
+`vfg-layout.js` and `vfg-printables.js`, loaded from `vocab-flashcard-generator/` **unchanged**; the sheets are built with
+`textContent` only (no markup sink, so no inline-sinks baseline line). One record, `pm:last` through `Store` (version 1 in the envelope;
+the spec's `pm_v1` carried the version in the name, which Common #6 forbids): title, list, mode, seed, bingo count and field.
+
+**Calls made here.** (1) A line with no `:`, tab or comma is a word: 040's `parseWordList` drops such a line, so 109 reads line by line
+and keeps a bare line as a term. (2) The crossword generator takes no seed, so a seed shuffles the order the words are handed to it;
+New puzzle steps the seed with `mulberry32` from the one before (or the words' hash), never `Math.random`, up to twelve times until the
+puzzle differs, and says so when the list only makes one. (3) Nothing on a sheet relies on a background colour (a browser prints
+without them by default): the word search key rings found letters, and a crossword's empty square is not drawn rather than black.
+(4) A key's grid is drawn smaller than its puzzle's, because its list is longer: with 15 words the keys were two pages under
+DejaVu Sans (CI's font) until then. (5) The too-short message is 040's `printableFailureMessage` wording, as the spec asked; the
+second-model check found its "no-fit" sentence ("None of the current terms share any letters") is not what the generator tests
+(it means nothing could cross the longest word). It is left as 040 says it; a fix belongs in both pages. The optional fourth tab
+(matching quiz) and "Load from my Word Lists" were not built.
+
+**Content.** The page's wording, `pm-render.js`'s sheet text and the invented fifteen-word water-cycle list the suites type
+(`Tools/puzzle-maker/test/_water-list.mjs`) were checked by a second model; it corrected the hints (words are never placed backwards;
+spaces and punctuation are left out of the grid; a crossword word is left out when it cannot be fitted across another, not only when
+it shares no letter), "reservoir" and "estuary", and "New puzzle deals another" (only when the list allows).
+
+**Tests.** `npm run test:puzzle-maker` (port 8880, 74 checks: first visit and too-short lists with Print doing nothing; 12 words whose
+key rings exactly the placed words' letters; 10 crossword clues numbered as the grid; six distinct bingo cards a page each; seed
+round trip and New puzzle; one Letter page a sheet at 15 words; typed markup stays text; only `pm:last` written; axe light and dark),
+passing with the default fonts and with DejaVu only. `smoke-preview-adopters.mjs` has a 109 entry (two buttons, four states, the off
+state). `printables-logic.test.mjs` passes unchanged.
+
+**Not verified:** nothing printed on paper; no screen reader; a real class list longer than fifteen words on one page (the grids
+shrink to fit; the clue lists do not).
+
+---
+
 ## AI-144 G22 (selector line code): 042 award log for the year and "Fill from a threshold" (improvement list row 51, 2026-12-04, `CACHE_VERSION` v671, no decision numbers; built as v669, moved above AI-142's v669 and AI-140's v670 at the merge)
 
 **What shipped.** Both increments of the spec. `Tools/certificate-award-maker/cam-awards.js` (`CamAwards`, pure, a classic script with a
