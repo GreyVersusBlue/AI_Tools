@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-166 S28 (selector line code): 073 calendar file of due dates, judging rubric and score tally, display board checklist (improvement list row 73, 2026-12-05, `CACHE_VERSION` v691, no decision numbers)
+## AI-166 S28 (selector line code): 073 calendar file of due dates, judging rubric and score tally, display board checklist (improvement list row 73, 2026-12-05, `CACHE_VERSION` v692, no decision numbers; built as v691, moved above AI-163's v691 at the merge)
 
 **What shipped.** All three parts of the spec, in its split-point order. (1) `Tools/science-fair-project-tracker/sfpt-ics.js` (`SfptIcs`, pure, classic script on `globalThis`): one all-day `VEVENT` per milestone with a real due date (`DTSTART;VALUE=DATE`, `DTEND` the next day), `UID:sfpt-<tracker>-<milestone>@aspermylessonplan.com`, `SUMMARY:<tracker>: <milestone>`, a description that is a count ("2 of 3 students not done yet."), and the names of students not done only when "Include names of students not done" is ticked (off by default). The stamp is handed in. "Download due dates (.ics)" sits under the milestones, saves through `ExportKit.download`, and is disabled with the reason when no milestone has a date. (2) `sfpt-judging.js` (`FairJudging`): six default criteria out of 4 (24 in all) with four written level descriptors each, all editable; the score table (projects as rows, from the roster or typed names; criteria as columns; total, competition rank, per-criterion means), a score above a criterion's max refused with the reason and the box put back; "Print judge sheets" (one landscape page per project: criteria, descriptors, score boxes, a comment area) and "Print results" (ranked), each with a Preview button. (3) `sfpt-board.js` (`FairBoard`): a tri-fold diagram (left: question, hypothesis, background; center: title, data table, graph; right: results, conclusion, next steps; a strip along the bottom: materials, procedure, photos, references) and a checklist under it, with a "Project view" that adds tick boxes and a project name for the walk-round, held in memory only, and "Print checklist" with its Preview.
 
@@ -22,6 +22,45 @@ to add a to-do to this file, it belongs there instead.
 **Tests.** `npm run test:fair-ics` (pure, 45: the spec's dates, escaping, 75-octet folding with unfold, no roster name with names off, undated milestones skipped, UIDs unique and stable, the copies equal to `scv-ics.js`), `npm run test:fair-judging` (pure, 45: totals, 20/20/18 ranking 1/1/3, means, a score above max refused, 6 criteria and 24, `clean()`), `npm run test:fair-smoke` (port 8922, 71: byte-identical re-save, the downloaded file with names off and on, scoring and the tally on the page, judging kept across reload and Duplicate and absent from the decoded share link, each preview's page count, board ticks stored nowhere, axe light and dark). 073 joined `smoke-preview-adopters.mjs` (three buttons; judge sheets one page per project, results 1 or 3 pages, checklist 1). `smoke-saves.mjs`, `rollover.test.mjs` and `handoffs.test.mjs` pass unchanged in their own assertions.
 
 **Not verified.** Nothing printed on paper; no calendar app has imported the file (the format is checked against RFC 5545's rules and `scv-ics.js`, not by Google Calendar or Outlook); no science teacher has read the rubric or the checklist.
+
+---
+
+## AI-163 S23 (selector line code): 065 starters, CER frame, Safety section, a data table from 038, and `_shared/safety-symbols.js` (improvement list row 69, 2026-12-05, `CACHE_VERSION` v691, no decision numbers; built as v690, moved above AI-164's v690 at the merge)
+
+**What shipped.** On 065 (Lab Report Template Builder): three more starters beside the four old ones, untouched (Earth Science
+Observation Lab, Forces and Motion Lab, Ecology Field Study); an optional claim-evidence-reasoning frame (`cerFrame: true`, written
+only once ticked and removed when unticked), printed as three labelled boxes after the conclusion questions inside the Conclusion
+section, so it follows that section's packet; and an optional Safety section (`safety: [{ key, text }]`, absent when nothing is
+ticked), printed as a Safety box of symbol, name and note after Materials, in the pre-lab packet by default, with its packet choice
+shown only while the section exists. 074's inline `SYMBOLS` moved verbatim to `_shared/safety-symbols.js` (`SafetySymbols.list`,
+`hazards()`, `byKey()`, `svg()`, `node()`; keys unchanged), which 074 and 065 read; S25 adds the GHS pictograms there.
+`_shared/handoffs.js` has a 038 -> 065 entry, a row in 038's share sheet ("Start a lab report from this table"): the header row
+becomes 065's columns ("Rainfall (cm)" is Rainfall in cm; a column of numbers is a number column), a blank row per row up to 20,
+the chart title as the name; no value travels. 038 now loads `tool-registry.js` and `handoffs.js`. This closes the 065 half of
+Path 16 P5 step 6.
+
+**Calls made.** 065 offers nine hazards, not ten: the spec said "the same ten keys", but the tenth is 074's "Equipment (no
+symbol)" box, which is not a hazard. The Earth Science spec's last column "Rock type" is "Identification (name)": luster, streak and
+hardness identify minerals, not rock types (the second model agreed). The Forces and Motion text was dictated by the spec; the
+second model found it steers students to a wrong answer (on a ramp, added mass barely changes the time), so three steps and one
+question were reworded ("Release the cart from rest", trials with no added mass first, "catch the cart", "Did adding mass change the
+time? Use your average times to explain."). A link to 065 may now carry columns and no materials (038's does): the arrival takes
+the generic lab's materials and procedure. A link's or a stored safety list keeps only the nine keys, once each, in the symbols'
+order. The three page-defined symbol colours (`--sym-corrosive` and the other two) are set on 065's packet to 074's light values,
+since the packet is always paper.
+
+**Checked by a second model.** Opus checked the three starters, the CER labels, the hazard names, the card hint and the hand-off
+wording: PASS WITH FIXES. Fixed: the hardness step (rub the mark; "harder than the nail" if nothing scratches), the identification
+column, quadrat placement (no tossing a meter-stick frame), "do not touch plants you cannot identify", and the forces wording above.
+
+**Tests.** `npm run test:lab-report-s23` (port 8931, 64 checks: starters, saved bytes and whole-report markup unchanged without the
+fields, CER, Safety, a hostile link, 038's sheet row end to end, axe light and dark), `npm run test:safety-symbols` (pure Node, 50
+checks), and `handoffs.test.mjs` (in `npm run test:share`) extended with the spec's Month / Rainfall (cm) / Temperature (C) table,
+with and without PasteTable. 074's three suites, 065's two, 059's hand-off and `smoke-send-to` pass unchanged.
+
+**Not verified.** Nothing printed on paper; no teacher has read the starters; the symbols' colours on a black-and-white printer.
+
+---
 
 ## AI-164 S24 (selector line code): 059 named plans, trials and measure, fair-test checklist, "Plan it together" (improvement list row 70, 2026-12-05, `CACHE_VERSION` v690, no decision numbers; a Partial: the 059 -> 065 hand-off change is left)
 

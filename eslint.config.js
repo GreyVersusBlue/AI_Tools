@@ -42,6 +42,7 @@ const SITE_GLOBALS = {
   QrDraw: 'readonly',
   Share: 'readonly',
   Handoffs: 'readonly',
+  SafetySymbols: 'readonly',
   Stage: 'readonly',
   Roster: 'readonly',
   MediaDB: 'readonly',

@@ -257,7 +257,7 @@ phase, is the alternative; it is a re-rank, and a re-rank is still not a session
 | 11 | Path 8 P4 — device-to-device project transfer through the share sheet | `_shared/` | 1 | | [Path 8](#path-8--phone-as-remote-and-pairing-rollout) |
 | 37 | Path 14 P5 — what is left: `_shared/undo.js` for 003 (no undo today, so a new feature; Devon 2026-11-03: leave it listed, not built). Live mode, absent today, the point (008) and the pass (001): built (v377, v565); 005's registry `writes` line for them, held by `check:registry`'s HANDOFF check: built (AI-63, v580) | 005 | 1 | | [Path 14](#path-14--seating-chart-room-model-constraint-solver-phone-toolbar) |
 | 42 | Path 15 P5 — the phone remote, the one piece of P5 left (Team Draft's teams to 002 and 020 and the theme packs are built, v459-v460); it needs `_shared/remote.js`, which waits on Path 8 P1, so nothing to build until that lands | 007 | ½ | | [Path 15](#path-15--name-picker-split-equity-dashboard-themes-as-data) |
-| 44 | Path 16 P5, what is left — only step 6: the 065/073 handoffs, which have no route to use until those tools take a figure (listed in the bullet); step 5, the chart sheet, shipped v538 | 065, 073 | ½ | | [Path 16](#path-16--the-grades-trio-and-a-shared-chart-engine) |
+| 44 | Path 16 P5, what is left — only step 6's 073 half: 073 has no route to use until it takes a figure (listed in the bullet); the 065 half, a data table starting a lab report, shipped with S23 (AI-163, v691); step 5, the chart sheet, shipped v538 | 073 | ½ | | [Path 16](#path-16--the-grades-trio-and-a-shared-chart-engine) |
 | 45 | Path 17 P1 — **thumbnail grid built (AI-25, v601: a List / Thumbnails toggle on 011's queue; crop/straighten is P2's corner handles).** Left: real-photo validation of the `compact`/`min` retry presets (Devon's blank-sheet photo) | 011 | 1 | | [Path 17](#path-17--image--pdf-as-a-document-scanner-a-local-pdf-layer) |
 | 46 | Path 17 P2 — scanner mode: quadrilateral detection, perspective warp, adaptive threshold. **Designed (AI-25, 2026-10-06); engine built (AI-38, AI-39); the Scan dialog, Worker and queue integration are built (AI-25, v599: a Scan button per row, Scan all with Cancel, "Scanned" / "Check the corners" badges, black and white as PNG). Review strip built (AI-25, v600); the thumbnail grid is built too (v601). Left: a real phone photo of a worksheet (Devon's), and the paper and iPad checks** | 011 | 2+ | | [Path 17](#path-17--image--pdf-as-a-document-scanner-a-local-pdf-layer) |
 | 47 | Path 17 P3 — PDF in. **Built (AI-25, v598): a `.pdf` chosen or dropped on 011 adds each page (up to 100, 1600 px wide) to the queue as a PNG entry; pdf.js loads only then.** **Page picker built (AI-81, v604): a PDF of more than one page opens a dialog with a thumbnail per page, ticks (all on, first 100 on a longer PDF), a "1-3, 7" range field, Select all / Select none; Cancel adds nothing.** Left: only 031's "PDF export of the merged docx" (no row) | 011 | ¼ | | [Path 17](#path-17--image--pdf-as-a-document-scanner-a-local-pdf-layer) |
@@ -6539,7 +6539,9 @@ grades by policy — keep that.
   unique. It follows 032's precedent and is held by its own suite, `test:chart-sheet` (port 8655, 58 checks, 5 mutants caught),
   which holds the preview's count to Chromium's PDF for 1, 2, 4 and 6 to a page. Not in `smoke-preview-adopters.mjs`, whose
   table feeds a saved state and this sheet is not saved. Not checked on paper.
-  *Step 6, handoffs to 065 and 073, not built and cannot be from this side:* 073's `milestones` link takes a schedule and 065's
+  *Step 6, the 065 half, built (S23, AI-163, v691):* 038's share sheet has "Start a lab report from this table", a
+  `_shared/handoffs.js` entry that sends the table's header row as 065's blank data table (typed columns, units from "(cm)",
+  a row per row, no values). *The 073 half, as written before:* 073's `milestones` link takes a schedule and 065's
   `template` link takes a report template; neither takes a chart or a data table, so `_shared/handoffs.js` has no route to add. A
   route would need a receiving field first (065: a "data table / figure" block in its template; 073: a figure on a project), which
   is a change to those tools, listed here for whoever takes it. Not checked on paper or with a screen reader; the curve fits are
@@ -13736,10 +13738,12 @@ Features below.
   chooses which section goes in which), as both, or as the whole report. What
   is not built: the Scientific Method / Experiment Design Planner's hand-off
   into this tool (rank 95, tool 059), and a safety section of its own.
-- **Safety symbol integration**: pull relevant hazard icons into the
-  Materials section automatically based on keywords (matches the backlog's
-  separate Science Safety Symbol & Equipment Label Maker idea — could share
-  an icon set rather than duplicating one).
+- ~~**Safety symbol integration**~~ — shipped as a Safety section (S23, AI-163, v691): the teacher
+  ticks hazards from `_shared/safety-symbols.js` (074's set, now shared) with a note each, printed
+  as a Safety box, in the pre-lab packet by default. Not built: picking the hazards automatically
+  from keywords in Materials. Shipped with it: three more starters (earth science, forces and
+  motion, ecology), an optional claim-evidence-reasoning frame under the conclusion, and a hand-off
+  from 038 (a data table's columns become the blank data table).
 - **A data table with real column types** (numeric vs. text vs. units row)
   instead of a fully blank grid, so students see the expected unit/format
   before they start recording data.
@@ -14191,7 +14195,7 @@ worth of novel studies stays organized instead of overwriting itself.
   students mark their own milestones complete from their own device,
   instead of a teacher manually checking every box for every student.
 - *(Shipped: the .ics export of milestone due dates, the judging rubric and score tally, and the
-  display board checklist, S28, v691 — see `HISTORY.md`.)*
+  display board checklist, S28, v692 — see `HISTORY.md`.)*
 
 #### Moonshot / North Star
 
