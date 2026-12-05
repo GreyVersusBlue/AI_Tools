@@ -32,6 +32,9 @@
      Lab Report Template Builder's page and the parameter that page reads. -->
 <script src="../_shared/tool-registry.js"></script>
 <script src="../_shared/handoffs.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="experiment-design-planner/edp-fair.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -86,6 +89,37 @@
   .print-section h3 { font-size: 1rem; margin: 0 0 .3rem; border-bottom: 1.5px solid #333; padding-bottom: .15rem; }
   .print-section p { font-size: .9rem; margin: .2rem 0; }
   .print-section ul, .print-section ol { margin: .2rem 0; padding-left: 1.3rem; font-size: .9rem; }
+  .print-check { list-style: none; padding-left: 0 !important; border: 1.5px solid #333; border-radius: 4px; padding: .4rem .6rem !important; }
+  .print-check li { margin: .15rem 0; }
+
+  [hidden] { display: none !important; }
+  .plan-row { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+  .plan-row label { margin: 0; }
+  .plan-row select { font-family: inherit; font-size: .9rem; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .4rem .5rem; min-width: 12rem; }
+  .plan-msg { min-height: 1.1em; margin: .4rem 0 0; font-size: .8rem; color: var(--muted); }
+  input[type="number"] { width: 6rem; font-family: inherit; font-size: .9rem; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .45rem .55rem; margin-bottom: .4rem; }
+  .field-pair { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: .6rem; }
+  .field-pair > div:last-child { flex: 1; min-width: 14rem; }
+  .fair-list { list-style: none; margin: 0; padding: 0; }
+  .fair-list li { display: flex; align-items: flex-start; gap: .5rem; padding: .3rem 0; border-bottom: 1px solid var(--line); }
+  .fair-list li:last-child { border-bottom: 0; }
+  .fair-list input { margin-top: .2rem; width: 1.1rem; height: 1.1rem; flex: none; }
+  .fair-list label { font-weight: 500; font-size: .88rem; margin: 0; }
+  .fair-list .by-you { color: var(--muted); font-size: .75rem; font-weight: 400; }
+
+  /* "Plan it together": the projector walk, shown only on stage (_shared/stage.js). */
+  #walk { display: none; }
+  #walk.is-fullscreen { display: flex; flex-direction: column; background: var(--paper); color: var(--ink); padding: 3vh 5vw; overflow: auto; }
+  #walk .walk-count { font-size: 1.4rem; color: var(--muted); margin: 0; }
+  #walk h2 { font-size: 3rem; margin: .2em 0 .4em; color: var(--accent); }
+  #walk .walk-body { font-size: 3rem; line-height: 1.25; flex: 1; }
+  #walk .walk-body p { margin: 0 0 .35em; }
+  #walk .walk-body ul, #walk .walk-body ol { margin: 0 0 .35em; padding-left: 1.2em; }
+  #walk .walk-body .empty { color: var(--muted); font-style: italic; }
+  #walk .walk-ask { font-size: 2.2rem; border-left: .3rem solid var(--accent); padding: .3em .6em; margin: .6em 0 .4em; background: var(--card); }
+  #walk .walk-nav { display: flex; gap: 1rem; justify-content: space-between; align-items: center; }
+  #walk .walk-nav button { font-size: 1.3rem; }
+  #walk .walk-keys { color: var(--muted); font-size: 1.1rem; }
 
 </style>
 </head>
@@ -98,11 +132,24 @@
       <p class="sub">A guided pre-lab worksheet &mdash; plan the experiment before you run it.</p>
     </div>
     <div class="btnrow">
+      <button type="button" class="secondary" id="presentBtn">Plan it together</button>
       <button type="button" class="secondary" id="labReportBtn">Start a lab report from this plan</button>
       <button class="secondary" id="printBtn">Print planner</button>
     </div>
   </div>
   <p id="labReportNote" class="share-note" style="display:none;" aria-live="polite"></p>
+
+  <div class="card">
+    <div class="plan-row">
+      <label for="planSelect">Saved plan</label>
+      <select id="planSelect"></select>
+      <button type="button" class="secondary small" id="newPlanBtn">+ New</button>
+      <button type="button" class="secondary small" id="dupPlanBtn">Duplicate</button>
+      <button type="button" class="secondary small" id="renamePlanBtn">Rename</button>
+      <button type="button" class="danger small" id="deletePlanBtn">Delete</button>
+    </div>
+    <p class="plan-msg" id="planMsg" role="status" aria-live="polite"></p>
+  </div>
 
   <div class="card">
     <label for="expTitle">Experiment title</label>
@@ -129,10 +176,20 @@
     <input type="text" id="varIndependent" placeholder="e.g. water temperature">
     <label for="varDependent">Dependent variable (what you measure)</label>
     <input type="text" id="varDependent" placeholder="e.g. time for sugar to dissolve">
-    <p class="warn-hint" id="varSanityHint">Your independent and dependent variables look the same &mdash; the independent variable is what you change, the dependent variable is what you measure as a result. Double-check these are actually different.</p>
+    <p class="warn-hint" id="varSanityHint">Your independent and dependent variables look alike. The independent variable is what you change on purpose; the dependent variable is what you measure as a result. Sharing a word is fine (drop height and bounce height), so just check they are two different things.</p>
     <label>Controlled variables (kept the same)</label>
     <div id="controlledWrap"></div>
     <button type="button" class="secondary small" id="addControlledBtn">+ Add controlled variable</button>
+    <div class="field-pair">
+      <div>
+        <label for="trials">Number of trials (for each condition)</label>
+        <input type="number" id="trials" min="1" max="10" step="1" placeholder="3">
+      </div>
+      <div>
+        <label for="measure">How will you measure the dependent variable?</label>
+        <input type="text" id="measure" placeholder="Name the tool and the unit (for example, a stopwatch, in seconds)">
+      </div>
+    </div>
   </div>
 
   <div class="card">
@@ -146,6 +203,25 @@
     <div id="procedureWrap"></div>
     <button type="button" class="secondary small" id="addStepBtn">+ Add step</button>
   </div>
+
+  <div class="card">
+    <h2>Fair-test checklist</h2>
+    <p class="hint">These tick themselves from the plan above. Click one to change it; the safety check is yours to tick.</p>
+    <ul class="fair-list" id="fairList"></ul>
+  </div>
+</div>
+
+<div id="walk" role="region" aria-label="Plan it together">
+  <p class="walk-count" id="walkCount"></p>
+  <h2 id="walkHeading" aria-live="polite"></h2>
+  <div class="walk-body" id="walkBody"></div>
+  <p class="walk-ask" id="walkAsk"></p>
+  <div class="walk-nav">
+    <button type="button" class="secondary" id="walkPrev">&larr; Back</button>
+    <span class="walk-keys">Left and right arrow keys move between steps. Esc leaves.</span>
+    <button type="button" class="secondary" id="walkExit">Exit</button>
+    <button type="button" id="walkNext">Next &rarr;</button>
+  </div>
 </div>
 
 <div id="printArea"></div>
@@ -154,20 +230,25 @@
 <script>
 (function () {
   'use strict';
+  /* One key, edp_planner_v1, through _shared/store.js. Version 2 (S24) is a list of named plans,
+     { current, list: [{ id, name, title, question, hypIf, hypThen, hypBecause, varIndependent,
+     varDependent, controlled, materials, procedure, trials?, measure?, fairOverrides? }] }; the
+     three optional fields are written only once a teacher sets them. What v1 stored (one bare plan)
+     is read as version 0 and becomes one plan named "My plan", its fields untouched. Nothing is
+     written on load: the first edit writes. */
   var STORE_KEY = 'edp_planner_v1';
+  var DOC_VERSION = 2;
+  var FIRST_NAME = 'My plan';
+  var TEXT_FIELDS = ['title', 'question', 'hypIf', 'hypThen', 'hypBecause', 'varIndependent', 'varDependent'];
+  var LIST_FIELDS = ['controlled', 'materials', 'procedure'];
 
   var els = {};
   ['expTitle', 'question', 'hypIf', 'hypThen', 'hypBecause', 'varIndependent', 'varDependent', 'varSanityHint',
    'controlledWrap', 'addControlledBtn', 'materialsWrap', 'addMaterialBtn', 'procedureWrap', 'addStepBtn',
-   'printBtn', 'printArea', 'labReportBtn', 'labReportNote'].forEach(function (id) { els[id] = document.getElementById(id); });
-
-  var state = {
-    title: '', question: '', hypIf: '', hypThen: '', hypBecause: '',
-    varIndependent: '', varDependent: '',
-    controlled: [{ id: uid(), text: '' }],
-    materials: [{ id: uid(), text: '' }],
-    procedure: [{ id: uid(), text: '' }]
-  };
+   'printBtn', 'printArea', 'labReportBtn', 'labReportNote', 'trials', 'measure', 'fairList',
+   'planSelect', 'newPlanBtn', 'dupPlanBtn', 'renamePlanBtn', 'deletePlanBtn', 'planMsg',
+   'presentBtn', 'walk', 'walkCount', 'walkHeading', 'walkBody', 'walkAsk', 'walkPrev', 'walkNext', 'walkExit'
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
 
   function uid() { return 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function escapeHtml(s) {
@@ -177,25 +258,137 @@
   }
   function escapeAttr(s) { return String(s == null ? '' : s).replace(/"/g, '&quot;'); }
 
-  function load() {
-    try {
-      var saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-      if (saved && Array.isArray(saved.materials)) state = saved;
-    } catch (e) { /* ignore */ }
+  function blankPlan(name) {
+    return {
+      id: 'p' + uid(), name: name,
+      title: '', question: '', hypIf: '', hypThen: '', hypBecause: '',
+      varIndependent: '', varDependent: '',
+      controlled: [{ id: uid(), text: '' }],
+      materials: [{ id: uid(), text: '' }],
+      procedure: [{ id: uid(), text: '' }]
+    };
   }
-  function save() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* storage full/blocked */ }
+  /** A stored plan as the page can show it. A field that is there is left exactly as it is, so a
+      plan saved again is the same bytes; only a missing one is filled. */
+  function fixPlan(p) {
+    if (!p || typeof p !== 'object' || typeof p.id !== 'string' || !p.id) return null;
+    if (typeof p.name !== 'string' || !p.name.trim()) p.name = FIRST_NAME;
+    TEXT_FIELDS.forEach(function (f) { if (typeof p[f] !== 'string') p[f] = ''; });
+    LIST_FIELDS.forEach(function (f) {
+      if (!Array.isArray(p[f])) p[f] = [];
+      p[f] = p[f].filter(function (x) { return x && typeof x === 'object'; });
+      p[f].forEach(function (x) { if (typeof x.id !== 'string') x.id = uid(); if (typeof x.text !== 'string') x.text = ''; });
+    });
+    return p;
+  }
+  function normalizeDoc(d) {
+    if (!d || typeof d !== 'object' || !Array.isArray(d.list)) return null;
+    var seen = {};
+    var list = d.list.filter(function (p) {
+      if (!fixPlan(p) || seen[p.id]) return false;
+      seen[p.id] = true;
+      return true;
+    });
+    if (!list.length) return null;
+    return { current: seen[d.current] ? d.current : list[0].id, list: list };
+  }
+  function migrateDoc(fromVersion, data) {
+    if (fromVersion >= DOC_VERSION) return normalizeDoc(data);
+    /* v1: the one plan, bare. The same test the v1 page used to accept it. */
+    if (data && typeof data === 'object' && Array.isArray(data.materials)) {
+      var first = { id: 'p' + uid(), name: FIRST_NAME };
+      Object.keys(data).forEach(function (k) { if (k !== 'id' && k !== 'name') first[k] = data[k]; });
+      return normalizeDoc({ current: first.id, list: [first] });
+    }
+    return null;
   }
 
+  var doc, state;
+  function load() {
+    doc = normalizeDoc(Store.get(STORE_KEY, { version: DOC_VERSION, migrate: migrateDoc, 'default': null }));
+    if (!doc) { var p = blankPlan(FIRST_NAME); doc = { current: p.id, list: [p] }; }
+    state = currentPlan();
+  }
+  function currentPlan() {
+    for (var i = 0; i < doc.list.length; i++) if (doc.list[i].id === doc.current) return doc.list[i];
+    doc.current = doc.list[0].id;
+    return doc.list[0];
+  }
+  function save() {
+    var r = Store.set(STORE_KEY, doc, { version: DOC_VERSION });
+    if (r && !r.ok) say('Could not save: ' + (r.quota ? 'this browser’s storage is full.' : 'storage is blocked here.'));
+  }
+  function say(text) { els.planMsg.textContent = text || ''; }
+
+  /* ---------- named plans ---------- */
+  function renderPlanSelect() {
+    var sel = els.planSelect;
+    while (sel.firstChild) sel.removeChild(sel.firstChild);
+    doc.list.forEach(function (p) {
+      var o = document.createElement('option');
+      o.value = p.id;
+      o.textContent = p.name;
+      o.selected = p.id === doc.current;
+      sel.appendChild(o);
+    });
+  }
+  function showCurrent() {
+    state = currentPlan();
+    renderPlanSelect();
+    renderAll();
+  }
+  els.planSelect.addEventListener('change', function () {
+    if (!doc.list.some(function (p) { return p.id === els.planSelect.value; })) return;
+    doc.current = els.planSelect.value;
+    save(); showCurrent();
+    say('Opened “' + state.name + '”.');
+  });
+  els.newPlanBtn.addEventListener('click', function () {
+    var name = window.prompt('Name for the new plan:', 'New plan');
+    if (name === null) return;
+    var p = blankPlan(name.trim() || 'New plan');
+    doc.list.push(p); doc.current = p.id;
+    save(); showCurrent();
+    say('Started “' + p.name + '”, empty.');
+  });
+  els.dupPlanBtn.addEventListener('click', function () {
+    var name = window.prompt('Name for the copy:', state.name + ' (copy)');
+    if (name === null) return;
+    var copy = JSON.parse(JSON.stringify(state));
+    copy.id = 'p' + uid();
+    copy.name = name.trim() || (state.name + ' (copy)');
+    doc.list.push(copy); doc.current = copy.id;
+    save(); showCurrent();
+    say('Duplicated as “' + copy.name + '”.');
+  });
+  els.renamePlanBtn.addEventListener('click', function () {
+    var name = window.prompt('Rename this plan:', state.name);
+    if (name === null || !name.trim()) return;
+    state.name = name.trim();
+    save(); renderPlanSelect();
+    say('Renamed to “' + state.name + '”.');
+  });
+  els.deletePlanBtn.addEventListener('click', function () {
+    if (!window.confirm('Delete “' + state.name + '”? This cannot be undone.')) return;
+    var gone = state.name;
+    var idx = doc.list.indexOf(state);
+    doc.list.splice(idx, 1);
+    if (!doc.list.length) doc.list.push(blankPlan(FIRST_NAME));
+    doc.current = doc.list[Math.max(0, idx - 1)].id;
+    save(); showCurrent();
+    say('Deleted “' + gone + '”.');
+  });
+
+  /* ---------- the lists ---------- */
   function renderList(wrapEl, list, placeholder) {
     wrapEl.innerHTML = list.map(function (item, i) {
-      return '<div class="list-row" data-id="' + item.id + '">' +
+      return '<div class="list-row" data-id="' + escapeAttr(item.id) + '">' +
         '<div class="reorder-btns">' +
-        '<button type="button" class="secondary small" data-up="' + item.id + '"' + (i === 0 ? ' disabled' : '') + '>&uarr;</button>' +
-        '<button type="button" class="secondary small" data-down="' + item.id + '"' + (i === list.length - 1 ? ' disabled' : '') + '>&darr;</button>' +
+        '<button type="button" class="secondary small" data-up="' + escapeAttr(item.id) + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="Move up">&uarr;</button>' +
+        '<button type="button" class="secondary small" data-down="' + escapeAttr(item.id) + '"' + (i === list.length - 1 ? ' disabled' : '') + ' aria-label="Move down">&darr;</button>' +
         '</div>' +
         '<input type="text" value="' + escapeAttr(item.text) + '" placeholder="' + escapeAttr(placeholder) + '">' +
-        '<button type="button" class="danger small" data-del="' + item.id + '">&times;</button>' +
+        '<button type="button" class="danger small" data-del="' + escapeAttr(item.id) + '" aria-label="Remove">&times;</button>' +
         '</div>';
     }).join('');
   }
@@ -214,7 +407,7 @@
       var id = row.getAttribute('data-id');
       var item = state[listKey].find(function (i) { return i.id === id; });
       if (item) item.text = ev.target.value;
-      save();
+      save(); renderFair();
     });
     wrapEl.addEventListener('click', function (ev) {
       var delId = ev.target.getAttribute('data-del');
@@ -231,6 +424,7 @@
       }
       save();
       renderList(wrapEl, state[listKey], placeholder);
+      renderFair();
     });
   }
 
@@ -243,20 +437,79 @@
   els.addStepBtn.addEventListener('click', function () { state.procedure.push({ id: uid(), text: '' }); save(); renderList(els.procedureWrap, state.procedure, 'e.g. Measure 100mL of water'); });
 
   ['expTitle', 'question', 'hypIf', 'hypThen', 'hypBecause', 'varIndependent', 'varDependent'].forEach(function (id) {
-    var field = { expTitle: 'title', question: 'question', hypIf: 'hypIf', hypThen: 'hypThen', hypBecause: 'hypBecause', varIndependent: 'varIndependent', varDependent: 'varDependent' }[id];
+    var field = id === 'expTitle' ? 'title' : id;
     els[id].addEventListener('input', function () {
       state[field] = els[id].value;
       save();
-      if (field === 'varIndependent' || field === 'varDependent') checkVarSanity();
+      if (field === 'varIndependent' || field === 'varDependent') { checkVarSanity(); renderFair(); }
     });
   });
 
+  /* trials and measure are stored only once typed, and an emptied one is taken off the plan again. */
+  els.trials.addEventListener('input', function () {
+    var v = els.trials.value.trim();
+    if (v === '') delete state.trials;
+    else {
+      var n = Number(v);
+      if (!(isFinite(n) && Math.floor(n) === n && n >= 1 && n <= 10)) return;
+      state.trials = n;
+    }
+    save(); renderFair();
+  });
+  els.trials.addEventListener('change', function () {
+    var v = els.trials.value.trim();
+    if (v === '') return;
+    var n = Math.round(Number(v));
+    n = isFinite(n) ? Math.min(10, Math.max(1, n)) : 3;
+    els.trials.value = String(n);
+    state.trials = n;
+    save(); renderFair();
+  });
+  els.measure.addEventListener('input', function () {
+    if (els.measure.value.trim()) state.measure = els.measure.value; else delete state.measure;
+    save(); renderFair();
+  });
+
   function checkVarSanity() {
-    var a = state.varIndependent.trim().toLowerCase();
-    var b = state.varDependent.trim().toLowerCase();
-    var same = a && b && a === b;
-    els.varSanityHint.classList.toggle('shown', same);
+    els.varSanityHint.classList.toggle('shown', EdpFair.sameVariable(state.varIndependent, state.varDependent));
   }
+
+  /* ---------- fair-test checklist: edp-fair.js decides, the teacher may overrule ---------- */
+  var fairBoxes = {};
+  (function buildFair() {
+    EdpFair.rules({}).forEach(function (r) {
+      var li = document.createElement('li');
+      var box = document.createElement('input');
+      box.type = 'checkbox';
+      box.id = 'fair-' + r.id;
+      box.setAttribute('data-rule', r.id);
+      var lab = document.createElement('label');
+      lab.htmlFor = box.id;
+      var words = document.createElement('span');
+      var note = document.createElement('span');
+      note.className = 'by-you';
+      lab.appendChild(words);
+      lab.appendChild(note);
+      li.appendChild(box);
+      li.appendChild(lab);
+      els.fairList.appendChild(li);
+      fairBoxes[r.id] = { box: box, words: words, note: note };
+    });
+  })();
+  function renderFair() {
+    EdpFair.checklist(state).forEach(function (r) {
+      var f = fairBoxes[r.id];
+      f.box.checked = r.checked;
+      f.words.textContent = r.label;
+      f.note.textContent = r.overridden ? ' (changed by you)' : '';
+    });
+  }
+  els.fairList.addEventListener('change', function (ev) {
+    var id = ev.target.getAttribute('data-rule');
+    if (!id) return;
+    EdpFair.setOverride(state, id, ev.target.checked);
+    save(); renderFair();
+  });
 
   function renderAll() {
     els.expTitle.value = state.title;
@@ -266,29 +519,114 @@
     els.hypBecause.value = state.hypBecause;
     els.varIndependent.value = state.varIndependent;
     els.varDependent.value = state.varDependent;
+    els.trials.value = EdpFair.trialsOf(state) == null ? '' : String(EdpFair.trialsOf(state));
+    els.measure.value = typeof state.measure === 'string' ? state.measure : '';
     renderList(els.controlledWrap, state.controlled, 'e.g. amount of sugar used');
     renderList(els.materialsWrap, state.materials, 'e.g. thermometer');
     renderList(els.procedureWrap, state.procedure, 'e.g. Measure 100mL of water');
     checkVarSanity();
+    renderFair();
   }
 
-  els.printBtn.addEventListener('click', function () {
+  /* ---------- print ---------- */
+  function filledTexts(list) { return list.filter(function (x) { return x.text.trim(); }).map(function (x) { return x.text; }); }
+  function buildPrint() {
     var title = state.title.trim() || 'Experiment Design Planner';
     var hyp = 'If ' + (state.hypIf || '…') + ', then ' + (state.hypThen || '…') + ', because ' + (state.hypBecause || '…') + '.';
-    var controlled = state.controlled.filter(function (c) { return c.text.trim(); }).map(function (c) { return '<li>' + escapeHtml(c.text) + '</li>'; }).join('') || '<li>&mdash;</li>';
-    var materials = state.materials.filter(function (m) { return m.text.trim(); }).map(function (m) { return '<li>' + escapeHtml(m.text) + '</li>'; }).join('') || '<li>&mdash;</li>';
-    var procedure = state.procedure.filter(function (p) { return p.text.trim(); }).map(function (p, i) { return '<li>' + escapeHtml(p.text) + '</li>'; }).join('') || '<li>&mdash;</li>';
+    function items(list) { return filledTexts(list).map(function (t) { return '<li>' + escapeHtml(t) + '</li>'; }).join('') || '<li>&mdash;</li>'; }
+    var trials = EdpFair.trialsOf(state);
+    var measure = typeof state.measure === 'string' && state.measure.trim() ? state.measure : '';
+    var checks = EdpFair.checklist(state).map(function (r) {
+      return '<li>' + (r.checked ? '&#9745;' : '&#9744;') + ' ' + escapeHtml(r.label) + '</li>';
+    }).join('');
     els.printArea.innerHTML =
       '<h1 class="print-title">' + escapeHtml(title) + '</h1>' +
       '<p class="print-sub">Name: __________________________ &nbsp; Date: __________</p>' +
       '<div class="print-section"><h3>1. Question</h3><p>' + escapeHtml(state.question || '—') + '</p></div>' +
       '<div class="print-section"><h3>2. Hypothesis</h3><p>' + escapeHtml(hyp) + '</p></div>' +
       '<div class="print-section"><h3>3. Variables</h3><p><b>Independent:</b> ' + escapeHtml(state.varIndependent || '—') +
-      '</p><p><b>Dependent:</b> ' + escapeHtml(state.varDependent || '—') + '</p><p><b>Controlled:</b></p><ul>' + controlled + '</ul></div>' +
-      '<div class="print-section"><h3>4. Materials</h3><ul>' + materials + '</ul></div>' +
-      '<div class="print-section"><h3>5. Procedure</h3><ol>' + procedure + '</ol></div>';
-    window.print();
+      '</p><p><b>Dependent:</b> ' + escapeHtml(state.varDependent || '—') + '</p><p><b>Controlled:</b></p><ul>' + items(state.controlled) + '</ul>' +
+      '<p class="print-trials"><b>Trials:</b> ' + (trials == null ? '____' : trials + ' for each condition') + '</p>' +
+      '<p class="print-measure"><b>Measured with:</b> ' + (measure ? escapeHtml(measure) : '______________________________') + '</p></div>' +
+      '<div class="print-section"><h3>4. Materials</h3><ul>' + items(state.materials) + '</ul></div>' +
+      '<div class="print-section"><h3>5. Procedure</h3><ol>' + items(state.procedure) + '</ol></div>' +
+      '<div class="print-section"><h3>Fair-test checklist</h3><ul class="print-check">' + checks + '</ul></div>';
+  }
+  els.printBtn.addEventListener('click', function () { buildPrint(); window.print(); });
+  window.addEventListener('beforeprint', buildPrint);
+
+  /* ---------- Plan it together: the five steps on the projector (_shared/stage.js) ---------- */
+  var WALK = [
+    { h: 'Question', ask: 'What do we want to find out? Could we test it here, in class?',
+      body: function () { return [para(state.question)]; } },
+    { h: 'Hypothesis', ask: 'What do we predict will happen, and why do we think so?',
+      body: function () {
+        if (!state.hypIf.trim() && !state.hypThen.trim() && !state.hypBecause.trim()) return [para('')];
+        return [para('If ' + (state.hypIf.trim() || '…') + ', then ' + (state.hypThen.trim() || '…') + ', because ' + (state.hypBecause.trim() || '…') + '.')];
+      } },
+    { h: 'Variables', ask: 'What one thing will we change? What will we measure, and how? What must stay the same?',
+      body: function () {
+        var out = [labelled('We change', state.varIndependent), labelled('We measure', state.varDependent)];
+        if (typeof state.measure === 'string' && state.measure.trim()) out.push(labelled('Measured with', state.measure));
+        out.push(labelled('We keep the same', filledTexts(state.controlled).join('; ')));
+        var t = EdpFair.trialsOf(state);
+        if (t != null) out.push(labelled('Trials', t + ' for each condition'));
+        return out;
+      } },
+    { h: 'Materials', ask: 'What do we need? Is anything here unsafe to use?',
+      body: function () { return [list(filledTexts(state.materials), 'ul')]; } },
+    { h: 'Procedure', ask: 'Could another group follow these steps and get the same result?',
+      body: function () { return [list(filledTexts(state.procedure), 'ol')]; } }
+  ];
+  function para(text) {
+    var p = document.createElement('p');
+    if (String(text || '').trim()) p.textContent = text;
+    else { p.className = 'empty'; p.textContent = 'Not written yet.'; }
+    return p;
+  }
+  function labelled(label, text) {
+    var p = document.createElement('p');
+    var b = document.createElement('b');
+    b.textContent = label + ': ';
+    p.appendChild(b);
+    var rest = document.createElement('span');
+    if (String(text || '').trim()) rest.textContent = text;
+    else { rest.className = 'empty'; rest.textContent = 'not written yet'; }
+    p.appendChild(rest);
+    return p;
+  }
+  function list(texts, tag) {
+    if (!texts.length) return para('');
+    var l = document.createElement(tag);
+    texts.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; l.appendChild(li); });
+    return l;
+  }
+  var walkAt = 0;
+  function renderWalk() {
+    var w = WALK[walkAt];
+    els.walkCount.textContent = 'Step ' + (walkAt + 1) + ' of ' + WALK.length;
+    els.walkHeading.textContent = w.h;
+    while (els.walkBody.firstChild) els.walkBody.removeChild(els.walkBody.firstChild);
+    w.body().forEach(function (n) { els.walkBody.appendChild(n); });
+    els.walkAsk.textContent = 'Ask the class: ' + w.ask;
+    els.walkPrev.disabled = walkAt === 0;
+    els.walkNext.disabled = walkAt === WALK.length - 1;
+  }
+  function walkTo(i) { walkAt = Math.max(0, Math.min(WALK.length - 1, i)); renderWalk(); }
+  var stage = Stage.mount(els.walk, {
+    button: els.presentBtn,
+    labels: { enter: 'Plan it together', exit: 'Exit Plan it together' },
+    hotkeys: { ArrowRight: function () { walkTo(walkAt + 1); }, ArrowLeft: function () { walkTo(walkAt - 1); } },
+    hotkeysWhenActive: true,
+    fullscreenKey: false,
+    onChange: function (active) {
+      if (active) { walkTo(0); els.walkNext.focus(); }
+      else els.presentBtn.focus();
+    }
   });
+  els.walkPrev.addEventListener('click', function () { walkTo(walkAt - 1); });
+  els.walkNext.addEventListener('click', function () { walkTo(walkAt + 1); });
+  els.walkExit.addEventListener('click', function () { stage.exit(); });
 
   /* ---------- start a lab report: _shared/handoffs.js ----------
      Opens Lab Report Template Builder in a new tab with this plan's question, hypothesis, materials and
@@ -313,29 +651,37 @@
 
   /* ---------- boot ---------- */
   load();
+  renderPlanSelect();
   renderAll();
 
   /* ---------- sample (P15, _shared/sample-data.js) ----------
      Made-up and about sugar and water. This page saves as you go, so a loaded
-     sample is stored like anything typed; Clear sample puts the blank form back. */
+     sample is stored like anything typed (in the plan on screen); Clear sample
+     puts the blank form back. */
   function texts(list) { return list.map(function (x) { return x.text; }); }
   function plan() {
     return JSON.stringify([state.title, state.question, state.hypIf, state.hypThen, state.hypBecause,
-      state.varIndependent, state.varDependent, texts(state.controlled), texts(state.materials), texts(state.procedure)]);
+      state.varIndependent, state.varDependent, texts(state.controlled), texts(state.materials), texts(state.procedure),
+      state.trials, state.measure, state.fairOverrides]);
   }
   function rows(a) { return a.map(function (t) { return { id: uid(), text: t }; }); }
   var SAMPLE = {
     title: 'Does water temperature change how fast sugar dissolves?',
     question: 'How does the temperature of water affect how quickly a spoonful of sugar dissolves?',
     hypIf: 'the water is warmer', hypThen: 'the sugar will dissolve faster',
-    hypBecause: 'warm water molecules move faster and pull the sugar apart sooner',
+    hypBecause: 'water molecules move faster in warmer water, so they bump into the sugar more often and with more energy and carry sugar molecules away sooner',
     varIndependent: 'water temperature', varDependent: 'seconds for the sugar to dissolve',
-    controlled: ['amount of water (200 mL)', 'amount of sugar (1 teaspoon)', 'how often the water is stirred'],
-    materials: ['3 clear cups', 'thermometer', 'stopwatch', 'sugar', 'cold, room-temperature and warm water'],
-    procedure: ['Pour 200 mL of cold water into the first cup and record its temperature.',
-      'Add 1 teaspoon of sugar, start the stopwatch and stir the same way each time.',
-      'Stop the stopwatch when no sugar can be seen. Record the seconds.',
-      'Repeat with room-temperature water, then warm water.']
+    controlled: ['amount of water (200 mL)', 'amount of sugar (1 level teaspoon)', 'type of sugar (granulated)', 'how the water is stirred (same spoon, same speed)'],
+    materials: ['3 clear cups and a measuring cup', 'teaspoon and stirring spoon', 'thermometer and stopwatch', 'granulated sugar',
+      'cold, room-temperature and warm tap water (warm: no hotter than about 40 °C)'],
+    procedure: ['Do not taste anything used in the experiment.',
+      'Pour 200 mL of cold water into the first cup and record its temperature.',
+      'Add 1 level teaspoon of sugar, start the stopwatch and stir the same way each time.',
+      'Stop the stopwatch when no sugar crystals can be seen. Record the seconds.',
+      'Repeat with room-temperature water, then warm water.',
+      'Empty and rinse the cups, then do all three temperatures two more times with fresh water and sugar, for 3 trials at each temperature.'],
+    trials: 3,
+    measure: 'a stopwatch, in seconds'
   };
   if (window.SampleData) SampleData.mount({
     before: els.expTitle.closest('.card'),
@@ -344,6 +690,7 @@
     isEmpty: function () {
       return !state.title.trim() && !state.question.trim() && !state.hypIf.trim() && !state.hypThen.trim() &&
         !state.hypBecause.trim() && !state.varIndependent.trim() && !state.varDependent.trim() &&
+        state.trials == null && !(typeof state.measure === 'string' && state.measure.trim()) && !state.fairOverrides &&
         [state.controlled, state.materials, state.procedure].every(function (l) { return l.every(function (x) { return !x.text.trim(); }); });
     },
     snapshot: plan,
@@ -352,12 +699,14 @@
       state.hypIf = SAMPLE.hypIf; state.hypThen = SAMPLE.hypThen; state.hypBecause = SAMPLE.hypBecause;
       state.varIndependent = SAMPLE.varIndependent; state.varDependent = SAMPLE.varDependent;
       state.controlled = rows(SAMPLE.controlled); state.materials = rows(SAMPLE.materials); state.procedure = rows(SAMPLE.procedure);
+      state.trials = SAMPLE.trials; state.measure = SAMPLE.measure;
       save(); renderAll();
     },
     clear: function () {
       state.title = state.question = state.hypIf = state.hypThen = state.hypBecause = '';
       state.varIndependent = state.varDependent = '';
       state.controlled = rows(['']); state.materials = rows(['']); state.procedure = rows(['']);
+      delete state.trials; delete state.measure; delete state.fairOverrides;
       save(); renderAll();
     }
   });

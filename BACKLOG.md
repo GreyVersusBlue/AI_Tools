@@ -13382,15 +13382,8 @@ Ideas Backlog's "rotating" framing.
 
 #### Quick Wins
 
-- **Reorder list items** (controlled variables, materials, procedure
-  steps) via up/down buttons, matching the pattern used elsewhere in this
-  toolkit — currently delete-and-re-add is the only reordering option.
-- **A "does this variable make sense" sanity hint** — e.g. flag if the
-  independent and dependent variable fields are identical, a common
-  student mistake this guided worksheet could catch before printing.
-- **Multiple named saved plans**, matching the multi-save convention used
-  by most builder tools in this round — one flat plan per browser right
-  now, so back-to-back labs overwrite each other's planning.
+- **Done (S24, AI-164, 2026-12-05, v690).** Reorder buttons and the IV = DV sanity hint (both built earlier; the hint now also catches reordered and contained wording), multiple named saved plans, trials and "how will you measure it" fields, a fair-test checklist and the "Plan it together" projector walk. `HISTORY.md` has the entry.
+- **Left from S24 (step 5):** extend the 059 -> 065 hand-off's `transform` in `_shared/handoffs.js` so `trials` becomes 065's `dataRows` and the measure plus the dependent variable become a "Measurement" number column (unit split off a trailing "(unit)"), held by `handoffs.test.mjs` and `test:lab-report-handoff`.
 - **A subject hint/example toggle**, showing a filled-in example (like
   Lab Report Template Builder's subject templates) as a reference without
   actually populating the student's own fields.

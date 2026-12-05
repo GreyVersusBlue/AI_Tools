@@ -332,6 +332,8 @@
     "Tools/daily-editing-warmup-generator/test/import-logic.test.mjs",
     "Tools/daily-editing-warmup-generator/test/smoke-import.mjs",
     "Tools/experiment-design-planner/test/smoke-lab-handoff.mjs",
+    "Tools/experiment-design-planner/test/edp-fair.test.mjs",
+    "Tools/experiment-design-planner/test/smoke-plans.mjs",
     "Tools/civics-role-card-generator/test/smoke-assign-roster.mjs",
     "Tools/qr-scavenger-hunt-builder/test/smoke-staggered-starts.mjs",
     "Tools/qr-scavenger-hunt-builder/test/smoke-paper-mode.mjs",
