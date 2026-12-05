@@ -24,7 +24,6 @@
      ],
      "grade": "A+",
      "gradeTitle": "Comment: a pleasure to have in class.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t007",
      "readme": "Pull a random student for cold-calls, groups, or who goes first. Rosters stay in your browser."
     },
@@ -45,7 +44,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: works well with others. Rearranges them, actually.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t005",
      "readme": "Build a chart once, then reshuffle it whenever you need to."
     },
@@ -66,7 +64,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: readable from the back row.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t004",
      "readme": "Big-digit projector timer: countdown, transition presets, random-interval surprise cues, stopwatch, and round-robin stations."
     },
@@ -87,7 +84,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: never puts the same two together twice.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t002",
      "readme": "Split a pasted or Name-Picker roster into random groups by count or size, with optional skill-balancing and \"keep these two apart\" constraints. Prints a clean group sheet."
     },
@@ -108,7 +104,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: never forgets who was helping, or who wasn't.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t008",
      "readme": "Arm a behavior (built-in +1/-1, or an editable list of point-valued behaviors) and tap any student's card to apply it — a live, projector-friendly per-student point tally with an activity feed and undo. Archive a day into an expandable history and print a report of the current totals. Multiple named sections, and can load a Name Picker roster."
     },
@@ -128,7 +123,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: knows exactly how long &ldquo;just the bathroom&rdquo; really takes.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t001",
      "readme": "Tap a destination, tap a student — a live board tracks who's out and for how long, with a per-day log, archived history, and a printable report."
     },
@@ -149,7 +143,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: types your roster once, remembers it everywhere.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t006",
      "readme": "Build and save a class roster once, in the same shared storage Name Picker uses — several other tools can load it straight in instead of re-typing a class list."
     },
@@ -170,7 +163,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: runs the whole period without a single tab switch.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t010",
      "readme": "A timer, today's School Calendar Visualizer entry, and a no-repeats roster quick-call, side by side on one projector page.",
      "readmeName": "Command Center"
@@ -193,7 +185,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: everything on the board, nothing in a tab.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t087",
      "readme": "A projector board built from widgets you drag and resize: timer, stopwatch, clock, text boxes, YouTube videos, a traffic light, work symbols, a noise meter (the microphone never leaves the page), a drawing pad, pictures (kept in IndexedDB), QR codes, dice, and a name picker and group maker on the shared roster. Each screen has its own background, can be linked to a bell period from Command Center (the board switches when the period starts), and can be exported to a file and imported elsewhere; six starter screens. A phone can run the board over a direct WebRTC link (`Tools/class-screen/remote.html`, paired by QR code, no server). Saves one named screen per class; everything but YouTube works offline."
     },
@@ -214,7 +205,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: nobody forgets cafeteria duty again.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t058",
      "readme": "Editable duty locations and staff list, a round-robin auto-fill across the week, and a printable Monday–Friday grid for the workroom board."
     },
@@ -236,7 +226,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: line leader is not a lifetime appointment.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t058",
      "readme": "Class jobs with 1 to 4 students each and an optional note, for a class from a saved roster or typed in. New week hands them out so nobody repeats a job while another is open to them; with more students than slots, students sit out in turn, and with more slots than students every job is still filled. Students marked absent today in Class Roster Hub are left out and named; tap two names to swap; one-step undo (this visit only); 12 weeks of history by student, which follows a rename made in the roster. Prints a one-page landscape wall chart and “My job this week” slips, each with a preview; projects the chart. Names stay on this computer. Works offline."
     },
@@ -257,7 +246,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: know who talked without a clipboard tally.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "pin": "Socratic Seminar Prep",
      "icon": "t084",
      "readme": "Print a claim/evidence/rebuttal prep sheet for a central question, then run a live speaking-order and participation tracker with shuffle, drag-to-reorder, and an optional inner/outer fishbowl split."
@@ -287,7 +275,6 @@
      ],
      "grade": "A+",
      "gradeTitle": "Comment: always knows where everyone is supposed to be.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t034",
      "readme": "A sample A/B schedule from one school, July 2026, searchable by teacher, room, or period. Published from the School Layout Visualizer, below.",
      "readmeName": "Schedule Browser (sample school)"
@@ -309,7 +296,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: sees the big picture.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t035",
      "readme": "Build a hyperlinked map of teachers, rooms, and clusters — and publish a schedule browser like the one above from it."
     },
@@ -330,7 +316,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: plans ahead.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t032",
      "readme": "Build a full-year calendar template — holidays, half days, workdays, grading periods, testing windows — and lay lesson pacing on top: paste a `U1-03-A-Title` lesson list or import the county pacing spreadsheet, then bump lessons (with reasons) around closures. Saves in your browser; print or export a backup."
     },
@@ -351,7 +336,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: leaves detailed instructions.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t044",
      "readme": "Fill in the boilerplate once (schedule, emergency info, phone numbers), then add today's lesson and export a ready-to-print sub plan as a Word doc."
     },
@@ -372,7 +356,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: one stack for the sub, not three separate tabs.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t045",
      "readme": "Pulls Sub Plan Builder's standing details and the current Seating Chart into one printable packet, plus today's lesson."
     },
@@ -393,7 +376,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: the sub-day debrief that actually gets written.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t076",
      "readme": "An editable list of prompts, each printed with blank lines, as repeated half-sheets a substitute fills out by hand before leaving for the day."
     },
@@ -414,7 +396,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: never asks what room twice.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t075",
      "readme": "Add staff one at a time or paste a whole list from a spreadsheet, sort and search, print a clean one-page directory (name, room, extension, subject) for the workroom wall or a new teacher's binder."
     },
@@ -436,7 +417,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: the first thing on the board. Every single day.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t044",
      "readme": "One page per day: a Do Now, an \"I can\" objective, a standard, up to eight agenda items each with optional minutes, materials and homework. Project shows it in large type (the objective never under 36 px at 1280 by 720) with the items as buttons to tick, Space ticking the next one; Copy yesterday’s brings the last saved day forward without its ticks; one page prints through the print kit with a preview. Class Screen can frame it, and the Sub Plan Builder pulls the day’s Do Now, objective, agenda and homework. Nothing about a student is stored. Works offline."
     }
@@ -466,7 +446,6 @@
      ],
      "grade": "A+",
      "gradeTitle": "Comment: shows all work.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t036",
      "readme": "Enter grades by hand or paste a TAC export, and check the math automatically."
     },
@@ -487,7 +466,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: grades the assignment, not you.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t003",
      "readme": "Build a grading rubric from a template or from scratch — editable criteria and performance levels, live point totals, print a clean landscape table. Saves multiple named rubrics."
     },
@@ -507,7 +485,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: the curve, visualized.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t037",
      "readme": "Paste a gradebook export and get class-wide stats, an editable letter-grade breakdown, and a score histogram — a companion to the Final Grade Checker."
     },
@@ -528,7 +505,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: three minutes of writing, zero minutes of grading.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t023",
      "readme": "A bank of short warm-up and reflection prompts with a big projector display, plus a printable handout mode for half- or quarter-sheet exit tickets."
     },
@@ -549,7 +525,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: no more sticky notes on the desk.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t077",
      "readme": "A roster × accommodation-type grid with a per-student note field, printed as small reference cards — entirely local."
     },
@@ -570,7 +545,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: progress reports without the retyping.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "readme": "Drop in Student Detail Report PDFs (one student per file or a whole class) and get a sortable class overview plus a one-page, family-friendly progress report per student: overall and summative/formative averages, missing and low work, trend, editable comments and a teacher note. Grading weights, missing-work rules and the letter scale are adjustable. Prints, or downloads one report or all as HTML, plus a class CSV. PDFs are read in the browser and student data is never saved. Works offline."
     },
     {
@@ -590,7 +564,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: one packet, in the order you want it.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "readme": "Choose which pages go in one printed packet, put them in order, preview the pages and print it. Every page is a section read live from the tool that holds it (substitute information and emergency information from Sub Plan Builder to start; a section with nothing saved yet is greyed with a link to the tool that fills it in), so nothing is copied and nothing goes stale. Two built-in presets (Sub day, Emergency binder) and your own, saved as lists of section names only. Print goes through the shared print kit; works offline."
     },
     {
@@ -610,7 +583,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: share the data, not the names.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "readme": "Give it a PDF, CSV, XLS or XLSX export (ESP Reporting Center attendance totals, Performance Matters baseball cards and assessment results, Teacher Access Center Student Detail Reports, or any spreadsheet with a name or ID column) and get back the same file with every student's name and ID replaced by a random XX-XX code, saved as Excel or PDF, plus a key. Student details such as grade level are removed unless ticked; teacher names and scores are kept. Several files at once share codes, an earlier key keeps each student's code and adds the new ones, a name the key cannot place is asked about, never guessed, and the key puts the names back. A line through a TAC score is recorded as not included. Nothing is uploaded or saved; works offline."
     }
    ]
@@ -639,7 +611,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: handles elimination gracefully.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t020",
      "readme": "Build a single-elimination bracket (byes handled automatically), run it live with click-to-advance picks, save/switch between multiple brackets, and print a blank copy."
     },
@@ -659,7 +630,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: knows the answer, in the form of a question.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t030",
      "readme": "A Jeopardy-style review board — type in questions or import them from an Excel sheet (Category/Points/Question/Answer columns), click a cell to reveal it, award points per team."
     },
@@ -680,7 +650,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: keeps the answers to itself.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t018",
      "readme": "Type in stations (or paste them from a spreadsheet) and print a sheet of station QR codes sized however many-per-page you need, plus a separate answer key that never shares a page with the codes."
     },
@@ -701,7 +670,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: the only lock in the building that&rsquo;s supposed to be picked.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t019",
      "readme": "Chain QR-code puzzle stations into a linear or branching escape room — scanning one out of order sends a student back instead of giving away the clue."
     },
@@ -721,7 +689,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: scans on the first try.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t016",
      "readme": "Turn a link or short text into a printable QR code, with an optional logo in the center."
     },
@@ -742,7 +709,6 @@
      ],
      "grade": "A+",
      "gradeTitle": "Comment: everyone&rsquo;s a winner.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t042",
      "readme": "Five templates × four decorative borders, editable name/title/reason/date/signature with a live preview, and a batch mode that prints one certificate per name for a whole class."
     }
@@ -771,7 +737,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: turns work in on time, stapled.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t011",
      "readme": "Combine photos into one clean PDF."
     },
@@ -791,7 +756,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: works well with others.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t031",
      "readme": "Combine multiple Word docs into one, in order."
     },
@@ -812,7 +776,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: asks good questions.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t029",
      "readme": "Answer a guided form about what you're building — audience, tone, format, guardrails — and get a ready-to-use prompt for whatever AI assistant you use, with task presets, prompt history, and a shareable link."
     },
@@ -832,7 +795,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: fills in the fine print, you still chase the signatures.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t043",
      "readme": "Fill in trip details once, then print one slip, a whole class set, or blank copies — save the trip as a template for next year."
     },
@@ -852,7 +814,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: remembers so you don't have to.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t068",
      "readme": "Log a call, email, or note home per student — date, method, and outcome — with a per-student contact count and a printable history, for quick reference before a conference or a difficult phone call."
     },
@@ -873,7 +834,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: a drafted email beats a blank compose window.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t085",
      "readme": "Fill in the blanks on ready-made letters — positive notes, missing-work notices, conference requests, and more — then copy, print, or email one, or batch-fill the same letter for a whole roster at once."
     },
@@ -894,7 +854,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: no more how do I cite Wikipedia mid-class.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t082",
      "readme": "Add books, articles, websites, Wikipedia pages, videos, and more, then print a Works Cited, References, or Bibliography page in MLA, APA, or Chicago style, alphabetized automatically."
     },
@@ -916,7 +875,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: Friday's letter home, before Friday.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t085",
      "readme": "A weekly letter home in named sections (This week, Coming up, Reminders, Homework, Shout-outs, Contact), each with an on/off switch, an editable heading and Up/Down to reorder, up to eight. The page beside the form is the printed page: one sheet of Letter, the type stepped down when it runs long, and a warning (never a clip) when it still runs past one page. Fill Coming up from my calendar lists the named days, days off, half days and other marked days of the 7, 14 or 21 days from that week's Monday on the School Calendar Visualizer, one per line, to edit. Copy as text for an email, Preview pages, Print. The last 30 weeks are kept; Start next week keeps the title, class, From line, sections (and which are on) and the Contact section's words; the other sections start empty."
     }
@@ -945,7 +903,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: never draws outside the lines.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t012",
      "readme": "Printable graph paper (fill-the-page or exact grid size), number lines (single or several per page), and coordinate planes (four-quadrant or first-quadrant), all sized true-to-scale for printing."
     },
@@ -966,7 +923,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: shows its work.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t026",
      "readme": "Randomized addition/subtraction/multiplication/division/mixed drill sheets with a matching answer key — a fresh sheet every time you generate."
     },
@@ -987,7 +943,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: keeps a formula sheet.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t041",
      "readme": "Five topic templates (geometry, linear equations, quadratics, basic statistics) or start blank, customize and reorder the list, print a one-page reference sheet. Saves multiple named sheets."
     },
@@ -1008,7 +963,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: shows the string one piece at a time, keeps the guessing to the students.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t024",
      "readme": "A bank of number-talk prompts that reveal one expression at a time on a projector display, plus a lightweight strategy-sharing board."
     },
@@ -1028,7 +982,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: no more digging through the manipulatives bin.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t080",
      "readme": "Draggable base-ten blocks, fraction tiles, and algebra tiles on a shared board, plus a separate draggable number line, each with a one-click PNG snapshot."
     },
@@ -1049,7 +1002,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: minus the writer's block.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t081",
      "readme": "Randomized word problems by operation and grade band, projected one at a time with a reveal-answer button or printed as a worksheet with a matching answer key."
     },
@@ -1071,7 +1023,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: the squares are real. So is the 180.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t041",
      "readme": "A projector page with a right triangle on a grid: drag a corner (or use the arrow keys) and true squares on all three sides show their areas, with the readout \"9 + 16 = 25, so c = 5\" and an exact radical when c is not whole (\"√52 = 2√13 ≈ 7.2\"). An angle panel shows the three angles adding to exactly 180.0°, quick buttons jump to 3-4-5, 5-12-13, 8-15-17, 7-24-25 and 6-8-10, and \"Any triangle\" frees all three corners for the angle sum. Snapshot saves a PNG. A second tab prints a seeded find-the-missing-side worksheet (6 to 16 problems, whole-number triples or nearest tenth, legs or hypotenuse, each drawn to scale) with a key that shows the work, through the print kit with a preview. Stores only the worksheet settings. Works offline."
     },
@@ -1093,7 +1044,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: rise over run, and never a rounded fraction.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t012",
      "readme": "A projector page with two draggable points on a coordinate plane from −10 to 10 (or focus a point and use the arrow keys; snap to whole or half units). The line runs across the plane with a slope triangle whose dashed legs read \"run 2\" and \"rise 3\" (a negative rise is drawn downward), the y-intercept is marked, and the panel shows the exact slope as a reduced fraction (a decimal only when it ends; \"undefined\" for a vertical line), the equation in slope-intercept, point-slope or standard form, and a table of values from an editable start. \"Hide the equation\" blanks the equation and the table's y column for \"what's the rule?\", and Challenge places two seeded lattice points with the equation hidden. Snapshot saves a PNG; \"Print this view\" prints the plane, slope, equation and table on one page (blanks to fill in when hidden), with a preview. Every number is an exact fraction, never a float. Stores only its settings, never the points. Works offline."
     },
@@ -1114,7 +1064,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: metric panic, cured.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t078",
      "readme": "Check off customary, metric, cross-system, temperature, and time unit sets, add custom lines, and print a one-page conversion reference chart."
     },
@@ -1135,7 +1084,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: grades the teacher's fake work for once.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t066",
      "readme": "A worked math solution with one deliberate error, revealed on a projector display or printed as a worksheet with an explanation-and-answer key.",
      "readmeName": "Math \"Find the Mistake\" Warm-Up Generator"
@@ -1157,7 +1105,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: three ways to say the same number.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t061",
      "readme": "Randomized conversion rows across three difficulty tiers, one form given and the other two left blank, with a matching answer key."
     },
@@ -1179,7 +1126,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: keeps its rule to itself until asked.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t012",
      "readme": "A machine with a hidden rule, for the projector: feed it numbers (typed, or offered by Suggest an input), and each output drops into an input and output table of up to ten rows. Reveal the rule writes it on the machine; Show the graph plots the table's points on a plane scaled to them, with the rule's line or curve once it is revealed. Four levels (one step; two steps; squares; divide then add, with inputs that keep the outputs whole), each rule from a level and a rule number, so the same rule can come back for another class. Fullscreen, with Enter feeding the next input. Prints a function-table worksheet (the inputs filled, the outputs blank) and an answer key page with the outputs, the rule and the graph, through the print kit with a preview. Stores only the level and the key choice. Works offline."
     },
@@ -1201,7 +1147,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: gives 110% only when the slider is at 110.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t061",
      "readme": "A projector picture of percents: a percent typed or slid (0 to 300, by 1 or by 0.5) shades a 10 by 10 grid in reading order, with a hatch as well as a colour (a second and third grid past 100%), and a bar of 10% sections with a bracket on the part and a double number line under it. Tabs for Percent of, Percent change (two bars on one scale, \"about\" once when the percent was rounded), Discount (the amount off and the sale price) and Tax and tip (the extra and the total), each with an equation line. Integer arithmetic throughout: amounts in cents, percents in tenths of a percent. Fullscreen. Prints this view or six blank grids for students to shade, through the print kit with a preview. Stores only the tab, the numbers and the ticks. Works offline."
     },
@@ -1223,7 +1168,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: splits every number until it can't.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t026",
      "readme": "Four tabs for the projector, each printed as it shows. Factor Tree: a number from 2 to 10,000, shown whole (the smallest prime split off each time) or built by the class (pick a composite, then one of its true divisor pairs), primes circled with a double ring, the factorisation under it (84 = 2² × 3 × 7) and the splits written out. GCF & LCM: two numbers factored in lined-up columns with the shared primes marked, the GCF from the smallest powers and the LCM from the largest, the check GCF × LCM = a × b, and Euclid's steps. Hundreds Chart: the Sieve of Eratosthenes one step at a time (Step, Run all, Reset) and a highlight for the multiples of 2 to 12. Multiplication Chart: 12 × 12 or 15 × 15, a row and a column highlighted from their headers, and Hide the products for a blank fact sheet. Fullscreen. Stores only the tab, the numbers and the chart choices. Works offline."
     }
@@ -1253,7 +1197,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: never mixes up its cards.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t040",
      "readme": "Paste a \"term: definition\" word list, print cut-apart flashcards (front/back pages, mirrored for double-siding) or large word-wall cards. Saves multiple named word lists."
     },
@@ -1274,7 +1217,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: never has writer&rsquo;s block.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t025",
      "readme": "200 prompts (100 middle school, 100 high school) across five genres, with a big projector-friendly display and a session history."
     },
@@ -1295,7 +1237,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: knows who&rsquo;s still on chapter 3.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t033",
      "readme": "Track books and pages read during independent reading time, per student or for the whole class — multiple saved sections, a class summary table, and printable logs."
     },
@@ -1316,7 +1257,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: nobody's the word wizard two meetings running.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t027",
      "readme": "Splits a roster into reading circles and rotates discussion roles meeting after meeting, with a chapter checkpoint logged each time."
     },
@@ -1337,7 +1277,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: catches the typo before third period does.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t055",
      "readme": "A bank of broken sentences reveals one at a time on the projector with a click-to-show corrected version, plus a printable worksheet mode and a teacher-added custom sentence bank."
     },
@@ -1359,7 +1298,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: twelve patterns, and not one silent letter left out.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t040",
      "readme": "Pick one of twelve spelling patterns (-tion, -sion and -cian; -able and -ible; -ant and -ent; -ance and -ence; ie and ei; doubling the final consonant; dropping the silent e; changing y to i; Greek and Latin roots; silent letters; words often misspelled; 240 grade 6 to 8 words in all) and a grade, and Make the list gives 10 to 20 words, the grade's own first. Edit a word, reorder, add your own (square brackets mark the letters to blank: rec[ei]ve), and save named lists. Print the word list A to Z with the pattern's rule, a scramble sheet (each word's scramble is fixed by the word, never the word itself), a fill-in-the-missing-letters sheet and an answer key, each with a preview. The Bee caller says each word aloud with this device's voice, keeps it hidden until Show spelling, and has no score and no timer; with no English voice it shows the word instead. Stores only its settings and your saved lists. Works offline."
     },
@@ -1380,7 +1318,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: turns it's good into actual feedback.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t070",
      "readme": "Build a custom peer-review checklist (grammar, structure, argument) from a template or from scratch, tied to a specific writing assignment, and print it as a half-sheet per student."
     },
@@ -1401,7 +1338,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: serves 30, no reservations needed.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t049",
      "readme": "Add books with title, author, genre, blurb, and an optional cover image, then print a two-column menu or fold-in-half table tents."
     },
@@ -1422,7 +1358,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: nouns and verbs, now with jokes.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t063",
      "readme": "Four built-in story templates (or write your own with {tag} placeholders), a \"fill randomly\" demo reveal, and a printable worksheet with a word-bank suggestion box per blank type."
     },
@@ -1443,7 +1378,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: climbs the mountain, sticks the landing.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t072",
      "readme": "A five-stage plot-mountain diagram (exposition through resolution) alongside a characters/setting/conflict/theme summary, printable or projectable as one shared reference."
     },
@@ -1465,7 +1399,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: says, thinks, does: we noticed.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t072",
      "readme": "A STEAL characterization chart (speech, thoughts, effect on others, actions, looks) for up to six characters on tabs, a bank of sixty trait words (twenty positive, twenty negative, twenty mixed, checked by a second model) clicked onto a character, and a change tracker of chapter rows with a quote and a page between \"At the start\" and \"By the end\". Present shows one character at a time; prints the blank chart (one page), the filled charts (a page per character) and the tracker through the print kit, each with a preview. An invented sample character, named organizers, a share link, nothing about a student stored. Works offline."
     },
@@ -1487,7 +1420,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: claim noted. Evidence, please.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t084",
      "readme": "Colour-coded boxes for a question, a claim, one to three pieces of evidence (each with a source), reasoning, a counterclaim and a rebuttal, with five sentence stems for each part (checked by a second model) and a live preview of the paragraph with every part marked by a tinted chip and its own border style, so it still reads in greyscale. Present shows the paragraph large for modelling; prints a blank one-page organizer (stems on or off, one to three evidence boxes) and the finished paragraph through the print kit, each with a preview. A made-up sample, named paragraphs, a share link, no student accounts. Works offline."
     },
@@ -1509,9 +1441,29 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: hid every word. Found them all too.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t040",
      "readme": "Paste any list of words, one per line or as \"word: clue\" (or two spreadsheet columns), and print a word search, a crossword or one to twelve bingo cards (a page each, 3×3, 4×4 or 5×5 by how many entries the list has, the word or the clue on the card), each with its answer key or caller's list, through the print kit with a preview. The puzzles are 040's own generators, loaded unchanged; the layout is seeded, so the same list and seed give the same puzzle and New puzzle deals another when the list allows. Remembers the last list. Works offline."
+    },
+    {
+     "d": null,
+     "href": "Tools/112-poetry-toolkit.html",
+     "tool": "poetry-toolkit",
+     "added": "2026-12-05",
+     "tags": "ela poetry poem haiku limerick sonnet cinquain acrostic free verse syllable counter syllables rhyme scheme tpcastt analysis printable projector share link",
+     "filterTags": "writing printable projector ela",
+     "per": "112",
+     "name": "Poetry Toolkit",
+     "pitch": "Pick a form (haiku, limerick, sonnet, cinquain, acrostic or free verse), type a poem, and see each line's syllables against the form's target with its rhyme letter. Click any word to set its count. Print a blank template or a TPCASTT sheet, blank or filled in, and project the poem large.",
+     "comment": "Five, seven, five: counted, and checked.",
+     "chips": [
+      "writing",
+      "printable",
+      "projector"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: five, seven, five: counted, and checked.",
+     "icon": "t063",
+     "readme": "Pick a form (haiku 5-7-5, limerick AABBA with 7-10 and 5-7 lines, Shakespearean sonnet of fourteen 10-syllable lines, cinquain 2-4-6-8-2, acrostic or free verse), type or paste a poem, and each line shows its words' syllable counts, its total against the target (✓ on target, \"close\" one out) and its rhyme letter as a label (no rhyme is detected). The counter is a rule with an exceptions table, not a dictionary: an unsure word shows \"?\", its line says \"about\", and a click on a word sets its count for that poem. A TPCASTT sheet (seven steps with their prompts) is filled in on screen; prints the form's blank template with each line's target, and the TPCASTT sheet blank or filled, through the print kit with a preview. Present projects the poem large. An invented sample haiku, named poems, a share link (the form and the lines), nothing about a student stored. Works offline."
     },
     {
      "d": "1352ms",
@@ -1531,7 +1483,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: counts every word so you don&rsquo;t have to.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "readme": "One-minute oral reading fluency timings: twelve original passages (four each for grades 6, 7 and 8, narrative and informational, 200 to 219 words) or a pasted passage, laid out in lines of 8, 10 or 12 words with the running word count at the end of each line. Prints a teacher copy with a scoring box, a large-type student copy and a blank class record sheet (a row per student, a column per date, each cell split for WCPM and errors) through the print kit, each with a preview. A calculator takes the stopping point (typed or picked from a line end), the errors and the seconds and shows words correct per minute, accuracy and the formula in words. No norms or benchmark verdicts; no student's score is saved, only the passage and timing settings."
     }
    ]
@@ -1560,7 +1511,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: recorder isn&rsquo;t anyone&rsquo;s permanent job here.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t022",
      "readme": "Randomize lab groups and assign roles (recorder, materials, safety, etc.) — remembers who's had which role so nobody's stuck as Recorder every lab."
     },
@@ -1581,7 +1531,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: knows exactly who can't touch the bunsen burner yet.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t013",
      "readme": "One-tap signed/not-signed tracking per student, with a live \"N of M signed\" count and a missing-list before lab day."
     },
@@ -1602,7 +1551,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: turns a spreadsheet into a chart before the bell rings.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t038",
      "readme": "Paste a table from a spreadsheet or lab notebook, pick the columns, and get a bar, line, pie, or scatter chart with quick descriptive stats — download as PNG or SVG."
     },
@@ -1623,7 +1571,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: saves you a prep period. Confirmed.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t065",
      "readme": "Build a reusable lab report template — hypothesis, materials, procedure, a configurable data table, and conclusion prompts — from a subject-flavored starter or from scratch, and print a fillable packet for each lab."
     },
@@ -1644,7 +1591,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: every bin knows what it is now.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t074",
      "readme": "Ten hazard/equipment icons, custom label text and copy counts, printed as a grid of storage-bin labels."
     },
@@ -1665,7 +1611,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: plans the experiment before it plans you.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t059",
      "readme": "A guided pre-lab worksheet — testable question, If/then/because hypothesis, variables, materials, and procedure — printable as a fillable planning packet."
     },
@@ -1686,7 +1631,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: finds who hasn't started the board.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t073",
      "readme": "Six editable milestones with due dates, a per-student checkbox grid with a live progress percentage, and a printable report with a \"still missing, by milestone\" chase-list."
     },
@@ -1707,7 +1651,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: backbone or not, it'll figure you out.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t057",
      "readme": "Numbered couplets branching to another step or a final answer, with example specimens tagged per result, printed as a shuffled classification worksheet plus a matching answer key."
     },
@@ -1729,7 +1672,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: goes round and round, one arrow at a time.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "readme": "A labelled diagram of the water (8 processes), carbon (14) and rock (10, drawn as a web) cycles that lights one process at a time with a caption, the stores it joins and the energy or force that drives it: Previous, Next, Play (a step every 4 s, the kit's speeds), Show all, a fast-and-slow carbon view (dotted arrows for the slow stores), one predict question per cycle, a PNG snapshot and a share link. Prints a blank-label sheet (numbered stores, lettered processes, a word bank, sentence frames for the water cycle) with an answer key page. The first tool on the simulation kit; opens paused; nothing is stored."
     },
     {
@@ -1750,7 +1692,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: three to one, give or take a pea.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t057",
      "readme": "Crosses for one trait (pea seed shape, seed color or flower color, complete dominance; snapdragon flower color, incomplete dominance) or two (shape and color): pick each parent's genes, predict (three questions, the class's choice tapped in), then the Punnett square fills as a real table with a drawing in each box, the trait never shown by color alone. Make 1, 20 or 100 offspring, each press a new seeded draw, with a tally of expected and observed counts, a stacked bar of the two and the line \"small samples vary\" under 40. Seven presets (Rr x Rr, test cross, pure parents, dihybrid 9:3:3:1, dihybrid test cross, snapdragon red x white and pink x pink). PNG snapshot, a share link that makes the same offspring, and a printed sheet: a blank grid with the gametes on its edges, a prediction, a 20-row coin-flip tally and a ratio table. On the simulation kit; nothing is stored."
     },
@@ -1771,7 +1712,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: always half lit, never fully understood.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t059",
      "readme": "A top-down space view (sunlight from the left, Earth, a draggable Moon whose lit half always faces the Sun) beside the Moon as seen from Earth (Northern or Southern Hemisphere) and the orbit seen edge-on: phase name, lit percent, degrees from the Sun, day of the cycle, rise and set times and the Moon's height above the Earth-Sun plane, with an eclipse line. A real 5° tilt and a node line show why most new and full moons miss; presets for the four phases, a solar eclipse, a lunar eclipse, 'the tilt is why' and 'if the orbit were flat'; Next eclipse chance; Let time pass (a day a second, the node turning too); three predict questions, a PNG snapshot and a share link. Prints a one-page observation sheet with eight circles to shade. On the simulation kit; opens paused; nothing is stored."
     },
@@ -1793,7 +1733,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: the powerhouse is only one of eleven.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t057",
      "readme": "A flat, original drawing of an animal cell (9 parts) or a plant cell (10) in which every part is a button: click it, or Tab to it from the outside in and press Enter, for a card with its name, its job, an “if this stopped” line and where it is found; Left and Right step through the parts and a Highlight menu picks one by name. Each part has a shape and an outline of its own, so colour is never the only clue. Labels on leader lines (on or off); a quiz mode that hides them and highlights one part at a time in a seeded order, with Show name and Show job and no score; Compare draws both cells side by side and marks the cell wall, chloroplasts and large central vacuole; three predict questions, a PNG snapshot and a share link. Prints a blank diagram with numbered lines, a word box, a match-the-job table and an answer key page. On the simulation kit; nothing is stored."
     },
@@ -1814,7 +1753,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: nothing created, nothing destroyed, nothing changed but the big numbers.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t074",
      "readme": "An equation with a stepper on each coefficient (1 to 12, Up and Down keys, never 0), its substances drawn as molecules of lettered atom circles (H, C, N and O also have ring shapes of their own), and a row per element with the atoms on each side and a balance beam that tips toward the side with more and levels when they match; the equation says Balanced only when every element does. Sixteen starter equations (water, ammonia, rust, methane and propane burning, respiration, photosynthesis, an acid and a base, and more), 'Already balanced' and 'Try it: methane' presets, a box to type your own (read and checked, with the place of any mistake), Show a balanced answer as a hint, a hint toggle for which element is off, three predict questions, a PNG snapshot and a share link. Prints a worksheet of eight equations with a box before each formula and an atom inventory table, with the key on page two. On the simulation kit; nothing is stored."
     }
@@ -1844,7 +1782,6 @@
      ],
      "grade": "A+",
      "gradeTitle": "Comment: always knows where things are.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t046",
      "readme": "Start from a built-in base map — world, any continent, or the USA — drawn offline from map data that ships with the tool and calibrated automatically, or search Wikimedia Commons instead. Pan/zoom into a region and annotate it with draggable labels, markers (pin/star/dot/flag), shaded regions, and typed lines (river/border/trade route) — all auto-building an editable legend. **Click a country or state on a built-in map and it shades itself**, in colours that stay readable on a black-and-white copier, with the key naming what you shaded. Or paste \"state, value\" data and get the whole map shaded in bands, with a legend that writes its own numeric ranges. Drop in ready-made place lists (13 colonies, 50 states, countries of Europe), tidy overlapping labels in one pass, and print a numbered fill-in-the-blank worksheet with a word bank, several shuffled versions, and an answer key. Compass rose, lat/long grid, scale bar, locator inset, and a projector-ready self-check quiz. Maps are cached for offline reuse; print, save as PDF, or tile across several pages."
     },
@@ -1865,7 +1802,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: never late to history class.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t015",
      "readme": "Add events (exact years, BCE, or ranges/eras) with an optional photo and place each, pick a line style, view a scrolling on-screen timeline or a paginated print layout. Prints a combined map + timeline page with numbered pins linking when to where, or a tiled wall timeline. Presents the timeline full screen one event at a time, with the map panning to each place. Prints a fill-in-the-blank timeline worksheet with a word bank and answer key. Loads a ready-made example, shares by link or QR, saves multiple named timelines."
     },
@@ -1886,7 +1822,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: knows the difference between a photo and a speech.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t028",
      "readme": "Builds a printable OPTIC or SOAPSTone worksheet around a described or pasted-in source, with an answer key from your own notes. One worksheet, three class sets: pick Academic, Honors, or Honors GT, or print all three at once. Corroboration mode prints two sources side by side, and a tagged source library saves sources for reuse."
     },
@@ -1907,7 +1842,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: zero photocopier jams.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t056",
      "readme": "Add text or image sources with a citation and source-specific guiding questions, plus a shared question set, printed as one packet with a cover page and one source per page. Multiple named saved packets, plus share a packet with a teammate by link or QR code (text and questions travel; images stay on-device). Optional essay planning organizer and editable scoring rubric close out the packet, and one packet prints at Academic, Honors, or Honors GT, or all three leveled sets in one run. Any text source can be sent to Primary Source Analysis as a full worksheet in one click."
     },
@@ -1928,7 +1862,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: gotta research 'em all.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t064",
      "readme": "Build collectible-style research cards with a live preview: seven era themes plus science, math, literature and vocabulary looks, decorative frames, rarity foil tiers, photo crop/shape editing, stat bars, set numbering, named decks, and batch-add from a saved class roster or a pasted list — printed as duplex front/back grids, exported as PNG / PDF / zip, or shared as a finished deck by link or QR code (card text and design, not photos). Then play the finished deck as a teacher-run projector review game: two cards face down, a recall question, a stat challenge, a scoreboard that survives a reload. Sample decks for every theme load with one click."
     },
@@ -1949,7 +1882,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: tomorrow's bell ringer.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t054",
      "readme": "Paste a news article to pull out a summary starter and candidate vocabulary automatically, edit both, add your own questions, and print a discussion guide — or add a second article on the same event for a side-by-side bias/framing comparison guide with shared vocabulary. An optional media literacy kit adds a SIFT source-evaluation checklist, a headline rewrite exercise, and a claim vs. evidence organizer, printable at Academic, Honors, or Honors GT (or all three at once)."
     },
@@ -1970,7 +1902,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: objection, sustained, per the card.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t050",
      "readme": "Prints the whole simulation: role cards, private case files, an agenda with time boxes, ballots, a scoring rubric, and reflection sheets. Five starter templates (Mock Trial, Debate, Legislative Simulation, UN Security Council, Constitutional Convention) or build from scratch, saved by name."
     },
@@ -1991,7 +1922,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: finds Waldo and the capital of Peru.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t062",
      "readme": "A 120-question built-in bank across capitals, landmarks, map-reading skills, and outline-map &ldquo;which country/state is highlighted?&rdquo; questions drawn offline from the Blank Map Generator&rsquo;s own map data &mdash; filterable by category, projected one at a time or printed as a quiz with an answer key, short answer or multiple choice with same-category distractors and a seeded, reprintable quiz version, plus a 2&ndash;6 team tournament scoreboard for the projector."
     },
@@ -2012,7 +1942,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: bandwagon, glittering generalities, and receipts.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t083",
      "readme": "Set up a poster, cartoon, or ad once and print a leveled student worksheet — symbols, a propaganda-technique checklist, ethos/pathos/logos, message and audience — plus a matching teacher answer key."
     },
@@ -2034,7 +1963,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: five sources, one night in boston.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "readme": "A corroboration grid for up to six sources (rows A to F) with fixed columns: who made it and when, purpose, point of view, reliability on a 1 to 4 tick scale, what it adds that the others do not, and which sources it agrees or disagrees with. Prints landscape through the print kit, blank (six empty rows) or with the sources filled in and the judgment columns empty, with a preview; Academic adds a sentence starter under each heading, Honors GT adds two closing questions. A built-in Boston Massacre example (five sources, facts checked by a second model) comes with a teacher key of sample judgments. Named matrices, a share link, nothing about a student stored. Works offline."
     },
     {
@@ -2055,7 +1983,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: seven civilizations, six letters, no rankings.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t046",
      "readme": "A GRAPES chart (geography, religion, achievements, politics, economics, social structure) across seven ancient civilizations: Mesopotamia (Sumer), Egypt, the Indus Valley, Shang and Zhou China, Greece, Rome and the Maya. Its 42 cells are one sentence each at a seventh-grade level, with every date and claim checked by a second model. Three views: the filled key, a blank chart for students, and one category at a time for the projector with one civilization revealed per click. Pick three to seven civilizations and print blank or filled through the print kit with a preview: up to four fit on a landscape page, so five to seven print on two. Stores only the teacher's choices. Works offline."
     },
@@ -2076,7 +2003,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: six clicks from cheese to charlemagne.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t086",
      "readme": "Classroom Wikipedia race: one seed phrase gives the whole class the identical start→target matchup, with a live timer, click count, breadcrumb path, and verifiable finish codes. Fully self-contained single file; Wikipedia races need internet, or play with no network on 66 short articles written for the tool."
     },
@@ -2098,7 +2024,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: a diary is primary. a diary in a textbook is complicated.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t028",
      "readme": "A class sort of source descriptions: 34 built-in sources (15 primary, 15 secondary, 4 that depend on the question asked), each with a one-line reason, filtered by topic and shuffled by a number shown on screen. The projector view shows one source with Primary, Secondary and (optionally) It depends buttons the teacher presses for the class, then the answer and why, with keys and fullscreen. Prints cut-apart cards (twelve to a page) or a tick-box sorting sheet, each followed by an answer key, through the print kit with previews. Stores only the topic, the depends setting and the shuffle number."
     }
@@ -2128,7 +2053,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: conjugates verbs, not your patience.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t039",
      "readme": "Vocabulary quiz drills (any language) and verb-conjugation tables with editable person/subject labels, each with a printable answer key."
     },
@@ -2149,7 +2073,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: orders the coffee, directions to the station are on you.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t014",
      "readme": "Real-life dialogue scenarios with vocabulary scaffolding cards you fill in for whatever language you teach."
     },
@@ -2170,7 +2093,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: every desk and doorknob, fluent now.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t051",
      "readme": "Paste a target-word/English vocabulary list and print small labels each with a QR code linking to a browser-text-to-speech pronunciation page, plus a plain reference sheet."
     },
@@ -2191,7 +2113,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: conjugates so nobody has to guess twice.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t079",
      "readme": "Spanish, French, or blank starter templates of verb-group conjugation panels with editable subject/person labels, printed as a large-font wall poster."
     },
@@ -2212,7 +2133,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: 30 facts, zero stereotypes.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t053",
      "readme": "A 30-question built-in bank across Hispanic World, Francophone World, and Global Culture categories, filterable, projected one at a time or printed as matching front/back trivia cards."
     },
@@ -2233,7 +2153,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: a thousand conjugated words.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t071",
      "readme": "Upload images, pair each with a random editable task prompt, step through no-repeats-until-cycled for a projector display, or print a set of image + prompt cards."
     },
@@ -2254,7 +2173,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: embarazada is not what you think.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t052",
      "readme": "Spanish and French starter examples (or build from scratch) split into true cognates and false friends, printed as a two-section reference sheet."
     },
@@ -2275,7 +2193,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: six dots, zero excuses.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "readme": "Learn to read Unified English Braille by sight, Duolingo-style: 22 units and 86 short lessons from the alphabet through numbers, punctuation, every contraction and the shortforms (212 signs). New signs come with numbered dots; questions ask what a cell says, which cell is a sign, which dots to fill in (F D S / J K L, like a Perkins), and to read words and sentences built only from signs already learned, with mirror-image look-alikes as the distractors. Missed signs come back before the lesson ends. Leitner-box review promotes a sign only when it is answered right and fast; there is a weakest-signs drill and a 60-second sprint. A reading room unlocks after punctuation: ten graded original passages (or your own pasted text) shown contracted as far as you have learned, timed in words per minute, with click-to-peek words. Includes a reference of every sign and a text-to-braille translator. Saves progress in one localStorage key; works offline."
     }
    ]
@@ -2304,7 +2221,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: rotates the groups, the trash talk rotates itself.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t021",
      "readme": "A station rotation timer with named stations and groups, plus a tournament bracket for PE units."
     },
@@ -2325,7 +2241,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: sends them to the work, not a 404.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t017",
      "readme": "Batch-generate QR codes linking to student work for a gallery walk, printed in a configurable grid, plus a plain-text reference sheet for you."
     },
@@ -2346,7 +2261,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: no blank stares.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t047",
      "readme": "A four-step describe/analyze/interpret/judge critique worksheet with editable prompts and follow-up questions per step, printed as repeated half-sheets for a gallery walk or artwork critique."
     },
@@ -2367,7 +2281,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: the mile time that got faster every retell.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t060",
      "readme": "Save a roster, add time- or count-based fitness-test events, enter results in a per-student grid with live class average/range stats, and print a report."
     },
@@ -2388,7 +2301,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: a QR code for the kid who ate the artist statement.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t048",
      "readme": "Add a title, photo, and artist statement per piece; print portfolio labels with a thumbnail and a QR code carrying the statement text itself, no hosting needed."
     },
@@ -2409,7 +2321,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: random, but never on the beat you'd guess.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t067",
      "readme": "Randomized rhythm patterns (4/4, 3/4, or 2/4) or randomized pitch sight-reading on a real treble/bass staff, for a projector display or printed handout."
     },
@@ -2430,7 +2341,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: station 4 is just a water break in disguise.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t069",
      "readme": "A default 8-station calisthenics circuit (or build from scratch), each with an emoji, duration/reps, and instructions, printed as large station cards."
     }
@@ -2459,7 +2369,6 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: a wiped cache is no longer a re-do of the whole semester.",
-     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t009",
      "readme": "Scans your browser for everything every tool on this site has saved and downloads it as one file, or restores it back on a new computer or after a wiped cache."
     }
@@ -2578,6 +2487,7 @@
   "daily-agenda",
   "weekly-newsletter",
   "puzzle-maker",
-  "cer-paragraph-builder"
+  "cer-paragraph-builder",
+  "poetry-toolkit"
  ]
 }

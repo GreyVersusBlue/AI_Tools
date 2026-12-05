@@ -12,8 +12,7 @@
 // is read as-is by crawlers, check:social, check:registry, check:precache and the offline copy, and
 // needs no script to show its tools. What changed is where a person edits: a new tool is one object in
 // index-rows.json (its category, number, name, pitch, tags, grade), and the "N tools" in each category
-// heading and the two page-wide counts are COUNTED from the data, not typed. The scribble in a row's grade
-// mark is data too; copy one from a neighbour. Everything outside the category blocks (the head, the
+// heading and the two page-wide counts are COUNTED from the data, not typed. Everything outside the category blocks (the head, the
 // pinned "My Tools" shell, the progress log, the scripts) is still edited by hand in index.html.
 //
 // AI-76: the same data renders sitemap.xml (the landing page and every row's page); the memo date and the footer's
@@ -21,8 +20,8 @@
 //
 // Fields of a row: d (entrance delay, optional), href, tool (slug), tags, filterTags, per (the number),
 // name, pitch, comment (raw HTML text: write &amp; and &rsquo; as the page does), chips (the three
-// visible tag spans), grade, gradeTitle, scribble (the grade circle's path), and optionally pin (when
-// the pin button's name differs from `name`) and icon (a sprite id like "t007").
+// visible tag spans), grade, gradeTitle, and optionally pin (when the pin button's name differs from
+// `name`) and icon (a sprite id like "t007"). (`scribble`, the grade circle's path, went in AI-161.)
 //
 // G01 (AI-106): two more optional fields, `added` and `updated`, each a YYYY-MM-DD date. Present, they are
 // written on the row's <a> as data-added / data-updated, and index.html's script shows a "New" badge for 30
@@ -49,9 +48,6 @@ const ROBOTS = path.join(SITE, 'robots.txt');
 export const ORIGIN = 'https://www.aspermylessonplan.com';
 
 const CARET = '      <span class="caret" aria-hidden="true"><svg width="9" height="10" viewBox="0 0 9 10" fill="none"><path d="M2 1.5L6.5 5 2 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>\n';
-const STAR = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.6l2.47 5 5.53.8-4 3.9.94 5.5L12 16.2l-4.94 2.6.94-5.5-4-3.9 5.53-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
-const ARROW = '<svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5h9M6 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-
 const DATE = /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 function dateAttr(r, field) {
   if (r[field] === undefined) return '';
@@ -59,25 +55,26 @@ function dateAttr(r, field) {
   return ` data-${field}="${r[field]}"`;
 }
 
+// AI-161: a row is written without the parts every row repeats, so index.html stays under check:precache's
+// 300,000-byte HEAVY line as tools are added (it was 298,974 bytes at 112 rows, about 1,936 bytes a row). The pin
+// star, the red-pen ring round the grade and the Open arrow live once, in index.html's <template id="row-parts">,
+// and the pin's role, tabindex, aria-pressed, aria-label ("Pin <name> to My Tools", from the row's .name) and
+// data-pin are written by the page's script, which does both before anything reads a row. After load each row's
+// DOM is what this function wrote before AI-161. A row whose pin label is not its name says so in `pin`, and only
+// that row carries a static aria-label. The ring is one shape for every row, so a row has no `scribble` any more.
 export function renderRow(r) {
+  if (r.scribble !== undefined) throw new Error(`build-index: row ${r.tool}: "scribble" is gone (AI-161); the grade ring is index.html's <template id="row-parts">`);
   const dates = dateAttr(r, 'added') + dateAttr(r, 'updated');
   const style = r.d ? ` style="--d:${r.d}"` : '';
-  const icon = r.icon ? `        <svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#${r.icon}"/></svg>\n` : '';
+  const icon = r.icon ? `<svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#${r.icon}"/></svg>\n` : '';
   const chips = r.chips.map(c => `<span data-tag="${c}">${c}</span>`).join('');
-  return `    <a class="row ink"${style} href="${r.href}"\n` +
-    `       data-tool="${r.tool}" data-tags="${r.tags}"\n` +
-    `       data-filter-tags="${r.filterTags}"${dates}>\n` +
-    `      <span class="per"><span class="lbl">Per</span><b>${r.per}</b> <span class="pin" role="button" tabindex="0" aria-pressed="false" aria-label="Pin ${r.pin || r.name} to My Tools" data-pin>${STAR}</span></span>\n` +
-    `      <span>\n${icon}` +
-    `        <span class="name">${r.name}</span>\n` +
-    `        <span class="pitch">${r.pitch}</span>\n` +
-    `        <span class="comment" aria-hidden="true">${r.comment}</span>\n` +
-    `      </span>\n` +
-    `      <span class="tags">${chips}</span>\n` +
-    `      <span class="grade" title="${r.gradeTitle}">${r.grade}\n` +
-    `        <svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="${r.scribble}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>\n` +
-    `      </span>\n` +
-    `      <span class="open">Open${ARROW}</span>\n` +
+  const pinLabel = r.pin ? ` aria-label="Pin ${r.pin} to My Tools"` : '';
+  return `    <a class="row ink"${style} href="${r.href}" data-tool="${r.tool}" data-tags="${r.tags}" data-filter-tags="${r.filterTags}"${dates}>\n` +
+    `<span class="per"><span class="lbl">Per</span><b>${r.per}</b> <span class="pin"${pinLabel}></span></span>\n` +
+    `<span>\n${icon}<span class="name">${r.name}</span>\n<span class="pitch">${r.pitch}</span>\n<span class="comment" aria-hidden="true">${r.comment}</span>\n</span>\n` +
+    `<span class="tags">${chips}</span>\n` +
+    `<span class="grade" title="${r.gradeTitle}">${r.grade}</span>\n` +
+    `<span class="open">Open</span>\n` +
     `    </a>\n`;
 }
 

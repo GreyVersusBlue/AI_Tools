@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v687';
+const CACHE_VERSION = 'v689';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -462,6 +462,10 @@ const PRECACHE_URLS = [
   "Tools/111-cer-argument-builder.html",
   "Tools/cer-paragraph-builder/cer-stems.js",
   "Tools/cer-paragraph-builder/cer-model.js",
+  "Tools/112-poetry-toolkit.html",
+  "Tools/poetry-toolkit/pt-syllables.js",
+  "Tools/poetry-toolkit/pt-forms.js",
+  "Tools/poetry-toolkit/pt-model.js",
   "Tools/107-daily-agenda.html",
   "Tools/daily-agenda-slide/das-core.js",
   "Tools/108-weekly-newsletter.html",
