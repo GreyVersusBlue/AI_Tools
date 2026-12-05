@@ -257,7 +257,7 @@ phase, is the alternative; it is a re-rank, and a re-rank is still not a session
 | 11 | Path 8 P4 — device-to-device project transfer through the share sheet | `_shared/` | 1 | | [Path 8](#path-8--phone-as-remote-and-pairing-rollout) |
 | 37 | Path 14 P5 — what is left: `_shared/undo.js` for 003 (no undo today, so a new feature; Devon 2026-11-03: leave it listed, not built). Live mode, absent today, the point (008) and the pass (001): built (v377, v565); 005's registry `writes` line for them, held by `check:registry`'s HANDOFF check: built (AI-63, v580) | 005 | 1 | | [Path 14](#path-14--seating-chart-room-model-constraint-solver-phone-toolbar) |
 | 42 | Path 15 P5 — the phone remote, the one piece of P5 left (Team Draft's teams to 002 and 020 and the theme packs are built, v459-v460); it needs `_shared/remote.js`, which waits on Path 8 P1, so nothing to build until that lands | 007 | ½ | | [Path 15](#path-15--name-picker-split-equity-dashboard-themes-as-data) |
-| 44 | Path 16 P5, what is left — only step 6: the 065/073 handoffs, which have no route to use until those tools take a figure (listed in the bullet); step 5, the chart sheet, shipped v538 | 065, 073 | ½ | | [Path 16](#path-16--the-grades-trio-and-a-shared-chart-engine) |
+| 44 | Path 16 P5, what is left — only step 6's 073 half: 073 has no route to use until it takes a figure (listed in the bullet); the 065 half, a data table starting a lab report, shipped with S23 (AI-163, v691); step 5, the chart sheet, shipped v538 | 073 | ½ | | [Path 16](#path-16--the-grades-trio-and-a-shared-chart-engine) |
 | 45 | Path 17 P1 — **thumbnail grid built (AI-25, v601: a List / Thumbnails toggle on 011's queue; crop/straighten is P2's corner handles).** Left: real-photo validation of the `compact`/`min` retry presets (Devon's blank-sheet photo) | 011 | 1 | | [Path 17](#path-17--image--pdf-as-a-document-scanner-a-local-pdf-layer) |
 | 46 | Path 17 P2 — scanner mode: quadrilateral detection, perspective warp, adaptive threshold. **Designed (AI-25, 2026-10-06); engine built (AI-38, AI-39); the Scan dialog, Worker and queue integration are built (AI-25, v599: a Scan button per row, Scan all with Cancel, "Scanned" / "Check the corners" badges, black and white as PNG). Review strip built (AI-25, v600); the thumbnail grid is built too (v601). Left: a real phone photo of a worksheet (Devon's), and the paper and iPad checks** | 011 | 2+ | | [Path 17](#path-17--image--pdf-as-a-document-scanner-a-local-pdf-layer) |
 | 47 | Path 17 P3 — PDF in. **Built (AI-25, v598): a `.pdf` chosen or dropped on 011 adds each page (up to 100, 1600 px wide) to the queue as a PNG entry; pdf.js loads only then.** **Page picker built (AI-81, v604): a PDF of more than one page opens a dialog with a thumbnail per page, ticks (all on, first 100 on a longer PDF), a "1-3, 7" range field, Select all / Select none; Cancel adds nothing.** Left: only 031's "PDF export of the merged docx" (no row) | 011 | ¼ | | [Path 17](#path-17--image--pdf-as-a-document-scanner-a-local-pdf-layer) |
@@ -6539,7 +6539,9 @@ grades by policy — keep that.
   unique. It follows 032's precedent and is held by its own suite, `test:chart-sheet` (port 8655, 58 checks, 5 mutants caught),
   which holds the preview's count to Chromium's PDF for 1, 2, 4 and 6 to a page. Not in `smoke-preview-adopters.mjs`, whose
   table feeds a saved state and this sheet is not saved. Not checked on paper.
-  *Step 6, handoffs to 065 and 073, not built and cannot be from this side:* 073's `milestones` link takes a schedule and 065's
+  *Step 6, the 065 half, built (S23, AI-163, v691):* 038's share sheet has "Start a lab report from this table", a
+  `_shared/handoffs.js` entry that sends the table's header row as 065's blank data table (typed columns, units from "(cm)",
+  a row per row, no values). *The 073 half, as written before:* 073's `milestones` link takes a schedule and 065's
   `template` link takes a report template; neither takes a chart or a data table, so `_shared/handoffs.js` has no route to add. A
   route would need a receiving field first (065: a "data table / figure" block in its template; 073: a figure on a project), which
   is a change to those tools, listed here for whoever takes it. Not checked on paper or with a screen reader; the curve fits are
@@ -10727,8 +10729,8 @@ because the gym wifi does not work.
   regroups everyone else; a *Keep role* box on a student holds that role in whatever group they land
   in. Stored as optional `locked` / `keep` fields on `lastGroups`; a lock whose student is no longer
   eligible is dropped and said. Keeping a group's *members* but redealing its roles was done in
-  S27 (v690, below). Not done: locks in 002's pair memory (002 has its own locked groups).
-- **Done (v690, S27) —** **Role presets** (Chemistry, Biology (microscope), Physics, Earth science,
+  S27 (v692, below). Not done: locks in 002's pair memory (002 has its own locked groups).
+- **Done (v692, S27) —** **Role presets** (Chemistry, Biology (microscope), Physics, Earth science,
   Engineering design; `Tools/lab-group-role-randomizer/lgrr-presets.js`) and **Today's lab** on the
   stage: bigger cards, a "Cleared for lab: N of M" count while the safety gate is on, Right/Left pages
   when the groups do not fit, and Names only.
@@ -10743,7 +10745,7 @@ because the gym wifi does not work.
   formation, and two of them implement role rotation with recency memory. The
   logic should be shared. *(Necessarily touches other tools; left for a
   dedicated cross-tool round.)*
-- **Done (v690, S27) — Multi-day lab projects.** "Keep these groups, rotate roles (next day)" and a
+- **Done (v692, S27) — Multi-day lab projects.** "Keep these groups, rotate roles (next day)" and a
   per-group "Keep members, new roles" (`Tools/lab-group-role-randomizer/lgrr-rotate.js`), an optional
   `day` on the saved roster, and a previewed, printable rotation schedule of up to six days that is the
   same draw the button then gives.
@@ -13386,15 +13388,8 @@ Ideas Backlog's "rotating" framing.
 
 #### Quick Wins
 
-- **Reorder list items** (controlled variables, materials, procedure
-  steps) via up/down buttons, matching the pattern used elsewhere in this
-  toolkit — currently delete-and-re-add is the only reordering option.
-- **A "does this variable make sense" sanity hint** — e.g. flag if the
-  independent and dependent variable fields are identical, a common
-  student mistake this guided worksheet could catch before printing.
-- **Multiple named saved plans**, matching the multi-save convention used
-  by most builder tools in this round — one flat plan per browser right
-  now, so back-to-back labs overwrite each other's planning.
+- **Done (S24, AI-164, 2026-12-05, v690).** Reorder buttons and the IV = DV sanity hint (both built earlier; the hint now also catches reordered and contained wording), multiple named saved plans, trials and "how will you measure it" fields, a fair-test checklist and the "Plan it together" projector walk. `HISTORY.md` has the entry.
+- **Left from S24 (step 5):** extend the 059 -> 065 hand-off's `transform` in `_shared/handoffs.js` so `trials` becomes 065's `dataRows` and the measure plus the dependent variable become a "Measurement" number column (unit split off a trailing "(unit)"), held by `handoffs.test.mjs` and `test:lab-report-handoff`.
 - **A subject hint/example toggle**, showing a filled-in example (like
   Lab Report Template Builder's subject templates) as a reference without
   actually populating the student's own fields.
@@ -13747,10 +13742,12 @@ Features below.
   chooses which section goes in which), as both, or as the whole report. What
   is not built: the Scientific Method / Experiment Design Planner's hand-off
   into this tool (rank 95, tool 059), and a safety section of its own.
-- **Safety symbol integration**: pull relevant hazard icons into the
-  Materials section automatically based on keywords (matches the backlog's
-  separate Science Safety Symbol & Equipment Label Maker idea — could share
-  an icon set rather than duplicating one).
+- ~~**Safety symbol integration**~~ — shipped as a Safety section (S23, AI-163, v691): the teacher
+  ticks hazards from `_shared/safety-symbols.js` (074's set, now shared) with a note each, printed
+  as a Safety box, in the pre-lab packet by default. Not built: picking the hazards automatically
+  from keywords in Materials. Shipped with it: three more starters (earth science, forces and
+  motion, ecology), an optional claim-evidence-reasoning frame under the conclusion, and a hand-off
+  from 038 (a data table's columns become the blank data table).
 - **A data table with real column types** (numeric vs. text vs. units row)
   instead of a fully blank grid, so students see the expected unit/format
   before they start recording data.

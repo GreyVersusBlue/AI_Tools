@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v690';
+const CACHE_VERSION = 'v692';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -189,6 +189,7 @@ const SHELL_URLS = [
   "_shared/base.css",
   "_shared/gvb-save.js",
   "_shared/handoffs.js",
+  "_shared/safety-symbols.js",
   "_shared/ink-paper.css",
   "_shared/media-db.js",
   "_shared/print-area.css",
@@ -349,6 +350,7 @@ const PRECACHE_URLS = [
   "Tools/exit-ticket-generator/etg-bank.js",
   "Tools/exit-ticket-generator/etg-sequence.js",
   "Tools/059-experiment-design-planner.html",
+  "Tools/experiment-design-planner/edp-fair.js",
   "Tools/043-field-trip-permission-slip.html",
   "Tools/060-fitness-skill-assessment-tracker.html",
   "Tools/061-fraction-decimal-percent-drill-generator.html",
@@ -558,6 +560,7 @@ const PRECACHE_URLS = [
   "_shared/base.css",
   "_shared/gvb-save.js",
   "_shared/handoffs.js",
+  "_shared/safety-symbols.js",
   "_shared/ink-paper.css",
   "_shared/media-db.js",
   "_shared/print-area.css",
