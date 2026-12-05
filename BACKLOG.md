@@ -9725,8 +9725,8 @@ hold that responsibility.
   `test:behavior-term-core` and `test:behavior-term` (port 8642). Not done: team points per day
   (needs a stored shape: row 117), a printed term report, and a stretch longer than a section's 90
   kept days.
-- **Redeemable points / classroom economy.** Points spent on rewards, with a
-  balance rather than a total.
+- ~~**Redeemable points / classroom economy.**~~ Shipped as the Class store (G16, AI-184, v709;
+  `HISTORY.md`). Not done: a balance on the printed report.
 
 #### Moonshot / North Star
 

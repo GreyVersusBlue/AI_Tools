@@ -9,6 +9,29 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-184 G16 (selector line code): 008 Behavior & Points, a class store, a spendable balance and a "positive note home" prompt (improvement list row 86, 2026-12-05, `CACHE_VERSION` v709, no decision numbers)
+
+**Where things stood.** As the spec said: not built. 008 stores one key (`behavior-points-tracker-sections`); no economy field existed; 085 and 042 read no URL parameters; no handoff involves 008. One difference: 008's page and files are in `SHELL_URLS` (it is a front-of-room tool), so `store.js` went into both lists, not only `PRECACHE_URLS`.
+
+**What it is.** `Tools/behavior-points-tracker/store.js` (`BPStore`, pure, the `term.js` shape) holds the arithmetic: earned is every archived day's points plus today's (negatives count), spent is the spend log's costs, balance is earned minus spent and never below 0, a spend past the balance is refused with a sentence, an undo takes one spend back by id. The page has a Class store card (up to 12 rewards with a label and a cost, the last five purchases with Undo, "Note home at N points earned", the students who have reached N with "Mark sent" and two plain links to 085 and 042, and the notes already sent with "Unmark"), and on each board card, only in the "Names and points" view and only once a reward exists, a balance line, a Spend button (a dialog of the rewards) and "note home due". The term CSV gains "Spent (to date)" and "Balance (now)" when a section in it has a store.
+
+**Stored, all optional and added only once used:** `rewards`, `spend` (newest first, 300 at most), `noteHomeAt`, `noteHome` (`{ name: iso }`), and `storeCarry` (`{ earned, spent }` per name). A section that never opened the store is byte for byte what it was (`smoke-teams.mjs`'s golden and `smoke-shared-record.mjs` pass unchanged). No new key, so no registry row change; `HISTORY_LIMIT`, the archive shape and the one running total per team are unchanged.
+
+**Calls made, each cheap to reverse.**
+- *The questions-table default:* purchases are listed on the teacher's card only, never on the board, and the board's balance and Spend button show in "Names and points" alone (not in positives-only, initials or class-total).
+- *`storeCarry`:* a day that falls off the 90-day archive, or a spend past the 300-entry log, is folded into a per-name carry, so trimming old records never moves a balance. Only made once something falls off a section whose store is in use.
+- *The note-home number reads earned, not balance:* spending does not take a note home away. It fires once per student until unmarked; no second note at 2N.
+- *The CSV columns went into the term CSV* (one line per student), not the history CSV (one line per student per day, where a running balance would repeat meaninglessly); they are labelled as of now, since a spend is not a dated day.
+- *The links carry no name or score* and the page writes nothing of 085's or 042's.
+- *A rename* (Class Roster Hub) moves a student's purchases, carry and note mark with their points.
+- *Year-end rollover* (`br-rollover.js`, 009's) now empties `spend`, `noteHome` and `storeCarry` and keeps `rewards` and `noteHomeAt`; its fixture in `_rollover-fixtures.mjs` checks both halves.
+
+**Second-model wording check** (Opus; the store card, dialog and message strings, 15 items): took "Recent purchases" for "Recent spends", a unit on "Reached N points", the singular "1 point" everywhere, "never below 0" in the hint and the dialog when it applies, "note home due" on the card, "You can add up to 12 rewards." It also asked whether "note home due" on a projected card shows students too much; kept, because it appears only in "Names and points", the view that already shows every total.
+
+**Tests.** `npm run test:behavior-store-core` (pure Node, `smoke-store-core.mjs`, 50 checks, four deliberate breaks each caught: the floor, the carry, the refusal edge, the sent mark) and `npm run test:behavior-store` (browser, `smoke-store.mjs`, port 8980, 47 checks: no store on the board with no rewards and nothing written, add rewards, a spend that does not tap a point, a refusal that stores nothing, undo, the four display modes, the note-home line and its two hrefs, Mark sent, the term CSV, archive keeps balances, a name with markup, axe with the dialog open, 360 px).
+
+**Not done / not verified.** The spec's optional printed-report balance. No teacher has run a store with a class; no CSV opened in a spreadsheet.
+
 ## AI-180 H19 (selector line code): new tool 118, Constitution & Amendments Cards (improvement list row 84, 2026-12-05, `CACHE_VERSION` v708, no decision numbers; built as v706, moved above AI-178's v706 and AI-179's v707 when main was merged in)
 
 **Where things stood.** As the spec said: not built. 094 (H20, built since the spec was written) is the nearer model than 064's overlay, and 118 copies its page: settings key, seed shown on screen, `Stage.mount` with the buttons inside the stage, `PrintKit.renderCards` and a key page, a Preview button in front of each Print button. `ExportKit.mirrorPageRows` is the duplex helper 064 calls (the spec's "see ExportKit").
