@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v695';
+const CACHE_VERSION = 'v696';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -494,6 +494,7 @@ const PRECACHE_URLS = [
   "Tools/029-prompt-builder.html",
   "Tools/prompt-builder/pb-library.js",
   "Tools/083-propaganda-analysis-worksheet-generator.html",
+  "Tools/propaganda-analysis-worksheet-generator/pa-ads.js",
   "Tools/016-qr-code-generator.html",
   "Tools/qr-code-generator/bulk-rows.js",
   "Tools/018-qr-scavenger-hunt-builder.html",

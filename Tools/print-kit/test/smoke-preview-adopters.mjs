@@ -70,6 +70,7 @@
 //   Tools/110-slope-line-explorer.html
 //   Tools/111-cer-argument-builder.html
 //   Tools/113-spelling-list-builder.html
+//   Tools/083-propaganda-analysis-worksheet-generator.html
 //
 // Exits 1 on any failure.
 
@@ -1013,6 +1014,19 @@ const TOOLS = [
       { name: 'twenty words, a long name', title: 'Week 14: words often misspelled, all twenty of them, for the test on Friday', words: ['bec[au]se', 'se[par]ate', 'to[mo]rrow', 'un[til]', 'li[brar]y', 'pro[bab]ly', 'calen[dar]', 'ne[cess]ary', 'defi[nite]ly', 'emba[rr]ass', 'gove[rnm]ent', 'envir[onm]ent', 'rest[aur]ant', 'w[ei]rd', 'a[ccomm]odate', 'con[sci]entious', 'r[hyth]m', 'mi[llenn]ium', 'privi[lege]', 'o[ccas]ionally'], pages: [1, 1, 1, 1] },
     ],
   },
+  {
+    // 083 (AI-170): the technique reference poster, portrait Letter, one page in every state. The worksheet and the
+    // key keep their own Print buttons with no preview; the poster does not depend on the worksheet, so the example
+    // loaded and a first visit print the same sheet.
+    n: '083', file: '083-propaganda-analysis-worksheet-generator.html', piece: '.poster-entry', paper: LETTER,
+    buttons: [{ preview: 'previewPosterBtn', print: 'printPosterBtn', what: ' poster', label: 'Preview poster' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewPosterBtn, onPrint: printSheet \}\)/],
+    store: s => s.doc ? [['propa:list', JSON.stringify([s.doc.name])], ['propa:current', s.doc.name], ['propa:data:' + s.doc.name, JSON.stringify(s.doc)]] : [],
+    states: [
+      { name: 'a first visit', doc: null, pages: [1] },
+      { name: 'the example loaded', doc: { name: 'I Want YOU (example)', level: 'honors', source: { title: 'I Want YOU for U.S. Army', creator: 'James Montgomery Flagg', date: '1917', origin: 'Library of Congress, Prints and Photographs Division (public domain)', imageDataUrl: '' } }, pages: [1] },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -1082,7 +1096,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112 and 113 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113 and 083 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();
