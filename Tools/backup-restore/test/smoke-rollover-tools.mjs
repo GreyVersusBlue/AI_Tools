@@ -91,7 +91,7 @@ const MARKERS = {
   '027': 'Word wizard', '029': 'Plan for cells', '030': 'Cells', '033': 'Cozy mystery', '037': '87.5',
   '038': 'Seedling heights', '042': 'Star of the week', '043': 'City Zoo', '044': 'Exit B', '048': 'Spring show',
   '050': 'Vote no', '058': 'Mr. Okafor', '060': 'Shuttle run', '064': 'Oliver Kelley (Grange)', '073': 'Hypothesis draft',
-  '075': 'Mr. Okafor', '077': 'Extended time (1.5x)', '084': 'Is it fair?', '085': 'Field trip', '087': 'Lab day (groups)', '097': 'Plant waterer',
+  '075': 'Mr. Okafor', '077': 'Extended time (1.5x)', '084': 'Is it fair?', '085': 'Field trip', '087': 'Lab day (groups)', '097': 'Plant waterer', '108': 'Cells',
 };
 const GONE = { '020': 'gvb-bracket:data:Spelling', '045': 'gvb-sub-binder:today-lesson' };
 const num = file => (/Tools\/(\d{3})-/.exec(file) || [])[1];

@@ -63,6 +63,7 @@
 //   Tools/100-percent-bar-grid.html
 //   Tools/105-characterization-organizer.html
 //   Tools/107-daily-agenda.html
+//   Tools/108-weekly-newsletter.html
 //
 // Exits 1 on any failure.
 
@@ -291,6 +292,15 @@ const DA_DAY = { doNow: 'List two things you remember about the map.', objective
 const DA_FULL = { doNow: DA_LONG(300), objective: DA_LONG(200), standard: 'SS.7.2', materials: DA_LONG(300), homework: DA_LONG(300),
   agenda: Array.from({ length: 8 }, (_, i) => ({ t: DA_LONG(140), min: 5 + i })) };
 const ONE = [{ preview: 'previewBtn', print: 'printBtn', what: '' }];
+
+// 108: an issue whose six sections (eight with `n` past 1) each hold `n` copies of a made-up paragraph
+const WNB_PARA = 'We measured, recorded and compared results, then wrote a claim with evidence about what we saw. ';
+const WNB = n => ({
+  week: '2026-09-14', title: 'Room 12 News', className: '7th Grade Science', teacher: 'Ms. Rivera',
+  sections: ['This week', 'Coming up', 'Reminders', 'Homework', 'Shout-outs', 'Contact', ...(n > 1 ? ['Extra one', 'Extra two'] : [])]
+    .map((heading, i) => ({ id: 's' + (i + 1), heading, on: true, body: WNB_PARA.repeat(n).slice(0, 1200) })),
+});
+
 
 // `store(state)` is what goes into localStorage before the page loads;
 // `after(page, s)` sets what the tool does not save; `piece` is one printed
@@ -855,6 +865,16 @@ const TOOLS = [
       { name: 'a first visit', day: null, pages: 1 },
       { name: 'an ordinary day, four items', day: DA_DAY, pages: 1 },
       { name: 'every field at its cap, eight items', day: DA_FULL, pages: 1 },
+      ],
+    },
+    {
+    // 108 (AI-146): portrait Letter, one letter home. The pane on screen is the sheet; a usual issue is one page,
+    // a long one steps its type down and still runs on to a second page, which the preview shows (never clipped).
+    n: '108', file: '108-weekly-newsletter.html', piece: '.nl-sec', paper: LETTER,
+    store: s => [['wnb:issues', JSON.stringify({ v: 1, current: '2026-09-14', issues: { '2026-09-14': WNB(s.words) }, template: null })]],
+    states: [
+      { name: 'a usual week (six sections)', words: 1, pages: 1 },
+      { name: 'eight full sections', words: 9, pages: 2 },
     ],
   },
 ].filter(t => !only || t.n === only);
@@ -926,7 +946,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105 and 107 (PrintKit.preview)');
+console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107 and 108 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

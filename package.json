@@ -274,6 +274,8 @@
     "test:sub-plan-agenda": "node Tools/sub-plan-builder/test/smoke-agenda-pull.mjs",
     "test:characterization-traits": "node Tools/characterization-organizer/test/chz-traits.test.mjs",
     "test:characterization": "node Tools/characterization-organizer/test/smoke-character.mjs",
+    "test:newsletter-core": "node Tools/weekly-newsletter-builder/test/core.test.mjs",
+    "test:newsletter": "node Tools/weekly-newsletter-builder/test/smoke-newsletter.mjs",
     "test:primary-secondary-bank": "node Tools/primary-secondary-sort/test/pss-bank.test.mjs",
     "test:primary-secondary": "node Tools/primary-secondary-sort/test/smoke-sort.mjs",
     "test:pythagorean-explorer": "node Tools/pythagorean-explorer/test/smoke-pythagorean.mjs",

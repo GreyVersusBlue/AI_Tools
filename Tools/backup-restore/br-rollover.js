@@ -1270,6 +1270,18 @@
     { key: 'np_prompts', tool: '007', kind: 'ask', reduce: function (v, ctx) {
       return filterList(v, ctx, 'prompts naming a student', 'other prompts', function (e) { return e; });
     } },
+    { key: 'wnb:issues', tool: '108', kind: 'ask', reduce: function (v, ctx) {
+      /* { v, current, issues: { monday: issue }, template }: a week naming a student goes whole.
+         108 opens the newest left when `current` is gone, and a new week when none is. */
+      if (!isObj(v) || !isObj(v.issues)) return UNREADABLE;
+      var r = result(shallow(v)), gone = [];
+      r.value.issues = {};
+      Object.keys(v.issues).forEach(function (k) { if (hit(v.issues[k], ctx)) gone.push(k); else r.value.issues[k] = v.issues[k]; });
+      if (!isObj(r.value.issues[v.current])) r.value.current = Object.keys(r.value.issues).sort().reverse()[0] || null;
+      if (hit(v.template, ctx)) { r.value.template = null; gone.push('the template'); }
+      took(r, 'weekly newsletters naming a student', gone.length, gone);
+      return keeps(r, 'other weekly newsletters', size(r.value.issues));
+    } },
     { key: 'gvb-number-talks:myBank', tool: '024', kind: 'ask', reduce: function (v, ctx) {
       if (!Array.isArray(v)) return UNREADABLE;
       var r = result([]), n = 0;

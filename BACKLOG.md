@@ -14715,7 +14715,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 ### 107 — Daily Agenda
 
 *`Tools/107-daily-agenda.html`, support in `Tools/daily-agenda-slide/`. Shipped 2026-12-04 (AI-145, improvement
-list G28, v672): see HISTORY.*
+list G28, v673): see HISTORY.*
 
 - **Needs Devon — send the agenda to Classroom Timer.** A button writing the day's items and minutes into 004's
   `ct_prefs.agenda.segments` would make the timer run the lesson. It is a write into another tool's key, which the

@@ -897,6 +897,28 @@
      "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
      "icon": "t082",
      "readme": "Add books, articles, websites, Wikipedia pages, videos, and more, then print a Works Cited, References, or Bibliography page in MLA, APA, or Chicago style, alphabetized automatically."
+    },
+    {
+     "d": null,
+     "href": "Tools/108-weekly-newsletter.html",
+     "tool": "weekly-newsletter",
+     "added": "2026-12-04",
+     "tags": "newsletter weekly parents letter family update home communication calendar coming up homework reminders shout-outs printable email",
+     "filterTags": "communication printable letters",
+     "per": "108",
+     "name": "Weekly Newsletter Builder",
+     "pitch": "Write a one-page letter home in sections (This week, Coming up, Reminders, Homework, Shout-outs, Contact), fill Coming up from your school calendar in one press, then print it or copy it as plain text for an email.",
+     "comment": "Friday's letter home, before Friday.",
+     "chips": [
+      "communication",
+      "printable",
+      "letters"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: Friday's letter home, before Friday.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t085",
+     "readme": "A weekly letter home in named sections (This week, Coming up, Reminders, Homework, Shout-outs, Contact), each with an on/off switch, an editable heading and Up/Down to reorder, up to eight. The page beside the form is the printed page: one sheet of Letter, the type stepped down when it runs long, and a warning (never a clip) when it still runs past one page. Fill Coming up from my calendar lists the named days, days off, half days and other marked days of the 7, 14 or 21 days from that week's Monday on the School Calendar Visualizer, one per line, to edit. Copy as text for an email, Preview pages, Print. The last 30 weeks are kept; Start next week keeps the title, class, From line, sections (and which are on) and the Contact section's words; the other sections start empty."
     }
    ]
   },
@@ -2463,6 +2485,7 @@
   "cell-explorer",
   "equation-balancer",
   "characterization-organizer",
-  "daily-agenda"
+  "daily-agenda",
+  "weekly-newsletter"
  ]
 }

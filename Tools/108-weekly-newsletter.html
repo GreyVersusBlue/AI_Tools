@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Weekly Newsletter Builder</title>
+<meta name="description" content="Write a one-page weekly letter home in named sections (This week, Coming up, Reminders, Homework, Shout-outs, Contact), fill Coming up from your school calendar in one press, then print it or copy it as plain text for an email.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/108-weekly-newsletter.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/108-weekly-newsletter.html">
+<meta property="og:title" content="Weekly Newsletter Builder — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Write a one-page weekly letter home in named sections (This week, Coming up, Reminders, Homework, Shout-outs, Contact), fill Coming up from your school calendar in one press, then print it or copy it as plain text for an email.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Weekly Newsletter Builder — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Write a one-page weekly letter home in named sections (This week, Coming up, Reminders, Homework, Shout-outs, Contact), fill Coming up from your school calendar in one press, then print it or copy it as plain text for an email.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M8 6h16v20H8z' fill='none' stroke='%231f3550' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M11 11h10M11 15h10M11 19h6' stroke='%231f3550' stroke-width='2'/%3E%3C/svg%3E">
+<!-- 108 Weekly Newsletter Builder (G29, AI-146, 2026-12-04).
+
+     A letter home for the week in named sections: This week, Coming up,
+     Reminders, Homework, Shout-outs and Contact, each with an on/off switch,
+     a heading the teacher can change, its words, and Up/Down to reorder (up
+     to eight; added ones can be removed). The right-hand pane is the printed
+     page itself: the same builder fills it and #printArea, at the same width
+     and the same type size, so the preview is the print.
+
+     "Fill Coming up from my calendar" reads 032's school calendar through
+     _shared/school-day.js (read only; this page never writes 032's key) and
+     writes one line per marked day of the next 7, 14 or 21 days from the
+     issue's Monday into Coming up, where it can be edited.
+
+     ONE PAGE. The letter is measured on screen at its printed width; when it
+     runs long its type is stepped down (at most to 82%), and if it still runs
+     past one page the page says so and shows where page two starts. Nothing is
+     ever clipped.
+
+     Storage is one key, wnb:issues: the last thirty weeks' issues and the
+     template "Start next week" begins from. The pure half is
+     Tools/weekly-newsletter-builder/wnb-core.js, whose header has the shape.
+     Every string a teacher typed reaches the page through textContent or a
+     form value; there is no markup sink in this file.
+
+     Printing is the kit's: portrait Letter, half-inch margins, #printArea a
+     direct child of <body> with print-area.css alone on the paper, `pk-paper`
+     for a white sheet in either theme, and the kit's print preview for the
+     Preview pages button. No print block of its own. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/school-day.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="weekly-newsletter-builder/wnb-core.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 80px; line-height: 1.45;
+  }
+  .wrap { max-width: 1500px; margin: 0 auto; }
+  .app-header .sub { color: var(--muted); font-size: .9rem; margin: 0; max-width: 52em; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+  label { font-weight: 600; font-size: .85rem; }
+  .hint { color: var(--muted); font-size: .82rem; margin: .2rem 0 .5rem; }
+  input[type="text"], input[type="date"], select, textarea {
+    font-family: inherit; font-size: .95rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .4rem .55rem;
+  }
+  textarea { width: 100%; min-height: 5.5rem; resize: vertical; line-height: 1.4; }
+  .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+  .fields label { display: block; margin-bottom: .25rem; }
+  .fields input { width: 100%; }
+  @media (max-width: 600px) { .fields { grid-template-columns: minmax(0, 1fr); } }
+
+  button {
+    font-family: inherit; font-size: .92rem; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+    border-radius: 7px; padding: .5rem .95rem;
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  button.danger { background: var(--card); color: var(--err); border-color: var(--err); }
+  button.danger:hover { background: var(--err); color: var(--status-ink); }
+  button.small { padding: .2rem .55rem; font-size: .8rem; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .msg { font-size: .85rem; color: var(--muted); margin: .45rem 0 0; min-height: 1.2em; }
+
+  .sec { border: 1px solid var(--line); border-radius: 8px; padding: .6rem .7rem; margin-bottom: .6rem; background: var(--card); }
+  .sec.off { opacity: .7; }
+  .sec-top { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-bottom: .4rem; }
+  .sec-top .sec-heading { flex: 1 1 12rem; min-width: 8rem; font-weight: 600; }
+  .sec-top .on { display: flex; align-items: center; gap: .3rem; font-size: .85rem; }
+  .sec-count { font-size: .78rem; color: var(--muted); text-align: right; margin-top: .15rem; }
+
+  /* ---- the page: the same letter as #printArea, at its printed size ----
+     .nl-paper is a sheet of Letter (8.5in) with the kit's half-inch margins
+     as padding, so .nl-letter inside it is exactly as wide as on paper. The
+     sheet is white with black type in either theme: it is paper. The pane
+     scales the whole sheet down to fit; layout sizes are unscaled. */
+  .pane { position: sticky; top: 12px; }
+  .fit { overflow: hidden; border-radius: 4px; box-shadow: 0 1px 6px rgba(0, 0, 0, .25); }
+  .nl-paper {
+    width: 8.5in; min-height: 11in; padding: 0.5in; position: relative;
+    background: #fff; color: #111; transform-origin: 0 0;
+  }
+  .nl-break {
+    position: absolute; left: 0; right: 0; top: 10.5in; border-top: 2px dashed #a33;
+    font: 600 11pt/1.2 "Segoe UI", system-ui, sans-serif; color: #a33; padding: 2px .5in;
+  }
+  .over { color: var(--err); font-weight: 600; }
+
+  .nl-letter { --nl-scale: 1; font-family: Georgia, "Times New Roman", serif; font-size: calc(11.5pt * var(--nl-scale)); line-height: 1.38; color: #111; }
+  .nl-head { border-bottom: 3px double #333; padding-bottom: .45em; margin-bottom: .7em; text-align: center; }
+  .nl-letter h2.nl-title { font-size: 2.1em; line-height: 1.1; margin: 0; font-weight: 700; color: inherit; font-family: inherit; letter-spacing: normal; text-transform: none; }
+  .nl-sub { margin: .25em 0 0; font-size: 1.05em; }
+  .nl-week { margin: .15em 0 0; font-size: .95em; font-style: italic; }
+  .nl-sec { margin: 0 0 .75em; break-inside: avoid; }
+  .nl-letter .nl-sec h3 { color: inherit; font-family: inherit; font-size: 1.15em; margin: 0 0 .2em; border-bottom: 1px solid #999; padding-bottom: .1em; }
+  .nl-sec p { margin: 0 0 .4em; white-space: pre-line; overflow-wrap: anywhere; }
+  .nl-sec ul { margin: 0 0 .4em; padding-left: 1.3em; }
+  .nl-sec li { overflow-wrap: anywhere; }
+  .nl-empty { color: #555; font-style: italic; margin: 1em 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Weekly Newsletter Builder</h1>
+      <p class="sub">A one-page letter home for the week, in sections. Fill &ldquo;Coming up&rdquo; from your school calendar, then print it or copy it into an email.</p>
+    </div>
+    <div class="btnrow">
+      <button type="button" class="secondary" id="copyBtn">Copy as text</button>
+      <button type="button" class="secondary" id="previewBtn">Preview pages</button>
+      <button type="button" id="printBtn">Print newsletter</button>
+    </div>
+  </div>
+  <p class="msg" id="topMsg" role="status" aria-live="polite"></p>
+
+  <div class="layout">
+    <div>
+      <div class="card">
+        <h2>This issue</h2>
+        <div class="btnrow">
+          <label for="weekSelect">Saved weeks</label>
+          <select id="weekSelect"></select>
+          <button type="button" class="secondary" id="nextWeekBtn">Start next week</button>
+          <button type="button" class="danger" id="deleteBtn">Delete this week</button>
+        </div>
+        <p class="hint">&ldquo;Start next week&rdquo; keeps your title, class, From line, sections (and which are on) and the Contact section&rsquo;s words; the other sections start empty. The last 30 weeks are kept on this device.</p>
+        <div class="btnrow" style="margin-bottom:.6rem;">
+          <label for="weekInput">Week of (any day that week)</label>
+          <input type="date" id="weekInput">
+        </div>
+        <div class="fields">
+          <div><label for="titleInput">Title</label><input type="text" id="titleInput" maxlength="120"></div>
+          <div><label for="classInput">Class (optional)</label><input type="text" id="classInput" maxlength="120" placeholder="e.g. 7th Grade Science"></div>
+          <div><label for="teacherInput">From (optional)</label><input type="text" id="teacherInput" maxlength="120" placeholder="e.g. Ms. Rivera"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Coming up from my calendar</h2>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="fillBtn">Fill Coming up from my calendar</button>
+          <label for="spanSelect">for</label>
+          <select id="spanSelect">
+            <option value="7">7 days</option>
+            <option value="14" selected>14 days</option>
+            <option value="21">21 days</option>
+          </select>
+        </div>
+        <p class="msg" id="calMsg" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="card">
+        <h2>Sections</h2>
+        <p class="hint">Only sections that are on and have words are printed. A line that starts with &ldquo;- &rdquo; is a bullet.</p>
+        <div id="sections"></div>
+        <button type="button" class="secondary small" id="addBtn">+ Add a section</button>
+      </div>
+    </div>
+
+    <section class="card pane" aria-labelledby="paneTitle">
+      <h2 id="paneTitle">The printed page</h2>
+      <p class="msg" id="fitMsg" role="status" aria-live="polite"></p>
+      <div class="fit" id="fit"><div class="nl-paper" id="paper"></div></div>
+    </section>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+  var C = window.WnbCore;
+  var KEY = 'wnb:issues';   // WnbCore.KEY, written out so check:registry can read it
+  var SCALES = [1, 0.94, 0.88, 0.82];
+  var PAGE_IN = 10;   // 11in Letter less two half-inch margins
+
+  var els = {};
+  ['copyBtn', 'previewBtn', 'printBtn', 'topMsg', 'weekSelect', 'nextWeekBtn', 'deleteBtn', 'weekInput',
+   'titleInput', 'classInput', 'teacherInput', 'fillBtn', 'spanSelect', 'calMsg', 'sections', 'addBtn',
+   'fitMsg', 'fit', 'paper', 'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  /* ---------- state ----------
+     `doc` is the saved document (null until the first edit), `issue` the one
+     on screen. An untouched page writes nothing. */
+  var doc = null;
+  var issue = null;
+  var scale = 1;
+
+  function todayIso() { return SchoolDay.localISO(new Date()); }
+  function say(el, text) { el.textContent = text || ''; }
+  /** 'week of September 14, 2026', for a sentence. */
+  function weekOf(w) { return C.weekLine(w).replace(/^Week/, 'week'); }
+
+  function load() {
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) { /* blocked */ }
+    try { doc = C.cleanDoc(JSON.parse(raw || 'null')); } catch (e) { doc = null; }
+    issue = doc && doc.current ? doc.issues[doc.current] : C.blankIssue(C.mondayOf(todayIso()), doc && doc.template);
+  }
+  function save() {
+    doc = C.putIssue(doc, issue);
+    issue = doc.issues[doc.current];
+    try { localStorage.setItem(KEY, JSON.stringify(doc)); }
+    catch (e) { say(els.topMsg, 'This could not be saved on this device (storage is full or blocked). Copy or print it before you leave.'); }
+  }
+
+  /* ---------- the letter: one builder for the pane and the paper ---------- */
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function buildLetter(model, s) {
+    var root = el('div', 'nl-letter');
+    root.style.setProperty('--nl-scale', String(s));
+    var head = el('header', 'nl-head');
+    head.appendChild(el('h2', 'nl-title', model.title));
+    if (model.sub) head.appendChild(el('p', 'nl-sub', model.sub));
+    if (model.week) head.appendChild(el('p', 'nl-week', model.week));
+    root.appendChild(head);
+    model.sections.forEach(function (sec) {
+      var box = el('section', 'nl-sec');
+      if (sec.heading) box.appendChild(el('h3', '', sec.heading));
+      sec.blocks.forEach(function (b) {
+        if (b.kind === 'ul') {
+          var ul = el('ul');
+          b.items.forEach(function (t) { ul.appendChild(el('li', '', t)); });
+          box.appendChild(ul);
+        } else {
+          box.appendChild(el('p', '', b.lines.join('\n')));
+        }
+      });
+      root.appendChild(box);
+    });
+    if (!model.sections.length) root.appendChild(el('p', 'nl-empty', 'Write in a section on the left and it appears here.'));
+    return root;
+  }
+
+  /** Draws the pane, steps the type down until the letter fits one page (or
+      runs out of steps), then copies the same letter into #printArea. */
+  function render() {
+    var model = C.toPrintModel(issue);
+    var pageH = PAGE_IN * 96;
+    var letter = null;
+    els.paper.textContent = '';
+    for (var i = 0; i < SCALES.length; i++) {
+      scale = SCALES[i];
+      if (letter) els.paper.removeChild(letter);
+      letter = buildLetter(model, scale);
+      els.paper.appendChild(letter);
+      if (letter.offsetHeight <= pageH) break;
+    }
+    var over = letter.offsetHeight > pageH;
+    if (over) {
+      var mark = el('div', 'nl-break', 'Page 2 starts here');
+      mark.setAttribute('aria-hidden', 'true');
+      els.paper.appendChild(mark);
+      say(els.fitMsg, 'This runs past one page: it will print on ' + (Math.ceil(letter.offsetHeight / pageH)) +
+        ' pages. Shorten a section or turn one off.');
+      els.fitMsg.classList.add('over');
+    } else {
+      say(els.fitMsg, scale < 1 ? 'Fits on one page, with the type at ' + Math.round(scale * 100) + '%.' : 'Fits on one page.');
+      els.fitMsg.classList.remove('over');
+    }
+    els.paper.setAttribute('data-over', over ? '1' : '0');
+    els.paper.setAttribute('data-scale', String(scale));
+    els.printArea.textContent = '';
+    els.printArea.appendChild(buildLetter(model, scale));
+    fitPane();
+  }
+  function fitPane() {
+    var paperW = els.paper.offsetWidth;
+    var box = els.fit.parentNode, cs = getComputedStyle(box);
+    var room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
+    var s = Math.min(1, room / paperW);
+    els.paper.style.transform = 'scale(' + s + ')';
+    els.fit.style.height = Math.ceil(els.paper.offsetHeight * s) + 'px';
+    els.fit.style.width = Math.floor(paperW * s) + 'px';
+  }
+  window.addEventListener('resize', fitPane);
+
+  /* ---------- the form ---------- */
+  function weekOptions() {
+    var sel = els.weekSelect;
+    sel.textContent = '';
+    var weeks = doc ? Object.keys(doc.issues).sort().reverse() : [];
+    if (weeks.indexOf(issue.week) === -1) weeks.unshift(issue.week);
+    weeks.forEach(function (w) {
+      var o = el('option', '', C.weekLine(w) + (doc && doc.issues[w] ? '' : ' (not saved yet)'));
+      o.value = w;
+      o.selected = w === issue.week;
+      sel.appendChild(o);
+    });
+    els.deleteBtn.disabled = !(doc && doc.issues[issue.week]);
+  }
+  function showHeader() {
+    els.titleInput.value = issue.title;
+    els.classInput.value = issue.className;
+    els.teacherInput.value = issue.teacher;
+    els.weekInput.value = issue.week;
+  }
+
+  function isDefault(id) { return C.DEFAULT_SECTIONS.some(function (d) { return d.id === id; }); }
+
+  function renderSections() {
+    var wrap = els.sections;
+    wrap.textContent = '';
+    issue.sections.forEach(function (s, i) {
+      var box = el('div', 'sec' + (s.on ? '' : ' off'));
+      box.setAttribute('role', 'group');
+      box.setAttribute('aria-label', 'Section: ' + (s.heading || 'no heading'));
+      box.dataset.id = s.id;
+      var top = el('div', 'sec-top');
+      var head = el('input', 'sec-heading');
+      head.type = 'text'; head.value = s.heading; head.maxLength = 60;
+      head.setAttribute('aria-label', 'Heading');
+      head.dataset.f = 'heading';
+      top.appendChild(head);
+      var on = el('label', 'on');
+      var cb = el('input'); cb.type = 'checkbox'; cb.checked = s.on; cb.dataset.f = 'on';
+      on.appendChild(cb); on.appendChild(document.createTextNode('Print'));
+      top.appendChild(on);
+      var up = el('button', 'secondary small', 'Up'); up.type = 'button'; up.dataset.act = 'up'; up.disabled = i === 0;
+      var down = el('button', 'secondary small', 'Down'); down.type = 'button'; down.dataset.act = 'down'; down.disabled = i === issue.sections.length - 1;
+      up.setAttribute('aria-label', 'Move ' + (s.heading || 'this section') + ' up');
+      down.setAttribute('aria-label', 'Move ' + (s.heading || 'this section') + ' down');
+      top.appendChild(up); top.appendChild(down);
+      if (!isDefault(s.id)) {
+        var del = el('button', 'danger small', 'Remove'); del.type = 'button'; del.dataset.act = 'remove';
+        del.setAttribute('aria-label', 'Remove ' + (s.heading || 'this section'));
+        top.appendChild(del);
+      }
+      box.appendChild(top);
+      var ta = el('textarea');
+      ta.value = s.body; ta.maxLength = C.MAX_BODY; ta.dataset.f = 'body'; ta.id = 'body-' + s.id;
+      ta.setAttribute('aria-label', (s.heading || 'Section') + ' text');
+      box.appendChild(ta);
+      var count = el('div', 'sec-count', s.body.length + ' / ' + C.MAX_BODY);
+      count.setAttribute('aria-hidden', 'true');
+      box.appendChild(count);
+      wrap.appendChild(box);
+    });
+    els.addBtn.disabled = issue.sections.length >= C.MAX_SECTIONS;
+  }
+  function sectionOf(node) {
+    var box = node.closest('.sec');
+    if (!box) return null;
+    for (var i = 0; i < issue.sections.length; i++) if (issue.sections[i].id === box.dataset.id) return { s: issue.sections[i], i: i, box: box };
+    return null;
+  }
+
+  els.sections.addEventListener('input', function (e) {
+    var f = e.target.dataset.f;
+    var hit = sectionOf(e.target);
+    if (!hit || !f || f === 'on') return;
+    hit.s[f] = e.target.value;
+    if (f === 'body') hit.box.querySelector('.sec-count').textContent = hit.s.body.length + ' / ' + C.MAX_BODY;
+    if (f === 'heading') hit.box.setAttribute('aria-label', 'Section: ' + (hit.s.heading || 'no heading'));
+    changed();
+  });
+  els.sections.addEventListener('change', function (e) {
+    if (e.target.dataset.f !== 'on') return;
+    var hit = sectionOf(e.target);
+    if (!hit) return;
+    hit.s.on = e.target.checked;
+    hit.box.classList.toggle('off', !hit.s.on);
+    changed();
+  });
+  els.sections.addEventListener('click', function (e) {
+    var act = e.target.dataset && e.target.dataset.act;
+    var hit = act && sectionOf(e.target);
+    if (!hit) return;
+    var list = issue.sections;
+    if (act === 'up' && hit.i > 0) list.splice(hit.i - 1, 0, list.splice(hit.i, 1)[0]);
+    else if (act === 'down' && hit.i < list.length - 1) list.splice(hit.i + 1, 0, list.splice(hit.i, 1)[0]);
+    else if (act === 'remove') {
+      if (hit.s.body.trim() && !window.confirm('Remove the section “' + (hit.s.heading || 'no heading') + '” and its words?')) return;
+      list.splice(hit.i, 1);
+    } else return;
+    changed();
+    renderSections();
+    var again = els.sections.querySelector('.sec[data-id="' + hit.s.id + '"] [data-act="' + act + '"]');
+    if (again && !again.disabled) again.focus();
+    else els.addBtn.focus();
+  });
+  els.addBtn.addEventListener('click', function () {
+    if (issue.sections.length >= C.MAX_SECTIONS) return;
+    issue.sections.push({ id: '', heading: 'New section', body: '', on: true });
+    issue = C.clean(issue);
+    changed();
+    renderSections();
+    var last = els.sections.lastElementChild;
+    if (last) last.querySelector('.sec-heading').focus();
+  });
+
+  function changed() {
+    save();
+    weekOptions();
+    render();
+  }
+
+  els.titleInput.addEventListener('input', function () { issue.title = els.titleInput.value; changed(); });
+  els.classInput.addEventListener('input', function () { issue.className = els.classInput.value; changed(); });
+  els.teacherInput.addEventListener('input', function () { issue.teacher = els.teacherInput.value; changed(); });
+
+  function open(week) {
+    issue = doc && doc.issues[week] ? doc.issues[week] : C.blankIssue(week, doc && doc.template);
+    if (doc && doc.issues[week]) { doc.current = week; save(); }
+    showAll();
+  }
+  function showAll() {
+    showHeader();
+    weekOptions();
+    renderSections();
+    render();
+  }
+  els.weekSelect.addEventListener('change', function () {
+    open(els.weekSelect.value);
+    say(els.topMsg, 'Opened the issue for the ' + weekOf(issue.week) + '.');
+  });
+  els.weekInput.addEventListener('change', function () {
+    var w = C.mondayOf(els.weekInput.value);
+    if (!w || w === issue.week) { els.weekInput.value = issue.week; return; }
+    if (doc && doc.issues[w]) {
+      say(els.topMsg, 'There is already an issue for the ' + weekOf(w) + '. Open it from Saved weeks.');
+      els.weekInput.value = issue.week;
+      return;
+    }
+    var old = issue.week;
+    var others = doc ? Object.keys(doc.issues).filter(function (k) { return k !== old; }).sort() : [];
+    if (others.length >= C.MAX_ISSUES && w < others[0]) {
+      say(els.topMsg, 'Only the newest ' + C.MAX_ISSUES + ' weeks are kept, and the ' + weekOf(w) + ' is older than all of them, so this issue was not moved.');
+      els.weekInput.value = issue.week;
+      return;
+    }
+    issue.week = w;
+    if (doc && doc.issues[old]) delete doc.issues[old];
+    save();
+    showAll();
+    say(els.topMsg, 'Moved this issue to the ' + weekOf(w) + '.');
+  });
+  els.nextWeekBtn.addEventListener('click', function () {
+    save();
+    doc.template = C.templateOf(issue);
+    var next = C.addDays(issue.week, 7);
+    if (doc.issues[next]) {
+      open(next);
+      say(els.topMsg, 'Opened the issue for the ' + weekOf(next) + ', which was already started.');
+      return;
+    }
+    issue = C.blankIssue(next, doc.template);
+    save();
+    showAll();
+    say(els.topMsg, 'Started the issue for the ' + weekOf(next) + ': the same title, class, From line, sections and Contact words; the other sections are empty.');
+  });
+  els.deleteBtn.addEventListener('click', function () {
+    if (!doc || !doc.issues[issue.week]) return;
+    var gone = issue.week;
+    if (!window.confirm('Delete the issue for the ' + weekOf(gone) + '? This cannot be undone.')) return;
+    delete doc.issues[gone];
+    var weeks = Object.keys(doc.issues).sort().reverse();
+    doc.current = weeks[0] || null;
+    try { localStorage.setItem(KEY, JSON.stringify(doc)); } catch (e) { /* blocked */ }
+    issue = doc.current ? doc.issues[doc.current] : C.blankIssue(C.mondayOf(todayIso()), doc.template);
+    showAll();
+    say(els.topMsg, 'Deleted the issue for the ' + weekOf(gone) + '.');
+  });
+
+  /* ---------- the calendar (032, read only) ---------- */
+  function calendar() { return window.SchoolDay ? SchoolDay.read(localStorage) : null; }
+  var NO_CAL = 'There is no school calendar on this device yet. Make one in the School Calendar Visualizer and this fills Coming up from its marked days.';
+  function calNote() {
+    say(els.calMsg, calendar() ? 'Lists the named days, days off, half days and other marked days of your School Calendar, from the Monday of this issue’s week.' : NO_CAL);
+  }
+  els.fillBtn.addEventListener('click', function () {
+    var cal = calendar();
+    if (!cal) { say(els.calMsg, NO_CAL); return; }
+    var days = Number(els.spanSelect.value) || 14;
+    var list = C.datesFrom(cal, issue.week, days, SchoolDay);
+    if (!list.length) {
+      say(els.calMsg, 'Nothing is marked on your School Calendar in the ' + days + ' days from ' + C.formatDate(issue.week) + '. Coming up was left as it was.');
+      return;
+    }
+    var sec = issue.sections.filter(function (s) { return s.id === 'coming'; })[0];
+    if (!sec) {
+      if (issue.sections.length >= C.MAX_SECTIONS) { say(els.calMsg, 'There is no Coming up section and no room for one (eight sections at most).'); return; }
+      sec = { id: 'coming', heading: 'Coming up', body: '', on: true };
+      issue.sections.splice(Math.min(1, issue.sections.length), 0, sec);
+    }
+    var lines = C.dateLines(list);
+    if (sec.body.trim() && sec.body.trim() !== lines && !window.confirm('Replace what Coming up says now with the ' + list.length + ' dates from your calendar?')) {
+      say(els.calMsg, 'Kept Coming up as it was.');
+      return;
+    }
+    sec.body = lines;
+    sec.on = true;
+    changed();
+    renderSections();
+    say(els.calMsg, 'Coming up now lists ' + list.length + ' date' + (list.length === 1 ? '' : 's') + ' from your calendar. Edit them as you like.');
+  });
+
+  /* ---------- copy, print, preview ---------- */
+  function copyText() {
+    var text = C.toText(issue);
+    function done() { say(els.topMsg, 'Copied the newsletter as plain text. Paste it into an email.'); }
+    function fallback() {
+      var ta = el('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      if (ok) done(); else say(els.topMsg, 'This browser would not copy. Select the text in the preview and copy it by hand.');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+  }
+  els.copyBtn.addEventListener('click', copyText);
+
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  function printSheet() {
+    render();
+    window.print();
+  }
+  els.printBtn.addEventListener('click', printSheet);
+  els.previewBtn.addEventListener('click', function () {
+    render();
+    PrintKit.preview({ trigger: els.previewBtn, onPrint: printSheet });
+  });
+
+  /* ---------- boot ---------- */
+  load();
+  calNote();
+  showAll();
+  window.addEventListener('storage', function (e) { if (e.key === SchoolDay.KEY) calNote(); });
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

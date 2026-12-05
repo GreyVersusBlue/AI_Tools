@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-145 G28 (selector line code): new tool 107, Daily Agenda (improvement list row 52, 2026-12-04, `CACHE_VERSION` v672, no decision numbers; built as v670, moved above AI-140's v670 and AI-144's v671 at the merge)
+## AI-145 G28 (selector line code): new tool 107, Daily Agenda (improvement list row 52, 2026-12-04, `CACHE_VERSION` v673, no decision numbers; built as v670, moved above AI-140's v670, AI-144's v671 and AI-146's v672 at the merges)
 
 **What shipped.** `Tools/107-daily-agenda.html` (category scheduling-subs, landing number 107): one page per day with a
 Do Now, an "I can" objective, an optional standard, up to eight agenda items each with optional minutes (1-240),
@@ -60,6 +60,22 @@ clock pinned to Friday 2026-12-04), `npm run test:sub-plan-agenda` (port 8871), 
 `smoke-preview-adopters.mjs`, plus the changed `test:packet-providers`, `smoke-packet-builder.mjs`, class-screen
 `core.test.mjs` and `smoke-frame.mjs`. Not verified: nothing printed on paper; no real projector; the frame on a
 teacher's installed app offline was not opened by hand (the frame suite checks it is precached).
+## AI-146 G29 (selector line code): new tool 108, Weekly Newsletter Builder (improvement list row 53, 2026-12-04, `CACHE_VERSION` v672, no decision numbers; built as v671, moved above AI-144's v671 at the merge)
+
+**What shipped.** `Tools/108-weekly-newsletter.html` with its pure half `Tools/weekly-newsletter-builder/wnb-core.js`. A letter home in named sections (This week, Coming up, Reminders, Homework, Shout-outs, Contact), each with a Print switch, an editable heading, its words (1,200 characters) and Up/Down; up to eight, and added ones can be removed. The right-hand pane is the printed page: one builder fills it and `#printArea` at the printed width (Letter, half-inch margins) and the same type size, so the preview is the print (the smoke suite holds the two elements equal). When the letter runs long its type steps down (94%, 88%, 82%); if it still runs past one page the page says so, marks where page two starts, and prints on two: nothing is clipped. "Fill Coming up from my calendar" (7, 14 or 21 days from the issue's Monday) reads 032's calendar through `SchoolDay` (read only) and writes one line per named day, closed day, half day or other tagged school day, in `describe()`'s words, with the A/B letter when the cycle is on; a weekend or summer day only when named. With no calendar it says so and changes nothing. Copy as text (headings in capitals, bullets as "- "), Preview pages (the kit's), Print. Saved weeks (the newest 30), "Start next week" (keeps the title, class, From line, sections and their switches, and the Contact words; the template is saved), a "Week of" date to move an issue, and Delete.
+
+**Decisions taken here.** The key is `wnb:issues`, not the spec's `wnb_v1` (Common #6: no version in a key name; the version is a field). The spec's separate `dates` field was dropped: Fill writes into the Coming up section, which is what the teacher edits and what prints, so one place holds the dates. Only Contact's words carry into next week (the same every week); every other body is cleared. The key is marked `rollover: 'ask'` with a new kind E rule in `br-rollover.js`: a week whose text names this year's students goes whole, the template too if it names one, and `current` moves to the newest left (fixture in `_rollover-fixtures.mjs`, marker '108' in `smoke-rollover-tools.mjs`). Icon: 085's (`t085`), reused, no new art. No share link, no FRAME_TOOLS row (print-first), no SampleData bar.
+
+**Tests.** `test:newsletter-core` (pure, 56 checks, a fixture calendar through the real `school-day.js`: a Picture Day and a closed Monday give those two lines in order) and `test:newsletter` (browser, port 8875, 59 checks, also passed under DejaVu only): no calendar does nothing, 032's key is byte for byte unchanged after a fill, the pane equals `#printArea`, a reload, switches and reorder, Start next week, the copied text, a usual issue is one Letter page in Chromium's PDF, a long one warns and prints on more than one with no box hiding overflow, axe clean light and dark. A `smoke-preview-adopters.mjs` entry (one page and two pages).
+
+**Second-model check.** A second model read the wording and the date logic (14 items). The dates were right. Fixed: "Start next week" was described as clearing the class and From line, which it keeps; "the week of … issue" messages reworded; the span label and readme said "the next N days" when the span starts at the issue's Monday; section names were capitalized one way in the pitch and another in the readme; and moving an issue to a week older than the thirty kept would have dropped it silently (now refused with a message).
+
+**Found in the screenshots, not by the first suite.** The pane's letter title was drawn at 1rem: `base.css`'s `.card h2` reached it, because the pane is a card, while `#printArea` is not; and the pane scaled the sheet to the card's width without its padding, so the sheet ran past the card's edge. Both fixed, and the suite now compares the pane's and the sheet's computed type sizes and margins and checks that the scaled sheet sits inside its card: comparing the two elements' markup alone could not see either.
+
+**Not verified.** Nothing was printed on paper; the copied text was not pasted into a real mail client (the clipboard is stubbed); fonts other than this machine's and DejaVu.
+
+---
+
 ## AI-144 G22 (selector line code): 042 award log for the year and "Fill from a threshold" (improvement list row 51, 2026-12-04, `CACHE_VERSION` v671, no decision numbers; built as v669, moved above AI-142's v669 and AI-140's v670 at the merge)
 
 **What shipped.** Both increments of the spec. `Tools/certificate-award-maker/cam-awards.js` (`CamAwards`, pure, a classic script with a
