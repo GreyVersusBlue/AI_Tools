@@ -154,7 +154,7 @@
              not listed here. ToolRegistry.mediaNamespaces(). */
           namespaces: [
             { ns: 'seating', student: true },
-            { ns: 'bmg-geo' }, { ns: 'cam' }, { ns: 'class-screen' }, { ns: 'dbq' }, { ns: 'escape-room' }, { ns: 'fsb' }, { ns: 'htcm' },
+            { ns: 'bmg-geo' }, { ns: 'cam' }, { ns: 'class-screen' }, { ns: 'ct-sounds' }, { ns: 'dbq' }, { ns: 'escape-room' }, { ns: 'fsb' }, { ns: 'htcm' },
             { ns: 'labels' }, { ns: 'ppg' }, { ns: 'psa' }, { ns: 'rgb' }, { ns: 'scavenger-hunt' }, { ns: 'stviz-trace' }, { ns: 'tlb' }, { ns: 'vocab' },
           ] },
       ],
@@ -640,8 +640,10 @@
         { k: 'gvb-exit-ticket:sets' },
         { k: 'gvb-exit-ticket:settings' },
         { k: 'gvb-exit-ticket:tally', student: true },
-        /* { groupSize, students: [{ id, name, status }] } — names with a
-           got/almost/reteach mark beside each. */
+        /* { groupSize, students: [{ id, name, status }], savedOn?, dismissedOn? }
+           — names with a got/almost/reteach mark beside each; `savedOn` is the
+           local date a mark was last made and `dismissedOn` the date the
+           Prompt & Display tab's reteach-count reminder was dismissed (G19). */
         { k: 'gvb-exit-ticket:triage', student: true },
       ],
       prefixes: [

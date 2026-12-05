@@ -9445,10 +9445,16 @@ work, and don't promote one without Devon saying so.
   single-timer view is the default and is pinned to the v276 page by a golden.
   Not done: the mirror, the ambient strip and the phone remote still show and
   drive the single timer only; there is no share link on this page; board timers
-  stop at zero (no overtime) and have no sounds of their own.
-- **Sound design that survives a school laptop.** Ship several vendored
-  alert sounds (not just three tones), allow a locally-chosen audio file, and
-  fall back to Web Audio synthesis when a file won't play.
+  have no sound of their own (they ring the Alert Sound card's). Since G14 (v670,
+  AI-140) a board timer counts up past zero as "+M:SS" on its state line when the
+  Display card's overtime is on (in memory only, not across a reload).
+- **Done (AI-140, G14, v670) — Sound design that survives a school laptop.** Eight
+  synthesized tones (gong, marimba, ding, harp and alarm added to chime, bell and
+  buzzer; oscillators only, no audio files shipped) and "My own sound file…": a
+  file of up to 1 MB and 20 s kept in `gvb-media` (namespace `ct-sounds`, id
+  `alert`), with only its name and size in `ct_prefs`; a stored file that cannot
+  be read or decoded plays the chime and says so. Not done: a sound per board
+  timer (the spec's optional step 5).
 - **Reconnecting mirror (a platform edit; waits on Path 8 P1's remote kit).** `webrtc-pair.js` pairing currently has to be
   redone if the connection drops. Persist the pairing and auto-reoffer, and
   let the paired device act as a *remote* (start/pause/next-segment from a
@@ -10779,10 +10785,10 @@ the bell.
   half of the row is the student-device feature below, out of scope.
   *(The new Paper Triage tab reads `np_rosters` for its own picker; the
   handout tab itself is untouched.)*
-- **Skipped — deferred, Round 4.** **Tag prompts by subject and by purpose** (recall, reflection, prediction,
-  self-assessment) so the bank is browsable rather than only shuffleable.
-- **Skipped — deferred, Round 4.** **Pin / favourite prompts** and a "don't show me this one again" control.
-- **Skipped — deferred, Round 4.** **Import a prompt list** from a paste (P13) instead of adding one at a time.
+- **Done (AI-142, v669) —** **Tag prompts by subject and by purpose**, **favourite prompts**, and **import a prompt list
+  from a paste**: purpose chips and a star on each My Prompt, Purpose and Favourites-only filters, a paste box with
+  `#purpose` suffixes, and yesterday's reteach count on the Prompt & Display tab (`HISTORY.md`, AI-142). Not built: a
+  "don't show me this one again" control.
 
 #### Major Features
 
@@ -12229,11 +12235,11 @@ work, and don't promote one without Devon saying so.
 
 #### Major Features
 
-- **Shipped (v669, G22, `HISTORY.md` AI-144).** **Award tracking across the year.** "Record these awards"
+- **Shipped (v671, G22, `HISTORY.md` AI-144).** **Award tracking across the year.** "Record these awards"
   files each certificate in `gvb-certificate-maker:awards` (student data, deleted at the rollover) and the
   "Awards this year" card counts them per student, with "Who has no award yet" against a saved roster and a
   CSV. Left: "perfect attendance, Q1–Q4" as a computed award (there is no attendance source to read).
-- **Shipped in part (v669, G22).** **Data-driven batch generation.** "Fill from a threshold" fills the batch
+- **Shipped in part (v671, G22).** **Data-driven batch generation.** "Fill from a threshold" fills the batch
   box from 008's points or 033's minutes over a date range. Left: a positive behavior *trend*, and
   "finished the novel study" (no tool records it yet).
 - **Partly done (v506).** **A real template system.** The five designs are data

@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-144 G22 (selector line code): 042 award log for the year and "Fill from a threshold" (improvement list row 51, 2026-12-04, `CACHE_VERSION` v669, no decision numbers)
+## AI-144 G22 (selector line code): 042 award log for the year and "Fill from a threshold" (improvement list row 51, 2026-12-04, `CACHE_VERSION` v671, no decision numbers; built as v669, moved above AI-142's v669 and AI-140's v670 at the merge)
 
 **What shipped.** Both increments of the spec. `Tools/certificate-award-maker/cam-awards.js` (`CamAwards`, pure, a classic script with a
 `module.exports` tail): `normalize`, `add`, `remove`, `byStudent`, `withoutAward`, and for the fill `atLeast`, `pointsTotals`,
@@ -37,6 +37,52 @@ two lines through the real `BPTerm`), `npm run test:cam-awards` (port 8856, 48 c
 dates, Remove, CSV, no-award-yet, both sources, the confirm, read-only, print, axe). `_csv-adopters.mjs` has a 042 row.
 
 **Not verified:** a teacher's real 008 or 033 data (fixtures only); a screen reader on the new cards; the CSV opened in a spreadsheet.
+
+---
+
+## AI-140 G14 (selector line code): 004's alert sounds, a teacher's own sound file, overtime on the timer board (improvement list rank 47, 2026-12-04, `CACHE_VERSION` v670, no decision numbers; built as v666, moved above AI-138, AI-139 and AI-142 at the merge)
+
+**What shipped.** Two increments, one commit each. (1) `Tools/classroom-timer/ct-sounds.js` synthesizes five more tones, gong, marimba, ding, harp and alarm, each oscillators only and over within 1.5 s; they are in `SOUND_NAMES`, in `ct-store.js`'s `SOUNDS` and in the Sound menu. A board timer that reaches zero with the Display card's "Count up past zero" on keeps counting up on its state line, "⏰ Time's up +1:42" (the end message first when one is set); it rings once, at zero; Reset or Start ends it; switching overtime off shows "⏰ Time's up" again and back on resumes from the same zero. The zero instant is `entry.overAt` in `ct-board-core.js` (`tick()` sets it from the end time, so a late tick counts right; `overMs`, `anyOver`, `doneText`), held in memory only. The board keeps ticking and holds the wake lock while a timer is in overtime, as the single timer's overtime does. (2) "My own sound file…": the teacher picks an audio file (at most 1 MB and 20 s, decoded to check), kept by `_shared/media-db.js` in `gvb-media` under the new namespace `ct-sounds`, id `alert` (registered in `_shared/tool-registry.js`, not student data). `ct_prefs` gets `sound.file = { name, size }` only once a file is kept, so a default save is byte for byte what it was. It plays through an `AudioBuffer` decoded once and reused; a stored file that is gone or cannot be decoded plays the chime and the card says why. A file over a limit, not audio, or undecodable is refused with a message and the sound does not change. "Forget this file" deletes it. 004 now loads `media-db.js` (already precached).
+
+**Decisions taken here.** The overtime count is on the state line, as the spec says, and the big digits stay at 00:00; the single timer puts "+M:SS" on its big digits, so the two views differ (the board's digits are what the older suite assertions hold, and a four-timer board reads "00:00" as done at a glance). Choosing "My own sound file…" with nothing kept shows the file row and saves nothing until a file is kept. A file refused at choosing time is not stored at all (the spec's "undecodable falls back to chime" is the play-time path, for a stored file that has gone bad).
+
+**The single-timer golden.** The spec said not to change `golden-single-view.json`, and adding options to the Alert Sound card changes its markup hash. The golden file is unchanged: `_single-view.mjs` now hashes a copy of the card with exactly the G14 additions taken out (the six new option values in `G14_ADDED` and the elements marked `data-g14`, each with the whitespace before it), so everything that was in the card is still compared byte for byte, and the `ct_prefs` and `ct_running_v1` strings are compared unchanged.
+
+**Tests.** New `smoke-sounds.mjs` (in `npm run test:timer`, port 8830): every tone builds oscillators on Test, connected to the speakers, the five new ones over within 1.5 s, no two alike; None and Mute build nothing; a kept WAV (made in the suite) is in IndexedDB with only name and size in `ct_prefs`, survives a reload, plays on Test and is decoded once; the four refusals; a corrupt and a missing stored file play the chime with a message; Forget; a board timer at zero plays the file. It listens in on Chromium's real `AudioContext` rather than replacing it. `smoke-board.mjs` gains overtime on and off (164 checks).
+
+**Second-model check.** A second model read the tones (note names against frequencies, the 1.5 s limit) and the card's messages. The tones were right. Five messages were fixed: a size just over 1 MB read "1.0 MB" (now rounded up); a refusal named "My own sound file…" rather than the kept file's name; a raw browser error could reach the teacher; "Forget this file" claimed success when removal failed, and reset a non-file choice to Chime; the first prompt did not say what plays until a file is kept.
+
+**Found, not fixed (not this row's):** with dark mode on, axe reports `color-contrast` on 004's active mode tab and `#startBtn` in the single-timer view, on `main` as it is (checked against the shared checkout); the site sweep scans light only. `smoke-sounds.mjs` prints the whole-page dark result as information and holds only the Alert Sound card to zero.
+
+**Not done.** The spec's optional step 5, a sound per board timer. **Not verified:** any sound heard through a speaker (the suites see only the node graph); an MP3 or M4A file (the suite uses WAV); Safari's `decodeAudioData`.
+
+---
+
+## AI-142 G19 (selector line code): 023 purpose tags, favourites, paste import, and yesterday's reteach count (improvement list row 49, 2026-12-04, `CACHE_VERSION` v669, no decision numbers; built as v667, moved above AI-138's v667 and AI-139's v668 at the merge)
+
+**What shipped.** In My Prompts each saved prompt has a star and four purpose chips (Recall, Reflection, Prediction,
+Self-assessment); a stored item gains `tags` and `fav: true` only once used, so an older bank loads and is stored byte for
+byte as it was. "Paste many prompts at once" (a `<details>` under the list) adds one prompt per line, skips blanks, skips a
+line whose lower-cased text is already listed or earlier in the paste, cuts a line to 400 characters, stops the bank at 200,
+takes any trailing `#recall`/`#reflection`/`#prediction`/`#self-assessment` as tags (a `#` word that is not a purpose stays
+in the text), and says "Added N prompts, skipped M already listed." A Purpose select and "Favourites only" beside "Also
+include My Prompts" narrow only the My Prompts items `pool()` draws (built-ins carry no purpose); they are in `settings` only
+when set. Saving the triage with any status marked stamps `savedOn` (today); the Prompt & Display tab then shows "Yesterday's
+reteach list: N students" (a count, never a name) with Open triage and Dismiss for today (`dismissedOn`), on any later day
+until a mark is made that day. The rules are pure in the new `Tools/exit-ticket-generator/etg-bank.js` (precached). The bank
+list is now built from elements, so 023's inline-sinks baseline went 17 → 16. Registry: no new key; the triage comment names
+the two dates. Share links are unchanged: a shared prompt arrives untagged. Suites: `npm run test:exit-ticket-bank-logic`
+(pure, nine mutants) and `npm run test:exit-ticket-bank-tags` (port 8845, page clock pinned).
+
+**Calls made.** A list older than yesterday (a Friday list seen on Monday) reads "Reteach list from Friday, Dec 4: N
+students" rather than claiming "yesterday". The optional "don't show this one again" flag (spec step 5) was not built: the
+star plus Favourites only covers narrowing, and a hide flag is one more control per row. A paste that adds nothing shows its
+note in the error style.
+
+**Found.** The spec's "Where things stand" held line for line, with one detail it did not say: `loadTriage()` rebuilt the
+record from known fields only, so `savedOn` had to be added there too or it would have been dropped on every load.
+
+**Not verified:** a real class; the reminder on a school day after a weekend with a real clock (the suites pin the clock).
 
 ---
 

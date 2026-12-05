@@ -37,6 +37,7 @@
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="exit-ticket-generator/etg-sequence.js"></script>
+<script src="exit-ticket-generator/etg-bank.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -177,6 +178,19 @@
   .bank-item-text { flex: 1; }
   .bank-remove-btn { background: transparent; color: var(--err); border: none; font-weight: 700; cursor: pointer; padding: 0 .3rem; font-size: 1.1rem; line-height: 1; }
   .bank-remove-btn:hover { opacity: .75; }
+  [hidden] { display: none !important; }
+  .bank-list li.bank-item { flex-wrap: wrap; }
+  button.bank-star-btn, button.bank-star-btn:hover { background: transparent; border: none; color: var(--muted); cursor: pointer; padding: 0 .25rem; font-size: 1.15rem; line-height: 1; }
+  button.bank-star-btn[aria-pressed="true"] { color: var(--accent); }
+  .bank-tags { display: flex; flex-wrap: wrap; gap: .3rem; }
+  button.bank-tag-btn, button.bank-tag-btn:hover { background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 999px; padding: .1rem .55rem; font-size: .74rem; font-weight: 600; cursor: pointer; }
+  button.bank-tag-btn:hover { border-color: var(--accent); }
+  button.bank-tag-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .paste-box { margin-top: .8rem; }
+  .paste-box summary { cursor: pointer; font-weight: 600; font-size: .88rem; margin-bottom: .5rem; }
+  .paste-box textarea { width: 100%; }
+  .reteach-reminder { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: 1rem; padding: .6rem .9rem; border-radius: 8px; background: var(--info-bg); border: 1px solid var(--info-line); border-left: 4px solid var(--accent); font-weight: 600; }
+  .reteach-reminder span { flex: 1; min-width: 14rem; }
   .bank-empty { color: var(--muted); font-size: .85rem; margin: 0; }
 
   /* ── Quick Tally tab ─────────────────────────────────────────────── */
@@ -413,6 +427,11 @@
   </div>
 
   <section class="tab-panel active" id="panel-bank">
+    <div class="reteach-reminder" id="reteachReminder" role="status" hidden>
+      <span id="reteachReminderText"></span>
+      <button type="button" class="secondary" id="reteachOpenBtn">Open triage</button>
+      <button type="button" class="secondary" id="reteachDismissBtn">Dismiss for today</button>
+    </div>
     <div class="controls">
       <div>
         <label for="categorySelect" style="margin-bottom:.2rem;">Category</label>
@@ -428,6 +447,11 @@
         </select>
       </div>
       <label class="check-inline" for="includeMineCheck"><input type="checkbox" id="includeMineCheck"> Also include My Prompts</label>
+      <div>
+        <label for="purposeSelect" style="margin-bottom:.2rem;">Purpose (My Prompts)</label>
+        <select id="purposeSelect" class="purpose-select"><option value="">All</option></select>
+      </div>
+      <label class="check-inline" for="favOnlyCheck"><input type="checkbox" id="favOnlyCheck"> Favourites only</label>
       <button type="button" id="shuffleBtn">&#128256; Shuffle / Next Prompt</button>
       <button type="button" class="secondary" id="fullscreenBtn" title="Toggle fullscreen (F)">&#9974; Fullscreen</button>
     </div>
@@ -465,7 +489,15 @@
         <button type="button" class="secondary" id="addBankBtn">Add</button>
       </div>
       <div id="bankList"></div>
-      <p class="hint">Saved prompts stay on this device across visits. Check &ldquo;Also include My Prompts&rdquo; above, or pick &ldquo;My Prompts (only)&rdquo; from the category list, to draw from them.</p>
+      <p class="hint">Saved prompts stay on this device across visits. Check &ldquo;Also include My Prompts&rdquo; above, or pick &ldquo;My Prompts (only)&rdquo; from the category list, to draw from them. Star a prompt or give it a purpose, then use &ldquo;Purpose&rdquo; and &ldquo;Favourites only&rdquo; above to draw from just those.</p>
+      <details class="paste-box" id="pasteBox">
+        <summary>Paste many prompts at once</summary>
+        <label for="pastePromptsInput">Paste prompts, one per line</label>
+        <textarea id="pastePromptsInput" rows="6" placeholder="What surprised you today?&#10;Predict what happens next in the story. #prediction&#10;Name one fact you remember from yesterday. #recall"></textarea>
+        <p class="hint">End a line with #recall, #reflection, #prediction or #self-assessment to tag it. A prompt already in My Prompts is skipped.</p>
+        <button type="button" class="secondary" id="pasteAddBtn">Add these</button>
+        <p id="pasteNote" class="share-note" aria-live="polite" hidden></p>
+      </details>
     </div>
 
     <div class="card">
@@ -736,7 +768,9 @@
    'batchModeCheck', 'batchRosterRow', 'batchRosterSelect', 'batchNamesInput',
    'modeTabs', 'seqNavRow', 'seqSetSelect', 'seqPrevBtn', 'seqDayLabel', 'seqNextBtn', 'seqJumpBtn',
    'setSelect', 'deleteSetBtn', 'setEditor', 'setNameInput', 'setStartDate', 'addRandomToSetBtn',
-   'setItemText', 'setItemCategory', 'addManualToSetBtn', 'setItemsList', 'setEmptyMsg'
+   'setItemText', 'setItemCategory', 'addManualToSetBtn', 'setItemsList', 'setEmptyMsg',
+   'purposeSelect', 'favOnlyCheck', 'pastePromptsInput', 'pasteAddBtn', 'pasteNote',
+   'reteachReminder', 'reteachReminderText', 'reteachOpenBtn', 'reteachDismissBtn'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
   var THINK_TIME_OPTIONS = [0, 30, 60, 120];
@@ -863,7 +897,7 @@
   var settings = { category: 'all', perPage: 2, showName: true, showDate: true, includeMine: false, thinkTime: 0, slipMode: 'same', qrEnabled: false, qrUrl: '', batchMode: false, answerStyle: 'lines', answerSpace: 'auto', mode: 'shuffle' };
   var currentPrompt = { cat: '', text: '' };
   var history = []; // [{ cat, text }], most recent first
-  var customBank = []; // [{ id, text }], the teacher's saved persistent prompts
+  var customBank = []; // [{ id, text, tags?, fav? }], the teacher's saved persistent prompts; `tags` (purpose tags) and `fav` only once used (G19)
   var thinkTimerInterval = null;
   var thinkTimeRemaining = 0;
   var differentSlipPrompts = []; // texts, one per slip, when settings.slipMode === 'different'
@@ -918,6 +952,11 @@
     if (Object.prototype.hasOwnProperty.call(ANSWER_SPACE, saved.answerSpace)) settings.answerSpace = saved.answerSpace;
     // Added with Prompt Sets — absent from every settings blob saved before it.
     if (saved.mode === 'shuffle' || saved.mode === 'sequence') settings.mode = saved.mode;
+    // G19: the My Prompts filters. Absent unless changed from the default
+    // (All purposes, every prompt), so a settings blob that never used them
+    // is saved exactly as before.
+    if (EtgBank.isPurpose(saved.purpose)) settings.purpose = saved.purpose;
+    if (saved.favOnly === true) settings.favOnly = true;
   }
 
   function loadCustomBank() {
@@ -999,10 +1038,21 @@
         return { id: s.id, name: s.name, status: ['got', 'almost', 'reteach'].indexOf(s.status) !== -1 ? s.status : '' };
       }) : [];
       var groupSize = (typeof v.groupSize === 'number' && v.groupSize > 0 && v.groupSize <= 50) ? v.groupSize : 4;
-      return { groupSize: groupSize, students: students };
+      var out = { groupSize: groupSize, students: students };
+      // G19: the day a status was last marked, and the day the "Yesterday's
+      // reteach list" line was dismissed. Absent on a triage saved before.
+      if (EtgBank.isDateStr(v.savedOn)) out.savedOn = v.savedOn;
+      if (EtgBank.isDateStr(v.dismissedOn)) out.dismissedOn = v.dismissedOn;
+      return out;
     } catch (e) { return { groupSize: 4, students: [] }; }
   }
-  function saveTriage() {
+  /** Saves the triage. With at least one student marked, it is dated today
+   *  (`savedOn`), which is what lets tomorrow's Prompt & Display tab say
+   *  "Yesterday's reteach list". `{ stamp: false }` saves without dating
+   *  it (the reminder's own Dismiss). */
+  function saveTriage(opts) {
+    var stamp = !(opts && opts.stamp === false);
+    if (stamp && triage.students.some(function (s) { return !!s.status; })) triage.savedOn = todayStr();
     try { localStorage.setItem(TRIAGE_KEY, JSON.stringify(triage)); }
     catch (e) { /* private browsing / storage full — silently skip */ }
   }
@@ -1094,8 +1144,20 @@
     els.categorySelect.value = settings.category;
   }
 
+  function mineFilters() {
+    return { purpose: settings.purpose || '', favOnly: settings.favOnly === true };
+  }
+  function mineFiltered() {
+    var f = mineFilters();
+    return !!(f.purpose || f.favOnly);
+  }
+  /** My Prompts as draw items, narrowed by the Purpose and Favourites
+   *  filters. Built-in prompts carry no purpose, so the filters touch only
+   *  these. */
   function customBankAsPromptItems() {
-    return customBank.map(function (p) { return { cat: MINE_KEY, text: p.text }; });
+    var f = mineFilters();
+    return customBank.filter(function (p) { return EtgBank.passes(p, f); })
+      .map(function (p) { return { cat: MINE_KEY, text: p.text }; });
   }
 
   function pool() {
@@ -1155,7 +1217,9 @@
 
   function renderStage() {
     if (!currentPrompt.text) {
-      els.promptText.textContent = 'Press Shuffle to get a prompt.';
+      els.promptText.textContent = settings.category === MINE_KEY && customBank.length && mineFiltered() && !pool().length
+        ? 'None of My Prompts matches the ' + (settings.purpose && settings.favOnly ? 'Purpose and Favourites filters.' : settings.purpose ? 'Purpose filter.' : 'Favourites filter.')
+        : 'Press Shuffle to get a prompt.';
       els.promptText.classList.add('empty');
       els.metaRow.innerHTML = '';
       return;
@@ -1470,6 +1534,23 @@
     saveSettings();
     pickPrompt();
   });
+  // G19: Purpose and Favourites narrow My Prompts only; stored only when set.
+  EtgBank.PURPOSES.forEach(function (p) {
+    var o = document.createElement('option');
+    o.value = p; o.textContent = EtgBank.PURPOSE_LABELS[p];
+    els.purposeSelect.appendChild(o);
+  });
+  els.purposeSelect.addEventListener('change', function () {
+    var v = els.purposeSelect.value;
+    if (EtgBank.isPurpose(v)) settings.purpose = v; else delete settings.purpose;
+    saveSettings();
+    pickPrompt();
+  });
+  els.favOnlyCheck.addEventListener('change', function () {
+    if (els.favOnlyCheck.checked) settings.favOnly = true; else delete settings.favOnly;
+    saveSettings();
+    pickPrompt();
+  });
   els.shuffleBtn.addEventListener('click', pickPrompt);
   els.useCustomBtn.addEventListener('click', useCustomPrompt);
   els.thinkTimeSelect.addEventListener('change', function () {
@@ -1559,25 +1640,106 @@
     saveCustomBank();
     renderBankList();
   }
+  /* Built from elements: the text is the teacher's (or a share link's). */
   function renderBankList() {
+    els.bankList.textContent = '';
     if (!customBank.length) {
-      els.bankList.innerHTML = '<p class="bank-empty">No saved prompts yet &mdash; add one above.</p>';
+      var empty = document.createElement('p');
+      empty.className = 'bank-empty';
+      empty.textContent = 'No saved prompts yet \u2014 add one above.';
+      els.bankList.appendChild(empty);
       return;
     }
-    els.bankList.innerHTML = '<ul class="bank-list">' + customBank.map(function (p) {
-      return '<li><span class="bank-item-text">' + escapeHtml(p.text) + '</span>' +
-        '<button type="button" class="bank-remove-btn" data-id="' + escapeHtml(p.id) + '" title="Remove this prompt" aria-label="Remove this prompt">&times;</button></li>';
-    }).join('') + '</ul>';
+    var ul = document.createElement('ul');
+    ul.className = 'bank-list';
+    customBank.forEach(function (p) {
+      var li = document.createElement('li');
+      li.className = 'bank-item';
+      var fav = p.fav === true;
+      var star = document.createElement('button');
+      star.type = 'button';
+      star.className = 'bank-star-btn';
+      star.setAttribute('data-id', p.id);
+      star.setAttribute('aria-pressed', fav ? 'true' : 'false');
+      star.setAttribute('aria-label', 'Favourite');
+      star.title = fav ? 'Starred: remove from favourites' : 'Star as a favourite';
+      star.textContent = fav ? '\u2605' : '\u2606';
+      var text = document.createElement('span');
+      text.className = 'bank-item-text';
+      text.textContent = p.text;
+      var tags = document.createElement('span');
+      tags.className = 'bank-tags';
+      tags.setAttribute('role', 'group');
+      tags.setAttribute('aria-label', 'Purpose');
+      var on = EtgBank.tagsOf(p);
+      EtgBank.PURPOSES.forEach(function (t) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'bank-tag-btn';
+        b.setAttribute('data-id', p.id);
+        b.setAttribute('data-tag', t);
+        b.setAttribute('aria-pressed', on.indexOf(t) !== -1 ? 'true' : 'false');
+        b.textContent = EtgBank.PURPOSE_LABELS[t];
+        tags.appendChild(b);
+      });
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'bank-remove-btn';
+      remove.setAttribute('data-id', p.id);
+      remove.title = 'Remove this prompt';
+      remove.setAttribute('aria-label', 'Remove this prompt');
+      remove.textContent = '\u00d7';
+      li.appendChild(star); li.appendChild(text); li.appendChild(tags); li.appendChild(remove);
+      ul.appendChild(li);
+    });
+    els.bankList.appendChild(ul);
+  }
+  /** Applies `fn` to one saved prompt, saves, redraws, and puts focus back
+   *  on the control the teacher pressed (`selector`, within that row). */
+  function updateBankItem(id, fn, selector) {
+    customBank = customBank.map(function (p) { return p.id === id ? fn(p) : p; });
+    saveCustomBank();
+    renderBankList();
+    var back = els.bankList.querySelector(selector + '[data-id="' + CSS.escape(id) + '"]');
+    if (back) back.focus();
   }
   els.addBankBtn.addEventListener('click', addBankPrompt);
   els.newBankPrompt.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); addBankPrompt(); }
   });
   els.bankList.addEventListener('click', function (e) {
-    var btn = e.target.closest ? e.target.closest('.bank-remove-btn') : null;
+    if (!e.target.closest) return;
+    var star = e.target.closest('.bank-star-btn');
+    if (star) { updateBankItem(star.getAttribute('data-id'), EtgBank.toggleFav, '.bank-star-btn'); return; }
+    var tagBtn = e.target.closest('.bank-tag-btn');
+    if (tagBtn) {
+      var tag = tagBtn.getAttribute('data-tag');
+      updateBankItem(tagBtn.getAttribute('data-id'), function (p) { return EtgBank.toggleTag(p, tag); },
+        '.bank-tag-btn[data-tag="' + CSS.escape(tag) + '"]');
+      return;
+    }
+    var btn = e.target.closest('.bank-remove-btn');
     if (!btn) return;
     removeBankPrompt(btn.getAttribute('data-id'));
   });
+
+  // G19: paste many prompts at once, one per line, an optional #purpose at
+  // the end of a line. Merges by text like a share link does (it only adds).
+  function pastePrompts() {
+    var plan = EtgBank.planPaste(customBank, els.pastePromptsInput.value);
+    plan.items.forEach(function (rec) {
+      customBank.push(Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2) }, rec));
+    });
+    if (plan.items.length) {
+      saveCustomBank();
+      renderBankList();
+      els.pastePromptsInput.value = '';
+    }
+    els.pasteNote.textContent = EtgBank.pasteMessage(plan);
+    els.pasteNote.hidden = false;
+    els.pasteNote.classList.toggle('error', !plan.items.length);
+  }
+  els.pasteAddBtn.addEventListener('click', pastePrompts);
 
   // ── Paper Triage ─────────────────────────────────────────────────────────
   function parseRosterNames(text) {
@@ -1733,7 +1895,24 @@
     renderTriageSummary();
     renderTriageGrid();
     renderTriageResults();
+    renderReteachReminder();
   }
+
+  /* G19: "Yesterday's reteach list: 5 students" on the Prompt & Display tab
+     when a triage marked on an earlier day still has someone on reteach. A
+     count only: this tab is the projected one, so no name is ever shown. */
+  function renderReteachReminder() {
+    var r = EtgBank.reminder(triage, todayStr());
+    els.reteachReminder.hidden = !r;
+    els.reteachReminderText.textContent = r ? EtgBank.reminderText(r) : '';
+  }
+  els.reteachOpenBtn.addEventListener('click', function () { switchTab('triage'); });
+  els.reteachDismissBtn.addEventListener('click', function () {
+    triage.dismissedOn = todayStr();
+    saveTriage({ stamp: false });
+    renderReteachReminder();
+    els.shuffleBtn.focus();
+  });
 
   function renderTriagePrintArea() {
     var dateStr = new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
@@ -2507,6 +2686,8 @@
   applySavedSettings();
   els.categorySelect.value = settings.category;
   els.includeMineCheck.checked = settings.includeMine;
+  els.purposeSelect.value = settings.purpose || '';
+  els.favOnlyCheck.checked = settings.favOnly === true;
   els.perPageSelect.value = String(settings.perPage);
   els.answerStyleSelect.value = settings.answerStyle;
   renderAnswerStyleNote();

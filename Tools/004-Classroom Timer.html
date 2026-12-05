@@ -31,6 +31,7 @@
 <script src="../_shared/qr-scan.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/countdown.js"></script>
+<script src="../_shared/media-db.js"></script>
 <script src="../_shared/school-day.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
@@ -319,6 +320,10 @@
 
   .sound-row { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; }
   .sound-row label { font-size: 0.85rem; color: var(--color-dim); }
+  .sound-file { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; margin-top: 0.7rem; }
+  .sound-file-name { font-weight: 700; overflow-wrap: anywhere; }
+  .sound-msg { margin: 0.5rem 0 0; font-size: 0.9rem; }
+  .sound-msg.is-err { color: var(--color-danger); font-weight: 700; }
   input[type="range"] { width: 120px; }
   .mute-check { display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; color: var(--color-dim); }
 
@@ -664,6 +669,12 @@
         <option value="chime">Chime</option>
         <option value="bell">Bell</option>
         <option value="buzzer">Buzzer</option>
+        <option value="gong">Gong</option>
+        <option value="marimba">Marimba</option>
+        <option value="ding">Ding</option>
+        <option value="harp">Harp</option>
+        <option value="alarm">Alarm</option>
+        <option value="file">My own sound file…</option>
         <option value="none">None</option>
       </select>
       <label for="soundVolume">Volume</label>
@@ -678,6 +689,13 @@
       </span>
       <button type="button" id="soundTest">Test sound</button>
     </div>
+    <div class="sound-file" id="soundFileRow" data-g14 hidden>
+      <input type="file" id="soundFileInput" accept="audio/*" hidden>
+      <button type="button" id="soundFileChoose">Choose a sound file…</button>
+      <span id="soundFileName" class="sound-file-name"></span>
+      <button type="button" id="soundFileForget" class="btn-danger-outline" hidden>Forget this file</button>
+    </div>
+    <p id="soundFileMsg" class="sound-msg" role="status" data-g14></p>
   </section>
 
   <section class="card">

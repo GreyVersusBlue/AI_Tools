@@ -474,6 +474,68 @@ console.log('Classroom Timer — timer board');
   await page.close();
 }
 
+/* ── 12b. overtime (G14): counts up past zero when the Display card says so ── */
+{
+  const page = await fresh();
+  await openBoard(page);
+  for (const i of [0, 1]) {
+    await page.fill(sel(i, `input[aria-label="Timer ${i + 1} minutes"]`), '0'); await page.dispatchEvent(sel(i, `input[aria-label="Timer ${i + 1} minutes"]`), 'change');
+    await page.fill(sel(i, `input[aria-label="Timer ${i + 1} seconds"]`), '10'); await page.dispatchEvent(sel(i, `input[aria-label="Timer ${i + 1} seconds"]`), 'change');
+  }
+  eq(await page.isChecked('#overtimeEnabled'), true, 'overtime is on by default, as for the single timer');
+  await page.click(sel(0, '.bt-go'));
+  await page.clock.runFor(10000);
+  const st = (i) => page.textContent(sel(i, '.bt-state'));
+  eq(await stateOf(page, 0), 'done', 'at zero the timer is finished');
+  eq(await osc(page), 3, 'and rings once, at zero');
+  await page.clock.runFor(42000);
+  eq(await st(0), "⏰ Time's up +0:42", 'and keeps counting up on its state line, "+M:SS"');
+  eq(await time(page, 0), '00:00', 'the big digits stay at zero');
+  eq(await page.getAttribute(sel(0, ''), 'data-over'), '1', 'the card is marked as in overtime');
+  await page.clock.runFor(60000);
+  eq(await st(0), "⏰ Time's up +1:42", 'a minute later, +1:42');
+  eq(await osc(page), 3, 'without ringing again');
+  // a sleeping laptop: the count-up is wall-clock too
+  await page.clock.setSystemTime(NOW + 10000 + 102000 + 300000);
+  await page.clock.runFor(300);
+  ok(/\+6:4[23]$/.test(await st(0)), `after a five-minute sleep it reads what the clock says (${await st(0)})`);
+  // switching overtime off shows "Time's up" and stops the count
+  await page.uncheck('#overtimeEnabled');
+  eq(await st(0), "⏰ Time's up", 'with overtime off a finished timer says "Time\'s up" and nothing more');
+  eq(await page.getAttribute(sel(0, ''), 'data-over'), null, 'and is not marked');
+  await page.check('#overtimeEnabled');
+  await page.clock.runFor(1000);
+  ok(/\+6:4[34]$/.test(await st(0)), `turned back on, the count-up comes back from the same zero (${await st(0)})`);
+  // Reset ends it; Start runs the length again
+  await page.click(sel(0, '.bt-reset'));
+  eq([await stateOf(page, 0), await st(0), await time(page, 0)], ['idle', 'Ready', '00:10'], 'Reset ends overtime');
+  await page.click(sel(0, '.bt-go'));
+  await page.clock.runFor(15000);
+  eq(await st(0), "⏰ Time's up +0:05", 'a second run counts its own overtime from its own zero');
+  await page.click(sel(0, '.bt-go'));
+  eq([await stateOf(page, 0), await time(page, 0)], ['running', '00:10'], 'Start on a timer in overtime runs it again from its length');
+  // the end message is kept
+  await page.fill('#endMessage', 'Pencils down'); await page.dispatchEvent('#endMessage', 'change');
+  await page.click(sel(1, '.bt-go'));
+  await page.clock.runFor(13000);
+  eq(await st(1), '⏰ Pencils down +0:03', 'the Display card\'s end message comes first');
+  // overtime is not saved: a reload brings a finished timer back finished
+  const saved = (await prefs(page)).board.timers[1];
+  eq(Object.keys(saved).includes('overAt'), false, 'the zero instant is not written to ct_prefs');
+  await page.close();
+}
+{
+  // overtime off: the board stops at zero as it always did
+  const page = await fresh({ seed: { ct_prefs: { v: 1, display: { amberPct: 25, redPct: 10, overtimeEnabled: false, endMessage: '' } } } });
+  await openBoard(page);
+  await page.fill(sel(0, 'input[aria-label="Timer 1 minutes"]'), '0'); await page.dispatchEvent(sel(0, 'input[aria-label="Timer 1 minutes"]'), 'change');
+  await page.fill(sel(0, 'input[aria-label="Timer 1 seconds"]'), '5'); await page.dispatchEvent(sel(0, 'input[aria-label="Timer 1 seconds"]'), 'change');
+  await page.click(sel(0, '.bt-go'));
+  await page.clock.runFor(30000);
+  eq([await stateOf(page, 0), await page.textContent(sel(0, '.bt-state')), await time(page, 0)], ['done', "⏰ Time's up", '00:00'], 'with overtime off a board timer stops at "Time\'s up"');
+  await page.close();
+}
+
 /* ── 13. nothing leaves the page, nothing throws ───────────────────────── */
 {
   const page = await fresh();
