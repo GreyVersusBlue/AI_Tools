@@ -3,8 +3,8 @@
 // each capture with a hash made with `--print` against the v290 page, before
 // the projector view was written. Nothing here presses the new button.
 //
-// A capture is the markup of the play screen (#boardCard and the two
-// overlays), the classes on <html> and <body>, this tool's stored keys, and
+// A capture is the markup of the play screen (#boardCard, less the one
+// control added since, and the two overlays), the classes on <html> and <body>, this tool's stored keys, and
 // the computed size of the type the view changes. Every name and question is
 // made up.
 
@@ -16,10 +16,24 @@ const clone = v => JSON.parse(JSON.stringify(v));
 
 const screenNow = page => page.evaluate(() => {
   const id = x => document.getElementById(x);
+  /* The board card less the one control added after v290, the "Missed clues
+     pass to the next team" box (G20, v675), with the line break before it:
+     everything else is still held to the v290 page. A board without passOn
+     shows no other trace of it, which smoke-play-pass.mjs checks. */
+  const boardCardThen = () => {
+    const card = id('boardCard').cloneNode(true);
+    const box = card.querySelector('#passOnToggle');
+    if (box) {
+      const label = box.closest('label');
+      if (label.previousSibling && label.previousSibling.nodeType === 3 && !label.previousSibling.textContent.trim()) label.previousSibling.remove();
+      label.remove();
+    }
+    return card.outerHTML;
+  };
   const size = sel => { const n = document.querySelector(sel); return n ? getComputedStyle(n).fontSize + '/' + getComputedStyle(n).fontFamily : '-'; };
   return [
     document.documentElement.className + '|' + document.body.className + '|' + (document.body.getAttribute('style') || ''),
-    id('boardCard').outerHTML, id('overlay').outerHTML, id('roundOverlay').outerHTML,
+    boardCardThen(), id('overlay').outerHTML, id('roundOverlay').outerHTML,
     ['.cat-header', '.cell:not(.used)', '.team-chip .score', '.team-chip input', '#overlayQuestion', '#overlayAnswer', '#overlayCatPoints'].map(size).join(' '),
   ].join('\n');
 });

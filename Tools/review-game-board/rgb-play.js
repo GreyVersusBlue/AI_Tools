@@ -106,6 +106,30 @@
 
   function markWord(mark) { return WORDS[mark] || WORDS.n; }
 
+  /** A missed clue passes on (one-team play with the board's `passOn`): the
+      first team after `from`, round the list, that has not tried it yet, or
+      -1 once every team has. `tried` is one boolean per team. */
+  function nextTeam(tried, from) {
+    var n = Array.isArray(tried) ? tried.length : 0;
+    for (var k = 1; k <= n; k++) {
+      var i = (((Number(from) || 0) + k) % n + n) % n;
+      if (!tried[i]) return i;
+    }
+    return -1;
+  }
+
+  /** The points a question pulled from the bank is given by its difficulty:
+      `map` is { Easy, Medium, Hard }. A question with points of its own keeps
+      them, and one with no difficulty (or no map) gets null, which leaves the
+      pull's own rule in charge. */
+  var DIFF_POINTS = { Easy: 100, Medium: 200, Hard: 300 };
+  function difficultyPoints(points, difficulty, map) {
+    if (Number(points)) return Number(points);
+    if (!map || !Object.prototype.hasOwnProperty.call(map, difficulty)) return null;
+    var n = Number(map[difficulty]);
+    return isFinite(n) ? n : null;
+  }
+
   function names(list) {
     return window.ListSentence.join(list);
   }
@@ -770,6 +794,9 @@
     cleanMarks: cleanMarks,
     score: score,
     nextMark: nextMark,
+    nextTeam: nextTeam,
+    DIFF_POINTS: DIFF_POINTS,
+    difficultyPoints: difficultyPoints,
     markWord: markWord,
     summary: summary,
     tally: tally,

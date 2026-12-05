@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-149 M03 (selector line code): 026 gains seven grades 6-8 templates (improvement list row 56, 2026-12-04, `CACHE_VERSION` v675, no decision numbers)
+## AI-149 M03 (selector line code): 026 gains seven grades 6-8 templates (improvement list row 56, 2026-12-04, `CACHE_VERSION` v676, no decision numbers; built as v675, moved above AI-143's v675)
 
 **What shipped.** Two-Step Equations, Distributive Property, Evaluating Expressions, Integer Division, Scientific Notation, Unit Rate
 & Proportions and Square Roots, as seven template rows after One-Step Equations in `mdg-templates.js` and seven `make…Problem`
@@ -40,6 +40,58 @@ input that gives a wrong key (it fuzzed every type over ranges including 0, nega
 **Not verified.** No sheet was printed on paper. Generate Leveled Set's Hard sheet widens the maxima by half (two-step a up to 13,
 a rate up to 17); the keys stay right (the oracle's bounds are checked on default ranges only), and a high custom range gives
 odd unit-rate sentences ("999 students per table"), which is the teacher's choice. Options for these types are a later row.
+## AI-143 G20 (selector line code): 030 long clues fit a 720p projector; points by difficulty; a missed clue passes to the next team (improvement list row 50, 2026-12-04, `CACHE_VERSION` v675, no decision numbers; built as v668, moved above AI-139's v668, AI-142's v669, AI-140's v670, AI-144's v671, AI-146's v672, AI-145's v673 and AI-147's v674 at the merges)
+
+**What shipped.** (1) Projector view fits an overlay that still runs past the screen: `fitOverlay(box)` lowers `--pj-fit`, an
+inline style on `#overlay` or `#roundOverlay` that is never stored, from 1 to .55 by .05 until `scrollHeight <= clientHeight`.
+It is run by one `MutationObserver` on both overlays (so no path that fills one can forget it) and on resize, through one
+`requestAnimationFrame`; with the view off, or when the clue fits at 1, the box has no inline style at all. The multiplier
+shrinks the overlay's padding and gaps, the timer, the heading and the clue and answer, with the clue and answer held by
+`max()` at the long step's floors (2.6u and 2.2u: 33 and 28 px at 720p), so it also widens the clue and answer (by 1/fit²)
+and the every-team marking panel and the round box (by 1/fit) so they take fewer lines and rows. If .55 is not enough it tries
+once more with `pj-tight` on the box, which lets a long team name's final-round wager label wrap so two boxes share a row. The
+300-character clue with six teams marking it ran 128 px past 1280x720 and 113 px past 1920x1080; it now fits at .85 and .9
+with the fonts huginn's Chromium picks, and at .55 and .7 under the DejaVu fontconfig CI renders with. `.pj-long` is kept. (2) `hyphens: auto` on the projected category header. (3) The bank pull row has
+"Points by difficulty" (ticked by default, not stored) and three numbers, 100 / 200 / 300 (`ReviewBoardPlay.DIFF_POINTS`):
+a question with a difficulty and no points of its own is pulled at its difficulty's number (`difficultyPoints()`); a
+teacher's own points win; a question with no difficulty keeps the old rule (a seed with no points gets 100, 200, ... by row).
+(4) A board option "Missed clues pass to the next team", one optional field `passOn` (absent until ticked, like
+`everyTeam`), kept through a reload, Edit questions and a file. One-team play only: after the answer the award row says
+which team answers ("Otters answers for 100.") and ends with "Wrong: pass to <next team>"; Wrong greys out that team's
+button ("Otters missed") and moves to the next team that has not tried (`ReviewBoardPlay.nextTeam()`, round the list),
+until a team is right or every team has tried ("Every team has tried: nobody scores", focus on Mark used & close). A miss
+costs nothing; a team that has tried keeps a struck-through, dashed, disabled button. Suites: `smoke-projector.mjs` (`test:projector-view`) section 3 (the 30-character category word wraps inside
+its column) and section 4 (the six-team long clue fits at both sizes with the clue at its floor; no inline style left after
+closing, on a clue that fits, or with the view off); new `smoke-play-pass.mjs` (`test:play-pass`, port 8850, 31 checks);
+pure cases in `smoke-play-core.mjs`. `_projector-off.mjs` (section 1's view-off capture, pinned to the v290 page) now drops
+the one new board option, with the line break before it, from the board card before hashing: a deliberate edit, so every
+other byte of the play screen is still held to v290.
+
+**Checked before building.** The spec's "Where things stand" held except two points: the projected `.cat-header` already
+had `overflow-wrap: anywhere` (so step 2 was only the hyphen and a test), and the clue in the stress case was already at
+its 33 px floor, so a multiplier on the clue alone (the spec's wording) could not have closed a 128 px gap; the spacing,
+timer, heading and panel width had to give way instead. Quiz-bowl's teacher-side buzz order is built, so its BACKLOG line
+is marked done.
+
+**Found while testing under DejaVu.** The first fit passed every check with huginn's own fonts and failed under the DejaVu
+fontconfig: DejaVu Serif is wide enough that the clue took seven lines at its floor and .55 left it 122 px over. Shrinking the
+gaps cannot beat a floor; widening the text column at low fit is what did it. The same run showed that the final round's
+wager screen with six teams already scrolled under DejaVu on `main` (841 px of 720), which nothing recorded; the fit and
+`pj-tight` now bring it to 720. The six-team long clue fits DejaVu at exactly .55 (720 of 720), so it has no headroom left
+there.
+
+**Calls made.** The first team to try a clue in pass mode rotates (team 1 on the first clue after a load, then the next
+team each clue) and lives in the page's memory, not the board: the spec named no rule for who goes first, and storing a
+turn would have been a second new field. Every team keeps its own `+points` button in pass mode, so a teacher can still
+award any team and the number keys still mean team 1, 2, 3; the pass button goes last. Undo of a passed clue also puts the
+turn back, so the same team goes first when it is asked again. The difficulty numbers are not stored (each visit starts at
+100 / 200 / 300): they only matter at the moment of a pull, and storing them would need a registry row.
+
+**Not verified.** A real projector; a hyphenated category word (no hyphenation dictionary in Chromium on Linux); a
+round-overlay state that needs fitting with huginn's own fonts (only the DejaVu run of the final round's wager screen
+exercises it); how the pass row reads with nine teams.
+
+---
 
 ## AI-147 G32 (selector line code): new tool 109, Bingo, Word Search & Crossword Maker (improvement list row 54, 2026-12-04, `CACHE_VERSION` v674, no decision numbers; built as v672, moved above AI-146's v672 and AI-145's v673 at the merges)
 

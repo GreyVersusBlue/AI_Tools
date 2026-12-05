@@ -438,6 +438,7 @@
     "test:bank-editor": "node Tools/review-game-board/test/smoke-bank-editor.mjs",
     "test:play-modes-core": "node Tools/review-game-board/test/smoke-play-core.mjs",
     "test:play-modes": "node Tools/review-game-board/test/smoke-play-modes.mjs",
+    "test:play-pass": "node Tools/review-game-board/test/smoke-play-pass.mjs",
     "test:play-rounds": "node Tools/review-game-board/test/smoke-play-rounds.mjs",
     "test:play-wheel": "node Tools/review-game-board/test/smoke-play-wheel.mjs",
     "test:bank-media": "node Tools/review-game-board/test/smoke-bank-media.mjs",

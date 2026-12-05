@@ -183,6 +183,9 @@
   .bank-empty { padding: 1.2rem; color: var(--muted); text-align: center; font-size: .9rem; }
   .bank-pull-row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-top: .9rem; }
   .bank-pull-row input[type="text"] { width: 14rem; }
+  .bank-pull-row .diff-points { display: inline-flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+  .bank-pull-row .diff-points label { margin: 0; }
+  .bank-pull-row .diff-points input[type="number"] { width: 5.5rem; }
   .bank-source-row { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-bottom: .5rem; }
   .bank-source-row label { margin: 0; }
   .bank-copy-row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-top: .6rem; }
@@ -374,6 +377,8 @@
   .award-row { display: none; flex-wrap: wrap; gap: .6rem; justify-content: center; }
   .award-row.show { display: flex; }
   .award-row button { background: #fff; color: var(--board-btn-ink); }
+  .award-row .pass-line { flex: 1 0 100%; margin: 0; color: #fff; font-weight: 700; }
+  #awardRow button:disabled { background: transparent; color: #cfd6ea; border: 1px dashed rgba(255,255,255,.55); text-decoration: line-through; cursor: default; }
   .overlay button.ghost { background: transparent; color: #cfd6ea; border-color: #445; }
 
   .board-options { display: flex; align-items: center; gap: 1rem; margin-bottom: .9rem; flex-wrap: wrap; }
@@ -487,6 +492,16 @@
        team score 3.8u (48 / 73 px) team name 2u (25 / 38 px)
        clue 3.6u, or 2.6u when long (33 / 50 px, and 33 / 50 px at the long
        step is 2.6u = 33 px / 50 px) answer 2.8u, or 2.2u when long
+     A clue that still runs past the screen (six teams marking a long one)
+     is fitted by fitOverlay(): it lowers --pj-fit, an inline style on the
+     open overlay that is never stored, from 1 to .55 in steps of .05. That
+     shrinks the gaps, the timer, the heading and the clue and answer, but
+     the clue and answer never go under the long step's floors (2.6u, 2.2u),
+     so the clue, the answer and the marking panel also widen (the clue and
+     answer by 1/fit squared, reaching the full width by .85) so they take
+     fewer lines. If .55 is not enough it tries once more with pj-tight on
+     the box (a long wager label wraps). Past that the overlay scrolls, as
+     before.
      The teacher's own controls are not hidden: they sit after the board in
      their usual small type, still reachable by keyboard. */
   @media screen {
@@ -520,7 +535,7 @@
     body.projector .board-cols { gap: calc(var(--u) * .5); }
     body.projector .cat-header {
       display: flex; align-items: center; justify-content: center;
-      font-size: calc(var(--u) * 1.9); line-height: 1.15; overflow-wrap: anywhere; letter-spacing: 0;
+      font-size: calc(var(--u) * 1.9); line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; letter-spacing: 0;
       border-width: calc(var(--u) * .7); border-image-width: calc(var(--u) * .7);
     }
     body.projector .cell {
@@ -541,41 +556,51 @@
     body.projector .wheel-label { font-size: 13px; }
 
     /* the clue, the answer and the buttons under them */
-    body.projector .overlay { padding: calc(var(--u) * 1.5); overflow-y: auto; justify-content: safe center; background: #04081e; }
-    body.projector .overlay .cat-points { font-size: calc(var(--u) * 2.2); margin-bottom: calc(var(--u) * .8); }
-    body.projector .overlay .countdown { font-size: calc(var(--u) * 4.5); margin-bottom: calc(var(--u) * .6); }
+    body.projector .overlay { padding: calc(var(--u) * 1.5 * var(--pj-fit, 1)); overflow-y: auto; justify-content: safe center; background: #04081e; }
+    body.projector .overlay .cat-points { font-size: max(calc(var(--u) * 1.9), calc(var(--u) * 2.2 * var(--pj-fit, 1))); margin-bottom: calc(var(--u) * .8 * var(--pj-fit, 1)); }
+    body.projector .overlay .countdown { font-size: max(calc(var(--u) * 2.6), calc(var(--u) * 4.5 * var(--pj-fit, 1))); margin-bottom: calc(var(--u) * .6 * var(--pj-fit, 1)); }
     body.projector .overlay .countdown.low { text-decoration: underline wavy; }
     body.projector .overlay .question-text {
-      font-size: calc(var(--u) * 3.6); line-height: 1.25; max-width: min(100%, calc(var(--u) * 80));
-      margin-bottom: calc(var(--u) * 1.2); overflow-wrap: anywhere;
+      --pj-q: 3.6;
+      font-size: max(calc(var(--u) * 2.6), calc(var(--u) * var(--pj-q) * var(--pj-fit, 1)));
+      line-height: calc(1.02 + .23 * var(--pj-fit, 1)); max-width: min(100%, calc(var(--u) * 80 / var(--pj-fit, 1) / var(--pj-fit, 1)));
+      margin-bottom: calc(var(--u) * 1.2 * var(--pj-fit, 1)); overflow-wrap: anywhere;
     }
     body.projector .overlay .answer-text {
-      font-size: calc(var(--u) * 2.8); line-height: 1.25; max-width: min(100%, calc(var(--u) * 80));
-      margin-bottom: calc(var(--u) * 1.2); padding-top: calc(var(--u) * .9); overflow-wrap: anywhere;
+      --pj-a: 2.8;
+      font-size: max(calc(var(--u) * 2.2), calc(var(--u) * var(--pj-a) * var(--pj-fit, 1)));
+      line-height: calc(1.02 + .23 * var(--pj-fit, 1)); max-width: min(100%, calc(var(--u) * 80 / var(--pj-fit, 1) / var(--pj-fit, 1)));
+      margin-bottom: calc(var(--u) * 1.2 * var(--pj-fit, 1)); padding-top: calc(var(--u) * .9 * var(--pj-fit, 1)); overflow-wrap: anywhere;
     }
-    body.projector .overlay.pj-long .question-text { font-size: calc(var(--u) * 2.6); }
-    body.projector .overlay.pj-long .answer-text { font-size: calc(var(--u) * 2.2); }
+    body.projector .overlay.pj-long .question-text { --pj-q: 2.6; }
+    body.projector .overlay.pj-long .answer-text { --pj-a: 2.2; }
     body.projector .overlay .clue-image {
-      width: auto; height: auto; max-width: min(calc(var(--u) * 60), 90vw); max-height: 34vh;
-      margin-bottom: calc(var(--u) * .8);
+      width: auto; height: auto; max-width: min(calc(var(--u) * 60), 90vw); max-height: calc(34vh * var(--pj-fit, 1));
+      margin-bottom: calc(var(--u) * .8 * var(--pj-fit, 1));
     }
-    body.projector .overlay.pj-long .clue-image { max-height: 24vh; }
+    body.projector .overlay.pj-long .clue-image { max-height: calc(24vh * var(--pj-fit, 1)); }
     body.projector .overlay .clue-audio { margin-bottom: calc(var(--u) * .8); }
     body.projector .overlay button, body.projector .overlay .award-row button { font-size: calc(var(--u) * 1.5); padding: .35em .8em; }
-    body.projector .overlay-actions { margin-bottom: calc(var(--u) * .6); }
+    body.projector .award-row .pass-line { font-size: calc(var(--u) * 1.8); }
+    body.projector .overlay-actions { margin-bottom: calc(var(--u) * .6 * var(--pj-fit, 1)); }
     body.projector .wager-panel { max-width: calc(var(--u) * 34); padding: calc(var(--u) * 1) calc(var(--u) * 1.2); margin-bottom: calc(var(--u) * 1); }
     body.projector .wager-panel label { font-size: calc(var(--u) * 1.5); }
     body.projector .wager-panel select, body.projector .wager-panel input[type="number"] { font-size: calc(var(--u) * 1.6); }
-    body.projector .eta-panel { max-width: min(100%, calc(var(--u) * 80)); }
+    body.projector .eta-panel { max-width: min(100%, calc(var(--u) * 80 / var(--pj-fit, 1))); }
+    body.projector .eta-rule { margin-bottom: calc(.9rem * var(--pj-fit, 1)); }
+    body.projector .eta-teams { gap: calc(.7rem * var(--pj-fit, 1)); margin-bottom: calc(1rem * var(--pj-fit, 1)); }
+    body.projector .eta-team { padding: calc(.5rem * var(--pj-fit, 1)) calc(.8rem * var(--pj-fit, 1)) calc(.6rem * var(--pj-fit, 1)); }
     body.projector .eta-rule, body.projector .eta-status { font-size: calc(var(--u) * 1.5); }
+    body.projector .eta-status { min-height: calc(1.3rem * var(--pj-fit, 1)); }
     body.projector .eta-team legend { font-size: calc(var(--u) * 1.6); }
     body.projector .eta-team label { font-size: calc(var(--u) * 1.5); }
     body.projector .eta-team input[type="radio"] { width: calc(var(--u) * 1.4); height: calc(var(--u) * 1.4); }
-    body.projector .round-box { max-width: min(100%, calc(var(--u) * 80)); }
+    body.projector .round-box { max-width: min(100%, calc(var(--u) * 80 / var(--pj-fit, 1) / var(--pj-fit, 1))); }
     body.projector .round-list { font-size: calc(var(--u) * 2.2); }
     body.projector .round-list.round-small { font-size: calc(var(--u) * 1.6); }
     body.projector .round-note { font-size: calc(var(--u) * 1.4); }
     body.projector .round-wager input { font-size: calc(var(--u) * 1.8); }
+    body.projector .pj-tight .round-wager label { max-width: calc(var(--u) * 34); }
   }
 
   footer.note { color: var(--muted); font-size: .82rem; margin-top: 2rem; }
@@ -711,6 +736,7 @@
       <label><input type="checkbox" id="lightningRoundToggle"> Lightning round (visible countdown per question)</label>
       <label for="lightningRoundSeconds">Seconds: <input type="number" id="lightningRoundSeconds" class="seconds-input" min="3" max="120" value="15"></label>
       <label><input type="checkbox" id="everyTeamToggle" aria-describedby="everyTeamRule"> Every team answers (mark each team on every clue)</label>
+      <label><input type="checkbox" id="passOnToggle"> Missed clues pass to the next team (one team answers)</label>
       <label><input type="checkbox" id="finalToggle" aria-describedby="finalRule"> Final wager round (one last question, every team wagers)</label>
       <label><input type="checkbox" id="quizBowlToggle" aria-describedby="quizBowlRule"> Quiz-bowl round (toss-ups and bonus questions)</label>
       <label><input type="checkbox" id="wheelToggle" aria-describedby="wheelRule"> Spin the wheel (a spin chooses the clue)</label>
@@ -881,6 +907,12 @@
         <datalist id="bankCategoryOptions"></datalist>
         <button type="button" id="bankPullBtn">Pull selected into board</button>
         <button type="button" id="bankPullSetBtn" hidden>Pull the whole set into board</button>
+        <span class="diff-points" role="group" aria-label="Points for a question with no points of its own">
+          <label><input type="checkbox" id="bankDiffPoints" checked> Points by difficulty:</label>
+          <label for="bankDiffEasy">Easy</label><input type="number" id="bankDiffEasy" value="100" step="10">
+          <label for="bankDiffMedium">Medium</label><input type="number" id="bankDiffMedium" value="200" step="10">
+          <label for="bankDiffHard">Hard</label><input type="number" id="bankDiffHard" value="300" step="10">
+        </span>
         <span class="import-status" id="bankPullStatus"></span>
       </div>
       <div class="sheet-row">
@@ -1024,7 +1056,7 @@
    'boardsSection','bankSection',
    'bankQuestion','bankAnswer','bankPoints','bankUnit','bankStandard','bankDifficulty','bankAddBtn','bankAddStatus',
    'bankFilterUnit','bankFilterStandard','bankFilterDifficulty','bankFilterQuery','bankClearFiltersBtn','bankList','bankFilterTag',
-   'bankPullCategory','bankCategoryOptions','bankPullBtn','bankPullStatus',
+   'bankPullCategory','bankCategoryOptions','bankPullBtn','bankPullStatus','bankDiffPoints','bankDiffEasy','bankDiffMedium','bankDiffHard',
    'bankSource','bankSourceNote','bankCopyRow','bankCopyBtn','bankCopyStatus',
    'bankFilterRow','bankSetAddRow','bankSetTarget','bankSetNameLabel','bankSetName','bankSetAddBtn',
    'bankSetEditRow','bankSetRename','bankSetRenameBtn','bankSetDeleteBtn','bankSetStatus','bankPullSetBtn',
@@ -1032,7 +1064,7 @@
    'bankAddChoices','bankAddTags','bankAddPictureSlot','bankListStatus','importNote',
    'bankImportPreview','bankImportSummary','bankImportList','bankImportMore','bankImportAddBtn','bankImportCancelBtn',
    'arrivalCard','arrivalSummary','arrivalList','arrivalAddBtn','arrivalDismissBtn','arrivalStatus',
-   'everyTeamToggle','everyTeamRule','boardStatus','etaPanel','etaRule','etaTeams','etaScoreBtn','etaStatus',
+   'everyTeamToggle','passOnToggle','everyTeamRule','boardStatus','etaPanel','etaRule','etaTeams','etaScoreBtn','etaStatus',
    'printQuizKeyBtn','printGuideBtn','bankPrintQuizBtn','bankPrintGuideBtn','bankPrintStatus',
    'finalToggle','finalSetup','finalQuestion','finalAnswer','finalSource','finalPick','finalUseBtn','finalStartBtn','finalUndoBtn','finalStatus',
    'quizBowlToggle','quizBowlSetup','quizBowlSource','qbTossup','qbBonus','qbPenalty','quizBowlStartBtn','quizBowlUndoBtn','quizBowlNewBtn',
@@ -1096,6 +1128,7 @@
       renderUndoButton();
       if (!entry || !state) return;
       if (entry.group) { undoEveryTeam(entry); return; }
+      if (entry.turn != null) passTurn = entry.turn;   // the team that went first on it goes first again
       var team = state.teams[entry.teamIndex];
       if (team) team.score -= entry.delta;
       if (entry.catIdx != null && entry.clueIdx != null) {
@@ -1841,6 +1874,7 @@
     if (rounds && rounds.final) state.final = rounds.final;
     if (rounds && rounds.quizBowl) state.quizBowl = rounds.quizBowl;
     if (rounds && rounds.wheel) state.wheel = rounds.wheel;   // and the wheel
+    if (rounds && typeof rounds.passOn === 'boolean') state.passOn = rounds.passOn;   // and passing a missed clue on
     ReviewBoardStore.setCurrentName(name);
     assignDailyDouble();
     clearUndoStack();
@@ -2090,6 +2124,7 @@
     // Absent on a file from before the mode, and then absent here too.
     if (typeof loaded.everyTeam === 'boolean') board.everyTeam = loaded.everyTeam;
     cleanRounds(board, loaded);
+    if (typeof loaded.passOn === 'boolean') board.passOn = loaded.passOn;   // likewise passing a missed clue on
     return board;
   }
 
@@ -2280,6 +2315,7 @@
     els.lightningRoundToggle.checked = !!state.lightningRoundEnabled;
     els.lightningRoundSeconds.value = state.lightningRoundSeconds;
     els.everyTeamToggle.checked = !!state.everyTeam;
+    els.passOnToggle.checked = !!state.passOn;
     els.everyTeamRule.hidden = !state.everyTeam;
     var teamTally = state.everyTeam ? ReviewBoardPlay.tally(state.categories, state.teams.length) : null;
 
@@ -2394,6 +2430,48 @@
     box.classList.toggle('pj-long', projectorOn && (String(question || '').length > 120 || String(answer || '').length > 90));
   }
 
+  /** A clue that still runs past the screen at that size (six teams marking a
+      long one) is fitted: --pj-fit steps down from 1 to .55 by .05 until the
+      overlay no longer scrolls. The stylesheet keeps the clue and answer at
+      their floors and shrinks the rest; past .55 the overlay scrolls as it
+      always did. Never stored: with the view off, or when the clue fits at 1,
+      the box carries no inline style at all. Run whenever either overlay's
+      content changes (one observer, so no path that fills one can forget it)
+      and when the window is resized. */
+  var FIT_MIN = 55, FIT_STEP = 5;
+  function fitOverlay(box) {
+    if (box.style.getPropertyValue('--pj-fit')) box.style.removeProperty('--pj-fit');
+    if (box.hasAttribute('style') && !box.getAttribute('style')) box.removeAttribute('style');
+    box.classList.remove('pj-tight');
+    if (!projectorOn || !box.classList.contains('show')) return;
+    // Two passes: the second, only when .55 was not enough, adds pj-tight
+    // (a long team name's wager label wraps, so two boxes share a row).
+    for (var pass = 0; pass < 2; pass++) {
+      if (pass) { box.style.removeProperty('--pj-fit'); box.classList.add('pj-tight'); }
+      for (var k = 100; k > FIT_MIN && box.scrollHeight > box.clientHeight + 1; ) {
+        k -= FIT_STEP;
+        box.style.setProperty('--pj-fit', String(k / 100));
+      }
+      if (box.scrollHeight <= box.clientHeight + 1) return;
+    }
+  }
+  var fitQueued = false;
+  function queueFit() {
+    if (fitQueued) return;
+    fitQueued = true;
+    requestAnimationFrame(function () {
+      fitQueued = false;
+      fitOverlay(els.overlay);
+      fitOverlay(els.roundOverlay);
+      fitWatch.takeRecords();   // its own style changes are not news
+    });
+  }
+  var fitWatch = new MutationObserver(queueFit);
+  [els.overlay, els.roundOverlay].forEach(function (box) {
+    fitWatch.observe(box, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'style'] });
+  });
+  window.addEventListener('resize', queueFit);
+
   function setProjector(on, remember) {
     projectorOn = !!on;
     document.body.classList.toggle('projector', projectorOn);
@@ -2412,6 +2490,7 @@
       leave.remove();
     }
     if (!projectorOn) { els.overlay.classList.remove('pj-long'); els.roundOverlay.classList.remove('pj-long'); }
+    queueFit();
     if (projectorOn && remember && els.boardCard.style.display !== 'none') els.boardCard.scrollIntoView({ block: 'start' });
   }
   els.projectorBtn.addEventListener('click', function () { setProjector(!projectorOn, true); });
@@ -2551,6 +2630,7 @@
     els.overlay.classList.remove('show');
     els.etaPanel.classList.remove('show');
     els.overlay.classList.remove('pj-long');
+    if (passClue) { passTurn = (passClue.first + 1) % state.teams.length; passClue = null; }
     currentClue = null;
   }
 
@@ -2617,12 +2697,14 @@
       els.awardRow.appendChild(incorrectBtn);
     } else {
       var worth = ReviewBoardPlay.wheelWorth(clue.points, state.wheel);
+      var pass = state.passOn ? startPass() : null;
       state.teams.forEach(function (team, ti) {
         var b = document.createElement('button');
         b.textContent = '+' + worth + ' ' + team.name;
         b.addEventListener('click', function () {
           team.score += worth;
           pushScoreUndo(ti, worth, savedClue.catIdx, savedClue.clueIdx);
+          if (pass) undoStack[undoStack.length - 1].turn = pass.first;
           markCurrentClueUsed();
           closeOverlay();
           renderBoard();
@@ -2630,8 +2712,62 @@
         });
         els.awardRow.appendChild(b);
       });
+      if (pass) showPass(pass, worth);
     }
     els.awardRow.classList.add('show');
+  }
+
+  /* ---------- a missed clue passes to the next team (G20) ----------
+     Opt-in on a board (`state.passOn`; absent on a board that never ticked
+     it, which plays exactly as before). One-team play only: a Daily Double
+     is one team's wager and every-team marking has its own panel. Teams take
+     the first try in turn (the turn is this page's memory, not the board's);
+     "Wrong" greys out that team's button and the next team in order tries
+     for the same points, until a team is right or every team has tried. A
+     miss costs nothing. The award is the ordinary one, so one Undo takes the
+     clue back and its first team goes first again. */
+  var passTurn = 0;        // the team that tries the next clue first
+  var passClue = null;     // { first, at, tried[] } while a clue's award row is showing
+
+  function startPass() {
+    var n = state.teams.length;
+    var first = ((passTurn % n) + n) % n;
+    passClue = { first: first, at: first, tried: state.teams.map(function () { return false; }) };
+    return passClue;
+  }
+
+  function showPass(pass, worth) {
+    var line = el('p', 'pass-line');
+    line.setAttribute('role', 'status');
+    var btn = el('button', 'ghost');
+    btn.type = 'button';
+    btn.id = 'passBtn';
+    var teamBtns = els.awardRow.querySelectorAll('button');
+    function draw() {
+      var at = state.teams[pass.at], next = ReviewBoardPlay.nextTeam(pass.tried.map(function (t, i) { return t || i === pass.at; }), pass.at);
+      line.textContent = at.name + ' answers for ' + worth + '.';
+      btn.textContent = next === -1 ? 'Wrong: every team has tried' : 'Wrong: pass to ' + state.teams[next].name;
+    }
+    btn.addEventListener('click', function () {
+      var missed = state.teams[pass.at];
+      pass.tried[pass.at] = true;
+      teamBtns[pass.at].disabled = true;
+      teamBtns[pass.at].textContent = missed.name + ' missed';
+      var next = ReviewBoardPlay.nextTeam(pass.tried, pass.at);
+      if (next === -1) {
+        line.textContent = missed.name + ' missed too. Every team has tried: nobody scores.';
+        btn.disabled = true;
+        els.closeUsedBtn.focus();
+        return;
+      }
+      pass.at = next;
+      draw();
+      line.textContent = missed.name + ' missed. ' + line.textContent;
+      teamBtns[next].focus();
+    });
+    draw();
+    els.awardRow.insertBefore(line, els.awardRow.firstChild);
+    els.awardRow.appendChild(btn);
   }
 
   /* ---------- every team answers (Path 12 P3, rgb-play.js) ----------
@@ -2720,6 +2856,17 @@
     els.boardStatus.className = 'import-status';
     els.boardStatus.textContent = 'Took back ' + entry.label + ': its points are off every team and it can be asked again.';
   }
+
+  els.passOnToggle.addEventListener('change', function () {
+    if (!state) return;
+    state.passOn = els.passOnToggle.checked;
+    save();
+    renderBoard();
+    els.boardStatus.className = 'import-status';
+    els.boardStatus.textContent = state.passOn
+      ? 'A missed clue passes to the next team from now on: after the answer, press Wrong to pass it on. Teams take the first try in turn.'
+      : 'A missed clue no longer passes on.';
+  });
 
   els.everyTeamToggle.addEventListener('change', function () {
     if (!state) return;
@@ -3584,7 +3731,7 @@
     var lightningRoundEnabled = state.lightningRoundEnabled;
     var lightningRoundSeconds = state.lightningRoundSeconds;
     var everyTeam = state.everyTeam;           // undefined on a board that never used the mode
-    var rounds = { final: state.final, quizBowl: state.quizBowl, wheel: state.wheel };   // each undefined likewise
+    var rounds = { final: state.final, quizBowl: state.quizBowl, wheel: state.wheel, passOn: state.passOn };   // each undefined likewise
     var marksMap = {};
     categories.forEach(function (c) {
       c.clues.forEach(function (cl) { if (Array.isArray(cl.marks)) marksMap[c.name + '||' + cl.question] = cl.marks; });
@@ -4270,9 +4417,16 @@
     // A seed has no points of its own, and a column of 0s is not a board:
     // its clues are given 100, 200, ... on from the rows already there. A
     // question from the teacher's bank keeps the points it was given.
+    // With "Points by difficulty" ticked (it starts ticked), a question with
+    // a difficulty and no points of its own is given that difficulty's
+    // number; the rule above is for the rest.
     var rowsBefore = clueList.querySelectorAll('.clue-row').length;
+    var diffMap = els.bankDiffPoints.checked ? {
+      Easy: Number(els.bankDiffEasy.value) || 0, Medium: Number(els.bankDiffMedium.value) || 0, Hard: Number(els.bankDiffHard.value) || 0
+    } : null;
     entries.forEach(function (entry, i) {
-      var pts = QuestionBank.isSeedId(entry.id) && !entry.points ? (rowsBefore + i + 1) * 100 : entry.points;
+      var pts = ReviewBoardPlay.difficultyPoints(entry.points, entry.difficulty, diffMap);
+      if (pts === null) pts = QuestionBank.isSeedId(entry.id) && !entry.points ? (rowsBefore + i + 1) * 100 : entry.points;
       // Its picture goes with it, as the value itself: a clue and a bank
       // question keep pictures in the one store, so nothing is copied.
       var picture = QuestionBank.imageOf(pulledFrom[entry.id]);
