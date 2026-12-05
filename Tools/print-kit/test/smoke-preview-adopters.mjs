@@ -543,6 +543,8 @@ const TOOLS = [
       { name: "one day's drill sheet", list: vlist({ mode: 'schedule', words: vocab(40), study: { srPart: 'day', srDay: 6, srPerDay: 4 } }), only: 'previewBtn' },
       { name: 'the word wall cards of one unit', list: vlist({ mode: 'wallsystem', words: vocab(10) }), only: 'previewBtn' },
       { name: 'the word wall index', list: vlist({ mode: 'wallsystem', words: vocab(40), study: { wallPart: 'index' } }), only: 'previewBtn' },
+      { name: 'word parts cards for twelve words, three to a page', list: vlist({ mode: 'wordparts', words: vocab(12) }), pages: 4, only: 'previewBtn' },
+      { name: 'word parts cards left blank, ten words, one long', list: vlist({ mode: 'wordparts', words: vocab(9, true), study: { partsFill: 'blank' } }), only: 'previewBtn' },
     ],
   },
   {
