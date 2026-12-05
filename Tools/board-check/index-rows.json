@@ -2590,5 +2590,204 @@
   "coordinates-battleship",
   "map-scale-distance",
   "constitution-cards"
+ ],
+ "tasks": [
+  {
+   "id": "start-class",
+   "title": "Start class",
+   "blurb": "Get the room settled and the first minutes running.",
+   "tools": [
+    {
+     "tool": "classroom-timer",
+     "why": "A big countdown on the projector for the opening task."
+    },
+    {
+     "tool": "name-picker",
+     "why": "Pick a name from your roster, no repeats within a round."
+    },
+    {
+     "tool": "class-screen",
+     "why": "Your saved board for the period: timer, agenda, work symbols."
+    },
+    {
+     "tool": "seating-chart",
+     "why": "Today's chart, ready to reshuffle or project."
+    },
+    {
+     "tool": "command-center-dashboard",
+     "why": "Timer, today's day type and quick-call on one page."
+    },
+    {
+     "tool": "hall-pass-log",
+     "why": "Track who is out of the room and for how long."
+    }
+   ]
+  },
+  {
+   "id": "sub",
+   "title": "Plan for a sub",
+   "blurb": "Leave a substitute everything they need for the day.",
+   "tools": [
+    {
+     "tool": "sub-plan-builder",
+     "why": "Enter standing details once, add today's lesson, export a Word doc."
+    },
+    {
+     "tool": "sub-binder-generator",
+     "why": "Sub Plan Builder's details and your seating chart in one packet."
+    },
+    {
+     "tool": "packet-builder",
+     "why": "Choose, order and preview the pages of a sub-day packet."
+    },
+    {
+     "tool": "seating-chart",
+     "why": "Print the current chart so names match faces."
+    },
+    {
+     "tool": "sub-note-feedback-slip",
+     "why": "A half-sheet for the sub to fill in before leaving."
+    }
+   ]
+  },
+  {
+   "id": "review",
+   "title": "Review for a test",
+   "blurb": "Run a review day from the projector or on paper.",
+   "tools": [
+    {
+     "tool": "review-game-board",
+     "why": "A Jeopardy-style board with team scores."
+    },
+    {
+     "tool": "bracket-tournament-generator",
+     "why": "A bracket where questions from your bank can decide each match."
+    },
+    {
+     "tool": "exit-ticket-generator",
+     "why": "Quick review prompts, projected or on half sheets."
+    },
+    {
+     "tool": "escape-room-builder",
+     "why": "Chain review puzzles into station cards you print and hand out in order."
+    },
+    {
+     "tool": "qr-scavenger-hunt-builder",
+     "why": "Print station clue cards, team answer sheets and a separate answer key."
+    },
+    {
+     "tool": "math-drill-generator",
+     "why": "A fresh timed fact sheet with its answer key."
+    }
+   ]
+  },
+  {
+   "id": "lab",
+   "title": "Run a lab",
+   "blurb": "Plan, group, label and record a lab day.",
+   "tools": [
+    {
+     "tool": "lab-group-role-randomizer",
+     "why": "Lab groups and roles, remembering who has had which role."
+    },
+    {
+     "tool": "lab-safety-contract-tracker",
+     "why": "See who still owes a signed contract before lab day."
+    },
+    {
+     "tool": "scientific-method-planner",
+     "why": "A printable pre-lab planning packet."
+    },
+    {
+     "tool": "lab-report-template-builder",
+     "why": "A fillable lab report packet for each lab."
+    },
+    {
+     "tool": "data-chart-builder",
+     "why": "Turn a pasted data table into a chart."
+    },
+    {
+     "tool": "science-safety-label-maker",
+     "why": "Hazard and equipment labels for bins and stations."
+    }
+   ]
+  },
+  {
+   "id": "warm-up",
+   "title": "Warm up the room",
+   "blurb": "A short opener to project or print.",
+   "tools": [
+    {
+     "tool": "number-talks-board",
+     "why": "Reveal a number string one step at a time."
+    },
+    {
+     "tool": "daily-editing-warmup-generator",
+     "why": "A broken sentence to fix, with the correction on a click."
+    },
+    {
+     "tool": "math-find-the-mistake-generator",
+     "why": "A worked problem with one error to find."
+    },
+    {
+     "tool": "word-problem-warmup-generator",
+     "why": "A word problem with fresh numbers, answer on a click."
+    },
+    {
+     "tool": "writing-prompt-generator",
+     "why": "A writing prompt by genre and level."
+    },
+    {
+     "tool": "picture-prompt-task-generator",
+     "why": "Your own picture with a speaking or writing task."
+    }
+   ]
+  },
+  {
+   "id": "families",
+   "title": "Talk with families",
+   "blurb": "Letters, slips, reports and a record of every contact.",
+   "tools": [
+    {
+     "tool": "parent-contact-log",
+     "why": "Log each call, email or note home, and read the history before a conference."
+    },
+    {
+     "tool": "parent-communication-templates",
+     "why": "Fill-in letters, one at a time or for a whole roster."
+    },
+    {
+     "tool": "progress-report-parser",
+     "why": "A family-friendly progress report from Student Detail Report PDFs."
+    },
+    {
+     "tool": "field-trip-permission-slip",
+     "why": "Enter trip details once, then print a whole class set of slips."
+    }
+   ]
+  },
+  {
+   "id": "grading",
+   "title": "Grade and report",
+   "blurb": "Rubrics, grade checks and class results before they go out.",
+   "tools": [
+    {
+     "tool": "grade-checker",
+     "why": "Double-check final grade math before report cards."
+    },
+    {
+     "tool": "rubric-builder",
+     "why": "Build, save and print grading rubrics."
+    },
+    {
+     "tool": "grade-distribution-visualizer",
+     "why": "Class stats, a letter breakdown and a histogram from a paste."
+    },
+    {
+     "tool": "testing-accommodations-card-generator",
+     "why": "Small reference cards so testing-day accommodations are met."
+    }
+   ]
+  }
  ]
 }

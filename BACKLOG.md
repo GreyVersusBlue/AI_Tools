@@ -10929,10 +10929,10 @@ well but doesn't have a math coach.
   them yet. A month of a prompt set prints as a Monday-to-Friday calendar since v629.
   Not done: help on the roster assignment sheet; a share link for a random draw's own
   choice.
-- ~~Tag prompts by purpose~~ — **done 2026-12-05** (E05, AI-176 v705 and AI-181 v709,
+- ~~Tag prompts by purpose~~ — **done 2026-12-05** (E05, AI-176 v705 and AI-181 v710,
   `wpg-tags.js`): Grade (6/7/8) and Purpose menus, and four new genres (Response to
   Reading, Literary Analysis, Poetry, CER) with 112 prompts (18 ms, 6 per grade, and 10
-  hs each), every one tagged; 025 is open-once since v709. Not done: no teacher has read
+  hs each), every one tagged; 025 is open-once since v710. Not done: no teacher has read
   the 112 prompts or the 88 scaffold lines, and the poetry starters were written before
   the forms (acrostic, cinquain, haiku) a starter cannot open.
 - **Import a prompt list** from a paste (P13) instead of one at a time.

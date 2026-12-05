@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v709';
+const CACHE_VERSION = 'v710';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -682,7 +682,7 @@ const PRECACHE_URLS = [
 // folder) at 200,000 bytes, and a vendored library file at 300,000. 040 (E04, v683)
 // is in by the page and the four files only it loads (past 200,000 bytes with the
 // two it shares); vfg-layout.js and vfg-printables.js stay precached, as 109 loads them.
-// 025 (E05, v709) crossed the line with its 112 reading and poetry prompts and their tags.
+// 025 (E05, v710) crossed the line with its 112 reading and poetry prompts and their tags.
 const OPEN_ONCE = {
   "Tools/001-hall-pass-log.html": [
     "_shared/vendor/xlsx/xlsx.full.min.js"
