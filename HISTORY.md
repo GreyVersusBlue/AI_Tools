@@ -9,6 +9,24 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-183 G03 part 1 (selector line code): the home page's "I need to…" task data and its build-index rendering (improvement list row 85, 2026-12-05, `CACHE_VERSION` v709, no decision numbers)
+
+**Where things stood.** As the spec said: no task view, "I need to" nowhere in `index.html`, and every slug in the spec's seven lists a row of `index-rows.json`. One thing differed: the spec counts 4-6 links a card and lists 38 (not the 40 the Operator's note assumed).
+
+**What it is.** `index-rows.json` has a top-level `tasks` list, `[{ id, title, blurb, tools: [{ tool, why }] }]`, seven tasks and 37 links. `build-index.mjs`'s `renderTasks()` writes it between `<!-- tasks:start … -->` and `<!-- tasks:end -->` in `index.html` (above `.table-head`, outside `#rows`) as one `<section id="tasks" hidden aria-label="Tools by task">`, an `<article>` per task with `<h2>`, `<p>` and a `<ul>` of `<a href>` + `<span>why</span>`. Each link's href and name are the row's, never typed in the task. A slug that is not a row, an empty task, a repeated id, a tool named twice in a task, or empty text stops the build, and `--check` covers the block. The section is **hidden and nothing reads it**: the page behaves exactly as before until part 2. `index.html` is 219,019 bytes (211,996 before).
+
+**Calls made, each cheap to reverse.**
+- *Schedule Browser is not on the sub card* (the spec listed it): it is one sample school's schedule, not the teacher's, so it does nothing to prepare a sub (the second model's point). The card has five links.
+- *The escape room and the scavenger hunt are described by their paper modes* (printed station cards, team answer sheets), so no card implies student devices.
+- *The grading blurb is "Rubrics, grade checks and class results before they go out"*, not about numbers only, since rubrics and the accommodation cards check no numbers. The accommodation cards stay on that card as the spec put them.
+- No CSS yet: the section is never shown in part 1, so its styling goes with the switch in part 2, where it can be seen in both themes.
+
+**Second-model content check** (Opus; content pack `Tools/board-check/index-rows.json` `tasks`: 7 titles, 7 blurbs, 38 links, 52 items): 42 fine, ten points, all taken (two paper-mode rewordings, Schedule Browser dropped, the grading blurb, the bracket's line names its question-bank mode, three fragments given verbs, one stray comma, one unclear "review it first").
+
+**Tests.** `npm run test:build-index` (1,248 checks): seven tasks, one marker pair, the section rendered hidden and above `#rows`, an article and an h2 per task, 4-6 tools each, every link the row's href and name, no line saying students use a tool; mutants: a bad slug fails `renderTasks` and `render`, as do an empty task, a repeated id, a repeated tool, an empty why, no `tasks` and a missing end marker; a changed why changes the page, a renamed row renames its link, text is escaped, README unchanged. Also run: `check:index`, `check:precache -- --base origin/main`, `check:registry`, `check:hidden-flex`, `check:entities`, `check:print-clip`, `check:inline-sinks`, `check:docs-commands`, `check:social`, `check:tests`, `check:dedupe`, `lint`, `test:home`, `test:a11y -- --only index`, `test:theme`, `test:tap-targets`.
+
+**Left for part 2.** The By subject / I need to… switch (`gvb-home-view` in the registry's `shared` row, the foot comment's key list), showing the section, filter and tag behaviour, styling in both themes, `test:home` cases and the screenshots. Not verified: nothing shows the cards yet, so no one has seen them.
+
 ## AI-180 H19 (selector line code): new tool 118, Constitution & Amendments Cards (improvement list row 84, 2026-12-05, `CACHE_VERSION` v708, no decision numbers; built as v706, moved above AI-178's v706 and AI-179's v707 when main was merged in)
 
 **Where things stood.** As the spec said: not built. 094 (H20, built since the spec was written) is the nearer model than 064's overlay, and 118 copies its page: settings key, seed shown on screen, `Stage.mount` with the buttons inside the stage, `PrintKit.renderCards` and a key page, a Preview button in front of each Print button. `ExportKit.mirrorPageRows` is the duplex helper 064 calls (the spec's "see ExportKit").
