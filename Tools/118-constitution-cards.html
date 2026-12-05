@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Constitution &amp; Amendments Cards</title>
+<meta name="description" content="The 27 amendments as cards: match each number to its plain-language meaning on the projector, sort 24 situations by which amendment they turn on with a reveal and a reason, or print cut-apart cards with the meaning on the back, a scenario sheet with its key, and the Preamble and the First and Second Amendments in their own words.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/118-constitution-cards.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/118-constitution-cards.html">
+<meta property="og:title" content="Constitution &amp; Amendments Cards — AsPerMyLessonPlan.com">
+<meta property="og:description" content="The 27 amendments as cards: match each number to its plain-language meaning on the projector, sort 24 situations by which amendment they turn on with a reveal and a reason, or print cut-apart cards with the meaning on the back, a scenario sheet with its key, and the Preamble and the First and Second Amendments in their own words.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Constitution &amp; Amendments Cards — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="The 27 amendments as cards: match each number to its plain-language meaning on the projector, sort 24 situations by which amendment they turn on with a reveal and a reason, or print cut-apart cards with the meaning on the back, a scenario sheet with its key, and the Preamble and the First and Second Amendments in their own words.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Crect x='7' y='5' width='18' height='22' rx='2' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Cpath d='M11 11h10M11 15h10M11 19h6' stroke='%231f3a5f' stroke-width='1.6'/%3E%3C/svg%3E">
+<!-- 118 Constitution & Amendments Cards (H19, AI-180, 2026-12-05).
+
+     The content is Tools/constitution-cards/cc-data.js (CcData): the 27
+     amendments with their ratification years and a one-sentence plain meaning,
+     the Preamble and the First and Second Amendments in their own words, and
+     24 "which amendment?" scenarios with a reason each. The Second Amendment
+     is never paraphrased and has no scenario: its card shows its own words.
+     cc-logic.js (CcLogic) is the pure deal: which amendments and scenarios a
+     scope takes, and the seeded shuffle both the projector and paper use.
+
+     THE ONE KEY, cc_settings_v1, holds the scope, the projector mode and the
+     shuffle number: nothing else. What the class said is never asked for or
+     stored; the teacher reveals, the class answers aloud. The shuffle number
+     is shown on screen and printed on the scenario sheet, so a printed sheet
+     and a projector run with the same number are in the same order.
+
+     The projector view is #stageArea, made fullscreen by Stage.mount; its own
+     buttons are inside it. Three modes: Which amendment? (one scenario, reveal
+     the number and why), Match (up to six numbers and six lettered meanings,
+     reveal which goes with which), The words (a founding text, reveal where
+     it is from).
+
+     Printing is the kit's. The cards are PrintKit.renderCards with a grid of
+     this tool's own (4 across, 28 to a page): a page of fronts (the number and
+     the name), then the page of backs (the meaning) with each row mirrored by
+     ExportKit.mirrorPageRows, so a sheet printed on both sides and flipped on
+     its long edge puts each meaning behind its number. The scenario sheet and
+     the text cards are `.pk-page`s. Each has a Preview button in front of its
+     Print button. Ctrl+P presses none, so beforeprint builds the cards unless
+     a button has just built a sheet. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/grouping.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/export.js"></script>
+<script src="constitution-cards/cc-data.js"></script>
+<script src="constitution-cards/cc-logic.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; }
+  .layout { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 1.4rem; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+  label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .3rem; }
+  fieldset { border: 0; padding: 0; margin: 0 0 .7rem; }
+  legend { font-weight: 600; font-size: .85rem; margin-bottom: .3rem; padding: 0; }
+  label.radio { display: flex; align-items: center; gap: .45rem; font-weight: 400; font-size: .92rem; margin-bottom: .2rem; }
+  .hint { color: var(--muted); font-size: .82rem; margin: -.15rem 0 .7rem; }
+  input[type="number"], select {
+    width: 100%; font-family: inherit; font-size: .92rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .45rem .55rem; margin-bottom: .7rem;
+  }
+  .seed-row { display: flex; gap: .5rem; align-items: flex-start; }
+  .seed-row input { flex: 1 1 auto; }
+
+  button {
+    font-family: inherit; font-size: .92rem; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+    border-radius: 7px; padding: .55rem 1rem;
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  button:disabled, button:disabled:hover { opacity: .45; cursor: default; background: var(--accent); border-color: var(--accent); }
+  button.secondary:disabled, button.secondary:disabled:hover { background: var(--card); border-color: var(--line-strong); }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .6rem; }
+  .summary { font-size: .88rem; color: var(--muted); margin: 0 0 .4rem; }
+  .summary strong { color: var(--ink); }
+
+  /* ---- the projector view ---- */
+  .cc-stage {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 1.2rem 1.4rem; min-height: 28rem; display: flex; flex-direction: column; gap: 1rem;
+  }
+  .cc-top { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; color: var(--muted); font-size: .95rem; }
+  .cc-top strong { color: var(--ink); }
+  .cc-q { font-size: .95rem; color: var(--muted); margin: 0; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .cc-text { font-size: 1.7rem; line-height: 1.3; font-weight: 600; margin: .2rem 0; min-height: 3.2em; }
+  .cc-words { font-family: Georgia, "Times New Roman", serif; font-size: 1.45rem; line-height: 1.45; margin: .2rem 0; font-style: italic; }
+  .cc-reveal { border-left: 6px solid var(--accent); background: var(--card-2); border-radius: 6px; padding: .8rem 1rem; }
+  .cc-answer { font-size: 1.6rem; font-weight: 700; margin: 0 0 .2rem; }
+  .cc-why { font-size: 1.2rem; margin: 0 0 .3rem; }
+  .cc-plain { font-size: 1rem; color: var(--muted); margin: 0; }
+  .cc-nav { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: auto; }
+  .cc-nav .keys { color: var(--muted); font-size: .85rem; margin-left: auto; }
+
+  .cc-match { display: grid; grid-template-columns: max-content 1fr; gap: 1rem 1.4rem; align-items: start; }
+  .cc-match ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+  .cc-num { border: 2px solid var(--line-strong); border-radius: 8px; padding: .45rem .7rem; font-size: 1.25rem; font-weight: 700; display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; }
+  .cc-num span { white-space: nowrap; }
+  .cc-num .got { font-weight: 700; color: var(--accent); }
+  .cc-mean { border: 2px solid var(--line); border-radius: 8px; padding: .45rem .7rem; font-size: 1.1rem; line-height: 1.3; display: grid; grid-template-columns: 2rem 1fr auto; gap: .6rem; align-items: baseline; }
+  .cc-mean .letter { font-weight: 700; font-size: 1.25rem; }
+  .cc-mean .got { font-weight: 700; white-space: nowrap; color: var(--accent); }
+  .cc-mean.quoted .text { font-family: Georgia, "Times New Roman", serif; font-style: italic; }
+
+  #stageArea.is-fullscreen {
+    min-height: 100vh; border-radius: 0; border: 0; padding: 3vh 4vw; gap: 2.2vh; overflow: auto;
+  }
+  #stageArea.is-fullscreen .cc-top { font-size: 1.4rem; }
+  #stageArea.is-fullscreen .cc-q { font-size: 1.3rem; }
+  #stageArea.is-fullscreen .cc-text { font-size: clamp(2rem, 4.2vw, 4.2rem); }
+  #stageArea.is-fullscreen .cc-words { font-size: clamp(1.6rem, 2.8vw, 2.8rem); }
+  #stageArea.is-fullscreen .cc-answer { font-size: clamp(1.8rem, 3.2vw, 3.2rem); }
+  #stageArea.is-fullscreen .cc-why { font-size: clamp(1.3rem, 2.2vw, 2.2rem); }
+  #stageArea.is-fullscreen .cc-plain { font-size: clamp(1rem, 1.6vw, 1.6rem); }
+  #stageArea.is-fullscreen .cc-num { font-size: clamp(1.3rem, 2.2vw, 2.2rem); }
+  #stageArea.is-fullscreen .cc-mean { font-size: clamp(1.1rem, 1.75vw, 1.75rem); grid-template-columns: 2.6em 1fr auto; }
+  #stageArea.is-fullscreen .cc-mean .letter { font-size: 1.15em; }
+
+  /* ---- paper (only ever seen in #printArea, black on white) ---- */
+  .cc-cards { --pk-gap: 0in; }
+  .cc-card { height: 1.4in; border: 1px dashed #444; padding: .08in .1in; color: #000; display: flex; flex-direction: column; font-family: Arial, sans-serif; }
+  .cc-card.blank { border-color: transparent; }
+  .cc-card.front { align-items: center; justify-content: center; text-align: center; }
+  .cc-card .big { font-size: 26pt; font-weight: 700; line-height: 1; }
+  .cc-card .name { font-size: 10pt; font-weight: 700; margin-top: .06in; }
+  .cc-card .short { font-size: 8pt; font-weight: 700; margin-bottom: .03in; }
+  .cc-card .plain { font-size: 8pt; line-height: 1.2; }
+  .cc-card .plain.quoted { font-family: Georgia, "Times New Roman", serif; font-style: italic; }
+  .cc-card .foot { margin-top: auto; padding-top: .02in; font-size: 6.5pt; color: #333; }
+  .cc-sheet { color: #000; font-family: Arial, sans-serif; }
+  .cc-sheet h3 { margin: 0 0 .1rem; font-size: 14pt; }
+  .cc-sheet .meta { margin: 0 0 .4rem; font-size: 9pt; }
+  .cc-sheet .lines { display: flex; gap: 2rem; font-size: 10pt; margin: 0 0 .4rem; }
+  .cc-sheet .lines span { flex: 1; border-bottom: 1px solid #000; padding-bottom: 2pt; }
+  .cc-sheet .bank { font-size: 7.5pt; margin: 0 0 .45rem; column-count: 3; column-gap: 1.2rem; padding: 4pt 6pt; border: 1px solid #000; }
+  .cc-sheet .bank div { break-inside: avoid; }
+  .cc-sheet table { width: 100%; border-collapse: collapse; }
+  .cc-sheet th, .cc-sheet td { border: 1px solid #000; padding: 2pt 4pt; text-align: left; vertical-align: top; }
+  .cc-sheet th { font-size: 8.5pt; }
+  .cc-sheet td { font-size: 8.5pt; line-height: 1.2; }
+  .cc-sheet td.n { width: 2.2em; text-align: right; font-weight: 700; }
+  .cc-sheet td.box { width: 6.5em; }
+  .cc-sheet td.ans { width: 8.5em; font-weight: 700; }
+  .cc-texts { color: #000; font-family: Arial, sans-serif; display: flex; flex-direction: column; gap: .2in; }
+  .cc-texts h3 { margin: 0; font-size: 15pt; }
+  .cc-tcard { border: 1.5px dashed #333; padding: .2in .25in; }
+  .cc-tcard .t { font-size: 12pt; font-weight: 700; margin: 0 0 .08in; }
+  .cc-tcard .w { font-family: Georgia, "Times New Roman", serif; font-size: 13pt; line-height: 1.45; margin: 0; }
+  .cc-tcard .y { font-size: 8.5pt; margin: .08in 0 0; color: #333; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Constitution &amp; Amendments Cards</h1>
+      <p class="sub">The 27 amendments in plain words. Match numbers to meanings or sort situations by amendment on the projector, then reveal. Or print cut-apart cards, a scenario sheet with its key, and the founding words.</p>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="card">
+        <h2>Amendments</h2>
+        <label for="scopeSelect">Which amendments</label>
+        <select id="scopeSelect"></select>
+        <fieldset>
+          <legend>On the projector</legend>
+          <label class="radio" for="modeWhich"><input type="radio" name="mode" id="modeWhich" value="which"> Which amendment? (situations)</label>
+          <label class="radio" for="modeMatch"><input type="radio" name="mode" id="modeMatch" value="match"> Match numbers to meanings</label>
+          <label class="radio" for="modeWords"><input type="radio" name="mode" id="modeWords" value="words"> The founding words</label>
+        </fieldset>
+        <label for="seedInput">Shuffle number</label>
+        <div class="seed-row">
+          <input type="number" id="seedInput" min="1" max="9999" step="1" inputmode="numeric">
+          <button type="button" class="secondary" id="newSeedBtn">New shuffle</button>
+        </div>
+        <p class="hint">The same number gives the same order on the projector and on the scenario sheet.</p>
+        <p class="summary" id="summary" aria-live="polite"></p>
+      </div>
+
+      <div class="card">
+        <h2>Print</h2>
+        <p class="hint">Cards: the number on the front, the meaning on the back. Print both pages on one sheet, two-sided, flipped on the long edge, and each meaning lands behind its number. One-sided, cut both pages and match them.</p>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewCardsBtn">Preview cards</button>
+          <button type="button" class="secondary" id="printCardsBtn">Print cards</button>
+        </div>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewSheetBtn">Preview scenario sheet</button>
+          <button type="button" class="secondary" id="printSheetBtn">Print scenario sheet</button>
+        </div>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewWordsBtn">Preview the words</button>
+          <button type="button" class="secondary" id="printWordsBtn">Print the words</button>
+        </div>
+        <p class="hint">The scenario sheet has a numbered list to fill in, the amendments to choose from, and the key on a second page.</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>On the projector</h2>
+        <div id="stageArea" class="cc-stage" aria-label="Amendment cards">
+          <div class="cc-top">
+            <span id="countLine"></span>
+            <span id="scopeLine"></span>
+          </div>
+
+          <div id="whichPane">
+            <p class="cc-q">Which amendment?</p>
+            <p class="cc-text" id="scenarioText"></p>
+            <div id="whichReveal" class="cc-reveal" hidden>
+              <p class="cc-answer" id="whichAnswer"></p>
+              <p class="cc-why" id="whichWhy"></p>
+              <p class="cc-plain" id="whichPlain"></p>
+            </div>
+          </div>
+
+          <div id="matchPane" hidden>
+            <p class="cc-q">Match each amendment to its meaning</p>
+            <div class="cc-match">
+              <ol id="matchNums" aria-label="Amendments"></ol>
+              <ol id="matchMeans" aria-label="Meanings"></ol>
+            </div>
+          </div>
+
+          <div id="wordsPane" hidden>
+            <p class="cc-q">Where are these words from?</p>
+            <p class="cc-words" id="wordsText"></p>
+            <div id="wordsReveal" class="cc-reveal" hidden>
+              <p class="cc-answer" id="wordsAnswer"></p>
+              <p class="cc-plain" id="wordsPlain"></p>
+            </div>
+          </div>
+
+          <p class="sr-only" id="announce" aria-live="polite"></p>
+          <div class="cc-nav">
+            <button type="button" class="secondary" id="backBtn">&larr; Back</button>
+            <button type="button" id="revealBtn">Reveal</button>
+            <button type="button" class="secondary" id="nextBtn">Next &rarr;</button>
+            <button type="button" class="secondary" id="stageBtn">Present fullscreen</button>
+            <span class="keys">Keys: space reveal or next, arrows move, F fullscreen</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'cc_settings_v1';
+  var L = CcLogic;
+  var D = CcData;
+
+  var els = {};
+  ['scopeSelect', 'modeWhich', 'modeMatch', 'modeWords', 'seedInput', 'newSeedBtn', 'summary',
+   'previewCardsBtn', 'printCardsBtn', 'previewSheetBtn', 'printSheetBtn', 'previewWordsBtn', 'printWordsBtn',
+   'stageArea', 'countLine', 'scopeLine', 'whichPane', 'scenarioText', 'whichReveal', 'whichAnswer', 'whichWhy',
+   'whichPlain', 'matchPane', 'matchNums', 'matchMeans', 'wordsPane', 'wordsText', 'wordsReveal', 'wordsAnswer',
+   'wordsPlain', 'announce', 'backBtn', 'revealBtn', 'nextBtn', 'stageBtn', 'printArea'].forEach(function (id) {
+    els[id] = document.getElementById(id);
+  });
+  var modeRadios = [els.modeWhich, els.modeMatch, els.modeWords];
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+  function label(a) { return L.ordinal(a.n) + ' Amendment'; }
+
+  /* ---------- settings: scope, mode, seed; nothing else ---------- */
+  function freshSeed() { return 1000 + (Grouping.newSeed() % 9000); }
+  var settings = L.clean(null);
+  function load() {
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { s = null; }
+    settings = L.clean(s);
+    if (!settings.seed) { settings.seed = freshSeed(); save(); }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ scope: settings.scope, mode: settings.mode, seed: settings.seed })); } catch (e) { /* storage full or blocked */ }
+  }
+  function scopeLabel() { return L.scope(settings.scope).label; }
+
+  /* ---------- the projector (never stored) ---------- */
+  var runs = { which: [], match: [], words: D.TEXTS };
+  var at = { which: 0, match: 0, words: 0 };
+  var shown = { which: {}, match: {}, words: {} };
+
+  function restart() {
+    runs.which = L.scenarioRun(settings, Grouping.rng);
+    runs.match = L.matchSets(settings, Grouping.rng);
+    at = { which: 0, match: 0, words: 0 };
+    shown = { which: {}, match: {}, words: {} };
+    drawSummary();
+    draw();
+  }
+
+  function drawSummary() {
+    clear(els.summary);
+    var b = el('strong', '', L.amendmentsIn(settings.scope).length + ' amendments');
+    els.summary.appendChild(b);
+    els.summary.appendChild(document.createTextNode(', ' + runs.which.length + ' situations, ' + runs.match.length +
+      ' match sets · shuffle ' + settings.seed));
+  }
+
+  function list() { return runs[settings.mode]; }
+  function isOpen() { return !!shown[settings.mode][at[settings.mode]]; }
+
+  function draw() {
+    var mode = settings.mode;
+    var items = list(), i = at[mode];
+    var done = i >= items.length;
+    els.whichPane.hidden = mode !== 'which';
+    els.matchPane.hidden = mode !== 'match';
+    els.wordsPane.hidden = mode !== 'words';
+    els.scopeLine.textContent = mode === 'words' ? 'The Constitution and the Bill of Rights' : scopeLabel() + ' · shuffle ' + settings.seed;
+    els.backBtn.disabled = i === 0;
+    var noun = mode === 'which' ? 'Situation' : mode === 'match' ? 'Set' : 'Text';
+    if (done) {
+      els.countLine.textContent = 'Finished: ' + items.length + ' of ' + items.length;
+      els.revealBtn.disabled = true;
+      els.nextBtn.textContent = 'Start again';
+      drawDone(mode, items.length);
+      return;
+    }
+    els.nextBtn.textContent = 'Next →';
+    els.countLine.textContent = noun + ' ' + (i + 1) + ' of ' + items.length;
+    var open = isOpen();
+    els.revealBtn.disabled = open;
+    if (mode === 'which') drawWhich(items[i], open);
+    else if (mode === 'match') drawMatch(items[i], open);
+    else drawWords(items[i], open);
+  }
+
+  function drawDone(mode, n) {
+    var msg = mode === 'which' ? 'That’s all ' + n + ' situations.' : mode === 'match' ? 'That’s all ' + n + ' sets.' : 'That’s all three texts.';
+    msg += ' Press Next to start again.';
+    if (mode === 'which') { els.scenarioText.textContent = msg; els.whichReveal.hidden = true; }
+    else if (mode === 'match') {
+      clear(els.matchNums); clear(els.matchMeans);
+      els.matchMeans.appendChild(el('li', 'cc-text', msg));
+    } else { els.wordsText.textContent = msg; els.wordsReveal.hidden = true; }
+  }
+
+  function drawWhich(sc, open) {
+    els.scenarioText.textContent = sc.text;
+    els.whichReveal.hidden = !open;
+    if (open) {
+      var a = L.byN(sc.answer);
+      els.whichAnswer.textContent = label(a) + ': ' + a.short;
+      els.whichWhy.textContent = sc.why;
+      els.whichPlain.textContent = 'The ' + label(a) + ', ratified ' + a.year + ': ' + a.plain;
+    }
+  }
+
+  function drawMatch(set, open) {
+    clear(els.matchNums); clear(els.matchMeans);
+    var letterOf = {};
+    set.meanings.forEach(function (m) { letterOf[m.a.n] = m.letter; });
+    set.pairs.forEach(function (a) {
+      var li = el('li', 'cc-num');
+      li.appendChild(el('span', '', label(a)));
+      if (open) li.appendChild(el('span', 'got', '= ' + letterOf[a.n]));
+      els.matchNums.appendChild(li);
+    });
+    set.meanings.forEach(function (m) {
+      var li = el('li', 'cc-mean' + (m.a.quote ? ' quoted' : ''));
+      li.appendChild(el('span', 'letter', m.letter));
+      li.appendChild(el('span', 'text', m.a.quote ? '“' + m.a.plain + '”' : m.a.plain));
+      li.appendChild(el('span', 'got', open ? L.ordinal(m.a.n) : ''));
+      els.matchMeans.appendChild(li);
+    });
+  }
+
+  function drawWords(t, open) {
+    els.wordsText.textContent = '“' + t.words + '”';
+    els.wordsReveal.hidden = !open;
+    if (open) {
+      els.wordsAnswer.textContent = t.title + ' (' + t.year + ')';
+      els.wordsPlain.textContent = t.plain ? 'In plain words: ' + t.plain : '';
+      els.wordsPlain.hidden = !t.plain;
+    }
+  }
+
+  function reveal() {
+    var mode = settings.mode, i = at[mode], item = list()[i];
+    if (!item || shown[mode][i]) return;
+    shown[mode][i] = true;
+    draw();
+    var say;
+    if (mode === 'which') say = els.whichAnswer.textContent + '. ' + els.whichWhy.textContent;
+    else if (mode === 'match') say = item.meanings.map(function (m) { return m.letter + ' is the ' + label(m.a); }).join('. ') + '.';
+    else say = els.wordsAnswer.textContent;
+    els.announce.textContent = say;
+  }
+  function next() {
+    var mode = settings.mode;
+    if (at[mode] >= list().length) { at[mode] = 0; shown[mode] = {}; draw(); return; }
+    at[mode]++;
+    draw();
+  }
+  function back() { var mode = settings.mode; if (at[mode] > 0) { at[mode]--; draw(); } }
+  function spaceKey() {
+    if (at[settings.mode] < list().length && !isOpen()) reveal(); else next();
+  }
+
+  els.revealBtn.addEventListener('click', reveal);
+  els.nextBtn.addEventListener('click', next);
+  els.backBtn.addEventListener('click', back);
+
+  Stage.mount(els.stageArea, {
+    button: els.stageBtn,
+    labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' },
+    hotkeys: { ' ': spaceKey, ArrowRight: next, ArrowLeft: back }
+  });
+
+  /* ---------- the printed sheets ---------- */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var COLS = 4, PER = 28;
+  var built = false;
+
+  function front(a) {
+    var c = el('div', 'cc-card front');
+    c.appendChild(el('div', 'big', String(a.n)));
+    c.appendChild(el('div', 'name', label(a)));
+    return c;
+  }
+  function backCard(a) {
+    var c = el('div', 'cc-card back');
+    c.appendChild(el('div', 'short', L.ordinal(a.n) + ': ' + a.short));
+    c.appendChild(el('div', 'plain' + (a.quote ? ' quoted' : ''), a.quote ? '“' + a.plain + '”' : a.plain));
+    c.appendChild(el('div', 'foot', 'Ratified ' + a.year + (a.bor ? ' · Bill of Rights' : '')));
+    return c;
+  }
+
+  function buildCards() {
+    var cards = L.cardOrder(settings);
+    var items = [];
+    ExportKit.paginate(cards, PER).forEach(function (page) {
+      var padded = page.slice();
+      while (padded.length < PER) padded.push(null);
+      padded.forEach(function (a) { items.push({ a: a, back: false }); });
+      ExportKit.mirrorPageRows(padded, COLS).forEach(function (a) { items.push({ a: a, back: true }); });
+    });
+    built = true;
+    PrintKit.renderCards(els.printArea, items, { cols: COLS, perPage: PER }, function (it) {
+      if (!it.a) {
+        var b = el('div', 'cc-card blank');
+        b.setAttribute('aria-hidden', 'true');
+        return b;
+      }
+      return it.back ? backCard(it.a) : front(it.a);
+    });
+    Array.prototype.forEach.call(els.printArea.querySelectorAll('.pk-cards'), function (g, i) {
+      g.classList.add('cc-cards', i % 2 ? 'cc-backs' : 'cc-fronts');
+    });
+    return true;
+  }
+
+  function stamp() { return scopeLabel() + ' · shuffle ' + settings.seed; }
+
+  function buildSheet() {
+    var run = L.scenarioRun(settings, Grouping.rng);
+    built = true;
+    clear(els.printArea);
+    var box = el('div', 'cc-sheet pk-page');
+    box.appendChild(el('h3', '', 'Which amendment?'));
+    var lines = el('div', 'lines');
+    lines.appendChild(el('span', '', 'Name'));
+    lines.appendChild(el('span', '', 'Date'));
+    box.appendChild(lines);
+    box.appendChild(el('p', 'meta', 'Write the number of the amendment each situation turns on. ' + stamp()));
+    var bank = el('div', 'bank');
+    L.amendmentsIn(settings.scope).forEach(function (a) {
+      if (a.quote) return;
+      bank.appendChild(el('div', '', L.ordinal(a.n) + ': ' + a.short));
+    });
+    box.appendChild(bank);
+    var table = el('table');
+    var thead = el('thead'), hr = el('tr');
+    ['#', 'Situation', 'Amendment'].forEach(function (h) { var th = el('th', '', h); th.scope = 'col'; hr.appendChild(th); });
+    thead.appendChild(hr); table.appendChild(thead);
+    var tb = el('tbody');
+    run.forEach(function (sc, i) {
+      var tr = el('tr', 'pk-keep');
+      tr.appendChild(el('td', 'n', String(i + 1)));
+      tr.appendChild(el('td', '', sc.text));
+      tr.appendChild(el('td', 'box', ''));
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    box.appendChild(table);
+    els.printArea.appendChild(box);
+
+    var key = el('div', 'cc-sheet pk-page');
+    key.appendChild(el('h3', '', 'Answer key'));
+    key.appendChild(el('p', 'meta', 'Which amendment? · ' + stamp()));
+    var kt = el('table');
+    var kh = el('thead'), khr = el('tr');
+    ['#', 'Amendment', 'Why'].forEach(function (h) { var th = el('th', '', h); th.scope = 'col'; khr.appendChild(th); });
+    kh.appendChild(khr); kt.appendChild(kh);
+    var kb = el('tbody');
+    run.forEach(function (sc, i) {
+      var tr = el('tr', 'pk-keep');
+      tr.appendChild(el('td', 'n', String(i + 1)));
+      tr.appendChild(el('td', 'ans', label(L.byN(sc.answer))));
+      tr.appendChild(el('td', '', sc.why));
+      kb.appendChild(tr);
+    });
+    kt.appendChild(kb);
+    key.appendChild(kt);
+    els.printArea.appendChild(key);
+    return true;
+  }
+
+  function buildWords() {
+    built = true;
+    clear(els.printArea);
+    var box = el('div', 'cc-texts pk-page');
+    box.appendChild(el('h3', '', 'The founding words'));
+    D.TEXTS.forEach(function (t) {
+      var c = el('div', 'cc-tcard pk-keep');
+      c.appendChild(el('p', 't', t.title));
+      c.appendChild(el('p', 'w', '“' + t.words + '”'));
+      c.appendChild(el('p', 'y', t.id === 'preamble' ? 'The Constitution, ratified 1788' : 'The Bill of Rights, ratified 1791'));
+      box.appendChild(c);
+    });
+    els.printArea.appendChild(box);
+    return true;
+  }
+
+  function wirePreview(previewBtn, build, printBtn) {
+    printBtn.addEventListener('click', function () { if (build()) window.print(); });
+    previewBtn.addEventListener('click', function () {
+      if (build()) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); } });
+    });
+  }
+  wirePreview(els.previewCardsBtn, buildCards, els.printCardsBtn);
+  wirePreview(els.previewSheetBtn, buildSheet, els.printSheetBtn);
+  wirePreview(els.previewWordsBtn, buildWords, els.printWordsBtn);
+  window.addEventListener('beforeprint', function () { if (!built) buildCards(); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------- wiring ---------- */
+  function fillScopes() {
+    clear(els.scopeSelect);
+    D.SCOPES.forEach(function (s) { var o = el('option', '', s.label); o.value = s.id; els.scopeSelect.appendChild(o); });
+  }
+  function changed() { built = false; save(); restart(); }
+  els.scopeSelect.addEventListener('change', function () { settings.scope = els.scopeSelect.value; changed(); });
+  modeRadios.forEach(function (r) {
+    r.addEventListener('change', function () {
+      if (!r.checked) return;
+      settings.mode = r.value; save(); draw();
+    });
+  });
+  els.seedInput.addEventListener('change', function () {
+    var n = L.cleanSeed(els.seedInput.value);
+    if (!n) { els.seedInput.value = String(settings.seed); return; }
+    settings.seed = n; changed();
+  });
+  els.newSeedBtn.addEventListener('click', function () {
+    var n = freshSeed();
+    while (n === settings.seed) n = freshSeed();
+    settings.seed = n; els.seedInput.value = String(n); changed();
+  });
+
+  /* ---------- boot ---------- */
+  load();
+  fillScopes();
+  els.scopeSelect.value = settings.scope;
+  modeRadios.forEach(function (r) { r.checked = r.value === settings.mode; });
+  els.seedInput.value = String(settings.seed);
+  restart();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

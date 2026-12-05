@@ -2102,6 +2102,26 @@
      "gradeTitle": "Comment: a diary is primary. a diary in a textbook is complicated.",
      "icon": "t028",
      "readme": "A class sort of source descriptions: 34 built-in sources (15 primary, 15 secondary, 4 that depend on the question asked), each with a one-line reason, filtered by topic and shuffled by a number shown on screen. The projector view shows one source with Primary, Secondary and (optionally) It depends buttons the teacher presses for the class, then the answer and why, with keys and fullscreen. Prints cut-apart cards (twelve to a page) or a tick-box sorting sheet, each followed by an answer key, through the print kit with previews. Stores only the topic, the depends setting and the shuffle number."
+    },
+    {
+     "href": "Tools/118-constitution-cards.html",
+     "tool": "constitution-cards",
+     "added": "2026-12-05",
+     "tags": "social studies civics government constitution amendments bill of rights preamble rights voting scenarios matching cards projector printable answer key",
+     "filterTags": "projector printable cards social-studies",
+     "per": "118",
+     "name": "Constitution &amp; Amendments Cards",
+     "pitch": "The 27 amendments in plain words: match numbers to meanings or sort 24 situations by amendment on the projector, then reveal. Prints cut-apart cards, a scenario sheet with its key, and the founding words.",
+     "comment": "Plead the Fifth on the homework.",
+     "chips": [
+      "projector",
+      "printable",
+      "cards"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: plead the fifth on the homework.",
+     "icon": "t050",
+     "readme": "The 27 amendments as cards, each with its ratification year and one plain-language sentence (the Second Amendment shown in its own words), scoped to the Bill of Rights, rights and voting, or all 27. On the projector: Which amendment? (24 situations, one at a time, reveal the amendment and why), Match (up to six numbers and six lettered meanings, reveal), and the Preamble and the First and Second Amendments in their own words. Prints two-sided cut-apart cards (number on the front, meaning on the back, 28 to a page), a scenario sheet with a key, and the founding words, through the print kit with previews. Stores only the scope, the mode and the shuffle number."
     }
    ]
   },
@@ -2568,6 +2588,7 @@
   "wave-explorer",
   "electoral-college-map",
   "coordinates-battleship",
-  "map-scale-distance"
+  "map-scale-distance",
+  "constitution-cards"
  ]
 }

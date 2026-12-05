@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v705';
+const CACHE_VERSION = 'v706';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -558,6 +558,9 @@ const PRECACHE_URLS = [
   "Tools/117-map-scale-distance.html",
   "Tools/map-scale-distance/msd-logic.js",
   "Tools/map-scale-distance/msd-map.js",
+  "Tools/118-constitution-cards.html",
+  "Tools/constitution-cards/cc-data.js",
+  "Tools/constitution-cards/cc-logic.js",
   "Tools/086-wiki-race.html",
   "Tools/081-word-problem-warmup-generator.html",
   "Tools/word-problem-warmup-generator/wp-twostep.js",

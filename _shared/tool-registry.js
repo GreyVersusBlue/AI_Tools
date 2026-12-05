@@ -1646,6 +1646,19 @@
       ],
     },
     {
+      slug: 'constitution-cards',
+      title: 'Constitution & Amendments Cards',
+      file: 'Tools/118-constitution-cards.html',
+      category: 'social-studies',
+      /* Settings only: the scope (Bill of Rights, rights and voting, all 27),
+         the projector mode and the shuffle number. The amendments and
+         scenarios are a fixed file (cc-data.js) and what the class says is
+         never asked for or stored. */
+      keys: [
+        { k: 'cc_settings_v1' },
+      ],
+    },
+    {
       slug: 'propaganda-analysis-worksheet-generator',
       title: 'Propaganda & Persuasion Analysis Worksheet Generator',
       file: 'Tools/083-propaganda-analysis-worksheet-generator.html',

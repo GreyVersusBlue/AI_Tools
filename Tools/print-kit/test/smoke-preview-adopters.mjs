@@ -57,6 +57,7 @@
 //   Tools/093-source-corroboration-matrix.html
 //   Tools/096-civilization-comparison-chart.html
 //   Tools/094-primary-secondary-sort.html
+//   Tools/118-constitution-cards.html
 //   Tools/097-class-jobs-chart.html
 //   Tools/099-function-machine.html
 //   Tools/101-factor-trees-charts.html
@@ -828,6 +829,22 @@ const TOOLS = [
     ],
   },
   {
+    // 118 (AI-180): the cards (PrintKit.renderCards { cols: 4, perPage: 28 }: a page of fronts, then the backs with each row mirrored),
+    // the scenario sheet (a table and the key) and the founding words, each built by its own Print button, a Preview button in front of each
+    n: '118', file: '118-constitution-cards.html', piece: '.cc-card, .cc-sheet tr, .cc-tcard', paper: LETTER, several: true,
+    buttons: [
+      { preview: 'previewCardsBtn', print: 'printCardsBtn', what: ' cards', label: 'Preview cards' },
+      { preview: 'previewSheetBtn', print: 'printSheetBtn', what: ' scenario sheet', label: 'Preview scenario sheet' },
+      { preview: 'previewWordsBtn', print: 'printWordsBtn', what: ' words', label: 'Preview the words' },
+    ],
+    store: s => [['cc_settings_v1', JSON.stringify(s.set)]],
+    states: [
+      { name: 'all 27', set: { scope: 'all', mode: 'which', seed: 4821 }, pages: [2, 2, 1] },
+      { name: 'rights and voting', set: { scope: 'rights', mode: 'which', seed: 4821 }, pages: [2, 2, 1] },
+      { name: 'the Bill of Rights', set: { scope: 'bor', mode: 'which', seed: 99 }, pages: [2, 2, 1] },
+    ],
+  },
+  {
     // 099 (AI-122): portrait Letter; the worksheet, and the answer key on a second page when ticked. The table is never
     // stored, so each state feeds its inputs through the page's own box.
     n: '099', file: '099-function-machine.html', piece: '.fm-sheet tbody tr', paper: LETTER,
@@ -1138,7 +1155,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116 and 117 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117 and 118 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();
