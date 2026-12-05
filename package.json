@@ -411,6 +411,7 @@
     "offline:build": "node Tools/board-check/make-offline-copy.mjs",
     "offline:verify": "node Tools/board-check/verify-offline-copy.mjs",
     "test:question-sets": "node Tools/current-events-discussion-guide-generator/test/qsets.test.mjs && node Tools/current-events-discussion-guide-generator/test/smoke-question-sets.mjs",
+    "test:cedg-claims": "node Tools/current-events-discussion-guide-generator/test/claims.test.mjs",
     "test:current-events": "node Tools/current-events-discussion-guide-generator/test/readability.test.mjs && node Tools/current-events-discussion-guide-generator/test/smoke-comparison.mjs && node Tools/current-events-discussion-guide-generator/test/smoke-media-literacy.mjs && node Tools/current-events-discussion-guide-generator/test/smoke-citation.mjs",
     "test:primary-source-frameworks": "node Tools/primary-source-analysis-generator/test/smoke-frameworks.mjs",
     "test:primary-source-images": "node Tools/primary-source-analysis-generator/test/smoke-images.mjs",

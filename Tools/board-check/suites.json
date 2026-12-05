@@ -394,6 +394,7 @@
     "Tools/current-events-discussion-guide-generator/test/readability.test.mjs",
     "Tools/current-events-discussion-guide-generator/test/smoke-citation.mjs",
     "Tools/current-events-discussion-guide-generator/test/qsets.test.mjs",
+    "Tools/current-events-discussion-guide-generator/test/claims.test.mjs",
     "Tools/current-events-discussion-guide-generator/test/smoke-question-sets.mjs",
     "Tools/dbq-source-packet-builder/test/smoke-source-library.mjs",
     "Tools/dbq-source-packet-builder/test/smoke-images.mjs",
