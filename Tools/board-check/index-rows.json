@@ -1716,6 +1716,25 @@
      "readme": "A top-down space view (sunlight from the left, Earth, a draggable Moon whose lit half always faces the Sun) beside the Moon as seen from Earth (Northern or Southern Hemisphere) and the orbit seen edge-on: phase name, lit percent, degrees from the Sun, day of the cycle, rise and set times and the Moon's height above the Earth-Sun plane, with an eclipse line. A real 5° tilt and a node line show why most new and full moons miss; presets for the four phases, a solar eclipse, a lunar eclipse, 'the tilt is why' and 'if the orbit were flat'; Next eclipse chance; Let time pass (a day a second, the node turning too); three predict questions, a PNG snapshot and a share link. Prints a one-page observation sheet with eight circles to shade. On the simulation kit; opens paused; nothing is stored."
     },
     {
+     "href": "Tools/114-wave-explorer.html",
+     "tool": "wave-explorer",
+     "added": "2026-12-05",
+     "tags": "science physics waves wave amplitude frequency wavelength period speed energy transverse longitudinal compression rarefaction sound medium hertz simulation projector printable",
+     "filterTags": "projector printable science",
+     "per": "114",
+     "name": "Wave Explorer",
+     "pitch": "A line of dots carrying a transverse or a longitudinal wave on the projector: move the amplitude, frequency and wavelength and watch the speed, the period and the relative energy change, lock the speed for a same-medium comparison, and print a sheet for v = f × λ.",
+     "comment": "The wave arrived; the dots stayed home.",
+     "chips": [
+      "projector",
+      "printable",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: the wave arrived; the dots stayed home.",
+     "readme": "Sixty dots carry a travelling wave to the right, as a transverse wave (a rope: up and down) or a longitudinal one (a spring: back and forth, the compressions shaded and one compression and one rarefaction named), with a one-wavelength ruler (and an amplitude ruler on the transverse view) and a note that the dots do not travel. Sliders for amplitude (0.5 to 3 units), frequency (0.25 to 2 Hz) and wavelength (0.5 to 4 m); readouts for the period, the speed v = f × λ and the relative energy (amplitude squared, at the same frequency). Same medium holds the speed, so doubling the frequency halves the wavelength. Drag a marked dot and a graph draws its displacement against time; a moment-in-the-cycle slider scrubs the wave by hand. An optional tone, off at first and made only on its own press, gets higher with the frequency and louder with the amplitude. Five presets, three predict questions, a PNG snapshot, a share link, and a one-page sheet with a sketching grid, a three-setting table and a transverse-versus-longitudinal box. On the simulation kit; opens paused; nothing is stored."
+    },
+    {
      "d": "1376ms",
      "href": "Tools/104-cell-explorer.html",
      "tool": "cell-explorer",
@@ -1904,6 +1923,25 @@
      "gradeTitle": "Comment: objection, sustained, per the card.",
      "icon": "t050",
      "readme": "Prints the whole simulation: role cards, private case files, an agenda with time boxes, ballots, a scoring rubric, and reflection sheets. Five starter templates (Mock Trial, Debate, Legislative Simulation, UN Security Council, Constitutional Convention) or build from scratch, saved by name."
+    },
+    {
+     "href": "Tools/115-electoral-college-map.html",
+     "tool": "electoral-college-map",
+     "added": "2026-12-05",
+     "tags": "social studies civics government electoral college election president 270 electoral votes states map mock election maine nebraska districts projector",
+     "filterTags": "maps projector social-studies",
+     "per": "115",
+     "name": "Electoral College Map",
+     "pitch": "Click the states to give them to one candidate or the other and watch the electoral votes add up to 270 on the projector; load the 2012 to 2024 results, or turn a class mock election&rsquo;s counts into a map.",
+     "comment": "Does the adding so the class can do the arguing.",
+     "chips": [
+      "maps",
+      "projector",
+      "social-studies"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: does the adding so the class can do the arguing.",
+     "readme": "A US map (Alaska and Hawaii in boxes): click a state once for Candidate A, again for Candidate B, again to clear, and a bar shows each side&rsquo;s electoral votes against the 270 needed, with a line when one side reaches 270 and when it is 269 to 269 (a tie goes to the House of Representatives). Each candidate has a name you type, a colour and a pattern (lines, dots, or stripes for an optional grey third candidate). A small-and-split strip gives DC, the small Northeast states and Maine&rsquo;s and Nebraska&rsquo;s statewide and district votes a button each, and every state is also a button for the keyboard. Electoral votes from the 2020 census or the 2010 one. Loads the 2024, 2020, 2016 and 2012 results as won on election night (the winner shown as Candidate A; 2016 notes the seven electors who voted otherwise), and turns a class mock election&rsquo;s per-state vote counts (counts only, no names) into a map, ties left unassigned and marked. Remembers the map on this device. Works offline once opened."
     },
     {
      "d": "1380ms",
@@ -2488,6 +2526,8 @@
   "weekly-newsletter",
   "puzzle-maker",
   "cer-paragraph-builder",
-  "poetry-toolkit"
+  "poetry-toolkit",
+  "wave-explorer",
+  "electoral-college-map"
  ]
 }

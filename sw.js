@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v689';
+const CACHE_VERSION = 'v699';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -189,6 +189,7 @@ const SHELL_URLS = [
   "_shared/base.css",
   "_shared/gvb-save.js",
   "_shared/handoffs.js",
+  "_shared/safety-symbols.js",
   "_shared/ink-paper.css",
   "_shared/media-db.js",
   "_shared/print-area.css",
@@ -329,6 +330,7 @@ const PRECACHE_URLS = [
   "Tools/054-current-events-discussion-guide-generator.html",
   "Tools/current-events-discussion-guide-generator/cedg-readability.js",
   "Tools/current-events-discussion-guide-generator/cedg-qsets.js",
+  "Tools/current-events-discussion-guide-generator/cedg-claims.js",
   "Tools/055-daily-editing-warmup-generator.html",
   "Tools/038-data-chart-builder.html",
   "Tools/data-chart-builder/dcb-fit.js",
@@ -349,6 +351,7 @@ const PRECACHE_URLS = [
   "Tools/exit-ticket-generator/etg-bank.js",
   "Tools/exit-ticket-generator/etg-sequence.js",
   "Tools/059-experiment-design-planner.html",
+  "Tools/experiment-design-planner/edp-fair.js",
   "Tools/043-field-trip-permission-slip.html",
   "Tools/060-fitness-skill-assessment-tracker.html",
   "Tools/061-fraction-decimal-percent-drill-generator.html",
@@ -373,6 +376,8 @@ const PRECACHE_URLS = [
   "Tools/group-team-generator/gtg-teams.js",
   "Tools/001-hall-pass-log.html",
   "Tools/022-lab-group-role-randomizer.html",
+  "Tools/lab-group-role-randomizer/lgrr-presets.js",
+  "Tools/lab-group-role-randomizer/lgrr-rotate.js",
   "Tools/065-lab-report-template-builder.html",
   "Tools/013-lab-safety-contract-tracker.html",
   "Tools/026-math-drill-generator.html",
@@ -490,6 +495,7 @@ const PRECACHE_URLS = [
   "Tools/029-prompt-builder.html",
   "Tools/prompt-builder/pb-library.js",
   "Tools/083-propaganda-analysis-worksheet-generator.html",
+  "Tools/propaganda-analysis-worksheet-generator/pa-ads.js",
   "Tools/016-qr-code-generator.html",
   "Tools/qr-code-generator/bulk-rows.js",
   "Tools/018-qr-scavenger-hunt-builder.html",
@@ -506,6 +512,9 @@ const PRECACHE_URLS = [
   "Tools/school-calendar/scv-store.js",
   "Tools/school-calendar/scv-weeks.js",
   "Tools/073-science-fair-project-tracker.html",
+  "Tools/science-fair-project-tracker/sfpt-board.js",
+  "Tools/science-fair-project-tracker/sfpt-ics.js",
+  "Tools/science-fair-project-tracker/sfpt-judging.js",
   "Tools/074-science-safety-label-maker.html",
   "Tools/seating-chart/scg-photo.js",
   "Tools/seating-chart/seating-explain.mjs",
@@ -532,6 +541,13 @@ const PRECACHE_URLS = [
   "Tools/039-vocab-conjugation-drill.html",
   "Tools/vocab-flashcard-generator/vfg-layout.js",
   "Tools/vocab-flashcard-generator/vfg-printables.js",
+  "Tools/114-wave-explorer.html",
+  "Tools/wave-explorer/we-audio.js",
+  "Tools/wave-explorer/we-model.js",
+  "Tools/115-electoral-college-map.html",
+  "Tools/electoral-college-map/ecm-data.js",
+  "Tools/electoral-college-map/ecm-logic.js",
+  "Tools/electoral-college-map/ecm-map.js",
   "Tools/086-wiki-race.html",
   "Tools/081-word-problem-warmup-generator.html",
   "Tools/word-problem-warmup-generator/wp-twostep.js",
@@ -556,6 +572,7 @@ const PRECACHE_URLS = [
   "_shared/base.css",
   "_shared/gvb-save.js",
   "_shared/handoffs.js",
+  "_shared/safety-symbols.js",
   "_shared/ink-paper.css",
   "_shared/media-db.js",
   "_shared/print-area.css",
@@ -779,6 +796,7 @@ const OPEN_ONCE = {
     "Tools/blank-map-generator/bmg-choropleth.js",
     "Tools/blank-map-generator/bmg-colors.js",
     "Tools/blank-map-generator/bmg-commons.js",
+    "Tools/blank-map-generator/bmg-coordsheet.js",
     "Tools/blank-map-generator/bmg-dropped.js",
     "Tools/blank-map-generator/bmg-geo-store.js",
     "Tools/blank-map-generator/bmg-geography.js",
@@ -852,6 +870,9 @@ const OPEN_ONCE = {
     "_shared/vendor/pdfjs/pdf.worker.min.js",
     "_shared/vendor/xlsx/xlsx.full.min.js",
     "_shared/vendor/jspdf/jspdf.umd.min.js"
+  ],
+  "Tools/115-electoral-college-map.html": [
+    "Tools/blank-map-generator/data/us-states-10m.json"
   ]
 };
 

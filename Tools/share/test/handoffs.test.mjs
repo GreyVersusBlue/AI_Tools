@@ -325,8 +325,8 @@ console.log('\nhandoffs — custom trivia to the question bank');
   const over = H.open(trivia[0], listOf(150));
   eq([over.ok, over.tooLong, over.url, win.__opened.length], [false, true, null, 1], 'a hundred and fifty do not: open() refuses and no second tab is opened');
   ok(/^Your 150 questions make a link of [\d,]+ characters, and a link longer than about 7,500 may not open\. Nothing was sent\./.test(over.message), 'and says so with the numbers: ' + JSON.stringify(over.message));
-  const others = H.all.filter(h => h !== trivia[0] && h.from !== 'scientific-method-planner');
-  ok(others.every(h => h.maxLink === undefined), 'no other old entry has a bound, so none of them changed (059 -> 065 has its own, tested below)');
+  const others = H.all.filter(h => h !== trivia[0] && h.from !== 'scientific-method-planner' && h.from !== 'data-chart-builder');
+  ok(others.every(h => h.maxLink === undefined), 'no other old entry has a bound, so none of them changed (059 -> 065 and 038 -> 065 have their own, tested below)');
 
   /* What 053 sends is what the bank's own reader takes, whole. */
   vm.runInContext(read('_shared/question-bank.js'), win, { filename: 'question-bank.js' });
@@ -439,6 +439,67 @@ console.log('\nhandoffs — an experiment plan to a lab report template');
   ok(/Nothing was sent/.test(r.message) && /7,500/.test(r.message), 'with the sentence: ' + r.message.slice(0, 80));
   const ok2 = H.url(e[0], {}, { base: 'https://aspermylessonplan.com/Tools/059-experiment-design-planner.html' });
   eq(win.StateLink.decodeState(new URL(ok2.url).searchParams.get('template')).hypothesisPrompt, 'If ____, then ____, because ____.', 'an empty plan is still a well-formed link');
+
+  /* S24 (AI-167): trials and measure. A plan with neither sends exactly what it did before. */
+  const T = e[0].transform;
+  eq(T({ ...plan, trials: undefined }), T(plan), 'a plan with no trials and no measure: unchanged');
+  eq(Object.keys(T(plan)).sort(), ['from', 'hypothesisPrompt', 'materials', 'name', 'objective', 'procedure', 'title', 'v'], 'and the same keys as before S24');
+  eq(T({ ...plan, trials: '', measure: '   ' }), T(plan), 'an emptied trials and a blank measure send nothing more');
+  eq(T({ ...plan, trials: 4 }).dataRows, 4, 'trials become dataRows');
+  eq(T({ ...plan, trials: '6' }).dataRows, 6, 'a typed string counts too');
+  ok(!('columns' in T({ ...plan, trials: 4 })), 'trials alone keep 065\'s generic columns');
+  for (const bad of [0, 11, 2.5, 'x', -1]) ok(!('dataRows' in T({ ...plan, trials: bad })), 'trials ' + JSON.stringify(bad) + ' are not sent');
+  const m = T({ ...plan, trials: 3, measure: 'stopwatch (s)' });
+  eq([m.dataRows, m.columns], [3, [{ text: 'Trial', type: 'number' }, { text: 'Measurement', type: 'number', units: 's' }, { text: 'Observation', type: 'text' }]],
+    'a measure adds a number column "Measurement", its "(unit)" split off');
+  eq(T({ ...plan, measure: 'a stopwatch', varDependent: 'time to drain (seconds) ' }).columns[1], { text: 'Measurement', type: 'number', units: 'seconds' },
+    'no unit on the measure: the dependent variable\'s trailing "(unit)"');
+  eq(T({ ...plan, measure: 'ruler (cm)', varDependent: 'height (m)' }).columns[1].units, 'cm', 'the measure\'s unit wins');
+  eq(T({ ...plan, measure: 'a stopwatch, in seconds' }).columns[1], { text: 'Measurement', type: 'number' }, 'no "(unit)" anywhere: no units');
+  ok(!('dataRows' in T({ ...plan, measure: 'ruler' })), 'a measure alone leaves 065\'s default row count');
+  const mj = JSON.stringify(T({ ...plan, measure: 'a secret ruler (cm)', varDependent: 'secs drained (s)' }));
+  ok(!/secret|drained/.test(mj), 'the words of the measure and the variable stay on the plan');
+}
+
+/* ── 038 -> 065: a data table starts a lab report (S23) ─────────────────── */
+console.log('\nhandoffs — a data table to a lab report template');
+{
+  const BASE038 = 'https://aspermylessonplan.com/Tools/038-data-chart-builder.html';
+  const SAMPLE = 'Month\tRainfall (cm)\tTemperature (C)\nJan\t8.1\t2\nFeb\t7.4\t3.5\nMar\t9\t7\nApr\t6.2\t12\nMay\t5.5\t17\nJun\t4\t21\n';
+  const check = (win, label) => {
+    const H = win.Handoffs;
+    const e = H.all.filter(h => h.from === 'data-chart-builder' && h.to === 'lab-report-template-builder');
+    eq(e.length, 1, label + '038 -> 065 is declared once');
+    ok(e[0].sheet !== false, label + 'as a row in 038\'s share sheet');
+    eq(e[0].maxLink, 7500, label + 'with the same bound as 059 -> 065');
+    const p = e[0].transform({ data: SAMPLE, hasHeaders: true, title: ' Rainfall and temperature ', chartType: 'line' });
+    eq(p.columns, [{ text: 'Month', type: 'text' }, { text: 'Rainfall', type: 'number', units: 'cm' }, { text: 'Temperature', type: 'number', units: 'C' }],
+      label + 'the header row becomes typed columns, "(cm)" becoming units');
+    eq(p.dataRows, 6, label + 'one blank row per row of the table');
+    eq([p.name, p.title], ['Rainfall and temperature', 'Rainfall and temperature'], label + 'the chart title is the name and the heading');
+    ok(!/8\.1|Jan|Jun|21/.test(JSON.stringify(p)), label + 'and no value from the table travels');
+    const built = H.url(e[0], { data: SAMPLE, title: 'R' }, { base: BASE038 });
+    const u = new URL(built.url);
+    eq([u.pathname, [...u.searchParams.keys()].join()], ['/Tools/065-lab-report-template-builder.html', 'template'], label + 'to 065\'s ?template=');
+    const empty = e[0].transform({ data: '', title: '' });
+    ok(!('columns' in empty) && !('dataRows' in empty), label + 'an empty table sends no columns: ' + JSON.stringify(empty));
+    eq(empty.name, 'Lab report from a data table', label + 'and a name of its own');
+    const semi = e[0].transform({ data: 'Height (m);Group\n1.2;A\n1.4;B\n', title: '' });
+    eq(semi.columns, [{ text: 'Height', type: 'number', units: 'm' }, { text: 'Group', type: 'text' }], label + 'semicolons split a row too');
+    const comma = e[0].transform({ data: 'Trial,Notes\n1,\n2,fizz\n', title: '' });
+    eq(comma.columns.map(c => c.type), ['number', 'text'], label + 'commas, and a blank cell does not stop a number column');
+    const noHead = e[0].transform({ data: '1\t2\n3\t4\n', hasHeaders: false });
+    eq([noHead.columns.map(c => c.text).join(), noHead.dataRows], ['Column 1,Column 2', 2], label + 'no header row: the columns are numbered and every line is a row');
+    const tall = e[0].transform({ data: 'x\n' + Array.from({ length: 40 }, (_, i) => i).join('\n') });
+    eq(tall.dataRows, 20, label + 'at most 20 rows, 065\'s own bound');
+  };
+  check(make(), '');
+  /* The page loads paste-table.js: the same answers through PasteTable. */
+  const withPT = make();
+  vm.runInContext(read('_shared/paste-table.js'), vm.createContext(withPT), { filename: 'paste-table.js' });
+  ok(!!withPT.PasteTable, 'PasteTable loaded for the second pass');
+  check(withPT, '[PasteTable] ');
+  ok(read('Tools/038-data-chart-builder.html').includes('<script src="../_shared/handoffs.js"></script>'), '038 loads handoffs.js, so its sheet has the row');
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

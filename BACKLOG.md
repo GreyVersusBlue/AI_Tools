@@ -257,7 +257,7 @@ phase, is the alternative; it is a re-rank, and a re-rank is still not a session
 | 11 | Path 8 P4 — device-to-device project transfer through the share sheet | `_shared/` | 1 | | [Path 8](#path-8--phone-as-remote-and-pairing-rollout) |
 | 37 | Path 14 P5 — what is left: `_shared/undo.js` for 003 (no undo today, so a new feature; Devon 2026-11-03: leave it listed, not built). Live mode, absent today, the point (008) and the pass (001): built (v377, v565); 005's registry `writes` line for them, held by `check:registry`'s HANDOFF check: built (AI-63, v580) | 005 | 1 | | [Path 14](#path-14--seating-chart-room-model-constraint-solver-phone-toolbar) |
 | 42 | Path 15 P5 — the phone remote, the one piece of P5 left (Team Draft's teams to 002 and 020 and the theme packs are built, v459-v460); it needs `_shared/remote.js`, which waits on Path 8 P1, so nothing to build until that lands | 007 | ½ | | [Path 15](#path-15--name-picker-split-equity-dashboard-themes-as-data) |
-| 44 | Path 16 P5, what is left — only step 6: the 065/073 handoffs, which have no route to use until those tools take a figure (listed in the bullet); step 5, the chart sheet, shipped v538 | 065, 073 | ½ | | [Path 16](#path-16--the-grades-trio-and-a-shared-chart-engine) |
+| 44 | Path 16 P5, what is left — only step 6's 073 half: 073 has no route to use until it takes a figure (listed in the bullet); the 065 half, a data table starting a lab report, shipped with S23 (AI-163, v691); step 5, the chart sheet, shipped v538 | 073 | ½ | | [Path 16](#path-16--the-grades-trio-and-a-shared-chart-engine) |
 | 45 | Path 17 P1 — **thumbnail grid built (AI-25, v601: a List / Thumbnails toggle on 011's queue; crop/straighten is P2's corner handles).** Left: real-photo validation of the `compact`/`min` retry presets (Devon's blank-sheet photo) | 011 | 1 | | [Path 17](#path-17--image--pdf-as-a-document-scanner-a-local-pdf-layer) |
 | 46 | Path 17 P2 — scanner mode: quadrilateral detection, perspective warp, adaptive threshold. **Designed (AI-25, 2026-10-06); engine built (AI-38, AI-39); the Scan dialog, Worker and queue integration are built (AI-25, v599: a Scan button per row, Scan all with Cancel, "Scanned" / "Check the corners" badges, black and white as PNG). Review strip built (AI-25, v600); the thumbnail grid is built too (v601). Left: a real phone photo of a worksheet (Devon's), and the paper and iPad checks** | 011 | 2+ | | [Path 17](#path-17--image--pdf-as-a-document-scanner-a-local-pdf-layer) |
 | 47 | Path 17 P3 — PDF in. **Built (AI-25, v598): a `.pdf` chosen or dropped on 011 adds each page (up to 100, 1600 px wide) to the queue as a PNG entry; pdf.js loads only then.** **Page picker built (AI-81, v604): a PDF of more than one page opens a dialog with a thumbnail per page, ticks (all on, first 100 on a longer PDF), a "1-3, 7" range field, Select all / Select none; Cancel adds nothing.** Left: only 031's "PDF export of the merged docx" (no row) | 011 | ¼ | | [Path 17](#path-17--image--pdf-as-a-document-scanner-a-local-pdf-layer) |
@@ -6539,7 +6539,9 @@ grades by policy — keep that.
   unique. It follows 032's precedent and is held by its own suite, `test:chart-sheet` (port 8655, 58 checks, 5 mutants caught),
   which holds the preview's count to Chromium's PDF for 1, 2, 4 and 6 to a page. Not in `smoke-preview-adopters.mjs`, whose
   table feeds a saved state and this sheet is not saved. Not checked on paper.
-  *Step 6, handoffs to 065 and 073, not built and cannot be from this side:* 073's `milestones` link takes a schedule and 065's
+  *Step 6, the 065 half, built (S23, AI-163, v691):* 038's share sheet has "Start a lab report from this table", a
+  `_shared/handoffs.js` entry that sends the table's header row as 065's blank data table (typed columns, units from "(cm)",
+  a row per row, no values). *The 073 half, as written before:* 073's `milestones` link takes a schedule and 065's
   `template` link takes a report template; neither takes a chart or a data table, so `_shared/handoffs.js` has no route to add. A
   route would need a receiving field first (065: a "data table / figure" block in its template; 073: a figure on a project), which
   is a change to those tools, listed here for whoever takes it. Not checked on paper or with a screen reader; the curve fits are
@@ -10726,8 +10728,12 @@ because the gym wifi does not work.
   group card holds its students, roles, station and checkout row at the same number while Shuffle
   regroups everyone else; a *Keep role* box on a student holds that role in whatever group they land
   in. Stored as optional `locked` / `keep` fields on `lastGroups`; a lock whose student is no longer
-  eligible is dropped and said. Not done: keeping a group's *members* but redealing its roles, and
-  locks in 002's pair memory (002 has its own locked groups).
+  eligible is dropped and said. Keeping a group's *members* but redealing its roles was done in
+  S27 (v693, below). Not done: locks in 002's pair memory (002 has its own locked groups).
+- **Done (v693, S27) —** **Role presets** (Chemistry, Biology (microscope), Physics, Earth science,
+  Engineering design; `Tools/lab-group-role-randomizer/lgrr-presets.js`) and **Today's lab** on the
+  stage: bigger cards, a "Cleared for lab: N of M" count while the safety gate is on, Right/Left pages
+  when the groups do not fit, and Names only.
 - **Group size that matches the equipment.** "I have 7 microscopes" is the
   real constraint, not "make groups of 4".
 - **Names on the tent in a size readable from the front of the room.**
@@ -10739,10 +10745,10 @@ because the gym wifi does not work.
   formation, and two of them implement role rotation with recency memory. The
   logic should be shared. *(Necessarily touches other tools; left for a
   dedicated cross-tool round.)*
-- **Multi-day lab projects.** A lab that runs three days needs the same groups
-  with rotating roles across sessions — which is exactly what
-  `027-novel-study-circles-manager.html` does for reading circles, in a different
-  tool.
+- **Done (v693, S27) — Multi-day lab projects.** "Keep these groups, rotate roles (next day)" and a
+  per-group "Keep members, new roles" (`Tools/lab-group-role-randomizer/lgrr-rotate.js`), an optional
+  `day` on the saved roster, and a previewed, printable rotation schedule of up to six days that is the
+  same draw the button then gives.
 - **Lab report handoff** (P7). The groups and roles should flow into a lab
   report template (already on this backlog) with the group's names
   pre-filled.
@@ -13098,8 +13104,18 @@ from the same content, with no retyping."
   the bank is the new device-wide key `cedg_qsets_v1` (registry row, not student data), in no
   guide, link or guide file. It is its own bank rather than `QuestionBank`: a discussion question
   has no answer, unit or standard. Not done: sharing a set by link or file, the comparison
-  questions as a bank, and any content (no starter sets were written; they are Devon's to write).
+  questions as a bank, and any content (no starter sets were written then; H11 below added five).
   `test:question-sets` (port 8645).
+- ~~Projected questions, starter sets, fact-or-opinion sort~~ — **done 2026-12-05 (v697, AI-169,
+  improvement list H11)**. Five read-only starter sets (`CedgSets.STARTERS`, listed "(starter)"
+  after the six, no Delete); **Project the questions** puts the guide's questions on a `Stage`
+  one per screen (arrows, Space, Escape); the **Fact or opinion sort** card lists the article's
+  sentences with `cedg-claims.js` hints ("checkable", "opinion words", each labelled "suggestion,
+  you decide"), the teacher ticks up to 10 and tags each, projects them with three buttons and a
+  reveal, and can add them to the claim rows. The ticks are an optional `sortPicks` field on the
+  guide. Print output unchanged for a guide that does not use it. `test:cedg-claims` (pure,
+  mutants), `test:question-sets`. Not done: the sort is not in `Print all three levels` as its
+  own page, and no real projector has been tried.
 
 #### Moonshot / North Star
 
@@ -13382,15 +13398,7 @@ Ideas Backlog's "rotating" framing.
 
 #### Quick Wins
 
-- **Reorder list items** (controlled variables, materials, procedure
-  steps) via up/down buttons, matching the pattern used elsewhere in this
-  toolkit — currently delete-and-re-add is the only reordering option.
-- **A "does this variable make sense" sanity hint** — e.g. flag if the
-  independent and dependent variable fields are identical, a common
-  student mistake this guided worksheet could catch before printing.
-- **Multiple named saved plans**, matching the multi-save convention used
-  by most builder tools in this round — one flat plan per browser right
-  now, so back-to-back labs overwrite each other's planning.
+- **Done (S24, AI-164 and AI-167, 2026-12-05, v690 and v694).** Reorder buttons and the IV = DV sanity hint (both built earlier; the hint now also catches reordered and contained wording), multiple named saved plans, trials and "how will you measure it" fields, a fair-test checklist and the "Plan it together" projector walk; since v694 the "Start a lab report" hand-off sends the trials as 065's row count and a measure as a "Measurement" number column. `HISTORY.md` has both entries.
 - **A subject hint/example toggle**, showing a filled-in example (like
   Lab Report Template Builder's subject templates) as a reference without
   actually populating the student's own fields.
@@ -13743,10 +13751,12 @@ Features below.
   chooses which section goes in which), as both, or as the whole report. What
   is not built: the Scientific Method / Experiment Design Planner's hand-off
   into this tool (rank 95, tool 059), and a safety section of its own.
-- **Safety symbol integration**: pull relevant hazard icons into the
-  Materials section automatically based on keywords (matches the backlog's
-  separate Science Safety Symbol & Equipment Label Maker idea — could share
-  an icon set rather than duplicating one).
+- ~~**Safety symbol integration**~~ — shipped as a Safety section (S23, AI-163, v691): the teacher
+  ticks hazards from `_shared/safety-symbols.js` (074's set, now shared) with a note each, printed
+  as a Safety box, in the pre-lab packet by default. Not built: picking the hazards automatically
+  from keywords in Materials. Shipped with it: three more starters (earth science, forces and
+  motion, ecology), an optional claim-evidence-reasoning frame under the conclusion, and a hand-off
+  from 038 (a data table's columns become the blank data table).
 - **A data table with real column types** (numeric vs. text vs. units row)
   instead of a fully blank grid, so students see the expected unit/format
   before they start recording data.
@@ -14197,8 +14207,8 @@ worth of novel studies stays organized instead of overwriting itself.
 - **Student self-check-in via a share link** (this toolkit's P3 pattern):
   students mark their own milestones complete from their own device,
   instead of a teacher manually checking every box for every student.
-- **Export to Google Calendar/ICS** for milestone due dates, so deadlines
-  show up wherever a teacher already tracks their calendar.
+- *(Shipped: the .ics export of milestone due dates, the judging rubric and score tally, and the
+  display board checklist, S28, v695 — see `HISTORY.md`.)*
 
 #### Moonshot / North Star
 
@@ -14216,8 +14226,8 @@ turns a teacher-maintained spreadsheet into a shared, live status board.
   or is trusting student self-report sufficient for a formative tracking
   tool like this?
 - Next round could pick up any of the Major Features above. Multiple named
-  trackers and per-milestone notes are both shipped; the other two need
-  new toolkit-wide infrastructure (P3 share-link plumbing, ICS export).
+  trackers, per-milestone notes and the ICS export are shipped; student
+  self-check-in is the one left, and it is a student-facing call (not a session's).
 
 #### Platform themes that matter here
 

@@ -24,7 +24,20 @@
 <!-- Native dark comes from _shared/ink-paper.css's [data-theme="dark"] block;
      opting in here keeps a11y.js from putting its CSS-filter invert on top.
      The worksheet and key are built into #printArea, which is paper.
-     Read ink-paper.css's header before copying this into another tool. -->
+     Read ink-paper.css's header before copying this into another tool.
+
+     H12 (AI-170): the nine techniques, the stage's ads, the example worksheet
+     and its sample responses are data in
+     propaganda-analysis-worksheet-generator/pa-ads.js (window.PropagandaAds).
+     Prints go through the print kit into #printArea (a direct child of
+     <body>, print-area.css on paper, `pk-paper` for a white sheet in either
+     theme), portrait Letter, 0.6in: the worksheet, the key and the one-page
+     "Technique reference poster" (which has the Preview button). Ctrl+P
+     presses no button, so the worksheet is built on beforeprint unless a
+     button has just built a sheet. "Spot the technique" goes on the projector
+     through _shared/stage.js and stores nothing. The poster and the stage
+     are built with textContent; the five markup sinks this page had are the
+     five it has (inline-sinks-baseline.json). -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/levels.js"></script>
@@ -32,11 +45,16 @@
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="propaganda-analysis-worksheet-generator/pa-ads.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
 <link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
 <style>
+  [hidden] { display: none !important; }
   * { box-sizing: border-box; }
   body {
     font-family: "Segoe UI", Georgia, "Times New Roman", serif;
@@ -103,7 +121,52 @@
   #printArea ul.ptech { list-style: none; margin: .3em 0 0; padding: 0; }
   #printArea ul.ptech li { font-size: 10.5pt; margin-bottom: .5em; }
   #printArea ul.ptech .box { display: inline-block; width: .9em; height: .9em; border: 1px solid #333; margin-right: .4em; vertical-align: -1px; }
-  @media print { @page { margin: 0.6in; } }
+  #printArea .sample { font-size: 10.5pt; margin: .35em 0 0; padding: .3em .5em; border-left: 3px solid #555; }
+
+  /* The technique reference poster: one portrait Letter page, three by three.
+     Sized with min-height and natural flow; nothing is clipped. */
+  #printArea .poster { font-family: Georgia, "Times New Roman", serif; color: #000; }
+  #printArea .poster h1 { font-size: 24pt; text-align: center; margin: 0 0 .1em; }
+  #printArea .poster .poster-sub { font-size: 11pt; text-align: center; margin: 0 0 .5em; }
+  #printArea .poster-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .14in; }
+  #printArea .poster-entry { border: 2px solid #000; border-radius: 8px; padding: .1in .12in; min-height: 2.4in; break-inside: avoid; }
+  #printArea .poster-entry h2 { font-size: 15pt; margin: 0 0 .25em; }
+  #printArea .poster-entry .pdef { font-size: 11pt; margin: 0 0 .5em; }
+  #printArea .poster-entry .pex { font-size: 10.5pt; font-style: italic; margin: 0; }
+  #printArea .poster-entry .pex b { font-style: normal; }
+
+  .example-row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-top: .6rem; }
+  .example-row .hint { margin: 0; }
+
+  /* Spot the technique: a preview on the page, the projector view through
+     _shared/stage.js (#spotStage.is-fullscreen). Theme tokens, so it follows
+     light and dark. */
+  .spot-controls { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .8rem; }
+  .spot-controls label { margin: 0; }
+  .spot-controls select { width: auto; }
+  .spot-stage { border: 1px solid var(--line); border-radius: 10px; background: var(--card-2); padding: 1.2rem 1.4rem; }
+  .spot-count { color: var(--muted); font-size: .85rem; margin: 0 0 .4rem; }
+  .spot-context { color: var(--muted); font-style: italic; margin: 0 0 .3rem; }
+  .spot-ad { font-size: 1.5rem; line-height: 1.35; margin: 0 0 .9rem; padding: .6rem 1rem; border-left: 5px solid var(--accent); background: var(--card); }
+  .spot-q { font-weight: 700; font-size: 1.1rem; margin: 0 0 .5rem; }
+  .spot-chips { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .8rem; padding: 0; }
+  .spot-chips li { border: 1px solid var(--line-strong); border-radius: 999px; padding: .2rem .7rem; font-size: .88rem; background: var(--card); }
+  .spot-chips li.right { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+  .spot-answer { border-top: 2px solid var(--accent); padding-top: .6rem; }
+  .spot-answer .spot-label { font-size: 1.3rem; font-weight: 700; margin: 0 0 .2rem; }
+  .spot-answer p { margin: 0 0 .35rem; }
+  #spotStage.is-fullscreen {
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 3vh 5vw; overflow: auto; border-radius: 0; background: var(--paper);
+  }
+  #spotStage.is-fullscreen .spot-controls { justify-content: flex-end; }
+  #spotStage.is-fullscreen .spot-count { font-size: 1.4rem; }
+  #spotStage.is-fullscreen .spot-context { font-size: 1.8rem; }
+  #spotStage.is-fullscreen .spot-ad { font-size: clamp(2rem, 3.6vw, 3.8rem); }
+  #spotStage.is-fullscreen .spot-q { font-size: clamp(1.6rem, 2.4vw, 2.6rem); }
+  #spotStage.is-fullscreen .spot-chips li { font-size: clamp(1rem, 1.4vw, 1.5rem); padding: .3rem 1rem; }
+  #spotStage.is-fullscreen .spot-answer .spot-label { font-size: clamp(1.8rem, 2.8vw, 3rem); }
+  #spotStage.is-fullscreen .spot-answer p { font-size: clamp(1.2rem, 1.7vw, 1.9rem); }
 </style>
 </head>
 <body>
@@ -132,10 +195,12 @@
       </div>
       <div class="btnrow">
         <button type="button" class="secondary" id="newListBtn">New worksheet</button>
+        <button type="button" class="secondary" id="exampleBtn">Load example</button>
         <button type="button" class="secondary" id="shareBtn">&#128279; Share worksheet&hellip;</button>
         <button type="button" class="danger" id="delListBtn">Delete</button>
       </div>
     </div>
+    <p class="hint" id="exampleHint">Load example opens Flagg's 1917 &ldquo;I Want YOU&rdquo; poster as a finished worksheet, with sample responses on the answer key. Add the poster image from the Library of Congress.</p>
     <p class="status-note" id="shareNote" aria-live="polite"></p>
   </div>
 
@@ -168,9 +233,49 @@
     <h2>Analysis steps <span id="levelBadge" class="hint" style="display:inline"></span></h2>
     <div id="stepsWrap"></div>
   </div>
+
+  <div class="card">
+    <h2>Technique reference poster</h2>
+    <p class="hint">One page: the nine techniques, each with its definition and an example. Print it for the wall or the front of a binder.</p>
+    <div class="btnrow">
+      <button type="button" class="secondary" id="previewPosterBtn">Preview poster</button>
+      <button type="button" class="primary" id="printPosterBtn">Print poster</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Spot the technique</h2>
+    <p class="hint">For the projector: one short made-up ad at a time. The class says which technique it uses, then you reveal the answer. Keys while presenting: R reveals, the arrow keys move, F or Esc leaves.</p>
+    <div id="spotStage" class="spot-stage" role="region" aria-label="Spot the technique">
+      <div class="spot-controls" id="spotControls">
+        <label for="spotSet">Ads</label>
+        <select id="spotSet">
+          <option value="ads">18 ads, one technique each</option>
+          <option value="pairs">Honors GT: two techniques at once (3 ads)</option>
+        </select>
+        <button type="button" class="secondary" id="spotPrevBtn">Previous</button>
+        <button type="button" class="primary" id="spotRevealBtn">Reveal</button>
+        <button type="button" class="secondary" id="spotNextBtn">Next</button>
+        <button type="button" class="secondary" id="spotShuffleBtn">Shuffle</button>
+        <button type="button" class="secondary" id="spotPresentBtn">Present</button>
+      </div>
+      <p class="spot-count" id="spotCount"></p>
+      <p class="spot-context" id="spotContext"></p>
+      <p class="spot-ad" id="spotAd"></p>
+      <p class="spot-q" id="spotQ">Which technique?</p>
+      <ul class="spot-chips" id="spotChips"></ul>
+      <div aria-live="polite">
+        <div class="spot-answer" id="spotAnswer" hidden>
+          <p class="spot-label" id="spotLabel"></p>
+          <p id="spotDef"></p>
+          <p id="spotWhy"></p>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
-<div id="printArea"></div>
+<div id="printArea" class="pk-paper"></div>
 
 <script>
 (function () {
@@ -182,17 +287,10 @@
 
   var LEVEL_LABEL = Levels.labels();
 
-  var TECHNIQUES = [
-    { key: 'bandwagon', label: 'Bandwagon', def: 'Everyone else is doing it, so you should too.' },
-    { key: 'testimonial', label: 'Testimonial', def: 'A well-known or trusted person endorses the message.' },
-    { key: 'nameCalling', label: 'Name-Calling', def: 'An unflattering label is attached to a person, group, or idea to make it seem bad.' },
-    { key: 'glittering', label: 'Glittering Generalities', def: 'Vague, emotionally appealing words (freedom, hope, justice) used without real evidence.' },
-    { key: 'plainFolks', label: 'Plain Folks', def: 'The message-maker presents themselves as an ordinary, relatable person.' },
-    { key: 'cardStacking', label: 'Card Stacking', def: 'Only facts that support one side are shown; opposing facts are left out.' },
-    { key: 'transfer', label: 'Transfer', def: 'The prestige or emotion of a symbol (a flag, a respected figure) is linked to the message.' },
-    { key: 'fear', label: 'Fear Appeal', def: "The message warns of a bad outcome if you don't agree or act." },
-    { key: 'repetition', label: 'Repetition', def: 'A word, phrase, or image is repeated so it sticks in your memory.' }
-  ];
+  /* The nine techniques live in pa-ads.js, with the stage's ads and the
+     example, so the checklist, the poster and the stage read one list. */
+  var PA = window.PropagandaAds;
+  var TECHNIQUES = PA.TECHNIQUES;
 
   var STEPS = [
     { letter: 'A', key: 'overview', title: 'Overview', type: 'text',
@@ -248,7 +346,9 @@
   var els = {};
   ['projName','projSwitch','newListBtn','delListBtn','srcTitle','srcCreator','srcDate','srcOrigin',
    'levelSelect','levelBadge','imgBtn','imgRemoveBtn','imgInput','imgPreview','stepsWrap','shareNote',
-   'shareBtn','printKeyBtn','printWorksheetBtn','printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
+   'shareBtn','printKeyBtn','printWorksheetBtn','printArea','exampleBtn','previewPosterBtn','printPosterBtn',
+   'spotStage','spotSet','spotPrevBtn','spotRevealBtn','spotNextBtn','spotShuffleBtn','spotPresentBtn',
+   'spotCount','spotContext','spotAd','spotQ','spotChips','spotAnswer','spotLabel','spotDef','spotWhy'].forEach(function (id) { els[id] = document.getElementById(id); });
 
   var doc = null;
 
@@ -376,6 +476,19 @@
     refreshAll();
   });
 
+  /* Load example: Flagg's poster as a saved worksheet. If one by that name is
+     already saved, it is opened as it is (with any image the teacher added),
+     not overwritten. */
+  els.exampleBtn.addEventListener('click', function () {
+    var name = PA.EXAMPLE_DOC.name;
+    var had = loadDoc(name);
+    doc = had || PA.exampleDoc();
+    if (!doc.source) doc.source = {};
+    saveDoc(doc);
+    refreshAll();
+    setShareNote(had ? 'Opened your saved example, “' + name + '”.' : 'Saved the example as “' + name + '”. The answer key has sample responses for it.');
+  });
+
   els.projName.addEventListener('change', function () {
     var newName = els.projName.value.trim();
     if (!newName || newName === doc.name) { els.projName.value = doc.name; return; }
@@ -404,6 +517,7 @@
     html += '</p>';
     if (s.imageDataUrl) html += '<img class="photo" src="' + s.imageDataUrl + '" alt="">';
 
+    var samples = mode === 'key' && PA.isExample(doc) ? PA.SAMPLE : null;
     for (var i = 0; i < STEPS.length; i++) {
       var st = STEPS[i];
       html += '<div class="pstep"><h2>' + st.letter + '. ' + esc(st.title) + '</h2>';
@@ -421,20 +535,138 @@
       } else {
         html += '<div class="lines"></div><div class="lines"></div><div class="lines"></div>';
       }
+      if (samples && samples[st.key]) html += '<p class="sample"><b>Sample response:</b> ' + esc(samples[st.key]) + '</p>';
       html += '</div>';
     }
     html += '</div>';
     return html;
   }
 
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.6in' });
+  var built = false;
+
+  function fillWorksheet() { els.printArea.innerHTML = buildSheetHtml('worksheet'); }
   els.printWorksheetBtn.addEventListener('click', function () {
-    els.printArea.innerHTML = buildSheetHtml('worksheet');
+    built = true;
+    fillWorksheet();
     window.print();
   });
   els.printKeyBtn.addEventListener('click', function () {
+    built = true;
     els.printArea.innerHTML = buildSheetHtml('key');
     window.print();
   });
+
+  /* ---------- the technique reference poster (one page) ---------- */
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function buildPoster() {
+    var box = el('div', 'poster');
+    box.appendChild(el('h1', '', 'Propaganda Techniques'));
+    box.appendChild(el('p', 'poster-sub', 'Nine ways a message tries to persuade you. Look for them in posters, ads, speeches and posts.'));
+    var grid = el('div', 'poster-grid');
+    TECHNIQUES.forEach(function (t) {
+      var entry = el('div', 'poster-entry');
+      entry.appendChild(el('h2', '', t.label));
+      entry.appendChild(el('p', 'pdef', t.def));
+      var ex = el('p', 'pex');
+      ex.appendChild(el('b', '', 'Example: '));
+      ex.appendChild(document.createTextNode(PA.POSTER_LINES[t.key] || ''));
+      entry.appendChild(ex);
+      grid.appendChild(entry);
+    });
+    box.appendChild(grid);
+    return box;
+  }
+  function renderPoster() {
+    built = true;
+    els.printArea.replaceChildren(buildPoster());
+  }
+  function printSheet() { renderPoster(); window.print(); }
+  els.printPosterBtn.addEventListener('click', printSheet);
+  els.previewPosterBtn.addEventListener('click', function () {
+    renderPoster();
+    PrintKit.preview({ trigger: els.previewPosterBtn, onPrint: printSheet });
+  });
+  window.addEventListener('beforeprint', function () {
+    if (built) return;
+    fillWorksheet();
+  });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------- Spot the technique (the projector view) ----------
+     One ad at a time from pa-ads.js; the class names the technique, the
+     teacher reveals it. Nothing is stored: the set, the order and the place
+     are this page view's only. Shuffle is display order only. */
+  var spot = { set: 'ads', order: [], at: 0, shown: false };
+  function spotList() { return spot.set === 'pairs' ? PA.PAIRS : PA.ADS; }
+  function spotReset(shuffle) {
+    var n = spotList().length;
+    spot.order = [];
+    for (var i = 0; i < n; i++) spot.order.push(i);
+    if (shuffle) {
+      for (var k = n - 1; k > 0; k--) {
+        var r = Math.floor(Math.random() * (k + 1));
+        var tmp = spot.order[k]; spot.order[k] = spot.order[r]; spot.order[r] = tmp;
+      }
+    }
+    spot.at = 0;
+    spot.shown = false;
+    renderSpot();
+  }
+  function renderSpot() {
+    var list = spotList();
+    var ad = list[spot.order[spot.at]];
+    var keys = ad.techniques || [ad.technique];
+    els.spotCount.textContent = 'Ad ' + (spot.at + 1) + ' of ' + list.length;
+    els.spotContext.textContent = ad.context ? ad.context + ':' : '';
+    els.spotContext.hidden = !ad.context;
+    els.spotAd.textContent = ad.text;
+    els.spotQ.textContent = keys.length > 1 ? 'Which two techniques?' : 'Which technique?';
+    els.spotChips.replaceChildren();
+    TECHNIQUES.forEach(function (t) {
+      var li = el('li', spot.shown && keys.indexOf(t.key) > -1 ? 'right' : '', t.label);
+      els.spotChips.appendChild(li);
+    });
+    els.spotLabel.textContent = keys.map(function (k) { return PA.technique(k).label; }).join(' + ');
+    els.spotDef.textContent = keys.length === 1 ? PA.technique(keys[0]).def
+      : keys.map(function (k) { var t = PA.technique(k); return t.label + ': ' + t.def; }).join(' ');
+    els.spotWhy.textContent = 'Why: ' + ad.why;
+    els.spotAnswer.hidden = !spot.shown;
+    els.spotRevealBtn.textContent = spot.shown ? 'Hide answer' : 'Reveal';
+    els.spotPrevBtn.disabled = spot.at === 0;
+    els.spotNextBtn.disabled = spot.at === list.length - 1;
+  }
+  function spotReveal() { spot.shown = !spot.shown; renderSpot(); }
+  function spotMove(d) {
+    var n = spotList().length;
+    var to = Math.max(0, Math.min(n - 1, spot.at + d));
+    if (to === spot.at) return;
+    spot.at = to;
+    spot.shown = false;
+    renderSpot();
+  }
+  els.spotSet.addEventListener('change', function () { spot.set = els.spotSet.value === 'pairs' ? 'pairs' : 'ads'; spotReset(false); });
+  els.spotRevealBtn.addEventListener('click', spotReveal);
+  els.spotPrevBtn.addEventListener('click', function () { spotMove(-1); });
+  els.spotNextBtn.addEventListener('click', function () { spotMove(1); });
+  els.spotShuffleBtn.addEventListener('click', function () { spotReset(true); });
+  var spotStage = Stage.mount(els.spotStage, {
+    button: els.spotPresentBtn,
+    labels: { enter: 'Present', exit: 'Exit presenting' },
+    hotkeysWhenActive: true,
+    hotkeys: {
+      r: function () { spotReveal(); },
+      ArrowRight: function () { spotMove(1); },
+      ArrowLeft: function () { spotMove(-1); }
+    }
+  });
+  window.__spotStage = spotStage;
+  spotReset(false);
 
   /* ---------- share a worksheet: _shared/share.js (Path 6 P3) ----------
      This tool keeps a NAMED LIBRARY (a list of names plus a blob per name),

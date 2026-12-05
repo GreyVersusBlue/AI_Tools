@@ -1,0 +1,105 @@
+// ecm-data.js — the facts behind 115 Electoral College Map (improvement list H14, AI-171).
+//
+// Pure data, no DOM and no storage. Held by Tools/electoral-college-map/test/ecm-logic.test.mjs:
+// both apportionments total 538, each past result's winners sum to the totals below, and Maine
+// and Nebraska follow the two-statewide-plus-one-per-district rule.
+//
+// Everything here was checked by a second model against the spec (social-studies.md, H14) and
+// its own knowledge before it shipped (HISTORY.md, AI-171). Nothing here names a party, and no
+// popular-vote number is shipped (not verified, and not what the Electoral College counts).
+
+/* The 50 states and DC. `name` is the `properties.name` in the vendored
+   Tools/blank-map-generator/data/us-states-10m.json, exactly. */
+export const STATES = Object.freeze([
+  ['AL', 'Alabama'], ['AK', 'Alaska'], ['AZ', 'Arizona'], ['AR', 'Arkansas'], ['CA', 'California'],
+  ['CO', 'Colorado'], ['CT', 'Connecticut'], ['DE', 'Delaware'], ['DC', 'District of Columbia'],
+  ['FL', 'Florida'], ['GA', 'Georgia'], ['HI', 'Hawaii'], ['ID', 'Idaho'], ['IL', 'Illinois'],
+  ['IN', 'Indiana'], ['IA', 'Iowa'], ['KS', 'Kansas'], ['KY', 'Kentucky'], ['LA', 'Louisiana'],
+  ['ME', 'Maine'], ['MD', 'Maryland'], ['MA', 'Massachusetts'], ['MI', 'Michigan'], ['MN', 'Minnesota'],
+  ['MS', 'Mississippi'], ['MO', 'Missouri'], ['MT', 'Montana'], ['NE', 'Nebraska'], ['NV', 'Nevada'],
+  ['NH', 'New Hampshire'], ['NJ', 'New Jersey'], ['NM', 'New Mexico'], ['NY', 'New York'],
+  ['NC', 'North Carolina'], ['ND', 'North Dakota'], ['OH', 'Ohio'], ['OK', 'Oklahoma'], ['OR', 'Oregon'],
+  ['PA', 'Pennsylvania'], ['RI', 'Rhode Island'], ['SC', 'South Carolina'], ['SD', 'South Dakota'],
+  ['TN', 'Tennessee'], ['TX', 'Texas'], ['UT', 'Utah'], ['VT', 'Vermont'], ['VA', 'Virginia'],
+  ['WA', 'Washington'], ['WV', 'West Virginia'], ['WI', 'Wisconsin'], ['WY', 'Wyoming'],
+].map(([abbr, name]) => Object.freeze({ abbr, name })));
+
+/* Electoral votes per state (and DC), by the census that set them. Maine's and Nebraska's
+   whole-state numbers are here; units() splits them. */
+export const APPORTIONMENTS = Object.freeze({
+  2020: Object.freeze({
+    label: '2024 and 2028 elections (2020 census)',
+    votes: Object.freeze({
+      AL: 9, AK: 3, AZ: 11, AR: 6, CA: 54, CO: 10, CT: 7, DE: 3, DC: 3, FL: 30, GA: 16, HI: 4, ID: 4,
+      IL: 19, IN: 11, IA: 6, KS: 6, KY: 8, LA: 8, ME: 4, MD: 10, MA: 11, MI: 15, MN: 10, MS: 6, MO: 10,
+      MT: 4, NE: 5, NV: 6, NH: 4, NJ: 14, NM: 5, NY: 28, NC: 16, ND: 3, OH: 17, OK: 7, OR: 8, PA: 19,
+      RI: 4, SC: 9, SD: 3, TN: 11, TX: 40, UT: 6, VT: 3, VA: 13, WA: 12, WV: 4, WI: 10, WY: 3,
+    }),
+  }),
+  2010: Object.freeze({
+    label: '2012, 2016 and 2020 elections (2010 census)',
+    votes: Object.freeze({
+      CA: 55, TX: 38, NY: 29, FL: 29, IL: 20, PA: 20, OH: 18, GA: 16, MI: 16, NC: 15, NJ: 14, VA: 13,
+      WA: 12, AZ: 11, IN: 11, MA: 11, TN: 11, MD: 10, MN: 10, MO: 10, WI: 10, AL: 9, CO: 9, SC: 9,
+      KY: 8, LA: 8, CT: 7, OK: 7, OR: 7, AR: 6, IA: 6, KS: 6, MS: 6, NV: 6, UT: 6, NE: 5, NM: 5,
+      WV: 5, HI: 4, ID: 4, ME: 4, NH: 4, RI: 4, AK: 3, DC: 3, DE: 3, MT: 3, ND: 3, SD: 3, VT: 3, WY: 3,
+    }),
+  }),
+});
+
+export const DEFAULT_APPORTIONMENT = '2020';
+export const TOTAL = 538;
+export const TO_WIN = 270;
+
+/* Maine and Nebraska give two votes to the statewide winner and one to the winner of each
+   congressional district. The statewide unit keeps the state's abbreviation. */
+export const DISTRICTS = Object.freeze({ ME: 2, NE: 3 });
+export const STATEWIDE_VOTES = 2;
+
+/* The "small and split" strip: every unit a finger cannot reliably hit on the map. */
+export const STRIP = Object.freeze(['DC', 'RI', 'DE', 'CT', 'NJ', 'MD', 'MA', 'VT', 'NH',
+  'ME', 'ME-1', 'ME-2', 'NE', 'NE-1', 'NE-2', 'NE-3']);
+
+/*
+ * Past results as won on election night: `a` is the winner, `b` the runner-up, `aWins` the
+ * units the winner carried (every other unit went to the runner-up). The winner is listed first
+ * every year, whoever it was; the page says so. "ME" is Maine's statewide unit only; a district
+ * is named when it went to the winner.
+ */
+export const RESULTS = Object.freeze([
+  Object.freeze({
+    year: 2024, apportionment: '2020',
+    a: 'Donald Trump', b: 'Kamala Harris', aTotal: 312, bTotal: 226,
+    bWins: Object.freeze(['CA', 'CO', 'CT', 'DE', 'DC', 'HI', 'IL', 'ME', 'ME-1', 'MD', 'MA', 'MN', 'NE-2',
+      'NH', 'NJ', 'NM', 'NY', 'OR', 'RI', 'VT', 'VA', 'WA']),
+    note: '',
+  }),
+  Object.freeze({
+    year: 2020, apportionment: '2010',
+    a: 'Joe Biden', b: 'Donald Trump', aTotal: 306, bTotal: 232,
+    aWins: Object.freeze(['AZ', 'CA', 'CO', 'CT', 'DE', 'DC', 'GA', 'HI', 'IL', 'ME', 'ME-1', 'MD', 'MA', 'MI',
+      'MN', 'NE-2', 'NV', 'NH', 'NJ', 'NM', 'NY', 'OR', 'PA', 'RI', 'VT', 'VA', 'WA', 'WI']),
+    note: '',
+  }),
+  Object.freeze({
+    year: 2016, apportionment: '2010',
+    a: 'Donald Trump', b: 'Hillary Clinton', aTotal: 306, bTotal: 232,
+    bWins: Object.freeze(['CA', 'CO', 'CT', 'DE', 'DC', 'HI', 'IL', 'ME', 'ME-1', 'MD', 'MA', 'MN', 'NV', 'NH',
+      'NJ', 'NM', 'NY', 'OR', 'RI', 'VT', 'VA', 'WA']),
+    note: 'This is the map as won on election night. When the electors voted, seven of them voted for someone else, so the official count was 304 to 227.',
+  }),
+  Object.freeze({
+    year: 2012, apportionment: '2010',
+    a: 'Barack Obama', b: 'Mitt Romney', aTotal: 332, bTotal: 206,
+    aWins: Object.freeze(['CA', 'CO', 'CT', 'DE', 'DC', 'FL', 'HI', 'IL', 'IA', 'ME', 'ME-1', 'ME-2', 'MD', 'MA',
+      'MI', 'MN', 'NV', 'NH', 'NJ', 'NM', 'NY', 'OH', 'OR', 'PA', 'RI', 'VT', 'VA', 'WA', 'WI']),
+    note: '',
+  }),
+]);
+
+/* What the tally says at the line. */
+export const MESSAGES = Object.freeze({
+  win: '{name} has {n} electoral votes: 270 or more wins.',
+  tie: '269 to 269: a tie goes to the House of Representatives, where each state delegation casts one vote.',
+  noMajority: 'Every vote is given out and no one has 270: the House of Representatives chooses from the top three, one vote per state delegation.',
+});

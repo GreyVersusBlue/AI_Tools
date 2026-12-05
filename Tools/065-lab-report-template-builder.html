@@ -32,6 +32,7 @@
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
+<script src="../_shared/safety-symbols.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -133,6 +134,28 @@
     table.data-table thead { display: table-header-group; }
   }
 
+  /* ---- safety section and CER frame (S23) ----
+     The hazard pictures come from _shared/safety-symbols.js. Three of them
+     are coloured by custom properties the page defines; the packet is always
+     a sheet of paper, so these are the light values 074 uses on paper. */
+  .safety-pick, .lab-safety { --sym-corrosive: #c07a1a; --sym-biohazard: #2c6e3f; --sym-electrical: #c9a400; }
+  .safety-pick-row { display: grid; grid-template-columns: auto 1.6rem 1fr; gap: .4rem; align-items: center; padding: .2rem 0; }
+  .safety-pick-row input[type="checkbox"] { margin: 0; }
+  .safety-pick-row svg { width: 1.5rem; height: 1.5rem; }
+  .safety-pick-row label { margin: 0; font-weight: 600; font-size: .86rem; }
+  .safety-pick-row input[type="text"] { grid-column: 3; margin-bottom: 0; }
+  .cer-pick { display: flex; align-items: center; gap: .45rem; margin: .6rem 0 0; font-weight: 600; font-size: .86rem; }
+  .cer-pick input { margin: 0; }
+  .lab-safety .safety-box { border: 1.5px solid #333; padding: .4rem .6rem; }
+  .lab-safety .safety-item { display: flex; align-items: center; gap: .55rem; font-size: .9rem; padding: .15rem 0; }
+  .lab-safety .safety-item svg { width: 1.6rem; height: 1.6rem; flex-shrink: 0; }
+  .cer-box { border: 1px solid #999; padding: .3rem .5rem .2rem; margin: .45rem 0 0; }
+  .cer-box p { font-size: .9rem; margin: 0 0 .1rem; font-weight: 600; }
+  [hidden] { display: none !important; }
+  @media print {
+    .safety-item, .cer-box { break-inside: avoid; }
+  }
+
   .col-row { display: grid; grid-template-columns: 1fr 6.5rem 6.5rem auto auto auto; gap: .4rem; align-items: center; padding: .25rem 0; }
   .col-row input[type="text"], .col-row select { margin-bottom: 0; }
   .col-row button.small { padding: .2rem .45rem; flex-shrink: 0; }
@@ -182,6 +205,9 @@
           <option value="chemistry">Chemistry Reaction Lab</option>
           <option value="biology">Biology Observation Lab</option>
           <option value="physics">Physics Measurement Lab</option>
+          <option value="earth">Earth Science Observation Lab</option>
+          <option value="forces">Forces and Motion Lab</option>
+          <option value="ecology">Ecology Field Study</option>
         </select>
         <button class="secondary full" id="loadTemplateBtn">Load template (replaces current)</button>
       </div>
@@ -202,6 +228,8 @@
           <select id="split_hypothesis" data-section="hypothesis"><option value="pre">Pre-lab</option><option value="post">Post-lab</option></select></div>
         <div class="split-row"><label for="split_materials">Materials</label>
           <select id="split_materials" data-section="materials"><option value="pre">Pre-lab</option><option value="post">Post-lab</option></select></div>
+        <div class="split-row" id="splitSafetyRow" hidden><label for="split_safety">Safety</label>
+          <select id="split_safety" data-section="safety"><option value="pre">Pre-lab</option><option value="post">Post-lab</option></select></div>
         <div class="split-row"><label for="split_procedure">Procedure</label>
           <select id="split_procedure" data-section="procedure"><option value="pre">Pre-lab</option><option value="post">Post-lab</option></select></div>
         <div class="split-row"><label for="split_data">Data table</label>
@@ -242,6 +270,13 @@
         <button class="secondary small add-btn" id="addMaterialBtn">+ Add material</button>
       </section>
 
+      <section class="builder" id="safetyCard">
+        <h3>Safety</h3>
+        <p class="hint">Optional. Tick the hazards in this lab and add a note to any of them; each prints with its symbol in a
+          Safety box. Leave them all unticked for no Safety section.</p>
+        <div id="safetyWrap" class="safety-pick"></div>
+      </section>
+
       <section class="builder">
         <h3>Procedure steps</h3>
         <div id="procedureWrap"></div>
@@ -257,6 +292,8 @@
         <h3>Conclusion questions</h3>
         <div id="conclusionWrap"></div>
         <button class="secondary small add-btn" id="addQuestionBtn">+ Add question</button>
+        <label class="cer-pick"><input type="checkbox" id="cerFrame"> Add a claim-evidence-reasoning frame</label>
+        <p class="hint">Prints three labelled boxes under the conclusion questions: Claim, Evidence and Reasoning.</p>
       </section>
     </div>
   </div>
@@ -335,6 +372,34 @@
       columns: [{ name: 'Trial', type: 'number' }, { name: 'Variable Changed', type: 'text' }, { name: 'Measurement', type: 'number' }],
       observationsPrompt: 'Note anything that might have affected the accuracy of your measurements.',
       conclusion: ['Was your hypothesis supported by the data? Explain.', 'How did changing the variable affect your measurements?', 'What sources of measurement error were present in this lab?']
+    },
+    /* S23: three more starters, the same shape as the four above. */
+    earth: {
+      title: '', objective: 'To identify rock and mineral samples by observing and testing their physical properties.',
+      hypothesisPrompt: 'If a sample has ____ (a luster, hardness or streak color), then it is most likely ____, because ____.',
+      materials: ['Safety goggles', 'Hand lens', 'Streak plate', 'Rock and mineral set', 'Copper coin and steel nail (for scratch tests)', 'Identification chart'],
+      procedure: ['Put on safety goggles and number each sample.', 'Use the hand lens to decide whether each sample\u2019s luster is metallic or nonmetallic, and record it.', 'Rub the sample across the streak plate and record the color of the powder it leaves.', 'Test hardness: try to scratch the sample with your fingernail, then the copper coin, then the steel nail. Rub the mark with your finger to make sure it is a real groove. Record the first one that scratches it, or write "harder than the nail" if none does.', 'Use your observations and the identification chart to name each sample.'],
+      columns: [{ name: 'Sample', type: 'text' }, { name: 'Luster', type: 'text' }, { name: 'Hardness', type: 'text' }, { name: 'Streak', type: 'text' }, { name: 'Identification (name)', type: 'text' }],
+      observationsPrompt: 'Describe anything else you noticed, such as color, crystal shape, layers, or how a sample breaks.',
+      conclusion: ['Which property was most useful for telling the samples apart? Explain.', 'Why is the color of a mineral\u2019s streak often more useful than the color of the sample itself?', 'Which sample was hardest to identify, and what other test could help?']
+    },
+    forces: {
+      title: '', objective: 'To investigate how the mass of an object or the size of a force changes its motion.',
+      hypothesisPrompt: 'If the ____ is increased, then the acceleration will ____, because ____.',
+      materials: ['Safety goggles', 'Cart or toy car', 'Ramp or track', 'Meter stick', 'Stopwatch', 'Masses (50 g)'],
+      procedure: ['Set up the track and mark a start and finish line 1 m apart.', 'Release the cart from rest (do not push it) and time it from start to finish; record the time.', 'Do three trials with no added mass, then add one 50 g mass at a time and do three trials for each.', 'Change only one variable at a time, and catch the cart at the bottom of the ramp.', 'Calculate the average time for each setting.'],
+      columns: [{ name: 'Mass added', type: 'number', units: 'g' }, { name: 'Trial', type: 'number' }, { name: 'Time', type: 'number', units: 's' }],
+      observationsPrompt: 'Describe how the cart moved and anything that could change the timing.',
+      conclusion: ['Did the data support your hypothesis? Use numbers.', 'Did adding mass change the time? Use your average times to explain.', 'What sources of error might have changed the results, and how would you reduce them?']
+    },
+    ecology: {
+      title: '', objective: 'To estimate how many of each kind of organism live in a study area by counting them inside sample squares (quadrats).',
+      hypothesisPrompt: 'If a quadrat gets more ____ (sunlight, water, foot traffic), then the number of ____ will ____, because ____.',
+      materials: ['Meter-stick quadrat (a 1 m by 1 m square)', 'Tally sheet', 'Field guide or identification cards', 'Hand lens', 'Clipboard and pencil', 'Gloves'],
+      procedure: ['Place the quadrat at a random spot your teacher marks (or walk a random number of steps and set it down), so you do not choose where it goes.', 'Identify each kind of organism inside the quadrat; use the field guide if you are unsure.', 'Count each kind of organism and tally it; for plants such as grass or moss, estimate the percent of the square they cover instead.', 'Record your results in the data table, one row for each kind of organism in each quadrat.', 'Repeat with at least three quadrats in different spots.', 'Do not touch plants you cannot identify; leave the area as you found it and wash your hands.'],
+      columns: [{ name: 'Quadrat', type: 'number' }, { name: 'Organism', type: 'text' }, { name: 'Count', type: 'number' }, { name: 'Percent cover', type: 'number', units: '%' }],
+      observationsPrompt: 'Describe the study area (sunlight, moisture, soil, signs of animals) and anything that made counting hard.',
+      conclusion: ['Which organism was most common? Use your counts to support your answer.', 'How were the quadrats different from one another, and what might explain the differences?', 'Why is it better to sample several quadrats than only one?']
     }
   };
 
@@ -344,7 +409,8 @@
    'observationsPrompt', 'conclusionWrap', 'addQuestionBtn', 'printBtn', 'printArea',
    'templateName', 'templateSwitch', 'newTemplateBtn', 'deleteTemplateBtn',
    'previewBtn', 'previewModal', 'previewBody', 'closePreviewBtn', 'previewPrintBtn',
-   'shareBtn', 'shareNote', 'splitSummary', 'printPreBtn', 'printPostBtn', 'printBothBtn', 'previewWhich'].forEach(function (id) {
+   'shareBtn', 'shareNote', 'splitSummary', 'printPreBtn', 'printPostBtn', 'printBothBtn', 'previewWhich',
+   'safetyWrap', 'splitSafetyRow', 'cerFrame'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
 
@@ -364,28 +430,40 @@
      choice, so an old template's saved bytes do not change by being opened. */
   var SECTIONS = [
     { key: 'objective', label: 'Objective' }, { key: 'hypothesis', label: 'Hypothesis' },
-    { key: 'materials', label: 'Materials' }, { key: 'procedure', label: 'Procedure' },
+    { key: 'materials', label: 'Materials' }, { key: 'safety', label: 'Safety', optional: true },
+    { key: 'procedure', label: 'Procedure' },
     { key: 'data', label: 'Data' }, { key: 'observations', label: 'Observations' },
     { key: 'conclusion', label: 'Conclusion' }
   ];
-  var DEFAULT_SPLIT = { objective: 'pre', hypothesis: 'pre', materials: 'pre', procedure: 'pre',
+  var DEFAULT_SPLIT = { objective: 'pre', hypothesis: 'pre', materials: 'pre', safety: 'pre', procedure: 'pre',
     data: 'post', observations: 'post', conclusion: 'post' };
+
+  /* S23: the Safety section is optional. It exists only while the template
+     has a `safety` list with a hazard in it, and only then is it a section:
+     it prints, it has a packet choice, and it is in `split` once written.
+     A template without it reads, prints and saves exactly as before. */
+  function hasSafety(t) { return !!(t && Array.isArray(t.safety) && t.safety.length); }
+  function sectionsOf(t) {
+    return SECTIONS.filter(function (sec) { return !sec.optional || (sec.key === 'safety' && hasSafety(t)); });
+  }
 
   function splitOf(t) {
     var saved = t && t.split && typeof t.split === 'object' ? t.split : {};
     var out = {};
-    SECTIONS.forEach(function (sec) {
+    sectionsOf(t).forEach(function (sec) {
       out[sec.key] = (saved[sec.key] === 'pre' || saved[sec.key] === 'post') ? saved[sec.key] : DEFAULT_SPLIT[sec.key];
     });
     return out;
   }
   function packetCount(which) {
     var split = splitOf(state);
-    return SECTIONS.filter(function (sec) { return split[sec.key] === which; }).length;
+    return sectionsOf(state).filter(function (sec) { return split[sec.key] === which; }).length;
   }
   function renderSplit() {
     var split = splitOf(state);
-    SECTIONS.forEach(function (sec) { document.getElementById('split_' + sec.key).value = split[sec.key]; });
+    els.splitSafetyRow.hidden = !hasSafety(state);
+    document.getElementById('split_safety').value = split.safety || DEFAULT_SPLIT.safety;
+    sectionsOf(state).forEach(function (sec) { document.getElementById('split_' + sec.key).value = split[sec.key]; });
     var pre = packetCount('pre'), post = packetCount('post');
     function n(c) { return c + (c === 1 ? ' section' : ' sections'); }
     els.splitSummary.textContent = 'Pre-lab packet: ' + n(pre) + '. Post-lab packet: ' + n(post) + '.';
@@ -485,6 +563,11 @@
     state = data;
     if (!state.name) state.name = name;
     if (typeof state.dataRows !== 'number') state.dataRows = 5;
+    /* A stored safety list is held to the same rule as a link's (S23). */
+    if ('safety' in state) {
+      var safe = safetyList(state.safety);
+      if (safe) state.safety = safe; else delete state.safety;
+    }
     /* Columns saved before they carried a kind and units are plain
        {id, text}. Default them to text with no units — that prints exactly
        the header a teacher already had, so an existing template is not
@@ -571,8 +654,79 @@
     renderListByKey('procedure');
     renderListByKey('columns');
     renderListByKey('conclusion');
+    renderSafety();
+    els.cerFrame.checked = state.cerFrame === true;
     renderSplit();
   }
+
+  /* ---------- S23: the Safety card ----------
+     One row per hazard in SafetySymbols.hazards() (the nine, not 074's
+     equipment box): a tick, the symbol, the name, and while ticked a note.
+     Built from elements; the symbols are SafetySymbols' constant markup and
+     a note is only ever an input's value. `state.safety` keeps the ticked
+     hazards in the symbols' own order and is deleted when none is ticked,
+     so a template that never had one saves the same bytes as before. */
+  function safetyNote(key) {
+    var hit = (state.safety || []).filter(function (s) { return s.key === key; })[0];
+    return hit ? hit : null;
+  }
+  function renderSafety() {
+    var rows = SafetySymbols.hazards().map(function (sym) {
+      var on = safetyNote(sym.key);
+      var row = document.createElement('div');
+      row.className = 'safety-pick-row';
+      row.setAttribute('data-key', sym.key);
+      var box = document.createElement('input');
+      box.type = 'checkbox';
+      box.id = 'safety_' + sym.key;
+      box.checked = !!on;
+      var pic = SafetySymbols.node(sym.key);
+      var label = document.createElement('label');
+      label.htmlFor = box.id;
+      label.textContent = sym.name;
+      row.appendChild(box);
+      if (pic) row.appendChild(pic); else row.appendChild(document.createElement('span'));
+      row.appendChild(label);
+      if (on) {
+        var note = document.createElement('input');
+        note.type = 'text';
+        note.setAttribute('data-note', sym.key);
+        note.setAttribute('aria-label', 'Note for ' + sym.name + ' (optional)');
+        note.placeholder = 'Optional note, e.g. what to do or what to wear';
+        note.maxLength = 200;
+        note.value = on.text || '';
+        row.appendChild(note);
+      }
+      return row;
+    });
+    els.safetyWrap.replaceChildren.apply(els.safetyWrap, rows);
+  }
+  els.safetyWrap.addEventListener('change', function (ev) {
+    if (ev.target.type !== 'checkbox') return;
+    var key = ev.target.closest('.safety-pick-row').getAttribute('data-key');
+    var kept = (state.safety || []).filter(function (s) { return s.key !== key; });
+    if (ev.target.checked) kept.push({ key: key, text: '' });
+    var order = SafetySymbols.hazards().map(function (sym) { return sym.key; });
+    kept.sort(function (a, b) { return order.indexOf(a.key) - order.indexOf(b.key); });
+    if (kept.length) state.safety = kept; else delete state.safety;
+    save();
+    renderSafety();
+    renderSplit();
+    var again = document.getElementById('safety_' + key);
+    if (again) again.focus();
+  });
+  els.safetyWrap.addEventListener('input', function (ev) {
+    var key = ev.target.getAttribute('data-note');
+    if (!key) return;
+    var hit = safetyNote(key);
+    if (hit) hit.text = ev.target.value;
+    save();
+  });
+  els.cerFrame.addEventListener('change', function () {
+    /* Written only once ticked, and taken off again when unticked, like `safety`. */
+    if (els.cerFrame.checked) state.cerFrame = true; else delete state.cerFrame;
+    save();
+  });
 
   function bindListEvents(wrapEl, listKey) {
     /* A column row holds three fields, so which one was typed in has to be
@@ -706,7 +860,26 @@
     var conclusion = state.conclusion.map(function (q) {
       return '<p style="font-size:.9rem;margin:.3rem 0 .1rem;">' + escapeHtml(q.text) + '</p><span class="fill-line"></span><span class="fill-line"></span>';
     }).join('');
+    /* S23: the claim-evidence-reasoning frame, three labelled boxes under the
+       conclusion questions and part of the Conclusion section. */
+    if (state.cerFrame === true) {
+      conclusion += [['Claim:', 1], ['Evidence (use numbers from your table):', 3], ['Reasoning (the science that connects them):', 3]].map(function (b) {
+        var lines = '';
+        for (var k = 0; k < b[1]; k++) lines += '<span class="fill-line"></span>';
+        return '<div class="cer-box"><p>' + b[0] + '</p>' + lines + '</div>';
+      }).join('');
+    }
+    /* S23: the Safety box. A key that is not one of SafetySymbols' nine is
+       skipped, so a link can only ever print one of these pictures. */
+    var safety = (hasSafety(state) ? state.safety : []).map(function (s) {
+      var sym = s && SafetySymbols.byKey(s.key);
+      if (!sym || sym.key === 'none') return '';
+      var note = String(s.text || '').trim();
+      return '<div class="safety-item">' + SafetySymbols.svg(sym.key) + '<span><strong>' + escapeHtml(sym.name) + '</strong>' +
+        (note ? ': ' + escapeHtml(note) : '') + '</span></div>';
+    }).join('');
     return {
+      safety: safety ? '<div class="lab-section lab-safety"><h3>Safety</h3><div class="safety-box">' + safety + '</div></div>' : '',
       objective: '<div class="lab-section"><h3>Objective</h3><p style="font-size:.9rem;">' + escapeHtml(state.objective || '—') + '</p></div>',
       hypothesis: '<div class="lab-section"><h3>Hypothesis</h3><p style="font-size:.9rem;">' + escapeHtml(state.hypothesisPrompt) + '</p><span class="fill-line"></span><span class="fill-line"></span></div>',
       materials: '<div class="lab-section"><h3>Materials</h3>' + materials + '</div>',
@@ -724,7 +897,7 @@
       split puts in it, in the report's own order. */
   function onePacketHtml(which) {
     var split = splitOf(state), blocks = sectionBlocks();
-    var body = SECTIONS.filter(function (sec) { return split[sec.key] === which; })
+    var body = sectionsOf(state).filter(function (sec) { return split[sec.key] === which; })
       .map(function (sec) { return blocks[sec.key]; }).join('');
     var tag = which === 'pre' ? 'Pre-lab' : 'Post-lab';
     return '<div class="lab-packet"><h1 class="lab-title">' + labTitle() + '</h1>' +
@@ -741,7 +914,7 @@
     }
     var blocks = sectionBlocks();
     return '<h1 class="lab-title">' + labTitle() + '</h1>' + NAME_LINE +
-      SECTIONS.map(function (sec) { return blocks[sec.key]; }).join('');
+      sectionsOf(state).map(function (sec) { return blocks[sec.key]; }).join('');
   }
 
   function printPacket(which) {
@@ -803,7 +976,7 @@
     title: 'Share this template',
     noun: 'this template',
     filename: function () { return (state && state.name) || 'lab report template'; },
-    note: 'The objective, hypothesis and observation prompts, every material and procedure step, the data table’s columns, the conclusion questions and which packet each section prints in all travel. Opening the link saves this template on the receiving device as a new saved template; nothing already saved there is changed.',
+    note: 'The objective, hypothesis and observation prompts, every material and procedure step, the data table’s columns, the conclusion questions, the safety hazards and their notes, the claim-evidence-reasoning frame and which packet each section prints in all travel. Opening the link saves this template on the receiving device as a new saved template; nothing already saved there is changed.',
     successMessage: 'Link copied. Opening it anywhere saves this template there alongside whatever is already saved.',
     onMessage: function (text, isError) { setShareNote(text, isError); }
   });
@@ -811,7 +984,21 @@
   /* The same test loadTemplateByName() uses to decide a stored blob is a
      template, so a link and a saved template are judged by one rule. */
   function isPlausibleTemplate(obj) {
-    return !!obj && typeof obj === 'object' && Array.isArray(obj.materials);
+    /* A data table from 038 (S23) arrives with columns and no materials; it
+       is a template too. */
+    return !!obj && typeof obj === 'object' && (Array.isArray(obj.materials) || Array.isArray(obj.columns));
+  }
+
+  /** A link's safety list, kept only for hazards SafetySymbols knows, once
+      each, in the symbols' order; null when nothing is left. */
+  function safetyList(list) {
+    if (!Array.isArray(list)) return null;
+    var out = [];
+    SafetySymbols.hazards().forEach(function (sym) {
+      var hit = list.filter(function (s) { return s && s.key === sym.key; })[0];
+      if (hit) out.push({ key: sym.key, text: String(hit.text || '').slice(0, 200) });
+    });
+    return out.length ? out : null;
   }
 
   function textList(list) {
@@ -834,8 +1021,8 @@
       title: String(obj.title || ''),
       objective: String(obj.objective || ''),
       hypothesisPrompt: String(obj.hypothesisPrompt || ''),
-      materials: textList(obj.materials),
-      procedure: textList(obj.procedure),
+      materials: Array.isArray(obj.materials) ? textList(obj.materials) : generic.materials,
+      procedure: Array.isArray(obj.procedure) ? textList(obj.procedure) : generic.procedure,
       columns: !Array.isArray(obj.columns) ? generic.columns : obj.columns.map(function (c) {
         return {
           id: uid(),
@@ -847,7 +1034,9 @@
       dataRows: (rows >= 1 && rows <= 20) ? rows : 5,
       observationsPrompt: typeof obj.observationsPrompt === 'string' ? obj.observationsPrompt : generic.observationsPrompt,
       conclusion: Array.isArray(obj.conclusion) ? textList(obj.conclusion) : generic.conclusion
-    }, obj.split && typeof obj.split === 'object' ? { split: splitOf(obj) } : {});
+    }, safetyList(obj.safety) ? { safety: safetyList(obj.safety) } : {},
+      obj.split && typeof obj.split === 'object' ? { split: splitOf({ split: obj.split, safety: safetyList(obj.safety) }) } : {},
+      obj.cerFrame === true ? { cerFrame: true } : {});
   }
 
   /** Consumes a ?template= link on load, saving the arrival as a NEW named

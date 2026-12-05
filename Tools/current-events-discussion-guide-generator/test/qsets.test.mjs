@@ -74,5 +74,20 @@ eq(S.merge(['A?', 'B?'], ['B?', 'C?', 'A?']), ['A?', 'B?', 'C?'], 'merge adds on
 eq(S.merge([], ['X?']), ['X?'], 'merge into nothing');
 eq(S.merge(Array.from({ length: 20 }, (_, i) => 'Q' + i), ['New?']).length, 20, 'merge stops at the cap');
 
+/* H11: the five read-only starter sets */
+eq(S.STARTERS.map(s => s.name), ['Point of view and bias', 'Cause and effect', 'Government and civic action', 'Economics in the news', 'Geography and place'], 'five starter sets, in menu order');
+ok(S.STARTERS.every(s => s.questions.length === 6), 'each starter has six questions');
+ok(S.STARTERS.every(s => /^starter:[a-z-]+$/.test(s.id) && S.isStarter(s.id)), 'each starter id says it is one');
+ok(S.STARTERS.every(s => s.questions.every(q => !/[—–]/.test(q) && !/&[a-z]+;/.test(q))), 'no dashes or entities in a starter question');
+ok(S.STARTERS.every(s => s.questions.every(q => /\?$/.test(q) && q.length <= S.QUESTION_MAX)), 'every starter question is a question, under the cap');
+ok(S.STARTERS.every(s => S.cleanQuestions(s.questions).length === 6), 'no starter has a repeat');
+eq(new Set(S.STARTERS.flatMap(s => s.questions)).size, 30, 'thirty different questions in all');
+ok(Object.isFrozen(S.STARTERS) && S.STARTERS.every(s => Object.isFrozen(s) && Object.isFrozen(s.questions)), 'the starters cannot be changed');
+eq(S.findStarter('starter:civics').name, 'Government and civic action', 'findStarter by id');
+eq(S.findStarter('qs123'), null, '...and a saved id is not a starter');
+ok(!S.isStarter('qs123') && !S.isStarter(null), 'isStarter is false for anything else');
+const stolen = S.load(JSON.stringify({ sets: [{ id: 'starter:civics', name: 'Mine', questions: ['Mine?'] }] }));
+ok(stolen.length === 1 && !S.isStarter(stolen[0].id), 'a stored set that claims a starter id gets its own id on load');
+
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
