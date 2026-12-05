@@ -159,7 +159,11 @@ const TOOLS = [
   },
   {
     n: '070', file: '070-peer-feedback-checklist-generator.html', param: 'checklist',
-    key: 'pfc_checklist_v1', slug: 'peer-feedback-checklist-generator', confirms: true,
+    slug: 'peer-feedback-checklist-generator',
+    /* Since E10 (AI-157, v685) 070 keeps named checklists, and an arrival is
+       saved beside them under its assignment title, nothing asked. */
+    library: { list: 'pfc_list', data: 'pfc_data:', current: 'pfc_current' },
+    docName: 'Lab Notebook Swap', localField: 'assignmentName',
     state: {
       assignmentName: 'Lab Notebook Swap', copyCount: 9, ratingStyle: 'three',
       categories: [{ id: 'k1', name: 'Data', items: [{ id: 'i1', text: 'Units are on every measurement' }] }],

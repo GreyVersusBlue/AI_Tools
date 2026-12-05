@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Spelling List Builder</title>
+<meta name="description" content="Pick a spelling pattern and a grade to get a weekly list of 10 to 20 words, edit it, and print the word list, a scramble sheet, a fill-in-the-missing-letters sheet and the answer key. A bee caller reads each word aloud on this device and shows the spelling when you ask.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/113-spelling-list-builder.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/113-spelling-list-builder.html">
+<meta property="og:title" content="Spelling List Builder — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Pick a spelling pattern and a grade to get a weekly list of 10 to 20 words, edit it, and print the word list, a scramble sheet, a fill-in-the-missing-letters sheet and the answer key. A bee caller reads each word aloud on this device and shows the spelling when you ask.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Spelling List Builder — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Pick a spelling pattern and a grade to get a weekly list of 10 to 20 words, edit it, and print the word list, a scramble sheet, a fill-in-the-missing-letters sheet and the answer key. A bee caller reads each word aloud on this device and shows the spelling when you ask.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M8 23l5-14 5 14M10 18h6M20 10h4M20 16h4M20 22h4' fill='none' stroke='%232A6DB0' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- 113 Spelling List Builder (E24, AI-160, 2026-12-05).
+
+     A spelling pattern and a grade in, a weekly list of 10 to 20 words out;
+     the teacher edits it (a word, its order, a word of their own) and prints
+     four sheets through the print kit: the list A to Z, a scramble sheet, a
+     fill-in-the-missing-letters sheet and the answer key to both. A bee
+     caller reads the words aloud through _shared/speak.js, the word hidden
+     until Show spelling; no score, no timer (062's timed bee stays closed).
+
+     The 240 words are spelling-list-builder/sl-words.js (SlWords), the rules
+     sl-core.js (SlCore): a word's fill-in letters are its `focus`, typed in
+     square brackets ("rec[ei]ve") for a word of the teacher's own; a
+     scramble is seeded by the word itself, so the sheet and its key agree
+     on every machine, and is never the word. The order is the list's own
+     (Make the list shuffles with Math.random); the word list prints A to Z.
+
+     Two keys through Store, both the teacher's, never a student's:
+     `spl_settings` (pattern, grade, count, the open tab and the list being
+     worked on) and `spl_lists` (named lists, each { name, words }, a word as
+     its bracketed text). Everything a teacher types is set with textContent.
+
+     Prints go into #printArea (a direct child of <body>, print-area.css,
+     `pk-paper`), portrait Letter, 0.5 in margins, one page a sheet. Each
+     sheet's tab has a Preview button in front of its Print button; Ctrl+P
+     prints the sheet whose tab is open (the word list from the caller). -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/rng.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/speak.js"></script>
+<script src="spelling-list-builder/sl-words.js"></script>
+<script src="spelling-list-builder/sl-core.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  .app-header .sub { color: var(--muted); font-size: .9rem; margin: 0; max-width: 52em; }
+  label { display: block; font-weight: 600; font-size: .84rem; margin-bottom: .3rem; }
+  .hint { color: var(--muted); font-size: .8rem; margin: .3rem 0 0; font-weight: 400; }
+  select, input[type="text"], input[type="number"] {
+    width: 100%; font-family: inherit; font-size: .92rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .42rem .55rem;
+  }
+  button {
+    font-family: inherit; font-size: .88rem; font-weight: 600; cursor: pointer;
+    border-radius: 6px; padding: .5rem .9rem; border: 1px solid var(--accent);
+    background: var(--accent); color: var(--accent-ink);
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); color: var(--ink); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .layout { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+  @media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+  .field { margin-bottom: .8rem; }
+  .opts-row { display: flex; gap: .7rem; flex-wrap: wrap; }
+  .opts-row > div { flex: 1 1 6.5rem; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin-top: .6rem; }
+  .status-note { font-size: .88rem; color: var(--ink); min-height: 1.3em; margin: .6rem 0 0; }
+  .status-note.error { color: var(--err); font-weight: 600; }
+  .card h3 { font-size: .95rem; margin: 1.1rem 0 .4rem; }
+
+  /* the list editor */
+  .word-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+  .word-row { display: grid; grid-template-columns: 1.8rem minmax(0, 1fr) auto auto auto; gap: .3rem; align-items: center; }
+  .word-row .num { color: var(--muted); font-size: .85rem; text-align: right; }
+  .word-row input { font-family: Consolas, "Courier New", monospace; }
+  .word-row button { padding: .3rem .5rem; min-width: 2rem; }
+  .add-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; margin-top: .5rem; }
+
+  /* tabs */
+  .tabs { display: flex; flex-wrap: wrap; gap: .35rem; border-bottom: 2px solid var(--line); margin-bottom: .9rem; }
+  .tabs [role="tab"] {
+    background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); border-bottom: 0;
+    border-radius: 8px 8px 0 0; padding: .45rem .9rem; margin-bottom: -2px;
+  }
+  .tabs [role="tab"][aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+  /* the sheet on screen */
+  .screen-sheet { background: var(--card); border: 1px solid var(--line-strong); border-radius: 4px; padding: .5in; box-shadow: 0 2px 8px rgba(0,0,0,.12); overflow-x: auto; margin-top: .9rem; }
+
+  /* ---- the sheets (on screen, on paper, in the preview) ---- */
+  .sl-sheet { font-family: Arial, Helvetica, sans-serif; color: var(--ink); }
+  .sl-title { font-family: Georgia, "Times New Roman", serif; font-size: 18pt; margin: 0 0 2pt; }
+  .sl-sub { font-size: 10.5pt; margin: 0 0 10pt; display: flex; justify-content: space-between; gap: 12pt; flex-wrap: wrap; }
+  .sl-rule { font-size: 10.5pt; border: 1pt solid var(--ink); border-radius: 4pt; padding: 6pt 9pt; margin: 0 0 12pt; }
+  .sl-how { font-size: 10.5pt; margin: 0 0 10pt; }
+  .sl-words { columns: 2; column-gap: 28pt; margin: 0; padding-left: 26pt; font-size: 15pt; }
+  .sl-words li { margin-bottom: 7pt; break-inside: avoid; }
+  .sl-table { width: 100%; border-collapse: collapse; font-size: 12pt; }
+  .sl-table th { text-align: left; font-size: 10pt; border-bottom: 1pt solid var(--ink); padding: 0 6pt 3pt 0; }
+  .sl-table td { padding: 5pt 6pt 2pt 0; vertical-align: bottom; }
+  .sl-table td.n { width: 2.2em; color: var(--ink); }
+  .sl-table td.line { border-bottom: .8pt solid var(--ink); width: 46%; }
+  .sl-letters { font-family: "Courier New", Consolas, monospace; font-weight: 700; font-size: 13pt; letter-spacing: .14em; }
+  .sl-key-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18pt; }
+  .sl-key-grid h3 { font-size: 12pt; margin: 0 0 4pt; }
+  .sl-key-table { width: 100%; border-collapse: collapse; font-size: 10.5pt; }
+  .sl-key-table td { padding: 2.5pt 4pt 2.5pt 0; border-bottom: .5pt solid var(--line-strong); }
+  .sl-key-table td.n { width: 2em; }
+  .sl-key-table .sl-letters { font-size: 10.5pt; }
+  .sl-key-table b { text-decoration: underline; }
+
+  /* ---- the bee caller ---- */
+  .caller { border: 1px solid var(--line-strong); border-radius: 10px; background: var(--card); padding: 1.2rem; text-align: center; }
+  .caller-count { font-size: 1rem; color: var(--muted); margin: 0 0 .6rem; }
+  .caller-word {
+    font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.2rem, 6vw, 4rem); font-weight: 700;
+    min-height: 1.6em; margin: .2rem 0 .8rem; overflow-wrap: anywhere; color: var(--ink);
+  }
+  .caller-word.is-hidden { color: var(--muted); font-style: italic; font-weight: 400; font-size: clamp(1.4rem, 3vw, 2rem); }
+  .caller-note { font-size: .88rem; color: var(--ink); max-width: 40em; margin: .6rem auto 0; }
+  .caller .btnrow { justify-content: center; }
+  .caller .btnrow button { font-size: 1rem; padding: .6rem 1.1rem; }
+  .caller-keys { font-size: .8rem; color: var(--muted); margin: .8rem 0 0; }
+  #caller.is-fullscreen { display: flex; flex-direction: column; justify-content: center; padding: 4vh 4vw; background: var(--paper); border: 0; border-radius: 0; }
+  #caller.is-fullscreen .caller-count { font-size: 1.6rem; }
+  #caller.is-fullscreen .caller-word { font-size: clamp(3rem, 11vw, 9rem); }
+  #caller.is-fullscreen .caller-word.is-hidden { font-size: clamp(2rem, 4vw, 3.2rem); }
+  #caller.is-fullscreen .btnrow button { font-size: 1.4rem; padding: .8rem 1.5rem; }
+  #caller.is-fullscreen .caller-note { font-size: 1.1rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Spelling List Builder</h1>
+      <p class="sub">Pick a spelling pattern and a grade for a weekly list of 10 to 20 words, change it however you like, then print the list, a scramble sheet, a fill-in sheet and the key, or call the words aloud for a bee.</p>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="card">
+      <h2>Make a list</h2>
+      <div class="field">
+        <label for="patternSel">Spelling pattern</label>
+        <select id="patternSel"></select>
+        <p class="hint" id="ruleHint"></p>
+      </div>
+      <div class="opts-row">
+        <div>
+          <label for="gradeSel">Grade</label>
+          <select id="gradeSel">
+            <option value="6">Grade 6</option>
+            <option value="7">Grade 7</option>
+            <option value="8">Grade 8</option>
+            <option value="mixed">Mixed (6 to 8)</option>
+          </select>
+        </div>
+        <div>
+          <label for="countInput">Words (10 to 20)</label>
+          <input type="number" id="countInput" min="10" max="20" step="1" value="15">
+        </div>
+      </div>
+      <div class="btnrow">
+        <button type="button" id="makeBtn">Make the list</button>
+      </div>
+      <p class="hint">Each pattern has 20 words, about 7 at each grade, so a longer list fills up from the nearest grade.</p>
+
+      <h3 id="listHead">This week's words</h3>
+      <ol class="word-rows" id="wordRows" aria-labelledby="listHead"></ol>
+      <div class="add-row">
+        <div>
+          <label for="addInput">Add a word</label>
+          <input type="text" id="addInput" maxlength="44" spellcheck="false" autocomplete="off" placeholder="rec[ei]ve" aria-describedby="addHint">
+        </div>
+        <button type="button" class="secondary" id="addBtn" style="align-self:end">Add</button>
+      </div>
+      <p class="hint" id="addHint">Put square brackets round the letters the fill-in sheet should leave blank, as in rec[ei]ve. Without them a word from the patterns keeps its own, and any other word blanks its first vowels.</p>
+
+      <h3>Saved lists</h3>
+      <div class="field">
+        <label for="nameInput">List name</label>
+        <input type="text" id="nameInput" maxlength="80" placeholder="Week 12: ie and ei">
+      </div>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="saveBtn">Save this list</button>
+      </div>
+      <div class="field" style="margin-top:.8rem">
+        <label for="savedSel">Open a saved list</label>
+        <select id="savedSel"></select>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="openBtn">Open</button>
+        <button type="button" class="secondary" id="deleteBtn">Delete</button>
+      </div>
+      <p class="status-note" id="status" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="card">
+      <div class="tabs" role="tablist" aria-label="Sheet or caller" id="tabs">
+        <button type="button" role="tab" id="tab-list" data-tab="list" aria-controls="panel-list">Word list</button>
+        <button type="button" role="tab" id="tab-scramble" data-tab="scramble" aria-controls="panel-scramble">Scramble</button>
+        <button type="button" role="tab" id="tab-fill" data-tab="fill" aria-controls="panel-fill">Fill in</button>
+        <button type="button" role="tab" id="tab-key" data-tab="key" aria-controls="panel-key">Answer key</button>
+        <button type="button" role="tab" id="tab-caller" data-tab="caller" aria-controls="panel-caller">Bee caller</button>
+      </div>
+
+      <div role="tabpanel" id="panel-list" aria-labelledby="tab-list">
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewListBtn">Preview word list</button>
+          <button type="button" id="printListBtn">Print word list</button>
+        </div>
+        <div class="screen-sheet paper-sheet" id="screen-list"></div>
+      </div>
+      <div role="tabpanel" id="panel-scramble" aria-labelledby="tab-scramble" hidden>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewScrambleBtn">Preview scramble sheet</button>
+          <button type="button" id="printScrambleBtn">Print scramble sheet</button>
+        </div>
+        <div class="screen-sheet paper-sheet" id="screen-scramble"></div>
+      </div>
+      <div role="tabpanel" id="panel-fill" aria-labelledby="tab-fill" hidden>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewFillBtn">Preview fill-in sheet</button>
+          <button type="button" id="printFillBtn">Print fill-in sheet</button>
+        </div>
+        <div class="screen-sheet paper-sheet" id="screen-fill"></div>
+      </div>
+      <div role="tabpanel" id="panel-key" aria-labelledby="tab-key" hidden>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewKeyBtn">Preview answer key</button>
+          <button type="button" id="printKeyBtn">Print answer key</button>
+        </div>
+        <div class="screen-sheet paper-sheet" id="screen-key"></div>
+      </div>
+      <div role="tabpanel" id="panel-caller" aria-labelledby="tab-caller" hidden>
+        <div class="caller" id="caller">
+          <p class="caller-count" id="callerCount"></p>
+          <p class="caller-word" id="callerWord" aria-live="polite"></p>
+          <div class="btnrow">
+            <button type="button" class="secondary" id="backBtn">Back</button>
+            <button type="button" id="sayBtn">Say it</button>
+            <button type="button" class="secondary" id="againBtn">Say it again</button>
+            <button type="button" class="secondary" id="showBtn">Show spelling</button>
+            <button type="button" class="secondary" id="nextBtn">Next</button>
+          </div>
+          <p class="caller-note" id="callerNote"></p>
+          <div class="btnrow">
+            <button type="button" class="secondary" id="fullBtn">Fullscreen</button>
+          </div>
+          <p class="caller-keys">Keys: R says it, S shows the spelling, N or → next, B or ← back, F fullscreen.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var SETTINGS = 'spl_settings';
+  var LISTS = 'spl_lists';
+  var TABS = ['list', 'scramble', 'fill', 'key', 'caller'];
+  var W = SlWords, C = SlCore;
+  var PATTERN_KEYS = W.PATTERNS.map(function (p) { return p.key; });
+  var GRADES = ['6', '7', '8', 'mixed'];
+
+  var els = {};
+  ['patternSel', 'ruleHint', 'gradeSel', 'countInput', 'makeBtn', 'wordRows', 'addInput', 'addBtn', 'nameInput',
+   'saveBtn', 'savedSel', 'openBtn', 'deleteBtn', 'status', 'tabs', 'caller', 'callerCount', 'callerWord', 'backBtn',
+   'sayBtn', 'againBtn', 'showBtn', 'nextBtn', 'callerNote', 'fullBtn', 'printArea', 'previewListBtn', 'printListBtn',
+   'previewScrambleBtn', 'printScrambleBtn', 'previewFillBtn', 'printFillBtn', 'previewKeyBtn', 'printKeyBtn'
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  /* ---------- the records ---------- */
+  function cleanWords(list) {
+    var out = [];
+    (Array.isArray(list) ? list : []).forEach(function (t) {
+      if (out.length >= 40) return;
+      var e = typeof t === 'string' ? C.parse(t) : null;
+      if (e) out.push(C.text(e));
+    });
+    return out;
+  }
+  function cleanSettings(d) {
+    d = d && typeof d === 'object' ? d : {};
+    return {
+      pattern: PATTERN_KEYS.indexOf(d.pattern) !== -1 ? d.pattern : PATTERN_KEYS[0],
+      grade: GRADES.indexOf(String(d.grade)) !== -1 ? String(d.grade) : '7',
+      count: C.clampCount(d.count == null ? 15 : d.count),
+      tab: TABS.indexOf(d.tab) !== -1 ? d.tab : 'list',
+      name: typeof d.name === 'string' ? d.name.slice(0, 80) : '',
+      from: PATTERN_KEYS.indexOf(d.from) !== -1 ? d.from : '',
+      words: d.words == null ? null : cleanWords(d.words),
+    };
+  }
+  function cleanLists(d) {
+    var out = [];
+    (Array.isArray(d) ? d : []).forEach(function (r) {
+      if (!r || typeof r.name !== 'string' || !r.name.trim()) return;
+      out.push({ name: r.name.trim().slice(0, 80), words: cleanWords(r.words) });
+    });
+    return out;
+  }
+  var st = cleanSettings(Store.get(SETTINGS, { 'default': null }));
+  var lists = cleanLists(Store.get(LISTS, { 'default': [] }));
+  function saveSettings() { Store.set(SETTINGS, st); }
+  function saveLists() { Store.set(LISTS, lists); }
+
+  function entries() { return st.words.map(C.parse); }
+
+  function setStatus(text, isError) {
+    els.status.textContent = text;
+    els.status.classList.toggle('error', !!isError);
+  }
+
+  /* ---------- make ---------- */
+  function make() {
+    var g = st.grade === 'mixed' ? 'mixed' : Number(st.grade);
+    var r = C.pick(st.pattern, g, st.count, Math.random);
+    st.words = r.entries.map(C.text);
+    st.from = st.pattern;
+    st.name = '';
+    els.nameInput.value = '';
+    saveSettings();
+    caller.at = 0; caller.shown = false;
+    var p = patternOf(st.pattern);
+    var msg = st.words.length + ' words, ' + p.name + '.';
+    if (g !== 'mixed' && r.fromGrade < st.words.length) {
+      msg += ' ' + r.fromGrade + ' are grade ' + g + ' words; the other ' + (st.words.length - r.fromGrade) + ' come from the nearest grade.';
+    }
+    return msg;
+  }
+  function patternOf(key) { return W.PATTERNS[PATTERN_KEYS.indexOf(key)] || null; }
+
+  /* ---------- the list editor ---------- */
+  function button(text, label, fn, disabled) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'secondary';
+    b.textContent = text; b.setAttribute('aria-label', label);
+    b.disabled = !!disabled;
+    b.addEventListener('click', fn);
+    return b;
+  }
+  function edited(msg) {
+    st.from = st.from && st.words.every(function (t) { var r = C.lookup(C.parse(t).word); return r && r.pattern === st.from; }) ? st.from : '';
+    saveSettings();
+    drawAll();
+    if (msg) setStatus(msg);
+  }
+  function drawRows(focusAt) {
+    var ol = els.wordRows;
+    // a row input with focus fires its change on blur, which redraws; let that happen first
+    if (ol.contains(document.activeElement)) document.activeElement.blur();
+    while (ol.firstChild) ol.removeChild(ol.firstChild);
+    st.words.forEach(function (t, i) {
+      var li = document.createElement('li');
+      li.className = 'word-row';
+      var n = document.createElement('span');
+      n.className = 'num'; n.textContent = (i + 1) + '.';
+      n.setAttribute('aria-hidden', 'true');
+      var input = document.createElement('input');
+      input.type = 'text'; input.value = t; input.maxLength = 44; input.spellcheck = false; input.autocomplete = 'off';
+      input.setAttribute('aria-label', 'Word ' + (i + 1));
+      input.addEventListener('change', function () {
+        var e = C.parse(input.value);
+        if (!e) {
+          input.value = st.words[i];
+          setStatus('“' + input.value.trim() + '” was kept: a word is letters only, with one pair of [brackets] at most.', true);
+          return;
+        }
+        st.words[i] = C.text(e);
+        edited('Word ' + (i + 1) + ' is now ' + e.word + '.');
+      });
+      var up = button('↑', 'Move word ' + (i + 1) + ' up', function () {
+        var t2 = st.words[i - 1]; st.words[i - 1] = st.words[i]; st.words[i] = t2; edited(); drawRows({ i: i - 1, k: 'up' });
+      }, i === 0);
+      var down = button('↓', 'Move word ' + (i + 1) + ' down', function () {
+        var t2 = st.words[i + 1]; st.words[i + 1] = st.words[i]; st.words[i] = t2; edited(); drawRows({ i: i + 1, k: 'down' });
+      }, i === st.words.length - 1);
+      var del = button('✕', 'Remove word ' + (i + 1), function () {
+        var gone = C.parse(st.words[i]).word;
+        st.words.splice(i, 1); edited(gone + ' was taken off the list.');
+      });
+      up.dataset.k = 'up'; down.dataset.k = 'down';
+      li.appendChild(n); li.appendChild(input); li.appendChild(up); li.appendChild(down); li.appendChild(del);
+      ol.appendChild(li);
+    });
+    if (focusAt) {
+      var row = ol.children[focusAt.i];
+      var b = row && row.querySelector('button[data-k="' + focusAt.k + '"]');
+      if (b && !b.disabled) b.focus(); else if (row) row.querySelector('input').focus();
+    }
+    els.addBtn.disabled = st.words.length >= 40;
+  }
+
+  function addWord() {
+    var e = C.parse(els.addInput.value);
+    if (!e) { setStatus('Type one word: letters only, with one pair of [brackets] at most.', true); return; }
+    if (st.words.length >= 40) { setStatus('A list holds 40 words at most.', true); return; }
+    st.words.push(C.text(e));
+    els.addInput.value = '';
+    edited(e.word + ' was added as word ' + st.words.length + '.');
+  }
+
+  /* ---------- saved lists ---------- */
+  function drawSaved(pick) {
+    var sel = els.savedSel;
+    while (sel.firstChild) sel.removeChild(sel.firstChild);
+    if (!lists.length) {
+      var o = document.createElement('option');
+      o.value = ''; o.textContent = 'No saved lists yet';
+      sel.appendChild(o);
+    }
+    lists.forEach(function (l, i) {
+      var o = document.createElement('option');
+      o.value = String(i); o.textContent = l.name + ' (' + l.words.length + ' words)';
+      sel.appendChild(o);
+    });
+    if (pick != null) sel.value = String(pick);
+    els.openBtn.disabled = els.deleteBtn.disabled = !lists.length;
+  }
+
+  /* ---------- the sheets ---------- */
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function title() {
+    if (st.name.trim()) return st.name.trim();
+    var p = st.from && patternOf(st.from);
+    return p ? 'Spelling: ' + p.name : 'Spelling list';
+  }
+  function head(sheet, what) {
+    var box = el('div', 'sl-sheet');
+    box.setAttribute('data-sheet', sheet);
+    box.appendChild(el('h2', 'sl-title', title()));
+    var sub = el('p', 'sl-sub');
+    sub.appendChild(el('span', '', what));
+    if (sheet !== 'key') sub.appendChild(el('span', '', 'Name ____________________  Date ________'));
+    box.appendChild(sub);
+    return box;
+  }
+  function lettersCell(text) { return el('span', 'sl-letters', text); }
+
+  function sheetList() {
+    var box = head('list', 'Word list (' + st.words.length + ' words, A to Z)');
+    var p = st.from && patternOf(st.from);
+    if (p) box.appendChild(el('p', 'sl-rule', p.name + ': ' + p.rule));
+    var ol = el('ol', 'sl-words');
+    C.alphabetical(entries()).forEach(function (e) { ol.appendChild(el('li', 'sl-row', e.word)); });
+    box.appendChild(ol);
+    return box;
+  }
+  function practiceTable(sheet, how, cellText, colHead) {
+    var box = head(sheet, sheet === 'scramble' ? 'Scramble' : 'Fill in the missing letters');
+    box.appendChild(el('p', 'sl-how', how));
+    var t = el('table', 'sl-table');
+    var thead = el('thead'), hr = el('tr');
+    var th0 = el('th', '', '#'); th0.scope = 'col';
+    var th1 = el('th', '', colHead); th1.scope = 'col';
+    var th2 = el('th', '', 'Write the word'); th2.scope = 'col';
+    hr.appendChild(th0); hr.appendChild(th1); hr.appendChild(th2); thead.appendChild(hr); t.appendChild(thead);
+    var tb = el('tbody');
+    entries().forEach(function (e, i) {
+      var tr = el('tr', 'sl-row');
+      tr.appendChild(el('td', 'n', (i + 1) + '.'));
+      var td = el('td'); td.appendChild(lettersCell(cellText(e))); tr.appendChild(td);
+      tr.appendChild(el('td', 'line', ''));
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    box.appendChild(t);
+    return box;
+  }
+  function sheetScramble() {
+    return practiceTable('scramble', 'Unscramble the letters to spell a word from this week’s list.',
+      function (e) { return C.scramble(e.word.toLowerCase()); }, 'Letters');
+  }
+  function sheetFill() {
+    return practiceTable('fill', 'Each blank is one missing letter. Write the whole word on the line.',
+      function (e) { return C.fillIn(e); }, 'Word');
+  }
+  function keyTable(caption, rows) {
+    var box = el('div');
+    box.appendChild(el('h3', '', caption));
+    var t = el('table', 'sl-key-table');
+    var tb = el('tbody');
+    rows.forEach(function (r, i) {
+      var tr = el('tr', 'sl-row');
+      tr.appendChild(el('td', 'n', (i + 1) + '.'));
+      var a = el('td'); a.appendChild(lettersCell(r.q)); tr.appendChild(a);
+      var b = el('td');
+      b.appendChild(document.createTextNode(r.before));
+      if (r.mark) b.appendChild(el('b', '', r.mark));
+      b.appendChild(document.createTextNode(r.after));
+      tr.appendChild(b);
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    box.appendChild(t);
+    return box;
+  }
+  function sheetKey() {
+    var box = head('key', 'Answer key');
+    var grid = el('div', 'sl-key-grid');
+    var es = entries();
+    grid.appendChild(keyTable('Scramble', es.map(function (e) {
+      return { q: C.scramble(e.word.toLowerCase()), before: e.word, mark: '', after: '' };
+    })));
+    grid.appendChild(keyTable('Fill in (the missing letters underlined)', es.map(function (e) {
+      return { q: C.fillIn(e), before: e.word.slice(0, e.start), mark: e.word.substr(e.start, e.focus.length), after: e.word.slice(e.start + e.focus.length) };
+    })));
+    box.appendChild(grid);
+    return box;
+  }
+  var SHEETS = { list: sheetList, scramble: sheetScramble, fill: sheetFill, key: sheetKey };
+
+  function drawScreens() {
+    Object.keys(SHEETS).forEach(function (k) {
+      var box = document.getElementById('screen-' + k);
+      while (box.firstChild) box.removeChild(box.firstChild);
+      if (st.words.length) box.appendChild(SHEETS[k]());
+      else box.appendChild(el('p', 'hint', 'The list is empty: press Make the list or add a word.'));
+    });
+    var none = !st.words.length;
+    ['previewListBtn', 'printListBtn', 'previewScrambleBtn', 'printScrambleBtn', 'previewFillBtn', 'printFillBtn',
+     'previewKeyBtn', 'printKeyBtn'].forEach(function (id) { document.getElementById(id).disabled = none; });
+  }
+
+  /* ---------- tabs ---------- */
+  function drawTabs(focus) {
+    TABS.forEach(function (k) {
+      var t = document.getElementById('tab-' + k), on = k === st.tab;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById('panel-' + k).hidden = !on;
+      if (on && focus) t.focus();
+    });
+  }
+  function pickTab(k, focus) {
+    if (TABS.indexOf(k) === -1) return;
+    if (st.tab === 'caller' && k !== 'caller') Speak.stop();
+    st.tab = k; saveSettings(); drawTabs(focus);
+  }
+  els.tabs.addEventListener('click', function (e) {
+    var t = e.target.closest('[role="tab"]');
+    if (t) pickTab(t.getAttribute('data-tab'));
+  });
+  els.tabs.addEventListener('keydown', function (e) {
+    var i = TABS.indexOf(st.tab), n = null;
+    if (e.key === 'ArrowRight') n = (i + 1) % TABS.length;
+    else if (e.key === 'ArrowLeft') n = (i + TABS.length - 1) % TABS.length;
+    else if (e.key === 'Home') n = 0;
+    else if (e.key === 'End') n = TABS.length - 1;
+    if (n == null) return;
+    e.preventDefault();
+    pickTab(TABS[n], true);
+  });
+
+  /* ---------- the bee caller ----------
+     voice: 'checking' until the browser has listed its voices (or two seconds
+     have passed), then 'yes' with an English voice and 'no' without one. With
+     no voice the word is shown, since nobody can hear it. */
+  var caller = { at: 0, shown: false, said: false };
+  var voice = !Speak.supported() ? 'no' : Speak.hasVoice('en-US') ? 'yes' : 'checking';
+  function settleVoice() {
+    if (voice !== 'checking') return;
+    voice = Speak.hasVoice('en-US') ? 'yes' : 'no';
+    drawCaller();
+  }
+  if (voice === 'checking') { Speak.onVoices(settleVoice); setTimeout(settleVoice, 2000); }
+
+  function drawCaller() {
+    var n = st.words.length;
+    if (caller.at >= n) caller.at = Math.max(0, n - 1);
+    var e = n ? C.parse(st.words[caller.at]) : null;
+    var canSpeak = voice !== 'no';
+    var showing = !!e && (caller.shown || !canSpeak);
+    els.callerCount.textContent = n ? 'Word ' + (caller.at + 1) + ' of ' + n : 'No words yet';
+    els.callerWord.textContent = !e ? 'Make or type a list first.' : showing ? e.word : 'The word is hidden';
+    els.callerWord.classList.toggle('is-hidden', !showing);
+    els.sayBtn.disabled = !e || !canSpeak;
+    els.againBtn.disabled = !e || !canSpeak || !caller.said;
+    els.showBtn.disabled = !e || !canSpeak;
+    els.showBtn.textContent = caller.shown ? 'Hide spelling' : 'Show spelling';
+    els.showBtn.setAttribute('aria-pressed', caller.shown ? 'true' : 'false');
+    els.backBtn.disabled = !e || caller.at === 0;
+    els.nextBtn.disabled = !e || caller.at >= n - 1;
+    els.callerNote.textContent = !canSpeak
+      ? 'This device has no English voice, so each word is shown: read it aloud yourself.'
+      : 'A computer voice can say a word wrong. Press Show spelling to check a word before you count on the voice.';
+  }
+  function say() {
+    if (els.sayBtn.disabled) return;
+    var e = C.parse(st.words[caller.at]);
+    if (Speak.say(e.word, 'en-US')) caller.said = true;
+    drawCaller();
+  }
+  function go(step) {
+    var n = st.words.length, to = caller.at + step;
+    if (!n || to < 0 || to >= n) return;
+    Speak.stop();
+    caller.at = to; caller.shown = false; caller.said = false;
+    drawCaller();
+  }
+  function toggleShow() {
+    if (els.showBtn.disabled) return;
+    caller.shown = !caller.shown;
+    drawCaller();
+  }
+  els.sayBtn.addEventListener('click', say);
+  els.againBtn.addEventListener('click', say);
+  els.showBtn.addEventListener('click', toggleShow);
+  els.nextBtn.addEventListener('click', function () { go(1); });
+  els.backBtn.addEventListener('click', function () { go(-1); });
+  Stage.mount(els.caller, {
+    button: els.fullBtn,
+    labels: { enter: 'Fullscreen', exit: 'Exit fullscreen' },
+    hotkeys: {
+      r: say, s: toggleShow,
+      n: function () { go(1); }, ArrowRight: function () { go(1); },
+      b: function () { go(-1); }, ArrowLeft: function () { go(-1); },
+    },
+    enabled: function () { return st.tab === 'caller'; },
+  });
+
+  /* ---------- the controls ---------- */
+  W.PATTERNS.forEach(function (p) {
+    var o = document.createElement('option');
+    o.value = p.key; o.textContent = p.name;
+    els.patternSel.appendChild(o);
+  });
+  function drawControls() {
+    els.patternSel.value = st.pattern;
+    els.gradeSel.value = st.grade;
+    els.countInput.value = st.count;
+    els.ruleHint.textContent = patternOf(st.pattern).rule;
+    els.nameInput.value = st.name;
+  }
+  els.patternSel.addEventListener('change', function () {
+    st.pattern = els.patternSel.value; saveSettings(); drawControls();
+  });
+  els.gradeSel.addEventListener('change', function () { st.grade = els.gradeSel.value; saveSettings(); });
+  els.countInput.addEventListener('change', function () {
+    st.count = C.clampCount(els.countInput.value); els.countInput.value = st.count; saveSettings();
+  });
+  els.makeBtn.addEventListener('click', function () {
+    var msg = make();
+    drawAll();
+    setStatus(msg);
+  });
+  els.addBtn.addEventListener('click', addWord);
+  els.addInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addWord(); } });
+  els.nameInput.addEventListener('input', function () {
+    st.name = els.nameInput.value.slice(0, 80); saveSettings(); drawScreens();
+  });
+
+  els.saveBtn.addEventListener('click', function () {
+    var name = els.nameInput.value.trim();
+    if (!name) { setStatus('Give the list a name first.', true); els.nameInput.focus(); return; }
+    if (!st.words.length) { setStatus('The list is empty.', true); return; }
+    var at = -1;
+    lists.forEach(function (l, i) { if (l.name.toLowerCase() === name.toLowerCase()) at = i; });
+    var rec = { name: name.slice(0, 80), words: st.words.slice() };
+    if (at === -1) { lists.push(rec); at = lists.length - 1; } else lists[at] = rec;
+    saveLists(); drawSaved(at);
+    setStatus('Saved “' + rec.name + '” (' + rec.words.length + ' words).');
+  });
+  els.openBtn.addEventListener('click', function () {
+    var l = lists[Number(els.savedSel.value)];
+    if (!l) return;
+    st.words = l.words.slice(); st.name = l.name; st.from = '';
+    edited('Opened “' + l.name + '”.');
+    els.nameInput.value = st.name;
+    caller.at = 0; caller.shown = false; drawCaller();
+  });
+  els.deleteBtn.addEventListener('click', function () {
+    var i = Number(els.savedSel.value), l = lists[i];
+    if (!l || !window.confirm('Delete the saved list “' + l.name + '”? The list you are working on stays.')) return;
+    lists.splice(i, 1); saveLists(); drawSaved();
+    setStatus('Deleted “' + l.name + '”.');
+  });
+
+  function drawAll() { drawRows(); drawScreens(); drawCaller(); }
+
+  /* ---------- printing ---------- */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var built = false;
+  function render(kind) {
+    if (!st.words.length) return false;
+    built = true;
+    var node = SHEETS[kind]();
+    PrintKit.renderSet(els.printArea, function () { return node; },
+      { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
+    return true;
+  }
+  function wirePreview(previewBtn, kind, printBtn) {
+    printBtn.addEventListener('click', function () { if (render(kind)) window.print(); });
+    previewBtn.addEventListener('click', function () {
+      if (render(kind)) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); } });
+    });
+  }
+  wirePreview(els.previewListBtn, 'list', els.printListBtn);
+  wirePreview(els.previewScrambleBtn, 'scramble', els.printScrambleBtn);
+  wirePreview(els.previewFillBtn, 'fill', els.printFillBtn);
+  wirePreview(els.previewKeyBtn, 'key', els.printKeyBtn);
+  window.addEventListener('beforeprint', function () {
+    if (built) return;
+    render(SHEETS[st.tab] ? st.tab : 'list');
+  });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------- first draw ---------- */
+  if (st.words == null) { make(); }
+  drawControls();
+  drawSaved();
+  drawTabs(false);
+  drawAll();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

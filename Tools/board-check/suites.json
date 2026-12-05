@@ -474,6 +474,8 @@
     "Tools/sub-note-feedback-slip-generator/test/smoke-saves.mjs",
     "Tools/peer-feedback-checklist-generator/test/smoke-print.mjs",
     "Tools/peer-feedback-checklist-generator/test/smoke-roster-sheets.mjs",
+    "Tools/peer-feedback-checklist-generator/test/smoke-saves.mjs",
+    "Tools/peer-feedback-checklist-generator/test/pfc-templates.test.mjs",
     "Tools/testing-accommodations-card-generator/test/smoke-print.mjs",
     "Tools/testing-accommodations-card-generator/test/smoke-rooms-core.mjs",
     "Tools/testing-accommodations-card-generator/test/smoke-rooms.mjs",
@@ -654,6 +656,8 @@
     "Tools/puzzle-maker/test/smoke-puzzle-maker.mjs",
     "Tools/slope-line-explorer/test/sl-core.test.mjs",
     "Tools/slope-line-explorer/test/smoke-slope-line.mjs",
+    "Tools/spelling-list-builder/test/sl-words.test.mjs",
+    "Tools/spelling-list-builder/test/smoke-spelling.mjs",
     "Tools/cer-paragraph-builder/test/cer-paragraph.test.mjs",
     "Tools/cer-paragraph-builder/test/smoke-cer.mjs"
   ],

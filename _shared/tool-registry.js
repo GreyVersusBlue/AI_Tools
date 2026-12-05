@@ -1253,13 +1253,38 @@
       ],
     },
     {
+      slug: 'spelling-list-builder',
+      title: 'Spelling List Builder',
+      file: 'Tools/113-spelling-list-builder.html',
+      category: 'ela',
+      /* Words only, the teacher's: the pattern, grade and count picked, the
+         open tab and the list being worked on; and the named lists. No
+         student data. */
+      keys: [
+        { k: 'spl_settings' },
+        { k: 'spl_lists' },
+      ],
+    },
+    {
       slug: 'peer-feedback-checklist-generator',
       title: 'Peer Feedback / Editing Checklist Generator',
       file: 'Tools/070-peer-feedback-checklist-generator.html',
       category: 'ela',
       share: { param: 'checklist' },
       keys: [
-        { k: 'pfc_checklist_v1' },
+        { k: 'pfc_checklist_v1', legacy: true },   // the one checklist kept before E10; moved in once as "My checklist", never written again
+        { k: 'pfc_current' },
+        { k: 'pfc_list' },
+      ],
+      prefixes: [
+        { p: 'pfc_data:' },
+      ],
+      reads: [
+        'gvb-rubric-builder:list',
+        'pfc_checklist_v1',
+      ],
+      readPrefixes: [
+        'gvb-rubric-builder:data:',
       ],
     },
     {
