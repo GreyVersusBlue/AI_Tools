@@ -529,6 +529,69 @@
           ' characters, and a link longer than about 7,500 may not open. Nothing was sent. ' +
           'Shorten the longest materials or procedure steps and try again.';
       }
+    },
+    {
+      from: 'data-chart-builder',
+      to: 'lab-report-template-builder',
+      label: 'Start a lab report from this table',
+      note: 'the table’s columns, as a blank data table; no values',
+      /* S23 (2026-12-05). A row in 038's share sheet: what it sends is built from the chart the sheet shares. */
+      sheet: true,
+      sent: 'Started a lab report in the Lab Report Template Builder in a new tab, with this table’s columns as its blank data table. It saves there as its own template; none of the values went with it.',
+      /* 038's state is its share payload, { data, hasHeaders, title, ... }: `data` is the pasted text.
+         The first line is the header row (tab, then semicolon, then comma, the first one it holds;
+         PasteTable.pickDelimiter when the page has it). Each header becomes a column: "Rainfall (cm)"
+         is the text "Rainfall" with units "cm", and a column whose every filled cell below is a
+         number is a number column. dataRows is the number of rows under the header, at most 20,
+         065's own bound. The chart's title is the template's name and heading. At most 12 columns.
+         Left out on purpose: every value in the table. 065's data table is blank, for a class to
+         fill in, and a pasted table may hold names, which a link must not carry. A table with
+         "First row is headers" unticked has no names for its columns: they go as "Column 1" and on.
+         An empty `data` sends no columns, so 065 keeps its generic table. */
+      transform: function (state) {
+        var PT = global.PasteTable;
+        var text = String(state && state.data || '');
+        var lines = text.split(/\r?\n/).filter(function (l) { return l.trim() !== ''; });
+        var title = clip(state && state.title, 200);
+        var out = { v: 1, from: 'data-chart-builder', name: title || 'Lab report from a data table', title: title };
+        if (!lines.length) return out;
+        var cands = ['\t', ';', ','];
+        var delim = PT ? PT.pickDelimiter(lines[0], { candidates: cands, fallback: ',' })
+          : (cands.filter(function (c) { return lines[0].indexOf(c) !== -1; })[0] || ',');
+        function cells(line) {
+          return PT ? PT.splitLine(line, delim) : line.split(delim).map(function (c) { return c.trim(); });
+        }
+        function isNum(v) {
+          if (PT) return PT.toNumber(v) !== null;
+          var c = String(v).replace(/[,\s%$]/g, '');
+          return !!c && /^-?\d*\.?\d+$/.test(c);
+        }
+        var headed = !(state && state.hasHeaders === false);
+        var rows = lines.map(cells);
+        var head = headed ? rows[0] : [];
+        var body = headed ? rows.slice(1) : rows;
+        var width = Math.max.apply(null, rows.map(function (r) { return r.length; }));
+        var columns = [];
+        for (var i = 0; i < Math.min(width, 12); i++) {
+          var name = clip(head[i], 80) || ('Column ' + (i + 1));
+          var units = '';
+          var m = name.match(/^(.*?)\s*\(([^()]{1,20})\)$/);
+          if (m && m[1].trim()) { name = m[1].trim(); units = m[2].trim(); }
+          var filled = body.map(function (r) { return String(r[i] == null ? '' : r[i]).trim(); }).filter(Boolean);
+          var col = { text: name, type: filled.length && filled.every(isNum) ? 'number' : 'text' };
+          if (units) col.units = units;
+          columns.push(col);
+        }
+        out.columns = columns;
+        out.dataRows = Math.max(1, Math.min(body.length, 20));
+        return out;
+      },
+      maxLink: 7500,
+      tooLong: function (built) {
+        return 'This table makes a link of ' + built.url.length.toLocaleString('en-US') +
+          ' characters, and a link longer than about 7,500 may not open. Nothing was sent. ' +
+          'Shorten the column headings and try again.';
+      }
     }
   ];
 

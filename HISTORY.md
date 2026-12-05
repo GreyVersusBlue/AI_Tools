@@ -9,6 +9,43 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-163 S23 (selector line code): 065 starters, CER frame, Safety section, a data table from 038, and `_shared/safety-symbols.js` (improvement list row 69, 2026-12-05, `CACHE_VERSION` v690, no decision numbers)
+
+**What shipped.** On 065 (Lab Report Template Builder): three more starters beside the four old ones, untouched (Earth Science
+Observation Lab, Forces and Motion Lab, Ecology Field Study); an optional claim-evidence-reasoning frame (`cerFrame: true`, written
+only once ticked and removed when unticked), printed as three labelled boxes after the conclusion questions inside the Conclusion
+section, so it follows that section's packet; and an optional Safety section (`safety: [{ key, text }]`, absent when nothing is
+ticked), printed as a Safety box of symbol, name and note after Materials, in the pre-lab packet by default, with its packet choice
+shown only while the section exists. 074's inline `SYMBOLS` moved verbatim to `_shared/safety-symbols.js` (`SafetySymbols.list`,
+`hazards()`, `byKey()`, `svg()`, `node()`; keys unchanged), which 074 and 065 read; S25 adds the GHS pictograms there.
+`_shared/handoffs.js` has a 038 -> 065 entry, a row in 038's share sheet ("Start a lab report from this table"): the header row
+becomes 065's columns ("Rainfall (cm)" is Rainfall in cm; a column of numbers is a number column), a blank row per row up to 20,
+the chart title as the name; no value travels. 038 now loads `tool-registry.js` and `handoffs.js`. This closes the 065 half of
+Path 16 P5 step 6.
+
+**Calls made.** 065 offers nine hazards, not ten: the spec said "the same ten keys", but the tenth is 074's "Equipment (no
+symbol)" box, which is not a hazard. The Earth Science spec's last column "Rock type" is "Identification (name)": luster, streak and
+hardness identify minerals, not rock types (the second model agreed). The Forces and Motion text was dictated by the spec; the
+second model found it steers students to a wrong answer (on a ramp, added mass barely changes the time), so three steps and one
+question were reworded ("Release the cart from rest", trials with no added mass first, "catch the cart", "Did adding mass change the
+time? Use your average times to explain."). A link to 065 may now carry columns and no materials (038's does): the arrival takes
+the generic lab's materials and procedure. A link's or a stored safety list keeps only the nine keys, once each, in the symbols'
+order. The three page-defined symbol colours (`--sym-corrosive` and the other two) are set on 065's packet to 074's light values,
+since the packet is always paper.
+
+**Checked by a second model.** Opus checked the three starters, the CER labels, the hazard names, the card hint and the hand-off
+wording: PASS WITH FIXES. Fixed: the hardness step (rub the mark; "harder than the nail" if nothing scratches), the identification
+column, quadrat placement (no tossing a meter-stick frame), "do not touch plants you cannot identify", and the forces wording above.
+
+**Tests.** `npm run test:lab-report-s23` (port 8931, 64 checks: starters, saved bytes and whole-report markup unchanged without the
+fields, CER, Safety, a hostile link, 038's sheet row end to end, axe light and dark), `npm run test:safety-symbols` (pure Node, 50
+checks), and `handoffs.test.mjs` (in `npm run test:share`) extended with the spec's Month / Rainfall (cm) / Temperature (C) table,
+with and without PasteTable. 074's three suites, 065's two, 059's hand-off and `smoke-send-to` pass unchanged.
+
+**Not verified.** Nothing printed on paper; no teacher has read the starters; the symbols' colours on a black-and-white printer.
+
+---
+
 ## AI-159 E20 (selector line code): new tool 112, Poetry Toolkit (improvement list row 66, 2026-12-05, `CACHE_VERSION` v689, no decision numbers; built as v685, moved above AI-157's v685, AI-160's v686, AI-158's v687 and AI-161's v688 at the merges; landed by AI-161, after its row slimming made room under check:precache's 300,000-byte line)
 
 **What shipped.** `Tools/112-poetry-toolkit.html`: pick a form (haiku 5-7-5; limerick, lines of 7 to 10 and 5 to 7 rhyming AABBA; Shakespearean sonnet, fourteen 10s rhyming ABABCDCDEFEFGG; and the spec's stretch forms, cinquain 2-4-6-8-2 and acrostic; plus free verse), type or paste a poem, and each counted line shows its words with their syllable counts, its total against the target and its rhyme letter as a label. A line on target is green with "✓", one syllable out is amber with "close", further out is neutral; the status is always a word as well as a colour. A blank line is a stanza break and is not counted; a line past the form's count says "extra line", and missing lines are listed with their targets. An acrostic checks each line's first letter against the title. A word the counter is unsure of shows "?", its line says "about", and a click on any word opens a dialog that sets its count for that poem (stored as `overrides`, keyed by the word in lower case, so it applies to every use in the poem; "Use the counter's guess" removes it). A TPCASTT card (seven steps, each a one-sentence prompt) is filled in on screen and saved as `analysis`. Prints through the kit, each with a Preview: the form's blank template (numbered lines, each with its syllable target and rhyme letter; an acrostic's title letters; sonnet quatrains spaced), the blank TPCASTT sheet and the filled one (the poem and the answers). Ctrl+P with no button prints the template. Present shows the poem large on the dark overlay with per-word counts (hideable). Named poems (`pt:list`, `pt:current`, `pt:data:<name>`), a `?poem=` share link carrying the form and the lines only, and an invented sample haiku with a model TPCASTT. Files: `Tools/poetry-toolkit/pt-syllables.js` (`PtSyllables`), `pt-forms.js` (`PtForms`), `pt-model.js` (`PtModel`).
