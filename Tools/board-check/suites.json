@@ -337,6 +337,8 @@
     "Tools/math-drill-generator/test/smoke-new-types.mjs",
     "Tools/math-drill-generator/test/drill-frac-exp-eq.test.mjs",
     "Tools/math-drill-generator/test/smoke-frac-exp-eq.mjs",
+    "Tools/math-drill-generator/test/drill-grade68.test.mjs",
+    "Tools/math-drill-generator/test/smoke-grade68.mjs",
     "Tools/docx-merger/test/smoke-per-file-options.mjs",
     "Tools/docx-merger/test/frame-core.test.mjs",
     "Tools/docx-merger/test/smoke-frame.mjs",

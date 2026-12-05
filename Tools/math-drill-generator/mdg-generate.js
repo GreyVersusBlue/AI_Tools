@@ -82,6 +82,20 @@
       return makeExponentProblem(range1, range2, rng, typeOpts);
     } else if (op === 'equation') {
       return makeEquationProblem(range1, range2, rng, typeOpts);
+    } else if (op === 'twostep') {
+      return makeTwoStepProblem(range1, range2, rng);
+    } else if (op === 'distribute') {
+      return makeDistributeProblem(range1, range2, rng);
+    } else if (op === 'evaluate') {
+      return makeEvaluateProblem(range1, range2, rng);
+    } else if (op === 'intdiv') {
+      return makeIntDivProblem(range1, range2, rng);
+    } else if (op === 'scinot') {
+      return makeSciNotProblem(rng);
+    } else if (op === 'unitrate') {
+      return makeUnitRateProblem(range1, range2, rng);
+    } else if (op === 'sqrt') {
+      return makeSqrtProblem(range1, rng);
     } else {
       throw new Error('Unknown operation: ' + op);
     }
@@ -384,6 +398,219 @@
       a: a, b: b, op: 'equation', form: form, symbol: '', answer: x,
       expr: expr, line: expr + '  x = _____',
       answerText: answerText, keyText: 'x = ' + answerText, vertical: false, wrap: true
+    };
+  }
+
+  /* ---------- grades 6-8: seven more types (2026-12-04, M03) ----------
+     Every one is built from the answer up, so the answer is exact and whole
+     (or, for scientific notation, a string made from digits, never a float).
+     A range that comes in below a type's floor is raised to it. */
+  function rangeOf(range, lo, fallLo, fallHi) {
+    var a = Math.max(lo, toInt(range && range.min, fallLo));
+    var b = Math.max(a, toInt(range && range.max, fallHi));
+    return { lo: a, hi: b };
+  }
+
+  /** Two-step equations: ax + b = c, ax − b = c, x ÷ a + b = c, x ÷ a − b = c.
+      x is positive and c stays positive. Operand 1: the size of x (for x ÷ a,
+      of the quotient x/a, at least 2). Operand 2: a, at least 2. b is 1-20. */
+  function makeTwoStepProblem(range1, range2, rng) {
+    var form = pick(rng, ['mul+', 'mul-', 'div+', 'div-']);
+    var xr = rangeOf(range1, 1, 1, 12), ar = rangeOf(range2, 2, 2, 9);
+    var a = randInt(rng, ar.lo, ar.hi), x, b, c, expr;
+    if (form === 'mul+' || form === 'mul-') {
+      x = randInt(rng, xr.lo, xr.hi);
+      if (form === 'mul+') {
+        b = randInt(rng, 1, 20); c = a * x + b;
+        expr = a + 'x + ' + b + ' = ' + c;
+      } else {
+        b = randInt(rng, 1, Math.min(20, a * x - 1)); c = a * x - b;
+        expr = a + 'x − ' + b + ' = ' + c;
+      }
+    } else {
+      var q = randInt(rng, Math.max(2, xr.lo), Math.max(2, xr.hi));
+      x = a * q;
+      if (form === 'div+') {
+        b = randInt(rng, 1, 20); c = q + b;
+        expr = 'x ÷ ' + a + ' + ' + b + ' = ' + c;
+      } else {
+        b = randInt(rng, 1, Math.min(20, q - 1)); c = q - b;
+        expr = 'x ÷ ' + a + ' − ' + b + ' = ' + c;
+      }
+    }
+    return {
+      a: a, b: b, op: 'twostep', form: form, symbol: '', answer: x,
+      expr: expr, line: expr + '  x = _____',
+      answerText: String(x), keyText: 'x = ' + x, vertical: false, wrap: true
+    };
+  }
+
+  /** "bx", with a coefficient of 1 written as plain x. */
+  function termX(coef) { return (coef === 1 ? '' : String(coef)) + 'x'; }
+
+  /** Distributive property: Expand a(bx ± c). Operand 1: a (2 or more).
+      Operand 2: c (1 or more). b is 1-5. */
+  function makeDistributeProblem(range1, range2, rng) {
+    var ar = rangeOf(range1, 2, 2, 9), cr = rangeOf(range2, 1, 1, 12);
+    var a = randInt(rng, ar.lo, ar.hi);
+    var bx = randInt(rng, 1, 5);
+    var c = randInt(rng, cr.lo, cr.hi);
+    var plus = rng() < 0.5;
+    var sym = plus ? ' + ' : ' − ';
+    var expr = a + '(' + termX(bx) + sym + c + ')';
+    var answerText = termX(a * bx) + sym + (a * c);
+    return {
+      a: a, b: c, op: 'distribute', symbol: '', answer: answerText,
+      expr: expr, line: 'Expand: ' + expr + ' = _____',
+      answerText: answerText, vertical: false, wrap: true
+    };
+  }
+
+  /** Evaluating expressions: ax + b, ax − b, ax² + b (x at most 6), ax + by.
+      Operand 1: x. Operand 2: a (2 or more). b and y are 1-9; the result is
+      always positive. */
+  function makeEvaluateProblem(range1, range2, rng) {
+    var form = pick(rng, ['plus', 'minus', 'square', 'twovar']);
+    var xr = rangeOf(range1, 1, 1, 9), ar = rangeOf(range2, 2, 2, 9);
+    var a = randInt(rng, ar.lo, ar.hi), x, b, y, value, expr, given;
+    if (form === 'square') {
+      var hi = Math.min(6, xr.hi);
+      x = randInt(rng, Math.min(xr.lo, hi), hi);
+    } else {
+      x = randInt(rng, xr.lo, xr.hi);
+    }
+    if (form === 'plus') {
+      b = randInt(rng, 1, 9); value = a * x + b; expr = a + 'x + ' + b;
+    } else if (form === 'minus') {
+      b = randInt(rng, 1, Math.min(9, a * x - 1)); value = a * x - b; expr = a + 'x − ' + b;
+    } else if (form === 'square') {
+      b = randInt(rng, 1, 9); value = a * x * x + b; expr = a + 'x² + ' + b;
+    } else {
+      b = randInt(rng, 1, 9); y = randInt(rng, 1, 9);
+      value = a * x + b * y; expr = a + 'x + ' + termY(b);
+    }
+    given = 'x = ' + x + (form === 'twovar' ? ', y = ' + y : '');
+    return {
+      a: a, b: b, op: 'evaluate', form: form, symbol: '', answer: value,
+      expr: expr + ' | ' + given, line: 'Evaluate ' + expr + ' for ' + given + ':  _____',
+      answerText: String(value), vertical: false, wrap: true
+    };
+  }
+  function termY(coef) { return (coef === 1 ? '' : String(coef)) + 'y'; }
+
+  /** Integer division: dividend ÷ divisor with either sign, always exact.
+      Operand 1: the size of the quotient. Operand 2: the size of the divisor.
+      Both at least 2. A negative divisor is parenthesised, as the integer
+      drill writes a negative right-hand operand. Not 'divide', so isTrivial
+      and the stacked layout never treat it as a fact. */
+  function makeIntDivProblem(range1, range2, rng) {
+    var qr = rangeOf(range1, 2, 2, 12), dr = rangeOf(range2, 2, 2, 12);
+    var q = randInt(rng, qr.lo, qr.hi), d = randInt(rng, dr.lo, dr.hi);
+    if (rng() < 0.5) q = -q;
+    if (rng() < 0.5) d = -d;
+    var n = d * q;
+    return {
+      a: n, b: d, op: 'intdiv', symbol: '÷', answer: q,
+      aText: String(n), bText: d < 0 ? '(' + d + ')' : String(d), answerText: String(q),
+      vertical: false
+    };
+  }
+
+  var SUPERSCRIPT = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+  function superscript(n) {
+    return String(n).split('').map(function (ch) { return SUPERSCRIPT[ch]; }).join('');
+  }
+  /** Thousands separators on a whole-number digit string. */
+  function withCommas(digits) { return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  /** Scientific notation, both ways. The mantissa is mt/10 for mt in 10-99
+      (".0" dropped); the exponent is 1-8, or -1 to -6 one time in three. The
+      standard form is built from mt's digits as a string, never a float. */
+  function makeSciNotProblem(rng) {
+    var mt = randInt(rng, 10, 99);
+    var n = rng() < 1 / 3 ? -randInt(rng, 1, 6) : randInt(rng, 1, 8);
+    var toSci = rng() < 0.5;
+    var mant = mt % 10 === 0 ? String(mt / 10) : Math.floor(mt / 10) + '.' + (mt % 10);
+    var sci = mant + ' × 10' + superscript(n);
+    var std;
+    if (n >= 1) {
+      std = withCommas(String(mt) + new Array(n).join('0'));
+    } else {
+      std = ('0.' + new Array(-n).join('0') + String(mt)).replace(/0+$/, '');
+    }
+    var shown = toSci ? std : sci, answerText = toSci ? sci : std;
+    return {
+      a: mt, b: n, op: 'scinot', form: toSci ? 'toSci' : 'toStd', symbol: '', answer: answerText,
+      expr: (toSci ? 'sci:' : 'std:') + shown,
+      line: (toSci ? 'Write in scientific notation: ' : 'Write in standard form: ') + shown + '  _____',
+      answerText: answerText, vertical: false, wrap: true
+    };
+  }
+
+  /* Unit-rate contexts: dollars for some number of a thing, or `what` in/at/for
+     some number of units. Rates of 2-12 are believable for each. */
+  var RATE_CONTEXTS = [
+    { money: true, unit: 'pound', units: 'pounds' },
+    { money: true, unit: 'ticket', units: 'tickets' },
+    { money: true, unit: 'notebook', units: 'notebooks' },
+    { what: 'miles', unit: 'hour', units: 'hours', verb: 'in' },
+    { what: 'pages', unit: 'day', units: 'days', verb: 'in' },
+    { what: 'points', unit: 'game', units: 'games', verb: 'in' },
+    { what: 'students', unit: 'table', units: 'tables', verb: 'at' },
+    { what: 'beads', unit: 'bracelet', units: 'bracelets', verb: 'for' }
+  ];
+
+  /** Unit rate (half) and proportions (half). Unit rate: operand 1 is the
+      rate, operand 2 the quantity (both 2 or more). Proportion: n/d = x/D
+      with D = d·m, x = n·m; the unknown is the top or the bottom. */
+  function makeUnitRateProblem(range1, range2, rng) {
+    if (rng() < 0.5) {
+      var ctx = pick(rng, RATE_CONTEXTS);
+      var ur = rangeOf(range1, 2, 2, 12), kr = rangeOf(range2, 2, 2, 12);
+      var u = randInt(rng, ur.lo, ur.hi), k = randInt(rng, kr.lo, kr.hi);
+      var total = u * k, line, keyText;
+      if (ctx.money) {
+        line = '$' + total + ' for ' + k + ' ' + ctx.units + ' = $_____ per ' + ctx.unit;
+        keyText = '$' + u;
+      } else {
+        line = total + ' ' + ctx.what + ' ' + ctx.verb + ' ' + k + ' ' + ctx.units + ' = _____ ' + ctx.what + ' per ' + ctx.unit;
+        keyText = String(u);
+      }
+      return {
+        a: total, b: k, op: 'unitrate', form: 'rate', symbol: '', answer: u,
+        expr: line, line: line,
+        answerText: String(u), keyText: keyText, vertical: false, wrap: true
+      };
+    }
+    var d = randInt(rng, 2, 12), n = randInt(rng, 1, 11), m = randInt(rng, 2, 9);
+    if (n === d) n = d - 1;
+    var top = rng() < 0.5, D = d * m, X = n * m, x, expr;
+    if (top) { expr = n + '/' + d + ' = x/' + D; x = X; } else { expr = n + '/' + d + ' = ' + X + '/x'; x = D; }
+    return {
+      a: n, b: d, op: 'unitrate', form: top ? 'top' : 'bottom', symbol: '', answer: x,
+      expr: expr, line: expr + '  x = _____',
+      answerText: String(x), keyText: 'x = ' + x, vertical: false, wrap: true
+    };
+  }
+
+  /** Square roots: two in three exact (√144), one in three between two whole
+      numbers (√50 is between 7 and 8). Operand 1: the root, 1 or more. */
+  function makeSqrtProblem(range1, rng) {
+    var rr = rangeOf(range1, 1, 1, 15);
+    var r = randInt(rng, rr.lo, rr.hi);
+    if (rng() < 2 / 3) {
+      return {
+        a: r * r, b: 2, op: 'sqrt', form: 'exact', symbol: '√', answer: r,
+        expr: '√' + (r * r), line: '√' + (r * r) + ' = _____',
+        answerText: String(r), vertical: false, wrap: true
+      };
+    }
+    var n = randInt(rng, r * r + 1, (r + 1) * (r + 1) - 1);
+    var answerText = r + ' and ' + (r + 1);
+    return {
+      a: n, b: 2, op: 'sqrt', form: 'between', symbol: '√', answer: answerText,
+      expr: 'between √' + n, line: 'Between which two whole numbers is √' + n + '?  _____ and _____',
+      answerText: answerText, vertical: false, wrap: true
     };
   }
 
