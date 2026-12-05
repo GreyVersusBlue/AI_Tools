@@ -154,7 +154,7 @@
              not listed here. ToolRegistry.mediaNamespaces(). */
           namespaces: [
             { ns: 'seating', student: true },
-            { ns: 'bmg-geo' }, { ns: 'cam' }, { ns: 'class-screen' }, { ns: 'dbq' }, { ns: 'escape-room' }, { ns: 'fsb' }, { ns: 'htcm' },
+            { ns: 'bmg-geo' }, { ns: 'cam' }, { ns: 'class-screen' }, { ns: 'ct-sounds' }, { ns: 'dbq' }, { ns: 'escape-room' }, { ns: 'fsb' }, { ns: 'htcm' },
             { ns: 'labels' }, { ns: 'ppg' }, { ns: 'psa' }, { ns: 'rgb' }, { ns: 'scavenger-hunt' }, { ns: 'stviz-trace' }, { ns: 'tlb' }, { ns: 'vocab' },
           ] },
       ],
@@ -345,8 +345,12 @@
       title: 'Class Screen',
       file: 'Tools/087-class-screen.html',
       category: 'classroom-mgmt',
+      share: { param: 'groups' },
       keys: [
-        { k: 'cls-screen:state' },
+        /* Teacher content (screens and widgets) that can hold student names a
+           teacher sent from 002: a group display's `fixed` groups. Not marked
+           student; the rollover strips only those names (G12, v668). */
+        { k: 'cls-screen:state', rollover: 'reduce' },
       ],
       reads: [
         'gvb-command-center:settings',
@@ -636,8 +640,10 @@
         { k: 'gvb-exit-ticket:sets' },
         { k: 'gvb-exit-ticket:settings' },
         { k: 'gvb-exit-ticket:tally', student: true },
-        /* { groupSize, students: [{ id, name, status }] } — names with a
-           got/almost/reteach mark beside each. */
+        /* { groupSize, students: [{ id, name, status }], savedOn?, dismissedOn? }
+           — names with a got/almost/reteach mark beside each; `savedOn` is the
+           local date a mark was last made and `dismissedOn` the date the
+           Prompt & Display tab's reteach-count reminder was dismissed (G19). */
         { k: 'gvb-exit-ticket:triage', student: true },
       ],
       prefixes: [
@@ -815,13 +821,20 @@
         { k: 'gvb-certificate-maker:last', rollover: 'reduce' },
         { k: 'gvb-certificate-maker:list', rollover: 'reduce' },
         { k: 'gvb-certificate-maker:templates' },
+        /* G22: the year's award log, [{ id, name, title, reason, iso }]. Names
+           students, so the rollover deletes it whole. */
+        { k: 'gvb-certificate-maker:awards', student: true },
       ],
       prefixes: [
         { p: 'gvb-certificate-maker:', legacy: true },
         { p: 'gvb-certificate-maker:data:', rollover: 'reduce' },
       ],
+      /* G22: "Fill from a threshold" reads 008's points and 033's reading
+         minutes; it never writes either. */
       reads: [
         'np_rosters',
+        'behavior-points-tracker-sections',
+        'sslt_sections_v1',
       ],
     },
     {
@@ -1839,6 +1852,24 @@
          ?sim= link or a file. No settings key. */
       keys: [],
       share: { param: 'sim' },
+    },
+    {
+      slug: 'weekly-newsletter',
+      title: 'Weekly Newsletter Builder',
+      file: 'Tools/108-weekly-newsletter.html',
+      category: 'docs-comm',
+      /* The last thirty weeks' letters home and the template "Start next
+         week" begins from. The tool puts no student in it, but Shout-outs is
+         free text a teacher may type a name into, so the rollover asks, the
+         way it does for 007's prompts (br-rollover.js, kind E). 032's
+         calendar is read through school-day.js for "Fill Coming up", never
+         written. */
+      keys: [
+        { k: 'wnb:issues', rollover: 'ask' },
+      ],
+      reads: [
+        'scv_calendar_v1',
+      ],
     },
     {
       slug: 'characterization-organizer',

@@ -167,6 +167,23 @@ export const FIX = {
   'pct:custom': [[{ id: 'custom_1', title: 'Note home', body: 'Dear family of Blake Rivers' }, { id: 'custom_2', title: 'Field trip', body: 'Dear families' }],
     a => [[a.length === 1 && a[0].id === 'custom_2', 'the template naming a student goes']]],
   'np_prompts': [['Avery Stone, share first', 'Pair and share'], a => [[J(a) === '["Pair and share"]', 'the prompt naming a student goes']]],
+  'wnb:issues': [{ v: 1, current: '2027-05-10', template: { title: 'Room 12 News', sections: [{ id: 'contact', heading: 'Contact', on: true, body: 'Call the office' }] },
+      issues: { '2027-05-03': { week: '2027-05-03', title: 'Room 12 News', sections: [{ id: 'week', heading: 'This week', on: true, body: 'Cells' }] },
+        '2027-05-10': { week: '2027-05-10', title: 'Room 12 News', sections: [{ id: 'shoutouts', heading: 'Shout-outs', on: true, body: 'Well done, Casey Lund' }] } } },
+    a => [[J(Object.keys(a.issues)) === '["2027-05-03"]' && a.issues['2027-05-03'].sections[0].body === 'Cells', 'the week naming a student goes, the other stays'],
+          [a.current === '2027-05-03' && a.template.title === 'Room 12 News' && a.v === 1, 'current moves to the newest left; the template stays']]],
+  'cls-screen:state': [{ v: 1, data: { current: 's1', follow: false, screens: [
+      { id: 's1', name: 'Lab day (groups)', bg: 'dots', bgImage: '', period: '', widgets: [
+        { id: 'w1', type: 'groups', x: 0.02, y: 0.03, w: 0.6, h: 0.94, z: 1, data: { roster: '', by: 'size', n: 4,
+          fixed: [{ label: 'Red', members: ['Avery Stone', 'Blake Rivers'] }, { label: '', members: ['Casey Lund'] }] } },
+        { id: 'w2', type: 'score', x: 0.64, y: 0.03, w: 0.34, h: 0.94, z: 2, data: { teams: [{ name: 'Red', score: 3 }, { name: 'Group 2', score: 1 }] } }] },
+      { id: 's2', name: 'Do Now', bg: 'dots', bgImage: '', period: '', widgets: [
+        { id: 'w3', type: 'groups', x: 0, y: 0, w: 0.5, h: 0.5, z: 1, data: { roster: 'Period 3', by: 'count', n: 5 } },
+        { id: 'w4', type: 'text', x: 0.5, y: 0, w: 0.5, h: 0.5, z: 2, data: { text: 'Do Now: label the cell', size: 2 } }] }] } },
+    a => [[a.v === 1 && a.data.current === 's1' && a.data.screens.length === 2 && a.data.screens[0].name === 'Lab day (groups)', 'the Store envelope and both screens'],
+          [!('fixed' in a.data.screens[0].widgets[0].data) && a.data.screens[0].widgets[0].data.by === 'size' && !J(a).includes('Avery') && !J(a).includes('Casey'), 'the names sent from 002 go, the group display stays'],
+          [J(a.data.screens[0].widgets[1].data.teams) === J([{ name: 'Red', score: 3 }, { name: 'Group 2', score: 1 }]), 'the scoreboard, its team labels and scores stay'],
+          [a.data.screens[1].widgets[0].data.roster === 'Period 3' && a.data.screens[1].widgets[1].data.text === 'Do Now: label the cell', 'a screen with nothing sent is untouched']]],
   'gvb-number-talks:myBank': [[{ id: 'n', exprs: ['3x4'], note: 'Casey Lund\'s strategy' }], a => [[a.length === 1 && a[0].note === '' && a[0].exprs[0] === '3x4', 'the note goes, the number talk stays']]],
 };
 export const RAW = { 'gvb-sub-binder:today-lesson': 'Avery Stone will hand out the worksheets.' };

@@ -9445,10 +9445,16 @@ work, and don't promote one without Devon saying so.
   single-timer view is the default and is pinned to the v276 page by a golden.
   Not done: the mirror, the ambient strip and the phone remote still show and
   drive the single timer only; there is no share link on this page; board timers
-  stop at zero (no overtime) and have no sounds of their own.
-- **Sound design that survives a school laptop.** Ship several vendored
-  alert sounds (not just three tones), allow a locally-chosen audio file, and
-  fall back to Web Audio synthesis when a file won't play.
+  have no sound of their own (they ring the Alert Sound card's). Since G14 (v670,
+  AI-140) a board timer counts up past zero as "+M:SS" on its state line when the
+  Display card's overtime is on (in memory only, not across a reload).
+- **Done (AI-140, G14, v670) — Sound design that survives a school laptop.** Eight
+  synthesized tones (gong, marimba, ding, harp and alarm added to chime, bell and
+  buzzer; oscillators only, no audio files shipped) and "My own sound file…": a
+  file of up to 1 MB and 20 s kept in `gvb-media` (namespace `ct-sounds`, id
+  `alert`), with only its name and size in `ct_prefs`; a stored file that cannot
+  be read or decoded plays the chime and says so. Not done: a sound per board
+  timer (the spec's optional step 5).
 - **Reconnecting mirror (a platform edit; waits on Path 8 P1's remote kit).** `webrtc-pair.js` pairing currently has to be
   redone if the connection drops. Persist the pairing and auto-reoffer, and
   let the paired device act as a *remote* (start/pause/next-segment from a
@@ -10779,10 +10785,10 @@ the bell.
   half of the row is the student-device feature below, out of scope.
   *(The new Paper Triage tab reads `np_rosters` for its own picker; the
   handout tab itself is untouched.)*
-- **Skipped — deferred, Round 4.** **Tag prompts by subject and by purpose** (recall, reflection, prediction,
-  self-assessment) so the bank is browsable rather than only shuffleable.
-- **Skipped — deferred, Round 4.** **Pin / favourite prompts** and a "don't show me this one again" control.
-- **Skipped — deferred, Round 4.** **Import a prompt list** from a paste (P13) instead of adding one at a time.
+- **Done (AI-142, v669) —** **Tag prompts by subject and by purpose**, **favourite prompts**, and **import a prompt list
+  from a paste**: purpose chips and a star on each My Prompt, Purpose and Favourites-only filters, a paste box with
+  `#purpose` suffixes, and yesterday's reteach count on the Prompt & Display tab (`HISTORY.md`, AI-142). Not built: a
+  "don't show me this one again" control.
 
 #### Major Features
 
@@ -11257,7 +11263,7 @@ browser.
   quarter beside a long clue) with its shape kept. Nothing in `_shared/` changed; the rules are page-local under
   `body.projector` in `@media screen`. Suite `smoke-projector.mjs` (`test:projector-view`, port 8526). **Not
   done / not known:** nobody looked at it on a real projector (two 1920x1080 captures were looked at on huginn);
-  since AI-143 (v668) a clue that still runs past the screen is fitted (`fitOverlay()`, an unstored `--pj-fit`
+  since AI-143 (v673) a clue that still runs past the screen is fitted (`fitOverlay()`, an unstored `--pj-fit`
   from 1 to .55; the 300-character clue with six teams marking it fits 720p at .85) and the overlay scrolls only
   past .55; a category word longer than a column still breaks where it runs out of room (`hyphens: auto` adds
   a hyphen only where the browser has a dictionary, which Chromium on Linux does not); the page's own chrome
@@ -11283,7 +11289,7 @@ browser.
   scoring-UI change rather than a device problem.
 - **Done (Path 12 P3, quiz-bowl) — Teacher-side buzz order.** Quiz-bowl's toss-up takes the buzzes in the
   order the teacher presses them.
-- **Done (AI-143, v668) — Difficulty-aware point values, and a wrong answer passing to the next team.** Pulling
+- **Done (AI-143, v673) — Difficulty-aware point values, and a wrong answer passing to the next team.** Pulling
   from the bank gives a question with a difficulty and no points 100 / 200 / 300 (three numbers by the pull button,
   a box to untick); "Missed clues pass to the next team" (`passOn`) adds a Wrong: pass button to one-team play.
 
@@ -12231,14 +12237,13 @@ work, and don't promote one without Devon saying so.
 
 #### Major Features
 
-- **Skipped — deferred.** **Award tracking across the year.** Who has received what, so the same three
-  students don't get everything and so "perfect attendance, Q1–Q4" is
-  computable rather than remembered. Pairs naturally with
-  `008-behavior-points-tracker.html` and `033-ssr-log-tracker.html`, both of which
-  already know who has earned something (P7).
-- **Skipped — deferred.** **Data-driven batch generation.** Pull from another tool: everyone above a
-  reading-goal threshold, everyone with a positive behavior trend, everyone
-  who finished the novel study — and generate that certificate set in one pass.
+- **Shipped (v671, G22, `HISTORY.md` AI-144).** **Award tracking across the year.** "Record these awards"
+  files each certificate in `gvb-certificate-maker:awards` (student data, deleted at the rollover) and the
+  "Awards this year" card counts them per student, with "Who has no award yet" against a saved roster and a
+  CSV. Left: "perfect attendance, Q1–Q4" as a computed award (there is no attendance source to read).
+- **Shipped in part (v671, G22).** **Data-driven batch generation.** "Fill from a threshold" fills the batch
+  box from 008's points or 033's minutes over a date range. Left: a positive behavior *trend*, and
+  "finished the novel study" (no tool records it yet).
 - **Partly done (v506).** **A real template system.** The five designs are data
   (`Tools/certificate-award-maker/cam-templates.js`: font key, ink, paper, title look and
   size, kicker colour, an optional suggested seal) and a teacher can make up to twelve of

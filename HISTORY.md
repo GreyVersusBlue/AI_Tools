@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-143 G20 (selector line code): 030 long clues fit a 720p projector; points by difficulty; a missed clue passes to the next team (improvement list row 50, 2026-12-04, `CACHE_VERSION` v668, no decision numbers)
+## AI-143 G20 (selector line code): 030 long clues fit a 720p projector; points by difficulty; a missed clue passes to the next team (improvement list row 50, 2026-12-04, `CACHE_VERSION` v673, no decision numbers; built as v668, moved above AI-139's v668, AI-142's v669, AI-140's v670, AI-144's v671 and AI-146's v672 at the merge)
 
 **What shipped.** (1) Projector view fits an overlay that still runs past the screen: `fitOverlay(box)` lowers `--pj-fit`, an
 inline style on `#overlay` or `#roundOverlay` that is never stored, from 1 to .55 by .05 until `scrollHeight <= clientHeight`.
@@ -57,8 +57,132 @@ turn back, so the same team goes first when it is asked again. The difficulty nu
 100 / 200 / 300): they only matter at the moment of a pull, and storing them would need a registry row.
 
 **Not verified.** A real projector; a hyphenated category word (no hyphenation dictionary in Chromium on Linux); a
-round-overlay state that needs fitting (none of the suite's states overflows, so the round overlay's fit is exercised only
-by the observer staying quiet); how the pass row reads with nine teams.
+round-overlay state that needs fitting with huginn's own fonts (only the DejaVu run of the final round's wager screen
+exercises it); how the pass row reads with nine teams.
+
+---
+
+## AI-146 G29 (selector line code): new tool 108, Weekly Newsletter Builder (improvement list row 53, 2026-12-04, `CACHE_VERSION` v672, no decision numbers; built as v671, moved above AI-144's v671 at the merge)
+
+**What shipped.** `Tools/108-weekly-newsletter.html` with its pure half `Tools/weekly-newsletter-builder/wnb-core.js`. A letter home in named sections (This week, Coming up, Reminders, Homework, Shout-outs, Contact), each with a Print switch, an editable heading, its words (1,200 characters) and Up/Down; up to eight, and added ones can be removed. The right-hand pane is the printed page: one builder fills it and `#printArea` at the printed width (Letter, half-inch margins) and the same type size, so the preview is the print (the smoke suite holds the two elements equal). When the letter runs long its type steps down (94%, 88%, 82%); if it still runs past one page the page says so, marks where page two starts, and prints on two: nothing is clipped. "Fill Coming up from my calendar" (7, 14 or 21 days from the issue's Monday) reads 032's calendar through `SchoolDay` (read only) and writes one line per named day, closed day, half day or other tagged school day, in `describe()`'s words, with the A/B letter when the cycle is on; a weekend or summer day only when named. With no calendar it says so and changes nothing. Copy as text (headings in capitals, bullets as "- "), Preview pages (the kit's), Print. Saved weeks (the newest 30), "Start next week" (keeps the title, class, From line, sections and their switches, and the Contact words; the template is saved), a "Week of" date to move an issue, and Delete.
+
+**Decisions taken here.** The key is `wnb:issues`, not the spec's `wnb_v1` (Common #6: no version in a key name; the version is a field). The spec's separate `dates` field was dropped: Fill writes into the Coming up section, which is what the teacher edits and what prints, so one place holds the dates. Only Contact's words carry into next week (the same every week); every other body is cleared. The key is marked `rollover: 'ask'` with a new kind E rule in `br-rollover.js`: a week whose text names this year's students goes whole, the template too if it names one, and `current` moves to the newest left (fixture in `_rollover-fixtures.mjs`, marker '108' in `smoke-rollover-tools.mjs`). Icon: 085's (`t085`), reused, no new art. No share link, no FRAME_TOOLS row (print-first), no SampleData bar.
+
+**Tests.** `test:newsletter-core` (pure, 56 checks, a fixture calendar through the real `school-day.js`: a Picture Day and a closed Monday give those two lines in order) and `test:newsletter` (browser, port 8875, 59 checks, also passed under DejaVu only): no calendar does nothing, 032's key is byte for byte unchanged after a fill, the pane equals `#printArea`, a reload, switches and reorder, Start next week, the copied text, a usual issue is one Letter page in Chromium's PDF, a long one warns and prints on more than one with no box hiding overflow, axe clean light and dark. A `smoke-preview-adopters.mjs` entry (one page and two pages).
+
+**Second-model check.** A second model read the wording and the date logic (14 items). The dates were right. Fixed: "Start next week" was described as clearing the class and From line, which it keeps; "the week of … issue" messages reworded; the span label and readme said "the next N days" when the span starts at the issue's Monday; section names were capitalized one way in the pitch and another in the readme; and moving an issue to a week older than the thirty kept would have dropped it silently (now refused with a message).
+
+**Found in the screenshots, not by the first suite.** The pane's letter title was drawn at 1rem: `base.css`'s `.card h2` reached it, because the pane is a card, while `#printArea` is not; and the pane scaled the sheet to the card's width without its padding, so the sheet ran past the card's edge. Both fixed, and the suite now compares the pane's and the sheet's computed type sizes and margins and checks that the scaled sheet sits inside its card: comparing the two elements' markup alone could not see either.
+
+**Not verified.** Nothing was printed on paper; the copied text was not pasted into a real mail client (the clipboard is stubbed); fonts other than this machine's and DejaVu.
+
+---
+
+## AI-144 G22 (selector line code): 042 award log for the year and "Fill from a threshold" (improvement list row 51, 2026-12-04, `CACHE_VERSION` v671, no decision numbers; built as v669, moved above AI-142's v669 and AI-140's v670 at the merge)
+
+**What shipped.** Both increments of the spec. `Tools/certificate-award-maker/cam-awards.js` (`CamAwards`, pure, a classic script with a
+`module.exports` tail): `normalize`, `add`, `remove`, `byStudent`, `withoutAward`, and for the fill `atLeast`, `pointsTotals`,
+`readingTotals`, `batchLines`. 042 has a "Record these awards" button under Print (off until there is a name), which files the batch's
+lines (each line's own title and reason over the shared ones) in `gvb-certificate-maker:awards` = `[{ id, name, title, reason, iso }]`,
+at most 600 lines, reasons to 200 characters; a line whose name, title and date are already there is skipped, so recording twice adds
+once, and the note offers one Undo. Below the editor, an "Awards this year" card (Student, Awards, Latest, and Remove, which takes the
+student's latest award, with an Undo), "Who has no award yet" against a saved roster with "Put these names in the batch box", and
+Export CSV through `ExportKit.toCsv`/`download` (one row per award). A "Fill from a threshold" card reads 008's
+`behavior-points-tracker-sections` through its own `BPTerm.summarize` (term.js, now loaded by 042) or 033's `sslt_sections_v1`
+(minutes summed in the date range), keeps the students at or over the minimum, and writes `Name, <reason>` lines into the batch box,
+with an editable reason that follows the source and minimum until the teacher types one; a non-empty box is replaced only after a
+confirm. Neither card prints: `print-area.css` puts only `#printArea` on paper.
+
+**Registry and rollover.** The new key is `student: true` on 042's row and has a `delete` rule in `br-rollover.js` ("the year's award
+log"); `registry-shape.test.mjs` lists it as a key added since the migration. 042's `reads` gained the 008 and 033 keys; it writes
+neither (the smoke suite compares both keys before and after).
+
+**Two calls made here.** (1) The award's date is the certificate's date box (what printed), today only when the box is empty; the spec
+said today, but a teacher printing Friday's awards on Thursday would otherwise record the wrong day. (2) "Remove" on a per-student row
+takes that student's latest award, not every award, and has an Undo; the CSV lists every line for anything older.
+
+**Tests.** `npm run test:cam-awards-core` (pure, 47 checks and 9 mutants, including 20/25/31 points at a minimum of 25 giving exactly
+two lines through the real `BPTerm`), `npm run test:cam-awards` (port 8856, 48 checks: record, repeat, Undo, the table across two
+dates, Remove, CSV, no-award-yet, both sources, the confirm, read-only, print, axe). `_csv-adopters.mjs` has a 042 row.
+
+**Not verified:** a teacher's real 008 or 033 data (fixtures only); a screen reader on the new cards; the CSV opened in a spreadsheet.
+
+---
+
+## AI-140 G14 (selector line code): 004's alert sounds, a teacher's own sound file, overtime on the timer board (improvement list rank 47, 2026-12-04, `CACHE_VERSION` v670, no decision numbers; built as v666, moved above AI-138, AI-139 and AI-142 at the merge)
+
+**What shipped.** Two increments, one commit each. (1) `Tools/classroom-timer/ct-sounds.js` synthesizes five more tones, gong, marimba, ding, harp and alarm, each oscillators only and over within 1.5 s; they are in `SOUND_NAMES`, in `ct-store.js`'s `SOUNDS` and in the Sound menu. A board timer that reaches zero with the Display card's "Count up past zero" on keeps counting up on its state line, "⏰ Time's up +1:42" (the end message first when one is set); it rings once, at zero; Reset or Start ends it; switching overtime off shows "⏰ Time's up" again and back on resumes from the same zero. The zero instant is `entry.overAt` in `ct-board-core.js` (`tick()` sets it from the end time, so a late tick counts right; `overMs`, `anyOver`, `doneText`), held in memory only. The board keeps ticking and holds the wake lock while a timer is in overtime, as the single timer's overtime does. (2) "My own sound file…": the teacher picks an audio file (at most 1 MB and 20 s, decoded to check), kept by `_shared/media-db.js` in `gvb-media` under the new namespace `ct-sounds`, id `alert` (registered in `_shared/tool-registry.js`, not student data). `ct_prefs` gets `sound.file = { name, size }` only once a file is kept, so a default save is byte for byte what it was. It plays through an `AudioBuffer` decoded once and reused; a stored file that is gone or cannot be decoded plays the chime and the card says why. A file over a limit, not audio, or undecodable is refused with a message and the sound does not change. "Forget this file" deletes it. 004 now loads `media-db.js` (already precached).
+
+**Decisions taken here.** The overtime count is on the state line, as the spec says, and the big digits stay at 00:00; the single timer puts "+M:SS" on its big digits, so the two views differ (the board's digits are what the older suite assertions hold, and a four-timer board reads "00:00" as done at a glance). Choosing "My own sound file…" with nothing kept shows the file row and saves nothing until a file is kept. A file refused at choosing time is not stored at all (the spec's "undecodable falls back to chime" is the play-time path, for a stored file that has gone bad).
+
+**The single-timer golden.** The spec said not to change `golden-single-view.json`, and adding options to the Alert Sound card changes its markup hash. The golden file is unchanged: `_single-view.mjs` now hashes a copy of the card with exactly the G14 additions taken out (the six new option values in `G14_ADDED` and the elements marked `data-g14`, each with the whitespace before it), so everything that was in the card is still compared byte for byte, and the `ct_prefs` and `ct_running_v1` strings are compared unchanged.
+
+**Tests.** New `smoke-sounds.mjs` (in `npm run test:timer`, port 8830): every tone builds oscillators on Test, connected to the speakers, the five new ones over within 1.5 s, no two alike; None and Mute build nothing; a kept WAV (made in the suite) is in IndexedDB with only name and size in `ct_prefs`, survives a reload, plays on Test and is decoded once; the four refusals; a corrupt and a missing stored file play the chime with a message; Forget; a board timer at zero plays the file. It listens in on Chromium's real `AudioContext` rather than replacing it. `smoke-board.mjs` gains overtime on and off (164 checks).
+
+**Second-model check.** A second model read the tones (note names against frequencies, the 1.5 s limit) and the card's messages. The tones were right. Five messages were fixed: a size just over 1 MB read "1.0 MB" (now rounded up); a refusal named "My own sound file…" rather than the kept file's name; a raw browser error could reach the teacher; "Forget this file" claimed success when removal failed, and reset a non-file choice to Chime; the first prompt did not say what plays until a file is kept.
+
+**Found, not fixed (not this row's):** with dark mode on, axe reports `color-contrast` on 004's active mode tab and `#startBtn` in the single-timer view, on `main` as it is (checked against the shared checkout); the site sweep scans light only. `smoke-sounds.mjs` prints the whole-page dark result as information and holds only the Alert Sound card to zero.
+
+**Not done.** The spec's optional step 5, a sound per board timer. **Not verified:** any sound heard through a speaker (the suites see only the node graph); an MP3 or M4A file (the suite uses WAV); Safari's `decodeAudioData`.
+
+---
+
+## AI-142 G19 (selector line code): 023 purpose tags, favourites, paste import, and yesterday's reteach count (improvement list row 49, 2026-12-04, `CACHE_VERSION` v669, no decision numbers; built as v667, moved above AI-138's v667 and AI-139's v668 at the merge)
+
+**What shipped.** In My Prompts each saved prompt has a star and four purpose chips (Recall, Reflection, Prediction,
+Self-assessment); a stored item gains `tags` and `fav: true` only once used, so an older bank loads and is stored byte for
+byte as it was. "Paste many prompts at once" (a `<details>` under the list) adds one prompt per line, skips blanks, skips a
+line whose lower-cased text is already listed or earlier in the paste, cuts a line to 400 characters, stops the bank at 200,
+takes any trailing `#recall`/`#reflection`/`#prediction`/`#self-assessment` as tags (a `#` word that is not a purpose stays
+in the text), and says "Added N prompts, skipped M already listed." A Purpose select and "Favourites only" beside "Also
+include My Prompts" narrow only the My Prompts items `pool()` draws (built-ins carry no purpose); they are in `settings` only
+when set. Saving the triage with any status marked stamps `savedOn` (today); the Prompt & Display tab then shows "Yesterday's
+reteach list: N students" (a count, never a name) with Open triage and Dismiss for today (`dismissedOn`), on any later day
+until a mark is made that day. The rules are pure in the new `Tools/exit-ticket-generator/etg-bank.js` (precached). The bank
+list is now built from elements, so 023's inline-sinks baseline went 17 → 16. Registry: no new key; the triage comment names
+the two dates. Share links are unchanged: a shared prompt arrives untagged. Suites: `npm run test:exit-ticket-bank-logic`
+(pure, nine mutants) and `npm run test:exit-ticket-bank-tags` (port 8845, page clock pinned).
+
+**Calls made.** A list older than yesterday (a Friday list seen on Monday) reads "Reteach list from Friday, Dec 4: N
+students" rather than claiming "yesterday". The optional "don't show this one again" flag (spec step 5) was not built: the
+star plus Favourites only covers narrowing, and a hide flag is one more control per row. A paste that adds nothing shows its
+note in the error style.
+
+**Found.** The spec's "Where things stand" held line for line, with one detail it did not say: `loadTriage()` rebuilt the
+record from known fields only, so `savedOn` had to be added there too or it would have been dropped on every load.
+
+**Not verified:** a real class; the reminder on a school day after a weekend with a real clock (the suites pin the clock).
+
+---
+
+## AI-139 G12 (selector line code): 002 sends its groups to 087 Class Screen (improvement list rank 46, 2026-12-04, `CACHE_VERSION` v668, no decision numbers; built as v666, moved above AI-141's v666 and AI-138's v667 at the merge)
+
+**What shipped.** 002's share sheet has a "Send to Class Screen" row (`_shared/handoffs.js`, `group-team-generator` -> `class-screen`,
+the same transform as the 022 entry: labels and names, a blank name and an empty group dropped). 087 now loads `state-link.js` and
+`share.js` and receives `?groups=` (registry row `share: { param: 'groups' }`; `inline-sinks-baseline.json` has its line, 0 sinks).
+`ClassScreenCore.fromGroups(payload)` makes a new screen, "<title> (groups)", after the teacher's own: a group display holding the
+groups as an optional `fixed` field (only present once used; at most 20 groups of 12 names, labels to 30, names to 60) and a
+scoreboard with one team per group (the first 8; the toast says "Showing 8 of N groups on the scoreboard" when there are more).
+A display with `fixed` draws those groups by their labels (`Group N` for a blank one), hides the roster, by and how-many controls,
+and offers "Make groups from a roster instead", which deletes the field. A link with more than 20 groups, or a group of more than
+12, is refused whole with a toast, not cut: a group shown without some of its members would be wrong on the board. So is a link
+that cannot be read, and the arrival when there are already 30 screens. Nothing is saved in any of those cases.
+
+**The rollover (Devon's answer to the open question, 2026-12-03: "Strip only the imported names").** `cls-screen:state` stays
+unmarked (it is teacher content) and gets `rollover: 'reduce'` and a kind-D rule in `Tools/backup-restore/br-rollover.js`: every
+group display's `fixed` is deleted, and nothing else changes. The spec suggested also resetting scoreboard team names to
+"Team N"; that was **not** done, because a team name is a group label the teacher sent or typed (Group 1, Red), not a student, and
+002's own rule keeps its group labels too. If a team name should ever be treated as a name, it is one line in that rule.
+A board that never had groups sent to it is rewritten byte for byte as it was (the rule only copies what it changes).
+
+**Tests.** `npm run test:send-to-class-screen` (new, port 8840, 41 checks): 002's row and link, the new screen with the same
+groups and labels, the teacher's screen untouched, a reload, a second open adding "… (groups) 2", the three refusals changing
+nothing, and "Make groups from a roster instead" leaving no sent name in storage; axe clean on the new screen. `core.test.mjs`
+holds `fromGroups` and the `fixed` caps; `handoffs.test.mjs` the entry; `rollover.test.mjs` the new fixture (with idempotency and
+bad input); `smoke-rollover-tools.mjs` opens 087 after a rollover (marker "Lab day (groups)").
+
+**Not verified:** a real projector; a screen reader on the fixed display; 002's link on another device (it is the ordinary share
+link, so it goes through `share.js` as every other handoff does).
 
 ---
 

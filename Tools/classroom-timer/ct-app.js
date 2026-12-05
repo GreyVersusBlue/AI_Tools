@@ -942,10 +942,19 @@ function initSoundPanel() {
   els.soundMute.checked = prefs.sound.muted;
   els.flashZero.checked = prefs.sound.flashEnabled;
   els.soundChoice.addEventListener('change', () => {
+    soundMessage('');
+    if (els.soundChoice.value === 'file' && !prefs.sound.file) {
+      // Nothing kept yet: the choice is saved once a file has been stored.
+      paintSoundFile();
+      soundMessage('Choose an audio file of up to 1 MB and 20 seconds. It stays in this browser only. Until then the alert stays “' + choiceLabel(prefs.sound.choice) + '”.');
+      return;
+    }
     prefs = save({ sound: { ...prefs.sound, choice: els.soundChoice.value } });
+    paintSoundFile();
     Sounds.unlock();
     Sounds.play(prefs.sound.choice, effectiveVolume());
   });
+  initSoundFile();
   els.soundVolume.addEventListener('input', () => {
     prefs = save({ sound: { ...prefs.sound, volume: Number(els.soundVolume.value) } });
   });
@@ -966,6 +975,118 @@ function initSoundPanel() {
   });
 }
 
+/* ---- the teacher's own sound file (G14) ----------------------------------
+   The audio is a blob in IndexedDB through _shared/media-db.js (gvb-media,
+   namespace 'ct-sounds', id 'alert'); ct_prefs holds only { name, size } as
+   sound.file, written once a file is kept. Nothing leaves the browser. */
+const SOUND_FILE_ID = 'alert';
+let soundStore = null;
+
+function soundFileStore() {
+  if (!soundStore && window.MediaDB) soundStore = window.MediaDB.store({ ns: 'ct-sounds' });
+  return soundStore;
+}
+
+function soundMessage(text, isErr) {
+  if (!els.soundFileMsg) return;
+  els.soundFileMsg.textContent = text;
+  els.soundFileMsg.classList.toggle('is-err', !!isErr);
+}
+
+function paintSoundFile() {
+  if (!els.soundFileRow) return;
+  const f = prefs.sound.file;
+  els.soundFileRow.hidden = els.soundChoice.value !== 'file';
+  els.soundFileName.textContent = f ? f.name : 'No file chosen';
+  els.soundFileChoose.textContent = f ? 'Choose a different file…' : 'Choose a sound file…';
+  els.soundFileForget.hidden = !f;
+}
+
+function choiceLabel(value) {
+  const o = Array.from(els.soundChoice.options).find((x) => x.value === value);
+  return o ? o.textContent : value;
+}
+
+/** What the alert is now, by name: the kept file's own name when it is the file. */
+function currentSoundName() {
+  return prefs.sound.choice === 'file' && prefs.sound.file ? prefs.sound.file.name : choiceLabel(prefs.sound.choice);
+}
+
+/** Refuses a file with a message and puts the menu back on the saved choice. */
+function refuseSoundFile(text) {
+  els.soundChoice.value = prefs.sound.choice;
+  paintSoundFile();
+  soundMessage(text + ' The alert stays “' + currentSoundName() + '”.', true);
+}
+
+async function keepSoundFile(file) {
+  // rounded up, so a file just over the limit never reads as "1.0 MB"
+  const mb = (n) => (Math.ceil(n / 104857.6) / 10).toFixed(1);
+  if (file.type && !/^audio\//.test(file.type)) { refuseSoundFile('“' + file.name + '” is not an audio file.'); return; }
+  if (file.size > Sounds.FILE_MAX_BYTES) { refuseSoundFile('“' + file.name + '” is ' + mb(file.size) + ' MB; the limit is 1 MB.'); return; }
+  Sounds.unlock();
+  let buffer;
+  try { buffer = await Sounds.decode(file); } catch (e) {
+    refuseSoundFile('“' + file.name + '” could not be played in this browser, so it was not kept.');
+    return;
+  }
+  if (buffer.duration > Sounds.FILE_MAX_SECONDS + 0.5) {
+    refuseSoundFile('“' + file.name + '” is ' + Math.round(buffer.duration) + ' seconds long; the limit is 20 seconds.');
+    return;
+  }
+  const store = soundFileStore();
+  if (!store) { refuseSoundFile('This browser cannot keep a file for this page.'); return; }
+  try {
+    await store.put(SOUND_FILE_ID, file, { name: file.name, from: 'Classroom Timer' });
+  } catch (e) {
+    refuseSoundFile('“' + file.name + '” could not be saved in this browser, so it was not kept.');
+    return;
+  }
+  prefs = save({ sound: { ...prefs.sound, choice: 'file', file: { name: file.name, size: file.size } } });
+  els.soundChoice.value = 'file';
+  wireSoundFile();
+  paintSoundFile();
+  soundMessage('“' + file.name + '” is your alert sound (' + Math.max(1, Math.round(buffer.duration)) + ' s), kept in this browser only.');
+  Sounds.play('file', effectiveVolume());
+}
+
+/** Points the 'file' sound at the stored blob again (and forgets any decoded copy). */
+function wireSoundFile() {
+  Sounds.setFile(() => {
+    const store = soundFileStore();
+    return store ? store.getBlob(SOUND_FILE_ID) : Promise.resolve(null);
+  }, (text) => soundMessage(text, true));
+}
+
+function initSoundFile() {
+  if (!els.soundFileRow) return;
+  wireSoundFile();
+  paintSoundFile();
+  els.soundFileChoose.addEventListener('click', () => {
+    Sounds.unlock();   // inside the click, so decoding the file has a context
+    els.soundFileInput.value = '';
+    els.soundFileInput.click();
+  });
+  els.soundFileInput.addEventListener('change', () => {
+    const file = els.soundFileInput.files && els.soundFileInput.files[0];
+    if (file) keepSoundFile(file);
+  });
+  els.soundFileForget.addEventListener('click', async () => {
+    const store = soundFileStore();
+    let removed = !!store;
+    if (store) { try { await store.remove(SOUND_FILE_ID); } catch (e) { removed = false; } }
+    if (!removed) { soundMessage('The file could not be removed from this browser.', true); return; }
+    const wasFile = prefs.sound.choice === 'file';
+    const rest = { ...prefs.sound };
+    delete rest.file;
+    prefs = save({ sound: { ...rest, choice: wasFile ? 'chime' : rest.choice } });
+    els.soundChoice.value = prefs.sound.choice;
+    wireSoundFile();
+    paintSoundFile();
+    soundMessage(wasFile ? 'The file is gone from this browser. The alert is “Chime” now.' : 'The file is gone from this browser.');
+  });
+}
+
 function initDisplayPanel() {
   els.amberPct.value = prefs.display.amberPct;
   els.redPct.value = prefs.display.redPct;
@@ -983,6 +1104,7 @@ function initDisplayPanel() {
   });
   els.overtimeEnabled.addEventListener('change', () => {
     prefs = save({ display: { ...prefs.display, overtimeEnabled: els.overtimeEnabled.checked } });
+    if (board) board.refresh();
   });
   els.endMessage.addEventListener('change', () => {
     prefs = save({ display: { ...prefs.display, endMessage: els.endMessage.value.slice(0, 60) } });
@@ -1077,6 +1199,12 @@ function cacheEls() {
   els.soundVolume = q('soundVolume');
   els.soundMute = q('soundMute');
   els.soundTest = q('soundTest');
+  els.soundFileRow = q('soundFileRow');
+  els.soundFileInput = q('soundFileInput');
+  els.soundFileChoose = q('soundFileChoose');
+  els.soundFileName = q('soundFileName');
+  els.soundFileForget = q('soundFileForget');
+  els.soundFileMsg = q('soundFileMsg');
   els.flashZero = q('flashZero');
   els.zeroFlashOverlay = q('zeroFlashOverlay');
   els.urgencyBadge = q('urgencyBadge');
