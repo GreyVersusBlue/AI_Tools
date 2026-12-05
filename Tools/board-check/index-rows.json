@@ -1076,6 +1076,28 @@
      "readme": "A projector page with a right triangle on a grid: drag a corner (or use the arrow keys) and true squares on all three sides show their areas, with the readout \"9 + 16 = 25, so c = 5\" and an exact radical when c is not whole (\"√52 = 2√13 ≈ 7.2\"). An angle panel shows the three angles adding to exactly 180.0°, quick buttons jump to 3-4-5, 5-12-13, 8-15-17, 7-24-25 and 6-8-10, and \"Any triangle\" frees all three corners for the angle sum. Snapshot saves a PNG. A second tab prints a seeded find-the-missing-side worksheet (6 to 16 problems, whole-number triples or nearest tenth, legs or hypotenuse, each drawn to scale) with a key that shows the work, through the print kit with a preview. Stores only the worksheet settings. Works offline."
     },
     {
+     "d": null,
+     "href": "Tools/110-slope-line-explorer.html",
+     "tool": "slope-line-explorer",
+     "added": "2026-12-05",
+     "tags": "math slope line equation slope-intercept point-slope standard form rise run table of values linear what's the rule projector printable algebra",
+     "filterTags": "projector printable math",
+     "per": "110",
+     "name": "Slope &amp; Line Explorer",
+     "pitch": "Drag two points on a coordinate plane and watch the line, a slope triangle labelled rise and run, the exact slope, the equation in slope-intercept, point-slope or standard form and a table of values update together. Hide the equation for a what's-the-rule challenge, then reveal it.",
+     "comment": "Rise over run, and never a rounded fraction.",
+     "chips": [
+      "projector",
+      "printable",
+      "math"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: rise over run, and never a rounded fraction.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t012",
+     "readme": "A projector page with two draggable points on a coordinate plane from −10 to 10 (or focus a point and use the arrow keys; snap to whole or half units). The line runs across the plane with a slope triangle whose dashed legs read \"run 2\" and \"rise 3\" (a negative rise is drawn downward), the y-intercept is marked, and the panel shows the exact slope as a reduced fraction (a decimal only when it ends; \"undefined\" for a vertical line), the equation in slope-intercept, point-slope or standard form, and a table of values from an editable start. \"Hide the equation\" blanks the equation and the table's y column for \"what's the rule?\", and Challenge places two seeded lattice points with the equation hidden. Snapshot saves a PNG; \"Print this view\" prints the plane, slope, equation and table on one page (blanks to fill in when hidden), with a preview. Every number is an exact fraction, never a float. Stores only its settings, never the points. Works offline."
+    },
+    {
      "d": "1324ms",
      "href": "Tools/078-unit-conversion-chart-builder.html",
      "tool": "unit-conversion-chart-builder",
@@ -2451,6 +2473,7 @@
   "staff-directory-builder",
   "word-problem-warmup-generator",
   "pythagorean-explorer",
+  "slope-line-explorer",
   "unit-conversion-chart-builder",
   "daily-editing-warmup-generator",
   "peer-feedback-checklist-generator",
