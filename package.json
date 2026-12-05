@@ -155,6 +155,8 @@
     "test:writing-prompt-scaffolds-core": "node Tools/writing-prompt-generator/test/smoke-scaffolds-core.mjs",
     "test:writing-prompt-scaffolds": "node Tools/writing-prompt-generator/test/smoke-scaffolds.mjs",
     "test:writing-prompt-month": "node Tools/writing-prompt-generator/test/smoke-month.mjs",
+    "test:writing-prompt-tags": "node Tools/writing-prompt-generator/test/wpg-tags.test.mjs",
+    "test:writing-prompt-genres": "node Tools/writing-prompt-generator/test/smoke-genres.mjs",
     "test:writing-prompt": "node Tools/writing-prompt-generator/test/smoke-half-sheet.mjs && node Tools/writing-prompt-generator/test/smoke-writing-record.mjs",
     "test:number-talks-sketch": "node Tools/number-talks-board/test/smoke-strategy-sketch.mjs",
     "test:number-talks-grade68": "node Tools/number-talks-board/test/smoke-grade68-bank.mjs",

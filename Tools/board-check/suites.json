@@ -225,6 +225,8 @@
     "Tools/writing-prompt-generator/test/smoke-scaffolds-core.mjs",
     "Tools/writing-prompt-generator/test/smoke-scaffolds.mjs",
     "Tools/writing-prompt-generator/test/smoke-month.mjs",
+    "Tools/writing-prompt-generator/test/wpg-tags.test.mjs",
+    "Tools/writing-prompt-generator/test/smoke-genres.mjs",
     "Tools/number-talks-board/test/smoke-session-record.mjs",
     "Tools/number-talks-board/test/smoke-strategy-library.mjs",
     "Tools/number-talks-board/test/smoke-strategy-sketch.mjs",
