@@ -188,6 +188,8 @@
     "test:mad-libs-saves": "node Tools/grammar-mad-libs/test/smoke-saves.mjs",
     "test:science-fair-saves": "node Tools/science-fair-project-tracker/test/smoke-saves.mjs",
     "test:unit-chart-saves": "node Tools/unit-conversion-chart-builder/test/smoke-chart-saves.mjs",
+    "test:unit-chart-practice": "node Tools/unit-conversion-chart-builder/test/practice.test.mjs",
+    "test:unit-chart-practice-smoke": "node Tools/unit-conversion-chart-builder/test/smoke-practice.mjs",
     "test:word-problem-two-step-core": "node Tools/word-problem-warmup-generator/test/smoke-two-step-core.mjs",
     "test:word-problem-two-step": "node Tools/word-problem-warmup-generator/test/smoke-two-step.mjs",
     "test:parent-log": "node Tools/parent-contact-log/test/smoke-reasons.mjs",

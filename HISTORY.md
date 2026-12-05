@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-151 M13 (selector line code): 080 integer counters, a live readout, an equation mat (improvement list row 60, 2026-12-04, `CACHE_VERSION` v679, no decision numbers; built as v676, moved above AI-149's v676, AI-148's v677 and AI-150's v678 at the merges)
+## AI-151 M13 (selector line code): 080 integer counters, a live readout, an equation mat (improvement list row 60, 2026-12-04, `CACHE_VERSION` v680, no decision numbers; built as v676, moved above AI-149's v676, AI-148's v677, AI-150's v678 and AI-152's v679 at the merges)
 
 **What shipped.** (1) An **Integer Counters** family in `FAMILIES` (`kind: 'counter'`, after Algebra Tiles): "+1 counter" and
 "−1 counter" make `ctr-pos` / `ctr-neg`, 30 px CSS discs (yellow `#f2c230` with "+" in `--ink`, red `#b3261e` with "−" in
@@ -43,6 +43,43 @@ pieces dragged across the middle with the mouse, solutions, the mat through relo
 also under the DejaVu fontconfig. `smoke-families-export.mjs` now checks the palette against the golden markup less the new
 group, the group's place and two buttons, and 26 buttons. The readout's math and wording were read by a second model
 (32 items, no fixes). **Not verified:** a touchscreen, a real projector, and anyone reading the discs from the back of a room.
+
+---
+
+## AI-152 M15 (selector line code): 078 gains the metric staircase, a dimensional-analysis worked example and a practice sheet with key (improvement list row 61, 2026-12-04, `CACHE_VERSION` v679, no decision numbers; built as v677, moved above AI-148's v677 and AI-150's v678 at the merge)
+
+**What shipped.** Two new unit sets at the end of 078's `TEMPLATES`, each with no lines and a `graphic` the page draws in
+their place, on screen and on the sheet: **Metric staircase** (`metric_staircase`, seven steps kilo- to milli- as inline SVG
+built with the DOM, the two "each step" notes and "3.5 km to m: 3 steps down, 3.5 × 1,000 = 3,500 m") and **Worked example:
+dimensional analysis** (`dim_analysis`: from the chart's first exact line, 3 U1 → 3N U2 and 2N U2 → 2 U1 with stacked
+fractions and the cancelled units struck through, plus 60 mph = 88 ft/s when the mile, hour and minute lines are all
+showing; "Tick a set with exact conversions to see an example." when none is). A drawn set's group spans the whole sheet and
+has group move buttons only. **Print practice sheet** (beside Print chart, with a Practice sheet card: 5-20 problems, default
+10, and a sheet number that is the seed, printed at the foot of the sheet) writes "Convert 3 feet to inches = ____" problems from
+every visible exact line ("1 U1 = N U2"; never ≈ or temperature lines) and custom lines that parse, and the key on a second page.
+With no exact line the button says why. The pure part is `Tools/unit-conversion-chart-builder/ucb-practice.js` (`UcbPractice`).
+Markup sinks stay at 3: the pictures and the sheet are built with `createElement` into empty slots.
+
+**Calls made here.** (1) The middle-school preset still ticks only the eleven sets with lines, not "by `Object.keys`" as the spec
+said: the preset's sheet is pinned by `golden-old-sheets.json` and the Operator's rule was to keep goldens unchanged; the two
+drawn sets are ticked by hand. (2) The sheet number is not saved with the chart (the chart schema is unchanged); a new one is
+drawn on each load. (3) 078 does not print through the print kit and gained no Preview button: the spec asked for the sheet in
+`#printArea`, and moving 078 onto the kit is its own change. (4) An unknown custom unit is pluralised by -y → -ies, -s/-x/-z/-ch/-sh
+→ -es, else + s; an abbreviation (two letters or fewer, or with a dot) is left as it is. (5) Optional step 5 (≈ lines in practice) was
+not built.
+
+**Tests.** `npm run test:unit-chart-practice` (pure): parse rules, plurals, 3,000 seeded problems each worked out again from the
+printed text, the spec's spot checks, same seed same sheet, the example and staircase numbers; five hand mutants each fail it.
+`npm run test:unit-chart-practice-smoke` (port 8897): Length (Customary) gives 10 problems whose key is recomputed from the
+text, Chromium's PDF of the practice sheet is two pages, the no-exact-line message, a custom line, the staircase's seven steps, the
+examples and their answers, the speed example leaving when the hour line is removed, axe clean, old chart and middle preset
+unchanged; also passes under DejaVu Sans only. `test:unit-chart-saves` (goldens) unchanged and green.
+
+**Checked by a second model.** Opus read the module, the page's new text and the printed sheets: no wrong numbers; its five wording
+and plural notes were applied (the staircase label, "exact (=) lines", "temperature lines", plural rules for custom units, the
+example skipping a line practice cannot use).
+
+**Not verified.** No sheet was printed on paper. "1 year = 365 days" is used as exact, as the chart has always printed it.
 
 ---
 
