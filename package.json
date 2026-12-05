@@ -279,6 +279,8 @@
     "test:wave-explorer-smoke": "node Tools/wave-explorer/test/smoke-wave-explorer.mjs",
     "test:electoral-map": "node Tools/electoral-college-map/test/ecm-logic.test.mjs",
     "test:electoral-map-smoke": "node Tools/electoral-college-map/test/smoke-electoral-map.mjs",
+    "test:map-scale": "node Tools/map-scale-distance/test/msd-logic.test.mjs",
+    "test:map-scale-smoke": "node Tools/map-scale-distance/test/smoke-map-scale.mjs",
     "test:punnett": "node Tools/punnett/test/pn-model.test.mjs",
     "test:punnett-smoke": "node Tools/punnett/test/smoke-punnett.mjs",
     "test:cell-explorer": "node Tools/cell-explorer/test/ce-data.test.mjs",

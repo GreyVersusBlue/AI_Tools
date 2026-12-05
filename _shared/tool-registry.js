@@ -1619,6 +1619,21 @@
       ],
     },
     {
+      slug: 'map-scale-distance',
+      title: 'Map Scale & Distance Generator',
+      file: 'Tools/117-map-scale-distance.html',
+      category: 'social-studies',
+      /* Named worksheets, like 083's: the index (the names and which is open) and one record per
+         worksheet (map, unit, question count, seed, question kinds, the names switch). Nothing
+         about a student: the sheets are filled in on paper. */
+      keys: [
+        { k: 'msd_docs_v1' },
+      ],
+      prefixes: [
+        { p: 'msd_doc:' },
+      ],
+    },
+    {
       slug: 'propaganda-analysis-worksheet-generator',
       title: 'Propaganda & Persuasion Analysis Worksheet Generator',
       file: 'Tools/083-propaganda-analysis-worksheet-generator.html',

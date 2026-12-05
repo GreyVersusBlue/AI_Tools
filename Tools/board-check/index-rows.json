@@ -1944,6 +1944,25 @@
      "readme": "A US map (Alaska and Hawaii in boxes): click a state once for Candidate A, again for Candidate B, again to clear, and a bar shows each side&rsquo;s electoral votes against the 270 needed, with a line when one side reaches 270 and when it is 269 to 269 (a tie goes to the House of Representatives). Each candidate has a name you type, a colour and a pattern (lines, dots, or stripes for an optional grey third candidate). A small-and-split strip gives DC, the small Northeast states and Maine&rsquo;s and Nebraska&rsquo;s statewide and district votes a button each, and every state is also a button for the keyboard. Electoral votes from the 2020 census or the 2010 one. Loads the 2024, 2020, 2016 and 2012 results as won on election night (the winner shown as Candidate A; 2016 notes the seven electors who voted otherwise), and turns a class mock election&rsquo;s per-state vote counts (counts only, no names) into a map, ties left unassigned and marked. Remembers the map on this device. Works offline once opened."
     },
     {
+     "href": "Tools/117-map-scale-distance.html",
+     "tool": "map-scale-distance",
+     "added": "2026-12-05",
+     "tags": "social studies geography map skills scale bar distance ruler compass direction cardinal intermediate miles kilometers worksheet answer key projector usa europe africa",
+     "filterTags": "maps printable social-studies",
+     "per": "117",
+     "name": "Map Scale & Distance Generator",
+     "pitch": "A map with a scale bar, a compass and six lettered cities, and ruler questions on distance and direction, with a key that gives the range to accept.",
+     "comment": "Hands out rulers, collects reasoning.",
+     "chips": [
+      "maps",
+      "printable",
+      "social-studies"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: hands out rulers, collects reasoning.",
+     "readme": "A map of the lower 48 United States, Europe or Africa with a scale bar in miles or kilometers, a compass and six cities lettered A to F, and up to twelve questions: how far it is from one city to another, which two cities are about a given distance apart, which of two cities is closer to a third, and in what direction one city is from another (eight points). Every answer is what a ruler and the printed bar give, and only pairs within 10% of the true distance along the globe are asked about; the map says its scale is accurate along its middle. Prints the worksheet and the key (about N, accept a 10% range either side) one page each, or shows one question at a time on the projector with a reveal. Worksheets are saved by name on this device. Works offline once opened."
+    },
+    {
      "d": "1380ms",
      "href": "Tools/062-geography-bee-quiz-generator.html",
      "tool": "geography-bee-quiz-generator",
@@ -2528,6 +2547,7 @@
   "cer-paragraph-builder",
   "poetry-toolkit",
   "wave-explorer",
-  "electoral-college-map"
+  "electoral-college-map",
+  "map-scale-distance"
  ]
 }
