@@ -549,6 +549,7 @@
     "test:safety-label-print": "node Tools/science-safety-label-maker/test/smoke-print.mjs",
     "test:safety-label-preview": "node Tools/science-safety-label-maker/test/smoke-preview.mjs",
     "test:safety-label-two-symbols": "node Tools/science-safety-label-maker/test/smoke-two-symbols.mjs",
+    "test:safety-label-ghs": "node Tools/science-safety-label-maker/test/smoke-ghs.mjs",
     "test:safety-symbols": "node Tools/safety-symbols/test/safety-symbols.test.mjs",
     "test:classroom-label-print": "node Tools/classroom-label-maker/test/smoke-print.mjs",
     "test:vocab-study-logic": "node Tools/vocab-flashcard-generator/test/study-logic.test.mjs",

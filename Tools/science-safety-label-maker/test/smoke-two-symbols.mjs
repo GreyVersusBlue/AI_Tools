@@ -10,8 +10,9 @@
 //     the old page), the stored string is not rewritten by loading, printing or
 //     opening a label to edit it, and a saved set of 41 labels prints the same
 //     pages in Chromium's PDF as the same set with every second symbol removed
-//   - the edit form: a second picker of nine hazard symbols and "No second
-//     symbol" (never the equipment box), the first symbol's key disabled in it,
+//   - the edit form: a second picker of eighteen hazard symbols (the nine GHS
+//     pictograms since S25, and the nine older ones) and "No second
+//     symbol" (never the equipment box or an equipment sign), the first symbol's key disabled in it,
 //     an equipment label with no second symbol to offer, pressed state spoken
 //     with aria-pressed, groups named, usable from the keyboard; Add, Edit and
 //     Save changes carry it, and a label with none stores no `symbol2` key at all
@@ -143,12 +144,12 @@ if (want(2)) {
   const page = await open(browser, null, 'light');
   try {
     eq(await page.evaluate(() => [...document.querySelectorAll('#symbolPicker2 .symbol-btn')].map(b => b.getAttribute('data-symbol2'))),
-      ['', 'flammable', 'corrosive', 'toxic', 'biohazard', 'electrical', 'sharp', 'eyeprotect', 'hot', 'fragile'], 'the second picker is "No second symbol" and nine hazards, not the equipment box');
+      ['', 'ghs01', 'ghs02', 'ghs03', 'ghs04', 'ghs05', 'ghs06', 'ghs07', 'ghs08', 'ghs09', 'flammable', 'corrosive', 'toxic', 'biohazard', 'electrical', 'sharp', 'eyeprotect', 'hot', 'fragile'], 'the second picker is "No second symbol", the nine GHS pictograms and the nine other hazards (S25), never the equipment box or a sign');
     eq(await page.evaluate(() => document.querySelector('#symbolPicker2 [data-symbol2=""] span').textContent), 'No second symbol', 'the first button says what it does');
-    eq(await page.evaluate(() => [...document.querySelectorAll('#symbolPicker2 .symbol-btn')].filter(b => b.querySelector('svg')).length), 9, 'and the nine others carry their symbol');
+    eq(await page.evaluate(() => [...document.querySelectorAll('#symbolPicker2 .symbol-btn')].filter(b => b.querySelector('svg')).length), 18, 'and the eighteen others carry their symbol');
     eq(await page.evaluate(() => [...document.querySelectorAll('#symbolPicker2 .selected')].map(b => b.getAttribute('data-symbol2'))), [''], 'no second symbol is chosen at first');
     eq(await page.evaluate(() => [...document.querySelectorAll('#symbolPicker2 [disabled]')].map(b => b.getAttribute('data-symbol2'))), ['flammable'], 'the first symbol (flammable) cannot be picked a second time');
-    eq(await page.evaluate(() => [...document.querySelectorAll('#symbolPicker2 .symbol-btn')].map(b => b.getAttribute('aria-pressed')).join()), 'true,false,false,false,false,false,false,false,false,false', 'the chosen button says so with aria-pressed');
+    eq(await page.evaluate(() => [...document.querySelectorAll('#symbolPicker2 .symbol-btn')].map(b => b.getAttribute('aria-pressed')).join()), ['true'].concat(Array(18).fill('false')).join(), 'the chosen button says so with aria-pressed');
     eq(await page.evaluate(() => [...document.querySelectorAll('#symbolPicker .symbol-btn')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.getAttribute('data-symbol'))), ['flammable'], 'and so does the first picker now');
     eq(await page.evaluate(() => ['symbolPicker', 'symbolPicker2'].map(id => { const g = document.getElementById(id); return g.getAttribute('role') + ':' + (g.getAttribute('aria-label') || document.getElementById(g.getAttribute('aria-labelledby')).textContent); })), ['group:First symbol', 'group:Second symbol (optional)'], 'each picker is a named group');
 
@@ -170,7 +171,7 @@ if (want(2)) {
     eq(await page.evaluate(() => [...document.querySelectorAll('#symbolPicker2 .selected')].map(b => b.getAttribute('data-symbol2'))), [''], 'making the second symbol the first clears the second');
     eq(await page.evaluate(() => [...document.querySelectorAll('#symbolPicker2 [disabled]')].map(b => b.getAttribute('data-symbol2'))), ['toxic'], 'and disables it in the second picker');
     await pick2(page, 'hot'); await pick1(page, 'none');
-    eq(await page.evaluate(() => [[...document.querySelectorAll('#symbolPicker2 .selected')].map(b => b.getAttribute('data-symbol2')), document.querySelectorAll('#symbolPicker2 [disabled]').length]), [[''], 9], 'an equipment label clears the second symbol and offers none');
+    eq(await page.evaluate(() => [[...document.querySelectorAll('#symbolPicker2 .selected')].map(b => b.getAttribute('data-symbol2')), document.querySelectorAll('#symbolPicker2 [disabled]').length]), [[''], 18], 'an equipment label clears the second symbol and offers none');
     await page.evaluate(() => document.querySelector('#symbolPicker2 [data-symbol2="hot"]').click());
     eq(await page.evaluate(() => document.querySelector('#symbolPicker2 .selected').getAttribute('data-symbol2')), '', 'and a disabled button cannot be pressed');
     await add(page, 'Bin 4');

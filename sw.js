@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v701';
+const CACHE_VERSION = 'v702';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -519,6 +519,7 @@ const PRECACHE_URLS = [
   "Tools/science-fair-project-tracker/sfpt-ics.js",
   "Tools/science-fair-project-tracker/sfpt-judging.js",
   "Tools/074-science-safety-label-maker.html",
+  "Tools/science-safety-label-maker/presets.js",
   "Tools/seating-chart/scg-photo.js",
   "Tools/seating-chart/seating-explain.mjs",
   "Tools/seating-chart/seating-room.mjs",

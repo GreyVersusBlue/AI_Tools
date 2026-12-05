@@ -41,6 +41,9 @@
 <script src="../_shared/share.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/safety-symbols.js"></script>
+<script src="../_shared/grouping.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="science-safety-label-maker/presets.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -149,6 +152,40 @@
   .label-card .lsyms { display: flex; flex-wrap: wrap; justify-content: center; gap: .1in; margin-bottom: .1in; }
   .label-card .lsyms svg { margin-bottom: 0; }
 
+  /* S25: the picker in three groups, the ready-made sets, the Hazard cards
+     and the printed GHS legend. The GHS pictograms and equipment signs carry
+     their own literal colours (a standard sign is not themed). */
+  [hidden] { display: none !important; }
+  .picker-group-title { font-size: .8rem; font-weight: 700; color: var(--muted); margin: .4rem 0 .3rem; text-transform: none; }
+  .classroom-note { font-size: .78rem; color: var(--muted); margin: 0 0 .7rem; }
+  .preset-row { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: .4rem; }
+
+  .card-stage { text-align: center; padding: 1rem; background: var(--card); color: var(--ink); border-radius: 10px; }
+  .card-stage h2 { margin-top: 0; }
+  .card-count { color: var(--muted); font-size: .9rem; margin: 0 0 .6rem; }
+  .card-pic { width: min(46vh, 320px); height: min(46vh, 320px); margin: 0 auto .8rem; }
+  .card-pic svg { width: 100%; height: 100%; }
+  .card-name { font-size: 1.7rem; font-weight: 700; margin: .2rem 0; min-height: 2.2rem; }
+  .card-short { font-size: 1.05rem; color: var(--muted); margin: 0; min-height: 1.4rem; }
+  .card-meaning { font-size: 1.25rem; max-width: 40rem; margin: .6rem auto 1rem; min-height: 3.6rem; }
+  .card-controls { justify-content: center; }
+  .card-hint { font-size: .8rem; color: var(--muted); margin: .8rem 0 0; }
+  #cardStage.is-fullscreen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; border-radius: 0; }
+  #cardStage.is-fullscreen .card-pic { width: min(52vh, 560px); height: min(52vh, 560px); }
+  #cardStage.is-fullscreen .card-name { font-size: 2.6rem; min-height: 3.2rem; }
+  #cardStage.is-fullscreen .card-short { font-size: 1.5rem; min-height: 2rem; }
+  #cardStage.is-fullscreen .card-meaning { font-size: 1.8rem; max-width: 60rem; min-height: 5rem; }
+
+  /* The legend: the nine GHS pictograms and their meanings on one half
+     sheet (print-kit.css's .pk-half, sized from setPage()). min-height only,
+     so a longer line grows the sheet instead of clipping it. */
+  .legend-sheet { padding: .12in .2in; border: 1.5px solid #333; border-radius: 6px; font-size: 9pt; line-height: 1.2; }
+  .legend-sheet h2 { font-size: 12.5pt; margin: 0 0 .04in; }
+  .legend-row { display: flex; align-items: center; gap: .12in; padding: .015in 0; }
+  .legend-row svg { width: .38in; height: .38in; flex-shrink: 0; }
+  .legend-row b { display: block; }
+  .legend-note { font-size: 8pt; margin: .06in 0 0; font-style: italic; }
+
 </style>
 </head>
 <body>
@@ -169,17 +206,45 @@
       <button type="button" class="secondary" id="shareBtn">&#128279; Share labels&hellip;</button>
       <button type="button" class="secondary" id="previewBtn">Preview pages</button>
       <button class="secondary" id="printBtn">Print labels</button>
+      <button type="button" class="secondary" id="cardsBtn" aria-controls="cardsPanel" aria-expanded="false">Hazard cards</button>
     </div>
   </div>
   <p id="shareNote" class="share-note" style="display:none;" aria-live="polite"></p>
   <p id="dupNote" class="share-note" style="display:none;" role="status"></p>
 
+  <section class="card" id="cardsPanel" hidden aria-label="Hazard cards">
+    <div id="cardStage" class="card-stage">
+      <h2>Name the hazard</h2>
+      <p class="card-count" id="cardCount"></p>
+      <div class="card-pic" id="cardPic" role="img"></div>
+      <p class="card-name" id="cardName" aria-live="polite"></p>
+      <p class="card-short" id="cardShort"></p>
+      <p class="card-meaning" id="cardMeaning" aria-live="polite"></p>
+      <div class="btnrow card-controls">
+        <button type="button" id="showNameBtn">Show name</button>
+        <button type="button" id="showMeaningBtn">Show what it means</button>
+        <button type="button" id="nextCardBtn">Next</button>
+        <button type="button" class="secondary" id="cardsFsBtn">Fullscreen</button>
+        <button type="button" class="secondary" id="closeCardsBtn">Close cards</button>
+      </div>
+      <p class="card-hint">Space shows the name, then what it means, then the next card. The right arrow goes straight to the next card; F is fullscreen.</p>
+    </div>
+  </section>
+
+  <div class="card">
+    <h2>Ready-made label sets</h2>
+    <p class="picker-hint">One click fills the sheet with a set of labels, one copy each, that you can then edit. If labels are already queued it asks before replacing them.</p>
+    <div class="preset-row" id="presetRow"></div>
+    <p class="classroom-note" id="presetNote"></p>
+  </div>
+
   <div class="card">
     <h2>Choose a symbol</h2>
-    <div class="symbol-picker" id="symbolPicker" role="group" aria-label="First symbol"></div>
+    <p class="classroom-note" id="pickerNote"></p>
+    <div id="symbolPicker" role="group" aria-label="First symbol"></div>
     <h3 class="picker-title" id="picker2Title">Second symbol (optional)</h3>
     <p class="picker-hint" id="picker2Hint">A label can carry two hazard symbols side by side, for a bottle that is both flammable and toxic.</p>
-    <div class="symbol-picker" id="symbolPicker2" role="group" aria-labelledby="picker2Title" aria-describedby="picker2Hint"></div>
+    <div id="symbolPicker2" role="group" aria-labelledby="picker2Title" aria-describedby="picker2Hint"></div>
     <p class="editing-note" id="editingNote" style="display:none;">Editing a queued label &mdash; make changes then click "Save changes", or <a href="#" id="cancelEditLink">cancel</a>.</p>
     <div class="add-grid" id="addGrid">
       <div><label for="labelText">Label text</label><input type="text" id="labelText" placeholder="e.g. Acids Only"></div>
@@ -192,6 +257,15 @@
     <h2>Labels queued (<span id="queueCount">0</span>)</h2>
     <div id="queueWrap"></div>
   </div>
+
+  <div class="card">
+    <h2>GHS legend</h2>
+    <p class="picker-hint">The nine GHS pictograms and what each means, on one half sheet, to post beside a cabinet or hand out.</p>
+    <div class="btnrow">
+      <button type="button" class="secondary" id="legendPreviewBtn">Preview legend</button>
+      <button type="button" class="secondary" id="legendPrintBtn">Print legend</button>
+    </div>
+  </div>
 </div>
 
 <div id="printArea" class="pk-paper"></div>
@@ -201,12 +275,18 @@
   'use strict';
   var STORE_KEY = 'sslm_queue_v1';
 
-  /* The ten symbols live in _shared/safety-symbols.js since S23 (065 prints them too); keys unchanged. */
-  var SYMBOLS = SafetySymbols.list;
+  /* The symbols live in _shared/safety-symbols.js since S23 (065 prints them too); keys unchanged.
+     Since S25 that is 22: the ten, the nine GHS pictograms and three equipment signs. */
+  var SYMBOLS = SafetySymbols.all;
+  var NONE = SafetySymbols.byKey('none');
+  /* An equipment label (the plain box or one of the three signs) has no second symbol. */
+  var EQUIP = {};
+  SafetySymbols.groups().filter(function (g) { return g.id === 'equipment'; })[0].keys.forEach(function (k) { EQUIP[k] = true; });
 
   var els = {};
   ['symbolPicker', 'symbolPicker2', 'dupNote', 'labelText', 'labelQty', 'addLabelBtn', 'queueWrap', 'queueCount', 'printBtn', 'previewBtn', 'printArea', 'sizeSelect', 'editingNote', 'addGrid', 'cancelEditLink',
-   'shareBtn', 'shareNote'].forEach(function (id) {
+   'shareBtn', 'shareNote', 'presetRow', 'presetNote', 'pickerNote', 'cardsBtn', 'cardsPanel', 'cardStage', 'cardCount', 'cardPic',
+   'cardName', 'cardShort', 'cardMeaning', 'showNameBtn', 'showMeaningBtn', 'nextCardBtn', 'cardsFsBtn', 'closeCardsBtn', 'legendPreviewBtn', 'legendPrintBtn'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
 
@@ -222,16 +302,16 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function symbolByKey(key) { return SYMBOLS.find(function (s) { return s.key === key; }); }
+  function symbolByKey(key) { return SafetySymbols.byKey(key) || undefined; }
   /** The second symbol a label really has, as a key, or ''. A label saved
       before two symbols existed has no `symbol2` and has none. One this build
-      cannot honour (a key it does not know, the equipment box, the same
-      symbol twice, or any second symbol on a label that is the equipment box)
+      cannot honour (a key it does not know, the equipment box or an equipment
+      sign, the same symbol twice, or any second symbol on an equipment label)
       has none either, rather than printing an odd card. */
   function secondKey(item) {
     var first = symbolByKey(item.symbol) ? item.symbol : 'none';
     var second = item.symbol2;
-    if (first === 'none' || second === 'none' || second === first || !symbolByKey(second)) return '';
+    if (EQUIP[first] || !symbolByKey(second) || EQUIP[second] || second === first) return '';
     return second;
   }
   /** What counts as the same label: the same text (case and outer spaces
@@ -267,43 +347,74 @@
     try { localStorage.setItem(STORE_KEY, JSON.stringify({ queue: queue, labelSize: labelSize })); } catch (e) { /* storage full/blocked */ }
   }
 
+  /** One picker group: a small heading and a row of buttons, built from
+      elements (S25). `id` keeps the heading's id unique across the pickers. */
+  function pickerGroup(id, title, buttons) {
+    var wrap = document.createElement('div');
+    var head = document.createElement('p');
+    head.className = 'picker-group-title';
+    head.id = id;
+    head.textContent = title;
+    var row = document.createElement('div');
+    row.className = 'symbol-picker';
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-labelledby', id);
+    buttons.forEach(function (b) { row.appendChild(b); });
+    wrap.appendChild(head);
+    wrap.appendChild(row);
+    return wrap;
+  }
+  function symbolButton(sym, attr, selected) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'symbol-btn' + (selected ? ' selected' : '');
+    btn.setAttribute(attr, sym.key);
+    btn.setAttribute('aria-pressed', String(selected));
+    if (sym.path) btn.appendChild(svgNode(sym));
+    else {
+      var blank = document.createElement('div');
+      blank.className = 'no-sym';
+      blank.setAttribute('aria-hidden', 'true');
+      blank.textContent = '\u2014';
+      btn.appendChild(blank);
+    }
+    var name = document.createElement('span');
+    name.textContent = sym.name;
+    btn.appendChild(name);
+    return btn;
+  }
+  /** The first picker: every symbol, in the three groups SafetySymbols names
+      ("Chemical hazards (GHS)", "Other hazards", "Equipment and first aid"). */
   function renderPicker() {
-    els.symbolPicker.innerHTML = SYMBOLS.map(function (sym) {
-      return '<button type="button" class="symbol-btn' + (sym.key === selectedSymbol ? ' selected' : '') + '" data-symbol="' + sym.key + '" aria-pressed="' + (sym.key === selectedSymbol) + '">' +
-        svgFor(sym) + '<span>' + escapeHtml(sym.name) + '</span></button>';
-    }).join('');
+    els.symbolPicker.replaceChildren.apply(els.symbolPicker, SafetySymbols.groups().map(function (g) {
+      return pickerGroup('pick1-' + g.id, g.name, g.keys.map(function (k) {
+        return symbolButton(symbolByKey(k), 'data-symbol', k === selectedSymbol);
+      }));
+    }));
     renderPicker2();
   }
   /** The second picker is built from elements, not a string: this page takes
-      link input, and every markup sink in it is counted. A button for each
-      hazard symbol except the equipment box, and one for no second symbol;
-      the symbol already chosen as the first is not offered again, and an
+      link input, and every markup sink in it is counted. "No second symbol",
+      then the two hazard groups (the nine GHS pictograms since S25, and the
+      nine older hazard symbols); never the equipment box or a sign. The
+      symbol already chosen as the first is not offered again, and an
       equipment label has no second symbol to offer. */
   function renderPicker2() {
-    var none = selectedSymbol === 'none';
+    var none = !!EQUIP[selectedSymbol];
     if (none) selectedSymbol2 = '';
     if (selectedSymbol2 === selectedSymbol) selectedSymbol2 = '';
-    var buttons = [{ key: '', name: 'No second symbol' }].concat(SYMBOLS.filter(function (sym) { return sym.key !== 'none'; }));
-    els.symbolPicker2.replaceChildren.apply(els.symbolPicker2, buttons.map(function (sym) {
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'symbol-btn' + (sym.key === selectedSymbol2 ? ' selected' : '');
-      btn.setAttribute('data-symbol2', sym.key);
-      btn.setAttribute('aria-pressed', String(sym.key === selectedSymbol2));
-      if (sym.key && (none || sym.key === selectedSymbol)) btn.disabled = true;
-      if (sym.path) btn.appendChild(svgNode(sym));
-      else {
-        var blank = document.createElement('div');
-        blank.className = 'no-sym';
-        blank.setAttribute('aria-hidden', 'true');
-        blank.textContent = '\u2014';
-        btn.appendChild(blank);
-      }
-      var name = document.createElement('span');
-      name.textContent = sym.name;
-      btn.appendChild(name);
-      return btn;
+    function btn2(sym) {
+      var b = symbolButton(sym, 'data-symbol2', sym.key === selectedSymbol2);
+      if (sym.key && (none || sym.key === selectedSymbol)) b.disabled = true;
+      return b;
+    }
+    var noneRow = document.createElement('div');
+    noneRow.className = 'symbol-picker';
+    noneRow.appendChild(btn2({ key: '', name: 'No second symbol' }));
+    var parts = [noneRow].concat(SafetySymbols.groups().filter(function (g) { return g.id !== 'equipment'; }).map(function (g) {
+      return pickerGroup('pick2-' + g.id, g.name, g.keys.map(function (k) { return btn2(symbolByKey(k)); }));
     }));
+    els.symbolPicker2.replaceChildren.apply(els.symbolPicker2, parts);
   }
   els.symbolPicker.addEventListener('click', function (ev) {
     var btn = ev.target.closest('.symbol-btn');
@@ -375,7 +486,7 @@
     els.queueCount.textContent = queue.length;
     var last = queue.length - 1;
     els.queueWrap.innerHTML = queue.map(function (item, i) {
-      var sym = symbolByKey(item.symbol) || SYMBOLS[SYMBOLS.length - 1];
+      var sym = symbolByKey(item.symbol) || NONE;
       var sym2 = symbolByKey(secondKey(item));
       return '<div class="queue-row">' + (sym2 ? '<span class="qsyms">' + svgFor(sym) + svgFor(sym2) + '</span>' : svgFor(sym)) +
         '<span class="qtext">' + escapeHtml(item.text) + ' &mdash; <em>' + escapeHtml(sym.name + (sym2 ? ' + ' + sym2.name : '')) + '</em></span>' +
@@ -435,7 +546,7 @@
   function buildLabel(item) {
     var card = document.createElement('div');
     card.className = 'label-card';
-    var first = svgNode(symbolByKey(item.symbol) || SYMBOLS[SYMBOLS.length - 1]);
+    var first = svgNode(symbolByKey(item.symbol) || NONE);
     var second = symbolByKey(secondKey(item));
     if (second) {
       var row = document.createElement('div');
@@ -468,11 +579,16 @@
     els.printArea.className = 'pk-paper size-' + size;
     PrintKit.renderCards(els.printArea, labels, { cols: COLS[size] }, buildLabel);
   }
+  /* What the paper is: the label sheet, or (while Print legend is printing)
+     the GHS legend. Ctrl+P presses no button, so it prints the labels. */
+  var legendAsked = false;
   // Ctrl+P prints the sheet too; it used to print an empty page.
-  window.addEventListener('beforeprint', renderSheet);
+  window.addEventListener('beforeprint', function () { if (legendAsked) renderLegend(); else renderSheet(); });
+  window.addEventListener('afterprint', function () { legendAsked = false; });
 
   function printSheet() {
     if (!queue.length) { alert('Add at least one label first.'); return; }
+    legendAsked = false;
     renderSheet();
     window.print();
   }
@@ -482,9 +598,151 @@
   // Path 7 P5). It opens no print dialog; its own Print button does.
   els.previewBtn.addEventListener('click', function () {
     if (!queue.length) { alert('Add at least one label first.'); return; }
+    legendAsked = false;
     renderSheet();
     PrintKit.preview({ trigger: els.previewBtn, onPrint: printSheet });
   });
+
+  /* ---------- the GHS legend (S25) ----------
+     The nine pictograms, each with its name and meaning, on one half sheet
+     through the print kit (.pk-half), in the same #printArea as the labels.
+     Built from elements; every word is SafetySymbols' constant text. */
+  function renderLegend() {
+    var sheet = document.createElement('div');
+    sheet.className = 'pk-half legend-sheet';
+    var h = document.createElement('h2');
+    h.textContent = 'GHS hazard pictograms: what they mean';
+    sheet.appendChild(h);
+    SafetySymbols.ghs.forEach(function (sym) {
+      var row = document.createElement('div');
+      row.className = 'legend-row';
+      row.appendChild(svgNode(sym));
+      var words = document.createElement('div');
+      var name = document.createElement('b');
+      name.textContent = sym.name + ' \u00b7 ' + sym.short;
+      var meaning = document.createElement('span');
+      meaning.textContent = sym.meaning;
+      words.appendChild(name);
+      words.appendChild(meaning);
+      row.appendChild(words);
+      sheet.appendChild(row);
+    });
+    var note = document.createElement('p');
+    note.className = 'legend-note';
+    note.textContent = SafetySymbols.NOTE + ' Read the label and the safety data sheet before using any chemical.';
+    sheet.appendChild(note);
+    els.printArea.className = 'pk-paper legend';
+    els.printArea.replaceChildren(sheet);
+  }
+  function printLegend() {
+    legendAsked = true;
+    renderLegend();
+    window.print();
+  }
+  els.legendPrintBtn.addEventListener('click', printLegend);
+  els.legendPreviewBtn.addEventListener('click', function () {
+    legendAsked = false;
+    renderLegend();
+    PrintKit.preview({ trigger: els.legendPreviewBtn, onPrint: printLegend });
+  });
+
+  /* ---------- ready-made label sets (S25) ----------
+     Tools/science-safety-label-maker/presets.js. A set replaces the sheet,
+     after asking if the sheet has labels on it; the label size is kept. */
+  function loadPreset(set) {
+    if (queue.length && !confirm('Replace the ' + queue.length + ' label' + (queue.length === 1 ? '' : 's') +
+        ' on the sheet with the ' + set.name + ' set (' + set.labels.length + ' labels)?')) return;
+    queue = set.labels.filter(function (l) { return symbolByKey(l.symbol); }).map(function (l) {
+      return { id: uid(), symbol: l.symbol, text: l.text, qty: l.qty };
+    });
+    setEditing(null);
+    setDupNote('');
+    save(); renderQueue();
+    setShareNote('Loaded the ' + set.name + ' set: ' + queue.length + ' labels. Edit any of them below.');
+  }
+  (window.SslmPresets || []).forEach(function (set) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'secondary';
+    b.setAttribute('data-preset', set.id);
+    b.textContent = set.name + ' (' + set.labels.length + ')';
+    b.addEventListener('click', function () { loadPreset(set); });
+    els.presetRow.appendChild(b);
+  });
+  els.presetNote.textContent = SafetySymbols.NOTE;
+  els.pickerNote.textContent = 'The GHS pictograms and the equipment signs are simplified drawings in the style of the GHS and ISO 7010 standards. ' + SafetySymbols.NOTE;
+
+  /* ---------- Hazard cards: name the hazard (S25) ----------
+     A projected view of one large symbol at a time, for teaching the nine
+     GHS pictograms and the three equipment signs. The name is not on the
+     page (not in the text and not in the picture's label) until "Show name";
+     "Show what it means" comes after it, because the meaning line names the
+     hazard too. The order is a shuffle drawn from Grouping.rng with a fresh
+     seed, and a new shuffle starts when the twelve have all been shown. No
+     score, nothing saved. Space steps through name, meaning, next card; the
+     right arrow goes to the next card; F is fullscreen (Stage). */
+  var DECK = SafetySymbols.ghs.concat(SafetySymbols.equipment);
+  var cards = { order: [], at: 0, step: 0, round: 0 };
+  function shuffled(list, next) {
+    var a = list.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(next() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function newRound() {
+    cards.order = shuffled(DECK, Grouping.rng(Grouping.newSeed()));
+    cards.at = 0;
+    cards.step = 0;
+    cards.round++;
+  }
+  function renderCard() {
+    var sym = cards.order[cards.at];
+    els.cardCount.textContent = 'Card ' + (cards.at + 1) + ' of ' + cards.order.length + (cards.round > 1 ? ' (round ' + cards.round + ')' : '');
+    els.cardPic.setAttribute('aria-label', 'Symbol ' + (cards.at + 1) + ' of ' + cards.order.length);
+    els.cardPic.replaceChildren(svgNode(sym));
+    els.cardName.textContent = cards.step >= 1 ? sym.name : '';
+    els.cardShort.textContent = cards.step >= 1 ? sym.short : '';
+    els.cardMeaning.textContent = cards.step >= 2 ? sym.meaning : '';
+    els.showNameBtn.disabled = cards.step >= 1;
+    els.showMeaningBtn.disabled = cards.step !== 1;
+  }
+  function nextCard() {
+    if (cards.at + 1 >= cards.order.length) newRound();
+    else { cards.at++; cards.step = 0; }
+    renderCard();
+  }
+  function stepCard() {
+    if (cards.step >= 2) { nextCard(); return; }
+    cards.step++;
+    renderCard();
+  }
+  els.showNameBtn.addEventListener('click', function () { if (cards.step < 1) { cards.step = 1; renderCard(); } });
+  els.showMeaningBtn.addEventListener('click', function () { if (cards.step === 1) { cards.step = 2; renderCard(); } });
+  els.nextCardBtn.addEventListener('click', nextCard);
+  var cardStage = Stage.mount(els.cardStage, {
+    button: els.cardsFsBtn,
+    labels: { enter: 'Fullscreen', exit: 'Exit fullscreen' },
+    hotkeys: { ' ': stepCard, ArrowRight: nextCard },
+    enabled: function () { return !els.cardsPanel.hidden; }
+  });
+  function showCards(on) {
+    if (!on && cardStage.isActive()) cardStage.exit();
+    els.cardsPanel.hidden = !on;
+    els.cardsBtn.setAttribute('aria-expanded', String(on));
+    if (on) {
+      cards.round = 0;
+      newRound();
+      renderCard();
+      els.cardsPanel.scrollIntoView({ block: 'start' });
+      els.showNameBtn.focus();
+    } else {
+      els.cardsBtn.focus();
+    }
+  }
+  els.cardsBtn.addEventListener('click', function () { showCards(els.cardsPanel.hidden); });
+  els.closeCardsBtn.addEventListener('click', function () { showCards(false); });
 
   /* ---------- share a label sheet: _shared/share.js (Path 6 P3) ----------
      One button opens the shared sheet — copy link, QR code (greyed out with
