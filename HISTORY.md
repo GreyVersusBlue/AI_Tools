@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-180 H19 (selector line code): new tool 118, Constitution & Amendments Cards (improvement list row 84, 2026-12-05, `CACHE_VERSION` v706, no decision numbers)
+## AI-180 H19 (selector line code): new tool 118, Constitution & Amendments Cards (improvement list row 84, 2026-12-05, `CACHE_VERSION` v708, no decision numbers; built as v706, moved above AI-178's v706 and AI-179's v707 when main was merged in)
 
 **Where things stood.** As the spec said: not built. 094 (H20, built since the spec was written) is the nearer model than 064's overlay, and 118 copies its page: settings key, seed shown on screen, `Stage.mount` with the buttons inside the stage, `PrintKit.renderCards` and a key page, a Preview button in front of each Print button. `ExportKit.mirrorPageRows` is the duplex helper 064 calls (the spec's "see ExportKit").
 
@@ -28,6 +28,47 @@ to add a to-do to this file, it belongs there instead.
 **Tests.** `npm run test:constitution-cards-data` (pure Node, `cc-data.test.mjs`, 412 checks): 27 amendments in order with the year table, bor exactly 1 to 10, one sentence each, the Second a quotation and unanswered, the texts' words, 24 scenarios with the spec's answers in its order, every answer an amendment and every why non-empty, scope counts, the deal's determinism and balance, the cleaner. `npm run test:constitution-cards` (port 8968, 247 checks): the first visit stores only the key; a full Which amendment? pass by keys; a scope; every Match set and its reveal; the three texts; seed and reload; for each scope the cards' fronts and mirrored backs, no card's text past its edge in print, 2 PDF pages, the sheet's order, bank and key, 2 pages; the words, 1 page; three previews; Ctrl+P; fullscreen; axe in each mode, light and dark. Passed with the default fonts and with `FONTCONFIG_FILE` at DejaVu only. `npm run test:preview-adopters -- --only 118`: three buttons, three states.
 
 **Not verified.** No sheet printed on paper, two-sided or cut; no teacher or real projector; no social studies teacher has read the plain lines.
+
+## AI-179 H07 session 1 (selector line code): 056's example-packet menu, a length and difficulty gauge per source, two new packets (improvement list row 83, 2026-12-05, `CACHE_VERSION` v707, no decision numbers; built as v705, moved above AI-176's v705 and AI-178's v706)
+
+**Where things stood.** As the spec said: one example, `examplePacket(name)`, loaded by `#loadExampleBtn` and used on a brand-new install; its three sources composite and cited as adapted; no word count or difficulty anywhere in 056; `CedgReadability` (054's estimator, `analyze`, `summaryLine`, `MIN_WORDS` 40) already in `PRECACHE_URLS`. Line numbers had moved by a few lines; nothing else differed. There was no key page in 056, so the spec's "teacher-key line" became a teacher page of its own (below).
+
+**What shipped.** An "Example packet" select beside **Load example packet** (Child Labor first and still the first-run packet, then Causes of the American Revolution and Westward Expansion). The two new packets are data in `Tools/dbq-source-packet-builder/dbq-examples.js` (`DbqExamples.packets`), made into packets by the page's `packetFromExample()` with its own ids, starter rubric and shared questions, `level: 'honors'`, organizer and rubric on. Under every text source the editor shows a tag (Easier below grade 7, On level 7 to 9.9, Challenging 10 and up, off `CedgReadability`'s grade), its `summaryLine()` and "A rough gauge: it cannot judge old-fashioned words, so read the source yourself."; a text under 40 words gets the count and "too short to estimate" and no tag. Built from nodes, updated as the teacher types. "Show length and difficulty on the key page" (Level and closing pages card) adds one teacher page after everything else, once even for all three levels, with lines like "Source A: 93 words, Challenging". It is stored as `showStats: true` on the packet only while it is on, so a packet record, share link or export from before is the same record. No student page changes.
+
+**Calls made, each cheap to reverse.**
+- *Child Labor stays inside the page, untouched;* the new packets are in a data file so their words can be counted and pinned in Node.
+- *The teacher page is a page of its own,* since 056 has no answer key to put the line on.
+- *The tags read the 18th- and 19th-century documents as Challenging* and Chief Joseph's short sentences as Easier (grade 1.8). That is the gauge being honest about what it measures, and the caveat says so; the thresholds were not tuned to the packets.
+- *Excerpts keep their source's spelling and capitals exactly* (no modernization), so each can be checked by search. Omissions are written "..." and the citation says "verbatim with omissions marked". The one composite (a loyalist merchant's letter, 1774) says "Written for this packet: a composite of arguments loyalists made, not a real document" and has no name.
+
+**Where each excerpt was checked word for word** (every fragment between omissions found by script in the downloaded text, 2026-12-05):
+- Stamp Act Congress resolutions 3 to 5, October 19, 1765: Avalon Project, https://avalon.law.yale.edu/18th_century/resolu65.asp
+- Declaratory Act, 1766: Avalon Project, https://avalon.law.yale.edu/18th_century/declaratory_act_1766.asp (its transcription has OCR slips, "had. bath" for "had, hath" and "arc" for "are"; the excerpt omits both spots)
+- Declaration of Independence, grievances: National Archives transcript, https://www.archives.gov/founding-docs/declaration-transcript
+- Indian Removal Act, 1830, Sections 1 and 3: Wikisource (https://en.wikisource.org/wiki/Indian_Removal_Act) and San Diego State's copy (https://loveman.sdsu.edu/docs/1830IndianRemovalAct.pdf), which agree on every quoted word; they differ on "guaranty"/"guarantee" in Section 3, and the excerpt omits that word. archives.gov's milestone page for the act returned 404.
+- O'Sullivan, "Annexation," 1845: https://pdcrodas.webs.ull.es/anglo/OSullivanAnnexation.pdf (full text), agreeing with the American Yawp Reader's excerpt
+- Homestead Act, 1862, Sections 1 and 2: National Archives transcript, https://www.archives.gov/milestone-documents/homestead-act
+- Chief Joseph, October 5, 1877, as recorded by Lt. C. E. S. Wood: American Yawp Reader, https://www.americanyawp.com/reader/17-conquering-the-west/chief-joseph-on-indian-affairs-1877-1879/ (begins at "I am tired of fighting"; the often-printed opening "Tell General Howard..." is not quoted)
+
+**Second-model content check** (Sonnet, two passes, all 8 sources, both contexts and prompts, against the same downloads). It found two errors, both fixed: the Declaratory Act cut had dropped "by and with the advice and consent of the lords spiritual and temporal, and commons of Great Britain, in parliament assembled", so it read as the King alone claiming the power; and the Revolution context called the Stamp Act Parliament's first colonial tax (the Sugar Act of 1764 came first). Also taken from it: the O'Sullivan excerpt now keeps the clause that "it" refers to, the Declaration question no longer says "almost word for word", the Westward context says "American settlement spread", and Chief Joseph's citation says he spoke through an interpreter. Second pass: all OK.
+
+**Tests.** `npm run test:dbq-examples`: `example-packets.test.mjs` (pure Node, 99 checks: 3+ sources, 60 to 140 words by `CedgReadability`'s count and frozen per source, citations non-empty with a year and exactly one of "verbatim" / "Written for this packet", "..." for omissions, each text pinned by hash) and `smoke-example-packets.mjs` (port 8970, 104 checks: Child Labor's print at Honors, Academic, Honors GT and all three levels hashed against `golden-child-labor.json`, which was written from main's page before this change; the menu; each packet loads and prints its pages with citations and questions; the gauge's count equals Node's; the teacher page only when on, last, once, every student page byte-identical, the field present only while on). The five existing 056 suites pass unchanged.
+
+**Not verified.** Nothing printed on paper. The excerpts were checked against online transcriptions, not against facsimiles of the 1765/1766/1830/1845/1862 printings. Session 2 (Fall of the Roman Republic, The Silk Road) is open in `BACKLOG.md`'s 056 section.
+
+---
+
+---
+
+## AI-178 M07 part 2 (selector line code): 066's built-in bank complete at 67 (improvement list row 80, 2026-12-05, `CACHE_VERSION` v706, no decision numbers; built as v703, moved above AI-177's v703, AI-174's v704 and AI-176's v705 when main was merged in)
+
+**What shipped.** The other 24 middle-band problems, `b43`-`b66`, in the spec's order after AI-175's `b42`: percents 3 (increase 60 by 25%, 0.07 as a percent, 18 is 40% of what), negative numbers 5, ratios and rates 6, expressions 5, geometry and measurement 5, each with its `misconception` and exactly one error in `work`. The bank is 67 built-ins, 60 middle; the three new categories have 6, 5 and 5. `test/bank.test.mjs` has `COMPLETE = true` (67, 60, at least 3 per category) and `smoke-builtin-text.mjs` walks all 67.
+
+**Calls made.** (1) The circle problem says "Use 3.14 for π", so `pi` joined the suite's list of entities the bank may write (HTML has it; the rendered-text check holds). (2) The triangle's mistake reads "Forgot the 1/2", a slash fraction, as AI-175 said part 2 would. (3) The problems carry no units (as the spec's stems), so the geometry answers are bare numbers.
+
+- **Content check.** I worked every step myself; a second model (Sonnet) checked all 24: 24 OK, 0 errors. Its optional notes (units on the geometry answers, a sharper name for b60's mistake, b43 sharing b4's numbers) were not taken. Spot checks hold: 5/8 = x/24 gives 15, 18 ÷ 0.4 = 45, legs 6 and 8 give 10.
+- **Tests.** `test:find-the-mistake-bank` 17/0, `test:find-the-mistake-builtin` 960/0, `test:find-the-mistake-import` 125/0.
+- **Not verified.** On a real projector or on paper.
 
 ## AI-176 E05 session 1 (selector line code): 025 gets four new genres, Grade and Purpose menus, tags by purpose (improvement list row 81, 2026-12-05, `CACHE_VERSION` v705, no decision numbers; built as v702, moved above AI-177's v702 and AI-174's v704 when main was merged in)
 

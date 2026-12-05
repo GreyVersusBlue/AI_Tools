@@ -32,8 +32,8 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-// Part 2 of M07 sets this to true when b43-b66 are in.
-const COMPLETE = false;
+// Part 2 of M07 (AI-178) set this to true: b43-b66 are in.
+const COMPLETE = true;
 const PART1 = { total: 43, middle: 36 };
 const FULL = { total: 67, middle: 60, perCategory: 3 };
 
@@ -61,7 +61,7 @@ const OLD_FIELDS = ['id', 'band', 'category', 'problem', 'work', 'fix', 'explain
 // The entities the bank writes. A new one is added here on purpose, after
 // checking HTML has it (the &frac36; lesson).
 const ENTITIES = new Set(['minus', 'times', 'divide', 'sup1', 'sup2', 'sup3', '#8308', '#8309', '#8311',
-  'middot', 'mdash', 'rsquo']);
+  'middot', 'mdash', 'rsquo', 'pi']);
 
 /** Every problem the bank has, as a list of failure strings (empty = clean). */
 function audit(bank) {

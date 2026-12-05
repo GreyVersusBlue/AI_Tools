@@ -13224,6 +13224,13 @@ sentences on loop.
 
 - **The 028 pairing is now both ways.** A text source becomes a SOAPSTone worksheet in 028 (SS demo
   round 2); a source saved in 028's library can be added to a packet (**done 2026-11-01, v519**, below).
+- **Two more example packets (improvement list H07, session 2 of 2).** Session 1 (AI-179, v707) shipped
+  the "Example packet" menu, the per-source length and difficulty gauge with its teacher page, and
+  Causes of the American Revolution and Westward Expansion (`dbq-examples.js`). Left: **Fall of the
+  Roman Republic** (Plutarch, *Tiberius Gracchus*, Dryden–Clough 1859; Suetonius, *Julius* 32, Rolfe
+  1914; two composites) and **The Silk Road** (four composites, real details only), each added to
+  `dbq-examples.js` with its words and hashes frozen in `example-packets.test.mjs`, every excerpt
+  checked word for word against a public-domain text and by a second model (HISTORY, AI-179).
 
 #### Major Features
 
@@ -13807,13 +13814,10 @@ mean updating two different tools.
 
 *`Tools/066-math-find-the-mistake-generator.html`.*
 
-- **M07 part 2 is open (improvement list row 80; part 1 shipped in AI-175, v700).** The built-ins live in
-  `Tools/math-find-the-mistake-generator/mftm-bank.js` (43 now: b0-b42, 36 middle), each with a `misconception`.
-  Part 2 adds the other 24 middle-band problems, ids `b43`-`b66` in the spec's order, starting with
-  "Increase 60 by 25%" (added 25, 85; right 75) and ending with the five geometry stems; then sets `COMPLETE = true`
-  in `test/bank.test.mjs` (67 built-ins, 60 middle, 3 per category, including the three new categories, which have
-  none yet) and raises `TOTAL`/`MIDDLE` in `test/smoke-builtin-text.mjs` to 67 and 60. Fractions stay slash
-  fractions (write "Forgot the 1/2", not `&frac12;`). A second model checks the content.
+- **M07 is done (improvement list row 80; AI-175 v700 and AI-178 v706).** The built-ins live in
+  `Tools/math-find-the-mistake-generator/mftm-bank.js`: 67, b0-b66, 60 middle, every one with a `misconception`, every
+  category with at least 3. `test/bank.test.mjs` pins the full bank (`COMPLETE = true`). A new built-in goes on the end
+  as `b67`, never in the middle (ids are stored in `mftm_disabled_builtins_v1`).
 
 #### Major Features
 

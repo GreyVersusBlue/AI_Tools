@@ -408,6 +408,8 @@
     "Tools/dbq-source-packet-builder/test/smoke-images.mjs",
     "Tools/dbq-source-packet-builder/test/psa-pull.test.mjs",
     "Tools/dbq-source-packet-builder/test/smoke-psa-pull.mjs",
+    "Tools/dbq-source-packet-builder/test/example-packets.test.mjs",
+    "Tools/dbq-source-packet-builder/test/smoke-example-packets.mjs",
     "Tools/geography-bee-quiz-generator/test/smoke-regions.mjs",
     "Tools/primary-source-analysis-generator/test/smoke-crop.mjs",
     "Tools/primary-source-analysis-generator/test/smoke-images.mjs",
