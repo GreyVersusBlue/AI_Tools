@@ -10984,7 +10984,10 @@ work, and don't promote one without Devon saying so.
   exponents (base and exponent from the two ranges, squares / cubes / powers of ten
   presets, zero and first powers by an option, no answer above 1,000,000) and
   one-step equations (x + a, x − a, ax, x ÷ a; whole-number answers, options for
-  negatives and for fraction answers in ax = b) followed. Originally worded as:
+  negatives and for fraction answers in ax = b) followed. Seven more (2026-12-04,
+  v676, improvement list M03): two-step equations, distributive property,
+  evaluating expressions, integer division, scientific notation, unit rate and
+  proportions, square roots, with no options of their own yet. Originally worded as:
   this backlog lists a fraction–decimal–percent drill as a separate tool; it
   belongs here.
 
@@ -11263,9 +11266,11 @@ browser.
   quarter beside a long clue) with its shape kept. Nothing in `_shared/` changed; the rules are page-local under
   `body.projector` in `@media screen`. Suite `smoke-projector.mjs` (`test:projector-view`, port 8526). **Not
   done / not known:** nobody looked at it on a real projector (two 1920x1080 captures were looked at on huginn);
-  a 300-character clue with six teams on every-team marking runs about 130 px past a 720p screen and the overlay
-  scrolls instead of clipping; a category word longer than a column breaks mid-word; the page's own chrome (title,
-  tabs, toolbar) is not restyled, the board is scrolled to when the view is turned on.
+  since AI-143 (v675) a clue that still runs past the screen is fitted (`fitOverlay()`, an unstored `--pj-fit`
+  from 1 to .55; the 300-character clue with six teams marking it fits 720p at .85) and the overlay scrolls only
+  past .55; a category word longer than a column still breaks where it runs out of room (`hyphens: auto` adds
+  a hyphen only where the browser has a dictionary, which Chromium on Linux does not); the page's own chrome
+  (title, tabs, toolbar) is not restyled, the board is scrolled to when the view is turned on.
 
 #### Major Features
 
@@ -11285,11 +11290,11 @@ browser.
   answer on a whiteboard and the teacher taps which teams got it — awarding
   points to all of them at once. Keeps the quiet teams playing, and it's a
   scoring-UI change rather than a device problem.
-- **Teacher-side buzz order.** A simple on-screen row of team buttons the
-  teacher taps in the order hands went up, so ties and disputes have an
-  answer without any student hardware.
-- **Difficulty-aware point values**, and a mode where a wrong answer passes
-  the question to the next team.
+- **Done (Path 12 P3, quiz-bowl) — Teacher-side buzz order.** Quiz-bowl's toss-up takes the buzzes in the
+  order the teacher presses them.
+- **Done (AI-143, v675) — Difficulty-aware point values, and a wrong answer passing to the next team.** Pulling
+  from the bank gives a question with a difficulty and no points 100 / 200 / 300 (three numbers by the pull button,
+  a box to untick); "Missed clues pass to the next team" (`passOn`) adds a Wrong: pass button to one-team play.
 
 #### Moonshot / North Star
 
@@ -12166,15 +12171,15 @@ work, and don't promote one without Devon saying so.
 
 #### Major Features
 
-- **Skipped — deferred.** **Printed scaffolding variants of the same sheet** (teacher-generated, given
-  out on paper — not a student-operated feature). A blank version where the
-  student fills in the formulas, a partially-blank version, and a full
-  version — generated from one source. This is the standard scaffolding
-  progression and it's three print modes over the same data. *(Not attempted
-  this round.)*
-- **Skipped — deferred.** **Allowed-on-the-test sheet.** Mark which formulas are permitted on an
-  assessment and print exactly that subset with a header saying so — the most
-  common real reason this sheet gets made. *(Not attempted this round.)*
+- **Done (v677, AI-148, M02).** **Printed scaffolding variants of the same sheet.** A "Sheet style"
+  control prints Full, Part-blank (each formula's left side given, a ruled line for the rest) or
+  Blank (name and note, a line for the formula), with "Print the filled-in sheet on the next page";
+  `fsb-scaffold.js` holds the splitter. Every shipped math formula also carries a worked plug-in
+  example now (75, recomputed by `templates.test.mjs`). Full prints byte for byte as before
+  (`npm run test:formula-sheet-scaffold`).
+- **Done (already shipped before AI-148).** **Allowed-on-the-test sheet.** Tick the permitted
+  formulas and print that subset with an "Approved for …" line (`npm run test:formula-sheet`).
+  This line said "deferred" after it had shipped; corrected 2026-12-04.
 - **Partially done.** **A shipped library worth having.** Middle and high school math, physics,
   chemistry, plus unit conversions and geometry area/volume. The
   this backlog entry for a Unit Conversion Chart Builder is really a
@@ -14678,7 +14683,7 @@ instead of just displaying icons that represent it.
 - *(Shipped, v274: Problem type — One-step, Two-step or Mixed — with fifteen
   chained-operation kinds for grades 6&ndash;8, `Tools/word-problem-warmup-generator/wp-twostep.js`.
   What it does not do: grades 3&ndash;5 have no two-step problems.)*
-- *(Shipped, v676, improvement list M06 steps 1-3: "Show the equation before the
+- *(Shipped, v678, improvement list M06 steps 1-3: "Show the equation before the
   answer" (Reveal steps equation, answer, hide; the key puts the equation in front
   of the working) and a "Two-step kinds" box of fifteen ticks, saved and shared
   only when not all. Both off by default, so every old sheet, key and link is
