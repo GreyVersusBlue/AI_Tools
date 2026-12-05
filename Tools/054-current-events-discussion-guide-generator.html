@@ -34,6 +34,8 @@
 <script src="../_shared/share.js"></script>
 <script src="current-events-discussion-guide-generator/cedg-readability.js"></script>
 <script src="current-events-discussion-guide-generator/cedg-qsets.js"></script>
+<script src="current-events-discussion-guide-generator/cedg-claims.js"></script>
+<script src="../_shared/stage.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -183,6 +185,42 @@
   table.vocab-table th { background: #eee; }
   .q-item { font-size: .9rem; margin-bottom: .5rem; }
 
+  /* H11: the projector stage (questions and the fact-or-opinion sort). A
+     direct child of <body>, so print-area.css keeps it off paper. Shown only
+     while Stage.mount has it on stage (.is-fullscreen); hidden otherwise. */
+  [hidden] { display: none !important; }
+  .proj-stage { display: none; }
+  .proj-stage.is-fullscreen {
+    display: flex; flex-direction: column; width: 100vw; height: 100vh; overflow: auto;
+    background: var(--paper); color: var(--ink); padding: 4vh 6vw; gap: 2vh;
+  }
+  .proj-top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+  .proj-caption { margin: 0; font-size: 1.3rem; color: var(--muted); }
+  .proj-count { margin: 0; font-size: 1.5rem; font-weight: 700; color: var(--accent-2); }
+  .proj-text { flex: 1; display: flex; align-items: center; margin: 0; font-size: clamp(3rem, 4.6vw, 5.5rem); line-height: 1.2; font-weight: 700; }
+  .proj-sort { display: flex; gap: 1.2rem; flex-wrap: wrap; align-items: center; }
+  .proj-stage button { font-size: 1.6rem; padding: .6rem 1.4rem; border-radius: 10px; }
+  .proj-sort button.sort-choice { min-width: 10rem; }
+  .proj-sort button.sort-choice[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .proj-sort button.sort-choice.is-answer { outline: 5px solid var(--accent-2); outline-offset: 4px; }
+  .proj-sort button.sort-choice.is-answer::after { content: " \2713"; }
+  .proj-reveal-line { margin: 0; font-size: 2rem; font-weight: 700; min-height: 2.6rem; }
+  .proj-nav { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+  .proj-keys { margin: 0 0 0 auto; color: var(--muted); font-size: 1.1rem; }
+
+  /* H11: the sort's sentence list on screen. */
+  .sort-list { max-height: 22rem; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: .2rem .5rem; margin: .5rem 0; }
+  .sort-row { display: grid; grid-template-columns: auto 1fr 7.5rem; gap: .5rem; align-items: start; padding: .4rem 0; border-bottom: 1px solid var(--line); }
+  .sort-row:last-child { border-bottom: 0; }
+  .sort-row label { font-weight: 400; font-size: .88rem; margin: 0; }
+  .sort-row input[type="checkbox"] { margin-top: .25rem; }
+  .sort-row select { margin-bottom: 0; font-size: .82rem; padding: .25rem .35rem; }
+  .sort-hints { display: block; margin-top: .15rem; }
+  .sort-hint { display: inline-block; font-size: .74rem; border-radius: 999px; padding: .05rem .5rem; margin: .1rem .3rem 0 0; background: var(--info-bg); color: var(--accent-2); }
+  .sort-hint.opinion { background: var(--warn-bg); color: var(--warn-ink); }
+  .sort-hint-note { font-size: .72rem; color: var(--muted); font-style: italic; }
+  .sort-art { font-size: .72rem; font-weight: 700; color: var(--muted); margin-right: .3rem; }
+
 </style>
 </head>
 <body>
@@ -304,6 +342,7 @@
         </div>
         <div class="qset-bar">
           <button type="button" class="secondary small" id="qsetSaveBtn">Save these questions as a set&hellip;</button>
+          <button type="button" class="secondary small" id="projectQuestionsBtn">Project the questions</button>
         </div>
         <p class="hint" id="qsetNote" aria-live="polite">Save the questions this guide asks as a named set, then swap it in on another guide.</p>
         <div id="presetQuestions"></div>
@@ -338,7 +377,40 @@
           <button type="button" class="secondary small" id="addClaimRowBtn">+ Add row</button>
         </div>
       </div>
+
+      <div class="card" id="sortCard">
+        <h2>Fact or opinion sort</h2>
+        <p class="hint">Tick up to 10 sentences from the article and tag each one yourself as Fact, Opinion or Spin. Then project them one at a time: the class decides, and you reveal your answer. The hints beside each sentence are only suggestions; you decide.</p>
+        <button type="button" class="secondary small" id="sortFindBtn">Find sentences in the article</button>
+        <p class="hint" id="sortNote" aria-live="polite" style="margin-top:.5rem;"></p>
+        <div class="sort-list" id="sortList" hidden></div>
+        <div class="btnrow">
+          <button type="button" class="secondary small" id="sortProjectBtn">Project the sort</button>
+          <button type="button" class="secondary small" id="sortToClaimsBtn">Add ticked sentences to the claim rows</button>
+        </div>
+      </div>
     </div>
+  </div>
+</div>
+
+<div id="projStage" class="proj-stage" role="region" aria-label="Projected view" tabindex="-1" hidden>
+  <div class="proj-top">
+    <p class="proj-caption" id="projCaption"></p>
+    <p class="proj-count" id="projCount" aria-live="polite"></p>
+  </div>
+  <p class="proj-text" id="projText"></p>
+  <div class="proj-sort" id="projSort" hidden>
+    <button type="button" class="secondary sort-choice" data-choice="Fact" aria-pressed="false">Fact</button>
+    <button type="button" class="secondary sort-choice" data-choice="Opinion" aria-pressed="false">Opinion</button>
+    <button type="button" class="secondary sort-choice" data-choice="Spin" aria-pressed="false">Spin</button>
+    <button type="button" id="projRevealBtn">Reveal</button>
+  </div>
+  <p class="proj-reveal-line" id="projRevealLine" aria-live="polite" hidden></p>
+  <div class="proj-nav">
+    <button type="button" class="secondary" id="projPrevBtn">&larr; Back</button>
+    <button type="button" class="secondary" id="projNextBtn">Next &rarr;</button>
+    <button type="button" class="secondary" id="projExitBtn">Exit</button>
+    <p class="proj-keys" id="projKeys"></p>
   </div>
 </div>
 
@@ -469,7 +541,9 @@
    'articleBCard', 'articleTitleB', 'articleSourceB', 'articleUrlB', 'articleUrlHintB', 'articleTextB', 'wordCountHintB', 'addArticleBBtn', 'removeArticleBBtn',
    'summaryBWrap', 'summaryTextB', 'comparisonQuestionsWrap', 'comparisonQuestions', 'loadExampleBtn',
    'shareBtn', 'shareNote',
-   'levelSelect', 'printAllLevelsBtn', 'kitSift', 'kitHeadline', 'kitClaims', 'claimEditor', 'claimRows', 'addClaimRowBtn'
+   'levelSelect', 'printAllLevelsBtn', 'kitSift', 'kitHeadline', 'kitClaims', 'claimEditor', 'claimRows', 'addClaimRowBtn',
+   'projectQuestionsBtn', 'projStage', 'projCaption', 'projCount', 'projText', 'projSort', 'projRevealBtn', 'projRevealLine',
+   'projPrevBtn', 'projNextBtn', 'projExitBtn', 'projKeys', 'sortFindBtn', 'sortNote', 'sortList', 'sortProjectBtn', 'sortToClaimsBtn'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
   /* Differentiation levels. Honors is the baseline — today's output, unchanged.
@@ -551,6 +625,13 @@
         };
       });
     }
+    /* H11: the sentences ticked for the fact-or-opinion sort. Absent until a
+       teacher ticks one, so a guide that never used the sort is stored as it
+       was. Nothing here prints. */
+    if (Array.isArray(data.sortPicks)) {
+      var picks = CedgClaims.cleanPicks(data.sortPicks);
+      if (picks.length) g.sortPicks = picks;
+    }
     return g;
   }
 
@@ -627,6 +708,7 @@
     renderCustomQuestions();
     renderKitControls();
     updateComparisonUI();
+    renderSort();
   }
 
   function switchTo(name) {
@@ -925,22 +1007,29 @@
   function renderQsets(keep) {
     var want = keep || els.qsetSelect.value || BUILTIN_SET;
     els.qsetSelect.textContent = '';
-    [{ id: BUILTIN_SET, label: 'The six built-in questions' }].concat(qsets.map(function (q) {
+    [{ id: BUILTIN_SET, label: 'The six built-in questions' }].concat(CedgSets.STARTERS.map(function (q) {
+      return { id: q.id, label: q.name + ' (starter)' };
+    }), qsets.map(function (q) {
       return { id: q.id, label: q.name + ' (' + q.questions.length + ')' };
     })).forEach(function (o) {
       var opt = document.createElement('option');
       opt.value = o.id; opt.textContent = o.label;
       els.qsetSelect.appendChild(opt);
     });
-    els.qsetSelect.value = qsets.some(function (q) { return q.id === want; }) ? want : BUILTIN_SET;
-    els.qsetDeleteBtn.disabled = els.qsetSelect.value === BUILTIN_SET;
+    els.qsetSelect.value = (CedgSets.findStarter(want) || qsets.some(function (q) { return q.id === want; })) ? want : BUILTIN_SET;
+    syncQsetDelete();
+  }
+  /* The six built-ins and the starters are read-only: no Delete. */
+  function syncQsetDelete() {
+    var v = els.qsetSelect.value;
+    els.qsetDeleteBtn.disabled = v === BUILTIN_SET || CedgSets.isStarter(v);
   }
   function currentQuestionTexts() {
     return PRESET_QUESTIONS.filter(function (q, i) { return state.presetChecked[i] !== false; }).map(CedgSets.plain)
       .concat(state.customQuestions.map(function (q) { return q.text; }));
   }
   function ownQuestionCount() { return state.customQuestions.filter(function (q) { return q.text.trim(); }).length; }
-  els.qsetSelect.addEventListener('change', function () { els.qsetDeleteBtn.disabled = els.qsetSelect.value === BUILTIN_SET; });
+  els.qsetSelect.addEventListener('change', syncQsetDelete);
   els.qsetSaveBtn.addEventListener('click', function () {
     var texts = currentQuestionTexts();
     if (!CedgSets.cleanQuestions(texts).length) { qsetNote('This guide asks no questions yet, so there is nothing to save.'); return; }
@@ -958,7 +1047,7 @@
   });
   function chosenSet() {
     if (els.qsetSelect.value === BUILTIN_SET) return { name: 'The six built-in questions', builtin: true };
-    return CedgSets.find(qsets, els.qsetSelect.value);
+    return CedgSets.findStarter(els.qsetSelect.value) || CedgSets.find(qsets, els.qsetSelect.value);
   }
   els.qsetUseBtn.addEventListener('click', function () {
     var set = chosenSet();
@@ -995,7 +1084,7 @@
   });
   els.qsetDeleteBtn.addEventListener('click', function () {
     var set = chosenSet();
-    if (!set || set.builtin) return;
+    if (!set || set.builtin || CedgSets.isStarter(set.id)) return;
     if (!window.confirm('Delete the set \u201c' + set.name + '\u201d? Guides that already use its questions keep them.')) return;
     if (!writeQsets(CedgSets.remove(qsets, set.id))) { qsetNote('This browser refused to save the change.'); return; }
     renderQsets(BUILTIN_SET);
@@ -1444,6 +1533,242 @@
     window.print();
   });
 
+  /* ---------- H11: the projector stage and the fact-or-opinion sort ----------
+     One stage (#projStage, Stage.mount) shows either the guide's questions or
+     the ticked sentences, one per screen. Nothing on it is saved and nothing
+     on it prints. Every string reaches the page through textContent. */
+  var proj = { mode: 'questions', items: [], i: 0, choice: {}, revealed: {}, opener: null };
+  var sortShown = false;
+
+  function projMove(d) {
+    var n = proj.items.length, j = Math.max(0, Math.min(n - 1, proj.i + d));
+    if (j !== proj.i) { proj.i = j; renderProj(); }
+  }
+  function projChoose(tag) {
+    if (proj.mode !== 'sort') return;
+    proj.choice[proj.i] = proj.choice[proj.i] === tag ? '' : tag;
+    renderProj();
+  }
+  function projReveal() {
+    if (proj.mode !== 'sort') return;
+    proj.revealed[proj.i] = true;
+    renderProj();
+  }
+  var projStage = Stage.mount(els.projStage, {
+    exitButton: els.projExitBtn,
+    fullscreenKey: false,
+    hotkeysWhenActive: true,
+    hotkeys: {
+      ArrowLeft: function () { projMove(-1); },
+      ArrowRight: function () { projMove(1); },
+      ' ': function () { projMove(1); },
+      r: projReveal,
+      /* Real fullscreen's Escape is the browser's; this covers a browser that
+         still hands the key to the page, and the fallback overlay. */
+      Escape: function () { projStage.exit(); },
+      1: function () { projChoose('Fact'); },
+      2: function () { projChoose('Opinion'); },
+      3: function () { projChoose('Spin'); }
+    },
+    onChange: function (active) {
+      if (active) return;
+      els.projStage.hidden = true;
+      if (proj.opener) proj.opener.focus();
+    }
+  });
+
+  function renderProj() {
+    var n = proj.items.length, it = proj.items[proj.i] || { text: '' }, sort = proj.mode === 'sort';
+    els.projCount.textContent = (sort ? 'Sentence ' : 'Question ') + (proj.i + 1) + ' of ' + n;
+    els.projCaption.textContent = sort
+      ? 'Fact, opinion or spin?' + (it.caption ? ' From ' + it.caption : '')
+      : (state.title || '').trim();
+    els.projText.textContent = sort ? '“' + it.text + '”' : it.text;
+    els.projSort.hidden = !sort;
+    var picked = proj.choice[proj.i] || '', shown = sort && !!proj.revealed[proj.i];
+    Array.prototype.forEach.call(els.projSort.querySelectorAll('.sort-choice'), function (b) {
+      var c = b.getAttribute('data-choice');
+      b.setAttribute('aria-pressed', c === picked ? 'true' : 'false');
+      b.classList.toggle('is-answer', shown && c === it.tag);
+    });
+    els.projRevealLine.hidden = !shown;
+    els.projRevealLine.textContent = !shown ? '' : it.tag
+      ? 'Your answer: ' + it.tag + '.' + (picked ? (picked === it.tag ? ' The class agreed.' : ' The class said ' + picked + '.') : '')
+      : 'You did not tag this sentence. Talk it through together.';
+    els.projPrevBtn.disabled = proj.i === 0;
+    els.projNextBtn.disabled = proj.i >= n - 1;
+    els.projKeys.textContent = sort
+      ? '← → or Space to move · 1 2 3 to choose · R to reveal · Esc to exit'
+      : '← → or Space to move · Esc to exit';
+  }
+
+  function openProjector(mode, items, opener) {
+    proj = { mode: mode, items: items, i: 0, choice: {}, revealed: {}, opener: opener };
+    els.projStage.hidden = false;
+    renderProj();
+    projStage.enter().then(function () { els.projNextBtn.focus(); });
+  }
+  els.projPrevBtn.addEventListener('click', function () { projMove(-1); });
+  els.projNextBtn.addEventListener('click', function () { projMove(1); });
+  els.projRevealBtn.addEventListener('click', projReveal);
+  els.projSort.addEventListener('click', function (ev) {
+    var b = ev.target.closest('.sort-choice');
+    if (b) projChoose(b.getAttribute('data-choice'));
+  });
+
+  els.projectQuestionsBtn.addEventListener('click', function () {
+    var items = currentQuestionTexts().map(function (q) { return { text: String(q || '').trim() }; })
+      .filter(function (q) { return q.text; });
+    if (!items.length) { qsetNote('This guide asks no questions yet, so there is nothing to project.'); return; }
+    openProjector('questions', items, els.projectQuestionsBtn);
+  });
+
+  /* The sort's sentences: Article A's, then Article B's once it has text. */
+  function sortCandidates() {
+    var out = CedgClaims.suggest(state.articleText).map(function (c) { c.article = 'A'; return c; });
+    if (hasComparisonContent(state)) {
+      out = out.concat(CedgClaims.suggest(state.articleTextB).map(function (c) { c.article = 'B'; return c; }));
+    }
+    return out;
+  }
+  function pickKey(p) { return p.article + '\u0000' + p.text; }
+  function sortNote(text) { els.sortNote.textContent = text; }
+
+  function hintChip(h) {
+    var span = document.createElement('span');
+    span.className = 'sort-hint' + (h.kind === 'opinion' ? ' opinion' : '');
+    var words = h.words.slice(0, 4).join(', ') + (h.words.length > 4 ? ', …' : '');
+    span.textContent = (h.kind === 'opinion' ? 'opinion words: ' : 'checkable: ') + words;
+    return span;
+  }
+
+  function renderSort(focusId) {
+    var picks = state.sortPicks || [];
+    var show = sortShown || picks.length > 0;
+    els.sortList.hidden = !show;
+    els.sortList.textContent = '';
+    if (!show) { sortNote(''); return; }
+    var comparison = hasComparisonContent(state);
+    var cands = sortCandidates(), seen = {};
+    cands.forEach(function (c) { seen[pickKey(c)] = 1; });
+    picks.forEach(function (p) { if (!seen[pickKey(p)]) cands.push({ text: p.text, article: p.article, hints: [], gone: true }); });
+    var byKey = {};
+    picks.forEach(function (p) { byKey[pickKey(p)] = p; });
+    var full = picks.length >= CedgClaims.MAX_PICKS;
+    cands.forEach(function (c, idx) {
+      var p = byKey[pickKey(c)];
+      var row = document.createElement('div');
+      row.className = 'sort-row';
+      row.setAttribute('data-idx', String(idx));
+      var chk = document.createElement('input');
+      chk.type = 'checkbox'; chk.id = 'sortChk-' + idx; chk.className = 'sort-chk';
+      chk.checked = !!p; chk.disabled = !p && full;
+      var lab = document.createElement('label');
+      lab.htmlFor = chk.id;
+      if (comparison || c.article === 'B') {
+        var art = document.createElement('span');
+        art.className = 'sort-art'; art.textContent = c.article;
+        lab.appendChild(art);
+      }
+      lab.appendChild(document.createTextNode(c.text));
+      var hints = document.createElement('span');
+      hints.className = 'sort-hints';
+      if (c.gone) {
+        var g = document.createElement('span');
+        g.className = 'sort-hint-note'; g.textContent = 'no longer in the article';
+        hints.appendChild(g);
+      } else if (c.hints.length) {
+        c.hints.forEach(function (h) { hints.appendChild(hintChip(h)); });
+        var n = document.createElement('span');
+        n.className = 'sort-hint-note'; n.textContent = 'suggestion, you decide';
+        hints.appendChild(n);
+      }
+      if (hints.childNodes.length) lab.appendChild(hints);
+      var sel = document.createElement('select');
+      sel.className = 'sort-tag'; sel.id = 'sortTag-' + idx;
+      sel.setAttribute('aria-label', 'Your tag for this sentence');
+      ['', 'Fact', 'Opinion', 'Spin'].forEach(function (t) {
+        var o = document.createElement('option');
+        o.value = t; o.textContent = t || '(your tag)';
+        sel.appendChild(o);
+      });
+      sel.value = p ? p.tag : '';
+      sel.disabled = !p;
+      row.appendChild(chk); row.appendChild(lab); row.appendChild(sel);
+      els.sortList.appendChild(row);
+    });
+    if (!cands.length) sortNote('Paste the article first. The sentences come from it.');
+    else sortNote(picks.length + ' of ' + CedgClaims.MAX_PICKS + ' ticked' +
+      (picks.length && picks.some(function (p) { return !p.tag; }) ? '. Set your own tag on each before you project.' : '.'));
+    if (focusId) { var f = document.getElementById(focusId); if (f) f.focus(); }
+    sortCands = cands;
+  }
+  var sortCands = [];
+
+  function setPicks(picks) {
+    var order = {};
+    sortCands.forEach(function (c, i) { order[pickKey(c)] = i; });
+    picks.sort(function (a, b) { return (order[pickKey(a)] || 0) - (order[pickKey(b)] || 0); });
+    picks = CedgClaims.cleanPicks(picks);
+    if (picks.length) state.sortPicks = picks; else delete state.sortPicks;
+    save();
+  }
+  els.sortList.addEventListener('change', function (ev) {
+    var row = ev.target.closest('.sort-row');
+    if (!row) return;
+    var c = sortCands[Number(row.getAttribute('data-idx'))];
+    if (!c) return;
+    var picks = (state.sortPicks || []).slice(), key = pickKey(c);
+    var at = -1;
+    picks.forEach(function (p, i) { if (pickKey(p) === key) at = i; });
+    if (ev.target.classList.contains('sort-chk')) {
+      if (ev.target.checked && at === -1 && picks.length < CedgClaims.MAX_PICKS) picks.push({ text: c.text, tag: '', article: c.article });
+      else if (!ev.target.checked && at !== -1) picks.splice(at, 1);
+    } else if (ev.target.classList.contains('sort-tag') && at !== -1) {
+      picks[at] = { text: picks[at].text, tag: ev.target.value, article: picks[at].article };
+    } else return;
+    setPicks(picks);
+    renderSort(ev.target.id);
+  });
+  els.sortFindBtn.addEventListener('click', function () { sortShown = true; renderSort(); });
+  function rerenderSortIfShown() { if (sortShown || (state.sortPicks && state.sortPicks.length)) renderSort(); }
+  els.articleText.addEventListener('input', rerenderSortIfShown);
+  els.articleTextB.addEventListener('input', rerenderSortIfShown);
+
+  els.sortProjectBtn.addEventListener('click', function () {
+    var picks = state.sortPicks || [];
+    if (!picks.length) { sortShown = true; renderSort(); sortNote('Tick at least one sentence to project.'); return; }
+    var titles = { A: (state.title || '').trim(), B: (state.titleB || '').trim() };
+    openProjector('sort', picks.map(function (p) {
+      var cap = hasComparisonContent(state) ? 'Article ' + p.article + (titles[p.article] ? ': ' + titles[p.article] : '') : titles.A;
+      return { text: p.text, tag: p.tag, caption: cap };
+    }), els.sortProjectBtn);
+  });
+
+  /* The ticked sentences become claim rows (blank rows are filled first), and
+     the organizer is switched on so they print. A sentence already in a row
+     is skipped. */
+  els.sortToClaimsBtn.addEventListener('click', function () {
+    var picks = state.sortPicks || [];
+    if (!picks.length) { sortShown = true; renderSort(); sortNote('Tick at least one sentence first.'); return; }
+    var have = {}, added = 0;
+    state.claimRows.forEach(function (r) { have[r.claim.trim()] = 1; });
+    picks.forEach(function (p) {
+      if (have[p.text]) return;
+      have[p.text] = 1;
+      var blank = state.claimRows.find(function (r) { return !r.claim.trim() && !r.evidence.trim(); });
+      if (blank) { blank.claim = p.text; blank.tag = p.tag; blank.article = p.article; }
+      else state.claimRows.push({ id: uid(), article: p.article, claim: p.text, evidence: '', tag: p.tag });
+      added++;
+    });
+    var wasOn = state.kitClaims;
+    state.kitClaims = true;
+    save(); renderKitControls();
+    sortNote(added
+      ? 'Added ' + added + ' sentence' + (added === 1 ? '' : 's') + ' to the claim rows' + (wasOn ? '.' : ', and turned the claim organizer on so they print.')
+      : 'Every ticked sentence is already in the claim rows.');
+  });
+
   /* ---------- load example (two fictional articles, same event, different framing) ---------- */
   var EXAMPLE = {
     titleA: 'City Council Approves New Skate Park, Teens Cheer',
@@ -1476,7 +1801,7 @@
   function guideHasContent(s) {
     return !!(s.title.trim() || s.source.trim() || s.articleText.trim() || s.summary.trim() ||
       s.vocab.length || s.customQuestions.length || s.titleB.trim() || s.sourceB.trim() || s.articleTextB.trim() || s.summaryB.trim() ||
-      s.claimRows.length);
+      s.claimRows.length || !!(s.sortPicks && s.sortPicks.length));
   }
 
   els.loadExampleBtn.addEventListener('click', function () {
@@ -1501,6 +1826,8 @@
     state.claimRows = EXAMPLE_CLAIMS.map(function (c) {
       return { id: uid(), article: c.article, claim: c.claim, evidence: '', tag: '' };
     });
+    delete state.sortPicks;
+    sortShown = false;
     renderAll(); // fields onto the DOM first so analyzeArticle() reads real values
     analyzeArticle();
   });

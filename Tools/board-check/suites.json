@@ -397,6 +397,7 @@
     "Tools/current-events-discussion-guide-generator/test/readability.test.mjs",
     "Tools/current-events-discussion-guide-generator/test/smoke-citation.mjs",
     "Tools/current-events-discussion-guide-generator/test/qsets.test.mjs",
+    "Tools/current-events-discussion-guide-generator/test/claims.test.mjs",
     "Tools/current-events-discussion-guide-generator/test/smoke-question-sets.mjs",
     "Tools/dbq-source-packet-builder/test/smoke-source-library.mjs",
     "Tools/dbq-source-packet-builder/test/smoke-images.mjs",
@@ -676,7 +677,8 @@
     "Tools/cer-paragraph-builder/test/cer-paragraph.test.mjs",
     "Tools/cer-paragraph-builder/test/smoke-cer.mjs",
     "Tools/poetry-toolkit/test/pt-syllables.test.mjs",
-    "Tools/poetry-toolkit/test/smoke-poetry.mjs"
+    "Tools/poetry-toolkit/test/smoke-poetry.mjs",
+    "Tools/propaganda-analysis-worksheet-generator/test/smoke-ads.mjs"
   ],
   "expectedFailures": []
 }

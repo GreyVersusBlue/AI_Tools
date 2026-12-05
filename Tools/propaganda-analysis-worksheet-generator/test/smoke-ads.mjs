@@ -1,0 +1,248 @@
+// smoke-ads.mjs — 083's built-in content and the three things H12 added
+// (AI-170): the example worksheet, the technique reference poster and the
+// "Spot the technique" projector view.
+//
+//   node Tools/propaganda-analysis-worksheet-generator/test/smoke-ads.mjs
+//   (npm run test:propaganda)
+//
+// Pages this suite opens:
+//   Tools/083-propaganda-analysis-worksheet-generator.html
+//
+// What it holds:
+//   - pa-ads.js: 18 ads, every technique key exists in TECHNIQUES, exactly two
+//     per technique, unique ids, a `why` on each; three Honors GT pairs with
+//     two different known techniques; a poster line for each technique
+//   - Load example saves "I Want YOU (example)" as a named worksheet with the
+//     spec's source fields and level, and opening it twice does not overwrite
+//     it; the answer key carries the sample responses (Transfer, the
+//     discussion point, no Fear Appeal claim); the student worksheet does not
+//   - the poster: nine entries with their definitions and example lines,
+//     a one-page preview whose count is Chromium's PDF page count, light and
+//     dark; the poster prints through window.print()
+//   - Ctrl+P with nothing pressed prints the worksheet (beforeprint)
+//   - the stage: one ad at a time, Reveal shows the right technique and its
+//     why and marks the right chip, Next and Previous step and hide the
+//     answer, the pairs set asks for two, Present puts it on stage and the
+//     keys work there
+//   - nothing the stage does writes localStorage
+//   - axe finds nothing serious, with the answer showing and the preview open
+//
+// print() is stubbed. Nothing was printed on paper. Exits 1 on any failure.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { SITE, serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
+
+const PORT = 8955;
+const BASE = `http://127.0.0.1:${PORT}`;
+const FILE = '083-propaganda-analysis-worksheet-generator.html';
+
+let passed = 0, failed = 0;
+const ok = (cond, label) => { if (cond) { passed++; return true; } failed++; console.log('  FAIL ' + label); return false; };
+const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
+const pdfPageCount = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+
+// ---- the content pack, read in Node --------------------------------------------
+const ctx = {}; ctx.window = ctx;
+vm.runInNewContext(fs.readFileSync(path.join(SITE, 'Tools/propaganda-analysis-worksheet-generator/pa-ads.js'), 'utf8'), ctx);
+const PA = ctx.PropagandaAds;
+const KEYS = PA.TECHNIQUES.map(t => t.key);
+eq(KEYS, ['bandwagon', 'testimonial', 'nameCalling', 'glittering', 'plainFolks', 'cardStacking', 'transfer', 'fear', 'repetition'], 'the nine techniques, in the page\'s order');
+eq(PA.ADS.length, 18, 'eighteen ads');
+ok(PA.ADS.every(a => KEYS.includes(a.technique)), 'every ad\'s technique is a key in TECHNIQUES');
+eq(KEYS.map(k => PA.ADS.filter(a => a.technique === k).length), KEYS.map(() => 2), 'exactly two ads per technique');
+eq(new Set(PA.ADS.concat(PA.PAIRS).map(a => a.id)).size, 21, 'every ad and pair has its own id');
+ok(PA.ADS.concat(PA.PAIRS).every(a => a.text && a.why && a.why.length > 20), 'every ad has its words and a why');
+eq(PA.PAIRS.length, 3, 'three Honors GT pairs');
+ok(PA.PAIRS.every(p => p.techniques.length === 2 && p.techniques[0] !== p.techniques[1] && p.techniques.every(k => KEYS.includes(k))), 'each pair names two different known techniques');
+ok(KEYS.every(k => typeof PA.POSTER_LINES[k] === 'string' && PA.POSTER_LINES[k].length > 10), 'a poster line for every technique');
+ok(!PA.ADS.some(a => Object.values(PA.POSTER_LINES).some(l => l.includes(a.text))), 'no poster line gives a stage ad away');
+eq(PA.EXAMPLE_DOC, { name: 'I Want YOU (example)', level: 'honors', source: { title: 'I Want YOU for U.S. Army', creator: 'James Montgomery Flagg', date: '1917', origin: 'Library of Congress, Prints and Photographs Division (public domain)', imageDataUrl: '' } }, 'the example is the spec\'s');
+ok(/Transfer/.test(PA.SAMPLE.techniques) && /discussion point/i.test(PA.SAMPLE.techniques) && !/fear/i.test(PA.SAMPLE.techniques), 'the sample says Transfer and a discussion point, and claims no Fear Appeal');
+
+// ---- the page --------------------------------------------------------------------
+const server = await serve(PORT);
+const browser = await launch();
+
+async function open(theme = 'light', view = { width: 1280, height: 900 }) {
+  const page = await prepPage(browser, BASE, view);
+  await page.addInitScript(dark => {
+    window.__printCalls = 0; window.print = () => { window.__printCalls++; };
+    if (dark && !sessionStorage.getItem('seeded')) { localStorage.setItem('gvb-a11y-prefs', JSON.stringify({ theme: 'dark' })); sessionStorage.setItem('seeded', '1'); }
+  }, theme === 'dark');
+  await page.goto(`${BASE}/Tools/${FILE}`, { waitUntil: 'load' });
+  await settle(page, 300);
+  return page;
+}
+const text = (page, sel) => page.evaluate(s => document.querySelector(s).textContent.replace(/\s+/g, ' ').trim(), sel);
+
+try {
+  // ---- Load example -------------------------------------------------------------
+  {
+    const page = await open();
+    await page.click('#exampleBtn');
+    await settle(page, 100);
+    const stored = await page.evaluate(() => ({
+      list: JSON.parse(localStorage.getItem('propa:list')),
+      doc: JSON.parse(localStorage.getItem('propa:data:I Want YOU (example)')),
+      current: localStorage.getItem('propa:current'),
+      fields: ['projName', 'srcTitle', 'srcCreator', 'srcDate', 'srcOrigin', 'levelSelect'].map(id => document.getElementById(id).value),
+      option: document.getElementById('projSwitch').value,
+    }));
+    ok(stored.list.includes('I Want YOU (example)'), 'Load example: saved as a named worksheet');
+    eq(stored.doc, PA.EXAMPLE_DOC, 'Load example: the stored worksheet is the example');
+    eq(stored.current, 'I Want YOU (example)', 'Load example: and it is the current one');
+    eq(stored.fields, ['I Want YOU (example)', 'I Want YOU for U.S. Army', 'James Montgomery Flagg', '1917', 'Library of Congress, Prints and Photographs Division (public domain)', 'honors'], 'Load example: the form shows it');
+    eq(stored.option, 'I Want YOU (example)', 'Load example: the switcher shows it');
+    ok(/Library of Congress/.test(await text(page, '#exampleHint')), 'Load example: the hint says where to get the image');
+    // a teacher's edit is kept when Load example is pressed again
+    await page.fill('#srcDate', '1917 (my note)');
+    await page.dispatchEvent('#srcDate', 'change');
+    await page.click('#exampleBtn');
+    await settle(page, 100);
+    eq(await page.inputValue('#srcDate'), '1917 (my note)', 'Load example again opens the saved one, not a fresh copy');
+    await page.fill('#srcDate', '1917');
+    await page.dispatchEvent('#srcDate', 'change');
+
+    // the key carries the samples; the worksheet does not
+    await page.click('#printKeyBtn');
+    await settle(page, 100);
+    const key = await text(page, '#printArea');
+    eq((key.match(/Sample response:/g) || []).length, 6, 'the answer key has a sample response for each step');
+    ok(/Transfer: Uncle Sam stands for the nation/.test(key), 'the key\'s sample names Transfer');
+    ok(/Good discussion point/.test(key), 'the key calls the direct address a good discussion point');
+    ok(!/Fear Appeal:/.test(key.split('Sample response:').slice(1).join(' ')), 'no sample claims Fear Appeal');
+    await page.click('#printWorksheetBtn');
+    await settle(page, 100);
+    ok(!/Sample response/.test(await text(page, '#printArea')), 'the student worksheet has no samples');
+    eq(await page.evaluate(() => window.__printCalls), 2, 'Print key and Print worksheet each print once');
+
+    // another worksheet's key has no samples
+    await page.evaluate(() => { window.prompt = () => 'Another one'; });
+    await page.click('#newListBtn');
+    await page.click('#printKeyBtn');
+    await settle(page, 100);
+    ok(!/Sample response/.test(await text(page, '#printArea')), 'a worksheet that is not the example gets no samples on its key');
+    await page.context().close();
+  }
+
+  // ---- Ctrl+P with nothing pressed ----------------------------------------------
+  {
+    const page = await open();
+    await page.emulateMedia({ media: 'print' });
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    ok(/Propaganda & Persuasion Analysis/.test(await text(page, '#printArea')), 'Ctrl+P with no button pressed prints the worksheet');
+    await page.context().close();
+  }
+
+  // ---- the poster ---------------------------------------------------------------
+  for (const theme of ['light', 'dark']) {
+    const page = await open(theme);
+    await page.click('#previewPosterBtn');
+    await page.waitForSelector('dialog.pk-preview[data-pk-pages]', { timeout: 30000 });
+    await settle(page, 100);
+    const pages = Number(await page.getAttribute('dialog.pk-preview', 'data-pk-pages'));
+    eq(pages, 1, `poster ${theme}: the preview is one page`);
+    const entries = await page.evaluate(() => [...document.querySelectorAll('#printArea .poster-entry')].map(e => [e.querySelector('h2').textContent, e.querySelector('.pdef').textContent, e.querySelector('.pex').textContent]));
+    eq(entries.map(e => e[0]), PA.TECHNIQUES.map(t => t.label), `poster ${theme}: nine entries, one per technique`);
+    ok(entries.every((e, i) => e[1] === PA.TECHNIQUES[i].def && e[2] === 'Example: ' + PA.POSTER_LINES[PA.TECHNIQUES[i].key]), `poster ${theme}: each with its definition and example line`);
+    eq(await page.evaluate(() => window.__printCalls), 0, `poster ${theme}: the preview did not print`);
+    if (theme === 'light') {
+      const had = [];
+      eq((await a11yScan(page, { impact: 'serious' })).map(v => v.id).filter(id => !had.includes(id)), [], 'axe: nothing serious with the poster preview open');
+    }
+    await page.click('.pk-preview-print');
+    await page.waitForFunction(() => window.__printCalls > 0, null, { timeout: 15000 }).catch(() => {});
+    eq(await page.evaluate(() => window.__printCalls), 1, `poster ${theme}: the preview's Print prints once`);
+    const pdf = pdfPageCount(await page.pdf({ preferCSSPageSize: true, printBackground: false }));
+    eq(pdf, 1, `poster ${theme}: Chromium's PDF of it is one page`);
+    await page.context().close();
+  }
+
+  // ---- Spot the technique ---------------------------------------------------------
+  {
+    const page = await open();
+    const before = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)));
+    const state = () => page.evaluate(() => ({
+      count: document.getElementById('spotCount').textContent,
+      ad: document.getElementById('spotAd').textContent,
+      q: document.getElementById('spotQ').textContent,
+      shown: !document.getElementById('spotAnswer').hidden,
+      label: document.getElementById('spotLabel').textContent,
+      why: document.getElementById('spotWhy').textContent,
+      right: [...document.querySelectorAll('#spotChips li.right')].map(l => l.textContent),
+      chips: document.querySelectorAll('#spotChips li').length,
+    }));
+    let s = await state();
+    eq([s.count, s.ad, s.q, s.shown, s.right, s.chips], ['Ad 1 of 18', PA.ADS[0].text, 'Which technique?', false, [], 9], 'stage: the first ad, the question, nine choices, no answer');
+    await page.click('#spotRevealBtn');
+    s = await state();
+    eq([s.shown, s.label, s.right, s.why], [true, 'Bandwagon', ['Bandwagon'], 'Why: ' + PA.ADS[0].why], 'stage: Reveal shows the technique, marks it and says why');
+    ok(await page.evaluate(() => getComputedStyle(document.getElementById('spotAnswer')).display !== 'none'), 'stage: and the answer is visible');
+    await page.click('#spotNextBtn');
+    s = await state();
+    eq([s.count, s.ad, s.shown, s.right], ['Ad 2 of 18', PA.ADS[1].text, false, []], 'stage: Next shows the next ad with the answer hidden');
+    // step through all of them, checking each reveal against the data
+    let allRight = true;
+    for (let i = 1; i < 18; i++) {
+      await page.click('#spotRevealBtn');
+      const r = await state();
+      const want = PA.TECHNIQUES.find(t => t.key === PA.ADS[i].technique).label;
+      if (r.ad !== PA.ADS[i].text || r.label !== want || r.right.join() !== want) allRight = false;
+      if (i < 17) await page.click('#spotNextBtn');
+    }
+    ok(allRight, 'stage: every one of the 18 ads reveals its own technique');
+    ok(await page.evaluate(() => document.getElementById('spotNextBtn').disabled), 'stage: Next is off on the last ad');
+    await page.click('#spotPrevBtn');
+    s = await state();
+    eq([s.count, s.shown], ['Ad 17 of 18', false], 'stage: Previous steps back and hides the answer');
+
+    await page.selectOption('#spotSet', 'pairs');
+    s = await state();
+    eq([s.count, s.ad, s.q], ['Ad 1 of 3', PA.PAIRS[0].text, 'Which two techniques?'], 'stage: the Honors GT set asks for two');
+    await page.click('#spotRevealBtn');
+    s = await state();
+    eq([s.label, s.right], ['Bandwagon + Testimonial', ['Bandwagon', 'Testimonial']], 'stage: and reveals both');
+
+    await page.selectOption('#spotSet', 'ads');
+    await page.click('#spotShuffleBtn');
+    s = await state();
+    ok(s.count === 'Ad 1 of 18' && PA.ADS.some(a => a.text === s.ad) && !s.shown, 'stage: Shuffle starts again from the first place');
+
+    // on stage
+    await page.click('#spotPresentBtn');
+    await settle(page, 200);
+    ok(await page.evaluate(() => document.getElementById('spotStage').classList.contains('is-fullscreen')), 'stage: Present puts it on stage');
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    await page.keyboard.press('r');
+    ok((await state()).shown, 'stage: R reveals on stage');
+    await page.keyboard.press('ArrowRight');
+    s = await state();
+    eq([s.count, s.shown], ['Ad 2 of 18', false], 'stage: the right arrow moves on');
+    await page.keyboard.press('ArrowLeft');
+    eq((await state()).count, 'Ad 1 of 18', 'stage: the left arrow moves back');
+    await page.click('#spotRevealBtn');
+    eq((await a11yScan(page, { impact: 'serious' })).map(v => v.id), [], 'axe: nothing serious on stage with the answer showing');
+    await page.evaluate(() => window.__spotStage.exit());
+    await settle(page, 200);
+    ok(!await page.evaluate(() => document.getElementById('spotStage').classList.contains('is-fullscreen')), 'stage: and leaves it');
+    eq(await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage))), before, 'stage: nothing it did was stored');
+    await page.context().close();
+  }
+
+  // ---- the whole page, dark, with the answer showing ------------------------------
+  {
+    const page = await open('dark');
+    await page.click('#exampleBtn');
+    await page.click('#spotRevealBtn');
+    eq((await a11yScan(page, { impact: 'serious' })).map(v => v.id), [], 'axe (dark): nothing serious with the example loaded and an answer showing');
+    await page.context().close();
+  }
+} finally {
+  await browser.close();
+  server.close();
+}
+
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);
