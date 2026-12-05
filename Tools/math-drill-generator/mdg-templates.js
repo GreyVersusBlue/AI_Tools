@@ -72,6 +72,42 @@
     {
       key: 'equations', label: 'One-Step Equations', operation: 'equation',
       operand1: { min: 1, max: 12 }, operand2: { min: 1, max: 12 }
+    },
+    /* Added 2026-12-04 (improvement list M03). No options of their own. The
+       ranges, where a type reads them: two-step equations, the size of x
+       (operand 1) and of the number multiplying or dividing it (operand 2);
+       distributive property, the outer factor and the constant inside;
+       evaluating expressions, the value of x and the coefficient; integer
+       division, the sizes of the quotient and of the divisor; unit rate, the
+       rate and the quantity; square roots, the root. Scientific notation
+       draws its own numbers and the page hides the range boxes for it. */
+    {
+      key: 'twostep', label: 'Two-Step Equations', operation: 'twostep',
+      operand1: { min: 1, max: 12 }, operand2: { min: 2, max: 9 }
+    },
+    {
+      key: 'distribute', label: 'Distributive Property', operation: 'distribute',
+      operand1: { min: 2, max: 9 }, operand2: { min: 1, max: 12 }
+    },
+    {
+      key: 'evaluate', label: 'Evaluating Expressions', operation: 'evaluate',
+      operand1: { min: 1, max: 9 }, operand2: { min: 2, max: 9 }
+    },
+    {
+      key: 'intdiv', label: 'Integer Division', operation: 'intdiv',
+      operand1: { min: 2, max: 12 }, operand2: { min: 2, max: 12 }
+    },
+    {
+      key: 'scinot', label: 'Scientific Notation', operation: 'scinot',
+      operand1: { min: 1, max: 12 }, operand2: { min: 1, max: 12 }
+    },
+    {
+      key: 'unitrate', label: 'Unit Rate & Proportions', operation: 'unitrate',
+      operand1: { min: 2, max: 12 }, operand2: { min: 2, max: 12 }
+    },
+    {
+      key: 'sqrt', label: 'Square Roots', operation: 'sqrt',
+      operand1: { min: 1, max: 15 }, operand2: { min: 1, max: 12 }
     }
   ];
 
