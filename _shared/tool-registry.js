@@ -1929,6 +1929,23 @@
       ],
     },
     {
+      slug: 'poetry-toolkit',
+      title: 'Poetry Toolkit',
+      file: 'Tools/112-poetry-toolkit.html',
+      category: 'ela',
+      share: { param: 'poem' },
+      /* Named poems, like 105's organizers: the form, the title, the lines,
+         the teacher's syllable counts for words in that poem, and a TPCASTT
+         analysis. A poem is the teacher's model; nothing about a student. */
+      keys: [
+        { k: 'pt:current' },
+        { k: 'pt:list' },
+      ],
+      prefixes: [
+        { p: 'pt:data:' },
+      ],
+    },
+    {
       slug: 'moon-phases',
       title: 'Moon Phases & Eclipses',
       file: 'Tools/102-moon-phases.html',

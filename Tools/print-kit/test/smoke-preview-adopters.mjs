@@ -65,6 +65,7 @@
 //   Tools/107-daily-agenda.html
 //   Tools/108-weekly-newsletter.html
 //   Tools/109-puzzle-maker-from-a-list.html
+//   Tools/112-poetry-toolkit.html
 //   Tools/110-slope-line-explorer.html
 //
 // Exits 1 on any failure.
@@ -257,6 +258,11 @@ const inventoryOf = n => Object.fromEntries(Array.from({ length: n }, (_, i) => 
 }]));
 
 const LETTER = ['816px', '1056px'];
+/* 112: a sonnet of invented filler lines and a long answer on every TPCASTT step, so the filled sheet runs on. */
+const PT_LONG = 'This answer runs on for a while on purpose, so the box it sits in has to grow taller than the room the blank sheet gives it, and the sheet has to carry on over the page. '.repeat(3);
+const PT_SONNET = { form: 'sonnet', title: 'A Long Invented Sonnet', overrides: {},
+  lines: Array.from({ length: 14 }, (_, i) => 'This is an invented line number ' + (i + 1) + ' of ten beats'),
+  analysis: Object.fromEntries(['title', 'paraphrase', 'connotation', 'attitude', 'shift', 'titleAgain', 'theme'].map(k => [k, PT_LONG])) };
 
 // 093: the built-in example, read from its own file, and a matrix of six made-up sources with long names
 const SCM = (() => { const c = {}; c.window = c; vm.createContext(c); vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/source-corroboration-matrix/scm-example.js'), 'utf8'), c); return c.ScmExample; })();
@@ -900,6 +906,22 @@ const TOOLS = [
     off: { name: 'two words', rec: { mode: 'wordsearch', text: 'apple\npear' }, buttons: ['previewPuzzleBtn', 'previewKeyBtn'] },
   },
   {
+    // 112 (AI-159, E20): portrait Letter; the form's blank template, the blank TPCASTT sheet and the filled one
+    // (the poem and the answers), each with its Preview. A sonnet's template is fourteen lines on one page
+    n: '112', file: '112-poetry-toolkit.html', piece: '.pt-sheet tr, .pt-sheet .pt-poem', paper: LETTER, several: true,
+    buttons: [
+      { preview: 'previewTemplateBtn', print: 'printTemplateBtn', what: ' template', label: 'Preview template' },
+      { preview: 'previewBlankBtn', print: 'printBlankBtn', what: ' blank sheet', label: 'Preview blank sheet' },
+      { preview: 'previewFilledBtn', print: 'printFilledBtn', what: ' filled sheet', label: 'Preview filled sheet' },
+    ],
+    store: s => s.doc ? [['pt:list', JSON.stringify(['Poem'])], ['pt:current', 'Poem'], ['pt:data:Poem', JSON.stringify(s.doc)]] : [],
+    states: [
+      { name: 'a first visit (an empty haiku)', doc: null, pages: [1, 1, 1] },
+      { name: 'a five-line limerick, short answers', doc: { form: 'limerick', title: 'A Made-Up Limerick', lines: ['A line', 'a line', 'a line', 'a line', 'a line'], overrides: {}, analysis: { theme: 'Short.' } }, pages: [1, 1, 1] },
+      { name: 'a sonnet with long answers', doc: PT_SONNET, pages: [1, 1, 2] },
+    ],
+  },
+  {
     // 110 (AI-155): landscape Letter, one page: the plane, the slope, the equation and the table as they show.
     // The points are never stored, so every state prints the opening line; Hide is pressed on the page.
     n: '110', file: '110-slope-line-explorer.html', piece: '.sl-sheet tbody tr', paper: [LETTER[1], LETTER[0]],
@@ -982,7 +1004,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109 and 110 (PrintKit.preview)');
+console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110 and 112 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();
