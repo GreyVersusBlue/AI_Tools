@@ -1,0 +1,259 @@
+// smoke-coord-battleship.mjs — 116 Coordinates Battleship in a real browser (H16, AI-173).
+//
+//   node Tools/coordinates-battleship/test/smoke-coord-battleship.mjs   (npm run test:coord-battleship-smoke)
+//
+// What it holds, in the spec's words: a shot at 30° N, 90° W is plotted on the crossing the
+// grid draws there; Hit and Miss set the last shot's marker (a filled dot or a ring, each with a
+// text label); the per-team tally; Undo; the game survives a reload (cb_game_v1); the country at
+// a hit when that is switched on; the map and step choices (at most 13 by 13); the call sheet of
+// 20, seeded; the fleet check; full screen; the print preview is one page per team board and one
+// for the call sheet, on every map, and Chromium's PDF agrees; it works offline once opened
+// (service worker allowed, then the network cut); axe clean in both themes; nothing offsite.
+// Exits 1 on any failure.
+import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
+
+const PORT = 8959;
+const BASE = `http://127.0.0.1:${PORT}`;
+const URL_PAGE = BASE + '/Tools/116-coordinates-battleship.html';
+
+let passed = 0, failed = 0;
+const ok = (cond, label) => {
+  if (cond) { passed++; return true; }
+  failed++; console.log('  FAIL ' + label); return false;
+};
+const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
+const pdfPages = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+
+const server = await serve(PORT);
+const browser = await launch();
+try {
+  const page = await prepPage(browser, BASE, { width: 1920, height: 1080 });
+  page.on('dialog', d => d.accept());
+  await page.goto(URL_PAGE);
+  await page.waitForSelector('#board .cb-land');
+  await settle(page, 200);
+
+  const stored = () => page.evaluate(() => { const r = localStorage.getItem('cb_game_v1'); return r ? JSON.parse(r).data : null; });
+  const msg = () => page.textContent('#msg');
+  const fire = async text => { await page.fill('#coord', text); await page.click('#fireBtn'); await settle(page, 50); };
+  const shots = () => page.evaluate(() => [...document.querySelectorAll('#shots [data-shot]')].map(g => ({
+    i: +g.dataset.shot, result: g.dataset.result,
+    mark: g.querySelector('circle:not(.cb-last)').getAttribute('class'),
+    x: +g.querySelector('circle:not(.cb-last)').getAttribute('cx'), y: +g.querySelector('circle:not(.cb-last)').getAttribute('cy'),
+    tag: g.querySelector('text').textContent,
+  })));
+  const tallyText = () => page.evaluate(() => [...document.querySelectorAll('#tally .cb-team')].map(d => d.textContent));
+
+  /* ── the board ── */
+  eq(await page.evaluate(() => [document.getElementById('mapSel').value, document.getElementById('stepSel').value]), ['north-america', '10'], 'opens on North America, grid every 10°');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#stepSel option')].map(o => o.value)), ['10', '15'], 'North America offers 10° and 15°');
+  eq(await page.evaluate(() => [document.querySelectorAll('#board .cb-grid').length, document.querySelectorAll('#board .cb-node').length]), [20, 91], '7 parallels and 13 meridians, 91 crossings');
+  const axis = await page.evaluate(() => [...document.querySelectorAll('#board .cb-axis')].map(t => t.textContent));
+  ok(axis.includes('30° N') && axis.includes('90° W') && axis.includes('170° W') && axis.includes('10° N'), 'axis labels name the lines');
+  eq(axis.filter(t => t === '90° W').length, 2, 'longitude labelled above and below');
+  ok(await page.evaluate(() => document.querySelector('#board .cb-land').getAttribute('d').length > 5000), 'the land is drawn from the shipped data');
+  eq(await page.evaluate(() => document.getElementById('mapLoading').hidden), true, 'the loading line is gone');
+  eq(await stored(), null, 'nothing stored on open');
+  ok(await page.evaluate(() => document.getElementById('board').getBoundingClientRect().width) > 1100, 'the board is projector-wide at 1920');
+
+  /* ── 30 N 90 W lands on the crossing the grid draws ── */
+  await fire('30° N, 90° W');
+  const lines = await page.evaluate(() => {
+    const ls = [...document.querySelectorAll('#board .cb-grid')];
+    const ax = [...document.querySelectorAll('#board .cb-axis')];
+    const at = label => ax.find(t => t.textContent === label);
+    return { x: +at('90° W').getAttribute('x'), y: +at('30° N').getAttribute('y') - 5,
+      vx: ls.filter(l => l.getAttribute('x1') === l.getAttribute('x2')).map(l => +l.getAttribute('x1')),
+      hy: ls.filter(l => l.getAttribute('y1') === l.getAttribute('y2')).map(l => +l.getAttribute('y1')) };
+  });
+  let s = await shots();
+  eq(s.length, 1, 'one shot plotted');
+  eq([s[0].x, s[0].y], [lines.x, lines.y], 'at the 90° W label\'s line and the 30° N label\'s line');
+  ok(lines.vx.includes(s[0].x) && lines.hy.includes(s[0].y), 'on a drawn crossing');
+  eq([s[0].result, s[0].mark, s[0].tag], ['wait', 'cb-wait', '1 ?'], 'not marked yet: a dashed ring, "1 ?"');
+  ok(/Team 1 fired at Team 2: 30° N, 90° W\. Is it a hit or a miss\?/.test(await msg()), 'the shot is announced');
+  eq(await page.evaluate(() => document.getElementById('bySel').value), '1', 'Team 2 fires next');
+
+  await page.click('#missBtn');
+  s = await shots();
+  eq([s[0].result, s[0].mark, s[0].tag], ['miss', 'cb-miss', '1 miss'], 'Miss: an open ring labelled "1 miss"');
+  await page.click('#hitBtn');
+  s = await shots();
+  eq([s[0].result, s[0].mark, s[0].tag], ['hit', 'cb-hit', '1 hit'], 'Hit changes it: a filled dot labelled "1 hit"');
+  eq(await page.evaluate(() => getComputedStyle(document.querySelector('#shots .cb-hit')).fill === 'none'), false, 'a hit is filled');
+  eq(await page.evaluate(() => getComputedStyle(document.querySelector('#board .cb-node')).fill !== 'none'), true, 'crossings are dots');
+
+  /* ── the forms, the refusals, snapping ── */
+  await fire('40 north 100 west');
+  await page.click('#missBtn');
+  await fire('-30, -90');
+  ok(/30° S, 90° W is not on this map\. Its grid runs 70° N to 10° N and 170° W to 50° W\./.test(await msg()), 'off the map: refused, the grid named');
+  eq(await page.evaluate(() => document.getElementById('msg').classList.contains('err')), true, 'shown as an error');
+  await fire('banana');
+  ok(/I could not read "banana"/.test(await msg()), 'junk: refused');
+  eq(await page.inputValue('#coord'), 'banana', 'a refused coordinate stays in the box to fix');
+  await fire('-30N 90W');
+  ok(/minus sign or a direction letter/.test(await msg()), 'a minus and a letter: refused');
+  await fire('52N 68W');
+  ok(/52° N, 68° W is between grid lines: plotted at the nearest crossing, 50° N, 70° W\./.test(await msg()), 'between lines: moved to the nearest crossing, and said');
+  eq((await shots()).length, 3, 'three shots plotted, none for the refusals');
+  eq(await tallyText(), ['1. Team 12 shots, 1 hit', '2. Team 2 (firing)1 shot, 0 hits'], 'tally by team, the firing team marked');
+
+  /* ── Undo ── */
+  await page.click('#undoBtn');
+  eq((await shots()).length, 2, 'Undo takes back the last shot');
+  eq(await page.evaluate(() => document.getElementById('bySel').value), '0', 'and the turn');
+  await page.click('#undoBtn');
+  s = await shots();
+  eq(s[1].result, 'wait', 'Undo again takes back the Miss');
+
+  /* ── names, the target, the stored record, reload ── */
+  await page.fill('#teamNames input[data-team="0"]', 'Red Fleet');
+  eq(await page.evaluate(() => document.querySelector('#tally .cb-team').textContent.startsWith('1. Red Fleet')), true, 'a typed team name reaches the tally');
+  const rec = await stored();
+  eq(Object.keys(rec).sort(), ['map', 'nameAtHit', 'seed', 'shots', 'step', 'teams', 'turn'], 'the stored record\'s fields');
+  eq(rec.shots[0], { lat: 30, lon: -90, by: 0, at: 1, result: 'hit' }, 'a stored shot');
+  eq(await page.evaluate(() => Object.keys(localStorage).filter(k => !/^gvb-a11y/.test(k))), ['cb_game_v1'], 'one key');
+  await page.reload();
+  await page.waitForSelector('#shots [data-shot]');
+  eq((await shots()).map(x => x.result), ['hit', 'wait'], 'a reload keeps the game');
+  eq(await page.inputValue('#teamNames input[data-team="0"]'), 'Red Fleet', 'and the names');
+
+  /* ── the country at a hit ── */
+  await page.check('#nameAtHit');
+  await page.click('#hitBtn');
+  ok(/Team 2 at 40° N, 100° W: Hit, in United States of America\./.test(await msg()), 'the country at a hit, named for the team that fired: ' + await msg());
+  await fire('20N 160W');
+  await page.click('#hitBtn');
+  ok(/Hit, in open sea/.test(await msg()), 'a hit at sea says so');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#logBody tr')].map(r => r.lastChild.textContent)), ['Hit (open sea)', 'Hit (United States of America)', 'Hit'], 'the shot log, newest first');
+
+  /* ── the call sheet ── */
+  const calls = () => page.evaluate(() => [...document.querySelectorAll('#calls li')].map(l => l.textContent));
+  const c1 = await calls();
+  eq(c1.length, 20, 'a call sheet of 20');
+  ok(c1.every(c => /^\d+° [NS], \d+° W$/.test(c)), 'every call is a North America crossing');
+  await page.click('#newSheet');
+  const seed = await page.inputValue('#seed');
+  const c2 = await calls();
+  ok(JSON.stringify(c1) !== JSON.stringify(c2), 'New call sheet gives another list');
+  await page.reload();
+  await page.waitForSelector('#calls li');
+  eq([await page.inputValue('#seed'), await calls()], [seed, c2], 'the sheet number and its list come back after a reload');
+  await page.fill('#seed', '1');
+  await page.press('#seed', 'Enter');
+  await page.dispatchEvent('#seed', 'change');
+  eq(await calls(), c1, 'typing sheet number 1 brings the first list back');
+
+  /* ── the fleet check ── */
+  await page.click('details:has(#fleetText) summary');
+  await page.fill('#fleetText', '70N 170W to 70N 130W\n50N 120W to 20N 120W\n40N 90W to 40N 70W\n20N 60W to 20N 80W\n10N 100W to 10N 90W');
+  await page.click('#fleetBtn');
+  ok(/follows the rules/.test(await page.textContent('#fleetOut')), 'a legal fleet');
+  await page.fill('#fleetText', '70N 170W to 70N 130W\n50N 120W to 20N 120W\n40N 90W to 40N 70W\n20N 60W to 20N 80W\n70N 150W to 60N 150W');
+  await page.click('#fleetBtn');
+  ok(/overlaps ship 1 at 70° N, 150° W/.test(await page.textContent('#fleetOut')), 'an overlap is named');
+  eq(await page.evaluate(() => Object.keys(localStorage).filter(k => !/^gvb-a11y/.test(k))), ['cb_game_v1'], 'the fleet is not stored');
+
+  /* ── full screen ── */
+  await page.click('#fsBtn');
+  await settle(page, 300);
+  eq(await page.evaluate(() => document.getElementById('playStage').classList.contains('is-fullscreen')), true, 'Full screen puts the play view on stage');
+  await page.click('#fsBtn');
+  await settle(page, 300);
+  eq(await page.evaluate(() => document.getElementById('playStage').classList.contains('is-fullscreen')), false, 'and back');
+
+  /* ── the print preview: one page a board, on every map ── */
+  const previewPages = async btn => {
+    await page.click('#' + btn);
+    await page.waitForSelector('dialog.pk-preview[data-pk-pages]', { timeout: 30000 });
+    await settle(page, 100);
+    const n = await page.evaluate(() => Number(document.querySelector('dialog.pk-preview').getAttribute('data-pk-pages')));
+    await page.keyboard.press('Escape');
+    await settle(page, 150);
+    return n;
+  };
+  const maps = await page.evaluate(() => [...document.querySelectorAll('#mapSel option')].map(o => o.value));
+  eq(maps, ['world', 'north-america', 'south-america', 'europe', 'asia', 'africa', 'oceania'], 'the seven maps');
+  await page.selectOption('#teamCount', '4');
+  await settle(page, 300);
+  eq(await page.evaluate(() => document.querySelectorAll('#teamNames input').length), 4, 'four teams');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#atSel option')].map(o => o.value)), ['1', '2', '3'], 'Team 1 can fire at any of the other three');
+  for (const m of maps) {
+    await page.selectOption('#mapSel', m);
+    await page.waitForFunction(k => document.querySelector('#board .cb-land') && document.getElementById('mapSel').value === k, m);
+    await settle(page, 200);
+    const steps = await page.evaluate(() => [...document.querySelectorAll('#stepSel option')].map(o => +o.value));
+    for (const st of steps) {
+      await page.selectOption('#stepSel', String(st));
+      await settle(page, 250);
+      const n = await page.evaluate(() => [document.querySelectorAll('#board .cb-grid').length, document.querySelectorAll('#board .cb-node').length]);
+      ok(n[1] <= 169, `${m} ${st}°: at most 13 by 13 crossings (${n[1]})`);
+      eq(await previewPages('previewBoardsBtn'), 4, `${m} ${st}°: four team boards, one page each`);
+      const pdf = await page.pdf({ preferCSSPageSize: true });
+      eq(pdfPages(pdf), 4, `${m} ${st}°: Chromium's PDF of the boards is four pages`);
+      eq(await previewPages('previewCallsBtn'), 1, `${m} ${st}°: the call sheet is one page`);
+    }
+  }
+  eq(await page.evaluate(() => document.querySelectorAll('#printArea .cb-sheet.board').length), 0, 'the call sheet replaced the boards in #printArea');
+  await page.click('#previewBoardsBtn');
+  await page.waitForSelector('dialog.pk-preview[data-pk-pages]');
+  const sheet = await page.evaluate(() => {
+    const b = document.querySelector('#printArea .cb-sheet.board');
+    return { h: b.querySelector('h3').textContent, rows: b.querySelectorAll('.cols > div:last-child tbody tr').length,
+      fleet: [...b.querySelectorAll('.cols > div:first-child tbody tr')].map(r => r.lastChild.textContent.length), grid: b.querySelectorAll('.cb-grid').length,
+      shots: b.querySelectorAll('[data-shot]').length };
+  });
+  eq([sheet.h, sheet.rows, sheet.fleet, sheet.shots], ['Coordinates Battleship: Red Fleet', 10, [5, 4, 3, 3, 2], 0], 'a team board: its name, ten log lines, the fleet checklist, no shots');
+  ok(sheet.grid > 10, 'the board carries the grid');
+  eq((await a11yScan(page)).length, 0, 'axe: nothing serious with the preview open');
+  await page.keyboard.press('Escape');
+
+  /* ── a11y in both themes ── */
+  eq((await a11yScan(page)).length, 0, 'axe clean, light');
+  await page.evaluate(() => localStorage.setItem('gvb-a11y-prefs', JSON.stringify({ theme: 'dark' })));
+  await page.reload();
+  await page.waitForSelector('#board .cb-land');
+  eq(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), 'dark', 'dark theme on');
+  eq((await a11yScan(page)).length, 0, 'axe clean, dark');
+  eq(page.__blocked, [], 'nothing offsite requested');
+  eq(page.__errs, [], 'no page errors');
+  await page.context().close();
+
+  /* ── offline once opened ── */
+  const off = await prepPage(browser, BASE, { width: 1280, height: 720, serviceWorkers: 'allow' });
+  await off.goto(URL_PAGE);
+  await off.waitForSelector('#board .cb-land');
+  await off.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 30000 }).catch(() => {});
+  // The first load installs the worker; opening the page with the worker in place is the "open"
+  // that fetches its OPEN_ONCE list (as from the landing page, on the site).
+  await off.reload();
+  await off.waitForSelector('#board .cb-land');
+  const cached = () => off.evaluate(async () => {
+    const want = ['Tools/116-coordinates-battleship.html', 'Tools/coordinates-battleship/cb-logic.js', 'Tools/coordinates-battleship/cb-map.js',
+      'Tools/blank-map-generator/data/world-countries-110m.json', 'Tools/blank-map-generator/bmg-vector.js', '_shared/geo-project.js'];
+    const out = [];
+    for (const w of want) out.push(!!(await caches.match(new URL('../' + w, location.href).href)));
+    return out;
+  });
+  const deadline = Date.now() + 60000;
+  let have = await cached();
+  while (have.includes(false) && Date.now() < deadline) { await settle(off, 500); have = await cached(); }
+  eq(have, [true, true, true, true, true, true], 'the page, its modules, the map data and 046\'s presets are cached after one visit');
+  await off.context().setOffline(true);
+  await off.reload();
+  await off.waitForSelector('#board .cb-land', { timeout: 20000 }).catch(() => {});
+  eq(await off.evaluate(() => [!!document.querySelector('#board .cb-land'), document.getElementById('mapLoading').hidden]), [true, true], 'offline, the map still draws');
+  await off.fill('#coord', '30N 90W');
+  await off.click('#fireBtn');
+  eq(await off.evaluate(() => document.querySelectorAll('#shots [data-shot]').length), 1, 'offline, a shot plots');
+  await off.context().close();
+} catch (err) {
+  failed++;
+  console.log('  FAIL threw: ' + (err && err.stack || err));
+} finally {
+  await browser.close();
+  server.close();
+}
+console.log(`smoke-coord-battleship: ${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

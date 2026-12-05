@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Coordinates Battleship</title>
+<meta name="description" content="A latitude and longitude grid on a world or continent map for the projector: teams call coordinates, each shot is plotted where the grid lines cross, and you mark it hit or miss from the other team's paper board. Prints team boards and a call sheet.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/116-coordinates-battleship.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/116-coordinates-battleship.html">
+<meta property="og:title" content="Coordinates Battleship — AsPerMyLessonPlan.com">
+<meta property="og:description" content="A latitude and longitude grid on a world or continent map for the projector: teams call coordinates, each shot is plotted where the grid lines cross, and you mark it hit or miss from the other team's paper board. Prints team boards and a call sheet.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Coordinates Battleship — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="A latitude and longitude grid on a world or continent map for the projector: teams call coordinates, each shot is plotted where the grid lines cross, and you mark it hit or miss from the other team's paper board. Prints team boards and a call sheet.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M4 10h24M4 22h24M10 4v24M22 4v24' stroke='%231f3a5f' stroke-width='1.6'/%3E%3Ccircle cx='22' cy='10' r='4' fill='%231f3a5f'/%3E%3Ccircle cx='10' cy='22' r='3.5' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3C/svg%3E">
+<!-- 116 Coordinates Battleship (improvement list H16, AI-173, 2026-12-05). The file layout of
+     062: this page plus Tools/coordinates-battleship/ with cb-logic.js (pure: reading a called
+     coordinate, the grid, snapping, the fleet check, the call sheet, the tally, the stored-record
+     cleaner) and cb-map.js (046's world-countries-110m.json on 046's preset bounds, drawn through
+     _shared/geo-project.js's traceFeature as SVG paths; the grid and every shot placed with its
+     projectPoint; the country at a hit from its buildRegionIndex / hitTestRegion).
+
+     The teacher runs it on the projector. Fleets live on paper (the printed team boards); the
+     page never knows where a ship is. Stored: cb_game_v1 through Store (the map, the step, the
+     team names typed, the shots and the call sheet's number). Prints through the kit into
+     #printArea (a direct child of <body>, print-area.css on paper, pk-paper for a white sheet). -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  :root {
+    --cb-sea: #dce9f2; --cb-land: #f4efe1; --cb-border: #8f8a7e; --cb-grid: #2e5a80; --cb-hit: #a3372b;
+  }
+  :root[data-theme="dark"]:not(.a11y-filter-dark) {
+    --cb-sea: #15212c; --cb-land: #2d2b26; --cb-border: #6f6a60; --cb-grid: #8fb6dc; --cb-hit: #ef8f84;
+  }
+  body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .app-header { margin-bottom: 0.6rem; }
+  button, select, input, textarea { font: inherit; }
+  .cb-btn { padding: 0.4rem 0.8rem; border: 1px solid var(--line-strong); border-radius: 6px;
+    background: var(--card); color: var(--ink); cursor: pointer; min-height: 40px; }
+  .cb-btn:hover { border-color: var(--accent-2); }
+  .cb-btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .cb-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .cb-btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+  select, input[type="text"], input[type="number"], textarea { padding: 0.35rem 0.45rem; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card); color: var(--ink); }
+  .cb-panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0.8rem 1rem; margin-bottom: 1rem; }
+  .cb-panel h2 { font-size: 1.05rem; margin: 0 0 0.5rem; }
+  .cb-row { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; align-items: center; }
+  .cb-row label { font-weight: 600; }
+  .cb-muted { color: var(--muted); font-size: 0.88rem; }
+  .cb-teams { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+  .cb-teams input { width: 11rem; }
+  .cb-check { display: inline-flex; gap: 0.45rem; align-items: center; font-weight: 400 !important; }
+
+  /* the play view (Stage.mount puts it full screen) */
+  #playStage { background: var(--paper); }
+  #playStage.is-fullscreen { padding: 12px 18px; overflow: auto; box-sizing: border-box; }
+  .cb-fire { display: flex; flex-wrap: wrap; gap: 0.5rem 0.7rem; align-items: center; margin-bottom: 0.5rem; }
+  .cb-fire label { font-weight: 600; }
+  #coord { width: 13rem; font-size: 1.1rem; }
+  .cb-msg { min-height: 1.5em; margin: 0 0 0.4rem; font-size: 1.05rem; }
+  .cb-msg.err { color: var(--err); font-weight: 600; }
+  .cb-tally { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; }
+  .cb-team { border: 1px solid var(--line); border-radius: 8px; padding: 0.3rem 0.7rem; background: var(--card); min-width: 9rem; }
+  .cb-team.turn { border: 2px solid var(--accent-2); }
+  .cb-team .nm { font-weight: 700; overflow-wrap: anywhere; }
+  .cb-team .ct { font-variant-numeric: tabular-nums; }
+  .cb-mapbox { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0.4rem; }
+  #board { display: block; max-width: 100%; width: auto; height: auto; max-height: calc(100vh - 230px); margin: 0 auto; }
+  #playStage.is-fullscreen #board { max-height: calc(100vh - 190px); }
+  .cb-loading { padding: 3rem 1rem; text-align: center; color: var(--muted); }
+
+  /* the board's drawing, on screen */
+  #board .cb-sea { fill: var(--cb-sea); }
+  #board .cb-land { fill: var(--cb-land); }
+  #board .cb-borders { fill: none; stroke: var(--cb-border); stroke-width: 0.8; stroke-linejoin: round; }
+  #board .cb-grid { stroke: var(--cb-grid); stroke-width: 1.2; opacity: 0.75; }
+  #board .cb-grid.zero { stroke-width: 2.4; opacity: 1; }
+  #board .cb-node { fill: var(--cb-grid); }
+  #board .cb-frame { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+  #board .cb-axis { font-size: 15px; font-weight: 600; fill: var(--ink); }
+  #board .cb-hit { fill: var(--cb-hit); stroke: var(--card); stroke-width: 2.5; }
+  #board .cb-miss { fill: none; stroke: var(--ink); stroke-width: 4; }
+  #board .cb-wait { fill: none; stroke: var(--accent-2); stroke-width: 3.5; stroke-dasharray: 5 4; }
+  #board .cb-last { fill: none; stroke: var(--accent-2); stroke-width: 2.5; }
+  #board .cb-tag { font-size: 15px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+
+  .cb-log { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .cb-log th, .cb-log td { text-align: left; padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--line); }
+  .cb-log-wrap { max-height: 18rem; overflow: auto; margin-top: 0.4rem; }
+  details > summary { cursor: pointer; font-weight: 600; }
+  .cb-calls { columns: 2; column-gap: 2rem; padding-left: 2rem; margin: 0.4rem 0; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+  .cb-calls li { padding: 0.1rem 0; break-inside: avoid; }
+  #seed { width: 7rem; }
+  #fleetText { width: 100%; max-width: 32rem; box-sizing: border-box; min-height: 7rem; }
+  .cb-fleet-out { margin: 0.4rem 0 0; }
+  .cb-fleet-out.err { color: var(--err); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .cb-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 900px) { .cb-layout { grid-template-columns: 1fr; } }
+
+  /* ---- the printed sheets (on paper, or in the preview) ---- */
+  .cb-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .cb-sheet h3 { font-size: 16pt; margin: 0 0 2pt; }
+  .cb-sheet .meta { font-size: 10pt; margin: 0 0 6pt; }
+  .cb-sheet .names { font-size: 11pt; margin: 0 0 6pt; }
+  .cb-sheet svg { display: block; max-width: 100%; max-height: 4.3in; width: auto; height: auto; margin: 0 auto 6pt; }
+  .cb-sheet .cb-sea { fill: #fff; }
+  .cb-sheet .cb-land { fill: #e6e6e6; }
+  .cb-sheet .cb-borders { fill: none; stroke: #777; stroke-width: 0.8; }
+  .cb-sheet .cb-grid { stroke: #000; stroke-width: 1; }
+  .cb-sheet .cb-grid.zero { stroke-width: 2.2; }
+  .cb-sheet .cb-node { fill: #000; }
+  .cb-sheet .cb-frame { fill: none; stroke: #000; stroke-width: 1.5; }
+  .cb-sheet .cb-axis { font-size: 15px; font-weight: 700; fill: #000; }
+  .cb-sheet .rule { font-size: 9.5pt; margin: 0 0 6pt; }
+  .cb-sheet .cols { display: grid; grid-template-columns: 44% 1fr; gap: 12pt; align-items: start; }
+  .cb-sheet h4 { font-size: 11pt; margin: 0 0 3pt; }
+  .cb-sheet table { width: 100%; border-collapse: collapse; font-size: 10pt; }
+  .cb-sheet th, .cb-sheet td { border: .7pt solid #000; padding: 2pt 4pt; text-align: left; vertical-align: middle; }
+  .cb-sheet td { height: 18pt; }
+  .cb-sheet .boxes { letter-spacing: 2pt; font-size: 12pt; white-space: nowrap; }
+  .cb-sheet .calls td { height: 22pt; font-size: 12pt; }
+  .cb-sheet .calls td.n { width: 2.2em; text-align: right; }
+  .cb-sheet .calls td.box { width: 3.5em; text-align: center; }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <a class="back-link" href="../index.html">&larr; Toolkit</a>
+    <h1>Coordinates Battleship</h1>
+    <p class="sub">Teams hide their ships on paper boards, on the crossings of the latitude and longitude lines. Type the coordinate a team calls, fire, and mark the shot Hit or Miss from the other team's board.</p>
+  </div>
+</header>
+<main>
+  <section class="cb-panel" aria-labelledby="setupHead">
+    <h2 id="setupHead">Set up</h2>
+    <div class="cb-row">
+      <label for="mapSel">Map</label>
+      <select id="mapSel"></select>
+      <label for="stepSel">Grid lines every</label>
+      <select id="stepSel"></select>
+      <label for="teamCount">Teams</label>
+      <select id="teamCount"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
+      <label class="cb-check"><input type="checkbox" id="nameAtHit"> Name the country at a hit</label>
+      <button type="button" class="cb-btn" id="newGame">New game</button>
+    </div>
+    <div class="cb-teams" id="teamNames"></div>
+    <p class="cb-muted" id="setupNote">Changing the map or the grid starts a new game.</p>
+  </section>
+
+  <section id="playStage" aria-labelledby="playHead">
+    <h2 id="playHead" class="sr-only">Play</h2>
+    <div class="cb-fire">
+      <label for="bySel">Firing</label>
+      <select id="bySel"></select>
+      <label for="atSel">at</label>
+      <select id="atSel"></select>
+      <label for="coord">Coordinate called</label>
+      <input type="text" id="coord" autocomplete="off" spellcheck="false" placeholder="30° N, 90° W">
+      <button type="button" class="cb-btn primary" id="fireBtn">Fire</button>
+      <button type="button" class="cb-btn" id="hitBtn" disabled>Hit</button>
+      <button type="button" class="cb-btn" id="missBtn" disabled>Miss</button>
+      <button type="button" class="cb-btn" id="undoBtn" disabled>Undo</button>
+      <label for="showSel">Show</label>
+      <select id="showSel"></select>
+      <button type="button" class="cb-btn" id="fsBtn">Full screen</button>
+    </div>
+    <p class="cb-msg" id="msg" role="status" aria-live="polite"></p>
+    <div class="cb-tally" id="tally" aria-label="Shots and hits by team"></div>
+    <div class="cb-mapbox">
+      <svg id="board" role="img" aria-labelledby="boardLabel" xmlns="http://www.w3.org/2000/svg">
+        <title id="boardLabel">The map with its latitude and longitude grid and the shots fired</title>
+      </svg>
+      <p class="cb-loading" id="mapLoading">Drawing the map…</p>
+    </div>
+    <p class="cb-muted">A filled dot is a hit, an open ring a miss, a dashed ring a shot not marked yet; the number beside it is the team that fired. A coordinate between grid lines is moved to the nearest crossing.</p>
+  </section>
+
+  <details class="cb-panel" id="logBox">
+    <summary id="logSummary">Shot log</summary>
+    <div class="cb-log-wrap" tabindex="0" role="region" aria-labelledby="logSummary">
+      <table class="cb-log">
+        <thead><tr><th scope="col">#</th><th scope="col">Fired by</th><th scope="col">At</th><th scope="col">Coordinate</th><th scope="col">Result</th></tr></thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+  </details>
+
+  <div class="cb-layout">
+    <section class="cb-panel" aria-labelledby="callHead">
+      <h2 id="callHead">Call sheet</h2>
+      <p class="cb-muted">Twenty crossings on this map to read out, or to warm up with. The sheet number brings the same list back.</p>
+      <div class="cb-row">
+        <label for="seed">Sheet number</label>
+        <input type="number" id="seed" min="1" max="999999" step="1">
+        <button type="button" class="cb-btn" id="newSheet">New call sheet</button>
+      </div>
+      <ol class="cb-calls" id="calls"></ol>
+      <div class="cb-row">
+        <button type="button" class="secondary cb-btn" id="previewCallsBtn">Preview call sheet</button>
+        <button type="button" class="cb-btn" id="printCallsBtn">Print call sheet</button>
+      </div>
+    </section>
+
+    <section class="cb-panel" aria-labelledby="printHead">
+      <h2 id="printHead">Team boards</h2>
+      <p class="cb-muted">One page for each team: this map and grid with its labels, a fleet checklist (ships of 5, 4, 3, 3 and 2 crossings) and a ten-line log for the team's own shots.</p>
+      <div class="cb-row">
+        <button type="button" class="secondary cb-btn" id="previewBoardsBtn">Preview team boards</button>
+        <button type="button" class="cb-btn" id="printBoardsBtn">Print team boards</button>
+      </div>
+      <details style="margin-top:0.8rem">
+        <summary>Check a team's fleet</summary>
+        <p class="cb-muted">One ship a line, its two ends joined by "to", for example <span lang="en">30° N, 90° W to 30° N, 50° W</span>. This only checks the ships are placed by the rules; nothing is stored.</p>
+        <label for="fleetText" class="sr-only">The fleet, one ship a line</label>
+        <textarea id="fleetText" spellcheck="false"></textarea>
+        <div class="cb-row"><button type="button" class="cb-btn" id="fleetBtn">Check the fleet</button></div>
+        <p class="cb-fleet-out" id="fleetOut" role="status" aria-live="polite"></p>
+      </details>
+    </section>
+  </div>
+</main>
+<div id="printArea" class="pk-paper"></div>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script type="module">
+import { MAPS, FLEET, MIN_TEAMS, MAX_TEAMS, parseCoord, formatCoord, latLabel, lonLabel, stepsFor, placeShot,
+  parseFleet, fleetOk, callSheet, tally, nextTeam, defaultTarget, defaultTeams, cleanGame } from './coordinates-battleship/cb-logic.js';
+import { loadBounds, loadCountries, layout, pointFor, mapPaths, countryAt } from './coordinates-battleship/cb-map.js';
+
+const KEY = 'cb_game_v1';
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+
+let game = cleanGame(window.Store.get(KEY, { default: null }));
+let boundsTable = null, geo = null, board = null, paths = null;
+let undo = [];   // earlier games, this visit only
+
+function save() { window.Store.set(KEY, game); }
+function remember() { undo.push(JSON.stringify(game)); if (undo.length > 60) undo.shift(); }
+function say(text, err) { const m = $('msg'); m.textContent = text; m.classList.toggle('err', !!err); }
+const teamName = i => game.teams[i] || 'Team ' + (i + 1);
+const mapLabel = key => (MAPS.find(m => m.key === key) || MAPS[0]).label;
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function svgEl(tag, attrs, cls) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (cls) e.setAttribute('class', cls);
+  return e;
+}
+
+/* ── the board ─────────────────────────────────────────────────────────── */
+
+/** Draws the map, the grid and the axis labels into `svg` (emptied first, its <title> kept). */
+function drawBase(svg, b) {
+  [...svg.childNodes].forEach(n => { if (n.nodeName !== 'title') svg.removeChild(n); });
+  svg.setAttribute('viewBox', '0 0 ' + b.width + ' ' + b.height);
+  svg.setAttribute('width', b.width);
+  svg.setAttribute('height', b.height);
+  const x0 = pointFor(b, { lat: b.bounds.north, lon: b.bounds.west });
+  const id = 'clip' + Math.random().toString(36).slice(2, 8);
+  const defs = svgEl('defs', {});
+  const cp = svgEl('clipPath', { id });
+  cp.appendChild(svgEl('rect', { x: x0.x, y: x0.y, width: b.w, height: b.h }));
+  defs.appendChild(cp);
+  svg.appendChild(defs);
+  const g = svgEl('g', { 'clip-path': 'url(#' + id + ')' });
+  g.appendChild(svgEl('rect', { x: x0.x, y: x0.y, width: b.w, height: b.h }, 'cb-sea'));
+  if (paths) {
+    g.appendChild(svgEl('path', { d: paths.land, 'fill-rule': 'evenodd' }, 'cb-land'));
+    g.appendChild(svgEl('path', { d: paths.borders }, 'cb-borders'));
+  }
+  for (const { lat, y } of b.latY) g.appendChild(svgEl('line', { x1: x0.x, x2: x0.x + b.w, y1: y, y2: y }, 'cb-grid' + (lat === 0 ? ' zero' : '')));
+  for (const { lon, x } of b.lonX) g.appendChild(svgEl('line', { x1: x, x2: x, y1: x0.y, y2: x0.y + b.h }, 'cb-grid' + (lon === 0 ? ' zero' : '')));
+  for (const { y } of b.latY) for (const { x } of b.lonX) g.appendChild(svgEl('circle', { cx: x, cy: y, r: 3 }, 'cb-node'));
+  svg.appendChild(g);
+  svg.appendChild(svgEl('rect', { x: x0.x, y: x0.y, width: b.w, height: b.h }, 'cb-frame'));
+  const axis = svgEl('g', { 'aria-hidden': 'true' });
+  const text = (x, y, anchor, s) => { const t = svgEl('text', { x, y, 'text-anchor': anchor }, 'cb-axis'); t.textContent = s; axis.appendChild(t); };
+  for (const { lat, y } of b.latY) { text(x0.x - 7, y + 5, 'end', latLabel(lat)); text(x0.x + b.w + 7, y + 5, 'start', latLabel(lat)); }
+  for (const { lon, x } of b.lonX) { text(x, x0.y - 9, 'middle', lonLabel(lon)); text(x, x0.y + b.h + 21, 'middle', lonLabel(lon)); }
+  svg.appendChild(axis);
+}
+
+function drawShots() {
+  const svg = $('board');
+  const old = svg.querySelector('#shots');
+  if (old) old.remove();
+  const g = svgEl('g', { id: 'shots' });
+  const show = $('showSel').value;
+  const seen = new Map();
+  const last = game.shots.length - 1;
+  game.shots.forEach((s, i) => {
+    if (show !== 'all' && String(s.by) !== show) return;
+    const p = pointFor(board, s);
+    const k = s.lat + ',' + s.lon;
+    const n = seen.get(k) || 0;
+    seen.set(k, n + 1);
+    const shot = svgEl('g', { 'data-shot': i, 'data-result': s.result || 'wait' });
+    if (i === last) shot.appendChild(svgEl('circle', { cx: p.x, cy: p.y, r: 18 }, 'cb-last'));
+    shot.appendChild(svgEl('circle', { cx: p.x, cy: p.y, r: s.result === 'hit' ? 11 : 10 }, s.result === 'hit' ? 'cb-hit' : s.result === 'miss' ? 'cb-miss' : 'cb-wait'));
+    const t = svgEl('text', { x: p.x + 15, y: p.y - 12 + n * 17 }, 'cb-tag');
+    t.textContent = (s.by + 1) + ' ' + (s.result === 'hit' ? 'hit' : s.result === 'miss' ? 'miss' : '?');
+    shot.appendChild(t);
+    g.appendChild(shot);
+  });
+  svg.appendChild(g);
+}
+
+async function drawBoard() {
+  if (!boundsTable) boundsTable = await loadBounds();
+  const bounds = boundsTable[game.map];
+  const steps = stepsFor(bounds);
+  if (!steps.includes(game.step)) game.step = steps[0];
+  board = layout(bounds, game.step);
+  paths = null;
+  try {
+    if (!geo) geo = await loadCountries();
+    paths = mapPaths(geo, board);
+    $('mapLoading').hidden = true;
+  } catch (err) {
+    $('mapLoading').hidden = false;
+    $('mapLoading').textContent = 'The map could not be drawn (' + err.message + '). The grid still works.';
+  }
+  drawBase($('board'), board);
+  render();
+}
+
+/* ── the rest of the screen ──────────────────────────────────────────── */
+
+function fillSelect(sel, items, value) {
+  sel.replaceChildren(...items.map(([v, label]) => { const o = el('option', null, label); o.value = String(v); return o; }));
+  sel.value = String(value);
+}
+
+function renderSetup() {
+  fillSelect($('mapSel'), MAPS.map(m => [m.key, m.label]), game.map);
+  if (boundsTable) fillSelect($('stepSel'), stepsFor(boundsTable[game.map]).map(s => [s, s + '°']), game.step);
+  $('teamCount').value = String(game.teams.length);
+  $('nameAtHit').checked = game.nameAtHit;
+  const box = $('teamNames');
+  if (box.children.length !== game.teams.length) {
+    box.replaceChildren(...game.teams.map((t, i) => {
+      const inp = el('input');
+      inp.type = 'text'; inp.maxLength = 30; inp.dataset.team = i;
+      inp.setAttribute('aria-label', 'Name of team ' + (i + 1));
+      inp.addEventListener('input', () => { game.teams[i] = inp.value.slice(0, 30) || ''; save(); renderPlay(); });
+      inp.addEventListener('change', () => { if (!inp.value.trim()) { game.teams[i] = 'Team ' + (i + 1); inp.value = game.teams[i]; save(); renderPlay(); } });
+      return inp;
+    }));
+  }
+  [...box.children].forEach((inp, i) => { if (document.activeElement !== inp) inp.value = game.teams[i]; });
+}
+
+function renderPlay() {
+  const n = game.teams.length;
+  const by = game.turn;
+  fillSelect($('bySel'), game.teams.map((t, i) => [i, (i + 1) + '. ' + teamName(i)]), by);
+  const atKeep = Number($('atSel').value);
+  const targets = game.teams.map((t, i) => [i, (i + 1) + '. ' + teamName(i)]).filter(([i]) => i !== by);
+  fillSelect($('atSel'), targets, targets.some(([i]) => i === atKeep) ? atKeep : defaultTarget(by, n));
+  const showKeep = $('showSel').value || 'all';
+  fillSelect($('showSel'), [['all', "every team's shots"]].concat(game.teams.map((t, i) => [i, 'team ' + (i + 1) + "'s shots"])), Number(showKeep) < n || showKeep === 'all' ? showKeep : 'all');
+  const t = tally(game.shots, n);
+  $('tally').replaceChildren(...t.map((c, i) => {
+    const d = el('div', 'cb-team' + (i === by ? ' turn' : ''));
+    d.appendChild(el('div', 'nm', (i + 1) + '. ' + teamName(i) + (i === by ? ' (firing)' : '')));
+    d.appendChild(el('div', 'ct', c.shots + (c.shots === 1 ? ' shot, ' : ' shots, ') + c.hits + (c.hits === 1 ? ' hit' : ' hits')));
+    return d;
+  }));
+  const has = game.shots.length > 0;
+  $('hitBtn').disabled = !has;
+  $('missBtn').disabled = !has;
+  $('undoBtn').disabled = undo.length === 0;
+  $('logSummary').textContent = 'Shot log (' + game.shots.length + ')';
+  $('logBody').replaceChildren(...game.shots.map((s, i) => {
+    const tr = el('tr');
+    tr.append(el('td', null, String(i + 1)), el('td', null, teamName(s.by)), el('td', null, teamName(s.at)), el('td', null, formatCoord(s)),
+      el('td', null, s.result === 'hit' ? 'Hit' + (s.place ? ' (' + s.place + ')' : '') : s.result === 'miss' ? 'Miss' : 'not marked'));
+    return tr;
+  }).reverse());
+  if (board) drawShots();
+}
+
+function renderCalls() {
+  $('seed').value = String(game.seed);
+  if (!board) return;
+  $('calls').replaceChildren(...callSheet(board.grid, game.seed).map(c => el('li', null, formatCoord(c))));
+}
+
+function render() { renderSetup(); renderPlay(); renderCalls(); }
+
+/* ── playing ─────────────────────────────────────────────────────────── */
+
+function fire() {
+  if (!board) return;
+  const parsed = parseCoord($('coord').value);
+  if (typeof parsed === 'string') { say(parsed, true); return; }
+  const placed = placeShot(parsed, board.grid, game.step);
+  if (!placed.ok) { say(placed.note, true); return; }
+  const by = Number($('bySel').value), at = Number($('atSel').value);
+  remember();
+  game.shots.push({ lat: placed.point.lat, lon: placed.point.lon, by, at, result: null });
+  game.turn = nextTeam(by, game.teams.length);
+  save();
+  $('coord').value = '';
+  renderPlay();
+  say(teamName(by) + ' fired at ' + teamName(at) + ': ' + formatCoord(placed.point) + '. Is it a hit or a miss?' + (placed.snapped ? ' (' + placed.note + ')' : ''));
+}
+
+function mark(result) {
+  const s = game.shots[game.shots.length - 1];
+  if (!s) return;
+  remember();
+  s.result = result;
+  delete s.place;
+  if (result === 'hit' && game.nameAtHit && geo && board) s.place = countryAt(geo, board, s) || 'open sea';
+  save();
+  renderPlay();
+  say(teamName(s.by) + ' at ' + formatCoord(s) + ': ' + (result === 'hit' ? 'Hit' : 'Miss') + (s.place ? ', in ' + s.place : '') + '.');
+}
+
+$('fireBtn').addEventListener('click', fire);
+$('coord').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fire(); } });
+$('hitBtn').addEventListener('click', () => mark('hit'));
+$('missBtn').addEventListener('click', () => mark('miss'));
+$('undoBtn').addEventListener('click', () => {
+  if (!undo.length) return;
+  game = cleanGame(JSON.parse(undo.pop()));
+  save();
+  renderPlay();
+  say('Undone.');
+});
+$('bySel').addEventListener('change', () => { game.turn = Number($('bySel').value); save(); renderPlay(); });
+$('showSel').addEventListener('change', drawShots);
+
+/* ── setup ───────────────────────────────────────────────────────────── */
+
+function restart(change, question) {
+  if (game.shots.length && !window.confirm(question)) { renderSetup(); return; }
+  remember();
+  change();
+  game.shots = [];
+  game.turn = 0;
+  save();
+  drawBoard();
+}
+$('mapSel').addEventListener('change', () => {
+  const v = $('mapSel').value;
+  restart(() => { game.map = v; game.step = null; }, 'Start a new game on the ' + mapLabel(v) + ' map? The ' + game.shots.length + ' shots so far are cleared.');
+});
+$('stepSel').addEventListener('change', () => {
+  const v = Number($('stepSel').value);
+  restart(() => { game.step = v; }, 'Start a new game with grid lines every ' + v + '°? The ' + game.shots.length + ' shots so far are cleared.');
+});
+$('teamCount').addEventListener('change', () => {
+  const n = Math.max(MIN_TEAMS, Math.min(MAX_TEAMS, Number($('teamCount').value)));
+  restart(() => { game.teams = defaultTeams(n).map((d, i) => game.teams[i] || d); }, 'Start a new game with ' + n + ' teams? The ' + game.shots.length + ' shots so far are cleared.');
+});
+$('newGame').addEventListener('click', () => {
+  restart(() => {}, 'Start a new game? The ' + game.shots.length + ' shots so far are cleared.');
+  say('A new game: ' + teamName(0) + ' fires first.');
+});
+$('nameAtHit').addEventListener('change', () => { game.nameAtHit = $('nameAtHit').checked; save(); });
+
+/* ── the call sheet and the fleet check ──────────────────────────────── */
+
+$('seed').addEventListener('change', () => {
+  const v = Math.round(Number($('seed').value));
+  if (v >= 1 && v <= 999999) { game.seed = v; save(); }
+  renderCalls();
+});
+$('newSheet').addEventListener('click', () => { game.seed = 1 + Math.floor(Math.random() * 999999); save(); renderCalls(); });
+
+$('fleetBtn').addEventListener('click', () => {
+  const out = $('fleetOut');
+  const read = parseFleet($('fleetText').value, game.step);
+  let text, bad;
+  if (read.error) { text = read.error; bad = true; }
+  else {
+    const r = fleetOk(read.ships, board && board.grid, game.step);
+    bad = !r.ok;
+    text = r.ok ? 'This fleet follows the rules: ships of ' + FLEET.join(', ') + ' crossings, in straight lines, none sharing a crossing.' : r.problems.join(' ');
+  }
+  out.textContent = text;
+  out.classList.toggle('err', bad);
+});
+
+/* ── full screen ─────────────────────────────────────────────────────── */
+window.Stage.mount($('playStage'), { button: $('fsBtn'), labels: { enter: 'Full screen', exit: 'Exit full screen' } });
+
+/* ── printing ────────────────────────────────────────────────────────── */
+const PrintKit = window.PrintKit;
+PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+let built = false;
+
+function teamBoard(i) {
+  const box = el('div', 'cb-sheet board');
+  box.appendChild(el('h3', null, 'Coordinates Battleship: ' + teamName(i)));
+  box.appendChild(el('p', 'meta', mapLabel(game.map) + ' map, grid lines every ' + game.step + '°. ' + game.teams.length + ' teams.'));
+  box.appendChild(el('p', 'names', 'Names: ______________________________________________________________'));
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('xmlns', NS);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'The ' + mapLabel(game.map) + ' map with its latitude and longitude grid');
+  drawBase(svg, board);
+  box.appendChild(svg);
+  box.appendChild(el('p', 'rule', 'Put each ship on the crossings where grid lines meet, in a straight line along one line of latitude or longitude, with no crossing shared by two ships. Keep this sheet hidden. When a team calls a crossing one of your ships is on, it is a hit.'));
+  const cols = el('div', 'cols');
+  const left = el('div'), right = el('div');
+  left.appendChild(el('h4', null, 'Our fleet'));
+  const ft = el('table');
+  const fh = el('tr'); ['Ship', 'From', 'To', 'Hits taken'].forEach(h => fh.appendChild(el('th', null, h)));
+  ft.appendChild(el('thead')).appendChild(fh);
+  const fb = ft.appendChild(el('tbody'));
+  FLEET.forEach(len => {
+    const tr = el('tr');
+    tr.append(el('td', null, len + ' crossings'), el('td'), el('td'), el('td', 'boxes', '□'.repeat(len)));
+    fb.appendChild(tr);
+  });
+  left.appendChild(ft);
+  right.appendChild(el('h4', null, 'Our shots'));
+  const st = el('table');
+  const sh = el('tr'); ['#', 'Coordinate we called', 'At team', 'Hit or miss'].forEach(h => sh.appendChild(el('th', null, h)));
+  st.appendChild(el('thead')).appendChild(sh);
+  const sb = st.appendChild(el('tbody'));
+  for (let k = 1; k <= 10; k++) { const tr = el('tr'); tr.append(el('td', null, String(k)), el('td'), el('td'), el('td')); sb.appendChild(tr); }
+  right.appendChild(st);
+  cols.append(left, right);
+  box.appendChild(cols);
+  return box;
+}
+
+function callsSheet() {
+  const box = el('div', 'cb-sheet callsheet');
+  box.appendChild(el('h3', null, 'Coordinates Battleship: call sheet ' + game.seed));
+  box.appendChild(el('p', 'meta', mapLabel(game.map) + ' map, grid lines every ' + game.step + '°. Every coordinate below is a crossing on this grid.'));
+  const t = el('table', 'calls');
+  const h = el('tr'); ['#', 'Coordinate', 'Called', 'Notes'].forEach(x => h.appendChild(el('th', null, x)));
+  t.appendChild(el('thead')).appendChild(h);
+  const b = t.appendChild(el('tbody'));
+  callSheet(board.grid, game.seed).forEach((c, i) => {
+    const tr = el('tr');
+    tr.append(el('td', 'n', String(i + 1)), el('td', null, formatCoord(c)), el('td', 'box', '□'), el('td'));
+    b.appendChild(tr);
+  });
+  box.appendChild(t);
+  return box;
+}
+
+function renderPrint(kind) {
+  if (!board) return false;
+  built = true;
+  if (kind === 'calls') {
+    PrintKit.renderSet($('printArea'), () => callsSheet(), { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
+  } else {
+    PrintKit.renderSet($('printArea'), sheet => teamBoard(sheet.n - 1), { mode: 'blank', count: game.teams.length, sheet: 'page', header: false, footer: false });
+  }
+  return true;
+}
+function wirePrint(previewBtn, kind, printBtn) {
+  printBtn.addEventListener('click', () => { if (renderPrint(kind)) window.print(); });
+  previewBtn.addEventListener('click', () => {
+    if (renderPrint(kind)) PrintKit.preview({ trigger: previewBtn, onPrint: () => { printBtn.click(); } });
+  });
+}
+wirePrint($('previewBoardsBtn'), 'boards', $('printBoardsBtn'));
+wirePrint($('previewCallsBtn'), 'calls', $('printCallsBtn'));
+window.addEventListener('beforeprint', () => { if (!built) renderPrint('boards'); });
+window.addEventListener('afterprint', () => { built = false; });
+
+render();
+drawBoard();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>
