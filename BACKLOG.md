@@ -14626,9 +14626,12 @@ every year the same unit comes around.
   ten-rod; algebra tiles cancel in +1/-1 pairs). A "snap into place" or
   "combine" interaction, even a simple one, would make this feel like an
   actual manipulatives board rather than a bag of draggable shapes.
-- **A labeled equation/expression readout** that updates live from what's
-  on the board (e.g. "+2x + 3" from the current algebra tiles) — turns the
-  board into a live worked-example generator, not just a visual aid.
+- **Done 2026-12-04 (AI-151, v676, improvement list M13). A labeled equation/expression readout**: the line under
+  the board (`#readout`) says what is on it ("2x − 3", "Counters: +5 and −3, net +2"), from algebra tiles, the new
+  **Integer Counters** (yellow +1 and red −1 CSS discs carrying their sign) and base-ten blocks; the **Equation mat**
+  box draws a line and "=" down the middle and reads "left = right", with a teacher's Show solution ("x = 2") for
+  a x + b = c. The mat is `mat: true` in a board only while on. Nothing cancels or pairs (151-1). The small Chance
+  pane of M13 was left to M17 Probability Lab (the ranked list's default). `smoke-readout.mjs`.
 - **A proper zero-pair/cancel animation** for algebra tiles (drag a +1 onto
   a -1 and both disappear) — the standard way algebra tiles demonstrate
   simplification, and currently unsupported (they just sit next to each
@@ -14647,8 +14650,8 @@ instead of just displaying icons that represent it.
 
 - ~~A preview picture per saved board?~~ Closed (Devon, 2026-11-03, 080-2): no preview, as built.
 - ~~Is snap/cancel worth its complexity?~~ Closed (Devon, 2026-11-03, 151-1): not worth it;
-  the simpler Snap to grid and Align pieces stay, and combining and pattern
-  blocks are not built.
+  the simpler Snap to grid and Align pieces stay, and combining is not built. (Pattern blocks
+  are built: the Pattern Blocks family, six atlas pieces.)
 
 #### Platform themes that matter here
 

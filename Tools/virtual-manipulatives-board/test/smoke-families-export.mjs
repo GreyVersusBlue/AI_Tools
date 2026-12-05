@@ -3,7 +3,8 @@
 //   node Tools/virtual-manipulatives-board/test/smoke-families-export.mjs   (or: npm run test:manipulatives-families; port 8662)
 //
 // What this pins:
-//   - the palette and every piece the page makes are byte for byte what the hand-written page made
+//   - the palette and every piece the page makes are byte for byte what the hand-written page made (less
+//     M13's Integer Counters group, whose two buttons and discs are checked on their own)
 //     (test/golden-pieces.json, recorded from the page BEFORE the families became a table); a die is
 //     compared with its face made a placeholder, since it rolls
 //   - every palette button makes a piece of its own type, and a type the table does not know is refused
@@ -59,7 +60,14 @@ console.log('Virtual Manipulatives Board — piece families and board files');
 
 await fresh();
 console.log('1. the table makes what the hand-written page made');
-eq(norm(await page.$eval('#pane-blocks .palette', e => e.innerHTML)), norm(GOLDEN.palette), 'the palette is the same markup');
+// M13 added one family after Algebra Tiles, Integer Counters; the rest of the palette is still the golden markup.
+const COUNTERS = /<span class="divider"><\/span>\s*<span class="group-label">Integer Counters<\/span>((?:\s*<button data-add="ctr-[a-z]+">[^<]*<\/button>)*)/;
+const paletteNow = await page.$eval('#pane-blocks .palette', e => e.innerHTML);
+const counterGroup = COUNTERS.exec(paletteNow);
+ok(!!counterGroup && paletteNow.indexOf('Integer Counters') > paletteNow.indexOf('Algebra Tiles') && paletteNow.indexOf('Integer Counters') < paletteNow.indexOf('Pattern Blocks'),
+  'the palette has an Integer Counters group between Algebra Tiles and Pattern Blocks');
+eq(norm(paletteNow.replace(COUNTERS, '')), norm(GOLDEN.palette), 'and apart from it the palette is the same markup');
+eq(counterGroup && norm(counterGroup[1]), norm('<button data-add="ctr-pos">+1 counter</button> <button data-add="ctr-neg">\u22121 counter</button>'), 'its two buttons are "+1 counter" and "−1 counter"');
 const types = GOLDEN.buttons.map(([a, f]) => (f ? 'fraction-' + f : a));
 for (const t of types) {
   await page.click('#clearBoardBtn');
@@ -70,10 +78,17 @@ for (const t of types) {
   ok(t === 'die' ? /^die-[1-6]$/.test(got.type) : got.type === t, `${t}: and its own type`);
 }
 eq(types.length, 24, 'twenty-four buttons, as before');
+for (const [t, sign, name] of [['ctr-pos', '+', 'Integer counter, positive one'], ['ctr-neg', '\u2212', 'Integer counter, negative one']]) {
+  await page.click('#clearBoardBtn');
+  await page.click(`[data-add="${t}"]`);
+  const got = await page.$eval('#board .piece', e => ({ type: e.getAttribute('data-piece-type'), label: e.getAttribute('aria-label'), disc: e.querySelector('[data-disc]') && e.querySelector('[data-disc]').textContent }));
+  eq([got.type, got.label, got.disc], [t, name, sign], `${t}: a disc of its own type, with its name and its sign`);
+}
+eq(await page.$$eval('#palette button', bs => bs.length), 26, 'twenty-six buttons with the two counters');
 
 console.log('2. export');
 await page.click('#clearBoardBtn');
-for (const t of ['unit', 'ten', 'fraction-4', 'alg-negx', 'pb-hex', 'die-3']) await page.click(t.startsWith('fraction-') ? `[data-add-fraction="${t.slice(9)}"]` : `[data-add="${t.replace('die-3', 'die')}"]`).catch(() => {});
+for (const t of ['unit', 'ten', 'fraction-4', 'alg-negx', 'ctr-neg', 'pb-hex', 'die-3']) await page.click(t.startsWith('fraction-') ? `[data-add-fraction="${t.slice(9)}"]` : `[data-add="${t.replace('die-3', 'die')}"]`).catch(() => {});
 const before = await pieces();
 ok(before.length >= 5, 'a board of several families is on screen');
 const text = await downloadText(page, '#exportBoardBtn', { what: 'the board file' });

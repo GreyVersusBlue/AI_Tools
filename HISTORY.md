@@ -9,6 +9,41 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-151 M13 (selector line code): 080 integer counters, a live readout, an equation mat (improvement list row 60, 2026-12-04, `CACHE_VERSION` v676, no decision numbers)
+
+**What shipped.** (1) An **Integer Counters** family in `FAMILIES` (`kind: 'counter'`, after Algebra Tiles): "+1 counter" and
+"−1 counter" make `ctr-pos` / `ctr-neg`, 30 px CSS discs (yellow `#f2c230` with "+" in `--ink`, red `#b3261e` with "−" in
+`--status-ink`; the sign is text, so colour is never the only signal), named "Integer counter, positive/negative one". No
+atlas cell, no `renders.json` change. `isKnownType`, `addByType` and so `cleanState` know them; the snapshot paints each
+`[data-disc]` as a filled circle and its sign. (2) **A readout** under the board (`#readout`, `aria-live="polite"`), set from
+`touch()` and after every restore: algebra tiles, counters and base-ten blocks (1, 10, 100) add up into a x² + b x + c in the
+page's wording ("2x − 3", "−x", "0", U+2212 minus); a board of counters alone reads "Counters: +5 and −3, net +2"; empty is
+"Nothing on the board."; fraction tiles, pattern blocks and dice are not counted, and a board of only those says so. Nothing
+cancels or pairs (151-1 stands). (3) **Equation mat** (a box next to Snap): a line and a large "=" down the board's middle
+(CSS `::before`/`::after`, `pointer-events: none`, under the pieces through `isolation: isolate` and `z-index: -1`); a piece is
+on the side its centre is on, and the readout is "left = right" ("0" for an empty side). **Show solution** (shown only with the
+mat on) adds "x = 2", "x = −5", "x = 3/2" for a x + b = c with a ≠ 0, else "No single-variable solution here."; any change hides
+it again. The board stores `mat: true` only while on (`serializeState`, `applyState`, `cleanState` keeps only a literal
+`true`), so a board saved before opens unchanged; `FILE_KIND` and the three keys are unchanged. The snapshot with the mat on
+draws the line and "=" under the pieces and the readout in a 48 px strip below the board. `.btnrow` now wraps. On stage the
+blocks pane is a grid and the readout sits beside the button row at 2rem: under the board it cost the board 60 px, and the
+stage rollout suite's "the board takes the screen's height on stage" failed at 591 px (now 649 px at 1280x900; the assertion
+was not touched).
+
+**A call made here.** The mat's line is the board's middle, and the board is wider on stage and after a resize, so with px
+positions a piece on the right would cross the "=" on the way into fullscreen and change the equation on the projector. A
+`ResizeObserver` on the board (mat on only, a hidden pane ignored) moves the pieces right of the old middle by half the change
+in width, so each keeps its side. It does move saved positions, as `keepPiecesOnBoard()` already did on the way out.
+Reverse it by deleting that block. **The Chance pane (spec step 4) was not built**: the ranked list's "Questions for Devon"
+default for M13 is "Left to M17" (Probability Lab). Step 5 (a base-ten "Value:" line, a fraction-tile sum) was not built.
+
+**Tests.** New `smoke-readout.mjs` (port 8890, `test:manipulatives-readout`, also in `test:manipulatives`): the spec's cases,
+pieces dragged across the middle with the mouse, solutions, the mat through reload, resize, the stage, Export and Import
+(a hostile `mat: 'yes'` is off), the snapshot's disc pixels and the readout strip, axe in both themes with the mat on; 65 pass,
+also under the DejaVu fontconfig. `smoke-families-export.mjs` now checks the palette against the golden markup less the new
+group, the group's place and two buttons, and 26 buttons. The readout's math and wording were read by a second model
+(32 items, no fixes). **Not verified:** a touchscreen, a real projector, and anyone reading the discs from the back of a room.
+
 ## AI-143 G20 (selector line code): 030 long clues fit a 720p projector; points by difficulty; a missed clue passes to the next team (improvement list row 50, 2026-12-04, `CACHE_VERSION` v675, no decision numbers; built as v668, moved above AI-139's v668, AI-142's v669, AI-140's v670, AI-144's v671, AI-146's v672, AI-145's v673 and AI-147's v674 at the merges)
 
 **What shipped.** (1) Projector view fits an overlay that still runs past the screen: `fitOverlay(box)` lowers `--pj-fit`, an
