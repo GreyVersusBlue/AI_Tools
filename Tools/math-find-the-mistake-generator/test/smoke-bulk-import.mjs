@@ -31,6 +31,15 @@
 // Exits 1 on any failure.
 
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+// How many built-ins ship (18 until M07; mftm-bank.js holds them since then).
+const BUILT_INS = (() => {
+  const ctx = {}; ctx.globalThis = ctx; vm.createContext(ctx);
+  vm.runInContext(readFileSync(new URL('../mftm-bank.js', import.meta.url), 'utf8'), ctx);
+  return ctx.MftmBank.BUILTIN.length;
+})();
 
 const PORT = 8493;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -100,7 +109,7 @@ eq(l.add.length, 2, 'a header and two rows preview as two problems');
 eq(l.bad.length + l.dup.length, 0, 'with nothing wrong with either');
 ok(/2 problems will be added/.test(l.sum), 'the summary says what will be added: ' + l.sum);
 eq(await bankStored(), null, 'previewing saves nothing');
-eq(await page.evaluate(() => document.getElementById('bankCount').textContent), '18', 'and the bank count is the built-in 18');
+eq(await page.evaluate(() => document.getElementById('bankCount').textContent), String(BUILT_INS), 'and the bank count is the built-ins alone');
 let a = await applyState();
 eq(a.disabled, false, 'the add button is on once there is something to add');
 ok(/Add 2 problems/.test(a.text), 'and says how many it adds: ' + a.text);
@@ -111,7 +120,7 @@ eq(JSON.stringify(Object.keys(b1[0]).sort()), JSON.stringify(['band', 'category'
 eq(b1[0].problem, 'Solve: 2x + 1 = 9', 'the problem is kept');
 eq(b1[0].work, '2x = 10<br>x = 5', 'a <br> in a cell is a step break');
 eq(b1[0].category + '/' + b1[0].band, 'other/middle', 'with no topic or band in the row it files under the form defaults');
-eq(await page.evaluate(() => document.getElementById('bankCount').textContent), '20', 'the bank list shows 20');
+eq(await page.evaluate(() => document.getElementById('bankCount').textContent), String(BUILT_INS + 2), 'the bank list shows the built-ins and the two');
 ok(/Added 2 problems/.test(await status()), 'the status line says so: ' + await status());
 eq(await page.inputValue('#importText'), '', 'the paste box is emptied');
 eq((await applyState()).disabled, true, 'and the button goes out again');
@@ -272,7 +281,7 @@ ok(/Replace your 2 problems with these 1/.test(asked), 'the confirm names the nu
 page.once('dialog', d => d.accept());
 await page.click('#importApplyBtn');
 eq((await bankParsed()).map(r => r.problem).join('|'), 'New B', 'accepting replaces the bank');
-eq(await page.evaluate(() => document.getElementById('bankCount').textContent), '19', 'the list shows 18 built-ins and the one');
+eq(await page.evaluate(() => document.getElementById('bankCount').textContent), String(BUILT_INS + 1), 'the list shows the built-ins and the one');
 ok(/Replaced your problems with 1 problem\./.test(await status()), 'the status says it: ' + await status());
 await page.evaluate(() => localStorage.setItem('mftm_disabled_builtins_v1', JSON.stringify(['b0'])));
 await paste(['New C', 'w', 'f', 'e'].join(T), { mode: 'replace' });
@@ -324,7 +333,7 @@ eq(d10.pwned, 0, 'nothing ran');
 await page.click('[data-stage="display"]');
 // walk the projector through all the custom problems
 const seen = [];
-for (let i = 0; i < 30; i++) {
+for (let i = 0; i < BUILT_INS + 12; i++) {
   const t = await page.innerText('#displayProblem');
   seen.push(t);
   if (/onerror/.test(t) || /=1\+1/.test(t)) await page.click('#revealBtn'), await page.click('#revealBtn');
@@ -399,7 +408,7 @@ ok(/Keep me/.test(await page.innerText('#bankList')) && !/Too big/.test(await pa
 eq(await page.inputValue('#importText'), ['Too big', 'w', 'f', 'e'].join(T), 'and the paste is still there to try again');
 await page.click('#bankList [data-toggle="b0"]');
 ok(!/Too big/.test(await page.innerText('#bankList')), 'and the refused problem is not in memory either: the next redraw of the bank does not show it');
-eq(await page.evaluate(() => document.getElementById('bankCount').textContent), '19', 'the count after that redraw is the 18 built-ins and the one kept');
+eq(await page.evaluate(() => document.getElementById('bankCount').textContent), String(BUILT_INS + 1), 'the count after that redraw is the built-ins and the one kept');
 
 /* ── 13. imported problems travel in a share link like any other ─────────── */
 await load();

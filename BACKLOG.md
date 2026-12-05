@@ -9999,6 +9999,9 @@ lesson is about — with an answer key, true to scale, on one sheet.
   flags students with no signed contract; 013 keeps a date received per student per document
   (the Date received column and a date field that backdates), the "still missing" count against
   the lab day, and the missing list and contact sheet.
+- **Done —** **Lab rules sheet and "Spot the hazard"** (improvement list S26, AI-172, v701). "Add the lab
+  rules document" adds twelve editable rules with `SafetySymbols` pictures that print above the signature
+  lines; the projected scene has twelve planted hazards, each citing a rule, with its own two-page print.
 - **Parent contact list for the stragglers** — print the missing list with a
   place to record call/email attempts, which is what the follow-up actually
   requires.
@@ -13797,6 +13800,14 @@ mean updating two different tools.
 ### 066 — Math "Find the Mistake" Warm-Up Generator
 
 *`Tools/066-math-find-the-mistake-generator.html`.*
+
+- **M07 part 2 is open (improvement list row 80; part 1 shipped in AI-175, v700).** The built-ins live in
+  `Tools/math-find-the-mistake-generator/mftm-bank.js` (43 now: b0-b42, 36 middle), each with a `misconception`.
+  Part 2 adds the other 24 middle-band problems, ids `b43`-`b66` in the spec's order, starting with
+  "Increase 60 by 25%" (added 25, 85; right 75) and ending with the five geometry stems; then sets `COMPLETE = true`
+  in `test/bank.test.mjs` (67 built-ins, 60 middle, 3 per category, including the three new categories, which have
+  none yet) and raises `TOTAL`/`MIDDLE` in `test/smoke-builtin-text.mjs` to 67 and 60. Fractions stay slash
+  fractions (write "Forgot the 1/2", not `&frac12;`). A second model checks the content.
 
 #### Major Features
 

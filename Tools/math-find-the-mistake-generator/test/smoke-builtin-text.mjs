@@ -4,13 +4,17 @@
 //
 // What this suite holds down (F2, CACHE_VERSION v627):
 //
-//   The bank. The Problem bank tab lists exactly 18 built-ins, ids b0-b17 in
-//   order (they are stored in mftm_disabled_builtins_v1, so they must not
-//   move), with 4 elementary, 11 middle and 3 high-school rows.
+//   The bank. The Problem bank tab lists exactly the built-ins in
+//   mftm-bank.js, ids b0, b1 ... in order (they are stored in
+//   mftm_disabled_builtins_v1, so they must not move), with 4 elementary,
+//   MIDDLE middle and 3 high-school rows (18 and 11 before M07; M07 part 1
+//   made it 43 and 36, part 2 makes it 67 and 60). Since M07 every row also
+//   shows its named mistake as a third pill.
 //
 //   What reaches the projector. Every built-in is walked on the display tab,
 //   with both reveals pressed, and its problem, work, fix and explanation are
-//   read as rendered text. None may contain "&" followed by a letter or "#":
+//   read as rendered text; the explanation ends in "Common mistake: ..." (M07),
+//   and so does every line of the printed key. None may contain "&" followed by a letter or "#":
 //   b2's fix used to be "&frac36; + &frac26;", entities HTML does not have, so
 //   the teacher saw those characters literally. No glyph fraction (½ ⅓ ⅔ ⅚)
 //   remains: fractions are written one way, with a slash.
@@ -35,6 +39,9 @@ const ok = (cond, label) => {
 const eq = (a, b, label) => ok(a === b, `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 
 const MINUS = '−';
+// M07: part 2 (b43-b66) raises these to 67 and 60.
+const TOTAL = 43;
+const MIDDLE = 36;
 const EXPECT = {
   b2: { problem: 'Add: 1/2 + 1/3', work: '1/2 + 1/3 = 2/3', fix: '3/6 + 2/6 = 5/6' },
   b3: { explain: 'To undo ' + MINUS + '5, add 5 to both sides: 11 + 5 = 16, so 2x = 16 and x = 8. The work subtracted 5 from 11 instead.' },
@@ -59,19 +66,21 @@ try {
     const pills = [...r.querySelectorAll('.cat-pill')].map((p) => p.textContent.trim());
     return { id: t ? t.getAttribute('data-toggle') : null, problem: r.querySelector('strong').textContent, pills };
   }));
-  eq(bank.length, 18, 'the bank lists 18 problems with no custom rows');
-  eq(bank.map((r) => r.id).join(','), Array.from({ length: 18 }, (_, i) => 'b' + i).join(','), 'built-in ids are b0-b17 in order');
+  eq(bank.length, TOTAL, `the bank lists ${TOTAL} problems with no custom rows`);
+  eq(bank.map((r) => r.id).join(','), Array.from({ length: TOTAL }, (_, i) => 'b' + i).join(','), `built-in ids are b0-b${TOTAL - 1} in order`);
+  ok(bank.every((r) => /^Common mistake: \S/.test(r.pills[2] || '')), 'every built-in shows its named mistake as a third pill');
+  eq(bank[4].pills[2], 'Common mistake: Multiplication slip (wrote 15 as 6)', 'b4\'s mistake pill');
   const bandOf = (r) => r.pills[1] || '';
   const count = (re) => bank.filter((r) => re.test(bandOf(r))).length;
   eq(count(/elem/i), 4, 'elementary rows');
-  eq(count(/middle/i), 11, 'middle-school rows');
+  eq(count(/middle/i), MIDDLE, 'middle-school rows');
   eq(count(/high/i), 3, 'high-school rows');
-  eq(await page.textContent('#bankCount'), '18', 'bank count heading');
+  eq(await page.textContent('#bankCount'), String(TOTAL), 'bank count heading');
 
   // ---- Every built-in on the projector, both reveals pressed ----
   await page.click('.tab-btn[data-stage="display"]');
   const shown = [];
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < TOTAL; i++) {
     await page.click('#revealBtn');
     await page.click('#revealBtn');
     shown.push(await page.evaluate(() => ({
@@ -79,13 +88,18 @@ try {
       problem: document.getElementById('displayProblem').textContent,
       work: document.getElementById('displayWork').innerText,
       fix: document.getElementById('displayFix').innerText,
-      explain: document.getElementById('displayExplain').textContent,
+      explain: [...document.getElementById('displayExplain').childNodes]
+        .filter((n) => !(n.classList && n.classList.contains('mistake-line'))).map((n) => n.textContent).join(''),
+      mistake: (document.getElementById('displayExplain').querySelector('.mistake-line') || {}).textContent || '',
       fixShown: document.getElementById('displayFix').classList.contains('shown'),
       explainShown: document.getElementById('displayExplain').classList.contains('shown'),
     })));
     await page.click('#nextBtn');
   }
-  eq(shown[0].num, 'Problem 1 of 18', 'the display walks 18 problems');
+  eq(shown[0].num, 'Problem 1 of ' + TOTAL, `the display walks ${TOTAL} problems`);
+  shown.forEach((s, i) => ok(/^Common mistake: \S/.test(s.mistake) && !/&[a-z#]/i.test(s.mistake),
+    `b${i}: the reveal ends in "Common mistake: ..." (got ${JSON.stringify(s.mistake)})`));
+  eq(shown[18].mistake, 'Common mistake: Subtracted before multiplying', 'b18\'s reveal names its mistake');
   ok(shown.every((s) => s.fixShown && s.explainShown), 'both reveals open on every problem');
   shown.forEach((s, i) => {
     const id = 'b' + i;
@@ -100,6 +114,19 @@ try {
     const s = shown[Number(id.slice(1))];
     for (const [f, want] of Object.entries(fields)) eq(s[f].replace(/\s*\n\s*/g, '\n').trim(), want, `${id}.${f}`);
   }
+  // ---- The printed key: every line names its mistake after the explanation ----
+  await page.click('.tab-btn[data-stage="sheet"]');
+  await page.fill('#sheetCount', '20');
+  await page.click('#buildSheetBtn');
+  const key = await page.$$eval('#sheetKey li', (lis) => lis.map((li) => {
+    const m = li.querySelector('.mistake-line');
+    const w = li.querySelector('.work');
+    return { mistake: m ? m.textContent : '', mistakeBeforeFix: !!(m && w && (m.compareDocumentPosition(w) & Node.DOCUMENT_POSITION_FOLLOWING)) };
+  }));
+  eq(key.length, 20, 'the key has 20 lines');
+  ok(key.every((k) => /^Common mistake: \S/.test(k.mistake) && k.mistakeBeforeFix),
+    'every key line has "Common mistake: ..." after the explanation, before the corrected work');
+
   eq(page.__errs.length, 0, 'no page/console errors: ' + JSON.stringify(page.__errs));
   eq(page.__blocked.length, 0, 'nothing left the site: ' + JSON.stringify(page.__blocked));
 } finally {
