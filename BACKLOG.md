@@ -11263,9 +11263,11 @@ browser.
   quarter beside a long clue) with its shape kept. Nothing in `_shared/` changed; the rules are page-local under
   `body.projector` in `@media screen`. Suite `smoke-projector.mjs` (`test:projector-view`, port 8526). **Not
   done / not known:** nobody looked at it on a real projector (two 1920x1080 captures were looked at on huginn);
-  a 300-character clue with six teams on every-team marking runs about 130 px past a 720p screen and the overlay
-  scrolls instead of clipping; a category word longer than a column breaks mid-word; the page's own chrome (title,
-  tabs, toolbar) is not restyled, the board is scrolled to when the view is turned on.
+  since AI-143 (v675) a clue that still runs past the screen is fitted (`fitOverlay()`, an unstored `--pj-fit`
+  from 1 to .55; the 300-character clue with six teams marking it fits 720p at .85) and the overlay scrolls only
+  past .55; a category word longer than a column still breaks where it runs out of room (`hyphens: auto` adds
+  a hyphen only where the browser has a dictionary, which Chromium on Linux does not); the page's own chrome
+  (title, tabs, toolbar) is not restyled, the board is scrolled to when the view is turned on.
 
 #### Major Features
 
@@ -11285,11 +11287,11 @@ browser.
   answer on a whiteboard and the teacher taps which teams got it — awarding
   points to all of them at once. Keeps the quiet teams playing, and it's a
   scoring-UI change rather than a device problem.
-- **Teacher-side buzz order.** A simple on-screen row of team buttons the
-  teacher taps in the order hands went up, so ties and disputes have an
-  answer without any student hardware.
-- **Difficulty-aware point values**, and a mode where a wrong answer passes
-  the question to the next team.
+- **Done (Path 12 P3, quiz-bowl) — Teacher-side buzz order.** Quiz-bowl's toss-up takes the buzzes in the
+  order the teacher presses them.
+- **Done (AI-143, v675) — Difficulty-aware point values, and a wrong answer passing to the next team.** Pulling
+  from the bank gives a question with a difficulty and no points 100 / 200 / 300 (three numbers by the pull button,
+  a box to untick); "Missed clues pass to the next team" (`passOn`) adds a Wrong: pass button to one-team play.
 
 #### Moonshot / North Star
 
@@ -12166,7 +12168,7 @@ work, and don't promote one without Devon saying so.
 
 #### Major Features
 
-- **Done (v674, AI-148, M02).** **Printed scaffolding variants of the same sheet.** A "Sheet style"
+- **Done (v676, AI-148, M02).** **Printed scaffolding variants of the same sheet.** A "Sheet style"
   control prints Full, Part-blank (each formula's left side given, a ruled line for the rest) or
   Blank (name and note, a line for the formula), with "Print the filled-in sheet on the next page";
   `fsb-scaffold.js` holds the splitter. Every shipped math formula also carries a worked plug-in

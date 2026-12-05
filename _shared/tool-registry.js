@@ -1889,6 +1889,18 @@
       ],
     },
     {
+      slug: 'puzzle-maker',
+      title: 'Bingo, Word Search & Crossword Maker',
+      file: 'Tools/109-puzzle-maker-from-a-list.html',
+      category: 'ela',
+      /* One record, the last puzzle made: the title, the typed word list, the
+         mode, the seed and the bingo settings. A word list is the teacher's;
+         nothing about a student. */
+      keys: [
+        { k: 'pm:last' },
+      ],
+    },
+    {
       slug: 'characterization-organizer',
       title: 'Characterization Organizer',
       file: 'Tools/105-characterization-organizer.html',

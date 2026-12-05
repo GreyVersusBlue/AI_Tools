@@ -1426,6 +1426,28 @@
      "readme": "A STEAL characterization chart (speech, thoughts, effect on others, actions, looks) for up to six characters on tabs, a bank of sixty trait words (twenty positive, twenty negative, twenty mixed, checked by a second model) clicked onto a character, and a change tracker of chapter rows with a quote and a page between \"At the start\" and \"By the end\". Present shows one character at a time; prints the blank chart (one page), the filled charts (a page per character) and the tracker through the print kit, each with a preview. An invented sample character, named organizers, a share link, nothing about a student stored. Works offline."
     },
     {
+     "d": null,
+     "href": "Tools/109-puzzle-maker-from-a-list.html",
+     "tool": "puzzle-maker",
+     "added": "2026-12-04",
+     "tags": "ela bingo word search crossword puzzle vocabulary any list answer key caller list printable",
+     "filterTags": "vocab printable review-game ela",
+     "per": "109",
+     "name": "Bingo, Word Search &amp; Crossword Maker",
+     "pitch": "Type or paste any list of words and print a word search, a crossword (with word: clue lines) or up to twelve bingo cards, each with its answer key. New puzzle deals a different one from the same list when the list allows.",
+     "comment": "Hid every word. Found them all too.",
+     "chips": [
+      "vocab",
+      "printable",
+      "review-game"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: hid every word. Found them all too.",
+     "scribble": "M22 5C10 4 4 11 4.5 21.5 5 33 14 40 23 39.5 34 39 40.5 31 39.5 20.5 38.6 11 31 5.6 22.5 5.4",
+     "icon": "t040",
+     "readme": "Paste any list of words, one per line or as \"word: clue\" (or two spreadsheet columns), and print a word search, a crossword or one to twelve bingo cards (a page each, 3×3, 4×4 or 5×5 by how many entries the list has, the word or the clue on the card), each with its answer key or caller's list, through the print kit with a preview. The puzzles are 040's own generators, loaded unchanged; the layout is seeded, so the same list and seed give the same puzzle and New puzzle deals another when the list allows. Remembers the last list. Works offline."
+    },
+    {
      "d": "1352ms",
      "href": "Tools/092-fluency-timing-sheet.html",
      "tool": "fluency-timing-sheet",
@@ -2486,6 +2508,7 @@
   "equation-balancer",
   "characterization-organizer",
   "daily-agenda",
-  "weekly-newsletter"
+  "weekly-newsletter",
+  "puzzle-maker"
  ]
 }
