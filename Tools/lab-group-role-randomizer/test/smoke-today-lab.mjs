@@ -22,7 +22,7 @@
 
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
-const PORT = 8931;
+const PORT = 8952;
 const BASE = `http://127.0.0.1:${PORT}`;
 const URL_PAGE = BASE + '/Tools/022-lab-group-role-randomizer.html';
 
