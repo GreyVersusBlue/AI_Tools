@@ -90,6 +90,7 @@
   .display-fix.shown { display: block; }
   .display-explain { font-size: .95rem; color: var(--accent-2); display: none; }
   .display-explain.shown { display: block; }
+  .mistake-line { display: block; margin-top: .4rem; font-weight: 600; color: var(--ink); }
   .display-nav { display: flex; gap: .8rem; justify-content: center; margin-top: 1rem; }
 
   .bank-row { padding: .5rem 0; border-bottom: 1px dashed var(--line); font-size: .86rem; }
@@ -133,6 +134,9 @@
   .key-list { list-style: none; margin: 0; padding: 0; font-size: .88rem; }
   .key-list li { margin-bottom: .5rem; }
   .key-list .work { font-family: Consolas, monospace; white-space: pre-line; }
+  .key-list .mistake-line { margin-top: .15rem; font-size: .85rem; }
+  .mistake-pill { color: var(--ink); border-style: dashed; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   #printArea { display: none; }
   @media print {
@@ -341,7 +345,7 @@
   // Every problem (built-in and custom), including disabled built-ins, for the bank management view.
   function allProblems() {
     return BUILTIN.map(function (p) {
-      return { id: p.id, band: p.band, category: p.category, problem: p.problem, work: p.work, fix: p.fix, explain: p.explain, custom: false, disabled: !!disabledBuiltinIds[p.id] };
+      return { id: p.id, band: p.band, category: p.category, problem: p.problem, work: p.work, fix: p.fix, explain: p.explain, misconception: p.misconception, custom: false, disabled: !!disabledBuiltinIds[p.id] };
     }).concat(custom.map(function (c) {
       // custom problems saved before bands existed have no band — they pass every band filter
       return { id: c.id, band: c.band || null, category: c.category || 'other', problem: c.problem, work: c.work, fix: c.fix, explain: c.explain, custom: true, disabled: false };
@@ -375,6 +379,13 @@
     else els.revealBtn.textContent = 'Hide reveal';
   }
 
+  /** Built-ins only: the named mistake (MftmBank's `misconception`, trusted
+      entity text that ships with the page), as a line after the explanation
+      on the projector and in the key. Custom problems have no such field. */
+  function mistakeLine(item) {
+    return item.misconception ? '<span class="mistake-line">Common mistake: ' + item.misconception + '</span>' : '';
+  }
+
   function renderDisplay() {
     var all = activeProblems();
     revealStage = 0;
@@ -395,7 +406,7 @@
     els.displayProblem.innerHTML = item.problem;
     els.displayWork.innerHTML = item.work;
     els.displayFix.innerHTML = item.fix;
-    els.displayExplain.innerHTML = item.explain || '';
+    els.displayExplain.innerHTML = (item.explain || '') + mistakeLine(item);
   }
 
   els.prevBtn.addEventListener('click', function () { if (!order.length) return; idx = (idx - 1 + order.length) % order.length; renderDisplay(); });
@@ -433,7 +444,7 @@
         '<span class="worksheet-line"></span><span class="worksheet-line"></span></div>';
     }).join('');
     els.sheetKey.innerHTML = chosen.map(function (item, i) {
-      return '<li>' + (i + 1) + '. ' + (item.explain || '') + '<div class="work">' + item.fix + '</div></li>';
+      return '<li>' + (i + 1) + '. ' + (item.explain || '') + mistakeLine(item) + '<div class="work">' + item.fix + '</div></li>';
     }).join('');
   });
 
@@ -469,8 +480,9 @@
       }
       var catLabel = CATEGORY_LABELS[item.category] || item.category;
       var bandPill = item.band ? '<span class="cat-pill">' + escapeHtml(BAND_LABELS[item.band] || item.band) + '</span>' : '';
+      var mistakePill = item.misconception ? '<span class="cat-pill mistake-pill" title="Common mistake"><span class="vh">Common mistake: </span>' + item.misconception + '</span>' : '';
       return '<div class="bank-row' + (item.disabled ? ' disabled' : '') + '">' + actionBtn +
-        '<strong>' + item.problem + '</strong><span class="cat-pill">' + escapeHtml(catLabel) + '</span>' + bandPill + '</div>';
+        '<strong>' + item.problem + '</strong><span class="cat-pill">' + escapeHtml(catLabel) + '</span>' + bandPill + mistakePill + '</div>';
     }).join('');
   }
   els.bankList.addEventListener('click', function (ev) {
@@ -529,7 +541,7 @@
   });
 
   /* ---------- share your own problems: _shared/share.js (Path 6 P3) --------
-     WHAT TRAVELS IS THE PROBLEMS THIS TEACHER TYPED. The eighteen built-ins
+     WHAT TRAVELS IS THE PROBLEMS THIS TEACHER TYPED. The built-ins (mftm-bank.js)
      ship with the page, and `mftm_disabled_builtins_v1` — which of them this
      teacher has switched off — stays here, because an arrival that does not
      stop to ask must only add: applying a sender's list would take problems
