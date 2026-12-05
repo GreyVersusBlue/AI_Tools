@@ -10,7 +10,9 @@
 // two-step sheet is the module's sheet for its seed with both steps in the key,
 // that the choice is saved and shared only when it is not one-step, that grades
 // 3-5 stay one-step and say so, and that a link that names no usable operation
-// still opens when it is a two-step one. Names are invented. Nothing is printed.
+// still opens when it is a two-step one. Section H (M06): the "Show the equation"
+// option's three-stage reveal and key, and the two-step kinds boxes saved,
+// shared and restored. Names are invented. Nothing is printed.
 // SECTIONS=AC runs only those sections (the deliberate-break runs use it).
 //
 // Exits 1 on any failure.
@@ -346,6 +348,145 @@ if (want('G')) {
   const html = fs.readFileSync(path.join(here, '..', '..', process.env.PAGE_FILE || '081-word-problem-warmup-generator.html'), 'utf8');
   eq((html.match(/\.innerHTML\s*=/g) || []).length, 2, 'the page has the two innerHTML writes it had (sheet and key)');
   ok(html.includes('word-problem-warmup-generator/wp-twostep.js'), 'the page loads the module');
+}
+
+/* ── H. M06: show the equation, choose the two-step kinds ────────────────── */
+if (want('H')) {
+  console.log('\nH. M06 — the equation before the answer, and the two-step kinds');
+  const state = page => page.evaluate(() => ({
+    eqHidden: document.getElementById('displayEquation').hidden,
+    eqText: document.getElementById('displayEquation').textContent,
+    answerShown: document.getElementById('displayAnswer').classList.contains('shown'),
+    label: document.getElementById('revealBtn').textContent,
+    kindsHidden: document.getElementById('kindsBox').hidden,
+    kinds: [...document.querySelectorAll('[data-kind]')].filter(c => c.checked).map(c => c.getAttribute('data-kind')),
+    eqFirst: document.getElementById('eqFirst').checked,
+  }));
+  const ALL_KINDS = W.KINDS.map(k => k.id);
+
+  /* off (the default): nothing new shows and Reveal is the old toggle */
+  const d = await open({ saved: { seed: 8, gradeBand: 'middle', ops: ALL_OPS, problemCount: 6, mode: 'two', lockSeed: true } });
+  let st = await state(d);
+  ok(st.eqHidden && !st.eqFirst, 'off: no equation and the box is unticked');
+  eq(st.label, 'Reveal answer', 'off: the button says Reveal answer');
+  ok(!st.kindsHidden, 'two-step: the kinds box shows');
+  same(st.kinds, ALL_KINDS, 'with all fifteen ticked');
+  await d.click('#revealBtn'); st = await state(d);
+  ok(st.answerShown && st.eqHidden, 'off: the first Reveal shows the answer and no equation');
+  eq(st.label, 'Reveal answer', 'off: and the label does not change');
+  await d.click('#revealBtn'); st = await state(d);
+  ok(!st.answerShown, 'off: the second Reveal hides it');
+  ok((await read(d)).key.every(k => / \(.+ = .+, then .+ = .+\)$/.test(k) && !/^\d+\. \(/.test(k)), 'off: the key is the old key, no equation in front');
+  await closeAll([d]);
+  const one = await open({ saved: { seed: 8, gradeBand: 'middle', ops: ALL_OPS, problemCount: 6, lockSeed: true } });
+  ok((await state(one)).kindsHidden, 'one-step: the kinds box is hidden');
+  await one.selectOption('#gradeBand', 'elementary');
+  await one.selectOption('#stepMode', 'two').catch(() => {});
+  ok((await state(one)).kindsHidden, 'grades 3-5: the kinds box is hidden');
+  await closeAll([one]);
+
+  /* on: three stages */
+  const seed = 4242;
+  const want2 = expectedTwoStep(seed, 6);
+  const e = await open({ saved: { seed, gradeBand: 'middle', ops: ALL_OPS, problemCount: 6, mode: 'two', lockSeed: true, eqFirst: true } });
+  st = await state(e);
+  ok(st.eqFirst && st.eqHidden && !st.answerShown, 'on: at first neither the equation nor the answer shows');
+  eq(st.label, 'Show the equation', 'on: the button says Show the equation');
+  await e.click('#revealBtn'); st = await state(e);
+  ok(!st.eqHidden && !st.answerShown, 'on: the first Reveal shows the equation only');
+  eq(st.eqText, want2[0].eq + ' = ?', 'on: the equation, with the unknown as ?');
+  eq(st.label, 'Reveal answer', 'on: and the button now says Reveal answer');
+  await e.click('#revealBtn'); st = await state(e);
+  ok(!st.eqHidden && st.answerShown, 'on: the second Reveal shows the answer');
+  eq(st.eqText, want2[0].eq + ' = ' + want2[0].answer, 'on: and completes the equation');
+  eq(st.label, 'Hide answer', 'on: the button says Hide answer');
+  await e.click('#revealBtn'); st = await state(e);
+  ok(st.eqHidden && !st.answerShown, 'on: the third hides both');
+  await e.click('#revealBtn'); await e.click('#nextBtn'); st = await state(e);
+  ok(st.eqHidden && !st.answerShown && st.label === 'Show the equation', 'on: Next starts the reveal over');
+  const ek = (await read(e)).key;
+  same(ek, want2.map((p, i) => `${i + 1}. ${p.eq} = ${p.answer} (${p.work})`), 'on: each key line has the equation in front of the working');
+  /* turning it off from the page restores the old key and the old button */
+  await e.click('#eqFirst');
+  st = await state(e);
+  ok(st.eqHidden && st.label === 'Reveal answer', 'turning it off: the equation goes and the button is Reveal answer again');
+  same((await read(e)).key, want2.map((p, i) => `${i + 1}. ${p.answer} (${p.work})`), 'turning it off: the key is the old key');
+  ok(!('eqFirst' in JSON.parse((await read(e)).stored)), 'turning it off takes eqFirst out of the save');
+  await e.click('#eqFirst');
+  eq(JSON.parse((await read(e)).stored).eqFirst, true, 'turning it on saves eqFirst: true');
+  eq(e.__errors.length, 0, 'on: no page errors');
+  await closeAll([e]);
+
+  /* one-step division: the spec's spot check shape, "84 ÷ 7 = 12" */
+  const dv = await open({ saved: { seed: 77, gradeBand: 'middle', ops: ['division'], problemCount: 6, lockSeed: true, eqFirst: true } });
+  await dv.click('#revealBtn'); st = await state(dv);
+  ok(/^\d+ ÷ \d+ = \?$/.test(st.eqText), 'one-step division: "a ÷ b = ?" (' + st.eqText + ')');
+  await dv.click('#revealBtn'); st = await state(dv);
+  const [, x, y, z] = st.eqText.match(/^(\d+) ÷ (\d+) = (\d+)$/) || [];
+  ok(x && Number(x) / Number(y) === Number(z), 'one-step division: then "a ÷ b = answer", and it is right (' + st.eqText + ')');
+  const dk = (await read(dv)).key;
+  ok(dk.every(k => { const m = k.match(/^\d+\. (\d+) ÷ (\d+) = (\d+)$/); return m && m[1] / m[2] === Number(m[3]); }), 'one-step key: "a ÷ b = answer" on every line');
+  await closeAll([dv]);
+  for (const [op, sign, f] of [['addition', '+', (a, b) => a + b], ['subtraction', '−', (a, b) => a - b], ['multiplication', '×', (a, b) => a * b]]) {
+    const q = await open({ saved: { seed: 78, gradeBand: 'elementary', ops: [op], problemCount: 8, lockSeed: true, eqFirst: true } });
+    const k = (await read(q)).key;
+    const re = new RegExp(`^\\d+\\. (\\d+) ${sign.replace("+", "\\+")} (\\d+) = (\\d+)$`);
+    ok(k.every(l => { const m = l.match(re); return m && f(Number(m[1]), Number(m[2])) === Number(m[3]); }), `one-step ${op}: every key line is "a ${sign} b = answer" and right`);
+    await closeAll([q]);
+  }
+
+  /* kinds: saved, restored, and the sheet is the module's for those kinds */
+  const only = ['div-add', 'rem-last-group'];
+  const expectKinds = (sd, n, allowed) => { const r = makeRng(sd); return Array.from({ length: n }, () => W.makeProblem(r, allowed)); };
+  const k1 = await open({ saved: { seed: 99, gradeBand: 'middle', ops: ALL_OPS, problemCount: 10, mode: 'two', lockSeed: true, kinds: only } });
+  same((await state(k1)).kinds, only, 'saved kinds are restored to the boxes');
+  same((await read(k1)).problems, expectKinds(99, 10, only).map(p => p.text), 'and the sheet is the module\'s for those kinds');
+  /* untick from the page and Generate: saved */
+  await k1.click('[data-kind="div-add"]');
+  await k1.click('#generateBtn'); await settle(k1, 100);
+  same(JSON.parse((await read(k1)).stored).kinds, ['rem-last-group'], 'unticking one and generating saves the rest');
+  /* the last box cannot be unticked */
+  await k1.click('[data-kind="rem-last-group"]');
+  same((await state(k1)).kinds, ['rem-last-group'], 'the last ticked box stays ticked');
+  ok(/At least one kind stays ticked/.test(await k1.$eval('#kindsNote', n => n.textContent)), 'and the note says why');
+  await k1.click('#kindsAll'); await k1.click('#generateBtn'); await settle(k1, 100);
+  ok(!('kinds' in JSON.parse((await read(k1)).stored)), 'All, then Generate: kinds is taken out of the save');
+  await k1.click('#kindsNone');
+  same((await state(k1)).kinds, [ALL_KINDS[0]], 'None leaves the first kind ticked');
+  eq(k1.__errors.length, 0, 'kinds: no page errors');
+  await closeAll([k1]);
+
+  /* kinds: shared, and a link without kinds loads all fifteen */
+  const s = await open({ saved: { seed: 515, gradeBand: 'middle', ops: ['addition'], problemCount: 8, mode: 'mixed', lockSeed: true, kinds: ['mult-sub', 'cmp-times-diff'] } });
+  const sr = await read(s);
+  await s.click('#shareBtn'); await settle(s, 250);
+  await s.click('.share-sheet-rows button[data-share="copy"]'); await settle(s, 250);
+  const u = await s.evaluate(() => window.__copied[window.__copied.length - 1]);
+  const payload = await s.evaluate(x => window.StateLink.decodeState(new URL(x).searchParams.get('warmup')), u);
+  same(payload.kinds, ['mult-sub', 'cmp-times-diff'], 'the link carries the kinds');
+  ok(!('eqFirst' in payload), 'and not the equation option, a display preference');
+  const r = await open({ saved: { seed: 3, gradeBand: 'middle', ops: ALL_OPS, problemCount: 6, mode: 'two', lockSeed: false, kinds: ['add-sub'] }, url: u });
+  const rr = await read(r);
+  same(rr.problems, sr.problems, 'the receiving device makes the same sheet');
+  same((await state(r)).kinds, ['mult-sub', 'cmp-times-diff'], 'with the sender\'s kinds ticked');
+  await closeAll([s, r]);
+  const nk = await open({ saved: { seed: 3, gradeBand: 'middle', ops: ALL_OPS, problemCount: 6, mode: 'two', lockSeed: false, kinds: ['add-sub'] },
+    url: link({ seed: 616, gradeBand: 'middle', ops: ALL_OPS, problemCount: 7, mode: 'two' }) });
+  same((await state(nk)).kinds, ALL_KINDS, 'a link without kinds loads all fifteen, whatever this device saved');
+  same((await read(nk)).problems, expectedTwoStep(616, 7).map(p => p.text), 'and makes the old sheet for its seed');
+  const junk = await open({ url: link({ seed: 616, gradeBand: 'middle', ops: ALL_OPS, problemCount: 7, mode: 'two', kinds: ['<img src=x>', '__proto__', 'div-mult', 4] }) });
+  same((await state(junk)).kinds, ['div-mult'], 'a link\'s unknown kinds are dropped and the known one kept');
+  ok(!(await junk.content()).includes('<img src=x>'), 'and nothing from the link reaches the markup');
+  await closeAll([nk, junk]);
+
+  /* axe with the new parts showing */
+  const ax = await open({ saved: { seed: 5, gradeBand: 'middle', ops: ALL_OPS, problemCount: 6, mode: 'two', lockSeed: true, eqFirst: true } });
+  await ax.click('#revealBtn');
+  const viol = await a11yScan(ax, { impact: 'serious' });
+  eq(viol.length, 0, `axe: no serious or critical violation with the kinds box and the equation showing: ${JSON.stringify(viol.map(v => v.id))}`);
+  eq(await ax.$eval('#eqFirst', el => el.labels.length && el.labels[0].textContent.trim()), 'Show the equation before the answer', 'the option has its label');
+  eq(await ax.$eval('#kindsBox legend', el => el.textContent), 'Two-step kinds', 'the kinds box is a fieldset named by its legend');
+  await closeAll([ax]);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

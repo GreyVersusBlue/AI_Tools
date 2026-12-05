@@ -15,6 +15,9 @@
 //     text that is not one of the given numbers;
 //   - the same seed makes the same problems, every kind turns up, two names in
 //     a story differ, and the effective-mode rule keeps grades 3-5 one-step.
+//   - (M06) every equation comes to the answer by a bracket-only parser written
+//     here, the remainder kinds read as written, and an allowed list of kinds
+//     draws only those, while all fifteen (or no list) is the old sequence.
 // TWOSTEP_FILE points it at another copy of the module (the deliberate-break
 // runs use it). Exits 1 on any failure. Names are invented.
 import path from 'node:path';
@@ -187,6 +190,100 @@ eq(W.isTwoStep('mixed', 0.5), false, 'mixed: the coin at one half is one-step');
 eq(W.isTwoStep('mixed', 0.99), false, 'mixed: a high coin is one-step');
 let twos = 0; const cr = makeRng(77); for (let i = 0; i < 4000; i++) if (W.isTwoStep('mixed', cr())) twos++;
 ok(twos > 1800 && twos < 2200, `mixed is about half and half (${twos} of 4000)`);
+
+/* 7. M06: the equation. Every normal and comparison kind's `eq` is evaluated
+   here (numbers, the four signs and round brackets only) and must come to the
+   answer; the two remainder kinds must read exactly as written. */
+function evalEq(str) {
+  const toks = str.match(/\d+|[()+−×÷]/g) || [];
+  if (toks.join('') !== str.replace(/\s+/g, '')) return NaN;
+  let i = 0;
+  const atom = () => {
+    const t = toks[i++];
+    if (t === '(') { const v = expr(); if (toks[i++] !== ')') return NaN; return v; }
+    return /^\d+$/.test(t) ? Number(t) : NaN;
+  };
+  const term = () => { let v = atom(); while (toks[i] === '×' || toks[i] === '÷') { const o = toks[i++], r = atom(); v = o === '×' ? v * r : v / r; } return v; };
+  const expr = () => { let v = term(); while (toks[i] === '+' || toks[i] === '−') { const o = toks[i++], r = term(); v = o === '+' ? v + r : v - r; } return v; };
+  const v = expr();
+  return i === toks.length ? v : NaN;
+}
+eq(evalEq('(6 × 8) − 15'), 33, 'the evaluator itself: (6 × 8) − 15 = 33');
+eq(evalEq('20 + (20 × 6)'), 140, 'the evaluator itself: brackets first');
+ok(Number.isNaN(evalEq('6 × 8) − 15')), 'the evaluator itself refuses unbalanced brackets');
+const eqSeen = {};
+for (let seed = 1; seed <= 600; seed++) {
+  const rng = makeRng(seed * 40503);
+  for (let i = 0; i < 12; i++) {
+    const p = W.makeProblem(rng);
+    const tag = `eq seed ${seed} #${i + 1} ${p.kind}`;
+    eqSeen[p.kind] = (eqSeen[p.kind] || 0) + 1;
+    ok(typeof p.eq === 'string' && p.eq.length > 0, `${tag} — has an equation`);
+    const [s0, s1] = p.steps;
+    if (p.kind === 'rem-full-boxes') eq(p.eq, `[whole groups of ${s0.l} ÷ ${s0.r}] × ${s1.r}`, `${tag} — reads as written`);
+    else if (p.kind === 'rem-last-group') eq(p.eq, `[left over from ${s0.l} ÷ ${s0.r}] + ${s1.r}`, `${tag} — reads as written`);
+    else {
+      eq(evalEq(p.eq), p.answer, `${tag} — ${p.eq} comes to the answer`);
+      ok((p.eq.match(/\(/g) || []).length === 1 && /\(\d+ [+−×÷] \d+\)/.test(p.eq), `${tag} — one bracket, round the first step: ${p.eq}`);
+      ok(p.eq.includes(`(${s0.l} ${s0.op} ${s0.r})`), `${tag} — the bracket is the first step`);
+    }
+    const given = (p.text.match(/\d+/g) || []).map(Number).sort((a, b) => a - b);
+    const inEq = (p.eq.match(/\d+/g) || []).map(Number);
+    ok(inEq.every(n => given.includes(n)), `${tag} — every number in the equation is one the story gives (${p.eq})`);
+  }
+}
+for (const k of Object.keys(ORACLE)) ok((eqSeen[k] || 0) > 50, `eq: kind ${k} was checked (${eqSeen[k] || 0})`);
+
+/* the spec's spot checks, through the same function the module uses */
+{
+  const find = (pred, label) => {
+    for (let seed = 1; seed <= 200000; seed++) { const p = W.makeProblem(makeRng(seed)); if (pred(p)) return p; }
+    ok(false, 'no seed found for ' + label); return null;
+  };
+  const a = find(p => p.kind === 'mult-sub' && p.steps[0].l === 6 && p.steps[0].r === 8 && p.steps[1].r === 15, 'mult-sub 6 × 8 − 15');
+  if (a) eq(`${a.eq} = ${a.answer}`, '(6 × 8) − 15 = 33', 'spot check: 6 × 8 − 15');
+  const b = find(p => p.kind === 'cmp-times-diff' && p.steps[0].l === 20 && p.steps[0].r === 6, 'cmp-times-diff 20, 6');
+  if (b) eq(`${b.eq} = ${b.answer}`, '(20 × 6) − 20 = 100', 'spot check: cmp-times-diff a = 20, b = 6');
+  const c = find(p => p.kind === 'cmp-more-total', 'cmp-more-total');
+  if (c) eq(c.eq, `${c.steps[1].l} + (${c.steps[0].l} + ${c.steps[0].r})`, 'an add-again comparison reads a + (a + b)');
+}
+
+/* 8. M06: the kinds a teacher allows. */
+const ALL_IDS = W.KINDS.map(k => k.id);
+ok(W.KINDS.every(k => typeof k.label === 'string' && k.label.length > 5), 'every kind has a label for its box');
+eq(new Set(W.KINDS.map(k => k.label)).size, W.KINDS.length, 'and no two labels are the same');
+for (const id of ALL_IDS) {
+  const r = makeRng(id.length * 7919 + 3);
+  let all = true;
+  for (let i = 0; i < 1000; i++) if (W.makeProblem(r, [id]).kind !== id) { all = false; break; }
+  ok(all, `allowed = [${id}]: 1,000 problems are all ${id}`);
+}
+{
+  const r = makeRng(5), got = new Set();
+  for (let i = 0; i < 2000; i++) got.add(W.makeProblem(r, ['div-add', 'rem-last-group']).kind);
+  same([...got].sort(), ['div-add', 'rem-last-group'], 'two allowed kinds: both turn up and nothing else');
+}
+const oldRun = (seed, allowed) => { const r = makeRng(seed); const out = []; for (let i = 0; i < 20; i++) out.push(allowed === 'none' ? W.makeProblem(r) : W.makeProblem(r, allowed)); return JSON.stringify(out); };
+for (const seed of [1, 7, 42, 20260812, 305419896, 3735928559, 4294967295]) {
+  const base = oldRun(seed, 'none');
+  eq(oldRun(seed, [...ALL_IDS]), base, `seed ${seed}: all fifteen allowed is the old sequence`);
+  eq(oldRun(seed, [...ALL_IDS].reverse()), base, `seed ${seed}: in any order`);
+  eq(oldRun(seed, ['no-such-kind']), base, `seed ${seed}: a list naming no known kind is the old sequence`);
+  eq(oldRun(seed, []), base, `seed ${seed}: an empty list is the old sequence`);
+  eq(oldRun(seed, 'middle'), base, `seed ${seed}: a non-list second argument is the old sequence`);
+}
+/* the draw order is the same one draw for the kind, so an allowed list moves nothing else */
+{
+  const r1 = makeRng(99), r2 = makeRng(99);
+  W.makeProblem(r1, ['add-sub']); W.makeProblem(r2);
+  eq(r1(), r2(), 'allowing kinds takes no extra draw from the rng');
+}
+eq(W.cleanKinds(undefined), undefined, 'cleanKinds: no list is all');
+eq(W.cleanKinds('mult-add'), undefined, 'cleanKinds: a string is not a list');
+eq(W.cleanKinds([...ALL_IDS]), undefined, 'cleanKinds: every kind is all');
+eq(W.cleanKinds([]), undefined, 'cleanKinds: none is all');
+eq(W.cleanKinds(['x', '__proto__', 7]), undefined, 'cleanKinds: only unknown ids is all');
+same(W.cleanKinds(['rem-last-group', 'mult-add', 'mult-add', 'x']), ['mult-add', 'rem-last-group'], 'cleanKinds: known ids, once each, in KINDS order');
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

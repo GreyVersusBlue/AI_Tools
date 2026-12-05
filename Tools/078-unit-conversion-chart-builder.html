@@ -31,6 +31,7 @@
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
+<script src="unit-conversion-chart-builder/ucb-practice.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -97,6 +98,39 @@
 
   #printArea { display: none; }
   .sheet-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2rem; }
+
+  /* The two drawn sets (M15): the metric staircase and the worked example.
+     A group holding one takes the whole width of the sheet, since a picture in
+     a third of a page is too small to read. */
+  .group.has-graphic { grid-column: 1 / -1; }
+  .ucb-graphic { padding: .35rem 0 .5rem; }
+  .ucb-stair { display: block; width: 100%; max-width: 760px; height: auto; color: var(--ink); }
+  .ucb-stair rect { fill: var(--card-2); stroke: currentColor; stroke-width: 1.5; }
+  .ucb-stair rect.base { stroke-width: 3; }
+  .ucb-stair text { fill: currentColor; font-family: inherit; }
+  .ucb-stair .st-prefix { font-weight: 700; font-size: 17px; }
+  .ucb-stair .st-small { font-size: 15px; }
+  .ucb-notes { margin: .4rem 0 0; padding-left: 1.2rem; font-size: .9rem; }
+  .ucb-ex { margin: 0 0 .7rem; }
+  .ucb-ex-q { font-weight: 700; margin: 0 0 .2rem; font-size: .9rem; }
+  .ucb-eq { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; font-size: 1rem; }
+  .ucb-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; }
+  .ucb-frac > span { padding: 0 .25rem; white-space: nowrap; }
+  .ucb-frac > span + span { border-top: 1.5px solid currentColor; }
+  .ucb-cancel { text-decoration: line-through; text-decoration-thickness: 2px; }
+  .ucb-ex-note { color: var(--muted); font-size: .82rem; margin: .2rem 0 0; }
+
+  #practiceSheet { display: none; }
+  .ps-head { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 1rem; font-size: .95rem; }
+  .ps-list { margin: 0; padding-left: 1.6rem; font-size: 1rem; }
+  .ps-list li { padding: .55rem 0; }
+  .ps-blank { display: inline-block; min-width: 9rem; border-bottom: 1px solid currentColor; margin-left: .4rem; }
+  .ps-key { break-before: page; page-break-before: always; }
+  .ps-foot { margin-top: 1rem; font-size: .8rem; }
+  .ps-row { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+  .ps-row > div { flex: 1 1 6rem; }
+  .ps-row input { width: 100%; font: inherit; font-size: .9rem; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line-strong); border-radius: 6px; padding: .4rem .5rem; }
   @media print {
     body * { visibility: hidden; }
     #printArea, #printArea * { visibility: visible; }
@@ -108,6 +142,15 @@
     .sheet-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2rem; }
     .group h3 { font-size: .95rem; border-bottom: 1.5px solid #333; }
     .item-row { border-bottom: 1px dotted #999; font-size: .84rem; padding: .25rem 0; }
+    .ucb-stair rect { fill: #eee; }
+    .ucb-stair { max-width: 5.2in; }
+    .ucb-ex { break-inside: avoid; page-break-inside: avoid; }
+    .ucb-ex-note { color: #444; }
+    /* A practice sheet prints instead of the chart, never beside it. */
+    #printArea.printing-practice #printTitle,
+    #printArea.printing-practice #printGroups { display: none; }
+    #printArea.printing-practice #practiceSheet { display: block; }
+    .ps-list li { break-inside: avoid; page-break-inside: avoid; }
   }
 </style>
 </head>
@@ -122,6 +165,7 @@
     <div class="btnrow">
       <button type="button" class="secondary" id="shareBtn">&#128279; Share chart&hellip;</button>
       <button class="secondary" id="printBtn">Print chart</button>
+      <button class="secondary" id="practiceBtn" aria-describedby="practiceMsg">Print practice sheet</button>
     </div>
   </div>
   <p id="shareNote" class="share-note" style="display:none;" aria-live="polite"></p>
@@ -160,6 +204,17 @@
         </select>
         <p class="hint" style="margin-bottom:0;">Fewer unit sets read better in 1&ndash;2 columns; a full chart with several sets fits more on one page in 3.</p>
       </div>
+      <div class="card">
+        <h2>Practice sheet</h2>
+        <p class="hint">&ldquo;Print practice sheet&rdquo; writes problems such as &ldquo;Convert 3 feet to inches&rdquo; from the exact (=) lines on this chart, with an answer key on a second page. Lines with &asymp; and the temperature lines are left out.</p>
+        <div class="ps-row">
+          <div><label for="practiceCount">Problems</label><input type="number" id="practiceCount" min="5" max="20" step="1" value="10"></div>
+          <div><label for="practiceSeed">Sheet number</label><input type="number" id="practiceSeed" min="1" max="99999" step="1"></div>
+          <button type="button" class="secondary small" id="practiceNewBtn">New sheet</button>
+        </div>
+        <p class="hint" style="margin:.4rem 0 0;">The same sheet number and lines print the same problems, so a sheet can be printed again later. The number is printed at the foot of the sheet.</p>
+        <p class="save-msg" id="practiceMsg" role="status" aria-live="polite"></p>
+      </div>
     </div>
 
     <div>
@@ -186,6 +241,7 @@
 <div id="printArea">
   <h2 class="print-title" id="printTitle">Unit Conversion Reference Chart</h2>
   <div class="sheet-cols" id="printGroups"></div>
+  <div id="practiceSheet"></div>
 </div>
 
 <script>
@@ -248,6 +304,16 @@
       name: 'Time', desc: 'seconds through years',
       group: 'Time',
       lines: ['1 minute = 60 seconds', '1 hour = 60 minutes', '1 day = 24 hours', '1 week = 7 days', '1 year = 365 days', '1 year &asymp; 52 weeks']
+    },
+    /* Two drawn sets (M15). They have no lines: `graphic` names the picture
+       drawn in their place, on screen and on the sheet. */
+    metric_staircase: {
+      name: 'Metric staircase', desc: 'kilo- to milli-, one step per power of ten',
+      group: 'Metric Staircase', graphic: 'staircase', lines: []
+    },
+    dim_analysis: {
+      name: 'Worked example: dimensional analysis', desc: 'built from the first exact line on the chart',
+      group: 'Worked example: dimensional analysis', graphic: 'dimensional', lines: []
     }
   };
 
@@ -256,7 +322,9 @@
      everything, including cross-system conversions and temperature formulas. */
   var PRESETS = {
     elementary: ['length_customary', 'length_metric', 'weight_customary', 'weight_metric', 'volume_customary', 'volume_metric', 'time'],
-    middle: Object.keys(TEMPLATES)
+    /* Every set with lines. The two drawn sets are ticked by hand: the
+       preset's sheet is the one it always printed (golden-old-sheets.json). */
+    middle: Object.keys(TEMPLATES).filter(function (k) { return !TEMPLATES[k].graphic; })
   };
 
   var els = {};
@@ -264,7 +332,8 @@
    'printBtn', 'printGroups', 'printTitle', 'colCount',
    'presetElemBtn', 'presetMiddleBtn',
    'shareBtn', 'shareNote', 'addSharedRow', 'addSharedBtn', 'moveMsg',
-   'chartSelect', 'newChartBtn', 'dupChartBtn', 'renameChartBtn', 'deleteChartBtn', 'chartMsg'].forEach(function (id) { els[id] = document.getElementById(id); });
+   'chartSelect', 'newChartBtn', 'dupChartBtn', 'renameChartBtn', 'deleteChartBtn', 'chartMsg',
+   'practiceBtn', 'practiceCount', 'practiceSeed', 'practiceNewBtn', 'practiceMsg', 'practiceSheet', 'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
 
   var FIRST_NAME = 'My chart';
   var state = null;   // the chart on screen: an entry of doc.list
@@ -505,6 +574,7 @@
   }
 
   function lineId(item) {
+    if (item.graphic) return 'g:' + item.source;
     return item.source === 'custom' ? 'c:' + item.id : 't:' + item.source + ':' + item.idx;
   }
   /** Items first in the order the teacher saved, then any the order does not
@@ -537,6 +607,7 @@
       if (!state.selected[key]) return;
       var t = TEMPLATES[key];
       var g = group(t.group, true);
+      if (t.graphic) g.items.push({ graphic: t.graphic, source: key });
       t.lines.forEach(function (line, i) {
         if (state.hidden[key] && state.hidden[key][i]) return;
         g.items.push({ text: line, source: key, idx: i });
@@ -573,6 +644,7 @@
       var gLabel = 'group “' + plain(groupHtml(g)) + '”';
       var gBtns = '<span class="btns">' + moveButtons('group', g.name, null, gLabel, gi === 0, gi === groups.length - 1) + '</span>';
       var rows = g.items.map(function (item, ii) {
+        if (item.graphic) return graphicSlot(item);
         var lLabel = 'line “' + plain(itemHtml(item)) + '”';
         var delLabel = ' aria-label="' + escapeAttr('Remove ' + lLabel) + '"';
         var delBtn = item.source === 'custom'
@@ -581,9 +653,198 @@
         return '<div class="item-row"><span class="item-text">' + itemHtml(item) + '</span><span class="btns">' +
           moveButtons('line', lineId(item), g.name, lLabel, ii === 0, ii === g.items.length - 1) + delBtn + '</span></div>';
       }).join('');
-      return '<div class="group"><div class="group-head"><h3>' + groupHtml(g) + '</h3>' + gBtns + '</div>' + rows + '</div>';
+      return '<div class="group' + groupClass(g) + '"><div class="group-head"><h3>' + groupHtml(g) + '</h3>' + gBtns + '</div>' + rows + '</div>';
     }).join('');
+    drawGraphics(els.chartGroups);
+    updatePracticeMsg();
   }
+
+  /* ---------- the drawn sets and the practice sheet (M15) ----------
+     A drawn set's group carries an empty slot in the markup above; the picture
+     is built into it here with the DOM, from numbers and fixed words, so the
+     page's markup sinks stay the three they were. The worked example and the
+     practice sheet read the chart's exact lines ("1 U1 = N U2") through
+     UcbPractice, which never sees a line with ≈. */
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  function graphicSlot(item) { return '<div class="ucb-graphic" data-graphic="' + escapeAttr(item.graphic) + '"></div>'; }
+  function groupClass(g) { return g.items.some(function (it) { return it.graphic; }) ? ' has-graphic' : ''; }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function svgEl(tag, attrs, text) {
+    var e = document.createElementNS(SVG_NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  /** The chart's exact relations, in the order the chart shows its lines:
+      every visible line of a ticked set and every custom line that parses. */
+  function chartRelations() {
+    var out = [];
+    activeGroups().forEach(function (g) {
+      g.items.forEach(function (item) {
+        if (item.graphic) return;
+        var rel = UcbPractice.parseRelation(plain(itemHtml(item)));
+        if (rel) out.push(rel);
+      });
+    });
+    return out;
+  }
+
+  function buildStaircase(slot) {
+    var steps = UcbPractice.STAIRCASE;
+    var W = 110, TOP = 14, RISE = 28, BOTTOM = 254;
+    var svg = svgEl('svg', { 'class': 'ucb-stair', viewBox: '0 0 ' + (W * steps.length + 2) + ' ' + (BOTTOM + 2),
+      role: 'img', 'aria-label': 'Metric staircase: seven steps going down from left to right: ' +
+        steps.map(function (s) { return s.prefix + ' (' + s.symbol + '; ' + s.factor + ')'; }).join(', ') + '.' });
+    steps.forEach(function (s, i) {
+      var x = 1 + i * W, y = TOP + i * RISE;
+      svg.appendChild(svgEl('rect', { x: x, y: y, width: W, height: BOTTOM - y, 'class': s.power === 0 ? 'base' : '' }));
+      var cx = x + W / 2;
+      svg.appendChild(svgEl('text', { x: cx, y: y + 22, 'text-anchor': 'middle', 'class': 'st-prefix' }, s.prefix));
+      svg.appendChild(svgEl('text', { x: cx, y: y + 42, 'text-anchor': 'middle', 'class': 'st-small' }, s.symbol));
+      svg.appendChild(svgEl('text', { x: cx, y: y + 62, 'text-anchor': 'middle', 'class': 'st-small' }, s.factor));
+    });
+    slot.appendChild(svg);
+    var notes = el('ul', 'ucb-notes');
+    ['Each step down: multiply by 10.', 'Each step up: divide by 10.',
+     '3.5 km to m: 3 steps down, 3.5 × 1,000 = 3,500 m.'].forEach(function (t) { notes.appendChild(el('li', null, t)); });
+    slot.appendChild(notes);
+  }
+
+  /* One equation: parts are strings, a ['frac', top, bottom] pair or a
+     ['cancel', text]. A part may itself be a list, run together. */
+  function eqPart(p) {
+    if (typeof p === 'string') return document.createTextNode(p);
+    if (p[0] === 'cancel') return el('span', 'ucb-cancel', p[1]);
+    if (p[0] === 'frac') {
+      var f = el('span', 'ucb-frac');
+      [p[1], p[2]].forEach(function (half) {
+        var h = el('span');
+        (Array.isArray(half) ? half : [half]).forEach(function (q) { h.appendChild(eqPart(q)); });
+        f.appendChild(h);
+      });
+      return f;
+    }
+    var span = el('span');
+    p.forEach(function (q) { span.appendChild(eqPart(q)); });
+    return span;
+  }
+  function example(box, question, parts, spoken, note) {
+    var wrap = el('div', 'ucb-ex');
+    wrap.appendChild(el('p', 'ucb-ex-q', question));
+    var eq = el('div', 'ucb-eq');
+    eq.setAttribute('role', 'img');
+    eq.setAttribute('aria-label', spoken);
+    /* Each top-level part its own box: text runs side by side would join
+       into one flex item and lose the gap. */
+    parts.forEach(function (p) { eq.appendChild(typeof p === 'string' ? el('span', null, p) : eqPart(p)); });
+    wrap.appendChild(eq);
+    wrap.appendChild(el('p', 'ucb-ex-note', note));
+    box.appendChild(wrap);
+  }
+  function buildDimensional(slot) {
+    var F = UcbPractice.format;
+    var ex = UcbPractice.example(chartRelations());
+    if (!ex) { slot.appendChild(el('p', 'hint', 'Tick a set with exact conversions to see an example.')); return; }
+    var N = F(ex.n);
+    example(slot, 'Convert 3 ' + ex.u1s + ' to ' + ex.u2,
+      [['3 ', ['cancel', ex.u1s]], '×', ['frac', N + ' ' + ex.u2, ['1 ', ['cancel', ex.u1]]], '=', F(ex.forward.result) + ' ' + ex.u2],
+      '3 ' + ex.u1s + ' times ' + N + ' ' + ex.u2 + ' over 1 ' + ex.u1 + ' equals ' + F(ex.forward.result) + ' ' + ex.u2 + '.',
+      'Multiply by a fraction equal to 1, with ' + ex.u1s + ' on the bottom: the ' + ex.u1s + ' cancel, leaving ' + ex.u2 + '.');
+    example(slot, 'Convert ' + F(ex.back.q) + ' ' + ex.u2 + ' to ' + ex.u1s,
+      [[F(ex.back.q) + ' ', ['cancel', ex.u2]], '×', ['frac', '1 ' + ex.u1, [N + ' ', ['cancel', ex.u2]]], '=', F(ex.back.result) + ' ' + ex.u1s],
+      F(ex.back.q) + ' ' + ex.u2 + ' times 1 ' + ex.u1 + ' over ' + N + ' ' + ex.u2 + ' equals ' + F(ex.back.result) + ' ' + ex.u1s + '.',
+      'Flip the fraction so ' + ex.u2 + ' are on the bottom: the ' + ex.u2 + ' cancel, leaving ' + ex.u1s + '.');
+    if (ex.speed) {
+      var sp = ex.speed;
+      example(slot, 'Convert ' + sp.mph + ' miles per hour to feet per second',
+        [['frac', [sp.mph + ' ', ['cancel', 'mi']], ['1 ', ['cancel', 'h']]], '×',
+         ['frac', F(sp.feetPerMile) + ' ft', ['1 ', ['cancel', 'mi']]], '×',
+         ['frac', ['1 ', ['cancel', 'h']], F(sp.secondsPerHour) + ' s'], '=', F(sp.result) + ' ft/s'],
+        sp.mph + ' miles over 1 hour, times ' + F(sp.feetPerMile) + ' feet over 1 mile, times 1 hour over ' +
+          F(sp.secondsPerHour) + ' seconds, equals ' + F(sp.result) + ' feet per second.',
+        '1 hour = 60 × 60 = 3,600 seconds. Miles and hours cancel, leaving feet per second.');
+    }
+  }
+  function drawGraphics(root) {
+    var slots = root.querySelectorAll('.ucb-graphic');
+    for (var i = 0; i < slots.length; i++) {
+      var kind = slots[i].getAttribute('data-graphic');
+      if (kind === 'staircase') buildStaircase(slots[i]);
+      else if (kind === 'dimensional') buildDimensional(slots[i]);
+    }
+  }
+
+  /* The practice sheet. The sheet number is the seed; it is not saved with
+     the chart (the chart's schema is unchanged), and it is printed on the
+     sheet so the same sheet can be printed again. */
+  var NO_PRACTICE = 'No exact conversion lines (such as “1 foot = 12 inches”) are on this chart, so there is no practice sheet to make. Tick a set with exact (=) lines; lines with ≈ and the temperature lines are not used.';
+  function newSeed() { return 1 + Math.floor(Math.random() * 99999); }
+  function practiceCount() {
+    var n = parseInt(els.practiceCount.value, 10);
+    return isNaN(n) ? 10 : Math.max(5, Math.min(20, n));
+  }
+  function practiceSeed() {
+    var n = parseInt(els.practiceSeed.value, 10);
+    if (!(n >= 1 && n <= 99999)) { n = newSeed(); els.practiceSeed.value = String(n); }
+    return n;
+  }
+  function updatePracticeMsg() {
+    var n = chartRelations().filter(UcbPractice.usable).length;
+    els.practiceMsg.textContent = n
+      ? 'Uses the ' + n + ' exact line' + (n === 1 ? '' : 's') + ' on this chart.'
+      : NO_PRACTICE;
+  }
+  function buildPracticeSheet() {
+    var rels = chartRelations().filter(UcbPractice.usable);
+    if (!rels.length) return null;
+    var count = practiceCount(), seed = practiceSeed();
+    els.practiceCount.value = String(count);
+    var problems = UcbPractice.makeProblems(rels, count, UcbPractice.makeRng(seed));
+    var sheet = els.practiceSheet;
+    while (sheet.firstChild) sheet.removeChild(sheet.firstChild);
+    var page = el('section', 'ps-page');
+    page.appendChild(el('h2', 'print-title', 'Unit Conversion Practice'));
+    var head = el('div', 'ps-head');
+    head.appendChild(el('span', null, 'Name: ______________________'));
+    head.appendChild(el('span', null, 'Date: ____________'));
+    page.appendChild(head);
+    var list = el('ol', 'ps-list');
+    problems.forEach(function (p) {
+      var li = el('li', null, p.text + ' =');
+      li.appendChild(el('span', 'ps-blank'));
+      list.appendChild(li);
+    });
+    page.appendChild(list);
+    page.appendChild(el('p', 'ps-foot', 'Sheet ' + seed));
+    sheet.appendChild(page);
+    var key = el('section', 'ps-page ps-key');
+    key.appendChild(el('h2', 'print-title', 'Answer Key — Unit Conversion Practice, Sheet ' + seed));
+    var klist = el('ol', 'ps-list ps-answers');
+    problems.forEach(function (p) { klist.appendChild(el('li', null, p.text + ' = ' + p.answerText)); });
+    key.appendChild(klist);
+    sheet.appendChild(key);
+    return problems;
+  }
+  els.practiceBtn.addEventListener('click', function () {
+    if (!buildPracticeSheet()) {
+      els.practiceMsg.textContent = NO_PRACTICE;
+      alert(NO_PRACTICE);
+      return;
+    }
+    els.printArea.classList.add('printing-practice');
+    window.print();
+  });
+  els.practiceNewBtn.addEventListener('click', function () {
+    els.practiceSeed.value = String(newSeed());
+    els.practiceMsg.textContent = 'New sheet number ' + els.practiceSeed.value + '.';
+  });
+  window.addEventListener('afterprint', function () { els.printArea.classList.remove('printing-practice'); });
 
   /* ---------- reordering ----------
      Plain buttons, so the keyboard reaches them and a screen reader says what
@@ -708,10 +969,14 @@
     var groups = activeGroups();
     if (!groups.length) { alert('Check at least one unit set first.'); return; }
     els.printGroups.innerHTML = groups.map(function (g) {
-      var rows = g.items.map(function (item) { return '<div class="item-row"><span class="item-text">' + itemHtml(item) + '</span></div>'; }).join('');
-      return '<div class="group"><h3>' + groupHtml(g) + '</h3>' + rows + '</div>';
+      var rows = g.items.map(function (item) {
+        return item.graphic ? graphicSlot(item) : '<div class="item-row"><span class="item-text">' + itemHtml(item) + '</span></div>';
+      }).join('');
+      return '<div class="group' + groupClass(g) + '"><h3>' + groupHtml(g) + '</h3>' + rows + '</div>';
     }).join('');
     els.printGroups.style.gridTemplateColumns = 'repeat(' + state.columns + ', 1fr)';
+    drawGraphics(els.printGroups);
+    els.printArea.classList.remove('printing-practice');
     window.print();
   });
 
@@ -829,6 +1094,7 @@
   });
 
   /* ---------- boot ---------- */
+  els.practiceSeed.value = String(newSeed());
   load();
   /* The import runs BEFORE the starter sets are seeded, and the seeding is
      skipped when it filed something: a shared chart of nothing but custom

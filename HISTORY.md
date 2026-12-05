@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-153 G04 step 2 (selector line code): 041's notation moves to `_shared/math-notation.js` + `.css` (improvement list row 57, 2026-12-04, `CACHE_VERSION` v678, no decision numbers)
+## AI-153 G04 step 2 (selector line code): 041's notation moves to `_shared/math-notation.js` + `.css` (improvement list row 57, 2026-12-04, `CACHE_VERSION` v681, no decision numbers; built as v678, moved above AI-150, AI-151 and AI-152)
 
 **What shipped.** `Tools/formula-sheet-builder/fsb-math.js` was `git mv`ed to `_shared/math-notation.js` with its parser untouched; the global is now `MathNotation` (`toHtml`, `toText`, `hasMarkup`, `parse`, `GREEK`, and `module.exports`), and `FsbMath` is gone (nothing else read it). The `.fm-*` rules left 041's `<style>` for `_shared/math-notation.css`, linked straight after that `<style>`, where they sat, so the cascade is unchanged. Two helpers are new: `MathNotation.frac(n, d)` is exactly `toHtml('\\frac{n}{d}')` for non-negative whole numbers (numbers or digit strings up to 15 digits; a leading zero is dropped) and escaped text `n/d` for anything else; `MathNotation.mixed(w, n, d)` is one `role="math"` span, the whole number then the stacked fraction, labelled "1 and 3/4", or the text `w n/d`. Both files are in `SHELL_URLS` and `PRECACHE_URLS`; `fsb-math.js` left `PRECACHE_URLS`; `MathNotation` is in `eslint.config.js`'s `SITE_GLOBALS`. No tool page draws a stacked fraction yet beyond 041 (M04 does that).
 
@@ -19,9 +19,120 @@ to add a to-do to this file, it belongs there instead.
 
 **Tests.** `npm run test:math-notation` (pure, 305 checks): `frac()` against `toHtml` over 250 pairs, its fallbacks (negative, decimal, NaN, Infinity, past a safe integer, padded, letters, markup, braces, null, objects), `mixed()`'s markup and label, the stylesheet's eight rules and no literal colour, 041 linking both files in the right place with no `.fm` rule left inline, `fsb-math.js` gone, and both files twice in `sw.js`.
 
-**Left of G04.** Step 1, `_shared/rng.js` (waits for AI-150's 081 work), and step 3, `_shared/expr.js` (012 and 024's parsers). 
+**Left of G04.** Step 1, `_shared/rng.js` (it waited for AI-150's 081 work, which has now landed, so it is free to start), and step 3, `_shared/expr.js` (012 and 024's parsers). 
 
 **Not verified.** Nothing was printed on paper; no tool other than 041 loads the files.
+
+---
+
+## AI-151 M13 (selector line code): 080 integer counters, a live readout, an equation mat (improvement list row 60, 2026-12-04, `CACHE_VERSION` v680, no decision numbers; built as v676, moved above AI-149's v676, AI-148's v677, AI-150's v678 and AI-152's v679 at the merges)
+
+**What shipped.** (1) An **Integer Counters** family in `FAMILIES` (`kind: 'counter'`, after Algebra Tiles): "+1 counter" and
+"−1 counter" make `ctr-pos` / `ctr-neg`, 30 px CSS discs (yellow `#f2c230` with "+" in `--ink`, red `#b3261e` with "−" in
+`--status-ink`; the sign is text, so colour is never the only signal), named "Integer counter, positive/negative one". No
+atlas cell, no `renders.json` change. `isKnownType`, `addByType` and so `cleanState` know them; the snapshot paints each
+`[data-disc]` as a filled circle and its sign. (2) **A readout** under the board (`#readout`, `aria-live="polite"`), set from
+`touch()` and after every restore: algebra tiles, counters and base-ten blocks (1, 10, 100) add up into a x² + b x + c in the
+page's wording ("2x − 3", "−x", "0", U+2212 minus); a board of counters alone reads "Counters: +5 and −3, net +2"; empty is
+"Nothing on the board."; fraction tiles, pattern blocks and dice are not counted, and a board of only those says so. Nothing
+cancels or pairs (151-1 stands). (3) **Equation mat** (a box next to Snap): a line and a large "=" down the board's middle
+(CSS `::before`/`::after`, `pointer-events: none`, under the pieces through `isolation: isolate` and `z-index: -1`); a piece is
+on the side its centre is on, and the readout is "left = right" ("0" for an empty side). **Show solution** (shown only with the
+mat on) adds "x = 2", "x = −5", "x = 3/2" for a x + b = c with a ≠ 0, else "No single-variable solution here."; any change hides
+it again. The board stores `mat: true` only while on (`serializeState`, `applyState`, `cleanState` keeps only a literal
+`true`), so a board saved before opens unchanged; `FILE_KIND` and the three keys are unchanged. The snapshot with the mat on
+draws the line and "=" under the pieces and the readout in a 48 px strip below the board. `.btnrow` now wraps. On stage the
+blocks pane is a grid and the readout sits beside the button row at 2rem: under the board it cost the board 60 px, and the
+stage rollout suite's "the board takes the screen's height on stage" failed at 591 px (now 649 px at 1280x900; the assertion
+was not touched).
+
+**A call made here.** The mat's line is the board's middle, and the board is wider on stage and after a resize, so with px
+positions a piece on the right would cross the "=" on the way into fullscreen and change the equation on the projector. A
+`ResizeObserver` on the board (mat on only, a hidden pane ignored) moves the pieces right of the old middle by half the change
+in width, so each keeps its side. It does move saved positions, as `keepPiecesOnBoard()` already did on the way out.
+Reverse it by deleting that block. **The Chance pane (spec step 4) was not built**: the ranked list's "Questions for Devon"
+default for M13 is "Left to M17" (Probability Lab). Step 5 (a base-ten "Value:" line, a fraction-tile sum) was not built.
+
+**Tests.** New `smoke-readout.mjs` (port 8894, moved above AI-148's 8890 at the merge; `test:manipulatives-readout`, also in `test:manipulatives`): the spec's cases,
+pieces dragged across the middle with the mouse, solutions, the mat through reload, resize, the stage, Export and Import
+(a hostile `mat: 'yes'` is off), the snapshot's disc pixels and the readout strip, axe in both themes with the mat on; 65 pass,
+also under the DejaVu fontconfig. `smoke-families-export.mjs` now checks the palette against the golden markup less the new
+group, the group's place and two buttons, and 26 buttons. The readout's math and wording were read by a second model
+(32 items, no fixes). **Not verified:** a touchscreen, a real projector, and anyone reading the discs from the back of a room.
+
+---
+
+## AI-152 M15 (selector line code): 078 gains the metric staircase, a dimensional-analysis worked example and a practice sheet with key (improvement list row 61, 2026-12-04, `CACHE_VERSION` v679, no decision numbers; built as v677, moved above AI-148's v677 and AI-150's v678 at the merge)
+
+**What shipped.** Two new unit sets at the end of 078's `TEMPLATES`, each with no lines and a `graphic` the page draws in
+their place, on screen and on the sheet: **Metric staircase** (`metric_staircase`, seven steps kilo- to milli- as inline SVG
+built with the DOM, the two "each step" notes and "3.5 km to m: 3 steps down, 3.5 × 1,000 = 3,500 m") and **Worked example:
+dimensional analysis** (`dim_analysis`: from the chart's first exact line, 3 U1 → 3N U2 and 2N U2 → 2 U1 with stacked
+fractions and the cancelled units struck through, plus 60 mph = 88 ft/s when the mile, hour and minute lines are all
+showing; "Tick a set with exact conversions to see an example." when none is). A drawn set's group spans the whole sheet and
+has group move buttons only. **Print practice sheet** (beside Print chart, with a Practice sheet card: 5-20 problems, default
+10, and a sheet number that is the seed, printed at the foot of the sheet) writes "Convert 3 feet to inches = ____" problems from
+every visible exact line ("1 U1 = N U2"; never ≈ or temperature lines) and custom lines that parse, and the key on a second page.
+With no exact line the button says why. The pure part is `Tools/unit-conversion-chart-builder/ucb-practice.js` (`UcbPractice`).
+Markup sinks stay at 3: the pictures and the sheet are built with `createElement` into empty slots.
+
+**Calls made here.** (1) The middle-school preset still ticks only the eleven sets with lines, not "by `Object.keys`" as the spec
+said: the preset's sheet is pinned by `golden-old-sheets.json` and the Operator's rule was to keep goldens unchanged; the two
+drawn sets are ticked by hand. (2) The sheet number is not saved with the chart (the chart schema is unchanged); a new one is
+drawn on each load. (3) 078 does not print through the print kit and gained no Preview button: the spec asked for the sheet in
+`#printArea`, and moving 078 onto the kit is its own change. (4) An unknown custom unit is pluralised by -y → -ies, -s/-x/-z/-ch/-sh
+→ -es, else + s; an abbreviation (two letters or fewer, or with a dot) is left as it is. (5) Optional step 5 (≈ lines in practice) was
+not built.
+
+**Tests.** `npm run test:unit-chart-practice` (pure): parse rules, plurals, 3,000 seeded problems each worked out again from the
+printed text, the spec's spot checks, same seed same sheet, the example and staircase numbers; five hand mutants each fail it.
+`npm run test:unit-chart-practice-smoke` (port 8897): Length (Customary) gives 10 problems whose key is recomputed from the
+text, Chromium's PDF of the practice sheet is two pages, the no-exact-line message, a custom line, the staircase's seven steps, the
+examples and their answers, the speed example leaving when the hour line is removed, axe clean, old chart and middle preset
+unchanged; also passes under DejaVu Sans only. `test:unit-chart-saves` (goldens) unchanged and green.
+
+**Checked by a second model.** Opus read the module, the page's new text and the printed sheets: no wrong numbers; its five wording
+and plural notes were applied (the staircase label, "exact (=) lines", "temperature lines", plural rules for custom units, the
+example skipping a line practice cannot use).
+
+**Not verified.** No sheet was printed on paper. "1 year = 365 days" is used as exact, as the chart has always printed it.
+
+---
+
+## AI-150 M06 (selector line code): 081 Word Problem Warm-Up shows the equation and lets a teacher choose the two-step kinds (improvement list row 59, 2026-12-04, `CACHE_VERSION` v678, no decision numbers; built as v676, moved above AI-149's v676 and AI-148's v677 at the merge)
+
+**What shipped.** Steps 1-3 of the improvement list's M06. `wp-twostep.js` gives every two-step problem an `eq`, the whole
+problem as one expression with the first step in brackets ("(6 × 8) − 15"; the comparison kinds "a + (a op b)" or "(a × b) − a";
+the two remainder kinds in words, "[whole groups of N ÷ b] × c" and "[left over from N ÷ b] + c"), and one-step problems get
+"a op b" on the page. A new box, **Show the equation before the answer** (`eqFirst`, saved only when ticked, not in the share link:
+it is a display preference like the seed lock), makes Reveal step through the equation with "= ?", then the equation with its
+answer and the answer line, then nothing; the button says which, and the key puts "equation = " in front of each line.
+`WpTwoStep.makeProblem(rng, allowed)` takes the kind ids a teacher ticked in the new **Two-step kinds** fieldset (fifteen boxes
+built from the module's `KINDS`, All and None, shown only for Two-step and Mixed at grades 6-8); `cleanKinds()` keeps known ids in
+`KINDS` order and returns undefined for all or none, and that is what is saved (`kinds`) and shared, so an all-kinds sheet, save
+and link are byte-for-byte what they were. The kind is still one `pick()` draw, over the allowed list. Tests:
+`test:word-problem-two-step-core` section 7 evaluates every equation (a bracket-only parser written in the suite) against the
+answer, holds the remainder readings exactly and checks the spec's spot checks; section 8 holds one allowed kind over 1,000 draws
+each, the old sequence for 7 seeds with all/none/unknown/non-list, and no extra rng draw. `test:word-problem-two-step` section H
+drives the three-stage reveal, the key both ways, the save, the share link (and a link without `kinds` loading all fifteen, and a
+link's junk ids dropped), and axe with both new parts showing. Sections A-G (the 112 recorded sets) pass unchanged.
+
+**Calls made here.** (1) The ranked table's note "Add no option UI (golden hashes pin it)" was read as "the options must change
+nothing while off", since the spec's Done-when needs the checkbox and the kinds box on the page; the golden hashes cover the sheet,
+key, display and saved string, and none of them changes with both options off. (2) "At least one stays ticked": unticking the last
+box puts it back with a note, and None leaves the first kind ticked and says so. (3) Two labels differ from the spec's: `div-add`
+and `div-sub` are "Pack into boxes, then add / take away", because their stories pack items into boxes of N; the second-model check
+said "Share" would mislead. (4) The share link carries the kinds of the sheet last generated (`settings.kinds`), so the receiver
+makes the sheet the sender sees. (5) Copy is unchanged: it does not add the equation. (6) `.controls input { width: 100% }` also stretched the checkboxes, so "Lock seed" sat
+wrapped in a narrow column far from its box (before this change too); checkboxes in `.controls` are `width: auto` now, a layout-only
+fix that changes no text a golden reads.
+
+**Content check.** Opus read 10 generated problems of every kind (150 items: story, equation in both stages, key working) and found
+every equation correct. It flagged the shipped `rem-last-group` story calling a too-big group "small"; that would change old
+seeds' sheets, so it is a BACKLOG row under 081, not fixed here.
+
+**Not done or not verified.** M06 step 4 (the teacher's own sentences) is not built; it stays in BACKLOG's 081 "Custom template
+editor" row. Nothing was printed on paper; the key with equations was read on screen only.
 
 ---
 
