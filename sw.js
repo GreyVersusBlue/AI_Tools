@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v695';
+const CACHE_VERSION = 'v697';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -511,6 +511,9 @@ const PRECACHE_URLS = [
   "Tools/school-calendar/scv-store.js",
   "Tools/school-calendar/scv-weeks.js",
   "Tools/073-science-fair-project-tracker.html",
+  "Tools/science-fair-project-tracker/sfpt-board.js",
+  "Tools/science-fair-project-tracker/sfpt-ics.js",
+  "Tools/science-fair-project-tracker/sfpt-judging.js",
   "Tools/074-science-safety-label-maker.html",
   "Tools/seating-chart/scg-photo.js",
   "Tools/seating-chart/seating-explain.mjs",
@@ -788,6 +791,7 @@ const OPEN_ONCE = {
     "Tools/blank-map-generator/bmg-choropleth.js",
     "Tools/blank-map-generator/bmg-colors.js",
     "Tools/blank-map-generator/bmg-commons.js",
+    "Tools/blank-map-generator/bmg-coordsheet.js",
     "Tools/blank-map-generator/bmg-dropped.js",
     "Tools/blank-map-generator/bmg-geo-store.js",
     "Tools/blank-map-generator/bmg-geography.js",

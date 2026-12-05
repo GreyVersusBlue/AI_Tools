@@ -13106,7 +13106,7 @@ from the same content, with no retyping."
   has no answer, unit or standard. Not done: sharing a set by link or file, the comparison
   questions as a bank, and any content (no starter sets were written then; H11 below added five).
   `test:question-sets` (port 8645).
-- ~~Projected questions, starter sets, fact-or-opinion sort~~ — **done 2026-12-05 (v695, AI-169,
+- ~~Projected questions, starter sets, fact-or-opinion sort~~ — **done 2026-12-05 (v697, AI-169,
   improvement list H11)**. Five read-only starter sets (`CedgSets.STARTERS`, listed "(starter)"
   after the six, no Delete); **Project the questions** puts the guide's questions on a `Stage`
   one per screen (arrows, Space, Escape); the **Fact or opinion sort** card lists the article's
@@ -14207,8 +14207,8 @@ worth of novel studies stays organized instead of overwriting itself.
 - **Student self-check-in via a share link** (this toolkit's P3 pattern):
   students mark their own milestones complete from their own device,
   instead of a teacher manually checking every box for every student.
-- **Export to Google Calendar/ICS** for milestone due dates, so deadlines
-  show up wherever a teacher already tracks their calendar.
+- *(Shipped: the .ics export of milestone due dates, the judging rubric and score tally, and the
+  display board checklist, S28, v695 — see `HISTORY.md`.)*
 
 #### Moonshot / North Star
 
@@ -14226,8 +14226,8 @@ turns a teacher-maintained spreadsheet into a shared, live status board.
   or is trusting student self-report sufficient for a formative tracking
   tool like this?
 - Next round could pick up any of the Major Features above. Multiple named
-  trackers and per-milestone notes are both shipped; the other two need
-  new toolkit-wide infrastructure (P3 share-link plumbing, ICS export).
+  trackers, per-milestone notes and the ICS export are shipped; student
+  self-check-in is the one left, and it is a student-facing call (not a session's).
 
 #### Platform themes that matter here
 

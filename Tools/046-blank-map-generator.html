@@ -683,6 +683,7 @@
       <button id="btnPrint" class="small primary" title="Prints exactly the map area, sized to the page shape selected below — not a screenshot of this web page">Print Map</button>
       <button id="btnSavePdf" class="small primary" title="Builds a real PDF sized exactly to the page shape selected below">Save PDF</button>
       <button id="btnWorksheet" class="small primary" title="Turn this map into a numbered fill-in-the-blank worksheet, with a word bank and a matching answer key">Worksheet&hellip;</button>
+      <button id="btnMapSkills" class="small" title="Turns on the compass rose, scale bar, latitude and longitude grid and key, and fills in the title from this project's name.">Map skills</button>
       <button id="btnTiledPrint" class="small">Tiled Print&hellip;</button>
     </div>
     <div class="viewerToolbar no-print">
@@ -825,6 +826,19 @@
         map, a whole set of non-copyable papers.
       </p>
       <div class="panelRow">
+        <label>Worksheet type
+          <select id="wsType" class="styleSelect" data-no-pan>
+            <option value="names">Name the places</option>
+            <option value="coords">Give the coordinates</option>
+          </select>
+        </label>
+      </div>
+      <p id="wsCoordsHint" class="hint" hidden>
+        Six lettered points, A to F, on land on the part of the map you can see, with the latitude and longitude
+        grid drawn on the sheet. Students write each point's latitude and longitude; the answer key gives them.
+        Each version puts its points in different places. Works on the built-in base maps.
+      </p>
+      <div class="panelRow">
         <label class="wide">Title <input type="text" id="wsTitle" data-no-pan placeholder="e.g. The Thirteen Colonies"></label>
         <label class="wide">Instructions <input type="text" id="wsInstructions" data-no-pan></label>
       </div>
@@ -844,7 +858,7 @@
           </select>
         </label>
         <label class="checkLabel"><input type="checkbox" id="wsNameLine" checked data-no-pan> Name / date line</label>
-        <label class="checkLabel"><input type="checkbox" id="wsWordBank" checked data-no-pan> Word bank</label>
+        <label class="checkLabel" id="wsWordBankWrap"><input type="checkbox" id="wsWordBank" checked data-no-pan> Word bank</label>
         <label class="checkLabel"><input type="checkbox" id="wsAnswerKey" checked data-no-pan> Answer key page</label>
         <label class="checkLabel"><input type="checkbox" id="wsCredit" checked data-no-pan> Map credit line</label>
       </div>
@@ -940,6 +954,7 @@
      module below reads window.MediaDB. -->
 <script src="../_shared/media-db.js"></script>
 <script src="../_shared/print-kit.js"></script>
+<script src="../_shared/list-sentence.js"></script>
 <script type="module">
 import { createStore } from './blank-map-generator/bmg-store.js';
 import { searchMaps, searchByRegion, fetchMapImage } from './blank-map-generator/bmg-commons.js';
@@ -977,6 +992,7 @@ import {
 } from './blank-map-generator/bmg-vector.js';
 import { buildRegionIndex, hitTestRegion, compactRings, largestRing } from './blank-map-generator/bmg-hittest.js';
 import { parseBoundaryFile } from './blank-map-generator/bmg-dropped.js';
+import * as CoordSheet from './blank-map-generator/bmg-coordsheet.js';
 import { saveDropped, restoreDropped, listDropped } from './blank-map-generator/bmg-geo-store.js';
 
 const store = createStore();
@@ -4010,8 +4026,11 @@ async function drawPngCompassFixed(ctx, cssW) {
 // of its natural placement order (a pin with no worksheet number, i.e. one
 // with no key caption to be the answer, renders "?" rather than a stray
 // number from the wrong sequence), and `opts.markerAnswers` puts the
-// caption beside the pin on the answer key. All export-only — nothing on
-// screen changes.
+// caption beside the pin on the answer key. `opts.forceGrid` draws the
+// lat/long grid even when it is switched off, and `opts.letterPoints` (the
+// "Give the coordinates" sheet's points, from bmg-coordsheet.js) draws each
+// as a lettered circle, with its coordinates beside it on the answer key.
+// All export-only — nothing on screen changes.
 async function drawMapContent(ctx, cssW, cssH, opts = {}) {
   ctx.fillStyle = '#eef0ec';
   ctx.fillRect(0, 0, cssW, cssH);
@@ -4022,7 +4041,7 @@ async function drawMapContent(ctx, cssW, cssH, opts = {}) {
   if (liveBase.active) liveBase.drawInto(ctx, cssW, cssH, opts.strokePx);
   else ctx.drawImage(mapImg, -x / scale, -y / scale, cssW / scale, cssH / scale, 0, 0, cssW, cssH);
 
-  if (project.gridEnabled && isCalibrated(project.calibration)) {
+  if ((project.gridEnabled || opts.forceGrid) && isCalibrated(project.calibration)) {
     const { vLines, hLines } = computeGraticule(project.calibration, currentSize.width, currentSize.height);
     ctx.strokeStyle = 'rgba(31,53,80,.35)';
     ctx.lineWidth = 1;
@@ -4109,6 +4128,21 @@ async function drawMapContent(ctx, cssW, cssH, opts = {}) {
       drawPngLabel(ctx, l, pt.x, pt.y, project.studentBlankMode);
     }
   });
+
+  for (const p of opts.letterPoints || []) {
+    const size = 22;
+    const pt = viewer.stageToScreen(p.x, p.y);
+    const img = await svgToImage(markerIconSvg('number', size, '#1f3550', p.letter));
+    ctx.drawImage(img, pt.x - size / 2, pt.y - size / 2, size, size);
+    if (opts.showAnswers) {
+      // beside the dot, or on its left when the right would run off the map
+      const box = { text: CoordSheet.answerText(p), size: 'small' };
+      ctx.font = `400 ${labelFontSizePx('small')}px "Segoe UI", Georgia, serif`;
+      const boxW = ctx.measureText(box.text).width + 14;
+      const right = pt.x + size / 2 + 4;
+      drawPngTextBox(ctx, box, right + boxW > cssW - 2 ? pt.x - size / 2 - 4 - boxW : right, pt.y, false);
+    }
+  }
 }
 
 /** Draws one worksheet blank: a numbered circle where the label sits, plus (on an answer key) the label's own text beside it. */
@@ -4367,17 +4401,7 @@ function worksheetItems(version) {
  */
 async function renderWorksheetMapCanvas(boxW, boxH, dpr, opts) {
   const originalView = viewer.getView();
-  const vpRect = viewport.getBoundingClientRect();
-  const topLeft = viewer.screenToStage(vpRect.left, vpRect.top);
-  const bottomRight = viewer.screenToStage(vpRect.right, vpRect.bottom);
-  const regionW = Math.max(1, bottomRight.x - topLeft.x);
-  const regionH = Math.max(1, bottomRight.y - topLeft.y);
-  const scale = Math.min(boxW / regionW, boxH / regionH);
-  viewer.setView({
-    scale,
-    x: (boxW - regionW * scale) / 2 - topLeft.x * scale,
-    y: (boxH - regionH * scale) / 2 - topLeft.y * scale,
-  });
+  viewer.setView(worksheetMapView(boxW, boxH));
   try {
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(boxW * dpr);
@@ -4391,6 +4415,42 @@ async function renderWorksheetMapCanvas(boxW, boxH, dpr, opts) {
   } finally {
     viewer.setView(originalView);
   }
+}
+
+/** The view that fits what is on screen into a worksheet map box (boxW x boxH) — renderWorksheetMapCanvas draws with it, and the coordinates sheet reads it to know which part of the map the box shows. */
+function worksheetMapView(boxW, boxH) {
+  const vpRect = viewport.getBoundingClientRect();
+  const topLeft = viewer.screenToStage(vpRect.left, vpRect.top);
+  const bottomRight = viewer.screenToStage(vpRect.right, vpRect.bottom);
+  const regionW = Math.max(1, bottomRight.x - topLeft.x);
+  const regionH = Math.max(1, bottomRight.y - topLeft.y);
+  const scale = Math.min(boxW / regionW, boxH / regionH);
+  return {
+    scale,
+    x: (boxW - regionW * scale) / 2 - topLeft.x * scale,
+    y: (boxH - regionH * scale) / 2 - topLeft.y * scale,
+  };
+}
+
+/**
+ * The lettered points of one "Give the coordinates" sheet (H02), for a map box of boxW x boxH: on
+ * land on the part of the map the box shows, clear of the compass (top right) and the scale bar
+ * (bottom left) drawn over it, seeded by the map and the version so a reprint is the same paper.
+ */
+function coordSheetPoints(boxW, boxH, version, entries) {
+  const v = worksheetMapView(boxW, boxH);
+  const toStage = (bx, by) => ({ x: (bx - v.x) / v.scale, y: (by - v.y) / v.scale });
+  const rect = (bx0, by0, bx1, by1) => {
+    const a = toStage(bx0, by0), b = toStage(bx1, by1);
+    return { x0: a.x, y0: a.y, x1: b.x, y1: b.y };
+  };
+  const pad = 14; // the dot's radius and a little, in box units
+  const nw = toStage(0, 0), se = toStage(boxW, boxH);
+  const avoid = [];
+  if (project.compassEnabled) avoid.push(rect(boxW - 70 - 12 - pad, 0, boxW, 12 + 70 + pad));
+  if (project.scaleBarEnabled) avoid.push(rect(0, boxH - 40 - pad, 10 + 140 + pad, boxH));
+  return CoordSheet.pickPoints(project.calibration, currentSize, CoordSheet.MAX_POINTS,
+    CoordSheet.seedFrom(project.mapId, version), { entries, avoid, area: { x0: nw.x, y0: nw.y, x1: se.x, y1: se.y } });
 }
 
 /** Picks a column count and line height that fits `count` answer lines inside `box`, widening/tightening only as far as it has to. */
@@ -4442,6 +4502,63 @@ function drawAnswerLines(ctx, box, items, showAnswers, plan) {
       ctx.font = `${fitPx}px sans-serif`;
       ctx.fillStyle = '#1f2430';
       ctx.fillText(item.text, x + numW + 2, y);
+    }
+  });
+}
+
+/** The "Give the coordinates" answer lines' layout in a box `width` wide: two columns when each line fits on one row, else one column with latitude and longitude on rows of their own. */
+function coordListPlan(width) {
+  const columns = width >= 2 * 330 + 10 ? 2 : 1;
+  const colW = (width - (columns - 1) * 10) / columns;
+  const oneRow = colW >= 330;
+  return { columns, colW, oneRow, itemH: oneRow ? 30 : 52 };
+}
+
+function coordListHeight(width, count) {
+  const plan = coordListPlan(width);
+  return 8 + Math.ceil(count / plan.columns) * plan.itemH;
+}
+
+/** One "A. Latitude ______ Longitude ______" line per point; on the answer key each blank holds its half of the answer. */
+function drawCoordLines(ctx, box, points, showAnswers) {
+  const plan = coordListPlan(box.w);
+  const perCol = Math.ceil(points.length / plan.columns);
+  const blank = (label, x, y, right, answer) => {
+    ctx.font = '13px sans-serif';
+    ctx.fillStyle = '#1f2430';
+    ctx.fillText(label, x, y);
+    const start = x + ctx.measureText(label).width + 5;
+    ctx.strokeStyle = '#9a978d';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(start, y + 3.5);
+    ctx.lineTo(right, y + 3.5);
+    ctx.stroke();
+    if (answer) {
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillStyle = '#a3372b';
+      ctx.fillText(answer, start + 4, y);
+    }
+  };
+  points.forEach((p, i) => {
+    const col = Math.floor(i / perCol);
+    const row = i % perCol;
+    const x = box.x + col * (plan.colW + 10);
+    const y = box.y + 22 + row * plan.itemH;
+    const ans = showAnswers ? CoordSheet.answerParts(p) : null;
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillStyle = '#1f3550';
+    const head = `${p.letter}.`;
+    ctx.fillText(head, x, y);
+    const textX = x + ctx.measureText(head).width + 6;
+    const right = x + plan.colW - 6;
+    if (plan.oneRow) {
+      const mid = textX + (right - textX) / 2;
+      blank('Latitude', textX, y, mid - 10, ans && ans.lat);
+      blank('Longitude', mid, y, right, ans && ans.lon);
+    } else {
+      blank('Latitude', textX, y, right, ans && ans.lat);
+      blank('Longitude', textX, y + 22, right, ans && ans.lon);
     }
   });
 }
@@ -4507,7 +4624,7 @@ function drawPngCredit(ctx, cssW, cssH, fontPx = 11) {
  * Draws one complete worksheet (or answer key) page onto a canvas sized to
  * the selected page format, at `dpi` pixels per inch.
  */
-async function renderWorksheetPage({ version, versions, showAnswers, settings, dpi }) {
+async function renderWorksheetPage({ version, versions, showAnswers, settings, dpi, coordEntries }) {
   const U = WS_UNITS_PER_IN;
   const { w: pageWIn, h: pageHIn } = getPhysicalPageInches();
   const W = pageWIn * U, H = pageHIn * U;
@@ -4523,7 +4640,10 @@ async function renderWorksheetPage({ version, versions, showAnswers, settings, d
 
   const margin = 0.5 * U;
   const contentW = W - margin * 2;
-  const items = worksheetItems(version);
+  // A "Give the coordinates" sheet (H02) has no numbered items: its answer lines are the lettered
+  // points', chosen once the map box is laid out, and it has no word bank.
+  const coords = settings.type === 'coords';
+  const items = coords ? [] : worksheetItems(version);
   let y = margin;
 
   // Header: title, the ANSWER KEY / version stamp, instructions, name line.
@@ -4591,7 +4711,9 @@ async function renderWorksheetPage({ version, versions, showAnswers, settings, d
   const areaH = contentBottom - y;
   let mapBox, listBox, plan;
   if (settings.listPlacement === 'below') {
-    const wantedListH = Math.min(areaH * 0.45, 26 + Math.ceil(items.length / 3) * 22);
+    const wantedListH = coords
+      ? Math.min(areaH * 0.45, coordListHeight(contentW, CoordSheet.MAX_POINTS))
+      : Math.min(areaH * 0.45, 26 + Math.ceil(items.length / 3) * 22);
     const mapH = Math.max(areaH * 0.4, Math.min(areaH - wantedListH - WS_LIST_GAP, contentW / mapAspect));
     const mapW = Math.min(contentW, mapH * mapAspect);
     mapBox = { x: margin + (contentW - mapW) / 2, y, w: mapW, h: mapH };
@@ -4606,7 +4728,16 @@ async function renderWorksheetPage({ version, versions, showAnswers, settings, d
     plan = planAnswerList(listBox, items.length, 1);
   }
 
-  if (currentSize.width && mapBox.w > 20 && mapBox.h > 20) {
+  let points = [];
+  if (coords && currentSize.width && mapBox.w > 20 && mapBox.h > 20) {
+    points = coordSheetPoints(mapBox.w, mapBox.h, version, coordEntries);
+    canvas.coordPoints = points;
+    const mapCanvas = await renderWorksheetMapCanvas(mapBox.w, mapBox.h, dpr, { forceGrid: true, letterPoints: points, showAnswers });
+    ctx.drawImage(mapCanvas, mapBox.x, mapBox.y, mapBox.w, mapBox.h);
+    ctx.strokeStyle = '#c9c6bc';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(mapBox.x, mapBox.y, mapBox.w, mapBox.h);
+  } else if (currentSize.width && mapBox.w > 20 && mapBox.h > 20) {
     const labelNumbers = new Map(items.filter(i => i.kind === 'label').map(i => [i.ref.id, i.number]));
     const markerNumbers = new Map(items.filter(i => i.kind === 'marker').map(i => [i.ref.id, i.number]));
     const markerAnswers = new Map(items.filter(i => i.kind === 'marker').map(i => [i.ref.id, i.text]));
@@ -4617,7 +4748,8 @@ async function renderWorksheetPage({ version, versions, showAnswers, settings, d
     ctx.strokeRect(mapBox.x, mapBox.y, mapBox.w, mapBox.h);
   }
 
-  drawAnswerLines(ctx, listBox, items, showAnswers, plan);
+  if (coords) drawCoordLines(ctx, listBox, points, showAnswers);
+  else drawAnswerLines(ctx, listBox, items, showAnswers, plan);
 
   if (creditText) {
     ctx.font = '9px sans-serif';
@@ -4630,10 +4762,12 @@ async function renderWorksheetPage({ version, versions, showAnswers, settings, d
 /** Every page of the worksheet run: one worksheet page per version, each optionally followed by its own answer key. */
 async function buildWorksheetCanvases(settings, dpi) {
   const pages = [];
+  // the coordinates sheet stands its points on the same region shapes click-to-shade reads
+  const coordEntries = settings.type === 'coords' ? await ensureShadeIndex() : undefined;
   for (let version = 1; version <= settings.versions; version++) {
-    pages.push(await renderWorksheetPage({ version, versions: settings.versions, showAnswers: false, settings, dpi }));
+    pages.push(await renderWorksheetPage({ version, versions: settings.versions, showAnswers: false, settings, dpi, coordEntries }));
     if (settings.answerKey) {
-      pages.push(await renderWorksheetPage({ version, versions: settings.versions, showAnswers: true, settings, dpi }));
+      pages.push(await renderWorksheetPage({ version, versions: settings.versions, showAnswers: true, settings, dpi, coordEntries }));
     }
   }
   return pages;
@@ -4649,7 +4783,26 @@ function readWorksheetSettings() {
     credit: el('wsCredit').checked,
     listPlacement: el('wsPlacement').value,
     versions: parseInt(el('wsVersions').value, 10) || 1,
+    // only a coordinates sheet stores its type, so a names sheet's saved settings are what they always were
+    ...(el('wsType').value === 'coords' ? { type: 'coords' } : {}),
   };
+}
+
+const WS_NAMES_INSTRUCTIONS = 'Write the name of each numbered place on the lines.';
+
+/** The instructions a sheet of this type starts with: for coordinates, the rounding the shown map's points will have. */
+function defaultWorksheetInstructions(type) {
+  if (type !== 'coords') return WS_NAMES_INSTRUCTIONS;
+  const vpRect = viewport.getBoundingClientRect();
+  const a = viewer.screenToStage(vpRect.left, vpRect.top), b = viewer.screenToStage(vpRect.right, vpRect.bottom);
+  return CoordSheet.defaultInstructions(CoordSheet.stepForArea(project.calibration, currentSize, { x0: a.x, y0: a.y, x1: b.x, y1: b.y }));
+}
+
+/** Shows the controls that belong to the chosen type: a coordinates sheet has no word bank. */
+function syncWorksheetType() {
+  const coords = el('wsType').value === 'coords';
+  el('wsWordBankWrap').hidden = coords;
+  el('wsCoordsHint').hidden = !coords;
 }
 
 function saveWorksheetSettings() {
@@ -4661,13 +4814,15 @@ function syncWorksheetControls() {
   const w = project.worksheet || {};
   const currentProject = store.listProjects().find(p => p.id === store.getActiveId());
   el('wsTitle').value = w.title || (currentProject ? currentProject.name : '');
-  el('wsInstructions').value = w.instructions != null ? w.instructions : 'Write the name of each numbered place on the lines.';
+  el('wsType').value = w.type === 'coords' ? 'coords' : 'names';
+  el('wsInstructions').value = w.instructions != null ? w.instructions : defaultWorksheetInstructions(el('wsType').value);
   el('wsNameLine').checked = w.nameLine !== false;
   el('wsWordBank').checked = w.wordBank !== false;
   el('wsAnswerKey').checked = w.answerKey !== false;
   el('wsCredit').checked = w.credit !== false;
   el('wsPlacement').value = w.listPlacement || 'beside';
   el('wsVersions').value = String(w.versions || 1);
+  syncWorksheetType();
 }
 
 function setWorksheetStatus(msg, isErr) {
@@ -4680,6 +4835,10 @@ function setWorksheetStatus(msg, isErr) {
 
 /** The message shown when the worksheet panel opens — in particular, tells a teacher who built their map from numbered pins why some (or all) of them aren't worksheet items yet, right where they'll see it. */
 function worksheetPanelStatus() {
+  if (el('wsType').value === 'coords') {
+    const why = coordSheetBlocked();
+    return { msg: why ? escapeHtml(why) : '', isErr: !!why };
+  }
   const entries = worksheetEntries();
   const uncaptioned = numberedOrder(project.markers).length - worksheetMarkers().length;
   if (!entries.length) {
@@ -4709,12 +4868,78 @@ el('btnWorksheet').addEventListener('click', () => {
   setWorksheetStatus(msg, isErr);
 });
 el('btnWorksheetClose').addEventListener('click', () => { el('worksheetPanel').hidden = true; });
+el('wsType').addEventListener('change', () => {
+  // the instructions follow the type unless the teacher has written their own
+  const other = el('wsType').value === 'coords' ? 'names' : 'coords';
+  const now = el('wsInstructions').value.trim();
+  if (!now || now === defaultWorksheetInstructions(other) || now === CoordSheet.DEFAULT_INSTRUCTIONS || now === CoordSheet.DEFAULT_INSTRUCTIONS_HALF) {
+    el('wsInstructions').value = defaultWorksheetInstructions(el('wsType').value);
+  }
+  syncWorksheetType();
+  saveWorksheetSettings();
+  const { msg, isErr } = worksheetPanelStatus();
+  setWorksheetStatus(msg, isErr);
+});
+
+/** Why a coordinates sheet cannot be made from the map on screen, or '' when it can. */
+function coordSheetBlocked() {
+  if (!presetFromBaseMapId(project.mapId)) return 'A coordinates sheet needs one of the built-in base maps: its points are put on land, and a searched or uploaded map is a picture with no land shapes behind it.';
+  if (!isCalibrated(project.calibration)) return 'Set the map\'s coordinates first (Set Map Coordinates…), so the grid and the answers are right.';
+  return '';
+}
 ['wsTitle', 'wsInstructions', 'wsNameLine', 'wsWordBank', 'wsAnswerKey', 'wsCredit', 'wsPlacement', 'wsVersions']
   .forEach(id => el(id).addEventListener('change', saveWorksheetSettings));
+
+/** On a coordinates sheet whose map had room for fewer than six points, says so (the sheet is still made). */
+function coordShortNote(pages) {
+  const counts = pages.filter(c => c.coordPoints).map(c => c.coordPoints.length);
+  if (!counts.length) return '';
+  const least = Math.min(...counts);
+  if (least >= CoordSheet.MAX_POINTS) return '';
+  return least
+    ? ` Only ${least} point${least === 1 ? '' : 's'} fit on the land shown, spaced apart — zoom out or move the map for all six.`
+    : ' No point fit on the land shown — zoom out or move the map so more land is in view.';
+}
+
+// --- Map skills (H02) -----------------------------------------------------
+// One button for the parts of a map a student learns to read: the title (the
+// worksheet title, the one title this tool has, filled from the project's name
+// when it is empty), the compass rose, the scale bar, the lat/long grid and the
+// key. It writes only settings that already exist and turns nothing off.
+el('btnMapSkills').addEventListener('click', () => {
+  if (!currentSize.width) return;
+  const done = [];
+  const ws = project.worksheet || {};
+  if (!(ws.title || '').trim()) {
+    const current = store.listProjects().find(p => p.id === store.getActiveId());
+    if (current && current.name) {
+      project.worksheet = { ...ws, title: current.name };
+      el('wsTitle').value = current.name;
+      done.push(`the title "${current.name}"`);
+    }
+  }
+  if (!project.compassEnabled) { setCompassEnabled(true); done.push('the compass rose'); }
+  const calibrated = isCalibrated(project.calibration);
+  if (calibrated && !project.scaleBarEnabled) { setScaleBarEnabled(true); done.push('the scale bar'); }
+  if (calibrated && !project.gridEnabled) { setGridEnabled(true); done.push('the grid'); }
+  renderLegend();
+  save();
+  const keyShown = !el('legendPanel').hidden;
+  const parts = [done.length ? `Turned on ${ListSentence.join(done)}.` : 'Every map skill was already on.'];
+  if (!calibrated) parts.push('The grid and scale bar need the map\'s coordinates: set them, then press Map skills again.');
+  parts.push(keyShown ? 'The key is showing.' : 'The key appears once the map has a marker, line, shading or coloured label to explain.');
+  showToolMsg(parts.join(' '));
+  if (!calibrated) openCalibratePanel();
+});
 
 /** Guard shared by both worksheet exports: there's nothing to number without items. */
 function worksheetReady() {
   if (!currentSize.width) return false;
+  if (el('wsType').value === 'coords') {
+    const why = coordSheetBlocked();
+    if (why) { setWorksheetStatus(escapeHtml(why), true); return false; }
+    return true;
+  }
   if (!worksheetEntries().length) {
     setWorksheetStatus('Add at least one text label (or caption a numbered marker in the key) first — those are what become the numbered blanks.', true);
     return false;
@@ -4734,6 +4959,7 @@ async function printWorksheet() {
       pages.forEach(canvas => {
         const page = document.createElement('div');
         page.className = 'worksheetPage';
+        if (canvas.coordPoints) page.dataset.coords = canvas.coordPoints.map(p => `${p.letter} ${CoordSheet.answerText(p)}`).join('; ');
         const img = document.createElement('img');
         img.alt = '';
         img.src = canvas.toDataURL('image/png');
@@ -4749,7 +4975,7 @@ async function printWorksheet() {
       setPrintPageSize(pageWIn, pageHIn);
       document.body.classList.add('printing-worksheet');
       window.print();
-      setWorksheetStatus(`Sent ${pages.length} page${pages.length === 1 ? '' : 's'} to the printer.`);
+      setWorksheetStatus(`Sent ${pages.length} page${pages.length === 1 ? '' : 's'} to the printer.${coordShortNote(pages)}`);
     } catch (err) {
       setWorksheetStatus(`Couldn't build the worksheet (${escapeHtml(err.message)}).`, true);
     }
@@ -4776,7 +5002,7 @@ async function saveWorksheetPdf() {
       });
       const base = sanitizeProjectFilename(settings.title || (project.mapId || 'map'));
       pdf.save(`${base}-worksheet.pdf`);
-      setWorksheetStatus(`Saved a ${pages.length}-page PDF.`);
+      setWorksheetStatus(`Saved a ${pages.length}-page PDF.${coordShortNote(pages)}`);
     } catch (err) {
       setWorksheetStatus(`Couldn't build the worksheet PDF (${escapeHtml(err.message)}).`, true);
     }
