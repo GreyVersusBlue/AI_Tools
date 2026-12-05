@@ -38,6 +38,7 @@
 <script src="../_shared/restore-kit.js"></script>
 <script src="behavior-points-tracker/teams.js"></script>
 <script src="behavior-points-tracker/term.js"></script>
+<script src="behavior-points-tracker/store.js"></script>
 <script type="module">
   /* The shared per-student record Class Roster Hub keeps beside np_rosters:
      preferred name and pronunciation to show, and the stable id that lets this
@@ -306,9 +307,31 @@
     .print-only th { background: #eee; }
     .print-only td.pts { font-weight: 700; text-align: center; }
   }
+  /* ── Class store (G16) ─────────────────────────────────────────────────
+     Shown on a card only in "Names and points", and only once a reward exists. */
+  .student-card .s-bal { font-size: .7rem; color: var(--muted); margin-top: .15rem; font-family: Consolas, monospace; }
+  .student-card .s-spend { margin-top: .3rem; padding: .15rem .6rem; font-size: .74rem; }
+  .student-card .s-note-home { font-size: .66rem; margin-top: .15rem; font-weight: 700; color: var(--good); }
+  .seat-room .student-card.seat-card .s-bal,
+  .seat-room .student-card.seat-card .s-note-home { display: none; }
+  .reward-row { display: flex; align-items: center; gap: .5rem; }
+  .reward-row input[type="text"] { flex: 1; min-width: 6rem; margin-bottom: .5rem; }
+  .reward-row input[type="number"] { width: 5rem; text-align: center; margin-bottom: .5rem; }
+  .store-field { display: flex; align-items: center; gap: .5rem; font-size: .85rem; margin: .4rem 0 .6rem; }
+  .store-field input { width: 5rem; margin: 0; }
+  .store-sub { font-size: .78rem; font-weight: 700; color: var(--muted); margin: .7rem 0 .3rem; }
+  .store-line { display: flex; justify-content: space-between; align-items: center; gap: .6rem; font-size: .82rem; padding: .25rem 0; border-top: 1px dashed var(--line); }
+  .store-links { font-size: .8rem; margin: .2rem 0 .4rem; }
+  .store-links a { color: var(--accent-2); }
+  #spendDialog { border: 1px solid var(--line-strong); border-radius: 10px; background: var(--card); color: var(--ink); padding: 1rem 1.2rem; max-width: 26rem; width: calc(100% - 2rem); }
+  #spendDialog::backdrop { background: rgba(0,0,0,.4); }
+  #spendDialog h2 { font-size: 1rem; margin: 0 0 .3rem; }
+  .spend-choices { display: grid; gap: .4rem; margin: .6rem 0; }
+  .spend-choices button { text-align: left; }
+  .spend-refused { background: var(--err-bg); color: var(--err); border: 1px solid var(--err-line); border-radius: 6px; padding: .45rem .6rem; font-size: .82rem; margin: .4rem 0; }
   /* Phone width (AI-30, rank 66). */
   @media (max-width: 480px) {
-    .tag-row, .team-row { flex-wrap: wrap; }
+    .tag-row, .team-row, .reward-row { flex-wrap: wrap; }
     .tag-row select.tag-cat { width: auto; }
   }
 </style>
@@ -379,6 +402,16 @@
         <div class="btn-row">
           <button class="danger" id="resetTeamsBtn" type="button">Reset team totals</button>
         </div>
+      </div>
+
+      <div class="card" id="storeCard">
+        <div class="card-title"><span>Class store</span><button class="link-btn" id="addRewardBtn" type="button">+ Add reward</button></div>
+        <div class="hint">Rewards a student can buy with points. A student&rsquo;s balance is every point earned (archived days and today) minus what they have spent (never below 0), and a spend past the balance is refused. Balances and the Spend button show on the board only in the &ldquo;Names and points&rdquo; view; what was bought is listed only here.</div>
+        <div id="rewardsEditor"></div>
+        <div class="store-sub" id="spendLogTitle" hidden>Recent purchases</div>
+        <div id="spendLog"></div>
+        <label class="store-field" for="noteHomeAt">Note home at <input type="number" id="noteHomeAt" min="0" step="1" value="0"> points earned (0 = off)</label>
+        <div id="noteHomeWrap"></div>
       </div>
 
       <div class="card">
@@ -507,6 +540,14 @@
 
 </div>
 
+<dialog id="spendDialog" aria-labelledby="spendTitle">
+  <h2 id="spendTitle">Spend points</h2>
+  <p class="hint" id="spendBalance" style="margin:0;"></p>
+  <div class="spend-choices" id="spendChoices"></div>
+  <div class="spend-refused" id="spendRefused" role="alert" hidden></div>
+  <div class="btn-row"><button class="secondary" id="spendClose" type="button">Close</button></div>
+</dialog>
+
 <div class="print-only" id="printArea">
   <h2 id="printTitle">Behavior &amp; Points Report</h2>
   <p class="p-sub" id="printSub"></p>
@@ -546,7 +587,9 @@
    'teamsCard', 'addTeamBtn', 'teamsEditor', 'teamsNote', 'teamSeed', 'dealTeamsBtn', 'teamAssignWrap',
    'teamAssignSummary', 'teamAssign', 'teamGiveTeam', 'teamGiveAmount', 'teamGiveLabel', 'teamGiveBtn',
    'teamLogList', 'resetTeamsBtn', 'boardWrap', 'teamBoard', 'teamOnlyBtn', 'teamTiles', 'teamLive',
-   'termScope', 'termFrom', 'termTo', 'termBy', 'termThisYear', 'termLast30', 'termAll', 'termCsvBtn', 'termWrap'
+   'termScope', 'termFrom', 'termTo', 'termBy', 'termThisYear', 'termLast30', 'termAll', 'termCsvBtn', 'termWrap',
+   'storeCard', 'addRewardBtn', 'rewardsEditor', 'spendLogTitle', 'spendLog', 'noteHomeAt', 'noteHomeWrap',
+   'spendDialog', 'spendTitle', 'spendBalance', 'spendChoices', 'spendRefused', 'spendClose'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
   var BUILTIN_CHIPS = [
@@ -658,6 +701,8 @@
     /* Team / house points are optional all the way down: a section that never
        made a team has none of these fields and this does nothing to it. */
     BPTeams.normalize(s);
+    /* The class store, the same way: no reward ever made, no field. */
+    BPStore.normalize(s);
     return s;
   }
 
@@ -699,6 +744,7 @@
     renderGoals();
     renderTrends();
     renderTeams();
+    renderStore();
   }
 
   /* ── The shared student record ─────────────────────────────────────────────
@@ -780,6 +826,8 @@
       day from `from` to `to`. No-op (returns false) if there is nothing to
       move, or if `to` already has data of its own. */
   function renameStudentData(from, to) {
+    /* So do their spends and a note-home mark. */
+    BPStore.rename(state, from, to);
     /* A student's team follows the rename too, whether or not they have points. */
     if (state.teamOf && state.teamOf[from] !== undefined && state.teamOf[to] === undefined) {
       state.teamOf[to] = state.teamOf[from];
@@ -1113,7 +1161,7 @@
       '<div class="s-name">' + escapeHtml(label) + '</div>' +
       alias +
       '<div class="s-points">' + (shownPts > 0 ? '+' : '') + shownPts + '</div>' +
-      sub + goal +
+      sub + goal + storeHtml(n) +
       '</div>';
   }
 
@@ -1211,6 +1259,8 @@
   });
 
   els.studentGrid.addEventListener('click', function (e) {
+    var spendBtn = e.target.closest('[data-spend]');
+    if (spendBtn) { longPressed = false; openSpend(spendBtn.dataset.spend); return; }
     var card = e.target.closest('.student-card');
     if (!card || !card.dataset.name) return;
     if (e.shiftKey || longPressed) { longPressed = false; togglePicked(card.dataset.name); return; }
@@ -1221,6 +1271,7 @@
      classroom panel, so a long press does the same thing. */
   var longPressTimer = null, longPressed = false;
   els.studentGrid.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('[data-spend]')) return;
     var card = e.target.closest('.student-card');
     if (!card || !card.dataset.name) return;
     longPressed = false;
@@ -1403,7 +1454,12 @@
         };
       }),
     });
-    if (state.history.length > HISTORY_LIMIT) state.history.length = HISTORY_LIMIT;
+    if (state.history.length > HISTORY_LIMIT) {
+      /* A store in use keeps the points of a day that falls off the end, so a
+         balance does not drop when the archive is trimmed. */
+      BPStore.foldDays(state, state.history.slice(HISTORY_LIMIT));
+      state.history.length = HISTORY_LIMIT;
+    }
 
     state.points = {};
     state.posCount = {};
@@ -1419,6 +1475,7 @@
     renderHistory();
     renderCumulative(); renderTerm();
     renderTrends();
+    renderStore();
     save();
     showMsg('Day archived. Every student is back to 0.', 'info');
   });
@@ -1435,7 +1492,7 @@
     state.points = {}; state.posCount = {}; state.negCount = {}; state.log = [];
     BPTeams.clearDay(state);
     picked = {};
-    renderBoard(); renderActivity(); renderTeamLog(); save();
+    renderBoard(); renderActivity(); renderTeamLog(); renderStore(); save();
     showMsg('Today cleared. Archived days are untouched.', 'info');
   });
 
@@ -1679,9 +1736,16 @@
     var r = termResult();
     if (!r.days) { showMsg('Nothing in that range to download.', 'info'); return; }
     var all = els.termScope.value === 'all';
-    var rows = [['Student'].concat(all ? ['Section'] : [], ['Days', 'Points', 'Positive taps', 'Negative taps', 'Target days met', 'Days with a target'])];
+    /* Spent and Balance only when a section in the file has a class store, and
+       they are as of now, not over the range: a spend is not a dated day. */
+    var sets = termSets();
+    var withStore = r.students.some(function (s) { return BPStore.active(sets[s.section]); });
+    var rows = [['Student'].concat(all ? ['Section'] : [], ['Days', 'Points', 'Positive taps', 'Negative taps', 'Target days met', 'Days with a target'],
+      withStore ? ['Spent (to date)', 'Balance (now)'] : [])];
     r.students.forEach(function (s) {
-      rows.push([s.name].concat(all ? [s.section] : [], [s.days, s.points, s.pos, s.neg, s.met, s.goalDays]));
+      var sec = sets[s.section];
+      var store = withStore ? (BPStore.active(sec) ? [BPStore.spent(sec, s.name), BPStore.balance(sec, s.name)] : ['', '']) : [];
+      rows.push([s.name].concat(all ? [s.section] : [], [s.days, s.points, s.pos, s.neg, s.met, s.goalDays], store));
     });
     ExportKit.download(ExportKit.toCsv(rows), (all ? 'every-section' : state.name || 'behavior-points').replace(/[\\/:*?"<>|]+/g, '-') + '-term.csv', 'text/csv;charset=utf-8');
   });
@@ -2021,6 +2085,226 @@
   els.teamOnlyBtn.addEventListener('click', function () {
     teamsOnly = !teamsOnly;
     renderTeamBoard();
+  });
+
+  /* ── Class store (G16) ────────────────────────────────────────────────────
+     The arithmetic is Tools/behavior-points-tracker/store.js's (BPStore, pure
+     Node under smoke-store-core.mjs). Everything below is the page. What a
+     student bought is listed on this card only, never on the board; the board
+     shows a balance and a Spend button under "Names and points" alone, and
+     nothing at all in the other three modes. The two note-home links carry no
+     name and no score: the teacher writes the note in 085 or 042 herself. */
+  var SPEND_SHOWN = 5;
+  var spendIdCounter = 0;
+  var spendFor = null;   // the student the open Spend dialog is for
+  function pts(n) { return n + ' point' + (n === 1 ? '' : 's'); }
+  function nextSpendId() { spendIdCounter++; return 'sp' + Date.now() + spendIdCounter; }
+
+  /** The store lines on one board card. Empty unless the store is in use or a
+      note home is due, and empty in every mode but "Names and points". */
+  function storeHtml(n) {
+    if (state.displayMode !== 'full') return '';
+    var out = '';
+    if (BPStore.active(state)) {
+      out += '<div class="s-bal">balance ' + BPStore.balance(state, n) + '</div>' +
+        '<button type="button" class="secondary s-spend" data-spend="' + escapeAttr(n) + '" aria-label="Spend points for ' + escapeAttr(n) + '">Spend</button>';
+    }
+    if (state.noteHomeAt > 0 && BPStore.notesDue(state, [n]).length) {
+      out += '<div class="s-note-home">note home due</div>';
+    }
+    return out;
+  }
+
+  function el(tag, props, text) {
+    var e = document.createElement(tag);
+    if (props) Object.keys(props).forEach(function (k) {
+      if (k === 'className') e.className = props[k];
+      else if (k.indexOf('data-') === 0 || k.indexOf('aria-') === 0) e.setAttribute(k, props[k]);
+      else e[k] = props[k];
+    });
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function renderStore() {
+    var rewards = state.rewards || [];
+    els.rewardsEditor.textContent = '';
+    if (!rewards.length) {
+      els.rewardsEditor.appendChild(el('p', { className: 'hint', style: 'margin:0 0 .6rem;' }, 'No rewards yet. Add one, such as “Pencil” for 5 points, and a Spend button appears on each student’s card.'));
+    }
+    rewards.forEach(function (r, i) {
+      var row = el('div', { className: 'reward-row', 'data-id': r.id });
+      row.appendChild(el('input', { type: 'text', className: 'reward-label', value: r.label, maxLength: BPStore.LABEL_MAX, 'aria-label': 'Name of reward ' + (i + 1) }));
+      row.appendChild(el('input', { type: 'number', className: 'reward-cost', value: String(r.cost), min: '1', max: String(BPStore.COST_MAX), step: '1', 'aria-label': 'Cost of ' + r.label + ' in points' }));
+      row.appendChild(el('button', { type: 'button', className: 'remove-row-btn', 'data-remove-reward': r.id, 'aria-label': 'Remove ' + r.label, title: 'Remove reward' }, '✕'));
+      els.rewardsEditor.appendChild(row);
+    });
+    els.addRewardBtn.disabled = rewards.length >= BPStore.MAX_REWARDS;
+    renderSpendLog();
+    if (document.activeElement !== els.noteHomeAt) els.noteHomeAt.value = String(state.noteHomeAt || 0);
+    renderNoteHome();
+  }
+
+  function renderSpendLog() {
+    var log = (state.spend || []).slice(0, SPEND_SHOWN);
+    els.spendLogTitle.hidden = !log.length;
+    els.spendLog.textContent = '';
+    log.forEach(function (e) {
+      var line = el('div', { className: 'store-line' });
+      line.appendChild(el('span', null, e.name + ' — ' + e.label + ' (−' + e.cost + ')'));
+      line.appendChild(el('button', { type: 'button', className: 'link-btn', 'data-undo-spend': e.id, 'aria-label': 'Undo ' + e.label + ' for ' + e.name }, 'Undo'));
+      els.spendLog.appendChild(line);
+    });
+  }
+
+  function renderNoteHome() {
+    var wrap = els.noteHomeWrap;
+    wrap.textContent = '';
+    var at = state.noteHomeAt || 0;
+    if (!at) return;
+    var due = BPStore.notesDue(state, parseNames());
+    var sentNames = Object.keys(state.noteHome || {}).filter(function (n) { return parseNames().indexOf(n) !== -1; }).sort();
+    if (due.length) {
+      wrap.appendChild(el('div', { className: 'store-sub' }, 'Reached ' + at + ' point' + (at === 1 ? '' : 's') + ': send a positive note home'));
+      var links = el('p', { className: 'store-links' });
+      links.appendChild(document.createTextNode('Write it in '));
+      links.appendChild(el('a', { href: ToolRegistry.href('parent-communication-templates') }, 'Parent Communication Templates'));
+      links.appendChild(document.createTextNode(' or make a certificate in '));
+      links.appendChild(el('a', { href: ToolRegistry.href('certificate-award-maker') }, 'Certificate & Award Maker'));
+      links.appendChild(document.createTextNode('.'));
+      wrap.appendChild(links);
+      due.forEach(function (d) {
+        var line = el('div', { className: 'store-line' });
+        line.appendChild(el('span', null, d.name + ' (' + d.earned + ' earned)'));
+        line.appendChild(el('button', { type: 'button', className: 'link-btn', 'data-mark-note': d.name, 'aria-label': 'Mark the note home for ' + d.name + ' as sent' }, 'Mark sent'));
+        wrap.appendChild(line);
+      });
+    } else {
+      wrap.appendChild(el('p', { className: 'hint', style: 'margin:0;' }, 'No one at ' + at + ' point' + (at === 1 ? '' : 's') + ' is waiting for a note home.'));
+    }
+    if (sentNames.length) {
+      wrap.appendChild(el('div', { className: 'store-sub' }, 'Notes home sent'));
+      sentNames.forEach(function (n) {
+        var line = el('div', { className: 'store-line' });
+        line.appendChild(el('span', null, n + (state.noteHome[n] ? ' · ' + state.noteHome[n] : '')));
+        line.appendChild(el('button', { type: 'button', className: 'link-btn', 'data-unmark-note': n, 'aria-label': 'Unmark the note home for ' + n }, 'Unmark'));
+        wrap.appendChild(line);
+      });
+    }
+  }
+
+  els.addRewardBtn.addEventListener('click', function () {
+    if (!Array.isArray(state.rewards)) state.rewards = [];
+    if (state.rewards.length >= BPStore.MAX_REWARDS) { showMsg('You can add up to 12 rewards.', 'info'); return; }
+    state.rewards.push({ id: 'rw' + Date.now() + (++spendIdCounter), label: 'New reward', cost: 5 });
+    renderStore(); renderBoard(); save();
+    var inputs = els.rewardsEditor.querySelectorAll('.reward-label');
+    if (inputs.length) inputs[inputs.length - 1].focus();
+  });
+
+  els.rewardsEditor.addEventListener('input', function (e) {
+    var row = e.target.closest('.reward-row');
+    if (!row) return;
+    var r = BPStore.findReward(state, row.dataset.id);
+    if (!r) return;
+    if (e.target.classList.contains('reward-label')) r.label = BPStore.cleanLabel(e.target.value) || 'Reward';
+    else if (e.target.classList.contains('reward-cost')) {
+      var c = BPStore.cleanCost(e.target.value);
+      if (c === null) return;   // a half-typed or empty box keeps the last good cost
+      r.cost = c;
+    }
+    save();
+  });
+  /* On leaving a box: put back the last good cost if the box was left empty or
+     at 0, and refresh the store's other lines. Not the editor itself, which
+     would take the focus away from the box the teacher tabbed into. */
+  els.rewardsEditor.addEventListener('change', function (e) {
+    var row = e.target.closest('.reward-row');
+    var r = row && BPStore.findReward(state, row.dataset.id);
+    if (!r) return;
+    if (e.target.classList.contains('reward-cost')) e.target.value = String(r.cost);
+    if (e.target.classList.contains('reward-label')) e.target.value = r.label;
+    renderSpendLog();
+  });
+
+  els.rewardsEditor.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-remove-reward]');
+    if (!btn) return;
+    var id = btn.dataset.removeReward;
+    /* Spends already made keep their label and cost: removing a reward never
+       hands points back. */
+    state.rewards = state.rewards.filter(function (r) { return r.id !== id; });
+    renderStore(); renderBoard(); save();
+  });
+
+  els.spendLog.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-undo-spend]');
+    if (!btn) return;
+    var undone = BPStore.undoSpend(state, btn.dataset.undoSpend);
+    if (!undone) return;
+    renderStore(); renderBoard(); save();
+    showMsg('Took back ' + undone.label + ' for ' + undone.name + ': ' + pts(undone.cost) + ' returned.', 'info');
+  });
+
+  els.noteHomeAt.addEventListener('change', function () {
+    var n = Math.round(Number(els.noteHomeAt.value));
+    n = isFinite(n) && n > 0 ? n : 0;
+    els.noteHomeAt.value = String(n);
+    /* No redraw for the same number: a second change event (the box losing
+       focus to a Mark sent click) would replace the button under the pointer. */
+    if (n === (state.noteHomeAt || 0) && 'noteHomeAt' in state) return;
+    state.noteHomeAt = n;
+    renderNoteHome(); renderBoard(); save();
+  });
+
+  els.noteHomeWrap.addEventListener('click', function (e) {
+    var mark = e.target.closest('[data-mark-note]');
+    var unmark = e.target.closest('[data-unmark-note]');
+    if (mark) BPStore.markNote(state, mark.dataset.markNote, todayLocalIso());
+    else if (unmark) BPStore.unmarkNote(state, unmark.dataset.unmarkNote);
+    else return;
+    renderNoteHome(); renderBoard(); save();
+  });
+
+  /* The Spend dialog: one button per reward, and a refusal said in words. */
+  function openSpend(name) {
+    if (!BPStore.active(state) || state.displayMode !== 'full') return;
+    spendFor = name;
+    els.spendTitle.textContent = 'Spend points for ' + cardLabel(name).big;
+    els.spendRefused.hidden = true;
+    els.spendRefused.textContent = '';
+    drawSpendChoices();
+    if (typeof els.spendDialog.showModal === 'function') els.spendDialog.showModal();
+    else els.spendDialog.setAttribute('open', '');
+    var first = els.spendChoices.querySelector('button');
+    if (first) first.focus();
+  }
+  function drawSpendChoices() {
+    var bal = BPStore.balance(state, spendFor);
+    els.spendBalance.textContent = 'Balance: ' + bal + ' point' + (bal === 1 ? '' : 's') + ' (' + BPStore.earned(state, spendFor) + ' earned, ' + BPStore.spent(state, spendFor) + ' spent' + (BPStore.earned(state, spendFor) - BPStore.spent(state, spendFor) < 0 ? '; a balance never goes below 0' : '') + ').';
+    els.spendChoices.textContent = '';
+    (state.rewards || []).forEach(function (r) {
+      els.spendChoices.appendChild(el('button', { type: 'button', className: r.cost > bal ? 'secondary' : '', 'data-reward': r.id }, r.label + ' — ' + pts(r.cost)));
+    });
+  }
+  function closeSpend() {
+    spendFor = null;
+    if (els.spendDialog.open) { if (typeof els.spendDialog.close === 'function') els.spendDialog.close(); else els.spendDialog.removeAttribute('open'); }
+  }
+  els.spendClose.addEventListener('click', closeSpend);
+  els.spendChoices.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-reward]');
+    if (!btn || !spendFor) return;
+    var name = spendFor;
+    var res = BPStore.spend(state, name, btn.dataset.reward, todayLocalIso(), nextSpendId());
+    if (!res.ok) {
+      els.spendRefused.textContent = 'Not spent. ' + res.reason;
+      els.spendRefused.hidden = false;
+      return;
+    }
+    closeSpend();
+    renderStore(); renderBoard(); save();
+    showMsg(name + ' spent ' + pts(res.entry.cost) + ' on ' + res.entry.label + '. Balance now ' + res.balance + '.', 'info');
   });
 
   function showMsg(text, kind) { els.msg.textContent = text; els.msg.className = kind || 'error'; }

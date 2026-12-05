@@ -9725,8 +9725,8 @@ hold that responsibility.
   `test:behavior-term-core` and `test:behavior-term` (port 8642). Not done: team points per day
   (needs a stored shape: row 117), a printed term report, and a stretch longer than a section's 90
   kept days.
-- **Redeemable points / classroom economy.** Points spent on rewards, with a
-  balance rather than a total.
+- ~~**Redeemable points / classroom economy.**~~ Shipped as the Class store (G16, AI-184, v712;
+  `HISTORY.md`). Not done: a balance on the printed report.
 
 #### Moonshot / North Star
 
@@ -13222,13 +13222,6 @@ sentences on loop.
 
 - **The 028 pairing is now both ways.** A text source becomes a SOAPSTone worksheet in 028 (SS demo
   round 2); a source saved in 028's library can be added to a packet (**done 2026-11-01, v519**, below).
-- **Two more example packets (improvement list H07, session 2 of 2).** Session 1 (AI-179, v707) shipped
-  the "Example packet" menu, the per-source length and difficulty gauge with its teacher page, and
-  Causes of the American Revolution and Westward Expansion (`dbq-examples.js`). Left: **Fall of the
-  Roman Republic** (Plutarch, *Tiberius Gracchus*, Dryden–Clough 1859; Suetonius, *Julius* 32, Rolfe
-  1914; two composites) and **The Silk Road** (four composites, real details only), each added to
-  `dbq-examples.js` with its words and hashes frozen in `example-packets.test.mjs`, every excerpt
-  checked word for word against a public-domain text and by a second model (HISTORY, AI-179).
 
 #### Major Features
 

@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v711';
+const CACHE_VERSION = 'v713';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -116,6 +116,7 @@ const SHELL_URLS = [
   "Tools/behavior-points-tracker/seating-layout.js",
   "Tools/behavior-points-tracker/teams.js",
   "Tools/behavior-points-tracker/term.js",
+  "Tools/behavior-points-tracker/store.js",
   "Tools/006-class-roster-hub.html",
   "Tools/classroom-timer/ct-app.js",
   "Tools/classroom-timer/ct-engine.js",
@@ -277,6 +278,7 @@ const PRECACHE_URLS = [
   "Tools/behavior-points-tracker/seating-layout.js",
   "Tools/behavior-points-tracker/teams.js",
   "Tools/behavior-points-tracker/term.js",
+  "Tools/behavior-points-tracker/store.js",
   "Tools/049-book-tasting-menu-generator.html",
   "Tools/book-tasting-menu-generator/btmg-import.js",
   "Tools/020-bracket-tournament-generator.html",
