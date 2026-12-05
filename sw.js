@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v682';
+const CACHE_VERSION = 'v683';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -442,6 +442,8 @@ const PRECACHE_URLS = [
   "Tools/factor-trees-charts/fc-core.js",
   "Tools/098-pythagorean-explorer.html",
   "Tools/pythagorean-explorer/pt-core.js",
+  "Tools/110-slope-line-explorer.html",
+  "Tools/slope-line-explorer/sl-core.js",
   "Tools/100-percent-bar-grid.html",
   "Tools/percent-bar-grid/pbg-core.js",
   "Tools/103-punnett-square-lab.html",
@@ -639,7 +641,7 @@ const PRECACHE_URLS = [
 // OPEN_ONCE file is in PRECACHE_URLS, none is missing from disk, every library
 // a page names is in its list, and no precached file is over 300,000 bytes.
 // Measured on 2026-11-21: the line is a tool's own files (page plus its own
-// folder) at 200,000 bytes, and a vendored library file at 300,000. 040 (E04, v682)
+// folder) at 200,000 bytes, and a vendored library file at 300,000. 040 (E04, v683)
 // is in by the page and the four files only it loads (past 200,000 bytes with the
 // two it shares); vfg-layout.js and vfg-printables.js stay precached, as 109 loads them.
 const OPEN_ONCE = {

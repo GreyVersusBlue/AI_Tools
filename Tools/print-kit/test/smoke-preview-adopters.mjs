@@ -65,6 +65,7 @@
 //   Tools/107-daily-agenda.html
 //   Tools/108-weekly-newsletter.html
 //   Tools/109-puzzle-maker-from-a-list.html
+//   Tools/110-slope-line-explorer.html
 //
 // Exits 1 on any failure.
 
@@ -898,6 +899,20 @@ const TOOLS = [
     ],
     off: { name: 'two words', rec: { mode: 'wordsearch', text: 'apple\npear' }, buttons: ['previewPuzzleBtn', 'previewKeyBtn'] },
   },
+  {
+    // 110 (AI-155): landscape Letter, one page: the plane, the slope, the equation and the table as they show.
+    // The points are never stored, so every state prints the opening line; Hide is pressed on the page.
+    n: '110', file: '110-slope-line-explorer.html', piece: '.sl-sheet tbody tr', paper: [LETTER[1], LETTER[0]],
+    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: ' this view', label: 'Preview this view' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: s => s.settings ? [['slope_settings', JSON.stringify(s.settings)]] : [],
+    after: async (page, s) => { if (s.hide) await page.click('#hideBtn'); },
+    states: [
+      { name: 'a first visit, slope-intercept', settings: null, pages: [1] },
+      { name: 'standard form, the table from x = 6', settings: { half: false, form: 'standard', start: 6 }, pages: [1] },
+      { name: 'point-slope, the equation hidden', settings: { half: true, form: 'point-slope', start: -10 }, hide: true, pages: [1] },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -967,7 +982,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108 and 109 (PrintKit.preview)');
+console.log('the print preview on 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109 and 110 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

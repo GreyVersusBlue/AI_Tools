@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Slope &amp; Line Explorer</title>
+<meta name="description" content="Drag two points on a coordinate plane and watch the line, a slope triangle labelled rise and run, the exact slope, the equation in slope-intercept, point-slope or standard form and a table of values update together. Hide the equation for a what's-the-rule challenge, then reveal it.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/110-slope-line-explorer.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/110-slope-line-explorer.html">
+<meta property="og:title" content="Slope &amp; Line Explorer — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Drag two points on a coordinate plane and watch the line, a slope triangle labelled rise and run, the exact slope, the equation in slope-intercept, point-slope or standard form and a table of values update together. Hide the equation for a what's-the-rule challenge, then reveal it.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Slope &amp; Line Explorer — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Drag two points on a coordinate plane and watch the line, a slope triangle labelled rise and run, the exact slope, the equation in slope-intercept, point-slope or standard form and a table of values update together. Hide the equation for a what's-the-rule challenge, then reveal it.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M5 26L27 6M9 22h10V12' fill='none' stroke='%231f3550' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+<!-- 110 Slope & Line Explorer (M26, AI-155, 2026-12-05).
+
+     A projector page. A coordinate plane from −10 to 10 with two points, A
+     and B, that can be dragged (or focused and moved with the arrow keys:
+     one unit, or half a unit with "Snap to half units" ticked). The line
+     through them runs across the plane; a slope triangle with dashed legs
+     goes from the left point to the right one, its legs labelled "run 2" and
+     "rise 3" (a negative rise is labelled "rise −3" and drawn downward); the
+     y-intercept is marked. The panel shows the slope as a reduced fraction
+     (and its decimal only when the decimal ends), the equation in the form
+     the select picks, and a table of values for five x values from an
+     editable start. "Hide the equation" blanks the equation and the table's
+     y column for "what's the rule?"; "Challenge" places two seeded lattice
+     points (the challenge number is shown, and can be typed to open the
+     same one again) and hides the equation.
+
+     Every number is exact: slope-line-explorer/sl-core.js (LineKit) works in
+     reduced rationals and never in floats; the page uses floats only to
+     draw. Snapshot saves the plane and its readout as a PNG through
+     ChartSvg. "Print this view" prints the plane, slope, equation and table
+     on one landscape Letter page through the print kit, into #printArea (a
+     direct child of <body>, print-area.css on paper, pk-paper for a white
+     sheet in either theme), with "Preview this view" in front of it; a
+     hidden equation prints as blanks to fill in. Ctrl+P builds the same.
+
+     Stored: the one key slope_settings (half snapping, the form, the table's
+     start). The points are not stored. Nothing about a student; nothing
+     typed reaches markup. No share link. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/chart-svg.js"></script>
+<script src="slope-line-explorer/sl-core.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1700px; margin: 0 auto; }
+  .app-header .sub { color: var(--muted); font-size: .9rem; margin: 0; max-width: 60em; }
+  .hint { color: var(--muted); font-size: .85rem; margin: .3rem 0 .6rem; }
+  label { font-size: .92rem; }
+  input[type="number"], select {
+    font-family: inherit; font-size: .95rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .38rem .5rem;
+  }
+  input[type="number"] { width: 6.5em; }
+  button {
+    font-family: inherit; font-size: .92rem; font-weight: 600; cursor: pointer;
+    border-radius: 6px; padding: .5rem .9rem; border: 1px solid var(--accent);
+    background: var(--accent); color: var(--accent-ink);
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); color: var(--ink); }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: .3rem 0; }
+  .status-note { font-size: .85rem; color: var(--accent-2); min-height: 1.2em; margin: .4rem 0 0; }
+  label.check { display: inline-flex; align-items: center; gap: .4rem; margin: 0 1.1rem .4rem 0; }
+  .field { display: inline-flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  .explore { display: grid; grid-template-columns: minmax(0, 1fr) 30rem; gap: 1rem; align-items: start; }
+  @media (max-width: 1100px) { .explore { grid-template-columns: minmax(0, 1fr); } }
+  .stage-card { padding: .5rem; }
+  .plane {
+    --rise: #b5531a; --run: #1d5fa8; --yint: #2c7a4b;
+    display: block; width: 100%; height: min(80vh, 920px); min-height: 280px;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  [data-theme="dark"] .plane { --rise: #f0a46b; --run: #7db4ee; --yint: #7fd1a2; }
+  .plane .grid line { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .plane .axis { stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .plane .tick { fill: var(--muted); font-size: .5px; font-family: "Segoe UI", system-ui, Arial, sans-serif; }
+  .plane .the-line { stroke: var(--ink); stroke-width: 4; fill: none; vector-effect: non-scaling-stroke; }
+  .plane .leg { stroke-width: 3; fill: none; stroke-dasharray: 9 6; vector-effect: non-scaling-stroke; }
+  .plane .leg-run { stroke: var(--run); }
+  .plane .leg-rise { stroke: var(--rise); }
+  .plane .lab { font-family: "Segoe UI", system-ui, Arial, sans-serif; font-weight: 700; font-size: .72px;
+    paint-order: stroke; stroke: var(--card); stroke-width: .16px; stroke-linejoin: round; }
+  .plane .lab-run { fill: var(--run); }
+  .plane .lab-rise { fill: var(--rise); }
+  .plane .lab-pt { fill: var(--ink); }
+  .plane .lab-yint { fill: var(--yint); font-size: .6px; }
+  .plane .yint { fill: var(--card); stroke: var(--yint); stroke-width: 3; vector-effect: non-scaling-stroke; }
+  .plane .handle { cursor: grab; }
+  .plane .handle circle.hit { fill: transparent; stroke: none; }
+  .plane .handle circle.dot { fill: var(--ink); stroke: var(--card); stroke-width: 3; vector-effect: non-scaling-stroke; }
+  .plane .handle:focus { outline: none; }
+  .plane .handle circle.ring { stroke: none; fill: none; }
+  .plane .handle:focus-visible circle.ring, .plane .handle.dragging circle.ring { stroke: var(--accent); stroke-width: 3; vector-effect: non-scaling-stroke; }
+
+  .panel h2 { margin: .9rem 0 .35rem; font-size: 1.05rem; }
+  .panel h2:first-child { margin-top: 0; }
+  .big { font-size: 2rem; font-weight: 700; line-height: 1.25; margin: 0; }
+  .eq { font-size: 2.1rem; font-weight: 700; line-height: 1.25; margin: .3rem 0 0; min-height: 1.3em; overflow-wrap: anywhere; }
+  .rr { margin: .2rem 0 0; font-size: 1.1rem; }
+  .rr .r-rise { color: var(--rise); font-weight: 700; }
+  .rr .r-run { color: var(--run); font-weight: 700; }
+  .panel { --rise: #b5531a; --run: #1d5fa8; }
+  [data-theme="dark"] .panel { --rise: #f0a46b; --run: #7db4ee; }
+  .prompt { font-size: 1.35rem; font-weight: 700; color: var(--accent-2); margin: .3rem 0 0; }
+  table.vals { border-collapse: collapse; font-size: 1.35rem; margin: .4rem 0; min-width: 14rem; }
+  table.vals th, table.vals td { border: 1px solid var(--line-strong); padding: .25rem .9rem; text-align: center; min-width: 5.5rem; }
+  table.vals thead th { background: var(--card-2); }
+  table.vals td.blank { color: var(--muted); }
+
+  /* ---- the printed view (on paper, or in the preview) ---- */
+  .sl-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; display: grid; grid-template-columns: 6.4in 1fr; gap: 0 .3in; align-items: start; }
+  .sl-sheet h3 { grid-column: 1 / -1; font-family: Georgia, "Times New Roman", serif; font-size: 16pt; margin: 0 0 6pt; }
+  .sl-sheet .sl-pic svg { display: block; width: 6.4in; height: 6.4in; }
+  .sl-sheet h4 { font-size: 11pt; margin: 0 0 3pt; }
+  .sl-sheet .sl-val { font-size: 15pt; font-weight: 700; margin: 0 0 12pt; }
+  .sl-sheet .sl-fill { font-size: 13pt; margin: 0 0 12pt; }
+  .sl-sheet table { border-collapse: collapse; font-size: 12pt; }
+  .sl-sheet th, .sl-sheet td { border: .8pt solid #000; padding: 3pt 12pt; text-align: center; min-width: .8in; }
+  .sl-sheet td.blank { height: 22pt; }
+  .sl-pic .grid line { stroke: #c9ced6; stroke-width: .03; }
+  .sl-pic .axis { stroke: #000; stroke-width: .06; }
+  .sl-pic .tick { fill: #333; font-size: .5px; font-family: Arial, Helvetica, sans-serif; }
+  .sl-pic .the-line { stroke: #000; stroke-width: .1; fill: none; }
+  .sl-pic .leg { stroke: #000; stroke-width: .07; fill: none; stroke-dasharray: .3 .2; }
+  .sl-pic .lab { font-family: Arial, Helvetica, sans-serif; font-weight: 700; font-size: .72px; fill: #000; paint-order: stroke; stroke: #fff; stroke-width: .16px; stroke-linejoin: round; }
+  .sl-pic .lab-yint { font-size: .6px; }
+  .sl-pic .yint { fill: #fff; stroke: #000; stroke-width: .07; }
+  .sl-pic .handle .dot { fill: #000; }
+  .sl-pic .handle .hit, .sl-pic .handle .ring { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Slope &amp; Line Explorer</h1>
+      <p class="sub">Drag point A or B and watch the slope triangle, the slope, the equation and the table change together. Hide the equation and ask the class for the rule.</p>
+    </div>
+  </div>
+
+  <div class="explore">
+    <div class="card stage-card">
+      <svg class="plane" id="plane" role="group" aria-label="Coordinate plane from −10 to 10. Points A and B can be dragged, or focused and moved with the arrow keys." xmlns="http://www.w3.org/2000/svg">
+        <defs><clipPath id="planeClip"><rect x="-10" y="-10" width="20" height="20"/></clipPath></defs>
+        <g id="scene"></g>
+        <g id="handles"></g>
+      </svg>
+    </div>
+    <div class="card panel">
+      <h2>Slope</h2>
+      <p class="big" id="slopeOut"></p>
+      <p class="rr" id="riseRun"></p>
+
+      <h2><label for="formSel">Equation</label></h2>
+      <select id="formSel"></select>
+      <p class="prompt" id="rulePrompt" hidden>What's the rule?</p>
+      <p class="eq" id="eqOut" aria-live="polite"></p>
+
+      <h2 id="tableHead">Table of values</h2>
+      <div class="field"><label for="startInput">Table starts at x =</label><input type="number" id="startInput" min="-10" max="6" step="1"></div>
+      <table class="vals" id="valTable" aria-labelledby="tableHead">
+        <thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead>
+        <tbody id="valBody"></tbody>
+      </table>
+
+      <div class="btnrow">
+        <button type="button" id="hideBtn">Hide the equation</button>
+        <button type="button" class="secondary" id="challengeBtn">Challenge</button>
+      </div>
+      <div class="field">
+        <label for="seedInput">Challenge number</label>
+        <input type="number" id="seedInput" min="1" max="999999" step="1">
+        <button type="button" class="secondary" id="seedGoBtn">Open this number</button>
+      </div>
+      <p class="status-note" id="challengeNote" role="status"></p>
+
+      <h2>Options</h2>
+      <label class="check"><input type="checkbox" id="halfBox"> Snap to half units</label>
+      <p class="hint" id="moveHint">Drag A or B. With a point focused, the arrow keys move it one unit.</p>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="snapshotBtn">Snapshot (PNG)</button>
+        <button type="button" class="secondary" id="previewBtn">Preview this view</button>
+        <button type="button" class="secondary" id="printBtn">Print this view</button>
+      </div>
+      <p class="status-note" id="snapNote" role="status"></p>
+    </div>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var K = LineKit;
+  var KEY = 'slope_settings';
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var LIM = K.LIMIT;
+  var els = {};
+  ['plane', 'scene', 'handles', 'slopeOut', 'riseRun', 'formSel', 'rulePrompt', 'eqOut', 'startInput', 'valBody',
+   'hideBtn', 'challengeBtn', 'seedInput', 'seedGoBtn', 'challengeNote', 'halfBox', 'moveHint',
+   'snapshotBtn', 'previewBtn', 'printBtn', 'snapNote', 'printArea'
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function sv(tag, attrs, text) {
+    var n = document.createElementNS(SVGNS, tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function r3(x) { return Math.round(x * 1000) / 1000; }
+  function val(r) { return r.n / r.d; }   // for drawing only
+
+  /* ---------- settings (the points are not stored) ---------- */
+  var st;
+  try { st = K.normalizeSettings(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { st = K.normalizeSettings(null); }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { els.snapNote.textContent = 'Could not save your choices: this browser\'s storage may be full or blocked.'; }
+  }
+
+  var pts = { A: [-3, -1], B: [3, 2] };
+  var hidden = false;
+  var dragging = null;
+
+  K.FORMS.forEach(function (f) {
+    var o = el('option', '', K.FORM_LABEL[f]);
+    o.value = f;
+    els.formSel.appendChild(o);
+  });
+
+  /* ---------- the plane ---------- */
+  els.plane.setAttribute('viewBox', '-11.2 -11 22.4 22');
+  function X(x) { return r3(x); }
+  function Y(y) { return r3(-y); }
+
+  function drawGrid(g) {
+    var grid = sv('g', { class: 'grid' });
+    for (var i = -LIM; i <= LIM; i++) {
+      grid.appendChild(sv('line', { x1: i, y1: -LIM, x2: i, y2: LIM }));
+      grid.appendChild(sv('line', { x1: -LIM, y1: i, x2: LIM, y2: i }));
+    }
+    g.appendChild(grid);
+    g.appendChild(sv('line', { class: 'axis', x1: -LIM, y1: 0, x2: LIM, y2: 0 }));
+    g.appendChild(sv('line', { class: 'axis', x1: 0, y1: -LIM, x2: 0, y2: LIM }));
+    var ticks = sv('g', { 'aria-hidden': 'true' });
+    for (var t = -LIM; t <= LIM; t += 2) {
+      if (t === 0) continue;
+      var s = (t < 0 ? K.MINUS : '') + Math.abs(t);
+      ticks.appendChild(sv('text', { class: 'tick', x: t, y: 0.75, 'text-anchor': 'middle' }, s));
+      ticks.appendChild(sv('text', { class: 'tick', x: -0.25, y: r3(-t + 0.18), 'text-anchor': 'end' }, s));
+    }
+    ticks.appendChild(sv('text', { class: 'tick', x: 10.35, y: 0.2 }, 'x'));
+    ticks.appendChild(sv('text', { class: 'tick', x: 0.2, y: -10.3 }, 'y'));
+    g.appendChild(ticks);
+  }
+
+  function label(g, x, y, text, cls, anchor) {
+    g.appendChild(sv('text', { class: 'lab ' + cls, x: X(x), y: Y(y), 'text-anchor': anchor || 'middle' }, text));
+  }
+  function coordText(p) { return '(' + K.num(K.toRat(p[0])) + ', ' + K.num(K.toRat(p[1])) + ')'; }
+
+  function render() {
+    var g = els.scene;
+    g.textContent = '';
+    drawGrid(g);
+    var l = K.line(pts.A, pts.B);
+    var clip = sv('g', { 'clip-path': 'url(#planeClip)' });
+    g.appendChild(clip);
+    if (l.kind === 'line') {
+      var m = val(l.slope), b = val(l.intercept);
+      clip.appendChild(sv('line', { class: 'the-line', x1: -LIM - 1, y1: Y(m * (-LIM - 1) + b), x2: LIM + 1, y2: Y(m * (LIM + 1) + b) }));
+    } else if (l.kind === 'vertical') {
+      var vx = val(l.x);
+      clip.appendChild(sv('line', { class: 'the-line', x1: X(vx), y1: -LIM - 1, x2: X(vx), y2: LIM + 1 }));
+    }
+    if (l.kind === 'line') {
+      // the slope triangle: from the left point across (run), then up or down (rise)
+      var a = pts.A, c = pts.B;
+      var left = a[0] <= c[0] ? a : c, right = left === a ? c : a;
+      var corner = [right[0], left[1]];
+      var rise = val(l.rise);
+      clip.appendChild(sv('line', { class: 'leg leg-run', x1: X(left[0]), y1: Y(left[1]), x2: X(corner[0]), y2: Y(corner[1]) }));
+      if (rise !== 0) clip.appendChild(sv('line', { class: 'leg leg-rise', x1: X(corner[0]), y1: Y(corner[1]), x2: X(right[0]), y2: Y(right[1]) }));
+      // run's label on the side of its leg away from the line; rise's beside its leg, outside the triangle
+      var runY = rise > 0 ? corner[1] - 0.85 : corner[1] + 0.45;
+      if (runY < -LIM + 0.3) runY = corner[1] + 0.45;
+      if (runY > LIM - 0.3) runY = corner[1] - 0.85;
+      label(g, (left[0] + corner[0]) / 2, runY, 'run ' + K.num(l.run), 'lab-run');
+      var riseX = right[0] + 0.35, anchor = 'start';
+      if (right[0] > LIM - 3.2) { riseX = right[0] - 0.35; anchor = 'end'; }
+      label(g, riseX, rise === 0 ? right[1] + 0.45 : (corner[1] + right[1]) / 2 - 0.25, 'rise ' + K.num(l.rise), 'lab-rise', anchor);
+      // the y-intercept
+      var bi = val(l.intercept);
+      if (Math.abs(bi) <= LIM) {
+        g.appendChild(sv('circle', { class: 'yint', cx: 0, cy: Y(bi), r: 0.3 }));
+        // on the triangle's side of the line (below a rising line, above a falling one), clear of the point labels
+        var ny = val(l.slope) >= 0 ? -1 : 1;
+        var iy = bi + (ny < 0 ? -1.05 : 0.6);
+        if (iy < -LIM + 0.3 || iy > LIM - 0.3) iy = bi + (ny < 0 ? 0.6 : -1.05);
+        label(g, 0.5, iy, '(0, ' + K.fmt(l.intercept) + ')', 'lab-yint', 'start');
+      }
+    }
+    /* Each point's label sits off the line on the side away from the slope
+       triangle (above a rising line, below a falling one; right of a
+       vertical one), flipped back inside the plane at an edge. */
+    var dir = l.kind === 'line' ? [val(l.run), val(l.rise)] : l.kind === 'vertical' ? [0, 1] : [1, 0];
+    var len = Math.sqrt(dir[0] * dir[0] + dir[1] * dir[1]) || 1;
+    var nrm = [-dir[1] / len, dir[0] / len];             // the left-hand normal: up for a rising line
+    if (l.kind === 'line' && val(l.rise) < 0) nrm = [-nrm[0], -nrm[1]];
+    if (l.kind === 'vertical') nrm = [1, 0];
+    ['A', 'B'].forEach(function (k) {
+      var p = pts[k], n = nrm;
+      var at = function (v) { return [p[0] + v[0] * 1.1, p[1] + v[1] * 1.1]; };
+      var q = at(n);
+      if (q[0] < -LIM + 2.6 || q[0] > LIM - 2.6 || q[1] < -LIM + 0.4 || q[1] > LIM - 0.5) { n = [-n[0], -n[1]]; q = at(n); }
+      var ax = n[0] < -0.3 ? 'end' : n[0] > 0.3 ? 'start' : 'middle';
+      if (p[0] > LIM - 2.6) ax = 'end'; else if (p[0] < -LIM + 2.6) ax = 'start';
+      label(g, q[0], q[1] - 0.25 + (n[1] > 0.3 ? 0.2 : 0), k + ' ' + coordText(p), 'lab-pt', ax);
+    });
+    drawHandles();
+    readouts(l);
+  }
+
+  /* ---------- the panel ---------- */
+  function readouts(l) {
+    els.riseRun.textContent = '';
+    if (l.kind === 'point') {
+      els.slopeOut.textContent = 'No line';
+      els.riseRun.textContent = 'A and B are the same point: move one to make a line.';
+    } else {
+      els.slopeOut.textContent = K.slopeText(l);
+      els.riseRun.appendChild(el('span', 'r-rise', 'rise ' + K.num(l.rise)));
+      els.riseRun.appendChild(document.createTextNode(' ÷ '));
+      els.riseRun.appendChild(el('span', 'r-run', 'run ' + K.num(l.run)));
+      if (l.kind === 'vertical') els.riseRun.appendChild(document.createTextNode(': you cannot divide by 0, so the slope is undefined.'));
+      else if (K.isZero(l.slope)) els.riseRun.appendChild(document.createTextNode(': a horizontal line has slope 0.'));
+    }
+    var text = hidden ? '?' : (K.equation(l, st.form, pts.A) || 'No equation: A and B are the same point.');
+    if (els.eqOut.textContent !== text) els.eqOut.textContent = text;
+    els.rulePrompt.hidden = !hidden;
+    els.hideBtn.textContent = hidden ? 'Show the equation' : 'Hide the equation';
+    var xs = [0, 1, 2, 3, 4].map(function (i) { return st.start + i; });
+    var rows = K.table(l, xs);
+    els.valBody.textContent = '';
+    rows.forEach(function (r) {
+      var tr = el('tr');
+      tr.appendChild(el('td', '', K.num(r.x)));
+      var cell = hidden ? '?' : (r.y === null ? (l.kind === 'vertical' ? 'none' : '') : r.text);
+      tr.appendChild(el('td', hidden ? 'blank' : '', cell));
+      els.valBody.appendChild(tr);
+    });
+  }
+
+  /* ---------- handles: persistent nodes, so a drag keeps its pointer capture ---------- */
+  var handles = {};
+  ['A', 'B'].forEach(function (k) {
+    var h = sv('g', { class: 'handle', tabindex: '0', role: 'slider', 'data-point': k, 'aria-label': 'Point ' + k,
+      'aria-valuemin': String(-LIM), 'aria-valuemax': String(LIM) });
+    h.appendChild(sv('circle', { class: 'hit', r: 0.9 }));
+    h.appendChild(sv('circle', { class: 'ring', r: 0.55 }));
+    h.appendChild(sv('circle', { class: 'dot', r: 0.32 }));
+    els.handles.appendChild(h);
+    handles[k] = h;
+    h.addEventListener('pointerdown', function (e) { startDrag(k, e); });
+    h.addEventListener('keydown', function (e) { keyMove(k, e); });
+  });
+  function drawHandles() {
+    ['A', 'B'].forEach(function (k) {
+      var h = handles[k], p = pts[k];
+      h.querySelectorAll('circle').forEach(function (c) { c.setAttribute('cx', X(p[0])); c.setAttribute('cy', Y(p[1])); });
+      h.setAttribute('aria-valuenow', String(p[0]));
+      h.setAttribute('aria-valuetext', k + ' at ' + coordText(p));
+    });
+  }
+
+  function toMath(e) {
+    var pt = els.plane.createSVGPoint();
+    pt.x = e.clientX; pt.y = e.clientY;
+    var m = els.plane.getScreenCTM();
+    if (!m) return null;
+    var q = pt.matrixTransform(m.inverse());
+    return [q.x, -q.y];
+  }
+  function place(k, p) {
+    var q = [K.snap(p[0], st.half), K.snap(p[1], st.half)];
+    if (q[0] === pts[k][0] && q[1] === pts[k][1]) return false;
+    pts[k] = q;
+    return true;
+  }
+  function startDrag(k, e) {
+    e.preventDefault();
+    dragging = k;
+    handles[k].classList.add('dragging');
+    try { handles[k].setPointerCapture(e.pointerId); } catch (err) { /* synthetic events have no capture */ }
+    handles[k].focus();
+  }
+  els.plane.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    var p = toMath(e);
+    if (p && place(dragging, p)) render();
+  });
+  function endDrag() {
+    if (!dragging) return;
+    handles[dragging].classList.remove('dragging');
+    dragging = null;
+    render();
+  }
+  els.plane.addEventListener('pointerup', endDrag);
+  els.plane.addEventListener('pointercancel', endDrag);
+
+  function keyMove(k, e) {
+    var d = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    var step = st.half ? 0.5 : 1, p = pts[k];
+    if (place(k, [p[0] + d[0] * step, p[1] + d[1] * step])) render();
+  }
+
+  /* ---------- controls ---------- */
+  function syncControls() {
+    els.formSel.value = st.form;
+    els.startInput.value = st.start;
+    els.halfBox.checked = st.half;
+    els.moveHint.textContent = 'Drag A or B. With a point focused, the arrow keys move it ' + (st.half ? 'half a unit.' : 'one unit.');
+  }
+  els.formSel.addEventListener('change', function () { st.form = K.normalizeSettings({ form: els.formSel.value }).form; save(); render(); });
+  els.startInput.addEventListener('change', function () {
+    st.start = K.normalizeSettings({ start: els.startInput.value }).start;
+    save(); syncControls(); render();
+  });
+  els.halfBox.addEventListener('change', function () {
+    st.half = els.halfBox.checked;
+    if (!st.half) ['A', 'B'].forEach(function (k) { pts[k] = [K.snap(pts[k][0], false), K.snap(pts[k][1], false)]; });
+    save(); syncControls(); render();
+  });
+  els.hideBtn.addEventListener('click', function () {
+    hidden = !hidden;
+    if (!hidden) els.challengeNote.textContent = '';
+    render();
+  });
+
+  function newSeed() { return 1 + Math.floor(Math.random() * 999999); }
+  function openChallenge(seed) {
+    var c = K.challenge(seed);
+    pts.A = c.A.slice(); pts.B = c.B.slice();
+    hidden = true;
+    els.seedInput.value = c.seed;
+    els.challengeNote.textContent = 'Challenge ' + c.seed + ': what\'s the rule? Press Show the equation to check.';
+    render();
+  }
+  els.challengeBtn.addEventListener('click', function () { openChallenge(newSeed()); });
+  els.seedGoBtn.addEventListener('click', function () { openChallenge(K.normalizeSeed(els.seedInput.value)); });
+  els.seedInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); openChallenge(K.normalizeSeed(els.seedInput.value)); } });
+
+  /* ---------- snapshot: the plane and its readout, as a PNG on white ---------- */
+  var SNAP_CSS = [
+    '.grid line{stroke:#d9dde3;stroke-width:1px}.axis{stroke:#1f2430;stroke-width:2px}',
+    '.tick{fill:#555b66;font-size:.5px;font-family:Arial,Helvetica,sans-serif}',
+    '.the-line{stroke:#1f2430;stroke-width:4px;fill:none}.leg{stroke-width:3px;fill:none;stroke-dasharray:9px 6px}',
+    '.leg-run{stroke:#1d5fa8}.leg-rise{stroke:#b5531a}',
+    '.lab{font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:.72px;paint-order:stroke;stroke:#fff;stroke-width:.16px;stroke-linejoin:round}',
+    '.lab-run{fill:#1d5fa8}.lab-rise{fill:#b5531a}.lab-pt{fill:#1f2430}.lab-yint{fill:#2c7a4b;font-size:.6px}',
+    '.yint{fill:#fff;stroke:#2c7a4b;stroke-width:3px}.handle .dot{fill:#1f2430}.handle .hit,.handle .ring{display:none}'
+  ].join('');
+  function cleanClone() {
+    var clone = els.plane.cloneNode(true);
+    clone.removeAttribute('class'); clone.removeAttribute('role'); clone.removeAttribute('aria-label'); clone.removeAttribute('id');
+    clone.querySelectorAll('g[id]').forEach(function (n) { n.removeAttribute('id'); });
+    clone.querySelectorAll('[tabindex]').forEach(function (n) { n.removeAttribute('tabindex'); n.removeAttribute('role'); });
+    clone.querySelectorAll('[aria-valuetext]').forEach(function (n) {
+      ['aria-label', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext'].forEach(function (a) { n.removeAttribute(a); });
+    });
+    return clone;
+  }
+  function readLines() {
+    var l = K.line(pts.A, pts.B);
+    var slope = l.kind === 'point' ? 'no line' : K.slopeText(l);
+    var eqn = hidden ? '?' : (K.equation(l, st.form, pts.A) || 'no equation');
+    return { l: l, slope: 'Slope: ' + slope, eq: K.FORM_LABEL[st.form] + ': ' + eqn };
+  }
+  function snapshotSvg() {
+    var vb = els.plane.getAttribute('viewBox').split(' ').map(Number);
+    var W = 1100, H = Math.round(W * vb[3] / vb[2]), foot = 100;
+    var clone = cleanClone();
+    var unit = vb[2] / W;
+    var css = SNAP_CSS.replace(/(\d+(?:\.\d+)?)px/g, function (m, n) { return n.charAt(0) === '.' || Number(n) < 1 ? m : r3(Number(n) * unit) + ''; });
+    clone.insertBefore(sv('style', null, css), clone.firstChild);
+    var outer = sv('svg', { xmlns: SVGNS, width: W, height: H + foot, viewBox: '0 0 ' + W + ' ' + (H + foot) });
+    outer.appendChild(sv('rect', { width: W, height: H + foot, fill: '#fff' }));
+    clone.setAttribute('width', W); clone.setAttribute('height', H); clone.setAttribute('x', 0); clone.setAttribute('y', 0);
+    outer.appendChild(clone);
+    var r = readLines();
+    outer.appendChild(sv('text', { x: 24, y: H + 40, 'font-family': 'Arial, Helvetica, sans-serif', 'font-size': 28, 'font-weight': 700, fill: '#1f2430' }, r.eq));
+    outer.appendChild(sv('text', { x: 24, y: H + 80, 'font-family': 'Arial, Helvetica, sans-serif', 'font-size': 24, fill: '#1f2430' }, r.slope + '   A ' + coordText(pts.A) + '   B ' + coordText(pts.B)));
+    return { svg: new XMLSerializer().serializeToString(outer), w: W, h: H + foot };
+  }
+  function fileName() {
+    var s = function (v) { return String(v).replace('.', 'p').replace('-', 'm'); };
+    return 'line-' + s(pts.A[0]) + '_' + s(pts.A[1]) + '-' + s(pts.B[0]) + '_' + s(pts.B[1]) + '.png';
+  }
+  els.snapshotBtn.addEventListener('click', function () {
+    var s = snapshotSvg(), name = fileName();
+    ChartSvg.toPngBlob(s.svg, s.w, s.h, function (blob) {
+      ChartSvg.downloadBlob(blob, name);
+      els.snapNote.textContent = 'Saved ' + name + '.';
+    }, function () { els.snapNote.textContent = 'Could not make the picture in this browser.'; });
+  });
+
+  /* ---------- print this view ---------- */
+  PrintKit.setPage({ paper: 'letter', orientation: 'landscape', margin: '0.5in' });
+  var built = false;
+  function viewSheet() {
+    var r = readLines(), l = r.l;
+    var box = el('div', 'sl-sheet');
+    box.appendChild(el('h3', '', hidden ? 'What\'s the rule?' : 'Slope and line'));
+    var pic = el('div', 'sl-pic');
+    var clone = cleanClone();
+    // one id per document: the copy gets its own clip
+    var cp = clone.querySelector('clipPath');
+    if (cp) cp.setAttribute('id', 'planeClipPrint');
+    clone.querySelectorAll('[clip-path]').forEach(function (n) { n.setAttribute('clip-path', 'url(#planeClipPrint)'); });
+    clone.setAttribute('role', 'img');
+    clone.setAttribute('aria-label', 'The line through A ' + coordText(pts.A) + ' and B ' + coordText(pts.B));
+    pic.appendChild(clone);
+    box.appendChild(pic);
+    var side = el('div', 'sl-side');
+    side.appendChild(el('h4', '', 'Points'));
+    side.appendChild(el('p', 'sl-val', 'A ' + coordText(pts.A) + '   B ' + coordText(pts.B)));
+    side.appendChild(el('h4', '', 'Slope'));
+    side.appendChild(el('p', 'sl-val', l.kind === 'point' ? 'no line' : K.slopeText(l) + '  (rise ' + K.num(l.rise) + ', run ' + K.num(l.run) + ')'));
+    side.appendChild(el('h4', '', 'Equation (' + K.FORM_LABEL[st.form].toLowerCase() + ')'));
+    if (hidden) side.appendChild(el('p', 'sl-fill', '________________________________'));
+    else side.appendChild(el('p', 'sl-val', K.equation(l, st.form, pts.A) || 'no equation'));
+    side.appendChild(el('h4', '', 'Table of values'));
+    var t = el('table'), head = el('tr');
+    head.appendChild(el('th', '', 'x')); head.appendChild(el('th', '', 'y'));
+    var thead = el('thead'); thead.appendChild(head); t.appendChild(thead);
+    var tb = el('tbody');
+    K.table(l, [0, 1, 2, 3, 4].map(function (i) { return st.start + i; })).forEach(function (row) {
+      var tr = el('tr');
+      tr.appendChild(el('td', '', K.num(row.x)));
+      tr.appendChild(el('td', hidden ? 'blank' : '', hidden ? '' : (row.y === null ? (l.kind === 'vertical' ? 'none' : '') : row.text)));
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    side.appendChild(t);
+    box.appendChild(side);
+    return box;
+  }
+  function buildPrint() {
+    built = true;
+    PrintKit.renderSet(els.printArea, function () { return viewSheet(); },
+      { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
+    return true;
+  }
+  function printIt() { if (buildPrint()) window.print(); }
+  els.printBtn.addEventListener('click', printIt);
+  els.previewBtn.addEventListener('click', function () {
+    if (buildPrint()) PrintKit.preview({ trigger: els.previewBtn, onPrint: function () { printIt(); } });
+  });
+  window.addEventListener('beforeprint', function () { if (!built) buildPrint(); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  els.seedInput.value = newSeed();
+  syncControls();
+  render();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

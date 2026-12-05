@@ -107,7 +107,8 @@
     { id: '103', title: 'Punnett Square Lab', file: '103-punnett-square-lab.html' },
     { id: '104', title: 'Cell Explorer', file: '104-cell-explorer.html' },
     { id: '105', title: 'Characterization Organizer', file: '105-characterization-organizer.html' },
-    { id: '107', title: 'Daily Agenda', file: '107-daily-agenda.html' }
+    { id: '107', title: 'Daily Agenda', file: '107-daily-agenda.html' },
+    { id: '110', title: 'Slope & Line Explorer', file: '110-slope-line-explorer.html' }
   ];
   function frameTool(id) {
     for (var i = 0; i < FRAME_TOOLS.length; i++) if (FRAME_TOOLS[i].id === id) return { id: id, title: FRAME_TOOLS[i].title, file: FRAME_TOOLS[i].file };

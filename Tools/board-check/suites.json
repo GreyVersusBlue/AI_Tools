@@ -650,7 +650,9 @@
     "Tools/sub-plan-builder/test/smoke-agenda-pull.mjs",
     "Tools/weekly-newsletter-builder/test/core.test.mjs",
     "Tools/weekly-newsletter-builder/test/smoke-newsletter.mjs",
-    "Tools/puzzle-maker/test/smoke-puzzle-maker.mjs"
+    "Tools/puzzle-maker/test/smoke-puzzle-maker.mjs",
+    "Tools/slope-line-explorer/test/sl-core.test.mjs",
+    "Tools/slope-line-explorer/test/smoke-slope-line.mjs"
   ],
   "expectedFailures": []
 }

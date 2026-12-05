@@ -12080,7 +12080,7 @@ work, and don't promote one without Devon saying so.
   `_shared/question-bank.js`: the Question bank card on this page. Path 12 P2,
   increment 2, has it. That is one list feeding 030's boards, not the shared
   vocabulary store this bullet asks for.)*
-- ~~**Projected whole-class review mode.**~~ — **done 2026-12-05 (v682, AI-156, improvement list E04).**
+- ~~**Projected whole-class review mode.**~~ — **done 2026-12-05 (v683, AI-156, improvement list E04).**
   The Class review tab: one word large on the projector (stage.js fullscreen), Show, Got it /
   Missed it, a reteach list at the end that can be reviewed again, printed or made a new list.
   The same change added the Word parts tab (prefix, root and suffix cards, a `parts:` tag on
