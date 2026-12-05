@@ -860,6 +860,8 @@ const TOOLS = [
       { name: 'a usual week (six sections)', words: 1, pages: 1 },
       { name: 'eight full sections', words: 9, pages: 2 },
     ],
+  },
+  {
     // 109 (AI-147): portrait Letter; the puzzle and its answer key, each a page; bingo a page per card and the
     // caller's list. Fifteen invented water-cycle words, as smoke-puzzle-maker.mjs types them
     n: '109', file: '109-puzzle-maker-from-a-list.html', piece: '.pm-ws-cell, .pm-cw-cell, .pm-bingo-cell, .pm-clue-list li, .pm-wordlist li, .pm-call-list li', paper: LETTER, several: true,
