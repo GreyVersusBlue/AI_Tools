@@ -33,7 +33,9 @@ key, display and saved string, and none of them changes with both options off. (
 box puts it back with a note, and None leaves the first kind ticked and says so. (3) Two labels differ from the spec's: `div-add`
 and `div-sub` are "Pack into boxes, then add / take away", because their stories pack items into boxes of N; the second-model check
 said "Share" would mislead. (4) The share link carries the kinds of the sheet last generated (`settings.kinds`), so the receiver
-makes the sheet the sender sees. (5) Copy is unchanged: it does not add the equation.
+makes the sheet the sender sees. (5) Copy is unchanged: it does not add the equation. (6) `.controls input { width: 100% }` also stretched the checkboxes, so "Lock seed" sat
+wrapped in a narrow column far from its box (before this change too); checkboxes in `.controls` are `width: auto` now, a layout-only
+fix that changes no text a golden reads.
 
 **Content check.** Opus read 10 generated problems of every kind (150 items: story, equation in both stages, key working) and found
 every equation correct. It flagged the shipped `rem-last-group` story calling a too-big group "small"; that would change old
