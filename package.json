@@ -185,6 +185,7 @@
     "test:schedule-publish": "node Tools/schedule-visualizer/test/smoke-publish-baseline.mjs",
     "test:dbq-psa-pull": "node Tools/dbq-source-packet-builder/test/psa-pull.test.mjs && node Tools/dbq-source-packet-builder/test/smoke-psa-pull.mjs",
     "test:dbq-images": "node Tools/dbq-source-packet-builder/test/smoke-images.mjs",
+    "test:dbq-examples": "node Tools/dbq-source-packet-builder/test/example-packets.test.mjs && node Tools/dbq-source-packet-builder/test/smoke-example-packets.mjs",
     "test:lab-safety": "node Tools/lab-safety-contract-tracker/test/smoke-contact-sheet.mjs",
     "test:lab-rules": "node Tools/lab-safety-contract-tracker/test/lab-rules.test.mjs",
     "test:lab-rules-smoke": "node Tools/lab-safety-contract-tracker/test/smoke-lab-rules.mjs",
