@@ -43,6 +43,9 @@ seeds' sheets, so it is a BACKLOG row under 081, not fixed here.
 
 **Not done or not verified.** M06 step 4 (the teacher's own sentences) is not built; it stays in BACKLOG's 081 "Custom template
 editor" row. Nothing was printed on paper; the key with equations was read on screen only.
+
+---
+
 ## AI-148 M02 (selector line code): 041 worked plug-in examples and Full / Part-blank / Blank sheet styles (improvement list row 55, 2026-12-04, `CACHE_VERSION` v677, no decision numbers; built as v674, moved above AI-147's v674, AI-143's v675 and AI-149's v676 at the merges)
 
 **What shipped.** Every shipped math formula in `fsb-templates.js` (the 35 original and M01's 40) carries a worked plug-in example in `workedExample`, plain text as the editor's field is ("l = 8, w = 5 → A = 8 × 5 = 40"); the two presets now copy the whole formula, example included. A "Sheet style" select prints the sheet as Full (unchanged), Part-blank (the formula's left side, then "=" and a ruled line; a formula with no left side, such as "middle value", gets the line alone) or Blank (name, note and diagram, then the line), both under a "Fill in the formulas" heading and without the variables or the example, which give the formula away. "Print the filled-in sheet on the next page" (the spec's optional step 3) appends the Full sheet after a page break, at its own fit scale, measured off screen; at half and card size it is a second grid of copies. The splitter is the new pure file `Tools/formula-sheet-builder/fsb-scaffold.js` (precached).
