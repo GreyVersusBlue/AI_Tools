@@ -546,7 +546,7 @@
   /* These operations draw their own numbers (mdg-generate.js passes them no
      range), so their range boxes would change nothing. A saved custom range
      for one of them is left in storage as it is. */
-  var NO_RANGE = ['fraction', 'fracmuldiv', 'percent', 'ooo'];
+  var NO_RANGE = ['fraction', 'fracmuldiv', 'percent', 'ooo', 'scinot'];
   /** Show the options (and the range boxes) the chosen template uses. */
   function showTypeOptions() {
     var op = MathDrillTemplates.byKey(els.templateKey.value).operation;

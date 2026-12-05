@@ -10984,7 +10984,10 @@ work, and don't promote one without Devon saying so.
   exponents (base and exponent from the two ranges, squares / cubes / powers of ten
   presets, zero and first powers by an option, no answer above 1,000,000) and
   one-step equations (x + a, x − a, ax, x ÷ a; whole-number answers, options for
-  negatives and for fraction answers in ax = b) followed. Originally worded as:
+  negatives and for fraction answers in ax = b) followed. Seven more (2026-12-04,
+  v676, improvement list M03): two-step equations, distributive property,
+  evaluating expressions, integer division, scientific notation, unit rate and
+  proportions, square roots, with no options of their own yet. Originally worded as:
   this backlog lists a fraction–decimal–percent drill as a separate tool; it
   belongs here.
 
@@ -12168,15 +12171,15 @@ work, and don't promote one without Devon saying so.
 
 #### Major Features
 
-- **Skipped — deferred.** **Printed scaffolding variants of the same sheet** (teacher-generated, given
-  out on paper — not a student-operated feature). A blank version where the
-  student fills in the formulas, a partially-blank version, and a full
-  version — generated from one source. This is the standard scaffolding
-  progression and it's three print modes over the same data. *(Not attempted
-  this round.)*
-- **Skipped — deferred.** **Allowed-on-the-test sheet.** Mark which formulas are permitted on an
-  assessment and print exactly that subset with a header saying so — the most
-  common real reason this sheet gets made. *(Not attempted this round.)*
+- **Done (v677, AI-148, M02).** **Printed scaffolding variants of the same sheet.** A "Sheet style"
+  control prints Full, Part-blank (each formula's left side given, a ruled line for the rest) or
+  Blank (name and note, a line for the formula), with "Print the filled-in sheet on the next page";
+  `fsb-scaffold.js` holds the splitter. Every shipped math formula also carries a worked plug-in
+  example now (75, recomputed by `templates.test.mjs`). Full prints byte for byte as before
+  (`npm run test:formula-sheet-scaffold`).
+- **Done (already shipped before AI-148).** **Allowed-on-the-test sheet.** Tick the permitted
+  formulas and print that subset with an "Approved for …" line (`npm run test:formula-sheet`).
+  This line said "deferred" after it had shipped; corrected 2026-12-04.
 - **Partially done.** **A shipped library worth having.** Middle and high school math, physics,
   chemistry, plus unit conversions and geometry area/volume. The
   this backlog entry for a Unit Conversion Chart Builder is really a
@@ -14626,7 +14629,7 @@ every year the same unit comes around.
   ten-rod; algebra tiles cancel in +1/-1 pairs). A "snap into place" or
   "combine" interaction, even a simple one, would make this feel like an
   actual manipulatives board rather than a bag of draggable shapes.
-- **Done 2026-12-04 (AI-151, v676, improvement list M13). A labeled equation/expression readout**: the line under
+- **Done 2026-12-04 (AI-151, v678, improvement list M13). A labeled equation/expression readout**: the line under
   the board (`#readout`) says what is on it ("2x − 3", "Counters: +5 and −3, net +2"), from algebra tiles, the new
   **Integer Counters** (yellow +1 and red −1 CSS discs carrying their sign) and base-ten blocks; the **Equation mat**
   box draws a line and "=" down the middle and reads "left = right", with a teacher's Show solution ("x = 2") for

@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-151 M13 (selector line code): 080 integer counters, a live readout, an equation mat (improvement list row 60, 2026-12-04, `CACHE_VERSION` v676, no decision numbers)
+## AI-151 M13 (selector line code): 080 integer counters, a live readout, an equation mat (improvement list row 60, 2026-12-04, `CACHE_VERSION` v678, no decision numbers; built as v676, moved above AI-149's v676 and AI-148's v677 at the merge)
 
 **What shipped.** (1) An **Integer Counters** family in `FAMILIES` (`kind: 'counter'`, after Algebra Tiles): "+1 counter" and
 "−1 counter" make `ctr-pos` / `ctr-neg`, 30 px CSS discs (yellow `#f2c230` with "+" in `--ink`, red `#b3261e` with "−" in
@@ -37,12 +37,66 @@ in width, so each keeps its side. It does move saved positions, as `keepPiecesOn
 Reverse it by deleting that block. **The Chance pane (spec step 4) was not built**: the ranked list's "Questions for Devon"
 default for M13 is "Left to M17" (Probability Lab). Step 5 (a base-ten "Value:" line, a fraction-tile sum) was not built.
 
-**Tests.** New `smoke-readout.mjs` (port 8890, `test:manipulatives-readout`, also in `test:manipulatives`): the spec's cases,
+**Tests.** New `smoke-readout.mjs` (port 8894, moved above AI-148's 8890 at the merge; `test:manipulatives-readout`, also in `test:manipulatives`): the spec's cases,
 pieces dragged across the middle with the mouse, solutions, the mat through reload, resize, the stage, Export and Import
 (a hostile `mat: 'yes'` is off), the snapshot's disc pixels and the readout strip, axe in both themes with the mat on; 65 pass,
 also under the DejaVu fontconfig. `smoke-families-export.mjs` now checks the palette against the golden markup less the new
 group, the group's place and two buttons, and 26 buttons. The readout's math and wording were read by a second model
 (32 items, no fixes). **Not verified:** a touchscreen, a real projector, and anyone reading the discs from the back of a room.
+
+---
+
+## AI-148 M02 (selector line code): 041 worked plug-in examples and Full / Part-blank / Blank sheet styles (improvement list row 55, 2026-12-04, `CACHE_VERSION` v677, no decision numbers; built as v674, moved above AI-147's v674, AI-143's v675 and AI-149's v676 at the merges)
+
+**What shipped.** Every shipped math formula in `fsb-templates.js` (the 35 original and M01's 40) carries a worked plug-in example in `workedExample`, plain text as the editor's field is ("l = 8, w = 5 → A = 8 × 5 = 40"); the two presets now copy the whole formula, example included. A "Sheet style" select prints the sheet as Full (unchanged), Part-blank (the formula's left side, then "=" and a ruled line; a formula with no left side, such as "middle value", gets the line alone) or Blank (name, note and diagram, then the line), both under a "Fill in the formulas" heading and without the variables or the example, which give the formula away. "Print the filled-in sheet on the next page" (the spec's optional step 3) appends the Full sheet after a page break, at its own fit scale, measured off screen; at half and card size it is a second grid of copies. The splitter is the new pure file `Tools/formula-sheet-builder/fsb-scaffold.js` (precached).
+
+**Where things stood, checked against the spec.** The spec's step 1 asked to change Load template and the picker to pass the example fields: S29 (AI-111, v634) had already done that, and its science packs already use the field names `workedExample` and `variables`, so the data uses those names, not the spec's `example`/`vars`. The allowed-on-the-test sheet was already built, as the spec said; its BACKLOG line still read "deferred" and is corrected. No `vars` were added to math formulas (optional in the spec).
+
+**Decisions taken here.** The splitter takes the first `=` at brace depth 0 with or without spaces round it (the spec said " = "; a teacher typing "A=lw" should still get "A = ____"), and an escaped `\=` is not a split. `scaffold` and `withFilled` are stored only when they say something (`tidyStyle()`), so a Full sheet's stored record and its share link are the bytes they were. The Import JSON route carries the style too (the spec named only the share link). The Blank sheet keeps the note even where it hints at the formula ("length × width"), as the spec says.
+
+**Tests.** `test:formula-sheet-scaffold` (browser, port 8893, 60 checks; also passed under DejaVu Sans only): Full's preview and print markup for full, half and card sizes are hashed against values read off the page at main 049ef115 before the change (fit scale masked), Part/Blank content, the two-page PDF with the filled-in sheet, share links both ways and an unknown style, examples under every Geometry formula and from "+ Add", axe clean. `test:formula-sheet-scaffold-logic` (pure, 481 checks: the spec's three splitter cases and every shipped formula's left side). `templates.test.mjs` recomputes all 75 math examples from givens written in the suite (a mutant answer fails it). `path7:next --only 041` and `test:print-tail` clean.
+
+**Second-model check.** Opus recomputed all 75 examples: 75 of 75 correct. Its two optional wording notes were taken: Axis of Symmetry now shows −(−6) / 2(1), and Dependent Events names the marbles and P(both red).
+
+**Changed assertion.** `templates.test.mjs`'s "no science formula slipped into a preset" checked that preset items had no `workedExample`; presets now carry one, so the check is by variables (only science formulas have them), plus a new "every preset formula came with its example".
+
+**Not verified.** Nothing was printed on paper or written on; the blank line's height was judged on screen only.
+
+---
+
+## AI-149 M03 (selector line code): 026 gains seven grades 6-8 templates (improvement list row 56, 2026-12-04, `CACHE_VERSION` v676, no decision numbers; built as v675, moved above AI-143's v675)
+
+**What shipped.** Two-Step Equations, Distributive Property, Evaluating Expressions, Integer Division, Scientific Notation, Unit Rate
+& Proportions and Square Roots, as seven template rows after One-Step Equations in `mdg-templates.js` and seven `make…Problem`
+functions in `mdg-generate.js` (each built from the answer up; ranges a teacher sets are read and raised to each type's floor by
+`rangeOf()`). No option UI, as the spec said (`smoke-frac-exp-eq.mjs` pins the three option groups). The page's only change is
+`scinot` in `NO_RANGE`, so the range boxes hide for it. `makeRng`, every older `make…` function and every older draw order are
+untouched: the 320-sheet and 33-setting goldens pass unchanged (`test:math-drill`, `-frac-exp-eq-core`, `-frac-exp-eq`).
+
+**Tests.** `npm run test:math-drill-grade68` (pure): `_grade68-oracle.mjs` works every key out again from the printed line, never
+from `answer`, over 5,000 seeded 30-problem sheets per type, with each type's bounds, the spec's spot checks, the form shares per
+draw, custom ranges and a pinned hash per type for seed 20261204; six hand mutants (a wrong product, an off-by-one constant, x²
+dropped, a misplaced decimal point, n = d allowed, √ of a perfect square in "between") each fail the oracle, not only the pins.
+`npm run test:math-drill-grade68-smoke` (port 8890): the picker, worksheet and key through the same oracle, vertical format,
+two versions, the same-sheet key, riddle / colour-by-answer / maze for every type, print, no console errors; a wrong-key mutant
+fails it three ways.
+
+**Calls made here.** (1) A negative number is written with a hyphen-minus (`56 ÷ (-7)`, key `-8`), as the integer drill on the
+same page writes it; the spec's examples use U+2212. Operators stay `−`. (2) Unit-rate contexts are chosen for rates of 2-12:
+dollars per pound, ticket and notebook; miles per hour, pages per day, points per game, students per table, pencils per pack. The
+spec's "words per minute" is not one (2-12 words a minute is not believable), and the second model's review replaced beads per
+bracelet with pencils per pack. (3) The x² form of Evaluating Expressions uses x of 2-6 (the spec said at most 6): x = 1 squared
+teaches nothing, a point the second-model review raised. (4) A proportion's n is moved to d − 1 when it draws n = d, so 5/5 never
+appears; the fraction may still be unreduced or improper (9/3), which the spec allows.
+
+**Checked by a second model.** Opus read 70 problems (10 per type, seed 31415) and the generator code: all 70 keys correct, no
+input that gives a wrong key (it fuzzed every type over ranges including 0, negatives, min > max and 1-1000).
+
+**Not verified.** No sheet was printed on paper. Generate Leveled Set's Hard sheet widens the maxima by half (two-step a up to 13,
+a rate up to 17); the keys stay right (the oracle's bounds are checked on default ranges only), and a high custom range gives
+odd unit-rate sentences ("999 students per table"), which is the teacher's choice. Options for these types are a later row.
+
+---
 
 ## AI-143 G20 (selector line code): 030 long clues fit a 720p projector; points by difficulty; a missed clue passes to the next team (improvement list row 50, 2026-12-04, `CACHE_VERSION` v675, no decision numbers; built as v668, moved above AI-139's v668, AI-142's v669, AI-140's v670, AI-144's v671, AI-146's v672, AI-145's v673 and AI-147's v674 at the merges)
 

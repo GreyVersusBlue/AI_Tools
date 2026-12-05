@@ -1,6 +1,6 @@
 // smoke-readout.mjs — 080's integer counters, live readout and equation mat (improvement list M13).
 //
-//   node Tools/virtual-manipulatives-board/test/smoke-readout.mjs   (or: npm run test:manipulatives-readout; port 8890)
+//   node Tools/virtual-manipulatives-board/test/smoke-readout.mjs   (or: npm run test:manipulatives-readout; port 8894)
 //
 // What this pins:
 //   - the readout under the board says what is on it, from pieces added through the palette's [data-add]
@@ -22,7 +22,7 @@
 
 import { serve, launch, prepPage, settle, downloadText, a11yScan } from '../../board-check/harness.mjs';
 
-const PORT = 8890;
+const PORT = 8894;
 const BASE = `http://127.0.0.1:${PORT}`;
 const URL_PAGE = BASE + '/Tools/080-virtual-manipulatives-board.html';
 const M = '−';
