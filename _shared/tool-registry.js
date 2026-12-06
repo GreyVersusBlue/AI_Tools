@@ -951,6 +951,27 @@
       ],
     },
     {
+      slug: 'missing-work-tracker',
+      title: 'Missing-Work Tracker',
+      file: 'Tools/124-missing-work-tracker.html',
+      category: 'docs-comm',
+      /* One document (G26): classes, each with its students (names, ids), its assignments and a
+         cell per student and assignment (Missing, Late or Excused). Student data. */
+      keys: [
+        { k: 'mwt_v1', student: true },
+      ],
+      reads: [
+        'np_rosters',
+        'crh_students_v1',
+        'pcl_roster_v1',
+      ],
+      /* "Log in the Parent Contact Log": appends entries to 068's pcl_entries_v1, only for names
+         already on 068's roster, only when the teacher presses the button. */
+      writes: [
+        'pcl_entries_v1',
+      ],
+    },
+    {
       slug: 'parent-communication-templates',
       title: 'Parent Communication Template Generator',
       file: 'Tools/085-parent-communication-templates.html',
@@ -1093,6 +1114,17 @@
          and the one known amount. A teacher's own numbers; no student data. */
       keys: [
         { k: 'tapes_working_v1' },
+      ],
+    },
+    {
+      slug: 'protractor-angle-maker',
+      title: 'Projector Protractor & Angle Maker',
+      file: 'Tools/125-protractor-angle-maker.html',
+      category: 'math',
+      /* The kind of angle, the snap, and the measure-and-draw sheet's options and number. A teacher's
+         own choices; no student data. */
+      keys: [
+        { k: 'angle_settings_v1' },
       ],
     },
     {

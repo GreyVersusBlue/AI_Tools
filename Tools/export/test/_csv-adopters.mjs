@@ -368,4 +368,25 @@ export const ADOPTERS = [
       [H.uni, 'Tuesday', LW_TUE, H.plus, '', '', '', '', '', ''],
     ],
   },
+  {
+    // 124 (G26): the grid as a table: Student, three counts, then one column a assignment, with a Due row under the header.
+    // The counts are numbers; M, L and E are letters; a student's name and an assignment's title are typed.
+    tool: '124', file: 'Tools/124-missing-work-tracker.html', button: '#csvBtn', name: /^missing-work-Period 3\.csv$/,
+    numeric: ci => ci >= 1 && ci <= 3,
+    seed: {
+      mwt_v1: j({ v: 1, data: { v: 1, current: 'Period 3', teacher: '', sections: { 'Period 3': {
+        rosterName: '',
+        students: [{ id: 's1', name: H.comma }, { id: 's2', name: H.quote }, { id: 's3', name: H.uni }],
+        assignments: [{ id: 'a1', title: H.eq, due: '2026-12-01' }, { id: 'a2', title: H.at, due: '' }, { id: 'a3', title: 'Lab report, part 2', due: '2026-12-03' }],
+        cells: { a1: { s1: 'M', s3: 'M' }, a2: { s1: 'L' }, a3: { s2: 'E', s3: 'M' } },
+      } } } }),
+    },
+    table: [
+      ['Student', 'Missing', 'Late', 'Excused', H.eq, H.at, 'Lab report, part 2'],
+      ['Due', '', '', '', '2026-12-01', '', '2026-12-03'],
+      [H.comma, '1', '1', '0', 'M', 'L', ''],
+      [H.quote, '0', '0', '1', '', '', 'E'],
+      [H.uni, '2', '0', '0', 'M', '', 'M'],
+    ],
+  },
 ];

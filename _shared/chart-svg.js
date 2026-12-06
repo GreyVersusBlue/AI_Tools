@@ -211,6 +211,7 @@
       palette: o.palette || ['#6c8ef5', '#a78bfa', '#4ade80', '#fbbf24', '#f87171', '#38bdf8'],
       pointColor: o.pointColor || '#6c8ef5', trendColor: o.trendColor || '#f87171',
       xLabel: o.xLabel || '',
+      fontScale: o.fontScale > 0 ? o.fontScale : 1, noRotate: !!o.noRotate,   /* opt-in: bar() only; a page drawn small and shown large asks for bigger type */
       yMax: o.yMax > 0 ? o.yMax : 0,
       idPrefix: o.idPrefix || 'cs',
       kind: o.kind || '',
@@ -259,7 +260,7 @@
 
   function titleEl(c) {
     if (!c.title) return '';
-    return '<text x="' + (c.W / 2) + '" y="22" text-anchor="middle" font-size="15" font-weight="700" fill="#16222e">' + escapeXml(c.title) + '</text>';
+    return '<text x="' + (c.W / 2) + '" y="' + (c.fontScale === 1 ? 22 : (12 + 10 * c.fontScale).toFixed(1)) + '" text-anchor="middle" font-size="15" font-weight="700" fill="#16222e">' + escapeXml(c.title) + '</text>';
   }
 
   function axes(c, maxVal, categories) {
@@ -283,7 +284,7 @@
         var x = PAD.left + slot * i + slot / 2;
         var label = String(cat);
         if (label.length > 10) label = label.slice(0, 9) + '…';
-        var rotate = n > 8;
+        var rotate = n > 8 && !c.noRotate;
         if (rotate) {
           parts.push('<text x="' + x + '" y="' + (PAD.top + plotH + 14) + '" text-anchor="end" font-size="9.5" fill="#5b6b78" transform="rotate(-40 ' + x + ' ' + (PAD.top + plotH + 14) + ')">' + escapeXml(label) + '</text>');
         } else {
@@ -298,7 +299,7 @@
     var text = c.yLabel || defaultLabel;
     if (!text) return '';
     var plotH = c.H - c.pad.top - c.pad.bottom;
-    var x = 14, y = c.pad.top + plotH / 2;
+    var x = 14 * c.fontScale, y = c.pad.top + plotH / 2;
     return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="10.5" fill="#5b6b78" transform="rotate(-90 ' + x + ' ' + y + ')">' + escapeXml(text) + '</text>';
   }
 
@@ -315,7 +316,7 @@
     var parts = ['<g transform="translate(0,' + (c.H - 8) + ')">'];
     var curX = x;
     items.forEach(function (item) {
-      var textW = Math.min(item.label.length * 6 + 24, 160);
+      var textW = Math.min(item.label.length * 6 * c.fontScale + 24, 160 * c.fontScale);
       if (curX + textW > c.W - c.pad.right) return;
       parts.push('<rect x="' + curX + '" y="-9" width="9" height="9" fill="' + item.fill + '" rx="2"/>');
       parts.push('<text x="' + (curX + 13) + '" y="-1" font-size="10" fill="#16222e">' + escapeXml(item.label.length > 20 ? item.label.slice(0, 19) + '…' : item.label) + '</text>');
@@ -343,6 +344,13 @@
     });
     if (o && o.yLabel) lines.push('Vertical axis: ' + o.yLabel + '.');
     return lines.join(' ');
+  }
+
+  /* fontScale (default 1, so nothing changes for a caller that does not ask): every font-size in the
+     finished SVG is multiplied, for a chart whose viewBox is close to the size it is drawn at. */
+  function scaleFonts(svg, k) {
+    if (k === 1) return svg;
+    return svg.replace(/font-size="([\d.]+)"/g, function (m, n) { return 'font-size="' + (Math.round(parseFloat(n) * k * 10) / 10) + '"'; });
   }
 
   function bar(built, o) {
@@ -373,7 +381,7 @@
     if (layer) parts.push(layer.over);
     parts.push(seriesLegend(c, built.series));
     parts.push('</svg>');
-    return parts.join('');
+    return scaleFonts(parts.join(''), c.fontScale);
   }
 
   function line(built, o) {

@@ -887,6 +887,7 @@
     { key: 'pcl_idnames_v1', tool: '068', kind: 'delete' },
     { key: 'gvb-certificate-maker:awards', tool: '042', kind: 'delete', what: 'the year’s award log' },
     { key: 'pcl_roster_v1', tool: '068', kind: 'delete' },
+    { key: 'mwt_v1', tool: '124', kind: 'delete', what: 'the missing-work grids (each class’s students and who owes what)' },
     { prefix: 'gvb-rubric-builder:scores:', tool: '003', kind: 'delete' },
     { key: 'gvb-exit-ticket:tally', tool: '023', kind: 'delete' },
     { key: 'gvb-exit-ticket:triage', tool: '023', kind: 'delete' },

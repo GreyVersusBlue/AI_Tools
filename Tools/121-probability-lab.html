@@ -112,16 +112,16 @@
   .pl-runn label { margin: 0; font-weight: 600; }
   .pl-n { font-size: 1.15rem; font-weight: 700; margin: 0 0 .3rem; }
   .pl-sentence { font-size: 1.15rem; margin: 0 0 .2rem; }
-  .pl-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1rem; align-items: start; margin-top: .9rem; }
+  .pl-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; margin-top: .9rem; }
   @media (max-width: 1100px) { .pl-body { grid-template-columns: minmax(0, 1fr); } }
   .pl-chart { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
   .pl-chart svg { width: 100%; height: auto; display: block; }
   .pl-tablewrap { overflow-x: auto; }
-  table.pl-table { border-collapse: collapse; width: 100%; font-size: .95rem; font-variant-numeric: tabular-nums; }
+  table.pl-table { border-collapse: collapse; width: 100%; font-size: .85rem; font-variant-numeric: tabular-nums; }
   .pl-table caption { text-align: left; font-weight: 700; padding: 0 0 .3rem; }
-  .pl-table th, .pl-table td { padding: .28rem .5rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  .pl-table th, .pl-table td { padding: .28rem .22rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
   .pl-table th:first-child, .pl-table td:first-child { text-align: left; }
-  .pl-table thead th { border-bottom: 2px solid var(--line-strong); font-size: .85rem; }
+  .pl-table thead th { border-bottom: 2px solid var(--line-strong); font-size: .75rem; white-space: normal; line-height: 1.15; vertical-align: bottom; }
   .stage-bar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .9rem; }
   .stage-bar .keys { color: var(--muted); font-size: .85rem; margin-left: auto; }
 
@@ -420,8 +420,15 @@
     for (var i = 0; i < STEPS.length; i++) if (STEPS[i] >= top) { step = STEPS[i]; break; }
     return step;
   }
-  function chartSvg(sum, idPrefix, w, h) {
-    yMax = Math.max(yMax, pickYMax(sum));
+  /* The chart is drawn at the size it is shown (viewBox = its box in px), so a font-size is a real size on
+     screen: 10-unit axis text times fontScale 1.7 is 17 px at 1280x720, and it grows with the box in
+     full screen. Two dice's eleven labels fit flat (noRotate). Print passes its own width (6.2 in). */
+  function chartBox(forPrint) {
+    var w = forPrint ? 600 : Math.max(360, Math.round(els.chart.clientWidth || 460));
+    return { w: w, h: forPrint ? 330 : Math.round(w * 0.66) };
+  }
+  function chartSvg(sum, idPrefix, box) {
+    yMax = pickYMax(sum);    // fits the data every run, so a 1 is not left at the top of a 100% axis
     var built = {
       categories: sum.rows.map(function (r) { return r.label; }),
       series: [
@@ -429,8 +436,9 @@
         { label: 'Expected %', color: EXPC, values: sum.rows.map(function (r) { return r.expected; }), errors: null }
       ]
     };
-    return ChartSvg.bar(built, { W: w, H: h, yMax: yMax, grayscale: true, idPrefix: idPrefix, yLabel: 'Percent of trials',
-      title: deviceTitle(device).split(' (')[0] + ': ' + (sum.n ? P.fmtInt(sum.n) + ' trial' + (sum.n === 1 ? '' : 's') : 'no trials yet') });
+    var fs = 1.7 * Math.sqrt(box.w / 460);
+    return ChartSvg.bar(built, { W: box.w, H: box.h, pad: { top: Math.round(28 * fs), right: 14, bottom: Math.round(46 * fs), left: Math.round(46 * fs) }, fontScale: fs, noRotate: true, yMax: yMax, grayscale: true, idPrefix: idPrefix, yLabel: 'Percent of trials',
+      title: deviceTitle(device).split(' (')[0].split(',')[0] + ': ' + (sum.n ? P.fmtInt(sum.n) + ' trial' + (sum.n === 1 ? '' : 's') : 'no trials yet') });
   }
   function one(v) { return v === null ? '–' : v.toFixed(1); }
   function signed(v) { return v === null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1); }
@@ -455,7 +463,7 @@
   }
   function draw() {
     var sum = P.summary(counts, outs);
-    els.chart.innerHTML = chartSvg(sum, 'plc', 720, 400);   // ChartSvg escapes every label; none is typed text
+    els.chart.innerHTML = chartSvg(sum, 'plc', chartBox(false));   // ChartSvg escapes every label; none is typed text
     clear(els.tableWrap); els.tableWrap.appendChild(resultsTable(sum));
     els.nLine.textContent = 'Trials so far: ' + P.fmtInt(sum.n);
     els.sentence.textContent = P.sentence(sum, device);
@@ -548,6 +556,13 @@
     labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' }
   });
 
+  /* the chart is drawn at its box, so a new box (a resized window, full screen) draws it again */
+  var resizeTimer = 0, lastBoxW = chartBox(false).w;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { var w = chartBox(false).w; if (w !== lastBoxW) { lastBoxW = w; draw(); } }, 120);
+  });
+
   /* ---------- printing ---------- */
   var built = false;
   function buildSheet() {
@@ -582,7 +597,7 @@
       sheet.appendChild(el('p', 'pl-meta', 'Trials: ' + P.fmtInt(sum.n) + (settings.seeded ? '   Seed: ' + settings.seed : '')));
       sheet.appendChild(el('p', 'pl-meta', P.sentence(sum, device)));
       var ch = el('div', 'pl-chart');
-      ch.innerHTML = chartSvg(sum, 'plp', 720, 400);   // ChartSvg escapes every label
+      ch.innerHTML = chartSvg(sum, 'plp', chartBox(true));   // ChartSvg escapes every label
       sheet.appendChild(ch);
       sheet.appendChild(resultsTable(sum));
     }
