@@ -117,6 +117,8 @@
     "Tools/data-chart-builder/test/dcb-stats.test.mjs",
     "Tools/data-chart-builder/test/chart-histogram-dot.test.mjs",
     "Tools/data-chart-builder/test/smoke-hist-dot.mjs",
+    "Tools/data-chart-builder/test/chart-lab.test.mjs",
+    "Tools/data-chart-builder/test/smoke-lab.mjs",
     "Tools/data-chart-builder/test/dcb-fit.test.mjs",
     "Tools/data-chart-builder/test/chart-scatter-log.test.mjs",
     "Tools/data-chart-builder/test/chart-scatter-series.test.mjs",

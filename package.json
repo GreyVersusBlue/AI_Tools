@@ -235,6 +235,8 @@
     "test:chart-fit": "node Tools/data-chart-builder/test/dcb-fit.test.mjs",
     "test:chart-svg-a11y": "node Tools/data-chart-builder/test/chart-svg-a11y.test.mjs",
     "test:chart-histogram": "node Tools/data-chart-builder/test/smoke-hist-dot.mjs",
+    "test:chart-lab": "node Tools/data-chart-builder/test/chart-lab.test.mjs",
+    "test:chart-lab-smoke": "node Tools/data-chart-builder/test/smoke-lab.mjs",
     "test:chart-histogram-core": "node Tools/data-chart-builder/test/dcb-stats.test.mjs && node Tools/data-chart-builder/test/chart-histogram-dot.test.mjs",
     "test:final-grade-scenario-core": "node Tools/final-grade-checker/scenario-math.test.mjs",
     "test:final-grade-scenarios": "node Tools/final-grade-checker/test/smoke-scenarios.mjs",
