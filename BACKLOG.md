@@ -13651,11 +13651,13 @@ theme.
 
 - ~~**Multiple named saved custom stories**~~ — shipped (v253, 2026-10-05): see
   `HISTORY.md`. Each save holds its text and its own word bank.
-- **A guided "pick one word of each type" flow** for actually playing Mad
-  Libs as a class activity (not just generating a worksheet) — ask for a
-  noun, then an adjective, etc., one at a time, building suspense the way
-  the game is traditionally played out loud, then reveal the finished
-  story.
+- ~~**A guided "pick one word of each type" flow**~~ — shipped (v754, E12 session 1,
+  2026-12-06): **Play aloud** on the stage, one prompt at a time, a reveal; see `HISTORY.md`.
+- **E12 session 2 (open): five middle-school stories** (grades 6 to 8; 100 to 150 words,
+  at least 10 blanks, at least 4 of the seven new tags, past tense, no a / an before a
+  blank), appended to `ml-data.js` after the seventh (append-only), then the Opus proofread
+  of them. `ml-data.test.mjs` and `smoke-play.mjs` already cover any story added there with
+  no edit.
 - **JSON export/import** for a built custom story + its word choices, so
   a particularly good one can be shared between teachers.
 
@@ -13671,11 +13673,9 @@ real vocabulary-reinforcement value.
 
 #### Open Questions
 
-- Is the guided "ask for each word, then reveal" play mode worth building
-  as a third mode alongside Preview and Print, or does it belong as a
-  separate lightweight tool given how different its interaction model
-  (one word at a time, suspense-driven) is from the current
-  generate-then-print flow?
+- ~~Is the guided "ask for each word, then reveal" play mode worth building
+  as a third mode alongside Preview and Print?~~ Built as a stage overlay on
+  this page (E12, v754), not a separate tool.
 - ~~Should custom word-bank additions be per-story or global?~~ Decided
   per-story (v253): the row asked for a text and its bank saved together.
   The cost is that "space vocabulary" words used by several stories are

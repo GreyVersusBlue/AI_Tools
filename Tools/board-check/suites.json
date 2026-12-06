@@ -253,6 +253,8 @@
     "Tools/ssr-log-tracker/test/smoke-report.mjs",
     "Tools/grammar-mad-libs/test/smoke-storage.mjs",
     "Tools/grammar-mad-libs/test/smoke-saves.mjs",
+    "Tools/grammar-mad-libs/test/ml-data.test.mjs",
+    "Tools/grammar-mad-libs/test/smoke-play.mjs",
     "Tools/science-fair-project-tracker/test/smoke-saves.mjs",
     "Tools/science-fair-project-tracker/test/fair-ics.test.mjs",
     "Tools/science-fair-project-tracker/test/fair-judging.test.mjs",

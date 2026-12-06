@@ -200,6 +200,8 @@
     "test:ssr-report": "node Tools/ssr-log-tracker/test/smoke-report.mjs",
     "test:mad-libs": "node Tools/grammar-mad-libs/test/smoke-storage.mjs",
     "test:mad-libs-saves": "node Tools/grammar-mad-libs/test/smoke-saves.mjs",
+    "test:madlibs-data": "node Tools/grammar-mad-libs/test/ml-data.test.mjs",
+    "test:madlibs-play": "node Tools/grammar-mad-libs/test/smoke-play.mjs",
     "test:science-fair-saves": "node Tools/science-fair-project-tracker/test/smoke-saves.mjs",
     "test:fair-ics": "node Tools/science-fair-project-tracker/test/fair-ics.test.mjs",
     "test:fair-judging": "node Tools/science-fair-project-tracker/test/fair-judging.test.mjs",
