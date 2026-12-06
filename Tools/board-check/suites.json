@@ -257,6 +257,8 @@
     "Tools/unit-conversion-chart-builder/test/smoke-practice.mjs",
     "Tools/word-problem-warmup-generator/test/smoke-two-step-core.mjs",
     "Tools/word-problem-warmup-generator/test/smoke-two-step.mjs",
+    "Tools/word-problem-warmup-generator/test/smoke-topics-core.mjs",
+    "Tools/word-problem-warmup-generator/test/smoke-topics.mjs",
     "Tools/parent-contact-log/test/smoke-reasons.mjs",
     "Tools/parent-contact-log/test/smoke-packet.mjs",
     "Tools/rubric-builder/test/smoke-peer-form.mjs",

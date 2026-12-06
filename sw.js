@@ -571,6 +571,7 @@ const PRECACHE_URLS = [
   "Tools/086-wiki-race.html",
   "Tools/081-word-problem-warmup-generator.html",
   "Tools/word-problem-warmup-generator/wp-twostep.js",
+  "Tools/word-problem-warmup-generator/wp-topics.js",
   "_ds/industry-dbdf1714-c448-4b04-9ea3-c77c792b4c8a/styles.css",
   "_shared/a11y.css",
   "_shared/a11y.js",
