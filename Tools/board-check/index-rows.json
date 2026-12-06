@@ -1621,6 +1621,25 @@
      "readme": "Ten figurative language devices, from simile and metaphor to understatement and imagery. \"Name it\" projects one of 120 original sentences (twelve per device, four each for grades 6, 7 and 8, checked by a second model); Reveal shows the device, its definition, how to spot it and why. Filter by device and grade; hide any sentence, add your own, share your own by link. \"Sort\" deals 6 to 8 sentence cards into 3 or 4 device columns you choose: press a card, then its column (no drag, so the keyboard works), and Check marks each right or wrong. A worksheet with an answer key and ten device posters print, each with a preview."
     },
     {
+     "href": "Tools/135-context-clues-practice.html",
+     "tool": "context-clues-practice",
+     "added": "2026-12-06",
+     "tags": "ela vocabulary context clues definition synonym antonym example inference word parts prefix root suffix affix morphology word builder projector worksheet key",
+     "filterTags": "reading projector printable ela",
+     "per": "135",
+     "name": "Context Clues & Word Parts Practice",
+     "pitch": "40 sentences across five context clue types: project one, ask which clue helped, reveal the meaning, clue words and type. Build words from a prefix, root and suffix. Worksheet and key print.",
+     "comment": "The clue was in the sentence all along.",
+     "chips": [
+      "reading",
+      "projector",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: the clue was in the sentence all along.",
+     "readme": "Five context clue types: definition, synonym, antonym, example and inference. \"Which clue helped?\" projects one of 40 original sentences (eight per type, grades 6 to 8, checked by a second model) with its target word marked; Reveal gives the meaning, marks the clue words in the sentence and names the clue type, how to spot it and why. Filter by clue type and grade; hide any sentence and add your own. The word builder joins a prefix, a root or base word and a suffix: 60 checked words show the word, each part's meaning, the word's meaning and the spelling rule, and any other pick says it is not checked against a dictionary. Its menus add the prefixes, suffixes and roots in your Vocabulary Flashcards word lists. A worksheet with an answer key prints, with a preview."
+    },
+    {
      "d": null,
      "href": "Tools/111-cer-argument-builder.html",
      "tool": "cer-paragraph-builder",
@@ -2920,7 +2939,8 @@
   "sentence-combining",
   "mentor-sentence",
   "figurative-language-lab",
-  "economy-classroom-sim"
+  "economy-classroom-sim",
+  "context-clues-practice"
  ],
  "tasks": [
   {

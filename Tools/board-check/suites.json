@@ -698,6 +698,8 @@
     "Tools/figurative-language-lab/test/fll-sort.test.mjs",
     "Tools/economy-classroom-sim/test/ecs-engine.test.mjs",
     "Tools/economy-classroom-sim/test/smoke-economy.mjs",
+    "Tools/context-clues-practice/test/cc-data.test.mjs",
+    "Tools/context-clues-practice/test/smoke-clues.mjs",
     "Tools/electoral-college-map/test/ecm-logic.test.mjs",
     "Tools/electoral-college-map/test/smoke-electoral-map.mjs",
     "Tools/coordinates-battleship/test/cb-logic.test.mjs",

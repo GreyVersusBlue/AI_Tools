@@ -14871,6 +14871,16 @@ tab (`fll-sort.js`), the ten device posters, and the mixed default order: see HI
 
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
+### 135 — Context Clues & Word Parts Practice
+
+*`Tools/135-context-clues-practice.html`, support in `Tools/context-clues-practice/`. Improvement list E19 shipped whole
+2026-12-06 (AI-220, v758): `cc-data.js` (40 clue rows, eight per type; 60 checked words; ids `'k'` + index, append only),
+the Which clue helped? / Word builder / Worksheet / Bank tabs, and the builder's menus reading 040's word lists: see HISTORY.*
+
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said (G11).
+- **Not built — a share link for the teacher's own rows.** The spec did not ask for one; 133's `?figurative=` is the model if
+  wanted (it would need a registry `share` line, a handoffs receiver check and an `inline-sinks` baseline line).
+
 
 ## Deferred notes moved from index.html (AI-75)
 
