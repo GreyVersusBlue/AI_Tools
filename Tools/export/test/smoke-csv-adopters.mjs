@@ -1,5 +1,5 @@
 // smoke-csv-adopters.mjs — the pages that save a CSV through ExportKit.toCsv()
-// (Path 7 P4): 003, 008, 018, 033, 035, 060, 068 and 075, and since AI-188 119.
+// (Path 7 P4): 003, 008, 018, 033, 035, 060, 068 and 075, since AI-188 119 and since AI-195 124.
 //
 //   node Tools/export/test/smoke-csv-adopters.mjs      (npm run test:csv-adopters)
 //
@@ -50,6 +50,7 @@ const PAGES = [
   'Tools/068-parent-contact-log.html',
   'Tools/075-staff-directory-builder.html',
   'Tools/119-lesson-plan-week-grid.html',
+  'Tools/124-missing-work-tracker.html',
 ];
 eq(ADOPTERS.map(a => a.file), PAGES, 'the table and this file name the same pages');
 

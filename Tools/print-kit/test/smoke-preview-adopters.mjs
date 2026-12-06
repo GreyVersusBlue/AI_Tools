@@ -59,6 +59,7 @@
 //   Tools/094-primary-secondary-sort.html
 //   Tools/118-constitution-cards.html
 //   Tools/119-lesson-plan-week-grid.html
+//   Tools/124-missing-work-tracker.html
 //   Tools/120-graphic-organizer-maker.html
 //   Tools/121-probability-lab.html
 //   Tools/097-class-jobs-chart.html
@@ -344,6 +345,14 @@ const LW_DOC = (n, cell) => {
   const cells = {};
   rows.forEach(r => { cells[r.id] = {}; for (let d = 1; d <= 5; d++) cells[r.id][d] = cell; });
   return { rows, weeks: { [LW_MON]: { cells } } };
+};
+// 124 (G26): a class of n students and `per` assignments; the first k students are Missing every one
+const MW_DOC = (n, k, per) => {
+  const students = Array.from({ length: n }, (_, i) => ({ id: 'k' + (i + 1), name: 'Student ' + (i + 1) + ' Invented' }));
+  const assignments = Array.from({ length: per }, (_, j) => ({ id: 'a' + (j + 1), title: 'Made-up assignment number ' + (j + 1) + ' with a long title', due: '2026-12-0' + (1 + (j % 8)) }));
+  const cells = {};
+  assignments.forEach(a => { cells[a.id] = {}; students.slice(0, k).forEach(st => { cells[a.id][st.id] = 'M'; }); });
+  return { v: 1, current: 'Period 3 Science', teacher: 'Ms. Reed', sections: { 'Period 3 Science': { rosterName: '', students, assignments, cells } } };
 };
 const ONE = [{ preview: 'previewBtn', print: 'printBtn', what: '' }];
 
@@ -1161,6 +1170,25 @@ const TOOLS = [
       { name: 'a first visit', doc: null, pages: 1 },
       { name: 'five classes, a full week', doc: LW_DOC(5, LW_FULL), pages: 1 },
       { name: 'eight classes, every field at its cap', doc: LW_DOC(8, LW_CAP), pages: LW_CAP_PAGES },
+    ],
+  },
+  {
+    // 124 (AI-195, G26): the Missing list's two sheets, both on Letter portrait: the class list (one table) and
+    // the slips (two to a page, one per student with something Missing). Both buttons are on the Missing list view.
+    n: '124', file: '124-missing-work-tracker.html', paper: LETTER, several: true, calls: 2,
+    buttons: [
+      { preview: 'previewClassBtn', print: 'printClassBtn', what: ' class list', label: 'Preview class list', piece: '.mw-sheet .mw-row:not(.mw-head)', tab: '#listTab' },
+      { preview: 'previewSlipsBtn', print: 'printSlipsBtn', what: ' slips', label: 'Preview slips', piece: '.mw-slip', tab: '#listTab' },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewClassBtn, onPrint: function \(\) \{ els\.printClassBtn\.click\(\); \} \}\)/,
+      /PrintKit\.preview\(\{ trigger: els\.previewSlipsBtn, onPrint: function \(\) \{ els\.printSlipsBtn\.click\(\); \} \}\)/],
+    store: s => s.doc ? [['mwt_v1', JSON.stringify({ v: 1, data: s.doc })]] : [],
+    off: { doc: MW_DOC(6, 0, 4), buttons: ['previewClassBtn', 'previewSlipsBtn'] },
+    states: [
+      { name: 'six students, one missing three', doc: MW_DOC(6, 1, 3), pages: [1, 1] },
+      { name: 'six students, five missing four', doc: MW_DOC(6, 5, 4), pages: [1, 3] },
+      { name: 'thirty students, twenty-five missing two long titles', doc: MW_DOC(30, 25, 2), pages: [2, 13] },
+      { name: 'four hundred students, forty missing two', doc: MW_DOC(400, 40, 2), pages: [3, 20] },
     ],
   },
 ].filter(t => !only || t.n === only);

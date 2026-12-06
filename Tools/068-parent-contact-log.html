@@ -432,6 +432,15 @@
     try { localStorage.setItem(ENTRIES_KEY, JSON.stringify(entries)); } catch (e) { /* storage full/blocked */ }
   }
 
+  /* Another page may add entries while this one is open: 124 Missing-Work Tracker's "Log in the
+     Parent Contact Log" appends to this key. Without this, the next save here would write the
+     list this tab loaded and lose them. A storage event fires only in the OTHER tab. */
+  window.addEventListener('storage', function (ev) {
+    if (ev.key !== ENTRIES_KEY) return;
+    loadEntries();
+    renderAll();
+  });
+
   function countFor(name) {
     return entries.filter(function (e) { return e.student === name; }).length;
   }

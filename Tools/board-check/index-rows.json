@@ -897,6 +897,27 @@
      "gradeTitle": "Comment: Friday's letter home, before Friday.",
      "icon": "t085",
      "readme": "A weekly letter home in named sections (This week, Coming up, Reminders, Homework, Shout-outs, Contact), each with an on/off switch, an editable heading and Up/Down to reorder, up to eight. The page beside the form is the printed page: one sheet of Letter, the type stepped down when it runs long, and a warning (never a clip) when it still runs past one page. Fill Coming up from my calendar lists the named days, days off, half days and other marked days of the 7, 14 or 21 days from that week's Monday on the School Calendar Visualizer, one per line, to edit. Copy as text for an email, Preview pages, Print. The last 30 weeks are kept; Start next week keeps the title, class, From line, sections (and which are on) and the Contact section's words; the other sections start empty."
+    },
+    {
+     "d": null,
+     "href": "Tools/124-missing-work-tracker.html",
+     "tool": "missing-work-tracker",
+     "added": "2026-12-06",
+     "tags": "general missing work late assignments list parent grid tracker excused turned in",
+     "filterTags": "tracker communication printable",
+     "per": "124",
+     "name": "Missing-Work Tracker",
+     "pitch": "Assignments across the top, students down the side: tap a cell for Missing, Late or Excused. See who owes what, print a class list or one slip each, copy a note home.",
+     "comment": "Who still owes you what, in one glance.",
+     "chips": [
+      "tracker",
+      "communication",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: who still owes you what, in one glance.",
+     "icon": "t068",
+     "readme": "An assignments-by-students grid for one or more classes: students from a saved roster or typed, up to 60 assignments and 400 students a class, each cell blank, M (missing), L (turned in late) or E (excused), cycled by a tap or the keyboard (arrow keys move, Enter taps). A Missing list shows each student with their missing assignments and a count, sorted by most missing or by name, with a two-or-more filter; it prints as a class list or as two slips to a page for the students with something missing, copies a note home per student, and can log those students in the Parent Contact Log (only names already on its roster, only when you press the button, at most once per student per day). CSV of the grid. A list, not a gradebook: no points or grades. Marks stay on this device and are student data, cleared by the year-end rollover; no names go into any link."
     }
    ]
   },
@@ -2673,7 +2694,8 @@
   "constitution-cards",
   "lesson-plan-week-grid",
   "graphic-organizer-maker",
-  "tape-diagram-builder"
+  "tape-diagram-builder",
+  "missing-work-tracker"
  ],
  "tasks": [
   {

@@ -706,7 +706,9 @@
     "Tools/poetry-toolkit/test/smoke-poetry.mjs",
     "Tools/propaganda-analysis-worksheet-generator/test/smoke-ads.mjs",
     "Tools/lesson-plan-week-grid/test/core.test.mjs",
-    "Tools/lesson-plan-week-grid/test/smoke-week-grid.mjs"
+    "Tools/lesson-plan-week-grid/test/smoke-week-grid.mjs",
+    "Tools/missing-work-tracker/test/core.test.mjs",
+    "Tools/missing-work-tracker/test/smoke-missing-work.mjs"
   ],
   "expectedFailures": []
 }
