@@ -11880,7 +11880,7 @@ list — locally, privately, with no gradebook integration required.
   charts only. The "print the data table with a blank grid" half was not
   attempted — a natural next step, and would also extend worksheet mode to
   pie/scatter/box.)*
-- **Done (AI-201, M16, v737).** **Histogram and frequency table.** 038 draws a Histogram (bin width and
+- **Done (AI-201, M16, v738).** **Histogram and frequency table.** 038 draws a Histogram (bin width and
   start, blank = automatic; bins `[lo, hi)`) with an optional frequency table (and a blank worksheet
   version), and a Dot plot; the stats strip has Q1, Q3, IQR and MAD. The arithmetic is
   `Tools/data-chart-builder/dcb-stats.js` and the drawing `dcb-charts.js`, both 038's own: 037 still buckets
