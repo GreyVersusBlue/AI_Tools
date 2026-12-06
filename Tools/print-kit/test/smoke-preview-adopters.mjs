@@ -58,6 +58,7 @@
 //   Tools/096-civilization-comparison-chart.html
 //   Tools/094-primary-secondary-sort.html
 //   Tools/118-constitution-cards.html
+//   Tools/119-lesson-plan-week-grid.html
 //   Tools/120-graphic-organizer-maker.html
 //   Tools/097-class-jobs-chart.html
 //   Tools/099-function-machine.html
@@ -328,6 +329,21 @@ const CER_LONG = (() => {
   d.reasoning = 'Made-up reasoning that explains how the evidence supports the claim. '.repeat(5).trim();
   return d;
 })();
+// 119: the page opens on this week, so the week is keyed by this week's local Monday
+const LW_MON = (d => { d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })(new Date());
+const LW_FULL = { topic: 'Lesson: the three branches', objective: 'I can explain how one branch checks another, with an example.', doNow: 'Write one rule at school and who makes it.',
+  activities: 'Notes on the branches\nCard sort in pairs\nExit ticket', homework: 'Read pages 112 to 115 and answer question 3.' };
+const LW_LONG = n => 'A made-up line of plan text that runs on. '.repeat(20).slice(0, n).trim();
+const LW_CAP = { topic: LW_LONG(200), objective: LW_LONG(200), doNow: LW_LONG(300), activities: LW_LONG(600), homework: LW_LONG(300), materials: LW_LONG(300), standard: LW_LONG(80) };
+// every field at its cap does not fit one page even at 6pt: the rows run on (a row taller than a page splits
+// between fields, never inside one)
+const LW_CAP_PAGES = 8;
+const LW_DOC = (n, cell) => {
+  const rows = Array.from({ length: n }, (_, i) => ({ id: 'r' + (i + 1), name: 'Period ' + (i + 1), course: '' }));
+  const cells = {};
+  rows.forEach(r => { cells[r.id] = {}; for (let d = 1; d <= 5; d++) cells[r.id][d] = cell; });
+  return { rows, weeks: { [LW_MON]: { cells } } };
+};
 const ONE = [{ preview: 'previewBtn', print: 'printBtn', what: '' }];
 
 // 108: an issue whose six sections (eight with `n` past 1) each hold `n` copies of a made-up paragraph
@@ -1099,6 +1115,17 @@ const TOOLS = [
       { name: 'Africa, twelve questions, no names', doc: { map: 'africa', unit: 'mi', count: 12, seed: 99, names: false }, pages: [1, 1] },
     ],
   },
+  {
+    // 119 (AI-188, G30): the week on one landscape Letter page; the sheet's type steps down (10pt to 6pt) to stay on one.
+    // The page opens on this week, so the stored week is keyed by this week's Monday.
+    n: '119', file: '119-lesson-plan-week-grid.html', piece: '.lw-sheet h1, .lw-sheet .lw-topic, .lw-sheet .lw-f', paper: [LETTER[1], LETTER[0]],
+    store: s => s.doc ? [['lesson-week-grid', JSON.stringify({ v: 1, data: s.doc })]] : [],
+    states: [
+      { name: 'a first visit', doc: null, pages: 1 },
+      { name: 'five classes, a full week', doc: LW_DOC(5, LW_FULL), pages: 1 },
+      { name: 'eight classes, every field at its cap', doc: LW_DOC(8, LW_CAP), pages: LW_CAP_PAGES },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -1168,7 +1195,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117, 118 and 120 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117, 118, 119 and 120 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

@@ -419,6 +419,26 @@
      "gradeTitle": "Comment: the first thing on the board. Every single day.",
      "icon": "t044",
      "readme": "One page per day: a Do Now, an \"I can\" objective, a standard, up to eight agenda items each with optional minutes, materials and homework. Project shows it in large type (the objective never under 36 px at 1280 by 720) with the items as buttons to tick, Space ticking the next one; Copy yesterday’s brings the last saved day forward without its ticks; one page prints through the print kit with a preview. Class Screen can frame it, and the Sub Plan Builder pulls the day’s Do Now, objective, agenda and homework. Nothing about a student is stored. Works offline."
+    },
+    {
+     "d": "1440ms",
+     "href": "Tools/119-lesson-plan-week-grid.html",
+     "tool": "lesson-plan-week-grid",
+     "added": "2026-12-05",
+     "tags": "general lesson plan week grid planner plans weekly topic objective do now activities homework calendar printable",
+     "filterTags": "planning printable",
+     "per": "119",
+     "name": "Lesson Plan Week Grid",
+     "pitch": "Your classes by Monday to Friday, each cell a topic, objective, Do Now, activities and homework. Fill topics from your School Calendar plan, copy last week, print the week on one landscape page.",
+     "comment": "The whole week on one page. Sunday night, sorted.",
+     "chips": [
+      "planning",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: the whole week on one page. Sunday night, sorted.",
+     "icon": "t032",
+     "readme": "A week of lesson plans on one grid: up to eight classes by Monday to Friday, each cell a topic, objective, Do Now, activities (one per line), homework, materials and an optional standard, written in a side panel (Tab moves from cell to cell). Fill topics from my calendar plan drops in the lessons placed in School Calendar's pacing plan, never over a topic you typed; Copy last week brings last week's plans forward day for day; the week prints on one landscape page through the print kit with a preview, and saves as a CSV. Nothing about a student is stored. Works offline."
     }
    ]
   },
@@ -2610,6 +2630,7 @@
   "coordinates-battleship",
   "map-scale-distance",
   "constitution-cards",
+  "lesson-plan-week-grid",
   "graphic-organizer-maker"
  ],
  "tasks": [
