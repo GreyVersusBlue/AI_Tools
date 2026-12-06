@@ -111,6 +111,8 @@
   #timeHandle:focus { outline: none; }
   #timeHandle:focus-visible .pb-ring { stroke: var(--accent); }
   #panel [data-sim-readout="forms"] > dd, #panel [data-sim-readout="example"] > dd, #panel [data-sim-readout="pace"] > dd, #panel [data-sim-readout="arc"] > dd { white-space: normal; font-size: 1.05rem; font-weight: 400; line-height: 1.35; }
+  /* room at the panel's right edge for the fixed Aa button, so it never covers the end of a line */
+  #panel { padding-right: 3.6rem; }
   .pb-pick { display: inline-flex; align-items: center; gap: 0.4rem; }
 
   /* the blank diagrams on the sheet */
@@ -274,7 +276,9 @@
       poly(top.concat(rev(bot)), 'pb-cc', scene, { 'data-landform': 'root' });
       surfaceY = function (xx) { var dd = xx - TX, bb = Math.max(0, 1 - Math.abs(dd) / 170); return LAND - mt * bb * (0.82 + 0.18 * Math.sin(dd / 9)); };
       if (state.labels) {
-        label(scene, TX, LAND - mt - 14, 'Mountains', 'mountains', 'middle', true);
+        /* a tall range would put the word under the title: set it beside the range instead */
+        if (LAND - mt - 14 < 70) label(scene, TX + 150, 74, 'Mountains', 'mountains', 'start', true);
+        else label(scene, TX, LAND - mt - 14, 'Mountains', 'mountains', 'middle', true);
         label(scene, TX - 120, 192, 'Thick crust', 'root', 'end');
       }
     } else {
@@ -315,15 +319,18 @@
     if (!collided && (M.trenchDepthKm(id, t) > 0)) data(el('g', {}, scene), 'trench');
 
     /* relative motion */
-    if (!collided) { plateArrow(scene, 30, 176, 130); }
-    if (!collided) { arrow(scene, 860, 190, 770, 190, 'pb-arrow', 'pb-arrowhead', 15); }
+    /* the plates keep converging after the continents meet (India still closes on Asia at about 4.5 cm a year) */
+    plateArrow(scene, 30, 176, 130);
+    arrow(scene, 860, 190, 770, 190, 'pb-arrow', 'pb-arrowhead', 15);
 
     /* mantle flow, if asked: flowing in under the plates and down with the slab */
     if (state.mantle) {
       var fl = el('g', { id: 'flow' }, scene);
       arrow(fl, 50, 255, 210, 255, 'pb-flow', 'pb-flowhead', 15);
       arrow(fl, 860, 290, 700, 270, 'pb-flow', 'pb-flowhead', 15);
-      arrow(fl, 560, 330, 470, 300, 'pb-flow', 'pb-flowhead', 15);
+      /* beside the sinking plate, on its underside, pointing down the slab with it (dip-aware) */
+      var fo = TH + 90, fs0 = 90, fs1 = 220;
+      arrow(fl, TX + fs0 * cs + fo * nx, yT + fs0 * sn + fo * ny, TX + fs1 * cs + fo * nx, yT + fs1 * sn + fo * ny, 'pb-flow', 'pb-flowhead', 15);
     }
 
     /* the volcanic arc: where the slab is about 100 km down, 100 / tan(dip) km from the trench */
@@ -427,7 +434,8 @@
         for (var j = every; j < edges.length; j += every) {
           [-1, 1].forEach(function (sg) {
             if (AX + sg * edges[j] < 30 || AX + sg * edges[j] > W - 30) return;
-            label(scene, AX + sg * edges[j], 84, (j * 10) + ' Myr', null, 'middle');
+            leader(scene, AX + sg * edges[j], 87, AX + sg * edges[j], topAt(sg * edges[j]));
+            label(scene, AX + sg * edges[j], 81, (j * 10) + ' Myr', null, 'middle');
           });
         }
         label(scene, AX, 60, 'Crust age: youngest at the ridge', 'newcrust', 'middle');
@@ -546,8 +554,10 @@
       label(scene, 884, 70, 'North American Plate', 'plateb', 'end', true);
       label(scene, AX + 16, 468, 'Fault: the plates slide past', 'faultlabel', 'start', true);
       if (t > 0) label(scene, AX + 16, 262, 'Road offset ' + M.commas(M.offsetKm(rate, t)) + ' km', 'offset', 'start');
-      label(scene, 108, 160, 'moves north', null, 'start');
-      label(scene, 792, 160, 'moves south', null, 'end');
+      label(scene, 108, 150, 'moves north', null, 'start');
+      label(scene, 108, 172, 'relative to the other plate', null, 'start');
+      label(scene, 792, 150, 'moves south', null, 'end');
+      label(scene, 792, 172, 'relative to the other plate', null, 'end');
     }
   }
 
