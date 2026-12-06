@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-214 E03 part 2 (selector line code): 040's Greek and Latin roots and Tier-2 academic word packs (improvement list row 103, 2026-12-06, `CACHE_VERSION` v750; no decision numbers)
+## AI-214 E03 part 2 (selector line code): 040's Greek and Latin roots and Tier-2 academic word packs (improvement list row 103, 2026-12-06, `CACHE_VERSION` v751, built as v750, moved above AI-213's v750; no decision numbers)
 
 **What shipped.** Six more packs in `Tools/vocab-flashcard-generator/vfg-starters.js`, offered by the Starter word lists
 card part 1 built (AI-204, v743), which completes E03 at the spec's 280 words. **Greek and Latin roots** (listed as "Word roots, grade N" so the name fits the card's select under DejaVu), `roots-6`,
@@ -42,6 +42,38 @@ layout loops now run over every word of all nine packs: inside the box, no overl
 and on printed cards, under both fonts. Nothing was printed on paper.
 
 ---
+
+## AI-213 E18 part 2 (selector line code): 131's marked view styled (improvement list row 102, 2026-12-06, `CACHE_VERSION` v750, above main's v749; no decision numbers)
+
+- **What shipped.** Revealing "Name the type" now tells the two kinds of clause apart three ways, none of them colour.
+  Each clause keeps its brackets. An independent clause has a solid underline and a filled tag reading "independent";
+  a dependent clause has a dashed underline and an outlined, dashed tag reading "dependent". Both are in `var(--ink)`
+  and `var(--card)`, so the brand accent never touches them and dark mode is the same picture inverted. Tags are
+  `max(24px, .74em)`, so they stay 24px or more at 1280x720. The printed key for "Name the type" draws the same
+  marking in black outline (no tag sits on a background, since a browser may drop backgrounds), with a one-line
+  legend above it. A clause's `textContent` is still `[words] independent`, the plain form part 1 pinned. The
+  on-screen worksheet list keeps the plain text.
+- **The add form's optional marking.** "Clauses marked (optional)" goes under Type. A new pure
+  `ScData.checkMarked(sentence, type, marked)` returns '' or a reason a teacher can act on: the marking is malformed
+  (by `clauses()`); it does not spell the sentence with the brackets taken out (by `plain()`); or its count of
+  independent and dependent clauses does not fit the type (`ScData.SHAPES`, the definitions as numbers). A refused
+  marking stores nothing. A good one rides the `?combining=` link, and an arriving marking that fails the check is
+  dropped while the sentence is kept. The check counts clauses and cannot tell whether a bracket really holds a
+  clause: `[We sat]ind [down]dep.` passes under complex. The help text does not claim more than that. No key and no
+  share param changed. The registry, rollover and handoffs rules are untouched.
+- **Tests.** `test:sentence-combining-data` checks `checkMarked()` on every built-in row and on 17 cases, and catches
+  4 mutants of `SHAPES` and the spelling check. `test:sentence-combining` (port 9080, unchanged) checks the look of
+  every clause for all 48 sentences on the stage: kind, underline style, tag words, tag border style. It measures each
+  tag's border box against the stage and against every other text line and tag, at 1280x720, 1920x1080 and 1024x768,
+  in the page and in fullscreen. It checks the printed key for all 48, a type at a time, by look, by black outline and
+  by the same box measure inside the page. It drives the add form's refusals and the share link with markings. It
+  passed with 853 checks under the default fonts and under DejaVu only. It caught a mutant that set the line height
+  to 1 (tag overlaps) and one that made dependent underlines solid.
+- **Checked by a second model** (Sonnet): the placeholder example, the help text, the legend, the three refusal
+  messages and the test sentences. It found one problem: "letter for letter" undersold the punctuation and capitals,
+  so that message now says "punctuation and capitals included".
+- **Not verified.** Nothing has been printed on paper. The 1.5px dashed underline on the key has only been seen on
+  screen in print emulation.
 
 ## AI-208 H03 (selector line code): 046's four historical starter projects (improvement list row 109, 2026-12-06, `CACHE_VERSION` v749, built as v744, moved above main's v748; no decision numbers)
 

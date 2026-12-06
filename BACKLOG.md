@@ -12101,7 +12101,7 @@ work, and don't promote one without Devon saying so.
   Missed it, a reteach list at the end that can be reviewed again, printed or made a new list.
   The same change added the Word parts tab (prefix, root and suffix cards, a `parts:` tag on
   the word). E04's optional 24-word "build the word" pack was not built: it depends on E03's
-  `vfg-starters.js` (all of E03 is in since v750, AI-214; the pack is still not built).
+  `vfg-starters.js` (all of E03 is in since v751, AI-214; the pack is still not built).
 - **Partially done — 2026-08-13.** **More printable formats from the same
   list**: a word search, a crossword, a matching worksheet, a bingo card set
   **(shipped this round — see Status)**, plus a Frayer model page per word
@@ -14839,15 +14839,10 @@ and the projector reveal with ten passages (one grade 6 and one grade 8 per stru
 *`Tools/131-sentence-combining.html`, support in `Tools/sentence-combining/`. Part 1 of improvement list E18 shipped
 2026-12-06 (AI-203, v740): both banks whole (40 combining sets, 48 sentences to name, checked by a second model), the
 four tabs (Combine these, Name the type, Worksheet with its key, Bank with Hide and the teacher's own rows), filters,
-settings and the `?combining=` share link: see HISTORY.*
+settings and the `?combining=` share link: see HISTORY. Part 2 shipped the same day (AI-213, v750): the marked view
+styled (solid underline and filled tag for an independent clause, dashed for a dependent one, on the stage and in the
+printed key) and the add form's optional marking, checked by `ScData.checkMarked()`. E18 is whole.*
 
-- **Open — E18 part 2 (spec step 3): the marked view styled.** On reveal, "Name the type" shows each clause in
-  brackets with the word "independent" or "dependent" after it, in the muted colour, as plain text. Part 2 styles the
-  two kinds apart without colour alone (for example a solid box or underline for independent and a dashed one for
-  dependent, with the label set as a tag over or after the clause), on the stage and in the key, keeping every clause
-  and label at 24px or more at 1280x720 and the layout assertions in `smoke-combining.mjs` green under both fonts.
-  A teacher's own sentence has no `marked`; part 2 may add an optional marked field to the add form (validated by
-  `ScData.clauses()`/`plain()`). Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E18", step 3.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 ### 132 — Mentor Sentence of the Day
