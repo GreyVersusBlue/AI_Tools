@@ -11890,7 +11890,7 @@ list — locally, privately, with no gradebook integration required.
   coefficient, residuals, and "is this linear?" prompts would make it a real
   data-literacy tool for a middle school science or math class. *(Not
   attempted this round.)*
-- **Partly done (AI-207, S22, v742).** **Templates by subject.** The lab template is done: two lab
+- **Partly done (AI-207, S22, v745).** **Templates by subject.** The lab template is done: two lab
   tables (Ramp, Dissolving; invented) load through sample bars into the lab-data mode (trials →
   each condition's mean, error bars of 1 SD or half the range, a summary table, a one-at-a-time
   Present view; `Tools/data-chart-builder/dcb-lab.js`, `HISTORY.md` AI-207). Not attempted: a survey
@@ -12100,7 +12100,16 @@ work, and don't promote one without Devon saying so.
   Missed it, a reteach list at the end that can be reviewed again, printed or made a new list.
   The same change added the Word parts tab (prefix, root and suffix cards, a `parts:` tag on
   the word). E04's optional 24-word "build the word" pack was not built: it depends on E03's
-  `vfg-starters.js`, which does not exist yet.
+  `vfg-starters.js` (part 1 of which is in since v743; the pack is still not built).
+- **Partially done — 2026-12-06 (v743, AI-204, improvement list E03 part 1). Starter word lists.** A card
+  below Word Lists offers ready-made packs from `vfg-starters.js` (`VfgStarters`; pack ids are stable, E19 will
+  read the lists): Preview goes through the Word Lists review and only its Add stores, as a normal list. Shipped:
+  argument (30), informational text (30), prefixes and suffixes (25 + 15). **Left (part 2, the spec's session 2,
+  Opus):** Greek and Latin roots, three packs of 20 by grade (`roots-6`, `roots-7`, `roots-8`, tag `greek` or
+  `latin` and `grade:N`, partOfSpeech `root`) and Tier-2 academic words, three packs of 40 by grade (`tier2-6`,
+  `tier2-7`, `tier2-8`, tags `tier2` and `grade:N`); 180 words, each read by a second model, roots' meanings and
+  languages against a named etymology source. Raise `WANT` and the 100/60 totals in
+  `test/starters-logic.test.mjs`; the smoke reads the packs from the page and needs no change but its count line.
 - **Partially done — 2026-08-13.** **More printable formats from the same
   list**: a word search, a crossword, a matching worksheet, a bingo card set
   **(shipped this round — see Status)**, plus a Frayer model page per word
@@ -14837,6 +14846,40 @@ settings and the `?combining=` share link: see HISTORY.*
   and label at 24px or more at 1280x720 and the layout assertions in `smoke-combining.mjs` green under both fonts.
   A teacher's own sentence has no `marked`; part 2 may add an optional marked field to the add form (validated by
   `ScData.clauses()`/`plain()`). Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E18", step 3.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
+### 132 — Mentor Sentence of the Day
+
+*`Tools/132-mentor-sentence.html`, support in `Tools/mentor-sentence/`. Session 1 of improvement list E22 shipped
+2026-12-06 (AI-205, v742): the bank whole (80 original sentences, 8 per craft, checked by a second model), the
+projector steps Notice / Label / Imitate, craft and grade filters, "Use today's sentence" with the no-repeat rule
+(`MsPick.forDate`), Browse, and the Bank tab with Hide, the teacher's own sentences and the `?mentor=` link: see HISTORY.*
+
+- **Open — E22 session 2 (spec step 4): the worksheet and the month calendar.** A worksheet (the sentence, its notice
+  questions, the frame, lines to write) with a key page listing the labels, and a month calendar of the next unseen
+  sentences in the current filters as a planning aid, both through the print kit with a Preview button each and an
+  entry in `Tools/print-kit/test/smoke-preview-adopters.mjs`. The calendar must not write `ms_seen_v1`: it previews
+  draws, so it needs a pure helper beside `MsPick.forDate` that lists the next N unseen ids for school days without
+  storing them (and says the real draw on the day is random among the unseen). Extend `smoke-mentor.mjs`'s layout
+  check to the printed sheets under both fonts. Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E22", step 4.
+- **Later — merge `MsPick` with E02's `DegRotation`** once E02 lands (the spec asks for one no-repeat store).
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
+### 133 — Figurative Language Lab
+
+*`Tools/133-figurative-language-lab.html`, support in `Tools/figurative-language-lab/`. Part 1 of improvement list E15
+shipped 2026-12-06 (AI-206, v744): the bank whole (`fll-bank.js`, 120 rows, twelve per device and four per grade,
+checked by a second model; ids `'b'` + index, append only, which E23 builds on), the three tabs (Name it with device and
+grade filters and Reveal, Worksheet with the ten devices listed and an answer key, Bank with Hide and the teacher's own
+sentences), settings and the `?figurative=` share link: see HISTORY.*
+
+- **Open — E15 part 2 (spec steps 3 and 4): the Sort tab and the ten posters.** Sort: the teacher chooses 3 or 4
+  devices; 6 to 8 sentence cards are buttons; click a card, then a column button, to place it (no drag, so the keyboard
+  works); Check marks each card right or wrong (not by colour alone); Reset; a count; on the same `Stage.mount` stage,
+  reading the page's one `rows()` list so hidden rows stay out. Posters: one page per device (name large, definition,
+  "How to spot it", two grade 6 examples from the bank) through the print kit with a Preview and a second
+  `smoke-preview-adopters.mjs` button. Keep `smoke-lab.mjs`'s 24px and text-inside-the-box assertions for both, under
+  both fonts. Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E15", steps 3 and 4; screenshot Sort after Check.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 

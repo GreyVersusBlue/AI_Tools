@@ -62,6 +62,7 @@
 //   Tools/124-missing-work-tracker.html
 //   Tools/130-text-structure-toolkit.html
 //   Tools/131-sentence-combining.html
+//   Tools/133-figurative-language-lab.html
 //   Tools/120-graphic-organizer-maker.html
 //   Tools/121-probability-lab.html
 //   Tools/125-protractor-angle-maker.html
@@ -928,6 +929,19 @@ const TOOLS = [
     ],
   },
   {
+    // 133 (AI-206): the worksheet (the ten devices, then the sentences; a long one runs on) and its answer key, each a
+    // .pk-page, built by Print on the Worksheet tab; the stored settings open that tab and set the filters and the length
+    n: '133', file: '133-figurative-language-lab.html', piece: '.fll-sheet', paper: LETTER,
+    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: ' worksheet', label: 'Preview pages', tab: '#tab-sheet' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: printSheet \}\)/],
+    store: s => s.settings ? [['fll_settings_v1', JSON.stringify(s.settings)]] : [],
+    states: [
+      { name: 'a first visit (eight sentences)', settings: null, pages: [2] },
+      { name: 'twenty sentences', settings: { tab: 'sheet', sheetCount: '20' }, pages: [4] },
+      { name: 'the four grade-8 idioms', settings: { tab: 'sheet', device: 'idiom', grade: '8', sheetCount: '8' }, pages: [2] },
+    ],
+  },
+  {
     // 121 (AI-191): one .pk-page, the results (device, trials, sentence, chart, table) or a blank tally sheet. The settings are
     // stored; the run is not, so each state presses the run buttons (a seeded run, so the chart and table are the same each time).
     n: '121', file: '121-probability-lab.html', piece: '.pl-sheet', paper: LETTER,
@@ -1349,7 +1363,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129 and 131 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131 and 133 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

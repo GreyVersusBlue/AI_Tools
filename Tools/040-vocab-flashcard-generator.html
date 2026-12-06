@@ -53,6 +53,8 @@
 <!-- The Word Lists hub (Path 19 P1): word-list.js is the shared store of named word lists; paste-table.js reads a pasted table for it. -->
 <script src="../_shared/paste-table.js"></script>
 <script src="../_shared/word-list.js"></script>
+<!-- Starter word lists (E03): ready-made packs, previewed and added through the Word Lists review. -->
+<script src="vocab-flashcard-generator/vfg-starters.js"></script>
 <script src="../_shared/speak.js"></script>
 <script src="../_shared/question-bank.js"></script>
 <script src="cultural-trivia-card-generator/ctcg-bank.js"></script>
@@ -678,6 +680,15 @@
         </div>
       </div>
 
+      <div class="card" id="starterCard">
+        <h2>Starter word lists</h2>
+        <p class="hint" style="margin-top:0;">Ready-made lists to start from. Preview one to see what it would add in Word Lists above; nothing is stored until you press Add there. Added, a pack is an ordinary list you can edit.</p>
+        <label for="starterPack">Pack</label>
+        <select id="starterPack"></select>
+        <p class="hint" id="starterDesc"></p>
+        <button type="button" class="secondary" id="starterPreviewBtn">Preview this pack</button>
+      </div>
+
       <div class="card" id="bankCard">
         <h2>Question bank</h2>
         <p class="hint" style="margin-top:0;">The site&rsquo;s shared question bank is kept on <a href="030-review-game-board.html">Quiz / Review Game Board</a>. A question is a card: the question on the front, its answer on the back. Nothing is added to this list or to the bank until you press a button. A question&rsquo;s picture stays in the bank: a card has its words only.</p>
@@ -774,7 +785,7 @@
    'bankCard','bankSource','bankSourceNote','bankUnit','bankList','bankRefused','bankAllBtn','bankAddBtn','bankStatus',
    'bankSendBtn','bankReview','bankReviewText','bankReviewList','bankConfirmBtn','bankCancelBtn','bankSendStatus',
    'hubList','hubPaste','hubPasteName','hubReadBtn','hubFileBtn','hubFile','hubReview','hubReviewText','hubReviewList',
-   'hubConfirmBtn','hubCancelBtn','hubStatus','hubJsonBtn','hubCsvBtn','hubTemplateBtn',
+   'hubConfirmBtn','hubCancelBtn','starterPack','starterDesc','starterPreviewBtn','hubStatus','hubJsonBtn','hubCsvBtn','hubTemplateBtn',
    'picCard','picList','picFile','picStatus','picClearBtn'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
@@ -2829,6 +2840,33 @@
   els.hubCancelBtn.addEventListener('click', function () {
     hubPending = null; els.hubReview.hidden = true; hubSay('Nothing was stored.');
   });
+  /* ---------- starter word lists (E03) ---------- */
+  // A pack goes through the same review as a file or a paste: hubShowPlan() says what Add would do, and
+  // only the Add button stores. A pack already added shows as "joins the list you have; 0 new".
+  if (window.VfgStarters) {
+    VfgStarters.packs.forEach(function (p) {
+      var o = document.createElement('option');
+      o.value = p.id;
+      o.textContent = p.name + ' (' + p.words.length + ' words)';
+      els.starterPack.appendChild(o);
+    });
+    var showStarterDesc = function () {
+      var p = VfgStarters.get(els.starterPack.value);
+      els.starterDesc.textContent = p ? 'Grades ' + p.grade + '. ' + p.description : '';
+    };
+    els.starterPack.addEventListener('change', showStarterDesc);
+    showStarterDesc();
+    els.starterPreviewBtn.addEventListener('click', function () {
+      var p = VfgStarters.get(els.starterPack.value);
+      if (!p) return;
+      hubShowPlan([VfgStarters.asList(p.id)], p.note ? [p.note] : []);
+      els.hubReview.scrollIntoView({ block: 'nearest' });
+      els.hubConfirmBtn.focus({ preventScroll: true });
+    });
+  } else {
+    els.starterCard = document.getElementById('starterCard');
+    if (els.starterCard) els.starterCard.hidden = true;
+  }
   els.hubJsonBtn.addEventListener('click', function () {
     if (state) { readFormIntoState(); save(); }
     var lists = WordList.load().lists;
