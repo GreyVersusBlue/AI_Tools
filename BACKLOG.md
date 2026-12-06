@@ -14782,16 +14782,12 @@ list G28, v673): see HISTORY.*
 
 ### 119 — Lesson Plan Week Grid
 
-*`Tools/119-lesson-plan-week-grid.html`, support in `Tools/lesson-plan-week-grid/`. Session 1 of improvement list G30
-shipped 2026-12-05 (AI-188, v717): see HISTORY.*
+*`Tools/119-lesson-plan-week-grid.html`, support in `Tools/lesson-plan-week-grid/`. Both sessions of improvement list G30
+shipped 2026-12-05 (session 1, AI-188, v717; session 2, the readers in 107, 090 and 044 and the one-page print fix,
+AI-193, v721): see HISTORY.*
 
-- **G30 session 2 — the two readers (spec steps 4 and 5).** 107 Daily Agenda's "Pull from the week plan" (fills Do Now,
-  objective, homework, and agenda items from `activities` split by line; 107's registry row gains
-  `reads: ['lesson-week-grid']`), and a `week-plan` Packet Builder provider (`storageKeys: ['lesson-week-grid']`, its
-  `load(ctx)` returns `LessonWeek.dayCells(doc, iso)`; 090's registry `reads` gains the key) with 044's "Pull the lesson
-  from my week plan" beside the do-now pull, and cases in `providers.test.mjs`. The key is **`lesson-week-grid`**
-  through Store's envelope, not the spec's `lpw_v1` (store.js rule 5); readers call `LessonWeek.dayCells()` in
-  `lpw-core.js` and never write the key. A row maps to a class by name; which row 107 and 044 pull is session 2's call.
+- **Not built — standards alignment, a share link or file for a week, a second row of weeks (a month view).** Nothing
+  asks for them; the spec's "Do not" list rules the first out.
 
 ### 120 — Graphic Organizer Maker
 

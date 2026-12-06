@@ -39,6 +39,7 @@
 <script src="../_shared/school-day.js"></script>
 <script src="../_shared/seating-read.js"></script>
 <script src="../_shared/print-kit.js"></script>
+<script src="lesson-plan-week-grid/lpw-core.js"></script>
 <script src="packet-builder/sections.js"></script>
 <script src="packet-builder/providers.js"></script>
 <script src="../_shared/binder-stale.js"></script>
@@ -180,7 +181,7 @@
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   }
   function context() {
-    return { read: readKey, todayISO: localISO(new Date()), SchoolDay: window.SchoolDay || null, SeatingRead: window.SeatingRead || null };
+    return { read: readKey, todayISO: localISO(new Date()), SchoolDay: window.SchoolDay || null, SeatingRead: window.SeatingRead || null, LessonWeek: window.LessonWeek || null };
   }
 
   /* Two presets ship, built in and read-only; ids no section answers to are left out. */

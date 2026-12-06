@@ -43,8 +43,14 @@
      Print goes through the kit into #printArea (a direct child of <body>,
      print-area.css alone on paper, `pk-paper` for a white sheet in either
      theme): the week on one landscape Letter page, its type stepped down by
-     fitSheet() (10pt to 6pt) until it fits, built by the Print and Preview buttons and on
-     beforeprint, so Ctrl+P prints it too. -->
+     fitSheet() until it fits: every field from 10pt to 7pt, then without the materials
+     and standard lines (a note under the table says so; they stay on the grid and in the
+     CSV) from 10pt to 6.5pt, then that and set closer, the activities on one line between
+     dots, from 7pt to 6pt. Only a week too full for that runs to a second page, with
+     every field at 6pt; the day names are the first row of the table body, not a <thead>, so
+     they print once, at the top (the kit's preview repeats a <thead> by hand, and left a stray copy at
+     the foot of page 1). Built by the Print and
+     Preview buttons and on beforeprint, so Ctrl+P prints it too. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/store.js"></script>
@@ -126,15 +132,22 @@
   .lw-sheet h1 { font-size: 1.6em; margin: 0 0 .4em; line-height: 1.15; }
   .lw-sheet table { border-collapse: collapse; width: 100%; table-layout: fixed; }
   .lw-sheet th, .lw-sheet td { border: 1px solid #555; vertical-align: top; padding: .3em .4em; text-align: left; word-break: break-word; }
-  .lw-sheet thead th { background: #e8e8e8; font-size: 1.05em; }
-  .lw-sheet thead th .lw-note { display: block; font-weight: 400; font-style: italic; }
+  .lw-sheet .lw-head th { background: #e8e8e8; font-size: 1.05em; }   /* a body row, not a <thead>: see the header comment */
+  .lw-sheet .lw-head th .lw-note { display: block; font-weight: 400; font-style: italic; }
   .lw-sheet tbody th { font-size: 1.05em; background: #f3f3f3; }
-  .lw-sheet thead th.lw-corner { width: 0.95in; }
+  .lw-sheet .lw-head th.lw-corner { width: 0.95in; }
   .lw-sheet tr { break-inside: avoid; }
   .lw-sheet .lw-topic { font-weight: 700; margin: 0 0 .2em; }
   .lw-sheet .lw-f { margin: 0 0 .2em; white-space: pre-line; }
   .lw-sheet .lw-f b { font-weight: 700; }
   .lw-sheet .lw-topic, .lw-sheet .lw-f { break-inside: avoid; }   /* a row taller than a page may split; a field never does */
+  .lw-sheet.lw-lean .lw-extra, .lw-sheet .lw-lean-note { display: none; }
+  .lw-sheet.lw-lean .lw-lean-note { display: block; margin: .4em 0 0; font-style: italic; }
+  .lw-sheet .lw-act + .lw-act::before { content: "\A"; white-space: pre; }   /* one activity a line */
+  .lw-sheet.lw-tight { line-height: 1.1; }
+  .lw-sheet.lw-tight th, .lw-sheet.lw-tight td { padding: .2em .3em; }
+  .lw-sheet.lw-tight .lw-topic, .lw-sheet.lw-tight .lw-f { margin: 0 0 .1em; }
+  .lw-sheet.lw-tight .lw-act + .lw-act::before { content: " \00b7  "; white-space: normal; }
   .lw-fit { position: absolute; left: -10000px; top: 0; visibility: hidden; }
 </style>
 </head>
@@ -533,11 +546,22 @@
   /* ---------- print: one landscape page, through the kit ---------- */
   PrintKit.setPage({ paper: 'letter', orientation: 'landscape', margin: '0.4in' });
   var PAGE_W = '10.2in', PAGE_H_PX = 7.7 * 96 - 8;   // Letter on its side less the two margins, and a little room
-  /* The largest size (10pt down to 6pt, by quarter points) at which the sheet is no taller than the
-     page, measured on an off-screen copy at the page's width. The smallest is used even if the
-     week is still too tall: then the kit lets it run to a second page, and nothing is clipped. */
-  var SIZES = [];
-  for (var z = 40; z >= 24; z--) SIZES.push(z / 4);
+  /* The first way, in this order, at which the sheet is no taller than the page, measured on an
+     off-screen copy at the page's width: every field at 10pt down to 7pt by quarter points, then
+     without the materials and standard lines (`lw-lean`) at 10pt down to 6.5pt, then that set closer
+     with the activities on one line (`lw-tight`) at 7pt down to 6pt. A realistic five-class week (an
+     80-character objective, a 90-character Do Now, four activities, homework, materials and a standard
+     in every cell) needs the third (AI-193). When none fits, every field is printed at 6pt and the kit
+     lets the week run to a second page; nothing is clipped. Returns { pt, lean, tight }. */
+  function sizes(from, to) { var out = []; for (var z = from * 4; z >= to * 4; z--) out.push(z / 4); return out; }
+  var TRIES = sizes(10, 7).map(function (pt) { return { pt: pt, lean: false, tight: false }; })
+    .concat(sizes(10, 6.5).map(function (pt) { return { pt: pt, lean: true, tight: false }; }))
+    .concat(sizes(7, 6).map(function (pt) { return { pt: pt, lean: true, tight: true }; }));
+  function fitAs(el, t) {
+    el.style.fontSize = t.pt + 'pt';
+    el.classList.toggle('lw-lean', t.lean);
+    el.classList.toggle('lw-tight', t.tight);
+  }
   function fitSheet(sheet) {
     var probe = node('div', 'lw-fit');
     probe.style.width = PAGE_W;
@@ -545,16 +569,17 @@
     var copy = sheet.cloneNode(true);
     copy.classList.remove('pk-page');
     probe.appendChild(copy);
-    var pick = SIZES[SIZES.length - 1];
-    for (var i = 0; i < SIZES.length; i++) {
-      copy.style.fontSize = SIZES[i] + 'pt';
-      if (copy.getBoundingClientRect().height <= PAGE_H_PX) { pick = SIZES[i]; break; }
+    var pick = { pt: 6, lean: false, tight: false };
+    for (var i = 0; i < TRIES.length; i++) {
+      fitAs(copy, TRIES[i]);
+      if (copy.getBoundingClientRect().height <= PAGE_H_PX) { pick = TRIES[i]; break; }
     }
     document.body.removeChild(probe);
-    sheet.style.fontSize = pick + 'pt';
+    fitAs(sheet, pick);
     return pick;
   }
   var PRINT_FIELDS = ['objective', 'doNow', 'activities', 'homework', 'materials', 'standard'];
+  var EXTRA_FIELDS = { materials: true, standard: true };   /* left off a week too full for one page */
   function buildSheet() {
     var c = cal();
     var dates = L.weekDates(monday);
@@ -564,6 +589,7 @@
     sheet.appendChild(node('h1', '', 'Lesson plans: ' + weekOf(monday)));
     var t = document.createElement('table');
     var hr = document.createElement('tr');
+    hr.className = 'lw-head';
     hr.appendChild(node('th', 'lw-corner', 'Class'));
     L.DAYS.forEach(function (d) {
       var th = node('th', '', L.DAY_NAMES[d] + ' ' + shortDate(dates[d - 1]));
@@ -571,10 +597,8 @@
       if (note) th.appendChild(node('span', 'lw-note', note));
       hr.appendChild(th);
     });
-    var thead = document.createElement('thead');
-    thead.appendChild(hr);
-    t.appendChild(thead);
     var tb = document.createElement('tbody');
+    tb.appendChild(hr);
     doc.rows.forEach(function (r, i) {
       var tr = document.createElement('tr');
       tr.appendChild(node('th', '', rowName(r, i)));
@@ -584,9 +608,10 @@
         if (cell.topic) td.appendChild(node('p', 'lw-topic', cell.topic));
         PRINT_FIELDS.forEach(function (f) {
           if (!cell[f]) return;
-          var p = node('p', 'lw-f');
+          var p = node('p', 'lw-f' + (EXTRA_FIELDS[f] ? ' lw-extra' : ''));
           p.appendChild(node('b', '', L.LABELS[f] + ': '));
-          p.appendChild(document.createTextNode(cell[f]));
+          if (f === 'activities') cell[f].split('\n').filter(function (a) { return a.trim(); }).forEach(function (a) { p.appendChild(node('span', 'lw-act', a.trim())); });
+          else p.appendChild(document.createTextNode(cell[f]));
           td.appendChild(p);
         });
         tr.appendChild(td);
@@ -595,6 +620,7 @@
     });
     t.appendChild(tb);
     sheet.appendChild(t);
+    sheet.appendChild(node('p', 'lw-lean-note', 'Materials and standards are left off so the week fits on one page. You can find them on the grid and in the file that Download CSV saves.'));
     fitSheet(sheet);
     area.appendChild(sheet);
   }
