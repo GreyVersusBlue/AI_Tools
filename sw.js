@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v741';
+const CACHE_VERSION = 'v749';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -320,6 +320,7 @@ const PRECACHE_URLS = [
   "Tools/classroom-timer/mirror.html",
   "Tools/052-cognates-false-friends-builder.html",
   "Tools/daily-editing-warmup-generator/deg-import.js",
+  "Tools/daily-editing-warmup-generator/deg-rotation.js",
   "Tools/cognates-false-friends-builder/cffb-worksheets.js",
   "Tools/088-braille-reading-trainer.html",
   "Tools/089-progress-report-parser.html",
@@ -339,6 +340,7 @@ const PRECACHE_URLS = [
   "Tools/data-chart-builder/dcb-fit.js",
   "Tools/data-chart-builder/dcb-stats.js",
   "Tools/data-chart-builder/dcb-charts.js",
+  "Tools/data-chart-builder/dcb-lab.js",
   "Tools/056-dbq-source-packet-builder.html",
   "Tools/dbq-source-packet-builder/dbq-image.js",
   "Tools/dbq-source-packet-builder/dbq-psa-pull.js",
@@ -568,6 +570,14 @@ const PRECACHE_URLS = [
   "Tools/text-structure-toolkit/tst-data.js",
   "Tools/131-sentence-combining.html",
   "Tools/sentence-combining/sc-data.js",
+  "Tools/132-mentor-sentence.html",
+  "Tools/mentor-sentence/ms-bank.js",
+  "Tools/mentor-sentence/ms-pick.js",
+  "Tools/133-figurative-language-lab.html",
+  "Tools/figurative-language-lab/fll-bank.js",
+  "Tools/134-economy-classroom-sim.html",
+  "Tools/economy-classroom-sim/ecs-data.js",
+  "Tools/economy-classroom-sim/ecs-engine.js",
   "Tools/115-electoral-college-map.html",
   "Tools/electoral-college-map/ecm-data.js",
   "Tools/electoral-college-map/ecm-logic.js",
@@ -718,8 +728,9 @@ const PRECACHE_URLS = [
 // a page names is in its list, and no precached file is over 300,000 bytes.
 // Measured on 2026-11-21: the line is a tool's own files (page plus its own
 // folder) at 200,000 bytes, and a vendored library file at 300,000. 040 (E04, v683)
-// is in by the page and the four files only it loads (past 200,000 bytes with the
-// two it shares); vfg-layout.js and vfg-printables.js stay precached, as 109 loads them.
+// is in by the page and the files only it loads (past 200,000 bytes with the two it
+// shares; vfg-starters.js, E03 v743, joined them); vfg-layout.js and vfg-printables.js
+// stay precached, as 109 loads them.
 // 025 (E05, v710) crossed the line with its 112 reading and poetry prompts and their tags.
 const OPEN_ONCE = {
   "Tools/001-hall-pass-log.html": [
@@ -844,6 +855,7 @@ const OPEN_ONCE = {
     "Tools/040-vocab-flashcard-generator.html",
     "Tools/vocab-flashcard-generator/vfg-bank.js",
     "Tools/vocab-flashcard-generator/vfg-pictures.js",
+    "Tools/vocab-flashcard-generator/vfg-starters.js",
     "Tools/vocab-flashcard-generator/vfg-store.js",
     "Tools/vocab-flashcard-generator/vfg-study.js"
   ],
@@ -863,6 +875,7 @@ const OPEN_ONCE = {
     "Tools/blank-map-generator/bmg-live.js",
     "Tools/blank-map-generator/bmg-quiz-memory.js",
     "Tools/blank-map-generator/bmg-slices.js",
+    "Tools/blank-map-generator/bmg-starters.js",
     "Tools/blank-map-generator/bmg-legend.js",
     "Tools/blank-map-generator/bmg-lines.js",
     "Tools/blank-map-generator/bmg-locator.js",

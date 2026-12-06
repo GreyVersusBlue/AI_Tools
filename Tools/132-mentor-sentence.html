@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Mentor Sentence of the Day</title>
+<meta name="description" content="One craft sentence a day on the projector in three steps: notice what the writer did, label the parts in words, then imitate the structure with a frame. 80 original sentences across ten craft moves for grades 6 to 8, with no repeats until the whole filtered set has been used.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/132-mentor-sentence.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/132-mentor-sentence.html">
+<meta property="og:title" content="Mentor Sentence of the Day — AsPerMyLessonPlan.com">
+<meta property="og:description" content="One craft sentence a day on the projector in three steps: notice what the writer did, label the parts in words, then imitate the structure with a frame. 80 original sentences across ten craft moves for grades 6 to 8, with no repeats until the whole filtered set has been used.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Mentor Sentence of the Day — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="One craft sentence a day on the projector in three steps: notice what the writer did, label the parts in words, then imitate the structure with a frame. 80 original sentences across ten craft moves for grades 6 to 8, with no repeats until the whole filtered set has been used.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M6 12h20M6 18h14' fill='none' stroke='%231f3a5f' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M6 24h8' fill='none' stroke='%23c0392b' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- 132 Mentor Sentence of the Day (improvement list E22, session 1: AI-205, 2026-12-06).
+
+     The words are Tools/mentor-sentence/ms-bank.js (MsBank: CRAFTS, ROWS, pieces(), the one reader
+     of a row's labels). The rule for "Use today's sentence" is Tools/mentor-sentence/ms-pick.js
+     (MsPick.forDate, pure). The page adds no sentence of its own.
+
+     THREE TABS:
+       - "Today's sentence": nothing is chosen until the teacher presses "Use today's sentence";
+         then ms_state_v1 = { date, id } brings the same sentence back all day, and the next
+         school day draws the next unused one. ms_seen_v1 = { ids, cycles } holds what this cycle
+         has used; "Start the cycle over" empties it.
+       - "Browse": every sentence in the filters, Previous and Next.
+       - "Bank": every built-in row with Hide, and the teacher's own rows (add and delete).
+     One stage (#stage, fullscreen through Stage.mount) shows a sentence in three steps: Notice
+     (the sentence and the questions), Label (each labelled piece in brackets with its grammar
+     term written under it, never colour alone), Imitate (the frame). Space or → moves on a step,
+     ← back, 1 2 3 jump; on Browse, N and P change sentence. The `why` is under the stage, for the
+     teacher, and not on the projector. Every sentence, label and frame is 24px or more at
+     1280x720 (smoke-mentor.mjs measures them).
+
+     STORAGE: ms_state_v1, ms_seen_v1 (only when "Use today's sentence" is pressed),
+     ms_custom_v1 (the teacher's own rows), ms_hidden_v1 (built-in ids), ms_settings_v1 (tab,
+     craft, grade; written only when the teacher changes one). The share link (?mentor=) carries
+     the teacher's own rows only, as 055's does, and an arrival only adds.
+     Session 2 (the worksheet with its key, and a month calendar of the next unused sentences)
+     is not built: BACKLOG.md under 132. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="mentor-sentence/ms-bank.js"></script>
+<script src="mentor-sentence/ms-pick.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 16px 20px 80px; line-height: 1.45;
+  }
+  .wrap { max-width: 1500px; margin: 0 auto; }
+  .app-header { margin-bottom: .6rem; display: flex; flex-wrap: wrap; gap: .6rem 1rem; justify-content: space-between; align-items: flex-start; }
+
+  label { font-weight: 600; font-size: .9rem; }
+  select, input[type="text"], textarea {
+    font-family: inherit; font-size: .95rem; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line-strong); border-radius: 6px; padding: .4rem .5rem;
+  }
+  textarea { width: 100%; min-height: 4.2em; resize: vertical; }
+  input[type="text"] { width: 100%; }
+  button {
+    font-family: inherit; font-size: .95rem; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+    border-radius: 7px; padding: .5rem .95rem;
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  button[aria-pressed="true"].secondary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button.small { padding: .25rem .6rem; font-size: .85rem; }
+  .bar { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; margin: 0 0 .7rem; }
+  .bar .field { display: flex; gap: .4rem; align-items: center; }
+  .tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin: 0 0 .7rem; }
+  .status { font-size: .88rem; color: var(--muted); margin: 0; min-height: 1.2em; }
+
+  /* ---- the stage ---- */
+  .ms-stage { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.4rem; }
+  .stage-bar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .9rem; }
+  .stage-bar .steps { display: flex; gap: .4rem; flex-wrap: wrap; }
+  .stage-bar .keys { color: var(--muted); font-size: .85rem; margin-left: auto; }
+  #stage.is-fullscreen { min-height: 100vh; border-radius: 0; border: 0; padding: 2.5vh 3.5vw; overflow: auto;
+    display: flex; flex-flow: row wrap; align-content: space-between; gap: .6rem 1.2rem; }
+  #stage.is-fullscreen #view { flex: 1 1 100%; }
+  #stage.is-fullscreen .stage-bar { margin-top: 0; flex: 1 1 auto; }
+  #stage.is-fullscreen .ms-big { font-size: clamp(26px, 2.1vw, 48px); line-height: 1.35; }
+
+  /* every sentence, label and frame is 24px or more on a 1280 by 720 screen */
+  .ms-big { font-size: clamp(24px, 1.2vw + 10px, 40px); line-height: 1.4; }
+  .ms-count, .ms-step { font-size: 24px; color: var(--muted); margin: 0 0 .2em; }
+  #stage.is-fullscreen .ms-count, #stage.is-fullscreen .ms-step { font-size: max(24px, .6em); }
+  .ms-step b { color: var(--ink); }
+  .ms-sentence { margin: 0 0 .45em; max-width: 52em; font-weight: 600; }
+  .ms-notice { margin: .1em 0 0; padding-left: 1.4em; }
+  .ms-notice li { margin: 0 0 .15em; }
+  /* Label: each piece is the words in brackets with its grammar term written under them. */
+  .ms-labelled { margin: 0 0 .3em; max-width: 52em; line-height: 1.3; }
+  .ms-piece { display: inline-flex; flex-direction: column; vertical-align: top; max-width: 100%; margin: 0 0 .45em; }
+  .ms-part { font-weight: 600; }
+  .ms-as { font-size: max(24px, .72em); font-style: italic; border-top: 2px solid var(--line-strong); padding-top: .05em; margin-top: .05em; color: var(--ink); }
+  .ms-frame { margin: .4em 0 0; padding: .45em .7em; border-left: 6px solid var(--accent); background: var(--card-2); max-width: 52em; }
+  .ms-frame > strong { display: block; }
+  .ms-frame p { margin: .1em 0 0; }
+  .ms-empty { font-size: 24px; color: var(--muted); margin: 0 0 .3em; }
+  .teacher { margin-top: .8rem; }
+  .teacher p { margin: 0 0 .4rem; }
+  .teacher .why b { margin-right: .3rem; }
+
+  /* ---- bank ---- */
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1rem; }
+  .bank-row { display: flex; gap: .6rem; align-items: flex-start; justify-content: space-between; padding: .4rem 0; border-bottom: 1px solid var(--line); }
+  .bank-row.is-hidden .btext { opacity: .6; }
+  .bank-row .btext { flex: 1; min-width: 0; }
+  .bank-row .tag { font-weight: 700; margin-right: .3rem; }
+  .bank-list { max-height: 32rem; overflow: auto; }
+  .form-row { margin: 0 0 .5rem; }
+  .form-row label { display: block; margin-bottom: .15rem; }
+  .form-row .hint { font-size: .85rem; color: var(--muted); margin: .1rem 0 0; }
+  .err { color: var(--err); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Mentor Sentence of the Day</h1>
+      <p class="sub">One craft sentence a day on the projector: notice what the writer did, label the parts, then imitate the structure. 80 original sentences across ten craft moves, and none comes back until every sentence in your filters has been used.</p>
+    </div>
+    <button type="button" class="secondary" id="shareBtn">Share your sentences…</button>
+  </div>
+  <p id="shareNote" class="share-note" hidden aria-live="polite"></p>
+
+  <div class="tabs" role="group" aria-label="Tabs">
+    <button type="button" class="secondary" id="tab-today" data-tab="today" aria-pressed="true">Today’s sentence</button>
+    <button type="button" class="secondary" id="tab-browse" data-tab="browse" aria-pressed="false">Browse</button>
+    <button type="button" class="secondary" id="tab-bank" data-tab="bank" aria-pressed="false">Bank</button>
+  </div>
+
+  <div class="bar" id="filterBar">
+    <div class="field">
+      <label for="craftSelect">Craft</label>
+      <select id="craftSelect"></select>
+    </div>
+    <div class="field">
+      <label for="gradeSelect">Grade</label>
+      <select id="gradeSelect">
+        <option value="">All grades</option>
+        <option value="6">Grade 6</option>
+        <option value="7">Grade 7</option>
+        <option value="8">Grade 8</option>
+      </select>
+    </div>
+  </div>
+
+  <section id="panel-stage">
+    <div id="stage" class="ms-stage" aria-label="The projector view">
+      <div id="view" aria-live="polite"></div>
+      <div class="stage-bar">
+        <div class="steps" role="group" aria-label="Steps">
+          <button type="button" class="secondary" id="step-notice" data-step="0" aria-pressed="true">1 Notice</button>
+          <button type="button" class="secondary" id="step-label" data-step="1" aria-pressed="false">2 Label</button>
+          <button type="button" class="secondary" id="step-imitate" data-step="2" aria-pressed="false">3 Imitate</button>
+        </div>
+        <button type="button" class="secondary" id="prevBtn">&larr; Previous</button>
+        <button type="button" class="secondary" id="nextBtn">Next &rarr;</button>
+        <button type="button" id="useBtn">Use today’s sentence</button>
+        <button type="button" class="secondary" id="stageBtn">Present fullscreen</button>
+        <span class="keys" id="keysHint">Keys: Space → ← 1 2 3 F</span>
+      </div>
+    </div>
+    <div class="card teacher">
+      <p class="why" id="whyNote"></p>
+      <p class="status" id="cycleNote"></p>
+      <button type="button" class="secondary small" id="restartBtn">Start the cycle over</button>
+    </div>
+  </section>
+
+  <section id="panel-bank" hidden>
+    <div class="grid2">
+      <div class="card">
+        <h2>Add a sentence of your own</h2>
+        <div class="form-row"><label for="newCraft">Craft</label><select id="newCraft"></select></div>
+        <div class="form-row"><label for="newSentence">Sentence</label><input type="text" id="newSentence"></div>
+        <div class="form-row"><label for="newNotice">Notice questions, one per line (1 to 3)</label><textarea id="newNotice"></textarea></div>
+        <div class="form-row">
+          <label for="newLabels">Labels, one per line: words from the sentence = what they are</label>
+          <textarea id="newLabels"></textarea>
+          <p class="hint">For example: a retired bus driver = appositive. Copy the words exactly, in the order they come.</p>
+        </div>
+        <div class="form-row"><label for="newImitate">Imitate frame</label><input type="text" id="newImitate"></div>
+        <div class="form-row"><label for="newWhy">Why (a note for you, not shown on the projector)</label><input type="text" id="newWhy"></div>
+        <button type="button" id="addBtn">Add sentence</button>
+        <p class="status" id="addMsg" aria-live="polite"></p>
+      </div>
+      <div class="card">
+        <h2>Sentences (<span id="bankCount">0</span> in use)</h2>
+        <div class="bank-list" id="bankList"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var B = MsBank, P = MsPick;
+  var STATE_KEY = 'ms_state_v1';
+  var SEEN_KEY = 'ms_seen_v1';
+  var CUSTOM_KEY = 'ms_custom_v1';
+  var HIDDEN_KEY = 'ms_hidden_v1';
+  var SETTINGS_KEY = 'ms_settings_v1';
+  var SHARE_PARAM = 'mentor';
+  var STEPS = ['Notice', 'Label', 'Imitate'];
+  var els = {};
+  ['shareBtn', 'shareNote', 'filterBar', 'craftSelect', 'gradeSelect', 'panel-stage', 'panel-bank', 'stage', 'view',
+   'prevBtn', 'nextBtn', 'useBtn', 'stageBtn', 'keysHint', 'whyNote', 'cycleNote', 'restartBtn', 'newCraft',
+   'newSentence', 'newNotice', 'newLabels', 'newImitate', 'newWhy', 'addBtn', 'addMsg', 'bankCount', 'bankList'
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
+  var tabBtns = Array.prototype.slice.call(document.querySelectorAll('[data-tab]'));
+  var stepBtns = Array.prototype.slice.call(document.querySelectorAll('[data-step]'));
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+  function uid() { return 'mm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function lines(text) { return String(text || '').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean); }
+  function str(v) { return String(v == null ? '' : v).trim(); }
+
+  /* ---------- storage ---------- */
+  function read(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; }
+  }
+  function write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage full or blocked */ } }
+
+  /* A teacher's row: the bank's shape without a grade. Labels must be found in the sentence. */
+  function cleanRow(r) {
+    if (!r || typeof r !== 'object' || !B.craft(r.craft)) return null;
+    var s = str(r.sentence);
+    if (!s) return null;
+    var notice = (Array.isArray(r.notice) ? r.notice : []).map(str).filter(Boolean).slice(0, 3);
+    var label = (Array.isArray(r.label) ? r.label : []).map(function (l) {
+      return l && typeof l === 'object' ? { part: str(l.part), as: str(l.as) } : null;
+    }).filter(function (l) { return l && l.part && l.as; }).slice(0, 8);
+    if (!notice.length || !label.length || !B.pieces(s, label)) return null;
+    var imitate = str(r.imitate);
+    if (!imitate) return null;
+    return { id: typeof r.id === 'string' ? r.id : uid(), craft: r.craft, sentence: s, notice: notice, label: label,
+      imitate: imitate, why: str(r.why) };
+  }
+  var custom = [], hidden = [];
+  function loadCustom() {
+    var c = read(CUSTOM_KEY, []);
+    custom = (Array.isArray(c) ? c : []).map(cleanRow).filter(Boolean);
+  }
+  function saveCustom() { write(CUSTOM_KEY, custom); }
+  function loadHidden() { var h = read(HIDDEN_KEY, []); hidden = Array.isArray(h) ? h.filter(function (x) { return typeof x === 'string'; }) : []; }
+  function saveHidden() { write(HIDDEN_KEY, hidden); }
+
+  /* ---------- state ---------- */
+  var tab = 'today', craft = '', grade = '';
+  var bIdx = 0, step = 0;
+
+  function loadSettings() {
+    var s = read(SETTINGS_KEY, {});
+    if (!s || typeof s !== 'object') return;
+    if (['today', 'browse', 'bank'].indexOf(s.tab) !== -1) tab = s.tab;
+    if (s.craft === '' || B.craft(s.craft)) craft = s.craft;
+    if (['', '6', '7', '8'].indexOf(s.grade) !== -1) grade = s.grade;
+  }
+  function saveSettings() { write(SETTINGS_KEY, { tab: tab, craft: craft, grade: grade }); }
+
+  /* Built-in rows the teacher has not hidden, then the teacher's own. A teacher's row has no
+     grade, so it is in every grade's list. */
+  function rows() {
+    return B.ROWS.filter(function (r) { return hidden.indexOf(r.id) === -1; })
+      .concat(custom.map(function (r) { return Object.assign({ mine: true }, r); }));
+  }
+  function filtered() {
+    return rows().filter(function (r) {
+      return (!craft || r.craft === craft) && (!grade || r.mine || String(r.grade) === grade);
+    });
+  }
+  function byId(id) {
+    var all = B.ROWS.concat(custom.map(function (r) { return Object.assign({ mine: true }, r); }));
+    for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+    return null;
+  }
+
+  /* Today's sentence: the stored choice, if it is today's and still in the filters. */
+  function todayRow() {
+    var st = P.cleanState(read(STATE_KEY, null));
+    if (!st || st.date !== P.today()) return null;
+    var list = filtered();
+    for (var i = 0; i < list.length; i++) if (list[i].id === st.id) return list[i];
+    return null;
+  }
+  function useToday() {
+    var list = filtered();
+    var res = P.forDate(list.map(function (r) { return r.id; }), read(SEEN_KEY, null), P.today(), Math.random, read(STATE_KEY, null));
+    if (!res) return;
+    if (res.picked) { write(SEEN_KEY, res.seen); write(STATE_KEY, res.state); }
+    step = 0; draw();
+  }
+
+  /* ---------- the stage ---------- */
+  function dayLabel() {
+    var d = new Date();
+    return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  }
+  function labelledNode(r) {
+    var p = el('p', 'ms-labelled');
+    (B.pieces(r.sentence, r.label) || [{ text: r.sentence, as: '' }]).forEach(function (x) {
+      if (!x.as) { p.appendChild(document.createTextNode(x.text)); return; }
+      var piece = el('span', 'ms-piece');
+      piece.appendChild(el('span', 'ms-part', '[' + x.text + ']'));
+      piece.appendChild(el('span', 'ms-as', x.as));
+      p.appendChild(piece);
+    });
+    return p;
+  }
+  function drawRow(r, countText) {
+    var box = el('div', 'ms-big'); box.dataset.id = r.id; box.dataset.step = String(step);
+    var c = B.craft(r.craft);
+    box.appendChild(el('p', 'ms-count', countText + ' · ' + (c ? c.name : r.craft) + (r.mine ? ' · Your own' : ' · Grade ' + r.grade)));
+    var h = el('p', 'ms-step'); h.appendChild(document.createTextNode('Step ' + (step + 1) + ' of 3: '));
+    h.appendChild(el('b', '', STEPS[step])); box.appendChild(h);
+    if (step === 1) {
+      box.appendChild(labelledNode(r));
+    } else {
+      box.appendChild(el('p', 'ms-sentence', r.sentence));
+      if (step === 0) {
+        var ol = el('ol', 'ms-notice'); r.notice.forEach(function (q) { ol.appendChild(el('li', '', q)); }); box.appendChild(ol);
+      } else {
+        var f = el('div', 'ms-frame'); f.appendChild(el('strong', '', 'Your turn: write a sentence of your own'));
+        f.appendChild(el('p', 'ms-imitate', r.imitate)); box.appendChild(f);
+      }
+    }
+    return box;
+  }
+  function emptyBox(text, more) {
+    var e = el('div', 'ms-big'); e.appendChild(el('p', 'ms-empty', text));
+    if (more) e.appendChild(el('p', 'ms-empty', more));
+    return e;
+  }
+
+  var shown = null;   // the row on the stage, or null
+  function drawStage() {
+    clear(els.view);
+    var list = filtered();
+    var isT = tab === 'today';
+    shown = null;
+    if (isT) {
+      shown = todayRow();
+      if (shown) els.view.appendChild(drawRow(shown, 'Today, ' + dayLabel()));
+      else if (!list.length) els.view.appendChild(emptyBox('Nothing matches this craft and grade, or every match is hidden.'));
+      else {
+        var st = P.cleanState(read(STATE_KEY, null));
+        var other = st && st.date === P.today() ? byId(st.id) : null;
+        els.view.appendChild(emptyBox('Today’s sentence has not been chosen yet.',
+          (other ? 'The one chosen earlier today is outside these filters. ' : '') +
+          'Press “Use today’s sentence” to take the next unused one of the ' + list.length + ' in these filters.'));
+      }
+    } else if (list.length) {
+      if (bIdx >= list.length) bIdx = 0;
+      shown = list[bIdx];
+      els.view.appendChild(drawRow(shown, 'Sentence ' + (bIdx + 1) + ' of ' + list.length));
+    } else {
+      els.view.appendChild(emptyBox('Nothing matches this craft and grade, or every match is hidden.'));
+    }
+    stepBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.dataset.step) === step)); b.disabled = !shown; });
+    els.prevBtn.hidden = els.nextBtn.hidden = isT;
+    els.prevBtn.disabled = els.nextBtn.disabled = list.length < 2;
+    els.useBtn.hidden = !isT || !!shown;
+    els.useBtn.disabled = !list.length;
+    els.keysHint.textContent = isT ? 'Keys: Space → ← 1 2 3 F' : 'Keys: Space → ← 1 2 3 N P F';
+    els.whyNote.textContent = '';
+    if (shown) {
+      els.whyNote.appendChild(el('b', '', 'For you, not on the projector:'));
+      els.whyNote.appendChild(document.createTextNode(shown.why || 'No note.'));
+    }
+    var seen = P.cleanSeen(read(SEEN_KEY, null));
+    var ids = list.map(function (r) { return r.id; });
+    els.cycleNote.textContent = list.length
+      ? P.usedIn(ids, seen) + ' of the ' + list.length + ' sentences in these filters used in this cycle. Today’s sentence never repeats one until all ' + list.length + ' have been used.'
+      : '';
+    els.cycleNote.hidden = els.restartBtn.hidden = !isT;
+    els.restartBtn.disabled = !seen.ids.length;
+  }
+
+  function draw() {
+    tabBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.tab === tab)); });
+    var onStage = tab !== 'bank';
+    els['panel-stage'].hidden = !onStage;
+    els['panel-bank'].hidden = onStage;
+    els.filterBar.hidden = !onStage;
+    els.craftSelect.value = craft;
+    els.gradeSelect.value = grade;
+    if (onStage) drawStage(); else drawBank();
+  }
+
+  function goStep(n) { if (!shown) return; step = Math.max(0, Math.min(2, n)); drawStage(); }
+  function sentence(d) {
+    if (tab !== 'browse') return;
+    var n = filtered().length; if (n < 2) return;
+    bIdx = (bIdx + d + n) % n; step = d > 0 ? 0 : 2; drawStage();
+  }
+  function forward() {
+    if (!shown) return;
+    if (step < 2) goStep(step + 1); else if (tab === 'browse') sentence(1);
+  }
+  function back() {
+    if (!shown) return;
+    if (step > 0) goStep(step - 1); else if (tab === 'browse') sentence(-1);
+  }
+
+  stepBtns.forEach(function (b) { b.addEventListener('click', function () { goStep(Number(b.dataset.step)); }); });
+  els.prevBtn.addEventListener('click', function () { sentence(-1); if (tab === 'browse') { step = 0; drawStage(); } });
+  els.nextBtn.addEventListener('click', function () { sentence(1); });
+  els.useBtn.addEventListener('click', useToday);
+  els.restartBtn.addEventListener('click', function () {
+    if (!window.confirm('Start the cycle over? Every sentence becomes unused again. Today’s sentence stays.')) return;
+    write(SEEN_KEY, P.restart(read(SEEN_KEY, null))); drawStage();
+  });
+  els.craftSelect.addEventListener('change', function () { craft = els.craftSelect.value; bIdx = 0; step = 0; saveSettings(); draw(); });
+  els.gradeSelect.addEventListener('change', function () { grade = els.gradeSelect.value; bIdx = 0; step = 0; saveSettings(); draw(); });
+  tabBtns.forEach(function (b) {
+    b.addEventListener('click', function () { tab = b.dataset.tab; step = 0; saveSettings(); draw(); });
+  });
+
+  Stage.mount(els.stage, {
+    button: els.stageBtn,
+    labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' },
+    enabled: function () { return tab !== 'bank'; },
+    hotkeys: { ' ': forward, ArrowRight: forward, ArrowLeft: back,
+      1: function () { goStep(0); }, 2: function () { goStep(1); }, 3: function () { goStep(2); },
+      n: function () { sentence(1); }, p: function () { if (tab === 'browse') { sentence(-1); step = 0; drawStage(); } } }
+  });
+
+  /* ---------- bank ---------- */
+  function fillCraftSelects() {
+    var a = el('option', '', 'All crafts'); a.value = ''; els.craftSelect.appendChild(a);
+    B.CRAFTS.forEach(function (c) {
+      var o = el('option', '', c.name); o.value = c.key; els.craftSelect.appendChild(o);
+      var o2 = el('option', '', c.name); o2.value = c.key; els.newCraft.appendChild(o2);
+    });
+  }
+  function bankRow(r, isMine) {
+    var row = el('div', 'bank-row'); row.dataset.id = r.id;
+    var isHidden = !isMine && hidden.indexOf(r.id) !== -1;
+    if (isHidden) row.classList.add('is-hidden');
+    var t = el('span', 'btext');
+    t.appendChild(el('span', 'tag', '[' + B.craft(r.craft).name + (isMine ? ', yours' : ', grade ' + r.grade) + ']'));
+    t.appendChild(document.createTextNode(r.sentence));
+    if (isHidden) t.appendChild(document.createTextNode(' (hidden)'));
+    row.appendChild(t);
+    var b = el('button', 'secondary small', isMine ? 'Delete' : (isHidden ? 'Unhide' : 'Hide'));
+    b.type = 'button';
+    b.addEventListener('click', function () {
+      if (isMine) { custom = custom.filter(function (x) { return x.id !== r.id; }); saveCustom(); }
+      else { var i = hidden.indexOf(r.id); if (i === -1) hidden.push(r.id); else hidden.splice(i, 1); saveHidden(); }
+      drawBank();
+    });
+    row.appendChild(b);
+    return row;
+  }
+  function drawBank() {
+    clear(els.bankList);
+    B.CRAFTS.forEach(function (c) {
+      B.ROWS.forEach(function (r) { if (r.craft === c.key) els.bankList.appendChild(bankRow(r, false)); });
+    });
+    custom.forEach(function (r) { els.bankList.appendChild(bankRow(r, true)); });
+    els.bankCount.textContent = String(rows().length);
+  }
+  function say(text, isErr) { els.addMsg.textContent = text; els.addMsg.classList.toggle('err', !!isErr); }
+  els.addBtn.addEventListener('click', function () {
+    var s = els.newSentence.value.trim();
+    if (!s) { say('Write the sentence first.', true); return; }
+    var notice = lines(els.newNotice.value);
+    if (notice.length < 1 || notice.length > 3) { say('Write one to three notice questions, one per line.', true); return; }
+    var labelLines = lines(els.newLabels.value), label = [];
+    if (!labelLines.length) { say('Write at least one label: words from the sentence = what they are.', true); return; }
+    for (var i = 0; i < labelLines.length; i++) {
+      var k = labelLines[i].lastIndexOf('=');
+      var part = k === -1 ? '' : labelLines[i].slice(0, k).trim(), as = k === -1 ? '' : labelLines[i].slice(k + 1).trim();
+      if (!part || !as) { say('Label line ' + (i + 1) + ' needs the words, an equals sign, then what they are.', true); return; }
+      label.push({ part: part, as: as });
+      if (!B.pieces(s, label)) { say('Label line ' + (i + 1) + ': “' + part + '” is not in the sentence after the label before it. Copy the words exactly, in order.', true); return; }
+    }
+    var imitate = els.newImitate.value.trim();
+    if (!imitate) { say('Write the imitate frame.', true); return; }
+    custom.push({ id: uid(), craft: els.newCraft.value, sentence: s, notice: notice, label: label, imitate: imitate, why: els.newWhy.value.trim() });
+    saveCustom();
+    els.newSentence.value = els.newNotice.value = els.newLabels.value = els.newImitate.value = els.newWhy.value = '';
+    say('Added to the bank.', false);
+    drawBank();
+  });
+
+  /* ---------- share the teacher's own rows: _shared/share.js, as 055 ----------
+     Only the rows this teacher wrote travel; the built-in bank is on every copy of the page.
+     The hidden list, today's choice, the cycle and the settings stay here: an arrival only adds,
+     merging on the craft and text and minting local ids. */
+  function setShareNote(text, isError) {
+    els.shareNote.textContent = text || '';
+    els.shareNote.hidden = !text;
+    els.shareNote.classList.toggle('error', !!isError);
+  }
+  Share.mount(els.shareBtn, {
+    getState: function () {
+      if (!custom.length) return null;
+      return { rows: custom.map(function (r) {
+        return { craft: r.craft, sentence: r.sentence, notice: r.notice, label: r.label, imitate: r.imitate, why: r.why };
+      }) };
+    },
+    param: SHARE_PARAM,
+    tool: 'mentor-sentence',
+    title: 'Share your sentences',
+    noun: 'your own sentences',
+    filename: 'mentor sentences',
+    note: 'Only the sentences you added travel. The built-in bank is already on the other device, and which built-ins you have hidden, today’s sentence and your filters stay here.',
+    successMessage: 'Link copied. It carries your own sentences only.',
+    emptyMessage: 'Add a sentence of your own first. The built-in bank is already on every device.',
+    onMessage: function (text, isError) { setShareNote(text, isError); }
+  });
+  function importShared() {
+    return Share.receive({
+      param: SHARE_PARAM,
+      validate: function (o) { return !!o && typeof o === 'object' && Array.isArray(o.rows); },
+      onError: function (m) { setShareNote(m, true); },
+      onState: function (o) {
+        var inR = o.rows.map(function (r) { return cleanRow(Object.assign({}, r, { id: null })); }).filter(Boolean);
+        if (!inR.length) { setShareNote('That link carried no sentences.', true); return false; }
+        var fp = function (r) { return (r.craft + '\u0000' + r.sentence).toLowerCase(); };
+        var have = {}, added = 0, skipped = 0;
+        custom.forEach(function (r) { have[fp(r)] = true; });
+        inR.forEach(function (r) { var f = fp(r); if (have[f]) { skipped++; return; } have[f] = true; r.id = uid(); custom.push(r); added++; });
+        saveCustom();
+        setShareNote('Added ' + added + ' from a shared bank' + (skipped ? ', skipped ' + skipped + ' already listed' : '') +
+          '. Your own rows, your hidden built-ins, today’s sentence and your filters are untouched.');
+        return true;
+      }
+    });
+  }
+
+  loadCustom();
+  loadHidden();
+  loadSettings();
+  fillCraftSelects();
+  importShared();
+  draw();
+  document.body.dataset.ready = 'yes';
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

@@ -992,6 +992,7 @@ import {
 } from './blank-map-generator/bmg-vector.js';
 import { buildRegionIndex, hitTestRegion, compactRings, largestRing } from './blank-map-generator/bmg-hittest.js';
 import { parseBoundaryFile } from './blank-map-generator/bmg-dropped.js';
+import { STARTER_PROJECTS } from './blank-map-generator/bmg-starters.js';
 import * as CoordSheet from './blank-map-generator/bmg-coordsheet.js';
 import { saveDropped, restoreDropped, listDropped } from './blank-map-generator/bmg-geo-store.js';
 
@@ -2384,20 +2385,25 @@ function shadeAtPoint(stagePt, { clear = false } = {}) {
     list[at] = { ...existing, color };
     showToolMsg(hit.name);
   } else {
-    // The stored outline is rounded to whole raster pixels (see
-    // compactRings): a shaded region rides along in localStorage with the
-    // project, and sub-pixel coordinates on a 4,000 px map are bytes spent
-    // on nothing anyone can see. `points` keeps the biggest ring so any
-    // single-outline consumer still draws the region's main body.
-    const rings = compactRings(hit.rings);
-    if (!rings.length) { showToolMsg(`${hit.name} is too small to shade on this map.`); return; }
-    list.push({
-      id: newRegionId(), name: hit.name, color,
-      pattern: DEFAULT_REGION_PATTERN, rings, points: largestRing(rings),
-    });
+    const region = shadedRegionFrom(hit, color, DEFAULT_REGION_PATTERN);
+    if (!region) { showToolMsg(`${hit.name} is too small to shade on this map.`); return; }
+    list.push(region);
     showToolMsg(hit.name);
   }
   regionLayer.commit(list);
+}
+
+/** The region record a click-shaded country or state is stored as, or null when it has no outline left at this size.
+    The starter projects shade by name through this same function, so the two cannot store different things. */
+function shadedRegionFrom(hit, color, pattern) {
+  // The stored outline is rounded to whole raster pixels (see
+  // compactRings): a shaded region rides along in localStorage with the
+  // project, and sub-pixel coordinates on a 4,000 px map are bytes spent
+  // on nothing anyone can see. `points` keeps the biggest ring so any
+  // single-outline consumer still draws the region's main body.
+  const rings = compactRings(hit.rings);
+  if (!rings.length) return null;
+  return { id: newRegionId(), name: hit.name, color, pattern, rings, points: largestRing(rings) };
 }
 
 /** Drops every click-shaded region in one undoable edit, leaving hand-drawn ones alone. */
@@ -5658,23 +5664,7 @@ async function init() {
    actually produces, and a teacher who then opens either panel finds it set to
    what they are looking at.
 --------------------------------------------------------------------------- */
-const STARTER_PROJECTS = [
-  {
-    name: 'Europe — countries',
-    preset: 'europe', style: 'land', borders: true, labelSet: 'europe-countries',
-    blurb: 'Country outlines with every country labelled — hide the labels for a quiz version.',
-  },
-  {
-    name: 'United States — states',
-    preset: 'usa-48', style: 'land', borders: true, labelSet: 'us-states',
-    blurb: 'The lower 48 with state outlines and all 50 state labels placed.',
-  },
-  {
-    name: 'World — physical features',
-    preset: 'world', style: 'land', borders: false, labelSet: 'world-physical',
-    blurb: 'Coastlines only, with the major mountain ranges, deserts, rivers and seas marked.',
-  },
-];
+// STARTER_PROJECTS is in blank-map-generator/bmg-starters.js (H03), so a pure test can hold every name it shades to the data.
 
 function setStarterStatus(text, isError) {
   const node = el('starterStatus');
@@ -5709,7 +5699,7 @@ async function onStarterClick(ev) {
   setStarterStatus('Building “' + sp.name + '”…');
   try {
     await buildStarter(sp);
-    setStarterStatus('Opened “' + sp.name + '” as a new project. Everything on it is editable.');
+    setStarterStatus('Opened “' + sp.name + '” as a new project. Everything on it is editable.' + (sp.note ? ' ' + sp.note : ''));
   } catch (err) {
     setStarterStatus("Couldn't build that sample (" + (err && err.message ? err.message : 'unknown error') + ').', true);
   } finally {
@@ -5723,6 +5713,10 @@ async function buildStarter(sp) {
   store.createProject(uniqueProjectName(sp.name));
   await loadActiveProjectIntoUI({ skipSearch: true });
 
+  if (sp.page) {                      // the Page shape control's own path (the historical starters open widescreen)
+    el('pageFormatSelect').value = sp.page;
+    el('pageFormatSelect').dispatchEvent(new Event('change'));
+  }
   el('baseMapSelect').value = sp.preset;
   el('baseMapStyleSelect').value = sp.style;
   el('baseMapBorders').checked = sp.borders;
@@ -5733,11 +5727,72 @@ async function buildStarter(sp) {
     throw new Error('the base map came back without its coordinate calibration');
   }
 
-  el('labelSetSelect').value = sp.labelSet;
-  syncLabelSetPanel();
-  el('btnPlaceLabelSet').click();     // and the same path the Label Sets panel takes
+  if (sp.labelSet) {
+    el('labelSetSelect').value = sp.labelSet;
+    syncLabelSetPanel();
+    el('btnPlaceLabelSet').click();   // and the same path the Label Sets panel takes
+  }
+  if (sp.slices) {
+    // A dated starter (H03): each slice is added the way "Add blank slice" adds one, given its name and year the way
+    // the slice fields set them, and filled. It opens on the first slice, so Next steps forward through time.
+    Slices.enableSlices(project, { name: sp.slices[0].name, year: sp.slices[0].year });
+    await fillStarterLayers(sp.slices[0]);
+    for (const s of sp.slices.slice(1)) {
+      const id = Slices.addSlice(project, { name: s.name, year: s.year });
+      if (!id) throw new Error('too many slices');
+      goToSlice(id);
+      await fillStarterLayers(s);
+    }
+    goToSlice(project.slices.list[0].id);
+  } else {
+    await fillStarterLayers(sp);
+  }
   save();
   refreshProjectSwitcher();
+  refreshSliceUI();
+}
+
+/** Shades, labels and lines for one starter (or one of its slices), each through the path its own button takes.
+    A name the map's data does not hold is an error, never a silent gap: the starter would be wrong without it. */
+async function fillStarterLayers(part) {
+  const W = currentSize.width, H = currentSize.height;
+  const at = (lat, lon) => fromLatLon(project.calibration, W, H, lat, lon);
+  if (part.shade && part.shade.length) {
+    const entries = await ensureShadeIndex();
+    if (!entries) throw new Error('the region shapes for this map could not be read');
+    const list = [...project.regions];
+    for (const group of part.shade) {
+      for (const name of group.names) {
+        const hit = entries.find(e => e.name === name);
+        if (!hit) throw new Error('this map has no region called “' + name + '”');
+        const region = shadedRegionFrom(hit, group.color, group.pattern);
+        if (region) list.push(region);
+      }
+      if (group.caption) project.regionLegendText[regionLegendKey(group.color, group.pattern)] = group.caption;
+    }
+    regionLayer.commit(list);
+  }
+  for (const ln of part.lines || []) {
+    lineLayer.startDraft(ln.color, ln.style, ln.arrow, ln.type);
+    ln.points.forEach(([lat, lon]) => { const p = at(lat, lon); lineLayer.addDraftPoint(p.x, p.y); });
+    const created = lineLayer.finishDraft();
+    if (created && ln.caption) project.lineLegendText[lineLegendKey(created.color, created.style)] = ln.caption;
+  }
+  if (part.numbered && part.numbered.length) {
+    // Numbered markers number themselves in placement order; each one's key row is captioned by its id.
+    part.numbered.forEach(([caption, lat, lon]) => {
+      const p = at(lat, lon);
+      const m = markerLayer.addAt(p.x, p.y, 'number', 'blue', 'medium');
+      project.legendText[m.id] = caption;
+    });
+  }
+  if (part.labels && part.labels.length) {
+    // Default ink, not the auto colour: the key's rows are the shading's, and a city is not a category.
+    part.labels.forEach(([text, lat, lon]) => { const p = at(lat, lon); labelLayer.addAt(p.x, p.y, text, null); });
+    project.labels = labelLayer.getLabels();
+  }
+  save();
+  renderLegend();
 }
 
 /** Suffixes a name until nothing saved holds it, so clicking a sample twice

@@ -9,6 +9,286 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-208 H03 (selector line code): 046's four historical starter projects (improvement list row 109, 2026-12-06, `CACHE_VERSION` v749, built as v744, moved above main's v748; no decision numbers)
+
+**What shipped.** Four more buttons in 046's starter row, after the three P15 ones (names, presets and label sets
+unchanged): **Louisiana Purchase** (`usa-48`, two time slices, "1783: the 13 states and the western border" and "1803:
+after the purchase"), **Roman Empire** (about AD 117 under Trajan, five cities), **Silk Road** (a route line through seven
+numbered cities, Chang'an to Antioch) and **River Valley Civilizations** (`asia`, Iraq, Egypt, Pakistan and China hatched,
+each civilization labelled on its river with an approximate start date). `STARTER_PROJECTS` moved out of the page into
+`Tools/blank-map-generator/bmg-starters.js` (pure data, in 046's `OPEN_ONCE` list) so a Node test can hold it to the map
+data; `buildStarter()` gained the optional fields `page`, `shade`, `labels`, `numbered`, `lines` and `slices`, each built
+through the path its own control takes: the Page shape select, `shadedRegionFrom()` (factored out of click-to-shade, so a
+starter's region is byte-for-byte a clicked one), `labelLayer.addAt`, `markerLayer.addAt(…, 'number')`, the line layer's
+draft, and `Slices.enableSlices` / `addSlice` / `goToSlice`. A name the data does not hold throws, so a starter can never
+open with a gap. After a historical starter opens, its note (what is approximate and why) is said under the row.
+**No map data was added**: every shaded name is a feature already in `data/*.json`; two bounds-only crops joined
+`BASE_MAP_PRESETS`, `mediterranean` (66–20° N, 12° W–48° E) and `silk-road` (76–24° N, 30–118° E), as the spec allowed.
+
+**Calls made.** (1) The four open in the **Widescreen** page shape: the preview is height-capped at 62% of the window,
+so letter portrait left 368–518 px of map, too narrow for any label not to collide; the teacher switches to US Letter to
+print. (2) **Silk Road's cities are numbered markers with their names in the key**, not labels: Merv, Samarkand and
+Kashgar sit 5–9° apart, and three names side by side overlapped at every size measured. (3) The crops leave their
+top-left corner empty, where the key opens, so the key covers no place (`europe` stops at 34° N, cutting off Egypt). (4)
+River Valley is on `asia`, not the spec's `world`: the same four rivers at twice the scale. (5) Key captions are short
+("Roman, AD 117", "Partly in purchase") because the printed key is a fixed 176 px box and the on-screen caption box is
+narrower still under DejaVu; the notes carry the explanation. (6) The spec's lists were corrected where they were wrong:
+Oklahoma is solid and North Dakota hatched in the purchase (Wikipedia's breakdown: "all of Oklahoma … most of North
+Dakota"), New Mexico and Texas were added as partly inside, and Louisiana is solid. In 1783 the land to the Mississippi is
+shaded as well as the 13 states, with Alabama, Mississippi and Minnesota hatched as only partly inside. On the Roman map,
+Egypt is solid, and Trajan's Armenia and Mesopotamia (given up in 117–118) are not shaded.
+
+**Content check.** A second model (Sonnet) read every shaded state and country, coordinate, date, caption and note, from
+its own knowledge (it fetched nothing). It found three problems, all fixed: Louisiana should be solid, Egypt should be
+solid, and the Indus Valley civilization reached northwest India and Afghanistan, which the note now says (with
+Mesopotamia's reach into Syria, Turkey and Iran). It also suggested two note additions, both made: Kentucky, Tennessee and
+Vermont in 1783, and why Alabama and Mississippi are hatched. It called Alabama/Mississippi hatching and North Dakota
+hatching judgement calls; both were kept, as described in the notes.
+
+**Tests.** `test:blank-map-starters` (pure Node: seven starters, the first three unchanged; every shaded name a feature
+of its own data file; nothing shaded twice; every colour and pattern one 046 offers; every place inside its map and
+inside the country or state it names, by `pointInRings` within 0.3° at a coast; the route through the numbered cities in
+order; slices 1783 then 1803; 13 mutants, all caught). `smoke-starters.mjs` now expects seven and builds each new one
+(project, preset, calibration, widescreen, region / label / line / numbered counts, both Louisiana slices, captions, no
+offsite request). `test:blank-map-starters-layout` (port 9124): at 1920×1080, 1280×720 and 1024×768, every slice of every
+historical starter, on screen (no label or marker overlaps another or the key, all inside the map frame, every key
+caption whole in its box) and on paper (Print Map pressed with `window.print` stubbed, every `fillText` recorded with its
+font and transform: no label boxes overlap or meet the key, every text inside the picture, every key caption inside the
+176 px key). Green under the default fonts and under DejaVu only. `live-base.test.mjs`'s "covered every id" counted 11 presets
+and now counts 13: the two crops, a deliberate change that assertion encodes. **Not verified:** nothing printed on paper; no
+teacher has used the four; the Sonnet check was from memory, not sources.
+
+## AI-211 E08 part 1 (selector line code): 027's projected meeting-day board (improvement list row 112, 2026-12-06, `CACHE_VERSION` v748, built as v746, moved above AI-209's v746 and AI-210's v747 when main was merged in; no decision numbers)
+
+**What shipped.** A "Project today's board" button beside 027's Fullscreen. It opens the newest logged meeting (`currentMeeting()`) full screen on a stage of its own (`#boardStage`, `Stage.mount` with `exitButton`; the real Fullscreen API, and `stage.js`'s page-sized fallback when the browser refuses): the book (or the project name) and the date written out ("Monday, December 7, 2026"), "Read through: <checkpoint>" once for the class, or on each group's card when the groups read at their own pace, a card per group listing role then name, "Words today" with each definition, and a discussion timer: 5, 10, 15 and 20 minute buttons, Start/Pause, Reset, on `_shared/countdown.js`'s wall-clock end time, ending on "Time!" (announced once, politely, never per second). Space starts or pauses, R resets, F or Esc leaves (`hotkeysWhenActive`, and the keys are live only while the board is up, so F outside it opens nothing). "Show student names" is on at each opening; off, no name is anywhere in the board and each role stays (a member with no role is then not listed). No meeting logged: the board says so and offers no timer. Everything goes in with `textContent` (a name written as markup shows as text; a test holds that). Nothing is stored: the timer is in memory and every localStorage key is byte for byte the same after opening the board, running the clock and closing it. No registry, share-link or handoff change, so `test:rollover` and `test:handoffs` were not needed.
+
+**Where things stood, against the spec.** The spec said 027 loads neither `stage.js` nor `countdown.js`: `stage.js` was already loaded (AI-131, v659, a Fullscreen button on the results panel) and only `countdown.js` was added. The page's own Fullscreen mount now takes `enabled: () => !board.isActive()`, so its F key does not fight the board's; with no board it behaves as before (the older 027 suites are green unchanged).
+
+**Calls made (reversible).**
+- **A separate stage, not a restyle of `#resultsWrap`.** The board is its own element, hidden until asked for (the Fullscreen API cannot show a `display:none` element, so the button un-hides it, then calls `enter()`; `onChange(false)` hides it again and stops the clock). It lives at the end of `<body>` with the print areas and has `@media print { display:none }`.
+- **One size rule for legibility.** `--b-fs: max(24px, 1.6vw)` is the board's text size (buttons, labels and checkbox included), so nothing on it is under 24 px at 1280 x 720 and it grows to 30.7 px at 1920 x 1080; the clock is `max(72px, 7vw)`. Nothing has a fixed height, so a long name wraps (`overflow-wrap:anywhere`) and the stage scrolls instead of clipping.
+- **Two columns at 1100 px and wider** (groups left, the timer then the words on the right, sticky), one column below; the timer buttons wrap in rows.
+- **Line heights are set from measuring.** The first run was green under the default font; under DejaVu Sans (CI's font) the title's and the date's measured text boxes overlapped at 1920 x 1080, and the clock's with the label above it in a mutant. Title, date and clock now have a line height of 1.2 or 1.3.
+- **The checkbox keeps focus after a click**, so Space and R do not reach the timer until focus moves (the site's `Stage` guard keeps keys out of inputs). Not changed.
+- **The names toggle and the timer length reset at each opening** (names on, the clock back to its length); that is "nothing stored" taken literally.
+
+**Checked.** `test:nsc-board` (new, port 9112, 143 assertions) is green under the default font and under `FONTCONFIG_FILE` DejaVu Sans. It measures every text node of the board as drawn (a `Range` over its characters, so a guessed width cannot pass): 24 px or more, inside the card holding it, no two boxes overlapping, no sideways scroll, a 72 px clock; for a heavy meeting (8 circles of 5 with names of 44 characters, roles of up to 39, 14 words), the same in per-group pacing, and the most the tool allows (40 circles), at 1280 x 720, 1920 x 1080, 1024 x 768 and 360 x 640, names on and off. It also holds the date, the book, the read-through line, role-then-name, markup as text, names off, the clock (page clock driven with `page.clock`, not slept on: 3:59 after 61 s, a pause, Space, R, `Time!` after five minutes), real fullscreen, the fallback (and Escape), Close, the stored keys unchanged, the empty state and axe (light and dark). A mutant (20 px text, no wrapping) failed 33 of its checks. Screenshots: `AI_Tools-IMPROVEMENT-SHOTS/AI-211/` (1920 x 1080 and 1280 x 720, light and dark, five circles, four words, the clock running).
+
+**Not verified.** Nothing on a real projector or a phone; real fullscreen was checked in headless Chromium only. The board has no sound at 0:00 (a bell is a separate decision). The groups read from the logged meeting, not from the current group edit, by design. The strings on the board are interface text, not a content pack, so no second-model content check applied.
+
+**Left (part 2 of E08, Opus, touches `_shared/`).** One shared title list (`_shared/book-titles.js`, key `gvb-book-titles`) offered as a `<datalist>` in 027, 033 and 049; it stays in BACKLOG under 027.
+
+---
+
+## AI-209 H23 (selector line code): new tool 134, Budget / Economy Classroom Simulation (improvement list row 110, 2026-12-06, `CACHE_VERSION` v746, built as v744, moved above AI-206's and AI-207's; no decision numbers)
+
+A print-first, four-month budget game. `Tools/economy-classroom-sim/ecs-data.js` holds the twelve archetypes (the spec's jobs and take-home pay, six fixed costs each at 70% to 95% of pay, a goal, `car`), the sixteen event cards, the six wants, the six debrief questions and the month's steps; `ecs-engine.js` is pure (`makeHouseholds`, `drawEvents`, `dealEvents`, `amounts`, `eventValue`, `carryValue`, `wantsCost`, `ledgerRow`, `run`, a seeded mulberry32). The page shows six pieces in tabs, each with one Preview and one Print through the print kit: household cards two to a page (`renderCards { cols: 1, perPage: 2 }`, a dashed cut line), the deck on the 2x4 preset, the price sheet, a landscape teacher ledger (households down, months across), the debrief, and the teacher key (every household's numbers, every event's rule and, in deal mode, each household's four dealt events). The ledger helper works out each balance and savings for the month picked and draws the class's savings with `ChartSvg.bar` (existing options only; parsed with DOMParser, so no markup sink). It is in household-number order, and the page says it is not a ranking and never prints it. Stored: `ecs_settings_v1` (setup, tab and the helper's numbers by household number; households are never named, so nothing here is student data). `?economy=` carries the setup only.
+
+Calls made (reversible):
+- **Starting savings of $600 for every household.** The spec has none, but without them a month-1 "week without pay" puts the electrician (pay $3,900) short with no way out. Brute force over every ordered draw of four events (43,680 × 2 with and without the plan × 12) shows every household can finish. The tightest is the electrician, whose savings can fall to $26.
+- **The ledger's Pay and Fixed are printed once per household**, not once per month: they do not change, and 24 columns would not fit landscape Letter for handwriting. A month has Event, Wants, Save and Balance, plus a "Savings after month 4" column. The household card carries the full monthly record, Start to Savings + interest.
+- **Medical with the plan is $80, not half.** Spec item 3 says 250 or 80, and item 4 says the plan "halves" it. The card says $80, as item 3 does.
+- **The savings bonus is an extra 2%** (4% that month), because the base rate is already 2%. **The rent rise** is charged this month and next, and only this month if drawn in month 4; the card says so. **The free class** makes the dearest want bought that month free.
+- **Events reach households two ways**, as the teacher picks: drawn from the printed deck, or dealt by the seed (`dealEvents`, one seed per household, so household 3's hand does not depend on the class size). The second lets the key list every event.
+- Icon: reused `t050` (Civics Simulation Role Cards), as 118 did; no new sprite icon.
+- Not added to 087's FRAME_TOOLS nor to index-rows `tasks` (Operator).
+
+Content: 47 items (12 archetypes, 16 events, 6 wants, 6 debrief, 6 steps, the basis line) checked by a second model (Sonnet). It found 15 problems and 12 were fixed: rent-card wording, the free-class rule, the no-car repair, the week-without-pay wording, steps 1, 3 and 6, the basis line now says 2% a month is far above a real bank, a debrief question reworded so it does not compare households, four goals or targets, and food raised for the larger households, with costs rebalanced so the brute force still passes. Not taken: health for the family of four (borderline), the "gift card" retitle (the spec names a free community class), and a target of 1,000 for the teacher's camp (the goal is now for one child instead).
+
+Tests: `npm run test:economy-sim` (pure: arithmetic, determinism, the brute force with the ledger sums recomputed by hand, goals reachable with no events and a $25 want a month; about 30 s) and `npm run test:economy-sim-smoke` (port 9134; every tab at 1280x720, 1920x1080 and 1024x768 and every printed card and sheet, each text line measured from Range rects inside its cell or card with none overlapping; the PDF page counts; preview; Ctrl+P; axe light and dark). Both are green with the default fonts and under DejaVu only. Two entries are in `smoke-preview-adopters.mjs`, the portrait pieces and the landscape ledger; the key's count is unpinned because it is 3 or 4 pages depending on the font. PDF pages in deal mode: 8 households 11 (cards 4, deck 2, prices 1, ledger 1, debrief 1, key 2); 24 households 21 (12, 2, 1, 2, 1, 3); 32 households 25 (16, 2, 1, 2, 1, 3), or 26 under DejaVu (key 4).
+
+Not verified: nothing printed on paper or cut, no game played with a class, no real teacher has checked the figures (they are rough 2026 US numbers, said on the key), and the shared link has not been opened on a second device.
+
+---
+
+## AI-207 S22 (selector line code): 038's lab-data mode (improvement list row 108, 2026-12-06, `CACHE_VERSION` v745, built as v742, moved above AI-205's v742, AI-204's v743 and AI-206's v744 when main was merged in; no decision numbers)
+
+**What shipped.** A "Lab data (trials)" card on 038, offered when the table has three or more columns that are mostly numbers. Ticked ("Average the trials"), the Bar or Line chart is each condition's mean with an error bar: Label column (default the first column that is not mostly numbers, else the first), Trial columns (default every mostly-numeric column but the label column), "Error bars show" Standard deviation / Half the range, "Standard deviation" Sample (n − 1, the default) / Population. The caption under the chart, inside the SVG, says what the bars show ("Mean of 3 trials. Error bars: ± 1 SD (sample)."), and a table under the chart gives each condition's n, mean, min, max, range and SD. A blank or a word in a trial column is listed in the card with its line and column and never averaged (n drops; a row with no number is left off the chart and said so). Two lab templates through `SampleData` bars at the top of the paste card, Ramp and Dissolving (the spec's numbers, titled "(invented data)", with a y-axis label), which turn lab data on. **Present one at a time** (beside Fullscreen) goes on the stage with the first condition; Next point / Back / Reveal all and Right / Left / End step it, "Condition 3 of 5" says where it is, Back reaches 0 (the empty axes), the table is hidden while revealing, and leaving the stage shows everything again. The math and the drawing are `Tools/data-chart-builder/dcb-lab.js` (`ChartLab`: `analyze`, `toSeries`, `caption`, `axis`, `draw`), pure. Suites: `npm run test:chart-lab` (the spec's Ramp numbers worked by hand in the header, a word and a blank, the axis, the chart's marks; 8 mutants, among them the spec's two, divide by n for sample and min for mean, all caught) and `npm run test:chart-lab-smoke` (port 9110, 106 checks).
+
+**Calls made (reversible).**
+- **`_shared/chart-svg.js` was not touched.** The spec sent the means to `ChartSvg.bar/line` with a one-line change so `line()` honours `yMax`. The chart is drawn by `ChartLab.draw` in 038's folder instead, as AI-201 did with the histogram: ChartSvg's type (9.5 to 11 units) is under 16 px at 1280 x 720 and `line()` has no `fontScale`; its `maxOf()` ignores error values, so an error bar can leave the plot (the spec's own "latent issue"); and redrawing ChartSvg with the first k conditions moves both axes at each step. So no ChartSvg adopter's output can change, and the three parity suites are unchanged by construction (they ran green in `--only data-chart-builder`).
+- **The reveal keeps every category on the axis from the first step** and draws only the first k means, against an axis worked out from all the rows (`niceMax(max(mean + err) × 1.15)`, then moved out to whole steps). The spec said "rebuilt with the first k conditions"; this way neither axis moves. The hidden means are nowhere in the SVG or its desc.
+- **Trial columns default to every mostly-numeric column except the label column**, not "every numeric column after the first": with a text label column first, the spec's rule would have dropped the first trial. "Mostly numbers" (as many numbers as non-numbers) is also how a trial column with one typo stays a trial column and the typo gets reported, instead of the column being taken for the labels; the smoke caught that one.
+- **The one-column stats strip steps aside in lab mode** (its numbers would be of the first trial column, not of anything on the chart); the lab table takes its place: on paper beside the chart (one landscape page, as the histogram's table), on the stage under it (at most 30% of the screen tall, scrolling past that). Beside it on the stage was tried first: a wide table (DejaVu's digits, long condition names) squeezed the chart under 16 px at 1280 x 720 and at 1024 x 768, which the smoke's stage check caught.
+- **The ordinary chart's column card, sort, "± value column" error bars and annotations step aside while lab data is on**; lab data off is the old page exactly (every older 038 suite green).
+- **Lab choices go in the share link only** (`lab: { labelCol, trials, spread?, sd? }`, present only while it is on, every field checked on arrival); nothing is stored. Settings, datasets and the registry are unchanged.
+- **Text is measured, never guessed**: the page hands `ChartLab.draw` a canvas `measureText` in the SVG's own font stack, 4% over (AI-200b's margin); every text is 20 units or more. Labels wrap to two lines inside their slot and are shortened with an ellipsis past that; the desc and the table carry them whole. Value labels drop to one decimal, then none, then off, when they would not fit their slot. Large values tick in k and M (`2M`).
+
+**Checked.** The smoke measures every `<text>` of the chart as drawn (inside the drawn viewBox, no two boxes overlapping, the smallest on screen) for both templates, a seven-condition long-label table and a large-value table, as bar and line, on the page and on the stage, at 1280 x 720, 1920 x 1080 and 1024 x 768, and needs 16 px or more at 1280 x 720 and on every stage. It is green under the default fonts and with `FONTCONFIG_FILE` set to DejaVu only. Its first runs found the rotated y title clipped at the left edge, the title touching the top tick on the stage, and two wrapped lines of a label (and of a two-line title) overlapping; all fixed in `dcb-lab.js` (line heights 28 and 32 units for 20- and 22-unit type). It also checks the stage's table never scrolls sideways and the chart keeps 40% of the width. The two lab templates' content, the captions and the messages were read by a second model (Sonnet): the numbers all checked; it found a sugar cube would not dissolve in 99 s at 5 C, so the Dissolving title now says a teaspoon of sugar, stirred; the long half-range wording implied the bar reaches the lowest and highest trial, so it now reads "half the distance from the lowest trial to the highest"; ticks past a million read `2M` rather than `2000k`; and a one-trial row under a sample SD now says why it has no error bar.
+
+**Not verified.** Nothing printed on paper; the PNG export of a lab chart was not opened (it is the same SVG string). Long condition names (seven conditions of 25+ characters) are shortened to a word or two on the chart; the table carries them, but a teacher with such names may prefer short labels. BACKLOG's "Templates by subject" is partly done (the lab template only; survey and grade templates are not attempted), and its "Multiple charts on one printed page" line was stale (the chart sheet, v538) and is corrected.
+## AI-210 E02 part 1 (selector line code): 055 no-repeat rotation, Monday to Friday week, proofreading-marks legend (improvement list row 111, 2026-12-06, `CACHE_VERSION` v747, built as v745 and moved above AI-207's and AI-209's; no decision numbers)
+
+**What shipped.** Spec split taken as written (`ela.md` E02, "Session 1 steps 1 to 3 (no content)"): the paragraph tab and bank (step 4) are
+part 2 and are in BACKLOG under 055. (1) `Tools/daily-editing-warmup-generator/deg-rotation.js` (`DegRotation`, pure): `next`, `order`, `pick`, `mark`,
+`restart`, `progress`, `label`; state `{ ids, cycles }` in `deg_seen_v1` (sentence ids only; registry row updated, not `student`). Next marks the sentence
+it moves away from; a list that is all seen begins its next cycle (cycles + 1, only that list's ids cleared, so marks under other filters stay);
+Shuffle stays inside the unseen set; with nothing stored the order is the old one ("Sentence 1 of 24"); a visit stores nothing. The line "Seen 12 of
+24 · cycle 2" and a "Start the cycle over" button sit on the projector (button hidden on stage, as Shuffle is). A worksheet and a week take unseen
+sentences first and mark them. (2) "Print a Monday to Friday week" card: one or two error types, five distinct sentences through `DegRotation.pick`, a
+name and date line, the focus named, a key page; built from DOM nodes (055's `check:inline-sinks` count unchanged at 3). (3) "Print the
+proofreading-marks legend": ten marks (insert, delete, capitalize, lowercase, new paragraph, add period, add comma, add apostrophe, add quotation marks,
+transpose) drawn as inline SVG, each with a Marked and a Fixed worked line; the marks on the text are SVG overlays on a span as wide as the text, so
+they follow any font; one page in Chromium's PDF.
+
+**Calls made (reversible).** The week's focus picker has two error types and no grade, because the bank has no grade until E01 lands. 055 keeps
+its own `#printArea` (it has never printed through the print kit); three sets (`#setSheet`, `#setWeek`, `#setLegend`) share it and `body[data-print]`
+names the one that prints, Ctrl+P at rest still prints the worksheet. **A latent bug fixed on the way:** the old print block hid the screen with
+`visibility: hidden`, which keeps its height, so the legend came out as two pages; the screen UI now leaves the flow with `display: none`.
+Prev still wraps from the first sentence to the last. The Next press that finishes a list clears its marks at once (stored `{ ids: [], cycles: n }`),
+so "all seen" is never stored.
+
+**Content.** The only text shipped is the legend's ten names, rules and worked lines, in `Tools/055-daily-editing-warmup-generator.html`
+(`#setLegend`): second-model check (Opus) passed nine entries and flagged Delete, whose rule said "the loop" without defining it; reworded ("Draw a
+line through what does not belong. The looped mark is the same instruction, written in the margin."), and the intro reworded ("Mark each mistake right where
+it happens"). Two lines were not changed: the extra pair of quotation marks the checker feared exists only in its brief; the page prints
+single marks. The marks themselves were checked by eye, not against a printed chart.
+
+**Tests.** `test:editing-rotation` (pure, 629 checks, four mutants caught), `test:editing-rotation-page` (port 9150, 154 checks, green under both fonts:
+rotation, week, legend, one-page PDF, 24px on stage at 1280x720, text inside its box for all 24 sentences at three sizes in page and fullscreen, on paper
+for the three sets, axe light and dark); `smoke-entities` now also reads the week and legend. Suites 055 already had (`import`, `entities`) green with
+DejaVu. Not verified: nothing was printed on paper; no real phone or printer.
+
+---
+
+## AI-206 E15 part 1 (selector line code): new tool 133, Figurative Language Lab (improvement list row 106, 2026-12-06, `CACHE_VERSION` v744, built as v742, moved above AI-205's v742 and then AI-204's v743 when main was merged in; no decision numbers)
+
+**What it is.** `Tools/133-figurative-language-lab.html` with `Tools/figurative-language-lab/fll-bank.js` (`FllBank`:
+`DEVICES`, the ten devices as `{ key, name, definition, spot }`; `ROWS`, `[sentence, device, grade, why]` as the spec
+writes them, id `'b'` + index, append only; `device(key)`; `rows()`). Three tabs. "Name it": a sentence and the ten
+device names; Reveal (R) marks the right one and shows its definition, "How to spot it" and the row's why; device and
+grade filters, Previous / Next (arrows), Shuffle, fullscreen through `Stage.mount` (F). "Worksheet": N items (default 8,
+at most 20) under the same filters, in bank order or mixed, the ten devices boxed at the top, a Device blank and a Clue
+words blank per sentence, and the answer key (device and why, same order) on the next page, through the print kit and
+`print-area.css` with a Preview; Ctrl+P builds it. "Bank": every built-in row with Hide, and the teacher's own
+sentences (`{ id, sentence, device, why }`; add, delete). Keys `fll_custom_v1`, `fll_hidden_v1`, `fll_settings_v1`
+(none written on a visit); share param `figurative`, carrying the teacher's own sentences only, as 055's does; an
+arrival only adds, merging on device and text. Modelled on 131 (itself on 055). Index row slim (index.html at 238.9 KB after main with 132 was merged in).
+
+**Calls made (reversible).** The split is the spec's: session 1 is steps 1 and 2 with all 120 rows; Sort and the
+posters (steps 3 and 4) are part 2. A teacher's own row has no grade and shows under every grade filter. The worksheet
+lists all ten devices at the top whatever the filter (so a filtered sheet does not give the answer away by its list).
+The reveal's "clue" is the device's `spot` line plus the row's `why`, which names the clue words.
+
+**Content.** Content pack `Tools/figurative-language-lab/fll-bank.js`: 120 sentences, 12 per device (simile, metaphor,
+personification, hyperbole, idiom, alliteration, onomatopoeia, oxymoron, understatement, imagery), 4 per grade, all
+original, 8 to 25 words, school, nature and sport, no brands, no family members. Second-model check (Sonnet): a blind
+naming of all 120, shuffled, before seeing the answers: 119 of 120 agreed (b85, "small crowd", read as understatement).
+Its review against rules (a) to (f) rejected or flagged: b85, b86 ("seriously funny"), b87 ("clearly confused"), b89
+("open secret", also an idiom) and b91 ("minor disaster", also understatement), all replaced with cleaner oxymorons
+(loud whisper, quiet shout, exact estimate, original copy, successful failure); b60's why listed "shore" for an s sound
+(sh; removed) and the alliteration spot now says "by sound and not by spelling"; b46's four thousand messages became
+four million (plausible otherwise); b108, b112 and b119 moved from a kitchen and a bakery to a bake sale, a soccer game
+and the school field; b63 and b116 reworded. A second pass over every replaced row passed all but two: b46 (a shower, off topic) now
+happens before the bell, and b89's first replacement, "living fossil", read as a metaphor too, so it is "original copy";
+b91 became "successful failure" rather than the slangy "same difference". Before the check I also replaced lines that a student could read two ways
+(a "ray of sunshine" and a "beehive of activity", both near-idioms; a squeaky toy in an oxymoron row; "glowed gold" and
+"salt spray stung" in imagery rows, both alliterative; "hungry waves swallowed", animal rather than human).
+
+**Tests.** `npm run test:figurative-bank` (pure, 2,277 checks: counts per device and grade, shapes, ids, word counts,
+one-sentence whys, no entity text, curly apostrophes, no banned phrase or family word, simile has like or as, metaphor
+has none, idiom whys say "means", onomatopoeia's sound word is in the sentence, alliteration's listed words are in the
+sentence and share one first sound with no digraph) and `npm run test:figurative-lab` (port 9100, 1,294 checks, green
+with the default fonts and under the DejaVu-only fontconfig): every row in order with no answer before Reveal and
+exactly its device, definition, spot and why after; filters, keys, Shuffle inside the filter; hide out of every mode
+(Name it, worksheet list, printed sheet and key); own rows; the share link (adds once, skips a repeat, drops a bad row,
+leaves the hidden list); settings on reload; the sentence, chips and every reveal line 24px or more at 1280x720 in the
+page and fullscreen; at 1280x720, 1920x1080 and 1024x768, for every row revealed, every text line (Range rects) inside
+the stage, no two lines overlapping and no device chip overlapping another, and the fullscreen stage fitting without a
+scroll; on paper the same for the worksheet (and its device list) and the key; worksheet and key ids in the same order,
+mixed or not; PDF page count; A4; Ctrl+P; Preview; 360px without sideways scroll; axe light and dark. A temporary
+`white-space: nowrap` on the sentence made the layout checks fail at all three sizes, so they can fail. A
+`smoke-preview-adopters.mjs` entry (three states). **Not verified:** nothing printed on paper; the stage read on a real
+projector; an ELA teacher has not reviewed the bank (a second model has).
+
+**Left for part 2** (BACKLOG, 133): the Sort tab and the ten posters (spec steps 3 and 4).
+## AI-204 E03 part 1 (selector line code): 040 starter word lists (improvement list row 103, 2026-12-06, `CACHE_VERSION` v743, built as v742, moved above AI-205's v742; no decision numbers)
+
+**What shipped.** `Tools/vocab-flashcard-generator/vfg-starters.js` (`VfgStarters = { packs, get, asList }`, header modelled
+on `ctcg-bank.js`): three packs, `argument` (30), `informational` (30), `affixes` (25 prefixes, 15 suffixes), 100 words in
+exactly the `WordList` word shape less the id. A "Starter word lists" card below Word Lists on 040: a select of packs,
+a description line, and "Preview this pack", which hands `[{ name, words }]` (a copy) to the existing `hubShowPlan()`;
+only the review's Add stores (`WordList.applyImport` + `syncSetFromHub`), and a second preview of a pack says "joins the
+list you have; 0 new". The affix pack's review carries one note: its cards are left out of Fill in the blank (an
+affix's sentence holds a whole word built on it, not the affix). `vfg-starters.js` joined 040's `OPEN_ONCE` list; 040
+itself was already open-once since E04 (v683), so the spec's "add the page to OPEN_ONCE" was done before this row. No
+new key, no registry change, no stored-shape change (`smoke-bank.mjs` passes unchanged).
+
+**Calls made.** (1) The select shows name and count only, and the grade went into the description line ("Grades 6–8.
+…"): the measured check found "Informational text vocabulary (30 words, grades 6–8)" 316 px wide in a 302 px select,
+and even without the grade it overflowed under DejaVu, so (2) that pack is named "Informational text" (its id is
+`informational`; the name is what the added list is called). (3) No `grade:N` tags on these three packs: they are not
+grade-banded (the spec bands only roots and Tier-2). (4) Origin tags on affixes only where the origin is Latin or Greek;
+Old English and mixed ones (`un-`, `mis-`, `over-`, `under-`, `mid-`, `tri-`, `-ful`, `-less`, `-ness`, `-er`, `-est`,
+`-ly`, `-y`) carry none.
+
+**Content check.** A second model (Sonnet) read all 100 items against the spec's rules and found 3 problems, all fixed:
+`counterclaim`'s definition called it "a reason" (now "a point made for the opposite side of an argument"),
+`chronological order`'s definition reused "order", and `description`'s example used the word for a piece of writing
+rather than the structure. It checked the origin tags from memory of the Online Etymology Dictionary and Merriam-Webster;
+it did not fetch either, so the tags are as good as that recall.
+
+**Tests.** `test:vocab-starters-logic` (pure Node, 2,101 checks: counts, shape through `WordList.normalizeWord`, part of
+speech and tag sets, definitions of at most 15 words that never use the term, the term in every non-affix example as
+spelled and found by `VfgStudy.blankOut`, no repeated term, `asList()` a copy) and `test:vocab-starters` (port 9111:
+preview with the right count, nothing stored by a preview or Cancel, Add, ids, second Add duplicates nothing,
+flashcards / Frayer / Fill in the blank on the added lists; and, measured from text client rects, every text on the
+card and the review inside its box with no overlaps, the select's text inside the select (canvas `measureText` in its
+own font), every card of every pack on the projector (Class review on stage) inside the card and the screen, and every
+printed flashcard's text inside the card, at 1280x720, 1920x1080 and 1024x768; green under the default fonts and under
+DejaVu only). **Not verified:** nothing printed on paper; no teacher has read the packs.
+
+**Left.** Part 2: the three roots packs (60) and the three Tier-2 packs (120); `BACKLOG.md`'s 040 section has the ids.
+
+## AI-205 E22 session 1 (selector line code): new tool 132, Mentor Sentence of the Day (improvement list row 105, 2026-12-06, `CACHE_VERSION` v742; no decision numbers)
+
+**What it is.** `Tools/132-mentor-sentence.html` with `Tools/mentor-sentence/ms-bank.js` (`MsBank`: `CRAFTS`, the ten
+craft moves; `ROWS`; `pieces(sentence, label)`, the one reader of a row's labels, which finds each part from where the
+last ended and refuses a missing, out-of-order or overlapping part) and `Tools/mentor-sentence/ms-pick.js` (`MsPick`,
+pure: `forDate(pool, seen, date, rng, state)`, `restart`, `usedIn`, `today`). Three tabs. "Today's sentence": nothing is
+chosen on a visit; "Use today's sentence" draws from the filters' unseen ids and stores `ms_state_v1 = { date, id }`
+and `ms_seen_v1 = { ids, cycles }`; the same day (a refresh, a second visit) shows the same sentence; a used-up pool
+starts a new cycle for that pool only and never opens it with the sentence shown last; "Start the cycle over" (with a
+confirm) empties the cycle and keeps today's. "Browse": every sentence in the filters. "Bank": Hide, the teacher's own
+sentences (labels typed as `words = term`, refused with the line number when the words are not in the sentence, in
+order) and the `?mentor=` link, carrying own rows only, as 055's; an arrival only adds. One stage, fullscreen through
+`Stage.mount`: Notice (sentence and questions), Label (each piece as `[words]` with its grammar term written under it,
+an inline column per piece, never colour alone), Imitate (the frame). Space and → step on, ← back, 1 2 3 jump; on Browse
+→ past Imitate goes to the next sentence and N/P change sentence. The `why` sits under the stage for the teacher and is
+not on the projector. Index row slim (index.html at 237.9 KB).
+
+**Calls made (reversible).** E02's `DegRotation` is not on main, so the rule is written in this tool's folder, as the
+spec says; BACKLOG has the merge. `forDate` takes a fifth argument, `state`, which the spec's four-argument signature
+left out but its "same date returns the same id" needs. A fifth key, `ms_settings_v1` (tab, craft, grade, written only on
+a change), beyond the spec's four: a grade-7 teacher should not reset the grade filter every morning. Nothing is drawn
+until the button is pressed, so a visit stores nothing (as 131). A teacher's own sentence has no grade and is in every
+grade's pool. Seen ids are one list across filters; a pool's new cycle removes only that pool's ids. No print in session
+1 (the spec's split), so no print-kit, no `print-area.css` and no `smoke-preview-adopters.mjs` entry yet.
+
+**Content.** Content pack `Tools/mentor-sentence/ms-bank.js`: 80 rows (10 crafts x 8, grades 3/3/2), every sentence
+original (the spec's three examples m0 to m2 included), 10 to 25 words, the short-after-long rows two sentences up to 30.
+Second-model check (Sonnet), every row against the spec's rules: 9 rows with problems, all fixed as suggested: m6's
+ambiguous "it" (rewritten), m9, m46 and m69's garbled or incomplete frames, m22's unanswerable notice question (and its
+frame and why), m29 "Tired" (an adjective more than a participle; now "Worn out by the long walk"), m53's vague question,
+m71's label (now "appositive"), m76's part cut short of its predicate. Its two optional points were taken too (m12's
+label; "predicate" used throughout for a piece of a compound predicate). It recognised no published line.
+
+**Tests.** `npm run test:mentor-bank` (pure, 24 checks over every row: counts and grade spreads, shapes, every label an
+exact piece in order, `pieces()` spells the sentence, word counts, short-long rows two sentences, dialogue quoted; mutants
+for `pieces()`), `npm run test:mentor-pick` (pure, seeded, 59 checks: 80 picks over 80 days all distinct for four seeds,
+then a new cycle not opening on the last one and a second cycle all distinct; same date same id with nothing changed;
+a changed filter draws from its own unseen set and other ids survive its restart; edges) and `npm run test:mentor-sentence`
+(port 9095, 89 checks, clock pinned with `page.clock.setFixedTime`, green with the default fonts and under the
+DejaVu-only fontconfig): the day rule through reloads and a second day, the filter case, restart; all 80 rows through the
+three steps in Browse exactly as the bank says; keys; filters and settings on reload; hide, own rows, the share link;
+every sentence, question, part, label and frame 24px or more at 1280x720 in the page and fullscreen; at 1280x720,
+1920x1080 and 1024x768, every row at every step, page and fullscreen, every text line (Range rects) inside the stage, no
+two lines overlapping and no two label pieces overlapping (a mutant pulling the labels onto the next line fails it at
+all six sizes); axe light and dark. **Not verified:** the stage read on a real projector; an ELA teacher has not
+reviewed the bank (a second model has).
+
+**Left for session 2** (BACKLOG, 132): the worksheet with its key and the month calendar (spec step 4).
+
 ## AI-202b fix to tool 130 (verifier's layout points, 2026-12-06, `CACHE_VERSION` v741, built as v739, moved above main's v740; no decision numbers)
 
 A verifier rendering the page with DejaVu Sans (which is what CI has) found two layout defects in tool 130. (1) On the projector at 1280x720 the revealed passages p3, p5 and p9 scrolled 8 px (stage 728 against 720). The fullscreen stage's vertical padding went from 2.5vh to 2vh and the passage's line-height from 1.35 to 1.3; no text got smaller (26 px and up). (2) On paper the description web's spokes showed through the eight detail boxes and the "Topic" label, because print boxes had `background: transparent`; they are now opaque white (the spokes are the first child, the boxes `position: relative` after them). Also, "characteristics" touched its chip's edge on the screen poster under DejaVu: the signal-word columns are `minmax(min(100%, 11em), 1fr)` now, and a chip may wrap anywhere.

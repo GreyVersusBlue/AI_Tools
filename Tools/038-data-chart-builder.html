@@ -136,6 +136,18 @@
   .stdev-mode { border: 1px solid var(--border); border-radius: 8px; padding: 0.4rem 0.75rem 0.5rem; margin: 0.6rem 0 0; display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; font-size: 0.8rem; }
   .stdev-mode legend { font-size: 0.75rem; color: var(--text-dim); padding: 0 0.3rem; }
   .stdev-mode label { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+  /* Lab data (S22): the card's choices, the two lab templates side by side, the summary table (a
+     .freq-table, so it prints and goes on the stage the way the frequency table does), and the
+     Present view's buttons and its "Condition 3 of 5" line. */
+  .lab-set { border: 1px solid var(--border); border-radius: 8px; padding: 0.4rem 0.75rem 0.55rem; margin: 0 0 0.6rem; }
+  .lab-set legend { font-size: 0.75rem; color: var(--text-dim); padding: 0 0.3rem; }
+  .lab-set .radio-line { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; margin: 0.2rem 0; cursor: pointer; color: var(--text); text-transform: none; letter-spacing: 0; }
+  .lab-templates { display: flex; flex-wrap: wrap; gap: 0 0.6rem; }
+  .lab-templates .sample-bar { flex: 1 1 14rem; }
+  #lab-wrap { margin-top: 1rem; overflow-x: auto; }
+  .reveal-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0 0 0.6rem; }
+  .reveal-caption { font-weight: 700; font-size: 1rem; color: var(--text); margin-left: auto; }
+  .reveal-bar button { flex: none; }
 
   #msg { font-size: 0.78rem; padding: 0.55rem 0.75rem; border-radius: 6px; display: none; margin-top: 0.75rem; width: 100%; white-space: pre-line; }
   #msg.error { display: block; background: rgba(248, 113, 113, 0.12); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.3); }
@@ -183,10 +195,12 @@
     .stdev-mode { display: none !important; }
     /* A histogram with its frequency table (M16): the table beside the chart, so the two and the
        stats are one landscape page up to about 30 bins. */
-    body:not(.printing) #previewCard.has-freq { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 0.25in; align-items: start; }
-    body:not(.printing) #previewCard.has-freq > * { grid-column: 1 / -1; }
-    body:not(.printing) #previewCard.has-freq > #chart-stage { grid-column: 1; grid-row: 1; min-height: 0; padding: 0; }
-    body:not(.printing) #previewCard.has-freq > #freq-wrap { grid-column: 2; grid-row: 1; margin-top: 0; }
+    body:not(.printing) #previewCard.has-freq, body:not(.printing) #previewCard.has-lab { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 0.25in; align-items: start; }
+    body:not(.printing) #previewCard.has-freq > *, body:not(.printing) #previewCard.has-lab > * { grid-column: 1 / -1; }
+    body:not(.printing) #previewCard.has-freq > #chart-stage, body:not(.printing) #previewCard.has-lab > #chart-stage { grid-column: 1; grid-row: 1; min-height: 0; padding: 0; }
+    body:not(.printing) #previewCard.has-freq > #freq-wrap, body:not(.printing) #previewCard.has-lab > #lab-wrap { grid-column: 2; grid-row: 1; margin-top: 0; }
+    .reveal-bar, #presentBtn { display: none !important; }
+    #lab-wrap { overflow: visible; }
     /* Ten cells since M16: one row on a landscape page, and the method note one small line. */
     .stats-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0.25rem; margin-top: 0.1in; }
     .stat-cell { padding: 0.25rem 0.2rem; }
@@ -230,6 +244,16 @@
   #previewCard.is-fullscreen.has-freq > #freq-wrap { grid-column: 2; grid-row: 2; min-height: 0; overflow: auto; margin-top: 0; align-self: stretch; }
   #previewCard.is-fullscreen.has-freq > .stats-grid { grid-row: 3; margin-top: 0.8rem; }
   #previewCard.is-fullscreen .freq-table { font-size: 1.15rem; }
+  /* Lab data on the stage: the summary table under the chart (beside it, a wide table squeezed the
+     chart under 16 px on a 1280 x 720 projector); while
+     presenting one condition at a time the table is hidden (it would give the rest away), and the
+     buttons and the "Condition 3 of 5" line are large enough to read across the room. */
+  #previewCard.is-fullscreen.has-lab > #lab-wrap { max-height: 30vh; overflow: auto; margin-top: 0.6rem; flex: none; }
+  #previewCard.is-fullscreen .lab-table { font-size: 1.05rem; }
+  #previewCard.is-fullscreen .lab-table th, #previewCard.is-fullscreen .lab-table td { padding: 0.25rem 0.6rem; }
+  #previewCard.is-fullscreen .reveal-bar { margin: 0 0 0.6rem; }
+  #previewCard.is-fullscreen .reveal-bar button { font-size: 1.15rem; padding: 0.55rem 1.1rem; }
+  #previewCard.is-fullscreen .reveal-caption { font-size: 1.6rem; }
 
   .back-link { display: inline-block; color: var(--text-dim); text-decoration: none; font-size: .85rem; padding: .3rem .5rem .3rem 0; }
   .back-link:hover { color: var(--accent); }
@@ -252,6 +276,7 @@
 
     <div class="card">
       <div class="card-title">1 · Paste Data</div>
+      <div class="lab-templates" id="lab-templates"><span id="lab-tpl-ramp"></span><span id="lab-tpl-dissolve"></span></div>
       <div class="control-group">
         <label for="data-input">Tab- or comma-separated — copy straight out of Excel, Sheets, or a table</label>
         <textarea id="data-input" placeholder="Trial	Temperature (C)	Reaction Time (s)&#10;1	20	45&#10;2	30	31&#10;3	40	22" spellcheck="false"></textarea>
@@ -350,6 +375,36 @@
       </div>
     </div>
 
+    <div class="card" id="lab-card" hidden>
+      <div class="card-title">Lab data (trials)</div>
+      <div class="option-row">
+        <input type="checkbox" id="lab-on">
+        <label class="option-label" for="lab-on">Average the trials: chart each condition's mean with error bars</label>
+      </div>
+      <div id="lab-controls" hidden>
+        <div class="control-group">
+          <label for="lab-label-col">Label column (the conditions)</label>
+          <select id="lab-label-col"></select>
+        </div>
+        <fieldset class="lab-set">
+          <legend>Trial columns</legend>
+          <div id="lab-trial-list"></div>
+        </fieldset>
+        <fieldset class="lab-set">
+          <legend>Error bars show</legend>
+          <label class="radio-line"><input type="radio" name="lab-spread" id="lab-spread-sd" value="sd" checked> Standard deviation</label>
+          <label class="radio-line"><input type="radio" name="lab-spread" id="lab-spread-range" value="halfRange"> Half the range</label>
+        </fieldset>
+        <fieldset class="lab-set">
+          <legend>Standard deviation</legend>
+          <label class="radio-line"><input type="radio" name="lab-sd" id="lab-sd-sample" value="sample" checked> Sample (divide by n &minus; 1)</label>
+          <label class="radio-line"><input type="radio" name="lab-sd" id="lab-sd-pop" value="population"> Population (divide by n)</label>
+        </fieldset>
+        <p class="hint" id="lab-problems" role="status" hidden></p>
+        <p class="hint">Draws as a Bar or Line chart. <strong>Present one at a time</strong> (above the chart) shows the conditions one by one on the whole screen against an axis that stays put: Right arrow for the next, Left to go back, End for all.</p>
+      </div>
+    </div>
+
     <div class="card" id="options-card" style="display:none;">
       <div class="card-title">3 · Chart Options</div>
       <div class="toggle-group">
@@ -441,13 +496,21 @@
     <div class="card" id="previewCard">
       <div class="card-title">4 · Preview &amp; Download</div>
       <div class="btn-row preview-stage-bar">
+        <button type="button" class="btn-secondary" id="presentBtn" hidden title="Show the lab chart one condition at a time on the whole screen">Present one at a time</button>
         <button type="button" class="btn-secondary" id="fullscreenBtn" title="Show the chart and its statistics on the whole screen (F)">Fullscreen</button>
+      </div>
+      <div class="reveal-bar" id="reveal-bar" hidden>
+        <button type="button" class="btn-secondary" id="reveal-back">Back</button>
+        <button type="button" class="btn-primary" id="reveal-next">Next point</button>
+        <button type="button" class="btn-secondary" id="reveal-all">Reveal all</button>
+        <span class="reveal-caption" id="reveal-caption" aria-live="polite"></span>
       </div>
       <div class="chart-stage paper-sheet" id="chart-stage">
         <p class="empty-hint">Paste a data table on the left to get started.</p>
       </div>
       <div id="chart-announce" class="sr-only" role="status" aria-live="polite"></div>
       <div id="freq-wrap" hidden></div>
+      <div id="lab-wrap" hidden></div>
       <div class="stats-grid" id="stats-grid" style="display:none;"></div>
       <p class="stats-method" id="stats-method" hidden>Q1 and Q3 are the medians of the lower and upper halves, leaving out the middle value when there is an odd number of values (the TI-84 method); IQR = Q3 &minus; Q1. MAD is the mean absolute deviation from the mean.</p>
       <fieldset class="stdev-mode" id="stdev-mode" style="display:none;">
@@ -515,6 +578,7 @@
 <script src="data-chart-builder/dcb-fit.js"></script>
 <script src="data-chart-builder/dcb-stats.js"></script>
 <script src="data-chart-builder/dcb-charts.js"></script>
+<script src="data-chart-builder/dcb-lab.js"></script>
 <script src="../_shared/sample-data.js"></script>
 <script>
 (function () {
@@ -545,7 +609,9 @@
    'btn-load-dataset', 'btn-delete-dataset', 'btn-undo-delete-dataset', 'grayscale-mode', 'show-error-bars', 'error-bars-config',
    'btn-print-worksheet', 'print-area', 'shareBtn', 'shareNote',
    'sheet-add', 'sheet-msg', 'sheet-list', 'sheet-per', 'sheet-preview', 'sheet-print', 'sheet-clear', 'chartSheet',
-   'hist-group', 'bin-width', 'bin-start', 'bin-note', 'show-freq', 'freq-blank', 'freq-wrap', 'first-col-note', 'stats-method'
+   'hist-group', 'bin-width', 'bin-start', 'bin-note', 'show-freq', 'freq-blank', 'freq-wrap', 'first-col-note', 'stats-method',
+   'lab-card', 'lab-on', 'lab-controls', 'lab-label-col', 'lab-trial-list', 'lab-spread-range', 'lab-sd-pop', 'lab-problems', 'lab-wrap',
+   'presentBtn', 'reveal-bar', 'reveal-back', 'reveal-next', 'reveal-all', 'reveal-caption'
   ].forEach(function (id) { els[toCamel(id)] = document.getElementById(id); });
   function toCamel(id) { return id.replace(/-([a-z])/g, function (_, c) { return c.toUpperCase(); }); }
 
@@ -804,6 +870,7 @@
       els.previewTableWrap.style.display = 'none';
       els.columnsCard.style.display = 'none';
       els.optionsCard.style.display = 'none';
+      els.labCard.hidden = true;
       renderEmpty('Paste a data table on the left to get started.');
       return;
     }
@@ -819,6 +886,7 @@
     renderPreview(t);
     populateColumnSelects(t);
     renderValueColsNote(t);
+    renderLabCard(t);
     els.columnsCard.style.display = 'block';
     els.optionsCard.style.display = 'block';
     syncChartTypeUI();
@@ -998,6 +1066,13 @@
     els.histGroup.hidden = type !== 'hist';
     els.firstColNote.hidden = !isOne;
     els.notesCard.style.display = (isScatter || type === 'bar' || type === 'line') ? 'block' : 'none';
+    /* Lab data (S22) draws the means of the trial columns: the category and value columns, the sort,
+       the "± value column" error bars and the annotations belong to the ordinary chart, so they step
+       aside while it is on, and the Present button appears. */
+    var lab = labActive() && (type === 'bar' || type === 'line');
+    if (table) els.columnsCard.style.display = lab ? 'none' : 'block';
+    if (lab) { els.sortRow.style.display = 'none'; els.notesCard.style.display = 'none'; }
+    if (!lab && reveal !== null) leaveReveal();
     syncNoteForm();
     renderNotesList();
     renderErrorBarConfig();
@@ -1106,8 +1181,14 @@
     els.fitNote.textContent = ''; els.logNote.textContent = '';
     lastFreq = null;
     try {
-      var svg, statsSourceValues, statsLabel;
-      if (type === 'bar' || type === 'line') {
+      var svg, statsSourceValues, statsLabel, labShown = null;
+      if ((type === 'bar' || type === 'line') && labActive()) {
+        var lab = buildLab();
+        if (!lab) { renderEmpty('Tick at least one trial column that has a number in it.'); disableDownloads(); return; }
+        svg = lab.svg;
+        labShown = lab.result;
+        statsSourceValues = null;   /* the lab table under the chart takes the strip's place */
+      } else if (type === 'bar' || type === 'line') {
         var built = buildCategorySeries();
         if (!built) { renderEmpty('Pick at least one value column.'); disableDownloads(); return; }
         var catOpts = chartOpts(catNotes.length ? { notes: catNotes } : undefined);
@@ -1167,6 +1248,7 @@
       }
       els.chartStage.innerHTML = svg;
       lastSvgString = svg;
+      renderLabTable(labShown);
       renderFreq();
       announceChart();
       renderStats(statsSourceValues, statsLabel);
@@ -1188,6 +1270,7 @@
     els.chartStage.innerHTML = '<p class="empty-hint">' + escapeHtml(text) + '</p>';
     lastFreq = null;
     renderFreq();
+    renderLabTable(null);
     els.statsGrid.style.display = 'none';
     els.statsMethod.hidden = true;
     lastSvgString = null;
@@ -1350,6 +1433,204 @@
     if (!boxes.length) return null;
     return { boxes: boxes };
   }
+
+  // ── Lab data: trials → one mean per condition (S22, data-chart-builder/dcb-lab.js) ──
+  /* A card offered when the table has three or more columns that are mostly numbers. Ticked, the bar
+     or line chart is ChartLab's: each condition's mean, with an error bar of one standard deviation
+     (sample unless the teacher picks population) or half the range, and the caption says which. A
+     blank or a word in a trial column is listed in the card with its line and never averaged. Nothing
+     here is stored: the choices go in the share link only, like the rest of the chart. */
+  var labTrials = [];   // the ticked trial columns
+  var labResult = null; // the last analysis, for the reveal's count
+  var reveal = null;    // null, or how many conditions the Present view shows (0 = the empty axes)
+
+  function mostlyNumericCols(t) {
+    return PasteTable.columnReport(t.rows, { isNumber: isNumeric }).map(function (c, i) {
+      return c.numbers > 0 && c.numbers >= c.unreadable.length ? i : -1;
+    }).filter(function (i) { return i !== -1; });
+  }
+  function labLabelCol() { return parseInt(els.labLabelCol.value, 10) || 0; }
+  function labActive() { return !!table && !els.labCard.hidden && els.labOn.checked; }
+  function labSpread() { return els.labSpreadRange.checked ? 'halfRange' : 'sd'; }
+  function labSd() { return els.labSdPop.checked ? 'population' : 'sample'; }
+
+  /* Rebuilt on every parse. The label column defaults to the first column that is not numbers (the
+     category column's rule), else the first; the trial columns to every mostly-numeric column but it. */
+  function renderLabCard(t, keep) {
+    var cand = mostlyNumericCols(t);
+    els.labCard.hidden = cand.length < 3;
+    if (els.labCard.hidden) { labTrials = []; syncLabUI(); return; }
+    /* "Not numbers" here is "not mostly numbers", so a trial column with one typo in it is not taken
+       for the labels. */
+    var firstText = t.headers.findIndex(function (_, i) { return cand.indexOf(i) === -1; });
+    var labelCol = keep && typeof keep.labelCol === 'number' && keep.labelCol >= 0 && keep.labelCol < t.headers.length ? keep.labelCol : (firstText !== -1 ? firstText : 0);
+    while (els.labLabelCol.firstChild) els.labLabelCol.removeChild(els.labLabelCol.firstChild);
+    t.headers.forEach(function (h, i) {
+      var o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = h;
+      els.labLabelCol.appendChild(o);
+    });
+    els.labLabelCol.value = String(labelCol);
+    labTrials = keep && Array.isArray(keep.trials)
+      ? keep.trials.filter(function (c, i, a) { return typeof c === 'number' && c >= 0 && c < t.headers.length && c !== labelCol && a.indexOf(c) === i; })
+      : cand.filter(function (c) { return c !== labelCol; });
+    renderTrialList();
+    syncLabUI();
+  }
+  function renderTrialList() {
+    var lc = labLabelCol(), list = els.labTrialList;
+    while (list.firstChild) list.removeChild(list.firstChild);
+    table.headers.forEach(function (h, i) {
+      if (i === lc) return;
+      var row = document.createElement('div');
+      row.className = 'option-row';
+      var cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.className = 'lab-trial-cb'; cb.id = 'lab-trial-' + i; cb.value = String(i);
+      cb.checked = labTrials.indexOf(i) !== -1;
+      var lab = document.createElement('label');
+      lab.className = 'option-label'; lab.htmlFor = cb.id; lab.textContent = h;
+      row.appendChild(cb); row.appendChild(lab);
+      list.appendChild(row);
+    });
+  }
+  function syncLabUI() {
+    els.labControls.hidden = !els.labOn.checked;
+    var type = getChartType();
+    els.presentBtn.hidden = !(labActive() && (type === 'bar' || type === 'line')) || reveal !== null;
+  }
+
+  /* The blanks and the words in the trial columns, each with its line in the box, as the value-column
+     note says a cell that is not a number. */
+  function renderLabProblems(res) {
+    var msgs = res.problems.map(function (p) {
+      var line = table.lines && table.lines[p.row - 1] ? table.lines[p.row - 1] : p.row;
+      if (p.kind === 'empty') return 'Line ' + line + ' has no number in the trial columns, so it is left off the chart.';
+      if (p.kind === 'blank') return 'Line ' + line + ': “' + p.header + '” is blank, so that mean uses the other trials.';
+      return 'Line ' + line + ': “' + p.header + '” reads “' + p.text + '”, which is not a number, so it is left out of that mean.';
+    });
+    /* A sample standard deviation needs two trials: a row with one has no error bar, and says so. */
+    if (res.sd === 'sample' && res.spread === 'sd') res.rows.forEach(function (r) {
+      if (r.n !== 1) return;
+      var line = table.lines && table.lines[r.row - 1] ? table.lines[r.row - 1] : r.row;
+      msgs.push('Line ' + line + ' has one trial, so it has no sample standard deviation and no error bar.');
+    });
+    var shown = msgs.slice(0, 4);
+    if (msgs.length > 4) shown.push('(And ' + (msgs.length - 4) + ' more.)');
+    els.labProblems.textContent = shown.join(' ');
+    els.labProblems.hidden = !msgs.length;
+  }
+
+  /* Text widths for the chart's labels, in the font its SVG asks for (a canvas resolves the same
+     fallback as the SVG's text does), so wrapping is measured and not guessed. */
+  var measureCtx = null;
+  function measureText(text, size, bold) {
+    if (measureCtx === null) { try { measureCtx = document.createElement('canvas').getContext('2d') || false; } catch (e) { measureCtx = false; } }
+    if (!measureCtx) return String(text).length * size * 0.62;
+    measureCtx.font = (bold ? '700 ' : '') + size + 'px Inter, system-ui, sans-serif';
+    return measureCtx.measureText(String(text)).width * 1.04;   /* 4% over, AI-200b's margin */
+  }
+
+  function buildLab() {
+    var res = ChartLab.analyze(table, { labelCol: labLabelCol(), trialCols: labTrials, sd: labSd(), spread: labSpread() });
+    labResult = res;
+    renderLabProblems(res);
+    var series = ChartLab.toSeries(res.rows);
+    if (!labTrials.length || !series.categories.length) return null;
+    var total = series.categories.length;
+    if (reveal !== null && reveal > total) reveal = total;
+    var built = {
+      categories: series.categories, means: series.series[0].values, errors: series.series[0].errors,
+      kind: getChartType() === 'line' ? 'line' : 'bar', shown: reveal === null ? total : reveal,
+      xLabel: table.headers[labLabelCol()] || '', yLabel: els.yAxisLabel.value.trim() || series.series[0].label,
+      caption: ChartLab.caption(res), color: paletteColor(0), dash: seriesDash(0), axis: ChartLab.axis(res.rows)
+    };
+    syncReveal(total);
+    return { svg: ChartLab.draw(built, { title: els.chartTitle.value.trim(), showValues: els.showValues.checked, measure: measureText }), result: res };
+  }
+
+  /* The table under the chart: each condition's n, mean, min, max, range and standard deviation.
+     Hidden while the Present view is revealing (it would give the rest away). Built from nodes. */
+  function renderLabTable(res) {
+    var wrap = els.labWrap;
+    while (wrap.firstChild) wrap.removeChild(wrap.firstChild);
+    var show = !!res && reveal === null;
+    if (show) {
+      var t = document.createElement('table');
+      t.className = 'freq-table lab-table';
+      var cap = document.createElement('caption');
+      cap.textContent = 'The trials, condition by condition';
+      t.appendChild(cap);
+      var cell = function (row, tag, text, scope) {
+        var el = document.createElement(tag);
+        el.textContent = text;
+        if (scope) el.scope = scope;
+        row.appendChild(el);
+      };
+      var hr = t.appendChild(document.createElement('thead')).appendChild(document.createElement('tr'));
+      [table.headers[res.labelCol] || 'Condition', 'n', 'Mean', 'Min', 'Max', 'Range', 'SD (' + res.sd + ')'].forEach(function (h) { cell(hr, 'th', h, 'col'); });
+      var tbody = t.appendChild(document.createElement('tbody'));
+      var f = function (v) { return v === null ? '—' : ChartLab.fmt(v, 2); };
+      res.rows.forEach(function (r) {
+        var tr = tbody.appendChild(document.createElement('tr'));
+        cell(tr, 'th', r.label, 'row');
+        [String(r.n), f(r.mean), f(r.min), f(r.max), f(r.range), f(r.sd)].forEach(function (v) { cell(tr, 'td', v); });
+      });
+      wrap.appendChild(t);
+      var note = document.createElement('p');
+      note.className = 'freq-note';
+      note.textContent = 'Error bars show ' + ChartLab.spreadPhrase(res.spread, res.sd, false) + '.';
+      wrap.appendChild(note);
+    }
+    wrap.hidden = !show;
+    document.getElementById('previewCard').classList.toggle('has-lab', show);
+  }
+
+  /* ── Present: one condition at a time, on the stage ── */
+  function syncReveal(total) {
+    var on = reveal !== null;
+    els.revealBar.hidden = !on;
+    syncLabUI();
+    if (!on) return;
+    els.revealBack.disabled = reveal <= 0;
+    els.revealNext.disabled = els.revealAll.disabled = reveal >= total;
+    els.revealCaption.textContent = reveal === 0 ? 'No condition shown yet (' + total + ' to come)' : 'Condition ' + reveal + ' of ' + total;
+  }
+  function revealTotal() { return labResult ? labResult.rows.filter(function (r) { return r.n > 0; }).length : 0; }
+  function setReveal(k) {
+    if (reveal === null) return;
+    reveal = Math.max(0, Math.min(revealTotal(), k));
+    render();
+  }
+  function leaveReveal() {
+    reveal = null;
+    els.revealBar.hidden = true;
+    syncLabUI();
+  }
+  els.revealNext.addEventListener('click', function () { setReveal(reveal + 1); });
+  els.revealBack.addEventListener('click', function () { setReveal(reveal - 1); });
+  els.revealAll.addEventListener('click', function () { setReveal(revealTotal()); });
+
+  els.labOn.addEventListener('change', function () {
+    var type = getChartType();
+    if (els.labOn.checked && type !== 'bar' && type !== 'line') document.getElementById('type-bar').checked = true;
+    syncLabUI();
+    syncChartTypeUI();
+    scheduleRender();
+  });
+  els.labLabelCol.addEventListener('change', function () {
+    var lc = labLabelCol();
+    labTrials = labTrials.filter(function (c) { return c !== lc; });
+    renderTrialList();
+    scheduleRender();
+  });
+  els.labTrialList.addEventListener('change', function () {
+    labTrials = Array.from(els.labTrialList.querySelectorAll('.lab-trial-cb:checked')).map(function (cb) { return parseInt(cb.value, 10); });
+    scheduleRender();
+  });
+  document.querySelectorAll('input[name="lab-spread"], input[name="lab-sd"]').forEach(function (r) {
+    r.addEventListener('change', scheduleRender);
+  });
 
   // ── Stats ────────────────────────────────────────────────────────────────
   /* Standard deviation divides by n (population, the default: what this page always
@@ -1622,7 +1903,9 @@
         binWidth: binInput(els.binWidth) > 0 ? binInput(els.binWidth) : undefined,
         binStart: binInput(els.binStart) === null ? undefined : binInput(els.binStart),
         freqTable: els.showFreq.checked || undefined,
-        freqBlank: els.freqBlank.checked || undefined
+        freqBlank: els.freqBlank.checked || undefined,
+        /* Lab data (S22), only while it is on, so every other link is as it was. */
+        lab: labActive() ? { labelCol: labLabelCol(), trials: labTrials.slice(), spread: labSpread() === 'halfRange' ? 'halfRange' : undefined, sd: labSd() === 'population' ? 'population' : undefined } : undefined
       };
     },
     param: SHARE_PARAM,
@@ -1693,6 +1976,16 @@
             if (numericCols.indexOf(from) !== -1 && numericCols.indexOf(to) !== -1 && from !== to) errorColSelections[from] = to;
           });
         }
+        /* Lab data (S22): its columns are applied only where they exist here, and only if the table has
+           the three numeric columns the card needs; anything else opens the ordinary chart. */
+        var lab = c.lab && typeof c.lab === 'object' ? c.lab : null;
+        els.labSpreadRange.checked = !!lab && lab.spread === 'halfRange';
+        document.getElementById('lab-spread-sd').checked = !els.labSpreadRange.checked;
+        els.labSdPop.checked = !!lab && lab.sd === 'population';
+        document.getElementById('lab-sd-sample').checked = !els.labSdPop.checked;
+        renderLabCard(table, lab ? { labelCol: lab.labelCol, trials: lab.trials } : null);
+        els.labOn.checked = !!lab && !els.labCard.hidden;
+        syncLabUI();
         syncChartTypeUI();
         scheduleRender();
         if (!els.datasetName.value && els.chartTitle.value.trim()) els.datasetName.value = els.chartTitle.value.trim().slice(0, 60);
@@ -1708,9 +2001,27 @@
      The preview card is the stage: the chart and its statistics on the whole
      screen, the controls hidden by the #previewCard.is-fullscreen rules. The
      button is inside the card; F works whenever no box has focus. */
-  Stage.mount(document.getElementById('previewCard'), {
+  /* Present (S22) uses the same stage: it sets the reveal to the first condition and goes on stage;
+     Right, Left and End step it while it is on; leaving the stage shows every condition again. */
+  var stage = Stage.mount(document.getElementById('previewCard'), {
     button: document.getElementById('fullscreenBtn'),
-    labels: { enter: 'Fullscreen', exit: 'Exit fullscreen' }
+    labels: { enter: 'Fullscreen', exit: 'Exit fullscreen' },
+    hotkeysWhenActive: true,
+    hotkeys: {
+      ArrowRight: function () { setReveal(reveal + 1); },
+      ArrowLeft: function () { setReveal(reveal - 1); },
+      End: function () { setReveal(revealTotal()); }
+    },
+    onChange: function (active) {
+      if (!active && reveal !== null) { leaveReveal(); render(); }
+    }
+  });
+  els.presentBtn.addEventListener('click', function () {
+    if (!labActive()) return;
+    reveal = 1;
+    render();
+    if (!stage.isActive()) stage.enter();
+    els.revealNext.focus();
   });
 
   loadSettings();
@@ -1729,6 +2040,33 @@
     fields: {
       'data-input': 'Month\tRainfall (cm)\tTemperature (C)\nJan\t8\t4\nFeb\t7\t5\nMar\t9\t9\nApr\t11\t14\nMay\t10\t19\nJun\t6\t24'
     }
+  });
+
+  /* Lab templates (S22): two ready trial tables, invented data and labelled so, each through its own
+     sample bar, so neither can overwrite a teacher's table. Loading one turns lab data on. */
+  var LAB_TEMPLATES = [
+    { slot: 'lab-tpl-ramp', label: 'Lab template: ramp (3 trials)', title: 'Ramp height and distance rolled (invented data)', y: 'Distance rolled (cm)',
+      data: 'Height (cm)\tTrial 1\tTrial 2\tTrial 3\n5\t31\t34\t33\n10\t62\t66\t64\n15\t95\t99\t97\n20\t128\t125\t131\n25\t160\t158\t163' },
+    { slot: 'lab-tpl-dissolve', label: 'Lab template: dissolving (3 trials)', title: 'Time for a teaspoon of sugar to dissolve, stirred (invented data)', y: 'Time to dissolve (s)',
+      data: 'Water temperature (C)\tTrial 1\tTrial 2\tTrial 3\n5\t95\t102\t99\n20\t54\t58\t55\n35\t31\t29\t33\n50\t17\t19\t16\n65\t9\t10\t9' }
+  ];
+  if (window.SampleData) LAB_TEMPLATES.forEach(function (tp) {
+    var fields = { 'data-input': tp.data, 'chart-title': tp.title, 'y-axis-label': tp.y };
+    SampleData.mount({
+      before: document.getElementById(tp.slot),
+      label: tp.label,
+      what: 'Invented data. Nothing is saved unless you press Save.',
+      fields: fields,
+      fill: function () {
+        handleParse();
+        if (getChartType() !== 'line') document.getElementById('type-bar').checked = true;
+        els.labOn.checked = true;
+        syncLabUI();
+        syncChartTypeUI();
+        scheduleRender();
+      },
+      clear: function () { els.labOn.checked = false; syncLabUI(); }
+    });
   });
 })();
 </script>
