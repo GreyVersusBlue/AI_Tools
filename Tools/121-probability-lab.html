@@ -425,7 +425,7 @@
      full screen. Two dice's eleven labels fit flat (noRotate). Print passes its own width (6.2 in). */
   function chartBox(forPrint) {
     var w = forPrint ? 600 : Math.max(360, Math.round(els.chart.clientWidth || 460));
-    return { w: w, h: Math.round(w * 0.66) };
+    return { w: w, h: forPrint ? 330 : Math.round(w * 0.66) };
   }
   function chartSvg(sum, idPrefix, box) {
     yMax = pickYMax(sum);    // fits the data every run, so a 1 is not left at the top of a 100% axis
