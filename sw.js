@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v742';
+const CACHE_VERSION = 'v743';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -568,6 +568,9 @@ const PRECACHE_URLS = [
   "Tools/text-structure-toolkit/tst-data.js",
   "Tools/131-sentence-combining.html",
   "Tools/sentence-combining/sc-data.js",
+  "Tools/132-mentor-sentence.html",
+  "Tools/mentor-sentence/ms-bank.js",
+  "Tools/mentor-sentence/ms-pick.js",
   "Tools/115-electoral-college-map.html",
   "Tools/electoral-college-map/ecm-data.js",
   "Tools/electoral-college-map/ecm-logic.js",
@@ -719,7 +722,7 @@ const PRECACHE_URLS = [
 // Measured on 2026-11-21: the line is a tool's own files (page plus its own
 // folder) at 200,000 bytes, and a vendored library file at 300,000. 040 (E04, v683)
 // is in by the page and the files only it loads (past 200,000 bytes with the two it
-// shares; vfg-starters.js, E03 v742, joined them); vfg-layout.js and vfg-printables.js
+// shares; vfg-starters.js, E03 v743, joined them); vfg-layout.js and vfg-printables.js
 // stay precached, as 109 loads them.
 // 025 (E05, v710) crossed the line with its 112 reading and poetry prompts and their tags.
 const OPEN_ONCE = {

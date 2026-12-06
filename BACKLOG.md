@@ -12097,8 +12097,8 @@ work, and don't promote one without Devon saying so.
   Missed it, a reteach list at the end that can be reviewed again, printed or made a new list.
   The same change added the Word parts tab (prefix, root and suffix cards, a `parts:` tag on
   the word). E04's optional 24-word "build the word" pack was not built: it depends on E03's
-  `vfg-starters.js` (part 1 of which is in since v742; the pack is still not built).
-- **Partially done — 2026-12-06 (v742, AI-204, improvement list E03 part 1). Starter word lists.** A card
+  `vfg-starters.js` (part 1 of which is in since v743; the pack is still not built).
+- **Partially done — 2026-12-06 (v743, AI-204, improvement list E03 part 1). Starter word lists.** A card
   below Word Lists offers ready-made packs from `vfg-starters.js` (`VfgStarters`; pack ids are stable, E19 will
   read the lists): Preview goes through the Word Lists review and only its Add stores, as a normal list. Shipped:
   argument (30), informational text (30), prefixes and suffixes (25 + 15). **Left (part 2, the spec's session 2,
@@ -14843,6 +14843,23 @@ settings and the `?combining=` share link: see HISTORY.*
   and label at 24px or more at 1280x720 and the layout assertions in `smoke-combining.mjs` green under both fonts.
   A teacher's own sentence has no `marked`; part 2 may add an optional marked field to the add form (validated by
   `ScData.clauses()`/`plain()`). Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E18", step 3.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
+### 132 — Mentor Sentence of the Day
+
+*`Tools/132-mentor-sentence.html`, support in `Tools/mentor-sentence/`. Session 1 of improvement list E22 shipped
+2026-12-06 (AI-205, v742): the bank whole (80 original sentences, 8 per craft, checked by a second model), the
+projector steps Notice / Label / Imitate, craft and grade filters, "Use today's sentence" with the no-repeat rule
+(`MsPick.forDate`), Browse, and the Bank tab with Hide, the teacher's own sentences and the `?mentor=` link: see HISTORY.*
+
+- **Open — E22 session 2 (spec step 4): the worksheet and the month calendar.** A worksheet (the sentence, its notice
+  questions, the frame, lines to write) with a key page listing the labels, and a month calendar of the next unseen
+  sentences in the current filters as a planning aid, both through the print kit with a Preview button each and an
+  entry in `Tools/print-kit/test/smoke-preview-adopters.mjs`. The calendar must not write `ms_seen_v1`: it previews
+  draws, so it needs a pure helper beside `MsPick.forDate` that lists the next N unseen ids for school days without
+  storing them (and says the real draw on the day is random among the unseen). Extend `smoke-mentor.mjs`'s layout
+  check to the printed sheets under both fonts. Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E22", step 4.
+- **Later — merge `MsPick` with E02's `DegRotation`** once E02 lands (the spec asks for one no-repeat store).
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 
