@@ -91,12 +91,12 @@
   .stage-bar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .9rem; }
   .stage-bar .keys { color: var(--muted); font-size: .85rem; margin-left: auto; }
   /* on the projector the picture takes the screen and one row of buttons sits under it */
-  #stage.is-fullscreen { min-height: 100vh; border-radius: 0; border: 0; padding: 2.5vh 3.5vw; overflow: auto;
+  #stage.is-fullscreen { min-height: 100vh; border-radius: 0; border: 0; padding: 2vh 3.5vw; overflow: auto;
     display: flex; flex-flow: row wrap; align-content: space-between; gap: .6rem 1.2rem; }
   #stage.is-fullscreen #view { flex: 1 1 100%; }
   #stage.is-fullscreen .stage-bar { margin-top: 0; flex: 1 1 auto; }
   #stage.is-fullscreen .views { order: 2; }
-  #stage.is-fullscreen .tst-big { font-size: clamp(26px, 2.1vw, 48px); line-height: 1.35; }
+  #stage.is-fullscreen .tst-big { font-size: clamp(26px, 2.1vw, 48px); line-height: 1.3; }
 
   /* every line of the passage and the poster is 24px or more on a 1280 by 720 screen */
   .tst-big { font-size: clamp(24px, 1.2vw + 10px, 40px); line-height: 1.4; }
@@ -121,8 +121,8 @@
   .tst-pdef { margin: 0 auto .6em; max-width: 34em; }
   .tst-icon { display: block; margin: .2em auto .4em; width: 6em; height: 3em; color: var(--ink); }
   .tst-sighead { font-size: 1em; margin: .3em 0 .3em; text-transform: uppercase; letter-spacing: .06em; }
-  .tst-sigs { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5em, 1fr)); gap: .35em; list-style: none; padding: 0; margin: 0; }
-  .tst-sigs li { border: 2px solid var(--line-strong); border-radius: 8px; padding: .15em .3em; font-weight: 700; background: var(--card); }
+  .tst-sigs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11em), 1fr)); gap: .35em; list-style: none; padding: 0; margin: 0; }
+  .tst-sigs li { overflow-wrap: anywhere; border: 2px solid var(--line-strong); border-radius: 8px; padding: .15em .3em; font-weight: 700; background: var(--card); }
 
   /* organizer (screen and paper share these; the type size comes from the container) */
   .tst-org { font-size: 24px; }
@@ -173,7 +173,7 @@
   #printArea .tst-org { font-size: 13pt; color: #000; }
   #printArea .tst-org-sub { color: #000; }
   #printArea .tst-namedate { display: flex; }
-  #printArea .tst-box { border-color: #000; background: transparent; border-width: 1.5px; }
+  #printArea .tst-box { border-color: #000; background: #fff; border-width: 1.5px; }  /* opaque: the web's spokes run behind the boxes and must not show through the words */
   #printArea .tst-web { grid-template-rows: repeat(3, minmax(2.3in, auto)); gap: .3in .35in; }
   #printArea .tst-web > svg { color: #000; }
   #printArea .tst-chain .tst-box { min-height: 1.15in; }

@@ -163,14 +163,84 @@ try {
     await settle(page, 200);
     ok(await page.$eval('#stage', n => n.classList.contains('is-fullscreen')), 'F puts the stage on the projector');
     await where('fullscreen at 1280x720');
-    // the passage and its controls fit the screen with the answer showing (no scrolling for the class)
+    // (the fit of every passage, every poster and every organizer is its own block below)
     await page.click('#revealBtn');
-    const fit = await page.$eval('#stage', n => [n.scrollHeight, n.clientHeight]);
-    ok(fit[0] <= fit[1] + 1, `fullscreen: the longest first passage and its answer fit 720px (${fit})`);
     await page.keyboard.press('f');
     await settle(page, 200);
     ok(!(await page.$eval('#stage', n => n.classList.contains('is-fullscreen'))), 'F again leaves it');
     await page.close();
+  }
+
+  // ---- fullscreen fit and text inside its box, every passage, poster and organizer ----------
+  // The projector screen does not scroll: with the answer showing, and without, at 1280x720 and
+  // 1920x1080, whatever font the machine has (CI has DejaVu Sans only, which is wider than Segoe/Arial).
+  // And no line of text runs past the box that holds it, at three window sizes, in the page and on the projector.
+  {
+    const fitStage = () => page_.$eval('#stage', n => [n.scrollHeight, n.clientHeight, n.scrollWidth, n.clientWidth]);
+    let page_;
+    // text rect of each element that owns text, against its nearest box (a chip, a card, the poster, the stage)
+    const spill = () => page_.evaluate(() => {
+      const bad = [];
+      // (sideways for every box; up and down only for chips and cells: the passage and poster blocks are held by the stage's own scroll height, and a glyph's rect is taller than a tight line)
+      const boxOf = n => n.closest('li, .tst-box, th, td, .tst-answer') || n.closest('.tst-poster, .tst-org, .tst-reveal');
+      const walker = document.createTreeWalker(document.querySelector('#view'), NodeFilter.SHOW_TEXT);
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        if (!t.textContent.trim()) continue;
+        const host = t.parentElement;
+        if (!host.getClientRects().length) continue;
+        const box = boxOf(host); if (!box) continue;
+        const cs = getComputedStyle(box), br = box.getBoundingClientRect();
+        const collapsed = box.closest('table') && getComputedStyle(box.closest('table')).borderCollapse === 'collapse';  // a collapsed border is shared with the next cell
+        const bl = collapsed ? 0 : parseFloat(cs.borderLeftWidth), brt = collapsed ? 0 : parseFloat(cs.borderRightWidth);
+        const inL = br.left + bl + parseFloat(cs.paddingLeft) - 0.6;
+        const inR = br.right - brt - parseFloat(cs.paddingRight) + 0.6;
+        const r = document.createRange(); r.selectNodeContents(t);
+        for (const q of r.getClientRects()) {
+          if (q.left < inL || q.right > inR) bad.push(`${(box.className || box.tagName)}: "${t.textContent.trim().slice(0, 24)}" ${q.left.toFixed(1)}-${q.right.toFixed(1)} in ${inL.toFixed(1)}-${inR.toFixed(1)}`);
+          if (box.matches('li, .tst-box, th, td, .tst-answer') && (q.top < br.top - 0.6 || q.bottom > br.bottom + 0.6)) bad.push(`${(box.className || box.tagName)}: "${t.textContent.trim().slice(0, 24)}" runs out of the box vertically`);
+        }
+      }
+      return bad.slice(0, 4);
+    });
+    for (const [w, h] of [[1280, 720], [1920, 1080]]) {
+      page_ = await open({ width: w, height: h });
+      await page_.keyboard.press('f');
+      await settle(page_, 200);
+      const here = `fullscreen ${w}x${h}`;
+      for (let i = 0; i < D.PASSAGES.length; i++) {
+        const id = D.PASSAGES[i].id;
+        let f = await fitStage();
+        ok(f[0] <= f[1] + 1 && f[2] <= f[3] + 1, `${here}: ${id} fits the screen before Reveal (${f})`);
+        await page_.click('#revealBtn');
+        f = await fitStage();
+        ok(f[0] <= f[1] + 1 && f[2] <= f[3] + 1, `${here}: ${id} fits the screen with the answer showing (${f})`);
+        eq(await spill(), [], `${here}: ${id}: no text runs out of its box`);
+        await page_.click('#nextBtn');
+      }
+      for (const v of ['poster', 'organizer']) {
+        await clickView(page_, v);
+        for (const s of D.STRUCTURES) {
+          const f = await fitStage();
+          ok(f[0] <= f[1] + 1 && f[2] <= f[3] + 1, `${here}: the ${s.key} ${v} fits the screen (${f})`);
+          eq(await spill(), [], `${here}: the ${s.key} ${v}: no text runs out of its box`);
+          await page_.click('#nextBtn');
+        }
+      }
+      await page_.close();
+    }
+    for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
+      page_ = await open({ width: w, height: h });
+      for (const v of ['reveal', 'poster', 'organizer']) {
+        await clickView(page_, v);
+        const count = v === 'reveal' ? D.PASSAGES.length : D.STRUCTURES.length;
+        for (let i = 0; i < count; i++) {
+          if (v === 'reveal') await page_.click('#revealBtn');
+          eq(await spill(), [], `${w}x${h} in the page: ${v} ${i + 1}: no text runs out of its box`);
+          await page_.click('#nextBtn');
+        }
+      }
+      await page_.close();
+    }
   }
 
   // ---- printing ---------------------------------------------------------------
@@ -191,6 +261,11 @@ try {
     await page.emulateMedia({ media: 'print' });
     eq(await clipped(), 0, 'nothing on the organizers clips');
     ok(await page.$eval('#printArea .tst-namedate', n => getComputedStyle(n).display === 'flex'), 'an organizer has name and date lines on paper');
+    // the web's spokes are drawn behind its boxes: on paper the boxes are opaque white and stack above them, so no line crosses a word
+    eq(await page.$$eval('#printArea .tst-org[data-key="description"] .tst-web > .tst-box', ns => ns.map(n => {
+      const cs = getComputedStyle(n), svg = n.parentElement.querySelector(':scope > svg');
+      return [cs.backgroundColor, cs.position, !!(svg.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING), cs.zIndex];
+    })), Array(9).fill(['rgb(255, 255, 255)', 'relative', true, 'auto']), 'on paper the nine web boxes are opaque white, after the spokes in the stack');
     await page.emulateMedia({ media: null });
     await page.selectOption('#printWhich', 'problem-solution');
     await page.selectOption('#paperSelect', 'a4');
