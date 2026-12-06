@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v732';
+const CACHE_VERSION = 'v733';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -557,6 +557,8 @@ const PRECACHE_URLS = [
   "Tools/114-wave-explorer.html",
   "Tools/wave-explorer/we-audio.js",
   "Tools/wave-explorer/we-model.js",
+  "Tools/127-plate-boundaries.html",
+  "Tools/plate-boundaries/pb-model.js",
   "Tools/128-solar-system-scale.html",
   "Tools/solar-system-scale/ss-content.js",
   "Tools/solar-system-scale/ss-model.js",

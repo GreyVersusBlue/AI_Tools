@@ -286,6 +286,8 @@
     "test:moon-phases-smoke": "node Tools/moon-phases/test/smoke-moon-phases.mjs",
     "test:wave-explorer": "node Tools/wave-explorer/test/we-model.test.mjs",
     "test:wave-explorer-smoke": "node Tools/wave-explorer/test/smoke-wave-explorer.mjs",
+    "test:plate-boundaries": "node Tools/plate-boundaries/test/pb-model.test.mjs",
+    "test:plate-boundaries-smoke": "node Tools/plate-boundaries/test/smoke-plate-boundaries.mjs",
     "test:solar-scale": "node Tools/solar-system-scale/test/ss-model.test.mjs",
     "test:solar-scale-smoke": "node Tools/solar-system-scale/test/smoke-solar-system-scale.mjs",
     "test:electoral-map": "node Tools/electoral-college-map/test/ecm-logic.test.mjs",
