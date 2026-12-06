@@ -77,7 +77,7 @@
     'Explain how a conflict or problem in the text builds from the beginning to the turning point. Give two details from the text that show it growing.': t([7], [A]),
     'Explain why a person or character in the text acts the way they do in one key moment. Use two details from the text to show what is driving them.': t([7], [J]),
     'Explain how the setting or the situation in the text affects what happens. Use two details from the text as evidence.': t([7], [A]),
-    'Analyze how the author uses one piece of figurative language, in the text, such as a simile, metaphor or personification. Quote it exactly, and explain what it compares and what it adds to the meaning.': t([8], [A]),
+    'Analyze how the author uses one piece of figurative language in the text, such as a simile, metaphor or personification. Quote it exactly, and explain what it compares and what it adds to the meaning.': t([8], [A]),
     'Compare two parts of the text that seem to pull against each other. Explain what the author might be showing through that contrast, with one detail from each part.': t([8], [A]),
     'Analyze how the author\'s word choice creates the mood of one passage. Point to three words or phrases from the text, and explain the effect of each.': t([8], [A]),
     'Analyze how the author reveals one person or character to the reader through what they say, do or think. Give two examples from the text, and explain what each one reveals.': t([8], [J]),
