@@ -140,6 +140,7 @@ for (const topic of T.TOPICS.map(t => t.id)) {
   same(r.opsDisabled, [true, true, true, true], `${topic}: and the operation boxes`);
   eq(r.kindsHidden, true, `${topic}: the two-step kinds box is hidden`);
   ok(r.hintShown && /Topic problems make their own numbers/.test(r.hint), `${topic}: the hint says why: ` + r.hint);
+  ok(/Show the equation” apply to whole-number operations/.test(r.hint), `${topic}: and that Show the equation is the whole-number sheets': ` + r.hint);
   eq(JSON.parse(r.stored).topic, topic, `${topic}: and it is saved`);
   same(p.__dialogs, [], `${topic}: nothing alerts`);
   same(p.__errors, [], `${topic}: no page error`);
@@ -175,6 +176,25 @@ console.log('\nC. choosing a topic on the page');
   await p.click('#generateBtn'); await settle(p, 100);
   r = await read(p);
   ok(r.key.every(k => /^\d+\. \d+$/.test(k)), 'grades 3-5 make whole-number problems even with a topic chosen');
+  await closeAll([p]);
+}
+
+/* ── C2. part 2's topics on the page ─────────────────────────────────── */
+console.log('\nC2. area and volume, mean, fractions and decimals');
+{
+  const p = await open({ saved: { seed: 31, gradeBand: 'middle', ops: ['addition'], problemCount: 12, lockSeed: true } });
+  for (const [topic, re] of [['geometry', /square|cubic|perimeter|circumference/], ['mean', /mean/], ['fractions', /\d\/\d|\$\d+\.\d\d/]]) {
+    await p.selectOption('#topic', topic);
+    await p.click('#generateBtn'); await settle(p, 100);
+    const r = await read(p);
+    same(r.problems, expected(topic, 31, 12).map(e => e.text), `${topic}: Generate makes its sheet for the locked seed`);
+    ok(r.problems.some(t => re.test(t)), `${topic}: and the sheet is that topic's: ${r.problems[0]}`);
+    ok(r.key.every(k => / \(.+ = .+\)$/.test(k)), `${topic}: every key line has its working`);
+    eq(JSON.parse(r.stored).topic, topic, `${topic}: saved`);
+  }
+
+  ok(!/&lt;|&amp;/.test(await p.$eval('#sheetProblems', e => e.innerHTML)), 'no escaped markup shows in the sheet');
+  same(p.__errors, [], 'no page error');
   await closeAll([p]);
 }
 
@@ -222,7 +242,7 @@ console.log('\nD. share links');
   same(noOps.__errors, [], 'without a page error');
   const elem = await open({ url: link({ seed: 77, gradeBand: 'elementary', ops: [], problemCount: 5, topic: 'ratio' }) });
   ok(!/Loaded a shared warm-up/.test((await read(elem)).note), 'a grades 3-5 topic link naming no operation is refused (it cannot make a sheet)');
-  for (const junk of ['geometry', '__proto__', '<img src=x>', 3, null]) {
+  for (const junk of ['algebra', 'Geometry', '__proto__', '<img src=x>', 3, null]) {
     const j = await open({ url: link({ seed: 4242, gradeBand: 'middle', ops: ['multiplication'], problemCount: 7, topic: junk }) });
     const jr = await read(j);
     same(jr.problems, ar.problems, `a link whose topic is ${JSON.stringify(junk)} is the whole-number sheet`);

@@ -22,8 +22,13 @@
    so every answer is exact: all counts are whole and at least 2 (no singular
    noun), and money is whole cents, worked in cents and never in floats.
 
-   Topics in this file (M05 part 1): ratio, percent, proportion. Part 2 adds
-   area and volume, mean, fractions and decimals here, as more TOPICS entries. */
+   Topics: ratio, percent, proportion (M05 part 1); geometry (area and volume),
+   mean, fractions (fractions and decimals) (part 2). Part 2's exceptions to
+   "whole numbers and money": a circle uses 3.14 for π and answers in hundredths
+   with trailing zeros trimmed (78.5), worked in integer hundredths; a fraction
+   sum answers in lowest terms, as a mixed number at 1 or more ("1 1/5"); a list
+   of five values has a whole-number mean. Retries are bounded, with a fixed
+   fallback, so no rng can loop for ever. */
 (function (global) {
   'use strict';
 
@@ -38,6 +43,8 @@
     var ds = String(d).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     return '$' + ds + (c ? '.' + (c < 10 ? '0' : '') + c : '');
   }
+  /* A whole number with thousands commas: 1200 -> "1,200". */
+  function commas(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
   /* A percent as the decimal a student multiplies by: 15 -> "0.15", 50 -> "0.5". */
   function dec(pct) { return String(pct / 100); }
 
@@ -79,6 +86,98 @@
   var FEW = ['granola bars', 'pencils', 'bracelets', 'comic books'];
   /* How a store sells an item, for "scale a cost"; anything else is a pack. */
   var SOLD_IN = { 'seashells': ['bag', 'bags'], 'comic books': ['set', 'sets'], 'granola bars': ['box', 'boxes'] };
+
+  /* ---------- part 2 contexts (area and volume, mean, fractions and decimals) ----------
+     Each narrows the spec's range to what is believable for the thing, never widens it. */
+  var RECTS = [   /* the spec's l 6-20, w 3-12, w < l */
+    { thing: 'vegetable garden', does: 'plants', unit: 'feet', l: [8, 20], w: [3, 12] },
+    { thing: 'poster', does: 'hangs', unit: 'inches', l: [12, 20], w: [8, 12] },
+    { thing: 'patio', does: 'builds', unit: 'meters', l: [6, 12], w: [3, 8] },
+    { thing: 'photo', does: 'frames', unit: 'centimeters', l: [10, 20], w: [6, 12] }
+  ];
+  var TRIANGLES = [   /* the spec's b even 6-20, h 3-15 */
+    { thing: 'sail', does: 'sews', unit: 'feet', b: [6, 12], h: [8, 15] },
+    { thing: 'pennant', does: 'cuts out', unit: 'inches', b: [6, 12], h: [10, 15] },
+    { thing: 'flower bed', does: 'plants', unit: 'feet', b: [6, 20], h: [3, 12] }
+  ];
+  var BOXES = [   /* the spec's 3-12 by 2-9 by 2-9 */
+    { thing: 'storage box', does: 'fills', unit: 'inches', l: [8, 12], w: [5, 9], h: [4, 9] },
+    { thing: 'jewelry box', does: 'decorates', unit: 'centimeters', l: [6, 12], w: [4, 9], h: [2, 6] },
+    { thing: 'raised planter', does: 'builds', unit: 'feet', l: [3, 8], w: [2, 4], h: [2, 3] }
+  ];
+  var SIDES = [   /* the spec's l 4-15, w 3-12; here w < l as well */
+    { thing: 'rug', unit: 'feet', l: [6, 12] },
+    { thing: 'vegetable garden', unit: 'feet', l: [8, 15] },
+    { thing: 'photo', unit: 'centimeters', l: [10, 15] }
+  ];
+  var CIRCLES = [   /* the spec's r in 2, 3, 4, 5, 10 */
+    { thing: 'garden', does: 'plants', unit: 'feet', r: [2, 3, 4, 5, 10] },
+    { thing: 'rug', does: 'buys', unit: 'feet', r: [2, 3, 4] },
+    { thing: 'pond', does: 'digs', unit: 'meters', r: [2, 3, 4, 5] },
+    { thing: 'clock face', does: 'paints', unit: 'inches', r: [4, 5, 10] }
+  ];
+  var MEANS = [   /* mean ranges inside the spec's 8-40 (five values) and 5-30 (total) */
+    { unit: 'points', m: [8, 20],
+      five: function (n, list) { return n + ' scored ' + list + ' points in five basketball games. What is the mean number of points per game?'; },
+      sum: function (n, m, k) { return n + ' scored a mean of ' + m + ' points per game over ' + k + ' games. How many points did ' + n + ' score in all?'; } },
+    { unit: 'pages', m: [10, 40],
+      five: function (n, list) { return n + ' read ' + list + ' pages on five days. What is the mean number of pages read per day?'; },
+      sum: function (n, m, k) { return n + ' read a mean of ' + m + ' pages a day for ' + k + ' days. How many pages did ' + n + ' read in all?'; } },
+    { unit: 'minutes', m: [15, 40],
+      five: function (n, list) { return n + ' practiced piano for ' + list + ' minutes on five days. What is the mean number of minutes per day?'; },
+      sum: function (n, m, k) { return n + ' practiced piano for a mean of ' + m + ' minutes a day for ' + k + ' days. How many minutes did ' + n + ' practice in all?'; } }
+  ];
+  var FRAC_ADD = [   /* the spec's d in 4, 5, 6, 8, 10, 12, split by what is measured that way */
+    { d: [4, 5, 8, 10], one: 'mile', many: 'miles',
+      text: function (n, a, b) { return n + ' walks ' + a + ' mile to the library, then ' + b + ' mile to the park. How far does ' + n + ' walk in all?'; } },
+    { d: [4, 8], one: 'cup', many: 'cups',
+      text: function (n, a, b) { return n + '’s recipe uses ' + a + ' cup of white sugar and ' + b + ' cup of brown sugar. How much sugar does the recipe use in all?'; } },
+    { d: [6, 12], one: 'hour', many: 'hours',
+      text: function (n, a, b) { return n + ' spends ' + a + ' hour on math homework and ' + b + ' hour on reading. How much time does ' + n + ' spend in all?'; } }
+  ];
+  /* Prices in cents, each inside the spec's 350-1950 and believable for the thing. */
+  var PRICED = {
+    'a book': [599, 1499], 'a poster': [350, 899], 'a T-shirt': [899, 1950], 'a hat': [699, 1599],
+    'a sandwich': [450, 899], 'a smoothie': [350, 699], 'a puzzle': [699, 1599], 'a board game': [1299, 1950],
+    'lunch': [550, 1199], 'a phone case': [899, 1950]
+  };
+  var BUY_TWO = [['a book', 'a poster'], ['a T-shirt', 'a hat'], ['a sandwich', 'a smoothie'], ['a puzzle', 'a board game']];
+  var BUY_ONE = ['a book', 'a T-shirt', 'lunch', 'a puzzle', 'a phone case'];
+  /* The school store's own goods for "price times quantity", each from the spec's
+     price list (25-175 cents) at prices that suit it; the page's items are not sold there. */
+  var STORE = [
+    { many: 'pencils', c: [25, 35, 45] }, { many: 'erasers', c: [25, 35, 45, 60] },
+    { many: 'folders', c: [60, 75, 85, 95] }, { many: 'highlighters', c: [75, 85, 95, 125] },
+    { many: 'notebooks', c: [125, 150, 175] }, { many: 'pens', c: [45, 60, 75] }
+  ];
+
+  function drawRect(rng, name) {
+    var r = pick(rng, RECTS), l = randInt(rng, r.l[0], r.l[1]);
+    return { name: name, r: r, l: l, w: randInt(rng, r.w[0], Math.min(r.w[1], l - 1)) };
+  }
+  function drawCircle(rng, name) {
+    var c = pick(rng, CIRCLES);
+    return { name: name, c: c, r: pick(rng, c.r) };
+  }
+  /* A price for the thing, in cents, inside the spec's $3.50-$19.50 and not
+     whole dollars; one redraw at most, then a cent off. */
+  function priceCents(rng, thing) {
+    var r = PRICED[thing], c = randInt(rng, r[0], r[1]);
+    if (c % 100 === 0) c = randInt(rng, r[0], r[1]);
+    return c % 100 === 0 ? c - 1 : c;
+  }
+  /* Hundredths (an integer) to the shortest decimal: 7850 -> "78.5", 31400 -> "314". */
+  function hundredths(h) {
+    var w = Math.floor(h / 100), f = h % 100;
+    if (!f) return String(w);
+    return w + '.' + (f % 10 ? (f < 10 ? '0' : '') + f : String(f / 10));
+  }
+  /* A reduced fraction as a student writes it: 3/5, 1, "1 1/5". */
+  function fracText(n, d) {
+    if (n % d === 0) return String(n / d);
+    var w = Math.floor(n / d), r = n % d;
+    return (w ? w + ' ' : '') + r + '/' + d;
+  }
 
   /* ---------- kinds ----------
      Each kind: draw(rng, name, item, ctx) -> the kind's inputs, and
@@ -187,7 +286,8 @@
         } },
       { id: 'tip', label: 'Tip',
         draw: function (rng, name) {
-          var j = randInt(rng, 2, 6), pct = pick(rng, [10, 15, 20, 25]);
+          /* j inside the spec's 1-6, from 3: a team dinner is $60 to $120. */
+          var j = randInt(rng, 3, 6), pct = pick(rng, [10, 15, 20, 25]);
           return { name: name, billC: 20 * j * 100, pct: pct };
         },
         build: function (x) {
@@ -259,11 +359,11 @@
         },
         build: function (x) {
           var real = x.s * x.m;
-          var what = x.s === 12 ? { thing: 'dollhouse', real: 'A real bedroom wall', part: 'that wall in the dollhouse', unit: 'inches' }
-            : x.s === 24 ? { thing: 'model pickup truck', real: 'The real truck', part: 'the model truck', unit: 'inches' }
-            : { thing: 'model sailboat', real: 'The real sailboat’s mast', part: 'the mast on the model', unit: 'centimeters' };
-          return { text: x.name + ' builds a ' + what.thing + ' at a scale of 1 : ' + x.s + '. ' + what.real + ' is ' + real + ' ' + what.unit + ' long. How long is ' + what.part + '?',
-            answer: x.m + ' ' + what.unit, value: x.m, work: real + ' ÷ ' + x.s + ' = ' + x.m, nums: [1, x.s, real] };
+          var what = x.s === 12 ? { thing: 'dollhouse', real: 'A real bedroom wall', part: 'that wall in the dollhouse', unit: 'inches', dim: 'long' }
+            : x.s === 24 ? { thing: 'model pickup truck', real: 'The real truck', part: 'the model truck', unit: 'inches', dim: 'long' }
+            : { thing: 'model sailboat', real: 'The real sailboat’s mast', part: 'the mast on the model', unit: 'centimeters', dim: 'tall' };
+          return { text: x.name + ' builds a ' + what.thing + ' at a scale of 1 : ' + x.s + '. ' + what.real + ' is ' + commas(real) + ' ' + what.unit + ' ' + what.dim + '. How ' + what.dim + ' is ' + what.part + '?',
+            answer: x.m + ' ' + what.unit, value: x.m, work: commas(real) + ' ÷ ' + x.s + ' = ' + x.m, nums: [1, x.s, real] };
         } },
       { id: 'machine-rate', label: 'Machine rate',
         draw: function (rng, name) {
@@ -282,13 +382,200 @@
             answer: n + ' ' + x.mc.what, value: n,
             work: t + ' ÷ ' + x.b + ' = ' + x.k + ', then ' + x.k + ' × ' + x.a + ' = ' + n, nums: [x.a, x.b, t] };
         } }
+    ],
+
+    geometry: [
+      { id: 'rect-area', label: 'Rectangle area',
+        draw: function (rng, name) { return drawRect(rng, name); },
+        build: function (x) {
+          var a = x.l * x.w;
+          return { text: x.name + ' ' + x.r.does + ' a rectangular ' + x.r.thing + ' that is ' + x.l + ' ' + x.r.unit + ' long and ' + x.w + ' ' + x.r.unit + ' wide. What is the area of the ' + x.r.thing + '?',
+            answer: a + ' square ' + x.r.unit, value: a, work: x.l + ' × ' + x.w + ' = ' + a, nums: [x.l, x.w] };
+        } },
+      { id: 'rect-perimeter', label: 'Rectangle perimeter',
+        draw: function (rng, name) { return drawRect(rng, name); },
+        build: function (x) {
+          var half = x.l + x.w, p = 2 * half;
+          return { text: x.name + ' ' + x.r.does + ' a rectangular ' + x.r.thing + ' that is ' + x.l + ' ' + x.r.unit + ' long and ' + x.w + ' ' + x.r.unit + ' wide. What is the perimeter of the ' + x.r.thing + '?',
+            answer: p + ' ' + x.r.unit, value: p, work: x.l + ' + ' + x.w + ' = ' + half + ', then 2 × ' + half + ' = ' + p, nums: [x.l, x.w] };
+        } },
+      { id: 'triangle-area', label: 'Triangle area',
+        draw: function (rng, name) {
+          var t = pick(rng, TRIANGLES);
+          return { name: name, t: t, b: 2 * randInt(rng, t.b[0] / 2, t.b[1] / 2), h: randInt(rng, t.h[0], t.h[1]) };
+        },
+        build: function (x) {
+          var bh = x.b * x.h, a = bh / 2;
+          return { text: x.name + ' ' + x.t.does + ' a triangular ' + x.t.thing + ' with a base of ' + x.b + ' ' + x.t.unit + ' and a height of ' + x.h + ' ' + x.t.unit + '. What is the area of the ' + x.t.thing + '?',
+            answer: a + ' square ' + x.t.unit, value: a, work: x.b + ' × ' + x.h + ' = ' + bh + ', then ' + bh + ' ÷ 2 = ' + a, nums: [x.b, x.h] };
+        } },
+      { id: 'box-volume', label: 'Box volume',
+        draw: function (rng, name) {
+          var b = pick(rng, BOXES), l = randInt(rng, b.l[0], b.l[1]), w = randInt(rng, b.w[0], Math.min(b.w[1], l)), h = randInt(rng, b.h[0], b.h[1]);
+          return { name: name, b: b, l: l, w: w, h: h };
+        },
+        build: function (x) {
+          var v = x.l * x.w * x.h;
+          return { text: x.name + ' ' + x.b.does + ' a ' + x.b.thing + ' that is ' + x.l + ' ' + x.b.unit + ' long, ' + x.w + ' ' + x.b.unit + ' wide and ' + x.h + ' ' + x.b.unit + ' tall. What is the volume of the ' + x.b.thing + '?',
+            answer: v + ' cubic ' + x.b.unit, value: v, work: x.l + ' × ' + x.w + ' × ' + x.h + ' = ' + v, nums: [x.l, x.w, x.h] };
+        } },
+      { id: 'missing-side', label: 'Missing side',
+        draw: function (rng, name) {
+          var r = pick(rng, SIDES), l = randInt(rng, r.l[0], r.l[1]);
+          return { name: name, r: r, l: l, w: randInt(rng, 3, Math.min(12, l - 1)) };
+        },
+        build: function (x) {
+          var a = x.l * x.w;
+          return { text: x.name + '’s rectangular ' + x.r.thing + ' has an area of ' + a + ' square ' + x.r.unit + '. It is ' + x.l + ' ' + x.r.unit + ' long. How wide is the ' + x.r.thing + '?',
+            answer: x.w + ' ' + x.r.unit, value: x.w, work: a + ' ÷ ' + x.l + ' = ' + x.w, nums: [a, x.l] };
+        } },
+      { id: 'circle-area', label: 'Circle area',
+        draw: function (rng, name) { return drawCircle(rng, name); },
+        build: function (x) {
+          var sq = x.r * x.r, a = 314 * sq;   /* hundredths */
+          return { text: x.name + ' ' + x.c.does + ' a circular ' + x.c.thing + ' with a radius of ' + x.r + ' ' + x.c.unit + '. Use 3.14 for π. What is the area of the ' + x.c.thing + '?',
+            answer: hundredths(a) + ' square ' + x.c.unit, value: a / 100,
+            work: x.r + ' × ' + x.r + ' = ' + sq + ', then 3.14 × ' + sq + ' = ' + hundredths(a), nums: [x.r, 3.14] };
+        } },
+      { id: 'circle-circumference', label: 'Circle circumference',
+        draw: function (rng, name) { return drawCircle(rng, name); },
+        build: function (x) {
+          var d = 2 * x.r, c = 314 * d;   /* hundredths */
+          return { text: x.name + ' ' + x.c.does + ' a circular ' + x.c.thing + ' with a radius of ' + x.r + ' ' + x.c.unit + '. Use 3.14 for π. What is the circumference of the ' + x.c.thing + '?',
+            answer: hundredths(c) + ' ' + x.c.unit, value: c / 100,
+            work: '2 × ' + x.r + ' = ' + d + ', then 3.14 × ' + d + ' = ' + hundredths(c), nums: [x.r, 3.14] };
+        } }
+    ],
+
+    mean: [
+      { id: 'mean-five', label: 'Mean of five',
+        draw: function (rng, name) {
+          var c = pick(rng, MEANS), m = randInt(rng, c.m[0], c.m[1]), devs = null, i, tries;
+          /* Four deviations in -6..6 and a fifth that balances them, at most 8
+             away; every value at least 2 and not all the same. Bounded retry. */
+          for (tries = 0; tries < 40 && !devs; tries++) {
+            var d = [], sum = 0;
+            for (i = 0; i < 4; i++) { d.push(randInt(rng, -6, 6)); sum += d[i]; }
+            d.push(-sum);
+            var good = Math.abs(sum) <= 8 && d.some(function (v) { return v !== 0; }) &&
+              d.every(function (v) { return m + v >= 2; });
+            if (good) devs = d;
+          }
+          if (!devs) devs = [3, -2, 0, 1, -2];
+          var vals = devs.map(function (v) { return m + v; });
+          for (i = vals.length - 1; i > 0; i--) { var j = randInt(rng, 0, i), t = vals[i]; vals[i] = vals[j]; vals[j] = t; }
+          return { name: name, c: c, values: vals };
+        },
+        build: function (x) {
+          var sum = x.values.reduce(function (a, b) { return a + b; }, 0), m = sum / x.values.length;
+          var list = x.values.slice(0, -1).join(', ') + ' and ' + x.values[x.values.length - 1];
+          return { text: x.c.five(x.name, list), answer: m + ' ' + x.c.unit, value: m,
+            work: x.values.join(' + ') + ' = ' + sum + ', then ' + sum + ' ÷ ' + x.values.length + ' = ' + m, nums: x.values.slice() };
+        } },
+      { id: 'missing-score', label: 'Missing test score',
+        draw: function (rng, name) {
+          var m = randInt(rng, 70, 92), s = null, tries;
+          /* Three scores in m-12..min(100, m+8); the fourth they leave must be
+             50-100. Bounded retry, then three scores the fourth equals m for. */
+          for (tries = 0; tries < 40 && !s; tries++) {
+            var t = [0, 0, 0].map(function () { return randInt(rng, m - 12, Math.min(100, m + 8)); });
+            var f = 4 * m - t[0] - t[1] - t[2];
+            if (f >= 50 && f <= 100) s = t;
+          }
+          if (!s) s = [m - 2, m + 1, m + 1];
+          return { name: name, mean: m, scores: s };
+        },
+        build: function (x) {
+          var total = 4 * x.mean, have = x.scores[0] + x.scores[1] + x.scores[2], need = total - have;
+          return { text: x.name + '’s first three test scores are ' + x.scores[0] + ', ' + x.scores[1] + ' and ' + x.scores[2] + '. What score does ' + x.name + ' need on the fourth test to have a mean score of ' + x.mean + '?',
+            answer: String(need), value: need,
+            work: x.mean + ' × 4 = ' + total + ', then ' + x.scores.join(' + ') + ' = ' + have + ', then ' + total + ' − ' + have + ' = ' + need,
+            nums: [x.scores[0], x.scores[1], x.scores[2], x.mean] };
+        } },
+      { id: 'sum-from-mean', label: 'Total from the mean',
+        draw: function (rng, name) {
+          var c = pick(rng, MEANS);
+          return { name: name, c: c, n: randInt(rng, 4, 9), mean: randInt(rng, Math.max(5, c.m[0]), Math.min(30, c.m[1])) };
+        },
+        build: function (x) {
+          var t = x.mean * x.n;
+          return { text: x.c.sum(x.name, x.mean, x.n), answer: t + ' ' + x.c.unit, value: t,
+            work: x.mean + ' × ' + x.n + ' = ' + t, nums: [x.mean, x.n] };
+        } }
+    ],
+
+    fractions: [
+      { id: 'fraction-of', label: 'Fraction of a number',
+        draw: function (rng, name, item, ctx) {
+          var d = pick(rng, [2, 3, 4, 5, 6, 8, 10]), n;
+          do { n = randInt(rng, 1, d - 1); } while (gcd(n, d) !== 1);
+          /* k inside the spec's 2-12; an item nobody has 100 of stays at 48 or fewer. */
+          var kMax = FEW.indexOf(item) >= 0 ? Math.max(2, Math.min(12, Math.floor(48 / d))) : 12;
+          return { name: name, name2: otherName(rng, ctx.names, name), item: item, d: d, n: n, k: randInt(rng, 2, kMax) };
+        },
+        build: function (x) {
+          var total = x.d * x.k, part = x.n * x.k;
+          return { text: x.name + ' has ' + total + ' ' + x.item + ' and gives ' + x.n + '/' + x.d + ' of them to ' + x.name2 + '. How many ' + x.item + ' does ' + x.name + ' give to ' + x.name2 + '?',
+            answer: part + ' ' + x.item, value: part,
+            work: total + ' ÷ ' + x.d + ' = ' + x.k + ', then ' + x.k + ' × ' + x.n + ' = ' + part, nums: [total, x.n, x.d] };
+        } },
+      { id: 'fraction-add', label: 'Add like fractions',
+        draw: function (rng, name) {
+          var c = pick(rng, FRAC_ADD), d = pick(rng, c.d), a, b;
+          do { a = randInt(rng, 1, d - 1); } while (gcd(a, d) !== 1);
+          do { b = randInt(rng, 1, d - 1); } while (gcd(b, d) !== 1);
+          return { name: name, c: c, d: d, a: a, b: b };
+        },
+        build: function (x) {
+          var s = x.a + x.b, g = gcd(s, x.d), rn = s / g, rd = x.d / g;
+          var work = x.a + '/' + x.d + ' + ' + x.b + '/' + x.d + ' = ' + s + '/' + x.d;
+          if (g > 1 && rd > 1) work += ' = ' + rn + '/' + rd;
+          var shown = fracText(rn, rd);
+          if (shown !== work.slice(work.lastIndexOf('= ') + 2)) work += ' = ' + shown;
+          var unit = rn === rd ? x.c.one : rn > rd ? x.c.many : x.c.one;
+          return { text: x.c.text(x.name, x.a + '/' + x.d, x.b + '/' + x.d), answer: shown + ' ' + unit, value: s / x.d, work: work,
+            nums: [x.a, x.d, x.b, x.d] };
+        } },
+      { id: 'money-sum', label: 'Add money',
+        draw: function (rng, name) {
+          var pair = pick(rng, BUY_TWO);
+          return { name: name, pair: pair, aC: priceCents(rng, pair[0]), bC: priceCents(rng, pair[1]) };
+        },
+        build: function (x) {
+          var t = x.aC + x.bC;
+          return { text: x.name + ' buys ' + x.pair[0] + ' for ' + money(x.aC) + ' and ' + x.pair[1] + ' for ' + money(x.bC) + '. How much does ' + x.name + ' spend in all?',
+            answer: money(t), value: t / 100, work: money(x.aC) + ' + ' + money(x.bC) + ' = ' + money(t), nums: [x.aC / 100, x.bC / 100] };
+        } },
+      { id: 'money-change', label: 'Change from $20',
+        draw: function (rng, name) {
+          var thing = pick(rng, BUY_ONE);
+          return { name: name, thing: thing, priceC: priceCents(rng, thing) };
+        },
+        build: function (x) {
+          var ch = 2000 - x.priceC;
+          return { text: x.name + ' buys ' + x.thing + ' for ' + money(x.priceC) + ' and pays with a $20 bill. How much change does ' + x.name + ' get?',
+            answer: money(ch), value: ch / 100, work: '$20 − ' + money(x.priceC) + ' = ' + money(ch), nums: [x.priceC / 100, 20] };
+        } },
+      { id: 'price-times', label: 'Price times quantity',
+        draw: function (rng, name) {
+          var g = pick(rng, STORE);
+          return { name: name, item: g.many, eachC: pick(rng, g.c), q: randInt(rng, 3, 12) };
+        },
+        build: function (x) {
+          var t = x.eachC * x.q;
+          return { text: 'At the school store, ' + x.item + ' cost ' + money(x.eachC) + ' each. ' + x.name + ' buys ' + x.q + ' ' + x.item + '. How much does ' + x.name + ' spend?',
+            answer: money(t), value: t / 100, work: money(x.eachC) + ' × ' + x.q + ' = ' + money(t), nums: [x.eachC / 100, x.q] };
+        } }
     ]
   };
 
   var TOPICS = [
     { id: 'ratio', label: 'Ratios and unit rates' },
     { id: 'percent', label: 'Percent (discount, tax, tip, change)' },
-    { id: 'proportion', label: 'Proportions and scale' }
+    { id: 'proportion', label: 'Proportions and scale' },
+    { id: 'geometry', label: 'Area and volume' },
+    { id: 'mean', label: 'Mean' },
+    { id: 'fractions', label: 'Fractions and decimals' }
   ];
 
   function isTopic(id) { return TOPICS.some(function (t) { return t.id === id; }); }
