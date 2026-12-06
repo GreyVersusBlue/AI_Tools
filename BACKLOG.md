@@ -11503,19 +11503,16 @@ it is read by twenty.
 
 #### Major Features
 
-- **Reading conference notes** (E09 session 2, not built). The teacher's per-student
-  notes from a reading conference, dated, alongside the log: `state.notes`, a list in the
-  student panel, a "Print notes (teacher copy)" button, never on the parent report. Add
-  `'notes'` to the rename bag and to the rollover reducer (`br-rollover.js`, `q.notes = {}`)
-  with a fixture in `_rollover-fixtures.mjs`; extend `smoke-rename-follow.mjs` and
-  `test:rollover-tools`. Spec: `ela.md` E09 step 4.
-- **Goals and challenges: class goal shipped (AI-217, v755)**, genre tagging was already built
-  (`smoke-genres.mjs`). Done: a "Class goal (pages)" field and a projected class dashboard
-  with a CSS thermometer (no names). Not built (E09 session 2): the 40-book challenge,
-  `state.bookChallenge` (0 off, "Turn on" defaults to 40), "12 of 40" and a bar in the student
-  panel, a Challenge column in the summary table, and band counts (past 10, 20, 30, 40) on
-  the dashboard; optionally a printable challenge card. `SsrDashboard.build()` has no bands
-  yet. Personal page goals per student are not built.
+- **Reading conference notes, goals and challenges: shipped (AI-217 v755, AI-223 v760).** Genre tagging was
+  already built (`smoke-genres.mjs`). Done: a "Class goal (pages)" field and a projected class dashboard with a
+  CSS thermometer (no names); private dated conference notes per student (`state.notes`, newest first, add, edit,
+  delete with Undo, "Print notes (teacher copy)", never on the parent report, the CSV, the dashboard or any
+  link, followed through a rename and emptied by the year-end rollover); and the book challenge
+  (`state.bookChallenge`, 0 off, "Turn on" gives 40, "12 of 40" and a bar on the student panel, a Challenge
+  column in the Class summary, and only band counts at a quarter, half, three quarters and all of it on the
+  dashboard). Not built: a printable challenge card per student with boxes (the spec's optional step 6), the
+  Challenge column on the printed class summary and CSV (left as they were on purpose), and personal page goals
+  per student.
 - **A printed class recommendations board.** The teacher records a rating when
   a student finishes a book, and the tool prints a "what your classmates
   recommend" sheet or poster for the classroom library wall — the same social
@@ -12816,9 +12813,13 @@ time.
 - **QR code per book linking to a longer review/trailer/Goodreads-style
   page**, reusing this toolkit's QR Code Generator pattern, for browsing
   beyond the blurb.
-- **Multiple named saved menus** (e.g. "Fall Book Tasting" vs "Spring Book
-  Tasting"), matching the multi-save convention used elsewhere in this
-  toolkit — right now it's one flat list per browser.
+- ~~**Multiple named saved menus**~~ — shipped (v758, AI-222, E13 session 1): see HISTORY.
+- **E13 session 2 (improvement list row 116, not built):** `Tools/book-tasting-menu-generator/btmg-plan.js`
+  (`BtmgPlan.build({ tables, groups, minutes })` over `Rotation.computeAssignment`) and a Rotation tab with a printable chart;
+  "Project the rotation" on `Stage.mount` with a countdown, Rotate now and a chime (`Rotation.tick`, the plan saved on the menu as
+  a `rotation` field only once used; 021 is the model); a fourth print tab "Table cards" (a card per course, three of the ten
+  prompts in `~/projects/AI_Tools-IMPROVEMENT-SPECS/ela.md` "### E13", rotating by table, a blank line). Scripts
+  `test:book-tasting-plan`, `-rotation`. Share arrival and sample books already land in the current named menu.
 
 #### Moonshot / North Star
 
@@ -14874,12 +14875,22 @@ tab (`fll-sort.js`), the ten device posters, and the mixed default order: see HI
 ### 135 — Context Clues & Word Parts Practice
 
 *`Tools/135-context-clues-practice.html`, support in `Tools/context-clues-practice/`. Improvement list E19 shipped whole
-2026-12-06 (AI-220, v758): `cc-data.js` (40 clue rows, eight per type; 60 checked words; ids `'k'` + index, append only),
+2026-12-06 (AI-220, v761): `cc-data.js` (40 clue rows, eight per type; 60 checked words; ids `'k'` + index, append only),
 the Which clue helped? / Word builder / Worksheet / Bank tabs, and the builder's menus reading 040's word lists: see HISTORY.*
 
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said (G11).
 - **Not built — a share link for the teacher's own rows.** The spec did not ask for one; 133's `?figurative=` is the model if
   wanted (it would need a registry `share` line, a handoffs receiver check and an `inline-sinks` baseline line).
+
+### 136 — Reading Sorts
+
+*`Tools/136-reading-sorts.html`, support in `Tools/reading-sorts/`. Improvement list E23 shipped whole 2026-12-06
+(AI-221, v759): the bank (`rs-bank.js`, 104 cards: 30 topic/plot/theme, 32 point of view, 42 author's purpose; ids `'r'`
++ index, append only; sorted blind by a second model), three sort tabs on 133's Sort mechanics lifted into `rs-sort.js`,
+the cut-apart cards, sort mat and key through the print kit, Bank with Hide and the teacher's own cards, settings and the
+`?sorts=` share link: see HISTORY.*
+
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 
 ## Deferred notes moved from index.html (AI-75)

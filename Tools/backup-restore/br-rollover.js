@@ -954,12 +954,14 @@
     } },
     { key: 'novel-study-circles-current', tool: '027', kind: 'keep' },
 
-    /* 033 SSR Log: the section (its name is the key), weekly goals and the
-       book-to-genre tags stay; the roster, the logs, finished books and the
-       id map go, to newSection()'s values. */
+    /* 033 SSR Log: the section (its name is the key), weekly goals, the class
+       goal, the book-challenge target and the book-to-genre tags stay; the
+       roster, the logs, finished books, the private conference notes (keyed by
+       student name) and the id map go, to newSection()'s values. A class that
+       never saved notes has no `notes` field and is not given one. */
     { key: 'sslt_sections_v1', tool: '033', kind: 'reduce', reduce: function (v) {
       if (!isObj(v)) return UNREADABLE;
-      var r = result({}), names = 0, logs = 0, sample = [], n = 0;
+      var r = result({}), names = 0, logs = 0, notes = 0, sample = [], n = 0;
       Object.keys(v).forEach(function (k) {
         var s = v[k];
         if (!isObj(s)) { r.value[k] = s; return; }
@@ -967,10 +969,14 @@
         names += size(s.roster); sample = sample.concat(arr(s.roster));
         Object.keys(isObj(s.logs) ? s.logs : {}).forEach(function (who) { logs += size(s.logs[who]); });
         q.roster = []; q.logs = {}; q.finished = {}; q.idNames = {};
+        if ('notes' in s) {
+          Object.keys(isObj(s.notes) ? s.notes : {}).forEach(function (who) { notes += size(s.notes[who]); });
+          q.notes = {};
+        }
         r.value[k] = q;
         n++;
       });
-      took(r, 'names', names, sample); took(r, 'reading log entries', logs);
+      took(r, 'names', names, sample); took(r, 'reading log entries', logs); took(r, 'conference notes', notes);
       return keeps(r, 'classes with their weekly goals', n);
     } },
     { key: 'sslt_current_v1', tool: '033', kind: 'keep' },

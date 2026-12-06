@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-220 E19 (selector line code): 135 Context Clues & Word Parts Practice (improvement list row 104, 2026-12-06, `CACHE_VERSION` v758; no decision numbers)
+## AI-220 E19 (selector line code): 135 Context Clues & Word Parts Practice (improvement list row 104, 2026-12-06, `CACHE_VERSION` v761, built as v758 and moved above main's v760; no decision numbers)
 
 - **What it is.** `Tools/135-context-clues-practice.html` with `Tools/context-clues-practice/cc-data.js` (`CcData`: `TYPES`,
   `CLUES`, `PARTS`, `COMBOS`, `RULES` and the pure helpers `find`, `targetRange`, `clueRange`, `join`, `combo`, `hubParts`,
@@ -54,6 +54,73 @@ to add a to-do to this file, it belongs there instead.
   starter packs were seeded); the long hub option labels are clipped by the select box itself in a narrow window (the select
   stays inside the stage; its text is the browser's to draw).
 
+## AI-221 E23 (selector line code): new tool 136 Reading Sorts — theme vs topic, point of view, author's purpose (improvement list row 107, 2026-12-06, `CACHE_VERSION` v759, built as v758 and moved above AI-222's v758; no decision numbers)
+
+The whole row. `Tools/136-reading-sorts.html` with `Tools/reading-sorts/`:
+
+- **The bank, `rs-bank.js`** (`RsBank = { SORTS, ORDER, ROWS, sort(), column(), rows() }`, as the spec names it): 104
+  original cards. Theme sort 30 (10 topic, 10 plot summary, 10 theme), point of view 32 (8 each of first, second, third
+  limited, third omniscient; 1 to 3 sentences), author's purpose 42 (14 each of persuade, inform, entertain; 2 or 3
+  sentences). Rows `{ id, sort, grade, text, answer, why }`, ids `'r'` + index, append only. The spec's three example
+  rows are r0, r30 and r62. **Call: "grades spread 3/3/2"** is read as the ratio of grades 6:7:8 inside every column,
+  rounded (4/4/2 of ten, 3/3/2 of eight, 5/5/4 of fourteen); `rs-bank.test.mjs` pins it. Reverse it by moving grades,
+  not rows (ids are append only).
+- **Second model, blind.** Sonnet was given the 104 cards with the answers hidden and the spec's rules, and sorted every
+  one: **104 of 104 in the intended column**, two marked unsure (r75, the smoke-alarm persuade card, "inform is the
+  second option"; r49, Ava and the puppy, "guilty face" read as the puppy's inner state). Both were rewritten: r75 is
+  now a gardening-club card that plainly takes a side and asks the reader to sign up, and r49's puppy only wags its tail.
+  Its other notes, all taken: r83 "over hundreds of years" understated the Great Wall's span (now "over many
+  centuries"); r85 reworded to "the only kind that lives at the equator"; r87 names Venus again instead of "Its" after
+  Mercury; Theo was in both a POV and a purpose card (r96 is now Omar) and Ada/Ava were close (r103 is now June). Kept,
+  with its reasons: r13 and r18 (plot cards that hint at a lesson; they name characters and tell events, and state none),
+  r97, r90 and r92 (story-like and funny; nothing in them is offered as fact). The seven rewritten cards were then sorted
+  blind again: 7 of 7, no second column defensible (its one note, on r85, is the wording above).
+- **The sorts.** Three tabs, one per sort, each a round of 6, 7 or 8 cards (`RsSort.deal()`, at least one per column)
+  under a grade filter, on 133's Sort mechanics **lifted into `rs-sort.js`** and keyed on `answer` instead of `device`
+  (133 is not touched; its suites were not re-run because nothing of it changed). Press a card, then a column button (no
+  drag); Check (C) marks Right or Wrong in words and by a solid or dashed border; a count; Reset; Deal new cards; each sort
+  keeps its own round while the page is open; Stage.mount (F), scrolling in fullscreen with the buttons sticky. Above the
+  cards the sort's title and its question ("Who is telling it, and whose thoughts do we hear?").
+- **Print** (tab): for the sort and grade, any of the cut-apart cards (every card in use, numbered, in `RsSort.mix()`
+  order so neighbours are different columns; `PrintKit.renderCards` on the 2x4 preset, dashed cut lines; a card of 24
+  characters or fewer, a topic, is printed large), a one-page sort mat (a band per column with its one-line hint) and a
+  key (number, answer, why, the card). One Preview and one Print button; a `smoke-preview-adopters.mjs` entry with four
+  states (only the point-of-view cards alone are pinned, 4 pages: the key's length moves with the font). The card text
+  went from 15pt to 13pt when DejaVu Sans pushed a quarter-page card over its cell and the cards ran to six pages.
+- **Bank**: every card of the chosen sort with Hide, and the teacher's own `{ id, sort, text, answer }` (no why; the key
+  says "Your own card."), in every grade. Keys `rs_custom_v1`, `rs_hidden_v1`, `rs_settings_v1`, none student data;
+  `?sorts=` carries the teacher's own cards only and an arrival only adds (`RsSort.merge`, no id from the link).
+- **Tests**: `npm run test:reading-sorts-bank` (pure, 1998: counts, spread, the content rules a script can read, the round
+  logic, clean/merge) and `npm run test:reading-sorts` (port 9158, 202; green under the default fonts and DejaVu Sans
+  only): every one of the 104 cards dealt and measured at 1280x720, 1920x1080 and 1024x768, in the page and fullscreen,
+  in the tray and placed and checked, every text line inside its own card or button and the stage, no overlaps, 24px or
+  more at 1280x720; on paper (at the printable width) every line inside its card, band, cell and page; PDF page counts;
+  hidden cards never dealt or printed. A mutant (card text on one line) failed the layout assertions at every size.
+
+**Not verified**: nothing printed on paper or cut; no teacher has run a sort; the blind second model was the only check of
+the words beyond mine. Not built: 087's `FRAME_TOOLS` entry and the home page's `tasks` (the Operator said not to).
+
+## AI-222 E13 session 1 (selector line code): 049 named menus (improvement list row 116, 2026-12-06, `CACHE_VERSION` v758; no decision number)
+
+- **Named menus**, same pattern as 070 (E10): `btmg_menus_list_v1` (names), `btmg_menu_v1:<name>` (`{ books }`, covers inside it) and
+  `btmg_menu_current_v1`. A "Menu you are editing" card has New, Duplicate, Rename (keeps its place) and Delete (the last one
+  leaves an empty "My menu"). The old one-list key `btmg_books_v1` becomes "My menu" **once** (only while there is no list) and is
+  left byte for byte where it was (registry `legacy: true`); nothing writes it any more, so an older copy of the page and an old
+  backup still find it. The response-slip key `btmg_slips_v1` is unchanged and is not per menu.
+- **Share and sample land in the current menu.** An arriving `?menu=` link is saved beside the others as "Shared menu" (free
+  name), and nothing is asked: the old confirm to replace the stack is gone because nothing is replaced. The share sheet's note
+  says so. A refused write (storage full, which cover images make likely) is now said on the page in the menu card; before it
+  was silent.
+- **A deliberate edit to an old suite:** `smoke-import.mjs`'s `stored()` read `btmg_books_v1`; it reads the current menu now,
+  because that is where the books go. Nothing it asserts was loosened.
+- Tests: `test:book-tasting-menus` (`smoke-menus.mjs`, port 9156, 44 checks, both fonts: fresh install, one-time migration with
+  the old key unchanged and unwritten, New/Duplicate/Rename/Delete/switch, reload, share arrival with no dialog, a refused write,
+  text inside its box for a long menu name and long rows at 1280x720, 1920x1080 and 1024x768). `smoke-import` 57 green under both fonts.
+- Not built (session 2, left in BACKLOG 049): rotation planner, projected timer, table cards. Not verified: a real
+  quota-full browser (the refusal is simulated), a cover-heavy menu's real size.
+
+---
+
 ## AI-218 E11 session 1 (selector line code): 072's four layouts and the two blank prints (improvement list row 114, 2026-12-06, `CACHE_VERSION` v757, built as v753 and moved above main's v756; no decision numbers)
 
 - **Four layouts**, `Tools/plot-diagram-builder/pdb-layouts.js` (`PdbLayouts`): plot mountain (the old page, unchanged), story
@@ -84,6 +151,22 @@ to add a to-do to this file, it belongs there instead.
   verified:** nothing printed on paper; the mountain's Present at 1280x720 scrolls (751px of 720 with the sample, as before) and
   its long-text stress is not asserted (unchanged code); the story map's `Characters` and `Setting` boxes duplicate the story
   elements card by design (the spec's keys), so a teacher may type both.
+## AI-223 E09 session 2 (selector line code): 033's conference notes and 40-book challenge (improvement list row 113, 2026-12-06, `CACHE_VERSION` v760, above main's v759; no decision numbers)
+
+**What shipped.** (1) **Conference notes**: a "Conference notes" list under Books on each student's panel (`state.notes = { studentName: [{ id, date, text }] }`), newest first (a later note on the same day sits first), add, edit and delete (Delete has the page's Undo), up to 2000 characters each, built with `textContent` so a note's text can never be markup. "Print notes (teacher copy)" prints one student's notes under "Teacher copy, not for students or families"; it is the only place a note is printed. (2) **40-book challenge**: a "Book challenge" tick and a Books box beside the goals ("Turn on" gives 40, held to 1 to 1000); the student's panel shows "12 of 40 books finished" with a bar (`role="progressbar"`, past the target it says "challenge complete" and the bar stops at full); the Class summary gets a **Challenge** column (sortable, only while the challenge is on); the dashboard shows only **band counts**, how many readers have finished 10, 20, 30 and all 40 (`SsrDashboard.build()` now returns `challenge: { target, bands: [{ at, count }] }`, or null; a target that is not 40 uses a quarter, half, three quarters and all, rounded up, a band that repeats dropped). The count is `studentFinished(name).length`; nothing per student is stored. Pure helpers in the new `Tools/ssr-log-tracker/ssr-notes.js` (`SsrNotes.clean/newestFirst/count/target/progress`).
+
+**Verifier notes on session 1, fixed.** The class-goal percent is now **floored** (integer arithmetic, `pages * 100 / goal`), so 99.6% of the goal reads "99%, 4 to go", never "100%, 4 to go"; this is a deliberate edit of three assertions in `dashboard-core.test.mjs` and two in `smoke-dashboard.mjs` that encoded rounding (38.5% was 39, 192.5% was 193, 385/20000 was 2%; now 38, 192, 1). The thermometer bulb's negative margin (it hid the first 1.4rem of the fill, so 1 to 4% looked empty) is gone; the smoke checks 2, 3, 4, 5 and 8% against the bulb's own box and `elementFromPoint`.
+
+**The storage call.** No new key. Both fields are on the class record in `sslt_sections_v1` and **written only once used** (`notes` only while some student has a note, `bookChallenge` only above 0; deleting the last note or turning the challenge off removes the field), so a class that uses neither is saved with exactly the keys it had (held in `smoke-notes.mjs`). `loadSection` reads both through `SsrNotes.clean()` / `target()`, so a hand-edited record cannot put anything but text on the page. A deleted class's Undo now restores both. **Rename**: `'notes'` joins `['logs', 'finished']` in `renameStudentData`, and a rename onto a name that already has notes is refused as it is for logs. **Rollover** (`br-rollover.js`): `q.notes = {}`, only on a class that has a `notes` field (so a class with none is not given one), counted in the removed list as "conference notes"; `bookChallenge` and `classGoalPages` are settings and stay, like the weekly goals. Fixture and checks in `_rollover-fixtures.mjs`; `smoke-rollover-tools.mjs` opens 033 after the rollover, finds `notes` `{}`, no note text anywhere in storage, and no note when the old student name is typed back in; `smoke-rename-follow.mjs` has a note follow Smith, Aiden to Aiden Smith.
+
+**What was left out on purpose.** The Challenge column is on the screen table only: the printed class summary and the CSV are unchanged (the CSV adopters test holds that), because the spec asks for the table and the CSV is a per-entry log. The optional printable challenge card (step 6) is not built. `share`/`handoffs` are untouched (033 has no share link), so no new share param.
+
+**Checked.** `test:ssr-dashboard-core` 51 (pure: floor at 99.6, 99.9, 29/100, 57/100, under 1%; bands at 9, 10, 20, 40; bands for 40, 20, 10, 2, 1; no name in the challenge output), `test:ssr-notes-core` 25 (new; `clean` on junk, bad dates, 5000 characters, duplicate ids, idempotence; newest first; target; progress), `test:ssr-notes` (new, port 9151, shared with `test:ssr-dashboard`, never run together; both fonts: add, edit, delete, undo, newest first, per student, across a reload; hostile text; **no note on any other output**: the student's own log, class summary, wall, genre spread, slips, parent reports for everyone and for one, the CSV and the dashboard; the teacher copy; challenge on, the target, past it, sorting, the column; a class using neither keeps its keys; every note, every challenge cell and the printed teacher copy measured text-in-box at 1280x720, 1920x1080, 1024x768 (and a letter page) in light and dark, with a 2000-character note, a 272-character unbroken word, markup, line breaks; a mutant that removes `overflow-wrap` fails the print check), `test:ssr-dashboard` (port 9151: challenge band counts equal the table's own Challenge values, no name, no "N of 40", three sizes, four more shapes), `test:ssr`, `test:ssr-report`, `test:rollover`, `test:rollover-tools`, rename follow.
+
+**Not verified.** Nothing printed on paper (the teacher copy was measured in print media on a letter-width viewport, not sent to a printer); no real projector. Notes are plain text, so no formatting, and a note over 2000 characters is cut (the box stops at 2000). The `.note-text` and printed notes use `white-space: pre-line`, which collapses runs of spaces (a note typed with two spaces shows one); line breaks stay.
+
+---
+
 ## AI-219 E12 session 1 (selector line code): 063's data file, seven new tags, print key options, Play aloud (improvement list row 115, 2026-12-06, `CACHE_VERSION` v756, built as v754 and moved above the two bumps that landed first, no decision numbers)
 
 **Built:** `Tools/grammar-mad-libs/ml-data.js` (`MlData`: `TEMPLATES`, `WORD_BANK`, `TAG_LABELS`; the seven stories and 15 banks moved byte for byte, pinned by hash, append-only) and `ml-play.js` (`MlPlay`, pure: blank numbering, key rows, prompts, reveal pieces). Seven tags appended (preposition, conjunction, pronoun-subject, pronoun-object, verb-ing, verb-past, comparative); the blank label now spaces every hyphen. Print options "Blank labels" (part of speech, or a number only) and "Include answer key" (second page, number / label / hint in reading order; with the key on, a part-of-speech label is numbered too, "3. noun"); not saved. **Play aloud** on `Stage.mount` (`f` key off): "Blank n of N", "Give me a ...", hint, box + Enter, Suggest a word (from `effectiveBank` at click time), Back, a reveal with the called-out words bold and underlined, Start over; text 24px and up, nothing stored. Suites: `test:madlibs-data` (pure, 362 checks: every story filled with every first/last combination of its banks, 7 stories, plus the rules for any story added later) and `test:madlibs-play` (port 9153, 1390 checks: the flow for every story, layout of every blank and the reveal at 1280x720, 1920x1080 and 1024x768, print boxes at those sizes and on a letter page, PDF page counts; green under both the default fonts and DejaVu Sans).

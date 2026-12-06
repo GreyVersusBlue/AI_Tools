@@ -9,7 +9,13 @@
 
    "Met this week's goal" means every weekly goal the class has set (pages, minutes, or both) was reached
    this Monday-to-Sunday week; with no weekly goal set the count is null, not 0.
-   The class page goal is on the totals the Class summary shows, so it follows the From/To filter. */
+   The class page goal is on the totals the Class summary shows, so it follows the From/To filter.
+   The percent is floored, never rounded: 99.6% of the goal reads 99%, never "100%, 4 to go".
+
+   Book challenge (E09 session 2): `state.bookChallenge` is the target (0 or absent is off). The output
+   carries band counts only, how many readers have finished at least a quarter, a half, three quarters and
+   all of the target (10, 20, 30 and 40 for the 40-book challenge). Nobody is named and no figure is per
+   student. */
 (function (root) {
   'use strict';
 
@@ -17,15 +23,29 @@
 
   function num(n) { n = Math.floor(Number(n)); return n > 0 && isFinite(n) ? n : 0; }
 
+  /* The four bands of a challenge target: a quarter, a half, three quarters, all. 40 gives 10, 20, 30, 40;
+     a small target drops the bands that would repeat (a target of 2 gives 1 and 2). */
+  function bandsFor(target) {
+    var at = [];
+    for (var k = 1; k <= 4; k++) {
+      var v = Math.ceil(target * k / 4);
+      if (v > 0 && at.indexOf(v) === -1) at.push(v);
+    }
+    return at;
+  }
+
   function build(rows, state) {
     rows = Array.isArray(rows) ? rows : [];
     state = state || {};
     var classGoal = num(state.classGoalPages);
+    var target = num(state.bookChallenge);
     var wp = num(state.weeklyGoalPages), wm = num(state.weeklyGoalMinutes);
     var pages = 0, minutes = 0, finished = 0, met = 0, counts = {}, order = [];
+    var bandAt = target ? bandsFor(target) : [], bandCount = bandAt.map(function () { return 0; });
     rows.forEach(function (r) {
       r = r || {};
       pages += num(r.pages); minutes += num(r.minutes); finished += num(r.finishedCount);
+      bandAt.forEach(function (n, i) { if (num(r.finishedCount) >= n) bandCount[i]++; });
       if ((wp || wm) && (!wp || num(r.weekPages) >= wp) && (!wm || num(r.weekMinutes) >= wm)) met++;
       (Array.isArray(r.finishedGenres) ? r.finishedGenres : []).forEach(function (g) {
         g = String(g == null ? '' : g).trim() || UNTAGGED;
@@ -42,12 +62,13 @@
       readers: rows.length,
       pages: pages, minutes: minutes, booksFinished: finished,
       classGoalPages: classGoal,
-      classGoalPercent: classGoal ? Math.round(pages / classGoal * 100) : null,
+      classGoalPercent: classGoal ? Math.floor(pages * 100 / classGoal) : null,
       classGoalMet: classGoal ? pages >= classGoal : false,
       weeklyGoalSet: !!(wp || wm),
       weeklyGoalPages: wp, weeklyGoalMinutes: wm,
       readersMetWeeklyGoal: (wp || wm) ? met : null,
-      genres: genres
+      genres: genres,
+      challenge: target ? { target: target, bands: bandAt.map(function (n, i) { return { at: n, count: bandCount[i] }; }) } : null
     };
   }
 
@@ -59,5 +80,5 @@
       (left > 0 ? ', ' + left.toLocaleString('en-US') + ' to go' : ', goal reached');
   }
 
-  root.SsrDashboard = { UNTAGGED: UNTAGGED, build: build, goalText: goalText };
+  root.SsrDashboard = { UNTAGGED: UNTAGGED, build: build, goalText: goalText, bandsFor: bandsFor };
 }(typeof globalThis !== 'undefined' ? globalThis : this));

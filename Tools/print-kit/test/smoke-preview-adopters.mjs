@@ -64,6 +64,7 @@
 //   Tools/131-sentence-combining.html
 //   Tools/132-mentor-sentence.html
 //   Tools/133-figurative-language-lab.html
+//   Tools/136-reading-sorts.html
 //   Tools/134-economy-classroom-sim.html
 //   Tools/135-context-clues-practice.html
 //   Tools/120-graphic-organizer-maker.html
@@ -986,6 +987,21 @@ const TOOLS = [
     ],
   },
   {
+    // 136 (AI-221): one Preview and one Print button on the Print tab; for the chosen sort and grade, any of the cut-apart
+    // cards (renderCards on the 2x4 preset, numbered), the one-page sort mat and the key table, each a .pk-page. The key's
+    // length moves with the font, so only the cards alone are pinned; the rest are held to Chromium's PDF
+    n: '136', file: '136-reading-sorts.html', piece: '.rs-pcard, .rs-band, .rs-key tbody tr:not([aria-hidden])', paper: LETTER,
+    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: ' cards, mat and key', label: 'Preview pages', tab: '#tab-print' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: printSheet \}\)/],
+    store: s => [['rs_settings_v1', JSON.stringify(Object.assign({ tab: 'print' }, s.settings))]],
+    states: [
+      { name: 'topic, plot or theme: cards, mat and key', settings: { sort: 'theme' }, pages: [null] },
+      { name: 'point of view: cards, mat and key', settings: { sort: 'pov' }, pages: [null] },
+      { name: 'author\'s purpose, grade 8: the mat and key', settings: { sort: 'purpose', grade: '8', cards: false }, pages: [null] },
+      { name: 'point of view: the cards alone', settings: { sort: 'pov', mat: false, key: false }, pages: [4] },
+    ],
+  },
+  {
     // 134 (AI-209): one Preview and one Print button whose piece is the tab that is showing; five portrait pieces here
     // (household cards two to a page, the 16-card deck on the 2x4 preset, the price sheet, the debrief, the key) and the
     // landscape ledger in the entry after. The key's count is left unpinned: it runs to 3 or 4 pages by the font.
@@ -1437,7 +1453,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134 and 135 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135 and 136 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();
