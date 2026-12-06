@@ -109,6 +109,24 @@ try {
   eq([...new Set(await marks())], ['shallow'], 'at 1 Myr the slab is 70 km along: shallow quakes only');
   await go('transform', 30);
   eq([...new Set(await marks())], ['shallow'], 'a transform boundary has shallow quakes only');
+  const wordsOf = () => page.evaluate(() => [...document.querySelectorAll('#scene text')].map(t => t.textContent));
+  const tw = await wordsOf();
+  ok(tw.includes('moves north') && tw.includes('moves south'), 'the transform map says which way each plate moves');
+  eq(tw.filter(w => w === 'relative to the other plate').length, 2, 'and says each is relative to the other plate (neither is held still)');
+  /* AI-198 fix: the plates go on converging after the continents meet (India still closes on Asia) */
+  const arrowsNow = () => page.evaluate(() => [...document.querySelectorAll('#scene line.pb-arrow')].map(l => (+l.getAttribute('x2')) - (+l.getAttribute('x1'))));
+  await go('cc-conv', 10);
+  const before = await arrowsNow();
+  await go('cc-conv', 40);
+  eq(await page.evaluate(() => window.PlatesModel.collided(4.5, 40)), true, 'by 40 Myr the continents have met');
+  const after = await arrowsNow();
+  ok(after.length === 2 && after[0] > 0 && after[1] < 0, 'the two plate arrows are still drawn after the collision, pointing at each other');
+  eq(after.length, before.length, 'as many as before it');
+  ok(/Speed: about 4\.5 cm a year/.test(await page.textContent('#strip')), 'and the rate is still read out after the collision');
+  /* the age labels on new crust carry a tick down to the band they mark */
+  await go('o-div', 30);
+  eq(await page.evaluate(() => { const n = [...document.querySelectorAll('#scene text')].filter(t => /^\d+ Myr$/.test(t.textContent)).length; return n > 0 && document.querySelectorAll('#scene line.pb-lead').length >= n; }), true, 'each crust-age label has a tick');
+  await go('transform', 30);
   eq(await page.evaluate(() => document.querySelectorAll('#arc, #ridgevolc, #riftvolc').length), 0, 'and no volcanoes');
   await page.uncheck(slider('quakes'));
   eq(await page.evaluate(() => document.querySelectorAll('#quakes').length), 0, 'the Earthquakes toggle removes them');
@@ -119,6 +137,17 @@ try {
   await page.check(slider('volcanoes'));
   await page.check(slider('mantle'));
   eq(await page.evaluate(() => document.querySelectorAll('#flow line').length), 3, 'the mantle flow arrows are drawn');
+  /* each mantle arrow's direction (AI-198 fix): in under the ocean plate, in toward the wedge, and DOWN the slab with the sinking plate */
+  const flowDirs = () => page.evaluate(() => [...document.querySelectorAll('#flow line')].map(l => { const a = n => +l.getAttribute(n); return { dx: a('x2') - a('x1'), dy: a('y2') - a('y1') }; }));
+  for (const dip of [20, 35, 60]) {
+    await go('oc-conv', 30, { dip, mantle: true });
+    const fd = await flowDirs();
+    ok(fd[0].dx > 0 && fd[0].dy === 0, `the first mantle arrow flows in toward the trench (dip ${dip})`);
+    ok(fd[1].dx < 0, `the second mantle arrow flows in toward the wedge (dip ${dip})`);
+    ok(fd[2].dx > 0 && fd[2].dy > 0, `the third mantle arrow points DOWN with the sinking plate, not up (dip ${dip})`);
+    ok(Math.abs(Math.atan2(fd[2].dy, fd[2].dx) * 180 / Math.PI - dip) < 0.5, `and runs parallel to the slab at its dip (dip ${dip})`);
+  }
+  await go('oc-conv', 30, { dip: 35, mantle: true });
   await page.uncheck(slider('mantle'));
   await page.uncheck(slider('labels'));
   eq(await words(), [], 'the Labels toggle takes the words off');
