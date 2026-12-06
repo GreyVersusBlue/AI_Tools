@@ -39,6 +39,7 @@
 <script src="../_shared/grouping.js"></script>
 <script src="../_shared/undo.js"></script>
 <script src="../_shared/stage.js"></script>
+<script src="../_shared/countdown.js"></script>
 <script src="novel-study-circles-manager/nsc-assess.js"></script>
 <script src="novel-study-circles-manager/nsc-role-packs.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
@@ -247,6 +248,53 @@
   #resultsWrap.is-fullscreen .group-card li .role { font-size: 1.05rem; }
   #resultsWrap.is-fullscreen .empty-hint { font-size: 1.4rem; }
 
+  /* The meeting-day board (E08): the newest logged meeting on the projector, one fixed layout, nothing stored.
+     Every size is its own px, never below 24 (--b-fs is max(24px, 1.6vw)), so it reads from the back of the room at
+     1280x720; nothing is a fixed height, so a long name wraps and the stage scrolls instead of clipping. */
+  [hidden] { display: none !important; }
+  #boardStage {
+    --b-fs: max(24px, 1.6vw);
+    background: var(--paper); color: var(--ink); box-sizing: border-box;
+    padding: 1rem 1.6rem 1.6rem; overflow: auto; font-size: var(--b-fs); line-height: 1.3;
+  }
+  #boardStage *, #boardStage *::before, #boardStage *::after { box-sizing: border-box; }
+  #boardStage.is-fullscreen { width: 100vw; height: 100vh; }
+  #boardStage button, #boardStage label, #boardStage input { font-size: var(--b-fs); }
+  #boardStage button { margin: 0; padding: .3em .7em; min-height: 2.1em; width: auto; }
+  .b-top { display: flex; flex-wrap: wrap; gap: .6em 1.2em; align-items: center; justify-content: space-between; margin-bottom: .5em; }
+  .b-top h2 { margin: 0; font-size: max(30px, 2.4vw); line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+  .b-top h2 .b-date { display: block; margin-top: .15em; font-size: var(--b-fs); font-weight: 600; line-height: 1.3; color: var(--muted); }
+  .b-tools { display: flex; flex-wrap: wrap; gap: .5em 1em; align-items: center; }
+  .b-names { display: inline-flex; gap: .45em; align-items: center; font-weight: 600; }
+  .b-names input { width: 1.1em; height: 1.1em; margin: 0; }
+  .b-read { margin: 0 0 .7em; font-weight: 700; color: var(--accent); overflow-wrap: anywhere; }
+  .b-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1em 1.4em; align-items: start; }
+  @media (min-width: 1100px) { .b-cols { grid-template-columns: minmax(0, 1fr) minmax(0, .62fr); } }
+  .b-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: .9em; min-width: 0; }
+  .b-card { background: var(--card); border: 2px solid var(--line-strong); border-radius: 10px; padding: .6em .8em; min-width: 0; }
+  .b-card h3 { margin: 0 0 .15em; font-size: 1.15em; overflow-wrap: anywhere; }
+  .b-card .b-cp { margin: 0 0 .35em; font-weight: 600; color: var(--accent); overflow-wrap: anywhere; }
+  .b-card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .3em; }
+  .b-card li { display: flex; flex-wrap: wrap; gap: 0 .5em; align-items: baseline; min-width: 0; }
+  .b-card .b-role { font-weight: 700; color: var(--accent-2); overflow-wrap: anywhere; }
+  .b-card .b-name { overflow-wrap: anywhere; }
+  .b-side { min-width: 0; display: grid; gap: .9em; align-content: start; }
+  @media (min-width: 1100px) { .b-side { position: sticky; top: 0; } }
+  .b-timer { background: var(--card); border: 2px solid var(--line-strong); border-radius: 10px; padding: .5em .8em .7em; text-align: center; }
+  .b-timer .b-clock { font-size: max(72px, 7vw); font-weight: 800; font-variant-numeric: tabular-nums; margin: 0; line-height: 1.2; }
+  .b-timer .b-clock.done { color: var(--err); }
+  .b-timer .b-row { display: flex; flex-wrap: wrap; gap: .4em; justify-content: center; margin-top: .4em; }
+  .b-timer .b-label { margin: 0; font-weight: 600; color: var(--muted); }
+  #boardStage button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .b-vocab { background: var(--card); border: 2px solid var(--line-strong); border-radius: 10px; padding: .6em .8em; }
+  .b-vocab h3 { margin: 0 0 .25em; font-size: 1.15em; }
+  .b-vocab ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .3em; }
+  .b-vocab .b-word { font-weight: 700; }
+  .b-vocab li { overflow-wrap: anywhere; }
+  .b-live { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .b-empty { margin: 1em 0; color: var(--muted); font-weight: 600; }
+  @media print { #boardStage { display: none !important; } }
+
   @media print {
     body { background: #fff; padding: 0; }
     .wrap > *:not(.print-only) { display: none !important; }
@@ -425,6 +473,7 @@
     <div class="main-col">
       <div class="results-wrap" id="resultsWrap">
         <div class="results-tools">
+          <button type="button" class="secondary small" id="boardBtn" title="Project today's board: the date, the book, what to have read, each group's roles, the words and a discussion timer">Project today's board</button>
           <button type="button" class="secondary small" id="fullscreenBtn" title="Fullscreen (F): today's roles on the whole projector">Fullscreen</button>
         </div>
         <div id="resultsArea">
@@ -521,6 +570,43 @@
   <h2 id="printUnitTitle">Combined Meeting-Day View</h2>
   <p class="p-sub" id="printUnitSub"></p>
   <div id="printUnitGrid" class="groups-grid"></div>
+</div>
+
+<div id="boardStage" hidden role="region" aria-label="Today's meeting board" tabindex="0">
+  <div class="b-top">
+    <h2 id="boardTitle"></h2>
+    <div class="b-tools">
+      <label class="b-names" for="boardNames"><input type="checkbox" id="boardNames" checked> Show student names</label>
+      <button type="button" class="secondary" id="boardClose">Close board</button>
+    </div>
+  </div>
+  <p class="b-read" id="boardRead" hidden></p>
+  <p class="b-empty" id="boardEmpty" hidden></p>
+  <div class="b-cols" id="boardCols">
+    <div class="b-groups" id="boardGroups"></div>
+    <div class="b-side">
+      <div class="b-timer" id="boardTimer">
+        <p class="b-label" id="boardTimerLabel">Discussion timer</p>
+        <p class="b-clock" id="boardClock" role="timer" aria-labelledby="boardTimerLabel">5:00</p>
+        <div class="b-row" role="group" aria-label="Timer length">
+          <button type="button" class="secondary" data-b-min="5" aria-pressed="true">5 min</button>
+          <button type="button" class="secondary" data-b-min="10" aria-pressed="false">10 min</button>
+          <button type="button" class="secondary" data-b-min="15" aria-pressed="false">15 min</button>
+          <button type="button" class="secondary" data-b-min="20" aria-pressed="false">20 min</button>
+        </div>
+        <div class="b-row">
+          <button type="button" id="boardStart">Start</button>
+          <button type="button" class="secondary" id="boardReset">Reset</button>
+        </div>
+        <p class="b-label" id="boardKeys" style="margin-top:.4em;">Space starts or pauses, R resets, F or Esc leaves</p>
+      </div>
+      <div class="b-vocab" id="boardVocab" hidden>
+        <h3>Words today</h3>
+        <ul id="boardVocabList"></ul>
+      </div>
+    </div>
+  </div>
+  <p class="b-live" id="boardLive" role="status" aria-live="polite"></p>
 </div>
 
 <script>
@@ -1534,10 +1620,144 @@
   // ── Fullscreen for the projector: _shared/stage.js (G06) ─────────────────
   // The stage is the panel holding today's roles; its button is inside it,
   // above #resultsArea (which is rewritten on every render).
+  var boardStage = null;
   Stage.mount(document.getElementById('resultsWrap'), {
     button: document.getElementById('fullscreenBtn'),
-    labels: { enter: 'Fullscreen', exit: 'Exit fullscreen' }
+    labels: { enter: 'Fullscreen', exit: 'Exit fullscreen' },
+    enabled: function () { return !(boardStage && boardStage.isActive()); }
   });
+
+  // ── The meeting-day board (E08): the newest logged meeting on the projector ─
+  // Read-only: it shows currentMeeting() and stores nothing (the timer is in memory, on _shared/countdown.js's
+  // wall-clock end time; "Show student names" is per opening). Every string goes in with textContent.
+  (function () {
+    var el = document.getElementById('boardStage');
+    var ids = ['boardTitle', 'boardRead', 'boardEmpty', 'boardCols', 'boardGroups', 'boardClock', 'boardStart', 'boardReset',
+      'boardVocab', 'boardVocabList', 'boardNames', 'boardClose', 'boardTimer', 'boardLive', 'boardBtn'];
+    var b = {};
+    ids.forEach(function (id) { b[id] = document.getElementById(id); });
+    var presets = [].slice.call(el.querySelectorAll('[data-b-min]'));
+    var timer = Countdown.create(5 * 60000);
+    var tick = null;
+    var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+    function say(text) { b.boardLive.textContent = text; }
+    function dateText(iso) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+      if (!m) return String(iso || '');
+      var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+      if (isNaN(d.getTime()) || d.getUTCMonth() !== +m[2] - 1) return String(iso);
+      return DAYS[d.getUTCDay()] + ', ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + d.getUTCFullYear();
+    }
+    function node(tag, cls, text) {
+      var n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text != null) n.textContent = text;
+      return n;
+    }
+
+    function paintTimer() {
+      var now = Date.now();
+      var running = Countdown.isRunning(timer);
+      if (running && Countdown.expire(timer, now)) { running = false; say('Time is up.'); }
+      var done = Countdown.isDone(timer);
+      b.boardClock.textContent = done ? 'Time!' : Countdown.format(Countdown.left(timer, now));
+      b.boardClock.classList.toggle('done', done);
+      b.boardStart.textContent = running ? 'Pause' : (done ? 'Start again' : 'Start');
+      if (!running && tick) { clearInterval(tick); tick = null; }
+    }
+    function startTick() { if (!tick) tick = setInterval(paintTimer, 250); }
+    function toggleTimer() {
+      var wasRunning = Countdown.isRunning(timer);
+      Countdown.toggle(timer, Date.now());
+      say(wasRunning ? 'Timer paused.' : 'Timer started.');
+      if (Countdown.isRunning(timer)) startTick();
+      paintTimer();
+    }
+    function resetTimer() { Countdown.reset(timer); say('Timer reset.'); paintTimer(); }
+    function pickLength(min) {
+      Countdown.setTotal(timer, min * 60000);
+      presets.forEach(function (p) { p.setAttribute('aria-pressed', String(+p.getAttribute('data-b-min') === min)); });
+      say('Timer set to ' + min + ' minutes.');
+      paintTimer();
+    }
+
+    function drawBoard() {
+      var meeting = currentMeeting();
+      var withNames = b.boardNames.checked;
+      b.boardGroups.textContent = '';
+      b.boardVocabList.textContent = '';
+      b.boardTitle.textContent = '';
+      if (!meeting) {
+        b.boardTitle.textContent = state.bookTitle || state.name || 'Reading circles';
+        b.boardEmpty.textContent = 'No meeting is logged yet. Log a meeting, then project the board.';
+        b.boardEmpty.hidden = false;
+        b.boardCols.hidden = true;
+        b.boardRead.hidden = true;
+        return;
+      }
+      b.boardEmpty.hidden = true;
+      b.boardCols.hidden = false;
+      var title = state.bookTitle || state.name || 'Reading circles';
+      b.boardTitle.appendChild(document.createTextNode(title));
+      b.boardTitle.appendChild(node('span', 'b-date', dateText(meeting.date)));
+      var together = meeting.together && meeting.wholeClassCheckpoint;
+      b.boardRead.hidden = !together;
+      b.boardRead.textContent = together ? 'Read through: ' + meeting.wholeClassCheckpoint : '';
+      (meeting.groups || []).forEach(function (g) {
+        var card = node('div', 'b-card');
+        card.appendChild(node('h3', '', g.label));
+        if (!meeting.together && g.checkpoint) card.appendChild(node('p', 'b-cp', 'Read through: ' + g.checkpoint));
+        var ul = node('ul');
+        (g.assignment || []).forEach(function (a) {
+          if (!withNames && !a.role) return;
+          var li = node('li');
+          if (a.role) li.appendChild(node('span', 'b-role', withNames ? a.role + ':' : a.role));
+          if (withNames) li.appendChild(node('span', 'b-name', a.name));
+          ul.appendChild(li);
+        });
+        if (ul.children.length) card.appendChild(ul);
+        b.boardGroups.appendChild(card);
+      });
+      var vocab = meeting.vocab || [];
+      b.boardVocab.hidden = !vocab.length;
+      vocab.forEach(function (v) {
+        var li = node('li');
+        li.appendChild(node('span', 'b-word', v.word));
+        if (v.definition) li.appendChild(document.createTextNode(' \u2014 ' + v.definition));
+        b.boardVocabList.appendChild(li);
+      });
+    }
+
+    boardStage = Stage.mount(el, {
+      exitButton: b.boardClose,
+      hotkeys: { ' ': toggleTimer, r: resetTimer },
+      hotkeysWhenActive: true,
+      enabled: function () { return boardStage ? boardStage.isActive() : false; },
+      onChange: function (active) {
+        if (active) { b.boardClose.focus(); return; }
+        // Leaving the board: it is hidden again and the clock stops with it.
+        el.hidden = true;
+        if (tick) { clearInterval(tick); tick = null; }
+        b.boardBtn.focus();
+      }
+    });
+    // Escape in real fullscreen is the browser's; the change event above hides the board.
+
+    b.boardBtn.addEventListener('click', function () {
+      Countdown.reset(timer);
+      b.boardNames.checked = true;
+      drawBoard();
+      paintTimer();
+      el.hidden = false;
+      boardStage.enter();
+    });
+    b.boardNames.addEventListener('change', drawBoard);
+    b.boardStart.addEventListener('click', toggleTimer);
+    b.boardReset.addEventListener('click', resetTimer);
+    presets.forEach(function (p) { p.addEventListener('click', function () { pickLength(+p.getAttribute('data-b-min')); }); });
+  })();
 
   els.printBtn.addEventListener('click', function () {
     var meeting = currentMeeting();

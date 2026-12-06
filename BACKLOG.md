@@ -11084,10 +11084,11 @@ as the student improves.
   saved as reusable templates rather than rebuilt per book. (The six skill roles
   above are a fixed pack in the code; a teacher's own roles still live in one
   project and are rebuilt for the next book.)
-- **Meeting-day board.** A discussion timer beside today's circles on the
-  projector — the shape this tool takes on the actual day. (Today's circles,
-  roles and checkpoint go fullscreen since AI-131, v659; the timer is what is
-  left.)
+- **One shared list of book titles** (E08 part 2, Opus, touches `_shared/`). A
+  small `_shared/book-titles.js` (`BookTitles`, key `gvb-book-titles`, titles
+  only: no student, no count, no date) that 027, 033 and 049 add to and offer as
+  a `<datalist>` on their title inputs, with 033 and 049 prefilling the genre.
+  (The meeting-day board and its timer shipped in AI-211, v746; see HISTORY.)
 
 #### Moonshot / North Star
 

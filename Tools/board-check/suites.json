@@ -384,6 +384,7 @@
     "Tools/novel-study-circles-manager/test/smoke-assess.mjs",
     "Tools/novel-study-circles-manager/test/nsc-role-packs.test.mjs",
     "Tools/novel-study-circles-manager/test/smoke-role-packs.mjs",
+    "Tools/novel-study-circles-manager/test/smoke-board.mjs",
     "Tools/seating-chart/test/drive-seating.mjs",
     "Tools/seating-chart/test/smoke-share.mjs",
     "Tools/seating-chart/test/smoke-photos.mjs",
