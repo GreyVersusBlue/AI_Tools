@@ -144,5 +144,34 @@ for (const paper of ['letter', 'a4']) {
   ok(worst <= 4, `${paper}: eight and eight angles take at most four pages (worst ${worst})`);
 }
 
+/* a draw item's rays stay inside its own box, at every whole angle 0-180 (AI-196b). The old layout (vertex 1.0 in
+   from the item's left edge, answer ray 2.1 in, items 3.5 in wide) is kept below as a mutant: this check must
+   find it wrong, or it is not checking anything. */
+const OLD = it => { const r = it.deg * Math.PI / 180; return { vx: 1.0, vy: it.h - 0.4, baseEnd: { x: 1.0 + 2.3, y: it.h - 0.4 }, ansEnd: { x: 1.0 + 2.1 * Math.cos(r), y: it.h - 0.4 - 2.1 * Math.sin(r) }, label: { x: 0.05, base: 0.24, size: 0.18, x1: 0.05 + 0.108 * 13, y0: 0.06, y1: 0.29 } }; };
+function drawProblems(geom, mk) {
+  const bad = [];
+  for (const paper of ['letter', 'a4']) {
+    const W = K.PAPERS[paper].w - 2 * K.MARGIN_IN;
+    for (let deg = 0; deg <= 180; deg++) {
+      const it = mk(paper, deg), g = geom(it), E = 1e-9;
+      for (const [name, p] of [['answer ray', g.ansEnd], ['baseline', g.baseEnd]]) {
+        if (!(p.x >= -E && p.x <= it.w + E && p.y >= -E && p.y <= it.h + E)) bad.push(`${paper} ${deg}: ${name} ends outside its item (${p.x.toFixed(2)}, ${p.y.toFixed(2)}) in ${it.w.toFixed(2)} x ${it.h}`);
+      }
+      /* the answer ray, a segment from the vertex, does not cross the label's box */
+      const L = g.label;
+      for (let t = 0; t <= 1; t += 0.01) {
+        const x = g.vx + (g.ansEnd.x - g.vx) * t, y = g.vy + (g.ansEnd.y - g.vy) * t;
+        if (x >= L.x && x <= L.x1 && y >= L.y0 && y <= L.y1) { bad.push(`${paper} ${deg}: the answer ray runs through the label`); break; }
+      }
+      if (2 * (it.w) > 2 * W + 1e-9) bad.push(`${paper}: two items do not fit a row`);
+    }
+  }
+  return bad;
+}
+const mkNew = (paper, deg) => { const L = K.layoutSheet({ seed: '1', measure: [], draw: [deg] }, paper); return L.pages[0].placed.find(q => q.item.kind === 'draw').item; };
+eq(drawProblems(K.drawGeometry, mkNew), [], 'a draw item\'s baseline and answer ray stay in its box, and clear of its label, at every whole angle 0-180, on both papers');
+const oldProblems = drawProblems(OLD, (paper, deg) => ({ kind: 'draw', n: 1, deg, w: 3.5, h: 2.6 }));
+ok(oldProblems.length > 20 && oldProblems.some(m => /140: answer ray ends outside/.test(m)) && oldProblems.some(m => /\b90: the answer ray runs through the label/.test(m)), `the check finds the old layout wrong (${oldProblems.length} problems, e.g. ${oldProblems[0]})`);
+ok(K.DRAW_ANS_IN < K.DRAW_BASE_IN && K.DRAW_BASE_IN <= 1.79, 'the draw rays are shorter than half of the narrowest (A4) item');
 console.log(failed ? `FAIL: ${passed} passed, ${failed} failed` : `OK: ${passed} checks passed`);
 process.exit(failed ? 1 : 0);

@@ -145,7 +145,7 @@ const centreOf = async (page, sel) => { const b = await (await page.$(sel)).boun
   await page.keyboard.press('Shift+ArrowRight');
   eq(await page.$eval('#protHandle', n => n.getAttribute('aria-valuenow')), '356', 'Shift + Right turns it 5 degrees clockwise (across 0)');
   await page.click('#resetBtn');
-  ok(/translate\(295 530\) rotate\(0\)/.test(await protTransform(page)), 'Reset protractor puts it back');
+  ok(/translate\(330 520\) rotate\(0\)/.test(await protTransform(page)), 'Reset protractor puts it back');
   ok(await page.evaluate(() => ['protBody', 'protHandle'].every(id => { const n = document.getElementById(id); return n.tabIndex === 0 && n.getAttribute('aria-label'); })), 'the protractor and its handle are focusable and named');
   await page.close();
 }
@@ -242,7 +242,7 @@ const pageBoxIn = async (page, paper) => page.evaluate(p => { const b = PrintKit
     eq(bars, pages.map(() => 1), `${paper}: one scale bar of 1 in on every page`);
     const rays = await page.$$eval('#sheetPages line.pa-ray', n => n.map(l => Math.hypot(l.getAttribute('x2') - l.getAttribute('x1'), l.getAttribute('y2') - l.getAttribute('y1'))));
     eq(rays.filter(r => Math.abs(r - 2.5) < 0.001).length, 16, `${paper}: sixteen measure rays are 2.5 in long (tolerance 0.001 in)`);
-    eq(rays.filter(r => Math.abs(r - 2.3) < 0.001).length, 8, `${paper}: eight draw baselines are 2.3 in`);
+    eq(rays.filter(r => Math.abs(r - 1.75) < 0.001).length, 8, `${paper}: eight draw baselines are 1.75 in`);
     ok(/Print at 100%/.test(await page.textContent('#sheetPages')), `${paper}: the sheet says to print at 100%`);
   }
 
@@ -256,7 +256,7 @@ const pageBoxIn = async (page, paper) => page.evaluate(p => { const b = PrintKit
   const barPx = await page.$$eval('#printArea .pa-scalebar', n => n.map(l => l.getBoundingClientRect().width));
   ok(barPx.length === px.length && barPx.every(w => Math.abs(w - 96) <= 1), `print media: each scale bar is 96 px = 1 in within 1 px (got ${JSON.stringify(barPx)})`);
   const rayPx = await page.$$eval('#printArea line.pa-ray', n => n.slice(0, 4).map(l => { const m = l.getScreenCTM(); const a = new DOMPoint(+l.getAttribute('x1'), +l.getAttribute('y1')).matrixTransform(m), b = new DOMPoint(+l.getAttribute('x2'), +l.getAttribute('y2')).matrixTransform(m); return Math.hypot(a.x - b.x, a.y - b.y); }));
-  ok(rayPx.every(r => Math.abs(r - 240) <= 1 || Math.abs(r - 2.3 * 96) <= 1), `print media: a 2.5 in measure ray is 240 px (got ${JSON.stringify(rayPx)})`);
+  ok(rayPx.every(r => Math.abs(r - 240) <= 1 || Math.abs(r - 1.75 * 96) <= 1), `print media: a 2.5 in measure ray is 240 px (got ${JSON.stringify(rayPx)})`);
   await page.emulateMedia({ media: 'screen' });
 
   // the key
@@ -302,6 +302,88 @@ const pageBoxIn = async (page, paper) => page.evaluate(p => { const b = PrintKit
   ok(await page.evaluate(() => !!document.querySelector('dialog[open], .pk-preview, [role="dialog"]')), 'Preview pages opens the kit\'s dialog');
   eq(await page.evaluate(() => window.__printCalls), 0, 'and does not print (the page was reloaded, so none before it either)');
   await page.keyboard.press('Escape'); await settle(page, 150);
+  await page.close();
+}
+
+
+/* ---------- AI-196b: the key's rays stay in their boxes, the 90 does not cross its label, the numbers are readable ---------- */
+{
+  const page = await open({ query: '?mode=sheet' });
+  await page.selectOption('#nDraw', '8'); await page.selectOption('#nMeasure', '4');
+  const seen = new Set(); let rays = 0; const bad = [];
+  const sweep = async (tag) => {
+    await page.click('#printKeyBtn'); await page.emulateMedia({ media: 'print' }); await settle(page, 60);
+    const r = await page.$$eval('#printArea svg', svgs => {
+      const out = [];
+      for (const svg of svgs) {
+        const sr = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, k = sr.width / vb.width;
+        for (const l of svg.querySelectorAll('line.pa-answer')) {
+          const [bx, by, bw, bh] = l.dataset.box.split(' ').map(Number);
+          const m = l.getScreenCTM(), tip = new DOMPoint(+l.getAttribute('x2'), +l.getAttribute('y2')).matrixTransform(m);
+          const boxL = sr.left + bx * k, boxT = sr.top + by * k, boxR = boxL + bw * k, boxB = boxT + bh * k;
+          const deg = Math.round(Math.atan2(-(+l.getAttribute('y2') - +l.getAttribute('y1')), +l.getAttribute('x2') - +l.getAttribute('x1')) * 180 / Math.PI);
+          const inside = tip.x >= boxL - 1 && tip.x <= boxR + 1 && tip.y >= boxT - 1 && tip.y <= boxB + 1 && tip.x >= sr.left - 1 && tip.x <= sr.right + 1;
+          /* the label of this item: the text just before the ray's group, found by its box position */
+          const lab = [...svg.querySelectorAll('text')].find(t => /Draw \d+°/.test(t.textContent) && (() => { const b = t.getBoundingClientRect(); return b.left >= boxL - 1 && b.left < boxL + 20 && b.top >= boxT - 1 && b.top < boxT + 40; })());
+          const lb = lab && lab.getBoundingClientRect(), lr = l.getBoundingClientRect();
+          const crosses = lb && lr.left < lb.right && lr.right > lb.left && lr.top < lb.bottom && lr.bottom > lb.top;
+          out.push({ deg, inside, crosses: !!crosses, tipx: tip.x - boxL, boxW: bw * k });
+        }
+      }
+      return out;
+    });
+    await page.emulateMedia({ media: 'screen' });
+    r.forEach(x => { rays++; seen.add(x.deg); if (!x.inside) bad.push(`${tag} ${x.deg}: ray tip outside its item (${x.tipx.toFixed(0)} of ${x.boxW.toFixed(0)} px)`); if (x.crosses) bad.push(`${tag} ${x.deg}: ray crosses its label`); });
+  };
+  for (const paper of ['letter', 'a4']) {
+    await page.selectOption('#paperSelect', paper);
+    for (let seed = 100; seed < 112; seed++) { await page.fill('#seedInput', String(seed)); await sweep(`${paper} seed ${seed}`); }
+  }
+  await page.uncheck('#kAcute'); await page.uncheck('#kObtuse');
+  await page.fill('#seedInput', '7'); await sweep('right only');
+  ok(rays >= 150 && [90, 140, 170].every(d => seen.has(d)), `the sweep saw ${rays} answer rays including 90, 140 and 170 (${[...seen].sort((a, b) => a - b).join(' ')})`);
+  eq(bad, [], 'print media: every answer ray tip is inside its own item box and page, and no ray crosses its label');
+  /* the old layout is the mutant: vertex 1.0 in from the left edge, ray 2.1 in, box 3.5 in wide -> a 140 is cut */
+  const oldTip = 1.0 + 2.1 * Math.cos(140 * Math.PI / 180);
+  ok(oldTip < 0, `(the old layout's 140 ray ends ${oldTip.toFixed(2)} in from its box's left edge: outside, which is what this test would have reported)`);
+  await page.close();
+}
+
+/* ---------- AI-196b: the protractor's numbers are 16 px or more at 1280x720 and clear of the baseline ---------- */
+for (const dark of [false, true]) {
+  const page = await open({ width: 1280, height: 720, dark });
+  const r = await page.evaluate(() => {
+    const out = { small: [], n: 0, edge: [], status: document.getElementById('status').textContent };
+    const base = [...document.querySelectorAll('#protBody line')].find(l => l.getAttribute('stroke-width') === '2.5' && l.getAttribute('y1') === '0' && +l.getAttribute('x2') > 200).getBoundingClientRect();
+    for (const t of document.querySelectorAll('#protBody text')) {
+      const m = t.getScreenCTM(), px = parseFloat(t.getAttribute('font-size')) * Math.hypot(m.a, m.b);
+      out.n++;
+      if (px < 16) out.small.push(t.textContent + ' ' + px.toFixed(1));
+      if (['0', '180'].includes(t.textContent)) { const b = t.getBoundingClientRect(); if (!(b.top > base.bottom - 0.5)) out.edge.push(t.textContent + ' top ' + b.top.toFixed(1) + ' vs baseline ' + base.bottom.toFixed(1)); }
+    }
+    return out;
+  });
+  eq(r.small, [], `${dark ? 'dark' : 'light'} 1280x720: every inner and outer number is at least 16 px on screen`);
+  ok(r.n === 38, `thirty-eight numbers on the protractor (${r.n})`);
+  eq(r.edge, [], `${dark ? 'dark' : 'light'}: the 0 and 180 labels sit below the baseline, clear of it`);
+  /* the whole protractor is still on the stage at its start */
+  const inside = await page.evaluate(() => { const s = document.querySelector('#svg').getBoundingClientRect(), p = document.querySelector('#protBody').getBoundingClientRect(); return p.left >= s.left && p.right <= s.right && p.bottom <= s.bottom; });
+  ok(inside, 'the protractor starts wholly on the stage');
+  await page.close();
+}
+
+/* ---------- AI-196b: the status line says what mode it is in ---------- */
+{
+  const page = await open({});
+  const st = () => page.textContent('#status');
+  await page.click('#modeMaker'); await settle(page, 80);
+  ok(/^Draw \d+°/.test(await st()), `Angle Maker says what to draw, not "A new angle" (got ${JSON.stringify(await st())})`);
+  await page.click('#modeSheet'); await settle(page, 80);
+  ok(/^Sheet \d+/.test(await st()), `the sheet mode names the sheet (got ${JSON.stringify(await st())})`);
+  await page.click('#modeMeasure'); await settle(page, 80);
+  ok(!/A new angle/.test(await st()), `going back does not claim a new angle (got ${JSON.stringify(await st())})`);
+  const hint = await page.$eval('#makerCard .hint', n => n.textContent);
+  ok((hint.match(/round handle at the end of the second ray/g) || []).length === 1, 'the Angle Maker hint says the handle once');
   await page.close();
 }
 
