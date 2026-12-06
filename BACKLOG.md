@@ -14783,7 +14783,7 @@ list G28, v673): see HISTORY.*
 
 *`Tools/119-lesson-plan-week-grid.html`, support in `Tools/lesson-plan-week-grid/`. Both sessions of improvement list G30
 shipped 2026-12-05 (session 1, AI-188, v717; session 2, the readers in 107, 090 and 044 and the one-page print fix,
-AI-193, v724): see HISTORY.*
+AI-193, v725): see HISTORY.*
 
 - **Not built — standards alignment, a share link or file for a week, a second row of weeks (a month view).** Nothing
   asks for them; the spec's "Do not" list rules the first out.

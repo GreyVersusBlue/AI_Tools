@@ -2193,6 +2193,29 @@
       ],
     },
     {
+      slug: 'attendance-lunch-count',
+      title: 'Attendance & Lunch Count',
+      file: 'Tools/123-attendance-lunch-count.html',
+      category: 'classroom-mgmt',
+      /* One section per class: the roster's student ids and names and, per day,
+         a letter (P, A, T, E) and a lunch (hot, cold, bag). Student data, and
+         all of it: the rollover deletes the key. No reason and no note is kept. */
+      keys: [
+        { k: 'alc_v1', student: true },
+      ],
+      /* Marking a student Absent or Excused for TODAY sets "absent today" in the
+         flags sidecar (_shared/student-flags.js, by roster id, as 005's live
+         mode does); any other mark clears it. Nothing else in that key is
+         touched, and a back-dated change never writes it. */
+      writes: [
+        'crh_flags_v1',
+      ],
+      reads: [
+        'crh_students_v1',
+        'np_rosters',
+      ],
+    },
+    {
       slug: 'art-portfolio-label-maker',
       title: 'Student Art Portfolio Label & QR Tag Maker',
       file: 'Tools/048-art-portfolio-label-maker.html',

@@ -1,6 +1,6 @@
 // smoke-week-pull.mjs — 044 Sub Plan Builder pulls the day's lesson from 119 Lesson Plan Week Grid (G30 session 2, AI-193).
 //
-//   node Tools/sub-plan-builder/test/smoke-week-pull.mjs   (or: npm run test:sub-plan-week; port 8997)
+//   node Tools/sub-plan-builder/test/smoke-week-pull.mjs   (or: npm run test:sub-plan-week; port 8999)
 //
 // What this pins:
 //   - no week plan, or one with nothing on the day on screen: the button stays hidden
@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SITE, serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
-const PORT = 8997;
+const PORT = 8999;
 const BASE = `http://127.0.0.1:${PORT}`;
 const FILE = '044-Sub%20Plan%20Builder.html';
 const KEY = 'lesson-week-grid';

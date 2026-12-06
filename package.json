@@ -300,6 +300,8 @@
     "test:probability-lab": "node Tools/probability-lab/test/smoke-probability-lab.mjs",
     "test:tape-diagram-core": "node Tools/tape-diagram-builder/test/td-core.test.mjs",
     "test:tape-diagram": "node Tools/tape-diagram-builder/test/smoke-tape-diagram.mjs",
+    "test:attendance-core": "node Tools/attendance-lunch-count/test/core.test.mjs",
+    "test:attendance": "node Tools/attendance-lunch-count/test/smoke-attendance.mjs",
     "test:punnett": "node Tools/punnett/test/pn-model.test.mjs",
     "test:punnett-smoke": "node Tools/punnett/test/smoke-punnett.mjs",
     "test:cell-explorer": "node Tools/cell-explorer/test/ce-data.test.mjs",
