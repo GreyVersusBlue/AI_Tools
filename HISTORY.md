@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-191 M17 (selector line code): new tool 121, Probability Lab (improvement list row 92, 2026-12-05, `CACHE_VERSION` v721, no decision numbers)
+## AI-191 M17 (selector line code): new tool 121, Probability Lab (improvement list row 92, 2026-12-05, `CACHE_VERSION` v722, built as v721, moved above AI-192's v721 when main was merged in; no decision numbers)
 
 **Where things stood.** As the spec said: no probability tool existed (the spec's provisional number 092 is long taken; the Operator assigned 121). The two shared pieces the spec leans on both exist: `ChartSvg.bar` (two series, `yMax`, `grayscale`, `idPrefix`) and `_shared/rng.js` (G04 landed), so the seeded run uses `Rng.make(seed)` and no local mulberry32 was copied. S01's loop was not needed (a CSS transition and keyframes, off under reduced motion).
 
@@ -27,6 +27,24 @@ to add a to-do to this file, it belongs there instead.
 **Tests.** `npm run test:probability-lab-core` (pure Node, 187 checks: numerators sum to the denominator for every device and option, the hand checks 6/36, 1/2, 13/52, 12/52, a seeded 60,000-trial run within 1.5 points on every outcome of every device, a seeded 1,000-trial run within 5, same seed same counts, pieces equal the whole, the sentences). `npm run test:probability-lab` (port 8995, 162 checks, also passing with the DejaVu-only fontconfig): the spec's page checks (coin Run 100 twice sums to 200 and shows 50.0, Reset clears, two dice show 11 outcomes with 2.8 ... 16.7 ... 2.8, colour 50.0 and 50.0, face 23.1, a reload reproduces a seeded run), Run N refusals, Space, stored settings and damaged saves, the spinner landing under the pointer after every spin, reduced motion, both print sheets as one PDF page each, 360 px with no sideways scroll, axe in light and dark for every device after 1,000 trials and in fullscreen, and nothing fetched from off the site. `npm run test:preview-adopters -- --only 121`: five states, 170 checks.
 
 **Not verified.** No sheet printed on paper; no real projector; no teacher has used it. `npm run path7:next -- --only 121` reads tracked files, so it ran only after the commit.
+## AI-192 M20 (selector line code): new tool 122, Tape Diagram Builder (improvement list row 93, 2026-12-05, `CACHE_VERSION` v721, no decision numbers)
+
+**Where things stood.** As the spec said: no bar-model tool existed (checked `Tools/`, `BACKLOG.md` and `HISTORY.md` for "tape"/"bar model"). Number 122 was assigned by the Operator. No `BACKLOG.md` row existed for it, so there is none to strike.
+
+**What it is.** `Tools/122-tape-diagram-builder.html`, `Tools/tape-diagram-builder/td-core.js` (`TapeModel`, pure: exact rationals `{n, d}`, `parse`, `text`, `solve`, `steps`, divider and tape edits, `clean`) and `td-examples.js` (six examples: ratio, fraction, percent, comparison, discount, find the whole). A part is `units: n` or `fixed: v`; one known amount (the total, or one part) pins the diagram. The picture is an inline SVG on a `.paper-sheet` (six shadings, each with its own hatch); dividers are `role="slider"` handles between two neighbouring unit parts, moved by pointer (captured on the SVG, which is never replaced) or Left/Right/Home/End, both through `moveDivider()` in whole units. Steps are hidden at first and hidden again by any edit. Saved as `tapes_working_v1` on the first edit; Save picture is `ChartSvg.toPngBlob`; print is the kit's (`#printArea.pk-paper`, one `.pk-page`, or three empty boxes), with Preview pages and an entry in `smoke-preview-adopters.mjs`.
+
+**Calls made, each cheap to reverse.**
+- *One known amount, not several.* A second known could contradict the first; the form offers "the total" or one unit part.
+- *A fixed part is drawn as wide as it is worth in units* once the diagram solves (clamped 0.6 to 4 units), else 1.5 units.
+- *Dividers only between two unit parts*; a fixed amount has no divider. A tape holds 24 units, four tapes, eight parts.
+- *Not in 087's `FRAME_TOOLS`, not in `index-rows.json` `tasks`* (Operator). Icon reuses `t012`; no new art.
+- *The spec's optional blank sheet is built* (three bordered boxes with the problem text).
+
+**Content check.** A second model (Opus) checked all six examples and their worked steps by hand: every number was right; it flagged wording in `steps()` (chained equals signs, "Marbles is", "each", "12 = 52"), which was rewritten and re-tested. The percent example's steps do not say one unit is 5% (the problem text does); left as is.
+
+**Tests.** `test:tape-diagram-core` (85: the six examples as exact rationals, under-determined models, 2,000 seeded random models, "4/3" never "1.33", parse, edits), `test:tape-diagram` (64, port 8996: pointer and keyboard divider, steps, reload, Clear, text-not-markup, print, preview, PNG download, 360 px, axe light and dark, projector; also green under DejaVu-only fonts), `test:preview-adopters --only 122`.
+
+**Not verified.** Nothing printed on paper; no real phone or touch screen (pointer events were driven with the mouse); the PNG's contents were not opened, only that it downloads; `check:adoption`'s header row in `BACKLOG.md` (`chart-svg.js` is now one higher) was not rewritten.
 
 ## AI-189b (fix to AI-189, selector line code): 120's Venn diagram text kept inside its circles (2026-12-05, `CACHE_VERSION` v720, no decision numbers)
 

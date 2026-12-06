@@ -1210,6 +1210,26 @@
      "gradeTitle": "Comment: splits every number until it can't.",
      "icon": "t026",
      "readme": "Four tabs for the projector, each printed as it shows. Factor Tree: a number from 2 to 10,000, shown whole (the smallest prime split off each time) or built by the class (pick a composite, then one of its true divisor pairs), primes circled with a double ring, the factorisation under it (84 = 2² × 3 × 7) and the splits written out. GCF & LCM: two numbers factored in lined-up columns with the shared primes marked, the GCF from the smallest powers and the LCM from the largest, the check GCF × LCM = a × b, and Euclid's steps. Hundreds Chart: the Sieve of Eratosthenes one step at a time (Step, Run all, Reset) and a highlight for the multiples of 2 to 12. Multiplication Chart: 12 × 12 or 15 × 15, a row and a column highlighted from their headers, and Hide the products for a blank fact sheet. Fullscreen. Stores only the tab, the numbers and the chart choices. Works offline."
+    },
+    {
+     "href": "Tools/122-tape-diagram-builder.html",
+     "tool": "tape-diagram-builder",
+     "added": "2026-12-05",
+     "tags": "tape diagram bar model ratio fraction percent word problems comparison unit value projector printable math",
+     "filterTags": "projector printable math",
+     "per": "122",
+     "name": "Tape Diagram Builder",
+     "pitch": "Drag the dividers of a tape to split it into labelled parts for a ratio, fraction, percent or comparison problem, bracket the total, and show the steps that find what one unit is worth.",
+     "comment": "One unit, found.",
+     "chips": [
+      "projector",
+      "printable",
+      "math"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: one unit, found.",
+     "icon": "t012",
+     "readme": "A projector page with a tape of equal units: drag a divider (or press Left and Right on it) to split the tape into labelled parts, add a second tape for a comparison, give a part a fixed amount, bracket the total and say which amount the problem tells you. \"Show solution steps\" works out the unit value and every part as exact fractions (never a rounded decimal) and hides again when you edit. Six built-in examples cover ratio, fraction, percent, comparison, discount and find-the-whole problems. Saves the open diagram on this device; Save picture makes a PNG; prints the diagram with the problem and steps, or a blank sheet of three boxes, with a preview. Works offline."
     }
    ]
   },
@@ -2652,7 +2672,8 @@
   "map-scale-distance",
   "constitution-cards",
   "lesson-plan-week-grid",
-  "graphic-organizer-maker"
+  "graphic-organizer-maker",
+  "tape-diagram-builder"
  ],
  "tasks": [
   {

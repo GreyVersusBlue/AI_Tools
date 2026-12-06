@@ -360,6 +360,9 @@ const WNB = n => ({
 // `after(page, s)` sets what the tool does not save; `piece` is one printed
 // thing, counted in the live sheet and in the preview; `pages` is the count
 // that tool's smoke-print.mjs pins for the state (left out where it does not).
+const RATIO_122 = { v: 1, problem: 'The ratio of red to blue marbles is 3 : 5. There are 40 marbles. How many of each?', money: false, showTotal: true,
+  tapes: [{ label: 'Marbles', segments: [{ units: 3, label: 'Red', shade: 1 }, { units: 5, label: 'Blue', shade: 2 }] }],
+  total: { tape: 0, label: '40 marbles', where: 'above' }, known: { where: 'total', value: '40' } };
 const TOOLS = [
   {
     n: '076', file: '076-sub-note-feedback-slip-generator.html', piece: '.pk-sheet', paper: LETTER, print: 'Print slips',
@@ -892,6 +895,22 @@ const TOOLS = [
     ],
   },
   {
+    // 122 (AI-192): one .pk-page, the problem, the picture and the steps when shown; or three empty boxes.
+    // The open diagram is fed in as tapes_working_v1; the steps and the print choice are never stored.
+    n: '122', file: '122-tape-diagram-builder.html', piece: '.td-page', paper: LETTER,
+    store: s => [['tapes_working_v1', JSON.stringify(s.doc)]],
+    after: async (page, s) => {
+      await page.waitForSelector('body[data-ready="yes"]');
+      if (s.steps) await page.click('#stepsBtn');
+      if (s.blank) await page.check('#modeBlank');
+    },
+    states: [
+      { name: 'the ratio diagram', doc: RATIO_122, pages: 1 },
+      { name: 'the ratio diagram with its steps', doc: RATIO_122, steps: true, pages: 1 },
+      { name: 'a blank sheet', doc: RATIO_122, blank: true, pages: 1 },
+    ],
+  },
+  {
     // 099 (AI-122): portrait Letter; the worksheet, and the answer key on a second page when ticked. The table is never
     // stored, so each state feeds its inputs through the page's own box.
     n: '099', file: '099-function-machine.html', piece: '.fm-sheet tbody tr', paper: LETTER,
@@ -1213,7 +1232,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117, 118, 119, 120 and 121 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121 and 122 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

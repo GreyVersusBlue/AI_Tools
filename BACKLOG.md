@@ -14805,7 +14805,7 @@ improvement list G31, v719; the Venn diagram's text fitted inside its circles by
 ### 121 — Probability Lab
 
 *`Tools/121-probability-lab.html`, support in `Tools/probability-lab/`. Shipped 2026-12-05 (AI-191, improvement list M17,
-v721): see HISTORY.*
+v722): see HISTORY.*
 
 - **Not built — cards without replacement.** The spec's optional step 6 (a card is not put back, with a reshuffle note at
   52 draws). The draw is `ProbLab.draw`'s one `rng()` times 52; without replacement needs a deck that lives in the run.

@@ -298,6 +298,8 @@
     "test:organizer": "node Tools/graphic-organizer-maker/test/smoke-organizer.mjs",
     "test:probability-lab-core": "node Tools/probability-lab/test/pl-core.test.mjs",
     "test:probability-lab": "node Tools/probability-lab/test/smoke-probability-lab.mjs",
+    "test:tape-diagram-core": "node Tools/tape-diagram-builder/test/td-core.test.mjs",
+    "test:tape-diagram": "node Tools/tape-diagram-builder/test/smoke-tape-diagram.mjs",
     "test:punnett": "node Tools/punnett/test/pn-model.test.mjs",
     "test:punnett-smoke": "node Tools/punnett/test/smoke-punnett.mjs",
     "test:cell-explorer": "node Tools/cell-explorer/test/ce-data.test.mjs",
