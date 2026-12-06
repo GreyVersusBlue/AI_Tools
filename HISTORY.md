@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-215 E22 session 2 (selector line code): 132's worksheet with its key, and the month planning calendar (improvement list row 105, 2026-12-06, `CACHE_VERSION` v750; no decision numbers)
+## AI-215 E22 session 2 (selector line code): 132's worksheet with its key, and the month planning calendar (improvement list row 105, 2026-12-06, `CACHE_VERSION` v753, built as v750, moved above AI-213's v750, AI-214's v751 and AI-212's v752; no decision numbers)
 
 **What it is.** A fourth tab, Print, on `Tools/132-mentor-sentence.html`, taking the Craft and Grade filters. The
 **worksheet** for one sentence of the filters (today's chosen one by default, marked "Today's:" in the list, otherwise
@@ -59,6 +59,106 @@ Chromium's PDF). **What did not work first:** under DejaVu the calendar ran to t
 it is 8.5pt with .8in rows now. The sentence menu (full sentences as options) gave the Print tab a sideways scroll at
 1280 and 1024 until its field was allowed to shrink. **Not verified:** nothing printed on paper; the calendar against
 a real school's 032 calendar beyond the made-up winter break.
+
+## AI-212 E17 part 2 (selector line code): tool 130's other twenty passages and the passage worksheet with its key (improvement list row 101, 2026-12-06, `CACHE_VERSION` v752, built as v750, moved above AI-213's and AI-214's v750 and main's v751; no decision numbers)
+
+- **Twenty passages, p10-p29, appended** to `Tools/text-structure-toolkit/tst-data.js` (p0-p9 untouched): per structure
+  one more grade 6, two grade 7 and one more grade 8, so every structure has exactly two per grade, thirty in all.
+  Original informational text (sea star, saguaro, honeycomb, heart; monarch life cycle, butter, planting a tree, paper
+  recycling; bees and wasps, plant and animal cells, sharks and dolphins, bacteria and viruses; ice floating, apples
+  browning, tsunamis, blue sky; a bike rack, mosquitoes, icy roads, an oil spill), 77 to 120 words. `tst-data.test.mjs`
+  now pins exactly two per structure per grade and thirty ids p0-p29 in order; every rule it held for part 1 (signals
+  on the poster and in the text, every own-poster word listed, no other structure's word, one-sentence why) passed
+  for all twenty on the first run.
+- **Second model (Sonnet) read all twenty**: 14 OK, 6 fixed. p11 "appears" meant "shows up", not a description signal
+  (replaced by "characteristics"); p13 and p27 used "for" as "because", a stray cause-effect reading (reworded); p17
+  "Meanwhile" was wrong for deinking, a later step (now "Next"); p19 "Plant cells contain chloroplasts" overgeneralized
+  ("Many plant cells"); p26's painted lines would not stop bikes falling (now stands). A recheck of the six passed.
+  After that, p19 and p25 were a few words too long for fullscreen 1280x720 under DejaVu Sans with the answer showing
+  (17px over), so their whys were shortened and p19 lost two descriptive phrases (the nucleus's and mitochondria's
+  roles) and p25 one; no fact changed, and a second look at the two passed. `smoke-structure.mjs`'s fullscreen fit loop
+  is what caught it, and only under DejaVu.
+- **The passage worksheet**: `TstData.worksheet({ structures, grade, count, seed })`, pure and without chance at print
+  time (mulberry32 on a seed held in memory; New mix adds one): the matching passages grouped by structure, taken round
+  the groups (five of all five is one of each) and put in a seeded order (never teaching order by rule). The Print card
+  has a "Passage worksheet" row (the Structures menu above, Grade, Passages 3-10, New mix), the list it will print with
+  each key named, and a third Print button with its Preview. The worksheet: name and date, "Circle the signal words,
+  then write the structure", the five names, each passage (line height 1.9 for circling) with a Structure line. The key,
+  on the pages after: the same passages in the same order, exactly `signalRanges()` circled (a black border, so it
+  reads in black ink), the structure and its why. A passage never splits across a page. Nothing is stored.
+- **Tests**: `test:text-structure-data` (876; the picker: one of each at five, two of each at ten, grade and structure
+  filters, count past the pool, seeds), `test:text-structure` (994: the worksheet list is the picker's; the key matches
+  the worksheet for all thirty, each structure's six in turn; on paper every text of every item inside its item and
+  nothing overlapping, at 1280x720, 1920x1080 and 1024x768; the fullscreen fit and text-in-box loops already covered
+  every passage), both fonts. `smoke-preview-adopters.mjs`'s 130 entry has the third button (page count unpinned: five
+  passages and the key are 5 pages here). Not verified: nothing printed on paper; 087's `FRAME_TOOLS` and the home
+  page's `tasks` still left out.
+
+## AI-214 E03 part 2 (selector line code): 040's Greek and Latin roots and Tier-2 academic word packs (improvement list row 103, 2026-12-06, `CACHE_VERSION` v751, built as v750, moved above AI-213's v750; no decision numbers)
+
+**What shipped.** Six more packs in `Tools/vocab-flashcard-generator/vfg-starters.js`, offered by the Starter word lists
+card part 1 built (AI-204, v743), which completes E03 at the spec's 280 words. **Greek and Latin roots** (listed as "Word roots, grade N" so the name fits the card's select under DejaVu), `roots-6`,
+`roots-7`, `roots-8`: 20 each (24 Greek, 36 Latin), partOfSpeech `root`, tags `[greek|latin, grade:N]`, the definition
+ending "(from Greek)" or "(from Latin)", each example holding an English word built on the root. **Tier-2 academic
+words**, `tier2-6`, `tier2-7`, `tier2-8`: 40 each, tags `[tier2, grade:N]`, nouns, verbs and adjectives used in every
+class, none repeating an argument or informational word, each example holding the term as on the card. A pack for one
+grade says "Grade 7." on the card where a 6–8 pack says "Grades 6–8." (the page's only change). The pack ids are the
+ones part 1's header reserved; E19 reads them. 040's `OPEN_ONCE` list already held the file.
+
+**Calls made.** (1) **A root card is treated like an affix card in Fill in the blank.** Most roots are not whole words
+(`spect`, `rupt`), so their sentences hold a derived word, and the cloze leaves those cards out and names them. Of the
+60, only `graph` is a whole word in its sentence; the test pins that. Choosing only roots that are English words would
+have dropped most of the useful ones. (2) **One spelling per root** (`spect`, `duct`, `mit`, `capt`), the form most
+derived words show, so the term is a plain lower-case string the test can hold. (3) The Tier-2 example never starts with
+the term, so the case-sensitive "holds the term as spelled" check (and the cloze) works.
+
+**Checked.** A second model (Sonnet) read all 180 items against the spec's rules. It found no errors and suggested two
+changes, both made: `subjective`'s example was reworded, and `phon`'s example moved from "saxophone" (named after its
+inventor) to "headphones". **Its etymology check was from its knowledge of Merriam-Webster and the Online Etymology
+Dictionary, not from live pages**: etymonline refused automated fetches (403). Eight roots were then read on
+Wiktionary's pages. Seven matched: ambul, crat, greg, pseud, pend, ven, fid. `vor`'s page (carnivore) gives `carnivorus`
+with no gloss for that part, so that one rests on the model's reading. No language teacher has read the packs.
+`test:vocab-starters-logic` now holds 280 words: counts and tags per banded pack, the language in the definition, no
+root or Tier-2 word in two grade packs, and every Tier-2 word in Fill in the blank. Its mutants were caught (definition
+holding the term, example missing the derived word, wrong grade tag, capitalised term). `test:vocab-starters` checks
+the nine packs. On a Tier-2 list it checks flashcards, Frayer pages and Fill in the blank with all 40 words. On a
+roots list it checks flashcards, Frayer pages, and that Fill in the blank names the cards it leaves out. Its existing
+layout loops now run over every word of all nine packs: inside the box, no overlaps, at three sizes, on the projector
+and on printed cards, under both fonts. Nothing was printed on paper.
+
+---
+
+## AI-213 E18 part 2 (selector line code): 131's marked view styled (improvement list row 102, 2026-12-06, `CACHE_VERSION` v750, above main's v749; no decision numbers)
+
+- **What shipped.** Revealing "Name the type" now tells the two kinds of clause apart three ways, none of them colour.
+  Each clause keeps its brackets. An independent clause has a solid underline and a filled tag reading "independent";
+  a dependent clause has a dashed underline and an outlined, dashed tag reading "dependent". Both are in `var(--ink)`
+  and `var(--card)`, so the brand accent never touches them and dark mode is the same picture inverted. Tags are
+  `max(24px, .74em)`, so they stay 24px or more at 1280x720. The printed key for "Name the type" draws the same
+  marking in black outline (no tag sits on a background, since a browser may drop backgrounds), with a one-line
+  legend above it. A clause's `textContent` is still `[words] independent`, the plain form part 1 pinned. The
+  on-screen worksheet list keeps the plain text.
+- **The add form's optional marking.** "Clauses marked (optional)" goes under Type. A new pure
+  `ScData.checkMarked(sentence, type, marked)` returns '' or a reason a teacher can act on: the marking is malformed
+  (by `clauses()`); it does not spell the sentence with the brackets taken out (by `plain()`); or its count of
+  independent and dependent clauses does not fit the type (`ScData.SHAPES`, the definitions as numbers). A refused
+  marking stores nothing. A good one rides the `?combining=` link, and an arriving marking that fails the check is
+  dropped while the sentence is kept. The check counts clauses and cannot tell whether a bracket really holds a
+  clause: `[We sat]ind [down]dep.` passes under complex. The help text does not claim more than that. No key and no
+  share param changed. The registry, rollover and handoffs rules are untouched.
+- **Tests.** `test:sentence-combining-data` checks `checkMarked()` on every built-in row and on 17 cases, and catches
+  4 mutants of `SHAPES` and the spelling check. `test:sentence-combining` (port 9080, unchanged) checks the look of
+  every clause for all 48 sentences on the stage: kind, underline style, tag words, tag border style. It measures each
+  tag's border box against the stage and against every other text line and tag, at 1280x720, 1920x1080 and 1024x768,
+  in the page and in fullscreen. It checks the printed key for all 48, a type at a time, by look, by black outline and
+  by the same box measure inside the page. It drives the add form's refusals and the share link with markings. It
+  passed with 853 checks under the default fonts and under DejaVu only. It caught a mutant that set the line height
+  to 1 (tag overlaps) and one that made dependent underlines solid.
+- **Checked by a second model** (Sonnet): the placeholder example, the help text, the legend, the three refusal
+  messages and the test sentences. It found one problem: "letter for letter" undersold the punctuation and capitals,
+  so that message now says "punctuation and capitals included".
+- **Not verified.** Nothing has been printed on paper. The 1.5px dashed underline on the key has only been seen on
+  screen in print emulation.
 
 ## AI-208 H03 (selector line code): 046's four historical starter projects (improvement list row 109, 2026-12-06, `CACHE_VERSION` v749, built as v744, moved above main's v748; no decision numbers)
 

@@ -901,11 +901,13 @@ const TOOLS = [
   },
   {
     // 130 (AI-202): a poster or an organizer per .pk-page, the five or the one picked in #printWhich, each built by its own
-    // Print button with a Preview button in front; nothing is stored, so `after` picks the structures
+    // Print button with a Preview button in front; nothing is stored, so `after` picks the structures. AI-212 added the
+    // passage worksheet and its key (a passage per item, running on; its page count is left unpinned, it moves with the font)
     n: '130', file: '130-text-structure-toolkit.html', piece: '.tst-sheet', paper: LETTER, several: true,
     buttons: [
       { preview: 'previewPostersBtn', print: 'printPostersBtn', what: ' posters', label: 'Preview posters' },
       { preview: 'previewOrgsBtn', print: 'printOrgsBtn', what: ' organizers', label: 'Preview organizers' },
+      { preview: 'previewSheetBtn', print: 'printSheetBtn', what: ' worksheet and key', label: 'Preview worksheet', piece: '.tst-ws-items > li' },
     ],
     store: () => [],
     after: async (page, s) => {
@@ -913,8 +915,8 @@ const TOOLS = [
       if (s.which) await page.selectOption('#printWhich', s.which);
     },
     states: [
-      { name: 'all five structures', which: '', pages: [5, 5] },
-      { name: 'compare and contrast only', which: 'compare-contrast', pages: [1, 1] },
+      { name: 'all five structures', which: '', pages: [5, 5, null] },
+      { name: 'compare and contrast only', which: 'compare-contrast', pages: [1, 1, null] },
     ],
   },
   {

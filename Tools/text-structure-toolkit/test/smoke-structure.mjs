@@ -1,4 +1,4 @@
-// smoke-structure.mjs — the page of 130 Text Structure Toolkit (E17 part 1), driven in Chromium.
+// smoke-structure.mjs — the page of 130 Text Structure Toolkit (E17), driven in Chromium.
 //
 //   node Tools/text-structure-toolkit/test/smoke-structure.mjs   (npm run test:text-structure)
 //
@@ -14,6 +14,11 @@
 // are a page each in Chromium's PDF (five, or one for one structure), on Letter or A4 as setPage()
 // wrote, nothing in the sheet clips; Ctrl+P builds the posters; Preview opens the kit's dialog; and
 // axe finds nothing serious in each view, light and dark, revealed and in fullscreen.
+// E17 part 2: the passage worksheet lists TstData.worksheet()'s passages (New mix is the next seed);
+// Print worksheet and key prints them with nothing circled and a key in the same order that circles
+// exactly the signalRanges() of each and names the structure and the why, for every one of the thirty
+// (each structure in turn); the grade narrows it; Preview opens the dialog and does not print; on paper
+// every text of every item is inside its item and no item or part overlaps another, at three sizes.
 // Nothing was printed on paper.
 //
 // Port 9070. Exits 1 on any failure.
@@ -93,7 +98,8 @@ try {
     eq(await shownId(page), seq[0].id, 'the filtered list starts at its first');
     await page.selectOption('#gradeSelect', '8');
     eq(await shownId(page), seq.find(p => p.grade === 8).id, 'the grade filter narrows it again');
-    ok(await page.$eval('#nextBtn', b => b.disabled), 'one passage: Next is off');
+    ok((await page.$eval('.tst-count', n => n.textContent)).includes('of 2'), 'sequence, grade 8: its two passages');
+    ok(!(await page.$eval('#nextBtn', b => b.disabled)), 'two passages: Next is on');
     eq(await page.$$eval('#gradeSelect option', os => os.map(o => o.value)), ['', ...[...new Set(D.PASSAGES.map(p => p.grade))].sort().map(String)],
       'the grade menu lists the grades the passages have');
     await page.selectOption('#gradeSelect', '');
@@ -289,6 +295,115 @@ try {
     await page.close();
   }
 
+  // ---- the passage worksheet and its key (E17 part 2) -----------------------------
+  {
+    const page = await open();
+    const ids = sel => page.$$eval(sel, ns => ns.map(n => n.dataset.id));
+    const pick = (structures, grade, count, seed) => D.worksheet({ structures, grade, count, seed }).map(p => p.id);
+    eq(await ids('#sheetList li'), pick([], '', 5, 1), 'the worksheet list is TstData.worksheet() of all five, five passages, seed 1');
+    eq([...new Set((await ids('#sheetList li')).map(id => D.PASSAGES.find(p => p.id === id).structure))].length, 5, 'five passages: one of each structure');
+    ok((await page.$eval('#sheetNote', n => n.textContent)).startsWith('5 passages on the worksheet'), 'the note counts them');
+    await page.click('#mixBtn');
+    eq(await ids('#sheetList li'), pick([], '', 5, 2), 'New mix moves to the next seed');
+    ok(JSON.stringify(pick([], '', 5, 2)) !== JSON.stringify(pick([], '', 5, 1)), 'and that is another worksheet');
+    const pdf = async () => pdfPages(await page.pdf({ preferCSSPageSize: true, printBackground: false }));
+    const checkSheet = async label => {
+      const listed = await ids('#sheetList li');
+      eq(await ids('#printArea .tst-sheet-ws .tst-ws-items > li'), listed, `${label}: the worksheet prints the passages listed, in order`);
+      eq(await ids('#printArea .tst-sheet-key .tst-ws-items > li'), listed, `${label}: the key has the same passages in the same order`);
+      eq(await page.$$eval('#printArea .tst-sheet-ws mark', ns => ns.length), 0, `${label}: nothing is circled on the worksheet`);
+      for (const id of listed) {
+        const p = D.PASSAGES.find(x => x.id === id);
+        eq(await page.$eval(`#printArea .tst-sheet-ws li[data-id="${id}"] .tst-text`, n => n.textContent), p.text, `${label}: ${id}'s text on the worksheet`);
+        eq(await page.$$eval(`#printArea .tst-sheet-key li[data-id="${id}"] .tst-text mark`, ns => ns.map(n => n.textContent)), want(p), `${label}: the key circles exactly ${id}'s signal words`);
+        eq(await page.$eval(`#printArea .tst-sheet-key li[data-id="${id}"] .tst-text`, n => n.textContent), p.text, `${label}: ${id}'s text on the key reads the same`);
+        eq(await page.$eval(`#printArea .tst-sheet-key li[data-id="${id}"] .tst-key-ans`, n => n.textContent), D.structure(p.structure).name + '. ' + p.why, `${label}: ${id}'s key names the structure and the why`);
+      }
+      return listed;
+    };
+    await page.click('#printSheetBtn');
+    eq(await page.evaluate(() => window.__printCalls), 1, 'Print worksheet and key prints once');
+    await checkSheet('all five, five passages');
+    eq(await page.$$eval('#printArea > .pk-page', ns => ns.map(n => n.className.includes('tst-sheet-ws') ? 'ws' : 'key')), ['ws', 'key'], 'the worksheet, then the key, each its own page run');
+    const n5 = await pdf();
+    ok(n5 >= 2 && n5 <= 6, `five passages and the key are two to six PDF pages (${n5})`);
+    ok((await page.evaluate(() => [...document.querySelectorAll('style')].map(s => s.textContent).join(' '))).includes('size: letter portrait'), 'Letter portrait is the page setPage() wrote');
+    // the key matches the worksheet for every passage: each structure in turn, all six of its passages
+    const seen = new Set();
+    await page.selectOption('#sheetCount', '10');
+    for (const s of D.STRUCTURES) {
+      await page.selectOption('#printWhich', s.key);
+      const listed = await ids('#sheetList li');
+      eq(listed.length, 6, `${s.key}: all six of its passages (asked for ten)`);
+      ok((await page.$eval('#sheetNote', n => n.textContent)).includes('(all that match)'), `${s.key}: the note says these are all that match`);
+      await page.click('#printSheetBtn');
+      (await checkSheet(s.key + ' only')).forEach(id => seen.add(id));
+    }
+    eq(seen.size, D.PASSAGES.length, 'every passage has been on a worksheet and its key');
+    await page.selectOption('#printWhich', 'cause-effect');
+    await page.selectOption('#sheetGrade', '7');
+    eq(await ids('#sheetList li'), pick(['cause-effect'], '7', 10, 2), 'the grade narrows the worksheet');
+    ok((await ids('#sheetList li')).every(id => D.PASSAGES.find(p => p.id === id).grade === 7), 'only grade 7');
+    await page.click('#previewSheetBtn');
+    await page.waitForSelector('dialog[open]');
+    ok(true, 'Preview worksheet opens the kit’s dialog');
+    eq(await page.evaluate(() => window.__printCalls), 6, 'Preview did not print');
+    await page.keyboard.press('Escape');
+    eq(await stored(page), [], 'the worksheet stored nothing');
+    await page.close();
+  }
+
+  // ---- the printed worksheet and key: every passage's text inside its box, nothing overlapping ----
+  // (every passage: each structure's six, at three window sizes, in print media; text measured, never guessed)
+  for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
+    const page = await open({ width: w, height: h });
+    await page.selectOption('#sheetCount', '10');
+    for (const s of D.STRUCTURES) {
+      await page.selectOption('#printWhich', s.key);
+      await page.click('#printSheetBtn');
+      await page.emulateMedia({ media: 'print' });
+      const bad = await page.evaluate(() => {
+        const out = [];
+        const area = document.getElementById('printArea').getBoundingClientRect();
+        const items = [...document.querySelectorAll('#printArea .tst-ws-items > li')];
+        for (const li of items) {
+          const lr = li.getBoundingClientRect();
+          if (lr.left < area.left - 0.6 || lr.right > area.right + 0.6) out.push(`${li.dataset.id}: the item runs past the sheet`);
+          const walker = document.createTreeWalker(li, NodeFilter.SHOW_TEXT);
+          for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+            if (!t.textContent.trim()) continue;
+            const r = document.createRange(); r.selectNodeContents(t);
+            for (const q of r.getClientRects()) {
+              if (q.left < lr.left - 0.6 || q.right > lr.right + 0.6 || q.top < lr.top - 0.6 || q.bottom > lr.bottom + 0.6) out.push(`${li.dataset.id}: "${t.textContent.trim().slice(0, 20)}" runs out of its item`);
+            }
+          }
+          // the parts of an item stack without overlapping
+          const parts = [...li.children].map(c => c.getBoundingClientRect());
+          for (let i = 1; i < parts.length; i++) if (parts[i].top < parts[i - 1].bottom - 0.6) out.push(`${li.dataset.id}: part ${i} overlaps the one above`);
+          // the blank line sits beside its label, inside the item
+          const line = li.querySelector('.tst-ws-line');
+          if (line) { const b = line.getBoundingClientRect(); if (b.right > lr.right + 0.6 || b.width < 100) out.push(`${li.dataset.id}: the structure line does not fit`); }
+          // a circle round a signal word stays inside the passage
+          for (const m of li.querySelectorAll('mark')) for (const q of m.getClientRects()) {
+            const tr = m.closest('.tst-text').getBoundingClientRect();
+            if (q.left < tr.left - 2 || q.right > tr.right + 2) out.push(`${li.dataset.id}: a circled word runs out of the passage`);
+          }
+        }
+        for (let i = 1; i < items.length; i++) {
+          if (items[i].closest('.pk-page') !== items[i - 1].closest('.pk-page')) continue;
+          if (items[i].getBoundingClientRect().top < items[i - 1].getBoundingClientRect().bottom - 0.6) out.push(`${items[i].dataset.id} overlaps the item above`);
+        }
+        return out.slice(0, 5);
+      });
+      eq(bad, [], `${w}x${h}, ${s.key} worksheet and key on paper: every text inside its item, nothing overlapping`);
+      await page.emulateMedia({ media: null });
+      eq(await page.$$eval('#printArea *', ns => ns.filter(n => ['hidden', 'clip'].includes(getComputedStyle(n).overflowY)).length), 0, `${w}x${h}, ${s.key}: nothing on the worksheet clips`);
+      // the list on screen, too
+      eq(await page.$$eval('#sheetList li', ns => ns.filter(li => { const b = li.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(li); return [...r.getClientRects()].some(q => q.right > b.right + 0.6 || q.left < b.left - 30); }).length), 0, `${w}x${h}, ${s.key}: the list on screen stays in its box`);
+    }
+    await page.close();
+  }
+
   // ---- axe ----------------------------------------------------------------------
   for (const dark of [false, true]) {
     const page = await open({ dark });
@@ -300,6 +415,9 @@ try {
     await clickView(page, 'organizer'); await scan('an organizer');
     await page.selectOption('#structSelect', 'compare-contrast'); await scan('the compare chart');
     await clickView(page, 'reveal'); await page.click('#stageBtn'); await settle(page, 200); await scan('fullscreen');
+    await page.click('#stageBtn'); await settle(page, 200);
+    await page.click('#previewSheetBtn'); await page.waitForSelector('dialog[open]'); await scan('the worksheet preview');
+    await page.keyboard.press('Escape');
     await page.close();
   }
 } catch (e) {

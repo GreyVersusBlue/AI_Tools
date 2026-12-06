@@ -1,7 +1,7 @@
 /* Text Structure Toolkit (130): the five structures and the sample passages, as data.
 
    Publishes window.TstData = { STRUCTURES, PASSAGES, structure(key), signalRanges(text, signals),
-   wordCount(text) }. A plain script that needs nothing; tst-data.test.mjs runs it in a vm.
+   worksheet(opts), wordCount(text) }. A plain script that needs nothing; tst-data.test.mjs runs it in a vm.
 
    STRUCTURES, in teaching order: { key, name, question (what a reader asks of a text with this
    structure), definition, organizer (the name of its blank organizer), signals (the signal words
@@ -14,10 +14,10 @@
    poster and occurs in the text, whole words, any case. `why` is one sentence that names them
    and says what they signal. Ids are 'p' + a number and are never reused: append only.
 
-   Part 1 of E17 (AI-202, v733) ships two passages per structure, one for grade 6 and one for
-   grade 8, each checked by a second model for fact accuracy and single-structure clarity
-   (HISTORY.md). Part 2 adds the rest of the thirty (two per structure per grade) and the
-   passage worksheet with its key. No passage carries a reading-level label: the test prints a
+   Thirty passages, two per structure for each of grades 6, 7 and 8. Part 1 of E17 (AI-202)
+   shipped p0-p9 (a grade-6 and a grade-8 per structure); part 2 (AI-212) appended p10-p29.
+   Every one was checked by a second model for fact accuracy and single-structure clarity
+   (HISTORY.md). No passage carries a reading-level label: the test prints a
    Flesch-Kincaid estimate for the record only. */
 (function (global) {
   'use strict';
@@ -95,7 +95,87 @@
     { id: 'p9', structure: 'problem-solution', grade: 8, title: 'Turning Down the Lights',
       text: 'Light pollution is a challenge in many towns. Bright outdoor lights shine into the night sky and hide the stars. They can also confuse wildlife: newly hatched sea turtles may crawl toward a lit road instead of the ocean. One answer is a shield that aims a streetlight down at the ground, so that light falls only where people need it. Motion sensors offer another solution by switching lights on only when someone walks by. Some beach towns solve the problem for turtles by using dim amber lights during nesting season.',
       signals: ['challenge', 'One answer', 'so that', 'solution', 'solve', 'problem'],
-      why: 'Challenge and problem name the trouble; one answer, so that, solution and solve tell how towns are dealing with it.' }
+      why: 'Challenge and problem name the trouble; one answer, so that, solution and solve tell how towns are dealing with it.' },
+    { id: 'p10', structure: 'description', grade: 6, title: 'The Sea Star',
+      text: 'The sea star is an ocean animal that lives on the sea floor. Most sea stars have five arms, but some kinds have ten, twenty or even more. The upper side of its body is rough and often brightly colored, such as orange, purple or red. Its body has other unusual characteristics, including hundreds of tiny tube feet under each arm that it uses to crawl and to grip rocks. A simple eye spot at the tip of each arm senses light and dark. For example, a sea star has no brain and no blood; seawater moves through its body instead.',
+      signals: ['such as', 'characteristics', 'including', 'For example'],
+      why: 'Such as, characteristics, including and for example point to the sea star’s features and examples of them.' },
+    { id: 'p11', structure: 'description', grade: 7, title: 'The Saguaro Cactus',
+      text: 'The saguaro is a giant cactus of the Sonoran Desert, which stretches across southern Arizona and northern Mexico. A full-grown saguaro looks like a tall green column with arms that curve upward. Other characteristics help it survive the dry heat. Its waxy skin is folded into pleats that can swell like an accordion to store water from a rainstorm. Sharp spines cover its ribs, protecting the plant and shading its skin from the sun. In late spring, a ring of creamy white flowers crowns the tip of each stem and arm. Desert birds, such as the Gila woodpecker, carve nest holes in its trunk.',
+      signals: ['looks like', 'characteristics', 'such as'],
+      why: 'Looks like, characteristics and such as describe what the saguaro is like and give examples.' },
+    { id: 'p12', structure: 'description', grade: 7, title: 'The Honeycomb',
+      text: 'A honeycomb is the wax structure inside a beehive where honeybees raise their young and store their food. It is made of wax that young worker bees produce from glands on the underside of their bodies. The comb appears as rows of six-sided cells that fit together with no gaps. Each cell has thin walls and tilts slightly upward, which helps keep honey from dripping out. The cells hold many kinds of stores, including honey, pollen and growing young bees. When a cell of honey is full, the bees seal it with a cap of fresh wax.',
+      signals: ['is made of', 'appears', 'including'],
+      why: 'Is made of, appears and including tell what a honeycomb is made of, what it is like and what it holds.' },
+    { id: 'p13', structure: 'description', grade: 8, title: 'The Human Heart',
+      text: 'The human heart is a muscular organ about the size of a fist, found in the chest just left of center. It is made of a special kind of muscle, called cardiac muscle, that tightens and relaxes on its own about once a second. Inside, the heart has four chambers: two upper atria and two lower ventricles. Valves, such as the mitral valve, act like one-way doors that keep blood moving in a single direction. The wall of the left ventricle, the chamber that pumps blood to the whole body, is the thickest. From the outside, the heart looks like a lumpy, reddish cone wrapped in a thin, tough sac.',
+      signals: ['is made of', 'such as', 'looks like'],
+      why: 'Is made of, such as and looks like describe the parts of the heart and what it is like.' },
+    { id: 'p14', structure: 'sequence', grade: 6, title: 'The Life of a Monarch Butterfly',
+      text: 'A monarch butterfly goes through four stages in its life. First, a female lays a tiny egg on a milkweed leaf. After about four days, a small caterpillar hatches and eats its own eggshell. Next, the caterpillar feeds on milkweed and grows quickly, shedding its skin several times. Then it hangs upside down and forms a green case called a chrysalis. Inside the case, its body is completely rebuilt. At last, about ten days later, an adult butterfly breaks out, dries its wings and flies away.',
+      signals: ['First', 'After', 'Next', 'Then', 'At last'],
+      why: 'First, after, next, then and at last put the stages of the monarch’s life in order.' },
+    { id: 'p15', structure: 'sequence', grade: 7, title: 'Making Butter in a Jar',
+      text: 'You can make butter in a classroom with only a jar and some cream. First, pour cold heavy cream into a clean jar until it is about half full, and screw the lid on tight. Next, shake the jar hard. After a few minutes, the cream thickens into whipped cream and the sloshing sound stops. Keep shaking. Before long, a yellow lump of butter forms in a thin, watery liquid called buttermilk. Then pour off the buttermilk and rinse the butter in cold water. Finally, press out the extra liquid and add a pinch of salt if you like.',
+      signals: ['First', 'Next', 'After', 'Before', 'Then', 'Finally'],
+      why: 'First, next, after, before, then and finally give the steps of making butter in order.' },
+    { id: 'p16', structure: 'sequence', grade: 7, title: 'Planting a Young Tree',
+      text: 'Planting a young tree takes care, but the steps are simple. First, dig a hole two or three times as wide as the root ball and about as deep. Next, take the tree out of its pot and gently loosen any roots that circle the ball. Then set the tree in the hole with the top of the root ball level with the ground. After that, fill the hole with the soil you dug out, pressing it down lightly with your hands, and water the tree slowly and deeply. Finally, spread a ring of mulch around the base, keeping it a few inches away from the trunk.',
+      signals: ['First', 'Next', 'Then', 'After', 'Finally'],
+      why: 'First, next, then, after and finally put the steps of planting a tree in order.' },
+    { id: 'p17', structure: 'sequence', grade: 8, title: 'How Paper Is Recycled',
+      text: 'Recycling turns used paper into new paper in a series of steps. First, trucks collect paper from homes and businesses and carry it to a recycling center, where machines and workers sort it by type. Next, the paper goes into a large tank called a pulper, where it is mixed with water and chopped into a soupy mush of fibers. Then screens remove staples, tape and other bits that are not paper. Next, the pulp may be washed with soapy water to strip out ink. After cleaning, the pulp is sprayed onto a wide moving screen, where the water drains away. At last, heated rollers press and dry the fibers into a long sheet that is wound onto huge rolls.',
+      signals: ['First', 'Next', 'Then', 'After', 'At last'],
+      why: 'First, next, then, after and at last show the order of the steps in recycling paper.' },
+    { id: 'p18', structure: 'compare-contrast', grade: 6, title: 'Bees and Wasps',
+      text: 'Bees and wasps are both flying insects with stingers, and many people mix them up. They share a similar body plan: a head, a thorax, an abdomen, two pairs of wings and six legs. However, a honeybee is round and fuzzy, whereas a common wasp is smooth and narrow at the waist. Bees feed on pollen and nectar from flowers. In contrast, many wasps hunt other insects to feed their young. A honeybee usually stings only once, while a wasp can sting again and again.',
+      signals: ['both', 'similar', 'However', 'whereas', 'In contrast', 'while'],
+      why: 'Both and similar show how bees and wasps are alike; however, whereas, in contrast and while show how they differ.' },
+    { id: 'p19', structure: 'compare-contrast', grade: 7, title: 'Plant Cells and Animal Cells',
+      text: 'Plant cells and animal cells are alike in many ways. Both have a cell membrane, a nucleus and mitochondria. However, a plant cell has a stiff cell wall outside its membrane, whereas an animal cell has none. Many plant cells also contain chloroplasts, which capture sunlight to make food; animals, on the other hand, must get their food by eating. A plant cell usually has one large vacuole that stores water, while an animal cell has small vacuoles or none at all. Unlike the boxy plant cell, an animal cell is often round or uneven.',
+      signals: ['Both', 'However', 'whereas', 'on the other hand', 'while', 'Unlike'],
+      why: 'Both shows a likeness; however, whereas, on the other hand, while and unlike show differences.' },
+    { id: 'p20', structure: 'compare-contrast', grade: 7, title: 'Sharks and Dolphins',
+      text: 'Sharks and dolphins can look alike as they glide through the ocean. Both have streamlined bodies, a fin on the back and a powerful tail. Their lives, however, are very different. A shark is a fish that breathes with gills, while a dolphin is a mammal that must swim to the surface to breathe air through a blowhole. A shark’s tail fin stands up and down and sweeps from side to side; in contrast, a dolphin’s tail flukes lie flat and move up and down. Shark pups get no care from a parent. Dolphin calves, unlike shark pups, drink their mother’s milk.',
+      signals: ['Both', 'however', 'different', 'while', 'in contrast', 'unlike'],
+      why: 'Both shows how sharks and dolphins are alike; however, different, while, in contrast and unlike show how they differ.' },
+    { id: 'p21', structure: 'compare-contrast', grade: 8, title: 'Bacteria and Viruses',
+      text: 'Bacteria and viruses can both make people sick, yet they are different in almost every other way. A bacterium is a single living cell that takes in food, grows and divides on its own. A virus, in contrast, is far smaller and is not a cell at all. It is a bundle of genetic material in a protein coat, and it can copy itself only inside the cell of a host. Unlike viruses, most bacteria are harmless to people, and many even help us digest food. Antibiotics can kill many kinds of bacteria. However, antibiotics have no effect on viruses.',
+      signals: ['both', 'different', 'in contrast', 'Unlike', 'However'],
+      why: 'Both shows how bacteria and viruses are alike; different, in contrast, unlike and however show how they differ.' },
+    { id: 'p22', structure: 'cause-effect', grade: 6, title: 'Why Ice Floats',
+      text: 'Ice floats on water because of the way water freezes. When liquid water cools to its freezing point, its molecules lock into an open, six-sided pattern with spaces between them. As a result, ice takes up more room than the same amount of liquid water. This makes ice less dense, so it floats. Floating ice matters to living things. In winter, a layer of ice forms on top of a pond and keeps the water below it from freezing solid. Consequently, fish and frogs can survive the cold months in the liquid water underneath.',
+      signals: ['because', 'As a result', 'so', 'Consequently'],
+      why: 'Because, as a result, so and consequently connect the way water freezes to what happens because of it.' },
+    { id: 'p23', structure: 'cause-effect', grade: 7, title: 'Why Cut Apples Turn Brown',
+      text: 'A sliced apple turns brown within minutes because of a chemical reaction. Cutting the fruit breaks open its cells. Due to this damage, an enzyme inside the cells mixes with oxygen from the air. The enzyme changes natural chemicals in the apple into brown substances, so the cut surface darkens. Lemon juice slows the browning since its acid makes the enzyme work much more slowly. Cold also slows the reaction; therefore, apple slices kept in a refrigerator stay fresh-looking longer.',
+      signals: ['because', 'Due to', 'so', 'since', 'therefore'],
+      why: 'Because, due to, so, since and therefore explain what makes a cut apple brown and what slows it down.' },
+    { id: 'p24', structure: 'cause-effect', grade: 7, title: 'What Makes a Tsunami',
+      text: 'A tsunami is a series of huge ocean waves, and most tsunamis start with an earthquake under the sea. When a large section of the sea floor suddenly lifts or drops, it shoves the whole column of water above it. As a result, waves spread out in every direction. In deep water they are low and fast. As the waves reach shallow water near a coast, they slow down and pile up into tall walls of water. Because of their great size and force, tsunamis can flood land far from the shore. Therefore, many coastal towns post signs that point people to higher ground.',
+      signals: ['As a result', 'Because', 'Therefore'],
+      why: 'As a result, because and therefore connect an undersea earthquake to the waves it makes and what they do.' },
+    { id: 'p25', structure: 'cause-effect', grade: 8, title: 'Why the Sky Is Blue',
+      text: 'The sky is blue because of the way sunlight travels through the air. Sunlight is a mix of every color. When it enters the atmosphere, it strikes tiny gas molecules, mostly nitrogen and oxygen. These molecules scatter blue light, which has short waves, far more strongly than red light, which has long ones. As a result, blue light bounces across the whole sky and reaches our eyes from every direction. At sunset, sunlight must pass through much more air to reach us. Consequently, most of the blue is scattered out along the way. That long trip leads to orange and red evening skies.',
+      signals: ['because', 'As a result', 'Consequently', 'leads to'],
+      why: 'Because, as a result, consequently and leads to link scattered sunlight to the sky’s colors.' },
+    { id: 'p26', structure: 'problem-solution', grade: 6, title: 'The Crowded Bike Rack',
+      text: 'Our school had a problem with bikes. The one bike rack by the front door held only ten bikes, and on sunny days students left the extra bikes leaning against the wall, where they blocked the path and sometimes got knocked over. The student council took on the challenge. One answer was a second rack, which the parent group paid for and placed near the gym. To fix the issue of bikes falling over, the council added stands that hold each bike upright. Now everyone can park quickly and get to class on time.',
+      signals: ['problem', 'challenge', 'One answer', 'To fix', 'issue'],
+      why: 'Problem, challenge and issue name what went wrong; one answer and to fix tell how the council dealt with it.' },
+    { id: 'p27', structure: 'problem-solution', grade: 7, title: 'Fewer Mosquitoes',
+      text: 'Mosquitoes can be more than a nuisance: some of them carry diseases. The problem starts with standing water, where female mosquitoes lay their eggs. One answer is simple: once a week, empty buckets, flowerpot saucers, old tires and birdbaths where water collects. A pond or a rain barrel is a bigger challenge. To fix it, people can cover a rain barrel with fine screen so that mosquitoes cannot reach the water, or stock a pond with small fish that eat the young mosquitoes. Insect repellent and long sleeves offer one more solution for people who spend time outdoors.',
+      signals: ['problem', 'One answer', 'challenge', 'To fix', 'so that', 'solution'],
+      why: 'Problem and challenge name the trouble; one answer, to fix, so that and solution tell how people can deal with it.' },
+    { id: 'p28', structure: 'problem-solution', grade: 7, title: 'Icy Roads',
+      text: 'Icy roads are a serious winter problem. A thin, nearly invisible layer of ice can make cars slide out of control. Road crews have several ways to solve it. One answer is salt. Spread on a road, salt mixes with water and lowers its freezing point, which keeps ice from forming at temperatures a little below freezing. In very cold weather, salt works poorly, and crews spread sand instead, which does not melt ice but gives tires something to grip. Another solution is to spray salty water on roads ahead of a storm so that ice cannot stick to the pavement.',
+      signals: ['problem', 'solve', 'One answer', 'solution', 'so that'],
+      why: 'Problem names the trouble; solve, one answer, solution and so that tell how road crews deal with it.' },
+    { id: 'p29', structure: 'problem-solution', grade: 8, title: 'Cleaning Up an Oil Spill',
+      text: 'An oil spill at sea is a serious challenge. Oil floats and spreads into a thin layer that can coat the feathers of seabirds and the fur of sea otters, leaving them unable to stay warm. Responders attack the problem in several ways. One answer is a boom, a long floating barrier that surrounds the slick so that the oil cannot spread farther. Boats called skimmers scoop oil off the surface into storage tanks. Near the shore, workers lay down pads that soak up oil like sponges. No single solution removes all of it, and the issue is worse in rough seas, where waves can push oil over the booms.',
+      signals: ['challenge', 'problem', 'One answer', 'so that', 'solution', 'issue'],
+      why: 'Challenge, problem and issue name the trouble; one answer, so that and solution tell how responders deal with it.' }
   ];
 
   function structure(key) {
@@ -125,7 +205,48 @@
     return out.sort(function (a, b) { return a.start - b.start; });
   }
 
+  /* The passages for a worksheet, picked without chance at print time: the same options always
+     give the same list. opts = { structures: [keys] (empty or absent = all five), grade: 6/7/8 or
+     '' (all), count, seed (a whole number; "New mix" on the page changes it) }. The passages that
+     match are grouped by structure, each group put in an order the seed decides, and taken one
+     group at a time, round the groups, until `count` (so a five-passage sheet of all five
+     structures has one of each); the list is then put in an order the seed decides, so the
+     structures never come in teaching order by rule. Returns the passage objects. */
+  function rng(seed) {   /* mulberry32 */
+    var a = (seed >>> 0) || 0x9e3779b9;
+    return function () {
+      a = (a + 0x6d2b79f5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function mix(list, rand) {
+    for (var i = list.length - 1; i > 0; i--) { var j = Math.floor(rand() * (i + 1)); var t = list[i]; list[i] = list[j]; list[j] = t; }
+    return list;
+  }
+  function worksheet(opts) {
+    opts = opts || {};
+    var keys = opts.structures && opts.structures.length ? opts.structures : STRUCTURES.map(function (s) { return s.key; });
+    var g = opts.grade ? Number(opts.grade) : 0;
+    var count = Math.max(0, Math.floor(Number(opts.count) || 0));
+    var rand = rng(Math.floor(Number(opts.seed) || 0));
+    var groups = keys.map(function (k) {
+      return mix(PASSAGES.filter(function (p) { return p.structure === k && (!g || p.grade === g); }), rand);
+    });
+    var out = [];
+    for (var round = 0; out.length < count; round++) {
+      var took = false;
+      for (var i = 0; i < groups.length && out.length < count; i++) {
+        if (round < groups[i].length) { out.push(groups[i][round]); took = true; }
+      }
+      if (!took) break;
+    }
+    return mix(out, rand);
+  }
+
   function wordCount(text) { return (String(text).match(/[A-Za-z0-9’'-]+/g) || []).length; }
 
-  global.TstData = { STRUCTURES: STRUCTURES, PASSAGES: PASSAGES, structure: structure, signalRanges: signalRanges, wordCount: wordCount };
+  global.TstData = { STRUCTURES: STRUCTURES, PASSAGES: PASSAGES, structure: structure, signalRanges: signalRanges, worksheet: worksheet, wordCount: wordCount };
 })(typeof window !== 'undefined' ? window : globalThis);
