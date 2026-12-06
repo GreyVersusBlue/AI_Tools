@@ -1128,6 +1128,18 @@
       ],
     },
     {
+      slug: 'climograph-pyramid-builder',
+      title: 'Climograph & Population Pyramid Builder',
+      file: 'Tools/129-climograph-pyramid-builder.html',
+      category: 'social-studies',
+      /* What is on the page (the pasted table, the options, the blank-sheet scales) and the datasets a
+         teacher names and saves. Places and populations; no student data. */
+      keys: [
+        { k: 'cpb_current_v1' },
+        { k: 'cpb_sets_v1' },
+      ],
+    },
+    {
       slug: 'unit-conversion-chart-builder',
       title: 'Unit Conversion Reference Chart Builder',
       file: 'Tools/078-unit-conversion-chart-builder.html',
@@ -2150,6 +2162,28 @@
       /* Nothing (a sim writes no localStorage: SimKit.state). The amplitude,
          frequency, wavelength, wave type, the same-medium lock and the marked
          dot travel in a ?sim= link or a file; the tone never does. */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
+      slug: 'plate-boundaries',
+      title: 'Plate Boundaries',
+      file: 'Tools/127-plate-boundaries.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The boundary,
+         speed, time, angle of the sinking plate and the four switches travel
+         in a ?sim= link or a file. */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
+      slug: 'solar-system-scale',
+      title: 'Solar System Scale',
+      file: 'Tools/128-solar-system-scale.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The view, the
+         Sun's size, the highlighted planet, the pace length and the walk
+         position travel in a ?sim= link or a file. */
       keys: [],
       share: { param: 'sim' },
     },
