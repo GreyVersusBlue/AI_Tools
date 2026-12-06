@@ -9,6 +9,52 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-203 E18 part 1 (selector line code): new tool 131, Sentence Combining & Types (improvement list row 102, 2026-12-06, `CACHE_VERSION` v740, above AI-197's fix at v739; no decision numbers)
+
+**What it is.** `Tools/131-sentence-combining.html` with `Tools/sentence-combining/sc-data.js` (`ScData`: `TARGETS`,
+the four types with the spec's definitions and a punctuation rule each; `COMBINE`; `TYPES`; `clauses(marked)`, the one
+reader of a marked string, and `plain()`). Four tabs. "Combine these": two or three short sentences and a target; Hint
+(H) shows the joining word, Reveal (R) the model sentences, the target's rule and the `why`. "Name the type": a
+sentence and the four types; Reveal marks the right one, shows the sentence with each clause in brackets followed by
+the word independent or dependent, the definition and the `why`. Both on one stage, fullscreen through `Stage.mount`
+(F; arrows step; keys work only on those two tabs). "Worksheet": N items (default 8, at most 20) under the routine's
+own filters, in bank order or mixed, and an answer key page, through the print kit and `print-area.css` with a
+Preview; Ctrl+P builds it. "Bank": every built-in row with Hide, and the teacher's own sets and sentences (add,
+delete). Keys `sc_custom_v1`, `sc_hidden_v1`, `sc_settings_v1` (none written on a visit, only on a change); share
+param `combining`, carrying the teacher's own rows only, as 055's does; an arrival only adds, merging on the text.
+Index row slim (index.html at 237.0 KB).
+
+**Calls made (reversible).** The split is the spec's ("As numbered"): steps 1 and 2 with both banks whole, step 3 (the
+marked view styled apart, not by colour alone) left for part 2; part 1 already labels each clause in words, so the
+reveal is not colour-only today. A teacher's own row has no grade and shows under every grade filter. A teacher's own
+sentence has no `marked` field (the reveal then shows type, definition and why). The worksheet follows the filters of
+the routine it is for, not a filter of its own.
+
+**Content.** Content pack `Tools/sentence-combining/sc-data.js`: 92 items (40 combining sets, 10 per target, grades
+3/3/4; 48 sentences, 12 per type, 4 per grade; 4 targets), all original. No clause sits inside another (a dependent
+clause comes before or after the clause it belongs to), no correlative pairs or elliptical clauses, and no simple or
+compound row contains any dependent marker word (so "after lunch" and "that day" are written round). Second-model
+check (Sonnet): (1) a blind classification of all 48 sentences, shuffled, without `type`: 48 of 48 agreed, no
+disagreement to settle; it flagged three as possibly confusable for students (t39's "and then", t40's if-clause
+before two independent clauses, t35's two dependent clauses) while giving each the bank's type; kept. (2) A review of
+every combine model, hint and why, every marked string and why, and the four definitions and rules against the spec's
+rules: 0 problems.
+
+**Tests.** `npm run test:sentence-combining-data` (pure, 1,633 checks: counts and grade spreads, shapes and ids,
+`plain(marked)` spells the sentence, clause counts by type, marker words only in complex and compound-complex rows and
+at the start of every dependent clause, the punctuation between clauses, the comma rules on every combine model, the
+hint in the first model, the parts' content words reaching the models, malformed marked strings refused) and `npm run
+test:sentence-combining` (port 9080, 772 checks, green with the default fonts and under the DejaVu-only fontconfig):
+every set and sentence in order, hint, reveal, filters, keys, hide, own rows, the share link (adds once, skips repeats,
+drops a bad row, leaves the hidden list), settings on reload; every part, model, sentence, clause and label 24px or
+more at 1280x720 in the page and fullscreen; at 1280x720, 1920x1080 and 1024x768, for every row revealed, every text
+line (Range rects) inside the stage and no two lines overlapping, and the same on the printed worksheet and key;
+worksheet and key ids in the same order, mixed or not; PDF page counts; A4; Ctrl+P; Preview; axe light and dark. A
+`smoke-preview-adopters.mjs` entry (three states). **Not verified:** nothing printed on paper; the stage read on a real
+projector; an ELA teacher has not reviewed the bank (a second model has).
+
+**Left for part 2** (BACKLOG, 131): the marked view styled apart (spec step 3).
+
 ## AI-201 M16 (selector line code): 038's histogram, frequency table, dot plot, and Q1 / Q3 / IQR / MAD (improvement list row 100, 2026-12-06, `CACHE_VERSION` v738, built as v732, moved above main's v736 and then AI-198b's v737 when main was merged in; no decision numbers)
 
 **What shipped.** 038 has two more chart types. *Histogram* (`type-hist`): a "Histogram bins" group with Bin width and Start at (blank = automatic), a note saying the width, the start and the bin count, "Show frequency table" (a `<table>` captioned "Frequency table": Interval, Frequency, Relative frequency (%), a Total row) and "Leave the counts blank (worksheet)" (empty counts and a Tally column). *Dot plot* (`type-dot`): one dot per value stacked over a number line, past 25 different values or 80 dots the "try a histogram" picture. Both use the first checked value column ("Uses the first checked column."). The stats strip gains Q1, Q3, IQR and MAD after Median, for every chart type, with one line under it stating the quartile method (exclusive median of halves, the TI-84's) and what MAD is. The arithmetic is `Tools/data-chart-builder/dcb-stats.js` (`DcbStats`: the page's `quartiles()` moved verbatim, `iqr`, `mad`, `autoWidth`, `bins`, `freqTable`, `dotStacks`), the drawing `dcb-charts.js` (`DcbCharts.histogramBins`, `.dotPlot`). Share links carry `binWidth`, `binStart`, `freqTable`, `freqBlank` (each only when set; a junk value is dropped); the saved settings gain `freqTable` / `freqBlank` only once ticked, as `stdevMode` does. The chart sheet carries the table under its histogram. Suites: `npm run test:chart-histogram-core` (two pure files: hand-worked sets for odd and even n, ties and one value, 2,000 random sets for the bin rule, 17 mutants), `npm run test:chart-histogram` (port 9060, 57 checks on the page).

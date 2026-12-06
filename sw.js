@@ -566,6 +566,8 @@ const PRECACHE_URLS = [
   "Tools/solar-system-scale/ss-model.js",
   "Tools/130-text-structure-toolkit.html",
   "Tools/text-structure-toolkit/tst-data.js",
+  "Tools/131-sentence-combining.html",
+  "Tools/sentence-combining/sc-data.js",
   "Tools/115-electoral-college-map.html",
   "Tools/electoral-college-map/ecm-data.js",
   "Tools/electoral-college-map/ecm-logic.js",
