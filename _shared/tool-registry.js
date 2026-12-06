@@ -1310,6 +1310,23 @@
       ],
     },
     {
+      slug: 'graphic-organizer-maker',
+      title: 'Graphic Organizer Maker',
+      file: 'Tools/120-graphic-organizer-maker.html',
+      category: 'ela',
+      /* Named saves as 072 keeps them: the list of names, the open one, and
+         each organizer (its type, title, headings, starter items and print
+         settings). The teacher writes all of it; nothing a student writes is
+         asked for or stored. */
+      keys: [
+        { k: 'go_current_v1' },
+        { k: 'go_list_v1' },
+      ],
+      prefixes: [
+        { p: 'go_data_v1:' },
+      ],
+    },
+    {
       slug: 'plot-diagram-builder',
       title: 'Story Elements / Plot Diagram Builder',
       file: 'Tools/072-plot-diagram-builder.html',

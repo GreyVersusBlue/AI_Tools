@@ -14778,6 +14778,15 @@ list G28, v673): see HISTORY.*
 - **Not built — a share link or file for a day.** A department sharing one week's agendas is the case; nothing asks
   for it yet.
 
+### 120 — Graphic Organizer Maker
+
+*`Tools/120-graphic-organizer-maker.html`, support in `Tools/graphic-organizer-maker/`. Shipped 2026-12-05 (AI-189,
+improvement list G31, v716): see HISTORY.*
+
+- **Not built — a share link (`organizer`).** The spec's optional step 6; a teacher sending a filled organizer to a
+  colleague is the case. It would need a `share.js` param, a registry `share` line and an inline-sinks baseline line.
+- **Not built (deferred, student-facing) — a student fill-in-by-link mode.** Left out on purpose, as 072's.
+
 
 ## Deferred notes moved from index.html (AI-75)
 

@@ -58,6 +58,7 @@
 //   Tools/096-civilization-comparison-chart.html
 //   Tools/094-primary-secondary-sort.html
 //   Tools/118-constitution-cards.html
+//   Tools/120-graphic-organizer-maker.html
 //   Tools/097-class-jobs-chart.html
 //   Tools/099-function-machine.html
 //   Tools/101-factor-trees-charts.html
@@ -845,6 +846,18 @@ const TOOLS = [
     ],
   },
   {
+    // 120 (AI-189): one organizer, a .pk-page, or two .pk-half copies of it for two to a page; blank copies
+    // put writing lines where the items were. The named save is fed in as go_list_v1 / go_data_v1:.
+    n: '120', file: '120-graphic-organizer-maker.html', piece: '.go-sheet', paper: LETTER,
+    store: s => [['go_list_v1', JSON.stringify(['P'])], ['go_current_v1', 'P'], ['go_data_v1:P', JSON.stringify(s.doc)]],
+    after: async page => { await page.waitForSelector('body[data-ready="yes"]'); },
+    states: [
+      { name: 'a blank Venn diagram', doc: { v: 1, type: 'venn', title: 'Frogs and toads', count: 0, headings: { a: 'Frogs', b: 'Toads', c: 'Both' }, items: { left: '', both: '', right: '' }, showTitleLines: true, paper: 'letter', perPage: 1, mode: 'blank' }, pages: 1 },
+      { name: 'a KWL chart, two to a page', doc: { v: 1, type: 'kwl', title: 'Ancient Egypt', count: 0, headings: { k: 'K', w: 'W', l: 'L' }, items: { k: 'The Nile', w: 'Pyramids?', l: '' }, showTitleLines: true, paper: 'letter', perPage: 2, mode: 'filled' }, pages: 1 },
+      { name: 'a twelve-row T-chart, blank, two to a page', doc: { v: 1, type: 'tchart', title: 'Pros and cons', count: 12, headings: { a: 'Pros', b: 'Cons' }, items: {}, showTitleLines: true, paper: 'letter', perPage: 2, mode: 'blank' }, pages: 1 },
+    ],
+  },
+  {
     // 099 (AI-122): portrait Letter; the worksheet, and the answer key on a second page when ticked. The table is never
     // stored, so each state feeds its inputs through the page's own box.
     n: '099', file: '099-function-machine.html', piece: '.fm-sheet tbody tr', paper: LETTER,
@@ -1155,7 +1168,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117 and 118 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117, 118 and 120 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

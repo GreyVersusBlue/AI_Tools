@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Graphic Organizer Maker</title>
+<meta name="description" content="Make a Venn diagram, T-chart, cause and effect chart, sequence chain, KWL chart or main idea and details organizer: type the headings and any starter items, project it for the class to fill in together, or print it blank or filled in, one or two to a page.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/120-graphic-organizer-maker.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/120-graphic-organizer-maker.html">
+<meta property="og:title" content="Graphic Organizer Maker — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Make a Venn diagram, T-chart, cause and effect chart, sequence chain, KWL chart or main idea and details organizer: type the headings and any starter items, project it for the class to fill in together, or print it blank or filled in, one or two to a page.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Graphic Organizer Maker — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Make a Venn diagram, T-chart, cause and effect chart, sequence chain, KWL chart or main idea and details organizer: type the headings and any starter items, project it for the class to fill in together, or print it blank or filled in, one or two to a page.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cellipse cx='12' cy='16' rx='8' ry='9' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Cellipse cx='20' cy='16' rx='8' ry='9' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3C/svg%3E">
+<!-- 120 Graphic Organizer Maker (G31, AI-189, 2026-12-05).
+
+     Six organizers: Venn diagram, T-chart, cause and effect, sequence chain,
+     KWL chart, main idea and details. Tools/graphic-organizer-maker/go-core.js
+     (GoCore, pure) holds the document, its cleaner and fieldsOf(type, count),
+     the one list of each type's headings and items in reading order: the form
+     on the left and the organizer (on screen, on the projector and on paper)
+     both walk it, so they cannot disagree. go-examples.js is one worked example
+     per type ("Load an example").
+
+     NAMED SAVES, as 072 keeps them: go_list_v1 (the names, in order),
+     go_current_v1 (the open one) and go_data_v1:<name> (each document). A first
+     visit writes nothing until the teacher types. No student data: an organizer
+     is headings and starter items the teacher writes; the class fills in the
+     paper or calls out answers while the teacher types.
+
+     The organizer is drawn with DOM nodes and textContent, never innerHTML for
+     typed text. The Venn diagram is two ellipses in an inline SVG with three HTML
+     regions laid over it (SVG text does not wrap). Arrows are inline SVG in
+     currentColor.
+
+     THE PROJECTOR. #stageArea holds the organizer and is made fullscreen by
+     Stage.mount (F toggles). "Type in the boxes" makes each item on the
+     organizer an editable text box (off by default; the form beside it is the
+     usual place to type), and what is typed there is saved like the form.
+
+     PRINTING is the kit's, through print-area.css: #printArea.pk-paper (black
+     on white in either theme) gets one .pk-page, or two .pk-half sheets for two
+     to a page. "Blank copies" keeps the headings and replaces every item with
+     writing lines (border-bottom, sized with min-height, never clipped);
+     "Filled in" prints what is typed. Preview pages opens PrintKit.preview.
+     Ctrl+P presses no button, so beforeprint builds the sheet. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="graphic-organizer-maker/go-core.js"></script>
+<script src="graphic-organizer-maker/go-examples.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1400px; margin: 0 auto; }
+  .layout { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 1.4rem; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+  label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .3rem; }
+  fieldset { border: 0; padding: 0; margin: 0 0 .7rem; }
+  legend { font-weight: 600; font-size: .85rem; margin-bottom: .3rem; padding: 0; }
+  label.radio { display: flex; align-items: center; gap: .45rem; font-weight: 400; font-size: .92rem; margin-bottom: .2rem; }
+  .inline-radios { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .hint { color: var(--muted); font-size: .82rem; margin: -.15rem 0 .7rem; }
+  input[type="text"], select, textarea {
+    width: 100%; font-family: inherit; font-size: .92rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .45rem .55rem; margin-bottom: .7rem;
+  }
+  textarea { resize: vertical; min-height: 3.2em; line-height: 1.35; }
+  .row2 { display: flex; gap: .5rem; align-items: flex-start; }
+  .row2 > :first-child { flex: 1 1 auto; }
+
+  button {
+    font-family: inherit; font-size: .92rem; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+    border-radius: 7px; padding: .55rem 1rem;
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  button:disabled, button:disabled:hover { opacity: .45; cursor: default; background: var(--accent); border-color: var(--accent); }
+  button.secondary:disabled, button.secondary:disabled:hover { background: var(--card); border-color: var(--line-strong); }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .6rem; }
+  .status { font-size: .85rem; color: var(--muted); margin: 0 0 .4rem; min-height: 1.2em; }
+  .field-group { border-top: 1px solid var(--line); padding-top: .55rem; margin-top: .2rem; }
+  .field-group h3 { font-size: .9rem; margin: 0 0 .4rem; }
+  .check { display: flex; align-items: center; gap: .45rem; font-weight: 400; font-size: .92rem; margin-bottom: .6rem; }
+
+  /* ---- the organizer (screen, projector and paper share these) ---- */
+  .go-stage { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.2rem; min-height: 24rem; }
+  .go-org { font-size: 1rem; color: var(--ink); }
+  .go-title { font-size: 1.35em; font-weight: 700; margin: 0 0 .5em; }
+  .go-namedate { display: flex; gap: 2em; margin: 0 0 .5em; font-size: .9em; }
+  .go-namedate span { flex: 1; border-bottom: 1px solid currentColor; padding-bottom: 2px; }
+  .go-head { font-weight: 700; font-size: 1.05em; margin: 0 0 .3em; }
+  .go-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.3; }
+  .go-text[contenteditable] { outline: 2px dashed var(--line-strong); outline-offset: 2px; min-height: 1.4em; cursor: text; }
+  .go-text[contenteditable]:focus { outline: 3px solid var(--accent); }
+  .go-lines { display: flex; flex-direction: column; }
+  .go-line { display: block; min-height: 1.7em; border-bottom: 1px solid currentColor; }
+  .go-box { border: 2px solid var(--line-strong); border-radius: 8px; padding: .45em .6em; background: var(--card); min-height: 3.2em; }
+  .go-arrow { display: flex; align-items: center; justify-content: center; color: var(--ink); }
+  .go-arrow svg { width: 1.8em; height: 1.2em; display: block; }
+
+  /* Venn: the SVG fills the box; three regions are laid over it. */
+  .go-venn-heads { display: grid; grid-template-columns: 1fr 1fr; text-align: center; }
+  .go-venn { position: relative; width: 100%; aspect-ratio: 16 / 9; }
+  .go-venn svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--ink); }
+  .go-venn ellipse { fill: none; stroke: currentColor; stroke-width: 2.5; }
+  .go-venn .go-region { position: absolute; top: 20%; bottom: 20%; display: flex; flex-direction: column; }
+  .go-venn .go-region.left { left: 13%; width: 18%; }
+  .go-venn .go-region.both { left: 37%; width: 26%; text-align: center; }
+  .go-venn .go-region.right { left: 70.5%; width: 17.5%; }
+  .go-venn .go-region .go-head { text-align: center; }
+
+  /* T-chart */
+  .go-tchart { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .go-tchart th { font-size: 1.1em; text-align: center; padding: .3em .5em; border-bottom: 3px solid currentColor; }
+  .go-tchart td { vertical-align: top; padding: .4em .6em; border-bottom: 1px solid var(--line); }
+  .go-tchart th:first-child, .go-tchart td:first-child { border-right: 3px solid currentColor; }
+
+  /* cause and effect */
+  .go-ce { display: grid; grid-template-columns: 1fr 3em 1fr; gap: .6em .2em; align-items: stretch; }
+  .go-ce .go-head { text-align: center; }
+
+  /* sequence chain: up to four to a row, an arrow after each step but the last */
+  .go-seq { display: grid; gap: 1.2em 2.4em; }
+  .go-step { position: relative; }
+  .go-step .go-num { font-weight: 700; margin-right: .3em; }
+  .go-step > .go-arrow { position: absolute; top: 50%; right: -2.25em; width: 2.1em; transform: translateY(-50%); }
+  .go-step > .go-arrow.down { top: auto; right: auto; left: 50%; bottom: -1.2em; transform: translateX(-50%) rotate(90deg); width: 1.2em; }
+
+  /* KWL */
+  .go-kwl { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6em; }
+  .go-kwl .go-box { min-height: 12em; }
+
+  /* main idea and details */
+  .go-main { max-width: 42em; margin: 0 auto; }
+  .go-ups { display: grid; gap: .6em; }
+  .go-ups .go-arrow svg { transform: rotate(-90deg); }
+  .go-details { display: grid; gap: .6em; }
+
+  /* the projector: the type grows with the screen, never under 28px */
+  #stageArea.is-fullscreen { min-height: 100vh; border-radius: 0; border: 0; padding: 2.5vh 3vw; overflow: auto; }
+  #stageArea.is-fullscreen .go-org { font-size: clamp(28px, 2.3vw, 46px); }
+  #stageArea.is-fullscreen .go-venn { width: min(100%, calc(66vh * 16 / 9)); margin: 0 auto; }
+  #stageArea.is-fullscreen .go-venn-heads { width: min(100%, calc(66vh * 16 / 9)); margin: 0 auto; }
+  #stageArea.is-fullscreen .go-kwl .go-box { min-height: 8em; }
+  .stage-bar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .8rem; }
+  .stage-bar .keys { color: var(--muted); font-size: .85rem; margin-left: auto; }
+  .stage-bar .check { margin: 0; }
+
+  /* ---- paper (only in #printArea, black on white) ---- */
+  #printArea .go-sheet { color: #000; font-family: Arial, sans-serif; font-size: 11pt; }
+  #printArea .go-sheet.pk-half { font-size: 9.5pt; padding-bottom: .12in; }
+  #printArea .go-sheet.pk-half + .go-sheet.pk-half { border-top: 1px dashed #555; padding-top: .12in; }
+  #printArea .go-org { color: #000; font-size: 1em; }
+  #printArea .go-box { border-color: #000; background: transparent; border-width: 1.5px; }
+  #printArea .go-arrow, #printArea .go-venn svg { color: #000; }
+  #printArea .go-line { min-height: .3in; border-bottom-color: #555; }
+  #printArea .pk-half .go-line { min-height: .26in; }
+  #printArea .go-tchart td { border-bottom-color: #999; padding: .15em .45em; }
+  #printArea .go-venn { aspect-ratio: 3 / 2; }
+  #printArea .pk-half .go-venn { aspect-ratio: 2 / 1; }
+  #printArea .go-kwl .go-box { min-height: 7in; }
+  #printArea .pk-half .go-kwl .go-box { min-height: 2.6in; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Graphic Organizer Maker</h1>
+      <p class="sub">Pick an organizer, type the headings and any starter items, then project it for the class to fill in together or print it blank or filled in, one or two to a page.</p>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="card">
+        <h2>Organizer</h2>
+        <label for="savedSelect">Saved organizers</label>
+        <div class="row2">
+          <select id="savedSelect"></select>
+          <button type="button" class="secondary" id="newBtn">New</button>
+        </div>
+        <label for="nameInput">Name of this one</label>
+        <div class="row2">
+          <input type="text" id="nameInput" maxlength="60" autocomplete="off">
+          <button type="button" class="secondary" id="deleteBtn">Delete</button>
+        </div>
+        <p class="status" id="status" aria-live="polite"></p>
+        <label for="typeSelect">Kind of organizer</label>
+        <select id="typeSelect"></select>
+        <label for="titleInput">Title on the sheet</label>
+        <input type="text" id="titleInput" maxlength="120" autocomplete="off" placeholder="e.g. Frogs and toads">
+        <div class="btnrow">
+          <button type="button" class="secondary" id="exampleBtn">Load an example</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Headings and items</h2>
+        <p class="hint">Leave an item empty for the class to fill in. On a blank copy every item becomes writing lines.</p>
+        <div id="fields"></div>
+        <div class="btnrow" id="countRow">
+          <button type="button" class="secondary" id="addBtn">Add</button>
+          <button type="button" class="secondary" id="removeBtn">Remove the last</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Print</h2>
+        <fieldset>
+          <legend>What to print</legend>
+          <div class="inline-radios">
+            <label class="radio" for="modeFilled"><input type="radio" name="mode" id="modeFilled" value="filled"> Filled in</label>
+            <label class="radio" for="modeBlank"><input type="radio" name="mode" id="modeBlank" value="blank"> Blank copies</label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>On each page</legend>
+          <div class="inline-radios">
+            <label class="radio" for="per1"><input type="radio" name="perPage" id="per1" value="1"> One</label>
+            <label class="radio" for="per2"><input type="radio" name="perPage" id="per2" value="2"> Two (cut in half)</label>
+          </div>
+        </fieldset>
+        <label for="paperSelect">Paper</label>
+        <select id="paperSelect">
+          <option value="letter">US Letter</option>
+          <option value="a4">A4</option>
+        </select>
+        <label class="check" for="nameLines"><input type="checkbox" id="nameLines"> Name and date lines</label>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewBtn">Preview pages</button>
+          <button type="button" id="printBtn">Print</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>Preview</h2>
+        <div id="stageArea" class="go-stage" aria-label="The organizer">
+          <div id="view"></div>
+          <div class="stage-bar">
+            <button type="button" class="secondary" id="stageBtn">Present fullscreen</button>
+            <label class="check" for="typeOnBoard"><input type="checkbox" id="typeOnBoard"> Type in the boxes</label>
+            <span class="keys">F: fullscreen</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+  var LIST_KEY = 'go_list_v1';
+  var CURRENT_KEY = 'go_current_v1';
+  var DATA_PREFIX = 'go_data_v1:';
+  var C = GoCore;
+  var SVGNS = 'http://www.w3.org/2000/svg';
+
+  var els = {};
+  ['savedSelect', 'newBtn', 'nameInput', 'deleteBtn', 'status', 'typeSelect', 'titleInput', 'exampleBtn',
+   'fields', 'countRow', 'addBtn', 'removeBtn', 'modeFilled', 'modeBlank', 'per1', 'per2', 'paperSelect',
+   'nameLines', 'previewBtn', 'printBtn', 'stageArea', 'view', 'stageBtn', 'typeOnBoard', 'printArea'].forEach(function (id) {
+    els[id] = document.getElementById(id);
+  });
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+
+  /* ---------- named saves, as 072 keeps them ---------- */
+  function safeParse(json, fallback) {
+    if (json == null) return fallback;
+    try { var v = JSON.parse(json); return v == null ? fallback : v; } catch (e) { return fallback; }
+  }
+  function listNames() {
+    var l = safeParse(localStorage.getItem(LIST_KEY), []);
+    return Array.isArray(l) ? l.filter(function (n) { return typeof n === 'string' && n; }) : [];
+  }
+  function setList(names) { try { localStorage.setItem(LIST_KEY, JSON.stringify(names)); } catch (e) { /* storage full or blocked */ } }
+  function loadDoc(name) { var d = safeParse(localStorage.getItem(DATA_PREFIX + name), null); return d ? C.clean(d) : null; }
+  function persist() {
+    var names = listNames();
+    if (names.indexOf(currentName) === -1) { names.push(currentName); setList(names); }
+    try {
+      localStorage.setItem(DATA_PREFIX + currentName, JSON.stringify(doc));
+      localStorage.setItem(CURRENT_KEY, currentName);
+    } catch (e) { /* storage full or blocked */ }
+    saved = true;
+    drawSaved();
+  }
+  function uniqueName(base, existing) {
+    var name = base, n = 2;
+    while (existing.indexOf(name) !== -1) { name = base + ' ' + n; n++; }
+    return name;
+  }
+  function say(msg) { els.status.textContent = msg; }
+
+  var doc = C.blank('venn');
+  var currentName = 'Organizer 1';
+  var saved = false;   // false until the first edit of a never-saved organizer
+
+  function boot() {
+    var names = listNames();
+    var cur = localStorage.getItem(CURRENT_KEY);
+    if (cur && names.indexOf(cur) === -1) cur = null;
+    if (!cur && names.length) cur = names[0];
+    if (cur) {
+      var d = loadDoc(cur);
+      if (d) { doc = d; currentName = cur; saved = true; return; }
+    }
+    doc = C.blank('venn');
+    currentName = uniqueName('Organizer 1', names);
+    saved = false;
+  }
+
+  function drawSaved() {
+    clear(els.savedSelect);
+    var names = listNames();
+    if (!saved && names.indexOf(currentName) === -1) names = names.concat([currentName]);
+    names.forEach(function (n) {
+      var o = el('option', '', n + (n === currentName && !saved ? ' (not saved yet)' : ''));
+      o.value = n;
+      els.savedSelect.appendChild(o);
+    });
+    els.savedSelect.value = currentName;
+    if (document.activeElement !== els.nameInput) els.nameInput.value = currentName;
+    els.deleteBtn.disabled = !saved;
+  }
+
+  function changed() { persist(); drawView(); }
+
+  /* ---------- the form, walked from fieldsOf ---------- */
+  var GROUP_NOUN = { tchart: 'Row', 'cause-effect': 'Pair', sequence: 'Step', 'main-idea': 'Detail' };
+
+  function drawForm() {
+    clear(els.fields);
+    var fs = C.fieldsOf(doc.type, doc.count);
+    var box = els.fields, lastGroup = -1, idn = 0;
+    var heads = fs.filter(function (f) { return f.kind === 'heading' && !f.group; });
+    if (heads.length) {
+      var hg = el('div', 'field-group');
+      hg.appendChild(el('h3', '', 'Headings'));
+      heads.forEach(function (f) { hg.appendChild(input(f, ++idn)); });
+      box.appendChild(hg);
+    }
+    var cur = null;
+    fs.forEach(function (f) {
+      if (f.kind === 'heading' && !f.group) return;
+      if (f.group !== lastGroup || !cur) {
+        cur = el('div', 'field-group');
+        cur.appendChild(el('h3', '', f.group ? GROUP_NOUN[doc.type] + ' ' + f.group : 'Items'));
+        box.appendChild(cur);
+        lastGroup = f.group;
+      }
+      cur.appendChild(input(f, ++idn));
+    });
+    var c = C.COUNTS[doc.type];
+    els.countRow.hidden = !c;
+    if (c) {
+      els.addBtn.textContent = 'Add a ' + c.noun;
+      els.removeBtn.textContent = 'Remove the last ' + c.noun;
+      els.addBtn.disabled = !C.canAdd(doc);
+      els.removeBtn.disabled = !C.canRemove(doc);
+    }
+  }
+
+  function input(f, n) {
+    var wrap = el('div');
+    var id = 'f' + n + '-' + f.kind + '-' + f.key;
+    var lab = el('label', '', f.label);
+    lab.htmlFor = id;
+    wrap.appendChild(lab);
+    var box;
+    if (f.kind === 'heading') {
+      box = el('input');
+      box.type = 'text';
+      box.maxLength = C.CAPS.heading;
+      box.autocomplete = 'off';
+      box.value = doc.headings[f.key];
+    } else {
+      box = el('textarea');
+      box.maxLength = C.CAPS.item;
+      box.rows = f.part === 'both' || doc.type === 'kwl' || doc.type === 'venn' ? 4 : 2;
+      box.value = doc.items[f.key];
+    }
+    box.id = id;
+    box.dataset.kind = f.kind;
+    box.dataset.key = f.key;
+    box.addEventListener('input', function () {
+      if (f.kind === 'heading') doc.headings[f.key] = box.value; else doc.items[f.key] = box.value;
+      doc = C.clean(doc);
+      changed();
+    });
+    wrap.appendChild(box);
+    return wrap;
+  }
+
+  /* ---------- drawing an organizer (screen, projector, paper) ---------- */
+  function arrow(cls) {
+    var a = el('span', 'go-arrow' + (cls ? ' ' + cls : ''));
+    a.setAttribute('aria-hidden', 'true');
+    var s = document.createElementNS(SVGNS, 'svg');
+    s.setAttribute('viewBox', '0 0 30 20');
+    s.setAttribute('focusable', 'false');
+    var p = document.createElementNS(SVGNS, 'path');
+    p.setAttribute('d', 'M2 10 H24 M17 3 L26 10 L17 17');
+    p.setAttribute('fill', 'none');
+    p.setAttribute('stroke', 'currentColor');
+    p.setAttribute('stroke-width', '3');
+    p.setAttribute('stroke-linecap', 'round');
+    p.setAttribute('stroke-linejoin', 'round');
+    s.appendChild(p);
+    a.appendChild(s);
+    return a;
+  }
+
+  /* One item: its text, or writing lines on a blank copy. */
+  function item(d, key, part, o) {
+    if (o.blank) {
+      var ls = el('div', 'go-lines');
+      var n = C.linesFor(d.type, part, o.perPage, d.count);
+      for (var i = 0; i < n; i++) ls.appendChild(el('span', 'go-line'));
+      ls.setAttribute('aria-label', 'Writing lines');
+      return ls;
+    }
+    var t = el('div', 'go-text', d.items[key]);
+    t.dataset.key = key;
+    return t;
+  }
+
+  function venn(d, o) {
+    var wrap = el('div');
+    var heads = el('div', 'go-venn-heads');
+    heads.appendChild(el('p', 'go-head', d.headings.a));
+    heads.appendChild(el('p', 'go-head', d.headings.b));
+    wrap.appendChild(heads);
+    var v = el('div', 'go-venn');
+    var s = document.createElementNS(SVGNS, 'svg');
+    s.setAttribute('viewBox', '0 0 160 100');
+    s.setAttribute('preserveAspectRatio', 'none');
+    s.setAttribute('aria-hidden', 'true');
+    s.setAttribute('focusable', 'false');
+    [60, 100].forEach(function (cx) {
+      var e = document.createElementNS(SVGNS, 'ellipse');
+      e.setAttribute('cx', String(cx)); e.setAttribute('cy', '50');
+      e.setAttribute('rx', '52'); e.setAttribute('ry', '47');
+      e.setAttribute('vector-effect', 'non-scaling-stroke');
+      s.appendChild(e);
+    });
+    v.appendChild(s);
+    [['left', 'left', null], ['both', 'both', d.headings.c], ['right', 'right', null]].forEach(function (r) {
+      var reg = el('div', 'go-region ' + r[0]);
+      reg.setAttribute('role', 'group');
+      reg.setAttribute('aria-label', r[0] === 'left' ? 'Only ' + d.headings.a : r[0] === 'right' ? 'Only ' + d.headings.b : d.headings.c || 'Both');
+      if (r[2]) reg.appendChild(el('p', 'go-head', r[2]));
+      reg.appendChild(item(d, r[1], r[1], o));
+      v.appendChild(reg);
+    });
+    wrap.appendChild(v);
+    return wrap;
+  }
+
+  function tchart(d, o) {
+    var t = el('table', 'go-tchart');
+    var th = el('thead'), tr = el('tr');
+    [d.headings.a, d.headings.b].forEach(function (h) { var c = el('th', '', h); c.scope = 'col'; tr.appendChild(c); });
+    th.appendChild(tr); t.appendChild(th);
+    var tb = el('tbody');
+    for (var i = 1; i <= d.count; i++) {
+      var r = el('tr', 'pk-keep');
+      var a = el('td'); a.appendChild(item(d, 'l' + i, 'left', o)); r.appendChild(a);
+      var b = el('td'); b.appendChild(item(d, 'r' + i, 'right', o)); r.appendChild(b);
+      tb.appendChild(r);
+    }
+    t.appendChild(tb);
+    return t;
+  }
+
+  function causeEffect(d, o) {
+    var g = el('div', 'go-ce');
+    g.appendChild(el('p', 'go-head', d.headings.a));
+    g.appendChild(el('span'));
+    g.appendChild(el('p', 'go-head', d.headings.b));
+    for (var i = 1; i <= d.count; i++) {
+      var c = el('div', 'go-box pk-keep'); c.appendChild(item(d, 'c' + i, 'cause', o));
+      c.setAttribute('role', 'group'); c.setAttribute('aria-label', d.headings.a + ' ' + i);
+      var e = el('div', 'go-box pk-keep'); e.appendChild(item(d, 'e' + i, 'effect', o));
+      e.setAttribute('role', 'group'); e.setAttribute('aria-label', d.headings.b + ' ' + i);
+      g.appendChild(c); g.appendChild(arrow()); g.appendChild(e);
+    }
+    return g;
+  }
+
+  function sequence(d, o) {
+    var cols = Math.min(d.count, 4);
+    var g = el('ol', 'go-seq');
+    g.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
+    g.style.listStyle = 'none'; g.style.padding = '0'; g.style.margin = '0';
+    for (var i = 1; i <= d.count; i++) {
+      var s = el('li', 'go-step go-box pk-keep');
+      var h = el('p', 'go-head');
+      h.appendChild(el('span', 'go-num', i + '.'));
+      h.appendChild(document.createTextNode(d.headings['s' + i]));
+      s.appendChild(h);
+      s.appendChild(item(d, 't' + i, 'step', o));
+      if (i < d.count) s.appendChild(arrow(i % cols === 0 ? 'down' : ''));
+      g.appendChild(s);
+    }
+    if (d.count > 4) g.style.rowGap = '2em';
+    return g;
+  }
+
+  function kwl(d, o) {
+    var g = el('div', 'go-kwl');
+    ['k', 'w', 'l'].forEach(function (k) {
+      var col = el('div');
+      col.appendChild(el('p', 'go-head', d.headings[k]));
+      var b = el('div', 'go-box');
+      b.setAttribute('role', 'group'); b.setAttribute('aria-label', d.headings[k] || k.toUpperCase());
+      b.appendChild(item(d, k, k, o));
+      col.appendChild(b);
+      g.appendChild(col);
+    });
+    return g;
+  }
+
+  function mainIdea(d, o) {
+    var wrap = el('div');
+    var m = el('div', 'go-box go-main pk-keep');
+    m.appendChild(el('p', 'go-head', d.headings.main));
+    m.appendChild(item(d, 'main', 'main', o));
+    wrap.appendChild(m);
+    var ups = el('div', 'go-ups');
+    var det = el('div', 'go-details');
+    ups.style.gridTemplateColumns = det.style.gridTemplateColumns = 'repeat(' + d.count + ', minmax(0, 1fr))';
+    for (var i = 1; i <= d.count; i++) {
+      ups.appendChild(arrow());
+      var b = el('div', 'go-box pk-keep');
+      b.appendChild(el('p', 'go-head', d.headings.detail + ' ' + i));
+      b.appendChild(item(d, 'd' + i, 'detail', o));
+      det.appendChild(b);
+    }
+    wrap.appendChild(ups);
+    wrap.appendChild(det);
+    return wrap;
+  }
+
+  var DRAW = { 'venn': venn, 'tchart': tchart, 'cause-effect': causeEffect, 'sequence': sequence, 'kwl': kwl, 'main-idea': mainIdea };
+
+  /* o: { blank, perPage, nameLines } */
+  function organizer(d, o) {
+    var root = el('div', 'go-org go-type-' + d.type);
+    root.dataset.type = d.type;
+    if (o.nameLines) {
+      var nd = el('div', 'go-namedate');
+      nd.appendChild(el('span', '', 'Name'));
+      nd.appendChild(el('span', '', 'Date'));
+      root.appendChild(nd);
+    }
+    root.appendChild(el('h3', 'go-title', d.title || C.NAMES[d.type]));
+    root.appendChild(DRAW[d.type](d, o));
+    return root;
+  }
+
+  /* ---------- the preview and the projector ---------- */
+  function drawView() {
+    clear(els.view);
+    els.view.appendChild(organizer(doc, { blank: false, perPage: 1, nameLines: false }));
+    if (els.typeOnBoard.checked) makeEditable();
+  }
+
+  function makeEditable() {
+    Array.prototype.forEach.call(els.view.querySelectorAll('.go-text[data-key]'), function (t) {
+      var key = t.dataset.key;
+      var lab = C.itemsOf(doc.type, doc.count).filter(function (f) { return f.key === key; })[0];
+      t.setAttribute('contenteditable', 'plaintext-only');
+      t.setAttribute('role', 'textbox');
+      t.setAttribute('aria-multiline', 'true');
+      t.setAttribute('aria-label', lab ? lab.label : key);
+      t.tabIndex = 0;
+      t.addEventListener('input', function () {
+        doc.items[key] = t.innerText.replace(/\n$/, '');
+        doc = C.clean(doc);
+        var f = els.fields.querySelector('textarea[data-key="' + key + '"]');
+        if (f) f.value = doc.items[key];
+        persist();
+      });
+    });
+  }
+  els.typeOnBoard.addEventListener('change', drawView);
+
+  Stage.mount(els.stageArea, {
+    button: els.stageBtn,
+    labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' }
+  });
+
+  /* ---------- printing ---------- */
+  var built = false;
+  function buildSheet() {
+    PrintKit.setPage({ paper: doc.paper, orientation: 'portrait', margin: '0.5in' });
+    clear(els.printArea);
+    var o = { blank: doc.mode === 'blank', perPage: doc.perPage, nameLines: doc.showTitleLines };
+    for (var i = 0; i < doc.perPage; i++) {
+      var sheet = el('div', 'go-sheet ' + (doc.perPage === 2 ? 'pk-half' : 'pk-page'));
+      sheet.appendChild(organizer(doc, o));
+      els.printArea.appendChild(sheet);
+    }
+    built = true;
+    return true;
+  }
+  function printSheet() { if (buildSheet()) window.print(); }
+  els.printBtn.addEventListener('click', printSheet);
+  els.previewBtn.addEventListener('click', function () {
+    if (buildSheet()) PrintKit.preview({ trigger: els.previewBtn, onPrint: printSheet });
+  });
+  window.addEventListener('beforeprint', function () { if (!built) buildSheet(); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------- wiring ---------- */
+  function drawAll() {
+    drawSaved();
+    els.typeSelect.value = doc.type;
+    els.titleInput.value = doc.title;
+    els.modeFilled.checked = doc.mode === 'filled';
+    els.modeBlank.checked = doc.mode === 'blank';
+    els.per1.checked = doc.perPage === 1;
+    els.per2.checked = doc.perPage === 2;
+    els.paperSelect.value = doc.paper;
+    els.nameLines.checked = doc.showTitleLines;
+    drawForm();
+    drawView();
+    built = false;
+  }
+
+  C.TYPES.forEach(function (t) { var o = el('option', '', C.NAMES[t]); o.value = t; els.typeSelect.appendChild(o); });
+
+  els.typeSelect.addEventListener('change', function () {
+    var t = els.typeSelect.value;
+    if (C.hasText(doc) && !window.confirm('Change to a ' + C.NAMES[t] + '? The items typed in this one are cleared (the title stays).')) {
+      els.typeSelect.value = doc.type;
+      return;
+    }
+    doc = C.retype(doc, t);
+    persist();
+    drawAll();
+  });
+  els.titleInput.addEventListener('input', function () { doc.title = els.titleInput.value; doc = C.clean(doc); changed(); });
+  els.exampleBtn.addEventListener('click', function () {
+    if (C.hasText(doc) && !window.confirm('Replace the headings and items with the example?')) return;
+    var ex = GoExamples[doc.type];
+    var next = C.clean(Object.assign({}, ex, { type: doc.type }));
+    next.showTitleLines = doc.showTitleLines; next.paper = doc.paper; next.perPage = doc.perPage; next.mode = doc.mode;
+    doc = next;
+    persist();
+    drawAll();
+    say('Example loaded: ' + doc.title + '.');
+  });
+  els.addBtn.addEventListener('click', function () { doc = C.addRow(doc); persist(); drawForm(); drawView(); });
+  els.removeBtn.addEventListener('click', function () { doc = C.removeRow(doc); persist(); drawForm(); drawView(); });
+
+  [els.modeFilled, els.modeBlank].forEach(function (r) {
+    r.addEventListener('change', function () { if (r.checked) { doc.mode = r.value; persist(); built = false; } });
+  });
+  [els.per1, els.per2].forEach(function (r) {
+    r.addEventListener('change', function () { if (r.checked) { doc.perPage = Number(r.value); persist(); built = false; } });
+  });
+  els.paperSelect.addEventListener('change', function () { doc.paper = els.paperSelect.value; doc = C.clean(doc); persist(); built = false; });
+  els.nameLines.addEventListener('change', function () { doc.showTitleLines = els.nameLines.checked; persist(); built = false; });
+
+  els.savedSelect.addEventListener('change', function () {
+    var name = els.savedSelect.value;
+    if (name === currentName) return;
+    var d = loadDoc(name);
+    if (!d) return;
+    if (!saved) { /* the unsaved one was never typed in: nothing to keep */ }
+    doc = d; currentName = name; saved = true;
+    try { localStorage.setItem(CURRENT_KEY, name); } catch (e) { /* ignore */ }
+    drawAll();
+    say('Opened ' + name + '.');
+  });
+  els.newBtn.addEventListener('click', function () {
+    var names = listNames();
+    if (!saved) persist();
+    names = listNames();
+    var type = doc.type;
+    currentName = uniqueName('Organizer ' + (names.length + 1), names);
+    doc = C.blank(type);
+    persist();
+    drawAll();
+    say('Started ' + currentName + '.');
+    els.nameInput.focus();
+  });
+  els.nameInput.addEventListener('change', function () {
+    var name = els.nameInput.value.trim().slice(0, 60);
+    if (!name || name === currentName) { els.nameInput.value = currentName; return; }
+    var names = listNames();
+    if (names.indexOf(name) !== -1) { say('There is already one called ' + name + '.'); els.nameInput.value = currentName; return; }
+    if (saved) {
+      var i = names.indexOf(currentName);
+      if (i !== -1) names[i] = name; else names.push(name);
+      setList(names);
+      try { localStorage.removeItem(DATA_PREFIX + currentName); } catch (e) { /* ignore */ }
+    }
+    currentName = name;
+    persist();
+    say('Renamed to ' + name + '.');
+  });
+  els.deleteBtn.addEventListener('click', function () {
+    if (!saved) return;
+    if (!window.confirm('Delete "' + currentName + '"? This can’t be undone.')) return;
+    var gone = currentName;
+    var names = listNames().filter(function (n) { return n !== gone; });
+    setList(names);
+    try { localStorage.removeItem(DATA_PREFIX + gone); } catch (e) { /* ignore */ }
+    if (names.length) {
+      currentName = names[0]; doc = loadDoc(currentName) || C.blank('venn'); saved = true;
+      try { localStorage.setItem(CURRENT_KEY, currentName); } catch (e) { /* ignore */ }
+    } else {
+      try { localStorage.removeItem(CURRENT_KEY); localStorage.removeItem(LIST_KEY); } catch (e) { /* ignore */ }
+      currentName = uniqueName('Organizer 1', []); doc = C.blank('venn'); saved = false;
+    }
+    drawAll();
+    say('Deleted ' + gone + '.');
+  });
+
+  /* ---------- boot ---------- */
+  boot();
+  drawAll();
+  document.body.dataset.ready = 'yes';
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

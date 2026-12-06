@@ -1106,6 +1106,18 @@ export const PAGE_SEEDS = {
     'citegen:current': 'Earth Science Research Project',
   }),
 
+  // 120 — a filled Venn diagram, saved by name (go-examples.js's), so the print sweep reaches a filled sheet.
+  '120': () => ({
+    go_list_v1: j(['Frogs and toads']),
+    go_current_v1: 'Frogs and toads',
+    'go_data_v1:Frogs and toads': j({
+      v: 1, type: 'venn', title: 'Frogs and toads', count: 0,
+      headings: { a: 'Frogs', b: 'Toads', c: 'Both' },
+      items: { left: 'Smooth, moist skin\nLong back legs', both: 'Amphibians\nStart life as tadpoles', right: 'Dry, bumpy skin\nShorter legs' },
+      showTitleLines: true, paper: 'letter', perPage: 1, mode: 'filled',
+    }),
+  }),
+
   // 084 — a seminar with a question, a source and five students (084's blankDoc and applyRoster).
   '084': () => {
     const names = ['Aiden Smith', 'Bella Cruz', 'Carlos Diaz', 'Dana Lee', 'Maximiliana Featherstonehaugh-Villanueva de la Cruz'];
