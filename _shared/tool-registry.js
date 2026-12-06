@@ -2207,6 +2207,21 @@
       keys: [],
     },
     {
+      slug: 'sentence-combining',
+      title: 'Sentence Combining & Types',
+      file: 'Tools/131-sentence-combining.html',
+      category: 'ela',
+      /* The teacher's own combining sets and sentences, the built-in ids
+         hidden, and the tab, filters and worksheet settings. No student
+         data. The share link carries the teacher's own rows only. */
+      share: { param: 'combining' },
+      keys: [
+        { k: 'sc_custom_v1' },
+        { k: 'sc_hidden_v1' },
+        { k: 'sc_settings_v1' },
+      ],
+    },
+    {
       slug: 'primary-secondary-sort',
       title: 'Primary vs Secondary Source Sort',
       file: 'Tools/094-primary-secondary-sort.html',

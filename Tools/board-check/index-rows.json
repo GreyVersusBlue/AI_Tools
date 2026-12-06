@@ -1564,6 +1564,25 @@
      "readme": "Five text structures (description, sequence, compare and contrast, cause and effect, problem and solution). Ten short original passages (two per structure, checked by a second model): project one, ask which structure it is, then reveal it with its signal words marked and a one-line reason. A signal-word poster and a blank organizer per structure print through the print kit, with a preview. Nothing is stored."
     },
     {
+     "href": "Tools/131-sentence-combining.html",
+     "tool": "sentence-combining",
+     "added": "2026-12-06",
+     "tags": "ela grammar writing sentence combining types simple compound complex compound-complex clauses punctuation projector worksheet key",
+     "filterTags": "writing projector printable ela",
+     "per": "131",
+     "name": "Sentence Combining & Types",
+     "pitch": "Combine short sentences into a target type or name a sentence's type, then reveal models, the comma rule and the clauses. Worksheet and key print.",
+     "comment": "Short sentences, and then a long one.",
+     "chips": [
+      "writing",
+      "projector",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: short sentences, and then a long one.",
+     "readme": "Simple, compound, complex and compound-complex sentences. \"Combine these\" projects two or three short sentences and a target type; Reveal shows model answers, the punctuation rule and why. \"Name the type\" projects a sentence; Reveal shows its type with the clauses marked independent or dependent. 40 sets and 48 sentences, original and checked by a second model; hide any, add your own, share your own by link. A worksheet with an answer key prints for either, with a preview."
+    },
+    {
      "d": null,
      "href": "Tools/111-cer-argument-builder.html",
      "tool": "cer-paragraph-builder",
@@ -2839,7 +2858,8 @@
   "density-buoyancy",
   "missing-work-tracker",
   "plate-boundaries",
-  "text-structure-toolkit"
+  "text-structure-toolkit",
+  "sentence-combining"
  ],
  "tasks": [
   {

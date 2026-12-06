@@ -273,6 +273,77 @@ for (const [w, h, dark] of [[1280, 720, false], [1280, 720, true], [1920, 1080, 
   await page.close();
 }
 
+// ---- every piece of text lies inside the chart, and no age label touches a bar ---------------------
+// Widths used to be guessed (0.5 em a character), which fits Segoe UI and not DejaVu Sans, the font CI renders with: the
+// source line ran off the right edge and "75-79" touched its bars. Measured now. Run under both fonts (see the header).
+const textProblems = page => page.evaluate(() => {
+  const svg = document.querySelector('#chart svg');
+  const box = svg.getBoundingClientRect();
+  const tol = 0.75;
+  const bad = [];
+  const texts = [...svg.querySelectorAll('text')];
+  texts.forEach(t => {
+    const r = t.getBoundingClientRect();
+    if (r.left < box.left - tol || r.right > box.right + tol || r.top < box.top - tol || r.bottom > box.bottom + tol)
+      bad.push(`outside: "${t.textContent.slice(0, 40)}" ${Math.round(r.left - box.left)}..${Math.round(r.right - box.left)} of ${Math.round(box.width)}, ${Math.round(r.top - box.top)}..${Math.round(r.bottom - box.top)} of ${Math.round(box.height)}`);
+  });
+  // an age label (bold, digits) against every bar rectangle
+  const bars = [...svg.querySelectorAll('rect')].filter(r => /^(#1f4e79|url\(#cpb[pc]r\))/.test(r.getAttribute('fill') || ''));
+  texts.filter(t => t.getAttribute('font-weight') === '600' && /^\d/.test(t.textContent)).forEach(t => {
+    const a = t.getBoundingClientRect();
+    bars.forEach(b => {
+      const r = b.getBoundingClientRect();
+      // a label that merely touches a bar is too tight: it needs 4 px of clear paper either side (the rows' own height is not counted)
+      if (r.height > 0 && a.left < r.right + 4 && a.right > r.left - 4 && a.top + a.height * 0.2 < r.bottom && a.bottom - a.height * 0.2 > r.top)
+        bad.push(`age label "${t.textContent}" is within 4 px of a bar`);
+    });
+  });
+  // the legend's text against the next swatch or text in its row: no two <text>s may overlap
+  for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
+    const a = texts[i].getBoundingClientRect(), b = texts[j].getBoundingClientRect();
+    // a line box is taller than the ink of digits and capitals, so each box is cut by a fifth top and bottom
+    const ah = a.height * 0.2, bh = b.height * 0.2;
+    if (a.left < b.right - 1 && a.right > b.left + 1 && a.top + ah < b.bottom - bh && a.bottom - ah > b.top + bh)
+      bad.push(`text overlaps text: "${texts[i].textContent.slice(0, 20)}" and "${texts[j].textContent.slice(0, 20)}"`);
+  }
+  return { n: texts.length, bad: bad.slice(0, 6) };
+});
+const VIEWS = [[1280, 720], [1920, 1080], [1024, 768]];
+for (const [w, h] of VIEWS) {
+  const page = await open({ width: w, height: h });
+  const cases = [
+    ...['phoenix', 'seattle', 'miami', 'mumbai', 'sydney'].map(id => ['climograph', id]),
+    ...['usa', 'japan', 'nigeria'].map(id => ['pyramid', id])
+  ];
+  for (const [kind, id] of cases) {
+    await loadSample(page, kind, id);
+    if (kind === 'climograph') await page.fill('#cDry', '50');   // the longest legend: three items
+    await settle(page, 40);
+    let r = await textProblems(page);
+    eq(r.bad, [], `${w}x${h} ${id}: every text is inside the chart and nothing overlaps (${r.n} texts)`);
+    if (kind === 'pyramid') {
+      await page.selectOption('#pShape', 'growing quickly'); await page.selectOption('#pShow', 'counts'); await settle(page, 40);
+      r = await textProblems(page);
+      eq(r.bad, [], `${w}x${h} ${id}: counts and a shape caption: still inside, nothing overlaps`);
+      await page.selectOption('#pShape', ''); await page.selectOption('#pShow', 'percent');
+    }
+  }
+  // a long title, long source and long labels wrap or are cut to fit instead of running off
+  await loadSample(page, 'climograph', 'mumbai');
+  await page.fill('#cTitle', 'Climate of the city we studied in unit four, with a deliberately long title for the whole room'.slice(0, 80));
+  await page.fill('#cSource', 'Source: a deliberately long source line, as a teacher might paste it, naming the agency, the dataset, the station and the years it covers, ' + 'x'.repeat(40) + ' and the URL');
+  await settle(page, 40);
+  let r = await textProblems(page);
+  eq(r.bad, [], `${w}x${h}: a long title and source line wrap inside the chart`);
+  await page.fill('#cDry', '0'); await settle(page, 40);
+  ok(!(await page.$eval('#chart', n => n.textContent)).includes('Under 0 '), `${w}x${h}: no month is under 0, so the "Under" legend entry is not drawn`);
+  await loadSample(page, 'pyramid', 'usa');
+  await page.fill('#pLeft', 'Boys and men of every age'); await page.fill('#pRight', 'Girls and women of every age'); await settle(page, 40);
+  r = await textProblems(page);
+  eq(r.bad, [], `${w}x${h}: long side names are cut to fit, inside the chart`);
+  await page.close();
+}
+
 // ---- a phone, and axe --------------------------------------------------------------------------
 {
   const page = await open({ width: 360, height: 740 });

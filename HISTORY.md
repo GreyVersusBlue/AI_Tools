@@ -9,11 +9,56 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-202b fix to tool 130 (verifier's layout points, 2026-12-06, `CACHE_VERSION` v739; no decision numbers)
+## AI-202b fix to tool 130 (verifier's layout points, 2026-12-06, `CACHE_VERSION` v741, built as v739, moved above main's v740; no decision numbers)
 
 A verifier rendering the page with DejaVu Sans (which is what CI has) found two layout defects in tool 130. (1) On the projector at 1280x720 the revealed passages p3, p5 and p9 scrolled 8 px (stage 728 against 720). The fullscreen stage's vertical padding went from 2.5vh to 2vh and the passage's line-height from 1.35 to 1.3; no text got smaller (26 px and up). (2) On paper the description web's spokes showed through the eight detail boxes and the "Topic" label, because print boxes had `background: transparent`; they are now opaque white (the spokes are the first child, the boxes `position: relative` after them). Also, "characteristics" touched its chip's edge on the screen poster under DejaVu: the signal-word columns are `minmax(min(100%, 11em), 1fr)` now, and a chip may wrap anywhere.
 
 What the tests do now: `smoke-structure.mjs` used to check the fit only for the first passage, revealed, at 1280x720 in Segoe-width type. It now loops over every passage, before and after Reveal, and every poster and organizer, fullscreen at 1280x720 and 1920x1080, and measures that no line of text runs past the box that holds it (a chip, a card, a table cell: sideways for all, up and down for chips and cells) at 1280x720, 1920x1080 and 1024x768 in the page and on the projector; and on paper that the nine web boxes are opaque white and stack after the spokes. Run under DejaVu on the old code it fails: p3, p5 and p9 at 1280x720, the "characteristics" chip, and the compare chart's header cells (which turned out to be a collapsed-border measuring artefact in the new check, so the check now reads a collapsed border as zero). Not verified: no sheet was printed on paper; the paper check reads the computed fill and the stacking order, not pixels.
+## AI-203 E18 part 1 (selector line code): new tool 131, Sentence Combining & Types (improvement list row 102, 2026-12-06, `CACHE_VERSION` v740, above AI-197's fix at v739; no decision numbers)
+
+**What it is.** `Tools/131-sentence-combining.html` with `Tools/sentence-combining/sc-data.js` (`ScData`: `TARGETS`,
+the four types with the spec's definitions and a punctuation rule each; `COMBINE`; `TYPES`; `clauses(marked)`, the one
+reader of a marked string, and `plain()`). Four tabs. "Combine these": two or three short sentences and a target; Hint
+(H) shows the joining word, Reveal (R) the model sentences, the target's rule and the `why`. "Name the type": a
+sentence and the four types; Reveal marks the right one, shows the sentence with each clause in brackets followed by
+the word independent or dependent, the definition and the `why`. Both on one stage, fullscreen through `Stage.mount`
+(F; arrows step; keys work only on those two tabs). "Worksheet": N items (default 8, at most 20) under the routine's
+own filters, in bank order or mixed, and an answer key page, through the print kit and `print-area.css` with a
+Preview; Ctrl+P builds it. "Bank": every built-in row with Hide, and the teacher's own sets and sentences (add,
+delete). Keys `sc_custom_v1`, `sc_hidden_v1`, `sc_settings_v1` (none written on a visit, only on a change); share
+param `combining`, carrying the teacher's own rows only, as 055's does; an arrival only adds, merging on the text.
+Index row slim (index.html at 237.0 KB).
+
+**Calls made (reversible).** The split is the spec's ("As numbered"): steps 1 and 2 with both banks whole, step 3 (the
+marked view styled apart, not by colour alone) left for part 2; part 1 already labels each clause in words, so the
+reveal is not colour-only today. A teacher's own row has no grade and shows under every grade filter. A teacher's own
+sentence has no `marked` field (the reveal then shows type, definition and why). The worksheet follows the filters of
+the routine it is for, not a filter of its own.
+
+**Content.** Content pack `Tools/sentence-combining/sc-data.js`: 92 items (40 combining sets, 10 per target, grades
+3/3/4; 48 sentences, 12 per type, 4 per grade; 4 targets), all original. No clause sits inside another (a dependent
+clause comes before or after the clause it belongs to), no correlative pairs or elliptical clauses, and no simple or
+compound row contains any dependent marker word (so "after lunch" and "that day" are written round). Second-model
+check (Sonnet): (1) a blind classification of all 48 sentences, shuffled, without `type`: 48 of 48 agreed, no
+disagreement to settle; it flagged three as possibly confusable for students (t39's "and then", t40's if-clause
+before two independent clauses, t35's two dependent clauses) while giving each the bank's type; kept. (2) A review of
+every combine model, hint and why, every marked string and why, and the four definitions and rules against the spec's
+rules: 0 problems.
+
+**Tests.** `npm run test:sentence-combining-data` (pure, 1,633 checks: counts and grade spreads, shapes and ids,
+`plain(marked)` spells the sentence, clause counts by type, marker words only in complex and compound-complex rows and
+at the start of every dependent clause, the punctuation between clauses, the comma rules on every combine model, the
+hint in the first model, the parts' content words reaching the models, malformed marked strings refused) and `npm run
+test:sentence-combining` (port 9080, 772 checks, green with the default fonts and under the DejaVu-only fontconfig):
+every set and sentence in order, hint, reveal, filters, keys, hide, own rows, the share link (adds once, skips repeats,
+drops a bad row, leaves the hidden list), settings on reload; every part, model, sentence, clause and label 24px or
+more at 1280x720 in the page and fullscreen; at 1280x720, 1920x1080 and 1024x768, for every row revealed, every text
+line (Range rects) inside the stage and no two lines overlapping, and the same on the printed worksheet and key;
+worksheet and key ids in the same order, mixed or not; PDF page counts; A4; Ctrl+P; Preview; axe light and dark. A
+`smoke-preview-adopters.mjs` entry (three states). **Not verified:** nothing printed on paper; the stage read on a real
+projector; an ELA teacher has not reviewed the bank (a second model has).
+
+**Left for part 2** (BACKLOG, 131): the marked view styled apart (spec step 3).
 
 ## AI-201 M16 (selector line code): 038's histogram, frequency table, dot plot, and Q1 / Q3 / IQR / MAD (improvement list row 100, 2026-12-06, `CACHE_VERSION` v738, built as v732, moved above main's v736 and then AI-198b's v737 when main was merged in; no decision numbers)
 
@@ -84,6 +129,8 @@ with its key.
 
 **Not verified.** Nothing printed on paper; no real projector; the page has not been used by a teacher; the drop's feel (speed, bobbing) was judged from screenshots and end states, not watched; a real jar's liquids were not poured.
 
+**Fix to AI-197 (AI-197b, `CACHE_VERSION` v739).** A verifier found tool 126's "waterline" label (placed 30 px left of the object, anchored at its end) cut at the stage edge and across the tank wall on the clay bowl (W about 231 px). The label now tries the left side, then the right, and takes the first whose measured box (`getBBox`) is inside the walls (x 22 to 498, 8 px margin) and clear of the Weight and Buoyant force labels; the force labels sit beside the object, not on it (weight to the left, buoyant force to the right, pulled back inside the wall by its measured width). The smoke suite now measures the tank's labels in every state it already measured plus the clay bowl and every wood, wax, ice, cork and HDPE size: inside the walls, not on each other, not on the object. Shown to fail on the old page (five failures there: the bowl's waterline at -3 to 84, the 200 cm³ object's force labels sitting on it, and the two label-wording checks). Green under both the default fonts and DejaVu (`FONTCONFIG_FILE`), which is what CI draws with. Polish taken: with no salt in a column, the salt layer reads "No-salt water 1.00" on the tank and the bar instead of duplicating water; salt water reads "Salt water 1.03" in both places (the tank said "Salt water (3.5%)", the bar "water 1.03"); the spoken description says "centimeter" throughout. **Not done:** at 1280x720 the stage's bottom edge is about 22 px below the fold (730 px with DejaVu); the header and two button rows above it use the height, and shrinking them is a layout change for every sim page, so it is left. Screenshots: `AI_Tools-IMPROVEMENT-SHOTS/AI-197/fix-clay-bowl-*.png` (1920 and 1280, default and DejaVu).
+
 ## AI-200 H18 (selector line code): new tool 129, Climograph & Population Pyramid Builder (improvement list row 98, 2026-12-06, `CACHE_VERSION` v733, built as v731, moved above AI-198's v732; no decision numbers)
 
 **What it is.** `Tools/129-climograph-pyramid-builder.html` with `Tools/climograph-pyramid-builder/`: `cpb-parse.js` (`CpbParse`, on `PasteTable`: a line it cannot read is named by its line number, fewer or more than 12 months is refused and says which, an oldest-first pyramid is turned round), `cpb-charts.js` (`CpbCharts`: `climographLayout`/`climograph` and `pyramidLayout`/`pyramid`, SVG strings drawn at the size shown so 17 px type is 17 px, `ChartSvg.escapeXml/niceMax/hatchPattern`, no edit to `chart-svg.js`) and `cpb-samples.js` (5 climographs, 3 pyramids). Climograph: hatched precipitation bars on the right axis (maximum `niceMax`), temperature line with dots on the left (five equal steps, step 1/2/5/10/20/50), months J F M A M J J A S O N D from January or July (Southern Hemisphere), optional shading of months under a cut-off the teacher types (60 mm / 2.4 in suggested: the Koppen dry-month number). Pyramid: mirrored bars on one scale, ages between, percent of the whole population (counts converted) or counts, a shape caption the teacher picks from three phrases and never computed. Blank sheet of either with scales the teacher sets, gridlines and a title line; PNG, SVG, copy, saved named datasets (`cpb_sets_v1`), what is on the page (`cpb_current_v1`); print and Preview through the kit, one page each.
@@ -99,6 +146,8 @@ with its key.
 ## AI-198b fix to tool 127 (verifier's three points, 2026-12-06, `CACHE_VERSION` v737, built as v735 and moved above AI-199b's v735 and AI-202's v736; no decision numbers)
 - **Fixed.** (1) The third mantle-flow arrow pointed up along the sinking plate; it now runs down the slab, parallel to its dip, beside the underside (smoke asserts each arrow's direction at dips 20, 35 and 60). (2) Continent-continent: the two plate arrows and the "Speed: about 4.5 cm a year" line stay after the collision (India still closes on Asia). (3) Transform map: "moves north / moves south" now say "relative to the other plate" (Opus-checked; the map's fault is drawn north-south, so north/south stand). Polish: panel gets right padding so the fixed Aa button covers no line; the ridge's age labels have a tick to the band edge; "Mountains" moves beside a tall range instead of under the title.
 - **Not done.** The Opus check suggested also drawing a down-dip arrow on the wedge side of the slab (corner flow); left as is, since the verifier asked only that the arrow point down.
+
+**Fix to AI-200 (AI-200b, `CACHE_VERSION` v740, built as v737 and moved above AI-198b's v737, AI-201's v738 and AI-197b's v739).** A verifier found chart text clipping under DejaVu Sans, the font GitHub CI renders with: widths were guessed (0.5 em a character for the source line, 0.52 for the legend, 3.4 em for the age gap). Now every width comes from `opts.measure(text, fontSize, weight)`: the page hands in a canvas `measureText` of the chart's own font stack (4% over), and the pure module falls back to a per-character estimate in DejaVu widths. The source line, the title, the pyramid's shape caption and its axis title wrap by measured width (the source up to six lines); the climograph legend wraps to a second row instead of running off the edge; long side names are cut with an ellipsis; the age gap is the widest bold label plus 1.2 em; the side padding grows to the widest tick label; the plot is never shorter than the rotated axis title. The two rotated axis titles sat with their baseline at 0.9 em, so their ascent ran off the edge; they are at 1.1 em. The "Under N mm" legend entry is now drawn only when a month is under it. The smoke gained a check for each of the five climographs and three pyramids (the climographs with the longest legend, the pyramids in percent and in counts with a shape caption), a long title, source and side names, at 1280x720, 1920x1080 and 1024x768: every `<text>`'s box lies inside the SVG, no two overlap (boxes cut a fifth top and bottom, because a line box is taller than digit ink), an age label has 4 px of paper to each bar. It was run on the old `cpb-charts.js` under DejaVu and failed (35 checks: the source line out to 851 of 835, the axis title at x -1, "Under" legends, age labels within 4 px of a bar), and passes on the new under both fonts. Pinned numbers in `cpb-charts.test.mjs` moved with the padding (right padding 72, plot 625 wide). **Not done:** the optional 038 icon swap (left as it is). Screenshots, DejaVu and normal: `AI_Tools-IMPROVEMENT-SHOTS/AI-200/fix-*.png`.
 
 ## AI-198 S12 (selector line code): new tool 127, Plate Boundaries (improvement list row 96, 2026-12-06, `CACHE_VERSION` v732, built as v731, moved above AI-199's v731 when it was merged in; no decision numbers)
 - **What shipped.** `Tools/127-plate-boundaries.html` on the simulation kit, copied from 114: six boundaries (ocean-continent, ocean-ocean, continent-continent, mid-ocean ridge, continental rift, transform) as a cross-section (a map for the transform) that builds its landforms as a time bar runs at one million years a second, with earthquakes drawn as a circle, triangle or square by depth, a dip angle, three predict questions, snapshot, share link (`?sim=`, nothing stored) and a sheet with four blank cross-sections, a matching table and a how-far-in-10-million-years calculation. Arithmetic and words are `Tools/plate-boundaries/pb-model.js` (`PlatesModel`), held by `test:plate-boundaries` (pure, 12 mutants) and `test:plate-boundaries-smoke` (port 9050, 121 assertions, also green under DejaVu fonts).

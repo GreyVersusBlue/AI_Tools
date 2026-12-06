@@ -14820,6 +14820,22 @@ and the projector reveal with ten passages (one grade 6 and one grade 8 per stru
   the worksheet. Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E17", step 3.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
+### 131 — Sentence Combining & Types
+
+*`Tools/131-sentence-combining.html`, support in `Tools/sentence-combining/`. Part 1 of improvement list E18 shipped
+2026-12-06 (AI-203, v740): both banks whole (40 combining sets, 48 sentences to name, checked by a second model), the
+four tabs (Combine these, Name the type, Worksheet with its key, Bank with Hide and the teacher's own rows), filters,
+settings and the `?combining=` share link: see HISTORY.*
+
+- **Open — E18 part 2 (spec step 3): the marked view styled.** On reveal, "Name the type" shows each clause in
+  brackets with the word "independent" or "dependent" after it, in the muted colour, as plain text. Part 2 styles the
+  two kinds apart without colour alone (for example a solid box or underline for independent and a dashed one for
+  dependent, with the label set as a tag over or after the clause), on the stage and in the key, keeping every clause
+  and label at 24px or more at 1280x720 and the layout assertions in `smoke-combining.mjs` green under both fonts.
+  A teacher's own sentence has no `marked`; part 2 may add an optional marked field to the add form (validated by
+  `ScData.clauses()`/`plain()`). Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E18", step 3.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
 
 ## Deferred notes moved from index.html (AI-75)
 

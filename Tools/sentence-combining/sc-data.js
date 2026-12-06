@@ -1,0 +1,382 @@
+/* Sentence Combining & Types (131): the four sentence types and the two banks, as data.
+
+   Publishes window.ScData = { TARGETS, COMBINE, TYPES, target(key), clauses(marked),
+   plain(marked), MARKERS, CONJUNCTIONS }. A plain script that needs nothing; sc-data.test.mjs
+   runs it in a vm.
+
+   TARGETS, in teaching order: { key, name, definition, rule }. The definitions are the E18
+   spec's: simple, one independent clause (it may have a compound subject or predicate);
+   compound, two or more independent clauses and no dependent clause; complex, one independent
+   clause and one or more dependent clauses; compound-complex, two or more independent clauses
+   and one or more dependent clauses. `rule` is the punctuation rule the reveal shows.
+
+   COMBINE: { id, target, grade (6, 7 or 8), parts (2 or 3 short sentences on one topic),
+   models (1 to 3 fully punctuated sentences of the target type, built from the parts), hint
+   (the joining word or words), why (names the rule) }. Ten per target, grades 3/3/4.
+
+   TYPES: { id, sentence, type, grade, marked, why }. Twelve per type, four per grade. `marked`
+   is the sentence with every clause in brackets, `[...]ind` for an independent clause and
+   `[...]dep` for a dependent one; what lies outside the brackets is the joining words and the
+   punctuation. Taking the brackets and labels out gives `sentence` back exactly (the test
+   checks it). No clause sits inside another, so a dependent clause comes before or after the
+   clause it belongs to, never in the middle of it, and no row uses a correlative pair or an
+   elliptical clause. A simple or compound row has no word of MARKERS at all (so "after lunch"
+   and "that day" are written round, not used), and every dependent clause starts with one.
+
+   Every sentence was written for this tool. Ids are 'c' or 't' + a number and are never
+   reused: append only. Part 1 of E18 (AI-203) ships both banks whole, checked by a second
+   model (HISTORY.md). */
+(function (global) {
+  'use strict';
+
+  var TARGETS = [
+    {
+      key: 'simple', name: 'Simple',
+      definition: 'One independent clause. It may have a compound subject or a compound predicate.',
+      rule: 'Join two subjects or two verbs with and and no comma. With three or more, put a comma after each item in the series.'
+    },
+    {
+      key: 'compound', name: 'Compound',
+      definition: 'Two or more independent clauses and no dependent clause.',
+      rule: 'Put a comma before the coordinating conjunction (for, and, nor, but, or, yet, so) that joins two independent clauses, or join them with a semicolon.'
+    },
+    {
+      key: 'complex', name: 'Complex',
+      definition: 'One independent clause and one or more dependent clauses.',
+      rule: 'Put a comma after a dependent clause that comes first. Use no comma before a dependent clause that follows the independent clause.'
+    },
+    {
+      key: 'compound-complex', name: 'Compound-complex',
+      definition: 'Two or more independent clauses and one or more dependent clauses.',
+      rule: 'Use both rules: a comma before the coordinating conjunction between the independent clauses, and a comma after a dependent clause that comes first.'
+    }
+  ];
+
+  /* Words that begin a dependent clause in these banks. None appears anywhere in a simple or
+     compound row of TYPES. */
+  var MARKERS = ['after', 'although', 'as', 'because', 'before', 'even though', 'if', 'since', 'that',
+    'though', 'unless', 'until', 'when', 'whenever', 'where', 'whereas', 'which', 'while', 'who', 'whom', 'whose'];
+  var CONJUNCTIONS = ['for', 'and', 'nor', 'but', 'or', 'yet', 'so'];
+
+  var COMBINE = [
+    /* ---- simple: a compound subject or predicate ---- */
+    { id: 'c0', target: 'simple', grade: 6, parts: ['Maya brought snacks.', 'Leo brought snacks too.'],
+      models: ['Maya and Leo brought snacks.'], hint: 'and',
+      why: 'Both sentences have the same predicate, so join the two subjects with and to make one compound subject. No comma is needed.' },
+    { id: 'c1', target: 'simple', grade: 6, parts: ['The dog ran across the yard.', 'The dog jumped over the fence.'],
+      models: ['The dog ran across the yard and jumped over the fence.'], hint: 'and',
+      why: 'Both sentences have the same subject, so keep it once and join the two verbs with and. There is still one clause, so no comma goes before and.' },
+    { id: 'c2', target: 'simple', grade: 6, parts: ['Our class planted tomatoes.', 'Our class watered them every morning.'],
+      models: ['Our class planted tomatoes and watered them every morning.'], hint: 'and',
+      why: 'One subject with two verbs makes a compound predicate. Two verbs joined by and take no comma.' },
+    { id: 'c3', target: 'simple', grade: 7, parts: ['Apples grow in the orchard.', 'Pears grow in the orchard.', 'Plums grow in the orchard.'],
+      models: ['Apples, pears, and plums grow in the orchard.'], hint: 'commas and and',
+      why: 'Three subjects share one predicate. Items in a series of three are separated by commas, with and before the last.' },
+    { id: 'c4', target: 'simple', grade: 7, parts: ['The goalie dove to her left.', 'She blocked the shot.'],
+      models: ['The goalie dove to her left and blocked the shot.'], hint: 'and',
+      why: 'She means the goalie, so the sentence needs one subject with two verbs. Two verbs joined by and take no comma.' },
+    { id: 'c5', target: 'simple', grade: 7, parts: ['My brother can play the drums.', 'My sister can play the drums.'],
+      models: ['My brother and my sister can play the drums.', 'My brother and sister can play the drums.'], hint: 'and',
+      why: 'The predicate is the same, so join the subjects with and. A compound subject joined by and takes no comma.' },
+    { id: 'c6', target: 'simple', grade: 8, parts: ['The scientists collected water samples.', 'They tested the samples for bacteria.', 'They recorded the results.'],
+      models: ['The scientists collected water samples, tested them for bacteria, and recorded the results.'], hint: 'commas and and',
+      why: 'One subject does three things, so the verbs form a series. Separate the three items with commas and put and before the last.' },
+    { id: 'c7', target: 'simple', grade: 8, parts: ['The library offers free tutoring.', 'The community center offers free tutoring.'],
+      models: ['The library and the community center offer free tutoring.'], hint: 'and',
+      why: 'Join the two subjects with and. A compound subject joined by and is plural, so offers becomes offer.' },
+    { id: 'c8', target: 'simple', grade: 8, parts: ['The volunteers swept the park paths.', 'They picked up litter near the pond.'],
+      models: ['The volunteers swept the park paths and picked up litter near the pond.'], hint: 'and',
+      why: 'They means the volunteers, so keep one subject and join the two verbs with and. One clause, so no comma.' },
+    { id: 'c9', target: 'simple', grade: 8, parts: ['The band students practiced in the gym.', 'The choir students practiced in the gym.'],
+      models: ['The band students and the choir students practiced in the gym.', 'The band and choir students practiced in the gym.'], hint: 'and',
+      why: 'The predicate is the same, so join the subjects with and to make a compound subject. No comma is needed.' },
+
+    /* ---- compound ---- */
+    { id: 'c10', target: 'compound', grade: 6, parts: ['The bus was late.', 'We still made it to school on time.'],
+      models: ['The bus was late, but we still made it to school on time.'], hint: 'but',
+      why: 'Join two complete sentences with a comma and a coordinating conjunction such as but.' },
+    { id: 'c11', target: 'compound', grade: 6, parts: ['It started to rain.', 'We moved the picnic inside.'],
+      models: ['It started to rain, so we moved the picnic inside.', 'It started to rain; we moved the picnic inside.'], hint: 'so',
+      why: 'Both parts are complete sentences. Join them with a comma before so, or with a semicolon.' },
+    { id: 'c12', target: 'compound', grade: 6, parts: ['You can write your report by hand.', 'You can type it on a computer.'],
+      models: ['You can write your report by hand, or you can type it on a computer.'], hint: 'or',
+      why: 'Two complete sentences joined by or need a comma before or.' },
+    { id: 'c13', target: 'compound', grade: 7, parts: ['Jamal studied for the test all week.', 'He felt ready on Friday.'],
+      models: ['Jamal studied for the test all week, so he felt ready on Friday.', 'Jamal studied for the test all week, and he felt ready on Friday.'], hint: 'so',
+      why: 'Each part has its own subject and verb, so put a comma before the coordinating conjunction that joins them.' },
+    { id: 'c14', target: 'compound', grade: 7, parts: ['The trail was steep.', 'The view from the top was worth the climb.'],
+      models: ['The trail was steep, but the view from the top was worth the climb.'], hint: 'but',
+      why: 'Two independent clauses joined by but need a comma before but.' },
+    { id: 'c15', target: 'compound', grade: 7, parts: ['Our team lost the first game.', 'We won the next three.'],
+      models: ['Our team lost the first game, but we won the next three.', 'Our team lost the first game; we won the next three.'], hint: 'but',
+      why: 'Join two independent clauses with a comma and but, or with a semicolon and no conjunction.' },
+    { id: 'c16', target: 'compound', grade: 8, parts: ['The power went out during the storm.', 'The school kept the students in the gym.'],
+      models: ['The power went out during the storm, so the school kept the students in the gym.'], hint: 'so',
+      why: 'So joins two independent clauses here, so a comma goes before it.' },
+    { id: 'c17', target: 'compound', grade: 8, parts: ['The experiment did not work the first time.', 'The class tried again with new batteries.'],
+      models: ['The experiment did not work the first time, so the class tried again with new batteries.'], hint: 'so',
+      why: 'Each part can stand alone, so join them with a comma before the coordinating conjunction so.' },
+    { id: 'c18', target: 'compound', grade: 8, parts: ['Some birds fly south for the winter.', 'Others stay and survive the cold.'],
+      models: ['Some birds fly south for the winter, but others stay and survive the cold.', 'Some birds fly south for the winter; others stay and survive the cold.'], hint: 'but',
+      why: 'Join the two independent clauses with a comma and but, or with a semicolon. The and inside the second clause joins two verbs, so it takes no comma.' },
+    { id: 'c19', target: 'compound', grade: 8, parts: ['The author wrote three drafts of the story.', 'Her editor still asked for changes.'],
+      models: ['The author wrote three drafts of the story, yet her editor still asked for changes.'], hint: 'yet',
+      why: 'Yet is a coordinating conjunction. When it joins two independent clauses, a comma goes before it.' },
+
+    /* ---- complex ---- */
+    { id: 'c20', target: 'complex', grade: 6, parts: ['The bell rang.', 'Everyone rushed to the door.'],
+      models: ['When the bell rang, everyone rushed to the door.', 'Everyone rushed to the door when the bell rang.'], hint: 'when',
+      why: 'When makes the bell rang a dependent clause. Put a comma after it when it comes first, and no comma when it comes last.' },
+    { id: 'c21', target: 'complex', grade: 6, parts: ['We stayed inside.', 'It was very cold.'],
+      models: ['We stayed inside because it was very cold.', 'Because it was very cold, we stayed inside.'], hint: 'because',
+      why: 'Because it was very cold cannot stand alone. It takes a comma after it when it comes first, and none when it follows.' },
+    { id: 'c22', target: 'complex', grade: 6, parts: ['Lena finished her homework.', 'Then she went outside to play.'],
+      models: ['After Lena finished her homework, she went outside to play.', 'Lena went outside to play after she finished her homework.'], hint: 'after',
+      why: 'After turns one sentence into a dependent clause. A comma follows it when it comes first, and no comma comes before it when it follows.' },
+    { id: 'c23', target: 'complex', grade: 7, parts: ['The roads were icy.', 'The buses still ran on time.'],
+      models: ['Although the roads were icy, the buses still ran on time.', 'The buses still ran on time although the roads were icy.'], hint: 'although',
+      why: 'Although makes a dependent clause. Put a comma after it when it comes first, and none when it comes last.' },
+    { id: 'c24', target: 'complex', grade: 7, parts: ['You water the plant every day.', 'It will grow tall.'],
+      models: ['If you water the plant every day, it will grow tall.', 'The plant will grow tall if you water it every day.'], hint: 'if',
+      why: 'If makes a dependent clause. A comma follows an if clause that comes first, and no comma comes before one that follows.' },
+    { id: 'c25', target: 'complex', grade: 7, parts: ['We visited a museum.', 'The museum opened last spring.'],
+      models: ['We visited a museum that opened last spring.'], hint: 'that',
+      why: 'That replaces the second the museum and turns that sentence into a dependent clause describing museum. It follows the noun it describes with no comma.' },
+    { id: 'c26', target: 'complex', grade: 8, parts: ['The coach gave a speech.', 'The players listened closely.'],
+      models: ['While the coach gave a speech, the players listened closely.', 'The players listened closely while the coach gave a speech.'], hint: 'while',
+      why: 'While makes a dependent clause. Put a comma after it when it comes first, and no comma when it follows the independent clause.' },
+    { id: 'c27', target: 'complex', grade: 8, parts: ['We thanked the volunteer.', 'She organized the food drive.'],
+      models: ['We thanked the volunteer who organized the food drive.'], hint: 'who',
+      why: 'Who replaces she and turns that sentence into a dependent clause telling which volunteer. It needs no comma because it identifies the volunteer.' },
+    { id: 'c28', target: 'complex', grade: 8, parts: ['The game will not start.', 'The field has to dry first.'],
+      models: ['The game will not start until the field dries.', 'Until the field dries, the game will not start.'], hint: 'until',
+      why: 'Until makes a dependent clause. A comma follows it when it comes first, and none comes before it when it follows.' },
+    { id: 'c29', target: 'complex', grade: 8, parts: ['Mr. Lee explained the problem a second time.', 'Several students still looked confused.'],
+      models: ['Even though Mr. Lee explained the problem a second time, several students still looked confused.', 'Several students still looked confused even though Mr. Lee explained the problem a second time.'], hint: 'even though',
+      why: 'Even though makes a dependent clause. Put a comma after it when it comes first, and no comma before it when it follows.' },
+
+    /* ---- compound-complex ---- */
+    { id: 'c30', target: 'compound-complex', grade: 6, parts: ['The movie ended.', 'We cleaned up the popcorn.', 'Dad drove everyone home.'],
+      models: ['When the movie ended, we cleaned up the popcorn, and Dad drove everyone home.'], hint: 'when, and',
+      why: 'When the movie ended is a dependent clause, so a comma follows it. The two independent clauses are joined by a comma and and.' },
+    { id: 'c31', target: 'compound-complex', grade: 6, parts: ['It was raining.', 'We wore our boots.', 'Our socks still got wet.'],
+      models: ['We wore our boots because it was raining, but our socks still got wet.', 'Because it was raining, we wore our boots, but our socks still got wet.'], hint: 'because, but',
+      why: 'Because makes one dependent clause, and but joins the two independent clauses with a comma before it.' },
+    { id: 'c32', target: 'compound-complex', grade: 6, parts: ['The puppy is small.', 'It eats a lot.', 'It sleeps most of the day.'],
+      models: ['Although the puppy is small, it eats a lot, and it sleeps most of the day.'], hint: 'although, and',
+      why: 'The although clause comes first, so a comma follows it. A comma also goes before and, which joins the two independent clauses.' },
+    { id: 'c33', target: 'compound-complex', grade: 7, parts: ['The doors opened.', 'Shoppers rushed inside.', 'The new game sold out in an hour.'],
+      models: ['When the doors opened, shoppers rushed inside, and the new game sold out in an hour.'], hint: 'when, and',
+      why: 'Put a comma after the introductory when clause, and a comma before and, which joins the two independent clauses.' },
+    { id: 'c34', target: 'compound-complex', grade: 7, parts: ['We left early.', 'We wanted good seats.', 'The theater was already full.'],
+      models: ['We left early because we wanted good seats, but the theater was already full.'], hint: 'because, but',
+      why: 'The because clause follows the clause it belongs to, so no comma comes before it. A comma comes before but, which joins the two independent clauses.' },
+    { id: 'c35', target: 'compound-complex', grade: 7, parts: ['You finish your chores.', 'You can go to the game.', 'You can invite a friend.'],
+      models: ['If you finish your chores, you can go to the game, and you can invite a friend.'], hint: 'if, and',
+      why: 'A comma follows the introductory if clause, and a comma goes before and, which joins the two independent clauses.' },
+    { id: 'c36', target: 'compound-complex', grade: 8, parts: ['The scientist studied the data carefully.', 'She noticed a strange pattern.', 'She repeated the test.'],
+      models: ['After the scientist studied the data carefully, she noticed a strange pattern, so she repeated the test.'], hint: 'after, so',
+      why: 'The after clause comes first and takes a comma. So joins the two independent clauses, with a comma before it.' },
+    { id: 'c37', target: 'compound-complex', grade: 8, parts: ['The river rose quickly.', 'The town built a wall of sandbags.', 'The water stayed out of the houses.'],
+      models: ['When the river rose quickly, the town built a wall of sandbags, and the water stayed out of the houses.'], hint: 'when, and',
+      why: 'The introductory when clause takes a comma after it. And joins the two independent clauses, so a comma goes before it.' },
+    { id: 'c38', target: 'compound-complex', grade: 8, parts: ['Some students prefer to work alone.', 'Others learn best in groups.', 'Groups let them share ideas.'],
+      models: ['Some students prefer to work alone, but others learn best in groups because they can share ideas.'], hint: 'but, because',
+      why: 'A comma goes before but, which joins two independent clauses. The because clause follows its clause, so no comma comes before it.' },
+    { id: 'c39', target: 'compound-complex', grade: 8, parts: ['The volcano had not erupted in years.', 'Scientists kept watching it.', 'Small earthquakes continued under it.'],
+      models: ['The volcano had not erupted in years, but scientists kept watching it because small earthquakes continued under it.'], hint: 'but, because',
+      why: 'But joins the two independent clauses, so it takes a comma before it. The because clause comes last and takes no comma.' }
+  ];
+
+  var TYPES = [
+    /* ---- simple ---- */
+    { id: 't0', sentence: 'My cousin and I built a sandcastle on the beach.', type: 'simple', grade: 6,
+      marked: '[My cousin and I built a sandcastle on the beach]ind.',
+      why: 'One clause with a compound subject, my cousin and I, and one verb, built.' },
+    { id: 't1', sentence: 'The cat stretched in the warm sun.', type: 'simple', grade: 6,
+      marked: '[The cat stretched in the warm sun]ind.',
+      why: 'One subject, the cat, and one verb, stretched: one independent clause.' },
+    { id: 't2', sentence: 'Our class read a funny story about a lost dog.', type: 'simple', grade: 6,
+      marked: '[Our class read a funny story about a lost dog]ind.',
+      why: 'One subject and one verb. About a lost dog is a phrase, not a clause, because it has no subject or verb.' },
+    { id: 't3', sentence: 'Ella wrapped the gift and wrote a card.', type: 'simple', grade: 6,
+      marked: '[Ella wrapped the gift and wrote a card]ind.',
+      why: 'One subject, Ella, with two verbs, wrapped and wrote: a compound predicate in one clause.' },
+    { id: 't4', sentence: 'The hikers crossed the stream and climbed the rocky hill.', type: 'simple', grade: 7,
+      marked: '[The hikers crossed the stream and climbed the rocky hill]ind.',
+      why: 'One subject, the hikers, with a compound predicate, crossed and climbed. There is no second subject, so there is one clause.' },
+    { id: 't5', sentence: 'Tall pine trees lined both sides of the road.', type: 'simple', grade: 7,
+      marked: '[Tall pine trees lined both sides of the road]ind.',
+      why: 'One subject, trees, and one verb, lined: one independent clause.' },
+    { id: 't6', sentence: 'Basketball, soccer, and volleyball are popular at our school.', type: 'simple', grade: 7,
+      marked: '[Basketball, soccer, and volleyball are popular at our school]ind.',
+      why: 'The commas separate three subjects in a series. They share one verb, are, so there is one clause.' },
+    { id: 't7', sentence: 'During the fire drill, everyone walked quietly to the field.', type: 'simple', grade: 7,
+      marked: '[During the fire drill, everyone walked quietly to the field]ind.',
+      why: 'During the fire drill is a prepositional phrase with no subject or verb. The one clause is everyone walked.' },
+    { id: 't8', sentence: 'Carrying a heavy box of books, Mr. Patel climbed the stairs slowly.', type: 'simple', grade: 8,
+      marked: '[Carrying a heavy box of books, Mr. Patel climbed the stairs slowly]ind.',
+      why: 'Carrying a heavy box of books is a phrase with no subject of its own. The one clause is Mr. Patel climbed.' },
+    { id: 't9', sentence: 'The students in the front row and their teacher laughed at the joke.', type: 'simple', grade: 8,
+      marked: '[The students in the front row and their teacher laughed at the joke]ind.',
+      why: 'A compound subject, the students and their teacher, shares one verb, laughed: one clause.' },
+    { id: 't10', sentence: 'Without a map, the travelers followed the river south and reached the village by noon.', type: 'simple', grade: 8,
+      marked: '[Without a map, the travelers followed the river south and reached the village by noon]ind.',
+      why: 'One subject, the travelers, with two verbs, followed and reached. Without a map is a phrase, so there is one clause.' },
+    { id: 't11', sentence: 'Our neighbor repaired the fence, painted the shed, and planted roses.', type: 'simple', grade: 8,
+      marked: '[Our neighbor repaired the fence, painted the shed, and planted roses]ind.',
+      why: 'The commas separate three verbs in a series, all done by one subject, our neighbor: one clause.' },
+
+    /* ---- compound ---- */
+    { id: 't12', sentence: 'I wanted pizza, but my sister wanted tacos.', type: 'compound', grade: 6,
+      marked: '[I wanted pizza]ind, but [my sister wanted tacos]ind.',
+      why: 'Two independent clauses joined by a comma and but, and no dependent clause.' },
+    { id: 't13', sentence: 'The sun came out, and the snow began to melt.', type: 'compound', grade: 6,
+      marked: '[The sun came out]ind, and [the snow began to melt]ind.',
+      why: 'Each side of and has its own subject and verb and could stand alone: two independent clauses.' },
+    { id: 't14', sentence: 'We can walk to the park, or we can ride our bikes.', type: 'compound', grade: 6,
+      marked: '[We can walk to the park]ind, or [we can ride our bikes]ind.',
+      why: 'Two independent clauses joined by a comma and or.' },
+    { id: 't15', sentence: 'The puppy barked loudly, so I took it outside.', type: 'compound', grade: 6,
+      marked: '[The puppy barked loudly]ind, so [I took it outside]ind.',
+      why: 'So joins two clauses that could each stand alone, and there is no dependent clause.' },
+    { id: 't16', sentence: 'The test was long, yet most students finished early.', type: 'compound', grade: 7,
+      marked: '[The test was long]ind, yet [most students finished early]ind.',
+      why: 'Yet is a coordinating conjunction joining two independent clauses.' },
+    { id: 't17', sentence: 'Marcus forgot his lunch; his friend shared a sandwich with him.', type: 'compound', grade: 7,
+      marked: '[Marcus forgot his lunch]ind; [his friend shared a sandwich with him]ind.',
+      why: 'A semicolon joins two independent clauses with no conjunction.' },
+    { id: 't18', sentence: 'The lights flickered, and then the whole house went dark.', type: 'compound', grade: 7,
+      marked: '[The lights flickered]ind, and then [the whole house went dark]ind.',
+      why: 'Two independent clauses joined by a comma and and. Then is an adverb and does not make a clause dependent.' },
+    { id: 't19', sentence: 'Our garden produced many tomatoes, but the peppers never grew.', type: 'compound', grade: 7,
+      marked: '[Our garden produced many tomatoes]ind, but [the peppers never grew]ind.',
+      why: 'Two independent clauses joined by a comma and but.' },
+    { id: 't20', sentence: 'The museum was crowded; however, we still saw every exhibit.', type: 'compound', grade: 8,
+      marked: '[The museum was crowded]ind; however, [we still saw every exhibit]ind.',
+      why: 'However is a transition, not a subordinating word, so both clauses are independent. The semicolon joins them.' },
+    { id: 't21', sentence: 'The team practiced every day, and their hard work paid off in the final game.', type: 'compound', grade: 8,
+      marked: '[The team practiced every day]ind, and [their hard work paid off in the final game]ind.',
+      why: 'Two independent clauses, each with its own subject and verb, joined by a comma and and.' },
+    { id: 't22', sentence: 'Some plants need full sun, but others grow better in the shade.', type: 'compound', grade: 8,
+      marked: '[Some plants need full sun]ind, but [others grow better in the shade]ind.',
+      why: 'Two independent clauses joined by a comma and but, with no dependent clause.' },
+    { id: 't23', sentence: 'The speaker paused for a moment, and the audience waited in silence.', type: 'compound', grade: 8,
+      marked: '[The speaker paused for a moment]ind, and [the audience waited in silence]ind.',
+      why: 'Two independent clauses joined by a comma and and.' },
+
+    /* ---- complex ---- */
+    { id: 't24', sentence: 'When the bell rang, the students lined up at the door.', type: 'complex', grade: 6,
+      marked: '[When the bell rang]dep, [the students lined up at the door]ind.',
+      why: 'When the bell rang cannot stand alone, so it is dependent. The rest is the one independent clause.' },
+    { id: 't25', sentence: 'We stayed inside because it was raining.', type: 'complex', grade: 6,
+      marked: '[We stayed inside]ind [because it was raining]dep.',
+      why: 'Because it was raining cannot stand alone. We stayed inside is the one independent clause.' },
+    { id: 't26', sentence: 'If you finish early, you may read a book.', type: 'complex', grade: 6,
+      marked: '[If you finish early]dep, [you may read a book]ind.',
+      why: 'If makes the first clause dependent. You may read a book is the one independent clause.' },
+    { id: 't27', sentence: 'The dog wagged its tail after I came home.', type: 'complex', grade: 6,
+      marked: '[The dog wagged its tail]ind [after I came home]dep.',
+      why: 'After I came home has a subject and a verb but cannot stand alone, so it is dependent.' },
+    { id: 't28', sentence: 'Although the game started late, the crowd stayed until the final whistle.', type: 'complex', grade: 7,
+      marked: '[Although the game started late]dep, [the crowd stayed until the final whistle]ind.',
+      why: 'Although the game started late cannot stand alone, so it is dependent; the rest is the one independent clause. Until the final whistle has no verb, so it is a phrase.' },
+    { id: 't29', sentence: 'I returned the book that I borrowed from the library.', type: 'complex', grade: 7,
+      marked: '[I returned the book]ind [that I borrowed from the library]dep.',
+      why: 'That I borrowed from the library describes the book and cannot stand alone, so it is a dependent clause.' },
+    { id: 't30', sentence: 'Before the concert began, the band tuned their instruments.', type: 'complex', grade: 7,
+      marked: '[Before the concert began]dep, [the band tuned their instruments]ind.',
+      why: 'Before the concert began has a subject and a verb but cannot stand alone. The band tuned their instruments is the independent clause.' },
+    { id: 't31', sentence: 'Our coach smiled when she saw the final score.', type: 'complex', grade: 7,
+      marked: '[Our coach smiled]ind [when she saw the final score]dep.',
+      why: 'When she saw the final score is a dependent clause that follows the one independent clause.' },
+    { id: 't32', sentence: 'Unless the weather improves, the field trip will be postponed.', type: 'complex', grade: 8,
+      marked: '[Unless the weather improves]dep, [the field trip will be postponed]ind.',
+      why: 'Unless makes the first clause dependent. One independent clause follows it.' },
+    { id: 't33', sentence: 'Our class met the scientist who discovered the fossil.', type: 'complex', grade: 8,
+      marked: '[Our class met the scientist]ind [who discovered the fossil]dep.',
+      why: 'Who discovered the fossil describes the scientist and cannot stand alone, so it is a dependent clause.' },
+    { id: 't34', sentence: 'Since the bridge was closed, drivers took the long way around the lake.', type: 'complex', grade: 8,
+      marked: '[Since the bridge was closed]dep, [drivers took the long way around the lake]ind.',
+      why: 'Since means because here and makes the first clause dependent. Drivers took the long way is the one independent clause.' },
+    { id: 't35', sentence: 'Although the hike was difficult, we kept going because the view was amazing.', type: 'complex', grade: 8,
+      marked: '[Although the hike was difficult]dep, [we kept going]ind [because the view was amazing]dep.',
+      why: 'Two dependent clauses, one with although and one with because, and only one independent clause, we kept going.' },
+
+    /* ---- compound-complex ---- */
+    { id: 't36', sentence: 'When the storm passed, we walked outside, and the street looked clean.', type: 'compound-complex', grade: 6,
+      marked: '[When the storm passed]dep, [we walked outside]ind, and [the street looked clean]ind.',
+      why: 'Two independent clauses joined by and, plus the dependent clause that begins with when.' },
+    { id: 't37', sentence: 'I wanted to play, but I stayed home because I was sick.', type: 'compound-complex', grade: 6,
+      marked: '[I wanted to play]ind, but [I stayed home]ind [because I was sick]dep.',
+      why: 'But joins two independent clauses, and because I was sick is a dependent clause.' },
+    { id: 't38', sentence: 'After we ate dinner, my brother washed the dishes, and I dried them.', type: 'compound-complex', grade: 6,
+      marked: '[After we ate dinner]dep, [my brother washed the dishes]ind, and [I dried them]ind.',
+      why: 'After we ate dinner is dependent, and and joins the two independent clauses that follow it.' },
+    { id: 't39', sentence: 'The baby cried until his mom picked him up, and then he fell asleep.', type: 'compound-complex', grade: 6,
+      marked: '[The baby cried]ind [until his mom picked him up]dep, and then [he fell asleep]ind.',
+      why: 'Until his mom picked him up is a dependent clause, and and joins the two independent clauses.' },
+    { id: 't40', sentence: 'If it snows tomorrow, school will close, and we will build a snowman.', type: 'compound-complex', grade: 7,
+      marked: '[If it snows tomorrow]dep, [school will close]ind, and [we will build a snowman]ind.',
+      why: 'The if clause is dependent, and and joins two independent clauses.' },
+    { id: 't41', sentence: 'Our team scored first, but the other team won because their goalie made ten saves.', type: 'compound-complex', grade: 7,
+      marked: '[Our team scored first]ind, but [the other team won]ind [because their goalie made ten saves]dep.',
+      why: 'But joins two independent clauses, and the because clause is dependent.' },
+    { id: 't42', sentence: 'Before the guests arrived, Dad cooked the rice, and Mom set the table.', type: 'compound-complex', grade: 7,
+      marked: '[Before the guests arrived]dep, [Dad cooked the rice]ind, and [Mom set the table]ind.',
+      why: 'Before the guests arrived is dependent, and two independent clauses are joined by and.' },
+    { id: 't43', sentence: 'The library was quiet, so I finished the chapter that our teacher assigned.', type: 'compound-complex', grade: 7,
+      marked: '[The library was quiet]ind, so [I finished the chapter]ind [that our teacher assigned]dep.',
+      why: 'So joins two independent clauses, and that our teacher assigned is a dependent clause describing the chapter.' },
+    { id: 't44', sentence: 'Although the experiment failed, the students learned a lot, and they planned a new test.', type: 'compound-complex', grade: 8,
+      marked: '[Although the experiment failed]dep, [the students learned a lot]ind, and [they planned a new test]ind.',
+      why: 'The although clause is dependent, and and joins two independent clauses.' },
+    { id: 't45', sentence: 'The crowd cheered when the runner crossed the line; she had broken the school record.', type: 'compound-complex', grade: 8,
+      marked: '[The crowd cheered]ind [when the runner crossed the line]dep; [she had broken the school record]ind.',
+      why: 'The semicolon joins two independent clauses, and when the runner crossed the line is a dependent clause.' },
+    { id: 't46', sentence: 'Because the river flooded, the farmers lost their crops, but the town helped them replant.', type: 'compound-complex', grade: 8,
+      marked: '[Because the river flooded]dep, [the farmers lost their crops]ind, but [the town helped them replant]ind.',
+      why: 'The because clause is dependent, and but joins two independent clauses.' },
+    { id: 't47', sentence: 'The author signed books while fans waited in line, and she thanked every reader.', type: 'compound-complex', grade: 8,
+      marked: '[The author signed books]ind [while fans waited in line]dep, and [she thanked every reader]ind.',
+      why: 'While fans waited in line is a dependent clause, and and joins the two independent clauses.' }
+  ];
+
+  function target(key) {
+    for (var i = 0; i < TARGETS.length; i++) if (TARGETS[i].key === key) return TARGETS[i];
+    return null;
+  }
+
+  /* `marked` cut into pieces: [{ text, kind }] where kind is 'ind', 'dep' or '' (the joining
+     words and punctuation between clauses). Returns null if the string is not well formed: an
+     unclosed or nested bracket, a label other than ind or dep, or a stray bracket. */
+  function clauses(marked) {
+    if (typeof marked !== 'string') return null;
+    var out = [], i = 0, s = marked;
+    while (i < s.length) {
+      var open = s.indexOf('[', i);
+      var stray = s.indexOf(']', i);
+      if (stray !== -1 && (open === -1 || stray < open)) return null;
+      if (open === -1) { out.push({ text: s.slice(i), kind: '' }); break; }
+      if (open > i) out.push({ text: s.slice(i, open), kind: '' });
+      var close = s.indexOf(']', open + 1);
+      if (close === -1) return null;
+      var inner = s.slice(open + 1, close);
+      if (inner.indexOf('[') !== -1 || !inner.trim()) return null;
+      var label = s.slice(close + 1, close + 4);
+      if (label !== 'ind' && label !== 'dep') return null;
+      out.push({ text: inner, kind: label });
+      i = close + 4;
+    }
+    return out;
+  }
+
+  /* The sentence a marked string spells, brackets and labels taken out ('' if malformed). */
+  function plain(marked) {
+    var c = clauses(marked);
+    return c ? c.map(function (p) { return p.text; }).join('') : '';
+  }
+
+  global.ScData = { TARGETS: TARGETS, COMBINE: COMBINE, TYPES: TYPES, MARKERS: MARKERS, CONJUNCTIONS: CONJUNCTIONS,
+    target: target, clauses: clauses, plain: plain };
+})(typeof window !== 'undefined' ? window : globalThis);

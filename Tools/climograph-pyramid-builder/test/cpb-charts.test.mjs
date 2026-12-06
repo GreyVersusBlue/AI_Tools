@@ -72,14 +72,15 @@ ok(!P.pyramid('0-4\t0\t0\n5-9\t0\t0').ok, 'all zeros is nothing to draw');
 // ---------- the climograph, to the pixel ----------
 const rows = P.climate(text).rows;
 const L = C.climographLayout(rows, { W: 760, fontSize: 17, tempUnit: 'C', precipUnit: 'mm' });
-// hand-worked: titleH 29, legendH 29, pad.top 64, pad.left/right 63, plotW 634, plotH 274, colW 52.8333, barW 31.7
-eq([L.pad.top, L.pad.left, L.plot.w, L.plot.h], [64, 63, 634, 274], 'the plot box');
+// hand-worked: titleH 29, legendH 29, pad.top 64; pad.left 63 (the 3.7 em floor); pad.right 72 = 1.6 em + 8 + the
+// widest precipitation tick, "200", at the estimator's DejaVu width (3 x .64 x 17 = 32.6) + 4, so plotW 625, plotH 274, colW 52.0833, barW 31.3
+eq([L.pad.top, L.pad.left, L.plot.w, L.plot.h], [64, 63, 625, 274], 'the plot box');
 eq(L.precipMax, CS.niceMax(160), 'the precipitation axis maximum is ChartSvg.niceMax(160)');
 eq(L.precipMax, 200, '... which is 200');
 eq([L.tempAxis.lo, L.tempAxis.hi, L.tempAxis.step], [10, 35, 5], 'the temperature axis 10 to 35 in fives covers 10 to 30');
-near(L.colW, 52.8333, 'column width'); near(L.barW, 31.7, 'bar width');
+near(L.colW, 52.0833, 'column width'); near(L.barW, 31.3, 'bar width');
 const m0 = L.months[0], m6 = L.months[6];
-near(m0.cx, 89.4167, 'January centre');
+near(m0.cx, 89.0417, 'January centre');
 near(m0.bar.h, 20 / 200 * 274, 'January bar height 27.4'); near(m0.bar.y, 64 + 274 - 27.4, 'January bar top 310.6');
 near(m0.point.y, 338, 'January 10 degrees is on the bottom line (338)');
 near(m6.bar.h, 140 / 200 * 274, 'July bar 191.8'); near(m6.point.y, 64 + 274 * (1 - 20 / 25), 'July 30 degrees at 118.8');
@@ -156,6 +157,26 @@ S.PYRAMIDS.forEach(s => { const r = P.pyramid(S.pyramidText(s)); ok(r.ok && r.ro
 eq(S.climograph('phoenix').temp[6], 95.5, 'Phoenix July 95.5 F'); eq(S.climograph('sydney').temp[6], 13.4, 'Sydney July (17.9 + 8.9) / 2 = 13.4');
 eq(S.climograph('sydney').hemisphere, 'south', 'Sydney is Southern');
 
+// ---------- text is measured, not guessed ----------
+{
+  const wide = { measure: (t, fs) => t.length * fs * 0.9 };   // a font far wider than any real one
+  const src = 'Source: ' + 'a long source line naming the agency and the years it covers '.repeat(3);
+  const Lw = C.climographLayout(rows, { W: 760, fontSize: 17, source: src, measure: wide.measure });
+  const Ln = C.climographLayout(rows, { W: 760, fontSize: 17, source: src });
+  ok(Lw.footer.length > Ln.footer.length, 'a wider font wraps the source line onto more lines (' + Ln.footer.length + ' -> ' + Lw.footer.length + ')');
+  ok(Lw.footer.every(l => wide.measure(l, 17) <= 760 - 24), 'every wrapped line measures within the chart width');
+  const Lg = C.climographLayout(rows, { W: 480, fontSize: 17, dryBelow: 50, measure: wide.measure });
+  ok(Math.max(...Lg.legend.map(i => i.row)) >= 1, 'a legend too wide for one row wraps to a second');
+  ok(Lg.legend.every(i => i.x + i.w <= 480 - 12 + 0.01), 'and every entry ends inside the right margin');
+  eq(C.climographLayout(rows, { W: 760, fontSize: 17, dryBelow: 0 }).legend.map(i => i.kind), ['line', 'bars'], 'no month shaded: no "Under" legend entry');
+  eq(C.climographLayout(rows, { W: 760, fontSize: 17, dryBelow: 60 }).legend.map(i => i.kind), ['line', 'bars', 'dry'], 'a shaded month: the entry is there');
+  const prow = [{ age: '75-79', left: 5, right: 6 }, { age: '80+', left: 3, right: 4 }];
+  const Pn = C.pyramidLayout(prow, { W: 760, fontSize: 17 }), Pw = C.pyramidLayout(prow, { W: 760, fontSize: 17, measure: wide.measure });
+  ok(Pw.gw > Pn.gw, 'the age gap grows with the width of the widest label (' + Pn.gw + ' -> ' + Pw.gw + ')');
+  ok(Pw.gw >= Pw.ageW + 17, 'and always holds the widest label with room either side');
+  const Pl = C.pyramidLayout(prow, { W: 480, fontSize: 17, labels: ['L'.repeat(24), 'R'.repeat(24)], measure: wide.measure });
+  ok(Pl.legendLabels.every(t => t.length < 24 && t.endsWith('\u2026')), 'side names too long for their half are cut with an ellipsis');
+}
 // ---------- a mutant: every bar half as tall must fail the hand-worked heights ----------
 {
   const mc = load(s => s.replace('o.barH = r.precip / pMax * plotH;', 'o.barH = r.precip / pMax * plotH / 2;'));

@@ -246,6 +246,25 @@ try {
     const bar = await small.evaluate(() => [...document.querySelectorAll('#svg [data-bar]')].map(t => { const b = t.getBBox(); return [b.y, b.y + b.height]; }).sort((a, b) => a[0] - b[0]));
     let clash = 0; for (let i = 1; i < bar.length; i++) if (bar[i][0] < bar[i - 1][1] - 1) clash++;
     eq(clash, 0, `${label}: the density bar's labels do not overlap`);
+    await tankLabels(label);
+  }
+  /* the tank's own labels (waterline, weight, buoyant force, layer names): measured text, inside the walls (x 22 to 498),
+     not on each other and not on the object */
+  async function tankLabels(label) {
+    const r = await small.evaluate(() => {
+      const boxes = [...document.querySelectorAll('#svg text')].filter(t => !t.hasAttribute('data-bar') && t.getBBox().x < 560 && t.closest('g') !== document.querySelector('#svg g:last-child'))
+        .map(t => { const b = t.getBBox(); return { s: t.textContent, x0: b.x, x1: b.x + b.width, y0: b.y, y1: b.y + b.height }; });
+      const ob = document.getElementById('object'); const o = ob ? ob.getBBox() : null;
+      return { boxes, obj: o && { x0: o.x, x1: o.x + o.width, y0: o.y, y1: o.y + o.height } };
+    });
+    const hit = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+    const walls = r.boxes.filter(b => b.x0 < 22 || b.x1 > 498).map(b => `${b.s} ${Math.round(b.x0)}-${Math.round(b.x1)}`);
+    eq(walls, [], `${label}: tank labels stay inside the tank walls`);
+    const pairs = [];
+    r.boxes.forEach((a, i) => { r.boxes.slice(i + 1).forEach(b => { if (hit(a, b)) pairs.push(`${a.s} / ${b.s}`); }); });
+    eq(pairs, [], `${label}: tank labels do not overlap each other`);
+    const onObj = r.obj ? r.boxes.filter(b => hit(b, r.obj)).map(b => b.s) : [];
+    eq(onObj, [], `${label}: tank labels do not sit on the object`);
   }
   await measure('single liquid, before the drop');
   await small.evaluate(() => { window.loop.setSpeed(4); });
@@ -262,6 +281,27 @@ try {
   await small.click('#drop');
   await small.waitForFunction(() => window.db.sim.phase === 'done', null, { timeout: 25000 });
   await measure('a 1 g object of 200 cm³ (density 0.005, off the bar)');
+  /* the clay bowl (the widest object, the waterline's tight case) and then every object, forces on */
+  await small.evaluate(() => window.db.apply(window.db.setup({ mat: 'clay', shape: 'bowl', mode: 'single', liquid: 'water', salt: 0, forces: true })));
+  await small.click('#drop');
+  await small.waitForFunction(() => window.db.sim.phase === 'done', null, { timeout: 25000 });
+  ok(await small.locator('#waterlineLabel').count() === 1, 'the clay bowl floats and has a waterline label');
+  await measure('clay bowl at rest, forces on');
+  for (const mat of ['cork', 'pine', 'wax', 'ice', 'hdpe']) {
+    for (const size of [0, 1, 2]) {
+      await small.evaluate(([m, z]) => window.db.apply(window.db.setup({ mat: m, size: z, mode: 'single', liquid: 'water', salt: 0, forces: true })), [mat, size]);
+      await small.click('#drop');
+      await small.waitForFunction(() => window.db.sim.phase === 'done', null, { timeout: 25000 });
+      await tankLabels(`${mat} size ${size}`);
+    }
+  }
+  await small.evaluate(() => window.db.apply(window.db.setup({ mat: 'clay', shape: 'ball', mode: 'column', layers: ['oil', 'water', 'salt', 'syrup'], salt: 0, forces: false })));
+  await measure('column with no salt, clay ball');
+  const names = await small.evaluate(() => [...document.querySelectorAll('#svg [data-name], #svg [data-bar]')].map(t => t.textContent));
+  ok(names.some(n => /No-salt water 1\.00/.test(n)) && !names.some(n => /^salt water 1\.00$/.test(n)), 'a salt-less salt layer says so, on the tank and the bar: ' + names.join(' | '));
+  await small.evaluate(() => window.db.apply(window.db.setup({ mat: 'ice', mode: 'single', liquid: 'water', salt: 3.5, forces: false })));
+  const sw = await small.evaluate(() => [...document.querySelectorAll('#svg [data-name], #svg [data-bar]')].map(t => t.textContent));
+  eq(sw.filter(n => /alt water/i.test(n)).map(n => n.toLowerCase()), ['salt water 1.03', 'salt water 1.03'], 'the salt-water label is the same on the tank and the bar');
   const sb = await small.evaluate(() => document.getElementById('stage').getBoundingClientRect().width);
   ok(sb >= 700, 'the stage is large at 1280 by 720: ' + Math.round(sb) + ' px wide');
   eq(small.__errs, [], 'no page or console errors at 1280 by 720');

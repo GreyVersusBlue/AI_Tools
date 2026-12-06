@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v739';
+const CACHE_VERSION = 'v741';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -566,6 +566,8 @@ const PRECACHE_URLS = [
   "Tools/solar-system-scale/ss-model.js",
   "Tools/130-text-structure-toolkit.html",
   "Tools/text-structure-toolkit/tst-data.js",
+  "Tools/131-sentence-combining.html",
+  "Tools/sentence-combining/sc-data.js",
   "Tools/115-electoral-college-map.html",
   "Tools/electoral-college-map/ecm-data.js",
   "Tools/electoral-college-map/ecm-logic.js",
