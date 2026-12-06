@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v743';
+const CACHE_VERSION = 'v744';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -723,8 +723,9 @@ const PRECACHE_URLS = [
 // a page names is in its list, and no precached file is over 300,000 bytes.
 // Measured on 2026-11-21: the line is a tool's own files (page plus its own
 // folder) at 200,000 bytes, and a vendored library file at 300,000. 040 (E04, v683)
-// is in by the page and the four files only it loads (past 200,000 bytes with the
-// two it shares); vfg-layout.js and vfg-printables.js stay precached, as 109 loads them.
+// is in by the page and the files only it loads (past 200,000 bytes with the two it
+// shares; vfg-starters.js, E03 v743, joined them); vfg-layout.js and vfg-printables.js
+// stay precached, as 109 loads them.
 // 025 (E05, v710) crossed the line with its 112 reading and poetry prompts and their tags.
 const OPEN_ONCE = {
   "Tools/001-hall-pass-log.html": [
@@ -849,6 +850,7 @@ const OPEN_ONCE = {
     "Tools/040-vocab-flashcard-generator.html",
     "Tools/vocab-flashcard-generator/vfg-bank.js",
     "Tools/vocab-flashcard-generator/vfg-pictures.js",
+    "Tools/vocab-flashcard-generator/vfg-starters.js",
     "Tools/vocab-flashcard-generator/vfg-store.js",
     "Tools/vocab-flashcard-generator/vfg-study.js"
   ],

@@ -12097,7 +12097,16 @@ work, and don't promote one without Devon saying so.
   Missed it, a reteach list at the end that can be reviewed again, printed or made a new list.
   The same change added the Word parts tab (prefix, root and suffix cards, a `parts:` tag on
   the word). E04's optional 24-word "build the word" pack was not built: it depends on E03's
-  `vfg-starters.js`, which does not exist yet.
+  `vfg-starters.js` (part 1 of which is in since v743; the pack is still not built).
+- **Partially done — 2026-12-06 (v743, AI-204, improvement list E03 part 1). Starter word lists.** A card
+  below Word Lists offers ready-made packs from `vfg-starters.js` (`VfgStarters`; pack ids are stable, E19 will
+  read the lists): Preview goes through the Word Lists review and only its Add stores, as a normal list. Shipped:
+  argument (30), informational text (30), prefixes and suffixes (25 + 15). **Left (part 2, the spec's session 2,
+  Opus):** Greek and Latin roots, three packs of 20 by grade (`roots-6`, `roots-7`, `roots-8`, tag `greek` or
+  `latin` and `grade:N`, partOfSpeech `root`) and Tier-2 academic words, three packs of 40 by grade (`tier2-6`,
+  `tier2-7`, `tier2-8`, tags `tier2` and `grade:N`); 180 words, each read by a second model, roots' meanings and
+  languages against a named etymology source. Raise `WANT` and the 100/60 totals in
+  `test/starters-logic.test.mjs`; the smoke reads the packs from the page and needs no change but its count line.
 - **Partially done — 2026-08-13.** **More printable formats from the same
   list**: a word search, a crossword, a matching worksheet, a bingo card set
   **(shipped this round — see Status)**, plus a Frayer model page per word
@@ -14856,7 +14865,7 @@ projector steps Notice / Label / Imitate, craft and grade filters, "Use today's 
 ### 133 — Figurative Language Lab
 
 *`Tools/133-figurative-language-lab.html`, support in `Tools/figurative-language-lab/`. Part 1 of improvement list E15
-shipped 2026-12-06 (AI-206, v743): the bank whole (`fll-bank.js`, 120 rows, twelve per device and four per grade,
+shipped 2026-12-06 (AI-206, v744): the bank whole (`fll-bank.js`, 120 rows, twelve per device and four per grade,
 checked by a second model; ids `'b'` + index, append only, which E23 builds on), the three tabs (Name it with device and
 grade filters and Reveal, Worksheet with the ten devices listed and an answer key, Bank with Hide and the teacher's own
 sentences), settings and the `?figurative=` share link: see HISTORY.*
