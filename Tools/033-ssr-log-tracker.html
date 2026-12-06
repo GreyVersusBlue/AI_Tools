@@ -253,12 +253,12 @@
     background: var(--paper); color: var(--ink); overflow: auto;
   }
   .dash-top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
-  .dash-title { font-size: clamp(1.5rem, 2.6vw, 3rem); font-weight: 800; line-height: 1.15; margin: 0; }
+  .dash-title { flex: 1; min-width: 0; font-size: clamp(1.5rem, 2.6vw, 3rem); font-weight: 800; line-height: 1.15; margin: 0; }
   .dash-sub { font-size: clamp(1.5rem, 2.2vw, 2.4rem); color: var(--muted); margin: 0; }
-  .dash-exit { font-size: 1.5rem; padding: .35rem 1rem; }
-  .dash-stats { display: flex; gap: 2vw; flex-wrap: wrap; }
-  .dash-stat { flex: 1 1 14rem; background: var(--card); border: 2px solid var(--line-strong); border-radius: 14px; padding: 1vmin 1.4vw; text-align: center; }
-  .dash-stat b { display: block; font-size: clamp(3rem, 6vw, 6.5rem); line-height: 1.2; color: var(--accent); }
+  .dash-exit { font-size: 1.5rem; padding: .35rem 1rem; flex: none; width: auto; margin: 0; }
+  .dash-stats { display: flex; gap: 2vw; --dash-len: 5; }
+  .dash-stat { flex: 1 1 0; min-width: 0; background: var(--card); border: 2px solid var(--line-strong); border-radius: 14px; padding: 1vmin 1.4vw; text-align: center; }
+  .dash-stat b { display: block; font-size: clamp(2rem, min(6vw, calc(40vw / var(--dash-len))), 6.5rem); line-height: 1.2; color: var(--accent); }
   .dash-stat span { font-size: clamp(1.5rem, 2.2vw, 2.4rem); }
   .dash-thermo { display: flex; align-items: center; gap: 0; margin: .6vmin 0; }
   .dash-bulb { width: clamp(3.4rem, 6vw, 6rem); height: clamp(3.4rem, 6vw, 6rem); border-radius: 50%; background: var(--good); border: 3px solid var(--ink); flex: none; margin-right: -1.4rem; z-index: 1; }
@@ -1775,6 +1775,8 @@
     els.dashStats.appendChild(dashStat(d.pages, 'pages read'));
     els.dashStats.appendChild(dashStat(d.minutes, 'minutes read'));
     els.dashStats.appendChild(dashStat(d.booksFinished, d.booksFinished === 1 ? 'book finished' : 'books finished'));
+    // the longest total sets the size of all three, so a big class never wraps a number onto a second line
+    els.dashStats.style.setProperty('--dash-len', Math.max(5, d.pages.toLocaleString('en-US').length, d.minutes.toLocaleString('en-US').length, d.booksFinished.toLocaleString('en-US').length));
     els.dashGoal.textContent = '';
     if (d.classGoalPages) {
       var t = document.createElement('div'); t.className = 'dash-thermo';
