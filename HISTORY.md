@@ -9,6 +9,44 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-204 E03 part 1 (selector line code): 040 starter word lists (improvement list row 103, 2026-12-06, `CACHE_VERSION` v742; no decision numbers)
+
+**What shipped.** `Tools/vocab-flashcard-generator/vfg-starters.js` (`VfgStarters = { packs, get, asList }`, header modelled
+on `ctcg-bank.js`): three packs, `argument` (30), `informational` (30), `affixes` (25 prefixes, 15 suffixes), 100 words in
+exactly the `WordList` word shape less the id. A "Starter word lists" card below Word Lists on 040: a select of packs,
+a description line, and "Preview this pack", which hands `[{ name, words }]` (a copy) to the existing `hubShowPlan()`;
+only the review's Add stores (`WordList.applyImport` + `syncSetFromHub`), and a second preview of a pack says "joins the
+list you have; 0 new". The affix pack's review carries one note: its cards are left out of Fill in the blank (an
+affix's sentence holds a whole word built on it, not the affix). `vfg-starters.js` joined 040's `OPEN_ONCE` list; 040
+itself was already open-once since E04 (v683), so the spec's "add the page to OPEN_ONCE" was done before this row. No
+new key, no registry change, no stored-shape change (`smoke-bank.mjs` passes unchanged).
+
+**Calls made.** (1) The select shows name and count only, and the grade went into the description line ("Grades 6–8.
+…"): the measured check found "Informational text vocabulary (30 words, grades 6–8)" 316 px wide in a 302 px select,
+and even without the grade it overflowed under DejaVu, so (2) that pack is named "Informational text" (its id is
+`informational`; the name is what the added list is called). (3) No `grade:N` tags on these three packs: they are not
+grade-banded (the spec bands only roots and Tier-2). (4) Origin tags on affixes only where the origin is Latin or Greek;
+Old English and mixed ones (`un-`, `mis-`, `over-`, `under-`, `mid-`, `tri-`, `-ful`, `-less`, `-ness`, `-er`, `-est`,
+`-ly`, `-y`) carry none.
+
+**Content check.** A second model (Sonnet) read all 100 items against the spec's rules and found 3 problems, all fixed:
+`counterclaim`'s definition called it "a reason" (now "a point made for the opposite side of an argument"),
+`chronological order`'s definition reused "order", and `description`'s example used the word for a piece of writing
+rather than the structure. It checked the origin tags from memory of the Online Etymology Dictionary and Merriam-Webster;
+it did not fetch either, so the tags are as good as that recall.
+
+**Tests.** `test:vocab-starters-logic` (pure Node, 2,101 checks: counts, shape through `WordList.normalizeWord`, part of
+speech and tag sets, definitions of at most 15 words that never use the term, the term in every non-affix example as
+spelled and found by `VfgStudy.blankOut`, no repeated term, `asList()` a copy) and `test:vocab-starters` (port 9111:
+preview with the right count, nothing stored by a preview or Cancel, Add, ids, second Add duplicates nothing,
+flashcards / Frayer / Fill in the blank on the added lists; and, measured from text client rects, every text on the
+card and the review inside its box with no overlaps, the select's text inside the select (canvas `measureText` in its
+own font), every card of every pack on the projector (Class review on stage) inside the card and the screen, and every
+printed flashcard's text inside the card, at 1280x720, 1920x1080 and 1024x768; green under the default fonts and under
+DejaVu only). **Not verified:** nothing printed on paper; no teacher has read the packs.
+
+**Left.** Part 2: the three roots packs (60) and the three Tier-2 packs (120); `BACKLOG.md`'s 040 section has the ids.
+
 ## AI-202b fix to tool 130 (verifier's layout points, 2026-12-06, `CACHE_VERSION` v741, built as v739, moved above main's v740; no decision numbers)
 
 A verifier rendering the page with DejaVu Sans (which is what CI has) found two layout defects in tool 130. (1) On the projector at 1280x720 the revealed passages p3, p5 and p9 scrolled 8 px (stage 728 against 720). The fullscreen stage's vertical padding went from 2.5vh to 2vh and the passage's line-height from 1.35 to 1.3; no text got smaller (26 px and up). (2) On paper the description web's spokes showed through the eight detail boxes and the "Topic" label, because print boxes had `background: transparent`; they are now opaque white (the spokes are the first child, the boxes `position: relative` after them). Also, "characteristics" touched its chip's edge on the screen poster under DejaVu: the signal-word columns are `minmax(min(100%, 11em), 1fr)` now, and a chip may wrap anywhere.
