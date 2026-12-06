@@ -9,12 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-202b fix to tool 130 (verifier's layout points, 2026-12-06, `CACHE_VERSION` v741, built as v739, moved above main's v740; no decision numbers)
-
-A verifier rendering the page with DejaVu Sans (which is what CI has) found two layout defects in tool 130. (1) On the projector at 1280x720 the revealed passages p3, p5 and p9 scrolled 8 px (stage 728 against 720). The fullscreen stage's vertical padding went from 2.5vh to 2vh and the passage's line-height from 1.35 to 1.3; no text got smaller (26 px and up). (2) On paper the description web's spokes showed through the eight detail boxes and the "Topic" label, because print boxes had `background: transparent`; they are now opaque white (the spokes are the first child, the boxes `position: relative` after them). Also, "characteristics" touched its chip's edge on the screen poster under DejaVu: the signal-word columns are `minmax(min(100%, 11em), 1fr)` now, and a chip may wrap anywhere.
-
-What the tests do now: `smoke-structure.mjs` used to check the fit only for the first passage, revealed, at 1280x720 in Segoe-width type. It now loops over every passage, before and after Reveal, and every poster and organizer, fullscreen at 1280x720 and 1920x1080, and measures that no line of text runs past the box that holds it (a chip, a card, a table cell: sideways for all, up and down for chips and cells) at 1280x720, 1920x1080 and 1024x768 in the page and on the projector; and on paper that the nine web boxes are opaque white and stack after the spokes. Run under DejaVu on the old code it fails: p3, p5 and p9 at 1280x720, the "characteristics" chip, and the compare chart's header cells (which turned out to be a collapsed-border measuring artefact in the new check, so the check now reads a collapsed border as zero). Not verified: no sheet was printed on paper; the paper check reads the computed fill and the stacking order, not pixels.
-## AI-206 E15 part 1 (selector line code): new tool 133, Figurative Language Lab (improvement list row 106, 2026-12-06, `CACHE_VERSION` v742; no decision numbers)
+## AI-206 E15 part 1 (selector line code): new tool 133, Figurative Language Lab (improvement list row 106, 2026-12-06, `CACHE_VERSION` v743, built as v742, moved above AI-205's v742 when main was merged in; no decision numbers)
 
 **What it is.** `Tools/133-figurative-language-lab.html` with `Tools/figurative-language-lab/fll-bank.js` (`FllBank`:
 `DEVICES`, the ten devices as `{ key, name, definition, spot }`; `ROWS`, `[sentence, device, grade, why]` as the spec
@@ -26,7 +21,7 @@ words blank per sentence, and the answer key (device and why, same order) on the
 `print-area.css` with a Preview; Ctrl+P builds it. "Bank": every built-in row with Hide, and the teacher's own
 sentences (`{ id, sentence, device, why }`; add, delete). Keys `fll_custom_v1`, `fll_hidden_v1`, `fll_settings_v1`
 (none written on a visit); share param `figurative`, carrying the teacher's own sentences only, as 055's does; an
-arrival only adds, merging on device and text. Modelled on 131 (itself on 055). Index row slim (index.html at 238.0 KB).
+arrival only adds, merging on device and text. Modelled on 131 (itself on 055). Index row slim (index.html at 238.9 KB after main with 132 was merged in).
 
 **Calls made (reversible).** The split is the spec's: session 1 is steps 1 and 2 with all 120 rows; Sort and the
 posters (steps 3 and 4) are part 2. A teacher's own row has no grade and shows under every grade filter. The worksheet
@@ -66,6 +61,60 @@ projector; an ELA teacher has not reviewed the bank (a second model has).
 
 **Left for part 2** (BACKLOG, 133): the Sort tab and the ten posters (spec steps 3 and 4).
 
+## AI-205 E22 session 1 (selector line code): new tool 132, Mentor Sentence of the Day (improvement list row 105, 2026-12-06, `CACHE_VERSION` v742; no decision numbers)
+
+**What it is.** `Tools/132-mentor-sentence.html` with `Tools/mentor-sentence/ms-bank.js` (`MsBank`: `CRAFTS`, the ten
+craft moves; `ROWS`; `pieces(sentence, label)`, the one reader of a row's labels, which finds each part from where the
+last ended and refuses a missing, out-of-order or overlapping part) and `Tools/mentor-sentence/ms-pick.js` (`MsPick`,
+pure: `forDate(pool, seen, date, rng, state)`, `restart`, `usedIn`, `today`). Three tabs. "Today's sentence": nothing is
+chosen on a visit; "Use today's sentence" draws from the filters' unseen ids and stores `ms_state_v1 = { date, id }`
+and `ms_seen_v1 = { ids, cycles }`; the same day (a refresh, a second visit) shows the same sentence; a used-up pool
+starts a new cycle for that pool only and never opens it with the sentence shown last; "Start the cycle over" (with a
+confirm) empties the cycle and keeps today's. "Browse": every sentence in the filters. "Bank": Hide, the teacher's own
+sentences (labels typed as `words = term`, refused with the line number when the words are not in the sentence, in
+order) and the `?mentor=` link, carrying own rows only, as 055's; an arrival only adds. One stage, fullscreen through
+`Stage.mount`: Notice (sentence and questions), Label (each piece as `[words]` with its grammar term written under it,
+an inline column per piece, never colour alone), Imitate (the frame). Space and → step on, ← back, 1 2 3 jump; on Browse
+→ past Imitate goes to the next sentence and N/P change sentence. The `why` sits under the stage for the teacher and is
+not on the projector. Index row slim (index.html at 237.9 KB).
+
+**Calls made (reversible).** E02's `DegRotation` is not on main, so the rule is written in this tool's folder, as the
+spec says; BACKLOG has the merge. `forDate` takes a fifth argument, `state`, which the spec's four-argument signature
+left out but its "same date returns the same id" needs. A fifth key, `ms_settings_v1` (tab, craft, grade, written only on
+a change), beyond the spec's four: a grade-7 teacher should not reset the grade filter every morning. Nothing is drawn
+until the button is pressed, so a visit stores nothing (as 131). A teacher's own sentence has no grade and is in every
+grade's pool. Seen ids are one list across filters; a pool's new cycle removes only that pool's ids. No print in session
+1 (the spec's split), so no print-kit, no `print-area.css` and no `smoke-preview-adopters.mjs` entry yet.
+
+**Content.** Content pack `Tools/mentor-sentence/ms-bank.js`: 80 rows (10 crafts x 8, grades 3/3/2), every sentence
+original (the spec's three examples m0 to m2 included), 10 to 25 words, the short-after-long rows two sentences up to 30.
+Second-model check (Sonnet), every row against the spec's rules: 9 rows with problems, all fixed as suggested: m6's
+ambiguous "it" (rewritten), m9, m46 and m69's garbled or incomplete frames, m22's unanswerable notice question (and its
+frame and why), m29 "Tired" (an adjective more than a participle; now "Worn out by the long walk"), m53's vague question,
+m71's label (now "appositive"), m76's part cut short of its predicate. Its two optional points were taken too (m12's
+label; "predicate" used throughout for a piece of a compound predicate). It recognised no published line.
+
+**Tests.** `npm run test:mentor-bank` (pure, 24 checks over every row: counts and grade spreads, shapes, every label an
+exact piece in order, `pieces()` spells the sentence, word counts, short-long rows two sentences, dialogue quoted; mutants
+for `pieces()`), `npm run test:mentor-pick` (pure, seeded, 59 checks: 80 picks over 80 days all distinct for four seeds,
+then a new cycle not opening on the last one and a second cycle all distinct; same date same id with nothing changed;
+a changed filter draws from its own unseen set and other ids survive its restart; edges) and `npm run test:mentor-sentence`
+(port 9095, 89 checks, clock pinned with `page.clock.setFixedTime`, green with the default fonts and under the
+DejaVu-only fontconfig): the day rule through reloads and a second day, the filter case, restart; all 80 rows through the
+three steps in Browse exactly as the bank says; keys; filters and settings on reload; hide, own rows, the share link;
+every sentence, question, part, label and frame 24px or more at 1280x720 in the page and fullscreen; at 1280x720,
+1920x1080 and 1024x768, every row at every step, page and fullscreen, every text line (Range rects) inside the stage, no
+two lines overlapping and no two label pieces overlapping (a mutant pulling the labels onto the next line fails it at
+all six sizes); axe light and dark. **Not verified:** the stage read on a real projector; an ELA teacher has not
+reviewed the bank (a second model has).
+
+**Left for session 2** (BACKLOG, 132): the worksheet with its key and the month calendar (spec step 4).
+
+## AI-202b fix to tool 130 (verifier's layout points, 2026-12-06, `CACHE_VERSION` v741, built as v739, moved above main's v740; no decision numbers)
+
+A verifier rendering the page with DejaVu Sans (which is what CI has) found two layout defects in tool 130. (1) On the projector at 1280x720 the revealed passages p3, p5 and p9 scrolled 8 px (stage 728 against 720). The fullscreen stage's vertical padding went from 2.5vh to 2vh and the passage's line-height from 1.35 to 1.3; no text got smaller (26 px and up). (2) On paper the description web's spokes showed through the eight detail boxes and the "Topic" label, because print boxes had `background: transparent`; they are now opaque white (the spokes are the first child, the boxes `position: relative` after them). Also, "characteristics" touched its chip's edge on the screen poster under DejaVu: the signal-word columns are `minmax(min(100%, 11em), 1fr)` now, and a chip may wrap anywhere.
+
+What the tests do now: `smoke-structure.mjs` used to check the fit only for the first passage, revealed, at 1280x720 in Segoe-width type. It now loops over every passage, before and after Reveal, and every poster and organizer, fullscreen at 1280x720 and 1920x1080, and measures that no line of text runs past the box that holds it (a chip, a card, a table cell: sideways for all, up and down for chips and cells) at 1280x720, 1920x1080 and 1024x768 in the page and on the projector; and on paper that the nine web boxes are opaque white and stack after the spokes. Run under DejaVu on the old code it fails: p3, p5 and p9 at 1280x720, the "characteristics" chip, and the compare chart's header cells (which turned out to be a collapsed-border measuring artefact in the new check, so the check now reads a collapsed border as zero). Not verified: no sheet was printed on paper; the paper check reads the computed fill and the stacking order, not pixels.
 ## AI-203 E18 part 1 (selector line code): new tool 131, Sentence Combining & Types (improvement list row 102, 2026-12-06, `CACHE_VERSION` v740, above AI-197's fix at v739; no decision numbers)
 
 **What it is.** `Tools/131-sentence-combining.html` with `Tools/sentence-combining/sc-data.js` (`ScData`: `TARGETS`,

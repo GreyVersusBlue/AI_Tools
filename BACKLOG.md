@@ -14836,10 +14836,27 @@ settings and the `?combining=` share link: see HISTORY.*
   `ScData.clauses()`/`plain()`). Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E18", step 3.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
+### 132 — Mentor Sentence of the Day
+
+*`Tools/132-mentor-sentence.html`, support in `Tools/mentor-sentence/`. Session 1 of improvement list E22 shipped
+2026-12-06 (AI-205, v742): the bank whole (80 original sentences, 8 per craft, checked by a second model), the
+projector steps Notice / Label / Imitate, craft and grade filters, "Use today's sentence" with the no-repeat rule
+(`MsPick.forDate`), Browse, and the Bank tab with Hide, the teacher's own sentences and the `?mentor=` link: see HISTORY.*
+
+- **Open — E22 session 2 (spec step 4): the worksheet and the month calendar.** A worksheet (the sentence, its notice
+  questions, the frame, lines to write) with a key page listing the labels, and a month calendar of the next unseen
+  sentences in the current filters as a planning aid, both through the print kit with a Preview button each and an
+  entry in `Tools/print-kit/test/smoke-preview-adopters.mjs`. The calendar must not write `ms_seen_v1`: it previews
+  draws, so it needs a pure helper beside `MsPick.forDate` that lists the next N unseen ids for school days without
+  storing them (and says the real draw on the day is random among the unseen). Extend `smoke-mentor.mjs`'s layout
+  check to the printed sheets under both fonts. Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E22", step 4.
+- **Later — merge `MsPick` with E02's `DegRotation`** once E02 lands (the spec asks for one no-repeat store).
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
 ### 133 — Figurative Language Lab
 
 *`Tools/133-figurative-language-lab.html`, support in `Tools/figurative-language-lab/`. Part 1 of improvement list E15
-shipped 2026-12-06 (AI-206, v742): the bank whole (`fll-bank.js`, 120 rows, twelve per device and four per grade,
+shipped 2026-12-06 (AI-206, v743): the bank whole (`fll-bank.js`, 120 rows, twelve per device and four per grade,
 checked by a second model; ids `'b'` + index, append only, which E23 builds on), the three tabs (Name it with device and
 grade filters and Reveal, Worksheet with the ten devices listed and an answer key, Bank with Hide and the teacher's own
 sentences), settings and the `?figurative=` share link: see HISTORY.*
