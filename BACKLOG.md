@@ -13193,7 +13193,7 @@ this gets without a server" version of this tool.
 - **A "why" explanation per correction** (one sentence: "its is possessive,
   it's is a contraction") so the reveal teaches the rule, not just the fix
   — this is the single biggest pedagogical gap versus a plain answer key.
-- **Done (AI-210, 2026-12-06, v746; improvement list row 111, E02 part 1).** The no-repeat rotation
+- **Done (AI-210, 2026-12-06, v747; improvement list row 111, E02 part 1).** The no-repeat rotation
   (`daily-editing-warmup-generator/deg-rotation.js`, key `deg_seen_v1`: sentence ids and a cycle count, never a student; "Seen 12 of 24 · cycle 2" and
   Start the cycle over on the projector; a worksheet and a week take unseen sentences first), a "Print a Monday to Friday week" card (one sentence a
   day, a name and date line, a key page, one or two error types as the focus), and a one-page proofreading-marks legend (ten marks drawn as SVG, each with a worked
