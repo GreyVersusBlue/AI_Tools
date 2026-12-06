@@ -9,6 +9,40 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-210 E02 part 1 (selector line code): 055 no-repeat rotation, Monday to Friday week, proofreading-marks legend (improvement list row 111, 2026-12-06, `CACHE_VERSION` v745; no decision numbers)
+
+**What shipped.** Spec split taken as written (`ela.md` E02, "Session 1 steps 1 to 3 (no content)"): the paragraph tab and bank (step 4) are
+part 2 and are in BACKLOG under 055. (1) `Tools/daily-editing-warmup-generator/deg-rotation.js` (`DegRotation`, pure): `next`, `order`, `pick`, `mark`,
+`restart`, `progress`, `label`; state `{ ids, cycles }` in `deg_seen_v1` (sentence ids only; registry row updated, not `student`). Next marks the sentence
+it moves away from; a list that is all seen begins its next cycle (cycles + 1, only that list's ids cleared, so marks under other filters stay);
+Shuffle stays inside the unseen set; with nothing stored the order is the old one ("Sentence 1 of 24"); a visit stores nothing. The line "Seen 12 of
+24 · cycle 2" and a "Start the cycle over" button sit on the projector (button hidden on stage, as Shuffle is). A worksheet and a week take unseen
+sentences first and mark them. (2) "Print a Monday to Friday week" card: one or two error types, five distinct sentences through `DegRotation.pick`, a
+name and date line, the focus named, a key page; built from DOM nodes (055's `check:inline-sinks` count unchanged at 3). (3) "Print the
+proofreading-marks legend": ten marks (insert, delete, capitalize, lowercase, new paragraph, add period, add comma, add apostrophe, add quotation marks,
+transpose) drawn as inline SVG, each with a Marked and a Fixed worked line; the marks on the text are SVG overlays on a span as wide as the text, so
+they follow any font; one page in Chromium's PDF.
+
+**Calls made (reversible).** The week's focus picker has two error types and no grade, because the bank has no grade until E01 lands. 055 keeps
+its own `#printArea` (it has never printed through the print kit); three sets (`#setSheet`, `#setWeek`, `#setLegend`) share it and `body[data-print]`
+names the one that prints, Ctrl+P at rest still prints the worksheet. **A latent bug fixed on the way:** the old print block hid the screen with
+`visibility: hidden`, which keeps its height, so the legend came out as two pages; the screen UI now leaves the flow with `display: none`.
+Prev still wraps from the first sentence to the last. The Next press that finishes a list clears its marks at once (stored `{ ids: [], cycles: n }`),
+so "all seen" is never stored.
+
+**Content.** The only text shipped is the legend's ten names, rules and worked lines, in `Tools/055-daily-editing-warmup-generator.html`
+(`#setLegend`): second-model check (Opus) passed nine entries and flagged Delete, whose rule said "the loop" without defining it; reworded ("Draw a
+line through what does not belong. The looped mark is the same instruction, written in the margin."), and the intro reworded ("Mark each mistake right where
+it happens"). Two lines were not changed: the extra pair of quotation marks the checker feared exists only in its brief; the page prints
+single marks. The marks themselves were checked by eye, not against a printed chart.
+
+**Tests.** `test:editing-rotation` (pure, 629 checks, four mutants caught), `test:editing-rotation-page` (port 9150, 154 checks, green under both fonts:
+rotation, week, legend, one-page PDF, 24px on stage at 1280x720, text inside its box for all 24 sentences at three sizes in page and fullscreen, on paper
+for the three sets, axe light and dark); `smoke-entities` now also reads the week and legend. Suites 055 already had (`import`, `entities`) green with
+DejaVu. Not verified: nothing was printed on paper; no real phone or printer.
+
+---
+
 ## AI-206 E15 part 1 (selector line code): new tool 133, Figurative Language Lab (improvement list row 106, 2026-12-06, `CACHE_VERSION` v744, built as v742, moved above AI-205's v742 and then AI-204's v743 when main was merged in; no decision numbers)
 
 **What it is.** `Tools/133-figurative-language-lab.html` with `Tools/figurative-language-lab/fll-bank.js` (`FllBank`:

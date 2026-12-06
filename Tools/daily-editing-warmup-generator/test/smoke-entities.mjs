@@ -76,6 +76,19 @@ ok(sheet.problems.length > 200 && sheet.key.length > 200, 'the worksheet and key
 ok(!ENTITY.test(sheet.problems), 'the worksheet shows no literal entity');
 ok(!ENTITY.test(sheet.key), 'the answer key shows no literal entity');
 
+/* ── 2b. the Monday to Friday week and the proofreading-marks legend (E02) ── */
+await page.click('#weekBuildBtn');
+const extra = await page.evaluate(() => ({
+  week: document.getElementById('setWeek').textContent,
+  legend: document.getElementById('setLegend').textContent,
+  note: document.getElementById('weekNote').textContent,
+}));
+ok(extra.week.length > 200, 'the week built');
+ok(!ENTITY.test(extra.week), 'the week and its key show no literal entity');
+ok(extra.legend.includes('Proofreading Marks') && extra.legend.includes('Please don’t run.'), 'the legend is on the page, with its curly apostrophe as the character');
+ok(!ENTITY.test(extra.legend), 'the legend shows no literal entity');
+ok(!ENTITY.test(extra.note), 'the week note shows no literal entity');
+
 /* ── 3. the bank, then a typed round trip on every surface ───────────────── */
 const TYPED_BROKEN = 'tom &amp; jerry cant &rsquo; stop';
 const TYPED_FIXED = 'Tom &amp; Jerry can’t stop.';
@@ -117,6 +130,7 @@ const sheet2 = await page.evaluate(() => ({
 }));
 ok(sheet2.problems.includes(TYPED_BROKEN), 'the worksheet prints the typed sentence exactly as typed');
 ok(sheet2.key.includes(TYPED_FIXED), 'the key prints the typed correction exactly as typed');
+
 
 eq(page.__errs.length, 0, 'no page/console errors: ' + JSON.stringify(page.__errs));
 eq(page.__blocked.length, 0, 'nothing went offsite: ' + JSON.stringify(page.__blocked));

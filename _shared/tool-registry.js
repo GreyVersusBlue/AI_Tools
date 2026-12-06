@@ -1320,11 +1320,13 @@
       title: 'Daily Editing / DOL Warm-Up Generator',
       file: 'Tools/055-daily-editing-warmup-generator.html',
       category: 'ela',
-      /* The share link carries the teacher's own sentences only. */
+      /* The share link carries the teacher's own sentences only. deg_seen_v1 is the no-repeat rotation:
+         sentence ids and a cycle count, never a student. */
       share: { param: 'editing' },
       keys: [
         { k: 'deg_custom_v1' },
         { k: 'deg_hidden_v1' },
+        { k: 'deg_seen_v1' },
         { k: 'deg_settings_v1' },
       ],
     },

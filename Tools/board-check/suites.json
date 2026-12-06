@@ -349,6 +349,8 @@
     "Tools/cognates-false-friends-builder/test/smoke-worksheets.mjs",
     "Tools/daily-editing-warmup-generator/test/import-logic.test.mjs",
     "Tools/daily-editing-warmup-generator/test/smoke-import.mjs",
+    "Tools/daily-editing-warmup-generator/test/deg-rotation.test.mjs",
+    "Tools/daily-editing-warmup-generator/test/smoke-rotation.mjs",
     "Tools/experiment-design-planner/test/smoke-lab-handoff.mjs",
     "Tools/experiment-design-planner/test/edp-fair.test.mjs",
     "Tools/experiment-design-planner/test/smoke-plans.mjs",

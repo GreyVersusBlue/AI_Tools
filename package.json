@@ -419,6 +419,8 @@
     "test:cognates-worksheets": "node Tools/cognates-false-friends-builder/test/smoke-worksheets.mjs",
     "test:editing-import-logic": "node Tools/daily-editing-warmup-generator/test/import-logic.test.mjs",
     "test:editing-import": "node Tools/daily-editing-warmup-generator/test/smoke-import.mjs",
+    "test:editing-rotation": "node Tools/daily-editing-warmup-generator/test/deg-rotation.test.mjs",
+    "test:editing-rotation-page": "node Tools/daily-editing-warmup-generator/test/smoke-rotation.mjs",
     "test:lab-report-handoff": "node Tools/experiment-design-planner/test/smoke-lab-handoff.mjs",
     "test:edp-fair": "node Tools/experiment-design-planner/test/edp-fair.test.mjs",
     "test:edp-plans": "node Tools/experiment-design-planner/test/smoke-plans.mjs",
