@@ -2264,6 +2264,26 @@
      "gradeTitle": "Comment: plead the fifth on the homework.",
      "icon": "t050",
      "readme": "The 27 amendments as cards, each with its ratification year and one plain-language sentence (the Second Amendment shown in its own words), scoped to the Bill of Rights, rights and voting, or all 27. On the projector: Which amendment? (24 situations, one at a time, reveal the amendment and why), Match (up to six numbers and six lettered meanings, reveal), and the Preamble and the First and Second Amendments in their own words. Prints two-sided cut-apart cards (number on the front, meaning on the back, 28 to a page), a scenario sheet with a key, and the founding words, through the print kit with previews. Stores only the scope, the mode and the shuffle number."
+    },
+    {
+     "href": "Tools/129-climograph-pyramid-builder.html",
+     "tool": "climograph-pyramid-builder",
+     "added": "2026-12-06",
+     "tags": "social studies geography climate climograph temperature precipitation population pyramid age sex demographics chart blank projector printable",
+     "filterTags": "charts printable projector social-studies",
+     "per": "129",
+     "name": "Climograph &amp; Population Pyramid Builder",
+     "pitch": "Paste a year of weather or ages by sex and get a climograph or population pyramid, or print a blank one for students to plot.",
+     "comment": "Plots the rain so students can argue about the weather.",
+     "chips": [
+      "charts",
+      "printable",
+      "projector"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: plots the rain so students can argue about the weather.",
+     "icon": "t038",
+     "readme": "Paste 12 months of temperature and precipitation and get a climograph: precipitation as hatched bars on the right axis, temperature as a line with dots on the left, the months as J F M A M J J A S O N D (from July for the Southern Hemisphere), in °C or °F and mm or in, with optional shading of the months under a dry-month cut-off you set. Paste ages by sex and get a population pyramid: mirrored bars on one scale with the age groups between them, as percent of the whole population or as counts, and a shape caption you choose (growing quickly, steady or shrinking), never worked out for you. Sample cities (Phoenix, Seattle, Miami, Mumbai, Sydney) and countries (United States, Japan, Nigeria) load in one click, each with its published source printed on the chart. A line the tool cannot read is named by its line number. Download as PNG or SVG, copy the image, save named datasets, or print a blank climograph or pyramid with axes, scales you choose and gridlines for students to plot, through the print kit with a preview. Stores only what is on the page and the datasets you save. Works offline."
     }
    ]
   },
@@ -2733,6 +2753,7 @@
   "coordinates-battleship",
   "map-scale-distance",
   "constitution-cards",
+  "climograph-pyramid-builder",
   "lesson-plan-week-grid",
   "graphic-organizer-maker",
   "tape-diagram-builder",
