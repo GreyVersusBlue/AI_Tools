@@ -1320,11 +1320,13 @@
       title: 'Daily Editing / DOL Warm-Up Generator',
       file: 'Tools/055-daily-editing-warmup-generator.html',
       category: 'ela',
-      /* The share link carries the teacher's own sentences only. */
+      /* The share link carries the teacher's own sentences only. deg_seen_v1 is the no-repeat rotation:
+         sentence ids and a cycle count, never a student. */
       share: { param: 'editing' },
       keys: [
         { k: 'deg_custom_v1' },
         { k: 'deg_hidden_v1' },
+        { k: 'deg_seen_v1' },
         { k: 'deg_settings_v1' },
       ],
     },
@@ -2237,6 +2239,34 @@
         { k: 'ms_custom_v1' },
         { k: 'ms_hidden_v1' },
         { k: 'ms_settings_v1' },
+      ],
+    },
+    {
+      slug: 'figurative-language-lab',
+      title: 'Figurative Language Lab',
+      file: 'Tools/133-figurative-language-lab.html',
+      category: 'ela',
+      /* The teacher's own sentences, the built-in ids hidden, and the tab,
+         filters and worksheet settings. No student data. The share link
+         carries the teacher's own sentences only. */
+      share: { param: 'figurative' },
+      keys: [
+        { k: 'fll_custom_v1' },
+        { k: 'fll_hidden_v1' },
+        { k: 'fll_settings_v1' },
+      ],
+    },
+    {
+      slug: 'economy-classroom-sim',
+      title: 'Budget / Economy Classroom Simulation',
+      file: 'Tools/134-economy-classroom-sim.html',
+      category: 'social-studies',
+      /* The setup (households, seed, events mode, paper), the tab and the ledger helper's numbers
+         (event, plan, wants, save) by household NUMBER. Households are never named, so nothing here
+         is student data. The share link carries the setup only. */
+      share: { param: 'economy' },
+      keys: [
+        { k: 'ecs_settings_v1' },
       ],
     },
     {

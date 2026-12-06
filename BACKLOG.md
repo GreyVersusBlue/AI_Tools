@@ -11084,10 +11084,11 @@ as the student improves.
   saved as reusable templates rather than rebuilt per book. (The six skill roles
   above are a fixed pack in the code; a teacher's own roles still live in one
   project and are rebuilt for the next book.)
-- **Meeting-day board.** A discussion timer beside today's circles on the
-  projector — the shape this tool takes on the actual day. (Today's circles,
-  roles and checkpoint go fullscreen since AI-131, v659; the timer is what is
-  left.)
+- **One shared list of book titles** (E08 part 2, Opus, touches `_shared/`). A
+  small `_shared/book-titles.js` (`BookTitles`, key `gvb-book-titles`, titles
+  only: no student, no count, no date) that 027, 033 and 049 add to and offer as
+  a `<datalist>` on their title inputs, with 033 and 049 prefilling the genre.
+  (The meeting-day board and its timer shipped in AI-211, v746; see HISTORY.)
 
 #### Moonshot / North Star
 
@@ -11890,9 +11891,11 @@ list — locally, privately, with no gradebook integration required.
   coefficient, residuals, and "is this linear?" prompts would make it a real
   data-literacy tool for a middle school science or math class. *(Not
   attempted this round.)*
-- **Skipped — deferred.** **Templates by subject.** A lab data template (trial, measurement, average),
-  a survey template, a grade template — each with the right chart type and
-  stats preselected (P15). *(Not attempted this round.)*
+- **Partly done (AI-207, S22, v745).** **Templates by subject.** The lab template is done: two lab
+  tables (Ramp, Dissolving; invented) load through sample bars into the lab-data mode (trials →
+  each condition's mean, error bars of 1 SD or half the range, a summary table, a one-at-a-time
+  Present view; `Tools/data-chart-builder/dcb-lab.js`, `HISTORY.md` AI-207). Not attempted: a survey
+  template and a grade template (P15).
 - **Partly done.** **Chart annotation.** Shaded regions, arrows and callouts: on the
   scatter since Path 16 P5 step 4 (in the scatter's own X and Y), and on **bar and line
   charts since v504 (AI-31)**, placed by category number (1 = the first row) and a value, named in
@@ -11901,8 +11904,9 @@ list — locally, privately, with no gradebook integration required.
   charts (no axis to place a note on), annotations in the printed worksheet or the
   multiple-charts-per-page idea, dragging a note on the chart, and a "line of best fit" callout
   on a bar chart.
-- **Skipped — deferred.** **Multiple charts on one printed page**, for a lab report or a comparison.
-  *(Not attempted this round.)*
+- **Done (v538).** **Multiple charts on one printed page**, for a lab report or a comparison: the
+  chart sheet (`#chartSheet`, up to six charts at 1, 2, 4 or 6 a page, `test:chart-sheet`). It takes
+  the lab chart too.
 - **Skipped — deferred.** **XLSX import** (P13). Currently CSV-ish paste only; `036-final_grade_checker.html`
   and `030-review-game-board.html` already vendor SheetJS and could share it.
   *(Not attempted this round.)*
@@ -12596,7 +12600,7 @@ where. New quick wins surfaced by future rounds go here.
   tally, reshuffle, projector text). What's still missing is persistence of
   which labels a class struggled with across sessions, which is the part
   that would actually change reteaching.
-- **Done —** **Historical starter projects** (H03, AI-208, v744): Louisiana Purchase (1783 and 1803 slices), Roman
+- **Done —** **Historical starter projects** (H03, AI-208, v749): Louisiana Purchase (1783 and 1803 slices), Roman
   Empire, Silk Road and River Valley Civilizations, shaded on today's borders from the data already shipped
   (`bmg-starters.js`; `HISTORY.md` has the calls).
 No Major Features remain open.
@@ -13193,9 +13197,16 @@ this gets without a server" version of this tool.
 - **A "why" explanation per correction** (one sentence: "its is possessive,
   it's is a contraction") so the reveal teaches the rule, not just the fix
   — this is the single biggest pedagogical gap versus a plain answer key.
-- **Weekly/spiral rotation**: track which sentences have already been shown
-  this week/month so "no repeats until everything's been seen" happens
-  automatically instead of relying on shuffle alone.
+- **Done (AI-210, 2026-12-06, v747; improvement list row 111, E02 part 1).** The no-repeat rotation
+  (`daily-editing-warmup-generator/deg-rotation.js`, key `deg_seen_v1`: sentence ids and a cycle count, never a student; "Seen 12 of 24 · cycle 2" and
+  Start the cycle over on the projector; a worksheet and a week take unseen sentences first), a "Print a Monday to Friday week" card (one sentence a
+  day, a name and date line, a key page, one or two error types as the focus), and a one-page proofreading-marks legend (ten marks drawn as SVG, each with a worked
+  line). HISTORY has the detail.
+- **Open (E02 part 2, `ela.md` "### E02" step 4): the "Edit the paragraph" tab.** `deg-paragraphs.js` (`DegParagraphs`), 24 paragraphs (8 per grade,
+  4 to 6 sentences, 4 to 7 planted errors from E01's category keys, aligned `broken`/`fixed` arrays and an error list with whys), a projector view with
+  Reveal and a numbered error list, a print with generous line spacing and a key page, `smoke-paragraph.mjs` (new port) and the second-model proofread.
+  Waits for E01's categories. When E01 gives each sentence a grade, the week's focus picker takes a grade menu too (the spec's "up to two error types plus grade";
+  the bank has no grade yet, so part 1 shipped the two error types only).
 
 #### Moonshot / North Star
 
@@ -14863,6 +14874,23 @@ projector steps Notice / Label / Imitate, craft and grade filters, "Use today's 
   storing them (and says the real draw on the day is random among the unseen). Extend `smoke-mentor.mjs`'s layout
   check to the printed sheets under both fonts. Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E22", step 4.
 - **Later — merge `MsPick` with E02's `DegRotation`** once E02 lands (the spec asks for one no-repeat store).
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
+### 133 — Figurative Language Lab
+
+*`Tools/133-figurative-language-lab.html`, support in `Tools/figurative-language-lab/`. Part 1 of improvement list E15
+shipped 2026-12-06 (AI-206, v744): the bank whole (`fll-bank.js`, 120 rows, twelve per device and four per grade,
+checked by a second model; ids `'b'` + index, append only, which E23 builds on), the three tabs (Name it with device and
+grade filters and Reveal, Worksheet with the ten devices listed and an answer key, Bank with Hide and the teacher's own
+sentences), settings and the `?figurative=` share link: see HISTORY.*
+
+- **Open — E15 part 2 (spec steps 3 and 4): the Sort tab and the ten posters.** Sort: the teacher chooses 3 or 4
+  devices; 6 to 8 sentence cards are buttons; click a card, then a column button, to place it (no drag, so the keyboard
+  works); Check marks each card right or wrong (not by colour alone); Reset; a count; on the same `Stage.mount` stage,
+  reading the page's one `rows()` list so hidden rows stay out. Posters: one page per device (name large, definition,
+  "How to spot it", two grade 6 examples from the bank) through the print kit with a Preview and a second
+  `smoke-preview-adopters.mjs` button. Keep `smoke-lab.mjs`'s 24px and text-inside-the-box assertions for both, under
+  both fonts. Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E15", steps 3 and 4; screenshot Sort after Check.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 

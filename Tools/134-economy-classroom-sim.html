@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Budget / Economy Classroom Simulation</title>
+<meta name="description" content="A four-month budget game on paper: numbered household cards with a job, take-home pay, fixed costs and a goal; sixteen event cards; a price sheet of wants; a teacher ledger, debrief questions and a key, printed through the print kit, with an on-screen ledger helper and a class chart.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/134-economy-classroom-sim.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/134-economy-classroom-sim.html">
+<meta property="og:title" content="Budget / Economy Classroom Simulation — AsPerMyLessonPlan.com">
+<meta property="og:description" content="A four-month budget game on paper: numbered household cards with a job, take-home pay, fixed costs and a goal; sixteen event cards; a price sheet of wants; a teacher ledger, debrief questions and a key, printed through the print kit, with an on-screen ledger helper and a class chart.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Budget / Economy Classroom Simulation — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="A four-month budget game on paper: numbered household cards with a job, take-home pay, fixed costs and a goal; sixteen event cards; a price sheet of wants; a teacher ledger, debrief questions and a key, printed through the print kit, with an on-screen ledger helper and a class chart.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Crect x='5' y='8' width='22' height='16' rx='2' fill='none' stroke='%231f3a5f' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23f2c94c'/%3E%3C/svg%3E">
+<!-- 134 Budget / Economy Classroom Simulation (improvement list H23: AI-209, 2026-12-06).
+
+     A print-first game of four months. The words and numbers are
+     Tools/economy-classroom-sim/ecs-data.js (EcsData: twelve archetypes, sixteen events, the price
+     sheet, the debrief); the arithmetic is ecs-engine.js (EcsEngine, pure: makeHouseholds,
+     drawEvents, dealEvents, amounts, eventValue, wantsCost, ledgerRow). The page adds no number of
+     its own: every figure on a card, in the key and in the helper comes from the engine.
+
+     SETUP: how many households (1 to 32), a seed (the same seed gives the same households and, in
+     "deal" mode, the same four events per household), how events reach the households (drawn from
+     the printed deck, or dealt by the seed and listed in the key), and the paper.
+
+     SIX PIECES, each shown on screen in its tab and each with its own Preview and Print through
+     the print kit (print-area.css, #printArea.pk-paper, black on white in either theme): household
+     cards (two to a page, PrintKit.renderCards { cols: 1, perPage: 2 }), the event deck (sixteen
+     cards, the 2x4 preset), the price sheet, the teacher ledger (landscape; households down, the
+     four months across), the debrief questions and the teacher key. Ctrl+P presses no button, so
+     beforeprint builds the household cards unless a button just built a piece.
+
+     THE LEDGER HELPER: for the month picked, each household's event, the coverage plan, what it paid
+     for wants and what it saved (negative to take out); the engine works out the balance and the
+     savings, says "short" in words, and draws the class's savings as a bar chart (ChartSvg.bar, in
+     household-number order: not a ranking, and never printed).
+
+     STORED: ecs_settings_v1 (the setup, the tab and the helper's numbers by household number). No
+     names: a household is a number, so nothing here is student data. A visit stores nothing until a
+     setting changes. The ?economy= link carries the setup (households, seed, events mode) only. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/chart-svg.js"></script>
+<script src="economy-classroom-sim/ecs-data.js"></script>
+<script src="economy-classroom-sim/ecs-engine.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 16px 20px 80px; line-height: 1.45;
+  }
+  .wrap { max-width: 1500px; margin: 0 auto; }
+  .app-header { margin-bottom: .6rem; }
+  label { font-weight: 600; font-size: .9rem; }
+  select, input[type="number"] {
+    font-family: inherit; font-size: .95rem; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line-strong); border-radius: 6px; padding: .35rem .45rem;
+  }
+  input[type="number"] { width: 6.5em; }
+  button {
+    font-family: inherit; font-size: .95rem; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+    border-radius: 7px; padding: .5rem .95rem;
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  button[aria-pressed="true"].secondary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .bar { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; margin: 0 0 .7rem; }
+  .bar .field { display: flex; gap: .4rem; align-items: center; }
+  fieldset.field { border: 0; padding: 0; margin: 0; }
+  fieldset.field legend { font-weight: 600; font-size: .9rem; float: left; margin-right: .4rem; padding: 0; }
+  fieldset.field label { font-weight: 400; margin-right: .6rem; }
+  .status { font-size: .9rem; color: var(--muted); margin: 0; min-height: 1.2em; }
+  .share-note.error { color: var(--err); }
+  .tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0 .7rem; }
+  .ecs-panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.2rem; }
+  .ecs-panel-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 .8rem; }
+  .ecs-panel-bar .status { margin-left: .4rem; }
+  .money { font-variant-numeric: tabular-nums; }
+
+  /* ---- the pieces, on screen (paper below) ---- */
+  .ecs-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 34rem), 1fr)); }
+  .ecs-evgrid { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+  .ecs-hh, .ecs-ev { border: 2px solid var(--line-strong); border-radius: 10px; padding: .7rem .9rem; background: var(--card); min-width: 0; overflow-wrap: anywhere; }
+  .ecs-hh-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .8rem; border-bottom: 2px solid var(--line-strong); padding-bottom: .3rem; margin-bottom: .45rem; }
+  .ecs-hh-num { font-weight: 800; font-size: 1.25em; }
+  .ecs-hh-job { font-weight: 700; font-size: 1.1em; }
+  .ecs-hh-who { color: var(--muted); }
+  .ecs-hh-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: .5rem 1rem; }
+  table.ecs-costs { border-collapse: collapse; width: 100%; font-size: .95em; }
+  .ecs-costs th, .ecs-costs td { padding: .08em .3em; text-align: left; border-bottom: 1px solid var(--line); }
+  .ecs-costs td { text-align: right; }
+  .ecs-costs caption { text-align: left; font-weight: 700; padding-bottom: .15em; }
+  .ecs-costs tr.total th, .ecs-costs tr.total td { border-top: 2px solid var(--line-strong); font-weight: 700; }
+  .ecs-costs tr.pay th, .ecs-costs tr.pay td { font-weight: 700; }
+  .ecs-side p { margin: 0 0 .35em; }
+  .ecs-if { margin: .2em 0 0; padding: 0; list-style: none; font-size: .92em; }
+  .ecs-if li { margin: 0 0 .12em; }
+  .ecs-if-head { font-weight: 700; margin: .3em 0 .1em; }
+  table.ecs-record { border-collapse: collapse; width: 100%; margin-top: .55rem; table-layout: fixed; font-size: .9em; }
+  .ecs-record th, .ecs-record td { border: 1px solid var(--line-strong); padding: .12em .25em; text-align: center; height: 1.9em; }
+  .ecs-record thead th { font-size: .85em; line-height: 1.15; height: auto; }
+  .ecs-record col.m { width: 9%; }
+
+  .ecs-ev { display: flex; flex-direction: column; gap: .3em; }
+  .ecs-ev-kicker { margin: 0; color: var(--muted); font-size: .85em; text-transform: uppercase; letter-spacing: .06em; }
+  .ecs-ev h3 { margin: 0; font-size: 1.2em; line-height: 1.4; }
+  .ecs-ev-text { margin: 0; }
+  .ecs-ev-rule { margin: auto 0 0; font-weight: 700; border-top: 1px solid var(--line-strong); padding-top: .3em; }
+
+  .ecs-sheet h2 { margin: 0 0 .3em; }
+  .ecs-sheet h3 { margin: .8em 0 .3em; }
+  .ecs-sheet ol, .ecs-sheet ul { margin: .2em 0 .5em; padding-left: 1.4em; }
+  .ecs-sheet li { margin: 0 0 .2em; }
+  table.ecs-table { border-collapse: collapse; width: 100%; }
+  .ecs-table th, .ecs-table td { border: 1px solid var(--line-strong); padding: .15em .35em; text-align: left; vertical-align: top; }
+  .ecs-table td.n, .ecs-table th.n { text-align: right; }
+  .ecs-table thead th { background: var(--card-2); }
+  .ecs-wrapx { overflow-x: auto; }
+  #printArea .ecs-wrapx { overflow: visible; }
+  table.ecs-ledger { border-collapse: collapse; width: 100%; min-width: 1500px; table-layout: fixed; font-size: .85em; }   /* on screen it scrolls sideways; on paper it fits the landscape page */
+  .ecs-ledger th, .ecs-ledger td { border: 1px solid var(--line-strong); padding: .1em .2em; text-align: center; height: 1.9em; }
+  .ecs-ledger thead th { line-height: 1.15; height: auto; }
+  .ecs-ledger td.job { text-align: left; font-size: .9em; }
+  .ecs-ledger td.dealt { font-size: .8em; text-align: left; }
+  .ecs-ledger col.hn { width: 2.5%; }
+  .ecs-ledger col.job { width: 9.5%; }
+  .ecs-ledger col.money { width: 4.5%; }
+  .ecs-ledger col.end { width: 5%; }
+  .ecs-ledger col.ev { width: 5.5%; }
+  .ecs-ledger col.wa { width: 4%; }
+  .ecs-ledger col.bal { width: 5%; }
+  .ecs-ledger thead th { font-size: .85em; }
+  .ecs-ledger th.mhead { border-bottom-width: 2px; }
+  .ecs-q { margin: 0 0 1.1em; }
+  .ecs-q p { margin: 0 0 .3em; font-weight: 600; }
+  .ecs-lines span { display: block; border-bottom: 1px solid currentColor; height: 1.7em; }
+  .ecs-note { color: var(--muted); }
+
+  /* ---- the ledger helper ---- */
+  .ecs-help table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+  .ecs-help th, .ecs-help td { border-bottom: 1px solid var(--line); padding: .25rem .35rem; text-align: left; vertical-align: middle; }
+  .ecs-help td.n, .ecs-help th.n { text-align: right; }
+  .ecs-help select { max-width: 15rem; }
+  .ecs-help .short { font-weight: 700; color: var(--err); }
+  .ecs-help .ok { color: var(--muted); }
+  .ecs-chart { margin-top: 1rem; max-width: 980px; }
+  .ecs-chart svg { width: 100%; height: auto; display: block; }
+  .ecs-chart figcaption { color: var(--muted); font-size: .9rem; }
+
+  /* ---- paper: #printArea, black on white ---- */
+  #printArea { color: #000; font-family: Arial, Helvetica, sans-serif; }
+  #printArea .ecs-hh, #printArea .ecs-ev { border-color: #000; background: transparent; border-radius: 6px; }
+  #printArea .ecs-hh { font-size: 10pt; padding: .1in .14in; }
+  #printArea .ecs-hh-head, #printArea .ecs-costs tr.total th, #printArea .ecs-costs tr.total td { border-color: #000; }
+  #printArea .ecs-hh-who, #printArea .ecs-ev-kicker, #printArea .ecs-note { color: #000; }
+  #printArea .ecs-costs th, #printArea .ecs-costs td { border-color: #777; }
+  #printArea .ecs-record th, #printArea .ecs-record td { border-color: #000; height: .36in; }
+  #printArea .ecs-record thead th { height: auto; }
+  #printArea .ecs-ev { font-size: 12pt; padding: .1in .14in; }
+  #printArea .ecs-ev-rule { border-color: #000; }
+  #printArea .ecs-sheet { font-size: 11pt; }
+  #printArea .ecs-sheet.small { font-size: 9pt; }
+  #printArea .ecs-table th, #printArea .ecs-table td { border-color: #000; }
+  #printArea .ecs-table thead th { background: transparent; }
+  #printArea .ecs-ledger { font-size: 8pt; min-width: 0; }
+  #printArea .ecs-ledger th, #printArea .ecs-ledger td { border-color: #000; height: .3in; }
+  #printArea .ecs-ledger thead th { height: auto; font-size: 7pt; }
+  #printArea .ecs-ledger thead { display: table-header-group; }
+  #printArea .ecs-ledger tr { break-inside: avoid; page-break-inside: avoid; }
+  #printArea .ecs-lines span { height: .32in; }
+  /* two household cards to a page, each half the printable height, a cut line between (#printArea shows only in print) */
+  #printArea .ecs-hhcards > .pk-card { min-height: calc((var(--pk-area-h) - var(--pk-gap)) / 2); }
+  #printArea .ecs-hhcards > .pk-card:nth-child(odd) { border-bottom-style: dashed; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Budget / Economy Classroom Simulation</h1>
+      <p class="sub">A four-month budget game on paper. Each household gets a card with a job, its take-home pay, its fixed costs and a goal. Every month it pays its costs, draws an event card, chooses wants and savings, and writes down its balance. Households are numbered, never named.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Set up the game</h2>
+    <div class="bar">
+      <div class="field">
+        <label for="nInput">Households</label>
+        <input type="number" id="nInput" min="1" max="32" step="1" value="24">
+      </div>
+      <div class="field">
+        <label for="seedInput">Seed</label>
+        <input type="number" id="seedInput" min="1" max="999999" step="1" value="1">
+      </div>
+      <button type="button" class="secondary" id="newSeedBtn">New seed</button>
+      <div class="field">
+        <label for="paperSelect">Paper</label>
+        <select id="paperSelect">
+          <option value="letter">US Letter</option>
+          <option value="a4">A4</option>
+        </select>
+      </div>
+    </div>
+    <div class="bar">
+      <fieldset class="field">
+        <legend>Events</legend>
+        <label><input type="radio" name="mode" value="draw" id="modeDraw" checked> Households draw from the printed deck</label>
+        <label><input type="radio" name="mode" value="deal" id="modeDeal"> The seed deals each household four events (listed in the key and the ledger)</label>
+      </fieldset>
+    </div>
+    <div class="bar">
+      <button type="button" class="secondary" id="shareBtn">Share this setup</button>
+      <p class="status" id="setupNote" aria-live="polite"></p>
+    </div>
+    <p class="status share-note" id="shareNote" hidden></p>
+  </div>
+
+  <div class="tabs" id="tabs" role="group" aria-label="Which piece to show">
+    <button type="button" class="secondary" data-tab="households" aria-pressed="true">Household cards</button>
+    <button type="button" class="secondary" data-tab="events" aria-pressed="false">Event deck</button>
+    <button type="button" class="secondary" data-tab="prices" aria-pressed="false">Price sheet</button>
+    <button type="button" class="secondary" data-tab="ledger" aria-pressed="false">Teacher ledger</button>
+    <button type="button" class="secondary" data-tab="debrief" aria-pressed="false">Debrief</button>
+    <button type="button" class="secondary" data-tab="key" aria-pressed="false">Teacher key</button>
+    <button type="button" class="secondary" data-tab="helper" aria-pressed="false">Ledger helper</button>
+  </div>
+
+  <section class="ecs-panel" id="panel" aria-labelledby="panelTitle">
+    <div class="ecs-panel-bar" id="printBar">
+      <h2 id="panelTitle" style="margin:0 .6rem 0 0;font-size:1.15rem"></h2>
+      <button type="button" class="secondary" id="previewBtn">Preview pages</button>
+      <button type="button" id="printBtn">Print</button>
+      <p class="status" id="printNote"></p>
+    </div>
+    <div id="view"></div>
+  </section>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+  var D = EcsData, E = EcsEngine;
+  var KEY = 'ecs_settings_v1';
+  var SHARE_PARAM = 'economy';
+  var TABS = {
+    households: 'Household cards', events: 'Event deck', prices: 'Price sheet', ledger: 'Teacher ledger',
+    debrief: 'Debrief questions', key: 'Teacher key', helper: 'Ledger helper'
+  };
+  var els = {};
+  ['nInput', 'seedInput', 'newSeedBtn', 'paperSelect', 'modeDraw', 'modeDeal', 'shareBtn', 'setupNote', 'shareNote',
+   'panelTitle', 'previewBtn', 'printBtn', 'printNote', 'printBar', 'view', 'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
+  var tabBtns = Array.prototype.slice.call(document.querySelectorAll('[data-tab]'));
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+  function money(n) { return (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('en-US'); }
+  function signed(n) { return n > 0 ? '+' + money(n) : money(n); }
+  function pctText(x) { return Math.round(x * 100) + '%'; }
+  /* a wide table scrolls sideways on a narrow screen instead of widening the page; on paper it is a plain block */
+  function scroller(table, label) {
+    var w = el('div', 'ecs-wrapx'); w.tabIndex = 0; w.setAttribute('role', 'region'); w.setAttribute('aria-label', label);
+    w.appendChild(table); return w;
+  }
+
+  /* ---------- state ---------- */
+  var S = { n: 24, seed: 1, mode: 'draw', paper: 'letter', tab: 'households', month: 1, ledger: {} };
+  function cleanLedger(raw) {
+    var out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    Object.keys(raw).forEach(function (k) {
+      var h = Math.floor(Number(k));
+      if (!(h >= 1 && h <= E.MAX_HOUSEHOLDS) || !Array.isArray(raw[k])) return;
+      out[h] = raw[k].slice(0, D.MONTHS).map(function (c) {
+        c = c && typeof c === 'object' ? c : {};
+        var num = function (v, lo, hi) { var x = Math.round(Number(v)); return isFinite(x) ? Math.max(lo, Math.min(hi, x)) : 0; };
+        return { e: D.event(c.e) ? c.e : '', gave: !!c.gave, ins: !!c.ins, w: num(c.w, 0, 99999), s: num(c.s, -99999, 99999) };
+      });
+    });
+    return out;
+  }
+  function load() {
+    var v = null;
+    try { v = JSON.parse(localStorage.getItem(KEY)); } catch (e) { v = null; }
+    if (!v || typeof v !== 'object') return;
+    S.n = E.clampInt(v.n, 1, E.MAX_HOUSEHOLDS, 24);
+    S.seed = E.clampInt(v.seed, 1, 999999, 1);
+    S.mode = v.mode === 'deal' ? 'deal' : 'draw';
+    S.paper = v.paper === 'a4' ? 'a4' : 'letter';
+    S.tab = TABS[v.tab] ? v.tab : 'households';
+    S.month = E.clampInt(v.month, 1, D.MONTHS, 1);
+    S.ledger = cleanLedger(v.ledger);
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked: the page still works */ }
+  }
+
+  function households() {
+    return E.makeHouseholds(S.n, S.seed).map(function (h) {
+      var a = D.archetype(h.archetype);
+      return { number: h.number, arch: a, m: E.amounts(a) };
+    });
+  }
+  function dealt() { return S.mode === 'deal' ? E.dealEvents(S.n, S.seed, D.MONTHS) : null; }
+
+  /* ---------- household card ---------- */
+  function householdCard(h) {
+    var a = h.arch, m = h.m;
+    var card = el('article', 'ecs-hh');
+    card.dataset.household = String(h.number);
+    var head = el('header', 'ecs-hh-head');
+    head.appendChild(el('span', 'ecs-hh-num', 'Household ' + h.number));
+    head.appendChild(el('span', 'ecs-hh-job', a.job));
+    head.appendChild(el('span', 'ecs-hh-who', a.household));
+    card.appendChild(head);
+    var cols = el('div', 'ecs-hh-cols');
+    var t = el('table', 'ecs-costs');
+    t.appendChild(el('caption', '', 'Each month'));
+    var tb = el('tbody');
+    function row(label, value, cls) {
+      var tr = el('tr', cls || ''); var th = el('th', '', label); th.scope = 'row';
+      tr.appendChild(th); tr.appendChild(el('td', 'money', value)); tb.appendChild(tr);
+    }
+    row('Take-home pay', money(a.net), 'pay');
+    D.COST_KEYS.forEach(function (k) { row(D.COST_LABELS[k], money(a.costs[k])); });
+    row('Fixed costs (' + pctText(m.share) + ' of pay)', money(m.fixed), 'total');
+    row('Left over', money(m.left), 'pay');
+    t.appendChild(tb);
+    cols.appendChild(t);
+    var side = el('div', 'ecs-side');
+    var p1 = el('p'); p1.appendChild(el('b', '', 'Savings at the start: ')); p1.appendChild(document.createTextNode(money(D.START_SAVINGS))); side.appendChild(p1);
+    var p2 = el('p'); p2.appendChild(el('b', '', 'Goal: '));
+    p2.appendChild(document.createTextNode('save ' + money(a.target) + ' more for ' + a.goal + ': end month 4 with ' + money(m.goalTotal) + ' or more in savings.'));
+    side.appendChild(p2);
+    side.appendChild(el('p', 'ecs-if-head', 'If you draw…'));
+    var ul = el('ul', 'ecs-if');
+    [['Repair bill', money(m.repair) + (a.car ? ' (you have a car)' : ' (no car)')],
+     ['Rent goes up', money(m.rent) + ' a month, for two months'],
+     ['Food prices rise', money(m.food)],
+     ['A week without pay', money(m.week)]].forEach(function (x) {
+      var li = el('li'); li.appendChild(el('b', '', x[0] + ': ')); li.appendChild(document.createTextNode(x[1])); ul.appendChild(li);
+    });
+    side.appendChild(ul);
+    cols.appendChild(side);
+    card.appendChild(cols);
+    var rec = el('table', 'ecs-record');
+    var cg = el('colgroup'); cg.appendChild(el('col', 'm'));
+    for (var i = 0; i < 8; i++) cg.appendChild(el('col'));
+    rec.appendChild(cg);
+    var thead = el('thead'), hr = el('tr');
+    ['Month', 'Start', 'Pay', 'Fixed (+$40 plan)', 'Event (+ or −)', 'Wants', 'Save (− to take out)', 'Balance', 'Savings + interest'].forEach(function (x) {
+      var th = el('th', '', x); th.scope = 'col'; hr.appendChild(th);
+    });
+    thead.appendChild(hr); rec.appendChild(thead);
+    var rb = el('tbody');
+    for (var mo = 1; mo <= D.MONTHS; mo++) {
+      var tr = el('tr');
+      var th = el('th', '', String(mo)); th.scope = 'row'; tr.appendChild(th);
+      tr.appendChild(el('td', 'money', mo === 1 ? '$0' : ''));
+      tr.appendChild(el('td', 'money', money(a.net)));
+      for (var c = 0; c < 6; c++) tr.appendChild(el('td'));
+      rb.appendChild(tr);
+    }
+    rec.appendChild(rb);
+    card.appendChild(rec);
+    return card;
+  }
+
+  /* ---------- event card ---------- */
+  function eventCard(ev, i) {
+    var c = el('article', 'ecs-ev');
+    c.dataset.event = ev.id;
+    c.appendChild(el('p', 'ecs-ev-kicker', 'Event card ' + (i + 1) + ' of ' + D.EVENTS.length));
+    c.appendChild(el('h3', '', ev.title));
+    c.appendChild(el('p', 'ecs-ev-text', ev.text));
+    c.appendChild(el('p', 'ecs-ev-rule', ev.rule));
+    return c;
+  }
+
+  /* ---------- price sheet ---------- */
+  function priceSheet() {
+    var s = el('div', 'ecs-sheet ecs-prices');
+    s.appendChild(el('h2', '', 'Price sheet'));
+    s.appendChild(el('h3', '', 'How a month works'));
+    var ol = el('ol');
+    D.STEPS.forEach(function (x) { ol.appendChild(el('li', '', x)); });
+    s.appendChild(ol);
+    s.appendChild(el('h3', '', 'Wants'));
+    var t = el('table', 'ecs-table');
+    var hr = el('tr');
+    [['Want', ''], ['Price', 'n'], ['In a sale (20% off)', 'n']].forEach(function (x) { var th = el('th', x[1], x[0]); th.scope = 'col'; hr.appendChild(th); });
+    var th = el('thead'); th.appendChild(hr); t.appendChild(th);
+    var tb = el('tbody');
+    D.WANTS.forEach(function (w) {
+      var tr = el('tr'); var h = el('th', '', w.name); h.scope = 'row'; tr.appendChild(h);
+      tr.appendChild(el('td', 'n money', money(w.price)));
+      tr.appendChild(el('td', 'n money', money(E.wantsCost([w.id], 'sale'))));
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb); s.appendChild(t);
+    s.appendChild(el('h3', '', 'Other choices'));
+    var ul = el('ul');
+    ul.appendChild(el('li', '', 'Extra coverage plan: ' + money(D.INSURANCE.cost) + ' for one month. In a month you have it, a medical bill costs ' + money(D.INSURANCE.medical) + ' instead of ' + money(D.event('medical').effect.amount) + '. Decide before you draw.'));
+    ul.appendChild(el('li', '', 'Savings: everyone starts with ' + money(D.START_SAVINGS) + '. At the end of each month your savings earn ' + D.INTEREST_PCT + '% interest, rounded to the nearest dollar. (Real savings accounts pay far less; the rate is made big so the game shows it.)'));
+    ul.appendChild(el('li', '', 'Short of money? Take it out of savings: write it as a minus in the Save column. Your balance must not go below $0.'));
+    s.appendChild(ul);
+    return s;
+  }
+
+  /* ---------- teacher ledger ---------- */
+  function ledgerTable(list, deal) {
+    var t = el('table', 'ecs-ledger');
+    var cg = el('colgroup'); cg.appendChild(el('col', 'hn')); cg.appendChild(el('col', 'job'));
+    cg.appendChild(el('col', 'money')); cg.appendChild(el('col', 'money'));
+    for (var i = 0; i < D.MONTHS; i++) ['ev', 'wa', 'wa', 'bal'].forEach(function (c) { cg.appendChild(el('col', c)); });
+    cg.appendChild(el('col', 'end'));
+    t.appendChild(cg);
+    var thead = el('thead');
+    var r1 = el('tr'), r2 = el('tr');
+    function hth(row, text, span, rows, cls) { var th = el('th', cls || '', text); th.scope = span > 1 ? 'colgroup' : 'col'; if (span > 1) th.colSpan = span; if (rows > 1) th.rowSpan = rows; row.appendChild(th); }
+    hth(r1, '#', 1, 2); hth(r1, 'Job', 1, 2); hth(r1, 'Pay', 1, 2); hth(r1, 'Fixed', 1, 2);
+    for (var m = 1; m <= D.MONTHS; m++) {
+      hth(r1, 'Month ' + m, 4, 1, 'mhead');
+      ['Event', 'Wants', 'Save', 'Balance'].forEach(function (x) { hth(r2, x, 1, 1); });
+    }
+    hth(r1, 'Savings after month 4', 1, 2);
+    thead.appendChild(r1); thead.appendChild(r2); t.appendChild(thead);
+    var tb = el('tbody');
+    list.forEach(function (h, idx) {
+      var tr = el('tr'); tr.dataset.household = String(h.number);
+      var th = el('th', '', String(h.number)); th.scope = 'row'; tr.appendChild(th);
+      tr.appendChild(el('td', 'job', h.arch.job));
+      tr.appendChild(el('td', 'money', money(h.arch.net)));
+      tr.appendChild(el('td', 'money', money(h.m.fixed)));
+      for (var mm = 0; mm < D.MONTHS; mm++) {
+        tr.appendChild(el('td', 'dealt', deal ? D.event(deal[idx][mm]).short : ''));
+        tr.appendChild(el('td')); tr.appendChild(el('td')); tr.appendChild(el('td'));
+      }
+      tr.appendChild(el('td'));
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    return t;
+  }
+  function ledgerSheet() {
+    var s = el('div', 'ecs-sheet ecs-ledger-sheet');
+    s.appendChild(el('h2', '', 'Teacher ledger'));
+    s.appendChild(el('p', 'ecs-note', 'Pay and fixed costs are each month’s; add $40 to fixed in a month a household buys the extra coverage plan. Balance = start + pay − fixed + event − wants − save. ' +
+      (S.mode === 'deal' ? 'Each household’s dealt event is printed in its Event box.' : 'Write the event’s amount, + or −, in the Event box.')));
+    var w = el('div', 'ecs-wrapx'); w.tabIndex = 0; w.setAttribute('role', 'region'); w.setAttribute('aria-label', 'The ledger table (scrolls sideways)');
+    w.appendChild(ledgerTable(households(), dealt())); s.appendChild(w);
+    return s;
+  }
+
+  /* ---------- debrief ---------- */
+  function debriefSheet() {
+    var s = el('div', 'ecs-sheet ecs-debrief');
+    s.appendChild(el('h2', '', 'Debrief: four months of a household budget'));
+    s.appendChild(el('p', 'ecs-note', 'Household number: ______'));
+    D.DEBRIEF.forEach(function (q, i) {
+      var b = el('div', 'ecs-q');
+      b.appendChild(el('p', '', (i + 1) + '. ' + q));
+      var lines = el('div', 'ecs-lines'); lines.setAttribute('aria-hidden', 'true');
+      for (var k = 0; k < 3; k++) lines.appendChild(el('span'));
+      b.appendChild(lines);
+      s.appendChild(b);
+    });
+    return s;
+  }
+
+  /* ---------- teacher key ---------- */
+  function keySheet() {
+    var list = households(), deal = dealt();
+    var s = el('div', 'ecs-sheet small ecs-key');
+    s.appendChild(el('h2', '', 'Teacher key'));
+    s.appendChild(el('p', '', D.BASIS + ' Households: ' + S.n + '. Seed: ' + S.seed + '. Every household starts with ' + money(D.START_SAVINGS) +
+      ' in savings; interest is ' + D.INTEREST_PCT + '% a month on savings, rounded (a simplified rate). The game is four months.'));
+    s.appendChild(el('h3', '', 'Each household, each month'));
+    s.appendChild(el('p', 'ecs-note', 'Left over is pay less fixed costs, before any event, want or saving: what the household can expect each month. With the plan it is $40 less.'));
+    var t = el('table', 'ecs-table ecs-keytable');
+    var hr = el('tr');
+    [['#', 'n'], ['Job', ''], ['Household', ''], ['Pay', 'n'], ['Fixed', 'n'], ['Left over', 'n'], ['With plan', 'n'], ['Rent +8%', 'n'], ['Food +10%', 'n'], ['Week', 'n'], ['Repair', 'n'], ['Goal', 'n']].forEach(function (x) {
+      var th = el('th', x[1], x[0]); th.scope = 'col'; hr.appendChild(th);
+    });
+    var thead = el('thead'); thead.appendChild(hr); t.appendChild(thead);
+    var tb = el('tbody');
+    list.forEach(function (h) {
+      var tr = el('tr'); tr.dataset.household = String(h.number);
+      var th = el('th', 'n', String(h.number)); th.scope = 'row'; tr.appendChild(th);
+      tr.appendChild(el('td', '', h.arch.job));
+      tr.appendChild(el('td', '', h.arch.household));
+      [h.arch.net, h.m.fixed, h.m.left, h.m.left - D.INSURANCE.cost, h.m.rent, h.m.food, h.m.week, h.m.repair, h.m.goalTotal].forEach(function (v) {
+        tr.appendChild(el('td', 'n money', money(v)));
+      });
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb); s.appendChild(scroller(t, 'Each household’s numbers'));
+    if (deal) {
+      s.appendChild(el('h3', '', 'Dealt events (seed ' + S.seed + ')'));
+      var dt = el('table', 'ecs-table ecs-dealtable');
+      var dh = el('tr');
+      ['#', 'Month 1', 'Month 2', 'Month 3', 'Month 4'].forEach(function (x) { var th = el('th', '', x); th.scope = 'col'; dh.appendChild(th); });
+      var dth = el('thead'); dth.appendChild(dh); dt.appendChild(dth);
+      var dtb = el('tbody');
+      list.forEach(function (h, i) {
+        var tr = el('tr'); var th = el('th', '', String(h.number)); th.scope = 'row'; tr.appendChild(th);
+        deal[i].forEach(function (id, m) {
+          var v = E.eventValue(h.arch, id, {}).amount + E.carryValue(h.arch, m ? deal[i][m - 1] : '');
+          var ev = D.event(id);
+          var carry = E.carryValue(h.arch, m ? deal[i][m - 1] : '');
+          var note = v ? ' (' + signed(v) + (carry ? ', with last month’s rent rise' : '') + ')' : '';
+          tr.appendChild(el('td', '', ev.title + note));
+        });
+        dtb.appendChild(tr);
+      });
+      dt.appendChild(dtb); s.appendChild(scroller(dt, 'The dealt events'));
+      s.appendChild(el('p', 'ecs-note', 'A medical bill is shown without the plan (' + money(D.event('medical').effect.amount) + '; ' + money(D.INSURANCE.medical) + ' with it). A rent rise drawn last month adds to this month’s amount.'));
+    }
+    s.appendChild(el('h3', '', 'The sixteen event cards'));
+    var et = el('table', 'ecs-table ecs-eventkey');
+    var eh = el('tr');
+    ['Card', 'What happens', 'Kind'].forEach(function (x) { var th = el('th', '', x); th.scope = 'col'; eh.appendChild(th); });
+    var eth = el('thead'); eth.appendChild(eh); et.appendChild(eth);
+    var etb = el('tbody');
+    D.EVENTS.forEach(function (ev, i) {
+      var tr = el('tr'); tr.dataset.event = ev.id;
+      var th = el('th', '', (i + 1) + '. ' + ev.title); th.scope = 'row'; tr.appendChild(th);
+      tr.appendChild(el('td', '', ev.rule));
+      tr.appendChild(el('td', '', ev.good === true ? 'helps' : ev.good === false ? 'costs' : 'a choice'));
+      etb.appendChild(tr);
+    });
+    et.appendChild(etb); s.appendChild(scroller(et, 'The sixteen event cards'));
+    s.appendChild(el('h3', '', 'Running it'));
+    var ol = el('ol');
+    ['Give each household its card, a price sheet and its starting savings of ' + money(D.START_SAVINGS) + '.',
+     S.mode === 'deal' ? 'Each month, read each household its dealt event from the table above.' : 'Each month, shuffle the event deck and let each household draw one card (put it back after).',
+     'Households fill in one row of their card a month. Check one or two rows against this key.',
+     'Type the class’s numbers into the ledger helper to see each balance and the class chart, then use the debrief questions.'
+    ].forEach(function (x) { ol.appendChild(el('li', '', x)); });
+    s.appendChild(ol);
+    return s;
+  }
+
+  /* ---------- ledger helper ---------- */
+  function choice(h, m) {
+    var row = S.ledger[h] || [];
+    return row[m - 1] || { e: '', gave: false, ins: false, w: 0, s: 0 };
+  }
+  function setChoice(h, m, patch) {
+    var row = S.ledger[h] || (S.ledger[h] = []);
+    while (row.length < m) row.push({ e: '', gave: false, ins: false, w: 0, s: 0 });
+    Object.assign(row[m - 1], patch);
+    save();
+  }
+  function runHousehold(h) {
+    var cs = [];
+    for (var m = 1; m <= D.MONTHS; m++) {
+      var c = choice(h.number, m);
+      cs.push({ event: c.e, gave: c.gave, insured: c.ins, wants: c.w, save: c.s });
+    }
+    return E.run(h.arch, cs);
+  }
+  /* The computed cells of one helper row: a change to a household's numbers updates its row and the
+     chart in place, so the focus stays where the teacher is typing. */
+  function fillRow(cells, r) {
+    cells.ev.textContent = signed(r.event);
+    cells.bal.textContent = money(r.balance);
+    cells.sav.textContent = money(r.savings);
+    cells.chk.className = r.short ? 'short ecs-check' : 'ok ecs-check';
+    cells.chk.textContent = r.balance < 0 ? 'Short by ' + money(-r.balance) + ': take it from savings' : (r.savingsStart + r.save < 0 ? 'Took out more than was saved' : 'OK');
+  }
+  var chartBox = null;
+  function drawChart(list) {
+    if (!chartBox) return;
+    clear(chartBox);
+    var vals = list.map(function (h) { return Math.max(0, runHousehold(h)[S.month - 1].savings); });
+    var svgText = ChartSvg.bar({ categories: list.map(function (h) { return String(h.number); }), series: [{ label: 'Savings after month ' + S.month + ' ($)', values: vals, color: '#3b6fb6' }] },
+      { W: 960, H: 380, yMax: Math.max.apply(null, vals) > 0 ? 0 : 100, title: 'Savings after month ' + S.month + ', by household number', yLabel: 'Savings ($)', xLabel: 'Household', noRotate: true, idPrefix: 'ecs' });
+    var svg = new DOMParser().parseFromString(svgText, 'image/svg+xml').documentElement;   // ChartSvg escapes its labels; no typed text reaches it
+    chartBox.appendChild(document.importNode(svg, true));
+    chartBox.appendChild(el('figcaption', '', 'In household-number order, not a ranking. On screen only: it is never printed.'));
+  }
+  function helperView() {
+    var list = households(), deal = dealt();
+    var wrap = el('div', 'ecs-help');
+    var bar = el('div', 'bar');
+    var g = el('div', 'tabs'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Month'); g.style.margin = '0';
+    for (var m = 1; m <= D.MONTHS; m++) {
+      (function (mm) {
+        var b = el('button', 'secondary', 'Month ' + mm); b.type = 'button'; b.dataset.month = String(mm);
+        b.setAttribute('aria-pressed', String(mm === S.month));
+        b.addEventListener('click', function () { S.month = mm; save(); draw(); });
+        g.appendChild(b);
+      })(m);
+    }
+    bar.appendChild(g);
+    if (deal) {
+      var fill = el('button', 'secondary', 'Fill in the dealt events'); fill.type = 'button'; fill.id = 'fillDealtBtn';
+      fill.addEventListener('click', function () {
+        list.forEach(function (h, i) { for (var mm = 1; mm <= D.MONTHS; mm++) setChoice(h.number, mm, { e: deal[i][mm - 1] }); });
+        draw();
+      });
+      bar.appendChild(fill);
+    }
+    var clr = el('button', 'secondary', 'Clear the helper'); clr.type = 'button'; clr.id = 'clearLedgerBtn';
+    clr.addEventListener('click', function () {
+      if (!window.confirm('Clear every number typed into the ledger helper?')) return;
+      S.ledger = {}; save(); draw();
+    });
+    bar.appendChild(clr);
+    wrap.appendChild(bar);
+    wrap.appendChild(el('p', 'status', 'Type what each household did this month. Save is what it moved into savings; type a minus to take money out. The helper keeps numbers only, by household number.'));
+    var sc = el('div', 'ecs-wrapx'); sc.tabIndex = 0; sc.setAttribute('role', 'region'); sc.setAttribute('aria-label', 'The helper table');
+    var t = el('table');
+    var hr = el('tr');
+    [['#', 'n'], ['Job', ''], ['Event', ''], ['Plan', ''], ['Wants paid', 'n'], ['Save', 'n'], ['Event amount', 'n'], ['Balance', 'n'], ['Savings', 'n'], ['Check', '']].forEach(function (x) {
+      var th = el('th', x[1], x[0]); th.scope = 'col'; hr.appendChild(th);
+    });
+    var thead = el('thead'); thead.appendChild(hr); t.appendChild(thead);
+    var tb = el('tbody');
+    list.forEach(function (h) {
+      var c = choice(h.number, S.month);
+      var rows = runHousehold(h), r = rows[S.month - 1];
+      var tr = el('tr'); tr.dataset.household = String(h.number);
+      var th = el('th', 'n', String(h.number)); th.scope = 'row'; tr.appendChild(th);
+      tr.appendChild(el('td', '', h.arch.job));
+      var who = 'Household ' + h.number + ', month ' + S.month;
+      var sel = el('select'); sel.setAttribute('aria-label', who + ': event');
+      var o0 = el('option', '', '(none yet)'); o0.value = ''; sel.appendChild(o0);
+      D.EVENTS.forEach(function (ev) {
+        if (ev.id === 'fundraiser') {
+          var a = el('option', '', ev.title + ': said no'); a.value = 'fundraiser'; sel.appendChild(a);
+          var b = el('option', '', ev.title + ': gave $25'); b.value = 'fundraiser:gave'; sel.appendChild(b);
+        } else { var o = el('option', '', ev.title); o.value = ev.id; sel.appendChild(o); }
+      });
+      sel.value = c.e === 'fundraiser' && c.gave ? 'fundraiser:gave' : c.e;
+      sel.addEventListener('change', function () {
+        var v = sel.value; setChoice(h.number, S.month, { e: v.split(':')[0], gave: v === 'fundraiser:gave' }); refresh();
+      });
+      var td1 = el('td'); td1.appendChild(sel); tr.appendChild(td1);
+      var cb = el('input'); cb.type = 'checkbox'; cb.checked = c.ins; cb.setAttribute('aria-label', who + ': bought the coverage plan');
+      cb.addEventListener('change', function () { setChoice(h.number, S.month, { ins: cb.checked }); refresh(); });
+      var td2 = el('td'); td2.appendChild(cb); tr.appendChild(td2);
+      [['w', 'wants paid', 0], ['s', 'saved (minus to take out)', -99999]].forEach(function (f) {
+        var inp = el('input'); inp.type = 'number'; inp.step = '1'; inp.min = String(f[2]); inp.max = '99999';
+        inp.value = String(c[f[0]]); inp.setAttribute('aria-label', who + ': ' + f[1]); inp.dataset.field = f[0];
+        inp.addEventListener('change', function () {
+          var v = Math.round(Number(inp.value)); if (!isFinite(v)) v = 0;
+          v = Math.max(f[2], Math.min(99999, v));
+          inp.value = String(v);
+          var patch = {}; patch[f[0]] = v; setChoice(h.number, S.month, patch); refresh();
+        });
+        var td = el('td', 'n'); td.appendChild(inp); tr.appendChild(td);
+      });
+      var cells = { ev: el('td', 'n money ecs-evamt'), bal: el('td', 'n money ecs-bal'), sav: el('td', 'n money ecs-sav'), chk: el('td') };
+      tr.appendChild(cells.ev); tr.appendChild(cells.bal); tr.appendChild(cells.sav); tr.appendChild(cells.chk);
+      tb.appendChild(tr);
+      function refresh() { fillRow(cells, runHousehold(h)[S.month - 1]); drawChart(list); }
+      fillRow(cells, r);
+    });
+    t.appendChild(tb); sc.appendChild(t); wrap.appendChild(sc);
+    var fig = el('figure', 'ecs-chart'); fig.style.margin = '1rem 0 0';
+    chartBox = fig;
+    wrap.appendChild(fig);
+    drawChart(list);
+    return wrap;
+  }
+
+  /* ---------- drawing ---------- */
+  function pieceNodes(tab) {
+    if (tab === 'households') { var g = el('div', 'ecs-grid'); households().forEach(function (h) { g.appendChild(householdCard(h)); }); return g; }
+    if (tab === 'events') { var e = el('div', 'ecs-evgrid'); D.EVENTS.forEach(function (ev, i) { e.appendChild(eventCard(ev, i)); }); return e; }
+    if (tab === 'prices') return priceSheet();
+    if (tab === 'ledger') return ledgerSheet();
+    if (tab === 'debrief') return debriefSheet();
+    if (tab === 'key') return keySheet();
+    return helperView();
+  }
+  var PRINT_NOTES = {
+    households: 'Two household cards to a page, with a dashed line to cut along.',
+    events: 'Sixteen event cards, eight to a page.',
+    prices: 'One page. Copy one for each household.',
+    ledger: 'Landscape. Households down, the four months across.',
+    debrief: 'One page. Copy one for each household.',
+    key: 'For the teacher: each household’s numbers and every event’s arithmetic.'
+  };
+  function draw() {
+    tabBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.tab === S.tab)); });
+    els.panelTitle.textContent = TABS[S.tab];
+    var printable = S.tab !== 'helper';
+    els.previewBtn.hidden = els.printBtn.hidden = !printable;
+    els.printNote.textContent = printable ? PRINT_NOTES[S.tab] + ' Nothing has been printed on paper by this site’s tests.' : '';
+    els.printBtn.textContent = printable ? 'Print ' + TABS[S.tab].toLowerCase() : 'Print';
+    els.previewBtn.textContent = printable ? 'Preview ' + TABS[S.tab].toLowerCase() : 'Preview pages';
+    chartBox = null;
+    clear(els.view);
+    els.view.appendChild(pieceNodes(S.tab));
+    var reps = Math.ceil(S.n / D.ARCHETYPES.length);
+    els.setupNote.textContent = S.n + (S.n === 1 ? ' household' : ' households') + ' from ' + Math.min(S.n, D.ARCHETYPES.length) + ' jobs' +
+      (S.n > D.ARCHETYPES.length ? ' (a job appears up to ' + reps + ' times)' : '') + '. Seed ' + S.seed + '. Events ' + (S.mode === 'deal' ? 'dealt by the seed.' : 'drawn from the deck.');
+  }
+
+  /* ---------- printing ---------- */
+  var built = false;
+  function buildPiece(tab) {
+    if (tab === 'helper') return false;
+    PrintKit.setPage({ paper: S.paper, orientation: tab === 'ledger' ? 'landscape' : 'portrait', margin: tab === 'ledger' ? '0.4in' : '0.5in' });
+    clear(els.printArea);
+    if (tab === 'households') {
+      var box = el('div', 'ecs-hhcards-wrap');
+      els.printArea.appendChild(box);
+      PrintKit.renderCards(box, households(), { cols: 1, perPage: 2 }, householdCard);
+      Array.prototype.forEach.call(box.children, function (g) { g.classList.add('ecs-hhcards'); });
+    } else if (tab === 'events') {
+      var eb = el('div', 'ecs-evcards-wrap');
+      els.printArea.appendChild(eb);
+      PrintKit.renderCards(eb, D.EVENTS, '2x4', eventCard);
+    } else {
+      var page = el('div', 'pk-page ecs-print-' + tab);
+      page.appendChild(pieceNodes(tab));
+      els.printArea.appendChild(page);
+    }
+    els.printArea.dataset.piece = tab;
+    built = true;
+    return true;
+  }
+  els.printBtn.addEventListener('click', function () { if (buildPiece(S.tab)) window.print(); });
+  els.previewBtn.addEventListener('click', function () {
+    if (buildPiece(S.tab)) PrintKit.preview({ trigger: els.previewBtn, title: TABS[S.tab], onPrint: function () { els.printBtn.click(); } });
+  });
+  window.addEventListener('beforeprint', function () { if (!built) buildPiece(S.tab === 'helper' ? 'households' : S.tab); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------- setup controls ---------- */
+  function readSetup() {
+    S.n = E.clampInt(els.nInput.value, 1, E.MAX_HOUSEHOLDS, 24);
+    S.seed = E.clampInt(els.seedInput.value, 1, 999999, 1);
+    S.mode = els.modeDeal.checked ? 'deal' : 'draw';
+    S.paper = els.paperSelect.value === 'a4' ? 'a4' : 'letter';
+    showSetup();
+    save(); draw();
+  }
+  function showSetup() {
+    els.nInput.value = String(S.n); els.seedInput.value = String(S.seed);
+    els.modeDeal.checked = S.mode === 'deal'; els.modeDraw.checked = S.mode !== 'deal';
+    els.paperSelect.value = S.paper;
+  }
+  [els.nInput, els.seedInput, els.paperSelect, els.modeDraw, els.modeDeal].forEach(function (n) { n.addEventListener('change', readSetup); });
+  els.newSeedBtn.addEventListener('click', function () {
+    els.seedInput.value = String(1 + Math.floor(Math.random() * 999999));
+    readSetup();
+  });
+  tabBtns.forEach(function (b) { b.addEventListener('click', function () { S.tab = b.dataset.tab; save(); draw(); }); });
+
+  /* ---------- share the setup: _shared/share.js ---------- */
+  function setShareNote(text, isError) {
+    els.shareNote.textContent = text || '';
+    els.shareNote.hidden = !text;
+    els.shareNote.classList.toggle('error', !!isError);
+  }
+  Share.mount(els.shareBtn, {
+    getState: function () { return { n: S.n, seed: S.seed, mode: S.mode }; },
+    param: SHARE_PARAM,
+    tool: 'economy-classroom-sim',
+    title: 'Share this setup',
+    noun: 'this game setup',
+    filename: 'budget game setup',
+    note: 'The link carries the number of households, the seed and how events are drawn, so another copy of the page prints the same packet. The ledger helper’s numbers stay here.',
+    successMessage: 'Link copied. It carries the setup only.',
+    onMessage: function (text, isError) { setShareNote(text, isError); }
+  });
+  function importShared() {
+    return Share.receive({
+      param: SHARE_PARAM,
+      validate: function (o) { return !!o && typeof o === 'object' && Number.isFinite(Number(o.n)) && Number.isFinite(Number(o.seed)); },
+      onError: function (m) { setShareNote(m, true); },
+      onState: function (o) {
+        S.n = E.clampInt(o.n, 1, E.MAX_HOUSEHOLDS, 24);
+        S.seed = E.clampInt(o.seed, 1, 999999, 1);
+        S.mode = o.mode === 'deal' ? 'deal' : 'draw';
+        save();
+        setShareNote('Opened a shared setup: ' + S.n + ' households, seed ' + S.seed + '. The ledger helper’s numbers were not changed.');
+        return true;
+      }
+    });
+  }
+
+  load();
+  importShared();
+  showSetup();
+  draw();
+  document.body.dataset.ready = 'yes';
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>
