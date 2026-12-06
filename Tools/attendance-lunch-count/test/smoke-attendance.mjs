@@ -247,6 +247,18 @@ const totalsText = page => page.$eval('#totals .big', n => n.textContent);
   await page.close();
 }
 
+/* ---------- leaving the tool clears the skip flag 123 wrote ---------- */
+{
+  const page = await open();
+  await addClass(page, 'Period 1');
+  await who(page, 'Ben Cho').click(); await who(page, 'Ben Cho').click();       // A today
+  await who(page, 'Eli Fox').click(); await who(page, 'Eli Fox').click();       // A today
+  eq(Object.keys(await flags(page)).sort(), ['p1-1', 'p1-4'], 'two absent students are on the skip list');
+  await page.click('#removeSectionBtn'); await settle(page, 60);
+  eq(Object.keys(await flags(page)), [], 'removing the class takes its absent students off the skip list');
+  await page.close();
+}
+
 /* ---------- the week table equals the stored marks (a fixed Wednesday, so it never depends on today) ---------- */
 {
   const page = await open();

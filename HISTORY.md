@@ -9,6 +9,12 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-194b fix to AI-194 (selector line code): tool 123's registry line, scoped colour tokens and print counts (2026-12-06, `CACHE_VERSION` v726, no decision numbers)
+
+**What was wrong.** (1) `test:registry` check 9 listed `alc_v1` as a student-data key the old 009 list never covered, so CI would have gone red: it now has its line, with its reason, in `SINCE_THE_MIGRATION` in `registry-shape.test.mjs`, as 042's awards key does. (2) 123 declared its four `--st-*` fill pairs on `:root`, which Common item 4 forbids: they are now declared on `.tile` and `table.week` (and the dark set on those two under `:root[data-theme="dark"]:not(.a11y-filter-dark)`), so no page-wide token exists and the look is unchanged. (3) The print preview's A/T/E count cells were reported blue. Their computed colour was already `rgb(0, 0, 0)` on a transparent ground in Chromium; the blue seen is most likely sub-pixel fringing of 10 px text scaled in the preview. They now carry class `ct` (bold, `#000` on white, no shadow), which is the one honest thing to do about it; not confirmed on a screen of the reporter's. (4) Removing a class now clears the `crh_flags_v1` absent flag of every student marked Absent or Excused today in it (by the roster id 123 wrote it with). Update from roster does not: a student the roster has already dropped has no id left to look up, so their flag stays until the day rolls over (tried, failed on exactly that, and left out).
+
+**Not verified.** Nothing printed on paper; the blue was not reproduced as a colour, only reasoned about.
+
 ## AI-193 G30 session 2 (selector line code): week-plan readers in 107, 090 and 044, and 119's one-page print (improvement list row 89, 2026-12-05, `CACHE_VERSION` v725, no decision numbers; built as v721, moved above AI-191's v721, AI-190's v723 and AI-194's v724 when main was merged in)
 
 **Where things stood.** As AI-188 left it: 119 and `LessonWeek.dayCells()` built, no reader. Confirmed against the code: 044 already had a Packet Builder pull for 107's agenda (`agendaFor`, `smoke-agenda-pull.mjs`), which this copies; 090's `reads` and 107's `reads` had no `lesson-week-grid`. Differed from the spec: the key is `lesson-week-grid` (not `lpw_v1`), and a verifier's note said a realistic five-class week printed two pages at 6pt, which reproduced (page 1 held three rows; the preview also showed a stray header row at the foot of page 1).

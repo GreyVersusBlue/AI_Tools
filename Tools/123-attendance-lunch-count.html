@@ -57,14 +57,16 @@
 <style>
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  /* status fills: a tint and its own ink, always with a letter and a word beside them */
-  :root {
+  /* status fills: a tint and its own ink, always with a letter and a word beside them.
+     Scoped to the tiles and the week table, not :root, so no page-wide token is added. */
+  .tile, table.week {
     --st-p-bg: #e0f0e4; --st-p-ink: #14532d;
     --st-a-bg: #fbe0dc; --st-a-ink: #7a1d12;
     --st-t-bg: #fcefc9; --st-t-ink: #5e3a00;
     --st-e-bg: #dde9f5; --st-e-ink: #1c3d5c;
   }
-  :root[data-theme="dark"]:not(.a11y-filter-dark) {
+  :root[data-theme="dark"]:not(.a11y-filter-dark) .tile,
+  :root[data-theme="dark"]:not(.a11y-filter-dark) table.week {
     --st-p-bg: #1f3a28; --st-p-ink: #c4ecd0;
     --st-a-bg: #4a2420; --st-a-ink: #ffcfc7;
     --st-t-bg: #4a3a16; --st-t-ink: #ffe5a8;
@@ -151,7 +153,8 @@
   #printArea th, #printArea td { border: 1px solid #000; padding: 2px 6px; text-align: center; font-size: 10pt; color: #000; }
   #printArea th { background: #e8e8e8; }
   #printArea td.nm, #printArea th.nm { text-align: left; }
-  #printArea td.k { font-weight: 700; }
+  #printArea td.k, #printArea td.ct { font-weight: 700; }
+  #printArea td.ct { color: #000; background: #fff; text-shadow: none; }
   #printArea tr { break-inside: avoid; }
   #printArea .lc-big { display: flex; gap: .3in; margin: .1in 0 .15in; flex-wrap: wrap; }
   #printArea .lc-big div { border: 2px solid #000; border-radius: 6px; padding: .06in .18in; text-align: center; }
@@ -319,16 +322,29 @@
     return !!f.id && !!StudentFlags.get(readFlags(), f.id, localToday()).absent;
   }
   /* Returns '' when the flag is as wanted or not applicable, else a note for the status line. */
-  function writeFlag(section, st, on) {
-    var f = flagId(section, st);
-    if (!f.id) return on ? ' (' + f.why + ', so other tools will not skip them)' : '';
+  function writeFlagId(id, on) {
     var day = localToday();
     var cur = readFlags();
-    if (!on && !StudentFlags.get(cur, f.id, day).absent) return '';
-    var next = StudentFlags.set(cur, f.id, 'absent', on, day);
+    if (!on && !StudentFlags.get(cur, id, day).absent) return '';
+    var next = StudentFlags.set(cur, id, 'absent', on, day);
     try { window.localStorage.setItem('crh_flags_v1', JSON.stringify(next))   /* StudentFlags.KEY, spelled out so check:registry can read it */; }
     catch (e) { return ' (the browser refused to store the skip list)'; }
     return '';
+  }
+  function writeFlag(section, st, on) {
+    var f = flagId(section, st);
+    if (!f.id) return on ? ' (' + f.why + ', so other tools will not skip them)' : '';
+    return writeFlagId(f.id, on);
+  }
+
+  /* A class removed while its students are marked Absent or Excused today must not leave them on the skip
+     list that 123 put them on. (Update from roster cannot do the same: by then the roster has forgotten the id.) */
+  function absentToday(section) {
+    return section.students.filter(function (st) { var m = C.markOf(section, localToday(), st.id); return m === 'A' || m === 'E'; })
+      .map(function (st) { return { name: st.name, id: flagId(section, st).id }; });
+  }
+  function clearFlagsFor(list) {
+    list.forEach(function (x) { if (x.id) writeFlagId(x.id, false); });
   }
 
   /* ---------- drawing ---------- */
@@ -489,6 +505,7 @@
   els.removeSectionBtn.addEventListener('click', function () {
     var s = sec(); if (!s) return;
     if (!window.confirm('Remove ' + doc.current + ' and all its attendance and lunch marks from this device?')) return;
+    clearFlagsFor(absentToday(s));
     delete doc.sections[doc.current];
     doc.current = Object.keys(doc.sections)[0] || '';
     save(); drawSections(); drawView(); say('Class removed.');
@@ -534,7 +551,7 @@
       w.rows.slice(p * PER_PAGE, (p + 1) * PER_PAGE).forEach(function (r) {
         var tr = el('tr'); tr.appendChild(el('td', 'nm', r.name));
         r.marks.forEach(function (m) { tr.appendChild(el('td', 'k', m)); });
-        [r.A, r.T, r.E].forEach(function (x) { tr.appendChild(el('td', '', String(x))); });
+        [r.A, r.T, r.E].forEach(function (x) { tr.appendChild(el('td', 'ct', String(x))); });
         tb.appendChild(tr);
       });
       tbl.appendChild(tb); page.appendChild(tbl);
