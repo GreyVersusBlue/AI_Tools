@@ -68,6 +68,30 @@ const stored = page => page.evaluate(() => {
 const pdfOf = async page => pdfPages(await page.pdf({ preferCSSPageSize: true, printBackground: false }));
 const viewTexts = page => page.$$eval('#view .go-text', ns => ns.map(n => n.textContent));
 
+/* AI-189b: every box of text (or writing line) in each Venn region of `scope`, as fractions of its
+   diagram's box, with each corner tested against the region with GoCore.vennInside(). A region cut off
+   at the smallest size (.go-full) is tested by its own box, which is all that shows. */
+async function vennBoxes(page, scope) {
+  return page.$$eval(scope + ' .go-venn', vs => vs.flatMap(v => {
+    const V = v.getBoundingClientRect();
+    return [...v.querySelectorAll('.go-region')].map(reg => {
+      const full = reg.classList.contains('go-full');
+      const els = full ? [reg] : [...reg.children].flatMap(c => c.classList.contains('go-lines') ? [...c.children] : [c]);
+      return {
+        part: reg.dataset.part, full, size: parseFloat(getComputedStyle(reg).fontSize),
+        boxes: els.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map((n, i) => i % 2 ? (n - V.top) / V.height : (n - V.left) / V.width); })
+      };
+    });
+  }));
+}
+function vennInside(regions, label) {
+  ok(regions.length > 0 && regions.length % 3 === 0, `${label}: three regions per diagram (${regions.length})`);
+  for (const r of regions) {
+    const bad = r.boxes.filter(([l, t, rr, b]) => ![[l, t], [rr, t], [l, b], [rr, b]].every(([x, y]) => C.vennInside(r.part, x, y)));
+    ok(r.boxes.length > 0 && bad.length === 0, `${label} ${r.part}: every corner of its ${r.boxes.length} box(es) is inside its region${bad.length ? ' (outside: ' + JSON.stringify(bad.map(b => b.map(n => +n.toFixed(3)))) + ')' : ''}`);
+  }
+}
+
 try {
   // ---- a first visit ------------------------------------------------------------
   {
@@ -202,6 +226,7 @@ try {
     ok((await page.textContent('#printArea')).includes('Frogs'), 'the headings stay');
     eq(await page.$$eval('#printArea .go-namedate span', n => n.length), 2, 'name and date lines');
     await page.emulateMedia({ media: 'print' });
+    vennInside(await vennBoxes(page, '#printArea'), 'a blank Venn diagram on paper');
     eq(await pdfOf(page), 1, 'a blank Venn diagram is one page');
     await page.emulateMedia({ media: 'screen' });
     await page.click('#previewBtn');
@@ -233,6 +258,48 @@ try {
     await page.close();
   }
 
+  // ---- the Venn diagram's text stays in its circles (AI-189b) ------------------------
+  {
+    const long = 'Lives in ponds, marshes and slow streams for most of the year '.repeat(6).trim();
+    const docs = [['F', fixture('venn')], ['L', fixture('venn', { items: { left: long, both: long, right: long } })]];
+    const page = await open({ docs, width: 1920, height: 1080 });
+    await page.click('#titleInput'); await page.click('body', { position: { x: 5, y: 5 } });
+    await page.keyboard.press('f'); await settle(page, 300);
+    let regs = await vennBoxes(page, '#stageArea');
+    vennInside(regs, '1920x1080: the example');
+    ok(regs.every(r => !r.full && r.size >= 28), '1920x1080: the example fits, nothing cut off');
+    await page.evaluate(() => { const s = document.getElementById('savedSelect'); s.value = 'L'; s.dispatchEvent(new Event('change')); });
+    await settle(page, 150);
+    regs = await vennBoxes(page, '#stageArea');
+    vennInside(regs, '1920x1080: 400 characters in each region');
+    ok(regs.every(r => r.size >= 28), `1920x1080: long text never goes under 28px (smallest ${Math.min(...regs.map(r => r.size))})`);
+    ok(regs.some(r => r.full), 'long text that cannot fit is cut off at its region');
+    ok(!(await page.$eval('#fitNote', e => e.hidden)), 'and the page says so');
+    await page.keyboard.press('f'); await settle(page, 300);
+    regs = await vennBoxes(page, '#view');
+    vennInside(regs, 'the preview with long text');
+    // typing on the board refits as it goes
+    await page.evaluate(() => { const s = document.getElementById('savedSelect'); s.value = 'F'; s.dispatchEvent(new Event('change')); });
+    await page.check('#typeOnBoard'); await settle(page, 100);
+    await page.keyboard.press('f'); await settle(page, 300);
+    await page.click('#stageArea .go-region.right .go-text');
+    await page.keyboard.press('End'); await page.keyboard.press('Control+End');
+    await page.keyboard.type('\nCan live for ten years or more in a garden', { delay: 0 });
+    await settle(page, 150);
+    regs = await vennBoxes(page, '#stageArea');
+    vennInside(regs, 'after typing a fourth line on the board');
+    ok((await page.$eval('#stageArea .go-region.right .go-text', e => e.textContent)).includes('ten years'), 'the typed line is there');
+    await page.close();
+  }
+  for (const [label, extra] of [['filled, one to a page', {}], ['filled, two to a page', { perPage: 2 }], ['blank, two to a page', { mode: 'blank', perPage: 2 }], ['filled on A4', { paper: 'a4' }]]) {
+    const page = await open({ docs: [['V', fixture('venn', extra)]] });
+    await page.click('#printBtn'); await settle(page, 50);
+    await page.emulateMedia({ media: 'print' });
+    vennInside(await vennBoxes(page, '#printArea'), `paper, ${label}`);
+    eq(await pdfOf(page), 1, `paper, ${label}: one page`);
+    await page.close();
+  }
+
   // ---- the projector at 1280x720 ------------------------------------------------------
   for (const theme of ['light', 'dark']) {
     const docs = C.TYPES.map(t => [C.NAMES[t], fixture(t)]);
@@ -248,6 +315,10 @@ try {
       if (t === 'venn') {
         const box = await page.$eval('#stageArea .go-venn', e => e.getBoundingClientRect());
         ok(box.bottom <= 720, `${theme}: the Venn diagram fits the 720px screen (bottom ${Math.round(box.bottom)})`);
+        const regs = await vennBoxes(page, '#stageArea');
+        vennInside(regs, `${theme} 1280x720: the example`);
+        ok(regs.every(r => !r.full && r.size >= 28), `${theme} 1280x720: the example fits at 28px or more, nothing cut off`);
+        ok(await page.$eval('#fitNote', e => e.hidden), `${theme}: no note that text is cut off`);
       }
       eq((await a11yScan(page)).map(x => x.id), [], `${theme} ${t}: axe finds nothing serious on the projector`);
     }

@@ -164,5 +164,38 @@ for (const tp of C.TYPES) {
   if (EX[tp].count !== undefined) eq(d.count, EX[tp].count, `${tp} example: its count is in bounds`);
 }
 
+// ---- the Venn diagram's regions (AI-189b) ----------------------------------------
+{
+  const parts = ['left', 'both', 'right'];
+  const corners = r => [[r.left, r.top], [r.left + r.width, r.top], [r.left, r.top + r.height], [r.left + r.width, r.top + r.height]].map(([x, y]) => [x / 100, y / 100]);
+  for (const part of parts) {
+    for (const half of C.VENN_HALVES) {
+      const r = C.vennRect(part, half);
+      ok(r && r.width > 0 && r.height > 0, `${part} at half ${half}: a rectangle`);
+      ok(corners(r).every(([x, y]) => C.vennInside(part, x, y)), `${part} at half ${half}: every corner is inside its region`);
+      // the margin: a point a little past each corner is still inside the region
+      const c = r.left + r.width / 2;
+      ok(C.vennInside(part, c / 100, (r.top - 1) / 100) && C.vennInside(part, c / 100, (r.top + r.height + 1) / 100), `${part} at half ${half}: the rectangle stays off the stroke`);
+    }
+    const t = C.VENN_HALVES.map(h => C.vennRect(part, h).width);
+    ok(t.every((w, i) => i === 0 || w < t[i - 1]), `${part}: a taller rectangle is a narrower one`);
+    eq(C.vennRect(part, 0), null, `${part}: no rectangle of no height`);
+    eq(C.vennRect(part, 50), null, `${part}: no rectangle taller than the circle`);
+  }
+  eq(C.vennRect('middle', 20), null, 'an unknown part has no rectangle');
+  const l = C.vennRect('left', 27), rr = C.vennRect('right', 27);
+  ok(Math.abs(l.left - (100 - rr.left - rr.width)) < 1e-9 && Math.abs(l.width - rr.width) < 1e-9, 'left and right are mirror images');
+  const b = C.vennRect('both', 27);
+  ok(Math.abs(b.left + b.width / 2 - 50) < 1e-9, 'the middle is centred');
+  // AI-189's fixed boxes (left 13% to 31%, 20% to 80% high) crossed the middle arc: the left box's
+  // right edge must stop short of where the right circle begins, at every height
+  for (const half of C.VENN_HALVES) {
+    const r = C.vennRect('left', half), tip = (C.VENN.cx[1] - C.VENN.rx) / C.VENN.w * 100;
+    ok(r.left + r.width < tip, `left at half ${half}: stops before the right circle (${(r.left + r.width).toFixed(2)}% < ${tip.toFixed(2)}%)`);
+  }
+  ok(C.vennInside('left', 0.2, 0.5) && C.vennInside('both', 0.5, 0.5) && C.vennInside('right', 0.8, 0.5), 'one point in each region');
+  ok(!C.vennInside('left', 0.01, 0.01) && !C.vennInside('both', 0.5, 0.01) && !C.vennInside('right', 0.99, 0.99), 'the corners of the box are in no region');
+}
+
 console.log(`go-core: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

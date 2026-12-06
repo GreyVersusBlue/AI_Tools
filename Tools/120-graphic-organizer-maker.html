@@ -39,7 +39,12 @@
 
      The organizer is drawn with DOM nodes and textContent, never innerHTML for
      typed text. The Venn diagram is two ellipses in an inline SVG with three HTML
-     regions laid over it (SVG text does not wrap). Arrows are inline SVG in
+     regions laid over it (SVG text does not wrap). Each region's box is placed
+     inside its part of the picture by GoCore.vennRect(), and fitVenn() takes the
+     shortest box the text fits and shrinks the type until it does (never under
+     28px on the projector, 12px in the preview, 7pt on paper; past that the text
+     is cut at the box and #fitNote says so). Paper is measured off-screen at the
+     printed width when the sheet is built (AI-189b). Arrows are inline SVG in
      currentColor.
 
      THE PROJECTOR. #stageArea holds the organizer and is made fullscreen by
@@ -123,16 +128,20 @@
   .go-arrow { display: flex; align-items: center; justify-content: center; color: var(--ink); }
   .go-arrow svg { width: 1.8em; height: 1.2em; display: block; }
 
-  /* Venn: the SVG fills the box; three regions are laid over it. */
-  .go-venn-heads { display: grid; grid-template-columns: 1fr 1fr; text-align: center; }
+  /* Venn: the SVG fills the box; three regions are laid over it. Each region's
+     box is placed by fitVenn() from GoCore.vennRect() (inline left/top/width/
+     height), so it is inside its part of the picture at any size; fitVenn()
+     also picks the type size. The headings sit over the circles' centres. */
+  .go-venn-heads { display: grid; grid-template-columns: 1fr 1fr; text-align: center; padding: 0 22.5%; column-gap: 1em; }
   .go-venn { position: relative; width: 100%; aspect-ratio: 16 / 9; }
   .go-venn svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--ink); }
   .go-venn ellipse { fill: none; stroke: currentColor; stroke-width: 2.5; }
-  .go-venn .go-region { position: absolute; top: 20%; bottom: 20%; display: flex; flex-direction: column; }
-  .go-venn .go-region.left { left: 13%; width: 18%; }
-  .go-venn .go-region.both { left: 37%; width: 26%; text-align: center; }
-  .go-venn .go-region.right { left: 70.5%; width: 17.5%; }
+  .go-venn .go-region { position: absolute; display: flex; flex-direction: column; justify-content: center; }
+  .go-venn .go-region.both { text-align: center; }
   .go-venn .go-region .go-head { text-align: center; }
+  /* text that does not fit even at the smallest size is cut at the region's edge */
+  .go-venn .go-region.go-full { justify-content: flex-start; overflow: hidden; }
+  .fit-note { font-size: .85rem; color: var(--muted); margin: .4rem 0 0; }
 
   /* T-chart */
   .go-tchart { width: 100%; border-collapse: collapse; table-layout: fixed; }
@@ -164,8 +173,13 @@
   /* the projector: the type grows with the screen, never under 28px */
   #stageArea.is-fullscreen { min-height: 100vh; border-radius: 0; border: 0; padding: 2.5vh 3vw; overflow: auto; }
   #stageArea.is-fullscreen .go-org { font-size: clamp(28px, 2.3vw, 46px); }
-  #stageArea.is-fullscreen .go-venn { width: min(100%, calc(66vh * 16 / 9)); margin: 0 auto; }
-  #stageArea.is-fullscreen .go-venn-heads { width: min(100%, calc(66vh * 16 / 9)); margin: 0 auto; }
+  /* a Venn diagram on the projector takes all the room the title and the bar leave */
+  #stageArea.is-fullscreen.venn-stage { height: 100vh; display: flex; flex-direction: column; }
+  #stageArea.is-fullscreen.venn-stage #view,
+  #stageArea.is-fullscreen.venn-stage .go-org,
+  #stageArea.is-fullscreen.venn-stage .go-venn-wrap { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  #stageArea.is-fullscreen.venn-stage .go-venn { flex: 1 1 auto; aspect-ratio: auto; min-height: 8em; }
+  #stageArea.is-fullscreen.venn-stage .go-venn-heads .go-head { margin-bottom: .15em; }
   #stageArea.is-fullscreen .go-kwl .go-box { min-height: 8em; }
   .stage-bar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .8rem; }
   .stage-bar .keys { color: var(--muted); font-size: .85rem; margin-left: auto; }
@@ -181,7 +195,7 @@
   #printArea .go-line { min-height: .3in; border-bottom-color: #555; }
   #printArea .pk-half .go-line { min-height: .26in; }
   #printArea .go-tchart td { border-bottom-color: #999; padding: .15em .45em; }
-  #printArea .go-venn { aspect-ratio: 3 / 2; }
+  #printArea .go-venn { aspect-ratio: 4 / 3; }
   #printArea .pk-half .go-venn { aspect-ratio: 2 / 1; }
   #printArea .go-kwl .go-box { min-height: 7in; }
   #printArea .pk-half .go-kwl .go-box { min-height: 2.6in; }
@@ -271,6 +285,7 @@
             <span class="keys">F: fullscreen</span>
           </div>
         </div>
+        <p class="fit-note" id="fitNote" hidden>Some of this Venn diagram’s text does not fit its circle at the smallest size, so it is cut off: shorten that part.</p>
       </div>
     </div>
   </div>
@@ -288,7 +303,7 @@
   var SVGNS = 'http://www.w3.org/2000/svg';
 
   var els = {};
-  ['savedSelect', 'newBtn', 'nameInput', 'deleteBtn', 'status', 'typeSelect', 'titleInput', 'exampleBtn',
+  ['savedSelect', 'newBtn', 'nameInput', 'deleteBtn', 'status', 'fitNote', 'typeSelect', 'titleInput', 'exampleBtn',
    'fields', 'countRow', 'addBtn', 'removeBtn', 'modeFilled', 'modeBlank', 'per1', 'per2', 'paperSelect',
    'nameLines', 'previewBtn', 'printBtn', 'stageArea', 'view', 'stageBtn', 'typeOnBoard', 'printArea'].forEach(function (id) {
     els[id] = document.getElementById(id);
@@ -459,7 +474,7 @@
   }
 
   function venn(d, o) {
-    var wrap = el('div');
+    var wrap = el('div', 'go-venn-wrap');
     var heads = el('div', 'go-venn-heads');
     heads.appendChild(el('p', 'go-head', d.headings.a));
     heads.appendChild(el('p', 'go-head', d.headings.b));
@@ -470,16 +485,18 @@
     s.setAttribute('preserveAspectRatio', 'none');
     s.setAttribute('aria-hidden', 'true');
     s.setAttribute('focusable', 'false');
-    [60, 100].forEach(function (cx) {
+    C.VENN.cx.forEach(function (cx) {
       var e = document.createElementNS(SVGNS, 'ellipse');
-      e.setAttribute('cx', String(cx)); e.setAttribute('cy', '50');
-      e.setAttribute('rx', '52'); e.setAttribute('ry', '47');
+      e.setAttribute('cx', String(cx)); e.setAttribute('cy', String(C.VENN.cy));
+      e.setAttribute('rx', String(C.VENN.rx)); e.setAttribute('ry', String(C.VENN.ry));
       e.setAttribute('vector-effect', 'non-scaling-stroke');
       s.appendChild(e);
     });
     v.appendChild(s);
     [['left', 'left', null], ['both', 'both', d.headings.c], ['right', 'right', null]].forEach(function (r) {
       var reg = el('div', 'go-region ' + r[0]);
+      reg.dataset.part = r[0];
+      placeRegion(reg, 27);
       reg.setAttribute('role', 'group');
       reg.setAttribute('aria-label', r[0] === 'left' ? 'Only ' + d.headings.a : r[0] === 'right' ? 'Only ' + d.headings.b : d.headings.c || 'Both');
       if (r[2]) reg.appendChild(el('p', 'go-head', r[2]));
@@ -575,6 +592,59 @@
     return wrap;
   }
 
+  /* Fitting the Venn diagram's text inside its circles (AI-189b). A region's
+     box comes from GoCore.vennRect(part, half); the shortest box its text fits
+     is taken (short text stays wide), and the type is shrunk, never under
+     `floor` px, until all three regions fit. What still does not fit at the
+     floor is cut off at the box (.go-full) and fitVenn() returns false. `slack`
+     (under 1) leaves room for paper, which is measured on screen. */
+  function placeRegion(reg, half) {
+    var r = C.vennRect(reg.dataset.part, half);
+    reg.style.left = r.left + '%'; reg.style.width = r.width + '%';
+    reg.style.top = r.top + '%'; reg.style.height = r.height + '%';
+    reg.dataset.half = String(half);
+  }
+  function regionFits(reg, slack) {
+    var kids = reg.children, top = Infinity, bottom = -Infinity, i, k;
+    for (i = 0; i < kids.length; i++) {
+      k = kids[i].getBoundingClientRect();
+      top = Math.min(top, k.top); bottom = Math.max(bottom, k.bottom);
+      if (kids[i].scrollWidth > kids[i].clientWidth + 1) return false;
+    }
+    return bottom - top <= reg.clientHeight * slack + 0.5;
+  }
+  function fitVenn(v, floor, slack) {
+    var regs = Array.prototype.slice.call(v.querySelectorAll('.go-region'));
+    v.style.fontSize = '';
+    regs.forEach(function (r) { r.classList.remove('go-full'); });
+    if (!(v.getBoundingClientRect().height > 0)) return true;
+    var start = parseFloat(getComputedStyle(v).fontSize);
+    function placeBest(reg) {
+      for (var i = 0; i < C.VENN_HALVES.length; i++) {
+        placeRegion(reg, C.VENN_HALVES[i]);
+        if (regionFits(reg, slack)) return true;
+      }
+      return false;
+    }
+    function at(px) {
+      v.style.fontSize = px + 'px';
+      return regs.map(placeBest).every(Boolean);
+    }
+    if (at(start)) return true;
+    var lo = Math.min(floor, start), hi = start;
+    if (!at(lo)) {
+      regs.forEach(function (r) { if (!regionFits(r, slack)) r.classList.add('go-full'); });
+      return false;
+    }
+    while (hi - lo > 0.5) { var mid = (lo + hi) / 2; if (at(mid)) lo = mid; else hi = mid; }
+    at(lo);
+    return true;
+  }
+  function fitView() {
+    var v = els.view.querySelector('.go-venn');
+    els.fitNote.hidden = !v || fitVenn(v, els.stageArea.classList.contains('is-fullscreen') ? 28 : 12, 1);
+  }
+
   var DRAW = { 'venn': venn, 'tchart': tchart, 'cause-effect': causeEffect, 'sequence': sequence, 'kwl': kwl, 'main-idea': mainIdea };
 
   /* o: { blank, perPage, nameLines } */
@@ -595,8 +665,10 @@
   /* ---------- the preview and the projector ---------- */
   function drawView() {
     clear(els.view);
+    els.stageArea.classList.toggle('venn-stage', doc.type === 'venn');
     els.view.appendChild(organizer(doc, { blank: false, perPage: 1, nameLines: false }));
     if (els.typeOnBoard.checked) makeEditable();
+    fitView();
   }
 
   function makeEditable() {
@@ -614,6 +686,7 @@
         var f = els.fields.querySelector('textarea[data-key="' + key + '"]');
         if (f) f.value = doc.items[key];
         persist();
+        fitView();
       });
     });
   }
@@ -621,8 +694,19 @@
 
   Stage.mount(els.stageArea, {
     button: els.stageBtn,
-    labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' }
+    labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' },
+    onChange: fitView
   });
+  /* the projector, a resized window and a late web font all change what fits */
+  if (window.ResizeObserver) {
+    var fitQueued = false;
+    new ResizeObserver(function () {
+      if (fitQueued) return;
+      fitQueued = true;
+      requestAnimationFrame(function () { fitQueued = false; fitView(); });
+    }).observe(els.view);
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitView);
 
   /* ---------- printing ---------- */
   var built = false;
@@ -635,8 +719,20 @@
       sheet.appendChild(organizer(doc, o));
       els.printArea.appendChild(sheet);
     }
+    fitPrintVenn();
     built = true;
     return true;
+  }
+  /* #printArea is display:none on screen, so a Venn sheet is measured off-screen
+     at the printed width (the paper less the kit's half-inch margins), with 6%
+     to spare for paper's own text layout, and never under 7pt. */
+  function fitPrintVenn() {
+    var vs = els.printArea.querySelectorAll('.go-venn');
+    if (!vs.length) return;
+    var a = els.printArea, was = a.style.cssText;
+    a.style.cssText = 'display:block;position:absolute;left:-10000px;top:0;visibility:hidden;width:' + (doc.paper === 'a4' ? '7.27in' : '7.5in');
+    Array.prototype.forEach.call(vs, function (v) { fitVenn(v, 7 * 96 / 72, 0.94); });
+    a.style.cssText = was;
   }
   function printSheet() { if (buildSheet()) window.print(); }
   els.printBtn.addEventListener('click', printSheet);

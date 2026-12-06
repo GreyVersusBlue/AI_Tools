@@ -211,12 +211,45 @@
     return Object.keys(d.items).some(function (k) { return d.items[k].trim() !== ''; });
   }
 
+  /* THE VENN DIAGRAM'S GEOMETRY (AI-189b). Two ellipses in a 160 x 100 viewBox
+     drawn with preserveAspectRatio="none", so a point's place as a fraction of
+     the box is the same at every size and shape the diagram is drawn. Each
+     region's text sits in a rectangle that vennRect() fits inside its part of
+     the picture: `half` is the rectangle's half-height in viewBox units, centred
+     on the middle line, and the taller it is the narrower it gets. The margin
+     keeps the text off the stroke. vennInside() is the test (and the page's
+     suite) that a point is in a region. */
+  var VENN = { w: 160, h: 100, cy: 50, rx: 52, ry: 47, cx: [58, 102], margin: 2.5 };
+  var VENN_HALVES = [18, 21, 24, 27, 30, 33, 36, 39];
+
+  function vennRect(part, half) {
+    var V = VENN, m = V.margin, a = V.rx - m, b = V.ry - m;
+    half = Number(half);
+    if (!(half > 0) || half >= b) return null;
+    var s = Math.sqrt(1 - (half / b) * (half / b)), L = V.cx[0], R = V.cx[1], x0, x1;
+    if (part === 'left') { x0 = L - a * s; x1 = R - V.rx - m; }
+    else if (part === 'both') { x0 = R - a * s; x1 = L + a * s; }
+    else if (part === 'right') { x0 = L + V.rx + m; x1 = R + a * s; }
+    else return null;
+    if (x1 - x0 <= 0) return null;
+    return { left: x0 / V.w * 100, width: (x1 - x0) / V.w * 100, top: (V.cy - half) / V.h * 100, height: 2 * half / V.h * 100 };
+  }
+
+  /* fx, fy: a point as fractions (0..1) of the diagram's box. */
+  function vennInside(part, fx, fy) {
+    var V = VENN, x = fx * V.w, y = fy * V.h;
+    function inE(cx) { var dx = (x - cx) / V.rx, dy = (y - V.cy) / V.ry; return dx * dx + dy * dy <= 1; }
+    var l = inE(V.cx[0]), r = inE(V.cx[1]);
+    return part === 'left' ? l && !r : part === 'right' ? r && !l : part === 'both' ? l && r : false;
+  }
+
   var api = {
     TYPES: TYPES, NAMES: NAMES, COUNTS: COUNTS, CAPS: CAPS,
     isType: isType, fieldsOf: fieldsOf, headingsOf: headingsOf, itemsOf: itemsOf,
     blank: blank, clean: clean, retype: retype,
     addRow: addRow, removeRow: removeRow, canAdd: canAdd, canRemove: canRemove,
-    linesFor: linesFor, hasText: hasText
+    linesFor: linesFor, hasText: hasText,
+    VENN: VENN, VENN_HALVES: VENN_HALVES, vennRect: vennRect, vennInside: vennInside
   };
   root.GoCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
