@@ -98,6 +98,7 @@
   .db-pick select { display: block; width: 100%; min-height: 44px; margin-top: 0.2rem; padding: 0.3rem 0.5rem;
     border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 1.1rem; }
   .app-header .sub, .app-header .back-link { font-size: 1.05rem; }
+  #outs [data-sim-part="value"] { white-space: normal; text-align: right; }
   .db-note { margin: 0; font-size: 1.1rem; color: var(--muted); }
 
   /* the blank column and the formula on the sheet */
@@ -121,7 +122,7 @@
     <label for="preset">Start from</label>
     <select id="preset">
       <option value="">A setup…</option>
-      <option value="alcube">Aluminium cube in water</option>
+      <option value="alcube">Aluminum cube in water</option>
       <option value="cork">Cork in water</option>
       <option value="ice">Ice in water</option>
       <option value="icesalt">Ice in salt water (3.5 percent)</option>
@@ -182,7 +183,7 @@
   var svg = $('svg'), panelEl = $('panel');
 
   /* the geometry of the picture: 30 px to the centimetre */
-  var PX = 30, CX = 260, SURF = 210, FLOOR = 570, START = 200, TL = 22, TR = 498;
+  var PX = 30, CX = 230, SURF = 210, FLOOR = 570, START = 200, TL = 22, TR = 498;
   var BAR_X = 640, BAR_Y0 = 74, BAR_Y1 = 556;
 
   /* the setup (what a link carries); and the run */
@@ -230,7 +231,7 @@
     return list.map(function (l, i) { return { id: l.id, name: l.name, short: l.short, rho: l.rho, top: SURF + i * h, bottom: SURF + (i + 1) * h }; });
   }
   function liquidName(l) {
-    if ((l.id === 'water' || l.id === 'salt') && S.salt > 0 && (l.id === 'salt' || !column())) return 'Salt water, ' + S.salt + ' percent salt';
+    if ((l.id === 'water' || l.id === 'salt') && S.salt > 0 && (l.id === 'salt' || !column())) return 'Salt water (' + S.salt + '%)';
     return l.name;
   }
   function restOf() {
@@ -248,7 +249,7 @@
     });
     el('line', { x1: TL, y1: SURF, x2: TR, y2: SURF, 'class': 'db-surface' }, gLiquid);
     lay.forEach(function (L) {
-      if (L.bottom - L.top >= 40) el('text', { x: TL + 14, y: f1(L.top + 30), 'class': 'db-halo db-title', 'data-name': L.id }, gLiquid, liquidName(L));
+      if (L.bottom - L.top >= 40) el('text', { x: TR - 14, y: f1(L.top + 30), 'text-anchor': 'end', 'class': 'db-halo db-title', 'data-name': L.id }, gLiquid, liquidName(L));
     });
     el('path', { d: 'M' + TL + ' 22 L' + TL + ' ' + FLOOR + ' L' + TR + ' ' + FLOOR + ' L' + TR + ' 22', 'class': 'db-glass' }, gGlass);
   }
@@ -370,7 +371,7 @@
   function describe() {
     var o = theObject(), lay = theLayers();
     var liq = column() ? 'a column of ' + D.orderLayers(S.layers, S.salt).map(function (l) { return l.short; }).join(', ') : liquidName(lay[0]).toLowerCase();
-    var s = o.name + ', ' + qty(o.mass) + ' grams in ' + qty(o.volume) + ' cubic centimetres, density ' + sig(o.rho) + ' grams per cubic centimetre, in ' + liq + '.';
+    var s = o.name + ', ' + qty(o.mass) + ' grams in ' + qty(o.volume) + ' cubic centimeters, density ' + sig(o.rho) + ' grams per cubic centimetre, in ' + liq + '.';
     if (sim.phase === 'done') s += ' ' + resultWords(o, lay) + '.';
     return s;
   }
@@ -504,15 +505,15 @@
   }
 
   var PRESETS = {
-    alcube: { mat: 'aluminium', size: 0, liquid: 'water', salt: 0, mode: 'single', say: 'An aluminium cube in water: 72.9 g in 27 cm³.' },
+    alcube: { mat: 'aluminium', size: 0, liquid: 'water', salt: 0, mode: 'single', say: 'An aluminum cube in water: 72.9 g in 27 cm³.' },
     cork: { mat: 'cork', size: 0, liquid: 'water', salt: 0, mode: 'single', say: 'A cork in water.' },
     ice: { mat: 'ice', size: 0, liquid: 'water', salt: 0, mode: 'single', say: 'Ice in water.' },
     icesalt: { mat: 'ice', size: 0, liquid: 'water', salt: 3.5, mode: 'single', say: 'Ice in salt water, 3.5 percent salt, like sea water.' },
     clay: { mat: 'clay', shape: 'ball', liquid: 'water', salt: 0, mode: 'single', say: 'Clay: drop the ball, then press Next object for the same clay as a bowl.' },
     column: { mat: 'cork', size: 0, liquid: 'water', salt: 3.5, mode: 'column', layers: ['oil', 'water', 'salt', 'syrup'], queue: ['cork', 'wax', 'aluminium'],
-      say: 'Density column of oil, water, salt water and corn syrup. Drop the cork, then Next object for the wax chip and the aluminium bolt.' },
+      say: 'Density column of oil, water, salt water and corn syrup. Drop the cork, then Next object for the wax cube and the aluminum cube.' },
     same: { mat: 'pine', size: 0, liquid: 'water', salt: 0, mode: 'single', queue: ['pine', 'aluminium', 'lead'],
-      say: 'Three cubes of the same size, 27 cm³ each: pine, aluminium, lead. Drop each with Next object.' }
+      say: 'Three cubes of the same size, 27 cm³ each: pine, aluminum, lead. Drop each with Next object.' }
   };
   function preset(id) {
     var p = PRESETS[id];
@@ -533,10 +534,10 @@
         choices: [{ id: 'sinks', label: 'Sinks' }, { id: 'floats', label: 'Floats' }],
         answer: 'floats',
         explain: 'The mass is the same 60 g, but the bowl encloses 120 cm³, so its average density is 60 ÷ 120 = 0.50 g/cm³, less than water. A ship floats the same way: its average density, counting the air inside, is less than the water\'s.' },
-      { id: 'egg', question: 'We stir 3.5 percent salt into the water. An egg-like object of density 1.01 will:',
+      { id: 'egg', question: 'We stir 3.5 percent salt into the water. A bead of density 1.01 will:',
         choices: [{ id: 'sink', label: 'Sink' }, { id: 'float', label: 'Float' }],
         answer: 'float',
-        explain: 'Fresh water is 1.00 g/cm³, so the object (1.01) sinks in it. With 3.5 percent salt the water is about 1.025 g/cm³, denser than the object, so it floats.' }
+        explain: 'Fresh water is 1.00 g/cm³, so the object (1.01) sinks in it. With 3.5 percent salt the water is about 1.03 g/cm³, denser than the object, so it floats.' }
     ],
     hide: [svg, outs.el],
     loop: loop,
@@ -610,7 +611,7 @@
     var h = document.createElement('h2'); h.className = 'sim-sheet-h'; h.textContent = 'Density';
     box.appendChild(h);
     [['db-big', 'density = mass ÷ volume'],
-      ['', 'Worked example: aluminium cube, 72.9 g ÷ 27 cm³ = 2.70 g/cm³. Water is 1.00 g/cm³.'],
+      ['', 'Worked example: aluminum cube, 72.9 g ÷ 27 cm³ = 2.70 g/cm³. Water is 1.00 g/cm³.'],
       ['', 'An object floats in a liquid when its density is less than the liquid\'s, and sinks when it is more. Size and weight alone do not decide it.']
     ].forEach(function (r) { var p = document.createElement('p'); if (r[0]) p.className = r[0]; p.textContent = r[1]; box.appendChild(p); });
     return box;

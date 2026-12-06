@@ -14,15 +14,16 @@
 
    THE NUMBERS. Every density below is a typical value at room temperature, written to the
    figures a middle-school table gives; real samples vary (the page says so). Source for each:
-   the CRC Handbook of Chemistry and Physics (density of common materials) and Engineering
-   ToolBox's density tables, read as the middle of the published range:
+   the CRC Handbook of Chemistry and Physics (water, ice and the metals) and Engineering
+   ToolBox's density tables (oils, syrup, honey, wood, cork, plastics, wax), each a typical value
+   inside the published range:
        vegetable oil 0.92   (soybean and canola oils, 0.91 to 0.93)
        water         1.00   (0.998 at 20 C)
        corn syrup    1.38   (light corn syrup, about 1.33 to 1.40)
        honey         1.42   (1.36 to 1.45)
        cork 0.24 (0.12 to 0.30)   pine wood 0.50 (white and yellow pine, about 0.35 to 0.60)
        candle (paraffin) wax 0.90 (0.88 to 0.92)   ice 0.917 (at 0 C)   HDPE plastic 0.95 (0.94 to 0.97)
-       aluminium 2.70 (2.699)   steel 7.85 (7.75 to 8.05)   copper 8.96   lead 11.34   gold 19.3 (19.32)
+       aluminum 2.70 (2.699)   steel 7.85 (7.75 to 8.05)   copper 8.96   lead 11.3   gold 19.3 (19.32)
    SALT WATER is rho = 1.000 + 0.0072 w for w percent salt by mass, 0 to 26: a straight-line fit
    rounded to 0.001 g/cm3 (the line gives 1.0252 at 3.5 percent, sea water, shown as 1.025) and 1.072 at 10 percent (a measured
    10 percent table salt solution is 1.071), and is within about 1 percent of the measured
@@ -85,10 +86,10 @@
     { id: 'wax', name: 'Candle wax', short: 'Wax', rho: 0.90 },
     { id: 'ice', name: 'Ice', short: 'Ice', rho: 0.917 },
     { id: 'hdpe', name: 'HDPE plastic', short: 'HDPE', rho: 0.95 },
-    { id: 'aluminium', name: 'Aluminium', short: 'Aluminium', rho: 2.70 },
+    { id: 'aluminium', name: 'Aluminum', short: 'Aluminum', rho: 2.70 },
     { id: 'steel', name: 'Steel', short: 'Steel', rho: 7.85 },
     { id: 'copper', name: 'Copper', short: 'Copper', rho: 8.96 },
-    { id: 'lead', name: 'Lead', short: 'Lead', rho: 11.34 },
+    { id: 'lead', name: 'Lead', short: 'Lead', rho: 11.3 },
     { id: 'gold', name: 'Gold', short: 'Gold', rho: 19.3 }
   ];
   var CLAY = { mass: 60, ball: 30, bowl: 120 };

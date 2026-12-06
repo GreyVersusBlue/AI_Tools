@@ -3,7 +3,7 @@
 //   node Tools/density-buoyancy/test/smoke-density-buoyancy.mjs   (npm run test:density-buoyancy-smoke)
 //
 // What it holds, in the spec's words: Drop on each preset ends in the predicted state; column mode stacks in
-// density order; the salt slider moves the egg-like object (1.01) from sinking to floating. And beyond them: the
+// density order; the salt slider moves the bead-like object (1.01) from sinking to floating. And beyond them: the
 // readouts at the defaults and for a sinker's apparent mass (45.9 g); the material, mass-and-volume and clay
 // controls; the three predict questions veil the picture and the readouts and then drop what they asked about;
 // "Show the forces" draws two equal arrows for a floater and a longer weight for a sinker; the density bar names
@@ -55,7 +55,7 @@ try {
   eq(await page.evaluate(() => (document.getElementById('object') || {}).getAttribute && document.getElementById('object').getAttribute('data-bottom')), '200', 'the object waits above the surface (bottom y 200, the water at 210)');
   eq(await Promise.all(['mass', 'volume', 'rho', 'rhoL', 'result', 'under', 'app'].map(readout)),
     ['72.9 g', '27 cm³', '2.70 g/cm³', '1.00 g/cm³', 'Press Drop', '—', '—'], 'the readouts at the defaults: an aluminium cube of 72.9 g in 27 cm³ in water');
-  eq(await page.textContent('#svg [data-bar="object"]'), 'Aluminium 2.70', 'the bar names the object and its density');
+  eq(await page.textContent('#svg [data-bar="object"]'), 'Aluminum 2.70', 'the bar names the object and its density');
   eq(await page.textContent('#svg [data-bar="liquid"]'), 'water 1.00', 'and the liquid');
   ok(await page.evaluate(() => document.getElementById('svg').getAttribute('aria-label').length > 40), 'the picture has a description for a screen reader');
 
@@ -115,7 +115,7 @@ try {
   await page.evaluate(() => window.db.apply(window.db.setup({ mode: 'single' })));
   ok(!(await page.isVisible('#mixNote')), 'the jar note is gone in single-liquid mode');
 
-  /* ── the salt slider moves an egg-like object from sinking to floating ── */
+  /* ── the salt slider moves an bead-like object from sinking to floating ── */
   await page.selectOption('#material', 'custom');
   await page.fill(input('mass'), '101'); await page.fill(input('volume'), '100');
   eq(await Promise.all([readout('mass'), readout('volume'), readout('rho')]), ['101 g', '100 cm³', '1.01 g/cm³'], 'a custom object of 101 g in 100 cm³ is 1.01 g/cm³');
@@ -204,7 +204,7 @@ try {
   closeBtn = page.locator('.sim-predict-actions button', { hasText: /Close|Done/ });
   if (await closeBtn.count()) await closeBtn.first().click();
   await page.click('#ask');
-  ok(/stir 3.5 percent salt/.test(await page.textContent('.sim-predict-q')), 'the third question: the egg-like object and the salt');
+  ok(/stir 3.5 percent salt/.test(await page.textContent('.sim-predict-q')), 'the third question: the bead-like object and the salt');
   eq([await readout('rho'), (await state()).salt], ['1.01 g/cm³', 0], 'it is 1.01 g/cm³ in fresh water');
   await page.click('.sim-predict-actions button >> text=Reveal');
   await page.waitForFunction(() => window.db.sim.phase === 'done', null, { timeout: 25000 }).catch(() => {});
@@ -287,7 +287,7 @@ try {
   eq(sheet.formula, 'density = mass ÷ volume', 'the formula is printed');
   eq(sheet.example, true, 'with the worked example: 72.9 ÷ 27 = 2.70');
   eq(sheet.head, ['Object', 'Mass (g)', 'Volume (cm³)', 'Density = m ÷ V (g/cm³)', 'Predict: float or sink?', 'Observed'], 'the table\'s columns');
-  eq([sheet.first.slice(0, 3), sheet.rows], [['Aluminium', '72.9', '27'], 4], 'the table opens with the object on screen and has blank rows');
+  eq([sheet.first.slice(0, 3), sheet.rows], [['Aluminum', '72.9', '27'], 4], 'the table opens with the object on screen and has blank rows');
   eq(sheet.blank, true, 'a blank density column to draw in');
   await page.click('#preview');
   await page.waitForSelector('.pk-preview-status', { timeout: 5000 });

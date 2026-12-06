@@ -44,8 +44,8 @@ function check(D) {
   eq(D.classify(0.994, 1.00), 'floats', 'just past the band below it floats');
   eq(D.classify(0.99, 1.00), 'floats', 'past the band below it floats');
   eq(D.classify(0.92, 1.38), 'floats', 'a lighter thing floats in a denser liquid');
-  eq(D.classify(1.01, D.saltDensity(0)), 'sinks', 'the egg-like 1.01 sinks in fresh water');
-  eq(D.classify(1.01, D.saltDensity(3.5)), 'floats', 'the egg-like 1.01 floats in 3.5 percent salt water');
+  eq(D.classify(1.01, D.saltDensity(0)), 'sinks', 'the 1.01 sinks in fresh water');
+  eq(D.classify(1.01, D.saltDensity(3.5)), 'floats', 'the 1.01 floats in 3.5 percent salt water');
   // the fraction under
   ok(near(D.submergedFraction(0.24, 1.00), 0.24, 1e-12), 'cork fraction 0.24');
   ok(near(D.submergedFraction(0.50, 1.00), 0.50, 1e-12), 'pine 0.50');
@@ -64,7 +64,7 @@ function check(D) {
   ok(near(D.displacedMass(1.00, 27), 27, 1e-9), 'a cube of 27 cm3 pushes aside 27 g of water');
   // the materials table and the liquids
   const rhos = Object.fromEntries(D.OBJECTS.map(o => [o.id, o.rho]));
-  eq(rhos, { cork: 0.24, pine: 0.50, wax: 0.90, ice: 0.917, hdpe: 0.95, aluminium: 2.70, steel: 7.85, copper: 8.96, lead: 11.34, gold: 19.3 }, 'the ten materials');
+  eq(rhos, { cork: 0.24, pine: 0.50, wax: 0.90, ice: 0.917, hdpe: 0.95, aluminium: 2.70, steel: 7.85, copper: 8.96, lead: 11.3, gold: 19.3 }, 'the ten materials');
   eq(D.LIQUIDS.filter(l => l.rho !== undefined).map(l => [l.id, l.rho]), [['oil', 0.92], ['water', 1], ['syrup', 1.38], ['honey', 1.42]], 'the fixed liquids');
   ok(!D.LIQUIDS.some(l => /alcohol|mercury/i.test(l.name)), 'no alcohol or mercury');
   // objects as built
