@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Solar System Scale</title>
+<meta name="description" content="The eight planets orbiting in a readable layout, then the same system with the distances to true scale, then a model walk that turns the Sun into a basketball and every planet into a bead you can pace out, with a printable walk sheet.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/128-solar-system-scale.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/128-solar-system-scale.html">
+<meta property="og:title" content="Solar System Scale — AsPerMyLessonPlan.com">
+<meta property="og:description" content="The eight planets orbiting in a readable layout, then the same system with the distances to true scale, then a model walk that turns the Sun into a basketball and every planet into a bead you can pace out, with a printable walk sheet.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Solar System Scale — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="The eight planets orbiting in a readable layout, then the same system with the distances to true scale, then a model walk that turns the Sun into a basketball and every planet into a bead you can pace out, with a printable walk sheet.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23e8a317'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%231f3a5f' stroke-width='1.6'/%3E%3Ccircle cx='25' cy='16' r='2.2' fill='%231f3a5f'/%3E%3C/svg%3E">
+<!-- 128 Solar System Scale (improvement list S14, AI-199, 2026-12-06). A tool page on the simulation
+     kit (_shared/sim-kit.js; its header is the reference), copied from 114 Wave Explorer.
+
+     The data and the arithmetic are Tools/solar-system-scale/ss-model.js (ScaleModel), pure, held by
+     Tools/solar-system-scale/test/ss-model.test.mjs (distances, diameters and periods are checked
+     there against the references named in the file's header); the sentences (the predict questions,
+     the "not to scale" labels, the walk instructions) are ss-content.js (ScaleContent). The spec put
+     both in a folder called solar-scale; this page keeps them in solar-system-scale, the slug.
+
+     The stage is ONE 900 by 600 canvas (SimKit.fitCanvas) in three views: Readable (compressed
+     orbits, planets on a loop), Distances to scale (9 px per AU, or 135 px per AU for the inner
+     zoom) and the Model walk (the sizes to one scale, a whole-walk map and a strip that scrolls).
+     A canvas has no DOM text, so every label the picture draws is also kept in `ss.labels()` for the
+     suite, and the Model walk's numbers are an HTML table under the stage as well. All canvas text
+     is 20 to 26 logical px, which is at least 17 px at 1280 by 720 (the suite measures it).
+
+     Kit pieces used: loop (the orbits; Step is one month), controls, readouts, announcer, predict
+     (three questions), mountStage, snapshot (the canvas), state (?sim= carries the setup; NOTHING IS
+     STORED ON THIS DEVICE), observationSheet and mountPrint.
+
+     It always opens paused (reduced motion or not). -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<link rel="stylesheet" href="../_shared/sim-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .app-header { margin-bottom: 0.6rem; }
+  .sim-stage { background: var(--card); }
+  .sim-stage { width: min(100%, max(480px, calc((100vh - 14rem) * 1.5))); }
+  .ss-pick { display: inline-flex; align-items: center; gap: 0.4rem; }
+
+  /* the walk table under the stage (the Model walk's numbers as text) */
+  .ss-circles { margin: 0; font-size: 1rem; color: var(--muted); }
+  #walkWrap { margin: 1rem 0 0; max-width: 62rem; }
+  #walkWrap h2 { margin: 0 0 0.4rem; font-size: 1.15rem; }
+  #walkTable { width: 100%; border-collapse: collapse; font-size: 1.05rem; background: var(--card); }
+  #walkTable caption { text-align: left; padding: 0 0 0.3rem; color: var(--muted); }
+  #walkTable th, #walkTable td { border: 1px solid var(--line); padding: 0.3rem 0.6rem; text-align: left; }
+  #walkTable td.num, #walkTable th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  #walkTable tr.is-hi th, #walkTable tr.is-hi td { background: var(--card-2); font-weight: 700; }
+  #panel [data-sim-readout="moon"] > dd, #panel [data-sim-readout="model"] > dd { white-space: normal; }
+
+  /* the number line and the sheet's walk steps */
+  .ss-line { margin: 0 0 0.12in; break-inside: avoid; }
+  .ss-line svg { display: block; width: 100%; max-width: 7.5in; height: auto; }
+  .ss-steps { margin: 0 0 0.12in; padding-left: 0.25in; break-inside: avoid; }
+  .ss-steps li { margin: 0 0 0.03in; font-size: 11pt; }
+  #printArea .sim-sheet-data th, #printArea .sim-sheet-data td { padding: 0.02in 0.08in; }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <a class="back-link" href="../index.html">&larr; Toolkit</a>
+    <h1>Solar System Scale</h1>
+    <p class="sub">Every drawing of the solar system is a compromise. See which part is squeezed, then walk it at true scale.</p>
+  </div>
+</header>
+<main>
+  <div class="toolbar sim-toolbar" id="bar">
+    <label for="preset">Start from</label>
+    <select id="preset">
+      <option value="">A setup…</option>
+      <option value="readable">Readable system</option>
+      <option value="inner">True distances (inner zoom)</option>
+      <option value="basketball">Basketball model</option>
+      <option value="grapefruit">Grapefruit model</option>
+      <option value="neptune">How far is Neptune? (walk it)</option>
+    </select>
+    <label for="highlight">Highlight</label>
+    <select id="highlight"></select>
+    <button type="button" class="sim-btn" id="play">Play</button>
+    <button type="button" class="sim-btn" id="step">Step 1 month</button>
+    <button type="button" class="sim-btn" id="slower" aria-label="Slower">&minus;</button>
+    <output class="sim-speed" id="speed" aria-label="Speed">1x</output>
+    <button type="button" class="sim-btn" id="faster" aria-label="Faster">+</button>
+    <button type="button" class="sim-btn" id="reset">Reset</button>
+    <button type="button" class="sim-btn" id="ask">Predict</button>
+    <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="share">Share</button>
+    <button type="button" class="sim-btn" id="full">Fullscreen</button>
+    <button type="button" class="sim-btn" id="preview">Preview pages</button>
+    <button type="button" class="sim-btn" id="print">Print walk sheet</button>
+  </div>
+  <p class="share-note" id="shareNote" hidden></p>
+  <div id="simApp" class="sim-app">
+    <div id="stage" class="sim-stage paper-sheet">
+      <canvas id="scene" role="img" aria-label="The solar system"></canvas>
+    </div>
+    <div id="panel" class="sim-side"></div>
+  </div>
+  <section id="walkWrap" hidden>
+    <h2 id="walkHead">The model, in everyday units</h2>
+    <table id="walkTable">
+      <caption id="walkCap"></caption>
+      <thead><tr><th scope="col">Body</th><th scope="col" class="num">Size across</th><th scope="col" class="num">Distance from the Sun</th><th scope="col" class="num">Paces</th></tr></thead>
+      <tbody id="walkBody"></tbody>
+    </table>
+  </section>
+</main>
+<div id="printArea" class="pk-paper"></div>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
+<script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/sim-kit.js"></script>
+<script src="solar-system-scale/ss-model.js"></script>
+<script src="solar-system-scale/ss-content.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var M = ScaleModel, C = ScaleContent, R = M.RANGES;
+  var NS = 'http://www.w3.org/2000/svg';
+  var cv = $('scene'), panelEl = $('panel');
+  var FONT = 'system-ui, "Segoe UI", Roboto, Arial, sans-serif';
+  var W = 900, H = 600, CX = 450, CY = 278;
+  var COLORS = { mercury: '#9b9b9b', venus: '#d9b25f', earth: '#3b82c4', mars: '#c1502e', jupiter: '#c8a27c',
+    saturn: '#d8c38a', uranus: '#7fd0d6', neptune: '#3f5fbf' };
+
+  /* the setup (what a link carries) and the run */
+  var state = { view: 'readable', sun: 'basketball', custom: R.custom.value, sizes: 'enlarged', inner: false,
+    time: 'year', hi: 'earth', pace: R.pace.value, walk: 1 };
+  var years = 0;
+  var fit = SimKit.fitCanvas(cv, W, H);
+  var ctx = fit.ctx;
+  var labelLog = [];
+
+  function sunCm() { return state.sun === 'custom' ? state.custom : M.SUNS[state.sun].cm; }
+  function sunNoun() { return state.sun === 'custom' ? 'a ' + state.custom + ' cm ball' : M.SUNS[state.sun].noun; }
+  function f1(v) { return (Math.round(v * 10) / 10).toString(); }
+  function two(v) { return (Math.round(v * 100) / 100).toFixed(2); }
+  function sig(v) { return v >= 100 ? Math.round(v).toLocaleString('en-US') : v >= 10 ? v.toFixed(1) : v.toFixed(2); }
+  function cssv(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  var pal = {};
+  function palette() { ['--ink', '--muted', '--card', '--line', '--line-strong', '--accent'].forEach(function (n) { pal[n.slice(2)] = cssv(n) || '#888'; }); }
+
+  /* ── canvas helpers: every label is measured, drawn with a halo and logged ── */
+  function setFont(size, bold) { ctx.font = (bold ? '700 ' : '400 ') + size + 'px ' + FONT; }
+  function width(s, size, bold) { setFont(size, bold); return ctx.measureText(s).width; }
+  function txt(s, x, y, o) {
+    o = o || {};
+    var size = o.size || 22;
+    setFont(size, o.bold);
+    ctx.textAlign = o.align || 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = pal.card;
+    ctx.strokeText(s, x, y);
+    ctx.fillStyle = o.color || pal.ink;
+    ctx.fillText(s, x, y);
+    labelLog.push({ s: s, size: size, x: x, y: y, align: o.align || 'left', w: ctx.measureText(s).width });
+  }
+  /* long text broken into lines that fit `maxW`, from the bottom up to y */
+  function note(s, x, y, maxW, size) {
+    setFont(size, false);
+    var words = s.split(' '), lines = [], cur = '';
+    words.forEach(function (w) {
+      var t = cur ? cur + ' ' + w : w;
+      if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t;
+    });
+    if (cur) lines.push(cur);
+    lines.forEach(function (ln, i) { txt(ln, x, y + i * (size + 3), { size: size, color: pal.muted }); });
+    return lines.length;
+  }
+  function disc(x, y, r, fill, stroke, lw) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.lineWidth = lw || 2; ctx.strokeStyle = stroke; ctx.stroke(); }
+  }
+  function ring(x, y, r, color, lw, dash) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.setLineDash(dash || []); ctx.lineWidth = lw; ctx.strokeStyle = color; ctx.stroke(); ctx.setLineDash([]);
+  }
+  function seg(x1, y1, x2, y2, color, lw, dash) {
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+    ctx.setLineDash(dash || []); ctx.lineWidth = lw; ctx.strokeStyle = color; ctx.stroke(); ctx.setLineDash([]);
+  }
+  function planetXY(p, radius) {
+    var th = M.angleAt(p.id, years) * Math.PI / 180;
+    return { x: CX + radius * Math.cos(th), y: CY - radius * Math.sin(th) };
+  }
+  /* labels beside bodies, moved down until none overlap, with a leader line when one moved far */
+  function placeLabels(items) {
+    var boxes = items.map(function (it) {
+      var w = width(it.text, 22, it.hi);
+      var x = it.x + it.r + 6;
+      if (x + w > W - 6) x = it.x - it.r - 6 - w;
+      return { x: x, y: it.y - 12, w: w, h: 25 };
+    });
+    var out = M.spreadLabels(boxes);
+    items.forEach(function (it, i) {
+      var b = out[i];
+      if (b.y < 2) b.y = 2;
+      if (Math.abs(b.y - (it.y - 12)) > 8) {
+        var lx = b.x < it.x ? b.x + b.w + 2 : b.x - 3;
+        seg(it.x, it.y, lx, b.y + 13, pal['line-strong'], 1.5);
+      }
+      txt(it.text, b.x, b.y + 19, { bold: it.hi, color: pal.ink });
+    });
+  }
+
+  /* ── view 1 and 2: the orbits ── */
+  function drawOrbits() {
+    var view = state.view, zoom = view === 'scale' && state.inner;
+    var items = [];
+    var sunR = view === 'readable' ? (state.sizes === 'true' ? M.TRUE_SUN_RADIUS : 18) : (zoom ? 6 : 5);
+    M.PLANETS.forEach(function (p) {
+      var rad = view === 'readable' ? M.compressedRadius(p.a) : M.scaleRadius(p.a, zoom);
+      if (zoom && p.a > M.ZOOM_AU) return;
+      ring(CX, CY, rad, p.id === state.hi ? pal.ink : pal.line, p.id === state.hi ? 3 : 1.5);
+    });
+    disc(CX, CY, sunR, '#f4b400', pal.ink, 2);
+    items.push({ text: 'Sun', x: CX, y: CY, r: sunR });
+    M.PLANETS.forEach(function (p) {
+      if (zoom && p.a > M.ZOOM_AU) return;
+      var rad = view === 'readable' ? M.compressedRadius(p.a) : M.scaleRadius(p.a, zoom);
+      var xy = planetXY(p, rad), pr;
+      if (view === 'readable') pr = state.sizes === 'true' ? M.trueRadius(p.id) : M.enlargedRadius(p.id);
+      else pr = 3.5;
+      disc(xy.x, xy.y, pr, COLORS[p.id], pal.ink, 1.5);
+      var hi = p.id === state.hi;
+      if (hi) ring(xy.x, xy.y, pr + 6, pal.accent, 3);
+      items.push({ text: p.name, x: xy.x, y: xy.y, r: pr + (hi ? 6 : 0), hi: hi });
+    });
+    placeLabels(items);
+    /* the bar and the notes */
+    var line = 568;
+    if (view === 'readable') {
+      note(state.sizes === 'true' ? C.HONESTY.readableTrue : C.HONESTY.readable, 12, 572, 876, 20);
+    } else {
+      var bar = zoom ? 1 : 10, px = bar * (zoom ? M.PX_PER_AU_ZOOM : M.PX_PER_AU);
+      var by = 524;
+      seg(12, by, 12 + px, by, pal.ink, 3); seg(12, by - 7, 12, by + 7, pal.ink, 3); seg(12 + px, by - 7, 12 + px, by + 7, pal.ink, 3);
+      txt(bar + ' AU = ' + px + ' px', 12, by + 28, { size: 22, bold: true });
+      if (zoom) {
+        var far = M.planet('jupiter');
+        note('Jupiter to Neptune are off this picture: Jupiter alone would be ' + M.bigNumber(far.a * M.PX_PER_AU_ZOOM) + ' px from the Sun.', 12, 100, 270, 20);
+        line = 570;
+      }
+      note(zoom ? C.HONESTY.scaleZoom : C.HONESTY.scale, 12, line, 876, 20);
+    }
+  }
+
+  /* ── view 3: the Model walk ── */
+  function nice(target) {
+    var steps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
+    for (var i = 0; i < steps.length; i++) if (steps[i] >= target) return steps[i];
+    return steps[steps.length - 1];
+  }
+  function drawWalk() {
+    var S = sunCm(), mpa = M.mPerAU(S), pxPerM = M.WALK_PX_PER_AU / mpa;
+    /* A: the sizes, all to one scale: the Sun is 160 px across */
+    var k = 160 / S;                       // px per model cm
+    txt('Sizes, one scale (Sun 160 px; tiny ones shown as a dot)', 12, 28, { size: 22, bold: true });
+    disc(100, 118, 80, '#f4b400', pal.ink, 2);
+    txt('Sun: ' + M.sizeText(S), 100, 226, { size: 22, bold: true, align: 'center' });
+    M.PLANETS.forEach(function (p, i) {
+      var x = 250 + i * 82, r = Math.max(0.9, M.diameterCm(p.id, S) * k / 2), odd = i % 2;
+      var ty = odd ? 214 : 170;
+      seg(x, 118 + r + 3, x, ty - 21, pal.line, 1.5);
+      disc(x, 118, r, COLORS[p.id], pal.ink, 1);
+      if (p.id === state.hi) ring(x, 118, Math.max(r, 3) + 8, pal.accent, 3);
+      txt(p.name, x, ty, { size: 22, bold: p.id === state.hi, align: 'center' });
+      txt(M.sizeText(M.diameterCm(p.id, S)), x, ty + 22, { size: 20, align: 'center', color: pal.ink });
+    });
+    /* B: the whole walk, with the part the strip shows */
+    var mapPx = 820 / M.walkMax();
+    txt('The whole walk, Sun to Neptune: ' + M.distanceText(M.distanceM('neptune', S)), 12, 276, { size: 22, bold: true });
+    seg(40, 330, 860, 330, pal.ink, 2);
+    var outer = [['Jupiter', 5.203], ['Saturn', 9.537], ['Uranus', 19.19], ['Neptune', 30.07]];
+    seg(40, 322, 40, 338, pal.ink, 2);
+    M.PLANETS.forEach(function (p) { var x = 40 + p.a * mapPx; seg(x, 322, x, 338, p.id === state.hi ? pal.accent : pal.ink, p.id === state.hi ? 4 : 2); });
+    outer.forEach(function (o) {
+      var x = 40 + o[1] * mapPx;
+      txt(o[0], Math.min(x, 860), 308, { size: 20, align: o[0] === 'Neptune' ? 'right' : 'center' });
+    });
+    txt('Sun, then Mercury, Venus, Earth, Mars', 40, 366, { size: 20 });
+    var wx = 40 + state.walk * mapPx, ww = 900 / M.WALK_PX_PER_AU * mapPx;
+    ctx.lineWidth = 3; ctx.strokeStyle = pal.accent; ctx.strokeRect(wx - ww / 2, 316, ww, 28);
+    /* C: the strip, 464 px per AU, so a basketball Sun puts Earth 464 px from it */
+    seg(0, 462, W, 462, pal.line, 2);
+    var barM = nice(100 / pxPerM), barPx = barM * pxPerM;
+    var sx = M.walkX(0, state.walk);
+    var sunPx = Math.max(2.5, S / 100 * pxPerM / 2);
+    if (sx > -60 && sx < W + 60) { disc(sx, 462, sunPx, '#f4b400', pal.ink, 1.5); if (sx > 30 && sx < W - 30) { txt('Sun', sx, 410, { size: 22, bold: true, align: 'center' }); seg(sx, 416, sx, 458, pal.line, 1.5); } }
+    M.PLANETS.forEach(function (p) {
+      var x = M.walkX(p.a, state.walk);
+      if (x < -70 || x > W + 70) return;
+      var hi = p.id === state.hi, m = M.distanceM(p.id, S);
+      disc(x, 462, 6, COLORS[p.id], pal.ink, 1.5);
+      if (hi) ring(x, 462, 12, pal.accent, 3);
+      txt(p.name, x, 410, { size: 22, bold: hi, align: 'center' });
+      txt(M.sizeText(M.diameterCm(p.id, S)) + ' wide', x, 436, { size: 20, align: 'center' });
+      txt(M.distanceText(m), x, 496, { size: 20, align: 'center', bold: hi });
+      txt(M.pacesText(M.paces(m, state.pace)), x, 518, { size: 20, align: 'center' });
+    });
+    /* the scale bar */
+    var by = 538;
+    seg(12, by, 12 + barPx, by, pal.ink, 3); seg(12, by - 6, 12, by + 6, pal.ink, 3); seg(12 + barPx, by - 6, 12 + barPx, by + 6, pal.ink, 3);
+    txt(M.distanceText(barM) + ' of walking', 12 + barPx + 12, by + 7, { size: 20 });
+    note(C.HONESTY.walk, 12, 570, 876, 20);
+  }
+
+  function render() {
+    palette();
+    labelLog = [];
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = pal.card; ctx.fillRect(0, 0, W, H);
+    if (state.view === 'walk') drawWalk(); else drawOrbits();
+    cv.setAttribute('aria-label', describeScene());
+  }
+
+  /* ── the side column ── */
+  var announcer = window.live = SimKit.announcer(document.body);
+  var outs = window.outs = SimKit.readouts(panelEl, [
+    { id: 'planet', label: 'Highlighted planet' },
+    { id: 'au', label: 'Distance from the Sun' },
+    { id: 'km', label: 'Distance in kilometres' },
+    { id: 'diam', label: 'Mean diameter' },
+    { id: 'period', label: 'Orbital period (one year there)' },
+    { id: 'speed', label: 'Orbital speed (on the circle drawn here)' },
+    { id: 'model', label: 'In the model' },
+    { id: 'moon', label: 'The Moon in the model' },
+    { id: 'when', label: 'Time passed' }
+  ]);
+  var panel = window.panel = SimKit.controls(panelEl, [
+    { type: 'choice', id: 'view', label: 'View', value: state.view,
+      options: [{ value: 'readable', label: 'Readable' }, { value: 'scale', label: 'Distances to scale' }, { value: 'walk', label: 'Model walk' }] },
+    { type: 'choice', id: 'sun', label: 'The Sun is a…', value: state.sun,
+      options: [{ value: 'basketball', label: 'Basketball (24 cm)' }, { value: 'soccer', label: 'Soccer ball (22 cm)' }, { value: 'grapefruit', label: 'Grapefruit (11 cm)' }, { value: 'custom', label: 'Custom' }] },
+    { type: 'stepper', id: 'custom', label: 'Custom Sun width', min: R.custom.min, max: R.custom.max, step: R.custom.step, value: state.custom, unit: 'cm',
+      format: function (v) { return v.toFixed(1); } },
+    { type: 'choice', id: 'sizes', label: 'Planet sizes (readable view)', value: state.sizes,
+      options: [{ value: 'enlarged', label: 'Enlarged' }, { value: 'true', label: 'True' }],
+      hint: 'Enlarged makes every planet big enough to see. True draws each planet to the same scale as the Sun: most are a speck.' },
+    { type: 'toggle', id: 'inner', label: 'Inner planets (0 to 2 AU at 135 px per AU)', value: state.inner,
+      hint: 'Zoom in on the four inner orbits of the distances-to-scale view.' },
+    { type: 'choice', id: 'time', label: 'Time', value: state.time,
+      options: [{ value: 'month', label: '1 second = 1 month' }, { value: 'year', label: '1 second = 1 year' }, { value: 'decade', label: '1 second = 10 years' }],
+      hint: 'At 10 years a second Mercury goes round about 40 times a second and Earth 10, so the inner planets flicker.' },
+    { type: 'stepper', id: 'pace', label: 'Pace length', min: R.pace.min, max: R.pace.max, step: R.pace.step, value: state.pace, unit: 'm',
+      format: function (v) { return v.toFixed(2); }, hint: 'Turns metres into paces on the screen and on the sheet.' },
+    { type: 'slider', id: 'walk', label: 'Walk position (model walk)', min: 0, max: M.walkMax(), step: 0.05, value: state.walk, unit: 'AU',
+      format: function (v) { return v.toFixed(2); }, hint: 'Slides the strip along the walk from the Sun, in astronomical units; 1 AU is the average distance from the Sun to Earth.' }
+  ], { legend: 'The picture' });
+
+  var hiSel = $('highlight');
+  M.PLANETS.forEach(function (p) { var o = document.createElement('option'); o.value = p.id; o.textContent = p.name; hiSel.appendChild(o); });
+
+  var circles = document.createElement('p');
+  circles.className = 'ss-circles';
+  circles.textContent = C.CIRCLES;
+  panelEl.appendChild(circles);
+
+  function readouts() {
+    var p = M.planet(state.hi), S = sunCm(), m = M.distanceM(p.id, S);
+    outs.setText('planet', p.name);
+    outs.setText('au', two(p.a) + ' AU');
+    outs.setText('km', M.bigNumber(M.distanceMillionKm(p.id)) + ' million km');
+    outs.setText('diam', M.bigNumber(p.d) + ' km');
+    outs.setText('period', (p.P >= 10 ? p.P.toFixed(1) : p.P.toFixed(2)) + ' Earth years');
+    outs.setText('speed', M.orbitSpeed(p.id).toFixed(1) + ' km/s');
+    outs.setText('model', M.sizeText(M.diameterCm(p.id, S)) + ' wide, ' + M.distanceText(m) + ' away (' + M.pacesText(M.paces(m, state.pace)) + ')');
+    var moon = M.moonModel(S);
+    outs.setText('moon', 'Moon ' + M.sizeText(moon.diameterCm) + ', ' + M.distanceText(moon.distanceCm / 100) + ' from Earth');
+    outs.setText('when', elapsed());
+  }
+  function elapsed() {
+    var mo = Math.floor(years * 12 + 1e-6), y = Math.floor(mo / 12);
+    return y + (y === 1 ? ' year ' : ' years ') + (mo % 12) + (mo % 12 === 1 ? ' month' : ' months');
+  }
+  function honesty() {
+    if (state.view === 'readable') return state.sizes === 'true' ? C.HONESTY.readableTrue : C.HONESTY.readable;
+    if (state.view === 'scale') return state.inner ? C.HONESTY.scaleZoom : C.HONESTY.scale;
+    return C.HONESTY.walk;
+  }
+  function describeScene() {
+    var p = M.planet(state.hi), S = sunCm();
+    var v = state.view === 'readable' ? 'Readable view of the eight orbits.' : state.view === 'scale' ? 'Distances to scale' + (state.inner ? ', zoomed in on the inner planets.' : '.') :
+      'Model walk with the Sun as ' + sunNoun() + ': ' + M.lineFor(p.id, S) + '.';
+    return v + ' ' + honesty();
+  }
+  function describe() { return describeScene() + ' ' + elapsed() + ' since the start.'; }
+
+  function fillTable() {
+    var S = sunCm(), body = $('walkBody');
+    while (body.firstChild) body.removeChild(body.firstChild);
+    function row(name, size, dist, pace, hi) {
+      var tr = document.createElement('tr');
+      if (hi) tr.className = 'is-hi';
+      var th = document.createElement('th'); th.scope = 'row'; th.textContent = name; tr.appendChild(th);
+      [size, dist, pace].forEach(function (t) { var td = document.createElement('td'); td.className = 'num'; td.textContent = t; tr.appendChild(td); });
+      body.appendChild(tr);
+    }
+    row('Sun', M.sizeText(S), '0', '0', false);
+    M.PLANETS.forEach(function (p) {
+      var m = M.distanceM(p.id, S);
+      row(p.name, M.sizeText(M.diameterCm(p.id, S)), M.distanceText(m), M.pacesText(M.paces(m, state.pace)), p.id === state.hi);
+    });
+    var moon = M.moonModel(S);
+    row('Moon (from Earth)', M.sizeText(moon.diameterCm), M.distanceText(moon.distanceCm / 100), '', false);
+    $('walkHead').textContent = 'The model: the Sun is ' + sunNoun() + ' (' + M.sizeText(S) + ' across)';
+    $('walkCap').textContent = 'One pace is ' + two(state.pace) + ' m. Earth: ' + M.lineFor('earth', S).slice(7) + '.';
+  }
+
+  /* ── what each control may do in the view that is showing ── */
+  function sync() {
+    panel.disable('sizes', state.view !== 'readable', 'Planet sizes only matter in the readable view.');
+    panel.disable('inner', state.view !== 'scale', 'The inner zoom belongs to the distances-to-scale view.');
+    panel.disable('walk', state.view !== 'walk', 'The strip is part of the model walk.');
+    panel.disable('custom', state.sun !== 'custom', 'Pick Custom to type a width.');
+    $('walkWrap').hidden = state.view !== 'walk';
+    hiSel.value = state.hi;
+  }
+
+  /* ── changing the setup ── */
+  function apply(next, how) {
+    var v = next.view; state.view = v === 'scale' || v === 'walk' ? v : 'readable';
+    state.sun = next.sun === 'soccer' || next.sun === 'grapefruit' || next.sun === 'custom' ? next.sun : 'basketball';
+    state.custom = SimKit.roundTo(SimKit.clamp(next.custom, R.custom.min, R.custom.max), R.custom.step);
+    state.sizes = next.sizes === 'true' ? 'true' : 'enlarged';
+    state.inner = !!next.inner;
+    state.time = next.time === 'month' || next.time === 'decade' ? next.time : 'year';
+    state.hi = M.planet(next.hi) ? next.hi : 'earth';
+    state.pace = SimKit.roundTo(SimKit.clamp(next.pace, R.pace.min, R.pace.max), R.pace.step);
+    state.walk = SimKit.roundTo(SimKit.clamp(next.walk, 0, M.walkMax()), 0.05);
+    panel.setValues({ view: state.view, sun: state.sun, custom: state.custom, sizes: state.sizes, inner: state.inner,
+      time: state.time, pace: state.pace, walk: state.walk }, { silent: true });
+    sync(); readouts(); fillTable(); render();
+    if (how) announcer.announce(how);
+  }
+  function setup(changes) { return Object.assign({}, state, changes); }
+
+  panel.onChange(function (id, val) {
+    if (id === 'view') {
+      var c = { view: val };
+      if (val === 'walk') c.walk = M.planet(state.hi).a;
+      apply(setup(c), val === 'readable' ? 'Readable view: the orbits are squeezed so they fit; planets are drawn too big.'
+        : val === 'scale' ? 'Distances to scale: the inner four crowd the Sun, and even these dots are far bigger than the real planets.' : 'Model walk: ' + sunNoun() + ' for the Sun. ' + M.lineFor(state.hi, sunCm()) + '.');
+    } else if (id === 'sun') {
+      var c2 = { sun: val };
+      apply(setup(c2), 'The Sun is ' + (val === 'custom' ? 'a ' + state.custom + ' cm ball' : M.SUNS[val].noun) + '. ' + M.lineFor(state.hi, val === 'custom' ? state.custom : M.SUNS[val].cm) + '.');
+    } else if (id === 'custom') apply(setup({ custom: val, sun: 'custom' }));
+    else if (id === 'sizes') apply(setup({ sizes: val }), val === 'true' ? 'Planets drawn to the same scale as the Sun: most are specks.' : 'Planets enlarged so you can see them.');
+    else if (id === 'inner') apply(setup({ inner: val }), val ? 'Zoomed in to the inner planets, 135 pixels to one A U.' : 'The whole system, 9 pixels to one A U.');
+    else if (id === 'time') apply(setup({ time: val }), { month: 'One second is one month.', year: 'One second is one year.', decade: 'One second is ten years.' }[val]);
+    else if (id === 'pace') apply(setup({ pace: val }));
+    else if (id === 'walk') apply(setup({ walk: val }));
+  });
+  hiSel.addEventListener('change', function () {
+    var c = { hi: hiSel.value };
+    if (state.view === 'walk') c.walk = M.planet(hiSel.value).a;
+    apply(setup(c), M.lineFor(hiSel.value, sunCm()) + '.');
+  });
+
+  /* ── the run ── */
+  var loop = window.loop = SimKit.loop({
+    dt: 1 / 60,
+    step: function (dt) { years += M.RATES[state.time] * dt; },
+    draw: function () { if (loop) { if (state.view !== 'walk') render(); outs.setText('when', elapsed()); } },
+    onReset: function () { years = 0; if (loop) { readouts(); } }
+  });
+  var playBtn = $('play'), speedOut = $('speed');
+  function showSpeed() { speedOut.textContent = loop.speed + 'x'; }
+  loop.on('play', function () { playBtn.textContent = 'Pause'; announcer.announce('Playing. ' + describe()); });
+  loop.on('pause', function (reason) {
+    playBtn.textContent = 'Play';
+    if (reason === 'hidden') announcer.announce(loop.hiddenNote);
+    else if (reason === 'user') announcer.announce('Paused. ' + describe());
+  });
+  loop.on('speed', function () { showSpeed(); announcer.announce('Speed ' + loop.speed + 'x.'); });
+  playBtn.addEventListener('click', function () { loop.toggle(); });
+  function stepMonth() {
+    loop.pause('user');
+    years += M.STEP_YEARS;
+    readouts(); render();
+    announcer.announce('One month later. ' + elapsed() + ' since the start.');
+  }
+  $('step').addEventListener('click', stepMonth);
+  $('slower').addEventListener('click', function () { loop.slower(); });
+  $('faster').addEventListener('click', function () { loop.faster(); });
+  $('reset').addEventListener('click', function () { loop.reset(); render(); announcer.announce('Back to the start.'); });
+
+  /* ── presets ── */
+  var PRESETS = {
+    readable: { view: 'readable', sizes: 'enlarged', say: 'Readable system: orbits squeezed, planets enlarged.' },
+    inner: { view: 'scale', inner: true, say: 'True distances, zoomed in on the inner planets: even these dots are far bigger than the real planets.' },
+    basketball: { view: 'walk', sun: 'basketball', hi: 'earth', walk: 1, say: 'Basketball model: the Sun is a basketball.' },
+    grapefruit: { view: 'walk', sun: 'grapefruit', hi: 'earth', walk: 1, say: 'Grapefruit model: the Sun is a grapefruit.' },
+    neptune: { view: 'walk', sun: 'basketball', hi: 'neptune', walk: 30.07, say: 'How far is Neptune? With a basketball Sun, you walk it.' }
+  };
+  function preset(id) {
+    var p = PRESETS[id];
+    if (!p) return;
+    loop.pause('user');
+    var c = Object.assign({}, p); delete c.say;
+    apply(setup(c));
+    announcer.announce(p.say + ' ' + M.lineFor(state.hi, sunCm()) + '.');
+  }
+  $('preset').addEventListener('change', function () { preset(this.value); this.value = ''; });
+
+  /* ── the prediction ── */
+  var gate = window.gate = SimKit.predict(panelEl, {
+    prompts: C.PREDICTS,
+    hide: [cv, outs.el, $('walkWrap')],
+    loop: loop,
+    announcer: announcer,
+    onShow: function (prompt) {
+      if (prompt.id === 'fastest') apply(setup({ view: 'readable', sizes: 'enlarged', hi: 'earth' }));
+      else apply(setup({ view: 'walk', sun: 'basketball', hi: 'earth', walk: 1 }));
+    }
+  });
+  panelEl.insertBefore(gate.el, panel.el);
+  function ask() { if (gate.open === null || gate.revealed) gate.next(); }
+  $('ask').addEventListener('click', ask);
+
+  /* ── snapshot: the canvas, the honest label as the caption ── */
+  $('shot').addEventListener('click', function () {
+    var name = 'solar-system-' + state.view + (state.view === 'walk' ? '-' + state.sun : '');
+    SimKit.snapshot.save($('stage'), { filename: name, width: 900, caption: describe(), announcer: announcer })
+      .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
+  });
+
+  /* ── share: the setup rides in ?sim=; nothing is stored on this device ── */
+  var note0 = $('shareNote');
+  var link = window.simState = SimKit.state({
+    tool: 'solar-system-scale',
+    get: function () {
+      return { view: state.view, sun: state.sun, custom: state.custom, sizes: state.sizes, inner: state.inner, time: state.time,
+        hi: state.hi, pace: state.pace, walk: state.walk };
+    },
+    set: function (clean) { loop.pause('user'); apply(clean, 'Opened a shared setup. ' + describe()); },
+    validate: function (v) {
+      function num(x, lo, hi, d) { return typeof x === 'number' && isFinite(x) ? SimKit.clamp(x, lo, hi) : d; }
+      return {
+        view: v.view === 'scale' || v.view === 'walk' ? v.view : 'readable',
+        sun: v.sun === 'soccer' || v.sun === 'grapefruit' || v.sun === 'custom' ? v.sun : 'basketball',
+        custom: num(v.custom, R.custom.min, R.custom.max, R.custom.value),
+        sizes: v.sizes === 'true' ? 'true' : 'enlarged',
+        inner: v.inner === true,
+        time: v.time === 'month' || v.time === 'decade' ? v.time : 'year',
+        hi: typeof v.hi === 'string' && M.planet(v.hi) ? v.hi : 'earth',
+        pace: num(v.pace, R.pace.min, R.pace.max, R.pace.value),
+        walk: num(v.walk, 0, M.walkMax(), 1)
+      };
+    },
+    title: 'Share this view',
+    noun: 'this view',
+    filename: 'solar-system-scale',
+    note: 'The view, the Sun\'s size, the highlighted planet, the pace length and the walk position travel in the link. The running clock does not.',
+    onMessage: function (text, isError) {
+      note0.textContent = text || '';
+      note0.hidden = !text;
+      note0.classList.toggle('error', !!isError);
+    }
+  });
+  link.mountShare($('share'));
+
+  /* ── print: the walk sheet ── */
+  function el(name, attrs, parent, text) {
+    var n = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function numberLine(S) {
+    var box = document.createElement('section');
+    box.className = 'ss-line';
+    var h = document.createElement('h2');
+    h.className = 'sim-sheet-h';
+    h.textContent = 'Mark each planet on the walk, Sun to Neptune (metres)';
+    box.appendChild(h);
+    var end = M.distanceM('neptune', S), step = nice(end / 7);
+    var g = el('svg', { viewBox: '0 0 720 80', role: 'img', 'aria-label': 'A blank number line in metres from the Sun to past Neptune' });
+    var px = 640 / (Math.ceil(end / step) * step);
+    el('line', { x1: 40, y1: 38, x2: 680, y2: 38, stroke: '#000', 'stroke-width': 2 }, g);
+    for (var m = 0; m * px <= 641; m += step) {
+      var x = 40 + m * px;
+      el('line', { x1: x, y1: 28, x2: x, y2: 48, stroke: '#000', 'stroke-width': 2 }, g);
+      el('text', { x: x, y: 64, 'font-size': 13, fill: '#000', 'text-anchor': 'middle' }, g, String(Math.round(m * 100) / 100));
+    }
+    el('text', { x: 40, y: 16, 'font-size': 13, fill: '#000', 'text-anchor': 'middle' }, g, 'Sun');
+    el('text', { x: 360, y: 79, 'font-size': 13, fill: '#000', 'text-anchor': 'middle' }, g, 'metres from the Sun');
+    box.appendChild(g);
+    return box;
+  }
+  function buildSheet() {
+    var S = sunCm(), pace = state.pace;
+    var rows = M.PLANETS.map(function (p) {
+      var m = M.distanceM(p.id, S);
+      return [p.name, two(p.a), M.distanceText(m), M.bigNumber(M.paces(m, pace)), M.sizeText(M.diameterCm(p.id, S))];
+    });
+    var sheet = SimKit.observationSheet({
+      title: 'Solar System Scale: walk sheet',
+      learningGoal: 'See how small the planets are against the distances between them, by making the Sun ' + sunNoun() + ' and walking the system.',
+      setup: [
+        { label: 'The Sun is', value: sunNoun() + ', ' + M.sizeText(S) + ' across' },
+        { label: 'One pace', value: two(pace) + ' m (1 AU = ' + M.distanceText(M.mPerAU(S)) + ' in the model)' }
+      ],
+      prompts: [{ label: 'My prediction: Neptune will be about this far away', lines: 1 }, { label: 'What I found, and what surprised me', lines: 2 }],
+      tables: [{ caption: 'The model for this Sun (1 AU is the average distance from the Sun to Earth)', cols: ['Planet', 'Distance (AU)', 'Walk (m)', 'Paces', 'Size across'], rows: rows }],
+    });
+    var steps = document.createElement('ol');
+    steps.className = 'ss-steps';
+    C.walkInstructions(String(S), sunNoun(), two(pace), M.distanceText(M.distanceM('neptune', S)), M.pacesText(M.paces(M.distanceM('neptune', S), pace)))
+      .forEach(function (t) { var li = document.createElement('li'); li.textContent = t; steps.appendChild(li); });
+    var anchor = sheet.querySelector('.sim-sheet-prompt');
+    sheet.insertBefore(steps, anchor);
+    sheet.insertBefore(numberLine(S), anchor);
+    return sheet;
+  }
+  window.sheet = SimKit.mountPrint($('print'), $('preview'), buildSheet);
+
+  window.mounted = SimKit.mountStage($('simApp'), {
+    fullscreenButton: $('full'), loop: loop, gate: gate,
+    hotkeys: { '.': stepMonth, p: ask }
+  });
+
+  /* for the suite: `labels()` is every string the canvas drew, with its logical size and place */
+  window.ss = { state: state, apply: apply, preset: preset, setup: setup, labels: function () { return labelLog.slice(); },
+    years: function () { return years; }, honesty: honesty, describe: describe, canvas: cv };
+
+  loop.reset();
+  apply(state);
+  showSpeed();
+  link.receive();
+  window.addEventListener('resize', function () { fit = SimKit.fitCanvas(cv, W, H); ctx = fit.ctx; render(); });
+  /* Always opens paused. ?autoplay=1 starts the orbits, except under reduced motion (the kit's policy). */
+  if (/[?&]autoplay=1\b/.test(location.search) && !SimKit.motion.reduced()) loop.play();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

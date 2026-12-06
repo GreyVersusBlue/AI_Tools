@@ -2165,6 +2165,17 @@
       share: { param: 'sim' },
     },
     {
+      slug: 'solar-system-scale',
+      title: 'Solar System Scale',
+      file: 'Tools/128-solar-system-scale.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The view, the
+         Sun's size, the highlighted planet, the pace length and the walk
+         position travel in a ?sim= link or a file. */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
       slug: 'primary-secondary-sort',
       title: 'Primary vs Secondary Source Sort',
       file: 'Tools/094-primary-secondary-sort.html',

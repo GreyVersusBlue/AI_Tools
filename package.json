@@ -288,6 +288,8 @@
     "test:wave-explorer-smoke": "node Tools/wave-explorer/test/smoke-wave-explorer.mjs",
     "test:plate-boundaries": "node Tools/plate-boundaries/test/pb-model.test.mjs",
     "test:plate-boundaries-smoke": "node Tools/plate-boundaries/test/smoke-plate-boundaries.mjs",
+    "test:solar-scale": "node Tools/solar-system-scale/test/ss-model.test.mjs",
+    "test:solar-scale-smoke": "node Tools/solar-system-scale/test/smoke-solar-system-scale.mjs",
     "test:electoral-map": "node Tools/electoral-college-map/test/ecm-logic.test.mjs",
     "test:electoral-map-smoke": "node Tools/electoral-college-map/test/smoke-electoral-map.mjs",
     "test:coord-battleship": "node Tools/coordinates-battleship/test/cb-logic.test.mjs",

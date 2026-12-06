@@ -1896,6 +1896,25 @@
      "readme": "A cross-section of two plates (a map for a transform boundary) that changes as a time bar runs at one million years a second: ocean plate under a continent (trench, then a volcanic arc and the Andes-type mountains), ocean under ocean (an island arc), continent into continent (mountains and thick crust), a mid-ocean ridge with age bands, a continental rift valley, and a fault that offsets a road and a stream. Pick the boundary, the speed (about the real one: cm a year, 10 km per million years), the time and the angle of the sinking plate (the volcanoes form 100 / tan(angle) km from the trench). Earthquakes are marked by depth, shallow, intermediate or deep, with shape as well as colour. Three predict questions, a PNG snapshot, a share link, and a sheet with four blank cross-sections to label, a table and a how-far-in-10-million-years calculation. On the simulation kit; opens paused; nothing is stored."
     },
     {
+     "href": "Tools/128-solar-system-scale.html",
+     "tool": "solar-system-scale",
+     "added": "2026-12-06",
+     "tags": "science astronomy solar system planets orbit scale distance AU astronomical unit model basketball sun walk pace Kepler simulation projector printable",
+     "filterTags": "projector printable science",
+     "per": "128",
+     "name": "Solar System Scale",
+     "pitch": "The eight planets orbiting in a readable layout, then the same system with true distances, then a model walk that makes the Sun a basketball and every planet a bead you can pace out, with a printable walk sheet.",
+     "comment": "Every picture of the solar system lies a little.",
+     "chips": [
+      "projector",
+      "printable",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: every picture of the solar system lies a little.",
+     "readme": "One canvas, three views: the eight orbits in a readable layout (planets enlarged and the spacing squeezed, both said on the picture, or True sizes drawn to the Sun), the same system with the distances to scale (9 px per AU, where the inner four crowd the Sun, with a zoom on 0 to 2 AU), and a Model walk that turns the Sun into a basketball, soccer ball, grapefruit or any width and shows each planet's size and distance in millimetres, metres and paces, on a scrolling strip with a map of the whole walk and a table. Time runs a second to a month, a year or ten years, with Step one month. Readouts for the highlighted planet (distance, diameter, period, average orbital speed, size and distance in the model, the Moon in the model), five presets, three predict questions, a PNG snapshot, a share link, and a one-page walk sheet with the table, steps and a number line. On the simulation kit; opens paused; nothing is stored."
+    },
+    {
      "d": "1376ms",
      "href": "Tools/104-cell-explorer.html",
      "tool": "cell-explorer",
@@ -2748,6 +2767,7 @@
   "cer-paragraph-builder",
   "poetry-toolkit",
   "wave-explorer",
+  "solar-system-scale",
   "electoral-college-map",
   "coordinates-battleship",
   "map-scale-distance",
