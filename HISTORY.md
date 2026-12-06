@@ -9,6 +9,37 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-218 E11 session 1 (selector line code): 072's four layouts and the two blank prints (improvement list row 114, 2026-12-06, `CACHE_VERSION` v753; no decision numbers)
+
+- **Four layouts**, `Tools/plot-diagram-builder/pdb-layouts.js` (`PdbLayouts`): plot mountain (the old page, unchanged), story
+  map (setting, characters, problem, three events, solution), beginning-middle-end and cause and effect (three pairs). Text
+  lives in the save's one `stages` map **by box key** and no two layouts share a key (a pure test pins it), so switching layout
+  loses nothing. `state.layout` is written only when it is not the mountain: an old save, and every mountain save since, is the
+  blob it always was. The three new layouts are CSS grids (`cols`, `span` in the data) in the editor (labelled textareas that
+  grow to hold what is typed), in Present and on paper; the mountain keeps its absolutely positioned boxes.
+- **Print and Present take a state.** `buildPrintHtml(st, mode)` (`filled`, `labelled`, `self`) and `buildPresentHtml(st)` are
+  the one function that draws a sheet from a state it is handed, so a save, a blank and session 2's worked example are the
+  same code and none touches storage. `check:inline-sinks` stays at 3 (each draws into one existing `innerHTML` assignment;
+  the grid editor is built from elements). A filled mountain print and Present are byte for byte the old page's
+  (`test/_old-page.mjs` is a verbatim copy of the old builders; the suite compares through the browser's own serialiser).
+- **Print blank**: two buttons. "Print blank (labelled boxes)": the layout's boxes with their labels and nothing in them, name
+  and story lines, the four story-element lines empty. "Print blank (label it yourself)": the same boxes with no label and a
+  **word bank** of the layout's labels sorted by label, which is never the diagram's order (a pure test pins that for every
+  layout, with mutants). The mountain's blank sheet has its own taller wrap, 20%-wide opaque boxes (the old 200px boxes ran the
+  last one off the right edge at 720px; the filled print still does, as the old page did, and it is reported, not changed).
+  Every print is one page in Chromium's PDF, all four layouts, filled and both blanks.
+- **Share**: `layout` rides the link; `normalizeDiagram` keeps the layout (only when not the mountain, an unknown name becomes
+  the mountain) and the text of every layout's boxes, and drops anything else. The sample story switches the page to the
+  mountain when it loads (it is a mountain story).
+- **Tests**: `test:plot-layouts` (44, pure, mutants) and `test:plot-diagram` (port 9152; the old save byte for byte; per-layout
+  edit, save, switch, reload; Present, Print and both blanks for all four; storage unchanged by printing; share round trip and a
+  hostile payload; PDF page counts; and text-in-box measured with Range rects at 1280x720, 1920x1080 and 1024x768, short and
+  3x-long text, in the editor, Present and on a 720px printed sheet), both fonts.
+- **Not built (session 2, left in BACKLOG 072):** evidence quotes, point of view and mood, the worked-example print. **Not
+  verified:** nothing printed on paper; the mountain's Present at 1280x720 scrolls (751px of 720 with the sample, as before) and
+  its long-text stress is not asserted (unchanged code); the story map's `Characters` and `Setting` boxes duplicate the story
+  elements card by design (the spec's keys), so a teacher may type both.
+
 ## AI-212 E17 part 2 (selector line code): tool 130's other twenty passages and the passage worksheet with its key (improvement list row 101, 2026-12-06, `CACHE_VERSION` v752, built as v750, moved above AI-213's and AI-214's v750 and main's v751; no decision numbers)
 
 - **Twenty passages, p10-p29, appended** to `Tools/text-structure-toolkit/tst-data.js` (p0-p9 untouched): per structure

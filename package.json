@@ -628,6 +628,8 @@
     "test:vocab-bank": "node Tools/vocab-flashcard-generator/test/smoke-bank.mjs",
     "test:vocab-starters-logic": "node Tools/vocab-flashcard-generator/test/starters-logic.test.mjs",
     "test:vocab-starters": "node Tools/vocab-flashcard-generator/test/smoke-starters.mjs",
+    "test:plot-layouts": "node Tools/plot-diagram-builder/test/layouts.test.mjs",
+    "test:plot-diagram": "node Tools/plot-diagram-builder/test/smoke-plot.mjs",
     "test:trading-card-print": "node Tools/historical-trading-card-maker/test/smoke-print.mjs",
     "test:scavenger-hunt-print": "node Tools/qr-scavenger-hunt-builder/test/smoke-print.mjs",
     "test:gallery-walk-print": "node Tools/gallery-walk-qr/test/smoke-print.mjs",

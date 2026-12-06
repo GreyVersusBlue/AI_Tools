@@ -14164,7 +14164,14 @@ default.
 
 ### 072 — Story Elements / Plot Diagram Builder
 
-*`Tools/072-plot-diagram-builder.html`.*
+*`Tools/072-plot-diagram-builder.html`, support in `Tools/plot-diagram-builder/`. Improvement list E11 session 1
+shipped 2026-12-06 (AI-218, v753): four layouts (plot mountain, story map, beginning-middle-end, cause and effect)
+and the two blank prints, see HISTORY. **Session 2 is left:** evidence quote and page under each stage (printed and
+presented as an "Evidence from the text" list below the diagram), point of view and mood in the story elements, and
+"Print the worked example" (the sample story, printed without touching any save) — each with its field added to
+`blankState`, `populateFields` and `normalizeDiagram` (a share link drops anything not added there), and
+`PdbLayouts`' keys unchanged. `buildPrintHtml(st, mode)` and `buildPresentHtml(st)` already take a state, so the
+example print is one more call.*
 
 #### Quick Wins
 
@@ -14174,11 +14181,9 @@ default.
 
 #### Major Features
 
-- **Alternate diagram shapes** for non-linear narratives (e.g. a
-  circular/cyclical structure, parallel plotlines for a story with two
-  protagonists) — the five-stage mountain assumes a classic linear
-  Freytag's Pyramid structure, which doesn't fit every novel a class
-  studies.
+- **Alternate diagram shapes** — *(Shipped in part: story map, beginning-middle-end and cause and effect, v753,
+  AI-218.)* Still open: a circular/cyclical structure and parallel plotlines for a story with two protagonists, which
+  need a shape of their own, not a grid.
 - **Per-chapter/per-section sub-notes** within a stage — right now each
   stage is one free-text box; a novel study spanning many chapters might
   want to log which chapter each plot point happened in.

@@ -745,7 +745,9 @@
     "Tools/lesson-plan-week-grid/test/core.test.mjs",
     "Tools/lesson-plan-week-grid/test/smoke-week-grid.mjs",
     "Tools/missing-work-tracker/test/core.test.mjs",
-    "Tools/missing-work-tracker/test/smoke-missing-work.mjs"
+    "Tools/missing-work-tracker/test/smoke-missing-work.mjs",
+    "Tools/plot-diagram-builder/test/layouts.test.mjs",
+    "Tools/plot-diagram-builder/test/smoke-plot.mjs"
   ],
   "expectedFailures": []
 }
