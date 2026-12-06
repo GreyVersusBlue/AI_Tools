@@ -1,7 +1,7 @@
 /* Sentence Combining & Types (131): the four sentence types and the two banks, as data.
 
    Publishes window.ScData = { TARGETS, COMBINE, TYPES, target(key), clauses(marked),
-   plain(marked), MARKERS, CONJUNCTIONS }. A plain script that needs nothing; sc-data.test.mjs
+   plain(marked), checkMarked(sentence, type, marked), SHAPES, MARKERS, CONJUNCTIONS }. A plain script that needs nothing; sc-data.test.mjs
    runs it in a vm.
 
    TARGETS, in teaching order: { key, name, definition, rule }. The definitions are the E18
@@ -377,6 +377,30 @@
     return c ? c.map(function (p) { return p.text; }).join('') : '';
   }
 
+  /* How many independent and dependent clauses each type allows: [min ind, max ind, min dep, max dep].
+     The definitions in TARGETS, as numbers. */
+  var SHAPES = { simple: [1, 1, 0, 0], compound: [2, Infinity, 0, 0], complex: [1, 1, 1, Infinity],
+    'compound-complex': [2, Infinity, 1, Infinity] };
+
+  /* A teacher's own `marked` string, checked against the sentence and the type chosen for it (E18
+     part 2, the add form). '' when it is good; otherwise the reason, in words a teacher can act on.
+     It must be well formed (clauses()), spell the sentence exactly once the brackets and labels are
+     taken out (plain()), and have the clauses the type's definition asks for. */
+  function checkMarked(sentence, type, marked) {
+    var c = clauses(marked);
+    if (!c) return 'Put each clause in square brackets with ind or dep straight after the closing bracket, for example [we stayed inside]ind.';
+    if (plain(marked) !== String(sentence == null ? '' : sentence).trim())
+      return 'With the brackets and labels taken out, the marked version must be the sentence exactly, punctuation and capitals included.';
+    var shape = SHAPES[type];
+    if (!shape) return 'Choose one of the four types.';
+    var ind = 0, dep = 0;
+    c.forEach(function (p) { if (p.kind === 'ind') ind++; else if (p.kind === 'dep') dep++; });
+    if (ind < shape[0] || ind > shape[1] || dep < shape[2] || dep > shape[3])
+      return 'That marks ' + ind + ' independent and ' + dep + ' dependent clause' + (dep === 1 ? '' : 's') +
+        ', which does not fit ' + target(type).name.toLowerCase() + ': ' + target(type).definition.charAt(0).toLowerCase() + target(type).definition.slice(1);
+    return '';
+  }
+
   global.ScData = { TARGETS: TARGETS, COMBINE: COMBINE, TYPES: TYPES, MARKERS: MARKERS, CONJUNCTIONS: CONJUNCTIONS,
-    target: target, clauses: clauses, plain: plain };
+    SHAPES: SHAPES, target: target, clauses: clauses, plain: plain, checkMarked: checkMarked };
 })(typeof window !== 'undefined' ? window : globalThis);
