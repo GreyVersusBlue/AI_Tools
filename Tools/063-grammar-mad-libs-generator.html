@@ -30,6 +30,9 @@
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
 <script src="../_shared/store.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="grammar-mad-libs/ml-data.js"></script>
+<script src="grammar-mad-libs/ml-play.js"></script>
 <style>
   * { box-sizing: border-box; }
   body {
@@ -61,6 +64,7 @@
   .story-preview { font-size: 1.15rem; line-height: 1.9; }
   .story-preview .blank { display: inline-block; border-bottom: 2px solid var(--ink); min-width: 5rem; text-align: center; margin: 0 .1rem; }
   .story-preview .blank .tag-label { display: block; font-size: .62rem; text-transform: uppercase; color: var(--muted); letter-spacing: .03em; }
+  .story-preview .blank .tag-label.tag-num { font-size: .9rem; font-weight: 700; text-transform: none; color: var(--ink); letter-spacing: 0; }
   .story-preview .filled { color: var(--accent-2); font-weight: 700; border-bottom: 2px solid var(--accent-2); }
 
   .bank-box { background: var(--card-2); border: 1px solid var(--line); border-radius: 8px; padding: .8rem 1rem; font-size: .84rem; margin-top: 1rem; }
@@ -84,6 +88,16 @@
   button.danger:hover { background: var(--err); color: var(--status-ink); border-color: var(--err); }
   button:disabled { opacity: .5; cursor: not-allowed; }
   .save-msg { font-size: .8rem; color: var(--muted); min-height: 1.2em; margin: .5rem 0 0; }
+  [hidden] { display: none !important; }
+  .print-opts { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.2rem; }
+  .print-opts label { margin: 0; }
+  .print-opts select { width: auto; margin-bottom: 0; }
+  .print-opts .check { display: flex; align-items: center; gap: .4rem; font-weight: 600; font-size: .82rem; margin: 0; }
+  .print-opts .check input { margin: 0; }
+  .key-table { border-collapse: collapse; width: 100%; font-size: 1rem; }
+  .key-table th, .key-table td { border: 1px solid #888; padding: .35rem .6rem; text-align: left; vertical-align: top; }
+  .key-table th { background: #eee; }
+  .key-table td.key-n { width: 4rem; font-weight: 700; text-align: center; }
   #printArea { display: none; }
   @media print {
     body * { visibility: hidden; }
@@ -92,10 +106,30 @@
        blank sheets after this one. Everything but the sheet leaves the flow. */
     body > *:not(#printArea) { display: none !important; }
     #printArea { display: block; position: absolute; top: 0; left: 0; width: 100%; padding: 0; margin: 0; }
-    .sheet-page { page-break-after: always; }
+    #printKey { page-break-before: always; }
   }
   .sheet-title { font-size: 1.3rem; margin: 0 0 .2rem; }
   .sheet-sub { color: #555; font-size: .85rem; margin: 0 0 1rem; }
+
+  /* Play aloud: the projector view. Every word is at least 24px; the prompt is
+     the largest thing on the screen. #playStage is always rendered (an empty
+     block with no height) because the Fullscreen API will not take a
+     display:none element; its content is hidden until the stage is on. */
+  .play-stage.is-fullscreen { overflow: auto; background: var(--paper); color: var(--ink); }
+  .play-inner { box-sizing: border-box; min-height: 100vh; display: flex; flex-direction: column; gap: 1.2vh;
+    padding: 2vh 4vw 3vh; font-size: max(24px, 1.9vw); line-height: 1.35; }
+  .play-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .play-head { font-weight: 700; color: var(--accent-2); }
+  .play-inner button { font-size: max(24px, 1.7vw); padding: .4em .9em; }
+  .play-body, .play-reveal { display: flex; flex-direction: column; gap: 1.2vh; }
+  .play-prompt { font-size: max(40px, 4.2vw); font-weight: 700; line-height: 1.15; margin: 0; }
+  .play-hint { margin: 0; color: var(--muted); font-size: max(24px, 1.9vw); }
+  .play-inner label { font-size: max(24px, 1.9vw); font-weight: 600; margin: 0; }
+  .play-inner input[type="text"] { font-size: max(28px, 2.4vw); padding: .3em .5em; margin: 0; }
+  .play-row { display: flex; flex-wrap: wrap; gap: .6em; }
+  .play-msg { margin: 0; min-height: 1.4em; color: var(--muted); }
+  .play-story { margin: 0; font-size: max(24px, 2vw); line-height: 1.5; }
+  .play-story .play-word { font-weight: 700; color: var(--accent-2); border-bottom: 3px solid var(--accent-2); }
 </style>
 </head>
 <body>
@@ -146,9 +180,23 @@
   </div>
 
   <div class="card">
+    <h2>Print options</h2>
+    <div class="print-opts">
+      <label for="blankLabelMode">Blank labels</label>
+      <select id="blankLabelMode">
+        <option value="pos">Show the part of speech</option>
+        <option value="number">Show only a number</option>
+      </select>
+      <label class="check"><input type="checkbox" id="includeKey"> Include answer key</label>
+    </div>
+    <p class="hint" style="margin:.5rem 0 0;">Blanks are numbered in reading order. The key is a second page that names the part of speech for each number, so you can read the prompts aloud. These choices are not saved.</p>
+  </div>
+
+  <div class="card">
     <div class="btnrow">
       <h2 style="margin:0;flex:1;">Preview</h2>
-      <button id="fillRandomBtn">Fill randomly (demo)</button>
+      <button id="playBtn" title="Run the traditional game on the projector: the class calls out words, you type them">Play aloud</button>
+      <button id="fillRandomBtn" class="secondary">Fill randomly (demo)</button>
       <button class="secondary" id="clearFillBtn">Clear fill</button>
     </div>
     <div class="story-preview" id="storyPreview"></div>
@@ -164,52 +212,55 @@
     <div class="story-preview" id="printStory"></div>
     <div class="bank-box" id="printBank"></div>
   </div>
+  <div class="sheet-page" id="printKey" hidden></div>
+</div>
+
+<div id="playStage" class="play-stage">
+  <div class="play-inner" id="playInner" role="dialog" aria-modal="true" aria-label="Play aloud" hidden>
+    <div class="play-top">
+      <span class="play-head" id="playHead"></span>
+      <button type="button" class="secondary" id="playClose">Close</button>
+    </div>
+    <div class="play-body" id="playAsk">
+      <div role="status" aria-live="polite" aria-atomic="true">
+        <p class="play-prompt" id="playPrompt"></p>
+        <p class="play-hint" id="playHint"></p>
+      </div>
+      <label for="playInput">What the class called out</label>
+      <input type="text" id="playInput" autocomplete="off" spellcheck="false">
+      <div class="play-row">
+        <button type="button" id="playNext">Next</button>
+        <button type="button" class="secondary" id="playSuggest">Suggest a word</button>
+        <button type="button" class="secondary" id="playBack">Back</button>
+      </div>
+      <p class="play-msg" id="playMsg" role="status" aria-live="polite"></p>
+    </div>
+    <div class="play-reveal" id="playReveal" hidden>
+      <h2 class="play-prompt" id="playDone">Here is the story!</h2>
+      <p class="play-story" id="playStory"></p>
+      <div class="play-row">
+        <button type="button" class="secondary" id="playRevealBack">Back</button>
+        <button type="button" id="playAgain">Start over</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
 (function () {
   'use strict';
 
-  var TEMPLATES = [
-    { name: 'A Very Silly School Day',
-      text: 'This morning I woke up and put on my {adjective} shoes. When I got to school, my teacher, {name}, was riding a {animal} down the hallway! During {subject-area} class, we had to {verb} for {number} minutes straight while singing about {plural-noun}. At lunch, I ate a {adjective} {food} that tasted like {color} paint. By the end of the day, everyone was {adverb} {adjective}, and we all agreed it was the {adjective} day of the year.' },
-    { name: 'The Adventure Story',
-      text: 'Deep in the {adjective} forest, a young explorer named {name} discovered a {color} {noun} buried under a pile of {plural-noun}. Without thinking twice, they picked it up and {verb-ed} toward the nearest {place}. Suddenly, a {adjective} {animal} jumped out and shouted, "{exclamation}!" {name} had to think fast, so they {verb-ed} {adverb} until they reached safety.' },
-    { name: 'Book Report Parody',
-      text: 'The book I read was called "The {adjective} {noun}." It is about a {adjective} {animal} who wants to {verb} more than anything else in the world. Along the way, they meet a {noun} who teaches them to {verb} {adverb}. My favorite part was when the {animal} {verb-ed} all the way to {place}. I would give this book {number} out of 10 stars.' },
-    { name: 'A Day in the Life of a Pet',
-      text: 'Being a pet {animal} is {adjective} work. Every morning I wake up and demand {number} bowls of {food}. Then I {verb} around the {place} until my human, {name}, gives me a {adjective} {noun} to play with. At night, I curl up on the {adjective} {noun} and dream about {plural-noun}.' },
-    { name: 'The Science Fair Disaster',
-      text: 'For my science fair project, I decided to build a {adjective} volcano that could erupt {plural-noun} instead of lava. My partner, {name}, brought in a {color} {noun} to make it look more official. Everything was going {adverb} until the volcano started to {verb} out of control and sprayed {food} all over {number} classmates. Our teacher just shouted "{exclamation}!" and gave us extra credit for being creative. Next year, I want to build a robot that can {verb-ed} across the {place} on its own.' },
-    { name: 'Space Mission Log',
-      text: 'Mission log, day {number}: Captain {name} steered our {adjective} spaceship toward a {color} planet covered in {plural-noun}. The crew had to {verb} through a cloud of floating {food} to land safely. A {adjective} alien {animal} appeared and shouted "{exclamation}!" before trading a {noun} for our {body-part} scanner. We {verb-ed} back to the ship {adverb} and set a course for {place}.' },
-    { name: "Weekend at Grandma's House",
-      text: 'Every time I visit Grandma {name}, something {adjective} happens. Last weekend, she taught me to {verb} while her {animal} watched us make {number} batches of {food}. Then we walked to {place} and found a {color} {noun} hidden in the {plural-noun}. Grandma {verb-ed} {adverb} and said "{exclamation}, we should sell these!" I hurt my {body-part} laughing so hard.' }
-  ];
-
-  var WORD_BANK = {
-    noun: ['sandwich', 'trampoline', 'umbrella', 'dragon', 'backpack', 'volcano'],
-    'plural-noun': ['socks', 'penguins', 'noodles', 'balloons', 'robots', 'pickles'],
-    verb: ['jump', 'giggle', 'wobble', 'sprint', 'daydream', 'wiggle'],
-    'verb-ed': ['wiggled', 'sprinted', 'giggled', 'wobbled', 'zoomed', 'tiptoed'],
-    adjective: ['squishy', 'enormous', 'sparkly', 'mysterious', 'wobbly', 'gigantic'],
-    adverb: ['quietly', 'suddenly', 'cheerfully', 'nervously', 'dramatically', 'clumsily'],
-    place: ['the moon', 'the cafeteria', 'a haunted castle', 'the library', 'outer space', 'the school gym'],
-    name: ['Mr. Wobblesworth', 'Captain Noodle', 'Aunt Petunia', 'Zorp', 'Ms. Higgins', 'Sir Reginald'],
-    number: ['seven', 'forty-two', 'three', 'one hundred', 'nine', 'twelve'],
-    exclamation: ['Yikes', 'Great Scott', 'Holy cow', 'Oh no', 'Well butter my biscuit', 'Good grief'],
-    color: ['neon green', 'purple', 'polka-dotted', 'rainbow', 'glow-in-the-dark', 'burnt orange'],
-    animal: ['llama', 'penguin', 'raccoon', 'octopus', 'kangaroo', 'hedgehog'],
-    food: ['pizza', 'meatloaf', 'jellybean', 'taco', 'broccoli', 'ice cream'],
-    'body-part': ['elbow', 'nose', 'toe', 'eyebrow', 'kneecap', 'pinky finger'],
-    'subject-area': ['math', 'science', 'gym', 'art', 'music', 'social studies']
-  };
+  /* The stories, the word banks and the tag names live in grammar-mad-libs/ml-data.js. */
+  var TEMPLATES = MlData.TEMPLATES;
+  var WORD_BANK = MlData.WORD_BANK;
 
   Store.configure({ toolName: 'Grammar Mad Libs Generator' });
 
   var els = {};
   ['templateSelect', 'customText', 'useCustomBtn', 'storyPreview', 'bankBox', 'fillRandomBtn', 'clearFillBtn',
-   'printBtn', 'printStory', 'printBank', 'tagRef',
+   'printBtn', 'printStory', 'printBank', 'printKey', 'tagRef', 'blankLabelMode', 'includeKey',
+   'playBtn', 'playStage', 'playInner', 'playHead', 'playClose', 'playAsk', 'playPrompt', 'playHint', 'playInput',
+   'playNext', 'playSuggest', 'playBack', 'playMsg', 'playReveal', 'playDone', 'playStory', 'playRevealBack', 'playAgain',
    'bankTagSelect', 'bankWordsInput', 'bankBuiltinHint', 'resetBankBtn',
    'storySelect', 'newStoryBtn', 'dupStoryBtn', 'renameStoryBtn', 'deleteStoryBtn', 'storyMsg'].forEach(function (id) { els[id] = document.getElementById(id); });
 
@@ -421,14 +472,18 @@
 
   function pickRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
-  function renderStory(targetEl, forPrint) {
+  /* forPrint: the worksheet, whose blank labels follow the print options:
+     { mode: 'pos' | 'number', key: bool }. On screen the label is the part of speech. */
+  function renderStory(targetEl, forPrint, printOpts) {
+    var n = 0;
     var html = escapeHtml(currentText).replace(/\{([a-z-]+)\}/g, function (whole, tag) {
+      n++;
       if (filled && !forPrint) {
         var bank = effectiveBank(tag);
         var word = bank.length ? escapeHtml(pickRandom(bank)) : '&hellip;';
         return '<span class="blank filled">' + word + '</span>';
       }
-      return '<span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="tag-label">(' + tag.replace('-', ' ') + ')</span></span>';
+      return '<span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="tag-label' + (printOpts && printOpts.mode === 'number' ? ' tag-num' : '') + '">(' + (printOpts ? MlPlay.blankLabel(n, tag, printOpts.mode, printOpts.key) : MlPlay.tagName(tag)) + ')</span></span>';
     });
     targetEl.innerHTML = html;
   }
@@ -438,7 +493,7 @@
     targetEl.innerHTML = '<b>Word bank ideas (or invent your own!):</b><br>' + tags.map(function (tag) {
       var words = effectiveBank(tag);
       var mine = customBanks[tag] && customBanks[tag].length ? ' <em>(your list)</em>' : '';
-      return '<div class="bank-group"><b>' + escapeHtml(tag.replace('-', ' ')) + ':</b>' + mine + ' ' + words.map(escapeHtml).join(', ') + '</div>';
+      return '<div class="bank-group"><b>' + escapeHtml(MlPlay.tagName(tag)) + ':</b>' + mine + ' ' + words.map(escapeHtml).join(', ') + '</div>';
     }).join('');
   }
 
@@ -618,10 +673,155 @@
     renderStory(els.storyPreview, false);
   });
 
+  /* The key page: a row per blank, in reading order, with the name and hint
+     from ml-data.js. Built from elements, so a teacher's story is only ever text. */
+  function renderKey(include) {
+    var host = els.printKey;
+    host.textContent = '';
+    host.hidden = !include;
+    if (!include) return;
+    var h = document.createElement('h2');
+    h.className = 'sheet-title';
+    h.textContent = 'Mad Libs: answer key';
+    var sub = document.createElement('p');
+    sub.className = 'sheet-sub';
+    sub.textContent = 'The part of speech for each numbered blank, in reading order.';
+    var table = document.createElement('table');
+    table.className = 'key-table';
+    var head = table.createTHead().insertRow();
+    ['Blank', 'Part of speech', 'Hint'].forEach(function (t) {
+      var th = document.createElement('th');
+      th.scope = 'col';
+      th.textContent = t;
+      head.appendChild(th);
+    });
+    var body = table.createTBody();
+    MlPlay.keyRows(currentText).forEach(function (r) {
+      var tr = body.insertRow();
+      var n = tr.insertCell(); n.className = 'key-n'; n.textContent = String(r.n);
+      tr.insertCell().textContent = r.label;
+      tr.insertCell().textContent = r.hint;
+    });
+    host.appendChild(h);
+    host.appendChild(sub);
+    host.appendChild(table);
+  }
+
+  function printOptions() {
+    return { mode: els.blankLabelMode.value === 'number' ? 'number' : 'pos', key: !!els.includeKey.checked };
+  }
+
   els.printBtn.addEventListener('click', function () {
-    renderStory(els.printStory, true);
+    var opts = printOptions();
+    renderStory(els.printStory, true, opts);
     renderBank(els.printBank);
+    renderKey(opts.key);
     window.print();
+  });
+
+  /* ---------- Play aloud ---------- */
+  /* The traditional game on the projector: one prompt at a time, the teacher
+     types what the class calls out, then the finished story. Nothing is stored,
+     nothing is read from a student's device, and closing it forgets the words. */
+  var play = { text: '', blanks: [], words: [], i: 0 };
+
+  function playRender() {
+    var total = play.blanks.length;
+    var done = play.i >= total;
+    els.playAsk.hidden = done;
+    els.playReveal.hidden = !done;
+    els.playMsg.textContent = '';
+    if (done) {
+      els.playHead.textContent = 'All ' + total + ' blanks filled';
+      els.playStory.textContent = '';
+      MlPlay.pieces(play.text, play.words).forEach(function (p) {
+        if (p.blank) {
+          var w = document.createElement('span');
+          w.className = 'play-word';
+          w.textContent = p.word;
+          els.playStory.appendChild(w);
+        } else {
+          els.playStory.appendChild(document.createTextNode(p.text));
+        }
+      });
+      els.playAgain.focus();
+      return;
+    }
+    var b = play.blanks[play.i];
+    var pr = MlPlay.prompt(b.n, total, b.tag);
+    els.playHead.textContent = pr.head;
+    els.playPrompt.textContent = pr.ask;
+    els.playHint.textContent = pr.hint;
+    els.playInput.value = play.words[play.i] || '';
+    els.playBack.disabled = play.i === 0;
+    els.playNext.textContent = play.i === total - 1 ? 'Reveal the story' : 'Next blank';
+    els.playInput.focus();
+    els.playInput.select();
+  }
+
+  function playAccept() {
+    var word = els.playInput.value.trim();
+    if (!word) {
+      els.playMsg.textContent = 'Type what the class called out, or press Suggest a word.';
+      els.playInput.focus();
+      return;
+    }
+    play.words[play.i] = word;
+    play.i++;
+    playRender();
+  }
+
+  function playBack() {
+    if (play.i <= 0) return;
+    play.i--;
+    playRender();
+  }
+
+  function playSuggest() {
+    var tag = play.blanks[play.i] && play.blanks[play.i].tag;
+    var bank = tag ? effectiveBank(tag) : [];
+    if (!bank.length) {
+      els.playMsg.textContent = 'No suggestions for this one. Type a word.';
+      els.playInput.focus();
+      return;
+    }
+    els.playMsg.textContent = '';
+    els.playInput.value = pickRandom(bank);
+    els.playInput.focus();
+    els.playInput.select();
+  }
+
+  function playStart() {
+    play.text = currentText;
+    play.blanks = MlPlay.blanks(currentText);
+    play.words = [];
+    play.i = 0;
+    playRender();
+  }
+
+  var playStage = Stage.mount(els.playStage, {
+    button: els.playBtn,
+    labels: { enter: 'Play aloud', exit: 'Play aloud' },
+    fullscreenKey: false,
+    presentation: false,
+    onChange: function (on) {
+      els.playInner.hidden = !on;
+      if (on) playStart();
+      else {
+        play = { text: '', blanks: [], words: [], i: 0 };
+        els.playStory.textContent = '';
+        els.playBtn.focus();
+      }
+    }
+  });
+  els.playClose.addEventListener('click', function () { playStage.exit(); });
+  els.playNext.addEventListener('click', playAccept);
+  els.playBack.addEventListener('click', playBack);
+  els.playRevealBack.addEventListener('click', playBack);
+  els.playSuggest.addEventListener('click', playSuggest);
+  els.playAgain.addEventListener('click', playStart);
+  els.playInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); playAccept(); }
   });
 
   /* ---------- boot ---------- */

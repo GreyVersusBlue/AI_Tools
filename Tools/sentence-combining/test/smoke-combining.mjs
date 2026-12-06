@@ -2,6 +2,12 @@
 //
 //   node Tools/sentence-combining/test/smoke-combining.mjs   (npm run test:sentence-combining)
 //
+// Since E18 part 2 it also pins the marked view: every clause revealed (all 48, and a teacher's own) is a solid
+// underline and a solid tag saying "independent" or a dashed underline and a dashed tag saying "dependent", on the stage
+// and in the printed key (all 48 there too, black outline, with a legend); the clause tags' border boxes are measured
+// inside the stage or page and clear of every other text line and tag; the add form's optional marking is refused with
+// ScData.checkMarked()'s reason, stored when good, and rides the share link only when it checks.
+//
 // Pins: a visit stores nothing; "Combine these" shows every set in data order with no hint and no
 // answer until asked; Hint (H) shows the hint only; Reveal (R) shows exactly the set's models, its
 // target's punctuation rule and its why; Next hides them again; "Name the type" shows every sentence
@@ -95,6 +101,39 @@ const LAYOUT = `(function (rootSel, boxSel) {
 })`;
 const layout = (page, root, box) => page.evaluate(`${LAYOUT}(${JSON.stringify(root)}, ${JSON.stringify(box)})`);
 
+/* The clause tags (E18 part 2) have a border and padding, so their boxes are measured too: each tag's
+   border box lies inside `box`, overlaps no text line outside itself and no other tag. Runs in the page. */
+const TAGS = `(function (tagSel, boxSel) {
+  var box = document.querySelector(boxSel);
+  if (!box) return ['missing ' + boxSel];
+  var B = box.getBoundingClientRect(), bad = [];
+  var tags = Array.prototype.slice.call(document.querySelectorAll(tagSel)).filter(function (t) { return t.getClientRects().length; });
+  var texts = [];
+  var w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), n;
+  while ((n = w.nextNode())) {
+    if (!n.textContent.trim()) continue;
+    var r = document.createRange(); r.selectNodeContents(n);
+    Array.prototype.forEach.call(r.getClientRects(), function (q) { if (q.width >= 1 && q.height >= 1) texts.push({ q: q, node: n }); });
+  }
+  var hit = function (a, b) { return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2; };
+  tags.forEach(function (t, i) {
+    var q = t.getBoundingClientRect(), label = t.textContent;
+    if (q.left < B.left - 1 || q.right > B.right + 1 || q.top < B.top - 1 || q.bottom > B.bottom + 1)
+      bad.push('tag outside: "' + label + '" ' + [q.left, q.top, q.right, q.bottom].map(Math.round));
+    texts.forEach(function (x) { if (!t.contains(x.node) && hit(q, x.q)) bad.push('tag "' + label + '" overlaps "' + x.node.textContent.trim().slice(0, 30) + '"'); });
+    for (var j = i + 1; j < tags.length; j++) if (hit(q, tags[j].getBoundingClientRect())) bad.push('tags overlap: "' + label + '" and "' + tags[j].textContent + '"');
+  });
+  return bad;
+})`;
+const tagLayout = (page, tagSel, box) => page.evaluate(`${TAGS}(${JSON.stringify(tagSel)}, ${JSON.stringify(box)})`);
+/* each clause's kind as the page draws it: [kind, underline style, tag words, tag border style] */
+const clauseLooks = (page, root) => page.$$eval(root + ' .sc-clause', ns => ns.map(n => {
+  const t = n.querySelector('.sc-ctext'), l = n.querySelector('.sc-lab');
+  return [n.dataset.kind, getComputedStyle(t).textDecorationLine + ' ' + getComputedStyle(t).textDecorationStyle, l.textContent, getComputedStyle(l).borderTopStyle];
+}));
+const wantLooks = marked => D.clauses(marked).filter(p => p.kind).map(p => p.kind === 'ind'
+  ? ['ind', 'underline solid', 'independent', 'solid'] : ['dep', 'underline dashed', 'dependent', 'dashed']);
+
 try {
   // ---- Combine these -----------------------------------------------------------
   {
@@ -152,6 +191,7 @@ try {
       eq(await page.textContent('#view .sc-answer > strong'), T(r.type).name, `${r.id}: the answer names the type`);
       const want = D.clauses(r.marked).filter(p => p.kind).map(p => [p.kind, '[' + p.text + '] ' + (p.kind === 'ind' ? 'independent' : 'dependent')]);
       eq(await page.$$eval('#view .sc-clause', ns => ns.map(n => [n.dataset.kind, n.textContent])), want, `${r.id}: the clauses are marked and labelled in words`);
+      eq(await clauseLooks(page, '#view'), wantLooks(r.marked), `${r.id}: independent is a solid underline and solid tag, dependent a dashed underline and dashed tag (not colour alone)`);
       eq(await page.textContent('#view .sc-def'), T(r.type).definition, `${r.id}: the definition is shown`);
       eq(await page.textContent('#view .sc-why'), r.why, `${r.id}: the why is shown`);
       await page.keyboard.press('ArrowRight');
@@ -193,7 +233,36 @@ try {
     await page.click('#addCombineBtn');
     await page.fill('#newSentence', 'The kettle boiled, and I made tea.');
     await page.selectOption('#newType', 'compound');
+    // the optional marking is checked before anything is stored
+    for (const [m, why] of [['[The kettle boiled]ind, and [I made tea].', 'square brackets'], ['[The kettle boiled]ind and [I made tea]ind.', 'punctuation and capitals included'],
+      ['[The kettle boiled]dep, and [I made tea]ind.', 'does not fit compound']]) {
+      await page.fill('#newMarked', m);
+      await page.click('#addTypeBtn');
+      ok((await page.textContent('#typeMsg')).includes(why), `a bad marking is refused (${why}): ${await page.textContent('#typeMsg')}`);
+      ok(!(await getLS(page, 'sc_custom_v1')).types.length, 'and nothing is stored');
+    }
+    await page.fill('#newMarked', '[The kettle boiled]ind, and [I made tea]ind.');
     await page.click('#addTypeBtn');
+    eq(await page.inputValue('#newMarked'), '', 'Add clears the marking field');
+    await page.fill('#newSentence', 'We waited.');
+    await page.selectOption('#newType', 'simple');
+    await page.click('#addTypeBtn');
+    eq((await getLS(page, 'sc_custom_v1')).types.map(t => t.marked), ['[The kettle boiled]ind, and [I made tea]ind.', undefined], 'a good marking is stored; a blank one stores none');
+    // revealed, the own marking is drawn like a built-in one
+    await page.click('#tab-types');
+    await page.selectOption('#typeSelect', 'compound');
+    await page.selectOption('#gradeSelect', '');
+    for (let i = 0; i < 12; i++) await page.click('#nextBtn');
+    eq(await page.textContent('#view .sc-count'), 'Sentence 13 of 13 · Your own', 'the own compound sentence follows the twelve built-ins');
+    await page.click('#revealBtn');
+    eq(await clauseLooks(page, '#view'), wantLooks('[The kettle boiled]ind, and [I made tea]ind.'), 'an own marking is drawn with solid underlines and tags');
+    await page.selectOption('#typeSelect', 'simple');
+    for (let i = 0; i < 12; i++) await page.click('#nextBtn');
+    await page.click('#revealBtn');
+    ok((await page.textContent('#view .sc-answer > strong')) === 'Simple' && !(await page.$('#view .sc-marked')), 'an own sentence with no marking reveals the type with no clauses marked');
+    await page.selectOption('#typeSelect', '');
+    await page.click('#tab-bank');
+    await page.click('#typeBank .bank-row:last-child button');
     const c = await getLS(page, 'sc_custom_v1');
     eq([c.combine.length, c.combine[0].parts, c.combine[0].models, c.types.length, c.types[0].type], [1, ['The kettle boiled.', 'I made tea.'], ['The kettle boiled, so I made tea.'], 1, 'compound'], 'own rows are stored');
     eq(await page.textContent('#combineCount'), '40', 'the count includes the own set');
@@ -207,19 +276,23 @@ try {
     eq(await texts(page, '#view .sc-models li'), ['The kettle boiled, so I made tea.'], 'its model is revealed');
     // a share link with the same rows plus one more
     const payload = { combine: [{ target: 'compound', parts: ['The kettle boiled.', 'I made tea.'], models: ['x'], why: '' }],
-      types: [{ sentence: 'We ran home.', type: 'simple', why: 'One clause.' }, { sentence: 'bad', type: 'nope' }] };
+      types: [{ sentence: 'We ran home.', type: 'simple', why: 'One clause.', marked: '[We ran home]ind.' },
+        { sentence: 'We sat down.', type: 'simple', why: '', marked: '[We sat]ind [down]dep.' }, { sentence: 'bad', type: 'nope' }] };
     const link = await page.evaluate(p => StateLink.buildShareUrl('combining', p), payload);
     await page.goto(link); await page.waitForSelector('body[data-ready="yes"]');
-    ok((await page.textContent('#shareNote')).startsWith('Added 1 from a shared bank, skipped 1 already listed'), 'a link adds what is new and skips what is listed: ' + await page.textContent('#shareNote'));
+    ok((await page.textContent('#shareNote')).startsWith('Added 2 from a shared bank, skipped 1 already listed'), 'a link adds what is new and skips what is listed: ' + await page.textContent('#shareNote'));
     const c2 = await getLS(page, 'sc_custom_v1');
-    eq([c2.combine.length, c2.types.map(t => t.sentence)], [1, ['The kettle boiled, and I made tea.', 'We ran home.']], 'only the new sentence was stored; a row with an unknown type was dropped');
+    eq([c2.combine.length, c2.types.map(t => t.sentence)], [1, ['The kettle boiled, and I made tea.', 'We ran home.', 'We sat down.']], 'only the new sentences were stored; a row with an unknown type was dropped');
+    eq(c2.types.map(t => t.marked), ['[The kettle boiled]ind, and [I made tea]ind.', '[We ran home]ind.', undefined], 'a marking that checks rides the link; one that does not fit its type is dropped and the sentence kept');
     eq(await getLS(page, 'sc_hidden_v1'), ['c0'], 'the hidden list is untouched');
     ok(!page.url().includes('combining='), 'the link parameter is cleared');
     await page.click('#tab-bank');
     const mine = await page.$$eval('#typeBank .bank-row', ns => ns.filter(n => /yours/.test(n.textContent)).length);
-    eq(mine, 2, 'two own sentences are listed');
+    eq(mine, 3, 'three own sentences are listed');
     await page.click('#typeBank .bank-row:last-child button');
-    eq((await getLS(page, 'sc_custom_v1')).types.length, 1, 'Delete removes an own sentence');
+    eq((await getLS(page, 'sc_custom_v1')).types.length, 2, 'Delete removes an own sentence');
+    // what the share sheet would send carries the marking
+    eq(await page.evaluate(() => JSON.parse(localStorage.getItem('sc_custom_v1')).types.filter(t => t.marked).length), 2, 'two own sentences keep their marking');
     await page.close();
   }
 
@@ -238,12 +311,12 @@ try {
           await page.keyboard.press('r');
           const sel = tab === 'combine' ? '#view .sc-parts li, #view .sc-models li' : '#view .sc-sentence, #view .sc-clause, #view .sc-lab';
           small = Math.min(small, await minFont(sel));
-          const b = await layout(page, '#view', '#stage');
+          const b = (await layout(page, '#view', '#stage')).concat(tab === 'types' ? await tagLayout(page, '#view .sc-lab', '#stage') : []);
           if (b.length) bad.push(list[i].id + ': ' + b[0]);
           await page.keyboard.press('ArrowRight');
         }
         if (w === 1280) ok(small >= 24, `${where}, ${tab}: every part, model, sentence and clause is 24px or more (${small}px)`);
-        eq(bad.slice(0, 3), [], `${where}, ${tab}: every text line of every revealed row lies inside the stage and none overlap`);
+        eq(bad.slice(0, 3), [], `${where}, ${tab}: every text line${tab === 'types' ? ' and clause tag' : ''} of every revealed row lies inside the stage and none overlap`);
         if (fs_) { await page.keyboard.press('f'); await settle(page, 200); }
       }
     }
@@ -289,6 +362,23 @@ try {
     await page.emulateMedia({ media: 'print' });
     for (const [i, n] of [[1, 'worksheet'], [2, 'key']]) eq((await layout(page, `#printArea > .pk-page:nth-child(${i})`, `#printArea > .pk-page:nth-child(${i})`)).slice(0, 3), [], `types on paper: every text line of the ${n} lies inside its page`);
     await page.emulateMedia({ media: null });
+    // the printed key marks every built-in sentence's clauses, solid and dashed, inside its page: all 48, a type at a time
+    await page.uncheck('#sheetMix');
+    for (const k of D.TARGETS.map(t => t.key)) {
+      await page.selectOption('#typeSelect', k);
+      await page.click('#printBtn');
+      const rowsK = D.TYPES.filter(r => r.type === k);
+      eq(await ids('#printArea .sc-key > li'), rowsK.map(r => r.id), `key, ${k}: its twelve sentences`);
+      ok((await page.textContent('#printArea .sc-legend')).includes('Dashed underline'), `key, ${k}: the legend says which line is which`);
+      await page.emulateMedia({ media: 'print' });
+      eq(await clauseLooks(page, '#printArea .sc-key'), rowsK.flatMap(r => wantLooks(r.marked)), `key, ${k}: every clause on paper is solid or dashed by its kind, with its tag in words`);
+      eq(await page.$$eval('#printArea .sc-key .sc-lab', ns => [...new Set(ns.map(n => getComputedStyle(n).color + '|' + getComputedStyle(n).backgroundColor))]), ['rgb(0, 0, 0)|rgba(0, 0, 0, 0)'], `key, ${k}: the tags are black outline on paper (nothing rests on a background)`);
+      const kb = (await layout(page, '#printArea > .pk-page:nth-child(2)', '#printArea > .pk-page:nth-child(2)')).concat(await tagLayout(page, '#printArea .sc-key .sc-lab', '#printArea > .pk-page:nth-child(2)'));
+      eq(kb.slice(0, 3), [], `key, ${k}, on paper: every text line and clause tag lies inside the page and none overlap`);
+      await page.emulateMedia({ media: null });
+    }
+    await page.selectOption('#typeSelect', '');
+    await page.check('#sheetMix');
     await page.selectOption('#paperSelect', 'a4');
     await page.click('#printBtn');
     ok((await page.evaluate(() => [...document.querySelectorAll('style')].map(s => s.textContent).join(' '))).includes('size: A4 portrait'), 'A4 is the page setPage() wrote');

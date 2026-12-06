@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v749';
+const CACHE_VERSION = 'v757';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -376,6 +376,8 @@ const PRECACHE_URLS = [
   "Tools/037-grade-distribution-visualizer.html",
   "Tools/grade-distribution-visualizer/gd-items.js",
   "Tools/063-grammar-mad-libs-generator.html",
+  "Tools/grammar-mad-libs/ml-data.js",
+  "Tools/grammar-mad-libs/ml-play.js",
   "Tools/012-graph-paper-generator.html",
   "Tools/graph-paper-generator/gpg-render.js",
   "Tools/graph-paper-generator/gpg-store.js",
@@ -506,6 +508,7 @@ const PRECACHE_URLS = [
   "Tools/070-peer-feedback-checklist-generator.html",
   "Tools/peer-feedback-checklist-generator/pfc-templates.js",
   "Tools/072-plot-diagram-builder.html",
+  "Tools/plot-diagram-builder/pdb-layouts.js",
   "Tools/028-primary-source-analysis-generator.html",
   "Tools/primary-source-analysis-generator/psa-image.js",
   "Tools/029-prompt-builder.html",
@@ -545,6 +548,7 @@ const PRECACHE_URLS = [
   "Tools/staff-directory-builder/wallet-card.js",
   "Tools/033-ssr-log-tracker.html",
   "Tools/ssr-log-tracker/ssr-report.js",
+  "Tools/ssr-log-tracker/ssr-dashboard.js",
   "Tools/045-sub-binder-generator.html",
   "Tools/076-sub-note-feedback-slip-generator.html",
   "Tools/077-testing-accommodations-card-generator.html",
@@ -575,6 +579,7 @@ const PRECACHE_URLS = [
   "Tools/mentor-sentence/ms-pick.js",
   "Tools/133-figurative-language-lab.html",
   "Tools/figurative-language-lab/fll-bank.js",
+  "Tools/figurative-language-lab/fll-sort.js",
   "Tools/134-economy-classroom-sim.html",
   "Tools/economy-classroom-sim/ecs-data.js",
   "Tools/economy-classroom-sim/ecs-engine.js",

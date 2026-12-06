@@ -1,8 +1,9 @@
-// smoke-lab.mjs — the page of 133 Figurative Language Lab (E15 part 1), driven in Chromium.
+// smoke-lab.mjs — the page of 133 Figurative Language Lab (E15 parts 1 and 2), driven in Chromium.
 //
 //   node Tools/figurative-language-lab/test/smoke-lab.mjs   (npm run test:figurative-lab)
 //
-// Pins: a visit stores nothing; "Name it" shows every row in bank order with the ten devices and no
+// Pins: a visit stores nothing; "Name it" shows every row, in FllSort.mix() order when no device is
+// chosen (one of each device in turn, so the first eight are eight devices), with the ten devices and no
 // answer until Reveal; Reveal (R) marks exactly the row's device and shows its definition, its
 // "how to spot it" and the row's why; Next hides them again; the device and grade filters narrow
 // the list; the arrow keys and R work; Hide in the bank takes a row out of Name it and out of the
@@ -18,10 +19,24 @@
 // the same order, mixed or not; Chromium's PDF page count; Ctrl+P builds the sheet; Preview opens
 // the kit's dialog without printing; nothing in the sheet clips; 360px wide has no sideways
 // scroll; axe finds nothing serious in each tab, light and dark, revealed and in fullscreen.
-// Nothing was printed on paper.
+// Part 2 (AI-216). Sort: the four default columns and eight cards, all of those devices, no repeat,
+// a card in every column; a card is a button that is Selected in words, a column button places it
+// (mouse and keyboard), "Cards to sort" takes it back, a column with nothing selected says so;
+// Check (and C) marks every placed card Right or Wrong in words and by a solid or dashed border,
+// says the count, and leaves an unplaced card unmarked; a move clears the marks; Reset and Deal;
+// the device boxes (3 or 4, a fifth disabled, two leave the board empty) and the card count are
+// stored and come back; a hidden row is never dealt and the grade filter holds. Layout: at
+// 1280x720, 1920x1080 and 1024x768, in the page and in fullscreen, every one of the 120 sentences
+// is dealt (deals repeat until each pool is covered) and measured in the tray, selected, and placed
+// and checked: every text line inside the stage, none overlapping, no card or column button
+// overlapping another, and at 1280x720 all of it 24px or more. Posters: ten pages in teaching
+// order, each the name, definition, how to spot it and the first two grade-6 rows of the device
+// (a hidden one skipped), ten PDF pages, nothing clipping, every line inside its page and none
+// overlapping; their Preview prints nothing. Nothing was printed on paper.
 //
 // Run it also with FONTCONFIG_FILE pointing at a DejaVu-only config: GitHub CI has only DejaVu.
 // Port 9100. Exits 1 on any failure.
+/* global FllBank -- the page's bank, read inside page.evaluate() */
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -38,8 +53,11 @@ const pdfPages = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ||
 
 const ctx = {}; ctx.globalThis = ctx; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/figurative-language-lab/fll-bank.js'), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/figurative-language-lab/fll-sort.js'), 'utf8'), ctx);
 const B = ctx.FllBank;
 const ROWS = B.rows();
+const KEYS = B.DEVICES.map(d => d.key);
+const MIXED = ctx.FllSort.mix(ROWS, KEYS);
 const D = k => B.DEVICES.find(d => d.key === k);
 const NAMES = B.DEVICES.map(d => d.name);
 
@@ -68,10 +86,16 @@ const texts = (page, sel) => page.$$eval(sel, ns => ns.map(n => n.textContent));
 
 /* Every line box of every text node in `root`, as rects; checks they lie inside `box` and that no two
    rects of different lines overlap; and that no two elements matching `labels` overlap. Runs in the page. */
-const LAYOUT = `(function (rootSel, boxSel, labelSel) {
+const LAYOUT = `(function (rootSel, boxSel, labelSel, scrolls) {
   var root = document.querySelector(rootSel), box = document.querySelector(boxSel);
   if (!root || !box) return ['missing ' + rootSel + ' or ' + boxSel];
   var B = box.getBoundingClientRect(), bad = [], rects = [];
+  /* a box that scrolls up and down (Sort in fullscreen): its height is its scroll height, its width is not */
+  if (scrolls) {
+    if (box.scrollWidth > box.clientWidth + 1) bad.push('the box scrolls sideways: ' + box.scrollWidth + ' > ' + box.clientWidth);
+    var top = B.top - box.scrollTop;
+    B = { left: B.left, right: B.right, top: top, bottom: top + box.scrollHeight };
+  }
   var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   var n;
   while ((n = w.nextNode())) {
@@ -105,7 +129,21 @@ const LAYOUT = `(function (rootSel, boxSel, labelSel) {
   }
   return bad;
 })`;
-const layout = (page, root, box, labels) => page.evaluate(`${LAYOUT}(${JSON.stringify(root)}, ${JSON.stringify(box)}, ${JSON.stringify(labels || null)})`);
+/* Places every card in the tray, in the page: an even card in its own column, an odd one in the first
+   other column (so both marks show), leaving `leave` cards in the tray. */
+const PLACE_ALL = `(function (leave) {
+  leave = leave || 0;
+  var ids = Array.prototype.map.call(document.querySelectorAll('#sortView .fll-tray .fll-sortcard'), function (n) { return n.dataset.id; });
+  var cols = Array.prototype.map.call(document.querySelectorAll('#sortView .fll-colbtn'), function (n) { return n.dataset.device; });
+  var rows = FllBank.rows().concat(JSON.parse(localStorage.getItem('fll_custom_v1') || '[]'));
+  ids.slice(0, ids.length - leave).forEach(function (id, i) {
+    var dev = rows.filter(function (r) { return r.id === id; })[0].device;
+    var to = i % 2 === 0 ? dev : cols.filter(function (k) { return k !== dev; })[0];
+    document.querySelector('#sortView .fll-sortcard[data-id="' + id + '"]').click();
+    document.querySelector('#sortView .fll-colbtn[data-device="' + to + '"]').click();
+  });
+})`;
+const layout = (page, root, box, labels, scrolls) => page.evaluate(`${LAYOUT}(${JSON.stringify(root)}, ${JSON.stringify(box)}, ${JSON.stringify(labels || null)}, ${!!scrolls})`);
 
 try {
   // ---- Name it -----------------------------------------------------------------
@@ -114,9 +152,10 @@ try {
     eq(await stored(page), [], 'a visit stores nothing');
     eq(await page.getAttribute('#tab-name', 'aria-pressed'), 'true', 'Name it is the first tab');
     eq(await page.$$eval('#deviceSelect option', ns => ns.map(n => n.textContent)), ['All ten devices', ...NAMES], 'the device filter lists the ten');
-    for (let i = 0; i < ROWS.length; i++) {
-      const r = ROWS[i];
-      eq(await shownId(page), r.id, `sentence ${i + 1} is ${r.id}, in bank order`);
+    eq(MIXED.slice(0, 10).map(r => r.device), KEYS, 'the default order starts with one sentence of each device');
+    for (let i = 0; i < MIXED.length; i++) {
+      const r = MIXED[i];
+      eq(await shownId(page), r.id, `sentence ${i + 1} is ${r.id}, in mixed order`);
       eq(await page.textContent('#view .fll-sentence'), r.sentence, `${r.id}: shown as written`);
       eq(await page.textContent('#view .fll-count'), `Sentence ${i + 1} of 120 · Grade ${r.grade}`, `${r.id}: the count and grade`);
       eq(await texts(page, '#view .fll-choices li'), NAMES, `${r.id}: the ten devices to choose from`);
@@ -131,11 +170,11 @@ try {
     }
     eq(await shownId(page), 'b0', 'Next wraps to the first sentence');
     ok(!(await page.$('#view .fll-answer')), 'Next hides the answer');
-    await page.keyboard.press('ArrowRight'); eq(await shownId(page), 'b1', '→ steps forward');
+    await page.keyboard.press('ArrowRight'); eq(await shownId(page), MIXED[1].id, '→ steps forward');
     await page.keyboard.press('ArrowLeft'); eq(await shownId(page), 'b0', '← steps back');
     await page.keyboard.press('r'); ok(!!(await page.$('#view .fll-answer')), 'R reveals');
     await page.keyboard.press('r'); ok(!(await page.$('#view .fll-answer')), 'R again hides');
-    await page.click('#prevBtn'); eq(await shownId(page), 'b119', 'Previous wraps to the last');
+    await page.click('#prevBtn'); eq(await shownId(page), MIXED[119].id, 'Previous wraps to the last');
     // filters
     await page.selectOption('#deviceSelect', 'idiom');
     const idioms = ROWS.filter(r => r.device === 'idiom');
@@ -222,11 +261,11 @@ try {
       const where = `${at}${fs_ ? ' fullscreen' : ''}`;
       if (fs_) { await page.keyboard.press('f'); await settle(page, 200); ok(await page.$eval('#stage', n => n.classList.contains('is-fullscreen')), `${where}: F puts the stage on the projector`); }
       let bad = [], small = Infinity;
-      for (let i = 0; i < ROWS.length; i++) {
+      for (let i = 0; i < MIXED.length; i++) {
         await page.keyboard.press('r');
         small = Math.min(small, await minFont('#view .fll-sentence, #view .fll-count, #view .fll-choices li, #view .fll-answer, #view .fll-answer *'));
         const b = await layout(page, '#view', '#stage', '.fll-choices li');
-        if (b.length) bad.push(ROWS[i].id + ': ' + b[0]);
+        if (b.length) bad.push(MIXED[i].id + ': ' + b[0]);
         await page.keyboard.press('ArrowRight');
       }
       if (w === 1280) ok(small >= 24, `${where}: the sentence, the chips and every line of the reveal are 24px or more (${small}px)`);
@@ -243,9 +282,10 @@ try {
   // ---- 360px --------------------------------------------------------------------
   {
     const page = await open({ width: 360, height: 740 });
-    for (const t of ['name', 'sheet', 'bank']) {
+    for (const t of ['name', 'sort', 'sheet', 'bank']) {
       await page.click('#tab-' + t);
       if (t === 'name') await page.click('#revealBtn');
+      if (t === 'sort') { await page.evaluate(PLACE_ALL); await page.click('#checkBtn'); }
       ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `360px, ${t}: no sideways scroll`);
     }
     await page.close();
@@ -264,16 +304,17 @@ try {
       await page.emulateMedia({ media: null });
     };
     await page.click('#tab-sheet');
-    eq(await ids('#sheetList li'), ROWS.slice(0, 8).map(r => r.id), 'the default worksheet: the first eight sentences');
+    eq(await ids('#sheetList li'), MIXED.slice(0, 8).map(r => r.id), 'the default worksheet: the first eight in mixed order');
+    eq(new Set(MIXED.slice(0, 8).map(r => r.device)).size, 8, 'which are eight different devices, not eight similes');
     await page.click('#printBtn');
     eq(await page.evaluate(() => window.__printCalls), 1, 'Print prints once');
     eq(await page.$$eval('#printArea > .pk-page', ns => ns.length), 2, 'a worksheet page and a key page');
     eq(await texts(page, '#printArea .fll-devlist span'), NAMES, 'the worksheet lists the ten devices at the top');
-    eq(await ids('#printArea .fll-items > li'), ROWS.slice(0, 8).map(r => r.id), 'the worksheet carries the eight sentences');
-    eq(await texts(page, '#printArea .fll-p-sentence'), ROWS.slice(0, 8).map(r => r.sentence), 'as written');
+    eq(await ids('#printArea .fll-items > li'), MIXED.slice(0, 8).map(r => r.id), 'the worksheet carries the eight sentences');
+    eq(await texts(page, '#printArea .fll-p-sentence'), MIXED.slice(0, 8).map(r => r.sentence), 'as written');
     ok(!(await page.$eval('#printArea .fll-items', (n, names) => names.some(x => n.textContent.includes(x + ':')), NAMES)), 'no answer on the worksheet');
-    eq(await ids('#printArea .fll-key > li'), ROWS.slice(0, 8).map(r => r.id), 'and the key the same eight, in the same order');
-    eq(await texts(page, '#printArea .fll-key > li'), ROWS.slice(0, 8).map(r => D(r.device).name + ': ' + r.why), 'each key line is the device and the why');
+    eq(await ids('#printArea .fll-key > li'), MIXED.slice(0, 8).map(r => r.id), 'and the key the same eight, in the same order');
+    eq(await texts(page, '#printArea .fll-key > li'), MIXED.slice(0, 8).map(r => D(r.device).name + ': ' + r.why), 'each key line is the device and the why');
     eq(await pdf(), 2, 'eight sentences and their key are two PDF pages');
     await onPaper('eight');
     // twenty, mixed, idioms only
@@ -308,6 +349,188 @@ try {
     await page.close();
   }
 
+
+  // ---- Sort ---------------------------------------------------------------------
+  {
+    const page = await open();
+    const dealt = () => page.$$eval('#sortView .fll-sortcard', ns => ns.map(n => n.dataset.id));
+    const devOf = id => ROWS.find(r => r.id === id).device;
+    const colOf = (id) => page.$eval(`#sortView .fll-sortcard[data-id="${id}"]`, n => { const c = n.closest('.fll-col'); return c ? c.dataset.device : 'tray'; });
+    const countText = () => page.textContent('#sortView .fll-sortcount');
+    await page.click('#tab-sort');
+    ok(await page.isVisible('#sortSetup') && !(await page.isVisible('#deviceField')) && await page.isVisible('#gradeSelect'), 'Sort shows its setup and the grade filter, not the device filter');
+    ok(await page.isVisible('#sortView') && !(await page.isVisible('#view')) && !(await page.isVisible('#revealBtn')), 'Sort is on the stage in place of Name it');
+    eq(await page.$$eval('#sortDevices input:checked', ns => ns.map(n => n.value)), KEYS.slice(0, 4), 'the default columns: the first four devices');
+    eq(await page.$$eval('#sortView .fll-colbtn', ns => ns.map(n => n.textContent)), NAMES.slice(0, 4), 'one column button for each');
+    ok(await page.$$eval('#sortDevices input', ns => ns.filter(n => n.disabled).length === 6), 'with four ticked, the other six boxes are off');
+    let ids = await dealt();
+    eq(ids.length, 8, 'eight cards');
+    eq(new Set(ids).size, 8, 'no card twice');
+    ok(ids.every(id => KEYS.slice(0, 4).includes(devOf(id))), 'every card is one of the four devices');
+    ok(KEYS.slice(0, 4).every(k => ids.some(id => devOf(id) === k)), 'every column has a card to find');
+    ok(await page.$$eval('#sortView .fll-sortcard', ns => ns.every(n => n.tagName === 'BUTTON' && n.getAttribute('aria-pressed') === 'false')), 'every card is a button, none selected');
+    eq(await countText(), '8 cards · 0 placed', 'the count');
+    ok(!(await page.$('#sortView .fll-mark')), 'no marks before Check');
+    // a column with nothing selected
+    await page.click(`#sortView .fll-colbtn[data-device="simile"]`);
+    ok((await page.textContent('#sortView .fll-sortmsg')).startsWith('Press a card first'), 'a column with no card selected says what to do');
+    eq(await dealt().then(x => x.length), 8, 'and nothing moved');
+    // mouse
+    const a = ids[0];
+    await page.click(`#sortView .fll-sortcard[data-id="${a}"]`);
+    ok(await page.$eval(`#sortView .fll-sortcard[data-id="${a}"]`, n => n.getAttribute('aria-pressed') === 'true' && n.textContent.startsWith('Selected')), 'a pressed card is Selected, in words');
+    ok(await page.$eval(`#sortView .fll-sortcard[data-id="${a}"]`, n => getComputedStyle(n).borderTopStyle === 'dashed' && parseFloat(getComputedStyle(n).borderTopWidth) >= 4), 'and by a thick dashed border, not colour alone');
+    eq(await page.evaluate(() => document.activeElement.dataset.id), a, 'the focus stays on it');
+    await page.click(`#sortView .fll-colbtn[data-device="${devOf(a)}"]`);
+    eq(await colOf(a), devOf(a), 'a column button places the selected card there');
+    eq(await countText(), '8 cards · 1 placed', 'the count says one placed');
+    eq(await page.evaluate(() => document.activeElement.dataset.device), devOf(a), 'the focus is on that column button');
+    // keyboard only
+    const b = ids[1];
+    await page.focus(`#sortView .fll-sortcard[data-id="${b}"]`);
+    await page.keyboard.press('Enter');
+    const other = KEYS.slice(0, 4).find(k => k !== devOf(b));
+    await page.focus(`#sortView .fll-colbtn[data-device="${other}"]`);
+    await page.keyboard.press('Space');
+    eq(await colOf(b), other, 'the keyboard places a card too (Enter on the card, Space on the column)');
+    // back to the tray
+    await page.click(`#sortView .fll-sortcard[data-id="${b}"]`);
+    await page.click('#sortView .fll-traybtn');
+    eq(await colOf(b), 'tray', '"Cards to sort" takes a placed card back');
+    // place the rest: even right, odd wrong, leave one
+    await page.evaluate(`${PLACE_ALL}(1)`);
+    const where = {};
+    for (const id of ids) where[id] = await colOf(id);
+    const unplaced = ids.filter(id => where[id] === 'tray');
+    eq(unplaced.length, 1, 'one card left in the tray');
+    await page.click('#checkBtn');
+    const right = ids.filter(id => where[id] === devOf(id)), wrong = ids.filter(id => where[id] !== 'tray' && where[id] !== devOf(id));
+    eq(await countText(), `${right.length} of 8 right · ${wrong.length} wrong · 1 not placed`, 'Check says the count');
+    for (const id of ids) {
+      const m = await page.$eval(`#sortView .fll-sortcard[data-id="${id}"]`, n => ({ mark: (n.querySelector('.fll-mark') || {}).textContent || '', style: getComputedStyle(n).borderTopStyle, cls: n.className }));
+      const want = where[id] === 'tray' ? '' : (where[id] === devOf(id) ? '✓ Right' : '✗ Wrong');
+      eq(m.mark, want, `${id}: marked ${want || 'nothing (not placed)'}`);
+      if (want) eq(m.style, want === '✓ Right' ? 'solid' : 'dashed', `${id}: and by its border style, not colour alone`);
+    }
+    ok(right.length > 0 && wrong.length > 0, 'both marks were seen');
+    // a move clears the marks; C checks again
+    await page.click(`#sortView .fll-sortcard[data-id="${unplaced[0]}"]`);
+    await page.click(`#sortView .fll-colbtn[data-device="${devOf(unplaced[0])}"]`);
+    ok(!(await page.$('#sortView .fll-mark')), 'moving a card clears the marks');
+    eq(await countText(), '8 cards · 8 placed', 'all eight placed');
+    await page.keyboard.press('c');
+    eq(await countText(), `${right.length + 1} of 8 right · ${wrong.length} wrong · 0 not placed`, 'C checks');
+    // reset, deal
+    await page.click('#resetBtn');
+    eq(await page.$$eval('#sortView .fll-tray .fll-sortcard', ns => ns.map(n => n.dataset.id).sort()), ids.slice().sort(), 'Reset puts the same cards back in the tray');
+    ok(!(await page.$('#sortView .fll-mark')) && (await countText()) === '8 cards · 0 placed', 'with no marks and nothing placed');
+    let changed = false;
+    for (let i = 0; i < 5 && !changed; i++) { await page.click('#dealBtn'); changed = JSON.stringify((await dealt()).sort()) !== JSON.stringify(ids.slice().sort()); }
+    ok(changed, 'Deal new cards draws a different set');
+    // the setup
+    await page.uncheck('#sortDev-hyperbole');
+    eq(await page.$$eval('#sortView .fll-colbtn', ns => ns.map(n => n.dataset.device)), KEYS.slice(0, 3), 'unticking a device leaves three columns');
+    ok((await dealt()).every(id => KEYS.slice(0, 3).includes(devOf(id))), 'and the cards are dealt again from those three');
+    await page.uncheck('#sortDev-metaphor');
+    ok(!(await page.$('#sortView .fll-sortcard')) && (await page.textContent('#sortView .fll-empty')).includes('Choose 3 or 4'), 'two devices: no board, and it says choose 3 or 4');
+    ok(await page.isDisabled('#checkBtn') && await page.isDisabled('#resetBtn'), 'Check and Reset are off');
+    await page.check('#sortDev-idiom');
+    await page.check('#sortDev-oxymoron');
+    eq(await page.$$eval('#sortView .fll-colbtn', ns => ns.map(n => n.dataset.device)), ['simile', 'personification', 'idiom', 'oxymoron'], 'columns follow the boxes, in teaching order');
+    await page.selectOption('#sortCount', '6');
+    eq((await dealt()).length, 6, 'six cards');
+    eq(await getLS(page, 'fll_settings_v1').then(x => [x.sortDevices, x.sortCount]), [['simile', 'personification', 'idiom', 'oxymoron'], '6'], 'the columns and the card count are stored');
+    await page.selectOption('#gradeSelect', '7');
+    ok((await dealt()).every(id => ROWS.find(r => r.id === id).grade === 7), 'the grade filter holds');
+    await page.reload(); await page.waitForSelector('body[data-ready="yes"]');
+    eq([await page.$$eval('#sortDevices input:checked', ns => ns.map(n => n.value)), await page.inputValue('#sortCount'), (await dealt()).length], [['simile', 'personification', 'idiom', 'oxymoron'], '6', 6], 'they come back on reload, on the Sort tab');
+    // hidden rows are never dealt
+    await page.evaluate(() => { localStorage.setItem('fll_hidden_v1', JSON.stringify(FllBank.rows().filter(r => r.device === 'simile' && r.grade === 7).map(r => r.id))); });
+    await page.reload(); await page.waitForSelector('body[data-ready="yes"]');
+    for (let i = 0; i < 6; i++) { ok((await dealt()).every(id => devOf(id) !== 'simile'), 'with every grade-7 simile hidden, no simile is dealt (deal ' + (i + 1) + ')'); await page.click('#dealBtn'); }
+    await page.click('#tab-bank');
+    await page.click('#bankList [data-id="b20"] button');
+    await page.click('#tab-sort');
+    ok(!(await dealt()).includes('b20'), 'a row hidden in the bank is out of the cards on the board');
+    await page.close();
+  }
+
+  // ---- Sort layout: every sentence, three screens, in the page and in fullscreen ----
+  for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
+    const page = await open({ width: w, height: h });
+    await page.click('#tab-sort');
+    const minFont = () => page.$$eval('#sortView .fll-sortcard, #sortView .fll-sortcard *, #sortView .fll-colbtn, #sortView .fll-traybtn, #sortView .fll-count, #sortView .fll-sortmsg', ns => Math.min(...ns.map(n => parseFloat(getComputedStyle(n).fontSize))));
+    for (const fs_ of [false, true]) {
+      const where = `Sort ${w}x${h}${fs_ ? ' fullscreen' : ''}`;
+      if (fs_) { await page.keyboard.press('f'); await settle(page, 200); ok(await page.$eval('#stage', n => n.classList.contains('is-fullscreen')), `${where}: F puts the board on the projector`); }
+      const seen = new Set(), bad = [];
+      let small = Infinity;
+      const sets = [KEYS.slice(0, 4), KEYS.slice(4, 8), [KEYS[8], KEYS[9], KEYS[0], KEYS[1]]];
+      for (const set of sets) {
+        await page.evaluate(set => {
+          const boxes = [...document.querySelectorAll('#sortDevices input')];
+          boxes.filter(b => b.checked && !set.includes(b.value)).forEach(b => b.click());
+          boxes.filter(b => !b.checked && set.includes(b.value)).forEach(b => b.click());
+        }, set);
+        for (const g of ['6', '7', '8']) {
+          await page.selectOption('#gradeSelect', g);
+          const pool = ROWS.filter(r => set.includes(r.device) && String(r.grade) === g).map(r => r.id);
+          for (let d = 0; d < 40 && pool.some(id => !seen.has(id)); d++) {
+            if (d) await page.click('#dealBtn');
+            (await page.$$eval('#sortView .fll-sortcard', ns => ns.map(n => n.dataset.id))).forEach(id => seen.add(id));
+            await page.click('#sortView .fll-tray .fll-sortcard');
+            for (const [state, act] of [['tray, one selected', null], ['placed and checked', `${PLACE_ALL}(0)`]]) {
+              if (act) { await page.evaluate(act); await page.click('#checkBtn'); }
+              if (w === 1280) small = Math.min(small, await minFont());
+              const b = await layout(page, '#sortView', '#stage', '.fll-sortcard, .fll-colbtn, .fll-traybtn', fs_);
+              if (b.length) bad.push(`${set[0]} g${g} ${state}: ${b[0]}`);
+            }
+          }
+        }
+      }
+      eq(ROWS.filter(r => !seen.has(r.id)).map(r => r.id), [], `${where}: every one of the 120 sentences was dealt and measured`);
+      if (w === 1280) ok(small >= 24, `${where}: every card, mark, button and count is 24px or more (${small}px)`);
+      eq(bad.slice(0, 3), [], `${where}: every text line lies inside the stage${fs_ ? ' (which may scroll up and down, never sideways)' : ''}, none overlap, no card or button overlaps another`);
+      if (fs_) ok(await page.evaluate(() => { const b = document.querySelector('#sortBar').getBoundingClientRect(); return b.bottom <= innerHeight + 1 && b.top >= 0; }), `${where}: Check, Reset and Deal stay on the screen while the board scrolls`);
+      if (fs_) { await page.keyboard.press('f'); await settle(page, 200); }
+    }
+    await page.close();
+  }
+
+  // ---- the ten posters ----------------------------------------------------------
+  {
+    const page = await open({ store: [['fll_hidden_v1', JSON.stringify(['b0'])]] });
+    await page.click('#tab-sheet');
+    await page.click('#posterPrintBtn');
+    eq(await page.evaluate(() => window.__printCalls), 1, 'Print the ten posters prints once');
+    eq(await page.$$eval('#printArea > .pk-page.fll-poster', ns => ns.map(n => n.dataset.device)), KEYS, 'ten poster pages, in teaching order');
+    for (const d of B.DEVICES) {
+      const p = await page.$eval(`#printArea .fll-poster[data-device="${d.key}"]`, n => ({
+        name: n.querySelector('.fll-poster-name').textContent, def: n.querySelector('.fll-poster-def').textContent,
+        heads: [...n.querySelectorAll('h3')].map(x => x.textContent), spot: n.querySelector('.fll-poster-spot').textContent,
+        ex: [...n.querySelectorAll('.fll-poster-ex li')].map(x => [x.dataset.id, x.textContent]) }));
+      const g6 = ROWS.filter(r => r.device === d.key && r.grade === 6 && r.id !== 'b0').slice(0, 2);
+      eq([p.name, p.def, p.spot, p.heads], [d.name, d.definition, d.spot, ['How to spot it', 'Examples']], `${d.key} poster: the name, the definition and how to spot it`);
+      eq(p.ex, g6.map(r => [r.id, r.sentence]), `${d.key} poster: two grade-6 examples from the bank${d.key === 'simile' ? ', the hidden b0 skipped' : ''}`);
+    }
+    eq(pdfPages(await page.pdf({ preferCSSPageSize: true, printBackground: false })), 10, 'ten PDF pages, one poster each');
+    await page.emulateMedia({ media: 'print' });
+    eq(await page.$$eval('#printArea *', ns => ns.filter(n => ['hidden', 'clip'].includes(getComputedStyle(n).overflowY)).length), 0, 'nothing on a poster clips');
+    const bad = [];
+    for (let i = 1; i <= 10; i++) { const b = await layout(page, `#printArea > .pk-page:nth-child(${i})`, `#printArea > .pk-page:nth-child(${i})`); if (b.length) bad.push(KEYS[i - 1] + ': ' + b[0]); }
+    eq(bad.slice(0, 3), [], 'on paper every text line of every poster lies inside its page and none overlap');
+    await page.emulateMedia({ media: null });
+    await page.selectOption('#paperSelect', 'a4');
+    await page.click('#posterPrintBtn');
+    eq(pdfPages(await page.pdf({ preferCSSPageSize: true, printBackground: false })), 10, 'on A4 too, ten pages');
+    const before = await page.evaluate(() => window.__printCalls);
+    await page.click('#posterPreviewBtn');
+    await page.waitForSelector('dialog[open]');
+    eq(await page.evaluate(() => window.__printCalls), before, 'Preview posters opens the kit’s dialog and does not print');
+    await page.keyboard.press('Escape');
+    await page.close();
+  }
+
   // ---- axe ----------------------------------------------------------------------
   for (const dark of [false, true]) {
     const page = await open({ dark });
@@ -316,6 +539,10 @@ try {
     await scan('name it');
     await page.click('#revealBtn'); await scan('name it revealed');
     await page.click('#stageBtn'); await settle(page, 200); await scan('fullscreen'); await page.click('#stageBtn'); await settle(page, 200);
+    await page.click('#tab-sort'); await scan('sort');
+    await page.click('#sortView .fll-tray .fll-sortcard'); await scan('sort, a card selected');
+    await page.evaluate(PLACE_ALL); await page.click('#checkBtn'); await scan('sort, checked');
+    await page.click('#stageBtn'); await settle(page, 200); await scan('sort fullscreen'); await page.click('#stageBtn'); await settle(page, 200);
     await page.click('#tab-sheet'); await scan('worksheet');
     await page.click('#tab-bank'); await scan('bank');
     await page.close();

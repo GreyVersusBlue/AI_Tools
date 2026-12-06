@@ -2852,7 +2852,7 @@
     });
     var showStarterDesc = function () {
       var p = VfgStarters.get(els.starterPack.value);
-      els.starterDesc.textContent = p ? 'Grades ' + p.grade + '. ' + p.description : '';
+      els.starterDesc.textContent = p ? (/^\d+$/.test(p.grade) ? 'Grade ' : 'Grades ') + p.grade + '. ' + p.description : '';
     };
     els.starterPack.addEventListener('change', showStarterDesc);
     showStarterDesc();

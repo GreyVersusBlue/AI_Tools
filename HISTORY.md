@@ -9,6 +9,248 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-218 E11 session 1 (selector line code): 072's four layouts and the two blank prints (improvement list row 114, 2026-12-06, `CACHE_VERSION` v757, built as v753 and moved above main's v756; no decision numbers)
+
+- **Four layouts**, `Tools/plot-diagram-builder/pdb-layouts.js` (`PdbLayouts`): plot mountain (the old page, unchanged), story
+  map (setting, characters, problem, three events, solution), beginning-middle-end and cause and effect (three pairs). Text
+  lives in the save's one `stages` map **by box key** and no two layouts share a key (a pure test pins it), so switching layout
+  loses nothing. `state.layout` is written only when it is not the mountain: an old save, and every mountain save since, is the
+  blob it always was. The three new layouts are CSS grids (`cols`, `span` in the data) in the editor (labelled textareas that
+  grow to hold what is typed), in Present and on paper; the mountain keeps its absolutely positioned boxes.
+- **Print and Present take a state.** `buildPrintHtml(st, mode)` (`filled`, `labelled`, `self`) and `buildPresentHtml(st)` are
+  the one function that draws a sheet from a state it is handed, so a save, a blank and session 2's worked example are the
+  same code and none touches storage. `check:inline-sinks` stays at 3 (each draws into one existing `innerHTML` assignment;
+  the grid editor is built from elements). A filled mountain print and Present are byte for byte the old page's
+  (`test/_old-page.mjs` is a verbatim copy of the old builders; the suite compares through the browser's own serialiser).
+- **Print blank**: two buttons. "Print blank (labelled boxes)": the layout's boxes with their labels and nothing in them, name
+  and story lines, the four story-element lines empty. "Print blank (label it yourself)": the same boxes with no label and a
+  **word bank** of the layout's labels sorted by label, which is never the diagram's order (a pure test pins that for every
+  layout, with mutants). The mountain's blank sheet has its own taller wrap, 20%-wide opaque boxes (the old 200px boxes ran the
+  last one off the right edge at 720px; the filled print still does, as the old page did, and it is reported, not changed).
+  Every print is one page in Chromium's PDF, all four layouts, filled and both blanks.
+- **Share**: `layout` rides the link; `normalizeDiagram` keeps the layout (only when not the mountain, an unknown name becomes
+  the mountain) and the text of every layout's boxes, and drops anything else. The sample story switches the page to the
+  mountain when it loads (it is a mountain story).
+- **Tests**: `test:plot-layouts` (44, pure, mutants) and `test:plot-diagram` (port 9152; the old save byte for byte; per-layout
+  edit, save, switch, reload; Present, Print and both blanks for all four; storage unchanged by printing; share round trip and a
+  hostile payload; PDF page counts; and text-in-box measured with Range rects at 1280x720, 1920x1080 and 1024x768, short and
+  3x-long text, in the editor, Present and on a 720px printed sheet), both fonts.
+- **Not built (session 2, left in BACKLOG 072):** evidence quotes, point of view and mood, the worked-example print. **Not
+  verified:** nothing printed on paper; the mountain's Present at 1280x720 scrolls (751px of 720 with the sample, as before) and
+  its long-text stress is not asserted (unchanged code); the story map's `Characters` and `Setting` boxes duplicate the story
+  elements card by design (the spec's keys), so a teacher may type both.
+## AI-219 E12 session 1 (selector line code): 063's data file, seven new tags, print key options, Play aloud (improvement list row 115, 2026-12-06, `CACHE_VERSION` v756, built as v754 and moved above the two bumps that landed first, no decision numbers)
+
+**Built:** `Tools/grammar-mad-libs/ml-data.js` (`MlData`: `TEMPLATES`, `WORD_BANK`, `TAG_LABELS`; the seven stories and 15 banks moved byte for byte, pinned by hash, append-only) and `ml-play.js` (`MlPlay`, pure: blank numbering, key rows, prompts, reveal pieces). Seven tags appended (preposition, conjunction, pronoun-subject, pronoun-object, verb-ing, verb-past, comparative); the blank label now spaces every hyphen. Print options "Blank labels" (part of speech, or a number only) and "Include answer key" (second page, number / label / hint in reading order; with the key on, a part-of-speech label is numbered too, "3. noun"); not saved. **Play aloud** on `Stage.mount` (`f` key off): "Blank n of N", "Give me a ...", hint, box + Enter, Suggest a word (from `effectiveBank` at click time), Back, a reveal with the called-out words bold and underlined, Start over; text 24px and up, nothing stored. Suites: `test:madlibs-data` (pure, 362 checks: every story filled with every first/last combination of its banks, 7 stories, plus the rules for any story added later) and `test:madlibs-play` (port 9153, 1390 checks: the flow for every story, layout of every blank and the reveal at 1280x720, 1920x1080 and 1024x768, print boxes at those sizes and on a letter page, PDF page counts; green under both the default fonts and DejaVu Sans).
+**Calls:** (1) The spec says eight words per tag, but only four are listed for each pronoun tag (and English has seven of each); I kept the four, `{name} said {pronoun-subject}` stays safe. (2) Opus proofread the tags: "built" is not valid in "{name} and I {verb-past} to the front of the room", so `verb-past` has "marched" in its place; the preposition hint now says "where or which way". (3) The existing stories still put a / an before blanks; the no-a/an rule is enforced for stories added from the eighth on, not retrofitted (text is frozen). (4) 063 does not print through the print kit; kept its own `#printArea`, and the key page starts a new page.
+**Not done / not verified:** session 2 (five stories, proofread) is left in `BACKLOG.md` 063. Nothing printed on paper; Play aloud not tried on a real projector or in real fullscreen (headless only).
+
+## AI-217 E09 session 1 (selector line code): 033's projected class dashboard and class page goal (improvement list row 113, 2026-12-06, `CACHE_VERSION` v755, above main's v754; no decision numbers)
+
+**What shipped.** A **"Project class dashboard"** button in 033's Class summary card, a **"Class goal (pages)"** field under the weekly goal, and a pure `Tools/ssr-log-tracker/ssr-dashboard.js` (`SsrDashboard.build(rows, state)`, `goalText()`). The dashboard is a `Stage.mount` overlay (`_shared/stage.js`, now loaded by 033): the class name and the dates and genre the Class summary is filtered to, three totals (pages read, minutes read, books finished), a CSS thermometer (a bulb and a tube whose fill is the percent of the class goal, `role="img"` with the sentence "12,400 of 20,000 pages, 62%, 7,600 to go", the same sentence in text under it), "N of M readers met this week's goal" when a weekly goal is set, and the genres of finished books (six, then "+N more genres"). `build()` takes the rows the Class summary already works out and returns class totals and genre names only: no name goes in or out of the DOM, no figure is per student, nothing ranks. The rows are `summaryRows()`'s own, so the totals **follow the card's From/To and genre filters and equal the sum of the table's rows**; the finished-books total is all-time, as the table's column is. Text is 24 px or more at 1280x720 (totals 3 to 6.5 rem).
+
+**The storage call.** `classGoalPages` is a number on the class record in `sslt_sections_v1`, **written only once it is above 0** (cleared, the field is removed), so a class that never uses it saves with exactly the keys it had. The year-end rollover already `shallow()`-copies a class and keeps its goals, so the class goal survives the rollover like the weekly goals do (it is a goal, not student data); `rollover.test.mjs` needed no change. No registry row changed. Not built, left for session 2: conference notes and the 40-book challenge.
+
+**Checked.** `test:ssr-dashboard-core` (31 cases, pure Node: totals are the row sums; the goal at none, 0, below, at, above and one page over; the weekly-goal count with pages, minutes and both; genres; junk in; no name or per-student field in the output). `test:ssr-dashboard` (port 9151, 20 invented students, under both fonts): totals equal the table, follow From/To, the fill and caption at no goal, below, at and above, no name or part of a name in the dashboard's text or markup, opening it writes nothing, an old class keeps its keys, markup in a class name stays text, and every text run (all stats, genres, captions) sits inside its own box and the stage with no overlap, nothing scrolls and nothing is under 24 px, at 1280x720, 1920x1080 and 1024x768, for a 20-student class, zero reading, huge totals with a long class name, one reader and a goal already met. **Nothing was projected on a real projector; no teacher has read the wording.**
+
+**What differed from the spec.** The spec said the From/To filter would make the dashboard totals differ from the all-time figures; it does, but the Class summary's page count for a filtered range is `withSessionPages(filtered)`, which counts a book's first page in the range from page 0, so a range that starts mid-book can show **more** pages than a wider range. That is the table's existing behaviour (the parent report works over the whole log to avoid it); the dashboard matches the table by design and does not fix it.
+
+---
+
+## AI-216 E15 part 2 (selector line code): 133's Sort tab and the ten device posters (improvement list row 106, 2026-12-06, `CACHE_VERSION` v754, built as v751, moved above main's v753 when main was merged in; no decision numbers)
+
+- **What shipped.** A "Sort" tab on 133, on the same `#stage` as Name it (so F puts it on the projector). The teacher
+  ticks 3 or 4 device boxes (with four ticked the other six are off; with two the board says "choose 3 or 4") and 6,
+  7 or 8 cards; both are stored in `fll_settings_v1` (`sortDevices`, `sortCount`; no new key). The cards come from the
+  page's one `rows()` under the grade filter, so a hidden row is never dealt, through a new pure
+  `Tools/figurative-language-lab/fll-sort.js` (`FllSort.deal`: only the chosen devices, no repeat, at least one card
+  per column, the rest random). A card is a button: pressed, it says "Selected" and gets a thick dashed outline; a
+  column's button places it, and "Cards to sort" takes it back. No drag, so the keyboard does all of it, and the
+  focus stays on what was pressed. Check (or C) marks each placed card "✓ Right" (solid border) or "✗ Wrong" (dashed
+  border), leaves an unplaced card unmarked, and says "6 of 8 right · 1 wrong · 1 not placed". Any move clears the
+  marks. Reset puts the same cards back and Deal new cards draws again. In fullscreen, eight cards at 24px or more
+  do not fit 720 px, so the board scrolls up and down (never sideways) and its button bar is sticky.
+- **The posters.** "Device posters" on the Worksheet tab: ten pages through the print kit, one per device in
+  teaching order, each with the name at 60pt, the definition, "How to spot it" in a box, and two examples. The
+  examples come from `FllSort.examples()`: the first two grade-6 built-in rows of the device in `rows()`, so a hidden
+  one is skipped (topped up by grade, then with the teacher's own). The filters do not change the posters. They have
+  their own "Preview posters" button (a second entry under 133 in `smoke-preview-adopters.mjs`, ten pages in every
+  state) and print with `print-area.css` like the worksheet. Ctrl+P still builds the worksheet.
+- **Mixed default order (the part 1 verifier's note).** With no device chosen, Name it and the worksheet used to run
+  in bank order, so the default worksheet was eight similes. Both now run in `FllSort.mix()` order: the first row of
+  each device in teaching order, then the second of each, and so on. The default worksheet is now b0, b12, b24 … b84,
+  eight devices. With a device chosen the order is unchanged. This is a deliberate change to what part 1's
+  `smoke-lab.mjs` pinned: its bank-order lines now read the mixed order, and "Mix the order" still shuffles.
+- **Content.** No sentence, definition or "how to spot it" was written. The posters print part 1's text, which a
+  second model checked. A second model (Sonnet) read all ten posters anyway. Its one real objection was imagery's
+  "described literally, with no comparison". That line stays, because it is how this bank keeps imagery apart from
+  simile and metaphor under the spec's rule (a). Its other notes were optional rewordings of rows b36, b37, b60, b61,
+  b73, b84 and b97, which we judged fine. No row changed, since rows are append-only.
+- **Tests.** New `fll-sort.test.mjs` (`test:figurative-sort`, pure, seeded, with mutants for bank order, a column
+  left empty, a repeated card and a fixed deal). `smoke-lab.mjs` (port 9100, unchanged) gains the Sort and poster
+  sections. Every one of the 120 sentences is dealt (deals repeat until each device-set and grade pool is covered)
+  and measured at 1280x720, 1920x1080 and 1024x768, in the page and in fullscreen, in three states: in the tray with
+  one selected, and placed and checked. Each text line must lie inside the stage, none may overlap, and no card or
+  button may overlap another; at 1280x720 everything must be 24px or more. Each poster's lines are measured on paper.
+  The suite also covers ten PDF pages on Letter and A4, 360 px and axe on Sort (selected, checked, fullscreen, light
+  and dark). It was run under the default fonts and under DejaVu only.
+  `smoke-preview-adopters.mjs`'s 133 entry has two buttons now. Its "twenty sentences" worksheet count is no longer
+  pinned: the mixed order picks other sentences, which run to 3 pages in Noto Sans and 4 in DejaVu Sans. The
+  preview's count still has to equal Chromium's PDF. DejaVu also put the 60pt poster name 3px above the page at
+  line-height 1.1, so it is 1.25.
+- **Not verified.** Nothing was printed on paper. No teacher has used the Sort board on a real projector.
+  `Stage.mount`'s hotkeys now include C (Check), active on the Sort tab only.
+## AI-215 E22 session 2 (selector line code): 132's worksheet with its key, and the month planning calendar (improvement list row 105, 2026-12-06, `CACHE_VERSION` v753, built as v750, moved above AI-213's v750, AI-214's v751 and AI-212's v752; no decision numbers)
+
+**What it is.** A fourth tab, Print, on `Tools/132-mentor-sentence.html`, taking the Craft and Grade filters. The
+**worksheet** for one sentence of the filters (today's chosen one by default, marked "Today's:" in the list, otherwise
+the first): the sentence boxed, its notice questions with two answer lines each, the imitate frame, and 2 to 10 lines to
+write (default 6); the **key** on its own page: the sentence, a table of the labels (`[words]` and what they are, exactly
+the bank's), the why, and a note that the notice questions have no single answer. The **month planning calendar**
+(landscape, Monday to Friday, a week a row): for this month or one of the five after it, each school day with the craft
+and the whole sentence it would get; days before today say Past, a School Calendar's days off say No school, today's
+chosen sentence is today's ("Already chosen today."), and the day a small filter runs out is marked "New cycle". The paper
+says it is a plan: the real draw on the day is random among the unused, and printing it saves nothing. Both print through
+the print kit into one `#printArea` (`print-area.css`, `.pk-paper`), each Print button building its own sheet, with a
+Preview button in front of each; Ctrl+P with nothing built prints the worksheet.
+
+**The plan is `MsPick.upcoming(pool, seen, dates, state, groupOf)`**, pure, beside `forDate`, and stores nothing: today's
+chosen id first when the first date is today, then the pool's unseen ids, interleaved by craft (`groupOf`) so an
+all-crafts month does not plan eight of one craft in a row, then whole new cycles, never opening one on the id planned
+last. `MsPick.schoolDates(from, to, isSchool)` lists the dates (Monday to Friday by default). Every school day from today
+to the chosen month's end is planned, so January carries on where December leaves off.
+
+**Calls made (reversible).** School days come from 032's calendar through `SchoolDay.dayOf(cal, iso).school` (summer
+and days off skipped) when one is saved, Monday to Friday otherwise, and the paper says which; that is a `reads:
+['scv_calendar_v1']` line on 132's registry row. The plan's order is a fixed interleave, not a seeded random one: the
+point is that a teacher can plan, and the paper says the day's draw will differ. `lines` and `paper` join
+`ms_settings_v1` only once they differ from 6 and Letter, so session 1's record is unchanged for a teacher who never
+prints. The month is not stored. The worksheet has no label step for the student (the spec's list is sentence,
+questions, frame, lines; the key lists the labels for the discussion); a second model suggested one, and it is left
+for a later row if teachers ask.
+
+**Content.** No new sentences (the bank is session 1's, `Tools/mentor-sentence/ms-bank.js`, 80 rows). The new printed
+strings (56: headings, notes, flags, labels) were checked by a second model (Sonnet): 9 changed as suggested (the
+calendar's plural, its notes and flags made exact about the plan and the real draw, the print date on the calendar,
+the empty-filter hint, the key's note), and its "one page" doubt is held by the suite instead (all 80 rows, and ten lines
+with three questions on A4, are two PDF pages in both fonts).
+
+**Tests.** `npm run test:mentor-pick` (90 checks, +31: `upcoming()` one entry per date, unseen only, none twice, inputs
+unchanged, interleaved by craft, today's first and only then, wrap with the cycle marked and no repeat at the seam,
+the same id set as 75 real `forDate` draws; `schoolDates()`), `npm run test:mentor-sentence` (port 9095, 161 checks, +72,
+green with the default fonts and under the DejaVu-only fontconfig): every one of the 80 rows' worksheet and key exactly
+as the bank says, each two PDF pages, and on paper every text line inside its page and its own box (cell, list item,
+sentence box, frame), none overlapping; ten lines on A4; settings; filters; Ctrl+P; Preview does not print; the calendar
+is exactly `upcoming()`'s plan, with and without a School Calendar, past and no-school days, January carrying on, the
+appositive filter's new cycles, one landscape page for all six months offered (all crafts on Letter and A4, one craft)
+with every line inside its day's cell, and `ms_seen_v1` and `ms_state_v1` byte-for-byte unchanged after Print and
+Preview; the Print tab at 1280x720, 1920x1080 and 1024x768 with no sideways scroll and its text inside its cards; axe
+on the Print tab. `npm run test:preview-adopters` has a 132 entry (two buttons, four states, page counts held to
+Chromium's PDF). **What did not work first:** under DejaVu the calendar ran to two pages in March and May 2027 at 9pt;
+it is 8.5pt with .8in rows now. The sentence menu (full sentences as options) gave the Print tab a sideways scroll at
+1280 and 1024 until its field was allowed to shrink. **Not verified:** nothing printed on paper; the calendar against
+a real school's 032 calendar beyond the made-up winter break.
+
+## AI-212 E17 part 2 (selector line code): tool 130's other twenty passages and the passage worksheet with its key (improvement list row 101, 2026-12-06, `CACHE_VERSION` v752, built as v750, moved above AI-213's and AI-214's v750 and main's v751; no decision numbers)
+
+- **Twenty passages, p10-p29, appended** to `Tools/text-structure-toolkit/tst-data.js` (p0-p9 untouched): per structure
+  one more grade 6, two grade 7 and one more grade 8, so every structure has exactly two per grade, thirty in all.
+  Original informational text (sea star, saguaro, honeycomb, heart; monarch life cycle, butter, planting a tree, paper
+  recycling; bees and wasps, plant and animal cells, sharks and dolphins, bacteria and viruses; ice floating, apples
+  browning, tsunamis, blue sky; a bike rack, mosquitoes, icy roads, an oil spill), 77 to 120 words. `tst-data.test.mjs`
+  now pins exactly two per structure per grade and thirty ids p0-p29 in order; every rule it held for part 1 (signals
+  on the poster and in the text, every own-poster word listed, no other structure's word, one-sentence why) passed
+  for all twenty on the first run.
+- **Second model (Sonnet) read all twenty**: 14 OK, 6 fixed. p11 "appears" meant "shows up", not a description signal
+  (replaced by "characteristics"); p13 and p27 used "for" as "because", a stray cause-effect reading (reworded); p17
+  "Meanwhile" was wrong for deinking, a later step (now "Next"); p19 "Plant cells contain chloroplasts" overgeneralized
+  ("Many plant cells"); p26's painted lines would not stop bikes falling (now stands). A recheck of the six passed.
+  After that, p19 and p25 were a few words too long for fullscreen 1280x720 under DejaVu Sans with the answer showing
+  (17px over), so their whys were shortened and p19 lost two descriptive phrases (the nucleus's and mitochondria's
+  roles) and p25 one; no fact changed, and a second look at the two passed. `smoke-structure.mjs`'s fullscreen fit loop
+  is what caught it, and only under DejaVu.
+- **The passage worksheet**: `TstData.worksheet({ structures, grade, count, seed })`, pure and without chance at print
+  time (mulberry32 on a seed held in memory; New mix adds one): the matching passages grouped by structure, taken round
+  the groups (five of all five is one of each) and put in a seeded order (never teaching order by rule). The Print card
+  has a "Passage worksheet" row (the Structures menu above, Grade, Passages 3-10, New mix), the list it will print with
+  each key named, and a third Print button with its Preview. The worksheet: name and date, "Circle the signal words,
+  then write the structure", the five names, each passage (line height 1.9 for circling) with a Structure line. The key,
+  on the pages after: the same passages in the same order, exactly `signalRanges()` circled (a black border, so it
+  reads in black ink), the structure and its why. A passage never splits across a page. Nothing is stored.
+- **Tests**: `test:text-structure-data` (876; the picker: one of each at five, two of each at ten, grade and structure
+  filters, count past the pool, seeds), `test:text-structure` (994: the worksheet list is the picker's; the key matches
+  the worksheet for all thirty, each structure's six in turn; on paper every text of every item inside its item and
+  nothing overlapping, at 1280x720, 1920x1080 and 1024x768; the fullscreen fit and text-in-box loops already covered
+  every passage), both fonts. `smoke-preview-adopters.mjs`'s 130 entry has the third button (page count unpinned: five
+  passages and the key are 5 pages here). Not verified: nothing printed on paper; 087's `FRAME_TOOLS` and the home
+  page's `tasks` still left out.
+
+## AI-214 E03 part 2 (selector line code): 040's Greek and Latin roots and Tier-2 academic word packs (improvement list row 103, 2026-12-06, `CACHE_VERSION` v751, built as v750, moved above AI-213's v750; no decision numbers)
+
+**What shipped.** Six more packs in `Tools/vocab-flashcard-generator/vfg-starters.js`, offered by the Starter word lists
+card part 1 built (AI-204, v743), which completes E03 at the spec's 280 words. **Greek and Latin roots** (listed as "Word roots, grade N" so the name fits the card's select under DejaVu), `roots-6`,
+`roots-7`, `roots-8`: 20 each (24 Greek, 36 Latin), partOfSpeech `root`, tags `[greek|latin, grade:N]`, the definition
+ending "(from Greek)" or "(from Latin)", each example holding an English word built on the root. **Tier-2 academic
+words**, `tier2-6`, `tier2-7`, `tier2-8`: 40 each, tags `[tier2, grade:N]`, nouns, verbs and adjectives used in every
+class, none repeating an argument or informational word, each example holding the term as on the card. A pack for one
+grade says "Grade 7." on the card where a 6–8 pack says "Grades 6–8." (the page's only change). The pack ids are the
+ones part 1's header reserved; E19 reads them. 040's `OPEN_ONCE` list already held the file.
+
+**Calls made.** (1) **A root card is treated like an affix card in Fill in the blank.** Most roots are not whole words
+(`spect`, `rupt`), so their sentences hold a derived word, and the cloze leaves those cards out and names them. Of the
+60, only `graph` is a whole word in its sentence; the test pins that. Choosing only roots that are English words would
+have dropped most of the useful ones. (2) **One spelling per root** (`spect`, `duct`, `mit`, `capt`), the form most
+derived words show, so the term is a plain lower-case string the test can hold. (3) The Tier-2 example never starts with
+the term, so the case-sensitive "holds the term as spelled" check (and the cloze) works.
+
+**Checked.** A second model (Sonnet) read all 180 items against the spec's rules. It found no errors and suggested two
+changes, both made: `subjective`'s example was reworded, and `phon`'s example moved from "saxophone" (named after its
+inventor) to "headphones". **Its etymology check was from its knowledge of Merriam-Webster and the Online Etymology
+Dictionary, not from live pages**: etymonline refused automated fetches (403). Eight roots were then read on
+Wiktionary's pages. Seven matched: ambul, crat, greg, pseud, pend, ven, fid. `vor`'s page (carnivore) gives `carnivorus`
+with no gloss for that part, so that one rests on the model's reading. No language teacher has read the packs.
+`test:vocab-starters-logic` now holds 280 words: counts and tags per banded pack, the language in the definition, no
+root or Tier-2 word in two grade packs, and every Tier-2 word in Fill in the blank. Its mutants were caught (definition
+holding the term, example missing the derived word, wrong grade tag, capitalised term). `test:vocab-starters` checks
+the nine packs. On a Tier-2 list it checks flashcards, Frayer pages and Fill in the blank with all 40 words. On a
+roots list it checks flashcards, Frayer pages, and that Fill in the blank names the cards it leaves out. Its existing
+layout loops now run over every word of all nine packs: inside the box, no overlaps, at three sizes, on the projector
+and on printed cards, under both fonts. Nothing was printed on paper.
+
+---
+
+## AI-213 E18 part 2 (selector line code): 131's marked view styled (improvement list row 102, 2026-12-06, `CACHE_VERSION` v750, above main's v749; no decision numbers)
+
+- **What shipped.** Revealing "Name the type" now tells the two kinds of clause apart three ways, none of them colour.
+  Each clause keeps its brackets. An independent clause has a solid underline and a filled tag reading "independent";
+  a dependent clause has a dashed underline and an outlined, dashed tag reading "dependent". Both are in `var(--ink)`
+  and `var(--card)`, so the brand accent never touches them and dark mode is the same picture inverted. Tags are
+  `max(24px, .74em)`, so they stay 24px or more at 1280x720. The printed key for "Name the type" draws the same
+  marking in black outline (no tag sits on a background, since a browser may drop backgrounds), with a one-line
+  legend above it. A clause's `textContent` is still `[words] independent`, the plain form part 1 pinned. The
+  on-screen worksheet list keeps the plain text.
+- **The add form's optional marking.** "Clauses marked (optional)" goes under Type. A new pure
+  `ScData.checkMarked(sentence, type, marked)` returns '' or a reason a teacher can act on: the marking is malformed
+  (by `clauses()`); it does not spell the sentence with the brackets taken out (by `plain()`); or its count of
+  independent and dependent clauses does not fit the type (`ScData.SHAPES`, the definitions as numbers). A refused
+  marking stores nothing. A good one rides the `?combining=` link, and an arriving marking that fails the check is
+  dropped while the sentence is kept. The check counts clauses and cannot tell whether a bracket really holds a
+  clause: `[We sat]ind [down]dep.` passes under complex. The help text does not claim more than that. No key and no
+  share param changed. The registry, rollover and handoffs rules are untouched.
+- **Tests.** `test:sentence-combining-data` checks `checkMarked()` on every built-in row and on 17 cases, and catches
+  4 mutants of `SHAPES` and the spelling check. `test:sentence-combining` (port 9080, unchanged) checks the look of
+  every clause for all 48 sentences on the stage: kind, underline style, tag words, tag border style. It measures each
+  tag's border box against the stage and against every other text line and tag, at 1280x720, 1920x1080 and 1024x768,
+  in the page and in fullscreen. It checks the printed key for all 48, a type at a time, by look, by black outline and
+  by the same box measure inside the page. It drives the add form's refusals and the share link with markings. It
+  passed with 853 checks under the default fonts and under DejaVu only. It caught a mutant that set the line height
+  to 1 (tag overlaps) and one that made dependent underlines solid.
+- **Checked by a second model** (Sonnet): the placeholder example, the help text, the legend, the three refusal
+  messages and the test sentences. It found one problem: "letter for letter" undersold the punctuation and capitals,
+  so that message now says "punctuation and capitals included".
+- **Not verified.** Nothing has been printed on paper. The 1.5px dashed underline on the key has only been seen on
+  screen in print emulation.
+
 ## AI-208 H03 (selector line code): 046's four historical starter projects (improvement list row 109, 2026-12-06, `CACHE_VERSION` v749, built as v744, moved above main's v748; no decision numbers)
 
 **What shipped.** Four more buttons in 046's starter row, after the three P15 ones (names, presets and label sets

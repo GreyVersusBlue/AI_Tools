@@ -62,6 +62,7 @@
 //   Tools/124-missing-work-tracker.html
 //   Tools/130-text-structure-toolkit.html
 //   Tools/131-sentence-combining.html
+//   Tools/132-mentor-sentence.html
 //   Tools/133-figurative-language-lab.html
 //   Tools/134-economy-classroom-sim.html
 //   Tools/120-graphic-organizer-maker.html
@@ -900,11 +901,13 @@ const TOOLS = [
   },
   {
     // 130 (AI-202): a poster or an organizer per .pk-page, the five or the one picked in #printWhich, each built by its own
-    // Print button with a Preview button in front; nothing is stored, so `after` picks the structures
+    // Print button with a Preview button in front; nothing is stored, so `after` picks the structures. AI-212 added the
+    // passage worksheet and its key (a passage per item, running on; its page count is left unpinned, it moves with the font)
     n: '130', file: '130-text-structure-toolkit.html', piece: '.tst-sheet', paper: LETTER, several: true,
     buttons: [
       { preview: 'previewPostersBtn', print: 'printPostersBtn', what: ' posters', label: 'Preview posters' },
       { preview: 'previewOrgsBtn', print: 'printOrgsBtn', what: ' organizers', label: 'Preview organizers' },
+      { preview: 'previewSheetBtn', print: 'printSheetBtn', what: ' worksheet and key', label: 'Preview worksheet', piece: '.tst-ws-items > li' },
     ],
     store: () => [],
     after: async (page, s) => {
@@ -912,8 +915,8 @@ const TOOLS = [
       if (s.which) await page.selectOption('#printWhich', s.which);
     },
     states: [
-      { name: 'all five structures', which: '', pages: [5, 5] },
-      { name: 'compare and contrast only', which: 'compare-contrast', pages: [1, 1] },
+      { name: 'all five structures', which: '', pages: [5, 5, null] },
+      { name: 'compare and contrast only', which: 'compare-contrast', pages: [1, 1, null] },
     ],
   },
   {
@@ -930,16 +933,42 @@ const TOOLS = [
     ],
   },
   {
+    // 132 (AI-215): two sheets in one #printArea on the Print tab, each built by its own Print button with a Preview
+    // button in front: the worksheet and its key (portrait, two pages) and the month planning calendar (landscape,
+    // one page). The calendar follows the real clock (it starts today), and is one page in every month.
+    n: '132', file: '132-mentor-sentence.html', piece: '.ms-sheet', paper: LETTER, calls: 2,
+    buttons: [
+      { preview: 'previewSheetBtn', print: 'printSheetBtn', what: ' worksheet', label: 'Preview worksheet', tab: '#tab-print' },
+      { preview: 'previewCalBtn', print: 'printCalBtn', what: ' calendar', label: 'Preview calendar', tab: '#tab-print' },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewSheetBtn, onPrint: printSheet \}\)/, /PrintKit\.preview\(\{ trigger: els\.previewCalBtn, onPrint: printCalendar \}\)/],
+    store: s => s.settings ? [['ms_settings_v1', JSON.stringify(s.settings)]] : [],
+    states: [
+      { name: 'the first sentence', settings: { tab: 'print', craft: '', grade: '' }, pages: 2, only: 'previewSheetBtn' },
+      { name: 'ten lines on A4', settings: { tab: 'print', craft: '', grade: '', lines: 10, paper: 'a4' }, pages: 2, paper: ['793.701px', '1122.52px'], only: 'previewSheetBtn' },
+      { name: 'this month, every craft', settings: { tab: 'print', craft: '', grade: '' }, pages: 1, paper: [LETTER[1], LETTER[0]], only: 'previewCalBtn' },
+      { name: 'this month, appositives only', settings: { tab: 'print', craft: 'appositive', grade: '' }, pages: 1, paper: [LETTER[1], LETTER[0]], only: 'previewCalBtn' },
+    ],
+  },
+  {
     // 133 (AI-206): the worksheet (the ten devices, then the sentences; a long one runs on) and its answer key, each a
-    // .pk-page, built by Print on the Worksheet tab; the stored settings open that tab and set the filters and the length
-    n: '133', file: '133-figurative-language-lab.html', piece: '.fll-sheet', paper: LETTER,
-    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: ' worksheet', label: 'Preview pages', tab: '#tab-sheet' }],
-    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: printSheet \}\)/],
+    // .pk-page, built by Print on the Worksheet tab; the stored settings open that tab and set the filters and the length.
+    // AI-216: the second button, the ten device posters (one .fll-poster page each, whatever the filters say)
+    n: '133', file: '133-figurative-language-lab.html', piece: '.fll-sheet', paper: LETTER, calls: 2,
+    buttons: [
+      { preview: 'previewBtn', print: 'printBtn', what: ' worksheet', label: 'Preview pages', tab: '#tab-sheet' },
+      { preview: 'posterPreviewBtn', print: 'posterPrintBtn', what: ' posters', label: 'Preview posters', tab: '#tab-sheet', piece: '.fll-poster' },
+    ],
+    wiring: [
+      /PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: printSheet \}\)/,
+      /PrintKit\.preview\(\{ trigger: els\.posterPreviewBtn, onPrint: printPosters, title: 'Poster preview' \}\)/,
+    ],
     store: s => s.settings ? [['fll_settings_v1', JSON.stringify(s.settings)]] : [],
     states: [
-      { name: 'a first visit (eight sentences)', settings: null, pages: [2] },
-      { name: 'twenty sentences', settings: { tab: 'sheet', sheetCount: '20' }, pages: [4] },
-      { name: 'the four grade-8 idioms', settings: { tab: 'sheet', device: 'idiom', grade: '8', sheetCount: '8' }, pages: [2] },
+      { name: 'a first visit (eight sentences)', settings: null, pages: [2, 10] },
+      // twenty in the mixed order (AI-216) run to 3 pages in Noto Sans and 4 in DejaVu Sans, the PDF agreeing; not pinned
+      { name: 'twenty sentences', settings: { tab: 'sheet', sheetCount: '20' }, pages: [null, 10] },
+      { name: 'the four grade-8 idioms', settings: { tab: 'sheet', device: 'idiom', grade: '8', sheetCount: '8' }, pages: [2, 10] },
     ],
   },
   {
@@ -1394,7 +1423,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 133 and 134 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133 and 134 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

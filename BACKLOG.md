@@ -11499,19 +11499,23 @@ it is read by twenty.
 
 #### Quick Wins
 
-- **Genre tagging**, so "you've read six fantasy books; try one of these" is a
-  conversation the data supports.
 - **Timer for the SSR period itself** (P7 — the timer already exists).
 
 #### Major Features
 
-- **Reading conference notes.** The teacher's per-student notes from a reading
-  conference, dated, alongside the log — turning a page counter into the
-  record of the reading relationship, and exactly what you want in front of
-  you at a conference.
-- **Goals and challenges.** Personal page goals, a class total (a "read a
-  million pages" thermometer), a 40-book challenge tracker — the structures
-  that make independent reading programs work.
+- **Reading conference notes** (E09 session 2, not built). The teacher's per-student
+  notes from a reading conference, dated, alongside the log: `state.notes`, a list in the
+  student panel, a "Print notes (teacher copy)" button, never on the parent report. Add
+  `'notes'` to the rename bag and to the rollover reducer (`br-rollover.js`, `q.notes = {}`)
+  with a fixture in `_rollover-fixtures.mjs`; extend `smoke-rename-follow.mjs` and
+  `test:rollover-tools`. Spec: `ela.md` E09 step 4.
+- **Goals and challenges: class goal shipped (AI-217, v755)**, genre tagging was already built
+  (`smoke-genres.mjs`). Done: a "Class goal (pages)" field and a projected class dashboard
+  with a CSS thermometer (no names). Not built (E09 session 2): the 40-book challenge,
+  `state.bookChallenge` (0 off, "Turn on" defaults to 40), "12 of 40" and a bar in the student
+  panel, a Challenge column in the summary table, and band counts (past 10, 20, 30, 40) on
+  the dashboard; optionally a printable challenge card. `SsrDashboard.build()` has no bands
+  yet. Personal page goals per student are not built.
 - **A printed class recommendations board.** The teacher records a rating when
   a student finishes a book, and the tool prints a "what your classmates
   recommend" sheet or poster for the classroom library wall — the same social
@@ -12101,16 +12105,7 @@ work, and don't promote one without Devon saying so.
   Missed it, a reteach list at the end that can be reviewed again, printed or made a new list.
   The same change added the Word parts tab (prefix, root and suffix cards, a `parts:` tag on
   the word). E04's optional 24-word "build the word" pack was not built: it depends on E03's
-  `vfg-starters.js` (part 1 of which is in since v743; the pack is still not built).
-- **Partially done — 2026-12-06 (v743, AI-204, improvement list E03 part 1). Starter word lists.** A card
-  below Word Lists offers ready-made packs from `vfg-starters.js` (`VfgStarters`; pack ids are stable, E19 will
-  read the lists): Preview goes through the Word Lists review and only its Add stores, as a normal list. Shipped:
-  argument (30), informational text (30), prefixes and suffixes (25 + 15). **Left (part 2, the spec's session 2,
-  Opus):** Greek and Latin roots, three packs of 20 by grade (`roots-6`, `roots-7`, `roots-8`, tag `greek` or
-  `latin` and `grade:N`, partOfSpeech `root`) and Tier-2 academic words, three packs of 40 by grade (`tier2-6`,
-  `tier2-7`, `tier2-8`, tags `tier2` and `grade:N`); 180 words, each read by a second model, roots' meanings and
-  languages against a named etymology source. Raise `WANT` and the 100/60 totals in
-  `test/starters-logic.test.mjs`; the smoke reads the packs from the page and needs no change but its count line.
+  `vfg-starters.js` (all of E03 is in since v751, AI-214; the pack is still not built).
 - **Partially done — 2026-08-13.** **More printable formats from the same
   list**: a word search, a crossword, a matching worksheet, a bingo card set
   **(shipped this round — see Status)**, plus a Frayer model page per word
@@ -13660,11 +13655,13 @@ theme.
 
 - ~~**Multiple named saved custom stories**~~ — shipped (v253, 2026-10-05): see
   `HISTORY.md`. Each save holds its text and its own word bank.
-- **A guided "pick one word of each type" flow** for actually playing Mad
-  Libs as a class activity (not just generating a worksheet) — ask for a
-  noun, then an adjective, etc., one at a time, building suspense the way
-  the game is traditionally played out loud, then reveal the finished
-  story.
+- ~~**A guided "pick one word of each type" flow**~~ — shipped (v756, E12 session 1,
+  2026-12-06): **Play aloud** on the stage, one prompt at a time, a reveal; see `HISTORY.md`.
+- **E12 session 2 (open): five middle-school stories** (grades 6 to 8; 100 to 150 words,
+  at least 10 blanks, at least 4 of the seven new tags, past tense, no a / an before a
+  blank), appended to `ml-data.js` after the seventh (append-only), then the Opus proofread
+  of them. `ml-data.test.mjs` and `smoke-play.mjs` already cover any story added there with
+  no edit.
 - **JSON export/import** for a built custom story + its word choices, so
   a particularly good one can be shared between teachers.
 
@@ -13680,11 +13677,9 @@ real vocabulary-reinforcement value.
 
 #### Open Questions
 
-- Is the guided "ask for each word, then reveal" play mode worth building
-  as a third mode alongside Preview and Print, or does it belong as a
-  separate lightweight tool given how different its interaction model
-  (one word at a time, suspense-driven) is from the current
-  generate-then-print flow?
+- ~~Is the guided "ask for each word, then reveal" play mode worth building
+  as a third mode alongside Preview and Print?~~ Built as a stage overlay on
+  this page (E12, v756), not a separate tool.
 - ~~Should custom word-bank additions be per-story or global?~~ Decided
   per-story (v253): the row asked for a text and its bank saved together.
   The cost is that "space vocabulary" words used by several stories are
@@ -14173,7 +14168,14 @@ default.
 
 ### 072 — Story Elements / Plot Diagram Builder
 
-*`Tools/072-plot-diagram-builder.html`.*
+*`Tools/072-plot-diagram-builder.html`, support in `Tools/plot-diagram-builder/`. Improvement list E11 session 1
+shipped 2026-12-06 (AI-218, v757): four layouts (plot mountain, story map, beginning-middle-end, cause and effect)
+and the two blank prints, see HISTORY. **Session 2 is left:** evidence quote and page under each stage (printed and
+presented as an "Evidence from the text" list below the diagram), point of view and mood in the story elements, and
+"Print the worked example" (the sample story, printed without touching any save) — each with its field added to
+`blankState`, `populateFields` and `normalizeDiagram` (a share link drops anything not added there), and
+`PdbLayouts`' keys unchanged. `buildPrintHtml(st, mode)` and `buildPresentHtml(st)` already take a state, so the
+example print is one more call.*
 
 #### Quick Wins
 
@@ -14183,11 +14185,9 @@ default.
 
 #### Major Features
 
-- **Alternate diagram shapes** for non-linear narratives (e.g. a
-  circular/cyclical structure, parallel plotlines for a story with two
-  protagonists) — the five-stage mountain assumes a classic linear
-  Freytag's Pyramid structure, which doesn't fit every novel a class
-  studies.
+- **Alternate diagram shapes** — *(Shipped in part: story map, beginning-middle-end and cause and effect, v757,
+  AI-218.)* Still open: a circular/cyclical structure and parallel plotlines for a story with two protagonists, which
+  need a shape of their own, not a grid.
 - **Per-chapter/per-section sub-notes** within a stage — right now each
   stage is one free-text box; a novel study spanning many chapters might
   want to log which chapter each plot point happened in.
@@ -14830,17 +14830,11 @@ v722): see HISTORY.*
 
 ### 130 — Text Structure Toolkit
 
-*`Tools/130-text-structure-toolkit.html`, support in `Tools/text-structure-toolkit/`. Part 1 of improvement list E17
-shipped 2026-12-06 (AI-202, v736): the five structures, the five posters and five organizers through the print kit,
-and the projector reveal with ten passages (one grade 6 and one grade 8 per structure): see HISTORY.*
+*`Tools/130-text-structure-toolkit.html`, support in `Tools/text-structure-toolkit/`. Improvement list E17 is whole:
+part 1 shipped 2026-12-06 (AI-202, v736: the five structures, posters, organizers and the projector reveal with ten
+passages), part 2 the same day (AI-212, v752: the other twenty passages, thirty in all, two per structure per grade,
+checked by a second model, and the passage worksheet with its key): see HISTORY.*
 
-- **Open — E17 part 2: the other twenty passages and the passage worksheet with its key.** Add to `PASSAGES` in
-  `tst-data.js` (append only, ids `p10` up) until each structure has two for each of grades 6, 7 and 8 (thirty in
-  all), under the same rules (`tst-data.test.mjs` holds them; raise its count from 10 to 30 and make "at most two per
-  structure and grade" "exactly two"), and have a second model check every new passage. Then the worksheet: N passages
-  with "Circle the signal words, name the structure" and a key page whose marks come from `TstData.signalRanges`, a
-  third Print button and its Preview, an entry state in `smoke-preview-adopters.mjs`, and a test that the key matches
-  the worksheet. Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E17", step 3.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 ### 131 — Sentence Combining & Types
@@ -14848,15 +14842,10 @@ and the projector reveal with ten passages (one grade 6 and one grade 8 per stru
 *`Tools/131-sentence-combining.html`, support in `Tools/sentence-combining/`. Part 1 of improvement list E18 shipped
 2026-12-06 (AI-203, v740): both banks whole (40 combining sets, 48 sentences to name, checked by a second model), the
 four tabs (Combine these, Name the type, Worksheet with its key, Bank with Hide and the teacher's own rows), filters,
-settings and the `?combining=` share link: see HISTORY.*
+settings and the `?combining=` share link: see HISTORY. Part 2 shipped the same day (AI-213, v750): the marked view
+styled (solid underline and filled tag for an independent clause, dashed for a dependent one, on the stage and in the
+printed key) and the add form's optional marking, checked by `ScData.checkMarked()`. E18 is whole.*
 
-- **Open — E18 part 2 (spec step 3): the marked view styled.** On reveal, "Name the type" shows each clause in
-  brackets with the word "independent" or "dependent" after it, in the muted colour, as plain text. Part 2 styles the
-  two kinds apart without colour alone (for example a solid box or underline for independent and a dashed one for
-  dependent, with the label set as a tag over or after the clause), on the stage and in the key, keeping every clause
-  and label at 24px or more at 1280x720 and the layout assertions in `smoke-combining.mjs` green under both fonts.
-  A teacher's own sentence has no `marked`; part 2 may add an optional marked field to the add form (validated by
-  `ScData.clauses()`/`plain()`). Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E18", step 3.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 ### 132 — Mentor Sentence of the Day
@@ -14864,15 +14853,10 @@ settings and the `?combining=` share link: see HISTORY.*
 *`Tools/132-mentor-sentence.html`, support in `Tools/mentor-sentence/`. Session 1 of improvement list E22 shipped
 2026-12-06 (AI-205, v742): the bank whole (80 original sentences, 8 per craft, checked by a second model), the
 projector steps Notice / Label / Imitate, craft and grade filters, "Use today's sentence" with the no-repeat rule
-(`MsPick.forDate`), Browse, and the Bank tab with Hide, the teacher's own sentences and the `?mentor=` link: see HISTORY.*
+(`MsPick.forDate`), Browse, and the Bank tab with Hide, the teacher's own sentences and the `?mentor=` link. Session 2
+(AI-215, v753) added the Print tab: the worksheet with its key and the month planning calendar (`MsPick.upcoming`,
+which stores nothing): see HISTORY. E22 is built whole.*
 
-- **Open — E22 session 2 (spec step 4): the worksheet and the month calendar.** A worksheet (the sentence, its notice
-  questions, the frame, lines to write) with a key page listing the labels, and a month calendar of the next unseen
-  sentences in the current filters as a planning aid, both through the print kit with a Preview button each and an
-  entry in `Tools/print-kit/test/smoke-preview-adopters.mjs`. The calendar must not write `ms_seen_v1`: it previews
-  draws, so it needs a pure helper beside `MsPick.forDate` that lists the next N unseen ids for school days without
-  storing them (and says the real draw on the day is random among the unseen). Extend `smoke-mentor.mjs`'s layout
-  check to the printed sheets under both fonts. Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E22", step 4.
 - **Later — merge `MsPick` with E02's `DegRotation`** once E02 lands (the spec asks for one no-repeat store).
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
@@ -14882,15 +14866,9 @@ projector steps Notice / Label / Imitate, craft and grade filters, "Use today's 
 shipped 2026-12-06 (AI-206, v744): the bank whole (`fll-bank.js`, 120 rows, twelve per device and four per grade,
 checked by a second model; ids `'b'` + index, append only, which E23 builds on), the three tabs (Name it with device and
 grade filters and Reveal, Worksheet with the ten devices listed and an answer key, Bank with Hide and the teacher's own
-sentences), settings and the `?figurative=` share link: see HISTORY.*
+sentences), settings and the `?figurative=` share link: see HISTORY. Part 2 shipped 2026-12-06 (AI-216, v754): the Sort
+tab (`fll-sort.js`), the ten device posters, and the mixed default order: see HISTORY.*
 
-- **Open — E15 part 2 (spec steps 3 and 4): the Sort tab and the ten posters.** Sort: the teacher chooses 3 or 4
-  devices; 6 to 8 sentence cards are buttons; click a card, then a column button, to place it (no drag, so the keyboard
-  works); Check marks each card right or wrong (not by colour alone); Reset; a count; on the same `Stage.mount` stage,
-  reading the page's one `rows()` list so hidden rows stay out. Posters: one page per device (name large, definition,
-  "How to spot it", two grade 6 examples from the bank) through the print kit with a Preview and a second
-  `smoke-preview-adopters.mjs` button. Keep `smoke-lab.mjs`'s 24px and text-inside-the-box assertions for both, under
-  both fonts. Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E15", steps 3 and 4; screenshot Sort after Check.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 

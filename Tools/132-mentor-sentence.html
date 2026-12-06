@@ -27,13 +27,23 @@
      of a row's labels). The rule for "Use today's sentence" is Tools/mentor-sentence/ms-pick.js
      (MsPick.forDate, pure). The page adds no sentence of its own.
 
-     THREE TABS:
+     FOUR TABS:
        - "Today's sentence": nothing is chosen until the teacher presses "Use today's sentence";
          then ms_state_v1 = { date, id } brings the same sentence back all day, and the next
          school day draws the next unused one. ms_seen_v1 = { ids, cycles } holds what this cycle
          has used; "Start the cycle over" empties it.
        - "Browse": every sentence in the filters, Previous and Next.
        - "Bank": every built-in row with Hide, and the teacher's own rows (add and delete).
+       - "Print" (E22 session 2): the worksheet for one sentence of the filters (the sentence, its
+         notice questions with lines to answer on, the frame, lines to write) and its key page (the
+         labels, part by part, and the why), and the month planning calendar: each school day of a
+         chosen month with the sentence it would get, from MsPick.upcoming(), which stores nothing.
+         The calendar says on the paper that the real draw on the day is random among the unused.
+         School days are 032's (SchoolDay, scv_calendar_v1, read only) when a calendar is saved,
+         Monday to Friday otherwise. Both print through the print kit into one #printArea, each
+         Print button building its own sheet with a Preview button in front (the kit's preview,
+         handed that button and the sheet's own print); Ctrl+P with nothing built prints the
+         worksheet.
      One stage (#stage, fullscreen through Stage.mount) shows a sentence in three steps: Notice
      (the sentence and the questions), Label (each labelled piece in brackets with its grammar
      term written under it, never colour alone), Imitate (the frame). Space or → moves on a step,
@@ -43,10 +53,10 @@
 
      STORAGE: ms_state_v1, ms_seen_v1 (only when "Use today's sentence" is pressed),
      ms_custom_v1 (the teacher's own rows), ms_hidden_v1 (built-in ids), ms_settings_v1 (tab,
-     craft, grade; written only when the teacher changes one). The share link (?mentor=) carries
+     craft, grade; written only when the teacher changes one; `lines` and `paper` join it only
+     once they differ from 6 and letter). The worksheet and the calendar write nothing else. The share link (?mentor=) carries
      the teacher's own rows only, as 055's does, and an arrival only adds.
-     Session 2 (the worksheet with its key, and a month calendar of the next unused sentences)
-     is not built: BACKLOG.md under 132. -->
+     -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/state-link.js"></script>
@@ -54,11 +64,15 @@
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/school-day.js"></script>
 <script src="mentor-sentence/ms-bank.js"></script>
 <script src="mentor-sentence/ms-pick.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
 <style>
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -136,6 +150,46 @@
   .form-row label { display: block; margin-bottom: .15rem; }
   .form-row .hint { font-size: .85rem; color: var(--muted); margin: .1rem 0 0; }
   .err { color: var(--err); }
+
+  /* ---- print tab ---- */
+  .print-card { margin-bottom: 1rem; }
+  .print-card h2 { margin-top: 0; }
+  .print-card select { max-width: 100%; }
+  .print-card .field.grow { flex: 1 1 24rem; min-width: 0; }
+  .print-card .field.grow select { flex: 1 1 auto; width: 100%; min-width: 0; text-overflow: ellipsis; }
+  .print-card input[type="number"] { width: 5em; font-family: inherit; font-size: .95rem; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .4rem .5rem; }
+
+  /* ---- paper: #printArea, black on white ---- */
+  #printArea .ms-sheet { color: #000; font-family: Arial, sans-serif; font-size: 12.5pt; line-height: 1.35; }
+  #printArea h2 { font-size: 18pt; margin: 0 0 .04in; }
+  #printArea h3 { font-size: 13.5pt; margin: .14in 0 .05in; }
+  #printArea .ms-p-sub { margin: 0 0 .1in; }
+  #printArea .ms-p-namedate { display: flex; gap: .4in; margin: 0 0 .14in; }
+  #printArea .ms-p-namedate span { flex: 1; border-bottom: 1px solid #000; padding-bottom: 2px; }
+  #printArea .ms-p-sentence { font-size: 16pt; font-weight: 700; line-height: 1.4; border: 1.5px solid #000; padding: .1in .14in; margin: 0 0 .06in; }
+  #printArea ol.ms-p-notice { margin: 0; padding-left: .3in; }
+  #printArea ol.ms-p-notice > li { margin: 0 0 .08in; break-inside: avoid; }
+  #printArea .ms-p-line { display: block; border-bottom: 1px solid #000; min-height: .38in; }
+  #printArea .ms-p-frame { margin: 0 0 .04in; padding: .06in .12in; border-left: 4px solid #000; }
+  #printArea .ms-p-lines { break-inside: avoid; }
+  #printArea table.ms-p-labels { border-collapse: collapse; width: 100%; margin: 0 0 .06in; }
+  #printArea table.ms-p-labels th, #printArea table.ms-p-labels td { border: 1px solid #000; padding: .05in .08in; text-align: left; vertical-align: top; }
+  #printArea table.ms-p-labels tr { break-inside: avoid; }
+  #printArea .ms-p-note { font-size: 11pt; margin: .08in 0 0; }
+  /* the month calendar, landscape: Monday to Friday, a week a row */
+  #printArea .ms-cal { font-size: 8.5pt; line-height: 1.2; }
+  #printArea .ms-cal h2 { font-size: 16pt; }
+  #printArea .ms-cal .ms-p-sub { font-size: 10.5pt; margin: 0 0 .06in; }
+  #printArea table.ms-cal-grid { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  #printArea table.ms-cal-grid th { border: 1px solid #000; padding: .03in .05in; font-size: 10pt; text-align: left; }
+  #printArea table.ms-cal-grid td { border: 1px solid #000; padding: .03in .05in; vertical-align: top; height: .8in; }
+  #printArea table.ms-cal-grid tr { break-inside: avoid; }
+  #printArea .ms-cal-date { display: block; font-weight: 700; font-size: 10.5pt; }
+  #printArea .ms-cal-out .ms-cal-date { font-weight: 400; }
+  #printArea .ms-cal-craft { display: block; font-weight: 700; font-style: italic; }
+  #printArea .ms-cal-text { display: block; }
+  #printArea .ms-cal-flag { display: block; font-style: italic; }
+  #printArea .ms-cal .ms-p-note { font-size: 9pt; margin: .05in 0 0; }
 </style>
 </head>
 <body>
@@ -154,6 +208,7 @@
     <button type="button" class="secondary" id="tab-today" data-tab="today" aria-pressed="true">Today’s sentence</button>
     <button type="button" class="secondary" id="tab-browse" data-tab="browse" aria-pressed="false">Browse</button>
     <button type="button" class="secondary" id="tab-bank" data-tab="bank" aria-pressed="false">Bank</button>
+    <button type="button" class="secondary" id="tab-print" data-tab="print" aria-pressed="false">Print</button>
   </div>
 
   <div class="bar" id="filterBar">
@@ -195,6 +250,49 @@
     </div>
   </section>
 
+  <section id="panel-print" hidden>
+    <div class="card print-card">
+      <h2>Worksheet and key</h2>
+      <div class="bar">
+        <div class="field grow">
+          <label for="sheetSentence">Sentence</label>
+          <select id="sheetSentence"></select>
+        </div>
+        <div class="field">
+          <label for="sheetLines">Lines to write</label>
+          <input type="number" id="sheetLines" min="2" max="10" value="6">
+        </div>
+        <div class="field">
+          <label for="paperSelect">Paper</label>
+          <select id="paperSelect">
+            <option value="letter">US Letter</option>
+            <option value="a4">A4</option>
+          </select>
+        </div>
+      </div>
+      <p class="status" id="sheetNote"></p>
+      <div class="bar">
+        <button type="button" class="secondary" id="previewSheetBtn">Preview worksheet</button>
+        <button type="button" id="printSheetBtn">Print worksheet and key</button>
+      </div>
+    </div>
+    <div class="card print-card">
+      <h2>Month planning calendar</h2>
+      <div class="bar">
+        <div class="field">
+          <label for="calMonth">Month</label>
+          <select id="calMonth"></select>
+        </div>
+      </div>
+      <p class="status" id="calNote"></p>
+      <div class="bar">
+        <button type="button" class="secondary" id="previewCalBtn">Preview calendar</button>
+        <button type="button" id="printCalBtn">Print calendar</button>
+      </div>
+    </div>
+    <p class="status">Both use the Craft and Grade filters above. The pages have been checked on screen and in the print preview, not on real paper.</p>
+  </section>
+
   <section id="panel-bank" hidden>
     <div class="grid2">
       <div class="card">
@@ -220,6 +318,8 @@
   </section>
 </div>
 
+<div id="printArea" class="pk-paper"></div>
+
 <script>
 (function () {
   'use strict';
@@ -234,7 +334,9 @@
   var els = {};
   ['shareBtn', 'shareNote', 'filterBar', 'craftSelect', 'gradeSelect', 'panel-stage', 'panel-bank', 'stage', 'view',
    'prevBtn', 'nextBtn', 'useBtn', 'stageBtn', 'keysHint', 'whyNote', 'cycleNote', 'restartBtn', 'newCraft',
-   'newSentence', 'newNotice', 'newLabels', 'newImitate', 'newWhy', 'addBtn', 'addMsg', 'bankCount', 'bankList'
+   'newSentence', 'newNotice', 'newLabels', 'newImitate', 'newWhy', 'addBtn', 'addMsg', 'bankCount', 'bankList',
+   'panel-print', 'sheetSentence', 'sheetLines', 'paperSelect', 'sheetNote', 'previewSheetBtn', 'printSheetBtn',
+   'calMonth', 'calNote', 'previewCalBtn', 'printCalBtn', 'printArea'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
   var tabBtns = Array.prototype.slice.call(document.querySelectorAll('[data-tab]'));
   var stepBtns = Array.prototype.slice.call(document.querySelectorAll('[data-step]'));
@@ -276,17 +378,26 @@
   function saveHidden() { write(HIDDEN_KEY, hidden); }
 
   /* ---------- state ---------- */
-  var tab = 'today', craft = '', grade = '';
+  var tab = 'today', craft = '', grade = '', sheetLines = 6, paper = 'letter';
   var bIdx = 0, step = 0;
 
   function loadSettings() {
     var s = read(SETTINGS_KEY, {});
     if (!s || typeof s !== 'object') return;
-    if (['today', 'browse', 'bank'].indexOf(s.tab) !== -1) tab = s.tab;
+    if (['today', 'browse', 'bank', 'print'].indexOf(s.tab) !== -1) tab = s.tab;
     if (s.craft === '' || B.craft(s.craft)) craft = s.craft;
     if (['', '6', '7', '8'].indexOf(s.grade) !== -1) grade = s.grade;
+    if (typeof s.lines === 'number' && s.lines >= 2 && s.lines <= 10) sheetLines = Math.floor(s.lines);
+    if (s.paper === 'a4') paper = 'a4';
   }
-  function saveSettings() { write(SETTINGS_KEY, { tab: tab, craft: craft, grade: grade }); }
+  /* lines and paper join the record only once they differ from the defaults, so a teacher who
+     never prints keeps the record session 1 wrote. */
+  function saveSettings() {
+    var o = { tab: tab, craft: craft, grade: grade };
+    if (sheetLines !== 6) o.lines = sheetLines;
+    if (paper !== 'letter') o.paper = paper;
+    write(SETTINGS_KEY, o);
+  }
 
   /* Built-in rows the teacher has not hidden, then the teacher's own. A teacher's row has no
      grade, so it is in every grade's list. */
@@ -408,13 +519,14 @@
 
   function draw() {
     tabBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.tab === tab)); });
-    var onStage = tab !== 'bank';
+    var onStage = tab === 'today' || tab === 'browse';
     els['panel-stage'].hidden = !onStage;
-    els['panel-bank'].hidden = onStage;
-    els.filterBar.hidden = !onStage;
+    els['panel-bank'].hidden = tab !== 'bank';
+    els['panel-print'].hidden = tab !== 'print';
+    els.filterBar.hidden = tab === 'bank';
     els.craftSelect.value = craft;
     els.gradeSelect.value = grade;
-    if (onStage) drawStage(); else drawBank();
+    if (onStage) drawStage(); else if (tab === 'bank') drawBank(); else drawPrint();
   }
 
   function goStep(n) { if (!shown) return; step = Math.max(0, Math.min(2, n)); drawStage(); }
@@ -449,11 +561,221 @@
   Stage.mount(els.stage, {
     button: els.stageBtn,
     labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' },
-    enabled: function () { return tab !== 'bank'; },
+    enabled: function () { return tab === 'today' || tab === 'browse'; },
     hotkeys: { ' ': forward, ArrowRight: forward, ArrowLeft: back,
       1: function () { goStep(0); }, 2: function () { goStep(1); }, 3: function () { goStep(2); },
       n: function () { sentence(1); }, p: function () { if (tab === 'browse') { sentence(-1); step = 0; drawStage(); } } }
   });
+
+  /* ---------- print: the worksheet and key, and the month calendar ----------
+     Both go into the one #printArea through the print kit (setPage, preview); each Print
+     button builds its own sheet. Nothing here writes storage but the settings. */
+  var built = false;
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+  function craftName(r) { var c = B.craft(r.craft); return c ? c.name : r.craft; }
+  function filterText() {
+    var c = craft ? B.craft(craft).name : 'All crafts';
+    return c + ', ' + (grade ? 'grade ' + grade : 'all grades');
+  }
+
+  function sheetRow() {
+    var list = filtered(), id = els.sheetSentence.value;
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return list[0] || null;
+  }
+  function fillSheetSentences() {
+    var list = filtered(), keep = els.sheetSentence.value;
+    var t = todayRow();
+    clear(els.sheetSentence);
+    list.forEach(function (r) {
+      var o = el('option', '', (t && t.id === r.id ? 'Today’s: ' : '') + craftName(r) + ' · ' + r.sentence);
+      o.value = r.id; els.sheetSentence.appendChild(o);
+    });
+    var pick = list.some(function (r) { return r.id === keep; }) ? keep : (t ? t.id : (list[0] ? list[0].id : ''));
+    els.sheetSentence.value = pick;
+  }
+
+  /* The month menu: this month and the five after it. */
+  function fillMonths() {
+    if (els.calMonth.options.length) return;
+    var d = new Date(), y = d.getFullYear(), m = d.getMonth();
+    for (var i = 0; i < 6; i++) {
+      var yy = y + Math.floor((m + i) / 12), mm = (m + i) % 12;
+      var o = el('option', '', MONTHS[mm] + ' ' + yy);
+      o.value = yy + '-' + (mm < 9 ? '0' : '') + (mm + 1);
+      els.calMonth.appendChild(o);
+    }
+  }
+  function lastDay(ym) {
+    var y = +ym.slice(0, 4), m = +ym.slice(5, 7);
+    var n = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return ym + '-' + (n < 10 ? '0' : '') + n;
+  }
+  /* School days: 032's calendar when one is saved, Monday to Friday otherwise. */
+  function schoolTest() {
+    var cal = window.SchoolDay ? SchoolDay.read(localStorage) : null;
+    if (!cal) return { cal: null, test: null };
+    return { cal: cal, test: function (iso) { return SchoolDay.dayOf(cal, iso).school; } };
+  }
+  /* The plan for the chosen month: every school day from today to its last day is planned, so a
+     later month carries on from where this one leaves off; only the month's own days are shown. */
+  function monthPlan(ym) {
+    var list = filtered(), today = P.today();
+    var first = ym + '-01', end = lastDay(ym);
+    var st = schoolTest();
+    var dates = end < today ? [] : P.schoolDates(today, end, st.test || undefined);
+    var plan = P.upcoming(list.map(function (r) { return r.id; }), read(SEEN_KEY, null), dates, read(STATE_KEY, null),
+      function (id) { var r = byId(id); return r ? r.craft : ''; });
+    var byDate = {};
+    plan.forEach(function (p) { if (p.date >= first) byDate[p.date] = p; });
+    return { byDate: byDate, cal: st.cal, test: st.test, today: today, first: first, end: end, count: list.length,
+      planned: plan.filter(function (p) { return p.date >= first; }).length };
+  }
+
+  function drawPrint() {
+    fillSheetSentences();
+    fillMonths();
+    els.sheetLines.value = String(sheetLines);
+    els.paperSelect.value = paper;
+    var r = sheetRow();
+    els.previewSheetBtn.disabled = els.printSheetBtn.disabled = !r;
+    els.sheetNote.textContent = r ? 'The worksheet fits on one page: the sentence, its notice questions with two lines each to answer on, the frame and ' + sheetLines + ' lines to write. The key is a page of its own that lists the labels. Preview shows the page count.' : 'Nothing matches these filters. Change the Craft or Grade filter above.';
+    var mp = monthPlan(els.calMonth.value);
+    els.previewCalBtn.disabled = els.printCalBtn.disabled = !mp.count;
+    els.calNote.textContent = !mp.count ? 'Nothing matches these filters. Change the Craft or Grade filter above.'
+      : mp.planned + ' school day' + (mp.planned === 1 ? '' : 's') + ' planned from the ' + mp.count + ' sentence' + (mp.count === 1 ? '' : 's') + ' in these filters, ' +
+        (mp.cal ? 'using your School Calendar’s days off.' : 'Monday to Friday (no School Calendar is saved, so holidays are not skipped).') +
+        ' The calendar is a plan, not a promise, and it stores nothing. On the day, “Use today’s sentence” still draws at random from the sentences not yet used this cycle. A later month assumes a sentence is used every school day.';
+  }
+
+  function nameDate(page) {
+    var nd = el('div', 'ms-p-namedate'); nd.appendChild(el('span', '', 'Name')); nd.appendChild(el('span', '', 'Date')); page.appendChild(nd);
+  }
+  function buildSheet() {
+    var r = sheetRow();
+    if (!r) return false;
+    PrintKit.setPage({ paper: paper, orientation: 'portrait', margin: '0.6in' });
+    clear(els.printArea);
+    var sub = craftName(r) + (r.mine ? ' · Your own sentence' : ' · Grade ' + r.grade);
+    var page = el('div', 'ms-sheet pk-page ms-sheet-work'); page.dataset.id = r.id;
+    page.appendChild(el('h2', '', 'Mentor sentence'));
+    page.appendChild(el('p', 'ms-p-sub', sub));
+    nameDate(page);
+    page.appendChild(el('p', 'ms-p-sentence', r.sentence));
+    page.appendChild(el('h3', '', '1. Notice'));
+    var ol = el('ol', 'ms-p-notice');
+    r.notice.forEach(function (q) {
+      var li = el('li'); li.appendChild(el('span', 'ms-p-q', q));
+      li.appendChild(el('span', 'ms-p-line')); li.appendChild(el('span', 'ms-p-line'));
+      ol.appendChild(li);
+    });
+    page.appendChild(ol);
+    page.appendChild(el('h3', '', '2. Imitate: write a sentence of your own'));
+    page.appendChild(el('p', 'ms-p-frame', r.imitate));
+    var lw = el('div', 'ms-p-lines');
+    for (var i = 0; i < sheetLines; i++) lw.appendChild(el('span', 'ms-p-line'));
+    page.appendChild(lw);
+    els.printArea.appendChild(page);
+    var key = el('div', 'ms-sheet pk-page ms-sheet-key'); key.dataset.id = r.id;
+    key.appendChild(el('h2', '', 'Key: mentor sentence'));
+    key.appendChild(el('p', 'ms-p-sub', sub));
+    key.appendChild(el('p', 'ms-p-sentence', r.sentence));
+    key.appendChild(el('h3', '', 'The labels'));
+    var t = el('table', 'ms-p-labels');
+    var hr = el('tr'); hr.appendChild(el('th', '', 'Words from the sentence')); hr.appendChild(el('th', '', 'What they are'));
+    var thead = el('thead'); thead.appendChild(hr); t.appendChild(thead);
+    var tb = el('tbody');
+    r.label.forEach(function (l) {
+      var tr = el('tr'); tr.appendChild(el('td', 'ms-p-part', '[' + l.part + ']')); tr.appendChild(el('td', 'ms-p-as', l.as)); tb.appendChild(tr);
+    });
+    t.appendChild(tb); key.appendChild(t);
+    if (r.why) { key.appendChild(el('h3', '', 'Why this sentence')); key.appendChild(el('p', 'ms-p-why', r.why)); }
+    key.appendChild(el('p', 'ms-p-note', 'The notice questions have no single right answer. The labels are what you want the class to find when you discuss the sentence. A student’s own sentence is right when it follows the frame.'));
+    els.printArea.appendChild(key);
+    built = true;
+    return true;
+  }
+
+  function buildCalendar() {
+    var ym = els.calMonth.value;
+    if (!ym) return false;
+    var mp = monthPlan(ym);
+    if (!mp.count) return false;
+    PrintKit.setPage({ paper: paper, orientation: 'landscape', margin: '0.45in' });
+    clear(els.printArea);
+    var page = el('div', 'ms-sheet pk-page ms-cal');
+    var y = +ym.slice(0, 4), m = +ym.slice(5, 7);
+    page.appendChild(el('h2', '', 'Mentor sentences: ' + MONTHS[m - 1] + ' ' + y));
+    page.appendChild(el('p', 'ms-p-sub', 'Printed ' + new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) + ' · ' + filterText() + ' · ' + mp.count + ' sentence' + (mp.count === 1 ? '' : 's') + ' · ' +
+      (mp.cal ? 'school days from your School Calendar' : 'Monday to Friday; holidays are not marked')));
+    var t = el('table', 'ms-cal-grid');
+    var hr = el('tr'); WEEKDAYS.forEach(function (w) { hr.appendChild(el('th', '', w)); });
+    var thead = el('thead'); thead.appendChild(hr); t.appendChild(thead);
+    var tb = el('tbody');
+    /* weeks: from the Monday on or before the 1st, Monday to Friday, until past the last day */
+    var d = new Date(Date.UTC(y, m - 1, 1));
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+    while (d.toISOString().slice(0, 10) <= mp.end) {
+      var tr = el('tr');
+      for (var k = 0; k < 5; k++) {
+        var iso = d.toISOString().slice(0, 10);
+        var td = el('td');
+        td.dataset.date = iso;
+        if (iso.slice(0, 7) !== ym) {
+          td.className = 'ms-cal-blank';
+        } else {
+          td.appendChild(el('span', 'ms-cal-date', String(+iso.slice(8, 10))));
+          var p = mp.byDate[iso];
+          if (p) {
+            var r = byId(p.id);
+            td.dataset.id = p.id;
+            if (p.restarted) td.appendChild(el('span', 'ms-cal-flag', 'New cycle: every sentence has been used by now.'));
+            if (p.today) td.appendChild(el('span', 'ms-cal-flag', 'Already chosen today.'));
+            td.appendChild(el('span', 'ms-cal-craft', craftName(r)));
+            td.appendChild(el('span', 'ms-cal-text', r.sentence));
+          } else {
+            td.className = 'ms-cal-out';
+            if (iso < mp.today) td.appendChild(el('span', 'ms-cal-flag', 'Past'));
+            else if (mp.test && !mp.test(iso)) td.appendChild(el('span', 'ms-cal-flag', 'No school'));
+          }
+        }
+        tr.appendChild(td);
+        d.setUTCDate(d.getUTCDate() + 1);
+      }
+      d.setUTCDate(d.getUTCDate() + 2);
+      tb.appendChild(tr);
+    }
+    t.appendChild(tb); page.appendChild(t);
+    page.appendChild(el('p', 'ms-p-note', 'A plan, not a promise. On each day, “Use today’s sentence” draws at random from the sentences not yet used in the current cycle, so the sentence you get may differ from the one printed here, and a new cycle may start on a different day. Within a cycle, every sentence is still used once before any comes back. Printing this calendar saves nothing.'));
+    els.printArea.appendChild(page);
+    built = true;
+    return true;
+  }
+
+  function printSheet() { if (buildSheet()) window.print(); }
+  function printCalendar() { if (buildCalendar()) window.print(); }
+  els.printSheetBtn.addEventListener('click', printSheet);
+  els.printCalBtn.addEventListener('click', printCalendar);
+  els.previewSheetBtn.addEventListener('click', function () {
+    if (buildSheet()) PrintKit.preview({ trigger: els.previewSheetBtn, onPrint: printSheet });
+  });
+  els.previewCalBtn.addEventListener('click', function () {
+    if (buildCalendar()) PrintKit.preview({ trigger: els.previewCalBtn, onPrint: printCalendar });
+  });
+  /* Ctrl+P presses no button: with nothing built, it prints the worksheet. */
+  window.addEventListener('beforeprint', function () { if (!built) buildSheet(); });
+  window.addEventListener('afterprint', function () { built = false; });
+  els.sheetSentence.addEventListener('change', drawPrint);
+  ['change', 'input'].forEach(function (ev) {
+    els.sheetLines.addEventListener(ev, function () {
+      var n = parseInt(els.sheetLines.value, 10);
+      if (!(n >= 2 && n <= 10)) return;
+      sheetLines = n; saveSettings(); drawPrint();
+    });
+  });
+  els.paperSelect.addEventListener('change', function () { paper = els.paperSelect.value === 'a4' ? 'a4' : 'letter'; saveSettings(); });
+  els.calMonth.addEventListener('change', drawPrint);
 
   /* ---------- bank ---------- */
   function fillCraftSelects() {
