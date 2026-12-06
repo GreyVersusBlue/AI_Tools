@@ -12101,16 +12101,7 @@ work, and don't promote one without Devon saying so.
   Missed it, a reteach list at the end that can be reviewed again, printed or made a new list.
   The same change added the Word parts tab (prefix, root and suffix cards, a `parts:` tag on
   the word). E04's optional 24-word "build the word" pack was not built: it depends on E03's
-  `vfg-starters.js` (part 1 of which is in since v743; the pack is still not built).
-- **Partially done — 2026-12-06 (v743, AI-204, improvement list E03 part 1). Starter word lists.** A card
-  below Word Lists offers ready-made packs from `vfg-starters.js` (`VfgStarters`; pack ids are stable, E19 will
-  read the lists): Preview goes through the Word Lists review and only its Add stores, as a normal list. Shipped:
-  argument (30), informational text (30), prefixes and suffixes (25 + 15). **Left (part 2, the spec's session 2,
-  Opus):** Greek and Latin roots, three packs of 20 by grade (`roots-6`, `roots-7`, `roots-8`, tag `greek` or
-  `latin` and `grade:N`, partOfSpeech `root`) and Tier-2 academic words, three packs of 40 by grade (`tier2-6`,
-  `tier2-7`, `tier2-8`, tags `tier2` and `grade:N`); 180 words, each read by a second model, roots' meanings and
-  languages against a named etymology source. Raise `WANT` and the 100/60 totals in
-  `test/starters-logic.test.mjs`; the smoke reads the packs from the page and needs no change but its count line.
+  `vfg-starters.js` (all of E03 is in since v751, AI-214; the pack is still not built).
 - **Partially done — 2026-08-13.** **More printable formats from the same
   list**: a word search, a crossword, a matching worksheet, a bingo card set
   **(shipped this round — see Status)**, plus a Frayer model page per word
@@ -14832,7 +14823,7 @@ v722): see HISTORY.*
 
 *`Tools/130-text-structure-toolkit.html`, support in `Tools/text-structure-toolkit/`. Improvement list E17 is whole:
 part 1 shipped 2026-12-06 (AI-202, v736: the five structures, posters, organizers and the projector reveal with ten
-passages), part 2 the same day (AI-212, v750: the other twenty passages, thirty in all, two per structure per grade,
+passages), part 2 the same day (AI-212, v752: the other twenty passages, thirty in all, two per structure per grade,
 checked by a second model, and the passage worksheet with its key): see HISTORY.*
 
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
@@ -14842,15 +14833,10 @@ checked by a second model, and the passage worksheet with its key): see HISTORY.
 *`Tools/131-sentence-combining.html`, support in `Tools/sentence-combining/`. Part 1 of improvement list E18 shipped
 2026-12-06 (AI-203, v740): both banks whole (40 combining sets, 48 sentences to name, checked by a second model), the
 four tabs (Combine these, Name the type, Worksheet with its key, Bank with Hide and the teacher's own rows), filters,
-settings and the `?combining=` share link: see HISTORY.*
+settings and the `?combining=` share link: see HISTORY. Part 2 shipped the same day (AI-213, v750): the marked view
+styled (solid underline and filled tag for an independent clause, dashed for a dependent one, on the stage and in the
+printed key) and the add form's optional marking, checked by `ScData.checkMarked()`. E18 is whole.*
 
-- **Open — E18 part 2 (spec step 3): the marked view styled.** On reveal, "Name the type" shows each clause in
-  brackets with the word "independent" or "dependent" after it, in the muted colour, as plain text. Part 2 styles the
-  two kinds apart without colour alone (for example a solid box or underline for independent and a dashed one for
-  dependent, with the label set as a tag over or after the clause), on the stage and in the key, keeping every clause
-  and label at 24px or more at 1280x720 and the layout assertions in `smoke-combining.mjs` green under both fonts.
-  A teacher's own sentence has no `marked`; part 2 may add an optional marked field to the add form (validated by
-  `ScData.clauses()`/`plain()`). Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E18", step 3.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 ### 132 — Mentor Sentence of the Day

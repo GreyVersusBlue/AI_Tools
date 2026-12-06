@@ -114,6 +114,7 @@ for (const r of D.TYPES) {
   eq(D.plain(r.marked), r.sentence, `${id}: the marked string spells the sentence exactly`);
   const ind = c.filter(p => p.kind === 'ind'), dep = c.filter(p => p.kind === 'dep');
   const want = { simple: [1, 1, 0, 0], compound: [2, 9, 0, 0], complex: [1, 1, 1, 9], 'compound-complex': [2, 9, 1, 9] }[r.type];
+  eq(D.checkMarked(r.sentence, r.type, r.marked), '', `${id}: checkMarked() passes the built-in row`);
   ok(ind.length >= want[0] && ind.length <= want[1] && dep.length >= want[2] && dep.length <= want[3],
     `${id}: ${ind.length} independent and ${dep.length} dependent clauses fit ${r.type}`);
   if (r.type === 'simple' || r.type === 'compound') ok(!hasMarker(r.sentence), `${id}: no dependent marker word anywhere in a ${r.type} row`);
@@ -141,6 +142,28 @@ for (const r of D.TYPES) {
 for (const bad of ['[a]', '[a]xyz.', 'a]ind.', '[a [b]ind]ind.', '[a', '[]ind.', null, 3]) eq(D.clauses(bad), null, `clauses(${JSON.stringify(bad)}) is null`);
 eq(D.plain('[a'), '', 'plain() of a malformed string is empty');
 eq(D.clauses('[We ran]ind [because it rained]dep.'), [{ text: 'We ran', kind: 'ind' }, { text: ' ', kind: '' }, { text: 'because it rained', kind: 'dep' }, { text: '.', kind: '' }], 'clauses() cuts a marked string into pieces');
+
+// ---- checkMarked(): the add form's optional marked field (E18 part 2) ------------
+{
+  const S = 'Although it rained, we played outside.';
+  eq(D.checkMarked(S, 'complex', '[Although it rained]dep, [we played outside]ind.'), '', 'a good complex marking passes');
+  eq(D.checkMarked('  ' + S + ' ', 'complex', '[Although it rained]dep, [we played outside]ind.'), '', 'the sentence is compared trimmed');
+  ok(/square brackets/.test(D.checkMarked(S, 'complex', '[Although it rained]dep, [we played outside].')), 'a clause with no label is refused as malformed');
+  ok(/square brackets/.test(D.checkMarked(S, 'complex', '[Although it rained]dep, [we played [outside]ind]ind.')), 'a nested bracket is refused');
+  ok(/punctuation and capitals included/.test(D.checkMarked(S, 'complex', '[Although it rained]dep [we played outside]ind.')), 'a marking that drops the comma does not spell the sentence');
+  ok(/punctuation and capitals included/.test(D.checkMarked(S, 'complex', '[Although it rained]dep, [we played inside]ind.')), 'a marking with a changed word does not spell the sentence');
+  ok(/1 independent and 1 dependent clause, which does not fit compound/.test(D.checkMarked(S, 'compound', '[Although it rained]dep, [we played outside]ind.')), 'a complex marking under compound is refused, with the counts');
+  ok(/does not fit simple/.test(D.checkMarked(S, 'simple', '[Although it rained]ind, [we played outside]ind.')), 'two independent clauses do not fit simple');
+  ok(/does not fit complex/.test(D.checkMarked(S, 'complex', '[Although it rained]ind, [we played outside]ind.')), 'no dependent clause does not fit complex');
+  ok(/does not fit compound-complex/.test(D.checkMarked(S, 'compound-complex', '[Although it rained]dep, [we played outside]ind.')), 'one independent clause does not fit compound-complex');
+  eq(D.checkMarked('We ran home.', 'simple', '[We ran home]ind.'), '', 'a simple marking passes');
+  eq(D.checkMarked('We ran, and we won.', 'compound', '[We ran]ind, and [we won]ind.'), '', 'a compound marking passes');
+  ok(/1 independent and 0 dependent clauses, which does not fit compound/.test(D.checkMarked('We ran home.', 'compound', '[We ran home]ind.')), 'one independent clause does not fit compound');
+  ok(/does not fit complex/.test(D.checkMarked('We ran because it rained, and we won.', 'complex', '[We ran]ind [because it rained]dep, and [we won]ind.')), 'two independent clauses do not fit complex');
+  ok(/does not fit simple/.test(D.checkMarked('We ran because it rained.', 'simple', '[We ran]ind [because it rained]dep.')), 'a dependent clause does not fit simple');
+  ok(/four types/.test(D.checkMarked('We ran home.', 'nope', '[We ran home]ind.')), 'an unknown type is refused');
+  ok(D.checkMarked('We ran home.', 'simple', null) !== '', 'no marking at all is not a pass (the page treats a blank field as no marking before calling)');
+}
 
 console.log(`sc-data: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

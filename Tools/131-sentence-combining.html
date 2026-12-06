@@ -32,7 +32,11 @@
          and the `why`.
        - "Name the type": one sentence and the four types. Reveal shows the type, the sentence
          with each clause in brackets and labelled "independent" or "dependent" in words, the
-         definition and the `why`. (Part 2 styles the two kinds of clause apart.)
+         definition and the `why`. Since E18 part 2 the two kinds are styled apart without colour:
+         an independent clause has a solid underline and a filled "independent" tag, a dependent
+         clause a dashed underline and a dashed "dependent" tag; the printed key does the same in
+         black outline. A teacher's own sentence may carry a marking (the add form's optional
+         field, checked by ScData.checkMarked()).
        - "Worksheet": N items (default 8) from either routine, under that routine's filters,
          and an answer key on the next page, through the print kit with a Preview.
        - "Bank": every built-in row with Hide, and the teacher's own rows (add and delete).
@@ -121,8 +125,19 @@
   .sc-models { margin: .1em 0 .3em; padding-left: 1.4em; }
   .sc-models li { font-weight: 600; }
   .sc-rule, .sc-why, .sc-def { margin: .25em 0 0; }
-  .sc-marked { margin: .1em 0 .3em; }
-  .sc-lab { font-style: italic; color: var(--muted); }
+  /* The marked view (E18 part 2): the two kinds of clause told apart three ways, none of them colour.
+     An independent clause has a solid underline and a filled tag that says "independent"; a dependent
+     clause has a dashed underline and an outlined, dashed tag that says "dependent". The brackets stay.
+     The tag is 24px or more on a 1280 by 720 screen, like the clause. */
+  .sc-marked { margin: .15em 0 .3em; line-height: 1.9; }
+  .sc-ctext { text-decoration-line: underline; text-decoration-thickness: .12em; text-underline-offset: .2em;
+    text-decoration-skip-ink: none; text-decoration-color: var(--ink); }
+  .sc-clause[data-kind="ind"] .sc-ctext { text-decoration-style: solid; }
+  .sc-clause[data-kind="dep"] .sc-ctext { text-decoration-style: dashed; }
+  .sc-lab { display: inline-block; font-size: max(24px, .74em); line-height: 1.2; font-weight: 700; font-style: normal;
+    letter-spacing: .02em; padding: 0 .4em; border: 2px solid var(--ink); border-radius: 6px; white-space: nowrap; }
+  .sc-clause[data-kind="ind"] .sc-lab { background: var(--ink); color: var(--card); }
+  .sc-clause[data-kind="dep"] .sc-lab { background: var(--card); color: var(--ink); border-style: dashed; }
   .sc-empty { font-size: 24px; color: var(--muted); }
 
   /* ---- worksheet tab and bank ---- */
@@ -152,7 +167,13 @@
   #printArea .sc-circle { margin: .05in 0 0; display: flex; flex-wrap: wrap; gap: .1in .3in; }
   #printArea ol.sc-key > li { margin: 0 0 .1in; break-inside: avoid; }
   #printArea .sc-k-type { font-weight: 700; }
-  #printArea .sc-lab { color: #000; }
+  #printArea .sc-legend { margin: 0 0 .12in; }
+  #printArea .sc-marked { display: inline; margin: 0; line-height: 1.7; }
+  #printArea .sc-ctext { text-decoration-color: #000; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+  /* on paper both tags are outlined (a browser may drop backgrounds): solid for independent, dashed for dependent */
+  #printArea .sc-lab, #printArea .sc-clause[data-kind="ind"] .sc-lab, #printArea .sc-clause[data-kind="dep"] .sc-lab {
+    font-size: 10pt; color: #000; background: none; border: 1.5px solid #000; border-radius: 4px; padding: 0 .3em; line-height: 1.25; }
+  #printArea .sc-clause[data-kind="dep"] .sc-lab { border-style: dashed; }
 </style>
 </head>
 <body>
@@ -255,6 +276,7 @@
         <h2>Add a sentence to name</h2>
         <div class="form-row"><label for="newSentence">Sentence</label><input type="text" id="newSentence"></div>
         <div class="form-row"><label for="newType">Type</label><select id="newType"></select></div>
+        <div class="form-row"><label for="newMarked">Clauses marked (optional)</label><input type="text" id="newMarked" aria-describedby="newMarkedHelp" placeholder="[Although it rained]dep, [we played outside]ind."><p class="status" id="newMarkedHelp">Put each clause in square brackets and write ind or dep after it. Leave it blank and Reveal shows the type without the clauses marked.</p></div>
         <div class="form-row"><label for="newTWhy">Why</label><input type="text" id="newTWhy"></div>
         <button type="button" id="addTypeBtn">Add sentence</button>
         <p class="status" id="typeMsg" aria-live="polite"></p>
@@ -287,7 +309,7 @@
   ['shareBtn', 'shareNote', 'filterBar', 'typeLabel', 'typeSelect', 'gradeSelect', 'shuffleBtn', 'panel-stage', 'panel-sheet',
    'panel-bank', 'stage', 'view', 'prevBtn', 'hintBtn', 'revealBtn', 'nextBtn', 'stageBtn', 'keysHint', 'sheetKind',
    'sheetCount', 'sheetMix', 'paperSelect', 'sheetNote', 'previewBtn', 'printBtn', 'sheetList', 'newTarget', 'newParts',
-   'newModels', 'newCWhy', 'addCombineBtn', 'combineMsg', 'newSentence', 'newType', 'newTWhy', 'addTypeBtn', 'typeMsg',
+   'newModels', 'newCWhy', 'addCombineBtn', 'combineMsg', 'newSentence', 'newType', 'newMarked', 'newTWhy', 'addTypeBtn', 'typeMsg',
    'combineCount', 'typeCount', 'combineBank', 'typeBank', 'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
   var tabBtns = Array.prototype.slice.call(document.querySelectorAll('[data-tab]'));
 
@@ -317,7 +339,10 @@
     if (!r || typeof r !== 'object' || !known(TYPE_KEYS, r.type)) return null;
     var s = String(r.sentence == null ? '' : r.sentence).trim();
     if (!s) return null;
-    return { id: typeof r.id === 'string' ? r.id : uid('mt'), sentence: s, type: r.type, why: String(r.why == null ? '' : r.why).trim() };
+    var out = { id: typeof r.id === 'string' ? r.id : uid('mt'), sentence: s, type: r.type, why: String(r.why == null ? '' : r.why).trim() };
+    /* an own row's marking is kept only if it still checks against its sentence and type */
+    if (typeof r.marked === 'string' && r.marked.trim() && !D.checkMarked(s, r.type, r.marked.trim())) out.marked = r.marked.trim();
+    return out;
   }
   function loadCustom() {
     var c = read(CUSTOM_KEY, {});
@@ -376,13 +401,16 @@
   }
 
   /* ---------- the routines ---------- */
+  /* One clause: its bracketed words (underlined, solid or dashed), a space, and its tag in words.
+     textContent stays "[words] independent", the plain form the key has always had. */
   function markedNode(marked, tag) {
     var n = el(tag || 'p', 'sc-marked');
     (D.clauses(marked) || []).forEach(function (p) {
       if (!p.kind) { n.appendChild(document.createTextNode(p.text)); return; }
       var c = el('span', 'sc-clause'); c.dataset.kind = p.kind;
-      c.appendChild(document.createTextNode('[' + p.text + ']'));
-      c.appendChild(el('span', 'sc-lab', ' ' + (p.kind === 'ind' ? 'independent' : 'dependent')));
+      c.appendChild(el('span', 'sc-ctext', '[' + p.text + ']'));
+      c.appendChild(document.createTextNode(' '));
+      c.appendChild(el('span', 'sc-lab', p.kind === 'ind' ? 'independent' : 'dependent'));
       n.appendChild(c);
     });
     return n;
@@ -568,8 +596,17 @@
     els.printArea.appendChild(page);
     var key = el('div', 'sc-sheet pk-page sc-sheet-key');
     key.appendChild(el('h2', '', 'Answer key: ' + (kind === 'combine' ? 'Combine these' : 'Name the type')));
+    if (kind === 'types' && chosen.some(function (r) { return r.marked; }))
+      key.appendChild(el('p', 'sc-legend', 'Solid underline and solid box: an independent clause. Dashed underline and dashed box: a dependent clause.'));
     var ko = el('ol', 'sc-key');
-    chosen.forEach(function (r) { var li = el('li', '', keyText(kind, r)); li.dataset.id = r.id; ko.appendChild(li); });
+    chosen.forEach(function (r) {
+      var li;
+      if (kind === 'types' && r.marked) {
+        li = el('li'); li.appendChild(el('span', 'sc-k-type', D.target(r.type).name));
+        li.appendChild(document.createTextNode(': ')); li.appendChild(markedNode(r.marked, 'span'));
+      } else li = el('li', '', keyText(kind, r));
+      li.dataset.id = r.id; ko.appendChild(li);
+    });
     key.appendChild(ko);
     els.printArea.appendChild(key);
     built = true;
@@ -630,9 +667,14 @@
   els.addTypeBtn.addEventListener('click', function () {
     var s = els.newSentence.value.trim();
     if (!s) { say(els.typeMsg, 'Write the sentence first.', true); return; }
-    custom.types.push({ id: uid('mt'), sentence: s, type: els.newType.value, why: els.newTWhy.value.trim() });
+    var m = els.newMarked.value.trim();
+    var bad = m ? D.checkMarked(s, els.newType.value, m) : '';
+    if (bad) { say(els.typeMsg, bad, true); return; }
+    var row = { id: uid('mt'), sentence: s, type: els.newType.value, why: els.newTWhy.value.trim() };
+    if (m) row.marked = m;
+    custom.types.push(row);
     saveCustom();
-    els.newSentence.value = els.newTWhy.value = '';
+    els.newSentence.value = els.newMarked.value = els.newTWhy.value = '';
     say(els.typeMsg, 'Added to the bank.', false);
     resetOrder(); drawBank();
   });
@@ -651,7 +693,7 @@
       if (!custom.combine.length && !custom.types.length) return null;
       return {
         combine: custom.combine.map(function (r) { return { target: r.target, parts: r.parts, models: r.models, why: r.why }; }),
-        types: custom.types.map(function (r) { return { sentence: r.sentence, type: r.type, why: r.why }; })
+        types: custom.types.map(function (r) { var o = { sentence: r.sentence, type: r.type, why: r.why }; if (r.marked) o.marked = r.marked; return o; })
       };
     },
     param: SHARE_PARAM,
