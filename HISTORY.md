@@ -14,6 +14,58 @@ to add a to-do to this file, it belongs there instead.
 A verifier rendering the page with DejaVu Sans (which is what CI has) found two layout defects in tool 130. (1) On the projector at 1280x720 the revealed passages p3, p5 and p9 scrolled 8 px (stage 728 against 720). The fullscreen stage's vertical padding went from 2.5vh to 2vh and the passage's line-height from 1.35 to 1.3; no text got smaller (26 px and up). (2) On paper the description web's spokes showed through the eight detail boxes and the "Topic" label, because print boxes had `background: transparent`; they are now opaque white (the spokes are the first child, the boxes `position: relative` after them). Also, "characteristics" touched its chip's edge on the screen poster under DejaVu: the signal-word columns are `minmax(min(100%, 11em), 1fr)` now, and a chip may wrap anywhere.
 
 What the tests do now: `smoke-structure.mjs` used to check the fit only for the first passage, revealed, at 1280x720 in Segoe-width type. It now loops over every passage, before and after Reveal, and every poster and organizer, fullscreen at 1280x720 and 1920x1080, and measures that no line of text runs past the box that holds it (a chip, a card, a table cell: sideways for all, up and down for chips and cells) at 1280x720, 1920x1080 and 1024x768 in the page and on the projector; and on paper that the nine web boxes are opaque white and stack after the spokes. Run under DejaVu on the old code it fails: p3, p5 and p9 at 1280x720, the "characteristics" chip, and the compare chart's header cells (which turned out to be a collapsed-border measuring artefact in the new check, so the check now reads a collapsed border as zero). Not verified: no sheet was printed on paper; the paper check reads the computed fill and the stacking order, not pixels.
+## AI-206 E15 part 1 (selector line code): new tool 133, Figurative Language Lab (improvement list row 106, 2026-12-06, `CACHE_VERSION` v742; no decision numbers)
+
+**What it is.** `Tools/133-figurative-language-lab.html` with `Tools/figurative-language-lab/fll-bank.js` (`FllBank`:
+`DEVICES`, the ten devices as `{ key, name, definition, spot }`; `ROWS`, `[sentence, device, grade, why]` as the spec
+writes them, id `'b'` + index, append only; `device(key)`; `rows()`). Three tabs. "Name it": a sentence and the ten
+device names; Reveal (R) marks the right one and shows its definition, "How to spot it" and the row's why; device and
+grade filters, Previous / Next (arrows), Shuffle, fullscreen through `Stage.mount` (F). "Worksheet": N items (default 8,
+at most 20) under the same filters, in bank order or mixed, the ten devices boxed at the top, a Device blank and a Clue
+words blank per sentence, and the answer key (device and why, same order) on the next page, through the print kit and
+`print-area.css` with a Preview; Ctrl+P builds it. "Bank": every built-in row with Hide, and the teacher's own
+sentences (`{ id, sentence, device, why }`; add, delete). Keys `fll_custom_v1`, `fll_hidden_v1`, `fll_settings_v1`
+(none written on a visit); share param `figurative`, carrying the teacher's own sentences only, as 055's does; an
+arrival only adds, merging on device and text. Modelled on 131 (itself on 055). Index row slim (index.html at 238.0 KB).
+
+**Calls made (reversible).** The split is the spec's: session 1 is steps 1 and 2 with all 120 rows; Sort and the
+posters (steps 3 and 4) are part 2. A teacher's own row has no grade and shows under every grade filter. The worksheet
+lists all ten devices at the top whatever the filter (so a filtered sheet does not give the answer away by its list).
+The reveal's "clue" is the device's `spot` line plus the row's `why`, which names the clue words.
+
+**Content.** Content pack `Tools/figurative-language-lab/fll-bank.js`: 120 sentences, 12 per device (simile, metaphor,
+personification, hyperbole, idiom, alliteration, onomatopoeia, oxymoron, understatement, imagery), 4 per grade, all
+original, 8 to 25 words, school, nature and sport, no brands, no family members. Second-model check (Sonnet): a blind
+naming of all 120, shuffled, before seeing the answers: 119 of 120 agreed (b85, "small crowd", read as understatement).
+Its review against rules (a) to (f) rejected or flagged: b85, b86 ("seriously funny"), b87 ("clearly confused"), b89
+("open secret", also an idiom) and b91 ("minor disaster", also understatement), all replaced with cleaner oxymorons
+(loud whisper, quiet shout, exact estimate, original copy, successful failure); b60's why listed "shore" for an s sound
+(sh; removed) and the alliteration spot now says "by sound and not by spelling"; b46's four thousand messages became
+four million (plausible otherwise); b108, b112 and b119 moved from a kitchen and a bakery to a bake sale, a soccer game
+and the school field; b63 and b116 reworded. A second pass over every replaced row passed all but two: b46 (a shower, off topic) now
+happens before the bell, and b89's first replacement, "living fossil", read as a metaphor too, so it is "original copy";
+b91 became "successful failure" rather than the slangy "same difference". Before the check I also replaced lines that a student could read two ways
+(a "ray of sunshine" and a "beehive of activity", both near-idioms; a squeaky toy in an oxymoron row; "glowed gold" and
+"salt spray stung" in imagery rows, both alliterative; "hungry waves swallowed", animal rather than human).
+
+**Tests.** `npm run test:figurative-bank` (pure, 2,277 checks: counts per device and grade, shapes, ids, word counts,
+one-sentence whys, no entity text, curly apostrophes, no banned phrase or family word, simile has like or as, metaphor
+has none, idiom whys say "means", onomatopoeia's sound word is in the sentence, alliteration's listed words are in the
+sentence and share one first sound with no digraph) and `npm run test:figurative-lab` (port 9100, 1,294 checks, green
+with the default fonts and under the DejaVu-only fontconfig): every row in order with no answer before Reveal and
+exactly its device, definition, spot and why after; filters, keys, Shuffle inside the filter; hide out of every mode
+(Name it, worksheet list, printed sheet and key); own rows; the share link (adds once, skips a repeat, drops a bad row,
+leaves the hidden list); settings on reload; the sentence, chips and every reveal line 24px or more at 1280x720 in the
+page and fullscreen; at 1280x720, 1920x1080 and 1024x768, for every row revealed, every text line (Range rects) inside
+the stage, no two lines overlapping and no device chip overlapping another, and the fullscreen stage fitting without a
+scroll; on paper the same for the worksheet (and its device list) and the key; worksheet and key ids in the same order,
+mixed or not; PDF page count; A4; Ctrl+P; Preview; 360px without sideways scroll; axe light and dark. A temporary
+`white-space: nowrap` on the sentence made the layout checks fail at all three sizes, so they can fail. A
+`smoke-preview-adopters.mjs` entry (three states). **Not verified:** nothing printed on paper; the stage read on a real
+projector; an ELA teacher has not reviewed the bank (a second model has).
+
+**Left for part 2** (BACKLOG, 133): the Sort tab and the ten posters (spec steps 3 and 4).
+
 ## AI-203 E18 part 1 (selector line code): new tool 131, Sentence Combining & Types (improvement list row 102, 2026-12-06, `CACHE_VERSION` v740, above AI-197's fix at v739; no decision numbers)
 
 **What it is.** `Tools/131-sentence-combining.html` with `Tools/sentence-combining/sc-data.js` (`ScData`: `TARGETS`,

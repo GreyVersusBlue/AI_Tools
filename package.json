@@ -298,6 +298,8 @@
     "test:text-structure": "node Tools/text-structure-toolkit/test/smoke-structure.mjs",
     "test:sentence-combining-data": "node Tools/sentence-combining/test/sc-data.test.mjs",
     "test:sentence-combining": "node Tools/sentence-combining/test/smoke-combining.mjs",
+    "test:figurative-bank": "node Tools/figurative-language-lab/test/fll-bank.test.mjs",
+    "test:figurative-lab": "node Tools/figurative-language-lab/test/smoke-lab.mjs",
     "test:electoral-map": "node Tools/electoral-college-map/test/ecm-logic.test.mjs",
     "test:electoral-map-smoke": "node Tools/electoral-college-map/test/smoke-electoral-map.mjs",
     "test:coord-battleship": "node Tools/coordinates-battleship/test/cb-logic.test.mjs",

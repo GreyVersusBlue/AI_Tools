@@ -1583,6 +1583,25 @@
      "readme": "Simple, compound, complex and compound-complex sentences. \"Combine these\" projects two or three short sentences and a target type; Reveal shows model answers, the punctuation rule and why. \"Name the type\" projects a sentence; Reveal shows its type with the clauses marked independent or dependent. 40 sets and 48 sentences, original and checked by a second model; hide any, add your own, share your own by link. A worksheet with an answer key prints for either, with a preview."
     },
     {
+     "href": "Tools/133-figurative-language-lab.html",
+     "tool": "figurative-language-lab",
+     "added": "2026-12-06",
+     "tags": "ela figurative language simile metaphor personification hyperbole idiom alliteration onomatopoeia oxymoron understatement imagery device projector worksheet key",
+     "filterTags": "reading projector printable ela",
+     "per": "133",
+     "name": "Figurative Language Lab",
+     "pitch": "120 sentences across ten devices: project one, ask which device, reveal it with how to spot it and why. Worksheet and key print.",
+     "comment": "Not literally a lab.",
+     "chips": [
+      "reading",
+      "projector",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: not literally a lab.",
+     "readme": "Ten figurative language devices, from simile and metaphor to understatement and imagery. \"Name it\" projects one of 120 original sentences (twelve per device, four each for grades 6, 7 and 8, checked by a second model); Reveal shows the device, its definition, how to spot it and why. Filter by device and grade; hide any sentence, add your own, share your own by link. A worksheet with an answer key prints, with a preview."
+    },
+    {
      "d": null,
      "href": "Tools/111-cer-argument-builder.html",
      "tool": "cer-paragraph-builder",
@@ -2859,7 +2878,8 @@
   "missing-work-tracker",
   "plate-boundaries",
   "text-structure-toolkit",
-  "sentence-combining"
+  "sentence-combining",
+  "figurative-language-lab"
  ],
  "tasks": [
   {
