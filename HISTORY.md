@@ -9,6 +9,25 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-194 G25 (selector line code): new tool 123, Attendance & Lunch Count (improvement list row 87, 2026-12-05, `CACHE_VERSION` v722, no decision numbers)
+
+**Where things stood.** As the spec said, with two differences. The spec's number (092) and `module.exports` tail were out of date: 123 was assigned by the Operator, and the repo's package is ESM, so `alc-core.js` publishes `globalThis.AttendanceCore` and the suite loads it in a `vm` context as `td-core.test.mjs` does. And `Roster.getStudents()` returns `id: null` for a roster Class Roster Hub has never opened (it does not mint ids), so the page gives such a student a local `n:<name>` id and, when ids appear later, `syncStudents()` carries their marks across by name (never when two students share it). The flag pieces were as described: `StudentFlags.set`, `crh_flags_v1`, 005's live mode as the pattern, 007, 002, 022 and 010 already reading it. None of 007, 010, 002 or 022 was edited.
+
+**What it is.** `Tools/123-attendance-lunch-count.html`, `Tools/attendance-lunch-count/alc-core.js` (`AttendanceCore`, pure: tap cycle, `setMark`, `setLunch`, `markAllPresent`, `totals`, `summaryLine`, `week`, `weekCsvRows`, `syncStudents`, `prune`, `clean`, UTC Monday maths). Today view: a tap tile per student (letter AND word, P, A, T, E, blank; Enter and Space), hot/cold/bag buttons under each (off for an absent student), totals bar, All present, a date picker for back-filling. Week view (Monday to Friday, A/T/E counts, here/absent foot). Print & save: the weekly sheet (32 students to a page, header repeated) or today's lunch count as one half sheet, both through the print kit with Preview pages; the week as CSV through `ExportKit`. Storage `alc_v1` (student data, deleted whole by the rollover: new rule in `br-rollover.js`, `kind: 'delete'`); registry row `reads` `crh_students_v1`, `np_rosters`, `writes` `crh_flags_v1`.
+
+**The one write into another tool's key.** Marking A or E for **today** sets `crh_flags_v1` "absent today" by roster id (`Roster.idFor`, as 005); any other mark or a blank clears it; a back-dated day never writes it. A name two students share, or one on no saved roster, is skipped with a note on the status line. Calls made, each cheap to reverse:
+- *Excused counts as absent for the flag and for "absent"* (not "here"); *Tardy counts as here.* Lunch is counted only for students who are not absent, and an absent mark drops that day's lunch choice, so hot + cold + bag + no choice = here + not marked.
+- *The cycle ends in a blank* (P, A, T, E, blank) so a mis-tap needs no separate Clear.
+- *All present marks only the unmarked and skips a student Class Roster Hub flags absent today*, rather than clearing a flag set elsewhere.
+- *Lunch options are fixed at hot, cold, bag* (the spec's `lunchOptions` field was not stored); *no reason and no note are kept.*
+- *Not in 087's `FRAME_TOOLS`, not in `index-rows.json` `tasks`* (Operator). Icon reuses `t006`; no new art.
+
+**Content check.** No sentences, facts or problems are shipped (no content pack), so no second-model check applied.
+
+**Tests.** `test:attendance-core` (46, pure: cycle, totals identities, 2,000 seeded random days, week table, UTC Mondays, sync and the by-name move, prune, clean), `test:attendance` (77, port 8997: first visit stores nothing, tap cycle by keyboard, flag written/cleared/not written back-dated, shared and unknown names skipped, 007 off the board with "21 active (3 absent)"-style count, 010 lists them absent, week table equals stored marks, print/preview/CSV, 360 px, axe light and dark on all three views), `smoke-preview-adopters.mjs` row for 123 (106 green). Also green: `test:rollover` 784, `test:share` handoffs 616, `test:a11y --only 123`, `test:theme`, `test:brand`; `check:registry`, `check:precache`, `check:index`, `check:inline-sinks`, `check:print-clip`, `check:hidden-flex`, `check:entities`, `check:dedupe`, `check:docs-commands`, `check:tests`, `lint`. The page suite and the adopters row also pass under `FONTCONFIG_FILE` DejaVu.
+
+**Not verified.** Nothing printed on paper; no real phone or touch screen; the CSV was read as text, never opened in a spreadsheet; 002 and 022 were not re-driven (007 and 010 were); the screenshots are in `~/projects/AI_Tools-IMPROVEMENT-SHOTS/AI-194/`.
+
 ## AI-191 M17 (selector line code): new tool 121, Probability Lab (improvement list row 92, 2026-12-05, `CACHE_VERSION` v722, built as v721, moved above AI-192's v721 when main was merged in; no decision numbers)
 
 **Where things stood.** As the spec said: no probability tool existed (the spec's provisional number 092 is long taken; the Operator assigned 121). The two shared pieces the spec leans on both exist: `ChartSvg.bar` (two series, `yMax`, `grayscale`, `idPrefix`) and `_shared/rng.js` (G04 landed), so the seeded run uses `Rng.make(seed)` and no local mulberry32 was copied. S01's loop was not needed (a CSS transition and keyframes, off under reduced motion).

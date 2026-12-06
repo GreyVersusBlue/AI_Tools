@@ -575,6 +575,8 @@ const PRECACHE_URLS = [
   "Tools/122-tape-diagram-builder.html",
   "Tools/tape-diagram-builder/td-core.js",
   "Tools/tape-diagram-builder/td-examples.js",
+  "Tools/123-attendance-lunch-count.html",
+  "Tools/attendance-lunch-count/alc-core.js",
   "Tools/086-wiki-race.html",
   "Tools/081-word-problem-warmup-generator.html",
   "Tools/word-problem-warmup-generator/wp-twostep.js",

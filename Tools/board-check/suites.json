@@ -678,6 +678,8 @@
     "Tools/probability-lab/test/smoke-probability-lab.mjs",
     "Tools/tape-diagram-builder/test/td-core.test.mjs",
     "Tools/tape-diagram-builder/test/smoke-tape-diagram.mjs",
+    "Tools/attendance-lunch-count/test/core.test.mjs",
+    "Tools/attendance-lunch-count/test/smoke-attendance.mjs",
     "Tools/primary-secondary-sort/test/pss-bank.test.mjs",
     "Tools/primary-secondary-sort/test/smoke-sort.mjs",
     "Tools/pythagorean-explorer/test/pt-core.test.mjs",
