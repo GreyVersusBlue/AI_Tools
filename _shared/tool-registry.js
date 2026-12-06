@@ -2154,6 +2154,17 @@
       share: { param: 'sim' },
     },
     {
+      slug: 'plate-boundaries',
+      title: 'Plate Boundaries',
+      file: 'Tools/127-plate-boundaries.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The boundary,
+         speed, time, angle of the sinking plate and the four switches travel
+         in a ?sim= link or a file. */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
       slug: 'primary-secondary-sort',
       title: 'Primary vs Secondary Source Sort',
       file: 'Tools/094-primary-secondary-sort.html',
