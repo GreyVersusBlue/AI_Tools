@@ -9,6 +9,40 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-212 E17 part 2 (selector line code): tool 130's other twenty passages and the passage worksheet with its key (improvement list row 101, 2026-12-06, `CACHE_VERSION` v750; no decision numbers)
+
+- **Twenty passages, p10-p29, appended** to `Tools/text-structure-toolkit/tst-data.js` (p0-p9 untouched): per structure
+  one more grade 6, two grade 7 and one more grade 8, so every structure has exactly two per grade, thirty in all.
+  Original informational text (sea star, saguaro, honeycomb, heart; monarch life cycle, butter, planting a tree, paper
+  recycling; bees and wasps, plant and animal cells, sharks and dolphins, bacteria and viruses; ice floating, apples
+  browning, tsunamis, blue sky; a bike rack, mosquitoes, icy roads, an oil spill), 77 to 120 words. `tst-data.test.mjs`
+  now pins exactly two per structure per grade and thirty ids p0-p29 in order; every rule it held for part 1 (signals
+  on the poster and in the text, every own-poster word listed, no other structure's word, one-sentence why) passed
+  for all twenty on the first run.
+- **Second model (Sonnet) read all twenty**: 14 OK, 6 fixed. p11 "appears" meant "shows up", not a description signal
+  (replaced by "characteristics"); p13 and p27 used "for" as "because", a stray cause-effect reading (reworded); p17
+  "Meanwhile" was wrong for deinking, a later step (now "Next"); p19 "Plant cells contain chloroplasts" overgeneralized
+  ("Many plant cells"); p26's painted lines would not stop bikes falling (now stands). A recheck of the six passed.
+  After that, p19 and p25 were a few words too long for fullscreen 1280x720 under DejaVu Sans with the answer showing
+  (17px over), so their whys were shortened and p19 lost two descriptive phrases (the nucleus's and mitochondria's
+  roles) and p25 one; no fact changed, and a second look at the two passed. `smoke-structure.mjs`'s fullscreen fit loop
+  is what caught it, and only under DejaVu.
+- **The passage worksheet**: `TstData.worksheet({ structures, grade, count, seed })`, pure and without chance at print
+  time (mulberry32 on a seed held in memory; New mix adds one): the matching passages grouped by structure, taken round
+  the groups (five of all five is one of each) and put in a seeded order (never teaching order by rule). The Print card
+  has a "Passage worksheet" row (the Structures menu above, Grade, Passages 3-10, New mix), the list it will print with
+  each key named, and a third Print button with its Preview. The worksheet: name and date, "Circle the signal words,
+  then write the structure", the five names, each passage (line height 1.9 for circling) with a Structure line. The key,
+  on the pages after: the same passages in the same order, exactly `signalRanges()` circled (a black border, so it
+  reads in black ink), the structure and its why. A passage never splits across a page. Nothing is stored.
+- **Tests**: `test:text-structure-data` (876; the picker: one of each at five, two of each at ten, grade and structure
+  filters, count past the pool, seeds), `test:text-structure` (994: the worksheet list is the picker's; the key matches
+  the worksheet for all thirty, each structure's six in turn; on paper every text of every item inside its item and
+  nothing overlapping, at 1280x720, 1920x1080 and 1024x768; the fullscreen fit and text-in-box loops already covered
+  every passage), both fonts. `smoke-preview-adopters.mjs`'s 130 entry has the third button (page count unpinned: five
+  passages and the key are 5 pages here). Not verified: nothing printed on paper; 087's `FRAME_TOOLS` and the home
+  page's `tasks` still left out.
+
 ## AI-208 H03 (selector line code): 046's four historical starter projects (improvement list row 109, 2026-12-06, `CACHE_VERSION` v749, built as v744, moved above main's v748; no decision numbers)
 
 **What shipped.** Four more buttons in 046's starter row, after the three P15 ones (names, presets and label sets

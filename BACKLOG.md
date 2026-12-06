@@ -14830,17 +14830,11 @@ v722): see HISTORY.*
 
 ### 130 — Text Structure Toolkit
 
-*`Tools/130-text-structure-toolkit.html`, support in `Tools/text-structure-toolkit/`. Part 1 of improvement list E17
-shipped 2026-12-06 (AI-202, v736): the five structures, the five posters and five organizers through the print kit,
-and the projector reveal with ten passages (one grade 6 and one grade 8 per structure): see HISTORY.*
+*`Tools/130-text-structure-toolkit.html`, support in `Tools/text-structure-toolkit/`. Improvement list E17 is whole:
+part 1 shipped 2026-12-06 (AI-202, v736: the five structures, posters, organizers and the projector reveal with ten
+passages), part 2 the same day (AI-212, v750: the other twenty passages, thirty in all, two per structure per grade,
+checked by a second model, and the passage worksheet with its key): see HISTORY.*
 
-- **Open — E17 part 2: the other twenty passages and the passage worksheet with its key.** Add to `PASSAGES` in
-  `tst-data.js` (append only, ids `p10` up) until each structure has two for each of grades 6, 7 and 8 (thirty in
-  all), under the same rules (`tst-data.test.mjs` holds them; raise its count from 10 to 30 and make "at most two per
-  structure and grade" "exactly two"), and have a second model check every new passage. Then the worksheet: N passages
-  with "Circle the signal words, name the structure" and a key page whose marks come from `TstData.signalRanges`, a
-  third Print button and its Preview, an entry state in `smoke-preview-adopters.mjs`, and a test that the key matches
-  the worksheet. Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E17", step 3.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 ### 131 — Sentence Combining & Types
