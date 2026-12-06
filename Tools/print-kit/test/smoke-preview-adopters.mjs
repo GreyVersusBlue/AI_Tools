@@ -62,6 +62,7 @@
 //   Tools/124-missing-work-tracker.html
 //   Tools/120-graphic-organizer-maker.html
 //   Tools/121-probability-lab.html
+//   Tools/125-protractor-angle-maker.html
 //   Tools/097-class-jobs-chart.html
 //   Tools/099-function-machine.html
 //   Tools/101-factor-trees-charts.html
@@ -923,6 +924,25 @@ const TOOLS = [
       { name: 'the ratio diagram', doc: RATIO_122, pages: 1 },
       { name: 'the ratio diagram with its steps', doc: RATIO_122, steps: true, pages: 1 },
       { name: 'a blank sheet', doc: RATIO_122, blank: true, pages: 1 },
+    ],
+  },
+  {
+    // 125 (AI-196): the measure-and-draw sheet and its key, one SVG per page the size of the kit's printable area in
+    // inches, each built by its own Print button into #printArea, a Preview button in front of each. The sheet's
+    // options are fed in as angle_settings_v1; the page count comes from the seeded layout (four pages for 8 and 8).
+    n: '125', file: '125-protractor-angle-maker.html', piece: '.pa-page', paper: LETTER, calls: 2,
+    buttons: [
+      { preview: 'previewSheetBtn', print: 'printSheetBtn', what: ' sheet', label: 'Preview pages' },
+      { preview: 'previewKeyBtn', print: 'printKeyBtn', what: ' key', label: 'Preview key' },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewSheetBtn, onPrint: function \(\) \{ printWhat\(false\); \} \}\)/,
+             /PrintKit\.preview\(\{ trigger: els\.previewKeyBtn, onPrint: function \(\) \{ printWhat\(true\); \} \}\)/],
+    store: s => [['angle_settings_v1', JSON.stringify({ type: 'acute', snap: 1, nMeasure: s.m, nDraw: s.d, kinds: ['acute', 'right', 'obtuse'], seed: s.seed, lock: true, paper: s.paper125 || 'letter' })]],
+    after: async page => { await page.waitForSelector('body[data-ready="yes"]'); await page.click('#modeSheet'); },
+    states: [
+      { name: 'four and four', m: 4, d: 4, seed: '7', pages: 2 },
+      { name: 'six and six', m: 6, d: 6, seed: '99', pages: 3 },
+      { name: 'eight and eight', m: 8, d: 8, seed: '4242', pages: 4 },
     ],
   },
   {

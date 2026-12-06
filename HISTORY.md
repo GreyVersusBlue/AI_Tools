@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-195 G26 (selector line code): new tool 124, Missing-Work Tracker (improvement list row 88, 2026-12-06, `CACHE_VERSION` v727, built as v724, moved above main's v726 when it was merged in; no decision numbers)
+## AI-195 G26 (selector line code): new tool 124, Missing-Work Tracker (improvement list row 88, 2026-12-06, `CACHE_VERSION` v728, built as v724, moved above main's v727 when it was merged in; no decision numbers)
 
 **Where things stood.** As the spec said: no missing-work tool existed; 085's "Missing / Late Work Notice" template and 068's `pcl_entries_v1` / `pcl_roster_v1` are as the spec read them (068 saves `{ id, student, date, method, reason, initials, outcome }`, and an entry for a name off its roster is never listed). The spec's provisional number 093 is long taken; the Operator assigned 124. No `BACKLOG.md` row existed, so none to strike. Differences: 060 is old-style (raw `localStorage`, no `Store`), so the page models on 119 instead.
 
@@ -24,6 +24,25 @@ to add a to-do to this file, it belongs there instead.
 **Tests.** `npm run test:missing-work-core` (pure, mutants) and `npm run test:missing-work` (port 9001: cycling, counts, slips, class list, PDF page counts, CSV, the feed and 068 showing it, axe in light, dark and on a phone, nothing offsite); entries in `smoke-preview-adopters.mjs` (both buttons, DejaVu-only render agrees) and `_csv-adopters.mjs`; a seed for the a11y sweep.
 
 **Not verified.** No slip printed on paper; no real phone; no teacher has used it; nothing opened in a spreadsheet. The CSV round trip is by `readGrid()`, there is no Import button.
+
+## AI-196 M23 (selector line code): new tool 125, Projector Protractor & Angle Maker (improvement list row 94, 2026-12-06, `CACHE_VERSION` v727, built as v725, moved above AI-191b's v726; no decision numbers)
+
+**Where things stood.** As the spec said: no angle tool existed (`Tools/`, `BACKLOG.md`, `HISTORY.md` checked for "protractor" and "angle"); 012's calibration sheet and 080's pointer-captured drag were the precedents, and 122 (the previous new tool) was the shell. Number 125 was assigned by the Operator; no `BACKLOG.md` row existed. The spec said one part differently from what was built: it asks for a sheet "the page size in inches", built as the kit's printable area (paper less half-inch margins, less the kit's 0.04 in hair), because a page-sized SVG inside the kit's margins would run to a second page.
+
+**What it is.** `Tools/125-protractor-angle-maker.html` and `Tools/protractor-angle-maker/pa-core.js` (`AngleKit`, pure, no `Math.random`): `makeAngle(type, rng, fit?)` (acute 10-80 and obtuse 100-170 by 5, right 90, any 10-170; start 0-359; `cw` for which side the second ray is on), `rays`, `measure` (atan2, whole degrees, correct across the wrap, either order; `measure.dirs` for directions), `snap`, `protractorReading(rot, ray)` (outer and inner scale, or off-scale), `bbox`, `classify`, `makeSheet({seed, nMeasure, nDraw, kinds})` and `layoutSheet(sheet, paper)` (shelf packing in inches). Three modes on one page. **Measure:** an SVG stage built once (so a drag survives), the protractor a group `translate(x y) rotate(-rot)` whose body is a button (drag, arrow keys 10 units, Shift 40) and whose round ring handle is a slider (drag about the centre mark, Left/Right 1 degree, Shift 5, Home), New angle by kind, Reveal / Hide (reading, arc, live-region announcement), Reset, fullscreen (F, N, R). **Angle Maker:** a typed or random target ("Draw 65°"), the first ray fixed, the second ray's handle a slider (drag with 1 or 5 degree snap; Right/Up opens, Left/Down closes, 1 degree, Shift 5, Home, End), live reading, a check when it equals the target, an optional answer ray (A). **Sheet:** 4-8 angles to measure (rays 2.5 in) and 4-8 to draw (a 2.3 in baseline), kinds, a sheet number (the seed) that can be kept, Letter or A4, one SVG per page in inches (viewBox in inches, so one unit is one inch), a one-inch scale bar and "Print at 100%" on every page, the key (same layout, answers, dashed answer rays), Preview pages / Print sheet / Preview key / Print key through the kit. Saved: `angle_settings_v1` (kind, snap, the sheet's options), written on the first change. No student data.
+
+**Calls made, each cheap to reverse.**
+- *Orientation on the sheet.* A measure item's start direction is a multiple of 5 chosen so its box fits 5.0 x 2.6 in with 2.5 in rays (a 170 degree angle is 4.98 in wide, so it has to lie nearly flat); eight and eight take at most four pages. Items are packed in rows, a heading is never left at the foot of a page.
+- *Draw items are always counter-clockwise from a baseline pointing right,* with the vertex 1 in from the left of its 3.5 in tile.
+- *Keys.* Right/Up opens the Angle Maker's angle, Left/Down closes it; on the protractor's handle Left turns it counter-clockwise.
+- *Not in 087's `FRAME_TOOLS`, not in `index-rows.json` `tasks`* (Operator). Icon reuses `t012`. Preview-adopter entry uses `wiring` and `calls: 2` (two pairs of buttons with ids of their own).
+- *No reflex angles, no scoring, no student mode* (spec).
+
+**Content check.** Pack: the generated angles and the sheet and key wording (no data file; the strings are in the page and `pa-core.js`'s `classify`). I checked every generated class and angle by hand for sheet 4242 (90 right, 150 obtuse, 70 acute, 20 acute, 165 obtuse, 105 obtuse, 130 obtuse, 110 obtuse) and a second model (Opus) checked the same items and the wording of the instructions and key; its findings are in the commit.
+
+**Tests.** `test:protractor-angle-maker-core` (pure, thousands of checks: the spec's cases, 5,000 random angles and orientations measured back by points and by directions, protractor readings, same seed same sheet, layout inside the printable area with no overlap on Letter and A4 for 150 seeds), `test:protractor-angle-maker` (port 9012: first visit stores nothing, Reveal equals the angle read back off the rays for every kind, protractor drag/turn/keys, Angle Maker by keys and pointer with both snaps, sheet SVG width and height equal the kit's printable area in inches, the scale bar 1 in, 2.5 in rays within 0.001 in, the same in CSS px under print media within 1 px, the key, seeds and lock, options persisted, preview, 360 px, axe in light and dark in all three modes), `test:preview-adopters --only 125` (the preview's page count is Chromium's PDF count for 4+4, 6+6 and 8+8).
+
+**Not verified.** Nothing printed on paper (the one-inch bar and the 2.5 in rays are held to the SVG and to CSS px under print media, not to a ruler); no real touch screen or projector; the A4 sheet's preview was not in `test:preview-adopters` (Letter only); `check:adoption`'s header row in `BACKLOG.md` was not rewritten.
 
 ## AI-191b fix to 121 Probability Lab: chart text readable on the projector (2026-12-06, `CACHE_VERSION` v726, no decision numbers)
 
