@@ -15,13 +15,19 @@
    1280x720). Two series always differ by pattern as well as colour: climograph precipitation is
    hatched bars and temperature a line with round dots; pyramid left is a solid fill and right a hatch.
 
+   Text is never sized by a guess: every width comes from opts.measure(text, fontSize, weight) -> px (the page hands in
+   a canvas measureText of the chart's own font stack). Without one, a conservative per-character estimate in DejaVu
+   Sans widths (the widest font CI renders with) is used, so the pure module and its tests err on the side of room.
+   Legends, titles, captions and the source line wrap by that width; the age gap, the side padding and the plot height
+   grow to fit the widest label. Every <text> then lies inside the viewBox (smoke-climograph.mjs measures it).
+
    climograph rows  [{ month: 1..12, temp, precip }] in calendar order (CpbParse.climate gives them)
    climograph opts  { W, fontSize, title, tempUnit: 'C'|'F', precipUnit: 'mm'|'in', hemisphere: 'north'|'south',
                       dryBelow (a number in precipUnit; months under it are shaded), source, idPrefix,
-                      tempLo, tempHi, precipMax  (the blank sheet's scales) }
+                      tempLo, tempHi, precipMax  (the blank sheet's scales), measure }
    pyramid rows     [{ age, left, right }] youngest first
    pyramid opts     { W, fontSize, title, labels: [left, right], valueType: 'counts'|'percent',
-                      show: 'percent'|'counts', caption, source, idPrefix, axisMax (the blank sheet's scale) } */
+                      show: 'percent'|'counts', caption, source, idPrefix, axisMax (the blank sheet's scale), measure } */
 (function (root) {
   'use strict';
 
@@ -59,15 +65,55 @@
     return { lo: l, hi: l + STEPS * big, step: big };
   }
 
-  /* wrap a line of text to about maxChars per line, on spaces */
-  function wrap(text, maxChars) {
-    var words = String(text).split(/\s+/), lines = [], cur = '';
+  /* DejaVu Sans advance widths in em, by character; anything not listed is 0.65. Bold is 12% wider. */
+  var NARROW = "il.,:;'!|j", MID = 'frt()-[]/ I', WIDE = 'mwMW%@';
+  function estimate(text, fs, weight) {
+    var w = 0, t = String(text);
+    for (var i = 0; i < t.length; i++) {
+      var c = t.charAt(i);
+      if (c === ' ') w += 0.32;
+      else if (NARROW.indexOf(c) >= 0) w += 0.3;
+      else if (MID.indexOf(c) >= 0) w += 0.42;
+      else if (c === 'm') w += 0.98;
+      else if (WIDE.indexOf(c) >= 0) w += 0.95;
+      else if (c >= '0' && c <= '9') w += 0.64;
+      else if (c >= 'A' && c <= 'Z') w += 0.72;
+      else w += 0.65;
+    }
+    return w * fs * (weight >= 600 ? 1.12 : 1);
+  }
+  function measurer(opts) {
+    var f = opts && opts.measure;
+    return function (text, fs, weight) {
+      var v = f ? f(String(text), fs, weight || 400) : estimate(text, fs, weight || 400);
+      return Number.isFinite(v) && v >= 0 ? v : estimate(text, fs, weight || 400);
+    };
+  }
+
+  /* cut a string down, with an ellipsis, until it measures no more than maxW */
+  function fit(M, text, fs, weight, maxW) {
+    var t = String(text);
+    if (M(t, fs, weight) <= maxW) return t;
+    while (t.length > 1 && M(t + '\u2026', fs, weight) > maxW) t = t.slice(0, -1);
+    return t.replace(/\s+$/, '') + '\u2026';
+  }
+
+  /* wrap text on spaces to lines no wider than maxW px; a word wider than that is cut down by fit(); at most
+     maxLines lines, the last one cut with an ellipsis if there is more */
+  function wrapPx(M, text, fs, weight, maxW, maxLines) {
+    var words = String(text).split(/\s+/).filter(Boolean), lines = [], cur = '';
     words.forEach(function (w) {
-      if (cur && (cur + ' ' + w).length > maxChars) { lines.push(cur); cur = w; }
-      else cur = cur ? cur + ' ' + w : w;
+      var tryLine = cur ? cur + ' ' + w : w;
+      if (cur && M(tryLine, fs, weight) > maxW) { lines.push(cur); cur = w; }
+      else cur = tryLine;
     });
     if (cur) lines.push(cur);
-    return lines;
+    lines = lines.map(function (l) { return fit(M, l, fs, weight, maxW); });
+    if (maxLines && lines.length > maxLines) {
+      var rest = lines.slice(maxLines - 1).join(' ');
+      lines = lines.slice(0, maxLines - 1).concat([fit(M, rest, fs, weight, maxW)]);
+    }
+    return lines.length ? lines : [''];
   }
 
   function textEl(x, y, s, fs, extra) {
@@ -85,10 +131,9 @@
       '<rect width="' + W + '" height="' + H + '" fill="#ffffff"/>';
   }
 
-  function footerLines(source, W, fs, padX) {
+  function footerLines(M, source, W, fs, padX) {
     if (!source) return [];
-    var perLine = Math.max(30, Math.floor((W - 2 * padX) / (fs * 0.5)));
-    return wrap(source, perLine);
+    return wrapPx(M, source, fs, 400, W - 2 * padX, 6);
   }
 
   /* ---------- climograph ---------- */
@@ -118,13 +163,37 @@
       pMax = CS.niceMax(Math.max.apply(null, precs));
     }
     var title = opts.title || '';
-    var titleH = Math.round(fs * 1.7);
-    var legendH = Math.round(fs * 1.7);
-    var pad = { top: titleH + legendH + 6, left: Math.round(fs * 3.7), right: Math.round(fs * 3.7) };
+    var M = measurer(opts);
+    var tU = opts.tempUnit === 'C' ? '\u00b0C' : '\u00b0F', pU = opts.precipUnit === 'in' ? 'in' : 'mm';
+    var lineH = Math.round(fs * 1.5);
+    var titleLines = wrapPx(M, title || (blank ? 'Climograph of ________________' : 'Climograph'), fs + 2, 700, W - 24, 3);
+    var titleH = Math.round(fs * 1.7) + (titleLines.length - 1) * lineH;
+    // the legend wraps to a second row rather than run off the edge
+    var anyDry = false;
+    if (rows && Number.isFinite(opts.dryBelow)) anyDry = rows.some(function (r) { return r.precip < opts.dryBelow; });
+    var items = [{ kind: 'line', label: 'Temperature (' + tU + ')' }, { kind: 'bars', label: 'Precipitation (' + pU + ')' }];
+    if (anyDry) items.push({ kind: 'dry', label: 'Under ' + trim(opts.dryBelow) + ' ' + pU });
+    var tickLabels = [], ptickLabels = [], ii;
+    for (ii = 0; ii <= STEPS; ii++) { tickLabels.push(trim(tAx.lo + tAx.step * ii)); ptickLabels.push(trim(pMax / STEPS * ii)); }
+    var widest = function (arr) { return Math.max.apply(null, arr.map(function (t) { return M(t, fs, 400); })); };
+    var swatch = fs * 1.5 + 6;
+    var padLeft = Math.max(Math.round(fs * 3.7), Math.ceil(fs * 1.6 + 8 + widest(tickLabels) + 4));
+    var padRight = Math.max(Math.round(fs * 3.7), Math.ceil(fs * 1.6 + 8 + widest(ptickLabels) + 4));
+    var legend = [], lx = padLeft, lrow = 0, legendMax = W - 12;
+    items.forEach(function (it) {
+      var label = fit(M, it.label, fs, 400, legendMax - padLeft - swatch);
+      var wItem = swatch + M(label, fs, 400);
+      if (lx > padLeft && lx + wItem > legendMax) { lrow++; lx = padLeft; }
+      legend.push({ kind: it.kind, label: label, x: lx, row: lrow, w: wItem });
+      lx += wItem + fs * 1.2;
+    });
+    var legendH = Math.round(fs * 1.7) + lrow * lineH;
+    var pad = { top: titleH + legendH + 6, left: padLeft, right: padRight };
     var plotW = W - pad.left - pad.right;
-    var plotH = Math.round(Math.max(210, W * 0.36));
-    var footer = footerLines(opts.source, W, fs, 12);
-    var monthRowH = Math.round(fs * 1.5);
+    var axisW = Math.max(M('Temperature (' + tU + ')', fs, 400), M('Precipitation (' + pU + ')', fs, 400));
+    var plotH = Math.max(Math.round(Math.max(210, W * 0.36)), Math.ceil(axisW) + 16);
+    var footer = footerLines(M, opts.source, W, fs, 12);
+    var monthRowH = Math.round(fs * 1.7);
     var axisTitleH = Math.round(fs * 1.3);
     var H = pad.top + plotH + monthRowH + (footer.length ? footer.length * Math.round(fs * 1.3) + 10 : 6) + 6;
     var colW = plotW / 12;
@@ -145,7 +214,8 @@
     return {
       blank: blank, W: W, H: H, fs: fs, pad: pad, plot: { x: pad.left, y: pad.top, w: plotW, h: plotH },
       colW: colW, barW: barW, tempAxis: tAx, precipMax: pMax, precipStep: pMax / STEPS, months: months,
-      footer: footer, titleH: titleH, legendH: legendH, monthRowH: monthRowH, axisTitleH: axisTitleH, title: title
+      footer: footer, titleH: titleH, legendH: legendH, monthRowH: monthRowH, axisTitleH: axisTitleH, title: title,
+      titleLines: titleLines, legend: legend, lineH: lineH, tickLabels: tickLabels, ptickLabels: ptickLabels
     };
   }
 
@@ -189,15 +259,9 @@
     var o = header(W, H, id, title + (opts.hemisphere === 'south' ? ' (months start in July)' : ''), climographDesc(L, opts));
     o += '<defs>' + CS.hatchPattern(id + 'h', BAR_BASE, 'rgba(31,36,48,.45)') + '</defs>';
     // title and legend
-    o += textEl(W / 2, L.titleH - 4, title, fs + 2, { anchor: 'middle', weight: 700 });
-    var ly = L.titleH + Math.round(fs * 1.2);
-    var items = [{ kind: 'line', label: 'Temperature (' + tU + ')' }, { kind: 'bars', label: 'Precipitation (' + pU + ')' }];
-    if (Number.isFinite(opts.dryBelow) && !L.blank) items.push({ kind: 'dry', label: 'Under ' + trim(opts.dryBelow) + ' ' + pU });
-    var lx = p.x;
-    items.forEach(function (it) {
-      o += legendItem(lx, ly, fs, it.kind, it.label, id);
-      lx += fs * 1.5 + 6 + it.label.length * fs * 0.52 + fs * 1.2;
-    });
+    L.titleLines.forEach(function (t, k) { o += textEl(W / 2, Math.round(fs * 1.7) - 4 + k * L.lineH, t, fs + 2, { anchor: 'middle', weight: 700 }); });
+    var ly0 = L.titleH + Math.round(fs * 1.2);
+    L.legend.forEach(function (it) { o += legendItem(it.x, ly0 + it.row * L.lineH, fs, it.kind, it.label, id); });
     // dry-month bands, under everything
     L.months.forEach(function (m) {
       if (m.dry) o += '<rect x="' + r1(p.x + L.colW * m.i) + '" y="' + p.y + '" width="' + r1(L.colW) + '" height="' + p.h + '" fill="' + DRY + '"/>';
@@ -207,15 +271,15 @@
     for (i = 0; i <= STEPS; i++) {
       var gy = p.y + p.h * (1 - i / STEPS);
       o += '<line x1="' + p.x + '" y1="' + r1(gy) + '" x2="' + (p.x + p.w) + '" y2="' + r1(gy) + '" stroke="' + (i === 0 ? INK : GRID) + '" stroke-width="' + (i === 0 ? 1.5 : 1) + '"/>';
-      o += textEl(p.x - 8, gy + fs * 0.35, trim(L.tempAxis.lo + L.tempAxis.step * i), fs, { anchor: 'end' });
-      o += textEl(p.x + p.w + 8, gy + fs * 0.35, trim(L.precipStep * i), fs, { anchor: 'start' });
+      o += textEl(p.x - 8, gy + fs * 0.35, L.tickLabels[i], fs, { anchor: 'end' });
+      o += textEl(p.x + p.w + 8, gy + fs * 0.35, L.ptickLabels[i], fs, { anchor: 'start' });
     }
     if (L.blank) for (i = 1; i < 12; i++) o += '<line x1="' + r1(p.x + L.colW * i) + '" y1="' + p.y + '" x2="' + r1(p.x + L.colW * i) + '" y2="' + (p.y + p.h) + '" stroke="' + GRID + '" stroke-width="1" stroke-dasharray="4 4"/>';
     o += '<line x1="' + p.x + '" y1="' + p.y + '" x2="' + p.x + '" y2="' + (p.y + p.h) + '" stroke="' + INK + '" stroke-width="1.5"/>';
     o += '<line x1="' + (p.x + p.w) + '" y1="' + p.y + '" x2="' + (p.x + p.w) + '" y2="' + (p.y + p.h) + '" stroke="' + INK + '" stroke-width="1.5"/>';
     // axis titles
-    o += textEl(fs * 0.9, p.y + p.h / 2, 'Temperature (' + tU + ')', fs, { anchor: 'middle', transform: 'rotate(-90 ' + r1(fs * 0.9) + ' ' + r1(p.y + p.h / 2) + ')' });
-    o += textEl(W - fs * 0.95, p.y + p.h / 2, 'Precipitation (' + pU + ')', fs, { anchor: 'middle', transform: 'rotate(90 ' + r1(W - fs * 0.95) + ' ' + r1(p.y + p.h / 2) + ')' });
+    o += textEl(fs * 1.1, p.y + p.h / 2, 'Temperature (' + tU + ')', fs, { anchor: 'middle', transform: 'rotate(-90 ' + r1(fs * 1.1) + ' ' + r1(p.y + p.h / 2) + ')' });
+    o += textEl(W - fs * 1.1, p.y + p.h / 2, 'Precipitation (' + pU + ')', fs, { anchor: 'middle', transform: 'rotate(90 ' + r1(W - fs * 1.1) + ' ' + r1(p.y + p.h / 2) + ')' });
     // bars, then the line over them
     L.months.forEach(function (m) {
       if (m.bar) o += '<rect x="' + r1(m.bar.x) + '" y="' + r1(m.bar.y) + '" width="' + r1(m.bar.w) + '" height="' + r1(m.bar.h) + '" fill="url(#' + id + 'h)" stroke="' + BAR_EDGE + '" stroke-width="1.5"/>';
@@ -229,7 +293,7 @@
     // months
     L.months.forEach(function (m) { o += textEl(m.cx, p.y + p.h + fs * 1.15, m.letter, fs, { anchor: 'middle', weight: 600 }); });
     // source
-    var fy = p.y + p.h + L.monthRowH + Math.round(fs * 0.9);
+    var fy = p.y + p.h + L.monthRowH + Math.round(fs * 1.0);
     L.footer.forEach(function (line, k) { o += textEl(12, fy + k * Math.round(fs * 1.3), line, fs, { fill: MUTED }); });
     return o + '</svg>';
   }
@@ -267,18 +331,33 @@
     if (vals) vals.forEach(function (v) { maxV = Math.max(maxV, v.left, v.right); });
     var axisMax = blank ? (Number.isFinite(opts.axisMax) && opts.axisMax > 0 ? opts.axisMax : 5) : CS.niceMax(maxV);
     var title = opts.title || '';
-    var titleH = Math.round(fs * 1.7);
-    var capH = opts.caption ? Math.round(fs * 1.5) : 0;
+    var M = measurer(opts);
+    var lineH = Math.round(fs * 1.5);
+    var titleLines = wrapPx(M, title || (blank ? 'Population pyramid of ________________' : 'Population pyramid'), fs + 2, 700, W - 24, 3);
+    var titleH = Math.round(fs * 1.7) + (titleLines.length - 1) * lineH;
+    var capLines = opts.caption ? wrapPx(M, opts.caption, fs, 400, W - 24, 3) : [];
+    var capH = capLines.length * lineH;
+    var tickLabels = [], ti;
+    for (ti = 0; ti <= STEPS; ti++) tickLabels.push(tickString(show, axisMax / STEPS * ti));
+    var tickW = Math.max.apply(null, tickLabels.map(function (t) { return M(t, fs, 400); }));
+    // the age gap holds the widest label (bold) with room either side of it; the outer ticks sit half over the edge
+    var ageW = Math.max.apply(null, ages.map(function (a) { return M(a, fs, 600); }));
+    var gw = Math.max(Math.round(fs * 2.5), Math.ceil(ageW + fs * 1.2));
+    var padX = Math.max(Math.round(fs * 1.4), Math.ceil(tickW / 2 + 6));
+    var ageLabW = M('Age', fs, 600);
+    var sw = fs * 1.5 + 6;
+    var sideMax = Math.max(40, W / 2 - padX - ageLabW / 2 - 12 - sw);
+    var legendLabels = [fit(M, labels[0], fs, 400, sideMax), fit(M, labels[1], fs, 400, sideMax)];
     var legendH = Math.round(fs * 1.7);
     var padTop = titleH + capH + legendH + 8;
-    var gw = Math.round(fs * 3.4);
-    var padX = Math.round(fs * 1.4);
     var hw = (W - 2 * padX - gw) / 2;
     var n = ages.length;
     var rowH = Math.max(fs * 1.25, Math.min(34, (W * 0.5) / n));
     var plotH = rowH * n;
-    var footer = footerLines(opts.source, W, fs, 12);
-    var tickRowH = Math.round(fs * 1.5), axisTitleH = Math.round(fs * 1.5);
+    var footer = footerLines(M, opts.source, W, fs, 12);
+    var axisText = show === 'percent' ? (valueType === 'percent' ? 'Percent of the population' : 'Percent of the whole population (both sides together)') : 'Number of people';
+    var axisLines = wrapPx(M, axisText, fs, 400, W - 24, 2);
+    var tickRowH = Math.round(fs * 1.5), axisTitleH = axisLines.length * lineH;
     var H = Math.round(padTop + plotH + tickRowH + axisTitleH + (footer.length ? footer.length * Math.round(fs * 1.3) + 10 : 6) + 6);
     var cx = W / 2;
     var bars = ages.map(function (age, i) {
@@ -297,12 +376,13 @@
       blank: blank, W: W, H: H, fs: fs, labels: labels, valueType: valueType, show: show, axisMax: axisMax, step: axisMax / STEPS,
       hw: hw, gw: gw, padX: padX, padTop: padTop, rowH: rowH, plotH: plotH, cx: cx, bars: bars, vals: vals, total: total,
       footer: footer, titleH: titleH, capH: capH, legendH: legendH, tickRowH: tickRowH, axisTitleH: axisTitleH, title: title,
+      titleLines: titleLines, capLines: capLines, lineH: lineH, tickLabels: tickLabels, legendLabels: legendLabels, axisLines: axisLines, ageW: ageW,
       leftEdge: cx - gw / 2, rightEdge: cx + gw / 2
     };
   }
 
-  function tickText(L, v) {
-    return L.show === 'percent' ? trim(v) + '%' : compact(v);
+  function tickString(show, v) {
+    return show === 'percent' ? trim(v) + '%' : compact(v);
   }
 
   function pyramidDesc(L) {
@@ -320,12 +400,12 @@
     var title = L.title || (L.blank ? 'Population pyramid of ________________' : 'Population pyramid');
     var o = header(W, H, id, title, pyramidDesc(L));
     o += '<defs>' + CS.hatchPattern(id + 'r', RIGHT_BASE, 'rgba(31,36,48,.45)') + '</defs>';
-    o += textEl(W / 2, L.titleH - 4, title, fs + 2, { anchor: 'middle', weight: 700 });
-    if (opts.caption) o += textEl(W / 2, L.titleH + L.capH - 6, opts.caption, fs, { anchor: 'middle', fill: MUTED });
+    L.titleLines.forEach(function (t, k) { o += textEl(W / 2, Math.round(fs * 1.7) - 4 + k * L.lineH, t, fs + 2, { anchor: 'middle', weight: 700 }); });
+    L.capLines.forEach(function (t, k) { o += textEl(W / 2, L.titleH + (k + 1) * L.lineH - 6, t, fs, { anchor: 'middle', fill: MUTED }); });
     var ly = L.titleH + L.capH + Math.round(fs * 1.2);
-    o += legendItem(L.padX, ly, fs, 'left', L.labels[0], id);
-    var rlabW = fs * 1.5 + 6 + L.labels[1].length * fs * 0.52;
-    o += legendItem(W - L.padX - rlabW, ly, fs, 'right', L.labels[1], id);
+    o += legendItem(L.padX, ly, fs, 'left', L.legendLabels[0], id);
+    var rlabW = fs * 1.5 + 6 + measurer(opts)(L.legendLabels[1], fs, 400);
+    o += legendItem(W - L.padX - rlabW, ly, fs, 'right', L.legendLabels[1], id);
     o += textEl(L.cx, ly, 'Age', fs, { anchor: 'middle', weight: 600 });
     var bottom = L.padTop + L.plotH, i;
     // vertical gridlines, both sides on one scale
@@ -333,7 +413,7 @@
       var dx = L.hw * i / STEPS;
       [L.leftEdge - dx, L.rightEdge + dx].forEach(function (x, k) {
         o += '<line x1="' + r1(x) + '" y1="' + L.padTop + '" x2="' + r1(x) + '" y2="' + r1(bottom) + '" stroke="' + (i === 0 ? INK : GRID) + '" stroke-width="' + (i === 0 ? 1.5 : 1) + '"/>';
-        if (k === 0 || i > 0) o += textEl(x, bottom + fs * 1.15, tickText(L, L.step * i), fs, { anchor: 'middle' });
+        if (k === 0 || i > 0) o += textEl(x, bottom + fs * 1.15, L.tickLabels[i], fs, { anchor: 'middle' });
       });
     }
     o += '<line x1="' + r1(L.leftEdge - L.hw) + '" y1="' + r1(bottom) + '" x2="' + r1(L.rightEdge + L.hw) + '" y2="' + r1(bottom) + '" stroke="' + INK + '" stroke-width="1.5"/>';
@@ -350,14 +430,14 @@
       }
       o += textEl(L.cx, b.cy + fs * 0.35, b.age, fs, { anchor: 'middle', weight: 600 });
     });
-    o += textEl(W / 2, bottom + L.tickRowH + fs * 1.0, L.show === 'percent' ? (L.valueType === 'percent' ? 'Percent of the population' : 'Percent of the whole population (both sides together)') : 'Number of people', fs, { anchor: 'middle' });
+    L.axisLines.forEach(function (t, k) { o += textEl(W / 2, bottom + L.tickRowH + fs * 1.0 + k * L.lineH, t, fs, { anchor: 'middle' }); });
     var fy = bottom + L.tickRowH + L.axisTitleH + Math.round(fs * 0.9);
     L.footer.forEach(function (line, k) { o += textEl(12, fy + k * Math.round(fs * 1.3), line, fs, { fill: MUTED }); });
     return o + '</svg>';
   }
 
   root.CpbCharts = {
-    tempAxis: tempAxis, size: size, compact: compact, DEFAULT_AGES: DEFAULT_AGES,
+    tempAxis: tempAxis, size: size, compact: compact, FONT: FONT, DEFAULT_AGES: DEFAULT_AGES,
     climographLayout: climographLayout, climograph: climograph,
     pyramidLayout: pyramidLayout, pyramid: pyramid
   };

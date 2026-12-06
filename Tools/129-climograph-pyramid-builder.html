@@ -355,13 +355,22 @@
   function chartBox() { return Math.max(360, Math.round(els.chart.clientWidth || 800)); }
   function slug(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40); }
 
+  /* text width in px, measured with the chart's own font stack on a canvas (4% over, so a different renderer of the
+     downloaded file still has room); CpbCharts falls back to a DejaVu-width estimate if this ever returns nothing */
+  var measureCtx = null;
+  function measure(text, fs, weight) {
+    if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
+    measureCtx.font = (weight || 400) + ' ' + fs + 'px ' + C.FONT;
+    return measureCtx.measureText(text).width * 1.04;
+  }
+
   function build(forPrint) {
     var W = forPrint ? 720 : chartBox();
     var fs = forPrint ? 14 : Math.max(17, Math.round(W / 46));
     var out = { ok: false, problems: [], errors: [] };
     if (st.kind === 'climograph') {
       var c = st.clim;
-      var o = { W: W, fontSize: fs, title: c.title, tempUnit: c.tempUnit, precipUnit: c.precipUnit, hemisphere: c.south ? 'south' : 'north', source: c.source, idPrefix: forPrint ? 'cpbp' : 'cpb' };
+      var o = { W: W, fontSize: fs, title: c.title, tempUnit: c.tempUnit, precipUnit: c.precipUnit, hemisphere: c.south ? 'south' : 'north', source: c.source, idPrefix: forPrint ? 'cpbp' : 'cpb', measure: measure };
       if (st.blank) {
         o.tempLo = st.blankC.lo; o.tempHi = st.blankC.hi; o.precipMax = st.blankC.precip;
         out.svg = C.climograph(null, o); out.ok = true; out.blank = true;
@@ -374,7 +383,7 @@
       out.name = 'climograph' + (c.title ? '-' + slug(c.title) : '');
     } else {
       var y = st.pyr;
-      var po = { W: W, fontSize: fs, title: y.title, labels: [y.left, y.right], valueType: y.type, show: y.show, caption: y.shape ? 'Shape of this pyramid: ' + y.shape : '', source: y.source, idPrefix: forPrint ? 'cpbp' : 'cpb' };
+      var po = { W: W, fontSize: fs, title: y.title, labels: [y.left, y.right], valueType: y.type, show: y.show, caption: y.shape ? 'Shape of this pyramid: ' + y.shape : '', source: y.source, idPrefix: forPrint ? 'cpbp' : 'cpb', measure: measure };
       if (st.blank) {
         po.axisMax = st.blankP.axis;
         out.svg = C.pyramid(null, po); out.ok = true; out.blank = true;
