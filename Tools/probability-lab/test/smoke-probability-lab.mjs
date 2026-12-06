@@ -118,13 +118,17 @@ const pdfOf = async page => pdfPages(await page.pdf({ preferCSSPageSize: true, p
   const desc = await page.$eval('#chart desc', n => n.textContent);
   ok(/Observed %/.test(desc) && /Expected %/.test(desc), 'and its description carries both series');
 
-  // the axis does not shrink between runs: it can only grow until Reset
+  // the axis fits the data on every run: after one trial it is no longer stuck at what 1,000 needed
   const top = () => page.$$eval('#chart svg text', ns => Math.max(...ns.filter(n => n.getAttribute('text-anchor') === 'end' && /^\d+$/.test(n.textContent)).map(n => Number(n.textContent))));
+  await page.click('#resetBtn'); await page.click('[data-run="1000"]'); await settle(page, 30);
+  const t1000 = await top();
   await page.click('#resetBtn'); await page.click('[data-run="1"]'); await settle(page, 30);
   const t1 = await top();
   await page.click('[data-run="1000"]'); await settle(page, 30);
   const t2 = await top();
-  ok(t2 <= t1 && t2 >= 50, `the y axis keeps its top (${t1} after 1 trial, ${t2} after 1,001) rather than rescaling`);
+  ok(t1 === 100 && t2 <= 75 && t2 >= 50, `the y axis is rescaled to the data (${t1} after one trial, ${t2} after 1,001)`);
+  await page.click('#resetBtn'); await page.click('[data-run="1000"]'); await page.click('[data-run="1"]'); await settle(page, 30);
+  ok((await top()) <= t1000, 'and does not stay at a larger top than the data needs');
 
   eq(page.__errs, [], 'no page errors on the coin');
   eq(page.__blocked, [], 'nothing fetched from off the site');
@@ -381,6 +385,55 @@ for (const motion of ['no-preference', 'reduce']) {
   await page.close();
 }
 
+// ---- the chart's text is readable from the back of the room (the projector defect) --------------------------------------
+// every <text> in the chart: its size in px as drawn (font-size x the svg's scale), and the box it occupies
+const textSizes = (page, sel) => page.$eval(sel, svg => {
+  const vb = svg.viewBox.baseVal, k = svg.getBoundingClientRect().width / vb.width;
+  return { k, rotated: [...svg.querySelectorAll('text[transform]')].filter(t => /rotate\(-40/.test(t.getAttribute('transform'))).length,
+    texts: [...svg.querySelectorAll('text')].map(t => ({ s: t.textContent, px: parseFloat(t.getAttribute('font-size')) * k, h: t.getBoundingClientRect().height, rot: /rotate/.test(t.getAttribute('transform') || '') })) };
+});
+for (const [w, h, min] of [[1280, 720, 16], [1920, 1080, 16]]) {
+  for (const kind of ['twodice', 'coin']) {
+    const page = await open({ width: w, height: h, settings: { kind } });
+    await page.click('[data-run="1000"]'); await settle(page, 60);
+    const m = await textSizes(page, '#chart svg');
+    const smallest = Math.min(...m.texts.map(t => t.px));
+    ok(smallest >= min, `${w}x${h} ${kind}: the smallest chart text is ${smallest.toFixed(1)} px, wants ${min}+`);
+    ok(m.texts.filter(t => !t.rot).every(t => t.h >= min), `${w}x${h} ${kind}: every horizontal label is ${min}+ px tall (smallest ${Math.min(...m.texts.filter(t => !t.rot).map(t => t.h)).toFixed(1)})`);
+    eq(m.rotated, 0, `${w}x${h} ${kind}: no tilted category labels`);
+    // nothing in the chart runs off the picture
+    const off = await page.$eval('#chart svg', svg => { const r = svg.getBoundingClientRect(); return [...svg.querySelectorAll('text')].filter(t => { const b = t.getBoundingClientRect(); return b.left < r.left - 1 || b.right > r.right + 1 || b.top < r.top - 1 || b.bottom > r.bottom + 1; }).map(t => t.textContent); });
+    eq(off, [], `${w}x${h} ${kind}: no chart text outside the picture`);
+    if (w === 1280) {
+      const sw = await page.$eval('#tableWrap', n => ({ sw: n.scrollWidth, cw: n.clientWidth }));
+      ok(sw.sw <= sw.cw, `1280x720 ${kind}: the results table fits its box with no sideways scroll (${sw.sw} in ${sw.cw})`);
+      ok(await page.$eval('#tableWrap thead th:last-child', th => { const r = th.getBoundingClientRect(); return r.right <= innerWidth; }), `1280x720 ${kind}: the Difference column is on screen`);
+    }
+    if (kind === 'twodice') {
+      await page.keyboard.press('f'); await settle(page, 200);
+      const f = await textSizes(page, '#chart svg');
+      ok(Math.min(...f.texts.map(t => t.px)) >= min, `${w}x${h} fullscreen: smallest chart text ${Math.min(...f.texts.map(t => t.px)).toFixed(1)} px`);
+      ok(Math.min(...f.texts.map(t => t.px)) >= m.k * 0 + smallest - 0.5, `${w}x${h} fullscreen: the type is no smaller than outside it`);
+      const sw2 = await page.$eval('#tableWrap', n => n.scrollWidth <= n.clientWidth);
+      ok(sw2, `${w}x${h} fullscreen: the table fits`);
+      await page.keyboard.press('f'); await settle(page, 150);
+    }
+    await page.close();
+  }
+}
+{
+  // paper: at least 8 pt (10.67 px at 96 dpi) once the sheet is 6.2 in wide
+  const page = await open({ width: 1280, height: 720, settings: { kind: 'twodice' } });
+  await page.click('[data-run="1000"]'); await settle(page, 40);
+  await page.click('#printBtn'); await settle(page, 60);
+  await page.emulateMedia({ media: 'print' }); await settle(page, 60);
+  const m = await textSizes(page, '#printArea .pl-chart svg');
+  const smallestPt = Math.min(...m.texts.map(t => t.px)) * 0.75;
+  ok(smallestPt >= 8, `print: the smallest chart text is ${smallestPt.toFixed(1)} pt, wants 8+`);
+  eq(m.rotated, 0, 'print: no tilted labels');
+  await page.close();
+}
+
 // ---- axe: each device, light and dark, with 1,000 trials in ----------------------------------------------------
 for (const dark of [false, true]) {
   for (const s of [{ kind: 'spinner', sectors: 12 }, { kind: 'die', sides: 12 }, { kind: 'coin' }, { kind: 'twodice' }, { kind: 'cards', by: 'suit' }]) {
@@ -396,3 +449,4 @@ await browser.close();
 server.close();
 console.log(`smoke-probability-lab: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
+

@@ -536,6 +536,7 @@
         'gvb-exit-ticket:customPrompts',
         'gvb-question-bank',
         'hall-pass-log-sections',
+        'lesson-week-grid',
         'np_rosters',
         'scv_calendar_v1',
         'seating-chart-v1',
@@ -567,7 +568,10 @@
       keys: [
         { k: 'daily-agenda' },
       ],
+      /* 'lesson-week-grid' is 119's week plan, read through LessonWeek.dayCells() for "Pull from the week plan"
+         and never written (G30 session 2). */
       reads: [
+        'lesson-week-grid',
         'scv_calendar_v1',
       ],
     },
