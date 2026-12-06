@@ -1545,6 +1545,44 @@
      "readme": "Six organizers: Venn diagram, T-chart, cause and effect, sequence chain (3 to 8 steps, wrapping after four), KWL chart, and main idea and details. Type the headings and any starter items, or load a worked example; the preview updates as you type. Project it fullscreen (F) and type into the boxes with the class, or print it filled in or as blank copies with writing lines, one or two to a page on Letter or A4, with a print preview. Organizers are saved by name on this device."
     },
     {
+     "href": "Tools/130-text-structure-toolkit.html",
+     "tool": "text-structure-toolkit",
+     "added": "2026-12-06",
+     "tags": "ela reading text structure signal words description sequence compare contrast cause effect problem solution passages poster organizer projector printable",
+     "filterTags": "reading projector printable ela",
+     "per": "130",
+     "name": "Text Structure Toolkit",
+     "pitch": "Project a short passage, ask which of five structures it uses, then reveal it with the signal words marked. Signal-word posters and blank organizers print.",
+     "comment": "First, signal words. Then, everything else.",
+     "chips": [
+      "reading",
+      "projector",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: first, signal words. Then, everything else.",
+     "readme": "Five text structures (description, sequence, compare and contrast, cause and effect, problem and solution). Ten short original passages (two per structure, checked by a second model): project one, ask which structure it is, then reveal it with its signal words marked and a one-line reason. A signal-word poster and a blank organizer per structure print through the print kit, with a preview. Nothing is stored."
+    },
+    {
+     "href": "Tools/131-sentence-combining.html",
+     "tool": "sentence-combining",
+     "added": "2026-12-06",
+     "tags": "ela grammar writing sentence combining types simple compound complex compound-complex clauses punctuation projector worksheet key",
+     "filterTags": "writing projector printable ela",
+     "per": "131",
+     "name": "Sentence Combining & Types",
+     "pitch": "Combine short sentences into a target type or name a sentence's type, then reveal models, the comma rule and the clauses. Worksheet and key print.",
+     "comment": "Short sentences, and then a long one.",
+     "chips": [
+      "writing",
+      "projector",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: short sentences, and then a long one.",
+     "readme": "Simple, compound, complex and compound-complex sentences. \"Combine these\" projects two or three short sentences and a target type; Reveal shows model answers, the punctuation rule and why. \"Name the type\" projects a sentence; Reveal shows its type with the clauses marked independent or dependent. 40 sets and 48 sentences, original and checked by a second model; hide any, add your own, share your own by link. A worksheet with an answer key prints for either, with a preview."
+    },
+    {
      "d": null,
      "href": "Tools/111-cer-argument-builder.html",
      "tool": "cer-paragraph-builder",
@@ -1875,6 +1913,63 @@
      "grade": "A",
      "gradeTitle": "Comment: the wave arrived; the dots stayed home.",
      "readme": "Sixty dots carry a travelling wave to the right, as a transverse wave (a rope: up and down) or a longitudinal one (a spring: back and forth, the compressions shaded and one compression and one rarefaction named), with a one-wavelength ruler (and an amplitude ruler on the transverse view) and a note that the dots do not travel. Sliders for amplitude (0.5 to 3 units), frequency (0.25 to 2 Hz) and wavelength (0.5 to 4 m); readouts for the period, the speed v = f × λ and the relative energy (amplitude squared, at the same frequency). Same medium holds the speed, so doubling the frequency halves the wavelength. Drag a marked dot and a graph draws its displacement against time; a moment-in-the-cycle slider scrubs the wave by hand. An optional tone, off at first and made only on its own press, gets higher with the frequency and louder with the amplitude. Five presets, three predict questions, a PNG snapshot, a share link, and a one-page sheet with a sketching grid, a three-setting table and a transverse-versus-longitudinal box. On the simulation kit; opens paused; nothing is stored."
+    },
+    {
+     "href": "Tools/126-density-buoyancy.html",
+     "tool": "density-buoyancy",
+     "added": "2026-12-06",
+     "tags": "science physics chemistry density mass volume sink float buoyancy buoyant force displacement liquid water salt water oil syrup honey density column layers clay boat simulation projector printable",
+     "filterTags": "projector printable science",
+     "per": "126",
+     "name": "Density & Buoyancy",
+     "pitch": "Drop an object into a tank on the projector and see whether it sinks, floats or hovers: density worked out as mass over volume, salt in the water, a density column of layered liquids, a clay ball and bowl, and a sheet to print.",
+     "comment": "Heavy has nothing to do with it; dense does.",
+     "chips": [
+      "projector",
+      "printable",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: heavy has nothing to do with it; dense does.",
+     "readme": "A tank with one liquid (vegetable oil, water, corn syrup or honey) or a density column of up to five layers stacked densest at the bottom, and an object chosen by material (cork, pine, candle wax, ice, HDPE plastic, aluminum, steel, copper, lead, gold), by a mass and a volume slider, or as one lump of clay that is a ball or a bowl. Drop it: it sinks, floats (with the percent under the surface) or hovers, and a density bar beside the tank marks the object's density and the liquid's. Readouts for mass, volume, density = mass ÷ volume, the liquid's density, the result and, for a sinker, its apparent mass in the liquid; a salt slider (sea water is 3.5 percent); a Show the forces toggle. Seven presets, three predict questions, a PNG snapshot, a share link and a one-page sheet with the formula, a worked example, a table and a blank column to draw. Densities are typical values. On the simulation kit; opens paused; nothing is stored."
+    },
+    {
+     "href": "Tools/127-plate-boundaries.html",
+     "tool": "plate-boundaries",
+     "added": "2026-12-06",
+     "tags": "science earth plate tectonics boundary convergent divergent transform subduction trench volcano earthquake mountain ridge rift fault simulation projector printable",
+     "filterTags": "projector printable science",
+     "per": "127",
+     "name": "Plate Boundaries",
+     "pitch": "Two plates meet, part or slide at a real speed while a time bar runs: a trench and volcanoes where one sinks, mountains, new ocean crust, an offset road, and earthquakes by depth.",
+     "comment": "Fingernail speed, mountain-sized result.",
+     "chips": [
+      "projector",
+      "printable",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: fingernail speed, mountain-sized result.",
+     "readme": "A cross-section of two plates (a map for a transform boundary) that changes as a time bar runs at one million years a second: ocean plate under a continent (trench, then a volcanic arc and the Andes-type mountains), ocean under ocean (an island arc), continent into continent (mountains and thick crust), a mid-ocean ridge with age bands, a continental rift valley, and a fault that offsets a road and a stream. Pick the boundary, the speed (about the real one: cm a year, 10 km per million years), the time and the angle of the sinking plate (the volcanoes form 100 / tan(angle) km from the trench). Earthquakes are marked by depth, shallow, intermediate or deep, with shape as well as colour. Three predict questions, a PNG snapshot, a share link, and a sheet with four blank cross-sections to label, a table and a how-far-in-10-million-years calculation. On the simulation kit; opens paused; nothing is stored."
+    },
+    {
+     "href": "Tools/128-solar-system-scale.html",
+     "tool": "solar-system-scale",
+     "added": "2026-12-06",
+     "tags": "science astronomy solar system planets orbit scale distance AU astronomical unit model basketball sun walk pace Kepler simulation projector printable",
+     "filterTags": "projector printable science",
+     "per": "128",
+     "name": "Solar System Scale",
+     "pitch": "The eight planets orbiting in a readable layout, then the same system with true distances, then a model walk that makes the Sun a basketball and every planet a bead you can pace out, with a printable walk sheet.",
+     "comment": "Every picture of the solar system lies a little.",
+     "chips": [
+      "projector",
+      "printable",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: every picture of the solar system lies a little.",
+     "readme": "One canvas, three views: the eight orbits in a readable layout (planets enlarged and the spacing squeezed, both said on the picture, or True sizes drawn to the Sun), the same system with the distances to scale (9 px per AU, where the inner four crowd the Sun, with a zoom on 0 to 2 AU), and a Model walk that turns the Sun into a basketball, soccer ball, grapefruit or any width and shows each planet's size and distance in millimetres, metres and paces, on a scrolling strip with a map of the whole walk and a table. Time runs a second to a month, a year or ten years, with Step one month. Readouts for the highlighted planet (distance, diameter, period, average orbital speed, size and distance in the model, the Moon in the model), five presets, three predict questions, a PNG snapshot, a share link, and a one-page walk sheet with the table, steps and a number line. On the simulation kit; opens paused; nothing is stored."
     },
     {
      "d": "1376ms",
@@ -2264,6 +2359,26 @@
      "gradeTitle": "Comment: plead the fifth on the homework.",
      "icon": "t050",
      "readme": "The 27 amendments as cards, each with its ratification year and one plain-language sentence (the Second Amendment shown in its own words), scoped to the Bill of Rights, rights and voting, or all 27. On the projector: Which amendment? (24 situations, one at a time, reveal the amendment and why), Match (up to six numbers and six lettered meanings, reveal), and the Preamble and the First and Second Amendments in their own words. Prints two-sided cut-apart cards (number on the front, meaning on the back, 28 to a page), a scenario sheet with a key, and the founding words, through the print kit with previews. Stores only the scope, the mode and the shuffle number."
+    },
+    {
+     "href": "Tools/129-climograph-pyramid-builder.html",
+     "tool": "climograph-pyramid-builder",
+     "added": "2026-12-06",
+     "tags": "social studies geography climate climograph temperature precipitation population pyramid age sex demographics chart blank projector printable",
+     "filterTags": "charts printable projector social-studies",
+     "per": "129",
+     "name": "Climograph &amp; Population Pyramid Builder",
+     "pitch": "Paste a year of weather or ages by sex and get a climograph or population pyramid, or print a blank one for students to plot.",
+     "comment": "Plots the rain so students can argue about the weather.",
+     "chips": [
+      "charts",
+      "printable",
+      "projector"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: plots the rain so students can argue about the weather.",
+     "icon": "t038",
+     "readme": "Paste 12 months of temperature and precipitation and get a climograph: precipitation as hatched bars on the right axis, temperature as a line with dots on the left, the months as J F M A M J J A S O N D (from July for the Southern Hemisphere), in °C or °F and mm or in, with optional shading of the months under a dry-month cut-off you set. Paste ages by sex and get a population pyramid: mirrored bars on one scale with the age groups between them, as percent of the whole population or as counts, and a shape caption you choose (growing quickly, steady or shrinking), never worked out for you. Sample cities (Phoenix, Seattle, Miami, Mumbai, Sydney) and countries (United States, Japan, Nigeria) load in one click, each with its published source printed on the chart. A line the tool cannot read is named by its line number. Download as PNG or SVG, copy the image, save named datasets, or print a blank climograph or pyramid with axes, scales you choose and gridlines for students to plot, through the print kit with a preview. Stores only what is on the page and the datasets you save. Works offline."
     }
    ]
   },
@@ -2729,16 +2844,22 @@
   "cer-paragraph-builder",
   "poetry-toolkit",
   "wave-explorer",
+  "solar-system-scale",
   "electoral-college-map",
   "coordinates-battleship",
   "map-scale-distance",
   "constitution-cards",
+  "climograph-pyramid-builder",
   "lesson-plan-week-grid",
   "graphic-organizer-maker",
   "tape-diagram-builder",
   "attendance-lunch-count",
   "protractor-angle-maker",
-  "missing-work-tracker"
+  "density-buoyancy",
+  "missing-work-tracker",
+  "plate-boundaries",
+  "text-structure-toolkit",
+  "sentence-combining"
  ],
  "tasks": [
   {

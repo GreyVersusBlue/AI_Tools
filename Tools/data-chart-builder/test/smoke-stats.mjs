@@ -6,6 +6,7 @@
 // deviation" choice beside them picks Population (divide by n, the default, so the old numbers do
 // not move) or Sample (divide by n - 1), and the cell names which. This checks on the running page:
 //   - 2,4,4,4,5,5,7,9 shows 2 as population and 2.14 as sample; n, min, max, mean, median unchanged;
+//     since M16 the strip also holds Q1 4, Q3 6, IQR 2 and MAD 1.5 after the median (10 cells, was 6);
 //   - one value in sample mode shows a dash, not NaN or 0;
 //   - the saved settings gain stdevMode only when sample is picked, and a reload keeps it;
 //   - a share link carries stdevMode only in sample mode, opens in sample, and a link without the
@@ -48,7 +49,7 @@ const stats = (p = page) => p.evaluate(() => {
 const paste = async (text, p = page) => {
   await p.fill('#data-input', text);
   await p.dispatchEvent('#data-input', 'input');
-  await p.waitForFunction(() => document.querySelectorAll('#stats-grid .stat-cell').length === 6);
+  await p.waitForFunction(() => document.querySelectorAll('#stats-grid .stat-cell').length === 10);
   await settle(p, 300);
 };
 const pick = async (id, p = page) => { await p.check('#' + id); await settle(p, 400); };
@@ -82,12 +83,12 @@ await paste(DATA);
 ok(await page.isVisible('#stdev-mode'), 'with data the choice is shown beside the stats');
 eq(await page.textContent('#stdev-mode legend'), 'Standard deviation', 'its legend');
 ok(await page.isChecked('#stdev-pop'), 'Population is picked by default');
-eq(await stats(), { n: '8', Min: '2', Max: '9', Mean: '5', Median: '4.5', 'Std Dev (population)': '2' },
+eq(await stats(), { n: '8', Min: '2', Max: '9', Mean: '5', Median: '4.5', Q1: '4', Q3: '6', IQR: '2', MAD: '1.5', 'Std Dev (population)': '2' },
   'population: 2, and the cell says population');
 
 /* ── 2. sample divides by n - 1 ────────────────────────────────────────── */
 await pick('stdev-sample');
-eq(await stats(), { n: '8', Min: '2', Max: '9', Mean: '5', Median: '4.5', 'Std Dev (sample)': '2.14' },
+eq(await stats(), { n: '8', Min: '2', Max: '9', Mean: '5', Median: '4.5', Q1: '4', Q3: '6', IQR: '2', MAD: '1.5', 'Std Dev (sample)': '2.14' },
   'sample: 2.14, and the other cells do not move');
 eq(await saved(), { hasHeaders: true, chartType: 'bar', showValues: true, stdevMode: 'sample' },
   'the saved settings gain stdevMode: sample');
@@ -122,7 +123,7 @@ async function openLink(payload, label) {
   const ctx = await prepPage(browser, BASE, { width: 1400, height: 1000 });
   const url = await page.evaluate(([p, base]) => window.StateLink.buildShareUrl('chart', p, { base }), [payload, URL_PAGE]);
   await ctx.goto(url, { waitUntil: 'networkidle' });
-  await ctx.waitForFunction(() => document.querySelectorAll('#stats-grid .stat-cell').length === 6);
+  await ctx.waitForFunction(() => document.querySelectorAll('#stats-grid .stat-cell').length === 10);
   await settle(ctx, 300);
   const s = await stats(ctx);
   const sampleChecked = await ctx.isChecked('#stdev-sample');

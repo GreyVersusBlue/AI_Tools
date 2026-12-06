@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Text Structure Toolkit</title>
+<meta name="description" content="Five text structures (description, sequence, compare and contrast, cause and effect, problem and solution): project a short passage, ask the class which structure it is, then reveal it with the signal words highlighted. A signal-word poster and a blank organizer for each structure print through the print kit.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/130-text-structure-toolkit.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/130-text-structure-toolkit.html">
+<meta property="og:title" content="Text Structure Toolkit — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Five text structures (description, sequence, compare and contrast, cause and effect, problem and solution): project a short passage, ask the class which structure it is, then reveal it with the signal words highlighted. A signal-word poster and a blank organizer for each structure print through the print kit.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Text Structure Toolkit — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Five text structures (description, sequence, compare and contrast, cause and effect, problem and solution): project a short passage, ask the class which structure it is, then reveal it with the signal words highlighted. A signal-word poster and a blank organizer for each structure print through the print kit.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M6 9h20M6 15h12M6 21h16' fill='none' stroke='%231f3a5f' stroke-width='2.5' stroke-linecap='round'/%3E%3Crect x='19' y='12' width='8' height='6' rx='1.5' fill='%23f2c94c'/%3E%3C/svg%3E">
+<!-- 130 Text Structure Toolkit (improvement list E17, part 1: AI-202, 2026-12-06).
+
+     Five structures: description, sequence, compare and contrast, cause and effect, problem and
+     solution. The words are Tools/text-structure-toolkit/tst-data.js (TstData: STRUCTURES,
+     PASSAGES and signalRanges(), the one function that finds the signal words, which the reveal
+     and the tests both call). The page adds no word of its own to the content.
+
+     THREE VIEWS on one stage (#stage, fullscreen through Stage.mount; F toggles):
+       - "Which structure?": one passage at a time, filtered by structure and grade. The class
+         reads it and names the structure; Reveal (R) shows the structure, the `why`, and the
+         passage's `signals` marked in the text (<mark>, bold and underlined, so not colour
+         alone). Previous and next (arrow keys) and Shuffle walk the list.
+       - Posters: a structure's name, its question, its definition and its signal words.
+       - Organizers: its blank organizer (a description web, a sequence chain, a compare chart,
+         cause-and-effect arrows, problem-and-solution boxes), CSS boxes and inline SVG.
+     The passage, the signal words and every poster line are 24px or more at 1280x720
+     (smoke-structure.mjs measures them, in the page and in fullscreen).
+
+     PRINTING is the kit's, through print-area.css: #printArea.pk-paper (black on white in either
+     theme) gets one .pk-page per poster or per organizer, the five or the one picked, on Letter
+     or A4. Preview pages opens PrintKit.preview. Ctrl+P presses no button, so beforeprint builds
+     the posters for the structures picked.
+
+     NOTHING IS STORED: no localStorage key, no share link. The passages are fixed. Part 2 of E17
+     brings the rest of the thirty passages and the passage worksheet with its key. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="text-structure-toolkit/tst-data.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 16px 20px 80px; line-height: 1.45;
+  }
+  .wrap { max-width: 1500px; margin: 0 auto; }
+  .app-header { margin-bottom: .6rem; }
+
+  label { font-weight: 600; font-size: .9rem; }
+  select {
+    font-family: inherit; font-size: .95rem; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line-strong); border-radius: 6px; padding: .4rem .5rem;
+  }
+  button {
+    font-family: inherit; font-size: .95rem; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+    border-radius: 7px; padding: .5rem .95rem;
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  button[aria-pressed="true"].secondary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .bar { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; margin: 0 0 .7rem; }
+  .bar .field { display: flex; gap: .4rem; align-items: center; }
+  .bar .views { display: flex; gap: .4rem; flex-wrap: wrap; }
+  .status { font-size: .88rem; color: var(--muted); margin: 0; min-height: 1.2em; }
+
+  /* ---- the stage: passage, poster or organizer ---- */
+  .tst-stage { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.4rem; }
+  .stage-bar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .9rem; }
+  .stage-bar .keys { color: var(--muted); font-size: .85rem; margin-left: auto; }
+  /* on the projector the picture takes the screen and one row of buttons sits under it */
+  #stage.is-fullscreen { min-height: 100vh; border-radius: 0; border: 0; padding: 2vh 3.5vw; overflow: auto;
+    display: flex; flex-flow: row wrap; align-content: space-between; gap: .6rem 1.2rem; }
+  #stage.is-fullscreen #view { flex: 1 1 100%; }
+  #stage.is-fullscreen .stage-bar { margin-top: 0; flex: 1 1 auto; }
+  #stage.is-fullscreen .views { order: 2; }
+  #stage.is-fullscreen .tst-big { font-size: clamp(26px, 2.1vw, 48px); line-height: 1.3; }
+
+  /* every line of the passage and the poster is 24px or more on a 1280 by 720 screen */
+  .tst-big { font-size: clamp(24px, 1.2vw + 10px, 40px); line-height: 1.4; }
+  .tst-count { font-size: 24px; color: var(--muted); margin: 0 0 .2em; }
+  #stage.is-fullscreen .tst-count { font-size: max(24px, .6em); }
+  .tst-ptitle { font-size: 1.25em; margin: 0 0 .35em; line-height: 1.2; }
+  .tst-text { margin: 0 0 .6em; max-width: 52em; }
+  .tst-text mark { background: var(--info-bg); color: var(--ink); font-weight: 700; text-decoration: underline 3px; text-underline-offset: .18em; padding: 0 .08em; border-radius: 3px; }
+  .tst-ask { margin: .2em 0 0; font-weight: 600; }
+  .tst-choices { display: flex; flex-wrap: wrap; gap: .3em .5em; margin: .3em 0 0; padding: 0; list-style: none; }
+  .tst-choices li { border: 2px solid var(--line-strong); border-radius: 999px; padding: .05em .6em; }
+  .tst-choices li.is-answer { border-color: var(--ink); background: var(--info-bg); font-weight: 700; }
+  .tst-answer { margin: .6em 0 0; padding: .45em .7em; border-left: 6px solid var(--accent); background: var(--card-2); }
+  .tst-answer strong { display: block; }
+  .tst-empty { font-size: 24px; color: var(--muted); }
+
+  /* poster (screen sizes; paper below) */
+  .tst-poster { text-align: center; max-width: 60em; margin: 0 auto; }
+  .tst-kicker { margin: 0; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .tst-pname { font-size: 2.1em; margin: 0; line-height: 1.1; }
+  .tst-pq { font-size: 1.15em; font-style: italic; margin: .2em 0 .4em; }
+  .tst-pdef { margin: 0 auto .6em; max-width: 34em; }
+  .tst-icon { display: block; margin: .2em auto .4em; width: 6em; height: 3em; color: var(--ink); }
+  .tst-sighead { font-size: 1em; margin: .3em 0 .3em; text-transform: uppercase; letter-spacing: .06em; }
+  .tst-sigs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11em), 1fr)); gap: .35em; list-style: none; padding: 0; margin: 0; }
+  .tst-sigs li { overflow-wrap: anywhere; border: 2px solid var(--line-strong); border-radius: 8px; padding: .15em .3em; font-weight: 700; background: var(--card); }
+
+  /* organizer (screen and paper share these; the type size comes from the container) */
+  .tst-org { font-size: 24px; }
+  .tst-org-title { font-size: 1.3em; margin: 0 0 .1em; }
+  .tst-org-sub { margin: 0 0 .5em; color: var(--muted); }
+  .tst-namedate { display: none; gap: 2em; margin: 0 0 .5em; }
+  .tst-namedate span { flex: 1; border-bottom: 1px solid currentColor; padding-bottom: 2px; }
+  .tst-box { border: 2px solid var(--line-strong); border-radius: 8px; background: var(--card); padding: .25em .45em; min-height: 3.2em; position: relative; }
+  .tst-box .tst-lab { font-weight: 700; font-size: .8em; }
+  .tst-arrow { display: flex; align-items: center; justify-content: center; color: var(--ink); }
+  .tst-arrow svg { width: 2em; height: 1.3em; display: block; }
+  .tst-arrow.down svg { transform: rotate(90deg); }
+  .tst-foot { margin: .6em 0 0; font-size: .8em; }
+  .tst-foot b { margin-right: .3em; }
+  /* description web: a topic in the middle, eight details round it, spokes behind */
+  .tst-web { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, minmax(3.6em, 1fr)); gap: 1.1em 1.6em; }
+  .tst-web > svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--line-strong); }
+  .tst-web line { stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .tst-web .tst-box.topic { border-width: 3px; border-color: var(--ink); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  /* sequence chain */
+  .tst-chain { display: grid; gap: .1em; }
+  .tst-chain .tst-box { min-height: 2.6em; }
+  /* compare chart */
+  .tst-cmp { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .tst-cmp th, .tst-cmp td { border: 2px solid var(--line-strong); padding: .25em .45em; text-align: left; vertical-align: top; }
+  .tst-cmp th { font-size: .9em; }
+  .tst-cmp td { height: 2.2em; }
+  .tst-cmp col.feat { width: 28%; }
+  .tst-alike { margin-top: .6em; }
+  /* cause and effect */
+  .tst-ce { display: grid; grid-template-columns: 1fr 2.6em 1fr; gap: .5em .3em; align-items: stretch; }
+  .tst-ce .tst-colhead { font-weight: 700; text-align: center; }
+  /* problem and solution */
+  .tst-ps { display: grid; gap: .2em; }
+  .tst-ps .two { display: grid; grid-template-columns: 1fr 1fr; gap: .8em; }
+
+  /* ---- paper: #printArea, black on white ---- */
+  #printArea .tst-sheet { color: #000; font-family: Arial, sans-serif; }
+  #printArea .tst-poster { font-size: 18pt; max-width: none; padding-top: .2in; }
+  #printArea .tst-kicker { color: #000; font-size: 14pt; }
+  #printArea .tst-pname { font-size: 50pt; }
+  #printArea .tst-pq { font-size: 24pt; }
+  #printArea .tst-pdef { font-size: 18pt; max-width: 6.6in; }
+  #printArea .tst-icon { width: 2.4in; height: 1.2in; color: #000; margin: .15in auto .25in; }
+  #printArea .tst-sighead { font-size: 16pt; }
+  #printArea .tst-sigs { grid-template-columns: 1fr 1fr; gap: .12in .2in; }
+  #printArea .tst-sigs li { font-size: 24pt; border-color: #000; background: transparent; padding: .06in .1in; }
+  #printArea .tst-org { font-size: 13pt; color: #000; }
+  #printArea .tst-org-sub { color: #000; }
+  #printArea .tst-namedate { display: flex; }
+  #printArea .tst-box { border-color: #000; background: #fff; border-width: 1.5px; }  /* opaque: the web's spokes run behind the boxes and must not show through the words */
+  #printArea .tst-web { grid-template-rows: repeat(3, minmax(2.3in, auto)); gap: .3in .35in; }
+  #printArea .tst-web > svg { color: #000; }
+  #printArea .tst-chain .tst-box { min-height: 1.15in; }
+  #printArea .tst-cmp th, #printArea .tst-cmp td { border-color: #000; }
+  #printArea .tst-cmp td { height: .95in; }
+  #printArea .tst-alike .tst-box { min-height: 1.3in; }
+  #printArea .tst-ce .tst-box { min-height: 2in; }
+  #printArea .tst-ps .tst-box { min-height: 1.75in; }
+  #printArea .tst-arrow { color: #000; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Text Structure Toolkit</h1>
+      <p class="sub">Project a short passage, ask the class which of the five structures it uses, then reveal it with the signal words marked. Each structure has a signal-word poster and a blank organizer to print.</p>
+    </div>
+  </div>
+
+  <div class="bar">
+    <div class="views" id="viewsGroup" role="group" aria-label="What to show">
+      <button type="button" class="secondary" data-view="reveal" aria-pressed="true">Which structure?</button>
+      <button type="button" class="secondary" data-view="poster" aria-pressed="false">Posters</button>
+      <button type="button" class="secondary" data-view="organizer" aria-pressed="false">Organizers</button>
+    </div>
+    <div class="field" id="filterField">
+      <label for="structSelect">Structure</label>
+      <select id="structSelect"></select>
+    </div>
+    <div class="field" id="gradeField">
+      <label for="gradeSelect">Grade</label>
+      <select id="gradeSelect"></select>
+    </div>
+    <button type="button" class="secondary" id="shuffleBtn">Shuffle</button>
+  </div>
+
+  <div id="stage" class="tst-stage" aria-label="The projector view">
+    <div id="view" aria-live="polite"></div>
+    <div class="stage-bar">
+      <button type="button" class="secondary" id="prevBtn">&larr; Previous</button>
+      <button type="button" id="revealBtn" aria-pressed="false">Reveal</button>
+      <button type="button" class="secondary" id="nextBtn">Next &rarr;</button>
+      <button type="button" class="secondary" id="stageBtn">Present fullscreen</button>
+      <span class="keys" id="keysHint">Keys: &larr; &rarr; R F</span>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:1rem">
+    <h2>Print</h2>
+    <div class="bar">
+      <div class="field">
+        <label for="printWhich">Structures</label>
+        <select id="printWhich"></select>
+      </div>
+      <div class="field">
+        <label for="paperSelect">Paper</label>
+        <select id="paperSelect">
+          <option value="letter">US Letter</option>
+          <option value="a4">A4</option>
+        </select>
+      </div>
+    </div>
+    <div class="bar">
+      <button type="button" class="secondary" id="previewPostersBtn">Preview posters</button>
+      <button type="button" id="printPostersBtn">Print posters</button>
+      <button type="button" class="secondary" id="previewOrgsBtn">Preview organizers</button>
+      <button type="button" id="printOrgsBtn">Print organizers</button>
+    </div>
+    <p class="status" id="printNote">A poster or an organizer is one page. Nothing has been printed on paper by this site’s tests.</p>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+  var D = TstData;
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var els = {};
+  ['structSelect', 'gradeSelect', 'gradeField', 'shuffleBtn', 'stage', 'view', 'prevBtn', 'revealBtn', 'nextBtn',
+   'stageBtn', 'keysHint', 'printWhich', 'paperSelect', 'previewPostersBtn', 'printPostersBtn', 'previewOrgsBtn',
+   'printOrgsBtn', 'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
+  var viewBtns = Array.prototype.slice.call(document.querySelectorAll('[data-view]'));
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function svg(tag, attrs) { var n = document.createElementNS(SVGNS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); return n; }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+
+  /* ---------- state (in memory only) ---------- */
+  var view = 'reveal';
+  var struct = '';        // '' = every structure (reveal); a poster or organizer always has one
+  var grade = '';
+  var order = [];         // indexes into the filtered passages
+  var idx = 0;
+  var revealed = false;
+  var shown = 'description';   // the structure on the poster and organizer views
+
+  function fillSelects() {
+    var o = el('option', '', 'All five'); o.value = ''; els.structSelect.appendChild(o);
+    var w = el('option', '', 'All five'); w.value = ''; els.printWhich.appendChild(w);
+    D.STRUCTURES.forEach(function (s) {
+      var a = el('option', '', s.name); a.value = s.key; els.structSelect.appendChild(a);
+      var b = el('option', '', s.name + ' only'); b.value = s.key; els.printWhich.appendChild(b);
+    });
+    var g = el('option', '', 'All grades'); g.value = ''; els.gradeSelect.appendChild(g);
+    var grades = [];
+    D.PASSAGES.forEach(function (p) { if (grades.indexOf(p.grade) === -1) grades.push(p.grade); });
+    grades.sort().forEach(function (n) { var x = el('option', '', 'Grade ' + n); x.value = String(n); els.gradeSelect.appendChild(x); });
+  }
+
+  function filtered() {
+    return D.PASSAGES.filter(function (p) {
+      return (!struct || p.structure === struct) && (!grade || String(p.grade) === grade);
+    });
+  }
+  function resetOrder() {
+    var n = filtered().length;
+    order = []; for (var i = 0; i < n; i++) order.push(i);
+    idx = 0; revealed = false;
+  }
+  function shuffle() {
+    for (var i = order.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = order[i]; order[i] = order[j]; order[j] = t; }
+    idx = 0; revealed = false;
+  }
+
+  /* ---------- the passage ---------- */
+  function passageText(p, marked) {
+    var t = el('p', 'tst-text');
+    if (!marked) { t.textContent = p.text; return t; }
+    var at = 0;
+    D.signalRanges(p.text, p.signals).forEach(function (r) {
+      if (r.start > at) t.appendChild(document.createTextNode(p.text.slice(at, r.start)));
+      t.appendChild(el('mark', '', p.text.slice(r.start, r.end)));
+      at = r.end;
+    });
+    if (at < p.text.length) t.appendChild(document.createTextNode(p.text.slice(at)));
+    return t;
+  }
+
+  function drawReveal() {
+    var list = filtered();
+    var box = el('div', 'tst-big tst-reveal');
+    if (!list.length) {
+      box.appendChild(el('p', 'tst-empty', 'No passage matches this structure and grade yet.'));
+      els.view.appendChild(box);
+      return;
+    }
+    var p = list[order[idx]];
+    var s = D.structure(p.structure);
+    box.dataset.id = p.id;
+    box.appendChild(el('p', 'tst-count', 'Passage ' + (idx + 1) + ' of ' + list.length + ' · Grade ' + p.grade));
+    box.appendChild(el('h2', 'tst-ptitle', p.title));
+    box.appendChild(passageText(p, revealed));
+    box.appendChild(el('p', 'tst-ask', 'Which structure is it?'));
+    var ch = el('ul', 'tst-choices');
+    D.STRUCTURES.forEach(function (x) {
+      var li = el('li', revealed && x.key === s.key ? 'is-answer' : '', x.name);
+      ch.appendChild(li);
+    });
+    box.appendChild(ch);
+    if (revealed) {
+      var ans = el('div', 'tst-answer');
+      ans.appendChild(el('strong', '', s.name));
+      ans.appendChild(el('span', 'tst-why', p.why));
+      box.appendChild(ans);
+    }
+    els.view.appendChild(box);
+  }
+
+  /* ---------- the small picture on a poster (decorative) ---------- */
+  function icon(key) {
+    var g = svg('svg', { viewBox: '0 0 120 60', 'class': 'tst-icon', 'aria-hidden': 'true', focusable: 'false' });
+    var st = { fill: 'none', stroke: 'currentColor', 'stroke-width': '3', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+    function add(tag, a) { var n = svg(tag, Object.assign({}, st, a)); g.appendChild(n); return n; }
+    function arrow(x1, y1, x2, y2) {
+      add('line', { x1: x1, y1: y1, x2: x2, y2: y2 });
+      var ang = Math.atan2(y2 - y1, x2 - x1), L = 6;
+      add('path', { d: 'M' + (x2 - L * Math.cos(ang - .5)) + ' ' + (y2 - L * Math.sin(ang - .5)) + 'L' + x2 + ' ' + y2 + 'L' + (x2 - L * Math.cos(ang + .5)) + ' ' + (y2 - L * Math.sin(ang + .5)) });
+    }
+    if (key === 'description') {
+      add('circle', { cx: 60, cy: 30, r: 11 });
+      [[20, 8], [100, 8], [20, 52], [100, 52]].forEach(function (c) {
+        var dx = c[0] - 60, dy = c[1] - 30, d = Math.sqrt(dx * dx + dy * dy);   /* a spoke runs from rim to rim */
+        add('line', { x1: 60 + dx * 11 / d, y1: 30 + dy * 11 / d, x2: c[0] - dx * 5 / d, y2: c[1] - dy * 5 / d });
+        add('circle', { cx: c[0], cy: c[1], r: 5 });
+      });
+    } else if (key === 'sequence') {
+      [6, 46, 86].forEach(function (x) { add('rect', { x: x, y: 18, width: 28, height: 24, rx: 4 }); });
+      arrow(35, 30, 45, 30); arrow(75, 30, 85, 30);
+    } else if (key === 'compare-contrast') {
+      add('circle', { cx: 46, cy: 30, r: 24 }); add('circle', { cx: 74, cy: 30, r: 24 });
+    } else if (key === 'cause-effect') {
+      add('rect', { x: 6, y: 16, width: 36, height: 28, rx: 4 }); add('rect', { x: 78, y: 16, width: 36, height: 28, rx: 4 });
+      arrow(46, 30, 74, 30);
+    } else {
+      add('rect', { x: 6, y: 16, width: 36, height: 28, rx: 4 });
+      add('path', { d: 'M86 31l8 8 16-18' });
+      arrow(46, 30, 74, 30);
+    }
+    return g;
+  }
+
+  function poster(s) {
+    var p = el('div', 'tst-poster');
+    p.dataset.key = s.key;
+    p.appendChild(el('p', 'tst-kicker', 'Text structure'));
+    p.appendChild(el('h2', 'tst-pname', s.name));
+    p.appendChild(el('p', 'tst-pq', s.question));
+    p.appendChild(icon(s.key));
+    p.appendChild(el('p', 'tst-pdef', s.definition));
+    p.appendChild(el('h3', 'tst-sighead', 'Signal words'));
+    var ul = el('ul', 'tst-sigs');
+    s.signals.forEach(function (w) { ul.appendChild(el('li', '', w)); });
+    p.appendChild(ul);
+    return p;
+  }
+
+  /* ---------- organizers ---------- */
+  function box(label, cls) {
+    var b = el('div', 'tst-box' + (cls ? ' ' + cls : ''));
+    if (label) b.appendChild(el('span', 'tst-lab', label));
+    return b;
+  }
+  function arrowEl(down) {
+    var a = el('div', 'tst-arrow' + (down ? ' down' : ''));
+    var g = svg('svg', { viewBox: '0 0 40 24', 'aria-hidden': 'true', focusable: 'false' });
+    g.appendChild(svg('path', { d: 'M2 12h32M24 3l10 9-10 9', fill: 'none', stroke: 'currentColor', 'stroke-width': '3', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+    a.appendChild(g);
+    return a;
+  }
+  var BUILD = {
+    description: function () {
+      var w = el('div', 'tst-web');
+      var lines = svg('svg', { viewBox: '0 0 300 300', preserveAspectRatio: 'none', 'aria-hidden': 'true', focusable: 'false' });
+      [[50, 50], [150, 50], [250, 50], [50, 150], [250, 150], [50, 250], [150, 250], [250, 250]].forEach(function (c) {
+        lines.appendChild(svg('line', { x1: 150, y1: 150, x2: c[0], y2: c[1] }));
+      });
+      w.appendChild(lines);
+      for (var i = 0; i < 9; i++) w.appendChild(i === 4 ? box('Topic', 'topic') : box('Detail'));
+      return w;
+    },
+    sequence: function () {
+      var c = el('div', 'tst-chain');
+      var labels = ['First', 'Next', 'Then', 'After that', 'Finally'];
+      labels.forEach(function (l, i) {
+        c.appendChild(box((i + 1) + '. ' + l));
+        if (i < labels.length - 1) c.appendChild(arrowEl(true));
+      });
+      return c;
+    },
+    'compare-contrast': function () {
+      var wrap = el('div');
+      var t = el('table', 'tst-cmp');
+      var cg = el('colgroup'); cg.appendChild(el('col', 'feat')); cg.appendChild(el('col')); cg.appendChild(el('col')); t.appendChild(cg);
+      var hr = el('tr');
+      ['Feature', 'Topic A:', 'Topic B:'].forEach(function (h) { var th = el('th', '', h); th.scope = 'col'; hr.appendChild(th); });
+      var th = el('thead'); th.appendChild(hr); t.appendChild(th);
+      var tb = el('tbody');
+      for (var r = 0; r < 5; r++) { var tr = el('tr'); for (var c = 0; c < 3; c++) tr.appendChild(el('td')); tb.appendChild(tr); }
+      t.appendChild(tb);
+      wrap.appendChild(t);
+      var a = el('div', 'tst-alike'); a.appendChild(box('How are they alike?')); wrap.appendChild(a);
+      return wrap;
+    },
+    'cause-effect': function () {
+      var g = el('div', 'tst-ce');
+      g.appendChild(el('div', 'tst-colhead', 'Cause')); g.appendChild(el('div')); g.appendChild(el('div', 'tst-colhead', 'Effect'));
+      for (var i = 0; i < 3; i++) { g.appendChild(box()); g.appendChild(arrowEl(false)); g.appendChild(box()); }
+      return g;
+    },
+    'problem-solution': function () {
+      var g = el('div', 'tst-ps');
+      g.appendChild(box('Problem'));
+      g.appendChild(arrowEl(true));
+      var two = el('div', 'two'); two.appendChild(box('Solution 1')); two.appendChild(box('Solution 2')); g.appendChild(two);
+      g.appendChild(arrowEl(true));
+      g.appendChild(box('Result'));
+      return g;
+    }
+  };
+  function organizer(s) {
+    var o = el('div', 'tst-org');
+    o.dataset.key = s.key;
+    o.appendChild(el('h2', 'tst-org-title', s.organizer));
+    var nd = el('div', 'tst-namedate'); nd.appendChild(el('span', '', 'Name')); nd.appendChild(el('span', '', 'Date')); o.appendChild(nd);
+    o.appendChild(el('p', 'tst-org-sub', s.name + ': ' + s.question));
+    o.appendChild(BUILD[s.key]());
+    var f = el('p', 'tst-foot'); f.appendChild(el('b', '', 'Signal words:')); f.appendChild(document.createTextNode(s.signals.join(', '))); o.appendChild(f);
+    return o;
+  }
+
+  /* ---------- drawing the stage ---------- */
+  function draw() {
+    clear(els.view);
+    viewBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.view === view)); });
+    var isReveal = view === 'reveal';
+    els.gradeField.hidden = !isReveal;
+    els.shuffleBtn.hidden = !isReveal;
+    els.revealBtn.hidden = !isReveal;
+    els.revealBtn.setAttribute('aria-pressed', String(revealed));
+    els.revealBtn.textContent = revealed ? 'Hide' : 'Reveal';
+    els.keysHint.textContent = isReveal ? 'Keys: ← → R F' : 'Keys: ← → F';
+    if (isReveal) {
+      drawReveal();
+      var n = filtered().length;
+      els.prevBtn.disabled = els.nextBtn.disabled = n < 2;
+      els.revealBtn.disabled = n === 0;
+      return;
+    }
+    els.prevBtn.disabled = els.nextBtn.disabled = false;
+    var s = D.structure(shown);
+    var wrap = el('div', view === 'poster' ? 'tst-big' : '');
+    wrap.appendChild(view === 'poster' ? poster(s) : organizer(s));
+    els.view.appendChild(wrap);
+  }
+
+  function step(d) {
+    if (view === 'reveal') {
+      if (order.length < 2) return;
+      idx = (idx + d + order.length) % order.length; revealed = false;
+    } else {
+      var keys = D.STRUCTURES.map(function (s) { return s.key; });
+      shown = keys[(keys.indexOf(shown) + d + keys.length) % keys.length];
+      els.structSelect.value = shown;
+    }
+    draw();
+  }
+  function toggleReveal() {
+    if (view !== 'reveal' || !filtered().length) return;
+    revealed = !revealed; draw();
+  }
+
+  els.prevBtn.addEventListener('click', function () { step(-1); });
+  els.nextBtn.addEventListener('click', function () { step(1); });
+  els.revealBtn.addEventListener('click', toggleReveal);
+  els.shuffleBtn.addEventListener('click', function () { shuffle(); draw(); });
+  els.structSelect.addEventListener('change', function () {
+    if (view === 'reveal') { struct = els.structSelect.value; resetOrder(); }
+    else { shown = els.structSelect.value || 'description'; }
+    draw();
+  });
+  els.gradeSelect.addEventListener('change', function () { grade = els.gradeSelect.value; resetOrder(); draw(); });
+  viewBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      view = b.dataset.view;
+      /* the menu keeps "All five" only on the passage view */
+      els.structSelect.options[0].hidden = view !== 'reveal';
+      els.structSelect.options[0].disabled = view !== 'reveal';
+      els.structSelect.value = view === 'reveal' ? struct : shown;
+      draw();
+    });
+  });
+
+  Stage.mount(els.stage, {
+    button: els.stageBtn,
+    labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' },
+    hud: document.getElementById('viewsGroup'),
+    hotkeys: { ArrowLeft: function () { step(-1); }, ArrowRight: function () { step(1); }, r: toggleReveal }
+  });
+
+  /* ---------- printing ---------- */
+  var built = false;
+  function which() {
+    var k = els.printWhich.value;
+    return k ? [D.structure(k)] : D.STRUCTURES.slice();
+  }
+  function buildSheet(kind) {
+    PrintKit.setPage({ paper: els.paperSelect.value, orientation: 'portrait', margin: '0.5in' });
+    clear(els.printArea);
+    which().forEach(function (s) {
+      var page = el('div', 'tst-sheet pk-page ' + (kind === 'poster' ? 'tst-sheet-poster' : 'tst-sheet-org'));
+      page.appendChild(kind === 'poster' ? poster(s) : organizer(s));
+      els.printArea.appendChild(page);
+    });
+    built = true;
+    return true;
+  }
+  /* as 118: a Print button builds its sheet and prints; its Preview builds the same sheet and its Print presses that button */
+  function wirePreview(previewBtn, build, printBtn) {
+    printBtn.addEventListener('click', function () { if (build()) window.print(); });
+    previewBtn.addEventListener('click', function () {
+      if (build()) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); } });
+    });
+  }
+  wirePreview(els.previewPostersBtn, function () { return buildSheet('poster'); }, els.printPostersBtn);
+  wirePreview(els.previewOrgsBtn, function () { return buildSheet('organizer'); }, els.printOrgsBtn);
+  window.addEventListener('beforeprint', function () { if (!built) buildSheet('poster'); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  fillSelects();
+  resetOrder();
+  draw();
+  document.body.dataset.ready = 'yes';
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

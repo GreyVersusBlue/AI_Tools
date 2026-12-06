@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Plate Boundaries</title>
+<meta name="description" content="A cross-section of two plates (or a map for a transform boundary) that moves at a real rate while the time bar runs, building the landforms each boundary makes: a trench and volcanoes where one plate sinks, mountains where continents meet, new crust where plates part, an offset road where they slide. Earthquakes by depth, a dip angle, presets, predictions and a printable sheet.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/127-plate-boundaries.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/127-plate-boundaries.html">
+<meta property="og:title" content="Plate Boundaries — AsPerMyLessonPlan.com">
+<meta property="og:description" content="A cross-section of two plates (or a map for a transform boundary) that moves at a real rate while the time bar runs, building the landforms each boundary makes: a trench and volcanoes where one plate sinks, mountains where continents meet, new crust where plates part, an offset road where they slide. Earthquakes by depth, a dip angle, presets, predictions and a printable sheet.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Plate Boundaries — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="A cross-section of two plates (or a map for a transform boundary) that moves at a real rate while the time bar runs, building the landforms each boundary makes: a trench and volcanoes where one plate sinks, mountains where continents meet, new crust where plates part, an offset road where they slide. Earthquakes by depth, a dip angle, presets, predictions and a printable sheet.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M3 12h12l9 10' fill='none' stroke='%231f3a5f' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M15 12h14v4H19' fill='none' stroke='%231f3a5f' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- 127 Plate Boundaries (improvement list S12, AI-198, 2026-12-06). A tool page on the simulation
+     kit (_shared/sim-kit.js; its header is the reference), copied from 114 Wave Explorer.
+
+     The arithmetic and the words are Tools/plate-boundaries/pb-model.js (PlatesModel), pure, held by
+     Tools/plate-boundaries/test/pb-model.test.mjs: km = rate_cm_per_yr * 10 * Myr; the sinking plate
+     at depth x * tan(dip); the volcanic arc 100 / tan(dip) km from the trench; quakes by depth band;
+     the collision, the crust age and the transform offset. The page draws; it adds no rule.
+
+     The stage is one 900 by 600 SVG: a 900 by 480 picture (a cross-section; a top-down map for the
+     transform boundary) over a 900 by 120 strip (the time bar with a draggable handle, the rate, the
+     distance moved, a scale bar). The picture is rebuilt from the time each frame, so a scrub, a step
+     and a share link all land on the same picture. Vertical size is exaggerated and the page says so;
+     the sinking plate is drawn at its real angle (the horizontal and vertical scales are the same
+     there, 0.42 px per km). Nothing is drawn as fast: the rate is shown as cm per year and the page
+     says plates move about as fast as fingernails grow.
+
+     Kit pieces used: loop (one million years a second), controls, readouts, announcer, predict (three
+     questions), drag (the time handle), mountStage, snapshot, state (?sim= carries the boundary, the
+     rate, the time, the angle and the four toggles; NOTHING IS STORED ON THIS DEVICE), observationSheet
+     and mountPrint. It always opens paused. The drawing colours are scoped to #stage (--pb-*), not :root. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<link rel="stylesheet" href="../_shared/sim-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .app-header { margin-bottom: 0.6rem; }
+  .sim-stage { background: var(--card); }
+  .sim-stage { width: min(100%, max(480px, calc((100vh - 14.5rem) * 1.5))); }
+
+  /* the drawing's colours, scoped to the stage (no new :root tokens) */
+  #stage {
+    --pb-water: #cfe6f5; --pb-mantle: #f2d7b6; --pb-lith: #cbc4b6; --pb-oc: #4b5a6e; --pb-cc: #8a6a47;
+    --pb-hot: #ee7a3a; --pb-volc: #7a3418; --pb-q1: #c2410c; --pb-q2: #8a6100; --pb-q3: #5b34c7;
+    --pb-new1: #2d6c8c; --pb-new2: #86b5ce; --pb-map-a: #d9e8d2; --pb-map-b: #efe3c4; --pb-road: #4a4a4a;
+    --pb-stream: #2f7fb3; --pb-arrow: #1f3a5f;
+  }
+  [data-theme="dark"] #stage {
+    --pb-water: #17384f; --pb-mantle: #5a3b2a; --pb-lith: #6c675d; --pb-oc: #a9bdd2; --pb-cc: #c9a27a;
+    --pb-hot: #e8743b; --pb-volc: #d98a5a; --pb-q1: #ff9a6b; --pb-q2: #ffd166; --pb-q3: #b9a2ff;
+    --pb-new1: #86b8d4; --pb-new2: #3d6d8a; --pb-map-a: #2f4a33; --pb-map-b: #4d4430; --pb-road: #d6d6d6;
+    --pb-stream: #6bb6e8; --pb-arrow: #b9d3f0;
+  }
+  #svg text { font-size: 21px; fill: var(--ink); }
+  #svg .pb-halo { paint-order: stroke; stroke: var(--card); stroke-width: 6px; stroke-linejoin: round; }
+  #svg .pb-strong { font-weight: 600; }
+  .pb-water { fill: var(--pb-water); }
+  .pb-mantle { fill: var(--pb-mantle); }
+  .pb-lith { fill: var(--pb-lith); stroke: var(--ink); stroke-width: 1; stroke-opacity: 0.35; }
+  .pb-oc { fill: var(--pb-oc); }
+  .pb-cc { fill: var(--pb-cc); }
+  .pb-hot { fill: var(--pb-hot); opacity: 0.55; }
+  .pb-lava { fill: var(--pb-hot); }
+  .pb-volc { fill: var(--pb-volc); stroke: var(--ink); stroke-width: 1.5; }
+  .pb-new1 { fill: var(--pb-new1); }
+  .pb-new2 { fill: var(--pb-new2); }
+  .pb-magma { fill: none; stroke: var(--pb-hot); stroke-width: 4; stroke-dasharray: 4 6; }
+  .pb-lead { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 4; fill: none; opacity: 0.7; }
+  .pb-fault { stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 8 5; fill: none; }
+  .pb-depthline { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 2 6; opacity: 0.8; }
+  .pb-arrow { stroke: var(--pb-arrow); stroke-width: 5; fill: none; stroke-linecap: round; }
+  .pb-arrowhead { fill: var(--pb-arrow); }
+  .pb-flow { stroke: var(--pb-hot); stroke-width: 5; fill: none; stroke-linecap: round; opacity: 0.9; }
+  .pb-flowhead { fill: var(--pb-hot); }
+  .pb-q1 { fill: var(--pb-q1); stroke: var(--card); stroke-width: 1; }
+  .pb-q2 { fill: var(--pb-q2); stroke: var(--ink); stroke-width: 1; }
+  .pb-q3 { fill: var(--pb-q3); stroke: var(--card); stroke-width: 1; }
+  .pb-legend { fill: var(--card); stroke: var(--ink); stroke-width: 1; stroke-opacity: 0.4; fill-opacity: 0.92; }
+  .pb-mapa { fill: var(--pb-map-a); }
+  .pb-mapb { fill: var(--pb-map-b); }
+  .pb-road { stroke: var(--pb-road); stroke-width: 7; fill: none; }
+  .pb-roadc { stroke: var(--card); stroke-width: 2; stroke-dasharray: 12 10; fill: none; }
+  .pb-stream { stroke: var(--pb-stream); stroke-width: 7; fill: none; stroke-linecap: round; }
+  .pb-strip { fill: var(--card); stroke: var(--ink); stroke-opacity: 0.35; }
+  .pb-bar { stroke: var(--ink); stroke-width: 6; stroke-linecap: round; }
+  .pb-barfill { stroke: var(--accent); stroke-width: 6; stroke-linecap: round; }
+  .pb-tick { stroke: var(--ink); stroke-width: 2; }
+  .pb-hit { fill: transparent; }
+  .pb-knob { fill: #e8590c; stroke: var(--ink); stroke-width: 2.5; }
+  .pb-ring { fill: none; stroke: transparent; stroke-width: 4; }
+  #timeHandle { cursor: grab; }
+  #timeHandle:focus { outline: none; }
+  #timeHandle:focus-visible .pb-ring { stroke: var(--accent); }
+  #panel [data-sim-readout="forms"] > dd, #panel [data-sim-readout="example"] > dd, #panel [data-sim-readout="pace"] > dd, #panel [data-sim-readout="arc"] > dd { white-space: normal; font-size: 1.05rem; font-weight: 400; line-height: 1.35; }
+  /* room at the panel's right edge for the fixed Aa button, so it never covers the end of a line */
+  #panel { padding-right: 3.6rem; }
+  .pb-pick { display: inline-flex; align-items: center; gap: 0.4rem; }
+
+  /* the blank diagrams on the sheet */
+  .pb-blanks { display: grid; grid-template-columns: 1fr 1fr; gap: 0.1in 0.2in; margin: 0 0 0.12in; break-inside: avoid; }
+  .pb-blank { break-inside: avoid; }
+  .pb-blank svg { display: block; width: 100%; height: auto; }
+  .pb-blank p { margin: 0.02in 0 0; font-size: 10pt; }
+  .pb-keyline { margin: 0.05in 0; font-size: 11pt; }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <a class="back-link" href="../index.html">&larr; Toolkit</a>
+    <h1>Plate Boundaries</h1>
+    <p class="sub">Watch two plates meet, part or slide, and the landforms and earthquakes each boundary builds over millions of years.</p>
+  </div>
+</header>
+<main>
+  <div class="toolbar sim-toolbar" id="bar">
+    <label for="boundary">Boundary</label>
+    <select id="boundary"></select>
+    <label for="preset">Start from</label>
+    <select id="preset">
+      <option value="">A setup…</option>
+      <option value="five">Same plates: 5 million years</option>
+      <option value="fifty">Same plates, ten times the time: 50 million years</option>
+      <option value="steep">Steep dive: 60 degrees</option>
+      <option value="shallow">Shallow dive: 20 degrees</option>
+    </select>
+    <button type="button" class="sim-btn" id="play">Play</button>
+    <button type="button" class="sim-btn" id="step">Step 1 million years</button>
+    <button type="button" class="sim-btn" id="slower" aria-label="Slower">&minus;</button>
+    <output class="sim-speed" id="speed" aria-label="Speed">1x</output>
+    <button type="button" class="sim-btn" id="faster" aria-label="Faster">+</button>
+    <button type="button" class="sim-btn" id="reset">Reset</button>
+    <button type="button" class="sim-btn" id="ask">Predict</button>
+    <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="share">Share</button>
+    <button type="button" class="sim-btn" id="full">Fullscreen</button>
+    <button type="button" class="sim-btn" id="preview">Preview pages</button>
+    <button type="button" class="sim-btn" id="print">Print observation sheet</button>
+  </div>
+  <p class="share-note" id="shareNote" hidden></p>
+  <div id="simApp" class="sim-app">
+    <div id="stage" class="sim-stage paper-sheet">
+      <!-- role="group", not "img": the time handle takes focus (axe: nested-interactive). -->
+      <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="Plate boundary picture: a cross-section or map of two plates, with a time bar underneath">
+        <defs><clipPath id="pbclip"><rect x="0" y="0" width="900" height="480"></rect></clipPath></defs>
+        <g id="scene" clip-path="url(#pbclip)"></g>
+        <g id="strip"></g>
+        <g id="timeHandle"></g>
+      </svg>
+    </div>
+    <div id="panel" class="sim-side"></div>
+  </div>
+</main>
+<div id="printArea" class="pk-paper"></div>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
+<script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/sim-kit.js"></script>
+<script src="plate-boundaries/pb-model.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var M = PlatesModel;
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = $('svg'), scene = $('scene'), strip = $('strip'), handleG = $('timeHandle'), panelEl = $('panel');
+
+  /* the picture's geometry: 0.42 px per km both ways for the sinking plate, so its angle is true;
+     everything else (crust, relief, ocean depth) is exaggerated, and the page says so */
+  var PX = 0.42, MAPPX = 0.1, W = 900, CH = 480;
+  var SEA = 110, LAND = 104, FLOOR = 150, TH = 42, OCR = 10, CCR = 34, CBOT = 205, OBOT = FLOOR + TH;
+  var BAR_X = 60, BAR_W = 440, BAR_Y = 526;
+
+  var DEFAULTS = { b: 'oc-conv', rate: 7, t: 0, dip: M.DIP.value, quakes: true, volcanoes: true, mantle: false, labels: true };
+  var state = Object.assign({}, DEFAULTS);
+
+  function el(name, attrs, parent, text) {
+    var n = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+  function f1(v) { return (Math.round(v * 10) / 10).toString(); }
+  function pts(list) { return list.map(function (p) { return f1(p[0]) + ',' + f1(p[1]); }).join(' '); }
+  function poly(list, cls, parent, attrs) { return el('polygon', Object.assign({ points: pts(list), 'class': cls }, attrs || {}), parent); }
+  function down(list, dy) { return list.map(function (p) { return [p[0], p[1] + dy]; }); }
+  function rev(list) { return list.slice().reverse(); }
+  function onlyFull(v) { return (Math.round(v * 10) / 10).toString(); }
+  function data(g, id) { g.setAttribute('data-landform', id); return g; }
+
+  /* a label with a halo; `id` names the landform for a suite */
+  function label(parent, x, y, text, id, anchor, strong) {
+    var t = el('text', { x: f1(x), y: f1(y), 'class': 'pb-halo' + (strong ? ' pb-strong' : ''), 'text-anchor': anchor || 'start' }, parent, text);
+    if (id) t.setAttribute('data-landform', id);
+    return t;
+  }
+  function leader(parent, x1, y1, x2, y2) { return el('line', { x1: f1(x1), y1: f1(y1), x2: f1(x2), y2: f1(y2), 'class': 'pb-lead' }, parent); }
+  function arrow(parent, x1, y1, x2, y2, cls, headCls, size) {
+    el('line', { x1: f1(x1), y1: f1(y1), x2: f1(x2), y2: f1(y2), 'class': cls }, parent);
+    var len = Math.hypot(x2 - x1, y2 - y1) || 1, dx = (x2 - x1) / len, dy = (y2 - y1) / len, s = size || 14;
+    var bx = x2 - dx * s, by = y2 - dy * s;
+    el('path', { d: 'M' + f1(x2 + dx * 3) + ' ' + f1(y2 + dy * 3) + ' L' + f1(bx - dy * s * 0.7) + ' ' + f1(by + dx * s * 0.7) +
+      ' L' + f1(bx + dy * s * 0.7) + ' ' + f1(by - dx * s * 0.7) + 'Z', 'class': headCls }, parent);
+  }
+  function plateArrow(parent, x1, y, x2) { arrow(parent, x1, y, x2, y, 'pb-arrow', 'pb-arrowhead', 15); }
+
+  /* one earthquake mark: a circle (shallow), a triangle (intermediate), a square (deep) */
+  function quakeMark(parent, x, y, band) {
+    if (band === 'shallow') return el('circle', { cx: f1(x), cy: f1(y), r: 4.5, 'class': 'pb-q1', 'data-band': band }, parent);
+    if (band === 'intermediate') return el('path', { d: 'M' + f1(x) + ' ' + f1(y - 7.5) + ' L' + f1(x + 7) + ' ' + f1(y + 5.5) + ' L' + f1(x - 7) + ' ' + f1(y + 5.5) + 'Z', 'class': 'pb-q2', 'data-band': band }, parent);
+    return el('rect', { x: f1(x - 6), y: f1(y - 6), width: 12, height: 12, 'class': 'pb-q3', 'data-band': band }, parent);
+  }
+  function legend(parent) {
+    var g = el('g', { id: 'legend' }, parent);
+    el('rect', { x: 8, y: 372, width: 306, height: 104, rx: 8, 'class': 'pb-legend' }, g);
+    quakeMark(g, 28, 396, 'shallow'); el('text', { x: 46, y: 403 }, g, 'Shallow 0–70 km');
+    quakeMark(g, 28, 428, 'intermediate'); el('text', { x: 46, y: 435 }, g, 'Intermediate 70–300 km');
+    quakeMark(g, 28, 460, 'deep'); el('text', { x: 46, y: 467 }, g, 'Deep 300–700 km');
+  }
+  function volcano(parent, x, yBase, h, w) {
+    el('path', { d: 'M' + f1(x - w / 2) + ' ' + f1(yBase + 2) + ' L' + f1(x - w * 0.09) + ' ' + f1(yBase - h) + ' L' + f1(x + w * 0.09) + ' ' + f1(yBase - h) + ' L' + f1(x + w / 2) + ' ' + f1(yBase + 2) + 'Z', 'class': 'pb-volc' }, parent);
+    el('ellipse', { cx: f1(x), cy: f1(yBase - h), rx: f1(w * 0.09), ry: 3, 'class': 'pb-lava' }, parent);
+  }
+
+  /* ── the cross-section of a sinking plate: ocean-continent, ocean-ocean, and the ocean that closes ── */
+  function drawSubduction(id, t, rate, dip) {
+    var oo = id === 'oo-conv', cc = id === 'cc-conv';
+    var d = dip * Math.PI / 180, cs = Math.cos(d), sn = Math.sin(d);
+    var TX = cc ? 470 : 280;
+    var collided = cc && M.collided(rate, t);
+    var yT = FLOOR + M.trenchDepthKm(id, t) * 2.5;
+    var gapPx = cc ? M.gapKm(rate, t) * PX : 0;
+    var xBe = TX - gapPx;                              // where the left continent's edge meets the sea floor
+    var L = M.slabLength(id, rate, t, dip) * PX;       // the sinking plate's length down its dip, px
+    var tipX = TX + L * cs, tipY = yT + L * sn;
+    var nx = -sn, ny = cs;
+
+    el('rect', { x: 0, y: SEA, width: W, height: CH - SEA, 'class': 'pb-water' }, scene);
+    el('rect', { x: 0, y: OBOT, width: W, height: CH - OBOT, 'class': 'pb-mantle' }, scene);
+
+    /* the upper plate (a continent, or the other ocean plate); after a collision, one thick continent */
+    var surfaceY;
+    if (collided) {
+      var mk = M.mountainKm(rate, t), mt = mk / 8 * 75, root = (M.crustKm(rate, t) - 35) / 35 * 45;
+      var top = [], bot = [];
+      for (var x = 0; x <= W; x += 6) {
+        var dx = x - TX, b = Math.max(0, 1 - Math.abs(dx) / 170), jag = 0.82 + 0.18 * Math.sin(dx / 9);
+        top.push([x, LAND - mt * b * jag]); bot.push([x, LAND + CCR + root * b]);
+      }
+      poly(top.concat([[W, CBOT], [0, CBOT]]), 'pb-lith', scene);
+      poly(top.concat(rev(bot)), 'pb-cc', scene, { 'data-landform': 'root' });
+      surfaceY = function (xx) { var dd = xx - TX, bb = Math.max(0, 1 - Math.abs(dd) / 170); return LAND - mt * bb * (0.82 + 0.18 * Math.sin(dd / 9)); };
+      if (state.labels) {
+        /* a tall range would put the word under the title: set it beside the range instead */
+        if (LAND - mt - 14 < 70) label(scene, TX + 150, 74, 'Mountains', 'mountains', 'start', true);
+        else label(scene, TX, LAND - mt - 14, 'Mountains', 'mountains', 'middle', true);
+        label(scene, TX - 120, 192, 'Thick crust', 'root', 'end');
+      }
+    } else {
+      var upper;
+      if (oo) upper = [[TX, yT], [TX, FLOOR], [W, FLOOR]];
+      else upper = [[TX, yT], [TX, FLOOR], [TX + 40, 125], [TX + 80, LAND], [W, LAND]];
+      var bottomY = oo ? OBOT : CBOT;
+      poly(upper.concat([[W, bottomY], [TX, bottomY]]), 'pb-lith', scene);
+      var uTop = upper.slice(1);
+      poly(uTop.concat(rev(down(uTop, oo ? OCR : CCR))), oo ? 'pb-oc' : 'pb-cc', scene);
+      surfaceY = function (xx) {
+        if (oo) return FLOOR;
+        if (xx <= TX + 40) return FLOOR + (125 - FLOOR) * Math.max(0, xx - TX) / 40;
+        if (xx <= TX + 80) return 125 + (LAND - 125) * (xx - TX - 40) / 40;
+        return LAND;
+      };
+      if (cc) {
+        var lb = xBe - 30;
+        var leftTop = [[0, LAND], [lb, LAND], [lb + 30, FLOOR]];
+        poly(leftTop.concat([[lb + 30, CBOT], [0, CBOT]]), 'pb-lith', scene);
+        poly(leftTop.concat(rev(down(leftTop, CCR))), 'pb-cc', scene);
+        if (state.labels && state.b === 'cc-conv') label(scene, lb - 8, 175, 'Continent', 'continent', 'end');
+      }
+    }
+
+    /* the sinking plate: the flat part, the bend at the trench, then down at the dip */
+    var x0 = cc ? (collided ? TX : xBe) : 0;
+    function slabShape(th) {
+      var top = collided ? [[TX, yT], [tipX, tipY]] : [[x0, FLOOR], [Math.max(x0, TX - 40), FLOOR], [TX, yT], [tipX, tipY]];
+      var bot = collided ? [[TX + th * nx, yT + th * ny], [tipX + th * nx, tipY + th * ny]]
+        : [[x0, FLOOR + th], [Math.max(x0, TX - 40), FLOOR + th], [TX + th * nx, yT + th * ny], [tipX + th * nx, tipY + th * ny]];
+      return top.concat(rev(bot));
+    }
+    poly(slabShape(TH), 'pb-lith', scene, { 'data-landform': 'slab' });
+    poly(slabShape(OCR), 'pb-oc', scene);
+
+    /* the trench's floor, the seam where it meets the upper plate, before a collision */
+    if (!collided && (M.trenchDepthKm(id, t) > 0)) data(el('g', {}, scene), 'trench');
+
+    /* relative motion */
+    /* the plates keep converging after the continents meet (India still closes on Asia at about 4.5 cm a year) */
+    plateArrow(scene, 30, 176, 130);
+    arrow(scene, 860, 190, 770, 190, 'pb-arrow', 'pb-arrowhead', 15);
+
+    /* mantle flow, if asked: flowing in under the plates and down with the slab */
+    if (state.mantle) {
+      var fl = el('g', { id: 'flow' }, scene);
+      arrow(fl, 50, 255, 210, 255, 'pb-flow', 'pb-flowhead', 15);
+      arrow(fl, 860, 290, 700, 270, 'pb-flow', 'pb-flowhead', 15);
+      /* beside the sinking plate, on its underside, pointing down the slab with it (dip-aware) */
+      var fo = TH + 90, fs0 = 90, fs1 = 220;
+      arrow(fl, TX + fs0 * cs + fo * nx, yT + fs0 * sn + fo * ny, TX + fs1 * cs + fo * nx, yT + fs1 * sn + fo * ny, 'pb-flow', 'pb-flowhead', 15);
+    }
+
+    /* the volcanic arc: where the slab is about 100 km down, 100 / tan(dip) km from the trench */
+    var arcX = TX + M.arcDistance(dip) * PX;
+    var arcOn = M.arcPresent(id, rate, t, dip);
+    if (state.volcanoes && arcOn) {
+      var gr = M.arcGrowth(rate, t, dip), yB = surfaceY(arcX);
+      var h = (oo ? 12 + 66 * gr : 12 + 34 * gr);
+      var g = el('g', { id: 'arc' }, scene);
+      data(g, 'arc');
+      el('line', { x1: f1(arcX), y1: f1(yT + 100 * PX * 1 + 0), x2: f1(arcX), y2: f1(yB), 'class': 'pb-magma' }, g);
+      volcano(g, arcX, yB, h, 72);
+      if (gr > 0.3) volcano(g, arcX + 58, surfaceY(arcX + 58), h * 0.6, 54);
+      if (state.labels) label(scene, arcX + 100, Math.min(yB - h * 0.4, 86), oo ? 'Island arc' : 'Volcanic arc', 'arc', 'start', true);
+    }
+    /* the 100 km line, from the arc to the slab */
+    if (arcOn && state.volcanoes) {
+      var yd = yT + 100 * PX;
+      el('line', { x1: f1(arcX), y1: f1(yd), x2: 888, y2: f1(yd), 'class': 'pb-depthline' }, scene);
+      if (state.labels) label(scene, 888, yd + 26, 'sinking plate 100 km down', null, 'end');
+    }
+
+    /* earthquakes along the slab, by depth */
+    if (state.quakes) {
+      var qs = M.quakeSample(220), smax = M.slabMax(dip), qg = el('g', { id: 'quakes' }, scene);
+      var tipKm = M.slabLength(id, rate, t, dip);
+      qs.forEach(function (q) {
+        var s = q.u * smax;
+        if (s > tipKm) return;
+        var depth = s * sn, v = 4 + q.v * (TH - 8);
+        quakeMark(qg, TX + s * PX * cs + v * nx, yT + s * PX * sn + v * ny, M.depthBand(depth));
+      });
+      if (collided) {
+        M.quakeSample(40).forEach(function (q) { quakeMark(qg, TX - 110 + q.v * 220, LAND + 10 + q.u * (CBOT - LAND - 14), 'shallow'); });
+      }
+      if (t > 0) legend(scene);
+    }
+
+    /* the words */
+    if (state.labels) {
+      if (!collided && M.trenchDepthKm(id, t) > 0) {
+        label(scene, TX - 14, 92, 'Trench', 'trench', 'end', true);
+        leader(scene, TX - 14, 98, TX - 2, yT - 4);
+      }
+      if (t > 0) {
+        var s1 = Math.max(L * 0.55, Math.min(L, 60));
+        var px1 = TX + s1 * cs + (TH + 12) * nx, py1 = yT + s1 * sn + (TH + 12) * ny;
+        if (L > 40) label(scene, px1, py1 + 8, 'Sinking plate', 'slab', 'end', true);
+      }
+      if (!collided) label(scene, cc ? xBe + 14 : 146, 186, cc ? '' : 'Ocean plate', 'oplate', 'start');
+      if (!collided && !cc) label(scene, W - 16, 164, oo ? 'Ocean plate' : 'Continent: thick, buoyant', 'uplate', 'end');
+      if (cc && !collided && gapPx > 140) label(scene, (xBe + TX) / 2 + 15, 134, 'Closing ocean', 'closing', 'middle');
+      label(scene, 16, 300, 'Mantle', 'mantle', 'start');
+    }
+    return { arcX: arcX, TX: TX };
+  }
+
+  /* ── plates moving apart: a ridge on the sea floor, or a rift in a continent ── */
+  function drawDivergent(id, t, rate) {
+    var AX = 450, oc = id === 'o-div';
+    var half = M.km(rate, t) / 2 * PX;       // new crust on each side, px
+    if (oc) {
+      el('rect', { x: 0, y: SEA, width: W, height: CH - SEA, 'class': 'pb-water' }, scene);
+      var top = [], bot = [];
+      for (var x = 0; x <= W; x += 6) {
+        var dx = x - AX, ad = Math.abs(dx);
+        var y = FLOOR - 30 * Math.exp(-ad / 120) + (t > 0 ? 14 * Math.exp(-Math.pow(dx / 13, 2)) : 0);
+        top.push([x, y]); bot.push([x, y + 22 + 34 * (1 - Math.exp(-ad / 150))]);
+      }
+      poly(bot.concat([[W, CH], [0, CH]]), 'pb-mantle', scene);
+      poly(top.concat(rev(bot)), 'pb-lith', scene);
+      /* a hot lens under the ridge */
+      el('ellipse', { cx: AX, cy: FLOOR + 48, rx: 70, ry: 26, 'class': 'pb-hot' }, scene);
+      /* the crust, in 10-million-year bands inside the new crust */
+      var bandKm = M.distAtAge(10, rate), bandPx = bandKm * PX;
+      var edges = [0];
+      for (var e = bandPx; e < half + 0.01 && edges.length < 30; e += bandPx) edges.push(e);
+      var topAt = function (dxp) { var ad2 = Math.abs(dxp); return FLOOR - 30 * Math.exp(-ad2 / 120) + (t > 0 ? 14 * Math.exp(-Math.pow(dxp / 13, 2)) : 0); };
+      function crustStrip(a, b, cls) {
+        var up = [], dn = [];
+        for (var xx = a; xx <= b + 0.01; xx += Math.max(2, (b - a) / 12)) { up.push([xx, topAt(xx)]); }
+        if (!up.length || up[up.length - 1][0] < b) up.push([b, topAt(b)]);
+        dn = rev(down(up, OCR));
+        poly(up.concat(dn), cls, scene);
+      }
+      for (var k = 0; k + 1 < edges.length + 1; k++) {
+        var a = edges[k], b = k + 1 < edges.length ? edges[k + 1] : half;
+        if (b <= a) continue;
+        var cls = k % 2 === 0 ? 'pb-new1' : 'pb-new2';
+        [-1, 1].forEach(function (sgn) {
+          var lo = Math.min(a, b), hi = Math.max(a, b);
+          var xs = sgn > 0 ? [AX + lo, AX + hi] : [AX - hi, AX - lo];
+          crustStrip(xs[0], xs[1], cls);
+        });
+      }
+      crustStrip(0, AX - half, 'pb-oc'); crustStrip(AX + half, W, 'pb-oc');
+      if (t === 0) { crustStrip(AX - 1, AX + 1, 'pb-oc'); }
+      /* ages, on the new crust */
+      if (state.labels && edges.length > 1) {
+        var every = Math.max(1, Math.ceil(78 / bandPx));
+        for (var j = every; j < edges.length; j += every) {
+          [-1, 1].forEach(function (sg) {
+            if (AX + sg * edges[j] < 30 || AX + sg * edges[j] > W - 30) return;
+            leader(scene, AX + sg * edges[j], 87, AX + sg * edges[j], topAt(sg * edges[j]));
+            label(scene, AX + sg * edges[j], 81, (j * 10) + ' Myr', null, 'middle');
+          });
+        }
+        label(scene, AX, 60, 'Crust age: youngest at the ridge', 'newcrust', 'middle');
+      }
+      if (state.volcanoes && t > 0) {
+        var lv = el('g', { id: 'ridgevolc' }, scene); data(lv, 'volcanoes');
+        el('path', { d: 'M' + (AX - 14) + ' ' + (FLOOR - 16) + ' L' + AX + ' ' + (FLOOR - 36) + ' L' + (AX + 14) + ' ' + (FLOOR - 16) + 'Z', 'class': 'pb-lava' }, lv);
+        el('line', { x1: AX, y1: OBOT + 24, x2: AX, y2: FLOOR - 14, 'class': 'pb-magma' }, lv);
+      }
+      if (state.quakes && t > 0) {
+        var qg = el('g', { id: 'quakes' }, scene);
+        M.quakeSample(34).forEach(function (q) { quakeMark(qg, AX + (q.v - 0.5) * 70, FLOOR - 8 + q.u * 50, 'shallow'); });
+        legend(scene);
+      }
+      plateArrow(scene, 330, 172, 250);
+      plateArrow(scene, 570, 172, 650);
+      if (state.mantle) {
+        var fl = el('g', { id: 'flow' }, scene);
+        arrow(fl, AX, 345, AX, 262, 'pb-flow', 'pb-flowhead', 15);
+        arrow(fl, AX - 30, 252, AX - 200, 252, 'pb-flow', 'pb-flowhead', 15);
+        arrow(fl, AX + 30, 252, AX + 200, 252, 'pb-flow', 'pb-flowhead', 15);
+      }
+      if (state.labels && t > 0) {
+        label(scene, AX - 24, 106, 'Mid-ocean ridge', 'ridge', 'end', true);
+        label(scene, AX + 24, 106, 'Rift valley', 'rift', 'start', true);
+        leader(scene, AX - 40, 112, AX - 60, FLOOR - 24);
+        leader(scene, AX + 40, 112, AX + 3, FLOOR - 4);
+        label(scene, 16, 300, 'Mantle', 'mantle', 'start');
+        label(scene, 16, 208, 'Older ocean plate', 'oplate', 'start');
+      }
+      return;
+    }
+    /* a rift in a continent */
+    var gr = M.riftDepth(t), dep = 46 * gr, hw = 14 + half;
+    el('rect', { x: 0, y: CBOT, width: W, height: CH - CBOT, 'class': 'pb-mantle' }, scene);
+    var P = [[-W, 0], [-(hw + 44), 0], [-(hw + 34), 0.38], [-(hw + 12), 0.38], [-(hw + 2), 1], [hw + 2, 1], [hw + 12, 0.38], [hw + 34, 0.38], [hw + 44, 0], [W, 0]];
+    var topY = function (dxp) {
+      for (var i = 0; i + 1 < P.length; i++) {
+        if (dxp >= P[i][0] && dxp <= P[i + 1][0]) { var f = (dxp - P[i][0]) / ((P[i + 1][0] - P[i][0]) || 1); return LAND + dep * (P[i][1] + (P[i + 1][1] - P[i][1]) * f); }
+      }
+      return LAND;
+    };
+    var tp = [], bt = [], lb = [];
+    for (var x2 = 0; x2 <= W; x2 += 6) {
+      var dd = x2 - AX, yy = (t > 0) ? topY(dd) : LAND, th = Math.exp(-Math.pow(dd / 160, 2));
+      tp.push([x2, yy]); bt.push([x2, yy + CCR - 14 * gr * th]); lb.push([x2, CBOT - 62 * gr * th]);
+    }
+    el('ellipse', { cx: AX, cy: CBOT + 10, rx: 120, ry: 40, 'class': 'pb-hot' }, scene);
+    poly(tp.concat(rev(lb)), 'pb-lith', scene);
+    poly(tp.concat(rev(bt)), 'pb-cc', scene);
+    if (t > 0) {
+      var fg = el('g', { id: 'faults' }, scene); data(fg, 'faults');
+      [-1, 1].forEach(function (sg) {
+        el('line', { x1: f1(AX + sg * (hw + 39)), y1: f1(LAND + dep * 0.19), x2: f1(AX + sg * (hw - 5)), y2: f1(LAND + dep + 70), 'class': 'pb-fault' }, fg);
+      });
+    }
+    if (state.volcanoes && t >= 5) {
+      var vg = el('g', { id: 'riftvolc' }, scene); data(vg, 'volcanoes');
+      var vg1 = M.growth(t, 5, 15);
+      volcano(vg, AX, topY(0), 18 + 40 * vg1, 56);
+      if (t >= 20) volcano(vg, AX + hw + 250, LAND, 26 + 30 * M.growth(t, 20, 15), 70);
+      el('line', { x1: AX, y1: CBOT - 40, x2: AX, y2: topY(0), 'class': 'pb-magma' }, vg);
+    }
+    if (state.quakes && t > 0) {
+      var qg2 = el('g', { id: 'quakes' }, scene);
+      M.quakeSample(36).forEach(function (q) { quakeMark(qg2, AX + (q.v - 0.5) * (2 * hw + 110), LAND + dep + 10 + q.u * 56, 'shallow'); });
+      legend(scene);
+    }
+    plateArrow(scene, 330, 164, 250);
+    plateArrow(scene, 570, 164, 650);
+    if (state.mantle) {
+      var fl2 = el('g', { id: 'flow' }, scene);
+      arrow(fl2, AX, 350, AX, 272, 'pb-flow', 'pb-flowhead', 15);
+      arrow(fl2, AX - 30, 262, AX - 200, 262, 'pb-flow', 'pb-flowhead', 15);
+      arrow(fl2, AX + 30, 262, AX + 200, 262, 'pb-flow', 'pb-flowhead', 15);
+    }
+    if (state.labels) {
+      label(scene, 16, 196, 'Continent: thick, buoyant', 'cplate', 'start');
+      if (t > 0) {
+        label(scene, AX - hw - 56, 78, 'Rift valley', 'rift', 'end', true);
+        leader(scene, AX - hw - 50, 86, AX - 4, LAND + dep - 6);
+        label(scene, AX + hw + 56, 78, 'Faults', 'faults', 'start', true);
+        leader(scene, AX + hw + 50, 86, AX + hw + 20, LAND + dep * 0.4);
+        if (state.volcanoes && t >= 5) label(scene, AX, topY(0) - (18 + 40 * M.growth(t, 5, 15)) - 12, 'Volcanoes', 'volcanoes', 'middle', true);
+      } else label(scene, AX, 90, 'One continent, about to be stretched', null, 'middle');
+      label(scene, 16, 300, 'Hot mantle rises', 'mantle', 'start');
+    }
+  }
+
+  /* ── a transform boundary: a map, with the fault down the middle ── */
+  function drawTransform(t, rate) {
+    var AX = 450, o = M.offsetKm(rate, t) * MAPPX;
+    var left = el('g', { id: 'mapLeft', transform: 'translate(0 ' + f1(-o / 2) + ')' }, scene);
+    var right = el('g', { id: 'mapRight', transform: 'translate(0 ' + f1(o / 2) + ')' }, scene);
+    el('rect', { x: 0, y: -1000, width: AX, height: 2500, 'class': 'pb-mapa' }, left);
+    el('rect', { x: AX, y: -1000, width: AX, height: 2500, 'class': 'pb-mapb' }, right);
+    el('path', { d: 'M0 250 L' + AX + ' 250', 'class': 'pb-road' }, left);
+    el('path', { d: 'M0 250 L' + AX + ' 250', 'class': 'pb-roadc' }, left);
+    el('path', { d: 'M' + AX + ' 250 L' + W + ' 250', 'class': 'pb-road' }, right);
+    el('path', { d: 'M' + AX + ' 250 L' + W + ' 250', 'class': 'pb-roadc' }, right);
+    el('path', { d: 'M0 360 C100 310 300 410 ' + AX + ' 365', 'class': 'pb-stream' }, left);
+    el('path', { d: 'M' + AX + ' 365 C560 320 760 410 ' + W + ' 365', 'class': 'pb-stream' }, right);
+    var fl = el('line', { x1: AX, y1: 0, x2: AX, y2: CH, 'class': 'pb-fault' }, scene);
+    fl.setAttribute('data-landform', 'fault');
+    /* both sides move: left north (up), right south (down) */
+    if (state.mantle) { /* no mantle flow in a map */ }
+    arrow(scene, 80, 190, 80, 110, 'pb-arrow', 'pb-arrowhead', 16);
+    arrow(scene, 820, 110, 820, 190, 'pb-arrow', 'pb-arrowhead', 16);
+    if (state.quakes && t > 0) {
+      var qg = el('g', { id: 'quakes' }, scene);
+      M.quakeSample(44).forEach(function (q) { quakeMark(qg, AX + (q.v - 0.5) * 22, 10 + q.u * 460, 'shallow'); });
+      legend(scene);
+    }
+    if (state.labels) {
+      label(scene, 16, 70, 'Pacific Plate', 'platea', 'start', true);
+      label(scene, 884, 70, 'North American Plate', 'plateb', 'end', true);
+      label(scene, AX + 16, 468, 'Fault: the plates slide past', 'faultlabel', 'start', true);
+      if (t > 0) label(scene, AX + 16, 262, 'Road offset ' + M.commas(M.offsetKm(rate, t)) + ' km', 'offset', 'start');
+      label(scene, 108, 150, 'moves north', null, 'start');
+      label(scene, 108, 172, 'relative to the other plate', null, 'start');
+      label(scene, 792, 150, 'moves south', null, 'end');
+      label(scene, 792, 172, 'relative to the other plate', null, 'end');
+    }
+  }
+
+  /* ── the strip: the time bar, the rate, the distance, the scale ── */
+  function xOfTime(t) { return BAR_X + t / M.TIME.max * BAR_W; }
+  function drawStrip(t, rate, kind) {
+    clear(strip);
+    el('rect', { x: 0, y: CH, width: W, height: 120, 'class': 'pb-strip' }, strip);
+    el('text', { x: 16, y: 508 }, strip, 'Time: ' + onlyFull(t) + ' million years');
+    el('line', { x1: BAR_X, y1: BAR_Y, x2: BAR_X + BAR_W, y2: BAR_Y, 'class': 'pb-bar', opacity: 0.35 }, strip);
+    el('line', { x1: BAR_X, y1: BAR_Y, x2: f1(xOfTime(t)), y2: BAR_Y, 'class': 'pb-barfill' }, strip);
+    for (var m = 0; m <= 50; m += 10) {
+      el('line', { x1: xOfTime(m), y1: BAR_Y + 8, x2: xOfTime(m), y2: BAR_Y + 16, 'class': 'pb-tick' }, strip);
+      el('text', { x: xOfTime(m), y: BAR_Y + 40, 'text-anchor': 'middle' }, strip, String(m));
+    }
+    el('text', { x: 540, y: 508 }, strip, 'Speed: about ' + onlyFull(rate) + ' cm a year');
+    el('text', { x: 540, y: 534 }, strip, 'Moved: ' + M.commas(M.km(rate, t)) + ' km');
+    var map = kind === 'transform', barKm = map ? 1000 : 500, barPx = barKm * (map ? MAPPX : PX);
+    el('line', { x1: 540, y1: 566, x2: 540 + barPx, y2: 566, 'class': 'pb-tick', 'stroke-width': 4 }, strip);
+    el('line', { x1: 540, y1: 558, x2: 540, y2: 574, 'class': 'pb-tick' }, strip);
+    el('line', { x1: 540 + barPx, y1: 558, x2: 540 + barPx, y2: 574, 'class': 'pb-tick' }, strip);
+    el('text', { x: 540 + barPx + 10, y: 573 }, strip, M.commas(barKm) + ' km');
+    el('text', { x: 16, y: 596 }, strip, map ? 'Map: a sketch, not to scale' : 'Not to scale: crust and heights are exaggerated');
+    handleG.setAttribute('transform', 'translate(' + f1(xOfTime(t)) + ' ' + BAR_Y + ')');
+  }
+  el('circle', { cx: 0, cy: 0, r: 26, 'class': 'pb-hit' }, handleG);
+  el('circle', { cx: 0, cy: 0, r: 20, 'class': 'pb-ring' }, handleG);
+  el('circle', { cx: 0, cy: 0, r: 13, 'class': 'pb-knob' }, handleG);
+
+  function draw() {
+    clear(scene);
+    var b = M.boundary(state.b);
+    el('rect', { x: 0, y: 0, width: W, height: CH, fill: 'var(--card)' }, scene);
+    if (b.kind === 'subduction' || b.kind === 'collision') drawSubduction(state.b, state.t, state.rate, state.dip);
+    else if (b.kind === 'divergent') drawDivergent(state.b, state.t, state.rate);
+    else drawTransform(state.t, state.rate);
+    el('text', { x: 16, y: 30, 'class': 'pb-halo pb-strong', id: 'sceneTitle' }, scene, b.label);
+    drawStrip(state.t, state.rate, b.kind);
+  }
+
+  /* ── the side column ── */
+  var announcer = window.live = SimKit.announcer(document.body);
+  var outs = window.outs = SimKit.readouts(panelEl, [
+    { id: 'time', label: 'Time elapsed', format: function (v) { return onlyFull(v) + ' million years'; } },
+    { id: 'moved', label: 'Distance the plates have moved', format: function (v) { return M.commas(v) + ' km'; } },
+    { id: 'forms', label: 'Landforms now', format: function (v) { return v; } },
+    { id: 'example', label: 'A real place', format: function (v) { return v; } },
+    { id: 'arc', label: 'Volcanic arc from the trench', format: function (v) { return v; } },
+    { id: 'pace', label: 'About as fast as…', format: function (v) { return v; } }
+  ]);
+  var panel = window.panel = SimKit.controls(panelEl, [
+    { type: 'slider', id: 'rate', label: 'Plate speed (cm per year)', min: M.RATE.min, max: M.RATE.max, step: M.RATE.step, value: state.rate, unit: 'cm per year',
+      format: function (v) { return v.toFixed(1); } },
+    { type: 'slider', id: 'time', label: 'Time (million years)', min: M.TIME.min, max: M.TIME.max, step: M.TIME.step, value: 0, unit: 'million years',
+      format: function (v) { return v.toFixed(1); } },
+    { type: 'slider', id: 'dip', label: 'Angle of the sinking plate (degrees)', min: M.DIP.min, max: M.DIP.max, step: M.DIP.step, value: state.dip, unit: 'degrees',
+      format: function (v) { return String(Math.round(v)); }, hint: 'Where one plate sinks beneath another: a steep dive puts the volcanoes close to the trench; a shallow dive, far back.' },
+    { type: 'toggle', id: 'quakes', label: 'Earthquakes', value: true },
+    { type: 'toggle', id: 'volcanoes', label: 'Volcanoes', value: true },
+    { type: 'toggle', id: 'mantle', label: 'Mantle flow arrows', value: false },
+    { type: 'toggle', id: 'labels', label: 'Labels', value: true }
+  ], { legend: 'The boundary' });
+
+  function isSub() { var b = M.boundary(state.b); return b.kind === 'subduction' || b.kind === 'collision'; }
+  function readouts() {
+    var b = M.boundary(state.b);
+    outs.set('time', state.t);
+    outs.set('moved', M.km(state.rate, state.t));
+    outs.setText('forms', M.sentence(state.b, state.t, state.rate, state.dip));
+    outs.setText('example', b.example + ' Speed: ' + b.rateNote + '.');
+    outs.setText('arc', isSub() && state.b !== 'cc-conv' ? M.round1(M.arcDistance(state.dip)) + ' km (the sinking plate is 100 km down there)' : '—');
+    outs.setText('pace', M.pace(state.rate) || '—');
+    panel.disable('dip', !isSub(), isSub() ? '' : 'Only where one plate sinks beneath another.');
+    panel.disable('mantle', b.kind === 'transform', b.kind === 'transform' ? 'A map has no mantle to show.' : '');
+    panel.disable('volcanoes', b.kind === 'transform' || state.b === 'cc-conv' && M.collided(state.rate, state.t),
+      b.kind === 'transform' ? 'There are almost no volcanoes at a transform boundary.' : '');
+  }
+  function describe() {
+    var b = M.boundary(state.b);
+    return b.short + '. ' + M.sentence(state.b, state.t, state.rate, state.dip);
+  }
+  function showTime() {
+    panel.set('time', state.t, { silent: true });
+    handle.setPosition({ x: state.t, y: 0 });
+  }
+
+  /* ── changing the setup ── */
+  function apply(next, how) {
+    var changedBoundary = next.b !== state.b;
+    state.b = M.isBoundary(next.b) ? next.b : state.b;
+    state.rate = SimKit.roundTo(SimKit.clamp(next.rate, M.RATE.min, M.RATE.max), M.RATE.step);
+    state.t = SimKit.roundTo(SimKit.clamp(next.t, M.TIME.min, M.TIME.max), M.TIME.step);
+    state.dip = SimKit.roundTo(SimKit.clamp(next.dip, M.DIP.min, M.DIP.max), M.DIP.step);
+    ['quakes', 'volcanoes', 'mantle', 'labels'].forEach(function (k) { state[k] = next[k] !== false && (next[k] === true || !!next[k]); });
+    $('boundary').value = state.b;
+    panel.setValues({ rate: state.rate, time: state.t, dip: state.dip, quakes: state.quakes, volcanoes: state.volcanoes, mantle: state.mantle, labels: state.labels }, { silent: true });
+    if (changedBoundary || !svg.getAttribute('data-ready')) svg.setAttribute('data-boundary', state.b);
+    svg.setAttribute('data-ready', 'yes');
+    svg.setAttribute('data-boundary', state.b);
+    readouts();
+    draw();
+    handle.setPosition({ x: state.t, y: 0 });
+    if (how) announcer.announce(how);
+  }
+  function setup(changes) { return Object.assign({}, state, changes); }
+
+  panel.onChange(function (id, val) {
+    if (id === 'rate') apply(setup({ rate: val }));
+    else if (id === 'time') { loop.pause('user'); apply(setup({ t: val })); }
+    else if (id === 'dip') apply(setup({ dip: val }), 'The sinking plate dips at ' + val + ' degrees. The volcanoes form ' + M.round1(M.arcDistance(val)) + ' km from the trench.');
+    else apply(setup({ [id]: val }));
+  });
+
+  var sel = $('boundary');
+  M.BOUNDARIES.forEach(function (b) { var o = document.createElement('option'); o.value = b.id; o.textContent = b.short; sel.appendChild(o); });
+  sel.addEventListener('change', function () { loop.pause('user'); toBoundary(this.value); });
+  function toBoundary(id) {
+    var b = M.boundary(id);
+    if (!b) return;
+    apply(setup({ b: id, rate: b.rate, t: 0 }), b.label + '. ' + b.does + ' ' + b.example);
+    loop.reset();
+    showTime();
+  }
+
+  /* ── the time handle: drag it along the bar; a slider to the keyboard ── */
+  function timeFrom(ev) {
+    var m = svg.getScreenCTM();
+    if (!m || !ev || ev.clientX === undefined) return null;
+    var inv = m.inverse();
+    var x = inv.a * ev.clientX + inv.c * ev.clientY + inv.e;
+    return SimKit.roundTo(SimKit.clamp((x - BAR_X) / BAR_W * M.TIME.max, 0, M.TIME.max), M.TIME.step);
+  }
+  function timeTo(t) { loop.pause('user'); state.t = t; apply(setup({ t: t })); }
+  var handle = window.handle = SimKit.drag(handleG, {
+    axis: 'x',
+    bounds: { minX: 0, maxX: M.TIME.max },
+    label: 'Time bar (million years)',
+    position: function () { return { x: state.t, y: 0 }; },
+    keyboardStep: 0.5, keyboardBig: 5,
+    onMove: function (p, ev) {
+      var t = timeFrom(ev);
+      if (t !== null && t !== state.t) timeTo(t);
+      else handle.setPosition({ x: state.t, y: 0 });
+    },
+    onNudge: function (dx, dy, ev) {
+      var k = ev.key, by = ev.shiftKey || k === 'PageUp' || k === 'PageDown' ? 5 : 0.5, t = state.t;
+      if (k === 'ArrowRight' || k === 'ArrowUp' || k === 'PageUp') t += by;
+      else if (k === 'ArrowLeft' || k === 'ArrowDown' || k === 'PageDown') t -= by;
+      else if (k === 'Home') t = 0;
+      else if (k === 'End') t = M.TIME.max;
+      timeTo(SimKit.clamp(t, 0, M.TIME.max));
+    },
+    onEnd: function () { announcer.announce(describe()); },
+    valueText: function () { return onlyFull(state.t) + ' million years. ' + M.km(state.rate, state.t) + ' kilometers moved.'; }
+  });
+
+  /* ── the run: one million years a second ── */
+  var loop = window.loop = SimKit.loop({
+    dt: 1 / 60,
+    step: function (dt) {
+      state.t = Math.min(M.TIME.max, state.t + dt);
+      if (state.t >= M.TIME.max) { loop.pause('end'); }
+    },
+    draw: function () {
+      if (!loop) return;
+      var shown = loop.running ? state.t : state.t;
+      readouts();
+      draw();
+      if (loop.running) { panel.set('time', Math.round(shown * 100) / 100, { silent: true }); handle.setPosition({ x: shown, y: 0 }); }
+    },
+    onReset: function () { state.t = 0; if (loop) { panel.set('time', 0, { silent: true }); } }
+  });
+  var playBtn = $('play'), speedOut = $('speed');
+  function showSpeed() { speedOut.textContent = loop.speed + 'x'; }
+  loop.on('play', function () {
+    if (state.t >= M.TIME.max) { state.t = 0; }
+    playBtn.textContent = 'Pause'; announcer.announce('Playing: one million years a second. ' + describe());
+  });
+  loop.on('pause', function (reason) {
+    playBtn.textContent = 'Play';
+    state.t = SimKit.roundTo(state.t, 0.01);
+    showTime(); readouts(); draw();
+    if (reason === 'hidden') announcer.announce(loop.hiddenNote);
+    else if (reason === 'user') announcer.announce('Paused. ' + describe());
+    else if (reason === 'end') announcer.announce('Fifty million years. The run is over. ' + describe());
+  });
+  loop.on('speed', function () { showSpeed(); announcer.announce('Speed ' + loop.speed + 'x: ' + loop.speed + ' million years a second.'); });
+  playBtn.addEventListener('click', function () { loop.toggle(); });
+  function stepOne() {
+    loop.pause('user');
+    timeTo(Math.min(M.TIME.max, SimKit.roundTo(state.t + 1, M.TIME.step)));
+    announcer.announce('One million years later. ' + describe());
+  }
+  $('step').addEventListener('click', stepOne);
+  $('slower').addEventListener('click', function () { loop.slower(); });
+  $('faster').addEventListener('click', function () { loop.faster(); });
+  $('reset').addEventListener('click', function () { loop.pause('user'); apply(setup({ t: 0 })); loop.reset(); announcer.announce('Back to time zero.'); });
+
+  /* ── the setups ── */
+  function preset(id) {
+    loop.pause('user');
+    if (id === 'five') apply(setup({ t: 5 }), 'Five million years. ' + describe());
+    else if (id === 'fifty') {
+      var d5 = M.km(state.rate, 5), d50 = M.km(state.rate, 50);
+      apply(setup({ t: 50 }), 'Ten times the time, ten times the distance: ' + M.commas(d5) + ' km at 5 million years, ' + M.commas(d50) + ' km at 50. ' + describe());
+    } else if (id === 'steep' || id === 'shallow') {
+      var dip = id === 'steep' ? 60 : 20, b = isSub() && state.b !== 'cc-conv' ? M.boundary(state.b) : M.boundary('oc-conv');
+      apply(setup({ b: b.id, rate: state.b === b.id ? state.rate : b.rate, dip: dip, t: 30 }),
+        (id === 'steep' ? 'Steep dive, 60 degrees: ' : 'Shallow dive, 20 degrees: ') + 'the volcanoes form ' + M.round1(M.arcDistance(dip)) +
+        ' km from the trench. Steep is 57.7 km; shallow is 274.7 km. ' + describe());
+    }
+  }
+  $('preset').addEventListener('change', function () { preset(this.value); this.value = ''; });
+
+  /* ── the prediction ── */
+  var gate = window.gate = SimKit.predict(panelEl, {
+    prompts: [
+      { id: 'goesdown', question: 'A dense ocean plate meets a lighter continent plate. Which goes down?',
+        choices: [{ id: 'ocean', label: 'The ocean plate' }, { id: 'continent', label: 'The continent plate' }, { id: 'both', label: 'Both, together' }],
+        answer: 'ocean',
+        explain: 'The ocean plate. Oceanic crust is thin (about 7 km) and dense; continental crust is thick (about 35 km) and buoyant, like a cork. The dense plate sinks and the buoyant one rides on top.' },
+      { id: 'volcanoes', question: 'Where do the volcanoes form: on the sinking plate, or on the plate on top?',
+        choices: [{ id: 'sinking', label: 'On the sinking plate' }, { id: 'top', label: 'On the plate on top' }, { id: 'trench', label: 'In the trench itself' }],
+        answer: 'top',
+        explain: 'On the plate on top, above the place where the sinking plate is about 100 km down. Water driven out of the sinking plate lowers the melting point of the mantle above it, so it melts, and the magma rises through the top plate. At 35 degrees that is about 143 km from the trench.' },
+      { id: 'quakes', question: 'Which boundary has many earthquakes but few volcanoes?',
+        choices: [{ id: 'transform', label: 'A transform boundary' }, { id: 'subduction', label: 'A boundary where one plate sinks' }, { id: 'divergent', label: 'A boundary where plates part' }],
+        answer: 'transform',
+        explain: 'A transform boundary. The plates grind past each other and the rock breaks in shallow earthquakes, but nothing sinks or pulls apart, so no magma is made. California\'s San Andreas Fault is one.' }
+    ],
+    hide: [svg, outs.el],
+    loop: loop,
+    announcer: announcer,
+    onShow: function (prompt) {
+      if (prompt.id === 'goesdown') apply(setup({ b: 'oc-conv', rate: 7, t: 0 }));
+      else if (prompt.id === 'volcanoes') apply(setup({ b: 'oc-conv', rate: 7, t: 0, dip: 35 }));
+      else if (prompt.id === 'quakes') apply(setup({ b: 'transform', rate: 3.5, t: 0 }));
+    },
+    onReveal: function (res) {
+      if (res.prompt === 'goesdown') apply(setup({ b: 'oc-conv', rate: 7, t: 30 }));
+      else if (res.prompt === 'volcanoes') apply(setup({ b: 'oc-conv', rate: 7, t: 30, dip: 35 }));
+      else if (res.prompt === 'quakes') apply(setup({ b: 'transform', rate: 3.5, t: 30 }));
+    }
+  });
+  panelEl.insertBefore(gate.el, panel.el);
+  function ask() { if (gate.open === null || gate.revealed) gate.next(); }
+  $('ask').addEventListener('click', ask);
+
+  /* ── snapshot ── */
+  $('shot').addEventListener('click', function () {
+    var name = 'plates-' + state.b + '-' + Math.round(state.t) + 'myr';
+    SimKit.snapshot.save($('stage'), { filename: name, width: 900, caption: describe(), announcer: announcer })
+      .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
+  });
+
+  /* ── share: the setup rides in ?sim=; nothing is stored on this device ── */
+  var note = $('shareNote');
+  var link = window.simState = SimKit.state({
+    tool: 'plate-boundaries',
+    get: function () {
+      return { b: state.b, rate: state.rate, t: state.t, dip: state.dip, quakes: state.quakes, volcanoes: state.volcanoes, mantle: state.mantle, labels: state.labels };
+    },
+    set: function (clean) { loop.pause('user'); apply(clean, 'Opened a shared setup. ' + describe()); },
+    validate: function (v) {
+      function num(x, lo, hi, d) { return typeof x === 'number' && isFinite(x) ? SimKit.clamp(x, lo, hi) : d; }
+      var id = typeof v.b === 'string' && M.isBoundary(v.b) ? v.b : DEFAULTS.b;
+      return {
+        b: id,
+        rate: SimKit.roundTo(num(v.rate, M.RATE.min, M.RATE.max, M.boundary(id).rate), M.RATE.step),
+        t: SimKit.roundTo(num(v.t, M.TIME.min, M.TIME.max, 0), M.TIME.step),
+        dip: SimKit.roundTo(num(v.dip, M.DIP.min, M.DIP.max, M.DIP.value), M.DIP.step),
+        quakes: v.quakes !== false, volcanoes: v.volcanoes !== false, mantle: v.mantle === true, labels: v.labels !== false
+      };
+    },
+    title: 'Share this boundary',
+    noun: 'this boundary',
+    filename: 'plate-boundaries',
+    note: 'The boundary, the speed, the time, the angle of the sinking plate and the four switches travel in the link.',
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
+  link.mountShare($('share'));
+
+  /* ── print: blank cross-sections to label, a table, and a distance calculation ── */
+  function circled(parent, x, y, ch) {
+    el('circle', { cx: x, cy: y, r: 11, fill: '#fff', stroke: '#000', 'stroke-width': 1.5 }, parent);
+    el('text', { x: x, y: y + 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: '#000' }, parent, ch);
+  }
+  function blankDiagram(kind) {
+    var g = el('svg', { viewBox: '0 0 360 190', role: 'img', 'aria-label': 'A blank cross-section to label' });
+    var line = { fill: '#e6e6e6', stroke: '#000', 'stroke-width': 2 }, dark = { fill: '#bdbdbd', stroke: '#000', 'stroke-width': 2 };
+    var water = function (y) { el('line', { x1: 0, y1: y, x2: 360, y2: y, stroke: '#000', 'stroke-width': 1.5, 'stroke-dasharray': '6 5' }, g); };
+    if (kind === 'oc' || kind === 'oo') {
+      el('polygon', Object.assign({ points: '0,70 110,70 235,160 205,184 95,92 0,92' }, dark), g);
+      if (kind === 'oc') {
+        el('polygon', Object.assign({ points: '110,70 150,48 180,36 360,36 360,120 183,120' }, line), g);
+        water(52);
+      } else {
+        el('polygon', Object.assign({ points: '110,70 360,70 360,120 183,120' }, line), g);
+        water(40);
+      }
+      circled(g, 100, 40, 'A'); circled(g, kind === 'oc' ? 245 : 235, kind === 'oc' ? 22 : 54, 'B'); circled(g, 170, 150, 'C');
+    } else if (kind === 'cc') {
+      el('polygon', Object.assign({ points: '0,50 170,50 170,130 0,130' }, line), g);
+      el('polygon', Object.assign({ points: '190,50 360,50 360,130 190,130' }, line), g);
+      el('line', { x1: 60, y1: 90, x2: 150, y2: 90, stroke: '#000', 'stroke-width': 4 }, g);
+      el('polygon', { points: '160,90 142,81 142,99', fill: '#000' }, g);
+      el('line', { x1: 300, y1: 90, x2: 210, y2: 90, stroke: '#000', 'stroke-width': 4 }, g);
+      el('polygon', { points: '200,90 218,81 218,99', fill: '#000' }, g);
+      circled(g, 180, 30, 'A'); circled(g, 180, 150, 'B'); circled(g, 80, 70, 'C');
+    } else {
+      el('polygon', Object.assign({ points: '0,84 120,70 170,56 178,66 192,66 200,56 250,70 360,84 360,110 0,110' }, line), g);
+      el('rect', { x: 0, y: 110, width: 360, height: 70, fill: '#f4f4f4', stroke: 'none' }, g);
+      water(40);
+      el('line', { x1: 150, y1: 140, x2: 70, y2: 140, stroke: '#000', 'stroke-width': 4 }, g);
+      el('polygon', { points: '60,140 78,131 78,149', fill: '#000' }, g);
+      el('line', { x1: 210, y1: 140, x2: 290, y2: 140, stroke: '#000', 'stroke-width': 4 }, g);
+      el('polygon', { points: '300,140 282,131 282,149', fill: '#000' }, g);
+      circled(g, 142, 38, 'A'); circled(g, 182, 38, 'B'); circled(g, 180, 125, 'C');
+    }
+    return g;
+  }
+  function blanks() {
+    var box = document.createElement('section');
+    box.className = 'pb-blanks';
+    var h = document.createElement('h2');
+    h.className = 'sim-sheet-h';
+    h.style.gridColumn = '1 / -1';
+    h.textContent = 'Label each picture from the word bank: A, B and C.';
+    box.appendChild(h);
+    [['oc', '1. Ocean plate meets continent'], ['oo', '2. Ocean plate meets ocean plate'], ['cc', '3. Continent meets continent'], ['div', '4. Plates move apart']].forEach(function (k) {
+      var cell = document.createElement('div');
+      cell.className = 'pb-blank';
+      var cap = document.createElement('p'); cap.textContent = k[1]; cap.style.fontWeight = '700';
+      cell.appendChild(cap); cell.appendChild(blankDiagram(k[0]));
+      var ans = document.createElement('p'); ans.textContent = 'A ____________  B ____________  C ____________';
+      cell.appendChild(ans);
+      box.appendChild(cell);
+    });
+    return box;
+  }
+  function buildSheet() {
+    var b = M.boundary(state.b), rate = state.rate;
+    var rows = M.BOUNDARIES.map(function (x, i) {
+      return i === 0 ? [x.short, x.rate + '', M.round1(x.rate * 10) + '', M.commas(x.rate * 100)] : [x.short, x.rate + '', '', ''];
+    });
+    var sheet = SimKit.observationSheet({
+      title: 'Plate boundaries: observation sheet',
+      learningGoal: 'Match what the plates do at each boundary to the landforms and earthquakes it makes.',
+      setup: [
+        { label: 'Boundary', value: b.short + ' (about ' + onlyFull(rate) + ' cm a year)' },
+        { label: 'Looked at', value: onlyFull(state.t) + ' million years: ' + M.commas(M.km(rate, state.t)) + ' km moved' }
+      ],
+      prompts: [{ label: 'My prediction', lines: 1 }, { label: 'What happened, and why', lines: 1 }],
+      tables: [
+        { caption: 'Fill in the table from the word bank.',
+          cols: ['Boundary', 'What the plates do', 'Landform', 'A real place'],
+          rows: M.BOUNDARIES.map(function (x) { return [x.short, '', '', '']; }) },
+        { caption: 'How far in 10 million years?  1 cm a year is 10 km per million years, so rate × 10 gives km per million years. The first row is worked.',
+          cols: ['Boundary', 'Rate (cm a year)', 'Rate × 10 (km per million years)', 'In 10 million years (km)'],
+          rows: rows }
+      ],
+      vocab: ['trench', 'volcanic arc', 'island arc', 'mountains', 'mid-ocean ridge', 'rift valley', 'sinking plate', 'new crust', 'earthquakes', 'offset']
+    });
+    sheet.insertBefore(blanks(), sheet.querySelector('.sim-sheet-prompt'));
+    return sheet;
+  }
+  window.sheet = SimKit.mountPrint($('print'), $('preview'), buildSheet);
+
+  window.mounted = SimKit.mountStage($('simApp'), {
+    fullscreenButton: $('full'), loop: loop, gate: gate,
+    hotkeys: { '.': stepOne, p: ask }
+  });
+
+  /* for the suite */
+  window.pb = { state: state, apply: apply, preset: preset, setup: setup, toBoundary: toBoundary };
+
+  loop.reset();
+  apply(state);
+  showSpeed();
+  link.receive();
+  /* Always opens paused. ?autoplay=1 starts the run, except under reduced motion (the kit's policy). */
+  if (/[?&]autoplay=1\b/.test(location.search) && !SimKit.motion.reduced()) loop.play();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

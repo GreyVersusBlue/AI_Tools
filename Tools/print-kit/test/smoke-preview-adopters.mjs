@@ -60,9 +60,12 @@
 //   Tools/118-constitution-cards.html
 //   Tools/119-lesson-plan-week-grid.html
 //   Tools/124-missing-work-tracker.html
+//   Tools/130-text-structure-toolkit.html
+//   Tools/131-sentence-combining.html
 //   Tools/120-graphic-organizer-maker.html
 //   Tools/121-probability-lab.html
 //   Tools/125-protractor-angle-maker.html
+//   Tools/129-climograph-pyramid-builder.html
 //   Tools/097-class-jobs-chart.html
 //   Tools/099-function-machine.html
 //   Tools/101-factor-trees-charts.html
@@ -894,6 +897,37 @@ const TOOLS = [
     ],
   },
   {
+    // 130 (AI-202): a poster or an organizer per .pk-page, the five or the one picked in #printWhich, each built by its own
+    // Print button with a Preview button in front; nothing is stored, so `after` picks the structures
+    n: '130', file: '130-text-structure-toolkit.html', piece: '.tst-sheet', paper: LETTER, several: true,
+    buttons: [
+      { preview: 'previewPostersBtn', print: 'printPostersBtn', what: ' posters', label: 'Preview posters' },
+      { preview: 'previewOrgsBtn', print: 'printOrgsBtn', what: ' organizers', label: 'Preview organizers' },
+    ],
+    store: () => [],
+    after: async (page, s) => {
+      await page.waitForSelector('body[data-ready="yes"]');
+      if (s.which) await page.selectOption('#printWhich', s.which);
+    },
+    states: [
+      { name: 'all five structures', which: '', pages: [5, 5] },
+      { name: 'compare and contrast only', which: 'compare-contrast', pages: [1, 1] },
+    ],
+  },
+  {
+    // 131 (AI-203): the worksheet and its answer key, each a .pk-page (a long worksheet runs on), built by Print on the
+    // Worksheet tab; the stored settings open that tab and pick the routine and the length
+    n: '131', file: '131-sentence-combining.html', piece: '.sc-sheet', paper: LETTER,
+    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: ' worksheet', label: 'Preview pages', tab: '#tab-sheet' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: printSheet \}\)/],
+    store: s => s.settings ? [['sc_settings_v1', JSON.stringify(s.settings)]] : [],
+    states: [
+      { name: 'a first visit (eight combining sets)', settings: null, pages: [3] },
+      { name: 'twelve sentences to name', settings: { tab: 'sheet', sheetKind: 'types', sheetCount: '12' }, pages: [3] },
+      { name: 'four grade-6 compound sets', settings: { tab: 'sheet', sheetKind: 'combine', combine: 'compound', grade: '6', sheetCount: '8' }, pages: [2] },
+    ],
+  },
+  {
     // 121 (AI-191): one .pk-page, the results (device, trials, sentence, chart, table) or a blank tally sheet. The settings are
     // stored; the run is not, so each state presses the run buttons (a seeded run, so the chart and table are the same each time).
     n: '121', file: '121-probability-lab.html', piece: '.pl-sheet', paper: LETTER,
@@ -959,6 +993,19 @@ const TOOLS = [
       { name: 'the weekly sheet for 28 students', students: 28, pages: 1 },
       { name: 'the weekly sheet for 40 students, two pages', students: 40, pages: 2 },
       { name: "today's lunch count, half a sheet", students: 28, lunch: true, pages: 1 },
+    ],
+  },
+  {
+    // 129 (AI-200): one .pk-page, a climograph or a population pyramid (the pasted data, or the blank sheet to plot). The page
+    // keeps what is on it in cpb_current_v1, so each state feeds that key: a sample's own text through CpbSamples.
+    n: '129', file: '129-climograph-pyramid-builder.html', piece: '.cpb-sheet', paper: LETTER,
+    store: s => [['cpb_current_v1', JSON.stringify(s.cur)]],
+    after: async page => { await page.waitForSelector('body[data-ready="yes"]'); },
+    states: [
+      { name: 'a blank climograph', cur: { kind: 'climograph', blank: true, blankC: { lo: -10, hi: 40, precip: 300 } }, pages: 1 },
+      { name: 'a blank pyramid', cur: { kind: 'pyramid', blank: true, blankP: { axis: 5 } }, pages: 1 },
+      { name: 'Miami\'s climograph with a long source line', cur: { kind: 'climograph', texts: { climograph: 'Month\tT\tP\n1\t68.6\t1.83\n2\t70.7\t2.15\n3\t73.1\t2.46\n4\t76.7\t3.36\n5\t80.1\t6.32\n6\t82.8\t10.51\n7\t84.1\t7.36\n8\t84.2\t9.58\n9\t83\t10.22\n10\t80.1\t7.65\n11\t74.8\t3.53\n12\t71.2\t2.44' }, clim: { title: 'Miami', tempUnit: 'F', precipUnit: 'in', south: false, dry: '2.4', source: 'NOAA NCEI, 1991-2020 U.S. Climate Normals, Miami Intl Airport, station USW00012839. A deliberately long source line that wraps on to a second and a third line of the picture.' } }, pages: 1 },
+      { name: 'a pyramid of counts with a caption', cur: { kind: 'pyramid', texts: { pyramid: 'Age\tM\tF\n0-4\t30\t28\n5-9\t29\t27\n10-14\t25\t26\n15-19\t22\t21\n20-24\t20\t20\n25-29\t18\t19\n30-34\t15\t16\n35-39\t12\t13\n40-44\t10\t11\n45-49\t8\t9\n50-54\t6\t7\n55-59\t5\t6\n60-64\t4\t5\n65-69\t3\t4\n70-74\t2\t3\n75-79\t1\t2\n80+\t1\t2' }, pyr: { title: 'Invented sample', left: 'Male', right: 'Female', type: 'counts', show: 'percent', shape: 'growing quickly', source: 'Invented numbers for a test.' } }, pages: 1 },
     ],
   },
   {
@@ -1302,7 +1349,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122 and 123 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129 and 131 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

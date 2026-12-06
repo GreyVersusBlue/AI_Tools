@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Sentence Combining &amp; Types</title>
+<meta name="description" content="Simple, compound, complex and compound-complex sentences on the projector: combine two or three short sentences into a target type and reveal model answers with the punctuation rule, or name a sentence's type and reveal its clauses marked. A worksheet with an answer key prints for either.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/131-sentence-combining.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/131-sentence-combining.html">
+<meta property="og:title" content="Sentence Combining &amp; Types — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Simple, compound, complex and compound-complex sentences on the projector: combine two or three short sentences into a target type and reveal model answers with the punctuation rule, or name a sentence's type and reveal its clauses marked. A worksheet with an answer key prints for either.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sentence Combining &amp; Types — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Simple, compound, complex and compound-complex sentences on the projector: combine two or three short sentences into a target type and reveal model answers with the punctuation rule, or name a sentence's type and reveal its clauses marked. A worksheet with an answer key prints for either.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M5 11h9M5 21h9M18 16h9' fill='none' stroke='%231f3a5f' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M14 11l4 5-4 5' fill='none' stroke='%23c0392b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<!-- 131 Sentence Combining & Types (improvement list E18, part 1: AI-203, 2026-12-06).
+
+     The words are Tools/sentence-combining/sc-data.js (ScData: TARGETS, COMBINE, TYPES, and
+     clauses(), the one reader of a `marked` string). The page adds no sentence of its own.
+
+     FOUR TABS:
+       - "Combine these": two or three short sentences and a target type. Hint (H) shows the
+         joining word; Reveal (R) shows the model sentence or sentences, the punctuation rule
+         and the `why`.
+       - "Name the type": one sentence and the four types. Reveal shows the type, the sentence
+         with each clause in brackets and labelled "independent" or "dependent" in words, the
+         definition and the `why`. (Part 2 styles the two kinds of clause apart.)
+       - "Worksheet": N items (default 8) from either routine, under that routine's filters,
+         and an answer key on the next page, through the print kit with a Preview.
+       - "Bank": every built-in row with Hide, and the teacher's own rows (add and delete).
+     Both routines sit on one stage (#stage, fullscreen through Stage.mount; F toggles, arrows
+     step). Every sentence, model and marked clause is 24px or more at 1280x720
+     (smoke-combining.mjs measures them).
+
+     STORAGE: sc_custom_v1 ({ combine: [...], types: [...] }, the teacher's own rows),
+     sc_hidden_v1 (built-in ids), sc_settings_v1 (tab, filters, sheet), written only when the
+     teacher changes something. The share link (?combining=) carries the teacher's own rows
+     only, as 055's does, and an arrival only adds. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="sentence-combining/sc-data.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 16px 20px 80px; line-height: 1.45;
+  }
+  .wrap { max-width: 1500px; margin: 0 auto; }
+  .app-header { margin-bottom: .6rem; display: flex; flex-wrap: wrap; gap: .6rem 1rem; justify-content: space-between; align-items: flex-start; }
+
+  label { font-weight: 600; font-size: .9rem; }
+  select, input[type="text"], input[type="number"], textarea {
+    font-family: inherit; font-size: .95rem; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line-strong); border-radius: 6px; padding: .4rem .5rem;
+  }
+  textarea { width: 100%; min-height: 4.2em; resize: vertical; }
+  input[type="text"] { width: 100%; }
+  button {
+    font-family: inherit; font-size: .95rem; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+    border-radius: 7px; padding: .5rem .95rem;
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  button[aria-pressed="true"].secondary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button.small { padding: .25rem .6rem; font-size: .85rem; }
+  .bar { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; margin: 0 0 .7rem; }
+  .bar .field { display: flex; gap: .4rem; align-items: center; }
+  .tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin: 0 0 .7rem; }
+  .status { font-size: .88rem; color: var(--muted); margin: 0; min-height: 1.2em; }
+
+  /* ---- the stage ---- */
+  .sc-stage { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.4rem; }
+  .stage-bar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .9rem; }
+  .stage-bar .keys { color: var(--muted); font-size: .85rem; margin-left: auto; }
+  #stage.is-fullscreen { min-height: 100vh; border-radius: 0; border: 0; padding: 2.5vh 3.5vw; overflow: auto;
+    display: flex; flex-flow: row wrap; align-content: space-between; gap: .6rem 1.2rem; }
+  #stage.is-fullscreen #view { flex: 1 1 100%; }
+  #stage.is-fullscreen .stage-bar { margin-top: 0; flex: 1 1 auto; }
+  #stage.is-fullscreen .sc-big { font-size: clamp(26px, 2.1vw, 48px); line-height: 1.35; }
+
+  /* every sentence, model and clause is 24px or more on a 1280 by 720 screen */
+  .sc-big { font-size: clamp(24px, 1.2vw + 10px, 40px); line-height: 1.4; }
+  .sc-count { font-size: 24px; color: var(--muted); margin: 0 0 .2em; }
+  #stage.is-fullscreen .sc-count { font-size: max(24px, .6em); }
+  .sc-task { font-weight: 700; margin: 0 0 .3em; }
+  .sc-parts { margin: 0 0 .4em; padding-left: 1.4em; }
+  .sc-parts li { margin: 0 0 .1em; }
+  .sc-hint { margin: .1em 0 .3em; }
+  .sc-hint b { margin-right: .3em; }
+  .sc-sentence { margin: 0 0 .5em; max-width: 52em; font-weight: 600; }
+  .sc-ask { margin: .2em 0 0; }
+  .sc-choices { display: flex; flex-wrap: wrap; gap: .3em .5em; margin: .3em 0 0; padding: 0; list-style: none; }
+  .sc-choices li { border: 2px solid var(--line-strong); border-radius: 999px; padding: .05em .6em; }
+  .sc-choices li.is-answer { border-color: var(--ink); background: var(--info-bg); font-weight: 700; }
+  .sc-answer { margin: .6em 0 0; padding: .45em .7em; border-left: 6px solid var(--accent); background: var(--card-2); }
+  .sc-answer > strong { display: block; }
+  .sc-models { margin: .1em 0 .3em; padding-left: 1.4em; }
+  .sc-models li { font-weight: 600; }
+  .sc-rule, .sc-why, .sc-def { margin: .25em 0 0; }
+  .sc-marked { margin: .1em 0 .3em; }
+  .sc-lab { font-style: italic; color: var(--muted); }
+  .sc-empty { font-size: 24px; color: var(--muted); }
+
+  /* ---- worksheet tab and bank ---- */
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1rem; }
+  .sheet-list { margin: .4rem 0 0; padding-left: 1.4rem; }
+  .sheet-list li { margin: 0 0 .35rem; }
+  .sheet-list .key { color: var(--muted); display: block; }
+  .bank-row { display: flex; gap: .6rem; align-items: flex-start; justify-content: space-between; padding: .4rem 0; border-bottom: 1px solid var(--line); }
+  .bank-row.is-hidden .btext { opacity: .6; }
+  .bank-row .btext { flex: 1; min-width: 0; }
+  .bank-row .tag { font-weight: 700; margin-right: .3rem; }
+  .bank-list { max-height: 28rem; overflow: auto; }
+  .form-row { margin: 0 0 .5rem; }
+  .form-row label { display: block; margin-bottom: .15rem; }
+  .err { color: var(--err); }
+
+  /* ---- paper: #printArea, black on white ---- */
+  #printArea .sc-sheet { color: #000; font-family: Arial, sans-serif; font-size: 13pt; }
+  #printArea h2 { font-size: 18pt; margin: 0 0 .08in; }
+  #printArea .sc-namedate { display: flex; gap: .4in; margin: 0 0 .12in; }
+  #printArea .sc-namedate span { flex: 1; border-bottom: 1px solid #000; padding-bottom: 2px; }
+  #printArea .sc-direct { margin: 0 0 .14in; }
+  #printArea ol.sc-items { margin: 0; padding-left: .3in; }
+  #printArea ol.sc-items > li { margin: 0 0 .16in; break-inside: avoid; }
+  #printArea .sc-p-parts { margin: .03in 0 0; padding-left: .25in; list-style: disc; }
+  #printArea .sc-line { border-bottom: 1px solid #000; min-height: .36in; }
+  #printArea .sc-circle { margin: .05in 0 0; display: flex; flex-wrap: wrap; gap: .1in .3in; }
+  #printArea ol.sc-key > li { margin: 0 0 .1in; break-inside: avoid; }
+  #printArea .sc-k-type { font-weight: 700; }
+  #printArea .sc-lab { color: #000; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Sentence Combining &amp; Types</h1>
+      <p class="sub">Combine short sentences into a simple, compound, complex or compound-complex sentence, or name a sentence's type. Reveal shows model answers, the punctuation rule and the clauses marked. A worksheet with a key prints for either.</p>
+    </div>
+    <button type="button" class="secondary" id="shareBtn">Share your sentences…</button>
+  </div>
+  <p id="shareNote" class="share-note" hidden aria-live="polite"></p>
+
+  <div class="tabs" role="group" aria-label="Tabs">
+    <button type="button" class="secondary" id="tab-combine" data-tab="combine" aria-pressed="true">Combine these</button>
+    <button type="button" class="secondary" id="tab-types" data-tab="types" aria-pressed="false">Name the type</button>
+    <button type="button" class="secondary" id="tab-sheet" data-tab="sheet" aria-pressed="false">Worksheet</button>
+    <button type="button" class="secondary" id="tab-bank" data-tab="bank" aria-pressed="false">Bank</button>
+  </div>
+
+  <div class="bar" id="filterBar">
+    <div class="field">
+      <label for="typeSelect" id="typeLabel">Target</label>
+      <select id="typeSelect"></select>
+    </div>
+    <div class="field">
+      <label for="gradeSelect">Grade</label>
+      <select id="gradeSelect">
+        <option value="">All grades</option>
+        <option value="6">Grade 6</option>
+        <option value="7">Grade 7</option>
+        <option value="8">Grade 8</option>
+      </select>
+    </div>
+    <button type="button" class="secondary" id="shuffleBtn">Shuffle</button>
+  </div>
+
+  <section id="panel-stage">
+    <div id="stage" class="sc-stage" aria-label="The projector view">
+      <div id="view" aria-live="polite"></div>
+      <div class="stage-bar">
+        <button type="button" class="secondary" id="prevBtn">&larr; Previous</button>
+        <button type="button" class="secondary" id="hintBtn" aria-pressed="false">Hint</button>
+        <button type="button" id="revealBtn" aria-pressed="false">Reveal</button>
+        <button type="button" class="secondary" id="nextBtn">Next &rarr;</button>
+        <button type="button" class="secondary" id="stageBtn">Present fullscreen</button>
+        <span class="keys" id="keysHint">Keys: ← → H R F</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="panel-sheet" class="card" hidden>
+    <h2>Worksheet</h2>
+    <div class="bar">
+      <div class="field">
+        <label for="sheetKind">Routine</label>
+        <select id="sheetKind">
+          <option value="combine">Combine these</option>
+          <option value="types">Name the type</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="sheetCount">Items</label>
+        <input type="number" id="sheetCount" min="1" max="20" value="8">
+      </div>
+      <div class="field">
+        <input type="checkbox" id="sheetMix">
+        <label for="sheetMix">Mix the order</label>
+      </div>
+      <div class="field">
+        <label for="paperSelect">Paper</label>
+        <select id="paperSelect">
+          <option value="letter">US Letter</option>
+          <option value="a4">A4</option>
+        </select>
+      </div>
+    </div>
+    <p class="status" id="sheetNote"></p>
+    <div class="bar">
+      <button type="button" class="secondary" id="previewBtn">Preview pages</button>
+      <button type="button" id="printBtn">Print worksheet and key</button>
+    </div>
+    <ol class="sheet-list" id="sheetList"></ol>
+    <p class="status">The worksheet takes the routine's Target or Type and Grade filters. Nothing has been printed on paper by this site’s tests.</p>
+  </section>
+
+  <section id="panel-bank" hidden>
+    <div class="grid2">
+      <div class="card">
+        <h2>Add a combining set</h2>
+        <div class="form-row"><label for="newTarget">Target</label><select id="newTarget"></select></div>
+        <div class="form-row"><label for="newParts">Short sentences, one per line (2 or 3)</label><textarea id="newParts"></textarea></div>
+        <div class="form-row"><label for="newModels">Model answers, one per line (1 to 3)</label><textarea id="newModels"></textarea></div>
+        <div class="form-row"><label for="newCWhy">Why (the rule)</label><input type="text" id="newCWhy"></div>
+        <button type="button" id="addCombineBtn">Add set</button>
+        <p class="status" id="combineMsg" aria-live="polite"></p>
+      </div>
+      <div class="card">
+        <h2>Add a sentence to name</h2>
+        <div class="form-row"><label for="newSentence">Sentence</label><input type="text" id="newSentence"></div>
+        <div class="form-row"><label for="newType">Type</label><select id="newType"></select></div>
+        <div class="form-row"><label for="newTWhy">Why</label><input type="text" id="newTWhy"></div>
+        <button type="button" id="addTypeBtn">Add sentence</button>
+        <p class="status" id="typeMsg" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:1rem">
+      <div class="card">
+        <h2>Combining sets (<span id="combineCount">0</span> in use)</h2>
+        <div class="bank-list" id="combineBank"></div>
+      </div>
+      <div class="card">
+        <h2>Sentences to name (<span id="typeCount">0</span> in use)</h2>
+        <div class="bank-list" id="typeBank"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+  var D = ScData;
+  var CUSTOM_KEY = 'sc_custom_v1';
+  var HIDDEN_KEY = 'sc_hidden_v1';
+  var SETTINGS_KEY = 'sc_settings_v1';
+  var SHARE_PARAM = 'combining';
+  var els = {};
+  ['shareBtn', 'shareNote', 'filterBar', 'typeLabel', 'typeSelect', 'gradeSelect', 'shuffleBtn', 'panel-stage', 'panel-sheet',
+   'panel-bank', 'stage', 'view', 'prevBtn', 'hintBtn', 'revealBtn', 'nextBtn', 'stageBtn', 'keysHint', 'sheetKind',
+   'sheetCount', 'sheetMix', 'paperSelect', 'sheetNote', 'previewBtn', 'printBtn', 'sheetList', 'newTarget', 'newParts',
+   'newModels', 'newCWhy', 'addCombineBtn', 'combineMsg', 'newSentence', 'newType', 'newTWhy', 'addTypeBtn', 'typeMsg',
+   'combineCount', 'typeCount', 'combineBank', 'typeBank', 'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
+  var tabBtns = Array.prototype.slice.call(document.querySelectorAll('[data-tab]'));
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+  function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function known(map, key) { return Object.prototype.hasOwnProperty.call(map, key); }
+  function lines(text) { return String(text || '').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean); }
+  var TYPE_KEYS = {}; D.TARGETS.forEach(function (t) { TYPE_KEYS[t.key] = true; });
+
+  /* ---------- storage ---------- */
+  function read(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; }
+  }
+  function write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage full or blocked */ } }
+
+  var custom = { combine: [], types: [] };
+  var hidden = [];
+  function cleanCombine(r) {
+    if (!r || typeof r !== 'object' || !known(TYPE_KEYS, r.target)) return null;
+    var parts = (Array.isArray(r.parts) ? r.parts : []).map(function (s) { return String(s == null ? '' : s).trim(); }).filter(Boolean).slice(0, 3);
+    var models = (Array.isArray(r.models) ? r.models : []).map(function (s) { return String(s == null ? '' : s).trim(); }).filter(Boolean).slice(0, 3);
+    if (parts.length < 2 || !models.length) return null;
+    return { id: typeof r.id === 'string' ? r.id : uid('mc'), target: r.target, parts: parts, models: models, why: String(r.why == null ? '' : r.why).trim() };
+  }
+  function cleanType(r) {
+    if (!r || typeof r !== 'object' || !known(TYPE_KEYS, r.type)) return null;
+    var s = String(r.sentence == null ? '' : r.sentence).trim();
+    if (!s) return null;
+    return { id: typeof r.id === 'string' ? r.id : uid('mt'), sentence: s, type: r.type, why: String(r.why == null ? '' : r.why).trim() };
+  }
+  function loadCustom() {
+    var c = read(CUSTOM_KEY, {});
+    custom = { combine: [], types: [] };
+    if (c && Array.isArray(c.combine)) c.combine.forEach(function (r) { var x = cleanCombine(r); if (x) custom.combine.push(x); });
+    if (c && Array.isArray(c.types)) c.types.forEach(function (r) { var x = cleanType(r); if (x) custom.types.push(x); });
+  }
+  function saveCustom() { write(CUSTOM_KEY, custom); }
+  function loadHidden() { var h = read(HIDDEN_KEY, []); hidden = Array.isArray(h) ? h.filter(function (x) { return typeof x === 'string'; }) : []; }
+  function saveHidden() { write(HIDDEN_KEY, hidden); }
+
+  /* ---------- state ---------- */
+  var tab = 'combine';
+  var filt = { combine: '', types: '' };   // target / type per routine
+  var grade = '';
+  var order = [], idx = 0, revealed = false, hinted = false;
+
+  function loadSettings() {
+    var s = read(SETTINGS_KEY, {});
+    if (!s || typeof s !== 'object') return;
+    if (['combine', 'types', 'sheet', 'bank'].indexOf(s.tab) !== -1) tab = s.tab;
+    if (s.combine === '' || known(TYPE_KEYS, s.combine)) filt.combine = s.combine;
+    if (s.types === '' || known(TYPE_KEYS, s.types)) filt.types = s.types;
+    if (['', '6', '7', '8'].indexOf(s.grade) !== -1) grade = s.grade;
+    if (s.sheetKind === 'combine' || s.sheetKind === 'types') els.sheetKind.value = s.sheetKind;
+    var n = parseInt(s.sheetCount, 10); if (n >= 1 && n <= 20) els.sheetCount.value = String(n);
+    els.sheetMix.checked = !!s.sheetMix;
+    if (s.paper === 'letter' || s.paper === 'a4') els.paperSelect.value = s.paper;
+  }
+  function saveSettings() {
+    write(SETTINGS_KEY, { tab: tab, combine: filt.combine, types: filt.types, grade: grade, sheetKind: els.sheetKind.value,
+      sheetCount: els.sheetCount.value, sheetMix: els.sheetMix.checked, paper: els.paperSelect.value });
+  }
+
+  /* Built-in rows the teacher has not hidden, then the teacher's own. A teacher's row has no
+     grade, so it is in every grade's list. */
+  function rows(kind) {
+    var built = (kind === 'combine' ? D.COMBINE : D.TYPES).filter(function (r) { return hidden.indexOf(r.id) === -1; });
+    return built.concat(custom[kind].map(function (r) { return Object.assign({ mine: true }, r); }));
+  }
+  function filtered(kind) {
+    var f = filt[kind];
+    return rows(kind).filter(function (r) {
+      var t = kind === 'combine' ? r.target : r.type;
+      return (!f || t === f) && (!grade || r.mine || String(r.grade) === grade);
+    });
+  }
+  function resetOrder() {
+    order = []; if (tab !== 'combine' && tab !== 'types') return;
+    for (var i = 0; i < filtered(tab).length; i++) order.push(i);
+    idx = 0; revealed = false; hinted = false;
+  }
+  function shuffleArr(a) {
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  /* ---------- the routines ---------- */
+  function markedNode(marked, tag) {
+    var n = el(tag || 'p', 'sc-marked');
+    (D.clauses(marked) || []).forEach(function (p) {
+      if (!p.kind) { n.appendChild(document.createTextNode(p.text)); return; }
+      var c = el('span', 'sc-clause'); c.dataset.kind = p.kind;
+      c.appendChild(document.createTextNode('[' + p.text + ']'));
+      c.appendChild(el('span', 'sc-lab', ' ' + (p.kind === 'ind' ? 'independent' : 'dependent')));
+      n.appendChild(c);
+    });
+    return n;
+  }
+  function drawCombine(r, n, total) {
+    var t = D.target(r.target);
+    var box = el('div', 'sc-big sc-combine'); box.dataset.id = r.id;
+    box.appendChild(el('p', 'sc-count', 'Set ' + (n + 1) + ' of ' + total + (r.mine ? ' · Your own' : ' · Grade ' + r.grade)));
+    box.appendChild(el('p', 'sc-task', 'Combine these into a ' + t.name.toLowerCase() + ' sentence.'));
+    var ol = el('ol', 'sc-parts'); r.parts.forEach(function (p) { ol.appendChild(el('li', '', p)); }); box.appendChild(ol);
+    if ((hinted || revealed) && r.hint) {
+      var h = el('p', 'sc-hint'); h.appendChild(el('b', '', 'Hint:')); h.appendChild(document.createTextNode(r.hint)); box.appendChild(h);
+    }
+    if (revealed) {
+      var a = el('div', 'sc-answer');
+      a.appendChild(el('strong', '', r.models.length > 1 ? 'Model sentences' : 'Model sentence'));
+      var ul = el('ul', 'sc-models'); r.models.forEach(function (m) { ul.appendChild(el('li', '', m)); }); a.appendChild(ul);
+      var rule = el('p', 'sc-rule'); rule.appendChild(el('b', '', 'Rule: ')); rule.appendChild(document.createTextNode(t.rule)); a.appendChild(rule);
+      if (r.why) a.appendChild(el('p', 'sc-why', r.why));
+      box.appendChild(a);
+    }
+    return box;
+  }
+  function drawType(r, n, total) {
+    var t = D.target(r.type);
+    var box = el('div', 'sc-big sc-type'); box.dataset.id = r.id;
+    box.appendChild(el('p', 'sc-count', 'Sentence ' + (n + 1) + ' of ' + total + (r.mine ? ' · Your own' : ' · Grade ' + r.grade)));
+    box.appendChild(el('p', 'sc-sentence', r.sentence));
+    box.appendChild(el('p', 'sc-ask', 'Which type is it?'));
+    var ch = el('ul', 'sc-choices');
+    D.TARGETS.forEach(function (x) { ch.appendChild(el('li', revealed && x.key === t.key ? 'is-answer' : '', x.name)); });
+    box.appendChild(ch);
+    if (revealed) {
+      var a = el('div', 'sc-answer');
+      a.appendChild(el('strong', '', t.name));
+      if (r.marked) a.appendChild(markedNode(r.marked));
+      a.appendChild(el('p', 'sc-def', t.definition));
+      if (r.why) a.appendChild(el('p', 'sc-why', r.why));
+      box.appendChild(a);
+    }
+    return box;
+  }
+
+  function drawStage() {
+    clear(els.view);
+    var list = filtered(tab);
+    var isC = tab === 'combine';
+    els.hintBtn.hidden = !isC;
+    els.hintBtn.setAttribute('aria-pressed', String(hinted));
+    els.revealBtn.setAttribute('aria-pressed', String(revealed));
+    els.revealBtn.textContent = revealed ? 'Hide' : 'Reveal';
+    els.keysHint.textContent = isC ? 'Keys: ← → H R F' : 'Keys: ← → R F';
+    els.prevBtn.disabled = els.nextBtn.disabled = list.length < 2;
+    els.revealBtn.disabled = els.hintBtn.disabled = !list.length;
+    if (!list.length) {
+      var e = el('div', 'sc-big'); e.appendChild(el('p', 'sc-empty', 'Nothing matches this filter and grade, or every match is hidden.'));
+      els.view.appendChild(e); return;
+    }
+    var r = list[order[idx]];
+    els.view.appendChild(isC ? drawCombine(r, idx, list.length) : drawType(r, idx, list.length));
+  }
+
+  function fillTypeSelect() {
+    clear(els.typeSelect);
+    var isC = tab === 'combine' || (tab === 'sheet' && els.sheetKind.value === 'combine');
+    var key = isC ? 'combine' : 'types';
+    els.typeLabel.textContent = isC ? 'Target' : 'Type';
+    var a = el('option', '', 'All four types'); a.value = ''; els.typeSelect.appendChild(a);
+    D.TARGETS.forEach(function (t) { var o = el('option', '', t.name); o.value = t.key; els.typeSelect.appendChild(o); });
+    els.typeSelect.value = filt[key];
+    els.gradeSelect.value = grade;
+  }
+  function sheetKey() { return els.sheetKind.value === 'types' ? 'types' : 'combine'; }
+
+  function draw() {
+    tabBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.tab === tab)); });
+    var onStage = tab === 'combine' || tab === 'types';
+    els['panel-stage'].hidden = !onStage;
+    els['panel-sheet'].hidden = tab !== 'sheet';
+    els['panel-bank'].hidden = tab !== 'bank';
+    els.filterBar.hidden = tab === 'bank';
+    els.shuffleBtn.hidden = !onStage;
+    fillTypeSelect();
+    if (onStage) drawStage();
+    if (tab === 'sheet') drawSheetList();
+    if (tab === 'bank') drawBank();
+  }
+
+  function step(d) {
+    if (order.length < 2) return;
+    idx = (idx + d + order.length) % order.length; revealed = false; hinted = false; drawStage();
+  }
+  function toggleReveal() { if (!order.length) return; revealed = !revealed; drawStage(); }
+  function toggleHint() { if (tab !== 'combine' || !order.length) return; hinted = !hinted; drawStage(); }
+
+  els.prevBtn.addEventListener('click', function () { step(-1); });
+  els.nextBtn.addEventListener('click', function () { step(1); });
+  els.revealBtn.addEventListener('click', toggleReveal);
+  els.hintBtn.addEventListener('click', toggleHint);
+  els.shuffleBtn.addEventListener('click', function () { shuffleArr(order); idx = 0; revealed = false; hinted = false; drawStage(); });
+  els.typeSelect.addEventListener('change', function () {
+    var key = tab === 'sheet' ? sheetKey() : tab;
+    filt[key] = els.typeSelect.value; saveSettings(); resetOrder(); draw();
+  });
+  els.gradeSelect.addEventListener('change', function () { grade = els.gradeSelect.value; saveSettings(); resetOrder(); draw(); });
+  tabBtns.forEach(function (b) {
+    b.addEventListener('click', function () { tab = b.dataset.tab; saveSettings(); resetOrder(); draw(); });
+  });
+
+  Stage.mount(els.stage, {
+    button: els.stageBtn,
+    labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' },
+    enabled: function () { return tab === 'combine' || tab === 'types'; },
+    hotkeys: { ArrowLeft: function () { step(-1); }, ArrowRight: function () { step(1); }, r: toggleReveal, h: toggleHint }
+  });
+
+  /* ---------- worksheet ---------- */
+  function sheetItems() {
+    var list = filtered(sheetKey()).slice();
+    if (els.sheetMix.checked) shuffleArr(list);
+    var n = Math.max(1, Math.min(20, parseInt(els.sheetCount.value, 10) || 8));
+    return list.slice(0, n);
+  }
+  var chosen = [];
+  function plainMarked(r) {
+    var c = D.clauses(r.marked);
+    if (!c) return '';
+    return c.map(function (p) { return p.kind ? '[' + p.text + '] ' + (p.kind === 'ind' ? 'independent' : 'dependent') : p.text; }).join('');
+  }
+  function keyText(kind, r) {
+    if (kind === 'combine') return r.models.join('  or  ');
+    return D.target(r.type).name + (r.marked ? ': ' + plainMarked(r) : '');
+  }
+  function drawSheetList() {
+    chosen = sheetItems();
+    var kind = sheetKey();
+    clear(els.sheetList);
+    chosen.forEach(function (r) {
+      var li = el('li');
+      if (kind === 'combine') li.appendChild(document.createTextNode(D.target(r.target).name + ': ' + r.parts.join(' ')));
+      else li.appendChild(document.createTextNode(r.sentence));
+      li.appendChild(el('span', 'key', 'Key: ' + keyText(kind, r)));
+      li.dataset.id = r.id;
+      els.sheetList.appendChild(li);
+    });
+    els.sheetNote.textContent = chosen.length ? chosen.length + ' item' + (chosen.length === 1 ? '' : 's') + ' on the worksheet, and the key on the page after it.' : 'Nothing matches these filters.';
+    els.previewBtn.disabled = els.printBtn.disabled = !chosen.length;
+  }
+  ['change', 'input'].forEach(function (ev) {
+    els.sheetCount.addEventListener(ev, function () { saveSettings(); drawSheetList(); });
+  });
+  els.sheetKind.addEventListener('change', function () { saveSettings(); draw(); });
+  els.sheetMix.addEventListener('change', function () { saveSettings(); drawSheetList(); });
+  els.paperSelect.addEventListener('change', saveSettings);
+
+  var built = false;
+  function buildSheet() {
+    if (!chosen.length) drawSheetList();
+    if (!chosen.length) return false;
+    var kind = sheetKey();
+    PrintKit.setPage({ paper: els.paperSelect.value, orientation: 'portrait', margin: '0.6in' });
+    clear(els.printArea);
+    var page = el('div', 'sc-sheet pk-page sc-sheet-items');
+    page.appendChild(el('h2', '', kind === 'combine' ? 'Combine these' : 'Name the type'));
+    var nd = el('div', 'sc-namedate'); nd.appendChild(el('span', '', 'Name')); nd.appendChild(el('span', '', 'Date')); page.appendChild(nd);
+    page.appendChild(el('p', 'sc-direct', kind === 'combine'
+      ? 'Combine the short sentences into one sentence of the type named. Punctuate it correctly.'
+      : 'Circle the type of each sentence: simple, compound, complex or compound-complex.'));
+    var ol = el('ol', 'sc-items');
+    chosen.forEach(function (r) {
+      var li = el('li'); li.dataset.id = r.id;
+      if (kind === 'combine') {
+        li.appendChild(el('div', 'sc-p-task', 'Write one ' + D.target(r.target).name.toLowerCase() + ' sentence' + (r.hint ? ' (try: ' + r.hint + ')' : '') + '.'));
+        var ul = el('ul', 'sc-p-parts'); r.parts.forEach(function (p) { ul.appendChild(el('li', '', p)); }); li.appendChild(ul);
+        li.appendChild(el('div', 'sc-line')); li.appendChild(el('div', 'sc-line'));
+      } else {
+        li.appendChild(el('div', 'sc-p-sentence', r.sentence));
+        var c = el('div', 'sc-circle'); D.TARGETS.forEach(function (t) { c.appendChild(el('span', '', t.name)); }); li.appendChild(c);
+      }
+      ol.appendChild(li);
+    });
+    page.appendChild(ol);
+    els.printArea.appendChild(page);
+    var key = el('div', 'sc-sheet pk-page sc-sheet-key');
+    key.appendChild(el('h2', '', 'Answer key: ' + (kind === 'combine' ? 'Combine these' : 'Name the type')));
+    var ko = el('ol', 'sc-key');
+    chosen.forEach(function (r) { var li = el('li', '', keyText(kind, r)); li.dataset.id = r.id; ko.appendChild(li); });
+    key.appendChild(ko);
+    els.printArea.appendChild(key);
+    built = true;
+    return true;
+  }
+  function printSheet() { if (buildSheet()) window.print(); }
+  els.printBtn.addEventListener('click', printSheet);
+  els.previewBtn.addEventListener('click', function () {
+    if (buildSheet()) PrintKit.preview({ trigger: els.previewBtn, onPrint: printSheet });
+  });
+  window.addEventListener('beforeprint', function () { if (!built) buildSheet(); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------- bank ---------- */
+  function fillAddSelects() {
+    [els.newTarget, els.newType].forEach(function (s) {
+      D.TARGETS.forEach(function (t) { var o = el('option', '', t.name); o.value = t.key; s.appendChild(o); });
+    });
+  }
+  function bankRow(kind, r, isMine) {
+    var row = el('div', 'bank-row'); row.dataset.id = r.id;
+    var isHidden = !isMine && hidden.indexOf(r.id) !== -1;
+    if (isHidden) row.classList.add('is-hidden');
+    var t = el('span', 'btext');
+    t.appendChild(el('span', 'tag', '[' + D.target(kind === 'combine' ? r.target : r.type).name + (isMine ? ', yours' : ', grade ' + r.grade) + ']'));
+    t.appendChild(document.createTextNode(kind === 'combine' ? r.parts.join(' ') + ' → ' + r.models[0] : r.sentence));
+    if (isHidden) t.appendChild(document.createTextNode(' (hidden)'));
+    row.appendChild(t);
+    var b = el('button', 'secondary small', isMine ? 'Delete' : (isHidden ? 'Unhide' : 'Hide'));
+    b.type = 'button';
+    b.addEventListener('click', function () {
+      if (isMine) { custom[kind] = custom[kind].filter(function (x) { return x.id !== r.id; }); saveCustom(); }
+      else { var i = hidden.indexOf(r.id); if (i === -1) hidden.push(r.id); else hidden.splice(i, 1); saveHidden(); }
+      resetOrder(); drawBank();
+    });
+    row.appendChild(b);
+    return row;
+  }
+  function drawBank() {
+    [['combine', D.COMBINE, els.combineBank, els.combineCount], ['types', D.TYPES, els.typeBank, els.typeCount]].forEach(function (k) {
+      clear(k[2]);
+      k[1].forEach(function (r) { k[2].appendChild(bankRow(k[0], r, false)); });
+      custom[k[0]].forEach(function (r) { k[2].appendChild(bankRow(k[0], r, true)); });
+      k[3].textContent = String(rows(k[0]).length);
+    });
+  }
+  function say(node, text, isErr) { node.textContent = text; node.classList.toggle('err', !!isErr); }
+  els.addCombineBtn.addEventListener('click', function () {
+    var parts = lines(els.newParts.value), models = lines(els.newModels.value);
+    if (parts.length < 2 || parts.length > 3) { say(els.combineMsg, 'Write two or three short sentences, one per line.', true); return; }
+    if (models.length < 1 || models.length > 3) { say(els.combineMsg, 'Write one to three model answers, one per line.', true); return; }
+    custom.combine.push({ id: uid('mc'), target: els.newTarget.value, parts: parts, models: models, why: els.newCWhy.value.trim() });
+    saveCustom();
+    els.newParts.value = els.newModels.value = els.newCWhy.value = '';
+    say(els.combineMsg, 'Added to the bank.', false);
+    resetOrder(); drawBank();
+  });
+  els.addTypeBtn.addEventListener('click', function () {
+    var s = els.newSentence.value.trim();
+    if (!s) { say(els.typeMsg, 'Write the sentence first.', true); return; }
+    custom.types.push({ id: uid('mt'), sentence: s, type: els.newType.value, why: els.newTWhy.value.trim() });
+    saveCustom();
+    els.newSentence.value = els.newTWhy.value = '';
+    say(els.typeMsg, 'Added to the bank.', false);
+    resetOrder(); drawBank();
+  });
+
+  /* ---------- share the teacher's own rows: _shared/share.js, as 055 ----------
+     Only the rows this teacher wrote travel; the built-in banks are on every copy of the page.
+     The hidden list and the settings stay here: an arrival only adds, merging on the text and
+     minting local ids. */
+  function setShareNote(text, isError) {
+    els.shareNote.textContent = text || '';
+    els.shareNote.hidden = !text;
+    els.shareNote.classList.toggle('error', !!isError);
+  }
+  Share.mount(els.shareBtn, {
+    getState: function () {
+      if (!custom.combine.length && !custom.types.length) return null;
+      return {
+        combine: custom.combine.map(function (r) { return { target: r.target, parts: r.parts, models: r.models, why: r.why }; }),
+        types: custom.types.map(function (r) { return { sentence: r.sentence, type: r.type, why: r.why }; })
+      };
+    },
+    param: SHARE_PARAM,
+    tool: 'sentence-combining',
+    title: 'Share your sentences',
+    noun: 'your own sentences',
+    filename: 'combining sentences',
+    note: 'Only the sets and sentences you added travel. The built-in banks are already on the other device, and which built-ins you have hidden and your filters stay here.',
+    successMessage: 'Link copied. It carries your own sentences only.',
+    emptyMessage: 'Add a set or a sentence of your own first. The built-in banks are already on every device.',
+    onMessage: function (text, isError) { setShareNote(text, isError); }
+  });
+  function importShared() {
+    return Share.receive({
+      param: SHARE_PARAM,
+      validate: function (o) { return !!o && typeof o === 'object' && (Array.isArray(o.combine) || Array.isArray(o.types)); },
+      onError: function (m) { setShareNote(m, true); },
+      onState: function (o) {
+        var inC = (Array.isArray(o.combine) ? o.combine : []).map(function (r) { var x = cleanCombine(Object.assign({}, r, { id: null })); return x; }).filter(Boolean);
+        var inT = (Array.isArray(o.types) ? o.types : []).map(function (r) { return cleanType(Object.assign({}, r, { id: null })); }).filter(Boolean);
+        if (!inC.length && !inT.length) { setShareNote('That link carried no sentences.', true); return false; }
+        var fpC = function (r) { return (r.target + '\u0000' + r.parts.join('\u0000')).toLowerCase(); };
+        var fpT = function (r) { return (r.type + '\u0000' + r.sentence).toLowerCase(); };
+        var haveC = {}, haveT = {}, added = 0, skipped = 0;
+        custom.combine.forEach(function (r) { haveC[fpC(r)] = true; });
+        custom.types.forEach(function (r) { haveT[fpT(r)] = true; });
+        inC.forEach(function (r) { var f = fpC(r); if (haveC[f]) { skipped++; return; } haveC[f] = true; r.id = uid('mc'); custom.combine.push(r); added++; });
+        inT.forEach(function (r) { var f = fpT(r); if (haveT[f]) { skipped++; return; } haveT[f] = true; r.id = uid('mt'); custom.types.push(r); added++; });
+        saveCustom();
+        setShareNote('Added ' + added + ' from a shared bank' + (skipped ? ', skipped ' + skipped + ' already listed' : '') +
+          '. Your own rows, your hidden built-ins and your filters are untouched.');
+        return true;
+      }
+    });
+  }
+
+  loadCustom();
+  loadHidden();
+  loadSettings();
+  fillAddSelects();
+  importShared();
+  resetOrder();
+  draw();
+  document.body.dataset.ready = 'yes';
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

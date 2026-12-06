@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Climograph &amp; Population Pyramid Builder</title>
+<meta name="description" content="Paste 12 months of temperature and precipitation for a climograph, or ages by sex for a population pyramid, the two charts the Data Chart Builder lacks. Sample cities and countries with their sources, PNG and SVG downloads, and a blank sheet with axes and gridlines to print for students to plot.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/129-climograph-pyramid-builder.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/129-climograph-pyramid-builder.html">
+<meta property="og:title" content="Climograph &amp; Population Pyramid Builder — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Paste 12 months of temperature and precipitation for a climograph, or ages by sex for a population pyramid, the two charts the Data Chart Builder lacks. Sample cities and countries with their sources, PNG and SVG downloads, and a blank sheet with axes and gridlines to print for students to plot.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Climograph &amp; Population Pyramid Builder — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Paste 12 months of temperature and precipitation for a climograph, or ages by sex for a population pyramid, the two charts the Data Chart Builder lacks. Sample cities and countries with their sources, PNG and SVG downloads, and a blank sheet with axes and gridlines to print for students to plot.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Crect x='6' y='6' width='20' height='20' rx='4' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%231f3a5f'/%3E%3Ccircle cx='20' cy='20' r='2' fill='%231f3a5f'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%231f3a5f'/%3E%3C/svg%3E">
+<!-- 129 Climograph & Population Pyramid Builder (H18, AI-200, 2026-12-06).
+
+     The two charts 038 lacks. A climograph: 12 pasted months of temperature (a line with dots, left
+     axis) and precipitation (hatched bars, right axis), the months as J F M A M J J A S O N D from
+     January, or from July when Southern Hemisphere is ticked. A population pyramid: pasted age groups
+     by sex, mirrored bars on one scale with the ages in the middle, as percent of the whole population
+     (counts are turned into percent) or as the counts themselves. Or the BLANK sheet of either: axes
+     labelled and scaled from the teacher's numbers, gridlines, and a title line to print for students.
+
+     Tools/climograph-pyramid-builder/: cpb-parse.js (CpbParse, on PasteTable: a line it cannot read is
+     named by its line number), cpb-charts.js (CpbCharts: both charts as SVG strings, drawn at the size
+     they are shown, so 17 px type is 17 px on screen), cpb-samples.js (CpbSamples: the sample cities and
+     countries, each number copied from its published table, the source printed on the chart).
+
+     NOTHING IS COMPUTED ABOUT A PLACE. No climate zone, no "development stage": the optional dry-month
+     shading is a number the teacher sets (60 mm is the cut-off the Koppen tropical rule uses), and the
+     pyramid's shape caption is one of three phrases the teacher picks.
+
+     STORED on this device: cpb_current_v1 (what is on the page) and cpb_sets_v1 (named datasets the
+     teacher saves). Places and populations, never a student. PRINTING is the kit's, through
+     print-area.css: #printArea.pk-paper (a direct child of <body>), one .pk-page; Preview pages opens
+     PrintKit.preview; Ctrl+P builds the sheet on beforeprint. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/paste-table.js"></script>
+<script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="climograph-pyramid-builder/cpb-parse.js"></script>
+<script src="climograph-pyramid-builder/cpb-charts.js"></script>
+<script src="climograph-pyramid-builder/cpb-samples.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1500px; margin: 0 auto; }
+  .layout { display: grid; grid-template-columns: minmax(280px, 340px) 1fr; gap: 1.4rem; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+  label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .3rem; }
+  fieldset { border: 0; padding: 0; margin: 0 0 .7rem; min-width: 0; }
+  legend { font-weight: 600; font-size: .85rem; margin-bottom: .3rem; padding: 0; }
+  label.radio { display: flex; align-items: center; gap: .45rem; font-weight: 400; font-size: .95rem; margin-bottom: .25rem; padding: .15rem 0; }
+  label.radio input { width: 1.1rem; height: 1.1rem; }
+  .hint { color: var(--muted); font-size: .82rem; margin: -.15rem 0 .7rem; }
+  input[type="number"], input[type="text"], select, textarea {
+    width: 100%; font-family: inherit; font-size: .95rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .45rem .55rem; margin-bottom: .7rem;
+  }
+  textarea { font-family: ui-monospace, Consolas, monospace; font-size: .85rem; min-height: 11rem; resize: vertical; white-space: pre; }
+  button {
+    font-family: inherit; font-size: .95rem; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+    border-radius: 7px; padding: .55rem 1rem;
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); color: var(--accent-2-ink); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  button:disabled, button:disabled:hover { opacity: .45; cursor: default; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .6rem; align-items: center; }
+  .check { display: flex; align-items: center; gap: .45rem; font-weight: 400; font-size: .92rem; margin-bottom: .6rem; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+  .status { font-size: .88rem; color: var(--err); margin: 0 0 .4rem; min-height: 1.2em; }
+  .copy-status { font-size: .85rem; color: var(--muted); }
+  .copy-status.error { color: var(--err); }
+  ul.problems { margin: 0 0 .7rem; padding-left: 1.1rem; font-size: .88rem; color: var(--err); }
+
+  .cpb-stage { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.2rem; }
+  .cpb-chart { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; color: #1f2430; }
+  .cpb-chart svg { width: 100%; height: auto; display: block; }
+  .cpb-empty { margin: 0; padding: 2rem 1rem; color: #4a5260; font-size: 1.05rem; }
+  .cpb-tablewrap { overflow-x: auto; margin-top: .9rem; }
+  table.cpb-table { border-collapse: collapse; width: 100%; font-size: .9rem; font-variant-numeric: tabular-nums; }
+  .cpb-table caption { text-align: left; font-weight: 700; padding: 0 0 .3rem; }
+  .cpb-table th, .cpb-table td { padding: .25rem .4rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  .cpb-table th:first-child, .cpb-table td:first-child { text-align: left; }
+  .stage-bar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .9rem; }
+  #stageArea.is-fullscreen { min-height: 100vh; border-radius: 0; border: 0; padding: 2vh 2.5vw; overflow: auto; }
+  #stageArea.is-fullscreen .cpb-tablewrap { display: none; }
+
+  /* ---- paper (only in #printArea, black on white) ---- */
+  #printArea .cpb-sheet { color: #000; font-family: Arial, sans-serif; font-size: 11pt; }
+  #printArea h1 { font-size: 18pt; margin: 0 0 .1in; }
+  #printArea .cpb-namedate { display: flex; gap: .4in; margin: 0 0 .15in; }
+  #printArea .cpb-namedate span { flex: 1; border-bottom: 1px solid #000; padding-bottom: 2px; }
+  #printArea .cpb-chart { border: 0; background: #fff; max-width: 7.4in; margin: .1in 0; overflow: visible; }
+  #printArea p { margin: 0 0 .08in; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Climograph &amp; Population Pyramid Builder</h1>
+      <p class="sub">Paste a year of weather or a population by age and sex, and get the chart for the board, a download, or a blank sheet for students to plot.</p>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="card">
+        <h2>Chart</h2>
+        <fieldset>
+          <legend>Which chart</legend>
+          <label class="radio"><input type="radio" name="kind" value="climograph"> Climograph (temperature and precipitation)</label>
+          <label class="radio"><input type="radio" name="kind" value="pyramid"> Population pyramid (age and sex)</label>
+        </fieldset>
+        <label class="check" for="blankMode"><input type="checkbox" id="blankMode"> Blank sheet for students to plot (no data)</label>
+        <div id="sampleBox">
+          <label for="sampleSelect">Sample data</label>
+          <div class="btnrow">
+            <select id="sampleSelect" style="flex:1;margin:0"></select>
+            <button type="button" class="secondary" id="sampleBtn">Load</button>
+            <button type="button" class="secondary" id="undoBtn" hidden>Undo</button>
+          </div>
+          <p class="hint" id="sampleNote">Real published numbers, with the source printed on the chart. Loading replaces what is in the box (Undo brings it back).</p>
+        </div>
+      </div>
+
+      <div class="card" id="dataCard">
+        <h2 id="dataHead">Data</h2>
+        <label for="dataText" id="dataLabel">Paste the table</label>
+        <textarea id="dataText" spellcheck="false" aria-describedby="dataHint"></textarea>
+        <p class="hint" id="dataHint"></p>
+        <div id="problemBox" role="status"></div>
+      </div>
+
+      <div class="card" id="climOpts">
+        <h2>Climograph options</h2>
+        <label for="cTitle">Place (the title)</label>
+        <input type="text" id="cTitle" maxlength="80" autocomplete="off">
+        <div class="two">
+          <div><label for="cTempUnit">Temperature in</label><select id="cTempUnit"><option value="C">°C</option><option value="F">°F</option></select></div>
+          <div><label for="cPrecipUnit">Precipitation in</label><select id="cPrecipUnit"><option value="mm">mm</option><option value="in">in</option></select></div>
+        </div>
+        <p class="hint">These name the units your numbers are in; nothing is converted.</p>
+        <label class="check" for="cSouth"><input type="checkbox" id="cSouth"> Southern Hemisphere (months start in July)</label>
+        <label for="cDry">Shade months with less than this precipitation</label>
+        <input type="number" id="cDry" min="0" step="any" inputmode="decimal" placeholder="blank = no shading">
+        <p class="hint">60 mm (2.4 in) is the cut-off the Köppen tropical rule uses for a dry month.</p>
+        <label for="cSource">Source line (printed under the chart)</label>
+        <input type="text" id="cSource" maxlength="240" autocomplete="off">
+      </div>
+
+      <div class="card" id="pyrOpts" hidden>
+        <h2>Pyramid options</h2>
+        <label for="pTitle">Title</label>
+        <input type="text" id="pTitle" maxlength="80" autocomplete="off">
+        <div class="two">
+          <div><label for="pLeft">Left side is</label><input type="text" id="pLeft" maxlength="24" autocomplete="off"></div>
+          <div><label for="pRight">Right side is</label><input type="text" id="pRight" maxlength="24" autocomplete="off"></div>
+        </div>
+        <label for="pType">The numbers you pasted are</label>
+        <select id="pType"><option value="counts">Counts of people</option><option value="percent">Percent of the population</option></select>
+        <div id="pShowBox">
+          <label for="pShow">Draw the bars as</label>
+          <select id="pShow"><option value="percent">Percent of the whole population</option><option value="counts">Counts of people</option></select>
+        </div>
+        <label for="pShape">Shape caption (your choice, not worked out)</label>
+        <select id="pShape">
+          <option value="">None</option>
+          <option value="growing quickly">Growing quickly</option>
+          <option value="steady">Steady</option>
+          <option value="shrinking">Shrinking</option>
+        </select>
+        <label for="pSource">Source line (printed under the chart)</label>
+        <input type="text" id="pSource" maxlength="240" autocomplete="off">
+      </div>
+
+      <div class="card" id="blankCOpts" hidden>
+        <h2>Blank climograph scales</h2>
+        <div class="two">
+          <div><label for="bLo">Lowest temperature</label><input type="number" id="bLo" step="any" inputmode="decimal"></div>
+          <div><label for="bHi">Highest temperature</label><input type="number" id="bHi" step="any" inputmode="decimal"></div>
+        </div>
+        <label for="bPrecip">Highest precipitation</label>
+        <input type="number" id="bPrecip" min="0" step="any" inputmode="decimal">
+        <p class="hint">The units come from Climograph options. The five steps are equal on both axes.</p>
+      </div>
+
+      <div class="card" id="blankPOpts" hidden>
+        <h2>Blank pyramid scale</h2>
+        <label for="bAxis">Largest value on each side</label>
+        <input type="number" id="bAxis" min="0" step="any" inputmode="decimal">
+        <p class="hint">Uses the title, the two side names and the counts or percent choice from Pyramid options.</p>
+      </div>
+
+      <div class="card">
+        <h2>Saved datasets</h2>
+        <label for="setName">Name</label>
+        <input type="text" id="setName" maxlength="60" autocomplete="off">
+        <div class="btnrow"><button type="button" class="secondary" id="saveBtn">Save this</button></div>
+        <label for="setSelect">Load a saved one</label>
+        <div class="btnrow">
+          <select id="setSelect" style="flex:1;margin:0"></select>
+          <button type="button" class="secondary" id="loadBtn">Load</button>
+          <button type="button" class="secondary" id="delBtn">Delete</button>
+        </div>
+        <p class="status" id="setStatus" role="status"></p>
+        <p class="hint">Kept in this browser only. Nothing is uploaded.</p>
+      </div>
+
+      <div class="card">
+        <h2>Download and print</h2>
+        <div class="btnrow" id="exportRow">
+          <button type="button" class="secondary" id="pngBtn">PNG</button>
+          <button type="button" class="secondary" id="svgBtn">SVG</button>
+          <button type="button" class="secondary" id="copyBtn">Copy image</button>
+        </div>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewBtn">Preview pages</button>
+          <button type="button" id="printBtn">Print</button>
+        </div>
+        <p class="hint">Prints the chart on this page: with the data, or the blank sheet when it is ticked.</p>
+      </div>
+    </div>
+
+    <div>
+      <div id="stageArea" class="cpb-stage" aria-label="The chart">
+        <div class="cpb-chart" id="chart"></div>
+        <div class="cpb-tablewrap" id="tableWrap" tabindex="0" role="region" aria-label="The data as a table"></div>
+        <div class="stage-bar">
+          <button type="button" class="secondary" id="stageBtn">Present fullscreen</button>
+          <span class="keys" style="color:var(--muted);font-size:.85rem">F: fullscreen</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY_CUR = 'cpb_current_v1';
+  var KEY_SETS = 'cpb_sets_v1';
+  var P = CpbParse, C = CpbCharts, S = CpbSamples;
+  var els = {};
+  ['sampleSelect', 'sampleBtn', 'undoBtn', 'dataText', 'dataHead', 'dataLabel', 'dataHint', 'problemBox', 'climOpts', 'pyrOpts', 'blankCOpts', 'blankPOpts',
+   'blankMode', 'sampleBox', 'cTitle', 'cTempUnit', 'cPrecipUnit', 'cSouth', 'cDry', 'cSource', 'pTitle', 'pLeft', 'pRight', 'pType', 'pShow', 'pShowBox',
+   'pShape', 'pSource', 'bLo', 'bHi', 'bPrecip', 'bAxis', 'setName', 'saveBtn', 'setSelect', 'loadBtn', 'delBtn', 'setStatus', 'pngBtn', 'svgBtn',
+   'copyBtn', 'exportRow', 'previewBtn', 'printBtn', 'chart', 'tableWrap', 'stageArea', 'stageBtn', 'printArea'
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+
+  var HINT = {
+    climograph: 'One month per line: month, temperature, precipitation. Month as Jan to Dec or 1 to 12. A header line is fine. Exactly 12 months.',
+    pyramid: 'One age group per line: age group, left value, right value (0-4, 5-9 ... 80+). Counts may carry thousands commas if you paste from a spreadsheet (tabs).'
+  };
+
+  /* ---------- state ---------- */
+  var DEFAULTS = {
+    kind: 'climograph', blank: false,
+    texts: { climograph: '', pyramid: '' },
+    clim: { title: '', tempUnit: 'C', precipUnit: 'mm', south: false, dry: '', source: '' },
+    pyr: { title: '', left: 'Male', right: 'Female', type: 'counts', show: 'percent', shape: '', source: '' },
+    blankC: { lo: 0, hi: 40, precip: 100 }, blankP: { axis: 5 }
+  };
+  function copyDefaults() { return JSON.parse(JSON.stringify(DEFAULTS)); }
+  function str(v, max) { return typeof v === 'string' ? v.slice(0, max) : ''; }
+  function numOr(v, d) { v = Number(v); return isFinite(v) ? v : d; }
+  function clean(raw) {
+    var s = copyDefaults();
+    if (!raw || typeof raw !== 'object') return s;
+    s.kind = raw.kind === 'pyramid' ? 'pyramid' : 'climograph';
+    s.blank = raw.blank === true;
+    if (raw.texts) { s.texts.climograph = str(raw.texts.climograph, 4000); s.texts.pyramid = str(raw.texts.pyramid, 4000); }
+    var c = raw.clim || {};
+    s.clim = { title: str(c.title, 80), tempUnit: c.tempUnit === 'F' ? 'F' : 'C', precipUnit: c.precipUnit === 'in' ? 'in' : 'mm', south: c.south === true,
+      dry: c.dry === '' || c.dry == null || !isFinite(Number(c.dry)) || Number(c.dry) < 0 ? '' : String(Number(c.dry)), source: str(c.source, 240) };
+    var p = raw.pyr || {};
+    s.pyr = { title: str(p.title, 80), left: str(p.left, 24) || 'Male', right: str(p.right, 24) || 'Female', type: p.type === 'percent' ? 'percent' : 'counts',
+      show: p.show === 'counts' ? 'counts' : 'percent', shape: ['growing quickly', 'steady', 'shrinking'].indexOf(p.shape) >= 0 ? p.shape : '', source: str(p.source, 240) };
+    var bc = raw.blankC || {};
+    s.blankC = { lo: numOr(bc.lo, 0), hi: numOr(bc.hi, 40), precip: Math.max(0, numOr(bc.precip, 100)) };
+    s.blankP = { axis: Math.max(0, numOr((raw.blankP || {}).axis, 5)) };
+    return s;
+  }
+  var st;
+  try { st = clean(JSON.parse(localStorage.getItem(KEY_CUR))); } catch (e) { st = copyDefaults(); }
+  function save() { try { localStorage.setItem(KEY_CUR, JSON.stringify(st)); } catch (e) { /* storage full or blocked */ } }
+
+  /* ---------- the form <-> the state ---------- */
+  function toForm() {
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="kind"]'), function (r) { r.checked = r.value === st.kind; });
+    els.blankMode.checked = st.blank;
+    els.dataText.value = st.texts[st.kind];
+    els.cTitle.value = st.clim.title; els.cTempUnit.value = st.clim.tempUnit; els.cPrecipUnit.value = st.clim.precipUnit;
+    els.cSouth.checked = st.clim.south; els.cDry.value = st.clim.dry; els.cSource.value = st.clim.source;
+    els.pTitle.value = st.pyr.title; els.pLeft.value = st.pyr.left; els.pRight.value = st.pyr.right; els.pType.value = st.pyr.type;
+    els.pShow.value = st.pyr.show; els.pShape.value = st.pyr.shape; els.pSource.value = st.pyr.source;
+    els.bLo.value = st.blankC.lo; els.bHi.value = st.blankC.hi; els.bPrecip.value = st.blankC.precip; els.bAxis.value = st.blankP.axis;
+    layoutForm();
+  }
+  function layoutForm() {
+    var c = st.kind === 'climograph';
+    els.climOpts.hidden = !c; els.pyrOpts.hidden = c;
+    els.blankCOpts.hidden = !(c && st.blank); els.blankPOpts.hidden = !(!c && st.blank);
+    document.getElementById('dataCard').hidden = st.blank;
+    els.sampleBox.hidden = st.blank;
+    els.dataHead.textContent = c ? 'Climate data' : 'Population data';
+    els.dataLabel.textContent = c ? 'Paste 12 months' : 'Paste the age groups';
+    els.dataHint.textContent = HINT[st.kind];
+    els.pShowBox.hidden = st.pyr.type === 'percent';
+    els.undoBtn.hidden = !undoText;
+  }
+  function readForm() {
+    st.kind = (document.querySelector('input[name="kind"]:checked') || {}).value === 'pyramid' ? 'pyramid' : 'climograph';
+    st.blank = els.blankMode.checked;
+    st.texts[st.kind] = els.dataText.value.slice(0, 4000);
+    st.clim = { title: els.cTitle.value.slice(0, 80), tempUnit: els.cTempUnit.value, precipUnit: els.cPrecipUnit.value, south: els.cSouth.checked, dry: els.cDry.value.trim(), source: els.cSource.value.slice(0, 240) };
+    st.pyr = { title: els.pTitle.value.slice(0, 80), left: els.pLeft.value.slice(0, 24) || 'Male', right: els.pRight.value.slice(0, 24) || 'Female', type: els.pType.value, show: els.pShow.value, shape: els.pShape.value, source: els.pSource.value.slice(0, 240) };
+    st.blankC = { lo: numOr(els.bLo.value, 0), hi: numOr(els.bHi.value, 40), precip: Math.max(0, numOr(els.bPrecip.value, 100)) };
+    st.blankP = { axis: Math.max(0, numOr(els.bAxis.value, 5)) };
+    st = clean(st);
+  }
+
+  /* ---------- building a chart ---------- */
+  var model = null;   // { svg, w, h, name, table, ok }
+  function chartBox() { return Math.max(360, Math.round(els.chart.clientWidth || 800)); }
+  function slug(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40); }
+
+  /* text width in px, measured with the chart's own font stack on a canvas (4% over, so a different renderer of the
+     downloaded file still has room); CpbCharts falls back to a DejaVu-width estimate if this ever returns nothing */
+  var measureCtx = null;
+  function measure(text, fs, weight) {
+    if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
+    measureCtx.font = (weight || 400) + ' ' + fs + 'px ' + C.FONT;
+    return measureCtx.measureText(text).width * 1.04;
+  }
+
+  function build(forPrint) {
+    var W = forPrint ? 720 : chartBox();
+    var fs = forPrint ? 14 : Math.max(17, Math.round(W / 46));
+    var out = { ok: false, problems: [], errors: [] };
+    if (st.kind === 'climograph') {
+      var c = st.clim;
+      var o = { W: W, fontSize: fs, title: c.title, tempUnit: c.tempUnit, precipUnit: c.precipUnit, hemisphere: c.south ? 'south' : 'north', source: c.source, idPrefix: forPrint ? 'cpbp' : 'cpb', measure: measure };
+      if (st.blank) {
+        o.tempLo = st.blankC.lo; o.tempHi = st.blankC.hi; o.precipMax = st.blankC.precip;
+        out.svg = C.climograph(null, o); out.ok = true; out.blank = true;
+      } else {
+        var r = P.climate(st.texts.climograph);
+        out.problems = r.problems; out.errors = r.errors;
+        if (c.dry !== '') o.dryBelow = Number(c.dry);
+        if (r.ok) { out.svg = C.climograph(r.rows, o); out.ok = true; out.rows = r.rows; }
+      }
+      out.name = 'climograph' + (c.title ? '-' + slug(c.title) : '');
+    } else {
+      var y = st.pyr;
+      var po = { W: W, fontSize: fs, title: y.title, labels: [y.left, y.right], valueType: y.type, show: y.show, caption: y.shape ? 'Shape of this pyramid: ' + y.shape : '', source: y.source, idPrefix: forPrint ? 'cpbp' : 'cpb', measure: measure };
+      if (st.blank) {
+        po.axisMax = st.blankP.axis;
+        out.svg = C.pyramid(null, po); out.ok = true; out.blank = true;
+      } else {
+        var q = P.pyramid(st.texts.pyramid);
+        out.problems = q.problems; out.errors = q.errors;
+        if (q.ok) { out.svg = C.pyramid(q.rows, po); out.ok = true; out.rows = q.rows; out.reversed = q.reversed; }
+      }
+      out.name = 'population-pyramid' + (y.title ? '-' + slug(y.title) : '');
+    }
+    return out;
+  }
+
+  function dataTable(out) {
+    var t = el('table', 'cpb-table');
+    if (st.kind === 'climograph') {
+      var tU = st.clim.tempUnit === 'C' ? '°C' : '°F', pU = st.clim.precipUnit;
+      t.appendChild(el('caption', '', 'The data behind the climograph' + (st.clim.south ? ' (months start in July)' : '')));
+      var h = t.createTHead().insertRow();
+      ['Month', 'Temperature (' + tU + ')', 'Precipitation (' + pU + ')'].forEach(function (x) { var th = el('th', '', x); th.scope = 'col'; h.appendChild(th); });
+      var rows = out.rows.slice();
+      if (st.clim.south) rows = rows.slice(6).concat(rows.slice(0, 6));
+      var b = t.createTBody();
+      rows.forEach(function (r) {
+        var tr = b.insertRow(); var th = el('th', '', CpbParse.MONTHS[r.month - 1]); th.scope = 'row'; tr.appendChild(th);
+        tr.appendChild(el('td', '', String(r.temp))); tr.appendChild(el('td', '', String(r.precip)));
+      });
+    } else {
+      var y = st.pyr, rr = out.rows;
+      var total = 0; rr.forEach(function (r) { total += r.left + r.right; });
+      var pct = y.type === 'counts';
+      t.appendChild(el('caption', '', 'The data behind the pyramid'));
+      var hh = t.createTHead().insertRow();
+      var heads = ['Age group', y.left, y.right];
+      if (pct) heads.push(y.left + ' %', y.right + ' %');
+      heads.forEach(function (x) { var th = el('th', '', x); th.scope = 'col'; hh.appendChild(th); });
+      var bb = t.createTBody();
+      rr.slice().reverse().forEach(function (r) {
+        var tr = bb.insertRow(); var th = el('th', '', r.age); th.scope = 'row'; tr.appendChild(th);
+        tr.appendChild(el('td', '', r.left.toLocaleString('en-US'))); tr.appendChild(el('td', '', r.right.toLocaleString('en-US')));
+        if (pct) { tr.appendChild(el('td', '', (r.left / total * 100).toFixed(2))); tr.appendChild(el('td', '', (r.right / total * 100).toFixed(2))); }
+      });
+    }
+    return t;
+  }
+
+  function showProblems(out) {
+    clear(els.problemBox);
+    if (st.blank) return;
+    out.problems.forEach(function (p) { var d = el('p', 'status', p); els.problemBox.appendChild(d); });
+    if (out.errors.length) {
+      var ul = el('ul', 'problems');
+      out.errors.forEach(function (e) { ul.appendChild(el('li', '', 'Line ' + e.line + ': ' + e.why)); });
+      els.problemBox.appendChild(ul);
+    }
+    if (out.ok && out.reversed) els.problemBox.appendChild(el('p', 'hint', 'The oldest group came first, so the order was turned round (youngest at the bottom).'));
+  }
+
+  function draw() {
+    var out = build(false);
+    model = out;
+    showProblems(out);
+    clear(els.tableWrap);
+    if (out.ok) {
+      els.chart.innerHTML = out.svg;   // every typed string went through CpbCharts' esc()
+      var sz = C.size(out.svg); out.w = sz.w; out.h = sz.h;
+      if (!out.blank) els.tableWrap.appendChild(dataTable(out));
+    } else {
+      clear(els.chart);
+      var empty = el('p', 'cpb-empty', st.texts[st.kind].trim() ? 'The chart appears when every line can be read (see the messages on the left).' : 'Paste data or load a sample, and the chart appears here.');
+      empty.setAttribute('role', 'status');
+      els.chart.appendChild(empty);
+    }
+    ['pngBtn', 'svgBtn', 'copyBtn', 'printBtn', 'previewBtn'].forEach(function (id) { els[id].disabled = !out.ok; });
+    built = false;
+  }
+
+  /* ---------- events ---------- */
+  function changed() { readForm(); save(); layoutForm(); draw(); }
+  ['dataText', 'cTitle', 'cTempUnit', 'cPrecipUnit', 'cSouth', 'cDry', 'cSource', 'pTitle', 'pLeft', 'pRight', 'pType', 'pShow', 'pShape', 'pSource', 'bLo', 'bHi', 'bPrecip', 'bAxis', 'blankMode']
+    .forEach(function (id) { els[id].addEventListener('input', changed); els[id].addEventListener('change', changed); });
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="kind"]'), function (r) {
+    r.addEventListener('change', function () { readForm(); st.kind = r.value; save(); toForm(); fillSamples(); draw(); });
+  });
+
+  /* samples */
+  var undoText = null;
+  function fillSamples() {
+    clear(els.sampleSelect);
+    var list = st.kind === 'climograph' ? S.CLIMOGRAPHS : S.PYRAMIDS;
+    list.forEach(function (s) { var o = el('option', '', s.name); o.value = s.id; els.sampleSelect.appendChild(o); });
+  }
+  els.sampleBtn.addEventListener('click', function () {
+    var id = els.sampleSelect.value;
+    undoText = { kind: st.kind, text: st.texts[st.kind], clim: JSON.parse(JSON.stringify(st.clim)), pyr: JSON.parse(JSON.stringify(st.pyr)) };
+    if (st.kind === 'climograph') {
+      var s = S.climograph(id);
+      st.texts.climograph = S.climateText(s);
+      st.clim = { title: s.place, tempUnit: s.tempUnit, precipUnit: s.precipUnit, south: s.hemisphere === 'south', dry: s.precipUnit === 'in' ? '2.4' : '60', source: s.source };
+    } else {
+      var p = S.pyramid(id);
+      st.texts.pyramid = S.pyramidText(p);
+      st.pyr = { title: p.name, left: p.labels[0], right: p.labels[1], type: 'counts', show: 'percent', shape: '', source: p.source };
+    }
+    save(); toForm(); els.undoBtn.hidden = false; draw();
+  });
+  els.undoBtn.addEventListener('click', function () {
+    if (!undoText) return;
+    st.kind = undoText.kind; st.texts[undoText.kind] = undoText.text; st.clim = undoText.clim; st.pyr = undoText.pyr;
+    undoText = null; save(); toForm(); els.undoBtn.hidden = true; draw();
+  });
+
+  /* saved datasets */
+  function loadSets() {
+    try { var a = JSON.parse(localStorage.getItem(KEY_SETS)); return Array.isArray(a) ? a.filter(function (x) { return x && typeof x.name === 'string' && x.state; }).slice(0, 30) : []; } catch (e) { return []; }
+  }
+  function writeSets(a) { try { localStorage.setItem(KEY_SETS, JSON.stringify(a)); return true; } catch (e) { return false; } }
+  function fillSets() {
+    clear(els.setSelect);
+    var a = loadSets();
+    if (!a.length) { var n = el('option', '', 'Nothing saved yet'); n.value = ''; els.setSelect.appendChild(n); }
+    a.forEach(function (s, i) { var o = el('option', '', s.name + (s.state.kind === 'pyramid' ? ' (pyramid)' : ' (climograph)')); o.value = String(i); els.setSelect.appendChild(o); });
+    els.loadBtn.disabled = els.delBtn.disabled = !a.length;
+  }
+  function say(msg, bad) { els.setStatus.textContent = msg; els.setStatus.style.color = bad ? 'var(--err)' : 'var(--muted)'; }
+  els.saveBtn.addEventListener('click', function () {
+    var name = els.setName.value.trim().slice(0, 60);
+    if (!name) { say('Give it a name first.', true); els.setName.focus(); return; }
+    readForm();
+    var a = loadSets();
+    var snap = JSON.parse(JSON.stringify(st)); snap.blank = false;
+    var i = -1; a.forEach(function (s, k) { if (s.name === name) i = k; });
+    if (i >= 0) a[i] = { name: name, state: snap }; else { if (a.length >= 30) { say('30 are saved already; delete one first.', true); return; } a.push({ name: name, state: snap }); }
+    if (writeSets(a)) { say('Saved “' + name + '”.'); fillSets(); } else say('This browser would not store it (storage full or blocked).', true);
+  });
+  els.loadBtn.addEventListener('click', function () {
+    var a = loadSets(), s = a[Number(els.setSelect.value)];
+    if (!s) return;
+    st = clean(s.state); save(); toForm(); fillSamples(); draw(); say('Loaded “' + s.name + '”.');
+  });
+  els.delBtn.addEventListener('click', function () {
+    var a = loadSets(), i = Number(els.setSelect.value);
+    if (!a[i]) return;
+    var nm = a[i].name; a.splice(i, 1); writeSets(a); fillSets(); say('Deleted “' + nm + '”.');
+  });
+
+  /* downloads */
+  els.svgBtn.addEventListener('click', function () { if (model && model.ok) ChartSvg.downloadSvg(model.svg, model.name); });
+  els.pngBtn.addEventListener('click', function () { if (model && model.ok) ChartSvg.downloadPng(model.svg, model.name, model.w, model.h); });
+  els.copyBtn.addEventListener('click', function () { if (model && model.ok) ChartSvg.copyImage(model.svg, model.name, model.w, model.h, els.exportRow); });
+
+  Stage.mount(els.stageArea, { button: els.stageBtn, labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' } });
+  var resizeTimer = 0, lastW = chartBox();
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { var w = chartBox(); if (w !== lastW) { lastW = w; draw(); } }, 120);
+  });
+
+  /* ---------- printing ---------- */
+  var built = false;
+  function buildSheet() {
+    var out = build(true);
+    if (!out.ok) return false;
+    PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+    clear(els.printArea);
+    var sheet = el('div', 'cpb-sheet pk-page');
+    var c = st.kind === 'climograph';
+    sheet.appendChild(el('h1', '', c ? 'Climograph' : 'Population pyramid'));
+    var nd = el('div', 'cpb-namedate'); nd.appendChild(el('span', '', 'Name:')); nd.appendChild(el('span', '', 'Date:')); sheet.appendChild(nd);
+    if (out.blank) sheet.appendChild(el('p', '', c
+      ? 'Plot each month’s temperature as a dot on the left scale and join the dots with a line. Draw each month’s precipitation as a bar on the right scale. Write the place in the title.'
+      : 'Draw a bar to the left for the ' + st.pyr.left + ' and to the right for the ' + st.pyr.right + ' in each age group, on the same scale. Write the place and the year in the title.'));
+    var ch = el('div', 'cpb-chart'); ch.innerHTML = out.svg; sheet.appendChild(ch);
+    els.printArea.appendChild(sheet);
+    built = true; return true;
+  }
+  function printSheet() { if (buildSheet()) window.print(); }
+  els.printBtn.addEventListener('click', printSheet);
+  els.previewBtn.addEventListener('click', function () { if (buildSheet()) PrintKit.preview({ trigger: els.previewBtn, onPrint: printSheet }); });
+  window.addEventListener('beforeprint', function () { if (!built) buildSheet(); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------- start ---------- */
+  toForm(); fillSamples(); fillSets(); draw();
+  document.body.setAttribute('data-ready', 'yes');
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

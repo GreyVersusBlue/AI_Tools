@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v730';
+const CACHE_VERSION = 'v741';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -337,6 +337,8 @@ const PRECACHE_URLS = [
   "Tools/055-daily-editing-warmup-generator.html",
   "Tools/038-data-chart-builder.html",
   "Tools/data-chart-builder/dcb-fit.js",
+  "Tools/data-chart-builder/dcb-stats.js",
+  "Tools/data-chart-builder/dcb-charts.js",
   "Tools/056-dbq-source-packet-builder.html",
   "Tools/dbq-source-packet-builder/dbq-image.js",
   "Tools/dbq-source-packet-builder/dbq-psa-pull.js",
@@ -557,6 +559,15 @@ const PRECACHE_URLS = [
   "Tools/114-wave-explorer.html",
   "Tools/wave-explorer/we-audio.js",
   "Tools/wave-explorer/we-model.js",
+  "Tools/127-plate-boundaries.html",
+  "Tools/plate-boundaries/pb-model.js",
+  "Tools/128-solar-system-scale.html",
+  "Tools/solar-system-scale/ss-content.js",
+  "Tools/solar-system-scale/ss-model.js",
+  "Tools/130-text-structure-toolkit.html",
+  "Tools/text-structure-toolkit/tst-data.js",
+  "Tools/131-sentence-combining.html",
+  "Tools/sentence-combining/sc-data.js",
   "Tools/115-electoral-college-map.html",
   "Tools/electoral-college-map/ecm-data.js",
   "Tools/electoral-college-map/ecm-logic.js",
@@ -582,6 +593,12 @@ const PRECACHE_URLS = [
   "Tools/attendance-lunch-count/alc-core.js",
   "Tools/125-protractor-angle-maker.html",
   "Tools/protractor-angle-maker/pa-core.js",
+  "Tools/126-density-buoyancy.html",
+  "Tools/density-buoyancy/db-model.js",
+  "Tools/129-climograph-pyramid-builder.html",
+  "Tools/climograph-pyramid-builder/cpb-charts.js",
+  "Tools/climograph-pyramid-builder/cpb-parse.js",
+  "Tools/climograph-pyramid-builder/cpb-samples.js",
   "Tools/086-wiki-race.html",
   "Tools/081-word-problem-warmup-generator.html",
   "Tools/word-problem-warmup-generator/wp-twostep.js",

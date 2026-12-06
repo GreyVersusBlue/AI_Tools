@@ -11880,13 +11880,12 @@ list — locally, privately, with no gradebook integration required.
   charts only. The "print the data table with a blank grid" half was not
   attempted — a natural next step, and would also extend worksheet mode to
   pie/scatter/box.)*
-- **Skipped — deferred.** **Histogram and frequency table.** `037-grade-distribution-visualizer.html`
-  already builds histograms; that logic belongs here, with the grade tool
-  consuming it (P7). Right now two tools bucket numbers independently.
-  *(Not attempted this round — Grade Distribution Visualizer got its own
-  independent round of improvements in parallel, including its own
-  zero-bucket histogram work; no shared engine was built. See that tool's
-  improvement file.)*
+- **Done (AI-201, M16, v738).** **Histogram and frequency table.** 038 draws a Histogram (bin width and
+  start, blank = automatic; bins `[lo, hi)`) with an optional frequency table (and a blank worksheet
+  version), and a Dot plot; the stats strip has Q1, Q3, IQR and MAD. The arithmetic is
+  `Tools/data-chart-builder/dcb-stats.js` and the drawing `dcb-charts.js`, both 038's own: 037 still buckets
+  its grades itself (its letter-grade chart is not a generic histogram), so the shared engine this line
+  once asked for was not built. `HISTORY.md` (AI-201) has the calls.
 - **Skipped — deferred.** **Two-variable analysis.** Scatter with trendline exists; correlation
   coefficient, residuals, and "is this linear?" prompts would make it a real
   data-literacy tool for a middle school science or math class. *(Not
@@ -14805,6 +14804,37 @@ v722): see HISTORY.*
 - **Not built — cards without replacement.** The spec's optional step 6 (a card is not put back, with a reshuffle note at
   52 draws). The draw is `ProbLab.draw`'s one `rng()` times 52; without replacement needs a deck that lives in the run.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left for a later G11 rerun, as the Operator said.
+
+### 130 — Text Structure Toolkit
+
+*`Tools/130-text-structure-toolkit.html`, support in `Tools/text-structure-toolkit/`. Part 1 of improvement list E17
+shipped 2026-12-06 (AI-202, v736): the five structures, the five posters and five organizers through the print kit,
+and the projector reveal with ten passages (one grade 6 and one grade 8 per structure): see HISTORY.*
+
+- **Open — E17 part 2: the other twenty passages and the passage worksheet with its key.** Add to `PASSAGES` in
+  `tst-data.js` (append only, ids `p10` up) until each structure has two for each of grades 6, 7 and 8 (thirty in
+  all), under the same rules (`tst-data.test.mjs` holds them; raise its count from 10 to 30 and make "at most two per
+  structure and grade" "exactly two"), and have a second model check every new passage. Then the worksheet: N passages
+  with "Circle the signal words, name the structure" and a key page whose marks come from `TstData.signalRanges`, a
+  third Print button and its Preview, an entry state in `smoke-preview-adopters.mjs`, and a test that the key matches
+  the worksheet. Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E17", step 3.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
+### 131 — Sentence Combining & Types
+
+*`Tools/131-sentence-combining.html`, support in `Tools/sentence-combining/`. Part 1 of improvement list E18 shipped
+2026-12-06 (AI-203, v740): both banks whole (40 combining sets, 48 sentences to name, checked by a second model), the
+four tabs (Combine these, Name the type, Worksheet with its key, Bank with Hide and the teacher's own rows), filters,
+settings and the `?combining=` share link: see HISTORY.*
+
+- **Open — E18 part 2 (spec step 3): the marked view styled.** On reveal, "Name the type" shows each clause in
+  brackets with the word "independent" or "dependent" after it, in the muted colour, as plain text. Part 2 styles the
+  two kinds apart without colour alone (for example a solid box or underline for independent and a dashed one for
+  dependent, with the label set as a tag over or after the clause), on the stage and in the key, keeping every clause
+  and label at 24px or more at 1280x720 and the layout assertions in `smoke-combining.mjs` green under both fonts.
+  A teacher's own sentence has no `marked`; part 2 may add an optional marked field to the add form (validated by
+  `ScData.clauses()`/`plain()`). Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E18", step 3.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 
 ## Deferred notes moved from index.html (AI-75)
