@@ -10,6 +10,10 @@
 // The leading underscore keeps check:tests from calling this a suite.
 
 const j = v => JSON.stringify(v);
+const isoOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+// 119's week: this week's local Monday and Tuesday, as the page works them out
+const LW_MON = (d => { d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return isoOf(d); })(new Date());
+const LW_TUE = (d => { d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + 1); return isoOf(d); })(new Date());
 
 export const H = {
   comma: 'Okafor, Ben',
@@ -343,6 +347,25 @@ export const ADOPTERS = [
       [H.quote, '-', '=3104', H.at],
       [H.uni, '', '', 'Math'],
       [H.eq, '112', '3012', 'Arts, Music'],
+    ],
+  },
+  {
+    // 119 opens on this week, so its week is keyed by this week's local Monday and the file is named for it
+    tool: '119', file: 'Tools/119-lesson-plan-week-grid.html', button: '#csvBtn', name: /^lesson-plans-\d{4}-\d\d-\d\d\.csv$/,
+    numeric: () => false,
+    seed: {
+      'lesson-week-grid': j({ v: 1, data: {
+        rows: [{ id: 'r1', name: H.comma, course: '' }, { id: 'r2', name: H.uni, course: '' }],
+        weeks: { [LW_MON]: { cells: {
+          r1: { 1: { topic: H.eq, objective: H.quote, doNow: H.lines, activities: 'Notes\nCard sort', homework: H.minus, materials: H.uni, standard: H.at } },
+          r2: { 2: { topic: H.plus } },
+        } } },
+      } }),
+    },
+    table: [
+      ['Class', 'Day', 'Date', 'Topic', 'Objective', 'Do Now', 'Activities', 'Homework', 'Materials', 'Standard'],
+      [H.comma, 'Monday', LW_MON, H.eq, H.quote, H.lines, 'Notes\nCard sort', H.minus, H.uni, H.at],
+      [H.uni, 'Tuesday', LW_TUE, H.plus, '', '', '', '', '', ''],
     ],
   },
 ];

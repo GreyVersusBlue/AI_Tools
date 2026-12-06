@@ -572,6 +572,22 @@
       ],
     },
     {
+      slug: 'lesson-plan-week-grid',
+      title: 'Lesson Plan Week Grid',
+      file: 'Tools/119-lesson-plan-week-grid.html',
+      category: 'scheduling-subs',
+      /* One document (G30): the classes (rows) and up to 40 weeks of cells, each a
+         topic, objective, Do Now, activities, homework, materials and standard.
+         Lesson content, not student data. Its Fill reads 032's calendar plan and
+         never writes it; readers of this key (G30 session 2) never write it. */
+      keys: [
+        { k: 'lesson-week-grid' },
+      ],
+      reads: [
+        'scv_calendar_v1',
+      ],
+    },
+    {
       slug: 'staff-directory-builder',
       title: 'Staff Directory / Quick-Reference Builder',
       file: 'Tools/075-staff-directory-builder.html',
