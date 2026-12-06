@@ -13,9 +13,11 @@
    A PACK  { id, name, description, grade, note?, words: [word] }
      id     stable and never reused: E19 (Context Clues & Word Parts) is to read
             040's lists, and part 2 of E03 adds packs beside these. The ids in
-            use: 'argument', 'informational', 'affixes'. Part 2's planned ids:
-            'roots-6', 'roots-7', 'roots-8', 'tier2-6', 'tier2-7', 'tier2-8'.
+            use: 'argument', 'informational', 'affixes' (part 1, AI-204) and
+            'roots-6', 'roots-7', 'roots-8', 'tier2-6', 'tier2-7', 'tier2-8'
+            (part 2, AI-214).
      name   the list's name once added (the Word Lists card shows it).
+     grade  '6–8', or one grade ('6') for a pack banded by grade.
      note   optional: one line shown in the review before Add.
    A WORD is exactly _shared/word-list.js's shape less the id (ids are given
    on import): { term, definition, example, partOfSpeech, tags }.
@@ -25,14 +27,17 @@
      example       an original sentence holding the term exactly as spelled,
                    so Fill in the blank can use it. An affix card cannot (its
                    example holds a whole word built on it), and Fill in the
-                   blank lists it as left out; that is expected.
+                   blank lists it as left out; that is expected. A root card
+                   is the same unless the root is a whole word in its
+                   sentence (of the 60 here, only 'graph' is).
      partOfSpeech  one of noun, verb, adjective, adverb, prefix, suffix, root.
      tags          from a fixed set: greek, latin, prefix, suffix, tier2,
                    argument, informational, grade:6, grade:7, grade:8. Never a
                    'unit:' tag (that is the teacher's word wall's).
    Everything here is original wording and an original selection: no published
    list's definitions or order. Every sentence is invented; no brand and no
-   real person. Each word was checked by a second model (HISTORY.md, AI-204).
+   real person. Each word was checked by a second model (HISTORY.md, AI-204
+   for part 1, AI-214 for part 2).
    The rules are held by test/starters-logic.test.mjs. */
 (function (root) {
   'use strict';
@@ -152,6 +157,218 @@
     w('-al', 'suffix', 'relating to', 'Each student read a personal story aloud.', ['suffix', 'latin'])
   ];
 
+  /* ---- part 2 (AI-214): Greek and Latin roots, three packs of 20 by grade ----
+     A root's term is the root as it is usually taught (one spelling; 'spect', not 'spec/spect'). Its
+     definition is its meaning, then which language it comes from; its example holds an English word
+     built on it, so most root cards are left out of Fill in the blank (a root that is a whole word in
+     its sentence, such as 'graph', is not). A second model checked every meaning and language
+     against Merriam-Webster and the Online Etymology Dictionary, from memory; eight were also read
+     on Wiktionary's pages (HISTORY.md, AI-214). Grade bands follow how common the derived words are
+     in that grade's reading. */
+  function r(term, lang, grade, definition, example) {
+    return w(term, 'root', definition + ' (from ' + (lang === 'greek' ? 'Greek' : 'Latin') + ')', example, [lang, 'grade:' + grade]);
+  }
+  var roots6 = [
+    r('graph', 'greek', 6, 'to write or draw', 'A bar graph shows how many students chose each lunch.'),
+    r('port', 'latin', 6, 'to carry', 'The movers will transport the piano to the new house.'),
+    r('tele', 'greek', 6, 'far off', 'We used a telescope to see the craters on the moon.'),
+    r('bio', 'greek', 6, 'life', 'In biology class we watched a seed sprout roots.'),
+    r('photo', 'greek', 6, 'light', 'Green plants use photosynthesis to make food from sunlight.'),
+    r('phon', 'greek', 6, 'sound or voice', 'She put on her headphones to listen to the song.'),
+    r('scrib', 'latin', 6, 'to write', 'Describe the setting of the story in two sentences.'),
+    r('dict', 'latin', 6, 'to say or tell', 'Look up the word in a dictionary to check its meaning.'),
+    r('rupt', 'latin', 6, 'to break or burst', 'Please do not interrupt the speaker while she is talking.'),
+    r('struct', 'latin', 6, 'to build', 'Workers will construct a new library downtown.'),
+    r('spect', 'latin', 6, 'to look at or watch', 'The spectators cheered when the runner crossed the line.'),
+    r('vis', 'latin', 6, 'to see', 'The fog was so thick that the lighthouse was barely visible.'),
+    r('aud', 'latin', 6, 'to hear', 'The audience clapped loudly after the last song.'),
+    r('geo', 'greek', 6, 'earth', 'In geography we drew a map of the rivers in our state.'),
+    r('meter', 'greek', 6, 'measure', 'The speedometer showed that the bus was going too fast.'),
+    r('micro', 'greek', 6, 'small', 'We looked at a drop of pond water under a microscope.'),
+    r('therm', 'greek', 6, 'heat', 'The thermometer on the porch read ninety degrees.'),
+    r('cycl', 'greek', 6, 'circle or wheel', 'Our class will recycle the paper we used this week.'),
+    r('aqua', 'latin', 6, 'water', 'The new aquarium has a tunnel where sharks swim overhead.'),
+    r('mot', 'latin', 6, 'to move', 'A small motor makes the fan blades spin.')
+  ];
+  var roots7 = [
+    r('chron', 'greek', 7, 'time', 'The timeline shows the battles in chronological order.'),
+    r('log', 'greek', 7, 'word, speech, or reason', 'The dialogue between the two friends shows how they feel.'),
+    r('path', 'greek', 7, 'feeling or suffering', 'She felt deep sympathy for the lost, shivering puppy.'),
+    r('psych', 'greek', 7, 'mind or spirit', 'A psychologist studies how people think and why they act as they do.'),
+    r('hydr', 'greek', 7, 'water', 'Drink plenty of water to stay hydrated during the game.'),
+    r('cred', 'latin', 7, 'to believe', 'The ending was so surprising that it seemed incredible.'),
+    r('ject', 'latin', 7, 'to throw', 'The projector throws the picture onto the white wall.'),
+    r('duct', 'latin', 7, 'to lead', 'A guide will conduct our group through the museum.'),
+    r('mit', 'latin', 7, 'to send', 'Submit your essay online by Friday afternoon.'),
+    r('ven', 'latin', 7, 'to come', 'Young inventors shared their ideas at the science convention.'),
+    r('tract', 'latin', 7, 'to pull or drag', 'The farmer used a tractor to pull the heavy wagon.'),
+    r('flect', 'latin', 7, 'to bend', 'A calm lake can reflect the trees along its shore.'),
+    r('pend', 'latin', 7, 'to hang', 'The pendulum in the old clock swings back and forth.'),
+    r('voc', 'latin', 7, 'voice, or to call', 'Learning new vocabulary helps you read harder books.'),
+    r('manu', 'latin', 7, 'hand', 'The factory will manufacture five hundred bikes this year.'),
+    r('ped', 'latin', 7, 'foot', 'Pedestrians waited at the corner for the light to change.'),
+    r('terr', 'latin', 7, 'earth or land', 'The explorers mapped the territory between the two rivers.'),
+    r('sol', 'latin', 7, 'sun', 'Solar panels on the roof turn sunlight into electricity.'),
+    r('loc', 'latin', 7, 'place', 'The local library stays open late on Thursdays.'),
+    r('capt', 'latin', 7, 'to take or seize', 'The team tried to capture the other side\'s flag.')
+  ];
+  var roots8 = [
+    r('phil', 'greek', 8, 'love, or loving', 'A generous philanthropist paid for the new park.'),
+    r('anthrop', 'greek', 8, 'human being', 'In anthropology, scientists study how people lived long ago.'),
+    r('dem', 'greek', 8, 'the people', 'In a democracy, citizens vote to choose their leaders.'),
+    r('crat', 'greek', 8, 'power or rule', 'An autocrat rules alone, and no one can check that power.'),
+    r('morph', 'greek', 8, 'form or shape', 'A caterpillar goes through metamorphosis to become a butterfly.'),
+    r('pseud', 'greek', 8, 'false', 'The author published her first novel under a pseudonym.'),
+    r('onym', 'greek', 8, 'name or word', 'Happy and glad are synonyms because they mean nearly the same.'),
+    r('chrom', 'greek', 8, 'color', 'The artist made a monochrome painting in shades of blue.'),
+    r('scope', 'greek', 8, 'to look at or examine', 'The nurse listened to my heart with a stethoscope.'),
+    r('bene', 'latin', 8, 'well or good', 'Regular exercise has many benefits for your heart.'),
+    r('mal', 'latin', 8, 'bad or badly', 'The printer had a malfunction and jammed every page.'),
+    r('greg', 'latin', 8, 'flock or group', 'Fans began to congregate near the stage before the show.'),
+    r('fid', 'latin', 8, 'trust or faith', 'After practicing all week, she felt confident about the test.'),
+    r('vor', 'latin', 8, 'to eat greedily or swallow', 'A lion is a carnivore that hunts other animals for food.'),
+    r('ambul', 'latin', 8, 'to walk', 'The ambulance raced through traffic to the hospital.'),
+    r('spir', 'latin', 8, 'to breathe', 'Running makes your respiration speed up.'),
+    r('vert', 'latin', 8, 'to turn', 'Convert the fraction to a decimal before you add.'),
+    r('cogn', 'latin', 8, 'to know or learn', 'I did not recognize my cousin after his haircut.'),
+    r('omni', 'latin', 8, 'all', 'A bear is an omnivore, eating both berries and fish.'),
+    r('sequ', 'latin', 8, 'to follow', 'The sequel picks up the story one year later.')
+  ];
+
+  /* ---- part 2 (AI-214): Tier-2 academic words, three packs of 40 by grade ----
+     Cross-subject words a student meets in every class, not one subject's terms; an original
+     selection and original wording, no published list's definitions or order. The example holds the
+     word as it is on the card (never first in the sentence, so its case matches). */
+  var T6 = ['tier2', 'grade:6'], T7 = ['tier2', 'grade:7'], T8 = ['tier2', 'grade:8'];
+  var tier26 = [
+    w('identify', 'verb', 'to find something and say what it is', 'Can you identify the main character in the first chapter?', T6),
+    w('predict', 'verb', 'to say what you think will happen next', 'Look at the cover and predict what the story will be about.', T6),
+    w('observe', 'verb', 'to watch something carefully to learn about it', 'We will observe the plant each morning and record its height.', T6),
+    w('organize', 'verb', 'to put things in an order that makes sense', 'Use a chart to organize your notes before you write.', T6),
+    w('estimate', 'verb', 'to make a careful guess about an amount', 'First estimate the answer, then solve the problem exactly.', T6),
+    w('examine', 'verb', 'to look at something closely and carefully', 'The detective will examine the muddy footprints by the door.', T6),
+    w('classify', 'verb', 'to sort things into groups by what they share', 'We will classify the rocks by color and texture.', T6),
+    w('select', 'verb', 'to pick from a group', 'Please select one book from the shelf to read this week.', T6),
+    w('explain', 'verb', 'to make something clear by telling how or why', 'Be ready to explain how you got your answer.', T6),
+    w('describe', 'verb', 'to tell what something is like', 'Use your five senses to describe the busy market.', T6),
+    w('respond', 'verb', 'to answer or react', 'Take a minute to respond to the question in your journal.', T6),
+    w('achieve', 'verb', 'to reach a goal through effort', 'With steady practice, you can achieve your reading goal.', T6),
+    w('require', 'verb', 'to need, or to make necessary', 'Some recipes require eggs, but this one does not.', T6),
+    w('increase', 'verb', 'to grow, or make larger, in number or amount', 'Adding more water will increase the size of the puddle.', T6),
+    w('decrease', 'verb', 'to shrink, or make smaller, in number or amount', 'Turning off the lights will decrease how much power we use.', T6),
+    w('include', 'verb', 'to have or take in as one part of a whole', 'Be sure to include a title on your poster.', T6),
+    w('focus', 'verb', 'to give all your attention to one thing', 'Put away the cards so you can focus on the reading.', T6),
+    w('rely', 'verb', 'to trust or depend on someone or something', 'The team can rely on its goalie to stay calm.', T6),
+    w('assist', 'verb', 'to help someone do something', 'Two students will assist the librarian after lunch.', T6),
+    w('detect', 'verb', 'to notice or discover something that is hard to find', 'The alarm can detect smoke before you smell it.', T6),
+    w('occur', 'verb', 'to happen', 'Earthquakes occur most often near the edges of large plates of rock.', T6),
+    w('method', 'noun', 'a planned way of doing something', 'My method for spelling tests is to write each word three times.', T6),
+    w('purpose', 'noun', 'the reason something is done or made', 'The purpose of the fence is to keep the goats in the field.', T6),
+    w('effect', 'noun', 'a change that happens because of something else', 'One effect of the storm was a power outage on our street.', T6),
+    w('approach', 'noun', 'a way of dealing with a task or problem', 'Try a new approach if your first plan does not work.', T6),
+    w('benefit', 'noun', 'something good or helpful that comes from an action', 'One benefit of walking to school is the fresh air.', T6),
+    w('region', 'noun', 'a large area that shares certain features', 'This region gets more snow than any other part of the state.', T6),
+    w('process', 'noun', 'a set of steps that leads to a result', 'Making paper by hand is a slow process.', T6),
+    w('alternative', 'noun', 'another choice that could be used instead', 'If it rains, the alternative is to hold the picnic in the gym.', T6),
+    w('option', 'noun', 'one of the things you can choose', 'Soup is the warmest option on the lunch menu.', T6),
+    w('similar', 'adjective', 'almost alike, but not exactly the same', 'The two puppies look similar, but one has a white paw.', T6),
+    w('accurate', 'adjective', 'correct and free of mistakes', 'Check your measurements so your map is accurate.', T6),
+    w('complete', 'adjective', 'having every part; finished', 'Turn in your packet when it is complete.', T6),
+    w('major', 'adjective', 'large or important', 'The bridge closing caused a major traffic jam.', T6),
+    w('minor', 'adjective', 'small or less important', 'There is a minor mistake in the second line, just a missing comma.', T6),
+    w('typical', 'adjective', 'usual for a certain kind of thing', 'On a typical school day, I wake up at six thirty.', T6),
+    w('obvious', 'adjective', 'easy to see or understand', 'From the muddy paws, it was obvious the dog had been outside.', T6),
+    w('frequent', 'adjective', 'happening often', 'There were frequent fire drills during the first month of school.', T6),
+    w('recent', 'adjective', 'happening a short time ago', 'Our most recent field trip was to the science center.', T6),
+    w('essential', 'adjective', 'needed; very important', 'Water is essential for every living thing.', T6)
+  ];
+  var tier27 = [
+    w('analyze', 'verb', 'to study something closely by breaking it into its parts', 'We will analyze the poem to find how the poet builds a feeling of loneliness.', T7),
+    w('interpret', 'verb', 'to explain or decide what something means', 'Each reader may interpret the ending a little differently.', T7),
+    w('infer', 'verb', 'to figure out something from clues that are not stated', 'From her shaking hands, we can infer that the girl is nervous.', T7),
+    w('evaluate', 'verb', 'to judge how good, useful, or important something is', 'Use the checklist to evaluate your partner\'s lab report.', T7),
+    w('illustrate', 'verb', 'to make an idea clear with examples or pictures', 'Draw a diagram to illustrate how the water moves.', T7),
+    w('demonstrate', 'verb', 'to show clearly how something works or is true', 'The coach will demonstrate the correct way to shoot a free throw.', T7),
+    w('emphasize', 'verb', 'to give special attention to something to show it matters', 'Speak louder to emphasize the most important word.', T7),
+    w('establish', 'verb', 'to start or set up something meant to last', 'The town wants to establish a new community garden.', T7),
+    w('indicate', 'verb', 'to point out or show', 'Dark clouds often indicate that rain is coming.', T7),
+    w('determine', 'verb', 'to find out or decide after thinking', 'Test the soil to determine which plants will grow best.', T7),
+    w('contribute', 'verb', 'to give or add something to help a group or a result', 'Everyone should contribute one idea to the discussion.', T7),
+    w('convey', 'verb', 'to get an idea or feeling across to others', 'The dark colors in the painting convey a sad mood.', T7),
+    w('maintain', 'verb', 'to keep something in good condition or the same', 'Volunteers maintain the trail by clearing fallen branches.', T7),
+    w('modify', 'verb', 'to change something a little', 'You may modify the recipe by using less sugar.', T7),
+    w('obtain', 'verb', 'to get something, often with effort', 'You must obtain a permission slip before the trip.', T7),
+    w('participate', 'verb', 'to take part in an activity', 'All students may participate in the spelling bee.', T7),
+    w('perceive', 'verb', 'to notice or understand through the senses or the mind', 'Some animals perceive sounds that people cannot hear.', T7),
+    w('reveal', 'verb', 'to show something that was hidden', 'The last chapter will reveal who took the missing key.', T7),
+    w('vary', 'verb', 'to be different from one to another', 'Prices vary from store to store, so compare before you buy.', T7),
+    w('assess', 'verb', 'to judge the amount, value, or quality of something', 'The nurse will assess how badly the ankle is hurt.', T7),
+    w('interact', 'verb', 'to act on, talk with, or work with each other', 'In this game, players interact by trading cards.', T7),
+    w('consequence', 'noun', 'something that happens as a result of an action', 'Missing the bus had one consequence: he was late for the test.', T7),
+    w('factor', 'noun', 'one of the things that causes or shapes a result', 'Weather was a big factor in the team\'s loss.', T7),
+    w('function', 'noun', 'the job or purpose something has', 'The function of the roots is to take in water.', T7),
+    w('impact', 'noun', 'a strong effect on someone or something', 'The new park had a big impact on the neighborhood.', T7),
+    w('strategy', 'noun', 'a plan for reaching a goal', 'Her strategy was to answer the easy questions first.', T7),
+    w('trait', 'noun', 'a quality that makes a person or thing what it is', 'Honesty is the trait I value most in a friend.', T7),
+    w('aspect', 'noun', 'one part or side of a situation or idea', 'The best aspect of the trip was the boat ride.', T7),
+    w('concept', 'noun', 'a general idea', 'The concept of fairness comes up in many of our stories.', T7),
+    w('context', 'noun', 'the words, events, or setting around something that help explain it', 'Use the context of the sentence to guess the new word.', T7),
+    w('outcome', 'noun', 'the final result', 'No one could guess the outcome of the close race.', T7),
+    w('significant', 'adjective', 'important enough to notice or to matter', 'There was a significant drop in temperature overnight.', T7),
+    w('distinct', 'adjective', 'clearly different or separate', 'Each bird has a distinct song.', T7),
+    w('adequate', 'adjective', 'good enough, or enough for a need', 'Make sure the plant gets adequate sunlight.', T7),
+    w('apparent', 'adjective', 'easy to see; clear', 'It was apparent from his smile that he had won.', T7),
+    w('consistent', 'adjective', 'staying the same over time', 'A consistent bedtime helps you feel rested.', T7),
+    w('precise', 'adjective', 'exact and careful', 'The recipe gives a precise amount of salt.', T7),
+    w('previous', 'adjective', 'coming before', 'Review your notes from the previous lesson.', T7),
+    w('primary', 'adjective', 'first or most important', 'Our primary goal is to finish the model by Friday.', T7),
+    w('complex', 'adjective', 'having many connected parts; not simple', 'A city\'s subway map can look complex at first.', T7)
+  ];
+  var tier28 = [
+    w('synthesize', 'verb', 'to combine ideas from different places into one new whole', 'Your report should synthesize what you learned from all three articles.', T8),
+    w('articulate', 'verb', 'to say something clearly and well', 'Practice your speech so you can articulate each point.', T8),
+    w('advocate', 'verb', 'to speak up in support of an idea or cause', 'The students advocate for more bike racks at school.', T8),
+    w('allocate', 'verb', 'to set aside or hand out for a purpose', 'The club will allocate half its money to the food drive.', T8),
+    w('anticipate', 'verb', 'to expect something and get ready for it', 'Good drivers anticipate what other cars might do.', T8),
+    w('deduce', 'verb', 'to reach an answer by careful thinking from facts', 'From the wet coat, we could deduce that it was raining.', T8),
+    w('derive', 'verb', 'to get something from a starting point or origin', 'Many English words derive from older languages.', T8),
+    w('diminish', 'verb', 'to become or make smaller or weaker', 'The sound began to diminish as the train moved away.', T8),
+    w('elaborate', 'verb', 'to add more detail to an idea', 'Please elaborate on your answer with an example.', T8),
+    w('enhance', 'verb', 'to make something better or stronger', 'Fresh herbs enhance the flavor of the soup.', T8),
+    w('integrate', 'verb', 'to bring parts together into one whole', 'The new plan will integrate art into every science unit.', T8),
+    w('reinforce', 'verb', 'to make something stronger', 'Steel bars reinforce the concrete in the bridge.', T8),
+    w('sustain', 'verb', 'to keep something going over time', 'A healthy breakfast can sustain your energy until lunch.', T8),
+    w('transform', 'verb', 'to change completely in form or nature', 'Volunteers will transform the empty lot into a garden.', T8),
+    w('undermine', 'verb', 'to weaken something slowly or secretly', 'Constant teasing can undermine a person\'s confidence.', T8),
+    w('contradict', 'verb', 'to say or show the opposite of something', 'The new results contradict what the scientists first thought.', T8),
+    w('constrain', 'verb', 'to hold back or limit', 'A small budget can constrain what the club is able to do.', T8),
+    w('coherent', 'adjective', 'clear, with parts that fit together sensibly', 'Transitions help make your paragraph coherent.', T8),
+    w('comprehensive', 'adjective', 'including everything or nearly everything', 'The guide gives a comprehensive list of the park\'s trails.', T8),
+    w('explicit', 'adjective', 'stated clearly and directly', 'The directions were explicit: no phones during the test.', T8),
+    w('implicit', 'adjective', 'suggested but not stated directly', 'Her silence held an implicit message that she was upset.', T8),
+    w('objective', 'adjective', 'based on facts, not on feelings', 'A news report should be objective and fair.', T8),
+    w('subjective', 'adjective', 'based on personal feelings or tastes', 'Picking the best song is subjective, because everyone has different tastes.', T8),
+    w('plausible', 'adjective', 'seeming reasonable or likely to be true', 'His excuse sounded plausible, so the teacher believed him.', T8),
+    w('prevalent', 'adjective', 'common or widespread', 'Colds are prevalent during the winter months.', T8),
+    w('profound', 'adjective', 'very deep or strong in meaning or feeling', 'The trip had a profound effect on how she saw the world.', T8),
+    w('subsequent', 'adjective', 'coming after something else', 'The first test was hard, but subsequent tests were easier.', T8),
+    w('substantial', 'adjective', 'large in amount or importance', 'The storm caused substantial damage to the barn.', T8),
+    w('underlying', 'adjective', 'lying beneath; basic but not easily seen', 'The underlying cause of the fight was jealousy.', T8),
+    w('ambiguous', 'adjective', 'able to be understood in more than one way', 'The ending is ambiguous, so readers argue about what happened.', T8),
+    w('arbitrary', 'adjective', 'chosen without a reason or rule', 'The order of the names on the list was arbitrary.', T8),
+    w('inevitable', 'adjective', 'certain to happen; unable to be avoided', 'With dark clouds overhead, rain seemed inevitable.', T8),
+    w('hypothetical', 'adjective', 'imagined in order to explore an idea; not real', 'Consider a hypothetical town with no cars at all.', T8),
+    w('preliminary', 'adjective', 'coming before the main part', 'The preliminary round decides who goes to the finals.', T8),
+    w('criteria', 'noun', 'the standards used to judge or decide something', 'The judges listed the criteria for the art contest.', T8),
+    w('discrepancy', 'noun', 'a difference between things that should match', 'There was a discrepancy between the receipt and the money in the drawer.', T8),
+    w('implication', 'noun', 'a meaning or result that is suggested but not stated', 'The implication of the dark sky was that the game might be canceled.', T8),
+    w('notion', 'noun', 'an idea or belief', 'He had a notion that the old house was haunted.', T8),
+    w('nuance', 'noun', 'a small, subtle difference in meaning or feeling', 'Listen for the nuance in her voice when she says she is fine.', T8),
+    w('rationale', 'noun', 'the reasons behind a choice or action', 'The principal explained the rationale for the new schedule.', T8)
+  ];
+
+  var ROOT_NOTE = 'A root card\'s sentence holds a word built on the root, so Fill in the blank leaves most of them out.';
+
   var packs = [
     { id: 'argument', name: 'Argument vocabulary', grade: '6–8', words: argument,
       description: 'Words for building and judging an argument: claim, evidence, reasoning, counterclaim, rebuttal and more.' },
@@ -159,7 +376,22 @@
       description: 'Text features (heading, caption, glossary, diagram) and text structures (sequence, cause and effect, compare and contrast).' },
     { id: 'affixes', name: 'Prefixes and suffixes', grade: '6–8', words: affixes,
       description: '25 common prefixes and 15 common suffixes, each with its meaning and a sentence using a word built on it.',
-      note: 'A prefix or suffix card has no whole word in its sentence, so Fill in the blank leaves it out.' }
+      note: 'A prefix or suffix card has no whole word in its sentence, so Fill in the blank leaves it out.' },
+    { id: 'roots-6', name: 'Word roots, grade 6', grade: '6', words: roots6,
+      description: '20 Greek and Latin roots behind everyday words (graph, port, spect, aud), each with its meaning, its language and a word built on it.',
+      note: ROOT_NOTE },
+    { id: 'roots-7', name: 'Word roots, grade 7', grade: '7', words: roots7,
+      description: '20 Greek and Latin roots met across subjects (chron, psych, ject, tract), each with its meaning, its language and a word built on it.',
+      note: ROOT_NOTE },
+    { id: 'roots-8', name: 'Word roots, grade 8', grade: '8', words: roots8,
+      description: '20 Greek and Latin roots in harder reading (dem, crat, morph, cogn), each with its meaning, its language and a word built on it.',
+      note: ROOT_NOTE },
+    { id: 'tier2-6', name: 'Academic words, grade 6', grade: '6', words: tier26,
+      description: '40 Tier-2 words used in every class (identify, predict, method, accurate), each with a sentence.' },
+    { id: 'tier2-7', name: 'Academic words, grade 7', grade: '7', words: tier27,
+      description: '40 Tier-2 words used in every class (analyze, infer, consequence, significant), each with a sentence.' },
+    { id: 'tier2-8', name: 'Academic words, grade 8', grade: '8', words: tier28,
+      description: '40 Tier-2 words used in every class (synthesize, implicit, criteria, plausible), each with a sentence.' }
   ];
 
   function get(id) {

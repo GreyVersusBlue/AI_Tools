@@ -9,6 +9,40 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-214 E03 part 2 (selector line code): 040's Greek and Latin roots and Tier-2 academic word packs (improvement list row 103, 2026-12-06, `CACHE_VERSION` v750; no decision numbers)
+
+**What shipped.** Six more packs in `Tools/vocab-flashcard-generator/vfg-starters.js`, offered by the Starter word lists
+card part 1 built (AI-204, v743), which completes E03 at the spec's 280 words. **Greek and Latin roots** (listed as "Word roots, grade N" so the name fits the card's select under DejaVu), `roots-6`,
+`roots-7`, `roots-8`: 20 each (24 Greek, 36 Latin), partOfSpeech `root`, tags `[greek|latin, grade:N]`, the definition
+ending "(from Greek)" or "(from Latin)", each example holding an English word built on the root. **Tier-2 academic
+words**, `tier2-6`, `tier2-7`, `tier2-8`: 40 each, tags `[tier2, grade:N]`, nouns, verbs and adjectives used in every
+class, none repeating an argument or informational word, each example holding the term as on the card. A pack for one
+grade says "Grade 7." on the card where a 6–8 pack says "Grades 6–8." (the page's only change). The pack ids are the
+ones part 1's header reserved; E19 reads them. 040's `OPEN_ONCE` list already held the file.
+
+**Calls made.** (1) **A root card is treated like an affix card in Fill in the blank.** Most roots are not whole words
+(`spect`, `rupt`), so their sentences hold a derived word, and the cloze leaves those cards out and names them. Of the
+60, only `graph` is a whole word in its sentence; the test pins that. Choosing only roots that are English words would
+have dropped most of the useful ones. (2) **One spelling per root** (`spect`, `duct`, `mit`, `capt`), the form most
+derived words show, so the term is a plain lower-case string the test can hold. (3) The Tier-2 example never starts with
+the term, so the case-sensitive "holds the term as spelled" check (and the cloze) works.
+
+**Checked.** A second model (Sonnet) read all 180 items against the spec's rules. It found no errors and suggested two
+changes, both made: `subjective`'s example was reworded, and `phon`'s example moved from "saxophone" (named after its
+inventor) to "headphones". **Its etymology check was from its knowledge of Merriam-Webster and the Online Etymology
+Dictionary, not from live pages**: etymonline refused automated fetches (403). Eight roots were then read on
+Wiktionary's pages. Seven matched: ambul, crat, greg, pseud, pend, ven, fid. `vor`'s page (carnivore) gives `carnivorus`
+with no gloss for that part, so that one rests on the model's reading. No language teacher has read the packs.
+`test:vocab-starters-logic` now holds 280 words: counts and tags per banded pack, the language in the definition, no
+root or Tier-2 word in two grade packs, and every Tier-2 word in Fill in the blank. Its mutants were caught (definition
+holding the term, example missing the derived word, wrong grade tag, capitalised term). `test:vocab-starters` checks
+the nine packs. On a Tier-2 list it checks flashcards, Frayer pages and Fill in the blank with all 40 words. On a
+roots list it checks flashcards, Frayer pages, and that Fill in the blank names the cards it leaves out. Its existing
+layout loops now run over every word of all nine packs: inside the box, no overlaps, at three sizes, on the projector
+and on printed cards, under both fonts. Nothing was printed on paper.
+
+---
+
 ## AI-208 H03 (selector line code): 046's four historical starter projects (improvement list row 109, 2026-12-06, `CACHE_VERSION` v749, built as v744, moved above main's v748; no decision numbers)
 
 **What shipped.** Four more buttons in 046's starter row, after the three P15 ones (names, presets and label sets
