@@ -9,6 +9,44 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-202 E17 part 1 (selector line code): new tool 130, Text Structure Toolkit (improvement list row 101, 2026-12-06, `CACHE_VERSION` v733; no decision numbers)
+
+**What it is.** `Tools/130-text-structure-toolkit.html` with `Tools/text-structure-toolkit/tst-data.js` (`TstData`:
+`STRUCTURES`, the five structures with the spec's signal words; `PASSAGES`; `signalRanges(text, signals)`, the one
+function that finds the signal words, longest phrase first, whole words, any case, never overlapping, which the reveal
+and both suites call). One stage, fullscreen through `Stage.mount` (F; the view buttons ride along as its `hud`), with
+three views: "Which structure?" (a passage, filtered by structure and grade; Reveal or R marks exactly the passage's
+`signals` with `<mark>`, bold and underlined, names the structure, marks its chip and shows the `why`; arrows step),
+Posters (name, question, definition, a small decorative picture, the signal words) and Organizers (a description web of
+a topic and eight details with spokes behind, a five-step chain, a compare chart of five feature rows and an "alike"
+box, three cause-to-effect pairs, problem, two solutions and a result). Posters and organizers print through the kit
+and `print-area.css`, a `.pk-page` each, the five or one, Letter or A4, each with a Preview. Nothing is stored and
+there is no share link (registry row with `keys: []`). Index row slim (index.html at 233.7 KB).
+
+**Content.** Ten original passages, two per structure (a grade 6 and a grade 8), 76 to 98 words; `tst-data.test.mjs`
+holds that every signal is on its structure's poster and in the text, that the signals are every poster word of that
+structure in the text, that no passage holds a signal word of another structure's poster, and that the `why` names
+each signal. Second-model check (Sonnet; content pack `Tools/text-structure-toolkit/tst-data.js`, 15 items: 5
+structures and 10 passages): one must-fix, taken (p5 said climate is "measured with the same tools"; now "Both rely on
+the same measurements, like temperature and rainfall"), and these suggestions, taken: p0's face-and-ears sentence
+reworded and "usually" before the colours, its "which let it fly" (a cause) made "and it flies"; p1's "These
+characteristics make granite a favorite stone" (a cause) split into a characteristics sentence and "Granite is often
+used for..."; p2's first step split in two; p3 now says the two chambers pass the same version before the president;
+p4 "some of its lower teeth", not "many"; p6 "organisms"; p9 "shine into the night sky". Not taken: adding likeness
+words (also, likewise) to the compare poster (the spec fixes the lists), and replacing p7's "Consequently" (kept: it is
+a poster word and the checker called it acceptable). Flesch-Kincaid is printed by the test only, never shown.
+
+**Tests.** `npm run test:text-structure-data` (pure, 345 checks) and `npm run test:text-structure` (port 9070, 219
+checks, also green under the DejaVu-only fontconfig): reveal marks exactly the signals for all ten, filters, keys,
+the posters' and organizers' content and shape, every passage, mark and poster line at 24px or more at 1280x720 in the
+page and in fullscreen, the revealed passage fitting 720px in fullscreen, PDF page counts (five posters, five
+organizers, one each), nothing clipping, A4, Ctrl+P, the preview, axe light and dark. A `smoke-preview-adopters.mjs`
+entry (two states). **Not verified:** nothing printed on paper; the posters and organizers read on a real projector;
+a reading teacher has not reviewed the passages (a second model has).
+
+**Left for part 2** (BACKLOG, 130): the other twenty passages (two per structure per grade) and the passage worksheet
+with its key.
+
 ## AI-198 S12 (selector line code): new tool 127, Plate Boundaries (improvement list row 96, 2026-12-06, `CACHE_VERSION` v732, built as v731, moved above AI-199's v731 when it was merged in; no decision numbers)
 - **What shipped.** `Tools/127-plate-boundaries.html` on the simulation kit, copied from 114: six boundaries (ocean-continent, ocean-ocean, continent-continent, mid-ocean ridge, continental rift, transform) as a cross-section (a map for the transform) that builds its landforms as a time bar runs at one million years a second, with earthquakes drawn as a circle, triangle or square by depth, a dip angle, three predict questions, snapshot, share link (`?sim=`, nothing stored) and a sheet with four blank cross-sections, a matching table and a how-far-in-10-million-years calculation. Arithmetic and words are `Tools/plate-boundaries/pb-model.js` (`PlatesModel`), held by `test:plate-boundaries` (pure, 12 mutants) and `test:plate-boundaries-smoke` (port 9050, 121 assertions, also green under DejaVu fonts).
 - **Calls made.** The rate slider steps 0.1, not the spec's 0.5, because the rift's real default is 0.7. Every word in the picture is 21 logical px, and the smoke test measures the rendered size (at least 16 px at 1280x720 and 1920x1080, all six boundaries). Volcanoes start at the slab reaching 100 km plus a half-million-year lag (3.0 Myr at 7 cm/yr, 35 degrees). The collision story starts with an 800 km ocean strip; continental crust never subducts. Transform offsets at 50 Myr are far larger than the real San Andreas total (a time-lapse at today's rate, said so in the model header). Not added to 087's FRAME_TOOLS or the index `tasks`.

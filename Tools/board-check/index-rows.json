@@ -1545,6 +1545,25 @@
      "readme": "Six organizers: Venn diagram, T-chart, cause and effect, sequence chain (3 to 8 steps, wrapping after four), KWL chart, and main idea and details. Type the headings and any starter items, or load a worked example; the preview updates as you type. Project it fullscreen (F) and type into the boxes with the class, or print it filled in or as blank copies with writing lines, one or two to a page on Letter or A4, with a print preview. Organizers are saved by name on this device."
     },
     {
+     "href": "Tools/130-text-structure-toolkit.html",
+     "tool": "text-structure-toolkit",
+     "added": "2026-12-06",
+     "tags": "ela reading text structure signal words description sequence compare contrast cause effect problem solution passages poster organizer projector printable",
+     "filterTags": "reading projector printable ela",
+     "per": "130",
+     "name": "Text Structure Toolkit",
+     "pitch": "Project a short passage, ask which of five structures it uses, then reveal it with the signal words marked. Signal-word posters and blank organizers print.",
+     "comment": "First, signal words. Then, everything else.",
+     "chips": [
+      "reading",
+      "projector",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: first, signal words. Then, everything else.",
+     "readme": "Five text structures (description, sequence, compare and contrast, cause and effect, problem and solution). Ten short original passages (two per structure, checked by a second model): project one, ask which structure it is, then reveal it with its signal words marked and a one-line reason. A signal-word poster and a blank organizer per structure print through the print kit, with a preview. Nothing is stored."
+    },
+    {
      "d": null,
      "href": "Tools/111-cer-argument-builder.html",
      "tool": "cer-paragraph-builder",
@@ -2778,7 +2797,8 @@
   "attendance-lunch-count",
   "protractor-angle-maker",
   "missing-work-tracker",
-  "plate-boundaries"
+  "plate-boundaries",
+  "text-structure-toolkit"
  ],
  "tasks": [
   {
