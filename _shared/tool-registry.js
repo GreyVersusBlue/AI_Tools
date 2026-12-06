@@ -2240,6 +2240,11 @@
         { k: 'ms_hidden_v1' },
         { k: 'ms_settings_v1' },
       ],
+      /* The month planning calendar skips 032's days off when a School
+         Calendar is saved; it only reads it. */
+      reads: [
+        'scv_calendar_v1',
+      ],
     },
     {
       slug: 'figurative-language-lab',

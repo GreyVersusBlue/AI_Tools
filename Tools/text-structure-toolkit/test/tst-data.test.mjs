@@ -8,9 +8,8 @@
 // grade of 6, 7 or 8, 60 to 120 words, signals that are all on its structure's poster and all occur
 // in the text as whole words (any case), a `why` that names every signal, and NO signal word of any
 // other structure's poster (one structure per passage); signalRanges() finds whole words only,
-// takes the longest phrase first and never overlaps; at least two passages per structure and no
-// more than two per structure and grade (E17 part 1 ships two per structure, a grade-6 and a
-// grade-8; part 2 brings the thirty, two per structure per grade, and tightens the count here).
+// takes the longest phrase first and never overlaps; exactly two passages per structure per grade
+// (thirty in all, ids p0 to p29; part 1 shipped p0-p9, part 2 appended p10-p29).
 // Prints a Flesch-Kincaid estimate per passage (CedgReadability.analyze) for the record only: it
 // is never a label on the page. Exits 1 on any failure.
 import fs from 'node:fs';
@@ -90,16 +89,46 @@ for (const p of P) {
   console.log(`  ${p.id.padEnd(8)} ${p.structure.padEnd(18)} ${String(p.grade).padEnd(6)} ${String(n).padEnd(6)} ${a.grade} (${a.band})`);
 }
 
-// ---- counts (part 1: two per structure; never more than two per structure and grade) ----
+// ---- worksheet(): the passages a worksheet prints, picked by the seed and never by chance ----
+{
+  const ids = o => D.worksheet(o).map(p => p.id);
+  const W = (o) => D.worksheet(o);
+  eq(ids({ count: 5, seed: 3 }), ids({ count: 5, seed: 3 }), 'the same options give the same worksheet');
+  let allOne = true, allTwo = true, teaching = 0, differs = false, okGrade = true;
+  for (let seed = 0; seed < 60; seed++) {
+    const five = W({ count: 5, seed });
+    if (five.map(p => p.structure).sort().join() !== [...keys].sort().join()) allOne = false;
+    if (five.map(p => p.structure).join() === keys.join()) teaching++;
+    const ten = W({ count: 10, seed });
+    for (const k of keys) if (ten.filter(p => p.structure === k).length !== 2) allTwo = false;
+    if (ids({ count: 5, seed }).join() !== ids({ count: 5, seed: 0 }).join()) differs = true;
+    const g7 = W({ count: 6, seed, grade: 7 });
+    if (g7.length !== 6 || g7.some(p => p.grade !== 7)) okGrade = false;
+  }
+  ok(allOne, 'five passages of all five structures: one of each, for every seed tried');
+  ok(allTwo, 'ten passages of all five: two of each, for every seed tried');
+  ok(teaching < 5, `the structures are not in teaching order by rule (${teaching} of 60 seeds)`);
+  ok(differs, 'New mix (another seed) can give another worksheet');
+  ok(okGrade, 'a grade picks only that grade');
+  const cc7 = W({ structures: ['compare-contrast'], grade: '7', count: 5, seed: 1 });
+  eq(cc7.map(p => [p.structure, p.grade]), [['compare-contrast', 7], ['compare-contrast', 7]], 'one structure and one grade: the two there are, and no more');
+  const every = ids({ count: 99, seed: 2 });
+  eq([...every].sort(), P.map(p => p.id).sort(), 'a count past the pool gives every passage once');
+  eq(ids({ count: 0, seed: 1 }), [], 'a count of 0 gives none');
+  eq(ids({ structures: ['sequence', 'cause-effect'], count: 4, seed: 9 }).map(id => P.find(p => p.id === id).structure).sort(),
+    ['cause-effect', 'cause-effect', 'sequence', 'sequence'], 'two structures, four passages: two of each');
+}
+
+// ---- counts: two per structure per grade, thirty in all (E17 part 2) ----
 for (const k of keys) {
   const mine = P.filter(p => p.structure === k);
-  ok(mine.length >= 2, `${k} has at least two passages (${mine.length})`);
   for (const g of [6, 7, 8]) {
     const c = mine.filter(p => p.grade === g).length;
-    ok(c <= 2, `${k}, grade ${g}: at most two passages (${c})`);
+    ok(c === 2, `${k}, grade ${g}: exactly two passages (${c})`);
   }
 }
-eq(P.length, 10, 'E17 part 1 ships ten passages (part 2 brings thirty)');
+eq(P.length, 30, 'thirty passages');
+eq(P.map(p => p.id), Array.from({ length: 30 }, (_, i) => 'p' + i), 'ids p0 to p29 in order (append only)');
 
 console.log(`\ntst-data: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

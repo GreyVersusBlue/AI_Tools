@@ -1,4 +1,5 @@
-// smoke-starters.mjs — 040's Starter word lists card (improvement list E03, part 1).
+// smoke-starters.mjs — 040's Starter word lists card (improvement list E03: part 1, AI-204; part 2's
+// roots and Tier-2 packs, AI-214).
 //
 //   node Tools/vocab-flashcard-generator/test/smoke-starters.mjs        (port 9111)
 //
@@ -126,13 +127,16 @@ const GEOM = () => {
 /* ── the card, the preview, Add ── */
 let page = await openPage({ width: 1360, height: 980 });
 const PACKS = await page.evaluate(() => VfgStarters.packs.map((p) => ({ id: p.id, name: p.name, n: p.words.length, grade: p.grade, note: p.note || '' })));
-eq(PACKS.map((p) => [p.id, p.n]), [['argument', 30], ['informational', 30], ['affixes', 40]], 'the three part-1 packs and their counts');
+eq(PACKS.map((p) => [p.id, p.n]), [['argument', 30], ['informational', 30], ['affixes', 40],
+  ['roots-6', 20], ['roots-7', 20], ['roots-8', 20], ['tier2-6', 40], ['tier2-7', 40], ['tier2-8', 40]], 'the nine packs (three from part 1, six from part 2) and their counts');
 ok(await page.isVisible('#starterCard'), 'the Starter word lists card shows');
 ok(await page.evaluate(() => document.getElementById('hubCard').compareDocumentPosition(document.getElementById('starterCard')) & Node.DOCUMENT_POSITION_FOLLOWING), 'it sits below the Word Lists card');
 eq(await page.$$eval('#starterPack option', (o) => o.map((x) => x.textContent)), PACKS.map((p) => `${p.name} (${p.n} words)`), 'the select names each pack with its count');
 ok(/^Grades 6–8\. .{10,}/.test(await page.textContent('#starterDesc')), 'a one-line description shows, with the grade');
 await page.selectOption('#starterPack', 'affixes'); await settle(page, 50);
 ok(/25 common prefixes/.test(await page.textContent('#starterDesc')), 'the description follows the select');
+await page.selectOption('#starterPack', 'roots-7'); await settle(page, 50);
+ok(/^Grade 7\. 20 Greek and Latin roots/.test(await page.textContent('#starterDesc')), 'a pack for one grade says "Grade 7."');
 
 const before = await storage(page);
 const listsBefore = await wordLists(page);
@@ -162,7 +166,7 @@ for (const p of PACKS) {
   ok(l.words.every((w) => typeof w.id === 'string' && w.id), `${p.id}: every word was given an id on import`);
   eq(new Set(l.words.map((w) => w.id)).size, p.n, `${p.id}: the ids are distinct`);
 }
-eq(await page.$$eval('#hubList .hub-name', (l) => l.map((x) => x.textContent).filter((t) => !/^New List/.test(t))), PACKS.map((p) => `${p.name} (${p.n} words)`), 'the Word Lists card lists the three new lists');
+eq(await page.$$eval('#hubList .hub-name', (l) => l.map((x) => x.textContent).filter((t) => !/^New List/.test(t))), PACKS.map((p) => `${p.name} (${p.n} words)`), 'the Word Lists card lists the nine new lists');
 ok(await page.evaluate((names) => names.every((n) => VocabStore.listSets().includes(n)), PACKS.map((p) => p.name)), "each is a saved list of this page's too");
 
 // a second preview and Add of the same pack
@@ -190,6 +194,23 @@ await mode(page, 'flashcards');
 ok(await printCount('.flash-card .term') >= 40, 'the affix list makes flashcards');
 await mode(page, 'cloze');
 ok(/Left out: un- \(example does not contain the word\);.*-al \(example does not contain the word\)\./.test(await page.evaluate(() => document.body.innerText)), 'Fill in the blank on the affix list names its cards as left out');
+// part 2: a Tier-2 list is whole in every mode; a roots list makes cards and Frayer pages, and Fill in the blank says why it cannot
+await openList(page, 'Academic words, grade 7');
+await mode(page, 'flashcards');
+ok(await printCount('.flash-card .term') >= 40, 'the grade 7 Tier-2 list makes flashcards');
+await mode(page, 'frayer');
+eq(await printCount('.fr-center'), 40, 'and a Frayer page per word');
+await mode(page, 'cloze');
+const clozeT2 = await page.evaluate(() => { window.print = () => {}; document.getElementById('printBtn').click(); return document.body.innerText; });
+ok(/40 sentence\(s\) and an answer key\./.test(clozeT2) && !/Left out:/.test(clozeT2), 'and Fill in the blank uses all 40 of its words');
+await openList(page, 'Word roots, grade 8');
+await mode(page, 'flashcards');
+ok(await printCount('.flash-card .term') >= 20, 'the grade 8 roots list makes flashcards');
+ok(/\(from Greek\)/.test(await page.textContent('#printArea')), 'whose definitions name the language');
+await mode(page, 'frayer');
+eq(await printCount('.fr-center'), 20, 'and a Frayer page per root');
+await mode(page, 'cloze');
+ok(/Left out: phil \(example does not contain the word\);.*sequ \(example does not contain the word\)\./.test(await page.evaluate(() => document.body.innerText)), 'Fill in the blank on a roots list names its cards as left out');
 ok((await a11yScan(page, { include: '#starterCard' })).length === 0, 'the starter card has no serious axe violation');
 const savedState = await page.context().storageState();
 await page.close();

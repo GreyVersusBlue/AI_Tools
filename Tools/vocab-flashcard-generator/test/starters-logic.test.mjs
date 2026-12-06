@@ -3,7 +3,8 @@
 //
 //   node Tools/vocab-flashcard-generator/test/starters-logic.test.mjs
 //
-// Holds the packs to the rules in the file's header: the ids and counts, the word shape (exactly
+// Holds the packs to the rules in the file's header (part 1, AI-204; part 2's roots and Tier-2
+// packs, AI-214): the ids and counts, the word shape (exactly
 // WordList's less the id, unchanged by WordList.normalizeWord), the part of speech and tag sets,
 // definitions of at most 15 words that never use the term, an example holding the term as spelled
 // for every word that is not an affix (so Fill in the blank uses it, through vfg-study.js's own
@@ -31,11 +32,12 @@ function eq(a, b, msg) { ok(JSON.stringify(a) === JSON.stringify(b), msg + ' —
 ok(V && Array.isArray(V.packs), 'VfgStarters.packs is published');
 ok(WL && typeof WL.normalizeWord === 'function', 'WordList.normalizeWord is reachable');
 
-/* ---- the packs, their ids and counts (part 1 of E03) ---- */
-const WANT = { argument: 30, informational: 30, affixes: 40 };
+/* ---- the packs, their ids and counts (E03 part 1, then part 2) ---- */
+const WANT = { argument: 30, informational: 30, affixes: 40,
+  'roots-6': 20, 'roots-7': 20, 'roots-8': 20, 'tier2-6': 40, 'tier2-7': 40, 'tier2-8': 40 };
 eq(V.packs.map((p) => p.id), Object.keys(WANT), 'the pack ids, in order');
 for (const p of V.packs) eq(p.words.length, WANT[p.id], `pack ${p.id} count`);
-eq(V.packs.reduce((n, p) => n + p.words.length, 0), 100, 'part 1 ships 100 words');
+eq(V.packs.reduce((n, p) => n + p.words.length, 0), 280, 'the spec\'s 280 words: 100 in part 1, 180 in part 2');
 const aff = V.get('affixes').words;
 eq(aff.filter((w) => w.partOfSpeech === 'prefix').length, 25, '25 prefixes');
 eq(aff.filter((w) => w.partOfSpeech === 'suffix').length, 15, '15 suffixes');
@@ -52,9 +54,13 @@ const POS = new Set(['noun', 'verb', 'adjective', 'adverb', 'prefix', 'suffix', 
 const TAGS = new Set(['greek', 'latin', 'prefix', 'suffix', 'tier2', 'argument', 'informational', 'grade:6', 'grade:7', 'grade:8']);
 const KEYS = ['term', 'definition', 'example', 'partOfSpeech', 'tags'];
 const isAffix = (w) => w.partOfSpeech === 'prefix' || w.partOfSpeech === 'suffix';
+const isRoot = (w) => w.partOfSpeech === 'root';
+/* the tags a word in each banded pack must carry, exactly */
+const banded = (id) => /^(roots|tier2)-([678])$/.exec(id);
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const wholeWord = (text, word) => new RegExp('(^|[^\\p{L}\\p{M}\\p{N}])' + esc(word) + '(?![\\p{L}\\p{M}\\p{N}])', 'iu').test(text);
 let words = 0, inCloze = 0;
+const rootsInCloze = [];
 for (const p of V.packs) {
   const seen = new Set();
   for (const w of p.words) {
@@ -77,7 +83,19 @@ for (const p of V.packs) {
     const lc = w.term.toLowerCase();
     ok(!seen.has(lc), `${at}: term is not repeated in the pack`);
     seen.add(lc);
-    if (isAffix(w)) {
+    const band = banded(p.id);
+    if (band && band[1] === 'roots') {
+      ok(isRoot(w), `${at}: part of speech root`);
+      ok(w.tags.length === 2 && (w.tags[0] === 'greek' || w.tags[0] === 'latin') && w.tags[1] === 'grade:' + band[2], `${at}: tagged [greek|latin, grade:${band[2]}] (${w.tags})`);
+      ok(/^[a-z]+$/.test(w.term), `${at}: a root is one lower-case spelling, no hyphen or slash`);
+      ok(w.definition.endsWith(w.tags[0] === 'greek' ? ' (from Greek)' : ' (from Latin)'), `${at}: the definition names the language its tag names`);
+      ok(!w.definition.toLowerCase().includes(lc), `${at}: the definition does not contain the root`);
+      ok(w.example.toLowerCase().includes(lc), `${at}: the example has a word built on the root`);
+      const b = S.blankOut(w.example, w.term);
+      if (b) { inCloze++; rootsInCloze.push(w.term); }
+    } else if (isRoot(w)) {
+      ok(false, `${at}: a root outside a roots pack`);
+    } else if (isAffix(w)) {
       const bare = w.term.replace(/-/g, '');
       ok((w.partOfSpeech === 'prefix') === /-$/.test(w.term) && (w.partOfSpeech === 'suffix') === /^-/.test(w.term), `${at}: an affix's hyphen is on the joining side`);
       ok(!wholeWord(w.definition, bare), `${at}: the definition does not use the affix`);
@@ -90,12 +108,25 @@ for (const p of V.packs) {
       const b = S.blankOut(w.example, w.term);
       ok(b && b.answer === w.term, `${at}: Fill in the blank finds the term in the example`);
       if (b) inCloze++;
-      ok(w.tags.includes(p.id), `${at}: tagged ${p.id}`);
+      if (band) {
+        eq(w.tags, ['tier2', 'grade:' + band[2]], `${at}: tagged tier2 and its grade`);
+        ok(['noun', 'verb', 'adjective', 'adverb'].includes(w.partOfSpeech), `${at}: a Tier-2 word is a noun, verb, adjective or adverb`);
+      } else ok(w.tags.includes(p.id), `${at}: tagged ${p.id}`);
     }
   }
 }
-eq(words, 100, 'every word was read');
-eq(inCloze, 60, 'the 60 non-affix words all work in Fill in the blank');
+eq(words, 280, 'every word was read');
+eq(rootsInCloze, ['graph'], 'of the roots, only graph is a whole word in its sentence (the file\'s header says so)');
+eq(inCloze, 60 + 120 + 1, 'the 180 argument, informational and Tier-2 words all work in Fill in the blank, and graph');
+
+/* ---- across packs ---- */
+const allTerms = (pre) => V.packs.filter((p) => p.id.startsWith(pre)).flatMap((p) => p.words.map((w) => w.term.toLowerCase()));
+eq(new Set(allTerms('roots-')).size, 60, 'no root is in two grade packs');
+eq(new Set(allTerms('tier2-')).size, 120, 'no Tier-2 word is in two grade packs');
+const part1 = new Set(allTerms('argument').concat(allTerms('informational')));
+eq(allTerms('tier2-').filter((t) => part1.has(t)), [], 'no Tier-2 word repeats an argument or informational word');
+const langs = V.packs.filter((p) => p.id.startsWith('roots-')).flatMap((p) => p.words.map((w) => w.tags[0]));
+ok(langs.filter((l) => l === 'greek').length >= 15 && langs.filter((l) => l === 'latin').length >= 15, 'both languages are well represented among the roots');
 
 /* ---- what the page hands the Word Lists review ---- */
 for (const p of V.packs) {
@@ -113,6 +144,14 @@ const ci = S.cloze(V.get('informational').words, {});
 ok(ci.ok && ci.rows.length === 30 && ci.skipped.length === 0, 'Fill in the blank uses every informational word');
 const ca = S.cloze(V.get('argument').words, {});
 ok(ca.ok && ca.rows.length === 30 && ca.skipped.length === 0, 'Fill in the blank uses every argument word');
+for (const g of ['6', '7', '8']) {
+  const ct = S.cloze(V.get('tier2-' + g).words, {});
+  ok(ct.ok && ct.rows.length === 40 && ct.skipped.length === 0, `Fill in the blank uses every grade ${g} Tier-2 word`);
+}
+const cr6 = S.cloze(V.get('roots-6').words, {});
+ok(!cr6.ok && cr6.skipped.length === 19, 'the grade 6 roots: one card in Fill in the blank, too few for a sheet, the other 19 listed as left out');
+const cr7 = S.cloze(V.get('roots-7').words, {});
+ok(!cr7.ok && cr7.skipped.length === 20, 'the grade 7 roots are all listed as left out of Fill in the blank');
 
 console.log(failures ? `starters-logic: ${failures} of ${checks} checks FAILED` : `starters-logic: all ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

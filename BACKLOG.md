@@ -12101,16 +12101,7 @@ work, and don't promote one without Devon saying so.
   Missed it, a reteach list at the end that can be reviewed again, printed or made a new list.
   The same change added the Word parts tab (prefix, root and suffix cards, a `parts:` tag on
   the word). E04's optional 24-word "build the word" pack was not built: it depends on E03's
-  `vfg-starters.js` (part 1 of which is in since v743; the pack is still not built).
-- **Partially done — 2026-12-06 (v743, AI-204, improvement list E03 part 1). Starter word lists.** A card
-  below Word Lists offers ready-made packs from `vfg-starters.js` (`VfgStarters`; pack ids are stable, E19 will
-  read the lists): Preview goes through the Word Lists review and only its Add stores, as a normal list. Shipped:
-  argument (30), informational text (30), prefixes and suffixes (25 + 15). **Left (part 2, the spec's session 2,
-  Opus):** Greek and Latin roots, three packs of 20 by grade (`roots-6`, `roots-7`, `roots-8`, tag `greek` or
-  `latin` and `grade:N`, partOfSpeech `root`) and Tier-2 academic words, three packs of 40 by grade (`tier2-6`,
-  `tier2-7`, `tier2-8`, tags `tier2` and `grade:N`); 180 words, each read by a second model, roots' meanings and
-  languages against a named etymology source. Raise `WANT` and the 100/60 totals in
-  `test/starters-logic.test.mjs`; the smoke reads the packs from the page and needs no change but its count line.
+  `vfg-starters.js` (all of E03 is in since v751, AI-214; the pack is still not built).
 - **Partially done — 2026-08-13.** **More printable formats from the same
   list**: a word search, a crossword, a matching worksheet, a bingo card set
   **(shipped this round — see Status)**, plus a Frayer model page per word
@@ -14830,17 +14821,11 @@ v722): see HISTORY.*
 
 ### 130 — Text Structure Toolkit
 
-*`Tools/130-text-structure-toolkit.html`, support in `Tools/text-structure-toolkit/`. Part 1 of improvement list E17
-shipped 2026-12-06 (AI-202, v736): the five structures, the five posters and five organizers through the print kit,
-and the projector reveal with ten passages (one grade 6 and one grade 8 per structure): see HISTORY.*
+*`Tools/130-text-structure-toolkit.html`, support in `Tools/text-structure-toolkit/`. Improvement list E17 is whole:
+part 1 shipped 2026-12-06 (AI-202, v736: the five structures, posters, organizers and the projector reveal with ten
+passages), part 2 the same day (AI-212, v752: the other twenty passages, thirty in all, two per structure per grade,
+checked by a second model, and the passage worksheet with its key): see HISTORY.*
 
-- **Open — E17 part 2: the other twenty passages and the passage worksheet with its key.** Add to `PASSAGES` in
-  `tst-data.js` (append only, ids `p10` up) until each structure has two for each of grades 6, 7 and 8 (thirty in
-  all), under the same rules (`tst-data.test.mjs` holds them; raise its count from 10 to 30 and make "at most two per
-  structure and grade" "exactly two"), and have a second model check every new passage. Then the worksheet: N passages
-  with "Circle the signal words, name the structure" and a key page whose marks come from `TstData.signalRanges`, a
-  third Print button and its Preview, an entry state in `smoke-preview-adopters.mjs`, and a test that the key matches
-  the worksheet. Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E17", step 3.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 ### 131 — Sentence Combining & Types
@@ -14859,15 +14844,10 @@ printed key) and the add form's optional marking, checked by `ScData.checkMarked
 *`Tools/132-mentor-sentence.html`, support in `Tools/mentor-sentence/`. Session 1 of improvement list E22 shipped
 2026-12-06 (AI-205, v742): the bank whole (80 original sentences, 8 per craft, checked by a second model), the
 projector steps Notice / Label / Imitate, craft and grade filters, "Use today's sentence" with the no-repeat rule
-(`MsPick.forDate`), Browse, and the Bank tab with Hide, the teacher's own sentences and the `?mentor=` link: see HISTORY.*
+(`MsPick.forDate`), Browse, and the Bank tab with Hide, the teacher's own sentences and the `?mentor=` link. Session 2
+(AI-215, v753) added the Print tab: the worksheet with its key and the month planning calendar (`MsPick.upcoming`,
+which stores nothing): see HISTORY. E22 is built whole.*
 
-- **Open — E22 session 2 (spec step 4): the worksheet and the month calendar.** A worksheet (the sentence, its notice
-  questions, the frame, lines to write) with a key page listing the labels, and a month calendar of the next unseen
-  sentences in the current filters as a planning aid, both through the print kit with a Preview button each and an
-  entry in `Tools/print-kit/test/smoke-preview-adopters.mjs`. The calendar must not write `ms_seen_v1`: it previews
-  draws, so it needs a pure helper beside `MsPick.forDate` that lists the next N unseen ids for school days without
-  storing them (and says the real draw on the day is random among the unseen). Extend `smoke-mentor.mjs`'s layout
-  check to the printed sheets under both fonts. Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E22", step 4.
 - **Later — merge `MsPick` with E02's `DegRotation`** once E02 lands (the spec asks for one no-repeat store).
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
@@ -14877,7 +14857,7 @@ projector steps Notice / Label / Imitate, craft and grade filters, "Use today's 
 shipped 2026-12-06 (AI-206, v744): the bank whole (`fll-bank.js`, 120 rows, twelve per device and four per grade,
 checked by a second model; ids `'b'` + index, append only, which E23 builds on), the three tabs (Name it with device and
 grade filters and Reveal, Worksheet with the ten devices listed and an answer key, Bank with Hide and the teacher's own
-sentences), settings and the `?figurative=` share link: see HISTORY. Part 2 shipped 2026-12-06 (AI-216, v751): the Sort
+sentences), settings and the `?figurative=` share link: see HISTORY. Part 2 shipped 2026-12-06 (AI-216, v754): the Sort
 tab (`fll-sort.js`), the ten device posters, and the mixed default order: see HISTORY.*
 
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
