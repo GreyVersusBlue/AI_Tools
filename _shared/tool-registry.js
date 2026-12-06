@@ -2198,6 +2198,15 @@
       share: { param: 'sim' },
     },
     {
+      slug: 'text-structure-toolkit',
+      title: 'Text Structure Toolkit',
+      file: 'Tools/130-text-structure-toolkit.html',
+      category: 'ela',
+      /* Nothing. The passages, posters and organizers are a fixed file
+         (tst-data.js); which one is showing is in memory only. */
+      keys: [],
+    },
+    {
       slug: 'primary-secondary-sort',
       title: 'Primary vs Secondary Source Sort',
       file: 'Tools/094-primary-secondary-sort.html',

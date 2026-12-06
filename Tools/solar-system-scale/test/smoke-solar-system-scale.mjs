@@ -144,18 +144,20 @@ try {
       ok(m.min >= 16, `${w}x${h} ${JSON.stringify(v)}: the smallest canvas text is ${m.min.toFixed(1)} px (scale ${m.k.toFixed(2)}), wants 16+ ${m.small.join('|')}`);
       eq(m.off, [], `${w}x${h} ${JSON.stringify(v)}: every label is inside the picture`);
     }
-    /* in the walk, no two labels in the strip and the sizes band overlap */
-    await pg.evaluate(() => window.ss.apply(window.ss.setup({ view: 'walk', walk: 1.2 })));
-    const clash = await pg.evaluate(() => {
-      const L = window.ss.labels().map(l => ({ s: l.s, x0: l.align === 'center' ? l.x - l.w / 2 : l.align === 'right' ? l.x - l.w : l.x, y0: l.y - l.size, w: l.w, h: l.size + 3 }));
-      const bad = [];
-      for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
-        const a = L[i], b = L[j];
-        if (a.x0 < b.x0 + b.w - 1 && b.x0 < a.x0 + a.w - 1 && a.y0 < b.y0 + b.h - 4 && b.y0 < a.y0 + a.h - 4) bad.push(a.s + ' / ' + b.s);
-      }
-      return bad;
-    });
-    eq(clash, [], `${w}x${h} walk at 1.2 AU: no two labels overlap`);
+    /* in every view, no two canvas labels overlap (the scale bar's label once sat on the note below it) */
+    for (const v of [{ view: 'readable' }, { view: 'readable', sizes: 'true' }, { view: 'scale' }, { view: 'scale', inner: true }, { view: 'walk', walk: 1.2 }, { view: 'walk', walk: 30.07, hi: 'neptune' }]) {
+      await pg.evaluate(s => window.ss.apply(window.ss.setup(s)), v);
+      const clash = await pg.evaluate(() => {
+        const L = window.ss.labels().map(l => ({ s: l.s, x0: l.align === 'center' ? l.x - l.w / 2 : l.align === 'right' ? l.x - l.w : l.x, y0: l.y - l.size, w: l.w, h: l.size + 3 }));
+        const bad = [];
+        for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+          const a = L[i], b = L[j];
+          if (a.x0 < b.x0 + b.w - 1 && b.x0 < a.x0 + a.w - 1 && a.y0 < b.y0 + b.h - 4 && b.y0 < a.y0 + a.h - 4) bad.push(a.s + ' / ' + b.s);
+        }
+        return bad;
+      });
+      eq(clash, [], `${w}x${h} ${JSON.stringify(v)}: no two labels overlap`);
+    }
     if (w === 1280) {
       const sw = await pg.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
       ok(sw[0] <= sw[1], '1280x720: no sideways scroll');

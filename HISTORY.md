@@ -9,6 +9,44 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-202 E17 part 1 (selector line code): new tool 130, Text Structure Toolkit (improvement list row 101, 2026-12-06, `CACHE_VERSION` v736, built as v733, moved above main's v734 and then AI-199's v735 when main was merged in; no decision numbers)
+
+**What it is.** `Tools/130-text-structure-toolkit.html` with `Tools/text-structure-toolkit/tst-data.js` (`TstData`:
+`STRUCTURES`, the five structures with the spec's signal words; `PASSAGES`; `signalRanges(text, signals)`, the one
+function that finds the signal words, longest phrase first, whole words, any case, never overlapping, which the reveal
+and both suites call). One stage, fullscreen through `Stage.mount` (F; the view buttons ride along as its `hud`), with
+three views: "Which structure?" (a passage, filtered by structure and grade; Reveal or R marks exactly the passage's
+`signals` with `<mark>`, bold and underlined, names the structure, marks its chip and shows the `why`; arrows step),
+Posters (name, question, definition, a small decorative picture, the signal words) and Organizers (a description web of
+a topic and eight details with spokes behind, a five-step chain, a compare chart of five feature rows and an "alike"
+box, three cause-to-effect pairs, problem, two solutions and a result). Posters and organizers print through the kit
+and `print-area.css`, a `.pk-page` each, the five or one, Letter or A4, each with a Preview. Nothing is stored and
+there is no share link (registry row with `keys: []`). Index row slim (index.html at 233.7 KB).
+
+**Content.** Ten original passages, two per structure (a grade 6 and a grade 8), 76 to 98 words; `tst-data.test.mjs`
+holds that every signal is on its structure's poster and in the text, that the signals are every poster word of that
+structure in the text, that no passage holds a signal word of another structure's poster, and that the `why` names
+each signal. Second-model check (Sonnet; content pack `Tools/text-structure-toolkit/tst-data.js`, 15 items: 5
+structures and 10 passages): one must-fix, taken (p5 said climate is "measured with the same tools"; now "Both rely on
+the same measurements, like temperature and rainfall"), and these suggestions, taken: p0's face-and-ears sentence
+reworded and "usually" before the colours, its "which let it fly" (a cause) made "and it flies"; p1's "These
+characteristics make granite a favorite stone" (a cause) split into a characteristics sentence and "Granite is often
+used for..."; p2's first step split in two; p3 now says the two chambers pass the same version before the president;
+p4 "some of its lower teeth", not "many"; p6 "organisms"; p9 "shine into the night sky". Not taken: adding likeness
+words (also, likewise) to the compare poster (the spec fixes the lists), and replacing p7's "Consequently" (kept: it is
+a poster word and the checker called it acceptable). Flesch-Kincaid is printed by the test only, never shown.
+
+**Tests.** `npm run test:text-structure-data` (pure, 345 checks) and `npm run test:text-structure` (port 9070, 219
+checks, also green under the DejaVu-only fontconfig): reveal marks exactly the signals for all ten, filters, keys,
+the posters' and organizers' content and shape, every passage, mark and poster line at 24px or more at 1280x720 in the
+page and in fullscreen, the revealed passage fitting 720px in fullscreen, PDF page counts (five posters, five
+organizers, one each), nothing clipping, A4, Ctrl+P, the preview, axe light and dark. A `smoke-preview-adopters.mjs`
+entry (two states). **Not verified:** nothing printed on paper; the posters and organizers read on a real projector;
+a reading teacher has not reviewed the passages (a second model has).
+
+**Left for part 2** (BACKLOG, 130): the other twenty passages (two per structure per grade) and the passage worksheet
+with its key.
+
 ## AI-197 S08 (selector line code): new tool 126, Density & Buoyancy (improvement list row 95, 2026-12-06, `CACHE_VERSION` v731; no decision numbers)
 
 **Where things stood.** As the spec said: no such tool existed, and the sim kit (S01) was landed. 114 Wave Explorer was the model page. There is no S08 row in `BACKLOG.md` (the improvement list lives outside the repo), so nothing to strike there. Not added to 087's `FRAME_TOOLS` or to index-rows "tasks" (Operator).
@@ -37,7 +75,7 @@ to add a to-do to this file, it belongs there instead.
 
 **Not verified.** Nothing printed on paper; no real projector; the IMD page itself (read only from an archived copy). Left: unit conversion.
 
-## AI-198b fix to tool 127 (verifier's three points, 2026-12-06, `CACHE_VERSION` v735; no decision numbers)
+## AI-198b fix to tool 127 (verifier's three points, 2026-12-06, `CACHE_VERSION` v737, built as v735 and moved above AI-199b's v735 and AI-202's v736; no decision numbers)
 - **Fixed.** (1) The third mantle-flow arrow pointed up along the sinking plate; it now runs down the slab, parallel to its dip, beside the underside (smoke asserts each arrow's direction at dips 20, 35 and 60). (2) Continent-continent: the two plate arrows and the "Speed: about 4.5 cm a year" line stay after the collision (India still closes on Asia). (3) Transform map: "moves north / moves south" now say "relative to the other plate" (Opus-checked; the map's fault is drawn north-south, so north/south stand). Polish: panel gets right padding so the fixed Aa button covers no line; the ridge's age labels have a tick to the band edge; "Mountains" moves beside a tall range instead of under the title.
 - **Not done.** The Opus check suggested also drawing a down-dip arrow on the wedge side of the slab (corner flow); left as is, since the verifier asked only that the arrow point down.
 
@@ -60,6 +98,9 @@ to add a to-do to this file, it belongs there instead.
 - *Data:* AU from JPL's approximate Keplerian elements (the table in the model's header), diameters NASA volumetric means; the second model's check (84 facts and sentences) found 10 items, 9 fixed (the "21 percent oval" wording, 107 x 24 cm = 26 m, Mercury's speed, the True-size labels, the walk heading, the specks wording, the flicker hint, "average distance" for the AU, "Mean diameter"); the Sun's 1,392,700 km was kept (no displayed rounding changes with 1,391,400).
 
 **Not verified.** No walk has been paced on a field; the sheet has not been printed on paper (Chromium's PDF is one page, also for a 200 cm Sun); nothing opened on a projector.
+
+**Fix to AI-199 (AI-199b, `CACHE_VERSION` v735).** A verifier found the Distances-to-scale view's scale-bar label ("10 AU = 90 px", baseline 552) touching the note under it (baseline 568); the bar and its label moved up 20 px (bar at y 504), and the suite's label-overlap check, which only ran in the walk view, now runs in all three views (six setups) at 1280x720 and 1920x1080. Mercury's predict answer said about 47 km/s against the readout's 47.9: the answer now says 48 and its test too; the header comment says 16.6 px, not 17. **Not done, on the Operator's correction:** no row in `smoke-preview-adopters.mjs`. No sim-kit page (095, 102, 103, 104, 106, 114, 127, 128) has one; `SimKit.mountPrint` is covered by the sim kit's own suites and 128's smoke checks its preview (one page) and Chromium's PDF count. A row was tried (106 checks, green) and reverted; it needed the suite's button regex widened to the sim kit's `sim-btn` class and a `calls: 0` case, which is the reason to leave it out unless Devon wants the sim pages held there. Fullscreen and Distances screenshots: `AI_Tools-IMPROVEMENT-SHOTS/AI-199/fix-*.png`.
+
 
 ## AI-194b fix to AI-194 (selector line code): tool 123's registry line, scoped colour tokens and print counts (2026-12-06, `CACHE_VERSION` v730, built as v726, moved above main's v729 when it was merged in; no decision numbers)
 

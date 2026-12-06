@@ -60,6 +60,7 @@
 //   Tools/118-constitution-cards.html
 //   Tools/119-lesson-plan-week-grid.html
 //   Tools/124-missing-work-tracker.html
+//   Tools/130-text-structure-toolkit.html
 //   Tools/120-graphic-organizer-maker.html
 //   Tools/121-probability-lab.html
 //   Tools/125-protractor-angle-maker.html
@@ -892,6 +893,24 @@ const TOOLS = [
       { name: 'a blank Venn diagram', doc: { v: 1, type: 'venn', title: 'Frogs and toads', count: 0, headings: { a: 'Frogs', b: 'Toads', c: 'Both' }, items: { left: '', both: '', right: '' }, showTitleLines: true, paper: 'letter', perPage: 1, mode: 'blank' }, pages: 1 },
       { name: 'a KWL chart, two to a page', doc: { v: 1, type: 'kwl', title: 'Ancient Egypt', count: 0, headings: { k: 'K', w: 'W', l: 'L' }, items: { k: 'The Nile', w: 'Pyramids?', l: '' }, showTitleLines: true, paper: 'letter', perPage: 2, mode: 'filled' }, pages: 1 },
       { name: 'a twelve-row T-chart, blank, two to a page', doc: { v: 1, type: 'tchart', title: 'Pros and cons', count: 12, headings: { a: 'Pros', b: 'Cons' }, items: {}, showTitleLines: true, paper: 'letter', perPage: 2, mode: 'blank' }, pages: 1 },
+    ],
+  },
+  {
+    // 130 (AI-202): a poster or an organizer per .pk-page, the five or the one picked in #printWhich, each built by its own
+    // Print button with a Preview button in front; nothing is stored, so `after` picks the structures
+    n: '130', file: '130-text-structure-toolkit.html', piece: '.tst-sheet', paper: LETTER, several: true,
+    buttons: [
+      { preview: 'previewPostersBtn', print: 'printPostersBtn', what: ' posters', label: 'Preview posters' },
+      { preview: 'previewOrgsBtn', print: 'printOrgsBtn', what: ' organizers', label: 'Preview organizers' },
+    ],
+    store: () => [],
+    after: async (page, s) => {
+      await page.waitForSelector('body[data-ready="yes"]');
+      if (s.which) await page.selectOption('#printWhich', s.which);
+    },
+    states: [
+      { name: 'all five structures', which: '', pages: [5, 5] },
+      { name: 'compare and contrast only', which: 'compare-contrast', pages: [1, 1] },
     ],
   },
   {
