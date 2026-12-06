@@ -10,6 +10,8 @@
 //     answer satisfies A * 100 = p * whole, and every change row recomputes
 //     (NEW - OLD) / OLD to the percent and direction it states;
 //   - a picture shades what it says: bar segments n of d, grid squares floor(percent);
+//     and a bar past 25 parts is divided only at tenths, or not at all;
+//   - the key's labels on one side of the line never overlap (seed 2763 did);
 // and pins the spec's spot checks to literals, so a wrong oracle cannot agree with a wrong
 // module. Some mutants of the module are run too: each must be caught.
 //
@@ -104,6 +106,13 @@ function check(F, Rng, seeds) {
     for (const it of set.items) if (!svg.includes('>' + it.text + '</text>')) note(`${tag}: key line lacks ${it.text}`);
     if ((svg.match(/<circle /g) || []).length !== 5) note(`${tag}: key line marks ${(svg.match(/<circle /g) || []).length} points`);
     if (/<circle /.test(F.lineSvg(set, false))) note(`${tag}: the blank line has marks`);
+    // key labels on the same side (every other one) never touch, keep their order, stay on the sheet
+    const lx = F.keyLabelX(set.sorted, set.line);
+    for (let k = 0; k < 5; k++) {
+      const half = F.labelWidth(set.sorted[k].text) / 2;
+      if (lx[k] - half < -0.01 || lx[k] + half > 720.01) note(`${tag}: key label ${set.sorted[k].text} off the line's box`);
+      if (k >= 2 && lx[k] - lx[k - 2] < half + F.labelWidth(set.sorted[k - 2].text) / 2 - 0.01) note(`${tag}: key labels ${set.sorted[k - 2].text} and ${set.sorted[k].text} overlap`);
+    }
 
     // percent rows
     for (const r of F.makePercentRows(rng, 12)) {
@@ -147,6 +156,24 @@ function check(F, Rng, seeds) {
       if (g.exact !== ((100n * BigInt(n)) % BigInt(d) === 0n)) note(`grid ${n}/${d}: exact ${g.exact}`);
       const sq = (F.gridSvg(n, d).match(/fill-opacity/g) || []).length;
       if (sq !== total) note(`grid svg ${n}/${d}: ${sq} squares drawn, want ${total}`);
+    }
+  }
+  // the key labels of seed 2763's set on the page: -2 1/10 and -1 7/12, 57px apart on one side
+  {
+    const it = (num, den, text) => ({ num, den, text });
+    const sorted = [it(-21, 10, '-2 1/10'), it(-2, 1, '-2'), it(-19, 12, '-1 7/12'), it(1, 2, '0.5'), it(2, 1, '2')];
+    const lx = F.keyLabelX(sorted, { lo: -3, hi: 3 });
+    const need = (F.labelWidth('-2 1/10') + F.labelWidth('-1 7/12')) / 2;
+    if (!(lx[2] - lx[0] >= need - 0.01)) note(`-2 1/10 and -1 7/12 labels ${Math.round(lx[2] - lx[0])}px apart, need ${need}`);
+  }
+  // bar dividers: one per part up to 25 parts; past that only tenths (den a multiple of 10)
+  // or none, so a den-100 bar is not 99 lines that print solid black (AI-185b)
+  for (let d = 2; d <= 100; d++) {
+    for (const n of [d - 1, d + 1, 5 * d - 1]) {
+      const svg = F.barSvg(n, d), nBars = F.barCount(n, d).length;
+      const lines = (svg.match(/<line /g) || []).length;
+      const want = nBars * (d <= 25 ? d - 1 : d % 10 === 0 ? 9 : 0);
+      if (lines !== want) note(`bar svg ${n}/${d}: ${lines} dividers, want ${want}`);
     }
   }
   return { bad, counts: { sets, ofN, wholeN, changeN, pics } };
@@ -195,6 +222,16 @@ eq(F.pictureHtml('2 1/6', 'grid', true).html.split('pic-note">')[1], '2 full gri
 ok(!/about/.test(F.pictureHtml('1/3', 'grid', false).html), 'the worksheet does not');
 ok(/>1 full bar \+ 3 of 4</.test(F.pictureHtml('1 3/4', 'bar', true).html), 'the key counts 1 3/4 as "1 full bar + 3 of 4"');
 ok(/>3 of 4</.test(F.pictureHtml('3/4', 'bar', true).html), 'and 3/4 as "3 of 4"');
+{
+  const lines = (n, d) => (F.barSvg(n, d).match(/<line /g) || []).length;
+  ok(lines(41, 100) <= 10, `a den-100 bar (41/100) has at most 10 dividers (has ${lines(41, 100)})`);
+  eq(lines(41, 100), 9, '41/100 is divided into tenths: 9 dividers');
+  eq(lines(271, 100), 27, '2 71/100: three bars of 9 dividers each');
+  eq(lines(3, 8), 7, 'a den-8 bar still has 7 dividers');
+  eq(lines(13, 8), 14, '1 5/8: two bars of 7');
+  eq(lines(5, 37), 0, 'a den-37 bar has no dividers');
+  ok(/<rect x="1" y="1" width="61.5" height="16" fill/.test(F.barSvg(41, 100)), '41/100 still shades exactly 41/100 of the bar');
+}
 eq(F.setsFor(12), 4, '12 rows make 4 sets');
 {
   // the same seed, the same sheet
@@ -212,6 +249,9 @@ const MUTANTS = [
   ['percent-of off by one', "answer: p * n / 100, problem: p + '% of ' + n + ' =', key: String(p * n / 100)", "answer: p * n / 100, problem: p + '% of ' + n + ' =', key: String(p * n / 100 + 1)"],
   ['grid rounds', 'if (rem) out.push(Math.floor(100 * rem / den));', 'if (rem) out.push(Math.round(100 * rem / den));'],
   ['bar drops the remainder', 'if (num % den) out.push(num % den);', ''],
+  ['every part divided past 25', 'return den % 10 === 0 ? den / 10 : den;', 'return 1;'],
+  ['tenths not divided', 'return den % 10 === 0 ? den / 10 : den;', 'return den;'],
+  ['key labels not nudged', 'if (over > 0) { xs[a] -= over / 2; xs[b] += over / 2; }', ''],
   ['thirds as decimals', "if (form !== 'fraction' && !terminates(v)) form = 'fraction';", ''],
 ];
 for (const [name, from, to] of MUTANTS) {
