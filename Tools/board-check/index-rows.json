@@ -1621,6 +1621,25 @@
      "readme": "Ten figurative language devices, from simile and metaphor to understatement and imagery. \"Name it\" projects one of 120 original sentences (twelve per device, four each for grades 6, 7 and 8, checked by a second model); Reveal shows the device, its definition, how to spot it and why. Filter by device and grade; hide any sentence, add your own, share your own by link. \"Sort\" deals 6 to 8 sentence cards into 3 or 4 device columns you choose: press a card, then its column (no drag, so the keyboard works), and Check marks each right or wrong. A worksheet with an answer key and ten device posters print, each with a preview."
     },
     {
+     "href": "Tools/136-reading-sorts.html",
+     "tool": "reading-sorts",
+     "added": "2026-12-06",
+     "tags": "ela reading theme topic plot summary point of view first person second person third person limited omniscient narrator author's purpose persuade inform entertain sort cards projector printable key",
+     "filterTags": "reading projector printable ela",
+     "per": "136",
+     "name": "Reading Sorts",
+     "pitch": "Three projector sorts: topic, plot or theme; point of view; author's purpose. Press a card, then its column, and Check. Cards, mat and key print.",
+     "comment": "Sorting hat not included.",
+     "chips": [
+      "reading",
+      "projector",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: sorting hat not included.",
+     "readme": "Three sorts from a bank of 104 original cards for grades 6 to 8, sorted blind by a second model: topic, plot summary or theme (30); first person, second person, third person limited or third person omniscient (32 short excerpts); and persuade, inform or entertain (42 short passages). Each tab deals a round of 6 to 8 cards: press a card, then its column (no drag, so the keyboard works), and Check marks each right or wrong in words and by its border, with a count; Reset and Deal again. Filter by grade, hide any card, add your own, share your own by link. For each sort, cut-apart numbered cards, a sort mat and a key print, with a preview."
+    },
+    {
      "d": null,
      "href": "Tools/111-cer-argument-builder.html",
      "tool": "cer-paragraph-builder",
@@ -2920,7 +2939,8 @@
   "sentence-combining",
   "mentor-sentence",
   "figurative-language-lab",
-  "economy-classroom-sim"
+  "economy-classroom-sim",
+  "reading-sorts"
  ],
  "tasks": [
   {
