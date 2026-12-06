@@ -952,15 +952,23 @@ const TOOLS = [
   },
   {
     // 133 (AI-206): the worksheet (the ten devices, then the sentences; a long one runs on) and its answer key, each a
-    // .pk-page, built by Print on the Worksheet tab; the stored settings open that tab and set the filters and the length
-    n: '133', file: '133-figurative-language-lab.html', piece: '.fll-sheet', paper: LETTER,
-    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: ' worksheet', label: 'Preview pages', tab: '#tab-sheet' }],
-    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: printSheet \}\)/],
+    // .pk-page, built by Print on the Worksheet tab; the stored settings open that tab and set the filters and the length.
+    // AI-216: the second button, the ten device posters (one .fll-poster page each, whatever the filters say)
+    n: '133', file: '133-figurative-language-lab.html', piece: '.fll-sheet', paper: LETTER, calls: 2,
+    buttons: [
+      { preview: 'previewBtn', print: 'printBtn', what: ' worksheet', label: 'Preview pages', tab: '#tab-sheet' },
+      { preview: 'posterPreviewBtn', print: 'posterPrintBtn', what: ' posters', label: 'Preview posters', tab: '#tab-sheet', piece: '.fll-poster' },
+    ],
+    wiring: [
+      /PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: printSheet \}\)/,
+      /PrintKit\.preview\(\{ trigger: els\.posterPreviewBtn, onPrint: printPosters, title: 'Poster preview' \}\)/,
+    ],
     store: s => s.settings ? [['fll_settings_v1', JSON.stringify(s.settings)]] : [],
     states: [
-      { name: 'a first visit (eight sentences)', settings: null, pages: [2] },
-      { name: 'twenty sentences', settings: { tab: 'sheet', sheetCount: '20' }, pages: [4] },
-      { name: 'the four grade-8 idioms', settings: { tab: 'sheet', device: 'idiom', grade: '8', sheetCount: '8' }, pages: [2] },
+      { name: 'a first visit (eight sentences)', settings: null, pages: [2, 10] },
+      // twenty in the mixed order (AI-216) run to 3 pages in Noto Sans and 4 in DejaVu Sans, the PDF agreeing; not pinned
+      { name: 'twenty sentences', settings: { tab: 'sheet', sheetCount: '20' }, pages: [null, 10] },
+      { name: 'the four grade-8 idioms', settings: { tab: 'sheet', device: 'idiom', grade: '8', sheetCount: '8' }, pages: [2, 10] },
     ],
   },
   {
