@@ -2262,6 +2262,21 @@
       ],
     },
     {
+      slug: 'reading-sorts',
+      title: 'Reading Sorts',
+      file: 'Tools/136-reading-sorts.html',
+      category: 'ela',
+      /* The teacher's own cards ({ id, sort, text, answer }), the built-in ids hidden, and the tab,
+         sort, grade, round size and print settings. No student data. The share link carries the
+         teacher's own cards only. */
+      share: { param: 'sorts' },
+      keys: [
+        { k: 'rs_custom_v1' },
+        { k: 'rs_hidden_v1' },
+        { k: 'rs_settings_v1' },
+      ],
+    },
+    {
       slug: 'economy-classroom-sim',
       title: 'Budget / Economy Classroom Simulation',
       file: 'Tools/134-economy-classroom-sim.html',

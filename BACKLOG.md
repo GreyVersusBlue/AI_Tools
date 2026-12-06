@@ -14871,6 +14871,16 @@ tab (`fll-sort.js`), the ten device posters, and the mixed default order: see HI
 
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
+### 136 — Reading Sorts
+
+*`Tools/136-reading-sorts.html`, support in `Tools/reading-sorts/`. Improvement list E23 shipped whole 2026-12-06
+(AI-221, v758): the bank (`rs-bank.js`, 104 cards: 30 topic/plot/theme, 32 point of view, 42 author's purpose; ids `'r'`
++ index, append only; sorted blind by a second model), three sort tabs on 133's Sort mechanics lifted into `rs-sort.js`,
+the cut-apart cards, sort mat and key through the print kit, Bank with Hide and the teacher's own cards, settings and the
+`?sorts=` share link: see HISTORY.*
+
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
 
 ## Deferred notes moved from index.html (AI-75)
 
