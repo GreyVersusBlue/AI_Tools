@@ -11509,7 +11509,7 @@ it is read by twenty.
   `'notes'` to the rename bag and to the rollover reducer (`br-rollover.js`, `q.notes = {}`)
   with a fixture in `_rollover-fixtures.mjs`; extend `smoke-rename-follow.mjs` and
   `test:rollover-tools`. Spec: `ela.md` E09 step 4.
-- **Goals and challenges: class goal shipped (AI-217, v754)**, genre tagging was already built
+- **Goals and challenges: class goal shipped (AI-217, v755)**, genre tagging was already built
   (`smoke-genres.mjs`). Done: a "Class goal (pages)" field and a projected class dashboard
   with a CSS thermometer (no names). Not built (E09 session 2): the 40-book challenge,
   `state.bookChallenge` (0 off, "Turn on" defaults to 40), "12 of 40" and a bar in the student
@@ -14861,15 +14861,9 @@ which stores nothing): see HISTORY. E22 is built whole.*
 shipped 2026-12-06 (AI-206, v744): the bank whole (`fll-bank.js`, 120 rows, twelve per device and four per grade,
 checked by a second model; ids `'b'` + index, append only, which E23 builds on), the three tabs (Name it with device and
 grade filters and Reveal, Worksheet with the ten devices listed and an answer key, Bank with Hide and the teacher's own
-sentences), settings and the `?figurative=` share link: see HISTORY.*
+sentences), settings and the `?figurative=` share link: see HISTORY. Part 2 shipped 2026-12-06 (AI-216, v754): the Sort
+tab (`fll-sort.js`), the ten device posters, and the mixed default order: see HISTORY.*
 
-- **Open — E15 part 2 (spec steps 3 and 4): the Sort tab and the ten posters.** Sort: the teacher chooses 3 or 4
-  devices; 6 to 8 sentence cards are buttons; click a card, then a column button, to place it (no drag, so the keyboard
-  works); Check marks each card right or wrong (not by colour alone); Reset; a count; on the same `Stage.mount` stage,
-  reading the page's one `rows()` list so hidden rows stay out. Posters: one page per device (name large, definition,
-  "How to spot it", two grade 6 examples from the bank) through the print kit with a Preview and a second
-  `smoke-preview-adopters.mjs` button. Keep `smoke-lab.mjs`'s 24px and text-inside-the-box assertions for both, under
-  both fonts. Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E15", steps 3 and 4; screenshot Sort after Check.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 
