@@ -9,6 +9,50 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-216 E15 part 2 (selector line code): 133's Sort tab and the ten device posters (improvement list row 106, 2026-12-06, `CACHE_VERSION` v751, above main's v750; no decision numbers)
+
+- **What shipped.** A "Sort" tab on 133, on the same `#stage` as Name it (so F puts it on the projector). The teacher
+  ticks 3 or 4 device boxes (with four ticked the other six are off; with two the board says "choose 3 or 4") and 6,
+  7 or 8 cards; both are stored in `fll_settings_v1` (`sortDevices`, `sortCount`; no new key). The cards come from the
+  page's one `rows()` under the grade filter, so a hidden row is never dealt, through a new pure
+  `Tools/figurative-language-lab/fll-sort.js` (`FllSort.deal`: only the chosen devices, no repeat, at least one card
+  per column, the rest random). A card is a button: pressed, it says "Selected" and gets a thick dashed outline; a
+  column's button places it, and "Cards to sort" takes it back. No drag, so the keyboard does all of it, and the
+  focus stays on what was pressed. Check (or C) marks each placed card "✓ Right" (solid border) or "✗ Wrong" (dashed
+  border), leaves an unplaced card unmarked, and says "6 of 8 right · 1 wrong · 1 not placed". Any move clears the
+  marks. Reset puts the same cards back and Deal new cards draws again. In fullscreen, eight cards at 24px or more
+  do not fit 720 px, so the board scrolls up and down (never sideways) and its button bar is sticky.
+- **The posters.** "Device posters" on the Worksheet tab: ten pages through the print kit, one per device in
+  teaching order, each with the name at 60pt, the definition, "How to spot it" in a box, and two examples. The
+  examples come from `FllSort.examples()`: the first two grade-6 built-in rows of the device in `rows()`, so a hidden
+  one is skipped (topped up by grade, then with the teacher's own). The filters do not change the posters. They have
+  their own "Preview posters" button (a second entry under 133 in `smoke-preview-adopters.mjs`, ten pages in every
+  state) and print with `print-area.css` like the worksheet. Ctrl+P still builds the worksheet.
+- **Mixed default order (the part 1 verifier's note).** With no device chosen, Name it and the worksheet used to run
+  in bank order, so the default worksheet was eight similes. Both now run in `FllSort.mix()` order: the first row of
+  each device in teaching order, then the second of each, and so on. The default worksheet is now b0, b12, b24 … b84,
+  eight devices. With a device chosen the order is unchanged. This is a deliberate change to what part 1's
+  `smoke-lab.mjs` pinned: its bank-order lines now read the mixed order, and "Mix the order" still shuffles.
+- **Content.** No sentence, definition or "how to spot it" was written. The posters print part 1's text, which a
+  second model checked. A second model (Sonnet) read all ten posters anyway. Its one real objection was imagery's
+  "described literally, with no comparison". That line stays, because it is how this bank keeps imagery apart from
+  simile and metaphor under the spec's rule (a). Its other notes were optional rewordings of rows b36, b37, b60, b61,
+  b73, b84 and b97, which we judged fine. No row changed, since rows are append-only.
+- **Tests.** New `fll-sort.test.mjs` (`test:figurative-sort`, pure, seeded, with mutants for bank order, a column
+  left empty, a repeated card and a fixed deal). `smoke-lab.mjs` (port 9100, unchanged) gains the Sort and poster
+  sections. Every one of the 120 sentences is dealt (deals repeat until each device-set and grade pool is covered)
+  and measured at 1280x720, 1920x1080 and 1024x768, in the page and in fullscreen, in three states: in the tray with
+  one selected, and placed and checked. Each text line must lie inside the stage, none may overlap, and no card or
+  button may overlap another; at 1280x720 everything must be 24px or more. Each poster's lines are measured on paper.
+  The suite also covers ten PDF pages on Letter and A4, 360 px and axe on Sort (selected, checked, fullscreen, light
+  and dark). It was run under the default fonts and under DejaVu only.
+  `smoke-preview-adopters.mjs`'s 133 entry has two buttons now. Its "twenty sentences" worksheet count is no longer
+  pinned: the mixed order picks other sentences, which run to 3 pages in Noto Sans and 4 in DejaVu Sans. The
+  preview's count still has to equal Chromium's PDF. DejaVu also put the 60pt poster name 3px above the page at
+  line-height 1.1, so it is 1.25.
+- **Not verified.** Nothing was printed on paper. No teacher has used the Sort board on a real projector.
+  `Stage.mount`'s hotkeys now include C (Check), active on the Sort tab only.
+
 ## AI-213 E18 part 2 (selector line code): 131's marked view styled (improvement list row 102, 2026-12-06, `CACHE_VERSION` v750, above main's v749; no decision numbers)
 
 - **What shipped.** Revealing "Name the type" now tells the two kinds of clause apart three ways, none of them colour.

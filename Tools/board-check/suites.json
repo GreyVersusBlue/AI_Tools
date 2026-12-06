@@ -691,6 +691,7 @@
     "Tools/mentor-sentence/test/smoke-mentor.mjs",
     "Tools/figurative-language-lab/test/fll-bank.test.mjs",
     "Tools/figurative-language-lab/test/smoke-lab.mjs",
+    "Tools/figurative-language-lab/test/fll-sort.test.mjs",
     "Tools/economy-classroom-sim/test/ecs-engine.test.mjs",
     "Tools/economy-classroom-sim/test/smoke-economy.mjs",
     "Tools/electoral-college-map/test/ecm-logic.test.mjs",
