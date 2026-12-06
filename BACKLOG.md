@@ -11499,19 +11499,23 @@ it is read by twenty.
 
 #### Quick Wins
 
-- **Genre tagging**, so "you've read six fantasy books; try one of these" is a
-  conversation the data supports.
 - **Timer for the SSR period itself** (P7 — the timer already exists).
 
 #### Major Features
 
-- **Reading conference notes.** The teacher's per-student notes from a reading
-  conference, dated, alongside the log — turning a page counter into the
-  record of the reading relationship, and exactly what you want in front of
-  you at a conference.
-- **Goals and challenges.** Personal page goals, a class total (a "read a
-  million pages" thermometer), a 40-book challenge tracker — the structures
-  that make independent reading programs work.
+- **Reading conference notes** (E09 session 2, not built). The teacher's per-student
+  notes from a reading conference, dated, alongside the log: `state.notes`, a list in the
+  student panel, a "Print notes (teacher copy)" button, never on the parent report. Add
+  `'notes'` to the rename bag and to the rollover reducer (`br-rollover.js`, `q.notes = {}`)
+  with a fixture in `_rollover-fixtures.mjs`; extend `smoke-rename-follow.mjs` and
+  `test:rollover-tools`. Spec: `ela.md` E09 step 4.
+- **Goals and challenges: class goal shipped (AI-217, v752)**, genre tagging was already built
+  (`smoke-genres.mjs`). Done: a "Class goal (pages)" field and a projected class dashboard
+  with a CSS thermometer (no names). Not built (E09 session 2): the 40-book challenge,
+  `state.bookChallenge` (0 off, "Turn on" defaults to 40), "12 of 40" and a bar in the student
+  panel, a Challenge column in the summary table, and band counts (past 10, 20, 30, 40) on
+  the dashboard; optionally a printable challenge card. `SsrDashboard.build()` has no bands
+  yet. Personal page goals per student are not built.
 - **A printed class recommendations board.** The teacher records a rating when
   a student finishes a book, and the tool prints a "what your classmates
   recommend" sheet or poster for the classroom library wall — the same social

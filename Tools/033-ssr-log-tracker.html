@@ -37,7 +37,9 @@
 <script src="../_shared/store.js"></script>
 <script src="../_shared/roster.js"></script>
 <script src="../_shared/export.js"></script>
+<script src="../_shared/stage.js"></script>
 <script src="ssr-log-tracker/ssr-report.js"></script>
+<script src="ssr-log-tracker/ssr-dashboard.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/base.css">
 <style>
@@ -243,6 +245,33 @@
   .rep-note .rep-line { border-bottom: 1px solid #666; height: 1.4rem; }
   .rep-foot { margin-top: .8rem; font-size: .75rem; color: #333; }
 
+  /* Projected class dashboard (E09). Totals only, no names. Text is 1.5rem (24 px) or larger at any size. */
+  [hidden] { display: none !important; }
+  #dashStage { display: none; }
+  #dashStage.is-fullscreen {
+    display: flex; flex-direction: column; gap: 1.2vmin; box-sizing: border-box; padding: 2.4vmin 4vw;
+    background: var(--paper); color: var(--ink); overflow: auto;
+  }
+  .dash-top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+  .dash-title { font-size: clamp(1.5rem, 2.6vw, 3rem); font-weight: 800; line-height: 1.15; margin: 0; }
+  .dash-sub { font-size: clamp(1.5rem, 2.2vw, 2.4rem); color: var(--muted); margin: 0; }
+  .dash-exit { font-size: 1.5rem; padding: .35rem 1rem; }
+  .dash-stats { display: flex; gap: 2vw; flex-wrap: wrap; }
+  .dash-stat { flex: 1 1 14rem; background: var(--card); border: 2px solid var(--line-strong); border-radius: 14px; padding: 1vmin 1.4vw; text-align: center; }
+  .dash-stat b { display: block; font-size: clamp(3rem, 6vw, 6.5rem); line-height: 1.2; color: var(--accent); }
+  .dash-stat span { font-size: clamp(1.5rem, 2.2vw, 2.4rem); }
+  .dash-thermo { display: flex; align-items: center; gap: 0; margin: .6vmin 0; }
+  .dash-bulb { width: clamp(3.4rem, 6vw, 6rem); height: clamp(3.4rem, 6vw, 6rem); border-radius: 50%; background: var(--good); border: 3px solid var(--ink); flex: none; margin-right: -1.4rem; z-index: 1; }
+  .dash-bulb.empty { background: var(--rail); }
+  .dash-tube { position: relative; flex: 1; height: clamp(2.6rem, 4.6vw, 4.6rem); background: var(--rail); border: 3px solid var(--ink); border-radius: 0 999px 999px 0; overflow: hidden; }
+  .dash-fill { height: 100%; background: var(--good); }
+  .dash-goal { font-size: clamp(1.5rem, 2.6vw, 2.8rem); font-weight: 700; margin: 0; }
+  .dash-line { font-size: clamp(1.5rem, 2.4vw, 2.6rem); margin: 0; }
+  .dash-line b { font-size: 1.3em; color: var(--accent); }
+  .dash-genres { display: flex; flex-wrap: wrap; gap: .5rem .8rem; list-style: none; padding: 0; margin: 0; }
+  .dash-genres li { font-size: clamp(1.5rem, 2vw, 2.2rem); background: var(--card); border: 2px solid var(--line-strong); border-radius: 999px; padding: .1rem .9rem; }
+  .dash-genres li b { color: var(--accent); }
+
   #printArea { display: none; }
   .print-title { font-size: 1.3rem; font-weight: 700; margin-bottom: .2rem; }
   .print-sub { color: #555; font-size: .85rem; margin-bottom: 1rem; }
@@ -403,6 +432,7 @@
     <div class="log-header">
       <div class="card-title" style="margin:0;">Class summary</div>
       <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+        <button type="button" class="small" id="dashBtn">Project class dashboard</button>
         <button type="button" class="secondary small" id="exportCsvBtn">Export CSV</button>
         <button type="button" class="secondary small" id="printSummaryBtn">Print class summary</button>
         <button type="button" class="secondary small" id="printWallBtn">Print finished-books wall</button>
@@ -423,6 +453,10 @@
       <label>+ <input type="number" id="goalMinutes" min="0" step="1" placeholder="minutes"></label>
       <span class="hint" style="margin:0;">Optional &mdash; shown as a per-student progress indicator in the
         &ldquo;This week&rdquo; column below (Monday&ndash;Sunday, resets automatically). Leave both blank to hide it.</span>
+    </div>
+    <div class="summary-filter" style="margin-bottom:.9rem;">
+      <label>Class goal <input type="number" id="classGoalPages" min="0" step="1" placeholder="pages"></label>
+      <span class="hint" style="margin:0;">Optional &mdash; one page total for the whole class. The projected dashboard fills a thermometer toward it, using the totals for the dates picked above. Leave blank for none.</span>
     </div>
     <div class="table-wrap">
       <table class="summary-table" id="summaryTable">
@@ -475,6 +509,18 @@
 
 </div>
 
+<div id="dashStage" role="region" aria-label="Class reading dashboard" hidden>
+  <div class="dash-top">
+    <h2 class="dash-title" id="dashTitle"></h2>
+    <button type="button" class="secondary dash-exit" id="dashExitBtn">Exit</button>
+  </div>
+  <p class="dash-sub" id="dashSub"></p>
+  <div class="dash-stats" id="dashStats"></div>
+  <div id="dashGoal"></div>
+  <p class="dash-line" id="dashWeekly"></p>
+  <ul class="dash-genres" id="dashGenres" aria-label="Books finished by genre"></ul>
+</div>
+
 <div id="printArea"></div>
 
 <script>
@@ -495,7 +541,8 @@
     'bookProgress', 'bookProgressList',
     'logTable', 'logTableBody', 'noEntriesHint', 'noStudentCard',
     'printSummaryBtn', 'printWallBtn', 'filterFrom', 'filterTo', 'clearFilterBtn',
-    'goalPages', 'goalMinutes',
+    'goalPages', 'goalMinutes', 'classGoalPages',
+    'dashBtn', 'dashStage', 'dashExitBtn', 'dashTitle', 'dashSub', 'dashStats', 'dashGoal', 'dashWeekly', 'dashGenres',
     'summaryTable', 'summaryTableBody', 'noSummaryHint', 'exportCsvBtn',
     'printArea',
     'undoBanner', 'undoMessage', 'undoBtn',
@@ -513,9 +560,11 @@
   //           student: one teacher tagging "Hatchet" as Adventure tags it for the
   //           whole class. Absent in every section saved before genres existed,
   //           which is why every read of it defaults to {}.
-  //           weeklyGoalPages, weeklyGoalMinutes } — bookKey is the trimmed,
+  //           weeklyGoalPages, weeklyGoalMinutes, classGoalPages } — bookKey is the trimmed,
   //           lowercased book title, matching the grouping key used by withSessionPages.
-  //           weeklyGoalPages/weeklyGoalMinutes are 0 when off (goal is optional, per class).
+  //           weeklyGoalPages/weeklyGoalMinutes/classGoalPages are 0 when off (goals are optional, per class).
+  //           classGoalPages is one page total for the whole class; it is saved only once it is set,
+  //           so a class that never uses it keeps exactly the shape it always had.
   var state = null;
   var activeStudent = null;
   var editingEntryId = null;
@@ -678,6 +727,7 @@
          log across instead of orphaning it. */
       rosterName: state.rosterName, idNames: state.idNames
     };
+    if (state.classGoalPages > 0) all[state.name].classGoalPages = state.classGoalPages;
     writeAllSections(all);
   }
   function deleteSectionData(name) {
@@ -712,7 +762,7 @@
   }
 
   function newSection(name) {
-    state = { name: name, roster: [], logs: {}, finished: {}, genres: {}, weeklyGoalPages: 0, weeklyGoalMinutes: 0, rosterName: '', idNames: {} };
+    state = { name: name, roster: [], logs: {}, finished: {}, genres: {}, weeklyGoalPages: 0, weeklyGoalMinutes: 0, classGoalPages: 0, rosterName: '', idNames: {} };
     activeStudent = null;
     editingEntryId = null;
     setCurrentName(name);
@@ -737,6 +787,7 @@
       // one reads identically to "nothing tagged yet", so nothing migrates.
       genres: data.genres || {},
       weeklyGoalPages: data.weeklyGoalPages || 0, weeklyGoalMinutes: data.weeklyGoalMinutes || 0,
+      classGoalPages: Math.max(0, Math.floor(Number(data.classGoalPages)) || 0),
       rosterName: typeof data.rosterName === 'string' ? data.rosterName : '',
       idNames: (data.idNames && typeof data.idNames === 'object') ? data.idNames : {}
     };
@@ -760,6 +811,7 @@
     els.rosterCount.textContent = state.roster.length + ' student' + (state.roster.length === 1 ? '' : 's');
     els.goalPages.value = state.weeklyGoalPages ? state.weeklyGoalPages : '';
     els.goalMinutes.value = state.weeklyGoalMinutes ? state.weeklyGoalMinutes : '';
+    els.classGoalPages.value = state.classGoalPages ? state.classGoalPages : '';
   }
 
   els.goalPages.addEventListener('change', function () {
@@ -773,6 +825,12 @@
     state.weeklyGoalMinutes = Math.max(0, parseInt(els.goalMinutes.value, 10) || 0);
     saveCurrentState();
     renderSummaryTable();
+  });
+
+  els.classGoalPages.addEventListener('change', function () {
+    if (!state) return;
+    state.classGoalPages = Math.max(0, parseInt(els.classGoalPages.value, 10) || 0);
+    saveCurrentState();
   });
 
   els.sectionName.addEventListener('change', function () {
@@ -815,6 +873,7 @@
       roster: state.roster, logs: state.logs, finished: state.finished,
       weeklyGoalPages: state.weeklyGoalPages || 0, weeklyGoalMinutes: state.weeklyGoalMinutes || 0
     };
+    if (state.classGoalPages > 0) deletedData.classGoalPages = state.classGoalPages;
     deleteSectionData(deletedName);
     var remaining = listSections();
     if (remaining.length) loadSection(remaining[0]);
@@ -1689,6 +1748,74 @@
     // call at each of those call sites.
     renderGenreUI();
   }
+
+  /* ---------- projected class dashboard (E09) ----------
+     Class totals only. The rows are the Class summary's own (so the From/To and genre filters apply),
+     SsrDashboard.build() returns numbers and genre names, and nothing below writes a student's name:
+     the title is the class, the thermometer a CSS bar with its sentence in text beside it. */
+  function dashSet(el, text) { el.textContent = text; }
+  function dashStat(value, label) {
+    var d = document.createElement('div'); d.className = 'dash-stat';
+    var b = document.createElement('b'); b.textContent = value.toLocaleString('en-US');
+    var sp = document.createElement('span'); sp.textContent = label;
+    d.appendChild(b); d.appendChild(sp); return d;
+  }
+  function renderDashboard() {
+    var rows = summaryRows().map(function (r) {
+      r.finishedGenres = studentFinished(r.name).map(function (k) { return genreFor(k); });
+      return r;
+    });
+    var d = SsrDashboard.build(rows, state);
+    var from = els.filterFrom.value, to = els.filterTo.value, g = els.filterGenre.value;
+    var period = from && to ? SsrReport.short(from) + ' to ' + SsrReport.short(to)
+      : from ? 'From ' + SsrReport.short(from) : to ? 'Up to ' + SsrReport.short(to) : 'All dates';
+    dashSet(els.dashTitle, state.name + ' reading');
+    dashSet(els.dashSub, period + (g ? ' \u00b7 ' + g : '') + ' \u00b7 ' + d.readers + ' reader' + (d.readers === 1 ? '' : 's'));
+    els.dashStats.textContent = '';
+    els.dashStats.appendChild(dashStat(d.pages, 'pages read'));
+    els.dashStats.appendChild(dashStat(d.minutes, 'minutes read'));
+    els.dashStats.appendChild(dashStat(d.booksFinished, d.booksFinished === 1 ? 'book finished' : 'books finished'));
+    els.dashGoal.textContent = '';
+    if (d.classGoalPages) {
+      var t = document.createElement('div'); t.className = 'dash-thermo';
+      t.setAttribute('role', 'img'); t.setAttribute('aria-label', 'Class goal: ' + SsrDashboard.goalText(d));
+      var bulb = document.createElement('div'); bulb.className = 'dash-bulb' + (d.pages ? '' : ' empty');
+      var tube = document.createElement('div'); tube.className = 'dash-tube';
+      var fill = document.createElement('div'); fill.className = 'dash-fill'; fill.style.width = Math.min(100, d.classGoalPercent) + '%';
+      tube.appendChild(fill); t.appendChild(bulb); t.appendChild(tube);
+      var cap = document.createElement('p'); cap.className = 'dash-goal'; cap.textContent = 'Class goal: ' + SsrDashboard.goalText(d);
+      els.dashGoal.appendChild(t); els.dashGoal.appendChild(cap);
+    }
+    els.dashWeekly.textContent = '';
+    if (d.weeklyGoalSet) {
+      var n = document.createElement('b'); n.textContent = d.readersMetWeeklyGoal;
+      els.dashWeekly.appendChild(n);
+      els.dashWeekly.appendChild(document.createTextNode(' of ' + d.readers + ' readers met this week\u2019s goal'));
+    }
+    els.dashGenres.textContent = '';
+    d.genres.slice(0, 6).forEach(function (x) {
+      var li = document.createElement('li'); li.appendChild(document.createTextNode(x.genre + ' '));
+      var b = document.createElement('b'); b.textContent = x.count; li.appendChild(b); els.dashGenres.appendChild(li);
+    });
+    if (d.genres.length > 6) { var more = document.createElement('li'); more.textContent = '+' + (d.genres.length - 6) + ' more genres'; els.dashGenres.appendChild(more); }
+  }
+  var dashStage = Stage.mount(els.dashStage, {
+    exitButton: els.dashExitBtn,
+    fullscreenKey: false,
+    hotkeys: { f: function () { if (dashStage.isActive()) dashStage.exit(); } },
+    hotkeysWhenActive: true,
+    onChange: function (active) {
+      if (active) { els.dashExitBtn.focus(); return; }
+      els.dashStage.hidden = true;
+      els.dashBtn.focus();
+    }
+  });
+  els.dashBtn.addEventListener('click', function () {
+    if (!state || dashStage.isActive()) return;
+    renderDashboard();
+    els.dashStage.hidden = false;
+    dashStage.enter();
+  });
 
   document.querySelectorAll('.summary-table th[data-sort]').forEach(function (th) {
     th.addEventListener('click', function () {

@@ -251,6 +251,8 @@
     "Tools/ssr-log-tracker/test/smoke-genres.mjs",
     "Tools/ssr-log-tracker/test/report-core.test.mjs",
     "Tools/ssr-log-tracker/test/smoke-report.mjs",
+    "Tools/ssr-log-tracker/test/dashboard-core.test.mjs",
+    "Tools/ssr-log-tracker/test/smoke-dashboard.mjs",
     "Tools/grammar-mad-libs/test/smoke-storage.mjs",
     "Tools/grammar-mad-libs/test/smoke-saves.mjs",
     "Tools/science-fair-project-tracker/test/smoke-saves.mjs",
