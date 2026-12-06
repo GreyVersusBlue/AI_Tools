@@ -35,7 +35,7 @@
      zoom) and the Model walk (the sizes to one scale, a whole-walk map and a strip that scrolls).
      A canvas has no DOM text, so every label the picture draws is also kept in `ss.labels()` for the
      suite, and the Model walk's numbers are an HTML table under the stage as well. All canvas text
-     is 20 to 26 logical px, which is at least 17 px at 1280 by 720 (the suite measures it).
+     is 20 to 26 logical px, which is at least 16.6 px at 1280 by 720 (the suite measures it).
 
      Kit pieces used: loop (the orbits; Step is one month), controls, readouts, announcer, predict
      (three questions), mountStage, snapshot (the canvas), state (?sim= carries the setup; NOTHING IS
@@ -264,7 +264,7 @@
       note(state.sizes === 'true' ? C.HONESTY.readableTrue : C.HONESTY.readable, 12, 572, 876, 20);
     } else {
       var bar = zoom ? 1 : 10, px = bar * (zoom ? M.PX_PER_AU_ZOOM : M.PX_PER_AU);
-      var by = 524;
+      var by = 504;
       seg(12, by, 12 + px, by, pal.ink, 3); seg(12, by - 7, 12, by + 7, pal.ink, 3); seg(12 + px, by - 7, 12 + px, by + 7, pal.ink, 3);
       txt(bar + ' AU = ' + px + ' px', 12, by + 28, { size: 22, bold: true });
       if (zoom) {
