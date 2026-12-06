@@ -602,7 +602,10 @@
     if (src.type !== 'text') return label + ': an image, not counted';
     var g = sourceGauge(src.text);
     if (!g) return label + ': no text';
-    return label + ': ' + g.words + ' words, ' + (g.tag || 'too short to estimate');
+    // A source whose citation says it was written for the packet is marked
+    // a composite here too, so the key never lets one pass as primary.
+    var composite = /written for this packet/i.test(src.citation || '') ? ', composite (written for this packet)' : '';
+    return label + ': ' + g.words + ' words, ' + (g.tag || 'too short to estimate') + composite;
   }
 
   function packetHasContent(p) {

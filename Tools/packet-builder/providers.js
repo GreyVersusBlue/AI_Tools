@@ -30,6 +30,10 @@
      daily-agenda  107's document through Store ({ v: 1, data: { current, days: { 'YYYY-MM-DD': { doNow, objective,
        standard, materials, homework, agenda: [{ t, min?, done? }] } }, defaults: { className } } }); only the day at
        ctx.todayISO is read, and never a tick.
+     lesson-week-grid  119's document through Store ({ v: 1, data: { rows: [{ id, name }], weeks: { <Monday>: { cells:
+       { <row id>: { 1-5: { topic, objective, doNow, activities, homework, materials, standard } } } } } } }), read through
+       LessonWeek.dayCells() (Tools/lesson-plan-week-grid/lpw-core.js, which owns its shape and caps); only the day at ctx.todayISO
+       is read. Lesson content, never student data.
      np_rosters  { <roster name>: [student names] }, with crh_students_v1's
        { version: 1, rosters: { <name>: { students: [{ name, preferred }] } } } for preferred names. */
 (function (root) {
@@ -589,6 +593,54 @@
       if (a.materials) blocks.push({ type: 'h', level: 3, text: 'Materials' }, { type: 'p', text: a.materials });
       if (a.homework) blocks.push({ type: 'h', level: 3, text: 'Homework' }, { type: 'p', text: a.homework });
       return { pages: [{ title: "Today's agenda", blocks: blocks }] };
+    }
+  });
+
+  /* ---- the day's lesson plan: 119 Lesson Plan Week Grid (G30 session 2) ---- */
+
+  var WEEK_KEY = 'lesson-week-grid';
+
+  /* 119 stores through Store ({ v, data }). The reader is LessonWeek.dayCells(doc, iso), passed as ctx.LessonWeek or
+     found on the page (a page that offers this section loads lpw-core.js first). Returns { date, cells: [{ rowId, name,
+     cell: { topic, objective, doNow, activities, homework, materials, standard } }] } for the day at ctx.todayISO (090:
+     today; 044: its plan's date), the classes that have something written for it, or null (no key, a broken
+     document, a weekend, nothing written that day, or the reader not loaded). Never writes. */
+  function weekDay(ctx) {
+    var LW = ctx.LessonWeek || root.LessonWeek;
+    if (!LW || typeof LW.dayCells !== 'function') return null;
+    var raw = ctx.read(WEEK_KEY);
+    var doc = isObj(raw) && isObj(raw.data) ? raw.data : raw;
+    if (!isObj(doc) || !has(ctx.todayISO)) return null;
+    var cells = LW.dayCells(doc, ctx.todayISO);
+    return Array.isArray(cells) && cells.length ? { date: ctx.todayISO, cells: cells } : null;
+  }
+
+  PS.register({
+    id: 'week-plan',
+    title: "Today's lesson plan (from the week plan)",
+    sourceSlug: 'lesson-plan-week-grid',
+    setupHint: 'Write this week\u2019s plan in Lesson Plan Week Grid.',
+    storageKeys: [WEEK_KEY],
+    load: weekDay,
+    evaluate: function (ctx) {
+      var w = weekDay(ctx);
+      if (!w) return { available: false, status: 'Nothing is written for today in the week plan.' };
+      return { available: true, status: 'Written for ' + w.cells.length + (w.cells.length === 1 ? ' class' : ' classes') + ' today.' };
+    },
+    build: function (ctx) {
+      var w = weekDay(ctx);
+      if (!w) return { pages: [] };
+      var blocks = [];
+      w.cells.forEach(function (c) {
+        if (has(c.name)) blocks.push({ type: 'h', level: 3, text: c.name });
+        var kv = rows([['Topic', c.cell.topic], ['Objective', c.cell.objective], ['Standard', c.cell.standard], ['Do Now', c.cell.doNow]]);
+        if (kv.length) blocks.push({ type: 'kv', rows: kv });
+        var acts = String(c.cell.activities || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+        if (acts.length) blocks.push({ type: 'p', text: 'Activities' }, { type: 'list', items: acts });
+        var more = rows([['Homework', c.cell.homework], ['Materials', c.cell.materials]]);
+        if (more.length) blocks.push({ type: 'kv', rows: more });
+      });
+      return { pages: blocks.length ? [{ title: "Today's lesson plan", blocks: blocks }] : [] };
     }
   });
 })(typeof window !== 'undefined' ? window : globalThis);

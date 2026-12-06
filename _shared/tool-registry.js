@@ -133,6 +133,7 @@
         { k: 'gvb-brand:settings.v1' }, // the school accent: a setting, not student data
         { k: 'gvb-home-cats' },
         { k: 'gvb-home-recent' }, // G01: the home page's last six tools opened from it, slugs only
+        { k: 'gvb-home-view' }, // G03: the home page's view, 'subject' (default) or 'tasks'
         { k: 'gvb-tools-theme', legacy: true },
       ],
       /* The shared media store (_shared/media-db.js). ONE database for every
@@ -535,6 +536,7 @@
         'gvb-exit-ticket:customPrompts',
         'gvb-question-bank',
         'hall-pass-log-sections',
+        'lesson-week-grid',
         'np_rosters',
         'scv_calendar_v1',
         'seating-chart-v1',
@@ -565,6 +567,25 @@
          provider reads it for 044 and 090; nothing else writes it. */
       keys: [
         { k: 'daily-agenda' },
+      ],
+      /* 'lesson-week-grid' is 119's week plan, read through LessonWeek.dayCells() for "Pull from the week plan"
+         and never written (G30 session 2). */
+      reads: [
+        'lesson-week-grid',
+        'scv_calendar_v1',
+      ],
+    },
+    {
+      slug: 'lesson-plan-week-grid',
+      title: 'Lesson Plan Week Grid',
+      file: 'Tools/119-lesson-plan-week-grid.html',
+      category: 'scheduling-subs',
+      /* One document (G30): the classes (rows) and up to 40 weeks of cells, each a
+         topic, objective, Do Now, activities, homework, materials and standard.
+         Lesson content, not student data. Its Fill reads 032's calendar plan and
+         never writes it; readers of this key (G30 session 2) never write it. */
+      keys: [
+        { k: 'lesson-week-grid' },
       ],
       reads: [
         'scv_calendar_v1',
@@ -930,6 +951,27 @@
       ],
     },
     {
+      slug: 'missing-work-tracker',
+      title: 'Missing-Work Tracker',
+      file: 'Tools/124-missing-work-tracker.html',
+      category: 'docs-comm',
+      /* One document (G26): classes, each with its students (names, ids), its assignments and a
+         cell per student and assignment (Missing, Late or Excused). Student data. */
+      keys: [
+        { k: 'mwt_v1', student: true },
+      ],
+      reads: [
+        'np_rosters',
+        'crh_students_v1',
+        'pcl_roster_v1',
+      ],
+      /* "Log in the Parent Contact Log": appends entries to 068's pcl_entries_v1, only for names
+         already on 068's roster, only when the teacher presses the button. */
+      writes: [
+        'pcl_entries_v1',
+      ],
+    },
+    {
       slug: 'parent-communication-templates',
       title: 'Parent Communication Template Generator',
       file: 'Tools/085-parent-communication-templates.html',
@@ -1061,6 +1103,28 @@
          two points are not stored. */
       keys: [
         { k: 'slope_settings' },
+      ],
+    },
+    {
+      slug: 'tape-diagram-builder',
+      title: 'Tape Diagram Builder',
+      file: 'Tools/122-tape-diagram-builder.html',
+      category: 'math',
+      /* The open diagram: the problem text, the tapes and parts, the bracket
+         and the one known amount. A teacher's own numbers; no student data. */
+      keys: [
+        { k: 'tapes_working_v1' },
+      ],
+    },
+    {
+      slug: 'protractor-angle-maker',
+      title: 'Projector Protractor & Angle Maker',
+      file: 'Tools/125-protractor-angle-maker.html',
+      category: 'math',
+      /* The kind of angle, the snap, and the measure-and-draw sheet's options and number. A teacher's
+         own choices; no student data. */
+      keys: [
+        { k: 'angle_settings_v1' },
       ],
     },
     {
@@ -1306,6 +1370,34 @@
       keys: [
         { k: 'gmlg_custom_banks_v1', legacy: true },   // read once and folded into the saved stories (v252); nothing writes it now
         { k: 'gmlg_custom_story_v1' },
+      ],
+    },
+    {
+      slug: 'graphic-organizer-maker',
+      title: 'Graphic Organizer Maker',
+      file: 'Tools/120-graphic-organizer-maker.html',
+      category: 'ela',
+      /* Named saves as 072 keeps them: the list of names, the open one, and
+         each organizer (its type, title, headings, starter items and print
+         settings). The teacher writes all of it; nothing a student writes is
+         asked for or stored. */
+      keys: [
+        { k: 'go_current_v1' },
+        { k: 'go_list_v1' },
+      ],
+      prefixes: [
+        { p: 'go_data_v1:' },
+      ],
+    },
+    {
+      slug: 'probability-lab',
+      title: 'Probability Lab',
+      file: 'Tools/121-probability-lab.html',
+      category: 'math',
+      /* Settings only: the device and its option, whether a seeded run is on and its seed,
+         and what to print. The results of a run are never stored. */
+      keys: [
+        { k: 'plab_settings_v1' },
       ],
     },
     {
@@ -2129,6 +2221,29 @@
       /* Path 3 P3 wired this tool's "Load from a saved roster" control to
          _shared/roster.js; it reads np_rosters and never writes it. */
       reads: [
+        'np_rosters',
+      ],
+    },
+    {
+      slug: 'attendance-lunch-count',
+      title: 'Attendance & Lunch Count',
+      file: 'Tools/123-attendance-lunch-count.html',
+      category: 'classroom-mgmt',
+      /* One section per class: the roster's student ids and names and, per day,
+         a letter (P, A, T, E) and a lunch (hot, cold, bag). Student data, and
+         all of it: the rollover deletes the key. No reason and no note is kept. */
+      keys: [
+        { k: 'alc_v1', student: true },
+      ],
+      /* Marking a student Absent or Excused for TODAY sets "absent today" in the
+         flags sidecar (_shared/student-flags.js, by roster id, as 005's live
+         mode does); any other mark clears it. Nothing else in that key is
+         touched, and a back-dated change never writes it. */
+      writes: [
+        'crh_flags_v1',
+      ],
+      reads: [
+        'crh_students_v1',
         'np_rosters',
       ],
     },

@@ -33,7 +33,12 @@
      buttons the teacher taps, Space ticks the next item and Backspace takes
      the last tick off (only while projecting). Ticks are saved with the day.
      Copy yesterday's copies the latest earlier day with something in it
-     (Friday, on a Monday) without its ticks.
+     (Friday, on a Monday) without its ticks. "Pull from the week plan" (G30
+     session 2) reads 119 Lesson Plan Week Grid's key, 'lesson-week-grid', through
+     LessonWeek.dayCells() and never writes it: the class is the one named like the
+     Class box (or the one chosen when several have something that day), the Do Now,
+     objective, standard, materials and homework come across, and the activities,
+     a line each, become the agenda items (a trailing "(10 min)" becomes the minutes).
 
      Others read the key, never write it: 087 Class Screen frames this page
      (cs-core.js FRAME_TOOLS), and the Packet Builder's 'daily-agenda' provider
@@ -52,6 +57,7 @@
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="daily-agenda-slide/das-core.js"></script>
+<script src="lesson-plan-week-grid/lpw-core.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -93,6 +99,11 @@
   .day-row > div { flex: 0 1 12rem; }
   .day-row input { margin-bottom: 0; }
   .day-line { font-size: 1.05rem; font-weight: 600; margin: .7rem 0 .1rem; }
+  .week-row { margin-top: .6rem; }
+  .week-row select {
+    font: inherit; font-size: .9rem; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line-strong); border-radius: 6px; padding: .35rem .5rem; max-width: 100%;
+  }
   .school-line { color: var(--muted); font-size: .88rem; margin: 0; min-height: 1.2em; }
   .msg { font-size: .85rem; color: var(--muted); margin: .5rem 0 0; min-height: 1.2em; }
 
@@ -219,6 +230,10 @@
       <button type="button" class="secondary" id="untickBtn">Take off every tick</button>
       <button type="button" class="danger" id="clearBtn">Clear this day</button>
     </div>
+    <div class="btnrow week-row" id="weekRow" hidden>
+      <select id="weekPick" aria-label="Which class&rsquo;s lesson to pull from the week plan" hidden></select>
+      <button type="button" class="secondary" id="weekPullBtn">Pull from the week plan</button>
+    </div>
     <p class="msg" id="msg" role="status" aria-live="polite"></p>
   </div>
 
@@ -294,7 +309,7 @@
 
   var els = {};
   ['projectBtn', 'previewBtn', 'printBtn', 'prevDayBtn', 'dateInput', 'nextDayBtn', 'todayBtn', 'dayLine', 'schoolLine',
-   'copyBtn', 'untickBtn', 'clearBtn', 'msg', 'className', 'doNow', 'objective', 'standard', 'items', 'itemTotal', 'addItemBtn',
+   'copyBtn', 'untickBtn', 'clearBtn', 'weekRow', 'weekPick', 'weekPullBtn', 'msg', 'className', 'doNow', 'objective', 'standard', 'items', 'itemTotal', 'addItemBtn',
    'materials', 'homework', 'slide', 'sTitle', 'sSub', 'sDoNow', 'sObjective', 'sStandard', 'sList', 'sListEmpty',
    'sMatWrap', 'sMaterials', 'sHwWrap', 'sHomework', 'exitBtn', 'tickSay', 'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
 
@@ -360,7 +375,55 @@
     renderSchool();
     renderSlide();
     els.copyBtn.disabled = !A.previousDay(doc.days, doc.current);
+    renderWeek();
   }
+
+  /* ---------- the week plan (119 Lesson Plan Week Grid; read here, never written) ---------- */
+  var WEEK_KEY = 'lesson-week-grid';
+  function weekEntries() {
+    if (!window.LessonWeek) return [];
+    return LessonWeek.dayCells(Store.get(WEEK_KEY, { default: null }), doc.current);
+  }
+  /* Shown only for a day the week plan has something on. With several classes a list names them and
+     starts on the one the Class box names. */
+  function renderWeek() {
+    var entries = weekEntries();
+    els.weekRow.hidden = !entries.length;
+    if (!entries.length) return;
+    var keep = els.weekPick.value;
+    els.weekPick.textContent = '';
+    entries.forEach(function (e) {
+      var o = document.createElement('option');
+      o.value = e.rowId; o.textContent = e.name || 'Class';
+      els.weekPick.appendChild(o);
+    });
+    var start = entries.some(function (e) { return e.rowId === keep; }) ? keep : (LessonWeek.pickRow(entries, els.className.value) || entries[0]).rowId;
+    els.weekPick.value = start;
+    els.weekPick.hidden = entries.length < 2;
+  }
+  Store.onChange(WEEK_KEY, renderWeek);
+  els.className.addEventListener('input', function () { if (!els.weekPick.hidden) renderWeek(); });
+  els.weekPullBtn.addEventListener('click', function () {
+    var entries = weekEntries();
+    var e = null;
+    entries.forEach(function (x) { if (x.rowId === els.weekPick.value) e = x; });
+    if (!e) e = LessonWeek.pickRow(entries, els.className.value) || entries[0];
+    if (!e) { renderWeek(); say('The week plan has nothing written for this day.'); return; }
+    var c = e.cell;
+    var items = LessonWeek.activityItems(c.activities, L.items, L.item);
+    var put = { doNow: c.doNow, objective: c.objective, standard: c.standard, materials: c.materials, homework: c.homework };
+    var overwrites = Object.keys(put).some(function (f) { return put[f] && els[f].value.trim() && els[f].value.trim() !== put[f]; }) ||
+      (items.length && rows.some(function (r) { return String(r.t).trim(); }) && JSON.stringify(items.map(function (i) { return i.t; })) !== JSON.stringify(rows.map(function (r) { return String(r.t).trim(); }).filter(Boolean)));
+    if (overwrites && !window.confirm('Replace the agenda for ' + longDate(doc.current) + ', with the ' + (e.name ? e.name + ' lesson' : 'lesson') + ' from the week plan? The checkmarks on that day\u2019s agenda will be cleared.')) return;
+    var got = [];
+    Object.keys(put).forEach(function (f) { if (put[f]) { els[f].value = put[f].slice(0, L[f]); got.push(f); } });
+    if (items.length) {
+      rows = items.map(function (i) { return { t: i.t, min: i.min || '', done: false }; });
+      got.push('agenda');
+    }
+    save(); renderRows(); renderSlide();
+    say(got.length ? 'Pulled ' + got.length + (got.length === 1 ? ' part' : ' parts') + ' of the ' + (e.name ? e.name + ' lesson' : 'lesson') + ' from the week plan.' : 'The week plan has no lesson for ' + (e.name || 'that class') + ' on this day.');
+  });
 
   function renderSchool() {
     var cal = window.SchoolDay ? SchoolDay.read(localStorage) : null;

@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { render, renderRow, renderCategory, renderReadme, renderReadmeTable, decodeEntities, README_START, README_END, historyStamp, renderSitemap, robotsOk } from '../build-index.mjs';
+import { render, renderRow, renderCategory, renderReadme, renderReadmeTable, decodeEntities, README_START, README_END, historyStamp, renderSitemap, robotsOk, renderTasks, TASKS_START, TASKS_END } from '../build-index.mjs';
 
 const site = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
@@ -132,5 +132,49 @@ ok(tpl && (tpl[1].match(/<svg /g) || []).length === 3, 'index.html has the one r
 ok(html.indexOf('<template id="row-parts">') > html.lastIndexOf('    </details>\n') && html.indexOf("getElementById('row-parts')") > 0, 'the template sits outside the generated blocks, and the script reads it');
 const perRow = rows.reduce((n, r) => n + Buffer.byteLength(renderRow(r)), 0) / rows.length;
 ok(perRow < 1200, 'a row is under 1,200 bytes on average (1,936 before AI-161; now ' + Math.round(perRow) + ')');
+// G03 (AI-183, part 1): the "I need to…" task cards come from the data's `tasks`; names and hrefs come from the rows
+ok(Array.isArray(data.tasks) && data.tasks.length === 7, 'seven tasks (' + (data.tasks || []).length + ')');
+ok(html.split(TASKS_START).length === 2 && html.split(TASKS_END).length === 2, 'index.html has one tasks start and one end marker');
+const tasksBlock = html.slice(html.indexOf(TASKS_START), html.indexOf(TASKS_END));
+ok(tasksBlock.includes(renderTasks(data)), 'index.html carries the render of the tasks');
+ok(/<section id="tasks" hidden aria-label="Tools by task">/.test(tasksBlock), 'the task section is rendered hidden (part 2 adds the switch)');
+ok(html.indexOf(TASKS_START) < html.indexOf('<div class="rows" id="rows">'), 'the task section sits above the rows, outside #rows');
+ok((tasksBlock.match(/<article data-task="/g) || []).length === data.tasks.length, 'an article per task');
+ok((tasksBlock.match(/<h2>/g) || []).length === data.tasks.length, 'an h2 per task');
+const bySlugT = new Map(rows.map(r => [r.tool, r]));
+for (const t of data.tasks) {
+  ok(t.tools.length >= 4 && t.tools.length <= 6, 'four to six tools: ' + t.id);
+  ok(typeof t.blurb === 'string' && t.blurb.length > 0, 'a blurb: ' + t.id);
+  const art = tasksBlock.match(new RegExp('<article data-task="' + t.id + '">[\\s\\S]*?</article>'));
+  ok(!!art, 'the article is on the page: ' + t.id);
+  for (const x of t.tools) {
+    const r = bySlugT.get(x.tool);
+    ok(!!r, 'a task names a real row: ' + t.id + ' / ' + x.tool);
+    ok(art && r && art[0].includes(`<a href="${r.href}">${r.name}</a>`), 'the link is the row\'s href and name: ' + t.id + ' / ' + x.tool);
+    ok(typeof x.why === 'string' && x.why.length > 0 && x.why.length <= 90, 'a one-line why: ' + t.id + ' / ' + x.tool);
+  }
+}
+ok(!/\bstudents? (use|uses|open|do|play)\b/i.test(JSON.stringify(data.tasks)), 'no task text says students use a tool');
+const tm = () => JSON.parse(JSON.stringify(data));
+const t1 = tm(); t1.tasks[0].tools[0].tool = 'no-such-tool';
+ok(throws(() => renderTasks(t1)) && throws(() => render(html, t1)), 'mutant: a slug that is not a row fails the build');
+const t2 = tm(); t2.tasks[1].tools = [];
+ok(throws(() => render(html, t2)), 'mutant: a task with no tools fails the build');
+const t3 = tm(); t3.tasks[2].id = t3.tasks[0].id;
+ok(throws(() => render(html, t3)), 'mutant: a repeated task id fails the build');
+const t4 = tm(); t4.tasks[0].tools.push(t4.tasks[0].tools[0]);
+ok(throws(() => render(html, t4)), 'mutant: a tool named twice in a task fails the build');
+const t5 = tm(); t5.tasks[0].tools[0].why = '';
+ok(throws(() => render(html, t5)), 'mutant: an empty why fails the build');
+const t6 = tm(); delete t6.tasks;
+ok(throws(() => render(html, t6)), 'mutant: no tasks list fails the build');
+const t7 = tm(); t7.tasks[0].tools[0].why += ' x';
+ok(render(html, t7) !== html, 'mutant: a changed why changes the render');
+const t8 = tm(); t8.categories[0].rows[0].name += ' x';
+ok(renderTasks(t8) !== renderTasks(data), 'mutant: a renamed row renames its task link');
+const t9 = tm(); t9.tasks[0].blurb = 'a < b & c';
+ok(renderTasks(t9).includes('<p>a &lt; b &amp; c</p>'), 'task text is escaped');
+ok(throws(() => render(html.replace(TASKS_END, ''), data)), 'an index.html without the tasks end marker is an error');
+ok(renderReadme(md, t7) === md, 'the tasks leave README.md unchanged');
 console.log(`build-index: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -10,6 +10,10 @@
 // The leading underscore keeps check:tests from calling this a suite.
 
 const j = v => JSON.stringify(v);
+const isoOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+// 119's week: this week's local Monday and Tuesday, as the page works them out
+const LW_MON = (d => { d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return isoOf(d); })(new Date());
+const LW_TUE = (d => { d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + 1); return isoOf(d); })(new Date());
 
 export const H = {
   comma: 'Okafor, Ben',
@@ -343,6 +347,46 @@ export const ADOPTERS = [
       [H.quote, '-', '=3104', H.at],
       [H.uni, '', '', 'Math'],
       [H.eq, '112', '3012', 'Arts, Music'],
+    ],
+  },
+  {
+    // 119 opens on this week, so its week is keyed by this week's local Monday and the file is named for it
+    tool: '119', file: 'Tools/119-lesson-plan-week-grid.html', button: '#csvBtn', name: /^lesson-plans-\d{4}-\d\d-\d\d\.csv$/,
+    numeric: () => false,
+    seed: {
+      'lesson-week-grid': j({ v: 1, data: {
+        rows: [{ id: 'r1', name: H.comma, course: '' }, { id: 'r2', name: H.uni, course: '' }],
+        weeks: { [LW_MON]: { cells: {
+          r1: { 1: { topic: H.eq, objective: H.quote, doNow: H.lines, activities: 'Notes\nCard sort', homework: H.minus, materials: H.uni, standard: H.at } },
+          r2: { 2: { topic: H.plus } },
+        } } },
+      } }),
+    },
+    table: [
+      ['Class', 'Day', 'Date', 'Topic', 'Objective', 'Do Now', 'Activities', 'Homework', 'Materials', 'Standard'],
+      [H.comma, 'Monday', LW_MON, H.eq, H.quote, H.lines, 'Notes\nCard sort', H.minus, H.uni, H.at],
+      [H.uni, 'Tuesday', LW_TUE, H.plus, '', '', '', '', '', ''],
+    ],
+  },
+  {
+    // 124 (G26): the grid as a table: Student, three counts, then one column a assignment, with a Due row under the header.
+    // The counts are numbers; M, L and E are letters; a student's name and an assignment's title are typed.
+    tool: '124', file: 'Tools/124-missing-work-tracker.html', button: '#csvBtn', name: /^missing-work-Period 3\.csv$/,
+    numeric: ci => ci >= 1 && ci <= 3,
+    seed: {
+      mwt_v1: j({ v: 1, data: { v: 1, current: 'Period 3', teacher: '', sections: { 'Period 3': {
+        rosterName: '',
+        students: [{ id: 's1', name: H.comma }, { id: 's2', name: H.quote }, { id: 's3', name: H.uni }],
+        assignments: [{ id: 'a1', title: H.eq, due: '2026-12-01' }, { id: 'a2', title: H.at, due: '' }, { id: 'a3', title: 'Lab report, part 2', due: '2026-12-03' }],
+        cells: { a1: { s1: 'M', s3: 'M' }, a2: { s1: 'L' }, a3: { s2: 'E', s3: 'M' } },
+      } } } }),
+    },
+    table: [
+      ['Student', 'Missing', 'Late', 'Excused', H.eq, H.at, 'Lab report, part 2'],
+      ['Due', '', '', '', '2026-12-01', '', '2026-12-03'],
+      [H.comma, '1', '1', '0', 'M', 'L', ''],
+      [H.quote, '0', '0', '1', '', '', 'E'],
+      [H.uni, '2', '0', '0', 'M', '', 'M'],
     ],
   },
 ];

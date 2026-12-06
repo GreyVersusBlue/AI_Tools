@@ -58,6 +58,11 @@
 //   Tools/096-civilization-comparison-chart.html
 //   Tools/094-primary-secondary-sort.html
 //   Tools/118-constitution-cards.html
+//   Tools/119-lesson-plan-week-grid.html
+//   Tools/124-missing-work-tracker.html
+//   Tools/120-graphic-organizer-maker.html
+//   Tools/121-probability-lab.html
+//   Tools/125-protractor-angle-maker.html
 //   Tools/097-class-jobs-chart.html
 //   Tools/099-function-machine.html
 //   Tools/101-factor-trees-charts.html
@@ -327,6 +332,29 @@ const CER_LONG = (() => {
   d.reasoning = 'Made-up reasoning that explains how the evidence supports the claim. '.repeat(5).trim();
   return d;
 })();
+// 119: the page opens on this week, so the week is keyed by this week's local Monday
+const LW_MON = (d => { d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })(new Date());
+const LW_FULL = { topic: 'Lesson: the three branches', objective: 'I can explain how one branch checks another, with an example.', doNow: 'Write one rule at school and who makes it.',
+  activities: 'Notes on the branches\nCard sort in pairs\nExit ticket', homework: 'Read pages 112 to 115 and answer question 3.' };
+const LW_LONG = n => 'A made-up line of plan text that runs on. '.repeat(20).slice(0, n).trim();
+const LW_CAP = { topic: LW_LONG(200), objective: LW_LONG(200), doNow: LW_LONG(300), activities: LW_LONG(600), homework: LW_LONG(300), materials: LW_LONG(300), standard: LW_LONG(80) };
+// every field at its cap does not fit one page even at 6pt: the rows run on (a row taller than a page splits
+// between fields, never inside one)
+const LW_CAP_PAGES = 8;
+const LW_DOC = (n, cell) => {
+  const rows = Array.from({ length: n }, (_, i) => ({ id: 'r' + (i + 1), name: 'Period ' + (i + 1), course: '' }));
+  const cells = {};
+  rows.forEach(r => { cells[r.id] = {}; for (let d = 1; d <= 5; d++) cells[r.id][d] = cell; });
+  return { rows, weeks: { [LW_MON]: { cells } } };
+};
+// 124 (G26): a class of n students and `per` assignments; the first k students are Missing every one
+const MW_DOC = (n, k, per) => {
+  const students = Array.from({ length: n }, (_, i) => ({ id: 'k' + (i + 1), name: 'Student ' + (i + 1) + ' Invented' }));
+  const assignments = Array.from({ length: per }, (_, j) => ({ id: 'a' + (j + 1), title: 'Made-up assignment number ' + (j + 1) + ' with a long title', due: '2026-12-0' + (1 + (j % 8)) }));
+  const cells = {};
+  assignments.forEach(a => { cells[a.id] = {}; students.slice(0, k).forEach(st => { cells[a.id][st.id] = 'M'; }); });
+  return { v: 1, current: 'Period 3 Science', teacher: 'Ms. Reed', sections: { 'Period 3 Science': { rosterName: '', students, assignments, cells } } };
+};
 const ONE = [{ preview: 'previewBtn', print: 'printBtn', what: '' }];
 
 // 108: an issue whose six sections (eight with `n` past 1) each hold `n` copies of a made-up paragraph
@@ -342,6 +370,15 @@ const WNB = n => ({
 // `after(page, s)` sets what the tool does not save; `piece` is one printed
 // thing, counted in the live sheet and in the preview; `pages` is the count
 // that tool's smoke-print.mjs pins for the state (left out where it does not).
+const RATIO_122 = { v: 1, problem: 'The ratio of red to blue marbles is 3 : 5. There are 40 marbles. How many of each?', money: false, showTotal: true,
+  tapes: [{ label: 'Marbles', segments: [{ units: 3, label: 'Red', shade: 1 }, { units: 5, label: 'Blue', shade: 2 }] }],
+  total: { tape: 0, label: '40 marbles', where: 'above' }, known: { where: 'total', value: '40' } };
+// 123 (AI-194): a class of N students with a week of marks, fed in as alc_v1 (Store envelope); the roster is
+// the section's own, so nothing else needs seeding. The day is set to a Wednesday so the week never depends on today.
+const ALC_123 = n => ({ v: 1, current: 'Period 1', sections: { 'Period 1': { rosterName: 'Period 1',
+  students: Array.from({ length: n }, (_, i) => ({ id: 'a' + i, name: 'Student ' + String(i + 1).padStart(2, '0') + ' Surname' })),
+  days: { '2026-12-01': { a: Object.fromEntries(Array.from({ length: n }, (_, i) => ['a' + i, i % 7 === 0 ? 'A' : i % 5 === 0 ? 'T' : 'P'])), l: {} },
+          '2026-12-02': { a: Object.fromEntries(Array.from({ length: n }, (_, i) => ['a' + i, 'P'])), l: Object.fromEntries(Array.from({ length: n }, (_, i) => ['a' + i, ['hot', 'cold', 'bag'][i % 3]])) } } } } });
 const TOOLS = [
   {
     n: '076', file: '076-sub-note-feedback-slip-generator.html', piece: '.pk-sheet', paper: LETTER, print: 'Print slips',
@@ -845,6 +882,86 @@ const TOOLS = [
     ],
   },
   {
+    // 120 (AI-189): one organizer, a .pk-page, or two .pk-half copies of it for two to a page; blank copies
+    // put writing lines where the items were. The named save is fed in as go_list_v1 / go_data_v1:.
+    n: '120', file: '120-graphic-organizer-maker.html', piece: '.go-sheet', paper: LETTER,
+    store: s => [['go_list_v1', JSON.stringify(['P'])], ['go_current_v1', 'P'], ['go_data_v1:P', JSON.stringify(s.doc)]],
+    after: async page => { await page.waitForSelector('body[data-ready="yes"]'); },
+    states: [
+      { name: 'a blank Venn diagram', doc: { v: 1, type: 'venn', title: 'Frogs and toads', count: 0, headings: { a: 'Frogs', b: 'Toads', c: 'Both' }, items: { left: '', both: '', right: '' }, showTitleLines: true, paper: 'letter', perPage: 1, mode: 'blank' }, pages: 1 },
+      { name: 'a KWL chart, two to a page', doc: { v: 1, type: 'kwl', title: 'Ancient Egypt', count: 0, headings: { k: 'K', w: 'W', l: 'L' }, items: { k: 'The Nile', w: 'Pyramids?', l: '' }, showTitleLines: true, paper: 'letter', perPage: 2, mode: 'filled' }, pages: 1 },
+      { name: 'a twelve-row T-chart, blank, two to a page', doc: { v: 1, type: 'tchart', title: 'Pros and cons', count: 12, headings: { a: 'Pros', b: 'Cons' }, items: {}, showTitleLines: true, paper: 'letter', perPage: 2, mode: 'blank' }, pages: 1 },
+    ],
+  },
+  {
+    // 121 (AI-191): one .pk-page, the results (device, trials, sentence, chart, table) or a blank tally sheet. The settings are
+    // stored; the run is not, so each state presses the run buttons (a seeded run, so the chart and table are the same each time).
+    n: '121', file: '121-probability-lab.html', piece: '.pl-sheet', paper: LETTER,
+    store: s => [['plab_settings_v1', JSON.stringify(s.set)]],
+    after: async (page, s) => {
+      await page.waitForSelector('body[data-ready="yes"]');
+      for (const n of s.runs || []) await page.click(`[data-run="${n}"]`);
+    },
+    states: [
+      { name: 'the coin, no trials yet', set: { kind: 'coin' }, pages: 1 },
+      { name: 'two dice after 1,000 trials', set: { kind: 'twodice', seeded: true, seed: 121 }, runs: [1000], pages: 1 },
+      { name: 'a 12-section spinner after 1,000 trials', set: { kind: 'spinner', sectors: 12, seeded: true, seed: 5 }, runs: [1000], pages: 1 },
+      { name: 'a blank tally sheet for two dice', set: { kind: 'twodice', printWhat: 'tally' }, pages: 1 },
+      { name: 'a blank tally sheet for a 12-section spinner', set: { kind: 'spinner', sectors: 12, printWhat: 'tally' }, pages: 1 },
+    ],
+  },
+  {
+    // 122 (AI-192): one .pk-page, the problem, the picture and the steps when shown; or three empty boxes.
+    // The open diagram is fed in as tapes_working_v1; the steps and the print choice are never stored.
+    n: '122', file: '122-tape-diagram-builder.html', piece: '.td-page', paper: LETTER,
+    store: s => [['tapes_working_v1', JSON.stringify(s.doc)]],
+    after: async (page, s) => {
+      await page.waitForSelector('body[data-ready="yes"]');
+      if (s.steps) await page.click('#stepsBtn');
+      if (s.blank) await page.check('#modeBlank');
+    },
+    states: [
+      { name: 'the ratio diagram', doc: RATIO_122, pages: 1 },
+      { name: 'the ratio diagram with its steps', doc: RATIO_122, steps: true, pages: 1 },
+      { name: 'a blank sheet', doc: RATIO_122, blank: true, pages: 1 },
+    ],
+  },
+  {
+    // 125 (AI-196): the measure-and-draw sheet and its key, one SVG per page the size of the kit's printable area in
+    // inches, each built by its own Print button into #printArea, a Preview button in front of each. The sheet's
+    // options are fed in as angle_settings_v1; the page count comes from the seeded layout (four pages for 8 and 8).
+    n: '125', file: '125-protractor-angle-maker.html', piece: '.pa-page', paper: LETTER, calls: 2,
+    buttons: [
+      { preview: 'previewSheetBtn', print: 'printSheetBtn', what: ' sheet', label: 'Preview pages' },
+      { preview: 'previewKeyBtn', print: 'printKeyBtn', what: ' key', label: 'Preview key' },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewSheetBtn, onPrint: function \(\) \{ printWhat\(false\); \} \}\)/,
+             /PrintKit\.preview\(\{ trigger: els\.previewKeyBtn, onPrint: function \(\) \{ printWhat\(true\); \} \}\)/],
+    store: s => [['angle_settings_v1', JSON.stringify({ type: 'acute', snap: 1, nMeasure: s.m, nDraw: s.d, kinds: ['acute', 'right', 'obtuse'], seed: s.seed, lock: true, paper: s.paper125 || 'letter' })]],
+    after: async page => { await page.waitForSelector('body[data-ready="yes"]'); await page.click('#modeSheet'); },
+    states: [
+      { name: 'four and four', m: 4, d: 4, seed: '7', pages: 2 },
+      { name: 'six and six', m: 6, d: 6, seed: '99', pages: 3 },
+      { name: 'eight and eight', m: 8, d: 8, seed: '4242', pages: 4 },
+    ],
+  },
+  {
+    // 123 (AI-194): the weekly sheet (a table, 32 students to a page) or today's lunch count (one half sheet).
+    n: '123', file: '123-attendance-lunch-count.html', piece: '.alc-page', paper: LETTER,
+    store: s => [['alc_v1', JSON.stringify({ v: 1, data: ALC_123(s.students) })]],
+    after: async (page, s) => {
+      await page.waitForSelector('body[data-ready="yes"]');
+      await page.fill('#dateInput', '2026-12-02'); await page.dispatchEvent('#dateInput', 'change');
+      await page.click('#tabPrint');
+      if (s.lunch) await page.check('#modeLunch');
+    },
+    states: [
+      { name: 'the weekly sheet for 28 students', students: 28, pages: 1 },
+      { name: 'the weekly sheet for 40 students, two pages', students: 40, pages: 2 },
+      { name: "today's lunch count, half a sheet", students: 28, lunch: true, pages: 1 },
+    ],
+  },
+  {
     // 099 (AI-122): portrait Letter; the worksheet, and the answer key on a second page when ticked. The table is never
     // stored, so each state feeds its inputs through the page's own box.
     n: '099', file: '099-function-machine.html', piece: '.fm-sheet tbody tr', paper: LETTER,
@@ -1086,6 +1203,36 @@ const TOOLS = [
       { name: 'Africa, twelve questions, no names', doc: { map: 'africa', unit: 'mi', count: 12, seed: 99, names: false }, pages: [1, 1] },
     ],
   },
+  {
+    // 119 (AI-188, G30): the week on one landscape Letter page; the sheet's type steps down (10pt to 6pt) to stay on one.
+    // The page opens on this week, so the stored week is keyed by this week's Monday.
+    n: '119', file: '119-lesson-plan-week-grid.html', piece: '.lw-sheet h1, .lw-sheet .lw-topic, .lw-sheet .lw-f', paper: [LETTER[1], LETTER[0]],
+    store: s => s.doc ? [['lesson-week-grid', JSON.stringify({ v: 1, data: s.doc })]] : [],
+    states: [
+      { name: 'a first visit', doc: null, pages: 1 },
+      { name: 'five classes, a full week', doc: LW_DOC(5, LW_FULL), pages: 1 },
+      { name: 'eight classes, every field at its cap', doc: LW_DOC(8, LW_CAP), pages: LW_CAP_PAGES },
+    ],
+  },
+  {
+    // 124 (AI-195, G26): the Missing list's two sheets, both on Letter portrait: the class list (one table) and
+    // the slips (two to a page, one per student with something Missing). Both buttons are on the Missing list view.
+    n: '124', file: '124-missing-work-tracker.html', paper: LETTER, several: true, calls: 2,
+    buttons: [
+      { preview: 'previewClassBtn', print: 'printClassBtn', what: ' class list', label: 'Preview class list', piece: '.mw-sheet .mw-row:not(.mw-head)', tab: '#listTab' },
+      { preview: 'previewSlipsBtn', print: 'printSlipsBtn', what: ' slips', label: 'Preview slips', piece: '.mw-slip', tab: '#listTab' },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewClassBtn, onPrint: function \(\) \{ els\.printClassBtn\.click\(\); \} \}\)/,
+      /PrintKit\.preview\(\{ trigger: els\.previewSlipsBtn, onPrint: function \(\) \{ els\.printSlipsBtn\.click\(\); \} \}\)/],
+    store: s => s.doc ? [['mwt_v1', JSON.stringify({ v: 1, data: s.doc })]] : [],
+    off: { doc: MW_DOC(6, 0, 4), buttons: ['previewClassBtn', 'previewSlipsBtn'] },
+    states: [
+      { name: 'six students, one missing three', doc: MW_DOC(6, 1, 3), pages: [1, 1] },
+      { name: 'six students, five missing four', doc: MW_DOC(6, 5, 4), pages: [1, 3] },
+      { name: 'thirty students, twenty-five missing two long titles', doc: MW_DOC(30, 25, 2), pages: [2, 13] },
+      { name: 'four hundred students, forty missing two', doc: MW_DOC(400, 40, 2), pages: [3, 20] },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -1155,7 +1302,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117 and 118 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122 and 123 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

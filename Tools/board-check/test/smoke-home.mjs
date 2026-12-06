@@ -25,6 +25,16 @@
 // Screenshots (AI-106): the home page at 1920 x 1080 with the strip and 091's New badge, light and dark,
 // the clock pinned to 2026-12-03 (091's added date, 2026-11-13, keeps it New until 2026-12-12).
 // Screenshot: the home page at 1920 x 1080 with "jeopardy" typed in the filter, for the AI-92 record.
+// G03 part 2 (AI-186), "By subject" / "I need to…" (gvb-home-view):
+// 16. The page opens on By subject (the list shown, the task cards hidden), with no stored view.
+// 17. I need to… shows the seven task cards and hides the tag bar, the table head and the list; the
+//     choice is stored as 'tasks' and survives a reload; By subject brings the list back.
+// 18. Every task link's href and name are its row's (read from index-rows.json), 4-6 links a card.
+// 19. Typing in #filter shows the filtered subject list; clearing it brings the cards back. A tag
+//     picked in the subject view is cleared by I need to….
+// 20. The buttons work from the keyboard; axe finds nothing on the task view in either theme, and
+//     no heading-order, link-name or button-name finding at any impact.
+// Screenshots (AI-186): the task view, light and dark, at 1920 x 1080, 1280 x 720 and 375 x 812.
 import { serve, launch, prepPage, settle, a11yScan } from '../harness.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -231,6 +241,141 @@ try {
     b = await badgeOf(bp, 'wiki-race');
     check(b === '', `20 days after its update the row shows no badge (got "${b}")`);
     await bp.context().close();
+  }
+
+  // ---------- G03 part 2 (AI-186): By subject / I need to… ----------
+  {
+    const data = JSON.parse(fs.readFileSync(new URL('../index-rows.json', import.meta.url), 'utf8'));
+    const rowsData = data.categories ? data.categories.flatMap(c => c.rows || []) : (data.rows || []);
+    const bySlug = new Map();
+    (function walk(o) {
+      if (Array.isArray(o)) { o.forEach(walk); return; }
+      if (o && typeof o === 'object') {
+        if (typeof o.tool === 'string' && typeof o.href === 'string' && typeof o.name === 'string') bySlug.set(o.tool, o);
+        Object.values(o).forEach(walk);
+      }
+    })(rowsData.length ? rowsData : data);
+    const vp = await prepPage(browser, base, { width: 1280, height: 720 });
+    const go = async () => { await vp.goto(`${base}/index.html`); await settle(vp, 400); };
+    const state = () => vp.evaluate(() => {
+      const vis = el => !!el && !el.hidden && getComputedStyle(el).display !== 'none';
+      return {
+        tasks: vis(document.getElementById('tasks')),
+        cards: [...document.querySelectorAll('#tasks article')].filter(vis).length,
+        rows: vis(document.getElementById('rows')),
+        head: vis(document.querySelector('.table-head')),
+        listbar: vis(document.querySelector('.listbar')),
+        subjectPressed: document.getElementById('viewSubject').getAttribute('aria-pressed'),
+        tasksPressed: document.getElementById('viewTasks').getAttribute('aria-pressed'),
+        stored: localStorage.getItem('gvb-home-view'),
+      };
+    });
+    await go();
+    let s = await state();
+    // 16
+    check(!s.tasks && s.rows && s.head && s.listbar && s.subjectPressed === 'true' && s.tasksPressed === 'false' && s.stored === null,
+      `with no stored view the page opens on By subject (got ${JSON.stringify(s)})`);
+    const label = await vp.evaluate(() => { const g = document.querySelector('.viewswitch'); return [g.getAttribute('role'), g.getAttribute('aria-label'), g.textContent.replace(/\s+/g, ' ').trim()]; });
+    check(JSON.stringify(label) === JSON.stringify(['group', 'Browse', 'By subject I need to…']), `the switch is a group labelled Browse with the two buttons (got ${JSON.stringify(label)})`);
+    // 17
+    await vp.click('#viewTasks'); await settle(vp, 200);
+    s = await state();
+    check(s.tasks && s.cards === 7 && !s.rows && !s.head && !s.listbar && s.tasksPressed === 'true' && s.subjectPressed === 'false',
+      `I need to… shows seven cards and hides the tag bar, table head and list (got ${JSON.stringify(s)})`);
+    check(s.stored === '"tasks"', `the choice is stored (got ${s.stored})`);
+    await go();
+    s = await state();
+    check(s.tasks && s.cards === 7 && !s.rows, `a reload keeps the task view (got ${JSON.stringify(s)})`);
+    // 18
+    const links = await vp.evaluate(() => [...document.querySelectorAll('#tasks article')].map(a => ({
+      id: a.getAttribute('data-task'),
+      h2: a.querySelector('h2').textContent,
+      links: [...a.querySelectorAll('li a')].map(l => ({ href: l.getAttribute('href'), name: l.textContent, why: (l.parentNode.querySelector('span') || {}).textContent || '' })),
+    })));
+    check(links.length === data.tasks.length, `one card per task in the data (got ${links.length} of ${data.tasks.length})`);
+    // the rows' names are written HTML-escaped in the data (&amp;, &rarr;); the page decodes them
+    const decoded = new Map(Object.entries(await vp.evaluate(o => {
+      const out = {}, t = document.createElement('textarea');
+      for (const [k, v] of Object.entries(o)) { t.innerHTML = v; out[k] = t.value; }
+      return out;
+    }, Object.fromEntries([...bySlug].map(([k, r]) => [k, r.name])))));
+    let linkFails = 0, total = 0;
+    data.tasks.forEach((t, i) => {
+      const card = links[i] || { links: [] };
+      if (card.id !== t.id || card.h2 !== t.title) { linkFails++; console.error(`     card ${i}: ${card.id}/${card.h2} is not ${t.id}/${t.title}`); }
+      if (t.tools.length < 4 || t.tools.length > 6 || card.links.length !== t.tools.length) { linkFails++; console.error(`     ${t.id}: ${card.links.length} links for ${t.tools.length} tools`); }
+      t.tools.forEach((tool, j) => {
+        total++;
+        const row = bySlug.get(tool.tool), l = card.links[j];
+        if (!row || !l || l.href !== row.href || l.name !== decoded.get(tool.tool) || l.why !== tool.why) {
+          linkFails++; console.error(`     ${t.id} ${tool.tool}: got ${JSON.stringify(l)}, row ${row ? row.href + ' / ' + row.name : 'missing'}`);
+        }
+      });
+    });
+    const pageHrefs = await vp.evaluate(() => new Set([...document.querySelectorAll('#rows .cat:not(.cat-pinned) a.row')].map(r => r.getAttribute('href'))).size);
+    check(linkFails === 0 && total >= 28, `all ${total} task links carry their row's href, name and why (${linkFails} wrong; ${pageHrefs} row hrefs on the page)`);
+    const allOnPage = await vp.evaluate(() => {
+      const hrefs = new Set([...document.querySelectorAll('#rows .cat:not(.cat-pinned) a.row')].map(r => r.getAttribute('href')));
+      return [...document.querySelectorAll('#tasks a')].filter(a => !hrefs.has(a.getAttribute('href'))).map(a => a.getAttribute('href'));
+    });
+    check(allOnPage.length === 0, `every task link's href is a row's href on the page (not: ${JSON.stringify(allOnPage)})`);
+    // 19
+    await vp.fill('#filter', 'jeopardy'); await settle(vp, 250);
+    s = await state();
+    const hits = await shown(vp);
+    check(!s.tasks && s.rows && s.listbar && s.subjectPressed === 'true' && JSON.stringify(hits) === '["review-game-board"]',
+      `typing in the filter shows the filtered subject list (got ${JSON.stringify(s)}, ${JSON.stringify(hits)})`);
+    check(s.stored === '"tasks"', `typing does not change the stored view (got ${s.stored})`);
+    await vp.fill('#filter', ''); await settle(vp, 250);
+    s = await state();
+    check(s.tasks && s.cards === 7 && !s.rows, `clearing the filter brings the cards back (got ${JSON.stringify(s)})`);
+    await vp.click('#viewSubject'); await settle(vp, 200);
+    s = await state();
+    check(!s.tasks && s.rows && s.head && s.listbar && s.stored === '"subject"', `By subject brings the list back and is stored (got ${JSON.stringify(s)})`);
+    await vp.click('#tagbar summary'); await settle(vp, 150);
+    await vp.click('#tagChips .tagchip[data-tag="math"]'); await settle(vp, 200);
+    const tagged = (await shown(vp)).length;
+    await vp.click('#viewTasks'); await settle(vp, 200);
+    s = await state();
+    const after = await vp.evaluate(() => [...document.querySelectorAll('#tagChips .tagchip[aria-pressed="true"]')].length);
+    check(tagged > 0 && s.tasks && s.cards === 7 && after === 0, `I need to… with a tag picked clears the tag and shows the cards (${tagged} rows tagged; got ${JSON.stringify(s)}, ${after} chips on)`);
+    // 20
+    await vp.click('#viewSubject'); await settle(vp, 150);
+    await vp.focus('#viewTasks'); await vp.keyboard.press('Enter'); await settle(vp, 200);
+    s = await state();
+    check(s.tasks && s.cards === 7, 'Enter on I need to… switches the view');
+    await vp.keyboard.press('Shift+Tab'); await vp.keyboard.press('Space'); await settle(vp, 200);
+    s = await state();
+    check(!s.tasks && s.rows, 'Shift+Tab then Space on By subject switches back');
+    await vp.context().close();
+
+    const SHOTS186 = path.join(process.env.HOME || '', 'projects', 'AI_Tools-IMPROVEMENT-SHOTS', 'AI-186');
+    fs.mkdirSync(SHOTS186, { recursive: true });
+    for (const theme of ['light', 'dark']) {
+      for (const [w, h] of [[1920, 1080], [1280, 720], [375, 812]]) {
+        const sp = await prepPage(browser, base, { width: w, height: h });
+        await sp.addInitScript(t => {
+          try {
+            localStorage.setItem('gvb-a11y-prefs', JSON.stringify({ theme: t, textScale: 100, dyslexic: false }));
+            localStorage.setItem('gvb-home-view', JSON.stringify('tasks'));
+          } catch (e) { /* storage off */ }
+        }, theme);
+        await sp.goto(`${base}/index.html`);
+        await settle(sp, 2500);
+        if (w === 1280) {
+          const v = await a11yScan(sp);
+          check(v.length === 0, `${theme}: axe finds no serious or critical violation on the task view (got ${JSON.stringify(v.map(x => x.id))})`);
+          const minor = (await a11yScan(sp, { impact: 'minor' })).map(x => x.id).filter(id => ['heading-order', 'link-name', 'button-name', 'page-has-heading-one', 'empty-heading'].includes(id));
+          check(minor.length === 0, `${theme}: no heading-order, link-name or button-name finding at any impact (got ${JSON.stringify(minor)})`);
+        }
+        await sp.evaluate(() => { document.querySelector('.viewswitch').scrollIntoView({ block: 'start' }); window.scrollBy(0, -20); });
+        await settle(sp, 300);
+        const file = path.join(SHOTS186, `home-tasks-${theme}-${w}x${h}.png`);
+        await sp.screenshot({ path: file });
+        console.log('ok   screenshot written to ' + file);
+        await sp.context().close();
+      }
+    }
   }
 
   // ---------- screenshots (AI-106): the strip and a New badge, light and dark ----------

@@ -249,6 +249,27 @@
      "pin": "Socratic Seminar Prep",
      "icon": "t084",
      "readme": "Print a claim/evidence/rebuttal prep sheet for a central question, then run a live speaking-order and participation tracker with shuffle, drag-to-reorder, and an optional inner/outer fishbowl split."
+    },
+    {
+     "d": null,
+     "href": "Tools/123-attendance-lunch-count.html",
+     "tool": "attendance-lunch-count",
+     "added": "2026-12-05",
+     "tags": "attendance roll call lunch count absent tardy excused hot cold bag roster totals weekly sheet printable",
+     "filterTags": "roster tracker printable",
+     "per": "123",
+     "name": "Attendance &amp; Lunch Count",
+     "pitch": "Pick a class from Class Roster Hub and tap each student once for Present, again for Absent, Tardy or Excused, then hot, cold or bag. Today's totals add up at the top, a Monday to Friday sheet prints, and absent students are skipped by Name Picker, Group Generator and Command Center.",
+     "comment": "Twenty-four here, two absent, eleven hot.",
+     "chips": [
+      "roster",
+      "tracker",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: twenty-four here, two absent, eleven hot.",
+     "icon": "t006",
+     "readme": "A tap tile for every student in a saved class: Present, Absent, Tardy, Excused, then blank, each shown as a letter and a word, with hot, cold and bag buttons for lunch. The bar at the top reads \"24 here, 2 absent; hot 11, cold 8, bag 5\" and counts what is not marked yet. Any day can be filled in afterwards. Marking a student Absent or Excused for today sets Class Roster Hub's absent-today flag, so Name Picker, Group Generator, Lab Group & Role Randomizer and Command Center skip them; a back-dated change never touches it. A Week view shows Monday to Friday by student with counts; print the weekly sheet (a preview first) or today's lunch count as half a sheet, or save the week as CSV. Stores the marks, letters only and no reasons, on this device as student data. Works offline."
     }
    ]
   },
@@ -419,6 +440,26 @@
      "gradeTitle": "Comment: the first thing on the board. Every single day.",
      "icon": "t044",
      "readme": "One page per day: a Do Now, an \"I can\" objective, a standard, up to eight agenda items each with optional minutes, materials and homework. Project shows it in large type (the objective never under 36 px at 1280 by 720) with the items as buttons to tick, Space ticking the next one; Copy yesterday’s brings the last saved day forward without its ticks; one page prints through the print kit with a preview. Class Screen can frame it, and the Sub Plan Builder pulls the day’s Do Now, objective, agenda and homework. Nothing about a student is stored. Works offline."
+    },
+    {
+     "d": "1440ms",
+     "href": "Tools/119-lesson-plan-week-grid.html",
+     "tool": "lesson-plan-week-grid",
+     "added": "2026-12-05",
+     "tags": "general lesson plan week grid planner plans weekly topic objective do now activities homework calendar printable",
+     "filterTags": "planning printable",
+     "per": "119",
+     "name": "Lesson Plan Week Grid",
+     "pitch": "Your classes by Monday to Friday, each cell a topic, objective, Do Now, activities and homework. Fill topics from your School Calendar plan, copy last week, print the week on one landscape page.",
+     "comment": "The whole week on one page. Sunday night, sorted.",
+     "chips": [
+      "planning",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: the whole week on one page. Sunday night, sorted.",
+     "icon": "t032",
+     "readme": "A week of lesson plans on one grid: up to eight classes by Monday to Friday, each cell a topic, objective, Do Now, activities (one per line), homework, materials and an optional standard, written in a side panel (Tab moves from cell to cell). Fill topics from my calendar plan drops in the lessons placed in School Calendar's pacing plan, never over a topic you typed; Copy last week brings last week's plans forward day for day; the week prints on one landscape page through the print kit with a preview, and saves as a CSV. Nothing about a student is stored. Works offline."
     }
    ]
   },
@@ -877,6 +918,27 @@
      "gradeTitle": "Comment: Friday's letter home, before Friday.",
      "icon": "t085",
      "readme": "A weekly letter home in named sections (This week, Coming up, Reminders, Homework, Shout-outs, Contact), each with an on/off switch, an editable heading and Up/Down to reorder, up to eight. The page beside the form is the printed page: one sheet of Letter, the type stepped down when it runs long, and a warning (never a clip) when it still runs past one page. Fill Coming up from my calendar lists the named days, days off, half days and other marked days of the 7, 14 or 21 days from that week's Monday on the School Calendar Visualizer, one per line, to edit. Copy as text for an email, Preview pages, Print. The last 30 weeks are kept; Start next week keeps the title, class, From line, sections (and which are on) and the Contact section's words; the other sections start empty."
+    },
+    {
+     "d": null,
+     "href": "Tools/124-missing-work-tracker.html",
+     "tool": "missing-work-tracker",
+     "added": "2026-12-06",
+     "tags": "general missing work late assignments list parent grid tracker excused turned in",
+     "filterTags": "tracker communication printable",
+     "per": "124",
+     "name": "Missing-Work Tracker",
+     "pitch": "Assignments across the top, students down the side: tap a cell for Missing, Late or Excused. See who owes what, print a class list or one slip each, copy a note home.",
+     "comment": "Who still owes you what, in one glance.",
+     "chips": [
+      "tracker",
+      "communication",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: who still owes you what, in one glance.",
+     "icon": "t068",
+     "readme": "An assignments-by-students grid for one or more classes: students from a saved roster or typed, up to 60 assignments and 400 students a class, each cell blank, M (missing), L (turned in late) or E (excused), cycled by a tap or the keyboard (arrow keys move, Enter taps). A Missing list shows each student with their missing assignments and a count, sorted by most missing or by name, with a two-or-more filter; it prints as a class list or as two slips to a page for the students with something missing, copies a note home per student, and can log those students in the Parent Contact Log (only names already on its roster, only when you press the button, at most once per student per day). CSV of the grid. A list, not a gradebook: no points or grades. Marks stay on this device and are student data, cleared by the year-end rollover; no names go into any link."
     }
    ]
   },
@@ -1151,6 +1213,26 @@
      "readme": "A projector picture of percents: a percent typed or slid (0 to 300, by 1 or by 0.5) shades a 10 by 10 grid in reading order, with a hatch as well as a colour (a second and third grid past 100%), and a bar of 10% sections with a bracket on the part and a double number line under it. Tabs for Percent of, Percent change (two bars on one scale, \"about\" once when the percent was rounded), Discount (the amount off and the sale price) and Tax and tip (the extra and the total), each with an equation line. Integer arithmetic throughout: amounts in cents, percents in tenths of a percent. Fullscreen. Prints this view or six blank grids for students to shade, through the print kit with a preview. Stores only the tab, the numbers and the ticks. Works offline."
     },
     {
+     "href": "Tools/121-probability-lab.html",
+     "tool": "probability-lab",
+     "added": "2026-12-05",
+     "tags": "math probability chance dice spinner coin cards trials experimental theoretical simulation projector printable tally",
+     "filterTags": "projector printable math",
+     "per": "121",
+     "name": "Probability Lab",
+     "pitch": "Run a spinner, die, coin, two dice or card draw for 1 to 1,000 trials and see what happened beside what the probabilities predict, as bars and a table.",
+     "comment": "Flips the coin a thousand times so nobody has to.",
+     "chips": [
+      "projector",
+      "printable",
+      "math"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: flips the coin a thousand times so nobody has to.",
+     "icon": "t080",
+     "readme": "A spinner (2 to 12 equal sections), one die (d4, d6, d8 or d12), a coin, two dice added together, or a card draw by suit, colour or face card (the card put back each time). Run 1, 10, 100 or 1,000 trials, or any number from 1 to 1,000; trials add up until Reset. Bars set the observed percent beside the expected percent (the expected bars hatched), with a table of each outcome's chance as a fraction, count, observed and expected percent and the difference, and a sentence for the board. A repeatable-run seed gives the same run again. Prints the results or a blank tally sheet through the print kit with a preview. Stores only the device and the seed, never the results. Works offline."
+    },
+    {
      "d": null,
      "href": "Tools/101-factor-trees-charts.html",
      "tool": "factor-trees-charts",
@@ -1170,6 +1252,46 @@
      "gradeTitle": "Comment: splits every number until it can't.",
      "icon": "t026",
      "readme": "Four tabs for the projector, each printed as it shows. Factor Tree: a number from 2 to 10,000, shown whole (the smallest prime split off each time) or built by the class (pick a composite, then one of its true divisor pairs), primes circled with a double ring, the factorisation under it (84 = 2² × 3 × 7) and the splits written out. GCF & LCM: two numbers factored in lined-up columns with the shared primes marked, the GCF from the smallest powers and the LCM from the largest, the check GCF × LCM = a × b, and Euclid's steps. Hundreds Chart: the Sieve of Eratosthenes one step at a time (Step, Run all, Reset) and a highlight for the multiples of 2 to 12. Multiplication Chart: 12 × 12 or 15 × 15, a row and a column highlighted from their headers, and Hide the products for a blank fact sheet. Fullscreen. Stores only the tab, the numbers and the chart choices. Works offline."
+    },
+    {
+     "href": "Tools/122-tape-diagram-builder.html",
+     "tool": "tape-diagram-builder",
+     "added": "2026-12-05",
+     "tags": "tape diagram bar model ratio fraction percent word problems comparison unit value projector printable math",
+     "filterTags": "projector printable math",
+     "per": "122",
+     "name": "Tape Diagram Builder",
+     "pitch": "Drag the dividers of a tape to split it into labelled parts for a ratio, fraction, percent or comparison problem, bracket the total, and show the steps that find what one unit is worth.",
+     "comment": "One unit, found.",
+     "chips": [
+      "projector",
+      "printable",
+      "math"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: one unit, found.",
+     "icon": "t012",
+     "readme": "A projector page with a tape of equal units: drag a divider (or press Left and Right on it) to split the tape into labelled parts, add a second tape for a comparison, give a part a fixed amount, bracket the total and say which amount the problem tells you. \"Show solution steps\" works out the unit value and every part as exact fractions (never a rounded decimal) and hides again when you edit. Six built-in examples cover ratio, fraction, percent, comparison, discount and find-the-whole problems. Saves the open diagram on this device; Save picture makes a PNG; prints the diagram with the problem and steps, or a blank sheet of three boxes, with a preview. Works offline."
+    },
+    {
+     "href": "Tools/125-protractor-angle-maker.html",
+     "tool": "protractor-angle-maker",
+     "added": "2026-12-06",
+     "tags": "protractor angle measure draw geometry degrees acute obtuse right worksheet projector printable math",
+     "filterTags": "projector printable math",
+     "per": "125",
+     "name": "Projector Protractor & Angle Maker",
+     "pitch": "Drag a big protractor over an angle on the projector and turn it onto a ray, then reveal the measure; or drag a ray to draw a given angle; or print a measure-and-draw sheet at true size with a key.",
+     "comment": "Line it up, read it off.",
+     "chips": [
+      "projector",
+      "printable",
+      "math"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: line it up, read it off.",
+     "icon": "t012",
+     "readme": "A projector page with a large protractor over a generated acute, right or obtuse angle: drag its body, turn it by the round handle (or use the arrow keys on either), line its baseline up on a ray, then Reveal the measure for a whole-degree reading and a small arc. Angle Maker gives a target (\"Draw 65°\", typed or random), fixes the first ray and lets you drag the second ray's handle (snap 1° or 5°, arrow keys 1°, Shift 5°) with a live reading, a check when it matches and an optional answer ray. The sheet tab prints 4 to 8 angles to measure (rays 2.5 in) and 4 to 8 to draw, by kind, from a sheet number you can keep, on Letter or A4 with a one-inch scale bar and a \"print at 100%\" note, plus a key, each with a preview. Saves only your choices. No sheet has been printed on paper yet. Works offline."
     }
    ]
   },
@@ -1208,7 +1330,7 @@
      "filterTags": "writing randomizer projector ela",
      "per": "43",
      "name": "Writing Prompt Generator",
-     "pitch": "200 prompts across 5 genres, split by middle school / high school &mdash; pick a genre, hit generate.",
+     "pitch": "312 prompts across 9 genres, split by middle school / high school &mdash; pick a genre, hit generate.",
      "comment": "Never has writer's block.",
      "chips": [
       "writing",
@@ -1218,7 +1340,7 @@
      "grade": "A",
      "gradeTitle": "Comment: never has writer&rsquo;s block.",
      "icon": "t025",
-     "readme": "200 prompts (100 middle school, 100 high school) across five genres, with a big projector-friendly display and a session history."
+     "readme": "312 prompts (172 middle school, 140 high school) across nine genres, with grade 6-8 and purpose filters, a big projector-friendly display and a session history."
     },
     {
      "d": "1468ms",
@@ -1401,6 +1523,26 @@
      "gradeTitle": "Comment: says, thinks, does: we noticed.",
      "icon": "t072",
      "readme": "A STEAL characterization chart (speech, thoughts, effect on others, actions, looks) for up to six characters on tabs, a bank of sixty trait words (twenty positive, twenty negative, twenty mixed, checked by a second model) clicked onto a character, and a change tracker of chapter rows with a quote and a page between \"At the start\" and \"By the end\". Present shows one character at a time; prints the blank chart (one page), the filled charts (a page per character) and the tracker through the print kit, each with a preview. An invented sample character, named organizers, a share link, nothing about a student stored. Works offline."
+    },
+    {
+     "href": "Tools/120-graphic-organizer-maker.html",
+     "tool": "graphic-organizer-maker",
+     "added": "2026-12-05",
+     "tags": "graphic organizer venn t-chart kwl cause effect sequence main idea details compare contrast printable projector",
+     "filterTags": "printable projector charts ela",
+     "per": "120",
+     "name": "Graphic Organizer Maker",
+     "pitch": "A Venn diagram, T-chart, cause and effect, sequence chain, KWL or main idea organizer with your own headings: fill it in together on the projector, or print it blank or filled, one or two to a page.",
+     "comment": "Two circles, zero rulers.",
+     "chips": [
+      "printable",
+      "projector",
+      "charts"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: two circles, zero rulers.",
+     "icon": "t072",
+     "readme": "Six organizers: Venn diagram, T-chart, cause and effect, sequence chain (3 to 8 steps, wrapping after four), KWL chart, and main idea and details. Type the headings and any starter items, or load a worked example; the preview updates as you type. Project it fullscreen (F) and type into the boxes with the class, or print it filled in or as blank copies with writing lines, one or two to a page on Letter or A4, with a print preview. Organizers are saved by name on this device."
     },
     {
      "d": null,
@@ -2540,6 +2682,7 @@
   "fraction-decimal-percent-drill-generator",
   "function-machine",
   "percent-bar-grid",
+  "probability-lab",
   "factor-trees-charts",
   "book-tasting-menu-generator",
   "grammar-mad-libs-generator",
@@ -2589,6 +2732,215 @@
   "electoral-college-map",
   "coordinates-battleship",
   "map-scale-distance",
-  "constitution-cards"
+  "constitution-cards",
+  "lesson-plan-week-grid",
+  "graphic-organizer-maker",
+  "tape-diagram-builder",
+  "attendance-lunch-count",
+  "protractor-angle-maker",
+  "missing-work-tracker"
+ ],
+ "tasks": [
+  {
+   "id": "start-class",
+   "title": "Start class",
+   "blurb": "Get the room settled and the first minutes running.",
+   "tools": [
+    {
+     "tool": "classroom-timer",
+     "why": "A big countdown on the projector for the opening task."
+    },
+    {
+     "tool": "name-picker",
+     "why": "Pick a name from your roster, no repeats within a round."
+    },
+    {
+     "tool": "class-screen",
+     "why": "Your saved board for the period: timer, agenda, work symbols."
+    },
+    {
+     "tool": "seating-chart",
+     "why": "Today's chart, ready to reshuffle or project."
+    },
+    {
+     "tool": "command-center-dashboard",
+     "why": "Timer, today's day type and quick-call on one page."
+    },
+    {
+     "tool": "hall-pass-log",
+     "why": "Track who is out of the room and for how long."
+    }
+   ]
+  },
+  {
+   "id": "sub",
+   "title": "Plan for a sub",
+   "blurb": "Leave a substitute everything they need for the day.",
+   "tools": [
+    {
+     "tool": "sub-plan-builder",
+     "why": "Enter standing details once, add today's lesson, export a Word doc."
+    },
+    {
+     "tool": "sub-binder-generator",
+     "why": "Sub Plan Builder's details and your seating chart in one packet."
+    },
+    {
+     "tool": "packet-builder",
+     "why": "Choose, order and preview the pages of a sub-day packet."
+    },
+    {
+     "tool": "seating-chart",
+     "why": "Print the current chart so names match faces."
+    },
+    {
+     "tool": "sub-note-feedback-slip",
+     "why": "A half-sheet for the sub to fill in before leaving."
+    }
+   ]
+  },
+  {
+   "id": "review",
+   "title": "Review for a test",
+   "blurb": "Run a review day from the projector or on paper.",
+   "tools": [
+    {
+     "tool": "review-game-board",
+     "why": "A Jeopardy-style board with team scores."
+    },
+    {
+     "tool": "bracket-tournament-generator",
+     "why": "A bracket where questions from your bank can decide each match."
+    },
+    {
+     "tool": "exit-ticket-generator",
+     "why": "Quick review prompts, projected or on half sheets."
+    },
+    {
+     "tool": "escape-room-builder",
+     "why": "Chain review puzzles into station cards you print and hand out in order."
+    },
+    {
+     "tool": "qr-scavenger-hunt-builder",
+     "why": "Print station clue cards, team answer sheets and a separate answer key."
+    },
+    {
+     "tool": "math-drill-generator",
+     "why": "A fresh timed fact sheet with its answer key."
+    }
+   ]
+  },
+  {
+   "id": "lab",
+   "title": "Run a lab",
+   "blurb": "Plan, group, label and record a lab day.",
+   "tools": [
+    {
+     "tool": "lab-group-role-randomizer",
+     "why": "Lab groups and roles, remembering who has had which role."
+    },
+    {
+     "tool": "lab-safety-contract-tracker",
+     "why": "See who still owes a signed contract before lab day."
+    },
+    {
+     "tool": "scientific-method-planner",
+     "why": "A printable pre-lab planning packet."
+    },
+    {
+     "tool": "lab-report-template-builder",
+     "why": "A fillable lab report packet for each lab."
+    },
+    {
+     "tool": "data-chart-builder",
+     "why": "Turn a pasted data table into a chart."
+    },
+    {
+     "tool": "science-safety-label-maker",
+     "why": "Hazard and equipment labels for bins and stations."
+    }
+   ]
+  },
+  {
+   "id": "warm-up",
+   "title": "Warm up the room",
+   "blurb": "A short opener to project or print.",
+   "tools": [
+    {
+     "tool": "number-talks-board",
+     "why": "Reveal a number string one step at a time."
+    },
+    {
+     "tool": "daily-editing-warmup-generator",
+     "why": "A broken sentence to fix, with the correction on a click."
+    },
+    {
+     "tool": "math-find-the-mistake-generator",
+     "why": "A worked problem with one error to find."
+    },
+    {
+     "tool": "word-problem-warmup-generator",
+     "why": "A word problem with fresh numbers, answer on a click."
+    },
+    {
+     "tool": "writing-prompt-generator",
+     "why": "A writing prompt by genre and level."
+    },
+    {
+     "tool": "picture-prompt-task-generator",
+     "why": "Your own picture with a speaking or writing task."
+    }
+   ]
+  },
+  {
+   "id": "families",
+   "title": "Talk with families",
+   "blurb": "Letters, slips, reports and a record of every contact.",
+   "tools": [
+    {
+     "tool": "parent-contact-log",
+     "why": "Log each call, email or note home, and read the history before a conference."
+    },
+    {
+     "tool": "parent-communication-templates",
+     "why": "Fill-in letters, one at a time or for a whole roster."
+    },
+    {
+     "tool": "weekly-newsletter",
+     "why": "A one-page letter home each week, printed or copied into an email."
+    },
+    {
+     "tool": "progress-report-parser",
+     "why": "A family-friendly progress report from Student Detail Report PDFs."
+    },
+    {
+     "tool": "field-trip-permission-slip",
+     "why": "Enter trip details once, then print a whole class set of slips."
+    }
+   ]
+  },
+  {
+   "id": "grading",
+   "title": "Grade and report",
+   "blurb": "Rubrics, grade checks and class results before they go out.",
+   "tools": [
+    {
+     "tool": "grade-checker",
+     "why": "Double-check final grade math before report cards."
+    },
+    {
+     "tool": "rubric-builder",
+     "why": "Build, save and print grading rubrics."
+    },
+    {
+     "tool": "grade-distribution-visualizer",
+     "why": "Class stats, a letter breakdown and a histogram from a paste."
+    },
+    {
+     "tool": "testing-accommodations-card-generator",
+     "why": "Small reference cards so testing-day accommodations are met."
+    }
+   ]
+  }
  ]
 }

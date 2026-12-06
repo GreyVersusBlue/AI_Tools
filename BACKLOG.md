@@ -9725,8 +9725,8 @@ hold that responsibility.
   `test:behavior-term-core` and `test:behavior-term` (port 8642). Not done: team points per day
   (needs a stored shape: row 117), a printed term report, and a stretch longer than a section's 90
   kept days.
-- **Redeemable points / classroom economy.** Points spent on rewards, with a
-  balance rather than a total.
+- ~~**Redeemable points / classroom economy.**~~ Shipped as the Class store (G16, AI-184, v712;
+  `HISTORY.md`). Not done: a balance on the printed report.
 
 #### Moonshot / North Star
 
@@ -10929,14 +10929,12 @@ well but doesn't have a math coach.
   them yet. A month of a prompt set prints as a Monday-to-Friday calendar since v629.
   Not done: help on the roster assignment sheet; a share link for a random draw's own
   choice.
-- ~~Tag prompts by purpose~~ — **done 2026-12-05** (E05 session 1, AI-176, v705,
+- ~~Tag prompts by purpose~~ — **done 2026-12-05** (E05, AI-176 v705 and AI-181 v710,
   `wpg-tags.js`): Grade (6/7/8) and Purpose menus, and four new genres (Response to
-  Reading, Literary Analysis, Poetry, CER). **Left (E05 session 2):** the four new
-  genres hold 4 placeholder prompts per band; write 18 ms (6 each for grades 6, 7,
-  8) and 10 hs per genre (112, replacing or keeping the 32), each tagged in
-  `wpg-tags.js`, second-model checked, then update the "200 prompts" text in the
-  page's three meta descriptions, the footer and `index-rows.json` (watch 025's
-  200,000 B HEAVY line in `check:precache`). The 88 scaffold lines are written.
+  Reading, Literary Analysis, Poetry, CER) with 112 prompts (18 ms, 6 per grade, and 10
+  hs each), every one tagged; 025 is open-once since v710. Not done: no teacher has read
+  the 112 prompts or the 88 scaffold lines, and the poetry starters were written before
+  the forms (acrostic, cinquain, haiku) a starter cannot open.
 - **Import a prompt list** from a paste (P13) instead of one at a time.
 
 #### Major Features
@@ -13224,13 +13222,6 @@ sentences on loop.
 
 - **The 028 pairing is now both ways.** A text source becomes a SOAPSTone worksheet in 028 (SS demo
   round 2); a source saved in 028's library can be added to a packet (**done 2026-11-01, v519**, below).
-- **Two more example packets (improvement list H07, session 2 of 2).** Session 1 (AI-179, v707) shipped
-  the "Example packet" menu, the per-source length and difficulty gauge with its teacher page, and
-  Causes of the American Revolution and Westward Expansion (`dbq-examples.js`). Left: **Fall of the
-  Roman Republic** (Plutarch, *Tiberius Gracchus*, Dryden–Clough 1859; Suetonius, *Julius* 32, Rolfe
-  1914; two composites) and **The Silk Road** (four composites, real details only), each added to
-  `dbq-examples.js` with its words and hashes frozen in `example-packets.test.mjs`, every excerpt
-  checked word for word against a public-domain text and by a second model (HISTORY, AI-179).
 
 #### Major Features
 
@@ -13559,9 +13550,9 @@ reporting requirements instead of just a spreadsheet substitute.
   whichever of the three conversion directions (fraction&rarr;decimal vs
   decimal&rarr;percent, etc.) a student has been missing, the same
   longitudinal gap flagged on Math Fact Drill Sheet Generator.
-- **A visual model option** (a fraction bar or percent-grid alongside the
-  numeric row) for students who need a concrete representation before the
-  abstract conversion clicks.
+- **A visual model option**: the Convert sheet has one since AI-185 (v714,
+  a fraction bar or a 10 x 10 percent grid beside each row); the Compare and
+  order sheet has none yet.
 
 #### Moonshot / North Star
 
@@ -14734,10 +14725,11 @@ instead of just displaying icons that represent it.
   of the working) and a "Two-step kinds" box of fifteen ticks, saved and shared
   only when not all. Both off by default, so every old sheet, key and link is
   unchanged. M06's step 4, the teacher's own sentences, is the row below.)*
-- **Fractions/decimals/percents templates**, sharing the operand-generation
-  approach this backlog separately lists for a
-  fraction-decimal-percent drill generator — this tool's template structure
-  is the natural home for that as a mode rather than a separate build.
+- *(Shipped, v716 and v723, improvement list M05: a Topic select with Ratios and
+  unit rates, Percent, Proportions and scale (part 1), Area and volume, Mean, and
+  Fractions and decimals (part 2), `Tools/word-problem-warmup-generator/wp-topics.js`,
+  each problem with its working in the key and on the projector. What it does not
+  do: "Mixed topics", one sheet drawing from several topics, is not built.)*
 - **Custom template editor** — let a teacher add their own sentence pattern
   with `{a}`/`{b}`/`{name}`/`{item}` placeholders, so class-specific context
   (a current novel's characters, a science unit's vocabulary) can replace
@@ -14786,6 +14778,33 @@ list G28, v673): see HISTORY.*
   G28 spec left out on purpose; not built.
 - **Not built — a share link or file for a day.** A department sharing one week's agendas is the case; nothing asks
   for it yet.
+
+### 119 — Lesson Plan Week Grid
+
+*`Tools/119-lesson-plan-week-grid.html`, support in `Tools/lesson-plan-week-grid/`. Both sessions of improvement list G30
+shipped 2026-12-05 (session 1, AI-188, v717; session 2, the readers in 107, 090 and 044 and the one-page print fix,
+AI-193, v725): see HISTORY.*
+
+- **Not built — standards alignment, a share link or file for a week, a second row of weeks (a month view).** Nothing
+  asks for them; the spec's "Do not" list rules the first out.
+
+### 120 — Graphic Organizer Maker
+
+*`Tools/120-graphic-organizer-maker.html`, support in `Tools/graphic-organizer-maker/`. Shipped 2026-12-05 (AI-189,
+improvement list G31, v719; the Venn diagram's text fitted inside its circles by AI-189b, v720): see HISTORY.*
+
+- **Not built — a share link (`organizer`).** The spec's optional step 6; a teacher sending a filled organizer to a
+  colleague is the case. It would need a `share.js` param, a registry `share` line and an inline-sinks baseline line.
+- **Not built (deferred, student-facing) — a student fill-in-by-link mode.** Left out on purpose, as 072's.
+
+### 121 — Probability Lab
+
+*`Tools/121-probability-lab.html`, support in `Tools/probability-lab/`. Shipped 2026-12-05 (AI-191, improvement list M17,
+v722): see HISTORY.*
+
+- **Not built — cards without replacement.** The spec's optional step 6 (a card is not put back, with a reshuffle note at
+  52 draws). The draw is `ProbLab.draw`'s one `rng()` times 52; without replacement needs a deck that lives in the run.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left for a later G11 rerun, as the Operator said.
 
 
 ## Deferred notes moved from index.html (AI-75)

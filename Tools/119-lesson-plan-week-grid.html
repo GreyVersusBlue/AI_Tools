@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Lesson Plan Week Grid</title>
+<meta name="description" content="A week of lesson plans on one grid: your classes down the side, Monday to Friday across, and in each cell the topic, objective, Do Now, activities and homework. Fill the topics from your School Calendar plan, copy last week to start this one, and print the week on one landscape page.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/119-lesson-plan-week-grid.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/119-lesson-plan-week-grid.html">
+<meta property="og:title" content="Lesson Plan Week Grid — AsPerMyLessonPlan.com">
+<meta property="og:description" content="A week of lesson plans on one grid: your classes down the side, Monday to Friday across, and in each cell the topic, objective, Do Now, activities and homework. Fill the topics from your School Calendar plan, copy last week to start this one, and print the week on one landscape page.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lesson Plan Week Grid — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="A week of lesson plans on one grid: your classes down the side, Monday to Friday across, and in each cell the topic, objective, Do Now, activities and homework. Fill the topics from your School Calendar plan, copy last week to start this one, and print the week on one landscape page.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M5 8h22v17H5zM5 13h22M10 8v17M15.5 8v17M21 8v17' fill='none' stroke='%231f3550' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E">
+<!-- 119 Lesson Plan Week Grid (G30 session 1, AI-188, 2026-12-05).
+
+     A week of plans: the teacher's classes (at most eight rows) by Monday to
+     Friday, each cell a topic, objective, Do Now, activities (one per line),
+     homework, materials and an optional standard. The model is
+     Tools/lesson-plan-week-grid/lpw-core.js (pure); this page holds the
+     document in one key, 'lesson-week-grid', through _shared/store.js. It is
+     lesson content: no student's name is asked for or stored.
+
+     "Fill topics from my calendar plan" reads 032 School Calendar's
+     scv_calendar_v1 through _shared/school-day.js (lessonsOn) and writes only
+     empty topics here; it never writes the calendar. A row finds its course by
+     the pick under Classes, or by having the course's name.
+
+     Readers of the key (107 Daily Agenda and 044, G30 session 2) call
+     LessonWeek.dayCells() and never write it. Every string typed here reaches
+     the page through textContent or a form value: there is no markup sink in
+     this file.
+
+     Print goes through the kit into #printArea (a direct child of <body>,
+     print-area.css alone on paper, `pk-paper` for a white sheet in either
+     theme): the week on one landscape Letter page, its type stepped down by
+     fitSheet() until it fits: every field from 10pt to 7pt, then without the materials
+     and standard lines (a note under the table says so; they stay on the grid and in the
+     CSV) from 10pt to 6.5pt, then that and set closer, the activities on one line between
+     dots, from 7pt to 6pt. Only a week too full for that runs to a second page, with
+     every field at 6pt; the day names are the first row of the table body, not a <thead>, so
+     they print once, at the top (the kit's preview repeats a <thead> by hand, and left a stray copy at
+     the foot of page 1). Built by the Print and
+     Preview buttons and on beforeprint, so Ctrl+P prints it too. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/school-day.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/export.js"></script>
+<script src="lesson-plan-week-grid/lpw-core.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1500px; margin: 0 auto; }
+  label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .3rem; }
+  .hint { color: var(--muted); font-size: .8rem; margin: .1rem 0 .6rem; font-weight: 400; }
+  input[type="text"], input[type="date"], textarea, select {
+    width: 100%; font: inherit; font-size: .95rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .4rem .5rem; margin-bottom: .6rem;
+  }
+  textarea { resize: vertical; min-height: 3rem; }
+  button {
+    font: inherit; font-size: .92rem; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+    border-radius: 7px; padding: .5rem .95rem;
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  button.danger { background: var(--card); color: var(--err); border-color: var(--err); }
+  button.danger:hover { background: var(--err); color: var(--status-ink); }
+  button.small { padding: .25rem .55rem; font-size: .8rem; }
+  button:disabled { opacity: .55; cursor: default; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .week-row { display: flex; gap: .5rem; align-items: flex-end; flex-wrap: wrap; }
+  .week-row > div { flex: 0 1 12rem; }
+  .week-row input { margin-bottom: 0; }
+  .week-line { font-size: 1.05rem; font-weight: 600; margin: .7rem 0 .1rem; }
+  .msg { font-size: .85rem; color: var(--muted); margin: .5rem 0 0; min-height: 1.2em; }
+
+  /* ---------- the grid and the cell editor ---------- */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1rem; align-items: start; }
+  @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
+  .grid-scroll { overflow-x: auto; }
+  table.week { border-collapse: collapse; width: 100%; min-width: 46rem; table-layout: fixed; }
+  table.week th, table.week td { border: 1px solid var(--line); vertical-align: top; padding: 0; }
+  table.week thead th { background: var(--card-2); font-size: .85rem; padding: .35rem .45rem; text-align: left; }
+  table.week thead th .d-date { display: block; font-weight: 400; color: var(--muted); font-size: .78rem; }
+  table.week thead th .d-note { display: block; font-weight: 600; color: var(--err); font-size: .75rem; }
+  table.week thead th.corner { width: 8.5rem; }
+  table.week tbody th { background: var(--card-2); font-size: .88rem; padding: .45rem; text-align: left; word-break: break-word; }
+  .cell-btn {
+    display: block; width: 100%; min-height: 5.4rem; text-align: left; font-weight: 400; font-size: .84rem; line-height: 1.3;
+    background: var(--card); color: var(--ink); border: 2px solid transparent; border-radius: 0; padding: .4rem .45rem;
+  }
+  .cell-btn:hover { background: var(--card-2); border-color: var(--line-strong); color: var(--ink); }
+  .cell-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--card-2); }
+  .cell-btn .c-topic { display: block; font-weight: 700; word-break: break-word; }
+  .cell-btn .c-line { display: block; color: var(--muted); word-break: break-word; margin-top: .15rem; }
+  .cell-btn .c-empty { color: var(--muted); font-style: italic; }
+  .editor h2 { margin-bottom: .2rem; }
+  .editor .where { color: var(--muted); font-size: .85rem; margin: 0 0 .7rem; }
+  .row-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: .5rem; align-items: end; margin-bottom: .5rem; }
+  .row-line input, .row-line select { margin-bottom: 0; }
+  .row-line.no-course { grid-template-columns: minmax(0, 1fr) auto; }
+
+  /* ---------- the printed week (only ever on paper) ----------
+     Every size is in em of the sheet's own font size, which fitSheet() steps down from 10pt
+     to 6pt until the week fits the page, measured on a copy at the page's own width. */
+  .lw-sheet { font-family: "Segoe UI", system-ui, Arial, sans-serif; color: #000; line-height: 1.22; font-size: 10pt; }
+  .lw-sheet h1 { font-size: 1.6em; margin: 0 0 .4em; line-height: 1.15; }
+  .lw-sheet table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  .lw-sheet th, .lw-sheet td { border: 1px solid #555; vertical-align: top; padding: .3em .4em; text-align: left; word-break: break-word; }
+  .lw-sheet .lw-head th { background: #e8e8e8; font-size: 1.05em; }   /* a body row, not a <thead>: see the header comment */
+  .lw-sheet .lw-head th .lw-note { display: block; font-weight: 400; font-style: italic; }
+  .lw-sheet tbody th { font-size: 1.05em; background: #f3f3f3; }
+  .lw-sheet .lw-head th.lw-corner { width: 0.95in; }
+  .lw-sheet tr { break-inside: avoid; }
+  .lw-sheet .lw-topic { font-weight: 700; margin: 0 0 .2em; }
+  .lw-sheet .lw-f { margin: 0 0 .2em; white-space: pre-line; }
+  .lw-sheet .lw-f b { font-weight: 700; }
+  .lw-sheet .lw-topic, .lw-sheet .lw-f { break-inside: avoid; }   /* a row taller than a page may split; a field never does */
+  .lw-sheet.lw-lean .lw-extra, .lw-sheet .lw-lean-note { display: none; }
+  .lw-sheet.lw-lean .lw-lean-note { display: block; margin: .4em 0 0; font-style: italic; }
+  .lw-sheet .lw-act + .lw-act::before { content: "\A"; white-space: pre; }   /* one activity a line */
+  .lw-sheet.lw-tight { line-height: 1.1; }
+  .lw-sheet.lw-tight th, .lw-sheet.lw-tight td { padding: .2em .3em; }
+  .lw-sheet.lw-tight .lw-topic, .lw-sheet.lw-tight .lw-f { margin: 0 0 .1em; }
+  .lw-sheet.lw-tight .lw-act + .lw-act::before { content: " \00b7  "; white-space: normal; }
+  .lw-fit { position: absolute; left: -10000px; top: 0; visibility: hidden; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Lesson Plan Week Grid</h1>
+      <p class="sub">Your classes, Monday to Friday: the topic, objective, Do Now, activities and homework for each, on one landscape page.</p>
+    </div>
+    <div class="btnrow">
+      <button type="button" class="secondary" id="previewBtn">Preview pages</button>
+      <button type="button" id="printBtn">Print</button>
+      <button type="button" class="secondary" id="csvBtn">Download CSV</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Week</h2>
+    <div class="week-row">
+      <button type="button" class="secondary" id="prevWeekBtn" aria-label="Previous week">&larr; Previous</button>
+      <div><label for="dateInput">A date in the week</label><input type="date" id="dateInput"></div>
+      <button type="button" class="secondary" id="nextWeekBtn" aria-label="Next week">Next &rarr;</button>
+      <button type="button" class="secondary" id="thisWeekBtn">This week</button>
+    </div>
+    <p class="week-line" id="weekLine"></p>
+    <div class="btnrow" style="margin-top:.6rem;">
+      <button type="button" class="secondary" id="copyBtn">Copy last week</button>
+      <button type="button" class="secondary" id="fillBtn">Fill topics from my calendar plan</button>
+      <button type="button" class="danger" id="clearWeekBtn">Clear this week</button>
+    </div>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  </div>
+
+  <div class="layout">
+    <div class="card">
+      <h2 id="gridHead">The week</h2>
+      <p class="hint">Click a cell, or Tab to it and press Enter, to write that class’s plan for the day in the plan panel.</p>
+      <div class="grid-scroll">
+        <table class="week" id="grid" aria-labelledby="gridHead">
+          <thead><tr id="gridHeadRow"></tr></thead>
+          <tbody id="gridBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card editor" id="editor">
+      <h2 id="edHead">Plan for the day</h2>
+      <p class="where" id="edWhere"></p>
+      <label for="f-topic">Topic</label>
+      <input type="text" id="f-topic" maxlength="200" placeholder="The three branches of government">
+      <label for="f-objective">Objective</label>
+      <input type="text" id="f-objective" maxlength="200" placeholder="I can name each branch and one of its powers.">
+      <label for="f-doNow">Do Now</label>
+      <textarea id="f-doNow" rows="2" maxlength="300" placeholder="Who makes the rules at school? Name three people."></textarea>
+      <label for="f-activities">Activities <span class="hint">(one per line)</span></label>
+      <textarea id="f-activities" rows="4" maxlength="600" placeholder="Notes on the branches&#10;Card sort in pairs&#10;Exit ticket"></textarea>
+      <label for="f-homework">Homework</label>
+      <textarea id="f-homework" rows="2" maxlength="300" placeholder="Read pages 112 to 115."></textarea>
+      <label for="f-materials">Materials</label>
+      <textarea id="f-materials" rows="2" maxlength="300" placeholder="Branch cards, chapter 6 handout"></textarea>
+      <label for="f-standard">Standard <span class="hint">(optional)</span></label>
+      <input type="text" id="f-standard" maxlength="80" placeholder="Your state standard’s code">
+      <div class="btnrow">
+        <button type="button" class="danger small" id="clearCellBtn">Clear this cell</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Classes</h2>
+    <p class="hint" id="classesHint">One row per class or period, up to eight. A class with the same name as a course in your School Calendar plan takes its topics from it, or pick its course under Calendar course.</p>
+    <div id="rowList"></div>
+    <button type="button" class="secondary small" id="addRowBtn">+ Add a class</button>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+  var L = window.LessonWeek;
+  var KEY = 'lesson-week-grid';
+  var LIM = L.LIMITS;
+  var FIELDS = L.FIELDS;
+
+  var els = {};
+  ['previewBtn', 'printBtn', 'csvBtn', 'prevWeekBtn', 'dateInput', 'nextWeekBtn', 'thisWeekBtn', 'weekLine', 'copyBtn', 'fillBtn',
+   'clearWeekBtn', 'msg', 'gridHeadRow', 'gridBody', 'edHead', 'edWhere', 'clearCellBtn', 'classesHint', 'rowList', 'addRowBtn', 'printArea'
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
+  FIELDS.forEach(function (f) { els['f-' + f] = document.getElementById('f-' + f); });
+
+  function todayIso() { return L.localISO(new Date()); }
+  function longDate(iso) {
+    return new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  }
+  function shortDate(iso) {
+    return new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  }
+  function weekOf(m) { return weekWords(m).replace(/^Week/, 'week'); }
+  function weekWords(monday) {
+    return 'Week of ' + new Date(monday + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  }
+
+  /* ---------- the document ----------
+     `doc` is what is stored. A first visit has no rows: one starting row is shown and
+     is saved only with the first thing typed. */
+  var doc = L.clean(Store.get(KEY, { default: null }));
+  if (!doc.rows.length) doc.rows = [{ id: 'r1', name: 'Period 1', course: '' }];
+  var monday = L.mondayOf(todayIso());
+  var sel = { row: doc.rows[0].id, dow: Math.min(Math.max(L.dayOfWeek(todayIso()), 1), 5) };
+  var writing = false;
+
+  function persist() {
+    writing = true;
+    try { Store.set(KEY, L.clean(doc)); } finally { writing = false; }
+  }
+  Store.onChange(KEY, function () {
+    if (writing) return;
+    var a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+    var got = L.clean(Store.get(KEY, { default: null }));
+    if (!got.rows.length) return;
+    doc = got;
+    if (!doc.rows.some(function (r) { return r.id === sel.row; })) sel.row = doc.rows[0].id;
+    render();
+  });
+
+  function cal() { return window.SchoolDay ? SchoolDay.read(localStorage) : null; }
+  function say(text) { els.msg.textContent = text; }
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function rowName(r, i) { return r.name || 'Class ' + (i + 1); }
+  /* What School Calendar says of a weekday, when it is not an ordinary school day. */
+  function dayNote(c, iso) {
+    if (!c) return '';
+    var day = SchoolDay.dayOf(c, iso);
+    if (day.why === 'outside') return '';
+    if (!day.school) return SchoolDay.describe(c, day) || 'No school';
+    return '';
+  }
+
+  /* ---------- the grid ---------- */
+  function render() {
+    var c = cal();
+    var dates = L.weekDates(monday);
+    els.dateInput.value = monday;
+    els.weekLine.textContent = weekWords(monday) + (monday === L.mondayOf(todayIso()) ? ' (this week)' : '');
+
+    clear(els.gridHeadRow);
+    var corner = node('th', 'corner', 'Class');
+    corner.scope = 'col';
+    els.gridHeadRow.appendChild(corner);
+    L.DAYS.forEach(function (d) {
+      var th = node('th', '', L.DAY_NAMES[d]);
+      th.scope = 'col';
+      th.appendChild(node('span', 'd-date', shortDate(dates[d - 1])));
+      var note = dayNote(c, dates[d - 1]);
+      if (note) th.appendChild(node('span', 'd-note', note));
+      els.gridHeadRow.appendChild(th);
+    });
+
+    clear(els.gridBody);
+    doc.rows.forEach(function (r, i) {
+      var tr = document.createElement('tr');
+      var th = node('th', '', rowName(r, i));
+      th.scope = 'row';
+      tr.appendChild(th);
+      L.DAYS.forEach(function (d) {
+        var td = document.createElement('td');
+        var cell = L.cellAt(doc, monday, r.id, d);
+        var b = node('button', 'cell-btn');
+        b.type = 'button';
+        b.setAttribute('data-row', r.id);
+        b.setAttribute('data-dow', String(d));
+        b.setAttribute('aria-pressed', sel.row === r.id && sel.dow === d ? 'true' : 'false');
+        b.setAttribute('aria-label', rowName(r, i) + ', ' + L.DAY_NAMES[d] + ' ' + shortDate(dates[d - 1]) + ': ' + (cell.topic || (L.isEmptyCell(cell) ? 'nothing planned yet' : 'no topic yet')));
+        if (cell.topic) b.appendChild(node('span', 'c-topic', cell.topic));
+        if (cell.objective) b.appendChild(node('span', 'c-line', cell.objective));
+        var acts = cell.activities ? cell.activities.split('\n').length : 0;
+        var extra = [];
+        if (cell.doNow) extra.push('Do Now');
+        if (acts) extra.push(acts === 1 ? '1 activity' : acts + ' activities');
+        if (cell.homework) extra.push('homework');
+        if (extra.length) b.appendChild(node('span', 'c-line', extra.join(' · ')));
+        if (L.isEmptyCell(cell)) b.appendChild(node('span', 'c-empty', 'Add a plan'));
+        td.appendChild(b);
+        tr.appendChild(td);
+      });
+      els.gridBody.appendChild(tr);
+    });
+    renderEditor();
+    renderRows();
+    els.copyBtn.disabled = L.isEmptyWeek(doc.weeks[L.addDays(monday, -7)]);
+  }
+
+  function selRow() {
+    for (var i = 0; i < doc.rows.length; i++) if (doc.rows[i].id === sel.row) return { r: doc.rows[i], i: i };
+    return { r: doc.rows[0], i: 0 };
+  }
+  function renderEditor() {
+    var s = selRow();
+    sel.row = s.r.id;
+    var iso = L.weekDates(monday)[sel.dow - 1];
+    els.edHead.textContent = rowName(s.r, s.i) + ', ' + L.DAY_NAMES[sel.dow];
+    var note = dayNote(cal(), iso);
+    els.edWhere.textContent = longDate(iso) + (note ? ' · ' + note : '');
+    var cell = L.cellAt(doc, monday, sel.row, sel.dow);
+    FIELDS.forEach(function (f) { if (document.activeElement !== els['f-' + f]) els['f-' + f].value = cell[f]; });
+  }
+  /* Re-draw one cell's button without rebuilding the grid, so focus stays where it is. */
+  function refreshCell() {
+    var b = els.gridBody.querySelector('button[data-row="' + sel.row + '"][data-dow="' + sel.dow + '"]');
+    if (!b) return;
+    var had = document.activeElement === b;
+    render();
+    if (had) { var nb = els.gridBody.querySelector('button[data-row="' + sel.row + '"][data-dow="' + sel.dow + '"]'); if (nb) nb.focus(); }
+  }
+
+  els.gridBody.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-row]');
+    if (!b) return;
+    sel.row = b.getAttribute('data-row');
+    sel.dow = +b.getAttribute('data-dow');
+    var all = els.gridBody.querySelectorAll('button[data-row]');
+    for (var i = 0; i < all.length; i++) all[i].setAttribute('aria-pressed', all[i] === b ? 'true' : 'false');
+    renderEditor();
+    if (e.detail > 0) els['f-topic'].focus();
+  });
+  /* Enter or Space on a cell moves into its editor; a click with the mouse already does. */
+  els.gridBody.addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('button[data-row]')) {
+      e.preventDefault();
+      e.target.click();
+      els['f-topic'].focus();
+    }
+  });
+
+  function collect() {
+    var c = {};
+    FIELDS.forEach(function (f) { c[f] = els['f-' + f].value; });
+    return c;
+  }
+  FIELDS.forEach(function (f) {
+    els['f-' + f].addEventListener('input', function () {
+      doc = L.setCell(doc, monday, sel.row, sel.dow, collect());
+      persist();
+      refreshCell();
+    });
+  });
+  els.clearCellBtn.addEventListener('click', function () {
+    if (L.isEmptyCell(collect())) { say('This cell is already empty.'); return; }
+    if (!window.confirm('Clear the plan for ' + els.edHead.textContent + '?')) return;
+    doc = L.setCell(doc, monday, sel.row, sel.dow, {});
+    FIELDS.forEach(function (f) { els['f-' + f].value = ''; });
+    persist(); render();
+    say('Cleared ' + els.edHead.textContent + '.');
+  });
+
+  /* ---------- classes ---------- */
+  function renderRows() {
+    var courses = L.planCourses(cal());
+    clear(els.rowList);
+    doc.rows.forEach(function (r, i) {
+      var line = node('div', 'row-line' + (courses.length ? '' : ' no-course'));
+      var nameWrap = document.createElement('div');
+      var lab = node('label', '', 'Class ' + (i + 1));
+      lab.htmlFor = 'rowName-' + r.id;
+      var inp = document.createElement('input');
+      inp.type = 'text'; inp.id = 'rowName-' + r.id; inp.maxLength = LIM.rowName; inp.value = r.name;
+      inp.placeholder = 'e.g. Period 2 Civics';
+      inp.setAttribute('data-row', r.id);
+      nameWrap.appendChild(lab); nameWrap.appendChild(inp);
+      line.appendChild(nameWrap);
+      if (courses.length) {
+        var cWrap = document.createElement('div');
+        var cl = node('label', '', 'Calendar course');
+        cl.htmlFor = 'rowCourse-' + r.id;
+        var s = document.createElement('select');
+        s.id = 'rowCourse-' + r.id;
+        s.setAttribute('data-row', r.id);
+        var auto = node('option', '', 'Match by class name');
+        auto.value = '';
+        s.appendChild(auto);
+        courses.forEach(function (c) { var o = node('option', '', c.name); o.value = c.id; s.appendChild(o); });
+        s.value = courses.some(function (c) { return c.id === r.course; }) ? r.course : '';
+        cWrap.appendChild(cl); cWrap.appendChild(s);
+        line.appendChild(cWrap);
+      }
+      var del = node('button', 'danger small', 'Remove');
+      del.type = 'button';
+      del.setAttribute('data-del', r.id);
+      del.setAttribute('aria-label', 'Remove ' + rowName(r, i));
+      del.disabled = doc.rows.length <= 1;
+      line.appendChild(del);
+      els.rowList.appendChild(line);
+    });
+    els.addRowBtn.disabled = doc.rows.length >= LIM.rows;
+    els.addRowBtn.textContent = doc.rows.length >= LIM.rows ? 'Up to eight classes' : '+ Add a class';
+  }
+  function rowById(id) { for (var i = 0; i < doc.rows.length; i++) if (doc.rows[i].id === id) return doc.rows[i]; return null; }
+  els.rowList.addEventListener('input', function (e) {
+    var r = rowById(e.target.getAttribute('data-row'));
+    if (!r || e.target.tagName !== 'INPUT') return;
+    r.name = e.target.value.replace(/\s+/g, ' ').slice(0, LIM.rowName);
+    persist();
+    var keep = e.target.id, pos = e.target.selectionStart;
+    render();
+    var again = document.getElementById(keep);
+    if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (x) { /* not a text field */ } }
+  });
+  els.rowList.addEventListener('change', function (e) {
+    var r = rowById(e.target.getAttribute('data-row'));
+    if (!r || e.target.tagName !== 'SELECT') return;
+    r.course = e.target.value;
+    persist();
+  });
+  els.rowList.addEventListener('click', function (e) {
+    var id = e.target.getAttribute('data-del');
+    if (!id || doc.rows.length <= 1) return;
+    var r = rowById(id);
+    var name = rowName(r, doc.rows.indexOf(r));
+    var has = Object.keys(doc.weeks).some(function (k) { return doc.weeks[k].cells[id]; });
+    if (has && !window.confirm('Remove ' + name + ' and every plan written in its row, in every week? This cannot be undone.')) return;
+    doc.rows = doc.rows.filter(function (x) { return x.id !== id; });
+    doc = L.clean(doc);
+    if (sel.row === id) sel.row = doc.rows[0].id;
+    persist(); render();
+    say('Removed ' + name + '.');
+    els.addRowBtn.focus();
+  });
+  els.addRowBtn.addEventListener('click', function () {
+    if (doc.rows.length >= LIM.rows) return;
+    var id = L.newRowId(doc.rows);
+    doc.rows.push({ id: id, name: 'Period ' + (doc.rows.length + 1), course: '' });
+    persist(); render();
+    var inp = document.getElementById('rowName-' + id);
+    if (inp) { inp.focus(); inp.select(); }
+  });
+
+  /* ---------- moving between weeks ---------- */
+  function goTo(m) {
+    if (!L.isMonday(m)) return;
+    monday = m;
+    render();
+    say('');
+  }
+  els.prevWeekBtn.addEventListener('click', function () { goTo(L.addDays(monday, -7)); });
+  els.nextWeekBtn.addEventListener('click', function () { goTo(L.addDays(monday, 7)); });
+  els.thisWeekBtn.addEventListener('click', function () { goTo(L.mondayOf(todayIso())); });
+  els.dateInput.addEventListener('change', function () { if (L.isIso(els.dateInput.value)) goTo(L.mondayOf(els.dateInput.value)); });
+
+  els.copyBtn.addEventListener('click', function () {
+    var from = L.addDays(monday, -7);
+    if (L.isEmptyWeek(doc.weeks[from])) { say('The week before has nothing written to copy.'); return; }
+    if (!L.isEmptyWeek(doc.weeks[monday]) && !window.confirm('Replace everything in the ' + weekOf(monday) + ' with the plans from the week before?')) return;
+    doc.weeks = L.copyWeek(doc.weeks, from, monday);
+    persist(); render();
+    say('Copied the ' + weekOf(from) + ' into this week, each day onto the same day.');
+  });
+  els.fillBtn.addEventListener('click', function () {
+    var c = cal();
+    if (!c) { say('School Calendar has nothing saved on this device yet. Place your lessons in its pacing plan, then fill from it here.'); return; }
+    if (!L.planCourses(c).length) { say('School Calendar has no pacing plan with courses yet. Place your lessons there, then fill from it here.'); return; }
+    var r = L.fillFromPlan(doc, monday, c, SchoolDay);
+    if (!r.rows) { say('None of your classes matches a course in the calendar plan. Under Classes, pick each class’s course.'); render(); return; }
+    doc = r.doc;
+    persist(); render();
+    var words = r.filled ? 'Filled ' + r.filled + (r.filled === 1 ? ' topic' : ' topics') + ' from the calendar plan.' : 'The calendar plan has no new topics for this week.';
+    if (r.kept) words += r.kept === 1 ? ' 1 topic you typed was left as it was.' : ' ' + r.kept + ' topics you typed were left as they were.';
+    say(words);
+  });
+  els.clearWeekBtn.addEventListener('click', function () {
+    if (L.isEmptyWeek(doc.weeks[monday])) { say('The ' + weekOf(monday) + ' is already empty.'); return; }
+    if (!window.confirm('Clear every plan in the ' + weekOf(monday) + '? This cannot be undone.')) return;
+    delete doc.weeks[monday];
+    persist(); render();
+    say('Cleared the ' + weekOf(monday) + '.');
+  });
+
+  /* ---------- the file ---------- */
+  els.csvBtn.addEventListener('click', function () {
+    var table = L.weekTable(doc, monday);
+    if (table.length < 2) { say('The ' + weekOf(monday) + ' has nothing written to save.'); return; }
+    ExportKit.download(ExportKit.toCsv(table), ExportKit.filename('lesson-plans-' + monday, 'csv'), 'text/csv;charset=utf-8');
+    say('Downloaded the week as a CSV file.');
+  });
+
+  /* ---------- print: one landscape page, through the kit ---------- */
+  PrintKit.setPage({ paper: 'letter', orientation: 'landscape', margin: '0.4in' });
+  var PAGE_W = '10.2in', PAGE_H_PX = 7.7 * 96 - 8;   // Letter on its side less the two margins, and a little room
+  /* The first way, in this order, at which the sheet is no taller than the page, measured on an
+     off-screen copy at the page's width: every field at 10pt down to 7pt by quarter points, then
+     without the materials and standard lines (`lw-lean`) at 10pt down to 6.5pt, then that set closer
+     with the activities on one line (`lw-tight`) at 7pt down to 6pt. A realistic five-class week (an
+     80-character objective, a 90-character Do Now, four activities, homework, materials and a standard
+     in every cell) needs the third (AI-193). When none fits, every field is printed at 6pt and the kit
+     lets the week run to a second page; nothing is clipped. Returns { pt, lean, tight }. */
+  function sizes(from, to) { var out = []; for (var z = from * 4; z >= to * 4; z--) out.push(z / 4); return out; }
+  var TRIES = sizes(10, 7).map(function (pt) { return { pt: pt, lean: false, tight: false }; })
+    .concat(sizes(10, 6.5).map(function (pt) { return { pt: pt, lean: true, tight: false }; }))
+    .concat(sizes(7, 6).map(function (pt) { return { pt: pt, lean: true, tight: true }; }));
+  function fitAs(el, t) {
+    el.style.fontSize = t.pt + 'pt';
+    el.classList.toggle('lw-lean', t.lean);
+    el.classList.toggle('lw-tight', t.tight);
+  }
+  function fitSheet(sheet) {
+    var probe = node('div', 'lw-fit');
+    probe.style.width = PAGE_W;
+    document.body.appendChild(probe);
+    var copy = sheet.cloneNode(true);
+    copy.classList.remove('pk-page');
+    probe.appendChild(copy);
+    var pick = { pt: 6, lean: false, tight: false };
+    for (var i = 0; i < TRIES.length; i++) {
+      fitAs(copy, TRIES[i]);
+      if (copy.getBoundingClientRect().height <= PAGE_H_PX) { pick = TRIES[i]; break; }
+    }
+    document.body.removeChild(probe);
+    fitAs(sheet, pick);
+    return pick;
+  }
+  var PRINT_FIELDS = ['objective', 'doNow', 'activities', 'homework', 'materials', 'standard'];
+  var EXTRA_FIELDS = { materials: true, standard: true };   /* left off a week too full for one page */
+  function buildSheet() {
+    var c = cal();
+    var dates = L.weekDates(monday);
+    var area = els.printArea;
+    clear(area);
+    var sheet = node('div', 'lw-sheet pk-page');
+    sheet.appendChild(node('h1', '', 'Lesson plans: ' + weekOf(monday)));
+    var t = document.createElement('table');
+    var hr = document.createElement('tr');
+    hr.className = 'lw-head';
+    hr.appendChild(node('th', 'lw-corner', 'Class'));
+    L.DAYS.forEach(function (d) {
+      var th = node('th', '', L.DAY_NAMES[d] + ' ' + shortDate(dates[d - 1]));
+      var note = dayNote(c, dates[d - 1]);
+      if (note) th.appendChild(node('span', 'lw-note', note));
+      hr.appendChild(th);
+    });
+    var tb = document.createElement('tbody');
+    tb.appendChild(hr);
+    doc.rows.forEach(function (r, i) {
+      var tr = document.createElement('tr');
+      tr.appendChild(node('th', '', rowName(r, i)));
+      L.DAYS.forEach(function (d) {
+        var td = document.createElement('td');
+        var cell = L.cellAt(doc, monday, r.id, d);
+        if (cell.topic) td.appendChild(node('p', 'lw-topic', cell.topic));
+        PRINT_FIELDS.forEach(function (f) {
+          if (!cell[f]) return;
+          var p = node('p', 'lw-f' + (EXTRA_FIELDS[f] ? ' lw-extra' : ''));
+          p.appendChild(node('b', '', L.LABELS[f] + ': '));
+          if (f === 'activities') cell[f].split('\n').filter(function (a) { return a.trim(); }).forEach(function (a) { p.appendChild(node('span', 'lw-act', a.trim())); });
+          else p.appendChild(document.createTextNode(cell[f]));
+          td.appendChild(p);
+        });
+        tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    sheet.appendChild(t);
+    sheet.appendChild(node('p', 'lw-lean-note', 'Materials and standards are left off so the week fits on one page. You can find them on the grid and in the file that Download CSV saves.'));
+    fitSheet(sheet);
+    area.appendChild(sheet);
+  }
+  function printSheet() { buildSheet(); window.print(); }
+  els.printBtn.addEventListener('click', printSheet);
+  els.previewBtn.addEventListener('click', function () {
+    buildSheet();
+    PrintKit.preview({ trigger: els.previewBtn, onPrint: printSheet });
+  });
+  window.addEventListener('beforeprint', buildSheet);
+
+  /* ---------- boot ---------- */
+  render();
+  window.lessonWeekGrid = { doc: function () { return doc; }, monday: function () { return monday; } };
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

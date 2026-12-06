@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Projector Protractor &amp; Angle Maker</title>
+<meta name="description" content="A big protractor you drag and turn over an angle on the projector, then reveal the measure; an Angle Maker mode where you drag a ray to draw a given angle; and a printable measure-and-draw sheet at true size, with a key.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/125-protractor-angle-maker.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/125-protractor-angle-maker.html">
+<meta property="og:title" content="Projector Protractor &amp; Angle Maker — AsPerMyLessonPlan.com">
+<meta property="og:description" content="A big protractor you drag and turn over an angle on the projector, then reveal the measure; an Angle Maker mode where you drag a ray to draw a given angle; and a printable measure-and-draw sheet at true size, with a key.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Projector Protractor &amp; Angle Maker — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="A big protractor you drag and turn over an angle on the projector, then reveal the measure; an Angle Maker mode where you drag a ray to draw a given angle; and a printable measure-and-draw sheet at true size, with a key.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M4 25h24A12 12 0 0 0 4 25z' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Cpath d='M16 25l7-9' stroke='%231f3a5f' stroke-width='2'/%3E%3C/svg%3E">
+<!-- 125 Projector Protractor & Angle Maker (M23, AI-196, 2026-12-06).
+
+     Tools/protractor-angle-maker/pa-core.js (AngleKit, pure) holds every number: makeAngle() and
+     rays() (an angle is { deg, start, cw }), measure() by atan2 across the 0/360 wrap,
+     protractorReading(), snap(), and the sheet (makeSheet() from a seed, layoutSheet() in inches).
+     The page draws what AngleKit says and does no angle arithmetic of its own beyond turning a
+     pointer position into a direction. No Math.random in the core; the page makes its own rng
+     from the clock when it needs a new angle, and a sheet from its seed.
+
+     THE STAGE is one inline SVG on a .paper-sheet (light in both themes) that is built once and
+     never replaced, so a drag survives every update (the pointer is captured on the grabbed
+     element). The protractor is a group with transform translate(x y) rotate(-rot): its body is a
+     button (drag to move, arrows to move), its ring handle a slider (drag to turn about the
+     centre mark, Left / Right turn it 1 degree, Shift 5). The Angle Maker's second ray ends in a
+     slider handle: drag it (snap 1 or 5 degrees) or press Right / Up to open it and Left / Down to
+     close it (1 degree, Shift 5). All typed text goes in with textContent.
+
+     THE SHEET is one SVG per page whose width and height are the printable area in inches (the
+     paper less half-inch margins), in a viewBox of inches, so a ray is 2.5 in long on paper
+     whatever the screen does. Every page carries a one-inch scale bar and "print at 100%".
+     The key is the same layout with the answers. Printing is the kit's, through print-area.css
+     (#printArea.pk-paper, a direct child of body), with Preview pages in front of each Print.
+
+     Saved: angle_settings_v1 (the type, snap, and the sheet's options), written on the first
+     change. No student data; nothing leaves the browser. Nothing was printed on paper. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="protractor-angle-maker/pa-core.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1500px; margin: 0 auto; }
+  .layout { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 1.4rem; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+  label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .3rem; }
+  fieldset { border: 0; padding: 0; margin: 0 0 .7rem; }
+  legend { font-weight: 600; font-size: .85rem; margin-bottom: .3rem; padding: 0; }
+  label.radio, label.check { display: flex; align-items: center; gap: .45rem; font-weight: 400; font-size: .92rem; margin-bottom: .3rem; }
+  .inline-radios { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .hint { color: var(--muted); font-size: .82rem; margin: -.15rem 0 .7rem; }
+  input[type="text"], input[type="number"], select {
+    width: 100%; font-family: inherit; font-size: .92rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .45rem .55rem; margin-bottom: .6rem;
+  }
+  button {
+    font-family: inherit; font-size: .92rem; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+    border-radius: 7px; padding: .5rem .9rem;
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  button[aria-pressed="true"].secondary { background: var(--card-2); border-color: var(--accent); }
+  button:disabled, button:disabled:hover { opacity: .45; cursor: default; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .6rem; }
+  .status { font-size: .85rem; color: var(--muted); margin: 0 0 .4rem; min-height: 1.2em; }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  /* ---- the stage: a sheet of paper, light in either theme ---- */
+  .pa-stage { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.2rem; }
+  .pa-target { font-size: 1.6rem; font-weight: 700; margin: 0 0 .5rem; min-height: 1.5em; }
+  .pa-sheet { padding: .5rem; border-radius: 8px; border: 1px solid var(--line-strong); }
+  .pa-svg { display: block; width: 100%; height: auto; max-height: 72vh; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .pa-body { cursor: move; outline: none; }
+  .pa-handle { cursor: grab; outline: none; }
+  .pa-body:focus-visible .pa-edge { stroke: #b45309; stroke-width: 6; }
+  .pa-handle:focus-visible circle.pa-knob { stroke: #b45309; stroke-width: 7; }
+  .pa-handle:hover circle.pa-knob { fill: #dce8f6; }
+  .stage-bar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .8rem; }
+  .stage-bar .keys { color: var(--muted); font-size: .85rem; margin-left: auto; }
+  #stageArea.is-fullscreen { min-height: 100vh; border-radius: 0; border: 0; padding: 2vh 3vw; overflow: auto; }
+  #stageArea.is-fullscreen .pa-target { font-size: clamp(32px, 3vw, 60px); }
+  #stageArea.is-fullscreen .pa-svg { max-height: 74vh; }
+
+  /* ---- the sheet preview on screen ---- */
+  .sheet-pages { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .sheet-pages figure { margin: 0; }
+  .sheet-pages figcaption { font-size: .82rem; color: var(--muted); margin-top: .25rem; }
+  .sheet-pages svg { display: block; width: 100%; height: auto; border: 1px solid var(--line-strong); background: #fff; }
+
+  /* ---- paper (only in #printArea, black on white) ---- */
+  #printArea .pa-page { color: #000; }
+  #printArea .pa-page svg { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Projector Protractor &amp; Angle Maker</h1>
+      <p class="sub">Drag the protractor over an angle, turn it until its baseline lies along a ray, then reveal the measure. In Angle Maker, drag the second ray to draw the angle you are given. Or print a measure-and-draw sheet at true size, with a key.</p>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="card">
+        <h2>Mode</h2>
+        <fieldset>
+          <legend class="sr-only">What to do</legend>
+          <label class="radio" for="modeMeasure"><input type="radio" name="mode" id="modeMeasure" value="measure"> Measure an angle</label>
+          <label class="radio" for="modeMaker"><input type="radio" name="mode" id="modeMaker" value="maker"> Angle Maker (draw an angle)</label>
+          <label class="radio" for="modeSheet"><input type="radio" name="mode" id="modeSheet" value="sheet"> Measure and draw sheet</label>
+        </fieldset>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="card" id="measureCard">
+        <h2>Measure</h2>
+        <label for="typeSelect">Kind of angle</label>
+        <select id="typeSelect">
+          <option value="acute">Acute (10° to 80°)</option>
+          <option value="right">Right (90°)</option>
+          <option value="obtuse">Obtuse (100° to 170°)</option>
+          <option value="any">Any (10° to 170°)</option>
+        </select>
+        <p class="hint">Drag the protractor by its body; drag the round handle above it to turn it around the center mark. Both also work from the keyboard.</p>
+      </div>
+
+      <div class="card" id="makerCard" hidden>
+        <h2>Angle Maker</h2>
+        <label for="targetInput">Draw this angle (1° to 179°)</label>
+        <input type="number" id="targetInput" min="1" max="179" step="1" value="65">
+        <label for="snapSelect">Snap the ray to</label>
+        <select id="snapSelect">
+          <option value="1">Every 1°</option>
+          <option value="5">Every 5°</option>
+        </select>
+        <p class="hint">Drag the round handle at the end of the second ray. Or focus that handle and press Right or Up to open the angle, Left or Down to close it, 1° at a time (Shift for 5°).</p>
+      </div>
+
+      <div class="card" id="sheetCard" hidden>
+        <h2>Sheet</h2>
+        <label for="nMeasure">Angles to measure</label>
+        <select id="nMeasure"></select>
+        <label for="nDraw">Angles to draw</label>
+        <select id="nDraw"></select>
+        <fieldset>
+          <legend>Kinds of angle</legend>
+          <label class="check" for="kAcute"><input type="checkbox" id="kAcute"> Acute (10° to 80°)</label>
+          <label class="check" for="kRight"><input type="checkbox" id="kRight"> Right (90°)</label>
+          <label class="check" for="kObtuse"><input type="checkbox" id="kObtuse"> Obtuse (100° to 170°)</label>
+        </fieldset>
+        <label for="seedInput">Sheet number (the seed)</label>
+        <input type="text" id="seedInput" maxlength="12" autocomplete="off" inputmode="numeric">
+        <label class="check" for="seedLock"><input type="checkbox" id="seedLock"> Keep this number</label>
+        <label for="paperSelect">Paper</label>
+        <select id="paperSelect">
+          <option value="letter">US Letter</option>
+          <option value="a4">A4</option>
+        </select>
+        <div class="btnrow"><button type="button" class="secondary" id="newSheetBtn">New sheet</button></div>
+        <p class="hint">Print at 100% (actual size, not 'fit to page'): every page has a one-inch bar to check against a ruler. More angles take more pages: 4 and 4 take 2 or 3, 6 and 6 take 3, 8 and 8 take 3 or 4. Each drawing box is half a page wide, so a ray at any angle stays inside its box. No sheet has been printed on paper yet.</p>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewSheetBtn">Preview pages</button>
+          <button type="button" id="printSheetBtn">Print sheet</button>
+        </div>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewKeyBtn">Preview key</button>
+          <button type="button" id="printKeyBtn">Print key</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" id="stageCard">
+        <h2 id="stageHeading">Protractor</h2>
+        <div id="stageArea" class="pa-stage" aria-label="The angle and the protractor">
+          <p class="pa-target" id="targetShow" hidden></p>
+          <div class="pa-sheet paper-sheet">
+            <svg id="svg" class="pa-svg" viewBox="0 -40 1100 680" role="group" aria-label="An angle with a protractor over it" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+          <div class="stage-bar" id="measureBar">
+            <button type="button" id="newBtn">New angle</button>
+            <button type="button" id="revealBtn" class="secondary">Reveal the measure</button>
+            <button type="button" id="hideBtn" class="secondary" disabled>Hide</button>
+            <button type="button" id="resetBtn" class="secondary">Reset protractor</button>
+            <button type="button" id="stageBtn" class="secondary">Present fullscreen</button>
+            <span class="keys">F: fullscreen &middot; N: new &middot; R: reveal or hide</span>
+          </div>
+          <div class="stage-bar" id="makerBar" hidden>
+            <button type="button" id="newTargetBtn">New target</button>
+            <button type="button" id="answerBtn" class="secondary" aria-pressed="false">Show the answer ray</button>
+            <button type="button" id="resetBtn2" class="secondary">Reset protractor</button>
+            <button type="button" id="stageBtn2" class="secondary">Present fullscreen</button>
+            <span class="keys">F: fullscreen &middot; N: new target &middot; A: answer ray</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="sheetView" hidden>
+        <h2>Sheet preview</h2>
+        <label class="check" for="showKey"><input type="checkbox" id="showKey"> Show the key</label>
+        <div id="sheetPages" class="sheet-pages"></div>
+      </div>
+    </div>
+  </div>
+  <div id="live" class="sr-only" role="status" aria-live="polite"></div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'angle_settings_v1';
+  var K = AngleKit;
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var INK = '#16202e', NAVY = '#1f3a5f', GREEN = '#1c6b34';
+
+  var els = {};
+  ['modeMeasure', 'modeMaker', 'modeSheet', 'status', 'measureCard', 'makerCard', 'sheetCard', 'typeSelect',
+   'targetInput', 'snapSelect', 'nMeasure', 'nDraw', 'kAcute', 'kRight', 'kObtuse', 'seedInput', 'seedLock',
+   'paperSelect', 'newSheetBtn', 'previewSheetBtn', 'printSheetBtn', 'previewKeyBtn', 'printKeyBtn',
+   'stageCard', 'stageHeading', 'stageArea', 'targetShow', 'svg', 'measureBar', 'makerBar', 'newBtn', 'revealBtn',
+   'hideBtn', 'resetBtn', 'resetBtn2', 'stageBtn', 'stageBtn2', 'newTargetBtn', 'answerBtn', 'sheetView',
+   'showKey', 'sheetPages', 'live', 'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+  function say(msg) { els.status.textContent = msg; }
+  function announce(msg) { els.live.textContent = ''; setTimeout(function () { els.live.textContent = msg; }, 30); }
+  function S(tag, attrs, parent) {
+    var n = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) if (Object.prototype.hasOwnProperty.call(attrs, k) && attrs[k] !== null) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function rad(d) { return d * Math.PI / 180; }
+  function f(n) { return Math.round(n * 1000) / 1000; }
+
+  /* ---------- settings (written on the first change; a first visit stores nothing) ---------- */
+  var settings = { type: 'acute', snap: 1, nMeasure: 6, nDraw: 6, kinds: ['acute', 'right', 'obtuse'], seed: '', lock: false, paper: 'letter' };
+  var clockSeed = (Date.now() % 90000) + 1000;
+  function loadSettings() {
+    try {
+      var o = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!o || typeof o !== 'object') return;
+      if (K.TYPES.indexOf(o.type) >= 0) settings.type = o.type;
+      if (o.snap === 5) settings.snap = 5;
+      settings.nMeasure = Math.min(8, Math.max(4, Math.round(+o.nMeasure) || 6));
+      settings.nDraw = Math.min(8, Math.max(4, Math.round(+o.nDraw) || 6));
+      if (Array.isArray(o.kinds)) { var ks = o.kinds.filter(function (k) { return ['acute', 'right', 'obtuse'].indexOf(k) >= 0; }); if (ks.length) settings.kinds = ks; }
+      if (typeof o.seed === 'string' && /^\d{1,12}$/.test(o.seed)) settings.seed = o.seed;
+      settings.lock = o.lock === true;
+      if (o.paper === 'a4') settings.paper = 'a4';
+    } catch (e) { /* unreadable: keep the defaults */ }
+  }
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) { /* storage full or blocked */ } }
+  if (!settings.seed) settings.seed = String(clockSeed);
+
+  var rng = K.mulberry32(Date.now() % 2147483647 + 7);
+
+  /* ---------- the stage ---------- */
+  var VW = 1100, VH = 640, VX = 770, VY = 320, LEN = 290, R = 300;
+  var mode = 'measure';
+  var angle = null;               /* { deg, start, cw } */
+  var revealed = false;
+  var proto = { x: 330, y: 520, rot: 0 };
+  var maker = { start: 20, side: 1, deg: 30, target: 65, answer: false };
+
+  var svg = els.svg;
+  var g = {};                     /* the stage's elements, built once */
+
+  function dirPt(deg, r, ox, oy) { return { x: (ox === undefined ? VX : ox) + r * Math.cos(rad(deg)), y: (oy === undefined ? VY : oy) - r * Math.sin(rad(deg)) }; }
+  function setRay(line, head, deg, dashed) {
+    var tip = dirPt(deg, LEN), back = dirPt(deg, LEN - 24), perp = deg + 90;
+    var p1 = dirPt(perp, 9, back.x, back.y), p2 = dirPt(perp, -9, back.x, back.y);
+    line.setAttribute('x2', f(back.x)); line.setAttribute('y2', f(back.y));
+    head.setAttribute('points', f(tip.x) + ',' + f(tip.y) + ' ' + f(p1.x) + ',' + f(p1.y) + ' ' + f(p2.x) + ',' + f(p2.y));
+    if (dashed !== undefined) line.setAttribute('stroke-dasharray', dashed);
+  }
+
+  function buildProtractor(parent) {
+    var grp = S('g', { id: 'protractor' }, parent);
+    var body = S('g', { class: 'pa-body', id: 'protBody', tabindex: '0', role: 'button' }, grp);
+    S('path', { class: 'pa-edge', d: 'M ' + (-R - 16) + ' 0 L ' + (-R - 16) + ' 40 L ' + (R + 16) + ' 40 L ' + (R + 16) + ' 0 L ' + R + ' 0 A ' + R + ' ' + R + ' 0 0 0 ' + (-R) + ' 0 Z',
+      fill: 'rgba(120,170,225,.32)', stroke: NAVY, 'stroke-width': 3, 'stroke-linejoin': 'round' }, body);
+    var t, th, a, b, len, lab;
+    for (th = 0; th <= 180; th++) {
+      len = th % 10 === 0 ? 22 : th % 5 === 0 ? 16 : 9;
+      a = dirPt(th, R, 0, 0); b = dirPt(th, R - len, 0, 0);
+      S('line', { x1: f(a.x), y1: f(a.y), x2: f(b.x), y2: f(b.y), stroke: INK, 'stroke-width': th % 10 === 0 ? 2 : 1 }, body);
+      a = dirPt(th, R - 70, 0, 0); b = dirPt(th, R - 70 - len, 0, 0);
+      S('line', { x1: f(a.x), y1: f(a.y), x2: f(b.x), y2: f(b.y), stroke: INK, 'stroke-width': th % 10 === 0 ? 2 : 1 }, body);
+      if (th % 10 === 0) {
+        /* outer scale: the number sits just inside its long tick, turned to follow the arc; 0 and 180 sit on
+           the strip under the baseline, upright, so no number is cut by the line (AI-196b). Every number is
+           24 viewBox units: 17 px or more at 1280x720 (test: smoke-protractor.mjs) */
+        lab = dirPt(th, R - 40, 0, 0);
+        var edge = th === 0 || th === 180;
+        t = S('text', { x: f(lab.x), y: f(edge ? 22 : lab.y), 'font-size': 24, 'font-weight': 700, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: INK, class: 'pa-num pa-num-outer' }, body);
+        if (!edge) t.setAttribute('transform', 'rotate(' + (90 - th) + ' ' + f(lab.x) + ' ' + f(lab.y) + ')');
+        t.textContent = th;
+        /* inner scale: turned along the ray (right way up on the left half) so a three-digit number is as
+           tall as the arc has room for, not as wide */
+        lab = dirPt(th, R - 124, 0, 0);
+        t = S('text', { x: f(lab.x), y: f(edge ? 22 : lab.y), 'font-size': 24, 'font-weight': 600, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: '#3a4a5e', class: 'pa-num pa-num-inner' }, body);
+        if (!edge) t.setAttribute('transform', 'rotate(' + (th <= 90 ? -th : 180 - th) + ' ' + f(lab.x) + ' ' + f(lab.y) + ')');
+        t.textContent = 180 - th;
+      }
+    }
+    S('line', { x1: -R - 16, y1: 0, x2: R + 16, y2: 0, stroke: INK, 'stroke-width': 2.5 }, body);
+    S('line', { x1: 0, y1: -16, x2: 0, y2: 16, stroke: '#b3382c', 'stroke-width': 2.5 }, body);
+    S('line', { x1: -16, y1: 0, x2: 16, y2: 0, stroke: '#b3382c', 'stroke-width': 2.5 }, body);
+    S('circle', { cx: 0, cy: 0, r: 5, fill: 'none', stroke: '#b3382c', 'stroke-width': 2 }, body);
+    /* a transparent hit area over the bowl so the body can be grabbed anywhere on it */
+    S('path', { d: 'M ' + (-R) + ' 0 A ' + R + ' ' + R + ' 0 0 1 ' + R + ' 0 Z', fill: 'transparent', stroke: 'none', 'data-hit': 'body' }, body);
+
+    var hnd = S('g', { class: 'pa-handle', id: 'protHandle', tabindex: '0', role: 'slider', 'aria-valuemin': 0, 'aria-valuemax': 359 }, grp);
+    S('line', { x1: 0, y1: -R, x2: 0, y2: -R - 14, stroke: NAVY, 'stroke-width': 4 }, hnd);
+    S('circle', { class: 'pa-knob', cx: 0, cy: -R - 32, r: 20, fill: '#fff', stroke: NAVY, 'stroke-width': 4 }, hnd);
+    S('path', { d: 'M -9 ' + (-R - 36) + ' A 9 9 0 1 1 0 ' + (-R - 23) + ' M -9 ' + (-R - 36) + ' l 0 -7 m 0 7 l 7 0', fill: 'none', stroke: NAVY, 'stroke-width': 3, 'stroke-linecap': 'round' }, hnd);
+    g.protBody = body; g.protHandle = hnd; g.prot = grp;
+  }
+
+  function buildStage() {
+    clear(svg);
+    S('rect', { x: 0, y: -40, width: VW, height: VH + 40, fill: '#fbfcfe' }, svg);
+    g.arc = S('path', { fill: 'rgba(31,58,95,.10)', stroke: NAVY, 'stroke-width': 3 }, svg);
+    g.ray2Answer = S('line', { x1: VX, y1: VY, stroke: GREEN, 'stroke-width': 5, 'stroke-dasharray': '14 10' }, svg);
+    g.head2Answer = S('polygon', { fill: GREEN }, svg);
+    g.ray1 = S('line', { x1: VX, y1: VY, stroke: INK, 'stroke-width': 6, 'stroke-linecap': 'round' }, svg);
+    g.head1 = S('polygon', { fill: INK }, svg);
+    g.ray2 = S('line', { x1: VX, y1: VY, stroke: INK, 'stroke-width': 6, 'stroke-linecap': 'round' }, svg);
+    g.head2 = S('polygon', { fill: INK }, svg);
+    S('circle', { cx: VX, cy: VY, r: 8, fill: INK }, svg);
+    g.reading = S('text', { x: 40, y: 92, 'font-size': 74, 'font-weight': 800, fill: NAVY, 'font-family': 'Segoe UI, system-ui, Arial, sans-serif' }, svg);
+    g.check = S('text', { x: 40, y: 150, 'font-size': 34, 'font-weight': 700, fill: GREEN, 'font-family': 'Segoe UI, system-ui, Arial, sans-serif' }, svg);
+    g.mark = S('text', { 'font-size': 44, 'font-weight': 800, fill: NAVY, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-family': 'Segoe UI, system-ui, Arial, sans-serif' }, svg);
+    /* the Angle Maker's handle on the second ray */
+    g.rayHandle = S('g', { class: 'pa-handle', id: 'rayHandle', tabindex: '0', role: 'slider', 'aria-valuemin': 0, 'aria-valuemax': 180 }, svg);
+    S('circle', { class: 'pa-knob', r: 20, fill: '#fff', stroke: NAVY, 'stroke-width': 5 }, g.rayHandle);
+    S('circle', { r: 6, fill: NAVY }, g.rayHandle);
+    buildProtractor(svg);
+  }
+
+  /* the arc and the measure between the two rays (directions a and b, `deg` between) */
+  function drawMark(a, b, deg, text) {
+    var r = 90;
+    /* the short way round: counter-clockwise from `from` to `to` */
+    var d = K.norm360(b - a), from = a, to = b;
+    if (d > 180) { from = b; to = a; }
+    var p = dirPt(from, r), q = dirPt(to, r);
+    var span = K.norm360(to - from);
+    g.arc.setAttribute('d', 'M ' + f(VX) + ' ' + f(VY) + ' L ' + f(p.x) + ' ' + f(p.y) + ' A ' + r + ' ' + r + ' 0 ' + (span > 180 ? 1 : 0) + ' 0 ' + f(q.x) + ' ' + f(q.y) + ' Z');
+    g.arc.setAttribute('visibility', 'visible');
+    var mid = from + span / 2, tp = dirPt(mid, deg >= 100 ? 140 : 165);
+    g.mark.setAttribute('x', f(tp.x)); g.mark.setAttribute('y', f(tp.y));
+    g.mark.textContent = text;
+    g.mark.setAttribute('visibility', 'visible');
+  }
+  function hideMark() { g.arc.setAttribute('visibility', 'hidden'); g.mark.setAttribute('visibility', 'hidden'); }
+
+  function drawProtractor() {
+    g.prot.setAttribute('transform', 'translate(' + f(proto.x) + ' ' + f(proto.y) + ') rotate(' + f(-proto.rot) + ')');
+    g.protBody.setAttribute('aria-label', 'Protractor. Center mark at ' + Math.round(proto.x) + ', ' + Math.round(proto.y) + '. Arrow keys move it, Shift for bigger steps.');
+    g.protHandle.setAttribute('aria-label', 'Turn the protractor. It is turned ' + Math.round(proto.rot) + ' degrees. Left and Right turn it 1 degree, Shift 5.');
+    g.protHandle.setAttribute('aria-valuenow', Math.round(proto.rot));
+    g.protHandle.setAttribute('aria-valuetext', Math.round(proto.rot) + ' degrees');
+  }
+
+  function draw() {
+    var measureMode = mode === 'measure';
+    g.rayHandle.setAttribute('display', measureMode ? 'none' : 'inline');
+    g.ray2Answer.setAttribute('display', 'none'); g.head2Answer.setAttribute('display', 'none');
+    g.check.textContent = '';
+    if (measureMode) {
+      var r = K.rays(angle);
+      setRay(g.ray1, g.head1, r.a); setRay(g.ray2, g.head2, r.b);
+      g.reading.textContent = revealed ? angle.deg + '°' : '';
+      if (revealed) drawMark(r.a, r.b, angle.deg, ''); else hideMark();
+      els.targetShow.hidden = true;
+      els.revealBtn.disabled = revealed; els.hideBtn.disabled = !revealed;
+    } else {
+      var b = K.norm360(maker.start + maker.side * maker.deg);
+      setRay(g.ray1, g.head1, maker.start); setRay(g.ray2, g.head2, b);
+      var hp = dirPt(b, LEN + 4);
+      g.rayHandle.setAttribute('transform', 'translate(' + f(hp.x) + ' ' + f(hp.y) + ')');
+      g.rayHandle.setAttribute('aria-valuenow', maker.deg);
+      g.rayHandle.setAttribute('aria-valuetext', maker.deg + ' degrees');
+      g.rayHandle.setAttribute('aria-label', 'Second ray. The angle is ' + maker.deg + ' degrees. Right or Up opens it, Left or Down closes it, 1 degree at a time, Shift for 5.');
+      g.reading.textContent = maker.deg + '°';
+      if (maker.deg > 0 && maker.deg < 180) drawMark(maker.start, b, maker.deg, ''); else hideMark();
+      var hit = maker.deg === maker.target;
+      g.check.textContent = hit ? '✓ That is ' + maker.target + '°' : '';
+      els.targetShow.hidden = false;
+      els.targetShow.textContent = 'Draw ' + maker.target + '°';
+      if (maker.answer) {
+        var ab = K.norm360(maker.start + maker.side * maker.target);
+        setRay(g.ray2Answer, g.head2Answer, ab, '14 10');
+        g.ray2Answer.setAttribute('display', 'inline'); g.head2Answer.setAttribute('display', 'inline');
+      }
+      els.answerBtn.setAttribute('aria-pressed', String(maker.answer));
+      els.answerBtn.textContent = maker.answer ? 'Hide the answer ray' : 'Show the answer ray';
+    }
+    drawProtractor();
+  }
+
+  /* ---------- pointer helpers ---------- */
+  function toStage(ev) {
+    var pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    var m = svg.getScreenCTM();
+    if (!m) return { x: 0, y: 0 };
+    var p = pt.matrixTransform(m.inverse());
+    return { x: p.x, y: p.y };
+  }
+  function dirOf(p, ox, oy) { return K.norm360(Math.atan2(-(p.y - oy), p.x - ox) * 180 / Math.PI); }
+  function clampProto() { proto.x = Math.min(VW - 20, Math.max(20, proto.x)); proto.y = Math.min(VH - 10, Math.max(20, proto.y)); }
+
+  function drag(target, onStart, onMove, onEnd) {
+    var active = null;
+    target.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== undefined && ev.button !== 0) return;
+      active = ev.pointerId;
+      try { target.setPointerCapture(ev.pointerId); } catch (e) { /* synthetic pointer */ }
+      onStart(toStage(ev));
+      ev.preventDefault();
+      target.focus && target.focus({ preventScroll: true });
+    });
+    target.addEventListener('pointermove', function (ev) { if (active === ev.pointerId) onMove(toStage(ev)); });
+    function end(ev) { if (active === ev.pointerId) { active = null; if (onEnd) onEnd(); } }
+    target.addEventListener('pointerup', end);
+    target.addEventListener('pointercancel', end);
+  }
+
+  function buildHandlers() {
+    var grab = null;
+    drag(g.protBody, function (p) { grab = { dx: proto.x - p.x, dy: proto.y - p.y }; },
+      function (p) { proto.x = p.x + grab.dx; proto.y = p.y + grab.dy; clampProto(); drawProtractor(); });
+    var off = 0;
+    drag(g.protHandle, function (p) { off = proto.rot - (dirOf(p, proto.x, proto.y) - 90); },
+      function (p) { proto.rot = K.norm360(dirOf(p, proto.x, proto.y) - 90 + off); drawProtractor(); },
+      function () { announce('Protractor turned ' + Math.round(proto.rot) + ' degrees.'); });
+    drag(g.rayHandle, function (p) { setMakerFrom(p); }, function (p) { setMakerFrom(p); },
+      function () { announce('The angle is ' + maker.deg + ' degrees' + (maker.deg === maker.target ? ', which is the target.' : '.')); });
+
+    g.protBody.addEventListener('keydown', function (ev) {
+      var step = ev.shiftKey ? 40 : 10, used = true;
+      if (ev.key === 'ArrowLeft') proto.x -= step; else if (ev.key === 'ArrowRight') proto.x += step;
+      else if (ev.key === 'ArrowUp') proto.y -= step; else if (ev.key === 'ArrowDown') proto.y += step;
+      else used = false;
+      if (used) { ev.preventDefault(); clampProto(); drawProtractor(); }
+    });
+    g.protHandle.addEventListener('keydown', function (ev) {
+      var step = ev.shiftKey ? 5 : 1, used = true;
+      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowDown') proto.rot = K.norm360(proto.rot + step);   /* counter-clockwise */
+      else if (ev.key === 'ArrowRight' || ev.key === 'ArrowUp') proto.rot = K.norm360(proto.rot - step);
+      else if (ev.key === 'Home') proto.rot = 0;
+      else used = false;
+      if (used) { ev.preventDefault(); drawProtractor(); announce('Protractor turned ' + Math.round(proto.rot) + ' degrees.'); }
+    });
+    g.rayHandle.addEventListener('keydown', function (ev) {
+      var step = ev.shiftKey ? 5 : 1, used = true;
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowUp') maker.deg = Math.min(180, maker.deg + step);
+      else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowDown') maker.deg = Math.max(0, maker.deg - step);
+      else if (ev.key === 'Home') maker.deg = 0;
+      else if (ev.key === 'End') maker.deg = 180;
+      else used = false;
+      if (used) {
+        ev.preventDefault(); draw();
+        announce(maker.deg + ' degrees' + (maker.deg === maker.target ? ', the target.' : '.'));
+      }
+    });
+  }
+
+  /* the second ray follows the pointer: the angle from the first ray, snapped, and which side it is on */
+  function setMakerFrom(p) {
+    var d = dirOf(p, VX, VY);
+    var rel = K.norm360(d - maker.start);
+    var deg = rel <= 180 ? rel : 360 - rel;
+    deg = Math.min(180, Math.max(0, K.snap(deg, settings.snap)));
+    if (deg > 0 && deg < 180) maker.side = rel <= 180 ? 1 : -1;
+    maker.deg = deg;
+    draw();
+  }
+
+  /* ---------- modes ---------- */
+  function newAngle() {
+    angle = K.makeAngle(settings.type, rng);
+    revealed = false;
+    draw();
+    say('A new angle.');
+    announce('A new angle is on the screen.');
+  }
+  function newTarget() {
+    var a = K.makeAngle('any', rng);
+    maker.target = Math.min(179, Math.max(1, a.deg)); maker.start = a.start; maker.side = a.cw ? -1 : 1; maker.deg = 30; maker.answer = false;
+    els.targetInput.value = maker.target;
+    draw();
+    say('A new target: draw ' + maker.target + '°.');
+    announce('Draw ' + maker.target + ' degrees.');
+  }
+  function resetProtractor() { proto = { x: 330, y: 520, rot: 0 }; draw(); say('Protractor put back.'); }
+  function reveal(on) {
+    revealed = on; draw();
+    announce(on ? 'The angle measures ' + angle.deg + ' degrees.' : 'The measure is hidden.');
+  }
+
+  function setMode(m) {
+    mode = m;
+    els.modeMeasure.checked = m === 'measure'; els.modeMaker.checked = m === 'maker'; els.modeSheet.checked = m === 'sheet';
+    els.measureCard.hidden = m !== 'measure'; els.makerCard.hidden = m !== 'maker'; els.sheetCard.hidden = m !== 'sheet';
+    els.stageCard.hidden = m === 'sheet'; els.sheetView.hidden = m !== 'sheet';
+    els.measureBar.hidden = m !== 'measure'; els.makerBar.hidden = m !== 'maker';
+    els.stageHeading.textContent = m === 'maker' ? 'Angle Maker' : 'Protractor';
+    if (m === 'sheet') drawSheetPreview(); else draw();
+    say(m === 'sheet' ? 'Sheet ' + settings.seed + '. The key shows the answers.'
+      : m === 'maker' ? 'Draw ' + maker.target + '°: drag the second ray until the reading matches.'
+      : 'Put the protractor on the angle, then Reveal.');
+  }
+  [els.modeMeasure, els.modeMaker, els.modeSheet].forEach(function (r) { r.addEventListener('change', function () { if (r.checked) setMode(r.value); }); });
+
+  els.newBtn.addEventListener('click', newAngle);
+  els.revealBtn.addEventListener('click', function () { reveal(true); });
+  els.hideBtn.addEventListener('click', function () { reveal(false); });
+  els.resetBtn.addEventListener('click', resetProtractor);
+  els.resetBtn2.addEventListener('click', resetProtractor);
+  els.newTargetBtn.addEventListener('click', newTarget);
+  els.answerBtn.addEventListener('click', function () { maker.answer = !maker.answer; draw(); });
+  els.typeSelect.addEventListener('change', function () { settings.type = els.typeSelect.value; persist(); newAngle(); });
+  els.snapSelect.addEventListener('change', function () { settings.snap = els.snapSelect.value === '5' ? 5 : 1; persist(); });
+  els.targetInput.addEventListener('input', function () {
+    var v = Math.round(Number(els.targetInput.value));
+    if (isFinite(v) && v >= 1 && v <= 179) { maker.target = v; draw(); }
+  });
+
+  /* ---------- the projector ---------- */
+  Stage.mount(els.stageArea, {
+    button: els.stageBtn, labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' },
+    hotkeys: {
+      n: function () { if (mode === 'measure') newAngle(); else newTarget(); },
+      r: function () { if (mode === 'measure') reveal(!revealed); },
+      a: function () { if (mode === 'maker') { maker.answer = !maker.answer; draw(); } }
+    },
+    hotkeysWhenActive: true,
+    enabled: function () { return mode !== 'sheet'; }
+  });
+  els.stageBtn2.addEventListener('click', function () { els.stageBtn.click(); });
+
+  /* ---------- the sheet ---------- */
+  var built = false, builtKey = false, idCounter = 0;
+  function sheetModel() {
+    return K.makeSheet({ seed: settings.seed, nMeasure: settings.nMeasure, nDraw: settings.nDraw, kinds: settings.kinds });
+  }
+  function T(parent, x, y, str, size, o) {
+    o = o || {};
+    var t = S('text', { x: f(x), y: f(y), 'font-size': size, 'font-family': 'Arial, Helvetica, sans-serif', 'font-weight': o.weight || 400, fill: '#000', 'text-anchor': o.anchor || 'start' }, parent);
+    t.textContent = str;
+    return t;
+  }
+  function inchRay(parent, ox, oy, deg, len, o) {
+    o = o || {};
+    var tip = { x: ox + len * Math.cos(rad(deg)), y: oy - len * Math.sin(rad(deg)) };
+    S('line', { x1: f(ox), y1: f(oy), x2: f(tip.x), y2: f(tip.y), stroke: '#000', 'stroke-width': o.w || 0.022, 'stroke-linecap': 'round', 'stroke-dasharray': o.dash || 'none', class: o.cls || 'pa-ray', 'data-box': o.box ? o.box.map(f).join(' ') : null }, parent);
+    var back = { x: ox + (len - 0.14) * Math.cos(rad(deg)), y: oy - (len - 0.14) * Math.sin(rad(deg)) };
+    var nx = -Math.sin(rad(deg)) * 0.05, ny = -Math.cos(rad(deg)) * 0.05;
+    S('polygon', { points: f(tip.x) + ',' + f(tip.y) + ' ' + f(back.x + nx) + ',' + f(back.y + ny) + ' ' + f(back.x - nx) + ',' + f(back.y - ny), fill: '#000' }, parent);
+  }
+  function arcMark(parent, ox, oy, a, b, r) {
+    var d = K.norm360(b - a), from = a, to = b;
+    if (d > 180) { from = b; to = a; }
+    var span = K.norm360(to - from);
+    var p = { x: ox + r * Math.cos(rad(from)), y: oy - r * Math.sin(rad(from)) }, q = { x: ox + r * Math.cos(rad(to)), y: oy - r * Math.sin(rad(to)) };
+    S('path', { d: 'M ' + f(p.x) + ' ' + f(p.y) + ' A ' + r + ' ' + r + ' 0 ' + (span > 180 ? 1 : 0) + ' 0 ' + f(q.x) + ' ' + f(q.y), fill: 'none', stroke: '#000', 'stroke-width': 0.016 }, parent);
+  }
+
+  /* one page of the sheet (or its key) as an SVG whose width and height are inches */
+  function pageSvg(L, pi, isKey, seed, pages) {
+    var svgEl = document.createElementNS(SVGNS, 'svg');
+    svgEl.setAttribute('xmlns', SVGNS);
+    svgEl.setAttribute('width', f(L.W) + 'in'); svgEl.setAttribute('height', f(L.H) + 'in');
+    svgEl.setAttribute('viewBox', '0 0 ' + f(L.W) + ' ' + f(L.H));
+    svgEl.setAttribute('role', 'img');
+    svgEl.setAttribute('class', 'pa-sheet-svg');
+    svgEl.setAttribute('aria-label', (isKey ? 'Key, page ' : 'Measure and draw sheet, page ') + (pi + 1) + ' of ' + pages);
+    if (pi === 0) {
+      T(svgEl, 0, 0.3, isKey ? 'Key: measure and draw' : 'Measure and draw', 0.27, { weight: 700 });
+      if (!isKey) T(svgEl, L.W, 0.3, 'Name ______________________   Date ________', 0.15, { anchor: 'end' });
+      T(svgEl, 0, 0.55, 'Sheet ' + seed + '. ' + (isKey ? 'Measure: the numbers are the answers. Draw: the dashed rays are the answers.' : 'Use a protractor. Read the scale that starts at 0° on one ray of the angle.'), 0.14);
+    }
+    L.pages[pi].placed.forEach(function (q) {
+      var it = q.item, x = q.x, y = q.y;
+      if (it.kind === 'head') {
+        T(svgEl, x, y + 0.24, it.text, 0.2, { weight: 700 });
+        S('line', { x1: x, y1: f(y + 0.3), x2: f(x + it.w), y2: f(y + 0.3), stroke: '#000', 'stroke-width': 0.012 }, svgEl);
+      } else if (it.kind === 'measure') {
+        var b = it.box, r = K.rays(it.angle);
+        var ox = x + L.pad + (it.w - 2 * L.pad - b.w) / 2 - b.x0, oy = y + L.pad + b.y1;
+        inchRay(svgEl, ox, oy, r.a, K.RAY_IN); inchRay(svgEl, ox, oy, r.b, K.RAY_IN);
+        S('circle', { cx: f(ox), cy: f(oy), r: 0.035, fill: '#000' }, svgEl);
+        if (isKey) {
+          arcMark(svgEl, ox, oy, r.a, r.b, 0.45);
+        }
+        var by = y + it.h - 0.1;
+        T(svgEl, x + 0.05, by, it.n + '.', 0.17, { weight: 700 });
+        if (isKey) T(svgEl, x + 0.4, by, it.angle.deg + '°  (' + K.classify(it.angle.deg) + ')', 0.17, { weight: 700 });
+        else T(svgEl, x + 0.4, by, 'The angle is ________°', 0.16);
+      } else if (it.kind === 'draw') {
+        var G = K.drawGeometry(it), vx = x + G.vx, vy = y + G.vy;
+        T(svgEl, x + G.label.x, y + G.label.base, it.n + '. Draw ' + it.deg + '°', 0.18, { weight: 700 });
+        S('circle', { cx: f(vx), cy: f(vy), r: 0.035, fill: '#000' }, svgEl);
+        inchRay(svgEl, vx, vy, 0, K.DRAW_BASE_IN);
+        if (isKey) {
+          inchRay(svgEl, vx, vy, it.deg, K.DRAW_ANS_IN, { dash: '0.08 0.05', w: 0.03, cls: 'pa-answer', box: [x, y, it.w, it.h] });
+          arcMark(svgEl, vx, vy, 0, it.deg, 0.45);
+        }
+      }
+    });
+    /* the scale bar, on every page */
+    var sy = L.H - 0.3;
+    S('line', { class: 'pa-scalebar', x1: 0, y1: f(sy), x2: 1, y2: f(sy), stroke: '#000', 'stroke-width': 0.02 }, svgEl);
+    S('line', { x1: 0, y1: f(sy - 0.07), x2: 0, y2: f(sy + 0.07), stroke: '#000', 'stroke-width': 0.02 }, svgEl);
+    S('line', { x1: 1, y1: f(sy - 0.07), x2: 1, y2: f(sy + 0.07), stroke: '#000', 'stroke-width': 0.02 }, svgEl);
+    T(svgEl, 0.5, f(sy + 0.22), '1 inch', 0.13, { anchor: 'middle' });
+    T(svgEl, 1.2, f(sy + 0.05), 'Print at 100% (actual size). This bar should measure exactly 1 inch.', 0.14);
+    T(svgEl, L.W, f(sy + 0.05), 'Page ' + (pi + 1) + ' of ' + pages, 0.14, { anchor: 'end' });
+    return svgEl;
+  }
+  function sheetPages(isKey) {
+    var sheet = sheetModel();
+    var L = K.layoutSheet(sheet, settings.paper);
+    return L.pages.map(function (p, i) { return pageSvg(L, i, isKey, settings.seed, L.pages.length); });
+  }
+
+  function drawSheetPreview() {
+    clear(els.sheetPages);
+    var pages = sheetPages(els.showKey.checked);
+    pages.forEach(function (s, i) {
+      var fig = el('figure');
+      fig.appendChild(s);
+      fig.appendChild(el('figcaption', '', (els.showKey.checked ? 'Key, page ' : 'Page ') + (i + 1) + ' of ' + pages.length + ' (shown smaller than it prints)'));
+      els.sheetPages.appendChild(fig);
+    });
+  }
+
+  function buildSheet(isKey) {
+    PrintKit.setPage({ paper: settings.paper, orientation: 'portrait', margin: '0.5in' });
+    clear(els.printArea);
+    sheetPages(isKey).forEach(function (s) {
+      var page = el('div', 'pa-page pk-page');
+      page.appendChild(s);
+      els.printArea.appendChild(page);
+    });
+    built = true; builtKey = isKey;
+    return true;
+  }
+  function printWhat(isKey) { if (buildSheet(isKey)) window.print(); }
+  els.printSheetBtn.addEventListener('click', function () { printWhat(false); });
+  els.printKeyBtn.addEventListener('click', function () { printWhat(true); });
+  els.previewSheetBtn.addEventListener('click', function () {
+    if (buildSheet(false)) PrintKit.preview({ trigger: els.previewSheetBtn, onPrint: function () { printWhat(false); } });
+  });
+  els.previewKeyBtn.addEventListener('click', function () {
+    if (buildSheet(true)) PrintKit.preview({ trigger: els.previewKeyBtn, onPrint: function () { printWhat(true); } });
+  });
+  window.addEventListener('beforeprint', function () { if (!built) buildSheet(false); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  function sheetChanged() { built = false; drawSheetPreview(); if (mode === 'sheet') say('Sheet ' + settings.seed + '. The key shows the answers.'); }
+  function fillCounts(sel) { for (var n = 4; n <= 8; n++) { var o = el('option', '', String(n)); o.value = n; sel.appendChild(o); } }
+  fillCounts(els.nMeasure); fillCounts(els.nDraw);
+  els.nMeasure.addEventListener('change', function () { settings.nMeasure = +els.nMeasure.value; persist(); sheetChanged(); });
+  els.nDraw.addEventListener('change', function () { settings.nDraw = +els.nDraw.value; persist(); sheetChanged(); });
+  [['kAcute', 'acute'], ['kRight', 'right'], ['kObtuse', 'obtuse']].forEach(function (p) {
+    els[p[0]].addEventListener('change', function () {
+      var ks = ['acute', 'right', 'obtuse'].filter(function (k) { return els[{ acute: 'kAcute', right: 'kRight', obtuse: 'kObtuse' }[k]].checked; });
+      if (!ks.length) { els[p[0]].checked = true; say('Keep at least one kind of angle.'); return; }
+      settings.kinds = ks; persist(); sheetChanged();
+    });
+  });
+  els.seedInput.addEventListener('input', function () {
+    var v = els.seedInput.value.replace(/\D/g, '').slice(0, 12);
+    if (v !== '') { settings.seed = v; persist(); sheetChanged(); }
+  });
+  els.seedInput.addEventListener('blur', function () { els.seedInput.value = settings.seed; });
+  els.seedLock.addEventListener('change', function () { settings.lock = els.seedLock.checked; persist(); syncSheetControls(); });
+  els.newSheetBtn.addEventListener('click', function () {
+    if (settings.lock) return;
+    settings.seed = String(1 + Math.floor(rng() * 99999));
+    persist(); syncSheetControls(); sheetChanged();
+    say('A new sheet: number ' + settings.seed + '.');
+  });
+  els.paperSelect.addEventListener('change', function () { settings.paper = els.paperSelect.value === 'a4' ? 'a4' : 'letter'; persist(); sheetChanged(); });
+  els.showKey.addEventListener('change', drawSheetPreview);
+  function syncSheetControls() {
+    els.nMeasure.value = settings.nMeasure; els.nDraw.value = settings.nDraw;
+    els.kAcute.checked = settings.kinds.indexOf('acute') >= 0; els.kRight.checked = settings.kinds.indexOf('right') >= 0; els.kObtuse.checked = settings.kinds.indexOf('obtuse') >= 0;
+    els.seedInput.value = settings.seed; els.seedLock.checked = settings.lock; els.paperSelect.value = settings.paper;
+    els.newSheetBtn.disabled = settings.lock;
+  }
+
+  /* ---------- go ---------- */
+  loadSettings();
+  els.typeSelect.value = settings.type; els.snapSelect.value = String(settings.snap);
+  syncSheetControls();
+  buildStage();
+  buildHandlers();
+  angle = K.makeAngle(settings.type, rng);
+  var qs = /[?&]mode=(maker|sheet)\b/.exec(location.search);
+  setMode(qs ? qs[1] : 'measure');
+  document.body.setAttribute('data-ready', 'yes');
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

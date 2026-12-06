@@ -578,8 +578,9 @@
     } },
 
     /* 008 Behavior Points: tags and point values, display settings, teams
-       (names, colours) and the seating link stay; names, points, counts,
-       the log, history, goals, team members and team scores go. */
+       (names, colours), the store's rewards and the seating link stay; names,
+       points, counts, the log, history, goals, team members, team scores and
+       the store's purchases go. */
     { key: 'behavior-points-tracker-sections', tool: '008', kind: 'reduce', reduce: function (v) {
       return eachSet(v, 'sets', function (s, r) {
         var list = lines(s.namesText);
@@ -593,6 +594,11 @@
           if (isObj(s[f])) { var z = {}; Object.keys(s[f]).forEach(function (t) { z[t] = 0; }); s[f] = z; }
         });
         if ('teamLog' in s) s.teamLog = [];
+        /* The class store (G16): what was bought, the carried totals and the
+           notes marked sent go; the rewards and the note-home number stay. */
+        if ('spend' in s) { took(r, 'store purchases', size(s.spend)); s.spend = []; }
+        if ('noteHome' in s) s.noteHome = {};
+        if ('storeCarry' in s) s.storeCarry = { earned: {}, spent: {} };
         keeps(r, 'behaviours with their points', size(s.tags));
       }, 'classes');
     } },
@@ -874,12 +880,14 @@
     { key: 'np_skipped', tool: '007', kind: 'delete' },
     { key: 'crh_archived_students', tool: '006', kind: 'delete' },
     { key: 'crh_flags_v1', tool: '006', kind: 'delete' },
+    { key: 'alc_v1', tool: '123', kind: 'delete', what: 'attendance and lunch marks' },
     { key: 'escape-room-builder:monitor-record', tool: '019', kind: 'delete', what: 'the teacher monitor’s record of each team’s play' },
     { key: 'subPlanBuilder.subSaid.v1', tool: '044', kind: 'delete', what: 'the notes about what each sub said' },
     { key: 'pcl_entries_v1', tool: '068', kind: 'delete' },
     { key: 'pcl_idnames_v1', tool: '068', kind: 'delete' },
     { key: 'gvb-certificate-maker:awards', tool: '042', kind: 'delete', what: 'the year’s award log' },
     { key: 'pcl_roster_v1', tool: '068', kind: 'delete' },
+    { key: 'mwt_v1', tool: '124', kind: 'delete', what: 'the missing-work grids (each class’s students and who owes what)' },
     { prefix: 'gvb-rubric-builder:scores:', tool: '003', kind: 'delete' },
     { key: 'gvb-exit-ticket:tally', tool: '023', kind: 'delete' },
     { key: 'gvb-exit-ticket:triage', tool: '023', kind: 'delete' },

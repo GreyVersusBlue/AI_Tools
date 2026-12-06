@@ -32,6 +32,7 @@
 <script src="../_shared/share.js"></script>
 <script src="../_shared/rng.js"></script>
 <script src="word-problem-warmup-generator/wp-twostep.js"></script>
+<script src="word-problem-warmup-generator/wp-topics.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -133,6 +134,12 @@
         <select id="gradeBand">
           <option value="elementary">Grades 3&ndash;5 (smaller numbers)</option>
           <option value="middle" selected>Grades 6&ndash;8 (larger numbers)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="topic">Topic</label>
+        <select id="topic" aria-describedby="stepHint">
+          <option value="arithmetic" selected>Whole-number operations</option>
         </select>
       </div>
       <div class="field">
@@ -306,7 +313,7 @@
    'prevBtn', 'revealBtn', 'nextBtn', 'printBtn', 'sheetProblems', 'sheetKey',
    'seedDisplay', 'lockSeed', 'copyBtn', 'copyNote', 'stepMode', 'stepHint',
    'shareBtn', 'shareNote', 'eqFirst', 'displayEquation', 'kindsBox', 'kindsGrid', 'kindsAll',
-   'kindsNone', 'kindsNote'].forEach(function (id) {
+   'kindsNone', 'kindsNote', 'topic'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
 
@@ -354,6 +361,19 @@
   });
   var settings = { seed: null };
 
+  /* ---------- M05: Topic ----------
+     "Whole-number operations" (value `arithmetic`) is everything above, draw
+     for draw. Any other topic comes from wp-topics.js, is grades 6-8 only like
+     two-step, and is saved and shared only when it is not `arithmetic`, so a
+     teacher who never touches it saves and shares exactly what they did. */
+  WpTopics.TOPICS.forEach(function (t) {
+    var o = document.createElement('option');
+    o.value = t.id; o.textContent = t.label;
+    els.topic.appendChild(o);
+  });
+  var TOPIC_CTX = { names: NAMES, items: ITEMS };
+  function currentTopic() { return WpTopics.effectiveTopic(els.gradeBand.value, els.topic.value); }
+
   function selectedOps() {
     return Array.prototype.slice.call(document.querySelectorAll('[data-op]'))
       .filter(function (cb) { return cb.checked; })
@@ -372,6 +392,7 @@
       }
       if (saved.problemCount) els.problemCount.value = saved.problemCount;
       els.stepMode.value = (saved.mode === 'two' || saved.mode === 'mixed') ? saved.mode : 'one';
+      els.topic.value = WpTopics.isTopic(saved.topic) ? saved.topic : 'arithmetic';
       els.lockSeed.checked = !!saved.lockSeed;
       els.eqFirst.checked = saved.eqFirst === true;
       setKinds(saved.kinds);
@@ -393,6 +414,7 @@
     if (els.eqFirst.checked) settings.eqFirst = true; else delete settings.eqFirst;
     var kinds = selectedKinds();
     if (kinds) settings.kinds = kinds; else delete settings.kinds;
+    if (WpTopics.isTopic(els.topic.value)) settings.topic = els.topic.value; else delete settings.topic;
     try { localStorage.setItem(STORE_KEY, JSON.stringify(settings)); } catch (e) { /* storage full/blocked */ }
   }
 
@@ -409,13 +431,16 @@
     var count = Math.max(1, Math.min(20, parseInt(els.problemCount.value, 10) || 6));
     var band = els.gradeBand.value;
     var mode = WpTwoStep.effectiveMode(band, els.stepMode.value);
-    if (mode !== 'two' && !ops.length) { alert('Pick at least one operation.'); return; }
+    var topic = currentTopic();
+    if (topic === 'arithmetic' && mode !== 'two' && !ops.length) { alert('Pick at least one operation.'); return; }
     settings.seed = (typeof forcedSeed === 'number') ? forcedSeed : nextSeed();
     saveSettings(ops, band, count);
     var rng = makeRng(settings.seed);
     var allowed = selectedKinds();
     problems = [];
     for (var i = 0; i < count; i++) {
+      /* M05: a topic sheet draws only from wp-topics.js. */
+      if (topic !== 'arithmetic') { problems.push(WpTopics.make(topic, rng, TOPIC_CTX)); continue; }
       /* One-step takes exactly the draws it always did, so an old seed makes
          the old sheet; a mixed sheet takes one more draw per problem first. */
       var coin = mode === 'mixed' ? rng() : 1;
@@ -481,17 +506,26 @@
      select says so rather than quietly ignoring the choice. */
   function updateStepHint() {
     var elementary = els.gradeBand.value !== 'middle';
-    els.stepMode.disabled = elementary;
+    /* M05: a topic other than whole-number operations sets Problem type and the
+       operation boxes aside, the way two-step sets the boxes aside. */
+    var onTopic = !elementary && WpTopics.isTopic(els.topic.value);
+    els.topic.disabled = elementary;
+    els.stepMode.disabled = elementary || onTopic;
+    document.querySelectorAll('[data-op]').forEach(function (cb) { cb.disabled = onTopic; });
     var mode = els.stepMode.value;
     els.stepHint.textContent = elementary
-      ? 'Two-step problems are for grades 6\u20138; this band makes one-step problems.'
+      ? (WpTopics.isTopic(els.topic.value)
+        ? 'Topics and two-step problems are for grades 6\u20138; this band makes one-step whole-number problems.'
+        : 'Two-step problems are for grades 6\u20138; this band makes one-step problems.')
+      : onTopic ? 'Topic problems make their own numbers; Problem type, the operation boxes and \u201cShow the equation\u201d apply to whole-number operations (a topic\u2019s key already shows its working).'
       : mode === 'two' ? 'Two-step problems choose their own operations; the operation boxes apply to one-step problems.'
       : mode === 'mixed' ? 'About half the problems are two-step; the operation boxes choose the one-step half.'
       : '';
     els.stepHint.style.display = els.stepHint.textContent ? '' : 'none';
-    els.kindsBox.hidden = elementary || mode === 'one';
+    els.kindsBox.hidden = elementary || onTopic || mode === 'one';
   }
   els.gradeBand.addEventListener('change', updateStepHint);
+  els.topic.addEventListener('change', updateStepHint);
   els.stepMode.addEventListener('change', updateStepHint);
 
   els.generateBtn.addEventListener('click', function () { generate(); });
@@ -603,6 +637,8 @@
         var kinds = settings.kinds;
         if (kinds) state.kinds = kinds;
       }
+      /* M05: only when not whole-number operations, so every older link is unchanged. */
+      if (currentTopic() !== 'arithmetic') state.topic = currentTopic();
       return state;
     },
     param: SHARE_PARAM,
@@ -622,7 +658,10 @@
       BEFORE any checkbox is touched — otherwise the boot fall-through would
       re-generate against an empty op set and alert at the teacher. */
   function isPlausibleWarmup(obj) {
-    if (!obj || typeof obj !== 'object' || typeof obj.seed !== 'number' || !Array.isArray(obj.ops)) return false;
+    if (!obj || typeof obj !== 'object' || typeof obj.seed !== 'number') return false;
+    /* M05: a topic sheet needs no operation boxes, but only grades 6-8 make one. */
+    if (WpTopics.isTopic(obj.topic) && obj.gradeBand === 'middle' && (obj.ops === undefined || Array.isArray(obj.ops))) return true;
+    if (!Array.isArray(obj.ops)) return false;
     var known = Array.prototype.slice.call(document.querySelectorAll('[data-op]'))
       .map(function (cb) { return cb.getAttribute('data-op'); });
     if (obj.ops.some(function (op) { return known.indexOf(op) >= 0; })) return true;
@@ -637,9 +676,13 @@
       onError: function (message) { setShareNote(message, true); },
       onState: function (decoded) {
         if (decoded.gradeBand === 'elementary' || decoded.gradeBand === 'middle') els.gradeBand.value = decoded.gradeBand;
+        var ops = Array.isArray(decoded.ops) ? decoded.ops : [];
         document.querySelectorAll('[data-op]').forEach(function (cb) {
-          cb.checked = decoded.ops.indexOf(cb.getAttribute('data-op')) >= 0;
+          cb.checked = ops.indexOf(cb.getAttribute('data-op')) >= 0;
         });
+        /* M05: a link without a topic is whole-number operations, whatever this
+           device saved, so an older link makes the sheet it always made. */
+        els.topic.value = WpTopics.isTopic(decoded.topic) ? decoded.topic : 'arithmetic';
         /* A link with no mode is an old one-step link: set one-step, so this
            device's own Problem type cannot change what the link makes. */
         els.stepMode.value = (decoded.mode === 'two' || decoded.mode === 'mixed') ? decoded.mode : 'one';

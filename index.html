@@ -356,6 +356,29 @@
   .tagclear:hover,.expandall:hover{color:var(--accent);border-color:var(--line-strong);}
   .tagclear:focus-visible,.expandall:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
 
+  /* ============ G03: By subject / I need to… ============ */
+  .viewswitch{display:flex;margin-bottom:.7rem;}
+  .viewswitch button{
+    font-family:var(--mono);font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;
+    color:var(--dim);background:var(--panel);border:1px solid var(--line);
+    padding:.55rem .95rem;cursor:pointer;white-space:nowrap;
+  }
+  .viewswitch button:first-child{border-radius:6px 0 0 6px;}
+  .viewswitch button:last-child{border-radius:0 6px 6px 0;border-left:0;}
+  .viewswitch button:hover{color:var(--ink);}
+  .viewswitch button:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+  .viewswitch button[aria-pressed="true"]{color:var(--panel);background:var(--accent);border-color:var(--accent);}
+  #tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(18rem,1fr));gap:.9rem;margin-bottom:1.4rem;}
+  #tasks article{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:.85rem 1rem .9rem;}
+  #tasks h2{font-family:var(--display);font-weight:600;font-size:1.08rem;margin:0 0 .2rem;color:var(--ink);}
+  #tasks p{margin:0 0 .55rem;color:var(--dim);font-size:.88rem;}
+  #tasks ul{list-style:none;margin:0;padding:0;}
+  #tasks li{padding:.42rem 0;border-top:1px dashed var(--line);font-size:.86rem;color:var(--dim);}
+  #tasks li a{font-family:var(--display);font-weight:600;font-size:.95rem;color:var(--ink);text-underline-offset:2px;text-decoration-color:var(--line-strong);}
+  #tasks li a:hover{color:var(--accent);text-decoration-color:currentColor;}
+  #tasks li a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  #tasks li span{display:block;}
+
   /* ============ gradebook table ============ */
   .table-head{
     display:grid;
@@ -701,7 +724,7 @@
 
   <div class="app-bar ink" style="--d:40ms">
     <span><span class="wordmark">ASPERMYLESSONPLAN<span class="tld">.COM</span></span> · Unofficial Toolbook · Term 2026–27</span>
-    <span class="rhs"><span class="dot" aria-hidden="true"></span>118 records · local only · nothing syncs<span class="offline-status" id="offlineStatus" data-sw-offline-status role="status" aria-live="polite" hidden></span><a class="backup-status" id="backupStatus" href="Tools/009-backup-restore.html" hidden></a><a class="backup-status stale" id="binderStatus" href="Tools/090-packet-builder.html?preset=emergency" hidden></a><button type="button" class="clear-rosters" id="clearRostersBtn" aria-haspopup="dialog" aria-controls="clearRostersDlg" hidden>Clear all rosters</button><button type="button" class="cmdk-hint" id="cmdkOpenBtn" aria-haspopup="dialog" aria-controls="cmdkOverlay" aria-label="Open quick jump search (Control or Command plus K)"><span aria-hidden="true">&#8984;K</span> Quick jump</button></span>
+    <span class="rhs"><span class="dot" aria-hidden="true"></span>125 records · local only · nothing syncs<span class="offline-status" id="offlineStatus" data-sw-offline-status role="status" aria-live="polite" hidden></span><a class="backup-status" id="backupStatus" href="Tools/009-backup-restore.html" hidden></a><a class="backup-status stale" id="binderStatus" href="Tools/090-packet-builder.html?preset=emergency" hidden></a><button type="button" class="clear-rosters" id="clearRostersBtn" aria-haspopup="dialog" aria-controls="clearRostersDlg" hidden>Clear all rosters</button><button type="button" class="cmdk-hint" id="cmdkOpenBtn" aria-haspopup="dialog" aria-controls="cmdkOverlay" aria-label="Open quick jump search (Control or Command plus K)"><span aria-hidden="true">&#8984;K</span> Quick jump</button></span>
   </div>
 
   <div class="letterhead ink" style="--d:90ms" aria-hidden="true">
@@ -739,9 +762,9 @@
           <dl class="memo ink" style="--d:100ms">
             <dt>To</dt><dd>All staff</dd>
             <dt>From</dt><dd>The toolkit</dd>
-            <dt>Date</dt><dd id="memo-date">2026-12-05</dd>
+            <dt>Date</dt><dd id="memo-date">2026-12-06</dd>
             <dt>CC</dt><dd>Whoever asked for the link again</dd>
-            <dt>Includes</dt><dd>118 tools <span class="note">(browser-only, nothing to install)</span></dd>
+            <dt>Includes</dt><dd>125 tools <span class="note">(browser-only, nothing to install)</span></dd>
           </dl>
         </div>
       </div>
@@ -776,6 +799,12 @@
 
   <p class="gagline" id="gagline" hidden aria-hidden="true"></p>
 
+  <!-- G03: the view a teacher last picked (gvb-home-view); typing or a tag shows the subject list -->
+  <div class="viewswitch ink" role="group" aria-label="Browse" style="--d:370ms">
+    <button type="button" id="viewSubject" aria-pressed="true">By subject</button>
+    <button type="button" id="viewTasks" aria-pressed="false">I need to…</button>
+  </div>
+
   <div class="listbar ink" style="--d:400ms">
     <details class="tagbar" id="tagbar">
       <summary>
@@ -790,6 +819,77 @@
     </details>
     <button type="button" class="expandall" id="expandAll">Expand all</button>
   </div>
+
+  <!-- tasks:start (generated from Tools/board-check/index-rows.json; edit the data, then run npm run build:index) -->
+<section id="tasks" hidden aria-label="Tools by task">
+<article data-task="start-class"><h2>Start class</h2>
+<p>Get the room settled and the first minutes running.</p>
+<ul>
+<li><a href="Tools/004-Classroom%20Timer.html">Classroom Timer</a> <span>A big countdown on the projector for the opening task.</span></li>
+<li><a href="Tools/007-Name%20Picker.html">Name Picker</a> <span>Pick a name from your roster, no repeats within a round.</span></li>
+<li><a href="Tools/087-class-screen.html">Class Screen</a> <span>Your saved board for the period: timer, agenda, work symbols.</span></li>
+<li><a href="Tools/005-Seating%20Chart%20Generator.html">Seating Chart Generator</a> <span>Today's chart, ready to reshuffle or project.</span></li>
+<li><a href="Tools/010-command-center-dashboard.html">Command Center (Daily Dashboard)</a> <span>Timer, today's day type and quick-call on one page.</span></li>
+<li><a href="Tools/001-hall-pass-log.html">Digital Hall Pass / Sign-Out Log</a> <span>Track who is out of the room and for how long.</span></li>
+</ul></article>
+<article data-task="sub"><h2>Plan for a sub</h2>
+<p>Leave a substitute everything they need for the day.</p>
+<ul>
+<li><a href="Tools/044-Sub%20Plan%20Builder.html">Sub Plan Builder</a> <span>Enter standing details once, add today's lesson, export a Word doc.</span></li>
+<li><a href="Tools/045-sub-binder-generator.html">Sub Binder / Day Bundle Generator</a> <span>Sub Plan Builder's details and your seating chart in one packet.</span></li>
+<li><a href="Tools/090-packet-builder.html">Packet Builder</a> <span>Choose, order and preview the pages of a sub-day packet.</span></li>
+<li><a href="Tools/005-Seating%20Chart%20Generator.html">Seating Chart Generator</a> <span>Print the current chart so names match faces.</span></li>
+<li><a href="Tools/076-sub-note-feedback-slip-generator.html">Sub Note / Feedback Slip Generator</a> <span>A half-sheet for the sub to fill in before leaving.</span></li>
+</ul></article>
+<article data-task="review"><h2>Review for a test</h2>
+<p>Run a review day from the projector or on paper.</p>
+<ul>
+<li><a href="Tools/030-review-game-board.html">Quiz / Review Game Board</a> <span>A Jeopardy-style board with team scores.</span></li>
+<li><a href="Tools/020-bracket-tournament-generator.html">Bracket / Tournament Generator</a> <span>A bracket where questions from your bank can decide each match.</span></li>
+<li><a href="Tools/023-exit-ticket-generator.html">Exit Ticket / Bell Ringer Generator</a> <span>Quick review prompts, projected or on half sheets.</span></li>
+<li><a href="Tools/019-escape-room-builder.html">Digital Escape Room / Puzzle Lock Builder</a> <span>Chain review puzzles into station cards you print and hand out in order.</span></li>
+<li><a href="Tools/018-qr-scavenger-hunt-builder.html">QR Scavenger Hunt Builder</a> <span>Print station clue cards, team answer sheets and a separate answer key.</span></li>
+<li><a href="Tools/026-math-drill-generator.html">Math Fact Drill Sheet Generator</a> <span>A fresh timed fact sheet with its answer key.</span></li>
+</ul></article>
+<article data-task="lab"><h2>Run a lab</h2>
+<p>Plan, group, label and record a lab day.</p>
+<ul>
+<li><a href="Tools/022-lab-group-role-randomizer.html">Lab Group &amp; Role Randomizer</a> <span>Lab groups and roles, remembering who has had which role.</span></li>
+<li><a href="Tools/013-lab-safety-contract-tracker.html">Lab Safety Contract Tracker</a> <span>See who still owes a signed contract before lab day.</span></li>
+<li><a href="Tools/059-experiment-design-planner.html">Scientific Method / Experiment Design Planner</a> <span>A printable pre-lab planning packet.</span></li>
+<li><a href="Tools/065-lab-report-template-builder.html">Lab Report Template Builder</a> <span>A fillable lab report packet for each lab.</span></li>
+<li><a href="Tools/038-data-chart-builder.html">Data Table &rarr; Chart Builder</a> <span>Turn a pasted data table into a chart.</span></li>
+<li><a href="Tools/074-science-safety-label-maker.html">Science Safety Symbol &amp; Equipment Label Maker</a> <span>Hazard and equipment labels for bins and stations.</span></li>
+</ul></article>
+<article data-task="warm-up"><h2>Warm up the room</h2>
+<p>A short opener to project or print.</p>
+<ul>
+<li><a href="Tools/024-number-talks-board.html">Number Talks / Mental Math Routine Board</a> <span>Reveal a number string one step at a time.</span></li>
+<li><a href="Tools/055-daily-editing-warmup-generator.html">Daily Editing / DOL Warm-Up Generator</a> <span>A broken sentence to fix, with the correction on a click.</span></li>
+<li><a href="Tools/066-math-find-the-mistake-generator.html">Math &ldquo;Find the Mistake&rdquo; Warm-Up Generator</a> <span>A worked problem with one error to find.</span></li>
+<li><a href="Tools/081-word-problem-warmup-generator.html">Word Problem Warm-Up Generator</a> <span>A word problem with fresh numbers, answer on a click.</span></li>
+<li><a href="Tools/025-writing-prompt-generator.html">Writing Prompt Generator</a> <span>A writing prompt by genre and level.</span></li>
+<li><a href="Tools/071-picture-prompt-generator.html">Picture-Prompt Speaking/Writing Task Generator</a> <span>Your own picture with a speaking or writing task.</span></li>
+</ul></article>
+<article data-task="families"><h2>Talk with families</h2>
+<p>Letters, slips, reports and a record of every contact.</p>
+<ul>
+<li><a href="Tools/068-parent-contact-log.html">Parent/Guardian Contact Log</a> <span>Log each call, email or note home, and read the history before a conference.</span></li>
+<li><a href="Tools/085-parent-communication-templates.html">Parent Communication Template Generator</a> <span>Fill-in letters, one at a time or for a whole roster.</span></li>
+<li><a href="Tools/108-weekly-newsletter.html">Weekly Newsletter Builder</a> <span>A one-page letter home each week, printed or copied into an email.</span></li>
+<li><a href="Tools/089-progress-report-parser.html">Progress Report Parser</a> <span>A family-friendly progress report from Student Detail Report PDFs.</span></li>
+<li><a href="Tools/043-field-trip-permission-slip.html">Field Trip Permission Slip Generator</a> <span>Enter trip details once, then print a whole class set of slips.</span></li>
+</ul></article>
+<article data-task="grading"><h2>Grade and report</h2>
+<p>Rubrics, grade checks and class results before they go out.</p>
+<ul>
+<li><a href="Tools/036-final_grade_checker.html">Final Grade Checker</a> <span>Double-check final grade math before report cards.</span></li>
+<li><a href="Tools/003-rubric-builder.html">Rubric Builder</a> <span>Build, save and print grading rubrics.</span></li>
+<li><a href="Tools/037-grade-distribution-visualizer.html">Grade Distribution Visualizer</a> <span>Class stats, a letter breakdown and a histogram from a paste.</span></li>
+<li><a href="Tools/077-testing-accommodations-card-generator.html">Testing Accommodations Reference Card Generator</a> <span>Small reference cards so testing-day accommodations are met.</span></li>
+</ul></article>
+</section>
+<!-- tasks:end -->
 
   <div class="table-head ink" style="--d:420ms">
     <span>Per.</span><span>Tool</span><span class="th-tags" style="text-align:right">Tags</span><span class="th-grade">Grade</span><span class="th-open">Open</span>
@@ -820,7 +920,7 @@
     <summary class="section-head ink" style="--d:460ms">
       <span class="caret" aria-hidden="true"><svg width="9" height="10" viewBox="0 0 9 10" fill="none"><path d="M2 1.5L6.5 5 2 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <h2>Classroom Management &amp; Engagement</h2>
-      <span class="cat-count">12 tools</span>
+      <span class="cat-count">13 tools</span>
     </summary>
 
     <a class="row ink" style="--d:480ms" href="Tools/007-Name%20Picker.html" data-tool="name-picker" data-tags="random cold call participation groups shuffle roster who goes first" data-filter-tags="randomizer roster projector groups">
@@ -978,13 +1078,26 @@
 <span class="grade" title="Comment: know who talked without a clipboard tally.">A</span>
 <span class="open">Open</span>
     </a>
+
+    <a class="row ink" href="Tools/123-attendance-lunch-count.html" data-tool="attendance-lunch-count" data-tags="attendance roll call lunch count absent tardy excused hot cold bag roster totals weekly sheet printable" data-filter-tags="roster tracker printable" data-added="2026-12-05">
+<span class="per"><span class="lbl">Per</span><b>123</b> <span class="pin"></span></span>
+<span>
+<svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t006"/></svg>
+<span class="name">Attendance &amp; Lunch Count</span>
+<span class="pitch">Pick a class from Class Roster Hub and tap each student once for Present, again for Absent, Tardy or Excused, then hot, cold or bag. Today's totals add up at the top, a Monday to Friday sheet prints, and absent students are skipped by Name Picker, Group Generator and Command Center.</span>
+<span class="comment" aria-hidden="true">Twenty-four here, two absent, eleven hot.</span>
+</span>
+<span class="tags"><span data-tag="roster">roster</span><span data-tag="tracker">tracker</span><span data-tag="printable">printable</span></span>
+<span class="grade" title="Comment: twenty-four here, two absent, eleven hot.">A</span>
+<span class="open">Open</span>
+    </a>
     </details>
 
     <details class="cat" data-cat="scheduling-subs">
     <summary class="section-head ink" style="--d:480ms">
       <span class="caret" aria-hidden="true"><svg width="9" height="10" viewBox="0 0 9 10" fill="none"><path d="M2 1.5L6.5 5 2 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <h2>Scheduling &amp; Substitute Planning</h2>
-      <span class="cat-count">8 tools</span>
+      <span class="cat-count">9 tools</span>
     </summary>
 
     <a class="row ink" style="--d:620ms" href="Tools/034-schedule-browser.html" data-tool="schedule-browser" data-tags="schedule teacher room period blocks a/b day lookup coverage substitute" data-filter-tags="schedule reference">
@@ -1088,6 +1201,19 @@
 </span>
 <span class="tags"><span data-tag="projector">projector</span><span data-tag="planning">planning</span><span data-tag="printable">printable</span></span>
 <span class="grade" title="Comment: the first thing on the board. Every single day.">A</span>
+<span class="open">Open</span>
+    </a>
+
+    <a class="row ink" style="--d:1440ms" href="Tools/119-lesson-plan-week-grid.html" data-tool="lesson-plan-week-grid" data-tags="general lesson plan week grid planner plans weekly topic objective do now activities homework calendar printable" data-filter-tags="planning printable" data-added="2026-12-05">
+<span class="per"><span class="lbl">Per</span><b>119</b> <span class="pin"></span></span>
+<span>
+<svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t032"/></svg>
+<span class="name">Lesson Plan Week Grid</span>
+<span class="pitch">Your classes by Monday to Friday, each cell a topic, objective, Do Now, activities and homework. Fill topics from your School Calendar plan, copy last week, print the week on one landscape page.</span>
+<span class="comment" aria-hidden="true">The whole week on one page. Sunday night, sorted.</span>
+</span>
+<span class="tags"><span data-tag="planning">planning</span><span data-tag="printable">printable</span></span>
+<span class="grade" title="Comment: the whole week on one page. Sunday night, sorted.">A</span>
 <span class="open">Open</span>
     </a>
     </details>
@@ -1291,7 +1417,7 @@
     <summary class="section-head ink" style="--d:540ms">
       <span class="caret" aria-hidden="true"><svg width="9" height="10" viewBox="0 0 9 10" fill="none"><path d="M2 1.5L6.5 5 2 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <h2>Documents &amp; Communication</h2>
-      <span class="cat-count">8 tools</span>
+      <span class="cat-count">9 tools</span>
     </summary>
 
     <a class="row ink" style="--d:830ms" href="Tools/011-image-to-pdf.html" data-tool="image-to-pdf" data-tags="pdf images photos scans handouts merge combine documents" data-filter-tags="export printable">
@@ -1397,13 +1523,26 @@
 <span class="grade" title="Comment: Friday's letter home, before Friday.">A</span>
 <span class="open">Open</span>
     </a>
+
+    <a class="row ink" href="Tools/124-missing-work-tracker.html" data-tool="missing-work-tracker" data-tags="general missing work late assignments list parent grid tracker excused turned in" data-filter-tags="tracker communication printable" data-added="2026-12-06">
+<span class="per"><span class="lbl">Per</span><b>124</b> <span class="pin"></span></span>
+<span>
+<svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t068"/></svg>
+<span class="name">Missing-Work Tracker</span>
+<span class="pitch">Assignments across the top, students down the side: tap a cell for Missing, Late or Excused. See who owes what, print a class list or one slip each, copy a note home.</span>
+<span class="comment" aria-hidden="true">Who still owes you what, in one glance.</span>
+</span>
+<span class="tags"><span data-tag="tracker">tracker</span><span data-tag="communication">communication</span><span data-tag="printable">printable</span></span>
+<span class="grade" title="Comment: who still owes you what, in one glance.">A</span>
+<span class="open">Open</span>
+    </a>
     </details>
 
     <details class="cat" data-cat="math">
     <summary class="section-head ink" style="--d:500ms">
       <span class="caret" aria-hidden="true"><svg width="9" height="10" viewBox="0 0 9 10" fill="none"><path d="M2 1.5L6.5 5 2 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <h2>Math</h2>
-      <span class="cat-count">14 tools</span>
+      <span class="cat-count">17 tools</span>
     </summary>
 
     <a class="row ink" style="--d:1428ms" href="Tools/012-graph-paper-generator.html" data-tool="graph-paper-generator" data-tags="math graph paper number line coordinate plane printable" data-filter-tags="printable math">
@@ -1575,6 +1714,19 @@
 <span class="open">Open</span>
     </a>
 
+    <a class="row ink" href="Tools/121-probability-lab.html" data-tool="probability-lab" data-tags="math probability chance dice spinner coin cards trials experimental theoretical simulation projector printable tally" data-filter-tags="projector printable math" data-added="2026-12-05">
+<span class="per"><span class="lbl">Per</span><b>121</b> <span class="pin"></span></span>
+<span>
+<svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t080"/></svg>
+<span class="name">Probability Lab</span>
+<span class="pitch">Run a spinner, die, coin, two dice or card draw for 1 to 1,000 trials and see what happened beside what the probabilities predict, as bars and a table.</span>
+<span class="comment" aria-hidden="true">Flips the coin a thousand times so nobody has to.</span>
+</span>
+<span class="tags"><span data-tag="projector">projector</span><span data-tag="printable">printable</span><span data-tag="math">math</span></span>
+<span class="grade" title="Comment: flips the coin a thousand times so nobody has to.">A</span>
+<span class="open">Open</span>
+    </a>
+
     <a class="row ink" href="Tools/101-factor-trees-charts.html" data-tool="factor-trees-charts" data-tags="math factor tree prime factorization factorisation gcf lcm greatest common factor least common multiple hundreds chart sieve of eratosthenes primes multiples skip counting multiplication chart times table projector printable" data-filter-tags="projector printable math" data-added="2026-12-03">
 <span class="per"><span class="lbl">Per</span><b>101</b> <span class="pin"></span></span>
 <span>
@@ -1587,13 +1739,39 @@
 <span class="grade" title="Comment: splits every number until it can't.">A</span>
 <span class="open">Open</span>
     </a>
+
+    <a class="row ink" href="Tools/122-tape-diagram-builder.html" data-tool="tape-diagram-builder" data-tags="tape diagram bar model ratio fraction percent word problems comparison unit value projector printable math" data-filter-tags="projector printable math" data-added="2026-12-05">
+<span class="per"><span class="lbl">Per</span><b>122</b> <span class="pin"></span></span>
+<span>
+<svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t012"/></svg>
+<span class="name">Tape Diagram Builder</span>
+<span class="pitch">Drag the dividers of a tape to split it into labelled parts for a ratio, fraction, percent or comparison problem, bracket the total, and show the steps that find what one unit is worth.</span>
+<span class="comment" aria-hidden="true">One unit, found.</span>
+</span>
+<span class="tags"><span data-tag="projector">projector</span><span data-tag="printable">printable</span><span data-tag="math">math</span></span>
+<span class="grade" title="Comment: one unit, found.">A</span>
+<span class="open">Open</span>
+    </a>
+
+    <a class="row ink" href="Tools/125-protractor-angle-maker.html" data-tool="protractor-angle-maker" data-tags="protractor angle measure draw geometry degrees acute obtuse right worksheet projector printable math" data-filter-tags="projector printable math" data-added="2026-12-06">
+<span class="per"><span class="lbl">Per</span><b>125</b> <span class="pin"></span></span>
+<span>
+<svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t012"/></svg>
+<span class="name">Projector Protractor & Angle Maker</span>
+<span class="pitch">Drag a big protractor over an angle on the projector and turn it onto a ray, then reveal the measure; or drag a ray to draw a given angle; or print a measure-and-draw sheet at true size with a key.</span>
+<span class="comment" aria-hidden="true">Line it up, read it off.</span>
+</span>
+<span class="tags"><span data-tag="projector">projector</span><span data-tag="printable">printable</span><span data-tag="math">math</span></span>
+<span class="grade" title="Comment: line it up, read it off.">A</span>
+<span class="open">Open</span>
+    </a>
     </details>
 
     <details class="cat" data-cat="ela">
     <summary class="section-head ink" style="--d:540ms">
       <span class="caret" aria-hidden="true"><svg width="9" height="10" viewBox="0 0 9 10" fill="none"><path d="M2 1.5L6.5 5 2 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <h2>English / Language Arts</h2>
-      <span class="cat-count">15 tools</span>
+      <span class="cat-count">16 tools</span>
     </summary>
 
     <a class="row ink" style="--d:1448ms" href="Tools/040-vocab-flashcard-generator.html" data-tool="vocab-flashcard-generator" data-tags="ela vocabulary flashcards word wall printable" data-filter-tags="vocab cards printable ela">
@@ -1614,7 +1792,7 @@
 <span>
 <svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t025"/></svg>
 <span class="name">Writing Prompt Generator</span>
-<span class="pitch">200 prompts across 5 genres, split by middle school / high school &mdash; pick a genre, hit generate.</span>
+<span class="pitch">312 prompts across 9 genres, split by middle school / high school &mdash; pick a genre, hit generate.</span>
 <span class="comment" aria-hidden="true">Never has writer's block.</span>
 </span>
 <span class="tags"><span data-tag="writing">writing</span><span data-tag="randomizer">randomizer</span><span data-tag="projector">projector</span></span>
@@ -1736,6 +1914,19 @@
 </span>
 <span class="tags"><span data-tag="reading">reading</span><span data-tag="printable">printable</span><span data-tag="charts">charts</span></span>
 <span class="grade" title="Comment: says, thinks, does: we noticed.">A</span>
+<span class="open">Open</span>
+    </a>
+
+    <a class="row ink" href="Tools/120-graphic-organizer-maker.html" data-tool="graphic-organizer-maker" data-tags="graphic organizer venn t-chart kwl cause effect sequence main idea details compare contrast printable projector" data-filter-tags="printable projector charts ela" data-added="2026-12-05">
+<span class="per"><span class="lbl">Per</span><b>120</b> <span class="pin"></span></span>
+<span>
+<svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t072"/></svg>
+<span class="name">Graphic Organizer Maker</span>
+<span class="pitch">A Venn diagram, T-chart, cause and effect, sequence chain, KWL or main idea organizer with your own headings: fill it in together on the projector, or print it blank or filled, one or two to a page.</span>
+<span class="comment" aria-hidden="true">Two circles, zero rulers.</span>
+</span>
+<span class="tags"><span data-tag="printable">printable</span><span data-tag="projector">projector</span><span data-tag="charts">charts</span></span>
+<span class="grade" title="Comment: two circles, zero rulers.">A</span>
 <span class="open">Open</span>
     </a>
 
@@ -2452,7 +2643,7 @@
     </div>
     <div class="meta">
       <span>Questions, bugs, contributions &mdash; email <span class="handle">@dsmoore</span>. Please advise.</span>
-      <span class="rhs">Built with Claude · rev <span id="rev">2026-12-05</span></span>
+      <span class="rhs">Built with Claude · rev <span id="rev">2026-12-06</span></span>
     </div>
   </footer>
 
@@ -2986,7 +3177,43 @@
 
     count.innerHTML = '<b>' + shown.length + ' / ' + rows.length + '</b> present';
     empty.hidden = shown.length > 0;
+    showView();
   }
+
+  /* G03: By subject / I need to…. The choice is kept in gvb-home-view
+     ('subject', the default, or 'tasks'); any text in #filter or a tag
+     forces the subject list, so search always works, and the chosen view
+     comes back when they clear. */
+  var LS_VIEW = 'gvb-home-view';
+  var view = lsGet(LS_VIEW) === 'tasks' ? 'tasks' : 'subject';
+  var viewSubject = document.getElementById('viewSubject');
+  var viewTasks = document.getElementById('viewTasks');
+  var tasksEl = document.getElementById('tasks');
+  var listbarEl = document.querySelector('.listbar');
+  var tableHeadEl = document.querySelector('.table-head');
+  var rowsEl = document.getElementById('rows');
+  function showView() {
+    var t = view === 'tasks' && input.value.trim() === '' && selectedTags.length === 0;
+    tasksEl.hidden = !t;
+    listbarEl.hidden = t;
+    tableHeadEl.hidden = t;
+    rowsEl.hidden = t;
+    viewSubject.setAttribute('aria-pressed', t ? 'false' : 'true');
+    viewTasks.setAttribute('aria-pressed', t ? 'true' : 'false');
+  }
+  function setView(v) {
+    view = v;
+    lsSet(LS_VIEW, v);
+    if (v === 'tasks' && (input.value !== '' || selectedTags.length)) {
+      input.value = '';
+      selectedTags = [];
+      applyFilters();
+    } else {
+      showView();
+    }
+  }
+  viewSubject.addEventListener('click', function () { setView('subject'); });
+  viewTasks.addEventListener('click', function () { setView('tasks'); });
 
   function toggleTag(tag) {
     var i = selectedTags.indexOf(tag);

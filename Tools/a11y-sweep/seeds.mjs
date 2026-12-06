@@ -1106,6 +1106,28 @@ export const PAGE_SEEDS = {
     'citegen:current': 'Earth Science Research Project',
   }),
 
+  // 120 — a filled Venn diagram, saved by name (go-examples.js's), so the print sweep reaches a filled sheet.
+  '120': () => ({
+    go_list_v1: j(['Frogs and toads']),
+    go_current_v1: 'Frogs and toads',
+    'go_data_v1:Frogs and toads': j({
+      v: 1, type: 'venn', title: 'Frogs and toads', count: 0,
+      headings: { a: 'Frogs', b: 'Toads', c: 'Both' },
+      items: { left: 'Smooth, moist skin\nLong back legs', both: 'Amphibians\nStart life as tadpoles', right: 'Dry, bumpy skin\nShorter legs' },
+      showTitleLines: true, paper: 'letter', perPage: 1, mode: 'filled',
+    }),
+  }),
+
+  // 124 — a class with five students and four assignments, some Missing, Late and Excused (mw-core.js's document).
+  '124': () => ({
+    mwt_v1: j({ v: 1, data: { v: 1, current: 'Period 3 Science', teacher: '', sections: { 'Period 3 Science': {
+      rosterName: '',
+      students: [['k1', 'Aiden Smith'], ['k2', 'Bella Cruz'], ['k3', 'Carlos Diaz'], ['k4', 'Dana Lee'], ['k5', 'Maximiliana Featherstonehaugh-Villanueva de la Cruz']].map(([id, name]) => ({ id, name })),
+      assignments: [['a1', 'Chapter 4 worksheet', '2026-12-01'], ['a2', 'Lab report', '2026-12-03'], ['a3', 'Vocabulary quiz corrections', ''], ['a4', 'Map project', '2026-12-08']].map(([id, title, due]) => ({ id, title, due })),
+      cells: { a1: { k1: 'M', k2: 'L', k5: 'M' }, a2: { k1: 'M', k3: 'E', k5: 'M' }, a3: { k4: 'M' }, a4: { k5: 'M', k2: 'L' } },
+    } } } }),
+  }),
+
   // 084 — a seminar with a question, a source and five students (084's blankDoc and applyRoster).
   '084': () => {
     const names = ['Aiden Smith', 'Bella Cruz', 'Carlos Diaz', 'Dana Lee', 'Maximiliana Featherstonehaugh-Villanueva de la Cruz'];

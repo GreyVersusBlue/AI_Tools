@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Tape Diagram Builder</title>
+<meta name="description" content="Build a tape diagram (bar model) for a ratio, fraction, percent or comparison problem: drag the dividers to split the tape into labelled parts, add a second tape, bracket the total, and show the solution steps. Project it or print it.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/122-tape-diagram-builder.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/122-tape-diagram-builder.html">
+<meta property="og:title" content="Tape Diagram Builder — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Build a tape diagram (bar model) for a ratio, fraction, percent or comparison problem: drag the dividers to split the tape into labelled parts, add a second tape, bracket the total, and show the solution steps. Project it or print it.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tape Diagram Builder — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Build a tape diagram (bar model) for a ratio, fraction, percent or comparison problem: drag the dividers to split the tape into labelled parts, add a second tape, bracket the total, and show the solution steps. Project it or print it.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Crect x='4' y='9' width='24' height='6' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Cpath d='M12 9v6M20 9v6' stroke='%231f3a5f' stroke-width='2'/%3E%3Crect x='4' y='19' width='16' height='6' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3C/svg%3E">
+<!-- 122 Tape Diagram Builder (M20, AI-192, 2026-12-05).
+
+     Tools/tape-diagram-builder/td-core.js (TapeModel, pure) is the model and every number:
+     a diagram is tapes of parts, a part is `units: n` (n equal units) or `fixed: v` (a
+     stated amount), one known amount (the total or one part) pins it, and solve() works
+     the unit and every part out as exact rationals, never floats. td-examples.js is the
+     six built-in problems ("Load an example"). The page draws what the model says; it
+     does no arithmetic of its own.
+
+     THE TAPE is an inline SVG on a .paper-sheet (light in both themes, so the six
+     shadings, each with its own hatch so they read in greyscale, are one palette). A
+     divider is a focusable slider between two neighbouring unit parts: drag it (the
+     pointer is captured on the SVG, which is never replaced, so a drag survives the
+     redraw) or press Left / Right on it; both go through TapeModel.moveDivider(), which
+     moves whole units only. All typed text goes in with textContent, never markup.
+
+     "Show solution steps" is hidden at first and hidden again by any edit. Printing is
+     the kit's, through print-area.css: #printArea.pk-paper holds one .pk-page with the
+     problem, the tapes and, if shown, the steps; or three empty boxes for students to
+     draw their own. The open diagram is saved as tapes_working_v1 on the first edit
+     (a first visit writes nothing). No student data; nothing leaves the browser. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/chart-svg.js"></script>
+<script src="tape-diagram-builder/td-core.js"></script>
+<script src="tape-diagram-builder/td-examples.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1400px; margin: 0 auto; }
+  .layout { display: grid; grid-template-columns: minmax(280px, 400px) 1fr; gap: 1.4rem; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+  label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .3rem; }
+  fieldset { border: 0; padding: 0; margin: 0 0 .7rem; }
+  legend { font-weight: 600; font-size: .85rem; margin-bottom: .3rem; padding: 0; }
+  label.radio, label.check { display: flex; align-items: center; gap: .45rem; font-weight: 400; font-size: .92rem; margin-bottom: .3rem; }
+  .inline-radios { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .hint { color: var(--muted); font-size: .82rem; margin: -.15rem 0 .7rem; }
+  input[type="text"], input[type="number"], select, textarea {
+    width: 100%; font-family: inherit; font-size: .92rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .45rem .55rem; margin-bottom: .6rem;
+  }
+  textarea { resize: vertical; min-height: 4.2em; line-height: 1.35; }
+  button {
+    font-family: inherit; font-size: .92rem; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+    border-radius: 7px; padding: .5rem .9rem;
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  button:disabled, button:disabled:hover { opacity: .45; cursor: default; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .6rem; }
+  .row2 { display: flex; gap: .5rem; align-items: flex-start; }
+  .row2 > :first-child { flex: 1 1 auto; }
+  .status { font-size: .85rem; color: var(--muted); margin: 0 0 .4rem; min-height: 1.2em; }
+  .tape-card { border-top: 1px solid var(--line); padding-top: .6rem; margin-top: .4rem; }
+  .tape-card h3 { font-size: .95rem; margin: 0 0 .4rem; display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+  .part { border: 1px solid var(--line); border-radius: 8px; padding: .5rem .55rem .1rem; margin-bottom: .5rem; background: var(--card-2); }
+  .part-row { display: grid; grid-template-columns: 5.5em 1fr auto; gap: .45rem; align-items: start; }
+  .part-row .rm { padding: .4rem .6rem; }
+  .small { font-size: .82rem; }
+
+  /* ---- the tapes: a sheet of paper, light in either theme ---- */
+  .td-stage { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.2rem; }
+  .td-problem { font-size: 1.15rem; font-weight: 600; margin: 0 0 .7rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .td-sheet { padding: .8rem; border-radius: 8px; border: 1px solid var(--line-strong); }
+  .td-svg { display: block; width: 100%; height: auto; max-height: 70vh; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .td-divider { cursor: ew-resize; outline: none; }
+  .td-divider .grip { stroke: #fff; stroke-width: 2; }
+  .td-divider:hover .grip { fill: #3a5f8f; }
+  .td-divider:focus-visible .grip { stroke: #b45309; stroke-width: 5; }
+  .td-steps { margin: .9rem 0 0; padding: .7rem 1rem .7rem 2.2rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card-2); font-size: 1.02rem; }
+  .td-steps li { margin: .2rem 0; }
+  .td-steps.nosolve { list-style: none; padding-left: 1rem; color: var(--ink); }
+  .stage-bar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .8rem; }
+  .stage-bar .keys { color: var(--muted); font-size: .85rem; margin-left: auto; }
+
+  #stageArea.is-fullscreen { min-height: 100vh; border-radius: 0; border: 0; padding: 2.5vh 3vw; overflow: auto; }
+  #stageArea.is-fullscreen .td-problem { font-size: clamp(28px, 2.3vw, 46px); }
+  #stageArea.is-fullscreen .td-steps { font-size: clamp(24px, 1.9vw, 40px); }
+  #stageArea.is-fullscreen .td-svg { max-height: 56vh; }
+
+  /* ---- paper (only in #printArea, black on white) ---- */
+  #printArea .td-page { color: #000; font-family: Arial, sans-serif; font-size: 12pt; }
+  #printArea .td-page h2 { font-size: 15pt; margin: 0 0 .15in; }
+  #printArea .td-page p.td-problem { font-size: 14pt; font-weight: 600; margin: 0 0 .2in; }
+  #printArea .td-page svg { display: block; width: 100%; height: auto; }
+  #printArea .td-page ol { margin: .2in 0 0; padding-left: .3in; font-size: 12pt; }
+  #printArea .td-page li { margin: 0 0 .05in; break-inside: avoid; }
+  #printArea .td-box { border: 2px solid #000; border-radius: 6px; min-height: 2.3in; margin: 0 0 .25in; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Tape Diagram Builder</h1>
+      <p class="sub">Split a tape into labelled parts for a ratio, fraction, percent or comparison problem: drag the dividers (or press the arrow keys on one), bracket the total, then show the steps that work out what one unit is worth.</p>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="card">
+        <h2>Problem</h2>
+        <label for="exampleSelect">Load an example</label>
+        <div class="row2">
+          <select id="exampleSelect"></select>
+          <button type="button" class="secondary" id="exampleBtn">Load</button>
+        </div>
+        <label for="problemInput">Problem text (shown above the tapes)</label>
+        <textarea id="problemInput" maxlength="600" placeholder="e.g. The ratio of red to blue marbles is 3 : 5. There are 40 marbles."></textarea>
+        <label class="check" for="moneyCheck"><input type="checkbox" id="moneyCheck"> The amounts are dollars</label>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <div class="btnrow"><button type="button" class="secondary" id="clearBtn">Clear</button></div>
+      </div>
+
+      <div class="card">
+        <h2>Tapes</h2>
+        <p class="hint">Each part is some equal units, or a fixed amount the problem states. Drag a divider on the picture, or type the units.</p>
+        <div id="tapes"></div>
+        <div class="btnrow"><button type="button" class="secondary" id="addTapeBtn">Add tape</button></div>
+      </div>
+
+      <div class="card">
+        <h2>Total and known amount</h2>
+        <fieldset>
+          <legend>Bracket</legend>
+          <label class="check" for="showTotal"><input type="checkbox" id="showTotal"> Show a bracket for the total</label>
+          <label for="totalTape">Around</label>
+          <select id="totalTape"></select>
+          <label for="totalLabel">Bracket label</label>
+          <input type="text" id="totalLabel" maxlength="40" autocomplete="off" placeholder="e.g. 40 marbles, or ?">
+          <div class="inline-radios">
+            <label class="radio" for="whereAbove"><input type="radio" name="where" id="whereAbove" value="above"> Above</label>
+            <label class="radio" for="whereBelow"><input type="radio" name="where" id="whereBelow" value="below"> Below</label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>What the problem tells you</legend>
+          <label for="knownWhere">The known amount is</label>
+          <select id="knownWhere"></select>
+          <label for="knownValue">Its value</label>
+          <input type="text" id="knownValue" maxlength="20" autocomplete="off" inputmode="decimal" placeholder="e.g. 40, 2.5 or 3/4">
+        </fieldset>
+      </div>
+
+      <div class="card">
+        <h2>Save and print</h2>
+        <fieldset>
+          <legend>What to print</legend>
+          <div class="inline-radios">
+            <label class="radio" for="modeDiagram"><input type="radio" name="mode" id="modeDiagram" value="diagram"> The diagram</label>
+            <label class="radio" for="modeBlank"><input type="radio" name="mode" id="modeBlank" value="blank"> A blank sheet (three boxes)</label>
+          </div>
+        </fieldset>
+        <label for="paperSelect">Paper</label>
+        <select id="paperSelect">
+          <option value="letter">US Letter</option>
+          <option value="a4">A4</option>
+        </select>
+        <p class="hint">The solution steps print when they are showing.</p>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="snapBtn">Save picture (PNG)</button>
+          <button type="button" class="secondary" id="previewBtn">Preview pages</button>
+          <button type="button" id="printBtn">Print</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>Diagram</h2>
+        <div id="stageArea" class="td-stage" aria-label="The tape diagram">
+          <p class="td-problem" id="problemShow" hidden></p>
+          <div class="td-sheet paper-sheet">
+            <svg id="svg" class="td-svg" role="group" aria-label="Tape diagram" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+          <div id="stepsBox" hidden>
+            <ol class="td-steps" id="stepsList"></ol>
+          </div>
+          <div class="stage-bar">
+            <button type="button" id="stepsBtn" aria-expanded="false" aria-controls="stepsBox">Show solution steps</button>
+            <button type="button" class="secondary" id="stageBtn">Present fullscreen</button>
+            <span class="keys">F: fullscreen &middot; S: steps (fullscreen) &middot; on a divider: &larr; &rarr;</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'tapes_working_v1';
+  var M = TapeModel;
+  var SVGNS = 'http://www.w3.org/2000/svg';
+
+  var els = {};
+  ['exampleSelect', 'exampleBtn', 'problemInput', 'moneyCheck', 'status', 'clearBtn', 'tapes', 'addTapeBtn',
+   'showTotal', 'totalTape', 'totalLabel', 'whereAbove', 'whereBelow', 'knownWhere', 'knownValue',
+   'modeDiagram', 'modeBlank', 'paperSelect', 'snapBtn', 'previewBtn', 'printBtn',
+   'stageArea', 'problemShow', 'svg', 'stepsBox', 'stepsList', 'stepsBtn', 'stageBtn', 'printArea'].forEach(function (id) {
+    els[id] = document.getElementById(id);
+  });
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+  function say(msg) { els.status.textContent = msg; }
+
+  /* ---------- state ---------- */
+  var model = M.blank();
+  var showSteps = false;
+  var printMode = 'diagram';
+  var paper = 'letter';
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) { model = M.clean(JSON.parse(raw)); }
+    } catch (e) { model = M.blank(); }
+  }
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify(model)); } catch (e) { /* storage full or blocked */ }
+  }
+
+  /* an edit: new model, steps hidden again, saved, redrawn */
+  function commit(next, opts) {
+    opts = opts || {};
+    model = M.clean(next);
+    showSteps = false;
+    persist();
+    if (opts.form !== false) drawForm();
+    drawFixedControls();
+    drawView();
+  }
+
+  /* ---------- the picture ---------- */
+  var PALETTE = [
+    null,
+    { name: 'Coral, slanted lines',  fill: '#f6c3bc', ink: '#b3382c', kind: 'slash' },
+    { name: 'Blue, back-slanted lines', fill: '#bcd5f1', ink: '#2a5fa8', kind: 'back' },
+    { name: 'Green, dots',           fill: '#c4e6c7', ink: '#2f7d3a', kind: 'dots' },
+    { name: 'Yellow, horizontal lines', fill: '#f7e6a8', ink: '#8a6d00', kind: 'horiz' },
+    { name: 'Purple, crosshatch',    fill: '#dccbee', ink: '#6a3fa0', kind: 'cross' },
+    { name: 'Grey, vertical lines',  fill: '#dcdcdc', ink: '#444444', kind: 'vert' }
+  ];
+  var INK = '#16202e', NAVY = '#1f3a5f';
+
+  function S(tag, attrs, parent) {
+    var n = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) if (Object.prototype.hasOwnProperty.call(attrs, k)) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function stext(parent, x, y, str, size, o) {
+    o = o || {};
+    var t = S('text', { x: x, y: y, 'font-size': size, 'font-family': 'Segoe UI, system-ui, Arial, sans-serif', 'font-weight': o.weight || 600, fill: o.fill || INK, 'text-anchor': o.anchor || 'middle' }, parent);
+    t.textContent = str;
+    return t;
+  }
+  /* shrink to fit `maxW` (about .58 of the size per character), then cut with an ellipsis */
+  function fitText(str, maxW, size, minSize) {
+    var s = size;
+    while (s > minSize && str.length * s * 0.58 > maxW) s -= 1;
+    var cap = Math.max(1, Math.floor(maxW / (s * 0.58)));
+    var out = str.length > cap ? str.slice(0, Math.max(1, cap - 1)) + '…' : str;
+    return { text: out, size: s, cut: out !== str };
+  }
+  function wrap(str, n) {
+    var words = str.split(/\s+/), lines = [], cur = '';
+    words.forEach(function (w) {
+      if ((cur + ' ' + w).trim().length > n && cur) { lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim();
+    });
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function defs(svg, pre) {
+    var d = S('defs', {}, svg);
+    PALETTE.forEach(function (p, i) {
+      if (!p) return;
+      var pat = S('pattern', { id: pre + 'sh' + i, width: 10, height: 10, patternUnits: 'userSpaceOnUse' }, d);
+      S('rect', { width: 10, height: 10, fill: p.fill }, pat);
+      var st = { stroke: p.ink, 'stroke-width': 1.6, fill: 'none' };
+      if (p.kind === 'slash') S('path', Object.assign({ d: 'M-2 12 L12 -2 M-2 2 L2 -2 M8 12 L12 8' }, st), pat);
+      else if (p.kind === 'back') S('path', Object.assign({ d: 'M-2 -2 L12 12 M8 -2 L12 2 M-2 8 L2 12' }, st), pat);
+      else if (p.kind === 'horiz') S('path', Object.assign({ d: 'M0 3 H10 M0 8 H10' }, st), pat);
+      else if (p.kind === 'vert') S('path', Object.assign({ d: 'M3 0 V10 M8 0 V10' }, st), pat);
+      else if (p.kind === 'cross') S('path', Object.assign({ d: 'M0 5 H10 M5 0 V10' }, st), pat);
+      else { S('circle', { cx: 2.5, cy: 2.5, r: 1.6, fill: p.ink }, pat); S('circle', { cx: 7.5, cy: 7.5, r: 1.6, fill: p.ink }, pat); }
+    });
+  }
+
+  /* what draw() keeps for the pointer: where each tape's units start and how wide a unit is */
+  var geo = null;
+
+  /* opts: interactive (dividers), values (the worked values under each part), pre (id prefix),
+     problem (text drawn on top, for the saved picture) */
+  function draw(svg, m, opts) {
+    clear(svg);
+    var W = 1000, solved = opts.values ? M.solve(m) : null;
+    if (solved && !solved.ok) solved = null;
+    var q = solved ? solved.unit : null;
+    var T = function (x) { return M.text(x, m.money); };
+
+    var anyLabel = m.tapes.some(function (t) { return t.label.trim(); });
+    var labelW = anyLabel ? 150 : 0;
+    var rightBracket = m.showTotal && m.total.tape === -1 && m.tapes.length > 1;
+    var rightW = rightBracket ? 190 : 0;
+    var x0 = 20 + labelW, x1 = W - 20 - rightW, avail = x1 - x0;
+
+    /* a fixed amount is drawn as wide as it is worth in units when that is known */
+    var fw = function (s) {
+      if (!q || q.n === 0) return 1.5;
+      var r = M.parse(s.fixed);
+      if (!r) return 1.5;
+      var w = (r.n / r.d) / (q.n / q.d);
+      return Math.max(0.6, Math.min(4, w));
+    };
+    var widthOf = function (s) { return s.units !== undefined ? s.units : fw(s); };
+    var tapeUnits = m.tapes.map(function (t) { return t.segments.reduce(function (a, s) { return a + widthOf(s); }, 0); });
+    var unitW = avail / Math.max(4, Math.max.apply(null, tapeUnits));
+
+    var BAR = 66, VAL = (opts.values || m.known.where === 'segment') ? 34 : 14, GAP = 22, BR = 54;
+    var y = 14;
+    var rows = [];
+    m.tapes.forEach(function (t, ti) {
+      if (m.showTotal && m.total.tape === ti && m.total.where === 'above') y += BR;
+      rows.push({ y: y });
+      y += BAR + VAL;
+      if (m.showTotal && m.total.tape === ti && m.total.where === 'below') y += BR;
+      y += GAP;
+    });
+    var H = y - GAP + 10;
+    var head = [];
+    if (opts.problem) { head = wrap(opts.problem, 58).slice(0, 4); }
+    var headH = head.length ? head.length * 30 + 14 : 0;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + (H + headH));
+    if (opts.size) { svg.setAttribute('width', W); svg.setAttribute('height', H + headH); }
+    defs(svg, opts.pre);
+    var root = S('g', { transform: 'translate(0,' + headH + ')' }, svg);
+    head.forEach(function (ln, i) { stext(svg, 20, 28 + i * 30, ln, 24, { anchor: 'start', weight: 600 }); });
+
+    var geoNow = [];
+    m.tapes.forEach(function (t, ti) {
+      var row = rows[ti], by = row.y, x = x0;
+      var g = S('g', {}, root);
+      if (t.label.trim()) {
+        var lf = fitText(t.label.trim(), labelW - 16, 24, 14);
+        var lt = stext(g, 14, by + BAR / 2 + 8, lf.text, lf.size, { anchor: 'start', weight: 700 });
+        if (lf.cut) { var ti2 = S('title', {}, lt); ti2.textContent = t.label.trim(); }
+      }
+      var info = { x0: x0, unitW: unitW, widths: [], y: by };
+      t.segments.forEach(function (s, si) {
+        var w = widthOf(s) * unitW;
+        info.widths.push(widthOf(s));
+        var sh = PALETTE[s.shade] ? 'url(#' + opts.pre + 'sh' + s.shade + ')' : '#ffffff';
+        S('rect', { x: x, y: by, width: w, height: BAR, fill: sh }, g);
+        if (s.units !== undefined) {
+          for (var u = 1; u < s.units; u++) S('line', { x1: x + u * unitW, y1: by, x2: x + u * unitW, y2: by + BAR, stroke: '#00000066', 'stroke-width': 1.2 }, g);
+        }
+        var o = { x: x, y: by, width: w, height: BAR, fill: 'none', stroke: INK, 'stroke-width': 2.8 };
+        if (s.fixed !== undefined) o['stroke-dasharray'] = '9 5';
+        S('rect', o, g);
+        var fixedQ = s.fixed !== undefined ? M.parse(s.fixed) : null;
+        var inbar = s.label.trim() || (fixedQ ? T(fixedQ) : '');
+        if (inbar) {
+          var f = fitText(inbar, w - 16, 24, 12);
+          var pw = Math.min(w - 8, f.text.length * f.size * 0.58 + 16);
+          S('rect', { x: x + w / 2 - pw / 2, y: by + BAR / 2 - f.size / 2 - 5, width: pw, height: f.size + 10, rx: 7, fill: '#ffffff', 'fill-opacity': 0.9 }, g);
+          var tx = stext(g, x + w / 2, by + BAR / 2 + f.size * 0.35, f.text, f.size, {});
+          if (f.cut) { var tt = S('title', {}, tx); tt.textContent = inbar; }
+        }
+        var below = null;
+        if (solved) below = T(solved.values[ti][si]);
+        else if (m.known.where === 'segment' && m.known.tape === ti && m.known.seg === si && M.parse(m.known.value)) below = T(M.parse(m.known.value));
+        if (below !== null) {
+          var bf = fitText(below, w - 6, 22, 11);
+          stext(g, x + w / 2, by + BAR + 26, bf.text, bf.size, { weight: 700, fill: NAVY });
+        }
+        x += w;
+      });
+      geoNow.push(info);
+      var tw = x - x0;
+      /* the bracket round this tape */
+      if (m.showTotal && m.total.tape === ti) {
+        var lab = m.total.label.trim() || (m.known.where === 'total' && M.parse(m.known.value) ? '= ' + T(M.parse(m.known.value)) : '?');
+        var bf2 = fitText(lab, Math.max(tw, 120), 26, 14);
+        if (m.total.where === 'above') {
+          S('path', { d: 'M' + x0 + ' ' + (by - 8) + ' v-12 H' + (x0 + tw) + ' v12', fill: 'none', stroke: NAVY, 'stroke-width': 3, 'stroke-linejoin': 'round' }, g);
+          stext(g, x0 + tw / 2, by - 28, bf2.text, bf2.size, { weight: 700, fill: NAVY });
+        } else {
+          var yb = by + BAR + VAL + 6;
+          S('path', { d: 'M' + x0 + ' ' + yb + ' v12 H' + (x0 + tw) + ' v-12', fill: 'none', stroke: NAVY, 'stroke-width': 3, 'stroke-linejoin': 'round' }, g);
+          stext(g, x0 + tw / 2, yb + 40, bf2.text, bf2.size, { weight: 700, fill: NAVY });
+        }
+      }
+    });
+    if (rightBracket) {
+      var top = rows[0].y, bot = rows[rows.length - 1].y + BAR;
+      var bx = x1 + 14;
+      S('path', { d: 'M' + (bx - 8) + ' ' + top + ' h8 V' + bot + ' h-8', fill: 'none', stroke: NAVY, 'stroke-width': 3, 'stroke-linejoin': 'round' }, root);
+      var lab2 = m.total.label.trim() || (m.known.where === 'total' && M.parse(m.known.value) ? '= ' + T(M.parse(m.known.value)) : '?');
+      var rf = fitText(lab2, rightW - 30, 26, 14);
+      stext(root, bx + 16, (top + bot) / 2 + 9, rf.text, rf.size, { anchor: 'start', weight: 700, fill: NAVY });
+    }
+
+    /* the dividers */
+    if (opts.interactive) {
+      geo = geoNow;
+      m.tapes.forEach(function (t, ti) {
+        var info = geoNow[ti], wsum = 0;
+        t.segments.forEach(function (s, si) {
+          wsum += info.widths[si];
+          if (!M.canMove(m, ti, si)) return;
+          var dx = info.x0 + wsum * info.unitW, a = t.segments[si], b = t.segments[si + 1];
+          var d = S('g', { 'class': 'td-divider', tabindex: 0, role: 'slider', 'data-tape': ti, 'data-i': si,
+            'aria-orientation': 'horizontal', 'aria-valuemin': 1, 'aria-valuemax': a.units + b.units - 1, 'aria-valuenow': a.units,
+            'aria-valuetext': M.segName(m, ti, si) + ' ' + a.units + ' ' + (a.units === 1 ? 'unit' : 'units') + ', ' + M.segName(m, ti, si + 1) + ' ' + b.units + ' ' + (b.units === 1 ? 'unit' : 'units'),
+            'aria-label': 'Divider between ' + M.segName(m, ti, si) + ' and ' + M.segName(m, ti, si + 1) }, root);
+          S('rect', { x: dx - 16, y: info.y - 8, width: 32, height: BAR + 16, fill: '#000', 'fill-opacity': 0 }, d);
+          S('line', { x1: dx, y1: info.y - 6, x2: dx, y2: info.y + BAR + 6, stroke: NAVY, 'stroke-width': 5 }, d);
+          S('circle', { 'class': 'grip', cx: dx, cy: info.y + BAR / 2, r: 14, fill: NAVY }, d);
+          S('path', { d: 'M' + (dx - 7) + ' ' + (info.y + BAR / 2) + ' l5 -5 v10 z M' + (dx + 7) + ' ' + (info.y + BAR / 2) + ' l-5 -5 v10 z', fill: '#fff' }, d);
+        });
+      });
+    }
+  }
+
+  var idCounter = 0;
+  function drawView() {
+    els.problemShow.hidden = !model.problem.trim();
+    els.problemShow.textContent = model.problem;
+    els.svg.setAttribute('aria-label', 'Tape diagram' + (model.problem.trim() ? ': ' + model.problem.trim() : ''));
+    draw(els.svg, model, { interactive: true, values: showSteps, pre: 'v' });
+    drawSteps();
+  }
+  function drawSteps() {
+    els.stepsBox.hidden = !showSteps;
+    els.stepsBtn.textContent = showSteps ? 'Hide solution steps' : 'Show solution steps';
+    els.stepsBtn.setAttribute('aria-expanded', showSteps ? 'true' : 'false');
+    clear(els.stepsList);
+    if (!showSteps) return;
+    var st = M.steps(model);
+    els.stepsList.classList.toggle('nosolve', !st.ok);
+    st.lines.forEach(function (ln) { els.stepsList.appendChild(el('li', '', ln)); });
+  }
+  els.stepsBtn.addEventListener('click', function () { showSteps = !showSteps; drawView(); });
+
+  /* ---------- dividers: pointer and keyboard, both through moveDivider ---------- */
+  var drag = null;
+  function svgX(e) {
+    var pt = els.svg.createSVGPoint();
+    pt.x = e.clientX; pt.y = e.clientY;
+    return pt.matrixTransform(els.svg.getScreenCTM().inverse()).x;
+  }
+  function refocus(ti, i) {
+    var d = els.svg.querySelector('.td-divider[data-tape="' + ti + '"][data-i="' + i + '"]');
+    if (d) d.focus({ preventScroll: true });
+  }
+  function announceSplit(ti) {
+    say(model.tapes[ti].segments.map(function (s, i) {
+      return M.segName(model, ti, i) + ' ' + (s.units !== undefined ? s.units + (s.units === 1 ? ' unit' : ' units') : s.fixed);
+    }).join(', ') + '.');
+  }
+  function moveBy(ti, i, delta, absolute) {
+    var a = model.tapes[ti].segments[i];
+    var next = M.moveDivider(model, ti, i, absolute ? delta - a.units : delta);
+    if (JSON.stringify(next) === JSON.stringify(model)) return false;
+    commit(next);
+    return true;
+  }
+  els.svg.addEventListener('pointerdown', function (e) {
+    var d = e.target.closest ? e.target.closest('.td-divider') : null;
+    if (!d) return;
+    e.preventDefault();
+    drag = { ti: +d.dataset.tape, i: +d.dataset.i, id: e.pointerId };
+    try { els.svg.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
+    d.focus({ preventScroll: true });
+  });
+  els.svg.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var info = geo && geo[drag.ti];
+    if (!info) return;
+    var before = 0;
+    for (var j = 0; j < drag.i; j++) before += info.widths[j];
+    var target = Math.round((svgX(e) - info.x0) / info.unitW - before);
+    if (moveBy(drag.ti, drag.i, target, true)) refocus(drag.ti, drag.i);
+  });
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    try { els.svg.releasePointerCapture(e.pointerId); } catch (err) { /* already released */ }
+    announceSplit(drag.ti);
+    drag = null;
+  }
+  els.svg.addEventListener('pointerup', endDrag);
+  els.svg.addEventListener('pointercancel', endDrag);
+  els.svg.addEventListener('keydown', function (e) {
+    var d = e.target.closest ? e.target.closest('.td-divider') : null;
+    if (!d || e.ctrlKey || e.metaKey || e.altKey) return;
+    var ti = +d.dataset.tape, i = +d.dataset.i, a = model.tapes[ti].segments[i], b = model.tapes[ti].segments[i + 1];
+    var delta = null, abs = false;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') delta = -1;
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') delta = 1;
+    else if (e.key === 'Home') { delta = 1; abs = true; }
+    else if (e.key === 'End') { delta = a.units + b.units - 1; abs = true; }
+    if (delta === null) return;
+    e.preventDefault();
+    moveBy(ti, i, delta, abs);
+    refocus(ti, i);
+    announceSplit(ti);
+  });
+
+  /* ---------- the form, walked from the model ---------- */
+  function numberInput(value, lo, hi, aria, onChange) {
+    var i = el('input'); i.type = 'number'; i.min = lo; i.max = hi; i.step = 1; i.value = value;
+    i.setAttribute('aria-label', aria);
+    i.addEventListener('change', function () { onChange(i.value); });
+    return i;
+  }
+  function textInput(value, max, aria, placeholder, onInput) {
+    var i = el('input'); i.type = 'text'; i.maxLength = max; i.value = value; i.autocomplete = 'off';
+    i.setAttribute('aria-label', aria);
+    if (placeholder) i.placeholder = placeholder;
+    i.addEventListener('input', function () { onInput(i.value); });
+    return i;
+  }
+  /* a typed edit that does not change the shape: save and redraw the picture, leave the form alone */
+  function typed(mutate) {
+    var next = M.copy(model);
+    mutate(next);
+    model = M.clean(next);
+    showSteps = false;
+    persist();
+    drawFixedControls(true);
+    drawView();
+  }
+
+  function drawForm() {
+    clear(els.tapes);
+    model.tapes.forEach(function (t, ti) {
+      var card = el('div', 'tape-card');
+      var h = el('h3');
+      h.appendChild(el('span', '', 'Tape ' + (ti + 1)));
+      if (model.tapes.length > 1) {
+        var rm = el('button', 'secondary small', 'Remove tape');
+        rm.type = 'button';
+        rm.setAttribute('aria-label', 'Remove tape ' + (ti + 1));
+        rm.addEventListener('click', function () { commit(M.removeTape(model, ti)); });
+        h.appendChild(rm);
+      }
+      card.appendChild(h);
+      var lid = 'tapeLabel' + ti;
+      var lbl = el('label', '', 'Tape label'); lbl.htmlFor = lid; card.appendChild(lbl);
+      var li = textInput(t.label, 40, 'Tape ' + (ti + 1) + ' label', 'e.g. Ben', function (v) { typed(function (n) { n.tapes[ti].label = v; }); });
+      li.id = lid; card.appendChild(li);
+      var uid = 'tapeUnits' + ti;
+      var ul = el('label', '', 'Units on this tape (1 to ' + M.MAX_UNITS + ')'); ul.htmlFor = uid; card.appendChild(ul);
+      var ui = numberInput(M.unitsOf(t), 1, M.MAX_UNITS, 'Units on tape ' + (ti + 1), function (v) { commit(M.setTapeUnits(model, ti, v)); });
+      ui.id = uid; card.appendChild(ui);
+
+      t.segments.forEach(function (s, si) {
+        var part = el('div', 'part');
+        var row = el('div', 'part-row');
+        var isUnits = s.units !== undefined;
+        var amt = isUnits
+          ? numberInput(s.units, 1, M.MAX_UNITS, 'Tape ' + (ti + 1) + ', part ' + (si + 1) + ': units', function (v) {
+              var n = Math.round(Number(v)); if (!isFinite(n)) return;
+              var next = M.copy(model); next.tapes[ti].segments[si].units = n; commit(next);
+            })
+          : textInput(s.fixed, 20, 'Tape ' + (ti + 1) + ', part ' + (si + 1) + ': fixed amount', 'amount', function (v) { typed(function (n) { n.tapes[ti].segments[si].fixed = v; }); });
+        var tag = el('div', 'small', isUnits ? 'units' : 'fixed amount');
+        var colA = el('div'); colA.appendChild(amt); colA.appendChild(tag);
+        row.appendChild(colA);
+        row.appendChild(textInput(s.label, 60, 'Tape ' + (ti + 1) + ', part ' + (si + 1) + ': label', 'label, e.g. Red', function (v) { typed(function (n) { n.tapes[ti].segments[si].label = v; }); }));
+        var rb = el('button', 'secondary rm', 'Remove');
+        rb.type = 'button';
+        rb.setAttribute('aria-label', 'Remove part ' + (si + 1) + ' of tape ' + (ti + 1));
+        rb.disabled = t.segments.length <= 1 || (isUnits && t.segments.filter(function (x) { return x.units !== undefined; }).length <= 1);
+        rb.addEventListener('click', function () { commit(M.removeSegment(model, ti, si)); });
+        row.appendChild(rb);
+        part.appendChild(row);
+        var sel = el('select'); sel.setAttribute('aria-label', 'Tape ' + (ti + 1) + ', part ' + (si + 1) + ': shading');
+        PALETTE.forEach(function (p, pi) { var o = el('option', '', p ? p.name : 'No shading'); o.value = pi; sel.appendChild(o); });
+        sel.value = s.shade;
+        sel.addEventListener('change', function () { typed(function (n) { n.tapes[ti].segments[si].shade = +sel.value; }); });
+        part.appendChild(sel);
+        card.appendChild(part);
+      });
+      var br = el('div', 'btnrow');
+      var addPart = el('button', 'secondary', 'Add a part'); addPart.type = 'button';
+      addPart.setAttribute('aria-label', 'Add a part of equal units to tape ' + (ti + 1));
+      addPart.disabled = t.segments.length >= M.MAX_SEGMENTS;
+      addPart.addEventListener('click', function () { commit(M.addSegment(model, ti)); });
+      var addFixed = el('button', 'secondary', 'Add a fixed amount'); addFixed.type = 'button';
+      addFixed.setAttribute('aria-label', 'Add a fixed amount to tape ' + (ti + 1));
+      addFixed.disabled = t.segments.length >= M.MAX_SEGMENTS;
+      addFixed.addEventListener('click', function () { commit(M.addSegment(model, ti, 'fixed')); });
+      br.appendChild(addPart); br.appendChild(addFixed);
+      card.appendChild(br);
+      els.tapes.appendChild(card);
+    });
+    els.addTapeBtn.disabled = model.tapes.length >= M.MAX_TAPES;
+  }
+
+  /* the controls that are not per-tape: filled from the model; `keepFocus` leaves a field being typed in alone */
+  function drawFixedControls(keepFocus) {
+    var ae = document.activeElement;
+    var setVal = function (node, v) { if (!(keepFocus && ae === node)) node.value = v; };
+    setVal(els.problemInput, model.problem);
+    els.moneyCheck.checked = model.money;
+    els.showTotal.checked = model.showTotal;
+    if (!keepFocus || ae !== els.totalTape) {
+      clear(els.totalTape);
+      model.tapes.forEach(function (t, ti) { var o = el('option', '', 'Tape ' + (ti + 1) + (t.label.trim() ? ' (' + t.label.trim() + ')' : '')); o.value = ti; els.totalTape.appendChild(o); });
+      if (model.tapes.length > 1) { var all = el('option', '', 'All the tapes'); all.value = -1; els.totalTape.appendChild(all); }
+      els.totalTape.value = model.total.tape;
+    }
+    setVal(els.totalLabel, model.total.label);
+    els.whereAbove.checked = model.total.where === 'above';
+    els.whereBelow.checked = model.total.where === 'below';
+    if (!keepFocus || ae !== els.knownWhere) {
+      clear(els.knownWhere);
+      var o0 = el('option', '', 'The total'); o0.value = 'total'; els.knownWhere.appendChild(o0);
+      model.tapes.forEach(function (t, ti) {
+        t.segments.forEach(function (s, si) {
+          if (s.units === undefined) return;
+          var o = el('option', '', (model.tapes.length > 1 ? 'Tape ' + (ti + 1) + ': ' : '') + M.segName(model, ti, si));
+          o.value = ti + ':' + si; els.knownWhere.appendChild(o);
+        });
+      });
+      els.knownWhere.value = model.known.where === 'segment' ? model.known.tape + ':' + model.known.seg : 'total';
+    }
+    setVal(els.knownValue, model.known.value);
+    els.modeDiagram.checked = printMode === 'diagram';
+    els.modeBlank.checked = printMode === 'blank';
+    els.paperSelect.value = paper;
+  }
+
+  els.problemInput.addEventListener('input', function () { typed(function (n) { n.problem = els.problemInput.value; }); });
+  els.moneyCheck.addEventListener('change', function () { typed(function (n) { n.money = els.moneyCheck.checked; }); });
+  els.showTotal.addEventListener('change', function () { typed(function (n) { n.showTotal = els.showTotal.checked; }); });
+  els.totalTape.addEventListener('change', function () { typed(function (n) { n.total.tape = +els.totalTape.value; }); });
+  els.totalLabel.addEventListener('input', function () { typed(function (n) { n.total.label = els.totalLabel.value; }); });
+  [els.whereAbove, els.whereBelow].forEach(function (r) { r.addEventListener('change', function () { if (r.checked) typed(function (n) { n.total.where = r.value; }); }); });
+  els.knownWhere.addEventListener('change', function () {
+    var v = els.knownWhere.value;
+    typed(function (n) {
+      if (v === 'total') n.known = { where: 'total', value: n.known.value };
+      else { var p = v.split(':'); n.known = { where: 'segment', tape: +p[0], seg: +p[1], value: n.known.value }; }
+    });
+  });
+  els.knownValue.addEventListener('input', function () { typed(function (n) { n.known.value = els.knownValue.value; }); });
+  els.addTapeBtn.addEventListener('click', function () { commit(M.addTape(model)); });
+
+  TapeExamples.forEach(function (e) { var o = el('option', '', e.name); o.value = e.id; els.exampleSelect.appendChild(o); });
+  els.exampleBtn.addEventListener('click', function () {
+    var e = TapeExamples.filter(function (x) { return x.id === els.exampleSelect.value; })[0];
+    if (!e) return;
+    if (!M.isBlank(model) && !window.confirm('Replace the diagram with the example?')) return;
+    commit(M.clean(e.model));
+    say('Example loaded: ' + e.name + '.');
+  });
+  els.clearBtn.addEventListener('click', function () {
+    if (!M.isBlank(model) && !window.confirm('Clear the diagram?')) return;
+    model = M.blank(); showSteps = false;
+    try { localStorage.removeItem(KEY); } catch (e) { /* blocked */ }
+    drawForm(); drawFixedControls(); drawView();
+    say('Cleared.');
+  });
+
+  /* ---------- the projector ---------- */
+  Stage.mount(els.stageArea, {
+    button: els.stageBtn,
+    labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' },
+    hotkeys: { s: function () { showSteps = !showSteps; drawView(); } },
+    hotkeysWhenActive: true
+  });
+
+  /* ---------- the picture as a file ---------- */
+  els.snapBtn.addEventListener('click', function () {
+    var svg = document.createElementNS(SVGNS, 'svg');
+    svg.setAttribute('xmlns', SVGNS);
+    draw(svg, model, { values: showSteps, pre: 's', problem: model.problem.trim(), size: true });
+    var vb = svg.getAttribute('viewBox').split(' ');
+    var w = +vb[2], h = +vb[3];
+    var xml = new XMLSerializer().serializeToString(svg);
+    ChartSvg.toPngBlob(xml, w, h, function (blob) {
+      ChartSvg.downloadBlob(blob, 'tape-diagram.png');
+      say('Saved tape-diagram.png.');
+    }, function () { say('Could not make the picture.'); });
+  });
+
+  /* ---------- printing ---------- */
+  var built = false;
+  function buildSheet() {
+    PrintKit.setPage({ paper: paper, orientation: 'portrait', margin: '0.5in' });
+    clear(els.printArea);
+    var page = el('div', 'td-page pk-page');
+    if (model.problem.trim()) page.appendChild(el('p', 'td-problem', model.problem.trim()));
+    if (printMode === 'blank') {
+      if (!model.problem.trim()) page.appendChild(el('h2', '', 'Draw a tape diagram for each problem'));
+      for (var b = 0; b < 3; b++) page.appendChild(el('div', 'td-box'));
+    } else {
+      var svg = document.createElementNS(SVGNS, 'svg');
+      svg.setAttribute('role', 'img');
+      svg.setAttribute('aria-label', 'Tape diagram');
+      draw(svg, model, { values: showSteps, pre: 'p' + (++idCounter) });
+      page.appendChild(svg);
+      if (showSteps) {
+        var ol = el('ol');
+        M.steps(model).lines.forEach(function (ln) { ol.appendChild(el('li', '', ln)); });
+        page.appendChild(el('h2', '', 'Solution steps'));
+        page.appendChild(ol);
+      }
+    }
+    els.printArea.appendChild(page);
+    built = true;
+    return true;
+  }
+  function printSheet() { if (buildSheet()) window.print(); }
+  els.printBtn.addEventListener('click', printSheet);
+  els.previewBtn.addEventListener('click', function () {
+    if (buildSheet()) PrintKit.preview({ trigger: els.previewBtn, onPrint: printSheet });
+  });
+  window.addEventListener('beforeprint', function () { if (!built) buildSheet(); });
+  window.addEventListener('afterprint', function () { built = false; });
+  [els.modeDiagram, els.modeBlank].forEach(function (r) { r.addEventListener('change', function () { if (r.checked) { printMode = r.value; built = false; } }); });
+  els.paperSelect.addEventListener('change', function () { paper = els.paperSelect.value; built = false; });
+
+  /* ---------- go ---------- */
+  load();
+  drawForm();
+  drawFixedControls();
+  drawView();
+  document.body.setAttribute('data-ready', 'yes');
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

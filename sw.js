@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v708';
+const CACHE_VERSION = 'v730';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -110,12 +110,14 @@ const SHELL_URLS = [
   "Tools/032-School%20Calendar%20Visualizer.html",
   "Tools/005-Seating%20Chart%20Generator.html",
   "Tools/044-Sub%20Plan%20Builder.html",
+  "Tools/lesson-plan-week-grid/lpw-core.js",
   "Tools/packet-builder/providers.js",
   "Tools/packet-builder/sections.js",
   "Tools/008-behavior-points-tracker.html",
   "Tools/behavior-points-tracker/seating-layout.js",
   "Tools/behavior-points-tracker/teams.js",
   "Tools/behavior-points-tracker/term.js",
+  "Tools/behavior-points-tracker/store.js",
   "Tools/006-class-roster-hub.html",
   "Tools/classroom-timer/ct-app.js",
   "Tools/classroom-timer/ct-engine.js",
@@ -277,6 +279,7 @@ const PRECACHE_URLS = [
   "Tools/behavior-points-tracker/seating-layout.js",
   "Tools/behavior-points-tracker/teams.js",
   "Tools/behavior-points-tracker/term.js",
+  "Tools/behavior-points-tracker/store.js",
   "Tools/049-book-tasting-menu-generator.html",
   "Tools/book-tasting-menu-generator/btmg-import.js",
   "Tools/020-bracket-tournament-generator.html",
@@ -356,6 +359,7 @@ const PRECACHE_URLS = [
   "Tools/043-field-trip-permission-slip.html",
   "Tools/060-fitness-skill-assessment-tracker.html",
   "Tools/061-fraction-decimal-percent-drill-generator.html",
+  "Tools/fraction-decimal-percent-drill-generator/fdp-sheets.js",
   "Tools/041-formula-sheet-builder.html",
   "Tools/formula-sheet-builder/fsb-image.js",
   "Tools/formula-sheet-builder/fsb-scaffold.js",
@@ -477,6 +481,10 @@ const PRECACHE_URLS = [
   "Tools/poetry-toolkit/pt-model.js",
   "Tools/107-daily-agenda.html",
   "Tools/daily-agenda-slide/das-core.js",
+  "Tools/119-lesson-plan-week-grid.html",
+  "Tools/124-missing-work-tracker.html",
+  "Tools/missing-work-tracker/mw-core.js",
+  "Tools/lesson-plan-week-grid/lpw-core.js",
   "Tools/108-weekly-newsletter.html",
   "Tools/weekly-newsletter-builder/wnb-core.js",
   "Tools/109-puzzle-maker-from-a-list.html",
@@ -562,16 +570,22 @@ const PRECACHE_URLS = [
   "Tools/118-constitution-cards.html",
   "Tools/constitution-cards/cc-data.js",
   "Tools/constitution-cards/cc-logic.js",
+  "Tools/120-graphic-organizer-maker.html",
+  "Tools/graphic-organizer-maker/go-core.js",
+  "Tools/graphic-organizer-maker/go-examples.js",
+  "Tools/121-probability-lab.html",
+  "Tools/probability-lab/pl-core.js",
+  "Tools/122-tape-diagram-builder.html",
+  "Tools/tape-diagram-builder/td-core.js",
+  "Tools/tape-diagram-builder/td-examples.js",
+  "Tools/123-attendance-lunch-count.html",
+  "Tools/attendance-lunch-count/alc-core.js",
+  "Tools/125-protractor-angle-maker.html",
+  "Tools/protractor-angle-maker/pa-core.js",
   "Tools/086-wiki-race.html",
   "Tools/081-word-problem-warmup-generator.html",
   "Tools/word-problem-warmup-generator/wp-twostep.js",
-  "Tools/025-writing-prompt-generator.html",
-  "Tools/writing-prompt-generator/wpg-prompts.js",
-  "Tools/writing-prompt-generator/wpg-rubric-link.js",
-  "Tools/writing-prompt-generator/wpg-scaffold-data.js",
-  "Tools/writing-prompt-generator/wpg-scaffolds.js",
-  "Tools/writing-prompt-generator/wpg-store.js",
-  "Tools/writing-prompt-generator/wpg-tags.js",
+  "Tools/word-problem-warmup-generator/wp-topics.js",
   "_ds/industry-dbdf1714-c448-4b04-9ea3-c77c792b4c8a/styles.css",
   "_shared/a11y.css",
   "_shared/a11y.js",
@@ -689,6 +703,7 @@ const PRECACHE_URLS = [
 // folder) at 200,000 bytes, and a vendored library file at 300,000. 040 (E04, v683)
 // is in by the page and the four files only it loads (past 200,000 bytes with the
 // two it shares); vfg-layout.js and vfg-printables.js stay precached, as 109 loads them.
+// 025 (E05, v710) crossed the line with its 112 reading and poetry prompts and their tags.
 const OPEN_ONCE = {
   "Tools/001-hall-pass-log.html": [
     "_shared/vendor/xlsx/xlsx.full.min.js"
@@ -721,6 +736,15 @@ const OPEN_ONCE = {
     "Tools/timeline-builder/tlb-store.js",
     "Tools/timeline-builder/tlb-story.js",
     "Tools/timeline-builder/tlb-worksheet.js"
+  ],
+  "Tools/025-writing-prompt-generator.html": [
+    "Tools/025-writing-prompt-generator.html",
+    "Tools/writing-prompt-generator/wpg-prompts.js",
+    "Tools/writing-prompt-generator/wpg-rubric-link.js",
+    "Tools/writing-prompt-generator/wpg-scaffold-data.js",
+    "Tools/writing-prompt-generator/wpg-scaffolds.js",
+    "Tools/writing-prompt-generator/wpg-store.js",
+    "Tools/writing-prompt-generator/wpg-tags.js"
   ],
   "Tools/030-review-game-board.html": [
     "Tools/030-review-game-board.html",

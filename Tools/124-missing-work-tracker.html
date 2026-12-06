@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Missing-Work Tracker</title>
+<meta name="description" content="Assignments across the top, students down the side: tap a cell for Missing, Late or Excused. A Missing list shows who owes what, prints as a class list or one slip per student, and copies as a note home.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/124-missing-work-tracker.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/124-missing-work-tracker.html">
+<meta property="og:title" content="Missing-Work Tracker — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Assignments across the top, students down the side: tap a cell for Missing, Late or Excused. A Missing list shows who owes what, prints as a class list or one slip per student, and copies as a note home.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Missing-Work Tracker — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Assignments across the top, students down the side: tap a cell for Missing, Late or Excused. A Missing list shows who owes what, prints as a class list or one slip per student, and copies as a note home.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M6 7h20v18H6zM6 13h20M13 7v18' fill='none' stroke='%231f3550' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M16.5 17l5 5m0-5l-5 5' fill='none' stroke='%231f3550' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- 124 Missing-Work Tracker (G26, AI-195, 2026-12-06).
+
+     An assignments-by-students grid. Tap a cell and it cycles blank, M (missing), L (turned in
+     late), E (excused). The model is Tools/missing-work-tracker/mw-core.js (pure); this page
+     keeps the document in one key, 'mwt_v1', through _shared/store.js. THAT KEY IS STUDENT DATA
+     (names and who owes what): the registry says so, and the year-end rollover clears it. It is a
+     list, not a gradebook: no points, no grades, and nothing here reads 036.
+
+     Students come from a saved roster (_shared/roster.js, read only) or are typed, one a line.
+     Marks follow the student's id (or, for a roster with no ids, the name), so loading the same
+     names again keeps them.
+
+     "Log in Parent Contact Log" appends entries to 068's pcl_entries_v1, ONLY for names already on
+     068's own roster (pcl_roster_v1: an entry for any other name would never be shown there), only
+     when the teacher presses it, with the method they pick, and never twice for one student on one
+     day. Both keys are 068's raw JSON, so they are read and written with localStorage directly
+     (Store's envelope would corrupt them). No student name is in any link, and there is no
+     hand-off to 085 (waiting on Devon's answer).
+
+     Every string typed here reaches the page through textContent or a form value: there is no
+     markup sink in this file.
+
+     Print goes through the kit into #printArea (a direct child of <body>, print-area.css alone on
+     paper, pk-paper for a white sheet in either theme): the class list, or one half-sheet slip per
+     student with a Missing. It is built by the Print and Preview buttons and on beforeprint. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/roster.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/export.js"></script>
+<script src="missing-work-tracker/mw-core.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1500px; margin: 0 auto; }
+  label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .3rem; }
+  .hint { color: var(--muted); font-size: .8rem; margin: .1rem 0 .6rem; font-weight: 400; }
+  input[type="text"], input[type="date"], textarea, select {
+    width: 100%; font: inherit; font-size: .95rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .4rem .5rem; margin-bottom: .6rem;
+  }
+  textarea { resize: vertical; min-height: 4.5rem; }
+  button {
+    font: inherit; font-size: .92rem; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+    border-radius: 7px; padding: .5rem .95rem;
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  button.secondary[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button.danger { background: var(--card); color: var(--err); border-color: var(--err); }
+  button.danger:hover { background: var(--err); color: var(--status-ink); }
+  button.small { padding: .25rem .55rem; font-size: .8rem; }
+  button:disabled { opacity: .55; cursor: default; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .row { display: flex; gap: .6rem; flex-wrap: wrap; align-items: flex-end; }
+  .row > div { flex: 1 1 12rem; }
+  .row input, .row select { margin-bottom: 0; }
+  details.card > summary { cursor: pointer; font-weight: 700; font-size: 1.1rem; }
+  details.card[open] > summary { margin-bottom: .6rem; }
+  .msg { font-size: .85rem; color: var(--muted); margin: .5rem 0 0; min-height: 1.2em; }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  @media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+
+  /* ---------- assignments ---------- */
+  .a-line { display: grid; grid-template-columns: minmax(0, 1fr) 10.5rem auto; gap: .5rem; align-items: end; margin-bottom: .45rem; }
+  .a-line input { margin-bottom: 0; }
+  @media (max-width: 600px) { .a-line { grid-template-columns: 1fr 1fr; } .a-line .a-del { grid-column: 1 / -1; } }
+
+  /* ---------- the grid: the first column stays put while the assignments scroll ---------- */
+  .legend { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .85rem; margin: 0 0 .6rem; align-items: center; }
+  .legend .chip { display: inline-flex; align-items: center; gap: .35rem; }
+  .grid-scroll { overflow: auto; max-height: 70vh; border: 1px solid var(--line); border-radius: 6px; }
+  table.mw { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: .88rem; }
+  table.mw th, table.mw td { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 0; }
+  table.mw thead th { position: sticky; top: 0; z-index: 2; background: var(--card-2); font-size: .8rem; text-align: left; padding: .35rem .4rem; vertical-align: bottom; min-width: 5.8rem; max-width: 9rem; }
+  table.mw thead th .a-title { display: block; font-weight: 700; word-break: break-word; }
+  table.mw thead th .a-due { display: block; font-weight: 400; color: var(--muted); }
+  table.mw thead th .a-n { display: block; font-weight: 600; color: var(--muted); }
+  table.mw th.stu { position: sticky; left: 0; z-index: 1; background: var(--card-2); text-align: left; font-weight: 600; padding: .3rem .6rem; min-width: 10rem; max-width: 14rem; word-break: break-word; }
+  table.mw thead th.stu { z-index: 3; }
+  table.mw th.tot, table.mw td.tot { text-align: center; font-weight: 700; padding: .3rem .5rem; min-width: 3.4rem; background: var(--card-2); }
+  table.mw tbody td { text-align: center; }
+  .cell {
+    display: block; width: 100%; min-width: 3rem; height: 2.5rem; padding: 0; border: 2px solid transparent; border-radius: 0;
+    background: var(--card); color: var(--ink); font-size: 1.05rem; font-weight: 800;
+  }
+  .cell:hover { background: var(--card-2); border-color: var(--line-strong); color: var(--ink); }
+  .cell:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+  .cell[data-m="M"] { background: var(--err); color: var(--status-ink); border-color: var(--err); }
+  .cell[data-m="L"] { background: var(--info-bg); color: var(--ink); border: 2px solid var(--accent); }
+  .cell[data-m="E"] { background: var(--card-2); color: var(--ink); border: 2px dashed var(--muted); }
+  .swatch { display: inline-block; min-width: 1.6rem; text-align: center; font-weight: 800; border-radius: 4px; padding: 0 .3rem; }
+  .swatch.m { background: var(--err); color: var(--status-ink); }
+  .swatch.l { background: var(--info-bg); color: var(--ink); border: 2px solid var(--accent); }
+  .swatch.e { background: var(--card-2); color: var(--ink); border: 2px dashed var(--muted); }
+  tfoot td { font-weight: 700; text-align: center; background: var(--card-2); padding: .3rem .4rem; position: sticky; bottom: 0; }
+  tfoot th.stu { position: sticky; left: 0; bottom: 0; z-index: 3; }
+
+  /* ---------- the Missing list ---------- */
+  .bar { display: flex; gap: .8rem; flex-wrap: wrap; align-items: center; margin-bottom: .6rem; }
+  .bar select { width: auto; margin: 0; }
+  .bar label { display: inline-flex; align-items: center; gap: .35rem; margin: 0; font-weight: 400; }
+  .summary { font-size: 1.05rem; font-weight: 600; margin: .2rem 0 .7rem; }
+  .stu-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: .7rem; }
+  .stu-card { border: 1px solid var(--line); border-radius: 8px; background: var(--card); padding: .6rem .75rem; }
+  .stu-card h3 { margin: 0 0 .25rem; font-size: 1rem; display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; }
+  .stu-card .n { font-weight: 800; color: var(--err); white-space: nowrap; }
+  .stu-card ul { margin: 0 0 .5rem; padding-left: 1.1rem; font-size: .9rem; }
+  .stu-card textarea { min-height: 7rem; font-size: .82rem; margin-top: .5rem; margin-bottom: 0; }
+  .empty { color: var(--muted); font-style: italic; }
+  fieldset.feed { border: 1px solid var(--line); border-radius: 8px; margin: 1rem 0 0; padding: .6rem .8rem .8rem; }
+  fieldset.feed legend { font-weight: 700; padding: 0 .3rem; }
+
+  /* ---------- the printed sheets (only ever on paper) ---------- */
+  .mw-sheet { font-family: "Segoe UI", system-ui, Arial, sans-serif; color: #000; font-size: 11pt; line-height: 1.3; }
+  .mw-sheet h1 { font-size: 1.5em; margin: 0 0 .2em; }
+  .mw-sheet .mw-sub { margin: 0 0 .8em; color: #333; }
+  /* the class list is rows of blocks, not a <table>: the kit's preview cuts a sheet into pages in columns, and a
+     table that runs onto a second page is cut differently there than in the printer */
+  .mw-sheet .mw-row { display: flex; gap: .7em; border: 1px solid #555; border-top: 0; padding: .3em .5em; break-inside: avoid; }
+  .mw-sheet .mw-row.mw-head { border-top: 1px solid #555; background: #e8e8e8; font-weight: 700; }
+  .mw-sheet .mw-who { flex: 0 0 11em; font-weight: 600; word-break: break-word; }
+  .mw-sheet .mw-n { flex: 0 0 4.5em; text-align: center; font-weight: 700; }
+  .mw-sheet .mw-what { flex: 1 1 auto; word-break: break-word; }
+  .mw-slip { font-family: "Segoe UI", system-ui, Arial, sans-serif; color: #000; font-size: 11pt; line-height: 1.3; }
+  .mw-slip h2 { font-size: 1.25em; margin: 0 0 .1em; }
+  .mw-slip .mw-sub { margin: 0 0 .5em; color: #333; }
+  .mw-slip ul { margin: 0 0 .6em; padding-left: 1.2em; }
+  .mw-slip li { break-inside: avoid; }
+  .mw-slip p { margin: 0 0 .5em; }
+  .mw-slip .mw-sign { margin-top: .8em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Missing-Work Tracker</h1>
+      <p class="sub">Assignments across the top, students down the side. Tap a cell to mark it Missing, Late or Excused; see who owes what.</p>
+    </div>
+    <div class="btnrow">
+      <button type="button" class="secondary" id="csvBtn">Download CSV</button>
+    </div>
+  </div>
+
+  <details class="card" id="setup">
+    <summary id="setupSummary">Class, students and assignments</summary>
+  <div class="setup-body">
+    <h2>Class</h2>
+    <div class="row">
+      <div><label for="sectionSelect">Class</label><select id="sectionSelect"></select></div>
+      <div><label for="newSection">Add a class</label><input type="text" id="newSection" maxlength="40" placeholder="Period 3 Science"></div>
+      <button type="button" class="secondary" id="addSectionBtn">Add class</button>
+      <button type="button" class="danger" id="removeSectionBtn">Remove this class</button>
+    </div>
+    <div class="two" style="margin-top:.9rem;">
+      <div>
+        <label for="rosterSelect">Students from a saved roster</label>
+        <div class="row"><div><select id="rosterSelect"></select></div><button type="button" class="secondary" id="useRosterBtn">Use this roster</button></div>
+        <p class="hint">Class Roster Hub and the Name Picker save rosters. Marks stay with a student if you load the roster again.</p>
+      </div>
+      <div>
+        <label for="namesBox">Or type the names, one a line</label>
+        <textarea id="namesBox" rows="3" placeholder="Ana Ruiz&#10;Ben Okafor"></textarea>
+        <button type="button" class="secondary" id="useNamesBtn">Use these names</button>
+      </div>
+    </div>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+
+    <h2>Assignments</h2>
+    <div id="aList"></div>
+    <div class="row" style="margin-top:.5rem;">
+      <div><label for="newTitle">New assignment</label><input type="text" id="newTitle" maxlength="80" placeholder="Chapter 4 worksheet"></div>
+      <div style="flex:0 1 11rem;"><label for="newDue">Due (optional)</label><input type="date" id="newDue"></div>
+      <button type="button" id="addABtn">Add assignment</button>
+    </div>
+    <p class="hint" id="capNote"></p>
+  </div>
+  </details>
+
+  <div class="card">
+    <div class="btnrow" role="group" aria-label="View" style="margin-bottom:.8rem;">
+      <button type="button" class="secondary" id="gridTab" aria-pressed="true">Grid</button>
+      <button type="button" class="secondary" id="listTab" aria-pressed="false">Missing list</button>
+    </div>
+
+    <section id="gridView" aria-labelledby="gridTab">
+      <p class="legend" id="legend">
+        <span>Tap a cell to change it:</span>
+        <span class="chip"><span class="swatch m">M</span> Missing</span>
+        <span class="chip"><span class="swatch l">L</span> Late (turned in late)</span>
+        <span class="chip"><span class="swatch e">E</span> Excused</span>
+        <span class="chip">blank: nothing recorded</span>
+      </p>
+      <div class="grid-scroll" id="gridScroll" tabindex="-1">
+        <table class="mw" id="grid" aria-label="Assignments by student">
+          <thead><tr id="gridHead"></tr></thead>
+          <tbody id="gridBody"></tbody>
+          <tfoot><tr id="gridFoot"></tr></tfoot>
+        </table>
+      </div>
+      <p class="empty" id="gridEmpty" hidden></p>
+    </section>
+
+    <section id="listView" hidden>
+      <div class="bar">
+        <label for="sortSel">Sort <select id="sortSel"><option value="count">Most missing first</option><option value="name">Name, A to Z</option></select></label>
+        <label><input type="checkbox" id="twoPlus"> 2 or more missing only</label>
+      </div>
+      <p class="summary" id="summary" aria-live="polite"></p>
+      <ul class="stu-list" id="stuList"></ul>
+      <p class="empty" id="listEmpty" hidden></p>
+
+      <div class="btnrow" style="margin-top:1rem;">
+        <button type="button" class="secondary" id="previewClassBtn">Preview class list</button>
+        <button type="button" id="printClassBtn">Print class list</button>
+        <button type="button" class="secondary" id="previewSlipsBtn">Preview slips</button>
+        <button type="button" id="printSlipsBtn">Print slips</button>
+      </div>
+      <p class="hint">The class list is one table. Slips are two to a page, one for each student with something missing, to hand back or send home.</p>
+      <div class="row" style="margin-top:.4rem;">
+        <div style="flex:0 1 20rem;"><label for="teacherName">Your name, for the notes and slips (saved with this tracker)</label><input type="text" id="teacherName" maxlength="60" autocomplete="off"></div>
+      </div>
+
+      <fieldset class="feed">
+        <legend>Log in the Parent Contact Log</legend>
+        <p class="hint" id="feedNote"></p>
+        <div class="row">
+          <div><label for="feedMethod">How did you reach them?</label><select id="feedMethod"></select></div>
+          <div style="flex:0 1 11rem;"><label for="feedDate">Date</label><input type="date" id="feedDate"></div>
+          <div style="flex:0 1 8rem;"><label for="feedInitials">Initials</label><input type="text" id="feedInitials" maxlength="6" autocomplete="off"></div>
+          <button type="button" class="secondary" id="feedBtn">Log them</button>
+        </div>
+        <p class="msg" id="feedMsg" role="status" aria-live="polite"></p>
+      </fieldset>
+    </section>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+  var M = window.MissingWork;
+  var KEY = 'mwt_v1';
+  var PCL_ROSTER = 'pcl_roster_v1';
+  var PCL_ENTRIES = 'pcl_entries_v1';
+  var els = {};
+  ['sectionSelect', 'newSection', 'addSectionBtn', 'removeSectionBtn', 'rosterSelect', 'useRosterBtn', 'namesBox', 'useNamesBtn', 'msg',
+   'aList', 'newTitle', 'newDue', 'addABtn', 'capNote', 'gridTab', 'listTab', 'gridView', 'listView', 'gridScroll', 'grid', 'gridHead', 'gridBody', 'gridFoot',
+   'gridEmpty', 'sortSel', 'twoPlus', 'summary', 'stuList', 'listEmpty', 'previewClassBtn', 'printClassBtn', 'previewSlipsBtn', 'printSlipsBtn',
+   'teacherName', 'feedNote', 'feedMethod', 'feedDate', 'feedInitials', 'feedBtn', 'feedMsg', 'csvBtn', 'printArea'
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null && text !== '') n.textContent = text;
+    return n;
+  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function todayIso() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function longDate(iso) {
+    return new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  }
+  function say(text) { els.msg.textContent = text; }
+
+  /* ---------- the document ---------- */
+  var doc = M.clean(Store.get(KEY, { default: null }));
+  var writing = false;
+  function persist() {
+    writing = true;
+    try { Store.set(KEY, M.clean(doc)); } finally { writing = false; }
+  }
+  Store.onChange(KEY, function () {
+    if (writing) return;
+    var a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+    doc = M.clean(Store.get(KEY, { default: null }));
+    renderAll();
+  });
+  function sec() { return doc.sections[doc.current] || null; }
+
+  /* ---------- class section ---------- */
+  function renderSections() {
+    clear(els.sectionSelect);
+    var names = Object.keys(doc.sections);
+    names.forEach(function (n) {
+      var o = node('option', '', n + ' (' + doc.sections[n].students.length + ')');
+      o.value = n;
+      els.sectionSelect.appendChild(o);
+    });
+    if (!names.length) {
+      var none = node('option', '', 'No class yet: add one');
+      none.value = '';
+      els.sectionSelect.appendChild(none);
+    }
+    els.sectionSelect.value = doc.current;
+    els.sectionSelect.disabled = !names.length;
+    els.removeSectionBtn.disabled = !names.length;
+    var s = sec();
+    els.useRosterBtn.disabled = els.useNamesBtn.disabled = !s;
+    els.namesBox.value = s ? s.students.map(function (x) { return x.name; }).join('\n') : '';
+  }
+  els.sectionSelect.addEventListener('change', function () { doc.current = els.sectionSelect.value; persist(); renderAll(); });
+  function addSectionNow() {
+    var name = els.newSection.value;
+    var k = M.addSection(doc, name, '');
+    if (!k) { say(name.trim() ? 'That is as many classes as this tracker holds (' + M.LIMITS.sections + ').' : 'Type a name for the class first.'); return; }
+    els.newSection.value = '';
+    persist(); renderAll();
+    say('Added ' + k + '. Choose its students next.');
+  }
+  els.addSectionBtn.addEventListener('click', addSectionNow);
+  els.newSection.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addSectionNow(); } });
+  els.removeSectionBtn.addEventListener('click', function () {
+    var s = sec();
+    if (!s) return;
+    if (!window.confirm('Remove "' + doc.current + '" and every mark in it? This cannot be undone.')) return;
+    var gone = doc.current;
+    M.removeSection(doc, gone);
+    persist(); renderAll();
+    say('Removed ' + gone + '.');
+  });
+
+  var picker = Roster.mountRosterPicker(els.rosterSelect, { placeholder: 'Choose a saved roster…', emptyLabel: 'No saved rosters on this device' });
+  els.useRosterBtn.addEventListener('click', function () {
+    var s = sec();
+    var name = picker ? picker.getSelected() : '';
+    if (!s || !name) { say('Choose a saved roster first.'); return; }
+    var list = Roster.getStudents(name) || [];
+    var n = M.setStudents(s, name, list.map(function (r) { return { id: r.id, name: r.name }; }));
+    persist(); renderAll();
+    say(n ? 'Using ' + n + (n === 1 ? ' student' : ' students') + ' from ' + name + '.' : name + ' has no names in it.');
+  });
+  els.useNamesBtn.addEventListener('click', function () {
+    var s = sec();
+    if (!s) return;
+    var names = els.namesBox.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+    var seen = {}, list = [];
+    names.forEach(function (x) { var k = x.toLowerCase(); if (!seen[k]) { seen[k] = true; list.push({ id: null, name: x }); } });
+    var n = M.setStudents(s, '', list);
+    persist(); renderAll();
+    say(n ? 'Using ' + n + (n === 1 ? ' student.' : ' students.') : 'No names typed.');
+  });
+
+  /* ---------- assignments ---------- */
+  function renderAssignments() {
+    clear(els.aList);
+    var s = sec();
+    els.addABtn.disabled = els.newTitle.disabled = els.newDue.disabled = !s;
+    if (!s) { els.aList.appendChild(node('p', 'empty', 'Add a class first.')); els.capNote.textContent = ''; return; }
+    s.assignments.forEach(function (a, i) {
+      var line = node('div', 'a-line');
+      var t = node('div'); var tl = node('label', '', 'Assignment ' + (i + 1)); tl.htmlFor = 'at-' + a.id;
+      var ti = node('input'); ti.type = 'text'; ti.id = 'at-' + a.id; ti.value = a.title; ti.maxLength = M.LIMITS.title;
+      t.appendChild(tl); t.appendChild(ti);
+      var d = node('div'); var dl = node('label', '', 'Due'); dl.htmlFor = 'ad-' + a.id;
+      var di = node('input'); di.type = 'date'; di.id = 'ad-' + a.id; di.value = a.due;
+      d.appendChild(dl); d.appendChild(di);
+      var del = node('button', 'danger small a-del', 'Remove'); del.type = 'button';
+      del.setAttribute('aria-label', 'Remove ' + a.title);
+      function commit() {
+        if (!M.renameAssignment(s, a.id, ti.value, di.value)) { ti.value = a.title; return; }
+        del.setAttribute('aria-label', 'Remove ' + a.title);
+        persist(); renderGrid(); renderList();
+      }
+      ti.addEventListener('change', commit);
+      di.addEventListener('change', commit);
+      del.addEventListener('click', function () {
+        if (!window.confirm('Remove "' + a.title + '" and its marks?')) return;
+        M.removeAssignment(s, a.id);
+        persist(); renderAll();
+        say('Removed ' + a.title + '.');
+      });
+      line.appendChild(t); line.appendChild(d); line.appendChild(del);
+      els.aList.appendChild(line);
+    });
+    if (!s.assignments.length) els.aList.appendChild(node('p', 'empty', 'No assignments yet.'));
+    els.capNote.textContent = s.assignments.length >= M.LIMITS.assignments
+      ? 'That is as many assignments as one class holds (' + M.LIMITS.assignments + '). Remove one to add another.' : '';
+  }
+  function addAssignmentNow() {
+    var s = sec();
+    if (!s) return;
+    var id = M.addAssignment(s, els.newTitle.value, els.newDue.value);
+    if (!id) { say(els.newTitle.value.trim() ? 'This class already holds ' + M.LIMITS.assignments + ' assignments.' : 'Type the assignment’s name first.'); return; }
+    els.newTitle.value = ''; els.newDue.value = '';
+    persist(); renderAll();
+    els.newTitle.focus();
+    say('Added the assignment.');
+  }
+  els.addABtn.addEventListener('click', addAssignmentNow);
+  els.newTitle.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addAssignmentNow(); } });
+
+  /* ---------- the grid ---------- */
+  var WORD = { '': 'nothing recorded', M: 'Missing', L: 'Late', E: 'Excused' };
+  function cellLabel(stu, a, m) { return stu.name + ', ' + a.title + ': ' + WORD[m]; }
+  function paintCell(btn, stu, a) {
+    var m = M.markAt(sec(), a.id, stu.id);
+    btn.textContent = m;
+    if (m) btn.setAttribute('data-m', m); else btn.removeAttribute('data-m');
+    btn.setAttribute('aria-label', cellLabel(stu, a, m));
+  }
+  function renderGrid() {
+    var s = sec();
+    clear(els.gridHead); clear(els.gridBody); clear(els.gridFoot);
+    var ready = s && s.students.length && s.assignments.length;
+    els.grid.hidden = !ready;
+    els.gridEmpty.hidden = !!ready;
+    document.getElementById('legend').hidden = !ready;
+    if (!ready) {
+      els.gridEmpty.textContent = !s ? 'Add a class to begin.' : !s.students.length ? 'Choose or type this class’s students above.' : 'Add the first assignment above.';
+      return;
+    }
+    var h0 = node('th', 'stu', 'Student'); h0.scope = 'col';
+    els.gridHead.appendChild(h0);
+    var tm = node('th', 'tot', 'Missing'); tm.scope = 'col';
+    els.gridHead.appendChild(tm);
+    s.assignments.forEach(function (a) {
+      var th = node('th'); th.scope = 'col'; th.setAttribute('data-a', a.id);
+      th.appendChild(node('span', 'a-title', a.title));
+      if (a.due) th.appendChild(node('span', 'a-due', 'due ' + M.shortDate(a.due)));
+      th.appendChild(node('span', 'a-n'));
+      els.gridHead.appendChild(th);
+    });
+    s.students.forEach(function (stu, r) {
+      var tr = node('tr'); tr.setAttribute('data-s', stu.id);
+      var th = node('th', 'stu', stu.name); th.scope = 'row';
+      tr.appendChild(th);
+      tr.appendChild(node('td', 'tot'));
+      s.assignments.forEach(function (a, c) {
+        var td = node('td');
+        var b = node('button', 'cell'); b.type = 'button';
+        b.setAttribute('data-r', r); b.setAttribute('data-c', c);
+        b.setAttribute('data-sid', stu.id); b.setAttribute('data-aid', a.id);
+        paintCell(b, stu, a);
+        td.appendChild(b); tr.appendChild(td);
+      });
+      els.gridBody.appendChild(tr);
+    });
+    var f0 = node('th', 'stu', 'Total missing'); f0.scope = 'row';
+    els.gridFoot.appendChild(f0);
+    els.gridFoot.appendChild(node('td', 'tot'));
+    s.assignments.forEach(function (a) { var td = node('td'); td.setAttribute('data-a', a.id); els.gridFoot.appendChild(td); });
+    paintTotals();
+  }
+  /* the per-student, per-assignment and class counts: redrawn after every tap without a rebuild */
+  function paintTotals() {
+    var s = sec();
+    if (!s) return;
+    var c = M.counts(s);
+    Array.prototype.forEach.call(els.gridHead.querySelectorAll('th[data-a]'), function (th) {
+      var t = c.byAssignment[th.getAttribute('data-a')];
+      th.querySelector('.a-n').textContent = t.M + ' missing' + (t.L ? ', ' + t.L + ' late' : '');
+    });
+    Array.prototype.forEach.call(els.gridFoot.querySelectorAll('td[data-a]'), function (td) {
+      td.textContent = c.byAssignment[td.getAttribute('data-a')].M;
+    });
+    els.gridFoot.querySelector('td.tot').textContent = c.missing;
+    Array.prototype.forEach.call(els.gridBody.querySelectorAll('tr'), function (tr) {
+      tr.querySelector('td.tot').textContent = M.missingFor(s, tr.getAttribute('data-s')).length || '';
+    });
+  }
+  els.gridBody.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button.cell') : null;
+    if (!b) return;
+    var s = sec();
+    var sid = b.getAttribute('data-sid'), aid = b.getAttribute('data-aid');
+    var next = M.cycleCell(s, aid, sid);
+    if (next === null) return;
+    var stu = s.students.filter(function (x) { return x.id === sid; })[0];
+    var a = M.findAssignment(s, aid);
+    paintCell(b, stu, a);
+    paintTotals();
+    persist();
+    renderList();
+    document.getElementById('gridLive').textContent = cellLabel(stu, a, next);
+  });
+  /* arrow keys move between cells; Enter and Space tap (they are buttons) */
+  els.gridBody.addEventListener('keydown', function (e) {
+    var b = e.target.closest ? e.target.closest('button.cell') : null;
+    if (!b) return;
+    var dr = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+    var dc = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!dr && !dc) return;
+    var next = els.gridBody.querySelector('button.cell[data-r="' + (+b.getAttribute('data-r') + dr) + '"][data-c="' + (+b.getAttribute('data-c') + dc) + '"]');
+    if (next) { e.preventDefault(); next.focus(); }
+  });
+
+  /* ---------- the Missing list ---------- */
+  function listRows() {
+    var s = sec();
+    return s ? M.classList(s, { sort: els.sortSel.value, min: els.twoPlus.checked ? 2 : 1 }) : [];
+  }
+  function className() { return doc.current; }
+  function letterFor(r) {
+    return M.slipText(r.name, r.missing, className(), longDate(todayIso()), doc.teacher);
+  }
+  function renderList() {
+    var s = sec();
+    clear(els.stuList);
+    var rows = listRows();
+    var c = s ? M.counts(s) : null;
+    els.summary.textContent = !s ? '' : c.studentsWithMissing
+      ? c.studentsWithMissing + (c.studentsWithMissing === 1 ? ' student has' : ' students have') + ' missing work: ' + c.missing + ' missing in all' + (els.twoPlus.checked ? ' (showing ' + rows.length + ' with two or more)' : '') + '.'
+      : '';
+    els.listEmpty.hidden = rows.length > 0;
+    els.listEmpty.textContent = !s ? 'Add a class to begin.' : c.studentsWithMissing ? 'Nobody has two or more missing.' :
+      (s.students.length && s.assignments.length ? 'Nobody is marked Missing. Mark cells M in the Grid and they appear here.' : 'Add students and assignments, then mark cells M in the Grid.');
+    rows.forEach(function (r) {
+      var li = node('li', 'stu-card');
+      var h = node('h3'); h.appendChild(node('span', '', r.name)); h.appendChild(node('span', 'n', r.count + ' missing'));
+      li.appendChild(h);
+      var ul = node('ul');
+      r.missing.forEach(function (a) { ul.appendChild(node('li', '', M.itemLine(a))); });
+      li.appendChild(ul);
+      var btn = node('button', 'secondary small', 'Copy note home'); btn.type = 'button';
+      btn.setAttribute('aria-label', 'Copy the note home for ' + r.name);
+      btn.addEventListener('click', function () { copyLetter(r, li, btn); });
+      li.appendChild(btn);
+      els.stuList.appendChild(li);
+    });
+    renderFeed();
+    var any = !!(s && c.studentsWithMissing);
+    els.previewClassBtn.disabled = els.printClassBtn.disabled = els.previewSlipsBtn.disabled = els.printSlipsBtn.disabled = !any;
+  }
+  function copyLetter(r, li, btn) {
+    var text = letterFor(r);
+    var old = li.querySelector('textarea');
+    if (old) li.removeChild(old);
+    function fallback() {
+      var ta = node('textarea'); ta.readOnly = true; ta.value = text;
+      ta.setAttribute('aria-label', 'Note home for ' + r.name + ', ready to copy');
+      li.appendChild(ta); ta.focus(); ta.select();
+      say('Your browser did not allow copying. The note is selected below: press Ctrl+C (Cmd+C on a Mac).');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { say('Copied the note home for ' + r.name + '.'); }, fallback);
+    } else fallback();
+  }
+  els.sortSel.addEventListener('change', renderList);
+  els.twoPlus.addEventListener('change', renderList);
+  els.teacherName.addEventListener('change', function () { doc.teacher = els.teacherName.value; persist(); doc = M.clean(doc); els.teacherName.value = doc.teacher; });
+
+  /* ---------- the feed into 068 ---------- */
+  function readContactRoster() {
+    try { var r = JSON.parse(localStorage.getItem('pcl_roster_v1') || '[]'); return Array.isArray(r) ? r : []; } catch (e) { return []; }
+  }
+  function readContactEntries() {
+    try { var r = JSON.parse(localStorage.getItem('pcl_entries_v1') || '[]'); return Array.isArray(r) ? r : []; } catch (e) { return []; }
+  }
+  function feedPlan() {
+    var s = sec();
+    if (!s) return null;
+    return M.contactEntries(s, readContactRoster(), readContactEntries(),
+      { date: els.feedDate.value || todayIso(), method: els.feedMethod.value, initials: els.feedInitials.value, className: className() });
+  }
+  function renderFeed() {
+    var s = sec();
+    var plan = feedPlan();
+    var n = plan ? plan.add.length : 0;
+    els.feedBtn.disabled = !n;
+    els.feedBtn.textContent = n ? 'Log ' + n + (n === 1 ? ' student' : ' students') : 'Log them';
+    if (!plan || !s) { els.feedNote.textContent = ''; return; }
+    var rosterOn = readContactRoster().length > 0;
+    var bits = [];
+    if (!rosterOn) bits.push('The Parent Contact Log has no roster on this device yet, so there is nobody to log. Add the same names there first.');
+    else {
+      bits.push(n + (n === 1 ? ' student with missing work is' : ' students with missing work are') + ' ready to log.');
+      if (plan.already) bits.push(plan.already + ' already logged for this date.');
+      if (plan.notOnRoster.length) bits.push('Not on its roster, so not logged: ' + plan.notOnRoster.join(', ') + '.');
+    }
+    bits.push('Nothing is added until you press the button. It records that you reached out, by the method you pick, so press it only once you have reached the families of everyone listed.');
+    els.feedNote.textContent = bits.join(' ');
+  }
+  ['change', 'input'].forEach(function (ev) {
+    els.feedMethod.addEventListener(ev, renderFeed);
+    els.feedDate.addEventListener(ev, renderFeed);
+    els.feedInitials.addEventListener(ev, renderFeed);
+  });
+  els.feedBtn.addEventListener('click', function () {
+    var plan = feedPlan();
+    if (!plan || !plan.add.length) return;
+    var all = readContactEntries().concat(plan.add);
+    try { localStorage.setItem('pcl_entries_v1', JSON.stringify(all)); }
+    catch (e) { els.feedMsg.textContent = 'The browser would not save to the Parent Contact Log (storage may be full). Nothing was logged.'; return; }
+    els.feedMsg.textContent = 'Logged ' + plan.add.length + (plan.add.length === 1 ? ' contact' : ' contacts') + ' in the Parent Contact Log (Grades / missing work, ' + els.feedMethod.value + ').';
+    renderFeed();
+  });
+
+  /* ---------- CSV ---------- */
+  els.csvBtn.addEventListener('click', function () {
+    var s = sec();
+    if (!s || !s.students.length || !s.assignments.length) { say('Add students and assignments first: there is no grid to save yet.'); return; }
+    ExportKit.download(ExportKit.toCsv(M.gridRows(s)), ExportKit.filename('missing-work-' + doc.current, 'csv'), 'text/csv;charset=utf-8');
+    say('Downloaded the grid as a CSV file.');
+  });
+
+  /* ---------- print: the class list, or one half-sheet slip each, through the kit ---------- */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var asked = 'class';   // what Ctrl+P builds: the last sheet asked for
+  function subLine(filtered) { return className() + ' · as of ' + longDate(todayIso()) + (filtered ? ' · 2 or more missing' : ''); }
+  function buildClassSheet() {
+    var s = sec();
+    var rows = M.classList(s, { sort: els.sortSel.value, min: els.twoPlus.checked ? 2 : 1 });
+    clear(els.printArea);
+    var sheet = node('div', 'mw-sheet pk-page');
+    sheet.appendChild(node('h1', '', 'Missing work'));
+    sheet.appendChild(node('p', 'mw-sub', subLine(els.twoPlus.checked)));
+    var head = node('div', 'mw-row mw-head');
+    head.appendChild(node('span', 'mw-who', 'Student'));
+    head.appendChild(node('span', 'mw-n', 'Missing'));
+    head.appendChild(node('span', 'mw-what', 'Assignments'));
+    sheet.appendChild(head);
+    rows.forEach(function (r) {
+      var row = node('div', 'mw-row');
+      row.appendChild(node('span', 'mw-who', r.name));
+      row.appendChild(node('span', 'mw-n', String(r.count)));
+      row.appendChild(node('span', 'mw-what', r.missing.map(M.itemLine).join('; ')));
+      sheet.appendChild(row);
+    });
+    els.printArea.appendChild(sheet);
+  }
+  function buildSlips() {
+    var s = sec();
+    var rows = M.classList(s, { sort: 'name', min: 1 });
+    PrintKit.renderSet(els.printArea, function (sheet) {
+      var r = rows[sheet.n - 1];
+      var slip = node('div', 'mw-slip');
+      slip.appendChild(node('h2', '', 'Missing work: ' + r.name));
+      slip.appendChild(node('p', 'mw-sub', subLine()));
+      var one = r.missing.length === 1;
+      slip.appendChild(node('p', '', one ? 'This assignment has not been turned in yet:' : 'These assignments have not been turned in yet:'));
+      var ul = node('ul');
+      r.missing.forEach(function (a) { ul.appendChild(node('li', '', M.itemLine(a))); });
+      slip.appendChild(ul);
+      slip.appendChild(node('p', '', (one ? 'Please turn it in' : 'Please turn them in') + ', or talk with me if something is getting in the way.'));
+      slip.appendChild(node('p', 'mw-sign', doc.teacher || ''));
+      return slip;
+    }, { mode: 'set', roster: rows.map(function (r) { return r.name; }), sheet: 'half', cut: true, header: false, footer: false });
+  }
+  function build(kind) {
+    if (!sec() || !M.counts(sec()).studentsWithMissing) { clear(els.printArea); return false; }
+    asked = kind;
+    if (kind === 'slips') buildSlips(); else buildClassSheet();
+    return true;
+  }
+  function printKind(kind) { if (build(kind)) window.print(); }
+  els.printClassBtn.addEventListener('click', function () { printKind('class'); });
+  els.printSlipsBtn.addEventListener('click', function () { printKind('slips'); });
+  els.previewClassBtn.addEventListener('click', function () {
+    if (build('class')) PrintKit.preview({ trigger: els.previewClassBtn, onPrint: function () { els.printClassBtn.click(); } });
+  });
+  els.previewSlipsBtn.addEventListener('click', function () {
+    if (build('slips')) PrintKit.preview({ trigger: els.previewSlipsBtn, onPrint: function () { els.printSlipsBtn.click(); } });
+  });
+  window.addEventListener('beforeprint', function () { build(asked); });
+
+  /* ---------- views ---------- */
+  function showView(which) {
+    var grid = which === 'grid';
+    els.gridView.hidden = !grid; els.listView.hidden = grid;
+    els.gridTab.setAttribute('aria-pressed', grid ? 'true' : 'false');
+    els.listTab.setAttribute('aria-pressed', grid ? 'false' : 'true');
+    if (!grid) renderList();
+  }
+  els.gridTab.addEventListener('click', function () { showView('grid'); });
+  els.listTab.addEventListener('click', function () { showView('list'); });
+
+  function renderAll() {
+    renderSections(); renderAssignments(); renderGrid(); renderList();
+    els.teacherName.value = doc.teacher || '';
+  }
+
+  /* ---------- boot ---------- */
+  var live = node('div'); live.id = 'gridLive'; live.className = 'sr-only';
+  live.setAttribute('role', 'status'); live.setAttribute('aria-live', 'polite');
+  live.style.cssText = 'position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden;';
+  document.body.appendChild(live);
+  M.CONTACT_METHODS.forEach(function (m) { var o = node('option', '', m); o.value = m; els.feedMethod.appendChild(o); });
+  els.feedMethod.value = 'Email';
+  els.feedDate.value = todayIso();
+  renderAll();
+  (function () { var s = sec(); document.getElementById('setup').open = !(s && s.students.length && s.assignments.length); })();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>
