@@ -177,6 +177,24 @@
     return pages;
   }
 
+  /* A draw item: its vertex is centred across the item, so a ray at any angle from 0 to 180 degrees has the
+     same room on the page. The baseline is DRAW_BASE_IN and the key's answer ray DRAW_ANS_IN long, each
+     short of the item's half-width (at most 1.79 in, on A4) and of its height above the vertex. The
+     label sits at the top left; no ray reaches it (checked for every whole degree in the core test). */
+  var DRAW_H = 2.45, DRAW_BASE_IN = 1.75, DRAW_ANS_IN = 1.7, DRAW_VY_FROM_BOTTOM = 0.4;
+  var LABEL_X = 0.05, LABEL_BASE = 0.24, LABEL_SIZE = 0.18;
+  function drawGeometry(it) {
+    var vx = it.w / 2, vy = it.h - DRAW_VY_FROM_BOTTOM;
+    var r = rad(it.deg);
+    return {
+      vx: vx, vy: vy,
+      baseEnd: { x: vx + DRAW_BASE_IN, y: vy },
+      ansEnd: { x: vx + DRAW_ANS_IN * Math.cos(r), y: vy - DRAW_ANS_IN * Math.sin(r) },
+      /* the label's box, from its widest plausible text ("8. Draw 170°" at 0.6 em a character) */
+      label: { x: LABEL_X, base: LABEL_BASE, size: LABEL_SIZE, x1: LABEL_X + 0.6 * LABEL_SIZE * (String(it.n || 1).length + 12), y0: LABEL_BASE - LABEL_SIZE, y1: LABEL_BASE + 0.05 }
+    };
+  }
+
   /* layoutSheet(sheet, paper) -> { W, H, pages: [{ placed: [{ item, x, y }] }] }, W x H the printable
      area in inches. An item is { kind: 'head'|'measure'|'draw', n?, w, h, angle?|deg? }. */
   function layoutSheet(sheet, paper) {
@@ -190,15 +208,16 @@
       items.push({ kind: 'measure', n: i + 1, angle: a, box: b, w: Math.max(b.w + 2 * PAD, 1.9), h: b.h + 2 * PAD + LABEL + ANS });
     });
     items.push({ kind: 'head', text: 'Draw each angle above its ray', w: W, h: 0.34, full: true, head: true });
+    var DW = (W - GAP) / 2;     /* two draw items to a row, each as wide as half the page */
     sheet.draw.forEach(function (d, i) {
-      items.push({ kind: 'draw', n: i + 1, deg: d, w: 3.5, h: 2.6 });
+      items.push({ kind: 'draw', n: i + 1, deg: d, w: DW, h: DRAW_H });
     });
     var pages = pack(items, W, function (p) { return p === 0 ? TOP1 : 0.1; }, function () { return H - FOOT; }, GAP);
     return { W: W, H: H, pages: pages, foot: FOOT, pad: PAD, label: LABEL, ans: ANS };
   }
 
   root.AngleKit = {
-    TYPES: TYPES, PAPERS: PAPERS, RAY_IN: RAY_IN, MARGIN_IN: MARGIN_IN,
+    TYPES: TYPES, PAPERS: PAPERS, RAY_IN: RAY_IN, MARGIN_IN: MARGIN_IN, DRAW_BASE_IN: DRAW_BASE_IN, DRAW_ANS_IN: DRAW_ANS_IN, DRAW_H: DRAW_H, drawGeometry: drawGeometry,
     mulberry32: mulberry32, rngFrom: rngFrom, norm360: norm360,
     makeAngle: makeAngle, rays: rays, measure: measure, snap: snap, protractorReading: protractorReading,
     bbox: bbox, classify: classify, makeSheet: makeSheet, layoutSheet: layoutSheet
