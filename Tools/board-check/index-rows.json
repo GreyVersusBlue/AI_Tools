@@ -1877,6 +1877,25 @@
      "readme": "Sixty dots carry a travelling wave to the right, as a transverse wave (a rope: up and down) or a longitudinal one (a spring: back and forth, the compressions shaded and one compression and one rarefaction named), with a one-wavelength ruler (and an amplitude ruler on the transverse view) and a note that the dots do not travel. Sliders for amplitude (0.5 to 3 units), frequency (0.25 to 2 Hz) and wavelength (0.5 to 4 m); readouts for the period, the speed v = f × λ and the relative energy (amplitude squared, at the same frequency). Same medium holds the speed, so doubling the frequency halves the wavelength. Drag a marked dot and a graph draws its displacement against time; a moment-in-the-cycle slider scrubs the wave by hand. An optional tone, off at first and made only on its own press, gets higher with the frequency and louder with the amplitude. Five presets, three predict questions, a PNG snapshot, a share link, and a one-page sheet with a sketching grid, a three-setting table and a transverse-versus-longitudinal box. On the simulation kit; opens paused; nothing is stored."
     },
     {
+     "href": "Tools/128-solar-system-scale.html",
+     "tool": "solar-system-scale",
+     "added": "2026-12-06",
+     "tags": "science astronomy solar system planets orbit scale distance AU astronomical unit model basketball sun walk pace Kepler simulation projector printable",
+     "filterTags": "projector printable science",
+     "per": "128",
+     "name": "Solar System Scale",
+     "pitch": "The eight planets orbiting in a readable layout, then the same system with true distances, then a model walk that makes the Sun a basketball and every planet a bead you can pace out, with a printable walk sheet.",
+     "comment": "Every picture of the solar system lies a little.",
+     "chips": [
+      "projector",
+      "printable",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: every picture of the solar system lies a little.",
+     "readme": "One canvas, three views: the eight orbits in a readable layout (planets enlarged and the spacing squeezed, both said on the picture, or True sizes drawn to the Sun), the same system with the distances to scale (9 px per AU, where the inner four crowd the Sun, with a zoom on 0 to 2 AU), and a Model walk that turns the Sun into a basketball, soccer ball, grapefruit or any width and shows each planet's size and distance in millimetres, metres and paces, on a scrolling strip with a map of the whole walk and a table. Time runs a second to a month, a year or ten years, with Step one month. Readouts for the highlighted planet (distance, diameter, period, average orbital speed, size and distance in the model, the Moon in the model), five presets, three predict questions, a PNG snapshot, a share link, and a one-page walk sheet with the table, steps and a number line. On the simulation kit; opens paused; nothing is stored."
+    },
+    {
      "d": "1376ms",
      "href": "Tools/104-cell-explorer.html",
      "tool": "cell-explorer",
@@ -2729,6 +2748,7 @@
   "cer-paragraph-builder",
   "poetry-toolkit",
   "wave-explorer",
+  "solar-system-scale",
   "electoral-college-map",
   "coordinates-battleship",
   "map-scale-distance",
