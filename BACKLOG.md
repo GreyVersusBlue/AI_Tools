@@ -13550,9 +13550,9 @@ reporting requirements instead of just a spreadsheet substitute.
   whichever of the three conversion directions (fraction&rarr;decimal vs
   decimal&rarr;percent, etc.) a student has been missing, the same
   longitudinal gap flagged on Math Fact Drill Sheet Generator.
-- **A visual model option** (a fraction bar or percent-grid alongside the
-  numeric row) for students who need a concrete representation before the
-  abstract conversion clicks.
+- **A visual model option**: the Convert sheet has one since AI-185 (v714,
+  a fraction bar or a 10 x 10 percent grid beside each row); the Compare and
+  order sheet has none yet.
 
 #### Moonshot / North Star
 
@@ -14725,7 +14725,7 @@ instead of just displaying icons that represent it.
   of the working) and a "Two-step kinds" box of fifteen ticks, saved and shared
   only when not all. Both off by default, so every old sheet, key and link is
   unchanged. M06's step 4, the teacher's own sentences, is the row below.)*
-- *(Shipped, v713, improvement list M05 part 1: a Topic select with Ratios and
+- *(Shipped, v715, improvement list M05 part 1: a Topic select with Ratios and
   unit rates, Percent and Proportions and scale, `Tools/word-problem-warmup-generator/wp-topics.js`,
   each problem with its working in the key and on the projector.)*
 - **Topics part 2 (improvement list M05):** Area and volume, Mean, and Fractions
