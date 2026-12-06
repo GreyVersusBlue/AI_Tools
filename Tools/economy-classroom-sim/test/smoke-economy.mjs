@@ -1,0 +1,285 @@
+// smoke-economy.mjs — the page of 134 Budget / Economy Classroom Simulation (H23), driven in Chromium.
+//
+//   node Tools/economy-classroom-sim/test/smoke-economy.mjs   (npm run test:economy-sim-smoke)
+//
+// Pins: a visit stores nothing and throws nothing; the household cards are the engine's households
+// for the seed, numbered in order, each with its job, pay, six costs, fixed total, left over, goal
+// and event numbers exactly as EcsEngine.amounts() works them out; the event deck is the sixteen
+// cards; changing the households, the seed and the events mode redraws and is stored in
+// ecs_settings_v1; "deal" mode lists every household's four dealt events in the key and the ledger;
+// the ledger helper's balance and savings are EcsEngine.run()'s for what was typed, "short" is said
+// in words, the class chart has one bar per household, and Fill in the dealt events fills them; a
+// ?economy= link sets the setup and leaves the helper's numbers alone.
+//
+// LAYOUT, measured from Range rects (never from character counts): at 1280x720, 1920x1080 and
+// 1024x768, in every tab, every line of text lies inside its own cell, card or sheet, and no two
+// lines in one card or sheet overlap, for ALL 32 households and all 16 events. On paper (print
+// media, at the printable width): the same for every household card, every event card and every
+// sheet, and no table cell's text runs past the cell.
+//
+// PRINTING (print() stubbed): Chromium's PDF page count for every piece at 8, 24 and 32 households
+// (household cards two to a page, so ceil(n / 2); the deck two pages; the price sheet and the debrief
+// one each), printed as a table; Preview opens the kit's dialog without printing; Ctrl+P builds the
+// household cards; and axe finds nothing serious in each tab, light and dark. Nothing was printed on paper.
+//
+// Run it also with FONTCONFIG_FILE pointing at a DejaVu-only config: GitHub CI has only DejaVu.
+// Port 9134. Exits 1 on any failure.
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { SITE, serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
+
+const PORT = 9134;
+const BASE = `http://127.0.0.1:${PORT}`;
+const URL = `${BASE}/Tools/134-economy-classroom-sim.html`;
+const TABS = ['households', 'events', 'prices', 'ledger', 'debrief', 'key', 'helper'];
+
+let passed = 0, failed = 0;
+const ok = (c, m) => { if (c) { passed++; return true; } failed++; console.log('  FAIL ' + m); return false; };
+const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
+const pdfPages = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+
+const ctx = {}; ctx.globalThis = ctx; vm.createContext(ctx);
+for (const f of ['ecs-data.js', 'ecs-engine.js']) vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/economy-classroom-sim', f), 'utf8'), ctx);
+const D = ctx.EcsData, E = ctx.EcsEngine;
+const money = n => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('en-US');
+
+const server = await serve(PORT);
+const browser = await launch();
+const errors = [];
+
+async function open(opts = {}) {
+  const page = await prepPage(browser, BASE, { width: opts.width || 1400, height: opts.height || 1000 });
+  page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript(o => {
+    window.__printCalls = 0; window.print = () => { window.__printCalls++; };
+    window.confirm = () => true;
+    if (o.dark) localStorage.setItem('gvb-a11y-prefs', JSON.stringify({ theme: 'dark' }));
+    if (o.store && !sessionStorage.getItem('seeded')) {
+      sessionStorage.setItem('seeded', '1');
+      for (const [k, v] of o.store) localStorage.setItem(k, v);
+    }
+  }, { dark: !!opts.dark, store: opts.store || null });
+  await page.goto(URL + (opts.query || ''), { waitUntil: 'load' });
+  await page.waitForSelector('body[data-ready="yes"]');
+  await settle(page, 100);
+  return page;
+}
+const stored = page => page.evaluate(() => Object.keys(localStorage).filter(k => k !== 'gvb-a11y-prefs').sort());
+const getLS = (page, k) => page.evaluate(key => JSON.parse(localStorage.getItem(key)), k);
+const seeded = s => [['ecs_settings_v1', JSON.stringify(Object.assign({ n: 24, seed: 1, mode: 'draw', paper: 'letter', tab: 'households', month: 1, ledger: {} }, s))]];
+const tab = async (page, t) => { await page.click(`[data-tab="${t}"]`); await settle(page, 60); };
+
+/* Every line box of every text node under each `unitSel` element: inside its own cell or block
+   (td, th, li, p, headings, caption, button, label), inside the unit itself, and no two lines of
+   one unit overlapping. A cell whose text is wider than the cell (scrollWidth) is reported too.
+   Runs in the page; returns the first problems. */
+const LAYOUT = `(function (unitSel, limit) {
+  var bad = [];
+  var units = document.querySelectorAll(unitSel);
+  if (!units.length) return ['no ' + unitSel];
+  Array.prototype.forEach.call(units, function (unit, ui) {
+    var U = unit.getBoundingClientRect(), rects = [];
+    var w = document.createTreeWalker(unit, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) {
+      if (!n.textContent.trim()) continue;
+      var pe = n.parentElement, st = getComputedStyle(pe);
+      if (st.visibility === 'hidden' || st.display === 'none' || pe.closest('select,svg,option')) continue;
+      var own = pe.closest('td,th,li,p,h1,h2,h3,caption,figcaption,button,label,legend') || unit;
+      var O = own.getBoundingClientRect();
+      var scroller = pe.closest('.ecs-wrapx');
+      var r = document.createRange(); r.selectNodeContents(n);
+      Array.prototype.forEach.call(r.getClientRects(), function (q) {
+        if (q.width < 1 || q.height < 1) return;
+        var t = n.textContent.trim().slice(0, 30);
+        rects.push({ q: q, t: t, own: own });
+        if (q.left < O.left - 1 || q.right > O.right + 1 || q.top < O.top - 1 || q.bottom > O.bottom + 1)
+          bad.push(unitSel + '[' + ui + '] outside its ' + own.tagName.toLowerCase() + ': "' + t + '" ' + [q.left, q.top, q.right, q.bottom].map(Math.round) + ' in ' + [O.left, O.top, O.right, O.bottom].map(Math.round));
+        if (!scroller && (q.left < U.left - 1 || q.right > U.right + 1 || q.top < U.top - 1 || q.bottom > U.bottom + 1))
+          bad.push(unitSel + '[' + ui + '] outside the unit: "' + t + '"');
+      });
+    }
+    Array.prototype.forEach.call(unit.querySelectorAll('td,th'), function (c) {
+      if (c.scrollWidth > c.clientWidth + 1) bad.push(unitSel + '[' + ui + '] cell overflows: "' + c.textContent.trim().slice(0, 30) + '" ' + c.scrollWidth + ' > ' + c.clientWidth);
+    });
+    for (var i = 0; i < rects.length && bad.length < limit; i++) for (var j = i + 1; j < rects.length; j++) {
+      var a = rects[i].q, b = rects[j].q;
+      var ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (ox > 2 && oy > Math.min(a.height, b.height) / 3) bad.push(unitSel + '[' + ui + '] overlap: "' + rects[i].t + '" and "' + rects[j].t + '"');
+    }
+  });
+  return bad.slice(0, limit);
+})`;
+const layout = (page, sel) => page.evaluate(`${LAYOUT}(${JSON.stringify(sel)}, 4)`);
+const UNIT = { households: '#view .ecs-hh', events: '#view .ecs-ev', prices: '#view .ecs-sheet', ledger: '#view .ecs-sheet',
+  debrief: '#view .ecs-sheet', key: '#view .ecs-sheet', helper: '#view .ecs-help' };
+
+try {
+  // ---- first visit: the household cards -----------------------------------------
+  {
+    const page = await open();
+    eq(await stored(page), [], 'a visit stores nothing');
+    eq(await page.getAttribute('[data-tab="households"]', 'aria-pressed'), 'true', 'Household cards is the first tab');
+    const hh = E.makeHouseholds(24, 1);
+    const cards = await page.$$eval('#view .ecs-hh', ns => ns.map(n => ({
+      num: n.dataset.household, head: n.querySelector('.ecs-hh-head').textContent,
+      costs: Array.from(n.querySelectorAll('.ecs-costs tr')).map(r => r.textContent),
+      side: n.querySelector('.ecs-side').textContent
+    })));
+    eq(cards.length, 24, '24 household cards by default');
+    hh.forEach((h, i) => {
+      const a = D.archetype(h.archetype), m = E.amounts(a), c = cards[i];
+      if (!c) return;
+      eq(c.num, String(i + 1), `card ${i + 1} is household ${i + 1}`);
+      ok(c.head === `Household ${i + 1}${a.job}${a.household}`, `household ${i + 1}: ${a.job}, ${a.household}`);
+      eq(c.costs, [
+        'Take-home pay' + money(a.net),
+        ...D.COST_KEYS.map(k => D.COST_LABELS[k] + money(a.costs[k])),
+        `Fixed costs (${Math.round(m.share * 100)}% of pay)` + money(m.fixed),
+        'Left over' + money(m.left)
+      ], `household ${i + 1}: pay, six costs, fixed and left over`);
+      ok(c.side.includes(`end month 4 with ${money(m.goalTotal)} or more`) && c.side.includes(`Rent goes up: ${money(m.rent)} a month`) &&
+        c.side.includes(`Food prices rise: ${money(m.food)}`) && c.side.includes(`A week without pay: ${money(m.week)}`) &&
+        c.side.includes(`Repair bill: ${money(m.repair)}`), `household ${i + 1}: goal and event numbers`);
+    });
+    await tab(page, 'events');
+    eq(await page.$$eval('#view .ecs-ev h3', ns => ns.map(n => n.textContent)), D.EVENTS.map(e => e.title), 'the event deck is the sixteen cards in order');
+    eq(await page.$$eval('#view .ecs-ev .ecs-ev-rule', ns => ns.map(n => n.textContent)), D.EVENTS.map(e => e.rule), 'each card shows its rule');
+    await tab(page, 'prices');
+    eq(await page.$$eval('#view .ecs-prices tbody tr', ns => ns.map(n => n.textContent)), D.WANTS.map(w => w.name + money(w.price) + money(w.price * 0.8)), 'the price sheet lists the wants with their sale prices');
+    await tab(page, 'debrief');
+    eq(await page.$$eval('#view .ecs-q > p', ns => ns.map(n => n.textContent)), D.DEBRIEF.map((q, i) => `${i + 1}. ${q}`), 'the debrief has the six questions');
+    await tab(page, 'ledger');
+    eq(await page.$$eval('#view .ecs-ledger tbody tr', ns => ns.length), 24, 'the ledger has a row per household');
+    eq(await page.$$eval('#view .ecs-ledger td.dealt', ns => ns.filter(n => n.textContent).length), 0, 'in draw mode the event boxes are blank');
+    ok((await stored(page)).includes('ecs_settings_v1') && (await getLS(page, 'ecs_settings_v1')).tab === 'ledger', 'the tab is stored once one is picked');
+    await page.close();
+  }
+
+  // ---- setup changes, deal mode, the key ------------------------------------------
+  {
+    const page = await open();
+    await page.fill('#nInput', '8'); await page.dispatchEvent('#nInput', 'change');
+    await page.fill('#seedInput', '42'); await page.dispatchEvent('#seedInput', 'change');
+    eq(await page.$$eval('#view .ecs-hh .ecs-hh-job', ns => ns.map(n => n.textContent)), E.makeHouseholds(8, 42).map(h => D.archetype(h.archetype).job), 'eight households for seed 42');
+    await page.check('#modeDeal'); await settle(page, 50);
+    const s = await getLS(page, 'ecs_settings_v1');
+    eq([s.n, s.seed, s.mode], [8, 42, 'deal'], 'the setup is stored');
+    await tab(page, 'key');
+    const deal = E.dealEvents(8, 42, 4);
+    const rows = await page.$$eval('#view .ecs-dealtable tbody tr', ns => ns.map(r => Array.from(r.querySelectorAll('td')).map(td => td.textContent)));
+    eq(rows.length, 8, 'the key lists the dealt events for 8 households');
+    ok(rows.every((r, i) => r.every((t, m) => t.startsWith(D.event(deal[i][m]).title))), 'each household\'s four dealt events, in order');
+    eq(await page.$$eval('#view .ecs-keytable tbody tr', ns => ns.length), 8, 'the key has a row per household');
+    eq(await page.$$eval('#view .ecs-eventkey tbody tr', ns => ns.map(n => n.dataset.event)), D.EVENTS.map(e => e.id), 'every event is a line in the key');
+    await tab(page, 'ledger');
+    eq(await page.$$eval('#view .ecs-ledger tbody tr:first-child td.dealt', ns => ns.map(n => n.textContent)), deal[0].map(id => D.event(id).short), 'the ledger prints household 1\'s dealt events, by their short names');
+    // the helper
+    await tab(page, 'helper');
+    await page.click('#fillDealtBtn'); await settle(page, 50);
+    eq(await page.$eval('#view tr[data-household="1"] select', n => n.value.split(':')[0]), deal[0][0], 'Fill in the dealt events fills month 1');
+    const arch1 = D.archetype(E.makeHouseholds(8, 42)[0].archetype);
+    await page.selectOption('#view tr[data-household="1"] select', 'bonus'); await settle(page, 30);
+    await page.fill('#view tr[data-household="1"] input[data-field="w"]', '25'); await page.dispatchEvent('#view tr[data-household="1"] input[data-field="w"]', 'change');
+    await page.fill('#view tr[data-household="1"] input[data-field="s"]', '200'); await page.dispatchEvent('#view tr[data-household="1"] input[data-field="s"]', 'change');
+    await settle(page, 30);
+    const want1 = E.run(arch1, [{ event: 'bonus', wants: 25, save: 200 }])[0];
+    eq(await page.$eval('#view tr[data-household="1"] .ecs-bal', n => n.textContent), money(want1.balance), 'the balance is the engine\'s');
+    eq(await page.$eval('#view tr[data-household="1"] .ecs-sav', n => n.textContent), money(want1.savings), 'and the savings after interest');
+    eq(await page.$eval('#view tr[data-household="1"] .ecs-check', n => n.textContent), 'OK', 'and it is not short');
+    await page.fill('#view tr[data-household="2"] input[data-field="s"]', '5000'); await page.dispatchEvent('#view tr[data-household="2"] input[data-field="s"]', 'change');
+    await settle(page, 30);
+    ok((await page.$eval('#view tr[data-household="2"] .ecs-check', n => n.textContent)).startsWith('Short by '), 'saving more than it has is "Short by", in words');
+    eq(await page.$$eval('#view .ecs-chart svg rect[rx="2"]', ns => ns.length), 8, 'the class chart has a bar per household');
+    ok((await page.textContent('#view .ecs-chart figcaption')).includes('not a ranking'), 'and says it is not a ranking');
+    await page.click('#view [data-month="2"]'); await settle(page, 50);
+    const want2 = E.run(arch1, [{ event: 'bonus', wants: 25, save: 200 }, { event: deal[0][1] }])[1];
+    eq(await page.$eval('#view tr[data-household="1"] .ecs-bal', n => n.textContent), money(want2.balance), 'month 2 starts from month 1\'s balance');
+    const st = await getLS(page, 'ecs_settings_v1');
+    eq([st.month, st.ledger[1][0].e, st.ledger[1][0].w, st.ledger[1][0].s], [2, 'bonus', 25, 200], 'the helper keeps the numbers by household number');
+    ok(!JSON.stringify(st).match(/[A-Z][a-z]+ [A-Z][a-z]+/), 'nothing stored looks like a name');
+    await page.reload(); await page.waitForSelector('body[data-ready="yes"]');
+    eq(await page.$eval('#view tr[data-household="1"] .ecs-bal', n => n.textContent), money(want2.balance), 'the helper comes back on reload');
+    // a share link: the setup changes, the helper's numbers stay
+    const link = await page.evaluate(() => StateLink.buildShareUrl('economy', { n: 12, seed: 7, mode: 'draw' }, { base: location.origin + location.pathname }));
+    await page.goto(link); await page.waitForSelector('body[data-ready="yes"]'); await settle(page, 50);
+    const sh = await getLS(page, 'ecs_settings_v1');
+    eq([sh.n, sh.seed, sh.mode, sh.ledger[1][0].s], [12, 7, 'draw', 200], 'a ?economy= link sets the setup and keeps the helper');
+    ok(!(await page.$('#shareNote[hidden]')), 'and says what it did');
+    await page.close();
+  }
+
+  // ---- layout on screen, every tab, three sizes, all 32 households -------------------
+  for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
+    for (const mode of ['draw', 'deal']) {
+      const page = await open({ width: w, height: h, store: seeded({ n: 32, seed: 3, mode, ledger: { 1: [{ e: 'jobloss', w: 25, s: -400 }] } }) });
+      for (const t of TABS) {
+        await tab(page, t);
+        eq(await layout(page, UNIT[t]), [], `${w}x${h} ${mode}, ${t}: every text line inside its cell and unit, none overlapping`);
+      }
+      await page.close();
+    }
+  }
+
+  // ---- paper: page counts, layout, preview, Ctrl+P --------------------------------
+  const counts = {};
+  for (const n of [8, 24, 32]) {
+    const page = await open({ width: 720, height: 1000, store: seeded({ n, seed: 5, mode: 'deal' }) });
+    counts[n] = {};
+    for (const t of TABS.slice(0, 6)) {
+      await tab(page, t);
+      await page.click('#printBtn'); await settle(page, 60);
+      eq(await page.getAttribute('#printArea', 'data-piece'), t, `${n} households: Print builds the ${t}`);
+      counts[n][t] = pdfPages(await page.pdf({ preferCSSPageSize: true, printBackground: false }));
+      if (n === 32) {
+        await page.setViewportSize({ width: t === 'ledger' ? 979 : 720, height: 1000 });
+        await page.emulateMedia({ media: 'print' });
+        const unit = t === 'households' ? '#printArea .ecs-hh' : t === 'events' ? '#printArea .ecs-ev' : '#printArea .pk-page';
+        eq(await layout(page, unit), [], `on paper, ${t}: every text line inside its cell and card or page, none overlapping`);
+        await page.emulateMedia({ media: null });
+        await page.setViewportSize({ width: 720, height: 1000 });
+      }
+    }
+    eq(counts[n].households, Math.ceil(n / 2), `${n} households: the cards are two to a page (${Math.ceil(n / 2)} pages)`);
+    eq([counts[n].events, counts[n].prices, counts[n].debrief], [2, 1, 1], `${n} households: deck 2 pages, price sheet 1, debrief 1`);
+    ok(counts[n].ledger >= 1 && counts[n].ledger <= Math.ceil(n / 12), `${n} households: the ledger is ${counts[n].ledger} landscape page(s)`);
+    ok(counts[n].key >= 1 && counts[n].key <= 4, `${n} households: the key is ${counts[n].key} page(s)`);
+    eq(await page.evaluate(() => window.__printCalls), 6, 'each Print button printed once');
+    await page.close();
+  }
+  console.log('  PDF pages (deal mode):');
+  for (const n of [8, 24, 32]) {
+    const c = counts[n], total = Object.values(c).reduce((s, x) => s + x, 0);
+    console.log(`    ${String(n).padStart(2)} households: cards ${c.households}, events ${c.events}, prices ${c.prices}, ledger ${c.ledger}, debrief ${c.debrief}, key ${c.key}; ${total} in all`);
+  }
+  {
+    const page = await open({ store: seeded({ tab: 'events' }) });
+    await page.click('#previewBtn');
+    await page.waitForSelector('dialog[open]');
+    eq(await page.evaluate(() => window.__printCalls), 0, 'Preview opens the kit’s dialog and does not print');
+    eq(await page.$$eval('#printArea .ecs-ev', ns => ns.length), 16, 'and the deck is built');
+    await page.keyboard.press('Escape');
+    await page.close();
+    const p2 = await open();
+    await p2.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    eq(await p2.$$eval('#printArea .ecs-hh', ns => ns.length), 24, 'Ctrl+P (beforeprint) builds the household cards');
+    await p2.close();
+  }
+
+  // ---- axe: every tab, light and dark ------------------------------------------------
+  for (const dark of [false, true]) {
+    const page = await open({ dark, store: seeded({ n: 12, mode: 'deal' }) });
+    for (const t of TABS) {
+      await tab(page, t);
+      const v = await a11yScan(page);
+      eq(v.map(x => x.id), [], `axe, ${dark ? 'dark' : 'light'}, ${t}: nothing serious`);
+    }
+    await page.close();
+  }
+  eq(errors, [], 'no page errors');
+} finally {
+  await browser.close();
+  server.close();
+}
+console.log(`\nsmoke-economy: ${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

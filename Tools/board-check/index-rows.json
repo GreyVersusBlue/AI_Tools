@@ -2417,6 +2417,26 @@
      "gradeTitle": "Comment: plots the rain so students can argue about the weather.",
      "icon": "t038",
      "readme": "Paste 12 months of temperature and precipitation and get a climograph: precipitation as hatched bars on the right axis, temperature as a line with dots on the left, the months as J F M A M J J A S O N D (from July for the Southern Hemisphere), in °C or °F and mm or in, with optional shading of the months under a dry-month cut-off you set. Paste ages by sex and get a population pyramid: mirrored bars on one scale with the age groups between them, as percent of the whole population or as counts, and a shape caption you choose (growing quickly, steady or shrinking), never worked out for you. Sample cities (Phoenix, Seattle, Miami, Mumbai, Sydney) and countries (United States, Japan, Nigeria) load in one click, each with its published source printed on the chart. A line the tool cannot read is named by its line number. Download as PNG or SVG, copy the image, save named datasets, or print a blank climograph or pyramid with axes, scales you choose and gridlines for students to plot, through the print kit with a preview. Stores only what is on the page and the datasets you save. Works offline."
+    },
+    {
+     "href": "Tools/134-economy-classroom-sim.html",
+     "tool": "economy-classroom-sim",
+     "added": "2026-12-06",
+     "tags": "social studies economics personal finance budget household income take-home pay fixed costs savings interest insurance scarcity wants needs opportunity cost simulation game event cards ledger debrief printable",
+     "filterTags": "printable cards groups social-studies",
+     "per": "134",
+     "name": "Budget / Economy Classroom Simulation",
+     "pitch": "A four-month budget game on paper: numbered household cards, sixteen event cards, a price sheet of wants, a teacher ledger, a debrief and a key, with an on-screen helper and class chart.",
+     "comment": "Rent is due. So is the debrief.",
+     "chips": [
+      "printable",
+      "cards",
+      "groups"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: rent is due. So is the debrief.",
+     "icon": "t050",
+     "readme": "A four-month budget game printed through the print kit. Up to 32 numbered households (never named), each with one of twelve jobs: take-home pay from $1,400 to $4,200, six fixed costs (70% to 95% of pay), a goal and $600 of starting savings. Sixteen event cards (repairs, a medical bill, a rent rise, a bonus, a sale, a week without pay, overtime and more), a price sheet of wants with an extra coverage plan and 2% monthly interest, a landscape teacher ledger, six debrief questions and a teacher key with every household's numbers. A seed decides the households, and can deal each household its four events. An on-screen ledger helper works out each balance and draws the class's savings as a chart. Every household was checked against every possible draw of four events. Stores the setup and the helper's numbers only."
     }
    ]
   },
@@ -2899,7 +2919,8 @@
   "text-structure-toolkit",
   "sentence-combining",
   "mentor-sentence",
-  "figurative-language-lab"
+  "figurative-language-lab",
+  "economy-classroom-sim"
  ],
  "tasks": [
   {

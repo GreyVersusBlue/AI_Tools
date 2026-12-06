@@ -63,6 +63,7 @@
 //   Tools/130-text-structure-toolkit.html
 //   Tools/131-sentence-combining.html
 //   Tools/133-figurative-language-lab.html
+//   Tools/134-economy-classroom-sim.html
 //   Tools/120-graphic-organizer-maker.html
 //   Tools/121-probability-lab.html
 //   Tools/125-protractor-angle-maker.html
@@ -942,6 +943,36 @@ const TOOLS = [
     ],
   },
   {
+    // 134 (AI-209): one Preview and one Print button whose piece is the tab that is showing; five portrait pieces here
+    // (household cards two to a page, the 16-card deck on the 2x4 preset, the price sheet, the debrief, the key) and the
+    // landscape ledger in the entry after. The key's count is left unpinned: it runs to 3 or 4 pages by the font.
+    n: '134', file: '134-economy-classroom-sim.html', piece: '.ecs-hh', paper: LETTER,
+    buttons: [
+      { preview: 'previewBtn', print: 'printBtn', what: ' household cards', tab: '[data-tab="households"]', piece: '.ecs-hh' },
+      { preview: 'previewBtn', print: 'printBtn', what: ' event deck', tab: '[data-tab="events"]', piece: '.ecs-ev' },
+      { preview: 'previewBtn', print: 'printBtn', what: ' price sheet', tab: '[data-tab="prices"]', piece: '.ecs-prices tbody tr:not([aria-hidden])' },
+      { preview: 'previewBtn', print: 'printBtn', what: ' debrief', tab: '[data-tab="debrief"]', piece: '.ecs-q' },
+      { preview: 'previewBtn', print: 'printBtn', what: ' teacher key', tab: '[data-tab="key"]', piece: '.ecs-keytable tbody tr:not([aria-hidden])' },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, title: TABS\[S\.tab\], onPrint: function \(\) \{ els\.printBtn\.click\(\); \} \}\)/],
+    store: s => [['ecs_settings_v1', JSON.stringify({ n: s.n, seed: 5, mode: 'deal' })]],
+    states: [
+      { name: 'eight households', n: 8, pages: [4, 2, 1, 1, 0] },
+      { name: 'thirty-two households', n: 32, pages: [16, 2, 1, 1, 0] },
+    ],
+  },
+  {
+    // 134's teacher ledger: landscape, households down and the four months across, a table that runs on with its header
+    n: '134', file: '134-economy-classroom-sim.html', piece: '.ecs-ledger tbody tr:not([aria-hidden])', paper: [LETTER[1], LETTER[0]],
+    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: ' teacher ledger', tab: '[data-tab="ledger"]' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, title: TABS\[S\.tab\], onPrint: function \(\) \{ els\.printBtn\.click\(\); \} \}\)/],
+    store: s => [['ecs_settings_v1', JSON.stringify({ n: s.n, seed: 5, mode: 'deal' })]],
+    states: [
+      { name: 'eight households', n: 8, pages: 1 },
+      { name: 'thirty-two households', n: 32, pages: 2 },
+    ],
+  },
+  {
     // 121 (AI-191): one .pk-page, the results (device, trials, sentence, chart, table) or a blank tally sheet. The settings are
     // stored; the run is not, so each state presses the run buttons (a seeded run, so the chart and table are the same each time).
     n: '121', file: '121-probability-lab.html', piece: '.pl-sheet', paper: LETTER,
@@ -1363,7 +1394,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131 and 133 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 133 and 134 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();
