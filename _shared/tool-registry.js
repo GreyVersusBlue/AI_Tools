@@ -536,6 +536,7 @@
         'gvb-exit-ticket:customPrompts',
         'gvb-question-bank',
         'hall-pass-log-sections',
+        'lesson-week-grid',
         'np_rosters',
         'scv_calendar_v1',
         'seating-chart-v1',
@@ -567,7 +568,10 @@
       keys: [
         { k: 'daily-agenda' },
       ],
+      /* 'lesson-week-grid' is 119's week plan, read through LessonWeek.dayCells() for "Pull from the week plan"
+         and never written (G30 session 2). */
       reads: [
+        'lesson-week-grid',
         'scv_calendar_v1',
       ],
     },
@@ -2206,6 +2210,29 @@
       /* Path 3 P3 wired this tool's "Load from a saved roster" control to
          _shared/roster.js; it reads np_rosters and never writes it. */
       reads: [
+        'np_rosters',
+      ],
+    },
+    {
+      slug: 'attendance-lunch-count',
+      title: 'Attendance & Lunch Count',
+      file: 'Tools/123-attendance-lunch-count.html',
+      category: 'classroom-mgmt',
+      /* One section per class: the roster's student ids and names and, per day,
+         a letter (P, A, T, E) and a lunch (hot, cold, bag). Student data, and
+         all of it: the rollover deletes the key. No reason and no note is kept. */
+      keys: [
+        { k: 'alc_v1', student: true },
+      ],
+      /* Marking a student Absent or Excused for TODAY sets "absent today" in the
+         flags sidecar (_shared/student-flags.js, by roster id, as 005's live
+         mode does); any other mark clears it. Nothing else in that key is
+         touched, and a back-dated change never writes it. */
+      writes: [
+        'crh_flags_v1',
+      ],
+      reads: [
+        'crh_students_v1',
         'np_rosters',
       ],
     },

@@ -22,6 +22,7 @@ const SECTIONS = rd('Tools/packet-builder/sections.js');
 const PROVIDERS = rd('Tools/packet-builder/providers.js');
 const SCHOOLDAY = rd('_shared/school-day.js');
 const SEATREAD = rd('_shared/seating-read.js');
+const LESSONWEEK = rd('Tools/lesson-plan-week-grid/lpw-core.js');
 const REGISTRY = rd('_shared/tool-registry.js');
 
 function load(providersSrc) {
@@ -30,6 +31,7 @@ function load(providersSrc) {
   vm.runInContext(SECTIONS, ctx);
   vm.runInContext(SCHOOLDAY, ctx);
   vm.runInContext(SEATREAD, ctx);
+  vm.runInContext(LESSONWEEK, ctx);
   vm.runInContext(providersSrc, ctx);
   return ctx.window;
 }
@@ -71,7 +73,7 @@ const HISTORY = [{ date: '2026-10-29', lessonTitle: 'Fall of Rome', overviewText
 const SLIP = { v: 2, currentId: 'b', sets: [{ id: 'a', name: 'General', prompts: [{ id: '1', text: 'What worked?' }] }, { id: 'b', name: 'Lab day', prompts: [{ id: '2', text: 'Did the lab run?' }, { id: '3', text: '  ' }, { id: '4', text: 'Who stayed late?' }] }] };
 
 const plain = v => JSON.parse(JSON.stringify(v));
-const ctxOf = (W, data) => ({ read: k => (k in data ? plain(data[k]) : undefined), todayISO: '2026-10-29', SchoolDay: W.SchoolDay, SeatingRead: W.SeatingRead });
+const ctxOf = (W, data) => ({ read: k => (k in data ? plain(data[k]) : undefined), todayISO: '2026-10-29', SchoolDay: W.SchoolDay, SeatingRead: W.SeatingRead, LessonWeek: W.LessonWeek });
 
 function checks(W, REG) {
   const PS = W.PacketSections;
@@ -80,11 +82,11 @@ function checks(W, REG) {
   const html = (id, data) => { const b = PS.build([id], ctxOf(W, data)); return PS.toHtml(b.sections); };
   const ev = (id, data) => PS.evaluate(ctxOf(W, data)).find(e => e.id === id);
 
-  t('the twelve sections are registered, in this order', () => PS.ids().join() === 'sub-plan,emergency-info,hall-pass-log,school-calendar,class-rosters,seating,behavior-plan,exit-ticket,sub-plan-days,do-now,sub-feedback,daily-agenda');
+  t('the thirteen sections are registered, in this order', () => PS.ids().join() === 'sub-plan,emergency-info,hall-pass-log,school-calendar,class-rosters,seating,behavior-plan,exit-ticket,sub-plan-days,do-now,sub-feedback,daily-agenda,week-plan');
   t('nothing saved: every section is unavailable', () => PS.evaluate(ctxOf(W, {})).every(e => !e.available && e.status.length > 0));
   t('a broken value reads as nothing saved', () => PS.evaluate(ctxOf(W, {
     'subPlanBuilder.standingDetails.v1': 'x', 'hall-pass-log-sections': [], 'scv_calendar_v1': { meta: 1 }, 'np_rosters': 7, 'crh_students_v1': 'x',
-    'behavior-points-tracker-sections': 'x', 'gvb-exit-ticket:customPrompts': 7, 'subPlanBuilder.lastAbsence.v1': 'x', 'subPlanBuilder.history.v1': 'x', 'seating-chart-v1': 'x', snfs_slip_v1: 'x', 'daily-agenda': 'x'
+    'behavior-points-tracker-sections': 'x', 'gvb-exit-ticket:customPrompts': 7, 'subPlanBuilder.lastAbsence.v1': 'x', 'subPlanBuilder.history.v1': 'x', 'seating-chart-v1': 'x', snfs_slip_v1: 'x', 'daily-agenda': 'x', 'lesson-week-grid': 'x'
   })).every(e => !e.available));
 
   // the registry contract
@@ -268,6 +270,26 @@ function checks(W, REG) {
   t('agenda: the page prints every part, escaped, with the minutes', () => { const h = html('daily-agenda', { 'daily-agenda': AG }); return h.includes('Name two causes.') && h.includes('Notes &lt;b&gt; (20 min)') && !h.includes('<b>') && h.includes('Read p. 40') && h.includes('(SS.7.2)') && !h.includes('Yesterday'); });
   t('agenda: status counts the items, and says only Saved for a day with none', () => ev('daily-agenda', { 'daily-agenda': AG }).status === 'Saved (4 items).' && ev('daily-agenda', { 'daily-agenda': { days: { '2026-10-29': { doNow: 'x' } } } }).status === 'Saved.');
 
+  // the day's lesson plan from 119 Lesson Plan Week Grid (G30 session 2); ctxOf's todayISO is Thursday 2026-10-29
+  const WK = { v: 1, data: {
+    rows: [{ id: 'r1', name: 'Period 1 Civics', course: '' }, { id: 'r2', name: 'Period 2 Science', course: '' }, { id: 'r3', name: 'Period 5 Empty', course: '' }],
+    weeks: { '2026-10-26': { cells: {
+      r1: { 4: { topic: 'Checks <b>and</b> balances', objective: 'I can name two checks.', standard: 'SS.7.C.3.3', doNow: 'Who makes rules?', activities: 'Notes\n\nCard sort', homework: 'Read p. 40', materials: 'Cards' }, 3: { topic: 'Wednesday only' } },
+      r2: { 4: { topic: 'Cells' } },
+      r3: { 5: { topic: 'Friday only' } } } } } } };
+  const wk = (v, today) => PS.load('week-plan', { ...ctxOf(W, v === undefined ? {} : { 'lesson-week-grid': v }), ...(today === undefined ? {} : { todayISO: today }) });
+  t('week plan: the classes with something written for the day, in the grid\'s order, as dayCells gives them', () => { const w = wk(WK); return w.date === '2026-10-29' && w.cells.length === 2 && w.cells[0].name === 'Period 1 Civics' && w.cells[0].cell.objective === 'I can name two checks.' && w.cells[1].cell.topic === 'Cells'; });
+  t('week plan: another day, a weekend and a blank date', () => wk(WK, '2026-10-28').cells.length === 1 && wk(WK, '2026-10-30').cells[0].name === 'Period 5 Empty' && wk(WK, '2026-10-31') === null && wk(WK, '2026-11-02') === null && wk(WK, '') === null);
+  t('week plan: a bare document (no envelope) is read too', () => wk(WK.data).cells.length === 2);
+  t('week plan: nothing saved or a broken document is unavailable', () => [undefined, 'x', 7, [], { rows: 'x', weeks: 'x' }, { data: { rows: [], weeks: {} } }].every(v => wk(v) === null && !ev('week-plan', v === undefined ? {} : { 'lesson-week-grid': v }).available));
+  t('week plan: without the reader loaded it is unavailable, not an error', () => { const c = ctxOf(W, { 'lesson-week-grid': WK }); delete c.LessonWeek; const keep = W.LessonWeek; W.LessonWeek = undefined; try { return PS.load('week-plan', c) === null; } finally { W.LessonWeek = keep; } });
+  t('week plan: the page prints each class with its fields, escaped, one activity a line', () => {
+    const h = html('week-plan', { 'lesson-week-grid': WK });
+    return h.includes('Period 1 Civics') && h.includes('Checks &lt;b&gt;and&lt;/b&gt; balances') && !h.includes('<b>and') && h.includes('SS.7.C.3.3') && h.includes('Who makes rules?') && (h.match(/<li/g) || []).length === 2 && h.includes('Read p. 40') && h.includes('Cards') && !h.includes('Wednesday only') && !h.includes('Friday only');
+  });
+  t('week plan: status counts the classes', () => ev('week-plan', { 'lesson-week-grid': WK }).status === 'Written for 2 classes today.' && ev('week-plan', { 'lesson-week-grid': { rows: [{ id: 'r1', name: 'A' }], weeks: { '2026-10-26': { cells: { r1: { 4: { topic: 'x' } } } } } } }).status === 'Written for 1 class today.');
+  t('week plan: reads, never writes (no storage call in the provider)', () => !/(setItem|removeItem|Store\.set)/.test(PROVIDERS));
+
   // load(): what 045 prints from
   t('load: each provider with a load returns the saved data, or null for nothing or a broken value', () => {
     const none = ctxOf(W, {}), bad = ctxOf(W, { 'subPlanBuilder.standingDetails.v1': 'x', 'hall-pass-log-sections': [], 'seating-chart-v1': { sections: 4 }, 'behavior-points-tracker-sections': { sets: 3 }, scv_calendar_v1: { meta: 1 } });
@@ -325,6 +347,14 @@ const MUTANTS = [
   ['agenda ignores the envelope', s => s.replace('isObj(raw) && isObj(raw.data) ? raw.data : raw;\n    var iso', 'raw;\n    var iso')],
   ['agenda reads any day', s => s.replace("var d = doc.days[iso];", "var d = doc.days[iso] || doc.days[Object.keys(doc.days)[0]];").replace("|| !Object.prototype.hasOwnProperty.call(doc.days, iso)) return null;", ") return null;")],
   ['agenda carries the ticks', s => s.replace('var o = { t: t };', 'var o = { t: t }; if (it.done) o.done = true;')],
+  ['week plan ignores the envelope', s => s.replace("var doc = isObj(raw) && isObj(raw.data) ? raw.data : raw;\n    if (!isObj(doc) || !has(ctx.todayISO)) return null;\n    var cells", "var doc = raw;\n    if (!isObj(doc) || !has(ctx.todayISO)) return null;\n    var cells")],
+  ['week plan reads any day', s => s.replace('LW.dayCells(doc, ctx.todayISO)', "LW.dayCells(doc, '2026-10-28')")],
+  ['week plan is available with no class', s => s.replace('Array.isArray(cells) && cells.length ? { date: ctx.todayISO, cells: cells } : null', '{ date: ctx.todayISO, cells: cells || [] }')],
+  ['week plan prints the topic unescaped', s => s.replace("rows([['Topic', c.cell.topic], ['Objective'", "rows([['Topic', c.cell.topic], ['Objective'").replace("blocks.push({ type: 'kv', rows: kv });", "blocks.push({ type: 'html', html: kv.map(function (r) { return r[0] + ': ' + r[1]; }).join('<br>') });")],
+  ['week plan drops the activities', s => s.replace("if (acts.length) blocks.push({ type: 'p', text: 'Activities' }, { type: 'list', items: acts });", '')],
+  ['week plan drops the homework', s => s.replace("['Homework', c.cell.homework], ", '')],
+  ['week plan keeps blank activity lines', s => s.replace('.map(function (l) { return l.trim(); }).filter(Boolean);\n        if (acts.length)', '.map(function (l) { return l.trim(); });\n        if (acts.length)')],
+  ['week plan counts one class as classes', s => s.replace("(w.cells.length === 1 ? ' class' : ' classes')", "' classes'")],
   ['agenda has no item cap', s => s.replace('.filter(Boolean).slice(0, AGENDA_ITEMS);', '.filter(Boolean);')],
   ['agenda does not cap minutes', s => s.replace('Math.min(Math.round(it.min), AGENDA_MIN)', 'Math.round(it.min)')],
   ['an empty agenda day is available', s => s.replace('return out.doNow || out.objective || out.materials || out.homework || agenda.length ? out : null;', 'return out;')],

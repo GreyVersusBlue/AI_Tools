@@ -37,8 +37,9 @@ const FULL = {
   phoneNurse: '555-0100', signOffName: 'Ms. E'
 };
 
-async function open(browser, { seed = {}, dark = false } = {}) {
+async function open(browser, { seed = {}, dark = false, now = null } = {}) {
   const page = await prepPage(browser, BASE, { width: 1100, height: 900 });
+  if (now) await page.clock.setFixedTime(now);
   await page.addInitScript(() => { window.__printCalls = 0; window.print = () => { window.__printCalls++; }; });
   await page.addInitScript(([seed, dark, first]) => {
     if (!first) return;
@@ -76,7 +77,7 @@ try {
     const s = await secs(page);
     ok(s.length >= 2, 'the sections are listed');
     ok(s.every(x => x.off && x.disabled && !x.checked), 'empty profile: every section greyed, disabled and unticked');
-    ok(s.length === 12 && s.every(x => x.link && /^\d{3}-/.test(x.link)), 'empty profile: each links the tool that fills it in');
+    ok(s.length === 13 && s.every(x => x.link && /^\d{3}-/.test(x.link)), 'empty profile: each links the tool that fills it in');
     eq(await page.$eval('#printBtn', b => b.disabled), true, 'empty profile: Print is off');
     eq(await page.$eval('#previewBtn', b => b.disabled), true, 'empty profile: Preview is off');
     ok(/Tick a page/.test(await page.$eval('#live', e => e.textContent)), 'empty profile: the preview says what to do');
@@ -126,7 +127,7 @@ try {
   {
     const page = await open(browser, { seed: { [STANDING]: FULL, 'gvb-packet:layout.v1': { v: 1, ids: ['sub-plan', 'emergency-info'] } } });
     eq((await livePages(page)).join(), 'sub-plan,emergency-info', 'drag: the saved order starts the page');
-    eq(await page.evaluate(() => [...document.querySelectorAll('#secList .sec')].map(li => li.draggable).join()), 'true,true,false,false,false,false,false,false,false,false,false,false', 'drag: only ticked pages can be dragged');
+    eq(await page.evaluate(() => [...document.querySelectorAll('#secList .sec')].map(li => li.draggable).join()), 'true,true,false,false,false,false,false,false,false,false,false,false,false', 'drag: only ticked pages can be dragged');
     await page.dragAndDrop('#secList .sec:nth-child(1) .name', '#secList .sec:nth-child(2) .name');
     eq((await livePages(page)).join(), 'emergency-info,sub-plan', 'drag: dropping the first on the second swaps them');
     eq(await page.evaluate(() => JSON.parse(localStorage.getItem('gvb-packet:layout.v1')).ids.join()), 'emergency-info,sub-plan', 'drag: the new order is saved');
@@ -149,12 +150,14 @@ try {
       'gvb-question-bank': { v: 1, data: { schema: 1, questions: [{ id: 'q1', prompt: 'Name two causes.', answer: 'a', tags: ['do-now'] }] } },
       'subPlanBuilder.lastAbsence.v1': { dates: ['2026-10-29'] },
       'subPlanBuilder.history.v1': [{ date: '2026-10-29', lessonTitle: 'Fall of Rome' }],
-      // 107 Daily Agenda's day, at the page's own today (090 reads the day at localISO(new Date()))
-      'daily-agenda': { v: 1, data: { current: '', defaults: { className: '' }, days: { [[new Date()].map(d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))[0]]: { doNow: 'Name two causes.', agenda: [{ t: 'Notes', min: 10 }] } } } },
+      // 107 Daily Agenda's day and 119's week plan, at the page's own today (090 reads the day at localISO(new Date())); the clock
+      // is pinned to a Wednesday so the week plan has a weekday to be on
+      'daily-agenda': { v: 1, data: { current: '', defaults: { className: '' }, days: { '2026-12-09': { doNow: 'Name two causes.', agenda: [{ t: 'Notes', min: 10 }] } } } },
+      'lesson-week-grid': { v: 1, data: { rows: [{ id: 'r1', name: 'Period 1 Civics', course: '' }], weeks: { '2026-12-07': { cells: { r1: { 3: { topic: 'Checks and balances', objective: 'I can name two checks.', activities: 'Notes\nCard sort', homework: 'Read p. 40' } } } } } } },
       'seating-chart-v1': { active: 's1', sections: [{ id: 's1', name: 'Period 1', students: [{ id: 'a', name: 'Ann Lee' }], desks: [{ id: 'd1', x: 100, y: 100, rot: 0 }, { id: 'd2', x: 260, y: 100, rot: 0 }], assign: { d1: 'a' } }] }
     };
-    const page = await open(browser, { seed });
-    ok((await secs(page)).every(x => !x.off), 'all twelve sections are on with everything saved');
+    const page = await open(browser, { seed, now: new Date(2026, 11, 9, 10, 0, 0) });
+    ok((await secs(page)).every(x => !x.off), 'all thirteen sections are on with everything saved');
     await page.selectOption('#presetSelect', 'b:Sub day');
     await page.click('#applyPresetBtn');
     eq((await livePages(page)).join(), 'sub-plan,school-calendar,class-rosters,class-rosters,seating,hall-pass-log,emergency-info', 'Sub day: the pages are in the preset order, one per class for the rosters and the chart');
@@ -164,8 +167,13 @@ try {
     ok((await page.$eval('#printArea', e => e.querySelector('[data-section="seating"] svg text:not([font-weight])')?.textContent)) === 'Ann Lee', 'Sub day: the seating page draws the seated name');
     await page.emulateMedia({ media: null });
     eq(pdfPageCount(await page.pdf({ preferCSSPageSize: true, printBackground: false })), 7, "Sub day: Chromium's PDF holds seven pages");
+    await page.check('#secList .sec:has(.name:text-is("Today\'s lesson plan (from the week plan)")) input');
+    await settle(page, 150);
+    ok((await livePages(page)).includes('week-plan'), "the week plan's page is in the preview once ticked");
+    const wp = await page.$eval('#live [data-section="week-plan"]', e => e.textContent);
+    ok(/Period 1 Civics/.test(wp) && /Checks and balances/.test(wp) && /I can name two checks\./.test(wp) && /Card sort/.test(wp) && /Read p\. 40/.test(wp), "the week plan's page prints the class, topic, objective, activities and homework (" + wp.replace(/\s+/g, ' ').slice(0, 120) + ')');
     const bad = await a11yScan(page);
-    ok(bad.length === 0, 'twelve sections: axe finds nothing serious ' + JSON.stringify(bad));
+    ok(bad.length === 0, 'thirteen sections: axe finds nothing serious ' + JSON.stringify(bad));
     await page.close();
   }
 

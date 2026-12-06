@@ -249,6 +249,27 @@
      "pin": "Socratic Seminar Prep",
      "icon": "t084",
      "readme": "Print a claim/evidence/rebuttal prep sheet for a central question, then run a live speaking-order and participation tracker with shuffle, drag-to-reorder, and an optional inner/outer fishbowl split."
+    },
+    {
+     "d": null,
+     "href": "Tools/123-attendance-lunch-count.html",
+     "tool": "attendance-lunch-count",
+     "added": "2026-12-05",
+     "tags": "attendance roll call lunch count absent tardy excused hot cold bag roster totals weekly sheet printable",
+     "filterTags": "roster tracker printable",
+     "per": "123",
+     "name": "Attendance &amp; Lunch Count",
+     "pitch": "Pick a class from Class Roster Hub and tap each student once for Present, again for Absent, Tardy or Excused, then hot, cold or bag. Today's totals add up at the top, a Monday to Friday sheet prints, and absent students are skipped by Name Picker, Group Generator and Command Center.",
+     "comment": "Twenty-four here, two absent, eleven hot.",
+     "chips": [
+      "roster",
+      "tracker",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: twenty-four here, two absent, eleven hot.",
+     "icon": "t006",
+     "readme": "A tap tile for every student in a saved class: Present, Absent, Tardy, Excused, then blank, each shown as a letter and a word, with hot, cold and bag buttons for lunch. The bar at the top reads \"24 here, 2 absent; hot 11, cold 8, bag 5\" and counts what is not marked yet. Any day can be filled in afterwards. Marking a student Absent or Excused for today sets Class Roster Hub's absent-today flag, so Name Picker, Group Generator, Lab Group & Role Randomizer and Command Center skip them; a back-dated change never touches it. A Week view shows Monday to Friday by student with counts; print the weekly sheet (a preview first) or today's lunch count as half a sheet, or save the week as CSV. Stores the marks, letters only and no reasons, on this device as student data. Works offline."
     }
    ]
   },
@@ -2695,6 +2716,7 @@
   "lesson-plan-week-grid",
   "graphic-organizer-maker",
   "tape-diagram-builder",
+  "attendance-lunch-count",
   "missing-work-tracker"
  ],
  "tasks": [
