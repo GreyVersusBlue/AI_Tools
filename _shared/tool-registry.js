@@ -2240,6 +2240,21 @@
       ],
     },
     {
+      slug: 'figurative-language-lab',
+      title: 'Figurative Language Lab',
+      file: 'Tools/133-figurative-language-lab.html',
+      category: 'ela',
+      /* The teacher's own sentences, the built-in ids hidden, and the tab,
+         filters and worksheet settings. No student data. The share link
+         carries the teacher's own sentences only. */
+      share: { param: 'figurative' },
+      keys: [
+        { k: 'fll_custom_v1' },
+        { k: 'fll_hidden_v1' },
+        { k: 'fll_settings_v1' },
+      ],
+    },
+    {
       slug: 'economy-classroom-sim',
       title: 'Budget / Economy Classroom Simulation',
       file: 'Tools/134-economy-classroom-sim.html',

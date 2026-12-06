@@ -11890,9 +11890,11 @@ list — locally, privately, with no gradebook integration required.
   coefficient, residuals, and "is this linear?" prompts would make it a real
   data-literacy tool for a middle school science or math class. *(Not
   attempted this round.)*
-- **Skipped — deferred.** **Templates by subject.** A lab data template (trial, measurement, average),
-  a survey template, a grade template — each with the right chart type and
-  stats preselected (P15). *(Not attempted this round.)*
+- **Partly done (AI-207, S22, v745).** **Templates by subject.** The lab template is done: two lab
+  tables (Ramp, Dissolving; invented) load through sample bars into the lab-data mode (trials →
+  each condition's mean, error bars of 1 SD or half the range, a summary table, a one-at-a-time
+  Present view; `Tools/data-chart-builder/dcb-lab.js`, `HISTORY.md` AI-207). Not attempted: a survey
+  template and a grade template (P15).
 - **Partly done.** **Chart annotation.** Shaded regions, arrows and callouts: on the
   scatter since Path 16 P5 step 4 (in the scatter's own X and Y), and on **bar and line
   charts since v504 (AI-31)**, placed by category number (1 = the first row) and a value, named in
@@ -11901,8 +11903,9 @@ list — locally, privately, with no gradebook integration required.
   charts (no axis to place a note on), annotations in the printed worksheet or the
   multiple-charts-per-page idea, dragging a note on the chart, and a "line of best fit" callout
   on a bar chart.
-- **Skipped — deferred.** **Multiple charts on one printed page**, for a lab report or a comparison.
-  *(Not attempted this round.)*
+- **Done (v538).** **Multiple charts on one printed page**, for a lab report or a comparison: the
+  chart sheet (`#chartSheet`, up to six charts at 1, 2, 4 or 6 a page, `test:chart-sheet`). It takes
+  the lab chart too.
 - **Skipped — deferred.** **XLSX import** (P13). Currently CSV-ish paste only; `036-final_grade_checker.html`
   and `030-review-game-board.html` already vendor SheetJS and could share it.
   *(Not attempted this round.)*
@@ -14860,6 +14863,23 @@ projector steps Notice / Label / Imitate, craft and grade filters, "Use today's 
   storing them (and says the real draw on the day is random among the unseen). Extend `smoke-mentor.mjs`'s layout
   check to the printed sheets under both fonts. Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E22", step 4.
 - **Later — merge `MsPick` with E02's `DegRotation`** once E02 lands (the spec asks for one no-repeat store).
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
+### 133 — Figurative Language Lab
+
+*`Tools/133-figurative-language-lab.html`, support in `Tools/figurative-language-lab/`. Part 1 of improvement list E15
+shipped 2026-12-06 (AI-206, v744): the bank whole (`fll-bank.js`, 120 rows, twelve per device and four per grade,
+checked by a second model; ids `'b'` + index, append only, which E23 builds on), the three tabs (Name it with device and
+grade filters and Reveal, Worksheet with the ten devices listed and an answer key, Bank with Hide and the teacher's own
+sentences), settings and the `?figurative=` share link: see HISTORY.*
+
+- **Open — E15 part 2 (spec steps 3 and 4): the Sort tab and the ten posters.** Sort: the teacher chooses 3 or 4
+  devices; 6 to 8 sentence cards are buttons; click a card, then a column button, to place it (no drag, so the keyboard
+  works); Check marks each card right or wrong (not by colour alone); Reset; a count; on the same `Stage.mount` stage,
+  reading the page's one `rows()` list so hidden rows stay out. Posters: one page per device (name large, definition,
+  "How to spot it", two grade 6 examples from the bank) through the print kit with a Preview and a second
+  `smoke-preview-adopters.mjs` button. Keep `smoke-lab.mjs`'s 24px and text-inside-the-box assertions for both, under
+  both fonts. Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E15", steps 3 and 4; screenshot Sort after Check.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 

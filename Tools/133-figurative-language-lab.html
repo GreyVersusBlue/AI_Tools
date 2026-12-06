@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Figurative Language Lab</title>
+<meta name="description" content="120 original sentences across ten figurative language devices, from simile and metaphor to understatement and imagery. Project one, ask which device it is, then reveal the device, how to spot it and why. A worksheet with an answer key prints.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/133-figurative-language-lab.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/133-figurative-language-lab.html">
+<meta property="og:title" content="Figurative Language Lab — AsPerMyLessonPlan.com">
+<meta property="og:description" content="120 original sentences across ten figurative language devices, from simile and metaphor to understatement and imagery. Project one, ask which device it is, then reveal the device, how to spot it and why. A worksheet with an answer key prints.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Figurative Language Lab — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="120 original sentences across ten figurative language devices, from simile and metaphor to understatement and imagery. Project one, ask which device it is, then reveal the device, how to spot it and why. A worksheet with an answer key prints.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M6 9h20v12H14l-5 4v-4H6z' fill='none' stroke='%231f3a5f' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M11 15h10' stroke='%23c0392b' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- 133 Figurative Language Lab (improvement list E15, part 1: AI-206, 2026-12-06).
+
+     The words are Tools/figurative-language-lab/fll-bank.js (FllBank: DEVICES, ROWS, device(),
+     rows()). The page adds no sentence of its own. Rows have ids 'b' + index, append only.
+
+     THREE TABS (part 1):
+       - "Name it": one sentence and the ten devices. Reveal (R) marks the right device and shows
+         its definition, how to spot it, and the row's `why` (the clue words). Device and grade
+         filters, Previous / Next (arrows), Shuffle, fullscreen through Stage.mount (F). Every
+         sentence and every line of the reveal is 24px or more at 1280x720 (smoke-lab.mjs
+         measures them).
+       - "Worksheet": N items (default 8) under the same filters, the ten devices listed at the
+         top, and an answer key page in the same order, through the print kit with a Preview.
+       - "Bank": every built-in row with Hide, and the teacher's own sentences (add, delete).
+     Part 2 (E15 steps 3 and 4) adds the Sort tab and the ten posters.
+
+     STORAGE: fll_custom_v1 (the teacher's own rows, { id, sentence, device, why }),
+     fll_hidden_v1 (built-in ids), fll_settings_v1 (tab, filters, sheet), written only when the
+     teacher changes something. The share link (?figurative=) carries the teacher's own rows
+     only, as 055's does, and an arrival only adds. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="figurative-language-lab/fll-bank.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 16px 20px 80px; line-height: 1.45;
+  }
+  .wrap { max-width: 1500px; margin: 0 auto; }
+  .app-header { margin-bottom: .6rem; display: flex; flex-wrap: wrap; gap: .6rem 1rem; justify-content: space-between; align-items: flex-start; }
+
+  label { font-weight: 600; font-size: .9rem; }
+  select, input[type="text"], input[type="number"] {
+    font-family: inherit; font-size: .95rem; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line-strong); border-radius: 6px; padding: .4rem .5rem;
+  }
+  input[type="text"] { width: 100%; }
+  button {
+    font-family: inherit; font-size: .95rem; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+    border-radius: 7px; padding: .5rem .95rem;
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  button[aria-pressed="true"].secondary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button.small { padding: .25rem .6rem; font-size: .85rem; }
+  .bar { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; margin: 0 0 .7rem; }
+  .bar .field { display: flex; gap: .4rem; align-items: center; }
+  .tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin: 0 0 .7rem; }
+  .status { font-size: .88rem; color: var(--muted); margin: 0; min-height: 1.2em; }
+
+  /* ---- the stage ---- */
+  .fll-stage { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.4rem; }
+  .stage-bar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .9rem; }
+  .stage-bar .keys { color: var(--muted); font-size: .85rem; margin-left: auto; }
+  #stage.is-fullscreen { min-height: 100vh; border-radius: 0; border: 0; padding: 2vh 3vw; overflow: auto;
+    display: flex; flex-flow: row wrap; align-content: space-between; gap: .4rem 1.2rem; }
+  #stage.is-fullscreen #view { flex: 1 1 100%; }
+  #stage.is-fullscreen .stage-bar { margin-top: 0; flex: 1 1 auto; }
+  #stage.is-fullscreen .fll-big { font-size: clamp(24px, 1.9vw, 46px); line-height: 1.3; }
+
+  /* the sentence and every line of the reveal are 24px or more on a 1280 by 720 screen */
+  .fll-big { font-size: clamp(24px, 1.1vw + 10px, 38px); line-height: 1.35; }
+  .fll-count { font-size: 24px; color: var(--muted); margin: 0 0 .15em; }
+  #stage.is-fullscreen .fll-count { font-size: max(24px, .6em); }
+  .fll-sentence { margin: 0 0 .35em; max-width: 50em; font-weight: 600; font-size: 1.12em; }
+  .fll-ask { margin: .1em 0 0; }
+  .fll-choices { display: flex; flex-wrap: wrap; gap: .25em .4em; margin: .25em 0 0; padding: 0; list-style: none; }
+  .fll-choices li { border: 2px solid var(--line-strong); border-radius: 999px; padding: 0 .55em; font-size: max(24px, .72em); }
+  .fll-choices li.is-answer { border-color: var(--ink); background: var(--info-bg); font-weight: 700; }
+  .fll-answer { margin: .45em 0 0; padding: .35em .7em; border-left: 6px solid var(--accent); background: var(--card-2); }
+  .fll-answer > strong { display: block; }
+  .fll-def, .fll-clue, .fll-why { margin: .15em 0 0; }
+  .fll-clue b, .fll-why b { margin-right: .3em; }
+  .fll-empty { font-size: 24px; color: var(--muted); }
+
+  /* ---- worksheet tab and bank ---- */
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1rem; }
+  .sheet-list { margin: .4rem 0 0; padding-left: 1.4rem; }
+  .sheet-list li { margin: 0 0 .35rem; }
+  .sheet-list .key { color: var(--muted); display: block; }
+  .bank-row { display: flex; gap: .6rem; align-items: flex-start; justify-content: space-between; padding: .4rem 0; border-bottom: 1px solid var(--line); }
+  .bank-row.is-hidden .btext { opacity: .6; }
+  .bank-row .btext { flex: 1; min-width: 0; }
+  .bank-row .tag { font-weight: 700; margin-right: .3rem; }
+  .bank-list { max-height: 32rem; overflow: auto; }
+  .form-row { margin: 0 0 .5rem; }
+  .form-row label { display: block; margin-bottom: .15rem; }
+  .err { color: var(--err); }
+
+  /* ---- paper: #printArea, black on white ---- */
+  #printArea .fll-sheet { color: #000; font-family: Arial, sans-serif; font-size: 13pt; }
+  #printArea h2 { font-size: 18pt; margin: 0 0 .08in; }
+  #printArea .fll-namedate { display: flex; gap: .4in; margin: 0 0 .12in; }
+  #printArea .fll-namedate span { flex: 1; border-bottom: 1px solid #000; padding-bottom: 2px; }
+  #printArea .fll-direct { margin: 0 0 .1in; }
+  #printArea .fll-devlist { margin: 0 0 .16in; padding: .06in .1in; border: 1px solid #000; display: flex; flex-wrap: wrap; gap: .04in .26in; }
+  #printArea ol.fll-items { margin: 0; padding-left: .3in; }
+  #printArea ol.fll-items > li { margin: 0 0 .16in; break-inside: avoid; }
+  #printArea .fll-p-sentence { margin: 0 0 .05in; }
+  #printArea .fll-blanks { display: flex; gap: .2in; align-items: flex-end; }
+  #printArea .fll-blank { border-bottom: 1px solid #000; min-height: .3in; }
+  #printArea .fll-blank.dev { flex: 0 0 2in; }
+  #printArea .fll-blank.clue { flex: 1 1 auto; }
+  #printArea ol.fll-key > li { margin: 0 0 .1in; break-inside: avoid; }
+  #printArea .fll-k-dev { font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Figurative Language Lab</h1>
+      <p class="sub">Project a sentence, ask which of ten devices it uses, then reveal the device, how to spot it and why. A worksheet with an answer key prints.</p>
+    </div>
+    <button type="button" class="secondary" id="shareBtn">Share your sentences…</button>
+  </div>
+  <p id="shareNote" class="share-note" hidden aria-live="polite"></p>
+
+  <div class="tabs" role="group" aria-label="Tabs">
+    <button type="button" class="secondary" id="tab-name" data-tab="name" aria-pressed="true">Name it</button>
+    <button type="button" class="secondary" id="tab-sheet" data-tab="sheet" aria-pressed="false">Worksheet</button>
+    <button type="button" class="secondary" id="tab-bank" data-tab="bank" aria-pressed="false">Bank</button>
+  </div>
+
+  <div class="bar" id="filterBar">
+    <div class="field">
+      <label for="deviceSelect">Device</label>
+      <select id="deviceSelect"></select>
+    </div>
+    <div class="field">
+      <label for="gradeSelect">Grade</label>
+      <select id="gradeSelect">
+        <option value="">All grades</option>
+        <option value="6">Grade 6</option>
+        <option value="7">Grade 7</option>
+        <option value="8">Grade 8</option>
+      </select>
+    </div>
+    <button type="button" class="secondary" id="shuffleBtn">Shuffle</button>
+  </div>
+
+  <section id="panel-stage">
+    <div id="stage" class="fll-stage" aria-label="The projector view">
+      <div id="view" aria-live="polite"></div>
+      <div class="stage-bar">
+        <button type="button" class="secondary" id="prevBtn">&larr; Previous</button>
+        <button type="button" id="revealBtn" aria-pressed="false">Reveal</button>
+        <button type="button" class="secondary" id="nextBtn">Next &rarr;</button>
+        <button type="button" class="secondary" id="stageBtn">Present fullscreen</button>
+        <span class="keys">Keys: ← → R F</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="panel-sheet" class="card" hidden>
+    <h2>Worksheet</h2>
+    <div class="bar">
+      <div class="field">
+        <label for="sheetCount">Items</label>
+        <input type="number" id="sheetCount" min="1" max="20" value="8">
+      </div>
+      <div class="field">
+        <input type="checkbox" id="sheetMix">
+        <label for="sheetMix">Mix the order</label>
+      </div>
+      <div class="field">
+        <label for="paperSelect">Paper</label>
+        <select id="paperSelect">
+          <option value="letter">US Letter</option>
+          <option value="a4">A4</option>
+        </select>
+      </div>
+    </div>
+    <p class="status" id="sheetNote"></p>
+    <div class="bar">
+      <button type="button" class="secondary" id="previewBtn">Preview pages</button>
+      <button type="button" id="printBtn">Print worksheet and key</button>
+    </div>
+    <ol class="sheet-list" id="sheetList"></ol>
+    <p class="status">The worksheet takes the Device and Grade filters above. Nothing has been printed on paper by this site’s tests.</p>
+  </section>
+
+  <section id="panel-bank" hidden>
+    <div class="grid2">
+      <div class="card">
+        <h2>Add a sentence</h2>
+        <div class="form-row"><label for="newSentence">Sentence</label><input type="text" id="newSentence"></div>
+        <div class="form-row"><label for="newDevice">Device</label><select id="newDevice"></select></div>
+        <div class="form-row"><label for="newWhy">Why (the clue words)</label><input type="text" id="newWhy"></div>
+        <button type="button" id="addBtn">Add sentence</button>
+        <p class="status" id="addMsg" aria-live="polite"></p>
+      </div>
+      <div class="card">
+        <h2>Sentences (<span id="bankCount">0</span> in use)</h2>
+        <div class="bank-list" id="bankList"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+  var B = FllBank;
+  var BUILT = B.rows();
+  var CUSTOM_KEY = 'fll_custom_v1';
+  var HIDDEN_KEY = 'fll_hidden_v1';
+  var SETTINGS_KEY = 'fll_settings_v1';
+  var SHARE_PARAM = 'figurative';
+  var els = {};
+  ['shareBtn', 'shareNote', 'filterBar', 'deviceSelect', 'gradeSelect', 'shuffleBtn', 'panel-stage', 'panel-sheet', 'panel-bank',
+   'stage', 'view', 'prevBtn', 'revealBtn', 'nextBtn', 'stageBtn', 'sheetCount', 'sheetMix', 'paperSelect', 'sheetNote',
+   'previewBtn', 'printBtn', 'sheetList', 'newSentence', 'newDevice', 'newWhy', 'addBtn', 'addMsg', 'bankCount', 'bankList',
+   'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
+  var tabBtns = Array.prototype.slice.call(document.querySelectorAll('[data-tab]'));
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+  function uid() { return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  /* ---------- storage ---------- */
+  function read(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; }
+  }
+  function write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage full or blocked */ } }
+
+  var custom = [];
+  var hidden = [];
+  function cleanRow(r) {
+    if (!r || typeof r !== 'object' || !B.device(r.device)) return null;
+    var s = String(r.sentence == null ? '' : r.sentence).trim().slice(0, 400);
+    if (!s) return null;
+    return { id: typeof r.id === 'string' ? r.id : uid(), sentence: s, device: r.device, why: String(r.why == null ? '' : r.why).trim().slice(0, 400) };
+  }
+  function loadCustom() {
+    var c = read(CUSTOM_KEY, []);
+    custom = [];
+    if (Array.isArray(c)) c.forEach(function (r) { var x = cleanRow(r); if (x) custom.push(x); });
+  }
+  function saveCustom() { write(CUSTOM_KEY, custom); }
+  function loadHidden() { var h = read(HIDDEN_KEY, []); hidden = Array.isArray(h) ? h.filter(function (x) { return typeof x === 'string'; }) : []; }
+  function saveHidden() { write(HIDDEN_KEY, hidden); }
+
+  /* ---------- state ---------- */
+  var tab = 'name';
+  var devFilter = '';
+  var grade = '';
+  var order = [], idx = 0, revealed = false;
+
+  function loadSettings() {
+    var s = read(SETTINGS_KEY, {});
+    if (!s || typeof s !== 'object') return;
+    if (['name', 'sheet', 'bank'].indexOf(s.tab) !== -1) tab = s.tab;
+    if (s.device === '' || B.device(s.device)) devFilter = s.device;
+    if (['', '6', '7', '8'].indexOf(s.grade) !== -1) grade = s.grade;
+    var n = parseInt(s.sheetCount, 10); if (n >= 1 && n <= 20) els.sheetCount.value = String(n);
+    els.sheetMix.checked = !!s.sheetMix;
+    if (s.paper === 'letter' || s.paper === 'a4') els.paperSelect.value = s.paper;
+  }
+  function saveSettings() {
+    write(SETTINGS_KEY, { tab: tab, device: devFilter, grade: grade, sheetCount: els.sheetCount.value,
+      sheetMix: els.sheetMix.checked, paper: els.paperSelect.value });
+  }
+
+  /* Built-in rows the teacher has not hidden, then the teacher's own. A teacher's row has no
+     grade, so it is in every grade's list. Every mode reads this one list. */
+  function rows() {
+    return BUILT.filter(function (r) { return hidden.indexOf(r.id) === -1; })
+      .concat(custom.map(function (r) { return Object.assign({ mine: true }, r); }));
+  }
+  function filtered() {
+    return rows().filter(function (r) {
+      return (!devFilter || r.device === devFilter) && (!grade || r.mine || String(r.grade) === grade);
+    });
+  }
+  function resetOrder() {
+    order = [];
+    for (var i = 0; i < filtered().length; i++) order.push(i);
+    idx = 0; revealed = false;
+  }
+  function shuffleArr(a) {
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  /* ---------- Name it ---------- */
+  function drawCard(r, n, total) {
+    var d = B.device(r.device);
+    var box = el('div', 'fll-big fll-card'); box.dataset.id = r.id;
+    box.appendChild(el('p', 'fll-count', 'Sentence ' + (n + 1) + ' of ' + total + (r.mine ? ' · Your own' : ' · Grade ' + r.grade)));
+    box.appendChild(el('p', 'fll-sentence', r.sentence));
+    box.appendChild(el('p', 'fll-ask', 'Which device is it?'));
+    var ch = el('ul', 'fll-choices');
+    B.DEVICES.forEach(function (x) { ch.appendChild(el('li', revealed && x.key === d.key ? 'is-answer' : '', x.name)); });
+    box.appendChild(ch);
+    if (revealed) {
+      var a = el('div', 'fll-answer');
+      a.appendChild(el('strong', '', d.name));
+      a.appendChild(el('p', 'fll-def', d.definition));
+      var c = el('p', 'fll-clue'); c.appendChild(el('b', '', 'How to spot it:')); c.appendChild(document.createTextNode(d.spot)); a.appendChild(c);
+      if (r.why) { var w = el('p', 'fll-why'); w.appendChild(el('b', '', 'Why:')); w.appendChild(document.createTextNode(r.why)); a.appendChild(w); }
+      box.appendChild(a);
+    }
+    return box;
+  }
+  function drawStage() {
+    clear(els.view);
+    var list = filtered();
+    els.revealBtn.setAttribute('aria-pressed', String(revealed));
+    els.revealBtn.textContent = revealed ? 'Hide' : 'Reveal';
+    els.prevBtn.disabled = els.nextBtn.disabled = list.length < 2;
+    els.revealBtn.disabled = !list.length;
+    if (!list.length) {
+      var e = el('div', 'fll-big'); e.appendChild(el('p', 'fll-empty', 'Nothing matches this device and grade, or every match is hidden.'));
+      els.view.appendChild(e); return;
+    }
+    els.view.appendChild(drawCard(list[order[idx]], idx, list.length));
+  }
+
+  function fillSelects() {
+    var a = el('option', '', 'All ten devices'); a.value = ''; els.deviceSelect.appendChild(a);
+    B.DEVICES.forEach(function (d) {
+      var o = el('option', '', d.name); o.value = d.key; els.deviceSelect.appendChild(o);
+      var o2 = el('option', '', d.name); o2.value = d.key; els.newDevice.appendChild(o2);
+    });
+  }
+
+  function draw() {
+    tabBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.tab === tab)); });
+    els['panel-stage'].hidden = tab !== 'name';
+    els['panel-sheet'].hidden = tab !== 'sheet';
+    els['panel-bank'].hidden = tab !== 'bank';
+    els.filterBar.hidden = tab === 'bank';
+    els.shuffleBtn.hidden = tab !== 'name';
+    els.deviceSelect.value = devFilter;
+    els.gradeSelect.value = grade;
+    if (tab === 'name') drawStage();
+    if (tab === 'sheet') drawSheetList();
+    if (tab === 'bank') drawBank();
+  }
+
+  function step(dir) {
+    if (order.length < 2) return;
+    idx = (idx + dir + order.length) % order.length; revealed = false; drawStage();
+  }
+  function toggleReveal() { if (!order.length) return; revealed = !revealed; drawStage(); }
+
+  els.prevBtn.addEventListener('click', function () { step(-1); });
+  els.nextBtn.addEventListener('click', function () { step(1); });
+  els.revealBtn.addEventListener('click', toggleReveal);
+  els.shuffleBtn.addEventListener('click', function () { shuffleArr(order); idx = 0; revealed = false; drawStage(); });
+  els.deviceSelect.addEventListener('change', function () { devFilter = els.deviceSelect.value; saveSettings(); resetOrder(); draw(); });
+  els.gradeSelect.addEventListener('change', function () { grade = els.gradeSelect.value; saveSettings(); resetOrder(); draw(); });
+  tabBtns.forEach(function (b) {
+    b.addEventListener('click', function () { tab = b.dataset.tab; saveSettings(); resetOrder(); draw(); });
+  });
+
+  Stage.mount(els.stage, {
+    button: els.stageBtn,
+    labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' },
+    enabled: function () { return tab === 'name'; },
+    hotkeys: { ArrowLeft: function () { step(-1); }, ArrowRight: function () { step(1); }, r: toggleReveal }
+  });
+
+  /* ---------- worksheet ---------- */
+  var chosen = [];
+  function sheetItems() {
+    var list = filtered().slice();
+    if (els.sheetMix.checked) shuffleArr(list);
+    var n = Math.max(1, Math.min(20, parseInt(els.sheetCount.value, 10) || 8));
+    return list.slice(0, n);
+  }
+  function keyText(r) { return B.device(r.device).name + (r.why ? ': ' + r.why : ''); }
+  function drawSheetList() {
+    chosen = sheetItems();
+    clear(els.sheetList);
+    chosen.forEach(function (r) {
+      var li = el('li', '', r.sentence); li.dataset.id = r.id;
+      li.appendChild(el('span', 'key', 'Key: ' + keyText(r)));
+      els.sheetList.appendChild(li);
+    });
+    els.sheetNote.textContent = chosen.length ? chosen.length + ' sentence' + (chosen.length === 1 ? '' : 's') + ' on the worksheet, and the key on the page after it.' : 'Nothing matches these filters.';
+    els.previewBtn.disabled = els.printBtn.disabled = !chosen.length;
+  }
+  ['change', 'input'].forEach(function (ev) {
+    els.sheetCount.addEventListener(ev, function () { saveSettings(); drawSheetList(); });
+  });
+  els.sheetMix.addEventListener('change', function () { saveSettings(); drawSheetList(); });
+  els.paperSelect.addEventListener('change', saveSettings);
+
+  var built = false;
+  function buildSheet() {
+    if (!chosen.length) drawSheetList();
+    if (!chosen.length) return false;
+    PrintKit.setPage({ paper: els.paperSelect.value, orientation: 'portrait', margin: '0.6in' });
+    clear(els.printArea);
+    var page = el('div', 'fll-sheet pk-page fll-sheet-items');
+    page.appendChild(el('h2', '', 'Figurative language: name the device'));
+    var nd = el('div', 'fll-namedate'); nd.appendChild(el('span', '', 'Name')); nd.appendChild(el('span', '', 'Date')); page.appendChild(nd);
+    page.appendChild(el('p', 'fll-direct', 'Write the device each sentence uses, then copy the words that show it. Choose from:'));
+    var dl = el('div', 'fll-devlist'); B.DEVICES.forEach(function (d) { dl.appendChild(el('span', '', d.name)); }); page.appendChild(dl);
+    var ol = el('ol', 'fll-items');
+    chosen.forEach(function (r) {
+      var li = el('li'); li.dataset.id = r.id;
+      li.appendChild(el('div', 'fll-p-sentence', r.sentence));
+      var bl = el('div', 'fll-blanks');
+      bl.appendChild(el('span', '', 'Device:')); bl.appendChild(el('span', 'fll-blank dev'));
+      bl.appendChild(el('span', '', 'Clue words:')); bl.appendChild(el('span', 'fll-blank clue'));
+      li.appendChild(bl);
+      ol.appendChild(li);
+    });
+    page.appendChild(ol);
+    els.printArea.appendChild(page);
+    var key = el('div', 'fll-sheet pk-page fll-sheet-key');
+    key.appendChild(el('h2', '', 'Answer key: name the device'));
+    var ko = el('ol', 'fll-key');
+    chosen.forEach(function (r) {
+      var li = el('li'); li.dataset.id = r.id;
+      li.appendChild(el('span', 'fll-k-dev', B.device(r.device).name));
+      if (r.why) li.appendChild(document.createTextNode(': ' + r.why));
+      ko.appendChild(li);
+    });
+    key.appendChild(ko);
+    els.printArea.appendChild(key);
+    built = true;
+    return true;
+  }
+  function printSheet() { if (buildSheet()) window.print(); }
+  els.printBtn.addEventListener('click', printSheet);
+  els.previewBtn.addEventListener('click', function () {
+    if (buildSheet()) PrintKit.preview({ trigger: els.previewBtn, onPrint: printSheet });
+  });
+  window.addEventListener('beforeprint', function () { if (!built) buildSheet(); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------- bank ---------- */
+  function bankRow(r, isMine) {
+    var row = el('div', 'bank-row'); row.dataset.id = r.id;
+    var isHidden = !isMine && hidden.indexOf(r.id) !== -1;
+    if (isHidden) row.classList.add('is-hidden');
+    var t = el('span', 'btext');
+    t.appendChild(el('span', 'tag', '[' + B.device(r.device).name + (isMine ? ', yours' : ', grade ' + r.grade) + ']'));
+    t.appendChild(document.createTextNode(r.sentence));
+    if (isHidden) t.appendChild(document.createTextNode(' (hidden)'));
+    row.appendChild(t);
+    var b = el('button', 'secondary small', isMine ? 'Delete' : (isHidden ? 'Unhide' : 'Hide'));
+    b.type = 'button';
+    b.setAttribute('aria-label', (isMine ? 'Delete' : (isHidden ? 'Unhide' : 'Hide')) + ': ' + r.sentence);
+    b.addEventListener('click', function () {
+      if (isMine) { custom = custom.filter(function (x) { return x.id !== r.id; }); saveCustom(); }
+      else { var i = hidden.indexOf(r.id); if (i === -1) hidden.push(r.id); else hidden.splice(i, 1); saveHidden(); }
+      resetOrder(); drawBank();
+    });
+    row.appendChild(b);
+    return row;
+  }
+  function drawBank() {
+    clear(els.bankList);
+    BUILT.forEach(function (r) { els.bankList.appendChild(bankRow(r, false)); });
+    custom.forEach(function (r) { els.bankList.appendChild(bankRow(r, true)); });
+    els.bankCount.textContent = String(rows().length);
+  }
+  function say(node, text, isErr) { node.textContent = text; node.classList.toggle('err', !!isErr); }
+  els.addBtn.addEventListener('click', function () {
+    var s = els.newSentence.value.trim();
+    if (!s) { say(els.addMsg, 'Write the sentence first.', true); return; }
+    custom.push(cleanRow({ sentence: s, device: els.newDevice.value, why: els.newWhy.value }));
+    saveCustom();
+    els.newSentence.value = els.newWhy.value = '';
+    say(els.addMsg, 'Added to the bank.', false);
+    resetOrder(); drawBank();
+  });
+
+  /* ---------- share the teacher's own rows: _shared/share.js, as 055 ----------
+     Only the sentences this teacher wrote travel; the built-in bank is on every copy of the page.
+     The hidden list and the settings stay here: an arrival only adds, merging on the text and
+     minting local ids. */
+  function setShareNote(text, isError) {
+    els.shareNote.textContent = text || '';
+    els.shareNote.hidden = !text;
+    els.shareNote.classList.toggle('error', !!isError);
+  }
+  Share.mount(els.shareBtn, {
+    getState: function () {
+      if (!custom.length) return null;
+      return { sentences: custom.map(function (r) { return { sentence: r.sentence, device: r.device, why: r.why }; }) };
+    },
+    param: SHARE_PARAM,
+    tool: 'figurative-language-lab',
+    title: 'Share your sentences',
+    noun: 'your own sentences',
+    filename: 'figurative sentences',
+    note: 'Only the sentences you added travel. The built-in bank is already on the other device, and which built-ins you have hidden and your filters stay here.',
+    successMessage: 'Link copied. It carries your own sentences only.',
+    emptyMessage: 'Add a sentence of your own first. The built-in bank is already on every device.',
+    onMessage: function (text, isError) { setShareNote(text, isError); }
+  });
+  function importShared() {
+    return Share.receive({
+      param: SHARE_PARAM,
+      validate: function (o) { return !!o && typeof o === 'object' && Array.isArray(o.sentences); },
+      onError: function (m) { setShareNote(m, true); },
+      onState: function (o) {
+        var incoming = o.sentences.map(function (r) { return cleanRow(Object.assign({}, r, { id: null })); }).filter(Boolean);
+        if (!incoming.length) { setShareNote('That link carried no sentences.', true); return false; }
+        var fp = function (r) { return (r.device + '\u0000' + r.sentence).toLowerCase(); };
+        var have = {}, added = 0, skipped = 0;
+        custom.forEach(function (r) { have[fp(r)] = true; });
+        incoming.forEach(function (r) { var f = fp(r); if (have[f]) { skipped++; return; } have[f] = true; r.id = uid(); custom.push(r); added++; });
+        saveCustom();
+        setShareNote('Added ' + added + ' from a shared bank' + (skipped ? ', skipped ' + skipped + ' already listed' : '') +
+          '. Your own rows, your hidden built-ins and your filters are untouched.');
+        return true;
+      }
+    });
+  }
+
+  loadCustom();
+  loadHidden();
+  loadSettings();
+  fillSelects();
+  importShared();
+  resetOrder();
+  draw();
+  document.body.dataset.ready = 'yes';
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

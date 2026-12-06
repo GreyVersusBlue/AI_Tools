@@ -1602,6 +1602,25 @@
      "readme": "A daily craft sentence on the projector in three steps: notice what the writer did, label the parts (each in brackets with its grammar term under it), then imitate the structure from a frame. 80 original sentences, eight for each of ten craft moves, grades 6 to 8, checked by a second model. Use today's sentence keeps the same one all day and never repeats one until every sentence in your craft and grade filters has been used. Hide any, add your own, share your own by link."
     },
     {
+     "href": "Tools/133-figurative-language-lab.html",
+     "tool": "figurative-language-lab",
+     "added": "2026-12-06",
+     "tags": "ela figurative language simile metaphor personification hyperbole idiom alliteration onomatopoeia oxymoron understatement imagery device projector worksheet key",
+     "filterTags": "reading projector printable ela",
+     "per": "133",
+     "name": "Figurative Language Lab",
+     "pitch": "120 sentences across ten devices: project one, ask which device, reveal it with how to spot it and why. Worksheet and key print.",
+     "comment": "Not literally a lab.",
+     "chips": [
+      "reading",
+      "projector",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: not literally a lab.",
+     "readme": "Ten figurative language devices, from simile and metaphor to understatement and imagery. \"Name it\" projects one of 120 original sentences (twelve per device, four each for grades 6, 7 and 8, checked by a second model); Reveal shows the device, its definition, how to spot it and why. Filter by device and grade; hide any sentence, add your own, share your own by link. A worksheet with an answer key prints, with a preview."
+    },
+    {
      "d": null,
      "href": "Tools/111-cer-argument-builder.html",
      "tool": "cer-paragraph-builder",
@@ -2900,6 +2919,7 @@
   "text-structure-toolkit",
   "sentence-combining",
   "mentor-sentence",
+  "figurative-language-lab",
   "economy-classroom-sim"
  ],
  "tasks": [

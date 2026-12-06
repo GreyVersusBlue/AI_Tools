@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v744';
+const CACHE_VERSION = 'v746';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -339,6 +339,7 @@ const PRECACHE_URLS = [
   "Tools/data-chart-builder/dcb-fit.js",
   "Tools/data-chart-builder/dcb-stats.js",
   "Tools/data-chart-builder/dcb-charts.js",
+  "Tools/data-chart-builder/dcb-lab.js",
   "Tools/056-dbq-source-packet-builder.html",
   "Tools/dbq-source-packet-builder/dbq-image.js",
   "Tools/dbq-source-packet-builder/dbq-psa-pull.js",
@@ -571,6 +572,8 @@ const PRECACHE_URLS = [
   "Tools/132-mentor-sentence.html",
   "Tools/mentor-sentence/ms-bank.js",
   "Tools/mentor-sentence/ms-pick.js",
+  "Tools/133-figurative-language-lab.html",
+  "Tools/figurative-language-lab/fll-bank.js",
   "Tools/134-economy-classroom-sim.html",
   "Tools/economy-classroom-sim/ecs-data.js",
   "Tools/economy-classroom-sim/ecs-engine.js",
