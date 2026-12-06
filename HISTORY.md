@@ -9,6 +9,16 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-191b fix to 121 Probability Lab: chart text readable on the projector (2026-12-06, `CACHE_VERSION` v724, no decision numbers)
+
+**What was wrong.** The verifier found 121 drew its chart at a 720x400 viewBox into a box about 465 px wide at 1280, so `ChartSvg`'s fixed 9.5 to 10.5-unit text came out 6.1 to 9.7 px (8 to 12.7 px at 1920), the 2 to 12 labels were tilted, full screen did not help, and the print copy had the same ratio. Two polish points came with it: at 1280x720 the results table scrolled sideways 104 px (Observed % and Difference hidden), and the chart's y top only grew until Reset (stuck at 100% after one trial).
+
+**The fix.** The page now draws the chart at its own box (`chartBox()`: the container's width, height 0.66 of it; print a fixed 600, which shows at 6.2 in) with `fontScale` 1.7 x sqrt(width/460), so the smallest text is 17 px at 1280 and grows in full screen (a resize redraws). Two opt-in options on `ChartSvg.bar` (`_shared/chart-svg.js`): `fontScale` (default 1; multiplies every font-size in the finished SVG, the legend spacing, the title's baseline and the y label's x) and `noRotate` (the 11 sums stay flat). With neither passed the output is byte-identical, so no other adopter changed (`test:chart-svg`, `-parity`, `-draw-parity`, `-a11y` green). The y top is now `pickYMax` of the current data on every run, not the running maximum. The table: equal columns, 0.85 rem figures, 0.75 rem wrapping headers, tighter padding; it fits at 1280x720 with the DejaVu-only fontconfig too.
+
+**Test.** `smoke-probability-lab.mjs` measures each chart's text (font-size x the SVG's scale, and the label's `getBoundingClientRect` height) at 1280x720 and 1920x1080 for two dice and a coin, in full screen, and at print (8 pt), fails under 16 px (8 pt on paper), on a tilted label, on text outside the picture and on a sideways-scrolling table. On the old page 19 of those fail (smallest text 6.1 px). Replaces "the axis keeps its top" with "the axis is rescaled to the data".
+
+**Not verified.** Nothing printed on paper; the white chart panel (`#fff`) is left as it was on purpose.
+
 ## AI-190 M05 part 2 (selector line code): 081's Area and volume, Mean, and Fractions and decimals topics (improvement list row 99, 2026-12-05, `CACHE_VERSION` v723, no decision numbers; built as v721, moved above AI-191's v721 and AI-192's v722 when main was merged in)
 
 - **What shipped.** Three more topics in `Tools/word-problem-warmup-generator/wp-topics.js`, so 081's Topic select now lists six: Area and volume (`geometry`: rectangle area, rectangle perimeter, triangle area, box volume, missing side, circle area, circle circumference), Mean (`mean`: mean of five values, the missing fourth test score, the total from a mean) and Fractions and decimals (`fractions`: fraction of a number, adding like fractions, adding money, change from $20, price times quantity). 15 new kinds, 30 in all. The page needed no code for them (it lists `WpTopics.TOPICS`); its hint for a topic sheet now also says "Show the equation" is a whole-number option, which was part 1's open polish point.
