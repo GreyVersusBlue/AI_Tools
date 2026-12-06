@@ -12816,9 +12816,13 @@ time.
 - **QR code per book linking to a longer review/trailer/Goodreads-style
   page**, reusing this toolkit's QR Code Generator pattern, for browsing
   beyond the blurb.
-- **Multiple named saved menus** (e.g. "Fall Book Tasting" vs "Spring Book
-  Tasting"), matching the multi-save convention used elsewhere in this
-  toolkit — right now it's one flat list per browser.
+- ~~**Multiple named saved menus**~~ — shipped (v758, AI-222, E13 session 1): see HISTORY.
+- **E13 session 2 (improvement list row 116, not built):** `Tools/book-tasting-menu-generator/btmg-plan.js`
+  (`BtmgPlan.build({ tables, groups, minutes })` over `Rotation.computeAssignment`) and a Rotation tab with a printable chart;
+  "Project the rotation" on `Stage.mount` with a countdown, Rotate now and a chime (`Rotation.tick`, the plan saved on the menu as
+  a `rotation` field only once used; 021 is the model); a fourth print tab "Table cards" (a card per course, three of the ten
+  prompts in `~/projects/AI_Tools-IMPROVEMENT-SPECS/ela.md` "### E13", rotating by table, a blank line). Scripts
+  `test:book-tasting-plan`, `-rotation`. Share arrival and sample books already land in the current named menu.
 
 #### Moonshot / North Star
 

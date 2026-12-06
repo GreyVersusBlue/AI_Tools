@@ -9,6 +9,27 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-222 E13 session 1 (selector line code): 049 named menus (improvement list row 116, 2026-12-06, `CACHE_VERSION` v758; no decision number)
+
+- **Named menus**, same pattern as 070 (E10): `btmg_menus_list_v1` (names), `btmg_menu_v1:<name>` (`{ books }`, covers inside it) and
+  `btmg_menu_current_v1`. A "Menu you are editing" card has New, Duplicate, Rename (keeps its place) and Delete (the last one
+  leaves an empty "My menu"). The old one-list key `btmg_books_v1` becomes "My menu" **once** (only while there is no list) and is
+  left byte for byte where it was (registry `legacy: true`); nothing writes it any more, so an older copy of the page and an old
+  backup still find it. The response-slip key `btmg_slips_v1` is unchanged and is not per menu.
+- **Share and sample land in the current menu.** An arriving `?menu=` link is saved beside the others as "Shared menu" (free
+  name), and nothing is asked: the old confirm to replace the stack is gone because nothing is replaced. The share sheet's note
+  says so. A refused write (storage full, which cover images make likely) is now said on the page in the menu card; before it
+  was silent.
+- **A deliberate edit to an old suite:** `smoke-import.mjs`'s `stored()` read `btmg_books_v1`; it reads the current menu now,
+  because that is where the books go. Nothing it asserts was loosened.
+- Tests: `test:book-tasting-menus` (`smoke-menus.mjs`, port 9156, 44 checks, both fonts: fresh install, one-time migration with
+  the old key unchanged and unwritten, New/Duplicate/Rename/Delete/switch, reload, share arrival with no dialog, a refused write,
+  text inside its box for a long menu name and long rows at 1280x720, 1920x1080 and 1024x768). `smoke-import` 57 green under both fonts.
+- Not built (session 2, left in BACKLOG 049): rotation planner, projected timer, table cards. Not verified: a real
+  quota-full browser (the refusal is simulated), a cover-heavy menu's real size.
+
+---
+
 ## AI-218 E11 session 1 (selector line code): 072's four layouts and the two blank prints (improvement list row 114, 2026-12-06, `CACHE_VERSION` v757, built as v753 and moved above main's v756; no decision numbers)
 
 - **Four layouts**, `Tools/plot-diagram-builder/pdb-layouts.js` (`PdbLayouts`): plot mountain (the old page, unchanged), story

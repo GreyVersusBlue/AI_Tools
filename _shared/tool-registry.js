@@ -1372,8 +1372,13 @@
       category: 'ela',
       share: { param: 'menu' },
       keys: [
-        { k: 'btmg_books_v1' },
+        { k: 'btmg_books_v1', legacy: true },   // the one stack kept before named menus (E13); moved in once as "My menu", never written again
+        { k: 'btmg_menu_current_v1' },
+        { k: 'btmg_menus_list_v1' },
         { k: 'btmg_slips_v1' },
+      ],
+      prefixes: [
+        { p: 'btmg_menu_v1:' },
       ],
     },
     {
