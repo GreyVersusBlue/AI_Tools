@@ -14725,12 +14725,11 @@ instead of just displaying icons that represent it.
   of the working) and a "Two-step kinds" box of fifteen ticks, saved and shared
   only when not all. Both off by default, so every old sheet, key and link is
   unchanged. M06's step 4, the teacher's own sentences, is the row below.)*
-- *(Shipped, v716, improvement list M05 part 1: a Topic select with Ratios and
-  unit rates, Percent and Proportions and scale, `Tools/word-problem-warmup-generator/wp-topics.js`,
-  each problem with its working in the key and on the projector.)*
-- **Topics part 2 (improvement list M05):** Area and volume, Mean, and Fractions
-  and decimals as more `WpTopics` topics, with the spec's number rules, plus their
-  oracles in `smoke-topics-core.mjs`. Optional: "Mixed topics".
+- *(Shipped, v716 and v721, improvement list M05: a Topic select with Ratios and
+  unit rates, Percent, Proportions and scale (part 1), Area and volume, Mean, and
+  Fractions and decimals (part 2), `Tools/word-problem-warmup-generator/wp-topics.js`,
+  each problem with its working in the key and on the projector. What it does not
+  do: "Mixed topics", one sheet drawing from several topics, is not built.)*
 - **Custom template editor** — let a teacher add their own sentence pattern
   with `{a}`/`{b}`/`{name}`/`{item}` placeholders, so class-specific context
   (a current novel's characters, a science unit's vocabulary) can replace
