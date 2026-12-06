@@ -13194,9 +13194,16 @@ this gets without a server" version of this tool.
 - **A "why" explanation per correction** (one sentence: "its is possessive,
   it's is a contraction") so the reveal teaches the rule, not just the fix
   — this is the single biggest pedagogical gap versus a plain answer key.
-- **Weekly/spiral rotation**: track which sentences have already been shown
-  this week/month so "no repeats until everything's been seen" happens
-  automatically instead of relying on shuffle alone.
+- **Done (AI-210, 2026-12-06, v747; improvement list row 111, E02 part 1).** The no-repeat rotation
+  (`daily-editing-warmup-generator/deg-rotation.js`, key `deg_seen_v1`: sentence ids and a cycle count, never a student; "Seen 12 of 24 · cycle 2" and
+  Start the cycle over on the projector; a worksheet and a week take unseen sentences first), a "Print a Monday to Friday week" card (one sentence a
+  day, a name and date line, a key page, one or two error types as the focus), and a one-page proofreading-marks legend (ten marks drawn as SVG, each with a worked
+  line). HISTORY has the detail.
+- **Open (E02 part 2, `ela.md` "### E02" step 4): the "Edit the paragraph" tab.** `deg-paragraphs.js` (`DegParagraphs`), 24 paragraphs (8 per grade,
+  4 to 6 sentences, 4 to 7 planted errors from E01's category keys, aligned `broken`/`fixed` arrays and an error list with whys), a projector view with
+  Reveal and a numbered error list, a print with generous line spacing and a key page, `smoke-paragraph.mjs` (new port) and the second-model proofread.
+  Waits for E01's categories. When E01 gives each sentence a grade, the week's focus picker takes a grade menu too (the spec's "up to two error types plus grade";
+  the bank has no grade yet, so part 1 shipped the two error types only).
 
 #### Moonshot / North Star
 
