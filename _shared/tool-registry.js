@@ -2240,6 +2240,19 @@
       ],
     },
     {
+      slug: 'economy-classroom-sim',
+      title: 'Budget / Economy Classroom Simulation',
+      file: 'Tools/134-economy-classroom-sim.html',
+      category: 'social-studies',
+      /* The setup (households, seed, events mode, paper), the tab and the ledger helper's numbers
+         (event, plan, wants, save) by household NUMBER. Households are never named, so nothing here
+         is student data. The share link carries the setup only. */
+      share: { param: 'economy' },
+      keys: [
+        { k: 'ecs_settings_v1' },
+      ],
+    },
+    {
       slug: 'primary-secondary-sort',
       title: 'Primary vs Secondary Source Sort',
       file: 'Tools/094-primary-secondary-sort.html',

@@ -682,6 +682,8 @@
     "Tools/mentor-sentence/test/ms-bank.test.mjs",
     "Tools/mentor-sentence/test/ms-pick.test.mjs",
     "Tools/mentor-sentence/test/smoke-mentor.mjs",
+    "Tools/economy-classroom-sim/test/ecs-engine.test.mjs",
+    "Tools/economy-classroom-sim/test/smoke-economy.mjs",
     "Tools/electoral-college-map/test/ecm-logic.test.mjs",
     "Tools/electoral-college-map/test/smoke-electoral-map.mjs",
     "Tools/coordinates-battleship/test/cb-logic.test.mjs",
