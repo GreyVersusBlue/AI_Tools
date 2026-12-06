@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Density and Buoyancy</title>
+<meta name="description" content="A tank with a chosen liquid and a chosen object on the projector: drop it and see whether it sinks, floats or hovers, with density worked out as mass over volume, a salt slider, a density column of layered liquids, a density bar, a clay ball and bowl, presets and a printable observation sheet.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/126-density-buoyancy.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/126-density-buoyancy.html">
+<meta property="og:title" content="Density and Buoyancy — AsPerMyLessonPlan.com">
+<meta property="og:description" content="A tank with a chosen liquid and a chosen object on the projector: drop it and see whether it sinks, floats or hovers, with density worked out as mass over volume, a salt slider, a density column of layered liquids, a density bar, a clay ball and bowl, presets and a printable observation sheet.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Density and Buoyancy — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="A tank with a chosen liquid and a chosen object on the projector: drop it and see whether it sinks, floats or hovers, with density worked out as mass over volume, a salt slider, a density column of layered liquids, a density bar, a clay ball and bowl, presets and a printable observation sheet.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M6 12h20v14H6z' fill='none' stroke='%231f3a5f' stroke-width='2.5'/%3E%3Cpath d='M6 19h20' stroke='%231f3a5f' stroke-width='2.5'/%3E%3Crect x='12' y='5' width='8' height='8' rx='1' fill='%231f3a5f'/%3E%3C/svg%3E">
+<!-- 126 Density and Buoyancy (improvement list S08, AI-197, 2026-12-06). A tool page on the simulation
+     kit (_shared/sim-kit.js; its header is the reference), copied from 114 Wave Explorer.
+
+     The arithmetic is Tools/density-buoyancy/db-model.js (DensityModel), pure, held by
+     Tools/density-buoyancy/test/db-model.test.mjs: density = mass / volume, sink or float by comparing
+     two densities (a 0.005 g/cm3 band is "hovers"), the fraction of a floater under the liquid
+     (rho_object / rho_liquid), a sinker's apparent mass, salt water 1 + 0.0072 w, the ten materials and
+     five liquids with their sources, and WHERE an object comes to rest in a stack of layers (the height at
+     which the average density of what it pushes aside equals its own, for a box, a ball and a bowl).
+
+     The stage is one 900 by 600 SVG: on the left a 480 px tank (30 px to the centimetre, a cube drawn
+     as large as its volume) of one liquid or four to five layers, on the right the density bar, a log-ish
+     scale from 0.2 to 20 g/cm3 with a marker for the object and one for each liquid. Nothing in it is
+     drawn smaller than 20 logical px, so it is 17 px or more at 1280 by 720.
+
+     Kit pieces used: loop (the drop), controls, readouts, announcer, predict (three questions),
+     snapshot, mountStage, state (?sim= carries the setup; NOTHING IS STORED ON THIS DEVICE),
+     observationSheet and mountPrint. The page always opens paused, with the object above the tank. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<link rel="stylesheet" href="../_shared/sim-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .app-header { margin-bottom: 0.6rem; }
+  .sim-stage { background: var(--card); }
+
+  /* the picture's own colours, scoped to the picture (no new :root tokens) */
+  #svg {
+    --db-oil: #f1d86b; --db-water: #7fbfe6; --db-salt: #4f9fd6; --db-syrup: #cf7a35; --db-honey: #d6a021;
+    --db-cork: #c9a066; --db-pine: #dcb780; --db-wax: #f1ead2; --db-ice: #cdeaf8; --db-hdpe: #dcdcdc;
+    --db-aluminium: #bcc4cc; --db-steel: #7d8893; --db-copper: #cc7a45; --db-lead: #66707a; --db-gold: #e8bc2c;
+    --db-custom: #a58bd8; --db-clay: #b86a2b; --db-glass: var(--ink);
+  }
+  [data-theme="dark"] #svg {
+    --db-oil: #9a8a2e; --db-water: #2d6a96; --db-salt: #1f5580; --db-syrup: #99521b; --db-honey: #9a6f0f;
+    --db-cork: #a07c46; --db-pine: #b08e5a; --db-wax: #cfc8ae; --db-ice: #9cc8de; --db-hdpe: #b4b4b4;
+    --db-aluminium: #9aa3ad; --db-steel: #5f6a75; --db-copper: #b0623a; --db-lead: #4a525b; --db-gold: #c79a14;
+    --db-custom: #8570bd; --db-clay: #9a5521;
+  }
+  #svg text { font-size: 20px; fill: var(--ink); }
+  #svg .db-halo { paint-order: stroke; stroke: var(--card); stroke-width: 6px; stroke-linejoin: round; }
+  #svg .db-title { font-weight: 700; }
+  .db-glass { fill: none; stroke: var(--db-glass); stroke-width: 4; stroke-linejoin: round; }
+  .db-liquid { opacity: 0.62; }
+  .db-surface { stroke: var(--ink); stroke-width: 2; opacity: 0.5; }
+  .db-obj { stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+  .db-rim { stroke: var(--ink); stroke-width: 5; stroke-linecap: round; }
+  .db-grain { stroke: var(--ink); stroke-width: 2; opacity: 0.35; fill: none; }
+  .db-waterline { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 8 6; }
+  .db-track { stroke: var(--muted); stroke-width: 12; stroke-linecap: butt; opacity: 0.55; }
+  .db-tick { stroke: var(--ink); stroke-width: 3; }
+  .db-lead { stroke: var(--ink); stroke-width: 2; fill: none; }
+  .db-mark-obj { stroke: var(--ink); stroke-width: 3; }
+  .db-mark-liq { fill: var(--card); stroke: var(--ink); stroke-width: 4; }
+  .db-weight { stroke: var(--ink); stroke-width: 6; fill: none; stroke-linecap: round; }
+  .db-buoy { stroke: var(--accent); stroke-width: 6; fill: none; stroke-linecap: round; stroke-dasharray: 2 0; }
+  .db-weight-head { fill: var(--ink); }
+  .db-buoy-head { fill: var(--accent); }
+  #svg .db-buoy-text { fill: var(--accent); font-weight: 700; }
+  #svg .db-weight-text { font-weight: 700; }
+  .db-dim { opacity: 0.55; }
+
+  .db-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .db-actions .sim-btn { flex: 1 1 auto; }
+  .db-pick { border: 1px solid var(--line); border-radius: 8px; padding: 0.5rem 0.7rem 0.7rem; margin: 0; background: var(--card); }
+  .db-pick legend { font-size: 1.1rem; font-weight: 700; padding: 0 0.3rem; }
+  .db-pick label { display: block; font-size: 1.1rem; font-weight: 600; margin-top: 0.4rem; }
+  .db-pick select { display: block; width: 100%; min-height: 44px; margin-top: 0.2rem; padding: 0.3rem 0.5rem;
+    border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 1.1rem; }
+  .app-header .sub, .app-header .back-link { font-size: 1.05rem; }
+  #outs [data-sim-part="value"] { white-space: normal; text-align: right; }
+  .db-note { margin: 0; font-size: 1.1rem; color: var(--muted); }
+
+  /* the blank column and the formula on the sheet */
+  .db-formula { margin: 0 0 0.12in; break-inside: avoid; }
+  .db-formula p { margin: 0.04in 0; font-size: 12pt; }
+  .db-formula .db-big { font-size: 16pt; font-weight: 700; }
+  .db-blank { margin: 0 0 0.1in; break-inside: avoid; }
+  .db-blank svg { display: block; width: 2.6in; height: auto; }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <a class="back-link" href="../index.html">&larr; Toolkit</a>
+    <h1>Density and Buoyancy</h1>
+    <p class="sub">Drop an object into a liquid. Compare its density with the liquid's: that decides sink, float or hover.</p>
+  </div>
+</header>
+<main>
+  <div class="toolbar sim-toolbar" id="bar">
+    <label for="preset">Start from</label>
+    <select id="preset">
+      <option value="">A setup…</option>
+      <option value="alcube">Aluminum cube in water</option>
+      <option value="cork">Cork in water</option>
+      <option value="ice">Ice in water</option>
+      <option value="icesalt">Ice in salt water (3.5 percent)</option>
+      <option value="clay">Clay ball, then bowl</option>
+      <option value="column">Density column: oil, water, salt water, corn syrup</option>
+      <option value="same">Same size, different material</option>
+    </select>
+    <button type="button" class="sim-btn" id="ask">Predict</button>
+    <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="share">Share</button>
+    <button type="button" class="sim-btn" id="full">Fullscreen</button>
+    <button type="button" class="sim-btn" id="preview">Preview pages</button>
+    <button type="button" class="sim-btn" id="print">Print observation sheet</button>
+  </div>
+  <p class="share-note" id="shareNote" hidden></p>
+  <div id="simApp" class="sim-app">
+    <div id="stage" class="sim-stage paper-sheet">
+      <svg id="svg" viewBox="0 0 900 600" role="img" aria-label="A tank of water with an object above it"></svg>
+    </div>
+    <div id="panel" class="sim-side">
+      <div class="db-actions">
+        <button type="button" class="sim-btn" id="drop">Drop</button>
+        <button type="button" class="sim-btn" id="reset">Reset</button>
+        <button type="button" class="sim-btn" id="next">Next object</button>
+      </div>
+      <div id="outs"></div>
+      <fieldset class="db-pick" id="pick">
+        <legend>What goes in the tank</legend>
+        <label for="material">Material</label>
+        <select id="material"></select>
+        <div id="liquidBox">
+          <label for="liquid">Liquid</label>
+          <select id="liquid"></select>
+        </div>
+      </fieldset>
+      <div id="ctl"></div>
+      <p class="db-note">Densities are typical values; real samples vary.</p>
+      <p class="db-note" id="mixNote" hidden>In a real jar, syrup and salt water mix slowly if poured fast; this shows ideal layers.</p>
+    </div>
+  </div>
+</main>
+<div id="printArea" class="pk-paper"></div>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
+<script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/sim-kit.js"></script>
+<script src="density-buoyancy/db-model.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var D = DensityModel, R = D.RANGES;
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = $('svg'), panelEl = $('panel');
+
+  /* the geometry of the picture: 30 px to the centimetre */
+  var PX = 30, CX = 230, SURF = 210, FLOOR = 570, START = 200, TL = 22, TR = 498;
+  var BAR_X = 640, BAR_Y0 = 74, BAR_Y1 = 556;
+
+  /* the setup (what a link carries); and the run */
+  var S = { mat: 'aluminium', size: 0, mass: R.mass.value, volume: R.volume.value, shape: 'ball', liquid: 'water', salt: 0,
+    mode: 'single', layers: ['oil', 'water', 'salt', 'syrup'], forces: false, queue: null };
+  var sim = { phase: 'ready', yb: START, v: 0, rest: null };
+
+  function el(name, attrs, parent, text) {
+    var n = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+  function f1(v) { return (Math.round(v * 10) / 10).toString(); }
+  function sig(v) { return D.sig3(v); }
+  function qty(v) { return D.qty(v); }
+
+  /* ── what is in the tank ── */
+  function spec() {
+    if (S.mat === 'clay') return { kind: 'clay', shape: S.shape };
+    if (S.mat === 'custom') return { kind: 'custom', mass: S.mass, volume: S.volume };
+    return { material: S.mat, size: S.size };
+  }
+  function theObject() { return D.build(spec()); }
+  /* size in px: height H, width W, shape */
+  function geometry(o) {
+    var V = o.volume;
+    if (o.shape === 'ball') { var d = 2 * Math.cbrt(3 * V / (4 * Math.PI)) * PX; return { shape: 'ball', H: d, W: d }; }
+    if (o.shape === 'bowl') { var r = Math.cbrt(3 * V / (2 * Math.PI)) * PX; return { shape: 'bowl', H: r, W: 2 * r }; }
+    var s = Math.cbrt(V) * PX;
+    return { shape: 'box', H: s, W: s };
+  }
+  function column() { return S.mode === 'column'; }
+  function theLayers() {
+    var list;
+    if (column()) {
+      list = D.orderLayers(S.layers, S.salt);
+      if (!list.length) list = D.orderLayers(['water'], S.salt);
+    } else {
+      list = [{ id: S.liquid, name: D.liquid(S.liquid).name, short: D.liquid(S.liquid).short, rho: D.liquidDensity(S.liquid, S.salt) }];
+    }
+    var h = (FLOOR - SURF) / list.length;
+    return list.map(function (l, i) { return { id: l.id, name: l.name, short: l.short, rho: l.rho, top: SURF + i * h, bottom: SURF + (i + 1) * h }; });
+  }
+  function liquidName(l) {
+    if ((l.id === 'water' || l.id === 'salt') && S.salt > 0 && (l.id === 'salt' || !column())) return 'Salt water (' + S.salt + '%)';
+    return l.name;
+  }
+  function restOf() {
+    var o = theObject(), g = geometry(o), lay = theLayers();
+    return D.restBottom(g.shape, g.H, lay, FLOOR, o.rho);
+  }
+
+  /* ── the picture ── */
+  var gLiquid = el('g', {}, svg), gObj = el('g', {}, svg), gGlass = el('g', {}, svg), gOver = el('g', {}, svg), gBar = el('g', {}, svg);
+
+  function drawTank(lay) {
+    clear(gLiquid); clear(gGlass);
+    lay.forEach(function (L) {
+      el('rect', { x: TL, y: f1(L.top), width: TR - TL, height: f1(L.bottom - L.top), fill: 'var(--db-' + L.id + ')', 'class': 'db-liquid', 'data-layer': L.id }, gLiquid);
+    });
+    el('line', { x1: TL, y1: SURF, x2: TR, y2: SURF, 'class': 'db-surface' }, gLiquid);
+    lay.forEach(function (L) {
+      if (L.bottom - L.top >= 40) el('text', { x: TR - 14, y: f1(L.top + 30), 'text-anchor': 'end', 'class': 'db-halo db-title', 'data-name': L.id }, gLiquid, liquidName(L));
+    });
+    el('path', { d: 'M' + TL + ' 22 L' + TL + ' ' + FLOOR + ' L' + TR + ' ' + FLOOR + ' L' + TR + ' 22', 'class': 'db-glass' }, gGlass);
+  }
+  function drawObject(o, g, yb) {
+    clear(gObj);
+    var fill = 'var(--db-' + (o.kind === 'material' ? o.material : o.kind) + ')';
+    var grp = el('g', { id: 'object', 'data-bottom': f1(yb) }, gObj);
+    if (g.shape === 'ball') {
+      el('circle', { cx: CX, cy: f1(yb - g.H / 2), r: f1(g.H / 2), fill: fill, 'class': 'db-obj' }, grp);
+    } else if (g.shape === 'bowl') {
+      var R0 = g.H;
+      el('path', { d: 'M' + f1(CX - R0) + ' ' + f1(yb - R0) + ' A' + f1(R0) + ' ' + f1(R0) + ' 0 0 0 ' + f1(CX + R0) + ' ' + f1(yb - R0) + ' Z', fill: fill, 'class': 'db-obj' }, grp);
+      el('line', { x1: f1(CX - R0), y1: f1(yb - R0), x2: f1(CX + R0), y2: f1(yb - R0), 'class': 'db-rim' }, grp);
+    } else {
+      el('rect', { x: f1(CX - g.W / 2), y: f1(yb - g.H), width: f1(g.W), height: f1(g.H), rx: 3, fill: fill, 'class': 'db-obj' }, grp);
+      if (o.material === 'pine') for (var k = 1; k < 4; k++) el('path', { d: 'M' + f1(CX - g.W / 2 + 6) + ' ' + f1(yb - g.H + k * g.H / 4) + ' q ' + f1(g.W / 4) + ' -8 ' + f1(g.W / 2) + ' 0 t ' + f1(g.W / 2 - 12) + ' 0', 'class': 'db-grain' }, grp);
+      if (o.material === 'cork') for (var c = 0; c < 6; c++) el('circle', { cx: f1(CX - g.W / 2 + 14 + (c % 3) * g.W / 3.2), cy: f1(yb - g.H + 16 + Math.floor(c / 3) * g.H / 2.2), r: 3.5, 'class': 'db-grain' }, grp);
+    }
+  }
+  function arrow(parent, x, y1, y2, cls, headCls) {
+    el('line', { x1: x, y1: f1(y1), x2: x, y2: f1(y2), 'class': cls }, parent);
+    var dir = y2 > y1 ? 1 : -1;
+    el('path', { d: 'M' + x + ' ' + f1(y2 + dir * 14) + ' L' + (x - 12) + ' ' + f1(y2 - dir * 6) + ' L' + (x + 12) + ' ' + f1(y2 - dir * 6) + ' Z', 'class': headCls }, parent);
+  }
+  function drawOverlay(o, g, lay) {
+    clear(gOver);
+    if (sim.phase !== 'done') return;
+    var yb = sim.yb, cy = yb - g.H / 2;
+    /* the waterline: where the object crosses the top of the liquid */
+    if (yb - g.H < SURF - 1 && yb > SURF + 1) {
+      el('line', { x1: f1(CX - g.W / 2 - 24), y1: SURF, x2: f1(CX + g.W / 2 + 24), y2: SURF, 'class': 'db-waterline' }, gOver);
+      el('text', { x: f1(CX - g.W / 2 - 30), y: SURF - 8, 'text-anchor': 'end', 'class': 'db-halo', id: 'waterlineLabel' }, gOver, 'waterline');
+    }
+    if (S.forces) {
+      var rest = sim.rest, L = 64, wLen = L, bLen = L;
+      if (rest.kind === 'floor') bLen = Math.max(8, Math.min(L, L * D.displacedDensity(g.shape, g.H, lay, FLOOR) / o.rho));
+      arrow(gOver, CX - 28, cy, cy + wLen, 'db-weight', 'db-weight-head');
+      arrow(gOver, CX + 28, cy, cy - bLen, 'db-buoy', 'db-buoy-head');
+      el('text', { x: CX - 40, y: f1(cy + wLen + 22), 'text-anchor': 'end', 'class': 'db-halo db-weight-text', id: 'weightLabel' }, gOver, 'Weight');
+      el('text', { x: CX + 40, y: f1(cy - bLen - 8), 'text-anchor': 'start', 'class': 'db-halo db-buoy-text', id: 'buoyLabel' }, gOver, 'Buoyant force');
+    }
+  }
+
+  /* the density bar: denser is lower, as in the tank */
+  function barY(rho) { return BAR_Y0 + D.barFraction(rho) * (BAR_Y1 - BAR_Y0); }
+  function drawBar(o, lay) {
+    clear(gBar);
+    el('text', { x: BAR_X + 10, y: 40, 'text-anchor': 'middle', 'class': 'db-title' }, gBar, 'Density (g/cm³)');
+    el('line', { x1: BAR_X, y1: BAR_Y0, x2: BAR_X, y2: BAR_Y1, 'class': 'db-track' }, gBar);
+    D.BAR.ticks.forEach(function (t) {
+      var y = barY(t);
+      el('line', { x1: BAR_X - 14, y1: f1(y), x2: BAR_X + 14, y2: f1(y), 'class': 'db-tick' }, gBar);
+      el('text', { x: BAR_X - 22, y: f1(y + 7), 'text-anchor': 'end' }, gBar, String(t));
+    });
+    el('text', { x: BAR_X + 10, y: 592, 'text-anchor': 'middle', 'class': 'db-dim' }, gBar, 'uneven scale');
+    /* the markers: one per liquid, one for the object */
+    var items = lay.map(function (L) { return { rho: L.rho, text: L.short + ' ' + sig(L.rho), liquid: true, id: L.id }; });
+    items.push({ rho: o.rho, text: o.short + ' ' + sig(o.rho), liquid: false, id: o.kind === 'material' ? o.material : o.kind });
+    var ys = D.spreadLabels(items.map(function (it) { return barY(it.rho); }), 28, BAR_Y0 + 4, BAR_Y1);
+    items.forEach(function (it, i) {
+      var y = barY(it.rho), ly = ys[i];
+      el('polyline', { points: (BAR_X + 14) + ',' + f1(y) + ' ' + (BAR_X + 30) + ',' + f1(ly) + ' ' + (BAR_X + 38) + ',' + f1(ly), 'class': 'db-lead' }, gBar);
+      if (it.liquid) el('rect', { x: BAR_X - 9, y: f1(y - 9), width: 18, height: 18, 'class': 'db-mark-liq', 'data-mark': 'liquid' }, gBar);
+      else el('circle', { cx: BAR_X, cy: f1(y), r: 10, fill: 'var(--db-' + it.id + ')', 'class': 'db-mark-obj', 'data-mark': 'object' }, gBar);
+      el('text', { x: BAR_X + 44, y: f1(ly + 7), 'class': 'db-halo' + (it.liquid ? '' : ' db-title'), 'data-bar': it.liquid ? 'liquid' : 'object' }, gBar, it.text);
+    });
+  }
+
+  function render() {
+    var o = theObject(), g = geometry(o), lay = theLayers();
+    drawTank(lay);
+    drawObject(o, g, sim.yb);
+    drawOverlay(o, g, lay);
+    drawBar(o, lay);
+  }
+
+  /* ── the side column ── */
+  var announcer = window.live = SimKit.announcer(document.body);
+  var outs = window.outs = SimKit.readouts($('outs'), [
+    { id: 'mass', label: 'Mass' },
+    { id: 'volume', label: 'Volume' },
+    { id: 'rho', label: 'Object density = mass ÷ volume' },
+    { id: 'rhoL', label: 'Liquid density' },
+    { id: 'result', label: 'Result' },
+    { id: 'under', label: 'Under the surface' },
+    { id: 'app', label: 'Apparent mass in the liquid' }
+  ]);
+  var MAT_OPTIONS = D.OBJECTS.map(function (m) { return [m.id, m.name]; }).concat([['custom', 'Custom (set the mass and volume)'], ['clay', 'Clay (ball or bowl)']]);
+  var matSel = $('material'), liqSel = $('liquid');
+  MAT_OPTIONS.forEach(function (m) { var op = document.createElement('option'); op.value = m[0]; op.textContent = m[1]; matSel.appendChild(op); });
+  [['oil', 'Vegetable oil'], ['water', 'Water (add salt below)'], ['syrup', 'Corn syrup'], ['honey', 'Honey']].forEach(function (m) {
+    var op = document.createElement('option'); op.value = m[0]; op.textContent = m[1]; liqSel.appendChild(op);
+  });
+  var panel = window.panel = SimKit.controls($('ctl'), [
+    { type: 'slider', id: 'mass', label: 'Mass (g)', min: R.mass.min, max: R.mass.max, step: R.mass.step, value: S.mass, unit: 'g',
+      format: function (v) { return String(v); } },
+    { type: 'slider', id: 'volume', label: 'Volume (cm³)', min: R.volume.min, max: R.volume.max, step: R.volume.step, value: S.volume, unit: 'cm³',
+      format: function (v) { return String(v); } },
+    { type: 'choice', id: 'shape', label: 'Shape of the clay', value: S.shape,
+      options: [{ value: 'ball', label: 'Ball' }, { value: 'bowl', label: 'Bowl' }],
+      hint: 'The same 60 g of clay. The bowl encloses more space, so it pushes aside more liquid.' },
+    { type: 'slider', id: 'salt', label: 'Salt in the water (percent)', min: R.salt.min, max: R.salt.max, step: R.salt.step, value: S.salt, unit: 'percent',
+      format: function (v) { return String(v); }, hint: 'Sea water is about 3.5 percent salt.' },
+    { type: 'choice', id: 'mode', label: 'Mode', value: S.mode,
+      options: [{ value: 'single', label: 'Single liquid' }, { value: 'column', label: 'Density column' }] },
+    { type: 'group', legend: 'Liquids to pour (any order; the densest settles lowest)', controls: [
+      { type: 'toggle', id: 'L_oil', label: 'Vegetable oil', value: true },
+      { type: 'toggle', id: 'L_water', label: 'Water', value: true },
+      { type: 'toggle', id: 'L_salt', label: 'Salt water', value: true },
+      { type: 'toggle', id: 'L_syrup', label: 'Corn syrup', value: true },
+      { type: 'toggle', id: 'L_honey', label: 'Honey', value: false }
+    ] },
+    { type: 'toggle', id: 'forces', label: 'Show the forces', value: false,
+      hint: 'Once it has settled: a floating object has two equal arrows, its weight down and the buoyant force up.' }
+  ], { legend: 'The tank' });
+  var LAYER_IDS = ['oil', 'water', 'salt', 'syrup', 'honey'];
+  var layerGroup = panel.control('L_oil').closest('fieldset');
+
+  function describe() {
+    var o = theObject(), lay = theLayers();
+    var liq = column() ? 'a column of ' + D.orderLayers(S.layers, S.salt).map(function (l) { return l.short; }).join(', ') : liquidName(lay[0]).toLowerCase();
+    var s = o.name + ', ' + qty(o.mass) + ' grams in ' + qty(o.volume) + ' cubic centimeters, density ' + sig(o.rho) + ' grams per cubic centimetre, in ' + liq + '.';
+    if (sim.phase === 'done') s += ' ' + resultWords(o, lay) + '.';
+    return s;
+  }
+  function resultWords(o, lay) {
+    return column() ? D.columnText(o.rho, lay) : D.resultText(o.rho, lay[0].rho);
+  }
+  function showReadouts() {
+    var o = theObject(), g = geometry(o), lay = theLayers(), done = sim.phase === 'done';
+    outs.setText('mass', qty(o.mass) + ' g');
+    outs.setText('volume', qty(o.volume) + ' cm³');
+    outs.setText('rho', sig(o.rho) + ' g/cm³');
+    outs.setText('rhoL', column() ? lay.map(function (l) { return sig(l.rho); }).join(', ') + ' g/cm³' : sig(lay[0].rho) + ' g/cm³');
+    if (done) {
+      outs.setText('result', resultWords(o, lay));
+      var under = D.F(g.shape, Math.max(0, Math.min(1, (sim.yb - SURF) / g.H)));
+      outs.setText('under', D.percent(Math.min(1, under)) + ' percent');
+      outs.setText('app', sim.rest.kind === 'floor'
+        ? sig(o.mass - D.displacedDensity(g.shape, g.H, lay, FLOOR) * o.volume) + ' g' : '—');
+    } else {
+      outs.setText('result', 'Press Drop');
+      outs.setText('under', '—');
+      outs.setText('app', '—');
+    }
+    svg.setAttribute('aria-label', 'Tank. ' + describe());
+  }
+  function refresh() { showReadouts(); render(); }
+
+  /* ── the run: the drop ── */
+  function startState() { sim.phase = 'ready'; sim.yb = START; sim.v = 0; sim.rest = null; }
+  var loop = window.loop = SimKit.loop({
+    dt: 1 / 120,
+    step: function (dt) {
+      var o = theObject(), g = geometry(o), lay = theLayers();
+      var next = D.dropStep(sim, dt, g.shape, g.H, lay, FLOOR, o.rho, sim.rest);
+      sim.yb = next.yb; sim.v = next.v;
+    },
+    until: function (t) { return sim.phase === 'falling' && D.settled(sim, sim.rest, t); },
+    draw: function () { if (sim.phase === 'falling') render(); },
+    onReset: function () { startState(); if (typeof refresh === 'function' && window.__ready) refresh(); }
+  });
+  loop.on('end', function () { land(); });
+  loop.on('pause', function (reason) {
+    if (reason === 'hidden') announcer.announce(loop.hiddenNote);
+  });
+  function land() {
+    var o = theObject(), g = geometry(o), lay = theLayers();
+    sim.yb = sim.rest.yb; sim.v = 0; sim.phase = 'done';
+    refresh();
+    announcer.announce(describe() + (sim.rest.kind === 'floor' ? ' It reads ' + outs.text('app') + ' in the liquid.' : ''), {});
+  }
+  function drop() {
+    loop.reset();
+    sim.rest = restOf();
+    sim.phase = 'falling';
+    if (SimKit.motion.reduced()) { loop.pause('user'); land(); return; }
+    showReadouts();
+    announcer.announce('Dropping.');
+    loop.play();
+  }
+  $('drop').addEventListener('click', drop);
+  $('reset').addEventListener('click', function () { loop.reset(); announcer.announce('Back to the start. ' + describe()); });
+  $('next').addEventListener('click', nextObject);
+
+  /* ── changing the setup ── */
+  function syncUi() {
+    matSel.value = S.mat;
+    liqSel.value = S.liquid;
+    panel.setValues({ mass: S.mass, volume: S.volume, shape: S.shape, salt: S.salt, mode: S.mode, forces: S.forces }, { silent: true });
+    LAYER_IDS.forEach(function (id) { panel.set('L_' + id, S.layers.indexOf(id) >= 0, { silent: true }); });
+    panel.control('mass').hidden = S.mat !== 'custom';
+    panel.control('volume').hidden = S.mat !== 'custom';
+    panel.control('shape').hidden = S.mat !== 'clay';
+    var salty = column() ? S.layers.indexOf('salt') >= 0 || S.layers.indexOf('water') >= 0 : S.liquid === 'water';
+    panel.control('salt').hidden = !salty;
+    layerGroup.hidden = !column();
+    $('liquidBox').hidden = column();
+    $('mixNote').hidden = !column();
+  }
+  function apply(next, how) {
+    S.mat = next.mat; S.size = next.size || 0;
+    S.mass = SimKit.clamp(Math.round(next.mass), R.mass.min, R.mass.max);
+    S.volume = SimKit.clamp(Math.round(next.volume), R.volume.min, R.volume.max);
+    S.shape = next.shape === 'bowl' ? 'bowl' : 'ball';
+    S.liquid = D.liquid(next.liquid) && next.liquid !== 'salt' ? next.liquid : 'water';
+    S.salt = SimKit.clamp(SimKit.roundTo(Number(next.salt) || 0, R.salt.step), R.salt.min, R.salt.max);
+    S.mode = next.mode === 'column' ? 'column' : 'single';
+    S.layers = next.layers.slice();
+    S.forces = !!next.forces;
+    S.queue = next.queue || null;
+    loop.pause('user');
+    startState();
+    syncUi();
+    refresh();
+    if (how) announcer.announce(how + ' ' + describe());
+  }
+  function setup(changes) { return Object.assign({}, S, { layers: S.layers.slice() }, changes); }
+
+  matSel.addEventListener('change', function () { apply(setup({ mat: this.value, size: 0, queue: null }), ''); });
+  liqSel.addEventListener('change', function () { apply(setup({ liquid: this.value }), ''); });
+  panel.onChange(function (id, val) {
+    if (id === 'mass') apply(setup({ mass: val }));
+    else if (id === 'volume') apply(setup({ volume: val }));
+    else if (id === 'shape') apply(setup({ shape: val }));
+    else if (id === 'salt') apply(setup({ salt: val }));
+    else if (id === 'mode') {
+      var more = {};
+      if (val === 'column' && S.layers.indexOf('salt') >= 0 && S.salt === 0) more.salt = D.SALT_SEA;
+      apply(setup(Object.assign({ mode: val }, more)), val === 'column'
+        ? 'Density column: the liquids stack with the densest at the bottom.' : 'Single liquid.');
+    } else if (id === 'forces') { S.forces = !!val; refresh(); }
+    else if (id.indexOf('L_') === 0) {
+      var key = id.slice(2), ls = S.layers.filter(function (x) { return x !== key; });
+      if (val) ls.push(key);
+      if (!ls.length) { announcer.announce('At least one liquid has to stay in the tank.'); apply(setup({ layers: [key] })); return; }
+      var more2 = {};
+      if (key === 'salt' && val && S.salt === 0) more2.salt = D.SALT_SEA;
+      apply(setup(Object.assign({ layers: LAYER_IDS.filter(function (x) { return ls.indexOf(x) >= 0; }) }, more2)));
+    }
+  });
+
+  function nextObject() {
+    var q = S.queue, nextMat = null, nextShape = null;
+    if (S.mat === 'clay') nextShape = S.shape === 'ball' ? 'bowl' : 'ball';
+    else if (q && q.indexOf(S.mat) >= 0) nextMat = q[(q.indexOf(S.mat) + 1) % q.length];
+    else {
+      var ids = D.OBJECTS.map(function (m) { return m.id; });
+      var i = ids.indexOf(S.mat);
+      nextMat = ids[(i + 1) % ids.length];
+    }
+    apply(setup(nextShape ? { shape: nextShape, size: 0 } : { mat: nextMat, size: 0 }), 'Next object.');
+  }
+
+  var PRESETS = {
+    alcube: { mat: 'aluminium', size: 0, liquid: 'water', salt: 0, mode: 'single', say: 'An aluminum cube in water: 72.9 g in 27 cm³.' },
+    cork: { mat: 'cork', size: 0, liquid: 'water', salt: 0, mode: 'single', say: 'A cork in water.' },
+    ice: { mat: 'ice', size: 0, liquid: 'water', salt: 0, mode: 'single', say: 'Ice in water.' },
+    icesalt: { mat: 'ice', size: 0, liquid: 'water', salt: 3.5, mode: 'single', say: 'Ice in salt water, 3.5 percent salt, like sea water.' },
+    clay: { mat: 'clay', shape: 'ball', liquid: 'water', salt: 0, mode: 'single', say: 'Clay: drop the ball, then press Next object for the same clay as a bowl.' },
+    column: { mat: 'cork', size: 0, liquid: 'water', salt: 3.5, mode: 'column', layers: ['oil', 'water', 'salt', 'syrup'], queue: ['cork', 'wax', 'aluminium'],
+      say: 'Density column of oil, water, salt water and corn syrup. Drop the cork, then Next object for the wax cube and the aluminum cube.' },
+    same: { mat: 'pine', size: 0, liquid: 'water', salt: 0, mode: 'single', queue: ['pine', 'aluminium', 'lead'],
+      say: 'Three cubes of the same size, 27 cm³ each: pine, aluminum, lead. Drop each with Next object.' }
+  };
+  function preset(id) {
+    var p = PRESETS[id];
+    if (!p) return;
+    apply(setup({ mat: p.mat, size: p.size || 0, shape: p.shape || 'ball', liquid: p.liquid, salt: p.salt, mode: p.mode,
+      layers: p.layers || S.layers, queue: p.queue || null, forces: S.forces }), p.say);
+  }
+  $('preset').addEventListener('change', function () { preset(this.value); this.value = ''; });
+
+  /* ── the prediction ── */
+  var gate = window.gate = SimKit.predict(panelEl, {
+    prompts: [
+      { id: 'nail', question: 'A big log and a small nail go into water. Which sinks?',
+        choices: [{ id: 'log', label: 'The big log' }, { id: 'nail', label: 'The small nail' }, { id: 'both', label: 'Both sink' }],
+        answer: 'nail',
+        explain: 'The nail sinks and the log floats. Size does not decide it, and neither does weight: density does. Steel is about 7.85 g/cm³, denser than water (1.00); pine is about 0.50, less dense than water, however big the log is.' },
+      { id: 'bowl', question: 'The clay ball sinks. We press the same clay into a bowl shape. Now it:',
+        choices: [{ id: 'sinks', label: 'Sinks' }, { id: 'floats', label: 'Floats' }],
+        answer: 'floats',
+        explain: 'The mass is the same 60 g, but the bowl encloses 120 cm³, so its average density is 60 ÷ 120 = 0.50 g/cm³, less than water. A ship floats the same way: its average density, counting the air inside, is less than the water\'s.' },
+      { id: 'egg', question: 'We stir 3.5 percent salt into the water. A bead of density 1.01 will:',
+        choices: [{ id: 'sink', label: 'Sink' }, { id: 'float', label: 'Float' }],
+        answer: 'float',
+        explain: 'Fresh water is 1.00 g/cm³, so the object (1.01) sinks in it. With 3.5 percent salt the water is about 1.03 g/cm³, denser than the object, so it floats.' }
+    ],
+    hide: [svg, outs.el],
+    loop: loop,
+    announcer: announcer,
+    onShow: function (prompt) {
+      if (prompt.id === 'nail') apply(setup({ mat: 'pine', size: 200, mode: 'single', liquid: 'water', salt: 0, queue: null }));
+      else if (prompt.id === 'bowl') apply(setup({ mat: 'clay', shape: 'ball', mode: 'single', liquid: 'water', salt: 0, queue: null }));
+      else if (prompt.id === 'egg') apply(setup({ mat: 'custom', mass: 101, volume: 100, mode: 'single', liquid: 'water', salt: 0, queue: null }));
+    },
+    onReveal: function (res) {
+      if (res.prompt === 'nail') { apply(setup({ mat: 'steel', size: 2 })); window.setTimeout(drop, 0); }
+      else if (res.prompt === 'bowl') { apply(setup({ shape: 'bowl' })); window.setTimeout(drop, 0); }
+      else if (res.prompt === 'egg') { apply(setup({ salt: D.SALT_SEA })); window.setTimeout(drop, 0); }
+    }
+  });
+  panelEl.insertBefore(gate.el, panelEl.firstChild);
+  function ask() { if (gate.open === null || gate.revealed) gate.next(); }
+  $('ask').addEventListener('click', ask);
+
+  /* ── snapshot ── */
+  $('shot').addEventListener('click', function () {
+    var o = theObject();
+    var name = 'density-' + (o.kind === 'material' ? o.material : o.kind) + '-' + (column() ? 'column' : S.liquid);
+    SimKit.snapshot.save($('stage'), { filename: name, width: 900, caption: describe(), announcer: announcer })
+      .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
+  });
+
+  /* ── share: the setup rides in ?sim=; nothing is stored on this device ── */
+  var note = $('shareNote');
+  var MATS = D.OBJECTS.map(function (m) { return m.id; }).concat(['custom', 'clay']);
+  var link = window.simState = SimKit.state({
+    tool: 'density-buoyancy',
+    get: function () {
+      return { mat: S.mat, size: S.size, mass: S.mass, volume: S.volume, shape: S.shape, liquid: S.liquid, salt: S.salt,
+        mode: S.mode, layers: S.layers.join('.'), forces: S.forces };
+    },
+    set: function (clean) { apply(clean, 'Opened a shared setup.'); },
+    validate: function (v) {
+      function num(x, lo, hi, d) { return typeof x === 'number' && isFinite(x) ? SimKit.clamp(x, lo, hi) : d; }
+      var layers = typeof v.layers === 'string' ? v.layers.split('.').filter(function (id, i, a) { return LAYER_IDS.indexOf(id) >= 0 && a.indexOf(id) === i; }) : [];
+      return {
+        mat: MATS.indexOf(v.mat) >= 0 ? v.mat : 'aluminium',
+        size: Math.round(num(v.size, 0, 200, 0)),
+        mass: Math.round(num(v.mass, R.mass.min, R.mass.max, R.mass.value)),
+        volume: Math.round(num(v.volume, R.volume.min, R.volume.max, R.volume.value)),
+        shape: v.shape === 'bowl' ? 'bowl' : 'ball',
+        liquid: ['oil', 'water', 'syrup', 'honey'].indexOf(v.liquid) >= 0 ? v.liquid : 'water',
+        salt: SimKit.roundTo(num(v.salt, R.salt.min, R.salt.max, 0), R.salt.step),
+        mode: v.mode === 'column' ? 'column' : 'single',
+        layers: layers.length ? LAYER_IDS.filter(function (x) { return layers.indexOf(x) >= 0; }) : ['oil', 'water', 'salt', 'syrup'],
+        forces: v.forces === true,
+        queue: null
+      };
+    },
+    title: 'Share this tank',
+    noun: 'this tank',
+    filename: 'density-buoyancy',
+    note: 'The object, the liquid or liquids, the salt and the mode travel in the link. Nothing is stored on this device.',
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
+  link.mountShare($('share'));
+
+  /* ── print: the observation sheet ── */
+  function formulaBlock() {
+    var box = document.createElement('section');
+    box.className = 'db-formula';
+    var h = document.createElement('h2'); h.className = 'sim-sheet-h'; h.textContent = 'Density';
+    box.appendChild(h);
+    [['db-big', 'density = mass ÷ volume'],
+      ['', 'Worked example: aluminum cube, 72.9 g ÷ 27 cm³ = 2.70 g/cm³. Water is 1.00 g/cm³.'],
+      ['', 'An object floats in a liquid when its density is less than the liquid\'s, and sinks when it is more. Size and weight alone do not decide it.']
+    ].forEach(function (r) { var p = document.createElement('p'); if (r[0]) p.className = r[0]; p.textContent = r[1]; box.appendChild(p); });
+    return box;
+  }
+  function blankColumn() {
+    var box = document.createElement('section');
+    box.className = 'db-blank';
+    var h = document.createElement('h2'); h.className = 'sim-sheet-h'; h.textContent = 'Draw a density column. Label each layer and where each object came to rest.';
+    box.appendChild(h);
+    var g = document.createElementNS(NS, 'svg');
+    g.setAttribute('viewBox', '0 0 400 190');
+    g.setAttribute('role', 'img');
+    g.setAttribute('aria-label', 'A blank tank to draw layers in, with a line to label each one');
+    el('path', { d: 'M20 6 L20 184 L200 184 L200 6', fill: 'none', stroke: '#000', 'stroke-width': 3 }, g);
+    for (var i = 1; i < 4; i++) el('line', { x1: 20, y1: 6 + i * 44.5, x2: 200, y2: 6 + i * 44.5, stroke: '#000', 'stroke-width': 1, 'stroke-dasharray': '4 4' }, g);
+    for (var k = 0; k < 4; k++) el('line', { x1: 214, y1: 34 + k * 44.5, x2: 396, y2: 34 + k * 44.5, stroke: '#000', 'stroke-width': 1 }, g);
+    box.appendChild(g);
+    return box;
+  }
+  function buildSheet() {
+    var o = theObject(), lay = theLayers();
+    var sheet = SimKit.observationSheet({
+      title: 'Density and buoyancy: observation sheet',
+      learningGoal: 'Use density = mass ÷ volume to explain why an object sinks, floats or hovers.',
+      setup: [
+        { label: 'Object', value: o.name + ', ' + qty(o.mass) + ' g, ' + qty(o.volume) + ' cm³, density ' + sig(o.rho) + ' g/cm³' },
+        { label: 'Liquid', value: lay.map(function (l) { return l.short + ' ' + sig(l.rho); }).join(', ') + ' g/cm³' }
+      ],
+      prompts: [{ label: 'My prediction', lines: 1 }, { label: 'What happened, and why', lines: 1 }],
+      tables: [
+        { caption: 'Find each density (mass ÷ volume), predict, then test',
+          cols: ['Object', 'Mass (g)', 'Volume (cm³)', 'Density = m ÷ V (g/cm³)', 'Predict: float or sink?', 'Observed'],
+          rows: [[o.name, qty(o.mass), qty(o.volume), '', '', ''], [], [], []] }
+      ],
+      vocab: ['density', 'mass', 'volume', 'displace', 'buoyant force', 'average density']
+    });
+    var first = sheet.querySelector('.sim-sheet-prompt');
+    sheet.insertBefore(formulaBlock(), first);
+    sheet.appendChild(blankColumn());
+    return sheet;
+  }
+  window.sheet = SimKit.mountPrint($('print'), $('preview'), buildSheet);
+
+  window.mounted = SimKit.mountStage($('simApp'), {
+    fullscreenButton: $('full'), gate: gate,
+    hotkeys: { ' ': drop, r: function () { $('reset').click(); }, n: nextObject, p: ask }
+  });
+
+  /* for the suite */
+  window.db = { state: S, sim: sim, apply: apply, preset: preset, setup: setup, drop: drop, theObject: theObject, theLayers: theLayers };
+
+  window.__ready = true;
+  startState();
+  syncUi();
+  refresh();
+  link.receive();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

@@ -14809,7 +14809,7 @@ v722): see HISTORY.*
 ### 130 — Text Structure Toolkit
 
 *`Tools/130-text-structure-toolkit.html`, support in `Tools/text-structure-toolkit/`. Part 1 of improvement list E17
-shipped 2026-12-06 (AI-202, v733): the five structures, the five posters and five organizers through the print kit,
+shipped 2026-12-06 (AI-202, v735): the five structures, the five posters and five organizers through the print kit,
 and the projector reveal with ten passages (one grade 6 and one grade 8 per structure): see HISTORY.*
 
 - **Open — E17 part 2: the other twenty passages and the passage worksheet with its key.** Add to `PASSAGES` in
