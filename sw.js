@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v733';
+const CACHE_VERSION = 'v734';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -587,6 +587,8 @@ const PRECACHE_URLS = [
   "Tools/attendance-lunch-count/alc-core.js",
   "Tools/125-protractor-angle-maker.html",
   "Tools/protractor-angle-maker/pa-core.js",
+  "Tools/126-density-buoyancy.html",
+  "Tools/density-buoyancy/db-model.js",
   "Tools/129-climograph-pyramid-builder.html",
   "Tools/climograph-pyramid-builder/cpb-charts.js",
   "Tools/climograph-pyramid-builder/cpb-parse.js",

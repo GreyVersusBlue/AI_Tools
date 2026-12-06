@@ -664,6 +664,8 @@
     "Tools/moon-phases/test/smoke-moon-phases.mjs",
     "Tools/wave-explorer/test/we-model.test.mjs",
     "Tools/wave-explorer/test/smoke-wave-explorer.mjs",
+    "Tools/density-buoyancy/test/db-model.test.mjs",
+    "Tools/density-buoyancy/test/smoke-density-buoyancy.mjs",
     "Tools/plate-boundaries/test/pb-model.test.mjs",
     "Tools/plate-boundaries/test/smoke-plate-boundaries.mjs",
     "Tools/solar-system-scale/test/ss-model.test.mjs",

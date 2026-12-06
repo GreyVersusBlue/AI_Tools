@@ -2188,6 +2188,16 @@
       share: { param: 'sim' },
     },
     {
+      slug: 'density-buoyancy',
+      title: 'Density and Buoyancy',
+      file: 'Tools/126-density-buoyancy.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The object, the liquid or
+         liquids, the salt and the mode travel in a ?sim= link or a file. */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
       slug: 'primary-secondary-sort',
       title: 'Primary vs Secondary Source Sort',
       file: 'Tools/094-primary-secondary-sort.html',

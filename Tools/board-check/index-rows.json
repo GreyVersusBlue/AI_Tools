@@ -1877,6 +1877,25 @@
      "readme": "Sixty dots carry a travelling wave to the right, as a transverse wave (a rope: up and down) or a longitudinal one (a spring: back and forth, the compressions shaded and one compression and one rarefaction named), with a one-wavelength ruler (and an amplitude ruler on the transverse view) and a note that the dots do not travel. Sliders for amplitude (0.5 to 3 units), frequency (0.25 to 2 Hz) and wavelength (0.5 to 4 m); readouts for the period, the speed v = f × λ and the relative energy (amplitude squared, at the same frequency). Same medium holds the speed, so doubling the frequency halves the wavelength. Drag a marked dot and a graph draws its displacement against time; a moment-in-the-cycle slider scrubs the wave by hand. An optional tone, off at first and made only on its own press, gets higher with the frequency and louder with the amplitude. Five presets, three predict questions, a PNG snapshot, a share link, and a one-page sheet with a sketching grid, a three-setting table and a transverse-versus-longitudinal box. On the simulation kit; opens paused; nothing is stored."
     },
     {
+     "href": "Tools/126-density-buoyancy.html",
+     "tool": "density-buoyancy",
+     "added": "2026-12-06",
+     "tags": "science physics chemistry density mass volume sink float buoyancy buoyant force displacement liquid water salt water oil syrup honey density column layers clay boat simulation projector printable",
+     "filterTags": "projector printable science",
+     "per": "126",
+     "name": "Density & Buoyancy",
+     "pitch": "Drop an object into a tank on the projector and see whether it sinks, floats or hovers: density worked out as mass over volume, salt in the water, a density column of layered liquids, a clay ball and bowl, and a sheet to print.",
+     "comment": "Heavy has nothing to do with it; dense does.",
+     "chips": [
+      "projector",
+      "printable",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: heavy has nothing to do with it; dense does.",
+     "readme": "A tank with one liquid (vegetable oil, water, corn syrup or honey) or a density column of up to five layers stacked densest at the bottom, and an object chosen by material (cork, pine, candle wax, ice, HDPE plastic, aluminum, steel, copper, lead, gold), by a mass and a volume slider, or as one lump of clay that is a ball or a bowl. Drop it: it sinks, floats (with the percent under the surface) or hovers, and a density bar beside the tank marks the object's density and the liquid's. Readouts for mass, volume, density = mass ÷ volume, the liquid's density, the result and, for a sinker, its apparent mass in the liquid; a salt slider (sea water is 3.5 percent); a Show the forces toggle. Seven presets, three predict questions, a PNG snapshot, a share link and a one-page sheet with the formula, a worked example, a table and a blank column to draw. Densities are typical values. On the simulation kit; opens paused; nothing is stored."
+    },
+    {
      "href": "Tools/127-plate-boundaries.html",
      "tool": "plate-boundaries",
      "added": "2026-12-06",
@@ -2798,6 +2817,7 @@
   "tape-diagram-builder",
   "attendance-lunch-count",
   "protractor-angle-maker",
+  "density-buoyancy",
   "missing-work-tracker",
   "plate-boundaries"
  ],
