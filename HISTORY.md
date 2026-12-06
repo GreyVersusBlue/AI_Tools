@@ -136,7 +136,7 @@ to add a to-do to this file, it belongs there instead.
 
 **Left for part 2.** The By subject / I need to… switch (`gvb-home-view` in the registry's `shared` row, the foot comment's key list), showing the section, filter and tag behaviour, styling in both themes, `test:home` cases and the screenshots. Not verified: nothing shows the cards yet, so no one has seen them.
 
-## AI-189 G31 (selector line code): new tool 120, Graphic Organizer Maker (improvement list row 90, 2026-12-05, `CACHE_VERSION` v716, no decision numbers)
+## AI-189 G31 (selector line code): new tool 120, Graphic Organizer Maker (improvement list row 90, 2026-12-05, `CACHE_VERSION` v717, no decision numbers; built as v716, moved above AI-187's v716 when main was merged in)
 
 **Where things stood.** As the spec said: no generic organizer existed; 072 is the plot mountain only and was not touched. The spec's provisional number 098 is taken; the Operator assigned 120. 072's named saves (list, current, `data:` prefix) and its chrome were the model, as asked; printing is the kit's (`print-area.css`, `#printArea.pk-paper`, `PrintKit.setPage` and `preview`), not 072's block.
 
