@@ -1171,6 +1171,26 @@
      "readme": "A projector picture of percents: a percent typed or slid (0 to 300, by 1 or by 0.5) shades a 10 by 10 grid in reading order, with a hatch as well as a colour (a second and third grid past 100%), and a bar of 10% sections with a bracket on the part and a double number line under it. Tabs for Percent of, Percent change (two bars on one scale, \"about\" once when the percent was rounded), Discount (the amount off and the sale price) and Tax and tip (the extra and the total), each with an equation line. Integer arithmetic throughout: amounts in cents, percents in tenths of a percent. Fullscreen. Prints this view or six blank grids for students to shade, through the print kit with a preview. Stores only the tab, the numbers and the ticks. Works offline."
     },
     {
+     "href": "Tools/121-probability-lab.html",
+     "tool": "probability-lab",
+     "added": "2026-12-05",
+     "tags": "math probability chance dice spinner coin cards trials experimental theoretical simulation projector printable tally",
+     "filterTags": "projector printable math",
+     "per": "121",
+     "name": "Probability Lab",
+     "pitch": "Run a spinner, die, coin, two dice or card draw for 1 to 1,000 trials and see what happened beside what the probabilities predict, as bars and a table.",
+     "comment": "Flips the coin a thousand times so nobody has to.",
+     "chips": [
+      "projector",
+      "printable",
+      "math"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: flips the coin a thousand times so nobody has to.",
+     "icon": "t080",
+     "readme": "A spinner (2 to 12 equal sections), one die (d4, d6, d8 or d12), a coin, two dice added together, or a card draw by suit, colour or face card (the card put back each time). Run 1, 10, 100 or 1,000 trials, or any number from 1 to 1,000; trials add up until Reset. Bars set the observed percent beside the expected percent (the expected bars hatched), with a table of each outcome's chance as a fraction, count, observed and expected percent and the difference, and a sentence for the board. A repeatable-run seed gives the same run again. Prints the results or a blank tally sheet through the print kit with a preview. Stores only the device and the seed, never the results. Works offline."
+    },
+    {
      "d": null,
      "href": "Tools/101-factor-trees-charts.html",
      "tool": "factor-trees-charts",
@@ -1190,6 +1210,26 @@
      "gradeTitle": "Comment: splits every number until it can't.",
      "icon": "t026",
      "readme": "Four tabs for the projector, each printed as it shows. Factor Tree: a number from 2 to 10,000, shown whole (the smallest prime split off each time) or built by the class (pick a composite, then one of its true divisor pairs), primes circled with a double ring, the factorisation under it (84 = 2² × 3 × 7) and the splits written out. GCF & LCM: two numbers factored in lined-up columns with the shared primes marked, the GCF from the smallest powers and the LCM from the largest, the check GCF × LCM = a × b, and Euclid's steps. Hundreds Chart: the Sieve of Eratosthenes one step at a time (Step, Run all, Reset) and a highlight for the multiples of 2 to 12. Multiplication Chart: 12 × 12 or 15 × 15, a row and a column highlighted from their headers, and Hide the products for a blank fact sheet. Fullscreen. Stores only the tab, the numbers and the chart choices. Works offline."
+    },
+    {
+     "href": "Tools/122-tape-diagram-builder.html",
+     "tool": "tape-diagram-builder",
+     "added": "2026-12-05",
+     "tags": "tape diagram bar model ratio fraction percent word problems comparison unit value projector printable math",
+     "filterTags": "projector printable math",
+     "per": "122",
+     "name": "Tape Diagram Builder",
+     "pitch": "Drag the dividers of a tape to split it into labelled parts for a ratio, fraction, percent or comparison problem, bracket the total, and show the steps that find what one unit is worth.",
+     "comment": "One unit, found.",
+     "chips": [
+      "projector",
+      "printable",
+      "math"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: one unit, found.",
+     "icon": "t012",
+     "readme": "A projector page with a tape of equal units: drag a divider (or press Left and Right on it) to split the tape into labelled parts, add a second tape for a comparison, give a part a fixed amount, bracket the total and say which amount the problem tells you. \"Show solution steps\" works out the unit value and every part as exact fractions (never a rounded decimal) and hides again when you edit. Six built-in examples cover ratio, fraction, percent, comparison, discount and find-the-whole problems. Saves the open diagram on this device; Save picture makes a PNG; prints the diagram with the problem and steps, or a blank sheet of three boxes, with a preview. Works offline."
     }
    ]
   },
@@ -2580,6 +2620,7 @@
   "fraction-decimal-percent-drill-generator",
   "function-machine",
   "percent-bar-grid",
+  "probability-lab",
   "factor-trees-charts",
   "book-tasting-menu-generator",
   "grammar-mad-libs-generator",
@@ -2631,7 +2672,8 @@
   "map-scale-distance",
   "constitution-cards",
   "lesson-plan-week-grid",
-  "graphic-organizer-maker"
+  "graphic-organizer-maker",
+  "tape-diagram-builder"
  ],
  "tasks": [
   {

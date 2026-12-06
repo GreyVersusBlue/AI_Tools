@@ -1,6 +1,6 @@
 // smoke-week-pull.mjs — 107 Daily Agenda's "Pull from the week plan" (G30 session 2, AI-193).
 //
-//   node Tools/daily-agenda-slide/test/smoke-week-pull.mjs   (npm run test:agenda-week-pull; port 8995)
+//   node Tools/daily-agenda-slide/test/smoke-week-pull.mjs   (npm run test:agenda-week-pull; port 8998)
 //
 // What this pins: no week plan, or none on the day shown, hides the button; a plan for the day shows it;
 // a press fills the Do Now, objective, standard, materials and homework and turns the activities into
@@ -13,7 +13,7 @@
 
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
-const PORT = 8995;
+const PORT = 8998;
 const BASE = `http://127.0.0.1:${PORT}`;
 const URL_PAGE = BASE + '/Tools/107-daily-agenda.html';
 const KEY = 'daily-agenda', WEEK = 'lesson-week-grid';
