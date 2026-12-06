@@ -7,7 +7,10 @@
 // same id with nothing changed; a changed filter draws from that filter's unseen set, and ids
 // outside a pool survive its new cycle; an empty pool or a bad date gives null; the inputs are
 // never changed; a bad rng value is clamped. Also restart(), usedIn(), cleanSeen(), cleanState()
-// and today(). Seeded rng (a pure suite may seed). Exits 1 on any failure.
+// and today(). And the month calendar's plan (session 2): upcoming() lists the next unseen ids for
+// a run of dates, today's choice first, never one twice in a cycle, a new cycle only once the pool
+// is used, interleaved by craft, without changing its inputs (the calendar stores nothing), and it
+// agrees with forDate's rule; schoolDates() lists weekdays or the days a test allows. Seeded rng (a pure suite may seed). Exits 1 on any failure.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -99,6 +102,60 @@ eq(P.cleanState({ date: 'today', id: 'm3' }), null, 'cleanState drops a bad date
 eq(P.restart({ ids: ['a', 'b'], cycles: 1 }), { ids: [], cycles: 2 }, 'restart empties the cycle and counts it');
 eq(P.usedIn(['a', 'b', 'c'], { ids: ['b', 'z'] }), 1, 'usedIn counts only the pool’s ids');
 eq(P.today(new Date(2026, 0, 5, 23, 59)), '2026-01-05', 'today() is the local date, zero-padded');
+
+// ---- upcoming(): the calendar's plan ----------------------------------------------------
+{
+  const pool = B.ROWS.map(r => r.id);
+  const craftOf = id => B.ROWS.find(r => r.id === id).craft;
+  const dates = Array.from({ length: 23 }, (_, i) => day(i));
+  const seen = { ids: pool.slice(0, 5), cycles: 2 };
+  const seenCopy = JSON.stringify(seen);
+  const plan = P.upcoming(pool, seen, dates, null, craftOf);
+  eq(plan.length, 23, 'one plan entry per date');
+  eq(plan.map(p => p.date), dates, 'in date order');
+  ok(plan.every(p => !seen.ids.includes(p.id)), 'every planned id is unseen');
+  eq(new Set(plan.map(p => p.id)).size, 23, 'and none twice');
+  eq(JSON.stringify(seen), seenCopy, 'upcoming changes nothing it is given (the calendar stores nothing)');
+  eq(plan.slice(0, 10).map(p => craftOf(p.id)), B.CRAFTS.map(c => c.key), 'interleaved by craft: one of each craft in turn');
+  eq(P.upcoming(pool, seen, dates.slice(0, 3), null).map(p => p.id), pool.slice(5, 8), 'without groupOf, the pool order');
+  // today's choice first
+  const st = { date: day(0), id: 'm3' };
+  const withToday = P.upcoming(pool, { ids: ['m3'], cycles: 0 }, dates, st, craftOf);
+  eq([withToday[0].id, withToday[0].today], ['m3', true], 'today’s chosen sentence is the first date’s');
+  ok(withToday.slice(1).every(p => p.id !== 'm3' && !p.today), 'and is not planned again');
+  const notToday = P.upcoming(pool, { ids: ['m3'], cycles: 0 }, dates.slice(1), st, craftOf);
+  ok(notToday.every(p => p.id !== 'm3' && !p.today), 'a plan starting tomorrow does not count today’s as a date');
+  const outOfPool = P.upcoming(['a', 'b'], null, ['2026-12-07'], { date: '2026-12-07', id: 'm3' });
+  eq(outOfPool.map(p => [p.id, p.today]), [['a', false]], 'today’s id outside the pool is not planned');
+  // a small pool wraps into a new cycle, flagged, and does not repeat the last one at the seam
+  const small = ['a', 'b', 'c'];
+  const wrap = P.upcoming(small, { ids: ['a'] }, ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8'].map((_, i) => day(i)), null);
+  eq(wrap.map(p => p.id), ['b', 'c', 'a', 'b', 'c', 'a', 'b', 'c'], 'two unseen, then whole cycles of the pool');
+  eq(wrap.map(p => p.restarted), [false, false, true, false, false, true, false, false], 'each new cycle is marked where it starts');
+  const seam = P.upcoming(['a', 'b'], { ids: ['b'] }, [day(0), day(1), day(2)], null);
+  eq(seam.map(p => p.id), ['a', 'b', 'a'], 'a new cycle never opens with the id planned last');
+  for (const k of [1, 2, 3]) {
+    const pl = P.upcoming(small, null, Array.from({ length: 3 * k }, (_, i) => day(i)), null);
+    for (let c = 0; c < k; c++) eq(new Set(pl.slice(3 * c, 3 * c + 3).map(p => p.id)).size, 3, `cycle ${c + 1} of ${k}: no repeat inside it`);
+  }
+  eq(P.upcoming([], null, dates, null), [], 'an empty pool plans nothing');
+  eq(P.upcoming(['a'], null, 'junk', null), [], 'dates that are not a list plan nothing');
+  eq(P.upcoming(['a'], null, [day(0), day(1)], null).map(p => p.id), ['a', 'a'], 'a pool of one plans its only id');
+  // the plan follows the same rule as forDate: a real cycle over the planned days never repeats either
+  const fd = []; let s = seen, sta = null;
+  for (let i = 0; i < 75; i++) { const r = P.forDate(pool, s, day(i), seeded(5 + i), sta); fd.push(r.id); s = r.seen; sta = r.state; }
+  const pl75 = P.upcoming(pool, seen, Array.from({ length: 75 }, (_, i) => day(i)), null, craftOf).map(p => p.id);
+  eq(new Set(pl75).size, 75, 'seventy-five planned days use all 75 unseen ids');
+  eq([...new Set(pl75)].sort(), [...new Set(fd)].sort(), 'the same set of ids the real draw uses over those days, in another order');
+}
+
+// ---- schoolDates() ---------------------------------------------------------------------
+eq(P.schoolDates('2026-12-04', '2026-12-09'), ['2026-12-04', '2026-12-07', '2026-12-08', '2026-12-09'], 'Monday to Friday, both ends counted');
+eq(P.schoolDates('2026-12-01', '2026-12-31').length, 23, 'December 2026 has 23 weekdays');
+eq(P.schoolDates('2026-12-19', '2026-12-25', iso => iso !== '2026-12-24' && iso !== '2026-12-25'), ['2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23'], 'a test of its own decides which days count, weekends included if it says so');
+eq(P.schoolDates('2027-02-27', '2027-03-02'), ['2027-03-01', '2027-03-02'], 'across a month end, in UTC days with no clock read');
+eq(P.schoolDates('2026-12-09', '2026-12-01'), [], 'an end before the start gives nothing');
+eq(P.schoolDates('Dec 1', '2026-12-31'), [], 'a bad date gives nothing');
 
 console.log(`\nms-pick: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

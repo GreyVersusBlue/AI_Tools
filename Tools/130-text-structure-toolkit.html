@@ -43,9 +43,13 @@
      theme) gets one .pk-page per poster or per organizer, the five or the one picked, on Letter
      or A4. Preview pages opens PrintKit.preview. Ctrl+P presses no button, so beforeprint builds
      the posters for the structures picked.
+     The PASSAGE WORKSHEET (E17 part 2) is a third Print button with its Preview: the passages
+     TstData.worksheet() picks (the Structures menu, a grade, a count, and a seed that New mix
+     changes), "circle the signal words, write the structure", and a key in the same order with
+     exactly TstData.signalRanges() circled (a border, so it reads in black ink), the structure and
+     its why. Both run on as many pages as they need; a passage never splits across pages.
 
-     NOTHING IS STORED: no localStorage key, no share link. The passages are fixed. Part 2 of E17
-     brings the rest of the thirty passages and the passage worksheet with its key. -->
+     NOTHING IS STORED: no localStorage key, no share link. The thirty passages are fixed. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/stage.js"></script>
@@ -159,6 +163,12 @@
   .tst-ps { display: grid; gap: .2em; }
   .tst-ps .two { display: grid; grid-template-columns: 1fr 1fr; gap: .8em; }
 
+  /* the worksheet's list on screen */
+  .tst-wshead { font-size: 1.05rem; margin: 1rem 0 .4rem; }
+  .tst-wslist { margin: 0 0 .6rem; padding-left: 1.6rem; }
+  .tst-wslist li { margin: 0 0 .15rem; }
+  .tst-wslist .tst-wskey { color: var(--muted); }
+
   /* ---- paper: #printArea, black on white ---- */
   #printArea .tst-sheet { color: #000; font-family: Arial, sans-serif; }
   #printArea .tst-poster { font-size: 18pt; max-width: none; padding-top: .2in; }
@@ -183,6 +193,20 @@
   #printArea .tst-ce .tst-box { min-height: 2in; }
   #printArea .tst-ps .tst-box { min-height: 1.75in; }
   #printArea .tst-arrow { color: #000; }
+  /* the passage worksheet and its key */
+  #printArea .tst-sheet-ws, #printArea .tst-sheet-key { font-size: 13pt; line-height: 1.5; }
+  #printArea .tst-ws-title { font-size: 18pt; margin: 0 0 .08in; }
+  #printArea .tst-ws-direct { margin: 0 0 .08in; }
+  #printArea .tst-ws-names { display: flex; flex-wrap: wrap; gap: .04in .3in; margin: 0 0 .18in; padding: .06in .12in; border: 1px solid #000; }
+  #printArea .tst-ws-items { margin: 0; padding-left: .32in; }
+  #printArea .tst-ws-items > li { margin: 0 0 .22in; break-inside: avoid; page-break-inside: avoid; }
+  #printArea .tst-ws-ptitle { font-size: 14pt; margin: 0 0 .04in; }
+  #printArea .tst-ws-items .tst-text { max-width: none; margin: 0 0 .06in; line-height: 1.9; }   /* room to circle a word */
+  #printArea .tst-ws-blank { display: flex; gap: .12in; align-items: flex-end; }
+  #printArea .tst-ws-line { flex: 0 0 3in; border-bottom: 1px solid #000; min-height: .3in; }
+  #printArea .tst-sheet-key .tst-text { line-height: 1.7; }
+  #printArea .tst-text mark { background: transparent; color: #000; font-weight: 700; text-decoration: none; border: 1.5px solid #000; border-radius: .9em; padding: 0 .12em; }
+  #printArea .tst-key-ans { margin: 0; }
 </style>
 </head>
 <body>
@@ -245,6 +269,24 @@
       <button type="button" id="printOrgsBtn">Print organizers</button>
     </div>
     <p class="status" id="printNote">A poster or an organizer is one page. Nothing has been printed on paper by this site’s tests.</p>
+    <h3 class="tst-wshead">Passage worksheet</h3>
+    <div class="bar">
+      <div class="field">
+        <label for="sheetGrade">Grade</label>
+        <select id="sheetGrade"></select>
+      </div>
+      <div class="field">
+        <label for="sheetCount">Passages</label>
+        <select id="sheetCount"></select>
+      </div>
+      <button type="button" class="secondary" id="mixBtn">New mix</button>
+    </div>
+    <ol class="tst-wslist" id="sheetList"></ol>
+    <div class="bar">
+      <button type="button" class="secondary" id="previewSheetBtn">Preview worksheet</button>
+      <button type="button" id="printSheetBtn">Print worksheet and key</button>
+    </div>
+    <p class="status" id="sheetNote" aria-live="polite"></p>
   </div>
 </div>
 
@@ -258,7 +300,8 @@
   var els = {};
   ['structSelect', 'gradeSelect', 'gradeField', 'shuffleBtn', 'stage', 'view', 'prevBtn', 'revealBtn', 'nextBtn',
    'stageBtn', 'keysHint', 'printWhich', 'paperSelect', 'previewPostersBtn', 'printPostersBtn', 'previewOrgsBtn',
-   'printOrgsBtn', 'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
+   'printOrgsBtn', 'printArea', 'sheetGrade', 'sheetCount', 'mixBtn', 'sheetList', 'previewSheetBtn', 'printSheetBtn',
+   'sheetNote'].forEach(function (id) { els[id] = document.getElementById(id); });
   var viewBtns = Array.prototype.slice.call(document.querySelectorAll('[data-view]'));
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
@@ -285,6 +328,10 @@
     var grades = [];
     D.PASSAGES.forEach(function (p) { if (grades.indexOf(p.grade) === -1) grades.push(p.grade); });
     grades.sort().forEach(function (n) { var x = el('option', '', 'Grade ' + n); x.value = String(n); els.gradeSelect.appendChild(x); });
+    var sg = el('option', '', 'All grades'); sg.value = ''; els.sheetGrade.appendChild(sg);
+    grades.forEach(function (n) { var x = el('option', '', 'Grade ' + n); x.value = String(n); els.sheetGrade.appendChild(x); });
+    [3, 4, 5, 6, 8, 10].forEach(function (n) { var x = el('option', '', String(n)); x.value = String(n); els.sheetCount.appendChild(x); });
+    els.sheetCount.value = '5';
   }
 
   function filtered() {
@@ -563,12 +610,80 @@
   }
   wirePreview(els.previewPostersBtn, function () { return buildSheet('poster'); }, els.printPostersBtn);
   wirePreview(els.previewOrgsBtn, function () { return buildSheet('organizer'); }, els.printOrgsBtn);
+
+  /* ---------- the passage worksheet and its key ----------
+     TstData.worksheet() picks the passages (the Structures menu above, this grade and count, and a
+     seed that New mix changes; in memory only). The worksheet asks for the signal words circled and
+     the structure named; the key prints the same passages in the same order with exactly the
+     ranges TstData.signalRanges() gives circled, the structure and its why. */
+  var seed = 1;
+  var chosen = [];
+  function pickSheet() {
+    var k = els.printWhich.value;
+    chosen = D.worksheet({ structures: k ? [k] : [], grade: els.sheetGrade.value, count: Number(els.sheetCount.value), seed: seed });
+    clear(els.sheetList);
+    chosen.forEach(function (p) {
+      var li = el('li', '', p.title + ' (grade ' + p.grade + ') ');
+      li.dataset.id = p.id;
+      li.appendChild(el('span', 'tst-wskey', '· key: ' + D.structure(p.structure).name));
+      els.sheetList.appendChild(li);
+    });
+    var want = Number(els.sheetCount.value);
+    els.sheetNote.textContent = !chosen.length ? 'No passage matches these structures and this grade.'
+      : chosen.length + ' passage' + (chosen.length === 1 ? '' : 's') + (chosen.length < want ? ' (all that match)' : '') + ' on the worksheet, and the key on the pages after it.';
+    els.previewSheetBtn.disabled = els.printSheetBtn.disabled = !chosen.length;
+  }
+  function wsPage() {
+    var page = el('div', 'tst-sheet pk-page tst-sheet-ws');
+    page.appendChild(el('h2', 'tst-ws-title', 'Text structure: circle the signal words'));
+    var nd = el('div', 'tst-namedate'); nd.appendChild(el('span', '', 'Name')); nd.appendChild(el('span', '', 'Date')); page.appendChild(nd);
+    page.appendChild(el('p', 'tst-ws-direct', 'Read each passage. Circle the signal words, then write the structure the passage uses. Choose from:'));
+    var names = el('div', 'tst-ws-names'); D.STRUCTURES.forEach(function (s) { names.appendChild(el('span', '', s.name)); }); page.appendChild(names);
+    var ol = el('ol', 'tst-ws-items');
+    chosen.forEach(function (p) {
+      var li = el('li'); li.dataset.id = p.id;
+      li.appendChild(el('h3', 'tst-ws-ptitle', p.title));
+      li.appendChild(passageText(p, false));
+      var b = el('div', 'tst-ws-blank'); b.appendChild(el('span', '', 'Structure:')); b.appendChild(el('span', 'tst-ws-line')); li.appendChild(b);
+      ol.appendChild(li);
+    });
+    page.appendChild(ol);
+    return page;
+  }
+  function keyPage() {
+    var page = el('div', 'tst-sheet pk-page tst-sheet-key');
+    page.appendChild(el('h2', 'tst-ws-title', 'Answer key: text structure'));
+    var ol = el('ol', 'tst-ws-items');
+    chosen.forEach(function (p) {
+      var li = el('li'); li.dataset.id = p.id;
+      li.appendChild(el('h3', 'tst-ws-ptitle', p.title));
+      li.appendChild(passageText(p, true));
+      var a = el('p', 'tst-key-ans'); a.appendChild(el('b', '', D.structure(p.structure).name + '. ')); a.appendChild(document.createTextNode(p.why)); li.appendChild(a);
+      ol.appendChild(li);
+    });
+    page.appendChild(ol);
+    return page;
+  }
+  function buildWorksheet() {
+    pickSheet();
+    if (!chosen.length) { els.sheetNote.textContent = 'No passage matches these structures and this grade: nothing to print.'; return false; }
+    PrintKit.setPage({ paper: els.paperSelect.value, orientation: 'portrait', margin: '0.6in' });
+    clear(els.printArea);
+    els.printArea.appendChild(wsPage());
+    els.printArea.appendChild(keyPage());
+    built = true;
+    return true;
+  }
+  wirePreview(els.previewSheetBtn, buildWorksheet, els.printSheetBtn);
+  ['printWhich', 'sheetGrade', 'sheetCount'].forEach(function (id) { els[id].addEventListener('change', pickSheet); });
+  els.mixBtn.addEventListener('click', function () { seed++; pickSheet(); });
   window.addEventListener('beforeprint', function () { if (!built) buildSheet('poster'); });
   window.addEventListener('afterprint', function () { built = false; });
 
   fillSelects();
   resetOrder();
   draw();
+  pickSheet();
   document.body.dataset.ready = 'yes';
 })();
 </script>

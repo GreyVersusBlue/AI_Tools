@@ -11509,7 +11509,7 @@ it is read by twenty.
   `'notes'` to the rename bag and to the rollover reducer (`br-rollover.js`, `q.notes = {}`)
   with a fixture in `_rollover-fixtures.mjs`; extend `smoke-rename-follow.mjs` and
   `test:rollover-tools`. Spec: `ela.md` E09 step 4.
-- **Goals and challenges: class goal shipped (AI-217, v752)**, genre tagging was already built
+- **Goals and challenges: class goal shipped (AI-217, v754)**, genre tagging was already built
   (`smoke-genres.mjs`). Done: a "Class goal (pages)" field and a projected class dashboard
   with a CSS thermometer (no names). Not built (E09 session 2): the 40-book challenge,
   `state.bookChallenge` (0 off, "Turn on" defaults to 40), "12 of 40" and a bar in the student
@@ -14825,17 +14825,11 @@ v722): see HISTORY.*
 
 ### 130 — Text Structure Toolkit
 
-*`Tools/130-text-structure-toolkit.html`, support in `Tools/text-structure-toolkit/`. Part 1 of improvement list E17
-shipped 2026-12-06 (AI-202, v736): the five structures, the five posters and five organizers through the print kit,
-and the projector reveal with ten passages (one grade 6 and one grade 8 per structure): see HISTORY.*
+*`Tools/130-text-structure-toolkit.html`, support in `Tools/text-structure-toolkit/`. Improvement list E17 is whole:
+part 1 shipped 2026-12-06 (AI-202, v736: the five structures, posters, organizers and the projector reveal with ten
+passages), part 2 the same day (AI-212, v752: the other twenty passages, thirty in all, two per structure per grade,
+checked by a second model, and the passage worksheet with its key): see HISTORY.*
 
-- **Open — E17 part 2: the other twenty passages and the passage worksheet with its key.** Add to `PASSAGES` in
-  `tst-data.js` (append only, ids `p10` up) until each structure has two for each of grades 6, 7 and 8 (thirty in
-  all), under the same rules (`tst-data.test.mjs` holds them; raise its count from 10 to 30 and make "at most two per
-  structure and grade" "exactly two"), and have a second model check every new passage. Then the worksheet: N passages
-  with "Circle the signal words, name the structure" and a key page whose marks come from `TstData.signalRanges`, a
-  third Print button and its Preview, an entry state in `smoke-preview-adopters.mjs`, and a test that the key matches
-  the worksheet. Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E17", step 3.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 ### 131 — Sentence Combining & Types
@@ -14854,15 +14848,10 @@ printed key) and the add form's optional marking, checked by `ScData.checkMarked
 *`Tools/132-mentor-sentence.html`, support in `Tools/mentor-sentence/`. Session 1 of improvement list E22 shipped
 2026-12-06 (AI-205, v742): the bank whole (80 original sentences, 8 per craft, checked by a second model), the
 projector steps Notice / Label / Imitate, craft and grade filters, "Use today's sentence" with the no-repeat rule
-(`MsPick.forDate`), Browse, and the Bank tab with Hide, the teacher's own sentences and the `?mentor=` link: see HISTORY.*
+(`MsPick.forDate`), Browse, and the Bank tab with Hide, the teacher's own sentences and the `?mentor=` link. Session 2
+(AI-215, v753) added the Print tab: the worksheet with its key and the month planning calendar (`MsPick.upcoming`,
+which stores nothing): see HISTORY. E22 is built whole.*
 
-- **Open — E22 session 2 (spec step 4): the worksheet and the month calendar.** A worksheet (the sentence, its notice
-  questions, the frame, lines to write) with a key page listing the labels, and a month calendar of the next unseen
-  sentences in the current filters as a planning aid, both through the print kit with a Preview button each and an
-  entry in `Tools/print-kit/test/smoke-preview-adopters.mjs`. The calendar must not write `ms_seen_v1`: it previews
-  draws, so it needs a pure helper beside `MsPick.forDate` that lists the next N unseen ids for school days without
-  storing them (and says the real draw on the day is random among the unseen). Extend `smoke-mentor.mjs`'s layout
-  check to the printed sheets under both fonts. Spec: `AI_Tools-IMPROVEMENT-SPECS/ela.md`, "### E22", step 4.
 - **Later — merge `MsPick` with E02's `DegRotation`** once E02 lands (the spec asks for one no-repeat store).
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 

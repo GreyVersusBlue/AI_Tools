@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-217 E09 session 1 (selector line code): 033's projected class dashboard and class page goal (improvement list row 113, 2026-12-06, `CACHE_VERSION` v752, above main's v751; no decision numbers)
+## AI-217 E09 session 1 (selector line code): 033's projected class dashboard and class page goal (improvement list row 113, 2026-12-06, `CACHE_VERSION` v754, above main's v753; no decision numbers)
 
 **What shipped.** A **"Project class dashboard"** button in 033's Class summary card, a **"Class goal (pages)"** field under the weekly goal, and a pure `Tools/ssr-log-tracker/ssr-dashboard.js` (`SsrDashboard.build(rows, state)`, `goalText()`). The dashboard is a `Stage.mount` overlay (`_shared/stage.js`, now loaded by 033): the class name and the dates and genre the Class summary is filtered to, three totals (pages read, minutes read, books finished), a CSS thermometer (a bulb and a tube whose fill is the percent of the class goal, `role="img"` with the sentence "12,400 of 20,000 pages, 62%, 7,600 to go", the same sentence in text under it), "N of M readers met this week's goal" when a weekly goal is set, and the genres of finished books (six, then "+N more genres"). `build()` takes the rows the Class summary already works out and returns class totals and genre names only: no name goes in or out of the DOM, no figure is per student, nothing ranks. The rows are `summaryRows()`'s own, so the totals **follow the card's From/To and genre filters and equal the sum of the table's rows**; the finished-books total is all-time, as the table's column is. Text is 24 px or more at 1280x720 (totals 3 to 6.5 rem).
 
@@ -20,6 +20,91 @@ to add a to-do to this file, it belongs there instead.
 **What differed from the spec.** The spec said the From/To filter would make the dashboard totals differ from the all-time figures; it does, but the Class summary's page count for a filtered range is `withSessionPages(filtered)`, which counts a book's first page in the range from page 0, so a range that starts mid-book can show **more** pages than a wider range. That is the table's existing behaviour (the parent report works over the whole log to avoid it); the dashboard matches the table by design and does not fix it.
 
 ---
+
+## AI-215 E22 session 2 (selector line code): 132's worksheet with its key, and the month planning calendar (improvement list row 105, 2026-12-06, `CACHE_VERSION` v753, built as v750, moved above AI-213's v750, AI-214's v751 and AI-212's v752; no decision numbers)
+
+**What it is.** A fourth tab, Print, on `Tools/132-mentor-sentence.html`, taking the Craft and Grade filters. The
+**worksheet** for one sentence of the filters (today's chosen one by default, marked "Today's:" in the list, otherwise
+the first): the sentence boxed, its notice questions with two answer lines each, the imitate frame, and 2 to 10 lines to
+write (default 6); the **key** on its own page: the sentence, a table of the labels (`[words]` and what they are, exactly
+the bank's), the why, and a note that the notice questions have no single answer. The **month planning calendar**
+(landscape, Monday to Friday, a week a row): for this month or one of the five after it, each school day with the craft
+and the whole sentence it would get; days before today say Past, a School Calendar's days off say No school, today's
+chosen sentence is today's ("Already chosen today."), and the day a small filter runs out is marked "New cycle". The paper
+says it is a plan: the real draw on the day is random among the unused, and printing it saves nothing. Both print through
+the print kit into one `#printArea` (`print-area.css`, `.pk-paper`), each Print button building its own sheet, with a
+Preview button in front of each; Ctrl+P with nothing built prints the worksheet.
+
+**The plan is `MsPick.upcoming(pool, seen, dates, state, groupOf)`**, pure, beside `forDate`, and stores nothing: today's
+chosen id first when the first date is today, then the pool's unseen ids, interleaved by craft (`groupOf`) so an
+all-crafts month does not plan eight of one craft in a row, then whole new cycles, never opening one on the id planned
+last. `MsPick.schoolDates(from, to, isSchool)` lists the dates (Monday to Friday by default). Every school day from today
+to the chosen month's end is planned, so January carries on where December leaves off.
+
+**Calls made (reversible).** School days come from 032's calendar through `SchoolDay.dayOf(cal, iso).school` (summer
+and days off skipped) when one is saved, Monday to Friday otherwise, and the paper says which; that is a `reads:
+['scv_calendar_v1']` line on 132's registry row. The plan's order is a fixed interleave, not a seeded random one: the
+point is that a teacher can plan, and the paper says the day's draw will differ. `lines` and `paper` join
+`ms_settings_v1` only once they differ from 6 and Letter, so session 1's record is unchanged for a teacher who never
+prints. The month is not stored. The worksheet has no label step for the student (the spec's list is sentence,
+questions, frame, lines; the key lists the labels for the discussion); a second model suggested one, and it is left
+for a later row if teachers ask.
+
+**Content.** No new sentences (the bank is session 1's, `Tools/mentor-sentence/ms-bank.js`, 80 rows). The new printed
+strings (56: headings, notes, flags, labels) were checked by a second model (Sonnet): 9 changed as suggested (the
+calendar's plural, its notes and flags made exact about the plan and the real draw, the print date on the calendar,
+the empty-filter hint, the key's note), and its "one page" doubt is held by the suite instead (all 80 rows, and ten lines
+with three questions on A4, are two PDF pages in both fonts).
+
+**Tests.** `npm run test:mentor-pick` (90 checks, +31: `upcoming()` one entry per date, unseen only, none twice, inputs
+unchanged, interleaved by craft, today's first and only then, wrap with the cycle marked and no repeat at the seam,
+the same id set as 75 real `forDate` draws; `schoolDates()`), `npm run test:mentor-sentence` (port 9095, 161 checks, +72,
+green with the default fonts and under the DejaVu-only fontconfig): every one of the 80 rows' worksheet and key exactly
+as the bank says, each two PDF pages, and on paper every text line inside its page and its own box (cell, list item,
+sentence box, frame), none overlapping; ten lines on A4; settings; filters; Ctrl+P; Preview does not print; the calendar
+is exactly `upcoming()`'s plan, with and without a School Calendar, past and no-school days, January carrying on, the
+appositive filter's new cycles, one landscape page for all six months offered (all crafts on Letter and A4, one craft)
+with every line inside its day's cell, and `ms_seen_v1` and `ms_state_v1` byte-for-byte unchanged after Print and
+Preview; the Print tab at 1280x720, 1920x1080 and 1024x768 with no sideways scroll and its text inside its cards; axe
+on the Print tab. `npm run test:preview-adopters` has a 132 entry (two buttons, four states, page counts held to
+Chromium's PDF). **What did not work first:** under DejaVu the calendar ran to two pages in March and May 2027 at 9pt;
+it is 8.5pt with .8in rows now. The sentence menu (full sentences as options) gave the Print tab a sideways scroll at
+1280 and 1024 until its field was allowed to shrink. **Not verified:** nothing printed on paper; the calendar against
+a real school's 032 calendar beyond the made-up winter break.
+
+## AI-212 E17 part 2 (selector line code): tool 130's other twenty passages and the passage worksheet with its key (improvement list row 101, 2026-12-06, `CACHE_VERSION` v752, built as v750, moved above AI-213's and AI-214's v750 and main's v751; no decision numbers)
+
+- **Twenty passages, p10-p29, appended** to `Tools/text-structure-toolkit/tst-data.js` (p0-p9 untouched): per structure
+  one more grade 6, two grade 7 and one more grade 8, so every structure has exactly two per grade, thirty in all.
+  Original informational text (sea star, saguaro, honeycomb, heart; monarch life cycle, butter, planting a tree, paper
+  recycling; bees and wasps, plant and animal cells, sharks and dolphins, bacteria and viruses; ice floating, apples
+  browning, tsunamis, blue sky; a bike rack, mosquitoes, icy roads, an oil spill), 77 to 120 words. `tst-data.test.mjs`
+  now pins exactly two per structure per grade and thirty ids p0-p29 in order; every rule it held for part 1 (signals
+  on the poster and in the text, every own-poster word listed, no other structure's word, one-sentence why) passed
+  for all twenty on the first run.
+- **Second model (Sonnet) read all twenty**: 14 OK, 6 fixed. p11 "appears" meant "shows up", not a description signal
+  (replaced by "characteristics"); p13 and p27 used "for" as "because", a stray cause-effect reading (reworded); p17
+  "Meanwhile" was wrong for deinking, a later step (now "Next"); p19 "Plant cells contain chloroplasts" overgeneralized
+  ("Many plant cells"); p26's painted lines would not stop bikes falling (now stands). A recheck of the six passed.
+  After that, p19 and p25 were a few words too long for fullscreen 1280x720 under DejaVu Sans with the answer showing
+  (17px over), so their whys were shortened and p19 lost two descriptive phrases (the nucleus's and mitochondria's
+  roles) and p25 one; no fact changed, and a second look at the two passed. `smoke-structure.mjs`'s fullscreen fit loop
+  is what caught it, and only under DejaVu.
+- **The passage worksheet**: `TstData.worksheet({ structures, grade, count, seed })`, pure and without chance at print
+  time (mulberry32 on a seed held in memory; New mix adds one): the matching passages grouped by structure, taken round
+  the groups (five of all five is one of each) and put in a seeded order (never teaching order by rule). The Print card
+  has a "Passage worksheet" row (the Structures menu above, Grade, Passages 3-10, New mix), the list it will print with
+  each key named, and a third Print button with its Preview. The worksheet: name and date, "Circle the signal words,
+  then write the structure", the five names, each passage (line height 1.9 for circling) with a Structure line. The key,
+  on the pages after: the same passages in the same order, exactly `signalRanges()` circled (a black border, so it
+  reads in black ink), the structure and its why. A passage never splits across a page. Nothing is stored.
+- **Tests**: `test:text-structure-data` (876; the picker: one of each at five, two of each at ten, grade and structure
+  filters, count past the pool, seeds), `test:text-structure` (994: the worksheet list is the picker's; the key matches
+  the worksheet for all thirty, each structure's six in turn; on paper every text of every item inside its item and
+  nothing overlapping, at 1280x720, 1920x1080 and 1024x768; the fullscreen fit and text-in-box loops already covered
+  every passage), both fonts. `smoke-preview-adopters.mjs`'s 130 entry has the third button (page count unpinned: five
+  passages and the key are 5 pages here). Not verified: nothing printed on paper; 087's `FRAME_TOOLS` and the home
+  page's `tasks` still left out.
 
 ## AI-214 E03 part 2 (selector line code): 040's Greek and Latin roots and Tier-2 academic word packs (improvement list row 103, 2026-12-06, `CACHE_VERSION` v751, built as v750, moved above AI-213's v750; no decision numbers)
 
