@@ -672,6 +672,8 @@
     "Tools/solar-system-scale/test/smoke-solar-system-scale.mjs",
     "Tools/text-structure-toolkit/test/tst-data.test.mjs",
     "Tools/text-structure-toolkit/test/smoke-structure.mjs",
+    "Tools/sentence-combining/test/sc-data.test.mjs",
+    "Tools/sentence-combining/test/smoke-combining.mjs",
     "Tools/electoral-college-map/test/ecm-logic.test.mjs",
     "Tools/electoral-college-map/test/smoke-electoral-map.mjs",
     "Tools/coordinates-battleship/test/cb-logic.test.mjs",

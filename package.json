@@ -294,6 +294,8 @@
     "test:solar-scale-smoke": "node Tools/solar-system-scale/test/smoke-solar-system-scale.mjs",
     "test:text-structure-data": "node Tools/text-structure-toolkit/test/tst-data.test.mjs",
     "test:text-structure": "node Tools/text-structure-toolkit/test/smoke-structure.mjs",
+    "test:sentence-combining-data": "node Tools/sentence-combining/test/sc-data.test.mjs",
+    "test:sentence-combining": "node Tools/sentence-combining/test/smoke-combining.mjs",
     "test:electoral-map": "node Tools/electoral-college-map/test/ecm-logic.test.mjs",
     "test:electoral-map-smoke": "node Tools/electoral-college-map/test/smoke-electoral-map.mjs",
     "test:coord-battleship": "node Tools/coordinates-battleship/test/cb-logic.test.mjs",
