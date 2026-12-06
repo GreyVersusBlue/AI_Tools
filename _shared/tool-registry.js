@@ -1081,6 +1081,17 @@
       ],
     },
     {
+      slug: 'tape-diagram-builder',
+      title: 'Tape Diagram Builder',
+      file: 'Tools/122-tape-diagram-builder.html',
+      category: 'math',
+      /* The open diagram: the problem text, the tapes and parts, the bracket
+         and the one known amount. A teacher's own numbers; no student data. */
+      keys: [
+        { k: 'tapes_working_v1' },
+      ],
+    },
+    {
       slug: 'unit-conversion-chart-builder',
       title: 'Unit Conversion Reference Chart Builder',
       file: 'Tools/078-unit-conversion-chart-builder.html',
@@ -1340,6 +1351,17 @@
       ],
       prefixes: [
         { p: 'go_data_v1:' },
+      ],
+    },
+    {
+      slug: 'probability-lab',
+      title: 'Probability Lab',
+      file: 'Tools/121-probability-lab.html',
+      category: 'math',
+      /* Settings only: the device and its option, whether a seeded run is on and its seed,
+         and what to print. The results of a run are never stored. */
+      keys: [
+        { k: 'plab_settings_v1' },
       ],
     },
     {
