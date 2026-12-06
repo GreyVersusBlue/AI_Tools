@@ -15,8 +15,9 @@
    It is lesson content, not student data: no name of a student is asked for, and
    the registry row marks nothing `student: true`.
 
-   Readers (planned: 107 Daily Agenda and 044's sub plan, G30 session 2) call
-   dayCells(doc, iso) and never write the key.
+   Readers (107 Daily Agenda's "Pull from the week plan", 044's "Pull the lesson from my
+   week plan" and 090's week-plan section, G30 session 2) call dayCells(doc, iso), choose a
+   class with pickRow(), split the activities with activityItems(), and never write the key.
 
    Every value that comes in (storage, an old page) goes through clean(): text is
    trimmed to its cap, an empty cell is dropped, a week not keyed by a real Monday
@@ -259,6 +260,47 @@
     return out;
   }
 
+  /* Which of dayCells()'s entries a reader takes, by the class name it has (107's "Class" box). The entry
+     whose name is the same (letter case and spaces aside) wins; else the one whose name is part of
+     `className` or has it as a part ("Period 3" for "Period 3 · World History"), the longest such name
+     first; else null when there is more than one entry and no name matches, and the only entry when there
+     is one. A reader with no class name passes '' and takes the first entry. */
+  function pickRow(entries, className) {
+    if (!Array.isArray(entries) || !entries.length) return null;
+    var want = line(className, 200).toLowerCase();
+    if (!want) return entries[0];
+    var i, best = null;
+    for (i = 0; i < entries.length; i++) if (line(entries[i].name, LIMITS.rowName).toLowerCase() === want) return entries[i];
+    for (i = 0; i < entries.length; i++) {
+      var n = line(entries[i].name, LIMITS.rowName).toLowerCase();
+      if (n && (want.indexOf(n) >= 0 || n.indexOf(want) >= 0) && (!best || n.length > best.n.length)) best = { n: n, e: entries[i] };
+    }
+    if (best) return best.e;
+    return entries.length === 1 ? entries[0] : null;
+  }
+
+  /* `activities` (one per line) as agenda items [{ t, min? }]: a bullet or a number in front of a line
+     is dropped, and a trailing "(10 min)" or "- 10 minutes" becomes `min` (1 to 240). At most `max` items
+     (default 8), each at most `maxLen` characters (default 140). Blank lines are dropped. */
+  function activityItems(activities, max, maxLen) {
+    var cap = typeof max === 'number' && max >= 0 ? max : 8, len = typeof maxLen === 'number' && maxLen > 0 ? maxLen : 140;
+    var out = [];
+    String(typeof activities === 'string' ? activities : '').split(/\r\n?|\n/).forEach(function (raw) {
+      if (out.length >= cap) return;
+      var t = line(raw.replace(/^\s*(?:[-*\u2022]\s+|\d{1,2}[.)]\s+)/, '').replace(/\*\*/g, ''), 400);
+      if (!t) return;
+      var min = 0, m = /^(.*?)\s*(?:\(\s*(\d{1,3})\s*(?:min|mins|minutes)\s*\)|[-\u2013\u2014:]\s*(\d{1,3})\s*(?:min|mins|minutes))$/i.exec(t);
+      if (m && m[1]) {
+        var n = parseInt(m[2] || m[3], 10);
+        if (n >= 1 && n <= 240) { t = m[1]; min = n; }
+      }
+      var item = { t: t.slice(0, len) };
+      if (min) item.min = min;
+      out.push(item);
+    });
+    return out;
+  }
+
   /* The week as a table for a CSV file: a header, then one line per row and day with
      something in it. */
   function weekTable(doc, monday) {
@@ -282,7 +324,7 @@
     blankWeek: blankWeek, cleanWeek: cleanWeek, isEmptyWeek: isEmptyWeek, cleanRows: cleanRows, prune: prune, clean: clean,
     newRowId: newRowId, cellAt: cellAt, setCell: setCell, copyWeek: copyWeek,
     planCourses: planCourses, rowCourse: rowCourse, planTopic: planTopic, fillFromPlan: fillFromPlan,
-    dayCells: dayCells, weekTable: weekTable
+    dayCells: dayCells, pickRow: pickRow, activityItems: activityItems, weekTable: weekTable
   };
   root.LessonWeek = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

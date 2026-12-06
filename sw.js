@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v724';
+const CACHE_VERSION = 'v726';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -110,6 +110,7 @@ const SHELL_URLS = [
   "Tools/032-School%20Calendar%20Visualizer.html",
   "Tools/005-Seating%20Chart%20Generator.html",
   "Tools/044-Sub%20Plan%20Builder.html",
+  "Tools/lesson-plan-week-grid/lpw-core.js",
   "Tools/packet-builder/providers.js",
   "Tools/packet-builder/sections.js",
   "Tools/008-behavior-points-tracker.html",
@@ -575,6 +576,8 @@ const PRECACHE_URLS = [
   "Tools/122-tape-diagram-builder.html",
   "Tools/tape-diagram-builder/td-core.js",
   "Tools/tape-diagram-builder/td-examples.js",
+  "Tools/123-attendance-lunch-count.html",
+  "Tools/attendance-lunch-count/alc-core.js",
   "Tools/086-wiki-race.html",
   "Tools/081-word-problem-warmup-generator.html",
   "Tools/word-problem-warmup-generator/wp-twostep.js",

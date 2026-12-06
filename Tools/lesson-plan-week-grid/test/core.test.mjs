@@ -159,6 +159,19 @@ function checks({ L, SD }) {
     const got = L.dayCells(d, '2026-12-10');
     return same(got.map(x => [x.rowId, x.name, x.cell.topic]), [['r1', 'Period 1 Civics', 'Bills'], ['r2', 'science 7', 'Cells']]) && got[1].cell.doNow === 'Draw a cell';
   });
+  // what the readers (107, 044, 090; G30 session 2) share: which class, and the activities as items
+  const E = [{ rowId: 'r1', name: 'Period 1 Civics', cell: {} }, { rowId: 'r2', name: 'Period 2', cell: {} }, { rowId: 'r3', name: 'Science', cell: {} }];
+  t('pickRow: the same name wins, letter case and spaces aside', () => L.pickRow(E, '  period 1   CIVICS ').rowId === 'r1');
+  t('pickRow: a name that is part of the class name, or has it as a part', () => L.pickRow(E, 'Period 2 · World History').rowId === 'r2' && L.pickRow(E, 'Period 1').rowId === 'r1');
+  t('pickRow: the longest name inside the class name wins', () => L.pickRow([{ rowId: 'a', name: 'Period' }, { rowId: 'b', name: 'Period 3' }], 'Period 3 History').rowId === 'b');
+  t('pickRow: no class name takes the first; no match among several takes none; the only row is taken', () =>
+    L.pickRow(E, '').rowId === 'r1' && L.pickRow(E, 'Band') === null && L.pickRow([E[2]], 'Band').rowId === 'r3' && L.pickRow([], 'x') === null && L.pickRow('x', 'x') === null);
+  t('activityItems: a line each, bullets and numbers dropped, blank lines left out', () => same(L.activityItems('- Notes\n2. Card sort\n\n  \u2022 Exit ticket\n**Bold** lead'), [{ t: 'Notes' }, { t: 'Card sort' }, { t: 'Exit ticket' }, { t: 'Bold lead' }]));
+  t('activityItems: a trailing number of minutes becomes min, three ways, 1 to 240 only', () =>
+    same(L.activityItems('Notes (10 min)\nCard sort - 15 minutes\nExit ticket: 5 min\nLong (300 min)\n(5 min)'), [{ t: 'Notes', min: 10 }, { t: 'Card sort', min: 15 }, { t: 'Exit ticket', min: 5 }, { t: 'Long (300 min)' }, { t: '(5 min)' }]));
+  t('activityItems: at most eight items by default, each clipped to 140; both can be passed', () =>
+    L.activityItems(Array.from({ length: 12 }, () => 'x'.repeat(300)).join('\n')).length === 8 && L.activityItems('x'.repeat(300))[0].t.length === 140 && L.activityItems('a\nb\nc', 2).length === 2 && L.activityItems('abcdef', 5, 3)[0].t === 'abc');
+  t('activityItems: anything but text is no items', () => [undefined, null, 7, {}, ''].every((v) => L.activityItems(v).length === 0));
   t('dayCells of a weekend or a bad date is empty', () => { const d = L.setCell(base(), MON, 'r1', 5, { topic: 'x' }); return same(L.dayCells(d, '2026-12-12'), []) && same(L.dayCells(d, 'nope'), []) && L.dayCells(d, '2026-12-11').length === 1; });
 
   /* export */
@@ -194,6 +207,14 @@ const MUTANTS = [
   ['a gone row keeps its cells', (s) => s.replace('(keep && keep.indexOf(rid) < 0) || ', '')],
   ['prune keeps the oldest', (s) => s.replace('.sort().reverse().slice(0, n)', '.sort().slice(0, n)')],
   ['an empty cell is stored', (s) => s.replace('if (isEmptyCell(c)) delete w.cells[rowId][dow]; else w.cells[rowId][dow] = c;', 'w.cells[rowId][dow] = c;')],
+  ['pickRow takes the first even when a name matches', (s) => s.replace("if (!want) return entries[0];", "return entries[0];")],
+  ['pickRow is case sensitive', (s) => s.replace("var want = line(className, 200).toLowerCase();", "var want = line(className, 200);")],
+  ['pickRow takes the first of several with no match', (s) => s.replace("return entries.length === 1 ? entries[0] : null;", "return entries[0];")],
+  ['pickRow takes the shortest name inside', (s) => s.replace("(!best || n.length > best.n.length)", "(!best || n.length < best.n.length)")],
+  ['activityItems keeps bullets', (s) => s.replace("[-*\\u2022]\\s+|", "")],
+  ['activityItems takes no minutes', (s) => s.replace("if (n >= 1 && n <= 240) { t = m[1]; min = n; }", "")],
+  ['activityItems has no cap of eight', (s) => s.replace("typeof max === 'number' && max >= 0 ? max : 8", "1000")],
+  ['activityItems does not clip', (s) => s.replace("{ t: t.slice(0, len) }", "{ t: t }")],
   ['dayCells reads the week after', (s) => s.replace('var monday = mondayOf(iso);', 'var monday = mondayOf(addDays(iso, 7));')],
   ['the table leaves out the date', (s) => s.replace('[r.name, DAY_NAMES[dow], dates[dow - 1]]', '[r.name, DAY_NAMES[dow], \'\']')]
 ];

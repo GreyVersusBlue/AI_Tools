@@ -363,6 +363,12 @@ const WNB = n => ({
 const RATIO_122 = { v: 1, problem: 'The ratio of red to blue marbles is 3 : 5. There are 40 marbles. How many of each?', money: false, showTotal: true,
   tapes: [{ label: 'Marbles', segments: [{ units: 3, label: 'Red', shade: 1 }, { units: 5, label: 'Blue', shade: 2 }] }],
   total: { tape: 0, label: '40 marbles', where: 'above' }, known: { where: 'total', value: '40' } };
+// 123 (AI-194): a class of N students with a week of marks, fed in as alc_v1 (Store envelope); the roster is
+// the section's own, so nothing else needs seeding. The day is set to a Wednesday so the week never depends on today.
+const ALC_123 = n => ({ v: 1, current: 'Period 1', sections: { 'Period 1': { rosterName: 'Period 1',
+  students: Array.from({ length: n }, (_, i) => ({ id: 'a' + i, name: 'Student ' + String(i + 1).padStart(2, '0') + ' Surname' })),
+  days: { '2026-12-01': { a: Object.fromEntries(Array.from({ length: n }, (_, i) => ['a' + i, i % 7 === 0 ? 'A' : i % 5 === 0 ? 'T' : 'P'])), l: {} },
+          '2026-12-02': { a: Object.fromEntries(Array.from({ length: n }, (_, i) => ['a' + i, 'P'])), l: Object.fromEntries(Array.from({ length: n }, (_, i) => ['a' + i, ['hot', 'cold', 'bag'][i % 3]])) } } } } });
 const TOOLS = [
   {
     n: '076', file: '076-sub-note-feedback-slip-generator.html', piece: '.pk-sheet', paper: LETTER, print: 'Print slips',
@@ -911,6 +917,22 @@ const TOOLS = [
     ],
   },
   {
+    // 123 (AI-194): the weekly sheet (a table, 32 students to a page) or today's lunch count (one half sheet).
+    n: '123', file: '123-attendance-lunch-count.html', piece: '.alc-page', paper: LETTER,
+    store: s => [['alc_v1', JSON.stringify({ v: 1, data: ALC_123(s.students) })]],
+    after: async (page, s) => {
+      await page.waitForSelector('body[data-ready="yes"]');
+      await page.fill('#dateInput', '2026-12-02'); await page.dispatchEvent('#dateInput', 'change');
+      await page.click('#tabPrint');
+      if (s.lunch) await page.check('#modeLunch');
+    },
+    states: [
+      { name: 'the weekly sheet for 28 students', students: 28, pages: 1 },
+      { name: 'the weekly sheet for 40 students, two pages', students: 40, pages: 2 },
+      { name: "today's lunch count, half a sheet", students: 28, lunch: true, pages: 1 },
+    ],
+  },
+  {
     // 099 (AI-122): portrait Letter; the worksheet, and the answer key on a second page when ticked. The table is never
     // stored, so each state feeds its inputs through the page's own box.
     n: '099', file: '099-function-machine.html', piece: '.fm-sheet tbody tr', paper: LETTER,
@@ -1232,7 +1254,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121 and 122 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122 and 123 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

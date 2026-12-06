@@ -69,6 +69,35 @@ function fullWeek() {
   });
   return { cells };
 }
+/* The week as a teacher really writes it (AI-193): five classes, every day with a topic, an 80-character
+   objective, a 90-character Do Now, four activities, homework, materials and a standard. At 6pt with every
+   field it ran to two pages; it must print on one. */
+function realisticWeek() {
+  const cells = {};
+  ROWS5.forEach((r) => {
+    cells[r.id] = {};
+    for (let d = 1; d <= 5; d++) {
+      cells[r.id][d] = {
+        topic: `Lesson ${d}: checks and balances in the three branches`,
+        objective: 'I can explain how one branch of government checks another, with an example.'.padEnd(80, '.'),
+        doNow: 'Write one rule at school, who makes it, and who could change it if it were unfair to you.'.slice(0, 90),
+        activities: 'Notes on the three branches\nCard sort in pairs: who checks whom\nGallery walk with sticky notes\nExit ticket: one check',
+        homework: 'Read pages 112 to 115 and answer questions 3 and 4.',
+        materials: 'Branch cards, chapter 6 handout, sticky notes',
+        standard: 'SS.7.CG.3.3',
+      };
+    }
+  });
+  return { cells };
+}
+/* Six classes of the realistic week: too full for any size, so it runs to a second page. */
+function overfullWeek() {
+  const rows = Array.from({ length: 6 }, (_, i) => ({ id: 'r' + (i + 1), name: 'Class ' + (i + 1), course: '' }));
+  const one = realisticWeek().cells.r1;
+  const cells = {};
+  rows.forEach((r) => { cells[r.id] = one; });
+  return { rows, cells };
+}
 const seedDoc = (weeks, rows = ROWS5) => ({ v: 1, data: { rows, weeks } });
 
 async function open(browser, { width = 1280, height = 900, dark = false, seed = null, cal = null } = {}) {
@@ -223,7 +252,7 @@ try {
     await page.keyboard.press('Escape');
     await settle(page, 200);
     await page.emulateMedia({ media: 'print' });
-    const sheet = await page.$eval('#printArea', a => ({ text: a.innerText, rows: a.querySelectorAll('tbody tr').length, cols: a.querySelectorAll('thead th').length, b: a.querySelectorAll('td b').length }));
+    const sheet = await page.$eval('#printArea', a => ({ text: a.innerText, rows: a.querySelectorAll('tbody tr:not(.lw-head)').length, cols: a.querySelectorAll('.lw-head th').length, b: a.querySelectorAll('td b').length }));
     eq([sheet.rows, sheet.cols], [5, 6], 'the sheet is five classes by the five days');
     const pt = await page.$eval('#printArea .lw-sheet', e => parseFloat(e.style.fontSize));
     ok(pt > 6, 'an ordinary full week fits above the smallest size (' + pt + 'pt)');
@@ -239,6 +268,60 @@ try {
     const lines = csv.replace(/^\uFEFF/, '').trim().split(/\r\n/);
     eq([lines.length, lines[0]], [26, 'Class,Day,Date,Topic,Objective,Do Now,Activities,Homework,Materials,Standard'], 'the CSV has a header and the 25 cells');
     ok(lines.some(l => l.startsWith('Period 1 Civics,Monday,2026-12-07,Lesson 1: the branches (Period 1 Civics)')), 'a line is the class, the day and its date');
+    await page.close();
+  }
+
+  /* ── a realistic week (AI-193): one landscape page, with materials and standards left off and a note saying so ── */
+  {
+    const seed = seedDoc({ [MON]: realisticWeek() });
+    const page = await open(browser, { seed, cal: CAL, width: 1920, height: 1080 });
+    await page.click('#previewBtn');
+    await settle(page, 800);
+    const pv = await page.$eval('dialog[open]', d => d.textContent);
+    ok(/Page 1 of 1|1 page/i.test(pv), 'a realistic five-class week: the preview shows one page (' + pv.replace(/\s+/g, ' ').slice(0, 100) + ')');
+    if (SHOTS) await page.screenshot({ path: SHOTS + '/print-preview-realistic-1920x1080.png' });
+    await page.keyboard.press('Escape');
+    await settle(page, 200);
+    const sheet = await page.$eval('#printArea .lw-sheet', e => ({ lean: e.classList.contains('lw-lean'), tight: e.classList.contains('lw-tight'), pt: parseFloat(e.style.fontSize) }));
+    ok(sheet.lean && sheet.pt >= 6, 'it drops materials and standards to fit, at ' + sheet.pt + 'pt' + (sheet.tight ? ' (tight)' : ''));
+    await page.emulateMedia({ media: 'print' });
+    const shown = await page.$eval('#printArea', a => ({
+      extra: [...a.querySelectorAll('.lw-extra')].filter(e => getComputedStyle(e).display !== 'none').length,
+      note: getComputedStyle(a.querySelector('.lw-lean-note')).display,
+      acts: a.querySelectorAll('.lw-act').length, text: a.innerText }));
+    eq(shown.extra, 0, 'no materials or standard line is on the sheet');
+    eq(shown.note, 'block', 'a note under the table says they were left off');
+    ok(shown.acts === 100 && /Gallery walk with sticky notes/.test(shown.text) && /Read pages 112 to 115/.test(shown.text), 'every activity (100) and the homework are still there');
+    await page.emulateMedia({ media: null });
+    eq(pdfPageCount(await page.pdf({ preferCSSPageSize: true })), 1, "a realistic week: Chromium's PDF is one page");
+    await page.close();
+  }
+
+  /* ── a week too full for any size runs to two pages with every field, and the header row is printed once ── */
+  {
+    const w = overfullWeek();
+    const seed = seedDoc({ [MON]: { cells: w.cells } }, w.rows);
+    const page = await open(browser, { seed, cal: CAL, width: 1920, height: 1080 });
+    await page.click('#previewBtn');
+    await settle(page, 800);
+    const pv = await page.$eval('dialog[open]', d => d.textContent);
+    ok(/Page 1 of 2/i.test(pv), 'an over-full week: the preview shows two pages (' + pv.replace(/\s+/g, ' ').slice(0, 100) + ')');
+    const headers = await page.evaluate(() => {
+      const dlg = document.querySelector('dialog[open]');
+      let n = (dlg.innerText.match(/Monday Dec 7/g) || []).length;
+      dlg.querySelectorAll('iframe').forEach((f) => { try { n += (f.contentDocument.body.innerText.match(/Monday Dec 7/g) || []).length; } catch (e) { /* none */ } });
+      return n;
+    });
+    eq(headers, 1, 'the header row is on the preview once, not again at the foot of page 1');
+    await page.keyboard.press('Escape');
+    await settle(page, 200);
+    await page.emulateMedia({ media: 'print' });
+    const full = await page.$eval('#printArea', a => ({ lean: a.querySelector('.lw-sheet').classList.contains('lw-lean'), head: a.querySelectorAll('thead').length, extra: [...a.querySelectorAll('.lw-extra')].filter(e => getComputedStyle(e).display === 'none').length }));
+    eq(full.lean, false, 'when nothing fits, every field is kept (nothing is dropped)');
+    eq(full.extra, 0, 'materials and standards stay on the sheet');
+    eq(full.head, 0, 'the day names are not a <thead>, which the preview and a print both repeat');
+    await page.emulateMedia({ media: null });
+    eq(pdfPageCount(await page.pdf({ preferCSSPageSize: true })), 2, 'Chromium prints it as two pages');
     await page.close();
   }
 

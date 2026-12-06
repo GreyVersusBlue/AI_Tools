@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Attendance &amp; Lunch Count</title>
+<meta name="description" content="Take attendance and a lunch count in one tap per student: Present, Absent, Tardy or Excused, then hot, cold or bag. Today's totals, a Monday to Friday sheet to print, and absent students skipped by Name Picker, Group Generator and Command Center.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/123-attendance-lunch-count.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/123-attendance-lunch-count.html">
+<meta property="og:title" content="Attendance &amp; Lunch Count — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Take attendance and a lunch count in one tap per student: Present, Absent, Tardy or Excused, then hot, cold or bag. Today's totals, a Monday to Friday sheet to print, and absent students skipped by Name Picker, Group Generator and Command Center.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Attendance &amp; Lunch Count — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Take attendance and a lunch count in one tap per student: Present, Absent, Tardy or Excused, then hot, cold or bag. Today's totals, a Monday to Friday sheet to print, and absent students skipped by Name Picker, Group Generator and Command Center.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M8 17l5 5 11-12' fill='none' stroke='%231f3550' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<!-- 123 Attendance & Lunch Count (G25, AI-194, 2026-12-05).
+
+     Tools/attendance-lunch-count/alc-core.js (AttendanceCore, pure) is every rule: the tap cycle,
+     the totals, the Monday to Friday table, pruning and what a stored record may be. The page draws
+     what it says and does no tallying of its own.
+
+     STORAGE. alc_v1, student data (the year rollover deletes it): one section per class, each with the
+     roster's student ids and names and, per day, a letter (P, A, T, E) and a lunch (hot, cold, bag).
+     No reason for an absence and no lunch note is ever kept. The students come from Class Roster
+     Hub's roster (_shared/roster.js, getStudents), never from a second list.
+
+     THE ONE WRITE INTO ANOTHER TOOL'S KEY: crh_flags_v1, "absent today" and nothing else, through
+     StudentFlags.set() by the roster id (Roster.idFor, as 005's live mode does). Marking A or E
+     for TODAY sets it; any other mark or a clear removes it; a back-dated change never writes it.
+     A student on no saved roster, or whose name two students in the section share, is skipped with
+     a note rather than guessed. 007, 002, 022 and 010 already read the flag; none of them changed.
+
+     Printing is the kit's, through print-area.css: #printArea.pk-paper is a direct child of <body>
+     and holds .alc-page.pk-page sheets (32 students to a page, header repeated) or one half sheet.
+     All typed text goes in with textContent. Nothing leaves the browser. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/roster.js"></script>
+<script src="../_shared/student-flags.js"></script>
+<script src="../_shared/export.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="attendance-lunch-count/alc-core.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  /* status fills: a tint and its own ink, always with a letter and a word beside them */
+  :root {
+    --st-p-bg: #e0f0e4; --st-p-ink: #14532d;
+    --st-a-bg: #fbe0dc; --st-a-ink: #7a1d12;
+    --st-t-bg: #fcefc9; --st-t-ink: #5e3a00;
+    --st-e-bg: #dde9f5; --st-e-ink: #1c3d5c;
+  }
+  :root[data-theme="dark"]:not(.a11y-filter-dark) {
+    --st-p-bg: #1f3a28; --st-p-ink: #c4ecd0;
+    --st-a-bg: #4a2420; --st-a-ink: #ffcfc7;
+    --st-t-bg: #4a3a16; --st-t-ink: #ffe5a8;
+    --st-e-bg: #1f3347; --st-e-ink: #c3dbf2;
+  }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1400px; margin: 0 auto; }
+  label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .3rem; }
+  label.check { display: flex; align-items: center; gap: .45rem; font-weight: 400; font-size: .92rem; }
+  .hint { color: var(--muted); font-size: .85rem; margin: .2rem 0 .6rem; }
+  input[type="date"], select {
+    font-family: inherit; font-size: .95rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .45rem .55rem;
+  }
+  button {
+    font-family: inherit; font-size: .92rem; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+    border-radius: 7px; padding: .5rem .9rem;
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); color: var(--accent-2-ink); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  button:disabled, button:disabled:hover { opacity: .5; cursor: default; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .bar { display: flex; gap: .8rem 1rem; flex-wrap: wrap; align-items: flex-end; }
+  .bar > div { min-width: 0; }
+  .status { font-size: .9rem; color: var(--muted); margin: .6rem 0 0; min-height: 1.3em; }
+
+  .tabs { display: flex; gap: .4rem; margin: 0 0 1rem; flex-wrap: wrap; }
+  .tabs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .tabs button[aria-pressed="false"] { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+
+  .totals { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; align-items: baseline; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 10px; background: var(--card); margin: 0 0 1rem; }
+  .totals .big { font-size: 1.5rem; font-weight: 700; }
+  .totals .sub { color: var(--muted); font-size: .95rem; }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .7rem; list-style: none; margin: 0; padding: 0; }
+  .tile { border: 2px solid var(--line-strong); border-radius: 12px; background: var(--card); overflow: hidden; display: flex; flex-direction: column; }
+  .tile .who {
+    display: flex; align-items: center; gap: .6rem; width: 100%; text-align: left; border: 0; border-radius: 0;
+    background: transparent; color: var(--ink); padding: .8rem .8rem .6rem; font-size: 1.05rem;
+  }
+  .tile .who:hover { background: transparent; color: var(--ink); }
+  .tile .who:focus-visible { outline: 3px solid var(--accent-2); outline-offset: -3px; }
+  .tile .nm { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .tile .chip { flex: none; min-width: 2.1rem; text-align: center; font-weight: 800; font-size: 1.15rem; border-radius: 8px; padding: .1rem .4rem; border: 2px solid currentColor; }
+  .tile .word { display: block; font-size: .78rem; font-weight: 600; opacity: .95; }
+  .tile.st-P { background: var(--st-p-bg); color: var(--st-p-ink); border-color: var(--st-p-ink); }
+  .tile.st-A { background: var(--st-a-bg); color: var(--st-a-ink); border-color: var(--st-a-ink); }
+  .tile.st-T { background: var(--st-t-bg); color: var(--st-t-ink); border-color: var(--st-t-ink); }
+  .tile.st-E { background: var(--st-e-bg); color: var(--st-e-ink); border-color: var(--st-e-ink); }
+  .tile[class*="st-"] .who { color: inherit; }
+  .tile .lunch { display: flex; gap: .3rem; padding: 0 .6rem .6rem; }
+  .tile .lunch button {
+    flex: 1 1 0; padding: .35rem .2rem; font-size: .82rem; background: var(--card); color: var(--ink); border: 1px solid var(--line-strong);
+  }
+  .tile .lunch button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .tile .lunch button:disabled { opacity: .45; }
+  .tile .lunch button:hover:not(:disabled) { background: var(--card-2); color: var(--ink); }
+  .tile .lunch button[aria-pressed="true"]:hover:not(:disabled) { background: var(--accent-2); color: var(--accent-2-ink); }
+
+  .scroller { overflow-x: auto; }
+  table.week { border-collapse: collapse; width: 100%; background: var(--card); }
+  table.week th, table.week td { border: 1px solid var(--line); padding: .35rem .55rem; text-align: center; }
+  table.week th { background: var(--card-2); font-size: .85rem; }
+  table.week td.nm, table.week th.nm { text-align: left; }
+  table.week td.st-P { background: var(--st-p-bg); color: var(--st-p-ink); font-weight: 700; }
+  table.week td.st-A { background: var(--st-a-bg); color: var(--st-a-ink); font-weight: 700; }
+  table.week td.st-T { background: var(--st-t-bg); color: var(--st-t-ink); font-weight: 700; }
+  table.week td.st-E { background: var(--st-e-bg); color: var(--st-e-ink); font-weight: 700; }
+  table.week tfoot td { background: var(--card-2); font-size: .85rem; }
+  .empty { padding: 2rem 1rem; text-align: center; color: var(--muted); border: 1px dashed var(--line-strong); border-radius: 10px; }
+  .key { color: var(--muted); font-size: .85rem; margin: .5rem 0 0; }
+
+  /* ---- paper (only in #printArea, black on white) ---- */
+  #printArea .alc-page { color: #000; font-family: Arial, sans-serif; font-size: 10.5pt; }
+  #printArea .alc-page h2 { font-size: 15pt; margin: 0 0 .06in; }
+  #printArea .alc-page p { margin: 0 0 .12in; font-size: 10pt; }
+  #printArea table { border-collapse: collapse; width: 100%; }
+  #printArea th, #printArea td { border: 1px solid #000; padding: 2px 6px; text-align: center; font-size: 10pt; color: #000; }
+  #printArea th { background: #e8e8e8; }
+  #printArea td.nm, #printArea th.nm { text-align: left; }
+  #printArea td.k { font-weight: 700; }
+  #printArea tr { break-inside: avoid; }
+  #printArea .lc-big { display: flex; gap: .3in; margin: .1in 0 .15in; flex-wrap: wrap; }
+  #printArea .lc-big div { border: 2px solid #000; border-radius: 6px; padding: .06in .18in; text-align: center; }
+  #printArea .lc-big b { display: block; font-size: 20pt; }
+  #printArea .lc-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: .15in; font-size: 9.5pt; }
+  #printArea .lc-cols h3 { font-size: 10.5pt; margin: 0 0 .04in; border-bottom: 1px solid #000; }
+  #printArea .lc-cols ul { margin: 0; padding: 0; list-style: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Attendance &amp; Lunch Count</h1>
+      <p class="sub">Pick a class from Class Roster Hub, tap each student once for Present and again for Absent, Tardy or Excused, then tap hot, cold or bag. The totals add up as you go, and a week prints Monday to Friday.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Class and day</h2>
+    <div class="bar">
+      <div>
+        <label for="sectionSelect">Your classes</label>
+        <select id="sectionSelect"></select>
+      </div>
+      <div>
+        <label for="rosterSelect">Add a class from a saved roster</label>
+        <select id="rosterSelect"></select>
+      </div>
+      <button type="button" class="secondary" id="addSectionBtn">Add class</button>
+      <button type="button" class="secondary" id="syncBtn">Update from roster</button>
+      <button type="button" class="secondary" id="removeSectionBtn">Remove class</button>
+    </div>
+    <div class="bar" style="margin-top:.8rem">
+      <div>
+        <label for="dateInput">Day</label>
+        <input type="date" id="dateInput">
+      </div>
+      <button type="button" class="secondary" id="prevDayBtn">&larr; Day before</button>
+      <button type="button" class="secondary" id="todayBtn">Today</button>
+      <button type="button" class="secondary" id="nextDayBtn">Day after &rarr;</button>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </div>
+
+  <div class="tabs" role="group" aria-label="View">
+    <button type="button" id="tabToday" aria-pressed="true">Today</button>
+    <button type="button" id="tabWeek" aria-pressed="false">Week</button>
+    <button type="button" id="tabPrint" aria-pressed="false">Print &amp; save</button>
+  </div>
+
+  <div id="viewToday">
+    <div class="totals" id="totals" role="status" aria-live="polite"></div>
+    <div class="btnrow" style="margin-bottom:.8rem">
+      <button type="button" id="allPresentBtn">All present</button>
+      <span class="hint" id="flagHint" style="margin:0"></span>
+    </div>
+    <ul class="tiles" id="tiles" aria-label="Students"></ul>
+    <p class="key">Tap a name to change it: Present, then Absent, Tardy, Excused, then blank. Each tile shows the letter and the word, never just a colour.</p>
+    <div class="empty" id="noClass" hidden>No class yet. Pick a saved roster above and press <b>Add class</b>. Rosters are made in Class Roster Hub or Name Picker.</div>
+  </div>
+
+  <div id="viewWeek" hidden>
+    <div class="btnrow" style="margin-bottom:.8rem">
+      <button type="button" class="secondary" id="prevWeekBtn">&larr; Week before</button>
+      <strong id="weekLabel" role="status" aria-live="polite"></strong>
+      <button type="button" class="secondary" id="nextWeekBtn">Week after &rarr;</button>
+    </div>
+    <div class="scroller"><table class="week" id="weekTable"></table></div>
+    <p class="key">P present &middot; A absent &middot; T tardy &middot; E excused. A blank cell was never marked.</p>
+  </div>
+
+  <div id="viewPrint" hidden>
+    <div class="card">
+      <h2>Print or save</h2>
+      <fieldset style="border:0;padding:0;margin:0 0 .7rem">
+        <legend style="font-weight:600;font-size:.85rem">What to print</legend>
+        <label class="check" for="modeWeek"><input type="radio" name="mode" id="modeWeek" value="week" checked> The weekly attendance sheet (the week of the day chosen above)</label>
+        <label class="check" for="modeLunch"><input type="radio" name="mode" id="modeLunch" value="lunch"> Today's lunch count (half a sheet, with totals)</label>
+      </fieldset>
+      <label for="paperSelect">Paper</label>
+      <select id="paperSelect">
+        <option value="letter">US Letter</option>
+        <option value="a4">A4</option>
+      </select>
+      <p class="hint">The sheet carries names and marks: file it, do not post it.</p>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="previewBtn">Preview pages</button>
+        <button type="button" id="printBtn">Print</button>
+        <button type="button" class="secondary" id="csvBtn">Save the week as CSV</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'alc_v1';
+  var C = AttendanceCore;
+  var KEEP_DAYS = 200;
+  var PER_PAGE = 32;
+
+  var els = {};
+  ['sectionSelect', 'rosterSelect', 'addSectionBtn', 'syncBtn', 'removeSectionBtn', 'dateInput', 'prevDayBtn', 'todayBtn',
+   'nextDayBtn', 'status', 'tabToday', 'tabWeek', 'tabPrint', 'viewToday', 'viewWeek', 'viewPrint', 'totals',
+   'allPresentBtn', 'flagHint', 'tiles', 'noClass', 'prevWeekBtn', 'weekLabel', 'nextWeekBtn', 'weekTable',
+   'modeWeek', 'modeLunch', 'paperSelect', 'previewBtn', 'printBtn', 'csvBtn', 'printArea'].forEach(function (id) {
+    els[id] = document.getElementById(id);
+  });
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+  function say(msg) { els.status.textContent = msg; }
+
+  /* ---------- the one clock the page reads ---------- */
+  function localToday() { return StudentFlags.dayKey(); }
+
+  /* ---------- state ---------- */
+  var doc = C.clean(Store.get(KEY, { default: null, version: 1 }));
+  var iso = localToday();
+  var view = 'today';
+  var printMode = 'week';
+  var paper = 'letter';
+
+  function save() {
+    built = false;   /* a sheet built before this change is stale */
+    var r = Store.set(KEY, doc, { version: 1 });
+    return !r || r.ok !== false;
+  }
+  function sec() { return doc.sections[doc.current] || null; }
+
+  (function pruneOnLoad() {
+    var n = 0;
+    Object.keys(doc.sections).forEach(function (k) { n += C.prune(doc.sections[k], KEEP_DAYS, localToday()); });
+    if (n) save();
+  })();
+
+  /* ---------- the roster (Class Roster Hub's, read only) ---------- */
+  Roster.mountRosterPicker(els.rosterSelect, { placeholder: 'Pick a saved roster…', emptyLabel: 'No saved rosters yet' });
+  function rosterStudents(name) {
+    var list = Roster.getStudents(name);
+    if (list && list.length) return list.map(function (s) { return { id: s.id || 'n:' + Roster.normKey(s.name), name: s.name }; });
+    return Roster.getRoster(name).map(function (n) { return { id: 'n:' + Roster.normKey(n), name: n }; });
+  }
+
+  /* ---------- the one write into another tool's key: absent today ---------- */
+  function sameNameCount(section, st) {
+    var k = Roster.normKey(st.name);
+    return section.students.filter(function (x) { return Roster.normKey(x.name) === k; }).length;
+  }
+  function flagId(section, st) {
+    if (sameNameCount(section, st) > 1) return { id: null, why: 'another student in this class has the same name' };
+    var id = null;
+    try { id = Roster.idFor(Roster.idIndex(), st.name, section.rosterName); } catch (e) { id = null; }
+    return id ? { id: id } : { id: null, why: 'not on a saved roster' };
+  }
+  function readFlags() {
+    try { return StudentFlags.read(window.localStorage); } catch (e) { return StudentFlags.empty(); }
+  }
+  function flaggedToday(section, st) {
+    var f = flagId(section, st);
+    return !!f.id && !!StudentFlags.get(readFlags(), f.id, localToday()).absent;
+  }
+  /* Returns '' when the flag is as wanted or not applicable, else a note for the status line. */
+  function writeFlag(section, st, on) {
+    var f = flagId(section, st);
+    if (!f.id) return on ? ' (' + f.why + ', so other tools will not skip them)' : '';
+    var day = localToday();
+    var cur = readFlags();
+    if (!on && !StudentFlags.get(cur, f.id, day).absent) return '';
+    var next = StudentFlags.set(cur, f.id, 'absent', on, day);
+    try { window.localStorage.setItem('crh_flags_v1', JSON.stringify(next))   /* StudentFlags.KEY, spelled out so check:registry can read it */; }
+    catch (e) { return ' (the browser refused to store the skip list)'; }
+    return '';
+  }
+
+  /* ---------- drawing ---------- */
+  function niceDate(d) {
+    var dt = new Date(d + 'T12:00:00');
+    return dt.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  }
+  function drawSections() {
+    clear(els.sectionSelect);
+    var names = Object.keys(doc.sections).sort(function (a, b) { return a.localeCompare(b); });
+    if (!names.length) els.sectionSelect.appendChild(new Option('No classes yet', ''));
+    names.forEach(function (n) { els.sectionSelect.appendChild(new Option(n + ' (' + doc.sections[n].students.length + ')', n)); });
+    els.sectionSelect.value = doc.current && doc.sections[doc.current] ? doc.current : (names[0] || '');
+    if (els.sectionSelect.value) doc.current = els.sectionSelect.value;
+    var has = !!sec();
+    els.syncBtn.disabled = !has; els.removeSectionBtn.disabled = !has;
+    els.sectionSelect.disabled = !has;
+  }
+
+  function drawToday() {
+    var s = sec();
+    clear(els.tiles);
+    els.noClass.hidden = !!s;
+    els.allPresentBtn.disabled = !s;
+    if (!s) { clear(els.totals); els.totals.appendChild(el('span', 'sub', 'No class chosen yet.')); els.flagHint.textContent = ''; return; }
+    var t = C.totals(s, iso);
+    clear(els.totals);
+    els.totals.appendChild(el('span', 'big', C.summaryLine(t)));
+    els.totals.appendChild(el('span', 'sub', niceDate(iso) + (iso === localToday() ? ' (today)' : '')));
+    els.flagHint.textContent = iso === localToday()
+      ? 'Absent or Excused today: Name Picker, Group Generator and Command Center will skip them today.'
+      : 'This is not today, so marking changes only this sheet and the skip list is left alone.';
+    s.students.forEach(function (st) {
+      var m = C.markOf(s, iso, st.id), l = C.lunchOf(s, iso, st.id);
+      var away = m === 'A' || m === 'E';
+      var li = el('li', 'tile' + (m ? ' st-' + m : ''));
+      var b = el('button', 'who');
+      b.type = 'button'; b.setAttribute('data-sid', st.id);
+      var nm = el('span', 'nm', st.name);
+      nm.appendChild(el('span', 'word', m ? C.MARK_WORDS[m] : 'Not marked'));
+      b.appendChild(nm);
+      b.appendChild(el('span', 'chip', m || '·'));
+      b.setAttribute('aria-label', st.name + ': ' + (m ? C.MARK_WORDS[m] : 'not marked') + '. Press to change.');
+      b.addEventListener('click', function () { tap(st.id); });
+      li.appendChild(b);
+      var g = el('div', 'lunch');
+      g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Lunch for ' + st.name);
+      C.LUNCH.forEach(function (k) {
+        var lb = el('button', '', C.LUNCH_WORDS[k]);
+        lb.type = 'button';
+        lb.setAttribute('aria-pressed', l === k ? 'true' : 'false');
+        lb.disabled = away;
+        lb.addEventListener('click', function () { lunch(st.id, l === k ? '' : k); });
+        g.appendChild(lb);
+      });
+      li.appendChild(g);
+      els.tiles.appendChild(li);
+    });
+  }
+
+  function drawWeek() {
+    var s = sec();
+    clear(els.weekTable);
+    if (!s) { els.weekLabel.textContent = ''; return; }
+    var w = C.week(s, iso);
+    els.weekLabel.textContent = 'Week of ' + niceDate(w.monday);
+    var thead = el('thead'), hr = el('tr');
+    hr.appendChild(el('th', 'nm', 'Student'));
+    w.days.forEach(function (d) {
+      var th = el('th', '', new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'numeric', day: 'numeric' }));
+      th.scope = 'col'; hr.appendChild(th);
+    });
+    ['Absent', 'Tardy', 'Excused'].forEach(function (h) { var th = el('th', '', h); th.scope = 'col'; hr.appendChild(th); });
+    hr.firstChild.scope = 'col';
+    thead.appendChild(hr); els.weekTable.appendChild(thead);
+    var tb = el('tbody');
+    w.rows.forEach(function (r) {
+      var tr = el('tr');
+      var th = el('th', 'nm', r.name); th.scope = 'row'; th.style.fontWeight = '400'; tr.appendChild(th);
+      r.marks.forEach(function (m) { tr.appendChild(el('td', m ? 'st-' + m : '', m || '')); });
+      [r.A, r.T, r.E].forEach(function (n) { tr.appendChild(el('td', '', String(n))); });
+      tb.appendChild(tr);
+    });
+    els.weekTable.appendChild(tb);
+    var tf = el('tfoot'), fr = el('tr');
+    fr.appendChild(el('td', 'nm', 'Here / absent'));
+    w.dayTotals.forEach(function (t) { fr.appendChild(el('td', '', t.here + ' / ' + t.absent)); });
+    for (var i = 0; i < 3; i++) fr.appendChild(el('td', '', ''));
+    tf.appendChild(fr); els.weekTable.appendChild(tf);
+  }
+
+  function drawView() {
+    els.viewToday.hidden = view !== 'today'; els.viewWeek.hidden = view !== 'week'; els.viewPrint.hidden = view !== 'print';
+    els.tabToday.setAttribute('aria-pressed', String(view === 'today'));
+    els.tabWeek.setAttribute('aria-pressed', String(view === 'week'));
+    els.tabPrint.setAttribute('aria-pressed', String(view === 'print'));
+    els.dateInput.value = iso;
+    if (view === 'today') drawToday();
+    if (view === 'week') drawWeek();
+    var has = !!sec();
+    els.printBtn.disabled = !has; els.previewBtn.disabled = !has; els.csvBtn.disabled = !has;
+  }
+  function refocus(sid) {
+    var b = els.tiles.querySelector('button.who[data-sid="' + String(sid).replace(/["\\]/g, '') + '"]');
+    if (b) b.focus();
+  }
+
+  /* ---------- actions ---------- */
+  function tap(sid) {
+    var s = sec(); if (!s) return;
+    var st = s.students.filter(function (x) { return x.id === sid; })[0]; if (!st) return;
+    var m = C.nextMark(C.markOf(s, iso, sid));
+    C.setMark(s, iso, sid, m);
+    var note = '';
+    if (iso === localToday()) note = writeFlag(s, st, m === 'A' || m === 'E');
+    save(); drawToday(); refocus(sid);
+    var skip = iso === localToday() && (m === 'A' || m === 'E') && !note ? ' Name Picker, Group Generator and Command Center will skip them today.' : '';
+    say(st.name + ': ' + (m ? C.MARK_WORDS[m] : 'not marked') + '.' + (note ? note : skip));
+  }
+  function lunch(sid, choice) {
+    var s = sec(); if (!s) return;
+    C.setLunch(s, iso, sid, choice);
+    save(); drawToday();
+    var b = els.tiles.querySelector('button.who[data-sid="' + String(sid).replace(/["\\]/g, '') + '"]');
+    if (b) { var g = b.parentNode.querySelector('.lunch'); var on = g && g.querySelector('[aria-pressed="true"]'); (on || b).focus(); }
+  }
+  els.allPresentBtn.addEventListener('click', function () {
+    var s = sec(); if (!s) return;
+    var today = iso === localToday();
+    var skip = today ? s.students.filter(function (st) { return flaggedToday(s, st); }).map(function (st) { return st.id; }) : [];
+    var changed = C.markAllPresent(s, iso, skip);
+    if (today) changed.forEach(function (id) {
+      var st = s.students.filter(function (x) { return x.id === id; })[0];
+      if (st) writeFlag(s, st, false);
+    });
+    save(); drawToday();
+    say(changed.length + ' marked present.' + (skip.length ? ' ' + skip.length + ' already absent today in Class Roster Hub were left alone.' : ''));
+  });
+
+  els.addSectionBtn.addEventListener('click', function () {
+    var name = els.rosterSelect.value;
+    if (!name) { say('Pick a saved roster first.'); return; }
+    if (doc.sections[name]) { doc.current = name; save(); drawSections(); drawView(); say(name + ' is already in your classes.'); return; }
+    if (Object.keys(doc.sections).length >= C.MAX_SECTIONS) { say('That is the most classes this tool keeps.'); return; }
+    var s = C.blankSection(name);
+    C.syncStudents(s, rosterStudents(name));
+    if (!s.students.length) { say('That roster has no students.'); return; }
+    doc.sections[name] = s; doc.current = name;
+    save(); drawSections(); drawView();
+    say(name + ' added with ' + s.students.length + ' students.');
+  });
+  els.syncBtn.addEventListener('click', function () {
+    var s = sec(); if (!s) return;
+    var r = C.syncStudents(s, rosterStudents(s.rosterName));
+    save(); drawSections(); drawView();
+    say(r.added || r.removed ? r.added + ' added, ' + r.removed + ' removed (their marks went with them).' : 'The class already matches the roster.');
+  });
+  els.removeSectionBtn.addEventListener('click', function () {
+    var s = sec(); if (!s) return;
+    if (!window.confirm('Remove ' + doc.current + ' and all its attendance and lunch marks from this device?')) return;
+    delete doc.sections[doc.current];
+    doc.current = Object.keys(doc.sections)[0] || '';
+    save(); drawSections(); drawView(); say('Class removed.');
+  });
+  els.sectionSelect.addEventListener('change', function () {
+    if (doc.sections[els.sectionSelect.value]) { doc.current = els.sectionSelect.value; save(); drawView(); }
+  });
+
+  function goDay(d) { if (C.validIso(d)) { iso = d; drawView(); } }
+  els.dateInput.addEventListener('change', function () { goDay(els.dateInput.value); });
+  els.prevDayBtn.addEventListener('click', function () { goDay(C.addDays(iso, view === 'week' ? -7 : -1)); });
+  els.nextDayBtn.addEventListener('click', function () { goDay(C.addDays(iso, view === 'week' ? 7 : 1)); });
+  els.todayBtn.addEventListener('click', function () { goDay(localToday()); });
+  els.prevWeekBtn.addEventListener('click', function () { goDay(C.addDays(iso, -7)); });
+  els.nextWeekBtn.addEventListener('click', function () { goDay(C.addDays(iso, 7)); });
+  [['today', els.tabToday], ['week', els.tabWeek], ['print', els.tabPrint]].forEach(function (p) {
+    p[1].addEventListener('click', function () { view = p[0]; drawView(); });
+  });
+
+  /* ---------- CSV ---------- */
+  els.csvBtn.addEventListener('click', function () {
+    var s = sec(); if (!s) return;
+    var w = C.week(s, iso);
+    ExportKit.download(ExportKit.toCsv(C.weekCsvRows(w)), 'attendance-week-of-' + w.monday + '.csv', 'text/csv;charset=utf-8');
+    say('Saved the week of ' + w.monday + '.');
+  });
+
+  /* ---------- printing ---------- */
+  var built = false;
+  function weekPages(s) {
+    var w = C.week(s, iso), pages = [];
+    var n = Math.max(1, Math.ceil(w.rows.length / PER_PAGE));
+    for (var p = 0; p < n; p++) {
+      var page = el('div', 'alc-page pk-page');
+      page.appendChild(el('h2', '', 'Attendance: ' + (doc.current || '') + (n > 1 ? ' (page ' + (p + 1) + ' of ' + n + ')' : '')));
+      page.appendChild(el('p', '', 'Week of ' + niceDate(w.monday) + '. P present, A absent, T tardy, E excused.'));
+      var tbl = el('table'), hr = el('tr');
+      hr.appendChild(el('th', 'nm', 'Student'));
+      w.days.forEach(function (d) { hr.appendChild(el('th', '', new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'numeric', day: 'numeric' }))); });
+      ['Abs', 'Tdy', 'Exc'].forEach(function (h) { hr.appendChild(el('th', '', h)); });
+      var th = el('thead'); th.appendChild(hr); tbl.appendChild(th);
+      var tb = el('tbody');
+      w.rows.slice(p * PER_PAGE, (p + 1) * PER_PAGE).forEach(function (r) {
+        var tr = el('tr'); tr.appendChild(el('td', 'nm', r.name));
+        r.marks.forEach(function (m) { tr.appendChild(el('td', 'k', m)); });
+        [r.A, r.T, r.E].forEach(function (x) { tr.appendChild(el('td', '', String(x))); });
+        tb.appendChild(tr);
+      });
+      tbl.appendChild(tb); page.appendChild(tbl);
+      pages.push(page);
+    }
+    return pages;
+  }
+  function lunchPage(s) {
+    var t = C.totals(s, iso);
+    var page = el('div', 'alc-page pk-page'), half = el('div', 'pk-half');
+    half.appendChild(el('h2', '', 'Lunch count: ' + (doc.current || '')));
+    half.appendChild(el('p', '', niceDate(iso) + '. ' + C.summaryLine(t) + '.'));
+    var big = el('div', 'lc-big');
+    [['Hot', t.lunch.hot], ['Cold', t.lunch.cold], ['Bag', t.lunch.bag], ['No choice', t.noLunch], ['Absent', t.absent]].forEach(function (p) {
+      var d = el('div'); d.appendChild(el('b', '', String(p[1]))); d.appendChild(document.createTextNode(p[0])); big.appendChild(d);
+    });
+    half.appendChild(big);
+    var cols = el('div', 'lc-cols');
+    C.LUNCH.forEach(function (k) {
+      var c = el('div'); c.appendChild(el('h3', '', C.LUNCH_WORDS[k]));
+      var ul = el('ul');
+      s.students.forEach(function (st) {
+        var m = C.markOf(s, iso, st.id);
+        if (m !== 'A' && m !== 'E' && C.lunchOf(s, iso, st.id) === k) ul.appendChild(el('li', '', st.name));
+      });
+      c.appendChild(ul); cols.appendChild(c);
+    });
+    half.appendChild(cols);
+    page.appendChild(half);
+    return [page];
+  }
+  function buildSheet() {
+    var s = sec(); if (!s) return false;
+    PrintKit.setPage({ paper: paper, orientation: 'portrait', margin: '0.5in' });
+    clear(els.printArea);
+    (printMode === 'lunch' ? lunchPage(s) : weekPages(s)).forEach(function (p) { els.printArea.appendChild(p); });
+    built = true;
+    return true;
+  }
+  function printSheet() { if (buildSheet()) window.print(); }
+  els.printBtn.addEventListener('click', printSheet);
+  els.previewBtn.addEventListener('click', function () {
+    if (buildSheet()) PrintKit.preview({ trigger: els.previewBtn, onPrint: printSheet });
+  });
+  window.addEventListener('beforeprint', function () { if (!built) buildSheet(); });
+  window.addEventListener('afterprint', function () { built = false; });
+  [els.modeWeek, els.modeLunch].forEach(function (r) { r.addEventListener('change', function () { if (r.checked) { printMode = r.value; built = false; } }); });
+  els.paperSelect.addEventListener('change', function () { paper = els.paperSelect.value; built = false; });
+
+  /* ---------- go ---------- */
+  drawSections();
+  drawView();
+  document.body.setAttribute('data-ready', 'yes');
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

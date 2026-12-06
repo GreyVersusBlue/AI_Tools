@@ -34,6 +34,7 @@
 <script src="../_shared/seating-read.js"></script>
 <script src="../_shared/list-sentence.js"></script>
 <script src="../_shared/speak.js"></script>
+<script src="lesson-plan-week-grid/lpw-core.js"></script>
 <script src="packet-builder/sections.js"></script>
 <script src="packet-builder/providers.js"></script>
 <style>
@@ -424,6 +425,11 @@
   <div class="toggle-row" id="agendaPullRow" style="gap:10px; flex-wrap:wrap; margin-top:6px;" hidden>
     <button type="button" class="small" id="agendaPullBtn">Pull today's agenda</button>
     <span class="opt" id="agendaPullNote" role="status" aria-live="polite"></span>
+  </div>
+  <div class="toggle-row" id="weekPullRow" style="gap:10px; flex-wrap:wrap; margin-top:6px;" hidden>
+    <select id="weekPullPick" aria-label="Which class's lesson to pull from the week plan" hidden></select>
+    <button type="button" class="small" id="weekPullBtn">Pull the lesson from the week plan</button>
+    <span class="opt" id="weekPullNote" role="status" aria-live="polite"></span>
   </div>
 
   <div class="toggle-row">
@@ -897,6 +903,7 @@ Ms. Foyle may assist with the ESOL student in this class"></textarea>
     renderPerPeriodBlocks();
     if (fresh) suggestTitle(dateStr);
     renderAgendaPull();
+    renderWeekPull();
   }
 
   function switchToDay(dateStr) {
@@ -1509,9 +1516,9 @@ Ms. Foyle may assist with the ESOL student in this class"></textarea>
     const lines = atTop ? [line].concat(rest) : rest.concat([line]);
     return lines.join('\n');
   }
-  el('agendaPullBtn').addEventListener('click', () => {
-    const a = agendaFor(currentDay);
-    if (!a) { renderAgendaPull(); return; }
+  // The pull itself, shared by the two sources below. `a` is { doNow, objective, homework, materials, agenda: [{ t, min? }] }.
+  // Returns the words for what went in, or null when nothing changed.
+  function applyPull(a) {
     const sched = el('scheduleText'), over = el('overviewText'), mat = el('materialsNote');
     const before = [sched.value, over.value, mat.value];
     let s = sched.value;
@@ -1526,15 +1533,62 @@ Ms. Foyle may assist with the ESOL student in this class"></textarea>
     over.value = o;
     const matFilled = !!(a.materials && !mat.value.trim());
     if (matFilled) mat.value = a.materials;
-    if (sched.value === before[0] && over.value === before[1] && mat.value === before[2]) {
-      el('agendaPullNote').textContent = 'Everything from Daily Agenda is already on the plan.';
-      return;
-    }
+    if (sched.value === before[0] && over.value === before[1] && mat.value === before[2]) return null;
     [sched, over, mat].forEach(f => f.dispatchEvent(new Event('input', { bubbles: true })));
     const got = [a.doNow && 'the Do Now', a.objective && 'the objective', items.length && (items.length + (items.length === 1 ? ' agenda item' : ' agenda items')), a.homework && 'the homework', matFilled && 'the materials'].filter(Boolean);
-    el('agendaPullNote').textContent = 'Pulled ' + (window.ListSentence ? ListSentence.join(got) : got.join(', ')) + ' from Daily Agenda.';
+    return window.ListSentence ? ListSentence.join(got) : got.join(', ');
+  }
+  el('agendaPullBtn').addEventListener('click', () => {
+    const a = agendaFor(currentDay);
+    if (!a) { renderAgendaPull(); return; }
+    const got = applyPull(a);
+    el('agendaPullNote').textContent = got === null ? 'Everything from Daily Agenda is already on the plan.' : 'Pulled ' + got + ' from Daily Agenda.';
   });
   renderAgendaPull();
+
+  // G30: the day's lesson from 119 Lesson Plan Week Grid. The Packet Builder's week-plan provider reads 119's key through
+  // LessonWeek.dayCells() and hands back the classes with something written for the day on screen (currentDay); this page
+  // names no key of 119 and writes nothing there. With one class that day the press takes it; with more, a list names
+  // them (the grid's own class names) and the press takes the one chosen. The topic becomes the lesson title (the note says
+  // what it replaced); the rest goes in as the agenda pull above puts it, the activities one a line as agenda items, so
+  // pulling twice changes nothing.
+  function weekFor(iso) {
+    if (!window.PacketSections || !iso) return null;
+    try { return PacketSections.load('week-plan', { read: PacketSections.readerFor(localStorage), todayISO: iso }) || null; } catch (e) { return null; }
+  }
+  function renderWeekPull() {
+    const row = el('weekPullRow'), pick = el('weekPullPick');
+    const w = weekFor(currentDay);
+    row.hidden = !w;
+    if (!w) return;
+    const keep = pick.value;
+    pick.textContent = '';
+    w.cells.forEach(c => {
+      const o = document.createElement('option');
+      o.value = c.rowId; o.textContent = c.name || 'Class';
+      pick.appendChild(o);
+    });
+    if (w.cells.some(c => c.rowId === keep)) pick.value = keep;
+    pick.hidden = w.cells.length < 2;
+  }
+  el('weekPullBtn').addEventListener('click', () => {
+    const w = weekFor(currentDay);
+    if (!w) { renderWeekPull(); return; }
+    const c = w.cells.find(x => x.rowId === el('weekPullPick').value) || w.cells[0];
+    const cell = c.cell;
+    const items = window.LessonWeek ? LessonWeek.activityItems(cell.activities, 8, 140) : [];
+    const got = applyPull({ doNow: cell.doNow, objective: cell.objective, homework: cell.homework, materials: cell.materials, agenda: items });
+    const t = el('lessonTitle'), oldTitle = t.value.trim();
+    let titled = '';
+    if (cell.topic && oldTitle !== cell.topic) {
+      t.value = cell.topic;
+      t.dispatchEvent(new Event('input', { bubbles: true }));
+      titled = oldTitle ? 'the title (replacing "' + oldTitle + '")' : 'the title';
+    }
+    const parts = [titled, got].filter(Boolean);
+    el('weekPullNote').textContent = parts.length ? 'Pulled ' + parts.join(', ') + ' from the ' + (c.name ? c.name + ' lesson' : 'week plan') + '.' : 'This sub plan already has everything from the week plan\u2019s lesson.';
+  });
+  renderWeekPull();
 
   // Path 10 P4: draw the room from the seating chart saved in the Seating Chart Generator instead of
   // asking for an image. The Packet Builder's seating section (packet-builder/providers.js) reads the
