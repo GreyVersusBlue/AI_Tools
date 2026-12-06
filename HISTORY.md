@@ -116,6 +116,8 @@ to add a to-do to this file, it belongs there instead.
 
 **Not verified.** No teacher has read the 112 prompts; nothing printed.
 
+**Fix after verification (AI-181b, 2026-12-05, `CACHE_VERSION` v715).** The README text said "312 prompts (156 middle school, 156 high school)": the bank, counted with Node off `WritingPrompts.PROMPTS`, holds 172 middle school and 140 high school (the old five genres 100 + 100, the new four 72 + 40). `index-rows.json`'s `readme` now says 172 and 140, and `build:index` rewrote README.md. The grade 8 analysis prompt "one piece of figurative language, in the text, such as..." lost its stray commas, and its `wpg-tags.js` key changed with it. No other content changed. `test:writing-prompt-tags` 1163/0, `-genres` 84/0, `-scaffolds-core` 38432/0, `-scaffolds` 139/0, `check:index`, lint and every guard green.
+
 ## AI-183 G03 part 1 (selector line code): the home page's "I need to…" task data and its build-index rendering (improvement list row 85, 2026-12-05, `CACHE_VERSION` v709, no decision numbers)
 
 **Where things stood.** As the spec said: no task view, "I need to" nowhere in `index.html`, and every slug in the spec's seven lists a row of `index-rows.json`. One thing differed: the spec counts 4-6 links a card and lists 38 (not the 40 the Operator's note assumed).
