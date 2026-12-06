@@ -1208,7 +1208,7 @@
      "filterTags": "writing randomizer projector ela",
      "per": "43",
      "name": "Writing Prompt Generator",
-     "pitch": "200 prompts across 5 genres, split by middle school / high school &mdash; pick a genre, hit generate.",
+     "pitch": "312 prompts across 9 genres, split by middle school / high school &mdash; pick a genre, hit generate.",
      "comment": "Never has writer's block.",
      "chips": [
       "writing",
@@ -1218,7 +1218,7 @@
      "grade": "A",
      "gradeTitle": "Comment: never has writer&rsquo;s block.",
      "icon": "t025",
-     "readme": "200 prompts (100 middle school, 100 high school) across five genres, with a big projector-friendly display and a session history."
+     "readme": "312 prompts (156 middle school, 156 high school) across nine genres, with grade 6-8 and purpose filters, a big projector-friendly display and a session history."
     },
     {
      "d": "1468ms",
@@ -2755,6 +2755,10 @@
     {
      "tool": "parent-communication-templates",
      "why": "Fill-in letters, one at a time or for a whole roster."
+    },
+    {
+     "tool": "weekly-newsletter",
+     "why": "A one-page letter home each week, printed or copied into an email."
     },
     {
      "tool": "progress-report-parser",

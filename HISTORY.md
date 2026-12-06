@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-185 M14 (selector line code): 061's Compare and order sheet, Percent of and percent change sheet, and pictures beside Convert rows (improvement list row 91, 2026-12-05, `CACHE_VERSION` v710, no decision numbers)
+## AI-185 M14 (selector line code): 061's Compare and order sheet, Percent of and percent change sheet, and pictures beside Convert rows (improvement list row 91, 2026-12-05, `CACHE_VERSION` v714, no decision numbers; built as v710, moved above AI-181/182/184's v709-v712 and AI-186's v713 when main was merged in)
 
 **Where things stood.** As the spec said in substance: none of the three existed. What differed from its reading: the line numbers have moved (`makeRow` is l.301, `tableHtml` l.385); the seeded generator is `_shared/rng.js` (`Rng.make`) now, not a local `makeRng`; and the repeating-decimal bar the spec said not to touch has since shipped (`valueHtml`, `smoke-repeating.mjs`), and is still untouched.
 
@@ -27,6 +27,86 @@ to add a to-do to this file, it belongs there instead.
 **Tests.** `npm run test:fdp-sheets` (pure, 37 checks: 5,000 seeds of order sets re-read with BigInt for distinctness, exact forms, the sorted key and the 0.04 gap; every percent row recomputed; bar and grid counts read back off the SVG; the spec's spot checks as literals; 7 mutants, each caught). `npm run test:fdp-sheets-smoke` (page, port 8972, 61 checks: switching sheets, worksheet and key, the key re-sorted with BigInt, pictures, links old and new and junk, the print titles, PDF page counts, axe). `test:fraction-decimal-percent` and `-repeating` unchanged and green.
 
 **Not verified.** Nothing printed on paper. Above 1 with pictures, a 12-row Convert sheet runs to three PDF pages (up to five stacked bars a row); the suite allows up to two each and says so. `npm run path7:next -- --only 061`: nothing to report.
+
+## AI-186 G03 part 2 (selector line code): the home page's "By subject" / "I need to…" switch (improvement list row 85, 2026-12-05, `CACHE_VERSION` v713, no decision numbers; built as v711, moved above AI-182's v711 and AI-184's v712 when main was merged in)
+
+**Where things stood.** As AI-183 left it: `<section id="tasks" hidden>` rendered above `.table-head`, outside `#rows`, and read by nothing. Two things differed from the spec: the foot comment "localStorage: …" it asks to update does not exist in `index.html` (the page's keys are named in the script at `LS_CATS`, and the backup-reminder scan already skips every `gvb-home-` key), and the page's palette is its own `:root`, not ink-paper's, so the switch and cards use the page's tokens.
+
+**What it is.** A `role="group"` labelled Browse with two `aria-pressed` buttons, "By subject" and "I need to…", between the search row and the tag bar. The task view shows the seven cards (a grid, 18rem a card, one column on a phone) and hides `.listbar`, `.table-head` and `#rows`. The choice is `gvb-home-view` (`'subject'`, the default, or `'tasks'`), declared in the registry's `shared` row. `showView()` runs at the end of `applyFilters()`: any text in `#filter` or a picked tag shows the subject list without changing the stored choice, and clearing brings the cards back. Pressing "I need to…" while a search or a tag is on clears them. `index.html` is 222,642 bytes (219,019 before).
+
+**Calls made, each cheap to reverse.**
+- *Weekly Newsletter Builder joins Talk with families* (the verifier's suggestion; five links now). *Daily Agenda did not join Start class*: that card already has six, the most a card may hold.
+- *The pressed button is `--panel` on `--accent`*, as the pressed tag chips already are, so `test:brand` reads it the same way.
+
+**Second-model content check** (Opus; the one new line and the three labels): all OK, nothing changed.
+
+**Tests.** `npm run test:home` gains cases 16-20: the default is By subject with no stored view; I need to… shows seven cards and hides the bar, head and list, is stored and survives a reload; every task link's href, name and why are its row's in `index-rows.json` (38 links) and on the page; "jeopardy" in the filter shows only Review Game Board's row, clearing brings the cards back; a picked tag is cleared by I need to…; Enter and Space work; axe (serious and critical, and heading-order, link-name and button-name at any impact) is clean on the task view in both themes. Screenshots in `~/projects/AI_Tools-IMPROVEMENT-SHOTS/AI-186/` (light and dark at 1920 x 1080, 1280 x 720 and 375 x 812). Also run: `test:build-index`, `test:registry`, `test:theme`, `test:a11y -- --only index`, `test:brand`, and the guards (`check:index`, `check:registry`, `check:hidden-flex`, `check:entities`, `check:print-clip`, `check:inline-sinks`, `check:precache -- --base origin/main`, `check:docs-commands`, `check:social`, `check:tests`, `check:dedupe`, `lint`).
+
+**Not verified.** No teacher has used the task view; nothing printed (the home page has no print view).
+
+## AI-184 G16 (selector line code): 008 Behavior & Points, a class store, a spendable balance and a "positive note home" prompt (improvement list row 86, 2026-12-05, `CACHE_VERSION` v712, no decision numbers; built as v709, moved above AI-181/182/183's v709 to v711 on merge)
+
+**Where things stood.** As the spec said: not built. 008 stores one key (`behavior-points-tracker-sections`); no economy field existed; 085 and 042 read no URL parameters; no handoff involves 008. One difference: 008's page and files are in `SHELL_URLS` (it is a front-of-room tool), so `store.js` went into both lists, not only `PRECACHE_URLS`.
+
+**What it is.** `Tools/behavior-points-tracker/store.js` (`BPStore`, pure, the `term.js` shape) holds the arithmetic: earned is every archived day's points plus today's (negatives count), spent is the spend log's costs, balance is earned minus spent and never below 0, a spend past the balance is refused with a sentence, an undo takes one spend back by id. The page has a Class store card (up to 12 rewards with a label and a cost, the last five purchases with Undo, "Note home at N points earned", the students who have reached N with "Mark sent" and two plain links to 085 and 042, and the notes already sent with "Unmark"), and on each board card, only in the "Names and points" view and only once a reward exists, a balance line, a Spend button (a dialog of the rewards) and "note home due". The term CSV gains "Spent (to date)" and "Balance (now)" when a section in it has a store.
+
+**Stored, all optional and added only once used:** `rewards`, `spend` (newest first, 300 at most), `noteHomeAt`, `noteHome` (`{ name: iso }`), and `storeCarry` (`{ earned, spent }` per name). A section that never opened the store is byte for byte what it was (`smoke-teams.mjs`'s golden and `smoke-shared-record.mjs` pass unchanged). No new key, so no registry row change; `HISTORY_LIMIT`, the archive shape and the one running total per team are unchanged.
+
+**Calls made, each cheap to reverse.**
+- *The questions-table default:* purchases are listed on the teacher's card only, never on the board, and the board's balance and Spend button show in "Names and points" alone (not in positives-only, initials or class-total).
+- *`storeCarry`:* a day that falls off the 90-day archive, or a spend past the 300-entry log, is folded into a per-name carry, so trimming old records never moves a balance. Only made once something falls off a section whose store is in use.
+- *The note-home number reads earned, not balance:* spending does not take a note home away. It fires once per student until unmarked; no second note at 2N.
+- *The CSV columns went into the term CSV* (one line per student), not the history CSV (one line per student per day, where a running balance would repeat meaninglessly); they are labelled as of now, since a spend is not a dated day.
+- *The links carry no name or score* and the page writes nothing of 085's or 042's.
+- *A rename* (Class Roster Hub) moves a student's purchases, carry and note mark with their points.
+- *Year-end rollover* (`br-rollover.js`, 009's) now empties `spend`, `noteHome` and `storeCarry` and keeps `rewards` and `noteHomeAt`; its fixture in `_rollover-fixtures.mjs` checks both halves.
+
+**Second-model wording check** (Opus; the store card, dialog and message strings, 15 items): took "Recent purchases" for "Recent spends", a unit on "Reached N points", the singular "1 point" everywhere, "never below 0" in the hint and the dialog when it applies, "note home due" on the card, "You can add up to 12 rewards." It also asked whether "note home due" on a projected card shows students too much; kept, because it appears only in "Names and points", the view that already shows every total.
+
+**Tests.** `npm run test:behavior-store-core` (pure Node, `smoke-store-core.mjs`, 50 checks, four deliberate breaks each caught: the floor, the carry, the refusal edge, the sent mark) and `npm run test:behavior-store` (browser, `smoke-store.mjs`, port 8980, 47 checks: no store on the board with no rewards and nothing written, add rewards, a spend that does not tap a point, a refusal that stores nothing, undo, the four display modes, the note-home line and its two hrefs, Mark sent, the term CSV, archive keeps balances, a name with markup, axe with the dialog open, 360 px).
+
+**Not done / not verified.** The spec's optional printed-report balance. No teacher has run a store with a class; no CSV opened in a spreadsheet.
+## AI-182 H07 session 2 (selector line code): 056's Fall of the Roman Republic and The Silk Road example packets (improvement list row 83, 2026-12-05, `CACHE_VERSION` v711, no decision numbers; built as v709, moved above AI-183's v709 and AI-181's v710)
+
+**Where things stood.** As session 1 left it (AI-179 above): the "Example packet" menu with Child Labor, Revolution and Westward; `DbqExamples.packets` in `Tools/dbq-source-packet-builder/dbq-examples.js`; words and text hashes frozen in `example-packets.test.mjs`; `smoke-example-packets.mjs` driving every entry of the data file, so new packets are tested by the same loop with no new suite. Nothing differed.
+
+**What shipped.** Two packets added to `dbq-examples.js`, so the menu now has five: Child Labor, Causes of the American Revolution, Westward Expansion, Fall of the Roman Republic, The Silk Road.
+- *Fall of the Roman Republic* has four sources: an excerpt of Plutarch's *Tiberius Gracchus* (the "savage beasts... air and light" speech), a composite senator's defence of the old order (133 BCE), a composite discharged soldier's complaint (about 100 BCE, after the army reforms of 107 BCE), and an excerpt of Suetonius's *Julius* 31–32 (the Rubicon and "The die is cast"). Word counts are 113, 123, 113 and 94. Prompt: why the Republic turned to one-man rule between 133 and 27 BCE.
+- *The Silk Road* has four composites: a Han court record of Zhang Qian's return (about 126 BCE), a Buddhist monk's letter from Dunhuang (about 400 CE), a caravan guide's advice at Dunhuang (about 650 CE) and a Sogdian merchant's ledger from Samarkand (about 720 CE). Word counts are 114, 107, 110 and 109. The context paragraph says that all four were written for this packet.
+- The teacher page (from "Show length and difficulty on the key page") now ends a composite's line with ", composite (written for this packet)". The mark is read off the citation, so an excerpt is never marked. This was the optional fix suggested by AI-179's verifier.
+
+**Calls made, each cheap to reverse.**
+- *The Suetonius citation says 1913, not the spec's 1914.* 1913 is what LacusCurtius gives for the Rolfe Loeb volume, and that is the copy checked; catalogues differ. Both years are public domain.
+- *The Silk Road is all composite,* as the spec says. No real name is given as an author. Zhang Qian appears only in the third person, in a record whose citation says it is "a composite based on the Han histories' account".
+- *A citation's year may be an ancient one.* `example-packets.test.mjs` now accepts "133 BCE" or "about 400 CE" as well as a four-digit year. The test also requires every composite's title to start with "A"/"An", naming a role rather than a person.
+- *Composite titles carry no "(composite)" suffix.* The second model suggested one, but the citation, the context paragraph (Silk Road) and the teacher page already say it, and the Revolution packet's composite has no suffix either.
+
+**Where each excerpt was checked word for word** (every fragment between omissions was found by script in the downloaded text, 2026-12-05):
+- Plutarch, *Life of Tiberius Gracchus*, Dryden's translation revised by A. H. Clough (1859): Project Gutenberg #674, https://www.gutenberg.org/cache/epub/674/pg674.txt
+- Suetonius, *Julius* 31.2–32, translated by J. C. Rolfe (Loeb, 1913): LacusCurtius, https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Suetonius/12Caesars/Julius*.html. The page's section marker "32 1", which falls between two quoted sentences, is not text.
+
+**Second-model check.** A Sonnet subagent re-ran both quote checks against the same files and checked every fact in the contexts and composites. It found no factual or quotation errors. Three of its wording suggestions were taken:
+- Augustus "became Rome's sole ruler in practice, though he kept the Republic's offices and forms", in place of "ruled alone".
+- The Caesar question now asks why he hesitates and what "the die is cast" means. The cut leaves out why crossing under arms was illegal, so the old question could not be answered from the source.
+- The guide says caravans "avoid crossing" the Taklamakan, in place of "no caravan crosses it".
+
+**Not verified.** Nothing was printed on paper. The tags read Plutarch and Suetonius as Challenging and the composites as Easier; the thresholds were not tuned. The "about 400 CE" monk and the "about 720 CE" ledger are plausible settings, not documented events.
+## AI-181 E05 session 2 (selector line code): 025's 112 reading and poetry prompts and their tags (improvement list row 81, 2026-12-05, `CACHE_VERSION` v710, no decision numbers; built as v709, moved above AI-183's v709 when main was merged in)
+
+**Where things stood.** As AI-176 left it and the verifier's brief said: four new genres with 4 placeholder prompts per band (32), all tagged; the page's text still said "200 prompts"; 025's own files were 194,464 bytes, under the 200,000 B open-once line.
+
+**What shipped.** `wpg-prompts.js` holds 18 middle school prompts per new genre (6 tagged for each of grades 6, 7 and 8) and 10 high school ones: 72 + 40 = 112, the 32 placeholders kept and 80 added, each tagged in `wpg-tags.js` with one grade (ms) and one or two purposes. The page's three meta descriptions, its footer and the index row (pitch and README text) now say 312 prompts in nine genres. 025's files are 222 KB, so the page and its six files moved from `PRECACHE_URLS` to an `OPEN_ONCE` list (CLAUDE.md's list of open-once tools names 025).
+
+**Calls made, each cheap to reverse.**
+- *Four placeholders were reworded*, keys and bank together: the grade 7 analysis "one character changes" and the grade 8 CER "a main character values most" now say "person, character or idea" / "person or main character" so they fit an article (the second model's point), and two said "after reading" or "a character" without "the text", which the brief requires. No test or golden named them.
+- *"All genres" still mixes the old five only* (AI-176's call, kept: the golden).
+- *The poetry starters were not rewritten.* The verifier flagged that "If you look closely..." does not open a found poem; with acrostics, cinquains and haiku in the list now, no shared starter fits every form, and that is E06's review of the starters, not this row.
+
+**Second-model content check** (Sonnet; content pack `Tools/writing-prompt-generator/wpg-prompts.js` + `wpg-tags.js`, 112 prompts): every poetic form's definition right (cinquain 2-4-6-8-2, villanelle, golden shovel, haiku, ABAB quatrains, sonnet). It accepted 100 of 112 and asked for 10 changes, all taken (two reworded so they still say "the text"): a title prompt too close to the grade 6 CER's title prompt (now a comparison-or-contrast prompt); "one character changes" and "a main character values most" (fiction only); "turning point" (now "where the story, argument or idea shifts"); "tell the text from its point of view" (awkward); the golden shovel's line capped at six to ten words; two hs analysis prompts too close to hs response placeholders (now a contrast prompt and a kinds-of-evidence prompt); "which choice in the text" (now names who chooses); "I hear" put in quotation marks. Of its two watch items one was taken: the grade 8 "analyze one sentence" prompt is a journal, not a quick write.
+
+**Tests.** `npm run test:writing-prompt-tags` now pins the counts (18 and 10 per genre, six per grade, 72 and 40) and the brief's mechanical rules for every new prompt: full stop or question mark, ASCII, "the text" and an amount of evidence in every reading prompt, a poem asked for in every poetry prompt, claim, evidence and reasoning in every CER prompt (1163 checks; the "the text" check caught six of the 112 on its first run). `test:writing-prompt-genres` 84/0 (the old settings blob byte-identical after Generate), `test:writing-prompt-scaffolds-core` 38432/0, `test:writing-prompt-scaffolds` 139/0, `test:writing-prompt` 26+40, `test:writing-prompt-month` 49/0, `test:sw-tiers` 33/0, `test:a11y -- --only 025` clean, every guard including `check:precache -- --base origin/main`.
+
+**Not verified.** No teacher has read the 112 prompts; nothing printed.
 
 ## AI-183 G03 part 1 (selector line code): the home page's "I need to…" task data and its build-index rendering (improvement list row 85, 2026-12-05, `CACHE_VERSION` v709, no decision numbers)
 

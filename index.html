@@ -356,6 +356,29 @@
   .tagclear:hover,.expandall:hover{color:var(--accent);border-color:var(--line-strong);}
   .tagclear:focus-visible,.expandall:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
 
+  /* ============ G03: By subject / I need to… ============ */
+  .viewswitch{display:flex;margin-bottom:.7rem;}
+  .viewswitch button{
+    font-family:var(--mono);font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;
+    color:var(--dim);background:var(--panel);border:1px solid var(--line);
+    padding:.55rem .95rem;cursor:pointer;white-space:nowrap;
+  }
+  .viewswitch button:first-child{border-radius:6px 0 0 6px;}
+  .viewswitch button:last-child{border-radius:0 6px 6px 0;border-left:0;}
+  .viewswitch button:hover{color:var(--ink);}
+  .viewswitch button:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+  .viewswitch button[aria-pressed="true"]{color:var(--panel);background:var(--accent);border-color:var(--accent);}
+  #tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(18rem,1fr));gap:.9rem;margin-bottom:1.4rem;}
+  #tasks article{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:.85rem 1rem .9rem;}
+  #tasks h2{font-family:var(--display);font-weight:600;font-size:1.08rem;margin:0 0 .2rem;color:var(--ink);}
+  #tasks p{margin:0 0 .55rem;color:var(--dim);font-size:.88rem;}
+  #tasks ul{list-style:none;margin:0;padding:0;}
+  #tasks li{padding:.42rem 0;border-top:1px dashed var(--line);font-size:.86rem;color:var(--dim);}
+  #tasks li a{font-family:var(--display);font-weight:600;font-size:.95rem;color:var(--ink);text-underline-offset:2px;text-decoration-color:var(--line-strong);}
+  #tasks li a:hover{color:var(--accent);text-decoration-color:currentColor;}
+  #tasks li a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  #tasks li span{display:block;}
+
   /* ============ gradebook table ============ */
   .table-head{
     display:grid;
@@ -776,6 +799,12 @@
 
   <p class="gagline" id="gagline" hidden aria-hidden="true"></p>
 
+  <!-- G03: the view a teacher last picked (gvb-home-view); typing or a tag shows the subject list -->
+  <div class="viewswitch ink" role="group" aria-label="Browse" style="--d:370ms">
+    <button type="button" id="viewSubject" aria-pressed="true">By subject</button>
+    <button type="button" id="viewTasks" aria-pressed="false">I need to…</button>
+  </div>
+
   <div class="listbar ink" style="--d:400ms">
     <details class="tagbar" id="tagbar">
       <summary>
@@ -847,6 +876,7 @@
 <ul>
 <li><a href="Tools/068-parent-contact-log.html">Parent/Guardian Contact Log</a> <span>Log each call, email or note home, and read the history before a conference.</span></li>
 <li><a href="Tools/085-parent-communication-templates.html">Parent Communication Template Generator</a> <span>Fill-in letters, one at a time or for a whole roster.</span></li>
+<li><a href="Tools/108-weekly-newsletter.html">Weekly Newsletter Builder</a> <span>A one-page letter home each week, printed or copied into an email.</span></li>
 <li><a href="Tools/089-progress-report-parser.html">Progress Report Parser</a> <span>A family-friendly progress report from Student Detail Report PDFs.</span></li>
 <li><a href="Tools/043-field-trip-permission-slip.html">Field Trip Permission Slip Generator</a> <span>Enter trip details once, then print a whole class set of slips.</span></li>
 </ul></article>
@@ -1684,7 +1714,7 @@
 <span>
 <svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#t025"/></svg>
 <span class="name">Writing Prompt Generator</span>
-<span class="pitch">200 prompts across 5 genres, split by middle school / high school &mdash; pick a genre, hit generate.</span>
+<span class="pitch">312 prompts across 9 genres, split by middle school / high school &mdash; pick a genre, hit generate.</span>
 <span class="comment" aria-hidden="true">Never has writer's block.</span>
 </span>
 <span class="tags"><span data-tag="writing">writing</span><span data-tag="randomizer">randomizer</span><span data-tag="projector">projector</span></span>
@@ -3056,7 +3086,43 @@
 
     count.innerHTML = '<b>' + shown.length + ' / ' + rows.length + '</b> present';
     empty.hidden = shown.length > 0;
+    showView();
   }
+
+  /* G03: By subject / I need to…. The choice is kept in gvb-home-view
+     ('subject', the default, or 'tasks'); any text in #filter or a tag
+     forces the subject list, so search always works, and the chosen view
+     comes back when they clear. */
+  var LS_VIEW = 'gvb-home-view';
+  var view = lsGet(LS_VIEW) === 'tasks' ? 'tasks' : 'subject';
+  var viewSubject = document.getElementById('viewSubject');
+  var viewTasks = document.getElementById('viewTasks');
+  var tasksEl = document.getElementById('tasks');
+  var listbarEl = document.querySelector('.listbar');
+  var tableHeadEl = document.querySelector('.table-head');
+  var rowsEl = document.getElementById('rows');
+  function showView() {
+    var t = view === 'tasks' && input.value.trim() === '' && selectedTags.length === 0;
+    tasksEl.hidden = !t;
+    listbarEl.hidden = t;
+    tableHeadEl.hidden = t;
+    rowsEl.hidden = t;
+    viewSubject.setAttribute('aria-pressed', t ? 'false' : 'true');
+    viewTasks.setAttribute('aria-pressed', t ? 'true' : 'false');
+  }
+  function setView(v) {
+    view = v;
+    lsSet(LS_VIEW, v);
+    if (v === 'tasks' && (input.value !== '' || selectedTags.length)) {
+      input.value = '';
+      selectedTags = [];
+      applyFilters();
+    } else {
+      showView();
+    }
+  }
+  viewSubject.addEventListener('click', function () { setView('subject'); });
+  viewTasks.addEventListener('click', function () { setView('tasks'); });
 
   function toggleTag(tag) {
     var i = selectedTags.indexOf(tag);

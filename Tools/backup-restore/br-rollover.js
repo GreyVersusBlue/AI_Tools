@@ -578,8 +578,9 @@
     } },
 
     /* 008 Behavior Points: tags and point values, display settings, teams
-       (names, colours) and the seating link stay; names, points, counts,
-       the log, history, goals, team members and team scores go. */
+       (names, colours), the store's rewards and the seating link stay; names,
+       points, counts, the log, history, goals, team members, team scores and
+       the store's purchases go. */
     { key: 'behavior-points-tracker-sections', tool: '008', kind: 'reduce', reduce: function (v) {
       return eachSet(v, 'sets', function (s, r) {
         var list = lines(s.namesText);
@@ -593,6 +594,11 @@
           if (isObj(s[f])) { var z = {}; Object.keys(s[f]).forEach(function (t) { z[t] = 0; }); s[f] = z; }
         });
         if ('teamLog' in s) s.teamLog = [];
+        /* The class store (G16): what was bought, the carried totals and the
+           notes marked sent go; the rewards and the note-home number stay. */
+        if ('spend' in s) { took(r, 'store purchases', size(s.spend)); s.spend = []; }
+        if ('noteHome' in s) s.noteHome = {};
+        if ('storeCarry' in s) s.storeCarry = { earned: {}, spent: {} };
         keeps(r, 'behaviours with their points', size(s.tags));
       }, 'classes');
     } },
