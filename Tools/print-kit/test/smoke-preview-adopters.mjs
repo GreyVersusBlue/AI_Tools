@@ -60,6 +60,7 @@
 //   Tools/118-constitution-cards.html
 //   Tools/119-lesson-plan-week-grid.html
 //   Tools/120-graphic-organizer-maker.html
+//   Tools/121-probability-lab.html
 //   Tools/097-class-jobs-chart.html
 //   Tools/099-function-machine.html
 //   Tools/101-factor-trees-charts.html
@@ -874,6 +875,23 @@ const TOOLS = [
     ],
   },
   {
+    // 121 (AI-191): one .pk-page, the results (device, trials, sentence, chart, table) or a blank tally sheet. The settings are
+    // stored; the run is not, so each state presses the run buttons (a seeded run, so the chart and table are the same each time).
+    n: '121', file: '121-probability-lab.html', piece: '.pl-sheet', paper: LETTER,
+    store: s => [['plab_settings_v1', JSON.stringify(s.set)]],
+    after: async (page, s) => {
+      await page.waitForSelector('body[data-ready="yes"]');
+      for (const n of s.runs || []) await page.click(`[data-run="${n}"]`);
+    },
+    states: [
+      { name: 'the coin, no trials yet', set: { kind: 'coin' }, pages: 1 },
+      { name: 'two dice after 1,000 trials', set: { kind: 'twodice', seeded: true, seed: 121 }, runs: [1000], pages: 1 },
+      { name: 'a 12-section spinner after 1,000 trials', set: { kind: 'spinner', sectors: 12, seeded: true, seed: 5 }, runs: [1000], pages: 1 },
+      { name: 'a blank tally sheet for two dice', set: { kind: 'twodice', printWhat: 'tally' }, pages: 1 },
+      { name: 'a blank tally sheet for a 12-section spinner', set: { kind: 'spinner', sectors: 12, printWhat: 'tally' }, pages: 1 },
+    ],
+  },
+  {
     // 099 (AI-122): portrait Letter; the worksheet, and the answer key on a second page when ticked. The table is never
     // stored, so each state feeds its inputs through the page's own box.
     n: '099', file: '099-function-machine.html', piece: '.fm-sheet tbody tr', paper: LETTER,
@@ -1195,7 +1213,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117, 118, 119 and 120 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117, 118, 119, 120 and 121 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

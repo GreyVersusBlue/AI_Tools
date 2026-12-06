@@ -14802,6 +14802,15 @@ improvement list G31, v719; the Venn diagram's text fitted inside its circles by
   colleague is the case. It would need a `share.js` param, a registry `share` line and an inline-sinks baseline line.
 - **Not built (deferred, student-facing) — a student fill-in-by-link mode.** Left out on purpose, as 072's.
 
+### 121 — Probability Lab
+
+*`Tools/121-probability-lab.html`, support in `Tools/probability-lab/`. Shipped 2026-12-05 (AI-191, improvement list M17,
+v721): see HISTORY.*
+
+- **Not built — cards without replacement.** The spec's optional step 6 (a card is not put back, with a reshuffle note at
+  52 draws). The draw is `ProbLab.draw`'s one `rng()` times 52; without replacement needs a deck that lives in the run.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left for a later G11 rerun, as the Operator said.
+
 
 ## Deferred notes moved from index.html (AI-75)
 

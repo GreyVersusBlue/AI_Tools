@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Probability Lab</title>
+<meta name="description" content="Run a spinner, a die, a coin, two dice or a card draw for 1 to 1,000 trials and compare what happened with what the probabilities predict: observed and expected percentages as bars and a table, with a sentence for the board. Print the results or a blank tally sheet.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/121-probability-lab.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/121-probability-lab.html">
+<meta property="og:title" content="Probability Lab — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Run a spinner, a die, a coin, two dice or a card draw for 1 to 1,000 trials and compare what happened with what the probabilities predict: observed and expected percentages as bars and a table, with a sentence for the board. Print the results or a blank tally sheet.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Probability Lab — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Run a spinner, a die, a coin, two dice or a card draw for 1 to 1,000 trials and compare what happened with what the probabilities predict: observed and expected percentages as bars and a table, with a sentence for the board. Print the results or a blank tally sheet.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Crect x='6' y='6' width='20' height='20' rx='4' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%231f3a5f'/%3E%3Ccircle cx='20' cy='20' r='2' fill='%231f3a5f'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%231f3a5f'/%3E%3C/svg%3E">
+<!-- 121 Probability Lab (M17, AI-191, 2026-12-05).
+
+     A spinner (2 to 12 equal sections), one die (d4, d6, d8, d12), a coin, two dice (their
+     sum) or a card draw (suit, colour or face card; a card is put back each time), run for
+     1, 10, 100 or 1,000 trials, or any number from 1 to 1,000. Trials add up until Reset.
+     What happened is a bar chart (ChartSvg.bar: observed solid, expected hatched, so the two
+     read apart in grey) and a table beside what the probabilities predict, with one sentence for the board.
+
+     Tools/probability-lab/pl-core.js (ProbLab) is the model: pure, takes an rng, and holds
+     the exact theoretical ratios (1/n, 1/2, count/36, count/52). The page only draws.
+
+     REAL CHANCE. A run uses Math.random unless "Repeatable run" is ticked, which seeds
+     Rng.make(seed) (_shared/rng.js), so the same seed gives the same run after a reload.
+     (030's wheel is the one place a spin must never be chance at play time; this is not it.)
+
+     STORED. Settings only, plab_settings_v1: the device and its option, the seed and whether
+     it is on, what to print. Results are never stored. A first visit writes nothing.
+
+     THE ANIMATION. One trial turns the spinner (a CSS transition) or pops the die, coin or
+     card in under a second; prefers-reduced-motion turns every one of them off. Larger runs
+     update at once.
+
+     PRINTING is the kit's, through print-area.css: #printArea.pk-paper (a direct child of
+     <body>) gets one .pk-page, the results (device, trials, sentence, chart, table) or a
+     blank tally sheet (outcome, theoretical probability, a tally box, a count). Preview pages
+     opens PrintKit.preview. Ctrl+P presses no button, so beforeprint builds the sheet. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/rng.js"></script>
+<script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="probability-lab/pl-core.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1500px; margin: 0 auto; }
+  .layout { display: grid; grid-template-columns: minmax(250px, 320px) 1fr; gap: 1.4rem; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+  label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .3rem; }
+  fieldset { border: 0; padding: 0; margin: 0 0 .7rem; min-width: 0; }
+  legend { font-weight: 600; font-size: .85rem; margin-bottom: .3rem; padding: 0; }
+  label.radio { display: flex; align-items: center; gap: .45rem; font-weight: 400; font-size: .95rem; margin-bottom: .25rem; padding: .15rem 0; }
+  label.radio input { width: 1.1rem; height: 1.1rem; }
+  .hint { color: var(--muted); font-size: .82rem; margin: -.15rem 0 .7rem; }
+  input[type="number"], select {
+    width: 100%; font-family: inherit; font-size: .95rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .45rem .55rem; margin-bottom: .7rem;
+  }
+  button {
+    font-family: inherit; font-size: .95rem; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+    border-radius: 7px; padding: .55rem 1rem;
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); color: var(--accent-2-ink); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  button:disabled, button:disabled:hover { opacity: .45; cursor: default; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .6rem; align-items: center; }
+  .check { display: flex; align-items: center; gap: .45rem; font-weight: 400; font-size: .92rem; margin-bottom: .6rem; }
+  .status { font-size: .85rem; color: var(--err); margin: 0 0 .4rem; min-height: 1.2em; }
+  .seedrow { display: flex; gap: .5rem; align-items: center; }
+  .seedrow input { margin-bottom: 0; }
+
+  /* ---- the stage: the part that goes on the projector ---- */
+  .pl-stage { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.2rem; }
+  .pl-top { display: grid; grid-template-columns: auto 1fr; gap: 1.2rem; align-items: center; }
+  @media (max-width: 640px) { .pl-top { grid-template-columns: 1fr; justify-items: center; } }
+  .pl-pic { width: 190px; text-align: center; }
+  .pl-pic svg { width: 190px; height: 190px; display: block; }
+  .pl-last { font-size: 1rem; font-weight: 600; margin: .2rem 0 0; min-height: 1.5em; }
+  .pl-controls { min-width: 0; }
+  .pl-runs { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin-bottom: .6rem; }
+  .pl-runs button { font-size: 1.05rem; padding: .6rem 1.1rem; }
+  .pl-runn { display: flex; gap: .4rem; align-items: center; margin-bottom: .6rem; }
+  .pl-runn input { width: 6.5rem; margin: 0; }
+  .pl-runn label { margin: 0; font-weight: 600; }
+  .pl-n { font-size: 1.15rem; font-weight: 700; margin: 0 0 .3rem; }
+  .pl-sentence { font-size: 1.15rem; margin: 0 0 .2rem; }
+  .pl-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1rem; align-items: start; margin-top: .9rem; }
+  @media (max-width: 1100px) { .pl-body { grid-template-columns: minmax(0, 1fr); } }
+  .pl-chart { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+  .pl-chart svg { width: 100%; height: auto; display: block; }
+  .pl-tablewrap { overflow-x: auto; }
+  table.pl-table { border-collapse: collapse; width: 100%; font-size: .95rem; font-variant-numeric: tabular-nums; }
+  .pl-table caption { text-align: left; font-weight: 700; padding: 0 0 .3rem; }
+  .pl-table th, .pl-table td { padding: .28rem .5rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  .pl-table th:first-child, .pl-table td:first-child { text-align: left; }
+  .pl-table thead th { border-bottom: 2px solid var(--line-strong); font-size: .85rem; }
+  .stage-bar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .9rem; }
+  .stage-bar .keys { color: var(--muted); font-size: .85rem; margin-left: auto; }
+
+  /* the pictures: the one-trial animation. A user who asks for less motion gets none of it. */
+  #wheel { transition: transform .8s cubic-bezier(.2, .7, .2, 1); }
+  #wheel.instant { transition: none; }
+  @keyframes pl-pop { 0% { transform: rotate(-12deg) scale(.82); } 60% { transform: rotate(6deg) scale(1.06); } 100% { transform: none; } }
+  @media (prefers-reduced-motion: no-preference) { .pl-pic .pop { animation: pl-pop .55s ease-out; transform-origin: 50% 50%; transform-box: fill-box; } }
+  @media (prefers-reduced-motion: reduce) { #wheel { transition: none; } }
+
+  /* the projector: the type grows with the screen */
+  #stageArea.is-fullscreen { min-height: 100vh; border-radius: 0; border: 0; padding: 2vh 2.5vw; overflow: auto; }
+  #stageArea.is-fullscreen .pl-pic, #stageArea.is-fullscreen .pl-pic svg { width: clamp(190px, 18vw, 330px); }
+  #stageArea.is-fullscreen .pl-pic svg { height: auto; aspect-ratio: 1; }
+  #stageArea.is-fullscreen .pl-n, #stageArea.is-fullscreen .pl-sentence { font-size: clamp(20px, 1.9vw, 38px); }
+  #stageArea.is-fullscreen .pl-last { font-size: clamp(18px, 1.5vw, 30px); }
+  #stageArea.is-fullscreen .pl-runs button { font-size: clamp(18px, 1.5vw, 30px); }
+  #stageArea.is-fullscreen table.pl-table { font-size: clamp(15px, 1.2vw, 24px); }
+
+  /* ---- paper (only in #printArea, black on white) ---- */
+  #printArea .pl-sheet { color: #000; font-family: Arial, sans-serif; font-size: 11pt; }
+  #printArea h1 { font-size: 18pt; margin: 0 0 .1in; }
+  #printArea .pl-meta { margin: 0 0 .08in; }
+  #printArea .pl-namedate { display: flex; gap: .4in; margin: 0 0 .15in; }
+  #printArea .pl-namedate span { flex: 1; border-bottom: 1px solid #000; padding-bottom: 2px; }
+  #printArea .pl-chart { border: 0; background: #fff; max-width: 6.2in; margin: .1in 0; overflow: visible; }
+  #printArea table.pl-table { font-size: 10.5pt; margin-top: .1in; }
+  #printArea .pl-table th, #printArea .pl-table td { border-bottom: 1px solid #555; color: #000; }
+  #printArea .pl-tally td { padding-top: .13in; padding-bottom: .13in; }
+  #printArea .pl-tally td.tallybox { width: 3.4in; border-left: 1px solid #555; border-right: 1px solid #555; }
+  #printArea .pl-tally td.countbox { width: .8in; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Probability Lab</h1>
+      <p class="sub">Pick a spinner, die, coin, two dice or a card draw. Run it a few times, then a thousand, and set what happened beside what the probabilities predict.</p>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="card">
+        <h2>Device</h2>
+        <fieldset>
+          <legend>What to run (arrow keys move through the list)</legend>
+          <div id="deviceList" role="radiogroup" aria-label="Device"></div>
+        </fieldset>
+        <div id="optSpinner" hidden>
+          <label for="sectorsInput">Equal sections (2 to 12)</label>
+          <input type="number" id="sectorsInput" min="2" max="12" step="1" inputmode="numeric">
+        </div>
+        <div id="optDie" hidden>
+          <label for="sidesSelect">Sides</label>
+          <select id="sidesSelect">
+            <option value="4">4 (d4)</option>
+            <option value="6">6 (d6)</option>
+            <option value="8">8 (d8)</option>
+            <option value="12">12 (d12)</option>
+          </select>
+        </div>
+        <div id="optCards" hidden>
+          <label for="bySelect">Look at the card’s</label>
+          <select id="bySelect">
+            <option value="suit">Suit (hearts, diamonds, clubs, spades)</option>
+            <option value="colour">Colour (red or black)</option>
+            <option value="face">Face card or not (J, Q, K)</option>
+          </select>
+          <p class="hint">A full 52-card deck. The card is put back each time.</p>
+        </div>
+        <p class="status" id="deviceStatus" role="status"></p>
+      </div>
+
+      <div class="card">
+        <h2>Repeatable run</h2>
+        <label class="check" for="seeded"><input type="checkbox" id="seeded"> Repeatable run (seed)</label>
+        <label for="seedInput">Seed</label>
+        <div class="seedrow"><input type="number" id="seedInput" min="0" max="999999999" step="1" inputmode="numeric"></div>
+        <p class="hint">Off, every run is new chance. On, the same seed gives the same run every time. Changing it starts over.</p>
+      </div>
+
+      <div class="card">
+        <h2>Print</h2>
+        <label for="printWhat">What to print</label>
+        <select id="printWhat">
+          <option value="results">The results (chart and table)</option>
+          <option value="tally">A blank tally sheet</option>
+        </select>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewBtn">Preview pages</button>
+          <button type="button" id="printBtn">Print</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div id="stageArea" class="pl-stage" aria-label="The experiment">
+        <div class="pl-top">
+          <div class="pl-pic">
+            <div id="pic"></div>
+            <p class="pl-last" id="lastResult"></p>
+          </div>
+          <div class="pl-controls">
+            <div class="pl-runs" role="group" aria-label="Run trials">
+              <button type="button" data-run="1">Run 1</button>
+              <button type="button" data-run="10">Run 10</button>
+              <button type="button" data-run="100">Run 100</button>
+              <button type="button" data-run="1000">Run 1,000</button>
+            </div>
+            <div class="pl-runn">
+              <label for="runN">Run N</label>
+              <input type="number" id="runN" min="1" max="1000" step="1" value="25" inputmode="numeric">
+              <button type="button" class="secondary" id="runNBtn">Run</button>
+              <button type="button" class="secondary" id="resetBtn">Reset</button>
+            </div>
+            <p class="status" id="runStatus" role="status"></p>
+            <p class="pl-n" id="nLine"></p>
+            <p class="pl-sentence" id="sentence" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="pl-body">
+          <div class="pl-chart" id="chart"></div>
+          <div class="pl-tablewrap" id="tableWrap" tabindex="0" role="region" aria-label="Results table"></div>
+        </div>
+        <div class="stage-bar">
+          <button type="button" class="secondary" id="stageBtn">Present fullscreen</button>
+          <span class="keys">Space: run 1 &middot; F: fullscreen</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'plab_settings_v1';
+  var P = ProbLab;
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var OBS = '#2a5d8a', EXPC = '#e8a33d';
+  var PASTELS = ['#f4a3a3', '#f7c98b', '#f3e38a', '#b8e0a0', '#9fd8cf', '#a9c8f0', '#c7b3ef', '#f0b3d8', '#d9d9d9', '#e8c9a0', '#b0e0f0', '#d4e79e'];
+
+  var els = {};
+  ['deviceList', 'optSpinner', 'optDie', 'optCards', 'sectorsInput', 'sidesSelect', 'bySelect', 'deviceStatus', 'seeded', 'seedInput',
+   'printWhat', 'previewBtn', 'printBtn', 'stageArea', 'pic', 'lastResult', 'runN', 'runNBtn', 'resetBtn', 'runStatus', 'nLine',
+   'sentence', 'chart', 'tableWrap', 'stageBtn', 'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function svg(tag, attrs, text) {
+    var n = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) if (Object.prototype.hasOwnProperty.call(attrs, k)) n.setAttribute(k, attrs[k]);
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  /* ---------- settings: the device, its option, the seed, what to print. Never results. ---------- */
+  var DEFAULTS = { kind: 'coin', sectors: 4, sides: 6, by: 'suit', seeded: false, seed: 1, printWhat: 'results' };
+  function loadSettings() {
+    var s = {}, raw = null;
+    try { raw = JSON.parse(localStorage.getItem(KEY)); } catch (e) { raw = null; }
+    raw = raw && typeof raw === 'object' ? raw : {};
+    var d = P.normalize({ kind: raw.kind, sectors: raw.sectors, sides: raw.sides, by: raw.by });
+    s.kind = d.kind;
+    s.sectors = d.sectors || DEFAULTS.sectors;
+    s.sides = d.sides || DEFAULTS.sides;
+    s.by = d.by || DEFAULTS.by;
+    s.seeded = raw.seeded === true;
+    var sd = Math.floor(Number(raw.seed));
+    s.seed = isFinite(sd) && sd >= 0 && sd <= 999999999 ? sd : DEFAULTS.seed;
+    s.printWhat = raw.printWhat === 'tally' ? 'tally' : 'results';
+    return s;
+  }
+  var settings = loadSettings();
+  function saveSettings() { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) { /* storage full or blocked */ } }
+  function deviceOf(s) { return P.normalize({ kind: s.kind, sectors: s.sectors, sides: s.sides, by: s.by }); }
+
+  /* ---------- the run: one device, counts that add up until Reset ---------- */
+  var device, outs, counts, rng, yMax, last, rotation = 0;
+  function newRun() {
+    device = deviceOf(settings);
+    outs = P.outcomes(device);
+    counts = outs.map(function () { return 0; });
+    rng = settings.seeded ? Rng.make(settings.seed) : Math.random;
+    yMax = 0; last = null;
+  }
+
+  function deviceTitle(d) {
+    if (d.kind === 'spinner') return 'Spinner with ' + d.sectors + ' equal sections';
+    if (d.kind === 'die') return 'One d' + d.sides;
+    if (d.kind === 'coin') return 'Coin';
+    if (d.kind === 'twodice') return 'Two dice, added together';
+    return 'Card draw: ' + (d.by === 'face' ? 'face card or not' : d.by) + ' (a full 52-card deck, the card put back each time)';
+  }
+
+  /* ---------- the picture of the device ---------- */
+  function dieFace(g, x, y, size, value) {
+    g.appendChild(svg('rect', { x: x, y: y, width: size, height: size, rx: size * 0.16, fill: '#fff', stroke: '#222', 'stroke-width': 3 }));
+    g.appendChild(svg('text', { x: x + size / 2, y: y + size * 0.68, 'text-anchor': 'middle', 'font-size': size * 0.55, 'font-weight': 700, fill: '#111' }, String(value)));
+  }
+  function drawPicture() {
+    clear(els.pic);
+    var s = svg('svg', { viewBox: '0 0 200 200', role: 'img', 'aria-label': deviceTitle(device) });
+    var d = device;
+    if (d.kind === 'spinner') {
+      var n = d.sectors, R = 88, cx = 100, cy = 106, wheel = svg('g', { id: 'wheel' });
+      wheel.style.transformOrigin = cx + 'px ' + cy + 'px';
+      wheel.style.transformBox = 'view-box';
+      for (var i = 0; i < n; i++) {
+        var a0 = (i * 360 / n - 90) * Math.PI / 180, a1 = ((i + 1) * 360 / n - 90) * Math.PI / 180;
+        var x0 = cx + R * Math.cos(a0), y0 = cy + R * Math.sin(a0), x1 = cx + R * Math.cos(a1), y1 = cy + R * Math.sin(a1);
+        var path = n === 1 ? '' : 'M' + cx + ' ' + cy + ' L' + x0.toFixed(2) + ' ' + y0.toFixed(2) + ' A' + R + ' ' + R + ' 0 ' + (360 / n > 180 ? 1 : 0) + ' 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2) + ' Z';
+        wheel.appendChild(svg('path', { d: path, fill: PASTELS[i % PASTELS.length], stroke: '#222', 'stroke-width': 2 }));
+        var am = ((i + 0.5) * 360 / n - 90) * Math.PI / 180, tr = R * (n > 8 ? 0.72 : 0.62);
+        wheel.appendChild(svg('text', { x: (cx + tr * Math.cos(am)).toFixed(2), y: (cy + tr * Math.sin(am) + 6).toFixed(2), 'text-anchor': 'middle', 'font-size': n > 8 ? 15 : 19, 'font-weight': 700, fill: '#16222e' }, String(i + 1)));
+      }
+      wheel.style.transform = 'rotate(' + rotation + 'deg)';
+      s.appendChild(wheel);
+      s.appendChild(svg('circle', { cx: cx, cy: cy, r: 6, fill: '#222' }));
+      s.appendChild(svg('path', { d: 'M100 4 L92 22 L108 22 Z', fill: 'currentColor', stroke: 'currentColor' }));
+    } else if (d.kind === 'die') {
+      var g1 = svg('g', { id: 'face1' });
+      dieFace(g1, 40, 30, 120, last ? last.detail.face : '?');
+      s.appendChild(g1);
+      s.appendChild(svg('text', { x: 100, y: 188, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 600, fill: 'currentColor' }, 'd' + d.sides));
+    } else if (d.kind === 'twodice') {
+      var g2 = svg('g', { id: 'face2' });
+      dieFace(g2, 8, 50, 86, last ? last.detail.dice[0] : '?');
+      dieFace(g2, 106, 50, 86, last ? last.detail.dice[1] : '?');
+      s.appendChild(g2);
+      s.appendChild(svg('text', { x: 100, y: 178, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: 'currentColor' }, last ? 'sum ' + last.detail.sum : 'sum'));
+    } else if (d.kind === 'coin') {
+      var g3 = svg('g', { id: 'faceC' });
+      var heads = !last || last.detail.side === 'Heads';
+      g3.appendChild(svg('circle', { cx: 100, cy: 100, r: 78, fill: heads ? '#e8c75a' : '#c9ced6', stroke: '#222', 'stroke-width': 4 }));
+      g3.appendChild(svg('circle', { cx: 100, cy: 100, r: 64, fill: 'none', stroke: '#222', 'stroke-width': 2 }));
+      g3.appendChild(svg('text', { x: 100, y: 118, 'text-anchor': 'middle', 'font-size': 56, 'font-weight': 700, fill: '#16222e' }, last ? last.detail.side.charAt(0) : '?'));
+      s.appendChild(g3);
+    } else {
+      var g4 = svg('g', { id: 'faceK' });
+      g4.appendChild(svg('rect', { x: 45, y: 16, width: 110, height: 168, rx: 12, fill: '#fff', stroke: '#222', 'stroke-width': 3 }));
+      var col = last && last.detail.red ? '#b3261e' : '#111';
+      g4.appendChild(svg('text', { x: 100, y: 112, 'text-anchor': 'middle', 'font-size': 62, 'font-weight': 700, fill: col }, last ? last.detail.symbol : '?'));
+      if (last) {
+        g4.appendChild(svg('text', { x: 58, y: 44, 'font-size': 24, 'font-weight': 700, fill: col }, last.detail.rank));
+        g4.appendChild(svg('text', { x: 142, y: 176, 'text-anchor': 'end', 'font-size': 24, 'font-weight': 700, fill: col }, last.detail.rank));
+      }
+      s.appendChild(g4);
+    }
+    els.pic.appendChild(s);
+  }
+  function lastText() {
+    if (!last) return '';
+    var d = device, t = last.detail;
+    if (d.kind === 'spinner') return 'Landed on ' + t.sector;
+    if (d.kind === 'die') return 'Rolled a ' + t.face;
+    if (d.kind === 'coin') return t.side;
+    if (d.kind === 'twodice') return t.dice[0] + ' + ' + t.dice[1] + ' = ' + t.sum;
+    return t.rank + ' of ' + t.suit;
+  }
+
+  /* the one-trial animation; a run of more than one just shows where it ended */
+  function showLast(animate) {
+    if (device.kind === 'spinner') {
+      var wheel = document.getElementById('wheel');
+      if (last && wheel) {
+        var n = device.sectors, center = (last.detail.sector - 0.5) * 360 / n;
+        var delta = (((-center - rotation) % 360) + 360) % 360;
+        var target = rotation + (animate ? 720 : 0) + delta;
+        if (!animate) wheel.classList.add('instant');
+        rotation = target;
+        wheel.style.transform = 'rotate(' + rotation + 'deg)';
+        if (!animate) { void wheel.getBoundingClientRect(); wheel.classList.remove('instant'); }
+      }
+    } else {
+      drawPicture();
+      if (animate) {
+        var g = els.pic.querySelector('g');
+        if (g) g.classList.add('pop');
+      }
+    }
+    els.lastResult.textContent = lastText();
+  }
+
+  /* ---------- the chart and the table ---------- */
+  var STEPS = [5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 100];
+  function pickYMax(sum) {
+    var top = 0;
+    sum.rows.forEach(function (r) { top = Math.max(top, r.expected * 1.5, (r.observed || 0) + 5); });
+    var step = 100;
+    for (var i = 0; i < STEPS.length; i++) if (STEPS[i] >= top) { step = STEPS[i]; break; }
+    return step;
+  }
+  function chartSvg(sum, idPrefix, w, h) {
+    yMax = Math.max(yMax, pickYMax(sum));
+    var built = {
+      categories: sum.rows.map(function (r) { return r.label; }),
+      series: [
+        { label: 'Observed %', color: OBS, values: sum.rows.map(function (r) { return r.observed || 0; }), errors: null },
+        { label: 'Expected %', color: EXPC, values: sum.rows.map(function (r) { return r.expected; }), errors: null }
+      ]
+    };
+    return ChartSvg.bar(built, { W: w, H: h, yMax: yMax, grayscale: true, idPrefix: idPrefix, yLabel: 'Percent of trials',
+      title: deviceTitle(device).split(' (')[0] + ': ' + (sum.n ? P.fmtInt(sum.n) + ' trial' + (sum.n === 1 ? '' : 's') : 'no trials yet') });
+  }
+  function one(v) { return v === null ? '–' : v.toFixed(1); }
+  function signed(v) { return v === null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1); }
+  function resultsTable(sum) {
+    var t = el('table', 'pl-table');
+    t.appendChild(el('caption', '', 'Observed against expected, ' + deviceTitle(device).split(' (')[0]));
+    var head = t.createTHead().insertRow();
+    ['Outcome', 'Chance', 'Expected %', 'Count', 'Observed %', 'Difference'].forEach(function (h) {
+      var th = el('th', '', h); th.scope = 'col'; if (h === 'Difference') th.title = 'Observed minus expected, in percentage points'; head.appendChild(th);
+    });
+    var body = t.createTBody();
+    sum.rows.forEach(function (r, i) {
+      var tr = body.insertRow();
+      var th = el('th', '', r.label); th.scope = 'row'; th.style.fontWeight = '600'; tr.appendChild(th);
+      tr.appendChild(el('td', '', outs[i].num + '/' + outs[i].den));
+      tr.appendChild(el('td', 'exp', one(r.expected)));
+      tr.appendChild(el('td', 'cnt', P.fmtInt(r.count)));
+      tr.appendChild(el('td', 'obs', one(r.observed)));
+      tr.appendChild(el('td', 'diff', signed(r.diff)));
+    });
+    return t;
+  }
+  function draw() {
+    var sum = P.summary(counts, outs);
+    els.chart.innerHTML = chartSvg(sum, 'plc', 720, 400);   // ChartSvg escapes every label; none is typed text
+    clear(els.tableWrap); els.tableWrap.appendChild(resultsTable(sum));
+    els.nLine.textContent = 'Trials so far: ' + P.fmtInt(sum.n);
+    els.sentence.textContent = P.sentence(sum, device);
+  }
+
+  /* ---------- running ---------- */
+  function runTrials(n) {
+    var animate = n === 1;
+    for (var i = 0; i < n; i++) {
+      var t = P.draw(device, rng);
+      counts[t.index]++;
+      last = t;
+    }
+    els.runStatus.textContent = '';
+    showLast(animate);
+    draw();
+  }
+  function reset() {
+    newRun();
+    drawPicture();
+    els.lastResult.textContent = '';
+    els.runStatus.textContent = '';
+    draw();
+  }
+  function runN() {
+    var raw = els.runN.value.trim(), v = Number(raw);
+    if (raw === '' || !isFinite(v) || v !== Math.floor(v) || v < 1 || v > 1000) {
+      els.runStatus.textContent = 'Type a whole number from 1 to 1,000.';
+      els.runN.focus();
+      return;
+    }
+    runTrials(v);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-run]'), function (b) {
+    b.addEventListener('click', function () { runTrials(Number(b.getAttribute('data-run'))); });
+  });
+  els.runNBtn.addEventListener('click', runN);
+  els.runN.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); runN(); } });
+  els.resetBtn.addEventListener('click', reset);
+
+  /* Space runs one trial, unless it is already doing something: a button, a box, a list */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== ' ' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+    var t = e.target, tag = t && t.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'A' || (t && t.isContentEditable)) return;
+    if (document.querySelector('dialog[open]')) return;
+    e.preventDefault();
+    runTrials(1);
+  });
+
+  /* ---------- the device list and its options ---------- */
+  function drawDeviceList() {
+    clear(els.deviceList);
+    P.devices().forEach(function (d) {
+      var lab = el('label', 'radio');
+      var inp = document.createElement('input');
+      inp.type = 'radio'; inp.name = 'device'; inp.value = d.kind; inp.checked = settings.kind === d.kind;
+      inp.addEventListener('change', function () { if (inp.checked) { settings.kind = d.kind; saveSettings(); showOptions(); reset(); } });
+      lab.appendChild(inp);
+      lab.appendChild(document.createTextNode(' ' + d.name));
+      els.deviceList.appendChild(lab);
+    });
+  }
+  function showOptions() {
+    els.optSpinner.hidden = settings.kind !== 'spinner';
+    els.optDie.hidden = settings.kind !== 'die';
+    els.optCards.hidden = settings.kind !== 'cards';
+  }
+  els.sectorsInput.addEventListener('change', function () {
+    var v = Math.round(Number(els.sectorsInput.value));
+    if (!isFinite(v) || v < 2 || v > 12) {
+      els.deviceStatus.textContent = 'A spinner has 2 to 12 equal sections.';
+      v = Math.min(12, Math.max(2, isFinite(v) ? v : settings.sectors));
+    } else els.deviceStatus.textContent = '';
+    els.sectorsInput.value = v; settings.sectors = v; saveSettings(); reset();
+  });
+  els.sidesSelect.addEventListener('change', function () { settings.sides = Number(els.sidesSelect.value); saveSettings(); reset(); });
+  els.bySelect.addEventListener('change', function () { settings.by = els.bySelect.value; saveSettings(); reset(); });
+  els.seeded.addEventListener('change', function () { settings.seeded = els.seeded.checked; saveSettings(); reset(); });
+  els.seedInput.addEventListener('change', function () {
+    var v = Math.floor(Number(els.seedInput.value));
+    if (!isFinite(v) || v < 0 || v > 999999999) { v = settings.seed; els.deviceStatus.textContent = 'A seed is a whole number from 0 to 999,999,999.'; }
+    else els.deviceStatus.textContent = '';
+    els.seedInput.value = v; settings.seed = v; saveSettings(); reset();
+  });
+  els.printWhat.addEventListener('change', function () { settings.printWhat = els.printWhat.value; saveSettings(); built = false; });
+
+  Stage.mount(els.stageArea, {
+    button: els.stageBtn,
+    labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' }
+  });
+
+  /* ---------- printing ---------- */
+  var built = false;
+  function buildSheet() {
+    PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+    clear(els.printArea);
+    var sheet = el('div', 'pl-sheet pk-page');
+    var sum = P.summary(counts, outs);
+    var tally = settings.printWhat === 'tally';
+    sheet.appendChild(el('h1', '', tally ? 'Probability Lab: tally sheet' : 'Probability Lab: results'));
+    sheet.appendChild(el('p', 'pl-meta', 'Device: ' + deviceTitle(device)));
+    if (tally) {
+      var nd = el('div', 'pl-namedate');
+      nd.appendChild(el('span', '', 'Name:')); nd.appendChild(el('span', '', 'Date:'));
+      sheet.appendChild(nd);
+      sheet.appendChild(el('p', 'pl-meta', 'Run it, make one tally mark for each result, then count. Percent = count ÷ total trials × 100.'));
+      var t = el('table', 'pl-table pl-tally');
+      var hr = t.createTHead().insertRow();
+      ['Outcome', 'Chance', 'Tally', 'Count'].forEach(function (h) { var th = el('th', '', h); th.scope = 'col'; hr.appendChild(th); });
+      var tb = t.createTBody();
+      outs.forEach(function (o) {
+        var tr = tb.insertRow();
+        var th = el('th', '', o.label); th.scope = 'row'; th.style.textAlign = 'left'; tr.appendChild(th);
+        tr.appendChild(el('td', '', o.num + '/' + o.den + ((1000 * o.num) % o.den === 0 ? ' = ' : ' ≈ ') + P.fmtPct(P.pct(o.num, o.den)) + '%'));
+        tr.appendChild(el('td', 'tallybox', ''));
+        tr.appendChild(el('td', 'countbox', ''));
+      });
+      var tr2 = tb.insertRow();
+      var tth = el('th', '', 'Total trials'); tth.scope = 'row'; tth.style.textAlign = 'left'; tr2.appendChild(tth);
+      tr2.appendChild(el('td', '', '')); tr2.appendChild(el('td', 'tallybox', '')); tr2.appendChild(el('td', 'countbox', ''));
+      sheet.appendChild(t);
+    } else {
+      sheet.appendChild(el('p', 'pl-meta', 'Trials: ' + P.fmtInt(sum.n) + (settings.seeded ? '   Seed: ' + settings.seed : '')));
+      sheet.appendChild(el('p', 'pl-meta', P.sentence(sum, device)));
+      var ch = el('div', 'pl-chart');
+      ch.innerHTML = chartSvg(sum, 'plp', 720, 400);   // ChartSvg escapes every label
+      sheet.appendChild(ch);
+      sheet.appendChild(resultsTable(sum));
+    }
+    els.printArea.appendChild(sheet);
+    built = true;
+    return true;
+  }
+  function printSheet() { if (buildSheet()) window.print(); }
+  els.printBtn.addEventListener('click', printSheet);
+  els.previewBtn.addEventListener('click', function () {
+    if (buildSheet()) PrintKit.preview({ trigger: els.previewBtn, onPrint: printSheet });
+  });
+  window.addEventListener('beforeprint', function () { if (!built) buildSheet(); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------- start ---------- */
+  drawDeviceList();
+  els.sectorsInput.value = settings.sectors;
+  els.sidesSelect.value = String(settings.sides);
+  els.bySelect.value = settings.by;
+  els.seeded.checked = settings.seeded;
+  els.seedInput.value = settings.seed;
+  els.printWhat.value = settings.printWhat;
+  showOptions();
+  reset();
+  document.body.setAttribute('data-ready', 'yes');
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

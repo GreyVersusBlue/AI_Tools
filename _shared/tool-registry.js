@@ -1343,6 +1343,17 @@
       ],
     },
     {
+      slug: 'probability-lab',
+      title: 'Probability Lab',
+      file: 'Tools/121-probability-lab.html',
+      category: 'math',
+      /* Settings only: the device and its option, whether a seeded run is on and its seed,
+         and what to print. The results of a run are never stored. */
+      keys: [
+        { k: 'plab_settings_v1' },
+      ],
+    },
+    {
       slug: 'plot-diagram-builder',
       title: 'Story Elements / Plot Diagram Builder',
       file: 'Tools/072-plot-diagram-builder.html',
