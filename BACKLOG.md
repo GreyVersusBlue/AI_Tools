@@ -11503,7 +11503,7 @@ it is read by twenty.
 
 #### Major Features
 
-- **Reading conference notes, goals and challenges: shipped (AI-217 v755, AI-223 v758).** Genre tagging was
+- **Reading conference notes, goals and challenges: shipped (AI-217 v755, AI-223 v760).** Genre tagging was
   already built (`smoke-genres.mjs`). Done: a "Class goal (pages)" field and a projected class dashboard with a
   CSS thermometer (no names); private dated conference notes per student (`state.notes`, newest first, add, edit,
   delete with Undo, "Print notes (teacher copy)", never on the parent report, the CSV, the dashboard or any
