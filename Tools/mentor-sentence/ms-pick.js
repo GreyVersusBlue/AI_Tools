@@ -1,7 +1,8 @@
 /* Mentor Sentence of the Day (132): the no-repeat rule for "Use today's sentence", pure.
 
-   Publishes window.MsPick = { forDate(pool, seen, date, rng, state), restart(seen), cleanSeen(v),
-   cleanState(v), usedIn(pool, seen), today(d) }. A plain script that needs nothing; ms-pick.test.mjs
+   Publishes window.MsPick = { forDate(pool, seen, date, rng, state), upcoming(pool, seen, dates,
+   state, groupOf), schoolDates(from, to, isSchool), restart(seen), cleanSeen(v), cleanState(v),
+   usedIn(pool, seen), today(d) }. A plain script that needs nothing; ms-pick.test.mjs
    runs it in a vm. E22 asks for E02's DegRotation (deg_seen_v1) if it had landed; it had not, so
    the rule is written again here, and a later row may merge the two.
 
@@ -60,6 +61,75 @@
     return { id: id, seen: s, state: { date: date, id: id }, picked: true, restarted: restarted };
   }
 
+  /* The month calendar's plan (E22 session 2): which sentence each of `dates` would get if the
+     teacher pressed "Use today's sentence" every day, in a fixed order instead of the real draw.
+     Pure, and it stores nothing: the calendar must not touch ms_seen_v1. The real draw on the day
+     is random among the unseen, so this is a plan, not a promise; it holds the same rule:
+       - dates[0] is today's when it matches `state` and today's id is in the pool: that id first;
+       - then the pool's unseen ids, never one twice in a cycle;
+       - when they run out, a new cycle of the whole pool (that entry has `restarted: true`), never
+         opening with the id planned last when there is another;
+       - the order inside a cycle is the pool's, interleaved by groupOf(id) when it is given (one of
+         each craft in turn), so a month with every craft does not plan eight of one in a row.
+     Returns [{ date, id, today, restarted }], one per date; [] for an empty pool. */
+  function interleave(ids, groupOf) {
+    if (typeof groupOf !== 'function') return ids.slice();
+    var keys = [], groups = {};
+    ids.forEach(function (id) {
+      var k = String(groupOf(id));
+      if (!Object.prototype.hasOwnProperty.call(groups, k)) { groups[k] = []; keys.push(k); }
+      groups[k].push(id);
+    });
+    var out = [];
+    for (var round = 0; out.length < ids.length; round++) {
+      keys.forEach(function (k) { if (round < groups[k].length) out.push(groups[k][round]); });
+    }
+    return out;
+  }
+  function upcoming(pool, seen, dates, state, groupOf) {
+    if (!Array.isArray(pool) || !pool.length || !Array.isArray(dates)) return [];
+    var used = cleanSeen(seen).ids.filter(function (id) { return pool.indexOf(id) !== -1; });
+    var st = cleanState(state), out = [], queue, last = null;
+    queue = interleave(pool.filter(function (id) { return used.indexOf(id) === -1; }), groupOf);
+    dates.forEach(function (date, i) {
+      if (i === 0 && st && st.date === date && pool.indexOf(st.id) !== -1) {
+        out.push({ date: date, id: st.id, today: true, restarted: false });
+        queue = queue.filter(function (id) { return id !== st.id; });
+        last = st.id;
+        return;
+      }
+      var restarted = false;
+      if (!queue.length) {
+        queue = interleave(pool, groupOf);
+        if (queue.length > 1 && queue[0] === last) queue.push(queue.shift());
+        restarted = true;
+      }
+      var id = queue.shift();
+      out.push({ date: date, id: id, today: false, restarted: restarted });
+      last = id;
+    });
+    return out;
+  }
+
+  /* Every date from `from` to `to`, both 'YYYY-MM-DD' and both counted, for which isSchool(date)
+     is true; with no isSchool, Monday to Friday. Local calendar days, no clock read. */
+  function schoolDates(from, to, isSchool) {
+    if (!isDate(from) || !isDate(to)) return [];
+    var test = typeof isSchool === 'function' ? isSchool : function (iso) {
+      var dow = new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10))).getUTCDay();
+      return dow !== 0 && dow !== 6;
+    };
+    var out = [];
+    var d = new Date(Date.UTC(+from.slice(0, 4), +from.slice(5, 7) - 1, +from.slice(8, 10)));
+    for (var n = 0; n < 800; n++) {
+      var iso = d.toISOString().slice(0, 10);
+      if (iso > to) break;
+      if (test(iso)) out.push(iso);
+      d.setUTCDate(d.getUTCDate() + 1);
+    }
+    return out;
+  }
+
   /* "Start the cycle over": every id is unseen again, and the cycle count goes up. */
   function restart(seen) { var s = cleanSeen(seen); return { ids: [], cycles: s.cycles + 1 }; }
 
@@ -76,5 +146,5 @@
     return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
   }
 
-  global.MsPick = { forDate: forDate, restart: restart, cleanSeen: cleanSeen, cleanState: cleanState, usedIn: usedIn, today: today };
+  global.MsPick = { forDate: forDate, upcoming: upcoming, schoolDates: schoolDates, restart: restart, cleanSeen: cleanSeen, cleanState: cleanState, usedIn: usedIn, today: today };
 })(typeof window !== 'undefined' ? window : globalThis);

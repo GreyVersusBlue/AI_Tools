@@ -19,6 +19,17 @@
 // at every step, page and fullscreen, every line of text in the view lies inside the stage and no
 // two lines overlap (measured from Range rects, never character counts), and no two label pieces
 // overlap. axe finds nothing serious, light and dark, at each step, in fullscreen and on the bank.
+// Print (session 2; print() stubbed): the worksheet of every one of the 80 rows carries its sentence,
+// its notice questions with two answer lines each, its frame and the lines to write, and the key the
+// same sentence with its labels exactly as the bank has them; each is a worksheet page and a key page
+// in Chromium's PDF, and on paper every text line lies inside its page and its box (a table cell,
+// the sentence box, the frame) with none overlapping. The month calendar plans exactly
+// MsPick.upcoming() over the school days from today, today's chosen sentence first, days before
+// today marked past, a School Calendar's days off marked and skipped, a new cycle marked where a
+// small filter runs out, a later month carrying on from this one; it says the real draw is random,
+// stores nothing (ms_seen_v1 and ms_state_v1 are byte-for-byte as before, after Print and Preview),
+// is one landscape page for every month offered, and its text stays inside each day's cell. The
+// Print tab has no sideways scroll and keeps its text inside its cards at the three sizes.
 //
 // Run it also with FONTCONFIG_FILE pointing at a DejaVu-only config: GitHub CI has only DejaVu.
 // Port 9095. Exits 1 on any failure.
@@ -40,7 +51,9 @@ const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got $
 
 const ctx = {}; ctx.globalThis = ctx; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/mentor-sentence/ms-bank.js'), 'utf8'), ctx);
-const B = ctx.MsBank;
+vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/mentor-sentence/ms-pick.js'), 'utf8'), ctx);
+const B = ctx.MsBank, MP = ctx.MsPick;
+const pdfPages = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
 const ROWS = B.ROWS;
 
 const server = await serve(PORT);
@@ -50,6 +63,7 @@ async function open(opts = {}) {
   const page = await prepPage(browser, BASE, { width: opts.width || 1400, height: opts.height || 1000 });
   await page.clock.setFixedTime(opts.now || NOW);
   page.on('dialog', d => d.accept());
+  await page.addInitScript(() => { window.__printCalls = 0; window.print = () => { window.__printCalls++; }; });
   await page.addInitScript(o => {
     if (o.dark) localStorage.setItem('gvb-a11y-prefs', JSON.stringify({ theme: 'dark' }));
     if (o.store && !sessionStorage.getItem('seeded')) {
@@ -99,6 +113,45 @@ const LAYOUT = `(function (rootSel, boxSel) {
   return bad;
 })`;
 const layout = (page, root, box) => page.evaluate(`${LAYOUT}(${JSON.stringify(root)}, ${JSON.stringify(box)})`);
+
+/* On paper: every line box of every text node in each printed page lies inside that page and
+   inside its own box (the nearest table cell, list item, sentence box or frame), and no two lines
+   overlap. Measured from Range rects in print media. */
+const PRINT_LAYOUT = `(function () {
+  var bad = [];
+  Array.prototype.forEach.call(document.querySelectorAll('#printArea > .pk-page'), function (pg, pi) {
+    var P = pg.getBoundingClientRect(), rects = [];
+    var w = document.createTreeWalker(pg, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) {
+      if (!n.textContent.trim()) continue;
+      var own = n.parentElement.closest('td, th, li, .ms-p-sentence, .ms-p-frame, .ms-p-sub, h2, h3, p') || pg;
+      var O = own.getBoundingClientRect();
+      var r = document.createRange(); r.selectNodeContents(n);
+      Array.prototype.forEach.call(r.getClientRects(), function (q) {
+        if (q.width < 1 || q.height < 1) return;
+        rects.push({ q: q, t: n.textContent.trim().slice(0, 30) });
+        if (q.left < P.left - 1 || q.right > P.right + 1 || q.top < P.top - 1 || q.bottom > P.bottom + 1)
+          bad.push('page ' + (pi + 1) + ', outside the page: "' + n.textContent.trim().slice(0, 40) + '"');
+        if (q.left < O.left - 1 || q.right > O.right + 1 || q.top < O.top - 1 || q.bottom > O.bottom + 1)
+          bad.push('page ' + (pi + 1) + ', outside its ' + own.tagName.toLowerCase() + ': "' + n.textContent.trim().slice(0, 40) + '"');
+      });
+    }
+    for (var i = 0; i < rects.length; i++) for (var j = i + 1; j < rects.length; j++) {
+      var a = rects[i].q, b = rects[j].q;
+      var ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (ox > 2 && oy > Math.min(a.height, b.height) / 3) bad.push('page ' + (pi + 1) + ', overlap: "' + rects[i].t + '" and "' + rects[j].t + '"');
+    }
+  });
+  return bad;
+})()`;
+const printLayout = async page => {
+  await page.emulateMedia({ media: 'print' });
+  const bad = await page.evaluate(PRINT_LAYOUT);
+  await page.emulateMedia({ media: null });
+  return bad;
+};
+const pdfOf = async page => pdfPages(await page.pdf({ preferCSSPageSize: true, printBackground: false }));
+const craftOf = id => ROWS.find(r => r.id === id).craft;
 
 try {
   // ---- Today's sentence: the day rule ------------------------------------------------
@@ -285,6 +338,169 @@ try {
     await page.close();
   }
 
+  // ---- print: the worksheet and its key, every row ------------------------------------
+  {
+    const page = await open();
+    await page.click('#tab-print');
+    eq(await stored(page), ['ms_settings_v1'], 'opening Print stores only the settings');
+    eq(await getLS(page, 'ms_settings_v1'), { tab: 'print', craft: '', grade: '' }, 'and the settings keep session 1’s shape');
+    eq(await page.inputValue('#sheetSentence'), ROWS[0].id, 'with nothing chosen today, the worksheet starts at the first sentence');
+    eq((await page.$$eval('#sheetSentence option', ns => ns.length)), 80, 'and offers all 80 in these filters');
+    const bad = [], badPdf = [], badLayout = [];
+    for (let i = 0; i < ROWS.length; i++) {
+      const r = ROWS[i];
+      await page.selectOption('#sheetSentence', r.id);
+      await page.click('#printSheetBtn');
+      const got = await page.evaluate(() => {
+        const a = document.querySelectorAll('#printArea > .pk-page');
+        const w = a[0], k = a[1];
+        const t = (root, sel) => Array.prototype.map.call(root.querySelectorAll(sel), n => n.textContent);
+        return {
+          pages: a.length, ids: [w.dataset.id, k.dataset.id],
+          sentence: t(w, '.ms-p-sentence'), q: t(w, '.ms-p-q'),
+          answerLines: Array.prototype.map.call(w.querySelectorAll('.ms-p-notice > li'), li => li.querySelectorAll('.ms-p-line').length),
+          frame: t(w, '.ms-p-frame'), lines: w.querySelectorAll('.ms-p-lines .ms-p-line').length,
+          workHasLabel: w.querySelectorAll('.ms-p-labels').length,
+          keySentence: t(k, '.ms-p-sentence'),
+          labels: Array.prototype.map.call(k.querySelectorAll('.ms-p-labels tbody tr'), tr => [tr.children[0].textContent, tr.children[1].textContent]),
+          why: t(k, '.ms-p-why'),
+        };
+      });
+      const want = { pages: 2, ids: [r.id, r.id], sentence: [r.sentence], q: r.notice, answerLines: r.notice.map(() => 2), frame: [r.imitate], lines: 6,
+        workHasLabel: 0, keySentence: [r.sentence], labels: r.label.map(l => ['[' + l.part + ']', l.as]), why: [r.why] };
+      if (JSON.stringify(got) !== JSON.stringify(want)) bad.push(r.id + ': ' + JSON.stringify(got).slice(0, 160));
+      const n = await pdfOf(page);
+      if (n !== 2) badPdf.push(`${r.id}: ${n} pages`);
+      const lb = await printLayout(page);
+      if (lb.length) badLayout.push(`${r.id}: ${lb[0]}`);
+    }
+    eq(bad.slice(0, 3), [], 'the worksheet of every row: its sentence, its questions with two lines each, its frame, six lines to write, no label; the key: the sentence, its labels as the bank has them, its why');
+    eq(badPdf.slice(0, 3), [], 'every row prints as a worksheet page and a key page (Chromium’s PDF)');
+    eq(badLayout.slice(0, 3), [], 'on paper, for every row, every text line lies inside its page and its own box, and none overlap');
+    eq(await page.evaluate(() => window.__printCalls), 80, 'each Print printed once');
+    // ten lines, the longest notice set, A4
+    await page.fill('#sheetLines', '10');
+    const three = ROWS.find(r => r.notice.length === 3) || ROWS[0];
+    await page.selectOption('#sheetSentence', three.id);
+    await page.selectOption('#paperSelect', 'a4');
+    await page.click('#printSheetBtn');
+    eq(await page.$$eval('#printArea .ms-p-lines .ms-p-line', ns => ns.length), 10, 'ten lines to write');
+    ok((await page.evaluate(() => [...document.querySelectorAll('style')].map(s => s.textContent).join(' '))).includes('size: A4 portrait'), 'A4 is the page setPage() wrote');
+    eq(await pdfOf(page), 2, `ten lines and ${three.notice.length} questions still fit the worksheet on one A4 page, the key on the next`);
+    eq((await printLayout(page)).slice(0, 3), [], 'and stay inside it');
+    eq(await getLS(page, 'ms_settings_v1'), { tab: 'print', craft: '', grade: '', lines: 10, paper: 'a4' }, 'lines and paper join the settings once changed');
+    await reload(page);
+    eq([await page.inputValue('#sheetLines'), await page.inputValue('#paperSelect')], ['10', 'a4'], 'and come back on reload');
+    // filters narrow the list; Ctrl+P builds the worksheet; Preview does not print
+    await page.selectOption('#craftSelect', 'dialogue');
+    await page.selectOption('#gradeSelect', '8');
+    eq(await page.$$eval('#sheetSentence option', ns => ns.map(n => n.value)), ROWS.filter(r => r.craft === 'dialogue' && r.grade === 8).map(r => r.id), 'the filters narrow the sentence list');
+    await page.evaluate(() => { document.getElementById('printArea').textContent = ''; window.dispatchEvent(new Event('afterprint')); window.dispatchEvent(new Event('beforeprint')); });
+    eq(await page.$$eval('#printArea > .pk-page', ns => ns.length), 2, 'Ctrl+P with nothing built prints the worksheet and key');
+    const before = await page.evaluate(() => window.__printCalls);
+    await page.click('#previewSheetBtn');
+    await page.waitForSelector('dialog[open]');
+    eq(await page.evaluate(() => window.__printCalls), before, 'Preview worksheet opens the kit’s dialog and does not print');
+    await page.keyboard.press('Escape');
+    await page.close();
+  }
+  {
+    // today's chosen sentence is the worksheet's default
+    const store = [['ms_state_v1', JSON.stringify({ date: iso(NOW), id: 'm5' })], ['ms_seen_v1', JSON.stringify({ ids: ['m5'], cycles: 0 })], ['ms_settings_v1', JSON.stringify({ tab: 'print', craft: '', grade: '' })]];
+    const page = await open({ store });
+    eq(await page.inputValue('#sheetSentence'), 'm5', 'with a sentence chosen today, the worksheet starts at it');
+    ok((await page.$eval('#sheetSentence option:checked', n => n.textContent)).startsWith('Today’s: '), 'and the list says which one is today’s');
+    await page.close();
+  }
+
+  // ---- print: the month planning calendar ------------------------------------------------
+  {
+    const seenIds = ROWS.slice(0, 5).map(r => r.id);
+    const seen = JSON.stringify({ ids: seenIds, cycles: 1 });
+    const state = JSON.stringify({ date: iso(NOW), id: seenIds[0] });
+    const holiday = { __v: 2, meta: { start: '2026-08-17', end: '2027-06-04', yearLabel: '2026-27' },
+      dayTypes: [{ id: 'holiday', label: 'Winter break', noSchool: true }],
+      days: Object.fromEntries(['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01'].map(d => [d, { types: ['holiday'] }])) };
+    const base = [['ms_seen_v1', seen], ['ms_state_v1', state], ['ms_settings_v1', JSON.stringify({ tab: 'print', craft: '', grade: '' })]];
+    const pool = ROWS.map(r => r.id);
+    const cells = page => page.$$eval('#printArea td[data-date]', ns => ns.filter(n => n.querySelector('.ms-cal-date')).map(n => ({
+      date: n.dataset.date, id: n.dataset.id || null, flags: Array.prototype.map.call(n.querySelectorAll('.ms-cal-flag'), f => f.textContent),
+      craft: (n.querySelector('.ms-cal-craft') || {}).textContent || null, text: (n.querySelector('.ms-cal-text') || {}).textContent || null })));
+    const rawStore = page => page.evaluate(() => [localStorage.getItem('ms_seen_v1'), localStorage.getItem('ms_state_v1')]);
+    for (const withCal of [false, true]) {
+      const tag = withCal ? 'with a School Calendar' : 'Monday to Friday';
+      const page = await open({ store: withCal ? base.concat([['scv_calendar_v1', JSON.stringify(holiday)]]) : base });
+      const isSchool = withCal ? (d => !holiday.days[d] && MP.schoolDates(d, d).length === 1) : undefined;
+      eq(await page.$$eval('#calMonth option', ns => ns.map(n => n.value)), ['2026-12', '2027-01', '2027-02', '2027-03', '2027-04', '2027-05'], `${tag}: this month and the five after it`);
+      await page.click('#printCalBtn');
+      eq(await page.evaluate(() => window.__printCalls), 1, `${tag}: Print calendar prints once`);
+      ok((await page.evaluate(() => [...document.querySelectorAll('style')].map(s => s.textContent).join(' '))).includes('size: letter landscape'), `${tag}: the calendar is a landscape page`);
+      const dec = await cells(page);
+      eq(dec.length, 23, `${tag}: December’s 23 weekdays are on it`);
+      const plan = MP.upcoming(pool, JSON.parse(seen), MP.schoolDates(iso(NOW), '2026-12-31', isSchool), JSON.parse(state), craftOf);
+      eq(dec.filter(c => c.id).map(c => [c.date, c.id]), plan.map(p => [p.date, p.id]), `${tag}: every planned day is MsPick.upcoming()’s, from today`);
+      eq([dec.find(c => c.date === iso(NOW)).id, dec.find(c => c.date === iso(NOW)).flags], [seenIds[0], ['Already chosen today.']], `${tag}: today’s chosen sentence is today’s`);
+      ok(dec.filter(c => c.id).every(c => c.craft === B.craft(craftOf(c.id)).name && c.text === ROWS.find(r => r.id === c.id).sentence), `${tag}: each day shows the craft and the whole sentence`);
+      ok(dec.filter(c => c.id && c.date !== iso(NOW)).every(c => !seenIds.includes(c.id)), `${tag}: no planned day repeats one this cycle has used`);
+      eq(dec.filter(c => c.date < iso(NOW)).map(c => c.flags), [['Past'], ['Past'], ['Past'], ['Past']], `${tag}: December 1 to 4 are past`);
+      if (withCal) eq(dec.filter(c => c.flags[0] === 'No school').map(c => c.date), ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31'], 'the winter break is marked and nothing is planned on it');
+      ok((await page.textContent('#printArea .ms-p-note')).includes('draws at random from the sentences not yet used'), `${tag}: the paper says the real draw is random among the unused`);
+      ok((await page.textContent('#printArea .ms-p-sub')).startsWith('Printed December 7, 2026 · '), `${tag}: it says the day it was printed`);
+      ok((await page.textContent('#printArea .ms-p-sub')).includes(withCal ? 'from your School Calendar' : 'holidays are not marked'), `${tag}: and where its school days came from`);
+      eq(await pdfOf(page), 1, `${tag}: December is one PDF page`);
+      eq((await printLayout(page)).slice(0, 3), [], `${tag}: December on paper: every line inside its day’s cell and the page, none overlapping`);
+      // January carries on from December
+      await page.selectOption('#calMonth', '2027-01');
+      await page.click('#printCalBtn');
+      const plan2 = MP.upcoming(pool, JSON.parse(seen), MP.schoolDates(iso(NOW), '2027-01-31', isSchool), JSON.parse(state), craftOf).filter(p => p.date >= '2027-01-01');
+      eq((await cells(page)).filter(c => c.id).map(c => [c.date, c.id]), plan2.map(p => [p.date, p.id]), `${tag}: January carries on where December leaves off`);
+      // every month offered, all crafts and one craft (which runs out and starts a new cycle): one page, inside its cells
+      const lay = [], pdfs = [];
+      for (const [cr, paper] of [['', 'letter'], ['', 'a4'], ['appositive', 'letter']]) {
+        await page.selectOption('#craftSelect', cr);
+        await page.selectOption('#paperSelect', paper);
+        for (const m of ['2026-12', '2027-01', '2027-02', '2027-03', '2027-04', '2027-05']) {
+          await page.selectOption('#calMonth', m);
+          await page.click('#printCalBtn');
+          const n = await pdfOf(page); if (n !== 1) pdfs.push(`${cr || 'all'} ${paper} ${m}: ${n}`);
+          const b = await printLayout(page); if (b.length) lay.push(`${cr || 'all'} ${paper} ${m}: ${b[0]}`);
+        }
+      }
+      await page.selectOption('#paperSelect', 'letter');
+      eq(pdfs, [], `${tag}: every month offered is one page, all crafts on Letter and A4 and one craft`);
+      eq(lay.slice(0, 3), [], `${tag}: and on paper every month keeps its text inside its cells, none overlapping`);
+      await page.selectOption('#calMonth', '2026-12');
+      await page.click('#printCalBtn');
+      const app = await cells(page);
+      const appPlan = MP.upcoming(ROWS.filter(r => r.craft === 'appositive').map(r => r.id), JSON.parse(seen), MP.schoolDates(iso(NOW), '2026-12-31', isSchool), JSON.parse(state), craftOf);
+      eq(app.filter(c => c.id).map(c => c.id), appPlan.map(p => p.id), `${tag}: the appositive filter plans its eight, then a new cycle`);
+      eq(app.filter(c => c.flags.includes('New cycle: every sentence has been used by now.')).map(c => c.date), appPlan.filter(p => p.restarted).map(p => p.date), `${tag}: and marks where each new cycle starts`);
+      // it stores nothing
+      const before = await rawStore(page);
+      await page.click('#previewCalBtn');
+      await page.waitForSelector('dialog[open]');
+      await page.keyboard.press('Escape');
+      eq(await rawStore(page), [seen, state], `${tag}: after Print and Preview, ms_seen_v1 and ms_state_v1 are exactly as they were`);
+      eq(before, [seen, state], `${tag}: (and before the preview too)`);
+      eq(await stored(page), ['ms_seen_v1', 'ms_settings_v1', 'ms_state_v1'].concat(withCal ? ['scv_calendar_v1'] : []).sort(), `${tag}: no key was added`);
+      await page.close();
+    }
+  }
+
+  // ---- the Print tab at three sizes ------------------------------------------------------
+  for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
+    const page = await open({ width: w, height: h, store: [['ms_settings_v1', JSON.stringify({ tab: 'print', craft: '', grade: '' })]] });
+    ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${w}x${h}: the Print tab has no sideways scroll`);
+    const bad = [];
+    for (const c of await page.$$('#panel-print > .card')) {
+      const id = await c.evaluate((n, i) => { n.id = n.id || 'pc' + i; return n.id; }, bad.length + Math.random().toString(36).slice(2, 6));
+      const b = await layout(page, '#' + id, '#' + id);
+      if (b.length) bad.push(b[0]);
+    }
+    eq(bad, [], `${w}x${h}: every text line of the Print tab lies inside its card, none overlapping`);
+    await page.close();
+  }
+
   // ---- axe -----------------------------------------------------------------------------
   for (const dark of [false, true]) {
     const page = await open({ dark });
@@ -297,6 +513,7 @@ try {
     await page.click('#stageBtn'); await settle(page, 200); await scan('fullscreen'); await page.click('#stageBtn'); await settle(page, 200);
     await page.click('#tab-browse'); await scan('browse');
     await page.click('#tab-bank'); await scan('bank');
+    await page.click('#tab-print'); await scan('print');
     await page.close();
   }
 } catch (e) {

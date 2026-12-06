@@ -9,6 +9,57 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-215 E22 session 2 (selector line code): 132's worksheet with its key, and the month planning calendar (improvement list row 105, 2026-12-06, `CACHE_VERSION` v750; no decision numbers)
+
+**What it is.** A fourth tab, Print, on `Tools/132-mentor-sentence.html`, taking the Craft and Grade filters. The
+**worksheet** for one sentence of the filters (today's chosen one by default, marked "Today's:" in the list, otherwise
+the first): the sentence boxed, its notice questions with two answer lines each, the imitate frame, and 2 to 10 lines to
+write (default 6); the **key** on its own page: the sentence, a table of the labels (`[words]` and what they are, exactly
+the bank's), the why, and a note that the notice questions have no single answer. The **month planning calendar**
+(landscape, Monday to Friday, a week a row): for this month or one of the five after it, each school day with the craft
+and the whole sentence it would get; days before today say Past, a School Calendar's days off say No school, today's
+chosen sentence is today's ("Already chosen today."), and the day a small filter runs out is marked "New cycle". The paper
+says it is a plan: the real draw on the day is random among the unused, and printing it saves nothing. Both print through
+the print kit into one `#printArea` (`print-area.css`, `.pk-paper`), each Print button building its own sheet, with a
+Preview button in front of each; Ctrl+P with nothing built prints the worksheet.
+
+**The plan is `MsPick.upcoming(pool, seen, dates, state, groupOf)`**, pure, beside `forDate`, and stores nothing: today's
+chosen id first when the first date is today, then the pool's unseen ids, interleaved by craft (`groupOf`) so an
+all-crafts month does not plan eight of one craft in a row, then whole new cycles, never opening one on the id planned
+last. `MsPick.schoolDates(from, to, isSchool)` lists the dates (Monday to Friday by default). Every school day from today
+to the chosen month's end is planned, so January carries on where December leaves off.
+
+**Calls made (reversible).** School days come from 032's calendar through `SchoolDay.dayOf(cal, iso).school` (summer
+and days off skipped) when one is saved, Monday to Friday otherwise, and the paper says which; that is a `reads:
+['scv_calendar_v1']` line on 132's registry row. The plan's order is a fixed interleave, not a seeded random one: the
+point is that a teacher can plan, and the paper says the day's draw will differ. `lines` and `paper` join
+`ms_settings_v1` only once they differ from 6 and Letter, so session 1's record is unchanged for a teacher who never
+prints. The month is not stored. The worksheet has no label step for the student (the spec's list is sentence,
+questions, frame, lines; the key lists the labels for the discussion); a second model suggested one, and it is left
+for a later row if teachers ask.
+
+**Content.** No new sentences (the bank is session 1's, `Tools/mentor-sentence/ms-bank.js`, 80 rows). The new printed
+strings (56: headings, notes, flags, labels) were checked by a second model (Sonnet): 9 changed as suggested (the
+calendar's plural, its notes and flags made exact about the plan and the real draw, the print date on the calendar,
+the empty-filter hint, the key's note), and its "one page" doubt is held by the suite instead (all 80 rows, and ten lines
+with three questions on A4, are two PDF pages in both fonts).
+
+**Tests.** `npm run test:mentor-pick` (90 checks, +31: `upcoming()` one entry per date, unseen only, none twice, inputs
+unchanged, interleaved by craft, today's first and only then, wrap with the cycle marked and no repeat at the seam,
+the same id set as 75 real `forDate` draws; `schoolDates()`), `npm run test:mentor-sentence` (port 9095, 161 checks, +72,
+green with the default fonts and under the DejaVu-only fontconfig): every one of the 80 rows' worksheet and key exactly
+as the bank says, each two PDF pages, and on paper every text line inside its page and its own box (cell, list item,
+sentence box, frame), none overlapping; ten lines on A4; settings; filters; Ctrl+P; Preview does not print; the calendar
+is exactly `upcoming()`'s plan, with and without a School Calendar, past and no-school days, January carrying on, the
+appositive filter's new cycles, one landscape page for all six months offered (all crafts on Letter and A4, one craft)
+with every line inside its day's cell, and `ms_seen_v1` and `ms_state_v1` byte-for-byte unchanged after Print and
+Preview; the Print tab at 1280x720, 1920x1080 and 1024x768 with no sideways scroll and its text inside its cards; axe
+on the Print tab. `npm run test:preview-adopters` has a 132 entry (two buttons, four states, page counts held to
+Chromium's PDF). **What did not work first:** under DejaVu the calendar ran to two pages in March and May 2027 at 9pt;
+it is 8.5pt with .8in rows now. The sentence menu (full sentences as options) gave the Print tab a sideways scroll at
+1280 and 1024 until its field was allowed to shrink. **Not verified:** nothing printed on paper; the calendar against
+a real school's 032 calendar beyond the made-up winter break.
+
 ## AI-208 H03 (selector line code): 046's four historical starter projects (improvement list row 109, 2026-12-06, `CACHE_VERSION` v749, built as v744, moved above main's v748; no decision numbers)
 
 **What shipped.** Four more buttons in 046's starter row, after the three P15 ones (names, presets and label sets
