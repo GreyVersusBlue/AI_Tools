@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-202 E17 part 1 (selector line code): new tool 130, Text Structure Toolkit (improvement list row 101, 2026-12-06, `CACHE_VERSION` v735, built as v733, moved above main's v734 when it was merged in; no decision numbers)
+## AI-202 E17 part 1 (selector line code): new tool 130, Text Structure Toolkit (improvement list row 101, 2026-12-06, `CACHE_VERSION` v736, built as v733, moved above main's v734 and then AI-199's v735 when main was merged in; no decision numbers)
 
 **What it is.** `Tools/130-text-structure-toolkit.html` with `Tools/text-structure-toolkit/tst-data.js` (`TstData`:
 `STRUCTURES`, the five structures with the spec's signal words; `PASSAGES`; `signalRanges(text, signals)`, the one
