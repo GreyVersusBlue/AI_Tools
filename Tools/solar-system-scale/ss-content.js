@@ -35,7 +35,7 @@
         { id: 'neptune', label: 'Neptune' }
       ],
       answer: 'mercury',
-      explain: 'Mercury, the closest, moves fastest: about 47 km/s, against Earth\'s 30 km/s and Neptune\'s 5 km/s. The farther out a planet is, the slower it moves, because the Sun\'s pull is weaker there.' }
+      explain: 'Mercury, the closest, moves fastest: about 48 km/s, against Earth\'s 30 km/s and Neptune\'s 5 km/s. The farther out a planet is, the slower it moves, because the Sun\'s pull is weaker there.' }
   ];
 
   /* What is true of each picture, written on it (and in the snapshot's caption). */
