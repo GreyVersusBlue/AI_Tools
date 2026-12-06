@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v757';
+const CACHE_VERSION = 'v758';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -549,6 +549,7 @@ const PRECACHE_URLS = [
   "Tools/033-ssr-log-tracker.html",
   "Tools/ssr-log-tracker/ssr-report.js",
   "Tools/ssr-log-tracker/ssr-dashboard.js",
+  "Tools/ssr-log-tracker/ssr-notes.js",
   "Tools/045-sub-binder-generator.html",
   "Tools/076-sub-note-feedback-slip-generator.html",
   "Tools/077-testing-accommodations-card-generator.html",

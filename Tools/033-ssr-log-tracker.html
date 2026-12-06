@@ -40,6 +40,7 @@
 <script src="../_shared/stage.js"></script>
 <script src="ssr-log-tracker/ssr-report.js"></script>
 <script src="ssr-log-tracker/ssr-dashboard.js"></script>
+<script src="ssr-log-tracker/ssr-notes.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/base.css">
 <style>
@@ -191,6 +192,30 @@
   .goal-row .gval { flex: none; font-variant-numeric: tabular-nums; }
   .summary-table .goal-col { display: none; }
   .summary-table.has-goal .goal-col { display: table-cell; }
+  .summary-table .chal-col { display: none; }
+  .summary-table.has-challenge .chal-col { display: table-cell; min-width: 7rem; }
+  .chal-col .gbar { min-width: 3rem; }
+  .chal-col .gval { white-space: nowrap; }
+
+  /* Book challenge on a student's panel, and the conference notes under Books. */
+  .chal-panel { display: flex; align-items: center; gap: .6rem; margin-bottom: 1rem; flex-wrap: wrap; }
+  .chal-panel b { font-size: 1.05rem; white-space: nowrap; }
+  .chal-panel .gbar { flex: 1 1 8rem; height: .7rem; background: var(--rail); border-radius: 6px; overflow: hidden; }
+  .chal-panel .gfill { height: 100%; background: var(--accent-2); border-radius: 6px; }
+  .chal-panel .gfill.met { background: var(--good); }
+  .chal-setting { display: flex; align-items: center; gap: .4rem; }
+  .chal-setting input[type="checkbox"] { width: auto; margin: 0; }
+  .conf-notes { margin-bottom: 1rem; }
+  .conf-notes form { display: grid; gap: .4rem; margin-bottom: .6rem; }
+  .conf-notes textarea { width: 100%; box-sizing: border-box; min-height: 4.2rem; resize: vertical; font: inherit; }
+  .note-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
+  .note-list li { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: .45rem .6rem; }
+  .note-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; font-size: .8rem; color: var(--muted); }
+  .note-head .btns { display: flex; gap: .35rem; }
+  .note-text { margin: .25rem 0 0; white-space: pre-line; overflow-wrap: anywhere; font-size: .88rem; }
+  .note-print { margin: 0 0 .7rem; break-inside: avoid; page-break-inside: avoid; }
+  .note-print .note-date { font-weight: 700; font-size: .85rem; }
+  .note-print p { margin: .1rem 0 0; white-space: pre-line; overflow-wrap: anywhere; font-size: .9rem; }
 
   .bulk-details { margin-bottom: 1rem; }
   .bulk-details summary { cursor: pointer; font-weight: 700; color: var(--accent); padding: .3rem 0; }
@@ -261,13 +286,15 @@
   .dash-stat b { display: block; font-size: clamp(2rem, min(6vw, calc(40vw / var(--dash-len))), 6.5rem); line-height: 1.2; color: var(--accent); }
   .dash-stat span { font-size: clamp(1.5rem, 2.2vw, 2.4rem); }
   .dash-thermo { display: flex; align-items: center; gap: 0; margin: .6vmin 0; }
-  .dash-bulb { width: clamp(3.4rem, 6vw, 6rem); height: clamp(3.4rem, 6vw, 6rem); border-radius: 50%; background: var(--good); border: 3px solid var(--ink); flex: none; margin-right: -1.4rem; z-index: 1; }
+  .dash-bulb { width: clamp(3rem, 4.6vw, 5rem); height: clamp(3rem, 4.6vw, 5rem); border-radius: 50%; background: var(--good); border: 3px solid var(--ink); flex: none; }
   .dash-bulb.empty { background: var(--rail); }
-  .dash-tube { position: relative; flex: 1; height: clamp(2.6rem, 4.6vw, 4.6rem); background: var(--rail); border: 3px solid var(--ink); border-radius: 0 999px 999px 0; overflow: hidden; }
+  .dash-tube { position: relative; flex: 1; height: clamp(2.4rem, 3.6vw, 4.2rem); background: var(--rail); border: 3px solid var(--ink); border-radius: 0 999px 999px 0; overflow: hidden; }
   .dash-fill { height: 100%; background: var(--good); }
   .dash-goal { font-size: clamp(1.5rem, 2.6vw, 2.8rem); font-weight: 700; margin: 0; }
   .dash-line { font-size: clamp(1.5rem, 2.4vw, 2.6rem); margin: 0; }
   .dash-line b { font-size: 1.3em; color: var(--accent); }
+  #dashBands { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.2vw; }
+  #dashBands[hidden] { display: none !important; }
   .dash-genres { display: flex; flex-wrap: wrap; gap: .5rem .8rem; list-style: none; padding: 0; margin: 0; }
   .dash-genres li { font-size: clamp(1.5rem, 2vw, 2.2rem); background: var(--card); border: 2px solid var(--line-strong); border-radius: 999px; padding: .1rem .9rem; }
   .dash-genres li b { color: var(--accent); }
@@ -386,10 +413,32 @@
           </div>
         </form>
 
+        <div class="chal-panel" id="challengePanel" hidden>
+          <b id="challengeText"></b>
+          <div class="gbar" id="challengeBar" role="progressbar" aria-label="Books finished toward the class challenge" aria-valuemin="0"><div class="gfill" id="challengeFill"></div></div>
+        </div>
+
         <div class="book-progress" id="bookProgress" style="display:none;">
           <div class="card-title" style="margin-bottom:.4rem;">Books</div>
           <ul class="book-progress-list" id="bookProgressList"></ul>
           <div class="genre-chips" id="studentGenreChips"></div>
+        </div>
+
+        <div class="conf-notes" id="confNotes">
+          <div class="log-header">
+            <div class="card-title" style="margin:0;">Conference notes</div>
+            <button type="button" class="secondary small" id="printNotesBtn" disabled>Print notes (teacher copy)</button>
+          </div>
+          <p class="hint" style="margin:.3rem 0 .5rem;">Private, dated notes for conferences. They stay on this device and are never on a parent report, the CSV, the dashboard or any link. They print only on the teacher copy.</p>
+          <form id="noteForm">
+            <div><label for="noteDate">Date</label><input type="date" id="noteDate" required></div>
+            <div><label for="noteText">Note</label><textarea id="noteText" maxlength="2000" required placeholder="e.g. Wants more graphic novels; we set a goal of two books by the break."></textarea></div>
+            <div class="btn-row">
+              <button type="submit" class="small" id="saveNoteBtn">Add note</button>
+              <button type="button" class="secondary small" id="cancelNoteBtn" hidden>Cancel edit</button>
+            </div>
+          </form>
+          <ul class="note-list" id="noteList" aria-label="Conference notes, newest first"></ul>
         </div>
 
         <div class="table-wrap">
@@ -458,6 +507,11 @@
       <label>Class goal <input type="number" id="classGoalPages" min="0" step="1" placeholder="pages"></label>
       <span class="hint" style="margin:0;">Optional &mdash; one page total for the whole class. The projected dashboard fills a thermometer toward it, using the totals for the dates picked above. Leave blank for none.</span>
     </div>
+    <div class="summary-filter" style="margin-bottom:.9rem;">
+      <label class="chal-setting"><input type="checkbox" id="challengeOn"> Book challenge</label>
+      <label>Target (books) <input type="number" id="challengeTarget" min="1" max="1000" step="1" value="40" disabled></label>
+      <span class="hint" style="margin:0;">Optional &mdash; set a target number of finished books (for example 40). Each student&rsquo;s panel shows &ldquo;12 of 40 books finished&rdquo;, and this table gets a Challenge column. The projected dashboard shows only how many readers have reached each quarter of the target, never who.</span>
+    </div>
     <div class="table-wrap">
       <table class="summary-table" id="summaryTable">
         <thead>
@@ -469,6 +523,7 @@
             <th data-sort="pages">Total pages <span class="arrow"></span></th>
             <th data-sort="minutes">Total minutes <span class="arrow"></span></th>
             <th data-sort="weekPages" class="goal-col">This week <span class="arrow"></span></th>
+            <th data-sort="finishedCount" class="chal-col">Challenge <span class="arrow"></span></th>
           </tr>
         </thead>
         <tbody id="summaryTableBody"></tbody>
@@ -518,6 +573,10 @@
   <div class="dash-stats" id="dashStats"></div>
   <div id="dashGoal"></div>
   <p class="dash-line" id="dashWeekly"></p>
+  <div id="dashBands" hidden>
+    <p class="dash-line" id="dashBandsTitle"></p>
+    <ul class="dash-genres" id="dashBandsList" aria-label="Readers who have reached each part of the challenge"></ul>
+  </div>
   <ul class="dash-genres" id="dashGenres" aria-label="Books finished by genre"></ul>
 </div>
 
@@ -551,7 +610,10 @@
     'entryGenre', 'genreDatalist', 'studentGenreChips', 'filterGenre', 'genreFilterHint',
     'genreSpread', 'genreTable', 'genreTableHead', 'genreTableBody', 'printGenreBtn',
     'readingDiet', 'dietRows', 'dietNobody', 'dietSortBtn',
-    'reportFrom', 'reportTo', 'reportWho', 'reportNote', 'printReportsBtn', 'reportHint'
+    'reportFrom', 'reportTo', 'reportWho', 'reportNote', 'printReportsBtn', 'reportHint',
+    'challengePanel', 'challengeText', 'challengeBar', 'challengeFill', 'challengeOn', 'challengeTarget',
+    'confNotes', 'noteForm', 'noteDate', 'noteText', 'saveNoteBtn', 'cancelNoteBtn', 'noteList', 'printNotesBtn',
+    'dashBands', 'dashBandsTitle', 'dashBandsList'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
   // state = { name, roster: [names...], logs: { studentName: [ {id,date,book,pagesTo,minutes} ] },
@@ -565,6 +627,9 @@
   //           weeklyGoalPages/weeklyGoalMinutes/classGoalPages are 0 when off (goals are optional, per class).
   //           classGoalPages is one page total for the whole class; it is saved only once it is set,
   //           so a class that never uses it keeps exactly the shape it always had.
+  //           notes: { studentName: [ {id,date,text} ] } — private conference notes (E09); bookChallenge is
+  //           the finished-book target (0 off). Both are saved only once used, for the same reason, and
+  //           notes follow a rename and are emptied by the year-end rollover like logs and finished.
   var state = null;
   var activeStudent = null;
   var editingEntryId = null;
@@ -728,7 +793,15 @@
       rosterName: state.rosterName, idNames: state.idNames
     };
     if (state.classGoalPages > 0) all[state.name].classGoalPages = state.classGoalPages;
+    addOptionalFields(all[state.name]);
     writeAllSections(all);
+  }
+  /* Conference notes and the book challenge are written only once a class uses them, so a class that
+     never does is saved with exactly the keys it always had. */
+  function addOptionalFields(rec) {
+    var notes = SsrNotes.clean(state.notes);
+    if (SsrNotes.count(notes)) rec.notes = notes;
+    if (state.bookChallenge > 0) rec.bookChallenge = state.bookChallenge;
   }
   function deleteSectionData(name) {
     var all = readAllSections();
@@ -762,7 +835,7 @@
   }
 
   function newSection(name) {
-    state = { name: name, roster: [], logs: {}, finished: {}, genres: {}, weeklyGoalPages: 0, weeklyGoalMinutes: 0, classGoalPages: 0, rosterName: '', idNames: {} };
+    state = { name: name, roster: [], logs: {}, finished: {}, genres: {}, weeklyGoalPages: 0, weeklyGoalMinutes: 0, classGoalPages: 0, notes: {}, bookChallenge: 0, rosterName: '', idNames: {} };
     activeStudent = null;
     editingEntryId = null;
     setCurrentName(name);
@@ -788,6 +861,7 @@
       genres: data.genres || {},
       weeklyGoalPages: data.weeklyGoalPages || 0, weeklyGoalMinutes: data.weeklyGoalMinutes || 0,
       classGoalPages: Math.max(0, Math.floor(Number(data.classGoalPages)) || 0),
+      notes: SsrNotes.clean(data.notes), bookChallenge: SsrNotes.target(data.bookChallenge),
       rosterName: typeof data.rosterName === 'string' ? data.rosterName : '',
       idNames: (data.idNames && typeof data.idNames === 'object') ? data.idNames : {}
     };
@@ -812,6 +886,9 @@
     els.goalPages.value = state.weeklyGoalPages ? state.weeklyGoalPages : '';
     els.goalMinutes.value = state.weeklyGoalMinutes ? state.weeklyGoalMinutes : '';
     els.classGoalPages.value = state.classGoalPages ? state.classGoalPages : '';
+    els.challengeOn.checked = state.bookChallenge > 0;
+    els.challengeTarget.disabled = !(state.bookChallenge > 0);
+    els.challengeTarget.value = state.bookChallenge > 0 ? state.bookChallenge : 40;
   }
 
   els.goalPages.addEventListener('change', function () {
@@ -832,6 +909,19 @@
     state.classGoalPages = Math.max(0, parseInt(els.classGoalPages.value, 10) || 0);
     saveCurrentState();
   });
+
+  /* "Turn on" gives 40, the 40-book challenge; the number can then be changed. 0 (off) is the box unticked. */
+  function applyChallenge() {
+    if (!state) return;
+    state.bookChallenge = els.challengeOn.checked ? (SsrNotes.target(els.challengeTarget.value) || 40) : 0;
+    els.challengeTarget.disabled = !els.challengeOn.checked;
+    if (els.challengeOn.checked) els.challengeTarget.value = state.bookChallenge;
+    saveCurrentState();
+    renderChallengePanel();
+    renderSummaryTable();
+  }
+  els.challengeOn.addEventListener('change', applyChallenge);
+  els.challengeTarget.addEventListener('change', applyChallenge);
 
   els.sectionName.addEventListener('change', function () {
     if (!state) return;
@@ -874,6 +964,7 @@
       weeklyGoalPages: state.weeklyGoalPages || 0, weeklyGoalMinutes: state.weeklyGoalMinutes || 0
     };
     if (state.classGoalPages > 0) deletedData.classGoalPages = state.classGoalPages;
+    addOptionalFields(deletedData);
     deleteSectionData(deletedName);
     var remaining = listSections();
     if (remaining.length) loadSection(remaining[0]);
@@ -940,11 +1031,13 @@
       logs is not something to do without being asked. `genres` is keyed by BOOK
       title, not by student, so it is deliberately left alone. */
   function renameStudentData(from, to) {
-    if ((state.logs[to] && state.logs[to].length) || (state.finished[to] && state.finished[to].length)) return false;
+    if (!state.notes) state.notes = {};
+    if ((state.logs[to] && state.logs[to].length) || (state.finished[to] && state.finished[to].length) ||
+        (state.notes[to] && state.notes[to].length)) return false;
     var moved = false;
     var i = state.roster.indexOf(from);
     if (i !== -1 && state.roster.indexOf(to) === -1) { state.roster[i] = to; moved = true; }
-    ['logs', 'finished'].forEach(function (bag) {
+    ['logs', 'finished', 'notes'].forEach(function (bag) {
       if (state[bag][from] === undefined) return;
       state[bag][to] = state[bag][from];
       delete state[bag][from];
@@ -1210,7 +1303,106 @@
     renderStudentGenreChips(); // switching students changes whose diet is on screen
     renderLogTable();
     renderReadingRate();
+    renderChallengePanel();
+    resetNoteForm();
+    renderNotes();
   }
+
+  /* ---------- 40-book challenge (E09) ----------
+     A count of the books the student has checked off as finished, against state.bookChallenge.
+     Nothing is stored per student: it is studentFinished(name).length each time it is drawn. */
+  function challengeProgress(name) {
+    return SsrNotes.progress(studentFinished(name).length, state.bookChallenge);
+  }
+  function renderChallengePanel() {
+    var on = !!(state && state.bookChallenge > 0 && activeStudent);
+    els.challengePanel.hidden = !on;
+    if (!on) return;
+    var p = challengeProgress(activeStudent);
+    els.challengeText.textContent = p.text + (p.target === 1 ? ' book finished' : ' books finished') + (p.done ? ' \u2014 challenge complete' : '');
+    els.challengeBar.setAttribute('aria-valuemax', String(p.target));
+    els.challengeBar.setAttribute('aria-valuenow', String(Math.min(p.finished, p.target)));
+    els.challengeBar.setAttribute('aria-valuetext', p.text);
+    els.challengeFill.style.width = p.percent + '%';
+    els.challengeFill.classList.toggle('met', p.done);
+  }
+
+  /* ---------- conference notes (E09) ----------
+     state.notes[name] = [{ id, date, text }], shown newest first. Built with textContent only. Never read by
+     the parent report, the CSV, the dashboard or any link; the one place it is printed is the teacher copy
+     below. */
+  var editingNoteId = null;
+  function studentNotes(name) { return (state.notes && state.notes[name]) || []; }
+  function resetNoteForm() {
+    editingNoteId = null;
+    els.noteForm.reset();
+    els.noteDate.value = todayStr();
+    els.saveNoteBtn.textContent = 'Add note';
+    els.cancelNoteBtn.hidden = true;
+  }
+  function renderNotes() {
+    els.noteList.textContent = '';
+    if (!state || !activeStudent) { els.printNotesBtn.disabled = true; return; }
+    var list = SsrNotes.newestFirst(studentNotes(activeStudent));
+    els.printNotesBtn.disabled = !list.length;
+    list.forEach(function (n) {
+      var li = document.createElement('li'); li.dataset.noteId = n.id;
+      var head = document.createElement('div'); head.className = 'note-head';
+      var when = document.createElement('span'); when.textContent = n.date; head.appendChild(when);
+      var btns = document.createElement('span'); btns.className = 'btns';
+      var ed = document.createElement('button'); ed.type = 'button'; ed.className = 'secondary small'; ed.dataset.noteEdit = n.id; ed.textContent = 'Edit';
+      ed.setAttribute('aria-label', 'Edit the note from ' + n.date + ': ' + n.text.slice(0, 30));
+      var del = document.createElement('button'); del.type = 'button'; del.className = 'danger small'; del.dataset.noteDel = n.id; del.textContent = 'Delete';
+      del.setAttribute('aria-label', 'Delete the note from ' + n.date + ': ' + n.text.slice(0, 30));
+      btns.appendChild(ed); btns.appendChild(del); head.appendChild(btns);
+      var txt = document.createElement('p'); txt.className = 'note-text'; txt.textContent = n.text;
+      li.appendChild(head); li.appendChild(txt); els.noteList.appendChild(li);
+    });
+  }
+  els.noteForm.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (!activeStudent) return;
+    var text = els.noteText.value.trim().slice(0, SsrNotes.MAX_TEXT), date = els.noteDate.value;
+    if (!text || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    if (!state.notes) state.notes = {};
+    var list = state.notes[activeStudent] || (state.notes[activeStudent] = []);
+    if (editingNoteId) {
+      list.forEach(function (n) { if (n.id === editingNoteId) { n.text = text; n.date = date; } });
+    } else {
+      list.push({ id: makeId(), date: date, text: text });
+    }
+    saveCurrentState();
+    resetNoteForm();
+    renderNotes();
+  });
+  els.cancelNoteBtn.addEventListener('click', resetNoteForm);
+  els.noteList.addEventListener('click', function (ev) {
+    var ed = ev.target.closest('button[data-note-edit]'), del = ev.target.closest('button[data-note-del]');
+    if (!activeStudent) return;
+    var list = studentNotes(activeStudent);
+    if (ed) {
+      var n = list.filter(function (x) { return x.id === ed.dataset.noteEdit; })[0];
+      if (!n) return;
+      editingNoteId = n.id; els.noteDate.value = n.date; els.noteText.value = n.text;
+      els.saveNoteBtn.textContent = 'Save note'; els.cancelNoteBtn.hidden = false; els.noteText.focus();
+    } else if (del) {
+      var idx = -1;
+      list.forEach(function (x, i) { if (x.id === del.dataset.noteDel) idx = i; });
+      if (idx === -1) return;
+      var who = activeStudent, removed = list.splice(idx, 1)[0];
+      if (!list.length) delete state.notes[who];
+      if (editingNoteId === removed.id) resetNoteForm();
+      saveCurrentState();
+      renderNotes();
+      showUndo('Deleted the note from ' + removed.date + '.', function () {
+        if (!state.notes) state.notes = {};
+        var l = state.notes[who] || (state.notes[who] = []);
+        l.splice(Math.min(idx, l.length), 0, removed);
+        saveCurrentState();
+        if (activeStudent === who) renderNotes();
+      });
+    }
+  });
 
   function renderBookProgress() {
     var books = studentBookList(studentEntries(activeStudent));
@@ -1725,6 +1917,8 @@
     });
     var hasGoal = !!((state.weeklyGoalPages || 0) > 0 || (state.weeklyGoalMinutes || 0) > 0);
     els.summaryTable.classList.toggle('has-goal', hasGoal);
+    var hasChal = state.bookChallenge > 0;
+    els.summaryTable.classList.toggle('has-challenge', hasChal);
     els.noSummaryHint.style.display = rows.length ? 'none' : '';
     els.summaryTableBody.innerHTML = '';
     rows.forEach(function (r) {
@@ -1736,7 +1930,8 @@
         '<td class="num' + (r.daysThisWeek < LOW_DAYS_THRESHOLD ? ' days-low' : '') + '">' + r.daysThisWeek + '</td>' +
         '<td class="num">' + r.pages + '</td>' +
         '<td class="num">' + r.minutes + '</td>' +
-        '<td class="goal-col">' + (hasGoal ? goalCellHtml(r) : '') + '</td>';
+        '<td class="goal-col">' + (hasGoal ? goalCellHtml(r) : '') + '</td>' +
+        '<td class="chal-col">' + (hasChal ? challengeCellHtml(r) : '') + '</td>';
       els.summaryTableBody.appendChild(tr);
     });
     document.querySelectorAll('.summary-table th[data-sort]').forEach(function (th) {
@@ -1747,6 +1942,13 @@
     // the summary, so the genre views hang off it rather than needing their own
     // call at each of those call sites.
     renderGenreUI();
+    renderChallengePanel();
+  }
+
+  function challengeCellHtml(row) {
+    var p = SsrNotes.progress(row.finishedCount, state.bookChallenge);
+    return '<div class="goal-row"><div class="gbar"><div class="gfill' + (p.done ? ' met' : '') + '" style="width:' + p.percent + '%;"></div></div>' +
+      '<span class="gval">' + p.text + '</span></div>';
   }
 
   /* ---------- projected class dashboard (E09) ----------
@@ -1793,6 +1995,15 @@
       var n = document.createElement('b'); n.textContent = d.readersMetWeeklyGoal;
       els.dashWeekly.appendChild(n);
       els.dashWeekly.appendChild(document.createTextNode(' of ' + d.readers + ' readers met this week\u2019s goal'));
+    }
+    els.dashBandsList.textContent = '';
+    els.dashBands.hidden = !d.challenge;
+    if (d.challenge) {
+      dashSet(els.dashBandsTitle, d.challenge.target + '-book challenge: readers who have finished');
+      d.challenge.bands.forEach(function (b) {
+        var li = document.createElement('li'); li.appendChild(document.createTextNode((b.at === d.challenge.target ? 'All ' + b.at : b.at + '+ books') + ': '));
+        var n = document.createElement('b'); n.textContent = b.count; li.appendChild(n); els.dashBandsList.appendChild(li);
+      });
     }
     els.dashGenres.textContent = '';
     d.genres.slice(0, 6).forEach(function (x) {
@@ -1897,6 +2108,26 @@
       '<tbody>' + (rows || '<tr><td colspan="6">No log entries yet.</td></tr>') + '</tbody></table>';
     window.print();
   }
+
+  /* The teacher copy of one student's conference notes: the only place a note is printed. Built from nodes,
+     so a note's text can never be read as markup. */
+  function printConferenceNotes() {
+    if (!state || !activeStudent) return;
+    var list = SsrNotes.newestFirst(studentNotes(activeStudent));
+    if (!list.length) return;
+    var pa = els.printArea; pa.textContent = '';
+    function div(cls, text) { var e = document.createElement('div'); e.className = cls; e.textContent = text; pa.appendChild(e); return e; }
+    div('print-title', 'Conference notes \u2014 ' + activeStudent);
+    div('print-sub', state.name + ' \u00b7 Teacher copy, not for students or families \u00b7 Printed ' + todayStr());
+    list.forEach(function (n) {
+      var box = document.createElement('div'); box.className = 'note-print';
+      var d = document.createElement('div'); d.className = 'note-date'; d.textContent = n.date;
+      var t = document.createElement('p'); t.textContent = n.text;
+      box.appendChild(d); box.appendChild(t); pa.appendChild(box);
+    });
+    window.print();
+  }
+  els.printNotesBtn.addEventListener('click', printConferenceNotes);
 
   function printSummary() {
     var rows = summaryRows();

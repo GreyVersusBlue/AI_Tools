@@ -11503,19 +11503,16 @@ it is read by twenty.
 
 #### Major Features
 
-- **Reading conference notes** (E09 session 2, not built). The teacher's per-student
-  notes from a reading conference, dated, alongside the log: `state.notes`, a list in the
-  student panel, a "Print notes (teacher copy)" button, never on the parent report. Add
-  `'notes'` to the rename bag and to the rollover reducer (`br-rollover.js`, `q.notes = {}`)
-  with a fixture in `_rollover-fixtures.mjs`; extend `smoke-rename-follow.mjs` and
-  `test:rollover-tools`. Spec: `ela.md` E09 step 4.
-- **Goals and challenges: class goal shipped (AI-217, v755)**, genre tagging was already built
-  (`smoke-genres.mjs`). Done: a "Class goal (pages)" field and a projected class dashboard
-  with a CSS thermometer (no names). Not built (E09 session 2): the 40-book challenge,
-  `state.bookChallenge` (0 off, "Turn on" defaults to 40), "12 of 40" and a bar in the student
-  panel, a Challenge column in the summary table, and band counts (past 10, 20, 30, 40) on
-  the dashboard; optionally a printable challenge card. `SsrDashboard.build()` has no bands
-  yet. Personal page goals per student are not built.
+- **Reading conference notes, goals and challenges: shipped (AI-217 v755, AI-223 v758).** Genre tagging was
+  already built (`smoke-genres.mjs`). Done: a "Class goal (pages)" field and a projected class dashboard with a
+  CSS thermometer (no names); private dated conference notes per student (`state.notes`, newest first, add, edit,
+  delete with Undo, "Print notes (teacher copy)", never on the parent report, the CSV, the dashboard or any
+  link, followed through a rename and emptied by the year-end rollover); and the book challenge
+  (`state.bookChallenge`, 0 off, "Turn on" gives 40, "12 of 40" and a bar on the student panel, a Challenge
+  column in the Class summary, and only band counts at a quarter, half, three quarters and all of it on the
+  dashboard). Not built: a printable challenge card per student with boxes (the spec's optional step 6), the
+  Challenge column on the printed class summary and CSV (left as they were on purpose), and personal page goals
+  per student.
 - **A printed class recommendations board.** The teacher records a rating when
   a student finishes a book, and the tool prints a "what your classmates
   recommend" sheet or poster for the classroom library wall — the same social

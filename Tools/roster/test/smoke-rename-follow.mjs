@@ -126,6 +126,7 @@ async function loadRoster(page, sel, btn) {
           roster: old.slice(),
           logs: { [old[0]]: [{ id: 'e1', date: '2026-09-01', book: 'Holes', pagesTo: 40, minutes: 20 }] },
           finished: { [old[0]]: ['Holes'] },
+          notes: { [old[0]]: [{ id: 'n1', date: '2026-10-02', text: 'Asked for more mysteries' }] },
           genres: {}, weeklyGoalPages: 0, weeklyGoalMinutes: 0,
           rosterName: roster,
           idNames: { [ids[0]]: old[0], [ids[1]]: old[1] },
@@ -139,7 +140,8 @@ async function loadRoster(page, sel, btn) {
   eq(saved.roster, NEW, '033: the roster is stored under the new names');
   eq((saved.logs['Aiden Smith'] || []).length, 1, '033: the reading log followed the rename');
   eq(saved.finished['Aiden Smith'], ['Holes'], '033: ...and so did the finished books');
-  ok(!saved.logs['Smith, Aiden'] && !saved.finished['Smith, Aiden'],
+  eq(saved.notes['Aiden Smith'], [{ id: 'n1', date: '2026-10-02', text: 'Asked for more mysteries' }], '033: ...and so did the conference notes');
+  ok(!saved.logs['Smith, Aiden'] && !saved.finished['Smith, Aiden'] && !saved.notes['Smith, Aiden'],
     '033: nothing is left under the old name');
   ok(errors.length === 0, `033: no page errors (${errors.slice(0, 2).join(' | ')})`);
   await page.close();
