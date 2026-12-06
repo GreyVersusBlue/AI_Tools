@@ -207,6 +207,8 @@
     "test:unit-chart-practice-smoke": "node Tools/unit-conversion-chart-builder/test/smoke-practice.mjs",
     "test:word-problem-two-step-core": "node Tools/word-problem-warmup-generator/test/smoke-two-step-core.mjs",
     "test:word-problem-two-step": "node Tools/word-problem-warmup-generator/test/smoke-two-step.mjs",
+    "test:word-problem-topics-core": "node Tools/word-problem-warmup-generator/test/smoke-topics-core.mjs",
+    "test:word-problem-topics": "node Tools/word-problem-warmup-generator/test/smoke-topics.mjs",
     "test:parent-log": "node Tools/parent-contact-log/test/smoke-reasons.mjs",
     "test:parent-log-packet": "node Tools/parent-contact-log/test/smoke-packet.mjs",
     "test:rubric": "node Tools/rubric-builder/test/smoke-peer-form.mjs && node Tools/rubric-builder/test/smoke-gdv-handoff.mjs && node Tools/rubric-builder/test/smoke-share.mjs && node Tools/rubric-builder/test/smoke-project.mjs",
