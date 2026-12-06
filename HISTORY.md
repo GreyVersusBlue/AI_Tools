@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-221 E23 (selector line code): new tool 136 Reading Sorts — theme vs topic, point of view, author's purpose (improvement list row 107, 2026-12-06, `CACHE_VERSION` v758; no decision numbers)
+## AI-221 E23 (selector line code): new tool 136 Reading Sorts — theme vs topic, point of view, author's purpose (improvement list row 107, 2026-12-06, `CACHE_VERSION` v759, built as v758 and moved above AI-222's v758; no decision numbers)
 
 The whole row. `Tools/136-reading-sorts.html` with `Tools/reading-sorts/`:
 
@@ -46,7 +46,7 @@ The whole row. `Tools/136-reading-sorts.html` with `Tools/reading-sorts/`:
   says "Your own card."), in every grade. Keys `rs_custom_v1`, `rs_hidden_v1`, `rs_settings_v1`, none student data;
   `?sorts=` carries the teacher's own cards only and an arrival only adds (`RsSort.merge`, no id from the link).
 - **Tests**: `npm run test:reading-sorts-bank` (pure, 1998: counts, spread, the content rules a script can read, the round
-  logic, clean/merge) and `npm run test:reading-sorts` (port 9156, 202; green under the default fonts and DejaVu Sans
+  logic, clean/merge) and `npm run test:reading-sorts` (port 9158, 202; green under the default fonts and DejaVu Sans
   only): every one of the 104 cards dealt and measured at 1280x720, 1920x1080 and 1024x768, in the page and fullscreen,
   in the tray and placed and checked, every text line inside its own card or button and the stage, no overlaps, 24px or
   more at 1280x720; on paper (at the printable width) every line inside its card, band, cell and page; PDF page counts;
@@ -54,6 +54,27 @@ The whole row. `Tools/136-reading-sorts.html` with `Tools/reading-sorts/`:
 
 **Not verified**: nothing printed on paper or cut; no teacher has run a sort; the blind second model was the only check of
 the words beyond mine. Not built: 087's `FRAME_TOOLS` entry and the home page's `tasks` (the Operator said not to).
+
+## AI-222 E13 session 1 (selector line code): 049 named menus (improvement list row 116, 2026-12-06, `CACHE_VERSION` v758; no decision number)
+
+- **Named menus**, same pattern as 070 (E10): `btmg_menus_list_v1` (names), `btmg_menu_v1:<name>` (`{ books }`, covers inside it) and
+  `btmg_menu_current_v1`. A "Menu you are editing" card has New, Duplicate, Rename (keeps its place) and Delete (the last one
+  leaves an empty "My menu"). The old one-list key `btmg_books_v1` becomes "My menu" **once** (only while there is no list) and is
+  left byte for byte where it was (registry `legacy: true`); nothing writes it any more, so an older copy of the page and an old
+  backup still find it. The response-slip key `btmg_slips_v1` is unchanged and is not per menu.
+- **Share and sample land in the current menu.** An arriving `?menu=` link is saved beside the others as "Shared menu" (free
+  name), and nothing is asked: the old confirm to replace the stack is gone because nothing is replaced. The share sheet's note
+  says so. A refused write (storage full, which cover images make likely) is now said on the page in the menu card; before it
+  was silent.
+- **A deliberate edit to an old suite:** `smoke-import.mjs`'s `stored()` read `btmg_books_v1`; it reads the current menu now,
+  because that is where the books go. Nothing it asserts was loosened.
+- Tests: `test:book-tasting-menus` (`smoke-menus.mjs`, port 9156, 44 checks, both fonts: fresh install, one-time migration with
+  the old key unchanged and unwritten, New/Duplicate/Rename/Delete/switch, reload, share arrival with no dialog, a refused write,
+  text inside its box for a long menu name and long rows at 1280x720, 1920x1080 and 1024x768). `smoke-import` 57 green under both fonts.
+- Not built (session 2, left in BACKLOG 049): rotation planner, projected timer, table cards. Not verified: a real
+  quota-full browser (the refusal is simulated), a cover-heavy menu's real size.
+
+---
 
 ## AI-218 E11 session 1 (selector line code): 072's four layouts and the two blank prints (improvement list row 114, 2026-12-06, `CACHE_VERSION` v757, built as v753 and moved above main's v756; no decision numbers)
 

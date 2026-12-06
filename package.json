@@ -428,6 +428,7 @@
     "test:art-portfolio": "node Tools/art-portfolio-label-maker/test/smoke-reference-sheet.mjs",
     "test:art-portfolio-bulk-photos": "node Tools/art-portfolio-label-maker/test/smoke-bulk-photos.mjs",
     "test:book-tasting-import": "node Tools/book-tasting-menu-generator/test/smoke-import.mjs",
+    "test:book-tasting-menus": "node Tools/book-tasting-menu-generator/test/smoke-menus.mjs",
     "test:cognates-worksheets-logic": "node Tools/cognates-false-friends-builder/test/worksheets-logic.test.mjs",
     "test:cognates-worksheets": "node Tools/cognates-false-friends-builder/test/smoke-worksheets.mjs",
     "test:editing-import-logic": "node Tools/daily-editing-warmup-generator/test/import-logic.test.mjs",

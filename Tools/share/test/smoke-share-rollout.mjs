@@ -449,18 +449,20 @@ const TOOLS = [
   /* ── increment 4: six more single-document tools ──────────────────────── */
   {
     n: '049', file: '049-book-tasting-menu-generator.html', param: 'menu',
-    key: 'btmg_books_v1', slug: 'book-tasting-menu-generator', confirms: true,
-    /* This tool's key holds a BARE ARRAY of books and the payload is an
-       object around it, so the two image paths differ: `imageField` reads the
-       downloaded envelope, `imageStateField` the fixture as stored. */
-    state: [
+    slug: 'book-tasting-menu-generator',
+    /* Since E13 (AI-222) 049 keeps named menus, and an arrival is saved
+       beside them as "Shared menu" (a free name), nothing asked. A menu is
+       stored as { books }, the same object the payload carries. */
+    library: { list: 'btmg_menus_list_v1', data: 'btmg_menu_v1:', current: 'btmg_menu_current_v1' },
+    docName: 'Shared menu',
+    state: { books: [
       { id: 'b1', title: 'The Girl Who Drank the Moon', author: 'Kelly Barnhill', genre: 'Fantasy',
         blurb: 'A witch feeds a baby moonlight by mistake.',
         /* A scanned cover. It must be in the DOWNLOAD and out of the LINK. */
         cover: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==' },
       { id: 'b2', title: 'Ghost', author: 'Jason Reynolds', genre: 'Realistic Fiction',
         blurb: 'A sprinter running from more than the starting gun.', cover: null },
-    ],
+    ] },
     expect: p => [
       [p.books.length === 2, 'the payload carries every book'],
       [p.books[0].title === 'The Girl Who Drank the Moon', 'with its title'],
@@ -473,9 +475,10 @@ const TOOLS = [
     ],
     absent: ['iVBORw0KGgo'],
     imageField: 'books.0.cover',
-    imageStateField: '0.cover',
+    imageStateField: 'books.0.cover',
     arrived: page => page.$eval('#booksWrap', el => (el.querySelector('.title-line') || {}).textContent || ''),
     arrivedWant: 'The Girl Who Drank the Moon',
+    localField: 'books.0.title',
   },
   {
     n: '058', file: '058-duty-roster-builder.html', param: 'duties',

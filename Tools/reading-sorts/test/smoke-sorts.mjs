@@ -23,12 +23,12 @@
 // 360px wide has no sideways scroll; axe finds nothing serious in each tab, light and dark.
 //
 // Run it also with FONTCONFIG_FILE pointing at a DejaVu-only config: GitHub CI has only DejaVu.
-// Port 9156. Exits 1 on any failure. Nothing was printed on paper.
+// Port 9158. Exits 1 on any failure. Nothing was printed on paper.
 /* global RsBank -- the page's bank, read inside page.evaluate() */
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 import { load } from './_load.mjs';
 
-const PORT = 9156;
+const PORT = 9158;
 const BASE = `http://127.0.0.1:${PORT}`;
 const URL = `${BASE}/Tools/136-reading-sorts.html`;
 
