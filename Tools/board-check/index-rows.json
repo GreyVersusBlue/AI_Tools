@@ -1583,6 +1583,25 @@
      "readme": "Simple, compound, complex and compound-complex sentences. \"Combine these\" projects two or three short sentences and a target type; Reveal shows model answers, the punctuation rule and why. \"Name the type\" projects a sentence; Reveal shows its type with the clauses marked independent or dependent. 40 sets and 48 sentences, original and checked by a second model; hide any, add your own, share your own by link. A worksheet with an answer key prints for either, with a preview."
     },
     {
+     "href": "Tools/132-mentor-sentence.html",
+     "tool": "mentor-sentence",
+     "added": "2026-12-06",
+     "tags": "ela grammar writing mentor sentence of the day craft notice label imitate appositive participial parallel dialogue sensory projector warm-up",
+     "filterTags": "writing projector ela",
+     "per": "132",
+     "name": "Mentor Sentence of the Day",
+     "pitch": "One craft sentence a day: notice it, label its parts, imitate its shape. No repeats until the set is used up.",
+     "comment": "Steal the shape, not the words.",
+     "chips": [
+      "writing",
+      "projector",
+      "ela"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: steal the shape, not the words.",
+     "readme": "A daily craft sentence on the projector in three steps: notice what the writer did, label the parts (each in brackets with its grammar term under it), then imitate the structure from a frame. 80 original sentences, eight for each of ten craft moves, grades 6 to 8, checked by a second model. Use today's sentence keeps the same one all day and never repeats one until every sentence in your craft and grade filters has been used. Hide any, add your own, share your own by link."
+    },
+    {
      "d": null,
      "href": "Tools/111-cer-argument-builder.html",
      "tool": "cer-paragraph-builder",
@@ -2859,7 +2878,8 @@
   "missing-work-tracker",
   "plate-boundaries",
   "text-structure-toolkit",
-  "sentence-combining"
+  "sentence-combining",
+  "mentor-sentence"
  ],
  "tasks": [
   {

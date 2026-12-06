@@ -2222,6 +2222,24 @@
       ],
     },
     {
+      slug: 'mentor-sentence',
+      title: 'Mentor Sentence of the Day',
+      file: 'Tools/132-mentor-sentence.html',
+      category: 'ela',
+      /* Today's choice ({ date, id }), the ids this cycle has used, the
+         teacher's own sentences, the built-in ids hidden, and the tab and
+         filters. No student data. The share link carries the teacher's own
+         sentences only. */
+      share: { param: 'mentor' },
+      keys: [
+        { k: 'ms_state_v1' },
+        { k: 'ms_seen_v1' },
+        { k: 'ms_custom_v1' },
+        { k: 'ms_hidden_v1' },
+        { k: 'ms_settings_v1' },
+      ],
+    },
+    {
       slug: 'primary-secondary-sort',
       title: 'Primary vs Secondary Source Sort',
       file: 'Tools/094-primary-secondary-sort.html',
