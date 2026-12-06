@@ -150,6 +150,33 @@
   }
   function fmtX(x) { return Math.round(x * 10) / 10; }
 
+  /* The key's label centres. A label sits over its point unless the label before it on
+     the same side (every other one) would touch it; then the two move apart by half the
+     overlap each, kept inside the line's box. Widths are estimated generously (bold 14px,
+     9px a character) so a wider font still clears. The points themselves never move. */
+  var LABEL_CH = 9, LABEL_GAP = 6;
+  function labelWidth(text) { return text.length * LABEL_CH; }
+  function keyLabelX(sorted, line) {
+    var xs = sorted.map(function (it) { return xOf(it, line); });
+    [0, 1].forEach(function (side) {
+      var ks = [];
+      for (var k = side; k < sorted.length; k += 2) ks.push(k);
+      for (var pass = 0; pass < 4; pass++) {
+        for (var j = 1; j < ks.length; j++) {
+          var a = ks[j - 1], b = ks[j];
+          var need = (labelWidth(sorted[a].text) + labelWidth(sorted[b].text)) / 2 + LABEL_GAP;
+          var over = need - (xs[b] - xs[a]);
+          if (over > 0) { xs[a] -= over / 2; xs[b] += over / 2; }
+        }
+        ks.forEach(function (k) {
+          var half = labelWidth(sorted[k].text) / 2;
+          xs[k] = Math.max(half, Math.min(LINE_W - half, xs[k]));
+        });
+      }
+    });
+    return xs;
+  }
+
   /* The line for a set. key false: blank, ticks every 0.1 and labels at 0, 0.5, 1 (or the
      wholes). key true: each value marked, labelled in the form given, above and below the
      line in turn so neighbours never share a side. */
@@ -173,11 +200,12 @@
       }
     }
     if (key) {
+      var lx = keyLabelX(set.sorted, line);
       set.sorted.forEach(function (it, k) {
         var px = fmtX(xOf(it, line));
         var up = k % 2 === 0;
         out.push('<circle cx="' + px + '" cy="' + y + '" r="5" stroke="none"/>');
-        out.push('<text x="' + px + '" y="' + (up ? y - 14 : y + 24) + '" font-size="14" font-weight="700" text-anchor="middle" stroke="none">' + it.text + '</text>');
+        out.push('<text x="' + fmtX(lx[k]) + '" y="' + (up ? y - 14 : y + 24) + '" font-size="14" font-weight="700" text-anchor="middle" stroke="none">' + it.text + '</text>');
       });
     }
     out.push('</svg>');
@@ -266,16 +294,26 @@
   }
 
   var BAR_W = 150, BAR_H = 16;
+  /* Parts between dividers: 1 up to 25 parts, a tenth when den is a multiple of 10, else
+     den (no dividers). */
+  function barDividerStep(den) {
+    if (den <= 25) return 1;
+    return den % 10 === 0 ? den / 10 : den;
+  }
   function barSvg(num, den) {
     var bars = barCount(num, den), gap = 4;
     var h = bars.length * BAR_H + (bars.length - 1) * gap;
     var seg = BAR_W / den;
+    /* One divider per part up to 25 parts. Past that the lines merge (99 of them in 150px
+       print as a solid black bar), so a bar in tenths (den 100, 50, 30...) gets a divider
+       at each tenth and any other gets none; the shading stays exact either way. */
+    var step = barDividerStep(den);
     var out = ['<svg class="fdp-pic" viewBox="0 0 ' + (BAR_W + 2) + ' ' + (h + 2) + '" width="' + (BAR_W + 2) + '" height="' + (h + 2) +
       '" role="img" aria-label="Fraction bar: ' + bars.map(function (n) { return n + ' of ' + den; }).join(', ') + ' parts shaded" stroke="currentColor" fill="none">'];
     bars.forEach(function (n, b) {
       var y = 1 + b * (BAR_H + gap);
       if (n) out.push('<rect x="1" y="' + y + '" width="' + fmtX(seg * n) + '" height="' + BAR_H + '" fill="currentColor" fill-opacity="0.4" stroke="none"/>');
-      for (var i = 1; i < den; i++) out.push('<line x1="' + fmtX(1 + seg * i) + '" y1="' + y + '" x2="' + fmtX(1 + seg * i) + '" y2="' + (y + BAR_H) + '" stroke-width="' + (den > 25 ? 0.5 : 1) + '"/>');
+      for (var i = step; i < den; i += step) out.push('<line x1="' + fmtX(1 + seg * i) + '" y1="' + y + '" x2="' + fmtX(1 + seg * i) + '" y2="' + (y + BAR_H) + '" stroke-width="1"/>');
       out.push('<rect x="1" y="' + y + '" width="' + BAR_W + '" height="' + BAR_H + '" stroke-width="1.5"/>');
     });
     out.push('</svg>');
@@ -339,7 +377,7 @@
     setsFor: setsFor, lineSvg: lineSvg,
     ofRow: ofRow, wholeRow: wholeRow, changeRow: changeRow,
     makeOfRow: makeOfRow, makeWholeRow: makeWholeRow, makeChangeRow: makeChangeRow, makePercentRows: makePercentRows,
-    parseFraction: parseFraction, barCount: barCount, gridCount: gridCount, barSvg: barSvg, gridSvg: gridSvg,
+    parseFraction: parseFraction, barCount: barCount, gridCount: gridCount, barSvg: barSvg, barDividerStep: barDividerStep, keyLabelX: keyLabelX, labelWidth: labelWidth, gridSvg: gridSvg,
     pictureHtml: pictureHtml
   };
 })(typeof window !== 'undefined' ? window : globalThis);
