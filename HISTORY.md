@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-200 H18 (selector line code): new tool 129, Climograph & Population Pyramid Builder (improvement list row 98, 2026-12-06, `CACHE_VERSION` v731; no decision numbers)
+## AI-200 H18 (selector line code): new tool 129, Climograph & Population Pyramid Builder (improvement list row 98, 2026-12-06, `CACHE_VERSION` v732, built as v731, moved above AI-199's v731; no decision numbers)
 
 **What it is.** `Tools/129-climograph-pyramid-builder.html` with `Tools/climograph-pyramid-builder/`: `cpb-parse.js` (`CpbParse`, on `PasteTable`: a line it cannot read is named by its line number, fewer or more than 12 months is refused and says which, an oldest-first pyramid is turned round), `cpb-charts.js` (`CpbCharts`: `climographLayout`/`climograph` and `pyramidLayout`/`pyramid`, SVG strings drawn at the size shown so 17 px type is 17 px, `ChartSvg.escapeXml/niceMax/hatchPattern`, no edit to `chart-svg.js`) and `cpb-samples.js` (5 climographs, 3 pyramids). Climograph: hatched precipitation bars on the right axis (maximum `niceMax`), temperature line with dots on the left (five equal steps, step 1/2/5/10/20/50), months J F M A M J J A S O N D from January or July (Southern Hemisphere), optional shading of months under a cut-off the teacher types (60 mm / 2.4 in suggested: the Koppen dry-month number). Pyramid: mirrored bars on one scale, ages between, percent of the whole population (counts converted) or counts, a shape caption the teacher picks from three phrases and never computed. Blank sheet of either with scales the teacher sets, gridlines and a title line; PNG, SVG, copy, saved named datasets (`cpb_sets_v1`), what is on the page (`cpb_current_v1`); print and Preview through the kit, one page each.
 
@@ -20,6 +20,20 @@ to add a to-do to this file, it belongs there instead.
 **Tests.** `test:climograph` (pure, 96: hand-worked pixel positions, `niceMax` axis, July start, line-numbered errors, mirrored one-scale bars, sample totals, a mutant) and `test:climograph-smoke` (146, port 9040: every sample, downloaded SVG equals the one shown, rendered text 16 px or more at 1280x720 light and dark and 1920x1080, undo, saved sets, stored keys, one PDF page per sheet, preview, axe, also under DejaVu fonts), a `smoke-preview-adopters` entry, an a11y seed.
 
 **Not verified.** Nothing printed on paper; no real projector; the IMD page itself (read only from an archived copy). Left: unit conversion.
+
+## AI-199 S14 (selector line code): new tool 128, Solar System Scale (improvement list row 97, 2026-12-06, `CACHE_VERSION` v731, no decision numbers)
+
+**What it is.** `Tools/128-solar-system-scale.html` on the simulation kit, copied from 114, with `Tools/solar-system-scale/ss-model.js` (`ScaleModel`, pure: the eight planets' distance, diameter and period, the Sun-as-a-ball arithmetic, orbit speed, Kepler's check, both layouts, number words, a label spreader), `ss-content.js` (`ScaleContent`: the three predict questions, the "not to scale" labels, the walk steps) and one 900 by 600 canvas in three views: Readable (`r = 270 sqrt(a / 30.07)`, planets enlarged or True), Distances to scale (9 px per AU; inner zoom 135 px per AU) and the Model walk (sizes to one scale, a map of the whole walk, a strip that scrolls at 464 px per AU, and a table). Time is a second to a month, a year or ten years; Step is a month. Five presets, a highlight, a pace length, share link (`?sim=`), snapshot, and a one-page walk sheet (table, steps, number line).
+
+**Calls made, each cheap to reverse.**
+- *Folder `solar-system-scale`, not the spec's `solar-scale`:* it matches the slug, as 114's does; the suites keep the spec's names (`test:solar-scale`, `test:solar-scale-smoke`).
+- *Canvas text is mirrored in `ss.labels()` and the walk's numbers in an HTML table,* because a canvas has no DOM text; the suite measures every string at 1280x720 and 1920x1080 (16 px minimum; the page draws 20 to 26 logical px).
+- *"True" sizes in the readable view mean to scale with the Sun (40 px wide), with a 1.5 px floor,* and the label says which planets are floored. The spec left "true" undefined next to squeezed orbits.
+- *The walk strip is on AU (464 px per AU), so the picture is the same for every Sun and only the labels change.* Slider in AU, with metres and paces shown.
+- *Speed is the circle's 2 pi a / P* (Mercury 47.9 km/s against NASA's 47.4 for its oval orbit); the readout says "on the circle drawn here" and the explanations say "about 47 km/s".
+- *Data:* AU from JPL's approximate Keplerian elements (the table in the model's header), diameters NASA volumetric means; the second model's check (84 facts and sentences) found 10 items, 9 fixed (the "21 percent oval" wording, 107 x 24 cm = 26 m, Mercury's speed, the True-size labels, the walk heading, the specks wording, the flicker hint, "average distance" for the AU, "Mean diameter"); the Sun's 1,392,700 km was kept (no displayed rounding changes with 1,391,400).
+
+**Not verified.** No walk has been paced on a field; the sheet has not been printed on paper (Chromium's PDF is one page, also for a 200 cm Sun); nothing opened on a projector.
 
 ## AI-194b fix to AI-194 (selector line code): tool 123's registry line, scoped colour tokens and print counts (2026-12-06, `CACHE_VERSION` v730, built as v726, moved above main's v729 when it was merged in; no decision numbers)
 
