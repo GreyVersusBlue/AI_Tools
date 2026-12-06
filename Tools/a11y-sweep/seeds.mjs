@@ -1118,6 +1118,15 @@ export const PAGE_SEEDS = {
     }),
   }),
 
+  // 129 — Seattle's climograph (the sample's own twelve months, NOAA 1991-2020 normals in F and inches) with the dry-month shading on.
+  '129': () => ({
+    cpb_current_v1: j({
+      kind: 'climograph', blank: false,
+      texts: { climograph: 'Month\tTemperature\tPrecipitation\n' + [[42.8, 5.78], [44, 3.76], [47.1, 4.17], [51.3, 3.18], [57.5, 1.88], [62, 1.45], [67.1, 0.6], [67.4, 0.97], [62.6, 1.61], [53.8, 3.91], [46.5, 6.31], [42, 5.72]].map((r, i) => (i + 1) + '\t' + r[0] + '\t' + r[1]).join('\n'), pyramid: '' },
+      clim: { title: 'Seattle, Washington', tempUnit: 'F', precipUnit: 'in', south: false, dry: '2.4', source: 'NOAA NCEI, 1991-2020 U.S. Climate Normals, Seattle-Tacoma Intl Airport.' },
+    }),
+  }),
+
   // 124 — a class with five students and four assignments, some Missing, Late and Excused (mw-core.js's document).
   '124': () => ({
     mwt_v1: j({ v: 1, data: { v: 1, current: 'Period 3 Science', teacher: '', sections: { 'Period 3 Science': {

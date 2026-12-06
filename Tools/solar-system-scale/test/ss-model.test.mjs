@@ -107,7 +107,7 @@ C.PREDICTS.forEach(p => {
 });
 if (!/2\.2 mm/.test(C.PREDICTS[0].explain) || !/25\.8 m/.test(C.PREDICTS[1].explain)) cbad.push('the explanations quote 2.2 mm and 25.8 m');
 if (M.sizeText(M.diameterCm('earth', 24)) !== '2.2 mm' || M.distanceText(M.distanceM('earth', 24)) !== '25.8 m') cbad.push('the model gives the quoted numbers');
-if (!/47 km\/s/.test(C.PREDICTS[2].explain) || Math.round(M.orbitSpeed('mercury')) !== 48) cbad.push('Mercury is about 47 km/s in the words; the circle gives 48');
+if (!/48 km\/s/.test(C.PREDICTS[2].explain) || Math.round(M.orbitSpeed('mercury')) !== 48) cbad.push('Mercury is about 48 km/s in the words; the circle gives 48');
 if (cbad.length) { failed++; console.log('FAIL (content):'); cbad.forEach(b => console.log('  ' + b)); } else console.log('ok   the content agrees with the model');
 
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');

@@ -1128,6 +1128,18 @@
       ],
     },
     {
+      slug: 'climograph-pyramid-builder',
+      title: 'Climograph & Population Pyramid Builder',
+      file: 'Tools/129-climograph-pyramid-builder.html',
+      category: 'social-studies',
+      /* What is on the page (the pasted table, the options, the blank-sheet scales) and the datasets a
+         teacher names and saves. Places and populations; no student data. */
+      keys: [
+        { k: 'cpb_current_v1' },
+        { k: 'cpb_sets_v1' },
+      ],
+    },
+    {
       slug: 'unit-conversion-chart-builder',
       title: 'Unit Conversion Reference Chart Builder',
       file: 'Tools/078-unit-conversion-chart-builder.html',
@@ -2154,6 +2166,17 @@
       share: { param: 'sim' },
     },
     {
+      slug: 'plate-boundaries',
+      title: 'Plate Boundaries',
+      file: 'Tools/127-plate-boundaries.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The boundary,
+         speed, time, angle of the sinking plate and the four switches travel
+         in a ?sim= link or a file. */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
       slug: 'solar-system-scale',
       title: 'Solar System Scale',
       file: 'Tools/128-solar-system-scale.html',
@@ -2163,6 +2186,25 @@
          position travel in a ?sim= link or a file. */
       keys: [],
       share: { param: 'sim' },
+    },
+    {
+      slug: 'density-buoyancy',
+      title: 'Density and Buoyancy',
+      file: 'Tools/126-density-buoyancy.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The object, the liquid or
+         liquids, the salt and the mode travel in a ?sim= link or a file. */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
+      slug: 'text-structure-toolkit',
+      title: 'Text Structure Toolkit',
+      file: 'Tools/130-text-structure-toolkit.html',
+      category: 'ela',
+      /* Nothing. The passages, posters and organizers are a fixed file
+         (tst-data.js); which one is showing is in memory only. */
+      keys: [],
     },
     {
       slug: 'primary-secondary-sort',
