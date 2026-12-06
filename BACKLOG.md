@@ -11880,13 +11880,12 @@ list — locally, privately, with no gradebook integration required.
   charts only. The "print the data table with a blank grid" half was not
   attempted — a natural next step, and would also extend worksheet mode to
   pie/scatter/box.)*
-- **Skipped — deferred.** **Histogram and frequency table.** `037-grade-distribution-visualizer.html`
-  already builds histograms; that logic belongs here, with the grade tool
-  consuming it (P7). Right now two tools bucket numbers independently.
-  *(Not attempted this round — Grade Distribution Visualizer got its own
-  independent round of improvements in parallel, including its own
-  zero-bucket histogram work; no shared engine was built. See that tool's
-  improvement file.)*
+- **Done (AI-201, M16, v738).** **Histogram and frequency table.** 038 draws a Histogram (bin width and
+  start, blank = automatic; bins `[lo, hi)`) with an optional frequency table (and a blank worksheet
+  version), and a Dot plot; the stats strip has Q1, Q3, IQR and MAD. The arithmetic is
+  `Tools/data-chart-builder/dcb-stats.js` and the drawing `dcb-charts.js`, both 038's own: 037 still buckets
+  its grades itself (its letter-grade chart is not a generic histogram), so the shared engine this line
+  once asked for was not built. `HISTORY.md` (AI-201) has the calls.
 - **Skipped — deferred.** **Two-variable analysis.** Scatter with trendline exists; correlation
   coefficient, residuals, and "is this linear?" prompts would make it a real
   data-literacy tool for a middle school science or math class. *(Not
@@ -14824,7 +14823,7 @@ and the projector reveal with ten passages (one grade 6 and one grade 8 per stru
 ### 131 — Sentence Combining & Types
 
 *`Tools/131-sentence-combining.html`, support in `Tools/sentence-combining/`. Part 1 of improvement list E18 shipped
-2026-12-06 (AI-203, v738): both banks whole (40 combining sets, 48 sentences to name, checked by a second model), the
+2026-12-06 (AI-203, v740): both banks whole (40 combining sets, 48 sentences to name, checked by a second model), the
 four tabs (Combine these, Name the type, Worksheet with its key, Bank with Hide and the teacher's own rows), filters,
 settings and the `?combining=` share link: see HISTORY.*
 

@@ -6,20 +6,20 @@
 <link rel="manifest" href="../manifest.json">
 <title>Data Table → Chart Builder</title>
 <!-- gvb:social:start — hand-maintained, no generator; Tools/board-check/check-social.mjs validates it -->
-<meta name="description" content="Paste a data table from a lab report or spreadsheet and turn it into a bar, line, pie, scatter, or box-and-whisker chart to paste back into your report.">
+<meta name="description" content="Paste a data table from a lab report or spreadsheet and turn it into a bar, line, pie, scatter, box-and-whisker, histogram or dot plot chart to paste back into your report.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="greyversusblue">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/038-data-chart-builder.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/038-data-chart-builder.html">
 <meta property="og:title" content="Data Table → Chart Builder — greyversusblue">
-<meta property="og:description" content="Paste a data table from a lab report or spreadsheet and turn it into a bar, line, pie, scatter, or box-and-whisker chart to paste back into your report.">
+<meta property="og:description" content="Paste a data table from a lab report or spreadsheet and turn it into a bar, line, pie, scatter, box-and-whisker, histogram or dot plot chart to paste back into your report.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Data Table → Chart Builder — greyversusblue">
-<meta name="twitter:description" content="Paste a data table from a lab report or spreadsheet and turn it into a bar, line, pie, scatter, or box-and-whisker chart to paste back into your report.">
+<meta name="twitter:description" content="Paste a data table from a lab report or spreadsheet and turn it into a bar, line, pie, scatter, box-and-whisker, histogram or dot plot chart to paste back into your report.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%233B2A1A'/%3E%3Ccircle cx='16' cy='16' r='10' fill='%237E2A20'/%3E%3Ccircle cx='13' cy='13' r='3.5' fill='%23A8443A'/%3E%3C/svg%3E">
 <!-- gvb:social:end -->
@@ -109,6 +109,26 @@
   .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   .empty-hint { font-size: 0.82rem; color: var(--text-dim); text-align: center; padding: 2rem 1rem; }
 
+  [hidden] { display: none !important; }
+  .bin-set { border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.75rem 0.6rem; margin-bottom: 0.5rem; }
+  .bin-set legend { font-size: 0.75rem; color: var(--text-dim); padding: 0 0.3rem; }
+  .bin-row { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+  .bin-row > div { flex: 1 1 7rem; }
+  #freq-wrap { margin-top: 1rem; overflow-x: auto; }
+  .freq-table { border-collapse: collapse; width: 100%; font-size: 1rem; color: var(--text); }
+  .freq-table caption { text-align: left; font-weight: 700; font-size: 0.95rem; padding-bottom: 0.35rem; color: var(--text); }
+  .freq-table th, .freq-table td { border: 1px solid var(--border); padding: 0.35rem 0.6rem; text-align: right; }
+  .freq-table th:first-child, .freq-table td:first-child { text-align: left; white-space: nowrap; }
+  .freq-table thead th { background: var(--surface2); font-weight: 600; }
+  .freq-table tfoot td { font-weight: 700; }
+  .freq-table.blank td.cell-blank { min-width: 5.5rem; }
+  .freq-table.blank td.tally { min-width: 8rem; }
+  .freq-note { font-size: 0.8rem; color: var(--text-dim); margin-top: 0.3rem; }
+  .stats-method { font-size: 0.76rem; color: var(--text-dim); margin-top: 0.5rem; line-height: 1.45; }
+  #chartSheet .sheet-chart .freq-table { font-size: 9pt; color: #16222e; margin-top: 0.15in; }
+  #chartSheet .sheet-chart .freq-table th, #chartSheet .sheet-chart .freq-table td { border-color: #16222e; padding: 1px 6px; }
+  #chartSheet .sheet-chart .freq-table thead th { background: none; }
+  #chartSheet .sheet-chart .freq-table caption { color: #16222e; font-size: 9pt; }
   .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 0.6rem; margin-top: 1rem; }
   .stat-cell { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.5rem; text-align: center; }
   .stat-num { font-family: var(--mono); font-size: 1.1rem; color: var(--accent2); }
@@ -161,6 +181,21 @@
     body:not(.printing) #chart-stage svg { width: 100%; height: auto; }
     .stat-cell { break-inside: avoid; page-break-inside: avoid; }
     .stdev-mode { display: none !important; }
+    /* A histogram with its frequency table (M16): the table beside the chart, so the two and the
+       stats are one landscape page up to about 30 bins. */
+    body:not(.printing) #previewCard.has-freq { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 0.25in; align-items: start; }
+    body:not(.printing) #previewCard.has-freq > * { grid-column: 1 / -1; }
+    body:not(.printing) #previewCard.has-freq > #chart-stage { grid-column: 1; grid-row: 1; min-height: 0; padding: 0; }
+    body:not(.printing) #previewCard.has-freq > #freq-wrap { grid-column: 2; grid-row: 1; margin-top: 0; }
+    /* Ten cells since M16: one row on a landscape page, and the method note one small line. */
+    .stats-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0.25rem; margin-top: 0.1in; }
+    .stat-cell { padding: 0.25rem 0.2rem; }
+    .stats-method { font-size: 7.5pt; margin-top: 0.05in; color: #16222e; }
+    #freq-wrap { overflow: visible; margin-top: 0.1in; }
+    .freq-table { font-size: 9.5pt; color: #16222e; }
+    .freq-table th, .freq-table td { border-color: #16222e; padding: 1px 8px; }
+    .freq-table caption, .freq-table thead th { color: #16222e; background: none; }
+    .freq-table tr { break-inside: avoid; }
     @page { size: letter landscape; margin: 0.4in; }
   }
   /* On stage (_shared/stage.js, G06): the preview card fills the projector
@@ -184,6 +219,17 @@
   #previewCard.is-fullscreen .stats-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.8rem; }
   #previewCard.is-fullscreen .stat-num { font-size: 2rem; }
   #previewCard.is-fullscreen .stat-label { font-size: 1rem; }
+  #previewCard.is-fullscreen .stats-method { display: none !important; }
+  /* Ten cells since M16: one row on the stage, so the chart keeps the height. */
+  #previewCard.is-fullscreen .stats-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0.6rem; }
+  #previewCard.is-fullscreen .stat-num { font-size: clamp(1.3rem, 2.4vw, 2rem); }
+  /* A histogram with its table: chart and table side by side, the strip under both. */
+  #previewCard.is-fullscreen.has-freq { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 1.25rem; }
+  #previewCard.is-fullscreen.has-freq > * { grid-column: 1 / -1; }
+  #previewCard.is-fullscreen.has-freq > #chart-stage { grid-column: 1; grid-row: 2; min-height: 0; }
+  #previewCard.is-fullscreen.has-freq > #freq-wrap { grid-column: 2; grid-row: 2; min-height: 0; overflow: auto; margin-top: 0; align-self: stretch; }
+  #previewCard.is-fullscreen.has-freq > .stats-grid { grid-row: 3; margin-top: 0.8rem; }
+  #previewCard.is-fullscreen .freq-table { font-size: 1.15rem; }
 
   .back-link { display: inline-block; color: var(--text-dim); text-decoration: none; font-size: .85rem; padding: .3rem .5rem .3rem 0; }
   .back-link:hover { color: var(--accent); }
@@ -253,6 +299,7 @@
         <label>Value column(s)</label>
         <div id="value-cols-list"></div>
         <p class="hint" id="value-cols-note" role="status" hidden></p>
+        <p class="hint" id="first-col-note" hidden>Uses the first checked column.</p>
         <div class="hint">Only columns that look numeric are offered here.</div>
         <div class="option-row" id="error-bars-row">
           <input type="checkbox" id="show-error-bars">
@@ -316,6 +363,28 @@
         <label for="type-scatter">Scatter</label>
         <input type="radio" name="chart-type" id="type-box" value="box">
         <label for="type-box">Box &amp; Whisker</label>
+        <input type="radio" name="chart-type" id="type-hist" value="hist">
+        <label for="type-hist">Histogram</label>
+        <input type="radio" name="chart-type" id="type-dot" value="dot">
+        <label for="type-dot">Dot plot</label>
+      </div>
+      <div class="control-group" id="hist-group" hidden>
+        <fieldset class="bin-set">
+          <legend>Histogram bins</legend>
+          <div class="bin-row">
+            <div><label for="bin-width">Bin width</label><input type="number" id="bin-width" step="any" min="0" placeholder="Automatic"></div>
+            <div><label for="bin-start">Start at</label><input type="number" id="bin-start" step="any" placeholder="Automatic"></div>
+          </div>
+          <p class="hint" id="bin-note" role="status"></p>
+        </fieldset>
+        <div class="option-row">
+          <input type="checkbox" id="show-freq">
+          <label class="option-label" for="show-freq">Show frequency table</label>
+        </div>
+        <div class="option-row">
+          <input type="checkbox" id="freq-blank">
+          <label class="option-label" for="freq-blank">Leave the counts blank (worksheet)</label>
+        </div>
       </div>
       <div class="control-group">
         <label for="chart-title">Chart title</label>
@@ -378,7 +447,9 @@
         <p class="empty-hint">Paste a data table on the left to get started.</p>
       </div>
       <div id="chart-announce" class="sr-only" role="status" aria-live="polite"></div>
+      <div id="freq-wrap" hidden></div>
       <div class="stats-grid" id="stats-grid" style="display:none;"></div>
+      <p class="stats-method" id="stats-method" hidden>Q1 and Q3 are the medians of the lower and upper halves, leaving out the middle value when there is an odd number of values (the TI-84 method); IQR = Q3 &minus; Q1. MAD is the mean absolute deviation from the mean.</p>
       <fieldset class="stdev-mode" id="stdev-mode" style="display:none;">
         <legend>Standard deviation</legend>
         <label><input type="radio" name="stdev-mode" id="stdev-pop" value="population" checked> Population (divide by n)</label>
@@ -442,6 +513,8 @@
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="data-chart-builder/dcb-fit.js"></script>
+<script src="data-chart-builder/dcb-stats.js"></script>
+<script src="data-chart-builder/dcb-charts.js"></script>
 <script src="../_shared/sample-data.js"></script>
 <script>
 (function () {
@@ -471,14 +544,16 @@
    'btn-choose-file', 'file-input', 'dataset-name', 'btn-save-dataset', 'saved-datasets-select',
    'btn-load-dataset', 'btn-delete-dataset', 'btn-undo-delete-dataset', 'grayscale-mode', 'show-error-bars', 'error-bars-config',
    'btn-print-worksheet', 'print-area', 'shareBtn', 'shareNote',
-   'sheet-add', 'sheet-msg', 'sheet-list', 'sheet-per', 'sheet-preview', 'sheet-print', 'sheet-clear', 'chartSheet'
+   'sheet-add', 'sheet-msg', 'sheet-list', 'sheet-per', 'sheet-preview', 'sheet-print', 'sheet-clear', 'chartSheet',
+   'hist-group', 'bin-width', 'bin-start', 'bin-note', 'show-freq', 'freq-blank', 'freq-wrap', 'first-col-note', 'stats-method'
   ].forEach(function (id) { els[toCamel(id)] = document.getElementById(id); });
   function toCamel(id) { return id.replace(/-([a-z])/g, function (_, c) { return c.toUpperCase(); }); }
 
   var table = null;      // { headers: [...], rows: [[...], ...] } — rows are raw strings
   var numericCols = [];  // indices of columns that look numeric
   var lastSvgString = null;
-  var sheetCharts = [];  // the chart sheet's snapshots: { svg, title }, in memory only
+  var sheetCharts = [];  // the chart sheet's snapshots: { svg, title, freq }, in memory only
+  var lastFreq = null;   // the histogram's frequency table as drawn under the chart, or null
   var errorColSelections = {}; // valueColIndex -> errorColumnIndex, reset whenever new data is parsed
 
   // ── Persisted settings (not the pasted data itself — that can contain student data) ─
@@ -491,6 +566,8 @@
       if (s.chartType) { var el = document.getElementById('type-' + s.chartType); if (el) el.checked = true; }
       if (s.showValues === false) els.showValues.checked = false;
       if (s.stdevMode === 'sample') els.stdevSample.checked = true;
+      if (s.freqTable === true) els.showFreq.checked = true;
+      if (s.freqBlank === true) els.freqBlank.checked = true;
     } catch (e) { /* ignore */ }
   }
   function saveSettings() {
@@ -503,6 +580,9 @@
       /* Population is the default and is not written, so the saved settings of a
          teacher who never picks sample stay exactly as they were. */
       if (getStdevMode() === 'sample') s.stdevMode = 'sample';
+      /* The same for the histogram's table: written only once ticked (M16). */
+      if (els.showFreq.checked) s.freqTable = true;
+      if (els.freqBlank.checked) s.freqBlank = true;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
     } catch (e) { /* ignore */ }
   }
@@ -893,6 +973,11 @@
     r.addEventListener('change', function () { saveSettings(); scheduleRender(); });
   });
   els.sortValues.addEventListener('change', scheduleRender);
+  els.binWidth.addEventListener('input', scheduleRender);
+  els.binStart.addEventListener('input', scheduleRender);
+  [els.showFreq, els.freqBlank].forEach(function (cb) {
+    cb.addEventListener('change', function () { saveSettings(); scheduleRender(); });
+  });
   document.querySelectorAll('input[name="chart-type"]').forEach(function (r) {
     r.addEventListener('change', function () { saveSettings(); syncChartTypeUI(); scheduleRender(); });
   });
@@ -904,11 +989,14 @@
     var isScatter = type === 'scatter';
     var isPie = type === 'pie';
     var isBox = type === 'box';
-    document.getElementById('category-col-group').style.display = (isScatter || isBox) ? 'none' : 'block';
+    var isOne = type === 'hist' || type === 'dot';   // one column of values, no categories (M16)
+    document.getElementById('category-col-group').style.display = (isScatter || isBox || isOne) ? 'none' : 'block';
     document.getElementById('value-cols-group').style.display = isScatter ? 'none' : 'block';
     els.scatterColsGroup.style.display = isScatter ? 'block' : 'none';
-    els.sortRow.style.display = (isScatter || isPie || isBox) ? 'none' : 'flex';
-    els.yAxisLabelGroup.style.display = isPie ? 'none' : 'block';
+    els.sortRow.style.display = (isScatter || isPie || isBox || isOne) ? 'none' : 'flex';
+    els.yAxisLabelGroup.style.display = (isPie || isOne) ? 'none' : 'block';
+    els.histGroup.hidden = type !== 'hist';
+    els.firstColNote.hidden = !isOne;
     els.notesCard.style.display = (isScatter || type === 'bar' || type === 'line') ? 'block' : 'none';
     syncNoteForm();
     renderNotesList();
@@ -1016,6 +1104,7 @@
     if (!table) return;
     var type = getChartType();
     els.fitNote.textContent = ''; els.logNote.textContent = '';
+    lastFreq = null;
     try {
       var svg, statsSourceValues, statsLabel;
       if (type === 'bar' || type === 'line') {
@@ -1031,6 +1120,19 @@
         svg = ChartSvg.pie(built2, chartOpts());
         statsSourceValues = built2.series[0].values;
         statsLabel = built2.series[0].label;
+      } else if (type === 'hist' || type === 'dot') {
+        var one = buildOneColumn();
+        if (!one) { renderEmpty('Pick a value column with at least one number.'); disableDownloads(); return; }
+        if (type === 'hist') {
+          var hb = histBins(one.values);
+          svg = DcbCharts.histogramBins({ bins: hb.bins, n: hb.n, label: one.label, color: paletteColor(0) }, chartOpts());
+          if (els.showFreq.checked) lastFreq = { table: DcbStats.freqTable(hb), blank: els.freqBlank.checked };
+        } else {
+          var ds = DcbStats.dotStacks(one.values);
+          svg = DcbCharts.dotPlot({ stacks: ds.stacks, dots: ds.dots, decimals: ds.decimals, label: one.label, color: paletteColor(0) }, chartOpts());
+        }
+        statsSourceValues = one.values;
+        statsLabel = one.label;
       } else if (type === 'box') {
         var built3 = buildBoxData();
         if (!built3) { renderEmpty('Pick at least one value column.'); disableDownloads(); return; }
@@ -1065,6 +1167,7 @@
       }
       els.chartStage.innerHTML = svg;
       lastSvgString = svg;
+      renderFreq();
       announceChart();
       renderStats(statsSourceValues, statsLabel);
       enableDownloads();
@@ -1083,7 +1186,10 @@
 
   function renderEmpty(text) {
     els.chartStage.innerHTML = '<p class="empty-hint">' + escapeHtml(text) + '</p>';
+    lastFreq = null;
+    renderFreq();
     els.statsGrid.style.display = 'none';
+    els.statsMethod.hidden = true;
     lastSvgString = null;
     document.getElementById('chart-announce').textContent = text;
   }
@@ -1139,22 +1245,90 @@
   }
 
   // Exclusive median-of-halves quartiles (the "Moore & McCabe" / TI-84 1-Var
-  // Stats method): split the sorted values at the median — excluding the
-  // middle value itself when n is odd — then Q1/Q3 are the medians of the
-  // lower/upper halves.
-  function medianOf(arr) {
-    var m = arr.length;
-    if (!m) return NaN;
-    return m % 2 ? arr[(m - 1) / 2] : (arr[m / 2 - 1] + arr[m / 2]) / 2;
+  // Stats method), moved verbatim to data-chart-builder/dcb-stats.js (M16) so the
+  // box plot and the stats strip read one copy.
+  var quartiles = DcbStats.quartiles;
+
+  /* Histogram and dot plot: the first checked value column, its numbers only (a blank or a word is left out). */
+  function buildOneColumn() {
+    var c = getCheckedValueCols()[0];
+    if (c === undefined) return null;
+    var values = table.rows.map(function (r) { return r[c]; }).filter(isNumeric).map(toNumber);
+    if (!values.length) return null;
+    return { label: table.headers[c], values: values };
   }
-  function quartiles(sorted) {
-    var n = sorted.length;
-    var median = medianOf(sorted);
-    if (n < 2) return { median: median, q1: sorted[0], q3: sorted[0] };
-    var mid = Math.floor(n / 2);
-    var lowerHalf = sorted.slice(0, mid);
-    var upperHalf = n % 2 ? sorted.slice(mid + 1) : sorted.slice(mid);
-    return { median: median, q1: medianOf(lowerHalf), q3: medianOf(upperHalf) };
+
+  function binInput(el) {
+    var v = el.value.trim();
+    return v === '' || !isFinite(Number(v)) ? null : Number(v);
+  }
+  /* The teacher's width and start, blank meaning automatic. A width the bins cannot take (0, negative,
+     more than DcbStats.MAX_BINS bins) is said in the note and the automatic width is drawn instead. */
+  function histBins(values) {
+    var w = binInput(els.binWidth), st = binInput(els.binStart);
+    var b = DcbStats.bins(values, { width: w, start: st });
+    var problem = '';
+    if (b.error) { problem = b.error + ' Drawn with the automatic width. '; b = DcbStats.bins(values, { start: st }); }
+    if (b.error) { problem = b.error + ' '; b = DcbStats.bins(values, {}); }
+    var fmt = DcbStats.fmt;
+    els.binNote.textContent = problem + 'Width ' + fmt(b.width) + (w === null || problem ? ' (automatic)' : '') +
+      ', starting at ' + fmt(b.start) + (b.startMoved ? ' (moved down from ' + fmt(st) + ' so every value is counted)' : st === null ? ' (automatic)' : '') +
+      ': ' + b.bins.length + ' bin' + (b.bins.length === 1 ? '' : 's') + '. Each bin holds its lower edge, not its upper one.';
+    return b;
+  }
+
+  /* The frequency table under the histogram, built from nodes (the column name is the teacher's text). */
+  function freqTableNode(freq) {
+    var t = document.createElement('table');
+    t.className = 'freq-table' + (freq.blank ? ' blank' : '');
+    var cap = document.createElement('caption');
+    cap.textContent = 'Frequency table';
+    t.appendChild(cap);
+    var cell = function (row, tag, text, cls) {
+      var el = document.createElement(tag);
+      el.textContent = text;
+      if (cls) el.className = cls;
+      if (tag === 'th' && row.parentNode && row.parentNode.tagName === 'THEAD') el.scope = 'col';
+      row.appendChild(el);
+      return el;
+    };
+    var thead = t.appendChild(document.createElement('thead'));
+    var hr = thead.appendChild(document.createElement('tr'));
+    cell(hr, 'th', 'Interval');
+    if (freq.blank) cell(hr, 'th', 'Tally');
+    cell(hr, 'th', 'Frequency');
+    cell(hr, 'th', 'Relative frequency (%)');
+    var tbody = t.appendChild(document.createElement('tbody'));
+    freq.table.rows.forEach(function (r) {
+      var tr = tbody.appendChild(document.createElement('tr'));
+      cell(tr, 'th', r.label).scope = 'row';
+      if (freq.blank) cell(tr, 'td', '', 'tally');
+      cell(tr, 'td', freq.blank ? '' : String(r.count), freq.blank ? 'cell-blank' : '');
+      cell(tr, 'td', freq.blank ? '' : String(r.rel), freq.blank ? 'cell-blank' : '');
+    });
+    var tfoot = t.appendChild(document.createElement('tfoot'));
+    var fr = tfoot.appendChild(document.createElement('tr'));
+    cell(fr, 'th', 'Total').scope = 'row';
+    if (freq.blank) cell(fr, 'td', '');
+    cell(fr, 'td', String(freq.table.total.count));
+    cell(fr, 'td', String(freq.table.total.rel));
+    return t;
+  }
+  function renderFreq() {
+    var wrap = els.freqWrap;
+    while (wrap.firstChild) wrap.removeChild(wrap.firstChild);
+    if (lastFreq) {
+      wrap.appendChild(freqTableNode(lastFreq));
+      var sum = lastFreq.table.rows.reduce(function (a, r) { return a + r.rel; }, 0);
+      if (!lastFreq.blank && Math.abs(sum - 100) > 0.05) {
+        var note = document.createElement('p');
+        note.className = 'freq-note';
+        note.textContent = 'The percents are rounded, so the rows add to ' + (Math.round(sum * 10) / 10) + ', not exactly 100.';
+        wrap.appendChild(note);
+      }
+    }
+    wrap.hidden = !lastFreq;
+    document.getElementById('previewCard').classList.toggle('has-freq', !!lastFreq);
   }
 
   function buildBoxData() {
@@ -1183,12 +1357,13 @@
      cell names which. With one value the sample figure is undefined, so it shows a dash. */
   function getStdevMode() { return els.stdevSample.checked ? 'sample' : 'population'; }
   function renderStats(values, label) {
-    if (!values || !values.length) { els.statsGrid.style.display = 'none'; els.stdevMode.style.display = 'none'; return; }
+    if (!values || !values.length) { els.statsGrid.style.display = 'none'; els.statsMethod.hidden = true; els.stdevMode.style.display = 'none'; return; }
     var n = values.length;
     var sum = values.reduce(function (a, b) { return a + b; }, 0);
     var mean = sum / n;
     var sorted = values.slice().sort(function (a, b) { return a - b; });
     var median = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+    var q = DcbStats.quartiles(sorted);
     var mode = getStdevMode();
     var divisor = mode === 'sample' ? n - 1 : n;
     var squares = values.reduce(function (a, v) { return a + Math.pow(v - mean, 2); }, 0);
@@ -1196,12 +1371,15 @@
 
     var cells = [
       ['n', n], ['Min', round2(sorted[0])], ['Max', round2(sorted[n - 1])],
-      ['Mean', round2(mean)], ['Median', round2(median)], ['Std Dev (' + mode + ')', stdevText],
+      ['Mean', round2(mean)], ['Median', round2(median)],
+      ['Q1', round2(q.q1)], ['Q3', round2(q.q3)], ['IQR', round2(q.q3 - q.q1)], ['MAD', round2(DcbStats.mad(values))],
+      ['Std Dev (' + mode + ')', stdevText],
     ];
     els.statsGrid.innerHTML = cells.map(function (c) {
       return '<div class="stat-cell"><div class="stat-num">' + c[1] + '</div><div class="stat-label">' + c[0] + '</div></div>';
     }).join('');
     els.statsGrid.style.display = 'grid';
+    els.statsMethod.hidden = false;
     els.stdevMode.style.display = '';
   }
   var round2 = ChartSvg.round2;
@@ -1312,7 +1490,7 @@
   els.sheetAdd.addEventListener('click', function () {
     if (!lastSvgString) return;
     if (sheetCharts.length >= SHEET_MAX) { sheetMsg('The sheet holds ' + SHEET_MAX + ' charts. Remove one to add another.'); return; }
-    sheetCharts.push({ svg: lastSvgString, title: snapshotTitle(lastSvgString) });
+    sheetCharts.push({ svg: lastSvgString, title: snapshotTitle(lastSvgString), freq: lastFreq });
     syncSheet();
     sheetMsg('Added. ' + sheetCharts.length + ' of ' + SHEET_MAX + ' on the sheet.');
   });
@@ -1345,6 +1523,7 @@
       var cap = document.createElement('figcaption');
       cap.textContent = c.title;
       fig.appendChild(cap);
+      if (c.freq) fig.appendChild(freqTableNode(c.freq));
       drawn++;
       return fig;
     });
@@ -1404,7 +1583,7 @@
      ask, and it does not save the data into the library: that stays the
      teacher's choice, one click away, with the name already filled in. */
   var SHARE_PARAM = 'chart';
-  var CHART_TYPES = ['bar', 'line', 'pie', 'scatter', 'box'];
+  var CHART_TYPES = ['bar', 'line', 'pie', 'scatter', 'box', 'hist', 'dot'];
 
   function setShareNote(text, isError) {
     els.shareNote.textContent = text || '';
@@ -1439,7 +1618,11 @@
         showValues: els.showValues.checked,
         sortValues: els.sortValues.checked,
         grayscale: els.grayscaleMode.checked,
-        stdevMode: getStdevMode() === 'sample' ? 'sample' : undefined
+        stdevMode: getStdevMode() === 'sample' ? 'sample' : undefined,
+        binWidth: binInput(els.binWidth) > 0 ? binInput(els.binWidth) : undefined,
+        binStart: binInput(els.binStart) === null ? undefined : binInput(els.binStart),
+        freqTable: els.showFreq.checked || undefined,
+        freqBlank: els.freqBlank.checked || undefined
       };
     },
     param: SHARE_PARAM,
@@ -1478,6 +1661,11 @@
         els.trendModel.value = ChartFit.MODELS.some(function (m) { return m.id === c.trendModel; }) ? c.trendModel : 'linear';
         els.showErrorBars.checked = !!c.errorBars;
         els.chartTitle.value = String(c.title == null ? '' : c.title).slice(0, 80);
+        /* Histogram bins (M16): a width only if it is a number above 0, a start only if it is a number. */
+        els.binWidth.value = typeof c.binWidth === 'number' && isFinite(c.binWidth) && c.binWidth > 0 ? String(c.binWidth) : '';
+        els.binStart.value = typeof c.binStart === 'number' && isFinite(c.binStart) ? String(c.binStart) : '';
+        els.showFreq.checked = c.freqTable === true;
+        els.freqBlank.checked = c.freqBlank === true;
         els.yAxisLabel.value = String(c.yLabel == null ? '' : c.yLabel).slice(0, 60);
         handleParse();
         if (!table) { setShareNote('That link carried no rows this page could chart.', true); return false; }
