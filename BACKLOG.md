@@ -11890,9 +11890,11 @@ list — locally, privately, with no gradebook integration required.
   coefficient, residuals, and "is this linear?" prompts would make it a real
   data-literacy tool for a middle school science or math class. *(Not
   attempted this round.)*
-- **Skipped — deferred.** **Templates by subject.** A lab data template (trial, measurement, average),
-  a survey template, a grade template — each with the right chart type and
-  stats preselected (P15). *(Not attempted this round.)*
+- **Partly done (AI-207, S22, v742).** **Templates by subject.** The lab template is done: two lab
+  tables (Ramp, Dissolving; invented) load through sample bars into the lab-data mode (trials →
+  each condition's mean, error bars of 1 SD or half the range, a summary table, a one-at-a-time
+  Present view; `Tools/data-chart-builder/dcb-lab.js`, `HISTORY.md` AI-207). Not attempted: a survey
+  template and a grade template (P15).
 - **Partly done.** **Chart annotation.** Shaded regions, arrows and callouts: on the
   scatter since Path 16 P5 step 4 (in the scatter's own X and Y), and on **bar and line
   charts since v504 (AI-31)**, placed by category number (1 = the first row) and a value, named in
@@ -11901,8 +11903,9 @@ list — locally, privately, with no gradebook integration required.
   charts (no axis to place a note on), annotations in the printed worksheet or the
   multiple-charts-per-page idea, dragging a note on the chart, and a "line of best fit" callout
   on a bar chart.
-- **Skipped — deferred.** **Multiple charts on one printed page**, for a lab report or a comparison.
-  *(Not attempted this round.)*
+- **Done (v538).** **Multiple charts on one printed page**, for a lab report or a comparison: the
+  chart sheet (`#chartSheet`, up to six charts at 1, 2, 4 or 6 a page, `test:chart-sheet`). It takes
+  the lab chart too.
 - **Skipped — deferred.** **XLSX import** (P13). Currently CSV-ish paste only; `036-final_grade_checker.html`
   and `030-review-game-board.html` already vendor SheetJS and could share it.
   *(Not attempted this round.)*
