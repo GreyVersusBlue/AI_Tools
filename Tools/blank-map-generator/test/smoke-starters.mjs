@@ -6,6 +6,9 @@
 // which is a poor use of the five minutes a teacher gives a tool during a prep
 // period (P15). These are three complete maps assembled from parts that
 // already ship offline: a built-in vector base map plus a built-in label set.
+// Since H03 (AI-208) there are four historical ones too, which shade today's
+// countries or states by name, place labels and numbered cities, draw a route
+// and (Louisiana Purchase) carry two time slices; section 7 builds each.
 //
 // Two properties matter and both are easy to get wrong:
 //
@@ -64,10 +67,12 @@ await settle(page, 800);
 eq(await page.isVisible('#starterCard'), true, 'a first run is offered starter projects');
 const starters = await page.evaluate(() =>
   Array.from(document.querySelectorAll('#starterRow [data-starter]')).map(b => b.textContent.trim()));
-eq(starters.length, 3, 'three of them');
+eq(starters.length, 7, 'seven of them (the three P15 maps and H03\'s four historical ones)');
 ok(starters.some(s => /Europe/.test(s)), 'a Europe map: ' + JSON.stringify(starters));
 ok(starters.some(s => /United States/.test(s)), 'a United States map');
 ok(starters.some(s => /World/.test(s)), 'a world physical map');
+eq(JSON.stringify(starters.slice(3)), JSON.stringify(['Louisiana Purchase', 'Roman Empire', 'Silk Road', 'River Valley Civilizations']),
+   'the four historical starters, after the three original ones');
 
 const before = await workspace();
 const projectsBefore = before ? before.projects.length : 0;
@@ -131,7 +136,65 @@ await settle(page, 1200);
 const reloaded = await activeProject();
 ok(reloaded && reloaded.data.labels.length >= 45, 'the sample reopens with its labels after a reload');
 
-/* ── 7. no console noise ───────────────────────────────────────────────── */
+/* ── 7. the four historical starters (H03) ─────────────────────────────── */
+// Each is a new project on a vendored base map, calibrated, in the widescreen page shape, with what it promises on
+// it: shaded regions (Silk Road: a route line and numbered cities instead), its labels, and its key captions. None
+// of them may fetch anything. A name its data lacks makes the build fail rather than leave a gap, so "Opened" here
+// also means every shaded name resolved (starters.test.mjs holds the names to the data without a browser).
+const HISTORICAL = [
+  { i: 3, name: 'Louisiana Purchase', preset: 'usa-48', regions: 26, labels: 2, keyRows: 3, slices: ['1783', '1803'] },
+  { i: 4, name: 'Roman Empire', preset: 'mediterranean', regions: 36, labels: 5, keyRows: 2 },
+  { i: 5, name: 'Silk Road', preset: 'silk-road', regions: 0, labels: 0, lines: 1, numbered: 7, keyRows: 8 },
+  { i: 6, name: 'River Valley Civilizations', preset: 'asia', regions: 4, labels: 4, keyRows: 4 },
+];
+for (const h of HISTORICAL) {
+  const blockedBefore = page.__blocked.length;
+  const countBefore = (await workspace()).projects.length;
+  await page.click(`#starterRow [data-starter="${h.i}"]`);
+  await waitForStarter();
+  await settle(page, 500);
+  const st = await page.textContent('#starterStatus');
+  ok(/Opened/.test(st) && /Today’s/.test(st), `${h.name}: built, and says the borders are today’s: ` + JSON.stringify(st.slice(0, 120)));
+  eq((await workspace()).projects.length, countBefore + 1, `${h.name}: a new project`);
+  const p = await activeProject();
+  ok(p && p.name === h.name, `${h.name}: named after the starter (${p && p.name})`);
+  ok(p && new RegExp('^vector:' + h.preset + ':').test(p.data.mapId), `${h.name}: on the ${h.preset} base map (${p && p.data.mapId})`);
+  ok(p && p.data.calibration && p.data.calibration.projection === 'equirectangular', `${h.name}: calibrated`);
+  eq(p && p.data.pageFormat && p.data.pageFormat.type, 'widescreen', `${h.name}: opens in the widescreen page shape`);
+  eq(p.data.regions.length, h.regions, `${h.name}: shaded regions on the map it opens on`);
+  ok(p.data.regions.every(r => r.name && r.rings && r.rings.length && ['solid', 'hatch'].includes(r.pattern)),
+     `${h.name}: each shaded region is a click-shade record (a name, its outline, a pattern)`);
+  eq(p.data.labels.length, h.labels, `${h.name}: its labels`);
+  if (h.lines) eq(p.data.lines.length, h.lines, `${h.name}: its route line`);
+  if (h.numbered) {
+    const nums = p.data.markers.filter(m => m.style === 'number');
+    eq(nums.length, h.numbered, `${h.name}: numbered cities`);
+    ok(nums.every(m => p.data.legendText[m.id]), `${h.name}: every numbered city has its name in the key`);
+  }
+  const captions = await page.evaluate(() => [...document.querySelectorAll('#legendPanel input')].map(i => i.value).filter(Boolean));
+  ok(captions.length === h.keyRows && captions.every(c => c.length <= 24),
+     `${h.name}: the key's rows are captioned, each short enough to read whole: ` + JSON.stringify(captions));
+  ok(await page.evaluate(() => document.querySelectorAll('#regionSvg [fill]').length > 0 || document.querySelectorAll('#lineSvg polyline').length > 0),
+     `${h.name}: the shading or route is drawn on the map`);
+  if (h.slices) {
+    const list = p.data.slices && p.data.slices.list;
+    eq(list && list.map(s => String(s.year)).join(), h.slices.join(), `${h.name}: two time slices, 1783 and 1803`);
+    eq(p.data.slices.active, list[0].id, `${h.name}: opens on the first slice`);
+    await page.click('#btnSliceNext');
+    await settle(page, 400);
+    const p2 = await activeProject();
+    eq(p2.data.regions.length, 7 + 8 + 15 + 8 + 2, `${h.name}: the 1803 slice shades the U.S. and the purchase`);
+    eq(p2.data.labels.length, 5, `${h.name}: the 1803 slice's five labels`);
+    ok(p2.data.regions.some(r => r.name === 'Missouri' && r.color === 'gold' && r.pattern === 'solid')
+       && p2.data.regions.some(r => r.name === 'Montana' && r.pattern === 'hatch'),
+       `${h.name}: wholly-inside states solid, partly-inside ones hatched`);
+    await page.click('#btnSlicePrev');
+    await settle(page, 300);
+  }
+  eq(page.__blocked.length, blockedBefore, `${h.name}: built with no offsite request: ` + JSON.stringify(page.__blocked.slice(blockedBefore, blockedBefore + 3)));
+}
+
+/* ── 8. no console noise ───────────────────────────────────────────────── */
 eq(page.__errs.length, 0, 'no page/console errors: ' + JSON.stringify(page.__errs.slice(0, 4)));
 
 await browser.close();

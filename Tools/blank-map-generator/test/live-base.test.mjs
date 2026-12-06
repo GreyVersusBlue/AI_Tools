@@ -53,7 +53,7 @@ async function suite(M, label) {
     // the id of what it parsed is the same id
     if (p) ok(V.baseMapId(preset, p.style, p.borders, p.choroKey, p.relief) === id, 'id round trip ' + id);
   }
-  ok(n === 11 * 2 * 2 * 2 * 2, 'covered every id');
+  ok(n === 13 * 2 * 2 * 2 * 2, 'covered every id'); // 13 presets since H03 added mediterranean and silk-road
   ok(M.parseBaseMapId('upload:abc') === null && M.parseBaseMapId('File:Map of Kansas.svg') === null && M.parseBaseMapId('') === null && M.parseBaseMapId(null) === null, 'null for uploads and Commons ids');
   ok(M.parseBaseMapId('vector:world:84,-90,-180:outline') === null, 'null for short bounds');
   ok(M.parseBaseMapId('vector:world:84,-90,-180,x:outline') === null, 'null for non-numeric bounds');

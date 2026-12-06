@@ -68,6 +68,11 @@ export const BASE_MAP_PRESETS = Object.freeze([
   // sets. Bounds only; no map data was added.
   { key: 'middle-east', label: 'Middle East', dataset: 'world', bounds: { north: 44, south: 11, west: 24, east: 63 } },
   { key: 'latin-america', label: 'Latin America & the Caribbean', dataset: 'world', bounds: { north: 33, south: -56, west: -120, east: -30 } },
+  // H03 (AI-208): two more crops of the same world data, for the Roman Empire and Silk Road starter projects (the
+  // Europe crop stops at 34° N, which cuts off Egypt and Libya). Each leaves its top-left corner clear of the starter's
+  // places, where the key opens. Bounds only; no map data was added.
+  { key: 'mediterranean', label: 'Mediterranean', dataset: 'world', bounds: { north: 66, south: 20, west: -12, east: 48 } },
+  { key: 'silk-road', label: 'Silk Road (Mediterranean to China)', dataset: 'world', bounds: { north: 76, south: 24, west: 30, east: 118 } },
   { key: 'usa-48', label: 'United States (lower 48)', dataset: 'us', bounds: { north: 50, south: 24, west: -125, east: -66.5 },
     note: 'State outlines. Alaska and Hawaii are outside this crop — use the 50-state map for those.' },
   { key: 'usa-50', label: 'United States (all 50 states)', dataset: 'us', bounds: { north: 72, south: 18, west: -170, east: -66 },

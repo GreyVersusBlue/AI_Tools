@@ -12596,6 +12596,9 @@ where. New quick wins surfaced by future rounds go here.
   tally, reshuffle, projector text). What's still missing is persistence of
   which labels a class struggled with across sessions, which is the part
   that would actually change reteaching.
+- **Done —** **Historical starter projects** (H03, AI-208, v744): Louisiana Purchase (1783 and 1803 slices), Roman
+  Empire, Silk Road and River Valley Civilizations, shaded on today's borders from the data already shipped
+  (`bmg-starters.js`; `HISTORY.md` has the calls).
 No Major Features remain open.
 
 #### Moonshot / North Star

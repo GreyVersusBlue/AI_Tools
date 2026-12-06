@@ -9,6 +9,55 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-208 H03 (selector line code): 046's four historical starter projects (improvement list row 109, 2026-12-06, `CACHE_VERSION` v744; no decision numbers)
+
+**What shipped.** Four more buttons in 046's starter row, after the three P15 ones (names, presets and label sets
+unchanged): **Louisiana Purchase** (`usa-48`, two time slices, "1783: the 13 states and the western border" and "1803:
+after the purchase"), **Roman Empire** (about AD 117 under Trajan, five cities), **Silk Road** (a route line through seven
+numbered cities, Chang'an to Antioch) and **River Valley Civilizations** (`asia`, Iraq, Egypt, Pakistan and China hatched,
+each civilization labelled on its river with an approximate start date). `STARTER_PROJECTS` moved out of the page into
+`Tools/blank-map-generator/bmg-starters.js` (pure data, in 046's `OPEN_ONCE` list) so a Node test can hold it to the map
+data; `buildStarter()` gained the optional fields `page`, `shade`, `labels`, `numbered`, `lines` and `slices`, each built
+through the path its own control takes: the Page shape select, `shadedRegionFrom()` (factored out of click-to-shade, so a
+starter's region is byte-for-byte a clicked one), `labelLayer.addAt`, `markerLayer.addAt(…, 'number')`, the line layer's
+draft, and `Slices.enableSlices` / `addSlice` / `goToSlice`. A name the data does not hold throws, so a starter can never
+open with a gap. After a historical starter opens, its note (what is approximate and why) is said under the row.
+**No map data was added**: every shaded name is a feature already in `data/*.json`; two bounds-only crops joined
+`BASE_MAP_PRESETS`, `mediterranean` (66–20° N, 12° W–48° E) and `silk-road` (76–24° N, 30–118° E), as the spec allowed.
+
+**Calls made.** (1) The four open in the **Widescreen** page shape: the preview is height-capped at 62% of the window,
+so letter portrait left 368–518 px of map, too narrow for any label not to collide; the teacher switches to US Letter to
+print. (2) **Silk Road's cities are numbered markers with their names in the key**, not labels: Merv, Samarkand and
+Kashgar sit 5–9° apart, and three names side by side overlapped at every size measured. (3) The crops leave their
+top-left corner empty, where the key opens, so the key covers no place (`europe` stops at 34° N, cutting off Egypt). (4)
+River Valley is on `asia`, not the spec's `world`: the same four rivers at twice the scale. (5) Key captions are short
+("Roman, AD 117", "Partly in purchase") because the printed key is a fixed 176 px box and the on-screen caption box is
+narrower still under DejaVu; the notes carry the explanation. (6) The spec's lists were corrected where they were wrong:
+Oklahoma is solid and North Dakota hatched in the purchase (Wikipedia's breakdown: "all of Oklahoma … most of North
+Dakota"), New Mexico and Texas were added as partly inside, and Louisiana is solid. In 1783 the land to the Mississippi is
+shaded as well as the 13 states, with Alabama, Mississippi and Minnesota hatched as only partly inside. On the Roman map,
+Egypt is solid, and Trajan's Armenia and Mesopotamia (given up in 117–118) are not shaded.
+
+**Content check.** A second model (Sonnet) read every shaded state and country, coordinate, date, caption and note, from
+its own knowledge (it fetched nothing). It found three problems, all fixed: Louisiana should be solid, Egypt should be
+solid, and the Indus Valley civilization reached northwest India and Afghanistan, which the note now says (with
+Mesopotamia's reach into Syria, Turkey and Iran). It also suggested two note additions, both made: Kentucky, Tennessee and
+Vermont in 1783, and why Alabama and Mississippi are hatched. It called Alabama/Mississippi hatching and North Dakota
+hatching judgement calls; both were kept, as described in the notes.
+
+**Tests.** `test:blank-map-starters` (pure Node: seven starters, the first three unchanged; every shaded name a feature
+of its own data file; nothing shaded twice; every colour and pattern one 046 offers; every place inside its map and
+inside the country or state it names, by `pointInRings` within 0.3° at a coast; the route through the numbered cities in
+order; slices 1783 then 1803; 13 mutants, all caught). `smoke-starters.mjs` now expects seven and builds each new one
+(project, preset, calibration, widescreen, region / label / line / numbered counts, both Louisiana slices, captions, no
+offsite request). `test:blank-map-starters-layout` (port 9124): at 1920×1080, 1280×720 and 1024×768, every slice of every
+historical starter, on screen (no label or marker overlaps another or the key, all inside the map frame, every key
+caption whole in its box) and on paper (Print Map pressed with `window.print` stubbed, every `fillText` recorded with its
+font and transform: no label boxes overlap or meet the key, every text inside the picture, every key caption inside the
+176 px key). Green under the default fonts and under DejaVu only. `live-base.test.mjs`'s "covered every id" counted 11 presets
+and now counts 13: the two crops, a deliberate change that assertion encodes. **Not verified:** nothing printed on paper; no
+teacher has used the four; the Sonnet check was from memory, not sources.
+
 ## AI-204 E03 part 1 (selector line code): 040 starter word lists (improvement list row 103, 2026-12-06, `CACHE_VERSION` v743, built as v742, moved above AI-205's v742; no decision numbers)
 
 **What shipped.** `Tools/vocab-flashcard-generator/vfg-starters.js` (`VfgStarters = { packs, get, asList }`, header modelled
