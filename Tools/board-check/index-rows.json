@@ -1251,6 +1251,26 @@
      "gradeTitle": "Comment: one unit, found.",
      "icon": "t012",
      "readme": "A projector page with a tape of equal units: drag a divider (or press Left and Right on it) to split the tape into labelled parts, add a second tape for a comparison, give a part a fixed amount, bracket the total and say which amount the problem tells you. \"Show solution steps\" works out the unit value and every part as exact fractions (never a rounded decimal) and hides again when you edit. Six built-in examples cover ratio, fraction, percent, comparison, discount and find-the-whole problems. Saves the open diagram on this device; Save picture makes a PNG; prints the diagram with the problem and steps, or a blank sheet of three boxes, with a preview. Works offline."
+    },
+    {
+     "href": "Tools/125-protractor-angle-maker.html",
+     "tool": "protractor-angle-maker",
+     "added": "2026-12-06",
+     "tags": "protractor angle measure draw geometry degrees acute obtuse right worksheet projector printable math",
+     "filterTags": "projector printable math",
+     "per": "125",
+     "name": "Projector Protractor & Angle Maker",
+     "pitch": "Drag a big protractor over an angle on the projector and turn it onto a ray, then reveal the measure; or drag a ray to draw a given angle; or print a measure-and-draw sheet at true size with a key.",
+     "comment": "Line it up, read it off.",
+     "chips": [
+      "projector",
+      "printable",
+      "math"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: line it up, read it off.",
+     "icon": "t012",
+     "readme": "A projector page with a large protractor over a generated acute, right or obtuse angle: drag its body, turn it by the round handle (or use the arrow keys on either), line its baseline up on a ray, then Reveal the measure for a whole-degree reading and a small arc. Angle Maker gives a target (\"Draw 65°\", typed or random), fixes the first ray and lets you drag the second ray's handle (snap 1° or 5°, arrow keys 1°, Shift 5°) with a live reading, a check when it matches and an optional answer ray. The sheet tab prints 4 to 8 angles to measure (rays 2.5 in) and 4 to 8 to draw, by kind, from a sheet number you can keep, on Letter or A4 with a one-inch scale bar and a \"print at 100%\" note, plus a key, each with a preview. Saves only your choices. No sheet has been printed on paper yet. Works offline."
     }
    ]
   },
@@ -2695,7 +2715,8 @@
   "lesson-plan-week-grid",
   "graphic-organizer-maker",
   "tape-diagram-builder",
-  "attendance-lunch-count"
+  "attendance-lunch-count",
+  "protractor-angle-maker"
  ],
  "tasks": [
   {

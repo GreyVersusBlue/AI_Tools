@@ -1092,6 +1092,17 @@
       ],
     },
     {
+      slug: 'protractor-angle-maker',
+      title: 'Projector Protractor & Angle Maker',
+      file: 'Tools/125-protractor-angle-maker.html',
+      category: 'math',
+      /* The kind of angle, the snap, and the measure-and-draw sheet's options and number. A teacher's
+         own choices; no student data. */
+      keys: [
+        { k: 'angle_settings_v1' },
+      ],
+    },
+    {
       slug: 'unit-conversion-chart-builder',
       title: 'Unit Conversion Reference Chart Builder',
       file: 'Tools/078-unit-conversion-chart-builder.html',
