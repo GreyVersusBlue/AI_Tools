@@ -234,6 +234,12 @@
     if ((l.id === 'water' || l.id === 'salt') && S.salt > 0 && (l.id === 'salt' || !column())) return 'Salt water (' + S.salt + '%)';
     return l.name;
   }
+  /* the one wording of a salt-water layer, on the tank and on the density bar both */
+  function saltLabel(L) {
+    if (L.id === 'salt' && S.salt === 0) return 'No-salt water ' + sig(L.rho);
+    if (S.salt > 0 && (L.id === 'salt' || (L.id === 'water' && !column()))) return 'Salt water ' + sig(L.rho);
+    return null;
+  }
   function restOf() {
     var o = theObject(), g = geometry(o), lay = theLayers();
     return D.restBottom(g.shape, g.H, lay, FLOOR, o.rho);
@@ -249,7 +255,7 @@
     });
     el('line', { x1: TL, y1: SURF, x2: TR, y2: SURF, 'class': 'db-surface' }, gLiquid);
     lay.forEach(function (L) {
-      if (L.bottom - L.top >= 40) el('text', { x: TR - 14, y: f1(L.top + 30), 'text-anchor': 'end', 'class': 'db-halo db-title', 'data-name': L.id }, gLiquid, liquidName(L));
+      if (L.bottom - L.top >= 40) el('text', { x: TR - 14, y: f1(L.top + 30), 'text-anchor': 'end', 'class': 'db-halo db-title', 'data-name': L.id }, gLiquid, saltLabel(L) || liquidName(L));
     });
     el('path', { d: 'M' + TL + ' 22 L' + TL + ' ' + FLOOR + ' L' + TR + ' ' + FLOOR + ' L' + TR + ' 22', 'class': 'db-glass' }, gGlass);
   }
@@ -278,18 +284,31 @@
     clear(gOver);
     if (sim.phase !== 'done') return;
     var yb = sim.yb, cy = yb - g.H / 2;
-    /* the waterline: where the object crosses the top of the liquid */
-    if (yb - g.H < SURF - 1 && yb > SURF + 1) {
-      el('line', { x1: f1(CX - g.W / 2 - 24), y1: SURF, x2: f1(CX + g.W / 2 + 24), y2: SURF, 'class': 'db-waterline' }, gOver);
-      el('text', { x: f1(CX - g.W / 2 - 30), y: SURF - 8, 'text-anchor': 'end', 'class': 'db-halo', id: 'waterlineLabel' }, gOver, 'waterline');
-    }
     if (S.forces) {
       var rest = sim.rest, L = 64, wLen = L, bLen = L;
       if (rest.kind === 'floor') bLen = Math.max(8, Math.min(L, L * D.displacedDensity(g.shape, g.H, lay, FLOOR) / o.rho));
       arrow(gOver, CX - 28, cy, cy + wLen, 'db-weight', 'db-weight-head');
       arrow(gOver, CX + 28, cy, cy - bLen, 'db-buoy', 'db-buoy-head');
-      el('text', { x: CX - 40, y: f1(cy + wLen + 22), 'text-anchor': 'end', 'class': 'db-halo db-weight-text', id: 'weightLabel' }, gOver, 'Weight');
-      el('text', { x: CX + 40, y: f1(cy - bLen - 8), 'text-anchor': 'start', 'class': 'db-halo db-buoy-text', id: 'buoyLabel' }, gOver, 'Buoyant force');
+      el('text', { x: f1(Math.min(CX - 40, CX - g.W / 2 - 8)), y: f1(cy + wLen + 22), 'text-anchor': 'end', 'class': 'db-halo db-weight-text', id: 'weightLabel' }, gOver, 'Weight');
+      el('text', { x: f1(Math.max(CX + 40, CX + g.W / 2 + 8)), y: f1(cy - bLen - 8), 'text-anchor': 'start', 'class': 'db-halo db-buoy-text', id: 'buoyLabel' }, gOver, 'Buoyant force');
+      /* beside the object, but pulled back inside the tank wall by its measured width */
+      var bl = gOver.querySelector('#buoyLabel'), bw = bl.getBBox().width;
+      if (bw) bl.setAttribute('x', f1(Math.max(CX + 40, Math.min(CX + g.W / 2 + 8, TR - 8 - bw))));
+    }
+    /* the waterline: where the object crosses the top of the liquid. The label goes on whichever side of the
+       object has room inside the tank walls and clear of the other labels, measured, never guessed */
+    if (yb - g.H < SURF - 1 && yb > SURF + 1) {
+      el('line', { x1: f1(CX - g.W / 2 - 24), y1: SURF, x2: f1(CX + g.W / 2 + 24), y2: SURF, 'class': 'db-waterline' }, gOver);
+      var wl = el('text', { x: f1(CX - g.W / 2 - 30), y: SURF - 8, 'text-anchor': 'end', 'class': 'db-halo', id: 'waterlineLabel' }, gOver, 'waterline');
+      var others = [].slice.call(gOver.querySelectorAll('#weightLabel, #buoyLabel'));
+      var sides = [['end', CX - g.W / 2 - 30], ['start', CX + g.W / 2 + 30]];
+      for (var si = 0; si < sides.length; si++) {
+        wl.setAttribute('text-anchor', sides[si][0]); wl.setAttribute('x', f1(sides[si][1]));
+        var bb = wl.getBBox();
+        if (!bb.width) break;
+        var clash = others.some(function (t) { var b = t.getBBox(); return bb.x < b.x + b.width + 4 && bb.x + bb.width + 4 > b.x && bb.y < b.y + b.height && bb.y + bb.height > b.y; });
+        if (bb.x >= TL + 8 && bb.x + bb.width <= TR - 8 && !clash) break;
+      }
     }
   }
 
@@ -306,7 +325,7 @@
     });
     el('text', { x: BAR_X + 10, y: 592, 'text-anchor': 'middle', 'class': 'db-dim' }, gBar, 'uneven scale');
     /* the markers: one per liquid, one for the object */
-    var items = lay.map(function (L) { return { rho: L.rho, text: L.short + ' ' + sig(L.rho), liquid: true, id: L.id }; });
+    var items = lay.map(function (L) { return { rho: L.rho, text: saltLabel(L) || (L.short + ' ' + sig(L.rho)), liquid: true, id: L.id }; });
     items.push({ rho: o.rho, text: o.short + ' ' + sig(o.rho), liquid: false, id: o.kind === 'material' ? o.material : o.kind });
     var ys = D.spreadLabels(items.map(function (it) { return barY(it.rho); }), 28, BAR_Y0 + 4, BAR_Y1);
     items.forEach(function (it, i) {
@@ -371,7 +390,7 @@
   function describe() {
     var o = theObject(), lay = theLayers();
     var liq = column() ? 'a column of ' + D.orderLayers(S.layers, S.salt).map(function (l) { return l.short; }).join(', ') : liquidName(lay[0]).toLowerCase();
-    var s = o.name + ', ' + qty(o.mass) + ' grams in ' + qty(o.volume) + ' cubic centimeters, density ' + sig(o.rho) + ' grams per cubic centimetre, in ' + liq + '.';
+    var s = o.name + ', ' + qty(o.mass) + ' grams in ' + qty(o.volume) + ' cubic centimeters, density ' + sig(o.rho) + ' grams per cubic centimeter, in ' + liq + '.';
     if (sim.phase === 'done') s += ' ' + resultWords(o, lay) + '.';
     return s;
   }
