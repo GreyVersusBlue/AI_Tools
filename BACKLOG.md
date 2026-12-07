@@ -13239,7 +13239,7 @@ this gets without a server" version of this tool.
   menu is built from its labels with seven new types (commas, dialogue, pronoun case, verb tense, fragments, semicolons, mixed), a Grade menu (6, 7, 8;
   a teacher's own sentences always show), Reveal shows the why, the printed keys carry it under "Show the why in the key", and a teacher's sentence may
   have its own why. HISTORY has the detail.
-- **Done (AI-252, 2026-12-07, v789; improvement list row 117, E01 part B).** The bank is 159 sentences: 135 new rows (b24 to b158, 40 at grade 6,
+- **Done (AI-252, 2026-12-07, v790; improvement list row 117, E01 part B).** The bank is 159 sentences: 135 new rows (b24 to b158, 40 at grade 6,
   40 at grade 7, 55 at grade 8), every typed category 13 split 4/4/5, mixed 12, grades 51/49/59, each row one error and a why naming it, proofread by
   a second model. E01 is complete. HISTORY has the detail.
 - **Done (AI-210, 2026-12-06, v747; improvement list row 111, E02 part 1).** The no-repeat rotation
@@ -14235,14 +14235,9 @@ default.
 
 ### 072 — Story Elements / Plot Diagram Builder
 
-*`Tools/072-plot-diagram-builder.html`, support in `Tools/plot-diagram-builder/`. Improvement list E11 session 1
-shipped 2026-12-06 (AI-218, v757): four layouts (plot mountain, story map, beginning-middle-end, cause and effect)
-and the two blank prints, see HISTORY. **Session 2 is left:** evidence quote and page under each stage (printed and
-presented as an "Evidence from the text" list below the diagram), point of view and mood in the story elements, and
-"Print the worked example" (the sample story, printed without touching any save) — each with its field added to
-`blankState`, `populateFields` and `normalizeDiagram` (a share link drops anything not added there), and
-`PdbLayouts`' keys unchanged. `buildPrintHtml(st, mode)` and `buildPresentHtml(st)` already take a state, so the
-example print is one more call.*
+*`Tools/072-plot-diagram-builder.html`, support in `Tools/plot-diagram-builder/`. Improvement list E11 is complete
+(AI-218 v757: four layouts and the two blank prints; AI-250 v789: evidence quotes, point of view and mood, the
+worked-example print); see HISTORY.*
 
 #### Quick Wins
 

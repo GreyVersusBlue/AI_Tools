@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-252 E01 part B (selector line code): 055's sentence bank reaches 159, every type at every grade (improvement list row 117, 2026-12-07, `CACHE_VERSION` v789; no decision numbers)
+## AI-252 E01 part B (selector line code): 055's sentence bank reaches 159, every type at every grade (improvement list row 117, 2026-12-07, `CACHE_VERSION` v790, built as v789 and moved above AI-250's v789; no decision numbers)
 
 E01 is complete with this part; part A was AI-224 (v763).
 
@@ -36,6 +36,28 @@ E01 is complete with this part; part A was AI-224 (v763).
   sideways scroll). It passes in huginn's fonts and with DejaVu only. `smoke-import.mjs` also read 24 and 6 steps; it reads the bank's size and
   walks the whole filtered list. `smoke-entities.mjs`'s floor is 159.
 - **Not verified:** no language teacher has read the rows (a second model did); no row has been projected in a classroom.
+
+## AI-250 E11 session 2 (selector line code): 072's evidence quotes, point of view and mood, and the worked-example print (improvement list row 114, 2026-12-07, `CACHE_VERSION` v789; no decision numbers). E11 is complete.
+
+- **Evidence from the text.** A new card under the diagram has a quote and a page box for each stage of the layout shown,
+  kept in `state.evidence` by box key (switching layout loses nothing). Present and Print list it under the diagram (stage,
+  quote, "p." or "pp."), never inside a box. **Point of view** (five choices) and **Mood** join the story elements, on
+  screen, in Present, in print and on the blank sheets (two more lines to fill in).
+- **Print the worked example** prints `PdbLayouts.example()`, the invented Marrow Cove story, without reading or writing a
+  save. "Load a sample story" types the same object, its two quotes included; a quote typed over the sample now hides Clear.
+- **Calls made.** The three new fields are written to a save and a link only once used (as `layout` is), not added to
+  `blankState` as the spec says, so an old save stays byte for byte. The quote and page boxes are one card under the
+  diagram, not inside the mountain's absolutely positioned boxes. The share normaliser moved into `pdb-layouts.js`.
+  A mountain **with** evidence prints as five stepped columns so the list cannot collide with a box; without evidence it
+  prints from its old positions, byte-for-byte markup (it still runs its last box past the right edge, as before).
+- **Present, carried fixes.** No projected text is under 24px (the Exit button reads "Exit" at 24px), the mountain is five
+  stepped columns, so the sample no longer overflows 1280x720 (it ended at 750px), and the content column no longer pushes
+  the overlay a few px sideways (94vw plus 8vw of padding). The evidence list is below the fold at 720p: scroll to it.
+- **Content check.** An Opus pass over the example's 15 items found two: no stage showed the light going out (rising action
+  rewritten) and the resolution quote assumed an earlier refusal (rewritten). Pack: `Tools/plot-diagram-builder/pdb-layouts.js`.
+- **Tests.** `test:plot-layouts` 81, `test:plot-diagram` 486, both default fonts and DejaVu only. The suite now measures
+  text word by word: a space hanging at the end of a wrapped pre-wrap line read as 3px outside its box under DejaVu.
+  **Not verified:** nothing printed on paper or shown on a real projector.
 
 ## AI-248 G05 part 1 (selector line code): `_shared/remote.js`, the generic phone page, heartbeat and re-offer (improvement list row 140, Path 8 P1, 2026-12-07, `CACHE_VERSION` v788, built as v786 and moved above main's v787; no decision numbers)
 
