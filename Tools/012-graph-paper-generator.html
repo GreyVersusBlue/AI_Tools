@@ -395,6 +395,9 @@
           <select id="wsType">
             <option value="linear">Linear (y = mx + b)</option>
             <option value="quadratic">Quadratic (y = ax&sup2; + bx + c)</option>
+            <option value="points">Plot points</option>
+            <option value="name">Name the points</option>
+            <option value="transform">Transformation</option>
             <option value="custom">Custom (type your own)</option>
           </select>
 
@@ -422,13 +425,16 @@
           </div>
 
           <label>Problems (one per plane)</label>
-          <p class="hint">Edit any line &mdash; e.g. <code>y = 2x + 3</code> or <code>y = x^2 - 4</code>. Whatever is
-            here is exactly what gets graphed on the answer key.</p>
+          <p class="hint">Edit any line &mdash; e.g. <code>y = 2x + 3</code>, <code>y = x^2 - 4</code>,
+            <code>Plot A(2, 3) B(-4, 1)</code>, <code>Name each point: A(2, 3) B(-4, 1)</code> or
+            <code>A(1, 2) B(4, 2) C(1, 5); reflect y-axis</code> (also <code>reflect x-axis</code>, <code>reflect y = x</code>,
+            <code>translate 3 -2</code>, <code>rotate 90</code>/<code>180</code>/<code>270</code>, <code>dilate 2</code>,
+            <code>dilate 1/2</code>). Whatever is here is exactly what goes on the answer key.</p>
           <div id="wsProblemsContainer"></div>
 
           <div class="checkline">
             <input type="checkbox" id="wsShowAnswer">
-            <label style="margin:0;" for="wsShowAnswer">Show answer key (plot each line/curve)</label>
+            <label style="margin:0;" for="wsShowAnswer">Show answer key (plot each line, curve, point or image)</label>
           </div>
         </div>
 
@@ -732,6 +738,7 @@
 
     els.wsCopies.value = settings.worksheetCopies;
     els.wsType.value = settings.worksheetType;
+    wsTypeShown = settings.worksheetType;
     els.wsGenerateRow.style.display = settings.worksheetType === 'custom' ? 'none' : '';
     els.wsQuadrants.value = settings.worksheetQuadrants;
     els.wsXMin.value = settings.worksheetXMin; els.wsXMax.value = settings.worksheetXMax;
@@ -917,10 +924,25 @@
      Same shape as the number-line "independent rows" UI above: grow/trim
      settings.worksheetProblems to match worksheetCopies, seeding new slots
      with a generated problem (linear/quadratic) or a blank one (custom). */
+  // The kind generateProblem makes for the chosen problem type (null: custom, typed by hand).
+  function worksheetGenType() {
+    var t = settings.worksheetType;
+    if (t === 'custom') return null;
+    if (t === 'quadratic' || window.GraphPaperRender.PLANE_TYPES.indexOf(t) !== -1) return t;
+    return 'linear';
+  }
+  // The sheet's range, so a generated point or image lands on the planes it is printed on.
+  function worksheetRangeOpts() {
+    return {
+      quadrants: settings.worksheetQuadrants,
+      xMin: settings.worksheetXMin, xMax: settings.worksheetXMax,
+      yMin: settings.worksheetYMin, yMax: settings.worksheetYMax
+    };
+  }
   function ensureWorksheetProblemsLength() {
     while (settings.worksheetProblems.length < settings.worksheetCopies) {
-      var seedType = settings.worksheetType === 'quadratic' ? 'quadratic' : (settings.worksheetType === 'custom' ? null : 'linear');
-      settings.worksheetProblems.push(seedType ? window.GraphPaperRender.generateProblem(seedType, {}) : '');
+      var seedType = worksheetGenType();
+      settings.worksheetProblems.push(seedType ? window.GraphPaperRender.generateProblem(seedType, worksheetRangeOpts()) : '');
     }
     settings.worksheetProblems.length = settings.worksheetCopies;
   }
@@ -928,8 +950,8 @@
   function buildWorksheetProblemsUI() {
     els.wsProblemsContainer.innerHTML = settings.worksheetProblems.map(function (p, i) {
       return '<div class="row2" style="grid-template-columns:2.4rem 1fr;align-items:center;">' +
-        '<label style="margin:0;font-weight:400;color:var(--muted);">#' + (i + 1) + '</label>' +
-        '<input type="text" class="wsProblemInput" data-i="' + i + '" value="' + String(p).replace(/"/g, '&quot;') + '">' +
+        '<label for="wsProblem' + i + '" style="margin:0;font-weight:400;color:var(--muted);">#' + (i + 1) + '</label>' +
+        '<input type="text" class="wsProblemInput" id="wsProblem' + i + '" data-i="' + i + '" value="' + String(p).replace(/"/g, '&quot;') + '">' +
         '</div>';
     }).join('');
     Array.prototype.slice.call(els.wsProblemsContainer.querySelectorAll('.wsProblemInput')).forEach(function (inp) {
@@ -1043,6 +1065,7 @@
         yMin: settings.worksheetYMin, yMax: settings.worksheetYMax,
         interval: settings.worksheetInterval, labelEvery: settings.worksheetLabelEvery,
         problems: settings.worksheetProblems,
+        problemType: settings.worksheetType,
         showAnswer: settings.worksheetShowAnswer,
         faded: settings.faded,
         header: headerOpt()
@@ -1254,16 +1277,34 @@
     ensureWorksheetProblemsLength();
     buildWorksheetProblemsUI();
   });
-  els.wsType.addEventListener('change', function () {
-    settings.worksheetType = els.wsType.value;
-    els.wsGenerateRow.style.display = settings.worksheetType === 'custom' ? 'none' : '';
-  });
-  els.wsGenerateBtn.addEventListener('click', function () {
-    var genType = settings.worksheetType === 'quadratic' ? 'quadratic' : 'linear';
+  function regenerateWorksheetProblems() {
+    var genType = worksheetGenType() || 'linear';
     settings.worksheetProblems = [];
     for (var wi = 0; wi < settings.worksheetCopies; wi++) {
-      settings.worksheetProblems.push(window.GraphPaperRender.generateProblem(genType, {}));
+      settings.worksheetProblems.push(window.GraphPaperRender.generateProblem(genType, worksheetRangeOpts()));
     }
+  }
+  // The type the problem list was last dealt for: an 'input' event's render()
+  // copies the select into settings before this 'change' handler runs.
+  var wsTypeShown; // no initializer: the settings may already have been applied above
+  els.wsType.addEventListener('change', function () {
+    var was = wsTypeShown;
+    settings.worksheetType = els.wsType.value;
+    wsTypeShown = settings.worksheetType;
+    els.wsGenerateRow.style.display = settings.worksheetType === 'custom' ? 'none' : '';
+    // Moving to or from a plane problem type (points, name, transform) deals
+    // that type's problems; linear, quadratic and custom keep what is typed,
+    // as they always have.
+    var planes = window.GraphPaperRender.PLANE_TYPES;
+    if (settings.worksheetType !== 'custom' && settings.worksheetType !== was &&
+        (planes.indexOf(settings.worksheetType) !== -1 || planes.indexOf(was) !== -1)) {
+      regenerateWorksheetProblems();
+      buildWorksheetProblemsUI();
+      persist();
+    }
+  });
+  els.wsGenerateBtn.addEventListener('click', function () {
+    regenerateWorksheetProblems();
     buildWorksheetProblemsUI();
     persist();
     render();

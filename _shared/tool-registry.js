@@ -1106,6 +1106,17 @@
       ],
     },
     {
+      slug: 'equation-balance',
+      title: 'Equation Balance',
+      file: 'Tools/137-equation-balance.html',
+      category: 'math',
+      /* The kind of equation New equation makes. The equation and the steps
+         are never stored. */
+      keys: [
+        { k: 'eqbal_settings_v1' },
+      ],
+    },
+    {
       slug: 'tape-diagram-builder',
       title: 'Tape Diagram Builder',
       file: 'Tools/122-tape-diagram-builder.html',
@@ -1125,6 +1136,17 @@
          own choices; no student data. */
       keys: [
         { k: 'angle_settings_v1' },
+      ],
+    },
+    {
+      slug: 'transformations-board',
+      title: 'Transformations Board',
+      file: 'Tools/138-transformations-board.html',
+      category: 'math',
+      /* Coordinates beside the vertices, decimals or fractions, and the open panel. The polygon is never
+         stored. A teacher's own choices; no student data. */
+      keys: [
+        { k: 'transb_settings_v1' },
       ],
     },
     {

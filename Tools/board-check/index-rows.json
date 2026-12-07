@@ -1110,6 +1110,24 @@
      "readme": "A projector page with two draggable points on a coordinate plane from −10 to 10 (or focus a point and use the arrow keys; snap to whole or half units). The line runs across the plane with a slope triangle whose dashed legs read \"run 2\" and \"rise 3\" (a negative rise is drawn downward), the y-intercept is marked, and the panel shows the exact slope as a reduced fraction (a decimal only when it ends; \"undefined\" for a vertical line), the equation in slope-intercept, point-slope or standard form, and a table of values from an editable start. \"Hide the equation\" blanks the equation and the table's y column for \"what's the rule?\", and Challenge places two seeded lattice points with the equation hidden. Snapshot saves a PNG; \"Print this view\" prints the plane, slope, equation and table on one page (blanks to fill in when hidden), with a preview. Every number is an exact fraction, never a float. Stores only its settings, never the points. Works offline."
     },
     {
+     "href": "Tools/137-equation-balance.html",
+     "tool": "equation-balance",
+     "added": "2026-12-06",
+     "tags": "math algebra equations equation balance scale solving one-step two-step inverse operations do the same to both sides check substitution step list projector",
+     "filterTags": "projector math",
+     "per": "137",
+     "name": "Equation Balance",
+     "pitch": "A hanging scale for one- and two-step equations. Press Subtract 3 or Divide by 2 and the scale stays level while the equation and a step list update, ending at x = 4 with a check by substitution.",
+     "comment": "What you do to one side, you do to the other.",
+     "chips": [
+      "projector",
+      "math"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: what you do to one side, you do to the other.",
+     "readme": "A projector page with a hanging scale: x blocks (up to 8, then a \"×k\" badge; a fraction of x is one block labelled \"x ÷ 4\"), unit weights (up to 12, then one stack) and negatives as red balloons with the minus sign written in them. Type or load an equation, or make a seeded one-step or two-step equation (its number opens it again), then type an amount and press Add, Subtract, Multiply or Divide: the operation is done to both sides, the beam stays level, and a numbered step list reads \"Subtract 3 from both sides → 2x = 8\" until x = 4, with \"Check: 2(4) + 3 = 11 ✓\". Undo and Start over. Every number is an exact fraction (3x = 4 ends at x = 4/3, never 1.33). Stores only the kind of equation, never an equation or a step. Works offline."
+    },
+    {
      "d": "1324ms",
      "href": "Tools/078-unit-conversion-chart-builder.html",
      "tool": "unit-conversion-chart-builder",
@@ -1292,6 +1310,25 @@
      "gradeTitle": "Comment: line it up, read it off.",
      "icon": "t012",
      "readme": "A projector page with a large protractor over a generated acute, right or obtuse angle: drag its body, turn it by the round handle (or use the arrow keys on either), line its baseline up on a ray, then Reveal the measure for a whole-degree reading and a small arc. Angle Maker gives a target (\"Draw 65°\", typed or random), fixes the first ray and lets you drag the second ray's handle (snap 1° or 5°, arrow keys 1°, Shift 5°) with a live reading, a check when it matches and an optional answer ray. The sheet tab prints 4 to 8 angles to measure (rays 2.5 in) and 4 to 8 to draw, by kind, from a sheet number you can keep, on Letter or A4 with a one-inch scale bar and a \"print at 100%\" note, plus a key, each with a preview. Saves only your choices. No sheet has been printed on paper yet. Works offline."
+    },
+    {
+     "href": "Tools/138-transformations-board.html",
+     "tool": "transformations-board",
+     "added": "2026-12-06",
+     "tags": "geometry transformations reflection rotation translation dilation coordinate plane projector math",
+     "filterTags": "projector math",
+     "per": "138",
+     "name": "Transformations Board",
+     "pitch": "Click to draw a polygon on a coordinate plane, then reflect it or translate it and see the image with primed labels, a vertex table, the rule and the area.",
+     "comment": "Every point has a twin.",
+     "chips": [
+      "projector",
+      "math"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: every point has a twin.",
+     "icon": "t012",
+     "readme": "A projector coordinate plane from −10 to 10: click the grid to add vertices (they snap to whole-number points), click A or Close polygon to finish, drag a vertex or move it with the arrow keys, Delete to remove it, or type points in the Add point form. Reflect over the x-axis, the y-axis, y = x, y = −x or any line x = a or y = b, or translate by any amount; the image appears in a second colour with primed labels and square vertices, the pre-image dashed, the mirror line or arrow dotted. A table lists each vertex and its image, e.g. A(1, 2) → A′(−1, 2), with the rule \"(x, y) → (−x, y)\" in words and symbols, the area and perimeter before and after, and whether the orientation is kept or reversed. Coordinates are exact (halves show as 0.5 or 1/2, thirds as 1/3). Undo, Example triangle, Present fullscreen. Saves only your display choices, never the polygon. Rotation, dilation, chains of moves and printing are still to come. Works offline."
     }
    ]
   },
@@ -2894,6 +2931,7 @@
   "word-problem-warmup-generator",
   "pythagorean-explorer",
   "slope-line-explorer",
+  "equation-balance",
   "unit-conversion-chart-builder",
   "daily-editing-warmup-generator",
   "spelling-list-builder",
@@ -2969,6 +3007,7 @@
   "tape-diagram-builder",
   "attendance-lunch-count",
   "protractor-angle-maker",
+  "transformations-board",
   "density-buoyancy",
   "missing-work-tracker",
   "plate-boundaries",

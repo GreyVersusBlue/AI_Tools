@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-233 S04 part 1 (selector line code): new tool 139 States of Matter, the energy model, the heating curve and the state readout (improvement list row 125, 2026-12-06, `CACHE_VERSION` v768; no decision numbers)
+## AI-233 S04 part 1 (selector line code): new tool 139 States of Matter, the energy model, the heating curve and the state readout (improvement list row 125, 2026-12-06, `CACHE_VERSION` v771, built as v768 and moved above main's v770; no decision numbers)
 
 Part 1 of the spec's three (energy model + curve + state readout). The particle picture (part 2) and the mystery substance's
 controls, presets, share link and print (part 3) are in BACKLOG.md's 139 section.
@@ -44,6 +44,107 @@ controls, presets, share link and print (part 3) are in BACKLOG.md's 139 section
   dedupe, entities, hidden-flex, print-clip, inline-sinks, docs-commands, adoption, social, precache --base, lint,
   test:registry, a11y --only 139, theme and brand green.
 - **Not verified.** Nothing has been shown on a real projector or touched on a board; the drag was driven by Playwright's mouse.
+## AI-232 M19 part 1 (selector line code): new tool 138, Transformations Board — drawing, reflection, translation (improvement list row 124, 2026-12-06, `CACHE_VERSION` v770, built as v767 and moved above AI-228's v767, AI-231's v768 and AI-229's v769; no decision numbers)
+
+**Where things stood.** As the spec said: no transformation page existed (`Tools/`, `BACKLOG.md` and `HISTORY.md` checked for "transformation"); 012's `onePlaneSvg` is private to 012 and was not read for code or copied (AI-229 was changing 012 at the same time); 125 was the shell and the drag precedent. Number 138 was assigned by the Operator; no `BACKLOG.md` row existed. Differed from the spec: the spec's triangle A(1, 2) B(4, 2) C(1, 5) has area 4.5 (a right angle at A, legs 3 and 3), not 6, so its "area 6 → 24" for a dilation by 2 is 4.5 → 18; the core test pins 9/2.
+
+**What it is.** `Tools/transformations-board/tb-core.js` (`TransBoard`, pure): a coordinate is a reduced rational `{ n, d }` (d > 0, no −0; a non-integer or a result past the safe integers throws, never rounds); `parse` reads "3", "-2.5", ".5", "1/2", "−3/4"; `format` shows an integer, a terminating decimal or (style `fraction`, or a denominator that does not terminate) a fraction, with U+2212; `speak` for screen readers. `reflect(p, axis, value)` over `x`, `y`, `y=x`, `y=-x`, `x=a`, `y=b`; `translate`; `apply`/`applyAll` on an op object; `ruleText` ("(x, y) → (6 − x, y)" with a and b worked in) and `words` ("Translation 3 units right and 2 units down"); exact `area` (shoelace), `signedArea2`, `orientation`, exact `sideSquares`, float `perimeter`. The page `Tools/138-transformations-board.html`: an SVG plane −10 to 10 on a `.paper-sheet`, built once; click to add a vertex at the nearest lattice point, click A (or Close polygon, or Enter on A) to close, drag a vertex (snapped, one undo step per drag), select it and Delete / Remove vertex, arrow keys nudge it by 1, the Add point form takes exact rationals; up to ten vertices A–J. Reflect (six lines, a and b typed) or Translate (dx, dy); the image in burnt orange with square vertices and primed labels, the pre-image dashed, the mirror line or the A → A′ arrow purple and dotted; editing a vertex moves its image. The rule and sentence above the board; Results: the sentence, the rule, area and perimeter before → after, orientation (reversed for a reflection), off-board vertices named, and the table "A(1, 2) → A′(−1, 2)". Undo through `_shared/undo.js` (`UndoStack`; Ctrl+Z, Ctrl+Y), Clear transformation, Clear all, Example triangle, Present fullscreen (`Stage`). Labels are placed where their measured box (`getBBox`) hits no axis number, vertex or other label. Handles are focusable buttons ("Vertex A at 1, 2. Arrow keys move it, Delete removes it."); a polite live region reads each result with every image vertex. Saved: `transb_settings_v1` (coordinates beside the vertices, decimals or fractions, the open panel), written on the first change; the polygon is never stored.
+
+**Calls made, each cheap to reverse.**
+- *One transformation at a time.* A new one replaces the last (chaining is part 2). Undo brings the last one back.
+- *Axis numbers every 2 units.* At 24 px and 28 px a unit, "−10" every unit would overlap its neighbour; the grid lines are every unit, heavier every 5.
+- *Board size.* `max-width: max(640px, 100vh − 80px)`, so at 1280x720 a unit is 28.6 px and the board fits the screen; at 1920x1080 the results get a third column. Text on the board is 35-38 viewBox units (24 px or more at 1280x720), the readout and table 1.5 rem.
+- *Numbers a teacher types* may be rationals (the form, x = a, y = b, dx, dy); a click and a drag give whole numbers. The mirror line must lie on the board (−10 to 10); a translation may be −20 to 20, and an image vertex off the board is listed and named in the readout, its label hidden.
+- *Not in 087's `FRAME_TOOLS`, not in `index-rows.json` `tasks`* (Operator). Icon reuses `t012`, as 122 and 125 do. No print yet, so no preview-adopter entry.
+
+**Content check.** The shipped text is the rule and sentence for each transformation (`ruleText`, `words`), the readout lines, the hints and the README/home-page text. A second model (Sonnet) recomputed all 14 rows of the core test's table (image, rule, sentence), the chained case, the area and perimeter, `format`'s decimals, and read every visible sentence and the README text: no errors. Its three wording points were taken: the README says the orientation is "kept or reversed" (it is one line, not before → after); a polygon of area 0 gets no orientation line; a perimeter that is a rounded figure says "(to 2 decimals)" (an exact one, a 3 × 3 square's 12.00, does not). Not done: a self-crossing polygon's shoelace area is not the area it encloses, and the page does not warn.
+
+**Tests.** `test:transformations-board-core` (pure, 64 checks: rationals, parse and format both ways for every n/d in −45..45 × 1..40, the spec triangle under all six reflections (two values each for x = a and y = b, one with a quarter so the image has halves) and three translations with rule and sentence, reflect y-axis then translate (1, 0), area 9/2, perimeter 10.24, orientation; 16 mutants each caught by the spec table; 3,000 random polygons with rational vertices: squared sides and area kept exactly, a reflection reverses orientation and a translation keeps it, a reflection twice and a translation undone are the identity). `test:transformations-board` (port 9181, moved above AI-231's 9180; 258 checks: see its header; includes the Operator's text-inside-its-container sweep over all seven transformations, coordinates on and off, at 1280x720, 1920x1080 and 1024x768, run under the default fonts and under the DejaVu-only fontconfig).
+
+**Not verified.** No real touch screen or projector; a pen or touch drag was not tried (pointer events from a mouse only); no screen reader was listened to (the live region's text is asserted); `check:adoption`'s header row in `BACKLOG.md` was not rewritten.
+
+
+## AI-229 M11 part 1 (selector line code): 012's plane worksheets, Plot points, Name the points and Transformation, with keys (improvement list row 122, 2026-12-06, `CACHE_VERSION` v769, built as v765 and moved above main's v768; no decision numbers)
+
+Part 1 of 2 (the spec's split point). Inequality and System of lines are left in `BACKLOG.md` under 012.
+
+- **The key layer.** `onePlaneSvg` takes `opts.marks` (`point`, `poly`, `shade`, `line`), drawn after the grid: a mark with
+  `ink: true` is the question, in ink; the rest is the answer, in `PLOT_COLOR`. A `shade` is `#888` at 18% (no
+  `<pattern>`), a closed `poly` and a `shade` are clipped to the plane (`clipPolygonToRect`, Sutherland-Hodgman). Its
+  geometry moved into `planeFrame()`, which the tests read. No marks draws exactly the old output (`golden-old-render.json`
+  and `smoke-worksheet-mode.mjs` are untouched and green).
+- **The problems.** `parseWorksheetProblem(type, text)` → `{ kind, caption, studentMarks, keyMarks, points, image? }`
+  (keyMarks is the whole key plane). `"Plot A(2, 3) ..."`, `"Name each point: ..."`, `"A(1, 2) B(4, 2) C(1, 5); reflect
+  y-axis"`; "−"/"-" and "′"/"'" both read; a bare list is a plot problem, or a name problem on a Name sheet; anything
+  with words it does not know returns null and goes down the old expression path, so a linear, quadratic or custom
+  expression sheet draws byte-for-byte what it drew. `generateProblem` makes `points`, `name` and `transform` for the
+  sheet's own range (the page passes it; first quadrant included). Caption: "Translate △ABC 3 units right and 2 units
+  down." / "Plot and label A′B′C′."; rotations are counterclockwise about the origin, dilations about the origin.
+- **Calls taken (beyond the spec).** The generator also keeps every vertex, before and after, 2 units from every other;
+  image vertices 3 apart and 5 apart along a row they nearly share; and two plotted points that nearly share a row 6 apart.
+  These are there so a key's labels (which carry coordinates) never land on each other; without them about 1 sheet in
+  150 had two labels with no room. The kind of transformation is drawn first and then triangles for it, so dilate 1/2
+  (every coordinate even) comes up as often as the rest. A sheet holding a plane problem gets a two-line caption band,
+  one caption size for the whole sheet, and its planes inset 0.22 in / 0.14 in in their cells (the old drawer lets the
+  edge axis numbers, "−10" and "10", hang past the cell and under the caption; old sheets are left as they were). Labels
+  get one of fourteen spots round the dot by a small search that keeps clear of the grid edge, every dot, axis number
+  and other label, and (as a tie-break) the figure's edges, with a white halo. Coordinates print with an ASCII hyphen,
+  as the axis numbers do. The problem inputs got labels (`for`/`id`): axe flagged the four unlabeled inputs, which
+  were unlabeled before this change too.
+- **What did not work, and why textLength.** Text widths were first estimated (0.62 em per glyph) and the page sweep
+  passed with the machine's fonts but failed under the DejaVu-only fontconfig CI uses: Chrome's SVG text at ~14 px came
+  out 0.557 to 0.664 em per glyph depending on pixel size (hinting), though 0.6 at 100 px. So every caption and label of
+  a plane problem carries `textLength` at 0.6 em per glyph (`lengthAdjust="spacing"`) and is the same width everywhere;
+  the estimate stays 0.62 (1 em for △) for margin. `text-rendering="geometricPrecision"` was tried and makes the text
+  wider (0.67-0.76 em), so it is not used.
+- **Tests.** `test:graph-paper-plane-ws` (`smoke-plane-worksheets-core.mjs`, pure, 6,116 checks): point marks on
+  `toSvgX/toSvgY` and on the gridline crossing worked out independently; the spec's eight rules on A(1, 2) B(4, 2)
+  C(1, 5); 2,000 generated problems of each type in three ranges against a second copy of the rules, every key dot and
+  label checked against its problem; seeds; label boxes in 1,920 sheets. Break-on-purpose runs (rotate 90 wrong, y = x
+  wrong, the frame shifted 0.001 in, coordinates swapped) each fail it. `test:graph-paper-plane-ws-page` (port 9163, 83
+  checks, green with the machine's fonts and DejaVu only): the menu and dealing, preview equals the renderer, the key's
+  marks, reload; every text of 480 sheets measured with getBBox at the preview's width at 1920x1080, 1280x720 and
+  1024x768 and at 96 px/in, inside its band, grid or cell and overlapping no other; one Letter page per type, both
+  orientations; axe clean.
+- **Second model.** Sonnet recomputed 51 items (every rule on the spec's triangle, 30 generated transformations, 5 plot
+  and 5 name problems): all generated keys and captions correct. Its one flag was my own check input (dilate 3 on the
+  spec's triangle, off a −10..10 plane), which the generator never makes. Its "3 units right" wording was taken.
+- **Not verified:** a printed sheet on paper; Consolas on Windows (narrower, 0.55 em; textLength spreads it to 0.6).
+  `audit-print.mjs --only 012` is clean (0 findings), but it reaches only 012's three default states, not a plane
+  sheet; the plane sheets' print (one Letter page, inside the paper, editor off it) is held by the page suite.
+## AI-231 M18 part 1 (selector line code): new tool 137 Equation Balance, core, one- and two-step, step list (improvement list row 123, 2026-12-06, `CACHE_VERSION` v768, built as v766 and moved above AI-228's v767; no decision numbers)
+
+Part 1 of 2 (the spec's split point). x on both sides on the page, the "do it to one side only" demonstration, "Print the
+steps" and the PNG snapshot are left in `BACKLOG.md` under 137.
+
+- **`Tools/equation-balance/eb-core.js` (`EqBalance`)** is the whole core, part 2's pieces included because they are pure:
+  `{ l: { a, b }, r: { a, b } }` with exact reduced rationals (Numbers, a 1e9 ceiling past which an operation is refused,
+  never a float); `parse` (its own small tokenizer, no parser dependency: `2x + 3 = 11`, `5x − 4 = 3x + 8`, `x ÷ 4`, `x/4`,
+  `3x/4`, `(3/4)x`, `1.5x`, either minus, like terms combined; a sentence saying why for every refusal); `apply` for add, sub,
+  mul, div, addx, subx to both sides or one (`'l'`/`'r'`; dividing or multiplying by 0 refused); `opText`, `describe`
+  ("x ÷ 4 = 4", "x = 4/3"), `solved`, `solution` (a value, "all numbers", "no solution"), `check` ("2(4) + 3 = 11 ✓",
+  both sides substituted when x is on both), `imbalance`/`tilt` (clamp(left − right at the solution, ±12°)), and the seeded
+  `makeEquation` for one-step, two-step and both-sides in the spec's ranges.
+- **The page** (copied from 110's shell, not 080's: 110 is the newer exact-rational projector page) draws the hanging scale in
+  SVG: x blocks up to 8 then one block and a "×k" badge, a fraction of x one block labelled "x ÷ 4", unit weights up to 12
+  then one stack, negatives as red balloons whose text carries the minus. Load or type, or New equation (One-step or
+  Two-step, its number shown and reopenable); an amount and Add/Subtract/Multiply/Divide, always to both sides; a real
+  `<ol>` of steps ("Subtract 3 from both sides → 2x = 8"); the check on x = c; Undo, Start over; one polite live region and
+  a described `role="img"` scale. Typed x on both sides is refused with a sentence (the core solves it; the page's x toggle
+  is part 2). Stores `eqbal_settings_v1` (the kind) only.
+- **Decisions.** The amount is said as typed ("Subtract −3 from both sides", the button pressed), not rewritten as "Add 3".
+  The beam's tilt is computed by the core even though part 1 can only be level, so part 2 adds no drawing code. The page has
+  no FRAME_TOOLS entry and no home-page task (the Operator's rule). Projector text (equation, steps, check, every scale label)
+  is at least 24 px at 1280x720; the controls panel is not projected text and is ordinary size.
+- **Found by the layout check:** −x balloons were 70 units tall in a 68-unit row and overlapped the row above with six or more
+  of them; balloons are now 66 and rows 72.
+- **Tests.** `test:equation-balance-core` (100 checks: the spec's six walk-throughs, round trips, refusals, 3,000 generated
+  equations, both-sides operations level and one-sided ones tipped over more than 15,000 random steps (the suite asserts the count), nine mutants caught) and
+  `test:equation-balance` (port 9180, 69 checks: the walk-through, tilt 0 after each step, Undo, refusals, pans, the seed,
+  storage, a layout pass over 32 equations at every step at 1280x720, 1920x1080 and 1024x768, 360 px, axe light and dark),
+  green under the default fonts and DejaVu. Sonnet checked every worked step, check and generated equation (all correct)
+  and the wording; its fixes (the `2(x)` refusal, "Multiply only the right side by 4", the input hint) are in.
+- **Not verified:** a real projector; screen readers beyond axe; the tilt animation (part 1 never tilts).
 
 ## AI-228 M08 (selector line code): 066's "Make new mistakes", generated sign, distributive, fraction and percent mistakes with the error named (improvement list row 121, 2026-12-06, `CACHE_VERSION` v767, built as v765 and moved above main's v766; no decision numbers)
 
