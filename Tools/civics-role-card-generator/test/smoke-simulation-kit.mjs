@@ -6,7 +6,7 @@
 // whole class period: an agenda with time boxes and teacher cues, the cards,
 // the case files, a ballot slip for every student who votes, a scoring
 // rubric, and a half-page reflection per student. Each piece is individually
-// toggleable at print time, and all five built-in templates ship the kit
+// toggleable at print time, and all eight built-in templates ship the kit
 // pre-filled. Simulations are also saved by name now, migrating the old flat
 // `crcg_roles_v1` blob in as the first one.
 //
@@ -206,6 +206,118 @@ eq(cc.cards.length, 24, 'the Constitutional Convention template seats 24');
 eq(cc.slips.length, 22, '22 vote cards: every delegate votes, the presiding officer and secretary do not');
 eq(cc.slips[0].opts.join(' / '), 'Aye / Nay / Abstain', 'the Convention votes aye, nay, abstain');
 ok(cc.packets >= 5, 'every Convention role ships a private case file');
+
+/* ── 8b. the three H09 templates (Tinker, Bill, Election) ───────────────────
+   Each loads, prints its whole kit, and seats the number the spec names at
+   default copies, with six agenda phases inside 40 to 55 minutes. Then every
+   printed text box of every one of them is measured, in print media, at three
+   projector sizes and at the printable width of a letter page: each text
+   line's own rectangle (a Range over the text node, never a guessed width)
+   must sit inside its card, packet, slip, sheet or table cell, and the blocks
+   inside one container must not overlap. Run it under DejaVu too
+   (FONTCONFIG_FILE), which is the only font CI has. */
+const optionKeys = await tmpl.evaluate(() =>
+  Array.from(document.querySelectorAll('#templateSelect option')).map(o => o.value));
+eq(optionKeys.filter(k => k !== 'blank').length, 8, 'eight built-in templates in the menu, plus Blank');
+eq(optionKeys[optionKeys.length - 1], 'blank', 'Blank / Custom stays last in the menu');
+
+const H09 = [
+  { key: 'supreme_court_tinker', seats: 16, slips: 9, minutes: 45, packets: 16,
+    opts: 'Yes, their rights were violated / No, the school acted within its power', named: true },
+  { key: 'bill_to_law', seats: 21, slips: 20, minutes: 47, packets: 21, opts: 'Yea / Nay / Present', named: true },
+  { key: 'presidential_election', seats: 19, slips: 12, minutes: 48, packets: 19, opts: 'Harbor Party / Prairie Party', named: false },
+];
+
+/** Every text line inside each printed container, measured with a Range, must
+ *  sit inside that container's box, and the container's own block children
+ *  must not overlap one another. Returns a list of what broke. */
+const measurePrint = page => page.evaluate(() => {
+  const bad = [];
+  const TOL = 0.75;
+  const label = el => (el.className || el.tagName) + ': ' + (el.textContent || '').trim().slice(0, 40);
+  const containers = Array.from(document.querySelectorAll(
+    '#printArea .role-print-card, #printArea .role-packet, #printArea .ballot-slip, #printArea .reflect-sheet,' +
+    ' #printArea .kit-table td, #printArea .kit-table th, #printArea .kit-page-head'));
+  if (!containers.length) bad.push('nothing printed to measure');
+  for (const box of containers) {
+    const b = box.getBoundingClientRect();
+    if (b.width === 0 || b.height === 0) { bad.push('empty box ' + label(box)); continue; }
+    const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (!n.textContent.trim()) continue;
+      const r = document.createRange(); r.selectNodeContents(n);
+      for (const line of r.getClientRects()) {
+        if (line.width === 0) continue;
+        if (line.left < b.left - TOL || line.right > b.right + TOL || line.top < b.top - TOL || line.bottom > b.bottom + TOL) {
+          bad.push('text outside ' + label(box) + ' -> "' + n.textContent.trim().slice(0, 30) + '"');
+          break;
+        }
+      }
+    }
+    const kids = Array.from(box.children).map(k => k.getBoundingClientRect()).filter(k => k.width && k.height);
+    for (let i = 0; i < kids.length; i++) for (let j = i + 1; j < kids.length; j++) {
+      const p = kids[i], q = kids[j];
+      if (p.left < q.right - TOL && q.left < p.right - TOL && p.top < q.bottom - TOL && q.top < p.bottom - TOL) {
+        bad.push('overlap inside ' + label(box)); i = kids.length; break;
+      }
+    }
+  }
+  /* The options on a slip are a wrapping row of boxes: no two may touch. */
+  for (const row of document.querySelectorAll('#printArea .slip-opts')) {
+    const o = Array.from(row.children).map(k => k.getBoundingClientRect());
+    for (let i = 0; i < o.length; i++) for (let j = i + 1; j < o.length; j++) {
+      const p = o[i], q = o[j];
+      if (p.left < q.right - TOL && q.left < p.right - TOL && p.top < q.bottom - TOL && q.top < p.bottom - TOL) bad.push('slip options overlap');
+    }
+  }
+  return bad;
+});
+
+for (const t of H09) {
+  await tmpl.selectOption('#templateSelect', t.key);
+  await tmpl.click('#loadTemplateBtn');
+  await settle(tmpl);
+  const doc = await readDoc(tmpl);
+  eq(doc.roles.reduce((a, r) => a + r.copies, 0), t.seats, `${t.key}: seats ${t.seats} at default copies`);
+  ok(t.seats >= 14 && t.seats <= 24, `${t.key}: seats inside the 14 to 24 the spec asks for`);
+  eq(doc.agenda.length, 6, `${t.key}: six agenda phases`);
+  eq(doc.agenda.reduce((a, p) => a + p.minutes, 0), t.minutes, `${t.key}: agenda minutes add up`);
+  ok(t.minutes >= 40 && t.minutes <= 55, `${t.key}: the period runs 40 to 55 minutes`);
+  ok(doc.rubric.criteria.length >= 4 && doc.rubric.criteria.length <= 5, `${t.key}: four or five rubric criteria`);
+  ok(doc.agenda.every(p => p.name && p.cue), `${t.key}: every phase has a name and a teacher cue`);
+  ok(doc.roles.every(r => r.position && r.points.length === 3 && r.caseFile), `${t.key}: every role has a position, three points and a case file`);
+  ok(!JSON.stringify(doc).includes('—'), `${t.key}: no em dashes in the new print copy`);
+
+  const pr = await printed(tmpl);
+  eq(pr.cards.length, t.seats, `${t.key}: one card per seat`);
+  eq(pr.packets, t.packets, `${t.key}: one case file per seat`);
+  eq(pr.slips.length, t.slips, `${t.key}: ${t.slips} ballots, counted from the voting roles' copies`);
+  eq(pr.slips[0].opts.join(' / '), t.opts, `${t.key}: the ballot's choices`);
+  eq(pr.agendaRows.length, 7, `${t.key}: six agenda rows plus a total`);
+  eq(pr.agendaRows[6][3], t.minutes + ' min', `${t.key}: the printed agenda totals ${t.minutes} min`);
+  eq(pr.rubricRows.length, doc.rubric.criteria.length, `${t.key}: every rubric criterion prints`);
+  eq(doc.ballot.names, t.named, `${t.key}: name line on the ballot is ${t.named ? 'on (a public vote)' : 'off (a secret ballot)'}`);
+
+  for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768], [720, 960]]) {
+    await tmpl.setViewportSize({ width: w, height: h });
+    await tmpl.emulateMedia({ media: 'print' });
+    const bad = await measurePrint(tmpl);
+    eq(bad.length, 0, `${t.key} at ${w}x${h} (print): every text line inside its box, nothing overlapping: ` + JSON.stringify(bad.slice(0, 5)));
+    await tmpl.emulateMedia({ media: 'screen' });
+  }
+  await tmpl.setViewportSize({ width: 1280, height: 1200 });
+}
+
+/* The facts the spec pins, read back from the loaded kit. */
+await tmpl.selectOption('#templateSelect', 'supreme_court_tinker');
+await tmpl.click('#loadTemplateBtn');
+await settle(tmpl);
+const tinker = await readDoc(tmpl);
+ok(/7 to 2 for the students/.test(tinker.agenda[5].cue) && /schoolhouse gate/.test(tinker.agenda[5].cue),
+   'the Tinker holding is revealed in the last agenda cue');
+ok(tinker.roles.every(r => !/schoolhouse gate|7 to 2/.test(r.caseFile)),
+   'and in no case file, so the room decides before it hears the real answer');
+eq(tinker.roles.filter(r => r.ballot).reduce((a, r) => a + r.copies, 0), 9, 'nine Justices vote, as on the real Court');
 
 /* ── 9. the legacy flat document migrates in as the first named save ─────── */
 const legacy = await prepPage(browser, BASE, { width: 1280, height: 1200 });

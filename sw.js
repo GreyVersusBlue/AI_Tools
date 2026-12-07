@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v761';
+const CACHE_VERSION = 'v764';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -319,6 +319,7 @@ const PRECACHE_URLS = [
   "Tools/classroom-timer/ct-store.js",
   "Tools/classroom-timer/mirror.html",
   "Tools/052-cognates-false-friends-builder.html",
+  "Tools/daily-editing-warmup-generator/deg-bank.js",
   "Tools/daily-editing-warmup-generator/deg-import.js",
   "Tools/daily-editing-warmup-generator/deg-rotation.js",
   "Tools/cognates-false-friends-builder/cffb-worksheets.js",
@@ -585,6 +586,8 @@ const PRECACHE_URLS = [
   "Tools/reading-sorts/rs-bank.js",
   "Tools/reading-sorts/rs-sort.js",
   "Tools/134-economy-classroom-sim.html",
+  "Tools/135-context-clues-practice.html",
+  "Tools/context-clues-practice/cc-data.js",
   "Tools/economy-classroom-sim/ecs-data.js",
   "Tools/economy-classroom-sim/ecs-engine.js",
   "Tools/115-electoral-college-map.html",

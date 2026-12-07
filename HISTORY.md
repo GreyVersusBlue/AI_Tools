@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-225 H05 part 1 (selector line code): 015's Starter menu and five ancient and medieval timelines (improvement list row 118, 2026-12-06, `CACHE_VERSION` v761; no decision numbers)
+## AI-225 H05 part 1 (selector line code): 015's Starter menu and five ancient and medieval timelines (improvement list row 118, 2026-12-06, `CACHE_VERSION` v764, built as v761 and moved above main's v763; no decision numbers)
 
 Part 1 of 2 (the spec's split point). The five modern timelines are left in `BACKLOG.md` under 015.
 
@@ -60,6 +60,120 @@ Part 1 of 2 (the spec's split point). The five modern timelines are left in `BAC
   gazetteer. The long ancient timelines print their strip scaled down to fit one page (Egypt's 3,000-year span is the
   smallest text), which the tool already did for any long span; it was measured as not overlapping, not judged for
   legibility on paper beyond the 6.1 px figure.
+
+## AI-224 E01 part A (selector line code): 055's bank as data, seven new error types, the Grade menu and the "why" (improvement list row 117, 2026-12-06, `CACHE_VERSION` v763, built as v759 and moved above main's v761 and AI-226's v762; no decision number)
+
+- **The built-ins are data.** `Tools/daily-editing-warmup-generator/deg-bank.js` publishes `DegBank = { LABELS, ROWS }` (modelled on 053's
+  `ctcg-bank.js`); a row is `[broken, fixed, category, grade, why]` and its id is still `'b' + index`, so the file is **append only**. b0 to b23
+  keep F1's text, category and place (`bank-logic.test.mjs` holds them to a frozen copy); E01 gave them a grade and a why. The 24 grades
+  (6: eleven, 7: nine, 8: four) and whys were checked by a second model (Sonnet): no row rejected; its one style note, b12's "agrees with its
+  subject, subjects", was taken (now "…not with the words after the verb, so the plural subject takes are").
+- **Menus from the labels.** The Error type filter, Add a sentence's menu and the bulk import's default are built from `LABELS` (the week's two
+  foci and a custom row's menu already were), so the lists cannot drift; a custom row's option label is now escaped. Seven new keys: `commas`,
+  `dialogue`, `pronoun-case`, `verb-tense`, `fragments`, `semicolons`, `mixed`. **Call:** the old `pronouns` and `other` stay (b4, b7, b13, b15 and
+  teachers' sentences are filed under them, and a key is stored and shared); `pronouns` sits before `pronoun-case` so a pasted "pron" still means
+  Pronouns. `DegImport.categoryOf` (pinned in `bank-logic.test.mjs` against the real labels) maps the new words ("comma", "dialogue", "pronoun case", "semi", "verb",
+  "frag", "mixed") to the new keys; "tense" alone matches nothing and files under the fallback, counted as unknown.
+- **Grade menu** (All grades, 6, 7, 8) beside Error type: `grade` is stored in `deg_settings_v1` as a number only when a grade is chosen; a
+  teacher's own sentences have no grade and always show. The projector, the worksheet and (a call: the week has no filter of its own) the
+  Monday to Friday week follow it; the week's focus line names the grade, and a grade too narrow for a week says to try All grades. The
+  rotation (E02 part 1) is unchanged: changing Grade starts from that list's unseen set, and a list's wrap clears only its own ids. The cycle
+  number stays the tool's own, as it was for Error type.
+- **The why.** Reveal shows `#displayWhy` (textContent) under the error type. The worksheet key and the week's key print the why under each
+  line in smaller type, unless "Show the why in the key" (default on; `keyWhy: false` stored only when off) is unchecked. A teacher's sentence
+  has an optional Why on the form and on its bank row (`why` stored only when typed); it does not travel in the share link or the bulk import
+  (the spec's call), and the share comment says so. The bank's built-in rows show `[Type · Grade N]` and the why.
+- **The fullscreen card fix** (AI-210's verifier): on stage the card was `flex: 1` with `min-height: 28vh`, which replaced the flex item's
+  content minimum, so after Reveal the card could be shorter than its content and the centred content spilled 0.6 px past both edges at
+  1280x720. It is `flex: 1 0 auto; min-height: 0` now (the card grows to its content and the stage scrolls before anything leaves it), the
+  sentence size also follows the height (`min(4.4vw, 6vh)`), and under 800 px tall the card's padding and gaps shrink.
+- **Deliberate edits to old suites:** `smoke-import.mjs`'s b4/b20 bank-row patterns now include "· Grade N" and the why; `smoke-rotation.mjs`'s
+  week-key category regex reads the line's first text node (the why is a span after it); its layout check measures text **and buttons** against
+  `.display-card` (it measured the stage on fullscreen) to 0.01 px (it allowed 1 px, which could not see a 0.6 px overflow), every sentence
+  both shown and revealed, plus a teacher's sentence that takes three lines on stage with a why. With the old CSS that check fails at all three
+  sizes; with the new it passes under both the default fonts and DejaVu. `smoke-entities.mjs` reads the real count from `DegBank` and
+  round-trips an entity-shaped why.
+- Tests: new `test:editing-bank-logic` (pure Node, 17 checks; the part B counts print as SKIP until the bank reaches 150 rows),
+  `test:editing-rotation-page` 209 (both fonts), `test:editing-import` 49, `test:daily-editing-warmup` 25, `test:a11y -- --only 055`, `test:theme`,
+  `test:registry`, the read-only guards.
+- Not built: part B, the 132 new rows (BACKLOG 055). Not verified: anything on paper; a real projector.
+## AI-226 H09 part 1 (selector line code): 050 three more simulation templates, Tinker, Bill, Election (improvement list row 119, 2026-12-06, `CACHE_VERSION` v762, built as v761 and moved above AI-220's v761; no decision number)
+
+Part 1 of H09: three keys added to `TEMPLATES` in `Tools/civics-role-card-generator/crcg-templates.js`, before `blank`,
+so the menu now lists eight templates and Blank. Each has six agenda phases, a ballot, five rubric criteria, roles named
+by job and a case file on every role (each template's roles share one opening, `TINKER_FACTS`, `GARDEN_BILL`,
+`ELECTION_RULES`, then a paragraph of their own).
+
+- `supreme_court_tinker` (16 seats, 9 vote cards, 45 min). **Call: 8 Associate Justices, not the spec's 4.** The spec's
+  Justice 4 gives 12 seats, under its own 14-to-24 rule, and the real Court that decided Tinker had nine. The holding
+  (7 to 2, "schoolhouse gate", the substantial-interference test, Black and Harlan dissenting) is in the last agenda cue
+  only and in no case file, so the room votes before it hears the answer; the suite holds that.
+- `bill_to_law` (21 seats: 11 House, 9 Senate, the President; 20 roll-call cards, 47 min): fictional H.R. 101, the School
+  Garden Grant Act. The Senate committee's summer-care amendment is what makes the texts differ and sends it to conference;
+  the President's card gives sign, veto (override 8 of 11 and 6 of 9) and law-without-signature after 10 days, Sundays
+  excepted, in session.
+- `presidential_election` (19 seats, 12 secret ballots, 48 min). **Call: the spec's 12 Voters are three voter roles by
+  state (5, 4, 3)**, so each state's ballots can be counted by its own delegation, and the three State Delegations count
+  and do not vote, except the Medium State's (4 voters) on a tie. The debrief cue works a popular-vote loser winning
+  10 of 15 electoral votes from the room's own states.
+
+Facts checked by a second model (Sonnet) against the opinion at Cornell LII (393 U.S. 503) and archives.gov. Oyez and
+congress.gov refused automated fetches, so the bill steps were checked against senate.gov, house.gov and Art. I sec. 7
+instead. **Not checked against "How Our Laws Are Made" itself.** It changed: the substantial-interference wording (now
+the opinion's, and no longer "only if"), "hostile remarks, but no threats or acts of violence", the district's rule
+"applied to every student who wore an armband", and two Election lines that said a Small State voter counts for more,
+which is false in the room (7/5, 5/4 and 3/3 electoral votes per voter). The Large State's tie sentence was dropped,
+because 5 voters cannot tie.
+
+`test:civics-kit` (port 8152) now checks eight templates in the menu and, for each new one, seats, ballots, agenda
+minutes, rubric and print counts. It also measures every printed text line with a Range against its card, packet, slip,
+sheet or table cell, and checks for overlap, at 1280x720, 1920x1080, 1024x768 and a 720 px letter width, under both the
+default font and DejaVu. Left for H09: part 2 (City Council, Roman Senate, Trade Negotiation) and the "Run it" view.
+Nothing was printed on paper.
+## AI-220 E19 (selector line code): 135 Context Clues & Word Parts Practice (improvement list row 104, 2026-12-06, `CACHE_VERSION` v761, built as v758 and moved above main's v760; no decision numbers)
+
+- **What it is.** `Tools/135-context-clues-practice.html` with `Tools/context-clues-practice/cc-data.js` (`CcData`: `TYPES`,
+  `CLUES`, `PARTS`, `COMBOS`, `RULES` and the pure helpers `find`, `targetRange`, `clueRange`, `join`, `combo`, `hubParts`,
+  `menu`, `mix`, `checkRow`). Modelled on 133. Four tabs: **Which clue helped?** (the sentence with its target bold and
+  underlined, the five clue types; Reveal/R marks the clue words with a thick dashed box, marks the type, and shows the
+  meaning, how to spot the type, the clue words and the why; type and grade filters, arrows, Shuffle, fullscreen), **Word
+  builder** (prefix, root or base word, suffix, each with "none", on the same stage), **Worksheet** with an answer key through
+  the print kit and a Preview, and **Bank** (Hide built-ins, add and delete the teacher's own rows, checked by
+  `CcData.checkRow`: the target is in the sentence as a whole word, the clue is copied exactly and does not include it).
+- **The builder never calls an unchecked pick a word.** A pick that is a `COMBOS` row shows "✓ Checked word", the word, each
+  part with its meaning, the word's meaning and its spelling rule (`none`, `drop-e`, `y-to-i`, `double`; `join()` applies the
+  declared rule and the data suite holds all 60 words to it). Any other pick shows "Not checked against a dictionary" (dashed,
+  so not colour alone), the parts joined with `+` and their meanings, and no meaning or joined spelling.
+- **040's lists.** The menus are `PARTS` plus every word in `gvb-word-lists` whose `partOfSpeech` is prefix, suffix or root
+  (`hubParts`: lower case, the affix hyphen off, no repeat), listed after the built-in parts under "From your word lists" and
+  only when `PARTS` lacks them; a note under the builder counts them and names the lists. Read once at load through
+  `WordList.names()`/`get()` (store.js and word-list.js loaded for that read alone), never written. Without such a list the
+  built-in parts are the menus, so the tool needs nothing from E03. The suite seeds 040's real "Prefixes and suffixes" and
+  "Word roots, grade 7" packs through `WordList.put` from `VfgStarters` and checks the menus against `CcData.menu`.
+- **Calls made (reversible).** (1) Keys are `ccp_custom_v1`, `ccp_hidden_v1` and `ccp_settings_v1`, not the spec's `cc_…`:
+  `cc_settings_v1` is already Constitution Cards' (118), which `check:registry` caught, and the three keep one prefix. (2) A
+  settings key was added (tab, filters, worksheet, the builder's three picks), as 133 has; the spec listed only two keys.
+  (3) The worksheet defaults to **six** sentences, not 133's eight: each item has three answers (meaning, clue words, clue type)
+  on 0.3in lines, and eight ran to a second page in Chromium's PDF (in DejaVu Sans too). (4) No share link (not asked for).
+  (5) No index icon, as 133 has none.
+- **Content.** Content pack `Tools/context-clues-practice/cc-data.js`: 40 clue rows (eight per type: three grade 6, three
+  grade 7, two grade 8; k0, k1, k2 are the spec's examples word for word) and 60 `COMBOS` words, all written for this tool.
+  A second model (Sonnet) checked every row and every word against Merriam-Webster (from memory, not a live lookup): all 60
+  words real and correctly spelled, every rule right. Fixed from its notes: k39 (a colon read as a definition signal), k35
+  (an appositive read as a definition), k21 (rewritten so the contrast carries it, and about money), k24 (the contrast is now
+  a phrase, not a described situation), five meanings made one phrase (k9, k14, k19, k23, k33/k39), three `why`s that misread
+  their sentence (k10, k11, k36), three combo meanings (transformation, destruction, unbelievable), the root "nature" and the
+  definition type's spot line; its recheck was clean. Kept: k1 (the spec's own example, though "or" can read as a synonym
+  signal), and rows where a second, weaker cue also points the same way (k12, k15, k32, k38).
+- **Tests.** `npm run test:context-clues-data` (pure Node, 71: every rule, the 60 words listed, mutants) and
+  `npm run test:context-clues` (port 9157, 840, green under the default fonts and DejaVu Sans): all 40 rows revealed and all 60
+  checked words plus two unchecked picks measured at 1280x720, 1920x1080 and 1024x768, page and fullscreen (every text line
+  inside the stage, none overlapping, 24px or more at 1280x720, a revealed row and a built word fit the fullscreen screen);
+  all 40 rows on paper, worksheet and key; Chromium's PDF count; axe light and dark. `smoke-preview-adopters.mjs` has a 135
+  entry (104 checks, both fonts).
+- **Not verified.** Nothing printed on paper; no teacher has used it; the builder with a teacher's hand-made list (only 040's
+  starter packs were seeded); the long hub option labels are clipped by the select box itself in a narrow window (the select
+  stays inside the stage; its text is the browser's to draw).
 
 ## AI-221 E23 (selector line code): new tool 136 Reading Sorts — theme vs topic, point of view, author's purpose (improvement list row 107, 2026-12-06, `CACHE_VERSION` v759, built as v758 and moved above AI-222's v758; no decision numbers)
 

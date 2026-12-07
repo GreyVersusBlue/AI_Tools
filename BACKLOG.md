@@ -10134,7 +10134,7 @@ notes rather than out of this list.
   on a page of its own. It prints through the tool's own containers, not the
   shared print kit (this page never did), landscape on Letter or A4.
 - **Starter timelines, part 2 of 2 (improvement list H05).** Part 1 shipped
-  (AI-225, v761): the Starter menu (`TimelineExample.list()`/`buildKey()`),
+  (AI-225, v764): the Starter menu (`TimelineExample.list()`/`buildKey()`),
   `tlb-starters.js` with Ancient Egypt, Ancient Greece, Ancient Rome, Middle
   Ages in Europe and Age of Exploration, `test:timeline-starters` and
   `test:timeline-starters-smoke`. Left: the five modern timelines in the spec
@@ -12877,6 +12877,13 @@ response slip gives the activity a measurable outcome.
   nothing until the button is pressed. A simulation with no memory starts with no list chosen. A
   list that is no longer saved is named, not guessed. Clear names keeps the memory. The name is in
   no shared file or link and an opened file brings none. `test:civics-sim-roster` (port 8644).
+- **More templates and a "Run it" view (improvement list H09; spec `social-studies.md` "### H09").** Part 1 done
+  2026-12-06 (AI-226, v762): Supreme Court Case: Tinker v. Des Moines, How a Bill Becomes a Law, Presidential
+  Election (`HISTORY.md`). **Left:** part 2, three more templates (`city_council`, `roman_senate`,
+  `trade_negotiation`, with the spec's content brief; the Roman facts checked against Plutarch and a standard text),
+  added before `blank` with cases in `smoke-simulation-kit.mjs` like part 1's (the menu count goes to eleven); then the
+  "Run it" projector view (a `Stage` view with the agenda phase, its cue, a `Countdown` per phase, and Aye/Nay/Abstain
+  counters with Undo kept in page memory only) and its suite `smoke-run-view.mjs` (`test:civics-run`).
 
 #### Moonshot / North Star
 
@@ -13196,12 +13203,15 @@ this gets without a server" version of this tool.
 
 - **Done (AI-94, 2026-12-03, v618).** The 24 built-in pairs proofread: `b20` is a real run-on with a real fix, and a Pronouns error type holds `b4`. HISTORY has the detail.
 - **Done (rank 87, 2026-11-01, v511).** Import a whole custom bank from a pasted list: an "Add many sentences at once" card on the Sentence bank tab (`daily-editing-warmup-generator/deg-import.js`), tab or `|` between the broken and the fixed sentence, an optional third cell for the error type, a preview before anything is stored. Left out on purpose: a file chooser (paste only), and the 500-sentence cap is a guess.
-- **Difficulty/grade-band tiers** in the built-in bank (elementary vs
-  middle vs high school errors), the way Math Fact Drill Sheet Generator
-  scales by grade band, instead of one fixed difficulty for everyone.
-- **A "why" explanation per correction** (one sentence: "its is possessive,
-  it's is a contraction") so the reveal teaches the rule, not just the fix
-  — this is the single biggest pedagogical gap versus a plain answer key.
+- **Done (AI-224, 2026-12-06, v763; improvement list row 117, E01 part A).** Grade tiers and a "why" per correction: the built-ins moved to
+  `daily-editing-warmup-generator/deg-bank.js` (`DegBank = { LABELS, ROWS }`, rows `[broken, fixed, category, grade, why]`, append only), every category
+  menu is built from its labels with seven new types (commas, dialogue, pronoun case, verb tense, fragments, semicolons, mixed), a Grade menu (6, 7, 8;
+  a teacher's own sentences always show), Reveal shows the why, the printed keys carry it under "Show the why in the key", and a teacher's sentence may
+  have its own why. HISTORY has the detail.
+- **Open (E01 part B, `ela.md` "### E01" step 5): the 132 new rows**, so the bank reaches 156 (each of the 11 typed categories 13+, split about 4/4/5
+  across grades 6/7/8; mixed 12; no grade under 45). Write them in grade order, one commit per grade, append only, to the content brief's rules (a) to
+  (h), with a second model proofreading every row. `test:editing-bank-logic` enforces the counts once the bank reaches 150 rows. Until then the new
+  types are in the menus with no built-in sentence (a teacher's own can be filed there).
 - **Done (AI-210, 2026-12-06, v747; improvement list row 111, E02 part 1).** The no-repeat rotation
   (`daily-editing-warmup-generator/deg-rotation.js`, key `deg_seen_v1`: sentence ids and a cycle count, never a student; "Seen 12 of 24 · cycle 2" and
   Start the cycle over on the projector; a worksheet and a week take unseen sentences first), a "Print a Monday to Friday week" card (one sentence a
@@ -13210,8 +13220,8 @@ this gets without a server" version of this tool.
 - **Open (E02 part 2, `ela.md` "### E02" step 4): the "Edit the paragraph" tab.** `deg-paragraphs.js` (`DegParagraphs`), 24 paragraphs (8 per grade,
   4 to 6 sentences, 4 to 7 planted errors from E01's category keys, aligned `broken`/`fixed` arrays and an error list with whys), a projector view with
   Reveal and a numbered error list, a print with generous line spacing and a key page, `smoke-paragraph.mjs` (new port) and the second-model proofread.
-  Waits for E01's categories. When E01 gives each sentence a grade, the week's focus picker takes a grade menu too (the spec's "up to two error types plus grade";
-  the bank has no grade yet, so part 1 shipped the two error types only).
+  E01's category keys and grades exist since v763 (the week already follows the page's Grade menu, so "up to two error types plus grade" is met);
+  the paragraphs are best written after E01 part B fills the new types.
 
 #### Moonshot / North Star
 
@@ -13229,9 +13239,8 @@ sentences on loop.
   (adds UI complexity to every built-in row) or as a single "exclude these
   IDs" list a teacher rarely touches? The former is more discoverable; the
   latter is less code.
-- Is a why-explanation worth writing for all 24 built-ins as hand-authored
-  text, or should it be optional/skippable so the bank doesn't need a
-  rule-explanation for every single entry to ship the feature at all?
+- ~~Is a why-explanation worth writing for all 24 built-ins?~~ Decided in E01 part A (v763): every built-in has one; a teacher's own
+  sentence's why is optional.
 
 #### Platform themes that matter here
 
@@ -14880,6 +14889,16 @@ sentences), settings and the `?figurative=` share link: see HISTORY. Part 2 ship
 tab (`fll-sort.js`), the ten device posters, and the mixed default order: see HISTORY.*
 
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
+### 135 — Context Clues & Word Parts Practice
+
+*`Tools/135-context-clues-practice.html`, support in `Tools/context-clues-practice/`. Improvement list E19 shipped whole
+2026-12-06 (AI-220, v761): `cc-data.js` (40 clue rows, eight per type; 60 checked words; ids `'k'` + index, append only),
+the Which clue helped? / Word builder / Worksheet / Bank tabs, and the builder's menus reading 040's word lists: see HISTORY.*
+
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said (G11).
+- **Not built — a share link for the teacher's own rows.** The spec did not ask for one; 133's `?figurative=` is the model if
+  wanted (it would need a registry `share` line, a handoffs receiver check and an `inline-sinks` baseline line).
 
 ### 136 — Reading Sorts
 

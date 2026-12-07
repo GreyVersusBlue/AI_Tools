@@ -43,9 +43,10 @@ eq(start, 24, 'the built-in bank is 24');
 
 // ---- AI-94 (F1): b20 is a real run-on, and the Pronouns filter shows exactly b4. Rows stay in
 // index order (hidden ids are 'b' + index), so the bank list's 5th and 21st rows are b4 and b20.
+// Since E01 part A (v763) a built-in row's tag names its grade and the row ends with its why.
 const builtinRows = await page.evaluate(() => [...document.querySelectorAll('#bankList .bank-row')].map(r => r.querySelector('.btext').textContent));
-ok(/^\[Pronouns\] me and him went to the game yesterday/.test(builtinRows[4]), 'b4 is filed under Pronouns: ' + builtinRows[4]);
-ok(/^\[Run-ons & Comma Splices\] the game was close we won by one point→The game was close, and we won by one point\.$/.test(builtinRows[20]), 'b20 is the new run-on and its fix: ' + builtinRows[20]);
+ok(/^\[Pronouns · Grade 6\] me and him went to the game yesterday/.test(builtinRows[4]), 'b4 is filed under Pronouns: ' + builtinRows[4]);
+ok(/^\[Run-ons & Comma Splices · Grade 7\] the game was close we won by one point→The game was close, and we won by one point\.Join two complete sentences/.test(builtinRows[20]), 'b20 is the new run-on and its fix: ' + builtinRows[20]);
 await page.selectOption('#categoryFilter', 'pronouns');
 eq(await text('#displayNum'), 'Sentence 1 of 1', 'the Pronouns filter holds one built-in sentence');
 eq(await text('#displayBroken'), 'me and him went to the game yesterday', 'and it is b4');
