@@ -9,6 +9,42 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-233 S04 part 1 (selector line code): new tool 139 States of Matter, the energy model, the heating curve and the state readout (improvement list row 125, 2026-12-06, `CACHE_VERSION` v768; no decision numbers)
+
+Part 1 of the spec's three (energy model + curve + state readout). The particle picture (part 2) and the mystery substance's
+controls, presets, share link and print (part 3) are in BACKLOG.md's 139 section.
+
+- **`Tools/states-of-matter/sm-model.js`** (`StatesModel`, precached, plain script, pure): per gram from 20 C below the
+  melting point to 20 C above the boiling point; water 2.09 / 4.18 / 2.01 J/g per C, 334 and 2260 J/g (breakpoints 41.8,
+  375.8, 793.8, 3053.8, 3094.0); `stateAt(Q)` with the clamp and its `limit` note; the mystery substance (`mystery(Tm, Tb)`,
+  clamped and snapped to the spec's ranges); `heat`, `nextChange`, `qForTemp`, `curve`, `kelvin`, `speedRatio`, `phaseName`.
+  `npm run test:states-of-matter`: every point in the spec's Done when, plus 13 mutants (the spec's two: Lf/Lv swapped, the
+  clamp dropped), each killed.
+- **139.** One 900x600 SVG stage: the heating curve (temperature against energy added) drawn up to the most energy reached,
+  a dashed cursor with a draggable handle (`SimKit.drag`, a slider: arrows 1 J, Shift 50 J, Home/End), a thermometer, a
+  strip of the five states hot at the top (the current one outlined, bold and pointed at, so not colour alone; Freezing and
+  Condensing when cooling) and the temperature in C and K. The side column: the heater (-100 to 100 percent of 100 J/s),
+  Skip to the next change of state, readouts at 24 px (temperature, kelvin, state, energy added, fraction melted or boiled,
+  average particle speed as a ratio to 0 C) and the limit note. Play/Step (10 J the heater's way)/speed/Reset, three predict
+  questions, snapshot, fullscreen. Nothing stored; opens paused, heater off. `npm run test:states-of-matter-smoke` (port
+  9186): the full run at 4x ends in gas, dragging sets Q, cooling, keys, Step, Skip, the predictions, and every text inside
+  its container with no overlap for 22 states at 1280x720, 1920x1080 and 1024x768 (82 checks, green with the default fonts
+  and with DejaVu only).
+- **Calls taken.** The curve is drawn in the stage SVG, not with `SimKit.plot`: the kit's plot is a canvas against time
+  from 0 with its y axis from 0 (or symmetric), and this curve is against energy from -20 C, with its text measured in the
+  SVG. The page keeps no recorder: the curve is a function of Q, so it is drawn from the model up to the most Q reached;
+  part 3's print can take its corners from `StatesModel.curve()`. The mystery substance starts 20 C under its melting point,
+  as water does (the spec gave no start). The predict questions were put in part 1, as no part of the split named them.
+  Part 1 has no share link, so no registry `share` and no inline-sinks baseline line yet.
+- **What the spec got wrong.** "Liquid water at 20 C (Q 460.0)": 375.8 + 4.18 x 20 is 459.4 (460.0 is 20.1 C); part 3's
+  preset should use `qForTemp(20)`.
+- **Checked.** A second model (Sonnet) checked all 33 constants and sentences: one wrong citation in the model's header
+  (Serway's Table 20.1 prints 4186 for water, not 4.18; the latent heats are its Table 20.2), fixed; "a steam burn" now says
+  "the same mass of water"; the fraction while cooling reads "percent still liquid" / "still gas". check:registry, tests,
+  dedupe, entities, hidden-flex, print-clip, inline-sinks, docs-commands, adoption, social, precache --base, lint,
+  test:registry, a11y --only 139, theme and brand green.
+- **Not verified.** Nothing has been shown on a real projector or touched on a board; the drag was driven by Playwright's mouse.
+
 ## AI-228 M08 (selector line code): 066's "Make new mistakes", generated sign, distributive, fraction and percent mistakes with the error named (improvement list row 121, 2026-12-06, `CACHE_VERSION` v767, built as v765 and moved above main's v766; no decision numbers)
 
 Both parts of the spec in one session (the split point, fractions and percent, was not needed).

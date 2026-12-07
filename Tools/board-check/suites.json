@@ -708,6 +708,8 @@
     "Tools/figurative-language-lab/test/fll-sort.test.mjs",
     "Tools/reading-sorts/test/rs-bank.test.mjs",
     "Tools/reading-sorts/test/smoke-sorts.mjs",
+    "Tools/states-of-matter/test/sm-model.test.mjs",
+    "Tools/states-of-matter/test/smoke-states-of-matter.mjs",
     "Tools/economy-classroom-sim/test/ecs-engine.test.mjs",
     "Tools/economy-classroom-sim/test/smoke-economy.mjs",
     "Tools/context-clues-practice/test/cc-data.test.mjs",

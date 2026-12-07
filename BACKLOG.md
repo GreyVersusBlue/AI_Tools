@@ -14931,6 +14931,26 @@ the cut-apart cards, sort mat and key through the print kit, Bank with Hide and 
 
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
+### 139 — States of Matter
+
+*`Tools/139-states-of-matter.html`, support in `Tools/states-of-matter/`. Improvement list S04 (science.md "### S04"), part
+1 of the spec's three shipped 2026-12-06 (AI-233, v768): the energy model (`sm-model.js`, `StatesModel`, water and the
+mystery substance), the heating curve drawn in the stage SVG with a draggable cursor, the thermometer, the state strip and
+the readouts, Play/Step/Skip/speed, three predict questions, snapshot, fullscreen: see HISTORY.*
+
+- **Part 2 — the particle picture.** The left 540x540 of the stage as a Canvas box of 96 particles driven by
+  `StatesModel.stateAt()` (spec item 4: seeded ranking, released when `r_i < fMelt`, gas when `r_i < fBoil`, solid springs,
+  liquid cohesion, gas walls only, fixed dt 1/120, sealed box); the curve moves to the right-hand 340x340 (`drawAxes`/`drawCurve`
+  take their rectangle from `PX0..PY1`); the "Show particle speed arrows" toggle; the "A model: 2-D, not to scale, nothing
+  between the particles" note; the reduced-motion frozen frame with an arrow per particle. Smoke: particles stay inside the box
+  after 600 steps in each phase; the reduced-motion frame shows arrows.
+- **Part 3 — mystery substance, presets, share and print.** The "Substance" choice (Water / Mystery substance), its melting and
+  boiling sliders with the values hidden until Reveal (the model already has `StatesModel.mystery()`); the seven presets (the
+  spec's "Liquid water at 20 C (Q 460.0)" is wrong: 20 C is Q 459.4, `qForTemp(20)`); the `?sim=` share link (registry
+  `share: { param: 'sim' }`, an `inline-sinks` baseline line, `test:handoffs`); the observation sheet through
+  `SimKit.mountPrint` with blank axes, the plateau table and the particle drawing boxes, and its `smoke-preview-adopters` entry.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
 
 ## Deferred notes moved from index.html (AI-75)
 

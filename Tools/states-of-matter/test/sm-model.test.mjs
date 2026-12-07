@@ -1,0 +1,177 @@
+// sm-model.test.mjs — StatesModel (Tools/states-of-matter/sm-model.js), 139 States of Matter (S04, AI-233).
+// The spec's "Done when" for the model, for 1 g of water: stateAt(0).T = -20; stateAt(20.9).T = -10; stateAt(41.8) is
+// 0 C, solid, fMelt 0; stateAt(208.8) is 0 C melting with fMelt 0.5; stateAt(375.8) is 0 C liquid; stateAt(584.8).T = 50;
+// stateAt(793.8).T = 100; stateAt(1923.8) is 100 C with fBoil 0.5; stateAt(3094).T = 120; the boiling plateau is
+// 2260/334 = 6.77 +/- 0.01 times the melting plateau; a negative Q clamps with the note; a mystery substance melting at
+// 60 and boiling at 140 has its plateaus at exactly those temperatures. Then the heater, the next change of state, the
+// curve's corners, Kelvin, the speed ratio and the words. Then each rule is run against a deliberately broken copy of
+// the file (the spec's two mutants and more), which must fail it.
+//   node Tools/states-of-matter/test/sm-model.test.mjs   (npm run test:states-of-matter)
+// Pure Node, no browser, no port. Exits 1 on any failure.
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const site = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const SRC = fs.readFileSync(path.join(site, 'Tools/states-of-matter/sm-model.js'), 'utf8');
+
+function load(mutate) {
+  let src = SRC;
+  if (mutate) { const o = mutate(src); if (o === src) throw new Error('mutant changed nothing'); src = o; }
+  const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
+  vm.runInContext(src, ctx);
+  return ctx.StatesModel;
+}
+const near = (a, b, tol) => Math.abs(a - b) <= tol;
+
+function check(M) {
+  const bad = [];
+  const ok = (c, m) => { if (!c) bad.push(m); };
+  const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
+  const W = M.water();
+  const at = q => M.stateAt(q, W);
+  const T = q => at(q).T;
+
+  // the constants, as the spec gives them
+  eq([W.cS, W.cL, W.cG, W.Lf, W.Lv, W.Tm, W.Tb], [2.09, 4.18, 2.01, 334, 2260, 0, 100], 'water: 2.09, 4.18, 2.01 J/g per C, 334 and 2260 J/g, 0 and 100 C');
+  eq(M.PMAX, 100, 'the heater is 100 J/s at full power');
+  const b = M.breakpoints(W);
+  eq([b.Q1, b.Q2, b.Q3, b.Q4, b.QMAX], [41.8, 375.8, 793.8, 3053.8, 3094], 'water breakpoints 41.8, 375.8, 793.8, 3053.8, 3094.0');
+  eq([b.T0, b.Tend], [-20, 120], 'water runs from -20 C to 120 C');
+
+  // the spec's points
+  ok(near(T(0), -20, 1e-9), 'stateAt(0).T = -20');
+  ok(near(T(20.9), -10, 1e-9), 'stateAt(20.9).T = -10');
+  { const s = at(41.8); ok(near(s.T, 0, 1e-9) && s.phase === 'solid' && s.fMelt === 0, 'stateAt(41.8) is 0 C, solid, fMelt 0: ' + JSON.stringify(s)); }
+  { const s = at(208.8); ok(near(s.T, 0, 1e-9) && s.phase === 'melting' && near(s.fMelt, 0.5, 1e-9) && s.fBoil === 0, 'stateAt(208.8) is 0 C melting, fMelt 0.5: ' + JSON.stringify(s)); }
+  { const s = at(375.8); ok(near(s.T, 0, 1e-9) && s.phase === 'liquid' && s.fMelt === 1, 'stateAt(375.8) is 0 C liquid: ' + JSON.stringify(s)); }
+  ok(near(T(584.8), 50, 1e-9), 'stateAt(584.8).T = 50');
+  { const s = at(793.8); ok(near(s.T, 100, 1e-9) && s.phase === 'liquid' && s.fBoil === 0, 'stateAt(793.8) is 100 C, still liquid: ' + JSON.stringify(s)); }
+  { const s = at(1923.8); ok(near(s.T, 100, 1e-9) && s.phase === 'boiling' && near(s.fBoil, 0.5, 1e-9) && s.fMelt === 1, 'stateAt(1923.8) is 100 C boiling, fBoil 0.5: ' + JSON.stringify(s)); }
+  { const s = at(3053.8); ok(s.phase === 'gas' && s.fBoil === 1 && near(s.T, 100, 1e-9), 'stateAt(3053.8) is gas at 100 C: ' + JSON.stringify(s)); }
+  { const s = at(3094); ok(near(s.T, 120, 1e-9) && s.phase === 'gas' && s.limit === null, 'stateAt(3094).T = 120, gas, no limit note at the end itself: ' + JSON.stringify(s)); }
+  ok(near(T(459.4), 20, 1e-9), 'stateAt(459.4).T = 20 (375.8 + 4.18 x 20; the spec\'s preset says 460.0, which is 20.1 C)');
+  ok(near(T(3073.9), 110, 1e-9), 'stateAt(3073.9).T = 110 (steam warms at 1/2.01 C per J)');
+
+  // the plateaus
+  const meltLen = b.Q2 - b.Q1, boilLen = b.Q4 - b.Q3;
+  ok(near(boilLen / meltLen, 6.77, 0.01), 'boiling plateau / melting plateau = 2260/334 = 6.77 +/- 0.01 (got ' + (boilLen / meltLen).toFixed(4) + ')');
+  ok(near(meltLen, 334, 1e-9) && near(boilLen, 2260, 1e-9), 'the plateaus are Lf and Lv long');
+  // flat means flat: every Q on a plateau gives exactly the plateau temperature; off one, T rises with Q
+  let flat = true, rising = true, prev = -Infinity;
+  for (let q = 0; q <= 3094; q += 0.7) {
+    const s = at(q);
+    if ((s.phase === 'melting' && s.T !== 0) || (s.phase === 'boiling' && s.T !== 100)) flat = false;
+    if (s.T < prev - 1e-9) rising = false;
+    prev = s.T;
+  }
+  ok(flat, 'every Q on the melting plateau is 0 C and on the boiling plateau 100 C');
+  ok(rising, 'temperature never falls as energy is added');
+  // fractions move only on their own plateau, 0 to 1
+  ok(near(at(41.8 + 334 * 0.25).fMelt, 0.25, 1e-9) && near(at(793.8 + 2260 * 0.8).fBoil, 0.8, 1e-9), 'fMelt and fBoil are the share of the plateau crossed');
+  ok(at(30).fMelt === 0 && at(30).fBoil === 0 && at(500).fMelt === 1 && at(500).fBoil === 0, 'fMelt 0 before melting, 1 after; fBoil 0 before boiling');
+
+  // the clamp and its note
+  { const s = at(-50); ok(s.Q === 0 && near(s.T, -20, 1e-9) && s.phase === 'solid' && s.limit === 'cold', 'negative Q clamps to 0 with the note: ' + JSON.stringify(s)); }
+  { const s = at(5000); ok(s.Q === 3094 && near(s.T, 120, 1e-9) && s.limit === 'hot', 'Q past 3094 clamps with the note: ' + JSON.stringify(s)); }
+  eq(at(10).limit, null, 'no note inside the range');
+  eq(M.clampQ(-3, W), 0, 'clampQ(-3) = 0');
+  eq(M.clampQ(4000, W), 3094, 'clampQ(4000) = 3094');
+  eq(M.clampQ('x', W), 0, 'clampQ of nonsense is 0');
+
+  // the mystery substance
+  const X = M.mystery(60, 140);
+  const xb = M.breakpoints(X);
+  eq([X.cS, X.cL, X.cG, X.Lf, X.Lv], [2, 2, 2, 200, 1000], 'mystery: all specific heats 2.0, Lf 200, Lv 1000');
+  eq([xb.T0, xb.Q1, xb.Q2, xb.Q3, xb.Q4, xb.QMAX, xb.Tend], [40, 40, 240, 400, 1400, 1440, 160], 'mystery 60/140 breakpoints');
+  ok(M.stateAt((xb.Q1 + xb.Q2) / 2, X).T === 60 && M.stateAt((xb.Q1 + xb.Q2) / 2, X).phase === 'melting', 'mystery 60/140 melts at exactly 60 C');
+  ok(M.stateAt((xb.Q3 + xb.Q4) / 2, X).T === 140 && M.stateAt((xb.Q3 + xb.Q4) / 2, X).phase === 'boiling', 'mystery 60/140 boils at exactly 140 C');
+  let xflat = true;
+  for (let q = 0; q <= xb.QMAX; q += 1.3) {
+    const s = M.stateAt(q, X);
+    if ((s.phase === 'melting' && s.T !== 60) || (s.phase === 'boiling' && s.T !== 140)) xflat = false;
+  }
+  ok(xflat, 'every mystery plateau point is at 60 or 140 C');
+  eq([M.mystery(5, 12).Tm, M.mystery(5, 12).Tb], [10, 30], 'mystery: melting held to 10, boiling to at least 20 above it');
+  eq([M.mystery(200, 900).Tm, M.mystery(200, 900).Tb], [150, 300], 'mystery: melting held to 150, boiling to 300');
+  eq([M.mystery(64, 147).Tm, M.mystery(64, 147).Tb], [60, 150], 'mystery: snapped to steps of 10');
+  eq([M.mystery(NaN, 'x').Tm, M.mystery(NaN, 'x').Tb], [60, 140], 'mystery: nonsense gives the defaults');
+  eq(M.mystery(150, 150).Tb, 170, 'mystery: boiling at least 20 above melting even at the top');
+
+  // the heater
+  eq(M.heat(0, 1, 1, W), 100, 'full heater for 1 s adds 100 J');
+  eq(M.heat(100, -0.5, 2, W), 0, 'half-power cooling for 2 s removes 100 J');
+  eq(M.heat(3090, 1, 1, W), 3094, 'the heater stops at the end');
+  eq(M.heat(10, -1, 1, W), 0, 'and at the start');
+  eq(M.heat(10, 5, 1, W), 110, 'P is held to 1');
+  let q = 0, n = 0;
+  while (q < 3094 && n < 1e6) { q = M.heat(q, 1, 1 / 120, W); n++; }
+  ok(n >= 3712 && n <= 3714, 'a full heating run at 100 J/s takes 30.9 s of sim time (' + n + ' steps of 1/120 s)');
+
+  // the next change of state
+  eq(M.nextChange(0, 1, W), 41.8, 'from the start, heating: the melting point');
+  eq(M.nextChange(41.8, 1, W), 375.8, 'at the melting point: the end of melting');
+  eq(M.nextChange(500, 1, W), 793.8, 'from liquid: the boiling point');
+  eq(M.nextChange(2000, 1, W), 3053.8, 'from boiling: the end of boiling');
+  eq(M.nextChange(3060, 1, W), 3094, 'from gas: the end');
+  eq(M.nextChange(3094, 1, W), null, 'at the end: nothing');
+  eq(M.nextChange(3094, -1, W), 3053.8, 'cooling from the end: condensing starts');
+  eq(M.nextChange(500, -1, W), 375.8, 'cooling from liquid: freezing starts');
+  eq(M.nextChange(0, -1, W), null, 'cooling at the start: nothing');
+
+  // temperature to energy
+  eq(M.qForTemp(-20, W), 0, 'qForTemp(-20) = 0');
+  eq(M.qForTemp(0, W), 41.8, 'qForTemp(0) = 41.8 (the start of melting)');
+  eq(M.qForTemp(20, W), 459.4, 'qForTemp(20) = 459.4');
+  eq(M.qForTemp(100, W), 793.8, 'qForTemp(100) = 793.8 (the start of boiling)');
+  eq(M.qForTemp(120, W), 3094, 'qForTemp(120) = 3094');
+  eq(M.qForTemp(130, W), null, 'qForTemp outside the run is null');
+  for (const t of [-15, -3, 7, 55, 99, 101, 117]) ok(near(T(M.qForTemp(t, W)), t, 1e-6), `stateAt(qForTemp(${t})).T = ${t}`);
+
+  // the curve's corners
+  eq(M.curve(W).map(p => [p.Q, p.T]), [[0, -20], [41.8, 0], [375.8, 0], [793.8, 100], [3053.8, 100], [3094, 120]], 'the whole curve: six corners');
+  eq(M.curve(W, 200).map(p => [p.Q, p.T]), [[0, -20], [41.8, 0], [200, 0]], 'the curve drawn so far ends at the cursor');
+  eq(M.curve(W, 0).map(p => [p.Q, p.T]), [[0, -20]], 'nothing added: one point');
+
+  // Kelvin, speed, words, ticks
+  eq(M.kelvin(-20), 253.15, 'kelvin(-20) = 253.15');
+  eq(M.kelvin(100), 373.15, 'kelvin(100) = 373.15');
+  ok(near(M.speedRatio(0), 1, 1e-12), 'speedRatio(0) = 1');
+  ok(near(M.speedRatio(100), Math.sqrt(373.15 / 273.15), 1e-12), 'speedRatio(100) = sqrt(373.15/273.15) = 1.169');
+  ok(near(M.speedRatio(-20), 0.9627, 1e-4), 'speedRatio(-20) = 0.963');
+  eq(['solid', 'melting', 'liquid', 'boiling', 'gas'].map(p => M.phaseName(p, 1)), ['Solid', 'Melting', 'Liquid', 'Boiling', 'Gas'], 'phase names, heating');
+  eq(['solid', 'melting', 'liquid', 'boiling', 'gas'].map(p => M.phaseName(p, -1)), ['Solid', 'Freezing', 'Liquid', 'Condensing', 'Gas'], 'phase names, cooling');
+  eq([M.niceStep(140, 8), M.niceStep(3094, 7), M.niceStep(1440, 7), M.niceStep(320, 8)], [20, 500, 500, 50], 'nice axis steps');
+  eq([M.fmt1(-20), M.fmt1(0), M.fmt1(-0.04), M.fmt1(253.15), M.fmt1(99.96)], ['−20.0', '0.0', '0.0', '253.2', '100.0'], 'one decimal with a true minus sign, no -0.0');
+  return bad;
+}
+
+let failed = 0, passed = 0;
+const base = check(load());
+if (base.length) { failed += base.length; base.forEach(m => console.log('  FAIL ' + m)); }
+else passed++;
+console.log(base.length ? `model: ${base.length} failures` : 'model: every rule holds');
+
+const MUTANTS = {
+  'swap L_fusion and L_vaporization': s => s.replace('Lf: 334, Lv: 2260', 'Lf: 2260, Lv: 334'),
+  'drop the clamp': s => s.replace("if (q < 0) { q = 0; limit = 'cold'; }\n    else if (q > b.QMAX) { q = b.QMAX; limit = 'hot'; }", ''),
+  'melting plateau not flat (T keeps rising)': s => s.replace("phase = 'melting'; T = s.Tm;", "phase = 'melting'; T = s.Tm + (q - b.Q1) / s.Lf;"),
+  'ice specific heat used for water': s => s.replace('T = s.Tm + (q - b.Q2) / s.cL;', 'T = s.Tm + (q - b.Q2) / s.cS;'),
+  'Q1 exactly counted as melting': s => s.replace('if (q <= b.Q1) {', 'if (q < b.Q1) {'),
+  'fBoil measured from the wrong breakpoint': s => s.replace('fBoil = (q - b.Q3) / s.Lv;', 'fBoil = (q - b.Q2) / s.Lv;'),
+  'heater ignores PMAX': s => s.replace('p * PMAX *', 'p *'),
+  'start at the melting point, not 20 below': s => s.replace('var MARGIN = 20;', 'var MARGIN = 0;'),
+  'speed goes as T, not its square root': s => s.replace('return Math.sqrt(Math.max(0, T + 273.15) / 273.15);', 'return Math.max(0, T + 273.15) / 273.15;'),
+  'Kelvin offset 273': s => s.replace('return tidy(T + 273.15); }', 'return tidy(T + 273); }'),
+  'mystery boiling gap dropped': s => s.replace('m + R.boil.gap', 'R.boil.min'),
+  'cooling names lost': s => s.replace("(cooling ? 'Freezing' : 'Melting')", "'Melting'"),
+  'nextChange cools the wrong way': s => s.replace('if (list[i] < q - EPS) return list[i];', 'if (list[i] > q + EPS) return list[i];')
+};
+for (const [name, mut] of Object.entries(MUTANTS)) {
+  const res = check(load(mut));
+  if (res.length === 0) { failed++; console.log('  FAIL mutant survived: ' + name); }
+  else { passed++; console.log('  mutant killed: ' + name + ' (' + res.length + ')'); }
+}
+console.log(`\nstates-of-matter model: ${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

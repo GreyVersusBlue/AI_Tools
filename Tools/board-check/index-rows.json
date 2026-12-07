@@ -1659,6 +1659,24 @@
      "readme": "Three sorts from a bank of 104 original cards for grades 6 to 8, sorted blind by a second model: topic, plot summary or theme (30); first person, second person, third person limited or third person omniscient (32 short excerpts); and persuade, inform or entertain (42 short passages). Each tab deals a round of 6 to 8 cards: press a card, then its column (no drag, so the keyboard works), and Check marks each right or wrong in words and by its border, with a count; Reset and Deal again. Filter by grade, hide any card, add your own, share your own by link. For each sort, cut-apart numbered cards, a sort mat and a key print, with a preview."
     },
     {
+     "href": "Tools/139-states-of-matter.html",
+     "tool": "states-of-matter",
+     "added": "2026-12-06",
+     "tags": "science chemistry physics states of matter solid liquid gas melting freezing boiling condensing heating curve cooling curve thermal energy temperature latent heat specific heat ice water steam kelvin particles simulation projector",
+     "filterTags": "projector science",
+     "per": "139",
+     "name": "States of Matter",
+     "pitch": "A heater adds energy to 1 gram of ice and the heating curve draws itself: the temperature climbs, then goes flat while the ice melts and again while the water boils.",
+     "comment": "Flat line, busy particles.",
+     "chips": [
+      "projector",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: flat line, busy particles.",
+     "readme": "A heater (100 J each second at full power, or below 0 to take energy out) adds energy to 1 gram of ice at -20 °C, and the heating curve draws itself, temperature against the energy added: it climbs, stays flat at 0 °C while the ice melts (334 J), climbs, and stays flat at 100 °C while the water boils (2260 J), to steam at 120 °C. Cooling runs the cursor back along the curve and names freezing and condensing. Drag the cursor or use the arrow keys to set the energy; Step adds 10 J; Skip to the next change of state. A thermometer, a strip of the five states and readouts for the temperature in °C and kelvin, the state, the energy added, the fraction melted or boiled and the average particle speed. Three predict questions and a PNG snapshot. Textbook values for water. On the simulation kit; opens paused; nothing is stored."
+    },
+    {
      "d": null,
      "href": "Tools/111-cer-argument-builder.html",
      "tool": "cer-paragraph-builder",
@@ -2960,7 +2978,8 @@
   "figurative-language-lab",
   "economy-classroom-sim",
   "context-clues-practice",
-  "reading-sorts"
+  "reading-sorts",
+  "states-of-matter"
  ],
  "tasks": [
   {
