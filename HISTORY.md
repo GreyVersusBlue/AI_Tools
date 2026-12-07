@@ -9,6 +9,15 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-251 E12 session 2 (selector line code): 063's five middle-school stories, and the key's names on the blanks (improvement list row 115, 2026-12-07, `CACHE_VERSION` v792, built as v789 and moved above AI-250's and AI-252's bumps, no decision numbers)
+
+**Built:** five stories appended to `ml-data.js` (The Group Project, The Museum Field Trip, The Talent Show, The Class Election, The Cooking Contest; 100 to 150 words, 16 to 18 blanks, 7 of the new tags each); the seven older stories are unchanged. E12 is complete.
+**Frames:** a bank word only reads correctly in some sentences ("froze to the front of the room" is wrong), so `ml-data.js`'s header now lists a frame rule per tag, `ml-data.test.mjs` holds each against the story text (with a self-check per rule), and every blank of every story is filled with every word of its bank (1086 fills). The rules are a floor written around these banks: a later story may need a rule widened. Opus read every filled sentence and found 4 errors in the first draft (two "until/unless" clauses after a one-time action, a question answered by the wrong person, "one nose"), all fixed.
+**Calls:** (1) Blanks, on screen and printed, and the word-bank headings now carry the key's label ("past-tense verb", "proper name"), not the raw tag ("verb ed"). `verb-ed` and `verb-past` share a label, so a story with both marks the first "(-ed)". (2) The printed sheet is set a little tighter (story 1.1rem / 1.7, word bank in three columns): the new stories ran onto a second page inside 0.4in printer margins. The older worksheets print with the same change. `smoke-play.mjs` now holds one page with those margins.
+**Not verified:** nothing printed on paper; Play aloud not tried on a real projector or in real fullscreen; no teacher has read the stories.
+
+---
+
 ## AI-252 E01 part B (selector line code): 055's sentence bank reaches 159, every type at every grade (improvement list row 117, 2026-12-07, `CACHE_VERSION` v791, built as v789 and moved above AI-250's v789 and v790; no decision numbers)
 
 E01 is complete with this part; part A was AI-224 (v763).
@@ -1216,13 +1225,6 @@ the words beyond mine. Not built: 087's `FRAME_TOOLS` entry and the home page's 
 **Not verified.** Nothing printed on paper (the teacher copy was measured in print media on a letter-width viewport, not sent to a printer); no real projector. Notes are plain text, so no formatting, and a note over 2000 characters is cut (the box stops at 2000). The `.note-text` and printed notes use `white-space: pre-line`, which collapses runs of spaces (a note typed with two spaces shows one); line breaks stay.
 
 ---
-
-## AI-251 E12 session 2 (selector line code): 063's five middle-school stories, and the key's names on the blanks (improvement list row 115, 2026-12-07, `CACHE_VERSION` v792, built as v789 and moved above AI-250's and AI-252's bumps, no decision numbers)
-
-**Built:** five stories appended to `ml-data.js` (The Group Project, The Museum Field Trip, The Talent Show, The Class Election, The Cooking Contest; 100 to 150 words, 16 to 18 blanks, 7 of the new tags each); the seven older stories are unchanged. E12 is complete.
-**Frames:** a bank word only reads correctly in some sentences ("froze to the front of the room" is wrong), so `ml-data.js`'s header now lists a frame rule per tag, `ml-data.test.mjs` holds each against the story text (with a self-check per rule), and every blank of every story is filled with every word of its bank (1086 fills). The rules are a floor written around these banks: a later story may need a rule widened. Opus read every filled sentence and found 4 errors in the first draft (two "until/unless" clauses after a one-time action, a question answered by the wrong person, "one nose"), all fixed.
-**Calls:** (1) Blanks, on screen and printed, and the word-bank headings now carry the key's label ("past-tense verb", "proper name"), not the raw tag ("verb ed"). `verb-ed` and `verb-past` share a label, so a story with both marks the first "(-ed)". (2) The printed sheet is set a little tighter (story 1.1rem / 1.7, word bank in three columns): the new stories ran onto a second page inside 0.4in printer margins. The older worksheets print with the same change. `smoke-play.mjs` now holds one page with those margins.
-**Not verified:** nothing printed on paper; Play aloud not tried on a real projector or in real fullscreen; no teacher has read the stories.
 
 ## AI-219 E12 session 1 (selector line code): 063's data file, seven new tags, print key options, Play aloud (improvement list row 115, 2026-12-06, `CACHE_VERSION` v756, built as v754 and moved above the two bumps that landed first, no decision numbers)
 
