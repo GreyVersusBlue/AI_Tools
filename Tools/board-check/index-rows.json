@@ -1714,6 +1714,24 @@
      "readme": "A heater (100 J each second at full power, or below 0 to take energy out) adds energy to 1 gram of ice at -20 °C, and the heating curve draws itself, temperature against the energy added: it climbs, stays flat at 0 °C while the ice melts (334 J), climbs, and stays flat at 100 °C while the water boils (2260 J), to steam at 120 °C. Cooling runs the cursor back along the curve and names freezing and condensing. Drag the cursor or use the arrow keys to set the energy; Step adds 10 J; Skip to the next change of state. A thermometer, a strip of the five states and readouts for the temperature in °C and kelvin, the state, the energy added, the fraction melted or boiled and the average particle speed. Three predict questions and a PNG snapshot. Textbook values for water. On the simulation kit; opens paused; nothing is stored."
     },
     {
+     "href": "Tools/142-seasons-and-tilt.html",
+     "tool": "seasons-and-tilt",
+     "added": "2026-12-07",
+     "tags": "science earth science astronomy seasons tilt axis orbit sun earth solstice equinox daylight day length latitude declination noon sun height polar night polar day arctic circle equator distance simulation projector",
+     "filterTags": "projector science",
+     "per": "142",
+     "name": "Seasons & Tilt",
+     "pitch": "Earth goes round the Sun with its axis tilted the same way all year; a close-up shows how high the noon Sun climbs at your latitude, and the readouts show the hours of daylight.",
+     "comment": "Closer in January, colder in January (up north).",
+     "chips": [
+      "projector",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: closer in January, colder in January (up north).",
+     "readme": "Earth's orbit seen at a slant, with the Sun at the centre and Earth's axis tilted toward a fixed arrow to Polaris at every date, and beside it a close-up at noon at one latitude: the Sun's rays come in level, the axis leans toward or away from them, and the angle between the ray and the ground is drawn and labelled. Sliders for the date, the tilt of the axis (0 to 90 degrees; Earth's is 23.44) and the latitude, and Where on Earth: the equator, the Arctic Circle, the North Pole or Sydney. Readouts for the date, where the Sun is overhead, the noon Sun height, the hours of daylight, the sunlight per square metre as a share of the year's most, the season and the Earth-Sun distance, with the sentence that the distance changes by only 3 percent and is not the cause of the seasons. Play goes round a year in 12 seconds; Step is a day, 30 with Shift. Three predict questions and a PNG snapshot. On the simulation kit; opens paused; nothing is stored."
+    },
+    {
      "d": null,
      "href": "Tools/111-cer-argument-builder.html",
      "tool": "cer-paragraph-builder",
@@ -3018,7 +3036,8 @@
   "economy-classroom-sim",
   "context-clues-practice",
   "reading-sorts",
-  "states-of-matter"
+  "states-of-matter",
+  "seasons-and-tilt"
  ],
  "tasks": [
   {
