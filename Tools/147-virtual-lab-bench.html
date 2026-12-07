@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Virtual Lab Bench</title>
+<meta name="description" content="A graduated cylinder or a ruler on the projector, set to a hidden reading: the class reads it to the smallest mark plus one estimated digit, then Reveal shows the true value, the accepted range and a tip on technique.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/147-virtual-lab-bench.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/147-virtual-lab-bench.html">
+<meta property="og:title" content="Virtual Lab Bench — AsPerMyLessonPlan.com">
+<meta property="og:description" content="A graduated cylinder or a ruler on the projector, set to a hidden reading: the class reads it to the smallest mark plus one estimated digit, then Reveal shows the true value, the accepted range and a tip on technique.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Virtual Lab Bench — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="A graduated cylinder or a ruler on the projector, set to a hidden reading: the class reads it to the smallest mark plus one estimated digit, then Reveal shows the true value, the accepted range and a tip on technique.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M11 4 V28 H21 V4' fill='none' stroke='%231b1f24' stroke-width='2'/%3E%3Cpath d='M11 15 Q16 19 21 15 V28 H11 Z' fill='%236ea6e8'/%3E%3Cpath d='M12 9 H15 M12 13 H17 M12 21 H15 M12 25 H17' stroke='%231b1f24' stroke-width='1.5'/%3E%3C/svg%3E">
+<!-- 147 Virtual Lab Bench (improvement list S19, AI-245, 2026-12-07). A teacher-run projector page on the simulation
+     kit (_shared/sim-kit.js; its header is the reference), laid out like 145. An instrument is set to a hidden
+     reading; the class reads it; Reveal shows the true value, the accepted range and a tip on technique.
+
+     PART 1 OF THREE (the spec's split): the model, the graduated cylinder (10, 25, 50 and 100 mL) and the ruler,
+     and Reveal. The triple-beam balance and the thermometer (part 2) and the worksheet generator and the eye-level
+     demo (part 3) are still to come; BACKLOG.md's 147 section says what is left. The model already knows all four
+     instruments, so part 2 draws them and adds nothing to the numbers.
+
+     Every number comes from ONE place, Tools/lab-bench/lb-model.js (BenchModel), pure and held by
+     Tools/lab-bench/test/lb-model.test.mjs: the scales, the rule (read to the smallest mark, estimate half a mark;
+     every true value is a whole number of half divisions; the accepted range is the value plus or minus half the
+     smallest division), the seeded readings (Grouping.rng, never Math.random), the practice run and the tips.
+     Every picture comes from ONE function, Tools/lab-bench/lb-draw.js's BenchDraw.drawInstrument, which the
+     worksheet will call too.
+
+     THE READING NEVER REACHES TEXT BEFORE REVEAL: not the readouts, not the picture's aria-label (which names only
+     the instrument: "Graduated cylinder, 100 millilitre"), not a <title>, not an announcement, not the snapshot's
+     file name or caption. The smoke suite reads the page's text and every aria-label for it.
+
+     Nothing is stored on this device (a sim writes no localStorage); the page opens at the 100 mL cylinder,
+     Reading #1. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/sim-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .app-header { margin-bottom: 0.6rem; }
+  .app-header .sub, .app-header .back-link { font-size: 1.05rem; }
+  .sim-stage { background: var(--card); }
+  .lb-start { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 1rem; max-width: 100%; min-width: 0; }
+  .lb-start select { font: inherit; padding: 0.35rem 0.4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); max-width: 100%; min-width: 0; }
+
+  /* the picture's own colours, scoped to the picture (no new :root tokens) */
+  #svg { --lb-liquid: #9cc7ef; --lb-surface: #1f5fa8; --lb-glass: #eef4f8; --lb-glass-edge: #b9c6d0; --lb-wood: #f3dfa8;
+    --lb-object: #c0392b; --lb-guide: #6a2c91; }
+  [data-theme="dark"] #svg { --lb-liquid: #2a5f8f; --lb-surface: #9cc7ef; --lb-glass: #1e2833; --lb-glass-edge: #55606b; --lb-wood: #5a4a24;
+    --lb-object: #ef7a6c; --lb-guide: #c08ae6; }
+  #svg text { fill: var(--ink); }
+  #svg .lb-num { font-size: 32px; font-weight: 700; }
+  #svg .lb-cap { font-size: 30px; font-weight: 700; }
+  .lb-tick { stroke: var(--ink); stroke-width: 2.5; }
+  .lb-tick-long { stroke-width: 3.5; }
+  .lb-tick-fine { stroke-width: 1.2; }
+  .lb-liquid { fill: var(--lb-liquid); }
+  .lb-surface { fill: none; stroke: var(--lb-surface); stroke-width: 3; }
+  .lb-glass { fill: var(--lb-glass); }
+  .lb-glass-edge { fill: var(--lb-glass-edge); }
+  .lb-glass-line { fill: none; stroke: var(--lb-glass-edge); stroke-width: 5; }
+  .lb-frame { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 8 6; }
+  .lb-zoombox { fill: none; stroke: var(--muted); stroke-width: 2; }
+  .lb-zoomline { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 6; }
+  .lb-rulerbody { fill: var(--lb-wood); stroke: var(--ink); stroke-width: 1.5; }
+  .lb-object { fill: var(--lb-object); }
+  .lb-guide { stroke: var(--lb-guide); stroke-width: 3; stroke-dasharray: 10 6; }
+
+  /* the readouts are read from the back of the room: 24 px and up */
+  #outs .sim-readouts, #outs .sim-readout > .sim-label { font-size: 1.5rem; }
+  #outs .sim-readout > .sim-value { font-size: 1.6rem; }
+  #outs [data-sim-part="value"] { white-space: normal; text-align: right; }
+  .lb-tip { margin: 0; padding: 0.6rem 0.8rem; font-size: 1.5rem; line-height: 1.3; border-left: 5px solid var(--accent); background: var(--card); border-radius: 4px; }
+  .lb-note-side { margin: 0; font-size: 1.1rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <a class="back-link" href="../index.html">&larr; Toolkit</a>
+    <h1>Virtual Lab Bench</h1>
+    <p class="sub">The class reads the instrument to the smallest mark and estimates one more digit. Reveal shows the true value and the range that counts as right.</p>
+  </div>
+</header>
+<main>
+  <div class="toolbar sim-toolbar" id="bar">
+    <label class="lb-start" for="preset">Start from
+      <select id="preset">
+        <option value="">Choose…</option>
+        <option value="cyl100">Cylinder 100 mL</option>
+        <option value="cyl10">Cylinder 10 mL (finer marks)</option>
+        <option value="rulerZero">Ruler from zero</option>
+        <option value="rulerOff">Ruler not from zero</option>
+        <option value="practice">Practice: read it together</option>
+      </select>
+    </label>
+    <button type="button" class="sim-btn" id="next">New reading</button>
+    <button type="button" class="sim-btn" id="reveal">Reveal</button>
+    <button type="button" class="sim-btn" id="ask">Predict</button>
+    <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="full">Fullscreen</button>
+  </div>
+  <div id="simApp" class="sim-app">
+    <div id="stage" class="sim-stage paper-sheet">
+      <svg id="svg" viewBox="0 0 900 600" role="img" aria-label="Graduated cylinder, 100 millilitre"></svg>
+    </div>
+    <div id="panel" class="sim-side">
+      <div id="outs"></div>
+      <p id="tip" class="lb-tip" hidden></p>
+      <div id="ctl"></div>
+      <p class="lb-note-side" id="rule"></p>
+      <p class="lb-note-side">Keys: N new reading, R reveal, G guide lines, P a question for the class, F fullscreen.</p>
+    </div>
+  </div>
+</main>
+<script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/grouping.js"></script>
+<script src="../_shared/sim-kit.js"></script>
+<script src="lab-bench/lb-model.js"></script>
+<script src="lab-bench/lb-draw.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var M = BenchModel;
+  var svg = $('svg');
+
+  var S = {
+    kind: 'cylinder',       /* 'cylinder' | 'ruler' */
+    size: 'cyl100',
+    rulerStart: 'zero',     /* 'zero' | 'off' */
+    no: 1,                  /* the reading's number, its seed */
+    practice: null,         /* null, or 0..5 in the practice run */
+    revealed: false,
+    reveals: 0,
+    guides: false
+  };
+  var practiceRun = M.practice(1);
+
+  function instrumentId() { return S.kind === 'ruler' ? 'ruler' : S.size; }
+  function current() {
+    if (S.practice !== null) return practiceRun[S.practice];
+    return M.randomReading(instrumentId(), S.no, { rulerStart: S.rulerStart });
+  }
+  function readingName() {
+    return S.practice !== null ? 'Practice ' + (S.practice + 1) + ' of ' + practiceRun.length : 'Reading #' + S.no;
+  }
+  /* what the picture is called: the instrument, and never the reading until Reveal */
+  function pictureName(r) {
+    var i = M.inst(r.instrument), out = i.aria;
+    if (i.kind === 'ruler') out += r.start === 0 ? ', the object starting at the zero mark' : ', the object not starting at the zero mark';
+    if (S.revealed) out += '. Revealed: ' + r.text + ', accepted ' + r.rangeText + '.';
+    return out;
+  }
+
+  function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+  function render() {
+    var r = current();
+    clear(svg);
+    BenchDraw.drawInstrument(svg, r.instrument, r.value, { start: r.start, guides: S.guides, prefix: 'stage' });
+    svg.setAttribute('aria-label', pictureName(r));
+  }
+
+  /* ── the side column ── */
+  var announcer = window.live = SimKit.announcer(document.body);
+  var outs = window.outs = SimKit.readouts($('outs'), [
+    { id: 'reading', label: 'Now showing' },
+    { id: 'value', label: 'True value' },
+    { id: 'range', label: 'Accepted range' },
+    { id: 'division', label: 'Smallest division' },
+    { id: 'reveals', label: 'Reveals so far' }
+  ]);
+  var panel = window.panel = SimKit.controls($('ctl'), [
+    { type: 'choice', id: 'kind', label: 'Instrument', value: 'cylinder',
+      options: [{ value: 'cylinder', label: 'Graduated cylinder' }, { value: 'ruler', label: 'Ruler' }] },
+    { type: 'choice', id: 'size', label: 'Size', value: 'cyl100',
+      options: M.CYLINDERS.map(function (id) { return { value: id, label: M.inst(id).max + ' mL' }; }) },
+    { type: 'choice', id: 'rulerStart', label: 'Object starts at', value: 'zero',
+      options: [{ value: 'zero', label: 'The 0 mark' }, { value: 'off', label: 'Not zero' }] },
+    { type: 'toggle', id: 'guides', label: 'Show guide lines', value: false }
+  ], { legend: 'The instrument' });
+
+  function showPanel() {
+    panel.set('kind', S.kind, { silent: true });
+    panel.set('size', S.size, { silent: true });
+    panel.set('rulerStart', S.rulerStart, { silent: true });
+    panel.set('guides', S.guides, { silent: true });
+    panel.control('size').hidden = S.kind !== 'cylinder';
+    panel.control('rulerStart').hidden = S.kind !== 'ruler';
+  }
+  var HIDDEN = 'Hidden until Reveal';
+  function showReadouts() {
+    var r = current();
+    outs.setText('reading', readingName());
+    outs.setText('value', S.revealed ? r.text : HIDDEN);
+    outs.setText('range', S.revealed ? r.rangeText : HIDDEN);
+    outs.setText('division', S.revealed ? M.divisionText(r.instrument) : HIDDEN);
+    outs.setText('reveals', String(S.reveals));
+    var tip = $('tip');
+    tip.hidden = !S.revealed;
+    tip.textContent = S.revealed ? M.tip(r.instrument) : '';
+  }
+  function refresh() { render(); showReadouts(); showPanel(); }
+
+  /* ── changing what is shown ── */
+  function sayShown() {
+    var r = current(), i = M.inst(r.instrument);
+    return readingName() + ': ' + i.name + (i.kind === 'ruler' ? (r.start === 0 ? ', from the zero mark' : ', not from the zero mark') : '') + '.';
+  }
+  function show(change) {
+    S.revealed = false;
+    change();
+    refresh();
+    announcer.announce(sayShown(), { throttleMs: 0 });
+  }
+  function newReading() {
+    show(function () {
+      if (S.practice !== null) S.practice = (S.practice + 1) % practiceRun.length;
+      else S.no += 1;
+      syncToPractice();
+    });
+  }
+  /* in the practice run the instrument controls follow the reading shown */
+  function syncToPractice() {
+    if (S.practice === null) return;
+    var r = practiceRun[S.practice], i = M.inst(r.instrument);
+    S.kind = i.kind === 'ruler' ? 'ruler' : 'cylinder';
+    if (i.kind === 'cylinder') S.size = r.instrument;
+    else S.rulerStart = r.rulerStart || 'zero';
+  }
+  function reveal() {
+    var r = current();
+    if (!S.revealed) { S.revealed = true; S.reveals += 1; }
+    refresh();
+    announcer.announce(readingName() + ' is ' + r.text + '. Accepted: ' + r.rangeText + '. ' + M.tip(r.instrument), { throttleMs: 0 });
+  }
+  function setGuides(on) {
+    S.guides = !!on;
+    refresh();
+    announcer.announce(S.guides ? 'Guide lines on.' : 'Guide lines off.', { throttleMs: 0 });
+  }
+  function preset(id) {
+    var P = {
+      cyl100: function () { S.kind = 'cylinder'; S.size = 'cyl100'; },
+      cyl10: function () { S.kind = 'cylinder'; S.size = 'cyl10'; },
+      rulerZero: function () { S.kind = 'ruler'; S.rulerStart = 'zero'; },
+      rulerOff: function () { S.kind = 'ruler'; S.rulerStart = 'off'; }
+    };
+    if (id === 'practice') show(function () { S.practice = 0; syncToPractice(); });
+    else if (P[id]) show(function () { S.practice = null; S.no = 1; P[id](); });
+  }
+
+  $('next').addEventListener('click', newReading);
+  $('reveal').addEventListener('click', reveal);
+  $('preset').addEventListener('change', function () { var v = this.value; this.value = ''; if (v) preset(v); });
+  panel.onChange(function (id, val) {
+    if (id === 'guides') { setGuides(val); return; }
+    show(function () {
+      S.practice = null;
+      if (id === 'kind') S.kind = val;
+      else if (id === 'size') S.size = val;
+      else if (id === 'rulerStart') S.rulerStart = val;
+    });
+  });
+
+  /* ── the questions for the class (the cylinder's two; the balance's comes with the balance) ── */
+  var gate = window.gate = SimKit.predict($('panel'), {
+    prompts: [
+      { id: 'meniscus', question: 'The water in the cylinder curves up at the edges. Which part do we read?',
+        choices: [{ id: 'top', label: 'The top of the curve' }, { id: 'bottom', label: 'The bottom of the curve' }, { id: 'wall', label: 'The water on the glass wall' }],
+        answer: 'bottom',
+        explain: 'The bottom of the curve. Water clings to the glass and climbs it a little, so the surface is curved (the meniscus). Read the flat bottom of the curve, in the middle, with your eye level with it.' },
+      { id: 'eye', question: 'Where should our eye be when reading a cylinder?',
+        choices: [{ id: 'above', label: 'Above the surface, looking down' }, { id: 'level', label: 'Level with the liquid surface' }, { id: 'below', label: 'Below the surface, looking up' }],
+        answer: 'level',
+        explain: 'Level with the liquid surface. Looking down from above makes the reading look too high; looking up from below makes it look too low. That shift is called parallax.' }
+    ],
+    hide: [],
+    announcer: announcer,
+    onShow: function () {
+      if (S.kind !== 'cylinder') show(function () { S.practice = null; S.kind = 'cylinder'; });
+    }
+  });
+  $('ask').addEventListener('click', function () { gate.next(); });
+
+  /* ── snapshot: the file name and caption carry the reading only once it is revealed ── */
+  $('shot').addEventListener('click', function () {
+    var r = current();
+    var name = 'lab-bench-' + (S.practice !== null ? 'practice-' + (S.practice + 1) : r.instrument + '-reading-' + S.no);
+    SimKit.snapshot.save($('stage'), { filename: name, width: 900, caption: readingName() + ', ' + M.inst(r.instrument).name + (S.revealed ? ': ' + r.text + ' (accepted ' + r.rangeText + ')' : ''), announcer: announcer })
+      .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
+  });
+
+  window.mounted = SimKit.mountStage($('simApp'), {
+    fullscreenButton: $('full'),
+    gate: gate,
+    hotkeys: { n: newReading, r: reveal, g: function () { setGuides(!S.guides); } }
+  });
+
+  $('rule').textContent = M.RULE + ' The accepted range is the true value plus or minus half the smallest division.';
+
+  /* for the suite */
+  window.lb = { state: S, refresh: refresh, current: current, reveal: reveal, newReading: newReading, preset: preset,
+    setGuides: setGuides, show: show, practiceRun: practiceRun };
+
+  window.__ready = true;
+  refresh();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

@@ -332,6 +332,8 @@
     "test:forces-motion-smoke": "node Tools/forces-and-motion/test/smoke-forces-and-motion.mjs",
     "test:supply-demand": "node Tools/supply-demand-simulator/test/sds-model.test.mjs",
     "test:supply-demand-smoke": "node Tools/supply-demand-simulator/test/smoke-supply-demand.mjs",
+    "test:lab-bench": "node Tools/lab-bench/test/lb-model.test.mjs",
+    "test:lab-bench-smoke": "node Tools/lab-bench/test/smoke-lab-bench.mjs",
     "test:seminar-queue-core": "node Tools/socratic-seminar-prep-organizer/test/ss-queue.test.mjs",
     "test:seminar": "node Tools/socratic-seminar-prep-organizer/test/smoke-seminar.mjs",
     "test:economy-sim": "node Tools/economy-classroom-sim/test/ecs-engine.test.mjs",

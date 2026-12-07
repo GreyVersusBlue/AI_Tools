@@ -1823,6 +1823,24 @@
      "readme": "A supply and demand graph, 0 to 100 on both axes, for the projector. Drag the demand or supply line's handle sideways (or focus it and press Left or Right, or use the steppers): each step shifts the line left or right, which moves it $5 up or down the price axis, and the equilibrium price and quantity move to where the lines cross, with a spoken line such as \"Demand shifted right. Price $52.50, quantity 42.5.\" A shift that would push the equilibrium off the chart is refused. Once a line moves, where the market started stays faintly on the graph (D1, S1, E1). A price ceiling or floor can be dragged up and down; when it binds the gap is shaded and labelled \"Shortage of N\" or \"Surplus of N\". Advanced steppers change the slopes. Undo, Reset, a PNG snapshot and fullscreen. On the simulation kit; nothing is stored."
     },
     {
+     "href": "Tools/147-virtual-lab-bench.html",
+     "tool": "virtual-lab-bench",
+     "added": "2026-12-07",
+     "tags": "science measurement lab skills graduated cylinder meniscus volume millilitre mL ruler length centimetre millimetre cm mm precision estimate significant digit reading instruments accepted range parallax eye level lab safety projector",
+     "filterTags": "projector science",
+     "per": "147",
+     "name": "Virtual Lab Bench",
+     "pitch": "A graduated cylinder or a ruler on the projector set to a hidden reading: the class reads it to the smallest mark plus one estimated digit, then Reveal shows the true value and the range that counts.",
+     "comment": "Read the bottom of the curve.",
+     "chips": [
+      "projector",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: read the bottom of the curve.",
+     "readme": "A measuring instrument on the projector, set to a hidden reading for the class to read. A graduated cylinder (10, 25, 50 or 100 mL), drawn whole and magnified, with the meniscus curving up the glass; or a 30 cm ruler with the object on it and each end magnified, the object starting at the 0 mark or not (so the reading needs a subtraction). The class reads to the smallest mark and estimates one more digit; Reveal shows the true value, the accepted range (the value plus or minus half the smallest division, for example \"62.0 to 63.0 mL\"), the smallest division and a tip on technique. Before Reveal the reading is in no text and no screen-reader label. New reading (Reading #1, #2 and so on, the same on every machine), guide lines, presets, a practice run of six readings, two questions for the class about the meniscus and eye level, a PNG snapshot and fullscreen. On the simulation kit; nothing is stored. The balance and the thermometer, and a printable worksheet, are still to come."
+    },
+    {
      "d": null,
      "href": "Tools/111-cer-argument-builder.html",
      "tool": "cer-paragraph-builder",
@@ -3133,7 +3151,8 @@
   "seasons-and-tilt",
   "energy-skate-ramp",
   "forces-and-motion",
-  "supply-and-demand"
+  "supply-and-demand",
+  "virtual-lab-bench"
  ],
  "tasks": [
   {

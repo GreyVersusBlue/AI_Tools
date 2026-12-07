@@ -15136,6 +15136,29 @@ fullscreen: see HISTORY.*
   was not added in part 1 (nothing to keep); add it only if part 2 has a setting worth keeping.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
+### 147 — Virtual Lab Bench
+
+*`Tools/147-virtual-lab-bench.html`, support in `Tools/lab-bench/`. Improvement list S19 (science.md "### S19"), part 1 of
+the spec's three shipped 2026-12-07 (AI-245, v782): the model for all four instruments (`lb-model.js`, `BenchModel`: scales,
+the half-a-mark rule, accepted ranges, rider sums, geometry round trip, seeded readings on `Grouping.rng`, the practice run,
+`sheet()`'s item list), the drawing (`lb-draw.js`, `BenchDraw.drawInstrument`) of the four graduated cylinders and the
+ruler, Reveal, New reading, guide lines, presets, the two cylinder questions, snapshot, fullscreen: see HISTORY.*
+
+- **Part 2 — the triple-beam balance and the thermometer.** Draw both in `BenchDraw.drawInstrument` from
+  `BenchModel.valueToGeometry` (the model already has them: `balance` riders `{ r500, r100, front }` summed by `readBalance`,
+  `thermo` -20 to 110 C, a red alcohol column, never mercury); add them to the Instrument choice, the presets "Triple-beam
+  balance" and "Thermometer", and `BenchModel.PRACTICE` (which changes the practice run's readings: say so in HISTORY); the
+  balance's "Set the riders yourself" mode with three draggable riders on `SimKit.drag` (keys step one notch, Shift the 10 g
+  beam jump) and the smoke assertion that a rider moved by keyboard changes the reading by exactly one notch; the spec's
+  predict prompt (b), largest rider first. Extend `smoke-lab-bench.mjs`'s leak, read-back and layout loops to both.
+- **Part 3 — the worksheet generator and the eye-level demo.** Print through `PrintKit` with Preview: items 6-20, an
+  instruments mix (checkboxes), the seed shown and editable, each item drawn by `BenchDraw.drawInstrument` with "Reading:
+  ______ unit", the key (true value and accepted range) on page two, and a one-page "How to read" card; the items are
+  `BenchModel.sheet(seed, { count, instruments })` (already pure and tested). A share link that regenerates the same sheet
+  (`SimKit.state`, which needs a `share` entry in the registry and an inline-sinks baseline line), and the
+  `smoke-preview-adopters` entry with two buttons (sheet and key). The "Eye level demo" toggle (cylinder only): an eye above,
+  level with and below the surface, the line of sight and the apparent shift, marked "exaggerated".
+
 ## Deferred notes moved from index.html (AI-75)
 
 These were an HTML comment at the top of `index.html`, removed in AI-75 (2026-11-17) so the page stops shipping dev notes to every visitor. Text is verbatim. Note 4 is no longer enforced by anything on the page; `check:index` and `build:index` hold the generated rows.
