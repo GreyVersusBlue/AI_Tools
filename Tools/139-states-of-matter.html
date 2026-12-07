@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>States of Matter</title>
+<meta name="description" content="A heating curve that draws itself on the projector as a heater adds energy to 1 gram of ice: the temperature climbs, then stays flat while the ice melts and again while the water boils, with the state, the energy added and the temperature in Celsius and kelvin read out beside it.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/139-states-of-matter.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/139-states-of-matter.html">
+<meta property="og:title" content="States of Matter — AsPerMyLessonPlan.com">
+<meta property="og:description" content="A heating curve that draws itself on the projector as a heater adds energy to 1 gram of ice: the temperature climbs, then stays flat while the ice melts and again while the water boils, with the state, the energy added and the temperature in Celsius and kelvin read out beside it.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="States of Matter — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="A heating curve that draws itself on the projector as a heater adds energy to 1 gram of ice: the temperature climbs, then stays flat while the ice melts and again while the water boils, with the state, the energy added and the temperature in Celsius and kelvin read out beside it.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M5 26 L10 18 L15 18 L20 9 L25 9 L28 5' fill='none' stroke='%231f3a5f' stroke-width='2.5' stroke-linejoin='round'/%3E%3Cpath d='M4 4 V28 H28' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3C/svg%3E">
+<!-- 139 States of Matter (improvement list S04, AI-233, 2026-12-06). A tool page on the simulation kit
+     (_shared/sim-kit.js; its header is the reference), laid out like 126 Density and Buoyancy.
+
+     PART 1 OF THREE (the spec's split): the energy model, the heating curve and the state readout. The
+     particle picture (part 2) and the mystery substance, presets, share link and print (part 3) are still
+     to come; BACKLOG.md's 139 section says what is left.
+
+     The temperature and the state come from ONE place, Tools/states-of-matter/sm-model.js (StatesModel),
+     pure and held by Tools/states-of-matter/test/sm-model.test.mjs. It is worked out, not simulated, so
+     the flat parts of the curve sit exactly at 0 C and 100 C. The page keeps Q (joules added per gram since
+     ice at -20 C) and the most Q has reached; the curve is drawn from the model up to that, and the cursor
+     on it is at Q. Cooling (the heater below 0, or the cursor dragged left) moves the cursor back along the
+     curve already drawn.
+
+     The stage is one 900 by 600 SVG: the heating curve on the left (x is the energy added, y the
+     temperature), a thermometer and a strip of the five states on the right, the hot ones at the top, and
+     the temperature under them. Stage text is 20 logical px or more; the temperature and the state strip
+     are 28 or more, which is 24 px or more as drawn at 1280 by 720.
+
+     Kit pieces used: loop (the heater), drag (the cursor), controls, readouts, announcer, predict (three
+     questions), snapshot and mountStage. Nothing is stored on this device; the page always opens paused,
+     with the heater off, at ice at -20 C. The SimKit.plot canvas is not used: it plots against time from 0,
+     and this curve is against energy, from -20 C, with its text measured in the SVG. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/sim-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .app-header { margin-bottom: 0.6rem; }
+  .app-header .sub, .app-header .back-link { font-size: 1.05rem; }
+  .sim-stage { background: var(--card); }
+
+  /* the picture's own colours, scoped to the picture (no new :root tokens) */
+  #svg { --sm-mercury: #c0392b; --sm-on: #fff3c4; --sm-grid: var(--line); }
+  [data-theme="dark"] #svg { --sm-mercury: #e0645a; --sm-on: #4a3d12; }
+  #svg text { font-size: 22px; fill: var(--ink); }
+  #svg .sm-title { font-weight: 700; }
+  #svg .sm-tick { font-size: 20px; }
+  #svg .sm-big { font-size: 40px; font-weight: 700; }
+  #svg .sm-kelvin { font-size: 28px; }
+  #svg .sm-phase-text { font-size: 28px; }
+  #svg .sm-phase-on .sm-phase-text { font-weight: 700; }
+  .sm-axis { stroke: var(--ink); stroke-width: 3; fill: none; }
+  .sm-grid { stroke: var(--sm-grid); stroke-width: 1.5; }
+  .sm-curve { stroke: var(--ink); stroke-width: 5; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+  .sm-cursor { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 8 6; }
+  .sm-handle { fill: var(--accent); stroke: var(--card); stroke-width: 4; }
+  .sm-handle:focus { outline: none; }
+  .sm-handle:focus-visible { stroke: var(--ink); stroke-width: 5; }
+  .sm-tube { fill: var(--card); stroke: var(--ink); stroke-width: 3; }
+  .sm-mercury { fill: var(--sm-mercury); }
+  .sm-phase-box { fill: var(--card); stroke: var(--line-strong); stroke-width: 2; }
+  .sm-phase-on .sm-phase-box { fill: var(--sm-on); stroke: var(--ink); stroke-width: 5; }
+  .sm-pointer { fill: var(--ink); }
+
+  /* the readouts are read from the back of the room: 24 px and up */
+  #outs .sim-readouts, #outs .sim-readout > .sim-label { font-size: 1.5rem; }
+  #outs .sim-readout > .sim-value { font-size: 1.6rem; }
+  #outs [data-sim-part="value"] { white-space: normal; text-align: right; }
+  .sm-limit { margin: 0; padding: 0.5rem 0.7rem; border: 2px solid var(--ink); border-radius: 8px; font-size: 1.2rem; font-weight: 600; }
+  .sm-note { margin: 0; font-size: 1.1rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <a class="back-link" href="../index.html">&larr; Toolkit</a>
+    <h1>States of Matter</h1>
+    <p class="sub">Add energy to 1 gram of ice and watch the heating curve. Where it goes flat, the energy is changing the state, not the temperature.</p>
+  </div>
+</header>
+<main>
+  <div class="toolbar sim-toolbar" id="bar">
+    <button type="button" class="sim-btn" id="play">Play</button>
+    <button type="button" class="sim-btn" id="step">Step</button>
+    <button type="button" class="sim-btn" id="slower" aria-label="Slower">−</button>
+    <output class="sim-speed" id="speed" aria-label="Speed">1x</output>
+    <button type="button" class="sim-btn" id="faster" aria-label="Faster">+</button>
+    <button type="button" class="sim-btn" id="reset">Reset</button>
+    <button type="button" class="sim-btn" id="ask">Predict</button>
+    <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="full">Fullscreen</button>
+  </div>
+  <div id="simApp" class="sim-app">
+    <div id="stage" class="sim-stage paper-sheet">
+      <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="A heating curve for 1 gram of water"></svg>
+    </div>
+    <div id="panel" class="sim-side">
+      <div id="ctl"></div>
+      <p class="sm-limit" id="limit" hidden></p>
+      <div id="outs"></div>
+      <p class="sm-note">A model of 1 gram of water at sea-level pressure. The heater's energy all goes into the sample.</p>
+      <p class="sm-note">Step adds or removes 10 J. On the curve, the arrow keys move 1 J and Shift with an arrow 50 J.</p>
+    </div>
+  </div>
+</main>
+<script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/sim-kit.js"></script>
+<script src="states-of-matter/sm-model.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var M = StatesModel;
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = $('svg'), panelEl = $('panel');
+
+  /* the geometry of the picture */
+  var PX0 = 110, PX1 = 545, PY0 = 70, PY1 = 500;           /* the plot area of the heating curve */
+  var TH_X = 598, TH_W = 30, TH_TOP = 70, TH_BOT = 460, BULB_R = 24;   /* the thermometer */
+  var ST_X = 672, ST_W = 210, ST_Y = 70, ST_H = 66, ST_GAP = 10;      /* the state strip */
+  var STEP_J = 10;
+
+  /* the run */
+  var sub = M.water();
+  var S = { Q: 0, reached: 0, dir: 1, heater: 0 };
+
+  function el(name, attrs, parent, text) {
+    var n = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+  function r1(v) { return (Math.round(v * 10) / 10).toString(); }
+  function bp() { return M.breakpoints(sub); }
+  function now() { return M.stateAt(S.Q, sub); }
+
+  /* ── words ── */
+  var STATE_WORDS = {
+    solid: function () { return 'Solid (' + sub.solid + ')'; },
+    melting: function (d) { return (d < 0 ? 'Freezing' : 'Melting') + ': ' + sub.solid + ' and ' + sub.liquid; },
+    liquid: function () { return 'Liquid (' + sub.liquid + ')'; },
+    boiling: function (d) { return (d < 0 ? 'Condensing' : 'Boiling') + ': ' + sub.liquid + ' and ' + sub.gas; },
+    gas: function () { return 'Gas (' + sub.gas + ')'; }
+  };
+  function stateWords(s) { return STATE_WORDS[s.phase](S.dir); }
+  function tempWords(s) { return M.fmt1(s.T) + ' °C'; }
+  function fractionWords(s) {
+    /* the same fraction both ways; cooling names what is still left of the warmer state */
+    if (s.phase === 'melting') return Math.round(s.fMelt * 100) + (S.dir < 0 ? ' percent still liquid' : ' percent melted');
+    if (s.phase === 'boiling') return Math.round(s.fBoil * 100) + (S.dir < 0 ? ' percent still gas' : ' percent boiled');
+    return '—';
+  }
+  function speedWords(s) { return M.speedRatio(s.T).toFixed(2) + ' × its speed at 0 °C'; }
+  function energyWords(q) { return M.fmt1(q) + ' J per gram'; }
+  function describe() {
+    var s = now();
+    return '1 gram of ' + sub.name.toLowerCase() + ': ' + tempWords(s) + ' (' + M.fmt1(M.kelvin(s.T)) + ' K), ' +
+      stateWords(s).toLowerCase() + '. Energy added ' + energyWords(s.Q) + '.';
+  }
+
+  /* ── the picture ── */
+  var gAxes = el('g', {}, svg), gCurve = el('g', {}, svg), gCursor = el('g', {}, svg), gTherm = el('g', {}, svg), gStrip = el('g', {}, svg), gTemp = el('g', {}, svg);
+  function qx(q) { return PX0 + q / bp().QMAX * (PX1 - PX0); }
+  function xq(x) { return (x - PX0) / (PX1 - PX0) * bp().QMAX; }
+  function ty(t) { var b = bp(); return PY1 - (t - b.T0) / (b.Tend - b.T0) * (PY1 - PY0); }
+
+  function drawAxes() {
+    clear(gAxes);
+    var b = bp();
+    el('text', { x: 20, y: 40, 'class': 'sm-title', id: 'yTitle' }, gAxes, 'Temperature (°C)');
+    var tStep = M.niceStep(b.Tend - b.T0, 8);
+    for (var t = Math.ceil(b.T0 / tStep) * tStep; t <= b.Tend + 1e-9; t += tStep) {
+      var y = ty(t);
+      el('line', { x1: PX0, y1: r1(y), x2: PX1, y2: r1(y), 'class': 'sm-grid' }, gAxes);
+      el('text', { x: PX0 - 24, y: r1(y + 7), 'text-anchor': 'end', 'class': 'sm-tick', 'data-tick': 'y' }, gAxes, M.fmt1(t).replace(/\.0$/, ''));
+    }
+    var qStep = M.niceStep(b.QMAX, 7);
+    for (var q = 0; q <= b.QMAX + 1e-9; q += qStep) {
+      var x = qx(q);
+      el('line', { x1: r1(x), y1: PY1, x2: r1(x), y2: PY1 + 8, 'class': 'sm-axis' }, gAxes);
+      el('text', { x: r1(x), y: PY1 + 42, 'text-anchor': 'middle', 'class': 'sm-tick', 'data-tick': 'x' }, gAxes, String(q));
+    }
+    el('path', { d: 'M' + PX0 + ' ' + PY0 + ' V' + PY1 + ' H' + PX1, 'class': 'sm-axis' }, gAxes);
+    el('text', { x: (PX0 + PX1) / 2, y: PY1 + 82, 'text-anchor': 'middle', 'class': 'sm-title', id: 'xTitle' }, gAxes, 'Energy added (J per gram)');
+  }
+
+  function drawCurve() {
+    clear(gCurve);
+    var pts = M.curve(sub, S.reached).map(function (p) { return r1(qx(p.Q)) + ',' + r1(ty(p.T)); });
+    if (pts.length < 2) pts.push(pts[0]);
+    el('polyline', { points: pts.join(' '), 'class': 'sm-curve', id: 'curve' }, gCurve);
+  }
+
+  /* the cursor: a dashed line down from the curve and the handle a teacher drags */
+  var cursorLine = el('line', { 'class': 'sm-cursor' }, gCursor);
+  var handle = el('circle', { r: 15, 'class': 'sm-handle sim-drag', id: 'handle' }, gCursor);
+  function drawCursor() {
+    var s = now(), x = qx(s.Q), y = ty(s.T);
+    cursorLine.setAttribute('x1', r1(x)); cursorLine.setAttribute('x2', r1(x));
+    cursorLine.setAttribute('y1', r1(y)); cursorLine.setAttribute('y2', PY1);
+    handle.setAttribute('cx', r1(x)); handle.setAttribute('cy', r1(y));
+  }
+
+  function drawThermometer() {
+    clear(gTherm);
+    var b = bp(), s = now();
+    var top = TH_TOP + (b.Tend - s.T) / (b.Tend - b.T0) * (TH_BOT - TH_TOP);
+    var cx = TH_X + TH_W / 2, by = TH_BOT + BULB_R - 4;
+    el('rect', { x: TH_X, y: TH_TOP - 12, width: TH_W, height: TH_BOT - TH_TOP + 16, rx: TH_W / 2, 'class': 'sm-tube' }, gTherm);
+    el('circle', { cx: cx, cy: by, r: BULB_R, 'class': 'sm-tube' }, gTherm);
+    el('circle', { cx: cx, cy: by, r: BULB_R - 7, 'class': 'sm-mercury' }, gTherm);
+    el('rect', { x: TH_X + 8, y: r1(top), width: TH_W - 16, height: r1(by - top), 'class': 'sm-mercury', id: 'mercury' }, gTherm);
+  }
+
+  /* the five states, the hot ones at the top; the current one is outlined, bold and pointed at */
+  var ROWS = ['gas', 'boiling', 'liquid', 'melting', 'solid'];
+  function drawStrip() {
+    clear(gStrip);
+    var s = now();
+    el('text', { x: ST_X, y: 52, 'class': 'sm-title', id: 'stripTitle' }, gStrip, 'State');
+    ROWS.forEach(function (ph, i) {
+      var y = ST_Y + i * (ST_H + ST_GAP), on = ph === s.phase;
+      var g = el('g', { 'class': 'sm-phase' + (on ? ' sm-phase-on' : ''), 'data-phase': ph }, gStrip);
+      el('rect', { x: ST_X, y: y, width: ST_W, height: ST_H, rx: 8, 'class': 'sm-phase-box' }, g);
+      el('text', { x: ST_X + ST_W / 2, y: y + ST_H / 2 + 10, 'text-anchor': 'middle', 'class': 'sm-phase-text' }, g, M.phaseName(ph, on ? S.dir : 1));
+      if (on) el('path', { d: 'M' + (ST_X - 6) + ' ' + (y + ST_H / 2) + ' l-16 -12 v24 Z', 'class': 'sm-pointer', id: 'pointer' }, g);
+    });
+  }
+
+  function drawTemp() {
+    clear(gTemp);
+    var s = now();
+    el('text', { x: 760, y: 518, 'text-anchor': 'middle', 'class': 'sm-big', id: 'tempC' }, gTemp, tempWords(s));
+    el('text', { x: 760, y: 562, 'text-anchor': 'middle', 'class': 'sm-kelvin', id: 'tempK' }, gTemp, M.fmt1(M.kelvin(s.T)) + ' K');
+  }
+
+  function render() {
+    drawCurve(); drawCursor(); drawThermometer(); drawStrip(); drawTemp();
+  }
+
+  /* ── the side column ── */
+  var announcer = window.live = SimKit.announcer(document.body);
+  var outs = window.outs = SimKit.readouts($('outs'), [
+    { id: 'tempC', label: 'Temperature' },
+    { id: 'tempK', label: 'In kelvin' },
+    { id: 'state', label: 'State' },
+    { id: 'energy', label: 'Energy added' },
+    { id: 'fraction', label: 'Fraction melted or boiled' },
+    { id: 'speed', label: 'Average particle speed' }
+  ]);
+  function heaterWords(v) {
+    if (v > 0) return 'adds ' + v + ' J/s';
+    if (v < 0) return 'removes ' + (-v) + ' J/s';
+    return 'off';
+  }
+  var panel = window.panel = SimKit.controls($('ctl'), [
+    { type: 'slider', id: 'heater', label: 'Heater', min: -100, max: 100, step: 10, value: 0, format: heaterWords,
+      hint: 'Up to 100 J each second into the 1 gram sample. Below 0 takes energy out.' },
+    { type: 'button', id: 'skip', label: 'Skip to the next change of state', onClick: function () { skip(); } }
+  ], { legend: 'Energy in and out' });
+
+  var limitEl = $('limit');
+  function showReadouts() {
+    var s = now(), b = bp();
+    outs.setText('tempC', tempWords(s));
+    outs.setText('tempK', M.fmt1(M.kelvin(s.T)) + ' K');
+    outs.setText('state', stateWords(s));
+    outs.setText('energy', energyWords(s.Q));
+    outs.setText('fraction', fractionWords(s));
+    outs.setText('speed', speedWords(s));
+    var hot = S.Q >= b.QMAX - 1e-9 && S.heater >= 0, cold = S.Q <= 1e-9 && S.heater <= 0 && S.dir < 0;
+    if (hot) limitEl.textContent = 'Limit reached: the model stops at ' + sub.gas + ' at ' + M.fmt1(b.Tend) + ' °C. Turn the heater below 0 to take energy out.';
+    else if (cold) limitEl.textContent = 'Limit reached: the model starts at ' + sub.solid + ' at ' + M.fmt1(b.T0) + ' °C. Turn the heater above 0 to add energy.';
+    limitEl.hidden = !(hot || cold);
+    svg.setAttribute('aria-label', 'Heating curve. ' + describe());
+    drag.setValueText(describe());
+  }
+  function refresh() { showReadouts(); render(); }
+
+  /* move Q, keeping the most it has reached (the curve drawn so far) and which way it went */
+  function setQ(q, quiet) {
+    var before = now().phase;
+    var next = M.clampQ(q, sub);
+    if (next > S.Q + 1e-9) S.dir = 1; else if (next < S.Q - 1e-9) S.dir = -1;
+    S.Q = M.stateAt(next, sub).Q;
+    if (S.Q > S.reached) S.reached = S.Q;
+    var after = now().phase;
+    if (!quiet && before !== after && loop.running) announcer.announce(stateWords(now()) + '. ' + tempWords(now()) + '.');
+  }
+
+  /* ── the run: the heater ── */
+  function atLimit() {
+    var b = bp();
+    return S.heater === 0 || (S.heater > 0 && S.Q >= b.QMAX - 1e-9) || (S.heater < 0 && S.Q <= 1e-9);
+  }
+  var loop = window.loop = SimKit.loop({
+    dt: 1 / 120,
+    step: function (dt) { setQ(M.heat(S.Q, S.heater / 100, dt, sub)); },
+    until: atLimit,
+    draw: function () { refresh(); },
+    onReset: function () { S.Q = 0; S.reached = 0; S.dir = 1; if (window.__ready) refresh(); }
+  });
+  var playBtn = $('play'), speedOut = $('speed');
+  function showSpeed() { speedOut.textContent = loop.speed + 'x'; }
+  loop.on('play', function () { playBtn.textContent = 'Pause'; });
+  loop.on('pause', function (reason) {
+    playBtn.textContent = 'Play';
+    if (reason === 'hidden') announcer.announce(loop.hiddenNote);
+    else if (reason === 'user') announcer.announce('Paused. ' + describe());
+  });
+  loop.on('end', function () {
+    refresh();
+    announcer.announce((limitEl.hidden ? 'Stopped. ' : limitEl.textContent + ' ') + describe());
+  });
+  loop.on('speed', function () { showSpeed(); announcer.announce('Speed ' + loop.speed + 'x.'); });
+  function play() {
+    if (loop.running) { loop.pause('user'); return; }
+    if (S.heater === 0) { announcer.announce('The heater is off. Set it above 0 to add energy, or below 0 to take energy out.', { assertive: true }); return; }
+    if (!loop.play()) { refresh(); announcer.announce(limitEl.textContent || describe()); }
+  }
+  function step() {
+    loop.pause('user');
+    var dir = S.heater < 0 ? -1 : 1;
+    setQ(S.Q + dir * STEP_J, true);
+    refresh();
+    announcer.announce(describe());
+  }
+  function skip() {
+    loop.pause('user');
+    var dir = S.heater < 0 ? -1 : S.heater > 0 ? 1 : S.dir;
+    var q = M.nextChange(S.Q, dir, sub);
+    if (q === null) { refresh(); announcer.announce('No change of state that way. ' + describe()); return; }
+    setQ(q, true);
+    refresh();
+    announcer.announce('Skipped to the next change of state. ' + describe());
+  }
+  function reset() { loop.reset(); announcer.announce('Back to the start. ' + describe()); }
+  playBtn.addEventListener('click', play);
+  $('step').addEventListener('click', step);
+  $('slower').addEventListener('click', function () { loop.slower(); });
+  $('faster').addEventListener('click', function () { loop.faster(); });
+  $('reset').addEventListener('click', reset);
+  panel.onChange(function (id, val) {
+    if (id === 'heater') {
+      S.heater = val;
+      if (val === 0 && loop.running) loop.pause('user');
+      refresh();
+    }
+  });
+
+  /* ── the cursor: drag it, or the arrow keys (1 J, Shift 50 J) ── */
+  var drag = window.cursorDrag = SimKit.drag(handle, {
+    coords: 'svg', axis: 'x',
+    bounds: function () { return { minX: PX0, maxX: PX1 }; },
+    position: function () { var s = now(); return { x: qx(s.Q), y: ty(s.T) }; },
+    label: 'Energy added, on the heating curve',
+    onStart: function () { loop.pause('user'); },
+    onMove: function (p) { setQ(xq(p.x), true); refresh(); },
+    onEnd: function () { announcer.announce(describe()); },
+    onCancel: function (p) { setQ(xq(p.x), true); refresh(); },
+    onNudge: function (dx, dy, ev) {
+      loop.pause('user');
+      var b = bp(), k = ev && ev.key;
+      if (k === 'Home') setQ(0, true);
+      else if (k === 'End') setQ(b.QMAX, true);
+      else setQ(S.Q + (dx > 0 ? 1 : -1) * (ev && ev.shiftKey || k === 'PageUp' || k === 'PageDown' ? 50 : 1), true);
+      refresh();
+      announcer.announce(describe(), { throttleMs: 600 });
+    },
+    valueText: function () { return describe(); }
+  });
+
+  /* ── the predictions ── */
+  function setRun(q, reached, heater, dir) {
+    loop.pause('user');
+    S.Q = q; S.reached = Math.max(q, reached); S.dir = dir || 1; S.heater = heater;
+    panel.set('heater', heater, { silent: true });
+    refresh();
+  }
+  var gate = window.gate = SimKit.predict(panelEl, {
+    prompts: [
+      { id: 'flat', question: 'Ice at 0 °C is just starting to melt and we keep heating at the same rate. The temperature will:',
+        choices: [{ id: 'rise', label: 'Rise quickly' }, { id: 'same', label: 'Stay the same' }, { id: 'fall', label: 'Fall' }],
+        answer: 'same',
+        explain: 'It stays at 0 °C until all of the ice has melted. The energy going in is changing how the particles are arranged, from a fixed pattern to sliding past each other, not making them move faster. Melting 1 gram of ice takes 334 J.' },
+      { id: 'longer', question: 'Which flat part of the heating curve is longer, melting or boiling?',
+        choices: [{ id: 'melt', label: 'Melting' }, { id: 'boil', label: 'Boiling' }, { id: 'same', label: 'The same' }],
+        answer: 'boil',
+        explain: 'Boiling. Boiling 1 gram of water takes 2260 J; melting 1 gram of ice takes 334 J. 2260 ÷ 334 is about 6.8, so at the same heating rate the boiling part is about 6.8 times as long. Pulling the particles completely apart into a gas takes much more energy than letting them slide past each other.' },
+      { id: 'release', question: 'Steam cools to 100 °C and starts to condense. As it condenses, does it absorb energy or release it?',
+        choices: [{ id: 'absorb', label: 'Absorb energy' }, { id: 'release', label: 'Release energy' }],
+        answer: 'release',
+        explain: 'It releases energy. Condensing is boiling run backwards: the 2260 J per gram that boiling took in comes back out as the particles pull back together into a liquid, and the temperature stays at 100 °C while it does. That is why a steam burn is worse than a burn from the same mass of water at the same 100 °C.' }
+    ],
+    hide: [svg, outs.el],
+    loop: loop,
+    announcer: announcer,
+    onShow: function (prompt) {
+      var b = bp();
+      if (prompt.id === 'flat') setRun(b.Q1, b.Q1, 50, 1);
+      else if (prompt.id === 'longer') setRun(0, 0, 100, 1);
+      else if (prompt.id === 'release') setRun(b.QMAX, b.QMAX, -50, -1);
+    },
+    onReveal: function (res) {
+      var b = bp();
+      if (res.prompt === 'flat') setRun((b.Q1 + b.Q2) / 2, (b.Q1 + b.Q2) / 2, 50, 1);
+      else if (res.prompt === 'longer') setRun(b.QMAX, b.QMAX, 0, 1);
+      else if (res.prompt === 'release') setRun((b.Q3 + b.Q4) / 2, b.QMAX, -50, -1);
+    }
+  });
+  panelEl.insertBefore(gate.el, panelEl.firstChild);
+  function ask() { if (gate.open === null || gate.revealed) gate.next(); }
+  $('ask').addEventListener('click', ask);
+
+  /* ── snapshot ── */
+  $('shot').addEventListener('click', function () {
+    var s = now();
+    SimKit.snapshot.save($('stage'), { filename: 'heating-curve-' + s.phase + '-' + Math.round(s.Q) + 'J', width: 900, caption: describe(), announcer: announcer })
+      .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
+  });
+
+  window.mounted = SimKit.mountStage($('simApp'), {
+    fullscreenButton: $('full'), loop: loop, gate: gate,
+    hotkeys: { ' ': play, '.': step, r: reset, n: skip, p: ask }
+  });
+
+  /* for the suite */
+  window.sm = { state: S, now: now, setQ: setQ, setRun: setRun, skip: skip, step: step, play: play, sub: function () { return sub; },
+    qx: qx, ty: ty, geometry: { PX0: PX0, PX1: PX1, PY0: PY0, PY1: PY1, ST_X: ST_X, ST_W: ST_W } };
+
+  window.__ready = true;
+  drawAxes();
+  showSpeed();
+  refresh();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

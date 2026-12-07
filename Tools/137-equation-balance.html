@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Equation Balance</title>
+<meta name="description" content="A hanging scale for solving one- and two-step equations on the projector. Load or type an equation, press Subtract, Divide and the rest with an amount, and the scale stays level while the equation and a numbered step list update, ending at x = 4 with a check by substitution. Exact fractions, never decimals.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/137-equation-balance.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/137-equation-balance.html">
+<meta property="og:title" content="Equation Balance — AsPerMyLessonPlan.com">
+<meta property="og:description" content="A hanging scale for solving one- and two-step equations on the projector. Load or type an equation, press Subtract, Divide and the rest with an amount, and the scale stays level while the equation and a numbered step list update, ending at x = 4 with a check by substitution. Exact fractions, never decimals.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Equation Balance — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="A hanging scale for solving one- and two-step equations on the projector. Load or type an equation, press Subtract, Divide and the rest with an amount, and the scale stays level while the equation and a numbered step list update, ending at x = 4 with a check by substitution. Exact fractions, never decimals.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M16 5v22M6 9h20M6 9l-3 8h6zM26 9l-3 8h6zM11 27h10' fill='none' stroke='%231f3550' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+<!-- 137 Equation Balance (improvement list M18 part 1, AI-231, 2026-12-06).
+
+     A projector page. A hanging scale (SVG): a beam on a post, two hanging
+     pans. The left pan holds the left side of the equation and the right pan
+     the right: x-blocks (one per unit of the coefficient, up to 8, then one
+     block with a "×k" badge; a fraction of x is one block labelled "x ÷ 4"),
+     unit weights (circles marked 1, up to 12, then one stack labelled with the
+     number), and negatives as red balloons with a minus sign in them (the sign
+     is text, not only colour). The teacher loads or types an equation, or
+     makes a seeded one-step or two-step equation (its number is shown and can
+     be typed to open the same one again), types an amount and presses Add,
+     Subtract, Multiply or Divide: the operation is done to both sides, the
+     scale stays level, the big equation and a numbered step list (a real
+     <ol>) update, and at x = c a check by substitution is added. Undo and
+     Start over. Every change is read out in one polite live region.
+
+     Every number is exact: equation-balance/eb-core.js (EqBalance) works in
+     reduced rationals (BigInt underneath) and never in floats; the page uses floats only to draw
+     the beam's angle, which is clamp(left − right at the solution, ±12°) and
+     so always 0 here, since every operation on this page is to both sides.
+
+     Part 2 of M18 (not built yet): x on both sides (the core reads and solves
+     them already; the page refuses them for now), the "do it to one side only"
+     demonstration, "Print the steps" and a PNG snapshot.
+
+     Stored: the one key eqbal_settings_v1 (the kind of equation New equation
+     makes). The equation and the steps are never stored. Nothing about a
+     student; nothing typed reaches markup. No share link. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="equation-balance/eb-core.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 14px 20px 80px; line-height: 1.4;
+  }
+  .wrap { max-width: 1800px; margin: 0 auto; }
+  .app-header { margin-bottom: .5rem; }
+  .app-header h1 { margin: .1rem 0; }
+  .app-header .sub { color: var(--muted); font-size: .9rem; margin: 0; max-width: 62em; }
+  label { font-size: .95rem; }
+  input[type="text"], input[type="number"], select {
+    font-family: inherit; font-size: 1rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .4rem .55rem;
+  }
+  button {
+    font-family: inherit; font-size: .98rem; font-weight: 600; cursor: pointer;
+    border-radius: 6px; padding: .5rem .85rem; border: 1px solid var(--accent);
+    background: var(--accent); color: var(--accent-ink);
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); color: var(--ink); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .btnrow { display: flex; gap: .45rem; flex-wrap: wrap; align-items: center; margin: .35rem 0; }
+  .note { font-size: .9rem; color: var(--accent-2); min-height: 1.25em; margin: .3rem 0 0; }
+  .note.bad { color: var(--err); }
+  .field { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; margin: .3rem 0; }
+  .hint { color: var(--muted); font-size: .86rem; margin: .25rem 0; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  .explore { display: grid; grid-template-columns: minmax(0, 1fr) 23rem; gap: 1rem; align-items: start; }
+  @media (max-width: 1100px) { .explore { grid-template-columns: minmax(0, 1fr); } }
+  .stage-card { padding: .6rem .9rem; }
+  .eq-big { font-size: 2.6rem; font-weight: 700; line-height: 1.2; margin: 0; text-align: center; overflow-wrap: anywhere; }
+  .state { text-align: center; font-size: 1.5rem; font-weight: 700; margin: .1rem 0 .2rem; color: var(--accent-2); }
+
+  /* ---- the scale ---- */
+  .scale {
+    --xblock: #1d5fa8; --xblock-ink: #ffffff; --weight: #e7e2d6; --weight-line: #6b6252; --weight-ink: #1f2430;
+    --balloon: #b42318; --balloon-ink: #ffffff; --metal: #59606b; --beam: #3b4350;
+    display: block; width: 100%; height: auto; max-height: 54vh; margin: 0 auto;
+  }
+  [data-theme="dark"] .scale {
+    --xblock: #7db4ee; --xblock-ink: #10161f; --weight: #3a3f48; --weight-line: #c8c0ae; --weight-ink: #f2efe8;
+    --balloon: #f08a7e; --balloon-ink: #1a1012; --metal: #a9b0bb; --beam: #c9ced6;
+  }
+  .scale .post, .scale .string, .scale .hook { stroke: var(--metal); fill: none; }
+  .scale .post { stroke-width: 12; stroke-linecap: round; }
+  .scale .base { fill: var(--metal); }
+  .scale .fulcrum { fill: var(--beam); }
+  .scale .beam { fill: var(--beam); }
+  .scale .string { stroke-width: 3; }
+  .scale .hook { stroke-width: 4; }
+  .scale .tray { fill: var(--beam); }
+  .scale .xb rect { fill: var(--xblock); stroke: var(--card); stroke-width: 2; }
+  .scale .xb text, .scale .badge text { fill: var(--xblock-ink); }
+  .scale .badge rect { fill: var(--xblock); }
+  .scale .wt circle, .scale .wt rect { fill: var(--weight); stroke: var(--weight-line); stroke-width: 3; }
+  .scale .wt text { fill: var(--weight-ink); }
+  .scale .bal .body { fill: var(--balloon); }
+  .scale .bal .tie { stroke: var(--metal); stroke-width: 2; fill: none; }
+  .scale .bal text { fill: var(--balloon-ink); }
+  .scale text { font-family: "Segoe UI", system-ui, Arial, sans-serif; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+  .scale .beam-g, .scale .pan { transition: transform .45s ease; }
+  @media (prefers-reduced-motion: reduce) { .scale .beam-g, .scale .pan { transition: none; } }
+
+  .steps-h { font-size: 1.15rem; margin: .5rem 0 .2rem; }
+  .start-line { font-size: 1.5rem; margin: 0 0 .2rem; }
+  ol.steps { font-size: 1.55rem; margin: 0 0 .2rem; padding-left: 2.2em; }
+  ol.steps li { margin: .12rem 0; overflow-wrap: anywhere; }
+  ol.steps .arrow { color: var(--muted); }
+  ol.steps .res { font-weight: 700; }
+  .check-line { font-size: 1.55rem; font-weight: 700; color: var(--accent-2); margin: .3rem 0 0; overflow-wrap: anywhere; }
+
+  .panel h2 { font-size: 1.05rem; margin: .8rem 0 .3rem; }
+  .panel h2:first-child { margin-top: 0; }
+  #eqInput { width: 100%; font-size: 1.15rem; }
+  #amountInput { width: 6.5em; font-size: 1.15rem; }
+  #seedInput { width: 7.5em; }
+  .ops { display: grid; grid-template-columns: repeat(auto-fit, minmax(8em, 1fr)); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Equation Balance</h1>
+      <p class="sub">Do the same to both sides and the scale stays level. Load or type an equation, then type an amount and press an operation.</p>
+    </div>
+  </div>
+
+  <div class="explore">
+    <div class="card stage-card">
+      <p class="eq-big" id="eqBig"></p>
+      <p class="state" id="stateLine"></p>
+      <svg class="scale" id="scale" viewBox="0 0 1100 540" role="img" aria-labelledby="scaleLabel" xmlns="http://www.w3.org/2000/svg">
+        <title id="scaleLabel">A balance scale</title>
+        <g id="scaleArt"></g>
+      </svg>
+      <h2 class="steps-h" id="stepsHead">Steps</h2>
+      <p class="start-line" id="startLine"></p>
+      <ol class="steps" id="steps" aria-labelledby="stepsHead"></ol>
+      <p class="check-line" id="checkLine" hidden></p>
+      <p class="visually-hidden" id="live" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="card panel">
+      <h2><label for="eqInput">Type an equation</label></h2>
+      <input type="text" id="eqInput" autocomplete="off" spellcheck="false" placeholder="2x + 3 = 11">
+      <div class="btnrow"><button type="button" id="loadBtn">Load</button></div>
+      <p class="hint">Type x ÷ 4 as x/4 and 3x ÷ 4 as 3x/4; a minus sign can be - or −. Keep x on one side.</p>
+      <p class="note" id="loadNote" role="status"></p>
+
+      <h2>Or make one</h2>
+      <div class="field">
+        <label for="kindSel">Kind</label>
+        <select id="kindSel"></select>
+        <button type="button" class="secondary" id="newBtn">New equation</button>
+      </div>
+      <div class="field">
+        <label for="seedInput">Equation number</label>
+        <input type="number" id="seedInput" min="1" max="999999" step="1">
+        <button type="button" class="secondary" id="seedGoBtn">Open this number</button>
+      </div>
+
+      <h2>Do it to both sides</h2>
+      <div class="field"><label for="amountInput">Amount</label><input type="text" id="amountInput" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="3"></div>
+      <div class="btnrow ops" id="opsRow">
+        <button type="button" data-op="add">Add</button>
+        <button type="button" data-op="sub">Subtract</button>
+        <button type="button" data-op="mul">Multiply</button>
+        <button type="button" data-op="div">Divide</button>
+      </div>
+      <p class="note" id="opNote" role="status"></p>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="undoBtn">Undo</button>
+        <button type="button" class="secondary" id="resetBtn">Start over</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var E = EqBalance;
+  var KEY = 'eqbal_settings_v1';
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var PAGE_KINDS = ['one-step', 'two-step'];      // x on both sides comes with part 2
+  var els = {};
+  ['eqBig', 'stateLine', 'scale', 'scaleLabel', 'scaleArt', 'startLine', 'steps', 'checkLine', 'live',
+   'eqInput', 'loadBtn', 'loadNote', 'kindSel', 'newBtn', 'seedInput', 'seedGoBtn', 'amountInput', 'opsRow', 'opNote',
+   'undoBtn', 'resetBtn'
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function sv(tag, attrs, text) {
+    var n = document.createElementNS(SVGNS, tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  /* ---------- settings (the equation and steps are not stored) ---------- */
+  var st;
+  try { st = E.normalizeSettings(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { st = E.normalizeSettings(null); }
+  if (PAGE_KINDS.indexOf(st.kind) < 0) st.kind = 'two-step';
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { els.loadNote.textContent = 'Could not save your choice: this browser\'s storage may be full or blocked.'; }
+  }
+  PAGE_KINDS.forEach(function (k) {
+    var o = el('option', '', E.KIND_LABEL[k]);
+    o.value = k;
+    els.kindSel.appendChild(o);
+  });
+  els.kindSel.value = st.kind;
+
+  /* ---------- the problem in hand ---------- */
+  var start = null;      // the equation as loaded
+  var answer = null;     // its exact solution, the hidden weight of x
+  var steps = [];        // [{ op, n, text, eq }]
+
+  function current() { return steps.length ? steps[steps.length - 1].eq : start; }
+
+  /* ---------- drawing the scale ---------- */
+  var CX = 550, CY = 84, ARM = 370;           // the beam's pivot and half-length
+  var TRAY_Y = 336, AREA_W = 336;             // a pan's tray, below its hanger; the room for items on it
+  var ROW = 72;                               // taller than any item: a stack is 70, a balloon 66
+
+  /* What a side holds, as rows of items, bottom row first. */
+  function itemsFor(sd) {
+    var rows = [];
+    var a = sd.a, b = sd.b;
+    if (!E.isZero(a)) {
+      var negX = a.n < 0, ax = negX ? E.neg(a) : a;
+      if (ax.d === 1 && ax.n <= 8) {
+        var xs = [];
+        for (var i = 0; i < ax.n; i++) xs.push({ t: negX ? 'balx' : 'x', label: negX ? E.MINUS + 'x' : 'x' });
+        while (xs.length) rows.push(xs.splice(0, 4));
+      } else if (ax.d === 1) {
+        rows.push([{ t: negX ? 'balx' : 'x', label: negX ? E.MINUS + 'x' : 'x' }, { t: 'badge', label: '×' + ax.n }]);
+      } else {
+        rows.push([{ t: negX ? 'balwide' : 'xwide', label: E.xTerm(a) }]);
+      }
+    }
+    if (!E.isZero(b)) {
+      var negB = b.n < 0, bx = negB ? E.neg(b) : b;
+      if (bx.d === 1 && bx.n <= 12) {
+        var ws = [];
+        for (var j = 0; j < bx.n; j++) ws.push({ t: negB ? 'bal' : 'wt', label: negB ? E.MINUS + '1' : '1' });
+        while (ws.length) rows.push(ws.splice(0, 6));
+      } else {
+        rows.push([{ t: negB ? 'balwide' : 'stack', label: (negB ? E.MINUS : '') + E.fmt(bx) }]);
+      }
+    }
+    return rows;
+  }
+  function widthOf(it) {
+    if (it.t === 'x' || it.t === 'balx') return 76;
+    if (it.t === 'wt' || it.t === 'bal') return 56;
+    // a wide block, a stack, a badge: never wider than the pan (a badge shares its row with one x)
+    var most = it.t === 'badge' ? AREA_W - 76 : AREA_W;
+    return Math.min(most, Math.max(110, 26 * it.label.length + 44));
+  }
+  /* A very long label is squeezed to its shape, once it is on the page and can be measured. */
+  function fitLabels(root) {
+    root.querySelectorAll('text[data-room]').forEach(function (t) {
+      var room = Number(t.getAttribute('data-room'));
+      if (t.getComputedTextLength() > room) {
+        t.setAttribute('textLength', room);
+        t.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+      }
+    });
+  }
+  function drawItem(g, it, x, yBottom) {
+    var w = widthOf(it), cx = x + w / 2;
+    var grp, h;
+    if (it.t === 'x') {
+      h = 62;
+      grp = sv('g', { class: 'xb item' });
+      grp.appendChild(sv('rect', { x: x + 4, y: yBottom - h, width: w - 8, height: h, rx: 8 }));
+      grp.appendChild(sv('text', { x: cx, y: yBottom - h / 2, 'font-size': 42 }, it.label));
+    } else if (it.t === 'xwide') {
+      h = 62;
+      grp = sv('g', { class: 'xb item' });
+      grp.appendChild(sv('rect', { x: x + 4, y: yBottom - h, width: w - 8, height: h, rx: 8 }));
+      grp.appendChild(sv('text', { x: cx, y: yBottom - h / 2, 'font-size': 38 }, it.label));
+    } else if (it.t === 'badge') {
+      h = 50;
+      grp = sv('g', { class: 'badge item' });
+      grp.appendChild(sv('rect', { x: x + 4, y: yBottom - h - 6, width: w - 8, height: h, rx: 25 }));
+      grp.appendChild(sv('text', { x: cx, y: yBottom - 6 - h / 2, 'font-size': 36 }, it.label));
+    } else if (it.t === 'wt') {
+      grp = sv('g', { class: 'wt item' });
+      grp.appendChild(sv('circle', { cx: cx, cy: yBottom - 28, r: 26 }));
+      grp.appendChild(sv('text', { x: cx, y: yBottom - 28, 'font-size': 36 }, it.label));
+    } else if (it.t === 'stack') {
+      h = 62;
+      grp = sv('g', { class: 'wt item' });
+      grp.appendChild(sv('rect', { x: x + 10, y: yBottom - h - 8, width: w - 20, height: h, rx: 10 }));
+      grp.appendChild(sv('rect', { x: x + 4, y: yBottom - h, width: w - 8, height: h, rx: 10 }));
+      grp.appendChild(sv('text', { x: cx, y: yBottom - h / 2, 'font-size': 38 }, it.label));
+    } else {
+      // a balloon: bal (−1), balx (−x), balwide (−x ÷ 4, −30): the minus sign is in its text
+      var rx = it.t === 'bal' ? 27 : it.t === 'balx' ? 35 : (w - 8) / 2, ry = 29;   // 8 + 2ry = 66, inside a row
+      var cy = yBottom - 8 - ry;
+      grp = sv('g', { class: 'bal item' });
+      grp.appendChild(sv('path', { class: 'tie', d: 'M' + cx + ' ' + (cy + ry) + ' q 4 4 0 8' }));
+      grp.appendChild(sv('ellipse', { class: 'body', cx: cx, cy: cy, rx: rx, ry: ry }));
+      grp.appendChild(sv('text', { x: cx, y: cy, 'font-size': it.t === 'bal' ? 34 : 36 }, it.label));
+    }
+    // the room for a wide label; a balloon's curved ends need more of a margin
+    if (it.t === 'xwide' || it.t === 'stack' || it.t === 'badge' || it.t === 'balwide') {
+      grp.querySelector('text').setAttribute('data-room', w - (it.t === 'balwide' ? 60 : 36));
+    }
+    g.appendChild(grp);
+  }
+  function drawPan(sd, endX, endY, label) {
+    var pan = sv('g', { class: 'pan', 'data-side': label });
+    pan.style.transform = 'translate(' + endX + 'px, ' + endY + 'px)';
+    pan.appendChild(sv('line', { class: 'hook', x1: 0, y1: 0, x2: 0, y2: 26 }));
+    pan.appendChild(sv('line', { class: 'string', x1: -AREA_W / 2 - 4, y1: 26, x2: AREA_W / 2 + 4, y2: 26 }));
+    pan.appendChild(sv('line', { class: 'string', x1: -AREA_W / 2 - 4, y1: 26, x2: -AREA_W / 2 - 4, y2: TRAY_Y }));
+    pan.appendChild(sv('line', { class: 'string', x1: AREA_W / 2 + 4, y1: 26, x2: AREA_W / 2 + 4, y2: TRAY_Y }));
+    pan.appendChild(sv('rect', { class: 'tray', x: -AREA_W / 2 - 14, y: TRAY_Y, width: AREA_W + 28, height: 12, rx: 6 }));
+    var items = sv('g', { class: 'items' });
+    var rows = itemsFor(sd), y = TRAY_Y - 2;
+    rows.forEach(function (row) {
+      var w = row.reduce(function (s, it) { return s + widthOf(it); }, 0);
+      var x = -w / 2;
+      row.forEach(function (it) { drawItem(items, it, x, y); x += widthOf(it); });
+      y -= ROW;
+    });
+    pan.appendChild(items);
+    return pan;
+  }
+  function render() {
+    var e = current();
+    var g = els.scaleArt;
+    g.textContent = '';
+    var deg = E.tilt(e, answer);
+    var rad = deg * Math.PI / 180;
+    // the stand
+    g.appendChild(sv('rect', { class: 'base', x: CX - 120, y: 516, width: 240, height: 18, rx: 6 }));
+    g.appendChild(sv('line', { class: 'post', x1: CX, y1: CY, x2: CX, y2: 520 }));
+    // the beam turns about its pivot; the pans hang from its ends and stay upright
+    var beam = sv('g', { class: 'beam-g', id: 'beam', 'data-tilt': String(Math.round(deg * 100) / 100) });
+    beam.style.transformOrigin = CX + 'px ' + CY + 'px';
+    beam.style.transform = 'rotate(' + deg + 'deg)';
+    beam.appendChild(sv('rect', { class: 'beam', x: CX - ARM - 14, y: CY - 9, width: 2 * ARM + 28, height: 18, rx: 9 }));
+    g.appendChild(beam);
+    g.appendChild(sv('path', { class: 'fulcrum', d: 'M' + CX + ' ' + (CY - 6) + ' l -26 44 h 52 z' }));
+    g.appendChild(sv('circle', { class: 'fulcrum', cx: CX, cy: CY, r: 12 }));
+    var dx = ARM * Math.cos(rad), dy = ARM * Math.sin(rad);
+    g.appendChild(drawPan(e.l, CX - dx, CY - dy, 'left'));
+    g.appendChild(drawPan(e.r, CX + dx, CY + dy, 'right'));
+    fitLabels(g);
+    readouts(e, deg);
+  }
+
+  /* ---------- the words ---------- */
+  function sentence(sd) {
+    var parts = [];
+    var a = sd.a, b = sd.b;
+    if (!E.isZero(a)) parts.push(a.d === 1 && Math.abs(a.n) <= 8 ? (Math.abs(a.n) === 1 ? (a.n < 0 ? 'one negative x balloon' : 'one x block') : Math.abs(a.n) + (a.n < 0 ? ' negative x balloons' : ' x blocks')) : E.xTerm(a));
+    if (!E.isZero(b)) parts.push(b.d === 1 && Math.abs(b.n) <= 12 ? (Math.abs(b.n) === 1 ? (b.n < 0 ? 'one negative 1 balloon' : 'one unit weight') : Math.abs(b.n) + (b.n < 0 ? ' negative 1 balloons' : ' unit weights')) : E.fmt(b));
+    return parts.length ? parts.join(' and ') : 'nothing';
+  }
+  function readouts(e, deg) {
+    var text = E.describe(e);
+    els.eqBig.textContent = text;
+    var level = deg === 0;
+    var solvedNow = E.solved(e);
+    els.stateLine.textContent = solvedNow ? 'Solved: the scale is level' : level ? 'Balanced: the scale is level' : 'Unbalanced';
+    els.scaleLabel.textContent = 'A balance scale, ' + (level ? 'level' : 'tipped') + '. The left pan holds ' + sentence(e.l) + '; the right pan holds ' + sentence(e.r) + '.';
+    els.startLine.textContent = 'Start: ' + E.describe(start);
+    els.steps.textContent = '';
+    steps.forEach(function (s) {
+      var li = el('li');
+      li.appendChild(document.createTextNode(s.text + ' '));
+      li.appendChild(el('span', 'arrow', '→'));
+      li.appendChild(document.createTextNode(' '));
+      li.appendChild(el('span', 'res', E.describe(s.eq)));
+      els.steps.appendChild(li);
+    });
+    var check = solvedNow ? E.check(start, E.valueOf(e)) : null;
+    els.checkLine.hidden = !check;
+    els.checkLine.textContent = check ? 'Check: ' + check.text : '';
+    els.undoBtn.disabled = !steps.length;
+    els.resetBtn.disabled = !steps.length;
+    var say = text + '. ' + (solvedNow ? 'Solved. ' + (check ? 'Check: ' + check.text.replace('✓', 'true') + '.' : '') : level ? 'Balanced.' : 'Unbalanced.');
+    els.live.textContent = say;
+  }
+
+  /* ---------- loading ---------- */
+  function load(eq, note) {
+    start = eq;
+    var s = E.solution(eq);
+    answer = typeof s === 'object' ? s : E.rat(0);
+    steps = [];
+    els.opNote.textContent = '';
+    els.opNote.classList.remove('bad');
+    els.loadNote.classList.remove('bad');
+    els.loadNote.textContent = note || '';
+    render();
+  }
+  function loadTyped() {
+    var r = E.parse(els.eqInput.value);
+    if (!r.eq) { badLoad(r.error); return; }
+    if (E.hasXBothSides(r.eq)) { badLoad('x is on both sides. This version solves one- and two-step equations, with x on one side only.'); return; }
+    load(r.eq, 'Loaded ' + E.describe(r.eq) + '.');
+  }
+  function badLoad(why) {
+    els.loadNote.textContent = why;
+    els.loadNote.classList.add('bad');
+  }
+  els.loadBtn.addEventListener('click', loadTyped);
+  els.eqInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); loadTyped(); } });
+
+  function newSeed() { return 1 + Math.floor(Math.random() * 999999); }
+  function openSeed(seed) {
+    seed = E.normalizeSeed(seed);
+    els.seedInput.value = seed;
+    var g = E.makeEquation(st.kind, E.makeRng(seed));
+    els.eqInput.value = E.describe(g.eq);
+    load(g.eq, E.KIND_LABEL[st.kind] + ' equation number ' + seed + '.');
+  }
+  els.kindSel.addEventListener('change', function () {
+    st.kind = PAGE_KINDS.indexOf(els.kindSel.value) >= 0 ? els.kindSel.value : 'two-step';
+    save();
+  });
+  els.newBtn.addEventListener('click', function () { openSeed(newSeed()); });
+  els.seedGoBtn.addEventListener('click', function () { openSeed(els.seedInput.value); });
+  els.seedInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); openSeed(els.seedInput.value); } });
+
+  /* ---------- operations ---------- */
+  els.opsRow.addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-op]');
+    if (!b) return;
+    var op = b.getAttribute('data-op');
+    var amt = els.amountInput.value.trim();
+    if (!amt) { opBad('Type an amount first, such as 3.'); els.amountInput.focus(); return; }
+    var r = E.apply(current(), op, amt);
+    if (!r.eq) { opBad(r.error); return; }
+    var n = E.toRat(amt);
+    steps.push({ op: op, n: n, text: E.opText(op, n), eq: r.eq });
+    els.opNote.classList.remove('bad');
+    els.opNote.textContent = E.opText(op, n) + '.';
+    render();
+  });
+  function opBad(why) { els.opNote.textContent = why; els.opNote.classList.add('bad'); }
+  els.undoBtn.addEventListener('click', function () {
+    if (!steps.length) return;
+    var s = steps.pop();
+    els.opNote.classList.remove('bad');
+    els.opNote.textContent = 'Undid: ' + s.text + '.';
+    render();
+  });
+  els.resetBtn.addEventListener('click', function () {
+    steps = [];
+    els.opNote.classList.remove('bad');
+    els.opNote.textContent = 'Back to the start.';
+    render();
+  });
+
+  els.eqInput.value = '2x + 3 = 11';
+  els.seedInput.value = newSeed();
+  load(E.parse('2x + 3 = 11').eq);
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

@@ -31,6 +31,7 @@
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="math-find-the-mistake-generator/mftm-bank.js"></script>
+<script src="math-find-the-mistake-generator/mftm-generate.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -136,6 +137,16 @@
   .key-list .work { font-family: Consolas, monospace; white-space: pre-line; }
   .key-list .mistake-line { margin-top: .15rem; font-size: .85rem; }
   .mistake-pill { color: var(--ink); border-style: dashed; }
+  .gen-row { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; }
+  .gen-row > div { flex: 0 1 auto; }
+  .gen-row label { margin-bottom: .3rem; }
+  .gen-row select, .gen-row input { margin-bottom: 0; }
+  select#genType { font-family: inherit; font-size: .9rem; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .45rem .6rem; min-width: 13rem; }
+  #genCount { width: 6rem; }
+  #genSeed { width: 11rem; }
+  .gen-status { font-size: .86rem; margin: .6rem 0 0; }
+  .gen-pill { color: var(--ink); background: var(--card); }
+  .bank-shown { margin: 0 0 .4rem; }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   #printArea { display: none; }
@@ -168,6 +179,30 @@
     <h2 style="margin-top:.9rem;">Filter by grade band</h2>
     <p class="hint">Same idea by level &mdash; scope the bank to elementary, middle, or high school problems. Both filters apply together.</p>
     <div class="filter-list" id="bandFilterList"></div>
+  </div>
+
+  <div class="card" id="genCard">
+    <h2>Make new mistakes</h2>
+    <p class="hint">Fresh problems, each with one mistake of a named kind, the correct work and the explanation. They join the projector shuffle and the worksheet until you clear them or leave the page. They are never saved, and never in a share link or the rows you copy out. The same seed always makes the same problems, so you can make a set again by typing its seed back in.</p>
+    <div class="gen-row">
+      <div>
+        <label for="genType">Kind of mistake</label>
+        <select id="genType"></select>
+      </div>
+      <div>
+        <label for="genCount">How many</label>
+        <input type="number" id="genCount" value="5" min="1" max="20">
+      </div>
+      <div>
+        <label for="genSeed">Seed (blank for a new one)</label>
+        <input type="text" id="genSeed" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="e.g. 4821">
+      </div>
+      <div class="btnrow">
+        <button type="button" id="genBtn">Make problems</button>
+        <button type="button" class="secondary" id="genClearBtn" disabled>Clear made mistakes</button>
+      </div>
+    </div>
+    <p class="gen-status" id="genStatus" role="status"></p>
   </div>
 
   <div class="tabs">
@@ -272,7 +307,8 @@
     </div>
     <div class="card">
       <h2>Full bank (<span id="bankCount">0</span> problems)</h2>
-      <p class="hint">Built-in problems can&rsquo;t be deleted, but you can disable one to leave it out of the projector and worksheet. Only your own custom problems can be deleted.</p>
+      <p class="hint">Built-in problems can&rsquo;t be deleted, but you can disable one to leave it out of the projector and worksheet. Only your own custom problems can be deleted. Problems you made with &ldquo;Make new mistakes&rdquo; are marked <em>made</em> and go when you clear them.</p>
+      <p class="hint bank-shown" id="bankShown"></p>
       <div class="bank-list" id="bankList"></div>
     </div>
   </div>
@@ -301,11 +337,15 @@
    'newProblem', 'newWork', 'newFix', 'newExplain', 'newCategory', 'newBand', 'addProblemBtn', 'bankCount', 'bankList',
    'importText', 'importCategory', 'importBand', 'importModeAppend', 'importModeReplace', 'importPreviewBtn', 'importApplyBtn',
    'importShowBtn', 'importPreview', 'importStatus',
-   'categoryFilterList', 'bandFilterList'].forEach(function (id) {
+   'categoryFilterList', 'bandFilterList',
+   'genType', 'genCount', 'genSeed', 'genBtn', 'genClearBtn', 'genStatus', 'bankShown'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
 
   var custom = [];
+  // Problems from "Make new mistakes" (M08, mftm-generate.js): memory only.
+  // Never saved, never in a share link, never in "Show my problems as rows".
+  var generated = [];
   var order = [];
   var idx = 0;
   var revealStage = 0; // 0 = nothing shown, 1 = corrected work shown, 2 = work + explanation shown
@@ -349,14 +389,21 @@
     }).concat(custom.map(function (c) {
       // custom problems saved before bands existed have no band — they pass every band filter
       return { id: c.id, band: c.band || null, category: c.category || 'other', problem: c.problem, work: c.work, fix: c.fix, explain: c.explain, custom: true, disabled: false };
+    })).concat(generated.map(function (g) {
+      return { id: g.id, band: g.band, category: g.category, problem: g.problem, work: g.work, fix: g.fix, explain: g.explain, misconception: g.misconception, custom: false, generated: true, seed: g.seed, disabled: false };
     }));
+  }
+
+  /** In a checked topic and a checked grade band (a problem with no band passes every band). */
+  function passesFilters(p) {
+    return categoryFilter[p.category] !== false && (!p.band || bandFilter[p.band] !== false);
   }
 
   // Only problems eligible for the projector shuffle / worksheet draw:
   // not disabled, in a checked topic, and in a checked grade band.
   function activeProblems() {
     return allProblems().filter(function (p) {
-      return !p.disabled && categoryFilter[p.category] !== false && (!p.band || bandFilter[p.band] !== false);
+      return !p.disabled && passesFilters(p);
     });
   }
 
@@ -469,9 +516,16 @@
   function renderBank() {
     var all = allProblems();
     els.bankCount.textContent = all.length;
-    els.bankList.innerHTML = all.map(function (item) {
+    // The list follows the two filters above, like the shuffle (it used to
+    // list every problem whatever was checked); the count is the whole bank.
+    var shown = all.filter(passesFilters);
+    els.bankShown.textContent = shown.length === all.length ? '' :
+      'Showing ' + shown.length + ' of ' + all.length + ': the topic and grade-band filters above leave the rest out.';
+    els.bankList.innerHTML = shown.map(function (item) {
       var actionBtn;
-      if (item.custom) {
+      if (item.generated) {
+        actionBtn = '<span class="hint del-btn" style="margin:0;">made, seed ' + escapeHtml(item.seed) + '</span>';
+      } else if (item.custom) {
         actionBtn = '<button type="button" class="danger small del-btn" data-del="' + item.id + '">Delete</button>';
       } else if (item.disabled) {
         actionBtn = '<button type="button" class="secondary small toggle-btn" data-toggle="' + item.id + '">Enable</button><span class="hint del-btn" style="margin:0;">built-in (disabled)</span>';
@@ -481,8 +535,9 @@
       var catLabel = CATEGORY_LABELS[item.category] || item.category;
       var bandPill = item.band ? '<span class="cat-pill">' + escapeHtml(BAND_LABELS[item.band] || item.band) + '</span>' : '';
       var mistakePill = item.misconception ? '<span class="cat-pill mistake-pill" title="Common mistake"><span class="vh">Common mistake: </span>' + item.misconception + '</span>' : '';
-      return '<div class="bank-row' + (item.disabled ? ' disabled' : '') + '">' + actionBtn +
-        '<strong>' + item.problem + '</strong><span class="cat-pill">' + escapeHtml(catLabel) + '</span>' + bandPill + mistakePill + '</div>';
+      var madePill = item.generated ? '<span class="cat-pill gen-pill">made</span>' : '';
+      return '<div class="bank-row' + (item.disabled ? ' disabled' : '') + (item.generated ? ' generated' : '') + '">' + actionBtn +
+        '<strong>' + item.problem + '</strong>' + madePill + '<span class="cat-pill">' + escapeHtml(catLabel) + '</span>' + bandPill + mistakePill + '</div>';
     }).join('');
   }
   els.bankList.addEventListener('click', function (ev) {
@@ -506,7 +561,7 @@
     var cat = ev.target.getAttribute('data-cat');
     if (!cat) return;
     categoryFilter[cat] = ev.target.checked;
-    resetOrder(); renderDisplay();
+    resetOrder(); renderDisplay(); renderBank();
   });
 
   function renderBandFilter() {
@@ -518,7 +573,7 @@
     var band = ev.target.getAttribute('data-band');
     if (!band) return;
     bandFilter[band] = ev.target.checked;
-    resetOrder(); renderDisplay();
+    resetOrder(); renderDisplay(); renderBank();
   });
 
   function populateNewCategorySelect() {
@@ -539,6 +594,89 @@
       });
     });
   });
+
+  /* ---------- make new mistakes (M08) ---------------------------------------
+     MftmGen (mftm-generate.js) makes the problems from a seed; this page only
+     keeps them in `generated` until Clear or a reload. Their text is the
+     module's own entity HTML with only numbers put in, so it goes to the
+     screen the way a built-in does. Seeds are whole numbers 1 to 999999; a
+     blank box picks one, and the status line names it so the same set can be
+     made again. A problem already in the list (the same seed pressed twice)
+     is not added a second time. */
+  var GEN_MAX = 200;
+
+  function renderGenTypes() {
+    var opts = window.MftmGen.TYPES.map(function (t) { return [t.id, t.label]; });
+    opts.push(['mix', 'One of each']);
+    opts.forEach(function (o) {
+      var opt = document.createElement('option');
+      opt.value = o[0]; opt.textContent = o[1];
+      els.genType.appendChild(opt);
+    });
+  }
+
+  function genNoun(type, n) {
+    var word = { sign: 'sign-error problem', distribute: 'distributive-property problem', fractions: 'fraction problem', percent: 'percent problem' }[type] || 'problem';
+    return plural(n, word, word + 's');
+  }
+
+  function makeMistakes() {
+    var raw = els.genSeed.value.trim();
+    var seed;
+    if (raw === '') {
+      seed = 1 + Math.floor(Math.random() * 999999);
+    } else if (/^\d{1,6}$/.test(raw) && Number(raw) >= 1) {
+      seed = Number(raw);
+    } else {
+      els.genStatus.textContent = 'The seed is a whole number from 1 to 999999, or leave it blank for a new one.';
+      return;
+    }
+    var count = Math.max(1, Math.min(20, parseInt(els.genCount.value, 10) || 5));
+    els.genCount.value = count;
+    var type = els.genType.value;
+    var have = {};
+    generated.forEach(function (g) { have[g.problem] = true; });
+    var room = GEN_MAX - generated.length;
+    var made = window.MftmGen.make(type, count, seed);
+    var added = [];
+    made.forEach(function (p) {
+      if (have[p.problem] || added.length >= room) return;
+      have[p.problem] = true;
+      p.seed = seed;
+      added.push(p);
+    });
+    generated = generated.concat(added);
+    els.genClearBtn.disabled = !generated.length;
+    var msg;
+    if (!added.length) {
+      msg = room <= 0 ? 'There are already ' + GEN_MAX + ' made problems. Clear them to make more.'
+        : 'Nothing new: seed ' + seed + ' made problems that are already in the list.';
+    } else {
+      msg = 'Made ' + genNoun(type, added.length) + ' from seed ' + seed + '. Type ' + seed + ' in the seed box to make the same set again.';
+      if (added.length < made.length) msg += ' ' + plural(made.length - added.length, 'was', 'were') + ' already in the list.';
+      var hidden = added.filter(function (p) { return !passesFilters(p); }).length;
+      if (hidden) msg += ' ' + (hidden === added.length ? 'They are' : hidden + ' of them are') + ' in a topic or grade band the filters above leave out.';
+    }
+    els.genStatus.textContent = msg;
+    resetOrder();
+    // Show the first new problem on the projector rather than going back to problem 1.
+    if (added.length) {
+      var act = activeProblems();
+      for (var i = 0; i < act.length; i++) { if (act[i].id === added[0].id) { idx = i; break; } }
+    }
+    renderDisplay(); renderBank();
+  }
+
+  function clearMistakes() {
+    var n = generated.length;
+    generated = [];
+    els.genClearBtn.disabled = true;
+    els.genStatus.textContent = n ? 'Cleared ' + plural(n, 'made problem', 'made problems') + '.' : '';
+    resetOrder(); renderDisplay(); renderBank();
+  }
+
+  els.genBtn.addEventListener('click', makeMistakes);
+  els.genClearBtn.addEventListener('click', clearMistakes);
 
   /* ---------- share your own problems: _shared/share.js (Path 6 P3) --------
      WHAT TRAVELS IS THE PROBLEMS THIS TEACHER TYPED. The built-ins (mftm-bank.js)
@@ -921,6 +1059,7 @@
   importSharedBank();
   renderCategoryFilter();
   renderBandFilter();
+  renderGenTypes();
   populateNewCategorySelect();
   resetOrder();
   renderDisplay();

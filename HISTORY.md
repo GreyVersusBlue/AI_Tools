@@ -9,6 +9,286 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-231b (selector line code): 137 Equation Balance, exact arithmetic past 2^53, long labels and the operation buttons (2026-12-07, `CACHE_VERSION` v773, built as v772 and moved above AI-230b; no decision numbers)
+
+AI-231's verifier found that `eb-core.js` multiplied numerators and denominators as floats. With the 1e9 limit a cross
+product reaches about 1e18, past 2^53, so it was rounded before the gcd step and a wrong small result passed the limit
+check: `(999999998/999999997)x = 1`, subtract-x `999999999/999999998`, gave 0x (exact: 1/999999995000000006). The page's
+own Subtract did the same to a constant.
+
+- **BigInt arithmetic, the limit unchanged.** `add`, `sub`, `mul`, `div` and the reducing work in BigInt. `n` and `d` are
+  ordinary numbers while they are safe integers (every coefficient is) and stay BigInts past 2^53, which only a derived
+  value (a solution, a side's value) can reach. Lowering `LIMIT` instead would not have been enough: a solution
+  substituted back multiplies two values that are themselves cross products. The repro is now refused ("That makes a
+  number too large to show.").
+- **Long labels.** `widthOf()` is capped at the pan (336, or 260 for a badge beside its x), and a label longer than its
+  shape is squeezed with `textLength` after it is measured. Nine-digit fractions are narrow but whole.
+- **Operation buttons** are a grid that wraps (two by two in the side panel), so "Subtract" no longer fills its button.
+- Tests: `test:equation-balance-core` gains the repro, a solution past 2^53, a 5,000-pair fuzz of the four operations
+  and `apply` at the limit against a BigInt reference, and two mutants (float cross products, rounding past 2^53).
+  `test:equation-balance` loads 36 long-number equations at 1920x1080, 1280x720, 1024x768 and 360 px, and checks the room
+  beside each button's word. Not verified: a real projector.
+
+---
+
+## AI-230b (selector line code): 055 no longer scrolls sideways on a 360 px phone (fix to AI-230, 2026-12-07, `CACHE_VERSION` v772; no decision numbers)
+
+AI-230's fourth tab made 055 7 px wider than a 360 px screen under DejaVu Sans (the only font GitHub CI has), 11 px on Edit
+the paragraph, and `test:editing-import` failed there. It fit under Huginn's own fonts, which is why AI-230's runs missed it.
+
+- `.tabs` wraps, and at 480 px and under the four tabs are a 2 by 2 grid and the Prev / Reveal / Next row may wrap.
+- The paragraph tab's hint now shrinks beside its Fullscreen button (which no longer shrinks).
+- `test:editing-paragraph` now checks at 360 px: no sideways scroll on any of the four tabs, no button label wider than its
+  button, and all 24 paragraphs, shown and revealed, inside the card. It fails 9 ways on the old page under DejaVu.
+- Fullscreen at projector sizes is untouched. No real phone was used.
+
+## AI-233 S04 part 1 (selector line code): new tool 139 States of Matter, the energy model, the heating curve and the state readout (improvement list row 125, 2026-12-06, `CACHE_VERSION` v771, built as v768 and moved above main's v770; no decision numbers)
+
+Part 1 of the spec's three (energy model + curve + state readout). The particle picture (part 2) and the mystery substance's
+controls, presets, share link and print (part 3) are in BACKLOG.md's 139 section.
+
+- **`Tools/states-of-matter/sm-model.js`** (`StatesModel`, precached, plain script, pure): per gram from 20 C below the
+  melting point to 20 C above the boiling point; water 2.09 / 4.18 / 2.01 J/g per C, 334 and 2260 J/g (breakpoints 41.8,
+  375.8, 793.8, 3053.8, 3094.0); `stateAt(Q)` with the clamp and its `limit` note; the mystery substance (`mystery(Tm, Tb)`,
+  clamped and snapped to the spec's ranges); `heat`, `nextChange`, `qForTemp`, `curve`, `kelvin`, `speedRatio`, `phaseName`.
+  `npm run test:states-of-matter`: every point in the spec's Done when, plus 13 mutants (the spec's two: Lf/Lv swapped, the
+  clamp dropped), each killed.
+- **139.** One 900x600 SVG stage: the heating curve (temperature against energy added) drawn up to the most energy reached,
+  a dashed cursor with a draggable handle (`SimKit.drag`, a slider: arrows 1 J, Shift 50 J, Home/End), a thermometer, a
+  strip of the five states hot at the top (the current one outlined, bold and pointed at, so not colour alone; Freezing and
+  Condensing when cooling) and the temperature in C and K. The side column: the heater (-100 to 100 percent of 100 J/s),
+  Skip to the next change of state, readouts at 24 px (temperature, kelvin, state, energy added, fraction melted or boiled,
+  average particle speed as a ratio to 0 C) and the limit note. Play/Step (10 J the heater's way)/speed/Reset, three predict
+  questions, snapshot, fullscreen. Nothing stored; opens paused, heater off. `npm run test:states-of-matter-smoke` (port
+  9186): the full run at 4x ends in gas, dragging sets Q, cooling, keys, Step, Skip, the predictions, and every text inside
+  its container with no overlap for 22 states at 1280x720, 1920x1080 and 1024x768 (82 checks, green with the default fonts
+  and with DejaVu only).
+- **Calls taken.** The curve is drawn in the stage SVG, not with `SimKit.plot`: the kit's plot is a canvas against time
+  from 0 with its y axis from 0 (or symmetric), and this curve is against energy from -20 C, with its text measured in the
+  SVG. The page keeps no recorder: the curve is a function of Q, so it is drawn from the model up to the most Q reached;
+  part 3's print can take its corners from `StatesModel.curve()`. The mystery substance starts 20 C under its melting point,
+  as water does (the spec gave no start). The predict questions were put in part 1, as no part of the split named them.
+  Part 1 has no share link, so no registry `share` and no inline-sinks baseline line yet.
+- **What the spec got wrong.** "Liquid water at 20 C (Q 460.0)": 375.8 + 4.18 x 20 is 459.4 (460.0 is 20.1 C); part 3's
+  preset should use `qForTemp(20)`.
+- **Checked.** A second model (Sonnet) checked all 33 constants and sentences: one wrong citation in the model's header
+  (Serway's Table 20.1 prints 4186 for water, not 4.18; the latent heats are its Table 20.2), fixed; "a steam burn" now says
+  "the same mass of water"; the fraction while cooling reads "percent still liquid" / "still gas". check:registry, tests,
+  dedupe, entities, hidden-flex, print-clip, inline-sinks, docs-commands, adoption, social, precache --base, lint,
+  test:registry, a11y --only 139, theme and brand green.
+- **Not verified.** Nothing has been shown on a real projector or touched on a board; the drag was driven by Playwright's mouse.
+## AI-232 M19 part 1 (selector line code): new tool 138, Transformations Board — drawing, reflection, translation (improvement list row 124, 2026-12-06, `CACHE_VERSION` v770, built as v767 and moved above AI-228's v767, AI-231's v768 and AI-229's v769; no decision numbers)
+
+**Where things stood.** As the spec said: no transformation page existed (`Tools/`, `BACKLOG.md` and `HISTORY.md` checked for "transformation"); 012's `onePlaneSvg` is private to 012 and was not read for code or copied (AI-229 was changing 012 at the same time); 125 was the shell and the drag precedent. Number 138 was assigned by the Operator; no `BACKLOG.md` row existed. Differed from the spec: the spec's triangle A(1, 2) B(4, 2) C(1, 5) has area 4.5 (a right angle at A, legs 3 and 3), not 6, so its "area 6 → 24" for a dilation by 2 is 4.5 → 18; the core test pins 9/2.
+
+**What it is.** `Tools/transformations-board/tb-core.js` (`TransBoard`, pure): a coordinate is a reduced rational `{ n, d }` (d > 0, no −0; a non-integer or a result past the safe integers throws, never rounds); `parse` reads "3", "-2.5", ".5", "1/2", "−3/4"; `format` shows an integer, a terminating decimal or (style `fraction`, or a denominator that does not terminate) a fraction, with U+2212; `speak` for screen readers. `reflect(p, axis, value)` over `x`, `y`, `y=x`, `y=-x`, `x=a`, `y=b`; `translate`; `apply`/`applyAll` on an op object; `ruleText` ("(x, y) → (6 − x, y)" with a and b worked in) and `words` ("Translation 3 units right and 2 units down"); exact `area` (shoelace), `signedArea2`, `orientation`, exact `sideSquares`, float `perimeter`. The page `Tools/138-transformations-board.html`: an SVG plane −10 to 10 on a `.paper-sheet`, built once; click to add a vertex at the nearest lattice point, click A (or Close polygon, or Enter on A) to close, drag a vertex (snapped, one undo step per drag), select it and Delete / Remove vertex, arrow keys nudge it by 1, the Add point form takes exact rationals; up to ten vertices A–J. Reflect (six lines, a and b typed) or Translate (dx, dy); the image in burnt orange with square vertices and primed labels, the pre-image dashed, the mirror line or the A → A′ arrow purple and dotted; editing a vertex moves its image. The rule and sentence above the board; Results: the sentence, the rule, area and perimeter before → after, orientation (reversed for a reflection), off-board vertices named, and the table "A(1, 2) → A′(−1, 2)". Undo through `_shared/undo.js` (`UndoStack`; Ctrl+Z, Ctrl+Y), Clear transformation, Clear all, Example triangle, Present fullscreen (`Stage`). Labels are placed where their measured box (`getBBox`) hits no axis number, vertex or other label. Handles are focusable buttons ("Vertex A at 1, 2. Arrow keys move it, Delete removes it."); a polite live region reads each result with every image vertex. Saved: `transb_settings_v1` (coordinates beside the vertices, decimals or fractions, the open panel), written on the first change; the polygon is never stored.
+
+**Calls made, each cheap to reverse.**
+- *One transformation at a time.* A new one replaces the last (chaining is part 2). Undo brings the last one back.
+- *Axis numbers every 2 units.* At 24 px and 28 px a unit, "−10" every unit would overlap its neighbour; the grid lines are every unit, heavier every 5.
+- *Board size.* `max-width: max(640px, 100vh − 80px)`, so at 1280x720 a unit is 28.6 px and the board fits the screen; at 1920x1080 the results get a third column. Text on the board is 35-38 viewBox units (24 px or more at 1280x720), the readout and table 1.5 rem.
+- *Numbers a teacher types* may be rationals (the form, x = a, y = b, dx, dy); a click and a drag give whole numbers. The mirror line must lie on the board (−10 to 10); a translation may be −20 to 20, and an image vertex off the board is listed and named in the readout, its label hidden.
+- *Not in 087's `FRAME_TOOLS`, not in `index-rows.json` `tasks`* (Operator). Icon reuses `t012`, as 122 and 125 do. No print yet, so no preview-adopter entry.
+
+**Content check.** The shipped text is the rule and sentence for each transformation (`ruleText`, `words`), the readout lines, the hints and the README/home-page text. A second model (Sonnet) recomputed all 14 rows of the core test's table (image, rule, sentence), the chained case, the area and perimeter, `format`'s decimals, and read every visible sentence and the README text: no errors. Its three wording points were taken: the README says the orientation is "kept or reversed" (it is one line, not before → after); a polygon of area 0 gets no orientation line; a perimeter that is a rounded figure says "(to 2 decimals)" (an exact one, a 3 × 3 square's 12.00, does not). Not done: a self-crossing polygon's shoelace area is not the area it encloses, and the page does not warn.
+
+**Tests.** `test:transformations-board-core` (pure, 64 checks: rationals, parse and format both ways for every n/d in −45..45 × 1..40, the spec triangle under all six reflections (two values each for x = a and y = b, one with a quarter so the image has halves) and three translations with rule and sentence, reflect y-axis then translate (1, 0), area 9/2, perimeter 10.24, orientation; 16 mutants each caught by the spec table; 3,000 random polygons with rational vertices: squared sides and area kept exactly, a reflection reverses orientation and a translation keeps it, a reflection twice and a translation undone are the identity). `test:transformations-board` (port 9181, moved above AI-231's 9180; 258 checks: see its header; includes the Operator's text-inside-its-container sweep over all seven transformations, coordinates on and off, at 1280x720, 1920x1080 and 1024x768, run under the default fonts and under the DejaVu-only fontconfig).
+
+**Not verified.** No real touch screen or projector; a pen or touch drag was not tried (pointer events from a mouse only); no screen reader was listened to (the live region's text is asserted); `check:adoption`'s header row in `BACKLOG.md` was not rewritten.
+
+
+## AI-229 M11 part 1 (selector line code): 012's plane worksheets, Plot points, Name the points and Transformation, with keys (improvement list row 122, 2026-12-06, `CACHE_VERSION` v769, built as v765 and moved above main's v768; no decision numbers)
+
+Part 1 of 2 (the spec's split point). Inequality and System of lines are left in `BACKLOG.md` under 012.
+
+- **The key layer.** `onePlaneSvg` takes `opts.marks` (`point`, `poly`, `shade`, `line`), drawn after the grid: a mark with
+  `ink: true` is the question, in ink; the rest is the answer, in `PLOT_COLOR`. A `shade` is `#888` at 18% (no
+  `<pattern>`), a closed `poly` and a `shade` are clipped to the plane (`clipPolygonToRect`, Sutherland-Hodgman). Its
+  geometry moved into `planeFrame()`, which the tests read. No marks draws exactly the old output (`golden-old-render.json`
+  and `smoke-worksheet-mode.mjs` are untouched and green).
+- **The problems.** `parseWorksheetProblem(type, text)` → `{ kind, caption, studentMarks, keyMarks, points, image? }`
+  (keyMarks is the whole key plane). `"Plot A(2, 3) ..."`, `"Name each point: ..."`, `"A(1, 2) B(4, 2) C(1, 5); reflect
+  y-axis"`; "−"/"-" and "′"/"'" both read; a bare list is a plot problem, or a name problem on a Name sheet; anything
+  with words it does not know returns null and goes down the old expression path, so a linear, quadratic or custom
+  expression sheet draws byte-for-byte what it drew. `generateProblem` makes `points`, `name` and `transform` for the
+  sheet's own range (the page passes it; first quadrant included). Caption: "Translate △ABC 3 units right and 2 units
+  down." / "Plot and label A′B′C′."; rotations are counterclockwise about the origin, dilations about the origin.
+- **Calls taken (beyond the spec).** The generator also keeps every vertex, before and after, 2 units from every other;
+  image vertices 3 apart and 5 apart along a row they nearly share; and two plotted points that nearly share a row 6 apart.
+  These are there so a key's labels (which carry coordinates) never land on each other; without them about 1 sheet in
+  150 had two labels with no room. The kind of transformation is drawn first and then triangles for it, so dilate 1/2
+  (every coordinate even) comes up as often as the rest. A sheet holding a plane problem gets a two-line caption band,
+  one caption size for the whole sheet, and its planes inset 0.22 in / 0.14 in in their cells (the old drawer lets the
+  edge axis numbers, "−10" and "10", hang past the cell and under the caption; old sheets are left as they were). Labels
+  get one of fourteen spots round the dot by a small search that keeps clear of the grid edge, every dot, axis number
+  and other label, and (as a tie-break) the figure's edges, with a white halo. Coordinates print with an ASCII hyphen,
+  as the axis numbers do. The problem inputs got labels (`for`/`id`): axe flagged the four unlabeled inputs, which
+  were unlabeled before this change too.
+- **What did not work, and why textLength.** Text widths were first estimated (0.62 em per glyph) and the page sweep
+  passed with the machine's fonts but failed under the DejaVu-only fontconfig CI uses: Chrome's SVG text at ~14 px came
+  out 0.557 to 0.664 em per glyph depending on pixel size (hinting), though 0.6 at 100 px. So every caption and label of
+  a plane problem carries `textLength` at 0.6 em per glyph (`lengthAdjust="spacing"`) and is the same width everywhere;
+  the estimate stays 0.62 (1 em for △) for margin. `text-rendering="geometricPrecision"` was tried and makes the text
+  wider (0.67-0.76 em), so it is not used.
+- **Tests.** `test:graph-paper-plane-ws` (`smoke-plane-worksheets-core.mjs`, pure, 6,116 checks): point marks on
+  `toSvgX/toSvgY` and on the gridline crossing worked out independently; the spec's eight rules on A(1, 2) B(4, 2)
+  C(1, 5); 2,000 generated problems of each type in three ranges against a second copy of the rules, every key dot and
+  label checked against its problem; seeds; label boxes in 1,920 sheets. Break-on-purpose runs (rotate 90 wrong, y = x
+  wrong, the frame shifted 0.001 in, coordinates swapped) each fail it. `test:graph-paper-plane-ws-page` (port 9163, 83
+  checks, green with the machine's fonts and DejaVu only): the menu and dealing, preview equals the renderer, the key's
+  marks, reload; every text of 480 sheets measured with getBBox at the preview's width at 1920x1080, 1280x720 and
+  1024x768 and at 96 px/in, inside its band, grid or cell and overlapping no other; one Letter page per type, both
+  orientations; axe clean.
+- **Second model.** Sonnet recomputed 51 items (every rule on the spec's triangle, 30 generated transformations, 5 plot
+  and 5 name problems): all generated keys and captions correct. Its one flag was my own check input (dilate 3 on the
+  spec's triangle, off a −10..10 plane), which the generator never makes. Its "3 units right" wording was taken.
+- **Not verified:** a printed sheet on paper; Consolas on Windows (narrower, 0.55 em; textLength spreads it to 0.6).
+  `audit-print.mjs --only 012` is clean (0 findings), but it reaches only 012's three default states, not a plane
+  sheet; the plane sheets' print (one Letter page, inside the paper, editor off it) is held by the page suite.
+## AI-231 M18 part 1 (selector line code): new tool 137 Equation Balance, core, one- and two-step, step list (improvement list row 123, 2026-12-06, `CACHE_VERSION` v768, built as v766 and moved above AI-228's v767; no decision numbers)
+
+Part 1 of 2 (the spec's split point). x on both sides on the page, the "do it to one side only" demonstration, "Print the
+steps" and the PNG snapshot are left in `BACKLOG.md` under 137.
+
+- **`Tools/equation-balance/eb-core.js` (`EqBalance`)** is the whole core, part 2's pieces included because they are pure:
+  `{ l: { a, b }, r: { a, b } }` with exact reduced rationals (Numbers, a 1e9 ceiling past which an operation is refused,
+  never a float); `parse` (its own small tokenizer, no parser dependency: `2x + 3 = 11`, `5x − 4 = 3x + 8`, `x ÷ 4`, `x/4`,
+  `3x/4`, `(3/4)x`, `1.5x`, either minus, like terms combined; a sentence saying why for every refusal); `apply` for add, sub,
+  mul, div, addx, subx to both sides or one (`'l'`/`'r'`; dividing or multiplying by 0 refused); `opText`, `describe`
+  ("x ÷ 4 = 4", "x = 4/3"), `solved`, `solution` (a value, "all numbers", "no solution"), `check` ("2(4) + 3 = 11 ✓",
+  both sides substituted when x is on both), `imbalance`/`tilt` (clamp(left − right at the solution, ±12°)), and the seeded
+  `makeEquation` for one-step, two-step and both-sides in the spec's ranges.
+- **The page** (copied from 110's shell, not 080's: 110 is the newer exact-rational projector page) draws the hanging scale in
+  SVG: x blocks up to 8 then one block and a "×k" badge, a fraction of x one block labelled "x ÷ 4", unit weights up to 12
+  then one stack, negatives as red balloons whose text carries the minus. Load or type, or New equation (One-step or
+  Two-step, its number shown and reopenable); an amount and Add/Subtract/Multiply/Divide, always to both sides; a real
+  `<ol>` of steps ("Subtract 3 from both sides → 2x = 8"); the check on x = c; Undo, Start over; one polite live region and
+  a described `role="img"` scale. Typed x on both sides is refused with a sentence (the core solves it; the page's x toggle
+  is part 2). Stores `eqbal_settings_v1` (the kind) only.
+- **Decisions.** The amount is said as typed ("Subtract −3 from both sides", the button pressed), not rewritten as "Add 3".
+  The beam's tilt is computed by the core even though part 1 can only be level, so part 2 adds no drawing code. The page has
+  no FRAME_TOOLS entry and no home-page task (the Operator's rule). Projector text (equation, steps, check, every scale label)
+  is at least 24 px at 1280x720; the controls panel is not projected text and is ordinary size.
+- **Found by the layout check:** −x balloons were 70 units tall in a 68-unit row and overlapped the row above with six or more
+  of them; balloons are now 66 and rows 72.
+- **Tests.** `test:equation-balance-core` (100 checks: the spec's six walk-throughs, round trips, refusals, 3,000 generated
+  equations, both-sides operations level and one-sided ones tipped over more than 15,000 random steps (the suite asserts the count), nine mutants caught) and
+  `test:equation-balance` (port 9180, 69 checks: the walk-through, tilt 0 after each step, Undo, refusals, pans, the seed,
+  storage, a layout pass over 32 equations at every step at 1280x720, 1920x1080 and 1024x768, 360 px, axe light and dark),
+  green under the default fonts and DejaVu. Sonnet checked every worked step, check and generated equation (all correct)
+  and the wording; its fixes (the `2(x)` refusal, "Multiply only the right side by 4", the input hint) are in.
+- **Not verified:** a real projector; screen readers beyond axe; the tilt animation (part 1 never tilts).
+
+## AI-228 M08 (selector line code): 066's "Make new mistakes", generated sign, distributive, fraction and percent mistakes with the error named (improvement list row 121, 2026-12-06, `CACHE_VERSION` v767, built as v765 and moved above main's v766; no decision numbers)
+
+Both parts of the spec in one session (the split point, fractions and percent, was not needed).
+
+- **`Tools/math-find-the-mistake-generator/mftm-generate.js`** (`MftmGen`, precached, a plain script): pure, no DOM, no
+  storage, no `Math.random` (the suite runs it in a vm whose `Math.random` throws); a local mulberry32. `TYPES` sign,
+  distribute, fractions, percent; 15 `KINDS`, the spec's list: sub-neg, add-unlike, neg-times-neg, neg-minus-pos;
+  forgot-second, sign-lost, solve-forgot; add-tops-bottoms, sub-tops-bottoms, div-no-flip, mult-common-denominator;
+  decimal-slip, stopped-at-discount, added-percent, wrong-base. `make(type, count, seed)` ('mix' takes the types in turn,
+  no repeated stem in a batch, ids `g<seed>-<n>`). Integer arithmetic only; decimals and money are written from whole
+  numbers.
+- **066.** A "Make new mistakes" card above the tabs: kind (the four and One of each), how many (1-20, default 5), a
+  visible seed box (blank picks one; the status line names it so the set can be typed back), Make problems, Clear made
+  mistakes. Made problems live in a `generated` array only: in `allProblems()`, the projector (which jumps to the first new
+  one), the worksheet and key (with the "Common mistake" line), never in localStorage, a share link or "Show my problems as
+  rows". The bank marks them "made, seed N" with no Disable/Delete. At most 200; a seed pressed twice adds nothing.
+- **ML-85's older note, fixed:** the bank list now follows the topic and grade-band filters ("Showing N of M ..."); the
+  heading still counts the whole bank, so the two older suites that read `#bankCount` are unchanged.
+- **Calls taken.** solve-forgot (a(x + c) = d) is filed under Two-Step Equations, where b1 and b30 already are, not under
+  Expressions with the other distributive kinds. Names the spec left open: "Turned subtracting a positive into adding"
+  (the spec's "Subtracted a positive as adding" read oddly), "Lost the sign change on the second term" (sign-lost),
+  "Moved the decimal point one place, not two", "Gave the discount as the sale price", "Added the percent as a plain
+  number", "Divided by the new amount instead of the old"; the fraction kinds reuse the built-ins' names. The fixed right
+  answer of solve-forgot is worked by distributing (the spec wrote "x = d/a - c"). Retries on a coincidence: 50% off and
+  an increase from 100 are skipped (the mistake would give the right answer); sub-tops-bottoms needs a > c and b > d so
+  its mistaken (a - c)/(b - d) is a fraction a student would write. wrong-base has only ten problems, by the spec. The
+  spec's "the named misconception appears in explain" is held as a phrase per kind naming the rule broken (repeating the
+  name would print it twice next to "Common mistake:"), plus a stronger check: the wrong value is recomputed from the
+  problem's numbers by that kind's error rule.
+- **Tests.** `npm run test:find-the-mistake-generate` (pure, 77): 3,000 seeds per kind (45,000 problems); its own
+  evaluator over exact BigInt rationals and linear forms reads every step of the work and fix (fraction literals, mixed
+  numbers, decimals, %, $), holds every fix step equal to the problem, the work to exactly one error of the named kind,
+  fractions in lowest terms and mixed, and the percent lines to the true discount, increase, change; the spec's spot
+  checks; 15 mutants. `npm run test:find-the-mistake-generate-smoke` (port 9171, 54, both fonts): the card, Clear, seeds,
+  filters, worksheet and key, the share link, and every kind's longest problems measured inside the projector card with
+  both reveals open at 1280x720, 1920x1080 and 1024x768 (Range rects), with a control that proves the measure fails.
+- **Second model.** Sonnet redid 40 generated problems (every kind, 2-3 each) by hand: no math errors. Two wording notes
+  taken: add-unlike's "only works when both numbers have the same sign" (was "are negative"), and sign-lost's name.
+- **Not built / not verified.** The spec's optional "Show the mistake type" checkbox. No sheet printed on paper.
+
+## AI-227 H13 part 1 (selector line code): 086 Wiki Race's offline articles gain Ancient World and US History (improvement list row 120, 2026-12-06, `CACHE_VERSION` v765)
+
+Part 1 of 2 (the spec's split point). The Civics articles, the "Print race cards" sheet and `MIN_ARTICLES` 99 are left in
+`BACKLOG.md` under 086.
+
+- **22 articles** appended to `CORPUS` after Soil, so the 66 older ones keep their order: **Ancient World** (Indus Valley,
+  Pharaoh, Hieroglyphs, Cuneiform, Athens, Sparta, Alexander the Great, Julius Caesar, Aztec Empire, Inca Empire, Han
+  Dynasty) and **US History** (Thirteen Colonies, Declaration of Independence, United States Constitution, Louisiana
+  Purchase, Lewis and Clark, Trail of Tears, Underground Railroad, American Civil War, Abraham Lincoln, Transcontinental
+  Railroad, Civil rights movement). Written for the tool, not from Wikipedia; 90 to 130 words, 3 to 5 links each. None
+  links to a Civics title yet (it would be an unresolved link until part 2).
+- **Links into the pack from older articles** (each a link added to an existing word or one short added sentence): Ancient
+  Egypt (pharaohs, hieroglyphs), Ancient Greece (Athens, Sparta, a sentence on Alexander), Mesopotamia (cuneiform), Roman
+  Empire (Augustus as Caesar's adopted son), Maya (the Aztec temples), Great Wall (the Han extension), Map (Lewis and Clark),
+  Industrial Revolution (the railroad, 1869), Printing press (newspapers carrying the Declaration in 1776), Number (Inca
+  knotted cords), Compass (the North Star on the Underground Railroad), Music (freedom songs), Tree (paper under the Han),
+  Vikings (six hundred years before the Thirteen Colonies), Himalayas (the Indus). The first three left Alexander, the
+  Trail of Tears and the Underground Railroad orphaned and Inca, Aztec and Han 7 to 8 clicks from Science and Nature
+  articles; the later ones are what brought every pair to 6 or fewer. Far pairs added: `['Ancient World','Mathematics']`
+  and `['US History','Nature']`.
+- **Golden regenerated once, as the spec's default decision** (`corpus-graph.test.mjs --update`): new titles and new links
+  change what every existing corpus seed draws (186 of 240 golden matchups moved). The online `golden-matchups.json` is
+  byte-identical and `computeMatchup` untouched. `corpus-graph.test.mjs`'s category list now names eight (a deliberate
+  edit of an old assertion), and it checks the pack: 11 per category, after every older article, 90 to 130 words,
+  at least 3 distinct links. `MIN_ARTICLES` stays 60 (part 2 raises it to 99). `smoke-corpus.mjs`'s Hint regex accepts the
+  two new category names, and a new section renders all 22 at 1280x720, 1920x1080 and 1024x768 and measures every text
+  run with a Range against `#articleHost`'s and `#articleTitle`'s padding box, plus overlaps and sideways scroll; green under
+  the default fonts and DejaVu, and a `white-space: nowrap` mutant fails it.
+- **Fact check.** A second model (Sonnet) checked every date, count and name, fetching NPS, the Cherokee Nation, Britannica,
+  UNESCO, Penn Museum and Harvard pages and citing the rest from standard references without re-fetching. Changed on its
+  report: the Trail of Tears sentence now gives the death toll the NPS and the Cherokee Nation give, "About 4,000 died of
+  cold, hunger and disease, in camps and on the way" (the spec's "thousands died on the way" was right, but many died in
+  the stockades); Cuneiform said "thousands" of tablets survived "because the clay was baked hard" (it is hundreds of
+  thousands, mostly sun-dried, many baked when their cities burned); Map overclaimed "the first careful maps" of the West
+  (now "helped by Native guides ... some of the first careful United States maps"); the Indus "flows down from" the
+  Himalayas (it begins in Tibet and runs through them); Sparta "came under the Roman Empire" (Rome took Greece as a
+  republic in 146 BCE); the Thirteen Colonies and Louisiana Purchase lines on the Trail of Tears were made plain (by force or
+  by treaties made under pressure; nations from the Southeast forced onto part of the purchase); hieroglyphs "about the same
+  time, or a little earlier"; a grammar slip in Underground Railroad. Its own caveat: most of its "correct" verdicts were not
+  re-fetched this session.
+- **Not verified.** No teacher or class has read the articles; no Wikipedia text was compared (they were written fresh, so
+  there was nothing to compare against). The spec's Done-when screenshot of a Civics race belongs to part 2; a US History race
+  and an Ancient World article were captured instead.
+
+## AI-230 E02 part 2 (selector line code): 055's "Edit the paragraph" tab, 24 paragraphs, and the on-stage nav fix (improvement list row 111, 2026-12-06, `CACHE_VERSION` v766, built as v765 and moved above AI-227's v765; no decision numbers)
+
+- **The tab.** A fourth tab, "Edit the paragraph", walks `DegParagraphs.LIST` (`daily-editing-warmup-generator/deg-paragraphs.js`, in `PRECACHE_URLS`):
+  24 records `{ id, grade, title, broken[], fixed[], errors[{ sentence, type, why }] }`, 8 for each of grades 6, 7 and 8, 4 to 6 sentences and
+  4 to 7 planted errors each (133 errors, 10 of E01's types; none uses the catch-all keys). The Grade and Error type menus above the tabs choose the
+  paragraphs (grade matches, and the paragraph plants that type); a filter with none says so. Reveal swaps in the fixed paragraph and lists every
+  error with its sentence, type name and why; a Print button builds two pages (the paragraph at line-height 2.9 with small sentence numbers, name and
+  date, then the key). It stores nothing: no key, nothing in a link or a backup, so the registry is unchanged. It has its own Stage mount (arrows, Space, F).
+- **The on-stage fix (AI-224's verifier).** A 3-line teacher sentence with a why pushed Prev / Reveal / Next 210 to 526 px below the viewport because the
+  card grew with its content. The card is now `flex: 1 1 0` inside a stage that is exactly the screen; the text sits in `.display-body`, and
+  `pageFit()` takes 3% at a time off `--fit` (a scale on every on-stage size) until the text fits, down to 45%, after which only that part scrolls.
+  The nav row is outside it and never moves. Both on-stage tabs use it. Tested against the viewport, not just `.display-card`.
+- **Content check.** An Opus subagent read all 24. It rejected or changed: p4 (comma before a quotation mid-sentence was disputable: the quote now ends the
+  sentence), p7 (a play title with no italics: reworded to avoid a title), p9 (time ran backwards and "However" contrasted with nothing), p11 (Pip
+  followed "me everywhere" then was adopted), p13 (a doubtful comma and a wrong why: now a comma before a "that" clause), p14 (time frame:
+  S5 put in the future), p15 (two fixes in one error entry: split), p20 ("everyone ... their": now "the volunteers"), p12 and p22 (whys named one
+  repair only), p2/p18 (its/it's filed as homophones to match p3), p5 (who was reading). Taste points kept: the comma before "and" in a short
+  compound, the comma after a short introductory clause, "Can I" in dialogue, lower-case after a colon, `felt like`. Not a language teacher.
+- **Tests.** `test:editing-paragraphs-logic` (pure: shape, an edit-run diff per sentence, entities, curly quotes, mutants, 1915 checks),
+  `test:editing-paragraph` (page, port 9172, 346 checks in both fonts: every one of the 24 shown, revealed and printed, both menus, keys, two pages
+  from Chromium's PDF for each, text containment and no overlap at 1280x720, 1920x1080 and 1024x768 in the page, on stage against the viewport,
+  and on paper), `smoke-rotation` extended (the viewport check for every built-in and an XL teacher sentence, 215 checks both fonts), `smoke-entities`
+  extended. I did not run the new viewport test against the old CSS to see it fail (the spec's 210 to 526 px is AI-224's number, not mine).
+- **Not verified:** nothing was printed on paper; the paragraphs have no review from a language teacher; `check:index` rows for 055 were not reworded.
+
+
 ## AI-225 H05 part 1 (selector line code): 015's Starter menu and five ancient and medieval timelines (improvement list row 118, 2026-12-06, `CACHE_VERSION` v764, built as v761 and moved above main's v763; no decision numbers)
 
 Part 1 of 2 (the spec's split point). The five modern timelines are left in `BACKLOG.md` under 015.

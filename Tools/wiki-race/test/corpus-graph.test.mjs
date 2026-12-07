@@ -14,7 +14,8 @@
 //     golden-matchups.json, which this file never reads).
 // Editing a LINK or the order of the table changes which targets a start may draw, so it changes what
 // existing corpus seeds mean: a difference from the golden is a decision (--update), not a refactor.
-// Prose without links can change freely.
+// Prose without links can change freely. The golden was regenerated once on purpose for H13 part 1 (2026-12-06,
+// HISTORY.md): 22 social-studies articles appended, links added into them, two far pairs added.
 //   node Tools/wiki-race/test/corpus-graph.test.mjs [--update]   (npm run test:wiki-race-corpus)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -110,7 +111,22 @@ const titles = Object.keys(W.CORPUS);
 ok(titles.length >= MIN_ARTICLES, `at least ${MIN_ARTICLES} articles (${titles.length})`);
 ok(W.CORPUS_MAX_CLICKS === MAX_CLICKS, `the page states the same maximum as this suite (${W.CORPUS_MAX_CLICKS})`);
 const cats = [...new Set(titles.map(t => W.CORPUS[t][0]))];
-eq(cats, ['Science', 'History', 'Geography', 'Mathematics', 'Arts', 'Nature'], 'the six school-subject categories, in order');
+eq(cats, ['Science', 'History', 'Geography', 'Mathematics', 'Arts', 'Nature', 'Ancient World', 'US History'], 'the six school-subject categories, then the social-studies pack (H13 part 1), in order');
+// the social-studies pack (H13): appended after the last Nature article, so the six old categories keep their order;
+// each article 90-130 words with at least 3 distinct links (the spec's rule, tighter than the 60-200 for all)
+const SS = ['Ancient World', 'US History'];
+const lastOld = Math.max(...titles.map((t, i) => (SS.includes(W.CORPUS[t][0]) ? -1 : i)));
+for (const c of SS) {
+  const mine = titles.filter(t => W.CORPUS[t][0] === c);
+  eq(mine.length, 11, `category ${c} has 11 articles`);
+  for (const t of mine) {
+    ok(titles.indexOf(t) > lastOld, `${t} comes after every article of the six older categories`);
+    const text = W.CORPUS[t][1];
+    const words = text.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, x, y) => y || x).split(/\s+/).length;
+    ok(words >= 90 && words <= 130, `${t} is 90 to 130 words (${words})`);
+    ok(new Set(graphOf({ [t]: W.CORPUS[t] }).get(t)).size >= 3, `${t} has at least 3 distinct links`);
+  }
+}
 for (const c of cats) ok(titles.filter(t => W.CORPUS[t][0] === c).length >= 8, `category ${c} has at least 8 articles`);
 for (const p of W.CORPUS_FAR) ok(cats.includes(p[0]) && cats.includes(p[1]) && p[0] !== p[1], `far pair ${p} names two categories`);
 for (const t of titles) {

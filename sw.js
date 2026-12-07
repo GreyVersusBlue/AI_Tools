@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v764';
+const CACHE_VERSION = 'v773';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -322,6 +322,7 @@ const PRECACHE_URLS = [
   "Tools/daily-editing-warmup-generator/deg-bank.js",
   "Tools/daily-editing-warmup-generator/deg-import.js",
   "Tools/daily-editing-warmup-generator/deg-rotation.js",
+  "Tools/daily-editing-warmup-generator/deg-paragraphs.js",
   "Tools/cognates-false-friends-builder/cffb-worksheets.js",
   "Tools/088-braille-reading-trainer.html",
   "Tools/089-progress-report-parser.html",
@@ -401,6 +402,7 @@ const PRECACHE_URLS = [
   "Tools/math-drill-generator/mdg-templates.js",
   "Tools/066-math-find-the-mistake-generator.html",
   "Tools/math-find-the-mistake-generator/mftm-bank.js",
+  "Tools/math-find-the-mistake-generator/mftm-generate.js",
   "Tools/067-music-sightreading-generator.html",
   "Tools/music-sightreading-generator/msrg-audio.js",
   "Tools/name-picker/fonts/bungee-latin-400-normal.woff2",
@@ -585,6 +587,10 @@ const PRECACHE_URLS = [
   "Tools/136-reading-sorts.html",
   "Tools/reading-sorts/rs-bank.js",
   "Tools/reading-sorts/rs-sort.js",
+  "Tools/137-equation-balance.html",
+  "Tools/equation-balance/eb-core.js",
+  "Tools/139-states-of-matter.html",
+  "Tools/states-of-matter/sm-model.js",
   "Tools/134-economy-classroom-sim.html",
   "Tools/135-context-clues-practice.html",
   "Tools/context-clues-practice/cc-data.js",
@@ -615,6 +621,8 @@ const PRECACHE_URLS = [
   "Tools/attendance-lunch-count/alc-core.js",
   "Tools/125-protractor-angle-maker.html",
   "Tools/protractor-angle-maker/pa-core.js",
+  "Tools/138-transformations-board.html",
+  "Tools/transformations-board/tb-core.js",
   "Tools/126-density-buoyancy.html",
   "Tools/density-buoyancy/db-model.js",
   "Tools/129-climograph-pyramid-builder.html",

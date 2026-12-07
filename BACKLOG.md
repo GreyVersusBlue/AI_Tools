@@ -9210,8 +9210,8 @@ lands naturally inside a tool you are already working on, take it.
 
 One section per tool that has recorded open ideas. Tools **082–086** (Citation Generator,
 Propaganda Analysis, Socratic Seminar Prep, Parent Communication Templates, Wiki Race) never got
-an improvement-prompts file, so they have no section here; 086 has one line in the cross-cutting
-section above and 085 appears under Path 16 P4.
+an improvement-prompts file, so they have no section here (086 has had one since AI-227, for improvement list H13); 086
+also has one line in the cross-cutting section above and 085 appears under Path 16 P4.
 
 ### 001 — Digital Hall Pass / Sign-Out Log
 
@@ -9939,6 +9939,21 @@ polar paper in radians.
 - **Pre-plotted content** (outside worksheet mode, on the plain coordinate
   plane / graph paper modes) is still open. Worksheet mode (below) shipped
   its own copy of the expression parser scoped to that mode's problems only.
+- **Plane worksheets, part 2 of 2 (improvement list M11).** Part 1 shipped
+  (AI-229, v769): Worksheet mode's Problem type has Plot points, Name the
+  points and Transformation (reflect x-axis / y-axis / y = x, translate,
+  rotate 90/180/270, dilate 2/3/1/2), each with its key, on `onePlaneSvg`'s
+  new `opts.marks` (`point`, `poly`, `shade`, `line`; `shade` and `line` are
+  built and unit-tested but nothing makes them yet) and
+  `parseWorksheetProblem()`; `test:graph-paper-plane-ws` (pure) and
+  `test:graph-paper-plane-ws-page` (port 9163). Left: Inequality ("y > 2x − 1",
+  "x ≥ 2": dashed/solid boundary, the half-plane through
+  `clipPolygonToRect`, chosen by the first test point off the line) and
+  System of lines (lattice-point intersection, marked with its coordinates),
+  optionally `system-ineq`; `AI_Tools-IMPROVEMENT-SPECS/math.md`, M11 step 2,
+  and the spec's Done when (c) (the Inequality page check). Add the two to
+  `PLANE_TYPES`, the `wsType` options and both suites' type lists; the label
+  search and the text-in-container sweep then cover them.
 - **Subject templates on the paper that exists** — isometric and dot paper are
   there; what is not is technical-drawing frames, 3D volume nets and perspective
   grids for art.
@@ -13217,11 +13232,11 @@ this gets without a server" version of this tool.
   Start the cycle over on the projector; a worksheet and a week take unseen sentences first), a "Print a Monday to Friday week" card (one sentence a
   day, a name and date line, a key page, one or two error types as the focus), and a one-page proofreading-marks legend (ten marks drawn as SVG, each with a worked
   line). HISTORY has the detail.
-- **Open (E02 part 2, `ela.md` "### E02" step 4): the "Edit the paragraph" tab.** `deg-paragraphs.js` (`DegParagraphs`), 24 paragraphs (8 per grade,
-  4 to 6 sentences, 4 to 7 planted errors from E01's category keys, aligned `broken`/`fixed` arrays and an error list with whys), a projector view with
-  Reveal and a numbered error list, a print with generous line spacing and a key page, `smoke-paragraph.mjs` (new port) and the second-model proofread.
-  E01's category keys and grades exist since v763 (the week already follows the page's Grade menu, so "up to two error types plus grade" is met);
-  the paragraphs are best written after E01 part B fills the new types.
+- **Done (AI-230, 2026-12-06, v766; improvement list row 111, E02 part 2).** The "Edit the paragraph" tab
+  (`daily-editing-warmup-generator/deg-paragraphs.js`, `DegParagraphs`): 24 paragraphs, 8 a grade, each with its planted errors, a projector view with
+  Reveal and a numbered error list, and a two-page print (the paragraph spaced for marking, then the key). On-stage cards no longer grow past the screen
+  (Prev / Reveal / Next stay on it for any teacher sentence). Left: E01 part B (132 more sentences) is still open above, and the paragraphs have not been
+  read by a language teacher. HISTORY has the detail.
 
 #### Moonshot / North Star
 
@@ -13845,6 +13860,11 @@ mean updating two different tools.
   `Tools/math-find-the-mistake-generator/mftm-bank.js`: 67, b0-b66, 60 middle, every one with a `misconception`, every
   category with at least 3. `test/bank.test.mjs` pins the full bank (`COMPLETE = true`). A new built-in goes on the end
   as `b67`, never in the middle (ids are stored in `mftm_disabled_builtins_v1`).
+- **M08 is done (improvement list row 121; AI-228, v767), both parts.** "Make new mistakes" makes seeded problems from
+  `Tools/math-find-the-mistake-generator/mftm-generate.js` (`MftmGen`): sign errors, the distributive property,
+  fraction operations and percent, 15 kinds, each with its named mistake. They live in memory only (no key, no link, no
+  export). A new kind is an entry in `KINDS` plus a `SPEC` entry in `test/mftm-generate.test.mjs`, which recomputes every
+  step itself. The spec's optional "Show the mistake type" checkbox was not built.
 
 #### Major Features
 
@@ -13852,7 +13872,8 @@ mean updating two different tools.
   this backlog separately lists a Fraction&ndash;Decimal&ndash;Percent
   Conversion Drill Generator (building next in this round). Some of this
   tool's fraction/percent mistake-problems could share number-generation
-  logic with that tool rather than being hand-authored one at a time.
+  logic with that tool. (Since M08 they are generated rather than hand-authored,
+  in `mftm-generate.js`; nothing is shared with another tool yet.)
 - **A "student picks the wrong step" interactive mode** — instead of just
   revealing the fix, let a student click on which line of the worked
   solution contains the error before revealing, turning passive viewing
@@ -14809,6 +14830,21 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
   friction on a tool meant for daily warm-up use.
 - **P3 (share links)** — an on-screen answer-input mode, later.
 
+### 086 — Wiki Race
+
+*`Tools/086-wiki-race.html` (one standalone file, the approved student-facing page), tests in `Tools/wiki-race/test/`.*
+
+- **Social-studies offline pack, part 2 of 2 (improvement list H13).** Part 1 shipped (AI-227, v765): the Ancient World
+  and US History categories, 11 articles each, appended after Nature, with links into them from older articles, far pairs
+  `['Ancient World','Mathematics']` and `['US History','Nature']`, the golden regenerated once, and a layout check of all 22
+  in `test:wiki-race-corpus`. Left (`AI_Tools-IMPROVEMENT-SPECS/social-studies.md`, H13 steps 1-5): the 11 Civics articles
+  (Democracy, Bill of Rights, Separation of powers, Congress, Supreme Court, President, Voting, Taxes, Jury, Federalism,
+  Citizenship), checked by a second model, with links in from Ancient Greece / Athens (Democracy), United States
+  Constitution (Bill of Rights, Congress, President) and Civil rights movement (Supreme Court, Voting) and the far pair
+  `['Civics','Science']`; the eight-category list in `corpus-graph.test.mjs` grows to nine and `MIN_ARTICLES` goes to 99
+  (it is still 60); `--update` the golden once more; the "Print race cards" sheet and `smoke-cards.mjs`
+  (`test:wiki-race-cards`); extend the layout check in `smoke-corpus.mjs` to the Civics articles.
+
 ### 107 — Daily Agenda
 
 *`Tools/107-daily-agenda.html`, support in `Tools/daily-agenda-slide/`. Shipped 2026-12-04 (AI-145, improvement
@@ -14908,6 +14944,58 @@ the Which clue helped? / Word builder / Worksheet / Bank tabs, and the builder's
 the cut-apart cards, sort mat and key through the print kit, Bank with Hide and the teacher's own cards, settings and the
 `?sorts=` share link: see HISTORY.*
 
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
+### 138 — Transformations Board
+
+*`Tools/138-transformations-board.html`, support in `Tools/transformations-board/`. Part 1 of improvement list M19 shipped
+2026-12-06 (AI-232, v770): `tb-core.js` (`TransBoard`, exact rationals, reflection over the axes, y = x, y = −x, x = a and
+y = b, translation, the rule, area and perimeter), the SVG plane (−10 to 10, 28 px a unit at 1280x720), drawing by click,
+drag, keys and the Add point form, the image with primed labels, the vertex table and the readout: see HISTORY.*
+
+- **Part 2 of M19 (spec `math.md` "### M19", steps 2-4) — not built.** `rotate(p, deg, centre)` (90, 180, 270, either way,
+  about the origin or a "Set centre" point), `dilate(p, k, centre)` (a rational factor, 1/2, 2 and 3 buttons, "Area: … →
+  … (scale factor k, area × k²)", `similarity(op)`), `compose(list)` and "Apply to the image" (up to 6 steps, each an
+  undoable list item), the readout for a chain, and "Print board" through `#printArea` and the print kit (a preview-adopter
+  entry) plus the snapshot PNG; the spec's screenshot is the triangle rotated 90° about a set centre with the table. The
+  spec's "area 6 → 24" for the triangle A(1, 2) B(4, 2) C(1, 5) is wrong: its area is 4.5 (legs 3 and 3), so a dilation
+  by 2 gives 4.5 → 18; `tb-core.test.mjs` pins 9/2. A new transformation adds a `kind` to `validOp`, `apply`, `ruleText`
+  and `words` and a row to the test's spec table with a mutant.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
+
+### 137 — Equation Balance
+
+*`Tools/137-equation-balance.html`, support in `Tools/equation-balance/`. Part 1 of improvement list M18 shipped 2026-12-06
+(AI-231, v768): `eb-core.js` whole (exact rationals, parse, all six operations to both sides or one, solution, check, tilt,
+the three generators), the hanging scale, one- and two-step equations, the step list and the check: see HISTORY.*
+
+- **M18 part 2 (spec `AI_Tools-IMPROVEMENT-SPECS/math.md` "### M18", steps 3 and 5): not built.** (1) x on both sides: drop the
+  page's refusal in `loadTyped()`, add `both-sides` to `PAGE_KINDS`, and an "x" toggle on the operation row that sends
+  `addx`/`subx` ("Subtract 3x from both sides"); `itemsFor()` already draws x on either pan. (2) "Do it to one side only"
+  (default off): `apply(eq, op, n, 'l'|'r')` and `tilt()` exist; show "Unbalanced: the left is now heavier" and offer "Do the
+  same to the other side", never continuing silently. (3) "Print the steps" through the print kit (Preview button, a
+  `smoke-preview-adopters.mjs` entry) and a PNG snapshot through `ChartSvg`, as 110 does.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
+### 139 — States of Matter
+
+*`Tools/139-states-of-matter.html`, support in `Tools/states-of-matter/`. Improvement list S04 (science.md "### S04"), part
+1 of the spec's three shipped 2026-12-06 (AI-233, v771): the energy model (`sm-model.js`, `StatesModel`, water and the
+mystery substance), the heating curve drawn in the stage SVG with a draggable cursor, the thermometer, the state strip and
+the readouts, Play/Step/Skip/speed, three predict questions, snapshot, fullscreen: see HISTORY.*
+
+- **Part 2 — the particle picture.** The left 540x540 of the stage as a Canvas box of 96 particles driven by
+  `StatesModel.stateAt()` (spec item 4: seeded ranking, released when `r_i < fMelt`, gas when `r_i < fBoil`, solid springs,
+  liquid cohesion, gas walls only, fixed dt 1/120, sealed box); the curve moves to the right-hand 340x340 (`drawAxes`/`drawCurve`
+  take their rectangle from `PX0..PY1`); the "Show particle speed arrows" toggle; the "A model: 2-D, not to scale, nothing
+  between the particles" note; the reduced-motion frozen frame with an arrow per particle. Smoke: particles stay inside the box
+  after 600 steps in each phase; the reduced-motion frame shows arrows.
+- **Part 3 — mystery substance, presets, share and print.** The "Substance" choice (Water / Mystery substance), its melting and
+  boiling sliders with the values hidden until Reveal (the model already has `StatesModel.mystery()`); the seven presets (the
+  spec's "Liquid water at 20 C (Q 460.0)" is wrong: 20 C is Q 459.4, `qForTemp(20)`); the `?sim=` share link (registry
+  `share: { param: 'sim' }`, an `inline-sinks` baseline line, `test:handoffs`); the observation sheet through
+  `SimKit.mountPrint` with blank axes, the plateau table and the particle drawing boxes, and its `smoke-preview-adopters` entry.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 
