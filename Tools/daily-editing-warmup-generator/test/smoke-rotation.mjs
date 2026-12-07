@@ -3,9 +3,9 @@
 //
 //   node Tools/daily-editing-warmup-generator/test/smoke-rotation.mjs   (npm run test:editing-rotation-page)
 //
-// Pins: a visit stores nothing and the projector starts in the tool's old order ("Sentence 1 of 24");
+// Pins: a visit stores nothing and the projector starts in the tool's old order ("Sentence 1 of N", N the bank's size);
 // pressing Next marks a sentence seen (deg_seen_v1 holds ids and a cycle count, nothing else) and the
-// line reads "Seen 12 of 24 · cycle 1"; all 24 are shown once each with no repeat, then cycle 2 begins
+// line reads "Seen 12 of N · cycle 1"; all N are shown once each with no repeat, then cycle 2 begins
 // with its notice; Prev still wraps; Shuffle stays inside the unseen sentences; changing the Error
 // type starts from that list's unseen set and leaves the other sentences' marks alone; Start the cycle
 // over clears only the shown list; the marks survive a reload; a hidden or deleted sentence is out of
@@ -15,7 +15,7 @@
 // sentence until the list is used up. The legend: the ten marks in order, each a drawn SVG with a
 // worked line, and a one-page PDF; Ctrl+P at rest still prints the worksheet and only the chosen
 // set shows when one is asked for. Legibility: at 1280x720 on stage the sentence and the "Seen 12 of
-// 24" line are 24px or more. Layout: at 1280x720, 1920x1080 and 1024x768, for ALL 24 built-in
+// 24" line are 24px or more. Layout: at 1280x720, 1920x1080 and 1024x768, for ALL the built-in
 // sentences, revealed, in the page and in fullscreen, every line of text lies inside the card and no two
 // lines overlap; on paper every line of text in the worksheet, the week and the legend lies inside its
 // page (measured from Range rects, never from character counts). axe finds nothing serious on each tab.
@@ -24,6 +24,18 @@
 // Run it also with FONTCONFIG_FILE pointing at a DejaVu-only config: GitHub CI has only DejaVu.
 // Port 9150. Exits 1 on any failure.
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+// The bank's size and counts are read from deg-bank.js, so the suite follows the bank as it grows
+// (24 rows until E01 part B, AI-252). b0 to b23 are fixed, so the rows named below never move.
+const bankCtx = { globalThis: null }; bankCtx.globalThis = bankCtx; vm.createContext(bankCtx);
+vm.runInContext(readFileSync(fileURLToPath(new globalThis.URL('../deg-bank.js', import.meta.url)), 'utf8'), bankCtx);
+const ROWS = bankCtx.DegBank.ROWS, N = ROWS.length;
+const count = f => ROWS.filter(f).length;
+const RUNONS = count(r => r[2] === 'run-ons'), G6 = count(r => r[3] === 6), G8 = count(r => r[3] === 8);
+const G6SV = count(r => r[3] === 6 && r[2] === 'subject-verb');
 
 const PORT = 9150;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -106,42 +118,42 @@ try {
   {
     const page = await open();
     eq(await keys(page), [], 'a visit stores nothing');
-    eq(await num(page), 'Sentence 1 of 24', 'with nothing stored the projector starts at sentence 1 of 24');
-    eq(await rot(page), 'Seen 0 of 24 · cycle 1', 'and says nothing has been seen');
+    eq(await num(page), `Sentence 1 of ${N}`, `with nothing stored the projector starts at sentence 1 of ${N}`);
+    eq(await rot(page), `Seen 0 of ${N} · cycle 1`, 'and says nothing has been seen');
     ok(await page.$eval('#rotResetBtn', n => n.disabled), 'Start the cycle over is off while nothing is seen');
     const order = [];
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < N; i++) {
       order.push(await shown(page));
-      eq(await num(page), `Sentence ${i + 1} of 24`, `step ${i + 1}: the count`);
+      eq(await num(page), `Sentence ${i + 1} of ${N}`, `step ${i + 1}: the count`);
       if (i === 11) { /* checked below */ }
       await next(page);
       if (i === 11) {
-        eq(await rot(page), 'Seen 12 of 24 · cycle 1', 'after twelve Nexts: Seen 12 of 24 · cycle 1');
+        eq(await rot(page), `Seen 12 of ${N} · cycle 1`, `after twelve Nexts: Seen 12 of ${N} · cycle 1`);
         const mid = await seen(page);
         eq(mid.ids.length, 12, 'twelve ids are stored');
         ok(mid.ids.every(id => /^b\d+$/.test(id)) && Object.keys(mid).sort().join() === 'cycles,ids', 'and only ids and a cycle count');
       }
     }
-    eq(new Set(order).size, 24, 'twenty-four Nexts showed twenty-four different sentences');
+    eq(new Set(order).size, N, `${N} Nexts showed ${N} different sentences`);
     // pressing Next off the last started the second cycle, and the stored list was cleared
     ok((await rot(page)).startsWith('Every sentence has been shown.'), 'the last Next says every sentence has been shown');
-    ok((await rot(page)).endsWith('Seen 0 of 24 · cycle 2'), 'and that cycle 2 has begun with nothing seen');
+    ok((await rot(page)).endsWith(`Seen 0 of ${N} · cycle 2`), 'and that cycle 2 has begun with nothing seen');
     eq(await seen(page), { ids: [], cycles: 1 }, 'the stored state is no ids and one finished cycle');
     eq(await shown(page), order[0], 'cycle 2 starts at the first sentence again (the old order)');
     await next(page);
     ok(!(await rot(page)).startsWith('Every'), 'the notice goes at the next press');
-    eq(await rot(page), 'Seen 1 of 24 · cycle 2', 'and the count goes on');
+    eq(await rot(page), `Seen 1 of ${N} · cycle 2`, 'and the count goes on');
     // reload keeps it
     await page.reload(); await settle(page, 150);
-    eq(await rot(page), 'Seen 1 of 24 · cycle 2', 'the marks survive a reload');
-    eq(await num(page), 'Sentence 2 of 24', 'and the projector carries on at the next unseen sentence');
+    eq(await rot(page), `Seen 1 of ${N} · cycle 2`, 'the marks survive a reload');
+    eq(await num(page), `Sentence 2 of ${N}`, 'and the projector carries on at the next unseen sentence');
     eq(await shown(page), order[1], 'which is the second sentence');
     // Prev wraps like it always did
     await page.click('#prevBtn');
-    eq(await num(page), 'Sentence 24 of 24', 'Previous from the first unseen wraps to the last (as before)');
+    eq(await num(page), `Sentence ${N} of ${N}`, 'Previous from the first unseen wraps to the last (as before)');
     // Start over clears the pool
     await page.click('#rotResetBtn');
-    eq(await rot(page), 'Seen 0 of 24 · cycle 2', 'Start the cycle over clears the marks and keeps the cycle number');
+    eq(await rot(page), `Seen 0 of ${N} · cycle 2`, 'Start the cycle over clears the marks and keeps the cycle number');
     eq((await seen(page)).ids, [], 'and the stored ids');
     eq(page.__errs, [], 'no page errors');
     await page.close();
@@ -155,10 +167,10 @@ try {
     eq(done.size, 5, 'five sentences are seen');
     const firstFive = [];
     await page.click('#shuffleBtn');
-    for (let i = 0; i < 19; i++) { firstFive.push(await shown(page)); await next(page); }
-    eq(new Set(firstFive).size, 19, 'Shuffle shows the other 19, each once');
+    for (let i = 0; i < N - 5; i++) { firstFive.push(await shown(page)); await next(page); }
+    eq(new Set(firstFive).size, N - 5, `Shuffle shows the other ${N - 5}, each once`);
     const s = await seen(page);
-    eq(s, { ids: [], cycles: 1 }, 'the 24th Next ends the cycle (ids cleared, one cycle counted)');
+    eq(s, { ids: [], cycles: 1 }, `the last Next (${N}) ends the cycle (ids cleared, one cycle counted)`);
     // category filter starts from that list's unseen set and leaves other marks alone
     const p2 = await open();
     for (let i = 0; i < 6; i++) await next(p2);
@@ -183,31 +195,31 @@ try {
   }
   {
     // a stored cycle that was all seen begins the next one, and a filter's wrap leaves the other marks alone
-    const all = Array.from({ length: 24 }, (_, i) => 'b' + i);
+    const all = Array.from({ length: N }, (_, i) => 'b' + i);
     const page = await open({ store: [['deg_seen_v1', JSON.stringify({ ids: all, cycles: 4 })]] });
-    eq(await rot(page), 'Seen 0 of 24 · cycle 6', 'a stored full cycle 5 reads as cycle 6, nothing seen');
-    eq(await num(page), 'Sentence 1 of 24', 'and the projector begins it in the old order');
+    eq(await rot(page), `Seen 0 of ${N} · cycle 6`, 'a stored full cycle 5 reads as cycle 6, nothing seen');
+    eq(await num(page), `Sentence 1 of ${N}`, 'and the projector begins it in the old order');
     eq(await seen(page), { ids: all, cycles: 4 }, 'a visit does not rewrite what was stored');
     await page.close();
     const p2 = await open({ store: [['deg_seen_v1', JSON.stringify({ ids: all.filter(id => id !== 'b20'), cycles: 0 })]] });
     await p2.selectOption('#categoryFilter', 'run-ons');
-    eq(await rot(p2), 'Seen 1 of 2 · cycle 1', 'the run-ons list has two sentences and one is seen');
+    eq(await rot(p2), `Seen ${RUNONS - 1} of ${RUNONS} · cycle 1`, `the run-ons list has ${RUNONS} sentences and all but b20 are seen`);
     eq(await shown(p2), 'the game was close we won by one point', 'the unseen one comes up');
     await next(p2);
     const st = await seen(p2);
-    eq([st.cycles, st.ids.length, st.ids.includes('b17'), st.ids.includes('b20')], [1, 22, false, false], 'finishing the list begins its cycle 2 and clears only its own two ids');
+    eq([st.cycles, st.ids.length, st.ids.includes('b17'), st.ids.includes('b20')], [1, N - RUNONS, false, false], `finishing the list begins its cycle 2 and clears only its own ${RUNONS} ids`);
     ok(/^Every sentence has been shown\./.test(await rot(p2)), 'with the notice');
     await p2.close();
   }
   {
     // a hidden sentence is out of the pool; a bad stored value is ignored
     const page = await open({ store: [['deg_seen_v1', '{"ids":"junk"']] });
-    eq(await rot(page), 'Seen 0 of 24 · cycle 1', 'a broken stored value reads as nothing seen');
+    eq(await rot(page), `Seen 0 of ${N} · cycle 1`, 'a broken stored value reads as nothing seen');
     await page.click('[data-stage="bank"]');
     await page.click('#bankList [data-hide="b0"]');
     await page.click('[data-stage="display"]');
-    eq(await rot(page), 'Seen 0 of 23 · cycle 1', 'a hidden sentence leaves the pool');
-    eq(await num(page), 'Sentence 1 of 23', 'and the projector');
+    eq(await rot(page), `Seen 0 of ${N - 1} · cycle 1`, 'a hidden sentence leaves the pool');
+    eq(await num(page), `Sentence 1 of ${N - 1}`, 'and the projector');
     await page.close();
   }
 
@@ -223,11 +235,13 @@ try {
     eq(new Set(takes.flat()).size, 20, 'four worksheets of five use twenty different sentences');
     eq((await seen(page)).ids.length, 20, 'and mark twenty seen');
     await page.click('[data-stage="display"]');
-    eq(await rot(page), 'Seen 20 of 24 · cycle 1', 'the projector counts them');
+    eq(await rot(page), `Seen 20 of ${N} · cycle 1`, 'the projector counts them');
     await page.click('[data-stage="sheet"]');
+    // more worksheets until fewer than five are left unseen (the bank's size decides how many)
+    while ((await seen(page)).ids.length + 5 <= N) await page.click('#buildSheetBtn');
     await page.click('#buildSheetBtn');
     const fifth = await page.$$eval('#sheetProblems .problem', ns => ns.map(n => n.textContent.replace(/^\d+\./, '')));
-    eq(new Set(fifth).size, 5, 'a fifth worksheet still has five different sentences, across the cycle boundary');
+    eq(new Set(fifth).size, 5, 'the worksheet across the cycle boundary still has five different sentences');
     eq((await seen(page)).cycles, 1, 'and begins cycle 2');
     await page.close();
   }
@@ -255,11 +269,21 @@ try {
     eq(key.length, 5, 'the key has five lines');
     ok(key.every((k, i) => k.startsWith(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'][i] + ': ')), 'in the same days');
     eq((await seen(page)).ids.length, 5, 'building the week marks five seen');
-    // a second week from the same seven: the two not yet used come first, five different
+    // later weeks from the same focus: whole weeks of sentences not yet used, then a week that takes
+    // the ones left over first and begins a new cycle for that focus (SV, read from the bank)
+    const SV = count(r => r[2] === 'subject-verb');
+    const used = new Set(week1.map(d => d[1]));
+    const weekNow = () => page.$$eval('#setWeek .sheet-page:first-child .problem', ns => ns.map(n => n.textContent));
+    while (used.size + 5 <= SV) {
+      await page.click('#weekBuildBtn');
+      const w = await weekNow();
+      eq([new Set(w).size, w.filter(t => used.has(t)).length], [5, 0], `a week while ${SV - used.size} are unused: five different, none used before`);
+      w.forEach(t => used.add(t));
+    }
     await page.click('#weekBuildBtn');
-    const week2 = await page.$$eval('#setWeek .sheet-page:first-child .problem', ns => ns.map(n => n.textContent));
-    eq(new Set(week2).size, 5, 'the second week is five different sentences');
-    ok(week2.filter(t => !week1.some(d => d[1] === t)).length === 2, 'two of them are the two the first week left over');
+    const week2 = await weekNow();
+    eq(new Set(week2).size, 5, 'the week across the end of the list is five different sentences');
+    eq(week2.filter(t => !used.has(t)).length, SV - used.size, `${SV - used.size} of them are the ones the earlier weeks left over`);
     eq((await seen(page)).cycles, 1, 'and a new cycle began for that focus');
     // all error types: two weeks in a row share nothing
     await page.selectOption('#weekFocus1', '');
@@ -267,7 +291,7 @@ try {
     const a1 = await page.$$eval('#setWeek .sheet-page:first-child .problem', ns => ns.map(n => n.textContent));
     await page.click('#weekBuildBtn');
     const a2 = await page.$$eval('#setWeek .sheet-page:first-child .problem', ns => ns.map(n => n.textContent));
-    ok(a1.every(t => !a2.includes(t)), 'two weeks in a row from all 24 share no sentence');
+    ok(a1.every(t => !a2.includes(t)), `two weeks in a row from all ${N} share no sentence`);
     // two foci
     await page.selectOption('#weekFocus1', 'homophones');
     await page.selectOption('#weekFocus2', 'punctuation');
@@ -337,21 +361,22 @@ try {
     // grade filter
     for (let i = 0; i < 3; i++) await next(page);        // b0, b1, b2 seen (all grade 6)
     await page.selectOption('#gradeFilter', '8');
-    eq(await num(page), 'Sentence 1 of 4', 'Grade 8 narrows the built-ins to its four');
-    eq(await rot(page), 'Seen 0 of 4 · cycle 1', 'and the rotation counts that list');
+    eq(await num(page), `Sentence 1 of ${G8}`, `Grade 8 narrows the built-ins to its ${G8}`);
+    eq(await rot(page), `Seen 0 of ${G8} · cycle 1`, 'and the rotation counts that list');
     eq(JSON.parse(await page.evaluate(() => localStorage.getItem('deg_settings_v1'))).grade, 8, 'the grade is stored as a number');
     const g8 = [];
-    for (let i = 0; i < 4; i++) { g8.push(await shown(page)); await next(page); }
-    eq(new Set(g8).size, 4, 'four Nexts show the four grade 8 sentences once each');
+    for (let i = 0; i < G8; i++) { g8.push(await shown(page)); await next(page); }
+    eq(new Set(g8).size, G8, `${G8} Nexts show the ${G8} grade 8 sentences once each`);
     ok((await rot(page)).includes('cycle 2'), 'and the grade 8 list begins its cycle 2');
     eq((await seen(page)).ids.filter(id => ['b0', 'b1', 'b2'].includes(id)), ['b0', 'b1', 'b2'], 'the grade 6 marks are left alone');
     await page.selectOption('#gradeFilter', '6');
-    eq(await rot(page), 'Seen 3 of 11 · cycle 2', 'changing Grade starts from that list’s unseen set (three of grade 6 already seen; the cycle count is the tool’s, as with Error type)');
+    eq(await rot(page), `Seen 3 of ${G6} · cycle 2`, 'changing Grade starts from that list’s unseen set (three of grade 6 already seen; the cycle count is the tool’s, as with Error type)');
     ok(!['their going to the movies tonight', 'the dog chased its tail for an hour', 'your the best friend ive ever had'].includes(await shown(page)), 'so the projector opens on an unseen grade 6 sentence: ' + await shown(page));
     await page.selectOption('#categoryFilter', 'subject-verb');
-    eq(await num(page), 'Sentence 1 of 2', 'Grade and Error type filter together (grade 6 subject-verb: two)');
-    await page.selectOption('#categoryFilter', 'commas');
-    eq(await shown(page), 'No sentences match this error type and grade.', 'a type with no sentences yet says so');
+    eq(await num(page), `Sentence 1 of ${G6SV}`, `Grade and Error type filter together (grade 6 subject-verb: ${G6SV})`);
+    await page.selectOption('#gradeFilter', '8');
+    await page.selectOption('#categoryFilter', 'other');
+    eq(await shown(page), 'No sentences match this error type and grade.', 'a type with no sentences in a grade says so (grade 8 Other)');
     await page.selectOption('#categoryFilter', '');
     await page.selectOption('#gradeFilter', '');
     ok(!('grade' in JSON.parse(await page.evaluate(() => localStorage.getItem('deg_settings_v1')))), 'All grades stores no grade');
@@ -462,13 +487,33 @@ try {
         }
         await next(page);
       }
-      eq(n, 25, `${where}: the 24 built-ins and the teacher's sentence are in the rotation`);
+      eq(n, N + 1, `${where}: the ${N} built-ins and the teacher's sentence are in the rotation`);
       eq(bad.slice(0, 3), [], `${where}: all ${n} sentences, shown and revealed, lie inside the card (text and buttons), no overlap`);
       ok(lines > n * 6, `${where}: the check saw text lines (${lines})`);
       eq(whys, n, `${where}: every revealed sentence showed its why (${whys} of ${n})`);
       if (full) ok(longLines >= 3, `${where}: the teacher's sentence takes three lines or more on stage (${longLines})`);
       await page.close();
     }
+  }
+  // AI-252: a phone, 360 px wide. Every built-in, shown and revealed: the page never scrolls sideways
+  // and every line of text and every button lies inside the card, no overlap.
+  {
+    const page = await open({ width: 360, height: 800 });
+    let bad = [], lines = 0;
+    for (let i = 0; i < N; i++) {
+      for (const revealed of [false, true]) {
+        if (revealed) await page.click('#revealBtn');
+        const sw = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+        if (sw[0] > sw[1]) bad.push(`[${i}${revealed ? ' revealed' : ''}] the page scrolls sideways: ${sw[0]} > ${sw[1]}`);
+        const r = await layout(page, '.display-card', '.display-card', true);
+        bad = bad.concat(r.bad.map(b => `[${i}${revealed ? ' revealed' : ''}] ${b}`)); lines += r.count;
+        if (revealed) await page.click('#revealBtn');
+      }
+      await next(page);
+    }
+    eq(bad.slice(0, 3), [], `360 px: all ${N} sentences, shown and revealed, lie inside the card and the page does not scroll sideways`);
+    ok(lines > N * 6, `360 px: the check saw text lines (${lines})`);
+    await page.close();
   }
   // AI-230: the longest teacher sentence anyone is likely to type (a paragraph's worth with a long why):
   // on stage the card never grows past the screen, so the Prev / Reveal / Next row stays on it, and
