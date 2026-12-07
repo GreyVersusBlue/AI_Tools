@@ -26,9 +26,9 @@
 
   var LINE = {
     none: 'Not connected',
-    waiting: 'Waiting for the board to read the reply…',
+    waiting: 'Waiting for the board: paste this reply there and press Connect.',
     connected: 'Connected',
-    reconnecting: 'Reconnecting… Scan the new code on the board.',
+    reconnecting: 'Reconnecting… Scan the board\'s new code with this phone, then paste the new reply on the board.',
     closed: 'Disconnected'
   };
   function setLine(s) {
@@ -82,7 +82,8 @@
   });
   $('copyAnswerBtn').addEventListener('click', function () {
     var t = $('answerText').value;
-    if (navigator.clipboard) navigator.clipboard.writeText(t).catch(function () { /* the box is selectable */ });
+    if (!navigator.clipboard) { setStatus('Select the reply text and copy it.'); return; }
+    navigator.clipboard.writeText(t).then(function () { setStatus('Copied.'); }, function () { setStatus('Select the reply text and copy it.'); });
   });
 
   /* ── the pad ──────────────────────────────────────────────────────── */
@@ -227,7 +228,7 @@
           $('answerCard').hidden = true;
           $('scanCard').hidden = false;
           $('pastePayload').value = '';
-          setStatus('The link dropped. The board shows a new code: scan it or paste its text.', true);
+          setStatus('The link dropped. The board shows a new code: scan it or paste its text, then paste this phone\'s new reply on the board.', true);
           startScan();
         }
       });
@@ -255,7 +256,7 @@
       if (everConnected) setPadEnabled(false);
       setStatus('');
     }, function (err) {
-      setStatus('That code did not work: ' + ((err && err.message) || 'unknown error') + '.', true);
+      setStatus('That code did not work: ' + String((err && err.message) || 'unknown error').replace(/\.$/, '') + '.', true);
     });
   }
 

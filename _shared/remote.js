@@ -413,7 +413,7 @@
   var STATUS_TEXT = {
     waiting: 'Waiting for the phone: scan the code with it, then paste the phone\'s reply here.',
     connected: 'Connected to the phone.',
-    reconnecting: 'The link to the phone dropped. A new code is shown: scan it with the phone again and paste its new reply. (A dropped link cannot come back on its own: there is no server to carry a new code between the devices.)',
+    reconnecting: 'The link to the phone is closed. A new code is shown: scan it with the phone again and paste its new reply. (A dropped link cannot come back on its own: there is no server to carry a new code between the devices.)',
     closed: 'The phone remote is off.'
   };
 
@@ -488,8 +488,10 @@
     }
     connectBtn.addEventListener('click', function () {
       errEl.textContent = '';
+      var empty = !answer.value.trim();
       controller.applyAnswer(answer.value).catch(function (e) {
-        errEl.textContent = 'That reply did not work: ' + ((e && e.message) || 'unknown error') + ' Press New code and try again.';
+        var msg = String((e && e.message) || 'unknown error');
+        errEl.textContent = empty ? msg : 'That reply did not work: ' + msg.replace(/\.$/, '') + '. Press New code and try again.';
       });
     });
     newBtn.addEventListener('click', function () { errEl.textContent = ''; controller.reoffer(); });
