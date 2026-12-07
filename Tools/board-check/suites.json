@@ -712,6 +712,8 @@
     "Tools/reading-sorts/test/smoke-sorts.mjs",
     "Tools/states-of-matter/test/sm-model.test.mjs",
     "Tools/states-of-matter/test/smoke-states-of-matter.mjs",
+    "Tools/forces-and-motion/test/fm-model.test.mjs",
+    "Tools/forces-and-motion/test/smoke-forces-and-motion.mjs",
     "Tools/economy-classroom-sim/test/ecs-engine.test.mjs",
     "Tools/economy-classroom-sim/test/smoke-economy.mjs",
     "Tools/context-clues-practice/test/cc-data.test.mjs",

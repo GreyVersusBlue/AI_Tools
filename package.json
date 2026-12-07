@@ -320,6 +320,8 @@
     "test:reading-sorts": "node Tools/reading-sorts/test/smoke-sorts.mjs",
     "test:states-of-matter": "node Tools/states-of-matter/test/sm-model.test.mjs",
     "test:states-of-matter-smoke": "node Tools/states-of-matter/test/smoke-states-of-matter.mjs",
+    "test:forces-motion": "node Tools/forces-and-motion/test/fm-model.test.mjs",
+    "test:forces-motion-smoke": "node Tools/forces-and-motion/test/smoke-forces-and-motion.mjs",
     "test:economy-sim": "node Tools/economy-classroom-sim/test/ecs-engine.test.mjs",
     "test:economy-sim-smoke": "node Tools/economy-classroom-sim/test/smoke-economy.mjs",
     "test:context-clues-data": "node Tools/context-clues-practice/test/cc-data.test.mjs",

@@ -2330,6 +2330,15 @@
       keys: [],
     },
     {
+      slug: 'forces-and-motion',
+      title: 'Forces & Motion',
+      file: 'Tools/140-forces-and-motion.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage). The cart, the push and the floor are in memory only;
+         part 1 has no share link yet. */
+      keys: [],
+    },
+    {
       slug: 'economy-classroom-sim',
       title: 'Budget / Economy Classroom Simulation',
       file: 'Tools/134-economy-classroom-sim.html',
