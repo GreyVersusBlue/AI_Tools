@@ -1,4 +1,4 @@
-/* pdb-layouts.js — the four diagram layouts of 072 Plot Diagram Builder (improvement list E11, session 1).
+/* pdb-layouts.js — the four diagram layouts of 072 Plot Diagram Builder (improvement list E11).
    Pure data and pure functions, no storage and no DOM. A browser page reads the global `PdbLayouts`; a
    Node suite reads module.exports.
 
@@ -81,8 +81,93 @@
     });
   }
 
+  /* ---------- session 2: point of view, mood, evidence and the worked example ----------
+     All three fields are optional on a save and are written only once used, as `layout` is, so a save made
+     before them is the same blob it was. */
+  var POV = ['first person', 'third person limited', 'third person omniscient', 'second person', 'not sure'];
+
+  function text(v) { return (typeof v === 'string' || typeof v === 'number') ? String(v).trim() : ''; }
+  function normalizePov(v) { var t = text(v); return POV.indexOf(t) === -1 ? '' : t; }
+  /** { key: { quote, page } } for known box keys only, trimmed; an entry with neither is dropped. */
+  function normalizeEvidence(evidence) {
+    var src = (evidence && typeof evidence === 'object' && !Array.isArray(evidence)) ? evidence : {};
+    var out = {};
+    allKeys().forEach(function (k) {
+      var e = Object.prototype.hasOwnProperty.call(src, k) ? src[k] : null;
+      if (!e || typeof e !== 'object') return;
+      var quote = text(e.quote), page = text(e.page);
+      if (quote || page) out[k] = { quote: quote, page: page };
+    });
+    return out;
+  }
+  /** "12" reads "p. 12", "12-13" reads "pp. 12-13"; anything that does not start with a number is as typed. */
+  function pageText(page) {
+    var p = text(page);
+    if (!/^\d/.test(p)) return p;
+    return (/\d\s*(?:[-\u2013\u2014,&]|and|to)\s*\d/.test(p) ? 'pp. ' : 'p. ') + p;
+  }
+  /** The quote in curly quote marks, unless it was typed with its own. */
+  function quoteText(quote) {
+    var q = text(quote);
+    if (!q) return '';
+    return /^["\u201c\u00ab]/.test(q) ? q : '\u201c' + q + '\u201d';
+  }
+  /** The "Evidence from the text" rows of a state: the layout's boxes that have any, in diagram order. */
+  function evidenceList(st) {
+    var ev = normalizeEvidence(st && st.evidence);
+    return get(st && st.layout).boxes.filter(function (b) { return ev[b.key]; }).map(function (b) {
+      return { key: b.key, label: b.label, quote: quoteText(ev[b.key].quote), page: pageText(ev[b.key].page) };
+    });
+  }
+  /** An arrival (a share link) as this device would have written it: the six text fields, the box text of
+      every layout, and the layout, point of view, mood and evidence only when they say something. */
+  function normalizeDiagram(obj) {
+    var src = (obj && typeof obj === 'object') ? obj : {};
+    var out = {};
+    ['title', 'author', 'characters', 'setting', 'conflict', 'theme'].forEach(function (f) {
+      out[f] = String(src[f] == null ? '' : src[f]);
+    });
+    out.stages = normalizeStages(src.stages);
+    var layout = normalizeLayout(src.layout);
+    if (layout !== 'mountain') out.layout = layout;
+    var pov = normalizePov(src.pov);
+    if (pov) out.pov = pov;
+    var mood = text(src.mood);
+    if (mood) out.mood = mood;
+    var evidence = normalizeEvidence(src.evidence);
+    if (Object.keys(evidence).length) out.evidence = evidence;
+    return out;
+  }
+
+  /** The finished model "Print the worked example" prints, and "Load a sample story" types in. The story,
+      its quotes and its page numbers are invented for this page; nothing here is from a book. */
+  var EXAMPLE = {
+    title: 'The Lantern at Marrow Cove', author: 'Sample story',
+    characters: 'Odessa, a ferry keeper\'s daughter, and old Mr. Pell, who tends the cove light',
+    setting: 'A fishing village on a stormy coast, one autumn',
+    conflict: 'The cove light goes dark on the night the fleet is out, and Odessa must relight it herself',
+    theme: 'Courage can be quiet: doing the needed thing even when you are afraid',
+    pov: 'third person limited',
+    mood: 'tense, then hopeful',
+    stages: {
+      exposition: 'Odessa helps Mr. Pell tend the cove light each evening and wishes she were braver.',
+      rising: 'A storm rolls in with the fleet still out, the cove light blows out, and Mr. Pell slips on the tower stairs.',
+      climax: 'Alone in the dark tower, Odessa climbs to the lamp and strikes the flint.',
+      falling: 'The light steadies and the boats find their way in, one by one.',
+      resolution: 'Mr. Pell hands Odessa the keys, and she is not afraid to take them.'
+    },
+    evidence: {
+      climax: { quote: 'Her hands shook so badly that the first two sparks died, but she struck the flint again.', page: '14' },
+      resolution: { quote: 'He held out the ring of keys, and Odessa took them with steady hands.', page: '19' }
+    }
+  };
+  /** A fresh copy each time, so nothing a page does to it can change the model. */
+  function example() { return JSON.parse(JSON.stringify(EXAMPLE)); }
+
   var api = { ORDER: ORDER, LAYOUTS: LAYOUTS, isLayout: isLayout, normalizeLayout: normalizeLayout, get: get,
-    keys: keys, allKeys: allKeys, normalizeStages: normalizeStages, wordBank: wordBank };
+    keys: keys, allKeys: allKeys, normalizeStages: normalizeStages, wordBank: wordBank,
+    POV: POV, normalizePov: normalizePov, normalizeEvidence: normalizeEvidence, pageText: pageText, quoteText: quoteText,
+    evidenceList: evidenceList, normalizeDiagram: normalizeDiagram, example: example };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.PdbLayouts = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

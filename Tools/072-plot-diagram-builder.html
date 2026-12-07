@@ -174,6 +174,50 @@
   .present-grid-box { min-width: 0; text-align: center; display: flex; flex-direction: column; }
   .present-grid-box .present-stage-text { flex: 1; font-size: clamp(.95rem, 1.5vw, 1.35rem); overflow-wrap: anywhere; }
   .present-grid-box .present-stage-label { font-size: clamp(.8rem, 1.3vw, 1.1rem); }
+  /* ── evidence (improvement list E11, session 2): rows in the editor, a list under the diagram ── */
+  .elements-grid select { margin-bottom: .6rem; }
+  .evidence-row { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 7rem; gap: .2rem .8rem; align-items: start; margin-top: .7rem; }
+  .evidence-stage { font-weight: 700; font-size: .82rem; color: var(--accent); padding-top: 1.5rem; }
+  .evidence-row textarea { min-height: 2.6rem; margin-bottom: 0; }
+  .evidence-row input { margin-bottom: 0; }
+  .print-elements > div { overflow-wrap: anywhere; }
+  .print-evidence { margin-top: 1.2rem; font-size: .9rem; }
+  .print-evidence h2 { font-size: 1.05rem; margin: 0 0 .4rem; border-bottom: 1.5px solid var(--ink); }
+  .print-evidence ul { list-style: none; margin: 0; padding: 0; }
+  .print-evidence li { margin: 0 0 .35rem; break-inside: avoid; overflow-wrap: anywhere; }
+  /* A mountain with a list under it: the boxes flow in five columns so the list starts below the lowest
+     one, however much is in them. Without evidence the mountain prints from its own positions, as before. */
+  .print-mountain-wrap.flow { height: auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 8px; align-items: start; isolation: isolate; padding-bottom: 8px; }
+  .print-mountain-wrap.flow > svg { z-index: -1; }
+  .print-mountain-wrap.flow .print-stage-box { position: relative; left: auto !important; top: auto !important; width: auto; min-width: 0; background: var(--card); border: 1.5px solid var(--ink); border-radius: 6px; padding: 5px 6px 7px; overflow-wrap: anywhere; break-inside: avoid; }
+  .print-mountain-wrap.flow > div:nth-of-type(1), .print-mountain-wrap.flow > div:nth-of-type(5) { margin-top: 110px; }
+  .print-mountain-wrap.flow > div:nth-of-type(2), .print-mountain-wrap.flow > div:nth-of-type(4) { margin-top: 55px; }
+
+  /* ── projected sizes: nothing in Present is under 24px, and the sample diagram fits 1280x720. The
+     mountain is five columns stepped like a hill (the boxes' own left/top are for the editor and paper). ── */
+  #presentStage.active { padding-block: clamp(.6rem, 2vh, 2.5rem); }
+  .present-content { width: min(100%, 1760px); }
+  .present-exit-btn { font-size: max(24px, 1.5rem); line-height: 1.2; padding: .3rem .8rem; }
+  .present-title { font-size: clamp(2rem, 3.2vw, 3.4rem); line-height: 1.15; padding: 0 min(130px, 12vw); overflow-wrap: anywhere; }
+  .present-author { font-size: max(24px, 1.5rem, min(1.6vw, 2.8vh)); margin-bottom: .5rem; }
+  .present-elements { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .2rem 2rem; max-width: none; font-size: max(24px, 1.5rem, min(1.8vw, 3.2vh)); line-height: 1.25; margin-bottom: clamp(.6rem, 2vh, 2rem); }
+  .present-elements > div { overflow-wrap: anywhere; }
+  .present-mountain-wrap { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 .7rem; align-items: start; aspect-ratio: auto; max-width: none; isolation: isolate; }
+  .present-mountain-svg { z-index: -1; }
+  .present-mountain-wrap .present-stage-box { position: relative; left: auto !important; top: auto !important; width: auto; min-width: 0; background: #0c0f16; border-radius: 10px; }
+  .present-mountain-wrap > div:nth-of-type(1), .present-mountain-wrap > div:nth-of-type(5) { margin-top: clamp(56px, 13vh, 190px); }
+  .present-mountain-wrap > div:nth-of-type(2), .present-mountain-wrap > div:nth-of-type(4) { margin-top: clamp(28px, 6.5vh, 95px); }
+  .present-stage-label, .present-grid-box .present-stage-label { font-size: max(24px, 1.5rem, min(1.8vw, 3.2vh)); letter-spacing: 0; margin-bottom: .15rem; line-height: 1.2; overflow-wrap: anywhere; }
+  .present-mountain-wrap .present-stage-label { text-transform: none; }
+  .present-stage-text, .present-grid-box .present-stage-text { font-size: max(24px, 1.5rem, min(1.8vw, 3.2vh)); line-height: 1.22; padding: .35rem .5rem; overflow-wrap: anywhere; }
+  .present-stage-text.empty { color: #8b96a8; }
+  .present-grid { max-width: none; }
+  .present-evidence { width: 100%; margin-top: 2rem; font-size: max(24px, 1.5rem, min(1.8vw, 3.2vh)); line-height: 1.35; }
+  .present-evidence h2 { font-size: max(28px, 1.8rem, 2vw); margin: 0 0 .6rem; color: #8fb4d6; border-bottom: 2px solid #3a4658; }
+  .present-evidence ul { list-style: none; margin: 0; padding: 0 0 1rem; }
+  .present-evidence li { margin: 0 0 .6rem; overflow-wrap: anywhere; }
+  .present-evidence b { color: #8fb4d6; }
+
   /* Phone width (AI-30, rank 66): the mountain keeps its shape and the card scrolls. */
   @media (max-width: 480px) {
     .card:has(> .mountain-wrap) { overflow-x: auto; }
@@ -182,6 +226,11 @@
   @media (max-width: 640px) {
     .grid-editor, .present-grid { grid-template-columns: 1fr !important; }
     .grid-editor > *, .present-grid > * { grid-column: auto !important; }
+    .evidence-row { grid-template-columns: minmax(0, 1fr); }
+    .evidence-stage { padding-top: 0; }
+    .present-elements, .present-mountain-wrap { grid-template-columns: minmax(0, 1fr); }
+    .present-mountain-wrap > div:nth-of-type(n) { margin-top: .6rem; }
+    .present-title { padding: 3.5rem 0 0; }
   }
 </style>
 </head>
@@ -198,6 +247,7 @@
       <button class="secondary" id="printBtn">Print diagram</button>
       <button class="secondary" id="printBlankBtn" title="An empty diagram with its boxes labelled">Print blank (labelled boxes)</button>
       <button class="secondary" id="printSelfBtn" title="An empty diagram with no labels and a word bank to cut from or copy">Print blank (label it yourself)</button>
+      <button class="secondary" id="printExampleBtn" title="A finished diagram of a made-up story, to show what a good one looks like. Your saved diagrams are not touched.">Print the worked example</button>
     </div>
   </div>
 
@@ -230,6 +280,8 @@
       <div><label for="elSetting">Setting</label><textarea id="elSetting" placeholder="Where and when the story takes place"></textarea></div>
       <div><label for="elConflict">Conflict</label><textarea id="elConflict" placeholder="The main problem the character faces"></textarea></div>
       <div><label for="elTheme">Theme</label><textarea id="elTheme" placeholder="The bigger idea or lesson of the story"></textarea></div>
+      <div><label for="elPov">Point of view</label><select id="elPov"><option value="">(left off the diagram)</option></select></div>
+      <div><label for="elMood">Mood</label><input type="text" id="elMood" placeholder="How the story makes the reader feel"></div>
     </div>
   </div>
 
@@ -277,12 +329,18 @@
     <h2 id="gridTitle"></h2>
     <div class="grid-editor" id="gridEditor"></div>
   </div>
+
+  <div class="card" id="evidenceCard">
+    <h2>Evidence from the text</h2>
+    <p class="layout-note">A quote and a page number for any stage. They are listed under the diagram when you print or present it; a stage left empty is not listed.</p>
+    <div id="evidenceRows"></div>
+  </div>
 </div>
 
 <div id="printArea"></div>
 
 <div id="presentStage" aria-hidden="true">
-  <button type="button" class="present-exit-btn" id="presentExitBtn" title="Exit presentation (Esc)">&#10005; Exit presentation</button>
+  <button type="button" class="present-exit-btn" id="presentExitBtn" title="Exit presentation (Esc)" aria-label="Exit presentation">&#10005; Exit</button>
   <div class="present-content" id="presentContent"></div>
 </div>
 
@@ -300,7 +358,7 @@
   ['storyTitle', 'storyAuthor', 'elChar', 'elSetting', 'elConflict', 'elTheme', 'printBtn', 'printArea',
    'diagramSelect', 'newDiagramBtn', 'renameDiagramBtn', 'deleteDiagramBtn',
    'presentBtn', 'presentStage', 'presentContent', 'presentExitBtn',
-   'shareBtn', 'shareNote', 'printBlankBtn', 'printSelfBtn', 'layoutSelect', 'mountainCard', 'gridCard', 'gridTitle', 'gridEditor'].forEach(function (id) {
+   'shareBtn', 'shareNote', 'elPov', 'elMood', 'evidenceRows', 'printExampleBtn', 'printBlankBtn', 'printSelfBtn', 'layoutSelect', 'mountainCard', 'gridCard', 'gridTitle', 'gridEditor'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
   var stageEls = document.querySelectorAll('[data-stage]');   // the mountain's five; the grid layouts add their own as they are drawn
@@ -363,6 +421,8 @@
     els.elSetting.value = state.setting || '';
     els.elConflict.value = state.conflict || '';
     els.elTheme.value = state.theme || '';
+    els.elPov.value = PdbLayouts.normalizePov(state.pov);
+    els.elMood.value = state.mood || '';
     renderLayout();
     document.querySelectorAll('[data-stage]').forEach(function (ta) {
       var v = state.stages[ta.getAttribute('data-stage')] || '';
@@ -393,6 +453,7 @@
     els.mountainCard.hidden = name !== 'mountain';
     els.gridCard.hidden = name === 'mountain';
     els.gridEditor.textContent = '';
+    renderEvidence();
     if (name === 'mountain') return;
     els.gridTitle.textContent = lay.label;
     els.gridEditor.style.gridTemplateColumns = 'repeat(' + lay.cols + ', minmax(0, 1fr))';
@@ -415,6 +476,45 @@
     });
   }
 
+  /** One row of quote and page for each box of the layout shown, kept in state.evidence by box key (so,
+      like the box text, switching layout loses nothing). Built from elements: nothing typed is markup. */
+  function renderEvidence() {
+    var ev = state.evidence || {};
+    els.evidenceRows.textContent = '';
+    PdbLayouts.get(currentLayout()).boxes.forEach(function (b) {
+      var row = document.createElement('div');
+      row.className = 'evidence-row';
+      var stage = document.createElement('div');
+      stage.className = 'evidence-stage'; stage.textContent = b.label;
+      row.appendChild(stage);
+      [['quote', 'Quote', 'textarea'], ['page', 'Page', 'input']].forEach(function (f) {
+        var cell = document.createElement('div');
+        var lab = document.createElement('label');
+        var field = document.createElement(f[2]);
+        field.id = 'ev-' + f[0] + '-' + b.key;
+        field.setAttribute('data-' + f[0], b.key);
+        if (f[2] === 'input') field.type = 'text';
+        else field.rows = 2;
+        lab.htmlFor = field.id;
+        lab.textContent = f[1];
+        field.setAttribute('aria-label', f[1] + ' for ' + b.label);   // five boxes all labelled "Quote" need telling apart
+        field.value = (ev[b.key] && ev[b.key][f[0]]) || '';
+        field.addEventListener('input', function () { setEvidence(b.key, f[0], field.value); });
+        cell.appendChild(lab); cell.appendChild(field);
+        row.appendChild(cell);
+      });
+      els.evidenceRows.appendChild(row);
+    });
+  }
+  function setEvidence(key, part, value) {
+    var ev = (state.evidence && typeof state.evidence === 'object') ? state.evidence : {};
+    var entry = ev[key] || { quote: '', page: '' };
+    entry[part] = value;
+    if (entry.quote || entry.page) ev[key] = entry; else delete ev[key];
+    if (Object.keys(ev).length) state.evidence = ev; else delete state.evidence;
+    save();
+  }
+
   /** A grid box grows to hold what is typed (the handle still resizes it), so no text is ever scrolled out of sight. */
   function grow(ta) {
     if (!ta.offsetParent) return;   // hidden (the other layout's card): scrollHeight is 0 there, so wait until it shows
@@ -430,6 +530,14 @@
     renderLayout();
   });
   buildLayoutSelect();
+  PdbLayouts.POV.forEach(function (p) {
+    var o = document.createElement('option');
+    o.value = p; o.textContent = p.charAt(0).toUpperCase() + p.slice(1);
+    els.elPov.appendChild(o);
+  });
+  // Written only when they say something, like the layout.
+  els.elPov.addEventListener('change', function () { if (els.elPov.value) state.pov = els.elPov.value; else delete state.pov; save(); });
+  els.elMood.addEventListener('input', function () { if (els.elMood.value) state.mood = els.elMood.value; else delete state.mood; save(); });
 
   function renderDiagramSelect() {
     var names = listDiagrams();
@@ -524,24 +632,43 @@
 
   /* ---------- print ----------
      buildPrintHtml(st, mode) is the one function that draws a sheet from a state it is handed, so a save, a
-     blank and (session 2) a worked example are the same code and none of them touches storage.
+     blank and the worked example are the same code and none of them touches storage.
        mode 'filled'   the diagram as typed (the only mode the page had; a mountain save with no layout is
                        the same markup it always was)
        mode 'labelled' the layout's boxes, labelled, empty
        mode 'self'     the boxes empty and unlabelled, and a word bank of the labels in a fixed order that is
                        not the diagram's (PdbLayouts.wordBank) */
+  /** Point of view and mood as element lines: only when filled, so a diagram without them draws as before. */
+  function extraElements(st) {
+    var out = '';
+    var pov = PdbLayouts.normalizePov(st.pov);
+    var mood = String(st.mood || '').trim();
+    if (pov) out += '<div><b>Point of view:</b> ' + escapeHtml(pov) + '</div>';
+    if (mood) out += '<div><b>Mood:</b> ' + escapeHtml(mood) + '</div>';
+    return out;
+  }
+
+  /** "Evidence from the text" (stage, quote, page), under the diagram; nothing at all without any. */
+  function evidenceHtml(rows, cls) {
+    if (!rows.length) return '';
+    return '<div class="' + cls + '"><h2>Evidence from the text</h2><ul>' + rows.map(function (r) {
+      return '<li><b>' + escapeHtml(r.label) + ':</b> ' + escapeHtml(r.quote) + (r.page ? ' (' + escapeHtml(r.page) + ')' : '') + '</li>';
+    }).join('') + '</ul></div>';
+  }
+
   function buildPrintHtml(st, mode) {
     var name = PdbLayouts.normalizeLayout(st.layout);
     var lay = PdbLayouts.get(name);
     var blank = mode === 'labelled' || mode === 'self';
     var stages = st.stages || {};
+    var rows = blank ? [] : PdbLayouts.evidenceList(st);
     var head;
     var elementsHtml;
     if (blank) {
       head = '<h1 class="print-title">' + escapeHtml(lay.label) + '</h1>' +
         '<p class="print-sheet-name">Name <span class="print-blank-line"></span> &nbsp; Story <span class="print-blank-line"></span></p>';
       elementsHtml = '<div class="print-elements">' +
-        ['Characters', 'Setting', 'Conflict', 'Theme'].map(function (l) {
+        ['Characters', 'Setting', 'Conflict', 'Theme', 'Point of view', 'Mood'].map(function (l) {
           return '<div><b>' + l + ':</b> <span class="print-blank-line"></span></div>';
         }).join('') + '</div>';
     } else {
@@ -553,6 +680,7 @@
         '<div><b>Setting:</b> ' + escapeHtml(st.setting || EM_DASH) + '</div>' +
         '<div><b>Conflict:</b> ' + escapeHtml(st.conflict || EM_DASH) + '</div>' +
         '<div><b>Theme:</b> ' + escapeHtml(st.theme || EM_DASH) + '</div>' +
+        extraElements(st) +
         '</div>';
     }
     var body;
@@ -564,7 +692,7 @@
           : '<div class="stage-label">&nbsp;</div><div class="print-blank-box"></div>';
         return '<div class="print-stage-box" style="left:' + pos.left + ';top:' + pos.top + ';">' + inner + '</div>';
       }).join('');
-      body = '<div class="print-mountain-wrap"><svg style="position:absolute;top:0;left:0;width:100%;height:100%;" viewBox="0 0 1000 340" preserveAspectRatio="none">' +
+      body = '<div class="print-mountain-wrap' + (rows.length ? ' flow' : '') + '"><svg style="position:absolute;top:0;left:0;width:100%;height:100%;" viewBox="0 0 1000 340" preserveAspectRatio="none">' +
         '<polyline points="20,300 260,300 500,20 740,300 980,300" fill="none" stroke="#1f3550" stroke-width="4" stroke-linejoin="round"/></svg>' +
         stagesHtml + '</div>';
     } else {
@@ -582,7 +710,7 @@
         PdbLayouts.wordBank(name).map(function (w) { return '<span class="print-word">' + escapeHtml(w) + '</span>'; }).join('') +
         '</div></div>';
     }
-    return (blank ? '<div class="print-sheet-blank">' : '') + head + elementsHtml + body + bank + (blank ? '</div>' : '');
+    return (blank ? '<div class="print-sheet-blank">' : '') + head + elementsHtml + body + evidenceHtml(rows, 'print-evidence') + bank + (blank ? '</div>' : '');
   }
 
   function printSheet(st, mode) {
@@ -592,6 +720,8 @@
   els.printBtn.addEventListener('click', function () { printSheet(state, 'filled'); });
   els.printBlankBtn.addEventListener('click', function () { printSheet({ layout: state.layout, stages: {} }, 'labelled'); });
   els.printSelfBtn.addEventListener('click', function () { printSheet({ layout: state.layout, stages: {} }, 'self'); });
+  // The model is its own state: no save is read or written to print it.
+  els.printExampleBtn.addEventListener('click', function () { printSheet(PdbLayouts.example(), 'filled'); });
 
   /* ---------- presentation mode ----------
      A large-type, borderless, read-only render of the current diagram for
@@ -618,6 +748,7 @@
       '<div><b>Setting:</b> ' + escapeHtml(st.setting || EM_DASH) + '</div>' +
       '<div><b>Conflict:</b> ' + escapeHtml(st.conflict || EM_DASH) + '</div>' +
       '<div><b>Theme:</b> ' + escapeHtml(st.theme || EM_DASH) + '</div>' +
+      extraElements(st) +
       '</div>';
     var body;
     if (name === 'mountain') {
@@ -642,7 +773,8 @@
       }).join('') + '</div>';
     }
     return '<h1 class="present-title">' + escapeHtml(title) + '</h1>' +
-      (author ? '<p class="present-author">' + author + '</p>' : '') + elementsHtml + body;
+      (author ? '<p class="present-author">' + author + '</p>' : '') + elementsHtml + body +
+      evidenceHtml(PdbLayouts.evidenceList(st), 'present-evidence');
   }
 
   function renderPresentContent(st) {
@@ -706,7 +838,7 @@
     title: 'Share this diagram',
     noun: 'this diagram',
     filename: function () { return currentName || state.title || 'plot diagram'; },
-    note: 'The story title and author, all four story elements, the layout and the text in every box of every layout travel. Opening the link saves this diagram on the receiving device as a new saved diagram; nothing already saved there is changed.',
+    note: 'The story title and author, the story elements (point of view and mood too), the layout, the text in every box of every layout and the evidence quotes and pages travel. Opening the link saves this diagram on the receiving device as a new saved diagram; nothing already saved there is changed.',
     successMessage: 'Link copied. Opening it anywhere saves this diagram there alongside whatever is already saved.',
     onMessage: function (text, isError) { setShareNote(text, isError); }
   });
@@ -714,21 +846,6 @@
   function isPlausibleDiagram(obj) {
     return !!obj && typeof obj === 'object' && !Array.isArray(obj) &&
       (typeof obj.title === 'string' || (obj.stages && typeof obj.stages === 'object'));
-  }
-
-  /** An arrival as this device would have written it: the six text fields, the layout
-      (only when it is not the mountain) and the box text of every layout this tool knows about, and nothing else — `name` is the
-      library key, not part of the document, so it does not survive into the
-      stored blob. */
-  function normalizeDiagram(obj) {
-    var out = blankState();
-    ['title', 'author', 'characters', 'setting', 'conflict', 'theme'].forEach(function (f) {
-      out[f] = String(obj[f] == null ? '' : obj[f]);
-    });
-    out.stages = PdbLayouts.normalizeStages(obj.stages);
-    var layout = PdbLayouts.normalizeLayout(obj.layout);
-    if (layout !== 'mountain') out.layout = layout;
-    return out;
   }
 
   /** Consumes a ?diagram= link on load, saving the arrival as a NEW named
@@ -741,7 +858,7 @@
       onState: function (decoded) {
         var wanted = String(decoded.name || decoded.title || '').trim() || 'Shared Diagram';
         var name = uniqueName(wanted, listDiagrams());
-        persistDiagram(name, normalizeDiagram(decoded));
+        persistDiagram(name, PdbLayouts.normalizeDiagram(decoded));
         switchToDiagram(name);
         setShareNote('Loaded a shared diagram as “' + name + '”. Nothing already saved here was changed.');
         return true;
@@ -767,27 +884,38 @@
   }
 
   /* ---------- sample (P15, _shared/sample-data.js) ----------
-     An invented story. This page saves into the current diagram as you type, so the
-     sample is saved there like anything typed; Clear sample blanks the fields again. */
+     An invented story (PdbLayouts.example(), the one "Print the worked example" prints). This page saves
+     into the current diagram as you type, so the sample is saved there like anything typed; Clear sample
+     blanks the fields again. The quotes are filled after the page is on the mountain, and both "is this
+     empty" and "is the sample untouched" look at them, so neither button can lose a quote you typed. */
+  var EXAMPLE = PdbLayouts.example();
   var SAMPLE_FIELDS = {
-    storyTitle: 'The Lantern at Marrow Cove', storyAuthor: 'Sample story',
-    elChar: 'Odessa, a ferry keeper\'s daughter, and old Mr. Pell, who tends the cove light',
-    elSetting: 'A fishing village on a stormy coast, one autumn',
-    elConflict: 'The cove light goes dark on the night the fleet is out, and Odessa must relight it herself',
-    elTheme: 'Courage can be quiet: doing the needed thing even when you are afraid',
-    '[data-stage="exposition"]': 'Odessa helps Mr. Pell tend the cove light each evening and wishes she were braver.',
-    '[data-stage="rising"]': 'A storm rolls in, the fleet is out, and Mr. Pell slips on the stairs.',
-    '[data-stage="climax"]': 'Alone in the dark tower, Odessa climbs to the lamp and strikes the flint.',
-    '[data-stage="falling"]': 'The light steadies and the boats find their way in, one by one.',
-    '[data-stage="resolution"]': 'Mr. Pell hands Odessa the keys, and she is not afraid to take them.'
+    storyTitle: EXAMPLE.title, storyAuthor: EXAMPLE.author, elChar: EXAMPLE.characters,
+    elSetting: EXAMPLE.setting, elConflict: EXAMPLE.conflict, elTheme: EXAMPLE.theme,
+    elPov: EXAMPLE.pov, elMood: EXAMPLE.mood
   };
+  PdbLayouts.keys('mountain').forEach(function (k) { SAMPLE_FIELDS['[data-stage="' + k + '"]'] = EXAMPLE.stages[k]; });
+  function sampleValues() {
+    return Object.keys(SAMPLE_FIELDS).map(function (id) {
+      var n = id.charAt(0) === '[' ? document.querySelector(id) : els[id];
+      return n ? n.value : '';
+    });
+  }
   if (window.SampleData) SampleData.mount({
     before: els.storyTitle.closest('.card'),
     label: 'Load a sample story',
     what: 'This page saves as you type, so it is saved to the current diagram until you clear it.',
     fields: SAMPLE_FIELDS,
+    isEmpty: function () { return !state.evidence && sampleValues().every(function (v) { return !v.trim(); }); },
+    snapshot: function () { return JSON.stringify([sampleValues(), state.evidence || null]); },
     // The sample is a mountain story: show it on the mountain, not in a grid that cannot hold it.
-    fill: function () { if (state.layout) { delete state.layout; save(); renderLayout(); } }
+    fill: function () {
+      if (state.layout) { delete state.layout; }
+      state.evidence = PdbLayouts.example().evidence;
+      save();
+      renderLayout();
+    },
+    clear: function () { delete state.evidence; save(); renderEvidence(); }
   });
 })();
 </script>

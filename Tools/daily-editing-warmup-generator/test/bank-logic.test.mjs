@@ -12,8 +12,8 @@
 // and b0 to b23 are exactly the frozen copy below (append only: a hidden id is 'b' + index).
 //
 // The content counts (150+ rows, 13+ per typed category split about 4/4/5, mixed 12, no grade
-// under 45) are E01 part B's, which is not written yet: until the bank reaches 150 rows the suite
-// prints the counts and says SKIP for those targets. When part B lands they are enforced.
+// under 45) are E01 part B's (AI-252, 159 rows) and are enforced, with the brief's word counts per
+// grade for every row from b24 on.
 // Exits 1 on any failure.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -72,6 +72,25 @@ ROWS.forEach((r, i) => {
 });
 eq(bad, [], 'every row is well formed');
 
+// ---- b24 on (E01 part B): the content brief's shape rules, as far as a script can see them ------
+// (d) grade 6 under 12 words, grade 7 12 to 18, grade 8 15 to 22, counted on the fixed sentence;
+// (a) the broken sentence already has its end mark, and its first capital unless capitalization is
+// what is wrong; no sentence appears twice. What a script cannot see (exactly one error, the why
+// naming it, the topic rules) was read by a second model; HISTORY.md (AI-252) has its list.
+const RANGE = { 6: [1, 11], 7: [12, 18], 8: [15, 22] };
+const shape = [];
+ROWS.slice(24).forEach((r, j) => {
+  const id = 'b' + (j + 24), [broken, fixed, cat, grade] = r, n = words(fixed.replace(/[“”‘’]/g, ''));
+  const [lo, hi] = RANGE[grade] || [0, 0];
+  if (n < lo || n > hi) shape.push(`${id}: grade ${grade} sentence is ${n} words`);
+  if (!/[.?!]$|”$/.test(broken)) shape.push(`${id}: broken has no end mark`);
+  if (!/^[A-Z“]/.test(broken) && cat !== 'capitalization' && cat !== 'mixed') shape.push(`${id}: broken does not begin with a capital`);
+  if (cat === 'pronouns' || cat === 'other') shape.push(`${id}: a new row uses an old type (${cat})`);
+});
+eq(shape, [], 'rows from b24 on keep the brief’s word counts, end marks and types');
+const dup = ROWS.map(r => r[0]).filter((t, i, all) => all.indexOf(t) !== i);
+eq(dup, [], 'no broken sentence appears twice');
+
 // ---- b0 to b23: frozen (their text is F1's; their order is the hidden list's ids) ------------
 const FROZEN = [
   ['their going to the movies tonight', 'They’re going to the movies tonight.', 'homophones'],
@@ -109,13 +128,12 @@ ROWS.forEach(r => { byCat[r[2]] = byCat[r[2]] || { 6: 0, 7: 0, 8: 0, n: 0 }; byC
 console.log('  counts by grade: ' + JSON.stringify(byGrade));
 console.log('  counts by type:  ' + Object.entries(byCat).map(([k, v]) => `${k} ${v.n} (${v[6]}/${v[7]}/${v[8]})`).join(', '));
 ok([6, 7, 8].every(g => byGrade[g] > 0), 'every grade has sentences, so the Grade menu never empties the built-ins');
-if (ROWS.length >= 150) {
+{
+  ok(ROWS.length >= 150, `150 or more rows (${ROWS.length})`);
   ok(TYPED.every(k => byCat[k] && byCat[k].n >= 13), 'each typed category has 13 or more rows');
   ok(TYPED.every(k => byCat[k] && [6, 7, 8].every(g => byCat[k][g] >= 3)), 'split across grades 6, 7 and 8');
   ok(byCat.mixed && byCat.mixed.n >= 12, 'mixed has 12 or more');
   ok([6, 7, 8].every(g => byGrade[g] >= 45), 'no grade under 45');
-} else {
-  console.log(`  SKIP the content counts: ${ROWS.length} rows, part B (150+) is not written yet`);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);
