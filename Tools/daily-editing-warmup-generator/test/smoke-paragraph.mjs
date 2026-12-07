@@ -16,7 +16,8 @@
 // button lies inside the card, in fullscreen inside the VIEWPORT too (the stage is the screen, the
 // Prev / Reveal / Next row never leaves it, nothing is cut off), and no two lines overlap; on paper every
 // line lies inside its page. Legibility: on stage the paragraph is at least 20px before Reveal. axe finds
-// nothing serious on the tab. Nothing was printed on paper.
+// nothing serious on the tab. At 360 px none of the page's four tabs scrolls sideways and no button label
+// is squeezed, and all 24 paragraphs stay inside the card (AI-230b). Nothing was printed on paper.
 //
 // Run it also with FONTCONFIG_FILE pointing at a DejaVu-only config: GitHub CI has only DejaVu.
 // Port 9172. Exits 1 on any failure.
@@ -303,6 +304,39 @@ try {
     }
     eq(seenPages, 48, `${w}x${h} on paper: the check saw text on both pages of all 24`);
     eq(bad.slice(0, 3), [], `${w}x${h} on paper: every line of text lies inside its page and no two lines overlap`);
+    await page.close();
+  }
+
+  // ---- a phone: 360 px, no sideways scroll on any tab (AI-230b) -----------------------------------
+  {
+    const page = await open({ width: 360, height: 800 });
+    // the page's scroll width against the 360 px asked for, and any button whose label is wider than it
+    const phone = () => page.evaluate(() => ({
+      width: document.documentElement.scrollWidth,
+      squeezed: [...document.querySelectorAll('.tabs button, .stage.active button')]
+        .filter(b => b.getClientRects().length && b.scrollWidth > b.clientWidth + 1).map(b => b.textContent.trim())
+    }));
+    for (const tab of ['display', 'paragraph', 'sheet', 'bank']) {
+      await page.click(`.tab-btn[data-stage="${tab}"]`); await settle(page, 80);
+      const r = await phone();
+      ok(r.width <= 360, `360 px, ${tab} tab: no sideways scroll (the page is ${r.width}px wide)`);
+      eq(r.squeezed, [], `360 px, ${tab} tab: every button label fits its button`);
+    }
+    await page.click('.tab-btn[data-stage="paragraph"]'); await settle(page, 80);
+    const bad = [];
+    for (let i = 0; i < LIST.length; i++) {
+      for (const revealed of [false, true]) {
+        if (revealed) await page.click('#pgRevealBtn');
+        const r = await layout(page, '#pgCard', '#pgCard', true, false);
+        const f = await phone();
+        bad.push(...r.bad.concat(f.width > 360 ? [`the page is ${f.width}px wide`] : [], f.squeezed.map(t => 'squeezed button ' + t))
+          .map(b => `[p${i}${revealed ? ' revealed' : ''}] ${b}`));
+        if (revealed) await page.click('#pgRevealBtn');
+      }
+      await next(page);
+    }
+    eq(bad.slice(0, 3), [], '360 px: all 24 paragraphs, shown and revealed, lie inside the card, no overlap, no sideways scroll');
+    eq(page.__errs, [], '360 px: no page errors');
     await page.close();
   }
 
