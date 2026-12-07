@@ -14998,6 +14998,25 @@ the readouts, Play/Step/Skip/speed, three predict questions, snapshot, fullscree
   `SimKit.mountPrint` with blank axes, the plateau table and the particle drawing boxes, and its `smoke-preview-adopters` entry.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
+### 142 — Seasons & Tilt
+
+*`Tools/142-seasons-and-tilt.html`, support in `Tools/seasons-and-tilt/`. Improvement list S11 (science.md "### S11"), part
+1 of the spec's two shipped 2026-12-07 (AI-236, v776): the model (`st-model.js`, `SeasonsModel`), the orbit view and the
+noon close-up in a 900x340 stage, the date, tilt and latitude sliders and Where on Earth, the seven readouts and the distance
+sentence, Play/Step/speed, three predict questions, snapshot, fullscreen: see HISTORY.*
+
+- **Part 2 — the daylight chart, presets and print.** The stage grows to the spec's 900x600 (the viewBox's height and the
+  `#stage` width rule's 2.647 go back to 1.5; the readouts stay under it or move back to the side column, measured): the bottom
+  900x280 is the day length (hours) against the year for the chosen latitude, a cursor at the date, month ticks and a faint
+  second curve for the sunlight share (`SeasonsModel.sunlightShare`, drawn in the SVG as 139's curve is, or with `SimKit.plot`
+  if its time axis fits); the smoke's spec line "the tilt-0 preset flattens the daylight curve" then reads the drawn curve. The
+  eight presets (spec item 6: Mar equinox 79, Jun solstice 172, Sep equinox 265, Dec solstice 355, tilt 0, tilt 45, equator all
+  year, Arctic Circle 66.56; no tween under reduced motion). The print sheet through `SimKit.mountPrint` (spec item 8: the year
+  chart blank for one latitude, a four-date table to fill, the sentence frame) and its `smoke-preview-adopters` entry. The
+  `?sim=` share link if wanted (registry `share: { param: 'sim' }`, an `inline-sinks` baseline line, `test:handoffs`).
+  Screenshots the spec names for part 2: the tilt-0 preset with its flat curve.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
 ### 143 — Atom Builder
 
 *`Tools/143-atom-builder.html`, support in `Tools/atom-builder/`. Improvement list S13 (science.md "### S13"), part 1 of the
@@ -15020,7 +15039,7 @@ snapshot, fullscreen: see HISTORY.*
 ### 144 — Energy Skate Ramp
 
 *`Tools/144-energy-skate-ramp.html`, support in `Tools/energy-skate-ramp/`. Improvement list S17 (science.md "### S17"), part 1
-of the spec's three shipped 2026-12-07 (AI-238, v776): the model (`er-model.js`, `RampModel`: a monotone-cubic track through 6
+of the spec's three shipped 2026-12-07 (AI-238, v777): the model (`er-model.js`, `RampModel`: a monotone-cubic track through 6
 points, arc-length motion by symplectic Euler at dt 1/480, friction, sticking, the four places, bumpers at the ends), the
 frictionless half-pipe on Earth with the draggable skater, the four energy bars, the readouts, the mass slider, the speed and
 height label, Play/Step/speed/Reset, two predict questions, snapshot, fullscreen: see HISTORY.*

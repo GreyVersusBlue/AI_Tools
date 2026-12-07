@@ -712,6 +712,8 @@
     "Tools/reading-sorts/test/smoke-sorts.mjs",
     "Tools/states-of-matter/test/sm-model.test.mjs",
     "Tools/states-of-matter/test/smoke-states-of-matter.mjs",
+    "Tools/seasons-and-tilt/test/st-model.test.mjs",
+    "Tools/seasons-and-tilt/test/smoke-seasons-tilt.mjs",
     "Tools/atom-builder/test/ab-model.test.mjs",
     "Tools/atom-builder/test/smoke-atom-builder.mjs",
     "Tools/food-web/test/fw-model.test.mjs",

@@ -2339,6 +2339,15 @@
       keys: [],
     },
     {
+      slug: 'seasons-and-tilt',
+      title: 'Seasons & Tilt',
+      file: 'Tools/142-seasons-and-tilt.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage). The date, the tilt and the latitude are in memory
+         only; part 1 has no share link yet. */
+      keys: [],
+    },
+    {
       slug: 'food-web',
       title: 'Food Web',
       file: 'Tools/141-food-web.html',
