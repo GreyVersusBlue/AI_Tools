@@ -2202,7 +2202,7 @@
      "d": "1376ms",
      "href": "Tools/050-civics-role-card-generator.html",
      "tool": "civics-simulation-role-cards",
-     "tags": "social studies civics government simulation role cards mock trial printable case file packet agenda ballot vote rubric reflection un security council constitutional convention",
+     "tags": "social studies civics government simulation role cards mock trial printable case file packet agenda ballot vote rubric reflection un security council constitutional convention supreme court tinker first amendment how a bill becomes a law congress veto presidential election electoral college",
      "filterTags": "cards groups printable social-studies",
      "per": "65",
      "name": "Government/Civics Simulation Role Card Generator",
@@ -2216,7 +2216,7 @@
      "grade": "A",
      "gradeTitle": "Comment: objection, sustained, per the card.",
      "icon": "t050",
-     "readme": "Prints the whole simulation: role cards, private case files, an agenda with time boxes, ballots, a scoring rubric, and reflection sheets. Five starter templates (Mock Trial, Debate, Legislative Simulation, UN Security Council, Constitutional Convention) or build from scratch, saved by name."
+     "readme": "Prints the whole simulation: role cards, private case files, an agenda with time boxes, ballots, a scoring rubric, and reflection sheets. Eight starter templates (Mock Trial, Debate, Legislative Simulation, UN Security Council, Constitutional Convention, Supreme Court Case: Tinker v. Des Moines, How a Bill Becomes a Law, Presidential Election) or build from scratch, saved by name."
     },
     {
      "href": "Tools/115-electoral-college-map.html",

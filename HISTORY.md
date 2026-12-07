@@ -9,6 +9,40 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-226 H09 part 1 (selector line code): 050 three more simulation templates, Tinker, Bill, Election (improvement list row 119, 2026-12-06, `CACHE_VERSION` v761; no decision number)
+
+Part 1 of H09: three keys added to `TEMPLATES` in `Tools/civics-role-card-generator/crcg-templates.js`, before `blank`,
+so the menu now lists eight templates and Blank. Each has six agenda phases, a ballot, five rubric criteria, roles named
+by job and a case file on every role (each template's roles share one opening, `TINKER_FACTS`, `GARDEN_BILL`,
+`ELECTION_RULES`, then a paragraph of their own).
+
+- `supreme_court_tinker` (16 seats, 9 vote cards, 45 min). **Call: 8 Associate Justices, not the spec's 4.** The spec's
+  Justice 4 gives 12 seats, under its own 14-to-24 rule, and the real Court that decided Tinker had nine. The holding
+  (7 to 2, "schoolhouse gate", the substantial-interference test, Black and Harlan dissenting) is in the last agenda cue
+  only and in no case file, so the room votes before it hears the answer; the suite holds that.
+- `bill_to_law` (21 seats: 11 House, 9 Senate, the President; 20 roll-call cards, 47 min): fictional H.R. 101, the School
+  Garden Grant Act. The Senate committee's summer-care amendment is what makes the texts differ and sends it to conference;
+  the President's card gives sign, veto (override 8 of 11 and 6 of 9) and law-without-signature after 10 days, Sundays
+  excepted, in session.
+- `presidential_election` (19 seats, 12 secret ballots, 48 min). **Call: the spec's 12 Voters are three voter roles by
+  state (5, 4, 3)**, so each state's ballots can be counted by its own delegation, and the three State Delegations count
+  and do not vote, except the Medium State's (4 voters) on a tie. The debrief cue works a popular-vote loser winning
+  10 of 15 electoral votes from the room's own states.
+
+Facts checked by a second model (Sonnet) against the opinion at Cornell LII (393 U.S. 503) and archives.gov. Oyez and
+congress.gov refused automated fetches, so the bill steps were checked against senate.gov, house.gov and Art. I sec. 7
+instead. **Not checked against "How Our Laws Are Made" itself.** It changed: the substantial-interference wording (now
+the opinion's, and no longer "only if"), "hostile remarks, but no threats or acts of violence", the district's rule
+"applied to every student who wore an armband", and two Election lines that said a Small State voter counts for more,
+which is false in the room (7/5, 5/4 and 3/3 electoral votes per voter). The Large State's tie sentence was dropped,
+because 5 voters cannot tie.
+
+`test:civics-kit` (port 8152) now checks eight templates in the menu and, for each new one, seats, ballots, agenda
+minutes, rubric and print counts. It also measures every printed text line with a Range against its card, packet, slip,
+sheet or table cell, and checks for overlap, at 1280x720, 1920x1080, 1024x768 and a 720 px letter width, under both the
+default font and DejaVu. Left for H09: part 2 (City Council, Roman Senate, Trade Negotiation) and the "Run it" view.
+Nothing was printed on paper.
+
 ## AI-221 E23 (selector line code): new tool 136 Reading Sorts — theme vs topic, point of view, author's purpose (improvement list row 107, 2026-12-06, `CACHE_VERSION` v759, built as v758 and moved above AI-222's v758; no decision numbers)
 
 The whole row. `Tools/136-reading-sorts.html` with `Tools/reading-sorts/`:
