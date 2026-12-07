@@ -1110,6 +1110,24 @@
      "readme": "A projector page with two draggable points on a coordinate plane from −10 to 10 (or focus a point and use the arrow keys; snap to whole or half units). The line runs across the plane with a slope triangle whose dashed legs read \"run 2\" and \"rise 3\" (a negative rise is drawn downward), the y-intercept is marked, and the panel shows the exact slope as a reduced fraction (a decimal only when it ends; \"undefined\" for a vertical line), the equation in slope-intercept, point-slope or standard form, and a table of values from an editable start. \"Hide the equation\" blanks the equation and the table's y column for \"what's the rule?\", and Challenge places two seeded lattice points with the equation hidden. Snapshot saves a PNG; \"Print this view\" prints the plane, slope, equation and table on one page (blanks to fill in when hidden), with a preview. Every number is an exact fraction, never a float. Stores only its settings, never the points. Works offline."
     },
     {
+     "href": "Tools/137-equation-balance.html",
+     "tool": "equation-balance",
+     "added": "2026-12-06",
+     "tags": "math algebra equations equation balance scale solving one-step two-step inverse operations do the same to both sides check substitution step list projector",
+     "filterTags": "projector math",
+     "per": "137",
+     "name": "Equation Balance",
+     "pitch": "A hanging scale for one- and two-step equations. Press Subtract 3 or Divide by 2 and the scale stays level while the equation and a step list update, ending at x = 4 with a check by substitution.",
+     "comment": "What you do to one side, you do to the other.",
+     "chips": [
+      "projector",
+      "math"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: what you do to one side, you do to the other.",
+     "readme": "A projector page with a hanging scale: x blocks (up to 8, then a \"×k\" badge; a fraction of x is one block labelled \"x ÷ 4\"), unit weights (up to 12, then one stack) and negatives as red balloons with the minus sign written in them. Type or load an equation, or make a seeded one-step or two-step equation (its number opens it again), then type an amount and press Add, Subtract, Multiply or Divide: the operation is done to both sides, the beam stays level, and a numbered step list reads \"Subtract 3 from both sides → 2x = 8\" until x = 4, with \"Check: 2(4) + 3 = 11 ✓\". Undo and Start over. Every number is an exact fraction (3x = 4 ends at x = 4/3, never 1.33). Stores only the kind of equation, never an equation or a step. Works offline."
+    },
+    {
      "d": "1324ms",
      "href": "Tools/078-unit-conversion-chart-builder.html",
      "tool": "unit-conversion-chart-builder",
@@ -2876,6 +2894,7 @@
   "word-problem-warmup-generator",
   "pythagorean-explorer",
   "slope-line-explorer",
+  "equation-balance",
   "unit-conversion-chart-builder",
   "daily-editing-warmup-generator",
   "spelling-list-builder",
