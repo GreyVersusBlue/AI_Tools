@@ -320,6 +320,8 @@
     "test:reading-sorts": "node Tools/reading-sorts/test/smoke-sorts.mjs",
     "test:states-of-matter": "node Tools/states-of-matter/test/sm-model.test.mjs",
     "test:states-of-matter-smoke": "node Tools/states-of-matter/test/smoke-states-of-matter.mjs",
+    "test:atom-builder": "node Tools/atom-builder/test/ab-model.test.mjs",
+    "test:atom-builder-smoke": "node Tools/atom-builder/test/smoke-atom-builder.mjs",
     "test:food-web": "node Tools/food-web/test/fw-model.test.mjs",
     "test:food-web-smoke": "node Tools/food-web/test/smoke-food-web.mjs",
     "test:economy-sim": "node Tools/economy-classroom-sim/test/ecs-engine.test.mjs",

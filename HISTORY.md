@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-235 S09 part 1 (selector line code): new tool 141 Food Web, the model, the Ocean web, remove and ripple (improvement list row 127, 2026-12-07, `CACHE_VERSION` v774; no decision numbers)
+## AI-235 S09 part 1 (selector line code): new tool 141 Food Web, the model, the Ocean web, remove and ripple (improvement list row 127, 2026-12-07, `CACHE_VERSION` v775, built as v774 and moved above AI-237's v774; no decision numbers)
 
 Part 1 of the spec's three (model + Ocean + remove/ripple). The Pond and Forest webs and the energy-pyramid view (part 2), and
 Build mode, the `food-web:custom:v1` key with its `?web=` link, and print (part 3) are in BACKLOG.md's 141 section.
@@ -84,6 +84,45 @@ the paragraph, and `test:editing-import` failed there. It fit under Huginn's own
 - `test:editing-paragraph` now checks at 360 px: no sideways scroll on any of the four tabs, no button label wider than its
   button, and all 24 paragraphs, shown and revealed, inside the card. It fails 9 ways on the old page under DejaVu.
 - Fullscreen at projector sizes is untouched. No real phone was used.
+
+## AI-237 S13 part 1 (selector line code): new tool 143 Atom Builder, the data, the model, the atom drawing and the steppers (improvement list row 129, 2026-12-07, `CACHE_VERSION` v774; no decision numbers)
+
+Part 1 of the spec's two. The clickable 36-element table, the family highlight, the presets and print (part 2) are in
+BACKLOG.md's 143 section.
+
+- **`Tools/atom-builder/ab-data.js`** (`AtomData`, precached, pure): Z 1-36 with symbol, name, mass (IUPAC CIAAW 2021
+  abridged weights), family (the spec's eight), neutral shells and `commonN` (the most abundant isotope's
+  neutrons). **`ab-model.js`** (`AtomModel`): `identify({p,n,e})` (element, mass number, charge, isotope name, common or not,
+  family, shells, outer, valence: null for Sc-Zn, which say "outer shell"), the ion rule (remove from the outermost shell
+  first; add to the outermost until 8, 2 for the first, then a new shell), `eRange(p)` = max(0, p-4)..p+3, `clamp`, and the
+  words. `npm run test:atom-builder`: every point in the spec's Done when, the table against an independently typed copy,
+  every (p, e) in range, and 13 mutants (the spec's two: outermost-first dropped, charge off by one), each killed.
+- **143.** One 900x600 SVG stage: the atom (protons with a plus sign and plain outline, neutrons with a dotted outline and no
+  sign, packed on a sunflower spiral that shrinks the particles as the nucleus grows; one ring per shell with its electrons
+  spaced evenly, each with a minus sign; the not-to-scale and "rings are a simple model" notes under it), "just counts"
+  (the nucleus as "11 p+ / 12 n", each ring's count in a pill), the element as a chemist writes it (mass number, atomic
+  number, symbol, charge as Na+ / Fe2+ / N3-) with its name and "Neutral atom / Positive ion / Negative ion", and a key that
+  counts each particle. Side column: the steppers (buttons; Left/Right and +/- on a focused stepper), the electrons held to
+  their range as the protons change, Make it neutral / Common isotope / Reset (also n, c, r), the toggle, nine readouts at
+  24 px, and a simplification note for a transition-metal ion. Three predict questions (the spec's), snapshot, fullscreen.
+  Nothing stored; opens at carbon-12. `npm run test:atom-builder-smoke` (port 9196): 80 checks, green with the default fonts
+  and with DejaVu only, including the picture matching the model and every text inside its place with no overlap for 110
+  atoms (every element neutral and at both ends of its electron range, and no-element cases) in both views at 1280x720,
+  1920x1080 and 1024x768, readouts, steppers and big stage text 24 px or more at 1280x720, and no sideways scroll at 360 px.
+- **Calls taken.** Argon is 39.95, not the spec's 39.948: IUPAC has given argon an interval, [39.792, 39.963], since 2017, and
+  39.95 is its abridged value (a mutant holds it; the interval checked on ciaaw.org's argon page by web search). Aluminum and sulfur in US spelling. The right of the stage holds the element card and
+  key until part 2's table replaces them. A neutron carries no "0" mark: the dotted outline and the absence of a plus are its
+  signal. The electrons' stepper keeps the kit's fixed 0-39 range and the page holds it to the moving one (the kit is
+  unchanged). No orbit loop (the spec's optional one), so no Play/Step and nothing for reduced motion to stop. Predict put in
+  part 1, as no part of the split named it. No share link yet, so no registry `share` or inline-sinks line.
+- **Checked.** A second model (Sonnet) checked all 36 rows (mass, common isotope, shells, family, names) and the model's ion
+  statements: no errors; it worked from its own knowledge, with no web access. A second pass (Sonnet) over every sentence on the page
+  and the landing row: the first prediction's explanation was garbled (rewritten) and "No: carbon-12 is" now reads "No: the
+  common isotope is carbon-12"; the spec's "about 1/10,000 the width" was judged acceptable (the real ratio is 1/10,000 to
+  1/100,000) and kept. check:registry, tests, index, dedupe, entities,
+  hidden-flex, print-clip, inline-sinks, docs-commands, adoption, social, precache --base, lint, test:registry, a11y --only
+  143, theme and brand green.
+- **Not verified.** Nothing has been shown on a real projector; the steppers were pressed by Playwright.
 
 ## AI-233 S04 part 1 (selector line code): new tool 139 States of Matter, the energy model, the heating curve and the state readout (improvement list row 125, 2026-12-06, `CACHE_VERSION` v771, built as v768 and moved above main's v770; no decision numbers)
 

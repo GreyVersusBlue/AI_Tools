@@ -1714,6 +1714,24 @@
      "readme": "A heater (100 J each second at full power, or below 0 to take energy out) adds energy to 1 gram of ice at -20 °C, and the heating curve draws itself, temperature against the energy added: it climbs, stays flat at 0 °C while the ice melts (334 J), climbs, and stays flat at 100 °C while the water boils (2260 J), to steam at 120 °C. Cooling runs the cursor back along the curve and names freezing and condensing. Drag the cursor or use the arrow keys to set the energy; Step adds 10 J; Skip to the next change of state. A thermometer, a strip of the five states and readouts for the temperature in °C and kelvin, the state, the energy added, the fraction melted or boiled and the average particle speed. Three predict questions and a PNG snapshot. Textbook values for water. On the simulation kit; opens paused; nothing is stored."
     },
     {
+     "href": "Tools/143-atom-builder.html",
+     "tool": "atom-builder",
+     "added": "2026-12-07",
+     "tags": "science chemistry physical science atom atoms atomic structure protons neutrons electrons nucleus electron shells bohr model element elements periodic table atomic number mass number isotope isotopes ion ions charge valence electrons simulation projector",
+     "filterTags": "projector science",
+     "per": "143",
+     "name": "Atom Builder",
+     "pitch": "Add protons, neutrons and electrons to a Bohr-style atom and watch the element, its mass number, its charge and its electron shells change.",
+     "comment": "One proton makes all the difference.",
+     "chips": [
+      "projector",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: one proton makes all the difference.",
+     "readme": "Steppers add or take away protons, neutrons and electrons (buttons, or Left/Right and +/- on the keyboard), for the first 36 elements. The picture is a Bohr-style atom: the nucleus packed with plus-signed protons and dotted neutrons, rings of electrons, and the notes that it is not to scale and that rings are a simple model; a switch shows just the counts instead. Beside it the element written with its mass number, atomic number and charge, and readouts for the element, atomic number, mass number, charge, isotope name (carbon-14), electrons per shell (2-8-1), valence electrons (outer shell for the transition metals), family and whether it is the common isotope. Make it neutral, Common isotope, Reset, three predict questions and a PNG snapshot. Atomic weights from IUPAC 2021. On the simulation kit; nothing is stored."
+    },
+    {
      "href": "Tools/141-food-web.html",
      "tool": "food-web",
      "added": "2026-12-07",
@@ -3037,6 +3055,7 @@
   "context-clues-practice",
   "reading-sorts",
   "states-of-matter",
+  "atom-builder",
   "food-web"
  ],
  "tasks": [

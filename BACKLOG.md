@@ -14998,11 +14998,30 @@ the readouts, Play/Step/Skip/speed, three predict questions, snapshot, fullscree
   `SimKit.mountPrint` with blank axes, the plateau table and the particle drawing boxes, and its `smoke-preview-adopters` entry.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
+### 143 — Atom Builder
+
+*`Tools/143-atom-builder.html`, support in `Tools/atom-builder/`. Improvement list S13 (science.md "### S13"), part 1 of the
+spec's two shipped 2026-12-07 (AI-237, v774): the data (`ab-data.js`, `AtomData`, Z 1-36, IUPAC 2021 weights), the model
+(`ab-model.js`, `AtomModel.identify`, ion shells outermost first), the Bohr-style atom with the "just counts" view, the element
+card and particle key, the three steppers with Make it neutral / Common isotope / Reset, the readouts, three predict questions,
+snapshot, fullscreen: see HISTORY.*
+
+- **Part 2 — the table, families, presets and print.** The clickable 36-element table in its real layout (periods 1-4) in the
+  stage's right 360x520 (spec item 4: tiles coloured *and* hatched by family with symbol, Z and mass, the current element
+  ringed; tiles are buttons in reading order; a click sets p, n = `commonN`, e = p). Part 1's element card and particle key sit
+  in that space now (`CARD_*`, `KEY_*` in the page): move the notation into the side column or above the atom when the table
+  comes. The "Highlight family" select (None + the 8 of `AtomData.FAMILIES`). The presets (Hydrogen-1; Carbon-12 then
+  Carbon-14; Sodium and sodium ion; Chlorine and chloride ion; Neon; Iron). Print through `SimKit.mountPrint`: three blank Bohr
+  diagrams with rings, the protons/neutrons/electrons/mass number/charge table with three rows from the current atom, and
+  periods 1-4 blank for family colouring, with its `smoke-preview-adopters` entry. Smoke: clicking Na builds `[2,8,1]`; a
+  stepper moves the family highlight; the table's keyboard order. Screenshot: the family highlight.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
 
 ### 141 — Food Web
 
 *`Tools/141-food-web.html`, support in `Tools/food-web/`. Improvement list S09 (science.md "### S09"), part 1 of the spec's
-three shipped 2026-12-07 (AI-235, v774): the model (`fw-model.js`, `WebModel`, with `pyramid` and `validate` already in it),
+three shipped 2026-12-07 (AI-235, v775): the model (`fw-model.js`, `WebModel`, with `pyramid` and `validate` already in it),
 the Ocean web, remove/add back, the ripple round by round, one predict question, snapshot, fullscreen: see HISTORY.*
 
 - **Part 2 — the Pond and Forest webs and the energy pyramid.** Add the spec's Pond and Forest webs to `fw-webs.js` (their
