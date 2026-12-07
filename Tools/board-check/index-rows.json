@@ -1860,6 +1860,24 @@
      "readme": "A measuring instrument on the projector, set to a hidden reading for the class to read. A graduated cylinder (10, 25, 50 or 100 mL), drawn whole and magnified, with the meniscus curving up the glass; or a 30 cm ruler with the object on it and each end magnified, the object starting at the 0 mark or not (so the reading needs a subtraction). The class reads to the smallest mark and estimates one more digit; Reveal shows the true value, the accepted range (the value plus or minus half the smallest division, for example \"62.0 to 63.0 mL\"), the smallest division and a tip on technique. Before Reveal the reading is in no text and no screen-reader label. New reading (Reading #1, #2 and so on, the same on every machine), guide lines, presets, a practice run of six readings, two questions for the class about the meniscus and eye level, a PNG snapshot and fullscreen. On the simulation kit; nothing is stored. The balance and the thermometer, and a printable worksheet, are still to come."
     },
     {
+     "href": "Tools/148-light-and-mirrors.html",
+     "tool": "ray-box",
+     "added": "2026-12-07",
+     "tags": "science physical science physics light optics ray box ray diagram reflection law of reflection plane mirror refraction Snell's law refractive index normal angle of incidence angle of reflection angle of refraction critical angle glass acrylic water slab lateral shift protractor waves NGSS MS-PS4-2 simulation projector",
+     "filterTags": "projector science",
+     "per": "148",
+     "name": "Light & Mirrors",
+     "pitch": "A ray box for the projector: aim it at a plane mirror or a glass, acrylic or water slab and read the angles of incidence, reflection and refraction, each measured from the normal.",
+     "comment": "Measure from the normal, not the surface.",
+     "chips": [
+      "projector",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: measure from the normal, not the surface.",
+     "readme": "A ray box on the projector, with one, three or five parallel rays, that you drag by its body and turn by a round handle, a slider (-80 to 80 degrees) or the [ and ] keys; turning swings it round the spot where the ray lands, so the ray stays on its mark. Aim it at a plane mirror (drag it, turn it by its handle; its hatched back stops the light) or at a 300 by 120 slab of glass (n = 1.52), acrylic (1.49), water (1.333) or a custom index from 1.00 to 2.50. At the selected hit a dotted normal, an optional protractor with a tick every 10 degrees from the normal, arcs and labels show the angles, and the side column gives the angle of incidence, reflection and refraction to one decimal, n1 and n2, the critical angle where there is one, and whether the ray reflects, bends toward the normal or bends away from it; Next hit moves along the ray. The ray leaves a slab parallel to the way it went in, shifted sideways. Two presets (Plane mirror: reflection law; Into a glass slab), two questions for the class, a PNG snapshot and fullscreen. One colour of light only. On the simulation kit; nothing is stored. The prism, the semicircle block and total internal reflection, then the weak reflections, the periscope and a printable sheet, are still to come."
+    },
+    {
      "d": null,
      "href": "Tools/111-cer-argument-builder.html",
      "tool": "cer-paragraph-builder",
@@ -3172,7 +3190,8 @@
   "forces-and-motion",
   "supply-and-demand",
   "natural-selection",
-  "virtual-lab-bench"
+  "virtual-lab-bench",
+  "ray-box"
  ],
  "tasks": [
   {

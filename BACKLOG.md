@@ -15202,6 +15202,33 @@ ruler, Reveal, New reading, guide lines, presets, the two cylinder questions, sn
   `smoke-preview-adopters` entry with two buttons (sheet and key). The "Eye level demo" toggle (cylinder only): an eye above,
   level with and below the surface, the line of sight and the apparent shift, marked "exaggerated".
 
+### 148 — Light & Mirrors
+
+*`Tools/148-light-and-mirrors.html`, support in `Tools/ray-box/`. Improvement list S20 (science.md "### S20"), part 1 of
+the spec's three shipped 2026-12-07 (AI-246, v786): the model (`rb-model.js`, `RayModel`: reflection, Snell, the critical
+angle, Fresnel, the lateral shift, `trace()` over mirrors and polygon blocks with the 30-interaction cap), the ray box (1, 3
+or 5 rays; drag, turning handle, slider, `[` and `]`), the plane mirror and the slab (glass, acrylic, water, custom 1.00 to
+2.50), normals, protractor, angle labels and the readouts at the selected hit, Next hit, the two presets "Plane mirror:
+reflection law" and "Into a glass slab", the predict questions (a) and (b), snapshot, fullscreen: see HISTORY.*
+
+- **Part 2 — the prism, the semicircle and total internal reflection.** Add "Prism" (60 degrees) and "Semicircle block" (a
+  D shape: a polygon of enough sides that the curved face reads as round, the flat face's normal through the centre) to the
+  Object choice, through `RayModel.trace` (it already takes any polygon and does total internal reflection: the pure suite
+  holds TIR at 42 and 45 degrees). The readout already says "Total internal reflection" and "None: no light leaves". The
+  presets "Bending away: glass to air at 40 degrees", "Total internal reflection" (the glass semicircle, aimed at the flat
+  face's centre through the curved face so it meets the flat face at 45) and "Prism", and "Water to air" (critical 48.6);
+  the page's "dispersion is not modelled" note by the prism; predict question (c) (45 inside glass: reflects completely,
+  critical 41.1). The spec's smoke items: the TIR preset shows no transmitted ray and the readout says so. A rotation
+  handle for the blocks if the semicircle needs one. Extend `smoke-ray-box.mjs`'s layout loop to both objects.
+- **Part 3 — weak reflections, the periscope, print.** "Show weak reflections" (default off; `trace(..., { weak: true })`
+  already returns `kind: 'weak'` segments with Fresnel intensities: draw them fainter, and drop "(a faint reflection, not drawn)" from
+  the reflection readout when they show), "Two mirrors (periscope)" (two mirrors at 45 degrees; the pure suite already holds
+  the exit ray parallel and displaced), its preset, an optional ray sweep that is off under reduced motion, and print
+  through `SimKit.mountPrint` (a protractor grid for drawing the rays, a table of incidence, reflection and refraction at
+  three settings prefilled for the teacher's key, the formulas; Preview and the `smoke-preview-adopters` entry). A `?sim=`
+  share link through `SimKit.state` only if wanted (registry `share`, inline-sinks baseline, the handoffs/rollover suites).
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-147.
+
 ## Deferred notes moved from index.html (AI-75)
 
 These were an HTML comment at the top of `index.html`, removed in AI-75 (2026-11-17) so the page stops shipping dev notes to every visitor. Text is verbatim. Note 4 is no longer enforced by anything on the page; `check:index` and `build:index` hold the generated rows.
