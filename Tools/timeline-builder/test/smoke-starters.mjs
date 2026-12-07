@@ -10,7 +10,8 @@
 //   - every text element stays inside its container: each event label's date and title (measured with a
 //     Range over the text, never a guessed width) inside the label box, each era label inside the canvas
 //     and inside its own band, every event label inside the timeline's scroll area;
-//   - nothing overlaps: no two event labels, no two era labels, no era label over an event label.
+//   - nothing overlaps: no two event labels, no two era labels, no era label over an event label;
+//   - the page itself never scrolls sideways (a long canvas scrolls inside .timeline-scroll).
 // Then, once per entry, "Map + timeline print" builds its page: one pin badge on the strip per placed
 // event, every map pin inside the map box, one era band per era on the strip, and, in print media, every
 // key item and legend item inside the page with its text inside its box.
@@ -30,6 +31,9 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const URL_PAGE = BASE + '/Tools/015-timeline-builder.html';
 const SHOTS = process.env.SHOTS || '';
 const SIZES = [[1280, 720], [1920, 1080], [1024, 768]];
+// The smallest a starter's strip titles may print. The American Revolution example prints at about 6.9px;
+// must not print smaller (Egypt's 3,000 years printed at about 1.9px before the map print capped its width; the example prints at about 6.9px).
+const MIN_TITLE_PX = 5.5;
 
 let passed = 0, failed = 0;
 const ok = (cond, label) => {
@@ -141,13 +145,18 @@ for (const [w, h] of SIZES) {
     eq(meas.bands, expected.eras.length, `${L} one era band per era on screen`);
     eq(meas.eraLabels.join('|'), expected.eras.map(e => e.label).join('|'), `${L} era labels named`);
     eq(meas.labels, expected.events.length, `${L} one label per event`);
+    const widths = await pg.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: window.innerWidth }));
+    ok(widths.doc <= widths.win, `${L} the page does not scroll sideways; the timeline scrolls in its own box (${widths.doc} > ${widths.win})`);
     ok(meas.problems.length === 0, `${L} text inside its containers, nothing overlapping: ${meas.problems.slice(0, 6).join('; ')}`);
     if (m.key !== 'americanRevolution') {
       ok(new RegExp('Opened the starter timeline as “' + expected.name).test(await pg.textContent('#shareNote')), `${L} the note names it`);
     }
     if (SHOTS && w === 1920 && m.key !== 'americanRevolution') {
-      await pg.evaluate(() => window.scrollTo(0, 0));
-      await pg.locator('#timelineCanvas').scrollIntoViewIfNeeded();
+      await pg.evaluate(() => {
+        const sc = document.querySelector('.timeline-scroll');
+        sc.scrollLeft = 0;
+        window.scrollTo(0, Math.max(0, sc.getBoundingClientRect().top + window.scrollY - 420));
+      });
       await pg.screenshot({ path: path.join(SHOTS, `screen-${m.key}-1920x1080.png`) });
     }
   }
@@ -182,12 +191,20 @@ for (const m of menu) {
       badges: document.querySelectorAll('#mapPrintPages .mapStrip .pin-num').length,
       markers: document.querySelectorAll('#mapPrintPages .mapStrip .marker').length,
       stripBands: document.querySelectorAll('#mapPrintPages .mapStrip .era-band').length,
+      // The strip is the screen timeline scaled to fit; this is how big its .78rem titles print.
+      titlePx: (() => {
+        const inner = document.querySelector('#mapPrintPages .mapStrip > div');
+        const m = inner && /scale\(([\d.]+)\)/.exec(inner.style.transform);
+        return m ? +(parseFloat(m[1]) * 0.78 * parseFloat(getComputedStyle(document.documentElement).fontSize)).toFixed(2) : 0;
+      })(),
     };
   });
   eq(built.pages, 1, `${L} one page`);
   eq(built.badges, placed, `${L} one pin badge on the strip per placed event`);
   eq(built.markers, expected.events.length, `${L} every event on the strip`);
   eq(built.stripBands, expected.eras.length, `${L} its era bands on the strip`);
+  console.log(`  ${m.key}: strip titles print at ${built.titlePx}px`);
+  ok(built.titlePx >= MIN_TITLE_PX, `${L} strip titles print at least ${MIN_TITLE_PX}px (got ${built.titlePx})`);
   ok(built.pins.length >= 1 && built.pins.every(p => p.left > 0 && p.left < built.w && p.top > 0 && p.top < built.h),
     `${L} every map pin inside the map box (${built.pins.length} pins)`);
 

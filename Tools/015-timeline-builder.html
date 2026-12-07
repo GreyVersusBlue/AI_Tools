@@ -67,8 +67,11 @@
 
   .toolbar select { font-family: inherit; font-size: .9rem; padding: .5rem .6rem; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--card); color: var(--ink); }
 
-  .layout { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 1.4rem; align-items: start; }
-  @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+  /* minmax(0, 1fr), not 1fr: a bare 1fr column grows to its widest child, so a
+     long timeline's canvas used to widen the whole page (2,359px at 1920 for the
+     example) instead of scrolling inside .timeline-scroll (H05). */
+  .layout { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+  @media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); } }
 
   label { display: block; font-weight: 600; font-size: .82rem; margin-bottom: .3rem; }
   .hint { color: var(--muted); font-size: .78rem; margin: -.15rem 0 .6rem; }
@@ -503,7 +506,7 @@
     <button class="secondary" style="width:auto;" id="importTimelineBtn">Import JSON</button>
     <input type="file" id="importTimelineFile" accept="application/json,.json" style="display:none;">
     <label for="starterSelect" style="margin:0;font-weight:600;font-size:.85rem;">Starter:</label>
-    <select id="starterSelect"></select>
+    <select id="starterSelect" style="width:auto;"></select>
     <button class="secondary" style="width:auto;" id="loadExampleBtn">Load starter</button>
     <button class="secondary" style="width:auto;" id="presentBtn">▶ Present</button>
     <button class="secondary" style="width:auto;" id="shareBtn">🔗 Share timeline&hellip;</button>
@@ -1285,6 +1288,15 @@
     var catColorMap = TimelineLayout.buildCategoryColorMap(data.events);
     var range = TimelineLayout.yearRangeOf(data.events.concat(data.eras));
     var pxPerYear = TimelineLayout.autoPxPerYear(range.min, range.max);
+    // Optional, and set only by the map+timeline print: the widest the
+    // poster may be. autoPxPerYear never goes under 2 px a year, so a
+    // 3,000-year timeline (H05's Ancient Egypt) made a 6,000 px poster that
+    // the one-page strip then shrank to unreadable text. Capped, a long span
+    // packs its labels into more rows instead; any span the floor never
+    // reached (under 900 years) is exactly as before.
+    if (data.maxWidthPx) {
+      pxPerYear = Math.min(pxPerYear, Math.max(0.1, (data.maxWidthPx - 140) / Math.max(1, range.max - range.min)));
+    }
     var masterLayout = TimelineLayout.computeLayout(data.events, pxPerYear, 70, range, scaleMode);
     var sharedRange = { min: masterLayout.minYear, max: masterLayout.maxYear };
     var showTrackLabels = data.tracks.length > 1;
@@ -2005,7 +2017,7 @@
       var stripH = Math.max(MAP_STRIP_MIN_PX, Math.min(MAP_STRIP_H_PX, Math.floor(MAP_PAGE_H_PX - usedPx)));
       strip.style.height = stripH + 'px';
 
-      var poster = buildTimelinePoster({ pinNumbers: pinNumbers });
+      var poster = buildTimelinePoster({ pinNumbers: pinNumbers, maxWidthPx: 1940 });
       if (poster.width && poster.height) {
         // Uniform scale, exactly like the tiled print: never stretched on one
         // axis, and centred in whichever direction has room left over.

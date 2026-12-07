@@ -41,6 +41,15 @@ Part 1 of 2 (the spec's split point). The five modern timelines are left in `BAC
   Independence" over Bunker Hill, and Greece and Rome did the same. The top lane now measures the era label row and
   keeps its labels above the line clear of it (the line stays centred, so the lane grows on both halves). Timelines
   without eras render as before.
+- **Two more 015 fixes the screenshots showed.** (1) The map print's strip shrank a long timeline to unreadable text:
+  `autoPxPerYear` never goes under 2 px a year, so Egypt's 3,070 years made a 6,280 px poster and its titles printed at
+  about 1.9 px. The map print now passes `maxWidthPx: 1940` to `renderTimelineCanvas()`, which caps px-per-year so the
+  poster is at most that wide (the labels pack into more rows instead); every starter's strip titles print at 6.1 px,
+  the example's at 6.9 px as before (no span under 900 years is changed), and the smoke holds 5.5 px. The screen and
+  the tiled print are unchanged. (2) `.layout`'s second column was a bare `1fr`, which grows to its widest child, so a
+  long canvas widened the whole page (2,359 px at 1920 even for the example) instead of scrolling inside
+  `.timeline-scroll`; it is `minmax(0, 1fr)` now, and the smoke asserts the page never scrolls sideways. The Starter
+  select is `width:auto` (the Timeline select beside it is full-width, as before).
 - **Tests.** `test:timeline-starters` (pure, vm, 916 checks; `COUNTS` accepts 5 now and 10 after part 2) and
   `test:timeline-starters-smoke` (port 9161): every menu entry at 1280x720, 1920x1080 and 1024x768, event-label text
   measured inside its label with a Range, era labels inside the canvas and their own band, no label overlapping another
@@ -50,7 +59,7 @@ Part 1 of 2 (the spec's split point). The five modern timelines are left in `BAC
 - **Not verified.** Nothing was printed on paper. Coordinates were checked from a model's recall, not against a live
   gazetteer. The long ancient timelines print their strip scaled down to fit one page (Egypt's 3,000-year span is the
   smallest text), which the tool already did for any long span; it was measured as not overlapping, not judged for
-  legibility on paper.
+  legibility on paper beyond the 6.1 px figure.
 
 ## AI-221 E23 (selector line code): new tool 136 Reading Sorts — theme vs topic, point of view, author's purpose (improvement list row 107, 2026-12-06, `CACHE_VERSION` v759, built as v758 and moved above AI-222's v758; no decision numbers)
 
