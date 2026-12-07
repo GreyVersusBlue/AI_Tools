@@ -716,6 +716,8 @@
     "Tools/seasons-and-tilt/test/smoke-seasons-tilt.mjs",
     "Tools/atom-builder/test/ab-model.test.mjs",
     "Tools/atom-builder/test/smoke-atom-builder.mjs",
+    "Tools/food-web/test/fw-model.test.mjs",
+    "Tools/food-web/test/smoke-food-web.mjs",
     "Tools/economy-classroom-sim/test/ecs-engine.test.mjs",
     "Tools/economy-classroom-sim/test/smoke-economy.mjs",
     "Tools/context-clues-practice/test/cc-data.test.mjs",

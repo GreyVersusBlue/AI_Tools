@@ -324,6 +324,8 @@
     "test:seasons-tilt-smoke": "node Tools/seasons-and-tilt/test/smoke-seasons-tilt.mjs",
     "test:atom-builder": "node Tools/atom-builder/test/ab-model.test.mjs",
     "test:atom-builder-smoke": "node Tools/atom-builder/test/smoke-atom-builder.mjs",
+    "test:food-web": "node Tools/food-web/test/fw-model.test.mjs",
+    "test:food-web-smoke": "node Tools/food-web/test/smoke-food-web.mjs",
     "test:economy-sim": "node Tools/economy-classroom-sim/test/ecs-engine.test.mjs",
     "test:economy-sim-smoke": "node Tools/economy-classroom-sim/test/smoke-economy.mjs",
     "test:context-clues-data": "node Tools/context-clues-practice/test/cc-data.test.mjs",
