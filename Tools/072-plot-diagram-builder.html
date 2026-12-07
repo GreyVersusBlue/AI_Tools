@@ -189,7 +189,7 @@
      one, however much is in them. Without evidence the mountain prints from its own positions, as before. */
   .print-mountain-wrap.flow { height: auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 8px; align-items: start; isolation: isolate; padding-bottom: 8px; }
   .print-mountain-wrap.flow > svg { z-index: -1; }
-  .print-mountain-wrap.flow .print-stage-box { position: relative; left: auto !important; top: auto !important; width: auto; min-width: 0; background: var(--card); border: 1.5px solid var(--ink); border-radius: 6px; padding: 5px 6px 7px; overflow-wrap: anywhere; }
+  .print-mountain-wrap.flow .print-stage-box { position: relative; left: auto !important; top: auto !important; width: auto; min-width: 0; background: var(--card); border: 1.5px solid var(--ink); border-radius: 6px; padding: 5px 6px 7px; overflow-wrap: anywhere; break-inside: avoid; }
   .print-mountain-wrap.flow > div:nth-of-type(1), .print-mountain-wrap.flow > div:nth-of-type(5) { margin-top: 110px; }
   .print-mountain-wrap.flow > div:nth-of-type(2), .print-mountain-wrap.flow > div:nth-of-type(4) { margin-top: 55px; }
 

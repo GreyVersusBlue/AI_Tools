@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-250 E11 session 2 (selector line code): 072's evidence quotes, point of view and mood, and the worked-example print (improvement list row 114, 2026-12-07, `CACHE_VERSION` v789; no decision numbers). E11 is complete.
+## AI-250 E11 session 2 (selector line code): 072's evidence quotes, point of view and mood, and the worked-example print (improvement list row 114, 2026-12-07, `CACHE_VERSION` v790; no decision numbers). E11 is complete.
 
 - **Evidence from the text.** A new card under the diagram has a quote and a page box for each stage of the layout shown,
   kept in `state.evidence` by box key (switching layout loses nothing). Present and Print list it under the diagram (stage,
@@ -29,7 +29,8 @@ to add a to-do to this file, it belongs there instead.
   rewritten) and the resolution quote assumed an earlier refusal (rewritten). Pack: `Tools/plot-diagram-builder/pdb-layouts.js`.
 - **Tests.** `test:plot-layouts` 81, `test:plot-diagram` 486, both default fonts and DejaVu only. The suite now measures
   text word by word: a space hanging at the end of a wrapped pre-wrap line read as 3px outside its box under DejaVu.
-  **Not verified:** nothing printed on paper or shown on a real projector.
+  `audit-print --only plot-diagram-builder` found the stepped print boxes could split across a page; they now
+  `break-inside: avoid`, and it is clean. **Not verified:** nothing printed on paper or shown on a real projector.
 
 ## AI-248 G05 part 1 (selector line code): `_shared/remote.js`, the generic phone page, heartbeat and re-offer (improvement list row 140, Path 8 P1, 2026-12-07, `CACHE_VERSION` v788, built as v786 and moved above main's v787; no decision numbers)
 

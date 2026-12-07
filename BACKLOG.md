@@ -14237,7 +14237,7 @@ default.
 ### 072 — Story Elements / Plot Diagram Builder
 
 *`Tools/072-plot-diagram-builder.html`, support in `Tools/plot-diagram-builder/`. Improvement list E11 is complete
-(AI-218 v757: four layouts and the two blank prints; AI-250 v789: evidence quotes, point of view and mood, the
+(AI-218 v757: four layouts and the two blank prints; AI-250 v790: evidence quotes, point of view and mood, the
 worked-example print); see HISTORY.*
 
 #### Quick Wins
