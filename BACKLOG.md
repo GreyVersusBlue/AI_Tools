@@ -14854,7 +14854,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/082-citation-generator.html`; formatting in `Tools/citation-generator/cg-format.js` (`CgFormat`).*
 
-- **Improvement list E14, sessions 2 and 3 left** (session 1 shipped v785, AI-247: the formatters moved into
+- **Improvement list E14, sessions 2 and 3 left** (session 1 shipped v787, AI-247: the formatters moved into
   `cg-format.js` behind `test/golden-old.json`, and every entry shows its in-text citation, with an optional page
   field, `fields.intextPage`). Session 2: types `podcast`, `speech`, `poem` (the spec's goldens in
   `AI_Tools-IMPROVEMENT-SPECS/ela.md` E14), `fields.annotation` and the Annotated print. Session 3: the "how to cite"
@@ -15197,6 +15197,56 @@ see HISTORY.*
   generations with chance off, and a link reproduces a seeded run. Reset already replays a run from its seed, so the link
   only has to carry the seed and the settings.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-145.
+
+### 147 — Virtual Lab Bench
+
+*`Tools/147-virtual-lab-bench.html`, support in `Tools/lab-bench/`. Improvement list S19 (science.md "### S19"), part 1 of
+the spec's three shipped 2026-12-07 (AI-245, v785): the model for all four instruments (`lb-model.js`, `BenchModel`: scales,
+the half-a-mark rule, accepted ranges, rider sums, geometry round trip, seeded readings on `Grouping.rng`, the practice run,
+`sheet()`'s item list), the drawing (`lb-draw.js`, `BenchDraw.drawInstrument`) of the four graduated cylinders and the
+ruler, Reveal, New reading, guide lines, presets, the two cylinder questions, snapshot, fullscreen: see HISTORY.*
+
+- **Part 2 — the triple-beam balance and the thermometer.** Draw both in `BenchDraw.drawInstrument` from
+  `BenchModel.valueToGeometry` (the model already has them: `balance` riders `{ r500, r100, front }` summed by `readBalance`,
+  `thermo` -20 to 110 C, a red alcohol column, never mercury); add them to the Instrument choice, the presets "Triple-beam
+  balance" and "Thermometer", and `BenchModel.PRACTICE` (which changes the practice run's readings: say so in HISTORY); the
+  balance's "Set the riders yourself" mode with three draggable riders on `SimKit.drag` (keys step one notch, Shift the 10 g
+  beam jump) and the smoke assertion that a rider moved by keyboard changes the reading by exactly one notch; the spec's
+  predict prompt (b), largest rider first. Extend `smoke-lab-bench.mjs`'s leak, read-back and layout loops to both.
+- **Part 3 — the worksheet generator and the eye-level demo.** Print through `PrintKit` with Preview: items 6-20, an
+  instruments mix (checkboxes), the seed shown and editable, each item drawn by `BenchDraw.drawInstrument` with "Reading:
+  ______ unit", the key (true value and accepted range) on page two, and a one-page "How to read" card; the items are
+  `BenchModel.sheet(seed, { count, instruments })` (already pure and tested). A share link that regenerates the same sheet
+  (`SimKit.state`, which needs a `share` entry in the registry and an inline-sinks baseline line), and the
+  `smoke-preview-adopters` entry with two buttons (sheet and key). The "Eye level demo" toggle (cylinder only): an eye above,
+  level with and below the surface, the line of sight and the apparent shift, marked "exaggerated".
+
+### 148 — Light & Mirrors
+
+*`Tools/148-light-and-mirrors.html`, support in `Tools/ray-box/`. Improvement list S20 (science.md "### S20"), part 1 of
+the spec's three shipped 2026-12-07 (AI-246, v786): the model (`rb-model.js`, `RayModel`: reflection, Snell, the critical
+angle, Fresnel, the lateral shift, `trace()` over mirrors and polygon blocks with the 30-interaction cap), the ray box (1, 3
+or 5 rays; drag, turning handle, slider, `[` and `]`), the plane mirror and the slab (glass, acrylic, water, custom 1.00 to
+2.50), normals, protractor, angle labels and the readouts at the selected hit, Next hit, the two presets "Plane mirror:
+reflection law" and "Into a glass slab", the predict questions (a) and (b), snapshot, fullscreen: see HISTORY.*
+
+- **Part 2 — the prism, the semicircle and total internal reflection.** Add "Prism" (60 degrees) and "Semicircle block" (a
+  D shape: a polygon of enough sides that the curved face reads as round, the flat face's normal through the centre) to the
+  Object choice, through `RayModel.trace` (it already takes any polygon and does total internal reflection: the pure suite
+  holds TIR at 42 and 45 degrees). The readout already says "Total internal reflection" and "None: no light leaves". The
+  presets "Bending away: glass to air at 40 degrees", "Total internal reflection" (the glass semicircle, aimed at the flat
+  face's centre through the curved face so it meets the flat face at 45) and "Prism", and "Water to air" (critical 48.6);
+  the page's "dispersion is not modelled" note by the prism; predict question (c) (45 inside glass: reflects completely,
+  critical 41.1). The spec's smoke items: the TIR preset shows no transmitted ray and the readout says so. A rotation
+  handle for the blocks if the semicircle needs one. Extend `smoke-ray-box.mjs`'s layout loop to both objects.
+- **Part 3 — weak reflections, the periscope, print.** "Show weak reflections" (default off; `trace(..., { weak: true })`
+  already returns `kind: 'weak'` segments with Fresnel intensities: draw them fainter, and drop "(a faint reflection, not drawn)" from
+  the reflection readout when they show), "Two mirrors (periscope)" (two mirrors at 45 degrees; the pure suite already holds
+  the exit ray parallel and displaced), its preset, an optional ray sweep that is off under reduced motion, and print
+  through `SimKit.mountPrint` (a protractor grid for drawing the rays, a table of incidence, reflection and refraction at
+  three settings prefilled for the teacher's key, the formulas; Preview and the `smoke-preview-adopters` entry). A `?sim=`
+  share link through `SimKit.state` only if wanted (registry `share`, inline-sinks baseline, the handoffs/rollover suites).
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-147.
 
 ## Deferred notes moved from index.html (AI-75)
 

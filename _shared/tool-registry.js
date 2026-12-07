@@ -2394,6 +2394,24 @@
       keys: [],
     },
     {
+      slug: 'virtual-lab-bench',
+      title: 'Virtual Lab Bench',
+      file: 'Tools/147-virtual-lab-bench.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage). The instrument, the reading number, whether it is revealed and
+         the count of reveals are in memory only; part 1 has no share link (the worksheet's link is part 3). */
+      keys: [],
+    },
+    {
+      slug: 'ray-box',
+      title: 'Light & Mirrors',
+      file: 'Tools/148-light-and-mirrors.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage). Where the ray box, the mirror and the slab are, the angle, the material
+         and the switches are in memory only; part 1 has no share link. */
+      keys: [],
+    },
+    {
       slug: 'economy-classroom-sim',
       title: 'Budget / Economy Classroom Simulation',
       file: 'Tools/134-economy-classroom-sim.html',
