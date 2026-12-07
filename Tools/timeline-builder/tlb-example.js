@@ -145,5 +145,25 @@
     };
   }
 
-  global.TimelineExample = { build: build };
+  /* The starter menu (H05). The example stays first and is what the menu
+     opens on, so "Load starter" with nothing changed does exactly what the old
+     "Load example" button did. The starters come from tlb-starters.js when it
+     is loaded; without it the menu is the example alone. */
+  var EXAMPLE_KEY = 'americanRevolution';
+
+  function list() {
+    var out = [{ key: EXAMPLE_KEY, title: 'American Revolution (example)',
+      blurb: 'The example: Boston to Yorktown, 1770 to 1783.' }];
+    var starters = global.TimelineStarters;
+    return starters ? out.concat(starters.list()) : out;
+  }
+
+  /** A fresh timeline for a menu key, or null for a key nobody knows. */
+  function buildKey(key) {
+    if (key === EXAMPLE_KEY) return build();
+    var starters = global.TimelineStarters;
+    return starters ? starters.build(key) : null;
+  }
+
+  global.TimelineExample = { build: build, list: list, buildKey: buildKey, EXAMPLE_KEY: EXAMPLE_KEY };
 })(window);

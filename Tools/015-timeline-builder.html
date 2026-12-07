@@ -42,6 +42,7 @@
 <script src="timeline-builder/tlb-story.js"></script>
 <script src="timeline-builder/tlb-worksheet.js"></script>
 <script src="timeline-builder/tlb-example.js"></script>
+<script src="timeline-builder/tlb-starters.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -501,7 +502,9 @@
     <button class="secondary" style="width:auto;" id="exportTimelineBtn">Export JSON</button>
     <button class="secondary" style="width:auto;" id="importTimelineBtn">Import JSON</button>
     <input type="file" id="importTimelineFile" accept="application/json,.json" style="display:none;">
-    <button class="secondary" style="width:auto;" id="loadExampleBtn">Load example</button>
+    <label for="starterSelect" style="margin:0;font-weight:600;font-size:.85rem;">Starter:</label>
+    <select id="starterSelect"></select>
+    <button class="secondary" style="width:auto;" id="loadExampleBtn">Load starter</button>
     <button class="secondary" style="width:auto;" id="presentBtn">▶ Present</button>
     <button class="secondary" style="width:auto;" id="shareBtn">🔗 Share timeline&hellip;</button>
   </div>
@@ -867,7 +870,7 @@
    'presentBtn','storyOverlay','storyTitle','storyCounter','storyExitBtn','storyBody',
    'storyCat','storyDate','storyEventTitle','storyPlace','storyDesc','storyPhoto',
    'storyMap','storyMapLayer','storyNoMapNote','storyStrip','storyPrevBtn','storyNextBtn',
-   'loadExampleBtn','shareBtn','shareNote',
+   'loadExampleBtn','starterSelect','shareBtn','shareNote',
    'viewScreenBtn','viewPrintBtn','viewCompareBtn','screenView','printPreview','compareView',
    'timelineCanvas','screenLegend','printViewInner','compareSelect','compareCanvas','compareLegend'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
@@ -1323,6 +1326,18 @@
       canvas.appendChild(eraLabel);
     });
 
+    // The era labels sit in a row along the top of the canvas, so the top
+    // lane keeps that row clear of its highest event labels (H05: a label
+    // used to be drawn under "War of Independence" on the example itself).
+    // Measured, not assumed; a page built hidden measures 0 and falls back
+    // to the CSS's own sizes (.35rem from the top, a .68rem line, padding).
+    var eraRowPx = 0;
+    var firstEraLabel = canvas.querySelector('.era-label');
+    if (firstEraLabel) {
+      eraRowPx = (firstEraLabel.offsetTop + firstEraLabel.offsetHeight) || (1.45 * remPx);
+      eraRowPx += Math.round(.3 * remPx);
+    }
+
     var gridlines = TimelineLayout.computeGridlines(sharedRange.min, sharedRange.max, pxPerYear, 70, scaleMode);
     gridlines.forEach(function (g) {
       var gridLine = document.createElement('div');
@@ -1342,7 +1357,7 @@
     // Each track gets its own lane, stacked vertically, sharing the same
     // x-axis (pxPerYear/sharedRange) so events on different tracks that
     // happened in the same year still line up in the same column.
-    data.tracks.forEach(function (track) {
+    data.tracks.forEach(function (track, trackIndex) {
       var lane = document.createElement('div');
       lane.className = 'track-lane';
       // top/height are assigned after packing — see the end of this function.
@@ -1486,7 +1501,10 @@
       // The line stays at the lane's vertical centre, so both sides get the
       // room the deeper of the two needs.
       var depth = TimelineLayout.packedDepth(packed);
-      var neededPx = 2 * Math.max(depth.above, depth.below) + remPx;
+      // The top lane's labels above the line must also clear the era row:
+      // the line stays centred, so the room is added to both halves.
+      var aboveRoom = depth.above + (trackIndex === 0 && eraRowPx ? Math.max(0, eraRowPx - remPx / 2) : 0);
+      var neededPx = 2 * Math.max(aboveRoom, depth.below) + remPx;
       lanes.push({ el: lane, height: Math.max(LANE_REM * remPx, neededPx) });
     });
 
@@ -3056,14 +3074,38 @@
     return !!state && (state.events.length > 0 || state.eras.length > 0);
   }
 
+  /* The starter menu (H05): the American Revolution example first, then the
+     starter timelines from tlb-starters.js. Each opens as its own saved
+     timeline through installTimeline(), as the example always has. */
+  TimelineExample.list().forEach(function (s) {
+    var opt = document.createElement('option');
+    opt.value = s.key;
+    opt.textContent = s.title;
+    opt.title = s.blurb;
+    els.starterSelect.appendChild(opt);
+  });
+
   els.loadExampleBtn.addEventListener('click', function () {
+    var key = els.starterSelect.value || TimelineExample.EXAMPLE_KEY;
+    var isExample = key === TimelineExample.EXAMPLE_KEY;
+    var picked = TimelineExample.list().filter(function (s) { return s.key === key; })[0];
+    if (!picked) return;
     if (hasUnsavedLookingWork() &&
-        !confirm('Open the built-in American Revolution example?\n\n"' + state.name +
+        !confirm((isExample ? 'Open the built-in American Revolution example?'
+          : 'Open the built-in starter timeline “' + picked.title + '”?') + '\n\n"' + state.name +
           '" stays saved and you can switch back to it from the Timeline menu.')) return;
-    var name = installTimeline(TimelineExample.build());
+    var name = installTimeline(TimelineExample.buildKey(key));
     setActiveView('screen');
-    setShareNote('Opened the example timeline as “' + name + '”. Ten of its eleven events have a place, ' +
-      'so try “Map + timeline print” to see the map and the timeline on one page.');
+    if (isExample) {
+      setShareNote('Opened the example timeline as “' + name + '”. Ten of its eleven events have a place, ' +
+        'so try “Map + timeline print” to see the map and the timeline on one page.');
+      return;
+    }
+    var placed = state.events.filter(function (ev) {
+      return ev.place && isFinite(ev.place.lat) && isFinite(ev.place.lon);
+    }).length;
+    setShareNote('Opened the starter timeline as “' + name + '”. ' + placed + ' of its ' + state.events.length +
+      ' events have a place, so try “Map + timeline print” to see the map and the timeline on one page.');
   });
 
   /* ---------- share a timeline: _shared/share.js (Path 6 P2) ----------

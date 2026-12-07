@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v760';
+const CACHE_VERSION = 'v761';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -770,6 +770,7 @@ const OPEN_ONCE = {
     "Tools/timeline-builder/tlb-image.js",
     "Tools/timeline-builder/tlb-layout.js",
     "Tools/timeline-builder/tlb-places.js",
+    "Tools/timeline-builder/tlb-starters.js",
     "Tools/timeline-builder/tlb-store.js",
     "Tools/timeline-builder/tlb-story.js",
     "Tools/timeline-builder/tlb-worksheet.js"

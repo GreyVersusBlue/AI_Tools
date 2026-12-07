@@ -506,6 +506,8 @@
     "test:timeline-blank-order-core": "node Tools/timeline-builder/test/smoke-blank-order-core.mjs",
     "test:timeline-blank-order": "node Tools/timeline-builder/test/smoke-blank-order.mjs",
     "test:timeline-photos": "node Tools/timeline-builder/test/smoke-photos.mjs",
+    "test:timeline-starters": "node Tools/timeline-builder/test/starters.test.mjs",
+    "test:timeline-starters-smoke": "node Tools/timeline-builder/test/smoke-starters.mjs",
     "test:changed": "node Tools/board-check/run-suites.mjs --changed",
     "test:sw-update": "node Tools/service-worker/test/smoke-sw-update.mjs",
     "test:sw-tiers": "node Tools/service-worker/test/smoke-sw-tiers.mjs",

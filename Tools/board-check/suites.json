@@ -418,6 +418,8 @@
     "Tools/historical-trading-card-maker/test/smoke-game.mjs",
     "Tools/blank-map-generator/test/smoke-hittest.mjs",
     "Tools/timeline-builder/test/label-packing.test.mjs",
+    "Tools/timeline-builder/test/starters.test.mjs",
+    "Tools/timeline-builder/test/smoke-starters.mjs",
     "Tools/civics-role-card-generator/test/smoke-file-transfer.mjs",
     "Tools/civics-role-card-generator/test/smoke-sim-roster.mjs",
     "Tools/current-events-discussion-guide-generator/test/readability.test.mjs",

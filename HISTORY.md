@@ -9,6 +9,49 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-225 H05 part 1 (selector line code): 015's Starter menu and five ancient and medieval timelines (improvement list row 118, 2026-12-06, `CACHE_VERSION` v761; no decision numbers)
+
+Part 1 of 2 (the spec's split point). The five modern timelines are left in `BACKLOG.md` under 015.
+
+- **The menu.** `#loadExampleBtn` ("Load example") is now a `Starter:` select plus "Load starter" (the id kept, since six
+  suites click it). `TimelineExample.list()` returns `[{ key, title, blurb }]` with the American Revolution example first
+  and selected, so "Load starter" untouched is the old button exactly (same confirm, same note); `buildKey(key)` builds
+  any entry, `null` for an unknown key. `build()` is unchanged: `starters.test.mjs` holds its JSON to the sha256 it had
+  on main (8eb694c0). A starter's confirm names it, and its note counts its placed events.
+- **`Tools/timeline-builder/tlb-starters.js`** (`TimelineStarters = { list, build }`, in 015's `OPEN_ONCE`, not
+  precached): Ancient Egypt (11 events, 3 eras), Ancient Greece (11, 3), Ancient Rome (12, 2), Middle Ages in Europe
+  (11, 3), Age of Exploration (11, 1): **56 events, 12 eras**. Linear scale, one track, at most five categories, a fresh
+  object per call, stored under 015's existing keys (no registry change).
+- **Calls taken.** Greece has an eleventh event the spec did not list, **Actium, 31 BCE**: the spec's own test says every
+  era sits within a century of the events' span, and its Hellenistic era (to 31 BCE) would have hung 115 years past the
+  spec's last event (146 BCE). Places the spec gave no coordinates for were added where they sit inside the map's region
+  (Rome, Ceuta, Cusco, the Acropolis); far ones stay unplaced (Kadesh, Babylon, Socrates' Athens repeated). The
+  Peloponnesian War, the Hundred Years' War and Magellan's voyage are range events. Hatshepsut's event is "begins to
+  rule" (1479 BCE, regent for Thutmose III, then crowned), not "becomes pharaoh" in 1479.
+- **Second model.** Sonnet checked every date, era bound, person, claim and coordinate (to two decimals, from its recall
+  of Wikipedia/GeoNames infobox values, not looked up live). No date or era bound was wrong. Changed on its notes:
+  the Great Pyramid "tallest human-made structure ... for nearly 4,000 years" (was "tallest building ... thousands");
+  Magellan's aim is "a western sea route to the Spice Islands" (was "sail west around the world"), and Seville is named
+  as the fleet's home port; Cleopatra "the last ruler of the Ptolemy dynasty"; Chaeronea "most of the Greek city-states";
+  Actium "the last major kingdom"; Hannibal "to invade Italy"; the Middle Ages' 476 hedged "the date historians often
+  use"; the Black Death "an estimated one third to one half"; Atahualpa "put to death"; Alexandria founded "soon after"
+  332; coordinates Memphis 29.85, Thermopylae 22.56, Actium 38.94/20.76, Cusco -13.52.
+- **A 015 bug the new layout check found, fixed.** The era label row along the top of the canvas was drawn over the
+  top row of event labels whenever a timeline had labels stacked high: the shipped example itself put "War of
+  Independence" over Bunker Hill, and Greece and Rome did the same. The top lane now measures the era label row and
+  keeps its labels above the line clear of it (the line stays centred, so the lane grows on both halves). Timelines
+  without eras render as before.
+- **Tests.** `test:timeline-starters` (pure, vm, 916 checks; `COUNTS` accepts 5 now and 10 after part 2) and
+  `test:timeline-starters-smoke` (port 9161): every menu entry at 1280x720, 1920x1080 and 1024x768, event-label text
+  measured inside its label with a Range, era labels inside the canvas and their own band, no label overlapping another
+  or an era label; then each entry's map + timeline print (one strip badge per placed event, pins inside the map box,
+  one era band per era on the strip, key and legend text inside the page in print media, no strip overlaps). Green
+  under the default fonts and DejaVu.
+- **Not verified.** Nothing was printed on paper. Coordinates were checked from a model's recall, not against a live
+  gazetteer. The long ancient timelines print their strip scaled down to fit one page (Egypt's 3,000-year span is the
+  smallest text), which the tool already did for any long span; it was measured as not overlapping, not judged for
+  legibility on paper.
+
 ## AI-221 E23 (selector line code): new tool 136 Reading Sorts — theme vs topic, point of view, author's purpose (improvement list row 107, 2026-12-06, `CACHE_VERSION` v759, built as v758 and moved above AI-222's v758; no decision numbers)
 
 The whole row. `Tools/136-reading-sorts.html` with `Tools/reading-sorts/`:

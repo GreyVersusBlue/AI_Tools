@@ -10133,10 +10133,19 @@ notes rather than out of this list.
   moves it; three or more events are never dealt in order), with an answer key
   on a page of its own. It prints through the tool's own containers, not the
   shared print kit (this page never did), landscape on Letter or A4.
+- **Starter timelines, part 2 of 2 (improvement list H05).** Part 1 shipped
+  (AI-225, v761): the Starter menu (`TimelineExample.list()`/`buildKey()`),
+  `tlb-starters.js` with Ancient Egypt, Ancient Greece, Ancient Rome, Middle
+  Ages in Europe and Age of Exploration, `test:timeline-starters` and
+  `test:timeline-starters-smoke`. Left: the five modern timelines in the spec
+  (Age of Revolutions, US Civil War, Industrial Revolution, Civil Rights
+  Movement, World Wars; `AI_Tools-IMPROVEMENT-SPECS/social-studies.md`, H05
+  step 2), added to `tlb-starters.js`'s `STARTERS`, each fact-checked by a
+  second model; then drop the 5 from `starters.test.mjs`'s `COUNTS`.
 - **Comparative timelines as a first-class teaching device.** Compare mode
   exists; framing it as "what was happening in China while this happened in
-  Europe" — with a shipped set of reference timelines for major periods —
-  would turn a feature into a lesson.
+  Europe" — with a shipped set of reference timelines for major periods (the
+  starters above are the first of them) — would turn a feature into a lesson.
 - **Student-built timelines as an assignment** — a rubric to score them
   against (P7, `003-rubric-builder.html`) and a share format for submission.
 
