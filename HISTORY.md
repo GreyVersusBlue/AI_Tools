@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-244 S10 part 1 (selector line code): new tool 146 Natural Selection, the moths, the chart, Step through the three phases (improvement list row 136, 2026-12-07, `CACHE_VERSION` v781; no decision numbers)
+## AI-244 S10 part 1 (selector line code): new tool 146 Natural Selection, the moths, the chart, Step through the three phases (improvement list row 136, 2026-12-07, `CACHE_VERSION` v783, built as v781 and moved above AI-243's v781 and AI-241's v782; no decision numbers)
 
 Part 1 of the spec's three. The finch beaks (part 2) and the presets, print, mutation, predict questions and share link
 (part 3) are in BACKLOG.md's 146 section.
@@ -52,6 +52,63 @@ Part 1 of the spec's three. The finch beaks (part 2) and the presets, print, mut
 - **Checked.** A second model (Sonnet) checked every formula, every asserted number by hand and every sentence and label: no formula or number errors; taken: the readouts say "Dark: survive to breed" and "Phase" (not "Survival, dark" and "Step"), the chance switch's hint says the chance is in which survivors leave more young, the side note says the picture shows the predicted number taken, "each moth in the picture stands for", the index row's comment "No moth changes colour" and "rises and falls with the bark", "allele frequency" and "genetic drift" out of the tags (neither is modelled as such), the 50% test pinned to generation 4, a note when one colour is gone (the mix can no longer change), and the page's whole text swept for adapt/choose/need to/try/turn. check:index, registry, tests, dedupe, entities, hidden-flex, print-clip,
   inline-sinks, docs-commands, social, precache --base, lint, test:registry, a11y --only 146, theme and brand green.
 - **Not verified.** Nothing has been shown on a real projector.
+
+## AI-241 M10 part A (selector line code): 024 gets a third tab, "Which One? & Estimation" (improvement list row 133, 2026-12-07, `CACHE_VERSION` v782, built as v781 and moved above AI-243's v781; no decision numbers)
+
+Cut A of the spec (steps 1-3). The tab holds two routines, chosen by a radio saved as `settings.routine`:
+**Which one doesn't belong?** (a 2x2 board, "Reveal a reason" card by card, "Shuffle cards", "Next set" that never
+repeats the set just shown; 12 sets in `Tools/number-talks-board/nt-wodb.js`) and **Estimation** (20-250 scattered
+dots from `nt-estimate.js`, seeded, no `Math.random` in it; Small/Medium/Large or a typed number; Too low / Just right /
+Too high boxes; the count hidden until revealed). Space, Enter and Right reveal on the fullscreen stage. Nothing new is
+stored but the tab and the routine; no estimate or card choice reaches the session list, record or history log. A
+strategy card saved to the library from this tab gets no "For:" line (it would have named the last number string).
+
+**Calls made.** The spec's "shuffle button" and "Next draws a different set" are two buttons. Seven reasons were
+reworded from the spec because they were not true of one card only or could be argued with: set 3 "written as a
+product" (now "a multiplication with no exponent"); set 4 "already simplified" (3x + 6 is too; now "2x as a term"); set 6 rhombus "angles not guaranteed 90°" (a trapezoid's are not either; now
+says its four sides must be equal) and trapezoid "exactly one pair of parallel sides" (depends on the definition; now
+"need not have 2 pairs"); set 12 circumference "involves π" (area can; now "a word just for circles") and perimeter
+"defined for polygons" (area is too; now "found by adding up a polygon's side lengths"). Set 9's "consecutive numbers"
+became "goes up by 1 each time" (3, 5, 7 are consecutive odd numbers). An Opus subagent checked all 48 reasons: none
+false, three loose wordings, all fixed.
+
+**Checks.** `test:number-talks-estimate-core` (85; 2,000 seeds, 4 mutants, a predicate per reason true of its own card
+only), `test:number-talks-routines` (port 9225, 99, under the default and DejaVu-only fonts: every set at every reveal
+step and 20/90/250 dots at 1280x720, 1920x1080 and 1024x768, on the page and on stage, plus 360 px).
+
+**Not done / not verified.** The timer and stacked fractions (see BACKLOG 024). Nothing tried on a real projector;
+nothing of the new tab prints.
+
+## AI-243 S21 part 1 (selector line code): 057's "Start from a key" shelf, five starter keys (improvement list row 135, 2026-12-07, `CACHE_VERSION` v781; no decision numbers)
+
+Part 1 of the spec's four. Named keys (the `Store` migration), the projected walk and pictures are in BACKLOG.md's 057 section.
+
+- **`Tools/dichotomous-key-builder/dkb-starters.js`** (`DkbStarters`, precached, plain script, pure): five text-only keys in
+  057's exact step shape (ids `q1`...): tree leaves of the eastern US (7 couplets, 8 results), stream macroinvertebrates with
+  a tolerance in each result (15, 16), rocks (12, 13), minerals (11, 12), lab glassware (8, 9); plus `audit(steps)` (both
+  choices written, every step reached from exactly one couplet, no loop, every result named with an example, no result
+  reached twice), `walk`, `instantiate` (fresh ids through the page's own `uid()`, every `leadsTo` mapped) and `counts`.
+  `npm run test:dichotomous-key-starters` (pure, 10 mutants).
+- **057.** A "Start from a key" card above the title: five cards with counts, the about text and "Load this key". Loading
+  shows a copy and **writes nothing**: the saved key stays saved until the teacher changes something, and the first edit
+  saves the starter like any other change. It asks first only when a key is saved here; a note says so and how to get the
+  saved key back (reload). The card says the keys are not complete and to check against local species. No photographs.
+  `npm run test:dichotomous-key-starters-smoke` (port 9243): every load, the walk to Maple, the confirm, the first-edit
+  save, every text inside its box with no overlaps at 1280x720, 1920x1080 and 1024x768, 360 px with no sideways scroll,
+  axe in both themes; run under DejaVu too.
+- **Calls made, against the spec.** A second model (two passes) checked every couplet; what it found is fixed, and some of
+  it changed the spec's lists: the stream key splits snails by the lid (gilled, sensitive; lunged, tolerant: a gilled snail
+  had nowhere honest to go), separates stoneflies from mayflies by abdominal gills, not tail count (some mayflies have two
+  tails), and adds the hellgrammite (it fitted neither choice at caddisfly/beetle); rocks add scoria and schist and minerals
+  add graphite (each a common kit specimen that hit a dead end or a wrong answer). So the counts are 16, 13 and 12, not the
+  spec's 14, 11 and 11. Leaf results name the genera that share them ("Oak, sweetgum or sycamore", "Elm, hackberry or
+  basswood", "Birch, cherry, aspen or beech"), and the leaf lobe couplet reads "lobes, or big pointed teeth cut deep into
+  the leaf" because "deep lobes" sent red maple to birch. Each key's about text names what it leaves out. The middle
+  tolerance group keeps the spec's "somewhat tolerant" (some charts call it "somewhat sensitive").
+- **Loaded, not saved** is the spec's "never touches the saved key until the teacher edits". The tree summary counts each
+  choice as a couplet (two per step), as it already did; left alone.
+- **Not verified:** by a science teacher with real specimens; the vinegar tests on real rock (the keys say to test
+  scratched-off powder, and that vinegar is weak).
 
 ## AI-240 G21 part A (selector line code): 084 projects the speaker queue, with a timer for each turn (improvement list row 132, 2026-12-07, `CACHE_VERSION` v780, built as v779 and moved above AI-239's v779; no decision numbers)
 
