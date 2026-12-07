@@ -13239,10 +13239,9 @@ this gets without a server" version of this tool.
   menu is built from its labels with seven new types (commas, dialogue, pronoun case, verb tense, fragments, semicolons, mixed), a Grade menu (6, 7, 8;
   a teacher's own sentences always show), Reveal shows the why, the printed keys carry it under "Show the why in the key", and a teacher's sentence may
   have its own why. HISTORY has the detail.
-- **Open (E01 part B, `ela.md` "### E01" step 5): the 132 new rows**, so the bank reaches 156 (each of the 11 typed categories 13+, split about 4/4/5
-  across grades 6/7/8; mixed 12; no grade under 45). Write them in grade order, one commit per grade, append only, to the content brief's rules (a) to
-  (h), with a second model proofreading every row. `test:editing-bank-logic` enforces the counts once the bank reaches 150 rows. Until then the new
-  types are in the menus with no built-in sentence (a teacher's own can be filed there).
+- **Done (AI-252, 2026-12-07, v791; improvement list row 117, E01 part B).** The bank is 159 sentences: 135 new rows (b24 to b158, 40 at grade 6,
+  40 at grade 7, 55 at grade 8), every typed category 13 split 4/4/5, mixed 12, grades 51/49/59, each row one error and a why naming it, proofread by
+  a second model. E01 is complete. HISTORY has the detail.
 - **Done (AI-210, 2026-12-06, v747; improvement list row 111, E02 part 1).** The no-repeat rotation
   (`daily-editing-warmup-generator/deg-rotation.js`, key `deg_seen_v1`: sentence ids and a cycle count, never a student; "Seen 12 of 24 · cycle 2" and
   Start the cycle over on the projector; a worksheet and a week take unseen sentences first), a "Print a Monday to Friday week" card (one sentence a
@@ -13251,7 +13250,7 @@ this gets without a server" version of this tool.
 - **Done (AI-230, 2026-12-06, v766; improvement list row 111, E02 part 2).** The "Edit the paragraph" tab
   (`daily-editing-warmup-generator/deg-paragraphs.js`, `DegParagraphs`): 24 paragraphs, 8 a grade, each with its planted errors, a projector view with
   Reveal and a numbered error list, and a two-page print (the paragraph spaced for marking, then the key). On-stage cards no longer grow past the screen
-  (Prev / Reveal / Next stay on it for any teacher sentence). Left: E01 part B (132 more sentences) is still open above, and the paragraphs have not been
+  (Prev / Reveal / Next stay on it for any teacher sentence). Left: the paragraphs have not been
   read by a language teacher. HISTORY has the detail.
 
 #### Moonshot / North Star
@@ -13719,11 +13718,6 @@ theme.
   `HISTORY.md`. Each save holds its text and its own word bank.
 - ~~**A guided "pick one word of each type" flow**~~ — shipped (v756, E12 session 1,
   2026-12-06): **Play aloud** on the stage, one prompt at a time, a reveal; see `HISTORY.md`.
-- **E12 session 2 (open): five middle-school stories** (grades 6 to 8; 100 to 150 words,
-  at least 10 blanks, at least 4 of the seven new tags, past tense, no a / an before a
-  blank), appended to `ml-data.js` after the seventh (append-only), then the Opus proofread
-  of them. `ml-data.test.mjs` and `smoke-play.mjs` already cover any story added there with
-  no edit.
 - **JSON export/import** for a built custom story + its word choices, so
   a particularly good one can be shared between teachers.
 
@@ -14237,7 +14231,7 @@ default.
 ### 072 — Story Elements / Plot Diagram Builder
 
 *`Tools/072-plot-diagram-builder.html`, support in `Tools/plot-diagram-builder/`. Improvement list E11 is complete
-(AI-218 v757: four layouts and the two blank prints; AI-250 v789: evidence quotes, point of view and mood, the
+(AI-218 v757: four layouts and the two blank prints; AI-250 v790: evidence quotes, point of view and mood, the
 worked-example print); see HISTORY.*
 
 #### Quick Wins

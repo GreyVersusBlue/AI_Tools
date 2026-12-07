@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-253 (selector line code): landing PR #411's CI red, two faults (2026-12-07, `CACHE_VERSION` v790; no decision number)
+## AI-253 (selector line code): landing PR #411's CI red, two faults (2026-12-07, `CACHE_VERSION` v793, built as v790 and moved above AI-250's v790, AI-252's v791 and AI-251's v792; no decision number)
 
 - **The 062 seed set grew, and three 030 parity suites and one 040 suite pinned its size.** AI-242 (v781) took 062's
   read-only set from 90 to 150 questions. `smoke-bank-editor.mjs` (v273 pins), `smoke-play-wheel.mjs` (v284) and
@@ -29,7 +29,44 @@ to add a to-do to this file, it belongs there instead.
   suite checks that each re-pair's reply is new. The harness, `remote-channel.js` and `webrtc-pair.js` are unchanged.
 - **Not verified:** a real phone (parked device check 4).
 
-## AI-250 E11 session 2 (selector line code): 072's evidence quotes, point of view and mood, and the worked-example print (improvement list row 114, 2026-12-07, `CACHE_VERSION` v789; no decision numbers). E11 is complete.
+## AI-251 E12 session 2 (selector line code): 063's five middle-school stories, and the key's names on the blanks (improvement list row 115, 2026-12-07, `CACHE_VERSION` v792, built as v789 and moved above AI-250's and AI-252's bumps, no decision numbers)
+
+**Built:** five stories appended to `ml-data.js` (The Group Project, The Museum Field Trip, The Talent Show, The Class Election, The Cooking Contest; 100 to 150 words, 16 to 18 blanks, 7 of the new tags each); the seven older stories are unchanged. E12 is complete.
+**Frames:** a bank word only reads correctly in some sentences ("froze to the front of the room" is wrong), so `ml-data.js`'s header now lists a frame rule per tag, `ml-data.test.mjs` holds each against the story text (with a self-check per rule), and every blank of every story is filled with every word of its bank (1086 fills). The rules are a floor written around these banks: a later story may need a rule widened. Opus read every filled sentence and found 4 errors in the first draft (two "until/unless" clauses after a one-time action, a question answered by the wrong person, "one nose"), all fixed.
+**Calls:** (1) Blanks, on screen and printed, and the word-bank headings now carry the key's label ("past-tense verb", "proper name"), not the raw tag ("verb ed"). `verb-ed` and `verb-past` share a label, so a story with both marks the first "(-ed)". (2) The printed sheet is set a little tighter (story 1.1rem / 1.7, word bank in three columns): the new stories ran onto a second page inside 0.4in printer margins. The older worksheets print with the same change. `smoke-play.mjs` now holds one page with those margins.
+**Not verified:** nothing printed on paper; Play aloud not tried on a real projector or in real fullscreen; no teacher has read the stories.
+
+---
+
+## AI-252 E01 part B (selector line code): 055's sentence bank reaches 159, every type at every grade (improvement list row 117, 2026-12-07, `CACHE_VERSION` v791, built as v789 and moved above AI-250's v789 and v790; no decision numbers)
+
+E01 is complete with this part; part A was AI-224 (v763).
+
+- **135 new rows in `Tools/daily-editing-warmup-generator/deg-bank.js`, appended (b24 to b158), one commit per grade:** grade 6 b24-b63
+  (40), grade 7 b64-b103 (40), grade 8 b104-b158 (55). Each of the eleven typed categories now has 13 rows split 4/4/5 across grades 6/7/8,
+  mixed has 12 (4/4/4), and the grades hold 51/49/59. b0 to b23 did not move and their sentences are unchanged.
+- **135, not the spec's 132.** The brief asks for 13 or more in each typed category; the old `pronouns` and `other` rows (b4, b7, b13, b15)
+  count toward none, so 13 each plus mixed 12 needs 135. The counts won over the "target 156" figure; the bank is 159.
+- **Six part-A whys rewritten to name every fix their sentence makes** (the Operator's note from AI-224's verifier): b3 (the capital I),
+  b10 (an umbrella), b11 (those books), b14 (their), b16 (lying), b19 (his). Their sentences, grades and places are unchanged.
+- **Grade 6 run-ons and semicolons are two short clauses.** The brief's grade 6 rule is "under 12 words, one clause", which a run-on cannot
+  be; those rows keep under 12 words with two very short clauses. Recorded as a call, cheap to change.
+- **`pronoun-case` holds agreement too** (b85, b136: a plural noun with "it"), as its label, Pronoun Case & Agreement, says.
+- **Second-model proofread.** Every new row and the six rewritten whys (141 entries) went to a second model against rules (a) to (h). It
+  flagged six; five were replaced: b76 (a short "and" compound whose comma some guides call optional: the clauses were lengthened), b101 (the
+  same, in a mixed row: now "but" with a longer clause), b106 ("Spring concert" could be read as an event's name: now "every Summer"),
+  b140 ("by the time ... we waited" is widely accepted: now a plain tense shift, swims for swam), b85 ("it" could point at the mail carrier:
+  now puppies). b136 was kept (see above).
+- **Tests.** `bank-logic.test.mjs` now enforces the counts (no longer a SKIP) and, from b24 on, the brief's word counts per grade (6: under
+  12, 7: 12 to 18, 8: 15 to 22, on the fixed sentence), an end mark on the broken sentence, a first capital unless capitalization is the error,
+  no old type and no repeated sentence. `smoke-rotation.mjs` read 24 everywhere; it now reads the bank's size and counts from `deg-bank.js`
+  (the walks, the week across a list's end, the worksheet across a cycle's end, the grade and type filters), loops all 159 at 1280x720,
+  1920x1080 and 1024x768 in the page and fullscreen, and gained a 360 px pass (every sentence, shown and revealed, inside the card and no
+  sideways scroll). It passes in huginn's fonts and with DejaVu only. `smoke-import.mjs` also read 24 and 6 steps; it reads the bank's size and
+  walks the whole filtered list. `smoke-entities.mjs`'s floor is 159.
+- **Not verified:** no language teacher has read the rows (a second model did); no row has been projected in a classroom.
+
+## AI-250 E11 session 2 (selector line code): 072's evidence quotes, point of view and mood, and the worked-example print (improvement list row 114, 2026-12-07, `CACHE_VERSION` v790; no decision numbers). E11 is complete.
 
 - **Evidence from the text.** A new card under the diagram has a quote and a page box for each stage of the layout shown,
   kept in `state.evidence` by box key (switching layout loses nothing). Present and Print list it under the diagram (stage,
@@ -49,7 +86,8 @@ to add a to-do to this file, it belongs there instead.
   rewritten) and the resolution quote assumed an earlier refusal (rewritten). Pack: `Tools/plot-diagram-builder/pdb-layouts.js`.
 - **Tests.** `test:plot-layouts` 81, `test:plot-diagram` 486, both default fonts and DejaVu only. The suite now measures
   text word by word: a space hanging at the end of a wrapped pre-wrap line read as 3px outside its box under DejaVu.
-  **Not verified:** nothing printed on paper or shown on a real projector.
+  `audit-print --only plot-diagram-builder` found the stepped print boxes could split across a page; they now
+  `break-inside: avoid`, and it is clean. **Not verified:** nothing printed on paper or shown on a real projector.
 
 ## AI-248 G05 part 1 (selector line code): `_shared/remote.js`, the generic phone page, heartbeat and re-offer (improvement list row 140, Path 8 P1, 2026-12-07, `CACHE_VERSION` v788, built as v786 and moved above main's v787; no decision numbers)
 

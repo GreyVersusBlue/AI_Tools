@@ -8,9 +8,21 @@
    because a teacher's saved stories and word banks name them. Text that was in
    063's page before E12 moved here byte for byte.
 
-   A story marks a blank {tag}, tag being lower-case letters and hyphens. A frame
-   rule for the stories added from E12 on (ml-data.test.mjs holds it): no a / an
-   directly before a blank, because a bank word such as "enormous" makes it wrong. */
+   A story marks a blank {tag}, tag being lower-case letters and hyphens. Frame
+   rules for the stories added from E12 on (ml-data.test.mjs holds them), so every
+   bank word reads correctly:
+     no a / an directly before a blank ("enormous" makes it wrong);
+     {verb-past}: nothing after it that only some verbs take ("froze to the front"
+       is wrong): punctuation, an {adverb}, and / while / until / as / when;
+     {verb-ing}: no object after it;
+     {conjunction}: after a comma, then a simple past event ("the bowl tipped over"),
+       with a main clause that goes on ("kept ...", so "until" fits);
+     {preposition}: after a verb of motion, before "the ...";
+     {pronoun-subject}: before a past or modal verb, never was / were / is;
+     {pronoun-object}: never in a sentence whose subject is I or we;
+     {comparative}: after was / looked;
+     {food}: after "the ..." (a bare "serve taco" is wrong);
+     {place}: never after the / a (the bank's words carry their own article). */
 (function (global) {
   'use strict';
 
@@ -28,7 +40,17 @@
     { name: 'Space Mission Log',
       text: 'Mission log, day {number}: Captain {name} steered our {adjective} spaceship toward a {color} planet covered in {plural-noun}. The crew had to {verb} through a cloud of floating {food} to land safely. A {adjective} alien {animal} appeared and shouted "{exclamation}!" before trading a {noun} for our {body-part} scanner. We {verb-ed} back to the ship {adverb} and set a course for {place}.' },
     { name: "Weekend at Grandma's House",
-      text: 'Every time I visit Grandma {name}, something {adjective} happens. Last weekend, she taught me to {verb} while her {animal} watched us make {number} batches of {food}. Then we walked to {place} and found a {color} {noun} hidden in the {plural-noun}. Grandma {verb-ed} {adverb} and said "{exclamation}, we should sell these!" I hurt my {body-part} laughing so hard.' }
+      text: 'Every time I visit Grandma {name}, something {adjective} happens. Last weekend, she taught me to {verb} while her {animal} watched us make {number} batches of {food}. Then we walked to {place} and found a {color} {noun} hidden in the {plural-noun}. Grandma {verb-ed} {adverb} and said "{exclamation}, we should sell these!" I hurt my {body-part} laughing so hard.' },
+    { name: 'The Group Project',
+      text: 'On Monday, our teacher told every group to build {adjective} models of {plural-noun}. My partner, {name}, said {pronoun-subject} would bring the {color} paint, so I promised to find the cardboard. After school, we walked {preposition} the art room and collected {number} empty boxes. All week, we kept {verb-ing} {adverb}, {conjunction} the glue spilled. By Friday morning, our model with the {noun} on top looked {comparative} than every other project in the class. When the bell rang, my partner and I {verb-past} {adverb}, and the whole room turned to stare. Our teacher smiled, shouted, "{exclamation}!" and gave {pronoun-object} a loud round of applause.' },
+    { name: 'The Museum Field Trip',
+      text: 'Last Friday, our class rode the bus to the {adjective} museum of {plural-noun}. The tour guide, {name}, told everyone not to touch anything, but {pronoun-subject} never stopped {verb-ing} near the exhibits. First, we walked {preposition} the giant skeleton of the {animal}. It looked {comparative} than the pictures in our textbook. In the next room, we found the {color} {noun} that once belonged to {name}. We always stayed together, {conjunction} the lights went out. When the alarm suddenly beeped, everyone {verb-past}. On the ride home, our teacher thanked {pronoun-object} for behaving so well. The best part of the trip was the {adjective} {food} from the gift shop, which cost {number} dollars.' },
+    { name: 'The Talent Show',
+      text: 'The {adjective} talent show began right after lunch. My friend {name} planned to {verb} on stage while holding the {color} {noun}. Backstage, I could not stop {verb-ing}, and my {body-part} would not hold still. Then the announcer, {name}, walked {preposition} the curtain and called our names. The first act was {comparative} than anything I had ever seen. When the music stopped, my friend {verb-past}, and the judges clapped {adverb}. At the end, the principal kept handing {pronoun-object} the golden trophy, {conjunction} the microphone squealed. Later, {pronoun-subject} said the show was good enough to take to {place}, and somebody in the back row yelled, "{exclamation}!"' },
+    { name: 'The Class Election',
+      text: 'When I ran for class president, I promised to put {plural-noun} in every locker and to serve the best {food} every day. My campaign manager, {name}, painted all of our posters {color}. Before school, we marched {preposition} the gym while holding the signs high. My opponent gave {number} short speeches, but my speech was {comparative}. During the big debate, I kept {verb-ing}, {conjunction} the principal sneezed. The voters {verb-past} {adverb} and shouted, "{exclamation}!" After lunch, {pronoun-subject} counted every ballot twice. In the end, the school elected the class {animal} instead. The new president sat on the {adjective} {noun} and waved while the crowd cheered for {pronoun-object}.' },
+    { name: 'The Cooking Contest',
+      text: 'In cooking class, our teacher challenged every team to invent the {adjective} snack of the year. We chose the {food}, {number} {plural-noun}, and one {color} {noun} for decoration. My teammate, {name}, said {pronoun-subject} knew the secret step. We always took turns stirring, {conjunction} the bowl tipped over. Suddenly, the batter flew {preposition} the counter and splashed onto the {animal} poster. The smell was {comparative} than anything in the gym lockers. I {verb-past} while the others kept {verb-ing} {adverb}. Finally, the judge tasted our creation, scratched an itchy {body-part}, and said, "{exclamation}!" Then the judge handed {pronoun-object} the blue ribbon, and we promised to try the recipe again someday.' }
   ];
 
   var WORD_BANK = {
@@ -47,8 +69,9 @@
     food: ['pizza', 'meatloaf', 'jellybean', 'taco', 'broccoli', 'ice cream'],
     'body-part': ['elbow', 'nose', 'toe', 'eyebrow', 'kneecap', 'pinky finger'],
     'subject-area': ['math', 'science', 'gym', 'art', 'music', 'social studies'],
-    /* Added with E12 (AI-219). Eight words each; every word has to read as the
-       same part of speech in every frame a story puts the tag in. */
+    /* Added with E12 (AI-219). Eight words each, except the two pronoun banks
+       (four each); every word has to read as the same part of speech in every
+       frame a story puts the tag in (ml-data.test.mjs holds the frame rules). */
     preposition: ['under', 'beside', 'across', 'through', 'around', 'past', 'behind', 'beyond'],
     conjunction: ['because', 'although', 'while', 'since', 'unless', 'until', 'whenever', 'after'],
     'pronoun-subject': ['he', 'she', 'they', 'we'],

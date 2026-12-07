@@ -39,7 +39,8 @@ const vis = (sel) => page.evaluate((s) => { const e = document.querySelector(s);
 const paste = async (t) => { await page.fill('#bulkText', t); await page.click('#bulkCheckBtn'); };
 
 const start = await count();
-eq(start, 24, 'the built-in bank is 24');
+const B = await page.evaluate(() => window.DegBank.ROWS.length);   // 159 since E01 part B (AI-252)
+eq(start, B, `the bank list starts at the built-ins in deg-bank.js (${B})`);
 
 // ---- AI-94 (F1): b20 is a real run-on, and the Pronouns filter shows exactly b4. Rows stay in
 // index order (hidden ids are 'b' + index), so the bank list's 5th and 21st rows are b4 and b20.
@@ -80,7 +81,7 @@ const skippedItems = await page.evaluate(() => [...document.querySelectorAll('#b
 eq(skippedItems.length, 3, 'each unreadable line is listed');
 ok(/^Line 5: /.test(skippedItems[0]) && /^Line 6: /.test(skippedItems[1]) && /^Line 9: /.test(skippedItems[2]), 'by its line number: ' + JSON.stringify(skippedItems));
 eq((await stored()).length, 0, 'nothing is stored by checking');
-eq(await count(), 24, 'the bank has not changed');
+eq(await count(), B, 'the bank has not changed');
 eq(await text('#bulkAddBtn'), 'Add 4 sentences to the bank', 'the button says how many');
 
 // ---- cancel
@@ -98,7 +99,7 @@ eq(rows.length, 4, 'Add stores the four');
 eq(JSON.stringify(rows.map(r => r.category)), JSON.stringify(['subject-verb', 'homophones', 'capitalization', 'capitalization']), 'with the named types, and the chosen type for the lines that named none or one this tool lacks');
 ok(rows.every(r => r.id && r.broken && r.fixed && Object.keys(r).sort().join() === 'broken,category,fixed,id'), 'each is the record a typed sentence is');
 ok(rows.some(r => r.broken === 'sally and me left early'), 'sentences are kept as written');
-eq(await count(), 28, 'the bank list counts 28');
+eq(await count(), B + 4, `the bank list counts ${B + 4}`);
 ok(/Added 4 sentences to the bank/.test(await text('#bulkDone')), 'and says so');
 eq(await page.inputValue('#bulkText'), '', 'the box is emptied');
 ok(!(await vis('#bulkPreview')), 'the preview is closed');
@@ -117,7 +118,7 @@ await paste(b0[0].toUpperCase() + ' | ' + b0[1] + '\nbrand new one | Brand new o
 sum = await text('#bulkSummary');
 ok(/^1 sentence will be added/.test(sum) && /1 is already in the bank/.test(sum), 'a built-in sentence pasted in any case is a repeat: ' + sum);
 await page.click('#bulkAddBtn');
-eq(await count(), 29, 'only the new one was added');
+eq(await count(), B + 5, 'only the new one was added');
 
 // ---- it all behaves like a typed sentence: projector, worksheet, share
 await page.selectOption('#categoryFilter', 'capitalization');
@@ -125,10 +126,10 @@ await page.click('.tab-btn[data-stage="display"]');
 await page.selectOption('#categoryFilter', 'capitalization');
 await settle(page, 150);
 const shown = [];
-for (let i = 0; i < 6; i++) { shown.push(await text('#displayBroken')); await page.click('#nextBtn'); }
+const inList = Number((/of (\d+)/.exec(await text('#displayNum')) || [])[1]);   // the whole filtered list
+for (let i = 0; i < inList; i++) { shown.push(await text('#displayBroken')); await page.click('#nextBtn'); }
 ok(shown.includes('sally and me left early'), 'the pasted capitalization sentence is in the projector rotation: ' + JSON.stringify(shown));
-await page.selectOption('#categoryFilter', '');
-await page.click('.tab-btn[data-stage="sheet"]');
+await page.click('.tab-btn[data-stage="sheet"]');   // still filtered to capitalization, which the 30 hold whole
 await page.fill('#sheetCount', '30');
 await page.click('#buildSheetBtn');
 const key = await text('#sheetKey');

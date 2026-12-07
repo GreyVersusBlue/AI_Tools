@@ -50,7 +50,7 @@ await settle(page, 300);
 const total = await page.evaluate(() => document.getElementById('displayNum').textContent);
 const n = Number((/of (\d+)/.exec(total) || [])[1]);
 const bankSize = await page.evaluate(() => window.DegBank.ROWS.length);
-ok(bankSize >= 24 && n === bankSize, `the projector shows every built-in sentence in deg-bank.js (${total}; the bank has ${bankSize})`);
+ok(bankSize >= 159 && n === bankSize, `the projector shows every built-in sentence in deg-bank.js (${total}; the bank has ${bankSize})`);
 
 const shown = [];
 for (let i = 0; i < n; i++) {
