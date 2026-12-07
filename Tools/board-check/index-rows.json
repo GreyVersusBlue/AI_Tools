@@ -237,7 +237,7 @@
      "filterTags": "discussion printable tracker",
      "per": "84",
      "name": "Socratic Seminar Prep &amp; Tracker",
-     "pitch": "Print a claim/evidence/rebuttal prep sheet for a central question, then run a live speaking-order and participation tracker with shuffle, drag-to-reorder, and an optional inner/outer fishbowl split.",
+     "pitch": "Print a claim/evidence/rebuttal prep sheet for a central question, then run a live speaking-order and participation tracker with shuffle, drag-to-reorder, and an optional inner/outer fishbowl split. Project the speaking queue with a timer for each turn.",
      "comment": "Know who talked without a clipboard tally.",
      "chips": [
       "discussion",
@@ -248,7 +248,7 @@
      "gradeTitle": "Comment: know who talked without a clipboard tally.",
      "pin": "Socratic Seminar Prep",
      "icon": "t084",
-     "readme": "Print a claim/evidence/rebuttal prep sheet for a central question, then run a live speaking-order and participation tracker with shuffle, drag-to-reorder, and an optional inner/outer fishbowl split."
+     "readme": "Print a claim/evidence/rebuttal prep sheet for a central question, then run a live speaking-order and participation tracker with shuffle, drag-to-reorder, and an optional inner/outer fishbowl split. Project the speaking queue with a timer for each turn."
     },
     {
      "d": null,

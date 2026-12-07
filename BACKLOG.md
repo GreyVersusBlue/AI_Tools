@@ -14830,6 +14830,16 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
   friction on a tool meant for daily warm-up use.
 - **P3 (share links)** — an on-screen answer-input mode, later.
 
+### 084 — Socratic Seminar Prep & Tracker
+
+*`Tools/084-socratic-seminar-prep-organizer.html`, `Tools/socratic-seminar-prep-organizer/` (`ss-queue.js`), tests in its `test/`.*
+
+- **Four printables (improvement list G21 part B).** Part A, the projected speaker queue with a timer, shipped (AI-240,
+  v779). Left (`AI_Tools-IMPROVEMENT-SPECS/general-b.md`, G21 "Build - part B"): `ss-sheets.js` and four print buttons into
+  `#printArea` (a stems poster, one landscape page; an observer tally sheet per outer-circle student or blank; a reflection
+  half-sheet, two to a page; a participation print from `doc.tallies`), `textContent` only, the existing prep-sheet markup
+  unchanged, the four buttons added to `smoke-print-tail.mjs`'s 084 row.
+
 ### 086 — Wiki Race
 
 *`Tools/086-wiki-race.html` (one standalone file, the approved student-facing page), tests in `Tools/wiki-race/test/`.*

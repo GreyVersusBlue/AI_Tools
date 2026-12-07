@@ -404,7 +404,7 @@
         { k: 'socsem:list', rollover: 'reduce' },
       ],
       prefixes: [
-        { p: 'socsem:data:', student: true, rollover: 'reduce' },   // a dated seminar: its roster, speaking order and per-student tallies (2026-09-23 audit)
+        { p: 'socsem:data:', student: true, rollover: 'reduce' },   // a dated seminar: its roster, speaking order and per-student tallies (2026-09-23 audit); speakSeconds is the projected queue's turn length. Whose turn it is and the timer are never stored
       ],
       reads: [
         'np_rosters',

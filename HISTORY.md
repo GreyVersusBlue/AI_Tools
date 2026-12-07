@@ -9,6 +9,27 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-240 G21 part A (selector line code): 084 projects the speaker queue, with a timer for each turn (improvement list row 132, 2026-12-07, `CACHE_VERSION` v779; no decision numbers)
+
+Part A of the spec's two. The four printables (part B) are in BACKLOG.md's 084 section.
+
+- **`Tools/socratic-seminar-prep-organizer/ss-queue.js`** (`SSQueue`, precached, plain script, pure): the speaking order,
+  or its inner circle in a fishbowl, going round; names only from the roster. `npm run test:seminar-queue-core`.
+- **084.** "Project the queue" opens a full-screen view (`Stage.mount`): the central question, the current speaker large,
+  the next two, a countdown (`Countdown`; 60, 90, 120 or 180 s) that says "Time" and flashes unless reduced motion asks
+  otherwise, Back, Start/Pause, Next and Close. Space, Right, Left; Esc or F closes. The large sizes are measured down
+  until the turn fits; nothing is under 24 px. `npm run test:seminar` (port 9220).
+- **Stored:** `speakSeconds` on the seminar record, only when not 90, and a Contributed tally only with "Count each turn
+  as a contribution" ticked (off at every load). Whose turn it is and the timer are never stored.
+- **A bug found on the way:** at 360 px the tracker's rows did not wrap, and a long name made the page 794 px wide.
+  Under 640 px the row now wraps; wider screens are unchanged.
+- **Calls made:** Next counts the speaker who is finishing; Back takes back the count that Next had added (so a mistaken
+  press does not count anyone twice) and never one it did not add. A new turn's timer waits for Space. Closing pauses the
+  timer and keeps the speaker until the page is reloaded or the seminar or roster changes. The queue shows the current and
+  next two, not the whole list (the spec's Build item 2).
+- **Not verified:** on a real projector or a real browser's own fullscreen Esc (headless sends the key to the page); a
+  central question of many hundreds of characters would scroll the upper area rather than shrink past its floor.
+
 ## AI-234 S06 part 1 (selector line code): new tool 140 Forces & Motion, the model, the cart, the force arrows and the readouts (improvement list row 126, 2026-12-07, `CACHE_VERSION` v778, built as v774 and moved above main's v777; no decision numbers)
 
 Part 1 of the spec's three (model + cart + arrows + readouts). The two live graphs (part 2) and the presets, predict

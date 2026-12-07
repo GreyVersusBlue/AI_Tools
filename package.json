@@ -330,6 +330,8 @@
     "test:energy-skate-ramp-smoke": "node Tools/energy-skate-ramp/test/smoke-energy-skate-ramp.mjs",
     "test:forces-motion": "node Tools/forces-and-motion/test/fm-model.test.mjs",
     "test:forces-motion-smoke": "node Tools/forces-and-motion/test/smoke-forces-and-motion.mjs",
+    "test:seminar-queue-core": "node Tools/socratic-seminar-prep-organizer/test/ss-queue.test.mjs",
+    "test:seminar": "node Tools/socratic-seminar-prep-organizer/test/smoke-seminar.mjs",
     "test:economy-sim": "node Tools/economy-classroom-sim/test/ecs-engine.test.mjs",
     "test:economy-sim-smoke": "node Tools/economy-classroom-sim/test/smoke-economy.mjs",
     "test:context-clues-data": "node Tools/context-clues-practice/test/cc-data.test.mjs",

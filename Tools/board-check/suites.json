@@ -784,7 +784,9 @@
     "Tools/missing-work-tracker/test/core.test.mjs",
     "Tools/missing-work-tracker/test/smoke-missing-work.mjs",
     "Tools/plot-diagram-builder/test/layouts.test.mjs",
-    "Tools/plot-diagram-builder/test/smoke-plot.mjs"
+    "Tools/plot-diagram-builder/test/smoke-plot.mjs",
+    "Tools/socratic-seminar-prep-organizer/test/ss-queue.test.mjs",
+    "Tools/socratic-seminar-prep-organizer/test/smoke-seminar.mjs"
   ],
   "expectedFailures": []
 }
