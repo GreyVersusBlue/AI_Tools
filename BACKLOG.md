@@ -13217,11 +13217,11 @@ this gets without a server" version of this tool.
   Start the cycle over on the projector; a worksheet and a week take unseen sentences first), a "Print a Monday to Friday week" card (one sentence a
   day, a name and date line, a key page, one or two error types as the focus), and a one-page proofreading-marks legend (ten marks drawn as SVG, each with a worked
   line). HISTORY has the detail.
-- **Open (E02 part 2, `ela.md` "### E02" step 4): the "Edit the paragraph" tab.** `deg-paragraphs.js` (`DegParagraphs`), 24 paragraphs (8 per grade,
-  4 to 6 sentences, 4 to 7 planted errors from E01's category keys, aligned `broken`/`fixed` arrays and an error list with whys), a projector view with
-  Reveal and a numbered error list, a print with generous line spacing and a key page, `smoke-paragraph.mjs` (new port) and the second-model proofread.
-  E01's category keys and grades exist since v763 (the week already follows the page's Grade menu, so "up to two error types plus grade" is met);
-  the paragraphs are best written after E01 part B fills the new types.
+- **Done (AI-230, 2026-12-06, v766; improvement list row 111, E02 part 2).** The "Edit the paragraph" tab
+  (`daily-editing-warmup-generator/deg-paragraphs.js`, `DegParagraphs`): 24 paragraphs, 8 a grade, each with its planted errors, a projector view with
+  Reveal and a numbered error list, and a two-page print (the paragraph spaced for marking, then the key). On-stage cards no longer grow past the screen
+  (Prev / Reveal / Next stay on it for any teacher sentence). Left: E01 part B (132 more sentences) is still open above, and the paragraphs have not been
+  read by a language teacher. HISTORY has the detail.
 
 #### Moonshot / North Star
 
@@ -13845,6 +13845,11 @@ mean updating two different tools.
   `Tools/math-find-the-mistake-generator/mftm-bank.js`: 67, b0-b66, 60 middle, every one with a `misconception`, every
   category with at least 3. `test/bank.test.mjs` pins the full bank (`COMPLETE = true`). A new built-in goes on the end
   as `b67`, never in the middle (ids are stored in `mftm_disabled_builtins_v1`).
+- **M08 is done (improvement list row 121; AI-228, v767), both parts.** "Make new mistakes" makes seeded problems from
+  `Tools/math-find-the-mistake-generator/mftm-generate.js` (`MftmGen`): sign errors, the distributive property,
+  fraction operations and percent, 15 kinds, each with its named mistake. They live in memory only (no key, no link, no
+  export). A new kind is an entry in `KINDS` plus a `SPEC` entry in `test/mftm-generate.test.mjs`, which recomputes every
+  step itself. The spec's optional "Show the mistake type" checkbox was not built.
 
 #### Major Features
 
@@ -13852,7 +13857,8 @@ mean updating two different tools.
   this backlog separately lists a Fraction&ndash;Decimal&ndash;Percent
   Conversion Drill Generator (building next in this round). Some of this
   tool's fraction/percent mistake-problems could share number-generation
-  logic with that tool rather than being hand-authored one at a time.
+  logic with that tool. (Since M08 they are generated rather than hand-authored,
+  in `mftm-generate.js`; nothing is shared with another tool yet.)
 - **A "student picks the wrong step" interactive mode** — instead of just
   revealing the fix, let a student click on which line of the worked
   solution contains the error before revealing, turning passive viewing
@@ -14929,7 +14935,7 @@ the cut-apart cards, sort mat and key through the print kit, Bank with Hide and 
 ### 137 — Equation Balance
 
 *`Tools/137-equation-balance.html`, support in `Tools/equation-balance/`. Part 1 of improvement list M18 shipped 2026-12-06
-(AI-231, v766): `eb-core.js` whole (exact rationals, parse, all six operations to both sides or one, solution, check, tilt,
+(AI-231, v768): `eb-core.js` whole (exact rationals, parse, all six operations to both sides or one, solution, check, tilt,
 the three generators), the hanging scale, one- and two-step equations, the step list and the check: see HISTORY.*
 
 - **M18 part 2 (spec `AI_Tools-IMPROVEMENT-SPECS/math.md` "### M18", steps 3 and 5): not built.** (1) x on both sides: drop the
