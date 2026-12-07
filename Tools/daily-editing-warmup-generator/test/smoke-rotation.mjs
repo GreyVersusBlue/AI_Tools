@@ -447,6 +447,14 @@ try {
           if (revealed) await page.click('#revealBtn');
           const r = await layout(page, '.display-card', '.display-card', true);
           bad = bad.concat(r.bad.map(b => `[${i}${revealed ? ' revealed' : ''}] ${b}`)); lines += r.count;
+          if (full) {
+            // AI-230: against the SCREEN, not just the card. The stage is the viewport, so text and the
+            // Prev / Reveal / Next row must lie inside it; the card used to grow past it.
+            const v = await page.evaluate(() => ({ w: innerWidth, h: innerHeight, s: (b => [b.left, b.top, b.right, b.bottom])(document.getElementById('stage-display').getBoundingClientRect()) }));
+            if (JSON.stringify(v.s) !== JSON.stringify([0, 0, v.w, v.h])) bad.push(`[${i}] the stage is not the screen: ${v.s}`);
+            const rv = await layout(page, '.display-card', '#stage-display', true);
+            bad = bad.concat(rv.bad.map(b => `[${i}${revealed ? ' revealed' : ''} viewport] ${b}`));
+          }
           if (revealed && await page.$eval('#displayWhy', el => el.getClientRects().length > 0 && el.textContent.length > 0)) whys++;
           if (revealed && (await shown(page)).startsWith('after the science fair'))
             longLines = await page.$eval('#displayBroken', el => { var r = document.createRange(); r.selectNodeContents(el); var tops = new Set(); [...r.getClientRects()].forEach(q => tops.add(Math.round(q.top))); return tops.size; });
@@ -461,6 +469,36 @@ try {
       if (full) ok(longLines >= 3, `${where}: the teacher's sentence takes three lines or more on stage (${longLines})`);
       await page.close();
     }
+  }
+  // AI-230: the longest teacher sentence anyone is likely to type (a paragraph's worth with a long why):
+  // on stage the card never grows past the screen, so the Prev / Reveal / Next row stays on it, and
+  // the text, shrunk to fit or scrolled inside its own part, never covers the row.
+  const XL = [['deg_custom_v1', JSON.stringify([{ id: 's-xl', category: 'run-ons',
+    broken: 'after the science fair ended the students packed up their posters and their models they carried everything to the buses waiting in the parking lot behind the gym and then they walked back inside to help the teachers stack the tables and fold the chairs and sweep the floor '.repeat(2).trim(),
+    fixed: 'After the science fair ended, the students packed up their posters and their models. They carried everything to the buses waiting in the parking lot behind the gym, and then they walked back inside to help the teachers stack the tables, fold the chairs, and sweep the floor. '.repeat(2).trim(),
+    why: 'Two complete sentences cannot run together; end the first with a period, or join them with a comma and a conjunction such as and. '.repeat(3).trim() }])]];
+  for (const [w, h] of SIZES) {
+    const page = await open({ width: w, height: h, store: XL });
+    await page.click('#fullscreenBtn'); await settle(page, 250);
+    const n = Number((/of (\d+)/.exec(await num(page)) || [])[1]);
+    let bad = [], hit = 0;
+    for (let i = 0; i < n; i++) {
+      if ((await shown(page)).startsWith('after the science fair')) {
+        hit++;
+        for (const revealed of [false, true]) {
+          if (revealed) await page.click('#revealBtn');
+          const nav = await page.$$eval('.display-nav button', bs => bs.map(b => { const r = b.getBoundingClientRect(); return [r.top, r.bottom, r.left, r.right, innerWidth, innerHeight]; }));
+          nav.forEach(r => { if (r[0] < 0 || r[1] > r[5] + 0.01 || r[2] < 0 || r[3] > r[4] + 0.01) bad.push(`XL${revealed ? ' revealed' : ''}: a nav button is off the screen ${r.map(Math.round)}`); });
+          const r2 = await page.evaluate(() => { const b = document.getElementById('displayBody').getBoundingClientRect(), n = document.querySelector('.display-nav').getBoundingClientRect(); return b.bottom <= n.top + 0.5; });
+          if (!r2) bad.push(`XL${revealed ? ' revealed' : ''}: the text part runs into the nav row`);
+          if (revealed) await page.click('#revealBtn');
+        }
+      }
+      await next(page);
+    }
+    eq(hit, 1, `${w}x${h}: the XL sentence came up once`);
+    eq(bad, [], `${w}x${h} fullscreen: the longest teacher sentence leaves Prev / Reveal / Next on the screen`);
+    await page.close();
   }
   for (const [w, h] of SIZES) {
     const page = await open({ width: w, height: h });

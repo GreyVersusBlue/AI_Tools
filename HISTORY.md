@@ -9,6 +9,31 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-230 E02 part 2 (selector line code): 055's "Edit the paragraph" tab, 24 paragraphs, and the on-stage nav fix (improvement list row 111, 2026-12-06, `CACHE_VERSION` v765, built on main's v764; no decision numbers)
+
+- **The tab.** A fourth tab, "Edit the paragraph", walks `DegParagraphs.LIST` (`daily-editing-warmup-generator/deg-paragraphs.js`, in `PRECACHE_URLS`):
+  24 records `{ id, grade, title, broken[], fixed[], errors[{ sentence, type, why }] }`, 8 for each of grades 6, 7 and 8, 4 to 6 sentences and
+  4 to 7 planted errors each (143 errors, 11 of E01's types; none uses the catch-all keys). The Grade and Error type menus above the tabs choose the
+  paragraphs (grade matches, and the paragraph plants that type); a filter with none says so. Reveal swaps in the fixed paragraph and lists every
+  error with its sentence, type name and why; a Print button builds two pages (the paragraph at line-height 2.9 with small sentence numbers, name and
+  date, then the key). It stores nothing: no key, nothing in a link or a backup, so the registry is unchanged. It has its own Stage mount (arrows, Space, F).
+- **The on-stage fix (AI-224's verifier).** A 3-line teacher sentence with a why pushed Prev / Reveal / Next 210 to 526 px below the viewport because the
+  card grew with its content. The card is now `flex: 1 1 0` inside a stage that is exactly the screen; the text sits in `.display-body`, and
+  `pageFit()` takes 3% at a time off `--fit` (a scale on every on-stage size) until the text fits, down to 45%, after which only that part scrolls.
+  The nav row is outside it and never moves. Both on-stage tabs use it. Tested against the viewport, not just `.display-card`.
+- **Content check.** An Opus subagent read all 24. It rejected or changed: p4 (comma before a quotation mid-sentence was disputable: the quote now ends the
+  sentence), p7 (a play title with no italics: reworded to avoid a title), p9 (time ran backwards and "However" contrasted with nothing), p11 (Pip
+  followed "me everywhere" then was adopted), p13 (a doubtful comma and a wrong why: now a comma before a "that" clause), p14 (time frame:
+  S5 put in the future), p15 (two fixes in one error entry: split), p20 ("everyone ... their": now "the volunteers"), p12 and p22 (whys named one
+  repair only), p2/p18 (its/it's filed as homophones to match p3), p5 (who was reading). Taste points kept: the comma before "and" in a short
+  compound, the comma after a short introductory clause, "Can I" in dialogue, lower-case after a colon, `felt like`. Not a language teacher.
+- **Tests.** `test:editing-paragraphs-logic` (pure: shape, an edit-run diff per sentence, entities, curly quotes, mutants, 1915 checks),
+  `test:editing-paragraph` (page, port 9172, 346 checks in both fonts: every one of the 24 shown, revealed and printed, both menus, keys, two pages
+  from Chromium's PDF for each, text containment and no overlap at 1280x720, 1920x1080 and 1024x768 in the page, on stage against the viewport,
+  and on paper), `smoke-rotation` extended (the viewport check for every built-in and an XL teacher sentence, 215 checks both fonts), `smoke-entities`
+  extended. I did not run the new viewport test against the old CSS to see it fail (the spec's 210 to 526 px is AI-224's number, not mine).
+- **Not verified:** nothing was printed on paper; the paragraphs have no review from a language teacher; `check:index` rows for 055 were not reworded.
+
 ## AI-225 H05 part 1 (selector line code): 015's Starter menu and five ancient and medieval timelines (improvement list row 118, 2026-12-06, `CACHE_VERSION` v764, built as v761 and moved above main's v763; no decision numbers)
 
 Part 1 of 2 (the spec's split point). The five modern timelines are left in `BACKLOG.md` under 015.

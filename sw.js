@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v764';
+const CACHE_VERSION = 'v765';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -322,6 +322,7 @@ const PRECACHE_URLS = [
   "Tools/daily-editing-warmup-generator/deg-bank.js",
   "Tools/daily-editing-warmup-generator/deg-import.js",
   "Tools/daily-editing-warmup-generator/deg-rotation.js",
+  "Tools/daily-editing-warmup-generator/deg-paragraphs.js",
   "Tools/cognates-false-friends-builder/cffb-worksheets.js",
   "Tools/088-braille-reading-trainer.html",
   "Tools/089-progress-report-parser.html",
