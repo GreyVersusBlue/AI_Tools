@@ -1,0 +1,223 @@
+// smoke-cite-page.mjs: 082 Citation Generator in a real browser (Improvement list E14, session 1).
+//
+//   node Tools/citation-generator/test/smoke-cite-page.mjs   (npm run test:citation-page)
+//
+// What it holds: with every fixture in _fixtures.mjs saved as one list, each entry on the page,
+// in MLA, APA and Chicago, is exactly CgFormat.format() (format.test.mjs holds that to the
+// golden) and its in-text line is exactly CgFormat.intext(), with APA's narrative line under it
+// and Chicago's "see the bibliography entry" for the types that have no note; THE PAGE FIELD
+// ("Page for the in-text citation") is on the types with pages and not on the others, a page
+// typed there reaches the in-text line and the stored source as fields.intextPage, and a source
+// saved without one stores no intextPage key; AN OLD LIST is stored byte for byte as it was
+// after the page loads it, and an old source edited and saved keeps exactly its fields; Copy
+// in-text puts the plain citation on the clipboard and Copy puts the entry there with & as &;
+// markup typed into a year, a date or a publisher shows as text and runs nothing; THE LAYOUT:
+// at 1920x1080, 1280x720 and 1024x768 no entry's text runs outside its box and the page does not
+// scroll sideways, and at 360 px wide it does not scroll sideways either; axe is clean with the
+// list in each style. Run it again with FONTCONFIG_FILE pointing at a DejaVu-only fonts.conf
+// (as CI). Exits 1 on any failure.
+//
+// Port 9255.
+/* global CgFormat -- the page's formatting global, read inside page.evaluate() */
+import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
+import { FIXTURES, STYLES } from './_fixtures.mjs';
+
+const PORT = 9255;
+const BASE = `http://127.0.0.1:${PORT}`;
+const URL_PAGE = BASE + '/Tools/082-citation-generator.html';
+
+let passed = 0, failed = 0;
+const ok = (cond, label) => {
+  if (cond) { passed++; return true; }
+  failed++; console.log('  FAIL ' + label); return false;
+};
+const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
+
+const listOf = (style, sources) => ({ name: 'Fixture List', style, sources });
+const ALL = FIXTURES.map((f, i) => ({ id: 'f' + i, type: f.type, fields: f.fields }));
+
+async function seed(page, doc) {
+  await page.goto(URL_PAGE);
+  await page.evaluate(d => {
+    localStorage.clear();
+    localStorage.setItem('citegen:list', JSON.stringify([d.name]));
+    localStorage.setItem('citegen:data:' + d.name, JSON.stringify(d));
+    localStorage.setItem('citegen:current', d.name);
+  }, doc);
+  await page.reload();
+  await settle(page, 150);
+}
+
+/* Every text box inside the list stays inside its entry, and the page is no wider than the
+   window. Measured, not assumed: a range around each text node gives the box the text takes. */
+const layout = page => page.evaluate(() => {
+  const out = { sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth, spill: [] };
+  document.querySelectorAll('#listWrap .entry').forEach(entry => {
+    const box = entry.getBoundingClientRect();
+    const walker = document.createTreeWalker(entry, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = walker.nextNode())) {
+      if (!n.textContent.trim()) continue;
+      const rg = document.createRange(); rg.selectNodeContents(n);
+      for (const r of rg.getClientRects()) {
+        if (r.left < box.left - 0.5 || r.right > box.right + 0.5) {
+          out.spill.push(entry.getAttribute('data-id') + ': ' + n.textContent.slice(0, 40));
+          break;
+        }
+      }
+    }
+    entry.querySelectorAll('.cite, .intext, .row-btns button').forEach(el => {
+      if (el.scrollWidth > el.clientWidth + 1) out.spill.push(entry.getAttribute('data-id') + ' scrolls: ' + el.className);
+    });
+  });
+  return out;
+});
+
+const server = await serve(PORT);
+const browser = await launch();
+try {
+  const page = await prepPage(browser, BASE, { width: 1280, height: 800, permissions: ['clipboard-read', 'clipboard-write'] });
+
+  /* ── every entry and every in-text line, in each style ── */
+  for (const style of STYLES) {
+    await seed(page, listOf(style, ALL));
+    const res = await page.evaluate(({ fx, style }) => {
+      const norm = html => { const d = document.createElement('div'); d.innerHTML = html; return d.innerHTML; };
+      return fx.map((f, i) => {
+        const entry = document.querySelector('.entry[data-id="f' + i + '"]');
+        if (!entry) return { name: f.name, missing: true };
+        const want = CgFormat.intext(style, f.type, f.fields);
+        const narr = entry.querySelector('.it-narr');
+        return {
+          name: f.name,
+          ref: entry.querySelector('.ref').innerHTML === norm(CgFormat.format(style, f.type, f.fields)),
+          main: entry.querySelector('.it-main').innerHTML === norm(want.html),
+          label: entry.querySelector('.intext .lbl').textContent === want.label + ':',
+          narr: want.narrative ? !!narr && narr.innerHTML === norm(want.narrative) : !narr,
+          copyOff: entry.querySelector('[data-act="copy-intext"]').disabled === !!(want.empty || want.seeBib),
+          seeBib: !!want.seeBib, empty: !!want.empty, text: entry.querySelector('.it-main').textContent
+        };
+      });
+    }, { fx: FIXTURES, style });
+    for (const r of res) {
+      if (r.missing) { ok(false, `${style} ${r.name}: no entry on the page`); continue; }
+      ok(r.ref, `${style} ${r.name}: the entry is CgFormat.format()`);
+      ok(r.main, `${style} ${r.name}: the in-text line is CgFormat.intext()`);
+      ok(r.label, `${style} ${r.name}: the in-text line's label`);
+      ok(r.narr, `${style} ${r.name}: the narrative line is there exactly when APA has one`);
+      ok(r.copyOff, `${style} ${r.name}: Copy in-text is off exactly when there is nothing to copy`);
+    }
+    const bib = res.filter(r => r.seeBib).map(r => r.name.split('-')[0]);
+    if (style === 'chicago') {
+      eq([...new Set(bib)].sort(), ['bookChapter', 'encyclopedia', 'govdoc', 'image', 'interview', 'video', 'wikipedia'], 'chicago: the types that point to the bibliography');
+    } else ok(!bib.length, `${style}: no entry points to the bibliography`);
+    ok(res.filter(r => r.empty).map(r => r.name).join() === (style === 'chicago' ? 'book-empty' : 'book-empty,interview-empty'),
+      `${style}: only the empty fixtures say there is nothing to cite (${res.filter(r => r.empty).map(r => r.name).join()})`);
+    ok(!page.__errs.length, `${style}: no page errors ${page.__errs.join(' | ')}`);
+  }
+
+  /* ── named in-text examples on the page itself ── */
+  await seed(page, listOf('apa', ALL));
+  const t = async id => (await page.innerText(`.entry[data-id="${id}"] .intext`)).replace(/\s+/g, ' ').trim();
+  eq(await t('f1'), 'In text: (National Park Service, 2020) Narrative: National Park Service (2020)', 'APA organization');
+  eq(await t('f20'), 'In text: (“Tide pool,” n.d.) Narrative: “Tide pool” (n.d.)', 'APA n.d., no author');
+
+  /* ── the page field ── */
+  await seed(page, listOf('mla', []));
+  const hasField = async type => { await page.selectOption('#typeSelect', type); return page.locator('#fieldsWrap input[data-k="intextPage"]').count(); };
+  for (const type of ['book', 'bookChapter', 'magazine', 'newspaper', 'journal', 'encyclopedia', 'govdoc']) eq(await hasField(type), 1, `${type} has the page field`);
+  for (const type of ['website', 'wikipedia', 'video', 'interview', 'image']) eq(await hasField(type), 0, `${type} has no page field`);
+  await page.selectOption('#typeSelect', 'book');
+  const lbl = await page.evaluate(() => { const i = document.querySelector('#fieldsWrap input[data-k="intextPage"]'); return i.labels && i.labels.length ? i.labels[0].textContent : ''; });
+  eq(lbl, 'Page for the in-text citation, optional', 'the page field is labelled');
+  await page.fill('#fieldsWrap input[data-k="author"]', 'Rivera, Maya');
+  await page.fill('#fieldsWrap input[data-k="title"]', 'The Long Road');
+  await page.fill('#fieldsWrap input[data-k="publisher"]', 'Harbor Press');
+  await page.fill('#fieldsWrap input[data-k="city"]', 'Boston');
+  await page.fill('#fieldsWrap input[data-k="year"]', '2019');
+  await page.fill('#fieldsWrap input[data-k="intextPage"]', '45');
+  await page.click('#addBtn');
+  await page.fill('#fieldsWrap input[data-k="author"]', 'Lee, Sam');
+  await page.fill('#fieldsWrap input[data-k="title"]', 'Rivers');
+  await page.click('#addBtn');
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('citegen:data:Fixture List')).sources.map(s => s.fields));
+  eq(stored[0].intextPage, '45', 'a typed page is stored as fields.intextPage');
+  ok(!('intextPage' in stored[1]), 'a source saved with no page stores no intextPage key');
+  const mlaLines = await page.$$eval('.entry .it-main', els => els.map(e => e.textContent));
+  eq(mlaLines, ['(Lee)', '(Rivera 45)'], 'MLA in-text lines, with the page');
+  await page.selectOption('#styleSelect', 'chicago');
+  eq(await page.$$eval('.entry .it-main', els => els.map(e => e.textContent)), ['1. Sam Lee, Rivers (n.d.).', '1. Maya Rivera, The Long Road (Boston: Harbor Press, 2019), 45.'], 'Chicago first notes');
+  eq(await page.$$eval('.entry .it-main i', els => els.map(e => e.textContent)), ['Rivers', 'The Long Road'], 'Chicago note titles in italics');
+  await page.selectOption('#styleSelect', 'apa');
+  eq(await page.$$eval('.entry .it-main', els => els.map(e => e.textContent)), ['(Lee, n.d.)', '(Rivera, 2019, p. 45)'], 'APA in-text lines');
+  eq(await page.$$eval('.entry .it-narr', els => els.map(e => e.textContent)), ['Lee (n.d.)', 'Rivera (2019) … (p. 45)'], 'APA narrative lines');
+
+  /* ── copy ── */
+  await page.click('.entry:nth-child(2) [data-act="copy-intext"]');
+  await settle(page, 100);
+  eq(await page.evaluate(() => navigator.clipboard.readText()), '(Rivera, 2019, p. 45)', 'Copy in-text copies the plain citation');
+  await seed(page, listOf('mla', [{ id: 'amp', type: 'book', fields: { author: 'Smith, Jo', title: 'Salt & Pepper', publisher: 'Smith & Sons', year: '2011' } }]));
+  await page.click('.entry [data-act="copy"]');
+  await settle(page, 100);
+  eq(await page.evaluate(() => navigator.clipboard.readText()), 'Smith, Jo. Salt & Pepper. Smith & Sons, 2011.', 'Copy puts & on the clipboard, not &amp;');
+
+  /* ── an old list ── */
+  const OLD = listOf('apa', [
+    { id: 'o1', type: 'book', fields: { author: 'Rivera, Maya', title: 'The Long Road', publisher: 'Harbor Press', city: 'Boston', year: '2019' } },
+    { id: 'o2', type: 'website', fields: { author: '', title: 'How Bridges Carry Weight', container: 'Example Engineering Library', publisher: '', pubMonth: 'March', pubDay: '4', pubYear: '2021', url: 'https://example.org/bridges', accessMonth: 'October', accessDay: '30', accessYear: '2026' } }
+  ]);
+  await seed(page, OLD);
+  eq(await page.evaluate(() => localStorage.getItem('citegen:data:Fixture List')), JSON.stringify(OLD), 'an old list is stored exactly as it was after the page loads it');
+  await page.click('.entry[data-id="o1"] [data-act="edit"]');
+  await page.click('#addBtn');
+  eq(await page.evaluate(() => JSON.parse(localStorage.getItem('citegen:data:Fixture List')).sources.find(s => s.id === 'o1').fields), OLD.sources[0].fields, 'an old source edited and saved keeps exactly its fields');
+
+  /* ── markup in a field is text ── */
+  const BAD = '<img src=x onerror="window.__ran=1">';
+  await seed(page, listOf('mla', [
+    { id: 'x1', type: 'book', fields: { author: 'Rivera, Maya', title: 'T', publisher: BAD, year: BAD, intextPage: BAD } },
+    { id: 'x2', type: 'magazine', fields: { author: 'Lee, Sam', title: 'T', container: 'M', pubMonth: BAD, pubDay: BAD, pubYear: BAD } },
+    { id: 'x3', type: 'website', fields: { author: '', title: 'T', container: 'W', pubYear: BAD, url: 'u', accessDay: BAD, accessYear: BAD } }
+  ]));
+  for (const style of STYLES) {
+    await page.selectOption('#styleSelect', style);
+    await settle(page, 100);
+    eq(await page.evaluate(() => [document.querySelectorAll('#listWrap img').length, window.__ran || 0]), [0, 0], `${style}: markup typed in a year, a date or a publisher runs nothing`);
+  }
+
+  /* ── layout ── */
+  const LONG = listOf('apa', ALL.concat([{ id: 'long', type: 'website', fields: {
+    author: 'Example Geological Society Education and Outreach Office', title: 'How Sedimentary Layers Record Ten Thousand Years of Floods, Droughts and Volcanic Ash in a Single River Valley',
+    container: 'Example Earth Science Learning Portal', pubYear: '2021', url: 'https://www.example.org/earth-science/learning-portal/sedimentary-layers/floods-droughts-and-volcanic-ash/a-single-river-valley-over-ten-thousand-years',
+    accessMonth: 'October', accessDay: '30', accessYear: '2026' } }]));
+  for (const style of STYLES) {
+    LONG.style = style;
+    for (const [w, h] of [[1920, 1080], [1280, 720], [1024, 768], [360, 800]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await seed(page, LONG);
+      const L = await layout(page);
+      ok(L.sideways <= 0, `${style} ${w}x${h}: the page does not scroll sideways (${L.sideways}px)`);
+      ok(!L.spill.length, `${style} ${w}x${h}: every entry's text stays inside its box ${L.spill.slice(0, 4).join(' | ')}`);
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const sizes = await page.evaluate(() => [...document.querySelectorAll('.intext')].map(e => parseFloat(getComputedStyle(e).fontSize)));
+  ok(sizes.length && Math.min(...sizes) >= 14, `the in-text lines are 14 px or more (${Math.min(...sizes)})`);
+
+  /* ── axe ── */
+  for (const style of STYLES) {
+    LONG.style = style;
+    await seed(page, LONG);
+    const v = await a11yScan(page);
+    ok(!v.length, `${style}: axe clean ${v.map(x => x.id).join(', ')}`);
+  }
+  ok(!page.__errs.length, 'no page errors: ' + page.__errs.join(' | '));
+  ok(!page.__blocked.length, 'nothing offsite: ' + page.__blocked.join(' | '));
+} catch (e) {
+  failed++; console.log('  FAIL threw: ' + (e && e.stack || e));
+} finally {
+  await browser.close();
+  server.close();
+}
+console.log(`${failed ? 'FAIL' : 'PASS'} citation-page: ${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

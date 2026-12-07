@@ -26,7 +26,6 @@ const browser = await launch();
 const page = await browser.newPage();
 await page.setContent('<!DOCTYPE html><html><body></body></html>');
 const out = await page.evaluate(({ code, fixtures, styles }) => {
-  // eslint-disable-next-line no-new-func
   const api = new Function(code + '\nreturn { formatCitation: formatCitation, sortKeyFor: sortKeyFor, headingFor: headingFor };')();
   const res = { headings: {}, fixtures: {} };
   styles.forEach(s => { res.headings[s] = api.headingFor(s); });

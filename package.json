@@ -339,6 +339,7 @@
     "test:natural-selection": "node Tools/natural-selection/test/ns-model.test.mjs",
     "test:natural-selection-smoke": "node Tools/natural-selection/test/smoke-natural-selection.mjs",
     "test:citation-format": "node Tools/citation-generator/test/format.test.mjs",
+    "test:citation-page": "node Tools/citation-generator/test/smoke-cite-page.mjs",
     "test:seminar-queue-core": "node Tools/socratic-seminar-prep-organizer/test/ss-queue.test.mjs",
     "test:seminar": "node Tools/socratic-seminar-prep-organizer/test/smoke-seminar.mjs",
     "test:economy-sim": "node Tools/economy-classroom-sim/test/ecs-engine.test.mjs",

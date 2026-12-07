@@ -87,6 +87,10 @@
   .entry { border: 1px solid var(--line); border-radius: 8px; padding: .7rem .9rem; margin-bottom: .6rem; display: flex; gap: .8rem; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
   .entry .cite { flex: 1 1 20rem; font-size: .92rem; }
   .entry .cite i { font-style: italic; }
+  .entry .cite { overflow-wrap: anywhere; min-width: 0; }
+  /* E14 session 1: how the source is cited in the text, under the entry. */
+  .entry .intext { margin-top: .4rem; padding-top: .35rem; border-top: 1px dashed var(--line); font-size: .88rem; }
+  .entry .intext .lbl { font-weight: 600; color: var(--muted); }
   .entry .row-btns { display: flex; gap: .4rem; flex-wrap: wrap; }
   .entry .row-btns button { padding: .3rem .6rem; font-size: .78rem; }
   .entry .type-tag { display: inline-block; font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: .25rem; }
@@ -167,6 +171,7 @@
     <div class="list-head">
       <h2 id="listHeading">Works Cited</h2>
     </div>
+    <p class="hint" id="intextHint">Under each entry: how to cite it in the text. MLA and APA show the parenthetical (APA adds the narrative form); Chicago shows the first full footnote for books, articles and websites. Add a page in the form to see it in the citation.</p>
     <div id="listWrap"><p class="empty">No sources yet — add one above.</p></div>
   </div>
 </div>
@@ -187,7 +192,7 @@
      test:citation-format holds it to what this page's own formatters returned before the move. */
   var C = window.CgFormat;
   var TYPES = C.TYPES, TYPE_ORDER = C.TYPE_ORDER;
-  var esc = C.esc, escAttr = C.escAttr, stripHtml = C.stripHtml;
+  var esc = C.esc, escAttr = C.escAttr, toPlain = C.toPlain;
   var formatCitation = C.format, headingFor = C.headingFor, sortKeyFor = C.sortKeyFor;
 
 
@@ -267,14 +272,14 @@
     for (var i = 0; i < cfg.fields.length; i++) {
       var f = cfg.fields[i];
       if (f.kind === 'date') {
-        html += '<div class="field date-field"><label>' + esc(f.label) + '</label><div class="date-row">' +
-          '<input type="text" data-k="' + f.k + 'Month" placeholder="Month" value="' + escAttr(existing[f.k + 'Month']) + '">' +
-          '<input type="text" data-k="' + f.k + 'Day" placeholder="Day" value="' + escAttr(existing[f.k + 'Day']) + '">' +
-          '<input type="text" data-k="' + f.k + 'Year" placeholder="Year" value="' + escAttr(existing[f.k + 'Year']) + '">' +
+        html += '<div class="field date-field"><label for="cgf-' + f.k + 'Month">' + esc(f.label) + '</label><div class="date-row">' +
+          '<input type="text" id="cgf-' + f.k + 'Month" data-k="' + f.k + 'Month" placeholder="Month" value="' + escAttr(existing[f.k + 'Month']) + '">' +
+          '<input type="text" data-k="' + f.k + 'Day" placeholder="Day" aria-label="' + escAttr(f.label + ', day') + '" value="' + escAttr(existing[f.k + 'Day']) + '">' +
+          '<input type="text" data-k="' + f.k + 'Year" placeholder="Year" aria-label="' + escAttr(f.label + ', year') + '" value="' + escAttr(existing[f.k + 'Year']) + '">' +
           '</div></div>';
       } else {
-        html += '<div class="field"><label>' + esc(f.label) + '</label>' +
-          '<input type="text" data-k="' + f.k + '" placeholder="' + escAttr(f.ph || '') + '" value="' + escAttr(existing[f.k]) + '"></div>';
+        html += '<div class="field"><label for="cgf-' + f.k + '">' + esc(f.label) + '</label>' +
+          '<input type="text" id="cgf-' + f.k + '" data-k="' + f.k + '" placeholder="' + escAttr(f.ph || '') + '" value="' + escAttr(existing[f.k]) + '"></div>';
       }
     }
     els.fieldsWrap.innerHTML = html;
@@ -284,6 +289,9 @@
     var f = {};
     var inputs = els.fieldsWrap.querySelectorAll('input[data-k]');
     for (var i = 0; i < inputs.length; i++) { f[inputs[i].getAttribute('data-k')] = inputs[i].value.trim(); }
+    /* The in-text page is new (E14): a source saved without one stores no key, so a list saved
+       before it, edited and saved again, keeps exactly the fields it had. */
+    if (!f.intextPage) delete f.intextPage;
     return f;
   }
 
@@ -308,10 +316,15 @@
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
       var cite = formatCitation(doc.style, it.type, it.fields);
-      html += '<div class="entry" data-id="' + it.id + '">' +
-        '<div class="cite"><span class="type-tag">' + esc((TYPES[it.type] || {}).label || it.type) + '</span><br>' + cite + '</div>' +
+      var inText = C.intext(doc.style, it.type, it.fields);
+      html += '<div class="entry" data-id="' + escAttr(it.id) + '">' +
+        '<div class="cite"><span class="type-tag">' + esc((TYPES[it.type] || {}).label || it.type) + '</span><br><span class="ref">' + cite + '</span>' +
+        '<div class="intext"><span class="lbl">' + esc(inText.label) + ':</span> <span class="it-main">' + inText.html + '</span>' +
+        (inText.narrative ? '<br><span class="lbl">Narrative:</span> <span class="it-narr">' + inText.narrative + '</span>' : '') +
+        '</div></div>' +
         '<div class="row-btns">' +
         '<button type="button" class="secondary" data-act="copy">Copy</button>' +
+        '<button type="button" class="secondary" data-act="copy-intext"' + (inText.empty || inText.seeBib ? ' disabled' : '') + '>Copy in-text</button>' +
         '<button type="button" class="secondary" data-act="edit">Edit</button>' +
         '<button type="button" class="danger" data-act="delete">Delete</button>' +
         '</div></div>';
@@ -395,7 +408,11 @@
       els.formTitle.textContent = 'Edit source';
       els.formTitle.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } else if (act === 'copy') {
-      copyText(stripHtml(formatCitation(doc.style, src.type, src.fields)), function () { setNote('Citation copied.', false); });
+      copyText(toPlain(formatCitation(doc.style, src.type, src.fields)), function () { setNote('Citation copied.', false); });
+    } else if (act === 'copy-intext') {
+      var inText = C.intext(doc.style, src.type, src.fields);
+      if (inText.empty || inText.seeBib) return;
+      copyText(toPlain(inText.html), function () { setNote('In-text citation copied.', false); });
     }
   });
 
@@ -447,7 +464,7 @@
   els.copyBtn.addEventListener('click', function () {
     if (!doc.sources.length) { setNote('Add at least one source first.', true); return; }
     var items = sortedEntries(), lines = [];
-    for (var i = 0; i < items.length; i++) { lines.push(stripHtml(formatCitation(doc.style, items[i].type, items[i].fields))); }
+    for (var i = 0; i < items.length; i++) { lines.push(toPlain(formatCitation(doc.style, items[i].type, items[i].fields))); }
     copyText(headingFor(doc.style) + '\n\n' + lines.join('\n\n'), function () { setNote('Full list copied.', false); });
   });
 

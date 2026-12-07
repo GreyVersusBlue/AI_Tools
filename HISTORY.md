@@ -9,6 +9,49 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-247 E14 session 1 (selector line code): 082's formatting moves into cg-format.js behind a golden, and every entry shows its in-text citation (improvement list row 139, 2026-12-07, `CACHE_VERSION` v785; no decision numbers)
+
+- **The golden first.** `Tools/citation-generator/test/_record-golden.mjs` reads the page from git at cb1ee138, cuts
+  its formatting code out of the inline script and runs it in Chromium (the old `esc()` used the DOM), for 32
+  invented fixtures (every type, with its branches: an organization, no author, numeric and abbreviated months,
+  partial dates, empty fields, & < > and a no-break space) in MLA, APA and Chicago, plus sort keys and headings:
+  `golden-old.json`. The first commit moved the code into `cg-format.js` (`CgFormat`, pure, a classic script) and
+  reproduced all 96 outputs byte for byte; the page rendered all 96 identically in a browser check.
+- **One deliberate change to the golden's output: escaping.** The old formatters put dates, years, a Chicago
+  volume, an MLA joined publisher and an APA initial into the page's `innerHTML` without escaping, and a
+  `?citations=` share link carries those fields, so a link could run markup on this origin. `r()` escapes them now.
+  Only the `book-escape` MLA output changes (`Smith & Sons` → `Smith &amp; Sons`), listed in `format.test.mjs`
+  (`ESCAPED`), and every output's text is checked equal to the golden's. Copy now puts `&` on the clipboard, not
+  `&amp;` (`CgFormat.toPlain`).
+- **In-text citations** (`CgFormat.intext(style, type, fields)` → `{ label, html, narrative, empty, seeBib }`),
+  shown under each entry, with a Copy in-text button. MLA 9: (Rivera 45), the organization in full, otherwise the
+  shortened title (MLA 9 §6.10 and the MLA Style Center: subtitle dropped, a leading article dropped, a title over
+  five words cut before the first preposition after three words, never mid-phrase), whatever the entry this page
+  writes begins with (a video's and a Wikipedia article's entry begins with the title). APA 7 §8.10-8.14 and §8.9:
+  (Rivera, 2019, p. 45), pp. for a range, n.d., narrative "Rivera (2019)" as a second line; with no author the
+  title, italic for a standalone work and quoted (comma inside) for a part; an interview as a personal
+  communication with initials. Chicago 17 §14.100ff: the first full note for book, magazine, newspaper, journal and
+  website (website name roman, §14.206; "accessed" with no date; n.d.; a newspaper's initial The dropped, §14.191;
+  no comma between month and year); the other seven types say to see the bibliography entry, as the spec words it.
+- **The page field**, "Page for the in-text citation, optional", is on book, chapter, magazine, newspaper, journal,
+  encyclopedia and government document, the types with pages, and `intext()` ignores a page on any other type (a
+  link could carry one). An empty one is not stored, so an old list edited and saved keeps exactly its fields; no
+  registry key changed. Form labels are now tied to their inputs (`for`/`id`, `aria-label` on a date's day and year).
+- **Second-model check (Sonnet), every in-text example:** 117 outputs first; it found 16 errors, 7 of them mine in
+  APA, where I had followed this page's (wrong) reference entries instead of §8.14: "(Wikipedia, n.d.)",
+  "(Example Encyclopedia, 2012)", "(Unknown, 2019)" and a site name for an authorless page. The other 9 were in
+  Chicago notes: n.d. missing, "The" kept on a newspaper's name, and the four chapter and government-document
+  types that point to the bibliography. All were fixed except that last group, which is spec scope, and its 58
+  re-checked outputs came back with no errors. Its objection to the spec's "see the bibliography entry" for
+  chapters, government documents, interviews and reference works is recorded in BACKLOG 082 with the existing-entry
+  faults the golden still holds.
+- **Suites:** `npm run test:citation-format` (pure, 819 checks, 12 mutants) and `npm run test:citation-page`
+  (port 9255, 548 checks, passes with the default fonts and DejaVu only: every entry and in-text line equal to
+  `CgFormat` in each style, the page field, old-list storage byte for byte, both copies, markup in a field runs
+  nothing, no text outside its entry and no sideways scroll at 1920x1080, 1280x720, 1024x768 and 360 px, axe clean).
+- **Not verified:** no print run (the print sheet did not change); no teacher has read the in-text lines; page
+  ranges keep the hyphen as typed (APA and Chicago prefer an en dash).
+
 ## AI-242 H10 part 1 (selector line code): 062 has a map question for all 50 states and 60 countries, and civics and economics (improvement list row 134, 2026-12-07, `CACHE_VERSION` v784, built as v781 and moved above AI-241's, AI-243's and AI-244's; no decision numbers)
 
 Steps 1 and 3 of the spec's four (the content). The drawn skill questions and the 046 label-set quiz are in

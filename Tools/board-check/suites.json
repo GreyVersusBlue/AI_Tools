@@ -733,6 +733,7 @@
     "Tools/natural-selection/test/ns-model.test.mjs",
     "Tools/natural-selection/test/smoke-natural-selection.mjs",
     "Tools/citation-generator/test/format.test.mjs",
+    "Tools/citation-generator/test/smoke-cite-page.mjs",
     "Tools/economy-classroom-sim/test/ecs-engine.test.mjs",
     "Tools/economy-classroom-sim/test/smoke-economy.mjs",
     "Tools/context-clues-practice/test/cc-data.test.mjs",
