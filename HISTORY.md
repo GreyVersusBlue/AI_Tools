@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-239 H15 part 1 (selector line code): new tool 145 Supply & Demand Simulator, the model, the chart, dragging, keys and steppers, the price control line (improvement list row 131, 2026-12-07, `CACHE_VERSION` v778; no decision numbers)
+## AI-239 H15 part 1 (selector line code): new tool 145 Supply & Demand Simulator, the model, the chart, dragging, keys and steppers, the price control line (improvement list row 131, 2026-12-07, `CACHE_VERSION` v779, built as v778 and moved above AI-234's v778; no decision numbers)
 
 Part 1 of the spec's two. The 20 scenario cards and print (part 2) are in BACKLOG.md's 145 section.
 
@@ -51,6 +51,50 @@ Part 1 of the spec's two. The 20 scenario cards and print (part 2) are in BACKLO
   dedupe, entities, hidden-flex, print-clip, inline-sinks, docs-commands, adoption, social, precache, lint, test:registry,
   a11y --only 145 and theme green.
 - **Not verified.** Nothing has been shown on a real projector; the drags were Playwright's mouse.
+## AI-234 S06 part 1 (selector line code): new tool 140 Forces & Motion, the model, the cart, the force arrows and the readouts (improvement list row 126, 2026-12-07, `CACHE_VERSION` v778, built as v774 and moved above main's v777; no decision numbers)
+
+Part 1 of the spec's three (model + cart + arrows + readouts). The two live graphs (part 2) and the presets, predict
+questions, share link and print (part 3) are in BACKLOG.md's 140 section.
+
+- **`Tools/forces-and-motion/fm-model.js`** (`ForcesModel`, precached, plain script, pure): g 9.8, N = W = m g, kinetic
+  friction mu N against the motion, static limit 1.25 mu N (said to be a teaching simplification in the model, the page
+  note and the README row), the at-rest / moving / stick rules exactly as the spec words them, semi-implicit Euler at
+  1/240 s, a stop dead (v = 0) at 0 m and 12 m, and a cart pushed into an end held there (net 0, friction 0). Also the
+  status line, the surfaces and Custom, the clamps (mu never above 0.8) and the arrow scale. `npm run test:forces-motion`:
+  every number in the spec's Done when (a 2; v(3 s) 6.00; x(3 s) 9.0125, the semi-implicit sum; fk 1.96; a 1.02; at rest
+  under the 2.45 N limit for 5 s; coasting from 3 m/s stops at 3.0625 s after 4.586 m for 0.5, 2 and 5 kg; v 3 kept for
+  10 s with no friction on an unbounded track, since the 12 m track would stop it at 4 s; the end stop sets v 0), a
+  20,000-state seeded sweep holding the status line to the signs of Fnet and v and to the next step, and 17 mutants
+  (the spec's two, friction along the motion and static = kinetic, among them), each killed.
+- **140.** One 900x300 SVG stage: the track with a tick every metre (labelled 0 to 12 m), bumpers where the cart's edge
+  meets each end, the cart (its mass over it, a pointer under its middle at its position), the push, friction (dashed)
+  and net force (thick) arrows from its middle on three rows, each labelled with its size, the net force as "Net force 0 N"
+  when there is none, small equal weight and normal arrows inside the cart with their values along the top, and the arrow
+  scale top right. The side column: the status line, readouts at 24 px (net force, acceleration, velocity, position,
+  friction, time, each with a direction in words, never a bare minus), then mass, push, Pushing, surface (six radios
+  wrapping: the five and Custom) and the friction coefficient. Play/Step (1/20 s)/speed/Reset, snapshot, fullscreen.
+  Nothing stored; opens paused at rest at 0 m. `npm run test:forces-motion-smoke` (port 9187).
+- **Calls taken.** The scene is an SVG, as 139's is, so its text can be measured; part 2's graphs are canvases under it.
+  The cart is 80 + 16 m px wide, not the spec's 60 + 10 m: at 60 + 10 m a 0.5 kg cart is 65 px and "0.5 kg" at a readable
+  size does not fit over it. Arrows are 12 px per N unless the longest arrow the settings allow (the push plus kinetic
+  friction) would pass 130 px, then smaller for all of them, with the scale shown; it changes only when a slider does, so
+  nothing tweens. Labels are placed by measured search (beyond the tip, else the other side, each pushed past anything
+  already there). Status lines the spec did not name: "Not moving: no push", "Not moving: at the end of the track, no
+  push", "Stopped: the end of the track pushes back", "Slowing down: friction is bigger than the push", "Slowing down: the
+  push and friction both point against the motion" and, with no friction, "Slowing down: the push points against the
+  motion". The folder is `Tools/forces-and-motion/` (the slug, as 139 uses its slug), not the spec's `forces-motion/`.
+  The page's stage is 3:1 for now (`#stage` width rules), which part 2 undoes. No share link, so no registry `share`.
+- **Found.** With the push in 0.5 N steps and mu in 0.01 steps a push can equal kinetic friction only when friction is
+  24.5 N or more, so "constant speed with friction" is all but unreachable; part 3's presets or a finer push step should
+  decide whether to show balanced forces with friction (the reviewer's point; not changed here).
+- **Checked.** A second model (Sonnet) checked every number above, the status sentences and the wording: two wrong (the
+  "push and friction both" line could be said with no friction; "needs a push 1.25 times" should be "more than"), both
+  fixed, and the subtitle, the coefficient hint, the end-of-track wording and the row's comment ("No net force needed to
+  keep going.") reworded on its advice. test:forces-motion 18 (17 mutants), test:forces-motion-smoke 82 with the default
+  fonts and 82 with DejaVu only (1,404 states measured at 1280x720, 1920x1080 and 1024x768; 360 px no sideways scroll),
+  a11y --only 140, theme, brand, registry, check:index, registry, tests, dedupe, entities, hidden-flex, print-clip,
+  inline-sinks, docs-commands, adoption, social, precache --base and lint green.
+- **Not verified.** Nothing has been shown on a real projector or touched on a board.
 
 ## AI-236 S11 part 1 (selector line code): new tool 142 Seasons & Tilt, the model, the orbit and close-up views, the date, tilt and latitude sliders (improvement list row 128, 2026-12-07, `CACHE_VERSION` v776, built as v774 and moved above AI-237's v774 and AI-235's v775; no decision numbers)
 

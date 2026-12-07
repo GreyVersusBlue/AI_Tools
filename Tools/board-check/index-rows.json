@@ -1732,6 +1732,24 @@
      "readme": "Steppers add or take away protons, neutrons and electrons (buttons, or Left/Right and +/- on the keyboard), for the first 36 elements. The picture is a Bohr-style atom: the nucleus packed with plus-signed protons and dotted neutrons, rings of electrons, and the notes that it is not to scale and that rings are a simple model; a switch shows just the counts instead. Beside it the element written with its mass number, atomic number and charge, and readouts for the element, atomic number, mass number, charge, isotope name (carbon-14), electrons per shell (2-8-1), valence electrons (outer shell for the transition metals), family and whether it is the common isotope. Make it neutral, Common isotope, Reset, three predict questions and a PNG snapshot. Atomic weights from IUPAC 2021. On the simulation kit; nothing is stored."
     },
     {
+     "href": "Tools/140-forces-and-motion.html",
+     "tool": "forces-and-motion",
+     "added": "2026-12-07",
+     "tags": "science physics forces motion newton second law net force friction static kinetic push mass weight normal force acceleration velocity speed position cart track inertia balanced unbalanced simulation projector",
+     "filterTags": "projector science",
+     "per": "140",
+     "name": "Forces & Motion",
+     "pitch": "Push a cart along a track and watch the push, friction and net force arrows: the net force decides whether it speeds up, slows down or keeps going.",
+     "comment": "No net force needed to keep going.",
+     "chips": [
+      "projector",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: no net force needed to keep going.",
+     "readme": "A cart on a 12 m track: set its mass (0.5 to 5 kg), the push (-10 to 10 N; below 0 is to the left) and the floor (no friction, ice, smooth floor, wood, carpet, or any friction coefficient up to 0.8), and turn the push off to let it coast. Arrows from the cart show the push, friction and the net force, each labelled in newtons, with the weight and normal force along the top; readouts give the net force, acceleration, velocity, position, friction and time, and the status line says whether the cart is not moving, speeding up, slowing down or moving at a constant speed. Kinetic friction is the coefficient times the weight; a resting cart needs more than 1.25 times that to start (a stated simplification). It stops dead at the ends. Play, Step (1/20 s), speed, Reset, a PNG snapshot and fullscreen. On the simulation kit; opens paused; nothing is stored."
+    },
+    {
      "href": "Tools/142-seasons-and-tilt.html",
      "tool": "seasons-and-tilt",
      "added": "2026-12-07",
@@ -3114,6 +3132,7 @@
   "food-web",
   "seasons-and-tilt",
   "energy-skate-ramp",
+  "forces-and-motion",
   "supply-and-demand"
  ],
  "tasks": [

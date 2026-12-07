@@ -2339,6 +2339,15 @@
       keys: [],
     },
     {
+      slug: 'forces-and-motion',
+      title: 'Forces & Motion',
+      file: 'Tools/140-forces-and-motion.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage). The cart, the push and the floor are in memory only;
+         part 1 has no share link yet. */
+      keys: [],
+    },
+    {
       slug: 'seasons-and-tilt',
       title: 'Seasons & Tilt',
       file: 'Tools/142-seasons-and-tilt.html',

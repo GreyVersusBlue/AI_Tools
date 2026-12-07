@@ -14998,6 +14998,27 @@ the readouts, Play/Step/Skip/speed, three predict questions, snapshot, fullscree
   `SimKit.mountPrint` with blank axes, the plateau table and the particle drawing boxes, and its `smoke-preview-adopters` entry.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
+### 140 — Forces & Motion
+
+*`Tools/140-forces-and-motion.html`, support in `Tools/forces-and-motion/`. Improvement list S06 (science.md "### S06"),
+part 1 of the spec's three shipped 2026-12-07 (AI-234, v778): the model (`fm-model.js`, `ForcesModel`), the cart on its
+12 m track, the push, friction and net force arrows (weight and normal along the top), the readouts and status line, the
+mass, push, Pushing, surface and friction-coefficient controls, Play/Step/speed/Reset, snapshot, fullscreen: see HISTORY.*
+
+- **Part 2 — the two live graphs.** Position against time and velocity against time side by side under the scene, each a
+  `SimKit.plot` canvas fed by one `SimKit.recorder` (pushed in the loop's `step`, 0 to 10 s window that scrolls), and the
+  "Show acceleration graph" toggle (a third series or a third canvas). The stage becomes 900x600 as the spec draws it: the
+  scene stays the top 900x300 (an SVG, or redrawn in the canvas), and the page's `#stage` width rules for the 3:1 scene
+  (`calc((100vh - 12.5rem) * 3)`) go back to the kit's 3:2. Reduced motion: the graphs draw the elapsed time on Step only.
+  Smoke: graphs draw during play; the layout sweep extends to the graph text at 3 sizes, both fonts.
+- **Part 3 — presets, predict, share and print.** The six presets (spec item 6; "Ice, release the push" turns Pushing off
+  at 3 s and "No friction: push, then coast" at 2 s, so a preset needs a timed release); the three predict questions
+  (item 7, `SimKit.predict`, hiding the arrows' labels and readouts); the `?sim=` share link (registry `share: { param:
+  'sim' }`, an `inline-sinks` baseline line, `test:handoffs`); the observation sheet through `SimKit.mountPrint` (three-trial
+  table, blank velocity-time axes, CER lines, the graphs as a PNG) and its `smoke-preview-adopters` entry. Smoke: the "Push
+  too small" preset leaves the cart at 0 m; the screenshot of "No friction: push, then coast".
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
 ### 142 — Seasons & Tilt
 
 *`Tools/142-seasons-and-tilt.html`, support in `Tools/seasons-and-tilt/`. Improvement list S11 (science.md "### S11"), part
@@ -15084,7 +15105,7 @@ the Ocean web, remove/add back, the ripple round by round, one predict question,
 ### 145 — Supply & Demand Simulator
 
 *`Tools/145-supply-and-demand.html`, support in `Tools/supply-demand-simulator/`. Improvement list H15 (social-studies.md
-"### H15"), part 1 of the spec's two shipped 2026-12-07 (AI-239, v778): the model (`sds-model.js`, `SupplyDemandModel`), the
+"### H15"), part 1 of the spec's two shipped 2026-12-07 (AI-239, v779): the model (`sds-model.js`, `SupplyDemandModel`), the
 0..100 chart, dragging, keys and steppers for both lines (shifts of 5, refused at the 5..95 wall), the starting lines (D1, S1,
 E1), the price ceiling or floor line with its shaded shortage or surplus, the Advanced slopes, Undo, Reset, snapshot,
 fullscreen: see HISTORY.*
