@@ -280,6 +280,8 @@
     "Tools/graph-paper-generator/test/smoke-worksheet-mode.mjs",
     "Tools/graph-paper-generator/test/smoke-grid-types-core.mjs",
     "Tools/graph-paper-generator/test/smoke-grid-types.mjs",
+    "Tools/graph-paper-generator/test/smoke-plane-worksheets-core.mjs",
+    "Tools/graph-paper-generator/test/smoke-plane-worksheets.mjs",
     "Tools/grade-distribution-visualizer/test/smoke-copy-chart.mjs",
     "Tools/grade-distribution-visualizer/test/smoke-items.mjs",
     "Tools/school-calendar/test/smoke-week.mjs",

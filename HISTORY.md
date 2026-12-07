@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-232 M19 part 1 (selector line code): new tool 138, Transformations Board — drawing, reflection, translation (improvement list row 124, 2026-12-06, `CACHE_VERSION` v769, built as v767 and moved above AI-228's v767 and AI-231's v768; no decision numbers)
+## AI-232 M19 part 1 (selector line code): new tool 138, Transformations Board — drawing, reflection, translation (improvement list row 124, 2026-12-06, `CACHE_VERSION` v770, built as v767 and moved above AI-228's v767, AI-231's v768 and AI-229's v769; no decision numbers)
 
 **Where things stood.** As the spec said: no transformation page existed (`Tools/`, `BACKLOG.md` and `HISTORY.md` checked for "transformation"); 012's `onePlaneSvg` is private to 012 and was not read for code or copied (AI-229 was changing 012 at the same time); 125 was the shell and the drag precedent. Number 138 was assigned by the Operator; no `BACKLOG.md` row existed. Differed from the spec: the spec's triangle A(1, 2) B(4, 2) C(1, 5) has area 4.5 (a right angle at A, legs 3 and 3), not 6, so its "area 6 → 24" for a dilation by 2 is 4.5 → 18; the core test pins 9/2.
 
@@ -28,6 +28,55 @@ to add a to-do to this file, it belongs there instead.
 
 **Not verified.** No real touch screen or projector; a pen or touch drag was not tried (pointer events from a mouse only); no screen reader was listened to (the live region's text is asserted); `check:adoption`'s header row in `BACKLOG.md` was not rewritten.
 
+
+## AI-229 M11 part 1 (selector line code): 012's plane worksheets, Plot points, Name the points and Transformation, with keys (improvement list row 122, 2026-12-06, `CACHE_VERSION` v769, built as v765 and moved above main's v768; no decision numbers)
+
+Part 1 of 2 (the spec's split point). Inequality and System of lines are left in `BACKLOG.md` under 012.
+
+- **The key layer.** `onePlaneSvg` takes `opts.marks` (`point`, `poly`, `shade`, `line`), drawn after the grid: a mark with
+  `ink: true` is the question, in ink; the rest is the answer, in `PLOT_COLOR`. A `shade` is `#888` at 18% (no
+  `<pattern>`), a closed `poly` and a `shade` are clipped to the plane (`clipPolygonToRect`, Sutherland-Hodgman). Its
+  geometry moved into `planeFrame()`, which the tests read. No marks draws exactly the old output (`golden-old-render.json`
+  and `smoke-worksheet-mode.mjs` are untouched and green).
+- **The problems.** `parseWorksheetProblem(type, text)` → `{ kind, caption, studentMarks, keyMarks, points, image? }`
+  (keyMarks is the whole key plane). `"Plot A(2, 3) ..."`, `"Name each point: ..."`, `"A(1, 2) B(4, 2) C(1, 5); reflect
+  y-axis"`; "−"/"-" and "′"/"'" both read; a bare list is a plot problem, or a name problem on a Name sheet; anything
+  with words it does not know returns null and goes down the old expression path, so a linear, quadratic or custom
+  expression sheet draws byte-for-byte what it drew. `generateProblem` makes `points`, `name` and `transform` for the
+  sheet's own range (the page passes it; first quadrant included). Caption: "Translate △ABC 3 units right and 2 units
+  down." / "Plot and label A′B′C′."; rotations are counterclockwise about the origin, dilations about the origin.
+- **Calls taken (beyond the spec).** The generator also keeps every vertex, before and after, 2 units from every other;
+  image vertices 3 apart and 5 apart along a row they nearly share; and two plotted points that nearly share a row 6 apart.
+  These are there so a key's labels (which carry coordinates) never land on each other; without them about 1 sheet in
+  150 had two labels with no room. The kind of transformation is drawn first and then triangles for it, so dilate 1/2
+  (every coordinate even) comes up as often as the rest. A sheet holding a plane problem gets a two-line caption band,
+  one caption size for the whole sheet, and its planes inset 0.22 in / 0.14 in in their cells (the old drawer lets the
+  edge axis numbers, "−10" and "10", hang past the cell and under the caption; old sheets are left as they were). Labels
+  get one of fourteen spots round the dot by a small search that keeps clear of the grid edge, every dot, axis number
+  and other label, and (as a tie-break) the figure's edges, with a white halo. Coordinates print with an ASCII hyphen,
+  as the axis numbers do. The problem inputs got labels (`for`/`id`): axe flagged the four unlabeled inputs, which
+  were unlabeled before this change too.
+- **What did not work, and why textLength.** Text widths were first estimated (0.62 em per glyph) and the page sweep
+  passed with the machine's fonts but failed under the DejaVu-only fontconfig CI uses: Chrome's SVG text at ~14 px came
+  out 0.557 to 0.664 em per glyph depending on pixel size (hinting), though 0.6 at 100 px. So every caption and label of
+  a plane problem carries `textLength` at 0.6 em per glyph (`lengthAdjust="spacing"`) and is the same width everywhere;
+  the estimate stays 0.62 (1 em for △) for margin. `text-rendering="geometricPrecision"` was tried and makes the text
+  wider (0.67-0.76 em), so it is not used.
+- **Tests.** `test:graph-paper-plane-ws` (`smoke-plane-worksheets-core.mjs`, pure, 6,116 checks): point marks on
+  `toSvgX/toSvgY` and on the gridline crossing worked out independently; the spec's eight rules on A(1, 2) B(4, 2)
+  C(1, 5); 2,000 generated problems of each type in three ranges against a second copy of the rules, every key dot and
+  label checked against its problem; seeds; label boxes in 1,920 sheets. Break-on-purpose runs (rotate 90 wrong, y = x
+  wrong, the frame shifted 0.001 in, coordinates swapped) each fail it. `test:graph-paper-plane-ws-page` (port 9163, 83
+  checks, green with the machine's fonts and DejaVu only): the menu and dealing, preview equals the renderer, the key's
+  marks, reload; every text of 480 sheets measured with getBBox at the preview's width at 1920x1080, 1280x720 and
+  1024x768 and at 96 px/in, inside its band, grid or cell and overlapping no other; one Letter page per type, both
+  orientations; axe clean.
+- **Second model.** Sonnet recomputed 51 items (every rule on the spec's triangle, 30 generated transformations, 5 plot
+  and 5 name problems): all generated keys and captions correct. Its one flag was my own check input (dilate 3 on the
+  spec's triangle, off a −10..10 plane), which the generator never makes. Its "3 units right" wording was taken.
+- **Not verified:** a printed sheet on paper; Consolas on Windows (narrower, 0.55 em; textLength spreads it to 0.6).
+  `audit-print.mjs --only 012` is clean (0 findings), but it reaches only 012's three default states, not a plane
+  sheet; the plane sheets' print (one Letter page, inside the paper, editor off it) is held by the page suite.
 ## AI-231 M18 part 1 (selector line code): new tool 137 Equation Balance, core, one- and two-step, step list (improvement list row 123, 2026-12-06, `CACHE_VERSION` v768, built as v766 and moved above AI-228's v767; no decision numbers)
 
 Part 1 of 2 (the spec's split point). x on both sides on the page, the "do it to one side only" demonstration, "Print the
