@@ -9,6 +9,32 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-241 M10 part A (selector line code): 024 gets a third tab, "Which One? & Estimation" (improvement list row 133, 2026-12-07, `CACHE_VERSION` v781; no decision numbers)
+
+Cut A of the spec (steps 1-3). The tab holds two routines, chosen by a radio saved as `settings.routine`:
+**Which one doesn't belong?** (a 2x2 board, "Reveal a reason" card by card, "Shuffle cards", "Next set" that never
+repeats the set just shown; 12 sets in `Tools/number-talks-board/nt-wodb.js`) and **Estimation** (20-250 scattered
+dots from `nt-estimate.js`, seeded, no `Math.random` in it; Small/Medium/Large or a typed number; Too low / Just right /
+Too high boxes; the count hidden until revealed). Space, Enter and Right reveal on the fullscreen stage. Nothing new is
+stored but the tab and the routine; no estimate or card choice reaches the session list, record or history log. A
+strategy card saved to the library from this tab gets no "For:" line (it would have named the last number string).
+
+**Calls made.** The spec's "shuffle button" and "Next draws a different set" are two buttons. Seven reasons were
+reworded from the spec because they were not true of one card only or could be argued with: set 3 "written as a
+product" (now "a multiplication with no exponent"); set 4 "already simplified" (3x + 6 is too; now "2x as a term"); set 6 rhombus "angles not guaranteed 90°" (a trapezoid's are not either; now
+says its four sides must be equal) and trapezoid "exactly one pair of parallel sides" (depends on the definition; now
+"need not have 2 pairs"); set 12 circumference "involves π" (area can; now "a word just for circles") and perimeter
+"defined for polygons" (area is too; now "found by adding up a polygon's side lengths"). Set 9's "consecutive numbers"
+became "goes up by 1 each time" (3, 5, 7 are consecutive odd numbers). An Opus subagent checked all 48 reasons: none
+false, three loose wordings, all fixed.
+
+**Checks.** `test:number-talks-estimate-core` (85; 2,000 seeds, 4 mutants, a predicate per reason true of its own card
+only), `test:number-talks-routines` (port 9225, 99, under the default and DejaVu-only fonts: every set at every reveal
+step and 20/90/250 dots at 1280x720, 1920x1080 and 1024x768, on the page and on stage, plus 360 px).
+
+**Not done / not verified.** The timer and stacked fractions (see BACKLOG 024). Nothing tried on a real projector;
+nothing of the new tab prints.
+
 ## AI-240 G21 part A (selector line code): 084 projects the speaker queue, with a timer for each turn (improvement list row 132, 2026-12-07, `CACHE_VERSION` v780, built as v779 and moved above AI-239's v779; no decision numbers)
 
 Part A of the spec's two. The four printables (part B) are in BACKLOG.md's 084 section.

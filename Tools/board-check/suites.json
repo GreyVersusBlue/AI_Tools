@@ -238,6 +238,8 @@
     "Tools/number-talks-board/test/smoke-strategy-library.mjs",
     "Tools/number-talks-board/test/smoke-strategy-sketch.mjs",
     "Tools/number-talks-board/test/smoke-grade68-bank.mjs",
+    "Tools/number-talks-board/test/smoke-estimate-core.mjs",
+    "Tools/number-talks-board/test/smoke-routines.mjs",
     "Tools/escape-room-builder/test/smoke-test-run.mjs",
     "Tools/escape-room-builder/test/smoke-images.mjs",
     "Tools/escape-room-builder/test/smoke-station-qr.mjs",
