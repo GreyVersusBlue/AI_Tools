@@ -9,6 +9,47 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-248 G05 part 1 (selector line code): `_shared/remote.js`, the generic phone page, heartbeat and re-offer (improvement list row 140, Path 8 P1, 2026-12-07, `CACHE_VERSION` v786; no decision numbers)
+
+Part 1 of the spec's two. Part 2, moving 010's and 004's host side onto it, is BACKLOG.md's rank 8.
+
+- **`_shared/remote.js`** (`Remote`, in `SHELL_URLS` and `PRECACHE_URLS`; `Remote` in `SITE_GLOBALS`), on
+  `remote-channel.js` and `webrtc-pair.js`, neither changed. `Remote.host({ title, commands, stateView, state, onCommand,
+  heartbeatMs = 3000, timeoutMs = 9000 })` returns its controller at once (`ready` resolves with the first code; `onOffer`
+  fires for every new one); status `waiting | connected | reconnecting | closed`. Its own wire vocabulary (`hello`, `state`,
+  `cmd`, `ack`, `ping`, `pong`, all on `t`), on the label `gvb-remote`. The host runs a command only if its id was declared
+  and its argument fits (`number` with min/max, `choice` from a list); anything else is dropped, counted in `stats()` and not
+  answered. The phone side, `Remote.join()`, keeps only known fields of the right types, cut to length. A heartbeat both ways;
+  any message counts as a sign of life; silence for `timeoutMs`, or the channel closing, marks `reconnecting` and asks for
+  one new code at once (the old channel's late close belongs to an old generation and is ignored; a waiting code whose channel
+  fails asks for no other, so there is no loop: the panel's New code is the button). `Remote.mountPairing(container, ctrl)`
+  is the board's panel: the phone page's address, the QR through `QrDraw.fit()` with its box shown first, the code as text,
+  a reply box, Connect, New code, a `role="status"` line and an error line.
+- **`Tools/remote/remote.html` + `remote.js`** (precached, not an index row, like the other three `remote.html` pages): scan
+  or paste, the reply as QR and text, then the board's pad grouped by `group` as native buttons (a number input or a select
+  for an argument; `confirm` through the browser's dialog), the state as a `<dl>`, and a top line with `role="status"`. On a
+  drop the pad stays, disabled, the line says "Reconnecting… Scan the new code on the board." and the camera opens again.
+  `gvb-remote:last` (`{ title, at }`, on the registry's `shared` row, no student data). Everything from the board is written
+  with `textContent`.
+- **Harness:** `pairTwo(browser, opts)` and `readQr(page, selector)` exported from `harness.mjs`; defaults fit the panel and
+  the generic page, every step overridable, `pages` re-pairs two open pages after a drop. The existing two `smoke-remote.mjs`
+  suites were left as they were (spec), and pass.
+- **Tests.** `npm run test:remote` (pure: fake `RemoteChannel`, injected clock; 74 checks and 9 mutants, each killed) and
+  `npm run test:remote-pair` (port 9260, two contexts, a fake camera; 54 checks, both fonts): the pad, a command acked and the
+  state back, a range and a cancelled confirm sending nothing, a refusal shown; drop 1 is the phone going silent (its channel's
+  `send()` stubbed), which the board's heartbeat catches and answers with a new code by itself; drop 2 is New code; both
+  re-pair. axe on the phone page in every state and on the panel; no sideways scroll at 360 px.
+  `Tools/remote/test/fixture-host.html` is the toy board, a committed fixture rather than one declared inside the suite
+  (my call): `smoke-pairing-qr.mjs`'s new `PAIRINGS` line needs a URL to open, and one board serves both.
+- **What differs from the spec.** `Remote.host()` returns its controller synchronously with a `ready` promise and an
+  `onOffer`, because `RemoteChannel.host()` is asynchronous; the spec's shape is otherwise kept. `Remote.join()` (the phone's
+  half) and the validators are in the shared file too, so the pure suite covers both ends. `npm run test:a11y -- --only remote`
+  does not reach the page: the sweep lists only `Tools/NNN-*.html` (read in `smoke-a11y-sweep.mjs`), so the axe scans are in
+  `test:remote-pair` instead and the sweep was not changed.
+- **Not verified:** a real phone scanning either code or the camera finding a real QR (parked device check 4; the suite pastes,
+  and its camera is Chromium's fake one); Firefox or Safari on either side; how long a real classroom Wi-Fi drop takes to show
+  (the suite uses a 400 ms heartbeat and a 1.6 s timeout; the defaults are 3 s and 9 s). No tool page offers the remote yet.
+
 ## AI-245 S19 part 1 (selector line code): new tool 147 Virtual Lab Bench, the model, the graduated cylinder and the ruler, Reveal (improvement list row 137, 2026-12-07, `CACHE_VERSION` v785, built as v782 and moved above main's v784; no decision numbers)
 
 Part 1 of the spec's three. The balance and the thermometer (part 2) and the worksheet generator and the eye-level demo

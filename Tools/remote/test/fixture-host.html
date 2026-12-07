@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Remote — test host</title>
+<meta name="robots" content="noindex">
+<!-- A toy board for _shared/remote.js, used only by Tools/remote/test/smoke-remote-pair.mjs
+     and Tools/share/test/smoke-pairing-qr.mjs. Not a tool, not precached, not linked.
+     It is what a tool adopting Remote.host() writes: commands, a state, a panel. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../../../_shared/a11y.js"></script>
+<link rel="stylesheet" href="../../../_shared/a11y.css">
+<link rel="stylesheet" href="../../../_shared/ink-paper.css">
+<script src="../../../_shared/webrtc-pair.js"></script>
+<script src="../../../_shared/remote-channel.js"></script>
+<script src="../../../_shared/remote.js"></script>
+<script src="../../../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../../../_shared/qr-draw.js"></script>
+<script src="../../../_shared/vendor/jsqr/jsqr.js"></script>
+<style>
+  body { font-family: system-ui, sans-serif; background: var(--paper); color: var(--ink); margin: 0; padding: 1.5rem; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; max-width: 1100px; margin: 0 auto; }
+  .count { font-size: 4rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  @media (max-width: 700px) { main { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <section aria-labelledby="h">
+    <h1 id="h">Counter (test board)</h1>
+    <p class="count" id="count">0</p>
+    <p>Mode: <b id="mode">quiet</b></p>
+    <p id="log"></p>
+  </section>
+  <section aria-labelledby="ph">
+    <h2 id="ph">Phone remote</h2>
+    <div id="remoteBox"></div>
+  </section>
+</main>
+<script>
+  var count = 0, mode = 'quiet';
+  function show() {
+    document.getElementById('count').textContent = String(count);
+    document.getElementById('mode').textContent = mode;
+  }
+  var params = new URLSearchParams(location.search);
+  window.remote = Remote.host({
+    title: 'Counter',
+    commands: [
+      { id: 'plus', label: 'Add one', group: 'Count' },
+      { id: 'minus', label: 'Take one away', group: 'Count' },
+      { id: 'add', label: 'Add several', group: 'Count', arg: { kind: 'number', min: 1, max: 10 } },
+      { id: 'mode', label: 'Mode', group: 'Room', arg: { kind: 'choice', choices: ['quiet', 'pairs', 'groups'] } },
+      { id: 'reset', label: 'Reset', group: 'Room', confirm: 'Set the count back to 0?' },
+      { id: 'refuse', label: 'Refused one', group: 'Room' }
+    ],
+    stateView: [{ key: 'count', label: 'Count' }, { key: 'mode', label: 'Mode' }],
+    state: function () { return { count: count, mode: mode }; },
+    onCommand: function (id, arg) {
+      window.received = (window.received || []).concat([[id, arg === undefined ? null : arg]]);
+      if (id === 'plus') count++;
+      else if (id === 'minus') count--;
+      else if (id === 'add') count += arg;
+      else if (id === 'mode') mode = arg;
+      else if (id === 'reset') count = 0;
+      else return false;
+      show();
+      return true;
+    },
+    heartbeatMs: Number(params.get('hb')) || 3000,
+    timeoutMs: Number(params.get('to')) || 9000
+  });
+  window.panel = Remote.mountPairing(document.getElementById('remoteBox'), window.remote);
+</script>
+</body>
+</html>

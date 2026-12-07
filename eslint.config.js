@@ -48,6 +48,7 @@ const SITE_GLOBALS = {
   MediaDB: 'readonly',
   SeatingRead: 'readonly',
   WebRTCPair: 'readonly',
+  Remote: 'readonly', // _shared/remote.js (G05): the phone remote on top of remote-channel.js
   StudentDetails: 'readonly',
   StudentFlags: 'readonly',
   SampleData: 'readonly',

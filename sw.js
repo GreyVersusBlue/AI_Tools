@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v785';
+const CACHE_VERSION = 'v786';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -231,6 +231,7 @@ const SHELL_URLS = [
   "_shared/tool-registry.js",
   "_shared/webrtc-pair.js",
   "_shared/remote-channel.js",
+  "_shared/remote.js",
   "_shared/vendor/jsqr/jsqr.js",
   "_shared/vendor/qrcode/qrcode.js",
   "_shared/vendor/jszip/jszip.min.js",
@@ -330,6 +331,8 @@ const PRECACHE_URLS = [
   "Tools/010-command-center-dashboard.html",
   "Tools/command-center/cc-remote.js",
   "Tools/command-center/remote.html",
+  "Tools/remote/remote.html",
+  "Tools/remote/remote.js",
   "Tools/053-cultural-trivia-card-generator.html",
   "Tools/cultural-trivia-card-generator/ctcg-bank.js",
   "Tools/cultural-trivia-card-generator/ctcg-board.js",
@@ -719,6 +722,7 @@ const PRECACHE_URLS = [
   "_shared/tool-registry.js",
   "_shared/webrtc-pair.js",
   "_shared/remote-channel.js",
+  "_shared/remote.js",
   "_shared/vendor/jspdf/jspdf.plugin.autotable.min.js",
   "_shared/vendor/jsqr/jsqr.js",
   "_shared/vendor/qrcode/qrcode.js",

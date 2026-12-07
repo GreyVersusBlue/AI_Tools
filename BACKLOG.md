@@ -251,12 +251,12 @@ phase, is the alternative; it is a re-rank, and a re-rank is still not a session
 
 | Rank | Item | Area | Size | Claimed | Detail |
 |---:|---|---|---|---|---|
-| 8 | Path 8 P1 — `_shared/remote.js` + a generic `remote.html` join page; reconnect on drop | `_shared/` | 1 | | [Path 8](#path-8--phone-as-remote-and-pairing-rollout) |
+| 8 | Path 8 P1 part 2 — move 010's and 004's host side onto `Remote.host({ raw: true })` (heartbeat, re-offer, the panel) without changing their phone pages' look or their messages. Part 1 (`_shared/remote.js`, `Tools/remote/remote.html`, harness `pairTwo`) is built (AI-248, v786) | 010, 004, `_shared/` | ½ | | [Path 8](#path-8--phone-as-remote-and-pairing-rollout) |
 | 9 | Path 8 P2 — phone-as-remote rollout: 007, 030, 021, 004, 023/025/024, 001, 010 | site | 2+ | | [Path 8](#path-8--phone-as-remote-and-pairing-rollout) |
 | 10 | Path 8 P3 — `Remote.display()`: the room sees one thing, the teacher another | `_shared/` | 1 | | [Path 8](#path-8--phone-as-remote-and-pairing-rollout) |
 | 11 | Path 8 P4 — device-to-device project transfer through the share sheet | `_shared/` | 1 | | [Path 8](#path-8--phone-as-remote-and-pairing-rollout) |
 | 37 | Path 14 P5 — what is left: `_shared/undo.js` for 003 (no undo today, so a new feature; Devon 2026-11-03: leave it listed, not built). Live mode, absent today, the point (008) and the pass (001): built (v377, v565); 005's registry `writes` line for them, held by `check:registry`'s HANDOFF check: built (AI-63, v580) | 005 | 1 | | [Path 14](#path-14--seating-chart-room-model-constraint-solver-phone-toolbar) |
-| 42 | Path 15 P5 — the phone remote, the one piece of P5 left (Team Draft's teams to 002 and 020 and the theme packs are built, v459-v460); it needs `_shared/remote.js`, which waits on Path 8 P1, so nothing to build until that lands | 007 | ½ | | [Path 15](#path-15--name-picker-split-equity-dashboard-themes-as-data) |
+| 42 | Path 15 P5 — the phone remote, the one piece of P5 left (Team Draft's teams to 002 and 020 and the theme packs are built, v459-v460); it can be built on `_shared/remote.js` (`Remote.host`, built AI-248, v786) | 007 | ½ | | [Path 15](#path-15--name-picker-split-equity-dashboard-themes-as-data) |
 | 44 | Path 16 P5, what is left — only step 6's 073 half: 073 has no route to use until it takes a figure (listed in the bullet); the 065 half, a data table starting a lab report, shipped with S23 (AI-163, v691); step 5, the chart sheet, shipped v538 | 073 | ½ | | [Path 16](#path-16--the-grades-trio-and-a-shared-chart-engine) |
 | 45 | Path 17 P1 — **thumbnail grid built (AI-25, v601: a List / Thumbnails toggle on 011's queue; crop/straighten is P2's corner handles).** Left: real-photo validation of the `compact`/`min` retry presets (Devon's blank-sheet photo) | 011 | 1 | | [Path 17](#path-17--image--pdf-as-a-document-scanner-a-local-pdf-layer) |
 | 46 | Path 17 P2 — scanner mode: quadrilateral detection, perspective warp, adaptive threshold. **Designed (AI-25, 2026-10-06); engine built (AI-38, AI-39); the Scan dialog, Worker and queue integration are built (AI-25, v599: a Scan button per row, Scan all with Cancel, "Scanned" / "Check the corners" badges, black and white as PNG). Review strip built (AI-25, v600); the thumbnail grid is built too (v601). Left: a real phone photo of a worksheet (Devon's), and the paper and iPad checks** | 011 | 2+ | | [Path 17](#path-17--image--pdf-as-a-document-scanner-a-local-pdf-layer) |
@@ -269,7 +269,7 @@ phase, is the alternative; it is a re-rank, and a re-rank is still not a session
 | 59 | Path 20 P1, what is left — the curriculum gazetteer only if a second tool wants it (the port shipped in v401; 062's `gbq-map.js` switched to `_shared/geo-project.js` in v424) | `_shared/` | 1 | | [Path 20](#path-20--blank-map-live-vectors-dropped-geojson-shared-geometry) |
 | 66 | Phone-sized layout pass beyond 005: sideways overflow is gone from all 90 pages at 360 px (v490-v491) and the three toolbars over half a 740 px screen fold behind a More button (011, 032, 054; v498, `test:phone-toolbar`); left: only that a real phone has not been tried | site | ½ | | [Cross-cutting](#cross-cutting-work-sweeps-and-loose-ends) |
 | 110 | A student-initiated request flow (**held: student-facing**, Devon's "nothing is student-facing right now" stands). The schedule half is built: a Period column and a "By period" report from 032's bell schedules through `SchoolDay` (v315) | 001 | ½ | | [001 Digital Hall Pass / Sign-Out Log](#001--digital-hall-pass--sign-out-log) |
-| 113 | A reconnecting mirror and phone remote (a platform edit to `_shared/webrtc-pair.js`: waits on Path 8 P1's remote kit, rank 8). The multi-timer board shipped v279 and "Rest of this period" from 032's bell schedule through `SchoolDay` v314 | 004 | ½ | | [004 Classroom Timer](#004--classroom-timer) |
+| 113 | A reconnecting mirror and phone remote (waits on Path 8 P1 part 2, rank 8, which moves 004's mirror onto `Remote.host`'s heartbeat and re-offer). The multi-timer board shipped v279 and "Rest of this period" from 032's bell schedule through `SchoolDay` v314 | 004 | ½ | | [004 Classroom Timer](#004--classroom-timer) |
 | 118 | Per-record conflict resolution ("keep the newer of each"; needs per-record timestamps) | 009 | ½ | | [009 Backup & Restore](#009--backup--restore) |
 | 136 | A shipped starter source collection | 028 | ½ | | [028 Primary Source Analysis Worksheet Generator](#028--primary-source-analysis-worksheet-generator) |
 | 140 | 035 what is left: the page's inline script is still ~1,860 lines. Moved out so far: the bell and subjects editors to `sv-settings-editors.js` at v543, the snapshot manager to `sv-snapshots.js` at v550, the storage-headroom warning to `sv-storage.js` at v554, the whole autosave path (debounce, write, Saved indicator, load with its quarantine copy) to `sv-autosave.js` at v556-v558, `applyBlueprintData` to `sv-apply.js` at v559, the recovery manager (`RecoveryManager`, `formatRecoveryTime`) to `sv-recovery-ui.js` at v579, the welcome and Help dialogs (`initOnboardingAndHelp()`) to `sv-onboarding.js` at v583, and presentation mode (`initPresentationMode()` at v607, the `PresentationMode` object at v614) to `sv-presentation.js`; the next increment is whatever the inline script still holds that is a self-contained object, read from the page first (`AppState` stays on the page, read by bare name). Accessibility routing (Path 11 P3) is built; what is left of it is accessibility-aware *evacuation* routing (a wheelchair user's route out: step-free and no elevator), which turns on P3's Devon question about what counts as an exit, so it stays out | 035 | ½ | | [035 School Layout Visualizer](#035--school-layout-visualizer) |
@@ -2490,6 +2490,14 @@ re-implements the host/join/QR dance.
   the host's declared command list and shows host state. Persist the last pairing
   and auto-re-offer on drop; heartbeat and "reconnecting…" UI; the one-QR-per-side
   flow captured once. Migrate `cc-remote.js` and `ct-mirror.js` onto it as proof.
+  **Part 1 built (AI-248, 2026-12-07, v786):** `_shared/remote.js` (`Remote.host`, `.join`,
+  `.mountPairing`, the validators), `Tools/remote/remote.html` + `remote.js` (the generic phone
+  page, `gvb-remote:last`), harness `pairTwo()` / `readQr()`, `npm run test:remote` and
+  `npm run test:remote-pair`, a `PAIRINGS` line. A dropped link is not revived silently (there is
+  no server): the board shows a new code by itself and the phone re-opens its camera. **Left
+  (part 2):** `Remote.host({ raw: true })`, passing a tool's own messages through and adding only
+  ping/pong and the re-offer, and 010's and 004's host side moved onto it with their phone pages
+  and `test:command-center`, `test:timer`, `test:class-screen`, `test:remote-channel` unchanged.
 - **P2 — Rollout.** Name Picker (pick, undo, mark absent), Review Game Board
   (reveal, award, next), PE Stations (next rotation, pause), Timer (already a
   mirror; becomes a remote), Exit Ticket / Writing Prompt / Number Talks (next
@@ -6116,7 +6124,7 @@ a known-infeasible one asserting the explanation.
 
 ### Path 15 — Name Picker: split, equity dashboard, themes as data
 
-**Where it stands (AI-23, 2026-10-29, v460).** P1 to P5 are built. The one thing left is P5's phone remote, which waits on Path 8 P1 (`_shared/remote.js` does not exist).
+**Where it stands (AI-23, 2026-10-29, v460).** P1 to P5 are built. The one thing left is P5's phone remote, which can now be built on `_shared/remote.js` (Path 8 P1 part 1, AI-248, v786).
 
 **Why.** 2,830 lines with 100+ top-level functions and five modules already
 extracted; the picker UI, the 11-theme skin system, sound engine, and each pick
@@ -6298,7 +6306,7 @@ day; the cross-week, cross-period view teachers actually want does not.
   shows an "Theme packs" group. Held by `test:name-picker-theme-packs` (66 cases, four mutants killed) and `test:name-picker-theme-packs-smoke`
   (port 8610). *Defaults taken, none of Devon's open questions:* a pack with the same name replaces the earlier import; the picked theme falls back to the default
   when its pack is removed; Team Draft hands over names only (no absence, flag, pick count or preferred name).
-  **Left: the phone remote.** `_shared/remote.js` does not exist; it waits on Path 8 P1. Nothing else in P5 is open.
+  **Left: the phone remote**, on `_shared/remote.js` (`Remote.host`, built AI-248, v786). Nothing else in P5 is open.
   **Not verified:** a pack authored by a second person; a bracket sent from a real draft of thirty students opened on a phone; the theme-pack file picker on a tablet.
 
 **Model.** Opus.

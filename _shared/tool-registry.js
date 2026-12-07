@@ -134,6 +134,7 @@
         { k: 'gvb-home-cats' },
         { k: 'gvb-home-recent' }, // G01: the home page's last six tools opened from it, slugs only
         { k: 'gvb-home-view' }, // G03: the home page's view, 'subject' (default) or 'tasks'
+        { k: 'gvb-remote:last' }, // G05: Tools/remote/remote.html's last board tool, { title, at }; no student data
         { k: 'gvb-tools-theme', legacy: true },
       ],
       /* The shared media store (_shared/media-db.js). ONE database for every
