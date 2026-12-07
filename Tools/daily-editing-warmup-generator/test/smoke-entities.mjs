@@ -49,17 +49,20 @@ await settle(page, 300);
 /* ── 1. projector: step through every built-in sentence ──────────────────── */
 const total = await page.evaluate(() => document.getElementById('displayNum').textContent);
 const n = Number((/of (\d+)/.exec(total) || [])[1]);
-ok(n >= 24, `the projector knows its sentence count (${total})`);
+const bankSize = await page.evaluate(() => window.DegBank.ROWS.length);
+ok(bankSize >= 24 && n === bankSize, `the projector shows every built-in sentence in deg-bank.js (${total}; the bank has ${bankSize})`);
 
 const shown = [];
 for (let i = 0; i < n; i++) {
   shown.push(await page.evaluate(() => ({
     broken: document.getElementById('displayBroken').textContent,
     fixed: document.getElementById('displayFixed').textContent,
+    why: document.getElementById('displayWhy').textContent,
   })));
   await page.click('#nextBtn');
 }
-const leakedProjector = shown.filter(s => ENTITY.test(s.broken) || ENTITY.test(s.fixed));
+const leakedProjector = shown.filter(s => ENTITY.test(s.broken) || ENTITY.test(s.fixed) || ENTITY.test(s.why));
+ok(shown.every(s => s.why.length > 10), 'every built-in sentence has its why on the projector (E01)');
 eq(leakedProjector.length, 0, 'no built-in sentence projects a literal entity: ' + JSON.stringify(leakedProjector.slice(0, 2)));
 ok(shown.some(s => s.fixed.includes('’')), 'the curly apostrophe renders as the character itself on the projector');
 ok(shown.some(s => s.broken.includes('’')), 'and so does a broken sentence that contains one');
@@ -92,9 +95,11 @@ ok(!ENTITY.test(extra.note), 'the week note shows no literal entity');
 /* ── 3. the bank, then a typed round trip on every surface ───────────────── */
 const TYPED_BROKEN = 'tom &amp; jerry cant &rsquo; stop';
 const TYPED_FIXED = 'Tom &amp; Jerry can’t stop.';
+const TYPED_WHY = 'Names take capitals &mdash; and so does &lt;I&gt;.';
 await page.click('[data-stage="bank"]');
 await page.fill('#newBroken', TYPED_BROKEN);
 await page.fill('#newFixed', TYPED_FIXED);
+await page.fill('#newWhy', TYPED_WHY);
 await page.click('#addSentenceBtn');
 await settle(page, 200);
 
@@ -102,8 +107,10 @@ const bank = await page.evaluate(() => ({
   text: document.getElementById('bankList').textContent,
   editBroken: [...document.querySelectorAll('.edit-broken')].map(t => t.value),
   editFixed: [...document.querySelectorAll('.edit-fixed')].map(t => t.value),
+  editWhy: [...document.querySelectorAll('.edit-why')].map(t => t.value),
 }));
-ok(!ENTITY.test(bank.text.replace(TYPED_BROKEN, '').replace(TYPED_FIXED, '')), 'the built-in bank rows show no literal entity');
+ok(bank.editWhy.includes(TYPED_WHY), 'a typed why is editable exactly as typed');
+ok(!ENTITY.test(bank.text.replace(TYPED_BROKEN, '').replace(TYPED_FIXED, '').replace(TYPED_WHY, '')), 'the built-in bank rows show no literal entity');
 ok(bank.editBroken.includes(TYPED_BROKEN), 'a typed broken sentence is editable exactly as typed (no double-escaping)');
 ok(bank.editFixed.includes(TYPED_FIXED), 'a typed correction is editable exactly as typed');
 
@@ -114,12 +121,14 @@ for (let i = 0; i < n + 2 && !seen; i++) {
   const s = await page.evaluate(() => ({
     broken: document.getElementById('displayBroken').textContent,
     fixed: document.getElementById('displayFixed').textContent,
+    why: document.getElementById('displayWhy').textContent,
   }));
   if (s.broken === TYPED_BROKEN) seen = s;
   else await page.click('#nextBtn');
 }
 ok(!!seen, 'the typed sentence reaches the projector');
 if (seen) eq(seen.fixed, TYPED_FIXED, 'with its correction, character for character');
+if (seen) eq(seen.why, TYPED_WHY, 'and its why, character for character');
 
 await page.click('[data-stage="sheet"]');
 await page.fill('#sheetCount', '30');
@@ -130,6 +139,7 @@ const sheet2 = await page.evaluate(() => ({
 }));
 ok(sheet2.problems.includes(TYPED_BROKEN), 'the worksheet prints the typed sentence exactly as typed');
 ok(sheet2.key.includes(TYPED_FIXED), 'the key prints the typed correction exactly as typed');
+ok(sheet2.key.includes(TYPED_WHY), 'and the typed why exactly as typed');
 
 
 eq(page.__errs.length, 0, 'no page/console errors: ' + JSON.stringify(page.__errs));

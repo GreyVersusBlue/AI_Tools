@@ -1372,8 +1372,13 @@
       category: 'ela',
       share: { param: 'menu' },
       keys: [
-        { k: 'btmg_books_v1' },
+        { k: 'btmg_books_v1', legacy: true },   // the one stack kept before named menus (E13); moved in once as "My menu", never written again
+        { k: 'btmg_menu_current_v1' },
+        { k: 'btmg_menus_list_v1' },
         { k: 'btmg_slips_v1' },
+      ],
+      prefixes: [
+        { p: 'btmg_menu_v1:' },
       ],
     },
     {
@@ -2259,6 +2264,38 @@
         { k: 'fll_custom_v1' },
         { k: 'fll_hidden_v1' },
         { k: 'fll_settings_v1' },
+      ],
+    },
+    {
+      slug: 'context-clues-practice',
+      title: 'Context Clues & Word Parts Practice',
+      file: 'Tools/135-context-clues-practice.html',
+      category: 'ela',
+      /* The teacher's own clue sentences, the built-in ids hidden, and the tab, filters, worksheet
+         settings and the builder's three picks. No student data: nothing records an answer. */
+      keys: [
+        { k: 'ccp_custom_v1' },
+        { k: 'ccp_hidden_v1' },
+        { k: 'ccp_settings_v1' },
+      ],
+      /* The word builder's menus add the prefixes, suffixes and roots in 040's word lists; read only. */
+      reads: [
+        'gvb-word-lists',
+      ],
+    },
+    {
+      slug: 'reading-sorts',
+      title: 'Reading Sorts',
+      file: 'Tools/136-reading-sorts.html',
+      category: 'ela',
+      /* The teacher's own cards ({ id, sort, text, answer }), the built-in ids hidden, and the tab,
+         sort, grade, round size and print settings. No student data. The share link carries the
+         teacher's own cards only. */
+      share: { param: 'sorts' },
+      keys: [
+        { k: 'rs_custom_v1' },
+        { k: 'rs_hidden_v1' },
+        { k: 'rs_settings_v1' },
       ],
     },
     {

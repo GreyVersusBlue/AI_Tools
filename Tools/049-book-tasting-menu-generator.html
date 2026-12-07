@@ -122,6 +122,8 @@
   .import-card textarea { min-height: 5rem; font-family: Consolas, monospace; font-size: .82rem; }
   .import-preview { margin-top: .7rem; padding: .7rem .9rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card-2); }
   .import-preview ul { margin: .3rem 0 .5rem 1.1rem; padding: 0; font-size: .82rem; }
+  .saves-row { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+  .saves-row + .hint { margin-top: .5rem; }
   .balance-warn { margin: 0 0 .7rem; padding: .5rem .75rem; border-radius: 6px; font-size: .84rem; background: var(--err-bg); color: var(--err); border: 1px solid var(--err-line); }
   .balance-warn p { margin: .15rem 0; }
   @media print {
@@ -139,6 +141,20 @@
       <h1>Book Tasting Menu Generator</h1>
       <p class="sub">Turn a stack of book blurbs into a printable menu or table tents for a book tasting.</p>
     </div>
+  </div>
+
+  <div class="card" id="menusCard">
+    <h2>Menu you are editing</h2>
+    <label for="menuSelect">Saved menu</label>
+    <select id="menuSelect"></select>
+    <div class="saves-row">
+      <button type="button" class="secondary small" id="newMenuBtn">+ New</button>
+      <button type="button" class="secondary small" id="duplicateMenuBtn">Duplicate</button>
+      <button type="button" class="secondary small" id="renameMenuBtn">Rename</button>
+      <button type="button" class="danger small" id="deleteMenuBtn">Delete</button>
+    </div>
+    <p class="hint">Each menu (Fall tasting, Spring tasting) is kept on this device under its own name, and every change is saved as you go. Covers are saved inside their menu.</p>
+    <p id="menuNote" class="share-note" style="display:none;" aria-live="polite"></p>
   </div>
 
   <div class="card">
@@ -206,13 +222,23 @@
 <script>
 (function () {
   'use strict';
-  var STORE_KEY = 'btmg_books_v1';
+  /* Named menus (E13 session 1). Each menu is saved under its own name: the
+     names in LIST_KEY, one record per name under DATA_PREFIX ({ books }), and
+     the one on screen in CURRENT_KEY (070's pattern). Before this the page kept
+     one stack in LEGACY_KEY; the first load with no list copies it in as
+     "My menu" and leaves the old key as it was, so an older copy of the page
+     and an old backup still find it. Nothing writes LEGACY_KEY any more. */
+  var LEGACY_KEY = 'btmg_books_v1';
+  var LIST_KEY = 'btmg_menus_list_v1';
+  var DATA_PREFIX = 'btmg_menu_v1:';
+  var CURRENT_KEY = 'btmg_menu_current_v1';
+  var FIRST_NAME = 'My menu';
   var SLIPS_KEY = 'btmg_slips_v1';
   var els = {};
   ['newTitle', 'newAuthor', 'newGenre', 'newCover', 'newBlurb', 'addBookBtn', 'booksWrap', 'bookCount', 'printBtn', 'printArea',
    'slipOptions', 'slipRounds', 'slipCopies',
    'importFile', 'importText', 'importPasteBtn', 'importPreview', 'importSummary', 'importNotes', 'importAddBtn', 'importCancelBtn', 'genreBalance',
-   'shareBtn', 'shareNote'].forEach(function (id) {
+   'shareBtn', 'shareNote', 'menuSelect', 'newMenuBtn', 'duplicateMenuBtn', 'renameMenuBtn', 'deleteMenuBtn', 'menuNote'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
 
@@ -226,17 +252,137 @@
     });
   }
 
-  /** True when there were books here already — which is what tells an
-      arriving share link whether it is about to replace somebody's stack.
-      An empty install seeds no books, so an empty list is the whole test. */
-  function load() {
-    try { books = JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); } catch (e) { books = []; }
-    if (!Array.isArray(books)) books = [];
-    return books.length > 0;
+  var currentName = null;
+
+  function safeParse(json, fallback) {
+    if (json == null) return fallback;
+    try { var v = JSON.parse(json); return v == null ? fallback : v; } catch (e) { return fallback; }
+  }
+  function listMenus() {
+    var names = safeParse(localStorage.getItem(LIST_KEY), []);
+    return Array.isArray(names) ? names.filter(function (n) { return typeof n === 'string' && n; }) : [];
+  }
+  function setList(names) {
+    try { localStorage.setItem(LIST_KEY, JSON.stringify(names)); return true; } catch (e) { return false; }
+  }
+  function readMenu(name) {
+    var data = safeParse(localStorage.getItem(DATA_PREFIX + name), null);
+    return data && typeof data === 'object' && Array.isArray(data.books) ? data.books : null;
+  }
+  /** Saves one menu; false (and a message) when the browser refused, which
+      with cover images in the menu is the likely cause. */
+  function writeMenu(name, list) {
+    var names = listMenus();
+    var okList = true;
+    if (names.indexOf(name) === -1) { names.push(name); okList = setList(names); }
+    var okData = true;
+    try { localStorage.setItem(DATA_PREFIX + name, JSON.stringify({ books: list })); } catch (e) { okData = false; }
+    if (!okList || !okData) {
+      setMenuNote('This menu could not be saved: the browser\u2019s storage is full or blocked. Cover images take the most room; delete a menu or a cover to make space.', true);
+      return false;
+    }
+    return true;
+  }
+  function setCurrentName(name) { try { localStorage.setItem(CURRENT_KEY, name); } catch (e) { /* ignore */ } }
+  function uniqueName(base, existing) {
+    var name = base, n = 2;
+    while (existing.indexOf(name) !== -1) { name = base + ' (' + n + ')'; n++; }
+    return name;
+  }
+  function setMenuNote(text, isError) {
+    els.menuNote.textContent = text || '';
+    els.menuNote.style.display = text ? '' : 'none';
+    els.menuNote.classList.toggle('error', !!isError);
+  }
+
+  /** The one stack kept before named menus, moved in once as "My menu". */
+  function migrateLegacy() {
+    if (listMenus().length) return;
+    var legacy = safeParse(localStorage.getItem(LEGACY_KEY), []);
+    writeMenu(FIRST_NAME, Array.isArray(legacy) ? legacy : []);
+    setCurrentName(FIRST_NAME);
   }
   function save() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(books)); } catch (e) { /* storage full/blocked, e.g. too many cover images */ }
+    if (currentName) writeMenu(currentName, books);
   }
+
+  function renderMenuSelect() {
+    els.menuSelect.textContent = '';
+    listMenus().forEach(function (n) {
+      var opt = document.createElement('option');
+      opt.value = n; opt.textContent = n;
+      if (n === currentName) opt.selected = true;
+      els.menuSelect.appendChild(opt);
+    });
+  }
+  function switchTo(name) {
+    var list = readMenu(name);
+    if (!list) return false;
+    currentName = name;
+    books = list;
+    setCurrentName(name);
+    setMenuNote('');
+    renderMenuSelect();
+    renderBooks();
+    return true;
+  }
+  /** A new menu holding `list`, under a free name based on `base`, shown. */
+  function addMenu(base, list) {
+    var name = uniqueName(base, listMenus());
+    writeMenu(name, list);
+    switchTo(name);
+    return name;
+  }
+  function askName(question, suggestion) {
+    var name = prompt(question, suggestion);
+    return name === null ? null : name.trim();
+  }
+  function load() {
+    migrateLegacy();
+    var names = listMenus();
+    var want = localStorage.getItem(CURRENT_KEY);
+    if (!(want && names.indexOf(want) !== -1 && switchTo(want)) && !(names.length && switchTo(names[0]))) {
+      addMenu(FIRST_NAME, []);
+    }
+  }
+
+  els.menuSelect.addEventListener('change', function () { switchTo(els.menuSelect.value); });
+  els.newMenuBtn.addEventListener('click', function () {
+    var name = askName('Name for the new menu (e.g. Fall tasting):', '');
+    if (name === null) return;
+    addMenu(name || 'New menu', []);
+  });
+  els.duplicateMenuBtn.addEventListener('click', function () {
+    if (currentName) addMenu(currentName + ' copy', JSON.parse(JSON.stringify(books)));
+  });
+  els.renameMenuBtn.addEventListener('click', function () {
+    if (!currentName) return;
+    var name = askName('Rename this menu:', currentName);
+    if (!name || name === currentName) return;
+    var names = listMenus();
+    var at = names.indexOf(currentName);
+    var finalName = uniqueName(name, names.filter(function (n) { return n !== currentName; }));
+    try { localStorage.setItem(DATA_PREFIX + finalName, JSON.stringify({ books: books })); } catch (e) {
+      setMenuNote('That menu could not be renamed: the browser\u2019s storage is full or blocked.', true);
+      return;
+    }
+    try { localStorage.removeItem(DATA_PREFIX + currentName); } catch (e) { /* ignore */ }
+    names[at === -1 ? names.length : at] = finalName; // keeps its place in the list
+    setList(names);
+    currentName = finalName;
+    setCurrentName(finalName);
+    renderMenuSelect();
+  });
+  els.deleteMenuBtn.addEventListener('click', function () {
+    if (!currentName) return;
+    if (!confirm('Delete the menu \u201c' + currentName + '\u201d? This can\u2019t be undone.')) return;
+    setList(listMenus().filter(function (n) { return n !== currentName; }));
+    try { localStorage.removeItem(DATA_PREFIX + currentName); } catch (e) { /* ignore */ }
+    currentName = null;
+    var remaining = listMenus();
+    if (remaining.length && switchTo(remaining[0])) return;
+    addMenu(FIRST_NAME, []);
+  });
 
   function renderBooks() {
     els.bookCount.textContent = books.length;
@@ -541,9 +687,9 @@
      part of the menu, and the receiving device re-derives the course count
      from the genres that did arrive.
 
-     This tool keeps ONE stack of books, so an arriving link has nowhere to
-     land except on top of it; it asks first, and only when `load()` found
-     books. */
+     Since E13 the page keeps named menus, so an arriving link is saved beside
+     them under a free name ("Shared menu") and nothing is asked: it takes
+     nothing away. */
   var SHARE_PARAM = 'menu';
 
   function setShareNote(text, isError) {
@@ -559,8 +705,8 @@
     title: 'Share this menu',
     noun: 'this menu',
     filename: 'book tasting menu',
-    note: 'Every book travels — title, author, genre and blurb — in the order the menu prints them. Cover images are too large for a link and are dropped from it; the downloaded file keeps them. Opening it replaces the books on the receiving device, which is asked first.',
-    successMessage: 'Link copied. Opening it on another device offers this whole stack of books in place of whatever is there.',
+    note: 'Every book travels — title, author, genre and blurb — in the order the menu prints them. Cover images are too large for a link and are dropped from it; the downloaded file keeps them. Opening it adds it beside the menus saved on the receiving device.',
+    successMessage: 'Link copied. Opening it on another device adds this menu beside the ones saved there.',
     onMessage: function (text, isError) { setShareNote(text, isError); }
   });
 
@@ -587,31 +733,25 @@
     }).filter(function (b) { return b.title.trim(); });
   }
 
-  function importSharedMenu(hadSaved) {
+  function importSharedMenu() {
     return Share.receive({
       param: SHARE_PARAM,
       validate: isPlausibleMenu,
       onError: function (message) { setShareNote(message, true); },
       onState: function (decoded) {
         var incoming = normalizeBooks(decoded.books);
-        if (hadSaved && !confirm('Replace the ' + books.length + ' book' + (books.length === 1 ? '' : 's') +
-            ' saved here with the shared menu (' + incoming.length + ')?')) {
-          setShareNote('Kept the books already on this device. The shared menu was not loaded.');
-          return false;
-        }
         var withCovers = incoming.filter(function (b) { return b.cover; }).length;
-        books = incoming;
-        save();
-        setShareNote('Loaded a shared menu of ' + books.length + ' book' + (books.length === 1 ? '' : 's') +
-          (withCovers ? ', ' + withCovers + ' with covers.' : '. Cover images do not travel in a link — add them here.'));
+        addMenu('Shared menu', incoming);
+        setShareNote('Loaded a shared menu of ' + books.length + ' book' + (books.length === 1 ? '' : 's') + ' as \u201c' + currentName + '\u201d' +
+          (withCovers ? ', ' + withCovers + ' with covers.' : '. Cover images do not travel in a link \u2014 add them here.'));
         return true;
       }
     });
   }
 
   /* ---------- boot ---------- */
-  var hadSaved = load();
-  importSharedMenu(hadSaved);
+  load();
+  importSharedMenu();
   loadSlipSettings();
   renderBooks();
 

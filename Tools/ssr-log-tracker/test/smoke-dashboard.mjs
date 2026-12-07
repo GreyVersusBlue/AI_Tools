@@ -7,7 +7,9 @@
 // From/To filter); the class goal thermometer is a CSS bar with its sentence in text, correct at no
 // goal, 0, below, at and above goal; readers who met this week's goal; genre counts; no student name
 // anywhere in the dashboard's DOM (text or attributes); opening it writes nothing; classGoalPages is
-// saved only once set, so a class that never uses it keeps its shape; every text element stays
+// saved only once set, so a class that never uses it keeps its shape; the goal percent is floored (99.6%
+// never reads 100%); a small fill is not hidden by the bulb; the 40-book challenge shows band counts only
+// (E09 session 2); every text element stays
 // inside its box with no overlaps at 1280x720, 1920x1080 and 1024x768, none under 24 px at 1280x720,
 // no scrolling needed. All names are invented.
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
@@ -155,8 +157,8 @@ ok(d.open, 'Project class dashboard opens the stage');
 eq(d.stats, [[tot.pages.toLocaleString('en-US'), 'pages read'], [tot.minutes.toLocaleString('en-US'), 'minutes read'], [tot.fin.toLocaleString('en-US'), 'books finished']], 'totals equal the sum of the summary rows');
 eq(d.title, 'Period 3 reading', 'the title is the class');
 ok(/All dates · 20 readers/.test(d.sub), 'sub line: ' + d.sub);
-ok(d.thermo && d.fill === Math.min(100, Math.round(tot.pages / 8000 * 100)) + '%', 'thermometer fill is the percent of the goal: ' + d.fill);
-eq(d.caption, `Class goal: ${tot.pages.toLocaleString('en-US')} of 8,000 pages, ${Math.round(tot.pages / 8000 * 100)}%, ${(8000 - tot.pages).toLocaleString('en-US')} to go`, 'the caption is the text alternative');
+ok(d.thermo && d.fill === Math.min(100, Math.floor(tot.pages / 8000 * 100)) + '%', 'thermometer fill is the percent of the goal: ' + d.fill);
+eq(d.caption, `Class goal: ${tot.pages.toLocaleString('en-US')} of 8,000 pages, ${Math.floor(tot.pages / 8000 * 100)}%, ${(8000 - tot.pages).toLocaleString('en-US')} to go`, 'the caption is the text alternative');
 ok(d.label === d.caption, 'the thermometer is role=img with the same sentence');
 // readers who met this week's goal, counted from the table's "This week" values
 const expectMet = await page.evaluate(() => [...document.querySelectorAll('#summaryTableBody tr .gval')].filter(e => { const [a, b] = e.textContent.split('/').map(Number); return a >= b; }).length);
@@ -227,12 +229,64 @@ eq(await page2.evaluate(() => !!document.querySelector('#dashGoal .dash-thermo')
 ok(/^\d+ of 4 readers met this week’s goal$/.test(await page2.evaluate(() => document.getElementById('dashWeekly').textContent)), 'a minutes-only weekly goal still gives the readers-met line');
 await page2.close();
 
+/* ---------- percent is floored; a small fill is not hidden by the bulb ---------- */
+d = await goalState(t0.pages + Math.ceil(t0.pages * 0.004));
+ok(/, 99%, \d[\d,]* to go$/.test(d.caption) && d.fill === '99%', 'about 99.6% of the goal reads 99% and "to go", never 100%: ' + d.caption);
+const SMALL = [2, 3, 4, 5, 8];
+for (const pct of SMALL) {
+  d = await goalState(Math.ceil(t0.pages * 100 / (pct + 0.4)));   // pct.4 percent, floored to pct
+  ok(d.fill === pct + '%', `a goal ${pct}.4% reached fills ${pct}%: ` + d.fill);
+  await open();
+  const geo = await page.evaluate(() => {
+    const bulb = document.querySelector('#dashGoal .dash-bulb').getBoundingClientRect();
+    const fillEl = document.querySelector('#dashGoal .dash-fill'), fill = fillEl.getBoundingClientRect();
+    const hit = document.elementFromPoint(fill.left + fill.width / 2, fill.top + fill.height / 2);
+    return { bulbRight: bulb.right, fillLeft: fill.left, fillW: fill.width, hitIsFill: hit === fillEl };
+  });
+  ok(geo.fillW >= 4 && geo.fillLeft >= geo.bulbRight - 0.5 && geo.hitIsFill, `${pct}%: the fill is visible, to the right of the bulb and not under it (${JSON.stringify(geo)})`);
+  await close();
+}
+d = await goalState(8000);
+
+/* ---------- 40-book challenge: band counts only, no names, three sizes ---------- */
+{
+  const rec = classRecord(20); rec.bookChallenge = 40;
+  NAMES.slice(0, 20).forEach((n, i) => { rec.finished[n] = Array.from({ length: i * 2 + (i % 3) }, (_, k) => 'bk' + k); });
+  await load({ 'Period 4': rec }, 'Period 4');
+  const counts = await page.evaluate(() => [...document.querySelectorAll('#summaryTableBody tr .chal-col .gval')].map(e => +e.textContent.split(' of ')[0]));
+  eq(counts.length, 20, 'the Challenge column has a value for every student');
+  const want = [10, 20, 30, 40].map(n => counts.filter(c => c >= n).length);
+  ok(want[0] > 0 && want[1] > 0 && want[2] > 0, 'the seeded class reaches several bands: ' + want);
+  await open(); d = await page.evaluate(() => ({ title: document.getElementById('dashBandsTitle').textContent, items: [...document.querySelectorAll('#dashBandsList li')].map(li => li.textContent), hidden: document.getElementById('dashBands').hidden,
+    html: document.getElementById('dashStage').outerHTML, text: document.getElementById('dashStage').innerText }));
+  ok(!d.hidden, 'the challenge block shows');
+  eq(d.title, '40-book challenge: readers who have finished', 'its title');
+  eq(d.items, [`10+ books: ${want[0]}`, `20+ books: ${want[1]}`, `30+ books: ${want[2]}`, `All 40: ${want[3]}`], 'band counts equal the table\'s own Challenge values');
+  const leaks2 = NAMES.flatMap(n => [n, ...n.split(/[ -]/)]).filter(t => t.length > 2 && (d.html.includes(t) || d.text.includes(t)));
+  eq(leaks2, [], 'no student name in the dashboard with the challenge on');
+  ok(!/\b\d+ of 40\b/.test(d.text), 'no per-student "N of 40" on the dashboard');
+  await layoutAll('challenge on');
+  if (SHOTS) {
+    await atSize(1920, 1080, () => page.screenshot({ path: path.join(SHOTS, 'dashboard-challenge-1920x1080.png') }));
+    await atSize(1280, 720, () => page.screenshot({ path: path.join(SHOTS, 'dashboard-challenge-1280x720.png') }));
+  }
+  await close();
+  // a class with no challenge: the block is hidden
+  await load({ 'Period 3': classRecord(6) }, 'Period 3');
+  await open();
+  ok(await page.evaluate(() => document.getElementById('dashBands').hidden), 'no challenge, no band block');
+  await close();
+}
+
 /* ---------- other shapes, each laid out at three sizes ---------- */
 const SHAPES = {
   'zero goal reached, zero reading': { 'Period 1': { roster: NAMES.slice(0, 3), logs: {}, finished: {}, genres: {}, weeklyGoalPages: 50, weeklyGoalMinutes: 20, classGoalPages: 500, rosterName: '', idNames: {} } },
   'huge totals, long class name': { ['Seventh Grade Honors English Language Arts, Period 6 (Room 214)']: (() => { const r = classRecord(20, { goal: 999999 }); Object.keys(r.logs).forEach((n, i) => { r.logs[n][3].pagesTo = 40000 + i; r.logs[n].push(E('big' + i, '2026-10-29', 'Epic ' + i, 5000000, 9999)); }); return r; })() },
   'goal met, no weekly goal': { 'Period 2': classRecord(12, { goal: 100, weekly: false }) },
   'one reader': { 'Solo': classRecord(1, { goal: 10 }) },
+  'challenge, every band zero, long names': { ['Seventh Grade Honors English Language Arts, Period 6 (Room 214)']: Object.assign(classRecord(20, { goal: 999999 }), { bookChallenge: 40 }) },
+  'challenge, tiny target': { 'Period 8': Object.assign(classRecord(9), { bookChallenge: 2 }) },
+  'challenge, huge band counts': { 'Period 9': (() => { const r = classRecord(20); r.bookChallenge = 40; NAMES.slice(0, 20).forEach(n => { r.finished[n] = Array.from({ length: 45 }, (_, k) => 'bk' + k); }); return r; })() },
   'hostile class name': { ['<img src=x onerror=window.__pwned=1>']: classRecord(5) }
 };
 for (const [label, sec] of Object.entries(SHAPES)) {

@@ -9,6 +9,239 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-225 H05 part 1 (selector line code): 015's Starter menu and five ancient and medieval timelines (improvement list row 118, 2026-12-06, `CACHE_VERSION` v764, built as v761 and moved above main's v763; no decision numbers)
+
+Part 1 of 2 (the spec's split point). The five modern timelines are left in `BACKLOG.md` under 015.
+
+- **The menu.** `#loadExampleBtn` ("Load example") is now a `Starter:` select plus "Load starter" (the id kept, since six
+  suites click it). `TimelineExample.list()` returns `[{ key, title, blurb }]` with the American Revolution example first
+  and selected, so "Load starter" untouched is the old button exactly (same confirm, same note); `buildKey(key)` builds
+  any entry, `null` for an unknown key. `build()` is unchanged: `starters.test.mjs` holds its JSON to the sha256 it had
+  on main (8eb694c0). A starter's confirm names it, and its note counts its placed events.
+- **`Tools/timeline-builder/tlb-starters.js`** (`TimelineStarters = { list, build }`, in 015's `OPEN_ONCE`, not
+  precached): Ancient Egypt (11 events, 3 eras), Ancient Greece (11, 3), Ancient Rome (12, 2), Middle Ages in Europe
+  (11, 3), Age of Exploration (11, 1): **56 events, 12 eras**. Linear scale, one track, at most five categories, a fresh
+  object per call, stored under 015's existing keys (no registry change).
+- **Calls taken.** Greece has an eleventh event the spec did not list, **Actium, 31 BCE**: the spec's own test says every
+  era sits within a century of the events' span, and its Hellenistic era (to 31 BCE) would have hung 115 years past the
+  spec's last event (146 BCE). Places the spec gave no coordinates for were added where they sit inside the map's region
+  (Rome, Ceuta, Cusco, the Acropolis); far ones stay unplaced (Kadesh, Babylon, Socrates' Athens repeated). The
+  Peloponnesian War, the Hundred Years' War and Magellan's voyage are range events. Hatshepsut's event is "begins to
+  rule" (1479 BCE, regent for Thutmose III, then crowned), not "becomes pharaoh" in 1479.
+- **Second model.** Sonnet checked every date, era bound, person, claim and coordinate (to two decimals, from its recall
+  of Wikipedia/GeoNames infobox values, not looked up live). No date or era bound was wrong. Changed on its notes:
+  the Great Pyramid "tallest human-made structure ... for nearly 4,000 years" (was "tallest building ... thousands");
+  Magellan's aim is "a western sea route to the Spice Islands" (was "sail west around the world"), and Seville is named
+  as the fleet's home port; Cleopatra "the last ruler of the Ptolemy dynasty"; Chaeronea "most of the Greek city-states";
+  Actium "the last major kingdom"; Hannibal "to invade Italy"; the Middle Ages' 476 hedged "the date historians often
+  use"; the Black Death "an estimated one third to one half"; Atahualpa "put to death"; Alexandria founded "soon after"
+  332; coordinates Memphis 29.85, Thermopylae 22.56, Actium 38.94/20.76, Cusco -13.52.
+- **A 015 bug the new layout check found, fixed.** The era label row along the top of the canvas was drawn over the
+  top row of event labels whenever a timeline had labels stacked high: the shipped example itself put "War of
+  Independence" over Bunker Hill, and Greece and Rome did the same. The top lane now measures the era label row and
+  keeps its labels above the line clear of it (the line stays centred, so the lane grows on both halves). Timelines
+  without eras render as before.
+- **Two more 015 fixes the screenshots showed.** (1) The map print's strip shrank a long timeline to unreadable text:
+  `autoPxPerYear` never goes under 2 px a year, so Egypt's 3,070 years made a 6,280 px poster and its titles printed at
+  about 1.9 px. The map print now passes `maxWidthPx: 1940` to `renderTimelineCanvas()`, which caps px-per-year so the
+  poster is at most that wide (the labels pack into more rows instead); every starter's strip titles print at 6.1 px,
+  the example's at 6.9 px as before (no span under 900 years is changed), and the smoke holds 5.5 px. The screen and
+  the tiled print are unchanged. (2) `.layout`'s second column was a bare `1fr`, which grows to its widest child, so a
+  long canvas widened the whole page (2,359 px at 1920 even for the example) instead of scrolling inside
+  `.timeline-scroll`; it is `minmax(0, 1fr)` now, and the smoke asserts the page never scrolls sideways. The Starter
+  select is `width:auto` (the Timeline select beside it is full-width, as before).
+- **Tests.** `test:timeline-starters` (pure, vm, 916 checks; `COUNTS` accepts 5 now and 10 after part 2) and
+  `test:timeline-starters-smoke` (port 9161): every menu entry at 1280x720, 1920x1080 and 1024x768, event-label text
+  measured inside its label with a Range, era labels inside the canvas and their own band, no label overlapping another
+  or an era label; then each entry's map + timeline print (one strip badge per placed event, pins inside the map box,
+  one era band per era on the strip, key and legend text inside the page in print media, no strip overlaps). Green
+  under the default fonts and DejaVu.
+- **Not verified.** Nothing was printed on paper. Coordinates were checked from a model's recall, not against a live
+  gazetteer. The long ancient timelines print their strip scaled down to fit one page (Egypt's 3,000-year span is the
+  smallest text), which the tool already did for any long span; it was measured as not overlapping, not judged for
+  legibility on paper beyond the 6.1 px figure.
+
+## AI-224 E01 part A (selector line code): 055's bank as data, seven new error types, the Grade menu and the "why" (improvement list row 117, 2026-12-06, `CACHE_VERSION` v763, built as v759 and moved above main's v761 and AI-226's v762; no decision number)
+
+- **The built-ins are data.** `Tools/daily-editing-warmup-generator/deg-bank.js` publishes `DegBank = { LABELS, ROWS }` (modelled on 053's
+  `ctcg-bank.js`); a row is `[broken, fixed, category, grade, why]` and its id is still `'b' + index`, so the file is **append only**. b0 to b23
+  keep F1's text, category and place (`bank-logic.test.mjs` holds them to a frozen copy); E01 gave them a grade and a why. The 24 grades
+  (6: eleven, 7: nine, 8: four) and whys were checked by a second model (Sonnet): no row rejected; its one style note, b12's "agrees with its
+  subject, subjects", was taken (now "…not with the words after the verb, so the plural subject takes are").
+- **Menus from the labels.** The Error type filter, Add a sentence's menu and the bulk import's default are built from `LABELS` (the week's two
+  foci and a custom row's menu already were), so the lists cannot drift; a custom row's option label is now escaped. Seven new keys: `commas`,
+  `dialogue`, `pronoun-case`, `verb-tense`, `fragments`, `semicolons`, `mixed`. **Call:** the old `pronouns` and `other` stay (b4, b7, b13, b15 and
+  teachers' sentences are filed under them, and a key is stored and shared); `pronouns` sits before `pronoun-case` so a pasted "pron" still means
+  Pronouns. `DegImport.categoryOf` (pinned in `bank-logic.test.mjs` against the real labels) maps the new words ("comma", "dialogue", "pronoun case", "semi", "verb",
+  "frag", "mixed") to the new keys; "tense" alone matches nothing and files under the fallback, counted as unknown.
+- **Grade menu** (All grades, 6, 7, 8) beside Error type: `grade` is stored in `deg_settings_v1` as a number only when a grade is chosen; a
+  teacher's own sentences have no grade and always show. The projector, the worksheet and (a call: the week has no filter of its own) the
+  Monday to Friday week follow it; the week's focus line names the grade, and a grade too narrow for a week says to try All grades. The
+  rotation (E02 part 1) is unchanged: changing Grade starts from that list's unseen set, and a list's wrap clears only its own ids. The cycle
+  number stays the tool's own, as it was for Error type.
+- **The why.** Reveal shows `#displayWhy` (textContent) under the error type. The worksheet key and the week's key print the why under each
+  line in smaller type, unless "Show the why in the key" (default on; `keyWhy: false` stored only when off) is unchecked. A teacher's sentence
+  has an optional Why on the form and on its bank row (`why` stored only when typed); it does not travel in the share link or the bulk import
+  (the spec's call), and the share comment says so. The bank's built-in rows show `[Type · Grade N]` and the why.
+- **The fullscreen card fix** (AI-210's verifier): on stage the card was `flex: 1` with `min-height: 28vh`, which replaced the flex item's
+  content minimum, so after Reveal the card could be shorter than its content and the centred content spilled 0.6 px past both edges at
+  1280x720. It is `flex: 1 0 auto; min-height: 0` now (the card grows to its content and the stage scrolls before anything leaves it), the
+  sentence size also follows the height (`min(4.4vw, 6vh)`), and under 800 px tall the card's padding and gaps shrink.
+- **Deliberate edits to old suites:** `smoke-import.mjs`'s b4/b20 bank-row patterns now include "· Grade N" and the why; `smoke-rotation.mjs`'s
+  week-key category regex reads the line's first text node (the why is a span after it); its layout check measures text **and buttons** against
+  `.display-card` (it measured the stage on fullscreen) to 0.01 px (it allowed 1 px, which could not see a 0.6 px overflow), every sentence
+  both shown and revealed, plus a teacher's sentence that takes three lines on stage with a why. With the old CSS that check fails at all three
+  sizes; with the new it passes under both the default fonts and DejaVu. `smoke-entities.mjs` reads the real count from `DegBank` and
+  round-trips an entity-shaped why.
+- Tests: new `test:editing-bank-logic` (pure Node, 17 checks; the part B counts print as SKIP until the bank reaches 150 rows),
+  `test:editing-rotation-page` 209 (both fonts), `test:editing-import` 49, `test:daily-editing-warmup` 25, `test:a11y -- --only 055`, `test:theme`,
+  `test:registry`, the read-only guards.
+- Not built: part B, the 132 new rows (BACKLOG 055). Not verified: anything on paper; a real projector.
+## AI-226 H09 part 1 (selector line code): 050 three more simulation templates, Tinker, Bill, Election (improvement list row 119, 2026-12-06, `CACHE_VERSION` v762, built as v761 and moved above AI-220's v761; no decision number)
+
+Part 1 of H09: three keys added to `TEMPLATES` in `Tools/civics-role-card-generator/crcg-templates.js`, before `blank`,
+so the menu now lists eight templates and Blank. Each has six agenda phases, a ballot, five rubric criteria, roles named
+by job and a case file on every role (each template's roles share one opening, `TINKER_FACTS`, `GARDEN_BILL`,
+`ELECTION_RULES`, then a paragraph of their own).
+
+- `supreme_court_tinker` (16 seats, 9 vote cards, 45 min). **Call: 8 Associate Justices, not the spec's 4.** The spec's
+  Justice 4 gives 12 seats, under its own 14-to-24 rule, and the real Court that decided Tinker had nine. The holding
+  (7 to 2, "schoolhouse gate", the substantial-interference test, Black and Harlan dissenting) is in the last agenda cue
+  only and in no case file, so the room votes before it hears the answer; the suite holds that.
+- `bill_to_law` (21 seats: 11 House, 9 Senate, the President; 20 roll-call cards, 47 min): fictional H.R. 101, the School
+  Garden Grant Act. The Senate committee's summer-care amendment is what makes the texts differ and sends it to conference;
+  the President's card gives sign, veto (override 8 of 11 and 6 of 9) and law-without-signature after 10 days, Sundays
+  excepted, in session.
+- `presidential_election` (19 seats, 12 secret ballots, 48 min). **Call: the spec's 12 Voters are three voter roles by
+  state (5, 4, 3)**, so each state's ballots can be counted by its own delegation, and the three State Delegations count
+  and do not vote, except the Medium State's (4 voters) on a tie. The debrief cue works a popular-vote loser winning
+  10 of 15 electoral votes from the room's own states.
+
+Facts checked by a second model (Sonnet) against the opinion at Cornell LII (393 U.S. 503) and archives.gov. Oyez and
+congress.gov refused automated fetches, so the bill steps were checked against senate.gov, house.gov and Art. I sec. 7
+instead. **Not checked against "How Our Laws Are Made" itself.** It changed: the substantial-interference wording (now
+the opinion's, and no longer "only if"), "hostile remarks, but no threats or acts of violence", the district's rule
+"applied to every student who wore an armband", and two Election lines that said a Small State voter counts for more,
+which is false in the room (7/5, 5/4 and 3/3 electoral votes per voter). The Large State's tie sentence was dropped,
+because 5 voters cannot tie.
+
+`test:civics-kit` (port 8152) now checks eight templates in the menu and, for each new one, seats, ballots, agenda
+minutes, rubric and print counts. It also measures every printed text line with a Range against its card, packet, slip,
+sheet or table cell, and checks for overlap, at 1280x720, 1920x1080, 1024x768 and a 720 px letter width, under both the
+default font and DejaVu. Left for H09: part 2 (City Council, Roman Senate, Trade Negotiation) and the "Run it" view.
+Nothing was printed on paper.
+## AI-220 E19 (selector line code): 135 Context Clues & Word Parts Practice (improvement list row 104, 2026-12-06, `CACHE_VERSION` v761, built as v758 and moved above main's v760; no decision numbers)
+
+- **What it is.** `Tools/135-context-clues-practice.html` with `Tools/context-clues-practice/cc-data.js` (`CcData`: `TYPES`,
+  `CLUES`, `PARTS`, `COMBOS`, `RULES` and the pure helpers `find`, `targetRange`, `clueRange`, `join`, `combo`, `hubParts`,
+  `menu`, `mix`, `checkRow`). Modelled on 133. Four tabs: **Which clue helped?** (the sentence with its target bold and
+  underlined, the five clue types; Reveal/R marks the clue words with a thick dashed box, marks the type, and shows the
+  meaning, how to spot the type, the clue words and the why; type and grade filters, arrows, Shuffle, fullscreen), **Word
+  builder** (prefix, root or base word, suffix, each with "none", on the same stage), **Worksheet** with an answer key through
+  the print kit and a Preview, and **Bank** (Hide built-ins, add and delete the teacher's own rows, checked by
+  `CcData.checkRow`: the target is in the sentence as a whole word, the clue is copied exactly and does not include it).
+- **The builder never calls an unchecked pick a word.** A pick that is a `COMBOS` row shows "✓ Checked word", the word, each
+  part with its meaning, the word's meaning and its spelling rule (`none`, `drop-e`, `y-to-i`, `double`; `join()` applies the
+  declared rule and the data suite holds all 60 words to it). Any other pick shows "Not checked against a dictionary" (dashed,
+  so not colour alone), the parts joined with `+` and their meanings, and no meaning or joined spelling.
+- **040's lists.** The menus are `PARTS` plus every word in `gvb-word-lists` whose `partOfSpeech` is prefix, suffix or root
+  (`hubParts`: lower case, the affix hyphen off, no repeat), listed after the built-in parts under "From your word lists" and
+  only when `PARTS` lacks them; a note under the builder counts them and names the lists. Read once at load through
+  `WordList.names()`/`get()` (store.js and word-list.js loaded for that read alone), never written. Without such a list the
+  built-in parts are the menus, so the tool needs nothing from E03. The suite seeds 040's real "Prefixes and suffixes" and
+  "Word roots, grade 7" packs through `WordList.put` from `VfgStarters` and checks the menus against `CcData.menu`.
+- **Calls made (reversible).** (1) Keys are `ccp_custom_v1`, `ccp_hidden_v1` and `ccp_settings_v1`, not the spec's `cc_…`:
+  `cc_settings_v1` is already Constitution Cards' (118), which `check:registry` caught, and the three keep one prefix. (2) A
+  settings key was added (tab, filters, worksheet, the builder's three picks), as 133 has; the spec listed only two keys.
+  (3) The worksheet defaults to **six** sentences, not 133's eight: each item has three answers (meaning, clue words, clue type)
+  on 0.3in lines, and eight ran to a second page in Chromium's PDF (in DejaVu Sans too). (4) No share link (not asked for).
+  (5) No index icon, as 133 has none.
+- **Content.** Content pack `Tools/context-clues-practice/cc-data.js`: 40 clue rows (eight per type: three grade 6, three
+  grade 7, two grade 8; k0, k1, k2 are the spec's examples word for word) and 60 `COMBOS` words, all written for this tool.
+  A second model (Sonnet) checked every row and every word against Merriam-Webster (from memory, not a live lookup): all 60
+  words real and correctly spelled, every rule right. Fixed from its notes: k39 (a colon read as a definition signal), k35
+  (an appositive read as a definition), k21 (rewritten so the contrast carries it, and about money), k24 (the contrast is now
+  a phrase, not a described situation), five meanings made one phrase (k9, k14, k19, k23, k33/k39), three `why`s that misread
+  their sentence (k10, k11, k36), three combo meanings (transformation, destruction, unbelievable), the root "nature" and the
+  definition type's spot line; its recheck was clean. Kept: k1 (the spec's own example, though "or" can read as a synonym
+  signal), and rows where a second, weaker cue also points the same way (k12, k15, k32, k38).
+- **Tests.** `npm run test:context-clues-data` (pure Node, 71: every rule, the 60 words listed, mutants) and
+  `npm run test:context-clues` (port 9157, 840, green under the default fonts and DejaVu Sans): all 40 rows revealed and all 60
+  checked words plus two unchecked picks measured at 1280x720, 1920x1080 and 1024x768, page and fullscreen (every text line
+  inside the stage, none overlapping, 24px or more at 1280x720, a revealed row and a built word fit the fullscreen screen);
+  all 40 rows on paper, worksheet and key; Chromium's PDF count; axe light and dark. `smoke-preview-adopters.mjs` has a 135
+  entry (104 checks, both fonts).
+- **Not verified.** Nothing printed on paper; no teacher has used it; the builder with a teacher's hand-made list (only 040's
+  starter packs were seeded); the long hub option labels are clipped by the select box itself in a narrow window (the select
+  stays inside the stage; its text is the browser's to draw).
+
+## AI-221 E23 (selector line code): new tool 136 Reading Sorts — theme vs topic, point of view, author's purpose (improvement list row 107, 2026-12-06, `CACHE_VERSION` v759, built as v758 and moved above AI-222's v758; no decision numbers)
+
+The whole row. `Tools/136-reading-sorts.html` with `Tools/reading-sorts/`:
+
+- **The bank, `rs-bank.js`** (`RsBank = { SORTS, ORDER, ROWS, sort(), column(), rows() }`, as the spec names it): 104
+  original cards. Theme sort 30 (10 topic, 10 plot summary, 10 theme), point of view 32 (8 each of first, second, third
+  limited, third omniscient; 1 to 3 sentences), author's purpose 42 (14 each of persuade, inform, entertain; 2 or 3
+  sentences). Rows `{ id, sort, grade, text, answer, why }`, ids `'r'` + index, append only. The spec's three example
+  rows are r0, r30 and r62. **Call: "grades spread 3/3/2"** is read as the ratio of grades 6:7:8 inside every column,
+  rounded (4/4/2 of ten, 3/3/2 of eight, 5/5/4 of fourteen); `rs-bank.test.mjs` pins it. Reverse it by moving grades,
+  not rows (ids are append only).
+- **Second model, blind.** Sonnet was given the 104 cards with the answers hidden and the spec's rules, and sorted every
+  one: **104 of 104 in the intended column**, two marked unsure (r75, the smoke-alarm persuade card, "inform is the
+  second option"; r49, Ava and the puppy, "guilty face" read as the puppy's inner state). Both were rewritten: r75 is
+  now a gardening-club card that plainly takes a side and asks the reader to sign up, and r49's puppy only wags its tail.
+  Its other notes, all taken: r83 "over hundreds of years" understated the Great Wall's span (now "over many
+  centuries"); r85 reworded to "the only kind that lives at the equator"; r87 names Venus again instead of "Its" after
+  Mercury; Theo was in both a POV and a purpose card (r96 is now Omar) and Ada/Ava were close (r103 is now June). Kept,
+  with its reasons: r13 and r18 (plot cards that hint at a lesson; they name characters and tell events, and state none),
+  r97, r90 and r92 (story-like and funny; nothing in them is offered as fact). The seven rewritten cards were then sorted
+  blind again: 7 of 7, no second column defensible (its one note, on r85, is the wording above).
+- **The sorts.** Three tabs, one per sort, each a round of 6, 7 or 8 cards (`RsSort.deal()`, at least one per column)
+  under a grade filter, on 133's Sort mechanics **lifted into `rs-sort.js`** and keyed on `answer` instead of `device`
+  (133 is not touched; its suites were not re-run because nothing of it changed). Press a card, then a column button (no
+  drag); Check (C) marks Right or Wrong in words and by a solid or dashed border; a count; Reset; Deal new cards; each sort
+  keeps its own round while the page is open; Stage.mount (F), scrolling in fullscreen with the buttons sticky. Above the
+  cards the sort's title and its question ("Who is telling it, and whose thoughts do we hear?").
+- **Print** (tab): for the sort and grade, any of the cut-apart cards (every card in use, numbered, in `RsSort.mix()`
+  order so neighbours are different columns; `PrintKit.renderCards` on the 2x4 preset, dashed cut lines; a card of 24
+  characters or fewer, a topic, is printed large), a one-page sort mat (a band per column with its one-line hint) and a
+  key (number, answer, why, the card). One Preview and one Print button; a `smoke-preview-adopters.mjs` entry with four
+  states (only the point-of-view cards alone are pinned, 4 pages: the key's length moves with the font). The card text
+  went from 15pt to 13pt when DejaVu Sans pushed a quarter-page card over its cell and the cards ran to six pages.
+- **Bank**: every card of the chosen sort with Hide, and the teacher's own `{ id, sort, text, answer }` (no why; the key
+  says "Your own card."), in every grade. Keys `rs_custom_v1`, `rs_hidden_v1`, `rs_settings_v1`, none student data;
+  `?sorts=` carries the teacher's own cards only and an arrival only adds (`RsSort.merge`, no id from the link).
+- **Tests**: `npm run test:reading-sorts-bank` (pure, 1998: counts, spread, the content rules a script can read, the round
+  logic, clean/merge) and `npm run test:reading-sorts` (port 9158, 202; green under the default fonts and DejaVu Sans
+  only): every one of the 104 cards dealt and measured at 1280x720, 1920x1080 and 1024x768, in the page and fullscreen,
+  in the tray and placed and checked, every text line inside its own card or button and the stage, no overlaps, 24px or
+  more at 1280x720; on paper (at the printable width) every line inside its card, band, cell and page; PDF page counts;
+  hidden cards never dealt or printed. A mutant (card text on one line) failed the layout assertions at every size.
+
+**Not verified**: nothing printed on paper or cut; no teacher has run a sort; the blind second model was the only check of
+the words beyond mine. Not built: 087's `FRAME_TOOLS` entry and the home page's `tasks` (the Operator said not to).
+
+## AI-222 E13 session 1 (selector line code): 049 named menus (improvement list row 116, 2026-12-06, `CACHE_VERSION` v758; no decision number)
+
+- **Named menus**, same pattern as 070 (E10): `btmg_menus_list_v1` (names), `btmg_menu_v1:<name>` (`{ books }`, covers inside it) and
+  `btmg_menu_current_v1`. A "Menu you are editing" card has New, Duplicate, Rename (keeps its place) and Delete (the last one
+  leaves an empty "My menu"). The old one-list key `btmg_books_v1` becomes "My menu" **once** (only while there is no list) and is
+  left byte for byte where it was (registry `legacy: true`); nothing writes it any more, so an older copy of the page and an old
+  backup still find it. The response-slip key `btmg_slips_v1` is unchanged and is not per menu.
+- **Share and sample land in the current menu.** An arriving `?menu=` link is saved beside the others as "Shared menu" (free
+  name), and nothing is asked: the old confirm to replace the stack is gone because nothing is replaced. The share sheet's note
+  says so. A refused write (storage full, which cover images make likely) is now said on the page in the menu card; before it
+  was silent.
+- **A deliberate edit to an old suite:** `smoke-import.mjs`'s `stored()` read `btmg_books_v1`; it reads the current menu now,
+  because that is where the books go. Nothing it asserts was loosened.
+- Tests: `test:book-tasting-menus` (`smoke-menus.mjs`, port 9156, 44 checks, both fonts: fresh install, one-time migration with
+  the old key unchanged and unwritten, New/Duplicate/Rename/Delete/switch, reload, share arrival with no dialog, a refused write,
+  text inside its box for a long menu name and long rows at 1280x720, 1920x1080 and 1024x768). `smoke-import` 57 green under both fonts.
+- Not built (session 2, left in BACKLOG 049): rotation planner, projected timer, table cards. Not verified: a real
+  quota-full browser (the refusal is simulated), a cover-heavy menu's real size.
+
+---
+
 ## AI-218 E11 session 1 (selector line code): 072's four layouts and the two blank prints (improvement list row 114, 2026-12-06, `CACHE_VERSION` v757, built as v753 and moved above main's v756; no decision numbers)
 
 - **Four layouts**, `Tools/plot-diagram-builder/pdb-layouts.js` (`PdbLayouts`): plot mountain (the old page, unchanged), story
@@ -39,6 +272,22 @@ to add a to-do to this file, it belongs there instead.
   verified:** nothing printed on paper; the mountain's Present at 1280x720 scrolls (751px of 720 with the sample, as before) and
   its long-text stress is not asserted (unchanged code); the story map's `Characters` and `Setting` boxes duplicate the story
   elements card by design (the spec's keys), so a teacher may type both.
+## AI-223 E09 session 2 (selector line code): 033's conference notes and 40-book challenge (improvement list row 113, 2026-12-06, `CACHE_VERSION` v760, above main's v759; no decision numbers)
+
+**What shipped.** (1) **Conference notes**: a "Conference notes" list under Books on each student's panel (`state.notes = { studentName: [{ id, date, text }] }`), newest first (a later note on the same day sits first), add, edit and delete (Delete has the page's Undo), up to 2000 characters each, built with `textContent` so a note's text can never be markup. "Print notes (teacher copy)" prints one student's notes under "Teacher copy, not for students or families"; it is the only place a note is printed. (2) **40-book challenge**: a "Book challenge" tick and a Books box beside the goals ("Turn on" gives 40, held to 1 to 1000); the student's panel shows "12 of 40 books finished" with a bar (`role="progressbar"`, past the target it says "challenge complete" and the bar stops at full); the Class summary gets a **Challenge** column (sortable, only while the challenge is on); the dashboard shows only **band counts**, how many readers have finished 10, 20, 30 and all 40 (`SsrDashboard.build()` now returns `challenge: { target, bands: [{ at, count }] }`, or null; a target that is not 40 uses a quarter, half, three quarters and all, rounded up, a band that repeats dropped). The count is `studentFinished(name).length`; nothing per student is stored. Pure helpers in the new `Tools/ssr-log-tracker/ssr-notes.js` (`SsrNotes.clean/newestFirst/count/target/progress`).
+
+**Verifier notes on session 1, fixed.** The class-goal percent is now **floored** (integer arithmetic, `pages * 100 / goal`), so 99.6% of the goal reads "99%, 4 to go", never "100%, 4 to go"; this is a deliberate edit of three assertions in `dashboard-core.test.mjs` and two in `smoke-dashboard.mjs` that encoded rounding (38.5% was 39, 192.5% was 193, 385/20000 was 2%; now 38, 192, 1). The thermometer bulb's negative margin (it hid the first 1.4rem of the fill, so 1 to 4% looked empty) is gone; the smoke checks 2, 3, 4, 5 and 8% against the bulb's own box and `elementFromPoint`.
+
+**The storage call.** No new key. Both fields are on the class record in `sslt_sections_v1` and **written only once used** (`notes` only while some student has a note, `bookChallenge` only above 0; deleting the last note or turning the challenge off removes the field), so a class that uses neither is saved with exactly the keys it had (held in `smoke-notes.mjs`). `loadSection` reads both through `SsrNotes.clean()` / `target()`, so a hand-edited record cannot put anything but text on the page. A deleted class's Undo now restores both. **Rename**: `'notes'` joins `['logs', 'finished']` in `renameStudentData`, and a rename onto a name that already has notes is refused as it is for logs. **Rollover** (`br-rollover.js`): `q.notes = {}`, only on a class that has a `notes` field (so a class with none is not given one), counted in the removed list as "conference notes"; `bookChallenge` and `classGoalPages` are settings and stay, like the weekly goals. Fixture and checks in `_rollover-fixtures.mjs`; `smoke-rollover-tools.mjs` opens 033 after the rollover, finds `notes` `{}`, no note text anywhere in storage, and no note when the old student name is typed back in; `smoke-rename-follow.mjs` has a note follow Smith, Aiden to Aiden Smith.
+
+**What was left out on purpose.** The Challenge column is on the screen table only: the printed class summary and the CSV are unchanged (the CSV adopters test holds that), because the spec asks for the table and the CSV is a per-entry log. The optional printable challenge card (step 6) is not built. `share`/`handoffs` are untouched (033 has no share link), so no new share param.
+
+**Checked.** `test:ssr-dashboard-core` 51 (pure: floor at 99.6, 99.9, 29/100, 57/100, under 1%; bands at 9, 10, 20, 40; bands for 40, 20, 10, 2, 1; no name in the challenge output), `test:ssr-notes-core` 25 (new; `clean` on junk, bad dates, 5000 characters, duplicate ids, idempotence; newest first; target; progress), `test:ssr-notes` (new, port 9151, shared with `test:ssr-dashboard`, never run together; both fonts: add, edit, delete, undo, newest first, per student, across a reload; hostile text; **no note on any other output**: the student's own log, class summary, wall, genre spread, slips, parent reports for everyone and for one, the CSV and the dashboard; the teacher copy; challenge on, the target, past it, sorting, the column; a class using neither keeps its keys; every note, every challenge cell and the printed teacher copy measured text-in-box at 1280x720, 1920x1080, 1024x768 (and a letter page) in light and dark, with a 2000-character note, a 272-character unbroken word, markup, line breaks; a mutant that removes `overflow-wrap` fails the print check), `test:ssr-dashboard` (port 9151: challenge band counts equal the table's own Challenge values, no name, no "N of 40", three sizes, four more shapes), `test:ssr`, `test:ssr-report`, `test:rollover`, `test:rollover-tools`, rename follow.
+
+**Not verified.** Nothing printed on paper (the teacher copy was measured in print media on a letter-width viewport, not sent to a printer); no real projector. Notes are plain text, so no formatting, and a note over 2000 characters is cut (the box stops at 2000). The `.note-text` and printed notes use `white-space: pre-line`, which collapses runs of spaces (a note typed with two spaces shows one); line breaks stay.
+
+---
+
 ## AI-219 E12 session 1 (selector line code): 063's data file, seven new tags, print key options, Play aloud (improvement list row 115, 2026-12-06, `CACHE_VERSION` v756, built as v754 and moved above the two bumps that landed first, no decision numbers)
 
 **Built:** `Tools/grammar-mad-libs/ml-data.js` (`MlData`: `TEMPLATES`, `WORD_BANK`, `TAG_LABELS`; the seven stories and 15 banks moved byte for byte, pinned by hash, append-only) and `ml-play.js` (`MlPlay`, pure: blank numbering, key rows, prompts, reveal pieces). Seven tags appended (preposition, conjunction, pronoun-subject, pronoun-object, verb-ing, verb-past, comparative); the blank label now spaces every hyphen. Print options "Blank labels" (part of speech, or a number only) and "Include answer key" (second page, number / label / hint in reading order; with the key on, a part-of-speech label is numbered too, "3. noun"); not saved. **Play aloud** on `Stage.mount` (`f` key off): "Blank n of N", "Give me a ...", hint, box + Enter, Suggest a word (from `effectiveBank` at click time), Back, a reveal with the called-out words bold and underlined, Start over; text 24px and up, nothing stored. Suites: `test:madlibs-data` (pure, 362 checks: every story filled with every first/last combination of its banks, 7 stories, plus the rules for any story added later) and `test:madlibs-play` (port 9153, 1390 checks: the flow for every story, layout of every blank and the reveal at 1280x720, 1920x1080 and 1024x768, print boxes at those sizes and on a letter page, PDF page counts; green under both the default fonts and DejaVu Sans).

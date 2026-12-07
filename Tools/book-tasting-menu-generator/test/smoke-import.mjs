@@ -95,7 +95,12 @@ async function open(books, size = { width: 1200, height: 1000 }) {
   await settle(page, 300);
   return page;
 }
-const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem('btmg_books_v1') || '[]'));
+// Since E13 the books live in the current named menu, not in btmg_books_v1.
+const stored = page => page.evaluate(() => {
+  const name = localStorage.getItem('btmg_menu_current_v1');
+  const rec = JSON.parse(localStorage.getItem('btmg_menu_v1:' + name) || 'null');
+  return rec && Array.isArray(rec.books) ? rec.books : [];
+});
 
 // A real .xlsx, made in a scratch page with the vendored SheetJS.
 const maker = await prepPage(browser, BASE, { width: 400, height: 400 });
