@@ -363,6 +363,8 @@
     "Tools/daily-editing-warmup-generator/test/smoke-import.mjs",
     "Tools/daily-editing-warmup-generator/test/deg-rotation.test.mjs",
     "Tools/daily-editing-warmup-generator/test/smoke-rotation.mjs",
+    "Tools/daily-editing-warmup-generator/test/paragraphs-logic.test.mjs",
+    "Tools/daily-editing-warmup-generator/test/smoke-paragraph.mjs",
     "Tools/experiment-design-planner/test/smoke-lab-handoff.mjs",
     "Tools/experiment-design-planner/test/edp-fair.test.mjs",
     "Tools/experiment-design-planner/test/smoke-plans.mjs",

@@ -142,6 +142,26 @@ ok(sheet2.key.includes(TYPED_FIXED), 'the key prints the typed correction exactl
 ok(sheet2.key.includes(TYPED_WHY), 'and the typed why exactly as typed');
 
 
+/* ── 2c. Edit the paragraph (E02 part 2): all 24, shown, revealed and as the printed sheet ── */
+await page.click('[data-stage="paragraph"]');
+const pgSeen = [];
+for (let i = 0; i < 24; i++) {
+  await page.click('#pgRevealBtn');
+  await page.click('#pgPrintBtn');
+  pgSeen.push(await page.evaluate(() => ({
+    text: document.getElementById('pgText').textContent,
+    errors: document.getElementById('pgErrors').textContent,
+    sheet: document.getElementById('setPara').textContent,
+  })));
+  await page.evaluate(() => document.body.removeAttribute('data-print'));
+  await page.click('#pgRevealBtn');
+  pgSeen.push({ text: await page.evaluate(() => document.getElementById('pgText').textContent), errors: '', sheet: '' });
+  await page.click('#pgNextBtn');
+}
+ok(pgSeen.every(s => s.text.length > 40), 'every paragraph has text');
+eq(pgSeen.filter(s => ENTITY.test(s.text) || ENTITY.test(s.errors) || ENTITY.test(s.sheet)).length, 0, 'no paragraph, error list or printed sheet shows a literal entity');
+ok(pgSeen.some(s => s.text.includes('’')) && pgSeen.some(s => s.text.includes('“')), 'curly apostrophes and quotes render as the characters themselves');
+
 eq(page.__errs.length, 0, 'no page/console errors: ' + JSON.stringify(page.__errs));
 eq(page.__blocked.length, 0, 'nothing went offsite: ' + JSON.stringify(page.__blocked));
 
