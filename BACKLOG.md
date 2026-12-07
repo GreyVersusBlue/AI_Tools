@@ -15001,7 +15001,7 @@ the readouts, Play/Step/Skip/speed, three predict questions, snapshot, fullscree
 ### 142 — Seasons & Tilt
 
 *`Tools/142-seasons-and-tilt.html`, support in `Tools/seasons-and-tilt/`. Improvement list S11 (science.md "### S11"), part
-1 of the spec's two shipped 2026-12-07 (AI-236, v774): the model (`st-model.js`, `SeasonsModel`), the orbit view and the
+1 of the spec's two shipped 2026-12-07 (AI-236, v775): the model (`st-model.js`, `SeasonsModel`), the orbit view and the
 noon close-up in a 900x340 stage, the date, tilt and latitude sliders and Where on Earth, the seven readouts and the distance
 sentence, Play/Step/speed, three predict questions, snapshot, fullscreen: see HISTORY.*
 
@@ -15015,6 +15015,25 @@ sentence, Play/Step/speed, three predict questions, snapshot, fullscreen: see HI
   chart blank for one latitude, a four-date table to fill, the sentence frame) and its `smoke-preview-adopters` entry. The
   `?sim=` share link if wanted (registry `share: { param: 'sim' }`, an `inline-sinks` baseline line, `test:handoffs`).
   Screenshots the spec names for part 2: the tilt-0 preset with its flat curve.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
+### 143 — Atom Builder
+
+*`Tools/143-atom-builder.html`, support in `Tools/atom-builder/`. Improvement list S13 (science.md "### S13"), part 1 of the
+spec's two shipped 2026-12-07 (AI-237, v774): the data (`ab-data.js`, `AtomData`, Z 1-36, IUPAC 2021 weights), the model
+(`ab-model.js`, `AtomModel.identify`, ion shells outermost first), the Bohr-style atom with the "just counts" view, the element
+card and particle key, the three steppers with Make it neutral / Common isotope / Reset, the readouts, three predict questions,
+snapshot, fullscreen: see HISTORY.*
+
+- **Part 2 — the table, families, presets and print.** The clickable 36-element table in its real layout (periods 1-4) in the
+  stage's right 360x520 (spec item 4: tiles coloured *and* hatched by family with symbol, Z and mass, the current element
+  ringed; tiles are buttons in reading order; a click sets p, n = `commonN`, e = p). Part 1's element card and particle key sit
+  in that space now (`CARD_*`, `KEY_*` in the page): move the notation into the side column or above the atom when the table
+  comes. The "Highlight family" select (None + the 8 of `AtomData.FAMILIES`). The presets (Hydrogen-1; Carbon-12 then
+  Carbon-14; Sodium and sodium ion; Chlorine and chloride ion; Neon; Iron). Print through `SimKit.mountPrint`: three blank Bohr
+  diagrams with rings, the protons/neutrons/electrons/mass number/charge table with three rows from the current atom, and
+  periods 1-4 blank for family colouring, with its `smoke-preview-adopters` entry. Smoke: clicking Na builds `[2,8,1]`; a
+  stepper moves the family highlight; the table's keyboard order. Screenshot: the family highlight.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 
