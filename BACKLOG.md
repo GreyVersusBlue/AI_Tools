@@ -10897,7 +10897,7 @@ work, and don't promote one without Devon saying so.
   for what the evaluator cannot read (shown as "expression → answer"). `test:number-talks-grade68`
   (port 8822). "Generate strings from a strategy" below is still open.
 - **Which One Doesn't Belong and Estimation (improvement list M10, math.md)** — **part A done
-  2026-12-07 (v781, AI-241)**: a third tab, `nt-wodb.js` (12 sets) and `nt-estimate.js`
+  2026-12-07 (v782, AI-241)**: a third tab, `nt-wodb.js` (12 sets) and `nt-estimate.js`
   (seeded dot picture), `test:number-talks-estimate-core`, `test:number-talks-routines` (port
   9225). **Left:** cut B, the turn-and-talk timer (the spec's step 4, the row below), and step 5,
   a "Stack fractions" checkbox on the stage, after G04's `_shared/math-notation.js` lands.
@@ -13343,6 +13343,11 @@ appropriately-leveled versions without duplicated authoring work.
 
 #### Major Features
 
+- **Starter keys, named keys, projected walk, pictures (improvement list S21, row 135).** Part 1 **done (AI-243, v781):**
+  the "Start from a key" shelf with five text-only starter keys (`dkb-starters.js`; see `HISTORY.md`). Left, in the spec's
+  order (`~/projects/AI_Tools-IMPROVEMENT-SPECS/science.md`, "### S21"): named keys (the `Store` document at `dkb_key_v1`,
+  item 2, which is the bullet below), the projected "walk the key" on `Stage.mount` (item 3; pull `traceState` and friends
+  into `dkb-walk.js` first), then pictures per specimen in `gvb-media` (item 4). No photographs ship.
 - **Multiple named saved keys** (e.g. "Animal Kingdom," "Leaf
   Classification"), matching the multi-save convention used by most
   builder tools in this round — right now one key per browser.
