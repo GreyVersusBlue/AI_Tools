@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-234 S06 part 1 (selector line code): new tool 140 Forces & Motion, the model, the cart, the force arrows and the readouts (improvement list row 126, 2026-12-07, `CACHE_VERSION` v775, built as v774 and moved above AI-237's v774; no decision numbers)
+## AI-234 S06 part 1 (selector line code): new tool 140 Forces & Motion, the model, the cart, the force arrows and the readouts (improvement list row 126, 2026-12-07, `CACHE_VERSION` v776, built as v774 and moved above AI-237's v774 and AI-235's v775; no decision numbers)
 
 Part 1 of the spec's three (model + cart + arrows + readouts). The two live graphs (part 2) and the presets, predict
 questions, share link and print (part 3) are in BACKLOG.md's 140 section.
@@ -53,6 +53,50 @@ questions, share link and print (part 3) are in BACKLOG.md's 140 section.
   a11y --only 140, theme, brand, registry, check:index, registry, tests, dedupe, entities, hidden-flex, print-clip,
   inline-sinks, docs-commands, adoption, social, precache --base and lint green.
 - **Not verified.** Nothing has been shown on a real projector or touched on a board.
+
+## AI-235 S09 part 1 (selector line code): new tool 141 Food Web, the model, the Ocean web, remove and ripple (improvement list row 127, 2026-12-07, `CACHE_VERSION` v775, built as v774 and moved above AI-237's v774; no decision numbers)
+
+Part 1 of the spec's three (model + Ocean + remove/ripple). The Pond and Forest webs and the energy-pyramid view (part 2), and
+Build mode, the `food-web:custom:v1` key with its `?web=` link, and print (part 3) are in BACKLOG.md's 141 section.
+
+- **`Tools/food-web/fw-model.js`** (`WebModel`, precached, pure): `levels` (1 for a producer, else one more than the highest
+  level it eats), `byLevel`, `eatersOf`, `ripple(web, removed)` with the spec's rules (weights 1 / 0.5 / 0.25, prey loss
+  thresholds, down beats up, increases carry no weight, each round reads only the round before, a round that changes nothing
+  is not counted), `reason` and `sentences` (hedged, no numbers; the lists through `_shared/list-sentence.js`), `pyramid`
+  (worked as E1 x pct^(k-1) / 100^(k-1) so 10,000 at 10 percent is exactly 1,000 / 100 / 10 / 1), `validate`/`problems`
+  (24 species, 30-character names, ids, kinds, missing ids, self-eating, cycles; unknown fields dropped, levels never
+  trusted). `fw-webs.js` (`FoodWebs`, the Ocean web) and `fw-icons.js` (`WebIcons`, nine original shape drawings) are data.
+  `npm run test:food-web`: every model item in the spec's Done when (Ocean levels; krill: 3 rounds, blue whale collapse,
+  five decreases, two increases; phytoplankton: zooplankton and krill collapse in round 1; nothing removed all stable; the
+  pyramid; cycle and missing id refused) plus each round and sentence for krill, every single removal, a slight decrease, and
+  14 mutants (the spec's two: increases propagate, the 0.5 weight dropped), each killed.
+- **141.** One 900x600 SVG stage: a row per level, producers at the bottom, "Level N" in the margin; each species a tag
+  (drawing, name, and a badge with an X, a down or an up arrow and the words: never colour alone) sized from its measured
+  text and pushed apart along its row; an arrow from each food's top edge to each eater's bottom edge, spread along the
+  edges, dashed and faint when either end is taken out; the decomposers as a bar under the web. A press, or Enter on a
+  focused tag, takes a species out or puts it back; a drag or the arrow keys (20 px, `SimKit.drag` axis x) slide it along
+  its row; Tab goes through the species in level order. Play ripple (one round each 1.2 s on `SimKit.loop`), Step, Reset
+  web, the Ocean predict question, snapshot, fullscreen. Readouts at 24 px (species, selected and its level, taken out,
+  round N of M) and the ripple as a numbered list of rounds, one sentence per species. Under reduced motion Play shows every
+  round at once and Step one at a time. Nothing stored. `npm run test:food-web-smoke` (port 9194, 83 checks, green with the
+  default fonts and DejaVu only): krill out by keyboard only gives the model's sentences, arrows point food to eater, Play's
+  timing, reduced motion, the prediction, and every text inside its container with no overlap and no arrow across a tag for
+  35 states (each species out alone at every round, and every status painted on every tag) at 1280x720, 1920x1080 and
+  1024x768; no sideways scroll at 360 px; no markup string in the page.
+- **Calls taken.** The decomposer arrows are one dashed trunk in the right margin with a stub from every row, not one line
+  per species (nine lines would cross every row). The badge for `slight` reads "may decrease a little" at 18 px; 19 px bold
+  overflowed a row of three under DejaVu. A row too long for the picture is drawn smaller as a whole (no preset needs it;
+  part 3's own webs may). The web choice is not shown while Ocean is the only web. A note says the model leaves out
+  competition and predators switching food, so a "may increase" can turn out the other way (the second model's point:
+  orca out gives "tuna may increase", though an orca without seals would eat more tuna).
+- **Checked.** A second model (Sonnet) checked the 9 species, 13 links, levels, every sentence of the 9 single removals,
+  the predict question and the page text: no errors; "animals" became "species" in the description (phytoplankton may
+  increase too) and the competition/switching note was added. check:registry, tests, dedupe, entities, hidden-flex,
+  print-clip, inline-sinks, docs-commands, adoption, social, precache --base, lint, test:registry, a11y --only 141, theme and
+  brand green.
+- **Not verified.** Nothing has been shown on a real projector or touched on a board; the drag was driven by Playwright's
+  mouse. The spec's citations of 080 (`makeDraggable` is at line 287, not 221) and 057 (`buildTreeModel` at 457) had drifted.
+
 ## AI-231b (selector line code): 137 Equation Balance, exact arithmetic past 2^53, long labels and the operation buttons (2026-12-07, `CACHE_VERSION` v773, built as v772 and moved above AI-230b; no decision numbers)
 
 AI-231's verifier found that `eb-core.js` multiplied numerators and denominators as floats. With the 1e9 limit a cross
