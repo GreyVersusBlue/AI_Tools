@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Context Clues &amp; Word Parts Practice</title>
+<meta name="description" content="40 original sentences across five context clue types: definition, synonym, antonym, example and inference. Project one with its target word marked, ask which clue helped, then reveal the meaning, the clue words and the clue type. A word parts builder joins a prefix, root and suffix and shows the meaning. A worksheet with an answer key prints.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/135-context-clues-practice.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/135-context-clues-practice.html">
+<meta property="og:title" content="Context Clues &amp; Word Parts Practice — AsPerMyLessonPlan.com">
+<meta property="og:description" content="40 original sentences across five context clue types: definition, synonym, antonym, example and inference. Project one with its target word marked, ask which clue helped, then reveal the meaning, the clue words and the clue type. A word parts builder joins a prefix, root and suffix and shows the meaning. A worksheet with an answer key prints.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Context Clues &amp; Word Parts Practice — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="40 original sentences across five context clue types: definition, synonym, antonym, example and inference. Project one with its target word marked, ask which clue helped, then reveal the meaning, the clue words and the clue type. A word parts builder joins a prefix, root and suffix and shows the meaning. A worksheet with an answer key prints.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M5 21h22' stroke='%231f3a5f' stroke-width='2.2' stroke-linecap='round'/%3E%3Crect x='11' y='9' width='10' height='9' rx='2' fill='none' stroke='%23c0392b' stroke-width='2.2'/%3E%3C/svg%3E">
+<!-- 135 Context Clues & Word Parts Practice (improvement list E19: AI-220, 2026-12-06).
+
+     The words are Tools/context-clues-practice/cc-data.js (CcData: TYPES, CLUES, PARTS, COMBOS
+     and the pure helpers). The page adds no sentence or word of its own.
+
+     FOUR TABS:
+       - "Which clue helped?": one sentence with its target word marked (bold, underlined) and the
+         five clue types. Reveal (R) gives the meaning, marks the clue words in the sentence (a
+         thick dashed box, not colour alone), marks the clue type and shows its "how to spot it"
+         and the row's why. Clue type and grade filters, Previous / Next (arrows), Shuffle,
+         fullscreen through Stage.mount (F). With no type chosen the order is CcData.mix() (one
+         of each type in turn). Every line is 24px or more at 1280x720 (smoke-clues.mjs).
+       - "Word builder": three selects (prefix, root, suffix, each with "none"), on the same
+         stage. A pick that is a COMBOS row shows the word, "Checked word", the meaning formula
+         (each part and its meaning), the word's meaning and the spelling rule. Any other pick
+         shows the parts joined with + and their meanings, and "Not checked against a dictionary":
+         the builder never calls it a word. The menus are PARTS plus every word in the teacher's
+         040 word lists whose partOfSpeech is prefix, suffix or root (CcData.hubParts), read
+         through WordList at load and never written; they are listed after the built-in parts
+         under "From your word lists". With no such list the built-in parts are the menus.
+       - "Worksheet": N sentences (default 6, so each has room for its three answers) under the filters, the five types at the top, three lines each
+         (meaning, clue words, clue type), and an answer key page in the same order, through the
+         print kit with a Preview.
+       - "Bank": every built-in row with Hide, and the teacher's own rows (add, delete), checked
+         by CcData.checkRow (the target is in the sentence, the clue is copied from it).
+
+     STORAGE: ccp_custom_v1 (the teacher's own rows), ccp_hidden_v1 (built-in ids), ccp_settings_v1
+     (tab, filters, worksheet and the builder's three picks), written only when the teacher
+     changes something. Nothing records what a student answered. Reads gvb-word-lists. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/word-list.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="context-clues-practice/cc-data.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 16px 20px 80px; line-height: 1.45;
+  }
+  .wrap { max-width: 1500px; margin: 0 auto; }
+  .app-header { margin-bottom: .6rem; }
+
+  label { font-weight: 600; font-size: .9rem; }
+  select, input[type="text"], input[type="number"] {
+    font-family: inherit; font-size: .95rem; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line-strong); border-radius: 6px; padding: .4rem .5rem;
+  }
+  input[type="text"] { width: 100%; }
+  button {
+    font-family: inherit; font-size: .95rem; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+    border-radius: 7px; padding: .5rem .95rem;
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  button[aria-pressed="true"].secondary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button.small { padding: .25rem .6rem; font-size: .85rem; }
+  .bar { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; margin: 0 0 .7rem; }
+  .bar .field { display: flex; gap: .4rem; align-items: center; }
+  .tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin: 0 0 .7rem; }
+  .status { font-size: .88rem; color: var(--muted); margin: 0; min-height: 1.2em; }
+
+  /* ---- the stage ---- */
+  .cc-stage { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.4rem; }
+  .stage-bar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .9rem; }
+  .stage-group { display: inline-flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+  .stage-bar .keys { color: var(--muted); font-size: .85rem; margin-left: auto; }
+  #stage.is-fullscreen { min-height: 100vh; border-radius: 0; border: 0; padding: 2vh 3vw; overflow: auto;
+    display: flex; flex-flow: row wrap; align-content: space-between; gap: .4rem 1.2rem; }
+  #stage.is-fullscreen #view, #stage.is-fullscreen #buildView { flex: 1 1 100%; }
+  #stage.is-fullscreen .stage-bar { margin-top: 0; flex: 1 1 auto; }
+  #stage.is-fullscreen .cc-big { font-size: clamp(24px, 1.9vw, 46px); line-height: 1.3; }
+
+  /* every line on the stage is 24px or more on a 1280 by 720 screen */
+  .cc-big { font-size: clamp(24px, 1.1vw + 10px, 38px); line-height: 1.35; }
+  .cc-count { font-size: 24px; color: var(--muted); margin: 0 0 .15em; }
+  #stage.is-fullscreen .cc-count { font-size: max(24px, .6em); }
+  .cc-sentence { margin: 0 0 .35em; max-width: 50em; font-weight: 500; font-size: 1.12em; }
+  /* the target: bold and a solid underline; the clue: a thick dashed box. Neither is colour alone. */
+  .cc-target { font-weight: 800; text-decoration: underline; text-decoration-thickness: .12em; text-underline-offset: .15em; background: none; color: inherit; }
+  .cc-clue { outline: .12em dashed var(--ink); outline-offset: .06em; background: var(--info-bg); border-radius: .15em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .cc-ask { margin: .1em 0 0; }
+  .cc-choices { display: flex; flex-wrap: wrap; gap: .25em .4em; margin: .25em 0 0; padding: 0; list-style: none; }
+  .cc-choices li { border: 2px solid var(--line-strong); border-radius: 999px; padding: 0 .55em; font-size: max(24px, .72em); }
+  .cc-choices li.is-answer { border: 4px solid var(--ink); padding: 0 calc(.55em - 2px); background: var(--info-bg); font-weight: 700; }
+  .cc-answer { margin: .45em 0 0; padding: .35em .7em; border-left: 6px solid var(--accent); background: var(--card-2); }
+  .cc-answer p { margin: .1em 0 0; }
+  .cc-answer b { margin-right: .3em; }
+  .cc-empty { font-size: 24px; color: var(--muted); }
+
+  /* ---- the word builder ---- */
+  .cc-pickers { display: flex; flex-wrap: wrap; gap: .4em 1em; align-items: flex-end; margin: 0 0 .5em; }
+  .cc-pickers .pick { display: flex; flex-direction: column; gap: .1em; min-width: 0; max-width: 100%; }
+  .cc-pickers label { font-size: 24px; }
+  /* one width for all three, so they sit in a row; the formula below shows each part's whole meaning */
+  .cc-pickers select { font-size: 24px; width: 12em; max-width: 100%; }
+  #stage.is-fullscreen .cc-pickers label, #stage.is-fullscreen .cc-pickers select { font-size: max(24px, .7em); }
+  .cc-plus { font-size: 24px; font-weight: 700; padding-bottom: .2em; }
+  .cc-word { font-size: 2em; font-weight: 800; margin: .1em 0; line-height: 1.2; overflow-wrap: anywhere; }
+  .cc-word.is-unchecked { font-weight: 600; }
+  .cc-flag { display: inline-block; font-size: max(24px, .72em); font-weight: 700; border: 3px solid var(--ink); border-radius: 6px; padding: 0 .4em; margin: 0 0 .2em; }
+  .cc-flag.is-unchecked { border-style: dashed; }
+  .cc-formula { margin: .15em 0 0; overflow-wrap: anywhere; }
+  .cc-formula .cc-part { font-weight: 700; }
+  .cc-built p { margin: .15em 0 0; }
+  .cc-built b { margin-right: .3em; }
+  .cc-hubnote { font-size: 24px; color: var(--muted); margin: .4em 0 0; }
+
+  /* ---- worksheet tab and bank ---- */
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1rem; }
+  .sheet-list { margin: .4rem 0 0; padding-left: 1.4rem; }
+  .sheet-list li { margin: 0 0 .35rem; }
+  .sheet-list .key { color: var(--muted); display: block; }
+  .bank-row { display: flex; gap: .6rem; align-items: flex-start; justify-content: space-between; padding: .4rem 0; border-bottom: 1px solid var(--line); }
+  .bank-row.is-hidden .btext { opacity: .6; }
+  .bank-row .btext { flex: 1; min-width: 0; }
+  .bank-row .tag { font-weight: 700; margin-right: .3rem; }
+  .bank-list { max-height: 32rem; overflow: auto; }
+  .form-row { margin: 0 0 .5rem; }
+  .form-row label { display: block; margin-bottom: .15rem; }
+  .err { color: var(--err); }
+
+  /* ---- paper: #printArea, black on white ---- */
+  #printArea .cc-sheet { color: #000; font-family: Arial, sans-serif; font-size: 12pt; }
+  #printArea h2 { font-size: 18pt; margin: 0 0 .08in; }
+  #printArea .cc-namedate { display: flex; gap: .4in; margin: 0 0 .12in; }
+  #printArea .cc-namedate span { flex: 1; border-bottom: 1px solid #000; padding-bottom: 2px; }
+  #printArea .cc-direct { margin: 0 0 .1in; }
+  #printArea .cc-typelist { margin: 0 0 .12in; padding: .06in .1in; border: 1px solid #000; display: flex; flex-wrap: wrap; gap: .04in .3in; }
+  #printArea ol.cc-items { margin: 0; padding-left: .3in; }
+  #printArea ol.cc-items > li { margin: 0 0 .12in; break-inside: avoid; }
+  #printArea .cc-p-sentence { margin: 0 0 .05in; }
+  #printArea .cc-p-sentence b { text-decoration: underline; }
+  #printArea .cc-line { display: flex; gap: .12in; align-items: flex-end; margin: .04in 0 0; }
+  #printArea .cc-line .cc-blank { flex: 1 1 auto; border-bottom: 1px solid #000; min-height: .3in; }
+  #printArea .cc-line .cc-blank-type { flex: 0 0 1.5in; }
+  #printArea ol.cc-key > li { margin: 0 0 .1in; break-inside: avoid; }
+  #printArea .cc-k-word { font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <a class="back-link" href="../index.html">&larr; Toolkit</a>
+    <h1>Context Clues &amp; Word Parts Practice</h1>
+    <p class="sub">Project a sentence with its target word marked and ask which clue helped; reveal the meaning, the clue words and the clue type. Build words from a prefix, a root and a suffix. A worksheet with an answer key prints.</p>
+  </div>
+
+  <div class="tabs" role="group" aria-label="Tabs">
+    <button type="button" class="secondary" id="tab-clue" data-tab="clue" aria-pressed="true">Which clue helped?</button>
+    <button type="button" class="secondary" id="tab-build" data-tab="build" aria-pressed="false">Word builder</button>
+    <button type="button" class="secondary" id="tab-sheet" data-tab="sheet" aria-pressed="false">Worksheet</button>
+    <button type="button" class="secondary" id="tab-bank" data-tab="bank" aria-pressed="false">Bank</button>
+  </div>
+
+  <div class="bar" id="filterBar">
+    <div class="field">
+      <label for="typeSelect">Clue type</label>
+      <select id="typeSelect"></select>
+    </div>
+    <div class="field">
+      <label for="gradeSelect">Grade</label>
+      <select id="gradeSelect">
+        <option value="">All grades</option>
+        <option value="6">Grade 6</option>
+        <option value="7">Grade 7</option>
+        <option value="8">Grade 8</option>
+      </select>
+    </div>
+    <button type="button" class="secondary" id="shuffleBtn">Shuffle</button>
+  </div>
+
+  <section id="panel-stage">
+    <div id="stage" class="cc-stage" aria-label="The projector view">
+      <div id="view" aria-live="polite"></div>
+      <div id="buildView" class="cc-big" hidden>
+        <div class="cc-pickers">
+          <div class="pick"><label for="prefixSelect">Prefix</label><select id="prefixSelect"></select></div>
+          <span class="cc-plus" aria-hidden="true">+</span>
+          <div class="pick"><label for="rootSelect">Root or base word</label><select id="rootSelect"></select></div>
+          <span class="cc-plus" aria-hidden="true">+</span>
+          <div class="pick"><label for="suffixSelect">Suffix</label><select id="suffixSelect"></select></div>
+        </div>
+        <div id="builtOut" class="cc-built" aria-live="polite"></div>
+        <p class="cc-hubnote" id="hubNote"></p>
+      </div>
+      <div class="stage-bar">
+        <span id="clueBar" class="stage-group">
+          <button type="button" class="secondary" id="prevBtn">&larr; Previous</button>
+          <button type="button" id="revealBtn" aria-pressed="false">Reveal</button>
+          <button type="button" class="secondary" id="nextBtn">Next &rarr;</button>
+        </span>
+        <span id="buildBar" class="stage-group" hidden>
+          <button type="button" class="secondary" id="checkedBtn">Next checked word</button>
+          <button type="button" class="secondary" id="clearBtn">Clear</button>
+        </span>
+        <button type="button" class="secondary" id="stageBtn">Present fullscreen</button>
+        <span class="keys" id="keysNote">Keys: ← → R F</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="panel-sheet" class="card" hidden>
+    <h2>Worksheet</h2>
+    <div class="bar">
+      <div class="field">
+        <label for="sheetCount">Items</label>
+        <input type="number" id="sheetCount" min="1" max="20" value="6">
+      </div>
+      <div class="field">
+        <input type="checkbox" id="sheetMix">
+        <label for="sheetMix">Mix the order</label>
+      </div>
+      <div class="field">
+        <label for="paperSelect">Paper</label>
+        <select id="paperSelect">
+          <option value="letter">US Letter</option>
+          <option value="a4">A4</option>
+        </select>
+      </div>
+    </div>
+    <p class="status" id="sheetNote"></p>
+    <div class="bar">
+      <button type="button" class="secondary" id="previewBtn">Preview pages</button>
+      <button type="button" id="printBtn">Print worksheet and key</button>
+    </div>
+    <ol class="sheet-list" id="sheetList"></ol>
+    <p class="status">The worksheet takes the Clue type and Grade filters above. Nothing has been printed on paper by this site’s tests.</p>
+  </section>
+
+  <section id="panel-bank" hidden>
+    <div class="grid2">
+      <div class="card">
+        <h2>Add a sentence</h2>
+        <div class="form-row"><label for="newSentence">Sentence</label><input type="text" id="newSentence"></div>
+        <div class="form-row"><label for="newTarget">Target word (as it is in the sentence)</label><input type="text" id="newTarget"></div>
+        <div class="form-row"><label for="newMeaning">What it means</label><input type="text" id="newMeaning"></div>
+        <div class="form-row"><label for="newType">Clue type</label><select id="newType"></select></div>
+        <div class="form-row"><label for="newClue">Clue words (copied exactly from the sentence)</label><input type="text" id="newClue"></div>
+        <div class="form-row"><label for="newWhy">Why (how the clue gives the meaning)</label><input type="text" id="newWhy"></div>
+        <button type="button" id="addBtn">Add sentence</button>
+        <p class="status" id="addMsg" aria-live="polite"></p>
+      </div>
+      <div class="card">
+        <h2>Sentences (<span id="bankCount">0</span> in use)</h2>
+        <div class="bank-list" id="bankList"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+  var C = CcData;
+  var BUILT = C.rows();
+  var CUSTOM_KEY = 'ccp_custom_v1';
+  var HIDDEN_KEY = 'ccp_hidden_v1';
+  var SETTINGS_KEY = 'ccp_settings_v1';
+  var TABS = ['clue', 'build', 'sheet', 'bank'];
+  var els = {};
+  ['filterBar', 'typeSelect', 'gradeSelect', 'shuffleBtn', 'panel-stage', 'panel-sheet', 'panel-bank', 'stage', 'view',
+   'buildView', 'prefixSelect', 'rootSelect', 'suffixSelect', 'builtOut', 'hubNote', 'clueBar', 'buildBar', 'checkedBtn',
+   'clearBtn', 'prevBtn', 'revealBtn', 'nextBtn', 'stageBtn', 'keysNote', 'sheetCount', 'sheetMix', 'paperSelect',
+   'sheetNote', 'previewBtn', 'printBtn', 'sheetList', 'newSentence', 'newTarget', 'newMeaning', 'newType', 'newClue',
+   'newWhy', 'addBtn', 'addMsg', 'bankCount', 'bankList', 'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
+  var tabBtns = Array.prototype.slice.call(document.querySelectorAll('[data-tab]'));
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+  function uid() { return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  /* ---------- storage ---------- */
+  function read(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; }
+  }
+  function write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage full or blocked */ } }
+
+  var custom = [];
+  var hidden = [];
+  function text(v, max) { return String(v == null ? '' : v).trim().slice(0, max); }
+  function cleanRow(r) {
+    if (!r || typeof r !== 'object') return null;
+    var x = { id: typeof r.id === 'string' && r.id ? r.id : uid(), sentence: text(r.sentence, 400), target: text(r.target, 60),
+      meaning: text(r.meaning, 200), clueType: r.clueType, clue: text(r.clue, 400), why: text(r.why, 400) };
+    return C.checkRow(x) ? null : x;
+  }
+  function loadCustom() {
+    var c = read(CUSTOM_KEY, []);
+    custom = [];
+    if (Array.isArray(c)) c.forEach(function (r) { var x = cleanRow(r); if (x) custom.push(x); });
+  }
+  function saveCustom() { write(CUSTOM_KEY, custom); }
+  function loadHidden() { var h = read(HIDDEN_KEY, []); hidden = Array.isArray(h) ? h.filter(function (x) { return typeof x === 'string'; }) : []; }
+  function saveHidden() { write(HIDDEN_KEY, hidden); }
+
+  /* ---------- the teacher's 040 word lists: read once, never written ---------- */
+  var hub = [];
+  function readHub() {
+    try {
+      hub = C.hubParts(WordList.names().map(function (n) { return WordList.get(n); }).filter(Boolean));
+    } catch (e) { hub = []; }
+  }
+  var MENUS = {};
+
+  /* ---------- state ---------- */
+  var tab = 'clue';
+  var typeFilter = '';
+  var grade = '';
+  var order = [], idx = 0, revealed = false;
+  var pick = { prefix: '', root: '', suffix: '' };
+  var comboAt = -1;
+
+  function loadSettings() {
+    var s = read(SETTINGS_KEY, {});
+    if (!s || typeof s !== 'object') return;
+    if (TABS.indexOf(s.tab) !== -1) tab = s.tab;
+    if (s.type === '' || C.type(s.type)) typeFilter = s.type;
+    if (['', '6', '7', '8'].indexOf(s.grade) !== -1) grade = s.grade;
+    var n = parseInt(s.sheetCount, 10); if (n >= 1 && n <= 20) els.sheetCount.value = String(n);
+    els.sheetMix.checked = !!s.sheetMix;
+    if (s.paper === 'letter' || s.paper === 'a4') els.paperSelect.value = s.paper;
+    if (s.pick && typeof s.pick === 'object') ['prefix', 'root', 'suffix'].forEach(function (k) { if (typeof s.pick[k] === 'string') pick[k] = s.pick[k]; });
+  }
+  function saveSettings() {
+    write(SETTINGS_KEY, { tab: tab, type: typeFilter, grade: grade, sheetCount: els.sheetCount.value,
+      sheetMix: els.sheetMix.checked, paper: els.paperSelect.value, pick: pick });
+  }
+
+  /* Built-in rows the teacher has not hidden, then the teacher's own (no grade: in every grade). */
+  function rows() {
+    return BUILT.filter(function (r) { return hidden.indexOf(r.id) === -1; })
+      .concat(custom.map(function (r) { return Object.assign({ mine: true }, r); }));
+  }
+  function filtered() {
+    var list = rows().filter(function (r) { return (!typeFilter || r.clueType === typeFilter) && (!grade || r.mine || String(r.grade) === grade); });
+    return typeFilter ? list : C.mix(list);
+  }
+  function resetOrder() {
+    order = [];
+    for (var i = 0; i < filtered().length; i++) order.push(i);
+    idx = 0; revealed = false;
+  }
+  function shuffleArr(a) {
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  /* The sentence as text nodes, the target in <mark class="cc-target"> and, revealed, the clue in
+     <span class="cc-clue">. Built from CcData's ranges with textContent only. */
+  function sentenceNode(r, showClue, tag, cls) {
+    var p = el(tag || 'p', cls || 'cc-sentence');
+    var s = r.sentence, t = C.targetRange(r), c = showClue ? C.clueRange(r) : null;
+    var marks = [];
+    if (t) marks.push({ a: t[0], b: t[1], k: 't' });
+    if (c) marks.push({ a: c[0], b: c[1], k: 'c' });
+    marks.sort(function (x, y) { return x.a - y.a; });
+    var at = 0;
+    marks.forEach(function (m) {
+      if (m.a > at) p.appendChild(document.createTextNode(s.slice(at, m.a)));
+      var n = m.k === 't' ? el(tag === 'div' ? 'b' : 'mark', 'cc-target', s.slice(m.a, m.b)) : el('span', 'cc-clue', s.slice(m.a, m.b));
+      p.appendChild(n);
+      at = m.b;
+    });
+    if (at < s.length) p.appendChild(document.createTextNode(s.slice(at)));
+    return p;
+  }
+  function targetWord(r) { var t = C.targetRange(r); return t ? r.sentence.slice(t[0], t[1]).toLowerCase() : r.target; }
+
+  /* ---------- Which clue helped? ---------- */
+  function line(cls, label, value) {
+    var p = el('p', cls); p.appendChild(el('b', '', label)); p.appendChild(document.createTextNode(value)); return p;
+  }
+  function drawCard(r, n, total) {
+    var ty = C.type(r.clueType);
+    var box = el('div', 'cc-big cc-card'); box.dataset.id = r.id;
+    box.appendChild(el('p', 'cc-count', 'Sentence ' + (n + 1) + ' of ' + total + (r.mine ? ' · Your own' : ' · Grade ' + r.grade)));
+    box.appendChild(sentenceNode(r, revealed));
+    box.appendChild(el('p', 'cc-ask', 'What does ' + targetWord(r) + ' mean? Which clue helped?'));
+    var ch = el('ul', 'cc-choices');
+    C.TYPES.forEach(function (x) { ch.appendChild(el('li', revealed && x.key === ty.key ? 'is-answer' : '', x.name)); });
+    box.appendChild(ch);
+    if (revealed) {
+      var a = el('div', 'cc-answer');
+      a.appendChild(line('cc-meaning', 'Meaning:', r.meaning));
+      a.appendChild(line('cc-type', 'Clue type:', ty.name + '. ' + ty.spot));
+      a.appendChild(line('cc-cluewords', 'Clue words:', '“' + r.sentence.slice(C.clueRange(r)[0], C.clueRange(r)[1]) + '”'));
+      if (r.why) a.appendChild(line('cc-why', 'Why:', r.why));
+      box.appendChild(a);
+    }
+    return box;
+  }
+  function drawStage() {
+    clear(els.view);
+    var list = filtered();
+    els.revealBtn.setAttribute('aria-pressed', String(revealed));
+    els.revealBtn.textContent = revealed ? 'Hide' : 'Reveal';
+    els.prevBtn.disabled = els.nextBtn.disabled = list.length < 2;
+    els.revealBtn.disabled = !list.length;
+    if (!list.length) {
+      var e = el('div', 'cc-big'); e.appendChild(el('p', 'cc-empty', 'Nothing matches this clue type and grade, or every match is hidden.'));
+      els.view.appendChild(e); return;
+    }
+    els.view.appendChild(drawCard(list[order[idx]], idx, list.length));
+  }
+  function step(dir) {
+    if (order.length < 2) return;
+    idx = (idx + dir + order.length) % order.length; revealed = false; drawStage();
+  }
+  function toggleReveal() { if (!order.length) return; revealed = !revealed; drawStage(); }
+
+  /* ---------- Word builder ---------- */
+  function partLabel(kind, part) { return kind === 'prefix' ? part + '-' : kind === 'suffix' ? '-' + part : part; }
+  function fillMenu(kind, select) {
+    clear(select);
+    var none = el('option', '', '(none)'); none.value = ''; select.appendChild(none);
+    MENUS[kind] = C.menu(kind, hub);
+    var group = null;
+    MENUS[kind].forEach(function (x) {
+      var o = el('option', '', partLabel(kind, x.part) + (x.meaning ? ' (' + x.meaning + ')' : ''));
+      o.value = x.part;
+      if (x.hub) {
+        if (!group) { group = el('optgroup'); group.label = 'From your word lists'; select.appendChild(group); }
+        o.dataset.hub = x.from;
+        group.appendChild(o);
+      } else select.appendChild(o);
+    });
+  }
+  function meaningOf(kind, part) {
+    var list = MENUS[kind] || [];
+    for (var i = 0; i < list.length; i++) if (list[i].part === part) return list[i].meaning;
+    return '';
+  }
+  function fillMenus() {
+    fillMenu('prefix', els.prefixSelect);
+    fillMenu('root', els.rootSelect);
+    fillMenu('suffix', els.suffixSelect);
+    ['prefix', 'root', 'suffix'].forEach(function (k) { if (pick[k] && !meaningIn(k, pick[k])) pick[k] = ''; });
+    var n = 0, lists = {};
+    ['prefix', 'root', 'suffix'].forEach(function (k) { MENUS[k].forEach(function (x) { if (x.hub) { n++; lists[x.from] = true; } }); });
+    els.hubNote.textContent = n
+      ? 'The menus also hold ' + n + ' part' + (n === 1 ? '' : 's') + ' from your word lists (' + Object.keys(lists).join(', ') + '), after the built-in parts.'
+      : 'No word list in Vocabulary Flashcards holds a prefix, suffix or root yet, so the menus are the built-in parts.';
+  }
+  function meaningIn(kind, part) { return (MENUS[kind] || []).some(function (x) { return x.part === part; }); }
+
+  function drawBuild() {
+    els.prefixSelect.value = pick.prefix; els.rootSelect.value = pick.root; els.suffixSelect.value = pick.suffix;
+    clear(els.builtOut);
+    var parts = [['prefix', pick.prefix], ['root', pick.root], ['suffix', pick.suffix]].filter(function (x) { return x[1]; });
+    els.clearBtn.disabled = !parts.length;
+    if (!parts.length) { els.builtOut.appendChild(el('p', 'cc-empty', 'Choose a prefix, a root or base word, and a suffix.')); return; }
+    if (!pick.root) { els.builtOut.appendChild(el('p', 'cc-empty', 'Choose a root or base word: a prefix and a suffix need one between them.')); return; }
+    var found = C.combo(pick.prefix, pick.root, pick.suffix);
+    var formula = el('p', 'cc-formula');
+    formula.appendChild(el('b', '', 'The parts:'));
+    parts.forEach(function (x, i) {
+      if (i) formula.appendChild(document.createTextNode(' + '));
+      formula.appendChild(el('span', 'cc-part', partLabel(x[0], x[1])));
+      var m = meaningOf(x[0], x[1]);
+      if (m) formula.appendChild(document.createTextNode(' (' + m + ')'));
+    });
+    if (found) {
+      els.builtOut.dataset.state = 'checked';
+      els.builtOut.appendChild(el('p', 'cc-flag', '✓ Checked word'));
+      els.builtOut.appendChild(el('p', 'cc-word', found.word));
+      els.builtOut.appendChild(formula);
+      els.builtOut.appendChild(line('cc-wmeaning', 'Meaning:', found.meaning));
+      els.builtOut.appendChild(line('cc-rule', 'Spelling:', C.RULES[found.rule]));
+    } else {
+      els.builtOut.dataset.state = 'unchecked';
+      els.builtOut.appendChild(el('p', 'cc-flag is-unchecked', 'Not checked against a dictionary'));
+      els.builtOut.appendChild(el('p', 'cc-word is-unchecked', parts.map(function (x) { return x[1]; }).join(' + ')));
+      els.builtOut.appendChild(formula);
+      els.builtOut.appendChild(el('p', 'cc-unnote', 'These parts may not make a real word, and the spelling may change when they join. Check a dictionary.'));
+    }
+  }
+  function setPick(k, v) { pick[k] = v; saveSettings(); drawBuild(); }
+  els.prefixSelect.addEventListener('change', function () { setPick('prefix', els.prefixSelect.value); });
+  els.rootSelect.addEventListener('change', function () { setPick('root', els.rootSelect.value); });
+  els.suffixSelect.addEventListener('change', function () { setPick('suffix', els.suffixSelect.value); });
+  els.clearBtn.addEventListener('click', function () { pick = { prefix: '', root: '', suffix: '' }; saveSettings(); drawBuild(); });
+  function nextChecked() {
+    comboAt = (comboAt + 1) % C.COMBOS.length;
+    var x = C.COMBOS[comboAt];
+    pick = { prefix: x.prefix, root: x.root, suffix: x.suffix };
+    saveSettings(); drawBuild();
+  }
+  els.checkedBtn.addEventListener('click', nextChecked);
+
+  /* ---------- tabs ---------- */
+  function fillSelects() {
+    var a = el('option', '', 'All five types'); a.value = ''; els.typeSelect.appendChild(a);
+    C.TYPES.forEach(function (t) {
+      var o = el('option', '', t.name); o.value = t.key; els.typeSelect.appendChild(o);
+      var o2 = el('option', '', t.name); o2.value = t.key; els.newType.appendChild(o2);
+    });
+  }
+  function draw() {
+    tabBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.tab === tab)); });
+    var onStage = tab === 'clue' || tab === 'build';
+    els['panel-stage'].hidden = !onStage;
+    els.view.hidden = els.clueBar.hidden = tab !== 'clue';
+    els.buildView.hidden = els.buildBar.hidden = tab !== 'build';
+    els.keysNote.textContent = tab === 'build' ? 'Keys: F' : 'Keys: ← → R F';
+    els['panel-sheet'].hidden = tab !== 'sheet';
+    els['panel-bank'].hidden = tab !== 'bank';
+    els.filterBar.hidden = tab === 'bank' || tab === 'build';
+    els.shuffleBtn.hidden = tab !== 'clue';
+    els.typeSelect.value = typeFilter;
+    els.gradeSelect.value = grade;
+    if (tab === 'clue') drawStage();
+    if (tab === 'build') drawBuild();
+    if (tab === 'sheet') drawSheetList();
+    if (tab === 'bank') drawBank();
+  }
+  els.prevBtn.addEventListener('click', function () { step(-1); });
+  els.nextBtn.addEventListener('click', function () { step(1); });
+  els.revealBtn.addEventListener('click', toggleReveal);
+  els.shuffleBtn.addEventListener('click', function () { shuffleArr(order); idx = 0; revealed = false; drawStage(); });
+  els.typeSelect.addEventListener('change', function () { typeFilter = els.typeSelect.value; saveSettings(); resetOrder(); draw(); });
+  els.gradeSelect.addEventListener('change', function () { grade = els.gradeSelect.value; saveSettings(); resetOrder(); draw(); });
+  tabBtns.forEach(function (b) {
+    b.addEventListener('click', function () { tab = b.dataset.tab; saveSettings(); resetOrder(); draw(); });
+  });
+
+  Stage.mount(els.stage, {
+    button: els.stageBtn,
+    labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' },
+    enabled: function () { return tab === 'clue' || tab === 'build'; },
+    hotkeys: {
+      ArrowLeft: function () { if (tab === 'clue') step(-1); },
+      ArrowRight: function () { if (tab === 'clue') step(1); },
+      r: function () { if (tab === 'clue') toggleReveal(); }
+    }
+  });
+
+  /* ---------- worksheet ---------- */
+  var chosen = [];
+  function sheetItems() {
+    var list = filtered().slice();
+    if (els.sheetMix.checked) shuffleArr(list);
+    var n = Math.max(1, Math.min(20, parseInt(els.sheetCount.value, 10) || 6));
+    return list.slice(0, n);
+  }
+  function clueText(r) { var c = C.clueRange(r); return c ? r.sentence.slice(c[0], c[1]) : r.clue; }
+  function keyText(r) { return targetWord(r) + ': ' + r.meaning + '. ' + C.type(r.clueType).name + ' clue: “' + clueText(r) + '”'; }
+  function drawSheetList() {
+    chosen = sheetItems();
+    clear(els.sheetList);
+    chosen.forEach(function (r) {
+      var li = el('li', '', r.sentence); li.dataset.id = r.id;
+      li.appendChild(el('span', 'key', 'Key: ' + keyText(r)));
+      els.sheetList.appendChild(li);
+    });
+    els.sheetNote.textContent = chosen.length ? chosen.length + ' sentence' + (chosen.length === 1 ? '' : 's') + ' on the worksheet, and the key on the page after it.' : 'Nothing matches these filters.';
+    els.previewBtn.disabled = els.printBtn.disabled = !chosen.length;
+  }
+  ['change', 'input'].forEach(function (ev) {
+    els.sheetCount.addEventListener(ev, function () { saveSettings(); drawSheetList(); });
+  });
+  els.sheetMix.addEventListener('change', function () { saveSettings(); drawSheetList(); });
+  els.paperSelect.addEventListener('change', saveSettings);
+
+  var built = false;
+  function blankLine(label) {
+    var d = el('div', 'cc-line'); d.appendChild(el('span', '', label)); d.appendChild(el('span', 'cc-blank')); return d;
+  }
+  function buildSheet() {
+    if (!chosen.length) drawSheetList();
+    if (!chosen.length) return false;
+    PrintKit.setPage({ paper: els.paperSelect.value, orientation: 'portrait', margin: '0.6in' });
+    clear(els.printArea);
+    var page = el('div', 'cc-sheet pk-page cc-sheet-items');
+    page.appendChild(el('h2', '', 'Context clues: which clue helped?'));
+    var nd = el('div', 'cc-namedate'); nd.appendChild(el('span', '', 'Name')); nd.appendChild(el('span', '', 'Date')); page.appendChild(nd);
+    page.appendChild(el('p', 'cc-direct', 'Write what the bold word means, copy the clue words, and name the clue type:'));
+    var tl = el('div', 'cc-typelist'); C.TYPES.forEach(function (t) { tl.appendChild(el('span', '', t.name)); }); page.appendChild(tl);
+    var ol = el('ol', 'cc-items');
+    chosen.forEach(function (r) {
+      var li = el('li'); li.dataset.id = r.id;
+      li.appendChild(sentenceNode(r, false, 'div', 'cc-p-sentence'));
+      li.appendChild(blankLine(targetWord(r) + ' means:'));
+      var l2 = blankLine('Clue words:');
+      l2.appendChild(el('span', '', 'Clue type:'));
+      l2.appendChild(el('span', 'cc-blank cc-blank-type'));
+      li.appendChild(l2);
+      ol.appendChild(li);
+    });
+    page.appendChild(ol);
+    els.printArea.appendChild(page);
+    var key = el('div', 'cc-sheet pk-page cc-sheet-key');
+    key.appendChild(el('h2', '', 'Answer key: which clue helped?'));
+    var ko = el('ol', 'cc-key');
+    chosen.forEach(function (r) {
+      var li = el('li'); li.dataset.id = r.id;
+      li.appendChild(el('span', 'cc-k-word', targetWord(r)));
+      li.appendChild(document.createTextNode(': ' + r.meaning + '. ' + C.type(r.clueType).name + ' clue: “' + clueText(r) + '”' + (r.why ? ' ' + r.why : '')));
+      ko.appendChild(li);
+    });
+    key.appendChild(ko);
+    els.printArea.appendChild(key);
+    built = true;
+    return true;
+  }
+  function printSheet() { if (buildSheet()) window.print(); }
+  els.printBtn.addEventListener('click', printSheet);
+  els.previewBtn.addEventListener('click', function () {
+    if (buildSheet()) PrintKit.preview({ trigger: els.previewBtn, onPrint: printSheet });
+  });
+  window.addEventListener('beforeprint', function () { if (!built) buildSheet(); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------- bank ---------- */
+  function bankRow(r, isMine) {
+    var row = el('div', 'bank-row'); row.dataset.id = r.id;
+    var isHidden = !isMine && hidden.indexOf(r.id) !== -1;
+    if (isHidden) row.classList.add('is-hidden');
+    var t = el('span', 'btext');
+    t.appendChild(el('span', 'tag', '[' + C.type(r.clueType).name + (isMine ? ', yours' : ', grade ' + r.grade) + ', ' + targetWord(r) + ']'));
+    t.appendChild(document.createTextNode(r.sentence));
+    if (isHidden) t.appendChild(document.createTextNode(' (hidden)'));
+    row.appendChild(t);
+    var label = isMine ? 'Delete' : (isHidden ? 'Unhide' : 'Hide');
+    var b = el('button', 'secondary small', label);
+    b.type = 'button';
+    b.setAttribute('aria-label', label + ': ' + r.sentence);
+    b.addEventListener('click', function () {
+      if (isMine) { custom = custom.filter(function (x) { return x.id !== r.id; }); saveCustom(); }
+      else { var i = hidden.indexOf(r.id); if (i === -1) hidden.push(r.id); else hidden.splice(i, 1); saveHidden(); }
+      resetOrder(); drawBank();
+    });
+    row.appendChild(b);
+    return row;
+  }
+  function drawBank() {
+    clear(els.bankList);
+    BUILT.forEach(function (r) { els.bankList.appendChild(bankRow(r, false)); });
+    custom.forEach(function (r) { els.bankList.appendChild(bankRow(r, true)); });
+    els.bankCount.textContent = String(rows().length);
+  }
+  function say(node, msg, isErr) { node.textContent = msg; node.classList.toggle('err', !!isErr); }
+  els.addBtn.addEventListener('click', function () {
+    var r = { sentence: els.newSentence.value, target: els.newTarget.value, meaning: els.newMeaning.value,
+      clueType: els.newType.value, clue: els.newClue.value, why: els.newWhy.value };
+    var problem = C.checkRow({ sentence: text(r.sentence, 400), target: text(r.target, 60), meaning: text(r.meaning, 200), clueType: r.clueType, clue: text(r.clue, 400) });
+    if (problem) { say(els.addMsg, problem, true); return; }
+    custom.push(cleanRow(r));
+    saveCustom();
+    ['newSentence', 'newTarget', 'newMeaning', 'newClue', 'newWhy'].forEach(function (id) { els[id].value = ''; });
+    say(els.addMsg, 'Added to the bank.', false);
+    resetOrder(); drawBank();
+  });
+
+  loadCustom();
+  loadHidden();
+  loadSettings();
+  readHub();
+  fillSelects();
+  fillMenus();
+  resetOrder();
+  draw();
+  document.body.dataset.ready = 'yes';
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>
