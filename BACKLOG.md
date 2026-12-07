@@ -13845,6 +13845,11 @@ mean updating two different tools.
   `Tools/math-find-the-mistake-generator/mftm-bank.js`: 67, b0-b66, 60 middle, every one with a `misconception`, every
   category with at least 3. `test/bank.test.mjs` pins the full bank (`COMPLETE = true`). A new built-in goes on the end
   as `b67`, never in the middle (ids are stored in `mftm_disabled_builtins_v1`).
+- **M08 is done (improvement list row 121; AI-228, v765), both parts.** "Make new mistakes" makes seeded problems from
+  `Tools/math-find-the-mistake-generator/mftm-generate.js` (`MftmGen`): sign errors, the distributive property,
+  fraction operations and percent, 15 kinds, each with its named mistake. They live in memory only (no key, no link, no
+  export). A new kind is an entry in `KINDS` plus a `SPEC` entry in `test/mftm-generate.test.mjs`, which recomputes every
+  step itself. The spec's optional "Show the mistake type" checkbox was not built.
 
 #### Major Features
 
@@ -13852,7 +13857,8 @@ mean updating two different tools.
   this backlog separately lists a Fraction&ndash;Decimal&ndash;Percent
   Conversion Drill Generator (building next in this round). Some of this
   tool's fraction/percent mistake-problems could share number-generation
-  logic with that tool rather than being hand-authored one at a time.
+  logic with that tool. (Since M08 they are generated rather than hand-authored,
+  in `mftm-generate.js`; nothing is shared with another tool yet.)
 - **A "student picks the wrong step" interactive mode** — instead of just
   revealing the fix, let a student click on which line of the worked
   solution contains the error before revealing, turning passive viewing
