@@ -2339,6 +2339,15 @@
       keys: [],
     },
     {
+      slug: 'energy-skate-ramp',
+      title: 'Energy Skate Ramp',
+      file: 'Tools/144-energy-skate-ramp.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage). The run, the start and the mass are in memory only;
+         part 1 has no share link. */
+      keys: [],
+    },
+    {
       slug: 'economy-classroom-sim',
       title: 'Budget / Economy Classroom Simulation',
       file: 'Tools/134-economy-classroom-sim.html',

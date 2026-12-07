@@ -1732,6 +1732,24 @@
      "readme": "Steppers add or take away protons, neutrons and electrons (buttons, or Left/Right and +/- on the keyboard), for the first 36 elements. The picture is a Bohr-style atom: the nucleus packed with plus-signed protons and dotted neutrons, rings of electrons, and the notes that it is not to scale and that rings are a simple model; a switch shows just the counts instead. Beside it the element written with its mass number, atomic number and charge, and readouts for the element, atomic number, mass number, charge, isotope name (carbon-14), electrons per shell (2-8-1), valence electrons (outer shell for the transition metals), family and whether it is the common isotope. Make it neutral, Common isotope, Reset, three predict questions and a PNG snapshot. Atomic weights from IUPAC 2021. On the simulation kit; nothing is stored."
     },
     {
+     "href": "Tools/144-energy-skate-ramp.html",
+     "tool": "energy-skate-ramp",
+     "added": "2026-12-07",
+     "tags": "science physics physical science energy kinetic energy potential energy gravitational potential energy thermal energy conservation of energy energy transfer skate park half-pipe ramp speed height mass joules simulation projector",
+     "filterTags": "projector science",
+     "per": "144",
+     "name": "Energy Skate Ramp",
+     "pitch": "Drag a skater up a half-pipe and let go: bars for potential, kinetic and thermal energy trade places while the total stays level.",
+     "comment": "The energy does not disappear; it changes form.",
+     "chips": [
+      "projector",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: the energy does not disappear; it changes form.",
+     "readme": "A skater slides on a half-pipe drawn to scale on a 1 m grid. Drag the skater up the track (or use the arrow keys) to set where it starts, and let go: it slides down and up the far side to the height it started from. Bars for potential, kinetic and thermal energy, and their total, each in an outline the length of the starting energy and each with its own hatching; the total stays level. Readouts for the height, the speed, every energy in joules and how far the total has moved. A skater mass slider (20 to 100 kg), a speed and height label, Play, Step (0.1 s), speed and Reset, two predict questions and a PNG snapshot. A sliding skater, not a rolling ball, on Earth with no friction. On the simulation kit; opens paused; nothing is stored."
+    },
+    {
      "d": null,
      "href": "Tools/111-cer-argument-builder.html",
      "tool": "cer-paragraph-builder",
@@ -3037,7 +3055,8 @@
   "context-clues-practice",
   "reading-sorts",
   "states-of-matter",
-  "atom-builder"
+  "atom-builder",
+  "energy-skate-ramp"
  ],
  "tasks": [
   {

@@ -42,6 +42,52 @@ the paragraph, and `test:editing-import` failed there. It fit under Huginn's own
   button, and all 24 paragraphs, shown and revealed, inside the card. It fails 9 ways on the old page under DejaVu.
 - Fullscreen at projector sizes is untouched. No real phone was used.
 
+## AI-238 S17 part 1 (selector line code): new tool 144 Energy Skate Ramp, the model, the half-pipe and the energy bars (improvement list row 130, 2026-12-07, `CACHE_VERSION` v775; no decision numbers)
+
+Part 1 of the spec's three. The other tracks, the draggable reference line, friction and places (part 2) and draw-your-own,
+the energy plot, the presets and print (part 3) are in BACKLOG.md's 144 section.
+
+- **`Tools/energy-skate-ramp/er-model.js`** (`RampModel`, precached, pure): a track is y(x) through 6 points joined by a
+  monotone cubic (Fritsch-Carlson, with the pchip end rule), with a 4000-interval Simpson table of arc length against x; the
+  skater moves along arc length by `s'' = -g sin(th) - mu g cos(th) sign(s')`, symplectic Euler at dt 1/480; it sticks at rest
+  when |tan th| <= mu, and friction stops it rather than sending it back; `PE = m g h` (h from the track's lowest point by
+  default), `KE = 1/2 m v^2`, `Eth = mu m g` x horizontal distance; energies kept per kilogram so a mass change rescales them
+  and moves nothing; Earth/Moon/Mars/Jupiter g; three tracks (half-pipe, hill and valley, ramp then flat); an elastic bumper
+  at each end of a track, so no energy is lost there (the spec says nothing about the ends; the half-pipe's rims are 6 m, so
+  a skater on it never reaches one). `npm run test:energy-skate-ramp`: every number in the spec's Done when (9.905 m/s from
+  5 m, PE top and KE bottom 2452.5 J, the same speed for 100 kg, 4.02 m/s on the Moon, drift under 0.5 percent over 10 s on the
+  half-pipe with 4 passes, the far-side rise to 5.0 m, 490.5 J on a 10 m flat run with mu 0.1, sticking when tan th < mu, the
+  hill with friction within 0.5 percent), never above the start from 48 starts with and without friction, no overshoot between
+  points, the bumpers, mass, and 14 mutants (the spec's three: friction proportional to v squared, g of 10, no thermal term),
+  each killed. Measured: worst drift 0.14 percent on the half-pipe, 0.16 percent on the hill with friction.
+- **144.** One 900x600 SVG stage (the spec says a canvas; an SVG lets every word be measured and the skater be a focusable
+  handle, as 139 did): the half-pipe to scale on a 1 m grid with the ground under it, "h = 0" at its lowest point, and the
+  skater, a figure on a board with no wheels, square to the track; with "Show speed and height" on, a dashed line to its
+  height, a dotted line at its starting height and a box above it with h and v. On the right four bars, Potential (diagonal
+  hatching), Kinetic (dots), Thermal (lines) and Total (the three end to end), each in an outline the length of the starting
+  total, with joules under each. Dragging the skater moves it along the track (the kit's one-axis drag, so it is a named
+  slider); letting go starts the run. Keys on the skater: Up/Down 0.1 m of height (`RampModel.climb`), Left/Right 0.1 m
+  along, Shift 1 m, Home/End the rims, Enter lets go. Play/Step (0.1 s)/speed/Reset, the mass slider, seven readouts at 24 px
+  (height, speed, the four energies, "Total changed by", with a side note on why it is not exactly 0), the spec's predict
+  questions (a) and (b) with reveals that run the model to the far-side stop and to the bottom at 100 kg, snapshot,
+  fullscreen. Nothing stored; opens paused, at rest 5 m up the left wall. `npm run test:energy-skate-ramp-smoke` (port 9211):
+  71 checks, green with the default fonts and with DejaVu only, among them the spec's smoke items (drag to 5 m and release
+  rises to 5 m on the far side; the bars sum to the outline every frame, to within the drift; keyboard drag; reduced-motion
+  Step), every text inside its part with no overlap for 38 states (25 places at rest, 13 moments of a run from the rim) x
+  label on/off x 20/100 kg at 1280x720, 1920x1080 and 1024x768, big stage text and readouts 24 px or more at 1280x720, and no
+  sideways scroll at 360 px.
+- **Calls taken.** Folder `Tools/energy-skate-ramp/` (the spec's bookkeeping slug; its model path said `energy-ramp/`).
+  Horizontal bars, not vertical: four vertical bars in the spec's 280 px could not hold their names at 24 px drawn. Predict
+  (c) (friction) waits for friction in part 2. The thermal bar is drawn already and reads 0. Friction on a curve uses the
+  slope only, as the spec writes it (no extra normal force from the curve). No share link yet, so no registry `share` or
+  inline-sinks line.
+- **Checked.** A second model (Sonnet) checked 30 items (every number, label, sentence and both explanations, and the
+  model's header): no physics or arithmetic errors; its three wording points were taken (a *solid* ball rolling without
+  slipping keeps 2/7; the drift note; the landing comment now "The energy does not disappear; it changes form."). check:index,
+  registry, tests, dedupe, entities, hidden-flex, print-clip, inline-sinks, docs-commands, adoption, social, precache --base,
+  lint, test:registry, a11y --only 144, theme and brand green.
+- **Not verified.** Nothing has been shown on a real projector; the drag was done by Playwright's mouse.
+
 ## AI-237 S13 part 1 (selector line code): new tool 143 Atom Builder, the data, the model, the atom drawing and the steppers (improvement list row 129, 2026-12-07, `CACHE_VERSION` v774; no decision numbers)
 
 Part 1 of the spec's two. The clickable 36-element table, the family highlight, the presets and print (part 2) are in
