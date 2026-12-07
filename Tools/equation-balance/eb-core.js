@@ -7,6 +7,11 @@
  * coefficient is an exact rational { n, d }, reduced by the gcd, d > 0, never a
  * float, so 3x = 4 solves to 4/3 and never to 1.33.
  *
+ * All arithmetic and reducing is done in BigInt, so no cross product is ever
+ * rounded. n and d are ordinary numbers while they are safe integers (every
+ * coefficient of an equation is: past 1e9 it is refused) and stay BigInts past
+ * 2^53, which only a derived value (a solution, a side's value) can reach.
+ *
  *   rat(n, d), add sub mul div neg eq isZero isInt   exact rationals
  *   fmt(r)                    "4/3", "−3", "0" (a real minus sign)
  *   parse(text)               { eq, error }: one of eq (the equation) or error (a sentence
@@ -49,38 +54,44 @@
   var KIND_LABEL = { 'one-step': 'One-step', 'two-step': 'Two-step', 'both-sides': 'x on both sides' };
   var OPS = ['add', 'sub', 'mul', 'div', 'addx', 'subx'];
   var MAX_TILT = 12;
-  var LIMIT = 1e9;                    // past this a number is refused, so every value stays an exact integer
+  var LIMIT = 1e9;                    // a coefficient or amount with a top or bottom past this is refused
   var SEED = { min: 1, max: 999999 };
 
   /* ---------- rationals ---------- */
-  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a; }
-  function rat(n, d) {
-    if (d === undefined) d = 1;
-    if (d === 0) throw new Error('zero denominator');
-    if (d < 0) { n = -n; d = -d; }
-    var g = gcd(n, d) || 1;
-    return { n: n / g + 0, d: d / g };
+  var B0 = BigInt(0), B1 = BigInt(1), SAFE = BigInt(Number.MAX_SAFE_INTEGER);
+  function gcd(a, b) { if (a < B0) a = -a; if (b < B0) b = -b; while (b) { var t = a % b; a = b; b = t; } return a; }
+  /* A whole BigInt as a number when a number holds it exactly. */
+  function plain(v) { return v <= SAFE && v >= -SAFE ? Number(v) : v; }
+  /* n / d reduced, the sign on top; n and d are BigInts */
+  function reduced(n, d) {
+    if (d === B0) throw new Error('zero denominator');
+    if (d < B0) { n = -n; d = -d; }
+    var g = gcd(n, d) || B1;
+    return { n: plain(n / g), d: plain(d / g) };
   }
-  function add(a, b) { return rat(a.n * b.d + b.n * a.d, a.d * b.d); }
-  function sub(a, b) { return rat(a.n * b.d - b.n * a.d, a.d * b.d); }
-  function mul(a, b) { return rat(a.n * b.n, a.d * b.d); }
-  function div(a, b) { return rat(a.n * b.d, a.d * b.n); }
+  function rat(n, d) { return reduced(BigInt(n), BigInt(d === undefined ? 1 : d)); }
+  function add(a, b) { return reduced(BigInt(a.n) * BigInt(b.d) + BigInt(b.n) * BigInt(a.d), BigInt(a.d) * BigInt(b.d)); }
+  function sub(a, b) { return reduced(BigInt(a.n) * BigInt(b.d) - BigInt(b.n) * BigInt(a.d), BigInt(a.d) * BigInt(b.d)); }
+  function mul(a, b) { return reduced(BigInt(a.n) * BigInt(b.n), BigInt(a.d) * BigInt(b.d)); }
+  function div(a, b) { return reduced(BigInt(a.n) * BigInt(b.d), BigInt(a.d) * BigInt(b.n)); }
   function neg(a) { return rat(-a.n, a.d); }
   function eq(a, b) { return a.n === b.n && a.d === b.d; }
   function isZero(a) { return a.n === 0; }
   function isInt(a) { return a.d === 1; }
   var ZERO = rat(0), ONE = rat(1);
-  function big(r) { return Math.abs(r.n) > LIMIT || r.d > LIMIT; }
+  function big(r) { return r.n > LIMIT || r.n < -LIMIT || r.d > LIMIT; }
 
+  function abs(v) { return v < 0 ? -v : v; }
   function fmt(r) {
-    var s = Math.abs(r.n) + (r.d === 1 ? '' : '/' + r.d);
+    var s = abs(r.n) + (r.d === 1 ? '' : '/' + r.d);
     return (r.n < 0 ? MINUS : '') + s;
   }
 
   /* A number typed by the teacher: "3", "−2", "1.5", "4/3", "-3/4". Exact; null when not a number. */
   function toRat(v) {
-    if (v && typeof v === 'object' && typeof v.n === 'number' && typeof v.d === 'number') {
-      if (!v.d || !isFinite(v.n) || !isFinite(v.d) || Math.floor(v.n) !== v.n || Math.floor(v.d) !== v.d) return null;
+    if (v && typeof v === 'object' && v.n !== undefined && v.d !== undefined) {
+      var whole = function (k) { return typeof k === 'bigint' || Number.isSafeInteger(k); };
+      if (!whole(v.n) || !whole(v.d) || !v.d) return null;
       return rat(v.n, v.d);
     }
     var s = String(v === undefined || v === null ? '' : v).replace(/[−–—]/g, '-').replace(/\s+/g, '');
@@ -253,7 +264,7 @@
   /* ---------- reading it ---------- */
   /* "3x", "x", "−x", "x ÷ 4", "3x ÷ 4", "−x ÷ 4" */
   function xTerm(a) {
-    var top = Math.abs(a.n) === 1 ? 'x' : Math.abs(a.n) + 'x';
+    var top = abs(a.n) === 1 ? 'x' : abs(a.n) + 'x';
     return (a.n < 0 ? MINUS : '') + top + (a.d === 1 ? '' : ' ' + DIVIDE + ' ' + a.d);
   }
   function sideText(sd) {
@@ -281,7 +292,7 @@
   function tilt(e, v) {
     var d = imbalance(e, v);
     if (isZero(d)) return 0;
-    var deg = d.n / d.d;              // a float only for drawing: the beam's angle
+    var deg = Number(d.n) / Number(d.d);   // a float only for drawing: the beam's angle
     return Math.max(-MAX_TILT, Math.min(MAX_TILT, deg));
   }
 
@@ -295,7 +306,7 @@
     else if (eq(sd.a, neg(ONE))) t = MINUS + wrapped;
     else if (sd.a.d === 1) t = fmt(sd.a) + wrapped;
     else {
-      var top = Math.abs(sd.a.n) === 1 ? bare : Math.abs(sd.a.n) + wrapped;
+      var top = abs(sd.a.n) === 1 ? bare : abs(sd.a.n) + wrapped;
       t = (sd.a.n < 0 ? MINUS : '') + top + ' ' + DIVIDE + ' ' + sd.a.d;
     }
     if (!isZero(sd.b)) t += (sd.b.n < 0 ? ' ' + MINUS + ' ' : ' + ') + fmt(sd.b.n < 0 ? neg(sd.b) : sd.b);

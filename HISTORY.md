@@ -9,6 +9,28 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-231b (selector line code): 137 Equation Balance, exact arithmetic past 2^53, long labels and the operation buttons (2026-12-07, `CACHE_VERSION` v772; no decision numbers)
+
+AI-231's verifier found that `eb-core.js` multiplied numerators and denominators as floats. With the 1e9 limit a cross
+product reaches about 1e18, past 2^53, so it was rounded before the gcd step and a wrong small result passed the limit
+check: `(999999998/999999997)x = 1`, subtract-x `999999999/999999998`, gave 0x (exact: 1/999999995000000006). The page's
+own Subtract did the same to a constant.
+
+- **BigInt arithmetic, the limit unchanged.** `add`, `sub`, `mul`, `div` and the reducing work in BigInt. `n` and `d` are
+  ordinary numbers while they are safe integers (every coefficient is) and stay BigInts past 2^53, which only a derived
+  value (a solution, a side's value) can reach. Lowering `LIMIT` instead would not have been enough: a solution
+  substituted back multiplies two values that are themselves cross products. The repro is now refused ("That makes a
+  number too large to show.").
+- **Long labels.** `widthOf()` is capped at the pan (336, or 260 for a badge beside its x), and a label longer than its
+  shape is squeezed with `textLength` after it is measured. Nine-digit fractions are narrow but whole.
+- **Operation buttons** are a grid that wraps (two by two in the side panel), so "Subtract" no longer fills its button.
+- Tests: `test:equation-balance-core` gains the repro, a solution past 2^53, a 5,000-pair fuzz of the four operations
+  and `apply` at the limit against a BigInt reference, and two mutants (float cross products, rounding past 2^53).
+  `test:equation-balance` loads 36 long-number equations at 1920x1080, 1280x720, 1024x768 and 360 px, and checks the room
+  beside each button's word. Not verified: a real projector.
+
+---
+
 ## AI-233 S04 part 1 (selector line code): new tool 139 States of Matter, the energy model, the heating curve and the state readout (improvement list row 125, 2026-12-06, `CACHE_VERSION` v771, built as v768 and moved above main's v770; no decision numbers)
 
 Part 1 of the spec's three (energy model + curve + state readout). The particle picture (part 2) and the mystery substance's

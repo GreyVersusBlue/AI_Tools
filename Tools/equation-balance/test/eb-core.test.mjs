@@ -11,7 +11,9 @@
 // sides keeps the scale level and every one-sided add, subtract, multiply or divide by anything but the
 // identity tips it, over 3,000 generated equations with random sequences of operations, the generators
 // always give their stated whole-number solution inside the spec's ranges, and settings clamp.
-// Last, eight mutants of eb-core.js, each of which must fail at least one check.
+// Exactness past 2^53 (AI-231b): the verifier's repro is refused, and add, sub, mul, div and apply at the
+// input limit match a BigInt reference.
+// Last, the mutants of eb-core.js, each of which must fail at least one check.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -224,6 +226,73 @@ function run(E) {
     eq(oneSidedLevel, 0, 'every one-sided operation tips the scale');
     ok(steps > 15000, `enough steps were taken (${steps})`);
 
+    // ---- exact past 2^53 (AI-231b) ----
+    {
+      // the verifier's repro: the exact difference is 1/999999995000000006, which a float cross product rounds to 0
+      const start = P('(999999998/999999997)x = 1');
+      const amt = E.rat(999999999, 999999998);
+      const r = E.apply(start, 'subx', amt);
+      ok(r.eq === null && /too large/.test(r.error || ''), `the repro is refused, never 0x (got ${r.eq ? E.describe(r.eq) : r.error})`);
+      eq(E.fmt(E.sub(start.l.a, amt)), '1/999999995000000006', 'and the raw difference is exact');
+      // a solution past 2^53 stays exact: the scale is level at it, and its check is true
+      const wide = P('(999999937/999999929)x + 1/999999893 = 999999883/999999797');
+      const s = E.solution(wide);
+      ok(typeof s.n === 'bigint' && typeof s.d === 'bigint', 'its solution is past 2^53, held as BigInts');
+      ok(E.isZero(E.imbalance(wide, s)) && E.tilt(wide, s) === 0, 'the scale is exactly level at it');
+      ok(E.check(wide, s).equal, 'and substituting it checks');
+      ok(!E.check(wide, E.add(s, E.rat(1, s.d))).equal, 'a value one part in the denominator away does not');
+    }
+
+    // ---- fuzz add/sub/mul/div at the input limit against a BigInt reference ----
+    {
+      const gB = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; };
+      const ref = (n, d) => { if (d < 0n) { n = -n; d = -d; } const g = gB(n, d); return `${n / g}/${d / g}`; };
+      const REF = {
+        add: (a, b) => ref(a[0] * b[1] + b[0] * a[1], a[1] * b[1]),
+        sub: (a, b) => ref(a[0] * b[1] - b[0] * a[1], a[1] * b[1]),
+        mul: (a, b) => ref(a[0] * b[0], a[1] * b[1]),
+        div: (a, b) => ref(a[0] * b[1], a[1] * b[0]),
+      };
+      const rf = E.makeRng(231);
+      // within 50 of the limit half the time, small the rest, so sums that cancel and ones that do not both come up
+      const part = () => (rf() < 0.5 ? 999999999 - Math.floor(rf() * 50) : 1 + Math.floor(rf() * 999999999));
+      const one = () => [(rf() < 0.5 ? -1 : 1) * part(), part()];
+      const str = (r) => `${r.n}/${r.d}`;
+      let mismatch = 0, refusedBig = 0, kept = 0, wrongApply = 0, chained = 0;
+      for (let i = 0; i < 5000; i++) {
+        const [p, q] = one(), [u, v] = i % 5 === 0 ? [p + 1, q + 1] : one();
+        const a = E.rat(p, q), b = E.rat(u, v);
+        for (const name of ['add', 'sub', 'mul', 'div']) {
+          const A = [BigInt(p), BigInt(q)], B = [BigInt(u), BigInt(v)];
+          if (name === 'div' && u === 0) continue;
+          const got = E[name](a, b), want = REF[name](A, B);
+          if (str(got) !== want) mismatch++;
+          // a second operation on the (possibly huge) result
+          const again = REF[name](want.split('/').map(BigInt), B);
+          if (str(E[name](got, b)) !== again) chained++;
+          // and through apply: exactly that value, or refused
+          const [wn, wd] = want.split('/').map(BigInt);
+          const L = BigInt(1e9), tooBig = wn > L || wn < -L || wd > L;
+          const eqn = E.make(a, E.rat(0), E.rat(0), E.rat(1));
+          if (name === 'add' || name === 'sub') { eqn.l = { a: E.rat(0), b: a }; eqn.r.b = E.rat(0); }
+          const r = E.apply(eqn, name, b);
+          if (tooBig) { if (r.eq) wrongApply++; else refusedBig++; }
+          else if (name === 'add' || name === 'sub') { if (!r.eq || str(r.eq.l.b) !== want) wrongApply++; else kept++; }
+          else if (r.eq) { if (str(r.eq.l.a) !== want) wrongApply++; else kept++; }
+        }
+      }
+      eq([mismatch, chained], [0, 0], 'add, sub, mul and div at the limit match the BigInt reference, once and twice over');
+      eq(wrongApply, 0, 'apply gives the exact value or refuses, never a rounded one');
+      ok(refusedBig > 1000, `many results at the limit were refused (${refusedBig} refused, ${kept} kept)`);
+      let small = 0;
+      for (let i = 0; i < 500; i++) {
+        const p = part(), q = part();
+        const r = E.apply(E.make(E.rat(p, q), E.rat(0), E.rat(0), E.rat(1)), 'mul', E.rat(q, p));
+        if (!r.eq || str(r.eq.l.a) !== '1/1') small++;
+      }
+      eq(small, 0, 'a huge cross product that reduces to something small is kept and exact');
+    }
+
     // ---- settings ----
     eq(E.normalizeSettings(null), { kind: 'two-step' }, 'settings default to two-step');
     eq(E.normalizeSettings({ kind: 'one-step', junk: 1 }), { kind: 'one-step' }, 'settings keep the kind and nothing else');
@@ -241,11 +310,13 @@ real.fails.forEach(m => console.log('  FAIL ' + m));
 let failed = real.fails.length;
 
 const MUTANTS = [
-  ['sub forgets the sign', 'function sub(a, b) { return rat(a.n * b.d - b.n * a.d, a.d * b.d); }', 'function sub(a, b) { return rat(a.n * b.d + b.n * a.d, a.d * b.d); }'],
-  ['div multiplies', 'function div(a, b) { return rat(a.n * b.d, a.d * b.n); }', 'function div(a, b) { return rat(a.n * b.n, a.d * b.d); }'],
+  ['sub forgets the sign', 'BigInt(a.n) * BigInt(b.d) - BigInt(b.n) * BigInt(a.d)', 'BigInt(a.n) * BigInt(b.d) + BigInt(b.n) * BigInt(a.d)'],
+  ['div multiplies', 'return reduced(BigInt(a.n) * BigInt(b.d), BigInt(a.d) * BigInt(b.n));', 'return reduced(BigInt(a.n) * BigInt(b.n), BigInt(a.d) * BigInt(b.d));'],
+  ['float cross products', 'function sub(a, b) { return reduced(BigInt(a.n) * BigInt(b.d) - BigInt(b.n) * BigInt(a.d), BigInt(a.d) * BigInt(b.d)); }', 'function sub(a, b) { return rat(a.n * b.d - b.n * a.d, a.d * b.d); }'],
+  ['rounded past 2^53', 'return v <= SAFE && v >= -SAFE ? Number(v) : v;', 'return Number(v);'],
   ['mul skips the constant', "case 'mul': return side(mul(sd.a, n), mul(sd.b, n));", "case 'mul': return side(mul(sd.a, n), sd.b);"],
   ['one side always', "if (where !== 'l') out.r = sideApply(e.r, op, v);", ''],
-  ['a decimal answer', "var s = Math.abs(r.n) + (r.d === 1 ? '' : '/' + r.d);", "var s = r.d === 1 ? String(Math.abs(r.n)) : String(Math.round(Math.abs(r.n) / r.d * 100) / 100);"],
+  ['a decimal answer', "var s = abs(r.n) + (r.d === 1 ? '' : '/' + r.d);", "var s = r.d === 1 ? String(abs(r.n)) : String(Math.round(Number(abs(r.n)) / Number(r.d) * 100) / 100);"],
   ['divide by zero allowed', "if (op === 'div' && isZero(v)) return fail('You cannot divide by 0.');", ''],
   ['two-step off by one', 'e = make(R(a), R(b), ZERO, R(a * x + b));', 'e = make(R(a), R(b), ZERO, R(a * x + b + 1));'],
   ['no tilt clamp', 'return Math.max(-MAX_TILT, Math.min(MAX_TILT, deg));', 'return deg;'],

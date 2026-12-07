@@ -16,7 +16,10 @@
 // weight or balloon, no two items overlap, every item stays between its pan's strings and above its tray,
 // and the equation, state line, start line, every step and the check stay inside the stage card with
 // nothing scrolling sideways; at 1280×720 the projected text (the equation, the steps, the check and every
-// label in the scale) is at least 24 px. Run it again with FONTCONFIG_FILE pointing at a DejaVu-only
+// label in the scale) is at least 24 px.
+// Very long numbers (AI-231b): wide x blocks, stacks, badges and balloons from 2 to 9 digits stay inside
+// their shapes and pans at the same three sizes and at 360 px; each operation button keeps room on both
+// sides of its word; and an amount whose exact result is past the limit is refused, never rounded. Run it again with FONTCONFIG_FILE pointing at a DejaVu-only
 // fontconfig to hold the layout under CI's font. At 360 px nothing scrolls sideways; axe finds nothing
 // serious in light and dark, at the start and solved; no page errors and no offsite requests.
 //
@@ -107,6 +110,29 @@ function measure(minPx) {
   return bad;
 }
 
+/* Long labels of every kind, 2 to 9 digits. */
+const LONG = ['(999999999/999999998)x + 999999999/999999997 = 999999999', '-(999999999/999999998)x - 999999999/999999997 = -999999999',
+  'x/999999999 + 100000 = 888888888', '-x/999999999 - 100000 = -888888888'];
+for (let k = 2; k <= 9; k++) {
+  const n = '8'.repeat(k);
+  LONG.push(`${n}x + ${n} = -${n}`, `-${n}x - ${n} = ${n}/7`, `(${n}/7)x - ${n}/7 = ${n}`, `-(${n}/7)x + ${n}/7 = -${n}/7`);
+}
+
+/* The operation buttons: the word has at least 8 px on each side and stays on one line. */
+function opsRoom() {
+  const bad = [];
+  const panel = document.querySelector('.panel').getBoundingClientRect();
+  document.querySelectorAll('#opsRow button').forEach(b => {
+    const r = b.getBoundingClientRect(), range = document.createRange();
+    range.selectNodeContents(b);
+    const t = range.getBoundingClientRect(), lines = range.getClientRects().length;
+    const gap = Math.min(t.left - r.left, r.right - t.right);
+    if (gap < 8 || lines !== 1) bad.push(`${b.textContent}: ${gap.toFixed(1)} px beside the word, ${lines} lines`);
+    if (r.left < panel.left || r.right > panel.right) bad.push(`${b.textContent} leaves the panel`);
+  });
+  return bad;
+}
+
 try {
   console.log('137 Equation Balance: steps, check, undo, refusals, pans, generator, storage, layout, a11y');
 
@@ -175,6 +201,11 @@ try {
     }
     await op(page, 'div', 0);
     ok(/divide by 0/.test(await text(page, '#opNote')), 'dividing by 0 is refused with a reason');
+    await loadEq(page, 'x + 999999998/999999997 = 1');
+    await op(page, 'sub', '999999999/999999998');
+    ok(/too large/.test(await text(page, '#opNote')), `an exact result past the limit is refused: ${await text(page, '#opNote')}`);
+    eq([(await stepsOf(page)).length, await text(page, '#eqBig')], [0, 'x + 999999998/999999997 = 1'], 'and the constant is not rounded away to 0');
+    await loadEq(page, '2x + 3 = 11');
     await page.fill('#amountInput', ''); await page.click('#opsRow [data-op="add"]'); await settle(page, 30);
     ok(/Type an amount/.test(await text(page, '#opNote')), 'an empty amount is refused');
     eq((await stepsOf(page)).length, 0, 'and neither made a step');
@@ -236,6 +267,18 @@ try {
         if (!solved) problems.push(`${t} did not end solved at ${w}×${h}`);
       }
       eq(problems.slice(0, 8), [], `at ${w}×${h}, every label inside its item, no overlaps, all text inside the card${w === 1280 ? ', projected text at least 24 px' : ''} (${states} states of ${all.length} equations)`);
+      eq(await page.$$eval('.scale text[textLength]', n => n.length), 0, `no ordinary label is squeezed at ${w}×${h}`);
+      eq(await page.evaluate(opsRoom), [], `each operation button has room beside its word at ${w}×${h}`);
+      let long = [], squeezed = 0;
+      for (const t of LONG) {
+        await loadEq(page, t);
+        const note = await text(page, '#loadNote');
+        if (!/^Loaded/.test(note)) long.push(`${t} did not load: ${note}`);
+        long = long.concat(await page.evaluate(measure, w === 1280 ? 24 : 0));
+        squeezed += await page.$$eval('.scale text[textLength]', n => n.length);
+      }
+      eq(long.slice(0, 8), [], `at ${w}×${h}, ${LONG.length} long-number equations stay inside their shapes, pans and card`);
+      ok(squeezed > 0, `the longest labels were squeezed to fit (${squeezed})`);
       eq(page.__errs, [], `no page errors at ${w}×${h}`);
       await page.context().close();
     }
@@ -247,6 +290,10 @@ try {
     await op(page, 'sub', 3);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     ok(over <= 0, `at 360 px nothing scrolls sideways (${over} px over)`);
+    eq(await page.evaluate(opsRoom), [], 'each operation button has room beside its word at 360 px');
+    let long = [];
+    for (const t of LONG) { await loadEq(page, t); long = long.concat(await page.evaluate(measure, 0)); }
+    eq(long.slice(0, 8), [], 'at 360 px the long-number equations stay inside, with no sideways scroll');
     await page.context().close();
   }
 

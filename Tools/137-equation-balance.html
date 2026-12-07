@@ -38,7 +38,7 @@
      Start over. Every change is read out in one polite live region.
 
      Every number is exact: equation-balance/eb-core.js (EqBalance) works in
-     reduced rationals and never in floats; the page uses floats only to draw
+     reduced rationals (BigInt underneath) and never in floats; the page uses floats only to draw
      the beam's angle, which is clamp(left − right at the solution, ±12°) and
      so always 0 here, since every operation on this page is to both sides.
 
@@ -137,7 +137,7 @@
   #eqInput { width: 100%; font-size: 1.15rem; }
   #amountInput { width: 6.5em; font-size: 1.15rem; }
   #seedInput { width: 7.5em; }
-  .ops button { flex: 1 1 0; min-width: 0; padding-left: .4rem; padding-right: .4rem; }
+  .ops { display: grid; grid-template-columns: repeat(auto-fit, minmax(8em, 1fr)); }
 </style>
 </head>
 <body>
@@ -285,7 +285,19 @@
   function widthOf(it) {
     if (it.t === 'x' || it.t === 'balx') return 76;
     if (it.t === 'wt' || it.t === 'bal') return 56;
-    return Math.max(110, 26 * it.label.length + 44);      // a wide block, a stack, a badge
+    // a wide block, a stack, a badge: never wider than the pan (a badge shares its row with one x)
+    var most = it.t === 'badge' ? AREA_W - 76 : AREA_W;
+    return Math.min(most, Math.max(110, 26 * it.label.length + 44));
+  }
+  /* A very long label is squeezed to its shape, once it is on the page and can be measured. */
+  function fitLabels(root) {
+    root.querySelectorAll('text[data-room]').forEach(function (t) {
+      var room = Number(t.getAttribute('data-room'));
+      if (t.getComputedTextLength() > room) {
+        t.setAttribute('textLength', room);
+        t.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+      }
+    });
   }
   function drawItem(g, it, x, yBottom) {
     var w = widthOf(it), cx = x + w / 2;
@@ -323,6 +335,10 @@
       grp.appendChild(sv('path', { class: 'tie', d: 'M' + cx + ' ' + (cy + ry) + ' q 4 4 0 8' }));
       grp.appendChild(sv('ellipse', { class: 'body', cx: cx, cy: cy, rx: rx, ry: ry }));
       grp.appendChild(sv('text', { x: cx, y: cy, 'font-size': it.t === 'bal' ? 34 : 36 }, it.label));
+    }
+    // the room for a wide label; a balloon's curved ends need more of a margin
+    if (it.t === 'xwide' || it.t === 'stack' || it.t === 'badge' || it.t === 'balwide') {
+      grp.querySelector('text').setAttribute('data-room', w - (it.t === 'balwide' ? 60 : 36));
     }
     g.appendChild(grp);
   }
@@ -365,6 +381,7 @@
     var dx = ARM * Math.cos(rad), dy = ARM * Math.sin(rad);
     g.appendChild(drawPan(e.l, CX - dx, CY - dy, 'left'));
     g.appendChild(drawPan(e.r, CX + dx, CY + dy, 'right'));
+    fitLabels(g);
     readouts(e, deg);
   }
 
