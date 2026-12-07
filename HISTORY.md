@@ -9,6 +9,37 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-243 S21 part 1 (selector line code): 057's "Start from a key" shelf, five starter keys (improvement list row 135, 2026-12-07, `CACHE_VERSION` v781; no decision numbers)
+
+Part 1 of the spec's four. Named keys (the `Store` migration), the projected walk and pictures are in BACKLOG.md's 057 section.
+
+- **`Tools/dichotomous-key-builder/dkb-starters.js`** (`DkbStarters`, precached, plain script, pure): five text-only keys in
+  057's exact step shape (ids `q1`...): tree leaves of the eastern US (7 couplets, 8 results), stream macroinvertebrates with
+  a tolerance in each result (15, 16), rocks (12, 13), minerals (11, 12), lab glassware (8, 9); plus `audit(steps)` (both
+  choices written, every step reached from exactly one couplet, no loop, every result named with an example, no result
+  reached twice), `walk`, `instantiate` (fresh ids through the page's own `uid()`, every `leadsTo` mapped) and `counts`.
+  `npm run test:dichotomous-key-starters` (pure, 10 mutants).
+- **057.** A "Start from a key" card above the title: five cards with counts, the about text and "Load this key". Loading
+  shows a copy and **writes nothing**: the saved key stays saved until the teacher changes something, and the first edit
+  saves the starter like any other change. It asks first only when a key is saved here; a note says so and how to get the
+  saved key back (reload). The card says the keys are not complete and to check against local species. No photographs.
+  `npm run test:dichotomous-key-starters-smoke` (port 9243): every load, the walk to Maple, the confirm, the first-edit
+  save, every text inside its box with no overlaps at 1280x720, 1920x1080 and 1024x768, 360 px with no sideways scroll,
+  axe in both themes; run under DejaVu too.
+- **Calls made, against the spec.** A second model (two passes) checked every couplet; what it found is fixed, and some of
+  it changed the spec's lists: the stream key splits snails by the lid (gilled, sensitive; lunged, tolerant: a gilled snail
+  had nowhere honest to go), separates stoneflies from mayflies by abdominal gills, not tail count (some mayflies have two
+  tails), and adds the hellgrammite (it fitted neither choice at caddisfly/beetle); rocks add scoria and schist and minerals
+  add graphite (each a common kit specimen that hit a dead end or a wrong answer). So the counts are 16, 13 and 12, not the
+  spec's 14, 11 and 11. Leaf results name the genera that share them ("Oak, sweetgum or sycamore", "Elm, hackberry or
+  basswood", "Birch, cherry, aspen or beech"), and the leaf lobe couplet reads "lobes, or big pointed teeth cut deep into
+  the leaf" because "deep lobes" sent red maple to birch. Each key's about text names what it leaves out. The middle
+  tolerance group keeps the spec's "somewhat tolerant" (some charts call it "somewhat sensitive").
+- **Loaded, not saved** is the spec's "never touches the saved key until the teacher edits". The tree summary counts each
+  choice as a couplet (two per step), as it already did; left alone.
+- **Not verified:** by a science teacher with real specimens; the vinegar tests on real rock (the keys say to test
+  scratched-off powder, and that vinegar is weak).
+
 ## AI-240 G21 part A (selector line code): 084 projects the speaker queue, with a timer for each turn (improvement list row 132, 2026-12-07, `CACHE_VERSION` v780, built as v779 and moved above AI-239's v779; no decision numbers)
 
 Part A of the spec's two. The four printables (part B) are in BACKLOG.md's 084 section.

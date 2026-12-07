@@ -13335,6 +13335,11 @@ appropriately-leveled versions without duplicated authoring work.
 
 #### Major Features
 
+- **Starter keys, named keys, projected walk, pictures (improvement list S21, row 135).** Part 1 **done (AI-243, v781):**
+  the "Start from a key" shelf with five text-only starter keys (`dkb-starters.js`; see `HISTORY.md`). Left, in the spec's
+  order (`~/projects/AI_Tools-IMPROVEMENT-SPECS/science.md`, "### S21"): named keys (the `Store` document at `dkb_key_v1`,
+  item 2, which is the bullet below), the projected "walk the key" on `Stage.mount` (item 3; pull `traceState` and friends
+  into `dkb-walk.js` first), then pictures per specimen in `gvb-media` (item 4). No photographs ship.
 - **Multiple named saved keys** (e.g. "Animal Kingdom," "Leaf
   Classification"), matching the multi-save convention used by most
   builder tools in this round — right now one key per browser.
