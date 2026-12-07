@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v781';
+const CACHE_VERSION = 'v784';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -348,6 +348,7 @@ const PRECACHE_URLS = [
   "Tools/dbq-source-packet-builder/dbq-psa-pull.js",
   "Tools/dbq-source-packet-builder/dbq-examples.js",
   "Tools/057-dichotomous-key-builder.html",
+  "Tools/dichotomous-key-builder/dkb-starters.js",
   "Tools/031-docx-merger.html",
   "Tools/docx-merger/dm-frame.js",
   "Tools/058-duty-roster-builder.html",
@@ -440,6 +441,8 @@ const PRECACHE_URLS = [
   "Tools/number-talks-board/dot-images.js",
   "Tools/number-talks-board/sketch.js",
   "Tools/number-talks-board/nt-grade68.js",
+  "Tools/number-talks-board/nt-wodb.js",
+  "Tools/number-talks-board/nt-estimate.js",
   "Tools/085-parent-communication-templates.html",
   "Tools/068-parent-contact-log.html",
   "Tools/021-pe-tournament-stations.html",
@@ -607,6 +610,8 @@ const PRECACHE_URLS = [
   "Tools/forces-and-motion/fm-model.js",
   "Tools/145-supply-and-demand.html",
   "Tools/supply-demand-simulator/sds-model.js",
+  "Tools/146-natural-selection.html",
+  "Tools/natural-selection/ns-model.js",
   "Tools/134-economy-classroom-sim.html",
   "Tools/135-context-clues-practice.html",
   "Tools/context-clues-practice/cc-data.js",

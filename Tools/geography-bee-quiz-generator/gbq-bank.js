@@ -226,7 +226,7 @@
     ['world', 'Canada', 'Canada', 'north-america'],
     ['world', 'Russia', 'Russia', 'world']
   ];
-  /* The rest of the fifty states and forty-five more countries (v781): fifty
+  /* The rest of the fifty states and forty-five more countries (v784): fifty
      states and sixty countries with the thirty above. The id is written on each
      row, not counted from a list's length, so an appended row anywhere cannot
      move one. Row: [id, dataset, name in the map data, answer, crop]. */
@@ -313,7 +313,7 @@
     ['bi199', 'world', 'Papua New Guinea', 'Papua New Guinea', 'oceania']
   ];
 
-  /* Civics and economics (v781). Row: [id, category, question, answer, area].
+  /* Civics and economics (v784). Row: [id, category, question, answer, area].
      Multiple choice draws its wrong answers from the same category, so no
      answer here may also be right for another row's question. */
   var CIVICS_RAW = [

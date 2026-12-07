@@ -269,6 +269,47 @@
   .dot-hidden-msg { color: #cfd8e2; font-size: 1.2rem; text-align: center; max-width: 30rem; }
   .dot-reveal-row { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-bottom: 1.4rem; }
 
+  /* ── Which one doesn't belong? / Estimation (M10) ─────────────────
+     The class reads all of this off the projector, so nothing on the stage
+     here is under 24px (1.5rem). */
+  .routine-controls { display: flex; flex-wrap: wrap; gap: .9rem 1.4rem; align-items: flex-end; margin-bottom: .6rem; }
+  .routine-radios { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
+  .routine-radios legend { font-weight: 600; font-size: .82rem; padding: 0; margin-bottom: .3rem; }
+  .routine-radios label { display: flex; align-items: center; gap: .4rem; font-size: .95rem; margin: 0; cursor: pointer; }
+  .stage .routine-prompt { margin: 0; font-size: 1.5rem; font-weight: 700; color: var(--stage-ink); }
+  .stage p.empty.routine-empty { font-size: 1.5rem; }
+  .wodb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; width: 100%; max-width: 70rem; }
+  .wodb-card {
+    border: 3px solid var(--stage-muted); border-radius: 12px; padding: .8rem .6rem; min-width: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; min-height: 9rem;
+  }
+  .wodb-item { font-family: Consolas, "Courier New", monospace; font-weight: 800; font-size: clamp(1.7rem, 4vw, 3.2rem); line-height: 1.15; overflow-wrap: anywhere; }
+  .wodb-reason {
+    font-size: 1.5rem; line-height: 1.3; color: var(--stage-ink);
+    border: 1px solid var(--stage-muted); border-radius: 6px; padding: .3rem .6rem;
+  }
+  .est-picture { display: block; width: min(100%, 30rem); aspect-ratio: 1 / 1; }
+  .est-picture circle { fill: var(--stage-ink); }
+  .stage .est-answer { margin: 0; font-size: 2.4rem; font-weight: 800; line-height: 1.2; }
+  .estimate-row { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem 1.6rem; margin-bottom: 1rem; }
+  .estimate-row label { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: 1.5rem; }
+  .estimate-row input { width: 6.5rem; font-size: 1.7rem; font-weight: 700; text-align: center; padding: .2rem .4rem; }
+  .routine-row { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-bottom: 1.4rem; }
+  #stageArea.is-fullscreen { overflow-y: auto; justify-content: safe center; }
+  #stageArea.is-fullscreen .stage.routine-stage { padding: 0; gap: .8rem; }
+  #stageArea.is-fullscreen .wodb-grid { max-width: none; }
+  #stageArea.is-fullscreen .wodb-item { font-size: clamp(2rem, 5vw, 5rem); }
+  #stageArea.is-fullscreen .wodb-card { min-height: min(24vh, 16rem); }
+  #stageArea.is-fullscreen .est-picture { flex: 1 1 0; min-height: 12rem; width: 100%; aspect-ratio: auto; }
+  #stageArea.is-fullscreen .estimate-row { color: #f4f6fa; margin: 0; }
+  #stageArea.is-fullscreen .routine-row { margin: 0; }
+  #stageArea.is-fullscreen .routine-row button { font-size: 1.25rem; padding: .7rem 1.4rem; }
+  #stageArea.is-fullscreen.routines-on .meta-row { display: none; }
+  @media (max-width: 600px) {
+    .wodb-grid { grid-template-columns: minmax(0, 1fr); }
+    .wodb-card { min-height: 0; }
+  }
+
   @media print {
     body * { visibility: hidden; }
     #printArea, #printArea * { visibility: visible; }
@@ -303,6 +344,7 @@
   <div class="mode-tabs">
     <button type="button" class="mode-tab" id="modeStringsBtn">Number Strings</button>
     <button type="button" class="mode-tab" id="modeDotsBtn">Quick Images (Dot Talk)</button>
+    <button type="button" class="mode-tab" id="modeRoutinesBtn">Which One? &amp; Estimation</button>
   </div>
 
   <div id="stringsSection">
@@ -322,6 +364,32 @@
       <span class="answer-key-text" id="answerKeyText" hidden></span>
     </div>
   </div>
+  </div>
+
+  <div class="card" id="routinesSection" style="display:none;">
+    <div class="card-title"><span>Which One? &amp; Estimation</span></div>
+    <div class="routine-controls">
+      <fieldset class="routine-radios">
+        <legend>Routine</legend>
+        <label for="routineWodb"><input type="radio" name="routine" id="routineWodb" value="wodb"> Which one doesn&rsquo;t belong?</label>
+        <label for="routineEstimate"><input type="radio" name="routine" id="routineEstimate" value="estimate"> Estimation</label>
+      </fieldset>
+      <div id="estSizeRow">
+        <label for="estSizeSelect">Picture size</label>
+        <select id="estSizeSelect">
+          <option value="small">Small (20&ndash;50 dots)</option>
+          <option value="medium" selected>Medium (51&ndash;120 dots)</option>
+          <option value="large">Large (121&ndash;250 dots)</option>
+          <option value="exact">Type the number&hellip;</option>
+        </select>
+      </div>
+      <div id="estExactRow" style="display:none;">
+        <label for="estExactInput">Number of dots (20&ndash;250)</label>
+        <input type="text" id="estExactInput" inputmode="numeric" value="75" style="width:5rem;">
+      </div>
+    </div>
+    <div class="hint" id="wodbHint" style="margin:0;">Give silent think time, then ask for a card and a reason. Every card has at least one reason it does not belong, so any choice can be right if the student can say why.</div>
+    <div class="hint" id="estHint" style="margin:0;">Show the picture, collect an estimate that is too low, one that is too high and a best estimate, then reveal the count. The three boxes are not saved.</div>
   </div>
 
   <div id="stageArea">
@@ -346,6 +414,23 @@
       <button type="button" id="dotFlashBtn">Flash</button>
       <button type="button" class="secondary" id="dotRevealKeepBtn">Reveal &amp; keep visible</button>
       <button type="button" class="secondary" id="dotHideBtn">Hide now</button>
+    </div>
+
+    <div class="estimate-row" id="estimateRow" style="display:none;">
+      <label for="estLowInput">Too low <input type="text" id="estLowInput" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+      <label for="estRightInput">Just right <input type="text" id="estRightInput" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+      <label for="estHighInput">Too high <input type="text" id="estHighInput" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+    </div>
+
+    <div class="routine-row" id="wodbRow" style="display:none;">
+      <button type="button" id="wodbRevealBtn">Reveal a reason</button>
+      <button type="button" class="secondary" id="wodbShuffleBtn">Shuffle cards</button>
+      <button type="button" class="secondary" id="wodbNextBtn">Next set</button>
+    </div>
+
+    <div class="routine-row" id="estRow" style="display:none;">
+      <button type="button" id="estRevealBtn">Reveal the count</button>
+      <button type="button" class="secondary" id="estNextBtn">New picture</button>
     </div>
   </div>
 
@@ -494,6 +579,8 @@
 <script src="number-talks-board/dot-images.js"></script>
 <script src="number-talks-board/sketch.js"></script>
 <script src="number-talks-board/nt-grade68.js"></script>
+<script src="number-talks-board/nt-wodb.js"></script>
+<script src="number-talks-board/nt-estimate.js"></script>
 <script>
 (function () {
   'use strict';
@@ -641,7 +728,9 @@
   var stringHistory = []; // [{text, category, ts}]  persists across reloads/sessions for this term
   var library = []; // [{id, name, text, context, ts}]  the class's named strategies — persists in localStorage, accumulates all year, never cleared by "Clear board"
   var answerKeyVisible = false; // teacher-only reveal toggle; resets on each new prompt
-  var mode = 'strings';   // 'strings' | 'dots' — which routine is active
+  var mode = 'strings';   // 'strings' | 'dots' | 'routines' — which tab is active
+  var wodb = null;        // { set, order: [4 item indexes], shown: [item indexes] }  in memory only
+  var estimate = null;    // { count, dots, r, revealed }  in memory only
   var dotState = null;    // { count, layout, dots, frameRects, groupA, groupB, phase, logged }
   var dotFlashTimer = null;
   var dotCountKeyVisible = false;
@@ -659,7 +748,9 @@
    'modeStringsBtn', 'modeDotsBtn', 'stringsSection', 'stringsSection2', 'dotsSection',
    'dotRevealRow', 'dotFlashBtn', 'dotRevealKeepBtn', 'dotHideBtn',
    'dotCountModeSelect', 'dotExactRow', 'dotExactInput', 'dotLayoutSelect', 'dotDurationSelect', 'newDotImageBtn',
-   'dotCountKeyRow', 'dotCountKeyText', 'toggleDotCountBtn'
+   'dotCountKeyRow', 'dotCountKeyText', 'toggleDotCountBtn',
+   'modeRoutinesBtn', 'routinesSection', 'routineWodb', 'routineEstimate', 'estSizeRow', 'estSizeSelect', 'estExactRow', 'estExactInput', 'wodbHint', 'estHint',
+   'estimateRow', 'estLowInput', 'estRightInput', 'estHighInput', 'wodbRow', 'wodbRevealBtn', 'wodbShuffleBtn', 'wodbNextBtn', 'estRow', 'estRevealBtn', 'estNextBtn'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
   /* ---------- persistence (settings only) ---------- */
@@ -673,7 +764,8 @@
       if (saved.category === 'all' || validKeys.indexOf(saved.category) !== -1) {
         settings.category = saved.category;
       }
-      if (saved.mode === 'strings' || saved.mode === 'dots') settings.mode = saved.mode;
+      if (saved.mode === 'strings' || saved.mode === 'dots' || saved.mode === 'routines') settings.mode = saved.mode;
+      if (saved.routine === 'wodb' || saved.routine === 'estimate') settings.routine = saved.routine;
       if (['subitize', 'small', 'teen', 'any', 'exact'].indexOf(saved.dotCountMode) !== -1) settings.dotCountMode = saved.dotCountMode;
       if (['random', 'tenframe', 'dice', 'scattered', 'twopart'].indexOf(saved.dotLayout) !== -1) settings.dotLayout = saved.dotLayout;
       if (['1500', '2500', '3500', '5000', 'untimed'].indexOf(saved.dotDuration) !== -1) settings.dotDuration = saved.dotDuration;
@@ -800,6 +892,7 @@
      saving. */
   function currentPromptContext() {
     if (mode === 'dots') return dotState ? ('Quick image — ' + dotState.count + ' dots') : '';
+    if (mode === 'routines') return ''; // the string drawn earlier is not what the class is looking at
     return current ? promptText(current.exprs) : '';
   }
 
@@ -1380,10 +1473,138 @@
     els.toggleDotCountBtn.textContent = dotCountKeyVisible ? 'Hide count (teacher only)' : 'Show count (teacher only)';
   }
 
-  /* ---------- mode switch (number strings vs. quick images) ---------- */
+  /* ---------- Which one doesn't belong? and Estimation (M10) ----------
+     Both live on the stage and in memory only: no estimate, card choice or
+     picture is written to storage, the session list or the session record.
+     The sets are number-talks-board/nt-wodb.js, the picture nt-estimate.js. */
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function currentRoutine() { return settings.routine === 'estimate' ? 'estimate' : 'wodb'; }
+
+  function make(tag, className, text) {
+    var el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  function nextWodbSet() {
+    var i = NtWodb.nextIndex(wodb ? wodb.set : -1, Math.random);
+    wodb = { set: i, order: [0, 1, 2, 3], shown: [] };
+    renderRoutineStage();
+  }
+  function shuffleWodb() {
+    if (!wodb) return;
+    wodb.order = NtWodb.reorder(wodb.order, Math.random);
+    renderRoutineStage();
+  }
+  /* The next card in reading order whose reason is not up yet. A shown reason
+     stays with its card through a shuffle. */
+  function revealReason() {
+    if (!wodb) return;
+    var left = wodb.order.filter(function (i) { return wodb.shown.indexOf(i) === -1; });
+    if (!left.length) return;
+    wodb.shown.push(left[0]);
+    renderRoutineStage();
+  }
+
+  function newEstimate() {
+    var count = els.estSizeSelect.value === 'exact'
+      ? NtEstimate.clampCount(parseInt(els.estExactInput.value, 10))
+      : NtEstimate.countFor(els.estSizeSelect.value, Math.random());
+    if (els.estSizeSelect.value === 'exact') els.estExactInput.value = String(count);
+    var picture = NtEstimate.generate({ count: count, seed: Math.floor(Math.random() * 4294967296) });
+    estimate = { count: picture.count, dots: picture.dots, r: picture.r, revealed: false };
+    els.estLowInput.value = els.estRightInput.value = els.estHighInput.value = '';
+    renderRoutineStage();
+  }
+  function revealCount() {
+    if (!estimate) return;
+    estimate.revealed = true;
+    renderRoutineStage();
+  }
+
+  function drawWodb() {
+    if (!wodb) {
+      els.stage.appendChild(make('p', 'empty routine-empty', 'Press “Next set” for four cards to compare.'));
+      return;
+    }
+    var set = NtWodb.SETS[wodb.set];
+    els.stage.appendChild(make('p', 'routine-prompt', 'Which one doesn’t belong? Why?'));
+    var grid = make('div', 'wodb-grid');
+    wodb.order.forEach(function (i) {
+      var card = make('div', 'wodb-card');
+      card.appendChild(make('div', 'wodb-item', set.items[i]));
+      if (wodb.shown.indexOf(i) !== -1) card.appendChild(make('div', 'wodb-reason', set.reasons[i]));
+      grid.appendChild(card);
+    });
+    els.stage.appendChild(grid);
+  }
+
+  function drawEstimate() {
+    if (!estimate) {
+      els.stage.appendChild(make('p', 'empty routine-empty', 'Press “New picture” for a field of dots to estimate.'));
+      return;
+    }
+    els.stage.appendChild(make('p', 'routine-prompt', 'About how many dots?'));
+    var svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'est-picture');
+    svg.setAttribute('viewBox', '0 0 100 100');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', estimate.revealed ? 'A picture of ' + estimate.count + ' scattered dots' : 'A picture of scattered dots to estimate');
+    estimate.dots.forEach(function (d) {
+      var c = document.createElementNS(SVG_NS, 'circle');
+      c.setAttribute('cx', d.x.toFixed(3));
+      c.setAttribute('cy', d.y.toFixed(3));
+      c.setAttribute('r', estimate.r.toFixed(3));
+      svg.appendChild(c);
+    });
+    els.stage.appendChild(svg);
+    if (estimate.revealed) els.stage.appendChild(make('p', 'est-answer', estimate.count + ' dots'));
+  }
+
+  function renderRoutineStage() {
+    if (mode !== 'routines') return;
+    var isEstimate = currentRoutine() === 'estimate';
+    els.stage.textContent = '';
+    els.metaRow.textContent = '';
+    if (isEstimate) drawEstimate(); else drawWodb();
+    els.wodbRow.style.display = isEstimate ? 'none' : '';
+    els.estRow.style.display = isEstimate ? '' : 'none';
+    els.estimateRow.style.display = isEstimate && estimate ? '' : 'none';
+    var all = !!wodb && wodb.shown.length >= 4;
+    els.wodbRevealBtn.disabled = !wodb || all;
+    els.wodbRevealBtn.textContent = all ? 'All four reasons shown' : 'Reveal a reason';
+    els.wodbShuffleBtn.disabled = !wodb;
+    els.estRevealBtn.disabled = !estimate || estimate.revealed;
+  }
+
+  function renderRoutineControls() {
+    var isEstimate = currentRoutine() === 'estimate';
+    els.routineWodb.checked = !isEstimate;
+    els.routineEstimate.checked = isEstimate;
+    els.estSizeRow.style.display = isEstimate ? '' : 'none';
+    els.estExactRow.style.display = isEstimate && els.estSizeSelect.value === 'exact' ? '' : 'none';
+    els.wodbHint.style.display = isEstimate ? 'none' : '';
+    els.estHint.style.display = isEstimate ? '' : 'none';
+  }
+
+  function setRoutine(value) {
+    settings.routine = value;
+    saveSettings();
+    renderRoutineControls();
+    renderRoutineStage();
+  }
+
+  /* ---------- mode switch (number strings, quick images, routines) ---------- */
   function renderModeUI() {
     els.modeStringsBtn.classList.toggle('active', mode === 'strings');
     els.modeDotsBtn.classList.toggle('active', mode === 'dots');
+    els.modeRoutinesBtn.classList.toggle('active', mode === 'routines');
+    els.routinesSection.style.display = mode === 'routines' ? '' : 'none';
+    els.stageArea.classList.toggle('routines-on', mode === 'routines');
+    els.stage.classList.toggle('routine-stage', mode === 'routines');
+    if (mode !== 'routines') els.wodbRow.style.display = els.estRow.style.display = els.estimateRow.style.display = 'none';
     els.stringsSection.style.display = mode === 'strings' ? '' : 'none';
     els.stringsSection2.style.display = mode === 'strings' ? '' : 'none';
     els.dotsSection.style.display = mode === 'dots' ? '' : 'none';
@@ -1394,6 +1615,15 @@
       renderStage();
       renderAnswerKey();
       renderTeachingNote();
+    } else if (mode === 'routines') {
+      els.revealRow.style.display = 'none';
+      els.dotRevealRow.style.display = 'none';
+      els.answerKeyRow.style.display = 'none';
+      els.dotCountKeyRow.style.display = 'none';
+      els.teachingNote.style.display = 'none';
+      els.printRow.style.display = 'none';
+      renderRoutineControls();
+      renderRoutineStage();
     } else {
       els.revealRow.style.display = 'none';
       els.answerKeyRow.style.display = 'none';
@@ -1416,7 +1646,12 @@
      has no Fullscreen API, Escape in that fallback, the F key, and the
      show/hide of the two buttons. Space / Enter / Right reveal the next
      expression (or flash the dots) only while on stage, as before. */
-  function stageAdvance() { if (mode === 'strings') revealNext(); else flashDots(); }
+  function stageAdvance() {
+    if (mode === 'strings') revealNext();
+    else if (mode === 'dots') flashDots();
+    else if (currentRoutine() === 'estimate') revealCount();
+    else revealReason();
+  }
   Stage.mount(els.stageArea, {
     enterButton: els.fullscreenBtn,
     exitButton: els.exitFullscreenBtn,
@@ -1806,6 +2041,15 @@
   });
   els.modeStringsBtn.addEventListener('click', function () { setMode('strings'); });
   els.modeDotsBtn.addEventListener('click', function () { setMode('dots'); });
+  els.modeRoutinesBtn.addEventListener('click', function () { setMode('routines'); });
+  els.routineWodb.addEventListener('change', function () { setRoutine('wodb'); });
+  els.routineEstimate.addEventListener('change', function () { setRoutine('estimate'); });
+  els.estSizeSelect.addEventListener('change', renderRoutineControls);
+  els.wodbRevealBtn.addEventListener('click', revealReason);
+  els.wodbShuffleBtn.addEventListener('click', shuffleWodb);
+  els.wodbNextBtn.addEventListener('click', nextWodbSet);
+  els.estRevealBtn.addEventListener('click', revealCount);
+  els.estNextBtn.addEventListener('click', newEstimate);
   els.dotCountModeSelect.addEventListener('change', function () {
     settings.dotCountMode = els.dotCountModeSelect.value;
     els.dotExactRow.style.display = settings.dotCountMode === 'exact' ? '' : 'none';

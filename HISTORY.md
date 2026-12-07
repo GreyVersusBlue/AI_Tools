@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-242 H10 part 1 (selector line code): 062 has a map question for all 50 states and 60 countries, and civics and economics (improvement list row 134, 2026-12-07, `CACHE_VERSION` v781; no decision numbers)
+## AI-242 H10 part 1 (selector line code): 062 has a map question for all 50 states and 60 countries, and civics and economics (improvement list row 134, 2026-12-07, `CACHE_VERSION` v784, built as v781 and moved above AI-241's, AI-243's and AI-244's; no decision numbers)
 
 Steps 1 and 3 of the spec's four (the content). The drawn skill questions and the 046 label-set quiz are in
 BACKLOG.md's 062 section.
@@ -36,6 +36,107 @@ BACKLOG.md's 062 section.
   assertions: the counts in `test:geo-bee`, `test:question-bank`, `test:seed-sets` and `test:bracket-academic`;
   `smoke-seed-sets.mjs`'s 062 hashes were made again (053's did not move).
 - **Not verified:** no paper, no real projector, no teacher has read the civics and economics wording.
+
+## AI-244 S10 part 1 (selector line code): new tool 146 Natural Selection, the moths, the chart, Step through the three phases (improvement list row 136, 2026-12-07, `CACHE_VERSION` v783, built as v781 and moved above AI-243's v781 and AI-241's v782; no decision numbers)
+
+Part 1 of the spec's three. The finch beaks (part 2) and the presets, print, mutation, predict questions and share link
+(part 3) are in BACKLOG.md's 146 section.
+
+- **`Tools/natural-selection/ns-model.js`** (`SelectionModel`, precached, pure, no `Math.random`): survival dark
+  `0.4 + 0.4 s`, light `0.8 - 0.4 s`; `p' = p sD / (p sD + (1 - p) sL)`; a generation is exactly `p'` with chance events
+  off and `Binomial(N, p')` (N draws from the caller's generator) with them on, always refilled to N; the drawn moths (at
+  most 200; each stands for N / 200 past that), their places on the bark (a jittered grid, never overlapping), which of
+  them the birds take (of each colour, the drawn count times 1 - survival, rounded; which ones is chance), and every
+  sentence. `npm run test:natural-selection`: every moth number in the spec's Done-when (survival at 0, 0.5 and 1;
+  nextFreq 0.6667 then 0.8; nextFreq(p, 0.6, 0.6) = p; 0.3333 from s = 0; the same seed the same run; N 20000 lands at
+  0.667 +/- 0.01 over ten seeds of the site's own `Grouping.rng`), the picture's counts (12 of 20 dark and 36 of 180 light
+  taken on clean bark, 4 and 108 on sooty), no moth recoloured by predation, no sentence saying a moth adapts, chooses,
+  needs, tries or turns, and 16 mutants (the spec's two, sD and sL swapped and the refill dropped, among them), each killed.
+- **146.** On the sim kit, laid out like 139 and 145. One 900x600 SVG: the bark (540 by 510, pale to dark with the soot
+  slider, its lichen flecks fading as soot rises, its furrows drawn once from a fixed seed) with up to 200 moths (dark with
+  a light outline, light with a dark outline, the same colours in both themes: they are the picture); the chart of percent
+  dark moths against the generation (0 to 10, then the next ten), with a Bark strip under it shaded by each generation's
+  soot; along the bottom "Generation N" and the three phases, the current one filled. Step: Predation (the taken moths are
+  ringed in red dashes and fade, a bird dips in), Survivors (they are gone), Reproduction (the next generation, a new point);
+  each announced, Reproduction as "Generation 4: 32.0 percent dark." first. Play runs one phase a second at 1x (the kit's
+  loop at dt 1 s), speeds 0.25x to 4x. Readouts at 24 px: generation, phase, percent dark (one decimal), the chance a dark and a
+  light moth survives to breed, bark. The sliders and the switch are the spec's (bark 0-100 step 5, starting dark 10-90 step 5, population 20-500
+  step 10, chance events on); changing the start or the size starts again, the bark and the switch apply from the next
+  predation. Reset replays the same run (every draw is `Grouping.rng(seed:generation:what)`); New random run takes
+  `Grouping.newSeed()`. Snapshot, fullscreen. Reduced motion: no fade and no bird dip. Nothing stored.
+  `npm run test:natural-selection-smoke` (port 9240): Step shows the three phase labels with the right moths, a seeded run
+  replays after Reset and New random run differs, chance off gives the model's numbers exactly and sooty bark passes 50%
+  dark within 15 generations (generation 4), Play at 4x, reduced motion, 500 and 20 moths, and for 234 states (bark 0/50/100,
+  20/200/500 moths, every phase, generations 0 to 150) at 1280x720, 1920x1080 and 1024x768: every stage text inside the
+  picture and its own part, none overlapping, each phase name inside its box, every moth on the bark, no ring on a text,
+  the side column inside itself; every stage text and readout 24 px or more at 1280x720; no sideways scroll at 360 px; axe
+  clean in both themes. Green with the default fonts and with DejaVu only.
+- **Calls taken.** SVG, not the spec's canvas (every kit sim draws in SVG, and SVG text can be measured). The chart is drawn
+  in the SVG, not `SimKit.plot` (that canvas plots against time and has no band; 139 made the same call); the data still
+  goes through `SimKit.recorder`. With chance events on, the drawn predation uses the expected counts (rounded) and the
+  chance is in the young (Binomial(N, p'), the spec's model), so the survivors drawn are p' dark up to rounding. All stage
+  text 28 logical px (24 px or more at 1280x720), so the phase strip runs the whole width under the bark and the chart.
+  The predict questions, which the spec's split does not place, went to part 3 with the presets.
+- **Checked.** A second model (Sonnet) checked every formula, every asserted number by hand and every sentence and label: no formula or number errors; taken: the readouts say "Dark: survive to breed" and "Phase" (not "Survival, dark" and "Step"), the chance switch's hint says the chance is in which survivors leave more young, the side note says the picture shows the predicted number taken, "each moth in the picture stands for", the index row's comment "No moth changes colour" and "rises and falls with the bark", "allele frequency" and "genetic drift" out of the tags (neither is modelled as such), the 50% test pinned to generation 4, a note when one colour is gone (the mix can no longer change), and the page's whole text swept for adapt/choose/need to/try/turn. check:index, registry, tests, dedupe, entities, hidden-flex, print-clip,
+  inline-sinks, docs-commands, social, precache --base, lint, test:registry, a11y --only 146, theme and brand green.
+- **Not verified.** Nothing has been shown on a real projector.
+
+## AI-241 M10 part A (selector line code): 024 gets a third tab, "Which One? & Estimation" (improvement list row 133, 2026-12-07, `CACHE_VERSION` v782, built as v781 and moved above AI-243's v781; no decision numbers)
+
+Cut A of the spec (steps 1-3). The tab holds two routines, chosen by a radio saved as `settings.routine`:
+**Which one doesn't belong?** (a 2x2 board, "Reveal a reason" card by card, "Shuffle cards", "Next set" that never
+repeats the set just shown; 12 sets in `Tools/number-talks-board/nt-wodb.js`) and **Estimation** (20-250 scattered
+dots from `nt-estimate.js`, seeded, no `Math.random` in it; Small/Medium/Large or a typed number; Too low / Just right /
+Too high boxes; the count hidden until revealed). Space, Enter and Right reveal on the fullscreen stage. Nothing new is
+stored but the tab and the routine; no estimate or card choice reaches the session list, record or history log. A
+strategy card saved to the library from this tab gets no "For:" line (it would have named the last number string).
+
+**Calls made.** The spec's "shuffle button" and "Next draws a different set" are two buttons. Seven reasons were
+reworded from the spec because they were not true of one card only or could be argued with: set 3 "written as a
+product" (now "a multiplication with no exponent"); set 4 "already simplified" (3x + 6 is too; now "2x as a term"); set 6 rhombus "angles not guaranteed 90°" (a trapezoid's are not either; now
+says its four sides must be equal) and trapezoid "exactly one pair of parallel sides" (depends on the definition; now
+"need not have 2 pairs"); set 12 circumference "involves π" (area can; now "a word just for circles") and perimeter
+"defined for polygons" (area is too; now "found by adding up a polygon's side lengths"). Set 9's "consecutive numbers"
+became "goes up by 1 each time" (3, 5, 7 are consecutive odd numbers). An Opus subagent checked all 48 reasons: none
+false, three loose wordings, all fixed.
+
+**Checks.** `test:number-talks-estimate-core` (85; 2,000 seeds, 4 mutants, a predicate per reason true of its own card
+only), `test:number-talks-routines` (port 9225, 99, under the default and DejaVu-only fonts: every set at every reveal
+step and 20/90/250 dots at 1280x720, 1920x1080 and 1024x768, on the page and on stage, plus 360 px).
+
+**Not done / not verified.** The timer and stacked fractions (see BACKLOG 024). Nothing tried on a real projector;
+nothing of the new tab prints.
+
+## AI-243 S21 part 1 (selector line code): 057's "Start from a key" shelf, five starter keys (improvement list row 135, 2026-12-07, `CACHE_VERSION` v781; no decision numbers)
+
+Part 1 of the spec's four. Named keys (the `Store` migration), the projected walk and pictures are in BACKLOG.md's 057 section.
+
+- **`Tools/dichotomous-key-builder/dkb-starters.js`** (`DkbStarters`, precached, plain script, pure): five text-only keys in
+  057's exact step shape (ids `q1`...): tree leaves of the eastern US (7 couplets, 8 results), stream macroinvertebrates with
+  a tolerance in each result (15, 16), rocks (12, 13), minerals (11, 12), lab glassware (8, 9); plus `audit(steps)` (both
+  choices written, every step reached from exactly one couplet, no loop, every result named with an example, no result
+  reached twice), `walk`, `instantiate` (fresh ids through the page's own `uid()`, every `leadsTo` mapped) and `counts`.
+  `npm run test:dichotomous-key-starters` (pure, 10 mutants).
+- **057.** A "Start from a key" card above the title: five cards with counts, the about text and "Load this key". Loading
+  shows a copy and **writes nothing**: the saved key stays saved until the teacher changes something, and the first edit
+  saves the starter like any other change. It asks first only when a key is saved here; a note says so and how to get the
+  saved key back (reload). The card says the keys are not complete and to check against local species. No photographs.
+  `npm run test:dichotomous-key-starters-smoke` (port 9243): every load, the walk to Maple, the confirm, the first-edit
+  save, every text inside its box with no overlaps at 1280x720, 1920x1080 and 1024x768, 360 px with no sideways scroll,
+  axe in both themes; run under DejaVu too.
+- **Calls made, against the spec.** A second model (two passes) checked every couplet; what it found is fixed, and some of
+  it changed the spec's lists: the stream key splits snails by the lid (gilled, sensitive; lunged, tolerant: a gilled snail
+  had nowhere honest to go), separates stoneflies from mayflies by abdominal gills, not tail count (some mayflies have two
+  tails), and adds the hellgrammite (it fitted neither choice at caddisfly/beetle); rocks add scoria and schist and minerals
+  add graphite (each a common kit specimen that hit a dead end or a wrong answer). So the counts are 16, 13 and 12, not the
+  spec's 14, 11 and 11. Leaf results name the genera that share them ("Oak, sweetgum or sycamore", "Elm, hackberry or
+  basswood", "Birch, cherry, aspen or beech"), and the leaf lobe couplet reads "lobes, or big pointed teeth cut deep into
+  the leaf" because "deep lobes" sent red maple to birch. Each key's about text names what it leaves out. The middle
+  tolerance group keeps the spec's "somewhat tolerant" (some charts call it "somewhat sensitive").
+- **Loaded, not saved** is the spec's "never touches the saved key until the teacher edits". The tree summary counts each
+  choice as a couplet (two per step), as it already did; left alone.
+- **Not verified:** by a science teacher with real specimens; the vinegar tests on real rock (the keys say to test
+  scratched-off powder, and that vinegar is weak).
 
 ## AI-240 G21 part A (selector line code): 084 projects the speaker queue, with a timer for each turn (improvement list row 132, 2026-12-07, `CACHE_VERSION` v780, built as v779 and moved above AI-239's v779; no decision numbers)
 

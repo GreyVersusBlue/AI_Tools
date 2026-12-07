@@ -24,7 +24,7 @@
 // The pins in section 1 were made by running this file with --print against
 // the v266 pages (SEED_053 and SEED_062 name another page file to open). A
 // deliberate change to what either tool shows needs them made again.
-// 062's were made again at v781, when its built-in bank grew from 120 to 260
+// 062's were made again at v784, when its built-in bank grew from 120 to 260
 // (that the first 120 did not change is held by test:geo-bee-ids and
 // question-bank.test.mjs). 053's are still the v266 ones.
 // Exits 1 on any failure.
