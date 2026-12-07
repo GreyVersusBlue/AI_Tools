@@ -2348,6 +2348,15 @@
       keys: [],
     },
     {
+      slug: 'seasons-and-tilt',
+      title: 'Seasons & Tilt',
+      file: 'Tools/142-seasons-and-tilt.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage). The date, the tilt and the latitude are in memory
+         only; part 1 has no share link yet. */
+      keys: [],
+    },
+    {
       slug: 'food-web',
       title: 'Food Web',
       file: 'Tools/141-food-web.html',
@@ -2355,6 +2364,15 @@
       /* Nothing yet: part 1 (AI-235) has only the preset Ocean web, and which species are taken out
          and how far the ripple has gone are in memory only. Part 3 adds the teacher's own web,
          food-web:custom:v1 (teacher content, not student data), with share: { param: 'web' }. */
+      keys: [],
+    },
+    {
+      slug: 'energy-skate-ramp',
+      title: 'Energy Skate Ramp',
+      file: 'Tools/144-energy-skate-ramp.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage). The run, the start and the mass are in memory only;
+         part 1 has no share link. */
       keys: [],
     },
     {
