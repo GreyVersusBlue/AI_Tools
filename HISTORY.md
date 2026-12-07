@@ -13,7 +13,7 @@ to add a to-do to this file, it belongs there instead.
 
 - **The tab.** A fourth tab, "Edit the paragraph", walks `DegParagraphs.LIST` (`daily-editing-warmup-generator/deg-paragraphs.js`, in `PRECACHE_URLS`):
   24 records `{ id, grade, title, broken[], fixed[], errors[{ sentence, type, why }] }`, 8 for each of grades 6, 7 and 8, 4 to 6 sentences and
-  4 to 7 planted errors each (143 errors, 11 of E01's types; none uses the catch-all keys). The Grade and Error type menus above the tabs choose the
+  4 to 7 planted errors each (133 errors, 10 of E01's types; none uses the catch-all keys). The Grade and Error type menus above the tabs choose the
   paragraphs (grade matches, and the paragraph plants that type); a filter with none says so. Reveal swaps in the fixed paragraph and lists every
   error with its sentence, type name and why; a Print button builds two pages (the paragraph at line-height 2.9 with small sentence numbers, name and
   date, then the key). It stores nothing: no key, nothing in a link or a backup, so the registry is unchanged. It has its own Stage mount (arrows, Space, F).
