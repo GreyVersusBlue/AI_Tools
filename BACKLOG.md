@@ -15020,7 +15020,7 @@ snapshot, fullscreen: see HISTORY.*
 ### 144 — Energy Skate Ramp
 
 *`Tools/144-energy-skate-ramp.html`, support in `Tools/energy-skate-ramp/`. Improvement list S17 (science.md "### S17"), part 1
-of the spec's three shipped 2026-12-07 (AI-238, v775): the model (`er-model.js`, `RampModel`: a monotone-cubic track through 6
+of the spec's three shipped 2026-12-07 (AI-238, v776): the model (`er-model.js`, `RampModel`: a monotone-cubic track through 6
 points, arc-length motion by symplectic Euler at dt 1/480, friction, sticking, the four places, bumpers at the ends), the
 frictionless half-pipe on Earth with the draggable skater, the four energy bars, the readouts, the mass slider, the speed and
 height label, Play/Step/speed/Reset, two predict questions, snapshot, fullscreen: see HISTORY.*
@@ -15040,6 +15040,25 @@ height label, Play/Step/speed/Reset, two predict questions, snapshot, fullscreen
   (`SimKit.state`, then the registry's `share` and an inline-sinks line); print through `SimKit.mountPrint` (the five-point
   table with `PE = m g h` and `KE = 1/2 m v^2`, three blank bar-chart boxes, CER lines) with its `smoke-preview-adopters`
   entry. Screenshots: draw-your-own.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
+
+### 141 — Food Web
+
+*`Tools/141-food-web.html`, support in `Tools/food-web/`. Improvement list S09 (science.md "### S09"), part 1 of the spec's
+three shipped 2026-12-07 (AI-235, v775): the model (`fw-model.js`, `WebModel`, with `pyramid` and `validate` already in it),
+the Ocean web, remove/add back, the ripple round by round, one predict question, snapshot, fullscreen: see HISTORY.*
+
+- **Part 2 — the Pond and Forest webs and the energy pyramid.** Add the spec's Pond and Forest webs to `fw-webs.js` (their
+  icons to `fw-icons.js`) and the "Web" select (it is not shown while Ocean is the only web); both have links that skip a
+  level (the heron eats the minnow, the fox eats the berry bush), so arrows need routing round the rows between (the smoke's
+  "no arrow across a tag" check will say where). The Web / Energy pyramid tabs with `WebModel.pyramid` (slider 5-20 percent,
+  energy 1,000-100,000 kcal) and the heat sentence; predict questions (b) Forest/hawk and (c) 10,000 kcal to level 3.
+- **Part 3 — Build mode, storage and print.** "Build my own" with the 24-organism palette and the "Eats" checklist (lower
+  levels only); the key `food-web:custom:v1` (teacher content) and `share: { param: 'web' }` in the registry, through
+  `WebModel.validate` (the link carries the same object), with an inline-sinks baseline line and `test:handoffs`; the print
+  sheet (blank lane diagram with a word bank, the "If ____ is removed" frame, a blank pyramid) and its `smoke-preview-adopters`
+  entry. Smoke: Build adds a species and offers only lower-level food; link round-trip.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 

@@ -1732,6 +1732,24 @@
      "readme": "Steppers add or take away protons, neutrons and electrons (buttons, or Left/Right and +/- on the keyboard), for the first 36 elements. The picture is a Bohr-style atom: the nucleus packed with plus-signed protons and dotted neutrons, rings of electrons, and the notes that it is not to scale and that rings are a simple model; a switch shows just the counts instead. Beside it the element written with its mass number, atomic number and charge, and readouts for the element, atomic number, mass number, charge, isotope name (carbon-14), electrons per shell (2-8-1), valence electrons (outer shell for the transition metals), family and whether it is the common isotope. Make it neutral, Common isotope, Reset, three predict questions and a PNG snapshot. Atomic weights from IUPAC 2021. On the simulation kit; nothing is stored."
     },
     {
+     "href": "Tools/141-food-web.html",
+     "tool": "food-web",
+     "added": "2026-12-07",
+     "tags": "science life science biology ecology ecosystem food web food chain producer consumer predator prey trophic level energy flow phytoplankton krill blue whale orca ocean decomposers simulation projector",
+     "filterTags": "projector science",
+     "per": "141",
+     "name": "Food Web",
+     "pitch": "An ocean food web in rows by feeding level, arrows from food to eater. Take a species out and watch the effect ripple out, round by round.",
+     "comment": "Krill: load-bearing.",
+     "chips": [
+      "projector",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: krill: load-bearing.",
+     "readme": "An ocean food web of nine real species (phytoplankton, zooplankton, krill, herring, squid, blue whale, tuna, seal, orca) in rows by feeding level, producers at the bottom and decomposers under them, with an arrow from each food to its eater, the way the energy moves. Press a species, or Tab to it and press Enter, to take it out; Play ripple or Step shows what may happen, one round at a time: which species may disappear, may decrease or may increase, with a badge on each and a sentence saying why. Slide a species along its row by dragging or with the arrow keys. One predict question and a PNG snapshot. Qualitative: it says may, never how many. On the simulation kit; opens paused; nothing is stored."
+    },
+    {
      "href": "Tools/144-energy-skate-ramp.html",
      "tool": "energy-skate-ramp",
      "added": "2026-12-07",
@@ -3056,6 +3074,7 @@
   "reading-sorts",
   "states-of-matter",
   "atom-builder",
+  "food-web",
   "energy-skate-ramp"
  ],
  "tasks": [

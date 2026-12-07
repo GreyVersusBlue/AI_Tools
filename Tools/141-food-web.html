@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Food Web</title>
+<meta name="description" content="An ocean food web on the projector, in rows by feeding level, with arrows for the energy moving from each food to its eater. Remove a species and the effect ripples out round by round: which species may disappear, which may decrease and which may increase, and why.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/141-food-web.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/141-food-web.html">
+<meta property="og:title" content="Food Web — AsPerMyLessonPlan.com">
+<meta property="og:description" content="An ocean food web on the projector, in rows by feeding level, with arrows for the energy moving from each food to its eater. Remove a species and the effect ripples out round by round: which species may disappear, which may decrease and which may increase, and why.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Food Web — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="An ocean food web on the projector, in rows by feeding level, with arrows for the energy moving from each food to its eater. Remove a species and the effect ripples out round by round: which species may disappear, which may decrease and which may increase, and why.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M16 6 L8 16 M16 6 L24 16 M8 16 L16 26 M24 16 L16 26' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Ccircle cx='16' cy='6' r='3.5' fill='%231f3a5f'/%3E%3Ccircle cx='8' cy='16' r='3.5' fill='%231f3a5f'/%3E%3Ccircle cx='24' cy='16' r='3.5' fill='%231f3a5f'/%3E%3Ccircle cx='16' cy='26' r='3.5' fill='%232e7d32'/%3E%3C/svg%3E">
+<!-- 141 Food Web (improvement list S09, AI-235, 2026-12-07). A tool page on the simulation kit
+     (_shared/sim-kit.js; its header is the reference), laid out like 139 States of Matter.
+
+     PART 1 OF THREE (the spec's split): the model, the Ocean web and remove/ripple. The Pond and Forest
+     webs and the energy-pyramid view (part 2), and Build mode, the custom-web key, the share link and
+     print (part 3) are still to come; BACKLOG.md's 141 section says what is left.
+
+     Everything the ripple says comes from ONE place, Tools/food-web/fw-model.js (WebModel), pure and held
+     by Tools/food-web/test/fw-model.test.mjs with mutants. The webs are data in fw-webs.js (FoodWebs) and
+     the organism drawings are simple shapes in fw-icons.js (WebIcons). The page keeps which species are
+     removed and how many rounds of the ripple are showing; the statuses are the model's for that round.
+
+     The stage is one 900 by 600 SVG: a row per feeding level, producers at the bottom, "Level N" in the
+     left margin; each species a tag (its drawing, its name, and under it a badge with a shape and the
+     words when the ripple has reached it, never colour alone); an arrow from each food to its eater; and
+     the decomposers as a bar under the web with dashed arrows from every level (a trunk in the right
+     margin, not one line per species, which would cross every row). Tags are sized from their measured
+     text and pushed apart along their row, so nothing overlaps whatever the font.
+
+     Kit pieces used: drag (a tag slides along its row; Enter removes it or adds it back), loop (the
+     ripple, one round each 1.2 s), controls-free toolbar buttons, readouts, announcer, predict (the
+     Ocean question), snapshot and mountStage. Under reduced motion Play shows every round at once as the
+     numbered list, and Step still reveals one at a time. Nothing is stored on this device. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/sim-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .app-header { margin-bottom: 0.6rem; }
+  .app-header .sub, .app-header .back-link { font-size: 1.05rem; }
+  .sim-stage { background: var(--card); }
+
+  /* the picture's own colours, scoped to the picture (no new :root tokens) */
+  #svg { --fw-prod: #dcefd6; --fw-anim: #dce8f5; --fw-down: #fbe0dc; --fw-up: #d9f0dc; --fw-band: rgba(31, 58, 95, 0.05); }
+  [data-theme="dark"] #svg { --fw-prod: #23402a; --fw-anim: #1f3350; --fw-down: #4d2622; --fw-up: #1f4228; --fw-band: rgba(255, 255, 255, 0.05); }
+  #svg text { fill: var(--ink); font-size: 20px; }
+  #svg .fw-name { font-size: 24px; font-weight: 700; }
+  #svg .fw-badge-text { font-size: 18px; }
+  #svg .fw-title { font-size: 22px; font-weight: 700; }
+  .fw-band { fill: var(--fw-band); }
+  .fw-box { fill: var(--card); stroke: var(--ink); stroke-width: 2.5; }
+  .fw-producer .fw-box { fill: var(--fw-prod); }
+  .fw-tag { cursor: grab; }
+  .fw-tag:focus { outline: none; }
+  .fw-tag:focus-visible .fw-box, .fw-sel .fw-box { stroke: var(--accent); stroke-width: 5; }
+  .fw-removed .fw-box { stroke-dasharray: 8 6; fill: var(--card); }
+  .fw-removed .fw-art, .fw-removed .fw-name { opacity: 0.55; }
+  .fw-ic { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+  .fw-ic-f { fill: var(--fw-anim); }
+  .fw-producer .fw-ic-f { fill: #6aa84f; }
+  .fw-badge-box { fill: var(--card); stroke: var(--ink); stroke-width: 1.5; }
+  .fw-badge[data-status="collapse"] .fw-badge-box, .fw-badge[data-status="removed"] .fw-badge-box,
+  .fw-badge[data-status="decrease"] .fw-badge-box, .fw-badge[data-status="slight"] .fw-badge-box { fill: var(--fw-down); }
+  .fw-badge[data-status="increase"] .fw-badge-box { fill: var(--fw-up); }
+  .fw-glyph { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .fw-arrow { stroke: var(--ink); stroke-width: 2.5; }
+  .fw-head { fill: var(--ink); }
+  .fw-arrow-off { stroke-dasharray: 6 6; opacity: 0.35; }
+  .fw-head-off { opacity: 0.35; }
+  .fw-decomp { fill: var(--card-2); stroke: var(--ink); stroke-width: 2; }
+  .fw-dash { stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 8 6; fill: none; }
+
+  /* the readouts and the ripple list are read from the back of the room: 24 px and up */
+  #outs .sim-readouts, #outs .sim-readout > .sim-label { font-size: 1.5rem; }
+  #outs .sim-readout > .sim-value { font-size: 1.5rem; }
+  #outs [data-sim-part="value"] { white-space: normal; text-align: right; }
+  .fw-rounds-wrap h2 { margin: 0 0 0.3rem; font-size: 1.5rem; }
+  .fw-rounds { margin: 0; padding-left: 1.6rem; font-size: 1.5rem; line-height: 1.3; }
+  .fw-rounds li { margin-bottom: 0.45rem; overflow-wrap: anywhere; }
+  .fw-rounds .fw-round-head { font-weight: 700; }
+  .fw-rounds ul { margin: 0.15rem 0 0; padding-left: 1.1rem; list-style: disc; }
+  .fw-rounds ul li { margin-bottom: 0.25rem; }
+  .fw-empty { margin: 0; font-size: 1.5rem; color: var(--muted); }
+  .fw-note { margin: 0; font-size: 1.1rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <a class="back-link" href="../index.html">&larr; Toolkit</a>
+    <h1>Food Web</h1>
+    <p class="sub">Press a species to take it out of the web, then play the ripple: who may disappear, who may decrease, who may increase, and why.</p>
+  </div>
+</header>
+<main>
+  <div class="toolbar sim-toolbar" id="bar">
+    <button type="button" class="sim-btn" id="play">Play ripple</button>
+    <button type="button" class="sim-btn" id="step">Step</button>
+    <button type="button" class="sim-btn" id="reset">Reset web</button>
+    <button type="button" class="sim-btn" id="ask">Predict</button>
+    <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="full">Fullscreen</button>
+  </div>
+  <div id="simApp" class="sim-app">
+    <div id="stage" class="sim-stage paper-sheet">
+      <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="A food web"></svg>
+    </div>
+    <div id="panel" class="sim-side">
+      <div id="outs"></div>
+      <section class="fw-rounds-wrap" id="roundsWrap" aria-labelledby="roundsTitle">
+        <h2 id="roundsTitle">The ripple</h2>
+        <p class="fw-empty" id="roundsEmpty">Take a species out to start a ripple.</p>
+        <ol class="fw-rounds" id="rounds"></ol>
+      </section>
+      <p class="fw-note">Press a species (or Tab to it and press Enter) to take it out or put it back. The arrow keys slide it along its row.</p>
+      <p class="fw-note">Level = one more than the highest level it eats. Arrows show energy moving from the food to the eater.</p>
+      <p class="fw-note" id="webNote"></p>
+      <p class="fw-note">A model, not a forecast: it says what may happen, not how many. It leaves out competition and predators switching to other food, so a “may increase” can turn out the other way. Real animals eat more than any web can show.</p>
+    </div>
+  </div>
+</main>
+<script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/sim-kit.js"></script>
+<script src="../_shared/list-sentence.js"></script>
+<script src="food-web/fw-model.js"></script>
+<script src="food-web/fw-webs.js"></script>
+<script src="food-web/fw-icons.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var M = WebModel;
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = $('svg'), panelEl = $('panel');
+
+  /* the geometry of the picture */
+  var X0 = 112, X1 = 856;              /* where tags may sit along a row (X0 is moved to just after the measured "Level N") */
+  var Y0 = 56, Y1 = 530;               /* the rows, top to bottom */
+  var TAG_H = 68, PAD = 8, ICON = 40, GAP = 10;
+  var DEC_Y = 544, DEC_H = 46, TRUNK_X = 878;
+  var ROUND_S = 1.2;
+
+  /* the web and the run */
+  var webId = 'ocean';
+  var web = FoodWebs.get(webId);
+  var S = { removed: [], shown: 0, selected: null, cx: {} };
+  var result = M.ripple(web, []), said = [];
+
+  function el(name, attrs, parent, text) {
+    var n = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+  function r1(v) { return (Math.round(v * 10) / 10).toString(); }
+  function sp(id) { for (var i = 0; i < web.species.length; i++) if (web.species[i].id === id) return web.species[i]; return null; }
+  function lower(s) { return s.toLowerCase(); }
+
+  var LEVELS = {}, ROWS = [];
+  function laneTop(k) { return Y0 + (ROWS.length - k) * ((Y1 - Y0) / ROWS.length); }   /* k is 1-based; level 1 at the bottom */
+  function laneH() { return (Y1 - Y0) / ROWS.length; }
+  function tagTop(id) { var k = LEVELS[id]; return laneTop(k) + (laneH() - TAG_H) / 2; }
+
+  /* the statuses showing now: the removal itself, or the last round shown */
+  function statuses() {
+    if (S.shown > 0) return result.rounds[S.shown - 1].statuses;
+    return result.start;
+  }
+  var forced = null;   /* a suite may paint one status on every tag, to measure the longest words */
+
+  /* ── the picture ── */
+  var gBands = el('g', {}, svg), gTitle = el('g', {}, svg), gDecomp = el('g', {}, svg), gArrows = el('g', {}, svg), gTags = el('g', {}, svg);
+  var tags = {};
+
+  function glyph(g, status, x, y) {
+    if (status === 'removed' || status === 'collapse') el('path', { d: 'M' + x + ' ' + (y - 7) + ' l14 14 M' + (x + 14) + ' ' + (y - 7) + ' l-14 14', 'class': 'fw-glyph' }, g);
+    else if (status === 'decrease' || status === 'slight') el('path', { d: 'M' + (x + 7) + ' ' + (y - 9) + ' v17 M' + x + ' ' + (y + 1) + ' l7 7 l7 -7', 'class': 'fw-glyph' }, g);
+    else if (status === 'increase') el('path', { d: 'M' + (x + 7) + ' ' + (y + 9) + ' v-17 M' + x + ' ' + (y - 1) + ' l7 -7 l7 7', 'class': 'fw-glyph' }, g);
+  }
+
+  function badgeWords(status) { return status === 'removed' ? 'Removed' : M.statusWords(status); }
+
+  function buildWeb() {
+    LEVELS = M.levels(web); ROWS = M.byLevel(web);
+    clear(gBands); clear(gTitle); clear(gDecomp); clear(gArrows); clear(gTags);
+    Object.keys(tags).forEach(function (id) { tags[id].drag.destroy(); });
+    tags = {}; S.cx = {};
+    el('text', { x: 16, y: 34, 'class': 'fw-title', id: 'webTitle' }, gTitle, web.name + ' food web');
+    var legend = el('g', { id: 'legend' }, gTitle);
+    var lt = el('text', { x: 884, y: 34, 'text-anchor': 'end', id: 'legendText' }, legend, 'Arrows show energy moving to the eater');
+    var lx = 884 - lt.getComputedTextLength() - 8;
+    el('line', { x1: r1(lx - 52), y1: 27, x2: r1(lx - 12), y2: 27, 'class': 'fw-arrow' }, legend);
+    el('path', { d: 'M' + r1(lx) + ' 27 l-14 -7 v14 Z', 'class': 'fw-head' }, legend);
+    ROWS.forEach(function (ids, i) {
+      var k = i + 1, top = laneTop(k);
+      if (k % 2) el('rect', { x: 8, y: r1(top), width: 884, height: r1(laneH()), 'class': 'fw-band' }, gBands);
+      el('text', { x: 16, y: r1(top + laneH() / 2 + 7), 'class': 'fw-lane', 'data-lane': k }, gBands, 'Level ' + k);
+    });
+    var widest = 0;
+    gBands.querySelectorAll('.fw-lane').forEach(function (t) { widest = Math.max(widest, t.getComputedTextLength()); });
+    X0 = Math.ceil(16 + widest + 12);
+    /* the decomposers: a bar under the web, dashed arrows in from every level */
+    el('rect', { x: X0 - 4, y: DEC_Y, width: TRUNK_X + 14 - (X0 - 4), height: DEC_H, rx: 8, 'class': 'fw-decomp' }, gDecomp);
+    el('text', { x: X0 + 10, y: DEC_Y + 30, id: 'decompText' }, gDecomp, 'Decomposers (bacteria, fungi) break down remains from every level');
+    var topMid = laneTop(ROWS.length) + laneH() / 2;
+    el('path', { d: 'M' + TRUNK_X + ' ' + r1(topMid) + ' V' + (DEC_Y - 12), 'class': 'fw-dash' }, gDecomp);
+    el('path', { d: 'M' + TRUNK_X + ' ' + DEC_Y + ' l-7 -13 h14 Z', 'class': 'fw-head' }, gDecomp);
+    ROWS.forEach(function (ids, i) {
+      var y = laneTop(i + 1) + laneH() / 2;
+      el('path', { d: 'M' + (X1 + 4) + ' ' + r1(y) + ' H' + TRUNK_X, 'class': 'fw-dash' }, gDecomp);
+    });
+    /* the tags, in level order (the Tab order: producers first) */
+    ROWS.forEach(function (ids) {
+      ids.forEach(function (id, j) {
+        var s = sp(id);
+        var g = el('g', { 'class': 'fw-tag' + (s.kind === 'producer' ? ' fw-producer' : ''), 'data-id': id }, gTags);
+        var box = el('rect', { height: TAG_H, rx: 10, 'class': 'fw-box' }, g);
+        var art = el('g', { 'class': 'fw-art' }, g);
+        WebIcons.shapes(s.icon).forEach(function (p) {
+          var a = p[1], cls = a.cls; delete a.cls; a['class'] = cls;
+          el(p[0], a, art);
+        });
+        var name = el('text', { 'class': 'fw-name' }, g, s.name);
+        var badge = el('g', { 'class': 'fw-badge' }, g);
+        tags[id] = { g: g, box: box, art: art, name: name, badge: badge, w: 0 };
+        S.cx[id] = X0 + (X1 - X0) * (j + 0.5) / ids.length;
+      });
+    });
+    ROWS.forEach(function (ids) { ids.forEach(makeDrag); });
+    $('webNote').textContent = web.note || '';
+    $('webNote').hidden = !web.note;
+  }
+
+  /* size each tag from its measured text, then push the tags of a row apart so none overlap */
+  function layoutTags(st) {
+    Object.keys(tags).forEach(function (id) {
+      var t = tags[id], status = forced || st[id];
+      clear(t.badge);
+      var words = badgeWords(status);
+      var nameW = t.name.getComputedTextLength();
+      var bw = 0;
+      if (words) {
+        t.badge.setAttribute('data-status', status);
+        var bt = el('text', { 'class': 'fw-badge-text' }, t.badge, words);
+        bw = 24 + bt.getComputedTextLength() + 8;
+        t.badgeText = bt;
+      } else {
+        t.badge.removeAttribute('data-status');
+        t.badgeText = null;
+      }
+      t.status = status;
+      t.nameW = nameW; t.bw = bw;
+      t.w = Math.max(PAD + ICON + 8 + nameW + PAD, bw + 2 * 5);
+    });
+    ROWS.forEach(function (ids) {
+      /* a row too long for the picture is drawn smaller as a whole (no preset needs this: the suite
+         holds every preset row at full size; a teacher's own web in part 3 may) */
+      var total = GAP * (ids.length - 1);
+      ids.forEach(function (id) { total += tags[id].w; });
+      var k = Math.min(1, (X1 - X0) / total);
+      ids.forEach(function (id) { tags[id].scale = k; tags[id].sw = tags[id].w * k; });
+      var order = ids.slice().sort(function (a, b) { return S.cx[a] - S.cx[b]; });
+      /* left to right, then right to left, inside X0..X1 */
+      var edge = X0;
+      order.forEach(function (id) { var w = tags[id].sw; S.cx[id] = Math.max(S.cx[id], edge + w / 2); edge = S.cx[id] + w / 2 + GAP * k; });
+      edge = X1;
+      order.slice().reverse().forEach(function (id) { var w = tags[id].sw; S.cx[id] = Math.min(S.cx[id], edge - w / 2); edge = S.cx[id] - w / 2 - GAP * k; });
+    });
+  }
+
+  function drawTags() {
+    Object.keys(tags).forEach(function (id) {
+      var t = tags[id], s = sp(id), w = t.w, left = S.cx[id] - t.sw / 2, top = tagTop(id) + TAG_H * (1 - t.scale) / 2;
+      t.g.setAttribute('transform', 'translate(' + r1(left) + ' ' + r1(top) + ')' + (t.scale < 1 ? ' scale(' + t.scale.toFixed(3) + ')' : ''));
+      t.box.setAttribute('width', r1(w));
+      var hasBadge = !!t.badgeText;
+      var rowW = ICON + 8 + t.nameW, x = (w - rowW) / 2;
+      var nameY = hasBadge ? 27 : 43;
+      t.art.setAttribute('transform', 'translate(' + r1(x) + ' ' + (nameY - 28) + ') scale(0.8) translate(0 5)');
+      t.name.setAttribute('x', r1(x + ICON + 8)); t.name.setAttribute('y', nameY);
+      if (hasBadge) {
+        var bx = (w - t.bw) / 2;
+        var bb = el('rect', { x: r1(bx), y: 38, width: r1(t.bw), height: 26, rx: 13, 'class': 'fw-badge-box' });
+        t.badge.insertBefore(bb, t.badge.firstChild);
+        glyph(t.badge, t.status, bx + 7, 51);
+        t.badgeText.setAttribute('x', r1(bx + 26)); t.badgeText.setAttribute('y', 57);
+      }
+      t.g.classList.toggle('fw-removed', S.removed.indexOf(id) >= 0);
+      t.g.classList.toggle('fw-sel', S.selected === id);
+      t.g.setAttribute('aria-label', s.name);
+      t.drag.setValueText(tagWords(id));
+    });
+  }
+
+  /* an arrow from each food (its top edge) to each eater (its bottom edge), spread along the edges */
+  function drawArrows() {
+    clear(gArrows);
+    var gone = {};
+    S.removed.forEach(function (id) { gone[id] = true; });
+    var attachTop = {}, attachBot = {};
+    web.species.forEach(function (s) {
+      var eaters = M.eatersOf(web, s.id).sort(function (a, b) { return S.cx[a] - S.cx[b]; });
+      eaters.forEach(function (e, i) { attachTop[s.id + '>' + e] = S.cx[s.id] - tags[s.id].sw / 2 + tags[s.id].sw * (i + 1) / (eaters.length + 1); });
+      var foods = s.eats.slice().sort(function (a, b) { return S.cx[a] - S.cx[b]; });
+      foods.forEach(function (f, i) { attachBot[f + '>' + s.id] = S.cx[s.id] - tags[s.id].sw / 2 + tags[s.id].sw * (i + 1) / (foods.length + 1); });
+    });
+    web.species.forEach(function (eater) {
+      eater.eats.forEach(function (food) {
+        var key = food + '>' + eater.id;
+        var x1 = attachTop[key], y1 = tagTop(food) + TAG_H * (1 - tags[food].scale) / 2, x2 = attachBot[key], y2 = tagTop(eater.id) + TAG_H * (1 + tags[eater.id].scale) / 2;
+        var dx = x2 - x1, dy = y2 - y1, len = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / len, uy = dy / len;
+        var off = gone[food] || gone[eater.id];
+        var bx = x2 - ux * 14, by = y2 - uy * 14;
+        el('line', { x1: r1(x1), y1: r1(y1), x2: r1(bx), y2: r1(by), 'class': 'fw-arrow' + (off ? ' fw-arrow-off' : ''), 'data-from': food, 'data-to': eater.id }, gArrows);
+        el('path', { d: 'M' + r1(x2) + ' ' + r1(y2) + ' L' + r1(bx - uy * 7) + ' ' + r1(by + ux * 7) + ' L' + r1(bx + uy * 7) + ' ' + r1(by - ux * 7) + ' Z',
+          'class': 'fw-head' + (off ? ' fw-head-off' : ''), 'data-from': food, 'data-to': eater.id }, gArrows);
+      });
+    });
+  }
+
+  function render() {
+    layoutTags(statuses());
+    drawTags();
+    drawArrows();
+  }
+
+  /* ── words ── */
+  function foodWords(s) { return s.eats.length ? 'eats ' + ListSentence.join(s.eats.map(function (f) { return lower(sp(f).name); })) : 'a producer: it makes its own food from sunlight'; }
+  function tagWords(id) {
+    var s = sp(id), st = statuses()[id];
+    var bits = [s.name + ', level ' + LEVELS[id], foodWords(s)];
+    if (st === 'removed') bits.push('taken out of the web');
+    else if (st !== 'stable') bits.push(M.statusWords(st));
+    bits.push('Enter takes it out or puts it back');
+    return bits.join('. ') + '.';
+  }
+  function removedWords() {
+    return S.removed.length ? ListSentence.join(S.removed.map(function (id) { return sp(id).name; })) : 'none';
+  }
+  function rippleWords() {
+    if (!S.removed.length) return 'Nothing taken out';
+    if (!result.rounds.length) return 'No change';
+    return 'Round ' + S.shown + ' of ' + result.rounds.length;
+  }
+  function describe() {
+    var st = statuses(), parts = [web.name + ' food web, ' + web.species.length + ' species.'];
+    if (!S.removed.length) return parts[0] + ' Nothing has been taken out.';
+    parts.push('Taken out: ' + removedWords() + '.');
+    if (S.shown) {
+      var by = {};
+      web.species.forEach(function (s) { if (st[s.id] !== 'stable' && st[s.id] !== 'removed') (by[st[s.id]] = by[st[s.id]] || []).push(s.name); });
+      ['collapse', 'decrease', 'slight', 'increase'].forEach(function (k) {
+        if (by[k]) parts.push(ListSentence.join(by[k]) + ' ' + M.statusWords(k) + '.');
+      });
+      parts.push(rippleWords() + '.');
+    }
+    return parts.join(' ');
+  }
+
+  /* ── the side column ── */
+  var announcer = window.live = SimKit.announcer(document.body);
+  var outs = window.outs = SimKit.readouts($('outs'), [
+    { id: 'count', label: 'Species' },
+    { id: 'selected', label: 'Selected' },
+    { id: 'removed', label: 'Taken out' },
+    { id: 'round', label: 'Ripple' }
+  ]);
+  var roundsEl = $('rounds'), emptyEl = $('roundsEmpty');
+  function showRounds() {
+    var text = M.sentences(web, result);
+    while (roundsEl.firstChild) roundsEl.removeChild(roundsEl.firstChild);
+    for (var r = 0; r < S.shown; r++) {
+      var li = document.createElement('li');
+      var head = document.createElement('span');
+      head.className = 'fw-round-head';
+      head.textContent = 'Round ' + (r + 1);
+      li.appendChild(head);
+      var ul = document.createElement('ul');
+      text[r].forEach(function (line) {
+        var item = document.createElement('li');
+        item.textContent = line;
+        ul.appendChild(item);
+      });
+      li.appendChild(ul);
+      roundsEl.appendChild(li);
+    }
+    if (!S.removed.length) emptyEl.textContent = 'Take a species out to start a ripple.';
+    else if (!result.rounds.length) emptyEl.textContent = 'Nothing else in this web changes.';
+    else if (!S.shown) emptyEl.textContent = 'Press Play ripple or Step to see what may happen.';
+    else if (S.shown >= result.rounds.length) emptyEl.textContent = 'The ripple has settled: nothing more changes.';
+    else emptyEl.textContent = 'Step for the next round.';
+    roundsEl.hidden = !S.shown;
+  }
+  function showReadouts() {
+    outs.setText('count', String(web.species.length));
+    outs.setText('selected', S.selected ? sp(S.selected).name + ', level ' + LEVELS[S.selected] : 'none');
+    outs.setText('removed', removedWords());
+    outs.setText('round', rippleWords());
+    svg.setAttribute('aria-label', describe());
+  }
+  function refresh() { render(); showReadouts(); showRounds(); }
+
+  /* ── taking species out and putting them back ── */
+  function setRemoved(list) {
+    loop.pause('user');
+    S.removed = web.species.map(function (s) { return s.id; }).filter(function (id) { return list.indexOf(id) >= 0; });
+    result = M.ripple(web, S.removed);
+    S.shown = 0;
+    refresh();
+  }
+  function toggle(id) {
+    var on = S.removed.indexOf(id) >= 0;
+    S.selected = id;
+    setRemoved(on ? S.removed.filter(function (x) { return x !== id; }) : S.removed.concat([id]));
+    var name = sp(id).name;
+    if (on) announcer.announce(name + ' is back in the web. ' + (S.removed.length ? 'Press Play ripple or Step to see what may happen.' : 'Nothing is taken out.'));
+    else announcer.announce(name + ' taken out of the web. ' + (result.rounds.length ? 'Press Play ripple or Step to see what may happen.' : 'Nothing else in this web changes.'));
+  }
+
+  /* ── the ripple: one round a step ── */
+  function roundText(r) { return 'Round ' + r + ' of ' + result.rounds.length + '. ' + M.sentences(web, result)[r - 1].join(' '); }
+  var loop = window.loop = SimKit.loop({
+    dt: ROUND_S,
+    step: function () { if (S.shown < result.rounds.length) { S.shown++; said.push(S.shown); } },
+    until: function () { return S.shown >= result.rounds.length; },
+    draw: function () {
+      refresh();
+      while (said.length) { var r = said.shift(); if (loop.running) announcer.announce(roundText(r)); }
+    },
+    onReset: function () { S.shown = 0; said = []; if (window.__ready) refresh(); }
+  });
+  var playBtn = $('play');
+  loop.on('play', function () { playBtn.textContent = 'Pause'; });
+  loop.on('pause', function (reason) {
+    playBtn.textContent = 'Play ripple';
+    if (reason === 'hidden') announcer.announce(loop.hiddenNote);
+  });
+  loop.on('end', function () {
+    refresh();
+    announcer.announce(roundText(S.shown) + ' The ripple has settled.');
+  });
+  function play() {
+    if (loop.running) { loop.pause('user'); announcer.announce('Paused. ' + describe()); return; }
+    if (!S.removed.length) { announcer.announce('Take a species out first: press it, or Tab to it and press Enter.', { assertive: true }); return; }
+    if (!result.rounds.length) { announcer.announce('Nothing else in this web changes.'); return; }
+    if (S.shown >= result.rounds.length) { S.shown = 0; said = []; }
+    if (SimKit.motion.reduced()) {
+      /* no animation: every round at once, as the numbered list */
+      S.shown = result.rounds.length;
+      refresh();
+      announcer.announce('All ' + result.rounds.length + ' rounds. ' + describe());
+      return;
+    }
+    loop.play();
+  }
+  function step() {
+    loop.pause('user');
+    if (!S.removed.length) { announcer.announce('Take a species out first: press it, or Tab to it and press Enter.'); return; }
+    if (S.shown >= result.rounds.length) {
+      refresh();
+      announcer.announce(result.rounds.length ? 'The ripple has settled after ' + result.rounds.length + (result.rounds.length === 1 ? ' round.' : ' rounds.') : 'Nothing else in this web changes.');
+      return;
+    }
+    S.shown++;
+    refresh();
+    announcer.announce(roundText(S.shown) + (S.shown >= result.rounds.length ? ' The ripple has settled.' : ''));
+  }
+  function resetWeb() {
+    loop.pause('user');
+    S.selected = null;
+    setRemoved([]);
+    announcer.announce('Every species is back. ' + describe());
+  }
+  playBtn.addEventListener('click', play);
+  $('step').addEventListener('click', step);
+  $('reset').addEventListener('click', resetWeb);
+
+  /* ── a tag: press or Enter to take it out, drag or the arrow keys (20 px) to slide it ── */
+  function bounds(id) {
+    var row = ROWS[LEVELS[id] - 1].slice().sort(function (a, b) { return S.cx[a] - S.cx[b]; });
+    var i = row.indexOf(id), w = tags[id].sw || 0, g = GAP * (tags[id].scale || 1);
+    var lo = i > 0 ? S.cx[row[i - 1]] + (tags[row[i - 1]].sw || 0) / 2 + g + w / 2 : X0 + w / 2;
+    var hi = i < row.length - 1 ? S.cx[row[i + 1]] - (tags[row[i + 1]].sw || 0) / 2 - g - w / 2 : X1 - w / 2;
+    return { minX: Math.round(lo), maxX: Math.round(Math.max(lo, hi)) };
+  }
+  function makeDrag(id) {
+    var t = tags[id];
+    var moved = false;
+    t.drag = SimKit.drag(t.g, {
+      coords: 'svg', axis: 'x', keyboardStep: 20, keyboardBig: 60,
+      bounds: function () { return bounds(id); },
+      position: function () { return { x: S.cx[id], y: tagTop(id) + TAG_H / 2 }; },
+      label: sp(id).name,
+      onStart: function () { moved = false; },
+      onMove: function (p) { if (Math.abs(p.dx) > 3) moved = true; if (moved) { S.cx[id] = p.x; render(); } },
+      onEnd: function (p, ev) {
+        if (!moved) { toggle(id); return; }
+        S.cx[id] = p.x; S.selected = id; refresh();
+        if (ev) announcer.announce(sp(id).name + ' moved along level ' + LEVELS[id] + '.');
+      },
+      onCancel: function (p) { S.cx[id] = p.x; refresh(); },
+      onNudge: function (dx, dy, ev, p) {
+        S.cx[id] = p.x; S.selected = id; refresh();
+        announcer.announce(sp(id).name + ' moved along level ' + LEVELS[id] + '.', { throttleMs: 600 });
+      },
+      valueText: function () { return tagWords(id); }
+    });
+    t.g.addEventListener('keydown', function (ev) {
+      if ((ev.key === 'Enter' || ev.key === ' ') && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { ev.preventDefault(); toggle(id); }
+    });
+    t.g.addEventListener('focus', function () {
+      if (S.selected !== id) { S.selected = id; showReadouts(); drawTags(); }
+    });
+  }
+
+  /* ── the prediction ── */
+  var gate = window.gate = SimKit.predict(panelEl, {
+    prompts: [
+      { id: 'krill', question: 'Krill disappear. Which animal is in the most danger of disappearing?',
+        choices: [{ id: 'blue-whale', label: 'Blue whale' }, { id: 'herring', label: 'Herring' }, { id: 'orca', label: 'Orca' }],
+        answer: 'blue-whale',
+        explain: 'The blue whale. In this web krill are its only food, so it may disappear. Herring still have zooplankton to eat, and the orca eats seals and tuna, so they may decrease instead. Real blue whales eat almost nothing but krill.' }
+    ],
+    hide: [svg, outs.el, $('roundsWrap')],
+    loop: loop,
+    announcer: announcer,
+    onShow: function () { S.selected = null; setRemoved([]); },
+    onReveal: function () { setRemoved(['krill']); S.shown = result.rounds.length; refresh(); }
+  });
+  panelEl.insertBefore(gate.el, panelEl.firstChild);
+  function ask() { if (gate.open === null || gate.revealed) gate.next(); }
+  $('ask').addEventListener('click', ask);
+
+  /* ── snapshot ── */
+  $('shot').addEventListener('click', function () {
+    var name = 'food-web-' + webId + (S.removed.length ? '-without-' + S.removed.join('-') : '') + (S.shown ? '-round-' + S.shown : '');
+    SimKit.snapshot.save($('stage'), { filename: name, width: 900, caption: describe(), announcer: announcer })
+      .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
+  });
+
+  window.mounted = SimKit.mountStage($('simApp'), {
+    fullscreenButton: $('full'), loop: loop, gate: gate,
+    hotkeys: { ' ': play, '.': step, r: resetWeb, p: ask }
+  });
+
+  /* for the suite */
+  window.fw = {
+    state: S, web: function () { return web; }, result: function () { return result; }, statuses: statuses,
+    toggle: toggle, setRemoved: setRemoved, step: step, play: play, refresh: refresh,
+    force: function (st) { forced = st || null; render(); },
+    tag: function (id) { return tags[id]; }, geometry: { X0: X0, X1: X1, Y0: Y0, Y1: Y1, TAG_H: TAG_H, DEC_Y: DEC_Y }
+  };
+
+  window.__ready = true;
+  buildWeb();
+  refresh();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>
