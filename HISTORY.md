@@ -9,6 +9,43 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-224 E01 part A (selector line code): 055's bank as data, seven new error types, the Grade menu and the "why" (improvement list row 117, 2026-12-06, `CACHE_VERSION` v759; no decision number)
+
+- **The built-ins are data.** `Tools/daily-editing-warmup-generator/deg-bank.js` publishes `DegBank = { LABELS, ROWS }` (modelled on 053's
+  `ctcg-bank.js`); a row is `[broken, fixed, category, grade, why]` and its id is still `'b' + index`, so the file is **append only**. b0 to b23
+  keep F1's text, category and place (`bank-logic.test.mjs` holds them to a frozen copy); E01 gave them a grade and a why. The 24 grades
+  (6: eleven, 7: nine, 8: four) and whys were checked by a second model (Sonnet): no row rejected; its one style note, b12's "agrees with its
+  subject, subjects", was taken (now "…not with the words after the verb, so the plural subject takes are").
+- **Menus from the labels.** The Error type filter, Add a sentence's menu and the bulk import's default are built from `LABELS` (the week's two
+  foci and a custom row's menu already were), so the lists cannot drift; a custom row's option label is now escaped. Seven new keys: `commas`,
+  `dialogue`, `pronoun-case`, `verb-tense`, `fragments`, `semicolons`, `mixed`. **Call:** the old `pronouns` and `other` stay (b4, b7, b13, b15 and
+  teachers' sentences are filed under them, and a key is stored and shared); `pronouns` sits before `pronoun-case` so a pasted "pron" still means
+  Pronouns. `DegImport.categoryOf` (pinned in `bank-logic.test.mjs` against the real labels) maps the new words ("comma", "dialogue", "pronoun case", "semi", "verb",
+  "frag", "mixed") to the new keys; "tense" alone matches nothing and files under the fallback, counted as unknown.
+- **Grade menu** (All grades, 6, 7, 8) beside Error type: `grade` is stored in `deg_settings_v1` as a number only when a grade is chosen; a
+  teacher's own sentences have no grade and always show. The projector, the worksheet and (a call: the week has no filter of its own) the
+  Monday to Friday week follow it; the week's focus line names the grade, and a grade too narrow for a week says to try All grades. The
+  rotation (E02 part 1) is unchanged: changing Grade starts from that list's unseen set, and a list's wrap clears only its own ids. The cycle
+  number stays the tool's own, as it was for Error type.
+- **The why.** Reveal shows `#displayWhy` (textContent) under the error type. The worksheet key and the week's key print the why under each
+  line in smaller type, unless "Show the why in the key" (default on; `keyWhy: false` stored only when off) is unchecked. A teacher's sentence
+  has an optional Why on the form and on its bank row (`why` stored only when typed); it does not travel in the share link or the bulk import
+  (the spec's call), and the share comment says so. The bank's built-in rows show `[Type · Grade N]` and the why.
+- **The fullscreen card fix** (AI-210's verifier): on stage the card was `flex: 1` with `min-height: 28vh`, which replaced the flex item's
+  content minimum, so after Reveal the card could be shorter than its content and the centred content spilled 0.6 px past both edges at
+  1280x720. It is `flex: 1 0 auto; min-height: 0` now (the card grows to its content and the stage scrolls before anything leaves it), the
+  sentence size also follows the height (`min(4.4vw, 6vh)`), and under 800 px tall the card's padding and gaps shrink.
+- **Deliberate edits to old suites:** `smoke-import.mjs`'s b4/b20 bank-row patterns now include "· Grade N" and the why; `smoke-rotation.mjs`'s
+  week-key category regex reads the line's first text node (the why is a span after it); its layout check measures text **and buttons** against
+  `.display-card` (it measured the stage on fullscreen) to 0.01 px (it allowed 1 px, which could not see a 0.6 px overflow), every sentence
+  both shown and revealed, plus a teacher's sentence that takes three lines on stage with a why. With the old CSS that check fails at all three
+  sizes; with the new it passes under both the default fonts and DejaVu. `smoke-entities.mjs` reads the real count from `DegBank` and
+  round-trips an entity-shaped why.
+- Tests: new `test:editing-bank-logic` (pure Node, 17 checks; the part B counts print as SKIP until the bank reaches 150 rows),
+  `test:editing-rotation-page` 209 (both fonts), `test:editing-import` 49, `test:daily-editing-warmup` 25, `test:a11y -- --only 055`, `test:theme`,
+  `test:registry`, the read-only guards.
+- Not built: part B, the 132 new rows (BACKLOG 055). Not verified: anything on paper; a real projector.
+
 ## AI-222 E13 session 1 (selector line code): 049 named menus (improvement list row 116, 2026-12-06, `CACHE_VERSION` v758; no decision number)
 
 - **Named menus**, same pattern as 070 (E10): `btmg_menus_list_v1` (names), `btmg_menu_v1:<name>` (`{ books }`, covers inside it) and

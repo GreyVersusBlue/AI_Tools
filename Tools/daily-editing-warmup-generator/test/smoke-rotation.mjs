@@ -64,7 +64,8 @@ const rot = page => page.textContent('#rotLine');
 const num = page => page.textContent('#displayNum');
 const next = page => page.click('#nextBtn');
 
-/* Every line box of every text node under `root`, checked against `box`; and, when asked, that no two
+/* Every line box of every text node under `root`, and every visible button, checked against `box` to
+   the hundredth of a pixel (AI-210's overflow was 0.6 px, so a 1 px allowance would not see it); and, when asked, that no two
    lines of different nodes overlap by more than a third of a line. Runs in the page. */
 const LAYOUT = `(function (rootSel, boxSel, overlap) {
   var root = document.querySelector(rootSel), box = document.querySelector(boxSel);
@@ -80,10 +81,17 @@ const LAYOUT = `(function (rootSel, boxSel, overlap) {
     Array.prototype.forEach.call(r.getClientRects(), function (q) {
       if (q.width < 1 || q.height < 1) return;
       rects.push({ q: q, t: n.textContent.trim().slice(0, 30) });
-      if (q.left < B.left - 1 || q.right > B.right + 1 || q.top < B.top - 1 || q.bottom > B.bottom + 1)
+      if (q.left < B.left - 0.01 || q.right > B.right + 0.01 || q.top < B.top - 0.01 || q.bottom > B.bottom + 0.01)
         bad.push('outside: "' + n.textContent.trim().slice(0, 40) + '" ' + [q.left, q.top, q.right, q.bottom].map(Math.round) + ' box ' + [B.left, B.top, B.right, B.bottom].map(Math.round));
     });
   }
+  Array.prototype.forEach.call(root.querySelectorAll('button'), function (el) {
+    var st = getComputedStyle(el);
+    if (st.visibility === 'hidden' || st.display === 'none' || !el.getClientRects().length) return;
+    var q = el.getBoundingClientRect();
+    if (q.left < B.left - 0.01 || q.right > B.right + 0.01 || q.top < B.top - 0.01 || q.bottom > B.bottom + 0.01)
+      bad.push('button outside: "' + el.textContent.trim().slice(0, 30) + '" ' + [q.left, q.top, q.right, q.bottom].map(function (v) { return v.toFixed(1); }) + ' box ' + [B.left, B.top, B.right, B.bottom].map(function (v) { return v.toFixed(1); }));
+  });
   if (overlap) for (var i = 0; i < rects.length; i++) for (var j = i + 1; j < rects.length; j++) {
     var a = rects[i].q, b = rects[j].q;
     var ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
@@ -265,7 +273,7 @@ try {
     await page.selectOption('#weekFocus2', 'punctuation');
     await page.click('#weekBuildBtn');
     ok((await page.textContent('#setWeek .sheet-page:first-child')).includes('Focus: Homophones and Punctuation & Apostrophes'), 'two foci are named');
-    const cats = await page.$$eval('#setWeek .key-list li', ns => ns.map(n => /\(([^)]+)\)$/.exec(n.textContent)[1]));
+    const cats = await page.$$eval('#setWeek .key-list li', ns => ns.map(n => /\(([^)]+)\)$/.exec(n.firstChild.textContent)[1])  /* the why is a span after it (E01) */);
     ok(cats.every(c => c === 'Homophones' || c === 'Punctuation & Apostrophes'), 'and every sentence is one of the two: ' + cats.join(' | '));
     // print: only the week is shown; Ctrl+P at rest shows the worksheet
     await page.emulateMedia({ media: 'print' });
@@ -306,6 +314,103 @@ try {
     await page.close();
   }
 
+  // ---- E01 part A: generated menus, the Grade filter, the why ------------------------------------
+  {
+    const page = await open();
+    const cats = await page.$$eval('#categoryFilter option', ns => ns.map(n => n.value));
+    eq(cats, ['', 'capitalization', 'punctuation', 'homophones', 'subject-verb', 'run-ons', 'pronouns', 'commas', 'dialogue',
+      'pronoun-case', 'verb-tense', 'fragments', 'semicolons', 'mixed', 'other'], 'the Error type menu is built from the labels, with the seven new types');
+    for (const sel of ['#newCategory', '#bulkCategory', '#weekFocus1', '#weekFocus2']) {
+      const v = await page.$$eval(sel + ' option', ns => ns.map(n => n.value).filter(Boolean));
+      eq(v, cats.filter(Boolean), `${sel} lists the same types`);
+    }
+    eq(await page.inputValue('#newCategory'), 'other', 'Add a sentence still defaults to Other');
+    eq(await page.inputValue('#bulkCategory'), 'other', 'and so does the bulk default');
+    eq(await page.$$eval('#gradeFilter option', ns => ns.map(n => n.textContent)), ['All grades', 'Grade 6', 'Grade 7', 'Grade 8'], 'a Grade menu: All, 6, 7, 8');
+    // the why on Reveal
+    ok(!(await page.isVisible('#displayWhy')), 'the why is hidden until Reveal');
+    await page.click('#revealBtn');
+    ok(await page.isVisible('#displayWhy'), 'Reveal shows the why');
+    eq(await page.textContent('#displayWhy'), 'Use they’re, short for they are, before a verb such as going; their shows that something belongs to them.', 'b0’s why');
+    await page.click('#revealBtn');
+    ok(!(await page.isVisible('#displayWhy')), 'and a second press hides it again');
+    // grade filter
+    for (let i = 0; i < 3; i++) await next(page);        // b0, b1, b2 seen (all grade 6)
+    await page.selectOption('#gradeFilter', '8');
+    eq(await num(page), 'Sentence 1 of 4', 'Grade 8 narrows the built-ins to its four');
+    eq(await rot(page), 'Seen 0 of 4 · cycle 1', 'and the rotation counts that list');
+    eq(JSON.parse(await page.evaluate(() => localStorage.getItem('deg_settings_v1'))).grade, 8, 'the grade is stored as a number');
+    const g8 = [];
+    for (let i = 0; i < 4; i++) { g8.push(await shown(page)); await next(page); }
+    eq(new Set(g8).size, 4, 'four Nexts show the four grade 8 sentences once each');
+    ok((await rot(page)).includes('cycle 2'), 'and the grade 8 list begins its cycle 2');
+    eq((await seen(page)).ids.filter(id => ['b0', 'b1', 'b2'].includes(id)), ['b0', 'b1', 'b2'], 'the grade 6 marks are left alone');
+    await page.selectOption('#gradeFilter', '6');
+    eq(await rot(page), 'Seen 3 of 11 · cycle 2', 'changing Grade starts from that list’s unseen set (three of grade 6 already seen; the cycle count is the tool’s, as with Error type)');
+    ok(!['their going to the movies tonight', 'the dog chased its tail for an hour', 'your the best friend ive ever had'].includes(await shown(page)), 'so the projector opens on an unseen grade 6 sentence: ' + await shown(page));
+    await page.selectOption('#categoryFilter', 'subject-verb');
+    eq(await num(page), 'Sentence 1 of 2', 'Grade and Error type filter together (grade 6 subject-verb: two)');
+    await page.selectOption('#categoryFilter', 'commas');
+    eq(await shown(page), 'No sentences match this error type and grade.', 'a type with no sentences yet says so');
+    await page.selectOption('#categoryFilter', '');
+    await page.selectOption('#gradeFilter', '');
+    ok(!('grade' in JSON.parse(await page.evaluate(() => localStorage.getItem('deg_settings_v1')))), 'All grades stores no grade');
+    // a teacher's sentence has no grade and always shows; its why is optional
+    await page.click('[data-stage="bank"]');
+    await page.fill('#newBroken', 'me and her walked home');
+    await page.fill('#newFixed', 'She and I walked home.');
+    await page.fill('#newWhy', 'Use subject pronouns for the people doing the action.');
+    await page.selectOption('#newCategory', 'pronoun-case');
+    await page.click('#addSentenceBtn');
+    await page.fill('#newBroken', 'the cat sleep');
+    await page.fill('#newFixed', 'The cat sleeps.');
+    await page.click('#addSentenceBtn');
+    const stored = JSON.parse(await page.evaluate(() => localStorage.getItem('deg_custom_v1')));
+    eq(stored.map(r => Object.keys(r).sort().join()), ['broken,category,fixed,id,why', 'broken,category,fixed,id'], 'the why is stored only when typed');
+    await page.click('[data-stage="display"]');
+    await page.selectOption('#gradeFilter', '7');
+    eq(await num(page), 'Sentence 1 of 11', 'grade 7 is its nine built-ins and both of the teacher’s sentences');
+    await page.selectOption('#categoryFilter', 'pronoun-case');
+    eq(await shown(page), 'me and her walked home', 'the teacher’s sentence is filed under a new type');
+    await page.click('#revealBtn');
+    eq(await page.textContent('#displayWhy'), 'Use subject pronouns for the people doing the action.', 'and Reveal shows its why');
+    await page.selectOption('#categoryFilter', '');
+    await page.selectOption('#gradeFilter', '');
+    // the key's why, on by default, and the checkbox that turns it off
+    await page.click('[data-stage="sheet"]');
+    ok(await page.isChecked('#keyWhy'), 'Show the why in the key is on by default');
+    await page.fill('#sheetCount', '5');
+    await page.click('#buildSheetBtn');
+    const keyRows = await page.$$eval('#sheetKey li', ns => ns.map(n => [n.firstChild.textContent, (n.querySelector('.key-why') || {}).textContent || '']));
+    eq(keyRows.length, 5, 'the key has five lines');
+    ok(keyRows.every(([t]) => /^\d\. [A-Z]/.test(t)), 'each "1. fixed sentence"');
+    ok(keyRows.filter(([, wy]) => wy.length > 10).length >= 4, 'with its why under it');
+    await page.emulateMedia({ media: 'print' });
+    ok(await page.$eval('#sheetKey .key-why', el => getComputedStyle(el).display !== 'none' && parseFloat(getComputedStyle(el).fontSize) < parseFloat(getComputedStyle(el.parentElement).fontSize)), 'printed, in smaller type');
+    await page.emulateMedia({ media: 'screen' });
+    await page.uncheck('#keyWhy');
+    await page.emulateMedia({ media: 'print' });
+    ok(await page.$eval('#sheetKey .key-why', el => getComputedStyle(el).display === 'none'), 'unchecked, the key prints without the why');
+    await page.emulateMedia({ media: 'screen' });
+    eq(JSON.parse(await page.evaluate(() => localStorage.getItem('deg_settings_v1'))).keyWhy, false, 'and the choice is saved');
+    await page.reload(); await settle(page, 150);
+    await page.click('[data-stage="sheet"]');
+    ok(!(await page.isChecked('#keyWhy')), 'and survives a reload');
+    await page.check('#keyWhy');
+    ok(!('keyWhy' in JSON.parse(await page.evaluate(() => localStorage.getItem('deg_settings_v1')))), 'on again, nothing is stored for it');
+    // the week's key carries the why too, and the week follows the Grade menu
+    await page.selectOption('#gradeFilter', '6');
+    await page.click('#weekBuildBtn');
+    ok((await page.textContent('#setWeek .sheet-page:first-child')).includes('Focus: All error types, grade 6'), 'the week names the grade');
+    const wk = await page.$$eval('#setWeek .key-list li', ns => ns.map(n => [n.firstChild.textContent, !!n.querySelector('.key-why')]));
+    eq(wk.filter(([t, has]) => has !== t.includes('The cat sleeps.')).length, 5, 'and its key has a why on each day (none for the teacher’s sentence typed without one): ' + JSON.stringify(wk));
+    await page.selectOption('#weekFocus1', 'subject-verb');
+    await page.click('#weekBuildBtn');
+    ok((await page.textContent('#weekNote')).includes('or All grades'), 'a grade too narrow for a week says to try All grades');
+    eq(page.__errs, [], 'no page errors');
+    await page.close();
+  }
+
   // ---- legibility ----------------------------------------------------------------------------
   {
     const page = await open({ width: 1280, height: 720 });
@@ -322,22 +427,38 @@ try {
   }
 
   // ---- layout: every sentence, three sizes, page and fullscreen --------------------------------
+  // Every built-in, and a teacher's sentence long enough for three lines on stage with a why, each
+  // shown and revealed: every line of text AND every button lies inside .display-card (not merely the
+  // stage), and no two lines overlap. The card used to be 0.6 px short of its revealed content at
+  // 1280x720 on stage (AI-210's verifier); the why adds a line, which made it worse.
+  const LONG = [['deg_custom_v1', JSON.stringify([{ id: 's-long', category: 'run-ons',
+    broken: 'after the science fair ended the students packed up their posters and their models they carried everything to the buses waiting in the parking lot behind the gym',
+    fixed: 'After the science fair ended, the students packed up their posters and their models. They carried everything to the buses waiting in the parking lot behind the gym.',
+    why: 'Two complete sentences cannot run together; end the first with a period, or join them with a comma and a conjunction such as and.' }])]];
   for (const [w, h] of SIZES) {
     for (const full of [false, true]) {
-      const page = await open({ width: w, height: h });
+      const page = await open({ width: w, height: h, store: LONG });
       if (full) { await page.click('#fullscreenBtn'); await settle(page, 250); }
       const where = `${w}x${h}${full ? ' fullscreen' : ''}`;
       const n = Number((/of (\d+)/.exec(await num(page)) || [])[1]);
-      let bad = [], lines = 0;
+      let bad = [], lines = 0, longLines = 0, whys = 0;
       for (let i = 0; i < n; i++) {
-        if (i % 2 === 0) await page.click('#revealBtn');
-        const r = await layout(page, full ? '#stage-display' : '.display-card', full ? '#stage-display' : '.display-card', true);
-        bad = bad.concat(r.bad.map(b => `[${i}] ${b}`)); lines += r.count;
-        if (i % 2 === 0) await page.click('#revealBtn');
+        for (const revealed of [false, true]) {
+          if (revealed) await page.click('#revealBtn');
+          const r = await layout(page, '.display-card', '.display-card', true);
+          bad = bad.concat(r.bad.map(b => `[${i}${revealed ? ' revealed' : ''}] ${b}`)); lines += r.count;
+          if (revealed && await page.$eval('#displayWhy', el => el.getClientRects().length > 0 && el.textContent.length > 0)) whys++;
+          if (revealed && (await shown(page)).startsWith('after the science fair'))
+            longLines = await page.$eval('#displayBroken', el => { var r = document.createRange(); r.selectNodeContents(el); var tops = new Set(); [...r.getClientRects()].forEach(q => tops.add(Math.round(q.top))); return tops.size; });
+          if (revealed) await page.click('#revealBtn');
+        }
         await next(page);
       }
-      eq(bad.slice(0, 3), [], `${where}: all ${n} sentences lie inside the card, no overlap`);
-      ok(lines > n * 3, `${where}: the check saw text lines (${lines})`);
+      eq(n, 25, `${where}: the 24 built-ins and the teacher's sentence are in the rotation`);
+      eq(bad.slice(0, 3), [], `${where}: all ${n} sentences, shown and revealed, lie inside the card (text and buttons), no overlap`);
+      ok(lines > n * 6, `${where}: the check saw text lines (${lines})`);
+      eq(whys, n, `${where}: every revealed sentence showed its why (${whys} of ${n})`);
+      if (full) ok(longLines >= 3, `${where}: the teacher's sentence takes three lines or more on stage (${longLines})`);
       await page.close();
     }
   }

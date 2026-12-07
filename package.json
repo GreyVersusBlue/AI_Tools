@@ -429,6 +429,7 @@
     "test:book-tasting-menus": "node Tools/book-tasting-menu-generator/test/smoke-menus.mjs",
     "test:cognates-worksheets-logic": "node Tools/cognates-false-friends-builder/test/worksheets-logic.test.mjs",
     "test:cognates-worksheets": "node Tools/cognates-false-friends-builder/test/smoke-worksheets.mjs",
+    "test:editing-bank-logic": "node Tools/daily-editing-warmup-generator/test/bank-logic.test.mjs",
     "test:editing-import-logic": "node Tools/daily-editing-warmup-generator/test/import-logic.test.mjs",
     "test:editing-import": "node Tools/daily-editing-warmup-generator/test/smoke-import.mjs",
     "test:editing-rotation": "node Tools/daily-editing-warmup-generator/test/deg-rotation.test.mjs",
