@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-252 E01 part B (selector line code): 055's sentence bank reaches 159, every type at every grade (improvement list row 117, 2026-12-07, `CACHE_VERSION` v790, built as v789 and moved above AI-250's v789; no decision numbers)
+## AI-252 E01 part B (selector line code): 055's sentence bank reaches 159, every type at every grade (improvement list row 117, 2026-12-07, `CACHE_VERSION` v791, built as v789 and moved above AI-250's v789 and v790; no decision numbers)
 
 E01 is complete with this part; part A was AI-224 (v763).
 
@@ -37,7 +37,7 @@ E01 is complete with this part; part A was AI-224 (v763).
   walks the whole filtered list. `smoke-entities.mjs`'s floor is 159.
 - **Not verified:** no language teacher has read the rows (a second model did); no row has been projected in a classroom.
 
-## AI-250 E11 session 2 (selector line code): 072's evidence quotes, point of view and mood, and the worked-example print (improvement list row 114, 2026-12-07, `CACHE_VERSION` v789; no decision numbers). E11 is complete.
+## AI-250 E11 session 2 (selector line code): 072's evidence quotes, point of view and mood, and the worked-example print (improvement list row 114, 2026-12-07, `CACHE_VERSION` v790; no decision numbers). E11 is complete.
 
 - **Evidence from the text.** A new card under the diagram has a quote and a page box for each stage of the layout shown,
   kept in `state.evidence` by box key (switching layout loses nothing). Present and Print list it under the diagram (stage,
@@ -57,7 +57,8 @@ E01 is complete with this part; part A was AI-224 (v763).
   rewritten) and the resolution quote assumed an earlier refusal (rewritten). Pack: `Tools/plot-diagram-builder/pdb-layouts.js`.
 - **Tests.** `test:plot-layouts` 81, `test:plot-diagram` 486, both default fonts and DejaVu only. The suite now measures
   text word by word: a space hanging at the end of a wrapped pre-wrap line read as 3px outside its box under DejaVu.
-  **Not verified:** nothing printed on paper or shown on a real projector.
+  `audit-print --only plot-diagram-builder` found the stepped print boxes could split across a page; they now
+  `break-inside: avoid`, and it is clean. **Not verified:** nothing printed on paper or shown on a real projector.
 
 ## AI-248 G05 part 1 (selector line code): `_shared/remote.js`, the generic phone page, heartbeat and re-offer (improvement list row 140, Path 8 P1, 2026-12-07, `CACHE_VERSION` v788, built as v786 and moved above main's v787; no decision numbers)
 
