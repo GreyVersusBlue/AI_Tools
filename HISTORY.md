@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-232 M19 part 1 (selector line code): new tool 138, Transformations Board — drawing, reflection, translation (improvement list row 124, 2026-12-06, `CACHE_VERSION` v767; no decision numbers)
+## AI-232 M19 part 1 (selector line code): new tool 138, Transformations Board — drawing, reflection, translation (improvement list row 124, 2026-12-06, `CACHE_VERSION` v768, built as v767 and moved above AI-228's v767; no decision numbers)
 
 **Where things stood.** As the spec said: no transformation page existed (`Tools/`, `BACKLOG.md` and `HISTORY.md` checked for "transformation"); 012's `onePlaneSvg` is private to 012 and was not read for code or copied (AI-229 was changing 012 at the same time); 125 was the shell and the drag precedent. Number 138 was assigned by the Operator; no `BACKLOG.md` row existed. Differed from the spec: the spec's triangle A(1, 2) B(4, 2) C(1, 5) has area 4.5 (a right angle at A, legs 3 and 3), not 6, so its "area 6 → 24" for a dilation by 2 is 4.5 → 18; the core test pins 9/2.
 
@@ -27,6 +27,46 @@ to add a to-do to this file, it belongs there instead.
 **Tests.** `test:transformations-board-core` (pure, 64 checks: rationals, parse and format both ways for every n/d in −45..45 × 1..40, the spec triangle under all six reflections (two values each for x = a and y = b, one with a quarter so the image has halves) and three translations with rule and sentence, reflect y-axis then translate (1, 0), area 9/2, perimeter 10.24, orientation; 16 mutants each caught by the spec table; 3,000 random polygons with rational vertices: squared sides and area kept exactly, a reflection reverses orientation and a translation keeps it, a reflection twice and a translation undone are the identity). `test:transformations-board` (port 9180, 258 checks: see its header; includes the Operator's text-inside-its-container sweep over all seven transformations, coordinates on and off, at 1280x720, 1920x1080 and 1024x768, run under the default fonts and under the DejaVu-only fontconfig).
 
 **Not verified.** No real touch screen or projector; a pen or touch drag was not tried (pointer events from a mouse only); no screen reader was listened to (the live region's text is asserted); `check:adoption`'s header row in `BACKLOG.md` was not rewritten.
+
+## AI-228 M08 (selector line code): 066's "Make new mistakes", generated sign, distributive, fraction and percent mistakes with the error named (improvement list row 121, 2026-12-06, `CACHE_VERSION` v767, built as v765 and moved above main's v766; no decision numbers)
+
+Both parts of the spec in one session (the split point, fractions and percent, was not needed).
+
+- **`Tools/math-find-the-mistake-generator/mftm-generate.js`** (`MftmGen`, precached, a plain script): pure, no DOM, no
+  storage, no `Math.random` (the suite runs it in a vm whose `Math.random` throws); a local mulberry32. `TYPES` sign,
+  distribute, fractions, percent; 15 `KINDS`, the spec's list: sub-neg, add-unlike, neg-times-neg, neg-minus-pos;
+  forgot-second, sign-lost, solve-forgot; add-tops-bottoms, sub-tops-bottoms, div-no-flip, mult-common-denominator;
+  decimal-slip, stopped-at-discount, added-percent, wrong-base. `make(type, count, seed)` ('mix' takes the types in turn,
+  no repeated stem in a batch, ids `g<seed>-<n>`). Integer arithmetic only; decimals and money are written from whole
+  numbers.
+- **066.** A "Make new mistakes" card above the tabs: kind (the four and One of each), how many (1-20, default 5), a
+  visible seed box (blank picks one; the status line names it so the set can be typed back), Make problems, Clear made
+  mistakes. Made problems live in a `generated` array only: in `allProblems()`, the projector (which jumps to the first new
+  one), the worksheet and key (with the "Common mistake" line), never in localStorage, a share link or "Show my problems as
+  rows". The bank marks them "made, seed N" with no Disable/Delete. At most 200; a seed pressed twice adds nothing.
+- **ML-85's older note, fixed:** the bank list now follows the topic and grade-band filters ("Showing N of M ..."); the
+  heading still counts the whole bank, so the two older suites that read `#bankCount` are unchanged.
+- **Calls taken.** solve-forgot (a(x + c) = d) is filed under Two-Step Equations, where b1 and b30 already are, not under
+  Expressions with the other distributive kinds. Names the spec left open: "Turned subtracting a positive into adding"
+  (the spec's "Subtracted a positive as adding" read oddly), "Lost the sign change on the second term" (sign-lost),
+  "Moved the decimal point one place, not two", "Gave the discount as the sale price", "Added the percent as a plain
+  number", "Divided by the new amount instead of the old"; the fraction kinds reuse the built-ins' names. The fixed right
+  answer of solve-forgot is worked by distributing (the spec wrote "x = d/a - c"). Retries on a coincidence: 50% off and
+  an increase from 100 are skipped (the mistake would give the right answer); sub-tops-bottoms needs a > c and b > d so
+  its mistaken (a - c)/(b - d) is a fraction a student would write. wrong-base has only ten problems, by the spec. The
+  spec's "the named misconception appears in explain" is held as a phrase per kind naming the rule broken (repeating the
+  name would print it twice next to "Common mistake:"), plus a stronger check: the wrong value is recomputed from the
+  problem's numbers by that kind's error rule.
+- **Tests.** `npm run test:find-the-mistake-generate` (pure, 77): 3,000 seeds per kind (45,000 problems); its own
+  evaluator over exact BigInt rationals and linear forms reads every step of the work and fix (fraction literals, mixed
+  numbers, decimals, %, $), holds every fix step equal to the problem, the work to exactly one error of the named kind,
+  fractions in lowest terms and mixed, and the percent lines to the true discount, increase, change; the spec's spot
+  checks; 15 mutants. `npm run test:find-the-mistake-generate-smoke` (port 9171, 54, both fonts): the card, Clear, seeds,
+  filters, worksheet and key, the share link, and every kind's longest problems measured inside the projector card with
+  both reveals open at 1280x720, 1920x1080 and 1024x768 (Range rects), with a control that proves the measure fails.
+- **Second model.** Sonnet redid 40 generated problems (every kind, 2-3 each) by hand: no math errors. Two wording notes
+  taken: add-unlike's "only works when both numbers have the same sign" (was "are negative"), and sign-lost's name.
+- **Not built / not verified.** The spec's optional "Show the mistake type" checkbox. No sheet printed on paper.
 
 ## AI-227 H13 part 1 (selector line code): 086 Wiki Race's offline articles gain Ancient World and US History (improvement list row 120, 2026-12-06, `CACHE_VERSION` v765)
 
