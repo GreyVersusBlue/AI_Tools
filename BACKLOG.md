@@ -4422,7 +4422,7 @@ it, and then the baseline is regenerated in that PR.
 
 **Devon's answers, 2026-10-07** (recorded 2026-10-19). The numbered questions below that each had a default
 taken are closed on those defaults: "just keep all 65 defaults". Question 8, named sets, had no default; his
-answer is "B", an ordered list saved with the bank (built in v300; the storage design is under question 8). 062's thirty map questions stay in
+answer is "B", an ordered list saved with the bank (built in v300; the storage design is under question 8). 062's map questions stay in
 Geography Bee: "keep the geography bee". 053's list too long for one link goes as a file: "yes, the file"
 (shipped, v297; rank 90).
 
@@ -10896,6 +10896,14 @@ work, and don't promote one without Devon saying so.
   in `Tools/number-talks-board/nt-grade68.js`; a prompt may carry `answers` parallel to `exprs`
   for what the evaluator cannot read (shown as "expression → answer"). `test:number-talks-grade68`
   (port 8822). "Generate strings from a strategy" below is still open.
+- **Which One Doesn't Belong and Estimation (improvement list M10, math.md)** — **part A done
+  2026-12-07 (v782, AI-241)**: a third tab, `nt-wodb.js` (12 sets) and `nt-estimate.js`
+  (seeded dot picture), `test:number-talks-estimate-core`, `test:number-talks-routines` (port
+  9225). **Left:** cut B, the turn-and-talk timer (the spec's step 4, the row below), and step 5,
+  a "Stack fractions" checkbox on the stage, after G04's `_shared/math-notation.js` lands.
+  Also seen, not changed: fullscreen paints the stage near-black but takes its text colour from
+  `--stage-ink`, so a light school accent (which turns `--accent-ink` dark) would likely give
+  dark text on it, on all three tabs (read from the CSS, not run).
 - **Turn-and-talk timer** built into the reveal flow (P7 — the timer exists).
 - **A "wait time" pause** between reveal and discussion, since the routine
   depends on silent think time.
@@ -13649,6 +13657,13 @@ Major Features below, or find a genuinely new gap.
 
 #### Major Features
 
+- **Drawn skill questions** (improvement list H10, step 2; spec `social-studies.md` "### H10" in Devon's
+  `AI_Tools-IMPROVEMENT-SPECS`): a `skill: { kind, seed }` question drawn by a `renderSkill()` in `gbq-map.js`:
+  which lettered dot is at a latitude and longitude (12), how far apart two dots are by the scale bar (8), which
+  eight-point direction B is from A (8). Explicit ids `bi300` to `bi327`; `buildMcOptions` has to accept an
+  explicit option list. `bi120` to `bi259` are taken.
+- **Quiz from a 046 label set** (H10, step 4, optional, after step 2): read `bmg_workspace_v1` and never write it;
+  add it to 062's registry row as `reads`.
 - **Map questions and the team tournament — shipped (SS demo round 2,
   `smoke-map-tournament.mjs`, 74 assertions):** a Map Questions category drawn
   from 046's vector data, and a tournament mode (teams, turn rotation, points,
@@ -15136,10 +15151,38 @@ fullscreen: see HISTORY.*
   was not added in part 1 (nothing to keep); add it only if part 2 has a setting worth keeping.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
+### 146 — Natural Selection
+
+*`Tools/146-natural-selection.html`, support in `Tools/natural-selection/`. Improvement list S10 (science.md "### S10"),
+part 1 of the spec's three shipped 2026-12-07 (AI-244, v783): the moth model (`ns-model.js`, `SelectionModel`: survival
+dark 0.4 + 0.4 s, light 0.8 - 0.4 s, p' = p sD / (p sD + (1 - p) sL), exactly p' with chance events off, Binomial(N, p')
+from `Grouping.rng` with them on), the bark and up to 200 moths, the live chart of percent dark with the Bark strip, Step
+through Predation / Survivors / Reproduction, Play, speed, Reset (replays the seed), New random run, snapshot, fullscreen:
+see HISTORY.*
+
+- **Part 2 — the finch beaks.** The spec's "Example" choice Moths / Finch beaks; `SelectionModel` grows the finch model
+  (beaks from N(9.0, 1.0), best beak `bopt = 7 + 5 H`, survival `exp(-(b - bopt)^2 / (2 * 1.5^2))`, young = parent +
+  N(0, v), refilled to N, the normal draws from `Grouping.rng`); seed hardness 0-100 step 5 default 40, parent-child
+  difference 0.1-0.6 step 0.1 default 0.3, population as now; the scene's row of beak silhouettes and a histogram of beak
+  depth, the chart switching to mean beak depth (mm, 2 decimals) and the readout of the share that survived. The spec's
+  pure finch numbers go in `test:natural-selection`: from N(9, 1) with `bopt = 11` the survivors' mean is 9.615 +/- 0.03
+  (exact (9 * 2.25 + 11 * 1) / 3.25), `bopt = 9` leaves it at 9.00 +/- 0.03, the refilled size is N; a mutant dropping the
+  finch refill. The layout loop in `test:natural-selection-smoke` grows a finch pass.
+- **Part 3 — presets, print, mutation, predict, share.** The seven presets (Clean bark; Factories arrive; Clean-up: bark
+  recovers, which changes s at generation 15; No difference; Small population, big luck; Drought: hard seeds; Wet year), the
+  mutation switch (each newborn flips colour with chance 0.01, in the model, held by the pure suite), the three predict
+  questions (`SimKit.predict`), the observation sheet through `SimKit.mountPrint` (generation table, blank axes, a
+  claim-evidence-reasoning frame, "variation exists before the environment changes"; Preview and its
+  `smoke-preview-adopters` entry), and `?sim=` through `SimKit.state` with the seed in it (registry `share`, inline-sinks
+  baseline line, the handoffs/rollover suites). The spec's smoke items: "Factories arrive" at 4x passes 50% dark within 15
+  generations with chance off, and a link reproduces a seeded run. Reset already replays a run from its seed, so the link
+  only has to carry the seed and the settings.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-145.
+
 ### 147 — Virtual Lab Bench
 
 *`Tools/147-virtual-lab-bench.html`, support in `Tools/lab-bench/`. Improvement list S19 (science.md "### S19"), part 1 of
-the spec's three shipped 2026-12-07 (AI-245, v782): the model for all four instruments (`lb-model.js`, `BenchModel`: scales,
+the spec's three shipped 2026-12-07 (AI-245, v785): the model for all four instruments (`lb-model.js`, `BenchModel`: scales,
 the half-a-mark rule, accepted ranges, rider sums, geometry round trip, seeded readings on `Grouping.rng`, the practice run,
 `sheet()`'s item list), the drawing (`lb-draw.js`, `BenchDraw.drawInstrument`) of the four graduated cylinders and the
 ruler, Reveal, New reading, guide lines, presets, the two cylinder questions, snapshot, fullscreen: see HISTORY.*
