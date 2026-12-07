@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-231b (selector line code): 137 Equation Balance, exact arithmetic past 2^53, long labels and the operation buttons (2026-12-07, `CACHE_VERSION` v772; no decision numbers)
+## AI-231b (selector line code): 137 Equation Balance, exact arithmetic past 2^53, long labels and the operation buttons (2026-12-07, `CACHE_VERSION` v773, built as v772 and moved above AI-230b; no decision numbers)
 
 AI-231's verifier found that `eb-core.js` multiplied numerators and denominators as floats. With the 1e9 limit a cross
 product reaches about 1e18, past 2^53, so it was rounded before the gcd step and a wrong small result passed the limit
@@ -30,6 +30,17 @@ own Subtract did the same to a constant.
   beside each button's word. Not verified: a real projector.
 
 ---
+
+## AI-230b (selector line code): 055 no longer scrolls sideways on a 360 px phone (fix to AI-230, 2026-12-07, `CACHE_VERSION` v772; no decision numbers)
+
+AI-230's fourth tab made 055 7 px wider than a 360 px screen under DejaVu Sans (the only font GitHub CI has), 11 px on Edit
+the paragraph, and `test:editing-import` failed there. It fit under Huginn's own fonts, which is why AI-230's runs missed it.
+
+- `.tabs` wraps, and at 480 px and under the four tabs are a 2 by 2 grid and the Prev / Reveal / Next row may wrap.
+- The paragraph tab's hint now shrinks beside its Fullscreen button (which no longer shrinks).
+- `test:editing-paragraph` now checks at 360 px: no sideways scroll on any of the four tabs, no button label wider than its
+  button, and all 24 paragraphs, shown and revealed, inside the card. It fails 9 ways on the old page under DejaVu.
+- Fullscreen at projector sizes is untouched. No real phone was used.
 
 ## AI-233 S04 part 1 (selector line code): new tool 139 States of Matter, the energy model, the heating curve and the state readout (improvement list row 125, 2026-12-06, `CACHE_VERSION` v771, built as v768 and moved above main's v770; no decision numbers)
 
