@@ -11503,19 +11503,16 @@ it is read by twenty.
 
 #### Major Features
 
-- **Reading conference notes** (E09 session 2, not built). The teacher's per-student
-  notes from a reading conference, dated, alongside the log: `state.notes`, a list in the
-  student panel, a "Print notes (teacher copy)" button, never on the parent report. Add
-  `'notes'` to the rename bag and to the rollover reducer (`br-rollover.js`, `q.notes = {}`)
-  with a fixture in `_rollover-fixtures.mjs`; extend `smoke-rename-follow.mjs` and
-  `test:rollover-tools`. Spec: `ela.md` E09 step 4.
-- **Goals and challenges: class goal shipped (AI-217, v755)**, genre tagging was already built
-  (`smoke-genres.mjs`). Done: a "Class goal (pages)" field and a projected class dashboard
-  with a CSS thermometer (no names). Not built (E09 session 2): the 40-book challenge,
-  `state.bookChallenge` (0 off, "Turn on" defaults to 40), "12 of 40" and a bar in the student
-  panel, a Challenge column in the summary table, and band counts (past 10, 20, 30, 40) on
-  the dashboard; optionally a printable challenge card. `SsrDashboard.build()` has no bands
-  yet. Personal page goals per student are not built.
+- **Reading conference notes, goals and challenges: shipped (AI-217 v755, AI-223 v760).** Genre tagging was
+  already built (`smoke-genres.mjs`). Done: a "Class goal (pages)" field and a projected class dashboard with a
+  CSS thermometer (no names); private dated conference notes per student (`state.notes`, newest first, add, edit,
+  delete with Undo, "Print notes (teacher copy)", never on the parent report, the CSV, the dashboard or any
+  link, followed through a rename and emptied by the year-end rollover); and the book challenge
+  (`state.bookChallenge`, 0 off, "Turn on" gives 40, "12 of 40" and a bar on the student panel, a Challenge
+  column in the Class summary, and only band counts at a quarter, half, three quarters and all of it on the
+  dashboard). Not built: a printable challenge card per student with boxes (the spec's optional step 6), the
+  Challenge column on the printed class summary and CSV (left as they were on purpose), and personal page goals
+  per student.
 - **A printed class recommendations board.** The teacher records a rating when
   a student finishes a book, and the tool prints a "what your classmates
   recommend" sheet or poster for the classroom library wall — the same social
@@ -13190,7 +13187,7 @@ this gets without a server" version of this tool.
 
 - **Done (AI-94, 2026-12-03, v618).** The 24 built-in pairs proofread: `b20` is a real run-on with a real fix, and a Pronouns error type holds `b4`. HISTORY has the detail.
 - **Done (rank 87, 2026-11-01, v511).** Import a whole custom bank from a pasted list: an "Add many sentences at once" card on the Sentence bank tab (`daily-editing-warmup-generator/deg-import.js`), tab or `|` between the broken and the fixed sentence, an optional third cell for the error type, a preview before anything is stored. Left out on purpose: a file chooser (paste only), and the 500-sentence cap is a guess.
-- **Done (AI-224, 2026-12-06, v759; improvement list row 117, E01 part A).** Grade tiers and a "why" per correction: the built-ins moved to
+- **Done (AI-224, 2026-12-06, v762; improvement list row 117, E01 part A).** Grade tiers and a "why" per correction: the built-ins moved to
   `daily-editing-warmup-generator/deg-bank.js` (`DegBank = { LABELS, ROWS }`, rows `[broken, fixed, category, grade, why]`, append only), every category
   menu is built from its labels with seven new types (commas, dialogue, pronoun case, verb tense, fragments, semicolons, mixed), a Grade menu (6, 7, 8;
   a teacher's own sentences always show), Reveal shows the why, the printed keys carry it under "Show the why in the key", and a teacher's sentence may
@@ -13207,7 +13204,7 @@ this gets without a server" version of this tool.
 - **Open (E02 part 2, `ela.md` "### E02" step 4): the "Edit the paragraph" tab.** `deg-paragraphs.js` (`DegParagraphs`), 24 paragraphs (8 per grade,
   4 to 6 sentences, 4 to 7 planted errors from E01's category keys, aligned `broken`/`fixed` arrays and an error list with whys), a projector view with
   Reveal and a numbered error list, a print with generous line spacing and a key page, `smoke-paragraph.mjs` (new port) and the second-model proofread.
-  E01's category keys and grades exist since v759 (the week already follows the page's Grade menu, so "up to two error types plus grade" is met);
+  E01's category keys and grades exist since v762 (the week already follows the page's Grade menu, so "up to two error types plus grade" is met);
   the paragraphs are best written after E01 part B fills the new types.
 
 #### Moonshot / North Star
@@ -13226,7 +13223,7 @@ sentences on loop.
   (adds UI complexity to every built-in row) or as a single "exclude these
   IDs" list a teacher rarely touches? The former is more discoverable; the
   latter is less code.
-- ~~Is a why-explanation worth writing for all 24 built-ins?~~ Decided in E01 part A (v759): every built-in has one; a teacher's own
+- ~~Is a why-explanation worth writing for all 24 built-ins?~~ Decided in E01 part A (v762): every built-in has one; a teacher's own
   sentence's why is optional.
 
 #### Platform themes that matter here
@@ -14874,6 +14871,26 @@ checked by a second model; ids `'b'` + index, append only, which E23 builds on),
 grade filters and Reveal, Worksheet with the ten devices listed and an answer key, Bank with Hide and the teacher's own
 sentences), settings and the `?figurative=` share link: see HISTORY. Part 2 shipped 2026-12-06 (AI-216, v754): the Sort
 tab (`fll-sort.js`), the ten device posters, and the mixed default order: see HISTORY.*
+
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
+### 135 — Context Clues & Word Parts Practice
+
+*`Tools/135-context-clues-practice.html`, support in `Tools/context-clues-practice/`. Improvement list E19 shipped whole
+2026-12-06 (AI-220, v761): `cc-data.js` (40 clue rows, eight per type; 60 checked words; ids `'k'` + index, append only),
+the Which clue helped? / Word builder / Worksheet / Bank tabs, and the builder's menus reading 040's word lists: see HISTORY.*
+
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said (G11).
+- **Not built — a share link for the teacher's own rows.** The spec did not ask for one; 133's `?figurative=` is the model if
+  wanted (it would need a registry `share` line, a handoffs receiver check and an `inline-sinks` baseline line).
+
+### 136 — Reading Sorts
+
+*`Tools/136-reading-sorts.html`, support in `Tools/reading-sorts/`. Improvement list E23 shipped whole 2026-12-06
+(AI-221, v759): the bank (`rs-bank.js`, 104 cards: 30 topic/plot/theme, 32 point of view, 42 author's purpose; ids `'r'`
++ index, append only; sorted blind by a second model), three sort tabs on 133's Sort mechanics lifted into `rs-sort.js`,
+the cut-apart cards, sort mat and key through the print kit, Bank with Hide and the teacher's own cards, settings and the
+`?sorts=` share link: see HISTORY.*
 
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 

@@ -143,6 +143,21 @@ try {
     if (m) ok(seen.includes(m), file + ': its setup is still there ("' + m + '")');
     else ok(await page.evaluate(k => localStorage.getItem(k), GONE[num(file)]) === null, file + ': the deleted ' + GONE[num(file)] + ' is not brought back');
   }
+  /* 033 keeps private conference notes by student name; the rollover must empty them. The page is opened on
+     the rolled-over class, the old student's name is typed back in, and no note comes with it. */
+  {
+    const f033 = FILES.find(f => num(f) === '033');
+    await visit(page, f033);
+    const all033 = await page.evaluate(() => JSON.parse(localStorage.getItem('sslt_sections_v1') || 'null'));
+    const rec = all033 && all033['Period 3'];
+    if (!rec) console.log('  033 stored:', JSON.stringify(all033));
+    ok(rec && (rec.notes === undefined || JSON.stringify(rec.notes) === '{}') && rec.bookChallenge === 40 && rec.classGoalPages === 6000, '033: no notes left (empty, or dropped when the page re-saved), the challenge target and class goal kept (' + JSON.stringify(rec) + ')');
+    const raw = await page.evaluate(() => localStorage.getItem('sslt_sections_v1'));
+    ok(!raw.includes('graphic novels') && !raw.includes('Finished Holes'), '033: no note text is left in the stored record');
+    await page.fill('#rosterInput', 'Avery Stone'); await page.click('#saveRosterBtn');
+    await page.click('#studentList .student-item');
+    ok(await page.evaluate(() => document.querySelectorAll('#noteList li').length) === 0, '033: a student typed back in with the old name has no notes');
+  }
   await page.context().close();
 } finally {
   await browser.close();

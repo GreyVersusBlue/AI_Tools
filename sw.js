@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v759';
+const CACHE_VERSION = 'v762';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -550,6 +550,7 @@ const PRECACHE_URLS = [
   "Tools/033-ssr-log-tracker.html",
   "Tools/ssr-log-tracker/ssr-report.js",
   "Tools/ssr-log-tracker/ssr-dashboard.js",
+  "Tools/ssr-log-tracker/ssr-notes.js",
   "Tools/045-sub-binder-generator.html",
   "Tools/076-sub-note-feedback-slip-generator.html",
   "Tools/077-testing-accommodations-card-generator.html",
@@ -581,7 +582,12 @@ const PRECACHE_URLS = [
   "Tools/133-figurative-language-lab.html",
   "Tools/figurative-language-lab/fll-bank.js",
   "Tools/figurative-language-lab/fll-sort.js",
+  "Tools/136-reading-sorts.html",
+  "Tools/reading-sorts/rs-bank.js",
+  "Tools/reading-sorts/rs-sort.js",
   "Tools/134-economy-classroom-sim.html",
+  "Tools/135-context-clues-practice.html",
+  "Tools/context-clues-practice/cc-data.js",
   "Tools/economy-classroom-sim/ecs-data.js",
   "Tools/economy-classroom-sim/ecs-engine.js",
   "Tools/115-electoral-college-map.html",
