@@ -11110,7 +11110,8 @@ as the student improves.
   already built (the role-fairness memory, `groupHistory`, carries across every meeting of a project).*
 - **Book and reading-log integration** (P7). `033-ssr-log-tracker.html` already
   tracks books and pages; a student in a novel study is doing both, in two
-  tools that don't know about each other.
+  tools that don't know about each other. *The book titles are shared since v789 (AI-249, E08 step 3:
+  `_shared/book-titles.js`, offered in 027, 033 and 049); a student's reading is not.*
 - **Done (v663, AI-134, improvement E07) — Skill roles and discussion stems.** Under "+ Add role" an *Add skill roles*
   list offers six roles built round one reading skill (Theme Tracker, Character Change Tracker, Author's Craft
   Spotter, Figurative Language Finder, Questioner, Predictor), each with four prompts and four discussion stems from
@@ -11124,11 +11125,6 @@ as the student improves.
   saved as reusable templates rather than rebuilt per book. (The six skill roles
   above are a fixed pack in the code; a teacher's own roles still live in one
   project and are rebuilt for the next book.)
-- **One shared list of book titles** (E08 part 2, Opus, touches `_shared/`). A
-  small `_shared/book-titles.js` (`BookTitles`, key `gvb-book-titles`, titles
-  only: no student, no count, no date) that 027, 033 and 049 add to and offer as
-  a `<datalist>` on their title inputs, with 033 and 049 prefilling the genre.
-  (The meeting-day board and its timer shipped in AI-211, v746; see HISTORY.)
 
 #### Moonshot / North Star
 
@@ -11560,7 +11556,8 @@ it is read by twenty.
 - **Novel study integration** (P7). `027-novel-study-circles-manager.html` tracks
   students reading assigned books with chapter checkpoints; this tracks
   independent reading. A student is doing both and the tools don't know about
-  each other.
+  each other. *Since v789 (AI-249) the titles are shared (`_shared/book-titles.js`): a book typed in
+  027 or 049 is offered here and fills its genre; the students' logs are still apart.*
 - **Parent-facing reading report — shipped (v503, AI-31).** A "Parent reading
   reports" card: pick a period and one student or every student; one page each with
   days read, pages, minutes, books finished, a week-by-week strip of days read
