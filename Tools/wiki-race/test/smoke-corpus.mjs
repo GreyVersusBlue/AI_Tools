@@ -88,7 +88,7 @@ try {
   await page.click('#hintBtn');
   await page.waitForSelector('#peekModal:not([hidden])');
   const hint = await page.locator('#peekBody').innerText();
-  ok(/^Head toward (SCIENCE|HISTORY|GEOGRAPHY|MATHEMATICS|ARTS|NATURE) topics\./.test(hint), 'Hint names the corpus category: ' + hint.slice(0, 60));
+  ok(/^Head toward (SCIENCE|HISTORY|GEOGRAPHY|MATHEMATICS|ARTS|NATURE|ANCIENT WORLD|US HISTORY) topics\./.test(hint), 'Hint names the corpus category: ' + hint.slice(0, 60));
   await page.click('#peekCloseBtn');
 
   for (let i = 1; i < way.length; i++) {
@@ -160,6 +160,46 @@ try {
   await page.setViewportSize({ width: 360, height: 740 });
   eq(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'race screen does not overflow at 360 px');
   eq(requests, [], 'still no request after a second race started');
+
+  // --- 6. every social-studies article (H13 part 1) lays out inside its box at projector sizes: each line of
+  // text (measured with a Range, never guessed) sits inside #articleHost's padding box and the title inside
+  // #articleTitle, no two text runs overlap, nothing scrolls sideways. Run with the DejaVu fontconfig as well.
+  const SS = Object.keys(corpus).filter(t => ['Ancient World', 'US History'].includes(corpus[t][0]));
+  eq(SS.length, 22, 'the social-studies pack has 22 articles');
+  await page.evaluate(() => { window.__wr.state.targetCanonical = '\u0000never'; });
+  for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
+    await page.setViewportSize({ width: w, height: h });
+    const bad = [];
+    let measured = 0;
+    for (const t of SS) {
+      await page.evaluate(x => window.__wr.navigateTo(x), t);
+      await page.waitForFunction(x => document.getElementById('articleTitle').textContent === x && window.__wr.state.status === 'racing', t);
+      const res = await page.evaluate(() => {
+        const out = [], E = 0.5;
+        let n = 0;
+        const inner = el => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el), px = k => parseFloat(cs[k]) || 0;
+          return { l: r.left + px('borderLeftWidth') + px('paddingLeft'), r: r.right - px('borderRightWidth') - px('paddingRight'), t: r.top + px('borderTopWidth') + px('paddingTop'), b: r.bottom - px('borderBottomWidth') - px('paddingBottom') }; };
+        const runs = (root) => { const res = [], tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let nd, i = 0;
+          while ((nd = tw.nextNode())) { if (!nd.textContent.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(nd);
+            for (const r of rg.getClientRects()) if (r.width > 0 && r.height > 0) res.push({ i, txt: nd.textContent.slice(0, 24), l: r.left, r: r.right, t: r.top, b: r.bottom }); i++; } return res; };
+        const check = (el, label) => { const box = inner(el), rs = runs(el); n += rs.length;
+          if (!rs.length) out.push(label + ': no text');
+          for (const q of rs) if (q.l < box.l - E || q.r > box.r + E || q.t < box.t - E || q.b > box.b + E) out.push(`${label}: "${q.txt}" outside its box`);
+          for (let a = 0; a < rs.length; a++) for (let b = a + 1; b < rs.length; b++) { const p = rs[a], q = rs[b]; if (p.i === q.i) continue;
+            const ow = Math.min(p.r, q.r) - Math.max(p.l, q.l), oh = Math.min(p.b, q.b) - Math.max(p.t, q.t);
+            if (ow > 1 && oh > 1) out.push(`${label}: "${p.txt}" overlaps "${q.txt}"`); }
+          if (el.scrollWidth > el.clientWidth + 1) out.push(label + ' scrolls sideways'); };
+        check(document.getElementById('articleHost'), 'article');
+        check(document.getElementById('articleTitle'), 'title');
+        if (document.documentElement.scrollWidth > window.innerWidth) out.push('page scrolls sideways');
+        return { out, n };
+      });
+      measured += res.n;
+      for (const p of res.out) bad.push(`${t}: ${p}`);
+    }
+    ok(measured >= 22 * 8, `measured ${measured} text runs at ${w}x${h}`);
+    eq(bad, [], `all 22 social-studies articles lay out inside their boxes at ${w}x${h}`);
+  }
 } finally {
   await browser.close(); server.close();
 }

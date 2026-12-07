@@ -9,7 +9,51 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-230 E02 part 2 (selector line code): 055's "Edit the paragraph" tab, 24 paragraphs, and the on-stage nav fix (improvement list row 111, 2026-12-06, `CACHE_VERSION` v765, built on main's v764; no decision numbers)
+## AI-227 H13 part 1 (selector line code): 086 Wiki Race's offline articles gain Ancient World and US History (improvement list row 120, 2026-12-06, `CACHE_VERSION` v765)
+
+Part 1 of 2 (the spec's split point). The Civics articles, the "Print race cards" sheet and `MIN_ARTICLES` 99 are left in
+`BACKLOG.md` under 086.
+
+- **22 articles** appended to `CORPUS` after Soil, so the 66 older ones keep their order: **Ancient World** (Indus Valley,
+  Pharaoh, Hieroglyphs, Cuneiform, Athens, Sparta, Alexander the Great, Julius Caesar, Aztec Empire, Inca Empire, Han
+  Dynasty) and **US History** (Thirteen Colonies, Declaration of Independence, United States Constitution, Louisiana
+  Purchase, Lewis and Clark, Trail of Tears, Underground Railroad, American Civil War, Abraham Lincoln, Transcontinental
+  Railroad, Civil rights movement). Written for the tool, not from Wikipedia; 90 to 130 words, 3 to 5 links each. None
+  links to a Civics title yet (it would be an unresolved link until part 2).
+- **Links into the pack from older articles** (each a link added to an existing word or one short added sentence): Ancient
+  Egypt (pharaohs, hieroglyphs), Ancient Greece (Athens, Sparta, a sentence on Alexander), Mesopotamia (cuneiform), Roman
+  Empire (Augustus as Caesar's adopted son), Maya (the Aztec temples), Great Wall (the Han extension), Map (Lewis and Clark),
+  Industrial Revolution (the railroad, 1869), Printing press (newspapers carrying the Declaration in 1776), Number (Inca
+  knotted cords), Compass (the North Star on the Underground Railroad), Music (freedom songs), Tree (paper under the Han),
+  Vikings (six hundred years before the Thirteen Colonies), Himalayas (the Indus). The first three left Alexander, the
+  Trail of Tears and the Underground Railroad orphaned and Inca, Aztec and Han 7 to 8 clicks from Science and Nature
+  articles; the later ones are what brought every pair to 6 or fewer. Far pairs added: `['Ancient World','Mathematics']`
+  and `['US History','Nature']`.
+- **Golden regenerated once, as the spec's default decision** (`corpus-graph.test.mjs --update`): new titles and new links
+  change what every existing corpus seed draws (186 of 240 golden matchups moved). The online `golden-matchups.json` is
+  byte-identical and `computeMatchup` untouched. `corpus-graph.test.mjs`'s category list now names eight (a deliberate
+  edit of an old assertion), and it checks the pack: 11 per category, after every older article, 90 to 130 words,
+  at least 3 distinct links. `MIN_ARTICLES` stays 60 (part 2 raises it to 99). `smoke-corpus.mjs`'s Hint regex accepts the
+  two new category names, and a new section renders all 22 at 1280x720, 1920x1080 and 1024x768 and measures every text
+  run with a Range against `#articleHost`'s and `#articleTitle`'s padding box, plus overlaps and sideways scroll; green under
+  the default fonts and DejaVu, and a `white-space: nowrap` mutant fails it.
+- **Fact check.** A second model (Sonnet) checked every date, count and name, fetching NPS, the Cherokee Nation, Britannica,
+  UNESCO, Penn Museum and Harvard pages and citing the rest from standard references without re-fetching. Changed on its
+  report: the Trail of Tears sentence now gives the death toll the NPS and the Cherokee Nation give, "About 4,000 died of
+  cold, hunger and disease, in camps and on the way" (the spec's "thousands died on the way" was right, but many died in
+  the stockades); Cuneiform said "thousands" of tablets survived "because the clay was baked hard" (it is hundreds of
+  thousands, mostly sun-dried, many baked when their cities burned); Map overclaimed "the first careful maps" of the West
+  (now "helped by Native guides ... some of the first careful United States maps"); the Indus "flows down from" the
+  Himalayas (it begins in Tibet and runs through them); Sparta "came under the Roman Empire" (Rome took Greece as a
+  republic in 146 BCE); the Thirteen Colonies and Louisiana Purchase lines on the Trail of Tears were made plain (by force or
+  by treaties made under pressure; nations from the Southeast forced onto part of the purchase); hieroglyphs "about the same
+  time, or a little earlier"; a grammar slip in Underground Railroad. Its own caveat: most of its "correct" verdicts were not
+  re-fetched this session.
+- **Not verified.** No teacher or class has read the articles; no Wikipedia text was compared (they were written fresh, so
+  there was nothing to compare against). The spec's Done-when screenshot of a Civics race belongs to part 2; a US History race
+  and an Ancient World article were captured instead.
+
+## AI-230 E02 part 2 (selector line code): 055's "Edit the paragraph" tab, 24 paragraphs, and the on-stage nav fix (improvement list row 111, 2026-12-06, `CACHE_VERSION` v766, built as v765 and moved above AI-227's v765; no decision numbers)
 
 - **The tab.** A fourth tab, "Edit the paragraph", walks `DegParagraphs.LIST` (`daily-editing-warmup-generator/deg-paragraphs.js`, in `PRECACHE_URLS`):
   24 records `{ id, grade, title, broken[], fixed[], errors[{ sentence, type, why }] }`, 8 for each of grades 6, 7 and 8, 4 to 6 sentences and
@@ -33,6 +77,7 @@ to add a to-do to this file, it belongs there instead.
   and on paper), `smoke-rotation` extended (the viewport check for every built-in and an XL teacher sentence, 215 checks both fonts), `smoke-entities`
   extended. I did not run the new viewport test against the old CSS to see it fail (the spec's 210 to 526 px is AI-224's number, not mine).
 - **Not verified:** nothing was printed on paper; the paragraphs have no review from a language teacher; `check:index` rows for 055 were not reworded.
+
 
 ## AI-225 H05 part 1 (selector line code): 015's Starter menu and five ancient and medieval timelines (improvement list row 118, 2026-12-06, `CACHE_VERSION` v764, built as v761 and moved above main's v763; no decision numbers)
 
