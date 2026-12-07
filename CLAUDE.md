@@ -747,7 +747,7 @@ files must be added there too.
   handler lists, JSON in and out, send only while open, over `webrtc-pair.js` (load that first). 010's `cc-remote.js`, 087's `cs-remote.js` and
   004's `ct-mirror.js` are one call each and keep their own labels and export names; a message's vocabulary stays in the tool. A new wrapper calls
   it and does not copy the plumbing (`npm run test:remote-channel`). A tool that offers a **phone remote** declares its commands and state to
-  `Remote.host()` (`_shared/remote.js`, G05, v786: heartbeat, a new code by itself on a drop, the board's panel
+  `Remote.host()` (`_shared/remote.js`, G05, v788: heartbeat, a new code by itself on a drop, the board's panel
   `Remote.mountPairing()`, and the generic phone page `Tools/remote/remote.html`) and does not write a fourth join page; a dropped
   link is never revived silently, there is no server (`npm run test:remote`, `npm run test:remote-pair`). 004's phase arithmetic is `Tools/classroom-timer/ct-engine.js` on `countdown.js`,
   pinned by `smoke-engine.mjs` and `engine.test.mjs`; overtime stays 004's own.

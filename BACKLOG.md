@@ -251,12 +251,12 @@ phase, is the alternative; it is a re-rank, and a re-rank is still not a session
 
 | Rank | Item | Area | Size | Claimed | Detail |
 |---:|---|---|---|---|---|
-| 8 | Path 8 P1 part 2 — move 010's and 004's host side onto `Remote.host({ raw: true })` (heartbeat, re-offer, the panel) without changing their phone pages' look or their messages. Part 1 (`_shared/remote.js`, `Tools/remote/remote.html`, harness `pairTwo`) is built (AI-248, v786) | 010, 004, `_shared/` | ½ | | [Path 8](#path-8--phone-as-remote-and-pairing-rollout) |
+| 8 | Path 8 P1 part 2 — move 010's and 004's host side onto `Remote.host({ raw: true })` (heartbeat, re-offer, the panel) without changing their phone pages' look or their messages. Part 1 (`_shared/remote.js`, `Tools/remote/remote.html`, harness `pairTwo`) is built (AI-248, v788) | 010, 004, `_shared/` | ½ | | [Path 8](#path-8--phone-as-remote-and-pairing-rollout) |
 | 9 | Path 8 P2 — phone-as-remote rollout: 007, 030, 021, 004, 023/025/024, 001, 010 | site | 2+ | | [Path 8](#path-8--phone-as-remote-and-pairing-rollout) |
 | 10 | Path 8 P3 — `Remote.display()`: the room sees one thing, the teacher another | `_shared/` | 1 | | [Path 8](#path-8--phone-as-remote-and-pairing-rollout) |
 | 11 | Path 8 P4 — device-to-device project transfer through the share sheet | `_shared/` | 1 | | [Path 8](#path-8--phone-as-remote-and-pairing-rollout) |
 | 37 | Path 14 P5 — what is left: `_shared/undo.js` for 003 (no undo today, so a new feature; Devon 2026-11-03: leave it listed, not built). Live mode, absent today, the point (008) and the pass (001): built (v377, v565); 005's registry `writes` line for them, held by `check:registry`'s HANDOFF check: built (AI-63, v580) | 005 | 1 | | [Path 14](#path-14--seating-chart-room-model-constraint-solver-phone-toolbar) |
-| 42 | Path 15 P5 — the phone remote, the one piece of P5 left (Team Draft's teams to 002 and 020 and the theme packs are built, v459-v460); it can be built on `_shared/remote.js` (`Remote.host`, built AI-248, v786) | 007 | ½ | | [Path 15](#path-15--name-picker-split-equity-dashboard-themes-as-data) |
+| 42 | Path 15 P5 — the phone remote, the one piece of P5 left (Team Draft's teams to 002 and 020 and the theme packs are built, v459-v460); it can be built on `_shared/remote.js` (`Remote.host`, built AI-248, v788) | 007 | ½ | | [Path 15](#path-15--name-picker-split-equity-dashboard-themes-as-data) |
 | 44 | Path 16 P5, what is left — only step 6's 073 half: 073 has no route to use until it takes a figure (listed in the bullet); the 065 half, a data table starting a lab report, shipped with S23 (AI-163, v691); step 5, the chart sheet, shipped v538 | 073 | ½ | | [Path 16](#path-16--the-grades-trio-and-a-shared-chart-engine) |
 | 45 | Path 17 P1 — **thumbnail grid built (AI-25, v601: a List / Thumbnails toggle on 011's queue; crop/straighten is P2's corner handles).** Left: real-photo validation of the `compact`/`min` retry presets (Devon's blank-sheet photo) | 011 | 1 | | [Path 17](#path-17--image--pdf-as-a-document-scanner-a-local-pdf-layer) |
 | 46 | Path 17 P2 — scanner mode: quadrilateral detection, perspective warp, adaptive threshold. **Designed (AI-25, 2026-10-06); engine built (AI-38, AI-39); the Scan dialog, Worker and queue integration are built (AI-25, v599: a Scan button per row, Scan all with Cancel, "Scanned" / "Check the corners" badges, black and white as PNG). Review strip built (AI-25, v600); the thumbnail grid is built too (v601). Left: a real phone photo of a worksheet (Devon's), and the paper and iPad checks** | 011 | 2+ | | [Path 17](#path-17--image--pdf-as-a-document-scanner-a-local-pdf-layer) |
@@ -2490,7 +2490,7 @@ re-implements the host/join/QR dance.
   the host's declared command list and shows host state. Persist the last pairing
   and auto-re-offer on drop; heartbeat and "reconnecting…" UI; the one-QR-per-side
   flow captured once. Migrate `cc-remote.js` and `ct-mirror.js` onto it as proof.
-  **Part 1 built (AI-248, 2026-12-07, v786):** `_shared/remote.js` (`Remote.host`, `.join`,
+  **Part 1 built (AI-248, 2026-12-07, v788):** `_shared/remote.js` (`Remote.host`, `.join`,
   `.mountPairing`, the validators), `Tools/remote/remote.html` + `remote.js` (the generic phone
   page, `gvb-remote:last`), harness `pairTwo()` / `readQr()`, `npm run test:remote` and
   `npm run test:remote-pair`, a `PAIRINGS` line. A dropped link is not revived silently (there is
@@ -6124,7 +6124,7 @@ a known-infeasible one asserting the explanation.
 
 ### Path 15 — Name Picker: split, equity dashboard, themes as data
 
-**Where it stands (AI-23, 2026-10-29, v460).** P1 to P5 are built. The one thing left is P5's phone remote, which can now be built on `_shared/remote.js` (Path 8 P1 part 1, AI-248, v786).
+**Where it stands (AI-23, 2026-10-29, v460).** P1 to P5 are built. The one thing left is P5's phone remote, which can now be built on `_shared/remote.js` (Path 8 P1 part 1, AI-248, v788).
 
 **Why.** 2,830 lines with 100+ top-level functions and five modules already
 extracted; the picker UI, the 11-theme skin system, sound engine, and each pick
@@ -6306,7 +6306,7 @@ day; the cross-week, cross-period view teachers actually want does not.
   shows an "Theme packs" group. Held by `test:name-picker-theme-packs` (66 cases, four mutants killed) and `test:name-picker-theme-packs-smoke`
   (port 8610). *Defaults taken, none of Devon's open questions:* a pack with the same name replaces the earlier import; the picked theme falls back to the default
   when its pack is removed; Team Draft hands over names only (no absence, flag, pick count or preferred name).
-  **Left: the phone remote**, on `_shared/remote.js` (`Remote.host`, built AI-248, v786). Nothing else in P5 is open.
+  **Left: the phone remote**, on `_shared/remote.js` (`Remote.host`, built AI-248, v788). Nothing else in P5 is open.
   **Not verified:** a pack authored by a second person; a bracket sent from a real draft of thirty students opened on a phone; the theme-pack file picker on a tablet.
 
 **Model.** Opus.
@@ -14858,6 +14858,25 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
   friction on a tool meant for daily warm-up use.
 - **P3 (share links)** — an on-screen answer-input mode, later.
 
+### 082 — Citation Generator
+
+*`Tools/082-citation-generator.html`; formatting in `Tools/citation-generator/cg-format.js` (`CgFormat`).*
+
+- **Improvement list E14, sessions 2 and 3 left** (session 1 shipped v787, AI-247: the formatters moved into
+  `cg-format.js` behind `test/golden-old.json`, and every entry shows its in-text citation, with an optional page
+  field, `fields.intextPage`). Session 2: types `podcast`, `speech`, `poem` (the spec's goldens in
+  `AI_Tools-IMPROVEMENT-SPECS/ela.md` E14), `fields.annotation` and the Annotated print. Session 3: the "how to cite"
+  chart, built by calling the formatter, and the credibility checklist. **Found in session 1, existing output the
+  golden still holds, for session 2 to fix deliberately (each changes `golden-old.json`'s expectations, so list it in
+  `format.test.mjs`'s ESCAPED-style exceptions and in HISTORY):** APA writes a doubled period after initials
+  ("Rivera, M.. (2019)"); every style puts the period outside a closing quotation mark ("“Title”."); APA's Wikipedia
+  entry starts with "Wikipedia.", an authorless website or encyclopedia entry with the site's name and a video with no
+  channel with "Unknown." (APA 7 puts the title first; the in-text line already follows the manual, so entry and
+  in-text disagree there); APA leaves book, report and video titles roman; Chicago's dates read "September, 2021"
+  with no day; "Jun." is not recognised as June. A second model also objected to the spec's "see the bibliography
+  entry" for Chicago chapters, government documents, interviews and reference works, which CMOS 17 cites in a full
+  note; session 2 or 3 may build those notes.
+
 ### 084 — Socratic Seminar Prep & Tracker
 
 *`Tools/084-socratic-seminar-prep-organizer.html`, `Tools/socratic-seminar-prep-organizer/` (`ss-queue.js`), tests in its `test/`.*
@@ -15209,6 +15228,33 @@ ruler, Reveal, New reading, guide lines, presets, the two cylinder questions, sn
   (`SimKit.state`, which needs a `share` entry in the registry and an inline-sinks baseline line), and the
   `smoke-preview-adopters` entry with two buttons (sheet and key). The "Eye level demo" toggle (cylinder only): an eye above,
   level with and below the surface, the line of sight and the apparent shift, marked "exaggerated".
+
+### 148 — Light & Mirrors
+
+*`Tools/148-light-and-mirrors.html`, support in `Tools/ray-box/`. Improvement list S20 (science.md "### S20"), part 1 of
+the spec's three shipped 2026-12-07 (AI-246, v786): the model (`rb-model.js`, `RayModel`: reflection, Snell, the critical
+angle, Fresnel, the lateral shift, `trace()` over mirrors and polygon blocks with the 30-interaction cap), the ray box (1, 3
+or 5 rays; drag, turning handle, slider, `[` and `]`), the plane mirror and the slab (glass, acrylic, water, custom 1.00 to
+2.50), normals, protractor, angle labels and the readouts at the selected hit, Next hit, the two presets "Plane mirror:
+reflection law" and "Into a glass slab", the predict questions (a) and (b), snapshot, fullscreen: see HISTORY.*
+
+- **Part 2 — the prism, the semicircle and total internal reflection.** Add "Prism" (60 degrees) and "Semicircle block" (a
+  D shape: a polygon of enough sides that the curved face reads as round, the flat face's normal through the centre) to the
+  Object choice, through `RayModel.trace` (it already takes any polygon and does total internal reflection: the pure suite
+  holds TIR at 42 and 45 degrees). The readout already says "Total internal reflection" and "None: no light leaves". The
+  presets "Bending away: glass to air at 40 degrees", "Total internal reflection" (the glass semicircle, aimed at the flat
+  face's centre through the curved face so it meets the flat face at 45) and "Prism", and "Water to air" (critical 48.6);
+  the page's "dispersion is not modelled" note by the prism; predict question (c) (45 inside glass: reflects completely,
+  critical 41.1). The spec's smoke items: the TIR preset shows no transmitted ray and the readout says so. A rotation
+  handle for the blocks if the semicircle needs one. Extend `smoke-ray-box.mjs`'s layout loop to both objects.
+- **Part 3 — weak reflections, the periscope, print.** "Show weak reflections" (default off; `trace(..., { weak: true })`
+  already returns `kind: 'weak'` segments with Fresnel intensities: draw them fainter, and drop "(a faint reflection, not drawn)" from
+  the reflection readout when they show), "Two mirrors (periscope)" (two mirrors at 45 degrees; the pure suite already holds
+  the exit ray parallel and displaced), its preset, an optional ray sweep that is off under reduced motion, and print
+  through `SimKit.mountPrint` (a protractor grid for drawing the rays, a table of incidence, reflection and refraction at
+  three settings prefilled for the teacher's key, the formulas; Preview and the `smoke-preview-adopters` entry). A `?sim=`
+  share link through `SimKit.state` only if wanted (registry `share`, inline-sinks baseline, the handoffs/rollover suites).
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-147.
 
 ## Deferred notes moved from index.html (AI-75)
 

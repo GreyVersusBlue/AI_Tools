@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-248 G05 part 1 (selector line code): `_shared/remote.js`, the generic phone page, heartbeat and re-offer (improvement list row 140, Path 8 P1, 2026-12-07, `CACHE_VERSION` v786; no decision numbers)
+## AI-248 G05 part 1 (selector line code): `_shared/remote.js`, the generic phone page, heartbeat and re-offer (improvement list row 140, Path 8 P1, 2026-12-07, `CACHE_VERSION` v788, built as v786 and moved above main's v787; no decision numbers)
 
 Part 1 of the spec's two. Part 2, moving 010's and 004's host side onto it, is BACKLOG.md's rank 8.
 
@@ -49,6 +49,97 @@ Part 1 of the spec's two. Part 2, moving 010's and 004's host side onto it, is B
 - **Not verified:** a real phone scanning either code or the camera finding a real QR (parked device check 4; the suite pastes,
   and its camera is Chromium's fake one); Firefox or Safari on either side; how long a real classroom Wi-Fi drop takes to show
   (the suite uses a 400 ms heartbeat and a 1.6 s timeout; the defaults are 3 s and 9 s). No tool page offers the remote yet.
+
+## AI-247 E14 session 1 (selector line code): 082's formatting moves into cg-format.js behind a golden, and every entry shows its in-text citation (improvement list row 139, 2026-12-07, `CACHE_VERSION` v787, built as v785 and moved above AI-245's v782 and AI-246's v786; no decision numbers)
+
+- **The golden first.** `Tools/citation-generator/test/_record-golden.mjs` reads the page from git at cb1ee138, cuts
+  its formatting code out of the inline script and runs it in Chromium (the old `esc()` used the DOM), for 32
+  invented fixtures (every type, with its branches: an organization, no author, numeric and abbreviated months,
+  partial dates, empty fields, & < > and a no-break space) in MLA, APA and Chicago, plus sort keys and headings:
+  `golden-old.json`. The first commit moved the code into `cg-format.js` (`CgFormat`, pure, a classic script) and
+  reproduced all 96 outputs byte for byte; the page rendered all 96 identically in a browser check.
+- **One deliberate change to the golden's output: escaping.** The old formatters put dates, years, a Chicago
+  volume, an MLA joined publisher and an APA initial into the page's `innerHTML` without escaping, and a
+  `?citations=` share link carries those fields, so a link could run markup on this origin. `r()` escapes them now.
+  Only the `book-escape` MLA output changes (`Smith & Sons` → `Smith &amp; Sons`), listed in `format.test.mjs`
+  (`ESCAPED`), and every output's text is checked equal to the golden's. Copy now puts `&` on the clipboard, not
+  `&amp;` (`CgFormat.toPlain`).
+- **In-text citations** (`CgFormat.intext(style, type, fields)` → `{ label, html, narrative, empty, seeBib }`),
+  shown under each entry, with a Copy in-text button. MLA 9: (Rivera 45), the organization in full, otherwise the
+  shortened title (MLA 9 §6.10 and the MLA Style Center: subtitle dropped, a leading article dropped, a title over
+  five words cut before the first preposition after three words, never mid-phrase), whatever the entry this page
+  writes begins with (a video's and a Wikipedia article's entry begins with the title). APA 7 §8.10-8.14 and §8.9:
+  (Rivera, 2019, p. 45), pp. for a range, n.d., narrative "Rivera (2019)" as a second line; with no author the
+  title, italic for a standalone work and quoted (comma inside) for a part; an interview as a personal
+  communication with initials. Chicago 17 §14.100ff: the first full note for book, magazine, newspaper, journal and
+  website (website name roman, §14.206; "accessed" with no date; n.d.; a newspaper's initial The dropped, §14.191;
+  no comma between month and year); the other seven types say to see the bibliography entry, as the spec words it.
+- **The page field**, "Page for the in-text citation, optional", is on book, chapter, magazine, newspaper, journal,
+  encyclopedia and government document, the types with pages, and `intext()` ignores a page on any other type (a
+  link could carry one). An empty one is not stored, so an old list edited and saved keeps exactly its fields; no
+  registry key changed. Form labels are now tied to their inputs (`for`/`id`, `aria-label` on a date's day and year).
+- **Second-model check (Sonnet), every in-text example:** 117 outputs first; it found 16 errors, 7 of them mine in
+  APA, where I had followed this page's (wrong) reference entries instead of §8.14: "(Wikipedia, n.d.)",
+  "(Example Encyclopedia, 2012)", "(Unknown, 2019)" and a site name for an authorless page. The other 9 were in
+  Chicago notes: n.d. missing, "The" kept on a newspaper's name, and the four chapter and government-document
+  types that point to the bibliography. All were fixed except that last group, which is spec scope, and its 58
+  re-checked outputs came back with no errors. Its objection to the spec's "see the bibliography entry" for
+  chapters, government documents, interviews and reference works is recorded in BACKLOG 082 with the existing-entry
+  faults the golden still holds.
+- **Suites:** `npm run test:citation-format` (pure, 819 checks, 12 mutants) and `npm run test:citation-page`
+  (port 9255, 548 checks, passes with the default fonts and DejaVu only: every entry and in-text line equal to
+  `CgFormat` in each style, the page field, old-list storage byte for byte, both copies, markup in a field runs
+  nothing, no text outside its entry and no sideways scroll at 1920x1080, 1280x720, 1024x768 and 360 px, axe clean).
+- **Not verified:** no print run (the print sheet did not change); no teacher has read the in-text lines; page
+  ranges keep the hyphen as typed (APA and Chicago prefer an en dash).
+## AI-246 S20 part 1 (selector line code): new tool 148 Light & Mirrors, the model, the plane mirror and the slab (improvement list row 138, 2026-12-07, `CACHE_VERSION` v786, built above main's v785; no decision numbers)
+
+Part 1 of the spec's three (its split point: model + plane mirror + slab). The prism, the semicircle and total internal
+reflection on the stage (part 2) and the weak reflections, the periscope and print (part 3) are in BACKLOG.md's 148 section.
+
+- **`Tools/ray-box/rb-model.js`** (`RayModel`, precached, pure): all of the spec's optics, so parts 2 and 3 add objects and
+  drawing only. Directions in the stage's y-down frame; the ray box's angle is from straight down, so for the level mirror and
+  the level slab it is the angle of incidence. Reflection `r = d - 2(d.n)n`; Snell `n1 sin i = n2 sin t`; total internal
+  reflection when `n1 sin i > n2`, critical angle `asin(n2/n1)` (none going into an equal or higher index); unpolarized Fresnel;
+  the lateral shift `t sin(i - r)/cos(r)`; `trace(rays, scene, opts)` over plane mirrors (a shiny front and a hatched back
+  that stops the ray) and closed polygon blocks of index n, at most 30 interactions per ray, with `opts.weak` spawning weak
+  reflections of Fresnel intensity. Every angle a hit reports is from the normal. `npm run test:ray-box`: every Done-when
+  number, the same laws through `trace()` (a mirror at 30 is 30 and 30; a mirror turned 20 under a vertical ray is 20 from the
+  normal, not 70 from the surface; the slab's emergent ray parallel and shifted by exactly the formula at four angles and
+  indices; TIR inside glass at 45; the periscope; the cap between two parallel mirrors), and 13 mutants, each killed (the
+  spec's two, n2/n1 in Snell and the angle from the surface, plus reflection without the 2, the critical angle upside down,
+  eta inverted in the refraction vector, Fresnel's rs cosines swapped and its half dropped, the shift with i + r, leaving a
+  block into its own index, the cap off by one, a mirror shiny on both sides, the ray-box angle from the horizontal, the
+  toward/away words swapped). One mutant, Fresnel with BOTH rs and rp swapped, was equivalent (it swaps rs^2 and rp^2), so
+  the suite swaps rs alone and pins R at 60 degrees (0.09248).
+- **The spec's air-to-water number is slightly off.** It says 22.02 +/- 0.01 for 30 degrees into water; asin(0.5 / 1.333) is
+  22.0301, just outside. The suite asserts 22.03 +/- 0.005 and says why.
+- **148.** On the sim kit, laid out like 144-147, with no loop (nothing moves by itself, so reduced motion has nothing to
+  stop; the spec's optional sweep is part 3). One 900 by 600 SVG, not the spec's canvas: every kit sim draws in SVG, its text
+  can be measured, and `SimKit.drag` handles are SVG elements; the snapshot is `SimKit.snapshot.stage`. Drag targets: the ray
+  box's body, its round turning handle, the mirror's body, the mirror's handle, the slab's body; arrows move 5 px (Shift 25),
+  `[` and `]` turn 1 degree (Shift 10) whatever has focus, and on the page `[` and `]` turn the ray box. **Turning the ray box
+  swings it round the spot its middle ray first lands on** (by the slider, the handle or the keys), so the ray stays on its
+  mark; the box comes nearer when the stage edge is in the way. The selected hit (Next hit moves along the middle ray) gets a
+  longer dotted normal, an optional protractor (a tick every 10 degrees from the normal, no numbers: 28 px numbers crowd the
+  labels, and the labels carry the angles), arcs, and labels "incidence 30.0°", "reflection 30.0°", "refraction 19.2°" placed
+  just outside their own angle, beside their ray on the far side from the normal (the near side only when the far side has no
+  room), clear of each other, the slab's two-line material label (measured, in the half the ray does not cross) and the ray
+  box. The readouts: the selected hit ("1 of 2: air to glass"), the three angles to one decimal (at a refracting surface the
+  reflection reads "30.0° (a faint reflection, not drawn)": a partial reflection is there, and part 3 draws it; a dash when the
+  indices are equal), n1, n2, the critical angle ("None: going into a higher index (n2 is larger)"), and what the ray does (reflects; bends toward or away from the normal; crosses along the
+  normal without bending). Object: None / Plane mirror / Slab (the others come with parts 2 and 3); choosing one puts it home
+  and aims the box at it. Material and the index slider are off unless they apply. Presets "Plane mirror: reflection law"
+  (with the protractor) and "Into a glass slab"; Predict asks the spec's (a) and (b) ((c) is TIR, part 2). Rays are a bright
+  orange line with a pale dashed line inside it and an arrowhead per segment, so they read in greyscale. Nothing stored.
+  `npm run test:ray-box-smoke` (port 9250): 68 checks, green with the default fonts and with DejaVu only, including the slab's
+  emergent ray parallel and shifted by the formula, keyboard turning, and a layout loop over 576 states (no object, mirror,
+  slab in three materials; 18 angles; 1 and 5 rays; protractor on and off; every hit) at 1280x720, 1920x1080 and 1024x768:
+  every stage text inside the picture and 24 px or more at 1280x720, none overlapping, the material label inside the slab,
+  the side text inside its column; no sideways scroll at 360 px; axe clean in both themes.
+- **Not verified:** a real projector; a touch screen dragging the handles (only Playwright's pointer); a screen reader on the
+  drag targets' value texts. The rotated slab's material label is checked against the slab's bounding box only in the level
+  case (the loop turns no slab).
 
 ## AI-245 S19 part 1 (selector line code): new tool 147 Virtual Lab Bench, the model, the graduated cylinder and the ruler, Reveal (improvement list row 137, 2026-12-07, `CACHE_VERSION` v785, built as v782 and moved above main's v784; no decision numbers)
 

@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Light &amp; Mirrors</title>
+<meta name="description" content="A ray box for the projector: drag and aim it at a plane mirror or a glass, acrylic or water slab, and read the angles of incidence, reflection and refraction, each measured from the normal, at every place the light meets a surface.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/148-light-and-mirrors.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/148-light-and-mirrors.html">
+<meta property="og:title" content="Light &amp; Mirrors — AsPerMyLessonPlan.com">
+<meta property="og:description" content="A ray box for the projector: drag and aim it at a plane mirror or a glass, acrylic or water slab, and read the angles of incidence, reflection and refraction, each measured from the normal, at every place the light meets a surface.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Light &amp; Mirrors — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="A ray box for the projector: drag and aim it at a plane mirror or a glass, acrylic or water slab, and read the angles of incidence, reflection and refraction, each measured from the normal, at every place the light meets a surface.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232a2522'/%3E%3Crect x='3' y='24' width='26' height='4' fill='%23cfd8de'/%3E%3Cpath d='M5 5 L16 24 L27 5' fill='none' stroke='%23ff7a2e' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
+<!-- 148 Light & Mirrors (improvement list S20, AI-246, 2026-12-07). A teacher-run projector simulation on the
+     simulation kit (_shared/sim-kit.js; its header is the reference), laid out like 144 and 146.
+
+     PART 1 OF THREE (the spec's split): the model, the plane mirror and the slab. The prism, the semicircle block and
+     the total-internal-reflection presets are part 2; the weak reflections drawn on the stage, the periscope and print
+     are part 3. BACKLOG.md's 148 section says what is left. The model already does all of it (total internal
+     reflection, Fresnel, any polygon, two mirrors) and its pure suite holds every number; part 1 only puts the mirror
+     and the slab on the stage.
+
+     Every number comes from ONE place, Tools/ray-box/rb-model.js (RayModel), pure and held by
+     Tools/ray-box/test/rb-model.test.mjs: the law of reflection r = d - 2 (d . n) n, Snell's law
+     n1 sin(i) = n2 sin(t), the critical angle asin(n2 / n1), the trace that follows each ray for at most 30
+     interactions, and every sentence about a hit. EVERY ANGLE IS FROM THE NORMAL, never from the surface, and says so.
+
+     The stage is one 900 by 600 SVG, not the spec's canvas: every other kit sim draws in SVG, SVG text can be measured
+     by the suite, and SimKit.drag handles are SVG elements. The ray box's angle is from STRAIGHT DOWN, positive leaning
+     right, so for the level mirror and the level slab it is the angle of incidence. Turning it (the slider, the handle
+     behind the box, or [ and ]) swings the box round the place its middle ray first meets something, so the ray stays
+     on its spot. The mirror and the slab drag by their bodies; the mirror turns by its handle; both turn with [ and ].
+     The normals, the protractor (ticks every 10 degrees from the normal) and the angle labels are drawn at the
+     selected hit; Next hit moves along the middle ray. Stage text is 28 logical px, 24 px or more as drawn at 1280 by
+     720. Nothing moves by itself (no loop), so reduced motion has nothing to stop.
+
+     Nothing is stored on this device (a sim writes no localStorage); the page always opens at the defaults. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/sim-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .app-header { margin-bottom: 0.6rem; }
+  .app-header .sub, .app-header .back-link { font-size: 1.05rem; }
+  .sim-stage { background: var(--card); }
+
+  #svg text { font-size: 28px; fill: var(--ink); paint-order: stroke; stroke: var(--card); stroke-width: 7px; stroke-linejoin: round; }
+  #svg .rb-label-i, #svg .rb-label-r, #svg .rb-label-t { font-weight: 700; }
+  #svg .rb-material { font-weight: 700; }
+
+  /* the picture: the rays keep their colours in both themes; the objects take the theme's ink */
+  .rb-ray { fill: none; stroke: #e8590c; stroke-width: 5; stroke-linecap: round; }
+  .rb-ray-dash { fill: none; stroke: #fff4e0; stroke-width: 2; stroke-dasharray: 10 9; stroke-linecap: butt; }
+  .rb-arrow { fill: #e8590c; stroke: #fff4e0; stroke-width: 1.5; }
+  .rb-normal { stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 2 7; stroke-linecap: round; }
+  .rb-normal-sel { stroke-width: 3.5; }
+  .rb-arc { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+  .rb-hitring { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+  .rb-prot { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+  .rb-prot-tick { stroke: var(--muted); stroke-width: 1.5; }
+  .rb-prot-major { stroke: var(--ink); stroke-width: 2.5; }
+  .rb-mirror-face { stroke: #9fb4c2; stroke-width: 8; stroke-linecap: butt; }
+  .rb-mirror-line { stroke: var(--ink); stroke-width: 2; }
+  .rb-hatch { stroke: var(--ink); stroke-width: 2; }
+  .rb-hit-area { stroke: transparent; stroke-width: 34; fill: none; }
+  .rb-block { fill: rgba(120, 170, 210, 0.28); stroke: var(--ink); stroke-width: 2.5; }
+  .rb-block.is-water { fill: rgba(70, 140, 220, 0.30); }
+  .rb-box { fill: #3b3530; stroke: var(--ink); stroke-width: 2; }
+  .rb-box-face { fill: #ffd8a8; stroke: #3b3530; stroke-width: 1.5; }
+  .rb-handle { fill: var(--card); stroke: var(--ink); stroke-width: 3; }
+  .rb-handle-arm { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 4 4; }
+  .rb-drag { cursor: grab; }
+  .rb-drag:focus { outline: none; }
+  .rb-drag:focus-visible .rb-focus { stroke: var(--accent-2); stroke-width: 4; fill: none; stroke-dasharray: none; }
+  .rb-focus { stroke: none; fill: none; }
+
+  /* the readouts are read from the back of the room: 24 px and up */
+  #outs .sim-readouts, #outs .sim-readout > .sim-label { font-size: 1.5rem; }
+  #outs .sim-readout > .sim-value { font-size: 1.6rem; }
+  #outs [data-sim-part="value"] { white-space: normal; text-align: right; }
+  .rb-note { margin: 0; font-size: 1.1rem; color: var(--muted); }
+  .rb-key { margin: 0; font-size: 1.3rem; font-weight: 600; }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <a class="back-link" href="../index.html">&larr; Toolkit</a>
+    <h1>Light &amp; Mirrors</h1>
+    <p class="sub">Aim the ray box at a mirror or a slab. Every angle is measured from the normal, the dotted line at right angles to the surface.</p>
+  </div>
+</header>
+<main>
+  <div class="toolbar sim-toolbar" id="bar">
+    <button type="button" class="sim-btn" id="presetMirror">Plane mirror: reflection law</button>
+    <button type="button" class="sim-btn" id="presetSlab">Into a glass slab</button>
+    <button type="button" class="sim-btn" id="ask">Predict</button>
+    <button type="button" class="sim-btn" id="reset">Reset</button>
+    <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="full">Fullscreen</button>
+  </div>
+  <div id="simApp" class="sim-app">
+    <div id="stage" class="sim-stage paper-sheet">
+      <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="A ray box and a plane mirror"></svg>
+    </div>
+    <div id="panel" class="sim-side">
+      <p class="rb-key" id="what"></p>
+      <div id="outs"></div>
+      <div id="ctl"></div>
+      <p class="rb-note">Drag the ray box, the mirror or the slab. Turn the ray box by its round handle, the slider, or [ and ] (Shift for 10 degrees); turn the mirror by its handle, and the mirror or the slab with [ and ] while it has focus. Arrow keys move whatever has focus 5 px, Shift 25 px.</p>
+      <p class="rb-note">One colour of light only. The angles are drawn at the selected hit; Next hit moves to the next place the middle ray meets a surface.</p>
+    </div>
+  </div>
+</main>
+<script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/sim-kit.js"></script>
+<script src="ray-box/rb-model.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var M = RayModel;
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = $('svg');
+  var W = 900, H = 600;
+
+  /* the objects' defaults and sizes */
+  var MIRROR_LEN = 360, SLAB_W = 300, SLAB_H = 120;
+  var BOX_L = 76, BOX_W = 44, HANDLE_BACK = 30, ARM = 70;
+  var DEFAULTS = {
+    object: 'mirror', rays: '1', angle: M.LIMITS.angle.value, material: 'glass', index: M.LIMITS.index.value,
+    normals: true, protractor: false, angles: true
+  };
+  var HOME = {
+    mirror: { c: { x: 450, y: 480 }, angle: 0, aim: { x: 450, y: 480 }, dist: 330 },
+    slab: { c: { x: 450, y: 400 }, angle: 0, aim: { x: 450, y: 340 }, dist: 250 }
+  };
+
+  var S = {
+    object: DEFAULTS.object, rays: 1, angle: DEFAULTS.angle, material: DEFAULTS.material, index: DEFAULTS.index,
+    normals: true, protractor: false, angles: true,
+    box: { x: 0, y: 0 },
+    mirror: { c: { x: 450, y: 480 }, angle: 0 },
+    slab: { c: { x: 450, y: 400 }, angle: 0 },
+    sel: 0,
+    trace: null
+  };
+
+  function el(name, attrs, parent, text) {
+    var n = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+  function r2(v) { return Math.round(v * 100) / 100; }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function blockIndex() { return S.material === 'custom' ? S.index : M.MATERIALS[S.material].n; }
+  function materialWord() { return S.material === 'custom' ? 'the slab' : M.MATERIALS[S.material].label.toLowerCase(); }
+
+  /* ── the scene the model traces ── */
+  function scene() {
+    if (S.object === 'mirror') return [M.mirror(S.mirror.c, MIRROR_LEN, S.mirror.angle)];
+    if (S.object === 'slab') return [M.slab(S.slab.c, SLAB_W, SLAB_H, S.slab.angle, blockIndex())];
+    return [];
+  }
+  function dir() { return M.dirOf(S.angle); }
+  function boxFront() { var d = dir(); return { x: S.box.x + d.x * BOX_L / 2, y: S.box.y + d.y * BOX_L / 2 }; }
+  function handlePoint() { var d = dir(); return { x: S.box.x - d.x * (BOX_L / 2 + HANDLE_BACK), y: S.box.y - d.y * (BOX_L / 2 + HANDLE_BACK) }; }
+  function gap() { return S.rays === 5 ? 8 : 12; }
+  function middle() { return (S.rays - 1) / 2; }
+  function run() {
+    S.trace = M.trace(M.beam(boxFront(), S.angle, S.rays, gap()), scene(), { width: W, height: H });
+    var n = hitsOfMiddle().length;
+    if (S.sel >= n) S.sel = 0;
+  }
+  function hitsOfMiddle() { var m = middle(); return S.trace ? S.trace.hits.filter(function (h) { return h.ray === m; }) : []; }
+  function selected() { return hitsOfMiddle()[S.sel] || null; }
+  /* where the middle ray first meets something, or a point ahead of the box */
+  function aimPoint() {
+    var h = hitsOfMiddle()[0];
+    if (h) return { x: h.point.x, y: h.point.y };
+    var f = boxFront(), d = dir();
+    return { x: f.x + d.x * 250, y: f.y + d.y * 250 };
+  }
+  /* put the box `dist` back from `aim` along the ray at the current angle, nearer if the stage is too small */
+  function placeBox(aim, dist) {
+    var d = dir();
+    for (var k = dist; k >= 90; k -= 5) {
+      var x = aim.x - d.x * k, y = aim.y - d.y * k;
+      if (x >= 50 && x <= W - 50 && y >= 50 && y <= H - 50) { S.box = { x: x, y: y }; return; }
+    }
+    S.box = { x: clamp(aim.x - d.x * 90, 50, W - 50), y: clamp(aim.y - d.y * 90, 50, H - 50) };
+  }
+  /* turn the ray box to `angle`, swinging it round `aim` (default: where its middle ray now lands) */
+  function setAngle(angle, aim) {
+    angle = clamp(Math.round(angle), M.LIMITS.angle.min, M.LIMITS.angle.max);
+    var a = aim || aimPoint();
+    var dist = Math.hypot(a.x - S.box.x, a.y - S.box.y);
+    S.angle = angle;
+    placeBox(a, dist);
+  }
+  function home(object) {
+    var h = HOME[object];
+    if (h) {
+      S[object] = { c: { x: h.c.x, y: h.c.y }, angle: h.angle };
+      placeBox(h.aim, h.dist);
+    } else {
+      placeBox({ x: 450, y: 480 }, 330);
+    }
+    S.sel = 0;
+  }
+
+  /* ── layers ── */
+  var gObj = el('g', { id: 'objects' }, svg);
+  var gRays = el('g', { id: 'rays' }, svg);
+  var gNorm = el('g', { id: 'normals' }, svg);
+  var gProt = el('g', { id: 'protractor' }, svg);
+  var gArcs = el('g', { id: 'arcs' }, svg);
+  var gBox = el('g', { id: 'raybox' }, svg);
+  var gLabels = el('g', { id: 'labels' }, svg);
+
+  /* the mirror: a body to drag and a handle to turn it */
+  var mirrorG = el('g', { 'class': 'rb-drag', 'data-drag': 'mirror' }, gObj);
+  var mirrorHandleG = el('g', { 'class': 'rb-drag', 'data-drag': 'mirror-handle' }, gObj);
+  /* the slab: a body to drag */
+  var slabG = el('g', { 'class': 'rb-drag', 'data-drag': 'slab' }, gObj);
+  /* the ray box and its handle */
+  var boxG = el('g', { 'class': 'rb-drag', 'data-drag': 'box' }, gBox);
+  var boxHandleG = el('g', { 'class': 'rb-drag', 'data-drag': 'box-handle' }, gBox);
+
+  function drawMirror() {
+    clear(mirrorG); clear(mirrorHandleG);
+    var on = S.object === 'mirror';
+    mirrorG.style.display = on ? '' : 'none';
+    mirrorHandleG.style.display = on ? '' : 'none';
+    if (on) { mirrorG.removeAttribute('aria-hidden'); mirrorHandleG.removeAttribute('aria-hidden'); mirrorG.setAttribute('tabindex', '0'); mirrorHandleG.setAttribute('tabindex', '0'); }
+    else { mirrorG.setAttribute('tabindex', '-1'); mirrorHandleG.setAttribute('tabindex', '-1'); return; }
+    var m = M.mirror(S.mirror.c, MIRROR_LEN, S.mirror.angle);
+    var back = { x: -m.front.x, y: -m.front.y };
+    el('line', { x1: r2(m.a.x), y1: r2(m.a.y), x2: r2(m.b.x), y2: r2(m.b.y), 'class': 'rb-hit-area' }, mirrorG);
+    /* the hatched back */
+    var along = { x: (m.b.x - m.a.x) / MIRROR_LEN, y: (m.b.y - m.a.y) / MIRROR_LEN };
+    for (var s = 8; s < MIRROR_LEN; s += 18) {
+      var p = { x: m.a.x + along.x * s + back.x * 4, y: m.a.y + along.y * s + back.y * 4 };
+      el('line', { x1: r2(p.x), y1: r2(p.y), x2: r2(p.x + back.x * 12 - along.x * 10), y2: r2(p.y + back.y * 12 - along.y * 10), 'class': 'rb-hatch' }, mirrorG);
+    }
+    el('line', { x1: r2(m.a.x), y1: r2(m.a.y), x2: r2(m.b.x), y2: r2(m.b.y), 'class': 'rb-mirror-face' }, mirrorG);
+    el('line', { x1: r2(m.a.x + m.front.x * 4), y1: r2(m.a.y + m.front.y * 4), x2: r2(m.b.x + m.front.x * 4), y2: r2(m.b.y + m.front.y * 4), 'class': 'rb-mirror-line' }, mirrorG);
+    el('line', { x1: r2(m.a.x), y1: r2(m.a.y), x2: r2(m.b.x), y2: r2(m.b.y), 'class': 'rb-focus' }, mirrorG);
+    var hp = mirrorHandle();
+    el('line', { x1: r2(m.b.x), y1: r2(m.b.y), x2: r2(hp.x), y2: r2(hp.y), 'class': 'rb-handle-arm' }, mirrorHandleG);
+    el('circle', { cx: r2(hp.x), cy: r2(hp.y), r: 13, 'class': 'rb-handle' }, mirrorHandleG);
+    el('circle', { cx: r2(hp.x), cy: r2(hp.y), r: 18, 'class': 'rb-focus' }, mirrorHandleG);
+  }
+  function mirrorHandle() {
+    var m = M.mirror(S.mirror.c, MIRROR_LEN, S.mirror.angle), along = { x: (m.b.x - m.a.x) / MIRROR_LEN, y: (m.b.y - m.a.y) / MIRROR_LEN };
+    return { x: m.b.x + along.x * 34, y: m.b.y + along.y * 34 };
+  }
+  var slabText = null;
+  function drawSlab() {
+    clear(slabG);
+    var on = S.object === 'slab';
+    slabG.style.display = on ? '' : 'none';
+    slabG.setAttribute('tabindex', on ? '0' : '-1');
+    slabText = null;
+    if (!on) return;
+    var b = M.slab(S.slab.c, SLAB_W, SLAB_H, S.slab.angle, blockIndex());
+    var pts = b.poly.map(function (p) { return r2(p.x) + ',' + r2(p.y); }).join(' ');
+    el('polygon', { points: pts, 'class': 'rb-block' + (S.material === 'water' ? ' is-water' : '') }, slabG);
+    el('polygon', { points: pts, 'class': 'rb-focus' }, slabG);
+    /* the material, inside the block, in the half the middle ray does not cross (in the block's own frame) */
+    var hs = hitsOfMiddle(), sum = 0, cnt = 0, a = -S.slab.angle * Math.PI / 180;
+    hs.forEach(function (h) {
+      var x = h.point.x - S.slab.c.x, y = h.point.y - S.slab.c.y;
+      sum += x * Math.cos(a) - y * Math.sin(a); cnt++;
+    });
+    var sideSign = cnt && sum / cnt > 0 ? -1 : 1;
+    slabText = el('text', { 'text-anchor': 'middle', 'class': 'rb-material', 'data-text': 'material',
+      transform: 'translate(' + r2(S.slab.c.x) + ' ' + r2(S.slab.c.y) + ') rotate(' + S.slab.angle + ')' }, slabG);
+    var t1 = el('tspan', { x: 0, y: -6 }, slabText, S.material === 'custom' ? 'Custom' : M.MATERIALS[S.material].label);
+    var t2 = el('tspan', { x: 0, y: 26 }, slabText, 'n = ' + M.nText(blockIndex()));
+    /* measured: the wider line's edge 14 px inside the slab's end */
+    var wide = Math.max(t1.getComputedTextLength(), t2.getComputedTextLength());
+    var lx = sideSign * Math.max(0, SLAB_W / 2 - 14 - wide / 2);
+    t1.setAttribute('x', r2(lx)); t2.setAttribute('x', r2(lx));
+  }
+  function drawBox() {
+    clear(boxG); clear(boxHandleG);
+    var a = -S.angle;  /* the box's long axis along the ray: rotate a level box (pointing down) by the angle */
+    var t = 'translate(' + r2(S.box.x) + ' ' + r2(S.box.y) + ') rotate(' + r2(a) + ')';
+    var g = el('g', { transform: t }, boxG);
+    el('rect', { x: -BOX_W / 2, y: -BOX_L / 2, width: BOX_W, height: BOX_L, rx: 6, 'class': 'rb-box' }, g);
+    el('rect', { x: -BOX_W / 2 + 5, y: BOX_L / 2 - 8, width: BOX_W - 10, height: 6, 'class': 'rb-box-face' }, g);
+    el('rect', { x: -BOX_W / 2 - 4, y: -BOX_L / 2 - 4, width: BOX_W + 8, height: BOX_L + 8, rx: 8, 'class': 'rb-focus' }, g);
+    var hp = handlePoint(), back = { x: S.box.x - dir().x * BOX_L / 2, y: S.box.y - dir().y * BOX_L / 2 };
+    el('line', { x1: r2(back.x), y1: r2(back.y), x2: r2(hp.x), y2: r2(hp.y), 'class': 'rb-handle-arm' }, boxHandleG);
+    el('circle', { cx: r2(hp.x), cy: r2(hp.y), r: 13, 'class': 'rb-handle' }, boxHandleG);
+    el('circle', { cx: r2(hp.x), cy: r2(hp.y), r: 18, 'class': 'rb-focus' }, boxHandleG);
+  }
+  function drawRays() {
+    clear(gRays);
+    S.trace.segments.forEach(function (s) {
+      if (s.kind !== 'main') return;
+      var a = { x1: r2(s.x0), y1: r2(s.y0), x2: r2(s.x1), y2: r2(s.y1) };
+      el('line', Object.assign({ 'class': 'rb-ray', 'data-ray': String(s.ray), 'data-n': String(s.n) }, a), gRays);
+      el('line', Object.assign({ 'class': 'rb-ray-dash' }, a), gRays);
+      var len = Math.hypot(s.x1 - s.x0, s.y1 - s.y0);
+      if (len > 70) {
+        var ux = (s.x1 - s.x0) / len, uy = (s.y1 - s.y0) / len, mx = s.x0 + ux * len * 0.5, my = s.y0 + uy * len * 0.5;
+        var p = [[mx + ux * 9, my + uy * 9], [mx - ux * 7 - uy * 8, my - uy * 7 + ux * 8], [mx - ux * 7 + uy * 8, my - uy * 7 - ux * 8]];
+        el('polygon', { points: p.map(function (q) { return r2(q[0]) + ',' + r2(q[1]); }).join(' '), 'class': 'rb-arrow' }, gRays);
+      }
+    });
+  }
+  function arcPath(c, r, a0, a1) {
+    /* a0, a1: angles of unit directions, in radians, screen frame */
+    var d = a1 - a0;
+    while (d > Math.PI) d -= 2 * Math.PI;
+    while (d < -Math.PI) d += 2 * Math.PI;
+    var x0 = c.x + r * Math.cos(a0), y0 = c.y + r * Math.sin(a0), x1 = c.x + r * Math.cos(a0 + d), y1 = c.y + r * Math.sin(a0 + d);
+    return 'M' + r2(x0) + ' ' + r2(y0) + ' A' + r + ' ' + r + ' 0 0 ' + (d > 0 ? 1 : 0) + ' ' + r2(x1) + ' ' + r2(y1);
+  }
+  function ang(v) { return Math.atan2(v.y, v.x); }
+  /* the directions at the selected hit: back along the incoming ray, the reflected ray, the transmitted ray */
+  function hitDirs(h) {
+    var segs = S.trace.segments.filter(function (s) { return s.ray === h.ray && s.kind === 'main'; });
+    var inSeg = null, outSeg = null;
+    for (var i = 0; i < segs.length; i++) {
+      if (Math.abs(segs[i].x1 - h.point.x) < 1e-6 && Math.abs(segs[i].y1 - h.point.y) < 1e-6) { inSeg = segs[i]; outSeg = segs[i + 1] || null; break; }
+    }
+    function u(s, rev) { if (!s) return null; var x = s.x1 - s.x0, y = s.y1 - s.y0, l = Math.hypot(x, y) || 1; return rev ? { x: -x / l, y: -y / l } : { x: x / l, y: y / l }; }
+    var back = u(inSeg, true), out = u(outSeg, false);
+    var d = back ? { x: -back.x, y: -back.y } : null;
+    var refl = d ? M.reflect(d, h.normal) : null;
+    return { back: back, refl: (h.kind === 'mirror' || h.tir) ? out : refl, trans: (h.kind === 'refract') ? out : null };
+  }
+
+  /* ── the normals, protractor, arcs and labels at the selected hit ── */
+  var labelEls = [];
+  function drawAnnotations() {
+    clear(gNorm); clear(gProt); clear(gArcs); clear(gLabels); labelEls = [];
+    var h = selected();
+    if (S.normals && S.trace) {
+      hitsOfMiddle().forEach(function (k, i) {
+        if (k.kind === 'back') return;
+        var L = i === S.sel ? 120 : 70;
+        el('line', { x1: r2(k.point.x - k.normal.x * L), y1: r2(k.point.y - k.normal.y * L), x2: r2(k.point.x + k.normal.x * L), y2: r2(k.point.y + k.normal.y * L),
+          'class': 'rb-normal' + (i === S.sel ? ' rb-normal-sel' : ''), 'data-normal': String(i) }, gNorm);
+      });
+    }
+    if (!h || h.kind === 'back') return;
+    el('circle', { cx: r2(h.point.x), cy: r2(h.point.y), r: 7, 'class': 'rb-hitring', 'data-selected': '1' }, gArcs);
+    if (S.protractor) {
+      var R = 120, base = ang(h.normal);
+      el('circle', { cx: r2(h.point.x), cy: r2(h.point.y), r: R, 'class': 'rb-prot' }, gProt);
+      for (var dg = 0; dg < 360; dg += 10) {
+        var a = base + dg * Math.PI / 180, major = dg % 90 === 0, mid = dg % 30 === 0;
+        var r0 = R - (major ? 22 : mid ? 15 : 8);
+        el('line', { x1: r2(h.point.x + Math.cos(a) * r0), y1: r2(h.point.y + Math.sin(a) * r0), x2: r2(h.point.x + Math.cos(a) * R), y2: r2(h.point.y + Math.sin(a) * R),
+          'class': major || mid ? 'rb-prot-major' : 'rb-prot-tick', 'data-tick': String(dg) }, gProt);
+      }
+    }
+    if (!S.angles) return;
+    var dirs = hitDirs(h), nIn = h.normal, nOut = { x: -h.normal.x, y: -h.normal.y };
+    var want = [];
+    if (dirs.back) want.push({ cls: 'rb-label-i', key: 'i', text: 'incidence ' + M.degText(h.thetaI), from: nIn, to: dirs.back, r: 52 });
+    if (dirs.refl && (h.kind === 'mirror' || h.tir)) want.push({ cls: 'rb-label-r', key: 'r', text: 'reflection ' + M.degText(h.thetaR), from: nIn, to: dirs.refl, r: 64 });
+    if (dirs.trans) want.push({ cls: 'rb-label-t', key: 't', text: 'refraction ' + M.degText(h.thetaT), from: nOut, to: dirs.trans, r: 52 });
+    want.forEach(function (w) {
+      if (Math.hypot(w.from.x - w.to.x, w.from.y - w.to.y) > 1e-6) el('path', { d: arcPath(h.point, w.r, ang(w.from), ang(w.to)), 'class': 'rb-arc', 'data-arc': w.key }, gArcs);
+    });
+    placeLabels(h, want);
+  }
+  /* put each label just outside its own angle: beside its ray, on the far side from the normal, so the incidence label
+     is on the incoming side and the others on theirs (the near side only when the far side has no room). The first radius at which it is clear of the labels already
+     placed, the material label, the ray box and the handles, and on the stage; if none is, the first one tried. */
+  function placeLabels(h, want) {
+    var sr = svg.getBoundingClientRect(), k = sr.width / W || 1;
+    function local(r) { return { l: (r.left - sr.left) / k, t: (r.top - sr.top) / k, r: (r.right - sr.left) / k, b: (r.bottom - sr.top) / k }; }
+    function hit(a, b, pad) { return a.l < b.r + pad && a.r > b.l - pad && a.t < b.b + pad && a.b > b.t - pad; }
+    var avoid = [];
+    if (slabText) avoid.push(local(slabText.getBoundingClientRect()));
+    avoid.push(local(boxG.getBoundingClientRect()));
+    avoid.push(local(boxHandleG.getBoundingClientRect()));
+    if (S.object === 'mirror') avoid.push(local(mirrorHandleG.getBoundingClientRect()));
+    var placed = [];
+    want.forEach(function (w) {
+      /* the part of the ray's direction square to the normal: which way is "away from the normal" */
+      var c = w.to.x * w.from.x + w.to.y * w.from.y;
+      var away = { x: w.to.x - c * w.from.x, y: w.to.y - c * w.from.y }, al = Math.hypot(away.x, away.y);
+      if (al < 0.02) {
+        /* along the normal: incidence to one side, the outgoing ray's label to the other */
+        var sgn = w.key === 'i' ? -1 : 1;
+        away = { x: -w.from.y * sgn, y: w.from.x * sgn }; al = 1;
+      }
+      away = { x: away.x / al, y: away.y / al };
+      var t = el('text', { 'class': w.cls, 'data-text': 'label-' + w.key, 'text-anchor': 'middle', x: 0, y: 0 }, gLabels, w.text);
+      labelEls.push(t);
+      var bb = t.getBBox(), tw = bb.width, th = bb.height, base = -bb.y - th / 2;
+      var best = null;
+      /* beside the ray on the far side from the normal first; only if no radius is clear, on the near side */
+      [1, -1].some(function (side) { return [150, 120, 190, 95, 230, 270, 310].some(function (rad) {
+        var px = h.point.x + w.to.x * rad, py = h.point.y + w.to.y * rad;
+        var cx = px + side * away.x * (tw / 2 + 12), cy = py + side * away.y * (th / 2 + 12);
+        var bx = { l: cx - tw / 2, r: cx + tw / 2, t: cy - th / 2, b: cy + th / 2 };
+        var dx = bx.l < 8 ? 8 - bx.l : bx.r > W - 8 ? W - 8 - bx.r : 0, dy = bx.t < 8 ? 8 - bx.t : bx.b > H - 8 ? H - 8 - bx.b : 0;
+        cx += dx; cy += dy; bx = { l: bx.l + dx, r: bx.r + dx, t: bx.t + dy, b: bx.b + dy };
+        var cand = { x: cx, y: cy + base, b: bx };
+        if (!best) best = cand;
+        if (!placed.concat(avoid).some(function (o) { return hit(bx, o, 6); })) { best = cand; return true; }
+        return false;
+      }); });
+      t.setAttribute('x', r2(best.x)); t.setAttribute('y', r2(best.y));
+      placed.push(best.b);
+    });
+  }
+
+  function render() {
+    run();
+    drawMirror();
+    drawSlab();
+    drawRays();
+    drawBox();
+    drawAnnotations();
+  }
+
+  /* ── the side column ── */
+  var announcer = window.live = SimKit.announcer(document.body);
+  var outs = window.outs = SimKit.readouts($('outs'), [
+    { id: 'hit', label: 'Selected hit' },
+    { id: 'incidence', label: 'Angle of incidence' },
+    { id: 'reflection', label: 'Angle of reflection' },
+    { id: 'refraction', label: 'Angle of refraction' },
+    { id: 'n1', label: 'n1 (coming from)' },
+    { id: 'n2', label: 'n2 (going into)' },
+    { id: 'critical', label: 'Critical angle' },
+    { id: 'does', label: 'The ray' }
+  ]);
+  var panel = window.panel = SimKit.controls($('ctl'), [
+    { type: 'choice', id: 'object', label: 'Object', value: DEFAULTS.object,
+      options: [{ value: 'none', label: 'None' }, { value: 'mirror', label: 'Plane mirror' }, { value: 'slab', label: 'Slab' }] },
+    { type: 'choice', id: 'rays', label: 'Number of rays', value: DEFAULTS.rays,
+      options: [{ value: '1', label: '1' }, { value: '3', label: '3' }, { value: '5', label: '5' }] },
+    { type: 'slider', id: 'angle', label: 'Ray angle (degrees)', min: M.LIMITS.angle.min, max: M.LIMITS.angle.max, step: M.LIMITS.angle.step,
+      value: DEFAULTS.angle, format: function (v) { return v + '°'; }, hint: 'From straight down: for the level mirror or slab, this is the angle of incidence.' },
+    { type: 'choice', id: 'material', label: 'Material', value: DEFAULTS.material,
+      options: [{ value: 'glass', label: 'Glass' }, { value: 'acrylic', label: 'Acrylic' }, { value: 'water', label: 'Water' }, { value: 'custom', label: 'Custom' }] },
+    { type: 'slider', id: 'index', label: 'Refractive index', min: M.LIMITS.index.min, max: M.LIMITS.index.max, step: M.LIMITS.index.step,
+      value: DEFAULTS.index, format: function (v) { return S.material === 'custom' ? v.toFixed(2) : M.nText(M.MATERIALS[S.material].n); } },
+    { type: 'toggle', id: 'normals', label: 'Show normals', value: DEFAULTS.normals },
+    { type: 'toggle', id: 'protractor', label: 'Show protractor', value: DEFAULTS.protractor },
+    { type: 'toggle', id: 'angles', label: 'Show angles', value: DEFAULTS.angles },
+    { type: 'button', id: 'next', label: 'Next hit', onClick: function () { nextHit(); } }
+  ], { legend: 'The ray box and the object' });
+
+  function hitName(h) {
+    if (h.kind === 'mirror') return 'the mirror';
+    if (h.kind === 'back') return 'the back of the mirror';
+    return M.mediumName(h.n1, materialWord()) + ' to ' + M.mediumName(h.n2, materialWord());
+  }
+  function showSide() {
+    var hs = hitsOfMiddle(), h = hs[S.sel] || null;
+    var dash = '—';
+    outs.setText('hit', h ? (S.sel + 1) + ' of ' + hs.length + ': ' + hitName(h) : 'None');
+    outs.setText('incidence', h && h.kind !== 'back' ? M.degText(h.thetaI) : dash);
+    outs.setText('reflection', !h || h.kind === 'back' ? dash : h.kind === 'refract' ? (Math.abs(h.n1 - h.n2) < 1e-9 ? dash : M.degText(h.thetaR) + ' (a faint reflection, not drawn)') : M.degText(h.thetaR));
+    outs.setText('refraction', h && h.kind === 'refract' ? M.degText(h.thetaT) : h && h.tir ? 'None: no light leaves' : dash);
+    var isBlock = h && (h.kind === 'refract' || h.kind === 'tir');
+    outs.setText('n1', isBlock ? M.nText(h.n1) : dash);
+    outs.setText('n2', isBlock ? M.nText(h.n2) : dash);
+    var c = isBlock ? M.critical(h.n1, h.n2) : null;
+    outs.setText('critical', c !== null ? M.degText(c) : isBlock ? (h.n2 > h.n1 ? 'None: going into a higher index (n2 is larger)' : 'None') : dash);
+    outs.setText('does', M.behaviour(h));
+    $('what').textContent = S.object === 'none' ? 'Choose an object for the ray to meet.' : (h ? M.hitWords(h, materialWord()) : 'The ray misses: drag the ray box or the ' + (S.object === 'mirror' ? 'mirror' : 'slab') + '.');
+    panel.disable('material', S.object !== 'slab', 'Choose the slab first.');
+    panel.disable('index', S.object !== 'slab' || S.material !== 'custom', S.object !== 'slab' ? 'Choose the slab first.' : 'Choose Custom to set your own index.');
+    panel.disable('next', hs.length < 2, 'The middle ray meets only one surface.');
+    svg.setAttribute('aria-label', describe());
+    boxDrag.setValueText('Ray box at ' + Math.round(S.box.x) + ', ' + Math.round(S.box.y) + ', aiming ' + S.angle + ' degrees from straight down');
+    boxHandleDrag.setValueText('Ray angle ' + S.angle + ' degrees from straight down');
+    mirrorDrag.setValueText('Mirror at ' + Math.round(S.mirror.c.x) + ', ' + Math.round(S.mirror.c.y) + ', turned ' + Math.round(S.mirror.angle) + ' degrees');
+    mirrorHandleDrag.setValueText('Mirror turned ' + Math.round(S.mirror.angle) + ' degrees');
+    slabDrag.setValueText('Slab at ' + Math.round(S.slab.c.x) + ', ' + Math.round(S.slab.c.y) + ', turned ' + Math.round(S.slab.angle) + ' degrees');
+  }
+  function describe() {
+    var obj = S.object === 'mirror' ? 'a plane mirror' : S.object === 'slab' ? 'a ' + materialWord() + ' slab' : 'nothing in its path';
+    var h = selected();
+    return 'A ray box aiming ' + S.angle + ' degrees from straight down at ' + obj + '. ' + (S.object === 'none' ? '' : M.hitWords(h, materialWord()));
+  }
+  function refresh() { render(); showSide(); }
+
+  /* ── dragging ── */
+  function inStage(margin) { return { minX: margin, maxX: W - margin, minY: margin, maxY: H - margin }; }
+  var boxDrag = SimKit.drag(boxG, {
+    coords: 'svg', label: 'Ray box', bounds: inStage(50), keyboardStep: 5, keyboardBig: 25,
+    position: function () { return { x: S.box.x, y: S.box.y }; },
+    onMove: function (p) { S.box = { x: p.x, y: p.y }; refresh(); },
+    onEnd: function () { announcer.announce(sayHit(), { throttleMs: 0 }); },
+    onNudge: function (dx, dy, ev, p) { S.box = { x: p.x, y: p.y }; refresh(); announcer.announce(sayHit()); }
+  });
+  var pivot = null;
+  var boxHandleDrag = SimKit.drag(boxHandleG, {
+    coords: 'svg', label: 'Ray box turning handle', keyboardStep: 5, keyboardBig: 25,
+    position: handlePoint,
+    onStart: function () { pivot = aimPoint(); },
+    onMove: function (p) {
+      var a = Math.atan2(pivot.x - p.x, pivot.y - p.y) * 180 / Math.PI;
+      if (Math.abs(a) > 90) return;
+      setAngle(a, pivot); panel.set('angle', S.angle, { silent: true }); refresh();
+    },
+    onEnd: function () { pivot = null; announcer.announce('Ray angle ' + S.angle + ' degrees. ' + sayHit(), { throttleMs: 0 }); },
+    onCancel: function () { pivot = null; },
+    onNudge: function (dx, dy, ev) { turnBox((dx > 0 || dy < 0 ? 1 : -1) * (ev && ev.shiftKey ? 10 : 1)); }
+  });
+  var mirrorDrag = SimKit.drag(mirrorG, {
+    coords: 'svg', label: 'Plane mirror', bounds: inStage(40), keyboardStep: 5, keyboardBig: 25,
+    position: function () { return { x: S.mirror.c.x, y: S.mirror.c.y }; },
+    onMove: function (p) { S.mirror.c = { x: p.x, y: p.y }; refresh(); },
+    onEnd: function () { announcer.announce(sayHit(), { throttleMs: 0 }); },
+    onNudge: function (dx, dy, ev, p) { S.mirror.c = { x: p.x, y: p.y }; refresh(); announcer.announce(sayHit()); }
+  });
+  var mirrorHandleDrag = SimKit.drag(mirrorHandleG, {
+    coords: 'svg', label: 'Mirror turning handle', keyboardStep: 5, keyboardBig: 25,
+    position: mirrorHandle,
+    onMove: function (p) {
+      var a = Math.atan2(p.y - S.mirror.c.y, p.x - S.mirror.c.x) * 180 / Math.PI;
+      S.mirror.angle = Math.round(a); refresh();
+    },
+    onEnd: function () { announcer.announce('Mirror turned ' + S.mirror.angle + ' degrees. ' + sayHit(), { throttleMs: 0 }); },
+    onNudge: function (dx, dy, ev) { turnObject('mirror', (dx > 0 || dy > 0 ? 1 : -1) * (ev && ev.shiftKey ? 10 : 1)); }
+  });
+  var slabDrag = SimKit.drag(slabG, {
+    coords: 'svg', label: 'Slab', bounds: inStage(60), keyboardStep: 5, keyboardBig: 25,
+    position: function () { return { x: S.slab.c.x, y: S.slab.c.y }; },
+    onMove: function (p) { S.slab.c = { x: p.x, y: p.y }; refresh(); },
+    onEnd: function () { announcer.announce(sayHit(), { throttleMs: 0 }); },
+    onNudge: function (dx, dy, ev, p) { S.slab.c = { x: p.x, y: p.y }; refresh(); announcer.announce(sayHit()); }
+  });
+  function norm180(a) { a = ((a + 180) % 360 + 360) % 360 - 180; return a; }
+  function turnBox(by) {
+    var before = S.angle;
+    setAngle(S.angle + by);
+    panel.set('angle', S.angle, { silent: true });
+    refresh();
+    announcer.announce(S.angle === before ? 'The ray angle is at its limit, ' + S.angle + ' degrees.' : 'Ray angle ' + S.angle + ' degrees. ' + sayHit(), { throttleMs: 0 });
+  }
+  function turnObject(which, by) {
+    S[which].angle = norm180(S[which].angle + by);
+    refresh();
+    announcer.announce((which === 'mirror' ? 'Mirror' : 'Slab') + ' turned ' + S[which].angle + ' degrees. ' + sayHit(), { throttleMs: 0 });
+  }
+  /* [ and ] turn whatever has focus: the ray box (or its handle), the mirror (or its handle), the slab */
+  function bracket(ev, fn) {
+    if (ev.key !== '[' && ev.key !== ']' && ev.key !== '{' && ev.key !== '}') return;
+    if (ev.ctrlKey || ev.altKey || ev.metaKey) return;
+    ev.preventDefault(); ev.stopPropagation();
+    var up = ev.key === ']' || ev.key === '}';
+    fn((up ? 1 : -1) * (ev.shiftKey ? 10 : 1));
+  }
+  boxG.addEventListener('keydown', function (ev) { bracket(ev, turnBox); });
+  boxHandleG.addEventListener('keydown', function (ev) { bracket(ev, turnBox); });
+  mirrorG.addEventListener('keydown', function (ev) { bracket(ev, function (by) { turnObject('mirror', by); }); });
+  mirrorHandleG.addEventListener('keydown', function (ev) { bracket(ev, function (by) { turnObject('mirror', by); }); });
+  slabG.addEventListener('keydown', function (ev) { bracket(ev, function (by) { turnObject('slab', by); }); });
+
+  function sayHit() { var h = selected(); return S.object === 'none' ? 'No object.' : M.hitWords(h, materialWord()); }
+
+  panel.onChange(function (id, val) {
+    if (id === 'object') {
+      S.object = val; home(val); refresh();
+      announcer.announce(val === 'none' ? 'No object: the ray goes straight on.' : (val === 'mirror' ? 'A plane mirror. ' : 'A ' + materialWord() + ' slab. ') + sayHit());
+    } else if (id === 'rays') {
+      S.rays = parseInt(val, 10); refresh();
+      announcer.announce(S.rays + (S.rays === 1 ? ' ray.' : ' parallel rays. The angles are for the middle one.'));
+    } else if (id === 'angle') {
+      setAngle(val); if (S.angle !== val) panel.set('angle', S.angle, { silent: true });
+      refresh();
+      announcer.announce('Ray angle ' + S.angle + ' degrees. ' + sayHit());
+    } else if (id === 'material') {
+      S.material = val;
+      if (val === 'custom') S.index = panel.get('index');
+      else panel.set('index', Math.round(M.MATERIALS[val].n * 100) / 100, { silent: true });
+      refresh();
+      announcer.announce(M.MATERIALS[val].label + ', n = ' + M.nText(blockIndex()) + '. ' + sayHit());
+    } else if (id === 'index') {
+      S.index = val; refresh();
+      announcer.announce('Refractive index ' + M.nText(val) + '. ' + sayHit());
+    } else if (id === 'normals' || id === 'protractor' || id === 'angles') {
+      S[id] = !!val; refresh();
+    }
+  });
+  function nextHit() {
+    var n = hitsOfMiddle().length;
+    if (n) S.sel = (S.sel + 1) % n;
+    refresh();
+    var h = selected();
+    announcer.announce(h ? 'Hit ' + (S.sel + 1) + ' of ' + n + '. ' + M.hitWords(h, materialWord()) : 'No hits.', { throttleMs: 0 });
+  }
+
+  /* ── presets and reset ── */
+  function applySetup(o) {
+    S.object = o.object; S.rays = o.rays; S.angle = o.angle; S.material = o.material; S.index = o.index;
+    S.normals = o.normals; S.protractor = o.protractor; S.angles = o.angles;
+    panel.setValues({ object: o.object, rays: String(o.rays), angle: o.angle, material: o.material, index: o.index,
+      normals: o.normals, protractor: o.protractor, angles: o.angles }, { silent: true });
+    home(o.object);
+    refresh();
+  }
+  var PRESETS = {
+    mirror: { name: 'Plane mirror: reflection law', object: 'mirror', rays: 1, angle: 30, material: 'glass', index: 1.52, normals: true, protractor: true, angles: true },
+    slab: { name: 'Into a glass slab', object: 'slab', rays: 1, angle: 30, material: 'glass', index: 1.52, normals: true, protractor: false, angles: true }
+  };
+  function preset(id) {
+    applySetup(PRESETS[id]);
+    announcer.announce('Preset: ' + PRESETS[id].name + '. ' + sayHit() + (id === 'slab' ? ' The ray leaves the slab parallel to the way it came in, shifted sideways.' : ''), { throttleMs: 0 });
+  }
+  function reset() {
+    applySetup({ object: DEFAULTS.object, rays: 1, angle: DEFAULTS.angle, material: DEFAULTS.material, index: DEFAULTS.index,
+      normals: DEFAULTS.normals, protractor: DEFAULTS.protractor, angles: DEFAULTS.angles });
+    announcer.announce('Back to the start. ' + sayHit(), { throttleMs: 0 });
+  }
+  $('presetMirror').addEventListener('click', function () { preset('mirror'); });
+  $('presetSlab').addEventListener('click', function () { preset('slab'); });
+  $('reset').addEventListener('click', reset);
+
+  /* ── predict ── */
+  var gate = window.gate = SimKit.predict($('panel'), {
+    prompts: [
+      { id: 'mirror', question: 'A ray hits a plane mirror 30 degrees from the normal. It reflects at:',
+        choices: [{ id: '30', label: '30 degrees' }, { id: '60', label: '60 degrees' }, { id: '90', label: '90 degrees' }],
+        answer: '30',
+        explain: '30 degrees from the normal. The angle of reflection equals the angle of incidence, both measured from the normal. (60 degrees is the angle between the reflected ray and the mirror surface, not the normal.)' },
+      { id: 'glass', question: 'A ray goes from air into glass. Does it bend toward or away from the normal?',
+        choices: [{ id: 'toward', label: 'Toward the normal' }, { id: 'away', label: 'Away from the normal' }],
+        answer: 'toward',
+        explain: 'Toward the normal: light travels more slowly in glass than in air, because glass has a higher refractive index (n = 1.52). In the slab preset, light meeting the glass 30 degrees from the normal bends to 19.2 degrees.' }
+    ],
+    hide: [svg, outs.el, $('what')],
+    announcer: announcer,
+    onShow: function (p) { applySetup(p.id === 'mirror' ? PRESETS.mirror : PRESETS.slab); },
+    onReveal: function () { refresh(); }
+  });
+  function ask() { if (gate.open === null || gate.revealed) gate.next(); }
+  $('ask').addEventListener('click', ask);
+
+  /* ── snapshot ── */
+  $('shot').addEventListener('click', function () {
+    SimKit.snapshot.save($('stage'), { filename: 'light-and-mirrors-' + S.object + '-' + S.angle + '-degrees', width: W,
+      caption: describe(), announcer: announcer })
+      .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
+  });
+
+  window.mounted = SimKit.mountStage($('simApp'), {
+    fullscreenButton: $('full'), gate: gate,
+    hotkeys: { '[': function () { turnBox(-1); }, ']': function () { turnBox(1); }, '{': function () { turnBox(-10); }, '}': function () { turnBox(10); }, r: reset },
+    onChange: function () { refresh(); }
+  });
+
+  /* for the suite */
+  window.rb = { state: S, refresh: refresh, preset: preset, reset: reset, setAngle: function (a) { setAngle(a); panel.set('angle', S.angle, { silent: true }); refresh(); },
+    selected: selected, hits: hitsOfMiddle, labels: function () { return labelEls; }, describe: describe, presets: PRESETS };
+
+  home(S.object);
+  refresh();
+  window.__ready = true;
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

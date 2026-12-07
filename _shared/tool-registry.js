@@ -2404,6 +2404,15 @@
       keys: [],
     },
     {
+      slug: 'ray-box',
+      title: 'Light & Mirrors',
+      file: 'Tools/148-light-and-mirrors.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage). Where the ray box, the mirror and the slab are, the angle, the material
+         and the switches are in memory only; part 1 has no share link. */
+      keys: [],
+    },
+    {
       slug: 'economy-classroom-sim',
       title: 'Budget / Economy Classroom Simulation',
       file: 'Tools/134-economy-classroom-sim.html',

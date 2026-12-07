@@ -1,0 +1,234 @@
+{
+  "recordedFrom": "cb1ee138:Tools/082-citation-generator.html (the inline formatters, before cg-format.js)",
+  "headings": {
+    "mla": "Works Cited",
+    "apa": "References",
+    "chicago": "Bibliography"
+  },
+  "fixtures": {
+    "book-full": {
+      "type": "book",
+      "sortKey": "rivera",
+      "mla": "Rivera, Maya. <i>The Long Road</i>. Harbor Press, 2019.",
+      "apa": "Rivera, M.. (2019). The Long Road. Harbor Press.",
+      "chicago": "Rivera, Maya. <i>The Long Road</i>. Boston: Harbor Press, 2019."
+    },
+    "book-org": {
+      "type": "book",
+      "sortKey": "national park service",
+      "mla": "National Park Service. <i>Trails of the West</i>. Example Government Press, 2020.",
+      "apa": "National Park Service. (2020). Trails of the West. Example Government Press.",
+      "chicago": "National Park Service. <i>Trails of the West</i>. Example Government Press, 2020."
+    },
+    "book-noauthor": {
+      "type": "book",
+      "sortKey": "short history of bridges",
+      "mla": "<i>A Short History of Bridges</i>. Example Press, 2015.",
+      "apa": "(2015). A Short History of Bridges. Example Press.",
+      "chicago": "<i>A Short History of Bridges</i>. Example Press, 2015."
+    },
+    "book-empty": {
+      "type": "book",
+      "sortKey": "",
+      "mla": "",
+      "apa": "",
+      "chicago": ", ."
+    },
+    "book-escape": {
+      "type": "book",
+      "sortKey": "park",
+      "mla": "Park, Lena J.. <i>Salt &amp; Pepper &lt;Notes&gt;&nbsp;on Taste</i>. Smith & Sons, 2011.",
+      "apa": "Park, L. J.. (2011). Salt &amp; Pepper &lt;Notes&gt;&nbsp;on Taste. Smith &amp; Sons.",
+      "chicago": "Park, Lena J.. <i>Salt &amp; Pepper &lt;Notes&gt;&nbsp;on Taste</i>. Springfield: Smith &amp; Sons, 2011."
+    },
+    "book-multifirst": {
+      "type": "book",
+      "sortKey": "okafor",
+      "mla": "Okafor, Chidi Ann B.. <i>Rivers</i>. Sample Books.",
+      "apa": "Okafor, C. A. B.. Rivers. Sample Books.",
+      "chicago": "Okafor, Chidi Ann B.. <i>Rivers</i>. Sample Books, ."
+    },
+    "bookChapter-full": {
+      "type": "bookChapter",
+      "sortKey": "chen",
+      "mla": "Chen, Wei. “The Roaring Twenties”. <i>An American History Reader</i>, edited by Lopez, Ana, Example Press, 2018, pp. 45-60.",
+      "apa": "Chen, W.. (2018). The Roaring Twenties. In Lopez, Ana (Ed.), <i>An American History Reader</i> (pp. 45-60). Example Press.",
+      "chicago": "Chen, Wei. “The Roaring Twenties”. In <i>An American History Reader</i>, edited by Lopez, Ana, 45-60. Chicago: Example Press, 2018."
+    },
+    "bookChapter-sparse": {
+      "type": "bookChapter",
+      "sortKey": "mapping the coast",
+      "mla": "“Mapping the Coast”. <i>Shorelines</i>, 2001.",
+      "apa": "(2001). Mapping the Coast. In <i>Shorelines</i>.",
+      "chicago": "“Mapping the Coast”. In <i>Shorelines</i>. , 2001."
+    },
+    "magazine-full": {
+      "type": "magazine",
+      "sortKey": "rivera",
+      "mla": "Rivera, Maya. “Why Owls Hunt at Night”. <i>Example Nature</i>, 14 Mar. 2022, pp. 22-25. https://www.example.org/owls.",
+      "apa": "Rivera, M.. (2022, March 14). Why Owls Hunt at Night. <i>Example Nature</i>, 22-25. https://www.example.org/owls",
+      "chicago": "Rivera, Maya. “Why Owls Hunt at Night”. <i>Example Nature</i>, March 14, 2022. https://www.example.org/owls."
+    },
+    "magazine-numericmonth": {
+      "type": "magazine",
+      "sortKey": "example wildlife trust",
+      "mla": "Example Wildlife Trust. “Counting Bats”. <i>Example Nature</i>, Sep. 2021.",
+      "apa": "Example Wildlife Trust. (2021, September). Counting Bats. <i>Example Nature</i>.",
+      "chicago": "Example Wildlife Trust. “Counting Bats”. <i>Example Nature</i>, September, 2021."
+    },
+    "magazine-nodate": {
+      "type": "magazine",
+      "sortKey": "ten facts about frogs",
+      "mla": "“Ten Facts About Frogs”. <i>Pond Life</i>, , pp. 8.",
+      "apa": "Ten Facts About Frogs. <i>Pond Life</i>, 8.",
+      "chicago": "“Ten Facts About Frogs”. <i>Pond Life</i>, ."
+    },
+    "newspaper-full": {
+      "type": "newspaper",
+      "sortKey": "okafor",
+      "mla": "Okafor, Chidi. “Town Votes on New Library”. <i>The Example Gazette</i>, 3 Sep. 2023, pp. A1. https://www.example.org/gazette/library.",
+      "apa": "Okafor, C.. (2023, September 3). Town Votes on New Library. <i>The Example Gazette</i>, A1. https://www.example.org/gazette/library",
+      "chicago": "Okafor, Chidi. “Town Votes on New Library”. <i>The Example Gazette</i>, September 3, 2023. https://www.example.org/gazette/library."
+    },
+    "newspaper-abbrmonth": {
+      "type": "newspaper",
+      "sortKey": "lee",
+      "mla": "Lee, Sam. “Rain Returns”. <i>Example Daily</i>, 30 Jun. 2020.",
+      "apa": "Lee, S.. (2020, Jun. 30). Rain Returns. <i>Example Daily</i>.",
+      "chicago": "Lee, Sam. “Rain Returns”. <i>Example Daily</i>, Jun. 30, 2020."
+    },
+    "journal-full": {
+      "type": "journal",
+      "sortKey": "chen",
+      "mla": "Chen, Wei. “Tides and Small Harbors”. <i>Example Journal of Oceans</i>, vol. 12, no. 3, 2019, pp. 110-125. https://doi.org/10.0000/example.123.",
+      "apa": "Chen, W.. (2019). Tides and Small Harbors. <i>Example Journal of Oceans</i>, <i>12</i>(3), 110-125. https://doi.org/10.0000/example.123",
+      "chicago": "Chen, Wei. “Tides and Small Harbors”. <i>Example Journal of Oceans</i> 12, no. 3 (2019): 110-125. https://doi.org/10.0000/example.123."
+    },
+    "journal-novolume": {
+      "type": "journal",
+      "sortKey": "example ocean lab",
+      "mla": "Example Ocean Lab. “Salt Marsh Notes”. <i>Coastal Letters</i>, no. 2, .",
+      "apa": "Example Ocean Lab. Salt Marsh Notes. <i>Coastal Letters</i>(2).",
+      "chicago": "Example Ocean Lab. “Salt Marsh Notes”. <i>Coastal Letters</i> , no. 2 ()."
+    },
+    "website-full": {
+      "type": "website",
+      "sortKey": "rivera",
+      "mla": "Rivera, Maya. “How Bridges Carry Weight”. <i>Example Engineering Library</i>, Example University, 4 Mar. 2021, https://example.org/bridges. Accessed 30 Oct. 2026.",
+      "apa": "Rivera, M.. (2021, March 4). How Bridges Carry Weight. <i>Example Engineering Library</i>. https://example.org/bridges",
+      "chicago": "Rivera, Maya. “How Bridges Carry Weight”. <i>Example Engineering Library</i>. Example University, March 4, 2021. https://example.org/bridges."
+    },
+    "website-org": {
+      "type": "website",
+      "sortKey": "national park service",
+      "mla": "National Park Service. “Visiting in Winter”. <i>Example Parks</i>, 2018, https://www.example.org/winter. Accessed 5 Jan. 2025.",
+      "apa": "National Park Service. (2018). Visiting in Winter. <i>Example Parks</i>. https://www.example.org/winter",
+      "chicago": "National Park Service. “Visiting in Winter”. <i>Example Parks</i>. 2018. https://www.example.org/winter."
+    },
+    "website-noauthor": {
+      "type": "website",
+      "sortKey": "impact of global warming in north america",
+      "mla": "“The Impact of Global Warming in North America”. <i>Example Climate Hub</i>, , https://www.example.org/climate.",
+      "apa": "Example Climate Hub. The Impact of Global Warming in North America. <i>Example Climate Hub</i>. https://www.example.org/climate",
+      "chicago": "“The Impact of Global Warming in North America”. <i>Example Climate Hub</i>. . https://www.example.org/climate."
+    },
+    "website-bare": {
+      "type": "website",
+      "sortKey": "untitled page",
+      "mla": "“Untitled Page”. , , https://www.example.org/page.",
+      "apa": "Untitled Page. https://www.example.org/page",
+      "chicago": "“Untitled Page”. https://www.example.org/page."
+    },
+    "wikipedia-full": {
+      "type": "wikipedia",
+      "sortKey": "lighthouse",
+      "mla": "“Lighthouse”. <i>Wikipedia</i>, Wikimedia Foundation, 2 Feb. 2024, https://en.wikipedia.org/wiki/Lighthouse. Accessed 1 Mar. 2024.",
+      "apa": "Wikipedia. (2024, February 2). Lighthouse. In <i>Wikipedia</i>. https://en.wikipedia.org/wiki/Lighthouse",
+      "chicago": "“Lighthouse”. <i>Wikipedia</i>. Last modified February 2, 2024. https://en.wikipedia.org/wiki/Lighthouse."
+    },
+    "wikipedia-nodate": {
+      "type": "wikipedia",
+      "sortKey": "tide pool",
+      "mla": "“Tide pool”. <i>Wikipedia</i>, Wikimedia Foundation, https://en.wikipedia.org/wiki/Tide_pool.",
+      "apa": "Wikipedia. (n.d.). Tide pool. In <i>Wikipedia</i>. https://en.wikipedia.org/wiki/Tide_pool",
+      "chicago": "“Tide pool”. <i>Wikipedia</i>. Last modified . https://en.wikipedia.org/wiki/Tide_pool."
+    },
+    "encyclopedia-full": {
+      "type": "encyclopedia",
+      "sortKey": "lee",
+      "mla": "Lee, Sam. “Volcano”. <i>Example Encyclopedia</i>, 15th ed., 2010. https://www.example.org/enc/volcano.",
+      "apa": "Lee, S.. (2010). Volcano. In <i>Example Encyclopedia</i> (15th ed.). https://www.example.org/enc/volcano",
+      "chicago": "Lee, Sam. “Volcano”. <i>Example Encyclopedia</i>, 15th ed., 2010. https://www.example.org/enc/volcano."
+    },
+    "encyclopedia-noauthor": {
+      "type": "encyclopedia",
+      "sortKey": "glacier",
+      "mla": "“Glacier”. <i>Example Encyclopedia</i>, 2012.",
+      "apa": "Example Encyclopedia. (2012). Glacier. In <i>Example Encyclopedia</i>.",
+      "chicago": "“Glacier”. <i>Example Encyclopedia</i>, 2012."
+    },
+    "video-full": {
+      "type": "video",
+      "sortKey": "example science channel",
+      "mla": "“How Tides Work”. <i>YouTube</i>, uploaded by Example Science Channel, 9 May 2020, https://www.example.org/watch?v=abc.",
+      "apa": "Example Science Channel. (2020, May 9). How Tides Work [Video]. YouTube. https://www.example.org/watch?v=abc",
+      "chicago": "“How Tides Work”. YouTube video. Posted by Example Science Channel, May 9, 2020. https://www.example.org/watch?v=abc."
+    },
+    "video-noauthor": {
+      "type": "video",
+      "sortKey": "clouds in motion",
+      "mla": "“Clouds in Motion”. <i>YouTube</i>, uploaded by Unknown, 2019, https://www.example.org/watch?v=def.",
+      "apa": "Unknown. (2019). Clouds in Motion [Video]. YouTube. https://www.example.org/watch?v=def",
+      "chicago": "“Clouds in Motion”. YouTube video. Posted by Unknown, 2019. https://www.example.org/watch?v=def."
+    },
+    "interview-full": {
+      "type": "interview",
+      "sortKey": "rivera",
+      "mla": "Rivera, Maya. Interview by Lee, Sam. 12 Apr. 2024.",
+      "apa": "Personal communications like interviews are not part of an APA reference list &mdash; cite them in-text only, e.g. (Rivera, personal communication, April 12, 2024).",
+      "chicago": "Rivera, Maya. Interview by Lee, Sam. April 12, 2024."
+    },
+    "interview-self": {
+      "type": "interview",
+      "sortKey": "okafor",
+      "mla": "Okafor, Chidi. Personal interview. 2 Nov. 2025.",
+      "apa": "Personal communications like interviews are not part of an APA reference list &mdash; cite them in-text only, e.g. (Okafor, personal communication, November 2, 2025).",
+      "chicago": "Okafor, Chidi. Interview. November 2, 2025."
+    },
+    "interview-empty": {
+      "type": "interview",
+      "sortKey": "",
+      "mla": "Personal interview.",
+      "apa": "Personal communications like interviews are not part of an APA reference list &mdash; cite them in-text only, e.g. (Name, personal communication, ).",
+      "chicago": "Interview."
+    },
+    "image-full": {
+      "type": "image",
+      "sortKey": "park",
+      "mla": "Park, Lena. <i>Harbor at Dawn</i>. 1998, Example Museum of Art, Springfield. https://www.example.org/art/harbor.",
+      "apa": "Park, L.. (1998). Harbor at Dawn [Image]. Example Museum of Art. https://www.example.org/art/harbor",
+      "chicago": "Park, Lena. <i>Harbor at Dawn</i>. 1998. Example Museum of Art, Springfield. https://www.example.org/art/harbor."
+    },
+    "image-sparse": {
+      "type": "image",
+      "sortKey": "untitled photograph",
+      "mla": "<i>Untitled Photograph</i>. ,.",
+      "apa": "Untitled Photograph [Image].",
+      "chicago": "<i>Untitled Photograph</i>."
+    },
+    "govdoc-full": {
+      "type": "govdoc",
+      "sortKey": "example state department of education",
+      "mla": "Example State Department of Education. <i>Annual Report on Reading</i>. Example State Printing Office, 2022. https://www.example.org/report.",
+      "apa": "Example State Department of Education. (2022). <i>Annual Report on Reading</i>. Example State Printing Office. https://www.example.org/report",
+      "chicago": "Example State Department of Education. <i>Annual Report on Reading</i>. Springfield: Example State Printing Office, 2022. https://www.example.org/report."
+    },
+    "govdoc-person": {
+      "type": "govdoc",
+      "sortKey": "lopez",
+      "mla": "Lopez, Ana. <i>Water Rights Ruling</i>.",
+      "apa": "Lopez, A.. <i>Water Rights Ruling</i>.",
+      "chicago": "Lopez, Ana. <i>Water Rights Ruling</i>. , ."
+    }
+  }
+}
