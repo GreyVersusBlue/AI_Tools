@@ -1128,6 +1128,17 @@
       ],
     },
     {
+      slug: 'transformations-board',
+      title: 'Transformations Board',
+      file: 'Tools/138-transformations-board.html',
+      category: 'math',
+      /* Coordinates beside the vertices, decimals or fractions, and the open panel. The polygon is never
+         stored. A teacher's own choices; no student data. */
+      keys: [
+        { k: 'transb_settings_v1' },
+      ],
+    },
+    {
       slug: 'climograph-pyramid-builder',
       title: 'Climograph & Population Pyramid Builder',
       file: 'Tools/129-climograph-pyramid-builder.html',

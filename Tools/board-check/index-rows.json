@@ -1292,6 +1292,25 @@
      "gradeTitle": "Comment: line it up, read it off.",
      "icon": "t012",
      "readme": "A projector page with a large protractor over a generated acute, right or obtuse angle: drag its body, turn it by the round handle (or use the arrow keys on either), line its baseline up on a ray, then Reveal the measure for a whole-degree reading and a small arc. Angle Maker gives a target (\"Draw 65°\", typed or random), fixes the first ray and lets you drag the second ray's handle (snap 1° or 5°, arrow keys 1°, Shift 5°) with a live reading, a check when it matches and an optional answer ray. The sheet tab prints 4 to 8 angles to measure (rays 2.5 in) and 4 to 8 to draw, by kind, from a sheet number you can keep, on Letter or A4 with a one-inch scale bar and a \"print at 100%\" note, plus a key, each with a preview. Saves only your choices. No sheet has been printed on paper yet. Works offline."
+    },
+    {
+     "href": "Tools/138-transformations-board.html",
+     "tool": "transformations-board",
+     "added": "2026-12-06",
+     "tags": "geometry transformations reflection rotation translation dilation coordinate plane projector math",
+     "filterTags": "projector math",
+     "per": "138",
+     "name": "Transformations Board",
+     "pitch": "Click to draw a polygon on a coordinate plane, then reflect it or translate it and see the image with primed labels, a vertex table, the rule and the area.",
+     "comment": "Every point has a twin.",
+     "chips": [
+      "projector",
+      "math"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: every point has a twin.",
+     "icon": "t012",
+     "readme": "A projector coordinate plane from −10 to 10: click the grid to add vertices (they snap to whole-number points), click A or Close polygon to finish, drag a vertex or move it with the arrow keys, Delete to remove it, or type points in the Add point form. Reflect over the x-axis, the y-axis, y = x, y = −x or any line x = a or y = b, or translate by any amount; the image appears in a second colour with primed labels and square vertices, the pre-image dashed, the mirror line or arrow dotted. A table lists each vertex and its image, e.g. A(1, 2) → A′(−1, 2), with the rule \"(x, y) → (−x, y)\" in words and symbols, the area and perimeter before and after, and whether the orientation is kept or reversed. Coordinates are exact (halves show as 0.5 or 1/2, thirds as 1/3). Undo, Example triangle, Present fullscreen. Saves only your display choices, never the polygon. Rotation, dilation, chains of moves and printing are still to come. Works offline."
     }
    ]
   },
@@ -2951,6 +2970,7 @@
   "tape-diagram-builder",
   "attendance-lunch-count",
   "protractor-angle-maker",
+  "transformations-board",
   "density-buoyancy",
   "missing-work-tracker",
   "plate-boundaries",
