@@ -2330,6 +2330,15 @@
       keys: [],
     },
     {
+      slug: 'atom-builder',
+      title: 'Atom Builder',
+      file: 'Tools/143-atom-builder.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage). The protons, neutrons and electrons are in memory
+         only; part 1 has no share link. */
+      keys: [],
+    },
+    {
       slug: 'forces-and-motion',
       title: 'Forces & Motion',
       file: 'Tools/140-forces-and-motion.html',
