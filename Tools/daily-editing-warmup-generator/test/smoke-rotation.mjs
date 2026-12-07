@@ -394,8 +394,11 @@ try {
     eq(stored.map(r => Object.keys(r).sort().join()), ['broken,category,fixed,id,why', 'broken,category,fixed,id'], 'the why is stored only when typed');
     await page.click('[data-stage="display"]');
     await page.selectOption('#gradeFilter', '7');
-    eq(await num(page), 'Sentence 1 of 11', 'grade 7 is its nine built-ins and both of the teacher’s sentences');
+    const G7 = count(r => r[3] === 7), G7PC = count(r => r[3] === 7 && r[2] === 'pronoun-case');
+    eq(await num(page), `Sentence 1 of ${G7 + 2}`, `grade 7 is its ${G7} built-ins and both of the teacher’s sentences`);
     await page.selectOption('#categoryFilter', 'pronoun-case');
+    eq(await num(page), `Sentence 1 of ${G7PC + 2}`, `grade 7 Pronoun Case is its ${G7PC} built-ins and both teacher’s sentences (the type menu keeps its choice)`);
+    for (let i = 0; i < G7PC; i++) await next(page);   // the built-ins come first, the teacher's sentences after
     eq(await shown(page), 'me and her walked home', 'the teacher’s sentence is filed under a new type');
     await page.click('#revealBtn');
     eq(await page.textContent('#displayWhy'), 'Use subject pronouns for the people doing the action.', 'and Reveal shows its why');
