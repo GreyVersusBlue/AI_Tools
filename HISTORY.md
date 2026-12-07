@@ -9,6 +9,40 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-231 M18 part 1 (selector line code): new tool 137 Equation Balance, core, one- and two-step, step list (improvement list row 123, 2026-12-06, `CACHE_VERSION` v766)
+
+Part 1 of 2 (the spec's split point). x on both sides on the page, the "do it to one side only" demonstration, "Print the
+steps" and the PNG snapshot are left in `BACKLOG.md` under 137.
+
+- **`Tools/equation-balance/eb-core.js` (`EqBalance`)** is the whole core, part 2's pieces included because they are pure:
+  `{ l: { a, b }, r: { a, b } }` with exact reduced rationals (Numbers, a 1e9 ceiling past which an operation is refused,
+  never a float); `parse` (its own small tokenizer, no parser dependency: `2x + 3 = 11`, `5x − 4 = 3x + 8`, `x ÷ 4`, `x/4`,
+  `3x/4`, `(3/4)x`, `1.5x`, either minus, like terms combined; a sentence saying why for every refusal); `apply` for add, sub,
+  mul, div, addx, subx to both sides or one (`'l'`/`'r'`; dividing or multiplying by 0 refused); `opText`, `describe`
+  ("x ÷ 4 = 4", "x = 4/3"), `solved`, `solution` (a value, "all numbers", "no solution"), `check` ("2(4) + 3 = 11 ✓",
+  both sides substituted when x is on both), `imbalance`/`tilt` (clamp(left − right at the solution, ±12°)), and the seeded
+  `makeEquation` for one-step, two-step and both-sides in the spec's ranges.
+- **The page** (copied from 110's shell, not 080's: 110 is the newer exact-rational projector page) draws the hanging scale in
+  SVG: x blocks up to 8 then one block and a "×k" badge, a fraction of x one block labelled "x ÷ 4", unit weights up to 12
+  then one stack, negatives as red balloons whose text carries the minus. Load or type, or New equation (One-step or
+  Two-step, its number shown and reopenable); an amount and Add/Subtract/Multiply/Divide, always to both sides; a real
+  `<ol>` of steps ("Subtract 3 from both sides → 2x = 8"); the check on x = c; Undo, Start over; one polite live region and
+  a described `role="img"` scale. Typed x on both sides is refused with a sentence (the core solves it; the page's x toggle
+  is part 2). Stores `eqbal_settings_v1` (the kind) only.
+- **Decisions.** The amount is said as typed ("Subtract −3 from both sides", the button pressed), not rewritten as "Add 3".
+  The beam's tilt is computed by the core even though part 1 can only be level, so part 2 adds no drawing code. The page has
+  no FRAME_TOOLS entry and no home-page task (the Operator's rule). Projector text (equation, steps, check, every scale label)
+  is at least 24 px at 1280x720; the controls panel is not projected text and is ordinary size.
+- **Found by the layout check:** −x balloons were 70 units tall in a 68-unit row and overlapped the row above with six or more
+  of them; balloons are now 66 and rows 72.
+- **Tests.** `test:equation-balance-core` (100 checks: the spec's six walk-throughs, round trips, refusals, 3,000 generated
+  equations, both-sides operations level and one-sided ones tipped over more than 15,000 random steps (the suite asserts the count), nine mutants caught) and
+  `test:equation-balance` (port 9180, 69 checks: the walk-through, tilt 0 after each step, Undo, refusals, pans, the seed,
+  storage, a layout pass over 32 equations at every step at 1280x720, 1920x1080 and 1024x768, 360 px, axe light and dark),
+  green under the default fonts and DejaVu. Sonnet checked every worked step, check and generated equation (all correct)
+  and the wording; its fixes (the `2(x)` refusal, "Multiply only the right side by 4", the input hint) are in.
+- **Not verified:** a real projector; screen readers beyond axe; the tilt animation (part 1 never tilts).
+
 ## AI-227 H13 part 1 (selector line code): 086 Wiki Race's offline articles gain Ancient World and US History (improvement list row 120, 2026-12-06, `CACHE_VERSION` v765)
 
 Part 1 of 2 (the spec's split point). The Civics articles, the "Print race cards" sheet and `MIN_ARTICLES` 99 are left in

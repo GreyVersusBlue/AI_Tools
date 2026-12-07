@@ -750,6 +750,8 @@
     "Tools/puzzle-maker/test/smoke-puzzle-maker.mjs",
     "Tools/slope-line-explorer/test/sl-core.test.mjs",
     "Tools/slope-line-explorer/test/smoke-slope-line.mjs",
+    "Tools/equation-balance/test/eb-core.test.mjs",
+    "Tools/equation-balance/test/smoke-equation-balance.mjs",
     "Tools/spelling-list-builder/test/sl-words.test.mjs",
     "Tools/spelling-list-builder/test/smoke-spelling.mjs",
     "Tools/cer-paragraph-builder/test/cer-paragraph.test.mjs",

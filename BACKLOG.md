@@ -14926,6 +14926,20 @@ the cut-apart cards, sort mat and key through the print kit, Bank with Hide and 
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 
+### 137 — Equation Balance
+
+*`Tools/137-equation-balance.html`, support in `Tools/equation-balance/`. Part 1 of improvement list M18 shipped 2026-12-06
+(AI-231, v766): `eb-core.js` whole (exact rationals, parse, all six operations to both sides or one, solution, check, tilt,
+the three generators), the hanging scale, one- and two-step equations, the step list and the check: see HISTORY.*
+
+- **M18 part 2 (spec `AI_Tools-IMPROVEMENT-SPECS/math.md` "### M18", steps 3 and 5): not built.** (1) x on both sides: drop the
+  page's refusal in `loadTyped()`, add `both-sides` to `PAGE_KINDS`, and an "x" toggle on the operation row that sends
+  `addx`/`subx` ("Subtract 3x from both sides"); `itemsFor()` already draws x on either pan. (2) "Do it to one side only"
+  (default off): `apply(eq, op, n, 'l'|'r')` and `tilt()` exist; show "Unbalanced: the left is now heavier" and offer "Do the
+  same to the other side", never continuing silently. (3) "Print the steps" through the print kit (Preview button, a
+  `smoke-preview-adopters.mjs` entry) and a PNG snapshot through `ChartSvg`, as 110 does.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
 ## Deferred notes moved from index.html (AI-75)
 
 These were an HTML comment at the top of `index.html`, removed in AI-75 (2026-11-17) so the page stops shipping dev notes to every visitor. Text is verbatim. Note 4 is no longer enforced by anything on the page; `check:index` and `build:index` hold the generated rows.

@@ -1106,6 +1106,17 @@
       ],
     },
     {
+      slug: 'equation-balance',
+      title: 'Equation Balance',
+      file: 'Tools/137-equation-balance.html',
+      category: 'math',
+      /* The kind of equation New equation makes. The equation and the steps
+         are never stored. */
+      keys: [
+        { k: 'eqbal_settings_v1' },
+      ],
+    },
+    {
       slug: 'tape-diagram-builder',
       title: 'Tape Diagram Builder',
       file: 'Tools/122-tape-diagram-builder.html',
