@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-240 G21 part A (selector line code): 084 projects the speaker queue, with a timer for each turn (improvement list row 132, 2026-12-07, `CACHE_VERSION` v779; no decision numbers)
+## AI-240 G21 part A (selector line code): 084 projects the speaker queue, with a timer for each turn (improvement list row 132, 2026-12-07, `CACHE_VERSION` v780, built as v779 and moved above AI-239's v779; no decision numbers)
 
 Part A of the spec's two. The four printables (part B) are in BACKLOG.md's 084 section.
 
@@ -29,6 +29,49 @@ Part A of the spec's two. The four printables (part B) are in BACKLOG.md's 084 s
   next two, not the whole list (the spec's Build item 2).
 - **Not verified:** on a real projector or a real browser's own fullscreen Esc (headless sends the key to the page); a
   central question of many hundreds of characters would scroll the upper area rather than shrink past its floor.
+
+## AI-239 H15 part 1 (selector line code): new tool 145 Supply & Demand Simulator, the model, the chart, dragging, keys and steppers, the price control line (improvement list row 131, 2026-12-07, `CACHE_VERSION` v779, built as v778 and moved above AI-234's v778; no decision numbers)
+
+Part 1 of the spec's two. The 20 scenario cards and print (part 2) are in BACKLOG.md's 145 section.
+
+- **`Tools/supply-demand-simulator/sds-model.js`** (`SupplyDemandModel`, precached, pure): demand `P = a - bQ`, supply
+  `P = c + dQ`, defaults 90, 1, 10, 1 (Q* 40, P* 50); `Q* = (a - c)/(b + d)`, `P* = a - bQ*`; a shift moves a (demand) or c
+  (supply; right is c - 5) by 5, a slope change sets b or d (0.5 to 2, step 0.25), and either is refused, the market left as
+  it was, when Q* or P* would leave 5..95; quantity demanded and supplied at a price, never below 0; a ceiling binds below P*
+  (shortage = Qd - Qs), a floor above it (surplus = Qs - Qd), and then the smaller of the two is bought and sold; each line's
+  segment inside the 0..100 box; every sentence. `npm run test:supply-demand`: the equilibrium against a 10-row table, the four
+  shift directions at the defaults and over every reachable market at three slope pairs, the walls (and the refused step really
+  would have left), a 20,000-step seeded random walk of shifts and slopes that never leaves 5..95, every binding control's
+  sign over every reachable market and price, the words, and 20 mutants, each killed.
+- **145.** On the sim kit, laid out like 144 (the spec said to copy 080's head and board layout; the kit is now the site's
+  one way to build a draggable projector interactive, so it was used instead). One 900x600 SVG: the chart with gridlines every
+  10 and the axes "Price ($)" and "Quantity", demand solid and supply long-dashed (never colour alone), the equilibrium with
+  dashed guides to both axes. Each line has a round handle (the kit's one-axis drag, so a named slider): a sideways drag
+  shifts it in whole steps of 5, Escape puts it back, Left/Right (and Up/Down, the slider convention) shift it one step, and
+  each change is announced ("Demand shifted right. Price $52.50, quantity 42.5.", plus what a price control now does). Steppers
+  for both shifts, a "Show where the market started" switch (the starting lines faint and dotted, D1, S1, E1; the new ones D2,
+  S2, E2), the price control (None / Ceiling / Floor, starting $20 from the price; its own handle, Up/Down $1, Shift $5, and a
+  stepper): when it binds the gap at that price is hatched, the two quantities marked down to the axis ("Supplied 20",
+  "Demanded 60") and the gap labelled "Shortage of 40" or "Surplus of 40". Advanced slope steppers. Eight readouts at 24 px
+  (equilibrium price and quantity, where it started, the control, quantity demanded and supplied, the gap, bought and sold).
+  Undo (100 deep; one drag is one step), Reset, snapshot, fullscreen. Every label is placed by measuring it against the tick
+  labels, the handles and the labels already placed, nearest free spot first. Nothing stored.
+  `npm run test:supply-demand-smoke` (port 9215): 87 checks, green with the default fonts and with DejaVu only, among them the
+  spec's (keyboard moves update the readout and announcement; a mouse drag of each handle; the controls' shortage and surplus;
+  the handles are named sliders; axe clean in both themes), every text inside the picture, labels inside the chart, ticks
+  outside it, no overlap, no label on a handle and none left off, for 1506 states (every reachable market on a grid at three
+  slope pairs x six controls, starting lines on and off) at 1280x720, 1920x1080 and 1024x768, the big labels and readouts
+  24 px or more at 1280x720, and no sideways scroll at 360 px.
+- **Calls taken.** The kit instead of 080's layout (above). Handles are sliders, not buttons (the kit's one-axis drag; axe
+  accepts them, named). No `sds_settings_v1` key: a sim writes no localStorage and part 1 has nothing worth keeping. "Equilibrium
+  price" in the readouts, not "market price", because under a binding control the price paid is the control's. The control's
+  price runs $0 to $100; at the edges labels may sit further from their line (the nearest free spot).
+- **Checked.** A second model (Sonnet) checked 32 items (every formula, the drag arithmetic, steeper/flatter, every readout,
+  label, note and announcement, the index row, and eight computed strings by hand): no formula errors; one misleading readout
+  (quantities shown at a control price that does not bind) and five wording points, all taken. check:index, registry, tests,
+  dedupe, entities, hidden-flex, print-clip, inline-sinks, docs-commands, adoption, social, precache, lint, test:registry,
+  a11y --only 145 and theme green.
+- **Not verified.** Nothing has been shown on a real projector; the drags were Playwright's mouse.
 
 ## AI-234 S06 part 1 (selector line code): new tool 140 Forces & Motion, the model, the cart, the force arrows and the readouts (improvement list row 126, 2026-12-07, `CACHE_VERSION` v778, built as v774 and moved above main's v777; no decision numbers)
 

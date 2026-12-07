@@ -2376,6 +2376,15 @@
       keys: [],
     },
     {
+      slug: 'supply-and-demand',
+      title: 'Supply & Demand Simulator',
+      file: 'Tools/145-supply-and-demand.html',
+      category: 'social-studies',
+      /* Nothing (a sim writes no localStorage). The market, where it started, the price control and the undo
+         list are in memory only; the spec's sds_settings_v1 was not added (HISTORY, AI-239). No share link. */
+      keys: [],
+    },
+    {
       slug: 'economy-classroom-sim',
       title: 'Budget / Economy Classroom Simulation',
       file: 'Tools/134-economy-classroom-sim.html',

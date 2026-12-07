@@ -1804,6 +1804,25 @@
      "readme": "A skater slides on a half-pipe drawn to scale on a 1 m grid. Drag the skater up the track (or use the arrow keys) to set where it starts, and let go: it slides down and up the far side to the height it started from. Bars for potential, kinetic and thermal energy, and their total, each in an outline the length of the starting energy and each with its own hatching; the total stays level. Readouts for the height, the speed, every energy in joules and how far the total has moved. A skater mass slider (20 to 100 kg), a speed and height label, Play, Step (0.1 s), speed and Reset, two predict questions and a PNG snapshot. A sliding skater, not a rolling ball, on Earth with no friction. On the simulation kit; opens paused; nothing is stored."
     },
     {
+     "href": "Tools/145-supply-and-demand.html",
+     "tool": "supply-and-demand",
+     "added": "2026-12-07",
+     "tags": "social studies economics supply demand supply and demand market equilibrium price quantity shift demand curve supply curve shortage surplus price ceiling price floor rent control minimum price graph simulation projector",
+     "filterTags": "projector charts social-studies",
+     "per": "145",
+     "name": "Supply & Demand Simulator",
+     "pitch": "Drag the demand or supply line on the projector and watch the market price and quantity move; add a price ceiling or floor and the shortage or surplus is shaded.",
+     "comment": "The price is where the lines agree.",
+     "chips": [
+      "projector",
+      "charts",
+      "social-studies"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: the price is where the lines agree.",
+     "readme": "A supply and demand graph, 0 to 100 on both axes, for the projector. Drag the demand or supply line's handle sideways (or focus it and press Left or Right, or use the steppers): each step shifts the line left or right, which moves it $5 up or down the price axis, and the equilibrium price and quantity move to where the lines cross, with a spoken line such as \"Demand shifted right. Price $52.50, quantity 42.5.\" A shift that would push the equilibrium off the chart is refused. Once a line moves, where the market started stays faintly on the graph (D1, S1, E1). A price ceiling or floor can be dragged up and down; when it binds the gap is shaded and labelled \"Shortage of N\" or \"Surplus of N\". Advanced steppers change the slopes. Undo, Reset, a PNG snapshot and fullscreen. On the simulation kit; nothing is stored."
+    },
+    {
      "d": null,
      "href": "Tools/111-cer-argument-builder.html",
      "tool": "cer-paragraph-builder",
@@ -3113,7 +3132,8 @@
   "food-web",
   "seasons-and-tilt",
   "energy-skate-ramp",
-  "forces-and-motion"
+  "forces-and-motion",
+  "supply-and-demand"
  ],
  "tasks": [
   {
