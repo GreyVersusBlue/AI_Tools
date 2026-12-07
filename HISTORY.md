@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-229 M11 part 1 (selector line code): 012's plane worksheets, Plot points, Name the points and Transformation, with keys (improvement list row 122, 2026-12-06, `CACHE_VERSION` v765; no decision numbers)
+## AI-229 M11 part 1 (selector line code): 012's plane worksheets, Plot points, Name the points and Transformation, with keys (improvement list row 122, 2026-12-06, `CACHE_VERSION` v768, built as v765 and moved above main's v767; no decision numbers)
 
 Part 1 of 2 (the spec's split point). Inequality and System of lines are left in `BACKLOG.md` under 012.
 
@@ -57,6 +57,115 @@ Part 1 of 2 (the spec's split point). Inequality and System of lines are left in
 - **Not verified:** a printed sheet on paper; Consolas on Windows (narrower, 0.55 em; textLength spreads it to 0.6).
   `audit-print.mjs --only 012` is clean (0 findings), but it reaches only 012's three default states, not a plane
   sheet; the plane sheets' print (one Letter page, inside the paper, editor off it) is held by the page suite.
+## AI-228 M08 (selector line code): 066's "Make new mistakes", generated sign, distributive, fraction and percent mistakes with the error named (improvement list row 121, 2026-12-06, `CACHE_VERSION` v767, built as v765 and moved above main's v766; no decision numbers)
+
+Both parts of the spec in one session (the split point, fractions and percent, was not needed).
+
+- **`Tools/math-find-the-mistake-generator/mftm-generate.js`** (`MftmGen`, precached, a plain script): pure, no DOM, no
+  storage, no `Math.random` (the suite runs it in a vm whose `Math.random` throws); a local mulberry32. `TYPES` sign,
+  distribute, fractions, percent; 15 `KINDS`, the spec's list: sub-neg, add-unlike, neg-times-neg, neg-minus-pos;
+  forgot-second, sign-lost, solve-forgot; add-tops-bottoms, sub-tops-bottoms, div-no-flip, mult-common-denominator;
+  decimal-slip, stopped-at-discount, added-percent, wrong-base. `make(type, count, seed)` ('mix' takes the types in turn,
+  no repeated stem in a batch, ids `g<seed>-<n>`). Integer arithmetic only; decimals and money are written from whole
+  numbers.
+- **066.** A "Make new mistakes" card above the tabs: kind (the four and One of each), how many (1-20, default 5), a
+  visible seed box (blank picks one; the status line names it so the set can be typed back), Make problems, Clear made
+  mistakes. Made problems live in a `generated` array only: in `allProblems()`, the projector (which jumps to the first new
+  one), the worksheet and key (with the "Common mistake" line), never in localStorage, a share link or "Show my problems as
+  rows". The bank marks them "made, seed N" with no Disable/Delete. At most 200; a seed pressed twice adds nothing.
+- **ML-85's older note, fixed:** the bank list now follows the topic and grade-band filters ("Showing N of M ..."); the
+  heading still counts the whole bank, so the two older suites that read `#bankCount` are unchanged.
+- **Calls taken.** solve-forgot (a(x + c) = d) is filed under Two-Step Equations, where b1 and b30 already are, not under
+  Expressions with the other distributive kinds. Names the spec left open: "Turned subtracting a positive into adding"
+  (the spec's "Subtracted a positive as adding" read oddly), "Lost the sign change on the second term" (sign-lost),
+  "Moved the decimal point one place, not two", "Gave the discount as the sale price", "Added the percent as a plain
+  number", "Divided by the new amount instead of the old"; the fraction kinds reuse the built-ins' names. The fixed right
+  answer of solve-forgot is worked by distributing (the spec wrote "x = d/a - c"). Retries on a coincidence: 50% off and
+  an increase from 100 are skipped (the mistake would give the right answer); sub-tops-bottoms needs a > c and b > d so
+  its mistaken (a - c)/(b - d) is a fraction a student would write. wrong-base has only ten problems, by the spec. The
+  spec's "the named misconception appears in explain" is held as a phrase per kind naming the rule broken (repeating the
+  name would print it twice next to "Common mistake:"), plus a stronger check: the wrong value is recomputed from the
+  problem's numbers by that kind's error rule.
+- **Tests.** `npm run test:find-the-mistake-generate` (pure, 77): 3,000 seeds per kind (45,000 problems); its own
+  evaluator over exact BigInt rationals and linear forms reads every step of the work and fix (fraction literals, mixed
+  numbers, decimals, %, $), holds every fix step equal to the problem, the work to exactly one error of the named kind,
+  fractions in lowest terms and mixed, and the percent lines to the true discount, increase, change; the spec's spot
+  checks; 15 mutants. `npm run test:find-the-mistake-generate-smoke` (port 9171, 54, both fonts): the card, Clear, seeds,
+  filters, worksheet and key, the share link, and every kind's longest problems measured inside the projector card with
+  both reveals open at 1280x720, 1920x1080 and 1024x768 (Range rects), with a control that proves the measure fails.
+- **Second model.** Sonnet redid 40 generated problems (every kind, 2-3 each) by hand: no math errors. Two wording notes
+  taken: add-unlike's "only works when both numbers have the same sign" (was "are negative"), and sign-lost's name.
+- **Not built / not verified.** The spec's optional "Show the mistake type" checkbox. No sheet printed on paper.
+
+## AI-227 H13 part 1 (selector line code): 086 Wiki Race's offline articles gain Ancient World and US History (improvement list row 120, 2026-12-06, `CACHE_VERSION` v765)
+
+Part 1 of 2 (the spec's split point). The Civics articles, the "Print race cards" sheet and `MIN_ARTICLES` 99 are left in
+`BACKLOG.md` under 086.
+
+- **22 articles** appended to `CORPUS` after Soil, so the 66 older ones keep their order: **Ancient World** (Indus Valley,
+  Pharaoh, Hieroglyphs, Cuneiform, Athens, Sparta, Alexander the Great, Julius Caesar, Aztec Empire, Inca Empire, Han
+  Dynasty) and **US History** (Thirteen Colonies, Declaration of Independence, United States Constitution, Louisiana
+  Purchase, Lewis and Clark, Trail of Tears, Underground Railroad, American Civil War, Abraham Lincoln, Transcontinental
+  Railroad, Civil rights movement). Written for the tool, not from Wikipedia; 90 to 130 words, 3 to 5 links each. None
+  links to a Civics title yet (it would be an unresolved link until part 2).
+- **Links into the pack from older articles** (each a link added to an existing word or one short added sentence): Ancient
+  Egypt (pharaohs, hieroglyphs), Ancient Greece (Athens, Sparta, a sentence on Alexander), Mesopotamia (cuneiform), Roman
+  Empire (Augustus as Caesar's adopted son), Maya (the Aztec temples), Great Wall (the Han extension), Map (Lewis and Clark),
+  Industrial Revolution (the railroad, 1869), Printing press (newspapers carrying the Declaration in 1776), Number (Inca
+  knotted cords), Compass (the North Star on the Underground Railroad), Music (freedom songs), Tree (paper under the Han),
+  Vikings (six hundred years before the Thirteen Colonies), Himalayas (the Indus). The first three left Alexander, the
+  Trail of Tears and the Underground Railroad orphaned and Inca, Aztec and Han 7 to 8 clicks from Science and Nature
+  articles; the later ones are what brought every pair to 6 or fewer. Far pairs added: `['Ancient World','Mathematics']`
+  and `['US History','Nature']`.
+- **Golden regenerated once, as the spec's default decision** (`corpus-graph.test.mjs --update`): new titles and new links
+  change what every existing corpus seed draws (186 of 240 golden matchups moved). The online `golden-matchups.json` is
+  byte-identical and `computeMatchup` untouched. `corpus-graph.test.mjs`'s category list now names eight (a deliberate
+  edit of an old assertion), and it checks the pack: 11 per category, after every older article, 90 to 130 words,
+  at least 3 distinct links. `MIN_ARTICLES` stays 60 (part 2 raises it to 99). `smoke-corpus.mjs`'s Hint regex accepts the
+  two new category names, and a new section renders all 22 at 1280x720, 1920x1080 and 1024x768 and measures every text
+  run with a Range against `#articleHost`'s and `#articleTitle`'s padding box, plus overlaps and sideways scroll; green under
+  the default fonts and DejaVu, and a `white-space: nowrap` mutant fails it.
+- **Fact check.** A second model (Sonnet) checked every date, count and name, fetching NPS, the Cherokee Nation, Britannica,
+  UNESCO, Penn Museum and Harvard pages and citing the rest from standard references without re-fetching. Changed on its
+  report: the Trail of Tears sentence now gives the death toll the NPS and the Cherokee Nation give, "About 4,000 died of
+  cold, hunger and disease, in camps and on the way" (the spec's "thousands died on the way" was right, but many died in
+  the stockades); Cuneiform said "thousands" of tablets survived "because the clay was baked hard" (it is hundreds of
+  thousands, mostly sun-dried, many baked when their cities burned); Map overclaimed "the first careful maps" of the West
+  (now "helped by Native guides ... some of the first careful United States maps"); the Indus "flows down from" the
+  Himalayas (it begins in Tibet and runs through them); Sparta "came under the Roman Empire" (Rome took Greece as a
+  republic in 146 BCE); the Thirteen Colonies and Louisiana Purchase lines on the Trail of Tears were made plain (by force or
+  by treaties made under pressure; nations from the Southeast forced onto part of the purchase); hieroglyphs "about the same
+  time, or a little earlier"; a grammar slip in Underground Railroad. Its own caveat: most of its "correct" verdicts were not
+  re-fetched this session.
+- **Not verified.** No teacher or class has read the articles; no Wikipedia text was compared (they were written fresh, so
+  there was nothing to compare against). The spec's Done-when screenshot of a Civics race belongs to part 2; a US History race
+  and an Ancient World article were captured instead.
+
+## AI-230 E02 part 2 (selector line code): 055's "Edit the paragraph" tab, 24 paragraphs, and the on-stage nav fix (improvement list row 111, 2026-12-06, `CACHE_VERSION` v766, built as v765 and moved above AI-227's v765; no decision numbers)
+
+- **The tab.** A fourth tab, "Edit the paragraph", walks `DegParagraphs.LIST` (`daily-editing-warmup-generator/deg-paragraphs.js`, in `PRECACHE_URLS`):
+  24 records `{ id, grade, title, broken[], fixed[], errors[{ sentence, type, why }] }`, 8 for each of grades 6, 7 and 8, 4 to 6 sentences and
+  4 to 7 planted errors each (133 errors, 10 of E01's types; none uses the catch-all keys). The Grade and Error type menus above the tabs choose the
+  paragraphs (grade matches, and the paragraph plants that type); a filter with none says so. Reveal swaps in the fixed paragraph and lists every
+  error with its sentence, type name and why; a Print button builds two pages (the paragraph at line-height 2.9 with small sentence numbers, name and
+  date, then the key). It stores nothing: no key, nothing in a link or a backup, so the registry is unchanged. It has its own Stage mount (arrows, Space, F).
+- **The on-stage fix (AI-224's verifier).** A 3-line teacher sentence with a why pushed Prev / Reveal / Next 210 to 526 px below the viewport because the
+  card grew with its content. The card is now `flex: 1 1 0` inside a stage that is exactly the screen; the text sits in `.display-body`, and
+  `pageFit()` takes 3% at a time off `--fit` (a scale on every on-stage size) until the text fits, down to 45%, after which only that part scrolls.
+  The nav row is outside it and never moves. Both on-stage tabs use it. Tested against the viewport, not just `.display-card`.
+- **Content check.** An Opus subagent read all 24. It rejected or changed: p4 (comma before a quotation mid-sentence was disputable: the quote now ends the
+  sentence), p7 (a play title with no italics: reworded to avoid a title), p9 (time ran backwards and "However" contrasted with nothing), p11 (Pip
+  followed "me everywhere" then was adopted), p13 (a doubtful comma and a wrong why: now a comma before a "that" clause), p14 (time frame:
+  S5 put in the future), p15 (two fixes in one error entry: split), p20 ("everyone ... their": now "the volunteers"), p12 and p22 (whys named one
+  repair only), p2/p18 (its/it's filed as homophones to match p3), p5 (who was reading). Taste points kept: the comma before "and" in a short
+  compound, the comma after a short introductory clause, "Can I" in dialogue, lower-case after a colon, `felt like`. Not a language teacher.
+- **Tests.** `test:editing-paragraphs-logic` (pure: shape, an edit-run diff per sentence, entities, curly quotes, mutants, 1915 checks),
+  `test:editing-paragraph` (page, port 9172, 346 checks in both fonts: every one of the 24 shown, revealed and printed, both menus, keys, two pages
+  from Chromium's PDF for each, text containment and no overlap at 1280x720, 1920x1080 and 1024x768 in the page, on stage against the viewport,
+  and on paper), `smoke-rotation` extended (the viewport check for every built-in and an XL teacher sentence, 215 checks both fonts), `smoke-entities`
+  extended. I did not run the new viewport test against the old CSS to see it fail (the spec's 210 to 526 px is AI-224's number, not mine).
+- **Not verified:** nothing was printed on paper; the paragraphs have no review from a language teacher; `check:index` rows for 055 were not reworded.
+
 
 ## AI-225 H05 part 1 (selector line code): 015's Starter menu and five ancient and medieval timelines (improvement list row 118, 2026-12-06, `CACHE_VERSION` v764, built as v761 and moved above main's v763; no decision numbers)
 
