@@ -211,6 +211,10 @@
     stopScan();
     setStatus('Connecting…');
     if (session) { var old = session; session = null; old.close(); }
+    // The last pairing's reply must not stay on screen while the new one is made:
+    // pasted on the board it answers an old code and can never connect.
+    $('answerText').value = '';
+    $('answerCard').hidden = true;
     window.Remote.join(offer).then(function (s) {
       session = s;
       s.onStatus(function (st) {

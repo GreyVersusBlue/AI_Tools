@@ -34,6 +34,14 @@
     return { label: tagName(tag), hint: '' };
   }
 
+  /* The name of a blank's tag in the story `text`: the key's label. "verb-ed"
+     and "verb-past" share one label, so a story that has both marks the first. */
+  function blankName(tag, text) {
+    var name = info(tag).label;
+    if (tag === 'verb-ed' && String(text == null ? '' : text).indexOf('{verb-past}') !== -1) name += ' (-ed)';
+    return name;
+  }
+
   /* "a" or "an" for the spoken label: by its first letter, so "-ing verb" is an. */
   function article(label) {
     var first = String(label).replace(/^[^A-Za-z]+/, '').charAt(0).toLowerCase();
@@ -53,17 +61,16 @@
   /* The text inside a printed blank's brackets.
        mode 'pos'    the part of speech: "noun"; with a key it is numbered too: "3. noun"
        mode 'number' only the number: "3" */
-  function blankLabel(n, tag, mode, withKey) {
+  function blankLabel(n, tag, mode, withKey, text) {
     if (mode === 'number') return String(n);
-    var name = tagName(tag);
+    var name = blankName(tag, text);
     return withKey ? n + '. ' + name : name;
   }
 
   /* The key page: one row per blank, in reading order. */
   function keyRows(text) {
     return blanks(text).map(function (b) {
-      var i = info(b.tag);
-      return { n: b.n, tag: b.tag, label: i.label, hint: i.hint };
+      return { n: b.n, tag: b.tag, label: blankName(b.tag, text), hint: info(b.tag).hint };
     });
   }
 
@@ -93,7 +100,7 @@
   }
 
   global.MlPlay = {
-    blanks: blanks, tagName: tagName, info: info, article: article, prompt: prompt,
+    blanks: blanks, tagName: tagName, info: info, blankName: blankName, article: article, prompt: prompt,
     blankLabel: blankLabel, keyRows: keyRows, pieces: pieces, fillText: fillText
   };
 })(typeof window !== 'undefined' ? window : globalThis);

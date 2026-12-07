@@ -91,7 +91,7 @@ await axeClean(host, 'board panel, waiting', '[data-remote="panel"]');
 await shot(host, 'host-panel-1920x1080.png');
 
 /* ── pair ───────────────────────────────────────────────────────────── */
-await pairTwo(browser, { pages: { host, join } });
+const { answer: answer1 } = await pairTwo(browser, { pages: { host, join } });
 eq(await hostStatus(host), 'connected', 'the board says connected');
 eq(await join.textContent('#linkLine'), 'Connected to Counter', 'the phone says connected, with the board tool\'s title');
 eq(await join.textContent('#title'), 'Counter', 'the phone page is titled with the board tool');
@@ -172,7 +172,12 @@ await at360(join, 'phone, reconnecting');
 await shot(join, 'phone-reconnecting-375.png', { fullPage: true });
 
 /* rescan */
-await pairTwo(browser, { pages: { host, join }, readOffer: () => offer2 });
+/* The phone empties its reply box on Connect, so the reply read here is the
+   new one. Before AI-253 the first reply stayed in the box until the new one
+   was made, pairTwo() read it at once, and the board was handed a reply to an
+   old code: it connected on Huginn by luck and never on CI. */
+const { answer: answer2 } = await pairTwo(browser, { pages: { host, join }, readOffer: () => offer2 });
+ok(answer2 !== answer1, 'the phone made a new reply for the new code, not the old one left on screen');
 eq(await lineStatus(join), 'connected', 'pairing with the new code restores the phone');
 eq(await join.isVisible('#scanBox'), false, 'the camera is closed again');
 ok(await join.$$eval('#pad button', els => els.every(e => !e.disabled)), 'the pad is enabled again');
@@ -190,7 +195,8 @@ const offer3 = await host.waitForFunction((old) => {
   return t && t !== old ? t : null;
 }, offer3old, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
 ok(offer3 && offer3 !== offer2, 'and the board shows another new code');
-await pairTwo(browser, { pages: { host, join }, readOffer: () => offer3 });
+const { answer: answer3 } = await pairTwo(browser, { pages: { host, join }, readOffer: () => offer3 });
+ok(answer3 !== answer2 && answer3 !== answer1, 'and a new reply again');
 eq(await lineStatus(join), 'connected', 'which pairs again');
 await shot(host, 'host-panel-connected-1920x1080.png');
 

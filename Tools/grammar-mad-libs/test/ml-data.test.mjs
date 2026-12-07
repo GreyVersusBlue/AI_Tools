@@ -15,6 +15,8 @@
 //     blank, 100 to 150 words, at least 10 blanks, at least 4 of the new tags,
 //     a conjunction only after a comma, a lower-case-bank tag never opening a
 //     sentence;
+//   - the frame rules (ml-data.js's header): every sentence with a blank, filled
+//     with EVERY word of that blank's bank, one blank at a time;
 //   - MlPlay: reading-order numbering, every hyphen of a tag name spaced, the
 //     article, the printed blank labels, the key rows, the pieces of the reveal.
 //
@@ -117,13 +119,43 @@ function newStoryProblems(t) {
   if (/&[a-z#0-9]+;/i.test(t.text)) bad.push('an HTML entity');
   return bad;
 }
+/* What may surround a blank so that every word of its bank reads correctly.
+   Each test looks at the story text; ml-data.js's header says why. */
+const FRAME_RULES = [
+  ['{verb-past} followed by something only some verbs take', /\{verb-past\}(?![.!?,"]| \{adverb\}| (and|while|until|as|when)\b)/],
+  ['{verb-ing} with something that could be its object', /\{verb-ing\}(?![.!?,"]| \{adverb\}| (near|and)\b)/],
+  ['{conjunction} not after a comma', /(?<!,)\s\{conjunction\}/],
+  ['{conjunction} before a clause that is not a simple past event', /\{conjunction\}(?! the [a-z]+ ([a-z]+ed|went out)( over)?\.)/],
+  ['{conjunction} after a main clause that does not go on', /(?:^|[.!?]"? )(?:(?!\b(kept|stayed|took turns)\b)[^.!?])*, \{conjunction\}/],
+  ['{preposition} not between a verb of motion and "the"', /(?<!\b(walked|marched|flew)) \{preposition\}|\{preposition\}(?! the\b)/],
+  ['{pronoun-subject} before a verb that has to agree', /\{pronoun-subject\} (was|were|is|are|am|has|have|does|do)\b/],
+  ['{pronoun-object} in a sentence whose subject is I or we', /\b(I|[Ww]e)\b(?:(?![.!?]\s)[^\n])*?\{pronoun-object\}/],
+  ['{comparative} not after was / looked', /(?<!\b(was|looked)) \{comparative\}/],
+  ['{food} with no "the ..." before it', /(?<!(\bthe|\bbest|\{adjective\})) \{food\}/],
+  ['{place} after an article', /\b([Tt]he|[Aa]n?|whole|our|my) \{place\}/]
+];
+const frameProblems = text => FRAME_RULES.filter(([, re]) => re.test(text)).map(([what]) => what);
 /* the rule checkers catch what they are for */
 ok(newStoryProblems({ name: 'x', text: 'A {adjective} day with {noun}.' }).some(p => /a \/ an/.test(p)), 'self-check: "A {adjective}" is caught');
 ok(newStoryProblems({ name: 'x', text: 'We ran {conjunction} it rained.' }).some(p => /conjunction/.test(p)), 'self-check: a conjunction with no comma is caught');
 ok(grammarProblems('it was loud.').length === 1 && grammarProblems('It was loud. The end.').length === 0, 'self-check: a lower-case sentence start is caught, a capital is not');
 ok(grammarProblems('It was {noun}.').length === 1, 'self-check: an unfilled blank is caught');
 
-let combos = 0;
+for (const [bad, what] of [
+  ['We {verb-past} to the front of the room.', 'verb-past'],
+  ['They {verb-ing} the wall.', 'verb-ing'],
+  ['It stopped {conjunction} it rained.', 'conjunction'],
+  ['It stopped, {conjunction} the glue was still wet.', 'conjunction'],
+  ['They left, {conjunction} the bell rang.', 'conjunction'],
+  ['We found boxes {preposition} the room.', 'preposition'],
+  ['Then {pronoun-subject} was late.', 'pronoun-subject'],
+  ['I told {pronoun-object} the news.', 'pronoun-object'],
+  ['It ran {comparative} than me.', 'comparative'],
+  ['They serve {food} daily.', 'food'],
+  ['We saw the {place} today.', 'place']
+]) ok(frameProblems(bad).some(p => p.includes('{' + what + '}')), `self-check: "${bad}" breaks the {${what}} frame rule`);
+
+let combos = 0, frames = 0;
 TEMPLATES.forEach((t, i) => {
   const blanks = tagsIn(t.text);
   const k = blanks.length;
@@ -140,19 +172,23 @@ TEMPLATES.forEach((t, i) => {
   if (i >= OLD_TEMPLATES) {
     const p = newStoryProblems(t);
     ok(!p.length, `story ${i} (${t.name}) meets the new-story rules${p.length ? ': ' + p.join('; ') : ''}`);
+    const f = frameProblems(t.text);
+    ok(!f.length, `story ${i} (${t.name}) keeps the frame rules${f.length ? ': ' + f.join('; ') : ''}`);
   }
-  /* every word of every bank, one blank at a time, with the rest at the first word */
-  const seen = new Set();
+  /* every blank (not only a tag's first), with every word of its bank */
   blanks.forEach((tag, idx) => {
-    if (seen.has(tag)) return; seen.add(tag);
     for (const w of bankFor(tag)) {
       const out = fill(t.text, (tg, n) => (n === idx ? w : bankFor(tg)[0]));
       const p = grammarProblems(out);
-      if (p.length) ok(false, `story ${i}: "${w}" for {${tag}}: ${p.join('; ')}`);
+      if (i >= OLD_TEMPLATES && /\b(a|an) $/i.test(t.text.split(/\{[a-z-]+\}/)[idx])) p.push('a / an before the word');
+      frames++;
+      if (p.length) ok(false, `story ${i}: "${w}" for {${tag}} (blank ${idx + 1}): ${p.join('; ')}`);
     }
   });
 });
 ok(combos > 0, `${combos} fills checked across ${TEMPLATES.length} stories`);
+eq(TEMPLATES.length, 12, 'the seven first stories and the five middle-school ones');
+console.log(`  ${combos} first/last fills, ${frames} frame-and-word fills`);
 
 /* ── 5. MlPlay ────────────────────────────────────────────────────────── */
 const sample = 'The {adjective} {noun} and {name} found a {noun}. "{exclamation}!"';
@@ -178,6 +214,10 @@ eq(MlPlay.blankLabel(3, 'plural-noun', 'pos', false), 'plural noun', 'pos label,
 eq(MlPlay.blankLabel(3, 'plural-noun', 'pos', true), '3. plural noun', 'pos label with a key is numbered');
 eq(MlPlay.blankLabel(3, 'plural-noun', 'number', false), '3', 'number label');
 eq(MlPlay.blankLabel(3, 'plural-noun', 'number', true), '3', 'number label with a key');
+eq(MlPlay.blankLabel(1, 'verb-ed', 'pos', false), 'past-tense verb', 'a printed blank carries the key\'s label, not the tag');
+eq(MlPlay.blankLabel(1, 'name', 'pos', true), '1. proper name', 'and numbered with a key');
+eq(MlPlay.blankName('verb-ed', 'We {verb-ed} and {verb-past}.'), 'past-tense verb (-ed)', 'a story with both past tags marks the -ed one');
+eq(MlPlay.blankName('verb-past', 'We {verb-ed} and {verb-past}.'), 'past-tense verb', 'and not the other');
 TEMPLATES.forEach((t, i) => {
   const b = MlPlay.blanks(t.text), rows = MlPlay.keyRows(t.text);
   eq(rows.map(r => r.n), b.map(x => x.n), `story ${i}: key numbers match blank numbers`);
