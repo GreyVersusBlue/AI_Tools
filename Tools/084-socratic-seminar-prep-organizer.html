@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Socratic Seminar Prep &amp; Tracker</title>
-<meta name="description" content="Print a claim/evidence/rebuttal prep sheet for a Socratic seminar, then run a live speaking-order and participation tracker with optional inner/outer fishbowl circles.">
+<meta name="description" content="Print a claim/evidence/rebuttal prep sheet for a Socratic seminar, then run a live speaking-order and participation tracker with optional inner/outer fishbowl circles, or project the speaking queue with a timer for each turn.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/084-socratic-seminar-prep-organizer.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/084-socratic-seminar-prep-organizer.html">
 <meta property="og:title" content="Socratic Seminar Prep &amp; Tracker — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Print a claim/evidence/rebuttal prep sheet for a Socratic seminar, then run a live speaking-order and participation tracker with optional inner/outer fishbowl circles.">
+<meta property="og:description" content="Print a claim/evidence/rebuttal prep sheet for a Socratic seminar, then run a live speaking-order and participation tracker with optional inner/outer fishbowl circles, or project the speaking queue with a timer for each turn.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Socratic Seminar Prep &amp; Tracker — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Print a claim/evidence/rebuttal prep sheet for a Socratic seminar, then run a live speaking-order and participation tracker with optional inner/outer fishbowl circles.">
+<meta name="twitter:description" content="Print a claim/evidence/rebuttal prep sheet for a Socratic seminar, then run a live speaking-order and participation tracker with optional inner/outer fishbowl circles, or project the speaking queue with a timer for each turn.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M7 9h12a2 2 0 012 2v6a2 2 0 01-2 2h-7l-4 4v-4H7a2 2 0 01-2-2v-6a2 2 0 012-2z' stroke='%231f3550' stroke-width='2' fill='none'/%3E%3C/svg%3E">
 <!-- Native dark comes from _shared/ink-paper.css's [data-theme="dark"] block;
@@ -105,6 +105,11 @@
   .tally .t b { color: var(--ink); min-width: 1.1em; text-align: center; }
 
   .empty { color: var(--muted); font-size: .88rem; font-style: italic; }
+  /* a phone: a row's tallies wrap under the name instead of pushing the page sideways */
+  @media screen and (max-width: 640px) {
+    .orow, .tally { flex-wrap: wrap; }
+    .orow .oname { min-width: 0; overflow-wrap: anywhere; }
+  }
 
   #printArea .pseminar { font-family: Georgia, "Times New Roman", serif; color: #111; padding: .4in .6in; page-break-after: always; }
   #printArea h1 { font-size: 15pt; margin: 0 0 .5em; }
@@ -112,6 +117,39 @@
   #printArea p.lbl { font-size: 11pt; font-weight: bold; margin: .8em 0 .2em; }
   #printArea .lines { border-bottom: 1px solid #999; height: 1.3em; margin-bottom: .1em; }
   @media print { @page { margin: 0.6in; } }
+
+  /* ---------- the projected queue ----------
+     Every text is 24px or more. --k is set by fitQueue(), which measures: the
+     large sizes come down until the whole turn fits the screen. */
+  [hidden] { display: none !important; }
+  #queueStage {
+    --k: 1; position: fixed; inset: 0; z-index: 2147482000; display: flex; flex-direction: column;
+    gap: .8rem; padding: 2vh 3vw; background: var(--paper); color: var(--ink); text-align: center;
+  }
+  #queueStage p { margin: 0; overflow-wrap: anywhere; }
+  .q-main { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+  .q-body { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: calc(2vh * var(--k)); width: 100%; }
+  .q-body > p { max-width: 100%; }
+  #qQuestion { font-size: max(24px, calc(2.6vw * var(--k))); line-height: 1.3; }
+  #qLabel { font-size: 24px; color: var(--muted); font-weight: 600; }
+  #qName { font-size: max(24px, calc(6vw * var(--k))); line-height: 1.15; font-weight: 700; }
+  #queueStage .q-card { border: 4px solid var(--accent); border-radius: 14px; background: var(--card); padding: .3em 1em; max-width: 100%; }
+  #qNext { font-size: max(24px, calc(2.8vw * var(--k))); line-height: 1.3; color: var(--muted); }
+  #qNext span { color: var(--ink); font-weight: 600; }
+  #qClock { font-size: max(48px, calc(8vw * var(--k))); line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #qState { font-size: max(24px, calc(2.4vw * var(--k))); line-height: 1.2; min-height: 1.2em; font-weight: 700; }
+  #queueStage.time-up #qClock, #queueStage.time-up #qState { color: var(--err); }
+  #queueStage.time-up #qState { font-size: max(48px, calc(5vw * var(--k))); }
+  @media (prefers-reduced-motion: no-preference) {
+    #queueStage.time-up #qState { animation: q-flash .6s steps(1, end) 6; }
+  }
+  @keyframes q-flash { 50% { opacity: .15; } }
+  .q-controls { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: .6rem 1rem; justify-content: center; align-items: center; }
+  .q-controls button, .q-controls label, .q-controls select { font-size: 24px; margin: 0; }
+  .q-controls button { padding: .35rem 1rem; }
+  .q-controls select { width: auto; }
+  .q-controls label { display: flex; align-items: center; gap: .5rem; font-weight: 600; text-align: left; }
+  .q-controls input[type="checkbox"] { width: 24px; height: 24px; margin: 0; flex: 0 0 auto; }
 </style>
 </head>
 <body>
@@ -120,7 +158,7 @@
     <div>
       <a class="back-link" href="../index.html">&larr; Toolkit</a>
       <h1>Socratic Seminar Prep &amp; Tracker</h1>
-      <p class="sub">Set the question and roster once — print a claim/evidence/rebuttal prep sheet, then run a live speaking-order and participation tracker during the seminar.</p>
+      <p class="sub">Set the question and roster once — print a claim/evidence/rebuttal prep sheet, then run a live speaking-order and participation tracker during the seminar, or project the speaking queue with a timer for each turn.</p>
     </div>
   </div>
 
@@ -177,6 +215,7 @@ Marcus Lee
     <h2>Speaking order &amp; participation tracker</h2>
     <label class="fishbowl-toggle"><input type="checkbox" id="fishbowlToggle"> Split into inner / outer circle (fishbowl)</label>
     <div class="btnrow" style="margin-bottom:.8rem">
+      <button type="button" class="primary" id="projectBtn">Project the queue</button>
       <button type="button" class="secondary" id="shuffleBtn">Shuffle speaking order</button>
       <button type="button" class="danger" id="resetTalliesBtn">Reset all tallies</button>
       <span class="hint" style="margin:0">Drag a row's &#8942;&#8942; handle to reorder.</span>
@@ -196,9 +235,40 @@ Marcus Lee
   </div>
 </div>
 
+<div id="queueStage" role="dialog" aria-modal="true" aria-label="Speaking queue" hidden>
+  <div class="q-main" id="qMain">
+    <div class="q-body">
+      <p id="qQuestion"></p>
+      <p id="qLabel"></p>
+      <p id="qName" class="q-card" aria-live="polite"></p>
+      <p id="qNext"></p>
+      <p id="qClock" role="timer" aria-label="Time left"></p>
+      <p id="qState" aria-live="assertive"></p>
+    </div>
+  </div>
+  <div class="q-controls">
+    <button type="button" class="secondary" id="qBackBtn">&larr; Back</button>
+    <button type="button" class="primary" id="qStartBtn">Start timer</button>
+    <button type="button" class="secondary" id="qNextBtn">Next &rarr;</button>
+    <label>Each turn
+      <select id="qLength">
+        <option value="60">60 seconds</option>
+        <option value="90">90 seconds</option>
+        <option value="120">2 minutes</option>
+        <option value="180">3 minutes</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="qCount"> Count each turn as a contribution</label>
+    <button type="button" class="secondary" id="qCloseBtn">Close (Esc)</button>
+  </div>
+</div>
+
 <div id="printArea"></div>
 
 <script src="../_shared/sample-data.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/countdown.js"></script>
+<script src="socratic-seminar-prep-organizer/ss-queue.js"></script>
 <script>
 (function () {
   'use strict';
@@ -217,7 +287,9 @@ Marcus Lee
   var els = {};
   ['projName','projSwitch','newListBtn','delListBtn','shareNote','questionInput','sourceInput','dateInput',
    'rosterText','applyNamesBtn','importSelect','clearRosterBtn','fishbowlToggle','shuffleBtn','resetTalliesBtn',
-   'orderWrap','printRosterBtn','printBlankBtn','blankCount','printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
+   'orderWrap','printRosterBtn','printBlankBtn','blankCount','printArea',
+   'projectBtn','queueStage','qMain','qQuestion','qLabel','qName','qNext','qClock','qState',
+   'qBackBtn','qStartBtn','qNextBtn','qLength','qCount','qCloseBtn'].forEach(function (id) { els[id] = document.getElementById(id); });
 
   var doc = null;
   var dragId = null;
@@ -265,6 +337,7 @@ Marcus Lee
     });
     saveDoc(doc);
     renderOrder();
+    resetQueue();
   }
 
   function refreshProjSelect() {
@@ -422,6 +495,7 @@ Marcus Lee
     refreshProjSelect();
     refreshImportSelect();
     renderOrder();
+    resetQueue();
   }
 
   els.projSwitch.addEventListener('change', function () {
@@ -498,6 +572,161 @@ Marcus Lee
     els.printArea.innerHTML = html;
     window.print();
   });
+
+  /* ---------- the projected queue (SSQueue, Stage, Countdown) ----------
+     Whose turn it is and the timer live only here, for as long as the page is
+     open; neither is saved. The one thing written is the seminar's turn length
+     (speakSeconds, only when it is not 90) and, only when the box is ticked, a
+     Contributed tally. */
+  var speakerId = null;
+  var clock = null;
+  var ticker = 0;
+  var turns = [];          // the Next presses, so Back can take back what one counted
+  var queueStage = null;
+
+  function resetQueue() {
+    speakerId = null;
+    turns = [];
+    resetClock();
+  }
+
+  function resetClock() {
+    window.clearInterval(ticker);
+    clock = Countdown.create(SSQueue.speakSeconds(doc) * 1000);
+    els.queueStage.classList.remove('time-up');
+  }
+
+  function span(text) { var s = document.createElement('span'); s.textContent = text; return s; }
+
+  function renderQueue() {
+    var t = SSQueue.turn(doc, speakerId, 2);
+    speakerId = t.current ? t.current.id : null;
+    els.qQuestion.textContent = doc.question || '';
+    els.qQuestion.hidden = !doc.question;
+    els.qLabel.textContent = t.current ? 'Speaking now (' + t.position + ' of ' + t.total + ')' : 'Speaking now';
+    els.qName.textContent = t.current ? t.current.name
+      : (doc.roster.length ? 'No one is in the inner circle' : 'No roster loaded');
+    els.qNext.textContent = '';
+    if (t.next.length) {
+      els.qNext.append('Next: ', span(t.next[0].name));
+      if (t.next[1]) els.qNext.append(', then ', span(t.next[1].name));
+    }
+    els.qNext.hidden = !t.next.length;
+    paintClock();
+    fitQueue();
+  }
+
+  function paintClock() {
+    var now = Date.now();
+    var running = Countdown.isRunning(clock);
+    var done = Countdown.isDone(clock);
+    var left = Countdown.left(clock, now);
+    els.qClock.textContent = Countdown.format(left);
+    var state = done ? 'Time' : running ? '' : (left < clock.totalMs ? 'Paused' : 'Space starts the timer');
+    els.qStartBtn.textContent = running ? 'Pause timer' : 'Start timer';
+    els.queueStage.classList.toggle('time-up', done);
+    if (els.qState.textContent !== state) { els.qState.textContent = state; fitQueue(); }
+  }
+
+  /* Measured, not guessed: bring the large sizes down until the turn fits. */
+  function fitQueue() {
+    if (els.queueStage.hidden) return;
+    var k = 1;
+    els.queueStage.style.setProperty('--k', k);
+    while (k > 0.3 && (els.qMain.scrollHeight > els.qMain.clientHeight || els.qMain.scrollWidth > els.qMain.clientWidth)) {
+      k = Math.round((k - 0.05) * 100) / 100;
+      els.queueStage.style.setProperty('--k', k);
+    }
+  }
+
+  function tick() {
+    if (Countdown.expire(clock, Date.now())) window.clearInterval(ticker);
+    paintClock();
+  }
+
+  function toggleClock() {
+    window.clearInterval(ticker);
+    Countdown.toggle(clock, Date.now());
+    if (Countdown.isRunning(clock)) ticker = window.setInterval(tick, 200);
+    paintClock();
+  }
+
+  function bumpContributed(id, by) {
+    var tal = doc.tallies[id] || (doc.tallies[id] = { c: 0, b: 0, e: 0 });
+    tal.c = Math.max(0, (tal.c || 0) + by);
+    saveDoc(doc);
+    renderOrder();
+  }
+
+  function nextTurn() {
+    if (!speakerId) return;
+    var counted = els.qCount.checked;
+    turns.push({ id: speakerId, counted: counted });
+    if (counted) bumpContributed(speakerId, 1);
+    speakerId = SSQueue.nextSpeaker(doc, speakerId);
+    resetClock();
+    renderQueue();
+  }
+
+  function backTurn() {
+    if (!speakerId) return;
+    speakerId = SSQueue.prevSpeaker(doc, speakerId);
+    var last = turns.pop();
+    if (last && last.counted && last.id === speakerId) bumpContributed(speakerId, -1);
+    resetClock();
+    renderQueue();
+  }
+
+  function closed() {
+    if (els.queueStage.hidden) return;
+    Countdown.pause(clock, Date.now());
+    window.clearInterval(ticker);
+    els.queueStage.hidden = true;
+    document.querySelector('.wrap').inert = false;
+    els.projectBtn.focus();
+  }
+
+  /* A held key moves one turn, not many. */
+  function once(fn) { return function (e) { if (!e.repeat) fn(); }; }
+
+  queueStage = Stage.mount(els.queueStage, {
+    hotkeys: { ' ': once(toggleClock), ArrowRight: once(nextTurn), ArrowLeft: once(backTurn), Escape: once(function () { queueStage.exit(); }) },
+    hotkeysWhenActive: true,
+    enabled: function () { return !els.queueStage.hidden; },
+    onChange: function (active) { if (!active) closed(); else fitQueue(); }
+  });
+
+  els.projectBtn.addEventListener('click', function () {
+    if (!doc.roster.length) { setNote('Load a roster first, then project the queue.', true); return; }
+    els.qLength.value = String(SSQueue.speakSeconds(doc));
+    els.queueStage.hidden = false;
+    document.querySelector('.wrap').inert = true;
+    renderQueue();
+    if (Countdown.isRunning(clock)) ticker = window.setInterval(tick, 200);
+    els.qStartBtn.focus();
+    queueStage.enter();
+  });
+  els.qStartBtn.addEventListener('click', toggleClock);
+  els.qNextBtn.addEventListener('click', nextTurn);
+  els.qBackBtn.addEventListener('click', backTurn);
+  els.qCloseBtn.addEventListener('click', function () { if (queueStage.isActive()) queueStage.exit(); else closed(); });
+
+  /* A box or list clicked with the mouse would keep the focus, and Space and
+     the arrows would then work it instead of the queue. */
+  var pointedList = false;
+  els.qCount.addEventListener('click', function (e) { if (e.detail > 0) els.qStartBtn.focus(); });
+  els.qLength.addEventListener('pointerdown', function () { pointedList = true; });
+  els.qLength.addEventListener('keydown', function () { pointedList = false; });
+  els.qLength.addEventListener('change', function () {
+    var n = parseInt(els.qLength.value, 10);
+    if (n === SSQueue.DEFAULT_SECONDS) delete doc.speakSeconds; else doc.speakSeconds = n;
+    saveDoc(doc);
+    resetClock();
+    paintClock();
+    if (pointedList) els.qStartBtn.focus();
+  });
+  window.addEventListener('resize', fitQueue);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitQueue);
 
   function init() {
     var lastName = null;

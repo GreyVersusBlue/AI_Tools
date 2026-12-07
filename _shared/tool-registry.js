@@ -404,7 +404,7 @@
         { k: 'socsem:list', rollover: 'reduce' },
       ],
       prefixes: [
-        { p: 'socsem:data:', student: true, rollover: 'reduce' },   // a dated seminar: its roster, speaking order and per-student tallies (2026-09-23 audit)
+        { p: 'socsem:data:', student: true, rollover: 'reduce' },   // a dated seminar: its roster, speaking order and per-student tallies (2026-09-23 audit); speakSeconds is the projected queue's turn length. Whose turn it is and the timer are never stored
       ],
       reads: [
         'np_rosters',
@@ -2327,6 +2327,61 @@
       category: 'science',
       /* Nothing (a sim writes no localStorage). The energy added, the heater and the cursor are in
          memory only; part 1 has no share link yet. */
+      keys: [],
+    },
+    {
+      slug: 'atom-builder',
+      title: 'Atom Builder',
+      file: 'Tools/143-atom-builder.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage). The protons, neutrons and electrons are in memory
+         only; part 1 has no share link. */
+      keys: [],
+    },
+    {
+      slug: 'forces-and-motion',
+      title: 'Forces & Motion',
+      file: 'Tools/140-forces-and-motion.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage). The cart, the push and the floor are in memory only;
+         part 1 has no share link yet. */
+      keys: [],
+    },
+    {
+      slug: 'seasons-and-tilt',
+      title: 'Seasons & Tilt',
+      file: 'Tools/142-seasons-and-tilt.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage). The date, the tilt and the latitude are in memory
+         only; part 1 has no share link yet. */
+      keys: [],
+    },
+    {
+      slug: 'food-web',
+      title: 'Food Web',
+      file: 'Tools/141-food-web.html',
+      category: 'science',
+      /* Nothing yet: part 1 (AI-235) has only the preset Ocean web, and which species are taken out
+         and how far the ripple has gone are in memory only. Part 3 adds the teacher's own web,
+         food-web:custom:v1 (teacher content, not student data), with share: { param: 'web' }. */
+      keys: [],
+    },
+    {
+      slug: 'energy-skate-ramp',
+      title: 'Energy Skate Ramp',
+      file: 'Tools/144-energy-skate-ramp.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage). The run, the start and the mass are in memory only;
+         part 1 has no share link. */
+      keys: [],
+    },
+    {
+      slug: 'supply-and-demand',
+      title: 'Supply & Demand Simulator',
+      file: 'Tools/145-supply-and-demand.html',
+      category: 'social-studies',
+      /* Nothing (a sim writes no localStorage). The market, where it started, the price control and the undo
+         list are in memory only; the spec's sds_settings_v1 was not added (HISTORY, AI-239). No share link. */
       keys: [],
     },
     {

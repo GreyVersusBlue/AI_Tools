@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Forces &amp; Motion</title>
+<meta name="description" content="A cart on a 12 m track for the projector: set its mass, the push and the floor, and watch the push, friction and net force arrows while the readouts give the net force, acceleration, velocity and position, and say whether the cart is speeding up, slowing down or moving at a constant speed.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/140-forces-and-motion.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/140-forces-and-motion.html">
+<meta property="og:title" content="Forces &amp; Motion — AsPerMyLessonPlan.com">
+<meta property="og:description" content="A cart on a 12 m track for the projector: set its mass, the push and the floor, and watch the push, friction and net force arrows while the readouts give the net force, acceleration, velocity and position, and say whether the cart is speeding up, slowing down or moving at a constant speed.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Forces &amp; Motion — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="A cart on a 12 m track for the projector: set its mass, the push and the floor, and watch the push, friction and net force arrows while the readouts give the net force, acceleration, velocity and position, and say whether the cart is speeding up, slowing down or moving at a constant speed.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Crect x='6' y='12' width='14' height='9' rx='2' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Ccircle cx='10' cy='24' r='2' fill='%231f3a5f'/%3E%3Ccircle cx='16' cy='24' r='2' fill='%231f3a5f'/%3E%3Cpath d='M21 16.5 H28 M25 13.5 L28 16.5 L25 19.5' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Cpath d='M3 27 H29' stroke='%231f3a5f' stroke-width='1.5'/%3E%3C/svg%3E">
+<!-- 140 Forces & Motion (improvement list S06, AI-234, 2026-12-07). A tool page on the simulation kit
+     (_shared/sim-kit.js; its header is the reference), laid out like 139 States of Matter.
+
+     PART 1 OF THREE (the spec's split): the model, the cart, the force arrows and the readouts. The two live
+     graphs, position and velocity against time (part 2), and the presets, predict questions, share link and
+     print (part 3) are still to come; BACKLOG.md's 140 section says what is left. Part 2 puts its graphs
+     under the scene, making the stage 900 by 600 as the spec draws it, and then drops the wide-stage rules below.
+
+     The physics comes from ONE place, Tools/forces-and-motion/fm-model.js (ForcesModel), pure and held by
+     Tools/forces-and-motion/test/fm-model.test.mjs: kinetic friction mu*m*g against the motion, a static limit
+     of 1.25 times that (a teaching simplification, said so in the model), semi-implicit Euler at 1/240 s, and
+     a stop dead at either end of the 12 m track. The page keeps the cart's position and velocity and the
+     loop's clock, nothing else.
+
+     The stage is one 900 by 300 SVG: the track with a tick every metre, the cart (its width grows with its
+     mass, its mass written over it), and the arrows from the cart's middle on three rows: the net force over
+     the cart, the push across its middle and friction at the wheels, each labelled with its size; small up
+     and down arrows inside the cart for its weight and the normal force, which are equal and written along
+     the top. Arrows are 12 px per newton unless the longest arrow the settings can make would not fit; then
+     smaller, with the scale shown top right. A label goes beyond its arrow's tip, or on the other side of the
+     cart when there is no room, measured, never guessed.
+
+     Kit pieces used: loop, controls, readouts, announcer, snapshot and mountStage. Nothing is stored on this
+     device; the page always opens paused, the cart at rest at 0 m. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/sim-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .app-header { margin-bottom: 0.6rem; }
+  .app-header .sub, .app-header .back-link { font-size: 1.05rem; }
+  .sim-stage { background: var(--card); }
+  /* the scene is 3:1, so the stage can take the column's whole width (part 2 makes it 900x600 again) */
+  #stage { width: min(100%, max(480px, calc((100vh - 12.5rem) * 3))); }
+  .sim-app.is-fullscreen #stage { width: min(100%, calc((100vh - 1.5rem) * 3)); }
+
+  /* the picture's own colours, scoped to the picture (no new :root tokens) */
+  #svg { --fm-push: var(--accent); --fm-friction: #a3341f; --fm-net: var(--ink); --fm-body: var(--card-2); }
+  [data-theme="dark"] #svg { --fm-friction: #f08a6c; }
+  #svg text { font-size: 22px; fill: var(--ink); }
+  #svg .fm-label { font-size: 28px; font-weight: 700; }
+  #svg .fm-mass { font-size: 26px; font-weight: 700; }
+  #svg .fm-tick { font-size: 22px; }
+  #svg .fm-key { font-size: 22px; }
+  .fm-rail { stroke: var(--ink); stroke-width: 4; }
+  .fm-tickline { stroke: var(--ink); stroke-width: 2; }
+  .fm-bumper { fill: var(--ink); }
+  .fm-body { fill: var(--fm-body); stroke: var(--ink); stroke-width: 3; }
+  .fm-wheel { fill: var(--ink); }
+  .fm-pointer { fill: var(--accent); }
+  .fm-arrow-push { stroke: var(--fm-push); fill: var(--fm-push); }
+  .fm-arrow-friction { stroke: var(--fm-friction); fill: var(--fm-friction); }
+  .fm-arrow-net { stroke: var(--fm-net); fill: var(--fm-net); }
+  .fm-arrow-vert { stroke: var(--ink); fill: var(--ink); }
+  .fm-shaft { stroke-width: 6; fill: none; stroke-linecap: butt; }
+  .fm-arrow-friction .fm-shaft { stroke-dasharray: 12 6; }
+  .fm-arrow-net .fm-shaft { stroke-width: 9; }
+  .fm-arrow-vert .fm-shaft { stroke-width: 3; }
+  .fm-head { stroke: none; }
+  .fm-scalebar { stroke: var(--ink); stroke-width: 4; }
+
+  /* the readouts are read from the back of the room: 24 px and up */
+  #outs .sim-readouts, #outs .sim-readout > .sim-label { font-size: 1.5rem; }
+  #outs .sim-readout > .sim-value { font-size: 1.6rem; }
+  #outs [data-sim-part="value"] { white-space: normal; text-align: right; }
+  .fm-status { margin: 0; padding: 0.5rem 0.7rem; border: 2px solid var(--ink); border-radius: 8px; font-size: 1.5rem; font-weight: 700; }
+  .fm-note { margin: 0; font-size: 1.1rem; color: var(--muted); }
+  /* six surfaces side by side, wrapping, so the column stays short */
+  [data-sim-control="surface"] { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+  [data-sim-control="surface"] > legend { flex: 0 0 100%; }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <a class="back-link" href="../index.html">&larr; Toolkit</a>
+    <h1>Forces &amp; Motion</h1>
+    <p class="sub">Push a cart along a track. The push and friction together make the net force, and the net force changes the motion; with no net force a moving cart keeps the same speed and direction.</p>
+  </div>
+</header>
+<main>
+  <div class="toolbar sim-toolbar" id="bar">
+    <button type="button" class="sim-btn" id="play">Play</button>
+    <button type="button" class="sim-btn" id="step">Step</button>
+    <button type="button" class="sim-btn" id="slower" aria-label="Slower">−</button>
+    <output class="sim-speed" id="speed" aria-label="Speed">1x</output>
+    <button type="button" class="sim-btn" id="faster" aria-label="Faster">+</button>
+    <button type="button" class="sim-btn" id="reset">Reset</button>
+    <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="full">Fullscreen</button>
+  </div>
+  <div id="simApp" class="sim-app">
+    <div id="stage" class="sim-stage paper-sheet">
+      <svg id="svg" viewBox="0 0 900 300" role="img" aria-label="A cart on a track"></svg>
+    </div>
+    <div id="panel" class="sim-side">
+      <p class="fm-status" id="status"></p>
+      <div id="outs"></div>
+      <div id="ctl"></div>
+      <p class="fm-note">A model: a level track, g = 9.8 m/s². Friction against a moving cart is the friction coefficient times its weight; a resting cart needs a push of more than 1.25 times that to start, a simplification of real surfaces.</p>
+      <p class="fm-note">Step moves on 1/20 of a second. Mass is in kilograms; weight and the other forces are in newtons.</p>
+    </div>
+  </div>
+</main>
+<script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/sim-kit.js"></script>
+<script src="forces-and-motion/fm-model.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var M = ForcesModel;
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = $('svg');
+
+  /* the geometry of the picture (logical px in the 900 by 300 viewBox) */
+  var W = 900, PX0 = 150, PX1 = 750;          /* x = 0 m and x = 12 m: 50 px per metre */
+  var RAIL = 252, WHEEL_R = 12, BODY_H = 70;
+  var BODY_BOT = RAIL - 2 * WHEEL_R, BODY_TOP = BODY_BOT - BODY_H, MID = (BODY_TOP + BODY_BOT) / 2;
+  var ROW = { net: 100, push: BODY_TOP + 24, friction: BODY_BOT - 8 };   /* friction along the bottom of the cart */
+  var ROOM = 130;                               /* the longest arrow, from the cart's middle, fits in this */
+  var VERT = 30, HEAD = 16, MARGIN = 8, GAP = 10;
+  var STEPS_PER_PRESS = Math.round(M.STEP_S / M.DT);   /* 12 */
+
+  /* the run */
+  var S = { x: 0, v: 0 };
+  var P = M.clampParams({ m: M.LIMITS.m.value, F: M.LIMITS.F.value, mu: M.surfaceById('smooth').mu, pushing: true });
+
+  function el(name, attrs, parent, text) {
+    var n = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+  function r1(v) { return (Math.round(v * 10) / 10).toString(); }
+  function px(x) { return PX0 + x / M.TRACK * (PX1 - PX0); }
+  function halfW() { return (80 + 16 * P.m) / 2; }
+  function st() { return { x: S.x, v: S.v, t: loop ? loop.time : 0 }; }
+  function forces() { return M.forces(st(), P); }
+
+  /* ── words ── */
+  function massWords(m) { return M.fmt(m, 1) + ' kg'; }
+  function pushWords(F) { return F === 0 ? '0.0 N' : M.fmt(Math.abs(F), 1) + ' N ' + (F > 0 ? 'right' : 'left'); }
+  function describe() {
+    var f = forces(), s = M.status(st(), P);
+    return 'A ' + massWords(P.m) + ' cart at ' + M.fmt(S.x, 2) + ' m, ' +
+      (S.v === 0 ? 'not moving' : 'moving ' + M.vecWords(S.v, 'm/s')) + '. Push ' + (P.pushing ? pushWords(P.F) : 'released') +
+      ', friction ' + M.forceWords(f.friction) + ', net force ' + M.forceWords(f.net) + '. ' + s.text + '.';
+  }
+
+  /* ── the picture ── */
+  var gTrack = el('g', {}, svg), gKey = el('g', {}, svg), gCart = el('g', {}, svg), gArrows = el('g', {}, svg), gLabels = el('g', {}, svg);
+
+  function drawTrack() {
+    clear(gTrack);
+    for (var m = 0; m <= M.TRACK; m++) {
+      var x = px(m);
+      el('line', { x1: x, y1: RAIL, x2: x, y2: RAIL + (m % 2 ? 7 : 12), 'class': 'fm-tickline' }, gTrack);
+      if (m % 2 === 0) el('text', { x: x, y: RAIL + 40, 'text-anchor': 'middle', 'class': 'fm-tick', 'data-tick': m }, gTrack, m === M.TRACK ? '12 m' : String(m));
+    }
+  }
+
+  /* an arrow along a row (dir +1 right, -1 left) or up and down (vertical), from (x0, y), len px */
+  function arrow(g, kind, x0, y, len, dir, vertical) {
+    var a = el('g', { 'class': 'fm-arrow fm-arrow-' + (vertical ? 'vert' : kind), 'data-arrow': kind, 'data-dir': dir, 'data-len': r1(len) }, g);
+    if (len <= 0) return a;
+    var head = Math.min(HEAD, Math.max(len, 8));   /* a force too small to see still shows which way it points */
+    var tip = vertical ? y + dir * Math.max(len, head) : x0 + dir * Math.max(len, head);
+    var base = tip - dir * head;
+    if (vertical) {
+      if (Math.abs(base - y) > 0.5) el('line', { x1: r1(x0), y1: y, x2: r1(x0), y2: r1(base), 'class': 'fm-shaft' }, a);
+      el('path', { d: 'M' + r1(x0) + ' ' + r1(tip) + ' L' + r1(x0 - 7) + ' ' + r1(base) + ' L' + r1(x0 + 7) + ' ' + r1(base) + ' Z', 'class': 'fm-head' }, a);
+    } else {
+      var hw = kind === 'net' ? 13 : 11;
+      if (Math.abs(base - x0) > 0.5) el('line', { x1: r1(x0), y1: y, x2: r1(base), y2: y, 'class': 'fm-shaft' }, a);
+      el('path', { d: 'M' + r1(tip) + ' ' + y + ' L' + r1(base) + ' ' + (y - hw) + ' L' + r1(base) + ' ' + (y + hw) + ' Z', 'class': 'fm-head' }, a);
+    }
+    a.setAttribute('data-tip', r1(tip));
+    return a;
+  }
+
+  /* a label for the arrow on its row. Tried in order: beyond the tip (or the cart's edge, whichever is further
+     out), then beyond the cart's other edge; each is moved further out past anything already there (another label,
+     the cart, a wheel, a bumper, the pointer, any other text), and the first that fits inside the picture wins.
+     Widths are measured (getBBox) once the text is in the picture, never guessed. */
+  var placed = [];
+  function boxOf(n) { var b = n.getBBox(); return { x0: b.x, x1: b.x + b.width, y0: b.y, y1: b.y + b.height }; }
+  function clash(b) {
+    for (var i = 0; i < placed.length; i++) {
+      var o = placed[i];
+      if (b.x0 < o.x1 + 2 && b.x1 > o.x0 - 2 && b.y0 < o.y1 && b.y1 > o.y0) return o;
+    }
+    return null;
+  }
+  function label(kind, text, cx, tipX, dir, y) {
+    var t = el('text', { 'class': 'fm-label', 'data-label': kind, x: 0, y: y + 10 }, gLabels, text);
+    var bb = boxOf(t), w = bb.x1 - bb.x0, hw = halfW();
+    var tipSide = dir > 0 ? Math.max(tipX, cx + hw) + GAP : Math.min(tipX, cx - hw) - GAP - w;
+    var otherSide = dir > 0 ? cx - hw - GAP - w : cx + hw + GAP;
+    var tries = [[tipSide, dir, 'tip'], [otherSide, -dir, 'other']];
+    for (var i = 0; i < tries.length; i++) {
+      var x = tries[i][0], out = tries[i][1];
+      for (var n = 0; n < 8; n++) {
+        var b = { x0: x, x1: x + w, y0: bb.y0, y1: bb.y1 };
+        if (b.x0 < MARGIN || b.x1 > W - MARGIN) break;
+        var o = clash(b);
+        if (!o) {
+          t.setAttribute('x', r1(x)); t.setAttribute('data-side', tries[i][2]);
+          placed.push(b);
+          return t;
+        }
+        x = out > 0 ? o.x1 + GAP : o.x0 - GAP - w;
+      }
+    }
+    t.setAttribute('x', r1(Math.min(W - MARGIN - w, Math.max(MARGIN, tipSide)))); t.setAttribute('data-side', 'squeezed');
+    return t;
+  }
+
+  function drawScene() {
+    clear(gKey); clear(gCart); clear(gArrows); clear(gLabels);
+    var f = forces(), k = M.arrowScale(P, ROOM), cx = px(S.x), hw = halfW();
+
+    /* along the top: weight and normal force, and the arrow scale */
+    el('text', { x: 20, y: 40, 'class': 'fm-key', id: 'keyWN' }, gKey, 'Weight ' + M.fmt(f.weight, 1) + ' N down, normal force ' + M.fmt(f.normal, 1) + ' N up');
+    var nice = [1, 2, 5, 10, 20, 50].filter(function (n) { return n * k >= 40; })[0] || 50;
+    var barR = W - 20, barL = barR - nice * k;
+    el('line', { x1: r1(barL), y1: 33, x2: barR, y2: 33, 'class': 'fm-scalebar', id: 'scaleBar' }, gKey);
+    el('line', { x1: r1(barL), y1: 25, x2: r1(barL), y2: 41, 'class': 'fm-scalebar' }, gKey);
+    el('line', { x1: barR, y1: 25, x2: barR, y2: 41, 'class': 'fm-scalebar' }, gKey);
+    el('text', { x: r1(barL - 10), y: 40, 'text-anchor': 'end', 'class': 'fm-key', id: 'scaleText' }, gKey, 'Arrow for ' + nice + ' N');
+
+    /* the rail, its ends where the cart's edge meets them at 0 m and 12 m */
+    var left = PX0 - hw, right = PX1 + hw;
+    el('line', { x1: r1(left - 10), y1: RAIL, x2: r1(right + 10), y2: RAIL, 'class': 'fm-rail' }, gCart);
+    el('rect', { x: r1(left - 12), y: RAIL - 12, width: 12, height: 26, 'class': 'fm-bumper', id: 'bumperL' }, gCart);
+    el('rect', { x: r1(right), y: RAIL - 12, width: 12, height: 26, 'class': 'fm-bumper', id: 'bumperR' }, gCart);
+
+    /* the cart */
+    el('rect', { x: r1(cx - hw), y: BODY_TOP, width: r1(2 * hw), height: BODY_H, rx: 8, 'class': 'fm-body', id: 'cart' }, gCart);
+    [-1, 1].forEach(function (s) { el('circle', { cx: r1(cx + s * (hw - 20)), cy: RAIL - WHEEL_R, r: WHEEL_R, 'class': 'fm-wheel' }, gCart); });
+    el('path', { d: 'M' + r1(cx) + ' ' + (RAIL + 2) + ' l-9 16 h18 Z', 'class': 'fm-pointer', id: 'pointer' }, gCart);
+    el('text', { x: r1(cx), y: BODY_TOP - 10, 'text-anchor': 'middle', 'class': 'fm-mass', id: 'massLabel' }, gCart, massWords(P.m));
+
+    /* what a label must keep off: every text so far and the cart's parts */
+    placed = [];
+    [].forEach.call(svg.querySelectorAll('#cart, .fm-wheel, .fm-bumper, #pointer, text'), function (n) { placed.push(boxOf(n)); });
+
+    /* weight and normal force: equal, fixed, small, from the middle of the cart */
+    arrow(gArrows, 'normal', cx, MID, VERT, -1, true);
+    arrow(gArrows, 'weight', cx, MID, VERT, 1, true);
+
+    /* push, friction, net: 12 px per N (or the scale above), from the middle of the cart, each on its row */
+    [['push', f.push, 'Push ' + M.fmt(Math.abs(f.push), 1) + ' N'],
+     ['friction', f.friction, 'Friction ' + M.fmt(Math.abs(f.friction), 2) + ' N'],
+     ['net', f.net, 'Net force ' + M.fmt(Math.abs(f.net), 2) + ' N']].forEach(function (a) {
+      var kind = a[0], val = a[1], y = ROW[kind];
+      if (Math.abs(val) < 0.005) {
+        if (kind !== 'net') return;
+        /* no net force: said over the cart, no arrow */
+        var t = el('text', { x: r1(cx), y: y + 10, 'text-anchor': 'middle', 'class': 'fm-label', 'data-label': 'net', 'data-side': 'zero' }, gLabels, 'Net force 0 N');
+        var w = t.getBBox().width;
+        t.setAttribute('x', r1(Math.min(W - MARGIN - w / 2, Math.max(MARGIN + w / 2, cx))));
+        placed.push(boxOf(t));
+        return;
+      }
+      var dir = val > 0 ? 1 : -1, len = Math.abs(val) * k;
+      var g = arrow(gArrows, kind, cx, y, len, dir, false);
+      label(kind, a[2], cx, +g.getAttribute('data-tip'), dir, y);
+    });
+  }
+
+  /* ── the side column ── */
+  var announcer = window.live = SimKit.announcer(document.body);
+  var statusEl = $('status');
+  var outs = window.outs = SimKit.readouts($('outs'), [
+    { id: 'net', label: 'Net force' },
+    { id: 'accel', label: 'Acceleration' },
+    { id: 'vel', label: 'Velocity' },
+    { id: 'pos', label: 'Position' },
+    { id: 'friction', label: 'Friction force' },
+    { id: 'time', label: 'Time' }
+  ]);
+  var surfaceOptions = M.SURFACES.map(function (s) { return { value: s.id, label: s.label }; }).concat([{ value: 'custom', label: 'Custom' }]);
+  var panel = window.panel = SimKit.controls($('ctl'), [
+    { type: 'slider', id: 'mass', label: 'Mass (kg)', min: M.LIMITS.m.min, max: M.LIMITS.m.max, step: M.LIMITS.m.step, value: P.m,
+      format: function (v) { return M.fmt(v, 1); }, unit: 'kg' },
+    { type: 'slider', id: 'push', label: 'Push force (N)', min: M.LIMITS.F.min, max: M.LIMITS.F.max, step: M.LIMITS.F.step, value: P.F,
+      format: pushWords, hint: 'Below 0 pushes to the left.' },
+    { type: 'toggle', id: 'pushing', label: 'Pushing', value: true, hint: 'Off: the push is released and the cart coasts.' },
+    { type: 'choice', id: 'surface', label: 'Surface', options: surfaceOptions, value: 'smooth' },
+    { type: 'slider', id: 'mu', label: 'Friction coefficient', min: M.LIMITS.mu.min, max: M.LIMITS.mu.max, step: M.LIMITS.mu.step, value: P.mu,
+      format: function (v) { return M.fmt(v, 2); }, hint: 'Follows the surface; a value no surface has makes it Custom.' }
+  ], { legend: 'The cart and the floor' });
+
+  var lastStatus = '';
+  function showReadouts() {
+    var f = forces(), s = M.status(st(), P);
+    outs.setText('net', M.forceWords(f.net));
+    outs.setText('accel', M.vecWords(f.a, 'm/s²'));
+    outs.setText('vel', M.vecWords(S.v, 'm/s'));
+    outs.setText('pos', M.fmt(S.x, 2) + ' m');
+    outs.setText('friction', M.forceWords(f.friction));
+    outs.setText('time', M.fmt(loop.time, 2) + ' s');
+    statusEl.textContent = s.text;
+    statusEl.setAttribute('data-status', s.id);
+    svg.setAttribute('aria-label', describe());
+    return s;
+  }
+  function refresh() { var s = showReadouts(); drawScene(); return s; }
+
+  /* ── the run ── */
+  function heldAtEnd() { return forces().regime === 'end'; }
+  var loop = window.loop = SimKit.loop({
+    dt: M.DT,
+    step: function (dt) { var n = M.step(st(), P, dt); S.x = n.x; S.v = n.v; },
+    until: heldAtEnd,
+    draw: function () {
+      var s = refresh();
+      /* a change of motion while it runs is a discrete event: said once, never per frame */
+      if (loop.running && s.id !== lastStatus && (s.id === 'stuck' || s.id === 'still' || s.id === 'end' || s.id === 'endStill')) announcer.announce(s.text + '.');
+      lastStatus = s.id;
+    },
+    onReset: function () { S.x = 0; S.v = 0; if (window.__ready) refresh(); }
+  });
+  var playBtn = $('play'), speedOut = $('speed');
+  function showSpeed() { speedOut.textContent = loop.speed + 'x'; }
+  loop.on('play', function () { playBtn.textContent = 'Pause'; lastStatus = M.status(st(), P).id; });
+  loop.on('pause', function (reason) {
+    playBtn.textContent = 'Play';
+    if (reason === 'hidden') announcer.announce(loop.hiddenNote);
+    else if (reason === 'user') announcer.announce('Paused. ' + describe());
+  });
+  loop.on('end', function () { refresh(); announcer.announce(describe()); });
+  loop.on('speed', function () { showSpeed(); announcer.announce('Speed ' + loop.speed + 'x.'); });
+  function play() {
+    if (loop.running) { loop.pause('user'); return; }
+    if (!loop.play()) { refresh(); announcer.announce('The cart is held at the end of the track. Push the other way, or Reset. ' + describe()); }
+  }
+  function step() {
+    loop.step(STEPS_PER_PRESS);
+    refresh();
+    announcer.announce(describe());
+  }
+  function reset() { loop.reset(); announcer.announce('Back to the start. ' + describe()); }
+  playBtn.addEventListener('click', play);
+  $('step').addEventListener('click', step);
+  $('slower').addEventListener('click', function () { loop.slower(); });
+  $('faster').addEventListener('click', function () { loop.faster(); });
+  $('reset').addEventListener('click', reset);
+
+  panel.onChange(function (id, val) {
+    if (id === 'mass') P.m = val;
+    else if (id === 'push') P.F = val;
+    else if (id === 'pushing') P.pushing = !!val;
+    else if (id === 'surface') {
+      var s = M.surfaceById(val);
+      if (s) { P.mu = s.mu; panel.set('mu', s.mu, { silent: true }); }
+    } else if (id === 'mu') {
+      P.mu = val;
+      panel.set('surface', M.surfaceFor(val), { silent: true });
+    }
+    P = M.clampParams(P);
+    refresh();
+  });
+
+  /* ── snapshot ── */
+  $('shot').addEventListener('click', function () {
+    SimKit.snapshot.save($('stage'), { filename: 'forces-and-motion-' + M.fmt(loop.time, 1).replace('.', '_') + 's', width: 900, caption: describe(), announcer: announcer })
+      .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
+  });
+
+  window.mounted = SimKit.mountStage($('simApp'), {
+    fullscreenButton: $('full'), loop: loop,
+    hotkeys: { ' ': play, '.': step, r: reset }
+  });
+
+  /* for the suite */
+  window.fm = {
+    state: S, params: function () { return P; }, forces: forces, describe: describe, refresh: refresh,
+    set: function (x, v) { loop.pause('user'); S.x = x; S.v = v; refresh(); },
+    setParams: function (p) {
+      P = M.clampParams(Object.assign({}, P, p));
+      panel.setValues({ mass: P.m, push: P.F, pushing: P.pushing, mu: P.mu, surface: M.surfaceFor(P.mu) }, { silent: true });
+      refresh();
+    },
+    px: px, halfW: halfW, geometry: { PX0: PX0, PX1: PX1, RAIL: RAIL, ROW: ROW, ROOM: ROOM, W: W }
+  };
+
+  window.__ready = true;
+  drawTrack();
+  showSpeed();
+  refresh();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

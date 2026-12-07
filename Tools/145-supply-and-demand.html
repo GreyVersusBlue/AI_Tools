@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Supply &amp; Demand Simulator</title>
+<meta name="description" content="A supply and demand graph on the projector: drag the demand or supply line, or press the arrow keys, and the market price and quantity move to the new equilibrium; add a price ceiling or floor and the shortage or surplus is shaded and counted.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/145-supply-and-demand.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/145-supply-and-demand.html">
+<meta property="og:title" content="Supply &amp; Demand Simulator — AsPerMyLessonPlan.com">
+<meta property="og:description" content="A supply and demand graph on the projector: drag the demand or supply line, or press the arrow keys, and the market price and quantity move to the new equilibrium; add a price ceiling or floor and the shortage or surplus is shaded and counted.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Supply &amp; Demand Simulator — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="A supply and demand graph on the projector: drag the demand or supply line, or press the arrow keys, and the market price and quantity move to the new equilibrium; add a price ceiling or floor and the shortage or surplus is shaded and counted.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M6 5 V27 H28' fill='none' stroke='%231b1f24' stroke-width='2'/%3E%3Cpath d='M9 8 L26 25' stroke='%231f5fa8' stroke-width='3'/%3E%3Cpath d='M9 25 L26 8' stroke='%23b4531a' stroke-width='3'/%3E%3C/svg%3E">
+<!-- 145 Supply & Demand Simulator (improvement list H15, AI-239, 2026-12-07). A teacher-run projector graph on the
+     simulation kit (_shared/sim-kit.js; its header is the reference), laid out like 144 Energy Skate Ramp. The spec
+     said to copy 080's head and board layout; since S01 the kit is the site's one way to build a draggable projector
+     interactive (its drag, controls, readouts, announcer, snapshot and fullscreen), so the page stands on it instead.
+
+     PART 1 OF TWO (the spec's split): the model, the chart, dragging, keys and steppers, and the price control line.
+     The 20 scenario cards (face down, predict, Reveal applies the shift) and print (a blank graph sheet and the cards
+     with a key, through PrintKit with Preview) are part 2; BACKLOG.md's 145 section says what is left.
+
+     Every number comes from ONE place, Tools/supply-demand-simulator/sds-model.js (SupplyDemandModel), pure and held
+     by Tools/supply-demand-simulator/test/sds-model.test.mjs: demand P = a - bQ, supply P = c + dQ, the equilibrium,
+     shifts of 5 (refused when the equilibrium would leave 5..95), the price control and its shortage or surplus, and
+     every sentence the page says. The page keeps the market, where it started (the last Reset), the control, and an
+     undo list, in memory.
+
+     The stage is one 900 by 600 SVG: a 0..100 by 0..100 chart with gridlines every 10, axes "Price ($)" and
+     "Quantity". Demand is a solid line, supply a long-dashed one (so colour is never the only signal), each with a
+     round handle that drags the line sideways (the kit's one-axis drag: a named slider, Left and Right shift it 5,
+     Up and Down as Right and Left). Once a line has moved, where the market started is drawn faintly (D1, S1, E1) and
+     the new lines and point are D2, S2, E2. The price control is a horizontal line with its own handle (Up and Down
+     $1, Shift $5); when it binds, the gap between quantity supplied and quantity demanded at that price is shaded
+     and labelled "Shortage of N" or "Surplus of N". Every label is placed by measuring it (getBBox) against the
+     labels already placed, the tick labels and the handles, so none overlaps another; stage text is 20 logical px or
+     more, the line, point and gap labels 26 or 28, which is 24 px or more as drawn at 1280 by 720.
+
+     Nothing is stored on this device (a sim writes no localStorage); the page always opens at the defaults. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/sim-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .app-header { margin-bottom: 0.6rem; }
+  .app-header .sub, .app-header .back-link { font-size: 1.05rem; }
+  .sim-stage { background: var(--card); }
+
+  /* the picture's own colours, scoped to the picture (no new :root tokens) */
+  #svg { --sd-demand: #1f5fa8; --sd-supply: #b4531a; --sd-control: #6a2c91; --sd-gap: #c0392b; --sd-hatch: #1b1f24;
+    --sd-ghost: #8a93a0; }
+  [data-theme="dark"] #svg { --sd-demand: #6ea6e8; --sd-supply: #f0965a; --sd-control: #c08ae6; --sd-gap: #ef7a6c;
+    --sd-hatch: #0d0f12; --sd-ghost: #7d8692; }
+  #svg text { font-size: 20px; fill: var(--ink); }
+  #svg .sd-tick { font-size: 20px; fill: var(--muted); }
+  #svg .sd-axis { font-size: 24px; font-weight: 700; }
+  #svg .sd-lab { font-size: 28px; font-weight: 700; paint-order: stroke; stroke: var(--card); stroke-width: 6px; stroke-linejoin: round; }
+  #svg .sd-lab-d { fill: var(--sd-demand); }
+  #svg .sd-lab-s { fill: var(--sd-supply); }
+  #svg .sd-lab-ghost { fill: var(--muted); }
+  #svg .sd-lab-e { fill: var(--ink); }
+  #svg .sd-lab-gap { fill: var(--sd-gap); }
+  #svg .sd-lab-ctl { font-size: 24px; fill: var(--sd-control); }
+  #svg .sd-lab-q { font-size: 22px; font-weight: 700; fill: var(--ink); }
+  .sd-grid { stroke: var(--line); stroke-width: 1; }
+  .sd-axisline { stroke: var(--ink); stroke-width: 2.5; }
+  .sd-demand { stroke: var(--sd-demand); stroke-width: 5; stroke-linecap: round; }
+  .sd-supply { stroke: var(--sd-supply); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 22 9; }
+  .sd-ghost { stroke: var(--sd-ghost); stroke-width: 3; stroke-dasharray: 4 7; stroke-linecap: round; }
+  .sd-guide { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 6 6; }
+  .sd-ghostguide { stroke: var(--sd-ghost); stroke-width: 1.5; stroke-dasharray: 3 6; }
+  .sd-eq { fill: var(--ink); stroke: var(--card); stroke-width: 2; }
+  .sd-eq-ghost { fill: var(--card); stroke: var(--sd-ghost); stroke-width: 3; }
+  .sd-ctl { stroke: var(--sd-control); stroke-width: 4; stroke-dasharray: 12 5 3 5; }
+  .sd-gap { stroke: var(--sd-gap); stroke-width: 2.5; }
+  .sd-gapfill { fill: url(#sdHatch); stroke: var(--sd-gap); stroke-width: 2.5; }
+  .sd-pat-bg { fill: var(--sd-gap); opacity: 0.28; }
+  .sd-pat-line { stroke: var(--sd-gap); stroke-width: 2.5; }
+  .sd-qdot { fill: var(--card); stroke: var(--sd-gap); stroke-width: 3; }
+  .sd-qdrop { stroke: var(--sd-gap); stroke-width: 1.5; stroke-dasharray: 4 5; }
+  .sd-handle .sd-knob { stroke: var(--card); stroke-width: 3; }
+  .sd-handle[data-curve="demand"] .sd-knob { fill: var(--sd-demand); }
+  .sd-handle[data-curve="supply"] .sd-knob { fill: var(--sd-supply); }
+  .sd-handle[data-curve="control"] .sd-knob { fill: var(--sd-control); }
+  .sd-handle .sd-arrow { fill: var(--card); }
+  .sd-handle .sd-hit { fill: transparent; stroke: none; }
+  .sd-handle:focus { outline: none; }
+  .sd-handle:focus-visible .sd-hit { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 6 4; }
+
+  /* the readouts are read from the back of the room: 24 px and up */
+  #outs .sim-readouts, #outs .sim-readout > .sim-label { font-size: 1.5rem; }
+  #outs .sim-readout > .sim-value { font-size: 1.6rem; }
+  #outs [data-sim-part="value"] { white-space: normal; text-align: right; }
+  .sd-note-side { margin: 0; font-size: 1.1rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <a class="back-link" href="../index.html">&larr; Toolkit</a>
+    <h1>Supply &amp; Demand Simulator</h1>
+    <p class="sub">Drag a line, or use the steppers, to shift demand or supply. The market price and quantity move to where the lines cross.</p>
+  </div>
+</header>
+<main>
+  <div class="toolbar sim-toolbar" id="bar">
+    <button type="button" class="sim-btn" id="undo">Undo</button>
+    <button type="button" class="sim-btn" id="reset">Reset</button>
+    <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="full">Fullscreen</button>
+  </div>
+  <div id="simApp" class="sim-app">
+    <div id="stage" class="sim-stage paper-sheet">
+      <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="A supply and demand graph"></svg>
+    </div>
+    <div id="panel" class="sim-side">
+      <div id="outs"></div>
+      <div id="ctl"></div>
+      <p class="sd-note-side">Drag a line's round handle, or focus it and press Left or Right: each step shifts the line left or right, which moves it $5 up or down the price axis. A shift that would push the market off the chart is refused. The price control's handle moves with Up and Down ($1, Shift $5).</p>
+      <p class="sd-note-side">Demand is the solid line, supply the dashed one. Once a line moves, D1, S1 and E1 show where the market started.</p>
+    </div>
+  </div>
+</main>
+<script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/sim-kit.js"></script>
+<script src="supply-demand-simulator/sds-model.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var M = SupplyDemandModel;
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = $('svg');
+
+  /* the chart: Q 0..100 across PX0..PX1, P 0..100 up PY1..PY0 */
+  var PX0 = 100, PX1 = 880, PY0 = 24, PY1 = 504;
+  var KX = (PX1 - PX0) / 100, KY = (PY1 - PY0) / 100;
+  var HANDLE_R = 17;
+  var SUB1 = '₁', SUB2 = '₂';
+
+  var S = {
+    market: M.market(),          /* now */
+    start: M.market(),           /* where it started: the last Reset */
+    ctl: { kind: 'none', price: 30 },
+    showStart: true,
+    advanced: false,
+    undo: []
+  };
+
+  function el(name, attrs, parent, text) {
+    var n = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+  function r1(v) { return (Math.round(v * 10) / 10).toString(); }
+  function X(q) { return PX0 + q * KX; }
+  function Y(p) { return PY1 - p * KY; }
+  function same(m, n) { return m.a === n.a && m.b === n.b && m.c === n.c && m.d === n.d; }
+  function moved(curve) {
+    return curve === 'demand' ? (S.market.a !== S.start.a || S.market.b !== S.start.b) : (S.market.c !== S.start.c || S.market.d !== S.start.d);
+  }
+  function shiftSteps(curve) {
+    /* how many steps of 5 the line is right (+) or left (-) of where it started, at the slope it has now */
+    return curve === 'demand' ? Math.round((S.market.a - S.start.a) / M.SHIFT) : Math.round((S.start.c - S.market.c) / M.SHIFT);
+  }
+
+  /* ── the static picture: grid, axes, ticks, titles ── */
+  var defs = el('defs', {}, svg);
+  (function () {
+    var p = el('pattern', { id: 'sdHatch', width: 10, height: 10, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
+    el('rect', { width: 10, height: 10, 'class': 'sd-pat-bg' }, p);
+    el('line', { x1: 2, y1: 0, x2: 2, y2: 10, 'class': 'sd-pat-line' }, p);
+  })();
+  var gGrid = el('g', { id: 'grid' }, svg), gGhost = el('g', { id: 'ghost' }, svg), gGap = el('g', { id: 'gap' }, svg),
+    gCtl = el('g', { id: 'control' }, svg), gLines = el('g', { id: 'lines' }, svg), gEq = el('g', { id: 'eq' }, svg),
+    gHandles = el('g', { id: 'handles' }, svg), gLabels = el('g', { id: 'labels' }, svg);
+  var tickBoxes = [];
+  function drawGrid() {
+    clear(gGrid);
+    for (var v = 0; v <= 100; v += 10) {
+      if (v > 0) {
+        el('line', { x1: X(v), y1: PY0, x2: X(v), y2: PY1, 'class': 'sd-grid' }, gGrid);
+        el('line', { x1: PX0, y1: Y(v), x2: PX1, y2: Y(v), 'class': 'sd-grid' }, gGrid);
+      }
+      el('text', { x: X(v), y: PY1 + 28, 'text-anchor': 'middle', 'class': 'sd-tick', 'data-tick': 'q' + v }, gGrid, String(v));
+      el('text', { x: PX0 - 10, y: r1(Y(v) + 7), 'text-anchor': 'end', 'class': 'sd-tick', 'data-tick': 'p' + v }, gGrid, String(v));
+    }
+    el('line', { x1: PX0, y1: PY0 - 6, x2: PX0, y2: PY1, 'class': 'sd-axisline' }, gGrid);
+    el('line', { x1: PX0, y1: PY1, x2: PX1 + 6, y2: PY1, 'class': 'sd-axisline' }, gGrid);
+    el('text', { x: (PX0 + PX1) / 2, y: 584, 'text-anchor': 'middle', 'class': 'sd-axis', id: 'axisQ' }, gGrid, 'Quantity');
+    el('text', { x: 0, y: 0, 'text-anchor': 'middle', 'class': 'sd-axis', id: 'axisP',
+      transform: 'translate(30 ' + ((PY0 + PY1) / 2) + ') rotate(-90)' }, gGrid, 'Price ($)');
+  }
+
+  /* ── handles ── */
+  function handle(curve, label) {
+    var g = el('g', { 'class': 'sd-handle sim-drag', 'data-curve': curve, id: curve + 'Handle' }, gHandles);
+    el('circle', { r: HANDLE_R + 9, 'class': 'sd-hit' }, g);
+    el('circle', { r: HANDLE_R, 'class': 'sd-knob' }, g);
+    if (curve === 'control') el('path', { d: 'M0 -11 L6 -3 H-6 Z M0 11 L6 3 H-6 Z', 'class': 'sd-arrow' }, g);
+    else el('path', { d: 'M-11 0 L-3 -6 V6 Z M11 0 L3 -6 V6 Z', 'class': 'sd-arrow' }, g);
+    g.setAttribute('aria-label', label);
+    return g;
+  }
+  var hDemand = handle('demand', 'Demand line: drag it, or press Left or Right, to shift demand');
+  var hSupply = handle('supply', 'Supply line: drag it, or press Left or Right, to shift supply');
+  var hCtl = handle('control', 'Price control line: drag it, or press Up or Down, to change its price');
+  /* where a handle sits on its line: 18% of the way along demand from its top end, 82% along supply from its bottom */
+  function handlePoint(curve) {
+    var s = M.segment(S.market, curve), f = curve === 'demand' ? 0.18 : 0.82;
+    if (!s) return { q: 50, p: 50 };
+    return { q: s[0].q + (s[1].q - s[0].q) * f, p: s[0].p + (s[1].p - s[0].p) * f };
+  }
+  function ctlX() { return PX0 + 30; }
+
+  /* ── the dynamic picture ── */
+  function line(m, curve, cls, parent, id) {
+    var s = M.segment(m, curve);
+    if (!s) return null;
+    var attrs = { x1: r1(X(s[0].q)), y1: r1(Y(s[0].p)), x2: r1(X(s[1].q)), y2: r1(Y(s[1].p)), 'class': cls };
+    if (id) attrs.id = id;
+    return el('line', attrs, parent);
+  }
+  function guides(e, cls, parent) {
+    el('line', { x1: PX0, y1: r1(Y(e.p)), x2: r1(X(e.q)), y2: r1(Y(e.p)), 'class': cls }, parent);
+    el('line', { x1: r1(X(e.q)), y1: r1(Y(e.p)), x2: r1(X(e.q)), y2: PY1, 'class': cls }, parent);
+  }
+
+  /* Labels are placed, never guessed: each is tried at its candidate spots in turn (then, if all of those are
+     taken, at the rest of the chart, nearest first), measured with getBBox, and kept at the first spot inside
+     the chart where it covers no tick label, no handle and no label already placed. A label with no free spot is left off the picture (its words are in the readouts) and noted in
+     window.sd.dropped, which the suite holds empty for every state it draws. */
+  var placed = [], dropped = [];
+  function boxOf(t, pad) { var b = t.getBBox(); pad = pad || 0; return { l: b.x - pad, t: b.y - pad, r: b.x + b.width + pad, b: b.y + b.height + pad }; }
+  function hits(a, b) { return a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t; }
+  var AREA = { l: PX0 + 4, t: PY0 - 18, r: PX1 + 14, b: PY1 - 4 };
+  function inArea(b) { return b.l >= AREA.l && b.r <= AREA.r && b.t >= AREA.t && b.b <= AREA.b; }
+  /* when every spot near a label is taken (a crowded corner), the rest of the chart, nearest first */
+  function nearest(spots) {
+    if (!spots.length) return spots;
+    var p0 = spots[0], grid = [];
+    for (var y = PY0 + 8; y <= PY1 - 6; y += 17) for (var x = PX0 + 40; x <= PX1 - 30; x += 30) grid.push({ x: x, y: y, anchor: 'middle' });
+    grid.sort(function (u, v) { return Math.hypot(u.x - p0.x, u.y - p0.y) - Math.hypot(v.x - p0.x, v.y - p0.y); });
+    return spots.concat(grid);
+  }
+  function place(text, cls, spots, key) {
+    var t = el('text', { 'class': 'sd-lab ' + cls, 'data-label': key }, gLabels, text);
+    spots = nearest(spots);
+    for (var i = 0; i < spots.length; i++) {
+      var s = spots[i];
+      t.setAttribute('x', r1(s.x)); t.setAttribute('y', r1(s.y));
+      t.setAttribute('text-anchor', s.anchor || 'start');
+      var b = boxOf(t, 3);
+      if (!inArea(b)) continue;
+      if (placed.some(function (o) { return hits(b, o); })) continue;
+      placed.push(b);
+      return t;
+    }
+    gLabels.removeChild(t);
+    dropped.push(key);
+    return null;
+  }
+  /* candidate spots around a point: right-above, left-above, right-below, left-below, then further out */
+  function around(x, y, gap) {
+    var out = [];
+    [gap, gap * 2.2].forEach(function (d) {
+      out.push({ x: x + d, y: y - d * 0.6, anchor: 'start' }, { x: x - d, y: y - d * 0.6, anchor: 'end' },
+        { x: x + d, y: y + d + 18, anchor: 'start' }, { x: x - d, y: y + d + 18, anchor: 'end' },
+        { x: x + d * 1.4, y: y + 9, anchor: 'start' }, { x: x - d * 1.4, y: y + 9, anchor: 'end' },
+        { x: x, y: y - d - 4, anchor: 'middle' }, { x: x, y: y + d + 26, anchor: 'middle' });
+    });
+    return out;
+  }
+  /* candidate spots along a line, from its far end inwards, on either side of it */
+  function along(m, curve, fromEnd) {
+    var s = M.segment(m, curve), out = [];
+    if (!s) return out;
+    var ends = fromEnd === 'top' ? [s[0], s[1]] : [s[1], s[0]];
+    if (curve === 'supply') ends = fromEnd === 'top' ? [s[1], s[0]] : [s[0], s[1]];
+    for (var i = 0; i <= 13; i++) {
+      var f = 0.04 + i * 0.07;
+      var q = ends[0].q + (ends[1].q - ends[0].q) * f, p = ends[0].p + (ends[1].p - ends[0].p) * f;
+      var x = X(q), y = Y(p);
+      out.push({ x: x + 14, y: y - 12, anchor: 'start' }, { x: x - 14, y: y - 12, anchor: 'end' },
+        { x: x + 14, y: y + 30, anchor: 'start' }, { x: x - 14, y: y + 30, anchor: 'end' });
+    }
+    return out;
+  }
+
+  function render() {
+    [gGhost, gGap, gCtl, gLines, gEq, gLabels].forEach(clear);
+    placed = []; dropped = [];
+    var m = S.market, e = M.equilibrium(m), e0 = M.equilibrium(S.start);
+    var dMoved = moved('demand'), sMoved = moved('supply'), any = dMoved || sMoved;
+    var ghosts = S.showStart && any;
+    var c = M.control(m, S.ctl);
+
+    /* what labels must stay clear of: tick labels, axis titles, the handles */
+    gGrid.querySelectorAll('text').forEach(function (t) { placed.push(boxOf(t, 2)); });
+
+    /* where the market started */
+    if (ghosts) {
+      if (dMoved) line(S.start, 'demand', 'sd-ghost', gGhost, 'ghostDemand');
+      if (sMoved) line(S.start, 'supply', 'sd-ghost', gGhost, 'ghostSupply');
+      guides(e0, 'sd-ghostguide', gGhost);
+      el('circle', { cx: r1(X(e0.q)), cy: r1(Y(e0.p)), r: 7, 'class': 'sd-eq-ghost', id: 'eqGhost' }, gGhost);
+    }
+
+    /* the lines and the equilibrium */
+    line(m, 'demand', 'sd-demand', gLines, 'demandLine');
+    line(m, 'supply', 'sd-supply', gLines, 'supplyLine');
+    guides(e, 'sd-guide', gEq);
+    el('circle', { cx: r1(X(e.q)), cy: r1(Y(e.p)), r: 8, 'class': 'sd-eq', id: 'eqPoint' }, gEq);
+
+    /* the handles where their lines are now */
+    var hd = handlePoint('demand'), hs = handlePoint('supply');
+    hDemand.setAttribute('transform', 'translate(' + r1(X(hd.q)) + ' ' + r1(Y(hd.p)) + ')');
+    hSupply.setAttribute('transform', 'translate(' + r1(X(hs.q)) + ' ' + r1(Y(hs.p)) + ')');
+    hCtl.style.display = c.kind === 'none' ? 'none' : '';
+
+    /* the price control, and the gap it makes */
+    var gapAt = null;
+    if (c.kind !== 'none') {
+      var yc = Y(c.price);
+      el('line', { x1: PX0, y1: r1(yc), x2: PX1, y2: r1(yc), 'class': 'sd-ctl', id: 'ctlLine' }, gCtl);
+      hCtl.setAttribute('transform', 'translate(' + ctlX() + ' ' + r1(yc) + ')');
+      if (c.binds) {
+        var lo = Math.min(c.qd, c.qs), hi = Math.max(c.qd, c.qs);
+        var x0 = X(Math.min(lo, 100)), x1 = X(Math.min(hi, 100));
+        el('rect', { x: r1(x0), y: r1(yc - 11), width: r1(Math.max(0, x1 - x0)), height: 22, 'class': 'sd-gapfill', id: 'gapRect' }, gGap);
+        [c.qs, c.qd].forEach(function (q, i) {
+          if (q > 100) return;
+          el('line', { x1: r1(X(q)), y1: r1(yc), x2: r1(X(q)), y2: PY1, 'class': 'sd-qdrop' }, gGap);
+          el('circle', { cx: r1(X(q)), cy: r1(yc), r: 7, 'class': 'sd-qdot', 'data-q': i ? 'qd' : 'qs' }, gGap);
+        });
+        gapAt = { x0: x0, x1: x1, y: yc };
+      }
+    }
+
+    /* reserve the handles and the points, then place the labels, most important first */
+    /* (a <g>'s getBBox leaves out its own transform, so a handle is reserved from its centre) */
+    var HB = HANDLE_R + 11;
+    [[X(hd.q), Y(hd.p)], [X(hs.q), Y(hs.p)]].concat(c.kind === 'none' ? [] : [[ctlX(), Y(c.price)]]).forEach(function (pt) {
+      placed.push({ l: pt[0] - HB, t: pt[1] - HB, r: pt[0] + HB, b: pt[1] + HB });
+    });
+    placed.push({ l: X(e.q) - 10, t: Y(e.p) - 10, r: X(e.q) + 10, b: Y(e.p) + 10 });
+    if (ghosts) placed.push({ l: X(e0.q) - 10, t: Y(e0.p) - 10, r: X(e0.q) + 10, b: Y(e0.p) + 10 });
+
+    if (gapAt) {
+      var mid = (gapAt.x0 + gapAt.x1) / 2, below = c.kind === 'ceiling';
+      var spots = [];
+      [0, -0.3, 0.3, -0.6, 0.6, -1, 1].forEach(function (k) {
+        var x = mid + k * Math.max(60, (gapAt.x1 - gapAt.x0) / 2);
+        var yb = gapAt.y + 44, ya = gapAt.y - 22;
+        var ys = below ? [yb, ya, yb + 34, ya - 34, yb + 68, ya - 68] : [ya, yb, ya - 34, yb + 34, ya - 68, yb + 68];
+        ys.forEach(function (y) { spots.push({ x: x, y: y, anchor: 'middle' }); });
+      });
+      place(M.gapWords(c), 'sd-lab-gap', spots, 'gap');
+    }
+    place(dMoved && ghosts ? 'D' + SUB2 : 'Demand', 'sd-lab-d', along(m, 'demand', 'bottom'), 'demand');
+    place(sMoved && ghosts ? 'S' + SUB2 : 'Supply', 'sd-lab-s', along(m, 'supply', 'top'), 'supply');
+    place(ghosts ? 'E' + SUB2 : 'E', 'sd-lab-e', around(X(e.q), Y(e.p), 16), 'eq');
+    if (ghosts) {
+      if (dMoved) place('D' + SUB1, 'sd-lab-ghost', along(S.start, 'demand', 'bottom'), 'ghostDemand');
+      if (sMoved) place('S' + SUB1, 'sd-lab-ghost', along(S.start, 'supply', 'top'), 'ghostSupply');
+      place('E' + SUB1, 'sd-lab-ghost', around(X(e0.q), Y(e0.p), 16), 'ghostEq');
+    }
+    if (c.kind !== 'none') {
+      var yl = Y(c.price), words = (c.kind === 'ceiling' ? 'Ceiling ' : 'Floor ') + M.fmtP(c.price);
+      var cs = [];
+      [PX1 - 6, PX1 - 120, PX1 - 240, (PX0 + PX1) / 2, PX0 + 330, PX0 + 260].forEach(function (x) {
+        [yl - 12, yl + 30, yl - 46, yl + 64].forEach(function (y) { cs.push({ x: x, y: y, anchor: 'end' }); });
+      });
+      place(words, 'sd-lab-ctl', cs, 'control');
+      if (gapAt) {
+        [['qs', c.qs, 'Supplied'], ['qd', c.qd, 'Demanded']].forEach(function (d) {
+          if (d[1] > 100) return;
+          var x = X(d[1]), y = PY1 - 14, qs = [];
+          [y, y - 30, y - 60, y - 90, y - 120, y - 150].forEach(function (yy) { qs.push({ x: x + 8, y: yy, anchor: 'start' }, { x: x - 8, y: yy, anchor: 'end' }); });
+          place(d[2] + ' ' + M.fmtQ(d[1]), 'sd-lab-q', qs, d[0]);
+        });
+      }
+    }
+  }
+
+  /* ── words ── */
+  function describe() {
+    var e = M.equilibrium(S.market), c = M.control(S.market, S.ctl), out = 'Equilibrium price ' + M.fmtP(e.p) + ', quantity ' + M.fmtQ(e.q) + '.';
+    if (moved('demand') || moved('supply')) {
+      var e0 = M.equilibrium(S.start);
+      out += ' It started at price ' + M.fmtP(e0.p) + ', quantity ' + M.fmtQ(e0.q) + '.';
+    }
+    if (c.kind !== 'none') out += ' ' + M.controlWords(c);
+    return out;
+  }
+  function stepWords(curve) {
+    var n = shiftSteps(curve), name = curve === 'demand' ? 'Demand' : 'Supply';
+    var k = curve === 'demand' ? 'b' : 'd', slopeNote = S.market[k] === S.start[k] ? '' : ' Its slope is ' + S.market[k] + ' (it started at ' + S.start[k] + ').';
+    return (n === 0 ? name + ' has not shifted.' : name + ' is shifted ' + Math.abs(n * M.SHIFT) + ' ' + (n > 0 ? 'right' : 'left') + ' of where it started.') + slopeNote;
+  }
+
+  /* ── the side column ── */
+  var announcer = window.live = SimKit.announcer(document.body);
+  var outs = window.outs = SimKit.readouts($('outs'), [
+    { id: 'price', label: 'Equilibrium price' },
+    { id: 'qty', label: 'Equilibrium quantity' },
+    { id: 'start', label: 'It started at' },
+    { id: 'control', label: 'Price control' },
+    { id: 'qd', label: 'Quantity demanded' },
+    { id: 'qs', label: 'Quantity supplied' },
+    { id: 'gap', label: 'Shortage or surplus' },
+    { id: 'traded', label: 'Bought and sold' }
+  ]);
+  function shiftFormat(v) { return v === 0 ? 'Start' : Math.abs(v) + (v > 0 ? ' right' : ' left'); }
+  var panel = window.panel = SimKit.controls($('ctl'), [
+    { type: 'stepper', id: 'demandShift', label: 'Shift demand', min: -200, max: 200, step: 5, value: 0, format: shiftFormat,
+      hint: 'Minus moves it left, plus right.' },
+    { type: 'stepper', id: 'supplyShift', label: 'Shift supply', min: -200, max: 200, step: 5, value: 0, format: shiftFormat,
+      hint: 'Minus moves it left, plus right.' },
+    { type: 'toggle', id: 'showStart', label: 'Show where the market started', value: true },
+    { type: 'group', legend: 'Price control', controls: [
+      { type: 'choice', id: 'ctlKind', label: 'Kind', value: 'none',
+        options: [{ value: 'none', label: 'None' }, { value: 'ceiling', label: 'Ceiling' }, { value: 'floor', label: 'Floor' }] },
+      { type: 'stepper', id: 'ctlPrice', label: 'Price set by law', min: 0, max: 100, step: 1, value: 30, format: function (v) { return M.fmtP(v); } }
+    ] },
+    { type: 'toggle', id: 'advanced', label: 'Advanced: change the slopes', value: false },
+    { type: 'stepper', id: 'demandSlope', label: 'Demand slope', min: M.SLOPE.min, max: M.SLOPE.max, step: M.SLOPE.step, value: 1, format: function (v) { return String(v); } },
+    { type: 'stepper', id: 'supplySlope', label: 'Supply slope', min: M.SLOPE.min, max: M.SLOPE.max, step: M.SLOPE.step, value: 1, format: function (v) { return String(v); } }
+  ], { legend: 'The market' });
+
+  function showPanel() {
+    panel.set('demandShift', shiftSteps('demand') * M.SHIFT, { silent: true });
+    panel.set('supplyShift', shiftSteps('supply') * M.SHIFT, { silent: true });
+    panel.set('ctlKind', S.ctl.kind, { silent: true });
+    panel.set('ctlPrice', S.ctl.price, { silent: true });
+    panel.set('demandSlope', S.market.b, { silent: true });
+    panel.set('supplySlope', S.market.d, { silent: true });
+    panel.disable('ctlPrice', S.ctl.kind === 'none', 'Choose a ceiling or a floor first.');
+    panel.control('demandSlope').hidden = !S.advanced;
+    panel.control('supplySlope').hidden = !S.advanced;
+    $('undo').disabled = S.undo.length === 0;
+  }
+  function showReadouts() {
+    var e = M.equilibrium(S.market), e0 = M.equilibrium(S.start), c = M.control(S.market, S.ctl);
+    outs.setText('price', M.fmtP(e.p));
+    outs.setText('qty', M.fmtQ(e.q));
+    outs.setText('start', M.fmtP(e0.p) + ', ' + M.fmtQ(e0.q));
+    outs.setText('control', c.kind === 'none' ? 'None' : (c.kind === 'ceiling' ? 'Ceiling ' : 'Floor ') + M.fmtP(c.price) + (c.binds ? '' : ' (does not bind)'));
+    var p = c.binds ? c.price : e.p;
+    outs.setText('qd', M.fmtQ(M.qd(S.market, p)) + ' at ' + M.fmtP(p));
+    outs.setText('qs', M.fmtQ(M.qs(S.market, p)) + ' at ' + M.fmtP(p));
+    outs.setText('gap', c.binds ? M.gapWords(c) : 'None');
+    outs.setText('traded', M.fmtQ(c.traded));
+  }
+  function refresh() {
+    render(); showReadouts(); showPanel();
+    var d = describe();
+    svg.setAttribute('aria-label', 'A supply and demand graph. ' + d);
+    dragD.setValueText(stepWords('demand') + ' ' + d);
+    dragS.setValueText(stepWords('supply') + ' ' + d);
+    dragC.setValueText(S.ctl.kind === 'none' ? 'No price control.' : M.controlWords(M.control(S.market, S.ctl)));
+  }
+
+  /* ── changing the market ── */
+  function snap() { return { market: M.market(S.market), ctl: { kind: S.ctl.kind, price: S.ctl.price } }; }
+  function pushUndo(s) { S.undo.push(s || snap()); if (S.undo.length > 100) S.undo.shift(); }
+  /* after a change of the market: what the price control does now (and if it has just stopped binding) */
+  function ctlTail(beforeMarket) {
+    var c = M.control(S.market, S.ctl);
+    if (c.kind === 'none') return '';
+    var head = ' ' + M.controlName(c.kind) + ' ' + M.fmtP(c.price);
+    if (c.binds) { var g = M.gapWords(c); return head + ': ' + g.charAt(0).toLowerCase() + g.slice(1) + '.'; }
+    if (beforeMarket && M.control(beforeMarket, S.ctl).binds) return head + ' no longer binds.';
+    return '';
+  }
+  /* one shift of 5; true when it happened */
+  function shiftBy(curve, dir, quiet) {
+    var r = M.shift(S.market, curve, dir);
+    if (!r.ok) { if (!quiet) { refresh(); announcer.announce(r.why, { throttleMs: 0 }); } return false; }
+    if (!quiet) pushUndo();
+    var was = S.market;
+    S.market = r.market;
+    if (!quiet) { refresh(); announcer.announce(M.announce(r) + ctlTail(was), { throttleMs: 0 }); }
+    return true;
+  }
+  function setSlope(curve, v) {
+    var r = M.slope(S.market, curve, v);
+    if (!r.ok) { refresh(); announcer.announce(r.why, { throttleMs: 0 }); return; }
+    pushUndo();
+    var was = S.market;
+    S.market = r.market;
+    refresh();
+    announcer.announce(M.announce(r) + ctlTail(was), { throttleMs: 0 });
+  }
+  function defaultCtlPrice(kind) {
+    var p = M.equilibrium(S.market).p;
+    return Math.max(0, Math.min(100, Math.round(kind === 'ceiling' ? p - 20 : p + 20)));
+  }
+  function setControl(kind, price, quiet) {
+    if (!quiet) pushUndo();
+    S.ctl = { kind: kind, price: Math.max(0, Math.min(100, Math.round(price))) };
+    refresh();
+    if (!quiet) announcer.announce(M.controlWords(M.control(S.market, S.ctl)), { throttleMs: 0 });
+  }
+  function undo() {
+    if (!S.undo.length) { announcer.announce('Nothing to undo.'); return; }
+    var s = S.undo.pop();
+    S.market = s.market; S.ctl = s.ctl;
+    refresh();
+    announcer.announce('Undone. ' + describe(), { throttleMs: 0 });
+  }
+  function reset() {
+    S.market = M.market(); S.start = M.market(); S.ctl = { kind: 'none', price: 30 }; S.undo = [];
+    refresh();
+    announcer.announce('Back to the start. ' + describe(), { throttleMs: 0 });
+  }
+  $('undo').addEventListener('click', undo);
+  $('reset').addEventListener('click', reset);
+  panel.onChange(function (id, val) {
+    if (id === 'demandShift' || id === 'supplyShift') {
+      var curve = id === 'demandShift' ? 'demand' : 'supply', want = Math.round(val / M.SHIFT), have = shiftSteps(curve);
+      if (want !== have) shiftBy(curve, want > have ? 1 : -1);
+      else refresh();
+    } else if (id === 'demandSlope') setSlope('demand', val);
+    else if (id === 'supplySlope') setSlope('supply', val);
+    else if (id === 'showStart') { S.showStart = !!val; refresh(); }
+    else if (id === 'advanced') { S.advanced = !!val; refresh(); }
+    else if (id === 'ctlKind') setControl(val, val === 'none' ? S.ctl.price : defaultCtlPrice(val));
+    else if (id === 'ctlPrice') setControl(S.ctl.kind, val);
+  });
+
+  /* ── the handles: drag sideways (or the keys) to shift; each 5 on the price axis is one step ── */
+  function curveDrag(h, curve) {
+    var startMarket = null, before = null;
+    var d = SimKit.drag(h, {
+      coords: 'svg', axis: 'x',
+      bounds: { minX: PX0, maxX: PX1 },
+      position: function () { var p = handlePoint(curve); return { x: X(p.q), y: Y(p.p) }; },
+      onStart: function () { startMarket = M.market(S.market); before = snap(); },
+      onMove: function (p) {
+        /* the pointer moved dq across: that is (slope x dq) on the price axis, in whole steps of 5 */
+        var slopeNow = curve === 'demand' ? startMarket.b : startMarket.d;
+        var want = Math.round(p.dx / KX * slopeNow / M.SHIFT), m = startMarket, dir = want > 0 ? 1 : -1;
+        for (var i = 0; i < Math.abs(want); i++) { var r = M.shift(m, curve, dir); if (!r.ok) break; m = r.market; }
+        if (!same(m, S.market)) { S.market = m; refresh(); }
+      },
+      onEnd: function () {
+        if (!before || same(before.market, S.market)) { before = null; return; }
+        pushUndo(before); before = null;
+        refresh();
+        var n = curve === 'demand' ? (S.market.a - startMarket.a) : (startMarket.c - S.market.c);
+        announcer.announce((curve === 'demand' ? 'Demand' : 'Supply') + ' shifted ' + (n > 0 ? 'right' : 'left') + '. ' +
+          M.eqWords(M.equilibrium(S.market)) + ctlTail(startMarket), { throttleMs: 0 });
+      },
+      onCancel: function () { if (before) { S.market = before.market; before = null; refresh(); } },
+      onNudge: function (dx, dy, ev) {
+        var k = ev && ev.key;
+        if (k === 'Home' || k === 'End') return;
+        if (dx) shiftBy(curve, dx > 0 ? 1 : -1);
+      }
+    });
+    return d;
+  }
+  var dragD = window.demandDrag = curveDrag(hDemand, 'demand');
+  var dragS = window.supplyDrag = curveDrag(hSupply, 'supply');
+  var ctlBefore = null;
+  var dragC = window.controlDrag = SimKit.drag(hCtl, {
+    coords: 'svg', axis: 'y',
+    bounds: { minY: PY0, maxY: PY1 },
+    position: function () { return { x: ctlX(), y: Y(S.ctl.price) }; },
+    onStart: function () { ctlBefore = snap(); },
+    onMove: function (p) {
+      var price = Math.max(0, Math.min(100, Math.round((PY1 - p.y) / KY)));
+      if (price !== S.ctl.price) setControl(S.ctl.kind, price, true);
+    },
+    onEnd: function () {
+      if (!ctlBefore || ctlBefore.ctl.price === S.ctl.price) { ctlBefore = null; return; }
+      pushUndo(ctlBefore); ctlBefore = null;
+      refresh();
+      announcer.announce(M.controlWords(M.control(S.market, S.ctl)), { throttleMs: 0 });
+    },
+    onCancel: function () { if (ctlBefore) { S.ctl = ctlBefore.ctl; ctlBefore = null; refresh(); } },
+    onNudge: function (dx, dy, ev) {
+      var k = ev && ev.key;
+      if (k === 'Home' || k === 'End' || !dy) return;
+      var big = (ev && ev.shiftKey) || k === 'PageUp' || k === 'PageDown';
+      setControl(S.ctl.kind, S.ctl.price + (dy < 0 ? 1 : -1) * (big ? 5 : 1));
+    }
+  });
+
+  /* ── snapshot ── */
+  $('shot').addEventListener('click', function () {
+    var e = M.equilibrium(S.market);
+    SimKit.snapshot.save($('stage'), { filename: 'supply-and-demand-price-' + M.fmtP(e.p).replace('$', '').replace('.', '_'), width: 900, caption: describe(), announcer: announcer })
+      .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
+  });
+
+  window.mounted = SimKit.mountStage($('simApp'), {
+    fullscreenButton: $('full'),
+    hotkeys: { r: reset, u: undo }
+  });
+
+  /* for the suite */
+  window.sd = { state: S, refresh: refresh, shiftBy: shiftBy, setSlope: setSlope, setControl: setControl, undo: undo, reset: reset,
+    describe: describe, X: X, Y: Y, handlePoint: handlePoint, dropped: function () { return dropped.slice(); },
+    geometry: { PX0: PX0, PX1: PX1, PY0: PY0, PY1: PY1, KX: KX, KY: KY } };
+
+  drawGrid();
+  window.__ready = true;
+  refresh();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

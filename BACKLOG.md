@@ -14830,6 +14830,16 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
   friction on a tool meant for daily warm-up use.
 - **P3 (share links)** — an on-screen answer-input mode, later.
 
+### 084 — Socratic Seminar Prep & Tracker
+
+*`Tools/084-socratic-seminar-prep-organizer.html`, `Tools/socratic-seminar-prep-organizer/` (`ss-queue.js`), tests in its `test/`.*
+
+- **Four printables (improvement list G21 part B).** Part A, the projected speaker queue with a timer, shipped (AI-240,
+  v780). Left (`AI_Tools-IMPROVEMENT-SPECS/general-b.md`, G21 "Build - part B"): `ss-sheets.js` and four print buttons into
+  `#printArea` (a stems poster, one landscape page; an observer tally sheet per outer-circle student or blank; a reflection
+  half-sheet, two to a page; a participation print from `doc.tallies`), `textContent` only, the existing prep-sheet markup
+  unchanged, the four buttons added to `smoke-print-tail.mjs`'s 084 row.
+
 ### 086 — Wiki Race
 
 *`Tools/086-wiki-race.html` (one standalone file, the approved student-facing page), tests in `Tools/wiki-race/test/`.*
@@ -14998,6 +15008,128 @@ the readouts, Play/Step/Skip/speed, three predict questions, snapshot, fullscree
   `SimKit.mountPrint` with blank axes, the plateau table and the particle drawing boxes, and its `smoke-preview-adopters` entry.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
+### 140 — Forces & Motion
+
+*`Tools/140-forces-and-motion.html`, support in `Tools/forces-and-motion/`. Improvement list S06 (science.md "### S06"),
+part 1 of the spec's three shipped 2026-12-07 (AI-234, v778): the model (`fm-model.js`, `ForcesModel`), the cart on its
+12 m track, the push, friction and net force arrows (weight and normal along the top), the readouts and status line, the
+mass, push, Pushing, surface and friction-coefficient controls, Play/Step/speed/Reset, snapshot, fullscreen: see HISTORY.*
+
+- **Part 2 — the two live graphs.** Position against time and velocity against time side by side under the scene, each a
+  `SimKit.plot` canvas fed by one `SimKit.recorder` (pushed in the loop's `step`, 0 to 10 s window that scrolls), and the
+  "Show acceleration graph" toggle (a third series or a third canvas). The stage becomes 900x600 as the spec draws it: the
+  scene stays the top 900x300 (an SVG, or redrawn in the canvas), and the page's `#stage` width rules for the 3:1 scene
+  (`calc((100vh - 12.5rem) * 3)`) go back to the kit's 3:2. Reduced motion: the graphs draw the elapsed time on Step only.
+  Smoke: graphs draw during play; the layout sweep extends to the graph text at 3 sizes, both fonts.
+- **Part 3 — presets, predict, share and print.** The six presets (spec item 6; "Ice, release the push" turns Pushing off
+  at 3 s and "No friction: push, then coast" at 2 s, so a preset needs a timed release); the three predict questions
+  (item 7, `SimKit.predict`, hiding the arrows' labels and readouts); the `?sim=` share link (registry `share: { param:
+  'sim' }`, an `inline-sinks` baseline line, `test:handoffs`); the observation sheet through `SimKit.mountPrint` (three-trial
+  table, blank velocity-time axes, CER lines, the graphs as a PNG) and its `smoke-preview-adopters` entry. Smoke: the "Push
+  too small" preset leaves the cart at 0 m; the screenshot of "No friction: push, then coast".
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
+### 142 — Seasons & Tilt
+
+*`Tools/142-seasons-and-tilt.html`, support in `Tools/seasons-and-tilt/`. Improvement list S11 (science.md "### S11"), part
+1 of the spec's two shipped 2026-12-07 (AI-236, v776): the model (`st-model.js`, `SeasonsModel`), the orbit view and the
+noon close-up in a 900x340 stage, the date, tilt and latitude sliders and Where on Earth, the seven readouts and the distance
+sentence, Play/Step/speed, three predict questions, snapshot, fullscreen: see HISTORY.*
+
+- **Part 2 — the daylight chart, presets and print.** The stage grows to the spec's 900x600 (the viewBox's height and the
+  `#stage` width rule's 2.647 go back to 1.5; the readouts stay under it or move back to the side column, measured): the bottom
+  900x280 is the day length (hours) against the year for the chosen latitude, a cursor at the date, month ticks and a faint
+  second curve for the sunlight share (`SeasonsModel.sunlightShare`, drawn in the SVG as 139's curve is, or with `SimKit.plot`
+  if its time axis fits); the smoke's spec line "the tilt-0 preset flattens the daylight curve" then reads the drawn curve. The
+  eight presets (spec item 6: Mar equinox 79, Jun solstice 172, Sep equinox 265, Dec solstice 355, tilt 0, tilt 45, equator all
+  year, Arctic Circle 66.56; no tween under reduced motion). The print sheet through `SimKit.mountPrint` (spec item 8: the year
+  chart blank for one latitude, a four-date table to fill, the sentence frame) and its `smoke-preview-adopters` entry. The
+  `?sim=` share link if wanted (registry `share: { param: 'sim' }`, an `inline-sinks` baseline line, `test:handoffs`).
+  Screenshots the spec names for part 2: the tilt-0 preset with its flat curve.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
+### 143 — Atom Builder
+
+*`Tools/143-atom-builder.html`, support in `Tools/atom-builder/`. Improvement list S13 (science.md "### S13"), part 1 of the
+spec's two shipped 2026-12-07 (AI-237, v774): the data (`ab-data.js`, `AtomData`, Z 1-36, IUPAC 2021 weights), the model
+(`ab-model.js`, `AtomModel.identify`, ion shells outermost first), the Bohr-style atom with the "just counts" view, the element
+card and particle key, the three steppers with Make it neutral / Common isotope / Reset, the readouts, three predict questions,
+snapshot, fullscreen: see HISTORY.*
+
+- **Part 2 — the table, families, presets and print.** The clickable 36-element table in its real layout (periods 1-4) in the
+  stage's right 360x520 (spec item 4: tiles coloured *and* hatched by family with symbol, Z and mass, the current element
+  ringed; tiles are buttons in reading order; a click sets p, n = `commonN`, e = p). Part 1's element card and particle key sit
+  in that space now (`CARD_*`, `KEY_*` in the page): move the notation into the side column or above the atom when the table
+  comes. The "Highlight family" select (None + the 8 of `AtomData.FAMILIES`). The presets (Hydrogen-1; Carbon-12 then
+  Carbon-14; Sodium and sodium ion; Chlorine and chloride ion; Neon; Iron). Print through `SimKit.mountPrint`: three blank Bohr
+  diagrams with rings, the protons/neutrons/electrons/mass number/charge table with three rows from the current atom, and
+  periods 1-4 blank for family colouring, with its `smoke-preview-adopters` entry. Smoke: clicking Na builds `[2,8,1]`; a
+  stepper moves the family highlight; the table's keyboard order. Screenshot: the family highlight.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
+### 144 — Energy Skate Ramp
+
+*`Tools/144-energy-skate-ramp.html`, support in `Tools/energy-skate-ramp/`. Improvement list S17 (science.md "### S17"), part 1
+of the spec's three shipped 2026-12-07 (AI-238, v777): the model (`er-model.js`, `RampModel`: a monotone-cubic track through 6
+points, arc-length motion by symplectic Euler at dt 1/480, friction, sticking, the four places, bumpers at the ends), the
+frictionless half-pipe on Earth with the draggable skater, the four energy bars, the readouts, the mass slider, the speed and
+height label, Play/Step/speed/Reset, two predict questions, snapshot, fullscreen: see HISTORY.*
+
+- **Part 2 — other tracks, the reference line, friction and places.** The "Track shape" choice (Half-pipe / Hill and valley /
+  Ramp then flat: `RampModel.TRACKS` has all three, the model's suite holds the hill and a flat run; the page draws whatever
+  `T` is, but its grid, `GY` and `K` were sized for the half-pipe's 12 m by 6 m, and Ramp then flat is 18 m wide). The
+  draggable reference line "h = 0" (`yRef` on the run; the page draws it fixed at `GY` today): PE goes negative below it, and
+  the spec says never show a negative energy, so decide how the PE bar and readout read there and say so on the page.
+  "Friction (coefficient)" 0-0.3 step 0.01 (`run.mu`; the thermal bar and readout are already drawn and read 0) and "Place"
+  Earth / Moon / Mars / Jupiter (`RampModel.PLACES`, `run.g`; the side note that says Earth and no friction changes with
+  them). Predict (c), the friction question, comes with friction. Smoke: the thermal bar fills as the other two empty with
+  friction on, the bars still sum to the outline. Screenshot: the friction preset.
+- **Part 3 — draw-your-own, the plot, presets and print.** Draw your own (6 points with `SimKit.drag`, keys 0.1 m, x kept
+  increasing so there is never an overhang); "Show energy against time" (`SimKit.recorder` and `SimKit.plot`, three series
+  dashed differently, under the track: the stage will need the room); the six presets in spec item 6; a share link
+  (`SimKit.state`, then the registry's `share` and an inline-sinks line); print through `SimKit.mountPrint` (the five-point
+  table with `PE = m g h` and `KE = 1/2 m v^2`, three blank bar-chart boxes, CER lines) with its `smoke-preview-adopters`
+  entry. Screenshots: draw-your-own.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
+
+### 141 — Food Web
+
+*`Tools/141-food-web.html`, support in `Tools/food-web/`. Improvement list S09 (science.md "### S09"), part 1 of the spec's
+three shipped 2026-12-07 (AI-235, v775): the model (`fw-model.js`, `WebModel`, with `pyramid` and `validate` already in it),
+the Ocean web, remove/add back, the ripple round by round, one predict question, snapshot, fullscreen: see HISTORY.*
+
+- **Part 2 — the Pond and Forest webs and the energy pyramid.** Add the spec's Pond and Forest webs to `fw-webs.js` (their
+  icons to `fw-icons.js`) and the "Web" select (it is not shown while Ocean is the only web); both have links that skip a
+  level (the heron eats the minnow, the fox eats the berry bush), so arrows need routing round the rows between (the smoke's
+  "no arrow across a tag" check will say where). The Web / Energy pyramid tabs with `WebModel.pyramid` (slider 5-20 percent,
+  energy 1,000-100,000 kcal) and the heat sentence; predict questions (b) Forest/hawk and (c) 10,000 kcal to level 3.
+- **Part 3 — Build mode, storage and print.** "Build my own" with the 24-organism palette and the "Eats" checklist (lower
+  levels only); the key `food-web:custom:v1` (teacher content) and `share: { param: 'web' }` in the registry, through
+  `WebModel.validate` (the link carries the same object), with an inline-sinks baseline line and `test:handoffs`; the print
+  sheet (blank lane diagram with a word bank, the "If ____ is removed" frame, a blank pyramid) and its `smoke-preview-adopters`
+  entry. Smoke: Build adds a species and offers only lower-level food; link round-trip.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
+
+### 145 — Supply & Demand Simulator
+
+*`Tools/145-supply-and-demand.html`, support in `Tools/supply-demand-simulator/`. Improvement list H15 (social-studies.md
+"### H15"), part 1 of the spec's two shipped 2026-12-07 (AI-239, v779): the model (`sds-model.js`, `SupplyDemandModel`), the
+0..100 chart, dragging, keys and steppers for both lines (shifts of 5, refused at the 5..95 wall), the starting lines (D1, S1,
+E1), the price ceiling or floor line with its shaded shortage or surplus, the Advanced slopes, Undo, Reset, snapshot,
+fullscreen: see HISTORY.*
+
+- **Part 2 — the 20 scenario cards and print.** `Tools/supply-demand-simulator/sds-scenarios.js` (data, precached) with the
+  spec's 20 cards `{ id, text, curve, direction, price, quantity, why }` (16 single-shift, 2 "both" whose ambiguous change the
+  card says is uncertain, 2 price controls), shown face down: the text first, the class predicts, Reveal applies the shift
+  through `SupplyDemandModel.shift` / `control` and shows the answer and the one-sentence `why` (the kit's `SimKit.predict`
+  may carry it: `answer`, `explain`, `onReveal`). The spec's generated test in `test:supply-demand`: every single-shift card's
+  stated price and quantity direction matches the model after the shift, the "both" cards assert only the direction the
+  model fixes, the controls the sign of the gap. Print through `PrintKit` with Preview (a blank graph sheet: axes, gridlines,
+  labels; the cards cut apart, with a key) and its `smoke-preview-adopters` entry. The spec's registry key `sds_settings_v1`
+  was not added in part 1 (nothing to keep); add it only if part 2 has a setting worth keeping.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 ## Deferred notes moved from index.html (AI-75)
 

@@ -9,6 +9,204 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-240 G21 part A (selector line code): 084 projects the speaker queue, with a timer for each turn (improvement list row 132, 2026-12-07, `CACHE_VERSION` v780, built as v779 and moved above AI-239's v779; no decision numbers)
+
+Part A of the spec's two. The four printables (part B) are in BACKLOG.md's 084 section.
+
+- **`Tools/socratic-seminar-prep-organizer/ss-queue.js`** (`SSQueue`, precached, plain script, pure): the speaking order,
+  or its inner circle in a fishbowl, going round; names only from the roster. `npm run test:seminar-queue-core`.
+- **084.** "Project the queue" opens a full-screen view (`Stage.mount`): the central question, the current speaker large,
+  the next two, a countdown (`Countdown`; 60, 90, 120 or 180 s) that says "Time" and flashes unless reduced motion asks
+  otherwise, Back, Start/Pause, Next and Close. Space, Right, Left; Esc or F closes. The large sizes are measured down
+  until the turn fits; nothing is under 24 px. `npm run test:seminar` (port 9220).
+- **Stored:** `speakSeconds` on the seminar record, only when not 90, and a Contributed tally only with "Count each turn
+  as a contribution" ticked (off at every load). Whose turn it is and the timer are never stored.
+- **A bug found on the way:** at 360 px the tracker's rows did not wrap, and a long name made the page 794 px wide.
+  Under 640 px the row now wraps; wider screens are unchanged.
+- **Calls made:** Next counts the speaker who is finishing; Back takes back the count that Next had added (so a mistaken
+  press does not count anyone twice) and never one it did not add. A new turn's timer waits for Space. Closing pauses the
+  timer and keeps the speaker until the page is reloaded or the seminar or roster changes. The queue shows the current and
+  next two, not the whole list (the spec's Build item 2).
+- **Not verified:** on a real projector or a real browser's own fullscreen Esc (headless sends the key to the page); a
+  central question of many hundreds of characters would scroll the upper area rather than shrink past its floor.
+
+## AI-239 H15 part 1 (selector line code): new tool 145 Supply & Demand Simulator, the model, the chart, dragging, keys and steppers, the price control line (improvement list row 131, 2026-12-07, `CACHE_VERSION` v779, built as v778 and moved above AI-234's v778; no decision numbers)
+
+Part 1 of the spec's two. The 20 scenario cards and print (part 2) are in BACKLOG.md's 145 section.
+
+- **`Tools/supply-demand-simulator/sds-model.js`** (`SupplyDemandModel`, precached, pure): demand `P = a - bQ`, supply
+  `P = c + dQ`, defaults 90, 1, 10, 1 (Q* 40, P* 50); `Q* = (a - c)/(b + d)`, `P* = a - bQ*`; a shift moves a (demand) or c
+  (supply; right is c - 5) by 5, a slope change sets b or d (0.5 to 2, step 0.25), and either is refused, the market left as
+  it was, when Q* or P* would leave 5..95; quantity demanded and supplied at a price, never below 0; a ceiling binds below P*
+  (shortage = Qd - Qs), a floor above it (surplus = Qs - Qd), and then the smaller of the two is bought and sold; each line's
+  segment inside the 0..100 box; every sentence. `npm run test:supply-demand`: the equilibrium against a 10-row table, the four
+  shift directions at the defaults and over every reachable market at three slope pairs, the walls (and the refused step really
+  would have left), a 20,000-step seeded random walk of shifts and slopes that never leaves 5..95, every binding control's
+  sign over every reachable market and price, the words, and 20 mutants, each killed.
+- **145.** On the sim kit, laid out like 144 (the spec said to copy 080's head and board layout; the kit is now the site's
+  one way to build a draggable projector interactive, so it was used instead). One 900x600 SVG: the chart with gridlines every
+  10 and the axes "Price ($)" and "Quantity", demand solid and supply long-dashed (never colour alone), the equilibrium with
+  dashed guides to both axes. Each line has a round handle (the kit's one-axis drag, so a named slider): a sideways drag
+  shifts it in whole steps of 5, Escape puts it back, Left/Right (and Up/Down, the slider convention) shift it one step, and
+  each change is announced ("Demand shifted right. Price $52.50, quantity 42.5.", plus what a price control now does). Steppers
+  for both shifts, a "Show where the market started" switch (the starting lines faint and dotted, D1, S1, E1; the new ones D2,
+  S2, E2), the price control (None / Ceiling / Floor, starting $20 from the price; its own handle, Up/Down $1, Shift $5, and a
+  stepper): when it binds the gap at that price is hatched, the two quantities marked down to the axis ("Supplied 20",
+  "Demanded 60") and the gap labelled "Shortage of 40" or "Surplus of 40". Advanced slope steppers. Eight readouts at 24 px
+  (equilibrium price and quantity, where it started, the control, quantity demanded and supplied, the gap, bought and sold).
+  Undo (100 deep; one drag is one step), Reset, snapshot, fullscreen. Every label is placed by measuring it against the tick
+  labels, the handles and the labels already placed, nearest free spot first. Nothing stored.
+  `npm run test:supply-demand-smoke` (port 9215): 87 checks, green with the default fonts and with DejaVu only, among them the
+  spec's (keyboard moves update the readout and announcement; a mouse drag of each handle; the controls' shortage and surplus;
+  the handles are named sliders; axe clean in both themes), every text inside the picture, labels inside the chart, ticks
+  outside it, no overlap, no label on a handle and none left off, for 1506 states (every reachable market on a grid at three
+  slope pairs x six controls, starting lines on and off) at 1280x720, 1920x1080 and 1024x768, the big labels and readouts
+  24 px or more at 1280x720, and no sideways scroll at 360 px.
+- **Calls taken.** The kit instead of 080's layout (above). Handles are sliders, not buttons (the kit's one-axis drag; axe
+  accepts them, named). No `sds_settings_v1` key: a sim writes no localStorage and part 1 has nothing worth keeping. "Equilibrium
+  price" in the readouts, not "market price", because under a binding control the price paid is the control's. The control's
+  price runs $0 to $100; at the edges labels may sit further from their line (the nearest free spot).
+- **Checked.** A second model (Sonnet) checked 32 items (every formula, the drag arithmetic, steeper/flatter, every readout,
+  label, note and announcement, the index row, and eight computed strings by hand): no formula errors; one misleading readout
+  (quantities shown at a control price that does not bind) and five wording points, all taken. check:index, registry, tests,
+  dedupe, entities, hidden-flex, print-clip, inline-sinks, docs-commands, adoption, social, precache, lint, test:registry,
+  a11y --only 145 and theme green.
+- **Not verified.** Nothing has been shown on a real projector; the drags were Playwright's mouse.
+
+## AI-234 S06 part 1 (selector line code): new tool 140 Forces & Motion, the model, the cart, the force arrows and the readouts (improvement list row 126, 2026-12-07, `CACHE_VERSION` v778, built as v774 and moved above main's v777; no decision numbers)
+
+Part 1 of the spec's three (model + cart + arrows + readouts). The two live graphs (part 2) and the presets, predict
+questions, share link and print (part 3) are in BACKLOG.md's 140 section.
+
+- **`Tools/forces-and-motion/fm-model.js`** (`ForcesModel`, precached, plain script, pure): g 9.8, N = W = m g, kinetic
+  friction mu N against the motion, static limit 1.25 mu N (said to be a teaching simplification in the model, the page
+  note and the README row), the at-rest / moving / stick rules exactly as the spec words them, semi-implicit Euler at
+  1/240 s, a stop dead (v = 0) at 0 m and 12 m, and a cart pushed into an end held there (net 0, friction 0). Also the
+  status line, the surfaces and Custom, the clamps (mu never above 0.8) and the arrow scale. `npm run test:forces-motion`:
+  every number in the spec's Done when (a 2; v(3 s) 6.00; x(3 s) 9.0125, the semi-implicit sum; fk 1.96; a 1.02; at rest
+  under the 2.45 N limit for 5 s; coasting from 3 m/s stops at 3.0625 s after 4.586 m for 0.5, 2 and 5 kg; v 3 kept for
+  10 s with no friction on an unbounded track, since the 12 m track would stop it at 4 s; the end stop sets v 0), a
+  20,000-state seeded sweep holding the status line to the signs of Fnet and v and to the next step, and 17 mutants
+  (the spec's two, friction along the motion and static = kinetic, among them), each killed.
+- **140.** One 900x300 SVG stage: the track with a tick every metre (labelled 0 to 12 m), bumpers where the cart's edge
+  meets each end, the cart (its mass over it, a pointer under its middle at its position), the push, friction (dashed)
+  and net force (thick) arrows from its middle on three rows, each labelled with its size, the net force as "Net force 0 N"
+  when there is none, small equal weight and normal arrows inside the cart with their values along the top, and the arrow
+  scale top right. The side column: the status line, readouts at 24 px (net force, acceleration, velocity, position,
+  friction, time, each with a direction in words, never a bare minus), then mass, push, Pushing, surface (six radios
+  wrapping: the five and Custom) and the friction coefficient. Play/Step (1/20 s)/speed/Reset, snapshot, fullscreen.
+  Nothing stored; opens paused at rest at 0 m. `npm run test:forces-motion-smoke` (port 9187).
+- **Calls taken.** The scene is an SVG, as 139's is, so its text can be measured; part 2's graphs are canvases under it.
+  The cart is 80 + 16 m px wide, not the spec's 60 + 10 m: at 60 + 10 m a 0.5 kg cart is 65 px and "0.5 kg" at a readable
+  size does not fit over it. Arrows are 12 px per N unless the longest arrow the settings allow (the push plus kinetic
+  friction) would pass 130 px, then smaller for all of them, with the scale shown; it changes only when a slider does, so
+  nothing tweens. Labels are placed by measured search (beyond the tip, else the other side, each pushed past anything
+  already there). Status lines the spec did not name: "Not moving: no push", "Not moving: at the end of the track, no
+  push", "Stopped: the end of the track pushes back", "Slowing down: friction is bigger than the push", "Slowing down: the
+  push and friction both point against the motion" and, with no friction, "Slowing down: the push points against the
+  motion". The folder is `Tools/forces-and-motion/` (the slug, as 139 uses its slug), not the spec's `forces-motion/`.
+  The page's stage is 3:1 for now (`#stage` width rules), which part 2 undoes. No share link, so no registry `share`.
+- **Found.** With the push in 0.5 N steps and mu in 0.01 steps a push can equal kinetic friction only when friction is
+  24.5 N or more, so "constant speed with friction" is all but unreachable; part 3's presets or a finer push step should
+  decide whether to show balanced forces with friction (the reviewer's point; not changed here).
+- **Checked.** A second model (Sonnet) checked every number above, the status sentences and the wording: two wrong (the
+  "push and friction both" line could be said with no friction; "needs a push 1.25 times" should be "more than"), both
+  fixed, and the subtitle, the coefficient hint, the end-of-track wording and the row's comment ("No net force needed to
+  keep going.") reworded on its advice. test:forces-motion 18 (17 mutants), test:forces-motion-smoke 82 with the default
+  fonts and 82 with DejaVu only (1,404 states measured at 1280x720, 1920x1080 and 1024x768; 360 px no sideways scroll),
+  a11y --only 140, theme, brand, registry, check:index, registry, tests, dedupe, entities, hidden-flex, print-clip,
+  inline-sinks, docs-commands, adoption, social, precache --base and lint green.
+- **Not verified.** Nothing has been shown on a real projector or touched on a board.
+
+## AI-236 S11 part 1 (selector line code): new tool 142 Seasons & Tilt, the model, the orbit and close-up views, the date, tilt and latitude sliders (improvement list row 128, 2026-12-07, `CACHE_VERSION` v776, built as v774 and moved above AI-237's v774 and AI-235's v775; no decision numbers)
+
+Part 1 of the spec's two. The daylight chart, the presets and the print sheet (part 2) are in BACKLOG.md's 142 section.
+
+- **`Tools/seasons-and-tilt/st-model.js`** (`SeasonsModel`, precached, plain script, pure): the spec's formulas: Sun's
+  longitude `360 (day - 79.5) / 365.25`, declination `asin(sin eps sin lam)`, geometric day length from `cosH = -tan phi tan
+  delta` (clamped: 0 h and 24 h), noon height `90 - |phi - delta|`, daily-mean top-of-atmosphere sunlight with S0 1361 and its
+  share of the year's most (null when a latitude gets none, a pole at tilt 0), distance `1 - 0.0167 cos(2 pi (day - 3) /
+  365.25)` AU, seasons by date flipped for the south, and the words (`dateLabel`, `hoursText` "14 h 51 min", `latText`).
+  `npm run test:seasons-tilt`: every number in the spec's Done when, almanac spot checks (USNO Philadelphia: the geometric day
+  is 10 to 11 minutes short of the almanac's), and 15 mutants (the spec's two: sin/cos swapped in delta, the clamp dropped),
+  each killed.
+- **142.** One 900x340 SVG stage: on the left the orbit, a true circle seen from 23.6 degrees above its plane (drawn 0.4 as
+  tall as wide, the page says why), the Sun at the centre, the solstices and equinoxes marked, Earth at the date with its lit
+  half toward the Sun, a ring at the chosen latitude and its axis drawn the same way at every date toward a fixed "To Polaris"
+  arrow; on the right the noon close-up in the plane through the Sun and the axis: level rays, day and night halves, the
+  axis leaning by the declination, the equator, the latitude line, the observer, the ground and the angle between it and the
+  ray labelled with the noon height (28 px), or "Sun below the horizon" and no ray. N is placed by measuring (`getBBox`) round
+  the angle label. Under the stage, seven readouts at 24 px in two columns (date, where the Sun is overhead, noon Sun height,
+  hours of daylight, sunlight per square metre as a share of the year's most, season, Earth to Sun in million km) and the
+  sentence "Earth's distance from the Sun varies by only 3 percent and is not the cause of the seasons", which nothing veils.
+  The side column: Date (1 to 365), Tilt (0 to 90), Latitude (-90 to 90), Where on Earth (equator, my latitude, Arctic Circle
+  66.56, North Pole, Sydney 33.87 S; a place greys the slider and says why). Play (a year in 12 s), Step (1 day, Shift 30),
+  speed, Reset, three predict questions (closest or farthest in a US summer, no tilt at 40 N, the North Pole on Dec 21),
+  snapshot, fullscreen. Nothing stored; opens paused on Jun 21 at 40 N. `npm run test:seasons-tilt-smoke` (port 9193): the
+  spec's smoke lines that part 1 can hold (the date slider by keyboard updates `aria-valuetext`; tilt 0 gives 12 h at every
+  latitude and date; the distance sentence visible at rest, under a question, full screen and at 360 px), the readouts against
+  the model over 7 latitudes x 16 dates, the orbit and close-up geometry (the drawn angle is the noon height to 0.6 degrees),
+  Step, Play, the predictions, reduced motion, axe in both themes, and every SVG text inside its own view with no overlap and
+  the readouts and side column inside their columns for 384 states at 1280x720, 1920x1080 and 1024x768, 360 px with no
+  sideways scroll (88 checks, green with the default fonts and with DejaVu only).
+- **Calls taken.** The tilt slider steps 0.01 from 0 to 90 and opens at 23.44, not the spec's step 0.5 and 23.4: 23.4 is not
+  on a 0.5 grid (the kit rounds it to 23.5), and at 23.4 the Arctic Circle's Jun 21 reads 23 h 30 min instead of 23 h 50 min.
+  The support folder is `Tools/seasons-and-tilt/` (the slug), not the spec's `seasons-tilt/`; the suites are named
+  `test:seasons-tilt` as its Done when says. Until the chart lands the stage is the spec's top band only (900x340) and the
+  readouts sit under it, where they are on screen at 1280x720. The predict questions and Play went into part 1 (the split names
+  neither). The sunlight share leaves out the 1/r^2 term, as the spec's formula does (the model's header says so). Southern
+  city: Sydney. No share link yet, so no registry `share` and no inline-sinks line.
+- **What the spec got wrong.** Nothing in the numbers: every Done-when value holds. The farthest day is 185 or 186 (half a
+  365.25-day year after day 3 is 185.6), so the suite accepts either.
+- **Checked.** A second model (Sonnet) checked 30 numbers and sentences: no wrong number or physics; three wordings fixed
+  ("the orbit is 3 percent from round" now says length and width differ by less than a thousandth; an almanac's day is "about
+  10 minutes longer", refraction and the Sun's top edge; the comment "(up north)"). check:registry, tests, dedupe, entities,
+  hidden-flex, print-clip, inline-sinks, docs-commands, adoption, social, precache, index, lint, test:registry, a11y --only 142,
+  theme and brand green.
+- **Not verified.** Nothing has been shown on a real projector; no almanac other than the USNO figures quoted in the suite.
+## AI-235 S09 part 1 (selector line code): new tool 141 Food Web, the model, the Ocean web, remove and ripple (improvement list row 127, 2026-12-07, `CACHE_VERSION` v775, built as v774 and moved above AI-237's v774; no decision numbers)
+
+Part 1 of the spec's three (model + Ocean + remove/ripple). The Pond and Forest webs and the energy-pyramid view (part 2), and
+Build mode, the `food-web:custom:v1` key with its `?web=` link, and print (part 3) are in BACKLOG.md's 141 section.
+
+- **`Tools/food-web/fw-model.js`** (`WebModel`, precached, pure): `levels` (1 for a producer, else one more than the highest
+  level it eats), `byLevel`, `eatersOf`, `ripple(web, removed)` with the spec's rules (weights 1 / 0.5 / 0.25, prey loss
+  thresholds, down beats up, increases carry no weight, each round reads only the round before, a round that changes nothing
+  is not counted), `reason` and `sentences` (hedged, no numbers; the lists through `_shared/list-sentence.js`), `pyramid`
+  (worked as E1 x pct^(k-1) / 100^(k-1) so 10,000 at 10 percent is exactly 1,000 / 100 / 10 / 1), `validate`/`problems`
+  (24 species, 30-character names, ids, kinds, missing ids, self-eating, cycles; unknown fields dropped, levels never
+  trusted). `fw-webs.js` (`FoodWebs`, the Ocean web) and `fw-icons.js` (`WebIcons`, nine original shape drawings) are data.
+  `npm run test:food-web`: every model item in the spec's Done when (Ocean levels; krill: 3 rounds, blue whale collapse,
+  five decreases, two increases; phytoplankton: zooplankton and krill collapse in round 1; nothing removed all stable; the
+  pyramid; cycle and missing id refused) plus each round and sentence for krill, every single removal, a slight decrease, and
+  14 mutants (the spec's two: increases propagate, the 0.5 weight dropped), each killed.
+- **141.** One 900x600 SVG stage: a row per level, producers at the bottom, "Level N" in the margin; each species a tag
+  (drawing, name, and a badge with an X, a down or an up arrow and the words: never colour alone) sized from its measured
+  text and pushed apart along its row; an arrow from each food's top edge to each eater's bottom edge, spread along the
+  edges, dashed and faint when either end is taken out; the decomposers as a bar under the web. A press, or Enter on a
+  focused tag, takes a species out or puts it back; a drag or the arrow keys (20 px, `SimKit.drag` axis x) slide it along
+  its row; Tab goes through the species in level order. Play ripple (one round each 1.2 s on `SimKit.loop`), Step, Reset
+  web, the Ocean predict question, snapshot, fullscreen. Readouts at 24 px (species, selected and its level, taken out,
+  round N of M) and the ripple as a numbered list of rounds, one sentence per species. Under reduced motion Play shows every
+  round at once and Step one at a time. Nothing stored. `npm run test:food-web-smoke` (port 9194, 83 checks, green with the
+  default fonts and DejaVu only): krill out by keyboard only gives the model's sentences, arrows point food to eater, Play's
+  timing, reduced motion, the prediction, and every text inside its container with no overlap and no arrow across a tag for
+  35 states (each species out alone at every round, and every status painted on every tag) at 1280x720, 1920x1080 and
+  1024x768; no sideways scroll at 360 px; no markup string in the page.
+- **Calls taken.** The decomposer arrows are one dashed trunk in the right margin with a stub from every row, not one line
+  per species (nine lines would cross every row). The badge for `slight` reads "may decrease a little" at 18 px; 19 px bold
+  overflowed a row of three under DejaVu. A row too long for the picture is drawn smaller as a whole (no preset needs it;
+  part 3's own webs may). The web choice is not shown while Ocean is the only web. A note says the model leaves out
+  competition and predators switching food, so a "may increase" can turn out the other way (the second model's point:
+  orca out gives "tuna may increase", though an orca without seals would eat more tuna).
+- **Checked.** A second model (Sonnet) checked the 9 species, 13 links, levels, every sentence of the 9 single removals,
+  the predict question and the page text: no errors; "animals" became "species" in the description (phytoplankton may
+  increase too) and the competition/switching note was added. check:registry, tests, dedupe, entities, hidden-flex,
+  print-clip, inline-sinks, docs-commands, adoption, social, precache --base, lint, test:registry, a11y --only 141, theme and
+  brand green.
+- **Not verified.** Nothing has been shown on a real projector or touched on a board; the drag was driven by Playwright's
+  mouse. The spec's citations of 080 (`makeDraggable` is at line 287, not 221) and 057 (`buildTreeModel` at 457) had drifted.
+
 ## AI-231b (selector line code): 137 Equation Balance, exact arithmetic past 2^53, long labels and the operation buttons (2026-12-07, `CACHE_VERSION` v773, built as v772 and moved above AI-230b; no decision numbers)
 
 AI-231's verifier found that `eb-core.js` multiplied numerators and denominators as floats. With the 1e9 limit a cross
@@ -41,6 +239,91 @@ the paragraph, and `test:editing-import` failed there. It fit under Huginn's own
 - `test:editing-paragraph` now checks at 360 px: no sideways scroll on any of the four tabs, no button label wider than its
   button, and all 24 paragraphs, shown and revealed, inside the card. It fails 9 ways on the old page under DejaVu.
 - Fullscreen at projector sizes is untouched. No real phone was used.
+
+## AI-238 S17 part 1 (selector line code): new tool 144 Energy Skate Ramp, the model, the half-pipe and the energy bars (improvement list row 130, 2026-12-07, `CACHE_VERSION` v777, built as v775 and moved above main's v776; no decision numbers)
+
+Part 1 of the spec's three. The other tracks, the draggable reference line, friction and places (part 2) and draw-your-own,
+the energy plot, the presets and print (part 3) are in BACKLOG.md's 144 section.
+
+- **`Tools/energy-skate-ramp/er-model.js`** (`RampModel`, precached, pure): a track is y(x) through 6 points joined by a
+  monotone cubic (Fritsch-Carlson, with the pchip end rule), with a 4000-interval Simpson table of arc length against x; the
+  skater moves along arc length by `s'' = -g sin(th) - mu g cos(th) sign(s')`, symplectic Euler at dt 1/480; it sticks at rest
+  when |tan th| <= mu, and friction stops it rather than sending it back; `PE = m g h` (h from the track's lowest point by
+  default), `KE = 1/2 m v^2`, `Eth = mu m g` x horizontal distance; energies kept per kilogram so a mass change rescales them
+  and moves nothing; Earth/Moon/Mars/Jupiter g; three tracks (half-pipe, hill and valley, ramp then flat); an elastic bumper
+  at each end of a track, so no energy is lost there (the spec says nothing about the ends; the half-pipe's rims are 6 m, so
+  a skater on it never reaches one). `npm run test:energy-skate-ramp`: every number in the spec's Done when (9.905 m/s from
+  5 m, PE top and KE bottom 2452.5 J, the same speed for 100 kg, 4.02 m/s on the Moon, drift under 0.5 percent over 10 s on the
+  half-pipe with 4 passes, the far-side rise to 5.0 m, 490.5 J on a 10 m flat run with mu 0.1, sticking when tan th < mu, the
+  hill with friction within 0.5 percent), never above the start from 48 starts with and without friction, no overshoot between
+  points, the bumpers, mass, and 14 mutants (the spec's three: friction proportional to v squared, g of 10, no thermal term),
+  each killed. Measured: worst drift 0.14 percent on the half-pipe, 0.16 percent on the hill with friction.
+- **144.** One 900x600 SVG stage (the spec says a canvas; an SVG lets every word be measured and the skater be a focusable
+  handle, as 139 did): the half-pipe to scale on a 1 m grid with the ground under it, "h = 0" at its lowest point, and the
+  skater, a figure on a board with no wheels, square to the track; with "Show speed and height" on, a dashed line to its
+  height, a dotted line at its starting height and a box above it with h and v. On the right four bars, Potential (diagonal
+  hatching), Kinetic (dots), Thermal (lines) and Total (the three end to end), each in an outline the length of the starting
+  total, with joules under each. Dragging the skater moves it along the track (the kit's one-axis drag, so it is a named
+  slider); letting go starts the run. Keys on the skater: Up/Down 0.1 m of height (`RampModel.climb`), Left/Right 0.1 m
+  along, Shift 1 m, Home/End the rims, Enter lets go. Play/Step (0.1 s)/speed/Reset, the mass slider, seven readouts at 24 px
+  (height, speed, the four energies, "Total changed by", with a side note on why it is not exactly 0), the spec's predict
+  questions (a) and (b) with reveals that run the model to the far-side stop and to the bottom at 100 kg, snapshot,
+  fullscreen. Nothing stored; opens paused, at rest 5 m up the left wall. `npm run test:energy-skate-ramp-smoke` (port 9211):
+  71 checks, green with the default fonts and with DejaVu only, among them the spec's smoke items (drag to 5 m and release
+  rises to 5 m on the far side; the bars sum to the outline every frame, to within the drift; keyboard drag; reduced-motion
+  Step), every text inside its part with no overlap for 38 states (25 places at rest, 13 moments of a run from the rim) x
+  label on/off x 20/100 kg at 1280x720, 1920x1080 and 1024x768, big stage text and readouts 24 px or more at 1280x720, and no
+  sideways scroll at 360 px.
+- **Calls taken.** Folder `Tools/energy-skate-ramp/` (the spec's bookkeeping slug; its model path said `energy-ramp/`).
+  Horizontal bars, not vertical: four vertical bars in the spec's 280 px could not hold their names at 24 px drawn. Predict
+  (c) (friction) waits for friction in part 2. The thermal bar is drawn already and reads 0. Friction on a curve uses the
+  slope only, as the spec writes it (no extra normal force from the curve). No share link yet, so no registry `share` or
+  inline-sinks line.
+- **Checked.** A second model (Sonnet) checked 30 items (every number, label, sentence and both explanations, and the
+  model's header): no physics or arithmetic errors; its three wording points were taken (a *solid* ball rolling without
+  slipping keeps 2/7; the drift note; the landing comment now "The energy does not disappear; it changes form."). check:index,
+  registry, tests, dedupe, entities, hidden-flex, print-clip, inline-sinks, docs-commands, adoption, social, precache --base,
+  lint, test:registry, a11y --only 144, theme and brand green.
+- **Not verified.** Nothing has been shown on a real projector; the drag was done by Playwright's mouse.
+
+## AI-237 S13 part 1 (selector line code): new tool 143 Atom Builder, the data, the model, the atom drawing and the steppers (improvement list row 129, 2026-12-07, `CACHE_VERSION` v774; no decision numbers)
+
+Part 1 of the spec's two. The clickable 36-element table, the family highlight, the presets and print (part 2) are in
+BACKLOG.md's 143 section.
+
+- **`Tools/atom-builder/ab-data.js`** (`AtomData`, precached, pure): Z 1-36 with symbol, name, mass (IUPAC CIAAW 2021
+  abridged weights), family (the spec's eight), neutral shells and `commonN` (the most abundant isotope's
+  neutrons). **`ab-model.js`** (`AtomModel`): `identify({p,n,e})` (element, mass number, charge, isotope name, common or not,
+  family, shells, outer, valence: null for Sc-Zn, which say "outer shell"), the ion rule (remove from the outermost shell
+  first; add to the outermost until 8, 2 for the first, then a new shell), `eRange(p)` = max(0, p-4)..p+3, `clamp`, and the
+  words. `npm run test:atom-builder`: every point in the spec's Done when, the table against an independently typed copy,
+  every (p, e) in range, and 13 mutants (the spec's two: outermost-first dropped, charge off by one), each killed.
+- **143.** One 900x600 SVG stage: the atom (protons with a plus sign and plain outline, neutrons with a dotted outline and no
+  sign, packed on a sunflower spiral that shrinks the particles as the nucleus grows; one ring per shell with its electrons
+  spaced evenly, each with a minus sign; the not-to-scale and "rings are a simple model" notes under it), "just counts"
+  (the nucleus as "11 p+ / 12 n", each ring's count in a pill), the element as a chemist writes it (mass number, atomic
+  number, symbol, charge as Na+ / Fe2+ / N3-) with its name and "Neutral atom / Positive ion / Negative ion", and a key that
+  counts each particle. Side column: the steppers (buttons; Left/Right and +/- on a focused stepper), the electrons held to
+  their range as the protons change, Make it neutral / Common isotope / Reset (also n, c, r), the toggle, nine readouts at
+  24 px, and a simplification note for a transition-metal ion. Three predict questions (the spec's), snapshot, fullscreen.
+  Nothing stored; opens at carbon-12. `npm run test:atom-builder-smoke` (port 9196): 80 checks, green with the default fonts
+  and with DejaVu only, including the picture matching the model and every text inside its place with no overlap for 110
+  atoms (every element neutral and at both ends of its electron range, and no-element cases) in both views at 1280x720,
+  1920x1080 and 1024x768, readouts, steppers and big stage text 24 px or more at 1280x720, and no sideways scroll at 360 px.
+- **Calls taken.** Argon is 39.95, not the spec's 39.948: IUPAC has given argon an interval, [39.792, 39.963], since 2017, and
+  39.95 is its abridged value (a mutant holds it; the interval checked on ciaaw.org's argon page by web search). Aluminum and sulfur in US spelling. The right of the stage holds the element card and
+  key until part 2's table replaces them. A neutron carries no "0" mark: the dotted outline and the absence of a plus are its
+  signal. The electrons' stepper keeps the kit's fixed 0-39 range and the page holds it to the moving one (the kit is
+  unchanged). No orbit loop (the spec's optional one), so no Play/Step and nothing for reduced motion to stop. Predict put in
+  part 1, as no part of the split named it. No share link yet, so no registry `share` or inline-sinks line.
+- **Checked.** A second model (Sonnet) checked all 36 rows (mass, common isotope, shells, family, names) and the model's ion
+  statements: no errors; it worked from its own knowledge, with no web access. A second pass (Sonnet) over every sentence on the page
+  and the landing row: the first prediction's explanation was garbled (rewritten) and "No: carbon-12 is" now reads "No: the
+  common isotope is carbon-12"; the spec's "about 1/10,000 the width" was judged acceptable (the real ratio is 1/10,000 to
+  1/100,000) and kept. check:registry, tests, index, dedupe, entities,
+  hidden-flex, print-clip, inline-sinks, docs-commands, adoption, social, precache --base, lint, test:registry, a11y --only
+  143, theme and brand green.
+- **Not verified.** Nothing has been shown on a real projector; the steppers were pressed by Playwright.
 
 ## AI-233 S04 part 1 (selector line code): new tool 139 States of Matter, the energy model, the heating curve and the state readout (improvement list row 125, 2026-12-06, `CACHE_VERSION` v771, built as v768 and moved above main's v770; no decision numbers)
 
