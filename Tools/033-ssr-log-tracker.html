@@ -35,6 +35,7 @@
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/store.js"></script>
+<script src="../_shared/book-titles.js"></script>
 <script src="../_shared/roster.js"></script>
 <script src="../_shared/export.js"></script>
 <script src="../_shared/stage.js"></script>
@@ -1231,7 +1232,7 @@
       read from the same classroom library, so a title one student typed is
       almost always the exact title another student's entry wants too. */
   function renderBookDatalist() {
-    if (!state) { els.bookDatalist.innerHTML = ''; return; }
+    if (!state) { BookTitles.fill(els.bookDatalist); return; }
     var seen = {}, titles = [];
     state.roster.forEach(function (name) {
       studentEntries(name).forEach(function (e) {
@@ -1239,8 +1240,9 @@
         if (key && !seen[key]) { seen[key] = true; titles.push(e.book); }
       });
     });
-    titles.sort(function (a, b) { return a.localeCompare(b); });
-    els.bookDatalist.innerHTML = titles.map(function (t) { return '<option value="' + escapeHtml(t) + '">'; }).join('');
+    // This class's titles and the shared list (E08 step 3): a book typed in
+    // 027 or 049 is offered here too. fill() dedupes, sorts and builds nodes.
+    BookTitles.fill(els.bookDatalist, titles);
   }
 
   /** Pages-per-minute from every timed session (an entry with minutes
@@ -1546,6 +1548,9 @@
     // entry or an edit of an old one — and an emptied field untags the book.
     setGenreFor(book, els.entryGenre.value);
     saveCurrentState();
+    // The shared title list takes the book and its genre, never the student,
+    // the pages or the date. It only fills a genre it does not have yet.
+    BookTitles.add({ title: book, genre: genreFor(book) });
     resetForm();
     renderStudentList();
     renderBookProgress();
@@ -1561,7 +1566,11 @@
       class has already tagged — needs no thought and no retyping. */
   els.entryBook.addEventListener('change', function () {
     var g = genreFor(els.entryBook.value);
-    if (g) els.entryGenre.value = g;
+    if (g) { els.entryGenre.value = g; return; }
+    // A book this class has not tagged yet may be known from 027 or 049; its
+    // genre there is a suggestion, so it fills an empty field only.
+    var known = BookTitles.find(els.entryBook.value);
+    if (known && known.genre && !els.entryGenre.value.trim()) els.entryGenre.value = known.genre;
   });
 
   /* ---------- bulk entry (one grid, whole class, one date) ---------- */
@@ -1603,7 +1612,7 @@
   els.bulkSaveBtn.addEventListener('click', function () {
     if (!state) return;
     var date = els.bulkDate.value || todayStr();
-    var saved = 0, skipped = 0;
+    var saved = 0, skipped = 0, savedBooks = [];
     Array.prototype.slice.call(els.bulkTableBody.querySelectorAll('tr')).forEach(function (tr) {
       var name = tr.dataset.student;
       var book = tr.querySelector('[data-f="book"]').value.trim();
@@ -1617,9 +1626,11 @@
       var existing = entries.find(function (e) { return e.date === date; });
       if (existing) { existing.book = book; existing.pagesTo = pagesTo; existing.minutes = minutes; }
       else { entries.push({ id: makeId(), date: date, book: book, pagesTo: pagesTo, minutes: minutes }); }
+      savedBooks.push(book);
       saved++;
     });
     saveCurrentState();
+    if (saved) BookTitles.addAll(savedBooks.map(function (b) { return { title: b, genre: genreFor(b) }; }));
     renderStudentList();
     if (activeStudent) { renderLogTable(); renderBookProgress(); renderReadingRate(); }
     renderSummaryTable();
@@ -2270,6 +2281,8 @@
   followRenames();
   renderGenreUI();
   refreshReportCard();
+  // A title added in 027 or 049 (another tab included) joins the suggestions.
+  BookTitles.onChange(renderBookDatalist);
 
 })();
 </script>

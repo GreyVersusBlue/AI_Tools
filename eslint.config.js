@@ -55,6 +55,7 @@ const SITE_GLOBALS = {
   UndoStack: 'readonly',
   SchoolDay: 'readonly',
   BinderStale: 'readonly',
+  BookTitles: 'readonly',
   ToolRegistry: 'readonly',
   ThemeToggle: 'readonly',
   Countdown: 'readonly',

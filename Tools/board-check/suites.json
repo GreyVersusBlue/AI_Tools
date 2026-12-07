@@ -488,6 +488,8 @@
     "Tools/wiki-race/test/smoke-corpus.mjs",
     "Tools/wiki-race/test/smoke-scoreboard.mjs",
     "Tools/list-sentence/test/list-sentence.test.mjs",
+    "Tools/book-titles/test/book-titles.test.mjs",
+    "Tools/book-titles/test/smoke-book-titles.mjs",
     "Tools/math-notation/test/math-notation.test.mjs",
     "Tools/rng/test/rng.test.mjs",
     "Tools/ss-glossary/test/ss-glossary.test.mjs",

@@ -29,6 +29,8 @@
      Read ink-paper.css's header before copying this into another tool. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/book-titles.js"></script>
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
@@ -160,7 +162,7 @@
   <div class="card">
     <h2>Add a book</h2>
     <div class="add-grid">
-      <div><label for="newTitle">Title</label><input type="text" id="newTitle"></div>
+      <div><label for="newTitle">Title</label><input type="text" id="newTitle" list="bookTitleList" autocomplete="off"><datalist id="bookTitleList"></datalist></div>
       <div><label for="newAuthor">Author</label><input type="text" id="newAuthor"></div>
       <div><label for="newGenre">Genre</label><input type="text" id="newGenre" placeholder="e.g. Mystery"></div>
       <div><label for="newCover">Cover image (optional)</label><input type="file" id="newCover" accept="image/*"></div>
@@ -520,6 +522,7 @@
     pending.add.forEach(function (b) {
       books.push({ id: uid(), title: b.title, author: b.author, genre: b.genre, blurb: b.blurb, cover: null });
     });
+    BookTitles.addAll(pending.add);
     pending = null;
     save(); renderBooks();
     els.importText.value = '';
@@ -536,9 +539,23 @@
       blurb: els.newBlurb.value.trim(), cover: cover || null
     });
     save(); renderBooks();
+    // The shared title list (E08 step 3) takes the title, author and genre: never the blurb or the cover.
+    BookTitles.add({ title: title, author: els.newAuthor.value, genre: els.newGenre.value });
     els.newTitle.value = ''; els.newAuthor.value = ''; els.newGenre.value = ''; els.newBlurb.value = '';
     els.newCover.value = '';
   }
+
+  /* A title already known from 027, 033 or an earlier menu fills in the
+     author and genre it was saved with, where those fields are still empty. */
+  els.newTitle.addEventListener('change', function () {
+    var known = BookTitles.find(els.newTitle.value);
+    if (!known) return;
+    if (known.author && !els.newAuthor.value.trim()) els.newAuthor.value = known.author;
+    if (known.genre && !els.newGenre.value.trim()) els.newGenre.value = known.genre;
+  });
+  function refreshTitleList() { BookTitles.fill(document.getElementById('bookTitleList')); }
+  refreshTitleList();
+  BookTitles.onChange(refreshTitleList);
 
   els.addBookBtn.addEventListener('click', function () {
     var file = els.newCover.files && els.newCover.files[0];

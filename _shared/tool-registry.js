@@ -172,6 +172,9 @@
            OWNED by Review Game Board's row, the page a teacher edits it on,
            which is where a backup labels it. */
         'gvb-question-bank',
+        /* _shared/book-titles.js writes the shared list of book titles (E08).
+           OWNED by Novel Study Circles' row (027). */
+        'gvb-book-titles',
       ],
     },
     {
@@ -1308,6 +1311,9 @@
         { k: 'sslt_current_v1', student: true, rollover: 'keep' },
         { k: 'sslt_sections_v1', student: true, rollover: 'reduce' },
       ],
+      writes: [
+        'gvb-book-titles', // E08: a logged book's title and genre, through _shared/book-titles.js (owned by 027)
+      ],
       reads: [
         'crh_students_v1',
         'np_rosters',
@@ -1323,6 +1329,9 @@
         { k: 'novel-study-circles-current', student: true, rollover: 'keep' },
         { k: 'novel-study-units', rollover: 'reduce' },
         { k: 'novel-study-units-current' },
+        // E08: the shared book titles (_shared/book-titles.js), { title, author, genre } only, no student;
+        // 033 and 049 write it too. Not student data, so the rollover keeps it.
+        { k: 'gvb-book-titles' },
       ],
       /* The vocabulary export writes a list into the shared word lists (Path 19 P2) and
          reads 040's old list names to keep the new one's name clear of them. */
@@ -1402,6 +1411,9 @@
       ],
       prefixes: [
         { p: 'btmg_menu_v1:' },
+      ],
+      writes: [
+        'gvb-book-titles', // E08: an added book's title, author and genre, through _shared/book-titles.js (owned by 027)
       ],
     },
     {
