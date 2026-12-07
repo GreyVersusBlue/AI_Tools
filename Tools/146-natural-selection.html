@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Natural Selection</title>
+<meta name="description" content="Light and dark moths on a tree trunk, for the projector: birds take the moths they can see, the survivors breed, and a generation at a time the share of dark moths changes with how sooty the bark is, on a live chart.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/146-natural-selection.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/146-natural-selection.html">
+<meta property="og:title" content="Natural Selection — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Light and dark moths on a tree trunk, for the projector: birds take the moths they can see, the survivors breed, and a generation at a time the share of dark moths changes with how sooty the bark is, on a live chart.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Natural Selection — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Light and dark moths on a tree trunk, for the projector: birds take the moths they can see, the survivors breed, and a generation at a time the share of dark moths changes with how sooty the bark is, on a live chart.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%238a7f6c'/%3E%3Cpath d='M16 14 C11 6 3 7 3 14 C3 21 11 22 16 18 Z' fill='%23efe9dc' stroke='%232a2522' stroke-width='1.5'/%3E%3Cpath d='M16 14 C21 6 29 7 29 14 C29 21 21 22 16 18 Z' fill='%232a2522' stroke='%23efe9dc' stroke-width='1.5'/%3E%3C/svg%3E">
+<!-- 146 Natural Selection (improvement list S10, AI-244, 2026-12-07). A teacher-run projector simulation on the
+     simulation kit (_shared/sim-kit.js; its header is the reference), laid out like 139 and 145.
+
+     PART 1 OF THREE (the spec's split): the moths, the chart and Step through the three phases. The finch beaks are
+     part 2; the presets, print, the mutation switch, the predict questions and the share link are part 3. BACKLOG.md's
+     146 section says what is left.
+
+     Every number comes from ONE place, Tools/natural-selection/ns-model.js (SelectionModel), pure and held by
+     Tools/natural-selection/test/ns-model.test.mjs: survival dark 0.4 + 0.4 s and light 0.8 - 0.4 s, the next dark
+     share p' = p sD / (p sD + (1 - p) sL), exactly p' with chance events off and Binomial(N, p') with them on, the
+     drawn moths, which of them the birds take, and every sentence the page says. Chance comes only from
+     Grouping.rng, seeded from the run's seed, the generation and what is being drawn, so the same run replays
+     exactly after Reset; "New random run" takes a new seed. No Math.random.
+
+     The stage is one 900 by 600 SVG, not the spec's canvas: every other kit sim draws in SVG, and SVG text can be
+     measured by the suite. Left, the bark (a tile 540 by 510 whose colour goes from pale to dark with the soot slider
+     and whose pale lichen flecks fade as soot rises) with up to 200 moths; right, the percent of dark moths against
+     the generation, with a Bark strip under it showing how sooty the bark was in each generation; along the bottom,
+     the generation and the three phases, the current one filled. A generation is three Steps (Predation: the moths
+     the birds take fade and are ringed; Survivors: they are gone; Reproduction: the survivors' young are the next
+     generation), one a second at 1x when playing. Reduced motion: no fade, no bird; each Step swaps the picture.
+     Stage text is 28 logical px, which is 24 px or more as drawn at 1280 by 720.
+
+     Nothing is stored on this device (a sim writes no localStorage); the page always opens at the defaults. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/sim-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .app-header { margin-bottom: 0.6rem; }
+  .app-header .sub, .app-header .back-link { font-size: 1.05rem; }
+  .sim-stage { background: var(--card); }
+
+  #svg text { font-size: 28px; fill: var(--ink); }
+  #svg .ns-tick { fill: var(--muted); }
+  #svg .ns-title { font-weight: 700; }
+  #svg .ns-gen { font-weight: 700; }
+  #svg .ns-phase-text { fill: var(--muted); }
+  #svg .ns-phase.is-on .ns-phase-text { fill: var(--card); font-weight: 700; }
+  .ns-phase-box { fill: none; stroke: var(--line); stroke-width: 2; }
+  .ns-phase.is-on .ns-phase-box { fill: var(--ink); stroke: var(--ink); }
+  .ns-grid { stroke: var(--line); stroke-width: 1; }
+  .ns-axis { stroke: var(--ink); stroke-width: 2.5; }
+  .ns-line { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+  .ns-dot { fill: var(--ink); stroke: var(--card); stroke-width: 1.5; }
+  .ns-now { fill: var(--card); stroke: var(--ink); stroke-width: 3.5; }
+  .ns-band-edge { fill: none; stroke: var(--ink); stroke-width: 2; }
+  .ns-tile-edge { fill: none; stroke: var(--ink); stroke-width: 2; }
+
+  /* the bark and the moths are the picture: the same colours in both themes */
+  .ns-taken { opacity: 0.3; animation: ns-fade 0.8s ease-out; }
+  .ns-ring-under { fill: none; stroke: #ffffff; stroke-width: 5; }
+  .ns-ring { fill: none; stroke: #c0392b; stroke-width: 3; stroke-dasharray: 6 4; }
+  .ns-bird { animation: ns-dip 0.9s ease-out; }
+  @keyframes ns-fade { from { opacity: 1; } to { opacity: 0.3; } }
+  @keyframes ns-dip { 0% { transform: translate(0, -60px); opacity: 0; } 60% { transform: translate(0, 14px); opacity: 1; } 100% { transform: translate(0, 0); opacity: 1; } }
+  #svg.ns-still .ns-taken, #svg.ns-still .ns-bird { animation: none; }
+  @media (prefers-reduced-motion: reduce) { #svg .ns-taken, #svg .ns-bird { animation: none; } }
+
+  /* the readouts are read from the back of the room: 24 px and up */
+  #outs .sim-readouts, #outs .sim-readout > .sim-label { font-size: 1.5rem; }
+  #outs .sim-readout > .sim-value { font-size: 1.6rem; }
+  #outs [data-sim-part="value"] { white-space: normal; text-align: right; }
+  .ns-note { margin: 0; font-size: 1.1rem; color: var(--muted); }
+  .ns-key { margin: 0; font-size: 1.2rem; font-weight: 600; }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <a class="back-link" href="../index.html">&larr; Toolkit</a>
+    <h1>Natural Selection</h1>
+    <p class="sub">Birds take the moths they can see. Step through a generation, or press Play, and watch the share of dark moths change with the bark.</p>
+  </div>
+</header>
+<main>
+  <div class="toolbar sim-toolbar" id="bar">
+    <button type="button" class="sim-btn" id="play">Play</button>
+    <button type="button" class="sim-btn" id="step">Step</button>
+    <button type="button" class="sim-btn" id="slower" aria-label="Slower">−</button>
+    <output class="sim-speed" id="speed" aria-label="Speed">1x</output>
+    <button type="button" class="sim-btn" id="faster" aria-label="Faster">+</button>
+    <button type="button" class="sim-btn" id="reset">Reset</button>
+    <button type="button" class="sim-btn" id="newrun">New random run</button>
+    <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="full">Fullscreen</button>
+  </div>
+  <div id="simApp" class="sim-app">
+    <div id="stage" class="sim-stage paper-sheet">
+      <svg id="svg" viewBox="0 0 900 600" role="img" aria-label="Moths on a tree trunk and a chart of the percent of dark moths"></svg>
+    </div>
+    <div id="panel" class="sim-side">
+      <div id="outs"></div>
+      <p class="ns-key" id="advantage"></p>
+      <p class="ns-note" id="chance">Same trait, same environment: different runs differ by chance.</p>
+      <p class="ns-key" id="fixed" hidden></p>
+      <p class="ns-note" id="each" hidden></p>
+      <div id="ctl"></div>
+      <p class="ns-note">A model, inspired by the peppered moth: a moth's young look like it. No moth ever changes colour; the population changes because of which moths survive to breed.</p>
+      <p class="ns-note">A generation is three Steps: Predation (the moths the birds take are ringed and fade; the picture shows the number each survival chance predicts), Survivors, Reproduction. Under the chart, the Bark strip shows how sooty the bark was in each generation.</p>
+    </div>
+  </div>
+</main>
+<script src="../_shared/grouping.js"></script>
+<script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/sim-kit.js"></script>
+<script src="natural-selection/ns-model.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var M = SelectionModel;
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = $('svg');
+
+  /* the geometry: the bark tile, the chart, the phase strip */
+  var TX = 12, TY = 12, TW = 540, TH = 510;
+  var CX0 = 652, CX1 = 880, CY0 = 86, CY1 = 380;
+  var BAND0 = 476, BAND1 = 504;
+  var STRIP_Y = 536, STRIP_H = 50;
+
+  var S = {
+    seed: Grouping.newSeed(),
+    s: M.LIMITS.soot.value / 100,
+    p0: M.LIMITS.start.value / 100,
+    N: M.LIMITS.size.value,
+    randomness: true,
+    gen: 0,
+    p: 0,
+    phase: null,               /* null at generation 0, then 'predation' | 'survivors' | 'reproduction' */
+    moths: [],
+    taken: null,               /* the last predation's counts */
+    pending: null,             /* the next generation, worked out at predation */
+    sootLog: [],               /* the soot during each generation's predation */
+    version: 0
+  };
+  var rec = SimKit.recorder({ max: 2000 });
+
+  function rngFor(tag) { return Grouping.rng(S.seed + ':' + S.gen + ':' + tag); }
+  function el(name, attrs, parent, text) {
+    var n = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+  function r1(v) { return Math.round(v * 10) / 10; }
+
+  /* bark colour: pale (clean) to dark (sooty) */
+  var PALE = [214, 205, 186], DARK = [56, 52, 48];
+  function barkColour(s) {
+    var c = PALE.map(function (v, i) { return Math.round(v + (DARK[i] - v) * s); });
+    return 'rgb(' + c.join(',') + ')';
+  }
+
+  /* ── the static parts: bark texture, chart frame, the strip ── */
+  var gBark = el('g', { id: 'bark' }, svg), gMoths = el('g', { id: 'moths' }, svg), gBird = el('g', { id: 'bird' }, svg),
+    gChart = el('g', { id: 'chart' }, svg), gPlot = el('g', { id: 'plot' }, svg), gStrip = el('g', { id: 'strip' }, svg);
+  var clipDefs = el('defs', {}, svg);
+  var clip = el('clipPath', { id: 'nsTileClip' }, clipDefs);
+  el('rect', { x: TX, y: TY, width: TW, height: TH }, clip);
+  gBark.setAttribute('clip-path', 'url(#nsTileClip)');
+  gMoths.setAttribute('transform', 'translate(' + TX + ' ' + TY + ')');
+  var barkBase, furrows = [], flecks = [];
+  (function drawBark() {
+    var r = Grouping.rng('bark');
+    barkBase = el('rect', { x: TX, y: TY, width: TW, height: TH, id: 'barkBase' }, gBark);
+    /* furrows: long wavy darker strokes down the trunk */
+    for (var i = 0; i < 26; i++) {
+      var x = TX + (i + r()) * (TW / 26), d = 'M' + r1(x) + ' ' + TY;
+      for (var y = TY; y < TY + TH; y += 40) d += ' Q' + r1(x + (r() * 2 - 1) * 9) + ' ' + (y + 20) + ' ' + r1(x + (r() * 2 - 1) * 4) + ' ' + (y + 40);
+      furrows.push(el('path', { d: d, fill: 'none', stroke: '#000000', 'stroke-opacity': (0.10 + r() * 0.12).toFixed(2), 'stroke-width': r1(2 + r() * 5) }, gBark));
+    }
+    /* lichen: pale grey-green flecks that fade as soot rises */
+    for (var k = 0; k < 150; k++) {
+      flecks.push(el('ellipse', { cx: r1(TX + r() * TW), cy: r1(TY + r() * TH), rx: r1(4 + r() * 12), ry: r1(3 + r() * 7),
+        fill: k % 3 ? '#e4e7d2' : '#c9cfb0', transform: '' }, gBark));
+    }
+  })();
+  el('rect', { x: TX, y: TY, width: TW, height: TH, 'class': 'ns-tile-edge' }, svg);
+  function paintBark() {
+    barkBase.setAttribute('fill', barkColour(S.s));
+    var o = (1 - S.s) * 0.85;
+    flecks.forEach(function (f) { f.setAttribute('fill-opacity', o.toFixed(3)); });
+  }
+
+  /* the chart's frame: title, y gridlines and ticks every 25, the axis label, the Bark label */
+  (function drawChartFrame() {
+    el('text', { x: (CX0 + CX1) / 2 - 20, y: 38, 'text-anchor': 'middle', 'class': 'ns-title', 'data-text': 'title' }, gChart, 'Dark moths (%)');
+    for (var v = 0; v <= 100; v += 25) {
+      var y = CY1 - (CY1 - CY0) * v / 100;
+      if (v > 0) el('line', { x1: CX0, y1: y, x2: CX1, y2: y, 'class': 'ns-grid' }, gChart);
+      el('text', { x: CX0 - 10, y: y + 10, 'text-anchor': 'end', 'class': 'ns-tick', 'data-text': 'ytick' }, gChart, String(v));
+    }
+    el('line', { x1: CX0, y1: CY0, x2: CX0, y2: CY1, 'class': 'ns-axis' }, gChart);
+    el('line', { x1: CX0, y1: CY1, x2: CX1, y2: CY1, 'class': 'ns-axis' }, gChart);
+    el('text', { x: (CX0 + CX1) / 2, y: 462, 'text-anchor': 'middle', 'data-text': 'xlabel' }, gChart, 'Generation');
+    el('text', { x: CX0 - 10, y: BAND1 - 5, 'text-anchor': 'end', 'data-text': 'bark' }, gChart, 'Bark');
+  })();
+
+  /* ── the moths ── */
+  var MOTH = {
+    dark: { fill: '#2a2522', stroke: '#f3efe6', spot: '#5b534c' },
+    light: { fill: '#efe9dc', stroke: '#2a2522', spot: '#6d655b' }
+  };
+  var WING_L = 'M0 -5 L-15 -9 C-16 -3 -13 3 -9 6 L-4 9 L0 5 Z', WING_R = 'M0 -5 L15 -9 C16 -3 13 3 9 6 L4 9 L0 5 Z';
+  function drawMoth(m, parent) {
+    var c = m.dark ? MOTH.dark : MOTH.light;
+    var g = el('g', { transform: 'translate(' + r1(m.x) + ' ' + r1(m.y) + ') rotate(' + m.angle + ') scale(0.9)', 'class': 'ns-moth' + (m.taken ? ' ns-taken' : ''),
+      'data-dark': m.dark ? '1' : '0' }, parent);
+    el('path', { d: WING_L, fill: c.fill, stroke: c.stroke, 'stroke-width': 2 }, g);
+    el('path', { d: WING_R, fill: c.fill, stroke: c.stroke, 'stroke-width': 2 }, g);
+    el('circle', { cx: -9, cy: -3, r: 1.6, fill: c.spot }, g);
+    el('circle', { cx: 9, cy: -3, r: 1.6, fill: c.spot }, g);
+    el('circle', { cx: -6, cy: 3, r: 1.3, fill: c.spot }, g);
+    el('circle', { cx: 6, cy: 3, r: 1.3, fill: c.spot }, g);
+    el('ellipse', { cx: 0, cy: 0, rx: 2.2, ry: 8, fill: c.stroke }, g);
+    if (m.taken) {
+      el('circle', { cx: r1(m.x), cy: r1(m.y), r: 19, 'class': 'ns-ring-under' }, parent);
+      el('circle', { cx: r1(m.x), cy: r1(m.y), r: 19, 'class': 'ns-ring', 'data-taken': '1' }, parent);
+    }
+  }
+  function drawMoths() {
+    clear(gMoths); clear(gBird);
+    S.moths.forEach(function (m) {
+      if (S.phase === 'survivors' && m.taken) return;
+      drawMoth(m, gMoths);
+    });
+    if (S.phase === 'predation') {
+      /* a bird, top right of the trunk */
+      var b = el('g', { 'class': 'ns-bird', 'data-bird': '1' }, gBird);
+      var t = el('g', { transform: 'translate(' + (TX + TW - 70) + ' ' + (TY + 42) + ')' }, b);
+      el('path', { d: 'M-46 -10 C-30 -24 -14 -20 0 -4 C14 -20 30 -24 46 -10 C30 -14 16 -8 6 6 L0 14 L-6 6 C-16 -8 -30 -14 -46 -10 Z',
+        fill: '#1b1f24', stroke: '#f3efe6', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, t);
+      el('path', { d: 'M-3 12 L0 22 L3 12 Z', fill: '#d08a1c', stroke: '#1b1f24', 'stroke-width': 1 }, t);
+    }
+  }
+
+  /* ── the chart ── */
+  function chartMax() { return Math.max(10, Math.ceil(S.gen / 10) * 10); }
+  function gx(g) { return CX0 + (CX1 - CX0) * g / chartMax(); }
+  function py(pct) { return CY1 - (CY1 - CY0) * pct / 100; }
+  function drawPlot() {
+    clear(gPlot);
+    var max = chartMax();
+    var ticks = max <= 20 ? [0, max / 2, max] : [0, Math.round(max / 2), max];
+    ticks.forEach(function (g) {
+      el('line', { x1: gx(g), y1: CY1, x2: gx(g), y2: CY1 + 8, 'class': 'ns-axis' }, gPlot);
+      el('text', { x: gx(g), y: CY1 + 38, 'text-anchor': g === max ? 'end' : g === 0 ? 'middle' : 'middle', 'class': 'ns-tick', 'data-text': 'xtick' }, gPlot, String(g));
+    });
+    /* the Bark strip: each generation's soot */
+    for (var g = 0; g <= S.gen && g < max; g++) {
+      var s = g < S.sootLog.length ? S.sootLog[g] : S.s;
+      el('rect', { x: r1(gx(g)), y: BAND0, width: r1(gx(g + 1) - gx(g)) + 0.5, height: BAND1 - BAND0, fill: barkColour(s), 'data-band': String(g) }, gPlot);
+    }
+    el('rect', { x: CX0, y: BAND0, width: CX1 - CX0, height: BAND1 - BAND0, 'class': 'ns-band-edge' }, gPlot);
+    var data = rec.data();
+    if (data.length) {
+      var pts = data.map(function (d) { return r1(gx(d.t)) + ',' + r1(py(d.vals.dark)); }).join(' ');
+      el('polyline', { points: pts, 'class': 'ns-line', id: 'nsLine' }, gPlot);
+      if (data.length <= 41) data.forEach(function (d) { el('circle', { cx: r1(gx(d.t)), cy: r1(py(d.vals.dark)), r: 4.5, 'class': 'ns-dot' }, gPlot); });
+      var last = data[data.length - 1];
+      el('circle', { cx: r1(gx(last.t)), cy: r1(py(last.vals.dark)), r: 7, 'class': 'ns-now' }, gPlot);
+    }
+  }
+
+  /* ── the strip: the generation, then the three phases, the current one filled ── */
+  var stripParts = {};
+  (function buildStrip() {
+    stripParts.gen = el('text', { x: TX, y: STRIP_Y + 35, 'class': 'ns-gen', 'data-text': 'gen' }, gStrip, 'Generation 0');
+    M.PHASES.forEach(function (ph) {
+      var g = el('g', { 'class': 'ns-phase', 'data-phase': ph }, gStrip);
+      var box = el('rect', { y: STRIP_Y, height: STRIP_H, rx: 10, 'class': 'ns-phase-box' }, g);
+      var t = el('text', { y: STRIP_Y + 35, 'class': 'ns-phase-text', 'data-text': 'phase' }, g, M.PHASE_NAMES[ph]);
+      stripParts[ph] = { g: g, box: box, text: t };
+    });
+  })();
+  function layoutStrip() {
+    /* measured, left to right after the generation label (which is measured at its widest) */
+    var x = TX + Math.max(stripParts.gen.getBBox().width, 0) + 26;
+    M.PHASES.forEach(function (ph) {
+      var p = stripParts[ph], w = p.text.getBBox().width;
+      p.box.setAttribute('x', r1(x)); p.box.setAttribute('width', r1(w + 28));
+      p.text.setAttribute('x', r1(x + 14));
+      x += w + 28 + 14;
+    });
+  }
+  function drawStrip() {
+    stripParts.gen.textContent = 'Generation ' + S.gen;
+    M.PHASES.forEach(function (ph) { stripParts[ph].g.classList.toggle('is-on', S.phase === ph); });
+    layoutStrip();
+  }
+
+  var drawn = -1;
+  function render() {
+    svg.classList.toggle('ns-still', SimKit.motion.reduced());
+    paintBark();
+    drawPlot();
+    drawStrip();
+    if (drawn !== S.version) { drawMoths(); drawn = S.version; }
+  }
+
+  /* ── the side column ── */
+  var announcer = window.live = SimKit.announcer(document.body);
+  var outs = window.outs = SimKit.readouts($('outs'), [
+    { id: 'gen', label: 'Generation' },
+    { id: 'phase', label: 'Phase' },
+    { id: 'dark', label: 'Dark moths' },
+    { id: 'survDark', label: 'Dark: survive to breed' },
+    { id: 'survLight', label: 'Light: survive to breed' },
+    { id: 'bark', label: 'Bark' }
+  ]);
+  var panel = window.panel = SimKit.controls($('ctl'), [
+    { type: 'slider', id: 'soot', label: 'Tree bark (clean to sooty)', min: M.LIMITS.soot.min, max: M.LIMITS.soot.max, step: M.LIMITS.soot.step,
+      value: M.LIMITS.soot.value, format: function (v) { return M.sootWords(v / 100); } },
+    { type: 'slider', id: 'start', label: 'Starting dark moths (percent)', min: M.LIMITS.start.min, max: M.LIMITS.start.max, step: M.LIMITS.start.step,
+      value: M.LIMITS.start.value, format: function (v) { return v + '%'; }, hint: 'Changing it starts the run again.' },
+    { type: 'slider', id: 'size', label: 'Population size', min: M.LIMITS.size.min, max: M.LIMITS.size.max, step: M.LIMITS.size.step,
+      value: M.LIMITS.size.value, format: function (v) { return v + ' moths'; }, hint: 'Changing it starts the run again.' },
+    { type: 'toggle', id: 'randomness', label: 'Chance events (randomness) on', value: true,
+      hint: 'Off: each generation is exactly what the survival chances predict. On: which survivors happen to leave more young is a matter of chance, so the next generation can differ from the survivors’ mix.' }
+  ], { legend: 'The moths and their bark' });
+
+  function phaseWords() {
+    if (S.phase === null) return 'Ready';
+    return M.PHASE_NAMES[S.phase];
+  }
+  function describe() {
+    var c = M.shownCounts(S.p, S.N);
+    var head = M.genWords(S.gen, S.p) + ' Bark: ' + M.sootWords(S.s).toLowerCase() + '.';
+    if (S.phase === 'predation' && S.taken) return head + ' ' + M.predationWords(S.taken);
+    if (S.phase === 'survivors' && S.taken) return head + ' ' + M.survivorWords(S.taken);
+    return head + ' ' + c.dark + ' dark and ' + c.light + ' light moths shown.';
+  }
+  function showSide() {
+    var sv = M.survival(S.s);
+    outs.setText('gen', String(S.gen));
+    outs.setText('phase', phaseWords());
+    outs.setText('dark', M.pct1(S.p) + '%');
+    outs.setText('survDark', M.pct0(sv.dark) + '%');
+    outs.setText('survLight', M.pct0(sv.light) + '%');
+    outs.setText('bark', M.sootWords(S.s));
+    $('advantage').textContent = M.advantageWords(S.s);
+    $('fixed').textContent = M.fixedWords(S.p);
+    $('fixed').hidden = !M.fixedWords(S.p);
+    $('chance').hidden = !S.randomness;
+    var c = M.shownCounts(S.p, S.N);
+    $('each').hidden = c.shown === S.N;
+    $('each').textContent = 'Showing ' + c.shown + ' of ' + S.N + ' moths: each moth in the picture stands for ' + (Math.round(c.each * 100) / 100) + ' moths.';
+    svg.setAttribute('aria-label', 'Moths on a tree trunk and a chart of the percent of dark moths. ' + describe());
+  }
+  function refresh() { render(); showSide(); }
+
+  /* ── a run ── */
+  function startRun() {
+    S.gen = 0; S.p = S.p0; S.phase = null; S.taken = null; S.pending = null; S.sootLog = [];
+    S.moths = M.population(S.p, S.N, TW, TH, rngFor('place'));
+    rec.clear(); rec.push(0, { dark: S.p * 100 });
+    S.version++;
+  }
+  /* one phase; returns what to announce */
+  function stepPhase() {
+    if (S.phase === null || S.phase === 'reproduction') {
+      var t = M.taken(S.moths, S.s, rngFor('take'));
+      S.moths = t.moths; S.taken = t;
+      S.pending = M.generation(S.p, S.N, S.s, S.randomness, rngFor('young'));
+      S.sootLog[S.gen] = S.s;
+      S.phase = 'predation';
+      S.version++;
+      return M.predationWords(t);
+    }
+    if (S.phase === 'predation') {
+      S.phase = 'survivors';
+      S.version++;
+      return M.survivorWords(S.taken);
+    }
+    S.gen++;
+    S.p = S.pending.p;
+    S.pending = null;
+    S.moths = M.population(S.p, S.N, TW, TH, rngFor('place'));
+    rec.push(S.gen, { dark: S.p * 100 });
+    S.phase = 'reproduction';
+    S.version++;
+    return M.reproductionWords(S.gen, S.p);
+  }
+
+  var loop = window.loop = SimKit.loop({
+    dt: 1,
+    step: function () {
+      var said = stepPhase();
+      if (S.phase === 'reproduction') announcer.announce(M.genWords(S.gen, S.p));
+      return said;
+    },
+    draw: function () { refresh(); },
+    onReset: function () { startRun(); if (window.__ready) refresh(); }
+  });
+  var playBtn = $('play'), speedOut = $('speed');
+  function showSpeed() { speedOut.textContent = loop.speed + 'x'; }
+  loop.on('play', function () { playBtn.textContent = 'Pause'; });
+  loop.on('pause', function (reason) {
+    playBtn.textContent = 'Play';
+    if (reason === 'hidden') announcer.announce(loop.hiddenNote);
+    else if (reason === 'user') announcer.announce('Paused. ' + M.genWords(S.gen, S.p));
+  });
+  loop.on('speed', function () { showSpeed(); announcer.announce('Speed ' + loop.speed + 'x.'); });
+  function play() { if (loop.running) loop.pause('user'); else loop.play(); }
+  function step() {
+    if (loop.running) loop.pause('user');
+    var said = stepPhase();
+    refresh();
+    announcer.announce(S.phase === 'reproduction' ? M.genWords(S.gen, S.p) + ' ' + said : said, { throttleMs: 0 });
+  }
+  function reset() { loop.reset(); announcer.announce('Back to generation 0. ' + describe(), { throttleMs: 0 }); }
+  function newRun() {
+    S.seed = Grouping.newSeed();
+    loop.reset();
+    announcer.announce('A new random run. ' + describe(), { throttleMs: 0 });
+  }
+  playBtn.addEventListener('click', play);
+  $('step').addEventListener('click', step);
+  $('slower').addEventListener('click', function () { loop.slower(); });
+  $('faster').addEventListener('click', function () { loop.faster(); });
+  $('reset').addEventListener('click', reset);
+  $('newrun').addEventListener('click', newRun);
+  panel.onChange(function (id, val) {
+    if (id === 'soot') {
+      S.s = val / 100; refresh();
+      announcer.announce('Bark: ' + M.sootWords(S.s).toLowerCase() + '. ' + M.advantageWords(S.s));
+    } else if (id === 'start' || id === 'size') {
+      if (id === 'start') S.p0 = val / 100; else S.N = val;
+      loop.reset();
+      announcer.announce('Starting again. ' + describe());
+    } else if (id === 'randomness') {
+      S.randomness = !!val; refresh();
+      announcer.announce(S.randomness ? 'Chance events on.' : 'Chance events off: each generation is exactly what the survival chances predict.');
+    }
+  });
+
+  /* ── snapshot ── */
+  $('shot').addEventListener('click', function () {
+    SimKit.snapshot.save($('stage'), { filename: 'natural-selection-generation-' + S.gen + '-' + M.pct1(S.p).replace('.', '_') + 'pct-dark', width: 900,
+      caption: describe(), announcer: announcer })
+      .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
+  });
+
+  window.mounted = SimKit.mountStage($('simApp'), {
+    fullscreenButton: $('full'), loop: loop,
+    hotkeys: { ' ': play, '.': step, r: reset }
+  });
+  SimKit.motion.onChange(function () { refresh(); });
+
+  /* for the suite */
+  window.ns = { state: S, refresh: refresh, step: step, stepPhase: stepPhase, reset: reset, describe: describe, rec: rec,
+    setSeed: function (seed) { S.seed = seed; loop.reset(); },
+    geometry: { TX: TX, TY: TY, TW: TW, TH: TH, CX0: CX0, CX1: CX1, CY0: CY0, CY1: CY1, BAND0: BAND0, BAND1: BAND1, STRIP_Y: STRIP_Y, STRIP_H: STRIP_H } };
+
+  startRun();
+  window.__ready = true;
+  showSpeed();
+  refresh();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

@@ -724,6 +724,8 @@
     "Tools/forces-and-motion/test/smoke-forces-and-motion.mjs",
     "Tools/supply-demand-simulator/test/sds-model.test.mjs",
     "Tools/supply-demand-simulator/test/smoke-supply-demand.mjs",
+    "Tools/natural-selection/test/ns-model.test.mjs",
+    "Tools/natural-selection/test/smoke-natural-selection.mjs",
     "Tools/economy-classroom-sim/test/ecs-engine.test.mjs",
     "Tools/economy-classroom-sim/test/smoke-economy.mjs",
     "Tools/context-clues-practice/test/cc-data.test.mjs",

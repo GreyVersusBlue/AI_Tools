@@ -15131,6 +15131,34 @@ fullscreen: see HISTORY.*
   was not added in part 1 (nothing to keep); add it only if part 2 has a setting worth keeping.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
+### 146 — Natural Selection
+
+*`Tools/146-natural-selection.html`, support in `Tools/natural-selection/`. Improvement list S10 (science.md "### S10"),
+part 1 of the spec's three shipped 2026-12-07 (AI-244, v781): the moth model (`ns-model.js`, `SelectionModel`: survival
+dark 0.4 + 0.4 s, light 0.8 - 0.4 s, p' = p sD / (p sD + (1 - p) sL), exactly p' with chance events off, Binomial(N, p')
+from `Grouping.rng` with them on), the bark and up to 200 moths, the live chart of percent dark with the Bark strip, Step
+through Predation / Survivors / Reproduction, Play, speed, Reset (replays the seed), New random run, snapshot, fullscreen:
+see HISTORY.*
+
+- **Part 2 — the finch beaks.** The spec's "Example" choice Moths / Finch beaks; `SelectionModel` grows the finch model
+  (beaks from N(9.0, 1.0), best beak `bopt = 7 + 5 H`, survival `exp(-(b - bopt)^2 / (2 * 1.5^2))`, young = parent +
+  N(0, v), refilled to N, the normal draws from `Grouping.rng`); seed hardness 0-100 step 5 default 40, parent-child
+  difference 0.1-0.6 step 0.1 default 0.3, population as now; the scene's row of beak silhouettes and a histogram of beak
+  depth, the chart switching to mean beak depth (mm, 2 decimals) and the readout of the share that survived. The spec's
+  pure finch numbers go in `test:natural-selection`: from N(9, 1) with `bopt = 11` the survivors' mean is 9.615 +/- 0.03
+  (exact (9 * 2.25 + 11 * 1) / 3.25), `bopt = 9` leaves it at 9.00 +/- 0.03, the refilled size is N; a mutant dropping the
+  finch refill. The layout loop in `test:natural-selection-smoke` grows a finch pass.
+- **Part 3 — presets, print, mutation, predict, share.** The seven presets (Clean bark; Factories arrive; Clean-up: bark
+  recovers, which changes s at generation 15; No difference; Small population, big luck; Drought: hard seeds; Wet year), the
+  mutation switch (each newborn flips colour with chance 0.01, in the model, held by the pure suite), the three predict
+  questions (`SimKit.predict`), the observation sheet through `SimKit.mountPrint` (generation table, blank axes, a
+  claim-evidence-reasoning frame, "variation exists before the environment changes"; Preview and its
+  `smoke-preview-adopters` entry), and `?sim=` through `SimKit.state` with the seed in it (registry `share`, inline-sinks
+  baseline line, the handoffs/rollover suites). The spec's smoke items: "Factories arrive" at 4x passes 50% dark within 15
+  generations with chance off, and a link reproduces a seeded run. Reset already replays a run from its seed, so the link
+  only has to carry the seed and the settings.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-145.
+
 ## Deferred notes moved from index.html (AI-75)
 
 These were an HTML comment at the top of `index.html`, removed in AI-75 (2026-11-17) so the page stops shipping dev notes to every visitor. Text is verbatim. Note 4 is no longer enforced by anything on the page; `check:index` and `build:index` hold the generated rows.

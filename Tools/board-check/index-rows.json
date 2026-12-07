@@ -1823,6 +1823,25 @@
      "readme": "A supply and demand graph, 0 to 100 on both axes, for the projector. Drag the demand or supply line's handle sideways (or focus it and press Left or Right, or use the steppers): each step shifts the line left or right, which moves it $5 up or down the price axis, and the equilibrium price and quantity move to where the lines cross, with a spoken line such as \"Demand shifted right. Price $52.50, quantity 42.5.\" A shift that would push the equilibrium off the chart is refused. Once a line moves, where the market started stays faintly on the graph (D1, S1, E1). A price ceiling or floor can be dragged up and down; when it binds the gap is shaded and labelled \"Shortage of N\" or \"Surplus of N\". Advanced steppers change the slopes. Undo, Reset, a PNG snapshot and fullscreen. On the simulation kit; nothing is stored."
     },
     {
+     "href": "Tools/146-natural-selection.html",
+     "tool": "natural-selection",
+     "added": "2026-12-07",
+     "tags": "science life science biology evolution natural selection peppered moth moths industrial melanism camouflage predation survival variation trait population generation heredity adaptation chance NGSS MS-LS4-4 MS-LS4-6 simulation projector",
+     "filterTags": "projector charts science",
+     "per": "146",
+     "name": "Natural Selection",
+     "pitch": "Light and dark moths on a tree trunk: birds take the ones they can see, the survivors breed, and a generation at a time the share of dark moths rises and falls with the bark on a live chart.",
+     "comment": "No moth changes colour; the population does.",
+     "chips": [
+      "projector",
+      "charts",
+      "science"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: no moth changes colour; the population does.",
+     "readme": "Up to 200 light and dark moths on a tree trunk whose bark goes from pale with lichen to sooty with a slider. Step through a generation in three phases: Predation (the moths the birds take are ringed and fade), Survivors, and Reproduction (the survivors' young, which look like their parent, are the next generation), or press Play. A dark moth's chance of surviving is 40% on clean bark and 80% on sooty bark, a light moth's the other way round, and a live chart plots the percent of dark moths against the generation with a strip showing how sooty the bark was. Sliders for the starting share of dark moths and the population size (20 to 500; past 200 each moth in the picture stands for several), and a chance-events switch: off, each generation is exactly what the survival chances predict; on, which survivors happen to leave more young is a matter of chance, so two runs differ. Reset replays the same run; New random run starts another. Snapshot and fullscreen. On the simulation kit; nothing is stored."
+    },
+    {
      "d": null,
      "href": "Tools/111-cer-argument-builder.html",
      "tool": "cer-paragraph-builder",
@@ -3133,7 +3152,8 @@
   "seasons-and-tilt",
   "energy-skate-ramp",
   "forces-and-motion",
-  "supply-and-demand"
+  "supply-and-demand",
+  "natural-selection"
  ],
  "tasks": [
   {

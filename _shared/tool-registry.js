@@ -2385,6 +2385,15 @@
       keys: [],
     },
     {
+      slug: 'natural-selection',
+      title: 'Natural Selection',
+      file: 'Tools/146-natural-selection.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage). The run (its seed, the moths, the chart) is in memory only.
+         Part 1 has no share link; part 3 adds ?sim= through SimKit.state. */
+      keys: [],
+    },
+    {
       slug: 'economy-classroom-sim',
       title: 'Budget / Economy Classroom Simulation',
       file: 'Tools/134-economy-classroom-sim.html',
