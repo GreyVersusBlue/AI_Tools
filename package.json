@@ -87,6 +87,8 @@
     "test:blank-map-quiz-memory-smoke": "node Tools/blank-map-generator/test/smoke-quiz-memory.mjs",
     "test:blank-map-live-parity": "node Tools/blank-map-generator/test/smoke-live-parity.mjs",
     "test:geo-bee-parity": "node Tools/geography-bee-quiz-generator/test/geo-bee-parity.test.mjs",
+    "test:geo-bee-ids": "node Tools/geography-bee-quiz-generator/test/bank-ids.test.mjs",
+    "test:geo-bee-projector": "node Tools/geography-bee-quiz-generator/test/smoke-projector.mjs",
     "test:chart-svg": "node Tools/grade-distribution-visualizer/test/chart-svg.test.mjs",
     "test:gd-items": "node Tools/grade-distribution-visualizer/test/gd-items.test.mjs",
     "test:gd-items-smoke": "node Tools/grade-distribution-visualizer/test/smoke-items.mjs",

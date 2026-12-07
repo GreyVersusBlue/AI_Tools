@@ -9,6 +9,34 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-242 H10 part 1 (selector line code): 062 has a map question for all 50 states and 60 countries, and civics and economics (improvement list row 134, 2026-12-07, `CACHE_VERSION` v781; no decision numbers)
+
+Steps 1 and 3 of the spec's four (the content). The drawn skill questions and the 046 label-set quiz are in
+BACKLOG.md's 062 section.
+
+- **`gbq-bank.js`.** 80 more map questions (`bi120`-`bi199`: 35 states, 45 countries) and two categories, Civics
+  (`bi200`-`bi229`) and Economics (`bi230`-`bi259`). Each new row carries its id; `bi0`-`bi119` are frozen in
+  `test/frozen-ids.json`. The site's question-bank set for 062 grows from 90 to 150 text questions.
+- **A second model checked all 140.** Names, crops and counts of the 80 map rows held. One real error: a bare
+  "Two" (senators per state) could be offered as a wrong answer to the presidential term limit, where it is
+  right; it is "Two senators" now. Five wordings were tightened for the same reason (multiple choice draws its
+  wrong answers from the same category). Left as it is: "A republic" (a student could write "representative
+  democracy"), and Svalbard is cut off the top of Norway's map.
+- **The page.** The question card is the projector view and every text on it is now 24px or more. To keep a
+  card on one 16:9 screen at that size, the question number and category share a line, the four choices sit two
+  by two on a wide screen, and a tall map crop (South America, Africa) shrinks to the room there is. The tabs
+  wrap on a narrow screen. Bulk import reads `civics`, `economics` and `econ`.
+- **Calls made.** With all 50 states built in, "Generate map questions" for US states has nothing to add: the
+  dropdown now starts on World countries and the states choice says where the questions are. A teacher who had
+  generated some of these places before now has them twice (their own and the built-in); nothing of theirs is
+  touched. A saved quiz version number draws a different paper where the filter's pool grew (all categories, a
+  region, Map Questions); capitals, landmarks and map skills alone are the same papers.
+- **Tests.** New `test:geo-bee-ids` (six mutants) and `test:geo-bee-projector` (port 9232: all 260 built-ins on
+  the card at three projector sizes and 360px, and the two new quizzes in print media). Deliberate edits to old
+  assertions: the counts in `test:geo-bee`, `test:question-bank`, `test:seed-sets` and `test:bracket-academic`;
+  `smoke-seed-sets.mjs`'s 062 hashes were made again (053's did not move).
+- **Not verified:** no paper, no real projector, no teacher has read the civics and economics wording.
+
 ## AI-240 G21 part A (selector line code): 084 projects the speaker queue, with a timer for each turn (improvement list row 132, 2026-12-07, `CACHE_VERSION` v780, built as v779 and moved above AI-239's v779; no decision numbers)
 
 Part A of the spec's two. The four printables (part B) are in BACKLOG.md's 084 section.

@@ -2466,7 +2466,7 @@
      "filterTags": "maps review-game projector printable social-studies",
      "per": "66",
      "name": "Geography Bee / Map Skills Quiz Generator",
-     "pitch": "A 120-question bank across capitals, landmarks, map skills, and outline-map &ldquo;which country is this?&rdquo; questions drawn from the Blank Map Generator&rsquo;s own data &mdash; project it, print it, or run it as a team tournament with a live scoreboard.",
+     "pitch": "A 260-question bank across capitals, landmarks, map skills, civics, economics, and outline-map &ldquo;which country is this?&rdquo; questions drawn from the Blank Map Generator&rsquo;s own data &mdash; project it, print it, or run it as a team tournament with a live scoreboard.",
      "comment": "Finds Waldo AND the capital of Peru.",
      "chips": [
       "maps",
@@ -2476,7 +2476,7 @@
      "grade": "A",
      "gradeTitle": "Comment: finds Waldo and the capital of Peru.",
      "icon": "t062",
-     "readme": "A 120-question built-in bank across capitals, landmarks, map-reading skills, and outline-map &ldquo;which country/state is highlighted?&rdquo; questions drawn offline from the Blank Map Generator&rsquo;s own map data &mdash; filterable by category, projected one at a time or printed as a quiz with an answer key, short answer or multiple choice with same-category distractors and a seeded, reprintable quiz version, plus a 2&ndash;6 team tournament scoreboard for the projector."
+     "readme": "A 260-question built-in bank across capitals, landmarks, map-reading skills, civics, economics, and outline-map &ldquo;which country/state is highlighted?&rdquo; questions drawn offline from the Blank Map Generator&rsquo;s own map data (all 50 states and 60 countries) &mdash; filterable by category, projected one at a time or printed as a quiz with an answer key, short answer or multiple choice with same-category distractors and a seeded, reprintable quiz version, plus a 2&ndash;6 team tournament scoreboard for the projector."
     },
     {
      "d": null,

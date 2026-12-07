@@ -4422,7 +4422,7 @@ it, and then the baseline is regenerated in that PR.
 
 **Devon's answers, 2026-10-07** (recorded 2026-10-19). The numbered questions below that each had a default
 taken are closed on those defaults: "just keep all 65 defaults". Question 8, named sets, had no default; his
-answer is "B", an ordered list saved with the bank (built in v300; the storage design is under question 8). 062's thirty map questions stay in
+answer is "B", an ordered list saved with the bank (built in v300; the storage design is under question 8). 062's map questions stay in
 Geography Bee: "keep the geography bee". 053's list too long for one link goes as a file: "yes, the file"
 (shipped, v297; rank 90).
 
@@ -13644,6 +13644,13 @@ Major Features below, or find a genuinely new gap.
 
 #### Major Features
 
+- **Drawn skill questions** (improvement list H10, step 2; spec `social-studies.md` "### H10" in Devon's
+  `AI_Tools-IMPROVEMENT-SPECS`): a `skill: { kind, seed }` question drawn by a `renderSkill()` in `gbq-map.js`:
+  which lettered dot is at a latitude and longitude (12), how far apart two dots are by the scale bar (8), which
+  eight-point direction B is from A (8). Explicit ids `bi300` to `bi327`; `buildMcOptions` has to accept an
+  explicit option list. `bi120` to `bi259` are taken.
+- **Quiz from a 046 label set** (H10, step 4, optional, after step 2): read `bmg_workspace_v1` and never write it;
+  add it to 062's registry row as `reads`.
 - **Map questions and the team tournament — shipped (SS demo round 2,
   `smoke-map-tournament.mjs`, 74 assertions):** a Map Questions category drawn
   from 046's vector data, and a tournament mode (teams, turn rotation, points,

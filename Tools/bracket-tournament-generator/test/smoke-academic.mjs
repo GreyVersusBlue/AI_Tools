@@ -305,7 +305,7 @@ await settle(page, 200);
 eq(await page.$$eval('#acSource option', os => os.map(o => o.textContent)),
   await page.evaluate(() => QuestionBank.sources({ peek: true }).map(QuestionBank.sourceLabel)), 'the chooser\'s options are the module\'s, word for word');
 eq(await page.$$eval('#acSource option', os => os.map(o => o.textContent)),
-  ['My question bank (10 questions)', 'Cultural Trivia (built in, 30 questions, read-only)', 'Geography Bee (built in, 90 questions, read-only)'], 'the bank and the two built-in sets, as 030 and 040 list them');
+  ['My question bank (10 questions)', 'Cultural Trivia (built in, 30 questions, read-only)', 'Geography Bee (built in, 150 questions, read-only)'], 'the bank and the two built-in sets, as 030 and 040 list them');
 eq(await page.$$eval('#acUnit option', os => os.map(o => o.textContent)), ['Every unit', 'Deltas', 'Markup', 'Rivers'], 'the Unit filter lists the source\'s units');
 ok(/^9 questions: enough for 3 matches at 3 a match/.test(await page.textContent('#acSupply')), 'the card counts the questions a match can use (the one with no answer is not one): ' + await page.textContent('#acSupply'));
 ok(/one point/.test(await page.textContent('#acRule')) && /tie decides nothing/i.test(await page.textContent('#acRule')), 'and states the rule');
@@ -576,7 +576,7 @@ console.log('020 — the named sets 030 keeps are in the chooser; a match deals 
   await build(sp, 'Named', ['Otters', 'Herons', 'Minnows', 'Kestrels']);
   await sp.check('#acOn');
   await settle(sp, 200);
-  eq(await sp.$$eval('#acSource option', os => os.map(o => o.textContent)), ['My question bank (10 questions)', 'Unit 3 review (named set, 4 questions)', 'Cultural Trivia (built in, 30 questions, read-only)', 'Geography Bee (built in, 90 questions, read-only)'], 'the chooser lists the named set after the bank, beside the built-in sets');
+  eq(await sp.$$eval('#acSource option', os => os.map(o => o.textContent)), ['My question bank (10 questions)', 'Unit 3 review (named set, 4 questions)', 'Cultural Trivia (built in, 30 questions, read-only)', 'Geography Bee (built in, 150 questions, read-only)'], 'the chooser lists the named set after the bank, beside the built-in sets');
   await sp.selectOption('#acSource', 'named:' + SET_ID);
   await settle(sp, 200);
   eq((await bracket(sp, 'Named')).academic.source, 'named:' + SET_ID, 'choosing the named set stores it in the bracket\'s source');
