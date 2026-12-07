@@ -1,4 +1,4 @@
-// layouts.test.mjs — pdb-layouts.js, 072's four layouts (improvement list E11, session 1). Pure Node, no browser.
+// layouts.test.mjs — pdb-layouts.js, 072's four layouts (improvement list E11). Pure Node, no browser.
 //
 //   node Tools/plot-diagram-builder/test/layouts.test.mjs
 //
@@ -107,6 +107,44 @@ m = wrap(clone()); m.wordBank = (n) => L.wordBank(n).slice(1);
 ok(checkBank(m).some((p) => p.includes('not the labels')), 'mutant: a word bank missing a label is caught');
 m = wrap(clone()); let flip = false; m.wordBank = (n) => { flip = !flip; return flip ? L.wordBank(n) : L.wordBank(n).reverse(); };
 ok(checkBank(m).some((p) => p.includes('not fixed')), 'mutant: a word bank that changes between calls is caught');
+
+// ── session 2: point of view, mood, evidence, the arrival normaliser, the worked example ──
+eq(L.POV, ['first person', 'third person limited', 'third person omniscient', 'second person', 'not sure'], 'the point-of-view choices');
+for (const p of L.POV) eq(L.normalizePov('  ' + p + ' '), p, `pov ${p} stays, trimmed`);
+for (const bad of [undefined, null, '', 'First Person', 'third person', 5, {}, ['first person']]) eq(L.normalizePov(bad), '', `pov ${JSON.stringify(bad)} is dropped`);
+
+const ev = L.normalizeEvidence({ climax: { quote: '  q  ', page: ' 12 ' }, rising: { quote: '', page: '' }, cause1: { page: 4 }, junk: { quote: 'x' }, falling: 'text', end: null, event1: { quote: {}, page: ['1'] } });
+eq(ev, { climax: { quote: 'q', page: '12' }, cause1: { quote: '', page: '4' } }, 'evidence: known keys, trimmed strings, empty and junk entries dropped');
+for (const bad of [undefined, null, 'x', 3, []]) eq(L.normalizeEvidence(bad), {}, `evidence ${JSON.stringify(bad)} is empty`);
+
+eq(['12', ' 3 ', '12-13', '12–13', '4, 9', '4 and 9', 'p. 7', 'ch. 2', 'xii', ''].map(L.pageText),
+  ['p. 12', 'p. 3', 'pp. 12-13', 'pp. 12–13', 'pp. 4, 9', 'pp. 4 and 9', 'p. 7', 'ch. 2', 'xii', ''], 'page text');
+eq(L.quoteText(' Go. '), '“Go.”', 'a quote gets quote marks');
+eq(L.quoteText('"Go," she said.'), '"Go," she said.', 'one typed with its own mark keeps it');
+eq(L.quoteText('  '), '', 'no quote, no marks');
+
+eq(L.evidenceList({ evidence: { resolution: { quote: 'b', page: '2' }, exposition: { page: '1' }, cause1: { quote: 'z' } } }),
+  [{ key: 'exposition', label: 'Exposition', quote: '', page: 'p. 1' }, { key: 'resolution', label: 'Resolution', quote: '“b”', page: 'p. 2' }], 'the list is the layout\'s boxes with evidence, in diagram order');
+eq(L.evidenceList({ layout: 'causeeffect', evidence: { cause1: { quote: 'z' }, climax: { quote: 'c' } } }).map((r) => r.label), ['Cause 1'], 'only the layout shown');
+eq(L.evidenceList({}), [], 'none without evidence');
+
+const six = { title: 'T', author: 'A', characters: 'c', setting: 's', conflict: 'k', theme: 't' };
+const old = L.normalizeDiagram({ ...six, stages: { climax: 'x' }, name: 'N', extra: 1 });
+eq(Object.keys(old), ['title', 'author', 'characters', 'setting', 'conflict', 'theme', 'stages'], 'an arrival with none of the new fields has none of them');
+eq(L.normalizeDiagram({ ...six, title: '  spaced  ' }).title, '  spaced  ', 'the six old text fields are not trimmed (an old link opens as before)');
+const full = L.normalizeDiagram({ ...six, layout: 'bme', pov: 'second person', mood: ' calm ', evidence: { middle: { quote: ' m ', page: ' 8 ' } } });
+eq([full.layout, full.pov, full.mood, full.evidence], ['bme', 'second person', 'calm', { middle: { quote: 'm', page: '8' } }], 'all four new fields arrive, trimmed');
+const junk = L.normalizeDiagram({ ...six, layout: 'spiral', pov: 'omniscient', mood: '   ', evidence: { middle: { quote: ' ' } } });
+eq(['layout' in junk, 'pov' in junk, 'mood' in junk, 'evidence' in junk], [false, false, false, false], 'junk and blank values are not written');
+
+const ex = L.example();
+eq([ex.title, ex.pov, ex.mood], ['The Lantern at Marrow Cove', 'third person limited', 'tense, then hopeful'], 'the example\'s story, point of view and mood');
+eq(L.evidenceList(ex).map((r) => r.label), ['Climax', 'Resolution'], 'with two quotes');
+ok(L.evidenceList(ex).every((r) => r.quote.length > 20 && /^p\. \d+$/.test(r.page)), 'each with words and a page');
+ok(L.keys('mountain').every((k) => ex.stages[k]), 'every mountain stage filled');
+eq(L.normalizeDiagram(ex).evidence, ex.evidence, 'it survives the normaliser');
+ex.evidence.climax.quote = 'changed';
+ok(L.example().evidence.climax.quote !== 'changed', 'each call is a fresh copy');
 
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

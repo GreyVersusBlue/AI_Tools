@@ -14236,14 +14236,9 @@ default.
 
 ### 072 — Story Elements / Plot Diagram Builder
 
-*`Tools/072-plot-diagram-builder.html`, support in `Tools/plot-diagram-builder/`. Improvement list E11 session 1
-shipped 2026-12-06 (AI-218, v757): four layouts (plot mountain, story map, beginning-middle-end, cause and effect)
-and the two blank prints, see HISTORY. **Session 2 is left:** evidence quote and page under each stage (printed and
-presented as an "Evidence from the text" list below the diagram), point of view and mood in the story elements, and
-"Print the worked example" (the sample story, printed without touching any save) — each with its field added to
-`blankState`, `populateFields` and `normalizeDiagram` (a share link drops anything not added there), and
-`PdbLayouts`' keys unchanged. `buildPrintHtml(st, mode)` and `buildPresentHtml(st)` already take a state, so the
-example print is one more call.*
+*`Tools/072-plot-diagram-builder.html`, support in `Tools/plot-diagram-builder/`. Improvement list E11 is complete
+(AI-218 v757: four layouts and the two blank prints; AI-250 v789: evidence quotes, point of view and mood, the
+worked-example print); see HISTORY.*
 
 #### Quick Wins
 
