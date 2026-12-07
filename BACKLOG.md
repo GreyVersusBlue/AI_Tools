@@ -13719,11 +13719,6 @@ theme.
   `HISTORY.md`. Each save holds its text and its own word bank.
 - ~~**A guided "pick one word of each type" flow**~~ — shipped (v756, E12 session 1,
   2026-12-06): **Play aloud** on the stage, one prompt at a time, a reveal; see `HISTORY.md`.
-- **E12 session 2 (open): five middle-school stories** (grades 6 to 8; 100 to 150 words,
-  at least 10 blanks, at least 4 of the seven new tags, past tense, no a / an before a
-  blank), appended to `ml-data.js` after the seventh (append-only), then the Opus proofread
-  of them. `ml-data.test.mjs` and `smoke-play.mjs` already cover any story added there with
-  no edit.
 - **JSON export/import** for a built custom story + its word choices, so
   a particularly good one can be shared between teachers.
 

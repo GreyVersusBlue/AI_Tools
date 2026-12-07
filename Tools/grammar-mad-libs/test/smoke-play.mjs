@@ -16,9 +16,11 @@
 //   - nothing is stored (localStorage is byte for byte what it was);
 //   - the printed worksheet, with each print option, keeps every blank, label
 //     and key row inside its box at those sizes and on a letter page, the key
-//     matches the blank order, and Chromium's PDF has one page more with the key.
+//     matches the blank order, and Chromium's PDF has one page more with the key; the worksheet is one page
+//     inside 0.4in margins too.
 // Also the seven new tags in the bank editor, tag chips, the random fill and the
-// hyphen fix in a blank's label. Run it again under DejaVu Sans (CI's only font).
+// hyphen fix in a blank's label; every story's preview inside its boxes at those
+// sizes and 360px, with no sideways scroll. Run it again under DejaVu Sans (CI's only font).
 //
 // Exits 1 on any failure.
 
@@ -124,13 +126,13 @@ const MEASURE = () => {
   ok(filled.every((w, i) => wb2[order[i]].includes(w)), 'each random word comes from its own tag\'s bank: ' + JSON.stringify(filled));
   await page.click('#clearFillBtn');
   eq(await page.$$eval('#storyPreview .tag-label', es => es.map(e => e.textContent)),
-    ['(pronoun subject)', '(pronoun object)', '(preposition)', '(conjunction)', '(verb ing)', '(verb past)', '(comparative)', '(verb ed)'],
-    'preview labels space the hyphen');
+    ['(subject pronoun)', '(object pronoun)', '(preposition)', '(conjunction)', '(-ing verb)', '(past-tense verb)', '(comparative)', '(past-tense verb (-ed))'],
+    'preview labels are the key\'s labels, and tell the two past tags apart');
   // the fix: a tag with two hyphens is spaced at both
   await page.fill('#customText', 'The {very-long-tag} ran.');
   await page.click('#useCustomBtn');
   eq(await page.$eval('#storyPreview .tag-label', e => e.textContent), '(very long tag)', 'every hyphen of a blank\'s label is spaced');
-  eq(await page.$eval('#bankBox', e => /very long tag:/.test(e.textContent)), true, 'and in the word-bank box');
+  eq(await page.$eval('#bankBox', e => /Very long tag:/.test(e.textContent)), true, 'and in the word-bank box');
   await page.context().close();
 }
 
@@ -293,7 +295,7 @@ const MEASURE = () => {
       const tag = `story ${ti} ${mode}${key ? '+key' : ''}`;
       const rows = labelsOf[ti];
       const blankTexts = await page.$$eval('#printStory .tag-label', es => es.map(e => e.textContent));
-      const wantTexts = rows.map(r => '(' + (mode === 'number' ? r.n : key ? r.n + '. ' + r.tag.replace(/-/g, ' ') : r.tag.replace(/-/g, ' ')) + ')');
+      const wantTexts = rows.map(r => '(' + (mode === 'number' ? r.n : key ? r.n + '. ' + r.label : r.label) + ')');
       eq(blankTexts, wantTexts, `${tag}: the printed blank labels`);
       eq(await page.$eval('#printKey', e => e.hidden), !key, `${tag}: the key page is ${key ? 'on' : 'off'}`);
       if (key) {
@@ -304,7 +306,7 @@ const MEASURE = () => {
         eq(await page.$eval('#printKey', e => e.textContent), '', `${tag}: no key text is built`);
       }
       // the page holds the same words as the screen's story
-      eq(await page.$eval('#printStory', e => e.textContent.replace(/\([^)]*\)/g, '()').replace(/\s+/g, '')),
+      eq(await page.$eval('#printStory', e => e.textContent.replace(/\([^()]*\)/g, '()').replace(/\s+/g, '')),
         T[ti].replace(/\{[a-z-]+\}/g, '()').replace(/\s+/g, ''), `${tag}: the printed story is the story`);
       // the box check, on paper and at the other sizes
       await page.emulateMedia({ media: 'print' });
@@ -354,6 +356,10 @@ const MEASURE = () => {
         const pages = await pdfPages();
         if (!key) { base[ti] = pages; eq(pages, 1, `${tag}: the worksheet is one page in Chromium's PDF`); }
         else eq(pages, base[ti] + 1, `${tag}: the key is exactly one more page`);
+        if (!key) {
+          const m = await page.pdf({ format: 'Letter', margin: { top: '0.4in', bottom: '0.4in', left: '0.4in', right: '0.4in' } });
+          eq((m.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length, 1, `${tag}: still one page inside 0.4in printer margins`);
+        }
       }
       await page.emulateMedia({ media: 'screen' });
       await page.setViewportSize({ width: 1280, height: 720 });
@@ -364,10 +370,57 @@ const MEASURE = () => {
   const fresh = await open();
   await fresh.click('#printBtn');
   const first = await fresh.$$eval('#printStory .tag-label', es => es.map(e => e.textContent));
-  ok(first.every(t => /^\([a-z ]+\)$/.test(t)), 'untouched print options print "(part of speech)" labels as before');
+  ok(first.every(t => /^\([a-z -]+\)$/.test(t)), 'untouched print options print "(part of speech)" labels, unnumbered');
   eq(await fresh.$eval('#printKey', e => e.hidden), true, 'and no key');
   await fresh.context().close();
   eq(page.__errs.length, 0, 'no page errors while printing: ' + JSON.stringify(page.__errs.slice(0, 3)));
+  await page.context().close();
+}
+
+/* ── 6. The page itself: every story's preview in its box, and no sideways scroll ── */
+{
+  const page = await open();
+  const T = await texts(page);
+  for (const [w, h] of SIZES.concat([[360, 740]])) {
+    await page.setViewportSize({ width: w, height: h });
+    for (let ti = 0; ti < T.length; ti++) {
+      await page.selectOption('#templateSelect', String(ti));
+      for (const fill of [false, true]) {
+        if (fill) await page.click('#fillRandomBtn');
+        const probs = await page.evaluate(() => {
+          const out = [];
+          const de = document.documentElement;
+          if (de.scrollWidth > de.clientWidth) out.push(`the page scrolls sideways (${de.scrollWidth} in ${de.clientWidth})`);
+          const inside = (el, box, what) => {
+            const a = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+            if (a.left < b.left - 1 || a.right > b.right + 1) out.push(what + ' leaves its box sideways');
+          };
+          const story = document.getElementById('storyPreview');
+          const blanks = [...story.querySelectorAll('.blank')];
+          blanks.forEach((b, i) => {
+            inside(b, story, 'blank ' + (i + 1));
+            const lab = b.querySelector('.tag-label');
+            if (lab) inside(lab, b, 'label ' + (i + 1));
+          });
+          for (let i = 0; i < blanks.length; i++) for (let j = i + 1; j < blanks.length; j++) {
+            for (const a of blanks[i].getClientRects()) for (const b of blanks[j].getClientRects()) {
+              if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) out.push(`blanks ${i + 1} and ${j + 1} overlap`);
+            }
+          }
+          const bank = document.getElementById('bankBox');
+          const groups = [...bank.querySelectorAll('.bank-group')];
+          groups.forEach((g, i) => {
+            inside(g, bank, 'bank line ' + (i + 1));
+            if (g.scrollWidth > g.clientWidth + 1) out.push(`bank line ${i + 1} clips`);
+            if (i && g.getBoundingClientRect().top < groups[i - 1].getBoundingClientRect().bottom - 1) out.push(`bank lines ${i} and ${i + 1} overlap`);
+          });
+          return out;
+        });
+        ok(probs.length === 0, `${w}x${h} story ${ti} preview${fill ? ' filled' : ''}: ${probs.slice(0, 3).join('; ') || 'inside its boxes'}`);
+      }
+    }
+  }
+  eq(page.__errs.length, 0, 'no page errors on the page: ' + JSON.stringify(page.__errs.slice(0, 3)));
   await page.context().close();
 }
 
