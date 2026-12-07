@@ -1,5 +1,5 @@
 /* Daily Editing / DOL Warm-Up Generator (055): the built-in sentences, as data.
-   Until v762 these rows sat in the page's inline script as BUILTIN. They are
+   Until v763 these rows sat in the page's inline script as BUILTIN. They are
    here, word for word, so the bank can grow (improvement list E01) without the
    page growing with it, and so a pure-Node test can read every row
    (test/bank-logic.test.mjs, which loads this file in a vm).
@@ -25,7 +25,7 @@
    those ids. So APPEND ONLY: a row put in above another, or taken out, would
    hide the wrong sentence for everyone who has hidden one. b0 to b23 are the
    original twenty-four (their wording is improvement F1's, AI-94); their grade
-   and why came with E01 part A (v762). Real curly quotes and apostrophes, as
+   and why came with E01 part A (v763). Real curly quotes and apostrophes, as
    characters, never an HTML entity: the page sets every sentence with
    textContent or escapes it. */
 (function (global) {

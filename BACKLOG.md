@@ -12868,6 +12868,13 @@ response slip gives the activity a measurable outcome.
   nothing until the button is pressed. A simulation with no memory starts with no list chosen. A
   list that is no longer saved is named, not guessed. Clear names keeps the memory. The name is in
   no shared file or link and an opened file brings none. `test:civics-sim-roster` (port 8644).
+- **More templates and a "Run it" view (improvement list H09; spec `social-studies.md` "### H09").** Part 1 done
+  2026-12-06 (AI-226, v762): Supreme Court Case: Tinker v. Des Moines, How a Bill Becomes a Law, Presidential
+  Election (`HISTORY.md`). **Left:** part 2, three more templates (`city_council`, `roman_senate`,
+  `trade_negotiation`, with the spec's content brief; the Roman facts checked against Plutarch and a standard text),
+  added before `blank` with cases in `smoke-simulation-kit.mjs` like part 1's (the menu count goes to eleven); then the
+  "Run it" projector view (a `Stage` view with the agenda phase, its cue, a `Countdown` per phase, and Aye/Nay/Abstain
+  counters with Undo kept in page memory only) and its suite `smoke-run-view.mjs` (`test:civics-run`).
 
 #### Moonshot / North Star
 
@@ -13187,7 +13194,7 @@ this gets without a server" version of this tool.
 
 - **Done (AI-94, 2026-12-03, v618).** The 24 built-in pairs proofread: `b20` is a real run-on with a real fix, and a Pronouns error type holds `b4`. HISTORY has the detail.
 - **Done (rank 87, 2026-11-01, v511).** Import a whole custom bank from a pasted list: an "Add many sentences at once" card on the Sentence bank tab (`daily-editing-warmup-generator/deg-import.js`), tab or `|` between the broken and the fixed sentence, an optional third cell for the error type, a preview before anything is stored. Left out on purpose: a file chooser (paste only), and the 500-sentence cap is a guess.
-- **Done (AI-224, 2026-12-06, v762; improvement list row 117, E01 part A).** Grade tiers and a "why" per correction: the built-ins moved to
+- **Done (AI-224, 2026-12-06, v763; improvement list row 117, E01 part A).** Grade tiers and a "why" per correction: the built-ins moved to
   `daily-editing-warmup-generator/deg-bank.js` (`DegBank = { LABELS, ROWS }`, rows `[broken, fixed, category, grade, why]`, append only), every category
   menu is built from its labels with seven new types (commas, dialogue, pronoun case, verb tense, fragments, semicolons, mixed), a Grade menu (6, 7, 8;
   a teacher's own sentences always show), Reveal shows the why, the printed keys carry it under "Show the why in the key", and a teacher's sentence may
@@ -13204,7 +13211,7 @@ this gets without a server" version of this tool.
 - **Open (E02 part 2, `ela.md` "### E02" step 4): the "Edit the paragraph" tab.** `deg-paragraphs.js` (`DegParagraphs`), 24 paragraphs (8 per grade,
   4 to 6 sentences, 4 to 7 planted errors from E01's category keys, aligned `broken`/`fixed` arrays and an error list with whys), a projector view with
   Reveal and a numbered error list, a print with generous line spacing and a key page, `smoke-paragraph.mjs` (new port) and the second-model proofread.
-  E01's category keys and grades exist since v762 (the week already follows the page's Grade menu, so "up to two error types plus grade" is met);
+  E01's category keys and grades exist since v763 (the week already follows the page's Grade menu, so "up to two error types plus grade" is met);
   the paragraphs are best written after E01 part B fills the new types.
 
 #### Moonshot / North Star
@@ -13223,7 +13230,7 @@ sentences on loop.
   (adds UI complexity to every built-in row) or as a single "exclude these
   IDs" list a teacher rarely touches? The former is more discoverable; the
   latter is less code.
-- ~~Is a why-explanation worth writing for all 24 built-ins?~~ Decided in E01 part A (v762): every built-in has one; a teacher's own
+- ~~Is a why-explanation worth writing for all 24 built-ins?~~ Decided in E01 part A (v763): every built-in has one; a teacher's own
   sentence's why is optional.
 
 #### Platform themes that matter here

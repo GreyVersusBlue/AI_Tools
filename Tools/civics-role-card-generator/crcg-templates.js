@@ -35,7 +35,18 @@
      presented in the room, not outside facts. */
   var MOCK_TRIAL_CASE = 'Case: In re Search of Locker #214, Roosevelt Middle School. On a Tuesday morning, an assistant principal received an anonymous tip that a student, Casey Bennett, was keeping a vape pen in locker #214. Without asking Casey first, the assistant principal opened the locker with the master key and found a vape pen wrapped in a jacket. School policy says lockers are school property and can be searched when there is reasonable suspicion. Casey says the tip was unreliable and the search violated their privacy.';
 
-  var DEFAULT_LEVELS = ['4 Strong', '3 Solid', '2 Developing', '1 Beginning'];
+  /* Shared openings for the three H09 templates' case files. Every role in a
+     template starts from the same facts, the way real parties share one
+     record, and each role's own paragraph follows. The Tinker facts follow
+     the opinion, 393 U.S. 503 (1969); the holding is kept out of every case
+     file and revealed only in the last agenda cue. */
+  var TINKER_FACTS = 'Case file: Tinker v. Des Moines Independent Community School District. In December 1965, a group of students and adults in Des Moines, Iowa decided to wear black armbands during the holiday season to mourn those killed in the Vietnam War and to support a truce. The principals of the city\'s schools heard about the plan, and on December 14 they adopted a rule: a student wearing an armband would be asked to remove it, and a student who refused would be suspended until coming back without it. On December 16, Mary Beth Tinker (13) and Christopher Eckhardt (16) wore armbands to school, and John Tinker (15) wore his the next day. All three were sent home and suspended, and they did not return until after New Year\'s Day, when the planned time for the armbands was over. Their parents sued the school district in federal court.';
+
+  var GARDEN_BILL = 'H.R. 101, the School Garden Grant Act, is a made-up bill. It would give public middle schools grants of up to $5,000 each to build and run a vegetable garden, paid from a $10 million fund over two years. Each school that receives a grant would report once a year on what it grew and how classes used the garden.';
+
+  var ELECTION_RULES = 'This election takes place in a made-up country with three states and an Electoral College like the one the United States uses. All of a state\'s electoral votes go to the candidate who wins the most votes in that state. The Large State has 7 electoral votes, the Medium State 5, and the Small State 3: 15 in all, so a candidate needs 8, a majority, to win. In the United States there are 538 electoral votes and a candidate needs 270. Every state but Maine and Nebraska gives all of its electoral votes to the candidate who wins the state.';
+
+  var DEFAULT_LEVELS =['4 Strong', '3 Solid', '2 Developing', '1 Beginning'];
 
   /* The three reflection prompts every template ships. They are the same
      questions in every simulation on purpose: students answer the same three
@@ -213,6 +224,120 @@
         { name: 'Represents the state, not the self', top: 'Argues the assigned position even when it differs from their own opinion.' },
         { name: 'Prepared evidence', top: 'Uses a specific comparison or fact from the case file, not just a preference.' },
         { name: 'Works toward a compromise', top: 'Names something they could give up, not only what they must have.' },
+        { name: 'Civil tone', top: 'Disagrees with the argument and never with the person making it.' }
+      ]
+    },
+
+    /* The three templates below (H09 part 1, 2026-12-06) follow the same house
+       rules. The bill is fictional and not about any party's agenda; the
+       election is between two fictional parties in a fictional country; the
+       court case is a real decided case whose roles are jobs (counsel, justice,
+       clerk), and the holding is revealed only in the last agenda cue. */
+    supreme_court_tinker: {
+      label: 'Supreme Court Case: Tinker v. Des Moines',
+      title: 'Supreme Court: Tinker v. Des Moines Independent Community School District',
+      roles: [
+        { role: 'Chief Justice', position: 'Presides over the Court. Votes like every other Justice.', copies: 1, points: ['Read the question presented before argument begins', 'Keep each side to its time and call on Justices with questions', 'Lead the conference: you speak first, then each Justice in turn'], caseFile: TINKER_FACTS + ' You preside. Open the session by reading the question presented aloud: did the school district violate the students\' First Amendment right to free speech when it suspended them for wearing black armbands? Keep each side to its time. In conference you speak first, then each Justice speaks once before anyone speaks twice, and only the Justices are in the room. Your vote counts once, the same as every other Justice.', ballot: true },
+        { role: 'Associate Justice', position: 'One of the Court\'s nine. Hears both sides, then votes.', copies: 8, points: ['Write one question for each side before argument begins', 'Interrupt counsel with a question, as real Justices do', 'In conference, name the one fact or rule that decides it for you'], caseFile: TINKER_FACTS + ' You are one of the nine Justices. You decide the case from the facts above, the words of the First Amendment, and what counsel argue in the room. The First Amendment says, in part, that "Congress shall make no law ... abridging the freedom of speech." Through the Fourteenth Amendment, it limits state and local governments too, including public schools. Your job is to decide where a public school\'s power to keep order ends and a student\'s right to speak begins. Write one question for each side before argument starts, and ask it.', ballot: true },
+        { role: 'Counsel for the Students', position: 'Argues the school violated the students\' right to free speech.', copies: 2, points: ['Open with the question and your answer in one sentence', 'Show the armbands were silent and caused no disruption', 'Point out the school allowed other symbols but banned this one'], caseFile: TINKER_FACTS + ' You represent the students. Your case: wearing a black armband is a form of speech, and the First Amendment protects it. The armbands were quiet and passive. The students did not shout, march, or skip class, and the school had no evidence that anyone\'s classwork was interrupted. A few students made hostile remarks, but there were no threats or acts of violence. The school allowed students to wear other symbols, including political campaign buttons, and banned only this one, because of the message it carried. Be ready for a Justice to ask: if a school must wait for a disruption, how is it supposed to keep order?' },
+        { role: 'Counsel for the School District', position: 'Argues the school acted within its power to keep order.', copies: 2, points: ['Open with the question and your answer in one sentence', 'Explain why school officials must be able to act before trouble starts', 'Point out that the trial court agreed with the district'], caseFile: TINKER_FACTS + ' You represent the school district. Your case: school officials are responsible for an orderly place to learn, and they must be able to act before trouble starts, not only after. The war was a deeply divisive subject in 1965, and a former student of one of the high schools had been killed in Vietnam. Officials expected that armbands about the war could lead to arguments, distraction, and even fights in the halls. The rule was announced before the armbands were worn, and it applied to every student who wore an armband. The federal trial court agreed that the rule was reasonable. Be ready for a Justice to ask: what actually happened at school that disrupted classes?' },
+        { role: 'Law Clerk', position: 'Neutral. Briefs the Justices on both sides before argument.', copies: 2, points: ['Summarize each side\'s best argument in two sentences', 'Explain how the lower courts ruled', 'Answer factual questions without saying which side should win'], caseFile: TINKER_FACTS + ' You are a law clerk. Real clerks help the Justices prepare, but they do not decide the case and they do not sit in conference. Before argument, give the Justices a short, fair briefing: each side\'s best argument in two sentences, and what the lower courts did. The federal trial court dismissed the students\' case and found the rule reasonable. The court of appeals heard it with all of its judges, split evenly, and so left that ruling in place. If a Justice asks what you think, say it is the Court\'s decision to make.' },
+        { role: 'Court Reporter', position: 'Neutral. Keeps the record and reads back the vote.', copies: 1, points: ['Write down the main point each counsel makes', 'Record each Justice\'s question in a few words', 'Count the votes and read the result back to the Court'], caseFile: 'You keep the record of the argument. Write down the main point each counsel makes and, in a few words, every question a Justice asks. When the Justices have voted, collect the vote cards, count them out loud, and read back the result as a number, such as "five to four." You do not argue and you do not vote.' }
+      ],
+      agenda: [
+        { name: 'The Court is called to order', minutes: 3, cue: 'Chief Justice reads the question presented aloud. Counsel sit at their tables; Justices sit in a row at the front.' },
+        { name: 'Law clerks brief the Justices', minutes: 6, cue: 'Two sentences per side, then how the lower courts ruled. Clerks do not say who should win.' },
+        { name: 'Argument for the students', minutes: 8, cue: 'Counsel speak to the Justices, not the room. Justices may interrupt with questions at any time.' },
+        { name: 'Argument for the school district', minutes: 8, cue: 'Same rules. Ask the Justices to save their strongest question for this side too.' },
+        { name: 'Conference', minutes: 10, cue: 'Only the Justices talk. The Chief Justice speaks first, then each Justice once. Vote cards are filled in and collected.' },
+        { name: 'Decision, and what really happened', minutes: 10, cue: 'Announce the room\'s result. Then reveal the real one: on February 24, 1969 the Court ruled 7 to 2 for the students. Students and teachers do not "shed their constitutional rights to freedom of speech or expression at the schoolhouse gate." A school may limit student speech if it can reasonably expect the speech to materially and substantially interfere with the work and discipline of the school. Justices Black and Harlan dissented.' }
+      ],
+      ballot: {
+        title: 'Justice\'s Vote',
+        question: 'Did the school violate the students\' First Amendment rights by punishing them for wearing armbands?',
+        instructions: 'Circle one, then write the one fact or rule that decided it for you.',
+        options: ['Yes, their rights were violated', 'No, the school acted within its power'],
+        names: true
+      },
+      rubric: [
+        { name: 'Knows the facts of the case', top: 'States what the students did and what the school did without reading the case file.' },
+        { name: 'Uses the rule', top: 'Connects the argument to the words of the First Amendment or to a test a court could apply.' },
+        { name: 'Answers the question asked', top: 'Responds to a Justice\'s actual question instead of repeating the opening.' },
+        { name: 'Represents the side, not the self', top: 'Argues the assigned side even when it differs from their own opinion.' },
+        { name: 'Civil tone', top: 'Disagrees with the argument and never with the person making it.' }
+      ]
+    },
+
+    bill_to_law: {
+      label: 'How a Bill Becomes a Law',
+      title: 'How a Bill Becomes a Law: H.R. 101, the School Garden Grant Act',
+      roles: [
+        { role: 'Bill Sponsor (House)', position: 'The Representative who introduced the bill.', copies: 1, points: ['Introduce H.R. 101 and explain it in one minute', 'Answer questions at the committee hearing', 'Ask your fellow Representatives for a yes vote'], caseFile: GARDEN_BILL + ' You are the Representative who wrote and introduced H.R. 101. Only a member of Congress can introduce a bill, and you did it in the House, so the House acts on it first. Explain what the bill does in one minute, without reading this card. Expect hard questions about cost and about who waters the gardens in July. Decide in advance which amendment you could accept and which would make you vote against your own bill.', ballot: true },
+        { role: 'House Committee Chair', position: 'Runs the House committee hearing and markup.', copies: 1, points: ['Hold the hearing: call the sponsor, then take questions', 'Run the markup: members move amendments, the committee votes', 'Report the bill to the full House, or let it stop here'], caseFile: GARDEN_BILL + ' You chair the House committee the bill was sent to. Most bills that are introduced never get past a committee, and you are the reason why: you decide whether the bill gets a hearing at all. Today it does. Run the hearing (the sponsor speaks, members ask questions), then the markup, where members propose changes to the wording and the committee votes on each one. Finish by asking the committee whether to report the bill to the full House.', ballot: true },
+        { role: 'Representative', position: 'A member of the House. One vote, in the House only.', copies: 9, points: ['Ask the sponsor one question at the hearing', 'Propose or support one change to the wording', 'Vote on the bill when it reaches the House floor'], caseFile: GARDEN_BILL + ' You are a member of the House of Representatives. Decide how you will vote from the arguments, not from who is speaking. Supporters say gardens teach science, nutrition, and patience, and give students fresh food. People with doubts ask whether $10 million should go to gardens instead of other needs, and who will care for a garden over the summer. A majority of the House must vote yes for the bill to go on to the Senate.', ballot: true },
+        { role: 'Senate Committee Chair', position: 'Runs the Senate committee that receives the bill.', copies: 1, points: ['Hold a short Senate hearing on the House-passed bill', 'Offer the Senate\'s amendment: a summer care plan', 'Serve on the conference committee if the texts differ'], caseFile: GARDEN_BILL + ' You chair the Senate committee that receives the bill after the House passes it. The Senate does not have to accept the House\'s wording. Your committee wants one change: every school that receives a grant must file a plan for who cares for the garden over the summer. If the Senate passes the bill with that change, the two chambers have passed different texts, and a conference committee from both chambers must agree on one version. Both chambers must then pass exactly the same text before it can go to the President.', ballot: true },
+        { role: 'Senator', position: 'A member of the Senate. One vote, in the Senate only.', copies: 8, points: ['Listen to the House sponsor explain the bill', 'Decide whether to support the summer care plan amendment', 'Vote on the bill when it reaches the Senate floor'], caseFile: GARDEN_BILL + ' You are a Senator. The House has already passed this bill, but the Senate gives it a fresh look and a separate vote. Your committee chair wants to add a summer care plan. Decide whether that change makes the bill better or just makes it slower. A majority of the Senate must vote yes for the bill to pass the Senate.', ballot: true },
+        { role: 'President', position: 'Signs or vetoes the bill once both chambers pass the same text.', copies: 1, points: ['Listen to the debate in both chambers without speaking', 'Sign the bill, or veto it and give your reasons in writing', 'Explain to the class what happens if you do neither'], caseFile: GARDEN_BILL + ' You are the President. You do not vote in either chamber, but nothing becomes law without passing through you. When both chambers have passed the same text, you have three choices. You can sign it, and it becomes law. You can veto it and send it back to the House with your reasons; Congress can then override you, but only with a two-thirds vote in each chamber (here, 8 of the 11 House members and 6 of the 9 Senators if everyone votes). Or you can do nothing: if Congress is in session, the bill becomes law without your signature after 10 days, not counting Sundays.' }
+      ],
+      agenda: [
+        { name: 'The bill is introduced', minutes: 4, cue: 'The sponsor introduces H.R. 101 in the House, and it is sent to a committee. Point out that most bills stop at this next step.' },
+        { name: 'House committee hearing and markup', minutes: 9, cue: 'Chair runs a hearing, then the markup. Each amendment is moved, seconded, and voted on by the committee.' },
+        { name: 'House debate and vote', minutes: 9, cue: 'One minute per speaker, alternating for and against. Representatives vote; a majority passes it to the Senate.' },
+        { name: 'Senate committee and Senate vote', minutes: 10, cue: 'The Senate committee adds the summer care plan. Senators debate briefly and vote on the bill as amended.' },
+        { name: 'Conference: one text for both chambers', minutes: 7, cue: 'Sponsor, House chair, Senate chair, and two Senators agree on one text. Both chambers then pass that exact text.' },
+        { name: 'The President acts, and debrief', minutes: 8, cue: 'Sign, veto, or wait. If it is vetoed, each chamber votes on an override by show of hands: two-thirds of each is needed.' }
+      ],
+      ballot: {
+        title: 'Roll-Call Vote Card',
+        question: 'On passage of H.R. 101, the School Garden Grant Act:',
+        instructions: 'Use this card for your own chamber\'s vote. Circle your vote and write one sentence of reasoning. A roll-call vote is public, so put your name on it.',
+        options: ['Yea', 'Nay', 'Present'],
+        names: true
+      },
+      rubric: [
+        { name: 'Knows the steps', top: 'Can name where the bill is right now and what has to happen next.' },
+        { name: 'Knows the bill', top: 'Can say what H.R. 101 actually does without reading the card.' },
+        { name: 'Prepared evidence', top: 'Gives a reason from the case file or from school life, not just a preference.' },
+        { name: 'Follows the rules of debate', top: 'Waits to be recognized, keeps to the time, and speaks to the chair.' },
+        { name: 'Civil tone', top: 'Disagrees with the argument and never with the person making it.' }
+      ]
+    },
+
+    presidential_election: {
+      label: 'Presidential Election (Electoral College)',
+      title: 'Presidential Election: Harbor Party vs. Prairie Party',
+      roles: [
+        { role: 'Candidate, Harbor Party', position: 'Running for President. Needs 8 electoral votes to win.', copies: 1, points: ['Give a two-minute speech on your three plans', 'Visit each state table and listen to what its voters want', 'Decide which states to spend your time on, and say why'], caseFile: ELECTION_RULES + ' You are the Harbor Party\'s candidate. Your party\'s plans: build a new ferry line between the coastal towns, train workers for jobs at the port, and fix the old sea wall before the next big storm. You have only so much time for campaign stops, and each state is worth a different number of electoral votes. Remember that winning a state by one vote is worth exactly as much as winning it by every vote.' },
+        { role: 'Candidate, Prairie Party', position: 'Running for President. Needs 8 electoral votes to win.', copies: 1, points: ['Give a two-minute speech on your three plans', 'Visit each state table and listen to what its voters want', 'Decide which states to spend your time on, and say why'], caseFile: ELECTION_RULES + ' You are the Prairie Party\'s candidate. Your party\'s plans: repave the farm-to-market roads, protect the river that farms draw water from, and open health clinics in small towns. You have only so much time for campaign stops, and each state is worth a different number of electoral votes. Remember that winning a state by one vote is worth exactly as much as winning it by every vote.' },
+        { role: 'Campaign Manager, Harbor Party', position: 'Plans the Harbor Party\'s campaign. Does not vote.', copies: 1, points: ['Work out which states your candidate can win', 'Send your candidate where a few votes could flip a state', 'Keep a running count of where the votes are likely to go'], caseFile: ELECTION_RULES + ' You run the Harbor Party\'s campaign. Your job is arithmetic and strategy, not speeches. The Large State has the most voters and the most electoral votes, but a candidate can lose it and still win the election. Work out every combination of states that adds up to 8 electoral votes, and tell your candidate where to spend the next campaign stop.' },
+        { role: 'Campaign Manager, Prairie Party', position: 'Plans the Prairie Party\'s campaign. Does not vote.', copies: 1, points: ['Work out which states your candidate can win', 'Send your candidate where a few votes could flip a state', 'Keep a running count of where the votes are likely to go'], caseFile: ELECTION_RULES + ' You run the Prairie Party\'s campaign. Your job is arithmetic and strategy, not speeches. The Large State has the most voters and the most electoral votes, but a candidate can lose it and still win the election. Work out every combination of states that adds up to 8 electoral votes, and tell your candidate where to spend the next campaign stop.' },
+        { role: 'Large State Delegation', position: 'Counts the Large State\'s ballots and casts its 7 electoral votes.', copies: 1, points: ['Collect the ballots from the Large State\'s 5 voters', 'Count them out loud with a campaign manager watching', 'Announce which candidate gets all 7 electoral votes'], caseFile: ELECTION_RULES + ' You speak for the Large State, which has 5 voters and 7 electoral votes. Collect your state\'s ballots, count them out loud, and write the count on the board. The candidate with more votes in your state receives all 7 electoral votes. With 5 voters and two candidates your state cannot tie, so you do not vote.' },
+        { role: 'Medium State Delegation', position: 'Counts the Medium State\'s ballots and casts its 5 electoral votes.', copies: 1, points: ['Collect the ballots from the Medium State\'s 4 voters', 'Count them out loud with a campaign manager watching', 'Announce which candidate gets all 5 electoral votes'], caseFile: ELECTION_RULES + ' You speak for the Medium State, which has 4 voters and 5 electoral votes. Collect your state\'s ballots, count them out loud, and write the count on the board. The candidate with more votes in your state receives all 5 electoral votes. With 4 voters a tie can happen; if it does, you cast the deciding vote, and you say which argument decided it. You do not vote otherwise.' },
+        { role: 'Small State Delegation', position: 'Counts the Small State\'s ballots and casts its 3 electoral votes.', copies: 1, points: ['Collect the ballots from the Small State\'s 3 voters', 'Count them out loud with a campaign manager watching', 'Announce which candidate gets all 3 electoral votes'], caseFile: ELECTION_RULES + ' You speak for the Small State, which has 3 voters and 3 electoral votes. Collect your state\'s ballots, count them out loud, and write the count on the board. The candidate with more votes in your state receives all 3 electoral votes. Notice that your state is the smallest bloc in the room. In the real United States every state gets at least 3 electoral votes, however few people live there, which gives the smallest states a bigger share than their population alone would.' },
+        { role: 'Voter, Large State', position: 'Lives in the Large State, home of the big port city.', copies: 5, points: ['Ask a candidate one question about your state', 'Listen to both candidates before you decide', 'Vote by secret ballot and hand it to your state\'s delegation'], caseFile: ELECTION_RULES + ' You live in the Large State. Many people here work at the port or in the city, and the old sea wall flooded two neighborhoods last spring. Some families also farm along the river outside the city. Listen to both candidates, ask one question about something your state needs, and vote for the candidate you think would do the most good. Your ballot is secret.', ballot: true },
+        { role: 'Voter, Medium State', position: 'Lives in the Medium State, farm country along the river.', copies: 4, points: ['Ask a candidate one question about your state', 'Listen to both candidates before you decide', 'Vote by secret ballot and hand it to your state\'s delegation'], caseFile: ELECTION_RULES + ' You live in the Medium State. Most towns here are farm towns, the roads are full of potholes, and the nearest clinic can be an hour away. A ferry company also hires people from the river towns. Listen to both candidates, ask one question about something your state needs, and vote for the candidate you think would do the most good. Your ballot is secret.', ballot: true },
+        { role: 'Voter, Small State', position: 'Lives in the Small State, a mix of coast and farmland.', copies: 3, points: ['Ask a candidate one question about your state', 'Listen to both candidates before you decide', 'Vote by secret ballot and hand it to your state\'s delegation'], caseFile: ELECTION_RULES + ' You live in the Small State. It has one fishing harbor and a few farm valleys, and with so few voters, candidates often skip it. Your state\'s 3 electoral votes can still decide a close election. Listen to both candidates, ask one question about something your state needs, and vote for the candidate you think would do the most good. Your ballot is secret.', ballot: true }
+      ],
+      agenda: [
+        { name: 'Set up the states', minutes: 4, cue: 'Three state tables, each with its voters and its delegation. Write 7, 5, and 3 electoral votes on the board, and "8 to win."' },
+        { name: 'Candidate speeches', minutes: 8, cue: 'Two minutes per candidate, then one question to each from the floor. Managers take notes.' },
+        { name: 'Campaign stops', minutes: 12, cue: 'Candidates visit state tables, at most two minutes per stop. Managers decide the route. Ask who skipped a state, and why.' },
+        { name: 'Town hall', minutes: 8, cue: 'Voters ask both candidates the same question. Each answers in one minute.' },
+        { name: 'Voting and state counts', minutes: 6, cue: 'Secret ballots go to each state\'s delegation. Each delegation counts out loud and writes its count on the board.' },
+        { name: 'Electoral count and debrief', minutes: 10, cue: 'Add the popular vote, then the electoral votes. Show that a candidate can win fewer votes and still win: winning the Large State 3 to 2 and the Small State 2 to 1 while losing the Medium State 0 to 4 is 5 of the 12 votes but 10 electoral votes. That has happened in U.S. elections, in 1876, 1888, 2000 and 2016.' }
+      ],
+      ballot: {
+        title: 'Voter Ballot',
+        question: 'For President, I vote for the candidate of the:',
+        instructions: 'Circle one. Do not sign your name: a ballot is secret. Fold it and hand it to your own state\'s delegation.',
+        options: ['Harbor Party', 'Prairie Party'],
+        names: false
+      },
+      rubric: [
+        { name: 'Knows the rules', top: 'Explains why 8 electoral votes win and how a state\'s votes are awarded.' },
+        { name: 'Prepared evidence', top: 'Uses a fact from the case file or the board, not just a preference.' },
+        { name: 'Listens and responds', top: 'Answers what a voter or candidate actually asked.' },
+        { name: 'Stays in role', top: 'Speaks for the assigned party or state for the whole period.' },
         { name: 'Civil tone', top: 'Disagrees with the argument and never with the person making it.' }
       ]
     },
