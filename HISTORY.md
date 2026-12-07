@@ -9,6 +9,26 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-253 (selector line code): landing PR #411's CI red, two faults (2026-12-07, `CACHE_VERSION` v790; no decision number)
+
+- **The 062 seed set grew, and three 030 parity suites and one 040 suite pinned its size.** AI-242 (v781) took 062's
+  read-only set from 90 to 150 questions. `smoke-bank-editor.mjs` (v273 pins), `smoke-play-wheel.mjs` (v284) and
+  `smoke-projector.mjs` (v290) failed only on captures of the screen (`...Board`, `filters`, `final`, `quizBowl`); every
+  `...Storage` and `...Round` pin still matched, so no saved board or game changed. The one difference is the chooser's label,
+  "Geography Bee (built in, 90 questions, read-only)". **Call made:** keep the old pins and put that one number back to 90
+  before hashing (`asPinned()` in `Tools/review-game-board/test/_old-game.mjs`), not re-pin: every other byte stays held to
+  the old page, and the next growth of the set needs no new pins. Option (b), 030 drawing from a fixed subset, was not
+  needed, since the old 90 ids are frozen (`frozen-ids.json`) and boards store ids, not the count. 040's `smoke-bank.mjs`
+  expects 150 now.
+- **The phone remote's re-pair read an old reply (a real bug, `Tools/remote/remote.js`).** On a re-scan the phone kept the
+  first pairing's reply in `#answerText` until the new one was made, so `pairTwo()` read the old reply at once and handed it
+  to the board's new code; on CI it never connected (10 s timeout at `smoke-remote-pair.mjs`'s rescan). On Huginn the
+  new reply usually lands before the read, so the suite passed there; with the phone's `setLocalDescription` delayed 1.5 s
+  the old page fails with CI's exact error (harness.mjs:358/381) and the fixed page passes. A teacher copying
+  the reply in that moment would have hit the same thing. `connect()` now empties the reply and hides its card first, and the
+  suite checks that each re-pair's reply is new. The harness, `remote-channel.js` and `webrtc-pair.js` are unchanged.
+- **Not verified:** a real phone (parked device check 4).
+
 ## AI-250 E11 session 2 (selector line code): 072's evidence quotes, point of view and mood, and the worked-example print (improvement list row 114, 2026-12-07, `CACHE_VERSION` v789; no decision numbers). E11 is complete.
 
 - **Evidence from the text.** A new card under the diagram has a quote and a page box for each stage of the layout shown,

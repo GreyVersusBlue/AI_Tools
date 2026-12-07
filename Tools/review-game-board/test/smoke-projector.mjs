@@ -32,7 +32,7 @@
 
 import zlib from 'node:zlib';
 import { serve, launch, prepPage, settle, a11yScan, downloadText } from '../../board-check/harness.mjs';
-import { sha, OLD_BOARD, storageOf, boardStorage, openWith } from './_old-game.mjs';
+import { sha, asPinned, OLD_BOARD, storageOf, boardStorage, openWith } from './_old-game.mjs';
 import { playScreenOff } from './_projector-off.mjs';
 import { STRESS_BOARD, TYPICAL_BOARD, WHEEL_ON, LONG_CLUE, LONG_ANSWER } from './_projector-fixtures.mjs';
 
@@ -73,7 +73,8 @@ console.log('Review Game Board — projector view');
 if (PRINT || want(1)) {
   console.log('1. the view off: the play screen of every mode is what v290 drew');
   const got = await playScreenOff(page, URL_PAGE);
-  const hashes = Object.fromEntries(Object.keys(got).map(k => [k, sha(got[k])]));
+  /* asPinned: the seed set's count in the chooser is the one thing let move (_old-game.mjs). */
+  const hashes = Object.fromEntries(Object.keys(got).map(k => [k, sha(asPinned(got[k]))]));
   if (PRINT) { console.log(JSON.stringify(hashes)); await browser.close(); server.close(); process.exit(0); }
   for (const k of Object.keys(PINS)) eq(hashes[k], PINS[k], `the view off: ${k} is what the v290 page gave`);
   eq(Object.keys(got).sort(), Object.keys(PINS).sort(), 'every capture has a pin');

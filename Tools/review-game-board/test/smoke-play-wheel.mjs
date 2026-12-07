@@ -27,7 +27,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { serve, launch, prepPage, settle, a11yScan, downloadText } from '../../board-check/harness.mjs';
-import { sha, OLD_BOARD, DD_BOARD, storageOf, boardStorage, openWith } from './_old-game.mjs';
+import { sha, asPinned, OLD_BOARD, DD_BOARD, storageOf, boardStorage, openWith } from './_old-game.mjs';
 import { playRoundsGame } from './_rounds-game.mjs';
 
 const PORT = 8522;
@@ -64,7 +64,8 @@ const PINS = {"finalTickedRound":"85fb4a85b15e2043","finalTickedBoard":"bcfd6919
 console.log('1. the final wager round and quiz-bowl play as they did before the wheel');
 {
   const got = await playRoundsGame(page, URL_PAGE);
-  const hashes = Object.fromEntries(Object.keys(got).map(k => [k, sha(got[k])]));
+  /* asPinned: the seed set's count in the chooser is the one thing let move (_old-game.mjs). */
+  const hashes = Object.fromEntries(Object.keys(got).map(k => [k, sha(asPinned(got[k]))]));
   if (PRINT) { console.log(JSON.stringify(hashes)); await browser.close(); server.close(); process.exit(0); }
   for (const k of Object.keys(PINS)) eq(hashes[k], PINS[k], `the two rounds: ${k} is what the v284 page gave`);
   eq(Object.keys(got).sort(), Object.keys(PINS).sort(), 'every capture has a pin');
