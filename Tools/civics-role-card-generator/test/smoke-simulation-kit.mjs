@@ -6,7 +6,7 @@
 // whole class period: an agenda with time boxes and teacher cues, the cards,
 // the case files, a ballot slip for every student who votes, a scoring
 // rubric, and a half-page reflection per student. Each piece is individually
-// toggleable at print time, and all eight built-in templates ship the kit
+// toggleable at print time, and all eleven built-in templates ship the kit
 // pre-filled. Simulations are also saved by name now, migrating the old flat
 // `crcg_roles_v1` blob in as the first one.
 //
@@ -116,7 +116,11 @@ eq(first.cards.length, 21, '21 role cards: 1 judge, 2+2 attorneys, 4 witnesses, 
 eq(first.slips.length, 12, 'twelve verdict slips, one per juror, counted from that role\'s copies');
 ok(first.slips.every(s => s.head === 'Juror Verdict Slip'), 'every slip is the mock trial\'s verdict slip');
 eq(first.slips[0].opts.join(' / '), 'The search was allowed / The search was not allowed', 'the slip carries the template\'s two choices');
-ok(/Name: _/.test(first.slips[0].name), 'a verdict slip prints a blank name line — the jury vote is secret');
+// A secret ballot carries no name line (H09 part 2, 2026-12-07: a blank
+// "Name:" invited students to sign a vote meant to be secret; this assertion
+// used to require the line, and was changed on purpose).
+ok(!/Name:/.test(first.slips[0].name) && /Secret ballot/.test(first.slips[0].name),
+   'a verdict slip prints no name line, and says the ballot is secret: the jury vote is secret');
 eq(first.rubricRows.length, 4, 'four rubric criteria');
 eq(first.rubricRows[0], 'Prepared evidence', 'the first criterion printed');
 eq(first.rubricCols.join(' | '), 'Criterion | 4 Strong | 3 Solid | 2 Developing | 1 Beginning', 'the rubric prints its four level columns');
@@ -169,8 +173,8 @@ const assigned = await printed(page);
 eq(assigned.reflections.length, 21, 'still one reflection per card after assigning');
 eq(assigned.reflections.map(r => r.who).join(','), assigned.cards.map(c => c.name).join(','),
    'each reflection sheet names the same student as the matching card, in the same order');
-ok(/Name: _/.test(assigned.slips[0].name),
-   'verdict slips still print blank name lines even with students assigned — that switch is off for a secret vote');
+ok(!/Name:|Student /.test(assigned.slips[0].name),
+   'verdict slips still print no name, blank or filled, with students assigned: that switch is off for a secret vote');
 
 /* ── 7. a recorded vote prints the student's name on the card ────────────── */
 await page.check('#kitWrap input[data-kit="ballot.names"]');
@@ -207,7 +211,7 @@ eq(cc.slips.length, 22, '22 vote cards: every delegate votes, the presiding offi
 eq(cc.slips[0].opts.join(' / '), 'Aye / Nay / Abstain', 'the Convention votes aye, nay, abstain');
 ok(cc.packets >= 5, 'every Convention role ships a private case file');
 
-/* ── 8b. the three H09 templates (Tinker, Bill, Election) ───────────────────
+/* ── 8b. the six H09 templates (Tinker, Bill, Election; Council, Senate, Trade) ─
    Each loads, prints its whole kit, and seats the number the spec names at
    default copies, with six agenda phases inside 40 to 55 minutes. Then every
    printed text box of every one of them is measured, in print media, at three
@@ -218,7 +222,7 @@ ok(cc.packets >= 5, 'every Convention role ships a private case file');
    (FONTCONFIG_FILE), which is the only font CI has. */
 const optionKeys = await tmpl.evaluate(() =>
   Array.from(document.querySelectorAll('#templateSelect option')).map(o => o.value));
-eq(optionKeys.filter(k => k !== 'blank').length, 8, 'eight built-in templates in the menu, plus Blank');
+eq(optionKeys.filter(k => k !== 'blank').length, 11, 'eleven built-in templates in the menu, plus Blank');
 eq(optionKeys[optionKeys.length - 1], 'blank', 'Blank / Custom stays last in the menu');
 
 const H09 = [
@@ -226,6 +230,10 @@ const H09 = [
     opts: 'Yes, their rights were violated / No, the school acted within its power', named: true },
   { key: 'bill_to_law', seats: 21, slips: 20, minutes: 47, packets: 21, opts: 'Yea / Nay / Present', named: true },
   { key: 'presidential_election', seats: 19, slips: 12, minutes: 48, packets: 19, opts: 'Harbor Party / Prairie Party', named: false },
+  // H09 part 2 (2026-12-07).
+  { key: 'city_council', seats: 15, slips: 5, minutes: 47, packets: 15, opts: 'Yea / Nay / Abstain', named: true },
+  { key: 'roman_senate', seats: 14, slips: 9, minutes: 45, packets: 14, opts: 'Aye / Nay', named: true },
+  { key: 'trade_negotiation', seats: 15, slips: 9, minutes: 48, packets: 15, opts: 'Accept / Reject', named: true },
 ];
 
 /** Every text line inside each printed container, measured with a Range, must
@@ -318,6 +326,39 @@ ok(/7 to 2 for the students/.test(tinker.agenda[5].cue) && /schoolhouse gate/.te
 ok(tinker.roles.every(r => !/schoolhouse gate|7 to 2/.test(r.caseFile)),
    'and in no case file, so the room decides before it hears the real answer');
 eq(tinker.roles.filter(r => r.ballot).reduce((a, r) => a + r.copies, 0), 9, 'nine Justices vote, as on the real Court');
+
+await tmpl.selectOption('#templateSelect', 'roman_senate');
+await tmpl.click('#loadTemplateBtn');
+await settle(tmpl);
+const senate = await readDoc(tmpl);
+ok(/Tiberius Gracchus/.test(senate.agenda[5].cue), 'what happened in 133 BCE is revealed in the last agenda cue');
+ok(senate.roles.every(r => !/Gracchus/.test(r.caseFile + r.position + r.points.map(p => p.text).join(' '))),
+   'and no role is a real person: none names Tiberius Gracchus');
+ok(/not vote by secret ballot/.test(senate.ballot.instructions) && /division/.test(senate.ballot.instructions),
+   'the Senate ballot explains that the Romans voted by division, not by secret ballot');
+
+await tmpl.selectOption('#templateSelect', 'trade_negotiation');
+await tmpl.click('#loadTemplateBtn');
+await settle(tmpl);
+const trade = await readDoc(tmpl);
+for (const word of ['tariff', 'quota', 'comparative advantage', 'trade-off']) {
+  ok(trade.roles.every(r => r.caseFile.toLowerCase().includes(word)), `every trade case file teaches "${word}"`);
+}
+/* The bottom lines must leave room for a deal: Brightmoor's grain tariff can
+   come down to 15% and Aurelia needs it at 20% or less; Aurelia's machine
+   tariff can come down to 10% and Brightmoor needs it at 15% or less. */
+const said = role => trade.roles.find(r => r.role === role).caseFile;
+ok(/above 20%/.test(said('Aurelia Negotiator')) && /not below 15%/.test(said('Brightmoor Negotiator')),
+   'grain: Aurelia needs 20% or less, Brightmoor can go to 15%, so the bottom lines overlap');
+ok(/above 15%/.test(said('Brightmoor Negotiator')) && /not below 10%/.test(said('Aurelia Negotiator')),
+   'machines: Brightmoor needs 15% or less, Aurelia can go to 10%, so the bottom lines overlap');
+
+await tmpl.selectOption('#templateSelect', 'city_council');
+await tmpl.click('#loadTemplateBtn');
+await settle(tmpl);
+const council = await readDoc(tmpl);
+eq(council.roles.filter(r => /^Resident Speaker/.test(r.role)).length, 6, 'six resident speakers, each with a story of their own');
+eq(new Set(council.roles.map(r => r.caseFile)).size, council.roles.length, 'no two council roles share a case file word for word');
 
 /* ── 9. the legacy flat document migrates in as the first named save ─────── */
 const legacy = await prepPage(browser, BASE, { width: 1280, height: 1200 });

@@ -9218,7 +9218,7 @@ lands naturally inside a tool you are already working on, take it.
 
 One section per tool that has recorded open ideas. Tools **082–086** (Citation Generator,
 Propaganda Analysis, Socratic Seminar Prep, Parent Communication Templates, Wiki Race) never got
-an improvement-prompts file, so they have no section here (086 has had one since AI-227, for improvement list H13); 086
+an improvement-prompts file, so they have no section here (086 had one for improvement list H13, which shipped in AI-227 and AI-257); 086
 also has one line in the cross-cutting section above and 085 appears under Path 16 P4.
 
 ### 001 — Digital Hall Pass / Sign-Out Log
@@ -12877,13 +12877,10 @@ response slip gives the activity a measurable outcome.
   nothing until the button is pressed. A simulation with no memory starts with no list chosen. A
   list that is no longer saved is named, not guessed. Clear names keeps the memory. The name is in
   no shared file or link and an opened file brings none. `test:civics-sim-roster` (port 8644).
-- **More templates and a "Run it" view (improvement list H09; spec `social-studies.md` "### H09").** Part 1 done
-  2026-12-06 (AI-226, v762): Supreme Court Case: Tinker v. Des Moines, How a Bill Becomes a Law, Presidential
-  Election (`HISTORY.md`). **Left:** part 2, three more templates (`city_council`, `roman_senate`,
-  `trade_negotiation`, with the spec's content brief; the Roman facts checked against Plutarch and a standard text),
-  added before `blank` with cases in `smoke-simulation-kit.mjs` like part 1's (the menu count goes to eleven); then the
-  "Run it" projector view (a `Stage` view with the agenda phase, its cue, a `Countdown` per phase, and Aye/Nay/Abstain
-  counters with Undo kept in page memory only) and its suite `smoke-run-view.mjs` (`test:civics-run`).
+- ~~**More templates and a "Run it" view (improvement list H09)**~~ — **done 2026-12-07 (AI-226 v762, AI-256 v796).**
+  Eleven templates (Tinker, Bill, Election; City Council, Roman Senate, Trade Negotiation added in part 2) and a Run it
+  projector view (phase, cue, `Countdown` per phase, a tally of the ballot's choices with Undo, nothing stored).
+  `test:civics-kit`, `test:civics-run` (`HISTORY.md`).
 
 #### Moonshot / North Star
 
@@ -14844,21 +14841,6 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
   `#printArea` (a stems poster, one landscape page; an observer tally sheet per outer-circle student or blank; a reflection
   half-sheet, two to a page; a participation print from `doc.tallies`), `textContent` only, the existing prep-sheet markup
   unchanged, the four buttons added to `smoke-print-tail.mjs`'s 084 row.
-
-### 086 — Wiki Race
-
-*`Tools/086-wiki-race.html` (one standalone file, the approved student-facing page), tests in `Tools/wiki-race/test/`.*
-
-- **Social-studies offline pack, part 2 of 2 (improvement list H13).** Part 1 shipped (AI-227, v765): the Ancient World
-  and US History categories, 11 articles each, appended after Nature, with links into them from older articles, far pairs
-  `['Ancient World','Mathematics']` and `['US History','Nature']`, the golden regenerated once, and a layout check of all 22
-  in `test:wiki-race-corpus`. Left (`AI_Tools-IMPROVEMENT-SPECS/social-studies.md`, H13 steps 1-5): the 11 Civics articles
-  (Democracy, Bill of Rights, Separation of powers, Congress, Supreme Court, President, Voting, Taxes, Jury, Federalism,
-  Citizenship), checked by a second model, with links in from Ancient Greece / Athens (Democracy), United States
-  Constitution (Bill of Rights, Congress, President) and Civil rights movement (Supreme Court, Voting) and the far pair
-  `['Civics','Science']`; the eight-category list in `corpus-graph.test.mjs` grows to nine and `MIN_ARTICLES` goes to 99
-  (it is still 60); `--update` the golden once more; the "Print race cards" sheet and `smoke-cards.mjs`
-  (`test:wiki-race-cards`); extend the layout check in `smoke-corpus.mjs` to the Civics articles.
 
 ### 107 — Daily Agenda
 

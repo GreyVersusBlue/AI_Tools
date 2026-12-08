@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v798';
+const CACHE_VERSION = 'v800';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -310,6 +310,7 @@ const PRECACHE_URLS = [
   "Tools/050-civics-role-card-generator.html",
   "Tools/civics-role-card-generator/crcg-store.js",
   "Tools/civics-role-card-generator/crcg-templates.js",
+  "Tools/civics-role-card-generator/crcg-run.js",
   "Tools/006-class-roster-hub.html",
   "Tools/051-classroom-label-maker.html",
   "Tools/classroom-label-maker/speak.html",

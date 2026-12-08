@@ -32,6 +32,8 @@
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/countdown.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -174,10 +176,51 @@
   .reflect-role { font-size: .82rem; color: #555; font-style: italic; margin: 0 0 .1in; }
   .reflect-q { font-size: .86rem; margin: .08in 0 .04in; }
   .reflect-line { border-bottom: 1px solid #999; height: .26in; }
+  .slip-secret { font-style: italic; }
+
+  /* ---- the Run it view (H09 part 2) ----
+     Every text is 24px or more at any screen size; --k is set by
+     CrcgRun's fit(), which measures and brings the large sizes down until the
+     whole phase fits the screen. Nothing here prints. */
+  [hidden] { display: none !important; }
+  #runStage {
+    --k: 1; position: fixed; inset: 0; z-index: 2147482000; display: flex; flex-direction: column;
+    gap: .6rem; padding: 2vh 3vw; background: var(--paper); color: var(--ink); text-align: center;
+    font-family: "Segoe UI", system-ui, sans-serif; line-height: 1.4;
+  }
+  #runStage p, #runStage h2 { margin: 0; overflow-wrap: anywhere; }
+  .run-main { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column;
+    justify-content: safe center; align-items: center; gap: calc(1.6vh * var(--k)); }
+  .run-main > * { max-width: 100%; }
+  .run-sim { font-size: 24px; color: var(--muted); }
+  .run-step { font-size: max(24px, calc(1.8vw * var(--k))); font-weight: 600; color: var(--muted); }
+  .run-phase { font-size: max(28px, calc(4vw * var(--k))); font-weight: 700;
+    border: 0; padding: 0; }
+  .run-cue { font-size: max(24px, calc(2.2vw * var(--k))); max-width: 60em; }
+  .run-live { display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+    gap: 1rem 3vw; width: 100%; }
+  .run-clockbox { display: flex; flex-direction: column; align-items: center; gap: .2rem; }
+  .run-clock { font-size: max(48px, calc(8vw * var(--k))); font-weight: 700;
+    font-variant-numeric: tabular-nums; }
+  .run-state { font-size: 24px; font-weight: 700; min-height: 1.2em; }
+  #runStage.time-up .run-clock, #runStage.time-up .run-state { color: var(--err); }
+  .run-votes { display: flex; flex-direction: column; align-items: center; gap: .4rem; max-width: 100%; }
+  .run-tally { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; max-width: 100%; }
+  #runStage .tally-btn { display: flex; align-items: center; gap: .5em; text-align: left;
+    min-width: 5em; max-width: 100%; padding: .2rem .8rem; font-size: 24px; line-height: 1.4;
+    background: var(--card); color: var(--ink); border: 3px solid var(--accent); border-radius: 12px; }
+  #runStage .tally-btn:hover { background: var(--card-2); color: var(--ink); }
+  .tally-name { overflow-wrap: anywhere; }
+  .tally-count { flex: 0 0 auto; min-width: 1.2em; text-align: center; font-size: max(28px, calc(2.8vw * var(--k))); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .run-total { font-size: 24px; }
+  .run-controls { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: .5rem .8rem; justify-content: center; }
+  .run-controls button { font-size: 24px; padding: .3rem .9rem; margin: 0; }
+  .run-keys { flex: 0 0 auto; font-size: 24px; color: var(--muted); }
+  @media print { #runStage { display: none !important; } }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="pageWrap">
   <div class="app-header">
     <div>
       <a class="back-link" href="../index.html">&larr; Toolkit</a>
@@ -190,6 +233,7 @@
       <button class="secondary" id="importFileBtn">&#11014; Open a file&hellip;</button>
       <input type="file" id="importFileInput" accept=".json,application/json" hidden>
       <button class="secondary" id="printBtn">Print the kit</button>
+      <button type="button" id="runBtn">&#9654; Run it</button>
     </div>
   </div>
   <p id="shareNote" class="share-note" style="display:none;" aria-live="polite"></p>
@@ -257,10 +301,39 @@
   </div>
 </div>
 
+<div id="runStage" role="dialog" aria-modal="true" aria-label="Run the simulation" hidden>
+  <div class="run-main" id="runMain">
+    <p id="runSim" class="run-sim"></p>
+    <p id="runStep" class="run-step"></p>
+    <h2 id="runPhase" class="run-phase" aria-live="polite"></h2>
+    <p id="runCue" class="run-cue"></p>
+    <div class="run-live">
+      <div class="run-clockbox" id="runClockBox">
+        <p id="runClock" class="run-clock" role="timer" aria-label="Time left in this phase"></p>
+        <p id="runState" class="run-state" aria-live="polite"></p>
+      </div>
+      <div class="run-votes">
+        <div class="run-tally" id="runTally" role="group" aria-label="Vote tally: press a choice to add one, or its number key"></div>
+        <p id="runTotal" class="run-total" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+  <div class="run-controls">
+    <button type="button" class="secondary" id="runBackBtn">&larr; Back</button>
+    <button type="button" id="runStartBtn">Start timer</button>
+    <button type="button" class="secondary" id="runNextBtn">Next phase &rarr;</button>
+    <button type="button" class="secondary" id="runUndoBtn">Undo</button>
+    <button type="button" class="secondary" id="runClearBtn">Clear tally</button>
+    <button type="button" class="secondary" id="runCloseBtn">Close (Esc)</button>
+  </div>
+  <p class="run-keys">Space: timer &middot; arrows: phase &middot; 1 to 4: vote &middot; U: undo &middot; the tally is never saved</p>
+</div>
+
 <div id="printArea"></div>
 
 <script src="civics-role-card-generator/crcg-store.js"></script>
 <script src="civics-role-card-generator/crcg-templates.js"></script>
+<script src="civics-role-card-generator/crcg-run.js"></script>
 <script>
 (function () {
   'use strict';
@@ -272,7 +345,7 @@
    'kitTitle', 'kitWrap', 'printSummary',
    'ptAgenda', 'ptCards', 'ptCaseFiles', 'ptBallots', 'ptRubric', 'ptReflections',
    'shareBtn', 'shareNote',
-   'exportFileBtn', 'importFileBtn', 'importFileInput'].forEach(function (id) { els[id] = document.getElementById(id); });
+   'exportFileBtn', 'importFileBtn', 'importFileInput', 'runBtn'].forEach(function (id) { els[id] = document.getElementById(id); });
 
   var PRINT_KEYS = [['agenda', 'ptAgenda'], ['cards', 'ptCards'], ['caseFiles', 'ptCaseFiles'],
                     ['ballots', 'ptBallots'], ['rubric', 'ptRubric'], ['reflections', 'ptReflections']];
@@ -873,7 +946,11 @@
     function slip(who) {
       return '<div class="ballot-slip">' +
         '<div class="slip-head">' + escapeHtml(b.title || 'Vote Slip') + '</div>' +
-        '<div class="slip-name">' + (who ? 'Name: <b>' + escapeHtml(who) + '</b>' : 'Name: ____________________') + '</div>' +
+        /* A secret ballot (names off) carries no name line at all: a blank
+           "Name:" invites a student to sign a vote meant to be secret. */
+        (b.names
+          ? '<div class="slip-name">' + (who ? 'Name: <b>' + escapeHtml(who) + '</b>' : 'Name: ____________________') + '</div>'
+          : '<div class="slip-name slip-secret">Secret ballot: do not write your name.</div>') +
         (b.question ? '<p class="slip-q">' + escapeHtml(b.question) + '</p>' : '') +
         '<div class="slip-opts">' + opts + '</div>' +
         (b.instructions ? '<p class="slip-inst">' + escapeHtml(b.instructions) + '</p>' : '') +
@@ -941,6 +1018,23 @@
     els.printArea.innerHTML = html;
     window.print();
   });
+
+  /* ---------- Run it: the projector view (H09 part 2) ----------
+     The current phase, its cue and a countdown, and a tally of the ballot's
+     choices. crcg-run.js keeps all of it in page memory; nothing is saved. */
+  var runView = CrcgRun.mount({
+    stage: document.getElementById('runStage'), main: document.getElementById('runMain'),
+    page: document.getElementById('pageWrap'),
+    sim: document.getElementById('runSim'), step: document.getElementById('runStep'),
+    phase: document.getElementById('runPhase'), cue: document.getElementById('runCue'),
+    clockBox: document.getElementById('runClockBox'), clock: document.getElementById('runClock'),
+    state: document.getElementById('runState'), tally: document.getElementById('runTally'),
+    total: document.getElementById('runTotal'),
+    backBtn: document.getElementById('runBackBtn'), startBtn: document.getElementById('runStartBtn'),
+    nextBtn: document.getElementById('runNextBtn'), undoBtn: document.getElementById('runUndoBtn'),
+    clearBtn: document.getElementById('runClearBtn'), closeBtn: document.getElementById('runCloseBtn')
+  }, { getDoc: function () { return doc; }, opener: els.runBtn });
+  els.runBtn.addEventListener('click', function () { runView.open(); });
 
   els.assignBtn.addEventListener('click', assignStudents);
   els.clearAssignBtn.addEventListener('click', function () {

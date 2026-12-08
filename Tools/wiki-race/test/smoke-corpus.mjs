@@ -88,7 +88,7 @@ try {
   await page.click('#hintBtn');
   await page.waitForSelector('#peekModal:not([hidden])');
   const hint = await page.locator('#peekBody').innerText();
-  ok(/^Head toward (SCIENCE|HISTORY|GEOGRAPHY|MATHEMATICS|ARTS|NATURE|ANCIENT WORLD|US HISTORY) topics\./.test(hint), 'Hint names the corpus category: ' + hint.slice(0, 60));
+  ok(/^Head toward (SCIENCE|HISTORY|GEOGRAPHY|MATHEMATICS|ARTS|NATURE|ANCIENT WORLD|US HISTORY|CIVICS) topics\./.test(hint), 'Hint names the corpus category: ' + hint.slice(0, 60));
   await page.click('#peekCloseBtn');
 
   for (let i = 1; i < way.length; i++) {
@@ -161,11 +161,11 @@ try {
   eq(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'race screen does not overflow at 360 px');
   eq(requests, [], 'still no request after a second race started');
 
-  // --- 6. every social-studies article (H13 part 1) lays out inside its box at projector sizes: each line of
+  // --- 6. every social-studies article (H13: 22 in part 1, the 11 Civics in part 2) lays out inside its box at projector sizes: each line of
   // text (measured with a Range, never guessed) sits inside #articleHost's padding box and the title inside
   // #articleTitle, no two text runs overlap, nothing scrolls sideways. Run with the DejaVu fontconfig as well.
-  const SS = Object.keys(corpus).filter(t => ['Ancient World', 'US History'].includes(corpus[t][0]));
-  eq(SS.length, 22, 'the social-studies pack has 22 articles');
+  const SS = Object.keys(corpus).filter(t => ['Ancient World', 'US History', 'Civics'].includes(corpus[t][0]));
+  eq(SS.length, 33, 'the social-studies pack has 33 articles');
   await page.evaluate(() => { window.__wr.state.targetCanonical = '\u0000never'; });
   for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
     await page.setViewportSize({ width: w, height: h });
@@ -197,8 +197,8 @@ try {
       measured += res.n;
       for (const p of res.out) bad.push(`${t}: ${p}`);
     }
-    ok(measured >= 22 * 8, `measured ${measured} text runs at ${w}x${h}`);
-    eq(bad, [], `all 22 social-studies articles lay out inside their boxes at ${w}x${h}`);
+    ok(measured >= 33 * 8, `measured ${measured} text runs at ${w}x${h}`);
+    eq(bad, [], `all 33 social-studies articles lay out inside their boxes at ${w}x${h}`);
   }
 } finally {
   await browser.close(); server.close();

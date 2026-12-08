@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-258 M11 part 2 (selector line code): 012's Inequality, System of lines and System of inequalities worksheets, with keys (improvement list row 122, 2026-12-07, `CACHE_VERSION` v798; no decision numbers)
+## AI-258 M11 part 2 (selector line code): 012's Inequality, System of lines and System of inequalities worksheets, with keys (improvement list row 122, 2026-12-07, `CACHE_VERSION` v800, built as v798 and moved above AI-256's v798 and AI-257's v799; no decision numbers)
 
 Part 2 of 2; with AI-229's part 1 the M11 row is done.
 
@@ -60,6 +60,92 @@ Part 2 of 2; with AI-229's part 1 the M11 row is done.
   about 1 min to about 2 min, mostly in its own renders of harder rules.
 - **Not verified.** Nothing printed on paper; no teacher has read the captions; the 2,000-problem frequency figures are
   for the default and ±6 ranges only.
+## AI-257 H13 part 2 (selector line code): 086 Wiki Race's Civics articles and printable race cards (improvement list row 120, 2026-12-07, `CACHE_VERSION` v799, built as v798 and moved above AI-256's v798; no decision numbers)
+
+Part 2 of 2; H13 is complete. The offline articles are now 99 in nine categories.
+
+- **11 Civics articles** appended after Civil rights movement, so every older article keeps its place: Democracy, Bill of
+  Rights, Separation of powers, Congress, Supreme Court, President, Voting, Taxes, Jury, Federalism, Citizenship. Written
+  for the tool, 117 to 130 words, 3 to 6 links each, neutral (no contested reading stated as settled; birthright
+  citizenship as current law, "almost everyone born in the country"). They link back to older articles (Athens, Ancient
+  Greece, Roman Empire, Printing press, Map, Architecture, Statistics, Probability, Fraction) so a Civics start reaches
+  Science within 6 clicks. Far pair added: `['Civics','Science']`.
+- **Links into Civics** from older articles, each on an existing word or a short sentence: Ancient Greece and Athens
+  (democracy), Athens (citizens), Thirteen Colonies (taxes), United States Constitution (separation of powers, Congress,
+  president, Bill of Rights), Civil rights movement (Supreme Court, voting), Abraham Lincoln (Congress), Map (a sentence on
+  political maps and federalism). The first pass left Citizenship orphaned and Federalism 7 clicks from six Science and
+  Nature articles and Aztec Empire 7 from Congress, President and Separation of powers; Map's federalism link alone
+  brought every pair back to 6 or fewer (found by trying each single added link against the whole graph).
+- **Part 1 wording the verifier flagged:** Thirteen Colonies no longer says land-taking ran "until" the Trail of Tears
+  ("settlers, and later the United States, kept taking more ..., as in the Trail of Tears of the 1830s"); Inca says the
+  Aztec Empire fell "eleven years earlier, in 1521"; Athens dates democracy to about 508 BCE and the both-parents rule to
+  451 BCE. Part 1's added links had pushed Himalayas (145), Map (148), Compass (150) and Great Wall of China (141) past the
+  130-word band; their prose is trimmed back to 121-130 with every link kept (`corpus-graph.test.mjs` now checks those four).
+- **Second-model check** (Sonnet, every date, count and name in the 11 new and 11 edited articles): taken: Madison
+  "drafted"; "The Constitution's writers" (an "Its" read as the courts); Congress's override route; "established" for
+  Marbury; voters choose electors; the Voting Rights Act "outlawed many" barriers (not "until"); sales tax as "a few cents
+  on each dollar"; the jury right "in the Bill of Rights"; Rome took Greece before it was an empire ("the Romans"); the
+  Articles of Confederation named; King "led peaceful protests and spoke at" the March on Washington (he did not organise
+  it); "outlawed much segregation" (not "all of this"); maps "distort", Lewis and Clark mapped "parts of" the West; the
+  compass's spread "by sea and perhaps along the Silk Road". Not taken (optional, word budget): the Thirteenth Amendment's
+  punishment exception, Black women's barriers after 1920, what the Emancipation Proclamation did.
+- **Golden regenerated once more, as the spec's default decision** (`corpus-graph.test.mjs --update`): 152 of 240 golden
+  corpus matchups moved. The online `golden-matchups.json` is byte-identical and `computeMatchup` untouched.
+  `MIN_ARTICLES` is 99 and the category list names nine (deliberate edits of old assertions).
+- **Print race cards.** "Teacher: print race cards" beside the verify link makes a Letter sheet of 12 cut-apart cards
+  (3 by 4, dashed borders): source, "Start:", "Get to:", "Seed: bulldogs1 #3 (Medium)", a clicks box and a name line.
+  Card n is the race of the seed `<seed> #n` drawn by the unchanged `computeCorpusMatchup` / `computeMatchup`, so a
+  student types what the card says, gets that race, and the finish code verifies with that seed as usual. Inline
+  `@media print` and `#cardsPrint` only while `body.printing-cards` is set (taken off on `afterprint`), so Ctrl+P
+  otherwise prints the page as before; the page still loads no file. No seed: the page asks for one.
+- **Tests.** `smoke-cards.mjs` (`test:wiki-race-cards`, port 9300): 12 cards equal the matchup functions on `<seed> #n`,
+  the same seed twice gives the same cards, Wikipedia cards make no request, 900 cards (25 seeds x 3 difficulties) all 2
+  to 6 clicks by BFS, one card played to the finish by clicking links, Chromium's PDF of the sheet is one Letter page, every
+  card's text inside its card (also with the longest titles either source draws), start screen at three sizes and 360 px,
+  axe; green under the default fonts and DejaVu. `smoke-corpus.mjs`'s layout check now covers all 33 social-studies
+  articles and its Hint regex accepts CIVICS. Its first layout run failed on the cards: glyph boxes of the 9 pt label and
+  13 pt title touched at line-height 1.3 and the letter-spaced heading ran half a pixel past its box; fixed in the CSS
+  (more line-height, a label margin, no letter-spacing), not the check.
+
+**Not verified.** No sheet has been printed on paper or cut; no class has raced the Civics articles.
+## AI-256 H09 part 2 (selector line code): 050 City Council, Roman Senate and Trade Negotiation templates, and the Run it view (improvement list row 119, 2026-12-07, `CACHE_VERSION` v798, built as v796 and moved above AI-255's v796 and AI-254's v797; no decision number)
+
+H09 is complete. Three keys added to `TEMPLATES` in `Tools/civics-role-card-generator/crcg-templates.js`, before
+`blank` (eleven templates and Blank now), each with six agenda phases, five rubric criteria, roles named by job and a
+case file on every role, opening from a shared paragraph (`MAPLE_LOT`, `ROME_LAND`, `TRADE_BASICS`):
+
+- `city_council` (15 seats, 5 vote cards, 47 min): fictional Ordinance 12 with a blank ("made into a ____") the
+  council fills by amendment before a public roll call. **Call: the spec's "Resident Speaker 6" is six one-copy roles**
+  (neighbor, shop owner, parent, senior, teenager, environment group member), so each has a story of its own. Only
+  council members vote; the Mayor breaks a tie. The costs agree across every card ($150,000 set aside; the park is over it).
+- `roman_senate` (14 seats, 9 vote cards, 45 min): 133 BCE, the neutral question on public land. Senators vote by
+  division (the slip says the Senate did not use a secret ballot); the Tribune may veto afterwards. **Call: the
+  Veterans speak once if the Consul invites them**, which the cards say the real Senate did not allow. What Tiberius
+  Gracchus did, the veto, Octavius's removal and his killing are in the last agenda cue only; no role is a real person.
+- `trade_negotiation` (15 seats, 9 vote cards, 48 min). **Call: 3 negotiators per country, not the spec's 2**, because
+  2 gives 11 seats, under the spec's own 14 to 24, and 3 lets a delegation decide by majority; a Trade Recorder was
+  added for the same reason. The bottom lines overlap (grain 15-20%, machines 10-15%), and the suite holds that.
+
+The **Run it** view (`crcg-run.js`, a `Stage` over the page): phase n of N, name, cue, a `Countdown` of the phase's
+minutes (Start/Pause, Back/Next, "Time is up"), and tally buttons that are the ballot's choices (blank skipped, at
+most four, Aye/Nay/Abstain when none) with a total, Undo and a Clear that Undo takes back. Nothing is stored: the
+tally is page memory and closing clears it; the phase survives a close while the page is open. Keys: Space, arrows,
+1 to 4, U. Every text is 24px+ and measured to fit.
+
+**Carried fix (deliberate change to an old assertion):** a ballot with names off printed a blank "Name:" line, inviting
+students to sign a secret vote (the mock trial's own instructions say not to). It now prints "Secret ballot: do not
+write your name." and no name line; `smoke-simulation-kit.mjs`'s two assertions that required the line were rewritten.
+
+Content checked by a second model (Sonnet, 51 items): 10 fixes taken (the Romans did use secret ballots in assemblies
+from 139 BCE, so the slip now says the *Senate* did not; Senate advice "expected to be followed, though not a law";
+the trade opening was 10 minutes, not 9; the Mediator's key words come after the openings; four tariffs, not six; the
+Cardona quota is a plain quota now, not a tariff-rate quota; lobbyists "only advise"; and wording). **Not checked
+against Plutarch or Appian directly** (the model checked from what it knows of them; no source was fetched).
+
+Suites: `test:civics-run` (new, port 9295, 70 checks, both fonts: every phase of every template at 1280x720,
+1920x1080 and 1024x768, 360px with no sideways scroll, axe, storage unchanged) and `test:civics-kit` 204 (both
+fonts); the four other civics suites, a11y 050, theme, dark-rollout, brand, print-tail, rollover-tools, registry and
+the guards green.
 
 ## AI-254 E13 session 2 (selector line code): 049 rotation planner, projected timer, table cards (improvement list row 116, 2026-12-07, `CACHE_VERSION` v797, built as v796 and moved above AI-255's v796; no decision number)
 
