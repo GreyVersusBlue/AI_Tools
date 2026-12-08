@@ -290,6 +290,10 @@ const inventoryOf = n => Object.fromEntries(Array.from({ length: n }, (_, i) => 
 }]));
 
 const LETTER = ['816px', '1056px'];
+// 049 (E13 session 2): made-up books over `courses` genres, as one saved menu
+const btmgMenu = (courses, each) => ({ books: Array.from({ length: courses * each }, (_, i) => ({
+  id: 'b' + i, title: 'Made-up Book ' + (i + 1), author: 'Invented Author', genre: 'Course ' + (1 + (i % courses)), blurb: '', cover: null,
+})) });
 /* 112: a sonnet of invented filler lines and a long answer on every TPCASTT step, so the filled sheet runs on. */
 const PT_LONG = 'This answer runs on for a while on purpose, so the box it sits in has to grow taller than the room the blank sheet gives it, and the sheet has to carry on over the page. '.repeat(3);
 const PT_SONNET = { form: 'sonnet', title: 'A Long Invented Sonnet', overrides: {},
@@ -388,6 +392,22 @@ const ALC_123 = n => ({ v: 1, current: 'Period 1', sections: { 'Period 1': { ros
   days: { '2026-12-01': { a: Object.fromEntries(Array.from({ length: n }, (_, i) => ['a' + i, i % 7 === 0 ? 'A' : i % 5 === 0 ? 'T' : 'P'])), l: {} },
           '2026-12-02': { a: Object.fromEntries(Array.from({ length: n }, (_, i) => ['a' + i, 'P'])), l: Object.fromEntries(Array.from({ length: n }, (_, i) => ['a' + i, ['hot', 'cold', 'bag'][i % 3]])) } } } } });
 const TOOLS = [
+  {
+    n: '049', file: '049-book-tasting-menu-generator.html', printBlock: true,
+    buttons: [
+      { preview: 'previewBtn', print: 'printBtn', tab: '#tabCards', what: ' table cards', piece: '#printArea .tcard', paper: ['816px', '1056px'] },
+      { preview: 'previewBtn', print: 'printBtn', tab: '#tabRotation', what: ' rotation chart', piece: '#printArea tbody tr', paper: ['1056px', '816px'] },
+    ],
+    store: s => s.state ? [['btmg_menus_list_v1', JSON.stringify(['Fall'])], ['btmg_menu_v1:Fall', JSON.stringify(s.state)], ['btmg_menu_current_v1', 'Fall']] : [],
+    empty: { state: null, says: 'Add at least one book first.', prep: page => page.click('#tabCards') },
+    states: [
+      // pages: [table cards, rotation chart]
+      { name: 'five courses', state: btmgMenu(5, 2), pages: [3, 1] },
+      { name: 'two courses', state: btmgMenu(2, 3), pages: [1, 1] },
+      { name: 'twelve courses', state: btmgMenu(12, 2), pages: [6, 1] },
+      { name: 'one course of thirty books', state: btmgMenu(1, 30), pages: [1, 1] },
+    ],
+  },
   {
     n: '076', file: '076-sub-note-feedback-slip-generator.html', piece: '.pk-sheet', paper: LETTER, print: 'Print slips',
     store: s => s.state ? [['snfs_slip_v1', JSON.stringify(s.state)]] : [],
@@ -1506,7 +1526,7 @@ for (const tool of TOOLS) {
         eq(p.text - p.extra, p.liveText, `${what}: the text is the sheet's text`);
         eq(p.canvases, p.liveCanvases, `${what}: ${p.liveCanvases.length ? 'each canvas shows the live one\'s pixels' : 'no canvas, as on the sheet'}`);
         if (tool.canvases) ok(p.liveCanvases.length > 0 && new Set(p.canvases).size > 1 || p.liveCanvases.length === 1, `${what}: and they are drawn, not blank copies`);
-        eq(p.paper, s.paper || tool.paper, `${what}: on the paper setPage() wrote`);
+        eq(p.paper, b.paper || s.paper || tool.paper, `${what}: on the paper setPage() wrote`);
         eq(p.printLabel, 'Print…', `${what}: the preview has its own Print`);
         ok(p.focusIn, `${what}: the focus is inside the dialog`);
         const open1 = await snapshot(page, tool);

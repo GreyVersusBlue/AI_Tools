@@ -10156,19 +10156,10 @@ notes rather than out of this list.
   moves it; three or more events are never dealt in order), with an answer key
   on a page of its own. It prints through the tool's own containers, not the
   shared print kit (this page never did), landscape on Letter or A4.
-- **Starter timelines, part 2 of 2 (improvement list H05).** Part 1 shipped
-  (AI-225, v764): the Starter menu (`TimelineExample.list()`/`buildKey()`),
-  `tlb-starters.js` with Ancient Egypt, Ancient Greece, Ancient Rome, Middle
-  Ages in Europe and Age of Exploration, `test:timeline-starters` and
-  `test:timeline-starters-smoke`. Left: the five modern timelines in the spec
-  (Age of Revolutions, US Civil War, Industrial Revolution, Civil Rights
-  Movement, World Wars; `AI_Tools-IMPROVEMENT-SPECS/social-studies.md`, H05
-  step 2), added to `tlb-starters.js`'s `STARTERS`, each fact-checked by a
-  second model; then drop the 5 from `starters.test.mjs`'s `COUNTS`.
 - **Comparative timelines as a first-class teaching device.** Compare mode
   exists; framing it as "what was happening in China while this happened in
-  Europe" — with a shipped set of reference timelines for major periods (the
-  starters above are the first of them) — would turn a feature into a lesson.
+  Europe" — with a shipped set of reference timelines for major periods (the ten
+  starters in the Starter menu, H05, are the first of them) — would turn a feature into a lesson.
 - **Student-built timelines as an assignment** — a rubric to score them
   against (P7, `003-rubric-builder.html`) and a share format for submission.
 
@@ -12851,12 +12842,8 @@ time.
   page**, reusing this toolkit's QR Code Generator pattern, for browsing
   beyond the blurb.
 - ~~**Multiple named saved menus**~~ — shipped (v758, AI-222, E13 session 1): see HISTORY.
-- **E13 session 2 (improvement list row 116, not built):** `Tools/book-tasting-menu-generator/btmg-plan.js`
-  (`BtmgPlan.build({ tables, groups, minutes })` over `Rotation.computeAssignment`) and a Rotation tab with a printable chart;
-  "Project the rotation" on `Stage.mount` with a countdown, Rotate now and a chime (`Rotation.tick`, the plan saved on the menu as
-  a `rotation` field only once used; 021 is the model); a fourth print tab "Table cards" (a card per course, three of the ten
-  prompts in `~/projects/AI_Tools-IMPROVEMENT-SPECS/ela.md` "### E13", rotating by table, a blank line). Scripts
-  `test:book-tasting-plan`, `-rotation`. Share arrival and sample books already land in the current named menu.
+- **Done (v797, AI-254, E13 session 2; E13 is complete):** a Rotation tab with a printable chart, a projected "rotate now"
+  screen and timer, and a Table cards print: see HISTORY. Not checked: the chime's sound in a room, and nothing on paper.
 
 #### Moonshot / North Star
 

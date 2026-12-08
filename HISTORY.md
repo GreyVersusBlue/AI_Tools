@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-256 H09 part 2 (selector line code): 050 City Council, Roman Senate and Trade Negotiation templates, and the Run it view (improvement list row 119, 2026-12-07, `CACHE_VERSION` v796; no decision number)
+## AI-256 H09 part 2 (selector line code): 050 City Council, Roman Senate and Trade Negotiation templates, and the Run it view (improvement list row 119, 2026-12-07, `CACHE_VERSION` v798, built as v796 and moved above AI-255's v796 and AI-254's v797; no decision number)
 
 H09 is complete. Three keys added to `TEMPLATES` in `Tools/civics-role-card-generator/crcg-templates.js`, before
 `blank` (eleven templates and Blank now), each with six agenda phases, five rubric criteria, roles named by job and a
@@ -47,6 +47,54 @@ Suites: `test:civics-run` (new, port 9295, 70 checks, both fonts: every phase of
 1920x1080 and 1024x768, 360px with no sideways scroll, axe, storage unchanged) and `test:civics-kit` 204 (both
 fonts); the four other civics suites, a11y 050, theme, dark-rollout, brand, print-tail, rollover-tools, registry and
 the guards green.
+
+## AI-254 E13 session 2 (selector line code): 049 rotation planner, projected timer, table cards (improvement list row 116, 2026-12-07, `CACHE_VERSION` v797, built as v796 and moved above AI-255's v796; no decision number)
+
+**What shipped (E13 is complete).**
+- `Tools/book-tasting-menu-generator/btmg-plan.js` (`BtmgPlan`, pure): settings and their limits (tables 1 to 12, groups 2 to 12, minutes 1 to 60), `build()` over `Rotation.computeAssignment`, which course a table holds, and ten prompts, three to a card.
+- A **Rotation** tab: tables default to one per course (genre) capped at 12, groups to one per table, five minutes. The chart (rows tables, columns rounds) is on screen and prints landscape.
+- **Project the rotation** on `Stage.mount`: "Round 2 of 5", a card per table (course, group numbers, as many titles as fit and "+ N more"), a countdown, Start/Pause/Resume, Rotate now, Reset, Close, keys S and N, and a chime when a round runs out. The clock is in memory only (`Rotation.tick`, so a sleeping tab catches up); the run ends after the last round; another menu or a changed setting starts over; Close leaves it running.
+- A **Table cards** tab: a half-page card per course with its books, three prompts and a line for the teacher's own.
+- Both new sheets print through the print kit with a **Preview pages** button (entry in `smoke-preview-adopters.mjs`, which gained a per-button `paper`). The menu, tents and slips print as before.
+- A menu record gains `rotation` (`{ tables, groups, minutes }`) only once the tab is used: a changed setting, Print rotation chart or Project. Duplicate and Rename carry it; a share link does not (unchanged payload, no new key, no new share param).
+
+**Carried from session 1.** If the very first save was refused (storage full), "My menu" was listed with no books behind it and the page opened an empty "My menu (2)". The books are now written before the name is listed; the old list is shown as an unsaved "My menu" and moves in when there is room; New does not drop it; a menu left listed-but-empty by v758 to v795 is repaired from the old key. A shared link that cannot be saved now says so once and leaves the menu on screen. `smoke-menus.mjs`'s closing `eq(0, 0)` is now a count of the assertions that ran.
+
+**Differences from the spec.** It announces ten prompts and lists six; the other four are written here. A second model proofread all ten (it failed one new prompt as hard to parse; rewritten). Fewer tables than courses leaves courses off, and the tab names them. The hotkeys are S and N, not space, which would have taken a focused button's own press.
+
+**Checked.** `test:book-tasting-plan` (9 groups: every group at every table exactly once for 1 to 12 tables by 2 to 12 groups). `test:book-tasting-rotation` (port 9285, 81 assertions, default font and DejaVu: the fake clock, chime count, print page counts, and the projected screen for 1 to 12 tables at 1920x1080, 1280x720 and 1024x768 with long names, nothing under 24px, no overlap or scroll; 360px no sideways scroll). `test:book-tasting-menus` (68). **Not verified:** the chime was counted, never heard; no real projector, phone, Firefox or Safari; nothing printed on paper.
+
+## AI-255 H05 part 2 (selector line code): 015's five modern starter timelines, and map badges that never overlap (improvement list row 118, 2026-12-07, `CACHE_VERSION` v796; no decision numbers)
+
+Part 2 of 2; H05 is complete. The Starter menu now lists the American Revolution example and ten starters.
+
+- **Five timelines in `tlb-starters.js`**: Age of Revolutions (11 events, 1 era), US Civil War (12, 2: Civil War and
+  Reconstruction), Industrial Revolution (12, 2), Civil Rights Movement (12, 1), World Wars (12, 2): **59 events, 8 eras**,
+  in the spec's list. `starters.test.mjs`'s `COUNTS` is `[10]` now, and its sentence counter skips abbreviation stops
+  (U.S., Dr., Jr., a middle initial).
+- **Second model (Sonnet), every date, person, number, era and coordinate, from its recall (no live lookup).** Changed on
+  its notes: Auschwitz names the Soviet soldiers and the American and British troops at other camps (was "starting with
+  Auschwitz", wrong: Majdanek was first); Poland's place is Westerplatte, Gdańsk (was Warsaw, where the invasion did not
+  begin); the first industrial era is "First Industrial Revolution" (was "... in Britain", but Whitney, Fulton and the Erie
+  Canal are inside it); Edison is under Machines (was Communication); D-Day and Midway under Battles (was "United States");
+  Dr. King under Leaders; Ayacucho "effectively ended" Spanish rule; France "had been a republic since 1792" at Louis XVI's
+  execution; the Triangle fire at the Asch Building's 40.73, -73.99; the Liverpool and Manchester "built for steam
+  locomotives alone". No date was wrong.
+- **Calls taken.** The World Wars map is Europe only: Midway and Hiroshima (the spec gave both coordinates) would stretch the
+  auto-fitted map past the whole globe, so the Pacific events are named in their descriptions. Places the map would put
+  under one badge are given once: Cap-Haïtien (1791) beside Gonaïves, Menlo Park beside New York, Versailles beside
+  Compiègne carry no place; Paris twice and Charleston twice (secession, Fort Sumter) share one badge for one place.
+- **Part 1 fixed too** (its verifier's note): a map badge joined two places on three starters. Hatshepsut's place is Thebes
+  (her temple at Deir el-Bahri is "across the Nile from Thebes" in the text), the Parthenon's is Athens, Magellan's has none
+  (Seville sat under Ceuta's badge).
+- **A 015 bug the new check found, fixed: map badges overlapped,** the shipped American Revolution example included.
+  `spreadPins()` kept badge *centres* 22 px apart, which keeps two 19 px badges apart side by side but not on a diagonal,
+  and a "1,2,5" badge is wider than that anyway. When every cluster carries its measured badge size (`w`, `h`), it now
+  tests the boxes, with a 2 px gap, and pushes along the cheaper axis; the map print measures each badge's text in the
+  badge's own font (`PIN_BADGE_GAP_PX` replaced `PIN_SPREAD_PX`). Called without sizes it is the old circle.
+- **Tests.** `test:timeline-starters-smoke` now also fails two overlapping map badges, a badge whose key line joins two
+  places, and a page that scrolls sideways at 360 px with any entry loaded. Green under the default fonts and DejaVu.
+- **Not verified.** Nothing printed on paper; coordinates checked from a model's recall, not a live gazetteer.
 
 ## AI-249 E08 step 3 (selector line code): one shared list of book titles for 027, 033 and 049 (improvement list row 112, 2026-12-07, `CACHE_VERSION` v794, built as v789 and moved above main's v793; no decision numbers)
 

@@ -374,15 +374,40 @@
    * Clusters are never coincident by construction — clusterPins has already
    * merged anything within its radius — so there is always a real direction to
    * push along, and no jitter hack is needed.
+   *
+   * When every cluster carries its badge's measured size (`w`, `h` in px), the
+   * test is the badges' boxes instead of a circle, with `minSepPx` read as the
+   * gap between them: a circle 22px across keeps 19px badges apart side by
+   * side but not on a diagonal (that needs about 27px), and a badge holding
+   * "1,2,5" is wider than any circle a single number fits in (AI-255). An
+   * overlapping pair is pushed apart along whichever axis needs less moving.
    */
   function spreadPins(clusters, minSepPx, boxW, boxH) {
     clusters.forEach(function (c) { c.labelX = c.xPx; c.labelY = c.yPx; });
-    for (var round = 0; round < 40; round++) {
+    var boxes = clusters.length > 0 && clusters.every(function (c) { return c.w > 0 && c.h > 0; });
+    var rounds = boxes ? 120 : 40;
+    for (var round = 0; round < rounds; round++) {
       var moved = false;
       for (var i = 0; i < clusters.length; i++) {
         for (var j = i + 1; j < clusters.length; j++) {
           var a = clusters[i], b = clusters[j];
           var dx = b.labelX - a.labelX, dy = b.labelY - a.labelY;
+          if (boxes) {
+            var needX = (a.w + b.w) / 2 + minSepPx - Math.abs(dx);
+            var needY = (a.h + b.h) / 2 + minSepPx - Math.abs(dy);
+            if (needX <= 0 || needY <= 0) continue;
+            // Along the cheaper axis; a pair level on that axis is pushed by
+            // the true positions' order, then by list order, so it is stable.
+            if (needX <= needY) {
+              var sx = dx !== 0 ? Math.sign(dx) : (b.xPx !== a.xPx ? Math.sign(b.xPx - a.xPx) : 1);
+              a.labelX -= sx * needX / 2; b.labelX += sx * needX / 2;
+            } else {
+              var sy = dy !== 0 ? Math.sign(dy) : (b.yPx !== a.yPx ? Math.sign(b.yPx - a.yPx) : 1);
+              a.labelY -= sy * needY / 2; b.labelY += sy * needY / 2;
+            }
+            moved = true;
+            continue;
+          }
           var d = Math.sqrt(dx * dx + dy * dy);
           if (d >= minSepPx || d === 0) continue;
           var push = (minSepPx - d) / 2;
@@ -393,10 +418,11 @@
       }
       if (!moved) break;
     }
-    var m = minSepPx / 2;
     clusters.forEach(function (c) {
-      c.labelX = Math.min(boxW - m, Math.max(m, c.labelX));
-      c.labelY = Math.min(boxH - m, Math.max(m, c.labelY));
+      var mx = boxes ? c.w / 2 + 1 : minSepPx / 2;
+      var my = boxes ? c.h / 2 + 1 : minSepPx / 2;
+      c.labelX = Math.min(boxW - mx, Math.max(mx, c.labelX));
+      c.labelY = Math.min(boxH - my, Math.max(my, c.labelY));
     });
     return clusters;
   }

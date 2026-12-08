@@ -11,7 +11,9 @@
 //   switching shows that menu's books; all survive a reload; the current one is remembered.
 //   Share: a link arrives beside the saved menus under a free name, with no question asked, and
 //   the books already here are untouched.
-//   Storage: a refused write (a full quota) is said out loud on the page.
+//   Storage: a refused write (a full quota) is said out loud on the page. When the very first
+//   save is the one refused, the old list is still shown as "My menu", nothing is listed that was
+//   not saved, no "My menu (2)" appears, and it moves in once there is room.
 //   Layout: every book row, menu name and note stays inside its box, at 1280x720, 1920x1080 and
 //   1024x768. Run it again with FONTCONFIG_FILE=~/.cache/selector-scratch/op/dejavu-fonts.conf.
 
@@ -156,6 +158,55 @@ await page.fill('#newTitle', 'Too Big'); await page.fill('#newAuthor', 'X'); awa
 ok(await page.isVisible('#menuNote') && /could not be saved/.test(await page.textContent('#menuNote')), 'a full or blocked store is named on the page');
 await page.close();
 
+/* ── the very first save is refused ────────────────────────────────────── */
+/* __full is read on every write, so the test can make room again. */
+const FULL = () => {
+  const real = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (k, v) {
+    if (sessionStorage.getItem('room') !== '1' && String(k).indexOf('btmg_menu_v1:') === 0) throw new DOMException('full', 'QuotaExceededError');
+    return real.call(this, k, v);
+  };
+};
+for (const [what, extra] of [['a fresh failure', {}], ['the listed-but-empty menu an earlier page left', { btmg_menus_list_v1: j(['My menu']), btmg_menu_current_v1: 'My menu' }]]) {
+  page = await prepPage(browser, BASE, { width: 1280, height: 720 });
+  await page.addInitScript(s => {
+    window.print = () => {}; window.confirm = () => true; window.prompt = () => 'Spring';
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    Object.keys(s).forEach(k => localStorage.setItem(k, s[k]));
+  }, { btmg_books_v1: OLD_RAW, ...extra });
+  await page.addInitScript(FULL);
+  await page.goto(URL_PAGE, { waitUntil: 'load' }); await settle(page, 300);
+  eq(j(await rows(page)), j(['Holes', 'Wonder']), `${what}: the old list is still on the page`);
+  eq(j(await options(page)), j(['My menu']), `${what}: as My menu, with no My menu (2)`);
+  eq(await menuBooks(page, 'My menu'), null, `${what}: nothing was saved`);
+  eq(j(await names(page)), extra.btmg_menus_list_v1 || '[]', `${what}: and nothing new is listed`);
+  ok(/could not be saved/.test(await page.textContent('#menuNote')), `${what}: and the page says so`);
+  await page.click('#newMenuBtn'); await settle(page, 150);
+  eq(j(await rows(page)), j(['Holes', 'Wonder']), `${what}: New does not drop the unsaved books`);
+  eq(j(await options(page)), j(['My menu']), `${what}: or add a menu`);
+  eq(await ls(page, 'btmg_books_v1'), OLD_RAW, `${what}: the old key is untouched`);
+  await page.evaluate(() => sessionStorage.setItem('room', '1'));
+  await page.reload({ waitUntil: 'load' }); await settle(page, 300);
+  eq(j((await menuBooks(page, 'My menu') || []).map(b => b.title)), j(['Holes', 'Wonder']), `${what}: with room again it moves in`);
+  eq(j(await names(page)), j(['My menu']), `${what}: once`);
+  await page.close();
+}
+
+/* ── a shared menu that cannot be saved ────────────────────────────────── */
+page = await prepPage(browser, BASE, { width: 1280, height: 720 });
+await page.addInitScript(() => { window.print = () => {}; });
+await page.goto(URL_PAGE, { waitUntil: 'load' });
+await page.evaluate(raw => { localStorage.clear(); localStorage.setItem('btmg_books_v1', raw); }, OLD_RAW);
+await page.reload({ waitUntil: 'load' }); await settle(page, 200);
+await page.addInitScript(FULL);
+await page.goto(URL_PAGE + '?menu=' + encodeURIComponent(link), { waitUntil: 'load' }); await settle(page, 300);
+eq(j(await options(page)), j(['My menu']), 'a link that cannot be saved adds no menu');
+eq(j(await rows(page)), j(['Holes', 'Wonder']), 'and the menu on screen stays');
+ok(/shared menu could not be saved/.test(await page.textContent('#shareNote')), 'it says the shared menu was not saved');
+eq(await page.isVisible('#menuNote'), false, 'once, not twice');
+await page.close();
+
 /* ── layout: text inside its box, three sizes ──────────────────────────── */
 const LONG = [
   { id: 'l1', title: 'The Remarkably Long Title of a Book That Keeps Going and Going Until It Wraps', author: 'An Author With A Rather Long Name Indeed', genre: 'Historical fiction', blurb: 'A long blurb that goes on and on so the row has to wrap onto several lines without leaving its card. '.repeat(3), cover: null },
@@ -188,7 +239,8 @@ for (const size of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 },
   await page.close();
 }
 
-eq(0, 0, 'done');
+// so a section that silently stops running turns this red
+eq(passed + failed, 67, 'every assertion above ran');
 await browser.close();
 server.close();
 console.log(`\n${passed} passed, ${failed} failed`);
