@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-257 H13 part 2 (selector line code): 086 Wiki Race's Civics articles and printable race cards (improvement list row 120, 2026-12-07, `CACHE_VERSION` v798; no decision numbers)
+## AI-257 H13 part 2 (selector line code): 086 Wiki Race's Civics articles and printable race cards (improvement list row 120, 2026-12-07, `CACHE_VERSION` v799, built as v798 and moved above AI-256's v798; no decision numbers)
 
 Part 2 of 2; H13 is complete. The offline articles are now 99 in nine categories.
 
@@ -57,6 +57,44 @@ Part 2 of 2; H13 is complete. The offline articles are now 99 in nine categories
   (more line-height, a label margin, no letter-spacing), not the check.
 
 **Not verified.** No sheet has been printed on paper or cut; no class has raced the Civics articles.
+## AI-256 H09 part 2 (selector line code): 050 City Council, Roman Senate and Trade Negotiation templates, and the Run it view (improvement list row 119, 2026-12-07, `CACHE_VERSION` v798, built as v796 and moved above AI-255's v796 and AI-254's v797; no decision number)
+
+H09 is complete. Three keys added to `TEMPLATES` in `Tools/civics-role-card-generator/crcg-templates.js`, before
+`blank` (eleven templates and Blank now), each with six agenda phases, five rubric criteria, roles named by job and a
+case file on every role, opening from a shared paragraph (`MAPLE_LOT`, `ROME_LAND`, `TRADE_BASICS`):
+
+- `city_council` (15 seats, 5 vote cards, 47 min): fictional Ordinance 12 with a blank ("made into a ____") the
+  council fills by amendment before a public roll call. **Call: the spec's "Resident Speaker 6" is six one-copy roles**
+  (neighbor, shop owner, parent, senior, teenager, environment group member), so each has a story of its own. Only
+  council members vote; the Mayor breaks a tie. The costs agree across every card ($150,000 set aside; the park is over it).
+- `roman_senate` (14 seats, 9 vote cards, 45 min): 133 BCE, the neutral question on public land. Senators vote by
+  division (the slip says the Senate did not use a secret ballot); the Tribune may veto afterwards. **Call: the
+  Veterans speak once if the Consul invites them**, which the cards say the real Senate did not allow. What Tiberius
+  Gracchus did, the veto, Octavius's removal and his killing are in the last agenda cue only; no role is a real person.
+- `trade_negotiation` (15 seats, 9 vote cards, 48 min). **Call: 3 negotiators per country, not the spec's 2**, because
+  2 gives 11 seats, under the spec's own 14 to 24, and 3 lets a delegation decide by majority; a Trade Recorder was
+  added for the same reason. The bottom lines overlap (grain 15-20%, machines 10-15%), and the suite holds that.
+
+The **Run it** view (`crcg-run.js`, a `Stage` over the page): phase n of N, name, cue, a `Countdown` of the phase's
+minutes (Start/Pause, Back/Next, "Time is up"), and tally buttons that are the ballot's choices (blank skipped, at
+most four, Aye/Nay/Abstain when none) with a total, Undo and a Clear that Undo takes back. Nothing is stored: the
+tally is page memory and closing clears it; the phase survives a close while the page is open. Keys: Space, arrows,
+1 to 4, U. Every text is 24px+ and measured to fit.
+
+**Carried fix (deliberate change to an old assertion):** a ballot with names off printed a blank "Name:" line, inviting
+students to sign a secret vote (the mock trial's own instructions say not to). It now prints "Secret ballot: do not
+write your name." and no name line; `smoke-simulation-kit.mjs`'s two assertions that required the line were rewritten.
+
+Content checked by a second model (Sonnet, 51 items): 10 fixes taken (the Romans did use secret ballots in assemblies
+from 139 BCE, so the slip now says the *Senate* did not; Senate advice "expected to be followed, though not a law";
+the trade opening was 10 minutes, not 9; the Mediator's key words come after the openings; four tariffs, not six; the
+Cardona quota is a plain quota now, not a tariff-rate quota; lobbyists "only advise"; and wording). **Not checked
+against Plutarch or Appian directly** (the model checked from what it knows of them; no source was fetched).
+
+Suites: `test:civics-run` (new, port 9295, 70 checks, both fonts: every phase of every template at 1280x720,
+1920x1080 and 1024x768, 360px with no sideways scroll, axe, storage unchanged) and `test:civics-kit` 204 (both
+fonts); the four other civics suites, a11y 050, theme, dark-rollout, brand, print-tail, rollover-tools, registry and
+the guards green.
 
 ## AI-254 E13 session 2 (selector line code): 049 rotation planner, projected timer, table cards (improvement list row 116, 2026-12-07, `CACHE_VERSION` v797, built as v796 and moved above AI-255's v796; no decision number)
 

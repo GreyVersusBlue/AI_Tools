@@ -2454,7 +2454,7 @@
      "grade": "A",
      "gradeTitle": "Comment: objection, sustained, per the card.",
      "icon": "t050",
-     "readme": "Prints the whole simulation: role cards, private case files, an agenda with time boxes, ballots, a scoring rubric, and reflection sheets. Eight starter templates (Mock Trial, Debate, Legislative Simulation, UN Security Council, Constitutional Convention, Supreme Court Case: Tinker v. Des Moines, How a Bill Becomes a Law, Presidential Election) or build from scratch, saved by name."
+     "readme": "Prints the whole simulation: role cards, private case files, an agenda with time boxes, ballots, a scoring rubric, and reflection sheets. Eleven starter templates (Mock Trial, Debate, Legislative Simulation, UN Security Council, Constitutional Convention, Supreme Court Case: Tinker v. Des Moines, How a Bill Becomes a Law, Presidential Election, City Council, Roman Senate, Trade Negotiation) or build from scratch, saved by name, and a Run it projector view with a phase timer and a vote tally."
     },
     {
      "href": "Tools/115-electoral-college-map.html",
