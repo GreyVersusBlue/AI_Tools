@@ -411,7 +411,7 @@ try {
     await page.click('#buildSheetBtn');
     const keyRows = await page.$$eval('#sheetKey li', ns => ns.map(n => [n.firstChild.textContent, (n.querySelector('.key-why') || {}).textContent || '']));
     eq(keyRows.length, 5, 'the key has five lines');
-    ok(keyRows.every(([t]) => /^\d\. [A-Z]/.test(t)), 'each "1. fixed sentence"');
+    ok(keyRows.every(([t]) => /^\d+\. [A-Z“]/.test(t)), 'each "1. fixed sentence"');
     ok(keyRows.filter(([, wy]) => wy.length > 10).length >= 4, 'with its why under it');
     await page.emulateMedia({ media: 'print' });
     ok(await page.$eval('#sheetKey .key-why', el => getComputedStyle(el).display !== 'none' && parseFloat(getComputedStyle(el).fontSize) < parseFloat(getComputedStyle(el.parentElement).fontSize)), 'printed, in smaller type');

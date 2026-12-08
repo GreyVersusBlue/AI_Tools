@@ -17,6 +17,14 @@ to add a to-do to this file, it belongs there instead.
 
 **Checked.** `test:book-titles` (pure Node, 70 assertions, 10/10 mutants: no case fold, no space collapse, overwriting author or genre, writing the cleaned list, storing the whole record, writing on every add, reading a non-array, no cap, ignoring own titles). `test:book-titles-smoke` (new, port 9265, 86 assertions) green under the default font and DejaVu: old saves (027's project, 033's class, 049's named menu and its older single stack) load showing their data and write no shared key, 033's and 049's keys byte for byte and every one of 027's saved fields kept; title from 027 offered in 033 and 049, books from 033 (form and bulk) and 049 (form and paste) offered in the others, live in an open tab; genre and author fill only empty fields, 033's own tag wins; no student, project, menu, page count, date or blurb in the stored list; a corrupt value loads clean on all three; title, label and filled fields inside their card without overlap at 1280x720, 1920x1080, 1024x768, and no sideways scroll at 360 px. A one-off run (not committed) loaded the same old saves into the pages at origin/main and at this commit: localStorage and the page text were identical on all three. The suites of 027, 033 and 049 and the rollouts that open them, `check:registry`, `test:registry`, `lint`, `check:precache --base origin/main`, the guards, `test:a11y` for the three pages, `test:theme`, `test:brand`, `check:index`. A second model checked the ten real books and authors in the suite (no errors). **Not verified:** the full suite run the spec asks for (a `_shared/` change selects everything; about 20 minutes, left to CI per the Operator's rules); nothing on a real phone or in Firefox/Safari, where `<datalist>` looks different.
 
+## AI-252b (selector line code): 055's key assertion accepts an opening quote, three sentences fixed (2026-12-07, `CACHE_VERSION` v795; no decision number)
+
+- `smoke-rotation.mjs` held each printed key line to `/^\d\. [A-Z]/`. Eight of AI-252's rows open with a curly quote (b40, b63, b80-b82, b103, b130, b132), so the assertion failed whenever one was among the five drawn. It is now `/^\d+\. [A-Z\u201C]/`.
+- b142's why says "grabs", as the sentence does. b72 no longer says Marcus outran everyone and still lost ("faster than he ever had before"). b155 (mixed, two errors) is now "passes" fixed to "passed", matching "was", with the comma error unchanged.
+- Ids and counts are unchanged.
+
+---
+
 ## AI-253 (selector line code): landing PR #411's CI red, two faults (2026-12-07, `CACHE_VERSION` v793, built as v790 and moved above AI-250's v790, AI-252's v791 and AI-251's v792; no decision number)
 
 - **The 062 seed set grew, and three 030 parity suites and one 040 suite pinned its size.** AI-242 (v781) took 062's
