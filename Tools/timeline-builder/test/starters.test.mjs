@@ -5,8 +5,7 @@
 //   node Tools/timeline-builder/test/starters.test.mjs        (npm run test:timeline-starters)
 //
 // What is held:
-//   - the starter count is one of COUNTS: five after part 1 (AI-225, ancient and medieval), ten once
-//     part 2 adds the five modern timelines. Part 2 changes nothing here but may drop the 5;
+//   - the starter count is ten: five ancient and medieval (AI-225) and five modern (AI-255);
 //   - the American Revolution example is unchanged: build() hashes to what it was before the menu, the
 //     menu lists it first and buildKey() of its key is the same timeline;
 //   - each starter: 10 to 12 events, one track, linear scale, named eras, at most five categories; every
@@ -29,7 +28,7 @@ let passed = 0, failed = 0;
 const ok = (c, label) => { if (c) passed++; else { failed++; console.log('  FAIL ' + label); } };
 const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 
-const COUNTS = [5, 10];
+const COUNTS = [10];
 // sha256 of JSON.stringify(TimelineExample.build()) from main before H05 (8eb694c0).
 const EXAMPLE_SHA = '3ab0834ac73c8e21ddda11fb8442198c60c6a056d73d9d49928522ba931617cd';
 
@@ -63,9 +62,9 @@ eq(new Set(menu.map(s => s.title)).size, menu.length, 'menu titles are unique');
 menu.forEach(s => ok(typeof s.blurb === 'string' && s.blurb.length > 0 && s.blurb.length <= 120, `${s.key}: has a short blurb`));
 
 /* ── each starter ───────────────────────────────────────────────────────── */
-// "St." and similar stop a sentence count only if followed by a space and a capital; none of the
-// abbreviations in use do that except "St. Lawrence", so it is exempted by name.
-const sentences = t => t.replace(/\bSt\. /g, 'St ').split(/[.!?](?:\s|$)/).filter(x => x.trim()).length;
+// An abbreviation's full stop is not a sentence's: "St. Lawrence", "Dr. King", "Martin Luther King
+// Jr.", "U.S. Navy" and a middle initial ("Ulysses S. Grant") are exempted by pattern.
+const sentences = t => t.replace(/\b(?:St|Dr|Jr|U\.S|[A-Z])\. /g, 'X ').split(/[.!?](?:\s|$)/).filter(x => x.trim()).length;
 
 let totalEvents = 0;
 for (const s of starters) {

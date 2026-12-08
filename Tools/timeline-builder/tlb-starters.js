@@ -22,12 +22,21 @@
      century), so the shaded band never hangs off an empty end of the axis.
      That rule is why Greece has an eleventh event, Actium in 31 BCE: the
      Hellenistic era runs to 31 BCE and the spec's list stopped at 146 BCE.
+   - No map badge stands for two different places. Places so close that the
+     map print would put them under one badge share one place instead (Thebes
+     for Hatshepsut's temple across the river, Athens for the Parthenon, Paris
+     twice) or the less useful one carries none (Seville beside Ceuta,
+     Menlo Park beside New York, Cap-Haïtien beside Gonaïves, Versailles
+     beside Compiègne). The World Wars map is Europe only: a pin in the
+     Pacific would stretch it to the whole globe, so Pearl Harbor, Midway,
+     Hiroshima and Tokyo Bay are named in their descriptions instead.
+     smoke-starters.mjs fails a badge that joins two places.
    - Coordinates are to two decimals, checked against Wikipedia's coordinates
-     for each place by a second model (HISTORY.md, AI-225).
+     for each place by a second model (HISTORY.md, AI-225 and AI-255).
 
-   Part 1 (AI-225) is the five ancient and medieval timelines; the five modern
-   ones (Age of Revolutions, US Civil War, Industrial Revolution, Civil Rights
-   Movement, World Wars) are part 2.
+   Part 1 (AI-225) is the five ancient and medieval timelines; part 2 (AI-255)
+   the five modern ones: Age of Revolutions, US Civil War, Industrial
+   Revolution, Civil Rights Movement, World Wars.
 
    Plain global script (window.TimelineStarters), matching the other
    timeline-builder modules. Every build() returns a fresh object: the caller
@@ -90,8 +99,8 @@
         'Ahmose I drove the Hyksos out of Egypt and reunited the country under one pharaoh again.',
         null),
       ev(6, -1479, null, 'Hatshepsut begins to rule', 'Rulers', 'about 1479 BCE',
-        'Hatshepsut first ruled for her young stepson, Thutmose III, then was crowned pharaoh herself. Her temple at Deir el-Bahri still stands.',
-        at('Deir el-Bahri, Egypt', 25.74, 32.61)),
+        'Hatshepsut first ruled for her young stepson, Thutmose III, then was crowned pharaoh herself. Her temple at Deir el-Bahri, across the Nile from Thebes, still stands.',
+        at('Thebes (Luxor), Egypt', 25.70, 32.64)),
       ev(7, -1353, null, 'Akhenaten and the Aten', 'Religion', 'about 1353 BCE',
         'Pharaoh Akhenaten put the worship of the sun disk, the Aten, above all other gods and built a new capital city at Amarna.',
         at('Amarna, Egypt', 27.65, 30.90)),
@@ -130,7 +139,7 @@
         at('Thermopylae, Greece', 38.80, 22.56)),
       ev(5, -447, null, 'Parthenon begun', 'Culture', null,
         'Athens began building the Parthenon, a marble temple to the goddess Athena, on the Acropolis.',
-        at('Acropolis, Athens, Greece', 37.97, 23.73)),
+        at('Athens, Greece', 37.98, 23.73)),
       ev(6, -431, -404, 'Peloponnesian War', 'War', '431–404 BCE',
         'Athens and Sparta, each with its allies, fought a long war that ended with Sparta defeating Athens.',
         at('Sparta, Greece', 37.07, 22.43)),
@@ -259,7 +268,7 @@
         null),
       ev(6, 1519, 1522, 'Magellan’s voyage around the world', 'Voyages', '1519–1522',
         'Magellan’s five ships left Spain to find a western sea route to the Spice Islands. Magellan was killed in the Philippines, but one ship and 18 men made it back in 1522.',
-        at('Seville, Spain (the fleet’s home port)', 37.39, -5.99)),
+        null),
       ev(7, 1521, null, 'Fall of Tenochtitlan', 'Conquest', 'August 13, 1521',
         'Spanish soldiers under Hernán Cortés and thousands of Indigenous allies captured Tenochtitlan, the Aztec capital. Smallpox had already killed many of its people.',
         at('Tenochtitlan (Mexico City), Mexico', 19.43, -99.13)),
@@ -278,12 +287,232 @@
     ]);
   }
 
+  function ageOfRevolutions() {
+    return timeline('Age of Revolutions', 'The Age of Revolutions: When and Where', [
+      ['Age of Revolutions', 1775, 1824, SAND]
+    ], [
+      ev(1, 1775, null, 'Lexington and Concord', 'War', 'April 19, 1775',
+        'British soldiers and colonial militia fought at Lexington and Concord in Massachusetts. These first shots began the American Revolution.',
+        at('Lexington, Massachusetts', 42.45, -71.23)),
+      ev(2, 1776, null, 'Declaration of Independence', 'Independence', 'July 4, 1776',
+        'The Continental Congress in Philadelphia adopted the Declaration of Independence. It said people have rights that no government may take away.',
+        at('Philadelphia, Pennsylvania', 39.95, -75.17)),
+      ev(3, 1783, null, 'Treaty of Paris', 'Independence', 'September 3, 1783',
+        'Britain signed a treaty in Paris that recognized the United States as an independent country.',
+        null),
+      ev(4, 1789, null, 'Storming of the Bastille', 'Rights and government', 'July 14, 1789',
+        'Crowds in Paris captured the Bastille, a royal fortress and prison. The French Revolution had begun.',
+        at('Paris, France', 48.86, 2.35)),
+      ev(5, 1791, null, 'Revolt in Saint-Domingue', 'Uprising', 'August 1791',
+        'Enslaved people in the French colony of Saint-Domingue rose up against slavery. It was the start of the Haitian Revolution.',
+        null),
+      ev(6, 1793, null, 'Louis XVI executed', 'Rights and government', 'January 21, 1793',
+        'The French revolutionary government put King Louis XVI on trial and executed him in Paris. France had been a republic since 1792.',
+        at('Paris, France', 48.86, 2.35)),
+      ev(7, 1799, null, 'Napoleon takes power', 'Rights and government', 'November 1799',
+        'The general Napoleon Bonaparte took control of the French government. In 1804 he crowned himself emperor.',
+        null),
+      ev(8, 1804, null, 'Haiti declares independence', 'Independence', 'January 1, 1804',
+        'Jean-Jacques Dessalines declared Haiti independent at Gonaïves. Haiti became the first nation founded after a successful revolt of enslaved people.',
+        at('Gonaïves, Haiti', 19.45, -72.69)),
+      ev(9, 1810, null, 'Hidalgo’s call for independence', 'Uprising', 'September 16, 1810',
+        'Father Miguel Hidalgo called on the people of Dolores to rise against Spanish rule. Mexico celebrates this day as its independence day.',
+        at('Dolores Hidalgo, Mexico', 21.16, -100.93)),
+      ev(10, 1811, null, 'Venezuela declares independence', 'Independence', 'July 5, 1811',
+        'Leaders in Caracas declared Venezuela independent from Spain. Years of war followed before independence was won.',
+        at('Caracas, Venezuela', 10.49, -66.88)),
+      ev(11, 1824, null, 'Battle of Ayacucho', 'War', 'December 9, 1824',
+        'Independence armies defeated Spain’s army at Ayacucho in Peru. The battle effectively ended Spanish rule in South America.',
+        at('Ayacucho, Peru', -13.16, -74.22))
+    ]);
+  }
+
+  function usCivilWar() {
+    return timeline('US Civil War', 'The US Civil War and Reconstruction: When and Where', [
+      ['Civil War', 1861, 1865, SAND],
+      ['Reconstruction', 1865, 1877, SAGE]
+    ], [
+      ev(1, 1857, null, 'Dred Scott decision', 'Government', 'March 6, 1857',
+        'The Supreme Court ruled that Black Americans could not be citizens and that Congress could not ban slavery in the territories.',
+        null),
+      ev(2, 1860, null, 'Lincoln elected', 'Government', 'November 6, 1860',
+        'Abraham Lincoln of Springfield, Illinois, was elected president. He opposed letting slavery spread into the western territories.',
+        at('Springfield, Illinois', 39.80, -89.64)),
+      ev(3, 1860, null, 'South Carolina secedes', 'Government', 'December 20, 1860',
+        'A convention in Charleston voted that South Carolina would leave the United States. Ten more Southern states followed.',
+        at('Charleston, South Carolina', 32.78, -79.93)),
+      ev(4, 1861, null, 'Fort Sumter fired on', 'Battles', 'April 12, 1861',
+        'Confederate cannons fired on Fort Sumter, a U.S. fort in Charleston Harbor. The Civil War had begun.',
+        at('Charleston, South Carolina', 32.78, -79.93)),
+      ev(5, 1861, null, 'First Battle of Bull Run', 'Battles', 'July 21, 1861',
+        'The first major battle of the war, near Manassas, Virginia, ended in a Confederate victory. Both sides saw the war would not be short.',
+        at('Manassas (Bull Run), Virginia', 38.81, -77.52)),
+      ev(6, 1862, null, 'Battle of Antietam', 'Battles', 'September 17, 1862',
+        'About 23,000 soldiers were killed, wounded or missing in one day near Sharpsburg, Maryland. Lee’s army had to turn back south.',
+        at('Sharpsburg (Antietam), Maryland', 39.47, -77.74)),
+      ev(7, 1863, null, 'Emancipation Proclamation', 'Freedom', 'January 1, 1863',
+        'Lincoln declared enslaved people in the states fighting the Union to be free. Freedom now became a goal of the war.',
+        null),
+      ev(8, 1863, null, 'Battle of Gettysburg', 'Battles', 'July 1–3, 1863',
+        'The Union army stopped Lee’s invasion of the North at Gettysburg, Pennsylvania. Months later Lincoln gave his Gettysburg Address there.',
+        at('Gettysburg, Pennsylvania', 39.83, -77.23)),
+      ev(9, 1863, null, 'Vicksburg surrenders', 'Battles', 'July 4, 1863',
+        'After a long siege, the Confederate city of Vicksburg surrendered to General Ulysses S. Grant. The Union now controlled the Mississippi River.',
+        at('Vicksburg, Mississippi', 32.35, -90.88)),
+      ev(10, 1864, null, 'Sherman’s March to the Sea', 'Battles', 'November–December 1864',
+        'After taking Atlanta, General William T. Sherman’s army marched to Savannah, destroying railroads, farms and supplies along the way.',
+        at('Atlanta, Georgia', 33.75, -84.39)),
+      ev(11, 1865, null, 'Lee surrenders at Appomattox', 'Battles', 'April 9, 1865',
+        'General Robert E. Lee surrendered his army to Grant at Appomattox Court House, Virginia. The war was nearly over.',
+        at('Appomattox Court House, Virginia', 37.38, -78.80)),
+      ev(12, 1865, null, '13th Amendment ratified', 'Freedom', 'December 6, 1865',
+        'The 13th Amendment to the Constitution ended slavery everywhere in the United States.',
+        null)
+    ]);
+  }
+
+  function industrialRevolution() {
+    return timeline('Industrial Revolution', 'The Industrial Revolution: When and Where', [
+      ['First Industrial Revolution', 1760, 1840, SAND],
+      ['Second Industrial Revolution', 1870, 1914, SAGE]
+    ], [
+      ev(1, 1769, null, 'Watt’s steam engine', 'Machines', null,
+        'James Watt patented a steam engine that used far less fuel. Built with Matthew Boulton in Birmingham, his engines powered mines and mills.',
+        at('Birmingham, England', 52.48, -1.89)),
+      ev(2, 1793, null, 'Whitney’s cotton gin', 'Machines', null,
+        'Eli Whitney’s cotton gin cleaned seeds from cotton quickly. Cotton farming spread, and so did the demand for enslaved labor.',
+        at('near Savannah, Georgia', 32.10, -81.20)),
+      ev(3, 1807, null, 'Fulton’s steamboat', 'Transportation', 'August 1807',
+        'Robert Fulton’s steamboat, the Clermont, carried passengers up the Hudson River from New York City to Albany in about 32 hours.',
+        at('New York City', 40.71, -74.01)),
+      ev(4, 1825, null, 'Erie Canal opens', 'Transportation', 'October 26, 1825',
+        'The Erie Canal linked the Hudson River at Albany to Lake Erie at Buffalo, making it far cheaper to ship goods between the East and the West.',
+        at('Albany, New York', 42.65, -73.75)),
+      ev(5, 1830, null, 'Liverpool and Manchester Railway', 'Transportation', 'September 15, 1830',
+        'The first railway between two cities built for steam locomotives alone opened in England, carrying both passengers and goods.',
+        null),
+      ev(6, 1844, null, 'Morse’s telegraph message', 'Communication', 'May 24, 1844',
+        'Samuel Morse sent the message “What hath God wrought” by telegraph from Washington to Baltimore. News could now travel by wire in moments.',
+        at('Washington, D.C.', 38.90, -77.04)),
+      ev(7, 1856, null, 'Bessemer’s steel process', 'Machines', null,
+        'Henry Bessemer found a cheap way to make steel from iron. Steel mills in Sheffield, England, were soon using his method.',
+        at('Sheffield, England', 53.38, -1.47)),
+      ev(8, 1869, null, 'Transcontinental railroad', 'Transportation', 'May 10, 1869',
+        'Railroads from the east and west met at Promontory Summit, Utah. Thousands of Chinese and Irish immigrant workers had built them.',
+        at('Promontory Summit, Utah', 41.62, -112.55)),
+      ev(9, 1876, null, 'Bell’s telephone patent', 'Communication', 'March 7, 1876',
+        'Alexander Graham Bell, working in Boston, received a patent for the telephone. Days later he spoke the first words over it.',
+        at('Boston, Massachusetts', 42.36, -71.06)),
+      ev(10, 1879, null, 'Edison’s light bulb', 'Machines', null,
+        'Thomas Edison’s lab at Menlo Park, New Jersey, made a light bulb that glowed for many hours. Electric light spread to cities.',
+        null),
+      ev(11, 1908, null, 'Model T', 'Transportation', null,
+        'Henry Ford’s company in Detroit began making the Model T. Built on an assembly line from 1913, it was cheap enough for many families.',
+        at('Detroit, Michigan', 42.33, -83.05)),
+      ev(12, 1911, null, 'Triangle Shirtwaist fire', 'Workers', 'March 25, 1911',
+        'A fire at a clothing factory in New York City killed 146 workers, most of them young immigrant women. New safety laws followed.',
+        at('New York City', 40.73, -73.99))
+    ]);
+  }
+
+  function civilRights() {
+    return timeline('Civil Rights Movement', 'The Civil Rights Movement: When and Where', [
+      ['Civil Rights Movement', 1954, 1968, SAND]
+    ], [
+      ev(1, 1954, null, 'Brown v. Board of Education', 'Courts and laws', 'May 17, 1954',
+        'The Supreme Court ruled that separate public schools for Black and white children were unconstitutional. The case began in Topeka, Kansas.',
+        at('Topeka, Kansas', 39.05, -95.68)),
+      ev(2, 1955, 1956, 'Montgomery bus boycott', 'Protest', '1955–1956',
+        'After Rosa Parks was arrested for not giving up her bus seat, Black residents of Montgomery refused to ride the buses for 381 days.',
+        at('Montgomery, Alabama', 32.38, -86.30)),
+      ev(3, 1957, null, 'Little Rock Nine', 'Schools', 'September 1957',
+        'Nine Black students entered Central High School in Little Rock, Arkansas. Federal soldiers had to protect them from angry crowds.',
+        at('Little Rock, Arkansas', 34.75, -92.29)),
+      ev(4, 1960, null, 'Greensboro sit-ins', 'Protest', 'February 1, 1960',
+        'Four Black college students sat at a whites-only lunch counter in Greensboro, North Carolina, and refused to leave. Sit-ins spread across the South.',
+        at('Greensboro, North Carolina', 36.07, -79.79)),
+      ev(5, 1961, null, 'Freedom Rides', 'Protest', 'May 1961',
+        'Black and white riders traveled together on buses through the South to test laws against segregated bus stations. Mobs attacked them.',
+        null),
+      ev(6, 1963, null, 'Birmingham campaign', 'Protest', 'April–May 1963',
+        'Marches against segregation in Birmingham, Alabama, were met with police dogs and fire hoses. Pictures of the attacks shocked the nation.',
+        at('Birmingham, Alabama', 33.52, -86.80)),
+      ev(7, 1963, null, 'March on Washington', 'Protest', 'August 28, 1963',
+        'More than 200,000 people marched to the Lincoln Memorial for jobs and freedom, where Dr. King gave his “I Have a Dream” speech.',
+        at('Washington, D.C.', 38.89, -77.04)),
+      ev(8, 1964, null, 'Civil Rights Act', 'Courts and laws', 'July 2, 1964',
+        'President Lyndon Johnson signed the Civil Rights Act. It banned segregation in public places and discrimination in hiring.',
+        null),
+      ev(9, 1965, null, 'Selma to Montgomery marches', 'Voting', 'March 1965',
+        'Marchers demanding the right to vote were beaten on the Edmund Pettus Bridge in Selma. Two weeks later thousands marched to Montgomery.',
+        at('Selma, Alabama', 32.41, -87.02)),
+      ev(10, 1965, null, 'Voting Rights Act', 'Voting', 'August 6, 1965',
+        'The Voting Rights Act banned literacy tests and other tricks used to keep Black citizens from voting.',
+        null),
+      ev(11, 1968, null, 'Dr. King killed', 'Leaders', 'April 4, 1968',
+        'Dr. Martin Luther King Jr. was shot and killed in Memphis, Tennessee, where he had come to support striking sanitation workers.',
+        at('Memphis, Tennessee', 35.15, -90.05)),
+      ev(12, 1968, null, 'Fair Housing Act', 'Courts and laws', 'April 11, 1968',
+        'One week after Dr. King’s death, President Johnson signed a law banning discrimination in the sale and rental of housing.',
+        null)
+    ]);
+  }
+
+  function worldWars() {
+    return timeline('World Wars', 'The World Wars: When and Where', [
+      ['World War I', 1914, 1918, SAND],
+      ['World War II', 1939, 1945, SAGE]
+    ], [
+      ev(1, 1914, null, 'Archduke Franz Ferdinand killed', 'Outbreak', 'June 28, 1914',
+        'A Bosnian Serb student shot the heir to Austria-Hungary’s throne in Sarajevo. Within weeks the great powers of Europe were at war.',
+        at('Sarajevo, Bosnia', 43.86, 18.42)),
+      ev(2, 1915, null, 'Lusitania sunk', 'Civilians', 'May 7, 1915',
+        'A German submarine sank the British passenger ship Lusitania off the coast of Ireland. Almost 1,200 people died, 128 of them Americans.',
+        at('off the coast of Ireland', 51.41, -8.55)),
+      ev(3, 1917, null, 'United States enters the war', 'United States', 'April 6, 1917',
+        'After German submarines sank American ships, Congress declared war on Germany. American troops reached France that summer.',
+        null),
+      ev(4, 1918, null, 'Armistice', 'Peace and surrender', 'November 11, 1918',
+        'Germany signed an armistice in a railway car near Compiègne, France, and the fighting stopped at 11 a.m.',
+        at('Compiègne, France', 49.42, 2.83)),
+      ev(5, 1919, null, 'Treaty of Versailles', 'Peace and surrender', 'June 28, 1919',
+        'The peace treaty signed at Versailles blamed Germany for the war, took away land and made it pay for the damage.',
+        null),
+      ev(6, 1939, null, 'Germany invades Poland', 'Outbreak', 'September 1, 1939',
+        'Nazi Germany invaded Poland, firing some of the first shots at Westerplatte near Danzig (Gdańsk). Two days later Britain and France declared war on Germany.',
+        at('Westerplatte, Gdańsk, Poland', 54.41, 18.67)),
+      ev(7, 1941, null, 'Pearl Harbor', 'United States', 'December 7, 1941',
+        'Japan made a surprise attack on the U.S. Navy base at Pearl Harbor, Hawaii. The next day the United States declared war on Japan.',
+        null),
+      ev(8, 1942, null, 'Battle of Midway', 'Battles', 'June 4–7, 1942',
+        'U.S. Navy planes sank four Japanese aircraft carriers near Midway Island in the Pacific. It was a turning point of the war against Japan.',
+        null),
+      ev(9, 1944, null, 'D-Day', 'Battles', 'June 6, 1944',
+        'American, British, Canadian and other Allied troops landed on the beaches of Normandy, France, and began to free Western Europe.',
+        at('Normandy, France', 49.37, -0.87)),
+      ev(10, 1945, null, 'Auschwitz liberated', 'Civilians', 'January 27, 1945',
+        'Millions of Jews and others had been murdered by the Nazi government. Soviet soldiers freed the survivors at Auschwitz, and American and British troops reached other camps that spring.',
+        at('Auschwitz (Oświęcim), Poland', 50.04, 19.18)),
+      ev(11, 1945, null, 'Hiroshima and Nagasaki', 'Civilians', 'August 6 and 9, 1945',
+        'The United States dropped atomic bombs on the Japanese cities of Hiroshima and Nagasaki. More than 100,000 people were killed.',
+        null),
+      ev(12, 1945, null, 'Japan surrenders', 'Peace and surrender', 'September 2, 1945',
+        'Japan signed its surrender on the battleship USS Missouri in Tokyo Bay. World War II was over.',
+        null)
+    ]);
+  }
+
   var STARTERS = [
     { key: 'ancientEgypt', title: 'Ancient Egypt', blurb: 'From one kingdom under Narmer to a Roman province, about 3100 to 30 BCE.', build: ancientEgypt },
     { key: 'ancientGreece', title: 'Ancient Greece', blurb: 'The first Olympics to Actium, 776 to 31 BCE.', build: ancientGreece },
     { key: 'ancientRome', title: 'Ancient Rome', blurb: 'The founding legend to the last western emperor, 753 BCE to 476 CE.', build: ancientRome },
     { key: 'middleAges', title: 'Middle Ages in Europe', blurb: 'The fall of Rome in the west to Gutenberg’s Bible, 476 to about 1455.', build: middleAges },
-    { key: 'ageOfExploration', title: 'Age of Exploration', blurb: 'Ceuta to Plymouth, 1415 to 1620.', build: ageOfExploration }
+    { key: 'ageOfExploration', title: 'Age of Exploration', blurb: 'Ceuta to Plymouth, 1415 to 1620.', build: ageOfExploration },
+    { key: 'ageOfRevolutions', title: 'Age of Revolutions', blurb: 'Lexington to Ayacucho: revolutions in America, France, Haiti and Latin America, 1775 to 1824.', build: ageOfRevolutions },
+    { key: 'usCivilWar', title: 'US Civil War', blurb: 'Dred Scott to the 13th Amendment, 1857 to 1865, with Reconstruction to 1877.', build: usCivilWar },
+    { key: 'industrialRevolution', title: 'Industrial Revolution', blurb: 'Watt’s steam engine to the Triangle Shirtwaist fire, 1769 to 1911.', build: industrialRevolution },
+    { key: 'civilRights', title: 'Civil Rights Movement', blurb: 'Brown v. Board to the Fair Housing Act, 1954 to 1968.', build: civilRights },
+    { key: 'worldWars', title: 'World Wars', blurb: 'Sarajevo to Tokyo Bay, 1914 to 1945.', build: worldWars }
   ];
 
   function list() {

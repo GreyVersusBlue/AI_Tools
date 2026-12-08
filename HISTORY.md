@@ -9,6 +9,38 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-255 H05 part 2 (selector line code): 015's five modern starter timelines, and map badges that never overlap (improvement list row 118, 2026-12-07, `CACHE_VERSION` v796; no decision numbers)
+
+Part 2 of 2; H05 is complete. The Starter menu now lists the American Revolution example and ten starters.
+
+- **Five timelines in `tlb-starters.js`**: Age of Revolutions (11 events, 1 era), US Civil War (12, 2: Civil War and
+  Reconstruction), Industrial Revolution (12, 2), Civil Rights Movement (12, 1), World Wars (12, 2): **59 events, 8 eras**,
+  in the spec's list. `starters.test.mjs`'s `COUNTS` is `[10]` now, and its sentence counter skips abbreviation stops
+  (U.S., Dr., Jr., a middle initial).
+- **Second model (Sonnet), every date, person, number, era and coordinate, from its recall (no live lookup).** Changed on
+  its notes: Auschwitz names the Soviet soldiers and the American and British troops at other camps (was "starting with
+  Auschwitz", wrong: Majdanek was first); Poland's place is Westerplatte, Gdańsk (was Warsaw, where the invasion did not
+  begin); the first industrial era is "First Industrial Revolution" (was "... in Britain", but Whitney, Fulton and the Erie
+  Canal are inside it); Edison is under Machines (was Communication); D-Day and Midway under Battles (was "United States");
+  Dr. King under Leaders; Ayacucho "effectively ended" Spanish rule; France "had been a republic since 1792" at Louis XVI's
+  execution; the Triangle fire at the Asch Building's 40.73, -73.99; the Liverpool and Manchester "built for steam
+  locomotives alone". No date was wrong.
+- **Calls taken.** The World Wars map is Europe only: Midway and Hiroshima (the spec gave both coordinates) would stretch the
+  auto-fitted map past the whole globe, so the Pacific events are named in their descriptions. Places the map would put
+  under one badge are given once: Cap-Haïtien (1791) beside Gonaïves, Menlo Park beside New York, Versailles beside
+  Compiègne carry no place; Paris twice and Charleston twice (secession, Fort Sumter) share one badge for one place.
+- **Part 1 fixed too** (its verifier's note): a map badge joined two places on three starters. Hatshepsut's place is Thebes
+  (her temple at Deir el-Bahri is "across the Nile from Thebes" in the text), the Parthenon's is Athens, Magellan's has none
+  (Seville sat under Ceuta's badge).
+- **A 015 bug the new check found, fixed: map badges overlapped,** the shipped American Revolution example included.
+  `spreadPins()` kept badge *centres* 22 px apart, which keeps two 19 px badges apart side by side but not on a diagonal,
+  and a "1,2,5" badge is wider than that anyway. When every cluster carries its measured badge size (`w`, `h`), it now
+  tests the boxes, with a 2 px gap, and pushes along the cheaper axis; the map print measures each badge's text in the
+  badge's own font (`PIN_BADGE_GAP_PX` replaced `PIN_SPREAD_PX`). Called without sizes it is the old circle.
+- **Tests.** `test:timeline-starters-smoke` now also fails two overlapping map badges, a badge whose key line joins two
+  places, and a page that scrolls sideways at 360 px with any entry loaded. Green under the default fonts and DejaVu.
+- **Not verified.** Nothing printed on paper; coordinates checked from a model's recall, not a live gazetteer.
+
 ## AI-249 E08 step 3 (selector line code): one shared list of book titles for 027, 033 and 049 (improvement list row 112, 2026-12-07, `CACHE_VERSION` v794, built as v789 and moved above main's v793; no decision numbers)
 
 **What shipped.** `_shared/book-titles.js` (`BookTitles`, declared in `eslint.config.js`): one key, `gvb-book-titles`, through `Store` (an envelope, version 1), an array of `{ title, author, genre }` and nothing else. `list()`, `find()`, `add()`, `addAll()` (one write), `fill(datalist, ownTitles)` (DOM nodes, never markup), `onChange()`, `fold()`. Dedupe is on the title trimmed, inner spaces collapsed and case-folded, first spelling kept; `add()` never deletes and never overwrites: a repeat only fills an author or genre the record lacks. A value that is not an array reads as an empty list and is left on disk until the next add (Store's rule 4); an array element it cannot read is skipped by `list()` and kept as it was by `add()`. Fields are capped (title 200, author and genre 120). 027 adds its book title when the field is committed (`change`, not each keystroke); 033 adds a logged book with the class's genre for it (the entry form and the bulk grid); 049 adds a book with its author and genre (by hand and from a pasted list; not the six sample books, which are invented, and not a book arriving by link). Each offers the list as a `<datalist>` on its title field (033's beside its own class titles); 033 fills an empty genre field from the list when the class has not tagged the book (its own tag still wins), and 049 fills an empty author and genre. Pages update when another tab adds a title. Registry: owned by 027's row (not student data, the rollover keeps it), in the `shared` row's `writes` (the module is what check:registry sees writing it) and in 033's and 049's `writes`. 049 now loads `store.js`. Also fixed in 027, found by the new 360 px check: under DejaVu Sans the schedule's two date fields pushed a 360 px phone 19 px sideways (on main too); the two `row2` grids are `minmax(0,1fr)` and a date input takes `min-width: 0`.
