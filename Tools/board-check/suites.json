@@ -435,6 +435,7 @@
     "Tools/timeline-builder/test/smoke-starters.mjs",
     "Tools/civics-role-card-generator/test/smoke-file-transfer.mjs",
     "Tools/civics-role-card-generator/test/smoke-sim-roster.mjs",
+    "Tools/civics-role-card-generator/test/smoke-run-view.mjs",
     "Tools/current-events-discussion-guide-generator/test/readability.test.mjs",
     "Tools/current-events-discussion-guide-generator/test/smoke-citation.mjs",
     "Tools/current-events-discussion-guide-generator/test/qsets.test.mjs",

@@ -9,6 +9,45 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-256 H09 part 2 (selector line code): 050 City Council, Roman Senate and Trade Negotiation templates, and the Run it view (improvement list row 119, 2026-12-07, `CACHE_VERSION` v796; no decision number)
+
+H09 is complete. Three keys added to `TEMPLATES` in `Tools/civics-role-card-generator/crcg-templates.js`, before
+`blank` (eleven templates and Blank now), each with six agenda phases, five rubric criteria, roles named by job and a
+case file on every role, opening from a shared paragraph (`MAPLE_LOT`, `ROME_LAND`, `TRADE_BASICS`):
+
+- `city_council` (15 seats, 5 vote cards, 47 min): fictional Ordinance 12 with a blank ("made into a ____") the
+  council fills by amendment before a public roll call. **Call: the spec's "Resident Speaker 6" is six one-copy roles**
+  (neighbor, shop owner, parent, senior, teenager, environment group member), so each has a story of its own. Only
+  council members vote; the Mayor breaks a tie. The costs agree across every card ($150,000 set aside; the park is over it).
+- `roman_senate` (14 seats, 9 vote cards, 45 min): 133 BCE, the neutral question on public land. Senators vote by
+  division (the slip says the Senate did not use a secret ballot); the Tribune may veto afterwards. **Call: the
+  Veterans speak once if the Consul invites them**, which the cards say the real Senate did not allow. What Tiberius
+  Gracchus did, the veto, Octavius's removal and his killing are in the last agenda cue only; no role is a real person.
+- `trade_negotiation` (15 seats, 9 vote cards, 48 min). **Call: 3 negotiators per country, not the spec's 2**, because
+  2 gives 11 seats, under the spec's own 14 to 24, and 3 lets a delegation decide by majority; a Trade Recorder was
+  added for the same reason. The bottom lines overlap (grain 15-20%, machines 10-15%), and the suite holds that.
+
+The **Run it** view (`crcg-run.js`, a `Stage` over the page): phase n of N, name, cue, a `Countdown` of the phase's
+minutes (Start/Pause, Back/Next, "Time is up"), and tally buttons that are the ballot's choices (blank skipped, at
+most four, Aye/Nay/Abstain when none) with a total, Undo and a Clear that Undo takes back. Nothing is stored: the
+tally is page memory and closing clears it; the phase survives a close while the page is open. Keys: Space, arrows,
+1 to 4, U. Every text is 24px+ and measured to fit.
+
+**Carried fix (deliberate change to an old assertion):** a ballot with names off printed a blank "Name:" line, inviting
+students to sign a secret vote (the mock trial's own instructions say not to). It now prints "Secret ballot: do not
+write your name." and no name line; `smoke-simulation-kit.mjs`'s two assertions that required the line were rewritten.
+
+Content checked by a second model (Sonnet, 51 items): 10 fixes taken (the Romans did use secret ballots in assemblies
+from 139 BCE, so the slip now says the *Senate* did not; Senate advice "expected to be followed, though not a law";
+the trade opening was 10 minutes, not 9; the Mediator's key words come after the openings; four tariffs, not six; the
+Cardona quota is a plain quota now, not a tariff-rate quota; lobbyists "only advise"; and wording). **Not checked
+against Plutarch or Appian directly** (the model checked from what it knows of them; no source was fetched).
+
+Suites: `test:civics-run` (new, port 9295, 70 checks, both fonts: every phase of every template at 1280x720,
+1920x1080 and 1024x768, 360px with no sideways scroll, axe, storage unchanged) and `test:civics-kit` 204 (both
+fonts); the four other civics suites, a11y 050, theme, dark-rollout, brand, print-tail, rollover-tools, registry and
+the guards green.
+
 ## AI-249 E08 step 3 (selector line code): one shared list of book titles for 027, 033 and 049 (improvement list row 112, 2026-12-07, `CACHE_VERSION` v794, built as v789 and moved above main's v793; no decision numbers)
 
 **What shipped.** `_shared/book-titles.js` (`BookTitles`, declared in `eslint.config.js`): one key, `gvb-book-titles`, through `Store` (an envelope, version 1), an array of `{ title, author, genre }` and nothing else. `list()`, `find()`, `add()`, `addAll()` (one write), `fill(datalist, ownTitles)` (DOM nodes, never markup), `onChange()`, `fold()`. Dedupe is on the title trimmed, inner spaces collapsed and case-folded, first spelling kept; `add()` never deletes and never overwrites: a repeat only fills an author or genre the record lacks. A value that is not an array reads as an empty list and is left on disk until the next add (Store's rule 4); an array element it cannot read is skipped by `list()` and kept as it was by `add()`. Fields are capped (title 200, author and genre 120). 027 adds its book title when the field is committed (`change`, not each keystroke); 033 adds a logged book with the class's genre for it (the entry form and the bulk grid); 049 adds a book with its author and genre (by hand and from a pasted list; not the six sample books, which are invented, and not a book arriving by link). Each offers the list as a `<datalist>` on its title field (033's beside its own class titles); 033 fills an empty genre field from the list when the class has not tagged the book (its own tag still wins), and 049 fills an empty author and genre. Pages update when another tab adds a title. Registry: owned by 027's row (not student data, the rollover keeps it), in the `shared` row's `writes` (the module is what check:registry sees writing it) and in 033's and 049's `writes`. 049 now loads `store.js`. Also fixed in 027, found by the new 360 px check: under DejaVu Sans the schedule's two date fields pushed a 360 px phone 19 px sideways (on main too); the two `row2` grids are `minmax(0,1fr)` and a date input takes `min-width: 0`.

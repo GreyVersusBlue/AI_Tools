@@ -12905,13 +12905,10 @@ response slip gives the activity a measurable outcome.
   nothing until the button is pressed. A simulation with no memory starts with no list chosen. A
   list that is no longer saved is named, not guessed. Clear names keeps the memory. The name is in
   no shared file or link and an opened file brings none. `test:civics-sim-roster` (port 8644).
-- **More templates and a "Run it" view (improvement list H09; spec `social-studies.md` "### H09").** Part 1 done
-  2026-12-06 (AI-226, v762): Supreme Court Case: Tinker v. Des Moines, How a Bill Becomes a Law, Presidential
-  Election (`HISTORY.md`). **Left:** part 2, three more templates (`city_council`, `roman_senate`,
-  `trade_negotiation`, with the spec's content brief; the Roman facts checked against Plutarch and a standard text),
-  added before `blank` with cases in `smoke-simulation-kit.mjs` like part 1's (the menu count goes to eleven); then the
-  "Run it" projector view (a `Stage` view with the agenda phase, its cue, a `Countdown` per phase, and Aye/Nay/Abstain
-  counters with Undo kept in page memory only) and its suite `smoke-run-view.mjs` (`test:civics-run`).
+- ~~**More templates and a "Run it" view (improvement list H09)**~~ — **done 2026-12-07 (AI-226 v762, AI-256 v796).**
+  Eleven templates (Tinker, Bill, Election; City Council, Roman Senate, Trade Negotiation added in part 2) and a Run it
+  projector view (phase, cue, `Countdown` per phase, a tally of the ballot's choices with Undo, nothing stored).
+  `test:civics-kit`, `test:civics-run` (`HISTORY.md`).
 
 #### Moonshot / North Star
 
