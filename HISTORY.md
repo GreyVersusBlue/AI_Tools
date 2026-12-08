@@ -9,6 +9,58 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-258 M11 part 2 (selector line code): 012's Inequality, System of lines and System of inequalities worksheets, with keys (improvement list row 122, 2026-12-07, `CACHE_VERSION` v798; no decision numbers)
+
+Part 2 of 2; with AI-229's part 1 the M11 row is done.
+
+- **Where things stood.** As the spec and the part 1 entry said: `PLANE_TYPES` held points, name and transform; `shade` and
+  `line` marks existed but nothing made them; `line` took only a function of x, so no vertical boundary could be drawn.
+- **The problems.** `parseWorksheetProblem` now reads `"y > 2x − 1"`, `"x ≥ 2"`, `"y = 2x − 1 and y = −x + 5"` and
+  `"y > 2x − 1 and y ≤ −x + 5"` (`parseRelationProblem`): "−"/"-", "<="/">=", whole, decimal and fraction coefficients
+  (`1/2x`, `(1/2)x`, `0.5x`), "y" on either side, a leading "Graph:". The numbers are exact fractions, so a typed system's
+  solution prints exactly ("(1/3, 1/3)"). A lone equation still returns null, so linear, quadratic and expression sheets
+  draw what they drew (`golden-old-render.json`, `smoke-worksheet-mode.mjs` green). The key draws each boundary as a new
+  `line` mark `{ a, b, c }` (a x + b y = c, clipped by `clipLineToRect`; vertical included), dashed for < and >, and shades
+  the far square cut by each half-plane (`clipPolygonToHalfPlane`), the side picked by the spec's test points. A system's
+  key marks the crossing with its coordinates. Captions: "Graph: …" / "Shade the solutions.", "Mark and name the
+  solution.", "Shade the solutions to both."
+- **Calls taken.** The spec's "slope −3..3 (non-zero half the time, vertical 1 in 8)" is read as: a vertical boundary 1 in
+  8, a horizontal one 1 in 8, otherwise a non-zero slope; every generated line crosses at least 4 units of the plane, and a
+  system's crossing is a lattice point strictly inside the range. A typed system with no single answer says so on the
+  key only ("Parallel lines: no solution.", "The same line: …"), as does a typed pair of inequalities whose regions never
+  meet, and a typed system crossing off the plane names the point in the key caption. The student caption is the same in
+  every case, so it gives nothing away. These three key captions came from the second-model review (Sonnet), which found
+  no sign, shading, dash or intersection error.
+- **Part 1 carry-overs.** (1) The transformation generator picked one of six kinds and then a rotation angle or scale, and
+  claimed tight kinds came up as often as the rest: dilate 1/2 came up about 0.9% of the time and rotate 90/270 half as
+  often as a reflection. It now picks one of the ten rules evenly and tries up to 3,000 triangles for it, and each comes up
+  close to 1 time in 10 on the default range (the core suite measures it, 140 to 260 of 2,000 each). On a first-quadrant
+  range the rules that leave it (reflections, rotations, 1/2) cannot occur. (2) Labels: the search now runs a quick
+  hard-rules-only pass first (`findClearSet`: inside the grid, off every dot, axis number and other label, with a
+  millionth-of-an-inch margin) and the full search can only improve on what it finds (hard overlap weighs 1e6). The
+  generators for points, name, transform and system call `keyLabelsFit`, which runs that pass on all sixteen plane sizes a
+  sheet can have (1/2/4/6, portrait/landscape, header or none), so a problem whose labels cannot all sit clear is dealt
+  again. Uneven ranges are now in the core suite, and the new check found name-the-points labels on a dot there before
+  this. (3) `print-audit-prep.mjs` has three 012 states (inequality, system of inequalities and transformation keys), so
+  `path7:next --only 012` reaches the worksheet sheets (12 states, nothing to report).
+- **Tests.** `test:graph-paper-plane-ineq` (pure, `smoke-plane-ineq-core.mjs`): an exact BigInt-fraction checker over 600
+  generated problems of each kind on three ranges. The shaded area equals the exact area of the plane cut by the
+  half-planes. Exact sample points in the shading satisfy every inequality, points outside fail one, and points 1/1000 off
+  each boundary fall on the right side. Each boundary is on its line and dashed exactly when strict, and each system point
+  is the exact lattice crossing. It also covers the parser, seeds and the carry-overs. `test:graph-paper-plane-ineq-page`
+  (port 9305): types, preview equals the renderer, reload, every text measured inside its container at 1920x1080,
+  1280x720, 1024x768 and on paper, the panel, no sideways scroll at 360 px, one printed page per type and axe. It passes
+  under the machine's fonts and DejaVu only. The part 1 suites changed in two deliberate assertions only: the option list
+  and `PLANE_TYPES` now include the three new types.
+- **What did not work.** A spacing rule for the transform generator (an image label kept off a pre-image dot on nearly the
+  same row, and off the plane's border) made dilate 1/2 and, on the first quadrant, reflect y = x impossible, so it was
+  dropped in favour of the real fit check. The first fit check rendered all sixteen planes with the full label search and
+  made a sheet's generation about 10 ms a problem; skipping the soft edge obstacles in the check (they order the spots but
+  cannot decide whether a clear set exists) brought it to about 2 ms. `smoke-plane-worksheets-core.mjs` still went from
+  about 1 min to about 2 min, mostly in its own renders of harder rules.
+- **Not verified.** Nothing printed on paper; no teacher has read the captions; the 2,000-problem frequency figures are
+  for the default and ±6 ranges only.
+
 ## AI-254 E13 session 2 (selector line code): 049 rotation planner, projected timer, table cards (improvement list row 116, 2026-12-07, `CACHE_VERSION` v797, built as v796 and moved above AI-255's v796; no decision number)
 
 **What shipped (E13 is complete).**

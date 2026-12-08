@@ -9947,21 +9947,6 @@ polar paper in radians.
 - **Pre-plotted content** (outside worksheet mode, on the plain coordinate
   plane / graph paper modes) is still open. Worksheet mode (below) shipped
   its own copy of the expression parser scoped to that mode's problems only.
-- **Plane worksheets, part 2 of 2 (improvement list M11).** Part 1 shipped
-  (AI-229, v769): Worksheet mode's Problem type has Plot points, Name the
-  points and Transformation (reflect x-axis / y-axis / y = x, translate,
-  rotate 90/180/270, dilate 2/3/1/2), each with its key, on `onePlaneSvg`'s
-  new `opts.marks` (`point`, `poly`, `shade`, `line`; `shade` and `line` are
-  built and unit-tested but nothing makes them yet) and
-  `parseWorksheetProblem()`; `test:graph-paper-plane-ws` (pure) and
-  `test:graph-paper-plane-ws-page` (port 9163). Left: Inequality ("y > 2x − 1",
-  "x ≥ 2": dashed/solid boundary, the half-plane through
-  `clipPolygonToRect`, chosen by the first test point off the line) and
-  System of lines (lattice-point intersection, marked with its coordinates),
-  optionally `system-ineq`; `AI_Tools-IMPROVEMENT-SPECS/math.md`, M11 step 2,
-  and the spec's Done when (c) (the Inequality page check). Add the two to
-  `PLANE_TYPES`, the `wsType` options and both suites' type lists; the label
-  search and the text-in-container sweep then cover them.
 - **Subject templates on the paper that exists** — isometric and dot paper are
   there; what is not is technical-drawing frames, 3D volume nets and perspective
   grids for art.

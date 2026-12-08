@@ -19,6 +19,13 @@ import { fixtureProject } from '../schedule-visualizer/test/fixture-northwind.mj
 export const PRINT_PREP = {
   // 008 — the per-student summary prints nothing until a student is chosen.
   '008': [{ name: 'a student picked', run: page => page.selectOption('#summaryStudent', { index: 1 }) }],
+  // 012 — the plane worksheets (M11) are a mode the page opens out of, and a
+  // fresh page deals linear problems: each kind of key is a mode tab and a type.
+  '012': [
+    { name: 'worksheet: inequality key', run: async page => { await page.click('.mode-tab[data-mode="worksheet"]'); await page.selectOption('#wsType', 'inequality'); await page.check('#wsShowAnswer'); } },
+    { name: 'worksheet: system of inequalities key', run: async page => { await page.click('.mode-tab[data-mode="worksheet"]'); await page.selectOption('#wsType', 'system-ineq'); await page.check('#wsShowAnswer'); } },
+    { name: 'worksheet: transformation key', run: async page => { await page.click('.mode-tab[data-mode="worksheet"]'); await page.selectOption('#wsType', 'transform'); await page.check('#wsShowAnswer'); } },
+  ],
   // 014 — role cards are printed from a pairing that is held in memory.
   '014': [{ name: 'the class paired up', run: page => page.click('#pairUpBtn') }],
   // 015 — the tiled wall print and the map print each sit in a panel their

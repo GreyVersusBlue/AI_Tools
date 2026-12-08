@@ -238,6 +238,8 @@
     "test:graph-paper-grids": "node Tools/graph-paper-generator/test/smoke-grid-types.mjs",
     "test:graph-paper-plane-ws": "node Tools/graph-paper-generator/test/smoke-plane-worksheets-core.mjs",
     "test:graph-paper-plane-ws-page": "node Tools/graph-paper-generator/test/smoke-plane-worksheets.mjs",
+    "test:graph-paper-plane-ineq": "node Tools/graph-paper-generator/test/smoke-plane-ineq-core.mjs",
+    "test:graph-paper-plane-ineq-page": "node Tools/graph-paper-generator/test/smoke-plane-ineq.mjs",
     "test:grade-dist": "node Tools/grade-distribution-visualizer/test/smoke-copy-chart.mjs",
     "test:chart-builder": "node Tools/data-chart-builder/test/smoke-xlsx.mjs",
     "test:chart-builder-a11y": "node Tools/data-chart-builder/test/smoke-chart-a11y.mjs",
