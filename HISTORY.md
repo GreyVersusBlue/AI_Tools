@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-254 E13 session 2 (selector line code): 049 rotation planner, projected timer, table cards (improvement list row 116, 2026-12-07, `CACHE_VERSION` v796; no decision number)
+## AI-254 E13 session 2 (selector line code): 049 rotation planner, projected timer, table cards (improvement list row 116, 2026-12-07, `CACHE_VERSION` v797, built as v796 and moved above AI-255's v796; no decision number)
 
 **What shipped (E13 is complete).**
 - `Tools/book-tasting-menu-generator/btmg-plan.js` (`BtmgPlan`, pure): settings and their limits (tables 1 to 12, groups 2 to 12, minutes 1 to 60), `build()` over `Rotation.computeAssignment`, which course a table holds, and ten prompts, three to a card.
@@ -24,6 +24,38 @@ to add a to-do to this file, it belongs there instead.
 **Differences from the spec.** It announces ten prompts and lists six; the other four are written here. A second model proofread all ten (it failed one new prompt as hard to parse; rewritten). Fewer tables than courses leaves courses off, and the tab names them. The hotkeys are S and N, not space, which would have taken a focused button's own press.
 
 **Checked.** `test:book-tasting-plan` (9 groups: every group at every table exactly once for 1 to 12 tables by 2 to 12 groups). `test:book-tasting-rotation` (port 9285, 81 assertions, default font and DejaVu: the fake clock, chime count, print page counts, and the projected screen for 1 to 12 tables at 1920x1080, 1280x720 and 1024x768 with long names, nothing under 24px, no overlap or scroll; 360px no sideways scroll). `test:book-tasting-menus` (68). **Not verified:** the chime was counted, never heard; no real projector, phone, Firefox or Safari; nothing printed on paper.
+
+## AI-255 H05 part 2 (selector line code): 015's five modern starter timelines, and map badges that never overlap (improvement list row 118, 2026-12-07, `CACHE_VERSION` v796; no decision numbers)
+
+Part 2 of 2; H05 is complete. The Starter menu now lists the American Revolution example and ten starters.
+
+- **Five timelines in `tlb-starters.js`**: Age of Revolutions (11 events, 1 era), US Civil War (12, 2: Civil War and
+  Reconstruction), Industrial Revolution (12, 2), Civil Rights Movement (12, 1), World Wars (12, 2): **59 events, 8 eras**,
+  in the spec's list. `starters.test.mjs`'s `COUNTS` is `[10]` now, and its sentence counter skips abbreviation stops
+  (U.S., Dr., Jr., a middle initial).
+- **Second model (Sonnet), every date, person, number, era and coordinate, from its recall (no live lookup).** Changed on
+  its notes: Auschwitz names the Soviet soldiers and the American and British troops at other camps (was "starting with
+  Auschwitz", wrong: Majdanek was first); Poland's place is Westerplatte, Gdańsk (was Warsaw, where the invasion did not
+  begin); the first industrial era is "First Industrial Revolution" (was "... in Britain", but Whitney, Fulton and the Erie
+  Canal are inside it); Edison is under Machines (was Communication); D-Day and Midway under Battles (was "United States");
+  Dr. King under Leaders; Ayacucho "effectively ended" Spanish rule; France "had been a republic since 1792" at Louis XVI's
+  execution; the Triangle fire at the Asch Building's 40.73, -73.99; the Liverpool and Manchester "built for steam
+  locomotives alone". No date was wrong.
+- **Calls taken.** The World Wars map is Europe only: Midway and Hiroshima (the spec gave both coordinates) would stretch the
+  auto-fitted map past the whole globe, so the Pacific events are named in their descriptions. Places the map would put
+  under one badge are given once: Cap-Haïtien (1791) beside Gonaïves, Menlo Park beside New York, Versailles beside
+  Compiègne carry no place; Paris twice and Charleston twice (secession, Fort Sumter) share one badge for one place.
+- **Part 1 fixed too** (its verifier's note): a map badge joined two places on three starters. Hatshepsut's place is Thebes
+  (her temple at Deir el-Bahri is "across the Nile from Thebes" in the text), the Parthenon's is Athens, Magellan's has none
+  (Seville sat under Ceuta's badge).
+- **A 015 bug the new check found, fixed: map badges overlapped,** the shipped American Revolution example included.
+  `spreadPins()` kept badge *centres* 22 px apart, which keeps two 19 px badges apart side by side but not on a diagonal,
+  and a "1,2,5" badge is wider than that anyway. When every cluster carries its measured badge size (`w`, `h`), it now
+  tests the boxes, with a 2 px gap, and pushes along the cheaper axis; the map print measures each badge's text in the
+  badge's own font (`PIN_BADGE_GAP_PX` replaced `PIN_SPREAD_PX`). Called without sizes it is the old circle.
+- **Tests.** `test:timeline-starters-smoke` now also fails two overlapping map badges, a badge whose key line joins two
+  places, and a page that scrolls sideways at 360 px with any entry loaded. Green under the default fonts and DejaVu.
+- **Not verified.** Nothing printed on paper; coordinates checked from a model's recall, not a live gazetteer.
 
 ## AI-249 E08 step 3 (selector line code): one shared list of book titles for 027, 033 and 049 (improvement list row 112, 2026-12-07, `CACHE_VERSION` v794, built as v789 and moved above main's v793; no decision numbers)
 

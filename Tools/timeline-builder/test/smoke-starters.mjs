@@ -11,10 +11,12 @@
 //     Range over the text, never a guessed width) inside the label box, each era label inside the canvas
 //     and inside its own band, every event label inside the timeline's scroll area;
 //   - nothing overlaps: no two event labels, no two era labels, no era label over an event label;
-//   - the page itself never scrolls sideways (a long canvas scrolls inside .timeline-scroll).
+//   - the page itself never scrolls sideways (a long canvas scrolls inside .timeline-scroll), and at
+//     360 px wide neither (every entry loaded);
 // Then, once per entry, "Map + timeline print" builds its page: one pin badge on the strip per placed
 // event, every map pin inside the map box, one era band per era on the strip, and, in print media, every
-// key item and legend item inside the page with its text inside its box.
+// key item and legend item inside the page with its text inside its box, no two map badges overlapping,
+// and no badge shared by two different places (one badge for two events is only for one place).
 // The menu itself: the example is first and selected, so "Load starter" untouched is the old "Load
 // example"; the confirm names the starter. Run it under DejaVu too
 // (FONTCONFIG_FILE=~/.cache/selector-scratch/op/dejavu-fonts.conf), since CI renders with DejaVu only.
@@ -163,6 +165,22 @@ for (const [w, h] of SIZES) {
   await pg.close();
 }
 
+/* ── a 360 px phone: the page never scrolls sideways ──────────────────── */
+{
+  const ph = await prepPage(browser, BASE, { width: 360, height: 740 });
+  await ph.goto(URL_PAGE, { waitUntil: 'networkidle' });
+  await settle(ph, 300);
+  ph.on('dialog', d => d.accept());
+  for (const m of menu) {
+    await ph.selectOption('#starterSelect', m.key);
+    await ph.click('#loadExampleBtn');
+    await settle(ph, 300);
+    const wd = await ph.evaluate(() => ({ s: document.documentElement.scrollWidth, c: document.documentElement.clientWidth }));
+    ok(wd.s <= wd.c, `360px ${m.key}: the page does not scroll sideways (${wd.s} > ${wd.c})`);
+  }
+  await ph.close();
+}
+
 /* ── the map + timeline print, once per entry ─────────────────────────── */
 const pp = await prepPage(browser, BASE, { width: 1920, height: 1080 });
 await pp.goto(URL_PAGE, { waitUntil: 'networkidle' });
@@ -235,6 +253,13 @@ for (const m of menu) {
     const pins = [...pg.querySelectorAll('.mapPin')];
     const box = r(pg.querySelector('.mapBox'));
     pins.forEach(p => { if (!inside(textRect(p), box)) out.push(`map pin "${p.textContent}" runs off the map`); });
+    // A badge shared by two events is only for one place (Paris twice); two different places under one
+    // badge ("Thebes / Deir el-Bahri") read as one blob on the map, and two badges must not overlap.
+    for (let i = 0; i < pins.length; i++) for (let j = i + 1; j < pins.length; j++) {
+      if (overlap(r(pins[i]), r(pins[j]))) out.push(`map pins overlap: "${pins[i].textContent}" / "${pins[j].textContent}"`);
+    }
+    items.filter(it => it.classList.contains('mapKeyItem') && / \/ /.test(it.textContent))
+      .forEach(it => out.push(`one badge joins two places: "${it.textContent.trim()}"`));
     return out;
   });
   ok(printProblems.length === 0, `${L} printed text inside the page and its boxes, no strip overlaps: ${printProblems.slice(0, 6).join('; ')}`);
