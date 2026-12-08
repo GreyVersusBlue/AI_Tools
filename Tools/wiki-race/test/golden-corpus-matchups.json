@@ -351,6 +351,50 @@
   [
    "Civil rights movement",
    "US History"
+  ],
+  [
+   "Democracy",
+   "Civics"
+  ],
+  [
+   "Bill of Rights",
+   "Civics"
+  ],
+  [
+   "Separation of powers",
+   "Civics"
+  ],
+  [
+   "Congress",
+   "Civics"
+  ],
+  [
+   "Supreme Court",
+   "Civics"
+  ],
+  [
+   "President",
+   "Civics"
+  ],
+  [
+   "Voting",
+   "Civics"
+  ],
+  [
+   "Taxes",
+   "Civics"
+  ],
+  [
+   "Jury",
+   "Civics"
+  ],
+  [
+   "Federalism",
+   "Civics"
+  ],
+  [
+   "Citizenship",
+   "Civics"
   ]
  ],
  "farPairs": [
@@ -385,20 +429,24 @@
   [
    "US History",
    "Nature"
+  ],
+  [
+   "Civics",
+   "Science"
   ]
  ],
  "matchups": [
   {
    "s": "bulldogs1",
    "d": "easy",
-   "start": "Hieroglyphs",
-   "target": "Julius Caesar"
+   "start": "United States Constitution",
+   "target": "Underground Railroad"
   },
   {
    "s": "bulldogs1",
    "d": "medium",
-   "start": "Butterfly",
-   "target": "Heat"
+   "start": "Indus Valley",
+   "target": "Microscope"
   },
   {
    "s": "bulldogs1",
@@ -409,14 +457,14 @@
   {
    "s": "Bulldogs1",
    "d": "easy",
-   "start": "Hieroglyphs",
-   "target": "Julius Caesar"
+   "start": "United States Constitution",
+   "target": "Underground Railroad"
   },
   {
    "s": "Bulldogs1",
    "d": "medium",
-   "start": "Butterfly",
-   "target": "Heat"
+   "start": "Indus Valley",
+   "target": "Microscope"
   },
   {
    "s": "Bulldogs1",
@@ -427,14 +475,14 @@
   {
    "s": "  bulldogs1  ",
    "d": "easy",
-   "start": "Hieroglyphs",
-   "target": "Julius Caesar"
+   "start": "United States Constitution",
+   "target": "Underground Railroad"
   },
   {
    "s": "  bulldogs1  ",
    "d": "medium",
-   "start": "Butterfly",
-   "target": "Heat"
+   "start": "Indus Valley",
+   "target": "Microscope"
   },
   {
    "s": "  bulldogs1  ",
@@ -451,8 +499,8 @@
   {
    "s": "bulldogs   1",
    "d": "medium",
-   "start": "Circle",
-   "target": "Underground Railroad"
+   "start": "Symmetry",
+   "target": "Voting"
   },
   {
    "s": "bulldogs   1",
@@ -463,20 +511,20 @@
   {
    "s": "",
    "d": "easy",
-   "start": "Louisiana Purchase",
-   "target": "Abraham Lincoln"
+   "start": "Congress",
+   "target": "Federalism"
   },
   {
    "s": "",
    "d": "medium",
-   "start": "Food chain",
-   "target": "Louisiana Purchase"
+   "start": "Athens",
+   "target": "Bill of Rights"
   },
   {
    "s": "",
    "d": "hard",
-   "start": "Hieroglyphs",
-   "target": "Probability"
+   "start": "United States Constitution",
+   "target": "Bird"
   },
   {
    "s": "a",
@@ -487,14 +535,14 @@
   {
    "s": "a",
    "d": "medium",
-   "start": "Great Wall of China",
-   "target": "Whale"
+   "start": "Mesopotamia",
+   "target": "Athens"
   },
   {
    "s": "a",
    "d": "hard",
-   "start": "Seed",
-   "target": "Abraham Lincoln"
+   "start": "Light",
+   "target": "Jury"
   },
   {
    "s": "period 3",
@@ -505,14 +553,14 @@
   {
    "s": "period 3",
    "d": "medium",
-   "start": "Great Wall of China",
-   "target": "Abraham Lincoln"
+   "start": "Mesopotamia",
+   "target": "Jury"
   },
   {
    "s": "period 3",
    "d": "hard",
-   "start": "Roman Empire",
-   "target": "Telescope"
+   "start": "Seed",
+   "target": "Vikings"
   },
   {
    "s": "period 4",
@@ -523,14 +571,14 @@
   {
    "s": "period 4",
    "d": "medium",
-   "start": "Bee",
-   "target": "Climate"
+   "start": "Soil",
+   "target": "Circle"
   },
   {
    "s": "period 4",
    "d": "hard",
-   "start": "Tree",
-   "target": "Transcontinental Railroad"
+   "start": "Microscope",
+   "target": "Federalism"
   },
   {
    "s": "EMS",
@@ -541,32 +589,32 @@
   {
    "s": "EMS",
    "d": "medium",
-   "start": "Soil",
+   "start": "Julius Caesar",
    "target": "Periodic table"
   },
   {
    "s": "EMS",
    "d": "hard",
-   "start": "Light",
-   "target": "Maya"
+   "start": "Roman Empire",
+   "target": "Soil"
   },
   {
    "s": "room 214",
    "d": "easy",
-   "start": "Industrial Revolution",
-   "target": "Silk Road"
+   "start": "Equator",
+   "target": "Himalayas"
   },
   {
    "s": "room 214",
    "d": "medium",
-   "start": "Ancient Egypt",
-   "target": "Thirteen Colonies"
+   "start": "Roman Empire",
+   "target": "Civil rights movement"
   },
   {
    "s": "room 214",
    "d": "hard",
-   "start": "Plant",
-   "target": "Ancient Egypt"
+   "start": "Pharaoh",
+   "target": "Number"
   },
   {
    "s": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
@@ -577,14 +625,14 @@
   {
    "s": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
    "d": "medium",
-   "start": "Tree",
-   "target": "Bee"
+   "start": "Julius Caesar",
+   "target": "Pharaoh"
   },
   {
    "s": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
    "d": "hard",
-   "start": "Coral reef",
-   "target": "Louisiana Purchase"
+   "start": "Sound",
+   "target": "Congress"
   },
   {
    "s": "ünïcode",
@@ -595,32 +643,32 @@
   {
    "s": "ünïcode",
    "d": "medium",
-   "start": "Triangle",
+   "start": "Statistics",
    "target": "Light"
   },
   {
    "s": "ünïcode",
    "d": "hard",
-   "start": "Bee",
-   "target": "American Civil War"
+   "start": "Electricity",
+   "target": "Taxes"
   },
   {
    "s": "race 7",
    "d": "easy",
-   "start": "Telescope",
-   "target": "Electricity"
+   "start": "Vikings",
+   "target": "Printing press"
   },
   {
    "s": "race 7",
    "d": "medium",
-   "start": "Coral reef",
-   "target": "Zero"
+   "start": "Cuneiform",
+   "target": "Circle"
   },
   {
    "s": "race 7",
    "d": "hard",
-   "start": "Butterfly",
-   "target": "Probability"
+   "start": "Pacific Ocean",
+   "target": "Pottery"
   },
   {
    "s": "friday",
@@ -631,8 +679,8 @@
   {
    "s": "friday",
    "d": "medium",
-   "start": "Photosynthesis",
-   "target": "Transcontinental Railroad"
+   "start": "Food chain",
+   "target": "Federalism"
   },
   {
    "s": "friday",
@@ -643,14 +691,14 @@
   {
    "s": "monday",
    "d": "easy",
-   "start": "Poetry",
-   "target": "Photography"
+   "start": "Butterfly",
+   "target": "Coral reef"
   },
   {
    "s": "monday",
    "d": "medium",
-   "start": "Trail of Tears",
-   "target": "Soil"
+   "start": "Supreme Court",
+   "target": "Athens"
   },
   {
    "s": "monday",
@@ -661,14 +709,14 @@
   {
    "s": "tigers",
    "d": "easy",
-   "start": "Theatre",
-   "target": "Piano"
+   "start": "Whale",
+   "target": "Butterfly"
   },
   {
    "s": "tigers",
    "d": "medium",
-   "start": "Compass",
-   "target": "Great Wall of China"
+   "start": "Number",
+   "target": "Vikings"
   },
   {
    "s": "tigers",
@@ -679,14 +727,14 @@
   {
    "s": "tigers2",
    "d": "easy",
-   "start": "Cuneiform",
-   "target": "Julius Caesar"
+   "start": "Louisiana Purchase",
+   "target": "American Civil War"
   },
   {
    "s": "tigers2",
    "d": "medium",
-   "start": "Louisiana Purchase",
-   "target": "Bee"
+   "start": "Separation of powers",
+   "target": "Indus Valley"
   },
   {
    "s": "tigers2",
@@ -697,20 +745,20 @@
   {
    "s": "seed",
    "d": "easy",
-   "start": "Pacific Ocean",
-   "target": "Sahara Desert"
+   "start": "Triangle",
+   "target": "Circle"
   },
   {
    "s": "seed",
    "d": "medium",
-   "start": "Symmetry",
-   "target": "Printing press"
+   "start": "Theatre",
+   "target": "Vikings"
   },
   {
    "s": "seed",
    "d": "hard",
-   "start": "Bee",
-   "target": "Symmetry"
+   "start": "Himalayas",
+   "target": "Color"
   },
   {
    "s": "Seed 1",
@@ -721,14 +769,14 @@
   {
    "s": "Seed 1",
    "d": "medium",
-   "start": "Soil",
-   "target": "Compass"
+   "start": "Julius Caesar",
+   "target": "Zero"
   },
   {
    "s": "Seed 1",
    "d": "hard",
-   "start": "Industrial Revolution",
-   "target": "Light"
+   "start": "Whale",
+   "target": "Printing press"
   },
   {
    "s": "seed 2",
@@ -739,14 +787,14 @@
   {
    "s": "seed 2",
    "d": "medium",
-   "start": "Soil",
-   "target": "Louisiana Purchase"
+   "start": "Julius Caesar",
+   "target": "Bill of Rights"
   },
   {
    "s": "seed 2",
    "d": "hard",
-   "start": "Bird",
-   "target": "Thirteen Colonies"
+   "start": "Telescope",
+   "target": "Democracy"
   },
   {
    "s": "class0",
@@ -757,8 +805,8 @@
   {
    "s": "class0",
    "d": "medium",
-   "start": "Music",
-   "target": "Himalayas"
+   "start": "Architecture",
+   "target": "Climate"
   },
   {
    "s": "class0",
@@ -775,8 +823,8 @@
   {
    "s": "class1",
    "d": "medium",
-   "start": "Soil",
-   "target": "Music"
+   "start": "Julius Caesar",
+   "target": "Photosynthesis"
   },
   {
    "s": "class1",
@@ -793,14 +841,14 @@
   {
    "s": "class2",
    "d": "medium",
-   "start": "Alexander the Great",
-   "target": "Han Dynasty"
+   "start": "Lewis and Clark",
+   "target": "Transcontinental Railroad"
   },
   {
    "s": "class2",
    "d": "hard",
-   "start": "Civil rights movement",
-   "target": "Butterfly"
+   "start": "Citizenship",
+   "target": "Magnetism"
   },
   {
    "s": "class3",
@@ -811,26 +859,26 @@
   {
    "s": "class3",
    "d": "medium",
-   "start": "Abraham Lincoln",
-   "target": "Piano"
+   "start": "Jury",
+   "target": "Architecture"
   },
   {
    "s": "class3",
    "d": "hard",
-   "start": "Algebra",
-   "target": "Pharaoh"
+   "start": "Food chain",
+   "target": "Declaration of Independence"
   },
   {
    "s": "class4",
    "d": "easy",
-   "start": "Pacific Ocean",
-   "target": "Sahara Desert"
+   "start": "Triangle",
+   "target": "Circle"
   },
   {
    "s": "class4",
    "d": "medium",
-   "start": "Algebra",
-   "target": "Abraham Lincoln"
+   "start": "Sculpture",
+   "target": "Jury"
   },
   {
    "s": "class4",
@@ -841,20 +889,20 @@
   {
    "s": "class5",
    "d": "easy",
-   "start": "Mesopotamia",
-   "target": "Industrial Revolution"
+   "start": "Earthquake",
+   "target": "Equator"
   },
   {
    "s": "class5",
    "d": "medium",
-   "start": "Color",
-   "target": "Statistics"
+   "start": "Whale",
+   "target": "Photography"
   },
   {
    "s": "class5",
    "d": "hard",
-   "start": "Printing press",
-   "target": "Microscope"
+   "start": "Bee",
+   "target": "Mesopotamia"
   },
   {
    "s": "class6",
@@ -865,14 +913,14 @@
   {
    "s": "class6",
    "d": "medium",
-   "start": "Mesopotamia",
-   "target": "Hieroglyphs"
+   "start": "Nile River",
+   "target": "Declaration of Independence"
   },
   {
    "s": "class6",
    "d": "hard",
-   "start": "Bee",
-   "target": "Ancient Greece"
+   "start": "Cuneiform",
+   "target": "Fraction"
   },
   {
    "s": "class7",
@@ -883,8 +931,8 @@
   {
    "s": "class7",
    "d": "medium",
-   "start": "Coral reef",
-   "target": "Underground Railroad"
+   "start": "Cuneiform",
+   "target": "President"
   },
   {
    "s": "class7",
@@ -901,8 +949,8 @@
   {
    "s": "class8",
    "d": "medium",
-   "start": "Bee",
-   "target": "Aztec Empire"
+   "start": "Indus Valley",
+   "target": "Underground Railroad"
   },
   {
    "s": "class8",
@@ -913,14 +961,14 @@
   {
    "s": "class9",
    "d": "easy",
-   "start": "Nile River",
-   "target": "Pacific Ocean"
+   "start": "Number",
+   "target": "Circle"
   },
   {
    "s": "class9",
    "d": "medium",
-   "start": "Louisiana Purchase",
-   "target": "Nile River"
+   "start": "Separation of powers",
+   "target": "Pacific Ocean"
   },
   {
    "s": "class9",
@@ -938,7 +986,7 @@
    "s": "class10",
    "d": "medium",
    "start": "Energy",
-   "target": "Sculpture"
+   "target": "Photography"
   },
   {
    "s": "class10",
@@ -955,26 +1003,26 @@
   {
    "s": "class11",
    "d": "medium",
-   "start": "Plant",
-   "target": "Ancient Egypt"
+   "start": "Bird",
+   "target": "Roman Empire"
   },
   {
    "s": "class11",
    "d": "hard",
-   "start": "Roman Empire",
-   "target": "Electricity"
+   "start": "Seed",
+   "target": "Printing press"
   },
   {
    "s": "class12",
    "d": "easy",
-   "start": "Poetry",
-   "target": "Architecture"
+   "start": "Butterfly",
+   "target": "Coral reef"
   },
   {
    "s": "class12",
    "d": "medium",
-   "start": "Underground Railroad",
-   "target": "Butterfly"
+   "start": "Voting",
+   "target": "Indus Valley"
   },
   {
    "s": "class12",
@@ -985,14 +1033,14 @@
   {
    "s": "class13",
    "d": "easy",
-   "start": "Bird",
-   "target": "Plant"
+   "start": "Aztec Empire",
+   "target": "Pharaoh"
   },
   {
    "s": "class13",
    "d": "medium",
    "start": "Gravity",
-   "target": "Maya"
+   "target": "Sahara Desert"
   },
   {
    "s": "class13",
@@ -1009,14 +1057,14 @@
   {
    "s": "class14",
    "d": "medium",
-   "start": "Plant",
-   "target": "Trail of Tears"
+   "start": "Bird",
+   "target": "President"
   },
   {
    "s": "class14",
    "d": "hard",
-   "start": "Probability",
-   "target": "Silk Road"
+   "start": "Bird",
+   "target": "Triangle"
   },
   {
    "s": "class15",
@@ -1027,14 +1075,14 @@
   {
    "s": "class15",
    "d": "medium",
-   "start": "Volcano",
-   "target": "Symmetry"
+   "start": "Number",
+   "target": "Dance"
   },
   {
    "s": "class15",
    "d": "hard",
-   "start": "Pottery",
-   "target": "Nile River"
+   "start": "Microscope",
+   "target": "Ancient Egypt"
   },
   {
    "s": "class16",
@@ -1045,8 +1093,8 @@
   {
    "s": "class16",
    "d": "medium",
-   "start": "Declaration of Independence",
-   "target": "Geometry"
+   "start": "Democracy",
+   "target": "Algebra"
   },
   {
    "s": "class16",
@@ -1063,26 +1111,26 @@
   {
    "s": "class17",
    "d": "medium",
-   "start": "Algebra",
-   "target": "Whale"
+   "start": "Music",
+   "target": "Pharaoh"
   },
   {
    "s": "class17",
    "d": "hard",
-   "start": "Trail of Tears",
-   "target": "Tree"
+   "start": "President",
+   "target": "Microscope"
   },
   {
    "s": "class18",
    "d": "easy",
-   "start": "Bird",
-   "target": "Bee"
+   "start": "Aztec Empire",
+   "target": "Cuneiform"
   },
   {
    "s": "class18",
    "d": "medium",
-   "start": "Symmetry",
-   "target": "Louisiana Purchase"
+   "start": "Poetry",
+   "target": "Separation of powers"
   },
   {
    "s": "class18",
@@ -1100,7 +1148,7 @@
    "s": "class19",
    "d": "medium",
    "start": "Atom",
-   "target": "Bee"
+   "target": "Soil"
   },
   {
    "s": "class19",
@@ -1111,14 +1159,14 @@
   {
    "s": "class20",
    "d": "easy",
-   "start": "Plant",
-   "target": "Butterfly"
+   "start": "Pharaoh",
+   "target": "Athens"
   },
   {
    "s": "class20",
    "d": "medium",
-   "start": "Lewis and Clark",
-   "target": "Pottery"
+   "start": "Supreme Court",
+   "target": "Bee"
   },
   {
    "s": "class20",
@@ -1129,14 +1177,14 @@
   {
    "s": "class21",
    "d": "easy",
-   "start": "Renaissance",
-   "target": "Mesopotamia"
+   "start": "Map",
+   "target": "Earthquake"
   },
   {
    "s": "class21",
    "d": "medium",
-   "start": "Geometry",
-   "target": "Indus Valley"
+   "start": "Probability",
+   "target": "Julius Caesar"
   },
   {
    "s": "class21",
@@ -1153,26 +1201,26 @@
   {
    "s": "class22",
    "d": "medium",
-   "start": "Sparta",
-   "target": "Triangle"
+   "start": "Louisiana Purchase",
+   "target": "Algebra"
   },
   {
    "s": "class22",
    "d": "hard",
-   "start": "Abraham Lincoln",
-   "target": "Butterfly"
+   "start": "Jury",
+   "target": "Magnetism"
   },
   {
    "s": "class23",
    "d": "easy",
-   "start": "Cuneiform",
-   "target": "Julius Caesar"
+   "start": "Louisiana Purchase",
+   "target": "American Civil War"
   },
   {
    "s": "class23",
    "d": "medium",
-   "start": "Underground Railroad",
-   "target": "Painting"
+   "start": "Voting",
+   "target": "Theatre"
   },
   {
    "s": "class23",
@@ -1189,8 +1237,8 @@
   {
    "s": "class24",
    "d": "medium",
-   "start": "Periodic table",
-   "target": "Vikings"
+   "start": "Ancient Greece",
+   "target": "Great Wall of China"
   },
   {
    "s": "class24",
@@ -1201,14 +1249,14 @@
   {
    "s": "class25",
    "d": "easy",
-   "start": "Han Dynasty",
-   "target": "Alexander the Great"
+   "start": "Civil rights movement",
+   "target": "Underground Railroad"
   },
   {
    "s": "class25",
    "d": "medium",
-   "start": "Painting",
-   "target": "Seed"
+   "start": "Theatre",
+   "target": "Tree"
   },
   {
    "s": "class25",
@@ -1225,14 +1273,14 @@
   {
    "s": "class26",
    "d": "medium",
-   "start": "Han Dynasty",
+   "start": "Transcontinental Railroad",
    "target": "Amazon rainforest"
   },
   {
    "s": "class26",
    "d": "hard",
-   "start": "Seed",
-   "target": "Probability"
+   "start": "Sahara Desert",
+   "target": "Architecture"
   },
   {
    "s": "class27",
@@ -1243,26 +1291,26 @@
   {
    "s": "class27",
    "d": "medium",
-   "start": "Periodic table",
-   "target": "Photosynthesis"
+   "start": "Ancient Egypt",
+   "target": "Coral reef"
   },
   {
    "s": "class27",
    "d": "hard",
-   "start": "Light",
-   "target": "Printing press"
+   "start": "Roman Empire",
+   "target": "Bee"
   },
   {
    "s": "class28",
    "d": "easy",
-   "start": "Dance",
-   "target": "Pottery"
+   "start": "Coral reef",
+   "target": "Tree"
   },
   {
    "s": "class28",
    "d": "medium",
-   "start": "Bee",
-   "target": "Volcano"
+   "start": "Soil",
+   "target": "Geometry"
   },
   {
    "s": "class28",
@@ -1273,14 +1321,14 @@
   {
    "s": "class29",
    "d": "easy",
-   "start": "Civil rights movement",
-   "target": "Declaration of Independence"
+   "start": "Citizenship",
+   "target": "Bill of Rights"
   },
   {
    "s": "class29",
    "d": "medium",
-   "start": "Renaissance",
-   "target": "American Civil War"
+   "start": "Vikings",
+   "target": "Taxes"
   },
   {
    "s": "class29",
@@ -1291,14 +1339,14 @@
   {
    "s": "class30",
    "d": "easy",
-   "start": "Underground Railroad",
-   "target": "Lewis and Clark"
+   "start": "Voting",
+   "target": "President"
   },
   {
    "s": "class30",
    "d": "medium",
-   "start": "Pottery",
-   "target": "Geometry"
+   "start": "Butterfly",
+   "target": "Algebra"
   },
   {
    "s": "class30",
@@ -1309,14 +1357,14 @@
   {
    "s": "class31",
    "d": "easy",
-   "start": "Pi",
-   "target": "Triangle"
+   "start": "Dance",
+   "target": "Piano"
   },
   {
    "s": "class31",
    "d": "medium",
-   "start": "Fraction",
-   "target": "Triangle"
+   "start": "Pi",
+   "target": "Music"
   },
   {
    "s": "class31",
@@ -1333,8 +1381,8 @@
   {
    "s": "class32",
    "d": "medium",
-   "start": "Electricity",
-   "target": "Indus Valley"
+   "start": "Magnetism",
+   "target": "Julius Caesar"
   },
   {
    "s": "class32",
@@ -1351,14 +1399,14 @@
   {
    "s": "class33",
    "d": "medium",
-   "start": "Ancient Egypt",
-   "target": "Inca Empire"
+   "start": "Roman Empire",
+   "target": "Abraham Lincoln"
   },
   {
    "s": "class33",
    "d": "hard",
-   "start": "Coral reef",
-   "target": "Mesopotamia"
+   "start": "Alexander the Great",
+   "target": "Statistics"
   },
   {
    "s": "class34",
@@ -1369,44 +1417,44 @@
   {
    "s": "class34",
    "d": "medium",
-   "start": "Piano",
-   "target": "Fraction"
+   "start": "Pottery",
+   "target": "Algebra"
   },
   {
    "s": "class34",
    "d": "hard",
-   "start": "Tree",
-   "target": "Mesopotamia"
+   "start": "Inca Empire",
+   "target": "Statistics"
   },
   {
    "s": "class35",
    "d": "easy",
-   "start": "Coral reef",
-   "target": "Seed"
+   "start": "Alexander the Great",
+   "target": "Hieroglyphs"
   },
   {
    "s": "class35",
    "d": "medium",
-   "start": "Amazon rainforest",
-   "target": "Printing press"
+   "start": "Pacific Ocean",
+   "target": "Industrial Revolution"
   },
   {
    "s": "class35",
    "d": "hard",
-   "start": "Butterfly",
-   "target": "United States Constitution"
+   "start": "Magnetism",
+   "target": "Separation of powers"
   },
   {
    "s": "class36",
    "d": "easy",
-   "start": "Algebra",
-   "target": "Pi"
+   "start": "Photography",
+   "target": "Theatre"
   },
   {
    "s": "class36",
    "d": "medium",
-   "start": "Piano",
-   "target": "Magnetism"
+   "start": "Pottery",
+   "target": "Energy"
   },
   {
    "s": "class36",
@@ -1423,44 +1471,44 @@
   {
    "s": "class37",
    "d": "medium",
-   "start": "Vikings",
-   "target": "Fraction"
+   "start": "Maya",
+   "target": "Pi"
   },
   {
    "s": "class37",
    "d": "hard",
-   "start": "Climate",
-   "target": "Color"
+   "start": "Maya",
+   "target": "Periodic table"
   },
   {
    "s": "class38",
    "d": "easy",
-   "start": "Sparta",
-   "target": "Hieroglyphs"
+   "start": "Trail of Tears",
+   "target": "United States Constitution"
   },
   {
    "s": "class38",
    "d": "medium",
-   "start": "Alexander the Great",
-   "target": "Seed"
+   "start": "Lewis and Clark",
+   "target": "Soil"
   },
   {
    "s": "class38",
    "d": "hard",
-   "start": "Fraction",
-   "target": "Butterfly"
+   "start": "Music",
+   "target": "Pacific Ocean"
   },
   {
    "s": "class39",
    "d": "easy",
-   "start": "Han Dynasty",
-   "target": "Hieroglyphs"
+   "start": "Civil rights movement",
+   "target": "Declaration of Independence"
   },
   {
    "s": "class39",
    "d": "medium",
-   "start": "Earthquake",
-   "target": "Sahara Desert"
+   "start": "Fraction",
+   "target": "Pacific Ocean"
   },
   {
    "s": "class39",
@@ -1477,7 +1525,7 @@
   {
    "s": "class40",
    "d": "medium",
-   "start": "Architecture",
+   "start": "Bee",
    "target": "Renaissance"
   },
   {
@@ -1495,14 +1543,14 @@
   {
    "s": "class41",
    "d": "medium",
-   "start": "Dance",
-   "target": "Great Wall of China"
+   "start": "Seed",
+   "target": "Maya"
   },
   {
    "s": "class41",
    "d": "hard",
-   "start": "Piano",
-   "target": "Map"
+   "start": "Electricity",
+   "target": "Renaissance"
   },
   {
    "s": "class42",
@@ -1513,14 +1561,14 @@
   {
    "s": "class42",
    "d": "medium",
-   "start": "Louisiana Purchase",
-   "target": "Equator"
+   "start": "Separation of powers",
+   "target": "Climate"
   },
   {
    "s": "class42",
    "d": "hard",
-   "start": "Energy",
-   "target": "Industrial Revolution"
+   "start": "Industrial Revolution",
+   "target": "Whale"
   },
   {
    "s": "class43",
@@ -1531,26 +1579,26 @@
   {
    "s": "class43",
    "d": "medium",
-   "start": "Alexander the Great",
-   "target": "Butterfly"
+   "start": "Lewis and Clark",
+   "target": "Pharaoh"
   },
   {
    "s": "class43",
    "d": "hard",
-   "start": "Triangle",
-   "target": "Butterfly"
+   "start": "Poetry",
+   "target": "Pacific Ocean"
   },
   {
    "s": "class44",
    "d": "easy",
-   "start": "Map",
-   "target": "Sahara Desert"
+   "start": "Pi",
+   "target": "Triangle"
   },
   {
    "s": "class44",
    "d": "medium",
-   "start": "Bee",
-   "target": "Cuneiform"
+   "start": "Soil",
+   "target": "Thirteen Colonies"
   },
   {
    "s": "class44",
@@ -1567,14 +1615,14 @@
   {
    "s": "class45",
    "d": "medium",
-   "start": "Vikings",
-   "target": "Industrial Revolution"
+   "start": "Maya",
+   "target": "Renaissance"
   },
   {
    "s": "class45",
    "d": "hard",
-   "start": "Microscope",
-   "target": "Color"
+   "start": "Mesopotamia",
+   "target": "Symmetry"
   },
   {
    "s": "class46",
@@ -1585,8 +1633,8 @@
   {
    "s": "class46",
    "d": "medium",
-   "start": "Telescope",
-   "target": "Triangle"
+   "start": "Microscope",
+   "target": "Pi"
   },
   {
    "s": "class46",
@@ -1597,14 +1645,14 @@
   {
    "s": "class47",
    "d": "easy",
-   "start": "Civil rights movement",
-   "target": "Louisiana Purchase"
+   "start": "Citizenship",
+   "target": "Separation of powers"
   },
   {
    "s": "class47",
    "d": "medium",
-   "start": "Architecture",
-   "target": "Photosynthesis"
+   "start": "Bee",
+   "target": "Bird"
   },
   {
    "s": "class47",
@@ -1621,8 +1669,8 @@
   {
    "s": "class48",
    "d": "medium",
-   "start": "Transcontinental Railroad",
-   "target": "Earthquake"
+   "start": "Federalism",
+   "target": "Fraction"
   },
   {
    "s": "class48",
@@ -1639,8 +1687,8 @@
   {
    "s": "class49",
    "d": "medium",
-   "start": "Thirteen Colonies",
-   "target": "Sahara Desert"
+   "start": "Civil rights movement",
+   "target": "Equator"
   },
   {
    "s": "class49",
@@ -1651,14 +1699,14 @@
   {
    "s": "class50",
    "d": "easy",
-   "start": "Pacific Ocean",
-   "target": "Amazon rainforest"
+   "start": "Triangle",
+   "target": "Fraction"
   },
   {
    "s": "class50",
    "d": "medium",
-   "start": "Color",
-   "target": "Circle"
+   "start": "Coral reef",
+   "target": "Music"
   },
   {
    "s": "class50",
@@ -1675,8 +1723,8 @@
   {
    "s": "class51",
    "d": "medium",
-   "start": "Volcano",
-   "target": "Tree"
+   "start": "Zero",
+   "target": "Julius Caesar"
   },
   {
    "s": "class51",
@@ -1687,14 +1735,14 @@
   {
    "s": "class52",
    "d": "easy",
-   "start": "Plant",
-   "target": "Coral reef"
+   "start": "Pharaoh",
+   "target": "Julius Caesar"
   },
   {
    "s": "class52",
    "d": "medium",
-   "start": "Pottery",
-   "target": "Energy"
+   "start": "Whale",
+   "target": "Heat"
   },
   {
    "s": "class52",
@@ -1711,32 +1759,32 @@
   {
    "s": "class53",
    "d": "medium",
-   "start": "Sound",
-   "target": "Color"
+   "start": "Heat",
+   "target": "Bird"
   },
   {
    "s": "class53",
    "d": "hard",
-   "start": "Printing press",
-   "target": "Seed"
+   "start": "Geometry",
+   "target": "Hieroglyphs"
   },
   {
    "s": "class54",
    "d": "easy",
-   "start": "Mesopotamia",
-   "target": "Ancient Greece"
+   "start": "Earthquake",
+   "target": "Nile River"
   },
   {
    "s": "class54",
    "d": "medium",
-   "start": "Architecture",
-   "target": "Coral reef"
+   "start": "Bee",
+   "target": "Cuneiform"
   },
   {
    "s": "class54",
    "d": "hard",
-   "start": "Butterfly",
-   "target": "Probability"
+   "start": "Pacific Ocean",
+   "target": "Architecture"
   },
   {
    "s": "class55",
@@ -1747,14 +1795,14 @@
   {
    "s": "class55",
    "d": "medium",
-   "start": "Industrial Revolution",
-   "target": "Renaissance"
+   "start": "Great Wall of China",
+   "target": "Printing press"
   },
   {
    "s": "class55",
    "d": "hard",
-   "start": "Thirteen Colonies",
-   "target": "Bird"
+   "start": "Democracy",
+   "target": "Telescope"
   },
   {
    "s": "class56",
@@ -1765,14 +1813,14 @@
   {
    "s": "class56",
    "d": "medium",
-   "start": "Vikings",
-   "target": "Declaration of Independence"
+   "start": "Maya",
+   "target": "Civil rights movement"
   },
   {
    "s": "class56",
    "d": "hard",
-   "start": "Electricity",
-   "target": "Great Wall of China"
+   "start": "Printing press",
+   "target": "Food chain"
   },
   {
    "s": "class57",
@@ -1783,8 +1831,8 @@
   {
    "s": "class57",
    "d": "medium",
-   "start": "Theatre",
-   "target": "Bee"
+   "start": "Photosynthesis",
+   "target": "Soil"
   },
   {
    "s": "class57",
@@ -1795,32 +1843,32 @@
   {
    "s": "class58",
    "d": "easy",
-   "start": "Photosynthesis",
-   "target": "Soil"
+   "start": "Indus Valley",
+   "target": "Inca Empire"
   },
   {
    "s": "class58",
    "d": "medium",
-   "start": "Ancient Greece",
-   "target": "Renaissance"
+   "start": "Printing press",
+   "target": "Nile River"
   },
   {
    "s": "class58",
    "d": "hard",
-   "start": "Alexander the Great",
-   "target": "Circle"
+   "start": "Underground Railroad",
+   "target": "Whale"
   },
   {
    "s": "class59",
    "d": "easy",
-   "start": "Probability",
-   "target": "Triangle"
+   "start": "Architecture",
+   "target": "Theatre"
   },
   {
    "s": "class59",
    "d": "medium",
-   "start": "Himalayas",
-   "target": "Civil rights movement"
+   "start": "Map",
+   "target": "Citizenship"
   },
   {
    "s": "class59",

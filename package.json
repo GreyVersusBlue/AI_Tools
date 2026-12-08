@@ -95,6 +95,7 @@
     "test:chart-svg-parity": "node Tools/grade-distribution-visualizer/test/chart-svg-parity.test.mjs",
     "test:phone-toolbar": "node Tools/phone-toolbar/test/smoke-phone-toolbar.mjs",
     "test:tap-targets": "node Tools/tap-targets/test/smoke-tap-targets.mjs",
+    "test:wiki-race-cards": "node Tools/wiki-race/test/smoke-cards.mjs",
     "test:wiki-race-corpus": "node Tools/wiki-race/test/smoke-corpus.mjs",
     "test:wiki-race-corpus-graph": "node Tools/wiki-race/test/corpus-graph.test.mjs",
     "test:wiki-race-scoreboard": "node Tools/wiki-race/test/smoke-scoreboard.mjs",

@@ -9218,7 +9218,7 @@ lands naturally inside a tool you are already working on, take it.
 
 One section per tool that has recorded open ideas. Tools **082–086** (Citation Generator,
 Propaganda Analysis, Socratic Seminar Prep, Parent Communication Templates, Wiki Race) never got
-an improvement-prompts file, so they have no section here (086 has had one since AI-227, for improvement list H13); 086
+an improvement-prompts file, so they have no section here (086 had one for improvement list H13, which shipped in AI-227 and AI-257); 086
 also has one line in the cross-cutting section above and 085 appears under Path 16 P4.
 
 ### 001 — Digital Hall Pass / Sign-Out Log
@@ -14859,21 +14859,6 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
   `#printArea` (a stems poster, one landscape page; an observer tally sheet per outer-circle student or blank; a reflection
   half-sheet, two to a page; a participation print from `doc.tallies`), `textContent` only, the existing prep-sheet markup
   unchanged, the four buttons added to `smoke-print-tail.mjs`'s 084 row.
-
-### 086 — Wiki Race
-
-*`Tools/086-wiki-race.html` (one standalone file, the approved student-facing page), tests in `Tools/wiki-race/test/`.*
-
-- **Social-studies offline pack, part 2 of 2 (improvement list H13).** Part 1 shipped (AI-227, v765): the Ancient World
-  and US History categories, 11 articles each, appended after Nature, with links into them from older articles, far pairs
-  `['Ancient World','Mathematics']` and `['US History','Nature']`, the golden regenerated once, and a layout check of all 22
-  in `test:wiki-race-corpus`. Left (`AI_Tools-IMPROVEMENT-SPECS/social-studies.md`, H13 steps 1-5): the 11 Civics articles
-  (Democracy, Bill of Rights, Separation of powers, Congress, Supreme Court, President, Voting, Taxes, Jury, Federalism,
-  Citizenship), checked by a second model, with links in from Ancient Greece / Athens (Democracy), United States
-  Constitution (Bill of Rights, Congress, President) and Civil rights movement (Supreme Court, Voting) and the far pair
-  `['Civics','Science']`; the eight-category list in `corpus-graph.test.mjs` grows to nine and `MIN_ARTICLES` goes to 99
-  (it is still 60); `--update` the golden once more; the "Print race cards" sheet and `smoke-cards.mjs`
-  (`test:wiki-race-cards`); extend the layout check in `smoke-corpus.mjs` to the Civics articles.
 
 ### 107 — Daily Agenda
 

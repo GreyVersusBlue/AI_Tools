@@ -9,6 +9,55 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-257 H13 part 2 (selector line code): 086 Wiki Race's Civics articles and printable race cards (improvement list row 120, 2026-12-07, `CACHE_VERSION` v798; no decision numbers)
+
+Part 2 of 2; H13 is complete. The offline articles are now 99 in nine categories.
+
+- **11 Civics articles** appended after Civil rights movement, so every older article keeps its place: Democracy, Bill of
+  Rights, Separation of powers, Congress, Supreme Court, President, Voting, Taxes, Jury, Federalism, Citizenship. Written
+  for the tool, 117 to 130 words, 3 to 6 links each, neutral (no contested reading stated as settled; birthright
+  citizenship as current law, "almost everyone born in the country"). They link back to older articles (Athens, Ancient
+  Greece, Roman Empire, Printing press, Map, Architecture, Statistics, Probability, Fraction) so a Civics start reaches
+  Science within 6 clicks. Far pair added: `['Civics','Science']`.
+- **Links into Civics** from older articles, each on an existing word or a short sentence: Ancient Greece and Athens
+  (democracy), Athens (citizens), Thirteen Colonies (taxes), United States Constitution (separation of powers, Congress,
+  president, Bill of Rights), Civil rights movement (Supreme Court, voting), Abraham Lincoln (Congress), Map (a sentence on
+  political maps and federalism). The first pass left Citizenship orphaned and Federalism 7 clicks from six Science and
+  Nature articles and Aztec Empire 7 from Congress, President and Separation of powers; Map's federalism link alone
+  brought every pair back to 6 or fewer (found by trying each single added link against the whole graph).
+- **Part 1 wording the verifier flagged:** Thirteen Colonies no longer says land-taking ran "until" the Trail of Tears
+  ("settlers, and later the United States, kept taking more ..., as in the Trail of Tears of the 1830s"); Inca says the
+  Aztec Empire fell "eleven years earlier, in 1521"; Athens dates democracy to about 508 BCE and the both-parents rule to
+  451 BCE. Part 1's added links had pushed Himalayas (145), Map (148), Compass (150) and Great Wall of China (141) past the
+  130-word band; their prose is trimmed back to 121-130 with every link kept (`corpus-graph.test.mjs` now checks those four).
+- **Second-model check** (Sonnet, every date, count and name in the 11 new and 11 edited articles): taken: Madison
+  "drafted"; "The Constitution's writers" (an "Its" read as the courts); Congress's override route; "established" for
+  Marbury; voters choose electors; the Voting Rights Act "outlawed many" barriers (not "until"); sales tax as "a few cents
+  on each dollar"; the jury right "in the Bill of Rights"; Rome took Greece before it was an empire ("the Romans"); the
+  Articles of Confederation named; King "led peaceful protests and spoke at" the March on Washington (he did not organise
+  it); "outlawed much segregation" (not "all of this"); maps "distort", Lewis and Clark mapped "parts of" the West; the
+  compass's spread "by sea and perhaps along the Silk Road". Not taken (optional, word budget): the Thirteenth Amendment's
+  punishment exception, Black women's barriers after 1920, what the Emancipation Proclamation did.
+- **Golden regenerated once more, as the spec's default decision** (`corpus-graph.test.mjs --update`): 152 of 240 golden
+  corpus matchups moved. The online `golden-matchups.json` is byte-identical and `computeMatchup` untouched.
+  `MIN_ARTICLES` is 99 and the category list names nine (deliberate edits of old assertions).
+- **Print race cards.** "Teacher: print race cards" beside the verify link makes a Letter sheet of 12 cut-apart cards
+  (3 by 4, dashed borders): source, "Start:", "Get to:", "Seed: bulldogs1 #3 (Medium)", a clicks box and a name line.
+  Card n is the race of the seed `<seed> #n` drawn by the unchanged `computeCorpusMatchup` / `computeMatchup`, so a
+  student types what the card says, gets that race, and the finish code verifies with that seed as usual. Inline
+  `@media print` and `#cardsPrint` only while `body.printing-cards` is set (taken off on `afterprint`), so Ctrl+P
+  otherwise prints the page as before; the page still loads no file. No seed: the page asks for one.
+- **Tests.** `smoke-cards.mjs` (`test:wiki-race-cards`, port 9300): 12 cards equal the matchup functions on `<seed> #n`,
+  the same seed twice gives the same cards, Wikipedia cards make no request, 900 cards (25 seeds x 3 difficulties) all 2
+  to 6 clicks by BFS, one card played to the finish by clicking links, Chromium's PDF of the sheet is one Letter page, every
+  card's text inside its card (also with the longest titles either source draws), start screen at three sizes and 360 px,
+  axe; green under the default fonts and DejaVu. `smoke-corpus.mjs`'s layout check now covers all 33 social-studies
+  articles and its Hint regex accepts CIVICS. Its first layout run failed on the cards: glyph boxes of the 9 pt label and
+  13 pt title touched at line-height 1.3 and the letter-spaced heading ran half a pixel past its box; fixed in the CSS
+  (more line-height, a label margin, no letter-spacing), not the check.
+
+**Not verified.** No sheet has been printed on paper or cut; no class has raced the Civics articles.
+
 ## AI-254 E13 session 2 (selector line code): 049 rotation planner, projected timer, table cards (improvement list row 116, 2026-12-07, `CACHE_VERSION` v797, built as v796 and moved above AI-255's v796; no decision number)
 
 **What shipped (E13 is complete).**
