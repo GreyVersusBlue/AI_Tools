@@ -63,23 +63,23 @@ const bank = await page.evaluate(() => {
     answersAreRegions: maps.every(q => q.a && q.a !== q.q),
   };
 });
-eq(bank.total, 120, 'the built-in bank is 120 questions');
+eq(bank.total, 260, 'the built-in bank is 260 questions');
 eq(bank.byCat.capitals, 30, 'capitals is untouched at 30');
 eq(bank.byCat.landmarks, 30, 'landmarks is untouched at 30');
 eq(bank.byCat.mapskills, 30, 'map skills is untouched at 30');
-eq(bank.byCat.maps, 30, 'the new maps category has 30 questions');
+eq(bank.byCat.maps, 110, 'the maps category has 110 questions');
 eq(bank.firstMapId, 'bi90', 'map question ids continue straight after bi89 rather than renumbering anything');
-eq(bank.lastMapId, 'bi119', 'and run to bi119');
+eq(bank.lastMapId, 'bi199', 'and run to bi199');
 eq(bank.bi0 && bank.bi0.a, 'Paris', 'bi0 is still the France/Paris capitals question — no built-in was shifted');
 eq(bank.bi89 && bank.bi89.category, 'mapskills', 'bi89 is still the last map-skills question');
 ok(bank.everyMapHasSpec, 'every map question carries a dataset + region to draw');
-eq(bank.datasets.us, 15, '15 US state questions');
-eq(bank.datasets.world, 15, '15 world country questions');
+eq(bank.datasets.us, 50, '50 US state questions');
+eq(bank.datasets.world, 60, '60 world country questions');
 ok(bank.answersAreRegions, 'every map question has an answer distinct from its prompt');
 
 /* ── 2. every built-in map question actually draws ───────────────────────
    A typo in a region name ("Dem. Rep. Congo" is easy to get wrong) would only
-   surface the day a teacher lands on that question. Draw all 30 now. */
+   surface the day a teacher lands on that question. Draw all 110 now. */
 const drawAll = await page.evaluate(async () => {
   const m = await window.__gbqTestHooks.mapModule();
   const maps = window.__gbqTestHooks.allQuestions().filter(q => q.category === 'maps' && !q.custom);
@@ -93,7 +93,7 @@ const drawAll = await page.evaluate(async () => {
   }
   return bad;
 });
-same(drawAll, [], 'all 30 built-in map questions render a non-empty snippet on their stated crop');
+same(drawAll, [], 'all 110 built-in map questions render a non-empty snippet on their stated crop');
 
 /* ── 3. the highlighted region is the answer, not just some colour ────────
    Project two known points through the same plate carrée the renderer uses and
@@ -188,7 +188,7 @@ const walk = await page.evaluate(async () => {
   });
   return { problems, checked };
 });
-eq(walk.checked, 30, 'all 30 map questions produced a full option set');
+eq(walk.checked, 110, 'all 110 map questions produced a full option set');
 same(walk.problems, [], 'every map distractor is another region name from the same dataset — never a country against a state question');
 
 /* ── 6. printed quiz embeds the snippet, and the key still matches ──────── */
@@ -251,7 +251,20 @@ ok(JSON.stringify(await capture()) !== JSON.stringify(firstBuild), 'a new versio
 /* ── 7. generating map questions in bulk ────────────────────────────────── */
 await page.click('[data-stage="bank"]');
 await settle(page, 150);
+eq(await page.inputValue('#mapGenDataset'), 'world', 'the generator starts on countries, since every state is built in');
 await page.selectOption('#mapGenDataset', 'us');
+await page.click('#mapGenBtn');
+await settle(page, 700);
+eq(await page.textContent('#mapGenNote'), 'All 50 states are already built in. Pick the Map Questions category to play them.', 'asking for states says where they are');
+eq(await page.evaluate(() => localStorage.getItem('gbq_custom_v1')), null, 'and adds nothing');
+const small = await page.evaluate(async () => {
+  const m = await window.__gbqTestHooks.mapModule();
+  const out = [];
+  for (const region of ['Rhode Island', 'Delaware']) out.push((await m.renderSnippet({ dataset: 'us', region, context: 'usa-48', width: 460, ratio: 1 })).ringed);
+  return out;
+});
+same(small, [true, true], 'Rhode Island and Delaware are drawn with the locator ring');
+await page.selectOption('#mapGenDataset', 'world');
 await page.fill('#mapGenCount', '5');
 await page.click('#mapGenBtn');
 await settle(page, 700);
@@ -260,12 +273,12 @@ const generated = await page.evaluate(() => {
   const custom = JSON.parse(localStorage.getItem('gbq_custom_v1') || '[]');
   const builtInRegions = new Set(
     window.__gbqTestHooks.allQuestions()
-      .filter(q => !q.custom && q.map && q.map.dataset === 'us')
+      .filter(q => !q.custom && q.map && q.map.dataset === 'world')
       .map(q => q.map.region)
   );
   return {
     count: custom.length,
-    allMaps: custom.every(c => c.category === 'maps' && c.map && c.map.dataset === 'us'),
+    allMaps: custom.every(c => c.category === 'maps' && c.map && c.map.dataset === 'world'),
     noneDuplicateBuiltIn: custom.every(c => !builtInRegions.has(c.map.region)),
     uniqueRegions: new Set(custom.map(c => c.map.region)).size,
     haveCrops: custom.every(c => !!c.map.context),
@@ -273,9 +286,9 @@ const generated = await page.evaluate(() => {
   };
 });
 eq(generated.count, 5, 'five map questions were generated into the custom bank');
-ok(generated.allMaps, 'each generated question is a US-state map question');
-ok(generated.noneDuplicateBuiltIn, 'the generator skips states that already have a built-in map question');
-eq(generated.uniqueRegions, 5, 'and does not repeat a state within one run');
+ok(generated.allMaps, 'each generated question is a country map question');
+ok(generated.noneDuplicateBuiltIn, 'the generator skips countries that already have a built-in map question');
+eq(generated.uniqueRegions, 5, 'and does not repeat a country within one run');
 ok(generated.haveCrops, 'each generated question knows which crop to draw on');
 ok(/Added 5 map questions/.test(generated.note), 'the note reports what happened: ' + generated.note);
 
@@ -287,7 +300,7 @@ const secondRun = await page.evaluate(() => {
   return { count: custom.length, unique: new Set(custom.map(c => c.map.region)).size };
 });
 eq(secondRun.count, 10, 'running the generator again adds five more');
-eq(secondRun.unique, 10, 'all ten are different states');
+eq(secondRun.unique, 10, 'all ten are different countries');
 
 // And a generated question draws like a built-in one.
 const generatedDraws = await page.evaluate(async () => {

@@ -34,6 +34,7 @@
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/stage.js"></script>
+<script src="dichotomous-key-builder/dkb-starters.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -50,6 +51,7 @@
     --warn-bg: #332711;  --warn-line: #5e4a20;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body {
     font-family: "Segoe UI", Georgia, "Times New Roman", serif;
     background: var(--paper); color: var(--ink); margin: 0;
@@ -102,6 +104,19 @@
      moment the tint behind it went dark. */
   .trace-outcome .aside { color: var(--muted); }
   .trace-outcome.bad { background: var(--err-bg); border: 1px solid var(--err-line); }
+
+  /* ---- the "Start from a key" shelf (S21 part 1) ---- */
+  .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .7rem; margin-top: .6rem; }
+  .shelf-item {
+    border: 1px solid var(--line); border-radius: 8px; background: var(--card-2);
+    padding: .7rem .8rem; display: flex; flex-direction: column; gap: .35rem; min-width: 0;
+  }
+  .shelf-item h3 { font-size: 1rem; margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+  .shelf-item .count { font-size: .8rem; color: var(--muted); margin: 0; }
+  .shelf-item .about { font-size: .84rem; margin: 0; flex: 1; overflow-wrap: anywhere; }
+  .shelf-item button { align-self: flex-start; }
+  .shelf-note { font-size: .86rem; margin: .7rem 0 0; padding: .5rem .7rem; border-radius: 8px;
+    background: var(--warn-bg); border: 1px solid var(--warn-line); }
 
   .print-title { font-size: 1.3rem; margin: 0 0 .8rem; }
   .key-couplet { margin-bottom: .5rem; font-size: .92rem; }
@@ -198,6 +213,16 @@
   </div>
   <p id="shareNote" class="share-note" style="display:none;" aria-live="polite"></p>
 
+  <div class="card" id="shelfCard">
+    <h2>Start from a key</h2>
+    <p class="hint" style="margin:-.3rem 0 0;">Five short classroom keys, text only. They are not complete guides:
+      check each one against your local species and the specimens you have. The example specimens name what to
+      collect; if a name would give the answer away on the worksheet, rename it to the label on your tray
+      (Sample 1, Sample 2&hellip;).</p>
+    <div class="shelf" id="shelf"></div>
+    <p class="shelf-note" id="shelfNote" aria-live="polite" hidden></p>
+  </div>
+
   <div class="card">
     <label for="keyTitle">Key title</label>
     <input type="text" id="keyTitle" placeholder="e.g. Classifying Common Animals">
@@ -262,7 +287,7 @@
 
   var els = {};
   ['keyTitle', 'stepsWrap', 'addStepBtn', 'printBtn', 'printArea', 'warningsCard', 'warningsList', 'includeSpecimens', 'traceWrap',
-   'shareBtn', 'shareNote', 'treeWrap', 'treeSummary', 'treeNotes', 'printTreeBtn', 'includeTree'].forEach(function (id) { els[id] = document.getElementById(id); });
+   'shareBtn', 'shareNote', 'treeWrap', 'treeSummary', 'treeNotes', 'printTreeBtn', 'includeTree', 'shelf', 'shelfNote'].forEach(function (id) { els[id] = document.getElementById(id); });
 
   var state = { title: '', steps: [] };
 
@@ -295,6 +320,7 @@
   }
   function save() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* storage full/blocked */ }
+    if (!els.shelfNote.hidden) { els.shelfNote.hidden = true; els.shelfNote.textContent = ''; }
   }
 
   function stepNumber(id) {
@@ -803,6 +829,49 @@
     });
   }
 
+  /* ---------- the "Start from a key" shelf (S21 part 1) ----------
+     The keys are dkb-starters.js. Loading one puts a copy on screen with fresh
+     step ids and writes nothing: the key saved here stays saved until the
+     teacher changes something, and the first edit (which goes through save()
+     like any other) replaces it. So a teacher can look through all five and
+     reload to get their own back. It asks first only when there is a saved
+     key; the animal key an empty install shows is nobody's work. */
+  function savedKeyHere() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+      return !!(saved && Array.isArray(saved.steps) && saved.steps.length);
+    } catch (e) { return false; }
+  }
+  function loadStarter(id) {
+    var k = DkbStarters.byId(id);
+    if (!k) return;
+    var hadKey = savedKeyHere();
+    if (hadKey && !confirm('Show the \u201C' + k.title + '\u201D key in place of yours? Your saved key stays saved until you change something; your first edit replaces it.')) return;
+    state = DkbStarters.instantiate(k, uid);
+    trace = [];
+    els.keyTitle.value = state.title;
+    renderSteps();
+    els.shelfNote.textContent = 'Showing the starter key \u201C' + k.title + '\u201D (' + state.steps.length + ' couplets). Nothing is saved until you change something' +
+      (hadKey ? '; reload the page to go back to your saved key.' : '.');
+    els.shelfNote.hidden = false;
+  }
+  function renderShelf() {
+    DkbStarters.list.forEach(function (k) {
+      var c = DkbStarters.counts(k);
+      var item = el('div', 'shelf-item');
+      item.setAttribute('data-starter', k.id);
+      item.appendChild(el('h3', '', k.title));
+      item.appendChild(el('p', 'count', c.couplets + ' couplets, ' + c.results + ' results'));
+      item.appendChild(el('p', 'about', k.about));
+      var b = el('button', 'secondary small', 'Load this key');
+      b.type = 'button';
+      b.setAttribute('aria-label', 'Load the ' + k.title + ' key');
+      b.addEventListener('click', function () { loadStarter(k.id); });
+      item.appendChild(b);
+      els.shelf.appendChild(item);
+    });
+  }
+
   /* ---------- fullscreen for the tree view: _shared/stage.js (G06) ----------
      The Tree view <details> is the stage, with its button in its own row. It
      is opened on the way in (a closed one would put only its summary on the
@@ -821,6 +890,7 @@
   var hadSaved = load();
   importSharedKey(hadSaved);
   els.keyTitle.value = state.title;
+  renderShelf();
   renderSteps();
 })();
 </script>

@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v780';
+const CACHE_VERSION = 'v795';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -209,6 +209,7 @@ const SHELL_URLS = [
   "_shared/roster.js",
   "_shared/rotation.js",
   "_shared/binder-stale.js",
+  "_shared/book-titles.js",
   "_shared/school-day.js",
   "_shared/seating-read.js",
   "_shared/sample-data.js",
@@ -231,6 +232,7 @@ const SHELL_URLS = [
   "_shared/tool-registry.js",
   "_shared/webrtc-pair.js",
   "_shared/remote-channel.js",
+  "_shared/remote.js",
   "_shared/vendor/jsqr/jsqr.js",
   "_shared/vendor/qrcode/qrcode.js",
   "_shared/vendor/jszip/jszip.min.js",
@@ -303,6 +305,7 @@ const PRECACHE_URLS = [
   "Tools/certificate-award-maker/cam-store.js",
   "Tools/certificate-award-maker/cam-templates.js",
   "Tools/082-citation-generator.html",
+  "Tools/citation-generator/cg-format.js",
   "Tools/050-civics-role-card-generator.html",
   "Tools/civics-role-card-generator/crcg-store.js",
   "Tools/civics-role-card-generator/crcg-templates.js",
@@ -330,6 +333,8 @@ const PRECACHE_URLS = [
   "Tools/010-command-center-dashboard.html",
   "Tools/command-center/cc-remote.js",
   "Tools/command-center/remote.html",
+  "Tools/remote/remote.html",
+  "Tools/remote/remote.js",
   "Tools/053-cultural-trivia-card-generator.html",
   "Tools/cultural-trivia-card-generator/ctcg-bank.js",
   "Tools/cultural-trivia-card-generator/ctcg-board.js",
@@ -348,6 +353,7 @@ const PRECACHE_URLS = [
   "Tools/dbq-source-packet-builder/dbq-psa-pull.js",
   "Tools/dbq-source-packet-builder/dbq-examples.js",
   "Tools/057-dichotomous-key-builder.html",
+  "Tools/dichotomous-key-builder/dkb-starters.js",
   "Tools/031-docx-merger.html",
   "Tools/docx-merger/dm-frame.js",
   "Tools/058-duty-roster-builder.html",
@@ -440,6 +446,8 @@ const PRECACHE_URLS = [
   "Tools/number-talks-board/dot-images.js",
   "Tools/number-talks-board/sketch.js",
   "Tools/number-talks-board/nt-grade68.js",
+  "Tools/number-talks-board/nt-wodb.js",
+  "Tools/number-talks-board/nt-estimate.js",
   "Tools/085-parent-communication-templates.html",
   "Tools/068-parent-contact-log.html",
   "Tools/021-pe-tournament-stations.html",
@@ -607,6 +615,13 @@ const PRECACHE_URLS = [
   "Tools/forces-and-motion/fm-model.js",
   "Tools/145-supply-and-demand.html",
   "Tools/supply-demand-simulator/sds-model.js",
+  "Tools/146-natural-selection.html",
+  "Tools/natural-selection/ns-model.js",
+  "Tools/147-virtual-lab-bench.html",
+  "Tools/lab-bench/lb-model.js",
+  "Tools/lab-bench/lb-draw.js",
+  "Tools/148-light-and-mirrors.html",
+  "Tools/ray-box/rb-model.js",
   "Tools/134-economy-classroom-sim.html",
   "Tools/135-context-clues-practice.html",
   "Tools/context-clues-practice/cc-data.js",
@@ -690,6 +705,7 @@ const PRECACHE_URLS = [
   "_shared/roster.js",
   "_shared/rotation.js",
   "_shared/binder-stale.js",
+  "_shared/book-titles.js",
   "_shared/school-day.js",
   "_shared/seating-read.js",
   "_shared/sample-data.js",
@@ -711,6 +727,7 @@ const PRECACHE_URLS = [
   "_shared/tool-registry.js",
   "_shared/webrtc-pair.js",
   "_shared/remote-channel.js",
+  "_shared/remote.js",
   "_shared/vendor/jspdf/jspdf.plugin.autotable.min.js",
   "_shared/vendor/jsqr/jsqr.js",
   "_shared/vendor/qrcode/qrcode.js",

@@ -525,11 +525,11 @@ const seedPage = (storage, scripts = [QB_SRC, CTCG_SRC, GBQ_SRC, NEW_SRC]) => pa
   // the stored half: nothing is written until a copy, and a copy is the teacher's
   const storage = fakeStorage();
   const w = seedPage(storage), q = w.QuestionBank, view = w.ReviewBankStore;
-  eq(q.sets().map(x => [x.id, x.title, x.count]), [['053', 'Cultural Trivia', 30], ['062', 'Geography Bee', 90]], '053 and 062 register their sets when their data files load after the module');
-  eq(view.sources().map(x => [x.id, x.count, x.readOnly]), [['', 0, false], ['053', 30, true], ['062', 90, true]], '030\'s view lists the teacher\'s bank first, then the sets, read-only');
+  eq(q.sets().map(x => [x.id, x.title, x.count]), [['053', 'Cultural Trivia', 30], ['062', 'Geography Bee', 150]], '053 and 062 register their sets when their data files load after the module');
+  eq(view.sources().map(x => [x.id, x.count, x.readOnly]), [['', 0, false], ['053', 30, true], ['062', 150, true]], '030\'s view lists the teacher\'s bank first, then the sets, read-only');
   view.listEntries('053'); view.filterEntries({ unit: 'Capitals' }, '062'); view.distinctValues('unit', '062'); view.findEntry('seed:053:b0'); q.setQuestions('062'); q.findSeed('seed:062:bi5');
   eq([storage.writes, Object.keys(storage.dump())], [[], []], 'listing, filtering and finding in a set writes nothing: no key exists');
-  eq(view.distinctValues('unit', '062'), ['Capitals', 'Landmarks', 'Map Skills'], 'a set\'s units are its categories');
+  eq(view.distinctValues('unit', '062'), ['Capitals', 'Civics', 'Economics', 'Landmarks', 'Map Skills'], 'a set\'s units are its categories');
   eq(view.distinctValues('unit', '053'), ['Francophone World', 'Global Culture', 'Hispanic World'], 'and 053\'s are its three');
   eq([view.filterEntries({ unit: 'Capitals' }, '062').length, view.filterEntries({ query: 'machu' }, '053').map(e => e.answer), view.filterEntries({ query: 'machu' }).length], [30, ['The Inca'], 0], 'a set filters as the bank does, and the bank\'s own list does not see it');
   eq(view.findEntry('seed:053:b3'), { id: 'seed:053:b3', question: 'What ancient civilization built Machu Picchu?', answer: 'The Inca', points: 0, unit: 'Hispanic World', standard: '', difficulty: '', createdAt: '' }, 'the page reads a seed in the eight fields it reads any entry in');
@@ -554,7 +554,7 @@ const seedPage = (storage, scripts = [QB_SRC, CTCG_SRC, GBQ_SRC, NEW_SRC]) => pa
   const third = view.copyToBank(['seed:053:b3']);
   eq([third.added, q.list().length, q.list()[0].prompt], [1, 3, 'Who built Machu Picchu?'], 'copying it again after an edit adds the seed\'s wording and leaves the edited copy');
   q.deleteQuestion('seed:053:b3'); view.deleteEntry('seed:062:bi12');
-  eq([q.sets().map(x => x.count), q.list().length], [[30, 90], 3], 'deleting by a seed id deletes nothing, in the set or the bank');
+  eq([q.sets().map(x => x.count), q.list().length], [[30, 150], 3], 'deleting by a seed id deletes nothing, in the set or the bank');
   const sv = view.saveEntry({ id: 'seed:053:b0', question: 'Rewritten?', answer: 'No' });
   eq([q.isSeedId(sv.id), q.findSeed('seed:053:b0').prompt, q.list().length], [false, 'What is the traditional Mexican celebration honoring deceased loved ones called?', 4], 'saving over a seed id makes a new question of the teacher\'s; the seed is as it was');
   // the bank file carries copies as ordinary questions, and a file that names a seed id cannot plant one
@@ -573,9 +573,12 @@ const seedPage = (storage, scripts = [QB_SRC, CTCG_SRC, GBQ_SRC, NEW_SRC]) => pa
   const w = seedPage(fakeStorage()), q = w.QuestionBank, C = w.CulturalTriviaBank, G = w.GeographyBeeBank;
   // Pinned from the pages as they were at v266 (the inline lists, run as written): JSON.stringify of the list.
   eq([JSON.stringify(C.items()).length, sha(JSON.stringify(C.items()))], [4337, '626a72191d91bcfd3b911e784bc89d2606341f30d48b749beab0fc57bff70a0b'], '053\'s built-in list is byte for byte the list its page built before v267');
-  eq([JSON.stringify(G.items()).length, sha(JSON.stringify(G.items()))], [18623, '211aff0dd5cf32beb84b1519281b410b71c10b5493c93abb19ae30da410eab10'], '062\'s built-in list is byte for byte the list its page built before v267');
+  const g120 = JSON.stringify(G.items().slice(0, 120));
+  eq([g120.length, sha(g120)], [18623, '211aff0dd5cf32beb84b1519281b410b71c10b5493c93abb19ae30da410eab10'], '062\'s first 120 built-ins are byte for byte the list its page built before v267');
   eq(sha(JSON.stringify(C.CAT_LABELS)), 'e847d900598c17938da48fa136e126a2044c9368cbf636e1e8a63b41d958b6e9', '053\'s category labels are what they were');
-  eq(sha(JSON.stringify([G.CAT_LABELS, G.AREA_LABELS, G.AREA_ORDER, G.mapQuestionText('us'), G.mapQuestionText('world')])), 'b4bcda70236dcdae120f8183b3404848c8a3158c3d39c46da145d5315b134ab1', '062\'s labels, region order and map prompts are what they were');
+  const { civics, economics, ...oldCats } = G.CAT_LABELS;
+  eq([civics, economics], ['Civics', 'Economics'], '062 has two later categories, civics and economics');
+  eq(sha(JSON.stringify([oldCats, G.AREA_LABELS, G.AREA_ORDER, G.mapQuestionText('us'), G.mapQuestionText('world')])), 'b4bcda70236dcdae120f8183b3404848c8a3158c3d39c46da145d5315b134ab1', '062\'s labels, region order and map prompts are what they were');
   const ci = C.items(); ci[0].q = 'CHANGED'; ci.pop();
   const gi = G.items(); gi[100].map.region = 'CHANGED'; gi[0].a = 'CHANGED';
   eq([C.items()[0].q !== 'CHANGED', C.items().length, G.items()[100].map.region, G.items()[0].a], [true, 30, 'Ohio', 'Paris'], 'items() is a new list each call: a page changing its own does not change the data');
@@ -595,8 +598,8 @@ const seedPage = (storage, scripts = [QB_SRC, CTCG_SRC, GBQ_SRC, NEW_SRC]) => pa
 
   // 062
   const gq = q.setQuestions('062'), gItems = G.items();
-  eq([gItems.length, gItems.filter(it => it.map).length, gq.length], [120, 30, 90], '062 has 120 built-ins; the 30 map questions are not published and the other 90 are');
-  eq(gItems.map(it => it.id), Array.from({ length: 120 }, (_, i) => 'bi' + i), '062\'s ids are bi0 to bi119, as a switched-off list holds them');
+  eq([gItems.length, gItems.filter(it => it.map).length, gq.length], [260, 110, 150], '062 has 260 built-ins; the 110 map questions are not published and the other 150 are');
+  eq(gItems.map(it => it.id), Array.from({ length: 260 }, (_, i) => 'bi' + i), '062\'s ids are bi0 to bi259, as a switched-off list holds them');
   eq([...new Set(gItems.flatMap(it => Object.keys(it)))].sort(), ['a', 'area', 'category', 'custom', 'id', 'map', 'q'], 'and these seven are every field 062\'s shape has');
   landed = true;
   gItems.filter(it => !it.map).forEach((it, i) => {
@@ -614,13 +617,13 @@ const seedPage = (storage, scripts = [QB_SRC, CTCG_SRC, GBQ_SRC, NEW_SRC]) => pa
 
   // stable ids: the data read again, in either order, on another page
   const w2 = seedPage(fakeStorage(), [QB_SRC, GBQ_SRC, CTCG_SRC, GBQ_SRC, CTCG_SRC]).QuestionBank;
-  eq([w2.sets().map(x => [x.id, x.count]), JSON.stringify(w2.setQuestions('053')) === JSON.stringify(cq), JSON.stringify(w2.setQuestions('062')) === JSON.stringify(gq)], [[['062', 90], ['053', 30]], true, true], 'the data files loaded again, twice and in another order, give the same sets with the same ids');
+  eq([w2.sets().map(x => [x.id, x.count]), JSON.stringify(w2.setQuestions('053')) === JSON.stringify(cq), JSON.stringify(w2.setQuestions('062')) === JSON.stringify(gq)], [[['062', 150], ['053', 30]], true, true], 'the data files loaded again, twice and in another order, give the same sets with the same ids');
   const all = cq.concat(gq);
-  eq(new Set(all.map(x => x.id)).size, 120, 'every seed id is its own');
+  eq(new Set(all.map(x => x.id)).size, 180, 'every seed id is its own');
   ok(all.every(x => q.validate(x).length === 0), 'and every seed is a question the bank would take');
   // each data file alone, with no module: the tool still has its list
   const alone = page(fakeStorage(), [CTCG_SRC, GBQ_SRC], { noStore: true });
-  eq([alone.QuestionBank, alone.CulturalTriviaBank.items().length, alone.GeographyBeeBank.items().length], [undefined, 30, 120], 'a data file on a page without the module (053, 062) registers nothing and still hands its tool the list');
+  eq([alone.QuestionBank, alone.CulturalTriviaBank.items().length, alone.GeographyBeeBank.items().length], [undefined, 30, 260], 'a data file on a page without the module (053, 062) registers nothing and still hands its tool the list');
   // the workbook and CSV rows of a copied seed
   const rows = q.toRows(q.merge([], [cq[0], gq[12]], { now: 'T', nowMs: 1, random: () => 0.25 }).questions);
   eq([rows[1].slice(0, 8), rows[2].slice(0, 8)], [
@@ -739,12 +742,12 @@ console.log('QuestionBank — a page that only reads: peek(), sources(), sourceL
   const q = win.QuestionBank;
   q.saveQuestion({ prompt: 'Mine?', answer: 'Yes' }, { now: 'T0' });
   eq(q.sources(), win.ReviewBankStore.sources(), '030\'s sources() is the module\'s');
-  eq(q.sources().map(x => [x.id, x.count, x.readOnly]), [['', 1, false], ['053', 30, true], ['062', 90, true]], 'the bank first, then each seed set in the order registered');
-  eq(q.sources().map(q.sourceLabel), ['My question bank (1 question)', 'Cultural Trivia (built in, 30 questions, read-only)', 'Geography Bee (built in, 90 questions, read-only)'],
+  eq(q.sources().map(x => [x.id, x.count, x.readOnly]), [['', 1, false], ['053', 30, true], ['062', 150, true]], 'the bank first, then each seed set in the order registered');
+  eq(q.sources().map(q.sourceLabel), ['My question bank (1 question)', 'Cultural Trivia (built in, 30 questions, read-only)', 'Geography Bee (built in, 150 questions, read-only)'],
     'sourceLabel() is the wording 030\'s chooser has had since v267');
   eq([q.sourceLabel({ title: 'T', count: 0 }), q.sourceLabel({ title: ' T ', count: 2, readOnly: true }), q.sourceLabel(null), q.sourceLabel({ title: 'T', count: 'x' })],
     ['T (0 questions)', 'T (built in, 2 questions, read-only)', ' (0 questions)', 'T (0 questions)'], 'and never throws on what it is handed');
-  eq([q.questionsOf('053').length, q.questionsOf('062', { peek: true }).length, q.questionsOf('nope').length, q.questionsOf('').length, q.questionsOf().length], [30, 90, 0, 1, 1],
+  eq([q.questionsOf('053').length, q.questionsOf('062', { peek: true }).length, q.questionsOf('nope').length, q.questionsOf('').length, q.questionsOf().length], [30, 150, 0, 1, 1],
     'questionsOf() is a set\'s questions for its id and the bank\'s for none');
   q.questionsOf('053')[0].prompt = 'changed';
   ok(q.questionsOf('053')[0].prompt !== 'changed', 'what questionsOf() hands out of a set is a copy');

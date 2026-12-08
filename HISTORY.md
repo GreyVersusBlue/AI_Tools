@@ -9,6 +9,417 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-249 E08 step 3 (selector line code): one shared list of book titles for 027, 033 and 049 (improvement list row 112, 2026-12-07, `CACHE_VERSION` v794, built as v789 and moved above main's v793; no decision numbers)
+
+**What shipped.** `_shared/book-titles.js` (`BookTitles`, declared in `eslint.config.js`): one key, `gvb-book-titles`, through `Store` (an envelope, version 1), an array of `{ title, author, genre }` and nothing else. `list()`, `find()`, `add()`, `addAll()` (one write), `fill(datalist, ownTitles)` (DOM nodes, never markup), `onChange()`, `fold()`. Dedupe is on the title trimmed, inner spaces collapsed and case-folded, first spelling kept; `add()` never deletes and never overwrites: a repeat only fills an author or genre the record lacks. A value that is not an array reads as an empty list and is left on disk until the next add (Store's rule 4); an array element it cannot read is skipped by `list()` and kept as it was by `add()`. Fields are capped (title 200, author and genre 120). 027 adds its book title when the field is committed (`change`, not each keystroke); 033 adds a logged book with the class's genre for it (the entry form and the bulk grid); 049 adds a book with its author and genre (by hand and from a pasted list; not the six sample books, which are invented, and not a book arriving by link). Each offers the list as a `<datalist>` on its title field (033's beside its own class titles); 033 fills an empty genre field from the list when the class has not tagged the book (its own tag still wins), and 049 fills an empty author and genre. Pages update when another tab adds a title. Registry: owned by 027's row (not student data, the rollover keeps it), in the `shared` row's `writes` (the module is what check:registry sees writing it) and in 033's and 049's `writes`. 049 now loads `store.js`. Also fixed in 027, found by the new 360 px check: under DejaVu Sans the schedule's two date fields pushed a 360 px phone 19 px sideways (on main too); the two `row2` grids are `minmax(0,1fr)` and a date input takes `min-width: 0`.
+
+**Decided here.** Titles are added on commit, not on load: a page opened on an old save writes nothing to the shared key. 033's bulk grid and 049's pasted list count as "adding" (the spec named only the form and the add button). The first genre stored for a book is kept even when a later tool tags it differently; each tool's own genre for a book still wins on that page. No seed titles ship: the list starts empty and is only what a teacher types.
+
+**Checked.** `test:book-titles` (pure Node, 70 assertions, 10/10 mutants: no case fold, no space collapse, overwriting author or genre, writing the cleaned list, storing the whole record, writing on every add, reading a non-array, no cap, ignoring own titles). `test:book-titles-smoke` (new, port 9265, 86 assertions) green under the default font and DejaVu: old saves (027's project, 033's class, 049's named menu and its older single stack) load showing their data and write no shared key, 033's and 049's keys byte for byte and every one of 027's saved fields kept; title from 027 offered in 033 and 049, books from 033 (form and bulk) and 049 (form and paste) offered in the others, live in an open tab; genre and author fill only empty fields, 033's own tag wins; no student, project, menu, page count, date or blurb in the stored list; a corrupt value loads clean on all three; title, label and filled fields inside their card without overlap at 1280x720, 1920x1080, 1024x768, and no sideways scroll at 360 px. A one-off run (not committed) loaded the same old saves into the pages at origin/main and at this commit: localStorage and the page text were identical on all three. The suites of 027, 033 and 049 and the rollouts that open them, `check:registry`, `test:registry`, `lint`, `check:precache --base origin/main`, the guards, `test:a11y` for the three pages, `test:theme`, `test:brand`, `check:index`. A second model checked the ten real books and authors in the suite (no errors). **Not verified:** the full suite run the spec asks for (a `_shared/` change selects everything; about 20 minutes, left to CI per the Operator's rules); nothing on a real phone or in Firefox/Safari, where `<datalist>` looks different.
+
+## AI-252b (selector line code): 055's key assertion accepts an opening quote, three sentences fixed (2026-12-07, `CACHE_VERSION` v795; no decision number)
+
+- `smoke-rotation.mjs` held each printed key line to `/^\d\. [A-Z]/`. Eight of AI-252's rows open with a curly quote (b40, b63, b80-b82, b103, b130, b132), so the assertion failed whenever one was among the five drawn. It is now `/^\d+\. [A-Z\u201C]/`.
+- b142's why says "grabs", as the sentence does. b72 no longer says Marcus outran everyone and still lost ("faster than he ever had before"). b155 (mixed, two errors) is now "passes" fixed to "passed", matching "was", with the comma error unchanged.
+- Ids and counts are unchanged.
+
+---
+
+## AI-253 (selector line code): landing PR #411's CI red, two faults (2026-12-07, `CACHE_VERSION` v793, built as v790 and moved above AI-250's v790, AI-252's v791 and AI-251's v792; no decision number)
+
+- **The 062 seed set grew, and three 030 parity suites and one 040 suite pinned its size.** AI-242 (v781) took 062's
+  read-only set from 90 to 150 questions. `smoke-bank-editor.mjs` (v273 pins), `smoke-play-wheel.mjs` (v284) and
+  `smoke-projector.mjs` (v290) failed only on captures of the screen (`...Board`, `filters`, `final`, `quizBowl`); every
+  `...Storage` and `...Round` pin still matched, so no saved board or game changed. The one difference is the chooser's label,
+  "Geography Bee (built in, 90 questions, read-only)". **Call made:** keep the old pins and put that one number back to 90
+  before hashing (`asPinned()` in `Tools/review-game-board/test/_old-game.mjs`), not re-pin: every other byte stays held to
+  the old page, and the next growth of the set needs no new pins. Option (b), 030 drawing from a fixed subset, was not
+  needed, since the old 90 ids are frozen (`frozen-ids.json`) and boards store ids, not the count. 040's `smoke-bank.mjs`
+  expects 150 now.
+- **The phone remote's re-pair read an old reply (a real bug, `Tools/remote/remote.js`).** On a re-scan the phone kept the
+  first pairing's reply in `#answerText` until the new one was made, so `pairTwo()` read the old reply at once and handed it
+  to the board's new code; on CI it never connected (10 s timeout at `smoke-remote-pair.mjs`'s rescan). On Huginn the
+  new reply usually lands before the read, so the suite passed there; with the phone's `setLocalDescription` delayed 1.5 s
+  the old page fails with CI's exact error (harness.mjs:358/381) and the fixed page passes. A teacher copying
+  the reply in that moment would have hit the same thing. `connect()` now empties the reply and hides its card first, and the
+  suite checks that each re-pair's reply is new. The harness, `remote-channel.js` and `webrtc-pair.js` are unchanged.
+- **Not verified:** a real phone (parked device check 4).
+
+## AI-251 E12 session 2 (selector line code): 063's five middle-school stories, and the key's names on the blanks (improvement list row 115, 2026-12-07, `CACHE_VERSION` v792, built as v789 and moved above AI-250's and AI-252's bumps, no decision numbers)
+
+**Built:** five stories appended to `ml-data.js` (The Group Project, The Museum Field Trip, The Talent Show, The Class Election, The Cooking Contest; 100 to 150 words, 16 to 18 blanks, 7 of the new tags each); the seven older stories are unchanged. E12 is complete.
+**Frames:** a bank word only reads correctly in some sentences ("froze to the front of the room" is wrong), so `ml-data.js`'s header now lists a frame rule per tag, `ml-data.test.mjs` holds each against the story text (with a self-check per rule), and every blank of every story is filled with every word of its bank (1086 fills). The rules are a floor written around these banks: a later story may need a rule widened. Opus read every filled sentence and found 4 errors in the first draft (two "until/unless" clauses after a one-time action, a question answered by the wrong person, "one nose"), all fixed.
+**Calls:** (1) Blanks, on screen and printed, and the word-bank headings now carry the key's label ("past-tense verb", "proper name"), not the raw tag ("verb ed"). `verb-ed` and `verb-past` share a label, so a story with both marks the first "(-ed)". (2) The printed sheet is set a little tighter (story 1.1rem / 1.7, word bank in three columns): the new stories ran onto a second page inside 0.4in printer margins. The older worksheets print with the same change. `smoke-play.mjs` now holds one page with those margins.
+**Not verified:** nothing printed on paper; Play aloud not tried on a real projector or in real fullscreen; no teacher has read the stories.
+
+---
+
+## AI-252 E01 part B (selector line code): 055's sentence bank reaches 159, every type at every grade (improvement list row 117, 2026-12-07, `CACHE_VERSION` v791, built as v789 and moved above AI-250's v789 and v790; no decision numbers)
+
+E01 is complete with this part; part A was AI-224 (v763).
+
+- **135 new rows in `Tools/daily-editing-warmup-generator/deg-bank.js`, appended (b24 to b158), one commit per grade:** grade 6 b24-b63
+  (40), grade 7 b64-b103 (40), grade 8 b104-b158 (55). Each of the eleven typed categories now has 13 rows split 4/4/5 across grades 6/7/8,
+  mixed has 12 (4/4/4), and the grades hold 51/49/59. b0 to b23 did not move and their sentences are unchanged.
+- **135, not the spec's 132.** The brief asks for 13 or more in each typed category; the old `pronouns` and `other` rows (b4, b7, b13, b15)
+  count toward none, so 13 each plus mixed 12 needs 135. The counts won over the "target 156" figure; the bank is 159.
+- **Six part-A whys rewritten to name every fix their sentence makes** (the Operator's note from AI-224's verifier): b3 (the capital I),
+  b10 (an umbrella), b11 (those books), b14 (their), b16 (lying), b19 (his). Their sentences, grades and places are unchanged.
+- **Grade 6 run-ons and semicolons are two short clauses.** The brief's grade 6 rule is "under 12 words, one clause", which a run-on cannot
+  be; those rows keep under 12 words with two very short clauses. Recorded as a call, cheap to change.
+- **`pronoun-case` holds agreement too** (b85, b136: a plural noun with "it"), as its label, Pronoun Case & Agreement, says.
+- **Second-model proofread.** Every new row and the six rewritten whys (141 entries) went to a second model against rules (a) to (h). It
+  flagged six; five were replaced: b76 (a short "and" compound whose comma some guides call optional: the clauses were lengthened), b101 (the
+  same, in a mixed row: now "but" with a longer clause), b106 ("Spring concert" could be read as an event's name: now "every Summer"),
+  b140 ("by the time ... we waited" is widely accepted: now a plain tense shift, swims for swam), b85 ("it" could point at the mail carrier:
+  now puppies). b136 was kept (see above).
+- **Tests.** `bank-logic.test.mjs` now enforces the counts (no longer a SKIP) and, from b24 on, the brief's word counts per grade (6: under
+  12, 7: 12 to 18, 8: 15 to 22, on the fixed sentence), an end mark on the broken sentence, a first capital unless capitalization is the error,
+  no old type and no repeated sentence. `smoke-rotation.mjs` read 24 everywhere; it now reads the bank's size and counts from `deg-bank.js`
+  (the walks, the week across a list's end, the worksheet across a cycle's end, the grade and type filters), loops all 159 at 1280x720,
+  1920x1080 and 1024x768 in the page and fullscreen, and gained a 360 px pass (every sentence, shown and revealed, inside the card and no
+  sideways scroll). It passes in huginn's fonts and with DejaVu only. `smoke-import.mjs` also read 24 and 6 steps; it reads the bank's size and
+  walks the whole filtered list. `smoke-entities.mjs`'s floor is 159.
+- **Not verified:** no language teacher has read the rows (a second model did); no row has been projected in a classroom.
+
+## AI-250 E11 session 2 (selector line code): 072's evidence quotes, point of view and mood, and the worked-example print (improvement list row 114, 2026-12-07, `CACHE_VERSION` v790; no decision numbers). E11 is complete.
+
+- **Evidence from the text.** A new card under the diagram has a quote and a page box for each stage of the layout shown,
+  kept in `state.evidence` by box key (switching layout loses nothing). Present and Print list it under the diagram (stage,
+  quote, "p." or "pp."), never inside a box. **Point of view** (five choices) and **Mood** join the story elements, on
+  screen, in Present, in print and on the blank sheets (two more lines to fill in).
+- **Print the worked example** prints `PdbLayouts.example()`, the invented Marrow Cove story, without reading or writing a
+  save. "Load a sample story" types the same object, its two quotes included; a quote typed over the sample now hides Clear.
+- **Calls made.** The three new fields are written to a save and a link only once used (as `layout` is), not added to
+  `blankState` as the spec says, so an old save stays byte for byte. The quote and page boxes are one card under the
+  diagram, not inside the mountain's absolutely positioned boxes. The share normaliser moved into `pdb-layouts.js`.
+  A mountain **with** evidence prints as five stepped columns so the list cannot collide with a box; without evidence it
+  prints from its old positions, byte-for-byte markup (it still runs its last box past the right edge, as before).
+- **Present, carried fixes.** No projected text is under 24px (the Exit button reads "Exit" at 24px), the mountain is five
+  stepped columns, so the sample no longer overflows 1280x720 (it ended at 750px), and the content column no longer pushes
+  the overlay a few px sideways (94vw plus 8vw of padding). The evidence list is below the fold at 720p: scroll to it.
+- **Content check.** An Opus pass over the example's 15 items found two: no stage showed the light going out (rising action
+  rewritten) and the resolution quote assumed an earlier refusal (rewritten). Pack: `Tools/plot-diagram-builder/pdb-layouts.js`.
+- **Tests.** `test:plot-layouts` 81, `test:plot-diagram` 486, both default fonts and DejaVu only. The suite now measures
+  text word by word: a space hanging at the end of a wrapped pre-wrap line read as 3px outside its box under DejaVu.
+  `audit-print --only plot-diagram-builder` found the stepped print boxes could split across a page; they now
+  `break-inside: avoid`, and it is clean. **Not verified:** nothing printed on paper or shown on a real projector.
+
+## AI-248 G05 part 1 (selector line code): `_shared/remote.js`, the generic phone page, heartbeat and re-offer (improvement list row 140, Path 8 P1, 2026-12-07, `CACHE_VERSION` v788, built as v786 and moved above main's v787; no decision numbers)
+
+Part 1 of the spec's two. Part 2, moving 010's and 004's host side onto it, is BACKLOG.md's rank 8.
+
+- **`_shared/remote.js`** (`Remote`, in `SHELL_URLS` and `PRECACHE_URLS`; `Remote` in `SITE_GLOBALS`), on
+  `remote-channel.js` and `webrtc-pair.js`, neither changed. `Remote.host({ title, commands, stateView, state, onCommand,
+  heartbeatMs = 3000, timeoutMs = 9000 })` returns its controller at once (`ready` resolves with the first code; `onOffer`
+  fires for every new one); status `waiting | connected | reconnecting | closed`. Its own wire vocabulary (`hello`, `state`,
+  `cmd`, `ack`, `ping`, `pong`, all on `t`), on the label `gvb-remote`. The host runs a command only if its id was declared
+  and its argument fits (`number` with min/max, `choice` from a list); anything else is dropped, counted in `stats()` and not
+  answered. The phone side, `Remote.join()`, keeps only known fields of the right types, cut to length. A heartbeat both ways;
+  any message counts as a sign of life; silence for `timeoutMs`, or the channel closing, marks `reconnecting` and asks for
+  one new code at once (the old channel's late close belongs to an old generation and is ignored; a waiting code whose channel
+  fails asks for no other, so there is no loop: the panel's New code is the button). `Remote.mountPairing(container, ctrl)`
+  is the board's panel: the phone page's address, the QR through `QrDraw.fit()` with its box shown first, the code as text,
+  a reply box, Connect, New code, a `role="status"` line and an error line.
+- **`Tools/remote/remote.html` + `remote.js`** (precached, not an index row, like the other three `remote.html` pages): scan
+  or paste, the reply as QR and text, then the board's pad grouped by `group` as native buttons (a number input or a select
+  for an argument; `confirm` through the browser's dialog), the state as a `<dl>`, and a top line with `role="status"`. On a
+  drop the pad stays, disabled, the line says "Reconnecting… Scan the new code on the board." and the camera opens again.
+  `gvb-remote:last` (`{ title, at }`, on the registry's `shared` row, no student data). Everything from the board is written
+  with `textContent`.
+- **Harness:** `pairTwo(browser, opts)` and `readQr(page, selector)` exported from `harness.mjs`; defaults fit the panel and
+  the generic page, every step overridable, `pages` re-pairs two open pages after a drop. The existing two `smoke-remote.mjs`
+  suites were left as they were (spec), and pass.
+- **Tests.** `npm run test:remote` (pure: fake `RemoteChannel`, injected clock; 74 checks and 9 mutants, each killed) and
+  `npm run test:remote-pair` (port 9260, two contexts, a fake camera; 54 checks, both fonts): the pad, a command acked and the
+  state back, a range and a cancelled confirm sending nothing, a refusal shown; drop 1 is the phone going silent (its channel's
+  `send()` stubbed), which the board's heartbeat catches and answers with a new code by itself; drop 2 is New code; both
+  re-pair. axe on the phone page in every state and on the panel; no sideways scroll at 360 px.
+  `Tools/remote/test/fixture-host.html` is the toy board, a committed fixture rather than one declared inside the suite
+  (my call): `smoke-pairing-qr.mjs`'s new `PAIRINGS` line needs a URL to open, and one board serves both.
+- **What differs from the spec.** `Remote.host()` returns its controller synchronously with a `ready` promise and an
+  `onOffer`, because `RemoteChannel.host()` is asynchronous; the spec's shape is otherwise kept. `Remote.join()` (the phone's
+  half) and the validators are in the shared file too, so the pure suite covers both ends. `npm run test:a11y -- --only remote`
+  does not reach the page: the sweep lists only `Tools/NNN-*.html` (read in `smoke-a11y-sweep.mjs`), so the axe scans are in
+  `test:remote-pair` instead and the sweep was not changed.
+- **Not verified:** a real phone scanning either code or the camera finding a real QR (parked device check 4; the suite pastes,
+  and its camera is Chromium's fake one); Firefox or Safari on either side; how long a real classroom Wi-Fi drop takes to show
+  (the suite uses a 400 ms heartbeat and a 1.6 s timeout; the defaults are 3 s and 9 s). No tool page offers the remote yet.
+
+## AI-247 E14 session 1 (selector line code): 082's formatting moves into cg-format.js behind a golden, and every entry shows its in-text citation (improvement list row 139, 2026-12-07, `CACHE_VERSION` v787, built as v785 and moved above AI-245's v782 and AI-246's v786; no decision numbers)
+
+- **The golden first.** `Tools/citation-generator/test/_record-golden.mjs` reads the page from git at cb1ee138, cuts
+  its formatting code out of the inline script and runs it in Chromium (the old `esc()` used the DOM), for 32
+  invented fixtures (every type, with its branches: an organization, no author, numeric and abbreviated months,
+  partial dates, empty fields, & < > and a no-break space) in MLA, APA and Chicago, plus sort keys and headings:
+  `golden-old.json`. The first commit moved the code into `cg-format.js` (`CgFormat`, pure, a classic script) and
+  reproduced all 96 outputs byte for byte; the page rendered all 96 identically in a browser check.
+- **One deliberate change to the golden's output: escaping.** The old formatters put dates, years, a Chicago
+  volume, an MLA joined publisher and an APA initial into the page's `innerHTML` without escaping, and a
+  `?citations=` share link carries those fields, so a link could run markup on this origin. `r()` escapes them now.
+  Only the `book-escape` MLA output changes (`Smith & Sons` → `Smith &amp; Sons`), listed in `format.test.mjs`
+  (`ESCAPED`), and every output's text is checked equal to the golden's. Copy now puts `&` on the clipboard, not
+  `&amp;` (`CgFormat.toPlain`).
+- **In-text citations** (`CgFormat.intext(style, type, fields)` → `{ label, html, narrative, empty, seeBib }`),
+  shown under each entry, with a Copy in-text button. MLA 9: (Rivera 45), the organization in full, otherwise the
+  shortened title (MLA 9 §6.10 and the MLA Style Center: subtitle dropped, a leading article dropped, a title over
+  five words cut before the first preposition after three words, never mid-phrase), whatever the entry this page
+  writes begins with (a video's and a Wikipedia article's entry begins with the title). APA 7 §8.10-8.14 and §8.9:
+  (Rivera, 2019, p. 45), pp. for a range, n.d., narrative "Rivera (2019)" as a second line; with no author the
+  title, italic for a standalone work and quoted (comma inside) for a part; an interview as a personal
+  communication with initials. Chicago 17 §14.100ff: the first full note for book, magazine, newspaper, journal and
+  website (website name roman, §14.206; "accessed" with no date; n.d.; a newspaper's initial The dropped, §14.191;
+  no comma between month and year); the other seven types say to see the bibliography entry, as the spec words it.
+- **The page field**, "Page for the in-text citation, optional", is on book, chapter, magazine, newspaper, journal,
+  encyclopedia and government document, the types with pages, and `intext()` ignores a page on any other type (a
+  link could carry one). An empty one is not stored, so an old list edited and saved keeps exactly its fields; no
+  registry key changed. Form labels are now tied to their inputs (`for`/`id`, `aria-label` on a date's day and year).
+- **Second-model check (Sonnet), every in-text example:** 117 outputs first; it found 16 errors, 7 of them mine in
+  APA, where I had followed this page's (wrong) reference entries instead of §8.14: "(Wikipedia, n.d.)",
+  "(Example Encyclopedia, 2012)", "(Unknown, 2019)" and a site name for an authorless page. The other 9 were in
+  Chicago notes: n.d. missing, "The" kept on a newspaper's name, and the four chapter and government-document
+  types that point to the bibliography. All were fixed except that last group, which is spec scope, and its 58
+  re-checked outputs came back with no errors. Its objection to the spec's "see the bibliography entry" for
+  chapters, government documents, interviews and reference works is recorded in BACKLOG 082 with the existing-entry
+  faults the golden still holds.
+- **Suites:** `npm run test:citation-format` (pure, 819 checks, 12 mutants) and `npm run test:citation-page`
+  (port 9255, 548 checks, passes with the default fonts and DejaVu only: every entry and in-text line equal to
+  `CgFormat` in each style, the page field, old-list storage byte for byte, both copies, markup in a field runs
+  nothing, no text outside its entry and no sideways scroll at 1920x1080, 1280x720, 1024x768 and 360 px, axe clean).
+- **Not verified:** no print run (the print sheet did not change); no teacher has read the in-text lines; page
+  ranges keep the hyphen as typed (APA and Chicago prefer an en dash).
+## AI-246 S20 part 1 (selector line code): new tool 148 Light & Mirrors, the model, the plane mirror and the slab (improvement list row 138, 2026-12-07, `CACHE_VERSION` v786, built above main's v785; no decision numbers)
+
+Part 1 of the spec's three (its split point: model + plane mirror + slab). The prism, the semicircle and total internal
+reflection on the stage (part 2) and the weak reflections, the periscope and print (part 3) are in BACKLOG.md's 148 section.
+
+- **`Tools/ray-box/rb-model.js`** (`RayModel`, precached, pure): all of the spec's optics, so parts 2 and 3 add objects and
+  drawing only. Directions in the stage's y-down frame; the ray box's angle is from straight down, so for the level mirror and
+  the level slab it is the angle of incidence. Reflection `r = d - 2(d.n)n`; Snell `n1 sin i = n2 sin t`; total internal
+  reflection when `n1 sin i > n2`, critical angle `asin(n2/n1)` (none going into an equal or higher index); unpolarized Fresnel;
+  the lateral shift `t sin(i - r)/cos(r)`; `trace(rays, scene, opts)` over plane mirrors (a shiny front and a hatched back
+  that stops the ray) and closed polygon blocks of index n, at most 30 interactions per ray, with `opts.weak` spawning weak
+  reflections of Fresnel intensity. Every angle a hit reports is from the normal. `npm run test:ray-box`: every Done-when
+  number, the same laws through `trace()` (a mirror at 30 is 30 and 30; a mirror turned 20 under a vertical ray is 20 from the
+  normal, not 70 from the surface; the slab's emergent ray parallel and shifted by exactly the formula at four angles and
+  indices; TIR inside glass at 45; the periscope; the cap between two parallel mirrors), and 13 mutants, each killed (the
+  spec's two, n2/n1 in Snell and the angle from the surface, plus reflection without the 2, the critical angle upside down,
+  eta inverted in the refraction vector, Fresnel's rs cosines swapped and its half dropped, the shift with i + r, leaving a
+  block into its own index, the cap off by one, a mirror shiny on both sides, the ray-box angle from the horizontal, the
+  toward/away words swapped). One mutant, Fresnel with BOTH rs and rp swapped, was equivalent (it swaps rs^2 and rp^2), so
+  the suite swaps rs alone and pins R at 60 degrees (0.09248).
+- **The spec's air-to-water number is slightly off.** It says 22.02 +/- 0.01 for 30 degrees into water; asin(0.5 / 1.333) is
+  22.0301, just outside. The suite asserts 22.03 +/- 0.005 and says why.
+- **148.** On the sim kit, laid out like 144-147, with no loop (nothing moves by itself, so reduced motion has nothing to
+  stop; the spec's optional sweep is part 3). One 900 by 600 SVG, not the spec's canvas: every kit sim draws in SVG, its text
+  can be measured, and `SimKit.drag` handles are SVG elements; the snapshot is `SimKit.snapshot.stage`. Drag targets: the ray
+  box's body, its round turning handle, the mirror's body, the mirror's handle, the slab's body; arrows move 5 px (Shift 25),
+  `[` and `]` turn 1 degree (Shift 10) whatever has focus, and on the page `[` and `]` turn the ray box. **Turning the ray box
+  swings it round the spot its middle ray first lands on** (by the slider, the handle or the keys), so the ray stays on its
+  mark; the box comes nearer when the stage edge is in the way. The selected hit (Next hit moves along the middle ray) gets a
+  longer dotted normal, an optional protractor (a tick every 10 degrees from the normal, no numbers: 28 px numbers crowd the
+  labels, and the labels carry the angles), arcs, and labels "incidence 30.0°", "reflection 30.0°", "refraction 19.2°" placed
+  just outside their own angle, beside their ray on the far side from the normal (the near side only when the far side has no
+  room), clear of each other, the slab's two-line material label (measured, in the half the ray does not cross) and the ray
+  box. The readouts: the selected hit ("1 of 2: air to glass"), the three angles to one decimal (at a refracting surface the
+  reflection reads "30.0° (a faint reflection, not drawn)": a partial reflection is there, and part 3 draws it; a dash when the
+  indices are equal), n1, n2, the critical angle ("None: going into a higher index (n2 is larger)"), and what the ray does (reflects; bends toward or away from the normal; crosses along the
+  normal without bending). Object: None / Plane mirror / Slab (the others come with parts 2 and 3); choosing one puts it home
+  and aims the box at it. Material and the index slider are off unless they apply. Presets "Plane mirror: reflection law"
+  (with the protractor) and "Into a glass slab"; Predict asks the spec's (a) and (b) ((c) is TIR, part 2). Rays are a bright
+  orange line with a pale dashed line inside it and an arrowhead per segment, so they read in greyscale. Nothing stored.
+  `npm run test:ray-box-smoke` (port 9250): 68 checks, green with the default fonts and with DejaVu only, including the slab's
+  emergent ray parallel and shifted by the formula, keyboard turning, and a layout loop over 576 states (no object, mirror,
+  slab in three materials; 18 angles; 1 and 5 rays; protractor on and off; every hit) at 1280x720, 1920x1080 and 1024x768:
+  every stage text inside the picture and 24 px or more at 1280x720, none overlapping, the material label inside the slab,
+  the side text inside its column; no sideways scroll at 360 px; axe clean in both themes.
+- **Not verified:** a real projector; a touch screen dragging the handles (only Playwright's pointer); a screen reader on the
+  drag targets' value texts. The rotated slab's material label is checked against the slab's bounding box only in the level
+  case (the loop turns no slab).
+
+## AI-245 S19 part 1 (selector line code): new tool 147 Virtual Lab Bench, the model, the graduated cylinder and the ruler, Reveal (improvement list row 137, 2026-12-07, `CACHE_VERSION` v785, built as v782 and moved above main's v784; no decision numbers)
+
+Part 1 of the spec's three. The balance and the thermometer (part 2) and the worksheet generator and the eye-level demo
+(part 3) are in BACKLOG.md's 147 section.
+
+- **`Tools/lab-bench/lb-model.js`** (`BenchModel`, precached, pure): all four instruments, so part 2 adds drawing only. The
+  four cylinders (10 mL in 0.1, 25 in 0.5, 50 and 100 in 1), the triple-beam balance (100 g notches to 500, 10 g notches to
+  100, a 0-10 g front beam in 0.1; the reading is the sum, 0-610 g), the thermometer (-20 to 110 C in 1) and the 30 cm ruler
+  in 1 mm. The spec's rule: every true value is a whole number of half divisions, written to the places of half a division
+  (6.35 mL, 62.5 mL, 7.35 cm), and the accepted range is the value plus or minus half the smallest division ("62.0 to 63.0
+  mL"). Geometry in drawing px (a cylinder's meniscus bottom, which is read, and its top, where it climbs the glass, which is
+  not; the ruler's two ends; the thermometer's column; the balance's riders) with `valueToGeometry` / `geometryToValue`.
+  `randomReading(id, seed, { rulerStart })` on `Grouping.rng` (never `Math.random`): cylinders 15-90% full, the ruler object
+  3-20 cm long starting at 0 or at 1.0-5.0 cm. `practice(1)`, six readings; `sheet(seed, { count, instruments })`, the
+  worksheet's items for part 3; the four tips. `npm run test:lab-bench`: every Done-when number (62.5 → 62.0 to 63.0; 6.35 →
+  6.30 to 6.40; riders 200, 40, 6.35 → 246.35 g, 246.30 to 246.40; 23.5 C → 23.0 to 24.0; 2.0 to 9.35 → 7.35 cm, 7.30 to
+  7.40), the round trip to 1e-9 for 200 seeded values per instrument (both ruler starts) and every half-division value on
+  every scale, the same sheet from the same seed with a key equal to `randomReading`'s, pinned readings, and 10 mutants
+  (the spec's two, read the top of the meniscus and add the beams wrongly, plus eight more), each killed.
+- **`Tools/lab-bench/lb-draw.js`** (`BenchDraw.drawInstrument(parent, id, value, opts)`, precached): the one drawing, which
+  the worksheet will reuse. A cylinder is drawn whole and small, with the part shown boxed, and magnified at 20 px a mark
+  with the surface's flat bottom in the middle and the curve climbing the glass; the marks over the liquid, longer at the
+  half and numbered at the whole (10 mL: 0.5 and 1; 25 mL: 1 and 5; 50 and 100 mL: 5 and 10). The ruler is drawn whole with
+  the object on it, and each end magnified (16 px a mm) in a "Left end" and a "Right end" box, so off zero the class reads
+  two marks and subtracts. Guide lines: a line across from the meniscus, or down from each end. No number but the scale's.
+- **147.** On the sim kit, laid out like 145. Instrument (cylinder or ruler), Size, "Object starts at" (the 0 mark or not),
+  guide lines; a "Start from" menu (Cylinder 100 mL, Cylinder 10 mL, Ruler from zero, Ruler not from zero, Practice: read it
+  together); New reading ("Reading #7", the same reading on every machine), Reveal (the value, the accepted range, the
+  smallest division, the count of reveals, the tip), Predict (the spec's two cylinder questions: the bottom of the curve; eye
+  level), snapshot, fullscreen; keys N, R, G, P, F. **Before Reveal the reading is in no text**: the readouts say "Hidden
+  until Reveal", the picture is `role="img"` named by its instrument alone ("Graduated cylinder, 100 millilitre"), and the
+  announcements, the snapshot's file name and its caption leave it out. Nothing stored.
+  `npm run test:lab-bench-smoke` (port 9245): 55 checks, green with the default fonts and with DejaVu only. For 78 readings
+  (12 of each cylinder, 12 of the ruler from zero and 12 off it, the six practice readings): no text, aria-label, title or
+  live-region line holds the value or either end of its range before Reveal, and all three are shown after; the drawn
+  meniscus bottom, read against two drawn numbered marks, is the value (and its top reads higher); both ends of the object,
+  read against the magnified scales, are the start and the end; and at 1280x720, 1920x1080 and 1024x768 every text is
+  inside the picture and its own box with no overlap, 24 px or more at 1280x720, hidden and revealed. No sideways scroll at
+  360 px. The controls, presets, keys, practice run, questions and snapshot name. Axe clean in both themes.
+- **Calls taken.** The spec's "no digit of the true value" in the text is read as no copy of the value or its range ends:
+  the scale's own numbers ("60", "70") share digits with most readings and are the instrument's printing. The spec's folder
+  `Tools/lab-bench/` is used, though the slug is `virtual-lab-bench`. The picture is `role="img"`: part 1 has nothing in it
+  to focus (the balance's riders in part 2 will make it a group). The magnified views are what make half a mark readable
+  from the back of a room; a whole 100 mL cylinder at stage size is 4 px a mark. The ruler body runs from -0.5 to 31.0 cm,
+  so the zero mark is not the ruler's end (the tip's point). `SimKit.state` (a share link) is left to part 3, where the
+  worksheet needs one. The practice run is cylinders and the ruler for now; part 2 changes its readings when the balance
+  and thermometer join it.
+- **Checked.** A second model (Sonnet) checked every scale, number, range, rider split, the meniscus and ruler drawings, the
+  seeded ranges and every sentence: no errors; two wording points taken (the rule's sentence; "the 100 g notches on the back
+  beam"). test:lab-bench, test:lab-bench-smoke (both fonts), a11y --only 147, test:theme, test:brand, test:registry,
+  check:index, registry, tests, dedupe, entities, hidden-flex, print-clip, inline-sinks, docs-commands, adoption, art,
+  social, precache --base, lint green.
+- **Not verified.** Nothing has been shown on a real projector or read by a class from the back of a room.
+
+## AI-242 H10 part 1 (selector line code): 062 has a map question for all 50 states and 60 countries, and civics and economics (improvement list row 134, 2026-12-07, `CACHE_VERSION` v784, built as v781 and moved above AI-241's, AI-243's and AI-244's; no decision numbers)
+
+Steps 1 and 3 of the spec's four (the content). The drawn skill questions and the 046 label-set quiz are in
+BACKLOG.md's 062 section.
+
+- **`gbq-bank.js`.** 80 more map questions (`bi120`-`bi199`: 35 states, 45 countries) and two categories, Civics
+  (`bi200`-`bi229`) and Economics (`bi230`-`bi259`). Each new row carries its id; `bi0`-`bi119` are frozen in
+  `test/frozen-ids.json`. The site's question-bank set for 062 grows from 90 to 150 text questions.
+- **A second model checked all 140.** Names, crops and counts of the 80 map rows held. One real error: a bare
+  "Two" (senators per state) could be offered as a wrong answer to the presidential term limit, where it is
+  right; it is "Two senators" now. Five wordings were tightened for the same reason (multiple choice draws its
+  wrong answers from the same category). Left as it is: "A republic" (a student could write "representative
+  democracy"), and Svalbard is cut off the top of Norway's map.
+- **The page.** The question card is the projector view and every text on it is now 24px or more. To keep a
+  card on one 16:9 screen at that size, the question number and category share a line, the four choices sit two
+  by two on a wide screen, and a tall map crop (South America, Africa) shrinks to the room there is. The tabs
+  wrap on a narrow screen. Bulk import reads `civics`, `economics` and `econ`.
+- **Calls made.** With all 50 states built in, "Generate map questions" for US states has nothing to add: the
+  dropdown now starts on World countries and the states choice says where the questions are. A teacher who had
+  generated some of these places before now has them twice (their own and the built-in); nothing of theirs is
+  touched. A saved quiz version number draws a different paper where the filter's pool grew (all categories, a
+  region, Map Questions); capitals, landmarks and map skills alone are the same papers.
+- **Tests.** New `test:geo-bee-ids` (six mutants) and `test:geo-bee-projector` (port 9232: all 260 built-ins on
+  the card at three projector sizes and 360px, and the two new quizzes in print media). Deliberate edits to old
+  assertions: the counts in `test:geo-bee`, `test:question-bank`, `test:seed-sets` and `test:bracket-academic`;
+  `smoke-seed-sets.mjs`'s 062 hashes were made again (053's did not move).
+- **Not verified:** no paper, no real projector, no teacher has read the civics and economics wording.
+
+## AI-244 S10 part 1 (selector line code): new tool 146 Natural Selection, the moths, the chart, Step through the three phases (improvement list row 136, 2026-12-07, `CACHE_VERSION` v783, built as v781 and moved above AI-243's v781 and AI-241's v782; no decision numbers)
+
+Part 1 of the spec's three. The finch beaks (part 2) and the presets, print, mutation, predict questions and share link
+(part 3) are in BACKLOG.md's 146 section.
+
+- **`Tools/natural-selection/ns-model.js`** (`SelectionModel`, precached, pure, no `Math.random`): survival dark
+  `0.4 + 0.4 s`, light `0.8 - 0.4 s`; `p' = p sD / (p sD + (1 - p) sL)`; a generation is exactly `p'` with chance events
+  off and `Binomial(N, p')` (N draws from the caller's generator) with them on, always refilled to N; the drawn moths (at
+  most 200; each stands for N / 200 past that), their places on the bark (a jittered grid, never overlapping), which of
+  them the birds take (of each colour, the drawn count times 1 - survival, rounded; which ones is chance), and every
+  sentence. `npm run test:natural-selection`: every moth number in the spec's Done-when (survival at 0, 0.5 and 1;
+  nextFreq 0.6667 then 0.8; nextFreq(p, 0.6, 0.6) = p; 0.3333 from s = 0; the same seed the same run; N 20000 lands at
+  0.667 +/- 0.01 over ten seeds of the site's own `Grouping.rng`), the picture's counts (12 of 20 dark and 36 of 180 light
+  taken on clean bark, 4 and 108 on sooty), no moth recoloured by predation, no sentence saying a moth adapts, chooses,
+  needs, tries or turns, and 16 mutants (the spec's two, sD and sL swapped and the refill dropped, among them), each killed.
+- **146.** On the sim kit, laid out like 139 and 145. One 900x600 SVG: the bark (540 by 510, pale to dark with the soot
+  slider, its lichen flecks fading as soot rises, its furrows drawn once from a fixed seed) with up to 200 moths (dark with
+  a light outline, light with a dark outline, the same colours in both themes: they are the picture); the chart of percent
+  dark moths against the generation (0 to 10, then the next ten), with a Bark strip under it shaded by each generation's
+  soot; along the bottom "Generation N" and the three phases, the current one filled. Step: Predation (the taken moths are
+  ringed in red dashes and fade, a bird dips in), Survivors (they are gone), Reproduction (the next generation, a new point);
+  each announced, Reproduction as "Generation 4: 32.0 percent dark." first. Play runs one phase a second at 1x (the kit's
+  loop at dt 1 s), speeds 0.25x to 4x. Readouts at 24 px: generation, phase, percent dark (one decimal), the chance a dark and a
+  light moth survives to breed, bark. The sliders and the switch are the spec's (bark 0-100 step 5, starting dark 10-90 step 5, population 20-500
+  step 10, chance events on); changing the start or the size starts again, the bark and the switch apply from the next
+  predation. Reset replays the same run (every draw is `Grouping.rng(seed:generation:what)`); New random run takes
+  `Grouping.newSeed()`. Snapshot, fullscreen. Reduced motion: no fade and no bird dip. Nothing stored.
+  `npm run test:natural-selection-smoke` (port 9240): Step shows the three phase labels with the right moths, a seeded run
+  replays after Reset and New random run differs, chance off gives the model's numbers exactly and sooty bark passes 50%
+  dark within 15 generations (generation 4), Play at 4x, reduced motion, 500 and 20 moths, and for 234 states (bark 0/50/100,
+  20/200/500 moths, every phase, generations 0 to 150) at 1280x720, 1920x1080 and 1024x768: every stage text inside the
+  picture and its own part, none overlapping, each phase name inside its box, every moth on the bark, no ring on a text,
+  the side column inside itself; every stage text and readout 24 px or more at 1280x720; no sideways scroll at 360 px; axe
+  clean in both themes. Green with the default fonts and with DejaVu only.
+- **Calls taken.** SVG, not the spec's canvas (every kit sim draws in SVG, and SVG text can be measured). The chart is drawn
+  in the SVG, not `SimKit.plot` (that canvas plots against time and has no band; 139 made the same call); the data still
+  goes through `SimKit.recorder`. With chance events on, the drawn predation uses the expected counts (rounded) and the
+  chance is in the young (Binomial(N, p'), the spec's model), so the survivors drawn are p' dark up to rounding. All stage
+  text 28 logical px (24 px or more at 1280x720), so the phase strip runs the whole width under the bark and the chart.
+  The predict questions, which the spec's split does not place, went to part 3 with the presets.
+- **Checked.** A second model (Sonnet) checked every formula, every asserted number by hand and every sentence and label: no formula or number errors; taken: the readouts say "Dark: survive to breed" and "Phase" (not "Survival, dark" and "Step"), the chance switch's hint says the chance is in which survivors leave more young, the side note says the picture shows the predicted number taken, "each moth in the picture stands for", the index row's comment "No moth changes colour" and "rises and falls with the bark", "allele frequency" and "genetic drift" out of the tags (neither is modelled as such), the 50% test pinned to generation 4, a note when one colour is gone (the mix can no longer change), and the page's whole text swept for adapt/choose/need to/try/turn. check:index, registry, tests, dedupe, entities, hidden-flex, print-clip,
+  inline-sinks, docs-commands, social, precache --base, lint, test:registry, a11y --only 146, theme and brand green.
+- **Not verified.** Nothing has been shown on a real projector.
+
+## AI-241 M10 part A (selector line code): 024 gets a third tab, "Which One? & Estimation" (improvement list row 133, 2026-12-07, `CACHE_VERSION` v782, built as v781 and moved above AI-243's v781; no decision numbers)
+
+Cut A of the spec (steps 1-3). The tab holds two routines, chosen by a radio saved as `settings.routine`:
+**Which one doesn't belong?** (a 2x2 board, "Reveal a reason" card by card, "Shuffle cards", "Next set" that never
+repeats the set just shown; 12 sets in `Tools/number-talks-board/nt-wodb.js`) and **Estimation** (20-250 scattered
+dots from `nt-estimate.js`, seeded, no `Math.random` in it; Small/Medium/Large or a typed number; Too low / Just right /
+Too high boxes; the count hidden until revealed). Space, Enter and Right reveal on the fullscreen stage. Nothing new is
+stored but the tab and the routine; no estimate or card choice reaches the session list, record or history log. A
+strategy card saved to the library from this tab gets no "For:" line (it would have named the last number string).
+
+**Calls made.** The spec's "shuffle button" and "Next draws a different set" are two buttons. Seven reasons were
+reworded from the spec because they were not true of one card only or could be argued with: set 3 "written as a
+product" (now "a multiplication with no exponent"); set 4 "already simplified" (3x + 6 is too; now "2x as a term"); set 6 rhombus "angles not guaranteed 90°" (a trapezoid's are not either; now
+says its four sides must be equal) and trapezoid "exactly one pair of parallel sides" (depends on the definition; now
+"need not have 2 pairs"); set 12 circumference "involves π" (area can; now "a word just for circles") and perimeter
+"defined for polygons" (area is too; now "found by adding up a polygon's side lengths"). Set 9's "consecutive numbers"
+became "goes up by 1 each time" (3, 5, 7 are consecutive odd numbers). An Opus subagent checked all 48 reasons: none
+false, three loose wordings, all fixed.
+
+**Checks.** `test:number-talks-estimate-core` (85; 2,000 seeds, 4 mutants, a predicate per reason true of its own card
+only), `test:number-talks-routines` (port 9225, 99, under the default and DejaVu-only fonts: every set at every reveal
+step and 20/90/250 dots at 1280x720, 1920x1080 and 1024x768, on the page and on stage, plus 360 px).
+
+**Not done / not verified.** The timer and stacked fractions (see BACKLOG 024). Nothing tried on a real projector;
+nothing of the new tab prints.
+
+## AI-243 S21 part 1 (selector line code): 057's "Start from a key" shelf, five starter keys (improvement list row 135, 2026-12-07, `CACHE_VERSION` v781; no decision numbers)
+
+Part 1 of the spec's four. Named keys (the `Store` migration), the projected walk and pictures are in BACKLOG.md's 057 section.
+
+- **`Tools/dichotomous-key-builder/dkb-starters.js`** (`DkbStarters`, precached, plain script, pure): five text-only keys in
+  057's exact step shape (ids `q1`...): tree leaves of the eastern US (7 couplets, 8 results), stream macroinvertebrates with
+  a tolerance in each result (15, 16), rocks (12, 13), minerals (11, 12), lab glassware (8, 9); plus `audit(steps)` (both
+  choices written, every step reached from exactly one couplet, no loop, every result named with an example, no result
+  reached twice), `walk`, `instantiate` (fresh ids through the page's own `uid()`, every `leadsTo` mapped) and `counts`.
+  `npm run test:dichotomous-key-starters` (pure, 10 mutants).
+- **057.** A "Start from a key" card above the title: five cards with counts, the about text and "Load this key". Loading
+  shows a copy and **writes nothing**: the saved key stays saved until the teacher changes something, and the first edit
+  saves the starter like any other change. It asks first only when a key is saved here; a note says so and how to get the
+  saved key back (reload). The card says the keys are not complete and to check against local species. No photographs.
+  `npm run test:dichotomous-key-starters-smoke` (port 9243): every load, the walk to Maple, the confirm, the first-edit
+  save, every text inside its box with no overlaps at 1280x720, 1920x1080 and 1024x768, 360 px with no sideways scroll,
+  axe in both themes; run under DejaVu too.
+- **Calls made, against the spec.** A second model (two passes) checked every couplet; what it found is fixed, and some of
+  it changed the spec's lists: the stream key splits snails by the lid (gilled, sensitive; lunged, tolerant: a gilled snail
+  had nowhere honest to go), separates stoneflies from mayflies by abdominal gills, not tail count (some mayflies have two
+  tails), and adds the hellgrammite (it fitted neither choice at caddisfly/beetle); rocks add scoria and schist and minerals
+  add graphite (each a common kit specimen that hit a dead end or a wrong answer). So the counts are 16, 13 and 12, not the
+  spec's 14, 11 and 11. Leaf results name the genera that share them ("Oak, sweetgum or sycamore", "Elm, hackberry or
+  basswood", "Birch, cherry, aspen or beech"), and the leaf lobe couplet reads "lobes, or big pointed teeth cut deep into
+  the leaf" because "deep lobes" sent red maple to birch. Each key's about text names what it leaves out. The middle
+  tolerance group keeps the spec's "somewhat tolerant" (some charts call it "somewhat sensitive").
+- **Loaded, not saved** is the spec's "never touches the saved key until the teacher edits". The tree summary counts each
+  choice as a couplet (two per step), as it already did; left alone.
+- **Not verified:** by a science teacher with real specimens; the vinegar tests on real rock (the keys say to test
+  scratched-off powder, and that vinegar is weak).
+
 ## AI-240 G21 part A (selector line code): 084 projects the speaker queue, with a timer for each turn (improvement list row 132, 2026-12-07, `CACHE_VERSION` v780, built as v779 and moved above AI-239's v779; no decision numbers)
 
 Part A of the spec's two. The four printables (part B) are in BACKLOG.md's 084 section.

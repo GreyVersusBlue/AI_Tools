@@ -26,6 +26,12 @@
 //                                      ('serious' by default), each with the
 //                                      rule id, impact, help text and the
 //                                      first few offending selectors
+//   pairTwo(browser, opts)             pair a board page and a phone page
+//                                      for real over WebRTC (the offer read
+//                                      off the board's QR canvas with jsQR,
+//                                      the reply pasted back); defaults fit
+//                                      _shared/remote.js's panel and
+//                                      Tools/remote/remote.html
 //   SITE                               absolute path to the repo root
 //
 // Playwright comes from the repo-root package.json (devDependencies only —
@@ -294,6 +300,86 @@ export async function downloadText(page, trigger, { timeout = 15000, what = 'the
   }), { trigger, timeout });
   if (got.error) throw new Error(`${what} (${label}) could not be read: ${got.error}`);
   return got.text;
+}
+
+/* ── pairing two pages ─────────────────────────────────────────────────── */
+
+/** The text of the QR code drawn on `selector`'s canvas, read with the page's own
+    jsQR (the decoder a phone page loads), once one is there; null after `timeout`. */
+export async function readQr(page, selector, { timeout = 10000 } = {}) {
+  try {
+    const h = await page.waitForFunction((sel) => {
+      const c = document.querySelector(sel);
+      if (!c || !c.width || !window.jsQR || getComputedStyle(c).display === 'none') return null;
+      const img = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+      const r = window.jsQR(img.data, c.width, c.height);
+      return r ? r.data : null;
+    }, selector, { timeout, polling: 200 });
+    return await h.jsonValue();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Pair a board ("host") page and a phone ("join") page the way a teacher would,
+ * minus the camera: open the host, read its offer QR, paste it into the phone,
+ * read the phone's reply, paste that into the host, and wait until both say
+ * connected. This is what Tools/classroom-timer/test/smoke-remote.mjs and
+ * Tools/class-screen/test/smoke-remote.mjs each do by hand (G05 added it; they
+ * were left as they are).
+ *
+ * opts: base (the served origin; required unless opts.pages is given), hostUrl,
+ * joinUrl, and per-step overrides whose defaults fit _shared/remote.js's panel
+ * and Tools/remote/remote.html:
+ *   hostOpen(host)              before reading the offer (open a dialog...)
+ *   readOffer(host)             -> the offer text (default: the
+ *                                  [data-remote="offer"] canvas, through jsQR)
+ *   joinWith(join, offer)       paste it into the phone and press Connect
+ *   readAnswer(join)            -> the reply text (default: #answerText)
+ *   hostApply(host, answer)     paste the reply into the board and press Connect
+ *   connected(host, join)       resolves once both sides are connected
+ *   hostView / joinView         prepPage options (defaults 1280x800 / 375x740)
+ *   pages: { host, join }       pair two pages already open (a re-scan after a
+ *                                  drop): nothing is created or navigated
+ * Resolves to { host, join, offer, answer }; throws with the step that failed.
+ */
+export async function pairTwo(browser, opts = {}) {
+  const o = {
+    hostOpen: async () => {},
+    readOffer: (host) => readQr(host, '[data-remote="offer"]'),
+    joinWith: async (join, offer) => { await join.fill('#pastePayload', offer); await join.click('#connectBtn'); },
+    readAnswer: async (join) => {
+      await join.waitForFunction(() => { const t = document.getElementById('answerText'); return t && t.value; }, null, { timeout: 10000 });
+      return join.inputValue('#answerText');
+    },
+    hostApply: async (host, answer) => { await host.fill('[data-remote="answer"]', answer); await host.click('[data-remote="connect"]'); },
+    connected: async (host, join) => {
+      await host.waitForSelector('[data-remote="status"][data-status="connected"]', { timeout: 10000 });
+      await join.waitForSelector('#linkLine[data-status="connected"]', { timeout: 10000 });
+    },
+    hostView: { width: 1280, height: 800 },
+    joinView: { width: 375, height: 740 },
+    ...opts,
+  };
+  let host, join;
+  if (o.pages) ({ host, join } = o.pages);
+  else {
+    if (!o.base || !o.hostUrl || !o.joinUrl) throw new Error('pairTwo: base, hostUrl and joinUrl are required');
+    host = await prepPage(browser, o.base, o.hostView);
+    join = await prepPage(browser, o.base, o.joinView);
+    await host.goto(o.hostUrl, { waitUntil: 'networkidle' });
+    await join.goto(o.joinUrl, { waitUntil: 'networkidle' });
+  }
+  await o.hostOpen(host);
+  const offer = await o.readOffer(host);
+  if (!offer) throw new Error('pairTwo: no offer could be read off the board');
+  await o.joinWith(join, offer);
+  const answer = await o.readAnswer(join);
+  if (!answer) throw new Error('pairTwo: the phone produced no reply');
+  await o.hostApply(host, answer);
+  await o.connected(host, join);
+  return { host, join, offer, answer };
 }
 
 /* ── accessibility ─────────────────────────────────────────────────────── */

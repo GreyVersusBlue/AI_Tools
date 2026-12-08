@@ -28,6 +28,7 @@
 
 import crypto from 'node:crypto';
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
+import { asPinned } from './_old-game.mjs';
 
 const PORT = 8509;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -129,7 +130,8 @@ const PINS = {
 console.log('1. a bank saved before this loads, lists, pulls and plays the same');
 for (const name of Object.keys(STATES)) {
   const got = await capture(name);
-  const hashes = Object.fromEntries(Object.keys(got).map(k => [k, sha(got[k])]));
+  /* asPinned: the seed set's count in the chooser is the one thing let move (_old-game.mjs). */
+  const hashes = Object.fromEntries(Object.keys(got).map(k => [k, sha(asPinned(got[k]))]));
   if (PRINT) { console.log(`  ${name}: ${JSON.stringify(hashes)},`); continue; }
   for (const k of Object.keys(PINS[name])) eq(hashes[k], PINS[name][k], `${name} bank: ${k} is what the v273 page gave`);
   eq(Object.keys(got).sort(), Object.keys(PINS[name]).sort(), `${name} bank: every capture has a pin`);

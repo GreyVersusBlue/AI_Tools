@@ -1,0 +1,324 @@
+// remote.test.mjs — _shared/remote.js without a browser (G05 part 1).
+//
+//   node Tools/remote/test/remote.test.mjs        (npm run test:remote)
+//
+// A fake RemoteChannel and an injected clock: the heartbeat's timing (a ping
+// every heartbeatMs, a drop after timeoutMs of silence, and not before), a
+// command whose id was never declared dropped, a bad argument dropped, a
+// new code asked for exactly once per drop (a timeout and the channel's own
+// late 'close' are one drop), the old channel's events ignored once a new
+// code exists, and the phone side's mirror of the same. The browser half is
+// smoke-remote-pair.mjs, which pairs two real Chromium pages.
+//
+// Each rule is also run against a broken copy of the file (MUTANTS below):
+// the suite must fail on every one, or it is not testing that rule.
+//
+// Exits 1 on any failure.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const SITE = path.resolve(here, '..', '..', '..');
+const SOURCE = fs.readFileSync(path.join(SITE, '_shared', 'remote.js'), 'utf8');
+
+/* ── fakes ─────────────────────────────────────────────────────────────── */
+function fakeClock() {
+  let t = 1000, nextId = 1;
+  const intervals = new Map();
+  return {
+    now: () => t,
+    setInterval(fn, ms) { const id = nextId++; intervals.set(id, { fn, ms, at: t + ms }); return id; },
+    clearInterval(id) { intervals.delete(id); },
+    /** Move time on by ms, firing every interval due on the way, in order. */
+    advance(ms) {
+      const end = t + ms;
+      for (;;) {
+        let due = null, dueId = null;
+        for (const [id, iv] of intervals) if (iv.at <= end && (!due || iv.at < due.at)) { due = iv; dueId = id; }
+        if (!due) break;
+        t = due.at;
+        due.at += due.ms;
+        due.fn();
+        if (!intervals.has(dueId)) continue;
+      }
+      t = end;
+    },
+    live: () => intervals.size
+  };
+}
+
+function fakeApi(offerPayload) {
+  const h = { open: [], close: [], message: [] };
+  const api = {
+    offerPayload,
+    answerPayload: 'a-' + offerPayload,
+    sent: [], closed: 0, answers: [], open: false,
+    onOpen: fn => h.open.push(fn), onClose: fn => h.close.push(fn), onMessage: fn => h.message.push(fn),
+    send(m) { if (api.open) api.sent.push(JSON.parse(JSON.stringify(m))); },
+    isOpen: () => api.open,
+    close() { api.closed++; },
+    applyAnswer(a) { api.answers.push(a); return Promise.resolve(); },
+    // driving the fake
+    fireOpen() { api.open = true; h.open.forEach(f => f()); },
+    fireClose() { api.open = false; h.close.forEach(f => f()); },
+    fireMessage(m) { h.message.forEach(f => f(JSON.parse(JSON.stringify(m)))); },
+    lastOf(t) { return api.sent.filter(m => m.t === t).pop(); },
+    count(t) { return api.sent.filter(m => m.t === t).length; }
+  };
+  return api;
+}
+
+function fakeRC() {
+  const rc = { hosts: [], joins: [], labels: [] };
+  rc.host = (label) => { rc.labels.push(label); const a = fakeApi('o-' + (rc.hosts.length + 1)); rc.hosts.push(a); return Promise.resolve(a); };
+  rc.join = (offer, opts) => { const a = fakeApi(offer); a.joinOpts = opts; rc.joins.push(a); return Promise.resolve(a); };
+  return rc;
+}
+
+const tick = () => new Promise(r => setImmediate(r));
+
+function load(src) {
+  const ctx = { console, Promise, setTimeout, clearTimeout, setInterval, clearInterval, Date, JSON, Object, Array, Math };
+  ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(src, ctx);
+  return ctx.Remote;
+}
+
+/* ── the suite, as a function of a Remote, so the mutants can run it ──── */
+async function suite(Remote, report) {
+  const ok = (c, label) => report(!!c, label);
+  const eq = (a, b, label) => report(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
+
+  const COMMANDS = [
+    { id: 'start', label: 'Start', group: 'Timer' },
+    { id: 'add', label: 'Add minutes', group: 'Timer', arg: { kind: 'number', min: 1, max: 30 } },
+    { id: 'pick', label: 'Pick a mode', arg: { kind: 'choice', choices: ['quiet', 'pairs'] } },
+    { id: 'reset', label: 'Reset', confirm: 'Reset the timer?' }
+  ];
+
+  /* validators */
+  {
+    const c = Remote.cleanCommands([
+      ...COMMANDS,
+      { id: 'start', label: 'Duplicate' },
+      { id: 'bad id!', label: 'x' },
+      { id: 'nolabel' },
+      { id: 'weird', label: 'Weird', arg: { kind: 'colour' } },
+      { id: 'inverted', label: 'Inverted', arg: { kind: 'number', min: 5, max: 1 } },
+      { id: 'extra', label: 'Extra', onclick: 'alert(1)', html: '<b>' },
+      'not an object'
+    ]);
+    eq(c.map(x => x.id), ['start', 'add', 'pick', 'reset', 'extra'], 'cleanCommands keeps well-formed unique commands only');
+    eq(Object.keys(c[4]), ['id', 'label'], 'and only the fields it knows');
+    eq(c[3].confirm, 'Reset the timer?', 'a confirm text survives');
+    eq(Remote.cleanCommands([{ id: 'l', label: 'x'.repeat(200) }])[0].label.length, 60, 'a long label is cut to 60');
+    eq(Remote.cleanState({ a: 'x', b: 2, c: { evil: 1 }, d: Infinity, e: true, f: null, g: 'not declared' },
+      [{ key: 'a' }, { key: 'b' }, { key: 'c' }, { key: 'd' }, { key: 'e' }, { key: 'f' }]),
+      { a: 'x', b: 2, e: true, f: null }, 'cleanState keeps declared flat values only');
+    const h = Remote.readHello({ t: 'hello', v: 1, title: 'T', commands: COMMANDS, stateView: [{ key: 'left', label: 'Left' }], state: { left: '4:00', other: 1 } });
+    eq(h && h.state, { left: '4:00' }, 'readHello keeps the declared state');
+    eq(Remote.readHello({ t: 'hello', v: 2, title: 'T' }), null, 'a hello of another version is not read');
+  }
+
+  /* host: the first code, connect, hello */
+  const rc = fakeRC();
+  const clock = fakeClock();
+  let leftValue = '5:00';
+  const ran = [];
+  const statuses = [];
+  const ctrl = Remote.host({
+    title: 'Toy', commands: COMMANDS, stateView: [{ key: 'left', label: 'Time left' }],
+    state: () => ({ left: leftValue, secret: 'never sent' }),
+    onCommand: (id, arg) => { ran.push([id, arg]); return id !== 'reset'; },
+    heartbeatMs: 3000, timeoutMs: 9000, channel: rc, timers: clock
+  });
+  ctrl.onStatus(s => statuses.push(s));
+  const offers = [];
+  ctrl.onOffer(o => offers.push(o));
+  eq(ctrl.status(), 'waiting', 'a new controller is waiting');
+  await ctrl.ready;
+  eq(ctrl.offerPayload, 'o-1', 'its first code is ready once ready resolves');
+  eq(rc.labels, ['gvb-remote'], 'one channel, on the default label');
+  await ctrl.applyAnswer('  a-reply  ');
+  eq(rc.hosts[0].answers, ['a-reply'], 'applyAnswer hands the trimmed reply to the channel');
+  let rejected = false;
+  await ctrl.applyAnswer('   ').catch(() => { rejected = true; });
+  ok(rejected, 'an empty reply is refused');
+
+  const ch1 = rc.hosts[0];
+  ch1.fireOpen();
+  eq(ctrl.status(), 'connected', 'the channel opening is connected');
+  const hello = ch1.lastOf('hello');
+  ok(hello && hello.v === 1 && hello.title === 'Toy', 'the host says hello with its title');
+  eq(hello && hello.state, { left: '5:00' }, 'hello carries only the declared state');
+  eq(hello && hello.commands.length, 4, 'and the declared commands');
+
+  /* heartbeat timing */
+  clock.advance(2999);
+  eq(ch1.count('ping'), 0, 'no ping before heartbeatMs');
+  clock.advance(1);
+  eq(ch1.count('ping'), 1, 'a ping at heartbeatMs');
+  ch1.fireMessage({ t: 'pong' });
+  clock.advance(6000);
+  eq(ch1.count('ping'), 3, 'a ping every heartbeatMs');
+  eq(ctrl.status(), 'connected', 'still connected while pongs come back');
+  ch1.fireMessage({ t: 'ping' });
+  eq(ch1.lastOf('pong') ? 1 : 0, 1, 'a ping from the phone is answered with a pong');
+
+  /* commands */
+  ch1.fireMessage({ t: 'cmd', id: 'start' });
+  await tick();
+  eq(ran.pop(), ['start', undefined], 'a declared command runs');
+  eq(ch1.lastOf('ack'), { t: 'ack', id: 'start', ok: true }, 'and is acked ok');
+  ok(ch1.lastOf('state'), 'and the state is pushed after it');
+  ch1.fireMessage({ t: 'cmd', id: 'reset' });
+  await tick();
+  eq(ch1.lastOf('ack'), { t: 'ack', id: 'reset', ok: false }, 'a command the tool refused is acked not ok');
+
+  const before = ran.length, acksBefore = ch1.count('ack');
+  ch1.fireMessage({ t: 'cmd', id: 'format_disk' });
+  ch1.fireMessage({ t: 'cmd', id: '__proto__' });
+  ch1.fireMessage({ t: 'cmd', id: 'start', arg: 3 });
+  ch1.fireMessage({ t: 'cmd', id: 'add' });
+  ch1.fireMessage({ t: 'cmd', id: 'add', arg: 31 });
+  ch1.fireMessage({ t: 'cmd', id: 'add', arg: '5' });
+  ch1.fireMessage({ t: 'cmd', id: 'pick', arg: 'chaos' });
+  ch1.fireMessage({ t: 'cmd', id: 'pick', arg: { toString: 'quiet' } });
+  await tick();
+  eq(ran.length, before, 'an unknown id or a bad argument runs nothing');
+  eq(ch1.count('ack'), acksBefore, 'and is not answered');
+  eq(ctrl.stats().dropped, 8, 'each one counted as dropped');
+  ch1.fireMessage({ t: 'cmd', id: 'add', arg: 30 });
+  ch1.fireMessage({ t: 'cmd', id: 'pick', arg: 'pairs' });
+  await tick();
+  eq(ran.slice(-2), [['add', 30], ['pick', 'pairs']], 'an argument inside its declaration is passed on');
+
+  leftValue = '3:00';
+  ctrl.push();
+  eq(ch1.lastOf('state'), { t: 'state', state: { left: '3:00' } }, 'push() sends the declared state now');
+
+  /* a drop: silence for timeoutMs */
+  const pingsBefore = ch1.count('ping');
+  clock.advance(8999 - 0); // last message (the cmd acks) was at the same instant as the last advance
+  ok(ctrl.status() === 'connected', 'not dropped before timeoutMs of silence');
+  clock.advance(3000);
+  eq(ctrl.status(), 'reconnecting', 'silence for timeoutMs marks reconnecting');
+  ok(ch1.count('ping') > pingsBefore, 'pings went on during the silence');
+  await tick();
+  eq(rc.hosts.length, 2, 'and a new code is asked for');
+  eq(rc.labels[1], 'gvb-remote', 'on the same label');
+  eq(ch1.closed, 1, 'the old channel is closed');
+  eq(ctrl.offerPayload, 'o-2', 'the controller holds the new code');
+  eq(offers.filter(Boolean), ['o-1', 'o-2'], 'onOffer fired for the new code');
+  ch1.fireClose(); // the old channel's own late close: the same drop
+  await tick();
+  eq(rc.hosts.length, 2, 'the old channel closing late asks for no second code');
+  eq(ctrl.stats().reoffers, 1, 'exactly one re-offer for the drop');
+  clock.advance(30000);
+  eq(rc.hosts.length, 2, 'and no more while nobody has scanned the new one');
+  eq(clock.live(), 0, 'no heartbeat runs while reconnecting');
+  ch1.fireMessage({ t: 'cmd', id: 'start' });
+  await tick();
+  eq(ran.length, before + 2, 'a command arriving on the old channel is ignored');
+
+  /* rescan: the second channel opens */
+  const ch2 = rc.hosts[1];
+  ch2.fireOpen();
+  eq(ctrl.status(), 'connected', 'the new channel opening is connected again');
+  ok(ch2.lastOf('hello'), 'with a fresh hello');
+  ch1.fireClose(); // the first channel, long gone, closing once more
+  await tick();
+  eq(ctrl.status(), 'connected', 'an old channel closing does not touch the new connection');
+  eq(rc.hosts.length, 2, 'and asks for no code');
+
+  /* a drop: the channel closes */
+  ch2.fireClose();
+  eq(ctrl.status(), 'reconnecting', 'a closed channel marks reconnecting at once');
+  await tick();
+  eq(rc.hosts.length, 3, 'and asks for a new code');
+  rc.hosts[2].fireClose(); // the waiting code's channel failing before anyone scanned it
+  await tick();
+  eq(rc.hosts.length, 3, 'a waiting code that fails asks for no other by itself (no loop; New code is the button)');
+  clock.advance(20000);
+  await tick();
+  eq(rc.hosts.length, 3, 'once: the stopped heartbeat does not ask again');
+  eq(ctrl.stats().reoffers, 2, 'two drops, two re-offers');
+
+  /* New code by hand while waiting stays waiting-ish; close stops everything */
+  await ctrl.reoffer();
+  eq(rc.hosts.length, 4, 'New code asks for another code');
+  eq(rc.hosts[2].closed, 1, 'and closes the one it replaces');
+  ctrl.close();
+  eq(ctrl.status(), 'closed', 'close() is closed');
+  eq(rc.hosts[3].closed, 1, 'and closes the channel');
+  rc.hosts[3].fireOpen();
+  eq(ctrl.status(), 'closed', 'a channel opening after close changes nothing');
+  eq(statuses, ['connected', 'reconnecting', 'connected', 'reconnecting', 'closed'], 'the status sequence');
+
+  /* the phone side */
+  const pclock = fakeClock();
+  const sess = await Remote.join('o-9', { channel: rc, timers: pclock, heartbeatMs: 3000, timeoutMs: 9000 });
+  const ph = rc.joins[0];
+  eq(ph.joinOpts, { fireIfOpen: true }, 'the phone joins with fireIfOpen');
+  eq(sess.answerPayload, 'a-o-9', 'the phone has its reply code');
+  const pstat = [], states = [], acks = [];
+  let gotHello = null;
+  sess.onStatus(s => pstat.push(s));
+  sess.onHello(h => { gotHello = h; });
+  sess.onState(s => states.push(s));
+  sess.onAck((id, okd) => acks.push([id, okd]));
+  eq(sess.send('start'), false, 'nothing is sent before the hello');
+  ph.fireOpen();
+  ph.fireMessage({ t: 'state', state: { left: '1' } });
+  eq(states.length, 0, 'state before the hello is ignored');
+  ph.fireMessage({ t: 'hello', v: 1, title: '<img src=x onerror=alert(1)>', commands: COMMANDS, stateView: [{ key: 'left', label: 'Left' }], state: { left: '2:00' } });
+  eq(sess.status(), 'connected', 'the hello makes the phone connected');
+  eq(gotHello && gotHello.title, '<img src=x onerror=alert(1)>', 'the title is kept as text (the page writes it with textContent)');
+  ph.fireMessage({ t: 'state', state: { left: '1:59', injected: 'x' } });
+  eq(states.pop(), { left: '1:59' }, 'state is kept to the declared keys');
+  eq(sess.send('add', 5), true, 'a command is sent while connected');
+  eq(ph.lastOf('cmd'), { t: 'cmd', id: 'add', arg: 5 }, 'as { t:cmd, id, arg }');
+  ph.fireMessage({ t: 'ack', id: 'add', ok: true });
+  ph.fireMessage({ t: 'ack', id: 'bad id!', ok: true });
+  eq(acks, [['add', true]], 'acks are passed on, malformed ones dropped');
+  pclock.advance(3000);
+  eq(ph.count('ping'), 1, 'the phone pings too');
+  ph.fireMessage({ t: 'pong' });
+  pclock.advance(8999);
+  eq(sess.status(), 'connected', 'the phone is not dropped before timeoutMs');
+  pclock.advance(3001);
+  eq(sess.status(), 'reconnecting', 'silence for timeoutMs makes the phone reconnecting');
+  eq(ph.closed, 1, 'and closes its channel');
+  ph.fireClose();
+  eq(pstat, ['connected', 'reconnecting'], 'the phone status changes once per drop');
+  eq(sess.send('start'), false, 'nothing is sent while reconnecting');
+}
+
+/* ── run it, then the mutants ─────────────────────────────────────────── */
+let passed = 0, failed = 0;
+await suite(load(SOURCE), (c, label) => { if (c) passed++; else { failed++; console.log('  FAIL ' + label); } });
+
+const MUTANTS = [
+  ['no id check', "if (!cmd) return null;", "if (!cmd) return { id: msg.id };"],
+  ['no max check', "if (a.max !== undefined && msg.arg > a.max) return null;", ""],
+  ['no choice check', "return a.choices.indexOf(msg.arg) >= 0 ? { id: cmd.id, arg: msg.arg } : null;", "return { id: cmd.id, arg: msg.arg };"],
+  ['re-offer twice per drop', "if (closed || status !== 'connected') return; // once per drop", "if (closed) return; // once per drop"],
+  ['timeout never fires', "if (timers.now() - lastSeen >= timeout)", "if (false)"],
+  ['timeout early', "if (timers.now() - lastSeen >= timeout)", "if (timers.now() - lastSeen >= timeout / 2)"],
+  ['stale generation listened to', "a.onClose(function () { if (my === gen) lost(); });", "a.onClose(function () { lost(); });"],
+  ['state not cleaned', "return cleanState(s, stateView);", "return s;"],
+  ['no pong', "if (m.t === 'ping') { api.send({ t: 'pong' }); return; }", "if (m.t === 'ping') return;"]
+];
+let killed = 0;
+for (const [name, from, to] of MUTANTS) {
+  if (!SOURCE.includes(from)) { failed++; console.log(`  FAIL mutant "${name}": its text is no longer in remote.js`); continue; }
+  let fails = 0;
+  try { await suite(load(SOURCE.replace(from, to)), (c) => { if (!c) fails++; }); } catch (e) { fails++; }
+  if (fails) killed++; else { failed++; console.log(`  FAIL mutant "${name}" survived: the suite does not test it`); }
+}
+console.log(`remote.test: ${passed} passed, ${failed} failed; ${killed}/${MUTANTS.length} mutants killed`);
+process.exit(failed ? 1 : 0);

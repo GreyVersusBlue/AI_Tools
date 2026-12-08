@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Geography Bee / Map Skills Quiz Generator</title>
-<meta name="description" content="A question bank generator for geography practice (capitals, landmarks, map reading) — the quiz-format companion to the Blank Map Generator.">
+<meta name="description" content="A question bank for social studies practice (capitals, landmarks, map reading, civics, economics) — the quiz-format companion to the Blank Map Generator.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/062-geography-bee-quiz-generator.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/062-geography-bee-quiz-generator.html">
 <meta property="og:title" content="Geography Bee / Map Skills Quiz Generator — AsPerMyLessonPlan.com">
-<meta property="og:description" content="A question bank generator for geography practice (capitals, landmarks, map reading) — the quiz-format companion to the Blank Map Generator.">
+<meta property="og:description" content="A question bank for social studies practice (capitals, landmarks, map reading, civics, economics) — the quiz-format companion to the Blank Map Generator.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Geography Bee / Map Skills Quiz Generator — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="A question bank generator for geography practice (capitals, landmarks, map reading) — the quiz-format companion to the Blank Map Generator.">
+<meta name="twitter:description" content="A question bank for social studies practice (capitals, landmarks, map reading, civics, economics) — the quiz-format companion to the Blank Map Generator.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%231f3550' stroke-width='2'/%3E%3Cpath d='M6 16h20M16 6c3 4 3 16 0 20M16 6c-3 4-3 16 0 20' stroke='%231f3550' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
 <!-- Native dark comes from _shared/ink-paper.css's [data-theme="dark"] block;
@@ -89,7 +89,7 @@
   .controls .field { min-width: 10rem; }
   .controls select, .controls input { width: 100%; }
 
-  .tabs { display: flex; gap: .4rem; margin: 1rem 0; }
+  .tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0; }
   .tabs button { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
   .tabs button.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   .stage { display: none; }
@@ -97,20 +97,27 @@
 
   .display-card {
     background: var(--card); border: 1px solid var(--line); border-radius: 14px;
-    padding: 2.5rem 2.2rem; text-align: center; min-height: 26vh;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem;
+    padding: 2rem clamp(.8rem, 3vw, 2.2rem); text-align: center; min-height: 26vh; overflow-wrap: anywhere;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .7rem;
   }
-  .display-num { color: var(--muted); font-size: .9rem; letter-spacing: .05em; text-transform: uppercase; }
-  .display-cat { display: inline-block; font-size: .72rem; font-weight: 700; padding: .15rem .6rem; border-radius: 999px; background: var(--info-bg); color: var(--accent-2); text-transform: uppercase; }
-  .display-q { font-size: 1.5rem; }
-  .display-a { font-size: 1.3rem; color: var(--ok); font-weight: 700; display: none; }
+  /* The card is the projector view: its text is 1.5rem (24px) or more. */
+  .display-num { color: var(--muted); font-size: 1.5rem; letter-spacing: .05em; text-transform: uppercase; }
+  .display-cat { display: inline-block; font-size: 1.5rem; font-weight: 700; padding: .1rem .9rem; border-radius: 999px; background: var(--info-bg); color: var(--accent-2); text-transform: uppercase; }
+  .display-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3rem 1.2rem; }
+  .display-q { font-size: 2rem; }
+  /* A tall crop (South America, Africa) shrinks to the room the screen has, so
+     the choices and the buttons stay on it. */
+  #displayMap .map-snippet { width: auto; max-height: max(12rem, calc(100vh - 28rem)); }
+  .display-a { font-size: 1.75rem; color: var(--ok); font-weight: 700; display: none; }
   .display-a.shown { display: block; }
-  .display-nav { display: flex; gap: .8rem; justify-content: center; margin-top: 1rem; }
+  .display-nav { display: flex; flex-wrap: wrap; gap: .8rem; justify-content: center; margin-top: .3rem; }
+  .display-card .map-status { font-size: 1.5rem; }
 
-  .display-options { display: flex; flex-direction: column; gap: .55rem; width: 100%; max-width: 30rem; margin: .3rem auto 0; text-align: left; }
+  .display-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: .55rem; width: 100%; max-width: 62rem; margin: .3rem auto 0; text-align: left; }
   .display-options.hidden { display: none; }
-  .mc-opt { display: flex; align-items: center; gap: .7rem; padding: .6rem .9rem; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); font-size: 1.08rem; }
+  .mc-opt { display: flex; align-items: baseline; gap: .7rem; padding: .5rem .9rem; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); font-size: 1.5rem; }
   .mc-opt .mc-letter { font-weight: 700; color: var(--accent-2); min-width: 1.5rem; }
+  .mc-opt span:last-child { min-width: 0; }
   .display-options.revealed .mc-opt.correct { background: var(--ok-bg); border-color: var(--ok); }
   .display-options.revealed .mc-opt.correct .mc-letter,
   .display-options.revealed .mc-opt.correct span:last-child { color: var(--ok); font-weight: 700; }
@@ -177,7 +184,7 @@
     <div>
       <a class="back-link" href="../index.html">&larr; Toolkit</a>
       <h1>Geography Bee / Map Skills Quiz Generator</h1>
-      <p class="sub">Capitals, landmarks, map-reading skills, and outline-map questions &mdash; project one at a time, print a quiz with an answer key, or run it as a team tournament.</p>
+      <p class="sub">Capitals, landmarks, map-reading skills, outline maps, civics and economics &mdash; project one at a time, print a quiz with an answer key, or run it as a team tournament.</p>
     </div>
     <div class="btnrow">
       <button type="button" class="secondary" id="shareBtn">&#128279; Share custom questions&hellip;</button>
@@ -195,6 +202,8 @@
           <option value="landmarks">Landmarks</option>
           <option value="mapskills">Map Skills</option>
           <option value="maps">Map Questions</option>
+          <option value="civics">Civics</option>
+          <option value="economics">Economics</option>
         </select>
       </div>
       <div class="field">
@@ -207,7 +216,7 @@
           <option value="north-america">North America</option>
           <option value="south-america">South America</option>
           <option value="oceania">Oceania</option>
-          <option value="global">No particular region (map skills)</option>
+          <option value="global">No particular region</option>
         </select>
       </div>
       <div class="field">
@@ -279,8 +288,10 @@
     </div>
 
     <div class="display-card">
-      <div class="display-num" id="displayNum"></div>
-      <div class="display-cat" id="displayCat"></div>
+      <div class="display-head">
+        <div class="display-num" id="displayNum"></div>
+        <div class="display-cat" id="displayCat"></div>
+      </div>
       <div class="display-q" id="displayQ"></div>
       <div class="display-map hidden" id="displayMap"></div>
       <div class="display-options hidden" id="displayOptions"></div>
@@ -328,6 +339,8 @@
         <option value="capitals">Capitals</option>
         <option value="landmarks">Landmarks</option>
         <option value="mapskills">Map Skills</option>
+        <option value="civics">Civics</option>
+        <option value="economics">Economics</option>
       </select>
       <label for="newRegion">Region</label>
       <select id="newRegion">
@@ -349,13 +362,14 @@
       <h2>Generate map questions</h2>
       <p class="hint">Builds &ldquo;which one is highlighted?&rdquo; questions from the same offline map data the
         Blank Map Generator draws with. Pick how many and the tool samples regions you haven&rsquo;t already got a
-        map question for, so running it twice keeps adding new ones instead of repeating itself.</p>
+        map question for, so running it twice keeps adding new ones instead of repeating itself. All 50 states and
+        60 countries are already built in under the Map Questions category.</p>
       <div class="controls">
         <div class="field">
           <label for="mapGenDataset">Regions</label>
           <select id="mapGenDataset">
             <option value="us">US states</option>
-            <option value="world">World countries</option>
+            <option value="world" selected>World countries</option>
           </select>
         </div>
         <div class="field">
@@ -372,7 +386,7 @@
       <h2>Bulk import a custom bank</h2>
       <p class="hint">One question per line: <code>question | answer | category</code> (or paste straight from a
         spreadsheet &mdash; tab-separated works). Category is optional &mdash; <code>capitals</code>,
-        <code>landmarks</code>, or <code>map skills</code>; lines without one use the Category picker above.
+        <code>landmarks</code>, <code>map skills</code>, <code>civics</code>, or <code>economics</code>; lines without one use the Category picker above.
         A region can follow it (<code>Africa</code>, <code>South America</code>, &hellip;) in either order, and
         lines without one use the Region picker above. Everything is added to your custom bank without touching
         what&rsquo;s already there.</p>
@@ -788,6 +802,8 @@
     if (t.indexOf('capital') === 0) return 'capitals';
     if (t.indexOf('landmark') === 0) return 'landmarks';
     if (t.indexOf('mapskill') === 0 || t === 'map' || t === 'maps') return 'mapskills';
+    if (t === 'civics') return 'civics';
+    if (t === 'economics' || t === 'econ') return 'economics';
     return null;
   }
   /* "Africa", "north america", "n. america", "none" → a region key, or null
@@ -882,8 +898,14 @@
       var used = existingMapRegions(dataset);
       var free = m.regionsFor(dataset).filter(function (r) { return !used[r.name.toLowerCase()]; });
       if (!free.length) {
-        setMapGenNote('Every ' + (dataset === 'us' ? 'state' : 'country') +
-          ' in the built-in list already has a map question. Delete some custom ones to free them up.', true);
+        /* All fifty states are built in, so for states there is nothing of the
+           teacher's to delete: say where the questions are instead. */
+        var builtIn = {};
+        BUILTIN.forEach(function (item) { if (item.map && item.map.dataset === dataset) builtIn[item.map.region] = true; });
+        setMapGenNote(m.regionsFor(dataset).every(function (r) { return builtIn[r.name]; })
+          ? 'All 50 states are already built in. Pick the Map Questions category to play them.'
+          : 'Every ' + (dataset === 'us' ? 'state' : 'country') +
+            ' in the built-in list already has a map question. Delete some custom ones to free them up.', true);
         return 0;
       }
       shuffle(free);

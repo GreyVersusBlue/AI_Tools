@@ -24,6 +24,9 @@
 // The pins in section 1 were made by running this file with --print against
 // the v266 pages (SEED_053 and SEED_062 name another page file to open). A
 // deliberate change to what either tool shows needs them made again.
+// 062's were made again at v784, when its built-in bank grew from 120 to 260
+// (that the first 120 did not change is held by test:geo-bee-ids and
+// question-bank.test.mjs). 053's are still the v266 ones.
 // Exits 1 on any failure.
 
 import crypto from 'node:crypto';
@@ -148,11 +151,10 @@ async function capture062(storage) {
   // Map questions the teacher generates take their wording from the data
   // file's mapQuestionText(): what is stored for six of them, ids aside.
   await page.click('.tab-btn[data-stage="bank"]');
-  await page.selectOption('#mapGenDataset', 'us');
+  await page.selectOption('#mapGenDataset', 'world');
   await page.fill('#mapGenCount', '6');
   await page.click('#mapGenBtn');
   await page.waitForFunction(() => /Added 6 map question/.test(document.getElementById('mapGenNote').textContent), null, { timeout: 20000 });
-  await page.selectOption('#mapGenDataset', 'world');
   await page.click('#mapGenBtn');
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('gbq_custom_v1') || '[]').filter(c => c.map).length === 12, null, { timeout: 20000 });
   out.maps = await page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('gbq_custom_v1')).filter(c => c.map).map(c => [c.category, c.q, c.a, c.area, c.map])));
@@ -167,8 +169,8 @@ async function capture062(storage) {
 const PINS = {
   '053 empty': {"bank":"a57c7a8c2d434a9d","cards":"cdb20f65d2847f2b","print":"d6c611b09df63854","printAll":"d263728a42cd8acd"},
   '053 seeded': {"bank":"bbacbbe5827652f0","cards":"e41ca90bed5b919f","print":"01b86d9397e8130e","printAll":"aaed6d90657b144c"},
-  '062 empty': {"bank":"d216e5e399dd691b","cards":"3af70b156c43620a","sheet1":"4c2965739679980c","sheet7":"cdb4ef3cae0a7af9","sheet3":"ed8789b3fdf13cc5","maps":"f8b3328d1f2a957d"},
-  '062 seeded': {"bank":"7c165ecdedaf22aa","cards":"47773f12f64a8598","sheet1":"2891d4ba18316eb1","sheet7":"60d2db4a2bb31ddb","sheet3":"84a329fbd2a31086","maps":"65b106e3ed88ffcb"},
+  '062 empty': {"bank":"3133d57dc372cf66","cards":"7f6c753969fc10f9","sheet1":"1fdbaa1d5cf54ae8","sheet7":"36e7f6a8abc26d0a","sheet3":"166dfcc3ea63d8e0","maps":"97c8be584ee1b1d3"},
+  '062 seeded': {"bank":"9992150011e8b9d7","cards":"46c9f8f93dd7e61c","sheet1":"d2440ff24bef0195","sheet7":"370747ce5c52ff8d","sheet3":"59ca013b994c3152","maps":"ae29498e5ba78106"},
 };
 for (const [name, run, storage] of [['053 empty', capture053, {}], ['053 seeded', capture053, STATE_053], ['062 empty', capture062, {}], ['062 seeded', capture062, STATE_062]]) {
   const got = await run(storage);
@@ -204,7 +206,7 @@ const keys0 = await keys();
 eq(await page.$$eval('#bankSource option', os => os.map(o => [o.value, o.textContent])), [
   ['', 'My question bank (0 questions)'],
   ['053', 'Cultural Trivia (built in, 30 questions, read-only)'],
-  ['062', 'Geography Bee (built in, 90 questions, read-only)'],
+  ['062', 'Geography Bee (built in, 150 questions, read-only)'],
 ], '"Questions from" offers the teacher\'s bank and the two sets, with their sizes');
 ok(await page.isHidden('#bankSourceNote') && await page.isHidden('#bankCopyRow'), 'on the teacher\'s own bank there is no set note and no Copy button');
 
@@ -218,14 +220,14 @@ eq(await page.$$eval('#bankFilterUnit option', os => os.map(o => o.value)), ['',
 ok(!(await page.textContent('#bankList')).includes('0 pts'), 'a seed row shows no "0 pts"');
 
 await choose('062');
-eq((await rows()).length, 90, '062\'s ninety text questions are listed');
+eq((await rows()).length, 150, '062\'s 150 text questions are listed');
 ok(!(await rows()).some(r => /highlighted on the map/.test(r)), 'none of them is a map question');
 await page.selectOption('#bankFilterUnit', 'Capitals'); await settle(page, 150);
 eq((await rows()).length, 30, 'filtered to Capitals, thirty');
 await page.fill('#bankFilterQuery', 'japan'); await settle(page, 200);
 eq(await rows(), ['What is the capital of Japan? / Tokyo'], 'and searched within the set');
 await page.click('#bankClearFiltersBtn'); await settle(page, 150);
-eq((await rows()).length, 90, 'Clear filters stays on the set');
+eq((await rows()).length, 150, 'Clear filters stays on the set');
 eq(await keys(), keys0, 'looking through both sets wrote nothing to storage');
 
 /* ── 4. play a board straight from a set ────────────────────────────────── */

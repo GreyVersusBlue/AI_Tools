@@ -9,6 +9,14 @@ import crypto from 'node:crypto';
 import { settle, downloadText } from '../../board-check/harness.mjs';
 
 export const sha = t => crypto.createHash('sha256').update(String(t)).digest('hex').slice(0, 16);
+/* The one thing in a pinned capture that is allowed to move: the size of 062's
+   built-in seed set, which the source chooser names ("Geography Bee (built in,
+   90 questions, read-only)"). It grew from 90 to 150 in v781 (AI-242, the new
+   civics, economics, state and country questions). Ids of the old 90 are frozen
+   (062's frozen-ids.json), no board stores the count, and every Storage and
+   Round pin still matches, so a saved game is what it was; only the label's
+   number is put back to what the old page said before hashing. */
+export const asPinned = t => String(t).replace(/(Geography Bee \(built in, )\d+( questions)/g, '$190$2');
 
 const clue = (points, question, answer, used) => ({ points, question, answer, used: !!used, dailyDouble: false });
 

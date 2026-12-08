@@ -1,0 +1,521 @@
+/* remote.js — "Phone remote" for any tool: a declared command pad, state the
+   phone can read, a heartbeat, a fresh code by itself when the link drops, and
+   the host-side pairing panel. `window.Remote`, a plain global script (G05,
+   Path 8 P1, part 1). Load after _shared/webrtc-pair.js and
+   _shared/remote-channel.js; the panel also needs qrcode.js and qr-draw.js.
+
+   WHAT IT IS FOR. Three tools pair a board with a phone today (010, 087, 004),
+   each with its own join page, its own dialog and its own messages, and none
+   of them notices a dropped link. A tool that wants a phone remote now
+   declares its commands and the state the phone shows, and gets the rest:
+
+       var remote = Remote.host({
+         title: 'Classroom Timer',
+         commands: [ { id: 'start', label: 'Start', group: 'Timer' },
+                     { id: 'add', label: 'Add minutes', arg: { kind: 'number', min: 1, max: 30 } },
+                     { id: 'reset', label: 'Reset', confirm: 'Reset the timer?' } ],
+         stateView: [ { key: 'left', label: 'Time left' } ],
+         state: function () { return { left: '4:30' }; },
+         onCommand: function (id, arg) { ... return true; }   // false = not done
+       });
+       Remote.mountPairing(document.getElementById('remoteBox'), remote);
+       ... remote.push() whenever the state changed ...
+
+   The phone opens Tools/remote/remote.html (the generic page), scans the code
+   and sees the pad. 010's, 087's and 004's own pages are unchanged by this file.
+
+   A DROPPED LINK CANNOT COME BACK BY ITSELF. The pairing is manual (the codes
+   travel by camera; there is no server), and a WebRTC connection's codes are
+   single-use: once it drops, the old code is dead. So "reconnect" here means:
+   the board sees the drop (the channel closed, or no reply to a heartbeat for
+   `timeoutMs`), builds a NEW code by itself at once and shows it; the phone
+   keeps its pad on screen, greys it out, says "Reconnecting…" and opens its
+   scanner again. Someone still has to scan the new code and hand back the
+   reply. Say so wherever this is offered; do not promise a silent reconnect.
+
+   THE WIRE. A message is JSON text through RemoteChannel, every one with a
+   `t` no tool's own vocabulary uses:
+       host -> phone  { t:'hello', v:1, title, commands, stateView, state }
+                      { t:'state', state }   { t:'ack', id, ok }
+       phone -> host  { t:'cmd', id, arg? }
+       both ways      { t:'ping' }  { t:'pong' }
+   Input from the other device is untrusted, both ways. The host runs a command
+   only if its `id` is one it declared and its `arg` fits the declaration
+   (anything else is dropped and counted, never answered); the phone keeps only
+   the fields it knows, of the types it expects, cut to length, and the page
+   writes them with textContent. State values are strings, finite numbers,
+   booleans or null; nothing else crosses.
+
+   THE API.
+       Remote.host(opts) -> controller, synchronously; its first code is
+         ready when `controller.ready` resolves (and onOffer fires).
+         opts: title, commands, stateView, state(), onCommand(id, arg),
+               heartbeatMs (3000), timeoutMs (9000), label ('gvb-remote'),
+               channel (RemoteChannel), timers ({ now, setInterval, clearInterval })
+       controller: offerPayload, ready, applyAnswer(text) -> Promise,
+         push(), status(), onStatus(fn(status)), onOffer(fn(offerPayload)),
+         reoffer() -> Promise, close(), stats() { dropped, reoffers }
+         status: 'waiting' | 'connected' | 'reconnecting' | 'closed'
+       Remote.join(offerPayload, opts) -> Promise<session>   (the phone side)
+         session: answerPayload, status(), onStatus(fn), onHello(fn(hello)),
+         onState(fn(state)), onAck(fn(id, ok)), send(id, arg) -> bool, close()
+       Remote.mountPairing(container, controller, opts) -> { el, redraw(), destroy() }
+         opts.joinUrl overrides the phone page's address shown in the panel.
+       Remote.cleanCommands / cleanStateView / cleanState / checkCommand /
+         readHello: the validators, pure, exported for the tests.
+
+   No storage here (the phone page keeps `gvb-remote:last` itself), nothing
+   leaves the two devices, and no STUN/TURN: webrtc-pair.js's host candidates
+   only, so both devices must be on the same network. */
+(function (global) {
+  'use strict';
+
+  var VERSION = 1;
+  var ID_RE = /^[A-Za-z0-9_.:-]{1,40}$/;
+  var MAX_COMMANDS = 40, MAX_VIEW = 20, MAX_CHOICES = 40;
+
+  function str(v, max) {
+    if (typeof v !== 'string') return null;
+    v = v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
+    return v ? v.slice(0, max) : null;
+  }
+  function num(v) { return typeof v === 'number' && isFinite(v) ? v : null; }
+
+  /** A declared argument, or null when there is none or it is not one of the two kinds. */
+  function cleanArg(a) {
+    if (!a || typeof a !== 'object') return null;
+    if (a.kind === 'number') {
+      var out = { kind: 'number' };
+      var min = num(a.min), max = num(a.max), step = num(a.step);
+      if (min !== null) out.min = min;
+      if (max !== null) out.max = max;
+      if (min !== null && max !== null && min > max) return null;
+      if (step !== null && step > 0) out.step = step;
+      return out;
+    }
+    if (a.kind === 'choice') {
+      if (!Array.isArray(a.choices)) return null;
+      var seen = {}, choices = [];
+      a.choices.slice(0, MAX_CHOICES).forEach(function (c) {
+        var s = str(c, 60);
+        if (s && !seen[s]) { seen[s] = true; choices.push(s); }
+      });
+      return choices.length ? { kind: 'choice', choices: choices } : null;
+    }
+    return null;
+  }
+
+  /** The command list as it may cross the wire: known fields only, ids unique and well formed. */
+  function cleanCommands(list) {
+    if (!Array.isArray(list)) return [];
+    var seen = {}, out = [];
+    list.slice(0, MAX_COMMANDS).forEach(function (c) {
+      if (!c || typeof c !== 'object') return;
+      if (typeof c.id !== 'string' || !ID_RE.test(c.id) || seen[c.id]) return;
+      var label = str(c.label, 60);
+      if (!label) return;
+      seen[c.id] = true;
+      var cmd = { id: c.id, label: label };
+      var group = str(c.group, 40);
+      if (group) cmd.group = group;
+      if (c.confirm === true) cmd.confirm = true;
+      else { var cf = str(c.confirm, 120); if (cf) cmd.confirm = cf; }
+      if (c.arg !== undefined) {
+        var arg = cleanArg(c.arg);
+        if (!arg) return; // a command whose argument cannot be checked is not offered at all
+        cmd.arg = arg;
+      }
+      out.push(cmd);
+    });
+    return out;
+  }
+
+  function cleanStateView(list) {
+    if (!Array.isArray(list)) return [];
+    var seen = {}, out = [];
+    list.slice(0, MAX_VIEW).forEach(function (v) {
+      if (!v || typeof v !== 'object' || typeof v.key !== 'string' || !ID_RE.test(v.key) || seen[v.key]) return;
+      var label = str(v.label, 60);
+      if (!label) return;
+      seen[v.key] = true;
+      out.push({ key: v.key, label: label });
+    });
+    return out;
+  }
+
+  /** Only the declared keys, only flat values. */
+  function cleanState(state, view) {
+    var out = {};
+    if (!state || typeof state !== 'object') return out;
+    (view || []).forEach(function (v) {
+      if (!Object.prototype.hasOwnProperty.call(state, v.key)) return;
+      var x = state[v.key];
+      if (x === null || typeof x === 'boolean') out[v.key] = x;
+      else if (typeof x === 'number') { if (isFinite(x)) out[v.key] = x; }
+      else if (typeof x === 'string') out[v.key] = x.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').slice(0, 200);
+    });
+    return out;
+  }
+
+  /** A phone's { t:'cmd' } against the declared list: { id, arg } to run, or null to drop. */
+  function checkCommand(msg, commands) {
+    if (!msg || typeof msg !== 'object' || msg.t !== 'cmd' || typeof msg.id !== 'string') return null;
+    var cmd = null;
+    for (var i = 0; i < commands.length; i++) if (commands[i].id === msg.id) { cmd = commands[i]; break; }
+    if (!cmd) return null;
+    var has = msg.arg !== undefined && msg.arg !== null;
+    if (!cmd.arg) return has ? null : { id: cmd.id };
+    if (!has) return null;
+    var a = cmd.arg;
+    if (a.kind === 'number') {
+      if (num(msg.arg) === null) return null;
+      if (a.min !== undefined && msg.arg < a.min) return null;
+      if (a.max !== undefined && msg.arg > a.max) return null;
+      return { id: cmd.id, arg: msg.arg };
+    }
+    if (a.kind === 'choice') return a.choices.indexOf(msg.arg) >= 0 ? { id: cmd.id, arg: msg.arg } : null;
+    return null;
+  }
+
+  /** The host's hello as the phone keeps it, or null if it is not one. */
+  function readHello(msg) {
+    if (!msg || typeof msg !== 'object' || msg.t !== 'hello' || msg.v !== VERSION) return null;
+    var stateView = cleanStateView(msg.stateView);
+    return {
+      title: str(msg.title, 80) || 'Remote',
+      commands: cleanCommands(msg.commands),
+      stateView: stateView,
+      state: cleanState(msg.state, stateView)
+    };
+  }
+
+  function defaultTimers() {
+    return {
+      now: function () { return Date.now(); },
+      setInterval: function (fn, ms) { return global.setInterval(fn, ms); },
+      clearInterval: function (h) { global.clearInterval(h); }
+    };
+  }
+
+  /* One heartbeat, the same on both sides: a ping every `every` ms while the
+     channel is open, and `onLost()` once when nothing at all has arrived for
+     `timeout` ms (any message counts as a sign of life, not only a pong). */
+  function heartbeat(timers, every, timeout, send, onLost) {
+    var handle = null, lastSeen = 0;
+    return {
+      start: function () {
+        lastSeen = timers.now();
+        if (handle !== null) timers.clearInterval(handle);
+        handle = timers.setInterval(function () {
+          if (timers.now() - lastSeen >= timeout) { stopTimer(); onLost(); return; }
+          send({ t: 'ping' });
+        }, every);
+      },
+      seen: function () { lastSeen = timers.now(); },
+      stop: function () { stopTimer(); }
+    };
+    function stopTimer() { if (handle !== null) { timers.clearInterval(handle); handle = null; } }
+  }
+
+  function host(opts) {
+    opts = opts || {};
+    var RC = opts.channel || global.RemoteChannel;
+    var timers = opts.timers || defaultTimers();
+    var label = typeof opts.label === 'string' && opts.label ? opts.label : 'gvb-remote';
+    var every = opts.heartbeatMs > 0 ? opts.heartbeatMs : 3000;
+    var timeout = opts.timeoutMs > 0 ? opts.timeoutMs : 9000;
+    var title = str(opts.title, 80) || 'Remote';
+    var commands = cleanCommands(opts.commands);
+    var stateView = cleanStateView(opts.stateView);
+    var listeners = { status: [], offer: [] };
+    var gen = 0, api = null, status = 'waiting', closed = false;
+    var stats = { dropped: 0, reoffers: 0 };
+
+    var beat = heartbeat(timers, every, timeout, function (m) { if (api) api.send(m); }, function () { lost(); });
+
+    function emit(kind, v) { listeners[kind].slice().forEach(function (fn) { try { fn(v); } catch (e) { /* a listener's bug is its own */ } }); }
+    function setStatus(s) { if (s === status) return; status = s; emit('status', s); }
+    function currentState() {
+      var s = {};
+      if (typeof opts.state === 'function') { try { s = opts.state(); } catch (e) { s = {}; } }
+      return cleanState(s, stateView);
+    }
+
+    function lost() {
+      if (closed || status !== 'connected') return; // once per drop: the second sign of the same drop finds 'reconnecting'
+      beat.stop();
+      setStatus('reconnecting');
+      fresh();
+    }
+
+    function handle(m) {
+      if (!m || typeof m !== 'object') return;
+      if (m.t === 'ping') { api.send({ t: 'pong' }); return; }
+      if (m.t === 'pong') return;
+      if (m.t !== 'cmd') return;
+      var run = checkCommand(m, commands);
+      if (!run) { stats.dropped++; return; }
+      var r;
+      try { r = typeof opts.onCommand === 'function' ? opts.onCommand(run.id, run.arg) : false; }
+      catch (e) { r = false; }
+      var mine = api;
+      Promise.resolve(r).then(function (v) { return v !== false; }, function () { return false; }).then(function (okd) {
+        if (api !== mine || closed) return;
+        api.send({ t: 'ack', id: run.id, ok: okd });
+        ctrl.push();
+      });
+    }
+
+    function open() {
+      var my = ++gen;
+      if (ctrl.offerPayload) { ctrl.offerPayload = null; emit('offer', null); }
+      var p = RC.host(label).then(function (a) {
+        if (my !== gen || closed) { a.close(); return ctrl; }
+        api = a;
+        ctrl.offerPayload = a.offerPayload;
+        a.onOpen(function () {
+          if (my !== gen || closed) return;
+          setStatus('connected');
+          a.send({ t: 'hello', v: VERSION, title: title, commands: commands, stateView: stateView, state: currentState() });
+          beat.start();
+        });
+        a.onClose(function () { if (my === gen) lost(); });
+        a.onMessage(function (m) { if (my !== gen || closed) return; beat.seen(); handle(m); });
+        emit('offer', a.offerPayload);
+        return ctrl;
+      });
+      return p;
+    }
+
+    /* A new code, the old channel closed after the new one is asked for (so its
+       late 'close' belongs to an old generation and is ignored). */
+    function fresh() {
+      stats.reoffers++;
+      var old = api;
+      api = null;
+      var p = open();
+      if (old) old.close();
+      return p;
+    }
+
+    var ctrl = {
+      offerPayload: null,
+      ready: null,
+      applyAnswer: function (text) {
+        if (!api) return Promise.reject(new Error('There is no code waiting for a reply yet.'));
+        var t = typeof text === 'string' ? text.trim() : '';
+        if (!t) return Promise.reject(new Error('Paste the phone\'s reply first.'));
+        return Promise.resolve(api.applyAnswer(t));
+      },
+      push: function () {
+        if (api && status === 'connected') api.send({ t: 'state', state: currentState() });
+      },
+      status: function () { return status; },
+      onStatus: function (fn) { listeners.status.push(fn); },
+      onOffer: function (fn) { listeners.offer.push(fn); },
+      reoffer: function () {
+        if (closed) return Promise.resolve(ctrl);
+        beat.stop();
+        if (status === 'connected') setStatus('reconnecting');
+        return fresh();
+      },
+      close: function () {
+        if (closed) return;
+        closed = true;
+        gen++;
+        beat.stop();
+        if (api) api.close();
+        api = null;
+        setStatus('closed');
+      },
+      stats: function () { return { dropped: stats.dropped, reoffers: stats.reoffers }; },
+      commands: commands,
+      stateView: stateView,
+      title: title
+    };
+    ctrl.ready = open();
+    return ctrl;
+  }
+
+  /* The phone side. Resolves once its reply code (answerPayload) is ready. */
+  function join(offerPayload, opts) {
+    opts = opts || {};
+    var RC = opts.channel || global.RemoteChannel;
+    var timers = opts.timers || defaultTimers();
+    var every = opts.heartbeatMs > 0 ? opts.heartbeatMs : 3000;
+    var timeout = opts.timeoutMs > 0 ? opts.timeoutMs : 9000;
+    var listeners = { status: [], hello: [], state: [], ack: [] };
+    var status = 'waiting', hello = null, closed = false, api = null;
+
+    function emit(kind) {
+      var args = Array.prototype.slice.call(arguments, 1);
+      listeners[kind].slice().forEach(function (fn) { try { fn.apply(null, args); } catch (e) { /* the page's own */ } });
+    }
+    function setStatus(s) { if (s === status) return; status = s; emit('status', s); }
+    var beat = heartbeat(timers, every, timeout, function (m) { if (api) api.send(m); }, function () { lost(); });
+    function lost() {
+      if (closed || status === 'reconnecting') return;
+      beat.stop();
+      setStatus('reconnecting');
+      if (api) api.close();
+    }
+
+    return RC.join(offerPayload, { fireIfOpen: true }).then(function (a) {
+      api = a;
+      a.onOpen(function () { if (!closed) beat.start(); });
+      a.onClose(function () { lost(); });
+      a.onMessage(function (m) {
+        if (closed || status === 'reconnecting' || !m || typeof m !== 'object') return;
+        beat.seen();
+        if (m.t === 'ping') { a.send({ t: 'pong' }); return; }
+        if (m.t === 'hello') {
+          var h = readHello(m);
+          if (!h) return;
+          hello = h;
+          setStatus('connected');
+          emit('hello', h);
+          return;
+        }
+        if (!hello) return;
+        if (m.t === 'state') { emit('state', cleanState(m.state, hello.stateView)); return; }
+        if (m.t === 'ack' && typeof m.id === 'string' && ID_RE.test(m.id)) emit('ack', m.id, m.ok === true);
+      });
+      return {
+        answerPayload: a.answerPayload,
+        status: function () { return status; },
+        hello: function () { return hello; },
+        onStatus: function (fn) { listeners.status.push(fn); },
+        onHello: function (fn) { listeners.hello.push(fn); },
+        onState: function (fn) { listeners.state.push(fn); },
+        onAck: function (fn) { listeners.ack.push(fn); },
+        send: function (id, arg) {
+          if (status !== 'connected' || !a.isOpen()) return false;
+          var m = { t: 'cmd', id: id };
+          if (arg !== undefined && arg !== null) m.arg = arg;
+          a.send(m);
+          return true;
+        },
+        close: function () { closed = true; beat.stop(); a.close(); setStatus('closed'); }
+      };
+    });
+  }
+
+  /* ── the host-side panel ─────────────────────────────────────────────── */
+
+  // The phone page's address, from where this script was loaded:
+  // _shared/remote.js -> Tools/remote/remote.html.
+  var SCRIPT_SRC = (global.document && global.document.currentScript && global.document.currentScript.src) || '';
+  function defaultJoinUrl() {
+    try { return new URL('../Tools/remote/remote.html', SCRIPT_SRC || global.location.href).href; }
+    catch (e) { return 'Tools/remote/remote.html'; }
+  }
+
+  var STATUS_TEXT = {
+    waiting: 'Waiting for the phone: scan the code with it, then paste the phone\'s reply here.',
+    connected: 'Connected to the phone.',
+    reconnecting: 'The link to the phone is closed. A new code is shown: scan it with the phone again and paste its new reply. (A dropped link cannot come back on its own: there is no server to carry a new code between the devices.)',
+    closed: 'The phone remote is off.'
+  };
+
+  var STYLE = [
+    '.remote-pair{display:grid;gap:.6rem;max-width:34rem}',
+    '.remote-pair [hidden]{display:none!important}',
+    '.remote-pair p{margin:0}',
+    '.remote-pair .remote-qr{display:flex;justify-content:center;background:var(--card,Canvas);padding:.4rem;border-radius:8px}',
+    '.remote-pair canvas{display:block;max-width:100%;height:auto}',
+    '.remote-pair textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,monospace;font-size:.8rem}',
+    '.remote-pair .remote-row{display:flex;flex-wrap:wrap;gap:.5rem}',
+    '.remote-pair .remote-status{font-weight:600}',
+    '.remote-pair .remote-status[data-status="connected"]{color:var(--accent-2,inherit)}',
+    '.remote-pair .remote-status[data-status="reconnecting"]{color:var(--err,inherit)}',
+    '.remote-pair .remote-url{overflow-wrap:anywhere}'
+  ].join('\n');
+
+  var panelCount = 0;
+  function mountPairing(container, controller, opts) {
+    opts = opts || {};
+    var doc = container.ownerDocument || global.document;
+    if (!doc.getElementById('gvb-remote-style')) {
+      var st = doc.createElement('style');
+      st.id = 'gvb-remote-style';
+      st.textContent = STYLE;
+      doc.head.appendChild(st);
+    }
+    var n = ++panelCount;
+    function el(tag, attrs, text) {
+      var e = doc.createElement(tag);
+      Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+      if (text) e.textContent = text;
+      return e;
+    }
+    var root = el('section', { 'class': 'remote-pair', 'data-remote': 'panel', 'aria-label': 'Phone remote pairing' });
+    var help = el('p', { 'class': 'remote-help' });
+    var url = opts.joinUrl || defaultJoinUrl();
+    help.appendChild(doc.createTextNode('On the phone, open '));
+    help.appendChild(el('a', { href: url, 'class': 'remote-url', target: '_blank', rel: 'noopener' }, url.replace(/^https?:\/\//, '')));
+    help.appendChild(doc.createTextNode(' and scan this code. Both devices must be on the same Wi-Fi.'));
+    var qr = el('div', { 'class': 'remote-qr' });
+    var canvas = el('canvas', { 'data-remote': 'offer', role: 'img', 'aria-label': 'Pairing code for the phone' });
+    qr.appendChild(canvas);
+    var textLabel = el('label', { 'for': 'remoteOfferText' + n }, 'The code as text (to paste instead of scanning):');
+    var offerText = el('textarea', { id: 'remoteOfferText' + n, rows: '2', readonly: '', 'data-remote': 'offer-text' });
+    var ansLabel = el('label', { 'for': 'remoteAnswer' + n }, 'The phone\'s reply:');
+    var answer = el('textarea', { id: 'remoteAnswer' + n, rows: '2', 'data-remote': 'answer', placeholder: 'Paste the code the phone shows' });
+    var row = el('div', { 'class': 'remote-row' });
+    var connectBtn = el('button', { type: 'button', 'data-remote': 'connect' }, 'Connect');
+    var newBtn = el('button', { type: 'button', 'data-remote': 'new-code' }, 'New code');
+    row.appendChild(connectBtn); row.appendChild(newBtn);
+    var statusEl = el('p', { 'class': 'remote-status', role: 'status', 'data-remote': 'status' });
+    var errEl = el('p', { 'class': 'remote-error', role: 'alert', 'data-remote': 'error' });
+    [help, qr, textLabel, offerText, ansLabel, answer, row, statusEl, errEl].forEach(function (c) { root.appendChild(c); });
+    container.appendChild(root);
+
+    function redraw() {
+      var code = controller.offerPayload;
+      offerText.value = code || '';
+      if (!code) { qr.hidden = true; return; }
+      qr.hidden = false; // shown before drawing: a hidden box measures 0
+      if (global.QrDraw && global.QrDraw.fit) global.QrDraw.fit(canvas, code);
+    }
+    function showStatus(s) {
+      statusEl.setAttribute('data-status', s);
+      statusEl.textContent = STATUS_TEXT[s] || '';
+      var pairing = s === 'waiting' || s === 'reconnecting';
+      answer.disabled = connectBtn.disabled = !pairing;
+      newBtn.disabled = s === 'closed';
+      if (pairing) answer.value = '';
+      if (s === 'connected') errEl.textContent = '';
+    }
+    connectBtn.addEventListener('click', function () {
+      errEl.textContent = '';
+      var empty = !answer.value.trim();
+      controller.applyAnswer(answer.value).catch(function (e) {
+        var msg = String((e && e.message) || 'unknown error');
+        errEl.textContent = empty ? msg : 'That reply did not work: ' + msg.replace(/\.$/, '') + '. Press New code and try again.';
+      });
+    });
+    newBtn.addEventListener('click', function () { errEl.textContent = ''; controller.reoffer(); });
+    controller.onOffer(redraw);
+    controller.onStatus(showStatus);
+    showStatus(controller.status());
+    redraw();
+    return {
+      el: root,
+      redraw: redraw,
+      destroy: function () { if (root.parentNode) root.parentNode.removeChild(root); }
+    };
+  }
+
+  global.Remote = {
+    VERSION: VERSION,
+    host: host,
+    join: join,
+    mountPairing: mountPairing,
+    cleanCommands: cleanCommands,
+    cleanStateView: cleanStateView,
+    cleanState: cleanState,
+    checkCommand: checkCommand,
+    readHello: readHello,
+    STATUS_TEXT: STATUS_TEXT
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

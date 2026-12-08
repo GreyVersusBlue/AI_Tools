@@ -33,6 +33,7 @@
 <script src="../_shared/a11y.js"></script>
 <!-- gvb:social:end -->
 <script src="../_shared/store.js"></script>
+<script src="../_shared/book-titles.js"></script>
 <!-- The site's word lists (Path 19 P2): the vocabulary export writes one, and 040 opens it. -->
 <script src="../_shared/word-list.js"></script>
 <script src="../_shared/roster.js"></script>
@@ -82,6 +83,8 @@
     background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
     padding: .5rem .6rem; margin-bottom: .8rem;
   }
+  /* A date field's own minimum width is wider than half a 360 px phone under some fonts (DejaVu: 19 px past the edge). */
+  input[type="date"] { min-width: 0; }
   textarea { min-height: 8rem; resize: vertical; font-family: Consolas, monospace; font-size: .85rem; }
   #name-count { font-size: .76rem; color: var(--muted); margin: -.55rem 0 .6rem; text-align: right; }
 
@@ -368,7 +371,8 @@
         <label for="projectName">Project name</label>
         <input type="text" id="projectName" placeholder="e.g. 6th Period — The Giver">
         <label for="bookTitle">Novel / text title (optional)</label>
-        <input type="text" id="bookTitle" placeholder="e.g. The Giver">
+        <input type="text" id="bookTitle" placeholder="e.g. The Giver" list="bookTitleList" autocomplete="off">
+        <datalist id="bookTitleList"></datalist>
 
         <div class="btn-row" style="margin-bottom:.8rem;">
           <select id="rosterHubSelect" aria-label="Load a saved roster" style="margin-bottom:0;"><option value="">Load a saved roster&hellip;</option></select>
@@ -397,11 +401,11 @@
       <div class="card">
         <div class="card-title">3 &middot; Reading Schedule Planner</div>
         <p class="hint">Spread the book across your meeting days between now and a target end date, and get a per-meeting chapter target. Click a row to drop that date and checkpoint straight into "Log a Meeting" below.</p>
-        <div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem;">
+        <div class="row2" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.7rem;">
           <div><label for="schTotalChapters">Total chapters (or pages)</label><input type="number" id="schTotalChapters" min="1" placeholder="e.g. 23"></div>
           <div><label for="schUnitLabel">Unit label</label><input type="text" id="schUnitLabel" placeholder="Chapter" value="Chapter"></div>
         </div>
-        <div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem;">
+        <div class="row2" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.7rem;">
           <div><label for="schStartDate">Start date</label><input type="date" id="schStartDate"></div>
           <div><label for="schEndDate">End date</label><input type="date" id="schEndDate"></div>
         </div>
@@ -2311,6 +2315,16 @@
     state.bookTitle = els.bookTitle.value;
     saveCurrent();
   });
+
+  /* The shared title list (E08 step 3, _shared/book-titles.js): a title
+     committed here (the field left, or Enter) is offered in 033 and 049, and
+     theirs are offered here. Only the title goes in: no project, no roster. */
+  function refreshTitleList() { BookTitles.fill(document.getElementById('bookTitleList')); }
+  els.bookTitle.addEventListener('change', function () {
+    if (els.bookTitle.value.trim()) BookTitles.add({ title: els.bookTitle.value });
+  });
+  refreshTitleList();
+  BookTitles.onChange(refreshTitleList);
 
   els.meetingDate.addEventListener('change', function () {
     // Not persisted per-se (it's an input for the next meeting), but keep it

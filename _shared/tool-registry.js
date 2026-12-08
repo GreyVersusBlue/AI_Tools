@@ -134,6 +134,7 @@
         { k: 'gvb-home-cats' },
         { k: 'gvb-home-recent' }, // G01: the home page's last six tools opened from it, slugs only
         { k: 'gvb-home-view' }, // G03: the home page's view, 'subject' (default) or 'tasks'
+        { k: 'gvb-remote:last' }, // G05: Tools/remote/remote.html's last board tool, { title, at }; no student data
         { k: 'gvb-tools-theme', legacy: true },
       ],
       /* The shared media store (_shared/media-db.js). ONE database for every
@@ -171,6 +172,9 @@
            OWNED by Review Game Board's row, the page a teacher edits it on,
            which is where a backup labels it. */
         'gvb-question-bank',
+        /* _shared/book-titles.js writes the shared list of book titles (E08).
+           OWNED by Novel Study Circles' row (027). */
+        'gvb-book-titles',
       ],
     },
     {
@@ -1307,6 +1311,9 @@
         { k: 'sslt_current_v1', student: true, rollover: 'keep' },
         { k: 'sslt_sections_v1', student: true, rollover: 'reduce' },
       ],
+      writes: [
+        'gvb-book-titles', // E08: a logged book's title and genre, through _shared/book-titles.js (owned by 027)
+      ],
       reads: [
         'crh_students_v1',
         'np_rosters',
@@ -1322,6 +1329,9 @@
         { k: 'novel-study-circles-current', student: true, rollover: 'keep' },
         { k: 'novel-study-units', rollover: 'reduce' },
         { k: 'novel-study-units-current' },
+        // E08: the shared book titles (_shared/book-titles.js), { title, author, genre } only, no student;
+        // 033 and 049 write it too. Not student data, so the rollover keeps it.
+        { k: 'gvb-book-titles' },
       ],
       /* The vocabulary export writes a list into the shared word lists (Path 19 P2) and
          reads 040's old list names to keep the new one's name clear of them. */
@@ -1401,6 +1411,9 @@
       ],
       prefixes: [
         { p: 'btmg_menu_v1:' },
+      ],
+      writes: [
+        'gvb-book-titles', // E08: an added book's title, author and genre, through _shared/book-titles.js (owned by 027)
       ],
     },
     {
@@ -2382,6 +2395,33 @@
       category: 'social-studies',
       /* Nothing (a sim writes no localStorage). The market, where it started, the price control and the undo
          list are in memory only; the spec's sds_settings_v1 was not added (HISTORY, AI-239). No share link. */
+      keys: [],
+    },
+    {
+      slug: 'natural-selection',
+      title: 'Natural Selection',
+      file: 'Tools/146-natural-selection.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage). The run (its seed, the moths, the chart) is in memory only.
+         Part 1 has no share link; part 3 adds ?sim= through SimKit.state. */
+      keys: [],
+    },
+    {
+      slug: 'virtual-lab-bench',
+      title: 'Virtual Lab Bench',
+      file: 'Tools/147-virtual-lab-bench.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage). The instrument, the reading number, whether it is revealed and
+         the count of reveals are in memory only; part 1 has no share link (the worksheet's link is part 3). */
+      keys: [],
+    },
+    {
+      slug: 'ray-box',
+      title: 'Light & Mirrors',
+      file: 'Tools/148-light-and-mirrors.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage). Where the ray box, the mirror and the slab are, the angle, the material
+         and the switches are in memory only; part 1 has no share link. */
       keys: [],
     },
     {

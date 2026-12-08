@@ -251,12 +251,12 @@ phase, is the alternative; it is a re-rank, and a re-rank is still not a session
 
 | Rank | Item | Area | Size | Claimed | Detail |
 |---:|---|---|---|---|---|
-| 8 | Path 8 P1 — `_shared/remote.js` + a generic `remote.html` join page; reconnect on drop | `_shared/` | 1 | | [Path 8](#path-8--phone-as-remote-and-pairing-rollout) |
+| 8 | Path 8 P1 part 2 — move 010's and 004's host side onto `Remote.host({ raw: true })` (heartbeat, re-offer, the panel) without changing their phone pages' look or their messages. Part 1 (`_shared/remote.js`, `Tools/remote/remote.html`, harness `pairTwo`) is built (AI-248, v788) | 010, 004, `_shared/` | ½ | | [Path 8](#path-8--phone-as-remote-and-pairing-rollout) |
 | 9 | Path 8 P2 — phone-as-remote rollout: 007, 030, 021, 004, 023/025/024, 001, 010 | site | 2+ | | [Path 8](#path-8--phone-as-remote-and-pairing-rollout) |
 | 10 | Path 8 P3 — `Remote.display()`: the room sees one thing, the teacher another | `_shared/` | 1 | | [Path 8](#path-8--phone-as-remote-and-pairing-rollout) |
 | 11 | Path 8 P4 — device-to-device project transfer through the share sheet | `_shared/` | 1 | | [Path 8](#path-8--phone-as-remote-and-pairing-rollout) |
 | 37 | Path 14 P5 — what is left: `_shared/undo.js` for 003 (no undo today, so a new feature; Devon 2026-11-03: leave it listed, not built). Live mode, absent today, the point (008) and the pass (001): built (v377, v565); 005's registry `writes` line for them, held by `check:registry`'s HANDOFF check: built (AI-63, v580) | 005 | 1 | | [Path 14](#path-14--seating-chart-room-model-constraint-solver-phone-toolbar) |
-| 42 | Path 15 P5 — the phone remote, the one piece of P5 left (Team Draft's teams to 002 and 020 and the theme packs are built, v459-v460); it needs `_shared/remote.js`, which waits on Path 8 P1, so nothing to build until that lands | 007 | ½ | | [Path 15](#path-15--name-picker-split-equity-dashboard-themes-as-data) |
+| 42 | Path 15 P5 — the phone remote, the one piece of P5 left (Team Draft's teams to 002 and 020 and the theme packs are built, v459-v460); it can be built on `_shared/remote.js` (`Remote.host`, built AI-248, v788) | 007 | ½ | | [Path 15](#path-15--name-picker-split-equity-dashboard-themes-as-data) |
 | 44 | Path 16 P5, what is left — only step 6's 073 half: 073 has no route to use until it takes a figure (listed in the bullet); the 065 half, a data table starting a lab report, shipped with S23 (AI-163, v691); step 5, the chart sheet, shipped v538 | 073 | ½ | | [Path 16](#path-16--the-grades-trio-and-a-shared-chart-engine) |
 | 45 | Path 17 P1 — **thumbnail grid built (AI-25, v601: a List / Thumbnails toggle on 011's queue; crop/straighten is P2's corner handles).** Left: real-photo validation of the `compact`/`min` retry presets (Devon's blank-sheet photo) | 011 | 1 | | [Path 17](#path-17--image--pdf-as-a-document-scanner-a-local-pdf-layer) |
 | 46 | Path 17 P2 — scanner mode: quadrilateral detection, perspective warp, adaptive threshold. **Designed (AI-25, 2026-10-06); engine built (AI-38, AI-39); the Scan dialog, Worker and queue integration are built (AI-25, v599: a Scan button per row, Scan all with Cancel, "Scanned" / "Check the corners" badges, black and white as PNG). Review strip built (AI-25, v600); the thumbnail grid is built too (v601). Left: a real phone photo of a worksheet (Devon's), and the paper and iPad checks** | 011 | 2+ | | [Path 17](#path-17--image--pdf-as-a-document-scanner-a-local-pdf-layer) |
@@ -269,7 +269,7 @@ phase, is the alternative; it is a re-rank, and a re-rank is still not a session
 | 59 | Path 20 P1, what is left — the curriculum gazetteer only if a second tool wants it (the port shipped in v401; 062's `gbq-map.js` switched to `_shared/geo-project.js` in v424) | `_shared/` | 1 | | [Path 20](#path-20--blank-map-live-vectors-dropped-geojson-shared-geometry) |
 | 66 | Phone-sized layout pass beyond 005: sideways overflow is gone from all 90 pages at 360 px (v490-v491) and the three toolbars over half a 740 px screen fold behind a More button (011, 032, 054; v498, `test:phone-toolbar`); left: only that a real phone has not been tried | site | ½ | | [Cross-cutting](#cross-cutting-work-sweeps-and-loose-ends) |
 | 110 | A student-initiated request flow (**held: student-facing**, Devon's "nothing is student-facing right now" stands). The schedule half is built: a Period column and a "By period" report from 032's bell schedules through `SchoolDay` (v315) | 001 | ½ | | [001 Digital Hall Pass / Sign-Out Log](#001--digital-hall-pass--sign-out-log) |
-| 113 | A reconnecting mirror and phone remote (a platform edit to `_shared/webrtc-pair.js`: waits on Path 8 P1's remote kit, rank 8). The multi-timer board shipped v279 and "Rest of this period" from 032's bell schedule through `SchoolDay` v314 | 004 | ½ | | [004 Classroom Timer](#004--classroom-timer) |
+| 113 | A reconnecting mirror and phone remote (waits on Path 8 P1 part 2, rank 8, which moves 004's mirror onto `Remote.host`'s heartbeat and re-offer). The multi-timer board shipped v279 and "Rest of this period" from 032's bell schedule through `SchoolDay` v314 | 004 | ½ | | [004 Classroom Timer](#004--classroom-timer) |
 | 118 | Per-record conflict resolution ("keep the newer of each"; needs per-record timestamps) | 009 | ½ | | [009 Backup & Restore](#009--backup--restore) |
 | 136 | A shipped starter source collection | 028 | ½ | | [028 Primary Source Analysis Worksheet Generator](#028--primary-source-analysis-worksheet-generator) |
 | 140 | 035 what is left: the page's inline script is still ~1,860 lines. Moved out so far: the bell and subjects editors to `sv-settings-editors.js` at v543, the snapshot manager to `sv-snapshots.js` at v550, the storage-headroom warning to `sv-storage.js` at v554, the whole autosave path (debounce, write, Saved indicator, load with its quarantine copy) to `sv-autosave.js` at v556-v558, `applyBlueprintData` to `sv-apply.js` at v559, the recovery manager (`RecoveryManager`, `formatRecoveryTime`) to `sv-recovery-ui.js` at v579, the welcome and Help dialogs (`initOnboardingAndHelp()`) to `sv-onboarding.js` at v583, and presentation mode (`initPresentationMode()` at v607, the `PresentationMode` object at v614) to `sv-presentation.js`; the next increment is whatever the inline script still holds that is a self-contained object, read from the page first (`AppState` stays on the page, read by bare name). Accessibility routing (Path 11 P3) is built; what is left of it is accessibility-aware *evacuation* routing (a wheelchair user's route out: step-free and no elevator), which turns on P3's Devon question about what counts as an exit, so it stays out | 035 | ½ | | [035 School Layout Visualizer](#035--school-layout-visualizer) |
@@ -2490,6 +2490,14 @@ re-implements the host/join/QR dance.
   the host's declared command list and shows host state. Persist the last pairing
   and auto-re-offer on drop; heartbeat and "reconnecting…" UI; the one-QR-per-side
   flow captured once. Migrate `cc-remote.js` and `ct-mirror.js` onto it as proof.
+  **Part 1 built (AI-248, 2026-12-07, v788):** `_shared/remote.js` (`Remote.host`, `.join`,
+  `.mountPairing`, the validators), `Tools/remote/remote.html` + `remote.js` (the generic phone
+  page, `gvb-remote:last`), harness `pairTwo()` / `readQr()`, `npm run test:remote` and
+  `npm run test:remote-pair`, a `PAIRINGS` line. A dropped link is not revived silently (there is
+  no server): the board shows a new code by itself and the phone re-opens its camera. **Left
+  (part 2):** `Remote.host({ raw: true })`, passing a tool's own messages through and adding only
+  ping/pong and the re-offer, and 010's and 004's host side moved onto it with their phone pages
+  and `test:command-center`, `test:timer`, `test:class-screen`, `test:remote-channel` unchanged.
 - **P2 — Rollout.** Name Picker (pick, undo, mark absent), Review Game Board
   (reveal, award, next), PE Stations (next rotation, pause), Timer (already a
   mirror; becomes a remote), Exit Ticket / Writing Prompt / Number Talks (next
@@ -4422,7 +4430,7 @@ it, and then the baseline is regenerated in that PR.
 
 **Devon's answers, 2026-10-07** (recorded 2026-10-19). The numbered questions below that each had a default
 taken are closed on those defaults: "just keep all 65 defaults". Question 8, named sets, had no default; his
-answer is "B", an ordered list saved with the bank (built in v300; the storage design is under question 8). 062's thirty map questions stay in
+answer is "B", an ordered list saved with the bank (built in v300; the storage design is under question 8). 062's map questions stay in
 Geography Bee: "keep the geography bee". 053's list too long for one link goes as a file: "yes, the file"
 (shipped, v297; rank 90).
 
@@ -6116,7 +6124,7 @@ a known-infeasible one asserting the explanation.
 
 ### Path 15 — Name Picker: split, equity dashboard, themes as data
 
-**Where it stands (AI-23, 2026-10-29, v460).** P1 to P5 are built. The one thing left is P5's phone remote, which waits on Path 8 P1 (`_shared/remote.js` does not exist).
+**Where it stands (AI-23, 2026-10-29, v460).** P1 to P5 are built. The one thing left is P5's phone remote, which can now be built on `_shared/remote.js` (Path 8 P1 part 1, AI-248, v788).
 
 **Why.** 2,830 lines with 100+ top-level functions and five modules already
 extracted; the picker UI, the 11-theme skin system, sound engine, and each pick
@@ -6298,7 +6306,7 @@ day; the cross-week, cross-period view teachers actually want does not.
   shows an "Theme packs" group. Held by `test:name-picker-theme-packs` (66 cases, four mutants killed) and `test:name-picker-theme-packs-smoke`
   (port 8610). *Defaults taken, none of Devon's open questions:* a pack with the same name replaces the earlier import; the picked theme falls back to the default
   when its pack is removed; Team Draft hands over names only (no absence, flag, pick count or preferred name).
-  **Left: the phone remote.** `_shared/remote.js` does not exist; it waits on Path 8 P1. Nothing else in P5 is open.
+  **Left: the phone remote**, on `_shared/remote.js` (`Remote.host`, built AI-248, v788). Nothing else in P5 is open.
   **Not verified:** a pack authored by a second person; a bracket sent from a real draft of thirty students opened on a phone; the theme-pack file picker on a tablet.
 
 **Model.** Opus.
@@ -10896,6 +10904,14 @@ work, and don't promote one without Devon saying so.
   in `Tools/number-talks-board/nt-grade68.js`; a prompt may carry `answers` parallel to `exprs`
   for what the evaluator cannot read (shown as "expression → answer"). `test:number-talks-grade68`
   (port 8822). "Generate strings from a strategy" below is still open.
+- **Which One Doesn't Belong and Estimation (improvement list M10, math.md)** — **part A done
+  2026-12-07 (v782, AI-241)**: a third tab, `nt-wodb.js` (12 sets) and `nt-estimate.js`
+  (seeded dot picture), `test:number-talks-estimate-core`, `test:number-talks-routines` (port
+  9225). **Left:** cut B, the turn-and-talk timer (the spec's step 4, the row below), and step 5,
+  a "Stack fractions" checkbox on the stage, after G04's `_shared/math-notation.js` lands.
+  Also seen, not changed: fullscreen paints the stage near-black but takes its text colour from
+  `--stage-ink`, so a light school accent (which turns `--accent-ink` dark) would likely give
+  dark text on it, on all three tabs (read from the CSS, not run).
 - **Turn-and-talk timer** built into the reveal flow (P7 — the timer exists).
 - **A "wait time" pause** between reveal and discussion, since the routine
   depends on silent think time.
@@ -11094,7 +11110,8 @@ as the student improves.
   already built (the role-fairness memory, `groupHistory`, carries across every meeting of a project).*
 - **Book and reading-log integration** (P7). `033-ssr-log-tracker.html` already
   tracks books and pages; a student in a novel study is doing both, in two
-  tools that don't know about each other.
+  tools that don't know about each other. *The book titles are shared since v794 (AI-249, E08 step 3:
+  `_shared/book-titles.js`, offered in 027, 033 and 049); a student's reading is not.*
 - **Done (v663, AI-134, improvement E07) — Skill roles and discussion stems.** Under "+ Add role" an *Add skill roles*
   list offers six roles built round one reading skill (Theme Tracker, Character Change Tracker, Author's Craft
   Spotter, Figurative Language Finder, Questioner, Predictor), each with four prompts and four discussion stems from
@@ -11108,11 +11125,6 @@ as the student improves.
   saved as reusable templates rather than rebuilt per book. (The six skill roles
   above are a fixed pack in the code; a teacher's own roles still live in one
   project and are rebuilt for the next book.)
-- **One shared list of book titles** (E08 part 2, Opus, touches `_shared/`). A
-  small `_shared/book-titles.js` (`BookTitles`, key `gvb-book-titles`, titles
-  only: no student, no count, no date) that 027, 033 and 049 add to and offer as
-  a `<datalist>` on their title inputs, with 033 and 049 prefilling the genre.
-  (The meeting-day board and its timer shipped in AI-211, v746; see HISTORY.)
 
 #### Moonshot / North Star
 
@@ -11544,7 +11556,8 @@ it is read by twenty.
 - **Novel study integration** (P7). `027-novel-study-circles-manager.html` tracks
   students reading assigned books with chapter checkpoints; this tracks
   independent reading. A student is doing both and the tools don't know about
-  each other.
+  each other. *Since v794 (AI-249) the titles are shared (`_shared/book-titles.js`): a book typed in
+  027 or 049 is offered here and fills its genre; the students' logs are still apart.*
 - **Parent-facing reading report — shipped (v503, AI-31).** A "Parent reading
   reports" card: pick a period and one student or every student; one page each with
   days read, pages, minutes, books finished, a week-by-week strip of days read
@@ -13223,10 +13236,9 @@ this gets without a server" version of this tool.
   menu is built from its labels with seven new types (commas, dialogue, pronoun case, verb tense, fragments, semicolons, mixed), a Grade menu (6, 7, 8;
   a teacher's own sentences always show), Reveal shows the why, the printed keys carry it under "Show the why in the key", and a teacher's sentence may
   have its own why. HISTORY has the detail.
-- **Open (E01 part B, `ela.md` "### E01" step 5): the 132 new rows**, so the bank reaches 156 (each of the 11 typed categories 13+, split about 4/4/5
-  across grades 6/7/8; mixed 12; no grade under 45). Write them in grade order, one commit per grade, append only, to the content brief's rules (a) to
-  (h), with a second model proofreading every row. `test:editing-bank-logic` enforces the counts once the bank reaches 150 rows. Until then the new
-  types are in the menus with no built-in sentence (a teacher's own can be filed there).
+- **Done (AI-252, 2026-12-07, v791; improvement list row 117, E01 part B).** The bank is 159 sentences: 135 new rows (b24 to b158, 40 at grade 6,
+  40 at grade 7, 55 at grade 8), every typed category 13 split 4/4/5, mixed 12, grades 51/49/59, each row one error and a why naming it, proofread by
+  a second model. E01 is complete. HISTORY has the detail.
 - **Done (AI-210, 2026-12-06, v747; improvement list row 111, E02 part 1).** The no-repeat rotation
   (`daily-editing-warmup-generator/deg-rotation.js`, key `deg_seen_v1`: sentence ids and a cycle count, never a student; "Seen 12 of 24 · cycle 2" and
   Start the cycle over on the projector; a worksheet and a week take unseen sentences first), a "Print a Monday to Friday week" card (one sentence a
@@ -13235,7 +13247,7 @@ this gets without a server" version of this tool.
 - **Done (AI-230, 2026-12-06, v766; improvement list row 111, E02 part 2).** The "Edit the paragraph" tab
   (`daily-editing-warmup-generator/deg-paragraphs.js`, `DegParagraphs`): 24 paragraphs, 8 a grade, each with its planted errors, a projector view with
   Reveal and a numbered error list, and a two-page print (the paragraph spaced for marking, then the key). On-stage cards no longer grow past the screen
-  (Prev / Reveal / Next stay on it for any teacher sentence). Left: E01 part B (132 more sentences) is still open above, and the paragraphs have not been
+  (Prev / Reveal / Next stay on it for any teacher sentence). Left: the paragraphs have not been
   read by a language teacher. HISTORY has the detail.
 
 #### Moonshot / North Star
@@ -13335,6 +13347,11 @@ appropriately-leveled versions without duplicated authoring work.
 
 #### Major Features
 
+- **Starter keys, named keys, projected walk, pictures (improvement list S21, row 135).** Part 1 **done (AI-243, v781):**
+  the "Start from a key" shelf with five text-only starter keys (`dkb-starters.js`; see `HISTORY.md`). Left, in the spec's
+  order (`~/projects/AI_Tools-IMPROVEMENT-SPECS/science.md`, "### S21"): named keys (the `Store` document at `dkb_key_v1`,
+  item 2, which is the bullet below), the projected "walk the key" on `Stage.mount` (item 3; pull `traceState` and friends
+  into `dkb-walk.js` first), then pictures per specimen in `gvb-media` (item 4). No photographs ship.
 - **Multiple named saved keys** (e.g. "Animal Kingdom," "Leaf
   Classification"), matching the multi-save convention used by most
   builder tools in this round — right now one key per browser.
@@ -13644,6 +13661,13 @@ Major Features below, or find a genuinely new gap.
 
 #### Major Features
 
+- **Drawn skill questions** (improvement list H10, step 2; spec `social-studies.md` "### H10" in Devon's
+  `AI_Tools-IMPROVEMENT-SPECS`): a `skill: { kind, seed }` question drawn by a `renderSkill()` in `gbq-map.js`:
+  which lettered dot is at a latitude and longitude (12), how far apart two dots are by the scale bar (8), which
+  eight-point direction B is from A (8). Explicit ids `bi300` to `bi327`; `buildMcOptions` has to accept an
+  explicit option list. `bi120` to `bi259` are taken.
+- **Quiz from a 046 label set** (H10, step 4, optional, after step 2): read `bmg_workspace_v1` and never write it;
+  add it to 062's registry row as `reads`.
 - **Map questions and the team tournament — shipped (SS demo round 2,
   `smoke-map-tournament.mjs`, 74 assertions):** a Map Questions category drawn
   from 046's vector data, and a tournament mode (teams, turn rotation, points,
@@ -13691,11 +13715,6 @@ theme.
   `HISTORY.md`. Each save holds its text and its own word bank.
 - ~~**A guided "pick one word of each type" flow**~~ — shipped (v756, E12 session 1,
   2026-12-06): **Play aloud** on the stage, one prompt at a time, a reveal; see `HISTORY.md`.
-- **E12 session 2 (open): five middle-school stories** (grades 6 to 8; 100 to 150 words,
-  at least 10 blanks, at least 4 of the seven new tags, past tense, no a / an before a
-  blank), appended to `ml-data.js` after the seventh (append-only), then the Opus proofread
-  of them. `ml-data.test.mjs` and `smoke-play.mjs` already cover any story added there with
-  no edit.
 - **JSON export/import** for a built custom story + its word choices, so
   a particularly good one can be shared between teachers.
 
@@ -14208,14 +14227,9 @@ default.
 
 ### 072 — Story Elements / Plot Diagram Builder
 
-*`Tools/072-plot-diagram-builder.html`, support in `Tools/plot-diagram-builder/`. Improvement list E11 session 1
-shipped 2026-12-06 (AI-218, v757): four layouts (plot mountain, story map, beginning-middle-end, cause and effect)
-and the two blank prints, see HISTORY. **Session 2 is left:** evidence quote and page under each stage (printed and
-presented as an "Evidence from the text" list below the diagram), point of view and mood in the story elements, and
-"Print the worked example" (the sample story, printed without touching any save) — each with its field added to
-`blankState`, `populateFields` and `normalizeDiagram` (a share link drops anything not added there), and
-`PdbLayouts`' keys unchanged. `buildPrintHtml(st, mode)` and `buildPresentHtml(st)` already take a state, so the
-example print is one more call.*
+*`Tools/072-plot-diagram-builder.html`, support in `Tools/plot-diagram-builder/`. Improvement list E11 is complete
+(AI-218 v757: four layouts and the two blank prints; AI-250 v790: evidence quotes, point of view and mood, the
+worked-example print); see HISTORY.*
 
 #### Quick Wins
 
@@ -14830,6 +14844,25 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
   friction on a tool meant for daily warm-up use.
 - **P3 (share links)** — an on-screen answer-input mode, later.
 
+### 082 — Citation Generator
+
+*`Tools/082-citation-generator.html`; formatting in `Tools/citation-generator/cg-format.js` (`CgFormat`).*
+
+- **Improvement list E14, sessions 2 and 3 left** (session 1 shipped v787, AI-247: the formatters moved into
+  `cg-format.js` behind `test/golden-old.json`, and every entry shows its in-text citation, with an optional page
+  field, `fields.intextPage`). Session 2: types `podcast`, `speech`, `poem` (the spec's goldens in
+  `AI_Tools-IMPROVEMENT-SPECS/ela.md` E14), `fields.annotation` and the Annotated print. Session 3: the "how to cite"
+  chart, built by calling the formatter, and the credibility checklist. **Found in session 1, existing output the
+  golden still holds, for session 2 to fix deliberately (each changes `golden-old.json`'s expectations, so list it in
+  `format.test.mjs`'s ESCAPED-style exceptions and in HISTORY):** APA writes a doubled period after initials
+  ("Rivera, M.. (2019)"); every style puts the period outside a closing quotation mark ("“Title”."); APA's Wikipedia
+  entry starts with "Wikipedia.", an authorless website or encyclopedia entry with the site's name and a video with no
+  channel with "Unknown." (APA 7 puts the title first; the in-text line already follows the manual, so entry and
+  in-text disagree there); APA leaves book, report and video titles roman; Chicago's dates read "September, 2021"
+  with no day; "Jun." is not recognised as June. A second model also objected to the spec's "see the bibliography
+  entry" for Chicago chapters, government documents, interviews and reference works, which CMOS 17 cites in a full
+  note; session 2 or 3 may build those notes.
+
 ### 084 — Socratic Seminar Prep & Tracker
 
 *`Tools/084-socratic-seminar-prep-organizer.html`, `Tools/socratic-seminar-prep-organizer/` (`ss-queue.js`), tests in its `test/`.*
@@ -15130,6 +15163,84 @@ fullscreen: see HISTORY.*
   labels; the cards cut apart, with a key) and its `smoke-preview-adopters` entry. The spec's registry key `sds_settings_v1`
   was not added in part 1 (nothing to keep); add it only if part 2 has a setting worth keeping.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+
+### 146 — Natural Selection
+
+*`Tools/146-natural-selection.html`, support in `Tools/natural-selection/`. Improvement list S10 (science.md "### S10"),
+part 1 of the spec's three shipped 2026-12-07 (AI-244, v783): the moth model (`ns-model.js`, `SelectionModel`: survival
+dark 0.4 + 0.4 s, light 0.8 - 0.4 s, p' = p sD / (p sD + (1 - p) sL), exactly p' with chance events off, Binomial(N, p')
+from `Grouping.rng` with them on), the bark and up to 200 moths, the live chart of percent dark with the Bark strip, Step
+through Predation / Survivors / Reproduction, Play, speed, Reset (replays the seed), New random run, snapshot, fullscreen:
+see HISTORY.*
+
+- **Part 2 — the finch beaks.** The spec's "Example" choice Moths / Finch beaks; `SelectionModel` grows the finch model
+  (beaks from N(9.0, 1.0), best beak `bopt = 7 + 5 H`, survival `exp(-(b - bopt)^2 / (2 * 1.5^2))`, young = parent +
+  N(0, v), refilled to N, the normal draws from `Grouping.rng`); seed hardness 0-100 step 5 default 40, parent-child
+  difference 0.1-0.6 step 0.1 default 0.3, population as now; the scene's row of beak silhouettes and a histogram of beak
+  depth, the chart switching to mean beak depth (mm, 2 decimals) and the readout of the share that survived. The spec's
+  pure finch numbers go in `test:natural-selection`: from N(9, 1) with `bopt = 11` the survivors' mean is 9.615 +/- 0.03
+  (exact (9 * 2.25 + 11 * 1) / 3.25), `bopt = 9` leaves it at 9.00 +/- 0.03, the refilled size is N; a mutant dropping the
+  finch refill. The layout loop in `test:natural-selection-smoke` grows a finch pass.
+- **Part 3 — presets, print, mutation, predict, share.** The seven presets (Clean bark; Factories arrive; Clean-up: bark
+  recovers, which changes s at generation 15; No difference; Small population, big luck; Drought: hard seeds; Wet year), the
+  mutation switch (each newborn flips colour with chance 0.01, in the model, held by the pure suite), the three predict
+  questions (`SimKit.predict`), the observation sheet through `SimKit.mountPrint` (generation table, blank axes, a
+  claim-evidence-reasoning frame, "variation exists before the environment changes"; Preview and its
+  `smoke-preview-adopters` entry), and `?sim=` through `SimKit.state` with the seed in it (registry `share`, inline-sinks
+  baseline line, the handoffs/rollover suites). The spec's smoke items: "Factories arrive" at 4x passes 50% dark within 15
+  generations with chance off, and a link reproduces a seeded run. Reset already replays a run from its seed, so the link
+  only has to carry the seed and the settings.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-145.
+
+### 147 — Virtual Lab Bench
+
+*`Tools/147-virtual-lab-bench.html`, support in `Tools/lab-bench/`. Improvement list S19 (science.md "### S19"), part 1 of
+the spec's three shipped 2026-12-07 (AI-245, v785): the model for all four instruments (`lb-model.js`, `BenchModel`: scales,
+the half-a-mark rule, accepted ranges, rider sums, geometry round trip, seeded readings on `Grouping.rng`, the practice run,
+`sheet()`'s item list), the drawing (`lb-draw.js`, `BenchDraw.drawInstrument`) of the four graduated cylinders and the
+ruler, Reveal, New reading, guide lines, presets, the two cylinder questions, snapshot, fullscreen: see HISTORY.*
+
+- **Part 2 — the triple-beam balance and the thermometer.** Draw both in `BenchDraw.drawInstrument` from
+  `BenchModel.valueToGeometry` (the model already has them: `balance` riders `{ r500, r100, front }` summed by `readBalance`,
+  `thermo` -20 to 110 C, a red alcohol column, never mercury); add them to the Instrument choice, the presets "Triple-beam
+  balance" and "Thermometer", and `BenchModel.PRACTICE` (which changes the practice run's readings: say so in HISTORY); the
+  balance's "Set the riders yourself" mode with three draggable riders on `SimKit.drag` (keys step one notch, Shift the 10 g
+  beam jump) and the smoke assertion that a rider moved by keyboard changes the reading by exactly one notch; the spec's
+  predict prompt (b), largest rider first. Extend `smoke-lab-bench.mjs`'s leak, read-back and layout loops to both.
+- **Part 3 — the worksheet generator and the eye-level demo.** Print through `PrintKit` with Preview: items 6-20, an
+  instruments mix (checkboxes), the seed shown and editable, each item drawn by `BenchDraw.drawInstrument` with "Reading:
+  ______ unit", the key (true value and accepted range) on page two, and a one-page "How to read" card; the items are
+  `BenchModel.sheet(seed, { count, instruments })` (already pure and tested). A share link that regenerates the same sheet
+  (`SimKit.state`, which needs a `share` entry in the registry and an inline-sinks baseline line), and the
+  `smoke-preview-adopters` entry with two buttons (sheet and key). The "Eye level demo" toggle (cylinder only): an eye above,
+  level with and below the surface, the line of sight and the apparent shift, marked "exaggerated".
+
+### 148 — Light & Mirrors
+
+*`Tools/148-light-and-mirrors.html`, support in `Tools/ray-box/`. Improvement list S20 (science.md "### S20"), part 1 of
+the spec's three shipped 2026-12-07 (AI-246, v786): the model (`rb-model.js`, `RayModel`: reflection, Snell, the critical
+angle, Fresnel, the lateral shift, `trace()` over mirrors and polygon blocks with the 30-interaction cap), the ray box (1, 3
+or 5 rays; drag, turning handle, slider, `[` and `]`), the plane mirror and the slab (glass, acrylic, water, custom 1.00 to
+2.50), normals, protractor, angle labels and the readouts at the selected hit, Next hit, the two presets "Plane mirror:
+reflection law" and "Into a glass slab", the predict questions (a) and (b), snapshot, fullscreen: see HISTORY.*
+
+- **Part 2 — the prism, the semicircle and total internal reflection.** Add "Prism" (60 degrees) and "Semicircle block" (a
+  D shape: a polygon of enough sides that the curved face reads as round, the flat face's normal through the centre) to the
+  Object choice, through `RayModel.trace` (it already takes any polygon and does total internal reflection: the pure suite
+  holds TIR at 42 and 45 degrees). The readout already says "Total internal reflection" and "None: no light leaves". The
+  presets "Bending away: glass to air at 40 degrees", "Total internal reflection" (the glass semicircle, aimed at the flat
+  face's centre through the curved face so it meets the flat face at 45) and "Prism", and "Water to air" (critical 48.6);
+  the page's "dispersion is not modelled" note by the prism; predict question (c) (45 inside glass: reflects completely,
+  critical 41.1). The spec's smoke items: the TIR preset shows no transmitted ray and the readout says so. A rotation
+  handle for the blocks if the semicircle needs one. Extend `smoke-ray-box.mjs`'s layout loop to both objects.
+- **Part 3 — weak reflections, the periscope, print.** "Show weak reflections" (default off; `trace(..., { weak: true })`
+  already returns `kind: 'weak'` segments with Fresnel intensities: draw them fainter, and drop "(a faint reflection, not drawn)" from
+  the reflection readout when they show), "Two mirrors (periscope)" (two mirrors at 45 degrees; the pure suite already holds
+  the exit ray parallel and displaced), its preset, an optional ray sweep that is off under reduced motion, and print
+  through `SimKit.mountPrint` (a protractor grid for drawing the rays, a table of incidence, reflection and refraction at
+  three settings prefilled for the teacher's key, the formulas; Preview and the `smoke-preview-adopters` entry). A `?sim=`
+  share link through `SimKit.state` only if wanted (registry `share`, inline-sinks baseline, the handoffs/rollover suites).
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-147.
 
 ## Deferred notes moved from index.html (AI-75)
 

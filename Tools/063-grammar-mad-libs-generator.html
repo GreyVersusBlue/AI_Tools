@@ -69,7 +69,15 @@
 
   .bank-box { background: var(--card-2); border: 1px solid var(--line); border-radius: 8px; padding: .8rem 1rem; font-size: .84rem; margin-top: 1rem; }
   .bank-box .bank-group { margin-bottom: .3rem; }
-  .bank-box .bank-group b { text-transform: capitalize; }
+
+  /* The printed sheet is set tighter than the screen, its word bank in three
+     columns: a story with 18 kinds of blank, in a wide fallback font, otherwise
+     runs onto a second page inside a printer's margins. */
+  #printStory { font-size: 1.1rem; line-height: 1.7; }
+  #printBank { columns: 3; column-gap: 1rem; font-size: .78rem; margin-top: .7rem; padding: .6rem .8rem; }
+  #printBank > b { display: block; column-span: all; margin-bottom: .3rem; }
+  #printBank > br { display: none; }
+  #printBank .bank-group { break-inside: avoid; }
 
   .tag-ref { font-size: .78rem; color: var(--muted); margin: -.2rem 0 .7rem; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
   .tag-ref .tag-ref-label { font-weight: 600; color: var(--ink); margin-right: .1rem; }
@@ -483,7 +491,7 @@
         var word = bank.length ? escapeHtml(pickRandom(bank)) : '&hellip;';
         return '<span class="blank filled">' + word + '</span>';
       }
-      return '<span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="tag-label' + (printOpts && printOpts.mode === 'number' ? ' tag-num' : '') + '">(' + (printOpts ? MlPlay.blankLabel(n, tag, printOpts.mode, printOpts.key) : MlPlay.tagName(tag)) + ')</span></span>';
+      return '<span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="tag-label' + (printOpts && printOpts.mode === 'number' ? ' tag-num' : '') + '">(' + escapeHtml(printOpts ? MlPlay.blankLabel(n, tag, printOpts.mode, printOpts.key, currentText) : MlPlay.blankName(tag, currentText)) + ')</span></span>';
     });
     targetEl.innerHTML = html;
   }
@@ -493,7 +501,9 @@
     targetEl.innerHTML = '<b>Word bank ideas (or invent your own!):</b><br>' + tags.map(function (tag) {
       var words = effectiveBank(tag);
       var mine = customBanks[tag] && customBanks[tag].length ? ' <em>(your list)</em>' : '';
-      return '<div class="bank-group"><b>' + escapeHtml(MlPlay.tagName(tag)) + ':</b>' + mine + ' ' + words.map(escapeHtml).join(', ') + '</div>';
+      var name = MlPlay.blankName(tag, currentText);
+      if (name.charAt(0) !== '-') name = name.charAt(0).toUpperCase() + name.slice(1);
+      return '<div class="bank-group"><b>' + escapeHtml(name) + ':</b>' + mine + ' ' + words.map(escapeHtml).join(', ') + '</div>';
     }).join('');
   }
 

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../../manifest.json">
+<title>Phone remote</title>
+<meta name="description" content="Scan the code a tool on the board shows to use this phone as its remote: the tool's own buttons and what it is showing, over a direct link on the same Wi-Fi, with no apps and no accounts.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Crect x='10' y='5' width='12' height='22' rx='2.5' fill='none' stroke='%232A6DB0' stroke-width='2'/%3E%3Ccircle cx='16' cy='22.5' r='1.4' fill='%23C43A2F'/%3E%3C/svg%3E">
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../../_shared/a11y.js"></script>
+<link rel="stylesheet" href="../../_shared/a11y.css">
+<link rel="stylesheet" href="../../_shared/ink-paper.css">
+<script src="../../_shared/webrtc-pair.js"></script>
+<script src="../../_shared/remote-channel.js"></script>
+<script src="../../_shared/remote.js"></script>
+<script src="../../_shared/qr-scan.js"></script>
+<script src="../../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../../_shared/qr-draw.js"></script>
+<script src="../../_shared/vendor/jsqr/jsqr.js"></script>
+<style>
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: var(--paper); color: var(--ink);
+    min-height: 100vh; margin: 0; padding: 1.2rem 1rem 3rem; line-height: 1.45;
+  }
+  .container { max-width: 480px; margin: 0 auto; }
+  .app-header { margin-bottom: 1rem; }
+  .app-header h1 { font-size: 1.3rem; margin: 0 0 .2rem; overflow-wrap: anywhere; }
+  .back-link { color: var(--muted); font-size: .88rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; margin-bottom: .9rem; }
+  .card p { margin: 0 0 .8rem; color: var(--muted); }
+  .card h2 { font-size: 1rem; margin: 0 0 .6rem; }
+  button, textarea, input, select {
+    font-family: inherit; font-size: 1rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 7px; padding: .6rem .8rem;
+  }
+  button { cursor: pointer; font-weight: 600; min-height: 44px; }
+  button:hover:not(:disabled) { border-color: var(--accent-2); }
+  button:disabled { opacity: .5; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .wide { width: 100%; margin-bottom: .5rem; }
+  textarea { width: 100%; font-family: ui-monospace, monospace; font-size: .8rem; margin-bottom: .5rem; }
+  canvas { display: block; max-width: 100%; height: auto; margin: 0 auto .8rem; border-radius: 6px; } /* sized by QrDraw.fit() */
+  /* The viewfinder is black in both themes: it is a lens, not chrome. */
+  video { display: block; width: 100%; margin: 0 auto .8rem; border-radius: 6px; background: #000; }
+  .status { font-size: .9rem; color: var(--muted); margin: .2rem 0 0; }
+  .status.bad { color: var(--err); }
+  .link-line { font-weight: 700; margin: 0 0 .9rem; padding: .5rem .75rem; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--card); }
+  .link-line[data-status="connected"] { border-color: var(--accent-2); }
+  .link-line[data-status="reconnecting"] { border-color: var(--err); }
+  .group { margin-bottom: .9rem; }
+  .group:last-child { margin-bottom: 0; }
+  .group h3 { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 .45rem; }
+  .pad { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .pad > .cmd { flex: 1 1 9rem; min-width: 0; display: flex; flex-direction: column; gap: .35rem; }
+  .pad > .cmd label { font-size: .85rem; color: var(--muted); }
+  .pad > .cmd input, .pad > .cmd select { width: 100%; min-width: 0; }
+  .pad > .cmd button { width: 100%; overflow-wrap: anywhere; }
+  dl.state { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: .3rem .9rem; margin: 0; }
+  dl.state dt { color: var(--muted); }
+  dl.state dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+  .last { font-size: .85rem; color: var(--muted); }
+  .note { font-size: .82rem; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="app-header">
+    <a class="back-link" href="../../index.html">&larr; All tools</a>
+    <h1 id="title">Phone remote</h1>
+  </header>
+
+  <main>
+    <p class="link-line" id="linkLine" role="status" data-status="none">Not connected</p>
+
+    <section class="card" id="scanCard" aria-labelledby="scanHead">
+      <h2 id="scanHead">Pair with the board</h2>
+      <p>On the board, open the tool's <b>Phone remote</b> and scan the code it shows, or paste the code's text below. Both devices must be on the same Wi-Fi.</p>
+      <button type="button" class="primary wide" id="scanBtn">Scan with camera</button>
+      <div id="scanBox" hidden>
+        <video id="scanVideo" autoplay muted playsinline aria-label="Camera view for scanning the board's code"></video>
+        <button type="button" class="wide" id="cancelScanBtn">Stop the camera</button>
+      </div>
+      <label for="pastePayload">The board's code as text</label>
+      <textarea id="pastePayload" rows="3" placeholder="Paste the board's code here"></textarea>
+      <button type="button" class="wide" id="connectBtn">Connect</button>
+      <p class="status" id="setupStatus"></p>
+      <p class="last" id="lastLine" hidden></p>
+    </section>
+
+    <section class="card" id="answerCard" aria-labelledby="answerHead" hidden>
+      <h2 id="answerHead">Show this to the board</h2>
+      <p>On the board, paste this reply into the reply box and press Connect.</p>
+      <canvas id="answerCanvas" width="320" height="320" role="img" aria-label="Reply code for the board"></canvas>
+      <label for="answerText">The reply as text</label>
+      <textarea id="answerText" rows="3" readonly></textarea>
+      <button type="button" class="wide" id="copyAnswerBtn">Copy the reply</button>
+    </section>
+
+    <section class="card" id="padCard" aria-labelledby="padHead" hidden>
+      <h2 id="padHead">Controls</h2>
+      <div id="pad"></div>
+      <p class="status" id="cmdStatus" role="status"></p>
+    </section>
+
+    <section class="card" id="stateCard" aria-labelledby="stateHead" hidden>
+      <h2 id="stateHead">On the board</h2>
+      <dl class="state" id="stateList"></dl>
+    </section>
+
+    <p class="note status">If the link drops, the board shows a new code by itself and this page tries to open the camera again: scan the new code, then paste this phone's new reply on the board, to carry on. It cannot reconnect without that scan, because there is no server to carry a new code between the devices.</p>
+  </main>
+
+</div>
+<script src="remote.js"></script>
+<script src="../../_shared/sw-register.js" defer></script>
+</body>
+</html>
