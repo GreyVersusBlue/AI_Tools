@@ -12851,12 +12851,8 @@ time.
   page**, reusing this toolkit's QR Code Generator pattern, for browsing
   beyond the blurb.
 - ~~**Multiple named saved menus**~~ — shipped (v758, AI-222, E13 session 1): see HISTORY.
-- **E13 session 2 (improvement list row 116, not built):** `Tools/book-tasting-menu-generator/btmg-plan.js`
-  (`BtmgPlan.build({ tables, groups, minutes })` over `Rotation.computeAssignment`) and a Rotation tab with a printable chart;
-  "Project the rotation" on `Stage.mount` with a countdown, Rotate now and a chime (`Rotation.tick`, the plan saved on the menu as
-  a `rotation` field only once used; 021 is the model); a fourth print tab "Table cards" (a card per course, three of the ten
-  prompts in `~/projects/AI_Tools-IMPROVEMENT-SPECS/ela.md` "### E13", rotating by table, a blank line). Scripts
-  `test:book-tasting-plan`, `-rotation`. Share arrival and sample books already land in the current named menu.
+- **Done (v796, AI-254, E13 session 2; E13 is complete):** a Rotation tab with a printable chart, a projected "rotate now"
+  screen and timer, and a Table cards print: see HISTORY. Not checked: the chime's sound in a room, and nothing on paper.
 
 #### Moonshot / North Star
 

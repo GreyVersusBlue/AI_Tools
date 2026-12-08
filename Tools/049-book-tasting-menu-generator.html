@@ -37,10 +37,17 @@
 <script src="../_shared/share.js"></script>
 <script src="../_shared/paste-table.js"></script>
 <script src="book-tasting-menu-generator/btmg-import.js"></script>
+<script src="../_shared/rotation.js"></script>
+<script src="../_shared/countdown.js"></script>
+<script src="../_shared/list-sentence.js"></script>
+<script src="book-tasting-menu-generator/btmg-plan.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
 <link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
 <style>
   * { box-sizing: border-box; }
   body {
@@ -52,7 +59,7 @@
 
   label { display: block; font-weight: 600; font-size: .82rem; margin-bottom: .3rem; }
   .hint { color: var(--muted); font-size: .78rem; margin: -.15rem 0 .6rem; }
-  input[type="text"], textarea, input[type="file"] {
+  input[type="text"], input[type="number"], textarea, input[type="file"] {
     width: 100%; font-family: inherit; font-size: .9rem; color: var(--ink);
     background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
     padding: .45rem .55rem; margin-bottom: .6rem;
@@ -76,12 +83,12 @@
   .book-row { display: flex; gap: .7rem; padding: .6rem 0; border-bottom: 1px dashed var(--line); align-items: flex-start; }
   .book-row:last-child { border-bottom: none; }
   .book-row img.thumb { width: 44px; height: 60px; object-fit: cover; border: 1px solid var(--line-strong); border-radius: 3px; flex-shrink: 0; }
-  .book-row .info { flex: 1; }
+  .book-row .info { flex: 1; min-width: 0; overflow-wrap: anywhere; } /* one long word must not widen a phone */
   .book-row .title-line { font-weight: 700; }
   .book-row .meta { font-size: .78rem; color: var(--muted); }
   .book-row .blurb { font-size: .82rem; margin-top: .2rem; }
 
-  .tabs { display: flex; gap: .4rem; margin-bottom: 1rem; }
+  .tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
   .tabs button { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
   .tabs button.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
@@ -128,6 +135,64 @@
   .saves-row + .hint { margin-top: .5rem; }
   .balance-warn { margin: 0 0 .7rem; padding: .5rem .75rem; border-radius: 6px; font-size: .84rem; background: var(--err-bg); color: var(--err); border: 1px solid var(--err-line); }
   .balance-warn p { margin: .15rem 0; }
+  /* The rotation tab: its settings and the chart as it will print. */
+  .rot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0 .6rem; }
+  .rot-chart-wrap { overflow-x: auto; margin-bottom: .6rem; }
+  .rot-warn { color: var(--err); }
+  table.rot-chart { width: 100%; border-collapse: collapse; }
+  table.rot-chart th, table.rot-chart td { border: 1px solid var(--line-strong); padding: .3rem .4rem; font-size: .8rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  table.rot-chart th span { display: block; font-weight: 400; font-style: italic; font-size: .74rem; }
+
+  /* The projected rotation. Only ever shown through Stage (fullscreen, or its
+     fixed overlay), and sized so nothing on it is under 24px at 1280x720. */
+  #rotStage { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--paper); color: var(--ink); }
+  #rotStage.is-fullscreen { height: 100%; width: 100%; overflow: auto; }
+  #rotStage p { margin: 0; }
+  .rs-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; }
+  .rs-round { font-size: clamp(32px, 4.4vw, 84px); font-weight: 800; line-height: 1.1; }
+  .rs-status { flex: 1 1 12ch; text-align: center; font-size: clamp(24px, 2.2vw, 40px); line-height: 1.2; }
+  .rs-status.go { font-weight: 800; color: var(--err); }
+  .rs-clock { font-size: clamp(56px, min(9vw, 15vh), 190px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .rs-tables { flex: 1 1 auto; min-height: 0; display: grid; gap: 12px;
+    grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 2), minmax(0, 1fr)); }
+  .rs-card { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; padding: 8px 12px;
+    background: var(--card); border: 2px solid var(--line-strong); border-radius: 12px; overflow-wrap: anywhere; }
+  .rs-card h3 { flex: none; margin: 0; font-size: clamp(24px, 1.9vw, 36px); line-height: 1.15;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .rs-card .rs-group { flex: none; font-size: clamp(30px, 2.8vw, 56px); font-weight: 800; line-height: 1.15; }
+  .rs-card ul { flex: 1 1 0; min-height: 0; overflow: hidden; margin: 0; padding: 0; list-style: none; font-size: clamp(24px, 1.5vw, 30px); line-height: 1.15; }
+  .rs-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .rs-buttons button { font-size: 24px; padding: .35rem 1.1rem; }
+  .rs-buttons button:disabled { opacity: .5; cursor: default; }
+  /* Three rows of tables (ten or more, or nine): less air round everything,
+     so a two-line course name still leaves room for the group and a title. */
+  #rotStage.rs-dense { gap: 8px; padding: 10px; }
+  .rs-dense .rs-clock { font-size: clamp(56px, min(7vw, 11vh), 140px); }
+  .rs-dense .rs-tables { gap: 8px; }
+  .rs-dense .rs-card { padding: 3px 10px; }
+  .rs-dense .rs-card .rs-group { font-size: clamp(28px, 2.4vw, 48px); }
+  .rs-dense .rs-buttons button { padding: .15rem 1rem; }
+  @media screen and (max-width: 700px) {
+    .rs-tables { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+    .rs-card ul { flex: none; }
+  }
+
+  /* The two kit-printed sheets: the rotation chart and the table cards. */
+  #printArea .rot-title { margin: 0 0 .15rem; font-family: Georgia, serif; font-size: 1.4rem; text-align: center; }
+  #printArea .rot-sub { margin: 0 0 .7rem; font-size: .85rem; text-align: center; }
+  #printArea table.rot-chart { table-layout: fixed; }
+  #printArea table.rot-chart th, #printArea table.rot-chart td { border-color: #777; font-size: .74rem; padding: .22rem .3rem; }
+  #printArea table.rot-chart th:first-child { width: 1.45in; }
+  #printArea table.rot-chart tr { page-break-inside: avoid; break-inside: avoid; }
+  .tcard { padding: .2in .25in; overflow-wrap: anywhere; }
+  .tcard h2 { margin: 0 0 .12in; font-family: Georgia, serif; font-size: 1.5rem; text-align: center; border-bottom: 2px solid #555; padding-bottom: .04in; }
+  .tcard h3 { margin: .1in 0 .04in; font-size: .95rem; }
+  .tcard ul, .tcard ol { margin: 0; padding-left: 1.3rem; font-size: .9rem; }
+  .tcard ul.two-up { columns: 2; column-gap: .45in; }
+  .tcard li { margin-bottom: .04in; break-inside: avoid; }
+  .tcard .own { margin: .16in 0 0; font-size: .9rem; display: flex; gap: .4rem; align-items: flex-end; }
+  .tcard .own span { flex: 1; border-bottom: 1px solid #555; height: .24in; }
+
   @media print {
     .rslip { border-bottom: 1px dashed #999; min-height: 46vh; page-break-inside: avoid; }
     #printArea .rslip:nth-child(2n) { page-break-after: always; border-bottom: none; }
@@ -202,6 +267,8 @@
     <button type="button" class="tab-btn active" data-mode="menu">Print as menu</button>
     <button type="button" class="tab-btn" data-mode="tents">Print as table tents</button>
     <button type="button" class="tab-btn" data-mode="slips">Print response slips</button>
+    <button type="button" class="tab-btn" id="tabCards" data-mode="cards">Table cards</button>
+    <button type="button" class="tab-btn" id="tabRotation" data-mode="rotation">Rotation</button>
   </div>
   <div class="card" id="slipOptions" style="display:none;max-width:30rem;">
     <h2>Response slips</h2>
@@ -211,11 +278,43 @@
       <div><label for="slipCopies">Slips to print</label><input type="text" id="slipCopies" inputmode="numeric"></div>
     </div>
   </div>
+  <div class="card" id="cardOptions" hidden style="max-width:30rem;">
+    <h2>Table cards</h2>
+    <p class="hint">One half-page card per course (genre): its books, three talking prompts (a different three from the card beside it) and a line for a prompt of your own. Two cards print per page; if two tables share a course, print its card twice.</p>
+  </div>
+  <div class="card" id="rotationOptions" hidden>
+    <h2>Rotation</h2>
+    <p class="hint">Each table holds one course. Groups are numbered, and over the rounds every group visits every table once. The settings are saved with this menu on this device.</p>
+    <div class="rot-grid">
+      <div><label for="rotTables">Tables (1 to 12)</label><input type="number" id="rotTables" min="1" max="12" step="1"></div>
+      <div><label for="rotGroups">Groups (2 to 12)</label><input type="number" id="rotGroups" min="2" max="12" step="1"></div>
+      <div><label for="rotMinutes">Minutes per round (1 to 60)</label><input type="number" id="rotMinutes" min="1" max="60" step="1"></div>
+    </div>
+    <p class="hint rot-warn" id="rotWarn" role="status" hidden></p>
+    <div class="rot-chart-wrap" id="rotChartWrap" tabindex="0" role="region" aria-label="Rotation chart"></div>
+    <button type="button" id="projectBtn">Project the rotation</button>
+  </div>
   <div class="btnrow">
     <button type="button" class="secondary" id="shareBtn">&#128279; Share menu&hellip;</button>
-    <button class="secondary" id="printBtn">Print</button>
+    <button type="button" class="secondary" id="previewBtn" hidden>Preview pages</button>
+    <button type="button" class="secondary" id="printBtn">Print</button>
   </div>
   <p id="shareNote" class="share-note" style="display:none;" aria-live="polite"></p>
+</div>
+
+<div id="rotStage" role="region" aria-label="Projected rotation" hidden>
+  <div class="rs-top">
+    <p class="rs-round" id="rsRound"></p>
+    <p class="rs-status" id="rsStatus" role="status"></p>
+    <p class="rs-clock" id="rsClock"></p>
+  </div>
+  <div class="rs-tables" id="rsTables"></div>
+  <div class="rs-buttons">
+    <button type="button" id="rsStart">Start</button>
+    <button type="button" class="secondary" id="rsRotate">Rotate now</button>
+    <button type="button" class="secondary" id="rsReset">Reset</button>
+    <button type="button" class="secondary" id="rsClose">Close</button>
+  </div>
 </div>
 
 <div id="printArea"></div>
@@ -229,7 +328,9 @@
      the one on screen in CURRENT_KEY (070's pattern). Before this the page kept
      one stack in LEGACY_KEY; the first load with no list copies it in as
      "My menu" and leaves the old key as it was, so an older copy of the page
-     and an old backup still find it. Nothing writes LEGACY_KEY any more. */
+     and an old backup still find it. Nothing writes LEGACY_KEY any more.
+     A record also carries `rotation` ({ tables, groups, minutes }) once the
+     teacher has used the Rotation tab on that menu, and not before. */
   var LEGACY_KEY = 'btmg_books_v1';
   var LIST_KEY = 'btmg_menus_list_v1';
   var DATA_PREFIX = 'btmg_menu_v1:';
@@ -240,7 +341,9 @@
   ['newTitle', 'newAuthor', 'newGenre', 'newCover', 'newBlurb', 'addBookBtn', 'booksWrap', 'bookCount', 'printBtn', 'printArea',
    'slipOptions', 'slipRounds', 'slipCopies',
    'importFile', 'importText', 'importPasteBtn', 'importPreview', 'importSummary', 'importNotes', 'importAddBtn', 'importCancelBtn', 'genreBalance',
-   'shareBtn', 'shareNote', 'menuSelect', 'newMenuBtn', 'duplicateMenuBtn', 'renameMenuBtn', 'deleteMenuBtn', 'menuNote'].forEach(function (id) {
+   'shareBtn', 'shareNote', 'menuSelect', 'newMenuBtn', 'duplicateMenuBtn', 'renameMenuBtn', 'deleteMenuBtn', 'menuNote',
+   'previewBtn', 'cardOptions', 'rotationOptions', 'rotTables', 'rotGroups', 'rotMinutes', 'rotWarn', 'rotChartWrap', 'projectBtn',
+   'rotStage', 'rsRound', 'rsStatus', 'rsClock', 'rsTables', 'rsStart', 'rsRotate', 'rsReset', 'rsClose'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
 
@@ -267,23 +370,32 @@
   function setList(names) {
     try { localStorage.setItem(LIST_KEY, JSON.stringify(names)); return true; } catch (e) { return false; }
   }
+  /** One menu's record { books, rotation? }, or null when there is none to read. */
   function readMenu(name) {
     var data = safeParse(localStorage.getItem(DATA_PREFIX + name), null);
-    return data && typeof data === 'object' && Array.isArray(data.books) ? data.books : null;
+    return data && typeof data === 'object' && Array.isArray(data.books) ? data : null;
+  }
+  function record(list, rotation) {
+    var rec = { books: list };
+    if (rotation) rec.rotation = rotation;
+    return rec;
   }
   /** Saves one menu; false (and a message) when the browser refused, which
-      with cover images in the menu is the likely cause. */
-  function writeMenu(name, list) {
+      with cover images in the menu is the likely cause. The books are written
+      before the name is listed, so a refusal never lists a menu with nothing
+      behind it. */
+  function writeMenu(name, rec) {
     var names = listMenus();
-    var okList = true;
-    if (names.indexOf(name) === -1) { names.push(name); okList = setList(names); }
-    var okData = true;
-    try { localStorage.setItem(DATA_PREFIX + name, JSON.stringify({ books: list })); } catch (e) { okData = false; }
-    if (!okList || !okData) {
-      setMenuNote('This menu could not be saved: the browser\u2019s storage is full or blocked. Cover images take the most room; delete a menu or a cover to make space.', true);
-      return false;
+    var listed = names.indexOf(name) !== -1;
+    var ok = true;
+    try { localStorage.setItem(DATA_PREFIX + name, JSON.stringify(rec)); } catch (e) { ok = false; }
+    if (ok && !listed) {
+      names.push(name);
+      ok = setList(names);
+      if (!ok) { try { localStorage.removeItem(DATA_PREFIX + name); } catch (e) { /* ignore */ } }
     }
-    return true;
+    if (!ok) setMenuNote('This menu could not be saved: the browser\u2019s storage is full or blocked. Cover images take the most room; delete a menu or a cover to make space.', true);
+    return ok;
   }
   function setCurrentName(name) { try { localStorage.setItem(CURRENT_KEY, name); } catch (e) { /* ignore */ } }
   function uniqueName(base, existing) {
@@ -297,41 +409,56 @@
     els.menuNote.classList.toggle('error', !!isError);
   }
 
-  /** The one stack kept before named menus, moved in once as "My menu". */
+  /** The one stack kept before named menus, moved in once as "My menu". Returns
+      the books when they could not be saved, so they can still be shown. */
   function migrateLegacy() {
-    if (listMenus().length) return;
+    var names = listMenus();
+    // v758-v795 could list "My menu" and then fail to save its books.
+    var empty = names.length === 1 && names[0] === FIRST_NAME && localStorage.getItem(DATA_PREFIX + FIRST_NAME) === null;
+    if (names.length && !empty) return null;
     var legacy = safeParse(localStorage.getItem(LEGACY_KEY), []);
-    writeMenu(FIRST_NAME, Array.isArray(legacy) ? legacy : []);
+    if (!Array.isArray(legacy)) legacy = [];
     setCurrentName(FIRST_NAME);
+    return writeMenu(FIRST_NAME, record(legacy)) ? null : legacy;
   }
   function save() {
-    if (currentName) writeMenu(currentName, books);
+    if (currentName) writeMenu(currentName, record(books, savedRotation));
   }
 
   function renderMenuSelect() {
     els.menuSelect.textContent = '';
-    listMenus().forEach(function (n) {
+    var names = listMenus();
+    if (currentName && names.indexOf(currentName) === -1) names.push(currentName);
+    names.forEach(function (n) {
       var opt = document.createElement('option');
       opt.value = n; opt.textContent = n;
       if (n === currentName) opt.selected = true;
       els.menuSelect.appendChild(opt);
     });
   }
-  function switchTo(name) {
-    var list = readMenu(name);
-    if (!list) return false;
+  function show(name, list, rotation) {
     currentName = name;
     books = list;
-    setCurrentName(name);
-    setMenuNote('');
+    savedRotation = rotation || null;
+    endRotation();
     renderMenuSelect();
     renderBooks();
+  }
+  function switchTo(name) {
+    var rec = readMenu(name);
+    if (!rec) return false;
+    setCurrentName(name);
+    setMenuNote('');
+    show(name, rec.books, rec.rotation);
     return true;
   }
-  /** A new menu holding `list`, under a free name based on `base`, shown. */
-  function addMenu(base, list) {
+  /** A new menu holding `rec`, under a free name based on `base`, shown. Null,
+      with the page left as it was, when it could not be saved. */
+  function addMenu(base, rec) {
+    // A menu that is on screen but not yet saved is saved first, or it stays.
+    if (currentName && listMenus().indexOf(currentName) === -1 && !writeMenu(currentName, record(books, savedRotation))) return null;
     var name = uniqueName(base, listMenus());
-    writeMenu(name, list);
+    if (!writeMenu(name, rec)) return null;
     switchTo(name);
     return name;
   }
@@ -340,22 +467,23 @@
     return name === null ? null : name.trim();
   }
   function load() {
-    migrateLegacy();
+    var unsaved = migrateLegacy();
+    if (unsaved) { show(FIRST_NAME, unsaved); return; }
     var names = listMenus();
     var want = localStorage.getItem(CURRENT_KEY);
-    if (!(want && names.indexOf(want) !== -1 && switchTo(want)) && !(names.length && switchTo(names[0]))) {
-      addMenu(FIRST_NAME, []);
-    }
+    if (want && names.indexOf(want) !== -1 && switchTo(want)) return;
+    if (names.length && switchTo(names[0])) return;
+    if (!addMenu(FIRST_NAME, record([]))) show(uniqueName(FIRST_NAME, listMenus()), []);
   }
 
   els.menuSelect.addEventListener('change', function () { switchTo(els.menuSelect.value); });
   els.newMenuBtn.addEventListener('click', function () {
     var name = askName('Name for the new menu (e.g. Fall tasting):', '');
     if (name === null) return;
-    addMenu(name || 'New menu', []);
+    addMenu(name || 'New menu', record([]));
   });
   els.duplicateMenuBtn.addEventListener('click', function () {
-    if (currentName) addMenu(currentName + ' copy', JSON.parse(JSON.stringify(books)));
+    if (currentName) addMenu(currentName + ' copy', JSON.parse(JSON.stringify(record(books, savedRotation))));
   });
   els.renameMenuBtn.addEventListener('click', function () {
     if (!currentName) return;
@@ -364,7 +492,7 @@
     var names = listMenus();
     var at = names.indexOf(currentName);
     var finalName = uniqueName(name, names.filter(function (n) { return n !== currentName; }));
-    try { localStorage.setItem(DATA_PREFIX + finalName, JSON.stringify({ books: books })); } catch (e) {
+    try { localStorage.setItem(DATA_PREFIX + finalName, JSON.stringify(record(books, savedRotation))); } catch (e) {
       setMenuNote('That menu could not be renamed: the browser\u2019s storage is full or blocked.', true);
       return;
     }
@@ -383,12 +511,13 @@
     currentName = null;
     var remaining = listMenus();
     if (remaining.length && switchTo(remaining[0])) return;
-    addMenu(FIRST_NAME, []);
+    if (!addMenu(FIRST_NAME, record([]))) show(FIRST_NAME, []);
   });
 
   function renderBooks() {
     els.bookCount.textContent = books.length;
     renderBalance();
+    renderRotation();
     els.booksWrap.innerHTML = books.map(function (b) {
       var img = b.cover ? '<img class="thumb" src="' + b.cover + '" alt="">' : '';
       return '<div class="book-row" data-id="' + b.id + '">' + img +
@@ -572,6 +701,11 @@
       btn.classList.add('active');
       printMode = btn.getAttribute('data-mode');
       els.slipOptions.style.display = printMode === 'slips' ? '' : 'none';
+      els.cardOptions.hidden = printMode !== 'cards';
+      els.rotationOptions.hidden = printMode !== 'rotation';
+      els.previewBtn.hidden = !isKitMode();
+      els.printBtn.textContent = printMode === 'cards' ? 'Print cards' : (printMode === 'rotation' ? 'Print rotation chart' : 'Print');
+      renderRotation();
       if (printMode === 'slips' && !els.slipRounds.value) {
         // sensible default: one row per menu course (genre), within reason
         els.slipRounds.value = Math.min(8, Math.max(3, groupByGenre().length || 4));
@@ -680,11 +814,268 @@
     return '<div class="tent-grid">' + books.map(tentCardHtml).join('') + '</div>';
   }
 
-  els.printBtn.addEventListener('click', function () {
-    if (!books.length && printMode !== 'slips') { alert('Add at least one book first.'); return; }
-    els.printArea.innerHTML = printMode === 'tents' ? tentsHtml() : (printMode === 'slips' ? slipsHtml() : menuHtml());
-    window.print();
+  /* ---------- the rotation: settings, chart, table cards (btmg-plan.js) ---------- */
+  var savedRotation = null; // the current menu's `rotation`, null until used
+
+  function isKitMode() { return printMode === 'cards' || printMode === 'rotation'; }
+  function make(tag, text, cls) {
+    var el = document.createElement(tag);
+    if (text !== undefined) el.textContent = text;
+    if (cls) el.className = cls;
+    return el;
+  }
+  function rotationSettings() { return BtmgPlan.settings(savedRotation, groupByGenre().length); }
+  function plan() { return BtmgPlan.build(rotationSettings()); }
+  function groupLabel(nums) {
+    if (!nums.length) return 'No group';
+    return (nums.length === 1 ? 'Group ' : 'Groups ') + ListSentence.join(nums);
+  }
+  /** The chart the teacher sees and prints: rows are tables, columns rounds. */
+  function chartTable() {
+    var p = plan(), courses = groupByGenre();
+    var table = make('table', undefined, 'rot-chart');
+    var head = table.createTHead().insertRow();
+    head.appendChild(make('th', 'Table')).scope = 'col';
+    for (var r = 0; r < p.rounds; r++) head.appendChild(make('th', 'Round ' + (r + 1))).scope = 'col';
+    var body = table.createTBody();
+    p.grid.forEach(function (row, t) {
+      var tr = body.insertRow();
+      var th = tr.appendChild(make('th', 'Table ' + (t + 1)));
+      th.scope = 'row';
+      var course = BtmgPlan.courseFor(courses, t);
+      if (course) th.appendChild(make('span', course.genre));
+      row.forEach(function (nums) { tr.appendChild(make('td', nums.length ? groupLabel(nums) : '—')); });
+    });
+    return table;
+  }
+  function renderRotation() {
+    if (printMode !== 'rotation') return;
+    var s = rotationSettings();
+    ['rotTables', 'rotGroups', 'rotMinutes'].forEach(function (id) {
+      if (document.activeElement !== els[id]) els[id].value = s[id.slice(3).toLowerCase()];
+    });
+    var left = BtmgPlan.unseated(groupByGenre(), s.tables).map(function (c) { return c.genre; });
+    els.rotWarn.hidden = !left.length;
+    els.rotWarn.textContent = left.length ? 'Not on any table: ' + ListSentence.join(left) + '. Add tables to include ' + (left.length === 1 ? 'it.' : 'them.') : '';
+    els.rotChartWrap.replaceChildren(chartTable());
+  }
+  /** Keeps the settings on this menu. */
+  function keepRotation(next) {
+    savedRotation = BtmgPlan.settings(next, groupByGenre().length);
+    save();
+  }
+  function onRotationInput() {
+    keepRotation({ tables: els.rotTables.value, groups: els.rotGroups.value, minutes: els.rotMinutes.value });
+    endRotation();
+  }
+  ['rotTables', 'rotGroups', 'rotMinutes'].forEach(function (id) {
+    els[id].addEventListener('change', function () { onRotationInput(); renderRotation(); });
+    els[id].addEventListener('blur', renderRotation); // shows the clamped value
   });
+
+  function rotationSheet() {
+    var p = plan();
+    var title = make('h2', 'Book Tasting Rotation', 'rot-title');
+    var sub = make('p', (currentName ? currentName + ' · ' : '') + p.minutes + (p.minutes === 1 ? ' minute' : ' minutes') + ' per round', 'rot-sub');
+    return [title, sub, chartTable()];
+  }
+  function cardSheets() {
+    return groupByGenre().map(function (course, i) {
+      var card = make('section', undefined, 'tcard pk-half' + (i % 2 === 0 ? ' pk-cut' : ''));
+      card.appendChild(make('h2', course.genre));
+      card.appendChild(make('h3', 'Books to taste'));
+      var list = card.appendChild(make('ul', undefined, course.books.length > 6 ? 'two-up' : ''));
+      course.books.forEach(function (b) { list.appendChild(make('li', b.title + (b.author ? ', ' + b.author : ''))); });
+      card.appendChild(make('h3', 'Talk about it'));
+      var prompts = card.appendChild(make('ol'));
+      BtmgPlan.promptsFor(i).forEach(function (text) { prompts.appendChild(make('li', text)); });
+      var own = card.appendChild(make('p', 'Our own prompt:', 'own'));
+      own.appendChild(make('span'));
+      return card;
+    });
+  }
+
+  /** Builds the picked sheet into #printArea; false (and the reason) when there is none. */
+  function buildSheet() {
+    if (!books.length && printMode !== 'slips') { alert('Add at least one book first.'); return false; }
+    els.printArea.classList.toggle('pk-paper', isKitMode());
+    if (isKitMode()) {
+      if (printMode === 'rotation') keepRotation(rotationSettings());
+      PrintKit.setPage({ paper: 'letter', orientation: printMode === 'rotation' ? 'landscape' : 'portrait', margin: '0.5in' });
+      els.printArea.replaceChildren.apply(els.printArea, printMode === 'rotation' ? rotationSheet() : cardSheets());
+    } else {
+      // The menu, tents and slips keep the browser's own page, as before.
+      var pageStyle = document.getElementById('pk-page-style');
+      if (pageStyle) pageStyle.remove();
+      els.printArea.innerHTML = printMode === 'tents' ? tentsHtml() : (printMode === 'slips' ? slipsHtml() : menuHtml());
+    }
+    return true;
+  }
+  function printSheet() { if (buildSheet()) window.print(); }
+  els.printBtn.addEventListener('click', printSheet);
+  els.previewBtn.addEventListener('click', function () {
+    if (buildSheet()) PrintKit.preview({ trigger: els.previewBtn, onPrint: printSheet });
+  });
+
+  /* ---------- the projected rotation: Rotation's clock, Stage's screen ----------
+     The clock lives in memory only. It keeps running if the screen is closed,
+     and starts over when the menu or a setting changes. */
+  var clock = { count: 0, running: false, paused: false, endAt: null, remainingMs: null };
+  var movedAt = 0;     // when the clock last ran out, for the "Rotate now" line
+  var ticker = null;
+  var stageHandle = null;
+  var audioCtx = null;
+
+  function ensureAudio() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      else if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) { audioCtx = null; }
+    return audioCtx;
+  }
+  function tone(ctx, freq, at, length) {
+    var osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.00001, at);
+    gain.gain.linearRampToValueAtTime(0.28, at + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.00001, at + length);
+    osc.start(at);
+    osc.stop(at + length + 0.02);
+  }
+  function chime() {
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    try {
+      for (var i = 0; i < 3; i++) {
+        tone(ctx, 880, ctx.currentTime + i * 0.55, 0.22);
+        tone(ctx, 1175, ctx.currentTime + i * 0.55 + 0.24, 0.26);
+      }
+    } catch (e) { /* sound never stops the rotation */ }
+  }
+
+  function roundMs() { return rotationSettings().minutes * 60000; }
+  function isDone() { return clock.count >= rotationSettings().tables; }
+
+  function renderClock() {
+    var rounds = rotationSettings().tables;
+    var done = isDone();
+    els.rsClock.textContent = Countdown.format(done ? 0 : Rotation.remaining(clock, Date.now(), roundMs()));
+    var go = clock.running && Date.now() - movedAt < 20000;
+    var status = done ? 'All ' + (rounds === 1 ? 'done.' : rounds + ' rounds done.')
+      : go ? 'Rotate now! Move to your next table.'
+      : clock.running ? 'Tasting'
+      : clock.paused ? 'Paused' : 'Ready';
+    // written only when it changes, so a screen reader hears it once
+    if (els.rsStatus.textContent !== status) els.rsStatus.textContent = status;
+    els.rsStatus.classList.toggle('go', go);
+    var label = clock.running ? 'Pause' : clock.paused ? 'Resume' : 'Start';
+    if (els.rsStart.textContent !== label) els.rsStart.textContent = label;
+    els.rsStart.disabled = done;
+    els.rsRotate.disabled = done;
+  }
+  /** The tables for the round on show, with as many titles as each card holds. */
+  function renderStageCards() {
+    if (els.rotStage.hidden) return;
+    var p = plan(), courses = groupByGenre();
+    var round = Math.min(clock.count, p.rounds - 1);
+    var cols = p.tables <= 3 ? p.tables : p.tables === 4 ? 2 : p.tables <= 6 || p.tables === 9 ? 3 : 4;
+    els.rsRound.textContent = 'Round ' + (round + 1) + ' of ' + p.rounds;
+    els.rsTables.style.setProperty('--cols', cols);
+    els.rsTables.style.setProperty('--rows', Math.ceil(p.tables / cols));
+    els.rotStage.classList.toggle('rs-dense', Math.ceil(p.tables / cols) >= 3);
+    var lists = [];
+    els.rsTables.replaceChildren.apply(els.rsTables, p.grid.map(function (row, t) {
+      var course = BtmgPlan.courseFor(courses, t);
+      var card = make('section', undefined, 'rs-card');
+      card.appendChild(make('h3', 'Table ' + (t + 1) + (course ? ': ' + course.genre : '')));
+      card.appendChild(make('p', groupLabel(row[round]), 'rs-group'));
+      var list = card.appendChild(make('ul'));
+      var titles = course ? course.books.map(function (b) { return b.title; }) : [];
+      titles.forEach(function (title) { list.appendChild(make('li', title)); });
+      lists.push({ list: list, total: titles.length });
+      return card;
+    }));
+    lists.forEach(function (it) { fitTitles(it.list, it.total); });
+  }
+  /** Drops titles from the end until the list fits, and says how many. */
+  function fitTitles(list, total) {
+    var shown = total, more = null;
+    while (list.scrollHeight > list.clientHeight + 1 && shown > 0) {
+      list.removeChild(list.children[--shown]);
+      if (!more) more = list.appendChild(make('li'));
+      var left = total - shown;
+      more.textContent = shown ? '+ ' + left + ' more' : left + (left === 1 ? ' book' : ' books');
+    }
+  }
+  function renderStage() { renderStageCards(); renderClock(); }
+
+  function tick() {
+    if (clock.running && Rotation.tick(clock, Date.now(), roundMs(), rotationSettings().tables, rotationSettings().tables)) {
+      movedAt = Date.now();
+      chime();
+      renderStageCards();
+    }
+    renderClock();
+    if (!clock.running) stopTicker();
+  }
+  function startTicker() { if (!ticker) ticker = setInterval(tick, 250); }
+  function stopTicker() { if (ticker) { clearInterval(ticker); ticker = null; } }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && clock.running) tick(); });
+
+  function startOrPause() {
+    if (isDone()) return;
+    ensureAudio(); // created on a click or key press, so the chime may play later
+    movedAt = 0;
+    if (Rotation.pause(clock, Date.now())) stopTicker();
+    else {
+      if (!Rotation.resume(clock, Date.now(), roundMs())) Rotation.start(clock, Date.now(), roundMs());
+      startTicker();
+    }
+    renderClock();
+  }
+  function rotateNow() {
+    if (isDone()) return;
+    ensureAudio();
+    movedAt = 0;
+    Rotation.rotateNow(clock, Date.now(), roundMs(), rotationSettings().tables);
+    if (!clock.running) stopTicker();
+    renderStage();
+  }
+  function resetClock() {
+    stopTicker();
+    Rotation.reset(clock);
+    movedAt = 0;
+  }
+  /** Back to round one with the screen closed: another menu, or new settings. */
+  function endRotation() {
+    resetClock();
+    if (stageHandle && stageHandle.isActive()) stageHandle.exit();
+    els.rotStage.hidden = true;
+  }
+
+  stageHandle = Stage.mount(els.rotStage, {
+    enabled: function () { return !els.rotStage.hidden; },
+    fullscreenKey: false,
+    hotkeys: { s: startOrPause, n: rotateNow },
+    onChange: function (active) {
+      if (!active) els.rotStage.hidden = true;
+      else renderStage(); // the screen has its size now, so the titles can be fitted
+    }
+  });
+  els.projectBtn.addEventListener('click', function () {
+    if (!books.length) { alert('Add at least one book first.'); return; }
+    keepRotation(rotationSettings());
+    ensureAudio();
+    els.rotStage.hidden = false;
+    renderStage();
+    stageHandle.enter().then(function () { els.rsStart.focus(); });
+  });
+  els.rsStart.addEventListener('click', startOrPause);
+  els.rsRotate.addEventListener('click', rotateNow);
+  els.rsReset.addEventListener('click', function () { resetClock(); renderStage(); });
+  els.rsClose.addEventListener('click', function () { stageHandle.exit(); });
+  window.addEventListener('resize', renderStage);
 
   /* ---------- share a menu: _shared/share.js (Path 6 P3) ----------
      One button opens the shared sheet — copy link, QR code (greyed out with
@@ -758,7 +1149,11 @@
       onState: function (decoded) {
         var incoming = normalizeBooks(decoded.books);
         var withCovers = incoming.filter(function (b) { return b.cover; }).length;
-        addMenu('Shared menu', incoming);
+        if (!addMenu('Shared menu', record(incoming))) {
+          setMenuNote(''); // one message, about the menu that did not arrive
+          setShareNote('The shared menu could not be saved: the browser\u2019s storage is full or blocked. Delete a menu or a cover image to make room, then open the link again.', true);
+          return false;
+        }
         setShareNote('Loaded a shared menu of ' + books.length + ' book' + (books.length === 1 ? '' : 's') + ' as \u201c' + currentName + '\u201d' +
           (withCovers ? ', ' + withCovers + ' with covers.' : '. Cover images do not travel in a link \u2014 add them here.'));
         return true;
