@@ -535,12 +535,8 @@
       order.sort(function (a, b) { return spots[a].cost - spots[b].cost || a - b; });
       return { m: m, text: text, spots: spots, order: order };
     }).filter(Boolean);
-    // First, a quick search on the hard rules alone for a set with no label off
-    // its grid or touching a dot, an axis number or another label (AI-258). If
-    // there is one, it is where the full search starts, and the full search can
-    // only trade it for a cheaper set; with HARD_WEIGHT that never touches
-    // anything either. So a clear set, when one exists, is what is drawn, and
-    // marksFit() is the same test.
+    // A hard-rules-only pass first (AI-258): a clear set, if any, seeds the full
+    // search, which with HARD_WEIGHT can only swap it for another clear set.
     var clear = findClearSet(items);
     if (geo.fitOnly) return { svg: '', labels: [], clear: !!clear || !items.length };
     var choice = [], best = null, bestCost = Infinity, budget = 60000;
@@ -569,16 +565,12 @@
     });
     return { svg: out.join(''), labels: labels, clear: !!clear || !items.length };
   }
-  // A label's place costs HARD_WEIGHT per square inch off its grid or over a dot,
-  // an axis number or another label, and 2 per square inch over a figure's
-  // edge: any clear set is cheaper than any set that touches something.
+  // per square inch off the grid or over a dot, axis number or label (an edge costs 2)
   var HARD_WEIGHT = 1e6;
-  // A hard obstacle is grown by a millionth of an inch, so a label that only
-  // touches it (two boxes sharing an edge, give or take rounding) counts as on it.
+  // a millionth of an inch round a hard obstacle: touching counts as on it
   var HARD_PAD = 1e-6;
   function padBox(o) { return { x: o.x - HARD_PAD, y: o.y - HARD_PAD, w: o.w + 2 * HARD_PAD, h: o.h + 2 * HARD_PAD }; }
-  // Depth-first over each label's spots, hard rules only: the first set with
-  // no label off its grid or over a dot, an axis number or another label, or null.
+  // depth-first, hard rules only: the first clear set of spots, or null
   function findClearSet(items) {
     var choice = [], budget = 200000;
     function go(i) {
@@ -1074,18 +1066,11 @@
   }
 
   /* ---------- Worksheet mode: inequalities and systems (M11 part 2) ----------
-     Problem strings (a teacher may type them too; "−" and "-" are both minus,
-     "<=" and ">=" read as "≤" and "≥"):
-       inequality  "y > 2x − 1", "y ≤ −x + 3", "x ≥ 2", "y < 4", "y ≥ 1/2x − 2"
-       system      "y = 2x − 1 and y = −x + 5"
-       system-ineq "y > 2x − 1 and y ≤ −x + 5"
-     A side is a line in x with whole, decimal or fraction coefficients
-     ("1/2x", "(1/2)x", "0.5x"), and "y" may stand on either side. The numbers
-     are kept as exact fractions, so a typed system's solution is printed
-     exactly ("(1/3, 2/3)", never "0.333"). The key shades with the spec's
-     test-point rule: the first of (0, 0), (1, 0), (0, 1), (1, 1) that is not on
-     the boundary is tried in the inequality, and the side that holds it is
-     shaded if it is a solution, the other side if not. */
+     "y > 2x − 1", "x ≥ 2", "y = 2x − 1 and y = −x + 5", "y > 2x − 1 and y ≤ −x + 5";
+     "−"/"-", "<="/">=", fractions ("1/2x", "(1/2)x", "0.5x"), "y" on either side.
+     Numbers are exact fractions, so a typed solution prints exactly ("(1/3, 2/3)").
+     Shading uses the test points (0, 0), (1, 0), (0, 1), (1, 1): the first off
+     the line picks the side. */
   function gcdInt(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a || 1; }
   function frac(n, d) {
     if (d === undefined) d = 1;
@@ -1107,7 +1092,7 @@
     if (m[2]) return frac(+(m[1] + m[2]), Math.pow(10, m[2].length));
     return frac(+m[1], 1);
   }
-  // One side of a relation, spaces gone: -> { y: frac, x: frac, c: frac } or null
+  // one side, spaces gone -> { x, y, c } fractions, or null
   function readLinearSide(s) {
     if (!s) return null;
     var out = { x: frac(0), y: frac(0), c: frac(0) };
@@ -1130,8 +1115,7 @@
   }
   var REL_RE = /(<=|>=|=<|=>|≤|≥|<|>|=)/;
   var FLIP = { '<': '>', '>': '<', '≤': '≥', '≥': '≤', '=': '=' };
-  // "y > 2x - 1" -> { op, vertical, m, b } (y op m x + b) or { op, vertical: true, c } (x op c),
-  // with text the way the sheet prints it; null if it is not one relation of that shape.
+  // -> { op, m, b } (y op m x + b), { op, vertical: true, c } (x op c), or null
   function readRelation(raw) {
     // "2 3x" is not "23x": two numbers (or a number and a letter) with only a space between them
     if (/[\d.)xy]\s+[\d.(xy]/i.test(String(raw))) return null;
@@ -1169,8 +1153,7 @@
     }
     return 'y ' + rel.op + ' ' + s;
   }
-  // The boundary as a x + b y = c (a mark of kind 'line'), and the value of
-  // y - (m x + b) (or x - c) at a point: its sign says which side the point is on.
+  // the boundary as a line mark a x + b y = c; sideValue's sign is the side a point is on
   function boundaryMark(rel, dashed) {
     return rel.vertical ? { kind: 'line', a: 1, b: 0, c: fVal(rel.c), dashed: !!dashed } :
       { kind: 'line', a: -fVal(rel.m), b: 1, c: fVal(rel.b), dashed: !!dashed };
@@ -1210,8 +1193,7 @@
     }
     return out;
   }
-  // The shaded region before the plane's own clip: a square far past any sheet's
-  // range, cut by each inequality. marksSvg clips it to the plane.
+  // a square far past any range, cut by each inequality (marksSvg clips it to the plane)
   var SHADE_REACH = 1000;
   function shadeRegion(rels) {
     var poly = [[-SHADE_REACH, -SHADE_REACH], [SHADE_REACH, -SHADE_REACH], [SHADE_REACH, SHADE_REACH], [-SHADE_REACH, SHADE_REACH]];
@@ -1231,9 +1213,7 @@
     return { x: x, y: fAdd(fMul(r1.m, x), r1.b) };
   }
   function isStrict(op) { return op === '<' || op === '>'; }
-  // A relation as the teacher typed it, the way the sheet prints it: the ASCII
-  // hyphen for minus (as the axis numbers have it), "≤" and "≥", one space round
-  // each sign.
+  // the typed relation as printed: ASCII hyphen, "≤"/"≥", a space round each sign
   function relationDisplay(piece) {
     return String(piece).replace(/−/g, '-').replace(/\s+/g, '').replace(/<=|=</g, '≤').replace(/>=|=>/g, '≥')
       .replace(/([≤≥<>=])/g, ' $1 ').replace(/([0-9xyXY)])([+-])/g, '$1 $2 ');
@@ -1360,12 +1340,9 @@
     return '';
   }
 
-  // Whether every label of a problem's answer key and student plane finds a place inside its grid, clear of every other label, every dot and
-  // every axis number, on each of the sixteen planes this sheet can print
-  // (1, 2, 4 or 6 to a page, portrait or landscape, header or none) at the
-  // sheet's range, interval and label spacing. The label search keeps the
-  // cheapest place when there is no clear one; a generator calls this so it
-  // never deals a problem that would print that way.
+  // Whether every label of a problem (key and student plane) can sit clear on all
+  // sixteen plane sizes (1/2/4/6, portrait/landscape, header or none). Generators
+  // deal again when not.
   var FIT_HEADER = { title: 'x' };
   function keyLabelsFit(text, opts) {
     var parsed = parseWorksheetProblem('custom', text);
@@ -1393,11 +1370,8 @@
     var range = effectiveRange(opts);
     var box = clampBox(range, 5);
     var inRange = function (p) { return p[0] >= range.xMin && p[0] <= range.xMax && p[1] >= range.yMin && p[1] <= range.yMax; };
-    // One of the ten rules (each rotation and each scale factor its own) is
-    // picked with equal chance, and then up to ATTEMPTS triangles are tried for
-    // it. Only when none fits (a range too small for that rule) is another rule
-    // picked, so on the default range every rule comes up about one time in ten;
-    // smoke-plane-worksheets-core.mjs measures it.
+    // One of ten rules, evenly, then up to TRANSFORM_ATTEMPTS triangles for it; another
+    // rule only if none fits the range. About 1 in 10 each on the default range (AI-258).
     var variants = TRANSFORM_VARIANTS;
     for (var round = 0; round < 40; round++) {
       var vr = variants[randInt(rng, 0, variants.length - 1)];
@@ -1445,10 +1419,7 @@
     return 'A(1, 2) B(4, 2) C(1, 5); translate 1 1'; // only a sheet range too small for any triangle gets here
   }
 
-  /* Inequalities and systems (M11 part 2). Every number is a whole number, every
-     line crosses the sheet's planes for at least 4 units, and a system's lines
-     cross at a lattice point strictly inside the range, so its key names a
-     point a student can read off the grid. */
+  // Whole numbers; each line crosses 4+ units of the plane; a system crosses at a lattice point inside.
   var INEQ_OPS = ['<', '>', '≤', '≥'];
   function visibleLength(rel, range) {
     var mk = boundaryMark(rel);

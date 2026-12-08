@@ -58,6 +58,8 @@ Part 2 of 2; with AI-229's part 1 the M11 row is done.
   made a sheet's generation about 10 ms a problem; skipping the soft edge obstacles in the check (they order the spots but
   cannot decide whether a clear set exists) brought it to about 2 ms. `smoke-plane-worksheets-core.mjs` still went from
   about 1 min to about 2 min, mostly in its own renders of harder rules.
+- **Size.** 012's own files reached 200,355 bytes after the merge, over `check:precache`'s open-once line; the new
+  comments were shortened to bring them to 198,274. The next change to 012 that adds ~1.7 KB moves it to `OPEN_ONCE`.
 - **Not verified.** Nothing printed on paper; no teacher has read the captions; the 2,000-problem frequency figures are
   for the default and ±6 ranges only.
 ## AI-257 H13 part 2 (selector line code): 086 Wiki Race's Civics articles and printable race cards (improvement list row 120, 2026-12-07, `CACHE_VERSION` v799, built as v798 and moved above AI-256's v798; no decision numbers)
