@@ -61,7 +61,8 @@ await page.click('.mode-tab[data-mode="worksheet"]');
 await settle(page, 100);
 eq(await page.$$eval('#wsType option', os => os.map(o => [o.value, o.textContent])),
   [['linear', 'Linear (y = mx + b)'], ['quadratic', 'Quadratic (y = ax² + bx + c)'], ['points', 'Plot points'], ['name', 'Name the points'],
-    ['transform', 'Transformation'], ['custom', 'Custom (type your own)']], 'Problem type lists the three plane worksheets');
+    ['transform', 'Transformation'], ['inequality', 'Inequality'], ['system', 'System of lines'], ['system-ineq', 'System of inequalities'],
+    ['custom', 'Custom (type your own)']], 'Problem type lists the plane worksheets (part 2 added the last three; smoke-plane-ineq.mjs holds them)');
 await set('wsCopies', '4');
 await page.fill('.wsProblemInput[data-i="0"]', 'y = 3x - 2');
 await settle(page, 60);

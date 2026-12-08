@@ -1875,10 +1875,11 @@
   var MAP_STRIP_MIN_PX = 130;
   // Two events within PIN_CLUSTER_PX of each other are the same place and
   // share one numbered badge; anything further apart keeps its own badge, and
-  // badges are then nudged to at least PIN_SPREAD_PX apart so they stay
-  // readable without moving the dots that mark the true locations.
+  // badges are then nudged until at least PIN_BADGE_GAP_PX of map shows
+  // between any two badges' boxes (measured, so "1,2,5" gets the room it
+  // needs), without moving the dots that mark the true locations.
   var PIN_CLUSTER_PX = 6;
-  var PIN_SPREAD_PX = 22;
+  var PIN_BADGE_GAP_PX = 2;
 
   /** Chronological pin numbers, keyed by event id. Only placed events get one,
       so the numbers a student reads on the map are 1..N with no gaps even when
@@ -1934,9 +1935,30 @@
           yPx: pct.y / 100 * MAP_BOX_H_PX
         };
       });
-      var clusters = TimelinePlaces.spreadPins(
-        TimelinePlaces.clusterPins(pins, PIN_CLUSTER_PX),
-        PIN_SPREAD_PX, MAP_BOX_W_PX, MAP_BOX_H_PX);
+      var clusters = TimelinePlaces.clusterPins(pins, PIN_CLUSTER_PX);
+      // Each badge's real size, so the spread keeps the boxes apart and not
+      // just their centres: the width is the text measured in the badge's own
+      // font plus its padding and border, never under its min-width.
+      var badgeFont = (function () {
+        var probe = document.createElement('div');
+        probe.className = 'mapPin';
+        probe.style.cssText = 'position:absolute;left:-99999px;top:0;';
+        probe.textContent = '0';
+        document.body.appendChild(probe);
+        var cs = getComputedStyle(probe);
+        var out = { font: cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily,
+          w: probe.getBoundingClientRect().width, h: probe.getBoundingClientRect().height,
+          extra: parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) };
+        document.body.removeChild(probe);
+        return out;
+      })();
+      var measureCtx = document.createElement('canvas').getContext('2d');
+      measureCtx.font = badgeFont.font;
+      clusters.forEach(function (c) {
+        c.w = Math.max(badgeFont.w, Math.ceil(measureCtx.measureText(c.numbers.join(',')).width + badgeFont.extra));
+        c.h = badgeFont.h;
+      });
+      TimelinePlaces.spreadPins(clusters, PIN_BADGE_GAP_PX, MAP_BOX_W_PX, MAP_BOX_H_PX);
 
       var page = document.createElement('div');
       page.className = 'mapPage';

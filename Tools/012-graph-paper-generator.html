@@ -398,6 +398,9 @@
             <option value="points">Plot points</option>
             <option value="name">Name the points</option>
             <option value="transform">Transformation</option>
+            <option value="inequality">Inequality</option>
+            <option value="system">System of lines</option>
+            <option value="system-ineq">System of inequalities</option>
             <option value="custom">Custom (type your own)</option>
           </select>
 
@@ -429,12 +432,12 @@
             <code>Plot A(2, 3) B(-4, 1)</code>, <code>Name each point: A(2, 3) B(-4, 1)</code> or
             <code>A(1, 2) B(4, 2) C(1, 5); reflect y-axis</code> (also <code>reflect x-axis</code>, <code>reflect y = x</code>,
             <code>translate 3 -2</code>, <code>rotate 90</code>/<code>180</code>/<code>270</code>, <code>dilate 2</code>,
-            <code>dilate 1/2</code>). Whatever is here is exactly what goes on the answer key.</p>
+            <code>dilate 1/2</code>), <code>y &gt; 2x - 1</code>, <code>x &lt;= 3</code>, <code>y = x and y = -x + 4</code> or <code>y &gt; x and y &lt;= 2</code>. Whatever is here is exactly what goes on the answer key.</p>
           <div id="wsProblemsContainer"></div>
 
           <div class="checkline">
             <input type="checkbox" id="wsShowAnswer">
-            <label style="margin:0;" for="wsShowAnswer">Show answer key (plot each line, curve, point or image)</label>
+            <label style="margin:0;" for="wsShowAnswer">Show answer key (plot each line, curve, point, image or shaded region)</label>
           </div>
         </div>
 
@@ -931,12 +934,13 @@
     if (t === 'quadratic' || window.GraphPaperRender.PLANE_TYPES.indexOf(t) !== -1) return t;
     return 'linear';
   }
-  // The sheet's range, so a generated point or image lands on the planes it is printed on.
+  // The sheet's range and label spacing, so a generated point or image lands on the planes it is printed on and its key's labels fit.
   function worksheetRangeOpts() {
     return {
       quadrants: settings.worksheetQuadrants,
       xMin: settings.worksheetXMin, xMax: settings.worksheetXMax,
-      yMin: settings.worksheetYMin, yMax: settings.worksheetYMax
+      yMin: settings.worksheetYMin, yMax: settings.worksheetYMax,
+      interval: settings.worksheetInterval, labelEvery: settings.worksheetLabelEvery
     };
   }
   function ensureWorksheetProblemsLength() {
@@ -1292,7 +1296,7 @@
     settings.worksheetType = els.wsType.value;
     wsTypeShown = settings.worksheetType;
     els.wsGenerateRow.style.display = settings.worksheetType === 'custom' ? 'none' : '';
-    // Moving to or from a plane problem type (points, name, transform) deals
+    // Moving to or from a plane problem type (points, name, transform, inequality, system, system-ineq) deals
     // that type's problems; linear, quadratic and custom keep what is typed,
     // as they always have.
     var planes = window.GraphPaperRender.PLANE_TYPES;

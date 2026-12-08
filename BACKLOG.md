@@ -9218,7 +9218,7 @@ lands naturally inside a tool you are already working on, take it.
 
 One section per tool that has recorded open ideas. Tools **082–086** (Citation Generator,
 Propaganda Analysis, Socratic Seminar Prep, Parent Communication Templates, Wiki Race) never got
-an improvement-prompts file, so they have no section here (086 has had one since AI-227, for improvement list H13); 086
+an improvement-prompts file, so they have no section here (086 had one for improvement list H13, which shipped in AI-227 and AI-257); 086
 also has one line in the cross-cutting section above and 085 appears under Path 16 P4.
 
 ### 001 — Digital Hall Pass / Sign-Out Log
@@ -9947,21 +9947,6 @@ polar paper in radians.
 - **Pre-plotted content** (outside worksheet mode, on the plain coordinate
   plane / graph paper modes) is still open. Worksheet mode (below) shipped
   its own copy of the expression parser scoped to that mode's problems only.
-- **Plane worksheets, part 2 of 2 (improvement list M11).** Part 1 shipped
-  (AI-229, v769): Worksheet mode's Problem type has Plot points, Name the
-  points and Transformation (reflect x-axis / y-axis / y = x, translate,
-  rotate 90/180/270, dilate 2/3/1/2), each with its key, on `onePlaneSvg`'s
-  new `opts.marks` (`point`, `poly`, `shade`, `line`; `shade` and `line` are
-  built and unit-tested but nothing makes them yet) and
-  `parseWorksheetProblem()`; `test:graph-paper-plane-ws` (pure) and
-  `test:graph-paper-plane-ws-page` (port 9163). Left: Inequality ("y > 2x − 1",
-  "x ≥ 2": dashed/solid boundary, the half-plane through
-  `clipPolygonToRect`, chosen by the first test point off the line) and
-  System of lines (lattice-point intersection, marked with its coordinates),
-  optionally `system-ineq`; `AI_Tools-IMPROVEMENT-SPECS/math.md`, M11 step 2,
-  and the spec's Done when (c) (the Inequality page check). Add the two to
-  `PLANE_TYPES`, the `wsType` options and both suites' type lists; the label
-  search and the text-in-container sweep then cover them.
 - **Subject templates on the paper that exists** — isometric and dot paper are
   there; what is not is technical-drawing frames, 3D volume nets and perspective
   grids for art.
@@ -10156,19 +10141,10 @@ notes rather than out of this list.
   moves it; three or more events are never dealt in order), with an answer key
   on a page of its own. It prints through the tool's own containers, not the
   shared print kit (this page never did), landscape on Letter or A4.
-- **Starter timelines, part 2 of 2 (improvement list H05).** Part 1 shipped
-  (AI-225, v764): the Starter menu (`TimelineExample.list()`/`buildKey()`),
-  `tlb-starters.js` with Ancient Egypt, Ancient Greece, Ancient Rome, Middle
-  Ages in Europe and Age of Exploration, `test:timeline-starters` and
-  `test:timeline-starters-smoke`. Left: the five modern timelines in the spec
-  (Age of Revolutions, US Civil War, Industrial Revolution, Civil Rights
-  Movement, World Wars; `AI_Tools-IMPROVEMENT-SPECS/social-studies.md`, H05
-  step 2), added to `tlb-starters.js`'s `STARTERS`, each fact-checked by a
-  second model; then drop the 5 from `starters.test.mjs`'s `COUNTS`.
 - **Comparative timelines as a first-class teaching device.** Compare mode
   exists; framing it as "what was happening in China while this happened in
-  Europe" — with a shipped set of reference timelines for major periods (the
-  starters above are the first of them) — would turn a feature into a lesson.
+  Europe" — with a shipped set of reference timelines for major periods (the ten
+  starters in the Starter menu, H05, are the first of them) — would turn a feature into a lesson.
 - **Student-built timelines as an assignment** — a rubric to score them
   against (P7, `003-rubric-builder.html`) and a share format for submission.
 
@@ -12851,12 +12827,8 @@ time.
   page**, reusing this toolkit's QR Code Generator pattern, for browsing
   beyond the blurb.
 - ~~**Multiple named saved menus**~~ — shipped (v758, AI-222, E13 session 1): see HISTORY.
-- **E13 session 2 (improvement list row 116, not built):** `Tools/book-tasting-menu-generator/btmg-plan.js`
-  (`BtmgPlan.build({ tables, groups, minutes })` over `Rotation.computeAssignment`) and a Rotation tab with a printable chart;
-  "Project the rotation" on `Stage.mount` with a countdown, Rotate now and a chime (`Rotation.tick`, the plan saved on the menu as
-  a `rotation` field only once used; 021 is the model); a fourth print tab "Table cards" (a card per course, three of the ten
-  prompts in `~/projects/AI_Tools-IMPROVEMENT-SPECS/ela.md` "### E13", rotating by table, a blank line). Scripts
-  `test:book-tasting-plan`, `-rotation`. Share arrival and sample books already land in the current named menu.
+- **Done (v797, AI-254, E13 session 2; E13 is complete):** a Rotation tab with a printable chart, a projected "rotate now"
+  screen and timer, and a Table cards print: see HISTORY. Not checked: the chime's sound in a room, and nothing on paper.
 
 #### Moonshot / North Star
 
@@ -12905,13 +12877,10 @@ response slip gives the activity a measurable outcome.
   nothing until the button is pressed. A simulation with no memory starts with no list chosen. A
   list that is no longer saved is named, not guessed. Clear names keeps the memory. The name is in
   no shared file or link and an opened file brings none. `test:civics-sim-roster` (port 8644).
-- **More templates and a "Run it" view (improvement list H09; spec `social-studies.md` "### H09").** Part 1 done
-  2026-12-06 (AI-226, v762): Supreme Court Case: Tinker v. Des Moines, How a Bill Becomes a Law, Presidential
-  Election (`HISTORY.md`). **Left:** part 2, three more templates (`city_council`, `roman_senate`,
-  `trade_negotiation`, with the spec's content brief; the Roman facts checked against Plutarch and a standard text),
-  added before `blank` with cases in `smoke-simulation-kit.mjs` like part 1's (the menu count goes to eleven); then the
-  "Run it" projector view (a `Stage` view with the agenda phase, its cue, a `Countdown` per phase, and Aye/Nay/Abstain
-  counters with Undo kept in page memory only) and its suite `smoke-run-view.mjs` (`test:civics-run`).
+- ~~**More templates and a "Run it" view (improvement list H09)**~~ — **done 2026-12-07 (AI-226 v762, AI-256 v796).**
+  Eleven templates (Tinker, Bill, Election; City Council, Roman Senate, Trade Negotiation added in part 2) and a Run it
+  projector view (phase, cue, `Countdown` per phase, a tally of the ballot's choices with Undo, nothing stored).
+  `test:civics-kit`, `test:civics-run` (`HISTORY.md`).
 
 #### Moonshot / North Star
 
@@ -14872,21 +14841,6 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
   `#printArea` (a stems poster, one landscape page; an observer tally sheet per outer-circle student or blank; a reflection
   half-sheet, two to a page; a participation print from `doc.tallies`), `textContent` only, the existing prep-sheet markup
   unchanged, the four buttons added to `smoke-print-tail.mjs`'s 084 row.
-
-### 086 — Wiki Race
-
-*`Tools/086-wiki-race.html` (one standalone file, the approved student-facing page), tests in `Tools/wiki-race/test/`.*
-
-- **Social-studies offline pack, part 2 of 2 (improvement list H13).** Part 1 shipped (AI-227, v765): the Ancient World
-  and US History categories, 11 articles each, appended after Nature, with links into them from older articles, far pairs
-  `['Ancient World','Mathematics']` and `['US History','Nature']`, the golden regenerated once, and a layout check of all 22
-  in `test:wiki-race-corpus`. Left (`AI_Tools-IMPROVEMENT-SPECS/social-studies.md`, H13 steps 1-5): the 11 Civics articles
-  (Democracy, Bill of Rights, Separation of powers, Congress, Supreme Court, President, Voting, Taxes, Jury, Federalism,
-  Citizenship), checked by a second model, with links in from Ancient Greece / Athens (Democracy), United States
-  Constitution (Bill of Rights, Congress, President) and Civil rights movement (Supreme Court, Voting) and the far pair
-  `['Civics','Science']`; the eight-category list in `corpus-graph.test.mjs` grows to nine and `MIN_ARTICLES` goes to 99
-  (it is still 60); `--update` the golden once more; the "Print race cards" sheet and `smoke-cards.mjs`
-  (`test:wiki-race-cards`); extend the layout check in `smoke-corpus.mjs` to the Civics articles.
 
 ### 107 — Daily Agenda
 

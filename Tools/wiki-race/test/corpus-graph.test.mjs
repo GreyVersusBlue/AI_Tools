@@ -14,8 +14,9 @@
 //     golden-matchups.json, which this file never reads).
 // Editing a LINK or the order of the table changes which targets a start may draw, so it changes what
 // existing corpus seeds mean: a difference from the golden is a decision (--update), not a refactor.
-// Prose without links can change freely. The golden was regenerated once on purpose for H13 part 1 (2026-12-06,
-// HISTORY.md): 22 social-studies articles appended, links added into them, two far pairs added.
+// Prose without links can change freely. The golden was regenerated on purpose twice, both in HISTORY.md: for H13
+// part 1 (2026-12-06: 22 social-studies articles appended, links added into them, two far pairs added) and for H13
+// part 2 (2026-12-07: the 11 Civics articles appended, links into them, the far pair Civics-Science).
 //   node Tools/wiki-race/test/corpus-graph.test.mjs [--update]   (npm run test:wiki-race-corpus)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,7 +31,7 @@ let passed = 0, failed = 0;
 const ok = (c, label) => { if (c) passed++; else { failed++; console.log('  FAIL ' + label); } };
 const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 
-const MIN_ARTICLES = 60, MIN_OUT = 3, MAX_CLICKS = 6;
+const MIN_ARTICLES = 99, MIN_OUT = 3, MAX_CLICKS = 6;
 
 const cut = (src, from, to) => {
   const a = src.indexOf(from), b = src.indexOf(to, a);
@@ -111,10 +112,10 @@ const titles = Object.keys(W.CORPUS);
 ok(titles.length >= MIN_ARTICLES, `at least ${MIN_ARTICLES} articles (${titles.length})`);
 ok(W.CORPUS_MAX_CLICKS === MAX_CLICKS, `the page states the same maximum as this suite (${W.CORPUS_MAX_CLICKS})`);
 const cats = [...new Set(titles.map(t => W.CORPUS[t][0]))];
-eq(cats, ['Science', 'History', 'Geography', 'Mathematics', 'Arts', 'Nature', 'Ancient World', 'US History'], 'the six school-subject categories, then the social-studies pack (H13 part 1), in order');
+eq(cats, ['Science', 'History', 'Geography', 'Mathematics', 'Arts', 'Nature', 'Ancient World', 'US History', 'Civics'], 'the six school-subject categories, then the social-studies pack (H13), in order');
 // the social-studies pack (H13): appended after the last Nature article, so the six old categories keep their order;
 // each article 90-130 words with at least 3 distinct links (the spec's rule, tighter than the 60-200 for all)
-const SS = ['Ancient World', 'US History'];
+const SS = ['Ancient World', 'US History', 'Civics'];
 const lastOld = Math.max(...titles.map((t, i) => (SS.includes(W.CORPUS[t][0]) ? -1 : i)));
 for (const c of SS) {
   const mine = titles.filter(t => W.CORPUS[t][0] === c);
@@ -126,6 +127,11 @@ for (const c of SS) {
     ok(words >= 90 && words <= 130, `${t} is 90 to 130 words (${words})`);
     ok(new Set(graphOf({ [t]: W.CORPUS[t] }).get(t)).size >= 3, `${t} has at least 3 distinct links`);
   }
+}
+// H13 part 1 lengthened four older articles past 130 words with its new links; part 2 trimmed them back, links kept
+for (const t of ['Himalayas', 'Map', 'Compass', 'Great Wall of China']) {
+  const words = W.CORPUS[t][1].replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, x, y) => y || x).split(/\s+/).length;
+  ok(words <= 130, `${t} is back inside 130 words (${words})`);
 }
 for (const c of cats) ok(titles.filter(t => W.CORPUS[t][0] === c).length >= 8, `category ${c} has at least 8 articles`);
 for (const p of W.CORPUS_FAR) ok(cats.includes(p[0]) && cats.includes(p[1]) && p[0] !== p[1], `far pair ${p} names two categories`);

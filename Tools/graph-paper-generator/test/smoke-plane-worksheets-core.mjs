@@ -40,7 +40,7 @@ const R = sandbox.GraphPaperRender;
 
 ['parseWorksheetProblem', 'applyTransform', 'clipPolygonToRect', 'planeFrame', 'onePlaneSvg', 'generateProblem', 'renderWorksheet'].forEach(n =>
   ok(typeof R[n] === 'function', `the renderer exposes ${n}`));
-eq(Array.from(R.PLANE_TYPES), ['points', 'name', 'transform'], 'PLANE_TYPES are the three types of part 1');
+eq(Array.from(R.PLANE_TYPES).slice(0, 3), ['points', 'name', 'transform'], 'PLANE_TYPES start with the three types of part 1 (part 2 adds three; smoke-plane-ineq-core.mjs holds them)');
 
 function mulberry32(seed) {
   let a = seed >>> 0;

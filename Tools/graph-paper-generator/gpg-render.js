@@ -395,6 +395,25 @@
     return out;
   }
 
+  // The part of the line a x + b y = c inside [xMin, xMax] x [yMin, yMax]:
+  // [[x0, y0], [x1, y1]], or null if it misses the rectangle (or only touches a corner).
+  function clipLineToRect(a, b, c, xMin, xMax, yMin, yMax) {
+    // a point on the line and its direction, then Liang-Barsky on a long segment
+    var n2 = a * a + b * b;
+    var px = a * c / n2, py = b * c / n2, dx = -b, dy = a;
+    var L = 4 * (Math.abs(xMax - xMin) + Math.abs(yMax - yMin) + Math.abs(px) + Math.abs(py) + 1) / Math.sqrt(n2);
+    var x0 = px - dx * L, y0 = py - dy * L, ddx = 2 * dx * L, ddy = 2 * dy * L;
+    var t0 = 0, t1 = 1;
+    var p = [-ddx, ddx, -ddy, ddy], q = [x0 - xMin, xMax - x0, y0 - yMin, yMax - y0];
+    for (var i = 0; i < 4; i++) {
+      if (p[i] === 0) { if (q[i] < 0) return null; continue; }
+      var r = q[i] / p[i];
+      if (p[i] < 0) { if (r > t0) t0 = r; } else if (r < t1) t1 = r;
+    }
+    if (t1 - t0 <= 1e-12) return null;
+    return [[x0 + ddx * t0, y0 + ddy * t0], [x0 + ddx * t1, y0 + ddy * t1]];
+  }
+
   // Coordinates as a sheet prints them: no trailing zeros, and the ASCII
   // hyphen for minus, as the axis numbers have it (a true minus sign is not
   // in every monospace font, and its fallback is wider).
@@ -405,7 +424,7 @@
   }
   function pointText(m) {
     var t = m.label || '';
-    if (m.coords) t += '(' + fmtCoord(m.x) + ', ' + fmtCoord(m.y) + ')';
+    if (m.coords) t += m.coordText || '(' + fmtCoord(m.x) + ', ' + fmtCoord(m.y) + ')';
     return t;
   }
 
@@ -432,17 +451,37 @@
         }
       }
     });
+    // a stretch of the plane, in inches, that a label keeps off where it can
+    function obstacleAlong(e0, e1) {
+      if (geo.fitOnly) return; // soft: it orders the spots, it cannot make a clear set exist or not
+      var ax = geo.toSvgX(e0[0]), ay = geo.toSvgY(e0[1]), bx = geo.toSvgX(e1[0]), by = geo.toSvgY(e1[1]);
+      var steps = Math.max(1, Math.ceil(Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)) / 0.03));
+      for (var st = 0; st <= steps; st++) {
+        var ex = ax + (bx - ax) * st / steps, ey = ay + (by - ay) * st / steps;
+        occupied.push({ x: ex - 0.012, y: ey - 0.012, w: 0.024, h: 0.024, weight: 0.02 });
+      }
+    }
     marks.forEach(function (m) {
       if (m.kind === 'line' && typeof m.f === 'function') {
         var l = plotExprSvg(m.f, geo.xMin, geo.xMax, geo.yMin, geo.yMax, geo.toSvgX, geo.toSvgY);
         out.push(m.dashed ? l.replace(/<polyline /g, '<polyline stroke-dasharray="0.12 0.08" ') : l);
+      } else if (m.kind === 'line' && isFinite(m.a) && isFinite(m.b) && isFinite(m.c) && (m.a || m.b)) {
+        // a straight line a x + b y = c (an inequality's boundary, a system's
+        // line; a vertical one too, which no function of x can draw)
+        var seg = clipLineToRect(m.a, m.b, m.c, geo.xMin, geo.xMax, geo.yMin, geo.yMax);
+        if (!seg) return;
+        obstacleAlong(seg[0], seg[1]);
+        out.push('<line x1="' + geo.toSvgX(seg[0][0]).toFixed(4) + '" y1="' + geo.toSvgY(seg[0][1]).toFixed(4) +
+          '" x2="' + geo.toSvgX(seg[1][0]).toFixed(4) + '" y2="' + geo.toSvgY(seg[1][1]).toFixed(4) +
+          '" stroke="' + PLOT_COLOR + '" stroke-width="' + PLOT_WIDTH + '" stroke-linecap="butt"' +
+          (m.dashed ? ' stroke-dasharray="0.12 0.08"' : '') + ' class="gpg-boundary"/>');
       } else if (m.kind === 'poly' && Array.isArray(m.pts) && m.pts.length >= 2) {
         var pp = m.closed ? clipPolygonToRect(m.pts, geo.xMin, geo.xMax, geo.yMin, geo.yMax) : m.pts;
         if (pp.length < 2) return;
         var ptsAttr = pp.map(function (p) { return geo.toSvgX(p[0]).toFixed(4) + ',' + geo.toSvgY(p[1]).toFixed(4); }).join(' ');
         // the figure's edges are obstacles too, lighter than text: a label
         // keeps off them where it can
-        for (var ei = 0; ei < pp.length - (m.closed ? 0 : 1); ei++) {
+        for (var ei = 0; ei < pp.length - (m.closed ? 0 : 1) && !geo.fitOnly; ei++) {
           var e0 = pp[ei], e1 = pp[(ei + 1) % pp.length];
           var ax = geo.toSvgX(e0[0]), ay = geo.toSvgY(e0[1]), bx = geo.toSvgX(e1[0]), by = geo.toSvgY(e1[1]);
           var steps = Math.max(1, Math.ceil(Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)) / 0.03));
@@ -482,22 +521,37 @@
         var b = { x: sp[0], y: sp[1], w: w, h: h };
         var spill = Math.max(0, gb.x - b.x) + Math.max(0, b.x + b.w - (gb.x + gb.w)) +
           Math.max(0, gb.y - b.y) + Math.max(0, b.y + b.h - (gb.y + gb.h));
-        var cost = spill * 1000;
-        occupied.forEach(function (o) { cost += overlapArea(b, o) * 100 * (o.weight || 1); });
-        return { box: b, cost: cost };
+        // hard: off the grid, or on a dot, an axis number or a label placed
+        // before; soft: a figure's edge, which a label only avoids where it can
+        var hard = spill > 0, cost = spill * HARD_WEIGHT;
+        occupied.forEach(function (o) {
+          if (o.weight) { cost += overlapArea(b, o) * 100 * o.weight; return; }
+          var a = overlapArea(b, padBox(o));
+          if (a) { cost += a * HARD_WEIGHT; hard = true; }
+        });
+        return { box: b, cost: cost, hard: hard };
       });
       var order = spots.map(function (sp, k) { return k; });
       order.sort(function (a, b) { return spots[a].cost - spots[b].cost || a - b; });
       return { m: m, text: text, spots: spots, order: order };
     }).filter(Boolean);
+    // A hard-rules-only pass first (AI-258): a clear set, if any, seeds the full
+    // search, which with HARD_WEIGHT can only swap it for another clear set.
+    var clear = findClearSet(items);
+    if (geo.fitOnly) return { svg: '', labels: [], clear: !!clear || !items.length };
     var choice = [], best = null, bestCost = Infinity, budget = 60000;
+    if (clear) {
+      best = clear;
+      bestCost = 0;
+      clear.forEach(function (k, i) { bestCost += items[i].spots[k].cost; });
+    }
     (function search(i, cost) {
       if (cost >= bestCost || budget-- <= 0) return;
       if (i === items.length) { best = choice.slice(); bestCost = cost; return; }
       var order = items[i].order;
       for (var oi = 0; oi < order.length && bestCost > 0; oi++) {
         var sp = items[i].spots[order[oi]], c = sp.cost;
-        for (var j = 0; j < i; j++) c += overlapArea(sp.box, items[j].spots[choice[j]].box) * 100;
+        for (var j = 0; j < i; j++) c += overlapArea(sp.box, padBox(items[j].spots[choice[j]].box)) * HARD_WEIGHT;
         choice[i] = order[oi];
         search(i + 1, cost + c);
       }
@@ -509,7 +563,32 @@
       labels.push({ text: it.text, x: tx, y: ty, size: size, box: b });
       out.push(fixedTextEl(tx, ty, it.text, 'start', size, colorOf(it.m), 'gpg-mark', true));
     });
-    return { svg: out.join(''), labels: labels };
+    return { svg: out.join(''), labels: labels, clear: !!clear || !items.length };
+  }
+  // per square inch off the grid or over a dot, axis number or label (an edge costs 2)
+  var HARD_WEIGHT = 1e6;
+  // a millionth of an inch round a hard obstacle: touching counts as on it
+  var HARD_PAD = 1e-6;
+  function padBox(o) { return { x: o.x - HARD_PAD, y: o.y - HARD_PAD, w: o.w + 2 * HARD_PAD, h: o.h + 2 * HARD_PAD }; }
+  // depth-first, hard rules only: the first clear set of spots, or null
+  function findClearSet(items) {
+    var choice = [], budget = 200000;
+    function go(i) {
+      if (i === items.length) return true;
+      var order = items[i].order;
+      for (var oi = 0; oi < order.length; oi++) {
+        if (budget-- <= 0) return false;
+        var sp = items[i].spots[order[oi]];
+        if (sp.hard) continue;
+        var hit = false;
+        for (var j = 0; j < i && !hit; j++) if (overlapArea(sp.box, padBox(items[j].spots[choice[j]].box)) > 0) hit = true;
+        if (hit) continue;
+        choice[i] = order[oi];
+        if (go(i + 1)) return true;
+      }
+      return false;
+    }
+    return go(0) ? choice.slice(0, items.length) : null;
   }
 
   var PLANE_LAYOUTS = { 1: { cols: 1, rows: 1 }, 2: { cols: 2, rows: 1 }, 4: { cols: 2, rows: 2 }, 6: { cols: 3, rows: 2 } };
@@ -612,8 +691,9 @@
     if (Array.isArray(opts.marks) && opts.marks.length) {
       var drawn = marksSvg(opts.marks, {
         xMin: xMin, xMax: xMax, yMin: yMin, yMax: yMax, toSvgX: toSvgX, toSvgY: toSvgY,
-        gridBox: F.gridBox, scale: F.scale, labelSize: labelSize, occupied: axisBoxes
+        gridBox: F.gridBox, scale: F.scale, labelSize: labelSize, occupied: axisBoxes, fitOnly: !!opts.fitOut
       });
+      if (opts.fitOut) opts.fitOut.clear = drawn.clear;
       parts.push(drawn.svg);
       if (opts.markLabelsOut) opts.markLabelsOut.push.apply(opts.markLabelsOut, drawn.labels);
       if (opts.axisBoxesOut) opts.axisBoxesOut.push.apply(opts.axisBoxesOut, axisBoxes);
@@ -959,6 +1039,8 @@
         }))
       };
     }
+    var relation = parseRelationProblem(raw);
+    if (relation) return relation;
     var pts = readPoints(raw);
     if (!pts.length) return null;
     var rest = raw.replace(POINT_RE, '')
@@ -983,10 +1065,214 @@
     };
   }
 
+  /* ---------- Worksheet mode: inequalities and systems (M11 part 2) ----------
+     "y > 2x − 1", "x ≥ 2", "y = 2x − 1 and y = −x + 5", "y > 2x − 1 and y ≤ −x + 5";
+     "−"/"-", "<="/">=", fractions ("1/2x", "(1/2)x", "0.5x"), "y" on either side.
+     Numbers are exact fractions, so a typed solution prints exactly ("(1/3, 2/3)").
+     Shading uses the test points (0, 0), (1, 0), (0, 1), (1, 1): the first off
+     the line picks the side. */
+  function gcdInt(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a || 1; }
+  function frac(n, d) {
+    if (d === undefined) d = 1;
+    if (d < 0) { n = -n; d = -d; }
+    var g = gcdInt(n, d);
+    return { n: n / g, d: d / g };
+  }
+  function fAdd(a, b) { return frac(a.n * b.d + b.n * a.d, a.d * b.d); }
+  function fSub(a, b) { return frac(a.n * b.d - b.n * a.d, a.d * b.d); }
+  function fMul(a, b) { return frac(a.n * b.n, a.d * b.d); }
+  function fDiv(a, b) { return frac(a.n * b.d, a.d * b.n); }
+  function fVal(a) { return a.n / a.d; }
+  function fStr(a) { return a.d === 1 ? String(a.n) : a.n + '/' + a.d; }
+  // "12", "0.5", "3/4" -> a fraction, or null for anything else
+  function readFrac(s) {
+    var m = /^(\d+)(?:\.(\d+))?(?:\/(\d+))?$/.exec(s);
+    if (!m || (m[2] && m[3])) return null;
+    if (m[3]) return +m[3] ? frac(+m[1], +m[3]) : null;
+    if (m[2]) return frac(+(m[1] + m[2]), Math.pow(10, m[2].length));
+    return frac(+m[1], 1);
+  }
+  // one side, spaces gone -> { x, y, c } fractions, or null
+  function readLinearSide(s) {
+    if (!s) return null;
+    var out = { x: frac(0), y: frac(0), c: frac(0) };
+    var re = /([+-])?(\(\d+(?:\.\d+)?\/\d+\)|\d+(?:\.\d+)?(?:\/\d+)?)?([xy])?/g, m, pos = 0, any = false;
+    while (pos < s.length) {
+      re.lastIndex = pos;
+      m = re.exec(s);
+      if (!m || m.index !== pos || !m[0]) return null;
+      if (!m[2] && !m[3]) return null;            // a sign on its own
+      if (pos > 0 && !m[1]) return null;           // two terms with nothing between them
+      var k = m[2] ? readFrac(m[2].replace(/[()]/g, '')) : frac(1);
+      if (!k) return null;
+      if (m[1] === '-') k = frac(-k.n, k.d);
+      var slot = m[3] || 'c';
+      out[slot] = fAdd(out[slot], k);
+      pos += m[0].length;
+      any = true;
+    }
+    return any ? out : null;
+  }
+  var REL_RE = /(<=|>=|=<|=>|≤|≥|<|>|=)/;
+  var FLIP = { '<': '>', '>': '<', '≤': '≥', '≥': '≤', '=': '=' };
+  // -> { op, m, b } (y op m x + b), { op, vertical: true, c } (x op c), or null
+  function readRelation(raw) {
+    // "2 3x" is not "23x": two numbers (or a number and a letter) with only a space between them
+    if (/[\d.)xy]\s+[\d.(xy]/i.test(String(raw))) return null;
+    var t = String(raw).replace(/−/g, '-').replace(/\s+/g, '').toLowerCase();
+    var parts = t.split(REL_RE);
+    if (parts.length !== 3) return null;
+    var op = { '<=': '≤', '=<': '≤', '>=': '≥', '=>': '≥' }[parts[1]] || parts[1];
+    var L = readLinearSide(parts[0]), Rt = readLinearSide(parts[2]);
+    if (!L || !Rt) return null;
+    // everything to the left: A x + B y + C (op) 0
+    var A = fSub(L.x, Rt.x), B = fSub(L.y, Rt.y), C = fSub(L.c, Rt.c);
+    var rel;
+    if (B.n !== 0) {
+      // y (op') -(A x + C)/B, the sense turned over when B < 0
+      var o = B.n < 0 ? FLIP[op] : op;
+      rel = { op: o, vertical: false, m: frac(-A.n * B.d, A.d * B.n), b: frac(-C.n * B.d, C.d * B.n) };
+    } else if (A.n !== 0) {
+      rel = { op: A.n < 0 ? FLIP[op] : op, vertical: true, c: frac(-C.n * A.d, C.d * A.n) };
+    } else {
+      return null;
+    }
+    rel.text = relationText(rel);
+    return rel;
+  }
+  function relationText(rel) {
+    if (rel.vertical) return 'x ' + rel.op + ' ' + fStr(rel.c);
+    var m = rel.m, b = rel.b, s = '';
+    if (m.n !== 0) {
+      var am = frac(Math.abs(m.n), m.d);
+      s = (m.n < 0 ? '-' : '') + (am.n === 1 && am.d === 1 ? '' : fStr(am)) + 'x';
+    }
+    if (b.n !== 0 || !s) {
+      var ab = frac(Math.abs(b.n), b.d);
+      s += s ? (b.n < 0 ? ' - ' : ' + ') + fStr(ab) : (b.n < 0 ? '-' : '') + fStr(ab);
+    }
+    return 'y ' + rel.op + ' ' + s;
+  }
+  // the boundary as a line mark a x + b y = c; sideValue's sign is the side a point is on
+  function boundaryMark(rel, dashed) {
+    return rel.vertical ? { kind: 'line', a: 1, b: 0, c: fVal(rel.c), dashed: !!dashed } :
+      { kind: 'line', a: -fVal(rel.m), b: 1, c: fVal(rel.b), dashed: !!dashed };
+  }
+  function sideValue(rel, x, y) { return rel.vertical ? x - fVal(rel.c) : y - (fVal(rel.m) * x + fVal(rel.b)); }
+  function holds(op, v) {
+    return op === '<' ? v < 0 : op === '>' ? v > 0 : op === '≤' ? v <= 0 : op === '≥' ? v >= 0 : v === 0;
+  }
+  var TEST_POINTS = [[0, 0], [1, 0], [0, 1], [1, 1]];
+  // +1: shade where sideValue >= 0; -1: where it is <= 0 (the spec's test-point rule)
+  function shadeSign(rel) {
+    for (var i = 0; i < TEST_POINTS.length; i++) {
+      var p = TEST_POINTS[i];
+      var v = rel.vertical ?
+        fSub(frac(p[0]), rel.c) :
+        fSub(frac(p[1]), fAdd(fMul(rel.m, frac(p[0])), rel.b));
+      if (v.n === 0) continue;                       // on the line: try the next point
+      var inside = holds(rel.op, v.n);               // the point is a solution
+      var side = v.n > 0 ? 1 : -1;
+      return inside ? side : -side;
+    }
+    return 1; // unreachable: no line passes through all four points
+  }
+  // Sutherland-Hodgman against one half-plane: keep sign * sideValue >= 0.
+  function clipPolygonToHalfPlane(pts, rel, sign) {
+    var out = [];
+    var f = function (p) { return sign * sideValue(rel, p[0], p[1]); };
+    for (var i = 0; i < pts.length; i++) {
+      var cur = pts[i], prev = pts[(i + pts.length - 1) % pts.length];
+      var fc = f(cur), fp = f(prev);
+      if (fc >= 0) {
+        if (fp < 0) { var t = fp / (fp - fc); out.push([prev[0] + t * (cur[0] - prev[0]), prev[1] + t * (cur[1] - prev[1])]); }
+        out.push(cur);
+      } else if (fp >= 0) {
+        var t2 = fp / (fp - fc); out.push([prev[0] + t2 * (cur[0] - prev[0]), prev[1] + t2 * (cur[1] - prev[1])]);
+      }
+    }
+    return out;
+  }
+  // a square far past any range, cut by each inequality (marksSvg clips it to the plane)
+  var SHADE_REACH = 1000;
+  function shadeRegion(rels) {
+    var poly = [[-SHADE_REACH, -SHADE_REACH], [SHADE_REACH, -SHADE_REACH], [SHADE_REACH, SHADE_REACH], [-SHADE_REACH, SHADE_REACH]];
+    rels.forEach(function (rel) { if (poly.length) poly = clipPolygonToHalfPlane(poly, rel, shadeSign(rel)); });
+    return poly;
+  }
+  // Where two lines cross, exactly: { x, y } as fractions, or null (parallel or the same line).
+  function intersectRelations(r1, r2) {
+    if (r1.vertical && r2.vertical) return null;
+    if (r1.vertical || r2.vertical) {
+      var v = r1.vertical ? r1 : r2, s = r1.vertical ? r2 : r1;
+      return { x: v.c, y: fAdd(fMul(s.m, v.c), s.b) };
+    }
+    var dm = fSub(r1.m, r2.m);
+    if (dm.n === 0) return null;
+    var x = fDiv(fSub(r2.b, r1.b), dm);
+    return { x: x, y: fAdd(fMul(r1.m, x), r1.b) };
+  }
+  function isStrict(op) { return op === '<' || op === '>'; }
+  // the typed relation as printed: ASCII hyphen, "≤"/"≥", a space round each sign
+  function relationDisplay(piece) {
+    return String(piece).replace(/−/g, '-').replace(/\s+/g, '').replace(/<=|=</g, '≤').replace(/>=|=>/g, '≥')
+      .replace(/([≤≥<>=])/g, ' $1 ').replace(/([0-9xyXY)])([+-])/g, '$1 $2 ');
+  }
+
+  // -> null, or the parsed problem as parseWorksheetProblem returns it
+  function parseRelationProblem(raw) {
+    var t = String(raw).replace(/^\s*(?:graph|solve)(?: the)?(?: system| inequality)?\s*:?\s*/i, '');
+    var pieces = t.split(/\s+and\s+/i);
+    if (pieces.length > 2) return null;
+    var rels = pieces.map(readRelation);
+    if (!rels.every(Boolean)) return null;
+    var shown = pieces.map(relationDisplay);
+    if (rels.length === 1) {
+      var r = rels[0];
+      if (r.op === '=') return null; // one equation is an expression: the old path plots it
+      return {
+        kind: 'inequality', relations: rels,
+        caption: ['Graph: ' + shown[0], 'Shade the solutions.'],
+        studentMarks: [],
+        keyMarks: [{ kind: 'shade', pts: shadeRegion(rels) }, boundaryMark(r, isStrict(r.op))]
+      };
+    }
+    var eqs = rels.filter(function (q) { return q.op === '='; }).length;
+    if (eqs === 1) return null; // one equation and one inequality: not a sheet this tool makes
+    var both = shown[0] + ' and ' + shown[1];
+    if (eqs === 2) {
+      var hit = intersectRelations(rels[0], rels[1]);
+      var key = [boundaryMark(rels[0], false), boundaryMark(rels[1], false)];
+      if (hit) key.push({ kind: 'point', x: fVal(hit.x), y: fVal(hit.y), label: '', coords: true, coordText: '(' + fStr(hit.x) + ', ' + fStr(hit.y) + ')' });
+      var same = !hit && (rels[0].vertical ? fSub(rels[0].c, rels[1].c).n === 0 :
+        fSub(rels[0].m, rels[1].m).n === 0 && fSub(rels[0].b, rels[1].b).n === 0);
+      var out = {
+        kind: 'system', relations: rels, solution: hit,
+        caption: ['Graph: ' + both, 'Mark and name the solution.'],
+        studentMarks: [],
+        keyMarks: key
+      };
+      // a typed system with no single solution says so on the key, where a point would be named
+      if (!hit) out.keyCaption = ['Graph: ' + both, same ? 'The same line: every point on it is a solution.' : 'Parallel lines: no solution.'];
+      return out;
+    }
+    var overlap = shadeRegion(rels);
+    var sys = {
+      kind: 'system-ineq', relations: rels,
+      caption: ['Graph: ' + both, 'Shade the solutions to both.'],
+      studentMarks: [],
+      keyMarks: [{ kind: 'shade', pts: overlap },
+        boundaryMark(rels[0], isStrict(rels[0].op)), boundaryMark(rels[1], isStrict(rels[1].op))]
+    };
+    // a typed pair whose half-planes never meet (two parallel boundaries facing apart)
+    if (overlap.length < 3) sys.keyCaption = ['Graph: ' + both, 'No solution: the two regions do not overlap.'];
+    return sys;
+  }
+
   /* Generators for the plane problems. The range is the sheet's own (opts.xMin
      ... opts.yMax, opts.quadrants), so whatever is generated fits the planes it
      is printed on. */
-  var PLANE_TYPES = ['points', 'name', 'transform'];
+  var PLANE_TYPES = ['points', 'name', 'transform', 'inequality', 'system', 'system-ineq'];
   function effectiveRange(opts) {
     opts = opts || {};
     var first = opts.quadrants === 'first';
@@ -1036,7 +1322,12 @@
     return pts.map(function (q, i) { return ptStr('ABCD'.charAt(i), q[0], q[1]); }).join('  ');
   }
 
-  var TRANSFORM_KINDS = ['reflect-x', 'reflect-y', 'reflect-yx', 'translate', 'rotate', 'dilate'];
+  var TRANSFORM_VARIANTS = [
+    { kind: 'reflect-x' }, { kind: 'reflect-y' }, { kind: 'reflect-yx' }, { kind: 'translate' },
+    { kind: 'rotate', deg: 90 }, { kind: 'rotate', deg: 180 }, { kind: 'rotate', deg: 270 },
+    { kind: 'dilate', k: 2, kText: '2' }, { kind: 'dilate', k: 3, kText: '3' }, { kind: 'dilate', k: 0.5, kText: '1/2' }
+  ];
+  var TRANSFORM_ATTEMPTS = 3000;
   function ruleText(rule) {
     switch (rule.kind) {
       case 'reflect-x': return 'reflect x-axis';
@@ -1049,18 +1340,46 @@
     return '';
   }
 
+  // Whether every label of a problem (key and student plane) can sit clear on all
+  // sixteen plane sizes (1/2/4/6, portrait/landscape, header or none). Generators
+  // deal again when not.
+  var FIT_HEADER = { title: 'x' };
+  function keyLabelsFit(text, opts) {
+    var parsed = parseWorksheetProblem('custom', text);
+    if (!parsed) return false;
+    var r = effectiveRange(opts);
+    var planeOpts = {
+      quadrants: opts && opts.quadrants, xMin: r.xMin, xMax: r.xMax, yMin: r.yMin, yMax: r.yMax,
+      interval: (opts && opts.interval) || 1, labelEvery: (opts && opts.labelEvery) || 5, marks: parsed.keyMarks
+    };
+    var orients = ['portrait', 'landscape'], counts = [6, 2, 4, 1], headers = [FIT_HEADER, null];
+    for (var ci = 0; ci < 4; ci++) for (var oi = 0; oi < 2; oi++) for (var hi = 0; hi < 2; hi++) {
+      var pr = worksheetGeometry(orients[oi], headers[hi], counts[ci], true).cells[0].plane;
+      var sets = [parsed.keyMarks, parsed.studentMarks];
+      for (var si = 0; si < 2; si++) {
+        if (!sets[si].length) continue;
+        var fit = {};
+        onePlaneSvg(Object.assign({}, planeOpts, { marks: sets[si], fitOut: fit }), pr.x, pr.y, pr.w, pr.h);
+        if (!fit.clear) return false;
+      }
+    }
+    return true;
+  }
+
   function generateTransform(opts, rng) {
     var range = effectiveRange(opts);
     var box = clampBox(range, 5);
     var inRange = function (p) { return p[0] >= range.xMin && p[0] <= range.xMax && p[1] >= range.yMin && p[1] <= range.yMax; };
-    // The kind is picked first and then up to 400 triangles are tried for it, so
-    // a kind with tight limits (dilate 1/2, dilate 3) comes up as often as the rest.
+    // One of ten rules, evenly, then up to TRANSFORM_ATTEMPTS triangles for it; another
+    // rule only if none fits the range. About 1 in 10 each on the default range (AI-258).
+    var variants = TRANSFORM_VARIANTS;
     for (var round = 0; round < 40; round++) {
-      var kind = TRANSFORM_KINDS[randInt(rng, 0, TRANSFORM_KINDS.length - 1)];
+      var vr = variants[randInt(rng, 0, variants.length - 1)];
+      var kind = vr.kind;
       var rule = { kind: kind };
-      if (kind === 'rotate') rule.deg = [90, 180, 270][randInt(rng, 0, 2)];
-      if (kind === 'dilate') { var ki = randInt(rng, 0, 2); rule.k = [2, 3, 0.5][ki]; rule.kText = ['2', '3', '1/2'][ki]; }
-      for (var attempt = 0; attempt < 400; attempt++) {
+      if (kind === 'rotate') rule.deg = vr.deg;
+      if (kind === 'dilate') { rule.k = vr.k; rule.kText = vr.kText; }
+      for (var attempt = 0; attempt < TRANSFORM_ATTEMPTS; attempt++) {
         if (kind === 'translate') { rule.dx = nonZeroRandInt(rng, -6, 6); rule.dy = nonZeroRandInt(rng, -6, 6); }
         var tri = [];
         for (var v = 0; v < 3; v++) {
@@ -1092,10 +1411,58 @@
           }
         }
         if (close) continue;
-        return tri.map(function (p, i) { return ptStr('ABC'.charAt(i), p[0], p[1]); }).join(' ') + '; ' + ruleText(rule);
+        var text = tri.map(function (p, i) { return ptStr('ABC'.charAt(i), p[0], p[1]); }).join(' ') + '; ' + ruleText(rule);
+        if (!keyLabelsFit(text, opts)) continue;
+        return text;
       }
     }
     return 'A(1, 2) B(4, 2) C(1, 5); translate 1 1'; // only a sheet range too small for any triangle gets here
+  }
+
+  // Whole numbers; each line crosses 4+ units of the plane; a system crosses at a lattice point inside.
+  var INEQ_OPS = ['<', '>', '≤', '≥'];
+  function visibleLength(rel, range) {
+    var mk = boundaryMark(rel);
+    var seg = clipLineToRect(mk.a, mk.b, mk.c, range.xMin, range.xMax, range.yMin, range.yMax);
+    return seg ? Math.sqrt(dist2(seg[0], seg[1])) : 0;
+  }
+  // whole numbers strictly inside (lo, hi), and within -lim..lim
+  function innerInts(lo, hi, lim) { return { lo: Math.max(Math.floor(lo) + 1, -lim), hi: Math.min(Math.ceil(hi) - 1, lim) }; }
+  function lineRel(op, m, b) { var r = { op: op, vertical: false, m: frac(m), b: frac(b) }; r.text = relationText(r); return r; }
+  function generateInequality(opts, rng) {
+    var range = effectiveRange(opts);
+    var xs = innerInts(range.xMin, range.xMax, 5), ys = innerInts(range.yMin, range.yMax, 5);
+    for (var attempt = 0; attempt < 400; attempt++) {
+      var op = INEQ_OPS[randInt(rng, 0, 3)];
+      var pick = rng(), rel;
+      if (pick < 1 / 8 && xs.hi >= xs.lo) {
+        rel = { op: op, vertical: true, c: frac(randInt(rng, xs.lo, xs.hi)) };
+        rel.text = relationText(rel);
+      } else if (pick < 2 / 8 && ys.hi >= ys.lo) {
+        rel = lineRel(op, 0, randInt(rng, ys.lo, ys.hi));
+      } else {
+        rel = lineRel(op, nonZeroRandInt(rng, -3, 3), randInt(rng, Math.max(-5, Math.ceil(range.yMin)), Math.min(5, Math.floor(range.yMax))));
+      }
+      if (visibleLength(rel, range) >= 4) return rel.text;
+    }
+    return 'y > x';
+  }
+  function generateSystem(opts, rng, withOps) {
+    var range = effectiveRange(opts);
+    var xs = innerInts(range.xMin, range.xMax, 5), ys = innerInts(range.yMin, range.yMax, 5);
+    for (var attempt = 0; attempt < 400 && xs.hi >= xs.lo && ys.hi >= ys.lo; attempt++) {
+      var x0 = randInt(rng, xs.lo, xs.hi), y0 = randInt(rng, ys.lo, ys.hi);
+      var m1 = nonZeroRandInt(rng, -3, 3), m2 = nonZeroRandInt(rng, -3, 3);
+      if (m1 === m2) continue;
+      var b1 = y0 - m1 * x0, b2 = y0 - m2 * x0;
+      if (Math.abs(b1) > 8 || Math.abs(b2) > 8) continue;
+      var r1 = lineRel(withOps ? INEQ_OPS[randInt(rng, 0, 3)] : '=', m1, b1);
+      var r2 = lineRel(withOps ? INEQ_OPS[randInt(rng, 0, 3)] : '=', m2, b2);
+      if (visibleLength(r1, range) < 4 || visibleLength(r2, range) < 4) continue;
+      if (!withOps && !keyLabelsFit(r1.text + ' and ' + r2.text, opts)) continue;
+      return r1.text + ' and ' + r2.text;
+    }
+    return withOps ? 'y > x and y ≤ -x + 2' : 'y = x and y = -x + 2';
   }
 
   // type: 'linear' (y = mx + b), 'quadratic' (y = ax^2 + bx + c), or one of
@@ -1105,9 +1472,19 @@
   // deterministic.
   function generateProblem(type, opts, rng) {
     rng = rng || Math.random;
-    if (type === 'points') return 'Plot ' + generatePointsList(opts, rng);
-    if (type === 'name') return 'Name each point: ' + generatePointsList(opts, rng);
+    if (type === 'points' || type === 'name') {
+      // a list whose labels cannot all be placed clear on every plane size is dealt again
+      var lead = type === 'points' ? 'Plot ' : 'Name each point: ', text;
+      for (var tries = 0; tries < 60; tries++) {
+        text = lead + generatePointsList(opts, rng);
+        if (keyLabelsFit(text, opts)) break;
+      }
+      return text;
+    }
     if (type === 'transform') return generateTransform(opts, rng);
+    if (type === 'inequality') return generateInequality(opts, rng);
+    if (type === 'system') return generateSystem(opts, rng, false);
+    if (type === 'system-ineq') return generateSystem(opts, rng, true);
     if (type === 'quadratic') {
       var a = nonZeroRandInt(rng, -2, 2);
       var b = randInt(rng, -4, 4);
@@ -1131,35 +1508,63 @@
      the only difference is a caption band reserved above each plane for the
      problem text, and — when showAnswer is on — a parsed plotFn handed to
      that plane's onePlaneSvg call. */
-  function renderWorksheet(opts) {
-    var page = pageSize(opts.orientation);
-    var headerH = headerBlockHeight(opts.header);
+  // A worksheet's cells: where each sits, its caption band and, on a sheet with
+  // a plane problem (anyPlane), the inset plane. Shared by renderWorksheet and
+  // by the transformation generator's check that its key's labels fit.
+  function worksheetGeometry(orientation, header, copiesIn, anyPlane) {
+    var page = pageSize(orientation);
+    var headerH = headerBlockHeight(header);
     var usableW = page.w - MARGIN * 2;
     var usableH = page.h - MARGIN * 2 - headerH;
-    var copies = PLANE_LAYOUTS[opts.copies] ? opts.copies : 1;
+    var copies = PLANE_LAYOUTS[copiesIn] ? copiesIn : 1;
     var layout = PLANE_LAYOUTS[copies];
-
-    var problems = Array.isArray(opts.problems) ? opts.problems.slice(0, copies) : [];
-    while (problems.length < copies) problems.push('');
-
     var cellW = (usableW - (layout.cols - 1) * PLANE_GUTTER) / layout.cols;
     var cellH = (usableH - (layout.rows - 1) * PLANE_GUTTER) / layout.rows;
     var captionSize = layout.cols >= 3 ? 0.11 : 0.14;
     // A plane problem (M11) has a two-line caption, so a sheet holding one
     // gets a taller caption band; a sheet of expressions keeps the old band
     // and draws exactly what it always drew.
-    var parsed = problems.map(function (t) { return parseWorksheetProblem(opts.problemType, t); });
-    var anyPlane = parsed.some(Boolean);
     var captionLineH = captionSize * 1.35;
     var captionH = anyPlane ? Math.min(cellH * 0.3, captionLineH * 2 + 0.1) : Math.min(0.32, cellH * 0.22);
     var planeH = cellH - captionH;
+    var cells = [];
+    for (var idx = 0; idx < copies; idx++) {
+      var col = idx % layout.cols, row = Math.floor(idx / layout.cols);
+      var cellX = MARGIN + col * (cellW + PLANE_GUTTER);
+      var cellY = MARGIN + headerH + row * (cellH + PLANE_GUTTER);
+      // On a sheet with a plane problem the plane is inset in its cell, so the
+      // axis numbers at its edges ("−10", "10") stay inside the cell and clear
+      // of the caption; a sheet of expressions keeps the old full-cell plane.
+      cells.push({ x: cellX, y: cellY, plane: anyPlane ?
+        { x: cellX + PLANE_INSET_X, y: cellY + captionH + PLANE_INSET_Y, w: cellW - 2 * PLANE_INSET_X, h: planeH - 2 * PLANE_INSET_Y } :
+        { x: cellX, y: cellY + captionH, w: cellW, h: planeH } });
+    }
+    return { page: page, headerH: headerH, copies: copies, layout: layout, cellW: cellW, cellH: cellH,
+      captionSize: captionSize, captionH: captionH, planeH: planeH, cells: cells };
+  }
+
+  function renderWorksheet(opts) {
+    var copies = PLANE_LAYOUTS[opts.copies] ? opts.copies : 1;
+    var problems = Array.isArray(opts.problems) ? opts.problems.slice(0, copies) : [];
+    while (problems.length < copies) problems.push('');
+    var parsed = problems.map(function (t) { return parseWorksheetProblem(opts.problemType, t); });
+    var anyPlane = parsed.some(Boolean);
+    var G = worksheetGeometry(opts.orientation, opts.header, copies, anyPlane);
+    var page = G.page, headerH = G.headerH;
+    var cellW = G.cellW, cellH = G.cellH, captionSize = G.captionSize, captionH = G.captionH;
 
     var captionParts = [];
     var planeParts = [];
     var plottedCount = 0;
     var cells = [];
     function captionLines(i) {
-      var ls = parsed[i] ? parsed[i].caption.slice() : [problems[i] || ''];
+      var ls = parsed[i] ? ((opts.showAnswer && parsed[i].keyCaption) || parsed[i].caption).slice() : [problems[i] || ''];
+      // a typed system whose lines cross off this sheet's planes: the key names the point in words
+      var sol = parsed[i] && parsed[i].kind === 'system' && parsed[i].solution;
+      if (opts.showAnswer && sol) {
+        var rg = effectiveRange(opts), sx = fVal(sol.x), sy = fVal(sol.y);
+        if (sx < rg.xMin || sx > rg.xMax || sy < rg.yMin || sy > rg.yMax) ls[1] = 'Solution: (' + fStr(sol.x) + ', ' + fStr(sol.y) + '), off this plane.';
+      }
       ls[0] = (i + 1) + ') ' + ls[0];
       return ls;
     }
@@ -1176,9 +1581,7 @@
       sheetCaptionSize = Math.max(0.07, sheetCaptionSize);
     }
     for (var idx = 0; idx < copies; idx++) {
-      var col = idx % layout.cols, row = Math.floor(idx / layout.cols);
-      var cellX = MARGIN + col * (cellW + PLANE_GUTTER);
-      var cellY = MARGIN + headerH + row * (cellH + PLANE_GUTTER);
+      var cellX = G.cells[idx].x, cellY = G.cells[idx].y;
       var problemText = problems[idx] || '';
       var plane = parsed[idx];
 
@@ -1206,12 +1609,7 @@
         var fn = parseGraphExpression(problemText);
         if (fn) { planeOpts.plotFn = fn; plottedCount++; }
       }
-      // On a sheet with a plane problem the plane is inset in its cell, so the
-      // axis numbers at its edges ("−10", "10") stay inside the cell and clear
-      // of the caption; a sheet of expressions keeps the old full-cell plane.
-      var pr = anyPlane ?
-        { x: cellX + PLANE_INSET_X, y: cellY + captionH + PLANE_INSET_Y, w: cellW - 2 * PLANE_INSET_X, h: planeH - 2 * PLANE_INSET_Y } :
-        { x: cellX, y: cellY + captionH, w: cellW, h: planeH };
+      var pr = G.cells[idx].plane;
       cells.push({ x: cellX, y: cellY, w: cellW, h: cellH, captionH: captionH, plane: pr, kind: plane ? plane.kind : 'expr' });
       planeParts.push(onePlaneSvg(planeOpts, pr.x, pr.y, pr.w, pr.h));
     }
@@ -2064,6 +2462,8 @@
     clipPolygonToRect: clipPolygonToRect,
     planeFrame: planeFrame,
     onePlaneSvg: onePlaneSvg,
+    parseRelation: readRelation,
+    clipLineToRect: clipLineToRect,
     PLANE_TYPES: PLANE_TYPES
   };
 })(typeof window !== 'undefined' ? window : global);
