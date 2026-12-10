@@ -13,6 +13,12 @@
 // always give their stated whole-number solution inside the spec's ranges, and settings clamp.
 // Exactness past 2^53 (AI-231b): the verifier's repro is refused, and add, sub, mul, div and apply at the
 // input limit match a BigInt reference.
+// M18 part 2 (AI-259): the both-sides generator never gives x = 0 (it did on 47 of seeds 1-500, where
+// adding 3x to one side left the beam level), checked over seeds 1-2,000 of every kind with an exact
+// checker of its own (the solution is the stated x, a(x) + b = c(x) + d in BigInt); oneSided() says which
+// pan is heavier, matches the sign of the exact imbalance, is level in exactly its three named cases
+// (identity, an x term at x = 0, multiplying a side worth 0), and finishing it on the other side gives
+// apply()'s both-sides result, over 3,000 equations and random operations.
 // Last, the mutants of eb-core.js, each of which must fail at least one check.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -224,6 +230,85 @@ function run(E) {
     }
     eq(unbalanced, 0, `every both-sides operation keeps the scale level at the solution (${steps} steps, ${refused} refused)`);
     eq(oneSidedLevel, 0, 'every one-sided operation tips the scale');
+
+    // ---- AI-259: the both-sides generator, checked exactly, seed by seed ----
+    {
+      // an independent check in BigInt: a x + b = c x + d at the stated x, and (a − c) ≠ 0
+      const val = (r) => [BigInt(r.n), BigInt(r.d)];
+      const at = (sd, x) => { const [an, ad] = val(sd.a), [bn, bd] = val(sd.b); return [an * x * bd + bn * ad, ad * bd]; };
+      const same = ([p, q], [r, s2]) => p * s2 === r * q;
+      let bad = 0, zero = 0, flat = 0;
+      for (const kind of E.KINDS) {
+        for (let seed = 1; seed <= 2000; seed++) {
+          const g = E.makeEquation(kind, E.makeRng(seed));
+          const x = BigInt(g.x);
+          const e = g.eq;
+          const unique = !(BigInt(e.l.a.n) * BigInt(e.r.a.d) === BigInt(e.r.a.n) * BigInt(e.l.a.d));
+          if (!unique || !same(at(e.l, x), at(e.r, x)) || !Number.isInteger(g.x)) { bad++; if (bad < 4) ok(false, `${kind} seed ${seed}: ${E.describe(e)} is not solved by ${g.x}`); }
+          if (kind === 'both-sides') {
+            if (g.x === 0) zero++;
+            // adding the right side's x term to one side only must tip the beam
+            const one = E.oneSided(e, 'subx', e.r.a, 'l', E.rat(g.x));
+            if (!one.heavier) flat++;
+          }
+        }
+      }
+      eq(bad, 0, 'seeds 1-2,000 of every kind: the stated x solves the equation, checked in BigInt');
+      eq(zero, 0, 'no both-sides equation has x = 0 (seeds 1-2,000)');
+      eq(flat, 0, 'so subtracting its x term from one side always tips the beam');
+    }
+
+    // ---- AI-259: oneSided ----
+    {
+      const base = P('2x + 3 = 11'), four = E.rat(4);
+      const a = E.oneSided(base, 'sub', 3, 'l', four);
+      eq([E.describe(a.eq), a.heavier, a.why], ['2x = 11', 'right', null], 'subtract 3 from the left only: 2x = 11, the right is heavier');
+      const b = E.oneSided(base, 'add', 3, 'l', four);
+      eq([E.describe(b.eq), b.heavier], ['2x + 6 = 11', 'left'], 'add 3 to the left only: the left is heavier');
+      const c = E.oneSided(P('5x − 4 = 3x + 8'), 'subx', 3, 'r', E.rat(6));
+      eq([E.describe(c.eq), c.heavier], [`5x ${M} 4 = 8`, 'left'], 'subtract 3x from the right only: 5x − 4 = 8, the left is heavier');
+      eq(E.oneSided(base, 'add', 0, 'l', four).why, 'identity', 'adding 0 to one side is level: identity');
+      eq(E.oneSided(base, 'div', 1, 'r', four).why, 'identity', 'dividing one side by 1 is level: identity');
+      eq(E.oneSided(base, 'mul', -1, 'r', four).heavier, 'left', 'multiplying the right by −1 makes it −11: the left is heavier');
+      const z = P('3x + 2 = x + 2');   // x = 0
+      const zx = E.oneSided(z, 'addx', 2, 'l', E.rat(0));
+      eq([zx.heavier, zx.why], [null, 'x-zero'], 'an x term on one side when x = 0 is level: x-zero');
+      const zs = P('2x + 6 = 0');      // the sides weigh 0 at x = −3
+      const zm = E.oneSided(zs, 'mul', 5, 'l', E.rat(-3));
+      eq([E.describe(zm.eq), zm.heavier, zm.why], ['10x + 30 = 0', null, 'side-zero'], 'multiplying a side worth 0 is level: side-zero');
+      ok(/left or the right/.test(E.oneSided(base, 'add', 3, 'both', four).error || ''), 'oneSided refuses both sides');
+      ok(E.oneSided(base, 'div', 0, 'l', four).eq === null, 'and dividing one side by 0');
+      // property: heavier follows the exact sign of the imbalance; level only in the three cases; the other side finishes it
+      const r3 = E.makeRng(259);
+      const pick = (lo, hi) => lo + Math.floor(r3() * (hi - lo + 1));
+      let wrong = 0, cases = 0;
+      const amt = () => [E.rat(0), E.rat(1), E.rat(-1), E.rat(pick(-12, 12)), E.rat(pick(-9, 9), pick(2, 5))][pick(0, 4)];
+      for (let i = 0; i < 3000; i++) {
+        // a third of them have a side worth 0 or x = 0, so every case comes up
+        const g = E.makeEquation(E.KINDS[i % 3], r3);
+        let e = g.eq, x = E.rat(g.x);
+        if (i % 7 === 0) { e = E.make(E.rat(pick(1, 6)), E.rat(pick(-9, 9)), E.rat(0), E.rat(0)); x = E.solution(e); }
+        if (i % 11 === 0) { const k = pick(2, 6), d = pick(-9, 9); e = E.make(E.rat(k), E.rat(d), E.rat(1), E.rat(d)); x = E.rat(0); }
+        for (let s = 0; s < 4; s++) {
+          const op = E.OPS[pick(0, 5)], n = amt(), side = r3() < 0.5 ? 'l' : 'r';
+          const o = E.oneSided(e, op, n, side, x);
+          if (!o.eq) continue;
+          cases++;
+          const d = E.imbalance(o.eq, x);
+          const sign = E.isZero(d) ? null : (Number(d.n) > 0 ? 'left' : 'right');
+          if (o.heavier !== sign) wrong++;
+          const sd = side === 'l' ? e.l : e.r;
+          const identity = (op === 'mul' || op === 'div') ? E.eq(n, E.rat(1)) : E.isZero(n);
+          const expectWhy = !E.isZero(d) ? null : identity ? 'identity' : (op === 'addx' || op === 'subx') ? (E.isZero(x) ? 'x-zero' : 'BAD') : (E.isZero(E.evalSide(sd, x)) ? 'side-zero' : 'BAD');
+          if (o.why !== expectWhy) wrong++;
+          const fin = E.apply(o.eq, op, n, side === 'l' ? 'r' : 'l'), both = E.apply(e, op, n);
+          if (both.eq && (!fin.eq || E.describe(fin.eq) !== E.describe(both.eq))) wrong++;
+          if (both.eq) e = both.eq;
+        }
+      }
+      eq(wrong, 0, `oneSided over ${cases} cases: heavier is the exact sign, level only in the three cases, the other side finishes it`);
+      ok(cases > 8000, `enough one-sided cases (${cases})`);
+    }
     ok(steps > 15000, `enough steps were taken (${steps})`);
 
     // ---- exact past 2^53 (AI-231b) ----
@@ -321,6 +406,10 @@ const MUTANTS = [
   ['two-step off by one', 'e = make(R(a), R(b), ZERO, R(a * x + b));', 'e = make(R(a), R(b), ZERO, R(a * x + b + 1));'],
   ['no tilt clamp', 'return Math.max(-MAX_TILT, Math.min(MAX_TILT, deg));', 'return deg;'],
   ['no solution reads all numbers', "return isZero(c) ? 'all numbers' : 'no solution';", "return 'all numbers';"],
+  ['both-sides may give x = 0', 'do { x = int(rng, -9, 9); } while (x === 0);\n        b = int(rng, -12, 12);', 'x = int(rng, -9, 9);\n        b = int(rng, -12, 12);'],
+  ['oneSided heavier backwards', "var heavier = isZero(d) ? null : (d.n > 0 ? 'left' : 'right');", "var heavier = isZero(d) ? null : (d.n > 0 ? 'right' : 'left');"],
+  ['oneSided calls every level case x-zero', "why = identity ? 'identity' : xTerm ? 'x-zero' : 'side-zero';", "why = identity ? 'identity' : 'x-zero';"],
+  ['oneSided does both sides', 'var r = apply(e, op, n, where);\n    if (!r.eq) return { eq: null', 'var r = apply(e, op, n);\n    if (!r.eq) return { eq: null'],
 ];
 for (const [name, from, to] of MUTANTS) {
   if (!SRC.includes(from)) { console.log(`  FAIL mutant "${name}": its target text is gone from eb-core.js`); failed++; continue; }

@@ -155,7 +155,8 @@ try {
 
   /* ── the snapshot is the whole stage; fullscreen ── */
   const shot = await page.evaluate(() => SimKit.snapshot.stage(document.getElementById('stage'), { width: 900 }).then(b => createImageBitmap(b)).then(i => [i.width, i.height]));
-  ok(shot[0] === 1800 && shot[1] >= 590 && shot[1] <= 610, 'the snapshot is the whole stage, 1800 by about 600: ' + shot);
+  /* 1800 by 1200 since part 2 put the graphs under the scene (was 1800 by 600; smoke-fm-graphs.mjs holds the graphs) */
+  ok(shot[0] === 1800 && shot[1] >= 1190 && shot[1] <= 1210, 'the snapshot is the whole stage, the scene and its graphs, 1800 by about 1200: ' + shot);
   await page.click('#full');
   await settle(page, 300);
   ok(await page.evaluate(() => document.getElementById('simApp').classList.contains('is-fullscreen')), 'Fullscreen puts the stage and its controls full screen');

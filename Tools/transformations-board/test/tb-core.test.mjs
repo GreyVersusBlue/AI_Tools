@@ -2,6 +2,11 @@
 //
 //   node Tools/transformations-board/test/tb-core.test.mjs   (npm run test:transformations-board-core)
 //
+// Part 2 (AI-260) is at the end: rotation about the origin and a chosen center (90°, 180°, 270° either way), dilation
+// (whole, fraction and negative factors, about any center), chains of up to six steps with one rule for the whole
+// chain, the area × k² readout, more mutants, and an exact checker of its own (BigInt fractions, the textbook formulas
+// written out again) over 3,000 seeds, which also reads each rule text back as arithmetic.
+//
 // Pins the spec's numbers on triangle A(1, 2) B(4, 2) C(1, 5): reflect over the x-axis, the y-axis, y = x and
 // y = −x, translate (3, −2), reflect over x = a and y = b, and reflect over the y-axis then translate (1, 0)
 // (two applyAll calls; chaining as a feature of the page is part 2); the rule text and the sentence of each;
@@ -199,6 +204,222 @@ ok(zeroArea < N / 100, `almost every random polygon had area (${zeroArea} did no
     if (K.orientation(img) !== -K.orientation(poly) && K.orientation(poly) !== 0) sidesBroken++;
   }
   ok(sidesBroken > 150, `the orientation property catches (−y, x) passed off as a reflection (it is a rotation): ${sidesBroken} of 200`);
+}
+
+/* =====================================================================================================
+   PART 2 (AI-260): rotation about the origin and about a chosen center, dilation (fractions too), chains.
+   ===================================================================================================== */
+const O = K.pt(0, 0);
+const rot = (deg, dir, c = O) => ({ kind: 'rotate', deg, dir, centre: c });
+const dil = (k, c = O) => ({ kind: 'dilate', k, centre: c });
+const TABLE2 = [
+  ['rotate 90° counterclockwise', rot(90, 'ccw'), [[-2, 1], [-2, 4], [-5, 1]], `(x, y) → (${M}y, x)`, 'Rotation 90° counterclockwise about the origin'],
+  ['rotate 180°', rot(180, 'ccw'), [[-1, -2], [-4, -2], [-1, -5]], `(x, y) → (${M}x, ${M}y)`, 'Rotation 180° about the origin'],
+  ['rotate 180° clockwise (the same)', rot(180, 'cw'), [[-1, -2], [-4, -2], [-1, -5]], `(x, y) → (${M}x, ${M}y)`, 'Rotation 180° about the origin'],
+  ['rotate 90° clockwise', rot(90, 'cw'), [[2, -1], [2, -4], [5, -1]], `(x, y) → (y, ${M}x)`, 'Rotation 90° clockwise about the origin'],
+  ['rotate 270° counterclockwise', rot(270, 'ccw'), [[2, -1], [2, -4], [5, -1]], `(x, y) → (y, ${M}x)`, 'Rotation 270° counterclockwise about the origin'],
+  ['rotate 270° clockwise', rot(270, 'cw'), [[-2, 1], [-2, 4], [-5, 1]], `(x, y) → (${M}y, x)`, 'Rotation 270° clockwise about the origin'],
+  ['rotate 90° counterclockwise about (1, 1)', rot(90, 'ccw', K.pt(1, 1)), [[0, 1], [0, 4], [-3, 1]], `(x, y) → (2 ${M} y, x)`, 'Rotation 90° counterclockwise about the point (1, 1)'],
+  ['rotate 90° clockwise about (1, 1)', rot(90, 'cw', K.pt(1, 1)), [[2, 1], [2, -2], [5, 1]], `(x, y) → (y, 2 ${M} x)`, 'Rotation 90° clockwise about the point (1, 1)'],
+  ['rotate 180° about (−2, 3)', rot(180, 'ccw', K.pt(-2, 3)), [[-5, 4], [-8, 4], [-5, 1]], `(x, y) → (${M}4 ${M} x, 6 ${M} y)`, `Rotation 180° about the point (${M}2, 3)`],
+  ['rotate 90° counterclockwise about (4, 2) (B stays)', rot(90, 'ccw', K.pt(4, 2)), [[4, -1], [4, 2], [1, -1]], `(x, y) → (6 ${M} y, x ${M} 2)`, 'Rotation 90° counterclockwise about the point (4, 2)'],
+  ['dilate 2 about the origin', dil(r(2)), [[2, 4], [8, 4], [2, 10]], '(x, y) → (2x, 2y)', 'Dilation by a scale factor of 2 centered at the origin (an enlargement)'],
+  ['dilate 3 about the origin', dil(r(3)), [[3, 6], [12, 6], [3, 15]], '(x, y) → (3x, 3y)', 'Dilation by a scale factor of 3 centered at the origin (an enlargement)'],
+  ['dilate 1/2 about (1, 2)', dil(r(1, 2), K.pt(1, 2)), [[1, 2], ['5/2', 2], [1, '7/2']], '(x, y) → (0.5x + 0.5, 0.5y + 1)', 'Dilation by a scale factor of 0.5 centered at the point (1, 2) (a reduction)'],
+  ['dilate 1/2 about the origin: odd vertices go to halves', dil(r(1, 2)), [['1/2', 1], [2, 1], ['1/2', '5/2']], '(x, y) → (0.5x, 0.5y)', 'Dilation by a scale factor of 0.5 centered at the origin (a reduction)'],
+  ['dilate 1/3 about the origin: thirds', dil(r(1, 3)), [['1/3', '2/3'], ['4/3', '2/3'], ['1/3', '5/3']], '(x, y) → (x/3, y/3)', 'Dilation by a scale factor of 1/3 centered at the origin (a reduction)'],
+  ['dilate 3/2 about (1, 5)', dil(r(3, 2), K.pt(1, 5)), [[1, '1/2'], ['11/2', '1/2'], [1, 5]], `(x, y) → (1.5x ${M} 0.5, 1.5y ${M} 2.5)`, 'Dilation by a scale factor of 1.5 centered at the point (1, 5) (an enlargement)'],
+  ['dilate −1 about the origin (a half-turn)', dil(r(-1)), [[-1, -2], [-4, -2], [-1, -5]], `(x, y) → (${M}x, ${M}y)`, `Dilation by a scale factor of ${M}1 centered at the origin (the same size, turned 180° about the center)`],
+  ['dilate 1 (nothing moves)', dil(r(1)), [[1, 2], [4, 2], [1, 5]], '(x, y) → (x, y)', 'Dilation by a scale factor of 1 centered at the origin (the same size)'],
+];
+const CHAINS = [
+  ['reflect over the y-axis, then translate (1, 0)', [{ kind: 'reflect', axis: 'y' }, { kind: 'translate', dx: r(1), dy: r(0) }], [[0, 2], [-3, 2], [0, 5]], `(x, y) → (1 ${M} x, y)`],
+  ['rotate 90° counterclockwise, then reflect over the x-axis (= reflect over y = −x)', [rot(90, 'ccw'), { kind: 'reflect', axis: 'x' }], [[-2, -1], [-2, -4], [-5, -1]], `(x, y) → (${M}y, ${M}x)`],
+  ['dilate 2, then translate (−1, 3), then rotate 180° about (0, 1)', [dil(r(2)), { kind: 'translate', dx: r(-1), dy: r(3) }, rot(180, 'ccw', K.pt(0, 1))], [[-1, -5], [-7, -5], [-1, -11]], `(x, y) → (1 ${M} 2x, ${M}1 ${M} 2y)`],
+  ['dilate 1/2 then dilate 2 about the same point give the polygon back', [dil(r(1, 2), K.pt(3, -1)), dil(r(2), K.pt(3, -1))], [[1, 2], [4, 2], [1, 5]], '(x, y) → (x, y)'],
+];
+function specFailures2(T) {
+  const bad = [];
+  const tri = [T.pt(1, 2), T.pt(4, 2), T.pt(1, 5)];
+  for (const [name, op, pts, rule, sentence] of TABLE2) {
+    let got;
+    try { got = coords(T.applyAll(op, tri)); } catch (e) { bad.push(name + ': threw ' + e.message); continue; }
+    if (JSON.stringify(got) !== JSON.stringify(want(pts))) bad.push(`${name}: ${JSON.stringify(got)} not ${JSON.stringify(want(pts))}`);
+    let rt; try { rt = T.ruleText(op); } catch (e) { rt = 'threw'; }
+    if (rt !== rule) bad.push(`${name}: rule ${JSON.stringify(rt)} not ${JSON.stringify(rule)}`);
+    let w; try { w = T.words(op); } catch (e) { w = 'threw'; }
+    if (w !== sentence) bad.push(`${name}: words ${JSON.stringify(w)} not ${JSON.stringify(sentence)}`);
+  }
+  for (const [name, ops, pts, rule] of CHAINS) {
+    try {
+      const got = coords(T.compose(ops, tri));
+      if (JSON.stringify(got) !== JSON.stringify(want(pts))) bad.push(`${name}: ${JSON.stringify(got)}`);
+      const st = T.stages(ops, tri);
+      if (st.length !== ops.length + 1 || JSON.stringify(coords(st[st.length - 1])) !== JSON.stringify(want(pts)) || st[0] !== tri) bad.push(`${name}: stages`);
+      const rt = T.ruleText({ kind: 'chain', ops });
+      if (rt !== rule) bad.push(`${name}: chain rule ${JSON.stringify(rt)} not ${JSON.stringify(rule)}`);
+    } catch (e) { bad.push(name + ': threw ' + e.message); }
+  }
+  try {
+    /* the dilation's area: 4.5 → 18 (the spec's "6 → 24" is the wrong area, see part 1) */
+    const big = T.applyAll(dil(T.rat(2)), tri);
+    if (T.format(T.area(big)) !== '18') bad.push('dilate 2: area ' + T.format(T.area(big)));
+    const sim = T.similarity(dil(T.rat(2)));
+    if (!sim || sim.text !== 'area × 4' || !T.eq(sim.area, T.rat(4))) bad.push('similarity of a dilation by 2');
+    const half = T.similarity(dil(T.rat(-1, 2)));
+    if (!half || half.text !== 'area × 0.25' || !T.eq(half.abs, T.rat(1, 2))) bad.push('similarity of a dilation by −1/2');
+    if (T.similarity(rot(90, 'ccw')) !== null) bad.push('a rotation keeps the size');
+    const cs = T.chainScale([dil(T.rat(2)), rot(90, 'cw'), dil(T.rat(-3, 2))]);
+    if (!T.eq(cs.abs, T.rat(3)) || !T.eq(cs.area, T.rat(9))) bad.push('chainScale 2 × 3/2 = 3, area 9');
+    if (T.keepsOrientation([{ kind: 'reflect', axis: 'x' }, rot(90, 'ccw')]) !== false || T.keepsOrientation([{ kind: 'reflect', axis: 'x' }, { kind: 'reflect', axis: 'y' }, dil(T.rat(-2))]) !== true) bad.push('keepsOrientation');
+    if (T.primed(0) !== 'A′' || T.primed(1, 2) !== 'B″' || T.primed(2, 3) !== 'C‴' || T.primed(0, 4) !== 'A⁗' || T.primed(0, 6) !== 'A′′′′′′') bad.push('primes');
+  } catch (e) { bad.push('part 2 measures threw ' + e.message); }
+  return bad;
+}
+eq(specFailures2(K), [], 'part 2: the spec table on the real kit');
+for (const [name, op, pts] of TABLE2) eq(coords(K.applyAll(op, tri)), want(pts), name);
+eq(K.area(K.applyAll(dil(r(2)), tri)), { n: 18, d: 1 }, 'dilate by 2: area 9/2 → 18, ×4 (the spec\'s 6 → 24 starts from the wrong area)');
+eq(K.applyAll(dil(r(1, 2), K.pt(1, 2)), tri).map(p => K.format(p.x, 'fraction') + ',' + K.format(p.y, 'fraction')), ['1,2', '5/2,2', '1,7/2'], 'dilate 1/2 about (1, 2) is exact: 5/2 and 7/2, never 2.4999');
+eq(K.ruleText(dil(r(1, 2), K.pt(1, 2)), 'fraction'), '(x, y) → (x/2 + 1/2, y/2 + 1)', 'a fraction factor in the fraction style is x/2');
+eq(K.ruleText(dil(r(-2, 3), K.pt(1, 1))), `(x, y) → (5/3 ${M} 2x/3, 5/3 ${M} 2y/3)`, 'a negative fraction that does not end: number first, 2x/3');
+ok(K.validOp(rot(90, 'cw', K.pt(1, 1))) && K.validOp(dil(r(-1, 2), K.pt(0, 3))), 'validOp accepts a rotation and a dilation');
+ok(!K.validOp(rot(45, 'ccw')) && !K.validOp(rot(90, 'left')) && !K.validOp({ kind: 'rotate', deg: 90, dir: 'ccw' }) && !K.validOp(dil(r(0))) &&
+  !K.validOp({ kind: 'dilate', k: 2, centre: O }) && !K.validOp({ kind: 'dilate', k: r(2), centre: { x: 1, y: 2 } }), 'validOp refuses 45°, a bad direction, no center, a zero factor, a plain number and a float center');
+threw = false; try { K.dilate(K.pt(1, 1), K.rat(0), O); } catch (e) { threw = true; } ok(threw, 'a dilation by 0 throws');
+threw = false; try { K.rotate(K.pt(1, 1), 45, 'ccw', O); } catch (e) { threw = true; } ok(threw, 'a rotation by 45° throws');
+
+/* ---------- part 2 mutants ---------- */
+const swap2 = (fn) => {
+  const m = Object.assign({}, K, fn(K));
+  if (!fn(K).apply) m.apply = (op, p) => op.kind === 'rotate' ? m.rotate(p, op.deg, op.dir, op.centre) : op.kind === 'dilate' ? m.dilate(p, op.k, op.centre) : K.apply(op, p);
+  m.applyAll = (op, poly) => poly.map(p => m.apply(op, p));
+  if (!fn(K).stages) m.stages = (ops, poly) => { const out = [poly]; ops.forEach(op => out.push(m.applyAll(op, out[out.length - 1]))); return out; };
+  if (!fn(K).compose) m.compose = (ops, poly) => { const s = m.stages(ops, poly); return s[s.length - 1]; };
+  return m;
+};
+const MUTANTS2 = {
+  '90° counterclockwise turns clockwise': swap2(T => ({ rotate: (p, d, dir, c) => T.rotate(p, d, dir === 'ccw' ? 'cw' : 'ccw', c) })),
+  'a rotation ignores its center': swap2(T => ({ rotate: (p, d, dir) => T.rotate(p, d, dir, T.pt(0, 0)) })),
+  'the center\'s x and y mixed up in a rotation': swap2(T => ({ rotate: (p, d, dir, c) => T.rotate(p, d, dir, { x: c.y, y: c.x }) })),
+  '90° about C as (cx − (y − cy), cy + (x − cy))': swap2(T => ({ rotate: (p, d, dir, c) => d === 90 && dir === 'ccw' ? { x: T.sub(c.x, T.sub(p.y, c.y)), y: T.add(c.y, T.sub(p.x, c.y)) } : T.rotate(p, d, dir, c) })),
+  '270° taken as 90°': swap2(T => ({ rotate: (p, d, dir, c) => T.rotate(p, d === 270 ? 90 : d, dir, c) })),
+  'a dilation ignores its center': swap2(T => ({ dilate: (p, k) => T.dilate(p, k, T.pt(0, 0)) })),
+  'a dilation as C + kP': swap2(T => ({ dilate: (p, k, c) => ({ x: T.add(c.x, T.mul(k, p.x)), y: T.add(c.y, T.mul(k, p.y)) }) })),
+  'a dilation by 1/k': swap2(T => ({ dilate: (p, k, c) => T.dilate(p, T.rat(k.d * Math.sign(k.n), Math.abs(k.n)), c) })),
+  'a chain applied last step first': swap2(T => ({ stages: (ops, poly) => T.stages(ops.slice().reverse(), poly) })),
+  'the chain rule composed the wrong way round': swap2(T => ({ ruleText: (op, s) => op.kind === 'chain' ? T.ruleText({ kind: 'chain', ops: op.ops.slice().reverse() }, s) : T.ruleText(op, s) })),
+  'the rule of a rotation about a center leaves the center out': swap2(T => ({ ruleText: (op, s) => op.kind === 'rotate' ? T.ruleText(Object.assign({}, op, { centre: T.pt(0, 0) }), s) : T.ruleText(op, s) })),
+  'the rule of a dilation drops the number part': swap2(T => ({ ruleText: (op, s) => op.kind === 'dilate' ? T.ruleText(Object.assign({}, op, { centre: T.pt(0, 0) }), s) : T.ruleText(op, s) })),
+  'the sentence says clockwise for counterclockwise': swap2(T => ({ words: (op, s) => T.words(op, s).replace('counterclockwise', 'clockwise') })),
+  'the sentence of a dilation calls 0.5 an enlargement': swap2(T => ({ words: (op, s) => T.words(op, s).replace('a reduction', 'an enlargement') })),
+  'similarity says area × k': swap2(T => ({ similarity: op => { const q = T.similarity(op); return q && Object.assign({}, q, { area: q.k, text: 'area × ' + T.format(q.k) }); } })),
+  'chainScale forgets the absolute value': swap2(T => ({ chainScale: ops => { let k = T.rat(1); ops.forEach(o => { if (o.kind === 'dilate') k = T.mul(k, o.k); }); return { abs: k, area: T.mul(k, k) }; } })),
+  'a double prime written as two primes': swap2(T => ({ primed: (i, n) => n === 2 ? T.label(i) + '′′' : T.primed(i, n) })),
+};
+for (const [name, mk] of Object.entries(MUTANTS2)) ok(specFailures2(mk).length > 0, `part 2 mutant caught: ${name}`);
+
+/* ---------- an exact checker of my own, over many seeds ----------
+   BigInt fractions, the textbook formulas written out again here, not the kit's: P′ = C + R(P − C) with R
+   the rotation matrix of the counterclockwise angle (cos, sin from a table), P′ = C + k(P − C), and a
+   chain as each step on the last image. Every image vertex from the kit must equal it exactly, the
+   kit's single map for the chain (chainAffine) must too, and the rule TEXT the kit writes, read back as
+   arithmetic, must give the same points. */
+const B = (n, d = 1n) => { n = BigInt(n); d = BigInt(d); if (d < 0n) { n = -n; d = -d; } const g = (a, b) => { a = a < 0n ? -a : a; while (b) [a, b] = [b, a % b]; return a; }; const k = g(n, d) || 1n; return [n / k, d / k]; };
+const bAdd = (a, b) => B(a[0] * b[1] + b[0] * a[1], a[1] * b[1]);
+const bSub = (a, b) => B(a[0] * b[1] - b[0] * a[1], a[1] * b[1]);
+const bMul = (a, b) => B(a[0] * b[0], a[1] * b[1]);
+const fromK = q => B(q.n, q.d);
+const sameB = (q, b) => BigInt(q.n) === b[0] && BigInt(q.d) === b[1];
+const COSSIN = { 90: [0n, 1n], 180: [-1n, 0n], 270: [0n, -1n] };
+function refPoint(op, p) {
+  const x = p[0], y = p[1];
+  if (op.kind === 'translate') return [bAdd(x, fromK(op.dx)), bAdd(y, fromK(op.dy))];
+  if (op.kind === 'reflect') {
+    const v = op.value && fromK(op.value), two = B(2);
+    return { x: [x, B(-y[0], y[1])], y: [B(-x[0], x[1]), y], 'y=x': [y, x], 'y=-x': [B(-y[0], y[1]), B(-x[0], x[1])],
+      'x=a': [bSub(bMul(two, v || B(0)), x), y], 'y=b': [x, bSub(bMul(two, v || B(0)), y)] }[op.axis];
+  }
+  const cx = fromK(op.centre.x), cy = fromK(op.centre.y), u = bSub(x, cx), w = bSub(y, cy);
+  if (op.kind === 'rotate') {
+    const a = op.dir === 'ccw' ? op.deg : 360 - op.deg, [c, s] = COSSIN[a];
+    return [bAdd(cx, bSub(bMul(B(c), u), bMul(B(s), w))), bAdd(cy, bAdd(bMul(B(s), u), bMul(B(c), w)))];
+  }
+  const k = fromK(op.k);
+  return [bAdd(cx, bMul(k, u)), bAdd(cy, bMul(k, w))];
+}
+/* read the kit's rule text back as arithmetic on (x, y): "(x, y) → (5/3 − 2x/3, y + 1)" */
+function ruleFn(text) {
+  const m = /^\(x, y\) → \((.*), (.*)\)$/.exec(text);
+  if (!m) return null;
+  const js = side => side.replace(/−/g, '-').replace(/(\d(?:\.\d+)?)([xy])/g, '$1*$2');
+  try { return [new Function('x', 'y', 'return ' + js(m[1])), new Function('x', 'y', 'return ' + js(m[2]))]; } catch (e) { return null; }
+}
+{
+  const rng2 = mulberry32(2602);
+  const i2 = (lo, hi) => lo + Math.floor(rng2() * (hi - lo + 1));
+  const rq = () => K.rat(i2(-40, 40), i2(1, 6));
+  const nz = () => { let n = 0; while (n === 0) n = i2(-6, 6); return K.rat(n, i2(1, 5)); };
+  const anyOp = () => {
+    const w = rng2();
+    if (w < 0.35) return rot(K.ANGLES[i2(0, 2)], rng2() < 0.5 ? 'ccw' : 'cw', rng2() < 0.3 ? O : K.pt(rq(), rq()));
+    if (w < 0.7) return dil(nz(), rng2() < 0.3 ? O : K.pt(rq(), rq()));
+    if (w < 0.85) { const axis = K.AXES[i2(0, 5)]; return axis === 'x=a' || axis === 'y=b' ? { kind: 'reflect', axis, value: rq() } : { kind: 'reflect', axis }; }
+    return { kind: 'translate', dx: rq(), dy: rq() };
+  };
+  const SEEDS = 3000;
+  const tally = { rotate: 0, dilate: 0, chains: 0, steps: 0, rotC: 0, dilFrac: 0, dilNeg: 0 };
+  const bad2 = { point: 0, affine: 0, rule: 0, ruleFrac: 0, sides: 0, area: 0, orient: 0, chainArea: 0, chainOrient: 0, inverse: 0, exact: 0 };
+  const firstBad = [];
+  for (let i = 0; i < SEEDS; i++) {
+    const n = i2(3, 7), poly = [];
+    for (let j = 0; j < n; j++) poly.push(K.pt(rq(), rq()));
+    /* one rotation or dilation, alone */
+    const op = rng2() < 0.5 ? rot(K.ANGLES[i2(0, 2)], rng2() < 0.5 ? 'ccw' : 'cw', rng2() < 0.3 ? O : K.pt(rq(), rq())) : dil(nz(), rng2() < 0.3 ? O : K.pt(rq(), rq()));
+    tally[op.kind]++;
+    if (op.kind === 'rotate' && !(op.centre.x.n === 0 && op.centre.y.n === 0)) tally.rotC++;
+    if (op.kind === 'dilate') { if (op.k.d !== 1) tally.dilFrac++; if (op.k.n < 0) tally.dilNeg++; }
+    const img = K.applyAll(op, poly);
+    if (!img.every((q, j) => { const rp = refPoint(op, [fromK(poly[j].x), fromK(poly[j].y)]); return sameB(q.x, rp[0]) && sameB(q.y, rp[1]); })) { bad2.point++; if (firstBad.length < 3) firstBad.push(K.words(op)); }
+    if (!img.every(q => K.isRat(q.x) && K.isRat(q.y))) bad2.exact++;
+    const sq = K.sideSquares(poly), sqi = K.sideSquares(img);
+    const k2 = op.kind === 'dilate' ? K.mul(op.k, op.k) : K.rat(1);
+    if (!sq.every((q, j) => K.eq(K.mul(q, k2), sqi[j]))) bad2.sides++;
+    if (!K.eq(K.mul(K.area(poly), k2), K.area(img))) bad2.area++;
+    if (K.orientation(img) !== K.orientation(poly)) bad2.orient++;
+    /* and back: the opposite turn, the factor 1/k */
+    const back = op.kind === 'rotate' ? rot(op.deg, op.dir === 'ccw' ? 'cw' : 'ccw', op.centre) : dil(K.rat(op.k.d * Math.sign(op.k.n), Math.abs(op.k.n)), op.centre);
+    if (!samePoly(K.applyAll(back, img), poly)) bad2.inverse++;
+    /* the rule text, read back, gives the same image (decimal and fraction styles) */
+    for (const st of ['decimal', 'fraction']) {
+      const fn = ruleFn(K.ruleText(op, st));
+      if (!fn || !poly.every((q, j) => Math.abs(fn[0](K.toNumber(q.x), K.toNumber(q.y)) - K.toNumber(img[j].x)) < 1e-9 && Math.abs(fn[1](K.toNumber(q.x), K.toNumber(q.y)) - K.toNumber(img[j].y)) < 1e-9)) bad2[st === 'decimal' ? 'rule' : 'ruleFrac']++;
+    }
+    /* a chain of 1 to 6 steps of every kind */
+    const ops = []; for (let s = i2(1, K.MAX_STEPS); s > 0; s--) ops.push(anyOp());
+    tally.chains++; tally.steps += ops.length;
+    let refPoly = poly.map(q => [fromK(q.x), fromK(q.y)]);
+    ops.forEach(o => { refPoly = refPoly.map(q => refPoint(o, q)); });
+    const fin = K.compose(ops, poly);
+    if (!fin.every((q, j) => sameB(q.x, refPoly[j][0]) && sameB(q.y, refPoly[j][1]))) bad2.point++;
+    const m = K.chainAffine(ops);
+    if (!poly.every((q, j) => { const a = K.applyAffine(m, q); return sameB(a.x, refPoly[j][0]) && sameB(a.y, refPoly[j][1]); })) bad2.affine++;
+    const fn = ruleFn(K.ruleText({ kind: 'chain', ops }));
+    if (!fn || !poly.every((q, j) => Math.abs(fn[0](K.toNumber(q.x), K.toNumber(q.y)) - K.toNumber(fin[j].x)) < 1e-9 && Math.abs(fn[1](K.toNumber(q.x), K.toNumber(q.y)) - K.toNumber(fin[j].y)) < 1e-9)) bad2.rule++;
+    if (!K.eq(K.mul(K.area(poly), K.chainScale(ops).area), K.area(fin))) bad2.chainArea++;
+    if (K.orientation(poly) !== 0 && (K.orientation(fin) === K.orientation(poly)) !== K.keepsOrientation(ops)) bad2.chainOrient++;
+  }
+  eq(bad2, { point: 0, affine: 0, rule: 0, ruleFrac: 0, sides: 0, area: 0, orient: 0, chainArea: 0, chainOrient: 0, inverse: 0, exact: 0 },
+    `${SEEDS} seeds: every rotation (about the origin and other centers), dilation (fractions, negatives) and chain of up to 6 matches an exact checker written separately, the chain's single map and its rule text agree, side lengths ×|k| and area ×k², orientation kept by turns and dilations and flipped by each reflection, and each move undone gives the polygon back ${firstBad.join('; ')}`);
+  ok(tally.rotate > 1200 && tally.dilate > 1200 && tally.rotC > 700 && tally.dilFrac > 600 && tally.dilNeg > 400 && tally.steps > SEEDS * 3, `the seeds covered each case (${JSON.stringify(tally)})`);
+  /* the checker catches a broken kit: run it against one mutant */
+  const mm = MUTANTS2['the center\'s x and y mixed up in a rotation'];
+  let caught = 0;
+  for (let i = 0; i < 200; i++) {
+    const c = K.pt(rq(), rq()), p = K.pt(rq(), rq()), op = rot(90, 'ccw', c);
+    const a = mm.apply(op, p), rp = refPoint(op, [fromK(p.x), fromK(p.y)]);
+    if (!(sameB(a.x, rp[0]) && sameB(a.y, rp[1]))) caught++;
+  }
+  ok(caught > 180, `the exact checker catches a center with x and y swapped: ${caught} of 200`);
 }
 
 console.log(failed ? `FAIL: ${passed} passed, ${failed} failed` : `OK: ${passed} checks passed`);
