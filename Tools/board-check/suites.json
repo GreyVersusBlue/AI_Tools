@@ -816,7 +816,9 @@
     "Tools/plot-diagram-builder/test/layouts.test.mjs",
     "Tools/plot-diagram-builder/test/smoke-plot.mjs",
     "Tools/socratic-seminar-prep-organizer/test/ss-queue.test.mjs",
-    "Tools/socratic-seminar-prep-organizer/test/smoke-seminar.mjs"
+    "Tools/socratic-seminar-prep-organizer/test/smoke-seminar.mjs",
+    "Tools/socratic-seminar-prep-organizer/test/ss-sheets.test.mjs",
+    "Tools/socratic-seminar-prep-organizer/test/smoke-sheets.mjs"
   ],
   "expectedFailures": []
 }

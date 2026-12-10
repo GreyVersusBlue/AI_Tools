@@ -87,6 +87,7 @@
 //   Tools/111-cer-argument-builder.html
 //   Tools/113-spelling-list-builder.html
 //   Tools/083-propaganda-analysis-worksheet-generator.html
+//   Tools/084-socratic-seminar-prep-organizer.html
 //   Tools/116-coordinates-battleship.html
 //   Tools/117-map-scale-distance.html
 //
@@ -292,6 +293,14 @@ const inventoryOf = n => Object.fromEntries(Array.from({ length: n }, (_, i) => 
 }]));
 
 const LETTER = ['816px', '1056px'];
+// 084: a made-up seminar of n students, every other one in the outer circle
+const SEMINAR_084 = (n, fishbowl) => {
+  const pool = ['Aiden Smith', 'Priya Natarajan', 'Bella Cruz', 'Guadalupe Villanueva', 'Marcus Lee', 'Konstantinos Papadimitrakopoulos'];
+  const roster = Array.from({ length: n }, (_, i) => ({ id: 's' + i, name: pool[i % pool.length] + (i >= pool.length ? ' ' + (i + 1) : '') }));
+  return { name: 'Rivers', question: 'Who should decide how a river that crosses three states is shared in a drought year?', sourceTitle: 'Class reader', date: 'Friday, period 3',
+    roster, order: roster.map(r => r.id), fishbowl, groups: Object.fromEntries(roster.map((r, i) => [r.id, i % 2 ? 'outer' : 'inner'])),
+    tallies: Object.fromEntries(roster.map((r, i) => [r.id, { c: i % 5, b: i % 3, e: i % 2 }])) };
+};
 // 049 (E13 session 2): made-up books over `courses` genres, as one saved menu
 const btmgMenu = (courses, each) => ({ books: Array.from({ length: courses * each }, (_, i) => ({
   id: 'b' + i, title: 'Made-up Book ' + (i + 1), author: 'Invented Author', genre: 'Course ' + (1 + (i % courses)), blurb: '', cover: null,
@@ -1452,6 +1461,25 @@ const TOOLS = [
     states: [
       { name: 'the example triangle rotated 90° about (1, 1)', moves: [{ deg: 90, c: ['1', '1'] }], pages: [1] },
       { name: 'a six-step chain, coordinates on', coords: true, moves: [{ k: '2' }, { deg: 90, chain: true }, { k: '1/2', c: ['1', '1'], chain: true }, { deg: 180, chain: true }, { k: '3', chain: true }, { deg: 270, c: ['-2', '3'], chain: true }], pages: [1] },
+    ],
+  },
+  {
+    // 084 (AI-268, G21 part B): four printables, a Preview button in front of each: the stems poster (one landscape
+    // page), the observer sheets (a page an outer-circle student, else one), the reflection half-sheets (two a page)
+    // and the participation table. The prep sheet keeps the page's own @page rule.
+    n: '084', file: '084-socratic-seminar-prep-organizer.html', several: true, printBlock: true,
+    buttons: [
+      { preview: 'previewStemsBtn', print: 'printStemsBtn', what: ' stems poster', label: 'Preview stems poster', piece: '.ss-card', paper: [LETTER[1], LETTER[0]] },
+      { preview: 'previewObserverBtn', print: 'printObserverBtn', what: ' observer sheets', label: 'Preview observer sheets', piece: '.ss-obs tbody tr:not([aria-hidden])', paper: LETTER },
+      { preview: 'previewReflectBtn', print: 'printReflectBtn', what: ' reflection slips', label: 'Preview reflection slips', piece: '.ss-reflect', paper: LETTER },
+      { preview: 'previewPartBtn', print: 'printPartBtn', what: ' participation', label: 'Preview participation', piece: '.ss-part tbody tr:not([aria-hidden])', paper: LETTER },
+    ],
+    store: s => [['socsem:list', JSON.stringify(['Rivers'])], ['socsem:current', 'Rivers'], ['socsem:data:Rivers', JSON.stringify(SEMINAR_084(s.n, s.bowl))]],
+    states: [
+      { name: 'a fishbowl of 10', n: 10, bowl: true, pages: [1, 5, 5, 1] },
+      { name: 'a plain class of 28', n: 28, bowl: false, pages: [1, 1, 14, 1] },
+      { name: 'a fishbowl of 36', n: 36, bowl: true, pages: [1, 18, 18, 2] },
+      { name: 'a plain class of 36', n: 36, bowl: false, pages: [1, 2, 18, 2] },
     ],
   },
 ].filter(t => !only || t.n === only);

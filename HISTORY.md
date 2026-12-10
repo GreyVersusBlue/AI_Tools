@@ -9,6 +9,27 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-268 G21 part B (selector line code): 084 prints a stems poster, observer sheets, reflection half-sheets and participation (improvement list row 132, 2026-12-10, `CACHE_VERSION` v807; no decision numbers)
+
+The last part of G21; the row is done and 084's BACKLOG section is gone.
+
+- **`Tools/socratic-seminar-prep-organizer/ss-sheets.js`** (`SSSheets`, precached, pure): builders that return element specs,
+  rendered with `textContent`. `npm run test:seminar-sheets-core` (3,000 seeded seminars).
+- **084, "More printables":** a one-page landscape poster (five groups of four stems); an observer sheet for each
+  outer-circle student, five tick boxes a move; reflection half-sheets, two to a page with a cut line; the live tallies with
+  today's date and a notes column. Each has a Preview pages button (print kit). `npm run test:seminar-sheets` (port 9346),
+  and 084 is in `test:print-tail` and `test:preview-adopters`. The prep sheet's markup and paper are unchanged.
+- **From part A's check:** F no longer closes the projected queue (Stage's default key is off; Esc and Close do); a roster
+  entry with no name is left out instead of showing "undefined"; `smoke-seminar.mjs`'s "dyslexia font" pass had toggled a
+  class that does not exist (`a11y-dyslexia`; it is `a11y-dyslexic`) and now tests the font.
+- **Calls made:** with only one circle in use (no fishbowl, or nobody outside or inside) the observer sheet is one page with
+  the observer blank; reflection slips are one a student with the name filled in (two blank ones with no roster); the notes
+  line is a column, one a student. A participation table runs to a second page, header repeated, from about 30 students up
+  (the font decides); observer rows close up over 18 names.
+- **Wording** was checked by a second model; its six points (one label unlike the tracker's, the hint, two edge cases, two
+  stems alike, the observer instruction) are fixed.
+- **Not verified:** on paper.
+
 ## AI-264 S11 part 2 (selector line code): 142 Seasons & Tilt's daylight chart, eight presets and the printed worksheet (improvement list row 128, 2026-12-10, `CACHE_VERSION` v806, built as v803 and moved above AI-260's v803, AI-261's v804 and AI-263's v805; no decision numbers)
 
 Part 2, the last, of the spec's two. 142 is now the whole of science.md "### S11" except the share link (below).

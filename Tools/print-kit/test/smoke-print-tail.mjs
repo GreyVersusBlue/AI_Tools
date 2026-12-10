@@ -162,7 +162,7 @@ const PAGES = [
   { file: '079-verb-conjugation-poster-generator.html', prints: [{ click: '#printBtn' }] },
   { file: '082-citation-generator.html', prints: [{ click: '#printBtn' }] },
   { file: '083-propaganda-analysis-worksheet-generator.html', prints: [{ click: '#printWorksheetBtn' }, { click: '#printKeyBtn' }] },
-  { file: '084-socratic-seminar-prep-organizer.html', prints: [{ click: '#printRosterBtn' }, { click: '#printBlankBtn' }] },
+  { file: '084-socratic-seminar-prep-organizer.html', prints: [{ click: '#printRosterBtn' }, { click: '#printBlankBtn' }, { click: '#printStemsBtn' }, { click: '#printObserverBtn' }, { click: '#printReflectBtn' }, { click: '#printPartBtn' }] },
   { file: '085-parent-communication-templates.html', prints: [{ click: '#printOneBtn' }, { click: '#printBatchBtn', before: batch085 }] },
 ];
 

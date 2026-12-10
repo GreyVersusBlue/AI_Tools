@@ -54,6 +54,9 @@ eq(SSQueue.queueView(stray).map(s => s.name), ['Cy', 'Ava'], 'an id the roster l
 eq(current(stray, 'zz'), ['c'], 'a current id no longer on the roster falls back to the first');
 eq([ids(doc({ roster: [], order: [] })), ids({}), SSQueue.nextSpeaker({}, 'a')], [[], [], null], 'an empty or bare record is an empty queue');
 
+const nameless = doc({ roster: [{ id: 'a', name: 'Ava' }, { id: 'b' }, { id: 'c', name: '  ' }, { id: 'd', name: null }, { id: 'e', name: 'Eli' }] });
+eq(SSQueue.queueView(nameless).map(s => s.name), ['Ava', 'Eli'], 'an entry with no name is not in the queue, never "undefined"');
+
 /* turn: current and the next two */
 const names = t => [t.current && t.current.name, t.next.map(s => s.name), t.position, t.total];
 eq(names(SSQueue.turn(plain, null, 2)), ['Cy', ['Ava', 'Eli'], 1, 5], 'turn: current and the next two');

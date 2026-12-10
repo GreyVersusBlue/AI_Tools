@@ -14832,16 +14832,6 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
   entry" for Chicago chapters, government documents, interviews and reference works, which CMOS 17 cites in a full
   note; session 2 or 3 may build those notes.
 
-### 084 — Socratic Seminar Prep & Tracker
-
-*`Tools/084-socratic-seminar-prep-organizer.html`, `Tools/socratic-seminar-prep-organizer/` (`ss-queue.js`), tests in its `test/`.*
-
-- **Four printables (improvement list G21 part B).** Part A, the projected speaker queue with a timer, shipped (AI-240,
-  v780). Left (`AI_Tools-IMPROVEMENT-SPECS/general-b.md`, G21 "Build - part B"): `ss-sheets.js` and four print buttons into
-  `#printArea` (a stems poster, one landscape page; an observer tally sheet per outer-circle student or blank; a reflection
-  half-sheet, two to a page; a participation print from `doc.tallies`), `textContent` only, the existing prep-sheet markup
-  unchanged, the four buttons added to `smoke-print-tail.mjs`'s 084 row.
-
 ### 107 — Daily Agenda
 
 *`Tools/107-daily-agenda.html`, support in `Tools/daily-agenda-slide/`. Shipped 2026-12-04 (AI-145, improvement
