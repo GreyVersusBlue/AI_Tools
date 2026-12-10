@@ -800,6 +800,7 @@
     "Tools/slope-line-explorer/test/smoke-slope-line.mjs",
     "Tools/equation-balance/test/eb-core.test.mjs",
     "Tools/equation-balance/test/smoke-equation-balance.mjs",
+    "Tools/equation-balance/test/smoke-equation-balance-demo.mjs",
     "Tools/spelling-list-builder/test/sl-words.test.mjs",
     "Tools/spelling-list-builder/test/smoke-spelling.mjs",
     "Tools/cer-paragraph-builder/test/cer-paragraph.test.mjs",

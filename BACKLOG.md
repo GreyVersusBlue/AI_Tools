@@ -14963,16 +14963,11 @@ drag, keys and the Add point form, the image with primed labels, the vertex tabl
 
 ### 137 — Equation Balance
 
-*`Tools/137-equation-balance.html`, support in `Tools/equation-balance/`. Part 1 of improvement list M18 shipped 2026-12-06
-(AI-231, v768): `eb-core.js` whole (exact rationals, parse, all six operations to both sides or one, solution, check, tilt,
-the three generators), the hanging scale, one- and two-step equations, the step list and the check: see HISTORY.*
+*`Tools/137-equation-balance.html`, support in `Tools/equation-balance/`. Improvement list M18 is built: part 1 shipped
+2026-12-06 (AI-231, v768: `eb-core.js`, the scale, one- and two-step equations, the step list and the check) and part 2
+2026-12-09 (AI-259, v801: x on both sides with the "x terms" switch, "Do it to one side only", "Print the steps" through the
+print kit, the PNG snapshot): see HISTORY.*
 
-- **M18 part 2 (spec `AI_Tools-IMPROVEMENT-SPECS/math.md` "### M18", steps 3 and 5): not built.** (1) x on both sides: drop the
-  page's refusal in `loadTyped()`, add `both-sides` to `PAGE_KINDS`, and an "x" toggle on the operation row that sends
-  `addx`/`subx` ("Subtract 3x from both sides"); `itemsFor()` already draws x on either pan. (2) "Do it to one side only"
-  (default off): `apply(eq, op, n, 'l'|'r')` and `tilt()` exist; show "Unbalanced: the left is now heavier" and offer "Do the
-  same to the other side", never continuing silently. (3) "Print the steps" through the print kit (Preview button, a
-  `smoke-preview-adopters.mjs` entry) and a PNG snapshot through `ChartSvg`, as 110 does.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 ### 139 — States of Matter
@@ -15001,7 +14996,7 @@ the readouts, Play/Step/Skip/speed, three predict questions, snapshot, fullscree
 parts 1 and 2 of the spec's three shipped: part 1 2026-12-07 (AI-234, v778): the model (`fm-model.js`, `ForcesModel`), the
 cart on its 12 m track, the push, friction and net force arrows (weight and normal along the top), the readouts and status
 line, the mass, push, Pushing, surface and friction-coefficient controls, Play/Step/speed/Reset, snapshot, fullscreen; part 2
-2026-12-09 (AI-262, v801): the live position-time and velocity-time graphs under the scene (`fm-graphs.js`,
+2026-12-09 (AI-262, v802): the live position-time and velocity-time graphs under the scene (`fm-graphs.js`,
 `ForcesGraphs`; `SimKit.plot` and one `SimKit.recorder`), the "Show acceleration graph" toggle, the stage back to 900x600:
 see HISTORY.*
 

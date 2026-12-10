@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-262 S06 part 2 (selector line code): 140 Forces & Motion's live position-time and velocity-time graphs, and the acceleration graph (improvement list row 126, 2026-12-09, `CACHE_VERSION` v801; no decision numbers)
+## AI-262 S06 part 2 (selector line code): 140 Forces & Motion's live position-time and velocity-time graphs, and the acceleration graph (improvement list row 126, 2026-12-09, `CACHE_VERSION` v802, built as v801 and moved above AI-259's v801; no decision numbers)
 
 Part 2 of the spec's three. The presets, predict questions, share link and print (part 3) are in BACKLOG.md's 140 section.
 
@@ -51,6 +51,51 @@ Part 2 of the spec's three. The presets, predict questions, share link and print
   adoption, registry, social, precache --base and lint green.
 - **Not verified.** Nothing has been shown on a real projector. Past 2 minutes the recorder drops its oldest points, so
   under reduced motion the "whole run" then starts later than 0 s.
+
+## AI-259 M18 part 2 (selector line code): 137 Equation Balance, x on both sides, one side only, print and snapshot (improvement list row 123, 2026-12-09, `CACHE_VERSION` v801; no decision numbers)
+
+Part 2 of 2; with AI-231's part 1 (and AI-231b) the M18 row is built. 087's `FRAME_TOOLS` entry is still left out.
+
+- **Where things stood.** As the BACKLOG row said: `loadTyped()` refused x on both sides, `PAGE_KINDS` had no
+  `both-sides`, there was no x switch, no one-sided switch, no print and no snapshot; `apply(eq, op, n, side)` and `tilt()`
+  were in the core. Confirmed: the both-sides generator gave x = 0 on 47 of seeds 1-500.
+- **What shipped.** x on both sides is typed or made ("x on both sides" in the kind list, its number opens it again). An
+  "x terms (3 means 3x)" switch turns Add and Subtract into "Subtract 3x from both sides" (Multiply and Divide are off while
+  it is on). "Do it to one side only" (off at every visit, not stored) with Left/Right: the operation is done to that pan,
+  the beam tips toward the heavier pan, the state reads "Unbalanced: the left is now heavier", the step shows in the list
+  marked "(unbalanced)", the operations wait, and "Do the same to the other side" enters one both-sides step and levels it;
+  Undo takes a one-sided step back. "x = 8" reached on one side only is never called solved. An equation with no solution
+  or every number as its solution is drawn level, said in words, offers no one-sided demonstration, and once x cancels
+  reads "No solution: 1 = 3 is never true, whatever x is." "Print the steps" (with "Preview the steps") prints the start,
+  each completed step and the check on portrait Letter through the print kit; "Snapshot (PNG)" saves the scale and the
+  equation at 2200 × 1320 through `ChartSvg`, the beam turned by an SVG transform. Core: `oneSided()` (which pan is heavier,
+  or why it stays level).
+- **Calls taken.** (1) A non-zero tilt is drawn at 4° at least: the spec's clamp(L − R, ±12°) drew a difference of 1 at 1°,
+  which nobody at the back of a room sees; the core's `tilt()` is unchanged. (2) Part 1 drew a positive tilt as a clockwise
+  turn, which lowers the *right* pan when the left is heavier; it never showed because part 1 was always level. The page now
+  lowers the heavier pan. (3) The step list stays a worked solution: a one-sided step and its finish become one "… both
+  sides" step, and the printed sheet never holds a one-sided step. (4) When a one-sided change leaves the beam level (adding
+  0, an x term when x = 0, multiplying a side worth 0, the only three cases, proved in `oneSided`'s comment and held by the
+  core suite), the page says it "happens to stay level because of the numbers in this equation" and still waits. The first
+  wording said "x weighs nothing" and "that side weighs nothing at the answer"; the second-model review (Sonnet) pointed
+  out both give the hidden answer away, so neither names it now. The same review moved the no-solution state line to
+  "Drawn level, but no number for x makes the two sides equal" (the picture is level; the old line seemed to deny it) and
+  made a no-solution sheet say so before x cancels. (5) Carry-over: the both-sides generator draws x from −9..9 without 0
+  (in one place, so a mutant can find it); every seed 1-999,999 of all three kinds was checked in BigInt by a scratch checker
+  (0 wrong, 0 with x = 0, every one-sided ±x tips the right way), and the suite checks seeds 1-2,000. (6) Carry-over: the
+  panel and the "Steps" heading were about 16 px at 1280×720; the panel is now 1.5rem throughout and 26rem wide (31rem
+  shrank the scale's labels under 24 px), and the heading 1.6rem. The equation and steps are still never stored; the one
+  key is unchanged, so no registry, rollover or handoff change.
+- **Tests.** New `smoke-equation-balance-demo.mjs` (`npm run test:equation-balance-demo`, port 9306, 115 checks, also
+  green under the DejaVu-only fontconfig): both-sides walk-throughs, 24 generated equations solved to their x, the
+  one-sided demonstration both ways, the level cases, no solution, print, snapshot, the text-inside-container rule at three
+  screens over 40 states, 360 px, axe light and dark. `eb-core.test.mjs` gained the seed sweep, `oneSided` cases and a
+  3,000-equation property, and four mutants. `smoke-equation-balance.mjs` changed deliberately: x on both sides is no
+  longer a refusal (two = signs is, in its place), and the kind list has three kinds. `smoke-preview-adopters.mjs` has 137:
+  1, 1 and 3 pages (thirty steps).
+- **Not verified.** Nothing printed on paper, no PNG opened outside Chromium, no real projector. The review also flagged
+  the generator's 200-try loop as able to return an out-of-range pair; it cannot (the line after the loop puts a fixed
+  in-range equation in its place), so nothing was changed there.
 
 ## AI-258 M11 part 2 (selector line code): 012's Inequality, System of lines and System of inequalities worksheets, with keys (improvement list row 122, 2026-12-07, `CACHE_VERSION` v800, built as v798 and moved above AI-256's v798 and AI-257's v799; no decision numbers)
 
