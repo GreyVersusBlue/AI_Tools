@@ -336,7 +336,7 @@ BACKLOG.md's 141 section.
 - **Not verified.** Nothing shown on a real projector. The spec's "Where things stand" still described no tool (part 1
   built it); everything part 1's handoff said was left for part 2 was confirmed missing before building.
 
-## AI-269 S06 part 3 (selector line code): 140 Forces & Motion's presets, predict questions, share link and observation sheet (improvement list row 126, 2026-12-10, `CACHE_VERSION` v812, built as v811 and moved above AI-271's v811; no decision numbers)
+## AI-269 S06 part 3 (selector line code): 140 Forces & Motion's presets, predict questions, share link and observation sheet (improvement list row 126, 2026-12-10, `CACHE_VERSION` v813, built as v811 and moved above AI-271's v811 and AI-268's v812; no decision numbers)
 
 Part 3, the last of the spec's three: S06 is complete except 087's `FRAME_TOOLS` entry (left out, as for 140-148).
 

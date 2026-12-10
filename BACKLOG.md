@@ -14977,7 +14977,7 @@ AI-261, v804; gas kept above the liquid on the boiling plateau, AI-271, v811): s
 *`Tools/140-forces-and-motion.html`, support in `Tools/forces-and-motion/`. Improvement list S06 (science.md "### S06"),
 all three parts of the spec shipped: part 1 2026-12-07 (AI-234, v778): the model (`fm-model.js`, `ForcesModel`), the cart
 on its 12 m track, the arrows, the readouts and status line, the controls; part 2 2026-12-09 (AI-262, v802): the live
-position-time and velocity-time graphs (`fm-graphs.js`) and the acceleration toggle; part 3 2026-12-10 (AI-269, v812): the
+position-time and velocity-time graphs (`fm-graphs.js`) and the acceleration toggle; part 3 2026-12-10 (AI-269, v813): the
 six presets (two with a timed release), the three predict questions, the `?sim=` share link and the printed observation
 sheet, every scene text at 24 px or more at 1280x720: see HISTORY.*
 
