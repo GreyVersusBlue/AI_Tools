@@ -10881,14 +10881,9 @@ work, and don't promote one without Devon saying so.
   for what the evaluator cannot read (shown as "expression → answer"). `test:number-talks-grade68`
   (port 8822). "Generate strings from a strategy" below is still open.
 - **Which One Doesn't Belong and Estimation (improvement list M10, math.md)** — **part A done
-  2026-12-07 (v782, AI-241)**: a third tab, `nt-wodb.js` (12 sets) and `nt-estimate.js`
-  (seeded dot picture), `test:number-talks-estimate-core`, `test:number-talks-routines` (port
-  9225). **Left:** cut B, the turn-and-talk timer (the spec's step 4, the row below), and step 5,
-  a "Stack fractions" checkbox on the stage, after G04's `_shared/math-notation.js` lands.
-  Also seen, not changed: fullscreen paints the stage near-black but takes its text colour from
-  `--stage-ink`, so a light school accent (which turns `--accent-ink` dark) would likely give
-  dark text on it, on all three tabs (read from the CSS, not run).
-- **Turn-and-talk timer** built into the reveal flow (P7 — the timer exists).
+  2026-12-07 (v782, AI-241), the turn-and-talk timer 2026-12-10 (v814, AI-272)**: see
+  `HISTORY.md`. **Left:** step 5, a "Stack fractions" checkbox on the stage, after G04's
+  `_shared/math-notation.js` lands.
 - **A "wait time" pause** between reveal and discussion, since the routine
   depends on silent think time.
 - **Save a whole session as a printable record** — the board, the strategies,
@@ -13317,13 +13312,11 @@ appropriately-leveled versions without duplicated authoring work.
 #### Major Features
 
 - **Starter keys, named keys, projected walk, pictures (improvement list S21, row 135).** Part 1 **done (AI-243, v781):**
-  the "Start from a key" shelf with five text-only starter keys (`dkb-starters.js`; see `HISTORY.md`). Left, in the spec's
-  order (`~/projects/AI_Tools-IMPROVEMENT-SPECS/science.md`, "### S21"): named keys (the `Store` document at `dkb_key_v1`,
-  item 2, which is the bullet below), the projected "walk the key" on `Stage.mount` (item 3; pull `traceState` and friends
-  into `dkb-walk.js` first), then pictures per specimen in `gvb-media` (item 4). No photographs ship.
-- **Multiple named saved keys** (e.g. "Animal Kingdom," "Leaf
-  Classification"), matching the multi-save convention used by most
-  builder tools in this round — right now one key per browser.
+  the "Start from a key" shelf with five text-only starter keys (`dkb-starters.js`). Part 2 **done (AI-274, v816):** several
+  keys by name, the `Store` document at `dkb_key_v1` (`dkb-library.js`; see `HISTORY.md`). Left, in the spec's order
+  (`~/projects/AI_Tools-IMPROVEMENT-SPECS/science.md`, "### S21"): the projected "walk the key" on `Stage.mount` (item 3; pull
+  `traceState` and friends into `dkb-walk.js` first), then pictures per specimen in `gvb-media` (item 4; add `specimenImages`
+  to a library entry, which `DkbLibrary.normalize` already keeps). No photographs ship.
 - ~~A visual branching-tree view~~ **Shipped 2026-10-05 (v246):** a "Tree view" card drawn from the same
   `state.steps`, and an opt-in one-page print after the worksheet. See `HISTORY.md`.
 - **Import a key from a pasted outline** (a simple indented-text or
@@ -14828,16 +14821,6 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
   entry" for Chicago chapters, government documents, interviews and reference works, which CMOS 17 cites in a full
   note; session 2 or 3 may build those notes.
 
-### 084 — Socratic Seminar Prep & Tracker
-
-*`Tools/084-socratic-seminar-prep-organizer.html`, `Tools/socratic-seminar-prep-organizer/` (`ss-queue.js`), tests in its `test/`.*
-
-- **Four printables (improvement list G21 part B).** Part A, the projected speaker queue with a timer, shipped (AI-240,
-  v780). Left (`AI_Tools-IMPROVEMENT-SPECS/general-b.md`, G21 "Build - part B"): `ss-sheets.js` and four print buttons into
-  `#printArea` (a stems poster, one landscape page; an observer tally sheet per outer-circle student or blank; a reflection
-  half-sheet, two to a page; a participation print from `doc.tallies`), `textContent` only, the existing prep-sheet markup
-  unchanged, the four buttons added to `smoke-print-tail.mjs`'s 084 row.
-
 ### 107 — Daily Agenda
 
 *`Tools/107-daily-agenda.html`, support in `Tools/daily-agenda-slide/`. Shipped 2026-12-04 (AI-145, improvement
@@ -14981,23 +14964,15 @@ AI-261, v804; gas kept above the liquid on the boiling plateau, AI-271, v811): s
 ### 140 — Forces & Motion
 
 *`Tools/140-forces-and-motion.html`, support in `Tools/forces-and-motion/`. Improvement list S06 (science.md "### S06"),
-parts 1 and 2 of the spec's three shipped: part 1 2026-12-07 (AI-234, v778): the model (`fm-model.js`, `ForcesModel`), the
-cart on its 12 m track, the push, friction and net force arrows (weight and normal along the top), the readouts and status
-line, the mass, push, Pushing, surface and friction-coefficient controls, Play/Step/speed/Reset, snapshot, fullscreen; part 2
-2026-12-09 (AI-262, v802): the live position-time and velocity-time graphs under the scene (`fm-graphs.js`,
-`ForcesGraphs`; `SimKit.plot` and one `SimKit.recorder`), the "Show acceleration graph" toggle, the stage back to 900x600:
-see HISTORY.*
+all three parts of the spec shipped: part 1 2026-12-07 (AI-234, v778): the model (`fm-model.js`, `ForcesModel`), the cart
+on its 12 m track, the arrows, the readouts and status line, the controls; part 2 2026-12-09 (AI-262, v802): the live
+position-time and velocity-time graphs (`fm-graphs.js`) and the acceleration toggle; part 3 2026-12-10 (AI-269, v813): the
+six presets (two with a timed release), the three predict questions, the `?sim=` share link and the printed observation
+sheet, every scene text at 24 px or more at 1280x720: see HISTORY.*
 
-- **Part 3 — presets, predict, share and print.** The six presets (spec item 6; "Ice, release the push" turns Pushing off
-  at 3 s and "No friction: push, then coast" at 2 s, so a preset needs a timed release); the three predict questions
-  (item 7, `SimKit.predict`, hiding the arrows' labels and readouts); the `?sim=` share link (registry `share: { param:
-  'sim' }`, an `inline-sinks` baseline line, `test:handoffs`); the observation sheet through `SimKit.mountPrint` (three-trial
-  table, blank velocity-time axes, CER lines, the graphs as a PNG: `SimKit.snapshot.canvas` of `#graphPos`/`#graphVel`, or the
-  stage) and its `smoke-preview-adopters` entry. A predict question must veil the graphs as well as the readouts (the
-  velocity graph answers "keep its speed" outright: pass the canvases in `hide`). A timed release is a settings change at a
-  step, which the page already records as a second point at that time (`recordNow()`), so the graphs need nothing new.
-  Smoke: the "Push too small" preset leaves the cart at 0 m; the screenshot of "No friction: push, then coast".
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+- **Not verified — the observation sheet on paper.** One page in the preview and in Chromium's PDF for every preset, light
+  and dark, both fonts; nothing printed.
 
 ### 142 — Seasons & Tilt
 
@@ -15074,16 +15049,10 @@ part 1 of the spec's three shipped 2026-12-07 (AI-244, v783): the moth model (`n
 dark 0.4 + 0.4 s, light 0.8 - 0.4 s, p' = p sD / (p sD + (1 - p) sL), exactly p' with chance events off, Binomial(N, p')
 from `Grouping.rng` with them on), the bark and up to 200 moths, the live chart of percent dark with the Bark strip, Step
 through Predation / Survivors / Reproduction, Play, speed, Reset (replays the seed), New random run, snapshot, fullscreen:
-see HISTORY.*
+see HISTORY. Part 2, the finch beaks, shipped 2026-12-10 (AI-275, v817): the Example choice Moths / Finch beaks, the finch
+model in `SelectionModel` (`founders`, `starve`, `breed`, `histogram`), the row of beak silhouettes over the histogram, the
+mean-beak chart with the best beak dashed and a Seeds strip, `npm run test:natural-selection-finches` (port 9354): see HISTORY.*
 
-- **Part 2 — the finch beaks.** The spec's "Example" choice Moths / Finch beaks; `SelectionModel` grows the finch model
-  (beaks from N(9.0, 1.0), best beak `bopt = 7 + 5 H`, survival `exp(-(b - bopt)^2 / (2 * 1.5^2))`, young = parent +
-  N(0, v), refilled to N, the normal draws from `Grouping.rng`); seed hardness 0-100 step 5 default 40, parent-child
-  difference 0.1-0.6 step 0.1 default 0.3, population as now; the scene's row of beak silhouettes and a histogram of beak
-  depth, the chart switching to mean beak depth (mm, 2 decimals) and the readout of the share that survived. The spec's
-  pure finch numbers go in `test:natural-selection`: from N(9, 1) with `bopt = 11` the survivors' mean is 9.615 +/- 0.03
-  (exact (9 * 2.25 + 11 * 1) / 3.25), `bopt = 9` leaves it at 9.00 +/- 0.03, the refilled size is N; a mutant dropping the
-  finch refill. The layout loop in `test:natural-selection-smoke` grows a finch pass.
 - **Part 3 — presets, print, mutation, predict, share.** The seven presets (Clean bark; Factories arrive; Clean-up: bark
   recovers, which changes s at generation 15; No difference; Small population, big luck; Drought: hard seeds; Wet year), the
   mutation switch (each newborn flips colour with chance 0.01, in the model, held by the pure suite), the three predict
@@ -15092,7 +15061,9 @@ see HISTORY.*
   `smoke-preview-adopters` entry), and `?sim=` through `SimKit.state` with the seed in it (registry `share`, inline-sinks
   baseline line, the handoffs/rollover suites). The spec's smoke items: "Factories arrive" at 4x passes 50% dark within 15
   generations with chance off, and a link reproduces a seeded run. Reset already replays a run from its seed, so the link
-  only has to carry the seed and the settings.
+  only has to carry the seed and the settings. For the finches the link carries the example, the hardness, the size and
+  v too; the finch presets ("Drought: hard seeds" H 0.8, "Wet year: small soft seeds" H 0.1) set the Example to Finch
+  beaks first. Predict (c) is about the finches.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-145.
 
 ### 147 — Virtual Lab Bench
@@ -15101,19 +15072,16 @@ see HISTORY.*
 the spec's three shipped 2026-12-07 (AI-245, v785): the model for all four instruments (`lb-model.js`, `BenchModel`: scales,
 the half-a-mark rule, accepted ranges, rider sums, geometry round trip, seeded readings on `Grouping.rng`, the practice run,
 `sheet()`'s item list), the drawing (`lb-draw.js`, `BenchDraw.drawInstrument`) of the four graduated cylinders and the
-ruler, Reveal, New reading, guide lines, presets, the two cylinder questions, snapshot, fullscreen: see HISTORY.*
+ruler, Reveal, New reading, guide lines, presets, the two cylinder questions, snapshot, fullscreen: see HISTORY. Part 2
+shipped 2026-12-10 (AI-276, v815): the triple-beam balance (with "Set the riders yourself") and the thermometer drawn, the
+balance question, the "Worked out" readout and a unit on every scale; `npm run test:lab-bench-draw` reads every drawn
+instrument back as its stated answer. See HISTORY.*
 
-- **Part 2 — the triple-beam balance and the thermometer.** Draw both in `BenchDraw.drawInstrument` from
-  `BenchModel.valueToGeometry` (the model already has them: `balance` riders `{ r500, r100, front }` summed by `readBalance`,
-  `thermo` -20 to 110 C, a red alcohol column, never mercury); add them to the Instrument choice, the presets "Triple-beam
-  balance" and "Thermometer", and `BenchModel.PRACTICE` (which changes the practice run's readings: say so in HISTORY); the
-  balance's "Set the riders yourself" mode with three draggable riders on `SimKit.drag` (keys step one notch, Shift the 10 g
-  beam jump) and the smoke assertion that a rider moved by keyboard changes the reading by exactly one notch; the spec's
-  predict prompt (b), largest rider first. Extend `smoke-lab-bench.mjs`'s leak, read-back and layout loops to both.
 - **Part 3 — the worksheet generator and the eye-level demo.** Print through `PrintKit` with Preview: items 6-20, an
   instruments mix (checkboxes), the seed shown and editable, each item drawn by `BenchDraw.drawInstrument` with "Reading:
   ______ unit", the key (true value and accepted range) on page two, and a one-page "How to read" card; the items are
-  `BenchModel.sheet(seed, { count, instruments })` (already pure and tested). A share link that regenerates the same sheet
+  `BenchModel.sheet(seed, { count, instruments })` (already pure and tested), drawn from the value alone (a balance item
+  without `opts.riders` is drawn from `ridersFor(value)`; `test:lab-bench-draw` already reads those back). A share link that regenerates the same sheet
   (`SimKit.state`, which needs a `share` entry in the registry and an inline-sinks baseline line), and the
   `smoke-preview-adopters` entry with two buttons (sheet and key). The "Eye level demo" toggle (cylinder only): an eye above,
   level with and below the surface, the line of sight and the apparent shift, marked "exaggerated".

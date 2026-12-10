@@ -177,8 +177,12 @@ try {
   eq(await shown(), false, 'Close exits');
   await open();
   await page.keyboard.press('f');
+  await page.keyboard.press('Shift+F');
+  await settle(page, 200);
+  eq([await shown(), await page.evaluate(() => document.fullscreenElement && document.fullscreenElement.id), (await view()).name],
+    [true, 'queueStage', 'Ava Chen'], 'a stray F does nothing: the queue stays up');
+  await page.keyboard.press('Escape');
   await closedNow();
-  eq(await shown(), false, 'F exits too');
   await page.reload();
   await open();
   eq([(await view()).name, await clock(), await page.inputValue('#qLength'), await page.isChecked('#qCount')], ['Cy Park', '2:00', '120', false], 'after a reload: first speaker, a full turn at the saved length, counting off');
@@ -214,6 +218,17 @@ try {
   await open();
   eq(await view(), { name: 'Noor Haddad', next: ['<b>Sam</b> Roe'], label: 'Speaking now (1 of 2)' }, 'new names: from the top, markup shown as text');
   eq(await page.evaluate(() => document.querySelectorAll('#queueStage b, #queueStage img').length), 0, 'no element was made from a name');
+  await page.keyboard.press('Escape');
+  await closedNow();
+
+  /* ── an entry with no name is left out, never shown as "undefined" ── */
+  const damaged = seminar(SHORT);
+  delete damaged.roster[1].name;
+  damaged.roster[2].name = '   ';
+  await load(damaged);
+  await open();
+  eq(await view(), { name: 'Ava Chen', next: ['Dee Walker', 'Eli Brooks'], label: 'Speaking now (1 of 3)' }, 'a nameless entry is not in the queue');
+  eq((await page.textContent('#queueStage')).includes('undefined'), false, 'and "undefined" is nowhere on it');
   await page.keyboard.press('Escape');
   await closedNow();
 
@@ -255,7 +270,7 @@ try {
 
   await load(seminar(LONG));
   for (const dys of [false, true]) {
-    await page.evaluate(on => document.documentElement.classList.toggle('a11y-dyslexia', on), dys);
+    await page.evaluate(on => document.documentElement.classList.toggle('a11y-dyslexic', on), dys);
     for (const [w, h] of VIEWS) {
       await page.setViewportSize({ width: w, height: h });
       await open();
@@ -276,7 +291,7 @@ try {
       await closedNow();
     }
   }
-  await page.evaluate(() => document.documentElement.classList.remove('a11y-dyslexia'));
+  await page.evaluate(() => document.documentElement.classList.remove('a11y-dyslexic'));
   eq(dialogs, [], 'no name ran as script');
 
   if (process.env.SHOTS) {

@@ -1,5 +1,5 @@
 /* ns-model.js — the model behind 146 Natural Selection. `window.SelectionModel` (and module.exports for the
-   Node suite). Improvement list S10, part 1: the moths. Pure: no DOM, no storage, and no Math.random (every
+   Node suite). Improvement list S10, part 1: the moths; part 2: the finch beaks. Pure: no DOM, no storage, and no Math.random (every
    chance event draws from a generator the caller passes in, which is Grouping.rng(seed) on the page).
 
    THE MOTHS (inspired by the peppered moth; simplified so that a moth's young look like it). Soot s runs 0
@@ -18,6 +18,19 @@
 
    No moth ever changes colour. The population changes because of which moths survive to breed.
 
+   THE FINCH BEAKS (part 2, AI-275; inspired by the Galapagos ground finches, simplified). Every bird is modelled
+   one by one (N is at most 500). Generation 0's beak depths b (mm) are drawn from N(9.0, 1.0). Seed hardness H runs
+   0 (small soft seeds) to 1 (large hard seeds) and sets the beak that does best on that food, bopt = 7 + 5 H mm, so
+   at H = 0.4 the best beak is 9.0 mm and the population starts with no push either way. A bird's chance of getting
+   enough food to survive and breed is
+
+       w(b) = exp(-(b - bopt)^2 / (2 * 1.5^2))
+
+   and whether it does is one draw (starve()). Each young bird has a parent picked at random from the survivors, and
+   its beak is the parent's plus N(0, v), v = 0.3 mm by default (breed()); the young refill the population to N. If
+   no bird survives there are no young, and the run is over (it can happen with 20 birds on the hardest seeds).
+   No bird's beak changes in its life: the mean beak moves because of which birds survive to breed.
+
    THE PICTURE (also pure, so the suite can hold it): at most SHOWN moths are drawn; when N is larger each drawn
    moth stands for N / SHOWN. place() lays moths on the bark in a jittered grid, taken() picks which drawn moths
    the birds take (the counts are the drawn counts times 1 - survival, rounded; which ones is chance), and
@@ -33,6 +46,15 @@
   };
   var PHASES = ['predation', 'survivors', 'reproduction'];
   var PHASE_NAMES = { predation: 'Predation', survivors: 'Survivors', reproduction: 'Reproduction' };
+  /* the finches: the same three steps; nothing eats them, so the first is named for what takes them */
+  var FINCH_PHASE_NAMES = { predation: 'Starvation', survivors: 'Survivors', reproduction: 'Reproduction' };
+  var FINCH = {
+    mean: 9.0, sd: 1.0, width: 1.5,                           /* N(9.0, 1.0) at generation 0; w's width 1.5 mm */
+    hardness: { min: 0, max: 100, step: 5, value: 40 },       /* percent */
+    vary: { min: 0.1, max: 0.6, step: 0.1, value: 0.3 },      /* mm, parent to child */
+    size: { min: 20, max: 500, step: 10, value: 200 },        /* birds */
+    bins: { lo: 5, hi: 15, width: 0.5 }                       /* the histogram's bars, mm */
+  };
 
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
@@ -138,6 +160,81 @@
     };
   }
 
+  /* ── the finches ── */
+  /* the beak that does best on seeds of hardness H (0..1) */
+  function bestBeak(H) { return 7 + 5 * clamp(Number(H) || 0, 0, 1); }
+  /* a bird's chance of getting enough food to survive and breed */
+  function beakSurvival(b, bopt) { var d = b - bopt; return Math.exp(-(d * d) / (2 * FINCH.width * FINCH.width)); }
+  /* one draw from N(0, 1), Box-Muller on two of the generator's numbers (1 - u keeps log away from 0) */
+  function normal(rng) {
+    var u = 1 - rng(), v = rng();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  /* generation 0: N beaks from N(9.0, 1.0) */
+  function founders(N, rng) {
+    var out = [];
+    for (var i = 0; i < N; i++) out.push(FINCH.mean + FINCH.sd * normal(rng));
+    return out;
+  }
+  /* who survives: one draw per bird, in order, with chance w(b). Returns alive[] and the survivors' beaks. */
+  function starve(beaks, H, rng) {
+    var bopt = bestBeak(H), alive = [], survivors = [];
+    for (var i = 0; i < beaks.length; i++) {
+      var live = rng() < beakSurvival(beaks[i], bopt);
+      alive.push(live);
+      if (live) survivors.push(beaks[i]);
+    }
+    return { alive: alive, survivors: survivors, died: beaks.length - survivors.length, bopt: bopt };
+  }
+  /* the young: N of them, each from a parent picked at random among the survivors, beak = parent + N(0, v).
+     No survivors, no young. */
+  function breed(survivors, N, v, rng) {
+    var out = [];
+    if (!survivors.length) return out;
+    for (var i = 0; i < N; i++) {
+      var parent = survivors[Math.floor(rng() * survivors.length)];
+      out.push(parent + v * normal(rng));
+    }
+    return out;
+  }
+  function mean(a) {
+    if (!a.length) return NaN;
+    var t = 0;
+    for (var i = 0; i < a.length; i++) t += a[i];
+    return t / a.length;
+  }
+  /* one generation of finches: beaks, hardness H (0..1), parent-to-child spread v -> the next beaks and the numbers */
+  function finchGeneration(beaks, H, v, rng) {
+    var st = starve(beaks, H, rng);
+    var young = breed(st.survivors, beaks.length, v, rng);
+    return { beaks: young, survivors: st.survivors.length, died: st.died, survivorMean: mean(st.survivors),
+      mean: mean(young), N: young.length, bopt: st.bopt };
+  }
+  /* a whole finch run, generation 0 first: [mean0, mean1, ...]; stops early if no bird survives.
+     hardness is a number (0..1) or a function of the generation. */
+  function finchRun(opts) {
+    var hAt = typeof opts.hardness === 'function' ? opts.hardness : function () { return opts.hardness; };
+    var beaks = opts.beaks || founders(opts.N, opts.rng), out = [mean(beaks)];
+    for (var g = 0; g < opts.generations; g++) {
+      var r = finchGeneration(beaks, hAt(g), opts.vary, opts.rng);
+      if (!r.N) break;
+      beaks = r.beaks;
+      out.push(r.mean);
+    }
+    return out;
+  }
+  /* counts per bar of FINCH.bins (5 to 15 mm, 0.5 mm wide); a beak past either end is counted in the end bar.
+     alive (optional): counts only the birds with alive[i] true. */
+  function histogram(beaks, alive) {
+    var B = FINCH.bins, n = Math.round((B.hi - B.lo) / B.width), out = [];
+    for (var k = 0; k < n; k++) out.push(0);
+    for (var i = 0; i < beaks.length; i++) {
+      if (alive && !alive[i]) continue;
+      out[clamp(Math.floor((beaks[i] - B.lo) / B.width), 0, n - 1)]++;
+    }
+    return out;
+  }
+
   /* ── words ── */
   function pct1(p) { return (Math.round(p * 1000) / 10).toFixed(1); }
   function pct0(v) { return String(Math.round(v * 100)); }
@@ -172,12 +269,41 @@
     return (sv.dark > sv.light ? 'Dark' : 'Light') + ' moths are harder for the birds to see on this bark, so they survive more often.';
   }
 
+  function mm2(b) { return (Math.round(b * 100) / 100).toFixed(2); }
+  function mm1(b) { return (Math.round(b * 10) / 10).toFixed(1); }
+  function hardnessWords(H) {
+    H = clamp(H, 0, 1);
+    if (H === 0) return 'Soft (0% hard)';
+    if (H === 1) return 'Hard (100% hard)';
+    return pct0(H) + '% hard';
+  }
+  function finchGenWords(gen, m) { return 'Generation ' + gen + ': mean beak depth ' + mm2(m) + ' mm.'; }
+  function starveWords(died, N) {
+    return 'Starvation: ' + died + ' of the ' + N + ' finches did not get enough food from these seeds and died.';
+  }
+  function finchSurvivorWords(left, m) {
+    if (!left) return 'Survivors: no finch is left to breed.';
+    return 'Survivors: ' + left + (left === 1 ? ' finch is' : ' finches are') + ' left to breed. Their mean beak depth is ' + mm2(m) + ' mm.';
+  }
+  function finchReproductionWords(gen, m) {
+    return 'Reproduction: the survivors’ young are generation ' + gen + ', mean beak depth ' + mm2(m) + ' mm.';
+  }
+  function finchAdvantageWords(H) {
+    return 'On these seeds, finches with beaks near ' + mm1(bestBeak(H)) + ' mm get the most food, so they survive more often.';
+  }
+  var GONE_WORDS = 'No finch survived, so there are no young: this run is over. Press Reset or New random run to start again.';
+
   var api = {
     SHOWN: SHOWN, LIMITS: LIMITS, PHASES: PHASES, PHASE_NAMES: PHASE_NAMES,
     clamp: clamp, survival: survival, nextFreq: nextFreq, binomial: binomial, generation: generation, run: run,
     shownCounts: shownCounts, shuffle: shuffle, place: place, population: population, taken: taken,
     pct1: pct1, pct0: pct0, sootWords: sootWords, genWords: genWords, predationWords: predationWords,
-    survivorWords: survivorWords, fixedWords: fixedWords, reproductionWords: reproductionWords, advantageWords: advantageWords
+    survivorWords: survivorWords, fixedWords: fixedWords, reproductionWords: reproductionWords, advantageWords: advantageWords,
+    FINCH: FINCH, FINCH_PHASE_NAMES: FINCH_PHASE_NAMES, bestBeak: bestBeak, beakSurvival: beakSurvival, normal: normal,
+    founders: founders, starve: starve, breed: breed, mean: mean, finchGeneration: finchGeneration, finchRun: finchRun,
+    histogram: histogram, mm2: mm2, mm1: mm1, hardnessWords: hardnessWords, finchGenWords: finchGenWords,
+    starveWords: starveWords, finchSurvivorWords: finchSurvivorWords, finchReproductionWords: finchReproductionWords,
+    finchAdvantageWords: finchAdvantageWords, GONE_WORDS: GONE_WORDS
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.SelectionModel = api;

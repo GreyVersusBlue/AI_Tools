@@ -1,5 +1,5 @@
 // smoke-projector.mjs — 062's question card with every built-in on it (H10, v784;
-// the 28 drawn skill questions since v812).
+// the 28 drawn skill questions since v818).
 //
 //   node Tools/geography-bee-quiz-generator/test/smoke-projector.mjs   (port 9232)
 //

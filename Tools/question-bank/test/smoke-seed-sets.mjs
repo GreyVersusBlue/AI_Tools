@@ -27,7 +27,7 @@
 // 062's were made again at v784, when its built-in bank grew from 120 to 260
 // (that the first 120 did not change is held by test:geo-bee-ids and
 // question-bank.test.mjs). 053's are still the v266 ones.
-// And again at v812, for the 28 drawn skill questions and two reworded answers.
+// And again at v818, for the 28 drawn skill questions and two reworded answers.
 // Exits 1 on any failure.
 
 import crypto from 'node:crypto';
@@ -143,7 +143,7 @@ async function capture062(storage) {
     // place, so where a picture sits is held and what it looks like is not.
     return page.evaluate(() => {
       const p = document.getElementById('sheetProblems'), k = document.getElementById('sheetKey');
-      // A drawn skill question's map (v812) is cut out the same way: where its
+      // A drawn skill question's map (v818) is cut out the same way: where its
       // lettering sits depends on the machine's fonts (smoke-skills.mjs holds it).
       return (p.innerHTML + '\n#\n' + k.innerHTML).replace(/data:[^"')\s]+/g, 'data:…').replace(/<svg [\s\S]*?<\/svg><\/div>/g, 'svg…</div>');
     });

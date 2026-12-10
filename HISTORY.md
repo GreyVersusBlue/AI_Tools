@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-273 H10 step 2 (selector line code): 062 draws 28 map-skill questions (improvement list row 134, 2026-12-10, `CACHE_VERSION` v812; no decision numbers)
+## AI-273 H10 step 2 (selector line code): 062 draws 28 map-skill questions (improvement list row 134, 2026-12-10, `CACHE_VERSION` v818, built as v812; no decision numbers)
 
 - **What a teacher sees.** A new category, Drawn Map Skills (`bi300`-`bi327`): 12 "which dot is at this latitude and
   longitude" on a labelled 10 degree grid, 8 "about how far is dot A from dot B" with a scale bar in miles, 8 "which
@@ -37,6 +37,185 @@ to add a to-do to this file, it belongs there instead.
   hashes were made again.
 - **Not verified:** nothing printed on paper or shown on a real projector; no teacher has tried the questions; offline
   use after one visit was not driven in a browser.
+
+## AI-275 S10 part 2 (selector line code): 146 Natural Selection gets the finch beaks (improvement list row 136, 2026-12-10, `CACHE_VERSION` v817, built as v814 and moved above AI-272's v814, AI-276's v815 and AI-274's v816; no decision numbers)
+
+Part 2 of the spec's three. The presets, print, mutation switch, predict questions and share link (part 3) are in
+BACKLOG.md's 146 section, with what the finches add to them.
+
+- **`ns-model.js`** grows the finch model, pure, every chance draw from the caller's `Grouping.rng`: `founders` (N beaks
+  from N(9.0, 1.0), Box-Muller), `bestBeak(H) = 7 + 5 H`, `beakSurvival(b, best) = exp(-(b - best)^2 / (2 * 1.5^2))`,
+  `starve` (one draw per bird), `breed` (each young from a random survivor, beak + N(0, v), refilled to N; no survivors,
+  no young, and the run is over), `finchGeneration`, `finchRun`, `histogram` (twenty 0.5 mm bars, 5 to 15 mm) and the
+  sentences. `npm run test:natural-selection` adds the spec's finch numbers (survivors' mean 9.615 +/- 0.03 at best 11,
+  also by numerical integration; 9.00 +/- 0.03 at best 9; refill to N), the young's variance = survivors' + v^2, a checker
+  over many seeds and settings for both examples (counts sum, the trait moves the stated way at every setting in every
+  run, drift with no selection under a bound and leaning neither way), and 11 finch mutants (the spec's dropped refill
+  among them; 27 in all, each killed). The suite runs the slow checker on the real model only (37 s).
+- **146.** An Example choice, Moths / Finch beaks, at the top of the side column; switching starts a run. Finches: the
+  tile (fixed sand colour, dark text, in both themes) holds a row of five beak silhouettes 6 to 14 mm deep, each over the
+  histogram's axis where its depth falls, and the histogram of beak depth with the best beak for the seeds dashed and
+  labelled and the mean marked under the axis; the chart is the mean beak, 6 to 14 mm, with the best beak dashed (keyed)
+  and a Seeds strip. Phases Starvation (the dying birds are the faded, red-dashed tops of the bars), Survivors,
+  Reproduction. Readouts: generation, phase, mean beak (2 decimals), best beak, the share that survived this generation,
+  seeds. Controls: seed hardness 0-100 step 5 default 40 (best 9.0 mm, no push), population 20-500 default 200, parent to
+  child 0.1-0.6 mm default 0.3. Hardness applies from the next Starvation; v from the next Reproduction.
+  `npm run test:natural-selection-finches` (port 9354): Step shows the three phase labels, the chart plots exactly the
+  model's per-generation means recomputed from the seed and draws each at the right place, replay after Reset, hard seeds
+  deeper and soft shallower, a run with no survivors stops, reduced motion, back to the moths, 234 finch states at three
+  viewports (texts inside their parts, none overlapping, bars and heads on the tile, 24 px at 1280x720), no sideways
+  scroll at 360 px, axe clean in both themes. Green with the default fonts and with DejaVu only.
+- **Part 1 verifier carry-overs.** The page header said "no bird" under reduced motion while a still bird is drawn: the
+  header now says the bird is drawn still (no fade, no dip), and the finch suite asserts it. The dark moth's outline was
+  light, which haloed it on sooty bark: each moth's outline and spots are now a shade of its own colour (asserted by
+  luminance in the finch suite).
+- **Calls taken.** The first finch phase is "Starvation", not "Predation": nothing eats the finches in this model. The
+  silhouettes are a fixed picture scale, not drawn birds. The young of generation g are seeded `seed:g:young`, as the
+  moths' are (the suite caught a first draft seeding them g + 1). The finches have no chance switch (the spec gives them
+  none), so the chance line always shows for them. The histogram's height scale is the larger of the tallest bar and 20%
+  of N, set per generation.
+- **Checked.** A second model (Sonnet) checked every finch sentence, label and number and the Galapagos framing: both
+  numbers right; taken: "Press Reset or New random run to start again", "No finch's beak changes to suit the seeds", "In
+  this model each young finch has one parent", "Best for these seeds" on the tile, "Share that survived this
+  generation", and the silhouette row noted as wider than one species. Not taken: the spec's own label "Differences
+  between parent and child (mm)" and its percent hardness scale stay.
+- **Not verified.** Nothing has been shown on a real projector.
+
+## AI-274 S21 part 2 (selector line code): 057 Dichotomous Key Builder keeps several keys by name (improvement list row 135, 2026-12-10, `CACHE_VERSION` v816, built as v813 and moved above AI-272's v814 and AI-276's v815; no decision numbers)
+
+- **What shipped.** A "Saved keys" row above the key title: a menu and New, Duplicate, Rename, Delete (073's pattern,
+  prompts and a confirm). The key `dkb_key_v1` is now a `_shared/store.js` document,
+  `{ v: 2, data: { current, list: [{ id, name, title, steps }] } }`, with the logic in the new pure
+  `Tools/dichotomous-key-builder/dkb-library.js` (`DkbLibrary`). No registry change: same key, not student data, no rollover rule.
+- **The migration.** The old bare `{ title, steps }` (Store version 0) becomes a library of one; the entry is the old object
+  with `id` and `name` added, so steps, ids and any unknown field are kept byte for byte. A visit writes nothing: the old
+  value stays on disk until the first change. A version-0 value with no steps, corrupt JSON, `null`, an array or a number is
+  refused, so the page shows its sample key and leaves the value on disk until the first save (what the old page did too).
+- **Calls taken.** (1) The migrated key is named after its title, or "My key" when it had none; the spec said always "My key",
+  but the title is what a teacher recognises in a menu. (2) The version lives in Store's envelope (`v: 2`), not as a
+  `version` field inside the document as the spec wrote it, following Store's rule 5. (3) **A share link now lands beside the
+  other keys, under its title ("(2)" when taken), with nothing asked** — the site's library convention since E10. Before, it
+  asked and replaced the one key. The link still carries only `{ title, steps }` of the key on screen, so old links open as
+  before. `smoke-share-rollout.mjs`'s 057 row moved from `confirms` to `libraryHooks`, deliberately. (4) **A starter from the
+  shelf is filed as a new key on the first edit and never replaces one**, so loading one with a key saved no longer asks.
+  `smoke-starters.mjs` section 5 changed with it, deliberately. (5) Deleting the last key puts the sample key back as an
+  unsaved draft. (6) Duplicate keeps the step ids (they are names inside one key). `specimenImages` (part 4) is not added
+  yet; `normalize()` keeps it when it appears.
+- **Part 1 verifier carry-overs** (second model checked the wording): stream q15 no longer says "two small hooks at the tail
+  end" (hellgrammites have them too) and now splits on size, jaws and the case; q5a's examples are "Hornsnail" only; glassware
+  q1 is "Liquid flows out through an open tip or stem at the bottom" / "Closed at the bottom: holds liquid, open at the top
+  only"; the rocks about text says calcite-cemented sandstone or conglomerate fizzes and can key out as limestone or marble.
+- **Tests.** `npm run test:dichotomous-key-library` (pure, the real `store.js` in a vm: a real old value, empty and corrupt
+  cases, normalize, names) and `npm run test:dichotomous-key-named` (port 9355: the migration in a browser, the four controls
+  with Cancel, delete-all, share round trip and an old-format link, the row's text inside its box at four sizes, 360 px).
+- **Not verified.** Nothing printed; no real teacher's saved key was migrated, only the shape the old page wrote. Parts 3
+  (projected walk) and 4 (pictures) are left.
+## AI-276 S19 part 2 (selector line code): 147 Virtual Lab Bench's triple-beam balance and thermometer drawn (improvement list row 137, 2026-12-10, `CACHE_VERSION` v815; no decision numbers)
+
+Part 2 of the spec's three. Part 3 (the worksheet generator and the eye-level demo) is in BACKLOG.md's 147 section.
+
+- **`Tools/lab-bench/lb-draw.js`** draws the two instruments part 1 left out, from the same values the model states.
+  The **triple-beam balance**: the pan with a sample on it, three beams joined by a frame, the pointer at the zero mark (the
+  riders always balance what is on the pan), the numbers printed on each beam's face (0-500 in 100 g notches, 0-100 in 10 g
+  notches, 0-10 g on the front beam with 0.1 g marks) and the riders on top of the beams, so no rider covers a number; a
+  back or middle rider's tip sits in its notch, the front rider is read at its centre line; below, the front beam
+  magnified at 20 px a mark, centred on its rider, so the last two digits can be read. A seeded reading is drawn from
+  `BenchModel.ridersFor(value)`, riders set by hand from `opts.riders`; `BenchDraw.riderX(beam, grams)` is where a rider
+  sits, for the page's handles. The **thermometer**: drawn whole and small (a red alcohol column and bulb, never mercury)
+  with the part shown boxed, and magnified at 20 px a degree with the top of the column in the middle, marks every degree,
+  longer at 5, numbered at 10. Guide lines: down each rider, or across from the column's top. `drawInstrument` returns
+  the instrument's root `<g>`.
+- **Units on every scale** (part 1's verifier): the cylinder's close-up is titled "Magnified (mL)", the thermometer's
+  "Magnified (°C)" (its small view captioned "°C"), the ruler has "cm" printed once between its 0 and 5, as a real ruler
+  does, and its close-ups are "Left end (cm)" and "Right end (cm)"; the balance says "Beams in grams" and "Front beam,
+  magnified (g)". A unit by every number was not done: on the ruler's overview and the middle beam there is no room
+  between the numbers, and real instruments print it once.
+- **147.** Instrument is now four (Graduated cylinder, Triple-beam balance, Thermometer, Ruler); the "Start from" menu
+  gains "Triple-beam balance" and "Thermometer". **"Set the riders yourself"** (balance only): three clear handles over the
+  riders on `SimKit.drag` (axis x, `role="slider"`, the picture `role="group"` while they are on it and `img` again after);
+  a pointer drag snaps to a notch (the front rider to half a 0.1 g mark); a key moves a rider exactly one notch (100 g,
+  10 g, 0.1 g) and Shift a bigger step (the back rider still 100 g, the middle five notches, 50 g, the front 1 g); each
+  handle's `aria-valuetext` is its own grams. The riders start where the shown reading had them; the readouts follow them
+  live once revealed; New reading leaves by-hand mode. A new **"Worked out"** readout (part 1's verifier: an off-zero
+  ruler's reading should show the subtraction): after Reveal "9.35 cm − 2.00 cm = 7.35 cm" (each end to the estimated
+  digit), or for the balance "200 g + 40 g + 6.35 g = 246.35 g"; the row is hidden for the cylinders, the thermometer and a
+  ruler from zero, and says "Hidden until Reveal" before it. The announcement at Reveal says it too. The spec's predict
+  prompt (b), "Which rider on the triple-beam balance do we set first?" (the 100 g rider), is the second of three and
+  puts the balance up; (a) and (c) put a cylinder up.
+- **The practice run changed** (as part 1's BACKLOG note said it would): `BenchModel.PRACTICE` is now cyl100, balance,
+  ruler from zero, thermo, ruler off zero, cyl10 (it was cyl100, cyl10, ruler, cyl50, ruler, cyl25), so "Practice: read it
+  together" shows every instrument. Readings 1 and 3 and 5 are unchanged; 2, 4 and 6 are new readings. Nothing else reads
+  `PRACTICE` (grepped), and nothing about it is stored.
+- **`npm run test:lab-bench-draw`** (new, pure Node, no port): `drawInstrument` against a stand-in DOM, every picture read
+  the way a student reads it, from the drawn marks and the numbers beside them (never from the model's geometry): the
+  meniscus bottom, the column top, each rider against its own beam's numbers (the back and middle ones in a notch, the
+  front one again magnified) with the three added, each end of the ruler's object. For 2,470 readings (300 seeded readings
+  of every instrument, both ruler starts, the practice run, three 20-item worksheets of every instrument, four sets of
+  riders by hand at the ends of the beams) the picture reads as the stated answer to a hundredth of a division, the answer
+  is written to the places of half a division, sits on a whole half division and has the range plus or minus half a
+  division. Ten planted bugs, each caught: the column half a degree high, the thermometer's numbers a degree off their
+  marks or numbered from the wrong mark, the magnified front beam half a mark off its rider, riders placed on a beam one
+  notch too long, the 10 g beam numbered one notch on, the front rider drawn half a gram off, the riders drawn unsplit
+  (the whole value on the front beam), the cylinder surface half a mark high, the ruler's object from the wrong start.
+- **`npm run test:lab-bench-smoke`** (port 9245, unchanged): now 101 checks, green with the default fonts and with DejaVu
+  only. Its leak, read-back and layout loops take 12 balance and 12 thermometer readings too (102 readings): before
+  Reveal neither the value nor its range is in any text, aria-label or the live region; the drawn column top and the
+  riders added read as the value; every SVG text inside the picture and its own box (a beam's numbers inside the beam
+  face), none overlapping, 24 px or more at 1280x720, at 1280x720, 1920x1080 and 1024x768. New: the four instruments and
+  the presets, the Worked out row (balance, ruler off zero, hidden otherwise), the units, the balance question, and
+  by-hand mode (role group with three sliders; Right on each rider moves the reading by exactly 0.1 g, 10 g, 100 g; Shift
+  1 g and 50 g; the middle rider stops at 100 g; focus survives the redraws; a pointer drag of 1.3 notches lands in the
+  next notch; Reveal reads 300 + 100 + 7.35 = 407.35 g). No sideways scroll at 360 px for the balance and the
+  thermometer either; axe clean for the balance by hand (light) and the balance and the thermometer (dark).
+- **Not verified.** No teacher has read the balance on a projector, and the drawn balance is schematic (a real one has
+  its pan on the left of a single pivot; the pointer here is always at zero, the riders being the answer). The front
+  rider's half-mark readings (6.35 g) are drawn exactly between two marks; nobody has checked that a class can tell 6.35
+  from 6.30 at the back of a room. The thermometer's column has a flat top: alcohol's real meniscus is too small to draw.
+  Screenshots in the improvement shots folder (AI-276).
+
+## AI-272 M10 cut B (selector line code): 024 Number Talks' turn-and-talk timer (improvement list row 133, 2026-12-10, `CACHE_VERSION` v814, built as v811 and moved above main's)
+
+- **The timer.** A row beside the Fullscreen button, inside `#stageArea`, so it is on the projector without being a
+  `Stage.mount` `hud` element (the spec named `hud`; being inside the stage does the same and moves nothing): 30 s,
+  1 min (the default), 2 min, the time, Start/Pause, and "Start automatically after each reveal". It runs on
+  `_shared/countdown.js`, in memory only, and keeps running through a tab change or a new prompt. At zero the digits
+  turn red, the label says "Time’s up" and a status line says it to a screen reader. No sound (G14's).
+- **What counts as a reveal** (a call this session made): the next expression, Reveal all, Reveal & keep visible on a
+  quick image, a WODB reason, the estimation count. A Flash, a new prompt and a new set are not. Each reveal starts the
+  time over. The one thing saved is `autoTalk: true` in `gvb-number-talks:settings`, removed when unticked.
+- **Keys.** Space, Enter and Right still reveal on stage. Space or Enter on a focused timer button presses that button
+  instead; a mouse or touch press gives the focus back, so the next Space reveals. The checkbox is hidden on stage.
+- **Cut A carry-overs.** WODB set 4's "The only one with 2x as a term" now reads "The only two-term sum with an even
+  number in front of x" (checked by a second model). On a screen 5:4 or wider the estimation boxes and buttons sit beside
+  the dots, so the picture is at least 65% of the screen's height (it was 338 px at 720p). The fullscreen stage now sets
+  its own `--stage-ink`/`--stage-muted`, so a light school accent no longer gives dark text on it.
+- **Found on the way.** On main a four-line number string at 1280x720 ran over the stage toolbar, Exit button included.
+  Strings of three or four lines are now sized by the height on stage. Also: `revealCount`, `revealAll` and
+  `revealDotsKeepVisible` do nothing a second time, so Space after a reveal does not restart the timer.
+- **Tests.** `smoke-routines.mjs` (156 checks, default fonts and DejaVu) holds the timer on an injected clock, the keys,
+  `autoTalk`, the inks under a gold accent, and the measured layout of all three tabs.
+- **Not checked.** A real projector or touch board. A long word-problem string on stage was not measured.
+
+## AI-268 G21 part B (selector line code): 084 prints a stems poster, observer sheets, reflection half-sheets and participation (improvement list row 132, 2026-12-10, `CACHE_VERSION` v812, built as v807 and moved above main's v811; no decision numbers)
+
+The last part of G21; the row is done and 084's BACKLOG section is gone.
+
+- **`Tools/socratic-seminar-prep-organizer/ss-sheets.js`** (`SSSheets`, precached, pure): builders that return element specs,
+  rendered with `textContent`. `npm run test:seminar-sheets-core` (3,000 seeded seminars).
+- **084, "More printables":** a one-page landscape poster (five groups of four stems); an observer sheet for each
+  outer-circle student, five tick boxes a move; reflection half-sheets, two to a page with a cut line; the live tallies with
+  today's date and a notes column. Each has a Preview pages button (print kit). `npm run test:seminar-sheets` (port 9346),
+  and 084 is in `test:print-tail` and `test:preview-adopters`. The prep sheet's markup and paper are unchanged.
+- **From part A's check:** F no longer closes the projected queue (Stage's default key is off; Esc and Close do); a roster
+  entry with no name is left out instead of showing "undefined"; `smoke-seminar.mjs`'s "dyslexia font" pass had toggled a
+  class that does not exist (`a11y-dyslexia`; it is `a11y-dyslexic`) and now tests the font.
+- **Calls made:** with only one circle in use (no fishbowl, or nobody outside or inside) the observer sheet is one page with
+  the observer blank; reflection slips are one a student with the name filled in (two blank ones with no roster); the notes
+  line is a column, one a student. A participation table runs to a second page, header repeated, from about 30 students up
+  (the font decides); observer rows close up over 18 names.
+- **Wording** was checked by a second model; its six points (one label unlike the tracker's, the hint, two edge cases, two
+  stems alike, the observer instruction) are fixed.
+- **Not verified:** on paper.
 
 ## AI-271 (selector line code): 139 States of Matter — gas no longer sinks under the liquid on the boiling plateau (fix for AI-261's verifier FAIL, improvement list row 125, 2026-12-10, `CACHE_VERSION` v811, built as v810 and moved above AI-270's v810; no decision numbers)
 
@@ -343,6 +522,48 @@ BACKLOG.md's 141 section.
   of the other 90 percent is used for living and lost as heat, or never eaten.
 - **Not verified.** Nothing shown on a real projector. The spec's "Where things stand" still described no tool (part 1
   built it); everything part 1's handoff said was left for part 2 was confirmed missing before building.
+
+## AI-269 S06 part 3 (selector line code): 140 Forces & Motion's presets, predict questions, share link and observation sheet (improvement list row 126, 2026-12-10, `CACHE_VERSION` v813, built as v811 and moved above AI-271's v811 and AI-268's v812; no decision numbers)
+
+Part 3, the last of the spec's three: S06 is complete except 087's `FRAME_TOOLS` entry (left out, as for 140-148).
+
+- **The model** (`fm-model.js`) gained the data part 3 needs, so one checker holds it: `PRESETS` (six, each with its
+  sentence), `PREDICT` (the three questions and explanations), `answer(id)` (each answer worked out by running the model,
+  never typed) and `releaseDue()` with a `release` option on `run()` (a preset's push let go at a set time).
+  `npm run test:fm-lesson` (pure): every preset is on the sliders' steps; every number in a preset's sentence or a question's
+  explanation is one the checker works out from the model for it, and the facts each is about are all said; a sentence that
+  says "does not move" is a preset the model leaves at 0 m; the answers are half, keeps its speed, no; a timed release over
+  400 seeded settings is exactly the two runs end to end; each number is pinned to its label and unit and each preset to its verb (a second model's review found the first checker held numbers only as a set); 17 mutants, each killed. The same review changed four sentences (Heavier cart now says the friction *limit* doubles, not the friction; static friction is "exactly as big as the push, pointing the other way"; Ice says why the cart still slows; the coasting question gives the speed) and found one bug, fixed: a link shared after a timed release had fired carried the push off.
+- **Two presets differ from the spec's numbers, a session's call (reversible in `PRESETS`).** The spec's "Carpet" (2 kg,
+  6 N, mu 0.50) and "Heavier cart, same push" (4 kg, 4 N, mu 0.10) both sit under the static limit (12.25 N and 4.90 N), so
+  neither moves. Carpet is now 1.5 kg and 10 N (friction 7.35 N, net 2.65 N, 1.77 m/s²), so it shows a big friction force
+  on a moving cart; Heavier cart keeps the spec's numbers, a true and useful result, and its sentence says why it does not
+  move (twice the weight, twice the friction) and points to No friction for the mass alone (1.00 against 2.00 m/s²). "No
+  friction: push, then coast", which the spec gives no mass or push, is 2 kg and 2 N released at 2 s, so it coasts at
+  2.00 m/s for 5 s before the end. Predict (a) is asked with no friction, where doubling the mass halves the acceleration
+  exactly; with friction it does not (on the smooth floor the 4 kg cart does not move at all).
+- **140.** "Start from" (the presets, in the side column so the toolbar stays one row at 1280x720 in both fonts); a timed
+  release is applied at the step it falls on, recorded as a second graph point at that time, announced once; Reset puts the
+  push back on so it happens again, and any setting changed by hand drops it. Predict (`p`) veils the picture, the graphs,
+  the readouts, the status and the preset sentence; each reveal shows the answer on the cart (4 kg; the push released and
+  the cart rolling, not under reduced motion; a second of steps at 0 m). Share: `SimKit.state` on `?sim=` (mass, push,
+  friction, pushing, the acceleration graph, a release), validated through `clampParams`; registry `share: { param: 'sim' }`,
+  an `inline-sinks` baseline line at 0. Print: `SimKit.mountPrint` with Preview pages and Print observation sheet (in the side
+  column): the setup, the class's graphs drawn again black on white into one PNG (so a dark-theme screen prints readable
+  ink), a three-trial table (mass, push, surface, time for 3 m, a = 6 ÷ t²) with its formula, a blank velocity-time grid,
+  claim, evidence and reasoning a line each, the word box. One page for every preset. It has no `smoke-preview-adopters`
+  entry: like 126 and the other sim pages its own suite holds the preview's count to Chromium's PDF.
+- **Part 2 verifier carry-over.** Every scene text is 28 logical px (24.3 px as drawn at 1280x720; the ticks, the scale and
+  the weight line were 19.1 px and the mass 22.5 px). Weight and normal force are two lines now (`#keyW`, `#keyN`, was one
+  `#keyWN`), and the net row, the mass label and the tick row moved to fit 39 px text boxes; `smoke-forces-and-motion.mjs`
+  now measures every scene text against 24 px (was 24 for arrow labels, 16 for the rest), a deliberate edit of an old
+  assertion, and reads the key as two lines.
+- **`npm run test:fm-lesson-smoke`** (port 9350): the presets, the releases at 3 s and 2 s, Reset and a hand change, the three
+  questions, share (as sent, clamped, refused), one printed page per preset light and dark, the black-on-white graphs, the
+  side column with every sentence and question at 1280x720, 1920x1080, 1024x768 and 360 px, axe, reduced motion. Run under
+  the default fonts and under DejaVu only.
+- **Not verified:** nothing printed on paper; the share sheet's QR not scanned; the wording was read by a second model,
+  not by a science teacher.
 
 ## AI-261 S04 part 2 (selector line code): 139 States of Matter's particle picture (improvement list row 125, 2026-12-09, `CACHE_VERSION` v804, built as v801 and moved above AI-259's v801, AI-262's v802 and AI-260's v803; no decision numbers)
 

@@ -34,6 +34,7 @@
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
 <link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
 <style>
   /* Path 5 P3. The inner/outer circle chips were a blue and an amber trio of
      literals. The amber is 001's warn trio unchanged (the page's own values
@@ -118,10 +119,61 @@
   #printArea .lines { border-bottom: 1px solid #999; height: 1.3em; margin-bottom: .1em; }
   @media print { @page { margin: 0.6in; } }
 
+  /* ---------- the four printables (ss-sheets.js), through the print kit ----------
+     Sized with min-height only. Each print sets its own paper with
+     PrintKit.setPage(); the prep sheet above takes that rule out again. */
+  #printArea .ss-sheet { line-height: 1.3; overflow-wrap: anywhere; }
+  #printArea .ss-sheet h1 { font-size: 16pt; line-height: 1.2; margin: 0 0 .4em; }
+  #printArea .ss-fields { display: flex; flex-wrap: wrap; gap: 0 2em; }
+  #printArea .ss-field { display: flex; flex: 1 1 14em; gap: .5em; align-items: flex-end; margin: 0 0 .45em; font-size: 11pt; }
+  #printArea .ss-field b { white-space: nowrap; }
+  #printArea .ss-field span { min-width: 0; }
+  #printArea .ss-blank { flex: 1 1 auto; height: 1.2em; border-bottom: 1px solid #777; }
+  #printArea .ss-q, #printArea .ss-how { font-size: 11pt; margin: 0 0 .5em; }
+  #printArea .ss-q b { margin-right: .4em; }
+
+  #printArea .ss-poster { text-align: center; }
+  #printArea .ss-poster h1 { font-size: 28pt; margin: 0 0 .5em; }
+  #printArea .ss-cards { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: .18in; text-align: left; }
+  #printArea .ss-card { box-sizing: border-box; flex: 0 0 calc((100% - .36in) / 3); min-height: 2.9in; border: 3px solid #222; border-radius: 12px; padding: .12in .16in; }
+  #printArea .ss-card h2 { font-size: 18pt; line-height: 1.2; margin: 0 0 .45em; padding-bottom: .2em; border-bottom: 2px solid #222; }
+  #printArea .ss-card ul { list-style: none; margin: 0; padding: 0; }
+  #printArea .ss-card li { font-size: 15pt; margin: 0 0 .5em; }
+
+  #printArea .ss-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 11pt; }
+  #printArea .ss-table th, #printArea .ss-table td { border: 1px solid #555; padding: .04in .06in; text-align: left; vertical-align: middle; }
+  #printArea .ss-table tr { break-inside: avoid; page-break-inside: avoid; }
+  /* a column heading wraps between words, never inside one */
+  #printArea .ss-table thead th { font-size: 9.5pt; vertical-align: bottom; overflow-wrap: normal; }
+  #printArea .ss-obs th.ss-who { width: 2.5in; }
+  #printArea .ss-obs tbody tr { height: .38in; }
+  #printArea .ss-obs.ss-dense tbody tr { height: .24in; }
+  #printArea .ss-obs.ss-dense .ss-table { font-size: 9.5pt; line-height: 1.15; }
+  #printArea .ss-obs.ss-dense tbody th, #printArea .ss-obs.ss-dense tbody td { padding-top: .015in; padding-bottom: .015in; }
+  #printArea .ss-obs.ss-dense .ss-box { width: .14in; height: .14in; }
+  #printArea .ss-boxes { display: flex; justify-content: space-between; gap: .04in; }
+  #printArea .ss-box { width: .17in; height: .17in; border: 1.5px solid #333; }
+
+  #printArea .ss-reflect { box-sizing: border-box; padding: .06in .1in; }
+  #printArea .ss-lbl { font-size: 11pt; font-weight: bold; margin: .5em 0 0; }
+  #printArea .ss-line { border-bottom: 1px solid #999; height: .29in; }
+  #printArea .ss-rating { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1in; font-size: 11pt; margin-top: .45em; }
+  #printArea .ss-rating span { border: 1px solid #555; border-radius: 20px; padding: .03in .12in; }
+
+  #printArea .ss-part th.ss-who { width: 2.2in; }
+  #printArea .ss-part th.ss-circle, #printArea .ss-part td.ss-circle { width: .55in; }
+  #printArea .ss-part th.ss-num, #printArea .ss-part td.ss-num { width: 1in; text-align: center; }
+  #printArea .ss-part thead th { font-size: 9pt; padding-left: .035in; padding-right: .035in; }
+  #printArea .ss-part tbody tr { height: .25in; }
+  #printArea .ss-part .ss-table { font-size: 10pt; line-height: 1.15; }
+  #printArea .ss-part tbody th, #printArea .ss-part tbody td { padding-top: .02in; padding-bottom: .02in; }
+
   /* ---------- the projected queue ----------
      Every text is 24px or more. --k is set by fitQueue(), which measures: the
      large sizes come down until the whole turn fits the screen. */
   [hidden] { display: none !important; }
+  .more-h { font-size: .95rem; margin: 1.1rem 0 .4rem; }
+  .more-h ~ .btnrow { margin-top: .5rem; }
   #queueStage {
     --k: 1; position: fixed; inset: 0; z-index: 2147482000; display: flex; flex-direction: column;
     gap: .8rem; padding: 2vh 3vw; background: var(--paper); color: var(--ink); text-align: center;
@@ -232,6 +284,24 @@ Marcus Lee
       <input type="number" id="blankCount" value="30" min="1" max="40" style="width:5rem" aria-label="Number of blank copies to print">
       <button type="button" class="secondary" id="printBlankBtn">Print blank copies</button>
     </div>
+    <h3 class="more-h">More printables</h3>
+    <p class="hint">A wall poster of sentence stems; an observer tally sheet for each outer-circle student (one sheet with the observer&rsquo;s name left blank when only one circle is in use); a reflection half-sheet for each student, two to a page; and the tracker&rsquo;s tallies as they are now (needs a roster).</p>
+    <div class="btnrow">
+      <button type="button" class="secondary" id="previewStemsBtn">Preview stems poster</button>
+      <button type="button" class="primary" id="printStemsBtn">Print stems poster</button>
+    </div>
+    <div class="btnrow">
+      <button type="button" class="secondary" id="previewObserverBtn">Preview observer sheets</button>
+      <button type="button" class="primary" id="printObserverBtn">Print observer sheets</button>
+    </div>
+    <div class="btnrow">
+      <button type="button" class="secondary" id="previewReflectBtn">Preview reflection slips</button>
+      <button type="button" class="primary" id="printReflectBtn">Print reflection slips</button>
+    </div>
+    <div class="btnrow">
+      <button type="button" class="secondary" id="previewPartBtn">Preview participation</button>
+      <button type="button" class="primary" id="printPartBtn">Print participation</button>
+    </div>
   </div>
 </div>
 
@@ -263,12 +333,14 @@ Marcus Lee
   </div>
 </div>
 
-<div id="printArea"></div>
+<div id="printArea" class="pk-paper"></div>
 
 <script src="../_shared/sample-data.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/countdown.js"></script>
 <script src="socratic-seminar-prep-organizer/ss-queue.js"></script>
+<script src="socratic-seminar-prep-organizer/ss-sheets.js"></script>
+<script src="../_shared/print-kit.js"></script>
 <script>
 (function () {
   'use strict';
@@ -288,6 +360,7 @@ Marcus Lee
   ['projName','projSwitch','newListBtn','delListBtn','shareNote','questionInput','sourceInput','dateInput',
    'rosterText','applyNamesBtn','importSelect','clearRosterBtn','fishbowlToggle','shuffleBtn','resetTalliesBtn',
    'orderWrap','printRosterBtn','printBlankBtn','blankCount','printArea',
+   'previewStemsBtn','printStemsBtn','previewObserverBtn','printObserverBtn','previewReflectBtn','printReflectBtn','previewPartBtn','printPartBtn',
    'projectBtn','queueStage','qMain','qQuestion','qLabel','qName','qNext','qClock','qState',
    'qBackBtn','qStartBtn','qNextBtn','qLength','qCount','qCloseBtn'].forEach(function (id) { els[id] = document.getElementById(id); });
 
@@ -552,6 +625,13 @@ Marcus Lee
     return html;
   }
 
+  /* The prep sheet prints on the page rule in <style>; take out the one the
+     kit wrote for another sheet, which would otherwise outlast it. */
+  function prepPaper() {
+    var kit = document.getElementById('pk-page-style');
+    if (kit) kit.remove();
+  }
+
   els.printRosterBtn.addEventListener('click', function () {
     if (!doc.roster.length) { setNote('Load a roster first, or use "Print blank copies" instead.', true); return; }
     var html = '';
@@ -559,6 +639,7 @@ Marcus Lee
       var r = findRoster(doc.order[i]);
       html += prepSheetBlock(r ? r.name : '');
     }
+    prepPaper();
     els.printArea.innerHTML = html;
     window.print();
   });
@@ -569,9 +650,37 @@ Marcus Lee
     if (n > 40) n = 40;
     var html = '';
     for (var i = 0; i < n; i++) html += prepSheetBlock(null);
+    prepPaper();
     els.printArea.innerHTML = html;
     window.print();
   });
+
+  /* ---------- the four printables (SSSheets, PrintKit) ----------
+     Built from the seminar as it is when the button is pressed, with
+     textContent throughout. Nothing is saved. */
+  function render(kind) {
+    // nobody with a name in the speaking order, whatever the circles
+    if (kind === 'participation' && !SSQueue.queueView({ roster: doc.roster, order: doc.order }, null).length) {
+      setNote('Load a roster first, then print participation.', true);
+      return false;
+    }
+    var today = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    var built = SSSheets[kind](doc, today);
+    PrintKit.setPage(built.page);
+    els.printArea.textContent = '';
+    built.sheets.forEach(function (sheet) { els.printArea.appendChild(SSSheets.render(sheet, document)); });
+    return true;
+  }
+  function wirePreview(previewBtn, kind, printBtn) {
+    printBtn.addEventListener('click', function () { if (render(kind)) window.print(); });
+    previewBtn.addEventListener('click', function () {
+      if (render(kind)) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); } });
+    });
+  }
+  wirePreview(els.previewStemsBtn, 'poster', els.printStemsBtn);
+  wirePreview(els.previewObserverBtn, 'observer', els.printObserverBtn);
+  wirePreview(els.previewReflectBtn, 'reflection', els.printReflectBtn);
+  wirePreview(els.previewPartBtn, 'participation', els.printPartBtn);
 
   /* ---------- the projected queue (SSQueue, Stage, Countdown) ----------
      Whose turn it is and the timer live only here, for as long as the page is
@@ -692,6 +801,8 @@ Marcus Lee
   queueStage = Stage.mount(els.queueStage, {
     hotkeys: { ' ': once(toggleClock), ArrowRight: once(nextTurn), ArrowLeft: once(backTurn), Escape: once(function () { queueStage.exit(); }) },
     hotkeysWhenActive: true,
+    // Stage's own F key would close the queue on a stray press in class.
+    fullscreenKey: false,
     enabled: function () { return !els.queueStage.hidden; },
     onChange: function (active) { if (!active) closed(); else fitQueue(); }
   });

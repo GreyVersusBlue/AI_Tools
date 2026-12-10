@@ -349,6 +349,8 @@
     "Tools/dichotomous-key-builder/test/smoke-tree-view.mjs",
     "Tools/dichotomous-key-builder/test/starters.test.mjs",
     "Tools/dichotomous-key-builder/test/smoke-starters.mjs",
+    "Tools/dichotomous-key-builder/test/library.test.mjs",
+    "Tools/dichotomous-key-builder/test/smoke-named-keys.mjs",
     "Tools/fraction-decimal-percent-drill-generator/test/smoke-value-range.mjs",
     "Tools/fraction-decimal-percent-drill-generator/test/smoke-repeating.mjs",
     "Tools/fraction-decimal-percent-drill-generator/test/fdp-sheets.test.mjs",
@@ -743,11 +745,15 @@
     "Tools/forces-and-motion/test/smoke-forces-and-motion.mjs",
     "Tools/forces-and-motion/test/fm-graphs.test.mjs",
     "Tools/forces-and-motion/test/smoke-fm-graphs.mjs",
+    "Tools/forces-and-motion/test/fm-lesson.test.mjs",
+    "Tools/forces-and-motion/test/smoke-fm-lesson.mjs",
     "Tools/supply-demand-simulator/test/sds-model.test.mjs",
     "Tools/supply-demand-simulator/test/smoke-supply-demand.mjs",
     "Tools/natural-selection/test/ns-model.test.mjs",
     "Tools/natural-selection/test/smoke-natural-selection.mjs",
+    "Tools/natural-selection/test/smoke-ns-finches.mjs",
     "Tools/lab-bench/test/lb-model.test.mjs",
+    "Tools/lab-bench/test/lb-draw.test.mjs",
     "Tools/lab-bench/test/smoke-lab-bench.mjs",
     "Tools/ray-box/test/rb-model.test.mjs",
     "Tools/ray-box/test/smoke-ray-box.mjs",
@@ -818,7 +824,9 @@
     "Tools/plot-diagram-builder/test/layouts.test.mjs",
     "Tools/plot-diagram-builder/test/smoke-plot.mjs",
     "Tools/socratic-seminar-prep-organizer/test/ss-queue.test.mjs",
-    "Tools/socratic-seminar-prep-organizer/test/smoke-seminar.mjs"
+    "Tools/socratic-seminar-prep-organizer/test/smoke-seminar.mjs",
+    "Tools/socratic-seminar-prep-organizer/test/ss-sheets.test.mjs",
+    "Tools/socratic-seminar-prep-organizer/test/smoke-sheets.mjs"
   ],
   "expectedFailures": []
 }
