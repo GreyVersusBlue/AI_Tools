@@ -9,6 +9,25 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-280 fix for AI-267 (selector line code): 145 Supply & Demand's graph sheet fits one page under DejaVu (improvement list row 131's verifier fault, 2026-12-10, `CACHE_VERSION` v819; no decision numbers)
+
+The AI-267 verifier found one fault; this fixes it, plus the two cheap polish points it offered, and nothing else.
+
+- **The fault.** The blank graph sheet (heading, Name/Date, the drawing note, two graphs each with three lines to write
+  on) was 913 px tall with the default fonts and 972 px under DejaVu Sans (measured at the printed width, 7.5 in), against
+  the 960 px a Letter page holds inside the 0.5 in margins. Under DejaVu the second graph moved to a new page, so the graph
+  sheet printed 2 pages and the full print 5; `smoke-preview-adopters.mjs --only 145` failed 4 checks there, and AI-267's
+  entry below wrongly said DejaVu was green (corrected in place). Now each graph is at most 5.5 in wide (was 6 in) and
+  its drawing 620x364 (was 620x380; "Quantity" moved 4 units up to keep its room): 827 px with the default fonts (133
+  spare), 886 px under DejaVu (74 spare). The graph keeps its 0..100 grid every 10 and its labels.
+- **Polish.** The axis titles "Price ($)" and "Quantity" are 28 logical px (24.3 as drawn at 1280x720; were 20.8), and
+  the scenario card's "Reveal the answer" and "Close" buttons 1.5rem (24 px; were 17.6).
+- **Tests.** `smoke-supply-demand.mjs` (121 checks, green with the default fonts and DejaVu): the graph sheet is at least
+  40 px under 960 px at 720 px wide in print media (fails on AI-267's code under DejaVu: 972), and at 1280x720 the axis
+  titles and the card's action buttons are held to 24 px with the rest of the card's text. `smoke-preview-adopters.mjs
+  --only 145`: the preview's 4, 1 and 3 pages equal Chromium's PDF under both fonts.
+- **Not verified.** Nothing printed on paper.
+
 ## AI-273 H10 step 2 (selector line code): 062 draws 28 map-skill questions (improvement list row 134, 2026-12-10, `CACHE_VERSION` v818, built as v812; no decision numbers)
 
 - **What a teacher sees.** A new category, Drawn Map Skills (`bi300`-`bi327`): 12 "which dot is at this latitude and
@@ -318,6 +337,8 @@ The last of the spec's two parts; H15 is finished.
   moved); the "both" cards hold the fixed change for every size and the `either` one goes both ways; the controls bind
   with a gap of the right sign; 18 new mutants (9 of the model, 9 of the cards), 38 in all, each killed.
   `npm run test:supply-demand-smoke` (port 9215, no new port): 120 checks, green with the default fonts and DejaVu only,
+  (**corrected by AI-280:** that suite was green under DejaVu, but `smoke-preview-adopters.mjs --only 145` was not: the
+  graph sheet ran to 2 pages there and the full print to 5; the 4, 1 and 3 below held only with the default fonts),
   among them every card revealed in the page moving the market as the model says, every card shown and revealed at
   1280x720, 1920x1080 and 1024x768 with every text in its place and the card's words 24 px or more, the three print
   choices (pages, cards, rows, every printed text inside its card, cell or graph), 360 px with a card revealed, and axe

@@ -29,6 +29,9 @@
 // verifier's carry-over: the control label ("Ceiling $35.00") and the quantity labels ("Supplied 25") are 24 px or
 // more as drawn at 1280x720 (they were 20.8 and 19.1). Print: each choice builds its pages (the graph sheet, the cards
 // on two pages of ten, the key), every printed text sits inside its card, cell or graph, and nothing is clipped.
+// AI-280 (the AI-267 verifier's fault): the graph sheet is at least 40 px under a Letter page's 960 px at the printed
+// width, so it stays one page under DejaVu too; the axis titles and the card's Reveal and Close buttons are 24 px or
+// more at 1280x720 (they were 20.8 and 17.6).
 // Exits 1 on any failure.
 //
 // Port 9215.
@@ -320,7 +323,7 @@ try {
           if (!inside(x.r, sr, 0.5)) bad.push(tag + ': outside the picture: ' + x.s);
           if (x.t.closest('#labels') && !inside(x.r, plot, 0.5)) bad.push(tag + ': a label outside the chart: ' + x.s);
           if (x.t.closest('#grid') && hit(x.r, { left: plot.left + 2 * k, right: plot.right - 22 * k, top: plot.top + 22 * k, bottom: plot.bottom - 2 * k })) bad.push(tag + ': a tick or axis title inside the chart: ' + x.s);
-          if (w === 1280 && x.px < (x.big ? 24 : 16)) bad.push(tag + `: "${x.s}" is ${x.px.toFixed(1)} px as drawn`);
+          if (w === 1280 && x.px < (x.big || x.t.classList.contains('sd-axis') ? 24 : 16)) bad.push(tag + `: "${x.s}" is ${x.px.toFixed(1)} px as drawn`);
         });
         for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) if (hit(texts[i].r, texts[j].r)) bad.push(tag + ': overlap: ' + texts[i].s + ' / ' + texts[j].s);
         /* no label sits on a handle */
@@ -389,7 +392,7 @@ try {
           /* no two of the gate's parts overlap */
           const parts = [...window.gate.el.querySelectorAll('.sim-predict-q, .sim-predict-choice, .sim-predict-chosen, .sim-predict-actions > button, .sim-predict-answer, .sim-predict-explain')].filter(n => !n.hidden && n.getClientRects().length).map(n => n.getBoundingClientRect());
           for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) if (hit(parts[i], parts[j])) bad.push(tag + ': two parts of the card overlap');
-          if (w === 1280) window.gate.el.querySelectorAll('.sim-predict-q, .sim-predict-choice, .sim-predict-answer, .sim-predict-explain, .sim-predict-chosen').forEach(n => { if (!n.hidden && parseFloat(getComputedStyle(n).fontSize) < 24) bad.push(tag + ': card text under 24 px'); });
+          if (w === 1280) window.gate.el.querySelectorAll('.sim-predict-q, .sim-predict-choice, .sim-predict-answer, .sim-predict-explain, .sim-predict-chosen, .sim-predict-actions > button').forEach(n => { if (!n.hidden && parseFloat(getComputedStyle(n).fontSize) < 24) bad.push(tag + ': card text or button under 24 px: ' + n.textContent.trim().slice(0, 30)); });
         }
         if (bad.length > 40) break;
       }
@@ -425,6 +428,18 @@ try {
     eq(pr.bad.slice(0, 8), [], `print "${what}": every printed text inside its card, cell or graph, nothing clipped`);
   }
   eq(await page.evaluate(() => [...document.querySelectorAll('#printArea tbody tr')].map(tr => tr.children[2].textContent + '/' + tr.children[3].textContent).slice(16)), ['Could rise or fall/Rises', 'Rises/Could rise or fall', 'Falls/Falls', 'Rises/Falls'], 'the key says "Could rise or fall" for the change a "both" card leaves open');
+  /* AI-280: the graph sheet is one Letter page with room to spare under either font (CI draws with DejaVu Sans,
+     wider and taller than the default; AI-267's 913 px sheet ran to two pages there). Measured at the printed width,
+     7.5 in, against the 10 in the 0.5 in margins leave: at least 40 px spare. */
+  await page.setViewportSize({ width: 720, height: 960 });
+  await page.selectOption('#printWhat', 'graph');
+  await page.evaluate(() => window.sd.buildPrint());
+  await page.emulateMedia({ media: 'print' });
+  await settle(page, 150);
+  const sheetH = await page.evaluate(() => Math.ceil(document.querySelector('#printArea .sds-graphs').getBoundingClientRect().height));
+  await page.emulateMedia({ media: 'screen' });
+  ok(sheetH <= 960 - 40, `print "graph": the sheet is ${sheetH} px tall, at least 40 px under the 960 px a Letter page holds`);
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.selectOption('#printWhat', 'all');
   await page.evaluate(() => { document.getElementById('printArea').textContent = ''; });
 
