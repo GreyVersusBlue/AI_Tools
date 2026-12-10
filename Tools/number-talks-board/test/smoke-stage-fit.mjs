@@ -28,7 +28,7 @@ const ok = (cond, label) => {
 
 /* The bank, read from the sources the page loads. */
 const html = fs.readFileSync(new URL('../../024-number-talks-board.html', import.meta.url), 'utf8');
-const block = /var PROMPTS = (\{[\s\S]*?\n  \});/.exec(html);
+const block = /var PROMPTS = (\{[\s\S]*?\n {2}\});/.exec(html);
 const ctx = {};
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(new URL('../nt-grade68.js', import.meta.url), 'utf8'), ctx);
