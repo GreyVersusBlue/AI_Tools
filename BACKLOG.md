@@ -14948,16 +14948,10 @@ the cut-apart cards, sort mat and key through the print kit, Bank with Hide and 
 *`Tools/138-transformations-board.html`, support in `Tools/transformations-board/`. Part 1 of improvement list M19 shipped
 2026-12-06 (AI-232, v770): `tb-core.js` (`TransBoard`, exact rationals, reflection over the axes, y = x, y = −x, x = a and
 y = b, translation, the rule, area and perimeter), the SVG plane (−10 to 10, 28 px a unit at 1280x720), drawing by click,
-drag, keys and the Add point form, the image with primed labels, the vertex table and the readout: see HISTORY.*
+drag, keys and the Add point form, the image with primed labels, the vertex table and the readout. Part 2 shipped 2026-12-09
+(AI-260, v803): rotation and dilation about the origin or a picked center, chains of up to six steps with one rule, Print
+board and Snapshot: see HISTORY. M19 is complete; the spec's optional "Print student sheet" was not built.*
 
-- **Part 2 of M19 (spec `math.md` "### M19", steps 2-4) — not built.** `rotate(p, deg, centre)` (90, 180, 270, either way,
-  about the origin or a "Set centre" point), `dilate(p, k, centre)` (a rational factor, 1/2, 2 and 3 buttons, "Area: … →
-  … (scale factor k, area × k²)", `similarity(op)`), `compose(list)` and "Apply to the image" (up to 6 steps, each an
-  undoable list item), the readout for a chain, and "Print board" through `#printArea` and the print kit (a preview-adopter
-  entry) plus the snapshot PNG; the spec's screenshot is the triangle rotated 90° about a set centre with the table. The
-  spec's "area 6 → 24" for the triangle A(1, 2) B(4, 2) C(1, 5) is wrong: its area is 4.5 (legs 3 and 3), so a dilation
-  by 2 gives 4.5 → 18; `tb-core.test.mjs` pins 9/2. A new transformation adds a `kind` to `validOp`, `apply`, `ruleText`
-  and `words` and a row to the test's spec table with a mutant.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 
@@ -14972,22 +14966,20 @@ print kit, the PNG snapshot): see HISTORY.*
 
 ### 139 — States of Matter
 
-*`Tools/139-states-of-matter.html`, support in `Tools/states-of-matter/`. Improvement list S04 (science.md "### S04"), part
-1 of the spec's three shipped 2026-12-06 (AI-233, v771): the energy model (`sm-model.js`, `StatesModel`, water and the
-mystery substance), the heating curve drawn in the stage SVG with a draggable cursor, the thermometer, the state strip and
-the readouts, Play/Step/Skip/speed, three predict questions, snapshot, fullscreen: see HISTORY.*
+*`Tools/139-states-of-matter.html`, support in `Tools/states-of-matter/`. Improvement list S04 (science.md "### S04"), parts
+1 and 2 of the spec's three shipped: the energy model (`sm-model.js`, `StatesModel`), the heating curve, the state readout,
+Play/Step/Skip/speed, three predict questions, snapshot, fullscreen (AI-233, v771), and the particle picture
+(`sm-particles.js`, `StatesParticles`: 96 particles driven by `stateAt()`, speed arrows, the reduced-motion still frame;
+AI-261, v804): see HISTORY.*
 
-- **Part 2 — the particle picture.** The left 540x540 of the stage as a Canvas box of 96 particles driven by
-  `StatesModel.stateAt()` (spec item 4: seeded ranking, released when `r_i < fMelt`, gas when `r_i < fBoil`, solid springs,
-  liquid cohesion, gas walls only, fixed dt 1/120, sealed box); the curve moves to the right-hand 340x340 (`drawAxes`/`drawCurve`
-  take their rectangle from `PX0..PY1`); the "Show particle speed arrows" toggle; the "A model: 2-D, not to scale, nothing
-  between the particles" note; the reduced-motion frozen frame with an arrow per particle. Smoke: particles stay inside the box
-  after 600 steps in each phase; the reduced-motion frame shows arrows.
 - **Part 3 — mystery substance, presets, share and print.** The "Substance" choice (Water / Mystery substance), its melting and
-  boiling sliders with the values hidden until Reveal (the model already has `StatesModel.mystery()`); the seven presets (the
-  spec's "Liquid water at 20 C (Q 460.0)" is wrong: 20 C is Q 459.4, `qForTemp(20)`); the `?sim=` share link (registry
-  `share: { param: 'sim' }`, an `inline-sinks` baseline line, `test:handoffs`); the observation sheet through
-  `SimKit.mountPrint` with blank axes, the plateau table and the particle drawing boxes, and its `smoke-preview-adopters` entry.
+  boiling sliders with the values hidden until Reveal (the model already has `StatesModel.mystery()`, and the particle picture
+  and the thermometer's numbers already follow any substance: hide the thermometer's two numbers while the values are hidden);
+  the seven presets (the spec's "Liquid water at 20 C (Q 460.0)" is wrong: 20 C is Q 459.4, `qForTemp(20)`); the `?sim=`
+  share link (registry `share: { param: 'sim' }`, an `inline-sinks` baseline line, `test:handoffs`); the observation sheet
+  through `SimKit.mountPrint` with blank axes, the plateau table and the particle drawing boxes, and its
+  `smoke-preview-adopters` entry. The side column is full at 1280x720: a Substance control has to fit (the smoke suite fails
+  a readout below the window).
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 ### 140 — Forces & Motion
@@ -15078,7 +15070,7 @@ height label, Play/Step/speed/Reset, two predict questions, snapshot, fullscreen
 ### 141 — Food Web
 
 *`Tools/141-food-web.html`, support in `Tools/food-web/`. Improvement list S09 (science.md "### S09"): part 1 shipped
-2026-12-07 (AI-235, v775: the model, the Ocean web, remove/ripple), part 2 2026-12-10 (AI-263, v803: the Pond and Forest webs,
+2026-12-07 (AI-235, v775: the model, the Ocean web, remove/ripple), part 2 2026-12-10 (AI-263, v805: the Pond and Forest webs,
 the Web select, routed skip-row arrows, the Energy pyramid tab with its two sliders, predict questions (b) and (c)): see
 HISTORY. Part 3 is what is left.*
 

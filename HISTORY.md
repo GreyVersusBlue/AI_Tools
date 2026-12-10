@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-263 S09 part 2 (selector line code): 141 Food Web's Pond and Forest webs and the Energy pyramid tab (improvement list row 127, 2026-12-10, `CACHE_VERSION` v803; no decision numbers)
+## AI-263 S09 part 2 (selector line code): 141 Food Web's Pond and Forest webs and the Energy pyramid tab (improvement list row 127, 2026-12-10, `CACHE_VERSION` v805, built as v803 and moved above AI-260's v803 and AI-261's v804; no decision numbers)
 
 Part 2 of the spec's three. Build mode, the `food-web:custom:v1` key with its `?web=` link, and print (part 3) are still in
 BACKLOG.md's 141 section.
@@ -60,6 +60,103 @@ BACKLOG.md's 141 section.
 - **Not verified.** Nothing shown on a real projector. The spec's "Where things stand" still described no tool (part 1
   built it); everything part 1's handoff said was left for part 2 was confirmed missing before building.
 
+## AI-261 S04 part 2 (selector line code): 139 States of Matter's particle picture (improvement list row 125, 2026-12-09, `CACHE_VERSION` v804, built as v801 and moved above AI-259's v801, AI-262's v802 and AI-260's v803; no decision numbers)
+
+Part 2 of the spec's three. Part 3 (the mystery substance's controls, the presets, the share link and the print) is in
+BACKLOG.md's 139 section.
+
+- **`Tools/states-of-matter/sm-particles.js`** (`StatesParticles`, precached, plain script, pure and seeded, mulberry32):
+  96 particles, a 12x8 lattice on the floor of a 380x380 box, radius 8, fixed dt 1/120. Driven by `stateAt()` and never
+  the other way round: particle i is gas when r_i < fBoil, else liquid when r_i < fMelt, else solid, with r_i = (k + 0.5)/96
+  for its place in a seeded order that puts the crystal's outside sites first (so it melts from the surface in, and what
+  melted first boils first). Solid: a damped spring to its site with random kicks (rms swing about 3 px, as sqrt(T_K));
+  liquid: no overlap, cohesion to liquid neighbours, gravity, the floor; gas: walls only. After every step each state's
+  particles are scaled by one factor so the mean speed of each state, and of all 96, is exactly S0 x `speedRatio(T)` (S0
+  150 px/s): the number the "Average particle speed" readout shows, and the same for solid, liquid and gas on a plateau. A
+  particle that freezes away from its site goes straight back at its own target speed and then joins the spring.
+  `npm run test:states-of-matter-particles` (new, pure, about 70 s): every Q 1 J apart for water and two mystery substances
+  on five seeds (counts and which particles against an independent count over the ranks, heating only releases and cooling
+  only returns, the mean speed of all 96 and of each state after a step), cooling with the particles moving and a gas-to-ice
+  jump (returning speed exact, nothing out, nothing NaN), 600 steps in each state inside the box, the solid's swing ratio
+  sqrt(273.15/253.15) within 0.03 from -20 C to 0 C, liquid in the bottom half, gas spread, determinism; 12 mutants, each
+  killed.
+- **139.** The stage is re-laid out (900x600 still): the box of particles left with "Particles" above it and "A model: 2-D,
+  not to scale, nothing between the particles." under it, the thermometer beside it, now with a mark every 20 degrees and
+  numbers at the melting and boiling points, the temperature in C and K under the box; the curve top right (x ticks every
+  1000 J now) and the state strip under it. "Show particle speed arrows" (clipped to the box). The SVG's label says what the
+  box shows ("48 sliding past each other, 48 flying free"). While the loop runs, each step moves the particles; any other
+  change (Step, Skip, a drag, a question, Reset) jumps: 240 silent steps to the new arrangement, drawn once.
+- **Calls taken (reversible).** The particles are SVG circles, not a Canvas as the spec said: one picture, so the snapshot
+  and the layout checks see them with no second rasterizer. **Play with the heater off now runs** (the particles at a steady
+  temperature; part 1 started nothing, and its assertion was edited on purpose): watching the plateau with the heater off is
+  the lesson. Under reduced motion the frame is still with an arrow on every particle, Play moves only the cursor, the frame
+  is redrawn at most once a second or when the state's name changes (not at each of the 96 changes), and Play with the
+  heater off does nothing. The side column: the kelvin readout joined the temperature row ("100.0 °C (373.2 K)"), the
+  fraction row's label is "Fraction" (its value names melted or boiled), the heater's hint moved to the note under the
+  readouts, the limit note moved under the readouts, and from 1200 px wide the column is 420 px, so every readout is on
+  screen at 1280x720 and 1920x1080 outside fullscreen (part 1's verifier found two below the fold). A no-break space before
+  every °C, K and J (at 360 px "°C" wrapped alone).
+- **Checked.** A second model (Sonnet) reviewed the physics, the coupling and every new string: two real problems, both
+  fixed (a reduced-motion run re-arranged the box at every count change, 15 to 30 times a second; a particle re-freezing far
+  from its site was flung back by the spring at up to 7x the speed law, which the group scaling hid in the mean), and the
+  heater note's "below 0" now says "with the slider below 0"; the reduced-motion start frame is settled so it shows the
+  swing. `npm run test:states-of-matter-smoke` (port 9186, 128 checks) green with the default fonts and with DejaVu only:
+  the box's counts are the model's at every point and after every frame of a full run, every particle inside the box after
+  600 steps in each state, arrows, the reduced-motion frame (96 arrows, length = speed, still while Play runs in a state,
+  at most 3 frames over 2 s of melting), every readout on screen at 1280x720 and 1920x1080 for 22 states, 360 px: no
+  sideways scroll and "°C" on its number's line. Guards green (list in the AI-261 audit notes).
+- **Not verified.** The motion's look on a real projector; performance on a slow school laptop (about 0.5 ms a step here,
+  so 240 steps/s at 2x; a drag across a plateau runs 60 silent steps per change). The model label is two SVG texts.
+
+## AI-260 M19 part 2 (selector line code): 138 Transformations Board's rotation, dilation, chains and print (improvement list row 124, 2026-12-09, `CACHE_VERSION` v803, built as v801 and moved above AI-259's v801 and AI-262's v802; no decision numbers)
+
+Part 2 of 2; with AI-232's part 1 the M19 row is done.
+
+- **Where things stood.** As the part 1 entry and BACKLOG said: `tb-core.js` had reflection and translation only, the page
+  replaced its one transformation on every press, and there was no print or picture. Confirmed by reading the code.
+- **The kit.** `rotate(p, deg, dir, centre)` (90, 180, 270, `ccw` or `cw`, cw read as 360 − deg), `dilate(p, k, centre)`
+  (`C + k(P − C)`, any non-zero rational), `stages`/`compose` for a chain, and `affine(op)` / `chainAffine(ops)`: every move
+  as `x′ = a·x + b·y + e`. `ruleText` now writes every rule from `affine()`, chains included (`{ kind: 'chain', ops }`), and
+  gives part 1's rules character for character (its 64 checks pass unchanged): a negative letter with a number puts the
+  number first ("6 − x", "2 − y"), a coefficient is 2x, 0.5x or x/3 (x/2 in the fraction style). `similarity`,
+  `chainScale` (lengths × ∏|k|, area × its square), `keepsOrientation` (odd reflections reverse it), `primed(i, steps)`
+  (A′, A″, A‴, A⁗, then repeated primes). `tb-core.test.mjs` (111 checks): the spec's table, 17 part 2 mutants, and an exact
+  checker of its own (BigInt fractions, the textbook formulas written again) over 3,000 seeds of rotations about the origin
+  and other centers, dilations with fraction and negative factors, and chains of up to six; each rule text is read back
+  as arithmetic and must give the same points.
+- **The page.** Rotate and Dilate panels (1/2, 2, 3 fill the factor), one Center fieldset for both ("the origin" or a typed
+  point, or "Pick the center on the grid": the next click sets it, Escape stops; the ringed cross shows the center before
+  it is used). Each move has two buttons: the plain one starts again from the polygon, "… the image" adds a step (up to
+  six), so a chain is never made by accident. Steps list, Undo last step, Clear transformations; Undo and Ctrl+Z take
+  steps back too. The images between are faint and unlabelled; the last is labelled with as many primes as steps. The
+  readout lists each step with its rule and one "Rule for the chain", and "Area: 4.5 → 18 square units (scale factor 2,
+  area × 4)" (with a negative factor in the chain, "lengths × 2", since the image is also turned). Guides: a turn draws the
+  center, two spokes to a vertex 6 units or less from it and an arc with an arrow; a dilation draws a ray per vertex.
+- **Print and save.** Print board / Preview board: one landscape Letter page through the print kit (`#printArea.pk-paper`,
+  `print-area.css`), the board copied with its own ids and no focusable handles, the readout and the table; Ctrl+P prints the
+  board as it is. Snapshot (PNG): the board and readout through `ChartSvg.toPngBlob`. Off until the polygon is closed. A
+  `smoke-preview-adopters.mjs` entry (138) holds the preview's count to Chromium's PDF.
+- **Part 1 verifier's carry-overs.** The "Rule:" line no longer uses a serif math font. Labels: among the spots clear of
+  axis numbers, labels and vertices the cheapest wins (a step out costs 10, a crossed line 15), with finer steps, so A′ in
+  the y = −x case sits at its vertex; a long coordinate label that still has to sit away gets a thin leader line. The smoke
+  suite now holds every label within one grid unit of its vertex or joined by a leader, for every move at three sizes.
+  Axis numbers: plates of the board colour hide the guide lines under each number, and the number text (with a halo) now
+  draws over the polygons, so no edge or line runs through a digit and no edge is hidden.
+- **Calls taken.** US spelling ("center") in everything a teacher reads; the spec's "centre" stays in code names
+  (`op.centre`). Dilation is "centered at", rotation "about". Negative factors are allowed (the spec says any non-zero
+  rational) and described as "turned 180° about the center". Factors and centers are limited to −10..10. The center is not
+  stored (settings only, as the spec says). The spec's dilation example "area 6 → 24" is 4.5 → 18 (part 1 found the 4.5).
+  The optional "Print student sheet" was not built.
+- **Checks.** `test:transformations-board-core` 111; `test:transformations-board` (port 9181) under default fonts and DejaVu,
+  including the layout sweep (every move and a chain, letters and coordinates, 1280x720, 1920x1080, 1024x768), the print
+  sheet in print media under DejaVu, 360 px; `test:preview-adopters -- --only 138`; a11y, theme, brand, registry; the guards.
+  A second model (Sonnet) checked the logic and wording: one wrong test label (a chain called "y = x" that is y = −x) and
+  the negative-factor wording, both fixed.
+- **Not verified.** No board has been printed on paper; the PNG was checked for size and header, not looked at on another
+  machine. Under DejaVu (CI's font) a three-step chain's results table ran past the card at 1280 and 1024; tighter padding
+  was not enough, so a table cell may now break after the vertex name (a `<wbr>`, the text unchanged): "A‴" above
+  "(−3.5, 3.5)" in a narrow card. The printed sheet also overflowed under DejaVu at first (the board is now 6.2 in, the
+  side text 10 pt).
 ## AI-262 S06 part 2 (selector line code): 140 Forces & Motion's live position-time and velocity-time graphs, and the acceleration graph (improvement list row 126, 2026-12-09, `CACHE_VERSION` v802, built as v801 and moved above AI-259's v801; no decision numbers)
 
 Part 2 of the spec's three. The presets, predict questions, share link and print (part 3) are in BACKLOG.md's 140 section.

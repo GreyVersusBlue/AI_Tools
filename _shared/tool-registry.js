@@ -1147,8 +1147,9 @@
       title: 'Transformations Board',
       file: 'Tools/138-transformations-board.html',
       category: 'math',
-      /* Coordinates beside the vertices, decimals or fractions, and the open panel. The polygon is never
-         stored. A teacher's own choices; no student data. */
+      /* Coordinates beside the vertices, decimals or fractions, and the open panel (reflect, translate,
+         rotate or dilate). The polygon, the chain of moves and the center are never stored. A teacher's own
+         choices; no student data. */
       keys: [
         { k: 'transb_settings_v1' },
       ],
