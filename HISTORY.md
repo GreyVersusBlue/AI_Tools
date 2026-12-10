@@ -9,6 +9,26 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-281 (selector line code): 024's wordy prompts no longer cover Exit and the turn-and-talk timer in fullscreen (fix for AI-272, 2026-12-10, `CACHE_VERSION` v822; no decision numbers)
+
+AI-272's verifier found 5 of the 96 built-in prompts overflowing the stage at 1280x720. With each prompt's teaching note
+on screen, as a drawn prompt has it, the three longest also failed at 1920x1080: the verifier's probe loaded them
+without notes.
+
+- **The prompt has its own box.** In fullscreen `fitStage()` takes the largest size, up to the stylesheet's, at which
+  every line fits `#stage` by height and width, never under 24px. A `ResizeObserver` on the stage covers entering and
+  leaving fullscreen, resizing and the rows around it wrapping; leaving drops the size. The box scrolls inside itself
+  (`overflow: auto`), so text too long even at 24px cannot lie over the toolbar. The `.expr-list.long` rule is gone.
+- A single run of characters too wide even at 24px now breaks, on the stage and on a 360px phone, where a 30-digit
+  number scrolled the page sideways.
+- **The timer is still not passed as Stage `hud`**, as the M10 spec words it. `#timerRow` is already inside
+  `#stageArea`, so it is on the projector; `hud` moves elements into the stage and would only reorder the toolbar.
+- `npm run test:number-talks-stage-fit` (port 9372): every built-in prompt with its note and seven long typed strings
+  in fullscreen at 1920x1080, 1280x720 and 1024x768, a resize on the fallback overlay, and 360px. Run with the default
+  fonts and with DejaVu only.
+- **Not verified:** no real projector. Quick Images and the two routines were not changed or looped by the new suite.
+  A fitted size follows the lines shown, so a long string can get smaller as lines are revealed.
+
 ## AI-279 S20 part 2 (selector line code): 148 Light & Mirrors gets the prism, the semicircular block and total internal reflection (improvement list row 138, 2026-12-10, `CACHE_VERSION` v820, built as v819 and moved above AI-277's v819; no decision numbers)
 
 Part 2 of the spec's three. Part 3 (the weak reflections drawn on the stage, the periscope, print) is in BACKLOG.md's 148 section.

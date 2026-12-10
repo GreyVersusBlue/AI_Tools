@@ -633,6 +633,7 @@
     "Tools/stage/test/stage.test.mjs",
     "Tools/stage/test/smoke-stage-rollout.mjs",
     "Tools/number-talks-board/test/smoke-stage.mjs",
+    "Tools/number-talks-board/test/smoke-stage-fit.mjs",
     "Tools/media/test/media-db.test.mjs",
     "Tools/media/test/smoke-media-db.mjs",
     "Tools/seating-read/test/seating-read.test.mjs",
