@@ -13,7 +13,8 @@
 // masses, six pushes, three surfaces, pushing on and off, five positions, three velocities, less a cart moving into the end it is at): at 1280x720, 1920x1080
 // and 1024x768, every SVG text is inside the picture, no two overlap, no arrow label sits on the cart, a wheel, a
 // bumper or the position pointer, every arrow is inside the picture, and the side column's text is inside the column;
-// at 1280x720 the arrow labels and the side readouts are 24 px or more as drawn and every other text 16 px or more.
+// at 1280x720 every scene text (since AI-269: ticks, key, scale, mass and arrow labels) and the side readouts are 24 px or
+// more as drawn.
 // At 360 px wide the page does not scroll sideways. Run it once more with FONTCONFIG_FILE pointing at a DejaVu-only
 // fonts.conf (as CI renders). Fullscreen; the snapshot is the whole stage; reduced motion opens paused at 1x; axe
 // clean in both themes; nothing stored, nothing offsite. Exits 1 on any failure.
@@ -62,7 +63,7 @@ try {
   eq(a0.net, [1, 24.5], 'the net force points right, 2.04 N = 24.5 px');
   eq([a0.normal, a0.weight], [[-1, 30], [1, 30]], 'weight and normal force: equal, fixed, down and up');
   eq(await labels(), { push: 'Push 4.0 N', friction: 'Friction 1.96 N', net: 'Net force 2.04 N' }, 'each arrow is labelled with its size');
-  eq(await page.textContent('#keyWN'), 'Weight 19.6 N down, normal force 19.6 N up', 'weight (N, not kg) and the normal force along the top');
+  eq([await page.textContent('#keyW'), await page.textContent('#keyN')], ['Weight 19.6 N down', 'Normal force 19.6 N up'], 'weight (N, not kg) and the normal force along the top, on two lines since AI-269');
   eq(await page.textContent('#massLabel'), '2.0 kg', 'the cart says its mass in kg');
   eq(await page.evaluate(() => [document.getElementById('scaleText').textContent, +document.getElementById('scaleBar').getAttribute('x2') - +document.getElementById('scaleBar').getAttribute('x1')]), ['Arrow for 5 N', 60], 'the scale: 5 N is 60 px');
   eq(await page.evaluate(() => +document.getElementById('cart').getAttribute('width')), 112, 'a 2 kg cart is 80 + 16 x 2 = 112 px wide');
@@ -145,7 +146,7 @@ try {
   await setP({ m: 5, F: 10, mu: 0.8, pushing: true });
   eq(await page.evaluate(() => +document.getElementById('cart').getAttribute('width')), 160, 'a 5 kg cart is 160 px wide');
   eq(await page.textContent('#massLabel'), '5.0 kg', 'and says 5.0 kg');
-  eq(await page.textContent('#keyWN'), 'Weight 49.0 N down, normal force 49.0 N up', 'weight 49.0 N');
+  eq([await page.textContent('#keyW'), await page.textContent('#keyN')], ['Weight 49.0 N down', 'Normal force 49.0 N up'], 'weight 49.0 N');
   eq(await page.textContent('#scaleText'), 'Arrow for 20 N', 'big forces: the scale shrinks and says so');
   const big = await arrows();
   ok(near(big.push[1], 10 * 130 / 49.2, 0.06), 'the push arrow is 10 N at the shrunk scale: ' + big.push[1]);
@@ -186,7 +187,7 @@ try {
         const shapes = [...svg.querySelectorAll('#cart, .fm-wheel, .fm-bumper, #pointer')].map(e => e.getBoundingClientRect());
         texts.filter(t => t.label).forEach(t => { if (shapes.some(r => hit(r, t.r))) out.push(tag + ': a label sits on the cart, a wheel, a bumper or the pointer: ' + t.s); });
         svg.querySelectorAll('[data-arrow]').forEach(a => { const r = a.getBoundingClientRect(); if (r.width && !inside(r, sr, 0.5)) out.push(tag + ': arrow outside the picture: ' + a.dataset.arrow); });
-        if (sr.width >= 1100 || Math.abs(window.innerWidth - 1280) < 1) texts.forEach(t => { if (t.px < (t.label ? 24 : 16)) small.push(tag + ': "' + t.s + '" ' + t.px.toFixed(1) + ' px'); });
+        if (sr.width >= 1100 || Math.abs(window.innerWidth - 1280) < 1) texts.forEach(t => { if (t.px < 24) small.push(tag + ': "' + t.s + '" ' + t.px.toFixed(1) + ' px'); });
         if (out.length > 20) break;
       }
       /* the side column: every text node's box inside the column, nothing scrolled sideways */
@@ -205,7 +206,8 @@ try {
     eq(res.out.slice(0, 10), [], `${w}x${h}: every text inside the picture, none overlapping, no label on the cart, over ${res.n} states`);
     eq(res.n, 1404, `${w}x${h}: the sweep covered every state (108 settings x 13 places and speeds)`);
     if (w === 1280) {
-      eq(res.small.slice(0, 8), [], '1280x720: arrow labels 24 px or more as drawn, other stage text 16 px or more');
+      /* every scene text, since AI-269 (the part 2 verifier measured the ticks, the scale and the weight line at 19.1 px and the mass at 22.5 px) */
+      eq(res.small.slice(0, 8), [], '1280x720: every scene text (ticks, key, scale, mass, arrow labels) is 24 px or more as drawn');
       ok(res.outsPx.every(px => px >= 24), '1280x720: the status and side readouts are 24 px or more: ' + res.outsPx);
     }
     ok(res.scroll[0] <= res.scroll[1], `${w}x${h}: no sideways scroll (${res.scroll})`);

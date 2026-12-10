@@ -42,7 +42,7 @@ const plain = v => JSON.parse(JSON.stringify(v));
 
 console.log('057 saved keys (dkb-library.js)');
 
-/* A real pre-v813 value: what the old page wrote with JSON.stringify(state)
+/* A real pre-v815 value: what the old page wrote with JSON.stringify(state)
    after a teacher edited the sample key, with ids from its uid(). */
 const OLD = '{"title":"Rocks of the Schoolyard","steps":[{"id":"smf0a1b2c3","a":{"text":"Shiny","leadsTo":"smf0a1b2d4","result":"","examples":""},"b":{"text":"Dull","leadsTo":"","result":"Sedimentary","examples":"Shale"}},{"id":"smf0a1b2d4","a":{"text":"Layered","leadsTo":"","result":"Metamorphic","examples":"Slate"},"b":{"text":"Not layered","leadsTo":"","result":"Igneous","examples":"Basalt, Granite"}}]}';
 const KEY = 'dkb_key_v1';

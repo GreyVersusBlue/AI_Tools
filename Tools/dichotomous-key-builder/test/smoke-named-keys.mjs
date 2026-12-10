@@ -4,7 +4,7 @@
 //   FONTCONFIG_FILE=<a DejaVu-only fonts.conf> node Tools/dichotomous-key-builder/test/smoke-named-keys.mjs
 //
 // What it holds down:
-//   A key saved before v813 (one bare { title, steps }) opens as one named key
+//   A key saved before v815 (one bare { title, steps }) opens as one named key
 //   with the same steps, and a visit writes nothing: the old value is still on
 //   disk byte for byte until the teacher changes something, which writes the
 //   { v: 2, data: { current, list } } envelope with those steps unchanged.
@@ -35,7 +35,7 @@ const ok = (cond, label) => {
 };
 const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 
-/* What the page wrote before v813, ids from its old uid(). */
+/* What the page wrote before v815, ids from its old uid(). */
 const OLD = '{"title":"Rocks of the Schoolyard","steps":[{"id":"smf0a1b2c3","a":{"text":"Shiny","leadsTo":"smf0a1b2d4","result":"","examples":""},"b":{"text":"Dull","leadsTo":"","result":"Sedimentary","examples":"Shale"}},{"id":"smf0a1b2d4","a":{"text":"Layered","leadsTo":"","result":"Metamorphic","examples":"Slate"},"b":{"text":"Not layered","leadsTo":"","result":"Igneous","examples":"Basalt, Granite"}}]}';
 
 const server = await serve(PORT);
@@ -56,7 +56,7 @@ const firstText = () => page.inputValue('#stepsWrap .choice-row[data-choice="a"]
 
 console.log('Dichotomous Key Builder — saved keys by name' + (process.env.FONTCONFIG_FILE ? ' (FONTCONFIG_FILE set)' : ''));
 
-/* ── 1. a key saved before v813 ── */
+/* ── 1. a key saved before v815 ── */
 await page.goto(URL_PAGE, { waitUntil: 'networkidle' });
 await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v); }, [KEY, OLD]);
 await page.reload({ waitUntil: 'networkidle' });
@@ -167,7 +167,7 @@ eq(lib.current, lib.list[1].id, 'and is on screen');
 eq(lib.list[1].steps, lib.list[0].steps, 'with every step, ids kept so branches hold');
 ok(/^Loaded a shared key — “Animals”, 2 couplets, saved as “Animals \(2\)” beside your other keys\.$/.test(await page.textContent('#shareNote')),
   'the note says where it went: ' + JSON.stringify(await page.textContent('#shareNote')));
-/* a link made before v813 is the same { title, steps }: it opens the same way */
+/* a link made before v815 is the same { title, steps }: it opens the same way */
 const oldLink = await page.evaluate(v => StateLink.buildShareUrl('key', JSON.parse(v), { base: location.origin + location.pathname }), OLD);
 await page.goto(oldLink, { waitUntil: 'networkidle' });
 await settle(page, 300);

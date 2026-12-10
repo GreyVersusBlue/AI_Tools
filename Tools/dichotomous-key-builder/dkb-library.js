@@ -9,7 +9,7 @@
  * says, as before. Store's envelope carries the version (its rule 5), so the
  * document itself has none.
  *
- * THE MIGRATION. Before v813 the key held one bare `{ title, steps }`, which
+ * THE MIGRATION. Before v815 the key held one bare `{ title, steps }`, which
  * Store reads as version 0. migrate() turns that into a one-key library and
  * keeps the old object WHOLE: the entry is the old object with an `id` and a
  * `name` added, so its steps (and their ids, which every leadsTo names) and
