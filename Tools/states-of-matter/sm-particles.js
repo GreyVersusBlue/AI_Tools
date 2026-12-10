@@ -62,6 +62,11 @@
   var GAP = 24;              /* lattice spacing: 2R + 8 */
   var S0 = 150;              /* px per second at 0 C */
   var DT = 1 / 120;
+  /* the most a gas particle is pushed off one liquid particle in one of the step's four overlap passes (AI-278): pushed the
+     whole overlap, up to 2R, by each of several neighbours in each pass, a gas particle with the heater on sometimes jumped
+     38 px in one step; at 3 px a pass a full overlap (2R) still clears inside the four passes, and the biggest step is
+     about 14 px (2 px a pass left a landing particle short of clear) */
+  var GAS_PUSH = 3;
   var OMEGA = 50;            /* the solid's spring, rad/s: a swing of S0 / OMEGA, about 3 px, at 0 C */
   var GRAVITY = 1200;        /* px/s^2, liquid only: enough that the liquid lies flat across the floor */
   var COHESION = 1200;       /* px/s^2 at full pull, liquid to liquid only */
@@ -250,6 +255,7 @@
      So a gas particle is among the liquid only on its way up, and is never held under it. */
   function gasOnLiquid(x, y, vx, vy, g, ux, uy, push) {
     if (uy > 0) { if (vy[g] > 0) vy[g] = -vy[g]; return; }
+    if (push > GAS_PUSH) push = GAS_PUSH;
     x[g] += ux * push; y[g] += uy * push;
     bounce(vx, vy, g, ux, uy);
   }
