@@ -25,7 +25,7 @@
 // any failure.
 //
 // Port 9363.
-/* global StatesModel, StateLink -- the page's globals, read inside page.evaluate() */
+/* global StatesModel -- the page's model, read inside page.evaluate() */
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
 const PORT = 9363;
