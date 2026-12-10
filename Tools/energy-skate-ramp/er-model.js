@@ -20,15 +20,22 @@
 
    THE MOTION, along arc length s (spec S17 item 2):
        s'' = -g sin(th) - mu g cos(th) sign(s')        th = the slope angle at the skater
-   by symplectic Euler at dt = 1/480 s: v += a dt, then s += v dt. Friction uses the slope only
+   by symplectic Euler at dt = 1/480 s: v += a dt, then s += v dt. Each step of 1/480 s is taken as
+   SUB = 8 equal substeps (AI-266): the energy error of symplectic Euler is in proportion to the step,
+   and at one step a skater started a few centimetres up a Jupiter track drifted 0.9 percent; at
+   eight it is about 0.12 percent at 2 cm on every track and place (the suite holds it under 0.5 percent
+   from 1 cm up). The loop and every caller still step 1/480 s at a time. Friction uses the slope only
    (no extra push into a curved track): the spec's simplification. A skater at rest where
    |tan(th)| <= mu sticks; a skater that friction would carry past standing still stops there
    instead (friction slows, it never pushes back). At either end of the track there is a bumper
-   that sends the skater back at the same speed, so energy is never lost at an end; the shipped
-   tracks are shaped so that a skater released on them cannot reach an end.
+   that sends the skater back at the same speed, so energy is never lost at an end. The half-pipe and
+   the hill end at their highest points, so a skater released on them cannot reach an end; on Ramp
+   then flat it can reach the far end of the flat, and the page draws the bumper there.
 
    THE ENERGIES (joules), with h = y - yRef (the reference line "h = 0"; by default the track's
-   lowest point, so h is never negative):
+   lowest point). The line can be moved down to REF_BELOW = 2 m under the lowest point and never above
+   it (setRef), so h, and the potential energy, are never negative: where zero is put is a choice,
+   and moving it changes every potential energy by the same amount and the motion not at all.
        PE = m g h          KE = 1/2 m v^2          Eth = mu m g (horizontal distance travelled)
    The friction work mu m g cos(th) ds is mu m g dx, which is why the thermal energy is counted
    from the horizontal distance. total = PE + KE + Eth; drift is how far the total has moved from
@@ -47,11 +54,21 @@
        RampModel.advance(run, seconds)  whole steps of DT for that long
        RampModel.state(run)             { x, y, h, s, v, speed, pe, ke, eth, total, e0, drift, stuck, slope }
        RampModel.setMass(run, m)        mass held to its limits
+       RampModel.setFriction(run, mu)   mu held to 0..0.3, mid-run: the thermal energy so far stays
+       RampModel.setRef(run, yRef)      the h = 0 line, held to [lowest - 2 m, lowest]; the starting
+                                        total moves with it, so the drift does not
+       RampModel.setPlace(run, id | g, x0)  a new g, and back to rest at x0, or where the skater is now
+                                        if x0 is left out (a new g mid-run would change the total, so
+                                        it restarts; the page always passes its start)
+       RampModel.atRest(run)            at rest where friction (or a level spot) holds it, so a step
+                                        would not move it
        RampModel.restart(run, x0)       back to rest at x0, time 0, no thermal energy
        RampModel.xAtHeight(track, h, side)   where the track is at height h (above yRef = lowest)
                                         on the 'left' or 'right' of its lowest point, or null
        RampModel.climb(track, x, dh)    the x reached by going dh metres up (or down) the track
-                                        from x, on the same side of the lowest point
+                                        from x along the track: it stops at a hill top, a dip or an
+                                        end it cannot get past, and from a level spot it takes the
+                                        nearer way that reaches the height
        RampModel.bottomSpeed(g, h)      sqrt(2 g h)
        RampModel.pe(m, g, h), RampModel.ke(m, v)
        RampModel.fmt(v, d)              d decimals, a true minus sign, never -0
@@ -60,6 +77,8 @@
   'use strict';
 
   var DT = 1 / 480;
+  var SUB = 8;
+  var REF_BELOW = 2;
   var TABLE_N = 4000;
   var STOP_V = 1e-9;
 
@@ -71,21 +90,28 @@
   };
 
   /* The shipped tracks, 6 points each, in metres. The half-pipe's lowest stretch is y = 0 from
-     x = 4.5 to 7.5 and its two rims are 6 m up, so a skater released anywhere on it stays on it.
-     The other two are part 2 of the page's split; they are here because the pure suite holds the
-     model on them (friction on the hill, a 10 m flat run). */
+     x = 4.5 to 7.5 and its two rims are 6 m up. EVERY SHIPPED TRACK KEEPS THE SKATER ON IT (AI-266):
+     a sliding skater presses on the track with N = m (g cos th + v^2 k), k the track's curvature, and
+     a convex bend taken too fast would need N below zero, which is a skater leaving the track. The
+     fastest a skater can be at height y is v^2 = 2 g (highest - y) (released from the highest point,
+     no friction), and g cancels, so a track is safe for every start and every place when
+     cos th + 2 (highest - y) k >= 0 everywhere; the suite holds that. Part 1's hill (a 3.5 m peak
+     between 6 m rims) failed it 14 times over at its peak, and the ramp's knee failed it too, so
+     both were reshaped: the hill is a broad 2.3 m hump between 3 m rims, 14 m wide, and the ramp
+     curves into a 13 m flat. */
   var TRACKS = {
     halfpipe: { id: 'halfpipe', name: 'Half-pipe',
       points: [[0, 6], [2, 2.2], [4.5, 0], [7.5, 0], [10, 2.2], [12, 6]] },
     hill: { id: 'hill', name: 'Hill and valley',
-      points: [[0, 6], [2.4, 0.4], [5, 3.5], [7.6, 0], [10, 2], [12, 6]] },
+      points: [[0, 3], [1.7, 0.75], [5.6, 2.3], [11, 0], [13, 1], [14, 3]] },
     rampflat: { id: 'rampflat', name: 'Ramp then flat',
-      points: [[0, 5], [1.5, 2.2], [3, 0], [8, 0], [13, 0], [18, 0]] }
+      points: [[0, 5], [0.6, 4.2], [5, 0], [10, 0], [14, 0], [18, 0]] }
   };
 
   var LIMITS = {
     mass: { min: 20, max: 100, step: 5, value: 50 },
-    mu:   { min: 0, max: 0.3, step: 0.01, value: 0 }
+    mu:   { min: 0, max: 0.3, step: 0.01, value: 0 },
+    ref:  { below: REF_BELOW, step: 0.1 }
   };
 
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -207,16 +233,41 @@
     return r;
   }
   function setMass(r, m) { r.m = clamp(+m, LIMITS.mass.min, LIMITS.mass.max); return r; }
+  function setFriction(r, mu) {
+    r.mu = clamp(+mu || 0, LIMITS.mu.min, LIMITS.mu.max);
+    if (r.stuck && !atRest(r)) r.stuck = false;
+    return r;
+  }
+  function setRef(r, yRef) {
+    var low = r.track.lowest.y, y = clamp(+yRef, low - REF_BELOW, low);
+    /* PE per kg is g (y - yRef): lowering the line by d adds g d to it, and to the starting total */
+    r.e0Kg += r.g * (r.yRef - y);
+    r.yRef = y;
+    return r;
+  }
+  function setPlace(r, place, x0) {
+    var g = typeof place === 'number' ? place : (PLACES[place] || PLACES.earth).g;
+    r.g = g;
+    return restart(r, x0 === undefined ? r.track.xAt(r.s) : x0);
+  }
+  function atRest(r) {
+    return Math.abs(r.v) <= STOP_V && Math.abs(r.track.slope(r.track.xAt(r.s))) <= r.mu;
+  }
 
   function step(r, dt) {
     dt = dt === undefined ? DT : dt;
+    for (var i = 0; i < SUB; i++) substep(r, dt / SUB);
+    r.t += dt;
+    return r;
+  }
+  function substep(r, dt) {
     var tr = r.track, x = tr.xAt(r.s), q = tr.slope(x);
     var root1 = Math.sqrt(1 + q * q), sin = q / root1, cos = 1 / root1;
     var aG = -r.g * sin, fr = r.mu * r.g * cos;
     var v = r.v;
     if (Math.abs(v) <= STOP_V) {
       /* at rest: it stays put if friction can hold it, |tan th| <= mu */
-      if (Math.abs(q) <= r.mu) { r.v = 0; r.stuck = true; r.t += dt; return r; }
+      if (Math.abs(q) <= r.mu) { r.v = 0; r.stuck = true; return; }
       r.stuck = false;
       v = (aG - sign(aG) * fr) * dt;
     } else {
@@ -233,8 +284,7 @@
     if (s > tr.length) { s = 2 * tr.length - s; v = -v; }
     var xNew = tr.xAt(s);
     r.ethKg += r.mu * r.g * Math.abs(xNew - x);
-    r.s = s; r.v = v; r.t += dt;
-    return r;
+    r.s = s; r.v = v;
   }
   function advance(r, seconds) {
     var k = Math.round(seconds / DT);
@@ -272,17 +322,50 @@
     }
     return null;
   }
-  /* dh metres up (or down, dh < 0) the track from x, staying on the same side of the lowest point;
-     at the end of the track or at the bottom it stops there */
+  /* dh metres up (or down, dh < 0) along the track from x. Between two control points the track is
+     monotone (that is what the monotone cubic is for), so the walk goes point to point: it bisects
+     inside the piece that holds the height, crosses level pieces, and stops at the last point that
+     got it nearer (a hill top, the start of a level stretch, an end) when the track turns away. From
+     a level spot or a peak both ways are tried, and the nearer one that reaches the height wins. */
   function climb(tr, x, dh) {
-    var low = tr.lowest;
-    var side = x > low.xTo ? 'right' : x < low.xFrom ? 'left' : null;
-    var h = tr.y(x) - low.y + dh;
-    if (!side) { if (dh <= 0) return x; side = x >= low.x ? 'right' : 'left'; }
-    if (h <= 0) return side === 'right' ? low.xTo : low.xFrom;
-    var got = xAtHeight(tr, h, side);
-    if (got === null) return side === 'right' ? tr.xMax : tr.xMin;
-    return got;
+    x = clamp(x, tr.xMin, tr.xMax);
+    if (!dh) return x;
+    var P = tr.points, y0 = tr.y(x), target = y0 + dh, up = dh > 0;
+    function nearer(a, b) { return up ? b > a + 1e-12 : b < a - 1e-12; }
+    function walk(d) {
+      var cur = x, yc = y0, best = x;
+      for (;;) {
+        var b = d > 0 ? tr.xMax : tr.xMin, k;
+        for (k = 0; k < P.length; k++) {
+          var px = P[d > 0 ? k : P.length - 1 - k][0];
+          if (d > 0 ? px > cur + 1e-12 : px < cur - 1e-12) { b = px; break; }
+        }
+        if (Math.abs(b - cur) < 1e-12) return { x: best, reached: false };
+        var yb = tr.y(b);
+        if ((up && yb >= target) || (!up && yb <= target)) {
+          var lo = cur, hi = b;
+          for (var n = 0; n < 60; n++) {
+            var mid = (lo + hi) / 2, ym = tr.y(mid);
+            if (up ? ym >= target : ym <= target) hi = mid; else lo = mid;
+          }
+          return { x: Math.abs(tr.y(b) - target) < 1e-12 ? b : (lo + hi) / 2, reached: true };
+        }
+        if (nearer(yc, yb)) { best = b; }
+        else if (Math.abs(yb - yc) > 1e-12) return { x: best, reached: false };
+        cur = b; yc = yb;
+      }
+    }
+    var a = walk(1), c = walk(-1);
+    if (a.reached && c.reached) return Math.abs(a.x - x) <= Math.abs(c.x - x) ? a.x : c.x;
+    if (a.reached) return a.x;
+    if (c.reached) return c.x;
+    /* neither way reaches it: the way that got nearer in height, then the shorter way, else stay */
+    var ya = tr.y(a.x), yb = tr.y(c.x), ga = nearer(y0, ya), gb = nearer(y0, yb);
+    if (ga && gb) {
+      if (Math.abs(ya - yb) > 1e-12) return nearer(yb, ya) ? a.x : c.x;
+      return Math.abs(a.x - x) <= Math.abs(c.x - x) ? a.x : c.x;
+    }
+    return ga ? a.x : gb ? c.x : x;
   }
 
   function bottomSpeed(g, h) { return Math.sqrt(2 * g * h); }
@@ -295,9 +378,9 @@
   }
 
   root.RampModel = {
-    DT: DT, PLACES: PLACES, TRACKS: TRACKS, LIMITS: LIMITS,
+    DT: DT, SUB: SUB, PLACES: PLACES, TRACKS: TRACKS, LIMITS: LIMITS,
     track: track, named: named, run: run, step: step, advance: advance, state: state,
-    setMass: setMass, restart: restart, xAtHeight: xAtHeight, climb: climb,
+    setMass: setMass, setFriction: setFriction, setRef: setRef, setPlace: setPlace, atRest: atRest, restart: restart, xAtHeight: xAtHeight, climb: climb,
     bottomSpeed: bottomSpeed, pe: pe, ke: ke, fmt: fmt
   };
 })(typeof window !== 'undefined' ? window : globalThis);

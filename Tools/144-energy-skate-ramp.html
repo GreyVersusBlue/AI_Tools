@@ -5,38 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Energy Skate Ramp</title>
-<meta name="description" content="A skater slides on a half-pipe on the projector while bars for potential, kinetic and thermal energy trade places and the total stays level: drag the skater up to set the starting height, let go, and read the height, the speed and every energy in joules.">
+<meta name="description" content="A skater slides on a half-pipe, a hill or a ramp on the projector while bars for potential, kinetic and thermal energy trade places and the total stays level: drag the skater up, let go, add friction or go to the Moon, and read the height, the speed and every energy in joules.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/144-energy-skate-ramp.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/144-energy-skate-ramp.html">
 <meta property="og:title" content="Energy Skate Ramp — AsPerMyLessonPlan.com">
-<meta property="og:description" content="A skater slides on a half-pipe on the projector while bars for potential, kinetic and thermal energy trade places and the total stays level: drag the skater up to set the starting height, let go, and read the height, the speed and every energy in joules.">
+<meta property="og:description" content="A skater slides on a half-pipe, a hill or a ramp on the projector while bars for potential, kinetic and thermal energy trade places and the total stays level: drag the skater up, let go, add friction or go to the Moon, and read the height, the speed and every energy in joules.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Energy Skate Ramp — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="A skater slides on a half-pipe on the projector while bars for potential, kinetic and thermal energy trade places and the total stays level: drag the skater up to set the starting height, let go, and read the height, the speed and every energy in joules.">
+<meta name="twitter:description" content="A skater slides on a half-pipe, a hill or a ramp on the projector while bars for potential, kinetic and thermal energy trade places and the total stays level: drag the skater up, let go, add friction or go to the Moon, and read the height, the speed and every energy in joules.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M3 6 C5 22 9 26 16 26 C23 26 27 22 29 6' fill='none' stroke='%231f3a5f' stroke-width='2.5'/%3E%3Crect x='6' y='9' width='5' height='9' rx='2' fill='%23c0392b' transform='rotate(-35 8 14)'/%3E%3C/svg%3E">
 <!-- 144 Energy Skate Ramp (improvement list S17, AI-238, 2026-12-07). A tool page on the simulation kit
      (_shared/sim-kit.js; its header is the reference), laid out like 139 States of Matter.
 
-     PART 1 OF THREE (the spec's split): the model, the half-pipe and the energy bars. The other tracks,
-     the draggable reference line, friction and places (part 2), and draw-your-own, the energy plot, the
-     presets and print (part 3) are still to come; BACKLOG.md's 144 section says what is left. The model
-     already has friction, the four places and the other two tracks, held by its suite; the page does not
-     offer them yet, so this page is always the frictionless half-pipe on Earth.
+     PARTS 1 AND 2 OF THREE (the spec's split). Part 1 (AI-238): the model, the half-pipe and the energy bars.
+     Part 2 (AI-266, 2026-12-10): the "Track shape" choice (Half-pipe, Hill and valley, Ramp then flat; the
+     picture is laid out again for each, layout()), the draggable reference line "h = 0" (down to 2 m under the
+     lowest point, never above it, so no potential energy is ever negative), the "Friction (coefficient)" slider
+     (0 to 0.3, live: thermal energy so far stays) and the "Place" choice (Earth, the Moon, Mars, Jupiter: back to
+     the start with the new g), the third predict question (where the "missing" energy goes), and the part 1
+     verifier's carry-overs (Play on a skater that would not move says why; . r p work while a handle has focus;
+     the playback speed output is named "Playback speed"). Part 3 (draw-your-own, the energy plot, the presets,
+     share and print) is still to come; BACKLOG.md's 144 section says what is left.
 
      The motion and every energy come from ONE place, Tools/energy-skate-ramp/er-model.js (RampModel),
      pure and held by Tools/energy-skate-ramp/test/er-model.test.mjs. The page keeps one run and where it
      started; the loop steps the model at its dt of 1/480 s and the picture is drawn from RampModel.state().
 
      The stage is one 900 by 600 SVG (the spec says a canvas; an SVG lets every word on it be measured, and
-     the skater be a focusable handle, as on 139). The left: the half-pipe drawn to scale on a 1 m grid,
-     the reference line "h = 0" at its lowest point, and the skater, a sliding figure on a board with no
+     the skater be a focusable handle, as on 139). The left: the track drawn to scale on a 1 m grid of
+     heights above the h = 0 line, that line (a second handle), a bumper at an end a moving skater can reach
+     (Ramp then flat's far end), and the skater, a sliding figure on a board with no
      wheels (a sliding skater, not a rolling ball). With "Show speed and height" on, a dashed line marks
      its height, a dotted line the height it started from, and a label above it says both numbers. The
      right: four bars, potential, kinetic, thermal and their total, each in an outline the length of the
@@ -44,9 +49,9 @@
      other three end to end, and stays the length of its outline. Stage text is 20 logical px or more; the
      bars' words and numbers and the skater's label are 28, which is 24 px or more as drawn at 1280 by 720.
 
-     Kit pieces used: loop, drag (the skater), controls, readouts, announcer, predict (two questions; the
-     third, about friction, comes with friction in part 2), snapshot and mountStage. Nothing is stored on
-     this device; the page always opens paused, the skater at rest 5 m up the left wall. -->
+     Kit pieces used: loop, drag (the skater and the h = 0 line), controls, readouts, announcer, predict
+     (three questions), snapshot and mountStage. Nothing is stored on this device; the page always opens
+     paused on the half-pipe on Earth, the skater at rest 5 m up the left wall. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
@@ -78,6 +83,10 @@
   .er-ground { fill: var(--er-ground); }
   .er-track { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linejoin: round; stroke-linecap: round; }
   .er-refline { stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 10 7; }
+  .er-bumper { stroke: var(--ink); stroke-width: 8; stroke-linecap: round; }
+  .er-refhandle { cursor: ns-resize; }
+  .er-refhandle:focus { outline: none; }
+  .er-refhandle:focus-visible #refHit { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 6 4; }
   .er-hmark { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 7 6; }
   .er-startline { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; }
   .er-tagbox { fill: var(--card); stroke: var(--line-strong); stroke-width: 2; }
@@ -104,7 +113,7 @@
   <div>
     <a class="back-link" href="../index.html">&larr; Toolkit</a>
     <h1>Energy Skate Ramp</h1>
-    <p class="sub">Drag the skater up the half-pipe and let go. Potential energy turns into kinetic energy and back, and the total stays the same.</p>
+    <p class="sub">Drag the skater up the track and let go. Potential energy turns into kinetic energy and back; with friction some becomes thermal energy. The total stays the same.</p>
   </div>
 </header>
 <main>
@@ -112,7 +121,7 @@
     <button type="button" class="sim-btn" id="play">Play</button>
     <button type="button" class="sim-btn" id="step">Step</button>
     <button type="button" class="sim-btn" id="slower" aria-label="Slower">−</button>
-    <output class="sim-speed" id="speed" aria-label="Speed">1x</output>
+    <output class="sim-speed" id="speed" aria-label="Playback speed">1x</output>
     <button type="button" class="sim-btn" id="faster" aria-label="Faster">+</button>
     <button type="button" class="sim-btn" id="reset">Reset</button>
     <button type="button" class="sim-btn" id="ask">Predict</button>
@@ -121,13 +130,14 @@
   </div>
   <div id="simApp" class="sim-app">
     <div id="stage" class="sim-stage paper-sheet">
-      <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="A skater on a half-pipe, with energy bars"></svg>
+      <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="A skater on a track, with energy bars"></svg>
     </div>
     <div id="panel" class="sim-side">
       <div id="ctl"></div>
       <div id="outs"></div>
-      <p class="er-note-side">A sliding skater, not a rolling ball, on Earth (g = 9.81 m/s²), with no friction and no air resistance. Each bar's outline is the energy the skater started with. The total can move by a small fraction of a percent, because the computer works out the motion in steps of 1/480 of a second.</p>
-      <p class="er-note-side">Drag the skater, or focus it and use the arrow keys: Up and Down move it 0.1 m higher or lower, Left and Right 0.1 m along, Shift ten times as far. Enter lets go. Step moves on 0.1 s.</p>
+      <p class="er-note-side" id="note">A sliding skater, not a rolling ball, on Earth (g = 9.81 m/s²), with no friction and no air resistance.</p>
+      <p class="er-note-side">Where h = 0 goes is a choice. Drag the dashed h = 0 line down and every potential energy goes up by the same amount, while the motion does not change. It can go down to 2 m under the track's lowest point but never above it, so no energy here is ever negative.</p>
+      <p class="er-note-side">Drag the skater, or focus it and use the arrow keys: Up and Down move it 0.1 m higher or lower along the track, Left and Right 0.1 m along, Shift ten times as far. Enter lets go. Focus the h = 0 line and Up and Down move it 0.1 m. Step moves on 0.1 s.</p>
     </div>
   </div>
 </main>
@@ -143,17 +153,33 @@
   var NS = 'http://www.w3.org/2000/svg';
   var svg = $('svg'), panelEl = $('panel');
 
-  /* the geometry of the picture: the track at K px per metre, x = 0 m at TX0, h = 0 at GY */
-  var TX0 = 62, K = 41, GY = 438, TRACK_R = 568;                 /* the track area: 0..TRACK_R across */
+  /* The geometry of the picture. The track is drawn at K px per metre with x = 0 m at TX0 and the
+     track's lowest point at GY; both are worked out for each track (layout()), so the widest (Ramp
+     then flat, 18 m) and the tallest (the half-pipe, 6 m) fit, with room above the highest start for
+     the label and room under the lowest point for the h = 0 line to go REF_BELOW metres down. */
+  var TX0 = 70, TRACK_R = 568, NOTE_Y = 536, TAG_ROOM = 182, REF_ROOM = 64;
   var BX = 598, BW = 280, ROW_Y = 78, ROW_H = 122, BAR_H = 36;    /* the bars */
-  var NOTE_X = 20, NOTE_Y = 536, NOTE_W = 540;                    /* the note under the track */
+  var NOTE_X = 20, NOTE_W = 540;                                  /* the note under the track */
   var STEP_S = 0.1;
+  var REF_BELOW = M.LIMITS.ref.below;
+  var K = 36, GY = 400;
+  var G = { TX0: TX0, K: K, GY: GY, TRACK_R: TRACK_R, BX: BX, BW: BW, ROW_Y: ROW_Y, ROW_H: ROW_H, BAR_H: BAR_H, NOTE_X: NOTE_X, NOTE_W: NOTE_W };
+
+  /* where each track starts: 5 m up the left wall, or near the top of the hill's lower rims */
+  var START_H = { halfpipe: 5, hill: 2.8, rampflat: 5 };
+  var TRACK_WORDS = { halfpipe: 'a half-pipe', hill: 'a hill-and-valley track', rampflat: 'a ramp that runs onto a flat' };
 
   var trackId = 'halfpipe';
   var T = M.named(trackId);
-  var START_H = 5;
-  var S = { startX: M.xAtHeight(T, START_H, 'left'), show: true };
+  var S = { startX: M.xAtHeight(T, START_H.halfpipe, 'left'), show: true, place: 'earth', refBelow: 0 };
   var run = M.run({ track: trackId, x0: S.startX });
+
+  function layout() {
+    var w = T.xMax - T.xMin, ht = T.highest.y - T.lowest.y;
+    K = Math.min((TRACK_R - TX0 - 8) / w, (NOTE_Y - REF_ROOM - TAG_ROOM) / (ht + REF_BELOW));
+    GY = NOTE_Y - REF_ROOM - REF_BELOW * K;
+    G.K = K; G.GY = GY;
+  }
 
   function el(name, attrs, parent, text) {
     var n = document.createElementNS(NS, name);
@@ -164,9 +190,9 @@
   }
   function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
   function r1(v) { return (Math.round(v * 10) / 10).toString(); }
-  function px(x) { return TX0 + x * K; }
-  function py(y) { return GY - y * K; }
-  function xm(sx) { return (sx - TX0) / K; }
+  function px(x) { return TX0 + (x - T.xMin) * K; }
+  function py(y) { return GY - y * K; }          /* y is metres above the track's lowest point */
+  function xm(sx) { return T.xMin + (sx - TX0) / K; }
   function now() { return M.state(run); }
   var F = M.fmt;
 
@@ -192,10 +218,13 @@
 
   /* ── words ── */
   function joules(v) { return F(v, 1) + ' J'; }
+  function atBottom(s) { return s.y - T.lowest.y < 0.005; }
   function where(s) {
-    var low = T.lowest;
-    if (s.h < 0.005) return 'at the bottom';
-    return F(s.h, 2) + ' m up the ' + (s.x < low.x ? 'left' : 'right') + ' side';
+    /* the side of the lowest point; not on the hill, where the valley and the hump are both "left" of it */
+    var side = trackId === 'hill' ? '' : s.x < T.lowest.x ? 'left' : 'right';
+    if (!S.refBelow) return atBottom(s) ? 'at the bottom' : F(s.h, 2) + ' m up' + (side ? ' the ' + side + ' side' : '');
+    return atBottom(s) ? 'at the bottom, ' + F(s.h, 2) + ' m above the h = 0 line'
+      : F(s.h, 2) + ' m above the h = 0 line' + (side ? ', on the ' + side + ' side' : '');
   }
   function describe() {
     var s = now();
@@ -203,7 +232,21 @@
       '. Potential energy ' + joules(s.pe) + ', kinetic ' + joules(s.ke) + ', thermal ' + joules(s.eth) +
       ', total ' + joules(s.total) + '.';
   }
-  function startWords() { return 'Start ' + where(M.state(M.run({ track: trackId, x0: S.startX, m: run.m }))) + '.'; }
+  function startWords() {
+    return 'Start ' + where(M.state(M.run({ track: T, x0: S.startX, m: run.m, g: run.g, yRef: run.yRef }))) + '.';
+  }
+  function placeWords() { var p = M.PLACES[S.place]; return p.name + ' (g = ' + p.g + ' m/s²' + (S.place === 'jupiter' ? ', at its cloud tops: it has no solid ground' : '') + ')'; }
+  function frictionWords() { return run.mu ? 'friction ' + F(run.mu, 2) : 'no friction'; }
+  function refWords() {
+    return S.refBelow ? 'h = 0 is ' + F(S.refBelow, 1) + ' m below the track\'s lowest point.' : 'h = 0 is at the track\'s lowest point.';
+  }
+  /* why Play would not move the skater */
+  function restWords() {
+    var s = now();
+    if (atBottom(s)) return 'The skater is resting at the bottom. Drag it up the track to give it energy.';
+    if (run.mu > 0 && Math.abs(s.slope) > 1e-6) return 'Friction holds the skater still here: the track is not steep enough. Drag it higher, or turn friction down.';
+    return 'The skater is resting where the track is level. Drag it onto a slope to give it energy.';
+  }
 
   /* ── the picture ── */
   var defs = el('defs', {}, svg);
@@ -223,24 +266,49 @@
     { id: 'eth', label: 'Thermal', fill: 'url(#erHatchTH)' }
   ];
 
-  var gGrid = el('g', { id: 'grid' }, svg), gTrack = el('g', { id: 'track' }, svg), gMarks = el('g', { id: 'marks' }, svg),
-    gSkater = el('g', { id: 'skaterLayer' }, svg), gTag = el('g', { id: 'tag' }, svg), gNotes = el('g', { id: 'notes' }, svg),
-    gBars = el('g', { id: 'bars' }, svg);
+  var gGrid = el('g', { id: 'grid' }, svg), gTrack = el('g', { id: 'track' }, svg), gRef = el('g', { id: 'refLayer' }, svg),
+    gMarks = el('g', { id: 'marks' }, svg), gSkater = el('g', { id: 'skaterLayer' }, svg), gTag = el('g', { id: 'tag' }, svg),
+    gNotes = el('g', { id: 'notes' }, svg), gBars = el('g', { id: 'bars' }, svg);
 
-  function drawTrack() {
-    clear(gGrid); clear(gTrack);
-    var hMax = Math.ceil(T.highest.y - T.lowest.y), xMax = T.xMax;
-    for (var hh = 0; hh <= hMax; hh++) {
-      el('line', { x1: px(0), y1: py(hh), x2: px(xMax), y2: py(hh), 'class': 'er-grid' }, gGrid);
-      el('text', { x: px(0) - 10, y: r1(py(hh) + 7), 'text-anchor': 'end', 'class': 'er-tick', 'data-tick': hh }, gGrid, hh + ' m');
+  /* the grid is metres of height above the h = 0 line, so it moves with the line; it starts at h = 0 */
+  function drawGrid() {
+    clear(gGrid);
+    var refY = -S.refBelow, top = T.highest.y - T.lowest.y, xMax = T.xMax, bottom = py(-REF_BELOW) + 4;
+    for (var n = 0; refY + n <= top + 1e-9; n++) {
+      var yy = py(refY + n);
+      el('line', { x1: px(T.xMin), y1: r1(yy), x2: px(xMax), y2: r1(yy), 'class': 'er-grid' }, gGrid);
+      el('text', { x: TX0 - 10, y: r1(yy + 7), 'text-anchor': 'end', 'class': 'er-tick', 'data-tick': n }, gGrid, n + ' m');
     }
-    for (var xx = 0; xx <= xMax; xx++) el('line', { x1: px(xx), y1: py(0), x2: px(xx), y2: py(hMax), 'class': 'er-grid' }, gGrid);
-    var pts = [];
-    for (var i = 0; i <= 240; i++) { var x = T.xMin + (T.xMax - T.xMin) * i / 240; pts.push(r1(px(x)) + ',' + r1(py(T.y(x) - T.lowest.y))); }
-    el('path', { d: 'M' + pts[0] + ' L' + pts.slice(1).join(' L') + ' L' + r1(px(T.xMax)) + ',' + (GY + 40) + ' L' + r1(px(T.xMin)) + ',' + (GY + 40) + ' Z', 'class': 'er-ground' }, gTrack);
+    for (var xx = Math.ceil(T.xMin); xx <= xMax + 1e-9; xx++) el('line', { x1: r1(px(xx)), y1: r1(bottom), x2: r1(px(xx)), y2: r1(py(top)), 'class': 'er-grid' }, gGrid);
+  }
+  function drawTrack() {
+    clear(gTrack);
+    var pts = [], bottom = py(-REF_BELOW) + 4;
+    for (var i = 0; i <= 300; i++) { var x = T.xMin + (T.xMax - T.xMin) * i / 300; pts.push(r1(px(x)) + ',' + r1(py(T.y(x) - T.lowest.y))); }
+    el('path', { d: 'M' + pts[0] + ' L' + pts.slice(1).join(' L') + ' L' + r1(px(T.xMax)) + ',' + r1(bottom) + ' L' + r1(px(T.xMin)) + ',' + r1(bottom) + ' Z', 'class': 'er-ground' }, gTrack);
     el('polyline', { points: pts.join(' '), 'class': 'er-track', id: 'trackLine' }, gTrack);
-    el('line', { x1: px(0) - 4, y1: GY, x2: TRACK_R, y2: GY, 'class': 'er-refline', id: 'refLine' }, gTrack);
-    el('text', { x: TRACK_R, y: GY + 32, 'text-anchor': 'end', 'class': 'er-ref', id: 'refLabel' }, gTrack, 'h = 0');
+    /* a bumper at an end the skater can reach moving (lower than the highest point): it sends the skater back at the same speed */
+    [T.xMin, T.xMax].forEach(function (x, i) {
+      var y = T.y(x) - T.lowest.y;
+      if (y < T.highest.y - T.lowest.y - 0.01) {
+        var bx = px(x) + (i ? 4 : -4);
+        el('line', { x1: r1(bx), y1: r1(py(y) + 3), x2: r1(bx), y2: r1(py(y) - 0.9 * K), 'class': 'er-bumper', 'data-bumper': i ? 'right' : 'left' }, gTrack);
+      }
+    });
+  }
+
+  /* the h = 0 line: a handle that drags down to REF_BELOW m under the lowest point, never above it */
+  var refHit = el('rect', { 'class': 'er-hit', id: 'refHit' }, gRef);
+  var refLine = el('line', { 'class': 'er-refline', id: 'refLine' }, gRef);
+  var refLabel = el('text', { 'text-anchor': 'end', 'class': 'er-ref', id: 'refLabel' }, gRef, 'h = 0');
+  gRef.setAttribute('class', 'er-refhandle sim-drag');
+  function drawRef() {
+    var y = py(-S.refBelow);
+    refLine.setAttribute('x1', TX0 - 4); refLine.setAttribute('x2', TRACK_R);
+    refLine.setAttribute('y1', r1(y)); refLine.setAttribute('y2', r1(y));
+    refLabel.setAttribute('x', TRACK_R); refLabel.setAttribute('y', r1(y + 30));
+    refHit.setAttribute('x', TX0 - 8); refHit.setAttribute('width', TRACK_R - TX0 + 8);
+    refHit.setAttribute('y', r1(y - 12)); refHit.setAttribute('height', 50);
   }
 
   /* the skater: a figure on a board, standing square to the track; it slides and never spins */
@@ -253,13 +321,13 @@
   var startLine = el('line', { 'class': 'er-startline', id: 'startLine' }, gMarks);
 
   function drawSkater() {
-    var s = now(), x = px(s.x), y = py(s.h + run.yRef - T.lowest.y);
+    var s = now(), x = px(s.x), y = py(s.y - T.lowest.y);
     var ang = -Math.atan(s.slope) * 180 / Math.PI;
     skater.setAttribute('transform', 'translate(' + r1(x) + ' ' + r1(y) + ') rotate(' + r1(ang) + ')');
     hMark.setAttribute('x1', r1(x)); hMark.setAttribute('x2', r1(x));
-    hMark.setAttribute('y1', GY); hMark.setAttribute('y2', r1(y));
+    hMark.setAttribute('y1', r1(py(-S.refBelow))); hMark.setAttribute('y2', r1(y));
     var h0 = T.y(S.startX) - T.lowest.y;
-    startLine.setAttribute('x1', px(0)); startLine.setAttribute('x2', px(T.xMax));
+    startLine.setAttribute('x1', px(T.xMin)); startLine.setAttribute('x2', px(T.xMax));
     startLine.setAttribute('y1', r1(py(h0))); startLine.setAttribute('y2', r1(py(h0)));
     gMarks.style.display = S.show ? '' : 'none';
     drawTag(s, x, y);
@@ -275,7 +343,7 @@
     tagH.textContent = 'h = ' + F(s.h, 2) + ' m';
     tagV.textContent = 'v = ' + F(s.speed, 2) + ' m/s';
     var w = Math.max(tagH.getComputedTextLength(), tagV.getComputedTextLength()) + 24, ht = 88;
-    var cx = Math.min(Math.max(x, px(0) + w / 2 + 4), TRACK_R - w / 2 - 4);
+    var cx = Math.min(Math.max(x, TX0 + w / 2 + 4), TRACK_R - w / 2 - 4);
     var top = y - 90 - ht;
     tagBox.setAttribute('x', r1(cx - w / 2)); tagBox.setAttribute('y', r1(top));
     tagBox.setAttribute('width', r1(w)); tagBox.setAttribute('height', ht);
@@ -327,6 +395,7 @@
   }
 
   function render() { drawSkater(); drawBars(); }
+  function redrawScene() { layout(); drawGrid(); drawTrack(); drawRef(); }
 
   /* ── the side column ── */
   var announcer = window.live = SimKit.announcer(document.body);
@@ -339,11 +408,16 @@
     { id: 'total', label: 'Total energy' },
     { id: 'drift', label: 'Total changed by' }
   ]);
-  var L = M.LIMITS.mass;
+  var L = M.LIMITS.mass, LM = M.LIMITS.mu;
   var panel = window.panel = SimKit.controls($('ctl'), [
+    { type: 'choice', id: 'track', label: 'Track shape', value: 'halfpipe',
+      options: Object.keys(M.TRACKS).map(function (k) { return { value: k, label: M.TRACKS[k].name }; }) },
+    { type: 'choice', id: 'place', label: 'Place', value: 'earth',
+      options: Object.keys(M.PLACES).map(function (k) { return { value: k, label: k === 'moon' ? 'The Moon' : M.PLACES[k].name }; }) },
+    { type: 'slider', id: 'mu', label: 'Friction (coefficient)', min: LM.min, max: LM.max, step: LM.step, value: LM.value, format: function (v) { return F(v, 2); } },
     { type: 'slider', id: 'mass', label: 'Skater mass', min: L.min, max: L.max, step: L.step, value: L.value, unit: 'kg' },
     { type: 'toggle', id: 'show', label: 'Show speed and height', value: true }
-  ], { legend: 'The skater' });
+  ], { legend: 'The ramp and the skater' });
 
   function showReadouts() {
     var s = now();
@@ -355,9 +429,16 @@
     outs.setText('total', joules(s.total));
     outs.setText('drift', F(Math.abs(s.drift), 2) + ' percent');
   }
+  function showNote() {
+    $('note').textContent = 'A sliding skater, not a rolling ball, on ' + placeWords() + ', with ' +
+      (run.mu ? 'friction (coefficient ' + F(run.mu, 2) + ')' : 'no friction') + ' and no air resistance. ' +
+      'Each bar\'s outline is the energy the skater started with. The total can move by a small fraction of a percent, ' +
+      'because the computer works out the motion in small steps of time.';
+  }
   function describeStill() {
-    svg.setAttribute('aria-label', 'A skater on a half-pipe, with energy bars. ' + describe());
+    svg.setAttribute('aria-label', 'A skater on ' + TRACK_WORDS[trackId] + ', with energy bars. ' + describe());
     drag.setValueText(startWords() + ' ' + describe());
+    refDrag.setValueText(refWords());
   }
   function refresh() { showReadouts(); render(); if (!loop.running) describeStill(); }
 
@@ -380,17 +461,19 @@
   });
   loop.on('end', function () { refresh(); announcer.announce('The skater is at rest. ' + describe()); });
   loop.on('speed', function () { showSpeed(); announcer.announce('Speed ' + loop.speed + 'x.'); });
+  /* start the run, unless the skater would not move: then say why (at the bottom, held by friction, on a level spot) */
+  function go() {
+    if (M.atRest(run)) { refresh(); announcer.announce(restWords()); return false; }
+    if (!loop.play()) { refresh(); announcer.announce(describe()); return false; }
+    return true;
+  }
   function play() {
     if (loop.running) { loop.pause('user'); return; }
-    if (!loop.play()) {
-      refresh();
-      announcer.announce(now().h < 0.005 ? 'The skater is resting at the bottom. Drag it up the track to give it energy.' : describe());
-    }
+    go();
   }
   function step() {
-    var n = Math.round(STEP_S / M.DT);
-    if (run.stuck) loop.pause('user');
-    else loop.step(n);
+    if (M.atRest(run)) { loop.pause('user'); refresh(); announcer.announce(restWords()); return; }
+    loop.step(Math.round(STEP_S / M.DT));
     refresh();
     announcer.announce(describe());
   }
@@ -400,10 +483,54 @@
   $('slower').addEventListener('click', function () { loop.slower(); });
   $('faster').addEventListener('click', function () { loop.faster(); });
   $('reset').addEventListener('click', reset);
+
+  /* ── the track, the place, friction, the h = 0 line ── */
+  function setTrack(id, quiet) {
+    trackId = id; T = M.named(id);
+    run.track = T;
+    run.yRef = T.lowest.y - S.refBelow;
+    S.startX = M.xAtHeight(T, START_H[id], 'left');
+    redrawScene();
+    loop.reset();
+    if (!quiet) announcer.announce(M.TRACKS[id].name + '. ' + startWords() + ' ' + describe());
+  }
+  function setPlace(id, quiet) {
+    S.place = id;
+    M.setPlace(run, id, S.startX);
+    loop.reset();
+    showNote();
+    if (!quiet) announcer.announce('On ' + placeWords() + '. Back to the start. ' + describe());
+  }
+  function setFriction(mu, quiet) {
+    M.setFriction(run, mu);
+    showNote();
+    refresh();
+    if (!quiet) announcer.announce('Friction ' + F(run.mu, 2) + '. ' + describe(), { throttleMs: 600 });
+  }
+  function setRefBelow(b, quiet) {
+    b = Math.round(Math.min(Math.max(b, 0), REF_BELOW) * 10) / 10;
+    if (b === S.refBelow) return;
+    S.refBelow = b;
+    M.setRef(run, T.lowest.y - b);
+    drawGrid(); drawRef(); refresh();
+    if (!quiet) announcer.announce(refWords() + ' ' + describe(), { throttleMs: 600 });
+  }
   panel.onChange(function (id, val) {
     if (id === 'mass') { M.setMass(run, val); refresh(); announcer.announce('Mass ' + val + ' kg. ' + describe(), { throttleMs: 600 }); }
     else if (id === 'show') { S.show = !!val; refresh(); }
+    else if (id === 'track') setTrack(val);
+    else if (id === 'place') setPlace(val);
+    else if (id === 'mu') setFriction(val);
   });
+
+  /* the page's own keys, for a handle that has focus: the stage's hotkeys stand aside for a focused slider */
+  function handleKeys(ev) {
+    if (ev.ctrlKey || ev.altKey || ev.metaKey) return false;
+    if (ev.key === '.') { step(); return true; }
+    if (ev.key === 'r' || ev.key === 'R') { reset(); return true; }
+    if (ev.key === 'p' || ev.key === 'P') { ask(); return true; }
+    return false;
+  }
 
   /* ── the skater: drag it to the start, or the keys; letting go starts the run ── */
   function setStart(x, quiet) {
@@ -413,12 +540,12 @@
   }
   function letGo() {
     if (SimKit.motion.reduced()) { announcer.announce(startWords() + ' Press Step or Play to let go.'); return; }
-    if (!loop.play()) announcer.announce(describe());
+    go();
   }
   var drag = window.skaterDrag = SimKit.drag(skater, {
     coords: 'svg', axis: 'x',
     bounds: function () { return { minX: px(T.xMin), maxX: px(T.xMax) }; },
-    position: function () { var s = now(); return { x: px(s.x), y: py(s.h) }; },
+    position: function () { var s = now(); return { x: px(s.x), y: py(s.y - T.lowest.y) }; },
     label: 'The skater: drag it along the track to set where it starts',
     onStart: function () { loop.pause('drag'); },
     onMove: function (p) { setStart(xm(p.x), true); },
@@ -430,28 +557,60 @@
       else if (k === 'ArrowDown') x = M.climb(T, x, big ? -1 : -0.1);
       else if (k === 'Home') x = T.xMin;
       else if (k === 'End') x = T.xMax;
-      else x = x + (dx > 0 ? 1 : -1) * (big || k === 'PageUp' || k === 'PageDown' ? 1 : 0.1);
+      /* the direction from the key, not from dx: at an end the kit's dx is 0 */
+      else x = x + (k === 'ArrowRight' || k === 'PageUp' ? 1 : -1) * (big || k === 'PageUp' || k === 'PageDown' ? 1 : 0.1);
       setStart(x);
     },
     valueText: function () { return startWords(); }
   });
   skater.addEventListener('keydown', function (ev) {
     if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); if (loop.running) loop.pause('user'); else letGo(); }
+    else if (handleKeys(ev)) ev.preventDefault();
+  });
+
+  var refDrag = window.refDrag = SimKit.drag(gRef, {
+    coords: 'svg', axis: 'y',
+    bounds: function () { return { minY: py(0), maxY: py(-REF_BELOW) }; },
+    position: function () { return { x: TRACK_R - 30, y: py(-S.refBelow) }; },
+    label: 'The h = 0 line: drag it down to measure heights from lower down',
+    onMove: function (p) { setRefBelow((p.y - GY) / K, true); },
+    onEnd: function () { announcer.announce(refWords() + ' ' + describe()); },
+    onCancel: function (p) { setRefBelow((p.y - GY) / K, true); },
+    onNudge: function (dx, dy, ev) {
+      var k = ev && ev.key, big = ev && ev.shiftKey, b = S.refBelow, d = big || k === 'PageUp' || k === 'PageDown' ? 0.5 : 0.1;
+      if (k === 'Home') b = 0;
+      else if (k === 'End') b = REF_BELOW;
+      else b = b + (k === 'ArrowDown' || k === 'PageDown' ? d : -d);   /* from the key: at the 2 m limit dy is 0 */
+      setRefBelow(b);
+    },
+    valueText: function () { return refWords(); }
+  });
+  gRef.addEventListener('keydown', function (ev) {
+    if (ev.key === ' ') { ev.preventDefault(); play(); }
+    else if (handleKeys(ev)) ev.preventDefault();
   });
 
   /* ── the predictions ── */
-  function stepsUntil(pred, mass) {
-    var r = M.run({ track: trackId, x0: S.startX, m: mass }), n = 0;
+  function stepsUntil(pred) {
+    var r = M.run({ track: T, x0: S.startX, m: run.m, g: run.g, mu: run.mu, yRef: run.yRef }), n = 0;
     while (n < 480 * 30) { M.step(r); n++; if (pred(M.state(r), r)) return n; }
     return n;
   }
-  function setRun(mass, startH) {
+  /* the scene a question asks about: the half-pipe on Earth, h = 0 at the bottom, released from startH */
+  function setScene(o) {
     loop.pause('user');
-    run.m = mass;
-    panel.set('mass', mass, { silent: true });
-    S.startX = M.xAtHeight(T, startH, 'left');
+    run.m = o.mass;
+    panel.setValues({ track: 'halfpipe', place: 'earth', mu: o.mu, mass: o.mass }, { silent: true });
+    S.refBelow = 0;
+    if (trackId !== 'halfpipe') { trackId = 'halfpipe'; T = M.named('halfpipe'); run.track = T; redrawScene(); }
+    run.yRef = T.lowest.y;
+    S.place = 'earth'; run.g = M.PLACES.earth.g;
+    M.setFriction(run, o.mu);
+    drawGrid(); drawRef(); showNote();
+    S.startX = M.xAtHeight(T, o.startH, 'left');
     loop.reset();
   }
+  function setRun(mass, startH) { setScene({ mass: mass, startH: startH, mu: 0 }); }
   var gate = window.gate = SimKit.predict(panelEl, {
     prompts: [
       { id: 'rise', question: 'Released from 5 m on a frictionless half-pipe, the skater rises on the far side to:',
@@ -461,20 +620,25 @@
       { id: 'mass', question: 'Double the skater\'s mass. The speed at the bottom becomes:',
         choices: [{ id: 'faster', label: 'Faster' }, { id: 'same', label: 'The same' }, { id: 'slower', label: 'Slower' }],
         answer: 'same',
-        explain: 'The same: 9.90 m/s from 5 m. The speed at the bottom is the square root of 2 g h, and the mass is not in it. The kinetic energy at the bottom doubles, from 2452.5 J to 4905.0 J, because the potential energy at the top doubled too.' }
+        explain: 'The same: 9.90 m/s from 5 m. The speed at the bottom is the square root of 2 g h, and the mass is not in it. The kinetic energy at the bottom doubles, from 2452.5 J to 4905.0 J, because the potential energy at the top doubled too.' },
+      { id: 'friction', question: 'With friction, the skater does not get back up to 5 m. Where does the "missing" energy go?',
+        choices: [{ id: 'gone', label: 'It disappears' }, { id: 'thermal', label: 'It becomes thermal energy' }, { id: 'potential', label: 'It turns back into potential energy' }],
+        answer: 'thermal',
+        explain: 'It becomes thermal energy: friction between the board and the track warms them both a little. Add the potential, kinetic and thermal energy together and the total is the same as at the start. No energy disappears: it spreads out as the faster jiggling of the tiny particles in the board and the track, and spread out like that it cannot push the skater back up.' }
     ],
     hide: [svg, outs.el],
     loop: loop,
     announcer: announcer,
-    onShow: function () { setRun(50, 5); },
+    onShow: function (p) { setScene({ mass: 50, startH: 5, mu: p && p.id === 'friction' ? 0.1 : 0 }); },
     onReveal: function (res) {
       var low = T.lowest;
       if (res.prompt === 'rise') {
-        var n = stepsUntil(function (s) { return s.x > low.xTo && s.v <= 0; }, 50);
-        loop.step(n);
+        loop.step(stepsUntil(function (s) { return s.x > low.xTo && s.v <= 0; }));
       } else if (res.prompt === 'mass') {
         setRun(100, 5);
-        loop.step(stepsUntil(function (s) { return s.x >= low.x; }, 100));
+        loop.step(stepsUntil(function (s) { return s.x >= low.x; }));
+      } else if (res.prompt === 'friction') {
+        loop.step(stepsUntil(function (s) { return s.x > low.xTo && s.v <= 0; }));
       }
       refresh();
     }
@@ -496,13 +660,16 @@
   });
 
   /* for the suite */
-  window.er = { run: run, state: S, now: now, setStart: setStart, setRun: setRun, step: step, play: play, describe: describe, track: T,
-    px: px, py: py, geometry: { TX0: TX0, K: K, GY: GY, TRACK_R: TRACK_R, BX: BX, BW: BW, ROW_Y: ROW_Y, ROW_H: ROW_H, BAR_H: BAR_H, NOTE_X: NOTE_X, NOTE_W: NOTE_W } };
+  window.er = { run: run, state: S, now: now, setStart: setStart, setRun: setRun, setScene: setScene, step: step, play: play, describe: describe,
+    setTrack: setTrack, setPlace: setPlace, setFriction: setFriction, setRefBelow: setRefBelow,
+    get track() { return T; }, get trackId() { return trackId; },
+    px: px, py: py, geometry: G };
 
-  drawTrack();
+  redrawScene();
   drawNotes();
   buildBars();
   showSpeed();
+  showNote();
   window.__ready = true;
   refresh();
 })();

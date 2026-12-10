@@ -121,10 +121,46 @@
     return kind === 'atom' ? 'Neutral atom' : kind === 'positive' ? 'Positive ion' : kind === 'negative' ? 'Negative ion' : 'No element';
   }
 
+  /* ── the worksheet's three atoms (S13 part 2, AI-265) ──
+     sheetAtoms(atom) -> [the atom on the board, an isotope of it, an ion of it (or, when the atom on the
+     board is already an ion, the neutral atom)], each a clamped { p, n, e }. With no protons on the board
+     the sheet uses carbon-12. The isotope has two more neutrons (two fewer at the top of the range) and
+     is neutral. The ion's charge is the one a middle-school table gives: +1 for the alkali metals and
+     hydrogen, +2 for the alkaline earth metals and most transition metals (scandium +3, titanium +4,
+     vanadium +3, chromium +3), +3 for boron, aluminum and gallium, +4 for carbon, silicon and germanium,
+     -1 for the halogens, -2 for oxygen, sulfur and selenium, -3 for nitrogen, phosphorus and arsenic.
+     The noble gases form no ions (ionCharge 0): for them the third atom is another isotope, one neutron
+     off. Every charge is inside the electrons' range, so clamp() changes none. A second model checked
+     these charges (AI-265). */
+  var ION_EXCEPT = { 21: 3, 22: 4, 23: 3, 24: 3, 5: 3, 6: 4, 14: 4, 32: 4, 33: -3 };   /* Sc Ti V Cr, B C Si Ge As */
+  function ionCharge(el) {
+    if (!el) return 0;
+    var f = el.family, outer = el.shells[el.shells.length - 1];
+    if (ION_EXCEPT[el.z] !== undefined) return ION_EXCEPT[el.z];
+    if (f === 'noble') return 0;
+    if (f === 'alkali') return 1;
+    if (f === 'alkaline-earth' || f === 'transition') return 2;
+    if (f === 'post-transition') return 3;
+    if (f === 'halogen') return -1;
+    if (f === 'nonmetal' && el.z > 1 && outer >= 5) return outer - 8;
+    return 1;
+  }
+  function sheetAtoms(atom) {
+    var base = clamp(atom);
+    if (!base.p) base = { p: 6, n: 6, e: 6 };
+    var el = D.byZ(base.p);
+    var iso = clamp({ p: base.p, n: base.n + 2 <= N_MAX ? base.n + 2 : base.n - 2, e: base.p });
+    var q = ionCharge(el), ion;
+    if (base.e !== base.p) ion = clamp({ p: base.p, n: base.n, e: base.p });
+    else if (q) ion = clamp({ p: base.p, n: base.n, e: base.p - q });
+    else ion = clamp({ p: base.p, n: base.n + 1 <= N_MAX ? base.n + 1 : base.n - 1, e: base.p });   /* a noble gas: no ion */
+    return [base, iso, ion];
+  }
+
   global.AtomModel = Object.freeze({
     P_MAX: P_MAX, N_MAX: N_MAX,
     eRange: eRange, clamp: clamp, ionShells: ionShells, identify: identify,
     chargeText: chargeText, chargeSuffix: chargeSuffix, shellText: shellText, kindText: kindText,
-    capOf: capOf
+    capOf: capOf, ionCharge: ionCharge, sheetAtoms: sheetAtoms
   });
 })(typeof window !== 'undefined' ? window : globalThis);

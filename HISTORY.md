@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-267 H15 part 2 (selector line code): 145 Supply & Demand Simulator's 20 scenario cards and print (improvement list row 131, 2026-12-10, `CACHE_VERSION` v808, built as v806 and moved above main's v807; no decision numbers)
+## AI-267 H15 part 2 (selector line code): 145 Supply & Demand Simulator's 20 scenario cards and print (improvement list row 131, 2026-12-10, `CACHE_VERSION` v809, built as v806 and moved above main's v808; no decision numbers)
 
 The last of the spec's two parts; H15 is finished.
 
@@ -56,6 +56,148 @@ The last of the spec's two parts; H15 is finished.
   three left as optional.
 - **Not verified.** Nothing printed on paper or cut; nothing shown on a real projector.
 
+## AI-266 S17 part 2 (selector line code): 144 Energy Skate Ramp's tracks, h = 0 line, friction and places (improvement list row 130, 2026-12-10, `CACHE_VERSION` v808, built as v805 and moved above AI-263's v805, AI-264's v806 and AI-265's v807; no decision numbers)
+
+Part 2 of the spec's three. Part 3 (draw-your-own, the energy plot, the presets, share and print) is in BACKLOG.md's 144
+section.
+
+- **144.** "Track shape" (Half-pipe, Hill and valley, Ramp then flat: a `choice`); the picture is laid out again for each
+  track (`layout()`: K px per metre and the lowest point's y from the track's width, its height, the label's room above and
+  2 m of room under it), the grid counts metres up from the h = 0 line, and a bumper is drawn where a moving skater can reach
+  an end (Ramp then flat's far end only). "Place" (Earth, the Moon, Mars, Jupiter) puts the skater back at its start with the
+  new g. "Friction (coefficient)" 0 to 0.3 step 0.01 acts live: the thermal energy made so far stays, the thermal bar fills
+  as the others empty and the three still fill the outline. The side note says the place, g and the friction. The h = 0 line
+  is a second handle (`SimKit.drag`, a y-only slider: Up/Down 0.1 m, Shift 0.5, Home the lowest point, End 2 m down, and
+  the mouse in 0.1 m steps). The third predict question (where the "missing" energy goes; answer thermal energy) sets
+  friction 0.1 on the half-pipe and its reveal runs to the far side's stop.
+- **Model (`er-model.js`).** `setRef`, `setFriction`, `setPlace`, `atRest`, `SUB` and `LIMITS.ref`; `climb` rewritten to
+  walk the track point to point (between two control points the monotone cubic is monotone), so Up from the hill's valley
+  floor goes up the valley's side and not across the hill, and it stops at a hill top or an end.
+- **The part 1 verifier's carry-overs.** (1) Low Jupiter starts drifted up to 0.93 percent (measured: 2 cm up Ramp then
+  flat); each 1/480 s step is now 8 substeps, which takes the worst to about 0.12 percent (the error is in proportion to the
+  step; measured 0.93, 0.24, 0.12, 0.06 for 1, 4, 8, 16). The spec's dt is still what the loop and every caller step. (2)
+  Play on a skater that would not move now says why and starts nothing ("resting at the bottom. Drag it up", "Friction holds
+  the skater still here", "where the track is level"); part 1's Play started the loop, which ended on its first step with
+  "The skater is at rest", so the friendly line never showed. Step says the same. (3) `.`, `r` and `p` work while the
+  skater or the h = 0 line has focus (mountStage stands aside for a focused `[role=slider]`). (4) The playback output is
+  named "Playback speed"; the readout keeps "Speed". A second model's review (Sonnet) found one more, from part 1: Right
+  at the right end stepped the skater back 0.1 m (the kit's dx is 0 at a bound and the page read the direction from it); the
+  direction now comes from the key, on both handles. It also asked for Space on the h = 0 line, "at its cloud tops: it has
+  no solid ground" after Jupiter's g, no "left side" on the hill (the valley and the hump are both left of its lowest
+  point), and a plainer friction explanation (the energy spreads out as the jiggling of the board's and the track's
+  particles); all done.
+- **Calls taken (reversible).** (a) **The h = 0 line goes down only**, to 2 m under the lowest point, never above it, so
+  no potential energy is ever negative (the spec's "Do not: show negative energies"); the side column says so. Moving it
+  shifts every PE and the starting total by m g d and leaves the motion alone. (b) **The hill and the ramp were reshaped.**
+  A sliding skater stays on a track only while g cos(th) + v^2 k >= 0; the fastest it can be at height y is
+  v^2 = 2 g (highest - y), and g cancels, so a track is safe for every start and place when cos(th) + 2 (highest - y) k >= 0
+  everywhere. Part 1's hill (a 3.5 m peak between 6 m rims) failed that by 14 times at the peak (the skater would have
+  flown off and the picture kept it glued on), and the ramp's knee failed it too. Found by a random search over 6-point
+  shapes: the hill is now a broad 2.3 m hump between 3 m rims, 14 m wide (a single-point peak between two valleys has
+  curvature 6 dh / w^2, so a tall, narrow hill cannot pass with 6 points); the ramp curves into a 13 m flat. The model's
+  suite holds the margin (above 0.05 on all three) and the sweep checks the normal force along every run. Start heights:
+  5 m on the half-pipe and the ramp, 2.8 m on the hill. (c) A friction change mid-run does not restart the run; a place
+  change does (a new g mid-run would change the total). (d) The half-pipe's picture is a little smaller than part 1's
+  (36.25 px per metre, was 41) to leave room under it for the h = 0 line; part 1's "the line is at y 438" assertion now
+  reads the geometry (a deliberate edit).
+- **Tests.** `npm run test:energy-skate-ramp`: new rules 14-18 (the h = 0 line, friction and place mid-run, atRest, climb
+  on the hill, Jupiter from 1 and 2 cm, the normal-force margin of every track), and THE SWEEP, once on the real file: 1008
+  runs of 6 s (3 tracks x 4 places x friction 0, 0.05, 0.15, 0.3 x starts from 1 cm to the rim on each side, h = 0 at the
+  bottom and 2 m down): no friction, the total within 0.5 percent; with friction, PE + KE + thermal within 0.5 percent and
+  the thermal energy never falling; inside the track's ends, never above the start, the normal force above zero, no
+  negative energy. 10 new mutants (24 in all), each killed. About 110 s. `npm run test:energy-skate-ramp-smoke`: the tracks,
+  places, friction, the h = 0 line by keys and mouse, the rest messages, the hotkeys on a focused handle, the third question,
+  and the layout sweep over every track x h = 0 at 0 and 2 m x 20 kg Moon and 100 kg Jupiter x label on/off at three sizes,
+  360 px on every track.
+- **Not verified.** Nothing has been seen on a real projector. The normal-force rule uses the curvature of the drawn
+  track; the model still has no lift-off, so part 3's draw-your-own can draw a hump a real skater would leave (the
+  BACKLOG row says so).
+
+## AI-265 S13 part 2 (selector line code): 143 Atom Builder's clickable table, families, presets and worksheet (improvement list row 129, 2026-12-10, `CACHE_VERSION` v807, built as v804 and moved above AI-261's v804, AI-263's v805 and AI-264's v806; no decision numbers)
+
+Part 2 of 2; with AI-237's part 1 the S13 row is done.
+
+- **Where things stood.** As BACKLOG said: the page had the atom, the element card and the particle key on the stage, and no
+  table, family highlight, presets or print. Argon was already 39.95 (part 1's call, so the Operator's spec fix needed
+  nothing). The part 1 verifier's two carry-overs were real: the notes drew 17 px at 1280x720, and an ion was labelled
+  "Valence electrons".
+- **The table** runs the full width of the stage's bottom 255 px (periods 1-4, groups 1-18), not the spec's right 360 px:
+  eighteen columns there are 20 px each, unreadable and too small to click. The atom moved up (rings to 160, nucleus to 64),
+  the notation went to the top right (symbol 88 px) with the two notes under it at 28 px, the particle key into period 1's
+  gap and the element's atomic mass ("22.990 u", "(a weighted average of isotopes)") and family into the gap of periods 2-3.
+  Each tile is an SVG `role="button"` in reading order (Enter and Space) with its atomic number, symbol and mass, filled with
+  its family's colour and hatched with its family's pattern (eight fills, eight patterns, light and dark); the current
+  element is ringed and `aria-current`. A click builds the common isotope, neutral. A symbol too wide for its tile in a wide
+  bold face (Mg and Mn in DejaVu Sans Bold) is narrowed by `textLength`, keeping its 28 px height. **A tile's number and mass
+  are small print** (12 and 10.5 logical px, 10.4 and 9.1 as drawn at 1280x720): the Operator's 24 px floor cannot hold three
+  lines in a 48 by 63 tile; the readouts and the gap say the current element's at 24 px and up.
+- **Families.** "Highlight family" (None, This element's family, the eight) keeps one family's fill and hatching and turns
+  the rest plain; on "This element's family" a stepper moves it. A key of the eight beside it. Noble gases have a hatching
+  too (open rings), so a highlight is never colour alone. `AtomData.FAMILIES` gained `one` (a member's name, for tile labels).
+- **Data and model.** `ab-data.js`: masses typed as strings (`massText`, so 20.180, 22.990, 72.630 keep their zeros) and each
+  element's `period` and `group`, worked out from its shells. `ab-model.js`: `sheetAtoms(atom)` (the board's atom, an isotope
+  two neutrons off, its ion or, for an ion, its neutral atom; carbon-12 with no protons) and `ionCharge(el)`.
+- **Presets** in a "Start from" menu: hydrogen-1, carbon-12, carbon-14, sodium, Na+, chlorine, Cl−, neon, iron.
+- **The worksheet** (Preview pages, Print worksheet; `SimKit.mountPrint`, one Letter page): the counting table (atom,
+  protons, neutrons, electrons, mass number, charge) with row 1 the board's atom filled in and rows 2-3 its isotope and ion,
+  three blank Bohr diagrams with each atom's rings, and periods 1-4 blank with a key of eight boxes to colour. **No
+  `smoke-preview-adopters` entry**: that suite needs `PrintKit.preview(` in the page's own source, which no
+  `SimKit.mountPrint` page has (102, 114, 126, 128 neither); like them, 143's own suite holds preview = PDF = 1 page.
+- **Carry-overs.** Notes 28 logical px (24.3 as drawn). "Outer shell" for any ion as well as Sc-Zn (a deliberate edit of
+  part 1's N3- assertion, which said "Valence electrons").
+- **Checked.** `test:atom-builder`: the layout against an independently typed table, masses as written, ion charges typed
+  again, `sheetAtoms` over every atom the page can build, 22 mutants. `test:atom-builder-smoke` (port 9196, 180 checks, green
+  with the default fonts and DejaVu only): tiles placed and filled and hatched for all 36, Tab order, click and keys, the
+  highlight, presets, the worksheet for five states (preview and PDF one page, every text inside its box at the printable
+  width), and every stage text inside its place with no overlap for 110 atoms in both views at three sizes, tile texts by
+  their ink measured with canvas `measureText`. A second model (Sonnet) checked the 36 rows (mass, name, symbol, shells,
+  common isotope, period, group, family: all correct) and the new wording; it corrected the worksheet's ion charges (Sc +3,
+  Ti +4, V +3, Cr +3, B +3, C/Si/Ge +4, As −3, and no ion for the noble gases, which get a third isotope instead) and asked
+  for the mass's unit and "weighted". From its own knowledge, no web access.
+- **Not verified.** Nothing printed on paper; the hatching's legibility on a real projector; a screen reader on the tiles.
+
+## AI-264 S11 part 2 (selector line code): 142 Seasons & Tilt's daylight chart, eight presets and the printed worksheet (improvement list row 128, 2026-12-10, `CACHE_VERSION` v806, built as v803 and moved above AI-260's v803, AI-261's v804 and AI-263's v805; no decision numbers)
+
+Part 2, the last, of the spec's two. 142 is now the whole of science.md "### S11" except the share link (below).
+
+- **The daylight chart.** The stage is the kit's 900x600 (part 1's 900x340 and its `#stage` width override are gone): the
+  orbit view and the close-up keep the top 340 and the chart has the bottom 256 (the spec drew 300 + 280; the top band was
+  already laid out at 340, so the chart took what was left). Hours of daylight on each of the 365 days at the chosen latitude
+  and tilt, a faint dashed line for the sunlight per square metre as a share of the year's most (right-hand scale 0-100), a
+  cursor at the date with a dot on each line, month ticks and names. Both lines are `SeasonsModel.dayLength` / `sunlight` for
+  that day, worked out again only when the latitude or tilt changes. At a pole with no tilt there is no sunlight all year and
+  the dashed line is left out. Chart words are 28 logical px (24.3 px at 1280x720). The picture's `aria-label` adds the year in
+  words; a months-long run of 24 h or 0 h days is said with no date (the second model caught "0 h (about Jan 1)" at the pole).
+- **Presets** ("Start from", eight, the spec's item 6): the solstices and equinoxes (days 79, 172, 265, 355), tilt 0, tilt 45,
+  Equator all year and Arctic Circle (Where on Earth's places). Each is one jump that pauses Play, never a tween, and is
+  announced with a sentence and the state. The tilt and place presets keep the date.
+- **The worksheet** (Preview pages, Print worksheet; `SimKit.mountPrint` on the print kit, `print-area.css`, `#printArea.pk-paper`):
+  the year chart blank for the chosen latitude (an SVG the page draws for paper, black on white), a table with Mar 20, Jun 21,
+  Sep 22 and Dec 21 and blank noon-height and hours columns, the frame "The Sun's rays are ____ at the summer solstice (summer
+  in your hemisphere) because ____" (the spec's sentence plus the hemisphere note the reviewer asked for), a word box. One page
+  in the preview and in Chromium's PDF.
+- **Part 1's verifier carry-overs.** The noon readout, the close-up and the description now share one rule, `noonKind()`: at a
+  noon height of exactly 0 (tilt 0 at either pole) all three say "on the horizon" (the close-up used to say below). The angle's
+  label crowded the ray arrows at the equinoxes at 40 N: the background rays are now cut round it, and a ray whose arrowhead
+  it would cover is left out (at most two; the suite holds at least five). The tilt slider's step 0.01 / default 23.44 stays, as
+  accepted.
+
+**Calls made.** The presets and the worksheet buttons sit in the side column, not the toolbar: in the toolbar they wrapped it to
+two rows at 1280x720 and pushed the stage 23 px off the screen. **No `?sim=` share link** (the spec's kit list names `state`):
+the setup is three sliders and a menu, and a link would have meant a registry `share` param, an inline-sinks line and the
+handoffs suite for little gain; it is in BACKLOG's 142 section if wanted. No `smoke-preview-adopters` entry: like 102, the
+page's own suite holds the preview to Chromium's PDF.
+
+**Second model** (Sonnet) read the presets' sentences, the chart code, the worksheet and the notes: fixed the plateau dates
+above, "the Sun is overhead at the equator again" on Sep 22 (the model puts it 1.1 degrees south then: now "nearly"), the
+Arctic Circle preset's sentence (it keeps the date, so it now says "try both dates"), and the almanac note (8 to 10 minutes,
+not 10). Left as is: the model's September equinox falls about Sep 19 (uniform longitude; the spec's stated 2-day error).
+
+**Tests.** `smoke-seasons-tilt.mjs` (still port 9193, now 13x more checks): every drawn point of both lines against the spec's
+formulas written again in the suite (not the page's model), 15 latitudes x 6 tilts x 365 days; the cursor and dots; the tilt-0
+preset's flat line; each preset; the horizon agreement over 120 states; the angle label off every ray and arrowhead and chart
+words outside the plot, added to the 384-state layout grid at three sizes; the worksheet's contents, one page, its chart words
+inside it on paper; passes under the default fonts and DejaVu only. **Not verified:** nothing printed on paper; no projector.
 ## AI-263 S09 part 2 (selector line code): 141 Food Web's Pond and Forest webs and the Energy pyramid tab (improvement list row 127, 2026-12-10, `CACHE_VERSION` v805, built as v803 and moved above AI-260's v803 and AI-261's v804; no decision numbers)
 
 Part 2 of the spec's three. Build mode, the `food-web:custom:v1` key with its `?web=` link, and print (part 3) are still in
