@@ -9,6 +9,49 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-262 S06 part 2 (selector line code): 140 Forces & Motion's live position-time and velocity-time graphs, and the acceleration graph (improvement list row 126, 2026-12-09, `CACHE_VERSION` v801; no decision numbers)
+
+Part 2 of the spec's three. The presets, predict questions, share link and print (part 3) are in BACKLOG.md's 140 section.
+
+- **`Tools/forces-and-motion/fm-graphs.js`** (`ForcesGraphs`, precached, plain script, pure): a graph point is the model's
+  own state after step n (x and v exactly as `ForcesModel.step` returned them, a from `ForcesModel.forces` in that state),
+  kept every 4th step (1/60 s) and on the step the cart stops (stuck by friction, or dead at an end); `view()` gives a graph
+  the last 10 s (the whole run under reduced motion), thinned to about 300 points with every stop and every change of
+  acceleration kept, the present state last, and an empty point at the next whole second so the time axis reads in whole
+  seconds (`SimKit.plot` ends its axis at the last point's time). `npm run test:fm-graphs`: the page's recording rule over
+  4,000 seeded runs (every mass, push, coefficient, start place and speed, a push released or reversed part way) replayed
+  against the model point by point, to the last bit; the named cases (coasting stops at 3.06 s with its stop step a point;
+  dead at 12 m and at 0 m; a 2 N push stays flat at 0; no friction, released at 2 s, stays at 4 m/s); the view rules; 13
+  mutants, each killed.
+- **140.** The stage is the kit's 900x600 again (the 3:1 width rules are gone): the 900x300 scene over two `SimKit.plot`
+  canvases, position (m) and velocity (m/s) against time, fed by one `SimKit.recorder` pushed in the loop's `step`; a
+  "Graphs" group with "Show acceleration graph" puts a third beside them (300 px each). Under reduced motion the graphs are
+  drawn only when the run is not playing (Step, pause, end, Reset, a setting changed), so nothing scrolls. A setting
+  changed while paused is one more point at that time, kept at the next step, so the acceleration graph shows the jump
+  once however far the slider was dragged. The side note now says friction is the coefficient times the normal force,
+  equal to the weight on a level track (part 1's verifier), and "1.25 times that friction force" (the reviewer: "that"
+  read as the weight); the README row says the same. `npm run test:fm-graphs-smoke` (port 9345): the graphs draw during
+  play; the page's own recorder against a model replay over 60 runs and one real Play run; the canvas text measured
+  (every `fillText` recorded with its `measureText` box) for two and three graphs at 1280x720, 1920x1080 and 1024x768 over
+  six states, inside, no overlaps, the legend's line clear, 24 px or more as drawn at 1280x720; snapshot 1800x1200;
+  fullscreen; 360 px; reduced motion; axe both themes. Part 1's suite: its snapshot line now wants 1800 by about 1200
+  (deliberate, the graphs are in the stage).
+- **Calls taken.** The live graphs are `SimKit.plot` as the spec says (it takes its axis tops from `chart-svg.js`;
+  `ChartSvg` itself builds static SVG strings, kept for part 3's print). Graph text is 28 logical px. The kit writes its y
+  label at the canvas's top edge, where the ² of m/s² is cut by 2 px, so the page passes no `yLabel` and writes it 4 px
+  lower after each draw. Three graphs label the time axis "t (s)" and the acceleration "Accel. (m/s²)": at 300 px "Time
+  (s)" ran into the axis numbers under DejaVu Sans and "Acceleration (m/s²)" does not fit. Each graph's one-line legend is
+  the symbol (x, v, a); the kit always draws a legend. The time axis moves on a whole second at a time, not smoothly.
+- **Checked.** A second model (Sonnet) reviewed the logic, the tests and the wording: no physics error and no point
+  that could differ from the model. Fixed on its advice: the note's "that"; a dragged slider piled up points at one time;
+  thinning could drop a change of acceleration; dead code in the pure test. Not taken: a live aria-label with values
+  (part 3's predict and describe work may want it). test:fm-graphs 14 (13 mutants), test:fm-graphs-smoke 52 with the
+  default fonts and with DejaVu only, test:forces-motion-smoke 82 both fonts, test:forces-motion 18, a11y --only 140,
+  theme, brand, registry, check:index, tests, dedupe, entities, hidden-flex, print-clip, inline-sinks, docs-commands,
+  adoption, registry, social, precache --base and lint green.
+- **Not verified.** Nothing has been shown on a real projector. Past 2 minutes the recorder drops its oldest points, so
+  under reduced motion the "whole run" then starts later than 0 s.
+
 ## AI-258 M11 part 2 (selector line code): 012's Inequality, System of lines and System of inequalities worksheets, with keys (improvement list row 122, 2026-12-07, `CACHE_VERSION` v800, built as v798 and moved above AI-256's v798 and AI-257's v799; no decision numbers)
 
 Part 2 of 2; with AI-229's part 1 the M11 row is done.
