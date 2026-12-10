@@ -422,5 +422,71 @@ function ruleFn(text) {
   ok(caught > 180, `the exact checker catches a center with x and y swapped: ${caught} of 200`);
 }
 
+/* ---------- AI-270: long chains of fraction dilations (the AI-260 verifier's crash) ----------
+   add() used to multiply the denominators before reducing, so the side lengths of the example triangle after
+   0.1, 0.1, 0.1, 0.1 and then 1/7, 1/9 or 3/7 threw "a number left the exact range" although every answer
+   fits easily. The kit now reduces first and redoes a step in BigInt when it would overflow; only a reduced
+   answer past the safe integers is refused (tooBig), and fits() says so before the page adds the step. */
+{
+  const tri = [K.pt(1, 2), K.pt(4, 2), K.pt(1, 5)];
+  const d0 = k => ({ kind: 'dilate', k: K.parse(k), centre: K.pt(0, 0) });
+  const refPoly = (ops, poly) => ops.reduce((pp, o) => pp.map(q => refPoint(o, q)), poly.map(q => [fromK(q.x), fromK(q.y)]));
+  const refSides = pp => pp.map((q, i) => { const r2 = pp[(i + 1) % pp.length], dx = bSub(r2[0], q[0]), dy = bSub(r2[1], q[1]); return bAdd(bMul(dx, dx), bMul(dy, dy)); });
+  const refArea2 = pp => pp.reduce((acc, q, i) => { const r2 = pp[(i + 1) % pp.length]; return bAdd(acc, bSub(bMul(q[0], r2[1]), bMul(r2[0], q[1]))); }, B(0));
+  for (const last of ['1/7', '1/9', '3/7']) {
+    const ops = ['0.1', '0.1', '0.1', '0.1', last].map(d0);
+    let err = null, out = null;
+    try {
+      const fin = K.compose(ops, tri);
+      out = { sides: K.sideSquares(fin), area: K.area(fin), per: K.perimeter(fin), rule: K.ruleText({ kind: 'chain', ops }), fits: K.fits(ops, tri) };
+    } catch (e) { err = e.message; }
+    ok(err === null, `0.1 four times then ${last}: no throw (${err})`);
+    if (out) {
+      const rp = refPoly(ops, tri);
+      ok(out.sides.every((q, i) => sameB(q, refSides(rp)[i])), `0.1 ×4 then ${last}: the squared sides are exact`);
+      const ra = refArea2(rp); ok(sameB(out.area, B(ra[0] < 0n ? -ra[0] : ra[0], ra[1] * 2n)), `0.1 ×4 then ${last}: the area is exact`);
+      ok(out.fits === true && Number.isFinite(out.per), `0.1 ×4 then ${last}: fits() and a perimeter`);
+    }
+  }
+  eq(K.format(K.rat(1, 2 ** 40)), '0.0000000000009094947017729282379150390625', 'a terminating decimal with a denominator of 2^40 is written exactly');
+  eq(K.add(K.rat(1, 2 ** 30 * 3), K.rat(1, 2 ** 30 * 5)), K.rat(8, 2 ** 30 * 15), 'add over the least common denominator (the product of the two would pass 2^53)');
+  eq(K.mul(K.rat(2 ** 30, 7 ** 15), K.rat(7 ** 15, 2 ** 29)), K.rat(2), 'mul takes the cross factors out first');
+  eq(K.add(K.rat(9007199254740991, 2), K.rat(-9007199254740989, 2)), K.rat(1), 'an add whose working passes 2^53 is redone in BigInt and stays exact');
+  let tb = null; try { K.mul(K.rat(2 ** 40), K.rat(2 ** 40)); } catch (e) { tb = e; }
+  ok(tb && K.isTooBig(tb) && !K.isTooBig(new RangeError('x')), 'a reduced result past 2^53 is a tooBig RangeError, and isTooBig tells it from other errors');
+  const huge = Array(6).fill(0).map(() => d0('999999/1000000'));
+  ok(K.fits(huge, tri) === false, 'fits() is false for six dilations by 0.999999 (denominators of 10^36)');
+  ok(K.fits(huge.slice(0, 1), tri) === true, '… and true for one of them (two would square to 10^24 in the side lengths)');
+
+  /* every combination of the quick factors and the verifier's up to six steps about the origin (and up to
+     four about (1, 2), with −2/3 too): each chain fits, and every stage's points, squared sides and area match
+     the BigInt checker. About 137,000 chains; the sweep is most of this suite's time. */
+  const FACTORS = ['1/2', '2', '3', '0.1', '1/7', '1/9', '3/7'];
+  const tally = { chains: 0, bad: 0, unfit: 0 }; const firstBad = [];
+  for (const [centre, depth, factors] of [[K.pt(0, 0), K.MAX_STEPS, FACTORS], [K.pt(1, 2), 4, FACTORS.concat(['-2/3'])]]) {
+    const t0 = Date.now();
+    const walk = (ops, poly, ref) => {
+      if (ops.length) {
+        tally.chains++;
+        const s2 = K.sideSquares(poly), rs = refSides(ref), a = K.area(poly), ra = refArea2(ref);
+        const good = poly.every((q, j) => sameB(q.x, ref[j][0]) && sameB(q.y, ref[j][1])) && s2.every((q, j) => sameB(q, rs[j])) &&
+          sameB(a, B(ra[0] < 0n ? -ra[0] : ra[0], ra[1] * 2n));
+        if (!good) { tally.bad++; if (firstBad.length < 3) firstBad.push(ops.map(o => K.format(o.k)).join(' ')); }
+        if (ops.length === depth && !K.fits(ops, tri)) tally.unfit++;
+        if (ops.length === depth) return;
+      }
+      for (const f of factors) {
+        const op = { kind: 'dilate', k: K.parse(f), centre };
+        walk(ops.concat([op]), K.applyAll(op, poly), ref.map(q => refPoint(op, q)));
+      }
+    };
+    walk([], tri, tri.map(q => [fromK(q.x), fromK(q.y)]));
+    if (process.env.TB_TIME) console.log('  sweep about', K.format(centre.x), K.format(centre.y), Date.now() - t0, 'ms');
+  }
+  const want = [1, 2, 3, 4, 5, 6].reduce((acc, n) => acc + FACTORS.length ** n, 0) + [1, 2, 3, 4].reduce((acc, n) => acc + (FACTORS.length + 1) ** n, 0);
+  eq({ chains: tally.chains, bad: tally.bad, unfit: tally.unfit }, { chains: want, bad: 0, unfit: 0 },
+    `every chain of 1 to 6 dilations by ${FACTORS.join(', ')} about (0, 0), and of 1 to 4 about (1, 2) with −2/3 too, is exact and fits ${firstBad.join('; ')}`);
+}
+
 console.log(failed ? `FAIL: ${passed} passed, ${failed} failed` : `OK: ${passed} checks passed`);
 process.exit(failed ? 1 : 0);
