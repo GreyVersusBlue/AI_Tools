@@ -1704,7 +1704,7 @@
      "filterTags": "projector science",
      "per": "139",
      "name": "States of Matter",
-     "pitch": "A heater adds energy to 1 gram of ice and the heating curve draws itself: the temperature climbs, then goes flat while the ice melts and again while the water boils.",
+     "pitch": "A heater adds energy to 1 gram of ice: a box of particles vibrates, slides and flies free while the heating curve draws itself and goes flat as the ice melts and again as the water boils.",
      "comment": "Flat line, busy particles.",
      "chips": [
       "projector",
@@ -1712,7 +1712,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: flat line, busy particles.",
-     "readme": "A heater (100 J each second at full power, or below 0 to take energy out) adds energy to 1 gram of ice at -20 °C, and the heating curve draws itself, temperature against the energy added: it climbs, stays flat at 0 °C while the ice melts (334 J), climbs, and stays flat at 100 °C while the water boils (2260 J), to steam at 120 °C. Cooling runs the cursor back along the curve and names freezing and condensing. Drag the cursor or use the arrow keys to set the energy; Step adds 10 J; Skip to the next change of state. A thermometer, a strip of the five states and readouts for the temperature in °C and kelvin, the state, the energy added, the fraction melted or boiled and the average particle speed. Three predict questions and a PNG snapshot. Textbook values for water. On the simulation kit; opens paused; nothing is stored."
+     "readme": "A heater (100 J each second at full power, or below 0 to take energy out) adds energy to 1 gram of ice at -20 °C, and the heating curve draws itself, temperature against the energy added: it climbs, stays flat at 0 °C while the ice melts (334 J), climbs, and stays flat at 100 °C while the water boils (2260 J), to steam at 120 °C. Beside it a box of 96 particles follows the same model: they vibrate in place, are released from the crystal as it melts, slide past each other, and fly free as the water boils, at the same average speed on each flat part (speed arrows on request; a still frame with an arrow on every particle under reduced motion). Cooling runs the cursor back along the curve and names freezing and condensing. Drag the cursor or use the arrow keys to set the energy; Step adds 10 J; Skip to the next change of state. A thermometer with a scale, a strip of the five states and readouts for the temperature in °C and kelvin, the state, the energy added, the fraction melted or boiled and the average particle speed. Three predict questions and a PNG snapshot. Textbook values for water. On the simulation kit; opens paused; nothing is stored."
     },
     {
      "href": "Tools/143-atom-builder.html",
@@ -1773,11 +1773,11 @@
      "href": "Tools/141-food-web.html",
      "tool": "food-web",
      "added": "2026-12-07",
-     "tags": "science life science biology ecology ecosystem food web food chain producer consumer predator prey trophic level energy flow phytoplankton krill blue whale orca ocean decomposers simulation projector",
+     "tags": "science life science biology ecology ecosystem food web food chain producer consumer predator prey trophic level energy flow energy pyramid ten percent rule phytoplankton krill blue whale orca ocean pond forest heron hawk decomposers simulation projector",
      "filterTags": "projector science",
      "per": "141",
      "name": "Food Web",
-     "pitch": "An ocean food web in rows by feeding level, arrows from food to eater. Take a species out and watch the effect ripple out, round by round.",
+     "pitch": "Ocean, pond and forest food webs in rows by feeding level, arrows from food to eater. Take a species out and watch the effect ripple out; an energy pyramid shows what reaches the top.",
      "comment": "Krill: load-bearing.",
      "chips": [
       "projector",
@@ -1785,7 +1785,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: krill: load-bearing.",
-     "readme": "An ocean food web of nine real species (phytoplankton, zooplankton, krill, herring, squid, blue whale, tuna, seal, orca) in rows by feeding level, producers at the bottom and decomposers under them, with an arrow from each food to its eater, the way the energy moves. Press a species, or Tab to it and press Enter, to take it out; Play ripple or Step shows what may happen, one round at a time: which species may disappear, may decrease or may increase, with a badge on each and a sentence saying why. Slide a species along its row by dragging or with the arrow keys. One predict question and a PNG snapshot. Qualitative: it says may, never how many. On the simulation kit; opens paused; nothing is stored."
+     "readme": "Three food webs of real species, picked from a Web menu: Ocean (phytoplankton, krill, the blue whale, the orca and five more), Pond (algae and pondweed up to the heron) and Forest (oak, grass and berry bush up to the hawk), each in rows by feeding level, producers at the bottom and decomposers under them, with an arrow from each food to its eater, the way the energy moves. Press a species, or Tab to it and press Enter, to take it out; Play ripple or Step shows what may happen, one round at a time: which species may disappear, may decrease or may increase, with a badge on each and a sentence saying why. Slide a species along its row by dragging or with the arrow keys. An Energy pyramid tab draws a bar per level with the energy each one gets, from sliders for the transfer efficiency (5 to 20 percent) and the energy at the producers, and says why food chains are short. Three predict questions and a PNG snapshot. Qualitative: it says may, never how many. On the simulation kit; opens paused; nothing is stored."
     },
     {
      "href": "Tools/144-energy-skate-ramp.html",

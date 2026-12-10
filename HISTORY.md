@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-264 S11 part 2 (selector line code): 142 Seasons & Tilt's daylight chart, eight presets and the printed worksheet (improvement list row 128, 2026-12-10, `CACHE_VERSION` v804, built as v803 and moved above AI-260's v803; no decision numbers)
+## AI-264 S11 part 2 (selector line code): 142 Seasons & Tilt's daylight chart, eight presets and the printed worksheet (improvement list row 128, 2026-12-10, `CACHE_VERSION` v806, built as v803 and moved above AI-260's v803, AI-261's v804 and AI-263's v805; no decision numbers)
 
 Part 2, the last, of the spec's two. 142 is now the whole of science.md "### S11" except the share link (below).
 
@@ -51,6 +51,104 @@ formulas written again in the suite (not the page's model), 15 latitudes x 6 til
 preset's flat line; each preset; the horizon agreement over 120 states; the angle label off every ray and arrowhead and chart
 words outside the plot, added to the 384-state layout grid at three sizes; the worksheet's contents, one page, its chart words
 inside it on paper; passes under the default fonts and DejaVu only. **Not verified:** nothing printed on paper; no projector.
+## AI-263 S09 part 2 (selector line code): 141 Food Web's Pond and Forest webs and the Energy pyramid tab (improvement list row 127, 2026-12-10, `CACHE_VERSION` v805, built as v803 and moved above AI-260's v803 and AI-261's v804; no decision numbers)
+
+Part 2 of the spec's three. Build mode, the `food-web:custom:v1` key with its `?web=` link, and print (part 3) are still in
+BACKLOG.md's 141 section.
+
+- **The webs.** `fw-webs.js` has the spec's Pond (10 species) and Forest (11) webs, link for link, each with a note
+  (what a tadpole and a dragonfly nymph are; the mouse eats acorns). `fw-icons.js` has 19 new shape drawings (the bass reuses
+  the tuna's, the minnow the herring's). A "Web" select in the toolbar picks the web, clears what was taken out and rebuilds
+  the picture. Links that skip a row (the fox eats the berry bush, the heron the minnow, the hawk the rabbit) are drawn as
+  polylines that climb straight up through a gap between the tags of each row they pass and slant only in the strips
+  between rows, so no arrow crosses a tag (arrows are `<polyline>` now, not `<line>`).
+- **The Energy pyramid tab.** A real tablist (Web / Energy pyramid, arrow keys and Home/End between them) toggles the SVG
+  between the web and the pyramid: one bar per level of the web showing, producers at the bottom, each with its energy from
+  `WebModel.pyramid` and its level, "Each level gets N% of the level below", and "Most energy is lost as heat at each step;
+  that is why food chains are short." Two `SimKit.controls` sliders (Transfer efficiency 5-20 step 1, default 10; Energy at
+  the producers 1,000-100,000 step 1,000, default 10,000) show on the pyramid tab only. `WebModel.kcal()` writes each value
+  exactly, grouped, with every decimal it has (1,000 kcal at 5 percent ends at 0.00625); `pyramid` now rounds at 1e-8, which
+  keeps every slider position exact to level 5. Play and Step are off on the pyramid tab.
+- **Predict.** Questions (b) Forest/hawks and (c) 10,000 kcal at 10 percent to the third level join (a). Predict asks the
+  question for what is showing: Ocean krill, Forest hawk, the energy question on the pyramid tab or the Pond web. Each
+  switches to its web or tab behind the veil; the reveals take the krill or the hawk out, or show the pyramid at 10,000/10.
+- **Part 1 verifier carry-overs.** Species names are 28 logical px, 24.3 or more as drawn at 1280x720 (they were 20.8);
+  so are the level labels, the title, the legend and the decomposers line (shortened to "Decomposers: bacteria and fungi";
+  "break down remains from every level" moved to the side note). Level 1 is labelled "Producers" under "Level 1". An increase
+  now says which eater changed and how: "Phytoplankton may increase: krill, which ate it, is gone." (was "fewer animals may
+  be eating it (krill)"); "which eats it, may decrease", "may decrease a little" for a slight eater. A decrease reads "it may
+  lose much of its food, because krill is gone" (was two colons in one sentence), with several parts joined by commas.
+- **Tests.** `npm run test:food-web`: the two webs' links, levels and names; an ORACLE (the ripple rules written again from
+  the spec) agreeing with `WebModel.ripple` on every removal of one, two or three species from each preset (535 cases) and
+  400 seeded random webs; the pyramid and its text checked with BigInt arithmetic at all 1,600 slider positions, five levels each;
+  18 mutants, each killed. `npm run test:food-web-smoke` (port 9194, 142 checks): the picker, every link drawn food to eater
+  in all three webs, the routed arrows, hawk out by keyboard, the tabs by keyboard, the bars' text read off the page against
+  the model at every efficiency and eight energies, both new predict questions, and the layout sweep (every text inside its
+  container, no overlap, no arrow across a tag, no preset row scaled down) for 114 states of the three webs and 18 pyramid
+  settings at 1280x720, 1920x1080 and 1024x768, with 28 px text at 24 px or more as drawn at 1280x720; no sideways scroll at
+  360 px on either tab. Green with the default fonts and with DejaVu only.
+- **Calls taken.** The badges stay at 18 logical px (15.6 as drawn): three "may decrease a little" badges in one row of
+  the Ocean's level 3 do not fit at 28 px without shrinking the row, and a shrunk row would make the names smaller too.
+  The pyramid's bars step down evenly in width (a bar to scale would be invisible above level 2) and carry the numbers.
+  Under DejaVu, a row where every tag is painted "may decrease a little" (the suite's measuring state, which no preset can
+  reach: a producer is never "slight") is drawn smaller; the suite holds every reachable state at full size.
+  Predict picks the question by what is showing rather than cycling through all three, so it never jumps to another web
+  unasked; the Pond web has no question of its own and asks the energy one.
+- **Checked.** A second model (Sonnet) checked all 30 species' links against the spec's lists and for biology, the levels,
+  the ripple implementation, sentences for 12 removals, the pyramid values and the three predict questions: no errors. From
+  its notes: a slight eater is now "may decrease a little" in an increase's reason, three-part reasons are joined with
+  commas, the hawk explanation adds that mice, rabbits and songbirds may increase too, and the energy explanation says most
+  of the other 90 percent is used for living and lost as heat, or never eaten.
+- **Not verified.** Nothing shown on a real projector. The spec's "Where things stand" still described no tool (part 1
+  built it); everything part 1's handoff said was left for part 2 was confirmed missing before building.
+
+## AI-261 S04 part 2 (selector line code): 139 States of Matter's particle picture (improvement list row 125, 2026-12-09, `CACHE_VERSION` v804, built as v801 and moved above AI-259's v801, AI-262's v802 and AI-260's v803; no decision numbers)
+
+Part 2 of the spec's three. Part 3 (the mystery substance's controls, the presets, the share link and the print) is in
+BACKLOG.md's 139 section.
+
+- **`Tools/states-of-matter/sm-particles.js`** (`StatesParticles`, precached, plain script, pure and seeded, mulberry32):
+  96 particles, a 12x8 lattice on the floor of a 380x380 box, radius 8, fixed dt 1/120. Driven by `stateAt()` and never
+  the other way round: particle i is gas when r_i < fBoil, else liquid when r_i < fMelt, else solid, with r_i = (k + 0.5)/96
+  for its place in a seeded order that puts the crystal's outside sites first (so it melts from the surface in, and what
+  melted first boils first). Solid: a damped spring to its site with random kicks (rms swing about 3 px, as sqrt(T_K));
+  liquid: no overlap, cohesion to liquid neighbours, gravity, the floor; gas: walls only. After every step each state's
+  particles are scaled by one factor so the mean speed of each state, and of all 96, is exactly S0 x `speedRatio(T)` (S0
+  150 px/s): the number the "Average particle speed" readout shows, and the same for solid, liquid and gas on a plateau. A
+  particle that freezes away from its site goes straight back at its own target speed and then joins the spring.
+  `npm run test:states-of-matter-particles` (new, pure, about 70 s): every Q 1 J apart for water and two mystery substances
+  on five seeds (counts and which particles against an independent count over the ranks, heating only releases and cooling
+  only returns, the mean speed of all 96 and of each state after a step), cooling with the particles moving and a gas-to-ice
+  jump (returning speed exact, nothing out, nothing NaN), 600 steps in each state inside the box, the solid's swing ratio
+  sqrt(273.15/253.15) within 0.03 from -20 C to 0 C, liquid in the bottom half, gas spread, determinism; 12 mutants, each
+  killed.
+- **139.** The stage is re-laid out (900x600 still): the box of particles left with "Particles" above it and "A model: 2-D,
+  not to scale, nothing between the particles." under it, the thermometer beside it, now with a mark every 20 degrees and
+  numbers at the melting and boiling points, the temperature in C and K under the box; the curve top right (x ticks every
+  1000 J now) and the state strip under it. "Show particle speed arrows" (clipped to the box). The SVG's label says what the
+  box shows ("48 sliding past each other, 48 flying free"). While the loop runs, each step moves the particles; any other
+  change (Step, Skip, a drag, a question, Reset) jumps: 240 silent steps to the new arrangement, drawn once.
+- **Calls taken (reversible).** The particles are SVG circles, not a Canvas as the spec said: one picture, so the snapshot
+  and the layout checks see them with no second rasterizer. **Play with the heater off now runs** (the particles at a steady
+  temperature; part 1 started nothing, and its assertion was edited on purpose): watching the plateau with the heater off is
+  the lesson. Under reduced motion the frame is still with an arrow on every particle, Play moves only the cursor, the frame
+  is redrawn at most once a second or when the state's name changes (not at each of the 96 changes), and Play with the
+  heater off does nothing. The side column: the kelvin readout joined the temperature row ("100.0 °C (373.2 K)"), the
+  fraction row's label is "Fraction" (its value names melted or boiled), the heater's hint moved to the note under the
+  readouts, the limit note moved under the readouts, and from 1200 px wide the column is 420 px, so every readout is on
+  screen at 1280x720 and 1920x1080 outside fullscreen (part 1's verifier found two below the fold). A no-break space before
+  every °C, K and J (at 360 px "°C" wrapped alone).
+- **Checked.** A second model (Sonnet) reviewed the physics, the coupling and every new string: two real problems, both
+  fixed (a reduced-motion run re-arranged the box at every count change, 15 to 30 times a second; a particle re-freezing far
+  from its site was flung back by the spring at up to 7x the speed law, which the group scaling hid in the mean), and the
+  heater note's "below 0" now says "with the slider below 0"; the reduced-motion start frame is settled so it shows the
+  swing. `npm run test:states-of-matter-smoke` (port 9186, 128 checks) green with the default fonts and with DejaVu only:
+  the box's counts are the model's at every point and after every frame of a full run, every particle inside the box after
+  600 steps in each state, arrows, the reduced-motion frame (96 arrows, length = speed, still while Play runs in a state,
+  at most 3 frames over 2 s of melting), every readout on screen at 1280x720 and 1920x1080 for 22 states, 360 px: no
+  sideways scroll and "°C" on its number's line. Guards green (list in the AI-261 audit notes).
+- **Not verified.** The motion's look on a real projector; performance on a slow school laptop (about 0.5 ms a step here,
+  so 240 steps/s at 2x; a drag across a plateau runs 60 silent steps per change). The model label is two SVG texts.
 
 ## AI-260 M19 part 2 (selector line code): 138 Transformations Board's rotation, dilation, chains and print (improvement list row 124, 2026-12-09, `CACHE_VERSION` v803, built as v801 and moved above AI-259's v801 and AI-262's v802; no decision numbers)
 

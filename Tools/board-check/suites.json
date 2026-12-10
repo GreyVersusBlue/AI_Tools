@@ -727,6 +727,7 @@
     "Tools/reading-sorts/test/rs-bank.test.mjs",
     "Tools/reading-sorts/test/smoke-sorts.mjs",
     "Tools/states-of-matter/test/sm-model.test.mjs",
+    "Tools/states-of-matter/test/sm-particles.test.mjs",
     "Tools/states-of-matter/test/smoke-states-of-matter.mjs",
     "Tools/seasons-and-tilt/test/st-model.test.mjs",
     "Tools/seasons-and-tilt/test/smoke-seasons-tilt.mjs",
