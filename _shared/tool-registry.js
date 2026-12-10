@@ -2339,9 +2339,11 @@
       title: 'States of Matter',
       file: 'Tools/139-states-of-matter.html',
       category: 'science',
-      /* Nothing (a sim writes no localStorage). The energy added, the heater and the cursor are in
-         memory only; part 1 has no share link yet. */
+      /* Nothing (a sim writes no localStorage: SimKit.state). The substance, the mystery substance's
+         two points and whether they are hidden, the energy added, the heater and the speed arrows
+         travel in a ?sim= link or a file (AI-278). */
       keys: [],
+      share: { param: 'sim' },
     },
     {
       slug: 'atom-builder',
