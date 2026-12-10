@@ -1320,7 +1320,7 @@
      "filterTags": "projector math",
      "per": "138",
      "name": "Transformations Board",
-     "pitch": "Click to draw a polygon on a coordinate plane, then reflect it or translate it and see the image with primed labels, a vertex table, the rule and the area.",
+     "pitch": "Click to draw a polygon on a coordinate plane, then reflect, translate, rotate or dilate it, chain up to six moves, and see the image with primed labels, a vertex table, the rule and the area; print it or save a picture.",
      "comment": "Every point has a twin.",
      "chips": [
       "projector",
@@ -1329,7 +1329,7 @@
      "grade": "A",
      "gradeTitle": "Comment: every point has a twin.",
      "icon": "t012",
-     "readme": "A projector coordinate plane from −10 to 10: click the grid to add vertices (they snap to whole-number points), click A or Close polygon to finish, drag a vertex or move it with the arrow keys, Delete to remove it, or type points in the Add point form. Reflect over the x-axis, the y-axis, y = x, y = −x or any line x = a or y = b, or translate by any amount; the image appears in a second colour with primed labels and square vertices, the pre-image dashed, the mirror line or arrow dotted. A table lists each vertex and its image, e.g. A(1, 2) → A′(−1, 2), with the rule \"(x, y) → (−x, y)\" in words and symbols, the area and perimeter before and after, and whether the orientation is kept or reversed. Coordinates are exact (halves show as 0.5 or 1/2, thirds as 1/3). Undo, Example triangle, Present fullscreen. Saves only your display choices, never the polygon. Rotation, dilation, chains of moves and printing are still to come. Works offline."
+     "readme": "A projector coordinate plane from −10 to 10: click the grid to add vertices (they snap to whole-number points), click A or Close polygon to finish, drag a vertex or move it with the arrow keys, Delete to remove it, or type points in the Add point form. Reflect over the x-axis, the y-axis, y = x, y = −x or any line x = a or y = b; translate by any amount; rotate 90°, 180° or 270° clockwise or counterclockwise; or dilate by any scale factor (1/2, 2 and 3 to hand), turning or dilating about the origin or a center you type or pick on the grid. \"… the image\" chains up to six moves (A′, A″, A‴ …, the images between drawn faint), each step listed, with Undo last step and one rule for the whole chain. The image appears in a second colour with primed labels and square vertices, the pre-image dashed, the mirror line, arrow, turn or rays dotted. A table lists each vertex and its image, e.g. A(1, 2) → A′(0, 1), with the rule \"(x, y) → (2 − y, x)\" in words and symbols, the area and perimeter before and after (\"scale factor 2, area × 4\" for a dilation), and whether the orientation is kept or reversed. Coordinates are exact (halves show as 0.5 or 1/2, thirds as 1/3). Print board (one landscape page with a preview) and Snapshot (PNG). Undo, Example triangle, Present fullscreen. Saves only your display choices, never the polygon. No board has been printed on paper yet. Works offline."
     }
    ]
   },

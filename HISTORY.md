@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-264 S11 part 2 (selector line code): 142 Seasons & Tilt's daylight chart, eight presets and the printed worksheet (improvement list row 128, 2026-12-10, `CACHE_VERSION` v803; no decision numbers)
+## AI-264 S11 part 2 (selector line code): 142 Seasons & Tilt's daylight chart, eight presets and the printed worksheet (improvement list row 128, 2026-12-10, `CACHE_VERSION` v804, built as v803 and moved above AI-260's v803; no decision numbers)
 
 Part 2, the last, of the spec's two. 142 is now the whole of science.md "### S11" except the share link (below).
 
@@ -52,6 +52,55 @@ preset's flat line; each preset; the horizon agreement over 120 states; the angl
 words outside the plot, added to the 384-state layout grid at three sizes; the worksheet's contents, one page, its chart words
 inside it on paper; passes under the default fonts and DejaVu only. **Not verified:** nothing printed on paper; no projector.
 
+## AI-260 M19 part 2 (selector line code): 138 Transformations Board's rotation, dilation, chains and print (improvement list row 124, 2026-12-09, `CACHE_VERSION` v803, built as v801 and moved above AI-259's v801 and AI-262's v802; no decision numbers)
+
+Part 2 of 2; with AI-232's part 1 the M19 row is done.
+
+- **Where things stood.** As the part 1 entry and BACKLOG said: `tb-core.js` had reflection and translation only, the page
+  replaced its one transformation on every press, and there was no print or picture. Confirmed by reading the code.
+- **The kit.** `rotate(p, deg, dir, centre)` (90, 180, 270, `ccw` or `cw`, cw read as 360 − deg), `dilate(p, k, centre)`
+  (`C + k(P − C)`, any non-zero rational), `stages`/`compose` for a chain, and `affine(op)` / `chainAffine(ops)`: every move
+  as `x′ = a·x + b·y + e`. `ruleText` now writes every rule from `affine()`, chains included (`{ kind: 'chain', ops }`), and
+  gives part 1's rules character for character (its 64 checks pass unchanged): a negative letter with a number puts the
+  number first ("6 − x", "2 − y"), a coefficient is 2x, 0.5x or x/3 (x/2 in the fraction style). `similarity`,
+  `chainScale` (lengths × ∏|k|, area × its square), `keepsOrientation` (odd reflections reverse it), `primed(i, steps)`
+  (A′, A″, A‴, A⁗, then repeated primes). `tb-core.test.mjs` (111 checks): the spec's table, 17 part 2 mutants, and an exact
+  checker of its own (BigInt fractions, the textbook formulas written again) over 3,000 seeds of rotations about the origin
+  and other centers, dilations with fraction and negative factors, and chains of up to six; each rule text is read back
+  as arithmetic and must give the same points.
+- **The page.** Rotate and Dilate panels (1/2, 2, 3 fill the factor), one Center fieldset for both ("the origin" or a typed
+  point, or "Pick the center on the grid": the next click sets it, Escape stops; the ringed cross shows the center before
+  it is used). Each move has two buttons: the plain one starts again from the polygon, "… the image" adds a step (up to
+  six), so a chain is never made by accident. Steps list, Undo last step, Clear transformations; Undo and Ctrl+Z take
+  steps back too. The images between are faint and unlabelled; the last is labelled with as many primes as steps. The
+  readout lists each step with its rule and one "Rule for the chain", and "Area: 4.5 → 18 square units (scale factor 2,
+  area × 4)" (with a negative factor in the chain, "lengths × 2", since the image is also turned). Guides: a turn draws the
+  center, two spokes to a vertex 6 units or less from it and an arc with an arrow; a dilation draws a ray per vertex.
+- **Print and save.** Print board / Preview board: one landscape Letter page through the print kit (`#printArea.pk-paper`,
+  `print-area.css`), the board copied with its own ids and no focusable handles, the readout and the table; Ctrl+P prints the
+  board as it is. Snapshot (PNG): the board and readout through `ChartSvg.toPngBlob`. Off until the polygon is closed. A
+  `smoke-preview-adopters.mjs` entry (138) holds the preview's count to Chromium's PDF.
+- **Part 1 verifier's carry-overs.** The "Rule:" line no longer uses a serif math font. Labels: among the spots clear of
+  axis numbers, labels and vertices the cheapest wins (a step out costs 10, a crossed line 15), with finer steps, so A′ in
+  the y = −x case sits at its vertex; a long coordinate label that still has to sit away gets a thin leader line. The smoke
+  suite now holds every label within one grid unit of its vertex or joined by a leader, for every move at three sizes.
+  Axis numbers: plates of the board colour hide the guide lines under each number, and the number text (with a halo) now
+  draws over the polygons, so no edge or line runs through a digit and no edge is hidden.
+- **Calls taken.** US spelling ("center") in everything a teacher reads; the spec's "centre" stays in code names
+  (`op.centre`). Dilation is "centered at", rotation "about". Negative factors are allowed (the spec says any non-zero
+  rational) and described as "turned 180° about the center". Factors and centers are limited to −10..10. The center is not
+  stored (settings only, as the spec says). The spec's dilation example "area 6 → 24" is 4.5 → 18 (part 1 found the 4.5).
+  The optional "Print student sheet" was not built.
+- **Checks.** `test:transformations-board-core` 111; `test:transformations-board` (port 9181) under default fonts and DejaVu,
+  including the layout sweep (every move and a chain, letters and coordinates, 1280x720, 1920x1080, 1024x768), the print
+  sheet in print media under DejaVu, 360 px; `test:preview-adopters -- --only 138`; a11y, theme, brand, registry; the guards.
+  A second model (Sonnet) checked the logic and wording: one wrong test label (a chain called "y = x" that is y = −x) and
+  the negative-factor wording, both fixed.
+- **Not verified.** No board has been printed on paper; the PNG was checked for size and header, not looked at on another
+  machine. Under DejaVu (CI's font) a three-step chain's results table ran past the card at 1280 and 1024; tighter padding
+  was not enough, so a table cell may now break after the vertex name (a `<wbr>`, the text unchanged): "A‴" above
+  "(−3.5, 3.5)" in a narrow card. The printed sheet also overflowed under DejaVu at first (the board is now 6.2 in, the
+  side text 10 pt).
 ## AI-262 S06 part 2 (selector line code): 140 Forces & Motion's live position-time and velocity-time graphs, and the acceleration graph (improvement list row 126, 2026-12-09, `CACHE_VERSION` v802, built as v801 and moved above AI-259's v801; no decision numbers)
 
 Part 2 of the spec's three. The presets, predict questions, share link and print (part 3) are in BACKLOG.md's 140 section.

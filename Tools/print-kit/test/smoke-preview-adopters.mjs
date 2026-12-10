@@ -61,6 +61,7 @@
 //   Tools/119-lesson-plan-week-grid.html
 //   Tools/124-missing-work-tracker.html
 //   Tools/130-text-structure-toolkit.html
+//   Tools/138-transformations-board.html
 //   Tools/131-sentence-combining.html
 //   Tools/132-mentor-sentence.html
 //   Tools/133-figurative-language-lab.html
@@ -1427,6 +1428,32 @@ const TOOLS = [
       { name: 'four hundred students, forty missing two', doc: MW_DOC(400, 40, 2), pages: [3, 20] },
     ],
   },
+  {
+    // 138 (AI-260): landscape Letter, one page: the board, the steps and rules, the area and perimeter, the table.
+    // The polygon is never stored, so `after` presses Example triangle and applies the moves; before that Print,
+    // Preview and Snapshot are off.
+    n: '138', file: '138-transformations-board.html', piece: '.tb-print', paper: [LETTER[1], LETTER[0]],
+    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: ' board', label: 'Preview board' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: () => [],
+    off: { off: true, buttons: ['previewBtn'] },
+    after: async (page, s) => {
+      await page.waitForSelector('body[data-ready="yes"]');
+      await page.click('#exampleBtn');
+      if (s.coords) await page.check('#optCoords');
+      for (const m of s.moves) {
+        await page.check(m.deg ? '#panelRotate' : '#panelDilate');
+        if (m.deg) await page.check('#ang' + m.deg);
+        else await page.fill('#valK', m.k);
+        if (m.c) { await page.check('#cenP'); await page.fill('#valCx', m.c[0]); await page.fill('#valCy', m.c[1]); } else await page.check('#cenO');
+        await page.click(m.chain ? (m.deg ? '#rotateImgBtn' : '#dilateImgBtn') : (m.deg ? '#rotateBtn' : '#dilateBtn'));
+      }
+    },
+    states: [
+      { name: 'the example triangle rotated 90° about (1, 1)', moves: [{ deg: 90, c: ['1', '1'] }], pages: [1] },
+      { name: 'a six-step chain, coordinates on', coords: true, moves: [{ k: '2' }, { deg: 90, chain: true }, { k: '1/2', c: ['1', '1'], chain: true }, { deg: 180, chain: true }, { k: '3', chain: true }, { deg: 270, c: ['-2', '3'], chain: true }], pages: [1] },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -1496,7 +1523,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135 and 136 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136 and 138 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

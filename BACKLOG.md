@@ -14948,16 +14948,10 @@ the cut-apart cards, sort mat and key through the print kit, Bank with Hide and 
 *`Tools/138-transformations-board.html`, support in `Tools/transformations-board/`. Part 1 of improvement list M19 shipped
 2026-12-06 (AI-232, v770): `tb-core.js` (`TransBoard`, exact rationals, reflection over the axes, y = x, y = −x, x = a and
 y = b, translation, the rule, area and perimeter), the SVG plane (−10 to 10, 28 px a unit at 1280x720), drawing by click,
-drag, keys and the Add point form, the image with primed labels, the vertex table and the readout: see HISTORY.*
+drag, keys and the Add point form, the image with primed labels, the vertex table and the readout. Part 2 shipped 2026-12-09
+(AI-260, v803): rotation and dilation about the origin or a picked center, chains of up to six steps with one rule, Print
+board and Snapshot: see HISTORY. M19 is complete; the spec's optional "Print student sheet" was not built.*
 
-- **Part 2 of M19 (spec `math.md` "### M19", steps 2-4) — not built.** `rotate(p, deg, centre)` (90, 180, 270, either way,
-  about the origin or a "Set centre" point), `dilate(p, k, centre)` (a rational factor, 1/2, 2 and 3 buttons, "Area: … →
-  … (scale factor k, area × k²)", `similarity(op)`), `compose(list)` and "Apply to the image" (up to 6 steps, each an
-  undoable list item), the readout for a chain, and "Print board" through `#printArea` and the print kit (a preview-adopter
-  entry) plus the snapshot PNG; the spec's screenshot is the triangle rotated 90° about a set centre with the table. The
-  spec's "area 6 → 24" for the triangle A(1, 2) B(4, 2) C(1, 5) is wrong: its area is 4.5 (legs 3 and 3), so a dilation
-  by 2 gives 4.5 → 18; `tb-core.test.mjs` pins 9/2. A new transformation adds a `kind` to `validOp`, `apply`, `ruleText`
-  and `words` and a row to the test's spec table with a mutant.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 
@@ -15017,9 +15011,9 @@ see HISTORY.*
 1 of the spec's two shipped 2026-12-07 (AI-236, v776): the model (`st-model.js`, `SeasonsModel`), the orbit view and the
 noon close-up in a 900x340 stage, the date, tilt and latitude sliders and Where on Earth, the seven readouts and the distance
 sentence, Play/Step/speed, three predict questions, snapshot, fullscreen: see HISTORY. Part 2 shipped 2026-12-10 (AI-264,
-v803): the daylight chart in a 900x600 stage, the eight presets and the printed worksheet.*
+v804): the daylight chart in a 900x600 stage, the eight presets and the printed worksheet.*
 
-- **Not built — the `?sim=` share link** (the spec's kit list names `state`; left out in part 2, AI-264, v803, see HISTORY).
+- **Not built — the `?sim=` share link** (the spec's kit list names `state`; left out in part 2, AI-264, v804, see HISTORY).
   If wanted: `SimKit.state` as 102 does, registry `share: { param: 'sim' }`, an `inline-sinks` baseline line, `test:handoffs`.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
