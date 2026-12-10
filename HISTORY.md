@@ -9,6 +9,39 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-271 (selector line code): 139 States of Matter — gas no longer sinks under the liquid on the boiling plateau (fix for AI-261's verifier FAIL, improvement list row 125, 2026-12-10, `CACHE_VERSION` v811, built as v810 and moved above AI-270's v810; no decision numbers)
+
+- **The fault.** AI-261's overlap pass in `StatesParticles.step()` shared the push between a gas and a liquid particle and
+  turned a velocity round only off a solid. The liquid's gravity therefore pressed down on any gas particle under it, and
+  the gas worked its way through the liquid to the floor: the verifier saw gas in the bottom 80 px of the 380 px box go
+  from 1 of 48 to 46 of 48 in 20 s at Q 1923.8 with the heater off, and the liquid ended up floating on a layer of gas.
+  Reproduced in Node before the fix (seeds 139, 1, 2, 30 s: Q 1100 13/13 gas at the floor, Q 1500 30/30, Q 2600 up to 65/77).
+- **The rule now (`gasOnLiquid`).** A gas particle never moves a liquid one. Touching it from level or above, the gas is
+  pushed clear and bounces, as off a solid. Touching it from below (it is inside the liquid, a freshly boiled particle or
+  one that got in) it is not pushed (that pushed it down before) and is sent upward, so it rises through and leaves at the
+  surface like a bubble, drawn over the liquid particle for that moment. After the fix the same runs have 0 to 13 gas
+  particles in the bottom 80 px, all above the liquid's surface, and the page at 1280x720 shows 6 of 48 there after the
+  verifier's 20 s repro (the liquid's top is about 50 px up, so the band includes some gas region).
+- **The test.** `sm-particles.test.mjs` gained a MID-BOIL HOLD block: five seeds, Q 1100 / 1500 / 1923.8 / 2600 with the
+  heater off, Q 1500 heating at +100 J/s and Q 2900 cooling at -100 J/s (Q held on the plateau), 30 s simulated each, looked
+  at every 5 s. No more than max(2, 10%) of the gas may be below the liquid's median height while there are 12 or more
+  liquid particles; over the run the gas's mean height must be under 0.65 of the box from the top and its spread over 0.15
+  of the box (old code: about 0.04). Plus a two-particle case for each branch of the rule, and two mutants (the shared push
+  as AI-261 shipped it; a bubble not sent up). The bubble flip alone is not load-bearing for the hold numbers (a gas particle
+  that is not pushed reaches the floor and bounces up anyway); the two-particle case is what holds it. The suite is now
+  about 2 min 20 s (was 1 min 15 s).
+- **Unchanged and still green:** the mean speed law, equal group speeds on a plateau, in-bounds after every step, the solid
+  swing ratio, every count against the model. The verifier's independent checker
+  (`particles-check.mjs`) reports one leftover kind it also reports on AI-261's code (there more often): a still frame
+  stepped down the melting plateau in 5 J jumps with 240 steps each can catch a particle still on its way back to its site
+  (it returns at its own target speed, 90 to 210 px/s, by design), and the checker counts it in the solid's rms (12 px at
+  Q 130). Not a fault of the rule fixed here, and not changed.
+- **Polish not done, and why.** At 1024x768 the "Fraction" and "Average particle speed" readouts are below the fold on a
+  plateau (only "Average particle speed" under DejaVu): below 1200 px the page is one column beside a narrower side column
+  and the readouts are 24 px for the back of the room; shrinking them below 24 px or reflowing the side column was not cheap
+  inside a fix row. The particle box is 380x380, not the spec's 540x540, because the stage holds the box, the thermometer
+  and the heating curve side by side in the left column (about 780 px wide at 1280x720), and a 540 px box with a 340 px curve
+  does not fit beside the 420 px controls column; part 3 can revisit both with the presets and print.
 ## AI-270 fix for AI-260 (selector line code): 138 Transformations Board's long fraction chains and the Results card (improvement list row 124's verifier faults, 2026-12-10, `CACHE_VERSION` v810, built as v809 and moved above AI-267's v809; no decision numbers)
 
 The AI-260 verifier found two faults in M19 part 2; this fixes those two and nothing else.
