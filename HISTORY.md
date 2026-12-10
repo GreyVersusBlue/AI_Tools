@@ -9,6 +9,63 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-266 S17 part 2 (selector line code): 144 Energy Skate Ramp's tracks, h = 0 line, friction and places (improvement list row 130, 2026-12-10, `CACHE_VERSION` v805; no decision numbers)
+
+Part 2 of the spec's three. Part 3 (draw-your-own, the energy plot, the presets, share and print) is in BACKLOG.md's 144
+section.
+
+- **144.** "Track shape" (Half-pipe, Hill and valley, Ramp then flat: a `choice`); the picture is laid out again for each
+  track (`layout()`: K px per metre and the lowest point's y from the track's width, its height, the label's room above and
+  2 m of room under it), the grid counts metres up from the h = 0 line, and a bumper is drawn where a moving skater can reach
+  an end (Ramp then flat's far end only). "Place" (Earth, the Moon, Mars, Jupiter) puts the skater back at its start with the
+  new g. "Friction (coefficient)" 0 to 0.3 step 0.01 acts live: the thermal energy made so far stays, the thermal bar fills
+  as the others empty and the three still fill the outline. The side note says the place, g and the friction. The h = 0 line
+  is a second handle (`SimKit.drag`, a y-only slider: Up/Down 0.1 m, Shift 0.5, Home the lowest point, End 2 m down, and
+  the mouse in 0.1 m steps). The third predict question (where the "missing" energy goes; answer thermal energy) sets
+  friction 0.1 on the half-pipe and its reveal runs to the far side's stop.
+- **Model (`er-model.js`).** `setRef`, `setFriction`, `setPlace`, `atRest`, `SUB` and `LIMITS.ref`; `climb` rewritten to
+  walk the track point to point (between two control points the monotone cubic is monotone), so Up from the hill's valley
+  floor goes up the valley's side and not across the hill, and it stops at a hill top or an end.
+- **The part 1 verifier's carry-overs.** (1) Low Jupiter starts drifted up to 0.93 percent (measured: 2 cm up Ramp then
+  flat); each 1/480 s step is now 8 substeps, which takes the worst to about 0.12 percent (the error is in proportion to the
+  step; measured 0.93, 0.24, 0.12, 0.06 for 1, 4, 8, 16). The spec's dt is still what the loop and every caller step. (2)
+  Play on a skater that would not move now says why and starts nothing ("resting at the bottom. Drag it up", "Friction holds
+  the skater still here", "where the track is level"); part 1's Play started the loop, which ended on its first step with
+  "The skater is at rest", so the friendly line never showed. Step says the same. (3) `.`, `r` and `p` work while the
+  skater or the h = 0 line has focus (mountStage stands aside for a focused `[role=slider]`). (4) The playback output is
+  named "Playback speed"; the readout keeps "Speed". A second model's review (Sonnet) found one more, from part 1: Right
+  at the right end stepped the skater back 0.1 m (the kit's dx is 0 at a bound and the page read the direction from it); the
+  direction now comes from the key, on both handles. It also asked for Space on the h = 0 line, "at its cloud tops: it has
+  no solid ground" after Jupiter's g, no "left side" on the hill (the valley and the hump are both left of its lowest
+  point), and a plainer friction explanation (the energy spreads out as the jiggling of the board's and the track's
+  particles); all done.
+- **Calls taken (reversible).** (a) **The h = 0 line goes down only**, to 2 m under the lowest point, never above it, so
+  no potential energy is ever negative (the spec's "Do not: show negative energies"); the side column says so. Moving it
+  shifts every PE and the starting total by m g d and leaves the motion alone. (b) **The hill and the ramp were reshaped.**
+  A sliding skater stays on a track only while g cos(th) + v^2 k >= 0; the fastest it can be at height y is
+  v^2 = 2 g (highest - y), and g cancels, so a track is safe for every start and place when cos(th) + 2 (highest - y) k >= 0
+  everywhere. Part 1's hill (a 3.5 m peak between 6 m rims) failed that by 14 times at the peak (the skater would have
+  flown off and the picture kept it glued on), and the ramp's knee failed it too. Found by a random search over 6-point
+  shapes: the hill is now a broad 2.3 m hump between 3 m rims, 14 m wide (a single-point peak between two valleys has
+  curvature 6 dh / w^2, so a tall, narrow hill cannot pass with 6 points); the ramp curves into a 13 m flat. The model's
+  suite holds the margin (above 0.05 on all three) and the sweep checks the normal force along every run. Start heights:
+  5 m on the half-pipe and the ramp, 2.8 m on the hill. (c) A friction change mid-run does not restart the run; a place
+  change does (a new g mid-run would change the total). (d) The half-pipe's picture is a little smaller than part 1's
+  (36.25 px per metre, was 41) to leave room under it for the h = 0 line; part 1's "the line is at y 438" assertion now
+  reads the geometry (a deliberate edit).
+- **Tests.** `npm run test:energy-skate-ramp`: new rules 14-18 (the h = 0 line, friction and place mid-run, atRest, climb
+  on the hill, Jupiter from 1 and 2 cm, the normal-force margin of every track), and THE SWEEP, once on the real file: 1008
+  runs of 6 s (3 tracks x 4 places x friction 0, 0.05, 0.15, 0.3 x starts from 1 cm to the rim on each side, h = 0 at the
+  bottom and 2 m down): no friction, the total within 0.5 percent; with friction, PE + KE + thermal within 0.5 percent and
+  the thermal energy never falling; inside the track's ends, never above the start, the normal force above zero, no
+  negative energy. 10 new mutants (24 in all), each killed. About 110 s. `npm run test:energy-skate-ramp-smoke`: the tracks,
+  places, friction, the h = 0 line by keys and mouse, the rest messages, the hotkeys on a focused handle, the third question,
+  and the layout sweep over every track x h = 0 at 0 and 2 m x 20 kg Moon and 100 kg Jupiter x label on/off at three sizes,
+  360 px on every track.
+- **Not verified.** Nothing has been seen on a real projector. The normal-force rule uses the curvature of the drawn
+  track; the model still has no lift-off, so part 3's draw-your-own can draw a hump a real skater would leave (the
+  BACKLOG row says so).
+
 ## AI-261 S04 part 2 (selector line code): 139 States of Matter's particle picture (improvement list row 125, 2026-12-09, `CACHE_VERSION` v804, built as v801 and moved above AI-259's v801, AI-262's v802 and AI-260's v803; no decision numbers)
 
 Part 2 of the spec's three. Part 3 (the mystery substance's controls, the presets, the share link and the print) is in

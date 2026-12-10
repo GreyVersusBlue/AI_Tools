@@ -15043,27 +15043,22 @@ snapshot, fullscreen: see HISTORY.*
 
 ### 144 — Energy Skate Ramp
 
-*`Tools/144-energy-skate-ramp.html`, support in `Tools/energy-skate-ramp/`. Improvement list S17 (science.md "### S17"), part 1
-of the spec's three shipped 2026-12-07 (AI-238, v777): the model (`er-model.js`, `RampModel`: a monotone-cubic track through 6
-points, arc-length motion by symplectic Euler at dt 1/480, friction, sticking, the four places, bumpers at the ends), the
-frictionless half-pipe on Earth with the draggable skater, the four energy bars, the readouts, the mass slider, the speed and
-height label, Play/Step/speed/Reset, two predict questions, snapshot, fullscreen: see HISTORY.*
+*`Tools/144-energy-skate-ramp.html`, support in `Tools/energy-skate-ramp/`. Improvement list S17 (science.md "### S17"), parts 1
+and 2 of the spec's three shipped: part 1 2026-12-07 (AI-238, v777: the model, the frictionless half-pipe, the draggable
+skater, the four energy bars, the readouts, mass, the speed and height label, two predict questions, snapshot, fullscreen),
+part 2 2026-12-10 (AI-266, v805: the three tracks, the draggable h = 0 line (down only, never a negative energy), friction,
+the four places, the third predict question, 8 substeps a step, and the hill and ramp reshaped so a skater never needs a
+negative normal force): see HISTORY.*
 
-- **Part 2 — other tracks, the reference line, friction and places.** The "Track shape" choice (Half-pipe / Hill and valley /
-  Ramp then flat: `RampModel.TRACKS` has all three, the model's suite holds the hill and a flat run; the page draws whatever
-  `T` is, but its grid, `GY` and `K` were sized for the half-pipe's 12 m by 6 m, and Ramp then flat is 18 m wide). The
-  draggable reference line "h = 0" (`yRef` on the run; the page draws it fixed at `GY` today): PE goes negative below it, and
-  the spec says never show a negative energy, so decide how the PE bar and readout read there and say so on the page.
-  "Friction (coefficient)" 0-0.3 step 0.01 (`run.mu`; the thermal bar and readout are already drawn and read 0) and "Place"
-  Earth / Moon / Mars / Jupiter (`RampModel.PLACES`, `run.g`; the side note that says Earth and no friction changes with
-  them). Predict (c), the friction question, comes with friction. Smoke: the thermal bar fills as the other two empty with
-  friction on, the bars still sum to the outline. Screenshot: the friction preset.
 - **Part 3 — draw-your-own, the plot, presets and print.** Draw your own (6 points with `SimKit.drag`, keys 0.1 m, x kept
   increasing so there is never an overhang); "Show energy against time" (`SimKit.recorder` and `SimKit.plot`, three series
   dashed differently, under the track: the stage will need the room); the six presets in spec item 6; a share link
   (`SimKit.state`, then the registry's `share` and an inline-sinks line); print through `SimKit.mountPrint` (the five-point
   table with `PE = m g h` and `KE = 1/2 m v^2`, three blank bar-chart boxes, CER lines) with its `smoke-preview-adopters`
-  entry. Screenshots: draw-your-own.
+  entry. Screenshots: draw-your-own. Draw-your-own is the first track the page does not shape: a teacher can draw a hump a
+  real skater would fly off (the model has no lift-off). The test is `cos th + 2 (highest - y) k >= 0` (the model's suite,
+  rule 18); say so on the page when a drawn track fails it, or keep the points where it holds. The hill and ramp presets
+  must use part 2's shapes (the hill is 3 m rims and a 2.3 m hump now, so "Hill: not high enough" starts under 2.3 m).
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 
