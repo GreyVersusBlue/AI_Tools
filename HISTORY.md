@@ -9,6 +9,29 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-272 M10 cut B (selector line code): 024 Number Talks' turn-and-talk timer (improvement list row 133, 2026-12-10, `CACHE_VERSION` v811)
+
+- **The timer.** A row beside the Fullscreen button, inside `#stageArea`, so it is on the projector without being a
+  `Stage.mount` `hud` element (the spec named `hud`; being inside the stage does the same and moves nothing): 30 s,
+  1 min (the default), 2 min, the time, Start/Pause, and "Start automatically after each reveal". It runs on
+  `_shared/countdown.js`, in memory only, and keeps running through a tab change or a new prompt. At zero the digits
+  turn red, the label says "Time’s up" and a status line says it to a screen reader. No sound (G14's).
+- **What counts as a reveal** (a call this session made): the next expression, Reveal all, Reveal & keep visible on a
+  quick image, a WODB reason, the estimation count. A Flash, a new prompt and a new set are not. Each reveal starts the
+  time over. The one thing saved is `autoTalk: true` in `gvb-number-talks:settings`, removed when unticked.
+- **Keys.** Space, Enter and Right still reveal on stage. Space or Enter on a focused timer button presses that button
+  instead; a mouse or touch press gives the focus back, so the next Space reveals. The checkbox is hidden on stage.
+- **Cut A carry-overs.** WODB set 4's "The only one with 2x as a term" now reads "The only two-term sum with an even
+  number in front of x" (checked by a second model). On a screen 5:4 or wider the estimation boxes and buttons sit beside
+  the dots, so the picture is at least 65% of the screen's height (it was 338 px at 720p). The fullscreen stage now sets
+  its own `--stage-ink`/`--stage-muted`, so a light school accent no longer gives dark text on it.
+- **Found on the way.** On main a four-line number string at 1280x720 ran over the stage toolbar, Exit button included.
+  Strings of three or four lines are now sized by the height on stage. Also: `revealCount`, `revealAll` and
+  `revealDotsKeepVisible` do nothing a second time, so Space after a reveal does not restart the timer.
+- **Tests.** `smoke-routines.mjs` (156 checks, default fonts and DejaVu) holds the timer on an injected clock, the keys,
+  `autoTalk`, the inks under a gold accent, and the measured layout of all three tabs.
+- **Not checked.** A real projector or touch board. A long word-problem string on stage was not measured.
+
 ## AI-270 fix for AI-260 (selector line code): 138 Transformations Board's long fraction chains and the Results card (improvement list row 124's verifier faults, 2026-12-10, `CACHE_VERSION` v810, built as v809 and moved above AI-267's v809; no decision numbers)
 
 The AI-260 verifier found two faults in M19 part 2; this fixes those two and nothing else.

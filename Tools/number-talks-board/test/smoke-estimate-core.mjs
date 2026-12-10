@@ -124,7 +124,7 @@ const TRUE_FOR = [
   [s => Number.isInteger(Math.log2(num(s))), s => num(s) % 2 === 1, s => [...s].reduce((a, d) => a + Number(d), 0) === 9, s => !isSquare(num(s))],
   [s => /^\d+\/\d+$/.test(s) && Math.abs(s.split('/')[1] - s.split('/')[0]) === 1, s => s.includes('.'), s => s.includes('%'), s => value(s) === 0.7],
   [s => s.includes('(−') && s.includes('²'), s => ({ '(−3)²': 9, '−3²': -9, '3²': 9, '(−3)(−3)': 9 })[s] === -9, s => !s.includes('−'), s => s.includes(')(')],
-  [s => /(^|[+] )2x( [+]|$)/.test(s), s => s.includes('('), s => (s.replace(/\([^)]*\)/g, '').match(/(^|\+ )\d?x/g) || []).length > 1, s => at(s, 10) !== 26],
+  [s => { const terms = s.includes('(') ? [s] : s.split(' + '); const c = terms.map(t => /^(\d+)x$/.exec(t)).find(Boolean); return terms.length === 2 && !!c && c[1] % 2 === 0; }, s => s.includes('('), s => (s.replace(/\([^)]*\)/g, '').match(/(^|\+ )\d?x/g) || []).length > 1, s => at(s, 10) !== 26],
   [s => line(s)[0] + line(s)[1] === 3, s => line(s)[1] < 0, s => line(s)[0] < 0, s => line(s)[1] === 0],
   [s => shapes[s].sides4 && shapes[s].right4, s => shapes[s].right4 && !shapes[s].sides4, s => shapes[s].sides4 && !shapes[s].right4, s => !shapes[s].parallel2],
   [s => places(s) === 1, s => num(s) === 1 / 4, s => places(s) === 3, s => !Number.isInteger(1 / num(s))],
