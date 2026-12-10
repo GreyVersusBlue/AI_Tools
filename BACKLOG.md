@@ -15094,7 +15094,7 @@ angle, Fresnel, the lateral shift, `trace()` over mirrors and polygon blocks wit
 or 5 rays; drag, turning handle, slider, `[` and `]`), the plane mirror and the slab (glass, acrylic, water, custom 1.00 to
 2.50), normals, protractor, angle labels and the readouts at the selected hit, Next hit, the two presets "Plane mirror:
 reflection law" and "Into a glass slab", the predict questions (a) and (b), snapshot, fullscreen. Part 2 shipped
-2026-12-10 (AI-279, v819): the 60-degree prism and the semicircular block (a true arc in the model), a turning handle for
+2026-12-10 (AI-279, v820): the 60-degree prism and the semicircular block (a true arc in the model), a turning handle for
 every block, the four new presets in a "Start from" menu, the dispersion note, predict question (c): see HISTORY.*
 
 - **Part 3 — weak reflections, the periscope, print.** "Show weak reflections" (default off; `trace(..., { weak: true })`
