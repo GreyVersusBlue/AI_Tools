@@ -203,17 +203,32 @@ function check({ M, P }, quick) {
   ok(land.vy < 0 && land.gap >= 2 * P.R - 1e-9 && Math.abs(land.ly - alone.ly) < 1e-9,
     `a gas particle landing on the liquid bounces off and is pushed clear, and the liquid is not moved by it (vy ${land.vy.toFixed(1)}, gap ${land.gap.toFixed(2)}, liquid at ${land.ly.toFixed(3)} against ${alone.ly.toFixed(3)} alone)`);
   {
-    const runs = quick ? [[139, 1923.8, 0], [1, 1500, 100]]
-      : [139, 1, 2, 77, 4242].flatMap(seed => [[seed, 1100, 0], [seed, 1500, 0], [seed, 1923.8, 0], [seed, 2600, 0], [seed, 1500, 100], [seed, 2900, -100]]);
+    /* AI-278: two more kinds of run, the heater sweeping the whole plateau, up from 20 J past its start to 20 J short of
+       its end and down the other way, so its two ends are covered as well as the middle (the runs above hold Q 300 J
+       inside the start and 60 J inside the end). And in every run no gas particle jumps: past the distance its own
+       speed takes it, a step moves it at most 2R (16 px). Pushed the whole overlap off each liquid particle in each of
+       the four overlap passes, a gas particle with the heater on jumped up to 38 px in one step (the AI-271 verifier's
+       carry-over); the push is now capped at 3 px a pass, and the biggest is about 14 px. */
     const bp = M.breakpoints(W);
-    for (const [seed, q0, heat] of runs) {
+    const mid = [bp.Q3 + 300, bp.Q4 - 60], ends = [bp.Q3 + 20, bp.Q4 - 20];
+    const runs = quick ? [[139, 1923.8, 0, mid], [1, 1500, 100, mid]]
+      : [139, 1, 2, 77, 4242].flatMap(seed => [[seed, 1100, 0, mid], [seed, 1500, 0, mid], [seed, 1923.8, 0, mid], [seed, 2600, 0, mid], [seed, 1500, 100, mid], [seed, 2900, -100, mid],
+        [seed, ends[0], 100, ends], [seed, ends[1], -100, ends]]);
+    for (const [seed, q0, heat, [lo, hi]] of runs) {
       const p = P.create({ seed });
-      let q = q0, under = 0, firstUnder = '';
+      let q = q0, under = 0, firstUnder = '', jump = 0, jumpAt = '';
       const means = [], sds = [];
       P.setState(p, M.stateAt(q, W)); P.settle(p, 240);
       for (let k = 1; k <= 3600; k++) {
-        q = Math.min(bp.Q4 - 60, Math.max(bp.Q3 + 300, q + heat / 120));
-        P.setState(p, M.stateAt(q, W)); P.step(p, P.DT);
+        q = Math.min(hi, Math.max(lo, q + heat / 120));
+        P.setState(p, M.stateAt(q, W));
+        const ox = Array.from(p.x), oy = Array.from(p.y);
+        P.step(p, P.DT);
+        for (let i = 0; i < P.N; i++) {
+          if (p.mode[i] !== 'gas') continue;
+          const j = Math.hypot(p.x[i] - ox[i], p.y[i] - oy[i]) - Math.hypot(p.vx[i], p.vy[i]) * P.DT;
+          if (j > jump) { jump = j; jumpAt = `particle ${i} at ${(k / 120).toFixed(2)} s`; }
+        }
         if (k % 600) continue;
         const liq = [], gas = [];
         for (let i = 0; i < P.N; i++) { if (p.mode[i] === 'liquid') liq.push(p.y[i]); else if (p.mode[i] === 'gas') gas.push(p.y[i]); }
@@ -228,8 +243,9 @@ function check({ M, P }, quick) {
         }
       }
       const avg = a => a.reduce((s, v) => s + v, 0) / a.length;
-      const tag = `seed ${seed}, boiling from Q ${q0}${heat ? `, heater ${heat > 0 ? '+' : ''}${heat} J/s` : ', heater off'}, 30 s`;
+      const tag = `seed ${seed}, boiling from Q ${q0}${heat ? `, heater ${heat > 0 ? '+' : ''}${heat} J/s` : ', heater off'}, Q held to ${lo}-${hi}, 30 s`;
       ok(under === 0, `${tag}: no gas held under the liquid (${under} looks with too many; first ${firstUnder || 'none'})`);
+      ok(jump <= 2 * P.R, `${tag}: no gas particle jumps more than 2R in a step past its own speed (biggest ${jump.toFixed(1)} px, ${jumpAt || 'none'})`);
       ok(means.length > 0 && avg(means) < 0.65 && avg(sds) > 0.15 && P.inBounds(p),
         `${tag}: the gas stays spread through the gas region above the liquid (mean height ${avg(means).toFixed(2)} of the box from the top, under 0.65; spread ${avg(sds).toFixed(2)}, over 0.15)`);
     }
@@ -280,6 +296,7 @@ const MUTANTS = {
   'one speed factor for all 96': s => s.replaceAll('g = p.ret[i] ? null : groups[p.mode[i]];', 'g = p.ret[i] ? null : groups.solid;'),
   'a frozen particle goes back on the spring': s => s.replace("if (m === 'solid' && p.ret[i]) {", "if (false && p.ret[i]) {"),
   'gas shares the push with the liquid (AI-261 as shipped)': s => s.replace("else if (mode[i] === 'gas' && mode[j] === 'liquid') gasOnLiquid(x, y, vx, vy, i, -ux, -uy, push);\n          else if (mode[i] === 'liquid' && mode[j] === 'gas') gasOnLiquid(x, y, vx, vy, j, ux, uy, push);\n", ''),
+  'the gas push uncapped (AI-271 as shipped)': s => s.replace('if (push > GAS_PUSH) push = GAS_PUSH;', ''),
   'a bubble is not sent up': s => s.replace('if (uy > 0) { if (vy[g] > 0) vy[g] = -vy[g]; return; }', 'if (uy > 0) return;'),
   'counts off by one':s => s.replace('var n = Math.ceil(f * N - 0.5 - 1e-9);', 'var n = Math.ceil(f * N - 1e-9);')
 };

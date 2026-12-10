@@ -24,9 +24,26 @@
 <!-- 139 States of Matter (improvement list S04, AI-233, 2026-12-06). A tool page on the simulation kit
      (_shared/sim-kit.js; its header is the reference), laid out like 126 Density and Buoyancy.
 
-     PARTS 1 AND 2 OF THREE (the spec's split): the energy model, the heating curve and the state readout
-     (part 1, AI-233), and the particle picture (part 2, AI-261). The mystery substance, presets, share link
-     and print (part 3) are still to come; BACKLOG.md's 139 section says what is left.
+     ALL THREE PARTS (the spec's split): the energy model, the heating curve and the state readout (part 1,
+     AI-233), the particle picture (part 2, AI-261), and the mystery substance, the seven presets, the ?sim=
+     share link and the printed observation sheet (part 3, AI-278).
+
+     THE MYSTERY SUBSTANCE (StatesModel.mystery) is chosen under "Substance", below the readouts. The teacher
+     sets its melting and boiling points on two sliders, then hides them: the sliders go, and so do the
+     thermometer's two numbers and its two longer marks, until Reveal. The curve, its temperature axis and
+     the temperature readout stay, because reading the two flat parts off them is the class's task. Changing
+     the substance or either point starts the run again from the start. The predict questions are about
+     water: asking one switches back to water. The presets are StatesModel.PRESETS; the mystery preset
+     hides the points it starts with.
+
+     SHARE: the substance, its two points and whether they are hidden, the energy added, the most reached,
+     the heater and the arrows travel in ?sim= (SimKit.state, validate() clamps every field). The points are
+     in the link even while hidden here. Nothing is stored on this device.
+
+     PRINT: SimKit.mountPrint builds a one-page observation sheet: the setup and the curve drawn so far
+     (redrawn in black on white from the model's corners), a table for the two flat parts of the mystery
+     substance, blank axes to sketch on, three boxes to draw the particles of a solid, a liquid and a gas
+     in, and the prompts. Hidden points are not printed, nor the start temperature (20 degrees below one).
 
      The temperature and the state come from ONE place, Tools/states-of-matter/sm-model.js (StatesModel),
      pure and held by Tools/states-of-matter/test/sm-model.test.mjs. It is worked out, not simulated, so
@@ -52,8 +69,9 @@
      the temperature and the state strip are 28 or more, which is 24 px or more as drawn at 1280 by 720.
 
      Kit pieces used: loop (the heater and the particles), motion (reduced motion), drag (the cursor),
-     controls, readouts, announcer, predict (three questions), snapshot and mountStage. Nothing is stored on this device; the page always opens paused,
-     with the heater off, at ice at -20 C. The SimKit.plot canvas is not used: it plots against time from 0,
+     controls, readouts, announcer, predict (three questions), snapshot, state, observationSheet, mountPrint and
+     mountStage. Nothing is stored on this device; the page opens paused, with the heater off, at ice at -20 C
+     (or at what a ?sim= link says). The SimKit.plot canvas is not used: it plots against time from 0,
      and this curve is against energy, from -20 C, with its text measured in the SVG. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
@@ -61,6 +79,8 @@
 <link rel="stylesheet" href="../_shared/base.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/sim-kit.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
 <style>
   [hidden] { display: none !important; }
   body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
@@ -104,9 +124,25 @@
   /* from 1200 px the column is wider than the kit's 320 px (the stage is height-bound there and still gets its
      780 px at 1280 by 720), so the readouts sit on one line each and all of them are on screen without fullscreen */
   @media (min-width: 1200px) { .sim-app { grid-template-columns: minmax(0, 1fr) 420px; } }
+  /* narrower, the 320 px column wraps each readout onto two lines: the readouts go to the top of it (after a question,
+     which veils them), so at 1024 by 768 they are all on screen and the heater below them still is (AI-278) */
+  @media (max-width: 1199px) { #outs { order: -1; } }
   #outs .sim-readouts { row-gap: 0.15rem; }
   .sm-limit { margin: 0; padding: 0.5rem 0.7rem; border: 2px solid var(--ink); border-radius: 8px; font-size: 1.2rem; font-weight: 600; }
   .sm-note { margin: 0; font-size: 1.1rem; color: var(--muted); }
+  .sm-preset { font: inherit; font-size: 1.05rem; padding: 0.35rem 0.4rem; max-width: 100%; }
+  .sm-say { margin: 0; font-size: 1.2rem; }
+  .sm-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
+  #ctlSub .sim-choice-option, #ctlSub .sim-label { font-size: 1.15rem; }
+
+  /* the observation sheet (only ever on paper or in the preview) */
+  .sm-sheet-curve { width: 100%; height: auto; display: block; }
+  .sm-sheet-row { display: flex; gap: 0.2in; align-items: flex-start; break-inside: avoid; margin: 0 0 0.12in; }
+  .sm-sheet-row > * { flex: 1 1 0; min-width: 0; }
+  .sm-blank svg { display: block; width: 100%; height: auto; }
+  .sm-draw { display: flex; gap: 0.1in; margin: 0.06in 0 0; }
+  .sm-draw-box { flex: 1 1 0; min-width: 0; min-height: 1.25in; border: 1.5pt solid #000; padding: 0.04in 0.06in; overflow-wrap: anywhere; }
+  .sm-draw-box p { margin: 0; font-size: 10.5pt; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -119,6 +155,7 @@
 </header>
 <main>
   <div class="toolbar sim-toolbar" id="bar">
+    <select id="preset" class="sm-preset" aria-label="Start from a preset"><option value="">Start from…</option></select>
     <button type="button" class="sim-btn" id="play">Play</button>
     <button type="button" class="sim-btn" id="step">Step</button>
     <button type="button" class="sim-btn" id="slower" aria-label="Slower">−</button>
@@ -127,8 +164,10 @@
     <button type="button" class="sim-btn" id="reset">Reset</button>
     <button type="button" class="sim-btn" id="ask">Predict</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
   </div>
+  <p class="share-note" id="shareNote" hidden></p>
   <div id="simApp" class="sim-app">
     <div id="stage" class="sim-stage paper-sheet">
       <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="Particles of 1 gram of water and its heating curve"></svg>
@@ -137,12 +176,22 @@
       <div id="ctl"></div>
       <div id="outs"></div>
       <p class="sm-limit" id="limit" hidden></p>
-      <p class="sm-note">A model of 1 gram of water at sea-level pressure. The heater puts up to 100 J each second into the sample, and all of it goes in; with the slider below 0 it takes energy out.</p>
+      <p class="sm-say" id="presetSay" hidden></p>
+      <div id="ctlSub"></div>
+      <p class="sm-actions"><button type="button" class="sim-btn" id="preview">Preview pages</button>
+      <button type="button" class="sim-btn" id="print">Print observation sheet</button></p>
+      <p class="sm-note" id="subNote">A model of 1 gram of water at sea-level pressure. The heater puts up to 100 J each second into the sample, and all of it goes in; with the slider below 0 it takes energy out.</p>
       <p class="sm-note">With the heater off, Play runs the particles at a steady temperature. When the device asks for reduced motion the particles stay still, each with its speed arrow. Step adds or removes 10 J. On the curve, the arrow keys move 1 J and Shift with an arrow 50 J.</p>
     </div>
   </div>
 </main>
+<div id="printArea" class="pk-paper"></div>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
 <script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="states-of-matter/sm-model.js"></script>
@@ -166,7 +215,11 @@
 
   /* the run */
   var sub = M.water();
-  var S = { Q: 0, reached: 0, dir: 1, heater: 0, arrows: false };
+  var MR = M.MYSTERY_RANGES;
+  /* substance 'water' or 'mystery'; Tm and Tb the mystery substance's points as the teacher set them (kept while water
+     is shown, so switching back finds them); hidden: those two are off the screen until Reveal */
+  var S = { Q: 0, reached: 0, dir: 1, heater: 0, arrows: false, substance: 'water', Tm: MR.melt.value, Tb: MR.boil.value, hidden: false };
+  function hiddenNow() { return S.substance === 'mystery' && S.hidden; }
   /* the start frame: settled once, so even a still frame shows the solid's swing about its sites */
   function freshParts() { var p = P.create({ w: BW, h: BH, seed: 139 }); P.settle(p, SETTLE); return p; }
   var parts = freshParts();
@@ -184,12 +237,14 @@
   function now() { return M.stateAt(S.Q, sub); }
 
   /* ── words ── */
+  /* water's states have names of their own (ice, liquid water, steam); the mystery substance's are just the states */
+  function own(word) { return sub.id === 'water' ? ' (' + word + ')' : ''; }
   var STATE_WORDS = {
-    solid: function () { return 'Solid (' + sub.solid + ')'; },
+    solid: function () { return 'Solid' + own(sub.solid); },
     melting: function (d) { return (d < 0 ? 'Freezing' : 'Melting') + ': ' + sub.solid + ' and ' + sub.liquid; },
-    liquid: function () { return 'Liquid (' + sub.liquid + ')'; },
+    liquid: function () { return 'Liquid' + own(sub.liquid); },
     boiling: function (d) { return (d < 0 ? 'Condensing' : 'Boiling') + ': ' + sub.liquid + ' and ' + sub.gas; },
-    gas: function () { return 'Gas (' + sub.gas + ')'; }
+    gas: function () { return 'Gas' + own(sub.gas); }
   };
   function stateWords(s) { return STATE_WORDS[s.phase](S.dir); }
   /* a no-break space before every unit, so "°C" never wraps onto a line by itself */
@@ -211,9 +266,10 @@
     if (c.gas) bits.push(c.gas + ' flying free');
     return 'Of the 96 particles in the box: ' + bits.join(', ') + '.';
   }
+  function subName() { return sub.id === 'water' ? 'water' : 'the mystery substance'; }
   function describe() {
     var s = now();
-    return '1 gram of ' + sub.name.toLowerCase() + ': ' + tempWords(s) + ' (' + kelvinWords(s) + '), ' +
+    return '1 gram of ' + subName() + ': ' + tempWords(s) + ' (' + kelvinWords(s) + '), ' +
       stateWords(s).toLowerCase() + '. Energy added ' + energyWords(s.Q) + '.';
   }
 
@@ -270,11 +326,13 @@
     el('rect', { x: TH_X, y: TH_TOP - 12, width: TH_W, height: TH_BOT - TH_TOP + 16, rx: TH_W / 2, 'class': 'sm-tube' }, gTherm);
     /* a mark every 20 degrees, a longer one and its number at the melting and boiling points */
     var tStep = M.niceStep(b.Tend - b.T0, 8);
+    /* while the mystery substance's points are hidden the marks are all one length and there are no numbers */
+    var hide = hiddenNow();
     for (var t = Math.ceil(b.T0 / tStep) * tStep; t <= b.Tend + 1e-9; t += tStep) {
-      var key = Math.abs(t - sub.Tm) < 1e-9 || Math.abs(t - sub.Tb) < 1e-9;
+      var key = !hide && (Math.abs(t - sub.Tm) < 1e-9 || Math.abs(t - sub.Tb) < 1e-9);
       el('line', { x1: TH_X + TH_W, y1: r1(thY(t)), x2: TH_X + TH_W + (key ? 14 : 8), y2: r1(thY(t)), 'class': 'sm-mark', 'data-mark': String(t) }, gTherm);
     }
-    [sub.Tm, sub.Tb].forEach(function (t) {
+    if (!hide) [sub.Tm, sub.Tb].forEach(function (t) {
       el('text', { x: TH_X + TH_W + 18, y: r1(thY(t) + 7), 'class': 'sm-tick', 'data-thermo': String(t) }, gTherm, String(t));
     });
     el('circle', { cx: cx, cy: by, r: BULB_R, 'class': 'sm-tube' }, gTherm);
@@ -392,8 +450,10 @@
     outs.setText('fraction', fractionWords(s));
     outs.setText('speed', speedWords(s));
     var hot = S.Q >= b.QMAX - 1e-9 && S.heater >= 0, cold = S.Q <= 1e-9 && S.heater <= 0 && S.dir < 0;
-    if (hot) limitEl.textContent = 'Limit reached: the model stops at ' + sub.gas + ' at ' + M.fmt1(b.Tend) + '\u00a0°C. Turn the heater below 0 to take energy out.';
-    else if (cold) limitEl.textContent = 'Limit reached: the model starts at ' + sub.solid + ' at ' + M.fmt1(b.T0) + '\u00a0°C. Turn the heater above 0 to add energy.';
+    /* while the mystery substance's points are hidden the ends are not named: each is 20 degrees from a point */
+    var hid = hiddenNow();
+    if (hot) limitEl.textContent = 'Limit reached: the model stops at ' + sub.gas + (hid ? '' : ' at ' + M.fmt1(b.Tend) + '\u00a0°C') + '. Turn the heater below 0 to take energy out.';
+    else if (cold) limitEl.textContent = 'Limit reached: the model starts at ' + sub.solid + (hid ? '' : ' at ' + M.fmt1(b.T0) + '\u00a0°C') + '. Turn the heater above 0 to add energy.';
     limitEl.hidden = !(hot || cold);
     svg.setAttribute('aria-label', 'Particles and heating curve. ' + describe() + ' ' + particleWords(s));
     drag.setValueText(describe());
@@ -529,6 +589,7 @@
     loop: loop,
     announcer: announcer,
     onShow: function (prompt) {
+      if (S.substance !== 'water') useSubstance('water', true);
       var b = bp();
       if (prompt.id === 'flat') setRun(b.Q1, b.Q1, 50, 1);
       else if (prompt.id === 'longer') setRun(0, 0, 100, 1);
@@ -545,6 +606,234 @@
   function ask() { if (gate.open === null || gate.revealed) gate.next(); }
   $('ask').addEventListener('click', ask);
 
+  /* ── the substance: water or the mystery substance, its two points, hidden until Reveal ── */
+  function degWords(v) { return v + '\u00a0°C'; }
+  var subPanel = window.subPanel = SimKit.controls($('ctlSub'), [
+    { type: 'choice', id: 'substance', label: 'Substance', value: 'water',
+      options: [{ value: 'water', label: 'Water' }, { value: 'mystery', label: 'Mystery substance' }] },
+    { type: 'slider', id: 'melt', label: 'Melting point (°C)', min: MR.melt.min, max: MR.melt.max, step: MR.melt.step, value: MR.melt.value, format: degWords },
+    { type: 'slider', id: 'boil', label: 'Boiling point (°C)', min: MR.boil.min, max: MR.boil.max, step: MR.boil.step, value: MR.boil.value, format: degWords },
+    { type: 'button', id: 'hide', label: 'Hide the melting and boiling points', onClick: function () { setHidden(true); } },
+    { type: 'button', id: 'reveal', label: 'Reveal the melting and boiling points', hint: 'The melting and boiling points are hidden.', onClick: function () { setHidden(false); } }
+  ], { legend: 'What is heated' });
+  var subNote = $('subNote');
+  var NOTE_WATER = subNote.textContent;
+  var NOTE_MYSTERY = 'A made-up substance, not a real one. 1 gram of it takes 2.0 J to warm by 1 °C in any state, 200 J to melt and 1000 J to boil. The heater puts up to 100 J each second into the sample; below 0 it takes energy out.';
+  /* what the substance card shows: the sliders and Hide while the points are on screen, Reveal while they are hidden */
+  function showSubstance() {
+    var mys = S.substance === 'mystery', hid = hiddenNow();
+    subPanel.control('melt').hidden = !mys || hid;
+    subPanel.control('boil').hidden = !mys || hid;
+    subPanel.control('hide').hidden = !mys || hid;
+    subPanel.control('reveal').hidden = !hid;
+    subNote.textContent = mys ? NOTE_MYSTERY : NOTE_WATER;
+    svg.setAttribute('data-substance', S.substance);
+  }
+  /* the substance (and its points) changed: the run starts again from the start of the new curve */
+  function useSubstance(id, quiet) {
+    loop.pause('user');
+    S.substance = id === 'mystery' ? 'mystery' : 'water';
+    sub = S.substance === 'mystery' ? M.mystery(S.Tm, S.Tb) : M.water();
+    S.Tm = S.substance === 'mystery' ? sub.Tm : S.Tm; S.Tb = S.substance === 'mystery' ? sub.Tb : S.Tb;
+    subPanel.setValues({ substance: S.substance, melt: S.Tm, boil: S.Tb }, { silent: true });
+    S.Q = 0; S.reached = 0; S.dir = 1;
+    parts = freshParts(); lastPhase = 'solid'; pending = false;
+    clearSay();
+    drawAxes();
+    showSubstance();
+    refresh();
+    if (!quiet) announcer.announce((S.substance === 'mystery' ? 'Mystery substance' + (hiddenNow() ? ', its melting and boiling points hidden' : ', melting at ' + degWords(sub.Tm) + ' and boiling at ' + degWords(sub.Tb)) : 'Water') + '. Back to the start. ' + describe());
+  }
+  function setHidden(on) {
+    S.hidden = !!on;
+    clearSay();      /* a preset's sentence may say the points are hidden */
+    showSubstance();
+    refresh();
+    /* the button pressed has gone: focus goes to the one that took its place */
+    var to = subPanel.control(on ? 'reveal' : 'hide').querySelector('button');
+    if (to) to.focus();
+    announcer.announce(on ? 'The melting and boiling points are hidden.' : 'Melting point ' + degWords(sub.Tm) + ', boiling point ' + degWords(sub.Tb) + '.');
+  }
+  subPanel.onChange(function (id, val) {
+    if (id === 'substance') useSubstance(val);
+    else if (id === 'melt' || id === 'boil') {
+      if (id === 'melt') S.Tm = val; else S.Tb = val;
+      /* the model keeps the boiling point at least 20 degrees above the melting point; the sliders follow it */
+      var m = M.mystery(S.Tm, id === 'melt' ? Math.max(S.Tb, S.Tm + MR.boil.gap) : S.Tb);
+      if (id === 'boil' && m.Tb !== val) m = M.mystery(Math.min(S.Tm, val - MR.boil.gap), val);
+      S.Tm = m.Tm; S.Tb = m.Tb;
+      useSubstance('mystery');
+    }
+  });
+
+  /* ── the presets: each starts paused ── */
+  var sayEl = $('presetSay');
+  function clearSay() { sayEl.textContent = ''; sayEl.hidden = true; }
+  /* put a whole setup in place: { substance, Tm, Tb, hidden, Q, reached, heater, arrows } */
+  function apply(cfg) {
+    loop.pause('user');
+    S.Tm = cfg.Tm; S.Tb = cfg.Tb; S.hidden = !!cfg.hidden;
+    useSubstance(cfg.substance, true);
+    S.arrows = !!cfg.arrows;
+    panel.set('arrows', S.arrows, { silent: true });
+    var q = M.clampQ(cfg.Q, sub);
+    setRun(q, Math.max(q, M.clampQ(cfg.reached, sub)), cfg.heater, cfg.heater < 0 ? -1 : 1);
+  }
+  var presetSel = $('preset');
+  M.PRESETS.forEach(function (p) {
+    var o = document.createElement('option'); o.value = p.id; o.textContent = p.label; presetSel.appendChild(o);
+  });
+  function preset(id) {
+    var p = M.presetById(id);
+    if (!p) return;
+    var mys = p.substance === 'mystery';
+    apply({ substance: p.substance, Tm: S.Tm, Tb: S.Tb, hidden: mys, Q: p.Q, reached: p.Q, heater: p.heater, arrows: S.arrows });
+    sayEl.textContent = p.say; sayEl.hidden = false;
+    announcer.announce(p.say + ' ' + describe());
+  }
+  presetSel.addEventListener('change', function () { preset(this.value); this.value = ''; });
+
+  /* ── share: the setup rides in ?sim=; nothing is stored on this device ── */
+  var shareNote = $('shareNote');
+  var link = window.simState = SimKit.state({
+    tool: 'states-of-matter',
+    get: function () {
+      var v = { s: S.substance, q: Math.round(S.Q * 10) / 10, r: Math.round(S.reached * 10) / 10, h: S.heater, a: S.arrows };
+      if (S.substance === 'mystery') { v.m = sub.Tm; v.b = sub.Tb; v.x = S.hidden; }
+      return v;
+    },
+    validate: function (v) {
+      function num(x, d) { return typeof x === 'number' && isFinite(x) ? x : d; }
+      var mys = v.s === 'mystery';
+      var m = M.mystery(num(v.m, MR.melt.value), num(v.b, MR.boil.value));
+      var su = mys ? m : M.water();
+      var q = M.clampQ(num(v.q, 0), su);
+      return {
+        substance: mys ? 'mystery' : 'water', Tm: m.Tm, Tb: m.Tb, hidden: mys && v.x === true,
+        Q: q, reached: Math.max(q, M.clampQ(num(v.r, q), su)),
+        heater: SimKit.clamp(Math.round(num(v.h, 0) / 10) * 10, -100, 100), arrows: v.a === true
+      };
+    },
+    set: function (clean) {
+      apply(clean);
+      shareNote.textContent = 'Opened a shared setup.'; shareNote.hidden = false; shareNote.classList.remove('error');
+      announcer.announce('Opened a shared setup. ' + describe());
+    },
+    title: 'Share this heating curve',
+    noun: 'this heating curve',
+    filename: 'states-of-matter',
+    note: 'The substance, the mystery substance\'s melting and boiling points (and whether they are hidden; anyone with the link can read them), the energy added, the heater and the speed arrows travel in the link. Nothing is stored on this device.',
+    onMessage: function (text, isError) {
+      shareNote.textContent = text || '';
+      shareNote.hidden = !text;
+      shareNote.classList.toggle('error', !!isError);
+    }
+  });
+  link.mountShare($('share'));
+
+  /* ── print: the observation sheet ── */
+  var INK = { stroke: '#000', fill: 'none' };
+  function sheetSvg(viewW, viewH, label) {
+    var g = document.createElementNS(NS, 'svg');
+    g.setAttribute('viewBox', '0 0 ' + viewW + ' ' + viewH);
+    g.setAttribute('role', 'img');
+    g.setAttribute('aria-label', label);
+    return g;
+  }
+  /* axes from t0 to t1 degrees against 0 to qMax joules, in a box L..R by T..B, a number every tStep and (if given) an
+     unnumbered grid line every minor degrees; returns the mapping */
+  function sheetAxes(g, L, R, T, B, t0, t1, tStep, qMax, qStep, fs, minor) {
+    var X = function (q) { return L + q / qMax * (R - L); }, Y = function (t) { return B - (t - t0) / (t1 - t0) * (B - T); };
+    if (minor) for (var u = t0; u <= t1 + 1e-9; u += minor) el('line', { x1: L, y1: r1(Y(u)), x2: R, y2: r1(Y(u)), stroke: '#000', 'stroke-width': 0.4, 'stroke-dasharray': '2 5' }, g);
+    for (var t = t0; t <= t1 + 1e-9; t += tStep) {
+      el('line', { x1: L, y1: r1(Y(t)), x2: R, y2: r1(Y(t)), stroke: '#000', 'stroke-width': 0.6, 'stroke-dasharray': '3 4' }, g);
+      el('text', { x: L - 6, y: r1(Y(t) + fs * 0.35), 'text-anchor': 'end', 'font-size': fs, fill: '#000' }, g, M.fmt1(t).replace(/\.0$/, ''));
+    }
+    /* the energy axis ends at qMax; its numbers every qStep up to it */
+    for (var q = 0; q <= qMax + 1e-9; q += qStep) {
+      el('line', { x1: r1(X(q)), y1: B, x2: r1(X(q)), y2: B + 5, stroke: '#000', 'stroke-width': 1.5 }, g);
+      el('text', { x: r1(X(q)), y: B + fs + 6, 'text-anchor': 'middle', 'font-size': fs, fill: '#000' }, g, String(q));
+    }
+    el('path', Object.assign({ d: 'M' + L + ' ' + T + ' V' + B + ' H' + R, 'stroke-width': 2 }, INK), g);
+    el('text', { x: (L + R) / 2, y: B + 2 * fs + 12, 'text-anchor': 'middle', 'font-size': fs, fill: '#000' }, g, 'Energy added (J per gram)');
+    el('text', { x: 18, y: (T + B) / 2, 'text-anchor': 'middle', 'font-size': fs, fill: '#000', transform: 'rotate(-90 18 ' + (T + B) / 2 + ')' }, g, 'Temperature (°C)');
+    return { X: X, Y: Y };
+  }
+  /* the class's curve as drawn so far, from the model's corners, black on white */
+  function sheetCurve() {
+    var b = bp(), tStep = M.niceStep(b.Tend - b.T0, 6), qStep = M.niceStep(b.QMAX, 4);
+    var t0 = Math.floor(b.T0 / tStep) * tStep, t1 = Math.ceil(b.Tend / tStep) * tStep;
+    var g = sheetSvg(460, 225, 'The heating curve of 1 gram of ' + subName() + ' as far as the class heated it: temperature against energy added, to ' + energyWords(S.reached));
+    g.setAttribute('class', 'sm-sheet-curve');
+    var ax = sheetAxes(g, 74, 425, 16, 168, t0, t1, tStep, b.QMAX, qStep, 14);
+    var pts = M.curve(sub, S.reached).map(function (p) { return r1(ax.X(p.Q)) + ',' + r1(ax.Y(p.T)); });
+    if (pts.length > 1) el('polyline', Object.assign({ points: pts.join(' '), 'stroke-width': 3.5, 'stroke-linejoin': 'round' }, INK), g);
+    return g;
+  }
+  /* blank axes to sketch on: water's -20 to 120 C, a number every 20; the mystery substance's -80 to 320 C, a number every
+     80 and a grid line every 20, which holds any of its curves (they run from 10 - 20 = -10 C at the lowest to 300 + 20 =
+     320 C at the highest; a number every 40 put the numbers' boxes on top of each other) */
+  function blankAxes() {
+    var mys = S.substance === 'mystery';
+    var box = document.createElement('section');
+    box.className = 'sm-blank';
+    var h = document.createElement('h2'); h.className = 'sim-sheet-h';
+    h.textContent = 'Sketch the heating curve. Mark where it is flat.';
+    box.appendChild(h);
+    var g = sheetSvg(460, 225, 'Blank axes: temperature in degrees Celsius up, from ' + (mys ? '−80 to 320' : '−20 to 120') + ', energy added in joules per gram across');
+    sheetAxes(g, 74, 425, 16, 168, mys ? -80 : -20, mys ? 320 : 120, mys ? 80 : 20, mys ? 2000 : 3200, mys ? 500 : 800, 14, mys ? 20 : 0);
+    box.appendChild(g);
+    return box;
+  }
+  /* three boxes to draw the particles in */
+  function drawBoxes() {
+    var box = document.createElement('section');
+    box.className = 'sm-drawing';
+    var h = document.createElement('h2'); h.className = 'sim-sheet-h';
+    h.textContent = 'Draw about 8 particles in each, with nothing between them. Use arrows to show how they move.';
+    box.appendChild(h);
+    var row = document.createElement('div'); row.className = 'sm-draw';
+    ['Particles in a solid', 'Particles in a liquid', 'Particles in a gas'].forEach(function (w) {
+      var d = document.createElement('div'); d.className = 'sm-draw-box';
+      var p = document.createElement('p'); p.textContent = w; d.appendChild(p);
+      row.appendChild(d);
+    });
+    box.appendChild(row);
+    return box;
+  }
+  function buildSheet() {
+    var mys = S.substance === 'mystery', hid = hiddenNow();
+    var sheet = SimKit.observationSheet({
+      title: 'States of matter: observation sheet',
+      learningGoal: 'Adding thermal energy speeds up the particles and raises the temperature, except during a change of state, when it changes how the particles are arranged and the temperature stays the same.',
+      setup: [
+        { label: 'Substance', value: !mys ? 'Water, 1 gram' : hid ? 'Mystery substance, 1 gram (find its melting and boiling points on the curve)' : 'Mystery substance, 1 gram, melting at ' + degWords(sub.Tm) + ', boiling at ' + degWords(sub.Tb) },
+        { label: 'Energy added', value: 'Up to ' + energyWords(S.reached) }
+      ],
+      picture: sheetCurve(),
+      prompts: [
+        { label: 'Where is the curve flat? What is the energy doing to the particles there?', lines: 1 },
+        { label: 'Which flat part is longer, melting or boiling? Why?', lines: 1 },
+        { label: 'Where the curve slopes up, what happens to the temperature and to the particles\' speed?', lines: 1 }
+      ],
+      tables: [
+        { caption: mys ? 'The mystery substance: read its two flat parts off the curve' : 'Read the two flat parts off the curve',
+          cols: ['Flat part', 'Temperature (°C)', 'Energy at its start (J/g)', 'Energy at its end (J/g)', 'Energy it took (J/g)'],
+          rows: [['Melting', '', '', '', ''], ['Boiling', '', '', '', '']] }
+      ]
+      /* no word box: with it the sheet ran onto a second page (the spec's print list does not name one) */
+    });
+    /* the blank axes and the drawing boxes side by side, then the table, before the prompts */
+    var first = sheet.querySelector('.sim-sheet-prompt');
+    var row = document.createElement('div'); row.className = 'sm-sheet-row';
+    row.appendChild(blankAxes());
+    row.appendChild(drawBoxes());
+    sheet.insertBefore(row, first);
+    sheet.insertBefore(sheet.querySelector('.sim-sheet-data'), first);
+    return sheet;
+  }
+  window.sheet = SimKit.mountPrint($('print'), $('preview'), buildSheet);
+
   /* ── snapshot ── */
   $('shot').addEventListener('click', function () {
     var s = now();
@@ -559,6 +848,7 @@
 
   /* for the suite */
   window.sm = { state: S, now: now, setQ: setQ, setRun: setRun, skip: skip, step: step, play: play, sub: function () { return sub; },
+    preset: preset, apply: apply, useSubstance: useSubstance, setHidden: setHidden, buildSheet: buildSheet,
     parts: function () { return parts; }, thY: thY,
     qx: qx, ty: ty, geometry: { PX0: PX0, PX1: PX1, PY0: PY0, PY1: PY1, ST_X: ST_X, ST_W: ST_W, BX: BX, BY: BY, BW: BW, BH: BH } };
 
@@ -568,7 +858,9 @@
   window.__ready = true;
   drawAxes();
   showSpeed();
+  showSubstance();
   refresh();
+  link.receive();
 })();
 </script>
 <script src="../_shared/sw-register.js" defer></script>

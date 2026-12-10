@@ -14945,21 +14945,20 @@ print kit, the PNG snapshot): see HISTORY.*
 
 ### 139 — States of Matter
 
-*`Tools/139-states-of-matter.html`, support in `Tools/states-of-matter/`. Improvement list S04 (science.md "### S04"), parts
-1 and 2 of the spec's three shipped: the energy model (`sm-model.js`, `StatesModel`), the heating curve, the state readout,
-Play/Step/Skip/speed, three predict questions, snapshot, fullscreen (AI-233, v771), and the particle picture
+*`Tools/139-states-of-matter.html`, support in `Tools/states-of-matter/`. Improvement list S04 (science.md "### S04"), all
+three parts of the spec shipped: the energy model (`sm-model.js`, `StatesModel`), the heating curve, the state readout,
+Play/Step/Skip/speed, three predict questions, snapshot, fullscreen (AI-233, v771); the particle picture
 (`sm-particles.js`, `StatesParticles`: 96 particles driven by `stateAt()`, speed arrows, the reduced-motion still frame;
-AI-261, v804; gas kept above the liquid on the boiling plateau, AI-271, v811): see HISTORY.*
+AI-261, v804; gas kept above the liquid on the boiling plateau, AI-271, v811); and the mystery substance with its points
+hidden until Reveal, the seven presets (`StatesModel.PRESETS`), the `?sim=` share link and the one-page observation sheet
+(AI-278, v821): see HISTORY.*
 
-- **Part 3 — mystery substance, presets, share and print.** The "Substance" choice (Water / Mystery substance), its melting and
-  boiling sliders with the values hidden until Reveal (the model already has `StatesModel.mystery()`, and the particle picture
-  and the thermometer's numbers already follow any substance: hide the thermometer's two numbers while the values are hidden);
-  the seven presets (the spec's "Liquid water at 20 C (Q 460.0)" is wrong: 20 C is Q 459.4, `qForTemp(20)`); the `?sim=`
-  share link (registry `share: { param: 'sim' }`, an `inline-sinks` baseline line, `test:handoffs`); the observation sheet
-  through `SimKit.mountPrint` with blank axes, the plateau table and the particle drawing boxes, and its
-  `smoke-preview-adopters` entry. The side column is full at 1280x720: a Substance control has to fit (the smoke suite fails
-  a readout below the window).
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+- **Not verified — the observation sheet on paper.** One page in the preview and in Chromium's PDF for every preset and
+  three mystery substances, light and dark, both fonts; nothing printed.
+- **Left as it is — the particle box is 380x380, not the spec's 540x540** (the stage holds the box, the thermometer and the
+  curve side by side beside a 420 px controls column; HISTORY, AI-271), and at 1024x768 the picture's smallest text is
+  about 20 px as drawn (the 24 px rule is for 1280x720).
 
 ### 140 — Forces & Motion
 

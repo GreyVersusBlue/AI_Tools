@@ -29,6 +29,54 @@ without notes.
 - **Not verified:** no real projector. Quick Images and the two routines were not changed or looped by the new suite.
   A fitted size follows the lines shown, so a long string can get smaller as lines are revealed.
 
+## AI-278 S04 part 3 (selector line code): 139 States of Matter's mystery substance, presets, share link and printed sheet (improvement list row 125, 2026-12-10, `CACHE_VERSION` v821, built as v818 and moved above AI-273's v818, AI-277's v819 and AI-279's v820; no decision numbers)
+
+- **What shipped.** The last of S04's three parts. A "What is heated" card under the readouts: Water or Mystery substance
+  (`StatesModel.mystery()`, already in the model since part 1), its "Melting point (°C)" and "Boiling point (°C)" sliders
+  (10 to 150 and 30 to 300 in tens; moving one keeps the boiling point at least 20 above the melting point and the other
+  slider follows), and "Hide the melting and boiling points", which takes the two sliders, the thermometer's two numbers
+  and its two longer marks off the screen and puts "Reveal" (with focus) in their place. Changing the substance or a point
+  starts the run again. The seven presets are data in the model (`StatesModel.PRESETS`, `presetById`), each with the T
+  and state `stateAt()` gives and the sentence the page shows; "Start from…" in the toolbar applies one paused. The
+  `?sim=` link (`SimKit.state`; registry `share: { param: 'sim' }`, an inline-sinks line at 0) carries the substance, its
+  points, whether they are hidden, Q, the most reached, the heater and the arrows. "Preview pages" and "Print observation
+  sheet" (`SimKit.mountPrint`) give one Letter page: the setup and the class's curve so far, blank axes, three boxes to
+  draw particles in, the table for the two flat parts, three prompts.
+- **Calls made (reverse cheaply).** (1) The spec's "Liquid water at 20 C (Q 460.0)" is 20.1 C; the preset is 459.4 (the
+  model test has a mutant for 460.0). (2) What "hides the values until Reveal" hides: the slider values, the thermometer's
+  numbers and longer marks, the limit note's end temperatures, the mystery preset's wording and the sheet's start
+  temperature (each is 20 degrees from a point). The curve, its axis and the temperature readout stay: reading the flat
+  parts off them is the task. The points do travel readable in a share link (its note says so). (3) The predict questions
+  are about water, so asking one while the mystery substance is shown switches back to water. (4) The mystery preset opens
+  with its points hidden; choosing "Mystery substance" in the card does not. (5) The sheet's curve is drawn as a static SVG
+  from the model's corners (`StatesModel.curve`), which `observationSheet` copies at once, not rasterized with
+  `ChartSvg.toPngBlob` from recorder points as the spec says: that is asynchronous, Ctrl+P does not wait, and the page has
+  no recorder (the curve is analytic). (6) No word box on the sheet: with it the sheet ran onto a second page, and the
+  spec's print list does not name one. (7) Blank axes for water run -20 to 120 C against 0 to 3200 J; for the mystery
+  substance -80 to 320 C (a number every 80, a grid line every 20; a number every 40 put the numbers' boxes on top of each
+  other) against 0 to 2000 J, which holds every mystery curve (lowest start -10 C, highest end 320 C, largest QMAX 1860 J).
+- **Carry-overs fixed.** The AI-271 verifier's bubble jump: `gasOnLiquid` pushed a gas particle the whole overlap (up to
+  2R) off each liquid neighbour in each of four passes, so with the heater on one jumped up to 38 px in a step. The push is
+  now capped at 3 px a pass (`GAS_PUSH`); the verifier's script now gives 14.4 px at most. 2 px a pass left a landing
+  particle 0.04 px short of clear in the existing two-particle case, so 3. The MID-BOIL HOLD block gained runs sweeping the
+  whole plateau both ways (20 J inside each end, five seeds) and, in every run, a bound of 2R on how far any gas particle
+  moves in a step beyond its own speed, with a mutant (the uncapped push) it kills. And at 1024x768 the readouts are all
+  on screen now: below 1200 px the readouts go to the top of the side column (`#outs { order: -1 }`).
+- **Content check.** Every preset, sentence, label and the sheet's text went to a second model (Sonnet): presets and water
+  constants confirmed; it found the hidden points leaking through the start temperature (fixed, call 2), the water sheet
+  captioning the table "The mystery substance" (fixed), "Solid particles" suggesting the particles are solid (now "Particles
+  in a solid"), the drawing heading not saying nothing goes between particles (now does), and the mystery note's
+  "specific heat" jargon (reworded).
+- **Tests.** `sm-model.test.mjs` 16 (presets against the model, their words' numbers, two new mutants); `sm-particles`
+  16; new `smoke-sm-lesson.mjs` (`npm run test:sm-lesson-smoke`, port 9363) 214 under both the default fonts and DejaVu:
+  presets, the mystery substance's plateaus at 60/140, 10/30 and 150/300, hide and reveal, share (as sent, clamped, inert
+  markup, another schema refused), print (one page in the preview and in Chromium's PDF for every preset and three mystery
+  substances, light and dark; every sheet text inside the sheet and its box at the printed width, none overlapping), and
+  the layout of every preset and five mystery substances at every breakpoint, shown and hidden, at 1280x720, 1920x1080 and
+  1024x768, and 360 px. The part 1/2 suite still passes (128).
+- **Not verified.** Nothing printed on paper. No teacher has run the mystery-substance activity. The particle box is still
+  380x380, not 540x540 (AI-271's entry says why).
+
 ## AI-279 S20 part 2 (selector line code): 148 Light & Mirrors gets the prism, the semicircular block and total internal reflection (improvement list row 138, 2026-12-10, `CACHE_VERSION` v820, built as v819 and moved above AI-277's v819; no decision numbers)
 
 Part 2 of the spec's three. Part 3 (the weak reflections drawn on the stage, the periscope, print) is in BACKLOG.md's 148 section.

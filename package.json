@@ -335,6 +335,7 @@
     "test:states-of-matter": "node Tools/states-of-matter/test/sm-model.test.mjs",
     "test:states-of-matter-smoke": "node Tools/states-of-matter/test/smoke-states-of-matter.mjs",
     "test:states-of-matter-particles": "node Tools/states-of-matter/test/sm-particles.test.mjs",
+    "test:sm-lesson-smoke": "node Tools/states-of-matter/test/smoke-sm-lesson.mjs",
     "test:seasons-tilt": "node Tools/seasons-and-tilt/test/st-model.test.mjs",
     "test:seasons-tilt-smoke": "node Tools/seasons-and-tilt/test/smoke-seasons-tilt.mjs",
     "test:atom-builder": "node Tools/atom-builder/test/ab-model.test.mjs",
