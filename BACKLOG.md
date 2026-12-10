@@ -15063,20 +15063,12 @@ HISTORY. Part 3 is what is left.*
 ### 145 — Supply & Demand Simulator
 
 *`Tools/145-supply-and-demand.html`, support in `Tools/supply-demand-simulator/`. Improvement list H15 (social-studies.md
-"### H15"), part 1 of the spec's two shipped 2026-12-07 (AI-239, v779): the model (`sds-model.js`, `SupplyDemandModel`), the
-0..100 chart, dragging, keys and steppers for both lines (shifts of 5, refused at the 5..95 wall), the starting lines (D1, S1,
-E1), the price ceiling or floor line with its shaded shortage or surplus, the Advanced slopes, Undo, Reset, snapshot,
-fullscreen: see HISTORY.*
+"### H15"), both parts of the spec's two shipped: part 1 on 2026-12-07 (AI-239, v779), the model (`sds-model.js`,
+`SupplyDemandModel`), the 0..100 chart, dragging, keys and steppers for both lines, the price ceiling or floor, Advanced
+slopes, Undo, Reset, snapshot, fullscreen; part 2 on 2026-12-10 (AI-267, v809), the 20 scenario cards (`sds-scenarios.js`,
+applied by `SupplyDemandModel.applyScenario`) and print (graph sheet, cards, key, with Preview): see HISTORY. No
+`sds_settings_v1` key: nothing is worth keeping (a sim writes no localStorage).*
 
-- **Part 2 — the 20 scenario cards and print.** `Tools/supply-demand-simulator/sds-scenarios.js` (data, precached) with the
-  spec's 20 cards `{ id, text, curve, direction, price, quantity, why }` (16 single-shift, 2 "both" whose ambiguous change the
-  card says is uncertain, 2 price controls), shown face down: the text first, the class predicts, Reveal applies the shift
-  through `SupplyDemandModel.shift` / `control` and shows the answer and the one-sentence `why` (the kit's `SimKit.predict`
-  may carry it: `answer`, `explain`, `onReveal`). The spec's generated test in `test:supply-demand`: every single-shift card's
-  stated price and quantity direction matches the model after the shift, the "both" cards assert only the direction the
-  model fixes, the controls the sign of the gap. Print through `PrintKit` with Preview (a blank graph sheet: axes, gridlines,
-  labels; the cards cut apart, with a key) and its `smoke-preview-adopters` entry. The spec's registry key `sds_settings_v1`
-  was not added in part 1 (nothing to keep); add it only if part 2 has a setting worth keeping.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 ### 146 — Natural Selection
