@@ -15016,18 +15016,11 @@ see HISTORY.*
 *`Tools/142-seasons-and-tilt.html`, support in `Tools/seasons-and-tilt/`. Improvement list S11 (science.md "### S11"), part
 1 of the spec's two shipped 2026-12-07 (AI-236, v776): the model (`st-model.js`, `SeasonsModel`), the orbit view and the
 noon close-up in a 900x340 stage, the date, tilt and latitude sliders and Where on Earth, the seven readouts and the distance
-sentence, Play/Step/speed, three predict questions, snapshot, fullscreen: see HISTORY.*
+sentence, Play/Step/speed, three predict questions, snapshot, fullscreen: see HISTORY. Part 2 shipped 2026-12-10 (AI-264,
+v803): the daylight chart in a 900x600 stage, the eight presets and the printed worksheet.*
 
-- **Part 2 — the daylight chart, presets and print.** The stage grows to the spec's 900x600 (the viewBox's height and the
-  `#stage` width rule's 2.647 go back to 1.5; the readouts stay under it or move back to the side column, measured): the bottom
-  900x280 is the day length (hours) against the year for the chosen latitude, a cursor at the date, month ticks and a faint
-  second curve for the sunlight share (`SeasonsModel.sunlightShare`, drawn in the SVG as 139's curve is, or with `SimKit.plot`
-  if its time axis fits); the smoke's spec line "the tilt-0 preset flattens the daylight curve" then reads the drawn curve. The
-  eight presets (spec item 6: Mar equinox 79, Jun solstice 172, Sep equinox 265, Dec solstice 355, tilt 0, tilt 45, equator all
-  year, Arctic Circle 66.56; no tween under reduced motion). The print sheet through `SimKit.mountPrint` (spec item 8: the year
-  chart blank for one latitude, a four-date table to fill, the sentence frame) and its `smoke-preview-adopters` entry. The
-  `?sim=` share link if wanted (registry `share: { param: 'sim' }`, an `inline-sinks` baseline line, `test:handoffs`).
-  Screenshots the spec names for part 2: the tilt-0 preset with its flat curve.
+- **Not built — the `?sim=` share link** (the spec's kit list names `state`; left out in part 2, AI-264, v803, see HISTORY).
+  If wanted: `SimKit.state` as 102 does, registry `share: { param: 'sim' }`, an `inline-sinks` baseline line, `test:handoffs`.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 ### 143 — Atom Builder

@@ -9,6 +9,49 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-264 S11 part 2 (selector line code): 142 Seasons & Tilt's daylight chart, eight presets and the printed worksheet (improvement list row 128, 2026-12-10, `CACHE_VERSION` v803; no decision numbers)
+
+Part 2, the last, of the spec's two. 142 is now the whole of science.md "### S11" except the share link (below).
+
+- **The daylight chart.** The stage is the kit's 900x600 (part 1's 900x340 and its `#stage` width override are gone): the
+  orbit view and the close-up keep the top 340 and the chart has the bottom 256 (the spec drew 300 + 280; the top band was
+  already laid out at 340, so the chart took what was left). Hours of daylight on each of the 365 days at the chosen latitude
+  and tilt, a faint dashed line for the sunlight per square metre as a share of the year's most (right-hand scale 0-100), a
+  cursor at the date with a dot on each line, month ticks and names. Both lines are `SeasonsModel.dayLength` / `sunlight` for
+  that day, worked out again only when the latitude or tilt changes. At a pole with no tilt there is no sunlight all year and
+  the dashed line is left out. Chart words are 28 logical px (24.3 px at 1280x720). The picture's `aria-label` adds the year in
+  words; a months-long run of 24 h or 0 h days is said with no date (the second model caught "0 h (about Jan 1)" at the pole).
+- **Presets** ("Start from", eight, the spec's item 6): the solstices and equinoxes (days 79, 172, 265, 355), tilt 0, tilt 45,
+  Equator all year and Arctic Circle (Where on Earth's places). Each is one jump that pauses Play, never a tween, and is
+  announced with a sentence and the state. The tilt and place presets keep the date.
+- **The worksheet** (Preview pages, Print worksheet; `SimKit.mountPrint` on the print kit, `print-area.css`, `#printArea.pk-paper`):
+  the year chart blank for the chosen latitude (an SVG the page draws for paper, black on white), a table with Mar 20, Jun 21,
+  Sep 22 and Dec 21 and blank noon-height and hours columns, the frame "The Sun's rays are ____ at the summer solstice (summer
+  in your hemisphere) because ____" (the spec's sentence plus the hemisphere note the reviewer asked for), a word box. One page
+  in the preview and in Chromium's PDF.
+- **Part 1's verifier carry-overs.** The noon readout, the close-up and the description now share one rule, `noonKind()`: at a
+  noon height of exactly 0 (tilt 0 at either pole) all three say "on the horizon" (the close-up used to say below). The angle's
+  label crowded the ray arrows at the equinoxes at 40 N: the background rays are now cut round it, and a ray whose arrowhead
+  it would cover is left out (at most two; the suite holds at least five). The tilt slider's step 0.01 / default 23.44 stays, as
+  accepted.
+
+**Calls made.** The presets and the worksheet buttons sit in the side column, not the toolbar: in the toolbar they wrapped it to
+two rows at 1280x720 and pushed the stage 23 px off the screen. **No `?sim=` share link** (the spec's kit list names `state`):
+the setup is three sliders and a menu, and a link would have meant a registry `share` param, an inline-sinks line and the
+handoffs suite for little gain; it is in BACKLOG's 142 section if wanted. No `smoke-preview-adopters` entry: like 102, the
+page's own suite holds the preview to Chromium's PDF.
+
+**Second model** (Sonnet) read the presets' sentences, the chart code, the worksheet and the notes: fixed the plateau dates
+above, "the Sun is overhead at the equator again" on Sep 22 (the model puts it 1.1 degrees south then: now "nearly"), the
+Arctic Circle preset's sentence (it keeps the date, so it now says "try both dates"), and the almanac note (8 to 10 minutes,
+not 10). Left as is: the model's September equinox falls about Sep 19 (uniform longitude; the spec's stated 2-day error).
+
+**Tests.** `smoke-seasons-tilt.mjs` (still port 9193, now 13x more checks): every drawn point of both lines against the spec's
+formulas written again in the suite (not the page's model), 15 latitudes x 6 tilts x 365 days; the cursor and dots; the tilt-0
+preset's flat line; each preset; the horizon agreement over 120 states; the angle label off every ray and arrowhead and chart
+words outside the plot, added to the 384-state layout grid at three sizes; the worksheet's contents, one page, its chart words
+inside it on paper; passes under the default fonts and DejaVu only. **Not verified:** nothing printed on paper; no projector.
+
 ## AI-262 S06 part 2 (selector line code): 140 Forces & Motion's live position-time and velocity-time graphs, and the acceleration graph (improvement list row 126, 2026-12-09, `CACHE_VERSION` v802, built as v801 and moved above AI-259's v801; no decision numbers)
 
 Part 2 of the spec's three. The presets, predict questions, share link and print (part 3) are in BACKLOG.md's 140 section.
