@@ -1828,11 +1828,11 @@
      "href": "Tools/146-natural-selection.html",
      "tool": "natural-selection",
      "added": "2026-12-07",
-     "tags": "science life science biology evolution natural selection peppered moth moths industrial melanism camouflage predation survival variation trait population generation heredity adaptation chance NGSS MS-LS4-4 MS-LS4-6 simulation projector",
+     "tags": "science life science biology evolution natural selection peppered moth moths industrial melanism camouflage predation survival variation trait population generation heredity adaptation chance finches beak depth Galapagos seed hardness histogram NGSS MS-LS4-4 MS-LS4-6 simulation projector",
      "filterTags": "projector charts science",
      "per": "146",
      "name": "Natural Selection",
-     "pitch": "Light and dark moths on a tree trunk: birds take the ones they can see, the survivors breed, and a generation at a time the share of dark moths rises and falls with the bark on a live chart.",
+     "pitch": "Light and dark moths on a tree trunk, or finches with different beak depths: the moths birds can see are taken, the finches whose beaks suit the seeds eat best, and a generation at a time the population shifts on a live chart.",
      "comment": "No moth changes colour; the population does.",
      "chips": [
       "projector",
@@ -1841,7 +1841,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: no moth changes colour; the population does.",
-     "readme": "Up to 200 light and dark moths on a tree trunk whose bark goes from pale with lichen to sooty with a slider. Step through a generation in three phases: Predation (the moths the birds take are ringed and fade), Survivors, and Reproduction (the survivors' young, which look like their parent, are the next generation), or press Play. A dark moth's chance of surviving is 40% on clean bark and 80% on sooty bark, a light moth's the other way round, and a live chart plots the percent of dark moths against the generation with a strip showing how sooty the bark was. Sliders for the starting share of dark moths and the population size (20 to 500; past 200 each moth in the picture stands for several), and a chance-events switch: off, each generation is exactly what the survival chances predict; on, which survivors happen to leave more young is a matter of chance, so two runs differ. Reset replays the same run; New random run starts another. Snapshot and fullscreen. On the simulation kit; nothing is stored."
+     "readme": "Up to 200 light and dark moths on a tree trunk whose bark goes from pale with lichen to sooty with a slider. Step through a generation in three phases: Predation (the moths the birds take are ringed and fade), Survivors, and Reproduction (the survivors' young, which look like their parent, are the next generation), or press Play. A dark moth's chance of surviving is 40% on clean bark and 80% on sooty bark, a light moth's the other way round, and a live chart plots the percent of dark moths against the generation with a strip showing how sooty the bark was. Sliders for the starting share of dark moths and the population size (20 to 500; past 200 each moth in the picture stands for several), and a chance-events switch: off, each generation is exactly what the survival chances predict; on, which survivors happen to leave more young is a matter of chance, so two runs differ. Or switch the example to Finch beaks: every bird has a beak depth (generation 0 drawn around 9 mm), a seed-hardness slider sets the beak that gets the most food (7 mm on the softest seeds, 12 mm on the hardest), and a generation is Starvation, Survivors and Reproduction (each young finch's beak is its parent's, give or take an amount you set); the picture is a row of beak silhouettes over a histogram of beak depth, and the chart plots the mean beak depth against the best beak. Reset replays the same run; New random run starts another. Snapshot and fullscreen. On the simulation kit; nothing is stored."
     },
     {
      "href": "Tools/147-virtual-lab-bench.html",

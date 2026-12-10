@@ -9,6 +9,49 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-275 S10 part 2 (selector line code): 146 Natural Selection gets the finch beaks (improvement list row 136, 2026-12-10, `CACHE_VERSION` v814; no decision numbers)
+
+Part 2 of the spec's three. The presets, print, mutation switch, predict questions and share link (part 3) are in
+BACKLOG.md's 146 section, with what the finches add to them.
+
+- **`ns-model.js`** grows the finch model, pure, every chance draw from the caller's `Grouping.rng`: `founders` (N beaks
+  from N(9.0, 1.0), Box-Muller), `bestBeak(H) = 7 + 5 H`, `beakSurvival(b, best) = exp(-(b - best)^2 / (2 * 1.5^2))`,
+  `starve` (one draw per bird), `breed` (each young from a random survivor, beak + N(0, v), refilled to N; no survivors,
+  no young, and the run is over), `finchGeneration`, `finchRun`, `histogram` (twenty 0.5 mm bars, 5 to 15 mm) and the
+  sentences. `npm run test:natural-selection` adds the spec's finch numbers (survivors' mean 9.615 +/- 0.03 at best 11,
+  also by numerical integration; 9.00 +/- 0.03 at best 9; refill to N), the young's variance = survivors' + v^2, a checker
+  over many seeds and settings for both examples (counts sum, the trait moves the stated way at every setting in every
+  run, drift with no selection under a bound and leaning neither way), and 11 finch mutants (the spec's dropped refill
+  among them; 27 in all, each killed). The suite runs the slow checker on the real model only (37 s).
+- **146.** An Example choice, Moths / Finch beaks, at the top of the side column; switching starts a run. Finches: the
+  tile (fixed sand colour, dark text, in both themes) holds a row of five beak silhouettes 6 to 14 mm deep, each over the
+  histogram's axis where its depth falls, and the histogram of beak depth with the best beak for the seeds dashed and
+  labelled and the mean marked under the axis; the chart is the mean beak, 6 to 14 mm, with the best beak dashed (keyed)
+  and a Seeds strip. Phases Starvation (the dying birds are the faded, red-dashed tops of the bars), Survivors,
+  Reproduction. Readouts: generation, phase, mean beak (2 decimals), best beak, the share that survived this generation,
+  seeds. Controls: seed hardness 0-100 step 5 default 40 (best 9.0 mm, no push), population 20-500 default 200, parent to
+  child 0.1-0.6 mm default 0.3. Hardness applies from the next Starvation; v from the next Reproduction.
+  `npm run test:natural-selection-finches` (port 9354): Step shows the three phase labels, the chart plots exactly the
+  model's per-generation means recomputed from the seed and draws each at the right place, replay after Reset, hard seeds
+  deeper and soft shallower, a run with no survivors stops, reduced motion, back to the moths, 234 finch states at three
+  viewports (texts inside their parts, none overlapping, bars and heads on the tile, 24 px at 1280x720), no sideways
+  scroll at 360 px, axe clean in both themes. Green with the default fonts and with DejaVu only.
+- **Part 1 verifier carry-overs.** The page header said "no bird" under reduced motion while a still bird is drawn: the
+  header now says the bird is drawn still (no fade, no dip), and the finch suite asserts it. The dark moth's outline was
+  light, which haloed it on sooty bark: each moth's outline and spots are now a shade of its own colour (asserted by
+  luminance in the finch suite).
+- **Calls taken.** The first finch phase is "Starvation", not "Predation": nothing eats the finches in this model. The
+  silhouettes are a fixed picture scale, not drawn birds. The young of generation g are seeded `seed:g:young`, as the
+  moths' are (the suite caught a first draft seeding them g + 1). The finches have no chance switch (the spec gives them
+  none), so the chance line always shows for them. The histogram's height scale is the larger of the tallest bar and 20%
+  of N, set per generation.
+- **Checked.** A second model (Sonnet) checked every finch sentence, label and number and the Galapagos framing: both
+  numbers right; taken: "Press Reset or New random run to start again", "No finch's beak changes to suit the seeds", "In
+  this model each young finch has one parent", "Best for these seeds" on the tile, "Share that survived this
+  generation", and the silhouette row noted as wider than one species. Not taken: the spec's own label "Differences
+  between parent and child (mm)" and its percent hardness scale stay.
+- **Not verified.** Nothing has been shown on a real projector.
+
 ## AI-268 G21 part B (selector line code): 084 prints a stems poster, observer sheets, reflection half-sheets and participation (improvement list row 132, 2026-12-10, `CACHE_VERSION` v812, built as v807 and moved above main's v811; no decision numbers)
 
 The last part of G21; the row is done and 084's BACKLOG section is gone.
