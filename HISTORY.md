@@ -9,6 +9,49 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-265 S13 part 2 (selector line code): 143 Atom Builder's clickable table, families, presets and worksheet (improvement list row 129, 2026-12-10, `CACHE_VERSION` v804; no decision numbers)
+
+Part 2 of 2; with AI-237's part 1 the S13 row is done.
+
+- **Where things stood.** As BACKLOG said: the page had the atom, the element card and the particle key on the stage, and no
+  table, family highlight, presets or print. Argon was already 39.95 (part 1's call, so the Operator's spec fix needed
+  nothing). The part 1 verifier's two carry-overs were real: the notes drew 17 px at 1280x720, and an ion was labelled
+  "Valence electrons".
+- **The table** runs the full width of the stage's bottom 255 px (periods 1-4, groups 1-18), not the spec's right 360 px:
+  eighteen columns there are 20 px each, unreadable and too small to click. The atom moved up (rings to 160, nucleus to 64),
+  the notation went to the top right (symbol 88 px) with the two notes under it at 28 px, the particle key into period 1's
+  gap and the element's atomic mass ("22.990 u", "(a weighted average of isotopes)") and family into the gap of periods 2-3.
+  Each tile is an SVG `role="button"` in reading order (Enter and Space) with its atomic number, symbol and mass, filled with
+  its family's colour and hatched with its family's pattern (eight fills, eight patterns, light and dark); the current
+  element is ringed and `aria-current`. A click builds the common isotope, neutral. A symbol too wide for its tile in a wide
+  bold face (Mg and Mn in DejaVu Sans Bold) is narrowed by `textLength`, keeping its 28 px height. **A tile's number and mass
+  are small print** (12 and 10.5 logical px, 10.4 and 9.1 as drawn at 1280x720): the Operator's 24 px floor cannot hold three
+  lines in a 48 by 63 tile; the readouts and the gap say the current element's at 24 px and up.
+- **Families.** "Highlight family" (None, This element's family, the eight) keeps one family's fill and hatching and turns
+  the rest plain; on "This element's family" a stepper moves it. A key of the eight beside it. Noble gases have a hatching
+  too (open rings), so a highlight is never colour alone. `AtomData.FAMILIES` gained `one` (a member's name, for tile labels).
+- **Data and model.** `ab-data.js`: masses typed as strings (`massText`, so 20.180, 22.990, 72.630 keep their zeros) and each
+  element's `period` and `group`, worked out from its shells. `ab-model.js`: `sheetAtoms(atom)` (the board's atom, an isotope
+  two neutrons off, its ion or, for an ion, its neutral atom; carbon-12 with no protons) and `ionCharge(el)`.
+- **Presets** in a "Start from" menu: hydrogen-1, carbon-12, carbon-14, sodium, Na+, chlorine, Cl−, neon, iron.
+- **The worksheet** (Preview pages, Print worksheet; `SimKit.mountPrint`, one Letter page): the counting table (atom,
+  protons, neutrons, electrons, mass number, charge) with row 1 the board's atom filled in and rows 2-3 its isotope and ion,
+  three blank Bohr diagrams with each atom's rings, and periods 1-4 blank with a key of eight boxes to colour. **No
+  `smoke-preview-adopters` entry**: that suite needs `PrintKit.preview(` in the page's own source, which no
+  `SimKit.mountPrint` page has (102, 114, 126, 128 neither); like them, 143's own suite holds preview = PDF = 1 page.
+- **Carry-overs.** Notes 28 logical px (24.3 as drawn). "Outer shell" for any ion as well as Sc-Zn (a deliberate edit of
+  part 1's N3- assertion, which said "Valence electrons").
+- **Checked.** `test:atom-builder`: the layout against an independently typed table, masses as written, ion charges typed
+  again, `sheetAtoms` over every atom the page can build, 22 mutants. `test:atom-builder-smoke` (port 9196, 180 checks, green
+  with the default fonts and DejaVu only): tiles placed and filled and hatched for all 36, Tab order, click and keys, the
+  highlight, presets, the worksheet for five states (preview and PDF one page, every text inside its box at the printable
+  width), and every stage text inside its place with no overlap for 110 atoms in both views at three sizes, tile texts by
+  their ink measured with canvas `measureText`. A second model (Sonnet) checked the 36 rows (mass, name, symbol, shells,
+  common isotope, period, group, family: all correct) and the new wording; it corrected the worksheet's ion charges (Sc +3,
+  Ti +4, V +3, Cr +3, B +3, C/Si/Ge +4, As −3, and no ion for the noble gases, which get a third isotope instead) and asked
+  for the mass's unit and "weighted". From its own knowledge, no web access.
+- **Not verified.** Nothing printed on paper; the hatching's legibility on a real projector; a screen reader on the tiles.
+
 ## AI-260 M19 part 2 (selector line code): 138 Transformations Board's rotation, dilation, chains and print (improvement list row 124, 2026-12-09, `CACHE_VERSION` v803, built as v801 and moved above AI-259's v801 and AI-262's v802; no decision numbers)
 
 Part 2 of 2; with AI-232's part 1 the M19 row is done.
