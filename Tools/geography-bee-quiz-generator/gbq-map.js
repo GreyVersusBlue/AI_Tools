@@ -230,6 +230,10 @@ const PAINT = {
   frame: '#b9b5ac',
 };
 
+/* A crop that cuts off part of the very country it asks about is widened for
+   that country alone: Europe stops at 72° N and Svalbard runs to about 81°. */
+const CROP_FIX = { 'world|norway|europe': { north: 82 } };
+
 const renderCache = new Map();
 
 /**
@@ -252,7 +256,8 @@ export async function renderSnippet({ dataset = 'world', region, context = null,
     if (!target) throw new Error('the built-in map data has no region called "' + region + '"');
 
     const crop = context || contextFor(dataset, region, target);
-    const bounds = boundsTable[crop] || FALLBACK_BOUNDS[crop] || FALLBACK_BOUNDS.world;
+    const bounds = Object.assign({}, boundsTable[crop] || FALLBACK_BOUNDS[crop] || FALLBACK_BOUNDS.world,
+      CROP_FIX[dataset + '|' + key + '|' + crop]);
 
     const lonSpan = Math.abs(bounds.east - bounds.west);
     const latSpan = Math.abs(bounds.north - bounds.south);
@@ -325,4 +330,167 @@ export async function renderSnippet({ dataset = 'world', region, context = null,
 
   renderCache.set(cacheKey, p);
   return p;
+}
+
+/* ── the drawn skill questions ──────────────────────────────────────────
+   gbq-skill.js says what is on the map (its `scene`); this draws it as SVG at
+   the size it will be shown, so `font` is the size of the lettering on screen
+   or on paper, not of a bitmap that is scaled afterwards. The land is the same
+   outline data and projectPoint() as every other map here. */
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const MAP_FONT = 'sans-serif';
+
+function svgEl(name, attrs, parent) {
+  const el = document.createElementNS(SVG_NS, name);
+  Object.keys(attrs || {}).forEach(k => el.setAttribute(k, attrs[k]));
+  if (parent) parent.appendChild(el);
+  return el;
+}
+
+/** Lettering with a pale edge, so it reads over a border or a grid line. */
+function svgText(parent, x, y, text, font, extra) {
+  const el = svgEl('text', Object.assign({
+    x: round(x), y: round(y), 'font-size': font, 'font-family': MAP_FONT, 'font-weight': 700,
+    'text-anchor': 'middle', 'dominant-baseline': 'central', fill: '#1b1b1b',
+    stroke: '#ffffff', 'stroke-width': Math.max(2, font / 6), 'paint-order': 'stroke', 'stroke-linejoin': 'round',
+  }, extra), parent);
+  el.textContent = text;
+  return el;
+}
+
+const round = v => Math.round(v * 10) / 10;
+
+/** A canvas context's path calls, collected as SVG path data for geo-project's traceFeature(). */
+function pathRecorder() {
+  const parts = [];
+  return {
+    moveTo: (x, y) => parts.push('M' + round(x) + ' ' + round(y)),
+    lineTo: (x, y) => parts.push('L' + round(x) + ' ' + round(y)),
+    closePath: () => parts.push('Z'),
+    data: () => parts.join(''),
+  };
+}
+
+let measurer = null;
+function textWidth(text, font) {
+  if (!measurer) measurer = document.createElement('canvas').getContext('2d');
+  measurer.font = '700 ' + font + 'px ' + MAP_FONT;
+  return Math.ceil(measurer.measureText(text).width);
+}
+
+const degreeLabel = (v, plus, minus) => (v === 0 ? '0°' : Math.abs(v) + '°' + (v > 0 ? plus : minus));
+
+function gridLines(low, high, step) {
+  const out = [];
+  for (let v = Math.ceil(low / step) * step; v <= high; v += step) out.push(v + 0);
+  return out;
+}
+
+const ALT = {
+  latlong: 'Map with a grid of latitude and longitude lines and four dots lettered A to D',
+  scale: 'Map with two dots, A and B, and a scale bar in miles',
+  direction: 'Map with two dots, A and B, and an arrow pointing north',
+};
+
+/**
+ * The map for one drawn skill question, as an <svg> no wider than `maxWidth`
+ * and no taller than `maxHeight` CSS pixels.
+ */
+export async function renderSkill(scene, { maxWidth = 640, maxHeight = 420, font = 24 } = {}) {
+  const [geo, boundsTable, latlong] = await Promise.all([
+    loadGeo(scene.dataset), loadBounds(),
+    scene.barMiles ? import(new URL('../blank-map-generator/bmg-latlong.js', import.meta.url).href) : null,
+  ]);
+  const bounds = boundsTable[scene.crop] || scene.bounds;
+
+  const latLines = scene.grid ? gridLines(bounds.south, bounds.north, scene.grid) : [];
+  const lonLines = scene.grid ? gridLines(bounds.west, bounds.east, scene.grid) : [];
+  const lonWidth = Math.max(0, ...lonLines.map(v => textWidth(degreeLabel(v, 'E', 'W'), font)));
+  const latWidth = Math.max(0, ...latLines.map(v => textWidth(degreeLabel(v, 'N', 'S'), font)));
+  const left = scene.grid ? Math.max(latWidth + 12, Math.ceil(lonWidth / 2) + 2) : 0;
+  const right = scene.grid ? Math.ceil(lonWidth / 2) + 2 : 0;
+  const rim = scene.grid ? Math.round(font * 1.6) : 0;
+
+  // Height over width of the picture: degrees of latitude over degrees of
+  // longitude, times the scene's stretch (gbq-skill.js says why).
+  const shape = ((bounds.north - bounds.south) / (bounds.east - bounds.west)) * scene.aspect;
+  let w = Math.max(120, maxWidth - left - right);
+  let h = w * shape;
+  if (h > maxHeight - 2 * rim) { h = Math.max(100, maxHeight - 2 * rim); w = h / shape; }
+  w = Math.floor(w); h = Math.round(w * shape);
+  const width = left + w + right, height = h + 2 * rim;
+
+  const svg = svgEl('svg', { class: 'skill-map', width, height, viewBox: '0 0 ' + width + ' ' + height, role: 'img', 'aria-label': ALT[scene.kind] });
+  const map = svgEl('svg', { x: left, y: rim, width: w, height: h, viewBox: '0 0 ' + w + ' ' + h, preserveAspectRatio: 'none' }, svg);
+  svgEl('rect', { x: 0, y: 0, width: w, height: h, fill: PAINT.ocean }, map);
+  const land = pathRecorder();
+  for (const f of geo.features || []) traceFeature(land, f, bounds, w, h, false);
+  svgEl('path', { d: land.data(), fill: PAINT.land, 'fill-rule': 'evenodd' }, map);
+  const edges = pathRecorder();
+  for (const f of geo.features || []) traceFeature(edges, f, bounds, w, h, true);
+  svgEl('path', { d: edges.data(), fill: 'none', stroke: PAINT.border, 'stroke-width': Math.max(0.6, w / 700) }, map);
+
+  const at = (lon, lat) => projectPoint(bounds, w, h, lon, lat);
+  lonLines.forEach(lon => {
+    const x = round(at(lon, bounds.north).x);
+    svgEl('line', { x1: x, y1: 0, x2: x, y2: h, stroke: '#56697c', 'stroke-width': lon === 0 ? 2.5 : 1 }, map);
+  });
+  latLines.forEach(lat => {
+    const y = round(at(bounds.west, lat).y);
+    svgEl('line', { x1: 0, y1: y, x2: w, y2: y, stroke: '#56697c', 'stroke-width': lat === 0 ? 2.5 : 1 }, map);
+  });
+  svgEl('rect', { x: left + 0.5, y: rim + 0.5, width: w - 1, height: h - 1, fill: 'none', stroke: PAINT.frame }, svg);
+
+  // Labels sit outside the map, for the lines inside it. Longitudes that would
+  // run into each other take turns below and above.
+  const insideLon = lonLines.filter(v => v > bounds.west && v < bounds.east);
+  const step = insideLon.length > 1 ? at(insideLon[1], 0).x - at(insideLon[0], 0).x : w;
+  const taketurns = step < lonWidth + 8;
+  insideLon.forEach((lon, i) => {
+    const above = taketurns && i % 2 === 1;
+    svgText(svg, left + at(lon, bounds.north).x, above ? rim / 2 - 2 : rim + h + rim / 2 + 2, degreeLabel(lon, 'E', 'W'), font, { class: 'grid-label' });
+  });
+  latLines.filter(v => v > bounds.south && v < bounds.north).forEach(lat => {
+    svgText(svg, left - 8, rim + at(bounds.west, lat).y, degreeLabel(lat, 'N', 'S'), font, { 'text-anchor': 'end', class: 'grid-label' });
+  });
+
+  const dot = Math.max(4, Math.round(font * 0.32));
+  const spots = scene.dots.map(d => ({ label: d.label, p: at(d.lon, d.lat) }));
+  if (scene.barMiles) {
+    svgEl('line', { x1: round(left + spots[0].p.x), y1: round(rim + spots[0].p.y), x2: round(left + spots[1].p.x), y2: round(rim + spots[1].p.y), stroke: PAINT.highlightEdge, 'stroke-width': 2, 'stroke-dasharray': '6 5' }, svg);
+  }
+  spots.forEach((s, i) => {
+    const x = left + s.p.x, y = rim + s.p.y;
+    svgEl('circle', { cx: round(x), cy: round(y), r: dot, fill: PAINT.highlight, stroke: '#ffffff', 'stroke-width': 2, class: 'skill-dot' }, svg);
+    // Up and to the right on a grid; with two dots, on the side away from the other.
+    let dx = 1, dy = -1;
+    if (spots.length === 2) {
+      const other = spots[1 - i].p;
+      dx = s.p.x >= other.x ? 1 : -1;
+      dy = s.p.y > other.y ? 1 : -1;
+    }
+    svgText(svg, x + dx * (dot + font * 0.45), y + dy * (dot + font * 0.4), s.label, font, { class: 'dot-label' });
+  });
+
+  if (scene.barMiles) {
+    // Metres per picture pixel at the latitude midway between the dots.
+    const calibration = { north: bounds.north, south: bounds.south, west: bounds.west, east: bounds.east };
+    const perPixel = latlong.metersPerMapPixel(calibration, w, h, at(bounds.west, scene.midLat).y);
+    const bar = scene.barMiles * 1609.344 / perPixel;
+    const label = scene.barMiles.toLocaleString('en-US') + ' miles';
+    const boxW = Math.max(bar, textWidth(label, font)) + 20, boxH = font + 30;
+    const x = left + 8, y = rim + h - boxH - 8;
+    svgEl('rect', { x, y, width: round(boxW), height: boxH, fill: '#ffffff', stroke: PAINT.frame }, svg);
+    svgText(svg, x + boxW / 2, y + 6 + font / 2, label, font, { class: 'bar-label' });
+    const bx = x + (boxW - bar) / 2, by = y + boxH - 12;
+    svgEl('path', { d: 'M' + round(bx) + ' ' + (by - 7) + 'v14M' + round(bx) + ' ' + by + 'h' + round(bar) + 'm0 -7v14', stroke: '#1b1b1b', 'stroke-width': 3, fill: 'none', class: 'scale-bar', 'data-px': round(bar) }, svg);
+  }
+  if (scene.kind === 'direction') {
+    const x = left + w - font * 1.1, y = rim + 8;
+    svgText(svg, x, y + font / 2, 'N', font, { class: 'north-label' });
+    const top = y + font + 4, long = font * 1.5;
+    svgEl('path', { d: 'M' + round(x) + ' ' + round(top + long) + 'V' + round(top) + 'm-7 10l7 -10l7 10', stroke: '#1b1b1b', 'stroke-width': 3, fill: 'none' }, svg);
+  }
+  return svg;
 }

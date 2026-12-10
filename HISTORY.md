@@ -9,6 +9,35 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-273 H10 step 2 (selector line code): 062 draws 28 map-skill questions (improvement list row 134, 2026-12-10, `CACHE_VERSION` v812; no decision numbers)
+
+- **What a teacher sees.** A new category, Drawn Map Skills (`bi300`-`bi327`): 12 "which dot is at this latitude and
+  longitude" on a labelled 10 degree grid, 8 "about how far is dot A from dot B" with a scale bar in miles, 8 "which
+  direction is dot B from dot A". All three work on the card (choices beside the map on a wide screen, 24px lettering),
+  in the team tournament and on the printed quiz.
+- **Nothing is typed as an answer.** `gbq-skill.js` makes each question from `[id, kind, crop, seed]`; `renderSkill()` in
+  `gbq-map.js` draws it as SVG. `test:geo-bee-skill` works the 28 and 2,250 more seeded ones out again by its own
+  arithmetic (8 mutants). An Opus review re-worked all 28 and found no fault in them.
+- **The scale bar is honest because the picture is stretched.** On a plate carrée map a mile is not the same length east-west
+  and north-south, so for the distance and direction maps the height is multiplied by 1/cos of the latitude between the
+  dots, and the two dots are never more than 10 degrees of latitude apart.
+- **Calls made.** (1) A category of their own, not Map Skills: that filter's printed quiz versions stay the same papers.
+  A saved version number does draw a different paper under All categories or a region. (2) A new file, not the spec's
+  "in `gbq-map.js`": the page needs the words and answers before the map module loads, and the five other pages that load
+  `gbq-bank.js` get nothing new. They are not in the question-bank seed set (still 150). (3) Choices are kept in order for
+  dots (choice A is dot A) and distances. (4) 062 now has an `OPEN_ONCE` list (046's two outline files, `bmg-vector.js`,
+  `bmg-latlong.js`): before, a map drew offline only if one had been drawn online.
+- **AI-242's verifier notes.** bi219's answer is "A republic (a representative democracy)"; bi233 is asked and answered
+  differently ("It usually goes up"), because its old answer restated bi232's premise as a wrong choice; Norway's map
+  reaches 82° N so Svalbard is on it. The verifier's card-height note is left: the DR Congo card, answer shown, is 1,039px at 1920x1080,
+  inside the screen; the 400px of page header above it still makes the page scroll, and fitting both would shrink the map
+  to about 270px.
+- **Deliberate edits to old assertions.** The built-in count (260 to 288) in `smoke-map-tournament.mjs` and
+  `smoke-projector.mjs`, which also skips the 24px rule for drawn lettering on a phone; `smoke-seed-sets.mjs`'s 062
+  hashes were made again.
+- **Not verified:** nothing printed on paper or shown on a real projector; no teacher has tried the questions; offline
+  use after one visit was not driven in a browser.
+
 ## AI-271 (selector line code): 139 States of Matter — gas no longer sinks under the liquid on the boiling plateau (fix for AI-261's verifier FAIL, improvement list row 125, 2026-12-10, `CACHE_VERSION` v811, built as v810 and moved above AI-270's v810; no decision numbers)
 
 - **The fault.** AI-261's overlap pass in `StatesParticles.step()` shared the push between a gas and a liquid particle and

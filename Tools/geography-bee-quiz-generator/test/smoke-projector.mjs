@@ -1,8 +1,9 @@
-// smoke-projector.mjs — 062's question card with every built-in on it (H10, v784).
+// smoke-projector.mjs — 062's question card with every built-in on it (H10, v784;
+// the 28 drawn skill questions since v812).
 //
 //   node Tools/geography-bee-quiz-generator/test/smoke-projector.mjs   (port 9232)
 //
-// At 1280x720, 1920x1080 and 1024x768 every one of the 260 built-ins is put on
+// At 1280x720, 1920x1080 and 1024x768 every one of the 288 built-ins is put on
 // the card in multiple choice with the answer revealed, and what is measured is
 // the page as laid out: no text under 24px, no text outside its box or the
 // card, no block of the card over another, and at the two 16:9 sizes the card
@@ -64,12 +65,21 @@ function walkCard({ minPx, oneScreen }) {
         }
         if (img && outside(box(img), box(card))) bad.push(label + ': the map leaves the card');
       }
+      if (item.scene) {
+        const until = Date.now() + 15000;
+        while (!card.querySelector('#displayMap svg')) {
+          if (Date.now() > until) { bad.push(label + ': no map drawn'); break; }
+          await new Promise(r => setTimeout(r, 10));
+        }
+      }
       reveal.click();
       if (document.getElementById('displayQ').textContent !== item.q) bad.push(label + ': the card shows another question');
       const cb = box(card);
       if (oneScreen && cb.height > window.innerHeight + 0.5) bad.push(label + ': the card is ' + Math.round(cb.height) + 'px, taller than the screen');
       for (const t of textRects(card)) {
         if (t.parent.closest('button')) continue;
+        // A drawn map's lettering is smaller on a phone; smoke-skills.mjs holds it.
+        if (t.parent.closest('svg') && window.innerWidth < 900) continue;
         const size = parseFloat(getComputedStyle(t.parent).fontSize);
         if (size < minPx) bad.push(label + ': ' + size + 'px text "' + t.parent.textContent.slice(0, 30) + '"');
         if (outside(t.r, cb)) bad.push(label + ': text leaves the card: ' + t.parent.textContent.slice(0, 40));
@@ -103,7 +113,7 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [1024, 768], [360, 740
   await page.click('#applyFilterBtn');
   await settle(page, 300);
   const walk = await page.evaluate(walkCard, { minPx: 24, oneScreen: width >= 1280 });
-  eq([walk.seen, walk.count], [260, 0], `${width}x${height}: all 260 built-ins fit the card at 24px or more ${JSON.stringify(walk.bad)}`);
+  eq([walk.seen, walk.count], [288, 0], `${width}x${height}: all 288 built-ins fit the card at 24px or more ${JSON.stringify(walk.bad)}`);
   for (const stage of ['display', 'sheet', 'bank']) {
     await page.click(`.tab-btn[data-stage="${stage}"]`);
     if (stage === 'sheet') await page.click('#buildSheetBtn');
@@ -115,7 +125,7 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [1024, 768], [360, 740
     const list = document.getElementById('bankList');
     return [list.children.length, [...list.children].filter(r => r.scrollWidth > r.clientWidth + 1).length];
   });
-  eq(rows, [260, 0], `${width}px: all 260 bank rows hold their text`);
+  eq(rows, [288, 0], `${width}px: all 288 bank rows hold their text`);
   errs.push(...page.__errs, ...page.__blocked);
   await page.context().close();
 }
