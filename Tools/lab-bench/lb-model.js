@@ -184,12 +184,12 @@
     return out;
   }
 
-  /* "Practice: read it together": a fixed run of six readings (seed 1). Part 1 of the tool
-     draws cylinders and the ruler, so the run is those; the balance and the thermometer join
-     it when they are drawn. */
+  /* "Practice: read it together": a fixed run of six readings (seed 1), every instrument and both
+     ruler starts. (Part 1 ran cylinders and the ruler only; part 2, AI-276, put the balance and the
+     thermometer in, in place of the 50 mL and 25 mL cylinders.) */
   var PRACTICE = [
-    { instrument: 'cyl100' }, { instrument: 'cyl10' }, { instrument: 'ruler', rulerStart: 'zero' },
-    { instrument: 'cyl50' }, { instrument: 'ruler', rulerStart: 'off' }, { instrument: 'cyl25' }
+    { instrument: 'cyl100' }, { instrument: 'balance' }, { instrument: 'ruler', rulerStart: 'zero' },
+    { instrument: 'thermo' }, { instrument: 'ruler', rulerStart: 'off' }, { instrument: 'cyl10' }
   ];
   function practice(seed) {
     var s = seed === undefined ? 1 : seed;

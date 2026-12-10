@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-275 S10 part 2 (selector line code): 146 Natural Selection gets the finch beaks (improvement list row 136, 2026-12-10, `CACHE_VERSION` v815, built as v814 and moved above AI-272's v814; no decision numbers)
+## AI-275 S10 part 2 (selector line code): 146 Natural Selection gets the finch beaks (improvement list row 136, 2026-12-10, `CACHE_VERSION` v817, built as v814 and moved above AI-272's v814, AI-276's v815 and AI-274's v816; no decision numbers)
 
 Part 2 of the spec's three. The presets, print, mutation switch, predict questions and share link (part 3) are in
 BACKLOG.md's 146 section, with what the finches add to them.
@@ -51,6 +51,98 @@ BACKLOG.md's 146 section, with what the finches add to them.
   generation", and the silhouette row noted as wider than one species. Not taken: the spec's own label "Differences
   between parent and child (mm)" and its percent hardness scale stay.
 - **Not verified.** Nothing has been shown on a real projector.
+
+## AI-274 S21 part 2 (selector line code): 057 Dichotomous Key Builder keeps several keys by name (improvement list row 135, 2026-12-10, `CACHE_VERSION` v816, built as v813 and moved above AI-272's v814 and AI-276's v815; no decision numbers)
+
+- **What shipped.** A "Saved keys" row above the key title: a menu and New, Duplicate, Rename, Delete (073's pattern,
+  prompts and a confirm). The key `dkb_key_v1` is now a `_shared/store.js` document,
+  `{ v: 2, data: { current, list: [{ id, name, title, steps }] } }`, with the logic in the new pure
+  `Tools/dichotomous-key-builder/dkb-library.js` (`DkbLibrary`). No registry change: same key, not student data, no rollover rule.
+- **The migration.** The old bare `{ title, steps }` (Store version 0) becomes a library of one; the entry is the old object
+  with `id` and `name` added, so steps, ids and any unknown field are kept byte for byte. A visit writes nothing: the old
+  value stays on disk until the first change. A version-0 value with no steps, corrupt JSON, `null`, an array or a number is
+  refused, so the page shows its sample key and leaves the value on disk until the first save (what the old page did too).
+- **Calls taken.** (1) The migrated key is named after its title, or "My key" when it had none; the spec said always "My key",
+  but the title is what a teacher recognises in a menu. (2) The version lives in Store's envelope (`v: 2`), not as a
+  `version` field inside the document as the spec wrote it, following Store's rule 5. (3) **A share link now lands beside the
+  other keys, under its title ("(2)" when taken), with nothing asked** — the site's library convention since E10. Before, it
+  asked and replaced the one key. The link still carries only `{ title, steps }` of the key on screen, so old links open as
+  before. `smoke-share-rollout.mjs`'s 057 row moved from `confirms` to `libraryHooks`, deliberately. (4) **A starter from the
+  shelf is filed as a new key on the first edit and never replaces one**, so loading one with a key saved no longer asks.
+  `smoke-starters.mjs` section 5 changed with it, deliberately. (5) Deleting the last key puts the sample key back as an
+  unsaved draft. (6) Duplicate keeps the step ids (they are names inside one key). `specimenImages` (part 4) is not added
+  yet; `normalize()` keeps it when it appears.
+- **Part 1 verifier carry-overs** (second model checked the wording): stream q15 no longer says "two small hooks at the tail
+  end" (hellgrammites have them too) and now splits on size, jaws and the case; q5a's examples are "Hornsnail" only; glassware
+  q1 is "Liquid flows out through an open tip or stem at the bottom" / "Closed at the bottom: holds liquid, open at the top
+  only"; the rocks about text says calcite-cemented sandstone or conglomerate fizzes and can key out as limestone or marble.
+- **Tests.** `npm run test:dichotomous-key-library` (pure, the real `store.js` in a vm: a real old value, empty and corrupt
+  cases, normalize, names) and `npm run test:dichotomous-key-named` (port 9355: the migration in a browser, the four controls
+  with Cancel, delete-all, share round trip and an old-format link, the row's text inside its box at four sizes, 360 px).
+- **Not verified.** Nothing printed; no real teacher's saved key was migrated, only the shape the old page wrote. Parts 3
+  (projected walk) and 4 (pictures) are left.
+## AI-276 S19 part 2 (selector line code): 147 Virtual Lab Bench's triple-beam balance and thermometer drawn (improvement list row 137, 2026-12-10, `CACHE_VERSION` v815; no decision numbers)
+
+Part 2 of the spec's three. Part 3 (the worksheet generator and the eye-level demo) is in BACKLOG.md's 147 section.
+
+- **`Tools/lab-bench/lb-draw.js`** draws the two instruments part 1 left out, from the same values the model states.
+  The **triple-beam balance**: the pan with a sample on it, three beams joined by a frame, the pointer at the zero mark (the
+  riders always balance what is on the pan), the numbers printed on each beam's face (0-500 in 100 g notches, 0-100 in 10 g
+  notches, 0-10 g on the front beam with 0.1 g marks) and the riders on top of the beams, so no rider covers a number; a
+  back or middle rider's tip sits in its notch, the front rider is read at its centre line; below, the front beam
+  magnified at 20 px a mark, centred on its rider, so the last two digits can be read. A seeded reading is drawn from
+  `BenchModel.ridersFor(value)`, riders set by hand from `opts.riders`; `BenchDraw.riderX(beam, grams)` is where a rider
+  sits, for the page's handles. The **thermometer**: drawn whole and small (a red alcohol column and bulb, never mercury)
+  with the part shown boxed, and magnified at 20 px a degree with the top of the column in the middle, marks every degree,
+  longer at 5, numbered at 10. Guide lines: down each rider, or across from the column's top. `drawInstrument` returns
+  the instrument's root `<g>`.
+- **Units on every scale** (part 1's verifier): the cylinder's close-up is titled "Magnified (mL)", the thermometer's
+  "Magnified (°C)" (its small view captioned "°C"), the ruler has "cm" printed once between its 0 and 5, as a real ruler
+  does, and its close-ups are "Left end (cm)" and "Right end (cm)"; the balance says "Beams in grams" and "Front beam,
+  magnified (g)". A unit by every number was not done: on the ruler's overview and the middle beam there is no room
+  between the numbers, and real instruments print it once.
+- **147.** Instrument is now four (Graduated cylinder, Triple-beam balance, Thermometer, Ruler); the "Start from" menu
+  gains "Triple-beam balance" and "Thermometer". **"Set the riders yourself"** (balance only): three clear handles over the
+  riders on `SimKit.drag` (axis x, `role="slider"`, the picture `role="group"` while they are on it and `img` again after);
+  a pointer drag snaps to a notch (the front rider to half a 0.1 g mark); a key moves a rider exactly one notch (100 g,
+  10 g, 0.1 g) and Shift a bigger step (the back rider still 100 g, the middle five notches, 50 g, the front 1 g); each
+  handle's `aria-valuetext` is its own grams. The riders start where the shown reading had them; the readouts follow them
+  live once revealed; New reading leaves by-hand mode. A new **"Worked out"** readout (part 1's verifier: an off-zero
+  ruler's reading should show the subtraction): after Reveal "9.35 cm − 2.00 cm = 7.35 cm" (each end to the estimated
+  digit), or for the balance "200 g + 40 g + 6.35 g = 246.35 g"; the row is hidden for the cylinders, the thermometer and a
+  ruler from zero, and says "Hidden until Reveal" before it. The announcement at Reveal says it too. The spec's predict
+  prompt (b), "Which rider on the triple-beam balance do we set first?" (the 100 g rider), is the second of three and
+  puts the balance up; (a) and (c) put a cylinder up.
+- **The practice run changed** (as part 1's BACKLOG note said it would): `BenchModel.PRACTICE` is now cyl100, balance,
+  ruler from zero, thermo, ruler off zero, cyl10 (it was cyl100, cyl10, ruler, cyl50, ruler, cyl25), so "Practice: read it
+  together" shows every instrument. Readings 1 and 3 and 5 are unchanged; 2, 4 and 6 are new readings. Nothing else reads
+  `PRACTICE` (grepped), and nothing about it is stored.
+- **`npm run test:lab-bench-draw`** (new, pure Node, no port): `drawInstrument` against a stand-in DOM, every picture read
+  the way a student reads it, from the drawn marks and the numbers beside them (never from the model's geometry): the
+  meniscus bottom, the column top, each rider against its own beam's numbers (the back and middle ones in a notch, the
+  front one again magnified) with the three added, each end of the ruler's object. For 2,470 readings (300 seeded readings
+  of every instrument, both ruler starts, the practice run, three 20-item worksheets of every instrument, four sets of
+  riders by hand at the ends of the beams) the picture reads as the stated answer to a hundredth of a division, the answer
+  is written to the places of half a division, sits on a whole half division and has the range plus or minus half a
+  division. Ten planted bugs, each caught: the column half a degree high, the thermometer's numbers a degree off their
+  marks or numbered from the wrong mark, the magnified front beam half a mark off its rider, riders placed on a beam one
+  notch too long, the 10 g beam numbered one notch on, the front rider drawn half a gram off, the riders drawn unsplit
+  (the whole value on the front beam), the cylinder surface half a mark high, the ruler's object from the wrong start.
+- **`npm run test:lab-bench-smoke`** (port 9245, unchanged): now 101 checks, green with the default fonts and with DejaVu
+  only. Its leak, read-back and layout loops take 12 balance and 12 thermometer readings too (102 readings): before
+  Reveal neither the value nor its range is in any text, aria-label or the live region; the drawn column top and the
+  riders added read as the value; every SVG text inside the picture and its own box (a beam's numbers inside the beam
+  face), none overlapping, 24 px or more at 1280x720, at 1280x720, 1920x1080 and 1024x768. New: the four instruments and
+  the presets, the Worked out row (balance, ruler off zero, hidden otherwise), the units, the balance question, and
+  by-hand mode (role group with three sliders; Right on each rider moves the reading by exactly 0.1 g, 10 g, 100 g; Shift
+  1 g and 50 g; the middle rider stops at 100 g; focus survives the redraws; a pointer drag of 1.3 notches lands in the
+  next notch; Reveal reads 300 + 100 + 7.35 = 407.35 g). No sideways scroll at 360 px for the balance and the
+  thermometer either; axe clean for the balance by hand (light) and the balance and the thermometer (dark).
+- **Not verified.** No teacher has read the balance on a projector, and the drawn balance is schematic (a real one has
+  its pan on the left of a single pivot; the pointer here is always at zero, the riders being the answer). The front
+  rider's half-mark readings (6.35 g) are drawn exactly between two marks; nobody has checked that a class can tell 6.35
+  from 6.30 at the back of a room. The thermometer's column has a flat top: alcohol's real meniscus is too small to draw.
+  Screenshots in the improvement shots folder (AI-276).
 
 ## AI-272 M10 cut B (selector line code): 024 Number Talks' turn-and-talk timer (improvement list row 133, 2026-12-10, `CACHE_VERSION` v814, built as v811 and moved above main's)
 

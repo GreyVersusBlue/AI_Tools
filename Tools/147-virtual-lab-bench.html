@@ -5,30 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Virtual Lab Bench</title>
-<meta name="description" content="A graduated cylinder or a ruler on the projector, set to a hidden reading: the class reads it to the smallest mark plus one estimated digit, then Reveal shows the true value, the accepted range and a tip on technique.">
+<meta name="description" content="A graduated cylinder, triple-beam balance, thermometer or ruler on the projector, set to a hidden reading: the class reads it to the smallest mark plus one estimated digit, then Reveal shows the true value, the accepted range and a tip on technique.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/147-virtual-lab-bench.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/147-virtual-lab-bench.html">
 <meta property="og:title" content="Virtual Lab Bench — AsPerMyLessonPlan.com">
-<meta property="og:description" content="A graduated cylinder or a ruler on the projector, set to a hidden reading: the class reads it to the smallest mark plus one estimated digit, then Reveal shows the true value, the accepted range and a tip on technique.">
+<meta property="og:description" content="A graduated cylinder, triple-beam balance, thermometer or ruler on the projector, set to a hidden reading: the class reads it to the smallest mark plus one estimated digit, then Reveal shows the true value, the accepted range and a tip on technique.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Virtual Lab Bench — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="A graduated cylinder or a ruler on the projector, set to a hidden reading: the class reads it to the smallest mark plus one estimated digit, then Reveal shows the true value, the accepted range and a tip on technique.">
+<meta name="twitter:description" content="A graduated cylinder, triple-beam balance, thermometer or ruler on the projector, set to a hidden reading: the class reads it to the smallest mark plus one estimated digit, then Reveal shows the true value, the accepted range and a tip on technique.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M11 4 V28 H21 V4' fill='none' stroke='%231b1f24' stroke-width='2'/%3E%3Cpath d='M11 15 Q16 19 21 15 V28 H11 Z' fill='%236ea6e8'/%3E%3Cpath d='M12 9 H15 M12 13 H17 M12 21 H15 M12 25 H17' stroke='%231b1f24' stroke-width='1.5'/%3E%3C/svg%3E">
 <!-- 147 Virtual Lab Bench (improvement list S19, AI-245, 2026-12-07). A teacher-run projector page on the simulation
      kit (_shared/sim-kit.js; its header is the reference), laid out like 145. An instrument is set to a hidden
      reading; the class reads it; Reveal shows the true value, the accepted range and a tip on technique.
 
-     PART 1 OF THREE (the spec's split): the model, the graduated cylinder (10, 25, 50 and 100 mL) and the ruler,
-     and Reveal. The triple-beam balance and the thermometer (part 2) and the worksheet generator and the eye-level
-     demo (part 3) are still to come; BACKLOG.md's 147 section says what is left. The model already knows all four
-     instruments, so part 2 draws them and adds nothing to the numbers.
+     IN THREE PARTS (the spec's split). Part 1 (AI-245): the model, the graduated cylinder (10, 25, 50 and 100 mL),
+     the ruler and Reveal. Part 2 (AI-276): the triple-beam balance (three beams, the front one magnified, and "Set
+     the riders yourself": three riders dragged or stepped by key, notch by notch) and the thermometer, the balance
+     question, the "Worked out" readout (the riders added, or the ruler's end minus its start) and a unit on every
+     scale. Part 3, still to come (BACKLOG.md's 147 section): the worksheet generator and the eye-level demo.
 
      Every number comes from ONE place, Tools/lab-bench/lb-model.js (BenchModel), pure and held by
      Tools/lab-bench/test/lb-model.test.mjs: the scales, the rule (read to the smallest mark, estimate half a mark;
@@ -61,9 +62,11 @@
 
   /* the picture's own colours, scoped to the picture (no new :root tokens) */
   #svg { --lb-liquid: #9cc7ef; --lb-surface: #1f5fa8; --lb-glass: #eef4f8; --lb-glass-edge: #b9c6d0; --lb-wood: #f3dfa8;
-    --lb-object: #c0392b; --lb-guide: #6a2c91; }
+    --lb-object: #c0392b; --lb-guide: #6a2c91; --lb-metal: #8a949e; --lb-sample: #c9a46b; --lb-beam: #f4f6f8; --lb-rider: #e8b931;
+    --lb-alcohol: #c0392b; }
   [data-theme="dark"] #svg { --lb-liquid: #2a5f8f; --lb-surface: #9cc7ef; --lb-glass: #1e2833; --lb-glass-edge: #55606b; --lb-wood: #5a4a24;
-    --lb-object: #ef7a6c; --lb-guide: #c08ae6; }
+    --lb-object: #ef7a6c; --lb-guide: #c08ae6; --lb-metal: #6b7580; --lb-sample: #8a6d3e; --lb-beam: #2a323b; --lb-rider: #a07c12;
+    --lb-alcohol: #ef7a6c; }
   #svg text { fill: var(--ink); }
   #svg .lb-num { font-size: 32px; font-weight: 700; }
   #svg .lb-cap { font-size: 30px; font-weight: 700; }
@@ -81,6 +84,18 @@
   .lb-rulerbody { fill: var(--lb-wood); stroke: var(--ink); stroke-width: 1.5; }
   .lb-object { fill: var(--lb-object); }
   .lb-guide { stroke: var(--lb-guide); stroke-width: 3; stroke-dasharray: 10 6; }
+  #svg .lb-num-beam { font-size: 30px; }
+  .lb-metal { fill: var(--lb-metal); }
+  .lb-sample { fill: var(--lb-sample); stroke: var(--ink); stroke-width: 1.5; }
+  .lb-beamface { fill: var(--lb-beam); stroke: var(--ink); stroke-width: 1.5; }
+  .lb-notch { fill: var(--ink); }
+  .lb-rider-body { fill: var(--lb-rider); stroke: var(--ink); stroke-width: 2; }
+  .lb-rider-line { stroke: var(--ink); stroke-width: 2.5; }
+  .lb-rider-line-big { stroke-width: 3.5; }
+  .lb-alcohol { fill: var(--lb-alcohol); }
+  /* "Set the riders yourself": a clear box over each rider takes the pointer and the keys */
+  .lb-handle { fill: transparent; stroke: none; }
+  .lb-handle:focus-visible, .lb-handle.sim-dragging { stroke: var(--lb-guide); stroke-width: 3; stroke-dasharray: 6 4; }
 
   /* the readouts are read from the back of the room: 24 px and up */
   #outs .sim-readouts, #outs .sim-readout > .sim-label { font-size: 1.5rem; }
@@ -105,6 +120,8 @@
         <option value="">Choose…</option>
         <option value="cyl100">Cylinder 100 mL</option>
         <option value="cyl10">Cylinder 10 mL (finer marks)</option>
+        <option value="balance">Triple-beam balance</option>
+        <option value="thermo">Thermometer</option>
         <option value="rulerZero">Ruler from zero</option>
         <option value="rulerOff">Ruler not from zero</option>
         <option value="practice">Practice: read it together</option>
@@ -125,7 +142,7 @@
       <p id="tip" class="lb-tip" hidden></p>
       <div id="ctl"></div>
       <p class="lb-note-side" id="rule"></p>
-      <p class="lb-note-side">Keys: N new reading, R reveal, G guide lines, P a question for the class, F fullscreen.</p>
+      <p class="lb-note-side">Keys: N new reading, R reveal, G guide lines, P a question for the class, F fullscreen. Setting the riders yourself: Tab to a rider, then the arrow keys move it one step (a notch; on the front beam, one 0.1 g mark). Shift: a bigger step.</p>
     </div>
   </div>
 </main>
@@ -141,41 +158,132 @@
   var $ = function (id) { return document.getElementById(id); };
   var M = BenchModel;
   var svg = $('svg');
+  var NS = 'http://www.w3.org/2000/svg';
+  /* the picture is drawn into its own group, so the riders' handles (set by hand) outlive a redraw */
+  var pic = svg.appendChild(document.createElementNS(NS, 'g'));
+  pic.setAttribute('class', 'lb-pic');
 
   var S = {
-    kind: 'cylinder',       /* 'cylinder' | 'ruler' */
+    kind: 'cylinder',       /* 'cylinder' | 'balance' | 'thermo' | 'ruler' */
     size: 'cyl100',
     rulerStart: 'zero',     /* 'zero' | 'off' */
     no: 1,                  /* the reading's number, its seed */
     practice: null,         /* null, or 0..5 in the practice run */
     revealed: false,
     reveals: 0,
-    guides: false
+    guides: false,
+    setRiders: false,       /* the balance: "Set the riders yourself" */
+    riders: { r500: 0, r100: 0, front: 0 }
   };
   var practiceRun = M.practice(1);
 
-  function instrumentId() { return S.kind === 'ruler' ? 'ruler' : S.size; }
+  function kindOf(id) { var k = M.inst(id).kind; return k === 'cylinder' || k === 'ruler' ? k : id; }
+  function instrumentId() { return S.kind === 'cylinder' ? S.size : S.kind; }
   function current() {
     if (S.practice !== null) return practiceRun[S.practice];
+    if (S.kind === 'balance' && S.setRiders) {
+      var v = M.readBalance(S.riders);
+      return { instrument: 'balance', seed: null, byHand: true, riders: Object.assign({}, S.riders), value: v,
+        geometry: M.valueToGeometry('balance', v), range: M.accepted('balance', v), text: M.fmtUnit('balance', v), rangeText: M.rangeText('balance', v) };
+    }
     return M.randomReading(instrumentId(), S.no, { rulerStart: S.rulerStart });
   }
   function readingName() {
-    return S.practice !== null ? 'Practice ' + (S.practice + 1) + ' of ' + practiceRun.length : 'Reading #' + S.no;
+    if (S.practice !== null) return 'Practice ' + (S.practice + 1) + ' of ' + practiceRun.length;
+    return S.kind === 'balance' && S.setRiders ? 'Riders set by hand' : 'Reading #' + S.no;
   }
   /* what the picture is called: the instrument, and never the reading until Reveal */
   function pictureName(r) {
     var i = M.inst(r.instrument), out = i.aria;
     if (i.kind === 'ruler') out += r.start === 0 ? ', the object starting at the zero mark' : ', the object not starting at the zero mark';
+    if (r.byHand) out += ', the riders set by hand';
     if (S.revealed) out += '. Revealed: ' + r.text + ', accepted ' + r.rangeText + '.';
     return out;
+  }
+  /* the working, after Reveal: the three riders added, or the ruler's end less its start */
+  function workText(r) {
+    if (r.instrument === 'balance') {
+      var rd = r.riders || M.ridersFor(r.value);
+      return rd.r500 + ' g + ' + rd.r100 + ' g + ' + M.fmt('balance', rd.front) + ' g = ' + r.text;
+    }
+    if (r.instrument === 'ruler' && r.start > 0) return M.fmt('ruler', r.end) + ' cm − ' + M.fmt('ruler', r.start) + ' cm = ' + r.text;
+    return '';
   }
 
   function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
   function render() {
     var r = current();
-    clear(svg);
-    BenchDraw.drawInstrument(svg, r.instrument, r.value, { start: r.start, guides: S.guides, prefix: 'stage' });
+    clear(pic);
+    BenchDraw.drawInstrument(pic, r.instrument, r.value, { start: r.start, riders: r.riders, guides: S.guides, prefix: 'stage' });
     svg.setAttribute('aria-label', pictureName(r));
+    syncHandles();
+  }
+
+  /* ── "Set the riders yourself": three handles, one per beam (SimKit.drag) ──
+     A rider snaps to its notches (the front one to half a 0.1 g mark); a key moves it one notch (the
+     front one 0.1 g), Shift a bigger step: 5 notches on the 10 g beam, 1 g on the front beam. While
+     handles are on it the picture is a group, not one image (an <svg> holding handles is never "img"). */
+  var BEAMS = {
+    r500: { name: 'Back rider (100 g notches)', step: 100, max: 500, snapG: 100, keyG: 100, bigG: 100 },
+    r100: { name: 'Middle rider (10 g notches)', step: 10, max: 100, snapG: 10, keyG: 10, bigG: 50 },
+    front: { name: 'Front rider (0 to 10 g)', step: 0.05, max: 10, snapG: 0.05, keyG: 0.1, bigG: 1 }
+  };
+  var handles = null;
+  function pxPerG(key) { return (BenchDraw.BAL.X1 - BenchDraw.BAL.X0) / BEAMS[key].max; }
+  function gramsAt(key, x) {
+    var b = BEAMS[key], g = Math.round((x - BenchDraw.BAL.X0) / pxPerG(key) / b.step) * b.step;
+    return Number(Math.min(b.max, Math.max(0, g)).toFixed(2));
+  }
+  function gramText(g) { return M.fmt('balance', g).replace(/\.00$/, '') + ' g'; }
+  function riderText(key) { return gramText(S.riders[key]); }
+  function makeHandles() {
+    var g = svg.appendChild(document.createElementNS(NS, 'g'));
+    g.setAttribute('class', 'lb-handles');
+    var out = { g: g, list: {} };
+    BenchDraw.BAL.BEAMS.forEach(function (beam) {
+      var key = beam.key, b = BEAMS[key];
+      var h = g.appendChild(document.createElementNS(NS, 'rect'));
+      h.setAttribute('class', 'lb-handle');
+      h.setAttribute('data-rider', key);
+      h.setAttribute('y', String(beam.top - BenchDraw.BAL.RIDER_H - 8));
+      h.setAttribute('width', '48');
+      h.setAttribute('height', String(BenchDraw.BAL.RIDER_H + 22));
+      h.setAttribute('rx', '6');
+      var d = SimKit.drag(h, {
+        axis: 'x', label: b.name,
+        position: function () { return { x: BenchDraw.riderX(key, S.riders[key]), y: 0 }; },
+        bounds: { minX: BenchDraw.BAL.X0, maxX: BenchDraw.BAL.X1 },
+        snap: { x: b.snapG * pxPerG(key), originX: BenchDraw.BAL.X0 },
+        keyboardStep: b.keyG * pxPerG(key), keyboardBig: b.bigG * pxPerG(key),
+        valueText: function (p) { return gramText(gramsAt(key, p.x)); },
+        onMove: function (p) { setRider(key, gramsAt(key, p.x)); }
+      });
+      out.list[key] = { el: h, drag: d };
+    });
+    return out;
+  }
+  function syncHandles() {
+    var want = S.kind === 'balance' && S.setRiders && S.practice === null;
+    if (want && !handles) handles = makeHandles();
+    if (!want && handles) {
+      Object.keys(handles.list).forEach(function (k) { handles.list[k].drag.destroy(); });
+      svg.removeChild(handles.g);
+      handles = null;
+    }
+    svg.setAttribute('role', handles ? 'group' : 'img');
+    if (!handles) return;
+    Object.keys(handles.list).forEach(function (k) {
+      var x = BenchDraw.riderX(k, S.riders[k]), h = handles.list[k];
+      h.el.setAttribute('x', String(Math.round((x - 24) * 100) / 100));
+      h.drag.setPosition({ x: x, y: 0 });
+      h.drag.setValueText(riderText(k));
+    });
+  }
+  function setRider(key, grams) {
+    if (S.riders[key] === grams) return;
+    S.riders[key] = grams;
+    render();
+    showReadouts();
   }
 
   /* ── the side column ── */
@@ -184,16 +292,19 @@
     { id: 'reading', label: 'Now showing' },
     { id: 'value', label: 'True value' },
     { id: 'range', label: 'Accepted range' },
+    { id: 'work', label: 'Worked out' },
     { id: 'division', label: 'Smallest division' },
     { id: 'reveals', label: 'Reveals so far' }
   ]);
   var panel = window.panel = SimKit.controls($('ctl'), [
     { type: 'choice', id: 'kind', label: 'Instrument', value: 'cylinder',
-      options: [{ value: 'cylinder', label: 'Graduated cylinder' }, { value: 'ruler', label: 'Ruler' }] },
+      options: [{ value: 'cylinder', label: 'Graduated cylinder' }, { value: 'balance', label: 'Triple-beam balance' },
+        { value: 'thermo', label: 'Thermometer' }, { value: 'ruler', label: 'Ruler' }] },
     { type: 'choice', id: 'size', label: 'Size', value: 'cyl100',
       options: M.CYLINDERS.map(function (id) { return { value: id, label: M.inst(id).max + ' mL' }; }) },
     { type: 'choice', id: 'rulerStart', label: 'Object starts at', value: 'zero',
       options: [{ value: 'zero', label: 'The 0 mark' }, { value: 'off', label: 'Not zero' }] },
+    { type: 'toggle', id: 'setRiders', label: 'Set the riders yourself', value: false },
     { type: 'toggle', id: 'guides', label: 'Show guide lines', value: false }
   ], { legend: 'The instrument' });
 
@@ -201,16 +312,20 @@
     panel.set('kind', S.kind, { silent: true });
     panel.set('size', S.size, { silent: true });
     panel.set('rulerStart', S.rulerStart, { silent: true });
+    panel.set('setRiders', S.setRiders && S.practice === null, { silent: true });
     panel.set('guides', S.guides, { silent: true });
     panel.control('size').hidden = S.kind !== 'cylinder';
     panel.control('rulerStart').hidden = S.kind !== 'ruler';
+    panel.control('setRiders').hidden = S.kind !== 'balance';
   }
   var HIDDEN = 'Hidden until Reveal';
   function showReadouts() {
-    var r = current();
+    var r = current(), work = workText(r);
     outs.setText('reading', readingName());
     outs.setText('value', S.revealed ? r.text : HIDDEN);
     outs.setText('range', S.revealed ? r.rangeText : HIDDEN);
+    outs.setText('work', S.revealed ? work : HIDDEN);
+    outs.el.querySelector('[data-sim-readout="work"]').hidden = !work;
     outs.setText('division', S.revealed ? M.divisionText(r.instrument) : HIDDEN);
     outs.setText('reveals', String(S.reveals));
     var tip = $('tip');
@@ -233,7 +348,7 @@
   function newReading() {
     show(function () {
       if (S.practice !== null) S.practice = (S.practice + 1) % practiceRun.length;
-      else S.no += 1;
+      else { S.no += 1; S.setRiders = false; }
       syncToPractice();
     });
   }
@@ -241,30 +356,42 @@
   function syncToPractice() {
     if (S.practice === null) return;
     var r = practiceRun[S.practice], i = M.inst(r.instrument);
-    S.kind = i.kind === 'ruler' ? 'ruler' : 'cylinder';
+    S.kind = kindOf(r.instrument);
     if (i.kind === 'cylinder') S.size = r.instrument;
-    else S.rulerStart = r.rulerStart || 'zero';
+    else if (i.kind === 'ruler') S.rulerStart = r.rulerStart || 'zero';
   }
   function reveal() {
     var r = current();
     if (!S.revealed) { S.revealed = true; S.reveals += 1; }
     refresh();
-    announcer.announce(readingName() + ' is ' + r.text + '. Accepted: ' + r.rangeText + '. ' + M.tip(r.instrument), { throttleMs: 0 });
+    var work = workText(r);
+    announcer.announce(readingName() + ' is ' + r.text + '. ' + (work ? work + '. ' : '') + 'Accepted: ' + r.rangeText + '. ' + M.tip(r.instrument), { throttleMs: 0 });
   }
   function setGuides(on) {
     S.guides = !!on;
     refresh();
     announcer.announce(S.guides ? 'Guide lines on.' : 'Guide lines off.', { throttleMs: 0 });
   }
+  /* the riders by hand start where the reading shown has them, so the teacher adjusts from there */
+  function setByHand(on) {
+    show(function () {
+      if (on) S.riders = Object.assign({}, current().riders || M.ridersFor(current().value));
+      S.practice = null;
+      S.kind = 'balance';
+      S.setRiders = !!on;
+    });
+  }
   function preset(id) {
     var P = {
       cyl100: function () { S.kind = 'cylinder'; S.size = 'cyl100'; },
       cyl10: function () { S.kind = 'cylinder'; S.size = 'cyl10'; },
+      balance: function () { S.kind = 'balance'; },
+      thermo: function () { S.kind = 'thermo'; },
       rulerZero: function () { S.kind = 'ruler'; S.rulerStart = 'zero'; },
       rulerOff: function () { S.kind = 'ruler'; S.rulerStart = 'off'; }
     };
-    if (id === 'practice') show(function () { S.practice = 0; syncToPractice(); });
-    else if (P[id]) show(function () { S.practice = null; S.no = 1; P[id](); });
+    if (id === 'practice') show(function () { S.practice = 0; S.setRiders = false; syncToPractice(); });
+    else if (P[id]) show(function () { S.practice = null; S.no = 1; S.setRiders = false; P[id](); });
   }
 
   $('next').addEventListener('click', newReading);
@@ -272,21 +399,26 @@
   $('preset').addEventListener('change', function () { var v = this.value; this.value = ''; if (v) preset(v); });
   panel.onChange(function (id, val) {
     if (id === 'guides') { setGuides(val); return; }
+    if (id === 'setRiders') { setByHand(val); return; }
     show(function () {
       S.practice = null;
-      if (id === 'kind') S.kind = val;
+      if (id === 'kind') { S.kind = val; S.setRiders = false; }
       else if (id === 'size') S.size = val;
       else if (id === 'rulerStart') S.rulerStart = val;
     });
   });
 
-  /* ── the questions for the class (the cylinder's two; the balance's comes with the balance) ── */
+  /* ── the questions for the class: the cylinder's two and the balance's ── */
   var gate = window.gate = SimKit.predict($('panel'), {
     prompts: [
       { id: 'meniscus', question: 'The water in the cylinder curves up at the edges. Which part do we read?',
         choices: [{ id: 'top', label: 'The top of the curve' }, { id: 'bottom', label: 'The bottom of the curve' }, { id: 'wall', label: 'The water on the glass wall' }],
         answer: 'bottom',
         explain: 'The bottom of the curve. Water clings to the glass and climbs it a little, so the surface is curved (the meniscus). Read the flat bottom of the curve, in the middle, with your eye level with it.' },
+      { id: 'rider', question: 'Which rider on the triple-beam balance do we set first?',
+        choices: [{ id: 'r500', label: 'The 100 g rider' }, { id: 'r100', label: 'The 10 g rider' }, { id: 'front', label: 'The front beam' }],
+        answer: 'r500',
+        explain: 'The largest first: the 100 g rider. Move it one notch at a time until the pointer drops below zero, then back one notch. Do the same with the 10 g rider, then slide the front rider until the pointer rests at zero. The mass is the three riders added.' },
       { id: 'eye', question: 'Where should our eye be when reading a cylinder?',
         choices: [{ id: 'above', label: 'Above the surface, looking down' }, { id: 'level', label: 'Level with the liquid surface' }, { id: 'below', label: 'Below the surface, looking up' }],
         answer: 'level',
@@ -294,8 +426,9 @@
     ],
     hide: [],
     announcer: announcer,
-    onShow: function () {
-      if (S.kind !== 'cylinder') show(function () { S.practice = null; S.kind = 'cylinder'; });
+    onShow: function (prompt) {
+      var want = prompt && prompt.id === 'rider' ? 'balance' : 'cylinder';
+      if (S.kind !== want || S.practice !== null) show(function () { S.practice = null; S.kind = want; S.setRiders = false; });
     }
   });
   $('ask').addEventListener('click', function () { gate.next(); });
@@ -303,7 +436,7 @@
   /* ── snapshot: the file name and caption carry the reading only once it is revealed ── */
   $('shot').addEventListener('click', function () {
     var r = current();
-    var name = 'lab-bench-' + (S.practice !== null ? 'practice-' + (S.practice + 1) : r.instrument + '-reading-' + S.no);
+    var name = 'lab-bench-' + (S.practice !== null ? 'practice-' + (S.practice + 1) : r.byHand ? 'balance-set-by-hand' : r.instrument + '-reading-' + S.no);
     SimKit.snapshot.save($('stage'), { filename: name, width: 900, caption: readingName() + ', ' + M.inst(r.instrument).name + (S.revealed ? ': ' + r.text + ' (accepted ' + r.rangeText + ')' : ''), announcer: announcer })
       .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
   });
@@ -318,7 +451,7 @@
 
   /* for the suite */
   window.lb = { state: S, refresh: refresh, current: current, reveal: reveal, newReading: newReading, preset: preset,
-    setGuides: setGuides, show: show, practiceRun: practiceRun };
+    setGuides: setGuides, setByHand: setByHand, show: show, practiceRun: practiceRun, workText: workText };
 
   window.__ready = true;
   refresh();
