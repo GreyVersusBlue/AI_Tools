@@ -14970,7 +14970,7 @@ print kit, the PNG snapshot): see HISTORY.*
 1 and 2 of the spec's three shipped: the energy model (`sm-model.js`, `StatesModel`), the heating curve, the state readout,
 Play/Step/Skip/speed, three predict questions, snapshot, fullscreen (AI-233, v771), and the particle picture
 (`sm-particles.js`, `StatesParticles`: 96 particles driven by `stateAt()`, speed arrows, the reduced-motion still frame;
-AI-261, v804): see HISTORY.*
+AI-261, v804; gas kept above the liquid on the boiling plateau, AI-271, v810): see HISTORY.*
 
 - **Part 3 — mystery substance, presets, share and print.** The "Substance" choice (Water / Mystery substance), its melting and
   boiling sliders with the values hidden until Reveal (the model already has `StatesModel.mystery()`, and the particle picture
