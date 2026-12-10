@@ -29,6 +29,7 @@
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/stage.js"></script>
+<script src="../_shared/countdown.js"></script>
 <!-- gvb:social:end -->
 <script src="../_shared/store.js"></script>
 <script src="../_shared/roster.js"></script>
@@ -227,7 +228,23 @@
   .teaching-note { background: var(--info-bg); border: 1px solid var(--line); border-radius: 8px; padding: .6rem .8rem; font-size: .85rem; color: var(--ink); margin: 0 0 1rem; }
   .teaching-note strong { color: var(--accent); }
 
-  .stage-toolbar { display: flex; justify-content: center; margin-bottom: .6rem; }
+  .stage-toolbar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .6rem 1.6rem; margin-bottom: .6rem; }
+
+  /* ── Turn-and-talk timer (M10 cut B) — in #stageArea, so it is on the
+     projector too. Nothing in it is under 24px. ── */
+  .timer-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5rem .7rem; color: var(--ink); }
+  .timer-label { font-size: 1.5rem; font-weight: 700; }
+  .timer-row button { font-size: 1.5rem; padding: .2rem .8rem; }
+  .timer-row .timer-len[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  #timerStartBtn { min-width: 6.5rem; }
+  .timer-time {
+    font-family: Consolas, "Courier New", monospace; font-variant-numeric: tabular-nums; font-weight: 800;
+    font-size: 2.8rem; line-height: 1.25; min-width: 4.4ch; text-align: center; border-radius: 8px; padding: 0 .2rem;
+  }
+  .timer-row.done .timer-time { background: var(--err); color: var(--status-ink); }
+  .timer-auto { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: 1.5rem; cursor: pointer; }
+  .timer-auto input { width: 1.3rem; height: 1.3rem; margin: 0; flex: none; }
+  .timer-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   /* ── Fullscreen projector mode — the Fullscreen API shows only #stageArea
      and its descendants, so teacher-only content placed outside it (answer
@@ -240,13 +257,19 @@
      helper with `hidden`, which the [hidden] rule at the top makes stick. ── */
   #stageArea { position: relative; }
   #stageArea.is-fullscreen {
-    position: fixed; inset: 0; z-index: 2147483000; margin: 0; padding: 2.5rem 3rem;
+    /* the projector surface is near-black in every theme, so its inks do not
+       follow a school accent (a light accent makes --accent-ink dark) */
+    --stage-bg: #0c0f16; --stage-ink: #f4f6fa; --stage-muted: #cfd8e2;
+    position: fixed; inset: 0; z-index: 2147483000; margin: 0; padding: 1.2rem 2rem;
     background: #0c0f16; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem;
   }
   #stageArea.is-fullscreen .stage {
     min-height: 0; flex: 1; width: 100%; max-width: 1500px; border-radius: 0; background: #0c0f16;
   }
   #stageArea.is-fullscreen .expr-line { font-size: clamp(3.2rem, 9vw, 8rem); }
+  /* three or four lines are sized by the height, or at 720p they ran over the
+     toolbar (and its timer) */
+  #stageArea.is-fullscreen .expr-list.long .expr-line { font-size: clamp(2rem, min(9vw, 11vh), 8rem); }
   #stageArea.is-fullscreen .stage-caption { font-size: 1.15rem; }
   /* the category tags sit inside #stageArea, on the dark stage: the page's
      muted-on-paper colours are 2.6:1 there (axe, on-stage scan in
@@ -305,6 +328,25 @@
   #stageArea.is-fullscreen .routine-row { margin: 0; }
   #stageArea.is-fullscreen .routine-row button { font-size: 1.25rem; padding: .7rem 1.4rem; }
   #stageArea.is-fullscreen.routines-on .meta-row { display: none; }
+  #stageArea.is-fullscreen .stage-toolbar { margin: 0; }
+  #stageArea.is-fullscreen .timer-row { color: #f4f6fa; }
+  /* on the dark stage the chosen length is the filled one */
+  #stageArea.is-fullscreen .timer-row .timer-len { background: #0c0f16; color: #f4f6fa; border-color: #8a93a3; }
+  #stageArea.is-fullscreen .timer-row .timer-len[aria-pressed="true"] { background: #f4f6fa; color: #0c0f16; border-color: #f4f6fa; }
+  #stageArea.is-fullscreen .timer-auto { display: none; } /* a teacher setting, chosen before projecting */
+  /* A wide screen puts the estimate boxes and buttons beside the dots, so the
+     picture gets the whole height. */
+  @media (min-aspect-ratio: 5/4) {
+    #stageArea.is-fullscreen.estimate-on {
+      display: grid; gap: 1rem 1.5rem;
+      grid-template-columns: minmax(0, 1fr) 21rem; grid-template-rows: auto minmax(0, 1fr) auto auto minmax(0, 1fr);
+      grid-template-areas: "bar bar" "pic ." "pic boxes" "pic buttons" "pic .";
+    }
+    #stageArea.is-fullscreen.estimate-on .stage-toolbar { grid-area: bar; }
+    #stageArea.is-fullscreen.estimate-on .stage { grid-area: pic; height: 100%; justify-self: center; }
+    #stageArea.is-fullscreen.estimate-on .estimate-row { grid-area: boxes; flex-direction: column; align-items: flex-end; align-self: center; }
+    #stageArea.is-fullscreen.estimate-on #estRow { grid-area: buttons; flex-direction: column; }
+  }
   @media (max-width: 600px) {
     .wodb-grid { grid-template-columns: minmax(0, 1fr); }
     .wodb-card { min-height: 0; }
@@ -396,6 +438,16 @@
     <div class="stage-toolbar">
       <button type="button" class="secondary" id="fullscreenBtn">Fullscreen projector view</button>
       <button type="button" class="secondary" id="exitFullscreenBtn" hidden>Exit fullscreen</button>
+      <div class="timer-row" id="timerRow" role="group" aria-label="Turn and talk timer">
+        <span class="timer-label" id="timerLabel">Turn and talk</span>
+        <button type="button" class="secondary timer-len" data-sec="30" aria-pressed="false">30 s</button>
+        <button type="button" class="secondary timer-len" data-sec="60" aria-pressed="true">1 min</button>
+        <button type="button" class="secondary timer-len" data-sec="120" aria-pressed="false">2 min</button>
+        <span class="timer-time" id="timerTime" role="timer">1:00</span>
+        <button type="button" id="timerStartBtn">Start</button>
+        <label class="timer-auto" for="autoTalkBox"><input type="checkbox" id="autoTalkBox"> Start automatically after each reveal</label>
+        <span class="timer-status" role="status" id="timerStatus"></span>
+      </div>
     </div>
     <div class="stage" id="stage">
       <p class="empty">Press &ldquo;New number talk&rdquo; to reveal a prompt.</p>
@@ -750,7 +802,8 @@
    'dotCountModeSelect', 'dotExactRow', 'dotExactInput', 'dotLayoutSelect', 'dotDurationSelect', 'newDotImageBtn',
    'dotCountKeyRow', 'dotCountKeyText', 'toggleDotCountBtn',
    'modeRoutinesBtn', 'routinesSection', 'routineWodb', 'routineEstimate', 'estSizeRow', 'estSizeSelect', 'estExactRow', 'estExactInput', 'wodbHint', 'estHint',
-   'estimateRow', 'estLowInput', 'estRightInput', 'estHighInput', 'wodbRow', 'wodbRevealBtn', 'wodbShuffleBtn', 'wodbNextBtn', 'estRow', 'estRevealBtn', 'estNextBtn'
+   'estimateRow', 'estLowInput', 'estRightInput', 'estHighInput', 'wodbRow', 'wodbRevealBtn', 'wodbShuffleBtn', 'wodbNextBtn', 'estRow', 'estRevealBtn', 'estNextBtn',
+   'timerRow', 'timerLabel', 'timerTime', 'timerStartBtn', 'autoTalkBox', 'timerStatus'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
   /* ---------- persistence (settings only) ---------- */
@@ -772,6 +825,7 @@
       // Only an explicit false turns answers off, so a settings blob saved
       // before this option existed reads as the teacher copy it always was.
       if (saved.recordAnswers === false) settings.recordAnswers = false;
+      if (saved.autoTalk === true) settings.autoTalk = true; // present only when on
     } catch (e) { /* ignore corrupt storage */ }
   }
   function saveSettings() {
@@ -1307,7 +1361,7 @@
     var caption = current.exprs.length > 1
       ? '<div class="stage-caption">Number string &mdash; ' + current.revealed + ' of ' + current.exprs.length + ' revealed</div>'
       : '';
-    els.stage.innerHTML = '<div class="expr-list">' + lines + '</div>' + caption;
+    els.stage.innerHTML = '<div class="expr-list' + (current.exprs.length > 2 ? ' long' : '') + '">' + lines + '</div>' + caption;
 
     els.metaRow.innerHTML = '<span class="tag">' + escapeHtml(categoryLabel(current.category)) + '</span>' +
       (current.exprs.length > 1 ? '<span class="tag">Number string</span>' : '<span class="tag">Single computation</span>');
@@ -1327,11 +1381,63 @@
     if (!current || current.revealed >= current.exprs.length) return;
     current.revealed += 1;
     renderStage();
+    talkAfterReveal();
   }
   function revealAll() {
-    if (!current) return;
+    if (!current || current.revealed >= current.exprs.length) return;
     current.revealed = current.exprs.length;
     renderStage();
+    talkAfterReveal();
+  }
+
+  /* ---------- turn-and-talk timer (M10 cut B) ----------
+     _shared/countdown.js holds the arithmetic. In memory only: it runs on
+     through a tab change or a new prompt, and the one thing saved is whether
+     a reveal starts it. */
+  var talk = Countdown.create(60000);
+  var talkTick = null;
+
+  function renderTimer() {
+    var done = Countdown.isDone(talk);
+    els.timerTime.textContent = Countdown.format(Countdown.left(talk, Date.now()));
+    els.timerRow.classList.toggle('done', done);
+    els.timerLabel.textContent = done ? 'Time’s up' : 'Turn and talk';
+    els.timerStartBtn.textContent = Countdown.isRunning(talk) ? 'Pause' : 'Start';
+    Array.prototype.forEach.call(els.timerRow.querySelectorAll('.timer-len'), function (b) {
+      b.setAttribute('aria-pressed', String(talk.totalMs === Number(b.getAttribute('data-sec')) * 1000));
+    });
+  }
+  function stopTalkTick() {
+    if (talkTick) { clearInterval(talkTick); talkTick = null; }
+  }
+  function onTalkTick() {
+    if (Countdown.expire(talk, Date.now())) els.timerStatus.textContent = 'Turn and talk time is up.';
+    if (!Countdown.isRunning(talk)) stopTalkTick();
+    renderTimer();
+  }
+  function startTalk() {
+    Countdown.start(talk, Date.now());
+    els.timerStatus.textContent = '';
+    if (!talkTick) talkTick = setInterval(onTalkTick, 200);
+    renderTimer();
+  }
+  function toggleTalk() {
+    if (!Countdown.isRunning(talk)) { startTalk(); return; }
+    Countdown.pause(talk, Date.now());
+    stopTalkTick();
+    renderTimer();
+  }
+  function setTalkLength(seconds) {
+    Countdown.setTotal(talk, seconds * 1000);
+    stopTalkTick();
+    els.timerStatus.textContent = '';
+    renderTimer();
+  }
+  /* Each reveal starts the talk over from the full length. */
+  function talkAfterReveal() {
+    if (!settings.autoTalk) return;
+    Countdown.reset(talk);
+    startTalk();
   }
 
   /* ---------- quick images / dot talks ----------
@@ -1410,11 +1516,12 @@
   }
 
   function revealDotsKeepVisible() {
-    if (!dotState) return;
+    if (!dotState || dotState.phase === 'revealed') return;
     if (dotFlashTimer) { clearTimeout(dotFlashTimer); dotFlashTimer = null; }
     dotState.phase = 'revealed';
     logDotUsed();
     renderDotStage();
+    talkAfterReveal();
   }
 
   function hideDotsNow() {
@@ -1506,6 +1613,7 @@
     if (!left.length) return;
     wodb.shown.push(left[0]);
     renderRoutineStage();
+    talkAfterReveal();
   }
 
   function newEstimate() {
@@ -1519,9 +1627,10 @@
     renderRoutineStage();
   }
   function revealCount() {
-    if (!estimate) return;
+    if (!estimate || estimate.revealed) return;
     estimate.revealed = true;
     renderRoutineStage();
+    talkAfterReveal();
   }
 
   function drawWodb() {
@@ -1566,6 +1675,7 @@
   function renderRoutineStage() {
     if (mode !== 'routines') return;
     var isEstimate = currentRoutine() === 'estimate';
+    els.stageArea.classList.toggle('estimate-on', isEstimate);
     els.stage.textContent = '';
     els.metaRow.textContent = '';
     if (isEstimate) drawEstimate(); else drawWodb();
@@ -1603,6 +1713,7 @@
     els.modeRoutinesBtn.classList.toggle('active', mode === 'routines');
     els.routinesSection.style.display = mode === 'routines' ? '' : 'none';
     els.stageArea.classList.toggle('routines-on', mode === 'routines');
+    els.stageArea.classList.toggle('estimate-on', mode === 'routines' && currentRoutine() === 'estimate');
     els.stage.classList.toggle('routine-stage', mode === 'routines');
     if (mode !== 'routines') els.wodbRow.style.display = els.estRow.style.display = els.estimateRow.style.display = 'none';
     els.stringsSection.style.display = mode === 'strings' ? '' : 'none';
@@ -2039,6 +2150,24 @@
     answerKeyVisible = !answerKeyVisible;
     renderAnswerKey();
   });
+  /* Space and Enter on a focused timer button press that button; they do not
+     reach the stage's reveal keys. A mouse or touch press gives the focus back,
+     so the next Space reveals as before. */
+  els.timerRow.addEventListener('keydown', function (e) {
+    if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName === 'BUTTON') e.stopPropagation();
+  });
+  els.timerRow.addEventListener('click', function (e) {
+    var control = e.target.closest('button, input');
+    if (!control) return;
+    if (control.classList.contains('timer-len')) setTalkLength(Number(control.getAttribute('data-sec')));
+    else if (control === els.timerStartBtn) toggleTalk();
+    if (e.detail > 0) control.blur();
+  });
+  els.autoTalkBox.addEventListener('change', function () {
+    if (els.autoTalkBox.checked) settings.autoTalk = true;
+    else delete settings.autoTalk;
+    saveSettings();
+  });
   els.modeStringsBtn.addEventListener('click', function () { setMode('strings'); });
   els.modeDotsBtn.addEventListener('click', function () { setMode('dots'); });
   els.modeRoutinesBtn.addEventListener('click', function () { setMode('routines'); });
@@ -2085,6 +2214,8 @@
   els.dotDurationSelect.value = settings.dotDuration;
   els.recordAnswersBox.checked = recordShowsAnswers();
   renderRecordAnswersHint();
+  els.autoTalkBox.checked = !!settings.autoTalk;
+  renderTimer();
   populateRosterNameOptions();
   renderStage();
   renderHistory();

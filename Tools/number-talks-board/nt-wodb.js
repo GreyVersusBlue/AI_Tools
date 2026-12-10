@@ -20,7 +20,7 @@
     { items: ['(−3)²', '−3²', '3²', '(−3)(−3)'],
       reasons: ['The only one with a negative in parentheses and an exponent', 'The only one with a negative value (−9)', 'The only one with no minus sign', 'The only one written as a multiplication with no exponent'] },
     { items: ['2x + 6', '2(x + 3)', 'x + x + 6', '3x + 6'],
-      reasons: ['The only one with 2x as a term', 'The only one with parentheses', 'The only one with like terms still to combine', 'The only one not equivalent to the others'] },
+      reasons: ['The only two-term sum with an even number in front of x', 'The only one with parentheses', 'The only one with like terms still to combine', 'The only one not equivalent to the others'] },
     { items: ['y = 2x + 1', 'y = 2x − 3', 'y = −x + 1', 'y = 2x'],
       reasons: ['The only line through (1, 3)', 'The only negative y-intercept', 'The only negative slope', 'The only line through the origin'] },
     { items: ['square', 'rectangle', 'rhombus', 'trapezoid'],

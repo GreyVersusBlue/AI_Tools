@@ -10881,14 +10881,9 @@ work, and don't promote one without Devon saying so.
   for what the evaluator cannot read (shown as "expression → answer"). `test:number-talks-grade68`
   (port 8822). "Generate strings from a strategy" below is still open.
 - **Which One Doesn't Belong and Estimation (improvement list M10, math.md)** — **part A done
-  2026-12-07 (v782, AI-241)**: a third tab, `nt-wodb.js` (12 sets) and `nt-estimate.js`
-  (seeded dot picture), `test:number-talks-estimate-core`, `test:number-talks-routines` (port
-  9225). **Left:** cut B, the turn-and-talk timer (the spec's step 4, the row below), and step 5,
-  a "Stack fractions" checkbox on the stage, after G04's `_shared/math-notation.js` lands.
-  Also seen, not changed: fullscreen paints the stage near-black but takes its text colour from
-  `--stage-ink`, so a light school accent (which turns `--accent-ink` dark) would likely give
-  dark text on it, on all three tabs (read from the CSS, not run).
-- **Turn-and-talk timer** built into the reveal flow (P7 — the timer exists).
+  2026-12-07 (v782, AI-241), the turn-and-talk timer 2026-12-10 (v814, AI-272)**: see
+  `HISTORY.md`. **Left:** step 5, a "Stack fractions" checkbox on the stage, after G04's
+  `_shared/math-notation.js` lands.
 - **A "wait time" pause** between reveal and discussion, since the routine
   depends on silent think time.
 - **Save a whole session as a printable record** — the board, the strategies,
@@ -15060,7 +15055,7 @@ part 1 of the spec's three shipped 2026-12-07 (AI-244, v783): the moth model (`n
 dark 0.4 + 0.4 s, light 0.8 - 0.4 s, p' = p sD / (p sD + (1 - p) sL), exactly p' with chance events off, Binomial(N, p')
 from `Grouping.rng` with them on), the bark and up to 200 moths, the live chart of percent dark with the Bark strip, Step
 through Predation / Survivors / Reproduction, Play, speed, Reset (replays the seed), New random run, snapshot, fullscreen:
-see HISTORY. Part 2, the finch beaks, shipped 2026-12-10 (AI-275, v814): the Example choice Moths / Finch beaks, the finch
+see HISTORY. Part 2, the finch beaks, shipped 2026-12-10 (AI-275, v815): the Example choice Moths / Finch beaks, the finch
 model in `SelectionModel` (`founders`, `starve`, `breed`, `histogram`), the row of beak silhouettes over the histogram, the
 mean-beak chart with the best beak dashed and a Seeds strip, `npm run test:natural-selection-finches` (port 9354): see HISTORY.*
 
