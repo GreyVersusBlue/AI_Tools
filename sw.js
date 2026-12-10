@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v818';
+const CACHE_VERSION = 'v819';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -384,6 +384,7 @@ const PRECACHE_URLS = [
   "Tools/062-geography-bee-quiz-generator.html",
   "Tools/geography-bee-quiz-generator/gbq-bank.js",
   "Tools/geography-bee-quiz-generator/gbq-map.js",
+  "Tools/geography-bee-quiz-generator/gbq-skill.js",
   "Tools/037-grade-distribution-visualizer.html",
   "Tools/grade-distribution-visualizer/gd-items.js",
   "Tools/063-grammar-mad-libs-generator.html",
@@ -955,6 +956,12 @@ const OPEN_ONCE = {
   ],
   "Tools/049-book-tasting-menu-generator.html": [
     "_shared/vendor/xlsx/xlsx.full.min.js"
+  ],
+  "Tools/062-geography-bee-quiz-generator.html": [
+    "Tools/blank-map-generator/bmg-latlong.js",
+    "Tools/blank-map-generator/bmg-vector.js",
+    "Tools/blank-map-generator/data/us-states-10m.json",
+    "Tools/blank-map-generator/data/world-countries-110m.json"
   ],
   "Tools/064-historical-trading-card-maker.html": [
     "Tools/064-historical-trading-card-maker.html",

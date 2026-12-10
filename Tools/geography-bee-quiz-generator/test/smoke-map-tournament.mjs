@@ -63,7 +63,7 @@ const bank = await page.evaluate(() => {
     answersAreRegions: maps.every(q => q.a && q.a !== q.q),
   };
 });
-eq(bank.total, 260, 'the built-in bank is 260 questions');
+eq(bank.total, 288, 'the built-in bank is 288 questions');
 eq(bank.byCat.capitals, 30, 'capitals is untouched at 30');
 eq(bank.byCat.landmarks, 30, 'landmarks is untouched at 30');
 eq(bank.byCat.mapskills, 30, 'map skills is untouched at 30');
