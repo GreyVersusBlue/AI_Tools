@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-266 S17 part 2 (selector line code): 144 Energy Skate Ramp's tracks, h = 0 line, friction and places (improvement list row 130, 2026-12-10, `CACHE_VERSION` v805; no decision numbers)
+## AI-266 S17 part 2 (selector line code): 144 Energy Skate Ramp's tracks, h = 0 line, friction and places (improvement list row 130, 2026-12-10, `CACHE_VERSION` v807, built as v805 and moved above AI-263's v805 and AI-264's v806; no decision numbers)
 
 Part 2 of the spec's three. Part 3 (draw-your-own, the energy plot, the presets, share and print) is in BACKLOG.md's 144
 section.
@@ -65,6 +65,98 @@ section.
 - **Not verified.** Nothing has been seen on a real projector. The normal-force rule uses the curvature of the drawn
   track; the model still has no lift-off, so part 3's draw-your-own can draw a hump a real skater would leave (the
   BACKLOG row says so).
+## AI-264 S11 part 2 (selector line code): 142 Seasons & Tilt's daylight chart, eight presets and the printed worksheet (improvement list row 128, 2026-12-10, `CACHE_VERSION` v806, built as v803 and moved above AI-260's v803, AI-261's v804 and AI-263's v805; no decision numbers)
+
+Part 2, the last, of the spec's two. 142 is now the whole of science.md "### S11" except the share link (below).
+
+- **The daylight chart.** The stage is the kit's 900x600 (part 1's 900x340 and its `#stage` width override are gone): the
+  orbit view and the close-up keep the top 340 and the chart has the bottom 256 (the spec drew 300 + 280; the top band was
+  already laid out at 340, so the chart took what was left). Hours of daylight on each of the 365 days at the chosen latitude
+  and tilt, a faint dashed line for the sunlight per square metre as a share of the year's most (right-hand scale 0-100), a
+  cursor at the date with a dot on each line, month ticks and names. Both lines are `SeasonsModel.dayLength` / `sunlight` for
+  that day, worked out again only when the latitude or tilt changes. At a pole with no tilt there is no sunlight all year and
+  the dashed line is left out. Chart words are 28 logical px (24.3 px at 1280x720). The picture's `aria-label` adds the year in
+  words; a months-long run of 24 h or 0 h days is said with no date (the second model caught "0 h (about Jan 1)" at the pole).
+- **Presets** ("Start from", eight, the spec's item 6): the solstices and equinoxes (days 79, 172, 265, 355), tilt 0, tilt 45,
+  Equator all year and Arctic Circle (Where on Earth's places). Each is one jump that pauses Play, never a tween, and is
+  announced with a sentence and the state. The tilt and place presets keep the date.
+- **The worksheet** (Preview pages, Print worksheet; `SimKit.mountPrint` on the print kit, `print-area.css`, `#printArea.pk-paper`):
+  the year chart blank for the chosen latitude (an SVG the page draws for paper, black on white), a table with Mar 20, Jun 21,
+  Sep 22 and Dec 21 and blank noon-height and hours columns, the frame "The Sun's rays are ____ at the summer solstice (summer
+  in your hemisphere) because ____" (the spec's sentence plus the hemisphere note the reviewer asked for), a word box. One page
+  in the preview and in Chromium's PDF.
+- **Part 1's verifier carry-overs.** The noon readout, the close-up and the description now share one rule, `noonKind()`: at a
+  noon height of exactly 0 (tilt 0 at either pole) all three say "on the horizon" (the close-up used to say below). The angle's
+  label crowded the ray arrows at the equinoxes at 40 N: the background rays are now cut round it, and a ray whose arrowhead
+  it would cover is left out (at most two; the suite holds at least five). The tilt slider's step 0.01 / default 23.44 stays, as
+  accepted.
+
+**Calls made.** The presets and the worksheet buttons sit in the side column, not the toolbar: in the toolbar they wrapped it to
+two rows at 1280x720 and pushed the stage 23 px off the screen. **No `?sim=` share link** (the spec's kit list names `state`):
+the setup is three sliders and a menu, and a link would have meant a registry `share` param, an inline-sinks line and the
+handoffs suite for little gain; it is in BACKLOG's 142 section if wanted. No `smoke-preview-adopters` entry: like 102, the
+page's own suite holds the preview to Chromium's PDF.
+
+**Second model** (Sonnet) read the presets' sentences, the chart code, the worksheet and the notes: fixed the plateau dates
+above, "the Sun is overhead at the equator again" on Sep 22 (the model puts it 1.1 degrees south then: now "nearly"), the
+Arctic Circle preset's sentence (it keeps the date, so it now says "try both dates"), and the almanac note (8 to 10 minutes,
+not 10). Left as is: the model's September equinox falls about Sep 19 (uniform longitude; the spec's stated 2-day error).
+
+**Tests.** `smoke-seasons-tilt.mjs` (still port 9193, now 13x more checks): every drawn point of both lines against the spec's
+formulas written again in the suite (not the page's model), 15 latitudes x 6 tilts x 365 days; the cursor and dots; the tilt-0
+preset's flat line; each preset; the horizon agreement over 120 states; the angle label off every ray and arrowhead and chart
+words outside the plot, added to the 384-state layout grid at three sizes; the worksheet's contents, one page, its chart words
+inside it on paper; passes under the default fonts and DejaVu only. **Not verified:** nothing printed on paper; no projector.
+## AI-263 S09 part 2 (selector line code): 141 Food Web's Pond and Forest webs and the Energy pyramid tab (improvement list row 127, 2026-12-10, `CACHE_VERSION` v805, built as v803 and moved above AI-260's v803 and AI-261's v804; no decision numbers)
+
+Part 2 of the spec's three. Build mode, the `food-web:custom:v1` key with its `?web=` link, and print (part 3) are still in
+BACKLOG.md's 141 section.
+
+- **The webs.** `fw-webs.js` has the spec's Pond (10 species) and Forest (11) webs, link for link, each with a note
+  (what a tadpole and a dragonfly nymph are; the mouse eats acorns). `fw-icons.js` has 19 new shape drawings (the bass reuses
+  the tuna's, the minnow the herring's). A "Web" select in the toolbar picks the web, clears what was taken out and rebuilds
+  the picture. Links that skip a row (the fox eats the berry bush, the heron the minnow, the hawk the rabbit) are drawn as
+  polylines that climb straight up through a gap between the tags of each row they pass and slant only in the strips
+  between rows, so no arrow crosses a tag (arrows are `<polyline>` now, not `<line>`).
+- **The Energy pyramid tab.** A real tablist (Web / Energy pyramid, arrow keys and Home/End between them) toggles the SVG
+  between the web and the pyramid: one bar per level of the web showing, producers at the bottom, each with its energy from
+  `WebModel.pyramid` and its level, "Each level gets N% of the level below", and "Most energy is lost as heat at each step;
+  that is why food chains are short." Two `SimKit.controls` sliders (Transfer efficiency 5-20 step 1, default 10; Energy at
+  the producers 1,000-100,000 step 1,000, default 10,000) show on the pyramid tab only. `WebModel.kcal()` writes each value
+  exactly, grouped, with every decimal it has (1,000 kcal at 5 percent ends at 0.00625); `pyramid` now rounds at 1e-8, which
+  keeps every slider position exact to level 5. Play and Step are off on the pyramid tab.
+- **Predict.** Questions (b) Forest/hawks and (c) 10,000 kcal at 10 percent to the third level join (a). Predict asks the
+  question for what is showing: Ocean krill, Forest hawk, the energy question on the pyramid tab or the Pond web. Each
+  switches to its web or tab behind the veil; the reveals take the krill or the hawk out, or show the pyramid at 10,000/10.
+- **Part 1 verifier carry-overs.** Species names are 28 logical px, 24.3 or more as drawn at 1280x720 (they were 20.8);
+  so are the level labels, the title, the legend and the decomposers line (shortened to "Decomposers: bacteria and fungi";
+  "break down remains from every level" moved to the side note). Level 1 is labelled "Producers" under "Level 1". An increase
+  now says which eater changed and how: "Phytoplankton may increase: krill, which ate it, is gone." (was "fewer animals may
+  be eating it (krill)"); "which eats it, may decrease", "may decrease a little" for a slight eater. A decrease reads "it may
+  lose much of its food, because krill is gone" (was two colons in one sentence), with several parts joined by commas.
+- **Tests.** `npm run test:food-web`: the two webs' links, levels and names; an ORACLE (the ripple rules written again from
+  the spec) agreeing with `WebModel.ripple` on every removal of one, two or three species from each preset (535 cases) and
+  400 seeded random webs; the pyramid and its text checked with BigInt arithmetic at all 1,600 slider positions, five levels each;
+  18 mutants, each killed. `npm run test:food-web-smoke` (port 9194, 142 checks): the picker, every link drawn food to eater
+  in all three webs, the routed arrows, hawk out by keyboard, the tabs by keyboard, the bars' text read off the page against
+  the model at every efficiency and eight energies, both new predict questions, and the layout sweep (every text inside its
+  container, no overlap, no arrow across a tag, no preset row scaled down) for 114 states of the three webs and 18 pyramid
+  settings at 1280x720, 1920x1080 and 1024x768, with 28 px text at 24 px or more as drawn at 1280x720; no sideways scroll at
+  360 px on either tab. Green with the default fonts and with DejaVu only.
+- **Calls taken.** The badges stay at 18 logical px (15.6 as drawn): three "may decrease a little" badges in one row of
+  the Ocean's level 3 do not fit at 28 px without shrinking the row, and a shrunk row would make the names smaller too.
+  The pyramid's bars step down evenly in width (a bar to scale would be invisible above level 2) and carry the numbers.
+  Under DejaVu, a row where every tag is painted "may decrease a little" (the suite's measuring state, which no preset can
+  reach: a producer is never "slight") is drawn smaller; the suite holds every reachable state at full size.
+  Predict picks the question by what is showing rather than cycling through all three, so it never jumps to another web
+  unasked; the Pond web has no question of its own and asks the energy one.
+- **Checked.** A second model (Sonnet) checked all 30 species' links against the spec's lists and for biology, the levels,
+  the ripple implementation, sentences for 12 removals, the pyramid values and the three predict questions: no errors. From
+  its notes: a slight eater is now "may decrease a little" in an increase's reason, three-part reasons are joined with
+  commas, the hawk explanation adds that mice, rabbits and songbirds may increase too, and the energy explanation says most
+  of the other 90 percent is used for living and lost as heat, or never eaten.
+- **Not verified.** Nothing shown on a real projector. The spec's "Where things stand" still described no tool (part 1
+  built it); everything part 1's handoff said was left for part 2 was confirmed missing before building.
 
 ## AI-261 S04 part 2 (selector line code): 139 States of Matter's particle picture (improvement list row 125, 2026-12-09, `CACHE_VERSION` v804, built as v801 and moved above AI-259's v801, AI-262's v802 and AI-260's v803; no decision numbers)
 
