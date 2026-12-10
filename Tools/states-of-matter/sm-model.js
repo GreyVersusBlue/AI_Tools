@@ -74,7 +74,18 @@
                                               or 'Condensing', 'Gas'
        StatesModel.niceStep(span, most)       a 1, 2 or 5 times a power of ten step giving at most
                                               `most` intervals over span
-       StatesModel.fmt1(v)                    v to one decimal, with a true minus sign */
+       StatesModel.fmt1(v)                    v to one decimal, with a true minus sign
+       StatesModel.PRESETS, StatesModel.presetById(id)
+                                              the seven starting points (AI-278): { id, label, substance,
+                                              Q, heater, T, phase, say }; Q is joules per gram on that
+                                              substance's curve, heater a percent of PMAX, T and phase what
+                                              stateAt(Q) gives there (the suite holds every one to it); the
+                                              mystery preset has no Q of its own and starts at 0, 20 degrees
+                                              below whatever melting point the teacher set
+
+   THE PRESETS' NUMBERS (water, 1 g): half melted is Q1 + Lf / 2 = 41.8 + 167 = 208.8; liquid water at 20 C is
+   Q2 + cL x 20 = 375.8 + 83.6 = 459.4 (the spec's 460.0 is 20.1 C); half boiled is Q3 + Lv / 2 = 793.8 + 1130 =
+   1923.8; steam at 120 C is QMAX = 3094. "Cooling steam" starts there with the heater taking out 50 J/s. */
 (function (global) {
   'use strict';
 
@@ -215,10 +226,33 @@
     return s.charAt(0) === '-' ? '−' + s.slice(1) : s;
   }
 
+  /* the presets: where a run starts, paused (the page puts the cursor at Q and draws the curve up to it, or for
+     cooling steam the whole curve with the cursor at its end) */
+  var PRESETS = Object.freeze([
+    { id: 'ice', label: 'Ice at −20 °C', substance: 'water', Q: 0, heater: 0, T: -20, phase: 'solid',
+      say: 'Ice at −20 °C: no energy added yet.' },
+    { id: 'melting', label: 'Melting (half melted)', substance: 'water', Q: 208.8, heater: 0, T: 0, phase: 'melting',
+      say: 'Ice half melted: 208.8 J per gram added, and the temperature is still 0 °C.' },
+    { id: 'liquid', label: 'Liquid water at 20 °C', substance: 'water', Q: 459.4, heater: 0, T: 20, phase: 'liquid',
+      say: 'Liquid water at 20 °C: 459.4 J per gram added.' },
+    { id: 'boiling', label: 'Boiling (half boiled)', substance: 'water', Q: 1923.8, heater: 0, T: 100, phase: 'boiling',
+      say: 'Water half boiled: 1923.8 J per gram added, and the temperature is still 100 °C.' },
+    { id: 'steam', label: 'Steam at 120 °C', substance: 'water', Q: 3094, heater: 0, T: 120, phase: 'gas',
+      say: 'Steam at 120 °C, the end of the model: 3094 J per gram added.' },
+    { id: 'mystery', label: 'Mystery substance', substance: 'mystery', Q: 0, heater: 0, T: null, phase: 'solid',
+      say: 'A mystery substance, starting as a solid. Its melting and boiling points are hidden: heat it and read them off the curve.' },
+    { id: 'cooling', label: 'Cooling steam', substance: 'water', Q: 3094, heater: -50, T: 120, phase: 'gas',
+      say: 'Steam at 120 °C with the heater taking out 50 J each second. Press Play to cool it.' }
+  ].map(Object.freeze));
+  function presetById(id) {
+    for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === id) return PRESETS[i];
+    return null;
+  }
+
   global.StatesModel = {
     WATER: WATER, PMAX: PMAX, MARGIN: MARGIN, MYSTERY_RANGES: MYSTERY_RANGES,
     water: water, mystery: mystery, breakpoints: breakpoints, stateAt: stateAt, clampQ: clampQ, heat: heat,
     nextChange: nextChange, qForTemp: qForTemp, curve: curve, kelvin: kelvin, speedRatio: speedRatio,
-    phaseName: phaseName, niceStep: niceStep, fmt1: fmt1
+    phaseName: phaseName, niceStep: niceStep, fmt1: fmt1, PRESETS: PRESETS, presetById: presetById
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -563,12 +563,31 @@ const dilChain = async (page, chain) => {
 const LONG = {
   'centers all over': [['1/9', '8', '3'], ['1/7', '-4', '5'], ['1/10', '-8', '-2'], ['1/9', '0', '7'], ['1/10', '9', '4'], ['1/10', '-8', '-7']],
   '0.1 ×4, 1/7, 1/9': [['0.1'], ['0.1'], ['0.1'], ['0.1'], ['1/7'], ['1/9']],
+  /* the AI-270 verifier's (AI-277): long terminating decimals, with no fraction bar to break at */
+  '0.25 about (0.1, 0.3) ×6': Array(6).fill(['0.25', '0.1', '0.3']),
+  '0.125 about (−9.875, 0.35) ×6': Array(6).fill(['0.125', '-9.875', '0.35']),
+  /* the longest image a random search of 150,000 six-step chains reached in fraction style (40 characters): a pentagon,
+     a fractional translation, three dilations about fractional centers and a reflection over x = −9.875 */
+  'searched pentagon chain': async page => {
+    for (const [x, y] of [[6, -5], [-8, 4], [-3, -3], [2, -3], [-10, -6]]) {
+      await page.fill('#addX', String(x)); await page.fill('#addY', String(y)); await page.click('#addBtn'); await settle(page, 20);
+    }
+    await page.click('#closeBtn'); await settle(page, 30);
+    await page.check('#panelTranslate'); await page.fill('#valDx', '1/3'); await page.fill('#valDy', '3/11');
+    await page.click('#translateBtn'); await settle(page, 30);
+    await page.check('#panelDilate');
+    for (const [k, cx, cy] of [['5/6', '7/17', '-0.125'], ['0.1', '-5/13', '0.35'], ['0.125', '7/17', '-9.875'], ['1/17', '3/11', '3/11']]) {
+      await page.fill('#valK', k); await setCentre(page, [cx, cy]); await page.click('#dilateImgBtn'); await settle(page, 30);
+    }
+    await page.check('#panelReflect'); await page.check('#axXA'); await page.fill('#valA', '-9.875');
+    await page.click('#reflectImgBtn'); await settle(page, 30);
+  },
 };
 for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080], [360, 740]]) {
   for (const [name, chain] of Object.entries(LONG)) {
     const page = await open({ width: w, height: h });
-    await page.click('#exampleBtn'); await settle(page, 30);
-    await dilChain(page, chain);
+    if (typeof chain === 'function') await chain(page);
+    else { await page.click('#exampleBtn'); await settle(page, 30); await dilChain(page, chain); }
     for (const numbers of ['decimal', 'fraction']) {
       await page.selectOption('#optNumbers', numbers); await settle(page, 30);
       const r = await page.evaluate(() => {
@@ -583,6 +602,7 @@ for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080], [360, 740]]) {
       });
       const tag = `${w}x${h} ${name} (${numbers}, ${r.longest} characters)`;
       eq(r.th, 'Image after 6 steps', `${tag}: six steps`);
+      if (typeof chain === 'function' && numbers === 'fraction') ok(r.longest >= 46, `${tag}: the chain reached its long fractions`);
       eq(r.out, [], `${tag}: every cell and line is inside the Results card`);
       ok(r.card <= 0 && r.page <= 0, `${tag}: neither the card nor the page scrolls sideways (card ${r.card}, page ${r.page})`);
     }
@@ -601,6 +621,28 @@ for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080], [360, 740]]) {
     }
     await page.close();
   }
+}
+
+/* ---------- AI-277: closing a polygon whose area is too long to show exactly ----------
+   The AI-270 verifier: vertices (1/999999937, 0), (5, 1/999999929), (−3, 4) and Close stopped the page with an uncaught
+   error. It is refused like every other change that would need numbers too long to show: the polygon stays open, the
+   status line says why, and nothing is thrown. */
+{
+  const page = await open();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  for (const [x, y] of [['1/999999937', '0'], ['5', '1/999999929'], ['-3', '4']]) {
+    await page.fill('#addX', x); await page.fill('#addY', y); await page.click('#addBtn'); await settle(page, 30);
+  }
+  eq(await page.$$eval('.tb-handle', h => h.length), 3, 'huge-denominator vertices: three added');
+  await page.click('#closeBtn'); await settle(page, 60);
+  eq(errors, [], 'Close polygon with an area too long to show: no page error');
+  ok(/too long to show exactly/.test(await page.textContent('#status')), 'and the status line says why: ' + await page.textContent('#status'));
+  ok(!(await page.$eval('#closeBtn', b => b.disabled)), 'the polygon stays open (Close polygon still offered)');
+  /* the first vertex pressed again (the other way to close) is refused the same way */
+  await page.focus('.tb-handle:nth-child(1)'); await page.keyboard.press('Enter'); await settle(page, 60);
+  eq(errors, [], 'Enter on vertex A: no page error either');
+  await page.close();
 }
 
 /* ---------- 360 px, themes, axe ---------- */

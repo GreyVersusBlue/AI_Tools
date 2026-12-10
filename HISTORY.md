@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-280 fix for AI-267 (selector line code): 145 Supply & Demand's graph sheet fits one page under DejaVu (improvement list row 131's verifier fault, 2026-12-10, `CACHE_VERSION` v819; no decision numbers)
+## AI-280 fix for AI-267 (selector line code): 145 Supply & Demand's graph sheet fits one page under DejaVu (improvement list row 131's verifier fault, 2026-12-10, `CACHE_VERSION` v822, built as v819 and moved above main's v821; no decision numbers)
 
 The AI-267 verifier found one fault; this fixes it, plus the two cheap polish points it offered, and nothing else.
 
@@ -28,6 +28,123 @@ The AI-267 verifier found one fault; this fixes it, plus the two cheap polish po
   --only 145`: the preview's 4, 1 and 3 pages equal Chromium's PDF under both fonts.
 - **Not verified.** Nothing printed on paper.
 
+## AI-278 S04 part 3 (selector line code): 139 States of Matter's mystery substance, presets, share link and printed sheet (improvement list row 125, 2026-12-10, `CACHE_VERSION` v821, built as v818 and moved above AI-273's v818, AI-277's v819 and AI-279's v820; no decision numbers)
+
+- **What shipped.** The last of S04's three parts. A "What is heated" card under the readouts: Water or Mystery substance
+  (`StatesModel.mystery()`, already in the model since part 1), its "Melting point (°C)" and "Boiling point (°C)" sliders
+  (10 to 150 and 30 to 300 in tens; moving one keeps the boiling point at least 20 above the melting point and the other
+  slider follows), and "Hide the melting and boiling points", which takes the two sliders, the thermometer's two numbers
+  and its two longer marks off the screen and puts "Reveal" (with focus) in their place. Changing the substance or a point
+  starts the run again. The seven presets are data in the model (`StatesModel.PRESETS`, `presetById`), each with the T
+  and state `stateAt()` gives and the sentence the page shows; "Start from…" in the toolbar applies one paused. The
+  `?sim=` link (`SimKit.state`; registry `share: { param: 'sim' }`, an inline-sinks line at 0) carries the substance, its
+  points, whether they are hidden, Q, the most reached, the heater and the arrows. "Preview pages" and "Print observation
+  sheet" (`SimKit.mountPrint`) give one Letter page: the setup and the class's curve so far, blank axes, three boxes to
+  draw particles in, the table for the two flat parts, three prompts.
+- **Calls made (reverse cheaply).** (1) The spec's "Liquid water at 20 C (Q 460.0)" is 20.1 C; the preset is 459.4 (the
+  model test has a mutant for 460.0). (2) What "hides the values until Reveal" hides: the slider values, the thermometer's
+  numbers and longer marks, the limit note's end temperatures, the mystery preset's wording and the sheet's start
+  temperature (each is 20 degrees from a point). The curve, its axis and the temperature readout stay: reading the flat
+  parts off them is the task. The points do travel readable in a share link (its note says so). (3) The predict questions
+  are about water, so asking one while the mystery substance is shown switches back to water. (4) The mystery preset opens
+  with its points hidden; choosing "Mystery substance" in the card does not. (5) The sheet's curve is drawn as a static SVG
+  from the model's corners (`StatesModel.curve`), which `observationSheet` copies at once, not rasterized with
+  `ChartSvg.toPngBlob` from recorder points as the spec says: that is asynchronous, Ctrl+P does not wait, and the page has
+  no recorder (the curve is analytic). (6) No word box on the sheet: with it the sheet ran onto a second page, and the
+  spec's print list does not name one. (7) Blank axes for water run -20 to 120 C against 0 to 3200 J; for the mystery
+  substance -80 to 320 C (a number every 80, a grid line every 20; a number every 40 put the numbers' boxes on top of each
+  other) against 0 to 2000 J, which holds every mystery curve (lowest start -10 C, highest end 320 C, largest QMAX 1860 J).
+- **Carry-overs fixed.** The AI-271 verifier's bubble jump: `gasOnLiquid` pushed a gas particle the whole overlap (up to
+  2R) off each liquid neighbour in each of four passes, so with the heater on one jumped up to 38 px in a step. The push is
+  now capped at 3 px a pass (`GAS_PUSH`); the verifier's script now gives 14.4 px at most. 2 px a pass left a landing
+  particle 0.04 px short of clear in the existing two-particle case, so 3. The MID-BOIL HOLD block gained runs sweeping the
+  whole plateau both ways (20 J inside each end, five seeds) and, in every run, a bound of 2R on how far any gas particle
+  moves in a step beyond its own speed, with a mutant (the uncapped push) it kills. And at 1024x768 the readouts are all
+  on screen now: below 1200 px the readouts go to the top of the side column (`#outs { order: -1 }`).
+- **Content check.** Every preset, sentence, label and the sheet's text went to a second model (Sonnet): presets and water
+  constants confirmed; it found the hidden points leaking through the start temperature (fixed, call 2), the water sheet
+  captioning the table "The mystery substance" (fixed), "Solid particles" suggesting the particles are solid (now "Particles
+  in a solid"), the drawing heading not saying nothing goes between particles (now does), and the mystery note's
+  "specific heat" jargon (reworded).
+- **Tests.** `sm-model.test.mjs` 16 (presets against the model, their words' numbers, two new mutants); `sm-particles`
+  16; new `smoke-sm-lesson.mjs` (`npm run test:sm-lesson-smoke`, port 9363) 214 under both the default fonts and DejaVu:
+  presets, the mystery substance's plateaus at 60/140, 10/30 and 150/300, hide and reveal, share (as sent, clamped, inert
+  markup, another schema refused), print (one page in the preview and in Chromium's PDF for every preset and three mystery
+  substances, light and dark; every sheet text inside the sheet and its box at the printed width, none overlapping), and
+  the layout of every preset and five mystery substances at every breakpoint, shown and hidden, at 1280x720, 1920x1080 and
+  1024x768, and 360 px. The part 1/2 suite still passes (128).
+- **Not verified.** Nothing printed on paper. No teacher has run the mystery-substance activity. The particle box is still
+  380x380, not 540x540 (AI-271's entry says why).
+
+## AI-279 S20 part 2 (selector line code): 148 Light & Mirrors gets the prism, the semicircular block and total internal reflection (improvement list row 138, 2026-12-10, `CACHE_VERSION` v820, built as v819 and moved above AI-277's v819; no decision numbers)
+
+Part 2 of the spec's three. Part 3 (the weak reflections drawn on the stage, the periscope, print) is in BACKLOG.md's 148 section.
+
+- **The model.** `RayModel.prism(c, side, angle, n)` is an equilateral triangle (a polygon block, so `trace()` needed nothing
+  new for it). `RayModel.semicircle(c, r, angle, n)` is **a true arc, not a polygon**: `edgesOf()` gives it a flat face (a
+  diameter through c) and an arc edge, `hitArc()` intersects a ray with the circle and keeps the crossing on the dome's half,
+  and the normal there is (q - c) / r. BACKLOG's part-2 note had suggested "a polygon of enough sides"; with facets, a ray aimed
+  at the centre lands off a facet's middle and bends by up to half a facet, so the TIR preset would read 45.3 rather than 45.0.
+  Hits now carry `face` ('flat' or 'curved', null for others); `outline(obj)` samples any object for drawing and suites.
+- **The page.** Object gains Prism and Semicircle block; every block (the slab too) gets a round turning handle, and [ and ]
+  turn whichever block has focus. **When the middle ray is aimed through the semicircle's centre, turning the ray box swings
+  it round that centre** (not round where the ray first lands, as part 1 does), so the ray stays radial and the angle at the
+  flat face is the ray angle plus the block's turn. The presets are now one "Start from" menu (six would have wrapped the
+  toolbar at 1024 px): the old two plus "Bending away: glass to air at 40°" (77.7, critical 41.1), "Total internal
+  reflection" (45, the flat-face hit selected), "Prism" (glass, turned 20, ray at 75: 35.0 in, 22.2; 37.8, 68.8 out) and
+  "Water to air" (48: 82.1, critical 48.6; one ] passes it). This replaced part 1's two preset buttons, so the suite's clicks
+  on `#presetMirror`/`#presetSlab` became `selectOption('#preset', …)`: a deliberate change to what part 1's suite encoded.
+  The dispersion note shows only with the prism; predict question (c) is the spec's, onShow the TIR preset. The prism's and
+  the semicircle's material label is level text placed at whichever of a few spots is clearest of the rays, the normals, the
+  selected hit's arcs and the handles: inside the block when one is 18 px clear, otherwise beside it (it usually ends up
+  beside it: inside, the normal or a ray almost always passes through). Readouts name the face ("2 of 3: glass to air
+  (flat face)").
+- **The checker.** `Tools/ray-box/test/_rb-check.mjs` is an independent tracer (no code shared with the model: its own prism
+  corners, its own line and circle crossings, Snell and TIR in textbook form). `npm run test:ray-box-shapes` compares the
+  model hit by hit over 8,000 random rays at random prisms and semicircles (place, turn, index 1.00 to 2.50 and the four
+  materials) and 600 rays through the semicircle's centre: point, incidence, refraction, n1, n2, face, critical angle, and
+  TIR exactly when incidence passes asin(n2 / n1), to 1e-6 degrees and to the page's one decimal (skipping values within
+  1e-6 of a rounding edge). 14 planted bugs, each caught (Snell inverted, angle from the surface, the arc's normal wrong, the
+  arc on the wrong half, the far crossing first, a whole circle, the flat face a radius, the semicircle not turning, prism
+  corners 90 apart, the prism at its inscribed size, TIR early, the critical angle inverted, leaving into the block's index,
+  the arc's normal ignored). In the browser, `smoke-ray-box.mjs` drives 300 random prism and semicircle setups and checks,
+  at every hit, that the readouts and the stage labels equal the checker's values and that the angles measured off the drawn
+  SVG lines (ray in, ray out, the drawn normal) equal the readouts to 0.06 degrees. The rays through the centre showed acos
+  float noise of about 1e-6 degrees at the curved face, so that one tolerance is 1e-4 (the page shows 0.0).
+- **Physics wording, second-model review.** A Sonnet review recomputed every preset, readout and sentence: 11 of 13 items
+  right first time. It caught two expected values *I* had written into the smoke suite without computing them (35 at the flat
+  face leaves at 60.7, not 62.8; water at 39 leaves at 57.0, not 57.1): the page was right and the suite was wrong, and the
+  first run said so. Also "meets the flat face at the ray's angle" now says "(plus any turn of the block)".
+- **Part 1's verifier note, the SVG stage.** The note said HISTORY does not say why the stage is SVG and not the spec's
+  canvas; AI-246's entry above does say it (every kit sim draws in SVG, its text can be measured, and `SimKit.drag` handles
+  are SVG elements). Said again here so it is easy to find: part 2 kept SVG for the same reasons, and the drawn-angle check
+  depends on reading the drawn lines back.
+- **The spec's air-to-water number** is 22.03 (asin(0.5 / 1.333) = 22.0301), not 22.02, as AI-246 recorded; unchanged.
+- **Not verified:** a real projector; a touch screen dragging the block handle; a screen reader on the new drag targets.
+  The refraction label can sit over the outgoing ray far from the hit (the label placement avoids text and handles, not
+  rays: part 1's rule, unchanged).
+
+## AI-277 second fix for AI-260 (selector line code): 138 Transformations Board's long decimals and closing a polygon with a too-long area (improvement list row 124's verifier faults on AI-270, 2026-12-10, `CACHE_VERSION` v819, built as v818 and moved above AI-273's v818; no decision numbers)
+
+The AI-270 verifier failed its layout fix and found one more uncaught error; this fixes those two and nothing else.
+`tb-core.js` is unchanged.
+
+- **Long decimals in the Results card.** AI-270 let a coordinate break after the name, the comma and a fraction bar, but a
+  terminating decimal has no fraction bar: the example triangle dilated by 0.25 about (0.1, 0.3) six times ("0.1002197265625")
+  spilled at 360 px, and by 0.125 about (−9.875, 0.35) six times ("−9.874958515167236328125", 57 characters a cell) at every
+  size under both fonts. `coordText()` now also puts a `<wbr>` every three digits inside a run of seven or more (decimals,
+  numerators and denominators alike; the text is unchanged), and the cell's `.xy` takes `overflow-wrap: anywhere` as the
+  backstop. A break straight after the decimal point was tried and dropped: "0." alone at a line end reads badly.
+  `smoke-transformations-board.mjs`'s LONG set gains both decimal chains and the longest fraction image a search of 150,000
+  six-step chains reached (a pentagon, a translation, four dilations about fractional centers and a reflection over
+  x = −9.875; 40 characters), each measured in both number styles at 1280x720, 1024x768, 1920x1080 and 360 px; the suite
+  passes under the default fonts and under DejaVu only.
+- **Close polygon.** Vertices (1/999999937, 0), (5, 1/999999929), (−3, 4) and Close polygon (or Enter on A, or clicking A)
+  threw "a number left the exact range" from `T.area()` after `render()` had already caught it. `closePolygon()` now asks
+  `T.fits()` first, like every other change, refuses with the too-long message and leaves the polygon open. A page test
+  asserts no page error on both ways of closing.
+- **Not verified:** a real projector or phone; the printed sheet with the decimal chains on paper (the suite measures it
+  in print media at 1280 only, as before).
 ## AI-273 H10 step 2 (selector line code): 062 draws 28 map-skill questions (improvement list row 134, 2026-12-10, `CACHE_VERSION` v818, built as v812; no decision numbers)
 
 - **What a teacher sees.** A new category, Drawn Map Skills (`bi300`-`bi327`): 12 "which dot is at this latitude and
