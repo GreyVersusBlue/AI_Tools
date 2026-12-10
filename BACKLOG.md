@@ -14966,22 +14966,20 @@ print kit, the PNG snapshot): see HISTORY.*
 
 ### 139 — States of Matter
 
-*`Tools/139-states-of-matter.html`, support in `Tools/states-of-matter/`. Improvement list S04 (science.md "### S04"), part
-1 of the spec's three shipped 2026-12-06 (AI-233, v771): the energy model (`sm-model.js`, `StatesModel`, water and the
-mystery substance), the heating curve drawn in the stage SVG with a draggable cursor, the thermometer, the state strip and
-the readouts, Play/Step/Skip/speed, three predict questions, snapshot, fullscreen: see HISTORY.*
+*`Tools/139-states-of-matter.html`, support in `Tools/states-of-matter/`. Improvement list S04 (science.md "### S04"), parts
+1 and 2 of the spec's three shipped: the energy model (`sm-model.js`, `StatesModel`), the heating curve, the state readout,
+Play/Step/Skip/speed, three predict questions, snapshot, fullscreen (AI-233, v771), and the particle picture
+(`sm-particles.js`, `StatesParticles`: 96 particles driven by `stateAt()`, speed arrows, the reduced-motion still frame;
+AI-261, v804): see HISTORY.*
 
-- **Part 2 — the particle picture.** The left 540x540 of the stage as a Canvas box of 96 particles driven by
-  `StatesModel.stateAt()` (spec item 4: seeded ranking, released when `r_i < fMelt`, gas when `r_i < fBoil`, solid springs,
-  liquid cohesion, gas walls only, fixed dt 1/120, sealed box); the curve moves to the right-hand 340x340 (`drawAxes`/`drawCurve`
-  take their rectangle from `PX0..PY1`); the "Show particle speed arrows" toggle; the "A model: 2-D, not to scale, nothing
-  between the particles" note; the reduced-motion frozen frame with an arrow per particle. Smoke: particles stay inside the box
-  after 600 steps in each phase; the reduced-motion frame shows arrows.
 - **Part 3 — mystery substance, presets, share and print.** The "Substance" choice (Water / Mystery substance), its melting and
-  boiling sliders with the values hidden until Reveal (the model already has `StatesModel.mystery()`); the seven presets (the
-  spec's "Liquid water at 20 C (Q 460.0)" is wrong: 20 C is Q 459.4, `qForTemp(20)`); the `?sim=` share link (registry
-  `share: { param: 'sim' }`, an `inline-sinks` baseline line, `test:handoffs`); the observation sheet through
-  `SimKit.mountPrint` with blank axes, the plateau table and the particle drawing boxes, and its `smoke-preview-adopters` entry.
+  boiling sliders with the values hidden until Reveal (the model already has `StatesModel.mystery()`, and the particle picture
+  and the thermometer's numbers already follow any substance: hide the thermometer's two numbers while the values are hidden);
+  the seven presets (the spec's "Liquid water at 20 C (Q 460.0)" is wrong: 20 C is Q 459.4, `qForTemp(20)`); the `?sim=`
+  share link (registry `share: { param: 'sim' }`, an `inline-sinks` baseline line, `test:handoffs`); the observation sheet
+  through `SimKit.mountPrint` with blank axes, the plateau table and the particle drawing boxes, and its
+  `smoke-preview-adopters` entry. The side column is full at 1280x720: a Substance control has to fit (the smoke suite fails
+  a readout below the window).
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 ### 140 — Forces & Motion
@@ -15010,25 +15008,18 @@ see HISTORY.*
 *`Tools/142-seasons-and-tilt.html`, support in `Tools/seasons-and-tilt/`. Improvement list S11 (science.md "### S11"), part
 1 of the spec's two shipped 2026-12-07 (AI-236, v776): the model (`st-model.js`, `SeasonsModel`), the orbit view and the
 noon close-up in a 900x340 stage, the date, tilt and latitude sliders and Where on Earth, the seven readouts and the distance
-sentence, Play/Step/speed, three predict questions, snapshot, fullscreen: see HISTORY.*
+sentence, Play/Step/speed, three predict questions, snapshot, fullscreen: see HISTORY. Part 2 shipped 2026-12-10 (AI-264,
+v806): the daylight chart in a 900x600 stage, the eight presets and the printed worksheet.*
 
-- **Part 2 — the daylight chart, presets and print.** The stage grows to the spec's 900x600 (the viewBox's height and the
-  `#stage` width rule's 2.647 go back to 1.5; the readouts stay under it or move back to the side column, measured): the bottom
-  900x280 is the day length (hours) against the year for the chosen latitude, a cursor at the date, month ticks and a faint
-  second curve for the sunlight share (`SeasonsModel.sunlightShare`, drawn in the SVG as 139's curve is, or with `SimKit.plot`
-  if its time axis fits); the smoke's spec line "the tilt-0 preset flattens the daylight curve" then reads the drawn curve. The
-  eight presets (spec item 6: Mar equinox 79, Jun solstice 172, Sep equinox 265, Dec solstice 355, tilt 0, tilt 45, equator all
-  year, Arctic Circle 66.56; no tween under reduced motion). The print sheet through `SimKit.mountPrint` (spec item 8: the year
-  chart blank for one latitude, a four-date table to fill, the sentence frame) and its `smoke-preview-adopters` entry. The
-  `?sim=` share link if wanted (registry `share: { param: 'sim' }`, an `inline-sinks` baseline line, `test:handoffs`).
-  Screenshots the spec names for part 2: the tilt-0 preset with its flat curve.
+- **Not built — the `?sim=` share link** (the spec's kit list names `state`; left out in part 2, AI-264, v806, see HISTORY).
+  If wanted: `SimKit.state` as 102 does, registry `share: { param: 'sim' }`, an `inline-sinks` baseline line, `test:handoffs`.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 ### 143 — Atom Builder
 
 *`Tools/143-atom-builder.html`, support in `Tools/atom-builder/`. Improvement list S13 (science.md "### S13"), both parts of the
 spec's two shipped: part 1 2026-12-07 (AI-237, v774: the data, the model, the atom, the steppers, the readouts, predict,
-snapshot, fullscreen) and part 2 2026-12-10 (AI-265, v804: the clickable 36-element table across the stage's bottom, the
+snapshot, fullscreen) and part 2 2026-12-10 (AI-265, v807: the clickable 36-element table across the stage's bottom, the
 family highlight and key, the nine presets, the worksheet through `SimKit.mountPrint`): see HISTORY.*
 
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
@@ -15061,15 +15052,11 @@ height label, Play/Step/speed/Reset, two predict questions, snapshot, fullscreen
 
 ### 141 — Food Web
 
-*`Tools/141-food-web.html`, support in `Tools/food-web/`. Improvement list S09 (science.md "### S09"), part 1 of the spec's
-three shipped 2026-12-07 (AI-235, v775): the model (`fw-model.js`, `WebModel`, with `pyramid` and `validate` already in it),
-the Ocean web, remove/add back, the ripple round by round, one predict question, snapshot, fullscreen: see HISTORY.*
+*`Tools/141-food-web.html`, support in `Tools/food-web/`. Improvement list S09 (science.md "### S09"): part 1 shipped
+2026-12-07 (AI-235, v775: the model, the Ocean web, remove/ripple), part 2 2026-12-10 (AI-263, v805: the Pond and Forest webs,
+the Web select, routed skip-row arrows, the Energy pyramid tab with its two sliders, predict questions (b) and (c)): see
+HISTORY. Part 3 is what is left.*
 
-- **Part 2 — the Pond and Forest webs and the energy pyramid.** Add the spec's Pond and Forest webs to `fw-webs.js` (their
-  icons to `fw-icons.js`) and the "Web" select (it is not shown while Ocean is the only web); both have links that skip a
-  level (the heron eats the minnow, the fox eats the berry bush), so arrows need routing round the rows between (the smoke's
-  "no arrow across a tag" check will say where). The Web / Energy pyramid tabs with `WebModel.pyramid` (slider 5-20 percent,
-  energy 1,000-100,000 kcal) and the heat sentence; predict questions (b) Forest/hawk and (c) 10,000 kcal to level 3.
 - **Part 3 — Build mode, storage and print.** "Build my own" with the 24-organism palette and the "Eats" checklist (lower
   levels only); the key `food-web:custom:v1` (teacher content) and `share: { param: 'web' }` in the registry, through
   `WebModel.validate` (the link carries the same object), with an inline-sinks baseline line and `test:handoffs`; the print
