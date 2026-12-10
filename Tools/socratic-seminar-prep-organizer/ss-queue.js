@@ -24,7 +24,10 @@
 
   function nameMap(doc) {
     var map = Object.create(null);
-    ((doc && doc.roster) || []).forEach(function (r) { if (r && r.id) map[r.id] = r.name; });
+    // an entry with no name (a damaged record) is not in the queue, never "undefined"
+    ((doc && doc.roster) || []).forEach(function (r) {
+      if (r && r.id && typeof r.name === 'string' && r.name.trim()) map[r.id] = r.name;
+    });
     return map;
   }
 

@@ -22,7 +22,9 @@
              the rms displacement goes as sqrt(T in kelvin)
      liquid  short-range repulsion (no two particles overlap), weak cohesion to other liquid
              particles just beyond touching, mild gravity and the floor
-     gas     walls only: no cohesion, no gravity; it still cannot overlap another particle
+     gas     walls only: no cohesion, no gravity; it still cannot overlap another particle. Against the liquid
+             it bounces as off a solid and never moves it; one that is inside the liquid, below a liquid
+             particle, rises through it as a bubble (gasOnLiquid, AI-271), so gas is never held under liquid
    A particle that freezes again while away from its site goes straight back to it at its own target
    speed (it passes through the others: the picture is not a collision model) and then joins the spring.
    THE SPEED LAW is the model's: every particle's target speed is S0 x speedRatio(T) x its own fixed
@@ -198,6 +200,8 @@
           var ux = ex / e, uy = ey / e;
           if (si) { x[j] += ux * push; y[j] += uy * push; bounce(vx, vy, j, ux, uy); }
           else if (sj) { x[i] -= ux * push; y[i] -= uy * push; bounce(vx, vy, i, -ux, -uy); }
+          else if (mode[i] === 'gas' && mode[j] === 'liquid') gasOnLiquid(x, y, vx, vy, i, -ux, -uy, push);
+          else if (mode[i] === 'liquid' && mode[j] === 'gas') gasOnLiquid(x, y, vx, vy, j, ux, uy, push);
           else { x[i] -= ux * push / 2; y[i] -= uy * push / 2; x[j] += ux * push / 2; y[j] += uy * push / 2; }
         }
       }
@@ -234,6 +238,20 @@
   function bounce(vx, vy, i, ux, uy) {
     var into = vx[i] * ux + vy[i] * uy;
     if (into < 0) { vx[i] -= 2 * into * ux; vy[i] -= 2 * into * uy; }
+  }
+
+  /* a gas particle g touching a liquid one; (ux, uy) is the unit vector from the liquid particle to g. The liquid is not
+     moved: its gravity and cohesion hold it. (Before AI-271 the push was shared and only a solid turned a velocity round,
+     so the liquid's gravity pressed the gas down through it until the gas covered the floor under the liquid.) Two cases:
+       g is below the liquid particle's centre (uy > 0): g is a bubble inside the liquid. It is not pushed out (that would
+         press it back down) and it is sent upward, so it rises through the liquid and leaves at the surface, as a bubble
+         does; for that moment it is drawn over the liquid particle.
+       g is level with it or above: g is pushed clear and bounces off the liquid's surface, as off a solid.
+     So a gas particle is among the liquid only on its way up, and is never held under it. */
+  function gasOnLiquid(x, y, vx, vy, g, ux, uy, push) {
+    if (uy > 0) { if (vy[g] > 0) vy[g] = -vy[g]; return; }
+    x[g] += ux * push; y[g] += uy * push;
+    bounce(vx, vy, g, ux, uy);
   }
 
   function settle(p, n) { for (var i = 0; i < n; i++) step(p, DT); }

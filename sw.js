@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v811';
+const CACHE_VERSION = 'v814';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -558,6 +558,7 @@ const PRECACHE_URLS = [
   "Tools/seating-chart/seating.mjs",
   "Tools/084-socratic-seminar-prep-organizer.html",
   "Tools/socratic-seminar-prep-organizer/ss-queue.js",
+  "Tools/socratic-seminar-prep-organizer/ss-sheets.js",
   "Tools/075-staff-directory-builder.html",
   "Tools/staff-directory-builder/wallet-card.js",
   "Tools/033-ssr-log-tracker.html",

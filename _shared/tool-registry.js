@@ -2357,9 +2357,10 @@
       title: 'Forces & Motion',
       file: 'Tools/140-forces-and-motion.html',
       category: 'science',
-      /* Nothing (a sim writes no localStorage). The cart, the push and the floor are in memory only;
-         part 1 has no share link yet. */
+      /* Nothing (a sim writes no localStorage: SimKit.state). The mass, the push, the friction, a
+         timed release and the acceleration graph travel in a ?sim= link or a file (AI-269). */
       keys: [],
+      share: { param: 'sim' },
     },
     {
       slug: 'seasons-and-tilt',
