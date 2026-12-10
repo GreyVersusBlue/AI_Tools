@@ -14949,7 +14949,7 @@ the cut-apart cards, sort mat and key through the print kit, Bank with Hide and 
 2026-12-06 (AI-232, v770): `tb-core.js` (`TransBoard`, exact rationals, reflection over the axes, y = x, y = −x, x = a and
 y = b, translation, the rule, area and perimeter), the SVG plane (−10 to 10, 28 px a unit at 1280x720), drawing by click,
 drag, keys and the Add point form, the image with primed labels, the vertex table and the readout. Part 2 shipped 2026-12-09
-(AI-260, v801): rotation and dilation about the origin or a picked center, chains of up to six steps with one rule, Print
+(AI-260, v803): rotation and dilation about the origin or a picked center, chains of up to six steps with one rule, Print
 board and Snapshot: see HISTORY. M19 is complete; the spec's optional "Print student sheet" was not built.*
 
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
@@ -14957,16 +14957,11 @@ board and Snapshot: see HISTORY. M19 is complete; the spec's optional "Print stu
 
 ### 137 — Equation Balance
 
-*`Tools/137-equation-balance.html`, support in `Tools/equation-balance/`. Part 1 of improvement list M18 shipped 2026-12-06
-(AI-231, v768): `eb-core.js` whole (exact rationals, parse, all six operations to both sides or one, solution, check, tilt,
-the three generators), the hanging scale, one- and two-step equations, the step list and the check: see HISTORY.*
+*`Tools/137-equation-balance.html`, support in `Tools/equation-balance/`. Improvement list M18 is built: part 1 shipped
+2026-12-06 (AI-231, v768: `eb-core.js`, the scale, one- and two-step equations, the step list and the check) and part 2
+2026-12-09 (AI-259, v801: x on both sides with the "x terms" switch, "Do it to one side only", "Print the steps" through the
+print kit, the PNG snapshot): see HISTORY.*
 
-- **M18 part 2 (spec `AI_Tools-IMPROVEMENT-SPECS/math.md` "### M18", steps 3 and 5): not built.** (1) x on both sides: drop the
-  page's refusal in `loadTyped()`, add `both-sides` to `PAGE_KINDS`, and an "x" toggle on the operation row that sends
-  `addx`/`subx` ("Subtract 3x from both sides"); `itemsFor()` already draws x on either pan. (2) "Do it to one side only"
-  (default off): `apply(eq, op, n, 'l'|'r')` and `tilt()` exist; show "Unbalanced: the left is now heavier" and offer "Do the
-  same to the other side", never continuing silently. (3) "Print the steps" through the print kit (Preview button, a
-  `smoke-preview-adopters.mjs` entry) and a PNG snapshot through `ChartSvg`, as 110 does.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 ### 139 — States of Matter
@@ -14992,22 +14987,22 @@ the readouts, Play/Step/Skip/speed, three predict questions, snapshot, fullscree
 ### 140 — Forces & Motion
 
 *`Tools/140-forces-and-motion.html`, support in `Tools/forces-and-motion/`. Improvement list S06 (science.md "### S06"),
-part 1 of the spec's three shipped 2026-12-07 (AI-234, v778): the model (`fm-model.js`, `ForcesModel`), the cart on its
-12 m track, the push, friction and net force arrows (weight and normal along the top), the readouts and status line, the
-mass, push, Pushing, surface and friction-coefficient controls, Play/Step/speed/Reset, snapshot, fullscreen: see HISTORY.*
+parts 1 and 2 of the spec's three shipped: part 1 2026-12-07 (AI-234, v778): the model (`fm-model.js`, `ForcesModel`), the
+cart on its 12 m track, the push, friction and net force arrows (weight and normal along the top), the readouts and status
+line, the mass, push, Pushing, surface and friction-coefficient controls, Play/Step/speed/Reset, snapshot, fullscreen; part 2
+2026-12-09 (AI-262, v802): the live position-time and velocity-time graphs under the scene (`fm-graphs.js`,
+`ForcesGraphs`; `SimKit.plot` and one `SimKit.recorder`), the "Show acceleration graph" toggle, the stage back to 900x600:
+see HISTORY.*
 
-- **Part 2 — the two live graphs.** Position against time and velocity against time side by side under the scene, each a
-  `SimKit.plot` canvas fed by one `SimKit.recorder` (pushed in the loop's `step`, 0 to 10 s window that scrolls), and the
-  "Show acceleration graph" toggle (a third series or a third canvas). The stage becomes 900x600 as the spec draws it: the
-  scene stays the top 900x300 (an SVG, or redrawn in the canvas), and the page's `#stage` width rules for the 3:1 scene
-  (`calc((100vh - 12.5rem) * 3)`) go back to the kit's 3:2. Reduced motion: the graphs draw the elapsed time on Step only.
-  Smoke: graphs draw during play; the layout sweep extends to the graph text at 3 sizes, both fonts.
 - **Part 3 — presets, predict, share and print.** The six presets (spec item 6; "Ice, release the push" turns Pushing off
   at 3 s and "No friction: push, then coast" at 2 s, so a preset needs a timed release); the three predict questions
   (item 7, `SimKit.predict`, hiding the arrows' labels and readouts); the `?sim=` share link (registry `share: { param:
   'sim' }`, an `inline-sinks` baseline line, `test:handoffs`); the observation sheet through `SimKit.mountPrint` (three-trial
-  table, blank velocity-time axes, CER lines, the graphs as a PNG) and its `smoke-preview-adopters` entry. Smoke: the "Push
-  too small" preset leaves the cart at 0 m; the screenshot of "No friction: push, then coast".
+  table, blank velocity-time axes, CER lines, the graphs as a PNG: `SimKit.snapshot.canvas` of `#graphPos`/`#graphVel`, or the
+  stage) and its `smoke-preview-adopters` entry. A predict question must veil the graphs as well as the readouts (the
+  velocity graph answers "keep its speed" outright: pass the canvases in `hide`). A timed release is a settings change at a
+  step, which the page already records as a second point at that time (`recordNow()`), so the graphs need nothing new.
+  Smoke: the "Push too small" preset leaves the cart at 0 m; the screenshot of "No friction: push, then coast".
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 ### 142 — Seasons & Tilt

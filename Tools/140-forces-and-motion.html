@@ -5,29 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Forces &amp; Motion</title>
-<meta name="description" content="A cart on a 12 m track for the projector: set its mass, the push and the floor, and watch the push, friction and net force arrows while the readouts give the net force, acceleration, velocity and position, and say whether the cart is speeding up, slowing down or moving at a constant speed.">
+<meta name="description" content="A cart on a 12 m track for the projector: set its mass, the push and the floor, and watch the push, friction and net force arrows and the live position-time and velocity-time graphs while the readouts give the net force, acceleration, velocity and position, and say whether the cart is speeding up, slowing down or moving at a constant speed.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/140-forces-and-motion.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/140-forces-and-motion.html">
 <meta property="og:title" content="Forces &amp; Motion — AsPerMyLessonPlan.com">
-<meta property="og:description" content="A cart on a 12 m track for the projector: set its mass, the push and the floor, and watch the push, friction and net force arrows while the readouts give the net force, acceleration, velocity and position, and say whether the cart is speeding up, slowing down or moving at a constant speed.">
+<meta property="og:description" content="A cart on a 12 m track for the projector: set its mass, the push and the floor, and watch the push, friction and net force arrows and the live position-time and velocity-time graphs while the readouts give the net force, acceleration, velocity and position, and say whether the cart is speeding up, slowing down or moving at a constant speed.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Forces &amp; Motion — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="A cart on a 12 m track for the projector: set its mass, the push and the floor, and watch the push, friction and net force arrows while the readouts give the net force, acceleration, velocity and position, and say whether the cart is speeding up, slowing down or moving at a constant speed.">
+<meta name="twitter:description" content="A cart on a 12 m track for the projector: set its mass, the push and the floor, and watch the push, friction and net force arrows and the live position-time and velocity-time graphs while the readouts give the net force, acceleration, velocity and position, and say whether the cart is speeding up, slowing down or moving at a constant speed.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Crect x='6' y='12' width='14' height='9' rx='2' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Ccircle cx='10' cy='24' r='2' fill='%231f3a5f'/%3E%3Ccircle cx='16' cy='24' r='2' fill='%231f3a5f'/%3E%3Cpath d='M21 16.5 H28 M25 13.5 L28 16.5 L25 19.5' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Cpath d='M3 27 H29' stroke='%231f3a5f' stroke-width='1.5'/%3E%3C/svg%3E">
 <!-- 140 Forces & Motion (improvement list S06, AI-234, 2026-12-07). A tool page on the simulation kit
      (_shared/sim-kit.js; its header is the reference), laid out like 139 States of Matter.
 
-     PART 1 OF THREE (the spec's split): the model, the cart, the force arrows and the readouts. The two live
-     graphs, position and velocity against time (part 2), and the presets, predict questions, share link and
-     print (part 3) are still to come; BACKLOG.md's 140 section says what is left. Part 2 puts its graphs
-     under the scene, making the stage 900 by 600 as the spec draws it, and then drops the wide-stage rules below.
+     PARTS 1 AND 2 OF THREE (the spec's split): the model, the cart, the force arrows and the readouts (part 1,
+     AI-234), and the live position-time and velocity-time graphs under the scene, with a third for the
+     acceleration behind a toggle (part 2, AI-262). The presets, predict questions, share link and print (part 3)
+     are still to come; BACKLOG.md's 140 section says what is left.
 
      The physics comes from ONE place, Tools/forces-and-motion/fm-model.js (ForcesModel), pure and held by
      Tools/forces-and-motion/test/fm-model.test.mjs: kinetic friction mu*m*g against the motion, a static limit
@@ -35,7 +35,7 @@
      a stop dead at either end of the 12 m track. The page keeps the cart's position and velocity and the
      loop's clock, nothing else.
 
-     The stage is one 900 by 300 SVG: the track with a tick every metre, the cart (its width grows with its
+     The scene, the top of the stage, is one 900 by 300 SVG: the track with a tick every metre, the cart (its width grows with its
      mass, its mass written over it), and the arrows from the cart's middle on three rows: the net force over
      the cart, the push across its middle and friction at the wheels, each labelled with its size; small up
      and down arrows inside the cart for its weight and the normal force, which are equal and written along
@@ -43,7 +43,14 @@
      smaller, with the scale shown top right. A label goes beyond its arrow's tip, or on the other side of the
      cart when there is no room, measured, never guessed.
 
-     Kit pieces used: loop, controls, readouts, announcer, snapshot and mountStage. Nothing is stored on this
+     The graphs are SimKit.plot canvases (900 by 300 between them, so the stage is the kit's 900 by 600), fed by
+     one SimKit.recorder. Every point on them is a state the model stepped to, kept by
+     Tools/forces-and-motion/fm-graphs.js (ForcesGraphs, pure, held by test/fm-graphs.test.mjs): each 1/60 s and the
+     step the cart stopped on, with the present state last. The time axis shows the last 10 s and moves on a whole
+     second at a time; under reduced motion it shows the whole run and the graphs are drawn only when the run is
+     not playing (Step, pause, Reset, a setting changed), so nothing scrolls.
+
+     Kit pieces used: loop, controls, readouts, announcer, recorder, plot, snapshot and mountStage. Nothing is stored on this
      device; the page always opens paused, the cart at rest at 0 m. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
@@ -58,9 +65,11 @@
   .app-header { margin-bottom: 0.6rem; }
   .app-header .sub, .app-header .back-link { font-size: 1.05rem; }
   .sim-stage { background: var(--card); }
-  /* the scene is 3:1, so the stage can take the column's whole width (part 2 makes it 900x600 again) */
-  #stage { width: min(100%, max(480px, calc((100vh - 12.5rem) * 3))); }
-  .sim-app.is-fullscreen #stage { width: min(100%, calc((100vh - 1.5rem) * 3)); }
+  /* the graphs under the scene: two side by side, or three with the acceleration (each canvas's height follows its
+     width, so the row is always 900 by 300 logical px and the stage the kit's 900 by 600) */
+  .fm-graphs { display: flex; border-top: 1px solid var(--line); }
+  .fm-graphs > canvas { flex: none; width: 50%; }
+  .fm-graphs.fm-three > canvas { width: calc(100% / 3); }
 
   /* the picture's own colours, scoped to the picture (no new :root tokens) */
   #svg { --fm-push: var(--accent); --fm-friction: #a3341f; --fm-net: var(--ink); --fm-body: var(--card-2); }
@@ -120,12 +129,18 @@
   <div id="simApp" class="sim-app">
     <div id="stage" class="sim-stage paper-sheet">
       <svg id="svg" viewBox="0 0 900 300" role="img" aria-label="A cart on a track"></svg>
+      <div class="fm-graphs" id="graphs">
+        <canvas id="graphPos" class="sim-plot"></canvas>
+        <canvas id="graphVel" class="sim-plot"></canvas>
+        <canvas id="graphAcc" class="sim-plot" hidden></canvas>
+      </div>
     </div>
     <div id="panel" class="sim-side">
       <p class="fm-status" id="status"></p>
       <div id="outs"></div>
       <div id="ctl"></div>
-      <p class="fm-note">A model: a level track, g = 9.8 m/s². Friction against a moving cart is the friction coefficient times its weight; a resting cart needs a push of more than 1.25 times that to start, a simplification of real surfaces.</p>
+      <div id="ctlGraphs"></div>
+      <p class="fm-note">A model: a level track, g = 9.8 m/s². Friction against a moving cart is the friction coefficient times the normal force, which equals its weight on a level track; a resting cart needs a push of more than 1.25 times that friction force to start, a simplification of real surfaces.</p>
       <p class="fm-note">Step moves on 1/20 of a second. Mass is in kilograms; weight and the other forces are in newtons.</p>
     </div>
   </div>
@@ -134,11 +149,12 @@
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="forces-and-motion/fm-model.js"></script>
+<script src="forces-and-motion/fm-graphs.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var M = ForcesModel;
+  var M = ForcesModel, G = ForcesGraphs;
   var NS = 'http://www.w3.org/2000/svg';
   var svg = $('svg');
 
@@ -339,19 +355,76 @@
   }
   function refresh() { var s = showReadouts(); drawScene(); return s; }
 
+  /* ── the graphs ── */
+  var GRAPH_FONT = 28;   /* logical px: 24 px or more as drawn on a 1280x720 projector */
+  var Y_LABEL_TOP = 4;   /* room above "m/s²" for the ² */
+  var rec = window.rec = SimKit.recorder({ max: G.RECORD_MAX });
+  var graphsEl = $('graphs');
+  var canvases = { pos: $('graphPos'), vel: $('graphVel'), acc: $('graphAcc') };
+  var graphs = window.graphs = [];
+  var showAccel = false;
+  function reduced() { return SimKit.motion.reduced(); }
+  function graphWindow() { return reduced() ? 0 : G.WINDOW; }
+  function buildGraphs() {
+    var list = G.series(showAccel), w = 900 / list.length;
+    canvases.acc.hidden = !showAccel;
+    graphsEl.classList.toggle('fm-three', showAccel);
+    graphs = window.graphs = list.map(function (s) {
+      var c = canvases[s.id];
+      c.setAttribute('aria-label', 'Graph of the cart\'s ' + s.name + ' against time, in seconds');
+      /* the kit writes its y label at the canvas's very top edge, where the ² of m/s² is cut off; the page writes
+         it itself, a few px lower, after each draw */
+      var plot = SimKit.plot(c, { series: [{ key: s.key, label: s.label }], xLabel: s.xLabel, yLabel: '',
+        window: graphWindow(), w: w, h: 300, font: GRAPH_FONT });
+      return { id: s.id, key: s.key, yLabel: s.yLabel, canvas: c, plot: plot };
+    });
+    drawGraphs();
+  }
+  function nowSample() { return { t: loop.time, vals: G.sample(S, P, loop.stepCount) }; }
+  /* what the graphs were last given, for the suite */
+  var lastView = window.lastView = [];
+  function drawGraphs() {
+    if (!loop) return;
+    var view = G.view(rec.data(), nowSample(), { window: graphWindow() });
+    lastView = window.lastView = view;
+    graphs.forEach(function (g) {
+      g.plot.draw(view);
+      var ctx = g.canvas.getContext('2d');
+      ctx.font = GRAPH_FONT + 'px system-ui, sans-serif';
+      ctx.fillStyle = getComputedStyle(g.canvas).color || '#000';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText(g.yLabel, 4, Y_LABEL_TOP);
+    });
+  }
+  /* a sample of the present state after a setting changed: at the start of a run it replaces the first point;
+     later it is held until the next step and kept then, once, as a second point at that time (the acceleration
+     jumps there), so a slider dragged through ten values while paused leaves one jump, not ten */
+  var pending = null;
+  function recordNow() {
+    if (loop.stepCount === 0) { rec.clear(); pending = null; rec.push(0, G.sample(S, P, 0)); return; }
+    pending = { t: loop.time, vals: G.sample(S, P, loop.stepCount) };
+  }
+
   /* ── the run ── */
   function heldAtEnd() { return forces().regime === 'end'; }
   var loop = window.loop = SimKit.loop({
     dt: M.DT,
-    step: function (dt) { var n = M.step(st(), P, dt); S.x = n.x; S.v = n.v; },
+    step: function (dt, t) {
+      if (pending) { rec.push(pending.t, pending.vals); pending = null; }
+      var prev = { x: S.x, v: S.v }, n = M.step(st(), P, dt), k = Math.round(t / M.DT) + 1;
+      S.x = n.x; S.v = n.v;
+      if (G.keep(prev, n, k)) rec.push(k * M.DT, G.sample(S, P, k));
+    },
     until: heldAtEnd,
     draw: function () {
       var s = refresh();
+      /* under reduced motion the graphs are drawn when the run is not playing, so nothing scrolls */
+      if (!(loop.running && reduced())) drawGraphs();
       /* a change of motion while it runs is a discrete event: said once, never per frame */
       if (loop.running && s.id !== lastStatus && (s.id === 'stuck' || s.id === 'still' || s.id === 'end' || s.id === 'endStill')) announcer.announce(s.text + '.');
       lastStatus = s.id;
     },
-    onReset: function () { S.x = 0; S.v = 0; if (window.__ready) refresh(); }
+    onReset: function () { S.x = 0; S.v = 0; pending = null; rec.clear(); rec.push(0, G.sample(S, P, 0)); if (window.__ready) refresh(); }
   });
   var playBtn = $('play'), speedOut = $('speed');
   function showSpeed() { speedOut.textContent = loop.speed + 'x'; }
@@ -361,7 +434,7 @@
     if (reason === 'hidden') announcer.announce(loop.hiddenNote);
     else if (reason === 'user') announcer.announce('Paused. ' + describe());
   });
-  loop.on('end', function () { refresh(); announcer.announce(describe()); });
+  loop.on('end', function () { refresh(); drawGraphs(); announcer.announce(describe()); });
   loop.on('speed', function () { showSpeed(); announcer.announce('Speed ' + loop.speed + 'x.'); });
   function play() {
     if (loop.running) { loop.pause('user'); return; }
@@ -391,8 +464,19 @@
       panel.set('surface', M.surfaceFor(val), { silent: true });
     }
     P = M.clampParams(P);
+    recordNow();
     refresh();
+    drawGraphs();
   });
+  var graphPanel = window.graphPanel = SimKit.controls($('ctlGraphs'), [
+    { type: 'toggle', id: 'accel', label: 'Show acceleration graph', value: false, hint: 'A third graph, beside position and velocity.' }
+  ], { legend: 'Graphs' });
+  graphPanel.onChange(function (id, val) {
+    if (id !== 'accel') return;
+    showAccel = !!val;
+    buildGraphs();
+  });
+  SimKit.motion.onChange(function () { buildGraphs(); });
 
   /* ── snapshot ── */
   $('shot').addEventListener('click', function () {
@@ -408,18 +492,23 @@
   /* for the suite */
   window.fm = {
     state: S, params: function () { return P; }, forces: forces, describe: describe, refresh: refresh,
-    set: function (x, v) { loop.pause('user'); S.x = x; S.v = v; refresh(); },
+    set: function (x, v) { loop.pause('user'); S.x = x; S.v = v; pending = null; rec.clear(); rec.push(loop.time, G.sample(S, P, loop.stepCount)); refresh(); drawGraphs(); },
     setParams: function (p) {
       P = M.clampParams(Object.assign({}, P, p));
       panel.setValues({ mass: P.m, push: P.F, pushing: P.pushing, mu: P.mu, surface: M.surfaceFor(P.mu) }, { silent: true });
+      recordNow();
       refresh();
+      drawGraphs();
     },
+    drawGraphs: function () { drawGraphs(); },
     px: px, halfW: halfW, geometry: { PX0: PX0, PX1: PX1, RAIL: RAIL, ROW: ROW, ROOM: ROOM, W: W }
   };
 
   window.__ready = true;
   drawTrack();
   showSpeed();
+  rec.push(0, G.sample(S, P, 0));
+  buildGraphs();
   refresh();
 })();
 </script>

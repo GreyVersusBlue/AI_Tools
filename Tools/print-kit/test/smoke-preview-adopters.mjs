@@ -66,6 +66,7 @@
 //   Tools/132-mentor-sentence.html
 //   Tools/133-figurative-language-lab.html
 //   Tools/136-reading-sorts.html
+//   Tools/137-equation-balance.html
 //   Tools/134-economy-classroom-sim.html
 //   Tools/135-context-clues-practice.html
 //   Tools/120-graphic-organizer-maker.html
@@ -1289,6 +1290,28 @@ const TOOLS = [
     ],
   },
   {
+    // 137 (AI-259): portrait Letter, the worked solution: the start, each step done to both sides and the check.
+    // The equation and the steps are never stored, so each state is typed on the page; a one-sided step is never printed.
+    n: '137', file: '137-equation-balance.html', piece: '.eb-sheet li, .eb-sheet .eb-check, .eb-sheet .eb-open', paper: LETTER,
+    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: ' the steps', label: 'Preview the steps' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => {
+      if (s.load) { await page.fill('#eqInput', s.load); await page.click('#loadBtn'); }
+      for (const [o, n] of s.ops || []) {
+        const xs = o.endsWith('x');
+        if (xs) await page.check('#xToggle'); else await page.uncheck('#xToggle');
+        await page.fill('#amountInput', String(n));
+        await page.click(`#opsRow [data-op="${xs ? o.slice(0, -1) : o}"]`);
+      }
+    },
+    states: [
+      { name: 'a first visit (2x + 3 = 11, no steps)', pages: [1] },
+      { name: '5x − 4 = 3x + 8 solved', load: '5x - 4 = 3x + 8', ops: [['subx', 3], ['add', 4], ['div', 2]], pages: [1] },
+      { name: 'thirty steps', load: '2x + 3 = 11', ops: [...Array(14)].flatMap(() => [['add', 1], ['sub', 1]]).concat([['sub', 3], ['div', 2]]), pages: [3] },
+    ],
+  },
+  {
     // 111 (AI-158): portrait Letter; the blank organizer (stems on, two or three evidence boxes; one page) and
     // the finished paragraph (marked, then plain), each with its Preview
     n: '111', file: '111-cer-argument-builder.html', piece: '.cer-sheet h3, .cer-sheet .sbox, .cer-sheet .part, .cer-sheet .plain-h, .cer-sheet .plain span', paper: LETTER, several: true,
@@ -1500,7 +1523,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136 and 138 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136 and 138 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

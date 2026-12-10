@@ -40,7 +40,14 @@
  *   makeEquation(kind, rng)   { kind, eq, x }: 'one-step' (x + a = c, x − a = c or ax = c;
  *                             x 1-12, a 2-9), 'two-step' (ax ± b = c; x −9..9 not 0, a 2-6,
  *                             b 1-12), 'both-sides' (ax + b = cx + d; a > c, both 1-8, b and
- *                             d −12..12, x −9..9). Always a whole-number solution, x.
+ *                             d −12..12, x −9..9 not 0). Always a whole-number solution, x.
+ *                             (Not 0 since AI-259: at x = 0 an x weighs nothing, so adding
+ *                             3x to one side would leave the beam level.)
+ *   oneSided(eq, op, n, side, v)  { eq, error, heavier, why }: apply() to side 'l' or 'r' only,
+ *                             and which pan is now heavier at x = v ('left', 'right'), or null
+ *                             with why the beam stays level: 'identity' (adding 0, multiplying
+ *                             by 1), 'x-zero' (an x term when v is 0), 'side-zero' (multiplying
+ *                             or dividing a side that weighs 0 at v). Those are the only three.
  *   normalizeSettings(s)      { kind } with the kind one of KINDS
  *
  * The page keeps the steps in memory only; nothing here stores anything.
@@ -366,7 +373,8 @@
     } else {
       for (var tries = 0; ; tries++) {
         c = int(rng, 1, 7); a = int(rng, c + 1, 8);
-        x = int(rng, -9, 9); b = int(rng, -12, 12);
+        do { x = int(rng, -9, 9); } while (x === 0);
+        b = int(rng, -12, 12);
         d = (a - c) * x + b;
         if ((d >= -12 && d <= 12) || tries > 200) break;
       }
@@ -374,6 +382,25 @@
       e = make(R(a), R(b), R(c), R(d));
     }
     return { kind: kind, eq: e, x: x };
+  }
+
+  /* An operation on one side only, for the teacher's demonstration. The difference it makes is
+     (new side − old side) at v: n for add, n·v for an x term, V(k − 1) or V(1/k − 1) for
+     multiplying or dividing a side worth V; so it is 0 only in the three cases named. */
+  function oneSided(e, op, n, where, v) {
+    if (where !== 'l' && where !== 'r') return fail('Pick the left or the right side.');
+    var r = apply(e, op, n, where);
+    if (!r.eq) return { eq: null, error: r.error, heavier: null, why: null };
+    var d = imbalance(r.eq, v);
+    var heavier = isZero(d) ? null : (d.n > 0 ? 'left' : 'right');
+    var why = null;
+    if (!heavier) {
+      var amt = toRat(n);
+      var xTerm = op === 'addx' || op === 'subx';
+      var identity = (op === 'mul' || op === 'div') ? eq(amt, ONE) : isZero(amt);
+      why = identity ? 'identity' : xTerm ? 'x-zero' : 'side-zero';
+    }
+    return { eq: r.eq, error: null, heavier: heavier, why: why };
   }
 
   function normalizeSettings(s) {
@@ -384,7 +411,7 @@
   root.EqBalance = {
     MINUS: MINUS, DIVIDE: DIVIDE, KINDS: KINDS, KIND_LABEL: KIND_LABEL, OPS: OPS, MAX_TILT: MAX_TILT, SEED: SEED,
     rat: rat, toRat: toRat, add: add, sub: sub, mul: mul, div: div, neg: neg, eq: eq, isZero: isZero, isInt: isInt, fmt: fmt,
-    make: make, parse: parse, apply: apply, opText: opText,
+    make: make, parse: parse, apply: apply, opText: opText, oneSided: oneSided,
     describe: describe, sideText: sideText, xTerm: xTerm, solved: solved, valueOf: valueOf, hasXBothSides: hasXBothSides,
     solution: solution, evalSide: evalSide, imbalance: imbalance, tilt: tilt, check: check, substText: substText,
     makeRng: makeRng, normalizeSeed: normalizeSeed, makeEquation: makeEquation, normalizeSettings: normalizeSettings
