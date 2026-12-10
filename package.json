@@ -358,6 +358,8 @@
     "test:citation-page": "node Tools/citation-generator/test/smoke-cite-page.mjs",
     "test:seminar-queue-core": "node Tools/socratic-seminar-prep-organizer/test/ss-queue.test.mjs",
     "test:seminar": "node Tools/socratic-seminar-prep-organizer/test/smoke-seminar.mjs",
+    "test:seminar-sheets-core": "node Tools/socratic-seminar-prep-organizer/test/ss-sheets.test.mjs",
+    "test:seminar-sheets": "node Tools/socratic-seminar-prep-organizer/test/smoke-sheets.mjs",
     "test:economy-sim": "node Tools/economy-classroom-sim/test/ecs-engine.test.mjs",
     "test:economy-sim-smoke": "node Tools/economy-classroom-sim/test/smoke-economy.mjs",
     "test:context-clues-data": "node Tools/context-clues-practice/test/cc-data.test.mjs",
