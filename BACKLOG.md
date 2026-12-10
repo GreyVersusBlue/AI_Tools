@@ -14951,7 +14951,7 @@ Play/Step/Skip/speed, three predict questions, snapshot, fullscreen (AI-233, v77
 (`sm-particles.js`, `StatesParticles`: 96 particles driven by `stateAt()`, speed arrows, the reduced-motion still frame;
 AI-261, v804; gas kept above the liquid on the boiling plateau, AI-271, v811); and the mystery substance with its points
 hidden until Reveal, the seven presets (`StatesModel.PRESETS`), the `?sim=` share link and the one-page observation sheet
-(AI-278, v820): see HISTORY.*
+(AI-278, v821): see HISTORY.*
 
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 - **Not verified — the observation sheet on paper.** One page in the preview and in Chromium's PDF for every preset and
@@ -15092,17 +15092,10 @@ the spec's three shipped 2026-12-07 (AI-246, v786): the model (`rb-model.js`, `R
 angle, Fresnel, the lateral shift, `trace()` over mirrors and polygon blocks with the 30-interaction cap), the ray box (1, 3
 or 5 rays; drag, turning handle, slider, `[` and `]`), the plane mirror and the slab (glass, acrylic, water, custom 1.00 to
 2.50), normals, protractor, angle labels and the readouts at the selected hit, Next hit, the two presets "Plane mirror:
-reflection law" and "Into a glass slab", the predict questions (a) and (b), snapshot, fullscreen: see HISTORY.*
+reflection law" and "Into a glass slab", the predict questions (a) and (b), snapshot, fullscreen. Part 2 shipped
+2026-12-10 (AI-279, v820): the 60-degree prism and the semicircular block (a true arc in the model), a turning handle for
+every block, the four new presets in a "Start from" menu, the dispersion note, predict question (c): see HISTORY.*
 
-- **Part 2 — the prism, the semicircle and total internal reflection.** Add "Prism" (60 degrees) and "Semicircle block" (a
-  D shape: a polygon of enough sides that the curved face reads as round, the flat face's normal through the centre) to the
-  Object choice, through `RayModel.trace` (it already takes any polygon and does total internal reflection: the pure suite
-  holds TIR at 42 and 45 degrees). The readout already says "Total internal reflection" and "None: no light leaves". The
-  presets "Bending away: glass to air at 40 degrees", "Total internal reflection" (the glass semicircle, aimed at the flat
-  face's centre through the curved face so it meets the flat face at 45) and "Prism", and "Water to air" (critical 48.6);
-  the page's "dispersion is not modelled" note by the prism; predict question (c) (45 inside glass: reflects completely,
-  critical 41.1). The spec's smoke items: the TIR preset shows no transmitted ray and the readout says so. A rotation
-  handle for the blocks if the semicircle needs one. Extend `smoke-ray-box.mjs`'s layout loop to both objects.
 - **Part 3 — weak reflections, the periscope, print.** "Show weak reflections" (default off; `trace(..., { weak: true })`
   already returns `kind: 'weak'` segments with Fresnel intensities: draw them fainter, and drop "(a faint reflection, not drawn)" from
   the reflection readout when they show), "Two mirrors (periscope)" (two mirrors at 45 degrees; the pure suite already holds

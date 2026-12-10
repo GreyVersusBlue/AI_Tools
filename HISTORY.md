@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-278 S04 part 3 (selector line code): 139 States of Matter's mystery substance, presets, share link and printed sheet (improvement list row 125, 2026-12-10, `CACHE_VERSION` v820, built as v818 and moved above AI-273's v818 and AI-277's v819; no decision numbers)
+## AI-278 S04 part 3 (selector line code): 139 States of Matter's mystery substance, presets, share link and printed sheet (improvement list row 125, 2026-12-10, `CACHE_VERSION` v821, built as v818 and moved above AI-273's v818, AI-277's v819 and AI-279's v820; no decision numbers)
 
 - **What shipped.** The last of S04's three parts. A "What is heated" card under the readouts: Water or Mystery substance
   (`StatesModel.mystery()`, already in the model since part 1), its "Melting point (°C)" and "Boiling point (°C)" sliders
@@ -56,6 +56,54 @@ to add a to-do to this file, it belongs there instead.
   1024x768, and 360 px. The part 1/2 suite still passes (128).
 - **Not verified.** Nothing printed on paper. No teacher has run the mystery-substance activity. The particle box is still
   380x380, not 540x540 (AI-271's entry says why).
+
+## AI-279 S20 part 2 (selector line code): 148 Light & Mirrors gets the prism, the semicircular block and total internal reflection (improvement list row 138, 2026-12-10, `CACHE_VERSION` v820, built as v819 and moved above AI-277's v819; no decision numbers)
+
+Part 2 of the spec's three. Part 3 (the weak reflections drawn on the stage, the periscope, print) is in BACKLOG.md's 148 section.
+
+- **The model.** `RayModel.prism(c, side, angle, n)` is an equilateral triangle (a polygon block, so `trace()` needed nothing
+  new for it). `RayModel.semicircle(c, r, angle, n)` is **a true arc, not a polygon**: `edgesOf()` gives it a flat face (a
+  diameter through c) and an arc edge, `hitArc()` intersects a ray with the circle and keeps the crossing on the dome's half,
+  and the normal there is (q - c) / r. BACKLOG's part-2 note had suggested "a polygon of enough sides"; with facets, a ray aimed
+  at the centre lands off a facet's middle and bends by up to half a facet, so the TIR preset would read 45.3 rather than 45.0.
+  Hits now carry `face` ('flat' or 'curved', null for others); `outline(obj)` samples any object for drawing and suites.
+- **The page.** Object gains Prism and Semicircle block; every block (the slab too) gets a round turning handle, and [ and ]
+  turn whichever block has focus. **When the middle ray is aimed through the semicircle's centre, turning the ray box swings
+  it round that centre** (not round where the ray first lands, as part 1 does), so the ray stays radial and the angle at the
+  flat face is the ray angle plus the block's turn. The presets are now one "Start from" menu (six would have wrapped the
+  toolbar at 1024 px): the old two plus "Bending away: glass to air at 40°" (77.7, critical 41.1), "Total internal
+  reflection" (45, the flat-face hit selected), "Prism" (glass, turned 20, ray at 75: 35.0 in, 22.2; 37.8, 68.8 out) and
+  "Water to air" (48: 82.1, critical 48.6; one ] passes it). This replaced part 1's two preset buttons, so the suite's clicks
+  on `#presetMirror`/`#presetSlab` became `selectOption('#preset', …)`: a deliberate change to what part 1's suite encoded.
+  The dispersion note shows only with the prism; predict question (c) is the spec's, onShow the TIR preset. The prism's and
+  the semicircle's material label is level text placed at whichever of a few spots is clearest of the rays, the normals, the
+  selected hit's arcs and the handles: inside the block when one is 18 px clear, otherwise beside it (it usually ends up
+  beside it: inside, the normal or a ray almost always passes through). Readouts name the face ("2 of 3: glass to air
+  (flat face)").
+- **The checker.** `Tools/ray-box/test/_rb-check.mjs` is an independent tracer (no code shared with the model: its own prism
+  corners, its own line and circle crossings, Snell and TIR in textbook form). `npm run test:ray-box-shapes` compares the
+  model hit by hit over 8,000 random rays at random prisms and semicircles (place, turn, index 1.00 to 2.50 and the four
+  materials) and 600 rays through the semicircle's centre: point, incidence, refraction, n1, n2, face, critical angle, and
+  TIR exactly when incidence passes asin(n2 / n1), to 1e-6 degrees and to the page's one decimal (skipping values within
+  1e-6 of a rounding edge). 14 planted bugs, each caught (Snell inverted, angle from the surface, the arc's normal wrong, the
+  arc on the wrong half, the far crossing first, a whole circle, the flat face a radius, the semicircle not turning, prism
+  corners 90 apart, the prism at its inscribed size, TIR early, the critical angle inverted, leaving into the block's index,
+  the arc's normal ignored). In the browser, `smoke-ray-box.mjs` drives 300 random prism and semicircle setups and checks,
+  at every hit, that the readouts and the stage labels equal the checker's values and that the angles measured off the drawn
+  SVG lines (ray in, ray out, the drawn normal) equal the readouts to 0.06 degrees. The rays through the centre showed acos
+  float noise of about 1e-6 degrees at the curved face, so that one tolerance is 1e-4 (the page shows 0.0).
+- **Physics wording, second-model review.** A Sonnet review recomputed every preset, readout and sentence: 11 of 13 items
+  right first time. It caught two expected values *I* had written into the smoke suite without computing them (35 at the flat
+  face leaves at 60.7, not 62.8; water at 39 leaves at 57.0, not 57.1): the page was right and the suite was wrong, and the
+  first run said so. Also "meets the flat face at the ray's angle" now says "(plus any turn of the block)".
+- **Part 1's verifier note, the SVG stage.** The note said HISTORY does not say why the stage is SVG and not the spec's
+  canvas; AI-246's entry above does say it (every kit sim draws in SVG, its text can be measured, and `SimKit.drag` handles
+  are SVG elements). Said again here so it is easy to find: part 2 kept SVG for the same reasons, and the drawn-angle check
+  depends on reading the drawn lines back.
+- **The spec's air-to-water number** is 22.03 (asin(0.5 / 1.333) = 22.0301), not 22.02, as AI-246 recorded; unchanged.
+- **Not verified:** a real projector; a touch screen dragging the block handle; a screen reader on the new drag targets.
+  The refraction label can sit over the outgoing ray far from the hit (the label placement avoids text and handles, not
+  rays: part 1's rule, unchanged).
 
 ## AI-277 second fix for AI-260 (selector line code): 138 Transformations Board's long decimals and closing a polygon with a too-long area (improvement list row 124's verifier faults on AI-270, 2026-12-10, `CACHE_VERSION` v819, built as v818 and moved above AI-273's v818; no decision numbers)
 
