@@ -1,4 +1,5 @@
-// smoke-ray-box.mjs — 148 Light & Mirrors in a real browser (S20 part 1, AI-246: the plane mirror and the slab).
+// smoke-ray-box.mjs — 148 Light & Mirrors in a real browser (S20 part 1, AI-246: the plane mirror and the slab; part 2,
+// AI-279: the prism, the semicircular block and total internal reflection).
 //
 //   node Tools/ray-box/test/smoke-ray-box.mjs   (npm run test:ray-box-smoke)
 //
@@ -18,9 +19,21 @@
 // nothing offsite, and no text says light "wants" anything or calls it a particle. Run it again with FONTCONFIG_FILE
 // pointing at a DejaVu-only fonts.conf (as CI). Exits 1 on any failure.
 //
+// Part 2 (AI-279): the presets are one "Start from" menu. BENDING AWAY (glass semicircle, 40 at the flat face: 77.7,
+// away, critical 41.1); TOTAL INTERNAL REFLECTION (45 at the flat face: no transmitted ray, nothing below the flat face,
+// the readout says "None: no light leaves" and "Total internal reflection", the curved face crossed along its normal);
+// WATER TO AIR (48: 82.1, critical 48.6; ] turns the box round the centre to 49 and it is total internal reflection);
+// the PRISM (35.0 in, 22.2; 37.8, 68.8 out; the dispersion note shows only with the prism); predict question (c); the
+// block's handle and [ ] turn the prism and the semicircle. THE DRAWN ANGLES AND THE READOUTS AGAINST AN INDEPENDENT
+// CHECKER (_rb-check.mjs): for 300 random setups of the prism and the semicircle (place, turn, index, ray angle, every
+// hit of the middle ray), the readouts and the stage labels equal the checker's values to one decimal, and the angles
+// measured off the drawn SVG lines (the ray in, the ray out, the normal) equal the readouts to 0.06 degrees. The layout
+// loop covers both new objects in three materials, and the 360 px check both new presets.
+//
 // Port 9250.
 /* global RayModel -- the page's model global, read inside page.evaluate() */
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
+import { follow, one, onEdge } from './_rb-check.mjs';
 
 const PORT = 9250;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -61,7 +74,7 @@ try {
   ok(Math.abs(refl - 150) < 1e-6, `the reflected ray goes up at 30 degrees from the normal (angle from down ${refl})`);
 
   /* ── the slab preset: the emergent ray is parallel to the incident one ── */
-  await page.click('#presetSlab');
+  await page.selectOption('#preset', 'slab');
   eq(await readAll(), ['1 of 2: air to glass', '30.0°', '30.0° (a faint reflection, not drawn)', '19.2°', '1.00', '1.52', 'None: going into a higher index (n2 is larger)', 'Bends toward the normal'], 'into the glass slab: 30.0 in, 19.2 refracted, toward the normal');
   ok(/^Preset: Into a glass slab\. From air to glass: angle of incidence 30\.0 degrees\. Angle of refraction 19\.2 degrees\. Bends toward the normal\. The ray leaves the slab parallel/.test(await last()), 'the preset is announced');
   const geo = await page.evaluate(() => {
@@ -91,7 +104,7 @@ try {
   eq([await readout('incidence'), await readout('refraction'), await readout('does')], ['0.0°', '0.0°', 'Crosses along the normal without bending'], 'straight down: no bending');
 
   /* ── keyboard rotate changes the angle ── */
-  await page.click('#presetMirror');
+  await page.selectOption('#preset', 'mirror');
   await page.focus('[data-drag="box"]');
   await page.keyboard.press(']');
   eq([await angle(), await page.evaluate(() => window.panel.get('angle')), await readout('incidence')], [31, 31, '31.0°'], '] on the ray box: 31 degrees, the slider follows, incidence 31.0');
@@ -111,14 +124,14 @@ try {
   for (let i = 0; i < 10; i++) await page.keyboard.press('}');
   eq(await angle(), 80, 'and stops at 80');
   ok(/at its limit/.test(await last()), 'saying so');
-  await page.click('#presetMirror');
+  await page.selectOption('#preset', 'mirror');
   const bx = await page.evaluate(() => ({ ...window.rb.state.box }));
   await page.focus('[data-drag="box"]');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Shift+ArrowDown');
   const bx2 = await page.evaluate(() => ({ ...window.rb.state.box }));
   ok(Math.abs(bx2.x - bx.x - 5) < 1e-6 && Math.abs(bx2.y - bx.y - 25) < 1e-6, `arrows move the ray box 5 px, Shift 25 (${bx.x},${bx.y} -> ${bx2.x},${bx2.y})`);
-  await page.click('#presetMirror');
+  await page.selectOption('#preset', 'mirror');
   await page.focus('[data-drag="mirror"]');
   await page.keyboard.press('[');
   eq([await page.evaluate(() => window.rb.state.mirror.angle), await readout('incidence'), await readout('reflection')], [-1, '29.0°', '29.0°'], '[ on the mirror turns it 1 degree (its normal tips toward the ray): incidence and reflection 29.0, still equal');
@@ -127,13 +140,13 @@ try {
   await page.focus('[data-drag="mirror-handle"]');
   await page.keyboard.press('ArrowDown');
   eq(await page.evaluate(() => window.rb.state.mirror.angle), 10, 'Down on the mirror’s handle turns it 1');
-  await page.click('#presetSlab');
+  await page.selectOption('#preset', 'slab');
   await page.focus('[data-drag="slab"]');
   await page.keyboard.press(']');
   eq(await page.evaluate(() => window.rb.state.slab.angle), 1, '] on the slab turns it');
 
   /* ── rays, protractor, no object ── */
-  await page.click('#presetSlab');
+  await page.selectOption('#preset', 'slab');
   await page.evaluate(() => window.panel.set('rays', '5'));
   eq(await page.evaluate(() => new Set(window.rb.state.trace.segments.map(s => s.ray)).size), 5, '5 rays');
   eq(await readout('incidence'), '30.0°', 'the readouts are the middle ray’s');
@@ -157,6 +170,144 @@ try {
   eq(await readout('refraction'), '19.2°', 'the second question reveals the slab: 19.2, toward the normal');
   await page.evaluate(() => window.gate.close());
 
+  /* ── part 2: the semicircle, total internal reflection, the prism ── */
+  const opts = await page.evaluate(() => [...document.querySelectorAll('#preset option')].map(o => o.textContent));
+  eq(opts, ['A setup…', 'Plane mirror: reflection law', 'Into a glass slab', 'Bending away: glass to air at 40°', 'Total internal reflection', 'Prism', 'Water to air'], 'the Start from menu holds the six presets');
+  await page.selectOption('#preset', 'away');
+  eq(await readAll(), ['2 of 2: glass to air (flat face)', '40.0°', '40.0° (a faint reflection, not drawn)', '77.7°', '1.52', '1.00', '41.1°', 'Bends away from the normal'], 'bending away: glass to air at 40, 77.7, critical 41.1');
+  eq(await page.evaluate(() => document.getElementById('preset').value), '', 'the menu goes back to "A setup…"');
+  await page.selectOption('#preset', 'tir');
+  eq(await readAll(), ['2 of 3: glass to air (flat face)', '45.0°', '45.0°', 'None: no light leaves', '1.52', '1.00', '41.1°', 'Total internal reflection'], 'the TIR preset: 45 at the flat face, no light leaves, the readout says so');
+  ok(/total internal reflection: no light leaves\./.test(await page.textContent('#what')), 'the side sentence says no light leaves');
+  ok(/45 degrees is past glass’s critical angle of 41\.1 degrees/.test(await last()), 'the preset is announced with the critical angle');
+  const tirGeo = await page.evaluate(() => {
+    const S = window.rb.state, c = S.semicircle.c, segs = S.trace.segments.filter(s => s.ray === 0 && s.kind === 'main');
+    return { below: segs.some(s => s.y0 > c.y + 0.5 || s.y1 > c.y + 0.5), n: segs.length, kinds: window.rb.hits().map(h => h.kind + ':' + h.face),
+      labels: [...document.querySelectorAll('#labels text')].map(t => t.textContent) };
+  });
+  ok(!tirGeo.below && tirGeo.n === 4, `the TIR preset shows no transmitted ray: nothing below the flat face (${tirGeo.n} segments)`);
+  eq(tirGeo.kinds, ['refract:curved', 'tir:flat', 'refract:curved'], 'in by the curved face, totally reflected at the flat face, out by the curved face');
+  eq(tirGeo.labels, ['incidence 45.0°', 'reflection 45.0°'], 'the stage labels incidence and reflection, no refraction');
+  await page.evaluate(() => { window.rb.state.sel = 0; window.rb.refresh(); });
+  eq([await readout('incidence'), await readout('refraction'), await readout('does')], ['0.0°', '0.0°', 'Crosses along the normal without bending'], 'aimed at the centre, the ray crosses the curved face along its normal');
+  await page.selectOption('#preset', 'water');
+  eq(await readAll(), ['2 of 2: water to air (flat face)', '48.0°', '48.0° (a faint reflection, not drawn)', '82.1°', '1.333', '1.00', '48.6°', 'Bends away from the normal'], 'water to air at 48: 82.1, critical 48.6');
+  await blur();
+  await page.keyboard.press(']');
+  eq([await angle(), await readout('hit'), await readout('incidence'), await readout('refraction'), await readout('does')], [49, '2 of 3: water to air (flat face)', '49.0°', 'None: no light leaves', 'Total internal reflection'], '] turns the box round the centre: 49 at the flat face, past the critical angle');
+  await page.keyboard.press('Shift+BracketLeft');
+  eq([await angle(), await readout('incidence'), await readout('refraction')], [39, '39.0°', '57.0°'], 'Shift+[ to 39: the ray still goes through the centre, 57.0 out (1.333 sin 39 = 0.8389)');
+  /* the block turns: [ on the semicircle and its handle */
+  await page.selectOption('#preset', 'tir');
+  await page.focus('[data-drag="semicircle"]');
+  await page.keyboard.press('Shift+BracketLeft');
+  eq([await page.evaluate(() => window.rb.state.semicircle.angle), await readout('incidence'), await readout('refraction')], [-10, '35.0°', '60.7°'], 'Shift+[ on the semicircle turns it -10: the ray now meets the flat face at 35.0 and leaves at 60.7 (1.52 sin 35 = 0.8718)');
+  await page.focus('[data-drag="block-handle"]');
+  await page.keyboard.press('ArrowDown');
+  eq(await page.evaluate(() => window.rb.state.semicircle.angle), -9, 'Down on the block handle turns it 1');
+  await page.keyboard.press(']');
+  eq(await page.evaluate(() => window.rb.state.semicircle.angle), -8, '] on the block handle turns it 1');
+  /* the prism */
+  ok(await page.evaluate(() => document.getElementById('prismNote').hidden), 'the dispersion note is hidden without the prism');
+  await page.selectOption('#preset', 'prism');
+  eq(await readAll(), ['1 of 2: air to glass', '35.0°', '35.0° (a faint reflection, not drawn)', '22.2°', '1.00', '1.52', 'None: going into a higher index (n2 is larger)', 'Bends toward the normal'], 'the prism: 35.0 in, 22.2, toward the normal');
+  await page.click('[data-sim-control="next"] button');
+  eq(await readAll(), ['2 of 2: glass to air', '37.8°', '37.8° (a faint reflection, not drawn)', '68.8°', '1.52', '1.00', '41.1°', 'Bends away from the normal'], 'and out: 37.8 in, 68.8, away from the normal');
+  ok(!(await page.evaluate(() => document.getElementById('prismNote').hidden)) && /dispersion/.test(await page.textContent('#prismNote')), 'the dispersion note shows with the prism');
+  eq(await page.evaluate(() => window.rb.state.prism.angle), 20, 'the prism preset turns the prism 20 degrees');
+  await page.focus('[data-drag="prism"]');
+  await page.keyboard.press(']');
+  eq(await page.evaluate(() => window.rb.state.prism.angle), 21, '] on the prism turns it');
+  await page.evaluate(() => window.panel.set('object', 'semicircle'));
+  ok(await page.evaluate(() => document.getElementById('prismNote').hidden), 'the note goes with the prism');
+  ok(!(await page.evaluate(() => window.panel.control('material').querySelector('input').disabled)), 'Material is on for the semicircle');
+  /* predict (c) */
+  await page.evaluate(() => { window.gate.show('tir'); });
+  ok(/Inside glass, the ray meets the boundary with air 45 degrees from the normal/.test(await page.evaluate(() => window.gate.el.textContent)), 'the third question is (c), 45 inside glass');
+  ok(await page.evaluate(() => document.getElementById('svg').classList.contains('sim-veiled')), 'and the picture is veiled');
+  await page.evaluate(() => { window.gate.choose('reflects'); window.gate.reveal(); });
+  eq([await readout('incidence'), await readout('does')], ['45.0°', 'Total internal reflection'], 'Reveal shows the semicircle at 45: total internal reflection');
+  ok(/critical angle is 41\.1 degrees/.test(await page.evaluate(() => window.gate.el.textContent)), 'the explanation gives the critical angle 41.1');
+  await page.evaluate(() => window.gate.close());
+
+  /* ── the drawn angles and the readouts against the independent checker ── */
+  {
+    let seed = 2790;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    const bad = [];
+    let cases = 0, hitsSeen = 0, tirSeen = 0;
+    for (let k = 0; k < 300 && bad.length < 20; k++) {
+      const object = k % 2 ? 'prism' : 'semicircle';
+      const mats = ['glass', 'acrylic', 'water', 'custom'], material = mats[Math.floor(rnd() * 4)];
+      const index = Math.round((1 + rnd() * 1.5) * 100) / 100;
+      const c = { x: 330 + Math.round(rnd() * 240), y: object === 'prism' ? 300 + Math.round(rnd() * 100) : 380 + Math.round(rnd() * 80) };
+      const turn = Math.round(rnd() * 60 - 30), a = Math.round(rnd() * 140 - 70);
+      const through = object === 'semicircle' && rnd() < 0.5;
+      const st = await page.evaluate(({ object, material, index, c, turn, a, through }) => {
+        const S = window.rb.state;
+        window.panel.setValues({ object, material, index }, { silent: true });
+        S.object = object; S.material = material; S.index = index; S.rays = 1; S.normals = true; S.angles = true; S.protractor = false;
+        S[object] = { c, angle: turn };
+        window.rb.refresh();
+        window.rb.setAngle(a);
+        /* aim: through the semicircle's centre, or at a point on the block's own circle */
+        const d = RayModel.dirOf(S.angle);
+        const tgt = through ? c : { x: c.x + (object === 'prism' ? 40 : 60) * Math.cos(a), y: c.y - 20 + (object === 'prism' ? 40 : 30) * Math.sin(a * 3) };
+        S.box = { x: tgt.x - d.x * 330, y: tgt.y - d.y * 330 };
+        window.rb.refresh();
+        const f = { x: S.box.x + d.x * 38, y: S.box.y + d.y * 38 };
+        return { f, d, n: S.material === 'custom' ? S.index : RayModel.MATERIALS[S.material].n, angle: S.angle, hits: window.rb.hits().length };
+      }, { object, material, index, c, turn, a, through });
+      const shape = object === 'prism' ? { kind: 'prism', c, side: 280, angle: turn } : { kind: 'semicircle', c, r: 170, angle: turn };
+      const want = follow({ x: st.f.x, y: st.f.y, dx: st.d.x, dy: st.d.y }, shape, st.n);
+      const tag = `${object} ${material}${material === 'custom' ? ' ' + index : ''} at (${c.x}, ${c.y}) turned ${turn}, ray ${st.angle}`;
+      cases++;
+      if (want.length !== st.hits) { bad.push(`${tag}: the page has ${st.hits} hits, the checker ${want.length}`); continue; }
+      for (let sel = 0; sel < want.length; sel++) {
+        const w = want[sel];
+        const got = await page.evaluate(sel => {
+          const S = window.rb.state; S.sel = sel; window.rb.refresh();
+          const h = window.rb.selected();
+          const val = id => document.querySelector(`[data-sim-readout="${id}"] [data-sim-part="value"]`).textContent;
+          /* the angles off the drawn lines: the ray segments meeting at the hit, and the selected normal */
+          const lines = [...document.querySelectorAll('#rays line.rb-ray[data-ray="0"]')].map(l => ['x1', 'y1', 'x2', 'y2'].map(k => +l.getAttribute(k)));
+          const nl = document.querySelector('.rb-normal-sel');
+          const nv = nl ? ['x1', 'y1', 'x2', 'y2'].map(k => +nl.getAttribute(k)) : null;
+          const P = h.point;
+          const into = lines.find(L => Math.hypot(L[2] - P.x, L[3] - P.y) < 0.02);
+          const outOf = lines.find(L => Math.hypot(L[0] - P.x, L[1] - P.y) < 0.02);
+          return { inc: val('incidence'), refr: val('refraction'), refl: val('reflection'), crit: val('critical'), does: val('does'),
+            labels: [...document.querySelectorAll('#labels text')].map(t => t.textContent), into, outOf, nv, tir: h.tir, face: h.face || null };
+        }, sel);
+        hitsSeen++; if (w.tir) tirSeen++;
+        const at = `${tag} hit ${sel + 1}`;
+        if (!onEdge(w.i) && got.inc !== one(w.i) + '°') bad.push(`${at}: incidence reads ${got.inc}, the checker ${one(w.i)}°`);
+        if (w.tir) { if (got.refr !== 'None: no light leaves' || got.does !== 'Total internal reflection') bad.push(`${at}: total internal reflection, but the readouts say ${got.refr} / ${got.does}`); }
+        else if (!onEdge(w.t) && got.refr !== one(w.t) + '°') bad.push(`${at}: refraction reads ${got.refr}, the checker ${one(w.t)}°`);
+        if (w.crit !== null && !onEdge(w.crit) && got.crit !== one(w.crit) + '°') bad.push(`${at}: critical angle reads ${got.crit}, the checker ${one(w.crit)}°`);
+        if (got.tir !== w.tir) bad.push(`${at}: tir ${got.tir}, the checker ${w.tir}`);
+        if (object === 'semicircle' && got.face !== w.face) bad.push(`${at}: face ${got.face}, the checker ${w.face}`);
+        /* the labels on the stage say the readouts */
+        const li = got.labels.find(t => t.startsWith('incidence ')), lt = got.labels.find(t => t.startsWith('refraction ')), lr = got.labels.find(t => t.startsWith('reflection '));
+        if (li !== 'incidence ' + got.inc) bad.push(`${at}: the stage says "${li}", the readout ${got.inc}`);
+        if (!w.tir && lt !== 'refraction ' + got.refr) bad.push(`${at}: the stage says "${lt}", the readout ${got.refr}`);
+        if (w.tir && (lt || lr !== 'reflection ' + got.refl)) bad.push(`${at}: at total internal reflection the stage says "${lt || lr}"`);
+        /* the drawn geometry: the angle between each drawn ray and the drawn normal */
+        if (got.into && got.outOf && got.nv) {
+          const nx = got.nv[2] - got.nv[0], ny = got.nv[3] - got.nv[1], nl = Math.hypot(nx, ny);
+          const angTo = L => { const x = L[2] - L[0], y = L[3] - L[1]; return Math.acos(Math.min(1, Math.abs(x * nx + y * ny) / (Math.hypot(x, y) * nl))) * 180 / Math.PI; };
+          const lenOf = L => Math.hypot(L[2] - L[0], L[3] - L[1]);
+          if (lenOf(got.into) > 40 && Math.abs(angTo(got.into) - parseFloat(got.inc)) > 0.06) bad.push(`${at}: the drawn incoming ray is ${angTo(got.into).toFixed(3)} from the drawn normal, the readout ${got.inc}`);
+          const outRead = w.tir ? parseFloat(got.refl) : parseFloat(got.refr);
+          if (lenOf(got.outOf) > 40 && Math.abs(angTo(got.outOf) - outRead) > 0.06) bad.push(`${at}: the drawn outgoing ray is ${angTo(got.outOf).toFixed(3)} from the drawn normal, the readout ${outRead}`);
+        } else bad.push(`${at}: could not find the drawn rays and normal at the hit`);
+      }
+    }
+    eq(bad.slice(0, 10), [], `the readouts, the stage labels and the drawn angles agree with the independent checker over ${cases} setups and ${hitsSeen} hits (${tirSeen} total internal reflections)`);
+    console.log(`  checker: ${cases} setups, ${hitsSeen} hits, ${tirSeen} total internal reflections`);
+    ok(hitsSeen > 400 && tirSeen > 20, `enough hits checked (${hitsSeen}, ${tirSeen} total internal reflections)`);
+  }
+
   /* ── snapshot, fullscreen ── */
   await page.click('#reset');
   const shot = await page.evaluate(() => SimKit.snapshot.stage(document.getElementById('stage'), { width: 900 }).then(b => createImageBitmap(b)).then(i => [i.width, i.height]));
@@ -170,7 +321,7 @@ try {
   /* ── the layout holds, for every state it draws ── */
   const STATES = [];
   const ANGLES = [-80, -70, -60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 45, 50, 60, 70, 80];
-  for (const object of ['none', 'mirror', 'slab']) for (const material of object === 'slab' ? ['glass', 'water', 'custom'] : ['glass'])
+  for (const object of ['none', 'mirror', 'slab', 'prism', 'semicircle']) for (const material of ['slab', 'prism', 'semicircle'].includes(object) ? ['glass', 'water', 'custom'] : ['glass'])
     for (const a of ANGLES) for (const rays of [1, 5]) for (const protractor of [false, true]) STATES.push({ object, material, a, rays, protractor });
   for (const [w, h] of VIEWS) {
     await page.setViewportSize({ width: w, height: h });
@@ -183,7 +334,7 @@ try {
       const hit = (a, b) => a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
       for (const st of STATES) {
         const S = window.rb.state;
-        window.rb.preset(st.object === 'slab' ? 'slab' : 'mirror');
+        window.rb.preset({ slab: 'slab', prism: 'prism', semicircle: 'tir' }[st.object] || 'mirror');
         S.object = st.object; S.material = st.material; S.index = 2.5; S.rays = st.rays; S.protractor = st.protractor;
         window.panel.setValues({ object: st.object, material: st.material, index: 2.5, rays: String(st.rays), protractor: st.protractor }, { silent: true });
         window.rb.refresh();
@@ -191,7 +342,7 @@ try {
         const n = Math.max(1, window.rb.hits().length);
         for (let sel = 0; sel < n; sel++) {
           S.sel = sel; window.rb.refresh(); checked++;
-          const tag = `${st.object}${st.object === 'slab' ? ' ' + st.material : ''} ${st.a}° ${st.rays} rays${st.protractor ? ' protractor' : ''} hit ${sel + 1}`;
+          const tag = `${st.object}${st.object !== 'none' && st.object !== 'mirror' ? ' ' + st.material : ''} ${st.a}° ${st.rays} rays${st.protractor ? ' protractor' : ''} hit ${sel + 1}`;
           const sr = svg.getBoundingClientRect(), k = sr.width / 900;
           const texts = [...svg.querySelectorAll('text')].filter(t => t.textContent.trim() && t.getClientRects().length && getComputedStyle(t).display !== 'none' && !t.closest('[style*="display: none"]'))
             .map(t => ({ t, s: t.textContent, r: t.getBoundingClientRect(), px: parseFloat(getComputedStyle(t).fontSize) * k }));
@@ -205,6 +356,20 @@ try {
           if (st.object === 'slab' && mat) {
             const slab = svg.querySelector('[data-drag="slab"] polygon').getBoundingClientRect();
             [...mat.querySelectorAll('tspan')].forEach(ts => { if (!inside(ts.getBoundingClientRect(), slab, 0)) bad.push(tag + ': the material label leaves the slab: ' + ts.textContent); });
+          }
+          /* the prism's and the semicircle's material label: wholly inside the block or wholly outside it, never across
+             its edge (each line's corners, in the stage's own units, against the block's outline) */
+          if ((st.object === 'prism' || st.object === 'semicircle') && mat) {
+            const m = svg.getScreenCTM().inverse();
+            const toSvg = (x, y) => { const p = new DOMPoint(x, y).matrixTransform(m); return { x: p.x, y: p.y }; };
+            const o = RayModel.outline(st.object === 'prism' ? RayModel.prism(S.prism.c, 280, S.prism.angle, 1.5) : RayModel.semicircle(S.semicircle.c, 170, S.semicircle.angle, 1.5), 1);
+            const inPoly = (p) => { let c = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) { const a = o[i], b = o[j]; if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; };
+            const r = mat.getBoundingClientRect();
+            const cs = [toSvg(r.left, r.top), toSvg(r.right, r.top), toSvg(r.right, r.bottom), toSvg(r.left, r.bottom)];
+            const ins = cs.filter(inPoly).length;
+            const lo = cs[0], hi = cs[2];
+            const edgeIn = o.some(q => q.x > lo.x && q.x < hi.x && q.y > lo.y && q.y < hi.y);
+            if (!(ins === 4 || (ins === 0 && !edgeIn))) bad.push(tag + `: the material label crosses the ${st.object}'s edge`);
           }
           /* the side column */
           if (side.scrollWidth > side.clientWidth + 1) bad.push(tag + ': the side column scrolls sideways');
@@ -227,6 +392,7 @@ try {
       }
       return { bad, checked };
     }, { STATES, w });
+    console.log(`  layout ${w}x${h}: ${res.checked} states`);
     eq(res.bad.slice(0, 12), [], `${w}x${h}: every text inside the picture, none overlapping, the material inside the slab, the side text inside its column, for all ${res.checked} states (${res.bad.length} problems)`);
     const bottom = await page.evaluate(() => document.getElementById('stage').getBoundingClientRect().bottom);
     ok(bottom <= h + 1, `${w}x${h}: the stage is whole on screen (bottom ${Math.round(bottom)})`);
@@ -237,7 +403,7 @@ try {
   /* ── 360 px wide: no sideways scroll ── */
   await page.setViewportSize({ width: 360, height: 740 });
   await settle(page, 200);
-  for (const p of ['mirror', 'slab']) {
+  for (const p of ['mirror', 'slab', 'tir', 'prism']) {
     await page.evaluate(p => { window.rb.preset(p); window.panel.set('protractor', true); }, p);
     const sw = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
     ok(sw[0] <= sw[1], `360 px wide, ${p}: the page does not scroll sideways (${sw[0]} <= ${sw[1]})`);
@@ -246,7 +412,7 @@ try {
   await page.evaluate(() => window.rb.reset());
 
   /* ── axe both themes; nothing stored; nothing offsite ── */
-  await page.click('#presetSlab');
+  await page.selectOption('#preset', 'slab');
   const scanLight = await a11yScan(page);
   eq(scanLight.map(v => v.id + ': ' + v.nodes.join(', ')), [], 'axe is clean (light)');
   eq(await page.evaluate(() => Object.keys(localStorage)), [], 'the page has stored nothing');
