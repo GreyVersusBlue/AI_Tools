@@ -9,6 +9,57 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-263 S09 part 2 (selector line code): 141 Food Web's Pond and Forest webs and the Energy pyramid tab (improvement list row 127, 2026-12-10, `CACHE_VERSION` v803; no decision numbers)
+
+Part 2 of the spec's three. Build mode, the `food-web:custom:v1` key with its `?web=` link, and print (part 3) are still in
+BACKLOG.md's 141 section.
+
+- **The webs.** `fw-webs.js` has the spec's Pond (10 species) and Forest (11) webs, link for link, each with a note
+  (what a tadpole and a dragonfly nymph are; the mouse eats acorns). `fw-icons.js` has 19 new shape drawings (the bass reuses
+  the tuna's, the minnow the herring's). A "Web" select in the toolbar picks the web, clears what was taken out and rebuilds
+  the picture. Links that skip a row (the fox eats the berry bush, the heron the minnow, the hawk the rabbit) are drawn as
+  polylines that climb straight up through a gap between the tags of each row they pass and slant only in the strips
+  between rows, so no arrow crosses a tag (arrows are `<polyline>` now, not `<line>`).
+- **The Energy pyramid tab.** A real tablist (Web / Energy pyramid, arrow keys and Home/End between them) toggles the SVG
+  between the web and the pyramid: one bar per level of the web showing, producers at the bottom, each with its energy from
+  `WebModel.pyramid` and its level, "Each level gets N% of the level below", and "Most energy is lost as heat at each step;
+  that is why food chains are short." Two `SimKit.controls` sliders (Transfer efficiency 5-20 step 1, default 10; Energy at
+  the producers 1,000-100,000 step 1,000, default 10,000) show on the pyramid tab only. `WebModel.kcal()` writes each value
+  exactly, grouped, with every decimal it has (1,000 kcal at 5 percent ends at 0.00625); `pyramid` now rounds at 1e-8, which
+  keeps every slider position exact to level 5. Play and Step are off on the pyramid tab.
+- **Predict.** Questions (b) Forest/hawks and (c) 10,000 kcal at 10 percent to the third level join (a). Predict asks the
+  question for what is showing: Ocean krill, Forest hawk, the energy question on the pyramid tab or the Pond web. Each
+  switches to its web or tab behind the veil; the reveals take the krill or the hawk out, or show the pyramid at 10,000/10.
+- **Part 1 verifier carry-overs.** Species names are 28 logical px, 24.3 or more as drawn at 1280x720 (they were 20.8);
+  so are the level labels, the title, the legend and the decomposers line (shortened to "Decomposers: bacteria and fungi";
+  "break down remains from every level" moved to the side note). Level 1 is labelled "Producers" under "Level 1". An increase
+  now says which eater changed and how: "Phytoplankton may increase: krill, which ate it, is gone." (was "fewer animals may
+  be eating it (krill)"); "which eats it, may decrease", "may decrease a little" for a slight eater. A decrease reads "it may
+  lose much of its food, because krill is gone" (was two colons in one sentence), with several parts joined by commas.
+- **Tests.** `npm run test:food-web`: the two webs' links, levels and names; an ORACLE (the ripple rules written again from
+  the spec) agreeing with `WebModel.ripple` on every removal of one, two or three species from each preset (535 cases) and
+  400 seeded random webs; the pyramid and its text checked with BigInt arithmetic at all 1,600 slider positions, five levels each;
+  18 mutants, each killed. `npm run test:food-web-smoke` (port 9194, 142 checks): the picker, every link drawn food to eater
+  in all three webs, the routed arrows, hawk out by keyboard, the tabs by keyboard, the bars' text read off the page against
+  the model at every efficiency and eight energies, both new predict questions, and the layout sweep (every text inside its
+  container, no overlap, no arrow across a tag, no preset row scaled down) for 114 states of the three webs and 18 pyramid
+  settings at 1280x720, 1920x1080 and 1024x768, with 28 px text at 24 px or more as drawn at 1280x720; no sideways scroll at
+  360 px on either tab. Green with the default fonts and with DejaVu only.
+- **Calls taken.** The badges stay at 18 logical px (15.6 as drawn): three "may decrease a little" badges in one row of
+  the Ocean's level 3 do not fit at 28 px without shrinking the row, and a shrunk row would make the names smaller too.
+  The pyramid's bars step down evenly in width (a bar to scale would be invisible above level 2) and carry the numbers.
+  Under DejaVu, a row where every tag is painted "may decrease a little" (the suite's measuring state, which no preset can
+  reach: a producer is never "slight") is drawn smaller; the suite holds every reachable state at full size.
+  Predict picks the question by what is showing rather than cycling through all three, so it never jumps to another web
+  unasked; the Pond web has no question of its own and asks the energy one.
+- **Checked.** A second model (Sonnet) checked all 30 species' links against the spec's lists and for biology, the levels,
+  the ripple implementation, sentences for 12 removals, the pyramid values and the three predict questions: no errors. From
+  its notes: a slight eater is now "may decrease a little" in an increase's reason, three-part reasons are joined with
+  commas, the hawk explanation adds that mice, rabbits and songbirds may increase too, and the energy explanation says most
+  of the other 90 percent is used for living and lost as heat, or never eaten.
+- **Not verified.** Nothing shown on a real projector. The spec's "Where things stand" still described no tool (part 1
+  built it); everything part 1's handoff said was left for part 2 was confirmed missing before building.
+
 ## AI-262 S06 part 2 (selector line code): 140 Forces & Motion's live position-time and velocity-time graphs, and the acceleration graph (improvement list row 126, 2026-12-09, `CACHE_VERSION` v802, built as v801 and moved above AI-259's v801; no decision numbers)
 
 Part 2 of the spec's three. The presets, predict questions, share link and print (part 3) are in BACKLOG.md's 140 section.

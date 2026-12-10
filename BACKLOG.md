@@ -15077,15 +15077,11 @@ height label, Play/Step/speed/Reset, two predict questions, snapshot, fullscreen
 
 ### 141 — Food Web
 
-*`Tools/141-food-web.html`, support in `Tools/food-web/`. Improvement list S09 (science.md "### S09"), part 1 of the spec's
-three shipped 2026-12-07 (AI-235, v775): the model (`fw-model.js`, `WebModel`, with `pyramid` and `validate` already in it),
-the Ocean web, remove/add back, the ripple round by round, one predict question, snapshot, fullscreen: see HISTORY.*
+*`Tools/141-food-web.html`, support in `Tools/food-web/`. Improvement list S09 (science.md "### S09"): part 1 shipped
+2026-12-07 (AI-235, v775: the model, the Ocean web, remove/ripple), part 2 2026-12-10 (AI-263, v803: the Pond and Forest webs,
+the Web select, routed skip-row arrows, the Energy pyramid tab with its two sliders, predict questions (b) and (c)): see
+HISTORY. Part 3 is what is left.*
 
-- **Part 2 — the Pond and Forest webs and the energy pyramid.** Add the spec's Pond and Forest webs to `fw-webs.js` (their
-  icons to `fw-icons.js`) and the "Web" select (it is not shown while Ocean is the only web); both have links that skip a
-  level (the heron eats the minnow, the fox eats the berry bush), so arrows need routing round the rows between (the smoke's
-  "no arrow across a tag" check will say where). The Web / Energy pyramid tabs with `WebModel.pyramid` (slider 5-20 percent,
-  energy 1,000-100,000 kcal) and the heat sentence; predict questions (b) Forest/hawk and (c) 10,000 kcal to level 3.
 - **Part 3 — Build mode, storage and print.** "Build my own" with the 24-organism palette and the "Eats" checklist (lower
   levels only); the key `food-web:custom:v1` (teacher content) and `share: { param: 'web' }` in the registry, through
   `WebModel.validate` (the link carries the same object), with an inline-sinks baseline line and `test:handoffs`; the print
