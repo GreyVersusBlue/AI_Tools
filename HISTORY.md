@@ -9,6 +9,143 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-270 fix for AI-260 (selector line code): 138 Transformations Board's long fraction chains and the Results card (improvement list row 124's verifier faults, 2026-12-10, `CACHE_VERSION` v810, built as v809 and moved above AI-267's v809; no decision numbers)
+
+The AI-260 verifier found two faults in M19 part 2; this fixes those two and nothing else.
+
+- **The crash.** `tb-core.js`'s `add()` multiplied the two denominators before reducing and `mul()` multiplied straight
+  across, so the example triangle dilated by 0.1 four times and then 1/7, 1/9 or 3/7 threw "a number left the exact range"
+  from `sideSquares()` (the squared sides need about 10^19 on the way, though every answer is under 10^13): the step was
+  added and the page stopped updating. Now `add()` works over the least common denominator, `mul()` takes the cross
+  factors out first, and a step that still passes 2^53 on the way is redone in BigInt (`cmp()` too; `format()` writes a
+  terminating decimal in BigInt, since 10^k for a denominator such as 2^40 is past what a double holds). A result is now
+  exact whenever its reduced numerator and denominator are safe integers. One that is not throws a RangeError marked
+  `tooBig` (`isTooBig()`), and the new `fits(ops, poly)` works out everything the page shows for a chain; the page asks it
+  before adding a step, moving a vertex or removing one, and refuses with "That would make numbers too long to show
+  exactly (more than 15 digits)." `render()` also catches a `tooBig` that slips past and says so in the readout instead
+  of stopping half drawn. Checked: 20,000 random chains of 1 to 6 steps of every kind give byte-identical stages, sides,
+  areas, perimeters, rules and coordinate text before and after (the one the old kit threw on now works); the new core
+  tests run every chain of 1 to 6 dilations by 1/2, 2, 3, 0.1, 1/7, 1/9 and 3/7 about the origin (137,256 chains) and
+  1 to 4 with −2/3 too about (1, 2), each against a BigInt checker, and all fit.
+- **The Results card.** A coordinate pair was one `nowrap` run, so a six-step chain's "(−3627817/567000, −1666769/283500)"
+  (the longest a search of everyday factors and centers reached, 34 characters) pushed the table 60 to 390 px out of the
+  card at every size, 1920x1080 included, under either font. A cell may now break after the name, after the comma and
+  after a fraction bar (`<wbr>`, so the text is unchanged), on the page and on the printed sheet (whose cells were
+  `nowrap` too). Measured under DejaVu at 1280x720, 1024x768, 1920x1080 and 360 px: nothing outside the card, neither the
+  card nor the page scrolls sideways.
+- **Tests.** `tb-core.test.mjs` (131 checks): the three repros, the BigInt paths, `tooBig`, `fits()`, the sweep (about
+  9 s of the suite's time). `smoke-transformations-board.mjs` (679 checks, passes under the default fonts and DejaVu): the
+  repros through the UI with no console error, a too-long step refused with its message, and the two longest chains in
+  both number styles at the four sizes plus the printed sheet. The new assertions fail against the AI-260 code.
+- **Not done.** The polish the Operator offered "only if cheap": at 1024x768 the vertex labels draw at 23.3 px and the
+  axis numbers at 21.5 px (the board is scaled to the column there). Raising them means larger SVG font sizes and new
+  label placement at every size; it was not cheap and is left. No chain with typed nine-digit fractions was tried beyond
+  0.999999, which is refused at the second step as it should be.
+
+## AI-267 H15 part 2 (selector line code): 145 Supply & Demand Simulator's 20 scenario cards and print (improvement list row 131, 2026-12-10, `CACHE_VERSION` v809, built as v806 and moved above main's v808; no decision numbers)
+
+The last of the spec's two parts; H15 is finished.
+
+- **`Tools/supply-demand-simulator/sds-scenarios.js`** (`SupplyDemandScenarios`, precached, data only): the spec's 20
+  cards, `{ id, market, text, curve, direction, price, quantity, why }`: 4 each of demand right, demand left, supply
+  left and supply right, two "both" cards (notebooks: both right, quantity up, price `either`; lemonade: demand right,
+  supply left, price up, quantity `either`) with `steps` for how far each line moves in the picture, and two controls
+  (a rent ceiling $15 below the price, a milk floor $15 above it) with `offset` and `gap`. Every `why` is one sentence.
+- **`sds-model.js`** grew `applyScenario(m, card, steps?)`, what Reveal does: a one-line card shifts its line
+  `SCENARIO_STEPS` (2) steps through `shift()`, a "both" card each line its own steps, a control card puts the law at the
+  rounded price plus `offset`; a card with no room is refused whole. The price after is the price paid and the quantity
+  the amount bought and sold, so a shift card and a control card read the same way. Also the choices, the right answer,
+  the key's words and the reveal sentence ("In the picture the price rises from $50.00 to $55.00 and ..."; for a "both"
+  card it adds what swapping the two sizes would have done, worked out by the model, not typed).
+- **145.** A "Scenario card" picker with Show card and Next card in the toolbar (`p` is Next card). Show card puts the
+  market back at the start (Undo brings back what was there) and shows the card through `SimKit.predict`: its words and
+  its choices, nothing moved; the teacher taps what the class said; Reveal applies the card, so the old and new lines and
+  points (D1/S1/E1, D2/S2/E2) or the shaded shortage or surplus are on the picture, with the answer and the reason, at
+  24 px. Print (a box at the foot of the side column; "What to print": all, the blank graph sheet, or the cards and key)
+  goes through the print kit with Preview: the graph sheet (two blank 0..100 graphs with lines to write on), the cards
+  ten to a page to cut apart, and the key (card, what happens, price, quantity, why). The part 1 verifier's carry-over:
+  the control label and the "Supplied N"/"Demanded N" labels are 28 logical px (24.3 as drawn at 1280x720; they were
+  20.8 and 19.1).
+- **Calls taken.** The card picker went in the toolbar, not the side column: in the side column it pushed the price
+  control 695 px down at 1920x1080, which scrolled the graph off screen when the teacher pressed Ceiling (part 1's drag
+  test caught it). Print is wired by hand like 138 rather than through `SimKit.mountPrint`, so the preview-adopters suite
+  can hold the wiring. The one-line choices are the four shifts ("Demand shifts right"); the price and quantity change is
+  in the revealed reason. No `sds_settings_v1` key (nothing worth keeping; a sim writes no localStorage).
+- **Tests.** `npm run test:supply-demand`: twenty cards, 4/4/4/4/2/2, every field and one-sentence `why`; the spec's
+  generated test applies each of the 16 one-line cards from every reachable market at three slope pairs and 1 to 4 steps
+  (over 20,000 applications) and the price and quantity always move as the card says (or the card is refused with nothing
+  moved); the "both" cards hold the fixed change for every size and the `either` one goes both ways; the controls bind
+  with a gap of the right sign; 18 new mutants (9 of the model, 9 of the cards), 38 in all, each killed.
+  `npm run test:supply-demand-smoke` (port 9215, no new port): 120 checks, green with the default fonts and DejaVu only,
+  among them every card revealed in the page moving the market as the model says, every card shown and revealed at
+  1280x720, 1920x1080 and 1024x768 with every text in its place and the card's words 24 px or more, the three print
+  choices (pages, cards, rows, every printed text inside its card, cell or graph), 360 px with a card revealed, and axe
+  with a card shown and revealed in both themes. `smoke-preview-adopters.mjs` has a 145 entry: the preview's 4, 1 and 3
+  pages are Chromium's PDF count.
+- **Checked.** A second model (Sonnet) checked all 20 cards (which line, which way, price and quantity, every `why`),
+  the choices, the key and the reveal sentences against the model: no economic error. One real error, taken: the printed
+  prompt on cards 17 and 18 said "Which line shifts?" (now "Which lines shift?"). Three wording points taken (the graph
+  sheet says how to draw a ceiling or floor; "the law has no effect" for "does not bind"; a plainer blueberries `why`);
+  three left as optional.
+- **Not verified.** Nothing printed on paper or cut; nothing shown on a real projector.
+
+## AI-266 S17 part 2 (selector line code): 144 Energy Skate Ramp's tracks, h = 0 line, friction and places (improvement list row 130, 2026-12-10, `CACHE_VERSION` v808, built as v805 and moved above AI-263's v805, AI-264's v806 and AI-265's v807; no decision numbers)
+
+Part 2 of the spec's three. Part 3 (draw-your-own, the energy plot, the presets, share and print) is in BACKLOG.md's 144
+section.
+
+- **144.** "Track shape" (Half-pipe, Hill and valley, Ramp then flat: a `choice`); the picture is laid out again for each
+  track (`layout()`: K px per metre and the lowest point's y from the track's width, its height, the label's room above and
+  2 m of room under it), the grid counts metres up from the h = 0 line, and a bumper is drawn where a moving skater can reach
+  an end (Ramp then flat's far end only). "Place" (Earth, the Moon, Mars, Jupiter) puts the skater back at its start with the
+  new g. "Friction (coefficient)" 0 to 0.3 step 0.01 acts live: the thermal energy made so far stays, the thermal bar fills
+  as the others empty and the three still fill the outline. The side note says the place, g and the friction. The h = 0 line
+  is a second handle (`SimKit.drag`, a y-only slider: Up/Down 0.1 m, Shift 0.5, Home the lowest point, End 2 m down, and
+  the mouse in 0.1 m steps). The third predict question (where the "missing" energy goes; answer thermal energy) sets
+  friction 0.1 on the half-pipe and its reveal runs to the far side's stop.
+- **Model (`er-model.js`).** `setRef`, `setFriction`, `setPlace`, `atRest`, `SUB` and `LIMITS.ref`; `climb` rewritten to
+  walk the track point to point (between two control points the monotone cubic is monotone), so Up from the hill's valley
+  floor goes up the valley's side and not across the hill, and it stops at a hill top or an end.
+- **The part 1 verifier's carry-overs.** (1) Low Jupiter starts drifted up to 0.93 percent (measured: 2 cm up Ramp then
+  flat); each 1/480 s step is now 8 substeps, which takes the worst to about 0.12 percent (the error is in proportion to the
+  step; measured 0.93, 0.24, 0.12, 0.06 for 1, 4, 8, 16). The spec's dt is still what the loop and every caller step. (2)
+  Play on a skater that would not move now says why and starts nothing ("resting at the bottom. Drag it up", "Friction holds
+  the skater still here", "where the track is level"); part 1's Play started the loop, which ended on its first step with
+  "The skater is at rest", so the friendly line never showed. Step says the same. (3) `.`, `r` and `p` work while the
+  skater or the h = 0 line has focus (mountStage stands aside for a focused `[role=slider]`). (4) The playback output is
+  named "Playback speed"; the readout keeps "Speed". A second model's review (Sonnet) found one more, from part 1: Right
+  at the right end stepped the skater back 0.1 m (the kit's dx is 0 at a bound and the page read the direction from it); the
+  direction now comes from the key, on both handles. It also asked for Space on the h = 0 line, "at its cloud tops: it has
+  no solid ground" after Jupiter's g, no "left side" on the hill (the valley and the hump are both left of its lowest
+  point), and a plainer friction explanation (the energy spreads out as the jiggling of the board's and the track's
+  particles); all done.
+- **Calls taken (reversible).** (a) **The h = 0 line goes down only**, to 2 m under the lowest point, never above it, so
+  no potential energy is ever negative (the spec's "Do not: show negative energies"); the side column says so. Moving it
+  shifts every PE and the starting total by m g d and leaves the motion alone. (b) **The hill and the ramp were reshaped.**
+  A sliding skater stays on a track only while g cos(th) + v^2 k >= 0; the fastest it can be at height y is
+  v^2 = 2 g (highest - y), and g cancels, so a track is safe for every start and place when cos(th) + 2 (highest - y) k >= 0
+  everywhere. Part 1's hill (a 3.5 m peak between 6 m rims) failed that by 14 times at the peak (the skater would have
+  flown off and the picture kept it glued on), and the ramp's knee failed it too. Found by a random search over 6-point
+  shapes: the hill is now a broad 2.3 m hump between 3 m rims, 14 m wide (a single-point peak between two valleys has
+  curvature 6 dh / w^2, so a tall, narrow hill cannot pass with 6 points); the ramp curves into a 13 m flat. The model's
+  suite holds the margin (above 0.05 on all three) and the sweep checks the normal force along every run. Start heights:
+  5 m on the half-pipe and the ramp, 2.8 m on the hill. (c) A friction change mid-run does not restart the run; a place
+  change does (a new g mid-run would change the total). (d) The half-pipe's picture is a little smaller than part 1's
+  (36.25 px per metre, was 41) to leave room under it for the h = 0 line; part 1's "the line is at y 438" assertion now
+  reads the geometry (a deliberate edit).
+- **Tests.** `npm run test:energy-skate-ramp`: new rules 14-18 (the h = 0 line, friction and place mid-run, atRest, climb
+  on the hill, Jupiter from 1 and 2 cm, the normal-force margin of every track), and THE SWEEP, once on the real file: 1008
+  runs of 6 s (3 tracks x 4 places x friction 0, 0.05, 0.15, 0.3 x starts from 1 cm to the rim on each side, h = 0 at the
+  bottom and 2 m down): no friction, the total within 0.5 percent; with friction, PE + KE + thermal within 0.5 percent and
+  the thermal energy never falling; inside the track's ends, never above the start, the normal force above zero, no
+  negative energy. 10 new mutants (24 in all), each killed. About 110 s. `npm run test:energy-skate-ramp-smoke`: the tracks,
+  places, friction, the h = 0 line by keys and mouse, the rest messages, the hotkeys on a focused handle, the third question,
+  and the layout sweep over every track x h = 0 at 0 and 2 m x 20 kg Moon and 100 kg Jupiter x label on/off at three sizes,
+  360 px on every track.
+- **Not verified.** Nothing has been seen on a real projector. The normal-force rule uses the curvature of the drawn
+  track; the model still has no lift-off, so part 3's draw-your-own can draw a hump a real skater would leave (the
+  BACKLOG row says so).
+
 ## AI-265 S13 part 2 (selector line code): 143 Atom Builder's clickable table, families, presets and worksheet (improvement list row 129, 2026-12-10, `CACHE_VERSION` v807, built as v804 and moved above AI-261's v804, AI-263's v805 and AI-264's v806; no decision numbers)
 
 Part 2 of 2; with AI-237's part 1 the S13 row is done.

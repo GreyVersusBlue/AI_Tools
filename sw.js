@@ -619,6 +619,7 @@ const PRECACHE_URLS = [
   "Tools/forces-and-motion/fm-graphs.js",
   "Tools/145-supply-and-demand.html",
   "Tools/supply-demand-simulator/sds-model.js",
+  "Tools/supply-demand-simulator/sds-scenarios.js",
   "Tools/146-natural-selection.html",
   "Tools/natural-selection/ns-model.js",
   "Tools/147-virtual-lab-bench.html",

@@ -7,8 +7,12 @@
    teacher types ("3", "-2.5", "1/2", "−3/4"), and format() shows one as an integer, a terminating
    decimal (style 'decimal', the default: 5/2 shows 2.5) or a fraction (style 'fraction': 5/2), and
    a denominator that does not terminate (1/3) is a fraction in either style. The minus sign shown is
-   U+2212. Arithmetic stays in safe integers for anything the board can hold (-10 to 10, steps a
-   teacher types); a result past Number.MAX_SAFE_INTEGER throws instead of rounding.
+   U+2212. Arithmetic reduces before it multiplies (a + b over the least common denominator, a × b with
+   the cross factors taken out first), and a step that would still pass Number.MAX_SAFE_INTEGER on the
+   way is done again in BigInt, so a result is exact whenever its reduced numerator and denominator are
+   safe integers (AI-270: multiplying the denominators first threw on a chain of five 1/7 dilations).
+   A reduced result past the safe integers throws a RangeError with `tooBig: true` (isTooBig(e) tests
+   for it) instead of rounding; the page refuses the step that would need one and says why.
 
    A point is { x, y } of rationals; a polygon is an array of points in order.
 
@@ -44,10 +48,10 @@
    (a reflection reverses it, a translation keeps it); sideSquares(poly) the exact squared side
    lengths; perimeter(poly) a float, which the page shows to 2 decimals.
 
-   Exports (global `TransBoard`): rat, R, isRat, parse, format, speak, add, sub, neg, mul, eq, cmp,
+   Exports (global `TransBoard`): rat, R, isRat, isTooBig, parse, format, speak, add, sub, neg, mul, eq, cmp,
    toNumber, isInteger, pt, ptEq, AXES, reflect, translate, rotate, dilate, apply, applyAll, stages,
    compose, affine, chainAffine, applyAffine, ruleText, words, validOp, similarity, chainScale,
-   keepsOrientation, area, signedArea2, sideSquares, perimeter, orientation, label, primed, pointText,
+   keepsOrientation, area, signedArea2, sideSquares, perimeter, orientation, fits, label, primed, pointText,
    MAX_VERTICES, MAX_STEPS, ANGLES, LIMIT. */
 (function (root) {
   'use strict';
@@ -62,9 +66,26 @@
 
   /* ---------- rationals ---------- */
   function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a; }
+  function tooBig() {
+    var e = new RangeError('TransBoard: a number left the exact range');
+    e.tooBig = true;
+    return e;
+  }
+  function isTooBig(e) { return !!e && e.tooBig === true; }
   function safe(v) {
-    if (!Number.isSafeInteger(v)) throw new RangeError('TransBoard: a number left the exact range');
+    if (!Number.isSafeInteger(v)) throw tooBig();
     return v;
+  }
+  var S = Number.isSafeInteger;
+  /* the BigInt path: n / d reduced, back to safe integers, or tooBig */
+  function bgcd(a, b) { if (a < 0n) a = -a; if (b < 0n) b = -b; while (b) { var t = a % b; a = b; b = t; } return a; }
+  function fromBig(n, d) {
+    if (d < 0n) { n = -n; d = -d; }
+    var g = bgcd(n, d) || 1n;
+    n /= g; d /= g;
+    var lim = BigInt(Number.MAX_SAFE_INTEGER);
+    if (n > lim || -n > lim || d > lim) throw tooBig();
+    return { n: Number(n) + 0, d: Number(d) };
   }
   function rat(n, d) {
     if (d === undefined) d = 1;
@@ -79,12 +100,29 @@
     if (!r || typeof r !== 'object' || !Number.isSafeInteger(r.n) || !Number.isSafeInteger(r.d) || r.d <= 0) return false;
     return r.n === 0 ? r.d === 1 : gcd(r.n, r.d) === 1;
   }
-  function add(a, b) { return rat(safe(a.n * b.d + b.n * a.d), safe(a.d * b.d)); }
+  /* over the least common denominator: a.n·(b.d/g) + b.n·(a.d/g) over a.d·(b.d/g). A product of two safe
+     integers that is itself safe is exact in a double, and one that is not fails S(), so S() is the guard. */
+  function add(a, b) {
+    var g = gcd(a.d, b.d), ad = a.d / g, bd = b.d / g;
+    var l = a.n * bd, r = b.n * ad, n = l + r, d = a.d * bd;
+    if (S(l) && S(r) && S(n) && S(d)) return rat(n, d);
+    return fromBig(BigInt(a.n) * BigInt(bd) + BigInt(b.n) * BigInt(ad), BigInt(a.d) * BigInt(bd));
+  }
   function neg(a) { return rat(-a.n, a.d); }
   function sub(a, b) { return add(a, neg(b)); }
-  function mul(a, b) { return rat(safe(a.n * b.n), safe(a.d * b.d)); }
+  /* the cross factors out first: (a.n/g1)(b.n/g2) over (a.d/g2)(b.d/g1) is already reduced */
+  function mul(a, b) {
+    var g1 = gcd(a.n, b.d) || 1, g2 = gcd(b.n, a.d) || 1;
+    var n = (a.n / g1) * (b.n / g2), d = (a.d / g2) * (b.d / g1);
+    if (S(n) && S(d)) return rat(n, d);
+    return fromBig(BigInt(a.n / g1) * BigInt(b.n / g2), BigInt(a.d / g2) * BigInt(b.d / g1));
+  }
   function eq(a, b) { return a.n === b.n && a.d === b.d; }
-  function cmp(a, b) { var l = a.n * b.d, r = b.n * a.d; return l < r ? -1 : l > r ? 1 : 0; }
+  function cmp(a, b) {
+    var l = a.n * b.d, r = b.n * a.d;
+    if (!S(l) || !S(r)) { var L2 = BigInt(a.n) * BigInt(b.d), R2 = BigInt(b.n) * BigInt(a.d); return L2 < R2 ? -1 : L2 > R2 ? 1 : 0; }
+    return l < r ? -1 : l > r ? 1 : 0;
+  }
   function toNumber(a) { return a.n / a.d; }
   function isInteger(a) { return a.d === 1; }
   var TWO = rat(2);
@@ -115,9 +153,10 @@
     var sign = r.n < 0 ? MINUS : '', n = Math.abs(r.n), d = r.d;
     if (d === 1) return sign + n;
     if (style !== 'fraction' && terminates(d)) {
-      var k = 1, scale = 10;
-      while (scale % d !== 0) { k++; scale *= 10; }
-      var digits = String(n * (scale / d));
+      /* in BigInt: 10^k for a denominator such as 2^40 is past what a double holds exactly */
+      var k = 1, scale = 10n, bd = BigInt(d);
+      while (scale % bd !== 0n) { k++; scale *= 10n; }
+      var digits = String(BigInt(n) * (scale / bd));
       while (digits.length <= k) digits = '0' + digits;
       return sign + digits.slice(0, digits.length - k) + '.' + digits.slice(digits.length - k);
     }
@@ -338,6 +377,24 @@
     return sideSquares(poly).reduce(function (s, r) { return s + Math.sqrt(toNumber(r)); }, 0);
   }
 
+  /* ---------- can the page show it exactly? ---------- */
+  /* Everything the page works out for a polygon and a chain: every stage, each stage's area and squared
+     sides, each step's map and the chain's, and the chain's scale. True when all of it is exact; false when
+     some number would pass the safe integers (the page then refuses the step or the move and says so).
+     Any other error is a bug and is thrown. */
+  function fits(ops, poly) {
+    try {
+      stages(ops, poly).forEach(function (st) { signedArea2(st); sideSquares(st); });
+      ops.forEach(function (op) { affine(op); });
+      chainAffine(ops);
+      chainScale(ops);
+      return true;
+    } catch (e) {
+      if (isTooBig(e)) return false;
+      throw e;
+    }
+  }
+
   /* ---------- names ---------- */
   function label(i) { return LETTERS.charAt(i); }
   /* A′, A″, A‴, A⁗, then A′′′′′ …: the image after that many steps */
@@ -350,13 +407,13 @@
 
   root.TransBoard = {
     LIMIT: LIMIT, MAX_VERTICES: MAX_VERTICES, MAX_STEPS: MAX_STEPS, ANGLES: ANGLES, AXES: AXES, MINUS: MINUS,
-    rat: rat, R: rat, isRat: isRat, parse: parse, format: format, speak: speak,
+    rat: rat, R: rat, isRat: isRat, isTooBig: isTooBig, parse: parse, format: format, speak: speak,
     add: add, sub: sub, neg: neg, mul: mul, eq: eq, cmp: cmp, toNumber: toNumber, isInteger: isInteger,
     pt: pt, ptEq: ptEq,
     reflect: reflect, translate: translate, rotate: rotate, dilate: dilate, apply: apply, applyAll: applyAll, validOp: validOp,
     stages: stages, compose: compose, affine: affine, chainAffine: chainAffine, applyAffine: applyAffine,
     ruleText: ruleText, words: words, similarity: similarity, chainScale: chainScale, keepsOrientation: keepsOrientation,
-    area: area, signedArea2: signedArea2, sideSquares: sideSquares, perimeter: perimeter, orientation: orientation,
+    area: area, signedArea2: signedArea2, sideSquares: sideSquares, perimeter: perimeter, orientation: orientation, fits: fits,
     label: label, primed: primed, pointText: pointText
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

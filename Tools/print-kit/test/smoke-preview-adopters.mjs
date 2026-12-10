@@ -69,6 +69,7 @@
 //   Tools/137-equation-balance.html
 //   Tools/134-economy-classroom-sim.html
 //   Tools/135-context-clues-practice.html
+//   Tools/145-supply-and-demand.html
 //   Tools/120-graphic-organizer-maker.html
 //   Tools/121-probability-lab.html
 //   Tools/125-protractor-angle-maker.html
@@ -1452,6 +1453,20 @@ const TOOLS = [
     states: [
       { name: 'the example triangle rotated 90° about (1, 1)', moves: [{ deg: 90, c: ['1', '1'] }], pages: [1] },
       { name: 'a six-step chain, coordinates on', coords: true, moves: [{ k: '2' }, { deg: 90, chain: true }, { k: '1/2', c: ['1', '1'], chain: true }, { deg: 180, chain: true }, { k: '3', chain: true }, { deg: 270, c: ['-2', '3'], chain: true }], pages: [1] },
+    ],
+  },
+  {
+    // 145 (AI-267): portrait Letter; the blank graph sheet (two graphs), the 20 scenario cards on two pages of ten
+    // to cut apart, and the answer key. Nothing is stored, so `after` picks what to print in the page's "Print" choice.
+    n: '145', file: '145-supply-and-demand.html', piece: '.sds-graph, .sds-pcard, .sds-key tbody tr', paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: \$\('preview'\), onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => { if (s.what) await page.selectOption('#printWhat', s.what); },
+    states: [
+      { name: 'the graph sheet, the cards and the key', pages: [4] },
+      { name: 'the blank graph sheet', what: 'graph', pages: [1] },
+      { name: 'the cards and the key', what: 'cards', pages: [3] },
     ],
   },
 ].filter(t => !only || t.n === only);
