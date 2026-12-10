@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-271 (selector line code): 139 States of Matter — gas no longer sinks under the liquid on the boiling plateau (fix for AI-261's verifier FAIL, improvement list row 125, 2026-12-10, `CACHE_VERSION` v810; no decision numbers)
+## AI-271 (selector line code): 139 States of Matter — gas no longer sinks under the liquid on the boiling plateau (fix for AI-261's verifier FAIL, improvement list row 125, 2026-12-10, `CACHE_VERSION` v811, built as v810 and moved above AI-270's v810; no decision numbers)
 
 - **The fault.** AI-261's overlap pass in `StatesParticles.step()` shared the push between a gas and a liquid particle and
   turned a velocity round only off a solid. The liquid's gravity therefore pressed down on any gas particle under it, and
@@ -42,6 +42,38 @@ to add a to-do to this file, it belongs there instead.
   inside a fix row. The particle box is 380x380, not the spec's 540x540, because the stage holds the box, the thermometer
   and the heating curve side by side in the left column (about 780 px wide at 1280x720), and a 540 px box with a 340 px curve
   does not fit beside the 420 px controls column; part 3 can revisit both with the presets and print.
+## AI-270 fix for AI-260 (selector line code): 138 Transformations Board's long fraction chains and the Results card (improvement list row 124's verifier faults, 2026-12-10, `CACHE_VERSION` v810, built as v809 and moved above AI-267's v809; no decision numbers)
+
+The AI-260 verifier found two faults in M19 part 2; this fixes those two and nothing else.
+
+- **The crash.** `tb-core.js`'s `add()` multiplied the two denominators before reducing and `mul()` multiplied straight
+  across, so the example triangle dilated by 0.1 four times and then 1/7, 1/9 or 3/7 threw "a number left the exact range"
+  from `sideSquares()` (the squared sides need about 10^19 on the way, though every answer is under 10^13): the step was
+  added and the page stopped updating. Now `add()` works over the least common denominator, `mul()` takes the cross
+  factors out first, and a step that still passes 2^53 on the way is redone in BigInt (`cmp()` too; `format()` writes a
+  terminating decimal in BigInt, since 10^k for a denominator such as 2^40 is past what a double holds). A result is now
+  exact whenever its reduced numerator and denominator are safe integers. One that is not throws a RangeError marked
+  `tooBig` (`isTooBig()`), and the new `fits(ops, poly)` works out everything the page shows for a chain; the page asks it
+  before adding a step, moving a vertex or removing one, and refuses with "That would make numbers too long to show
+  exactly (more than 15 digits)." `render()` also catches a `tooBig` that slips past and says so in the readout instead
+  of stopping half drawn. Checked: 20,000 random chains of 1 to 6 steps of every kind give byte-identical stages, sides,
+  areas, perimeters, rules and coordinate text before and after (the one the old kit threw on now works); the new core
+  tests run every chain of 1 to 6 dilations by 1/2, 2, 3, 0.1, 1/7, 1/9 and 3/7 about the origin (137,256 chains) and
+  1 to 4 with −2/3 too about (1, 2), each against a BigInt checker, and all fit.
+- **The Results card.** A coordinate pair was one `nowrap` run, so a six-step chain's "(−3627817/567000, −1666769/283500)"
+  (the longest a search of everyday factors and centers reached, 34 characters) pushed the table 60 to 390 px out of the
+  card at every size, 1920x1080 included, under either font. A cell may now break after the name, after the comma and
+  after a fraction bar (`<wbr>`, so the text is unchanged), on the page and on the printed sheet (whose cells were
+  `nowrap` too). Measured under DejaVu at 1280x720, 1024x768, 1920x1080 and 360 px: nothing outside the card, neither the
+  card nor the page scrolls sideways.
+- **Tests.** `tb-core.test.mjs` (131 checks): the three repros, the BigInt paths, `tooBig`, `fits()`, the sweep (about
+  9 s of the suite's time). `smoke-transformations-board.mjs` (679 checks, passes under the default fonts and DejaVu): the
+  repros through the UI with no console error, a too-long step refused with its message, and the two longest chains in
+  both number styles at the four sizes plus the printed sheet. The new assertions fail against the AI-260 code.
+- **Not done.** The polish the Operator offered "only if cheap": at 1024x768 the vertex labels draw at 23.3 px and the
+  axis numbers at 21.5 px (the board is scaled to the column there). Raising them means larger SVG font sizes and new
+  label placement at every size; it was not cheap and is left. No chain with typed nine-digit fractions was tried beyond
+  0.999999, which is refused at the second step as it should be.
 
 ## AI-267 H15 part 2 (selector line code): 145 Supply & Demand Simulator's 20 scenario cards and print (improvement list row 131, 2026-12-10, `CACHE_VERSION` v809, built as v806 and moved above main's v808; no decision numbers)
 

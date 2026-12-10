@@ -33,6 +33,12 @@
 // sweep covers every new move and a chain, and each label sits within one grid unit of its vertex. The old part 1
 // line "Pick a reflection or a translation" became "Pick a move" (four kinds now): a deliberate edit.
 //
+// AI-270 (the AI-260 verifier's two faults): the example triangle dilated by 0.1 four times and then 1/7, 1/9 or 3/7
+// adds the step and the readout and table update with no console error (the page used to stop); a step whose numbers
+// would be too long to show exactly (0.999999 twice) is refused with a message; and the longest six-step coordinates
+// found, in both number styles, stay inside the Results card at 1280x720, 1024x768, 1920x1080 and 360 px with no
+// sideways scroll, and inside the printed sheet. Run under DejaVu too, as above.
+//
 // Port 9181. Exits 1 on any failure.
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
@@ -516,6 +522,85 @@ for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
     }
   }
   await page.close();
+}
+
+/* ---------- AI-270: long chains of fraction dilations ----------
+   The AI-260 verifier: (1) the example triangle dilated by 0.1 four times and then 1/7, 1/9 or 3/7 added the step and then
+   stopped the page with "a number left the exact range"; (2) the longest six-step coordinates ran out of the Results card
+   under DejaVu at 1280x720, 1024x768 and 360 px. A chain that really is too long to show exactly is refused with a message. */
+const dilChain = async (page, chain) => {
+  await page.check('#panelDilate');
+  for (let i = 0; i < chain.length; i++) {
+    const [k, cx, cy] = chain[i];
+    await page.fill('#valK', k);
+    await setCentre(page, cx === undefined ? null : [cx, cy]);
+    await page.click(i ? '#dilateImgBtn' : '#dilateBtn'); await settle(page, 30);
+  }
+};
+{
+  const page = await open();
+  for (const last of ['1/7', '1/9', '3/7']) {
+    const before = problems.length;
+    await page.click('#exampleBtn'); await settle(page, 30);
+    await dilChain(page, [['0.1'], ['0.1'], ['0.1'], ['0.1'], [last]]);
+    const lines = await readout(page);
+    eq(await page.$$eval('#stepsList li', li => li.length), 5, `0.1 four times then ${last}: five steps`);
+    ok(lines.some(l => l.startsWith('Perimeter: 10.24 ' + AR + ' 0.00')) && lines.some(l => l.startsWith('Area: 4.5 ' + AR)), `0.1 ×4 then ${last}: the readout updated (${lines.join(' | ').slice(0, 160)})`);
+    ok((await rows(page))[0].includes('A⁗′') || (await rows(page))[0].includes('A′′′′′'), `0.1 ×4 then ${last}: the table shows the fifth image`);
+    eq(problems.slice(before), [], `0.1 ×4 then ${last}: no console error`);
+    await page.click('#clearAllBtn'); await settle(page, 30);
+  }
+  /* six dilations by 0.999999: the side lengths would need 10^24; the second step is refused, the board keeps one */
+  await page.click('#exampleBtn'); await settle(page, 30);
+  await dilChain(page, [['0.999999'], ['0.999999']]);
+  eq(await page.$$eval('#stepsList li', li => li.length), 1, 'a step whose numbers are too long to show exactly is not added');
+  ok(/too long to show exactly/.test(await page.textContent('#status')), 'and the status line says why: ' + await page.textContent('#status'));
+  await page.close();
+}
+/* the longest coordinates a six-step chain of everyday factors and centers reached in a search (34 characters), and the
+   verifier's 0.1 chain, both number styles, coordinates off and on: every table cell inside the Results card, the card
+   not scrolling sideways, the page not either */
+const LONG = {
+  'centers all over': [['1/9', '8', '3'], ['1/7', '-4', '5'], ['1/10', '-8', '-2'], ['1/9', '0', '7'], ['1/10', '9', '4'], ['1/10', '-8', '-7']],
+  '0.1 ×4, 1/7, 1/9': [['0.1'], ['0.1'], ['0.1'], ['0.1'], ['1/7'], ['1/9']],
+};
+for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080], [360, 740]]) {
+  for (const [name, chain] of Object.entries(LONG)) {
+    const page = await open({ width: w, height: h });
+    await page.click('#exampleBtn'); await settle(page, 30);
+    await dilChain(page, chain);
+    for (const numbers of ['decimal', 'fraction']) {
+      await page.selectOption('#optNumbers', numbers); await settle(page, 30);
+      const r = await page.evaluate(() => {
+        const card = document.querySelector('.results-sheet'), c = card.getBoundingClientRect(), out = [];
+        for (const n of document.querySelectorAll('#vtable, #vtable th, #vtable td, #readout p')) {
+          const b = n.getBoundingClientRect();
+          if (b.right > c.right + 0.5 || b.left < c.left - 0.5) out.push('outside the card: ' + n.textContent.slice(0, 50));
+          if (n.tagName !== 'TABLE' && n.scrollWidth > n.clientWidth + 1) out.push('overflows: ' + n.textContent.slice(0, 50));
+        }
+        return { out, card: card.scrollWidth - card.clientWidth, page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          th: document.getElementById('thImg').textContent, longest: Math.max(...[...document.querySelectorAll('#vbody td.img')].map(t => t.textContent.length)) };
+      });
+      const tag = `${w}x${h} ${name} (${numbers}, ${r.longest} characters)`;
+      eq(r.th, 'Image after 6 steps', `${tag}: six steps`);
+      eq(r.out, [], `${tag}: every cell and line is inside the Results card`);
+      ok(r.card <= 0 && r.page <= 0, `${tag}: neither the card nor the page scrolls sideways (card ${r.card}, page ${r.page})`);
+    }
+    if (w === 1280) {
+      /* and on paper: the printed sheet with these coordinates */
+      await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+      await page.setViewportSize({ width: 960, height: 720 });
+      await page.emulateMedia({ media: 'print' });
+      const bad = await page.evaluate(() => {
+        const s = document.querySelector('#printArea .tb-print'), r = s.getBoundingClientRect(), out = [];
+        for (const n of s.querySelectorAll('h3, p, th, td')) { const q = n.getBoundingClientRect(); if (n.scrollWidth > n.clientWidth + 1 || q.right > r.right + 0.5 || q.left < r.left - 0.5) out.push(n.textContent.slice(0, 50)); }
+        return out;
+      });
+      await page.emulateMedia({ media: 'screen' });
+      eq(bad, [], `printed sheet, ${name}: every line inside it`);
+    }
+    await page.close();
+  }
 }
 
 /* ---------- 360 px, themes, axe ---------- */

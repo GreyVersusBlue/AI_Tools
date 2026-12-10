@@ -159,7 +159,7 @@
   table.vt th, table.vt td { padding: .2rem .25rem; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
   table.vt th { font-size: 1rem; color: var(--muted); font-weight: 600; white-space: normal; }
   table.vt td.pre, table.vt td.img { white-space: normal; }
-  table.vt td .xy { white-space: nowrap; }
+  table.vt td .xy { white-space: normal; }
   table.vt td.arrow { width: 1.1em; text-align: center; color: var(--muted); }
   table.vt td.pre { color: #1f3a5f; font-weight: 700; }
   table.vt td.img { color: #9a3412; font-weight: 700; }
@@ -175,7 +175,7 @@
   .tb-print .tb-side p.words { font-weight: 700; font-size: 11pt; }
   .tb-print table { border-collapse: collapse; font-size: 10.5pt; margin-top: 6pt; }
   .tb-print th, .tb-print td { border: .8pt solid #000; padding: 2pt 6pt; text-align: left; white-space: nowrap; }
-  .tb-print th { white-space: normal; }
+  .tb-print th, .tb-print td { white-space: normal; }
 </style>
 </head>
 <body>
@@ -616,7 +616,18 @@
     return { x: x - 15, y: y - 15, w: 30, h: 30 };
   }
 
+  var TOO_LONG = 'That would make numbers too long to show exactly (more than 15 digits).';
+  /* every change is checked with T.fits() before it is made, so this should never catch; if one slips
+     through, the readout says so instead of the page stopping half drawn (AI-270) */
   function render() {
+    try { draw(); } catch (e) {
+      if (!T.isTooBig(e)) throw e;
+      clear(els.readout);
+      els.readout.appendChild(el('p', 'note', TOO_LONG.replace('That would make', 'This makes') + ' Undo the last change.'));
+      renderButtons();
+    }
+  }
+  function draw() {
     var pts = state.pts, st = stagesNow(), n = st.length - 1, img = n ? st[n] : null;
     g.pre.setAttribute('d', pathFor(pts, state.closed));
     g.pre.setAttribute('fill', state.closed ? (img ? 'rgba(31,58,95,.06)' : 'rgba(31,58,95,.14)') : 'none');
@@ -720,13 +731,24 @@
     if (list.length > 1) return 'Chain of ' + list.length + ' steps:  ' + T.ruleText({ kind: 'chain', ops: list }, style());
     return state.closed ? 'Polygon ' + state.pts.map(function (p, i) { return T.label(i); }).join('') : '';
   }
-  /* "A‴(−3.5, 3.5)" in a cell that may break after the name and nowhere else (a <wbr>, so the text is unchanged):
-     a long chain's coordinates wrap in a narrow card instead of running past it */
-  function pointCell(cls, name, p) {
-    var td = el('td', cls);
+  /* "A‴(−3.5, 3.5)" in a cell that may break after the name, after the comma, and after a fraction bar (a <wbr>,
+     so the text is unchanged): a six-step chain's "(−3627817/567000, −1666769/283500)" wraps inside a narrow
+     card instead of running past it (AI-270; it was one unbreakable run before) */
+  function coordText(parent, text) {
+    text.split('/').forEach(function (part, i, all) {
+      parent.appendChild(document.createTextNode(part + (i < all.length - 1 ? '/' : '')));
+      if (i < all.length - 1) parent.appendChild(document.createElement('wbr'));
+    });
+  }
+  function pointCell(cls, name, p, tail) {
+    var td = el('td', cls), xy = el('span', 'xy');
     td.appendChild(document.createTextNode(name));
     td.appendChild(document.createElement('wbr'));
-    td.appendChild(el('span', 'xy', T.pointText('', p, style())));
+    coordText(xy, '(' + T.format(p.x, style()) + ',');
+    xy.appendChild(document.createTextNode(' '));
+    coordText(xy, T.format(p.y, style()) + ')');
+    td.appendChild(xy);
+    if (tail) td.appendChild(document.createTextNode(tail));
     return td;
   }
   function renderResults(st) {
@@ -791,16 +813,20 @@
     if (T.ptEq(state.pts[i], p)) return false;
     var at = indexAt(p);
     if (at >= 0 && at !== i) return false;
+    var next = state.pts.slice(); next[i] = p;
+    if (!T.fits(state.ops, next)) { say(TOO_LONG + ' Vertex ' + T.label(i) + ' stays where it is.', true); return false; }
     if (record) pushUndo();
-    var next = state.pts.slice(); next[i] = p; state.pts = next;
+    state.pts = next;
     render();
     return true;
   }
   function removeVertex(i) {
     if (i < 0 || i >= state.pts.length) return;
+    var left = state.pts.filter(function (q, j) { return j !== i; });
+    if (left.length >= 3 && !T.fits(state.ops, left)) { say(TOO_LONG + ' Vertex ' + T.label(i) + ' stays.', true); return; }
     pushUndo();
     var name = T.label(i);
-    state.pts = state.pts.filter(function (q, j) { return j !== i; });
+    state.pts = left;
     if (state.pts.length < 3) { state.closed = false; }
     state.sel = -1;
     render();
@@ -930,8 +956,11 @@
   function applyOp(op, chain) {
     if (!state.closed) { say('Close the polygon first.', true); return; }
     if (chain && (!state.ops.length || state.ops.length >= T.MAX_STEPS)) { say(state.ops.length ? 'Six steps is the most. Undo a step or clear the transformations.' : 'Transform the polygon first; then this adds a step.', true); return; }
+    var next = chain ? state.ops.concat([op]) : [op];
+    /* a chain of fractions can reach numbers too long to show exactly (AI-270): refuse the step, keep the board */
+    if (!T.fits(next, state.pts)) { say(TOO_LONG + (chain ? ' Undo a step, or use a simpler factor or center.' : ' Use a simpler factor or center.'), true); return; }
     pushUndo();
-    state.ops = chain ? state.ops.concat([op]) : [op];
+    state.ops = next;
     stopPicking();
     render();
     var img = image(), n = state.ops.length;
@@ -1102,8 +1131,8 @@
       var tb = el('tbody');
       state.pts.forEach(function (p, i) {
         var tr = el('tr');
-        tr.appendChild(el('td', '', T.pointText(T.label(i), p, style())));
-        if (img) tr.appendChild(el('td', '', T.pointText(img1(i), img[i], style()) + (onBoard(img[i]) ? '' : ' (off the board)')));
+        tr.appendChild(pointCell('', T.label(i), p));
+        if (img) tr.appendChild(pointCell('', img1(i), img[i], onBoard(img[i]) ? '' : ' (off the board)'));
         tb.appendChild(tr);
       });
       t.appendChild(tb);
