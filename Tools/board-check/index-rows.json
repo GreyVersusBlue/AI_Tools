@@ -1703,7 +1703,7 @@
      "filterTags": "projector science",
      "per": "139",
      "name": "States of Matter",
-     "pitch": "A heater adds energy to 1 gram of ice and the heating curve draws itself: the temperature climbs, then goes flat while the ice melts and again while the water boils.",
+     "pitch": "A heater adds energy to 1 gram of ice: a box of particles vibrates, slides and flies free while the heating curve draws itself and goes flat as the ice melts and again as the water boils.",
      "comment": "Flat line, busy particles.",
      "chips": [
       "projector",
@@ -1711,7 +1711,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: flat line, busy particles.",
-     "readme": "A heater (100 J each second at full power, or below 0 to take energy out) adds energy to 1 gram of ice at -20 °C, and the heating curve draws itself, temperature against the energy added: it climbs, stays flat at 0 °C while the ice melts (334 J), climbs, and stays flat at 100 °C while the water boils (2260 J), to steam at 120 °C. Cooling runs the cursor back along the curve and names freezing and condensing. Drag the cursor or use the arrow keys to set the energy; Step adds 10 J; Skip to the next change of state. A thermometer, a strip of the five states and readouts for the temperature in °C and kelvin, the state, the energy added, the fraction melted or boiled and the average particle speed. Three predict questions and a PNG snapshot. Textbook values for water. On the simulation kit; opens paused; nothing is stored."
+     "readme": "A heater (100 J each second at full power, or below 0 to take energy out) adds energy to 1 gram of ice at -20 °C, and the heating curve draws itself, temperature against the energy added: it climbs, stays flat at 0 °C while the ice melts (334 J), climbs, and stays flat at 100 °C while the water boils (2260 J), to steam at 120 °C. Beside it a box of 96 particles follows the same model: they vibrate in place, are released from the crystal as it melts, slide past each other, and fly free as the water boils, at the same average speed on each flat part (speed arrows on request; a still frame with an arrow on every particle under reduced motion). Cooling runs the cursor back along the curve and names freezing and condensing. Drag the cursor or use the arrow keys to set the energy; Step adds 10 J; Skip to the next change of state. A thermometer with a scale, a strip of the five states and readouts for the temperature in °C and kelvin, the state, the energy added, the fraction melted or boiled and the average particle speed. Three predict questions and a PNG snapshot. Textbook values for water. On the simulation kit; opens paused; nothing is stored."
     },
     {
      "href": "Tools/143-atom-builder.html",
