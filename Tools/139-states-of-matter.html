@@ -615,7 +615,7 @@
     { type: 'slider', id: 'boil', label: 'Boiling point (°C)', min: MR.boil.min, max: MR.boil.max, step: MR.boil.step, value: MR.boil.value, format: degWords },
     { type: 'button', id: 'hide', label: 'Hide the melting and boiling points', onClick: function () { setHidden(true); } },
     { type: 'button', id: 'reveal', label: 'Reveal the melting and boiling points', hint: 'The melting and boiling points are hidden.', onClick: function () { setHidden(false); } }
-  ], { legend: 'Substance' });
+  ], { legend: 'What is heated' });
   var subNote = $('subNote');
   var NOTE_WATER = subNote.textContent;
   var NOTE_MYSTERY = 'A made-up substance, not a real one. 1 gram of it takes 2.0 J to warm by 1 °C in any state, 200 J to melt and 1000 J to boil. The heater puts up to 100 J each second into the sample; below 0 it takes energy out.';
@@ -646,6 +646,7 @@
   }
   function setHidden(on) {
     S.hidden = !!on;
+    clearSay();      /* a preset's sentence may say the points are hidden */
     showSubstance();
     refresh();
     /* the button pressed has gone: focus goes to the one that took its place */
