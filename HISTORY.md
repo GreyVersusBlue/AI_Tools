@@ -9,6 +9,36 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-274 S21 part 2 (selector line code): 057 Dichotomous Key Builder keeps several keys by name (improvement list row 135, 2026-12-10, `CACHE_VERSION` v813; no decision numbers)
+
+- **What shipped.** A "Saved keys" row above the key title: a menu and New, Duplicate, Rename, Delete (073's pattern,
+  prompts and a confirm). The key `dkb_key_v1` is now a `_shared/store.js` document,
+  `{ v: 2, data: { current, list: [{ id, name, title, steps }] } }`, with the logic in the new pure
+  `Tools/dichotomous-key-builder/dkb-library.js` (`DkbLibrary`). No registry change: same key, not student data, no rollover rule.
+- **The migration.** The old bare `{ title, steps }` (Store version 0) becomes a library of one; the entry is the old object
+  with `id` and `name` added, so steps, ids and any unknown field are kept byte for byte. A visit writes nothing: the old
+  value stays on disk until the first change. A version-0 value with no steps, corrupt JSON, `null`, an array or a number is
+  refused, so the page shows its sample key and leaves the value on disk until the first save (what the old page did too).
+- **Calls taken.** (1) The migrated key is named after its title, or "My key" when it had none; the spec said always "My key",
+  but the title is what a teacher recognises in a menu. (2) The version lives in Store's envelope (`v: 2`), not as a
+  `version` field inside the document as the spec wrote it, following Store's rule 5. (3) **A share link now lands beside the
+  other keys, under its title ("(2)" when taken), with nothing asked** — the site's library convention since E10. Before, it
+  asked and replaced the one key. The link still carries only `{ title, steps }` of the key on screen, so old links open as
+  before. `smoke-share-rollout.mjs`'s 057 row moved from `confirms` to `libraryHooks`, deliberately. (4) **A starter from the
+  shelf is filed as a new key on the first edit and never replaces one**, so loading one with a key saved no longer asks.
+  `smoke-starters.mjs` section 5 changed with it, deliberately. (5) Deleting the last key puts the sample key back as an
+  unsaved draft. (6) Duplicate keeps the step ids (they are names inside one key). `specimenImages` (part 4) is not added
+  yet; `normalize()` keeps it when it appears.
+- **Part 1 verifier carry-overs** (second model checked the wording): stream q15 no longer says "two small hooks at the tail
+  end" (hellgrammites have them too) and now splits on size, jaws and the case; q5a's examples are "Hornsnail" only; glassware
+  q1 is "Liquid flows out through an open tip or stem at the bottom" / "Closed at the bottom: holds liquid, open at the top
+  only"; the rocks about text says calcite-cemented sandstone or conglomerate fizzes and can key out as limestone or marble.
+- **Tests.** `npm run test:dichotomous-key-library` (pure, the real `store.js` in a vm: a real old value, empty and corrupt
+  cases, normalize, names) and `npm run test:dichotomous-key-named` (port 9355: the migration in a browser, the four controls
+  with Cancel, delete-all, share round trip and an old-format link, the row's text inside its box at four sizes, 360 px).
+- **Not verified.** Nothing printed; no real teacher's saved key was migrated, only the shape the old page wrote. Parts 3
+  (projected walk) and 4 (pictures) are left.
+
 ## AI-268 G21 part B (selector line code): 084 prints a stems poster, observer sheets, reflection half-sheets and participation (improvement list row 132, 2026-12-10, `CACHE_VERSION` v812, built as v807 and moved above main's v811; no decision numbers)
 
 The last part of G21; the row is done and 084's BACKLOG section is gone.

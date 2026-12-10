@@ -13317,13 +13317,11 @@ appropriately-leveled versions without duplicated authoring work.
 #### Major Features
 
 - **Starter keys, named keys, projected walk, pictures (improvement list S21, row 135).** Part 1 **done (AI-243, v781):**
-  the "Start from a key" shelf with five text-only starter keys (`dkb-starters.js`; see `HISTORY.md`). Left, in the spec's
-  order (`~/projects/AI_Tools-IMPROVEMENT-SPECS/science.md`, "### S21"): named keys (the `Store` document at `dkb_key_v1`,
-  item 2, which is the bullet below), the projected "walk the key" on `Stage.mount` (item 3; pull `traceState` and friends
-  into `dkb-walk.js` first), then pictures per specimen in `gvb-media` (item 4). No photographs ship.
-- **Multiple named saved keys** (e.g. "Animal Kingdom," "Leaf
-  Classification"), matching the multi-save convention used by most
-  builder tools in this round — right now one key per browser.
+  the "Start from a key" shelf with five text-only starter keys (`dkb-starters.js`). Part 2 **done (AI-274, v813):** several
+  keys by name, the `Store` document at `dkb_key_v1` (`dkb-library.js`; see `HISTORY.md`). Left, in the spec's order
+  (`~/projects/AI_Tools-IMPROVEMENT-SPECS/science.md`, "### S21"): the projected "walk the key" on `Stage.mount` (item 3; pull
+  `traceState` and friends into `dkb-walk.js` first), then pictures per specimen in `gvb-media` (item 4; add `specimenImages`
+  to a library entry, which `DkbLibrary.normalize` already keeps). No photographs ship.
 - ~~A visual branching-tree view~~ **Shipped 2026-10-05 (v246):** a "Tree view" card drawn from the same
   `state.steps`, and an opt-in one-page print after the worksheet. See `HISTORY.md`.
 - **Import a key from a pasted outline** (a simple indented-text or

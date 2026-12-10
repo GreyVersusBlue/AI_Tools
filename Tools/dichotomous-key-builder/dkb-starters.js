@@ -79,7 +79,7 @@
           go('One coiled shell (a snail)', 'q5'),
           end('Two shells hinged together', 'Clam (somewhat tolerant)', 'Fingernail clam, Pea clam')),
         step('q5',
-          end('A hard lid (operculum) closes the shell opening', 'Gilled snail (sensitive)', 'Hornsnail, River snail'),
+          end('A hard lid (operculum) closes the shell opening', 'Gilled snail (sensitive)', 'Hornsnail'),
           end('No lid over the shell opening', 'Lunged snail, such as a pouch or ramshorn snail (tolerant)', 'Pouch snail, Ramshorn snail')),
         step('q6',
           end('Flat, round body like a small coin, legs hidden underneath', 'Water penny (sensitive)', 'Water penny larva'),
@@ -109,14 +109,14 @@
           end('Body flattened from side to side, like a shrimp; swims on its side', 'Scud (somewhat tolerant)', 'Scud (amphipod)'),
           end('Body flattened from top to bottom, like a pill bug', 'Aquatic sowbug (somewhat tolerant)', 'Aquatic sowbug (isopod)')),
         step('q15',
-          end('Caterpillar-like, often in a case of sand, pebbles or bits of plant; two small hooks at the tail end', 'Caddisfly larva (sensitive)', 'Case-building caddisfly larva'),
-          end('Large, with pincer jaws and a row of fleshy threads along each side', 'Hellgrammite, the larva of a dobsonfly (sensitive)', 'Hellgrammite'))
+          end('Soft, caterpillar-like body with small jaws, usually under an inch long; most live in a case of sand, pebbles or bits of plant', 'Caddisfly larva (sensitive)', 'Case-building caddisfly larva'),
+          end('Large (often 1 to 3 inches), with big pincer jaws and a row of thick, stubby filaments along each side; no case', 'Hellgrammite, the larva of a dobsonfly (sensitive)', 'Hellgrammite'))
       ]
     },
     {
       id: 'rocks',
       title: 'Common rocks',
-      about: 'Twelve couplets for thirteen classroom rock specimens. Tests: look, a hand lens, a drop of weak acid, and a cup of water. Vinegar fizzes only weakly on solid rock: scratch a little powder off and test that, or use the dilute acid your school allows. Coarse dark gabbro and fine pale rhyolite are not in this key.',
+      about: 'Twelve couplets for thirteen classroom rock specimens. Tests: look, a hand lens, a drop of weak acid, and a cup of water. Vinegar fizzes only weakly on solid rock: scratch a little powder off and test that, or use the dilute acid your school allows. Sandstone or conglomerate held together by a calcite cement fizzes too and can key out as limestone or marble: look for sand grains or pebbles before you test. Coarse dark gabbro and fine pale rhyolite are not in this key.',
       steps: [
         step('q1',
           go('Looks like glass, or is full of gas holes like a sponge', 'q2'),
@@ -202,8 +202,8 @@
       about: 'Eight couplets for nine pieces of lab equipment. Good for the first week: students name each piece by its shape. The evaporating dish is porcelain, not glass. Round-bottom and volumetric flasks are not in this key.',
       steps: [
         step('q1',
-          go('A tube or stem that liquid is poured or drawn through', 'q2'),
-          go('A container that holds liquid, open at the top only', 'q3')),
+          go('Liquid flows out through an open tip or stem at the bottom', 'q2'),
+          go('Closed at the bottom: holds liquid, open at the top only', 'q3')),
         step('q2',
           end('Wide cone at the top narrowing to a thin stem', 'Funnel', 'Glass funnel'),
           end('Thin glass tube with a rubber bulb on one end', 'Dropper pipette', 'Glass dropper')),

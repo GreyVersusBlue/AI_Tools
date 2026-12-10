@@ -136,8 +136,29 @@ const TOOLS = [
     arrivedWant: 'Portuguese',
   },
   {
+    /* Since S21 part 2 (v813) 057 keeps keys by name in ONE Store document,
+       { v: 2, data: { current, list: [{ id, name, title, steps }] } }, and an
+       arrival is saved beside them under its title, nothing asked. Seeded with
+       a second, private key, which must not travel. */
     n: '057', file: '057-dichotomous-key-builder.html', param: 'key',
-    key: 'dkb_key_v1', slug: 'dichotomous-key-builder', confirms: true,
+    slug: 'dichotomous-key-builder',
+    docName: 'Rocks of the Schoolyard', localField: 'title',
+    libraryHooks: {
+      seed: (doc, name) => [['dkb_key_v1', JSON.stringify({ v: 2, data: { current: 'k-seed', list: [
+        { id: 'k-other', name: 'Pond secret key', title: 'Pond secret key', steps: [
+          { id: 'p1', a: { text: 'Hidden couplet', leadsTo: '', result: 'Pondsecret', examples: 'X' },
+                      b: { text: 'Other', leadsTo: '', result: 'Y', examples: 'Z' } }] },
+        { id: 'k-seed', name, title: doc.title, steps: doc.steps },
+      ] } })]],
+      read: (page, name) => page.evaluate((n) => {
+        let raw = null;
+        try { raw = JSON.parse(localStorage.getItem('dkb_key_v1') || 'null'); } catch (e) { raw = null; }
+        const list = (raw && raw.data && raw.data.list) || [];
+        const kept = list.filter(e => e && e.name === n)[0];
+        return { names: list.filter(e => e && e.name !== 'Pond secret key').map(e => e.name), kept: kept || null };
+      }, name),
+    },
+    absent: ['Pond secret key', 'Hidden couplet', 'Pondsecret'],
     state: {
       title: 'Rocks of the Schoolyard',
       steps: [

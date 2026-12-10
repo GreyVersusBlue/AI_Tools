@@ -471,6 +471,8 @@
     "test:dichotomous-key-tree": "node Tools/dichotomous-key-builder/test/smoke-tree-view.mjs",
     "test:dichotomous-key-starters": "node Tools/dichotomous-key-builder/test/starters.test.mjs",
     "test:dichotomous-key-starters-smoke": "node Tools/dichotomous-key-builder/test/smoke-starters.mjs",
+    "test:dichotomous-key-library": "node Tools/dichotomous-key-builder/test/library.test.mjs",
+    "test:dichotomous-key-named": "node Tools/dichotomous-key-builder/test/smoke-named-keys.mjs",
     "test:fraction-decimal-percent": "node Tools/fraction-decimal-percent-drill-generator/test/smoke-value-range.mjs",
     "test:fraction-decimal-percent-repeating": "node Tools/fraction-decimal-percent-drill-generator/test/smoke-repeating.mjs",
     "test:fdp-sheets": "node Tools/fraction-decimal-percent-drill-generator/test/fdp-sheets.test.mjs",
