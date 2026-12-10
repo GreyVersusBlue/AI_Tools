@@ -9,6 +9,53 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-267 H15 part 2 (selector line code): 145 Supply & Demand Simulator's 20 scenario cards and print (improvement list row 131, 2026-12-10, `CACHE_VERSION` v808, built as v806 and moved above main's v807; no decision numbers)
+
+The last of the spec's two parts; H15 is finished.
+
+- **`Tools/supply-demand-simulator/sds-scenarios.js`** (`SupplyDemandScenarios`, precached, data only): the spec's 20
+  cards, `{ id, market, text, curve, direction, price, quantity, why }`: 4 each of demand right, demand left, supply
+  left and supply right, two "both" cards (notebooks: both right, quantity up, price `either`; lemonade: demand right,
+  supply left, price up, quantity `either`) with `steps` for how far each line moves in the picture, and two controls
+  (a rent ceiling $15 below the price, a milk floor $15 above it) with `offset` and `gap`. Every `why` is one sentence.
+- **`sds-model.js`** grew `applyScenario(m, card, steps?)`, what Reveal does: a one-line card shifts its line
+  `SCENARIO_STEPS` (2) steps through `shift()`, a "both" card each line its own steps, a control card puts the law at the
+  rounded price plus `offset`; a card with no room is refused whole. The price after is the price paid and the quantity
+  the amount bought and sold, so a shift card and a control card read the same way. Also the choices, the right answer,
+  the key's words and the reveal sentence ("In the picture the price rises from $50.00 to $55.00 and ..."; for a "both"
+  card it adds what swapping the two sizes would have done, worked out by the model, not typed).
+- **145.** A "Scenario card" picker with Show card and Next card in the toolbar (`p` is Next card). Show card puts the
+  market back at the start (Undo brings back what was there) and shows the card through `SimKit.predict`: its words and
+  its choices, nothing moved; the teacher taps what the class said; Reveal applies the card, so the old and new lines and
+  points (D1/S1/E1, D2/S2/E2) or the shaded shortage or surplus are on the picture, with the answer and the reason, at
+  24 px. Print (a box at the foot of the side column; "What to print": all, the blank graph sheet, or the cards and key)
+  goes through the print kit with Preview: the graph sheet (two blank 0..100 graphs with lines to write on), the cards
+  ten to a page to cut apart, and the key (card, what happens, price, quantity, why). The part 1 verifier's carry-over:
+  the control label and the "Supplied N"/"Demanded N" labels are 28 logical px (24.3 as drawn at 1280x720; they were
+  20.8 and 19.1).
+- **Calls taken.** The card picker went in the toolbar, not the side column: in the side column it pushed the price
+  control 695 px down at 1920x1080, which scrolled the graph off screen when the teacher pressed Ceiling (part 1's drag
+  test caught it). Print is wired by hand like 138 rather than through `SimKit.mountPrint`, so the preview-adopters suite
+  can hold the wiring. The one-line choices are the four shifts ("Demand shifts right"); the price and quantity change is
+  in the revealed reason. No `sds_settings_v1` key (nothing worth keeping; a sim writes no localStorage).
+- **Tests.** `npm run test:supply-demand`: twenty cards, 4/4/4/4/2/2, every field and one-sentence `why`; the spec's
+  generated test applies each of the 16 one-line cards from every reachable market at three slope pairs and 1 to 4 steps
+  (over 20,000 applications) and the price and quantity always move as the card says (or the card is refused with nothing
+  moved); the "both" cards hold the fixed change for every size and the `either` one goes both ways; the controls bind
+  with a gap of the right sign; 18 new mutants (9 of the model, 9 of the cards), 38 in all, each killed.
+  `npm run test:supply-demand-smoke` (port 9215, no new port): 120 checks, green with the default fonts and DejaVu only,
+  among them every card revealed in the page moving the market as the model says, every card shown and revealed at
+  1280x720, 1920x1080 and 1024x768 with every text in its place and the card's words 24 px or more, the three print
+  choices (pages, cards, rows, every printed text inside its card, cell or graph), 360 px with a card revealed, and axe
+  with a card shown and revealed in both themes. `smoke-preview-adopters.mjs` has a 145 entry: the preview's 4, 1 and 3
+  pages are Chromium's PDF count.
+- **Checked.** A second model (Sonnet) checked all 20 cards (which line, which way, price and quantity, every `why`),
+  the choices, the key and the reveal sentences against the model: no economic error. One real error, taken: the printed
+  prompt on cards 17 and 18 said "Which line shifts?" (now "Which lines shift?"). Three wording points taken (the graph
+  sheet says how to draw a ceiling or floor; "the law has no effect" for "does not bind"; a plainer blueberries `why`);
+  three left as optional.
+- **Not verified.** Nothing printed on paper or cut; nothing shown on a real projector.
+
 ## AI-263 S09 part 2 (selector line code): 141 Food Web's Pond and Forest webs and the Energy pyramid tab (improvement list row 127, 2026-12-10, `CACHE_VERSION` v805, built as v803 and moved above AI-260's v803 and AI-261's v804; no decision numbers)
 
 Part 2 of the spec's three. Build mode, the `food-web:custom:v1` key with its `?web=` link, and print (part 3) are still in

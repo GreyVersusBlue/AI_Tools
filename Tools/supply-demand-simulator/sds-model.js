@@ -30,7 +30,10 @@
 
    Numbers are shown with fmtQ (quantity, up to one decimal place: 42.5, 40) and fmtP (price in dollars, two
    places: $52.50). With the default slopes every equilibrium is a multiple of 2.5; with the Advanced slopes it
-   can be any number, and the words round it. */
+   can be any number, and the words round it.
+
+   THE SCENARIO CARDS (part 2, AI-267). The 20 cards are data in sds-scenarios.js; applyScenario(m, card) is what
+   the page's Reveal does to the market, and the suite holds every card's stated price and quantity change to it. */
 (function (root) {
   'use strict';
 
@@ -126,6 +129,106 @@
     return [pts[0], pts[pts.length - 1]];
   }
 
+  /* ── the scenario cards (part 2, AI-267; the cards are data in sds-scenarios.js) ──
+     applyScenario(m, card) is what Reveal does: a one-line card shifts its line SCENARIO_STEPS steps; a 'both' card
+     shifts each line card.steps[curve] steps; a 'control' card leaves the lines and puts a ceiling or floor
+     card.offset dollars from the market price (rounded to a whole dollar, as the control's own stepper is). Every
+     step goes through shift(), so a card the market has no room for is refused (ok false) and nothing is half done.
+     The price "after" is the price paid (the control's price when it binds) and the quantity the amount bought and
+     sold, so a card's price and quantity read the same for a shift and for a control. */
+  var SCENARIO_STEPS = 2;
+  function trend(from, to) { return to > from + EPS ? 'up' : to < from - EPS ? 'down' : 'same'; }
+  function scenarioShifts(card, steps) {
+    if (card.curve === 'demand' || card.curve === 'supply') {
+      return [{ curve: card.curve, dir: card.direction === 'right' ? 1 : -1, steps: steps === undefined ? SCENARIO_STEPS : steps }];
+    }
+    if (card.curve === 'both') {
+      var st = steps || card.steps;
+      return ['demand', 'supply'].map(function (c) { return { curve: c, dir: card.direction[c] === 'right' ? 1 : -1, steps: st[c] }; });
+    }
+    return [];
+  }
+  /* applyScenario(m, card, steps?): steps overrides the picture's sizes ({ demand, supply } for 'both', a number
+     for one line); the suite uses it to try every size. */
+  function applyScenario(m, card, steps) {
+    var cur = market(m), ok = true;
+    scenarioShifts(card, steps).forEach(function (s) {
+      for (var i = 0; i < s.steps && ok; i++) {
+        var r = shift(cur, s.curve, s.dir);
+        if (!r.ok) ok = false; else cur = r.market;
+      }
+    });
+    if (!ok) cur = market(m);
+    var e0 = equilibrium(m), e1 = equilibrium(cur);
+    var ctl = { kind: 'none', price: null };
+    if (card.curve === 'control') {
+      ctl = { kind: card.direction, price: Math.min(CONTROL.max, Math.max(CONTROL.min, round(e1.p + card.offset, 0))) };
+    }
+    var c = control(cur, ctl);
+    var to = { p: c.binds ? c.price : e1.p, q: c.traded };
+    return { ok: ok, card: card.id, fromMarket: market(m), market: cur, ctl: ctl, control: c, from: { p: e0.p, q: e0.q }, to: to,
+      price: trend(e0.p, to.p), quantity: trend(e0.q, to.q), gap: c.binds ? c.gapKind : null };
+  }
+  /* the prediction's choices and the right one, from the card's own fields */
+  var SHIFT_CHOICES = [
+    { id: 'demand-right', label: 'Demand shifts right' },
+    { id: 'demand-left', label: 'Demand shifts left' },
+    { id: 'supply-right', label: 'Supply shifts right' },
+    { id: 'supply-left', label: 'Supply shifts left' }
+  ];
+  var BOTH_CHOICES = [
+    { id: 'up-up', label: 'Price and quantity both rise' },
+    { id: 'either-up', label: 'Quantity rises; price could rise or fall' },
+    { id: 'up-either', label: 'Price rises; quantity could rise or fall' },
+    { id: 'down-down', label: 'Price and quantity both fall' }
+  ];
+  var CONTROL_CHOICES = [
+    { id: 'shortage', label: 'A shortage' },
+    { id: 'surplus', label: 'A surplus' },
+    { id: 'none', label: 'No change: the law has no effect' }
+  ];
+  function scenarioChoices(card) {
+    return (card.curve === 'both' ? BOTH_CHOICES : card.curve === 'control' ? CONTROL_CHOICES : SHIFT_CHOICES)
+      .map(function (c) { return { id: c.id, label: c.label }; });
+  }
+  function scenarioAnswer(card) {
+    if (card.curve === 'both') return card.price + '-' + card.quantity;
+    if (card.curve === 'control') return card.gap;
+    return card.curve + '-' + card.direction;
+  }
+  /* "rises from $50.00 to $55.00" */
+  function moveWords(from, to, fmt) {
+    var t = trend(from, to);
+    if (t === 'same') return 'stays at ' + fmt(to);
+    return (t === 'up' ? 'rises' : 'falls') + ' from ' + fmt(from) + ' to ' + fmt(to);
+  }
+  /* the answer key's words: "Demand shifts right", "Rises" */
+  function scenarioWhatWords(card) {
+    if (card.curve === 'both') return 'Demand shifts ' + card.direction.demand + ' and supply shifts ' + card.direction.supply;
+    if (card.curve === 'control') return (card.direction === 'ceiling' ? 'A price ceiling below the market price' : 'A price floor above the market price') + ': a ' + card.gap;
+    return name(card.curve) + ' shifts ' + card.direction;
+  }
+  function trendWord(t) { return t === 'up' ? 'Rises' : t === 'down' ? 'Falls' : t === 'either' ? 'Could rise or fall' : 'Stays the same'; }
+  /* what the picture shows after Reveal, in one or two sentences */
+  function scenarioResultWords(card, res) {
+    var said = 'In the picture the price ' + moveWords(res.from.p, res.to.p, fmtP) + ' and the quantity ' +
+      moveWords(res.from.q, res.to.q, fmtQ) + '.';
+    if (card.curve === 'both') {
+      var st = card.steps, big = st.demand > st.supply ? 'demand' : 'supply', small = big === 'demand' ? 'supply' : 'demand';
+      var which = card.price === 'either' ? 'price' : 'quantity';
+      var swapped = applyScenario(res.fromMarket, card, { demand: st.supply, supply: st.demand });
+      said += ' Here ' + big + ' shifted further than ' + small + '; had ' + small + ' shifted further, the ' + which +
+        ' would have ' + (swapped[which] === 'up' ? 'risen' : swapped[which] === 'down' ? 'fallen' : 'stayed the same') + '.';
+    }
+    if (card.curve === 'control') {
+      var c = res.control;
+      said = 'In the picture the ' + (c.kind === 'ceiling' ? 'ceiling' : 'floor') + ' is ' + fmtP(c.price) +
+        ': quantity demanded ' + fmtQ(c.qd) + ', quantity supplied ' + fmtQ(c.qs) + ', a ' + c.gapKind + ' of ' + fmtQ(c.gap) +
+        ', and only ' + fmtQ(c.traded) + ' are bought and sold.';
+    }
+    return said;
+  }
+
   /* ── words ── */
   function fmtQ(v) {
     var r = round(v, 1);
@@ -170,6 +273,9 @@
     market: market, equilibrium: equilibrium, inRange: inRange, qd: qd, qs: qs, pd: pd, ps: ps,
     shift: shift, slope: slope, control: control, segment: segment,
     fmtQ: fmtQ, fmtP: fmtP, eqWords: eqWords, changeWords: changeWords, announce: announce,
-    controlName: controlName, gapWords: gapWords, controlWords: controlWords
+    controlName: controlName, gapWords: gapWords, controlWords: controlWords,
+    SCENARIO_STEPS: SCENARIO_STEPS, trend: trend, scenarioShifts: scenarioShifts, applyScenario: applyScenario,
+    scenarioChoices: scenarioChoices, scenarioAnswer: scenarioAnswer, scenarioResultWords: scenarioResultWords,
+    scenarioWhatWords: scenarioWhatWords, trendWord: trendWord
   };
 })(typeof window !== 'undefined' ? window : globalThis);
