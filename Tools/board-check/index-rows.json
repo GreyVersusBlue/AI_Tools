@@ -1718,11 +1718,11 @@
      "href": "Tools/143-atom-builder.html",
      "tool": "atom-builder",
      "added": "2026-12-07",
-     "tags": "science chemistry physical science atom atoms atomic structure protons neutrons electrons nucleus electron shells bohr model element elements periodic table atomic number mass number isotope isotopes ion ions charge valence electrons simulation projector",
+     "tags": "science chemistry physical science atom atoms atomic structure protons neutrons electrons nucleus electron shells bohr model element elements periodic table atomic number mass number isotope isotopes ion ions charge valence electrons element families alkali metals halogens noble gases worksheet simulation projector",
      "filterTags": "projector science",
      "per": "143",
      "name": "Atom Builder",
-     "pitch": "Add protons, neutrons and electrons to a Bohr-style atom and watch the element, its mass number, its charge and its electron shells change.",
+     "pitch": "Add protons, neutrons and electrons to a Bohr-style atom, or click an element on the table of the first 36, and watch the element, its mass number, its charge and its electron shells change.",
      "comment": "One proton makes all the difference.",
      "chips": [
       "projector",
@@ -1730,7 +1730,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: one proton makes all the difference.",
-     "readme": "Steppers add or take away protons, neutrons and electrons (buttons, or Left/Right and +/- on the keyboard), for the first 36 elements. The picture is a Bohr-style atom: the nucleus packed with plus-signed protons and dotted neutrons, rings of electrons, and the notes that it is not to scale and that rings are a simple model; a switch shows just the counts instead. Beside it the element written with its mass number, atomic number and charge, and readouts for the element, atomic number, mass number, charge, isotope name (carbon-14), electrons per shell (2-8-1), valence electrons (outer shell for the transition metals), family and whether it is the common isotope. Make it neutral, Common isotope, Reset, three predict questions and a PNG snapshot. Atomic weights from IUPAC 2021. On the simulation kit; nothing is stored."
+     "readme": "Steppers add or take away protons, neutrons and electrons (buttons, or Left/Right and +/- on the keyboard), for the first 36 elements. The picture is a Bohr-style atom: the nucleus packed with plus-signed protons and dotted neutrons, rings of electrons, and the notes that it is not to scale and that rings are a simple model; a switch shows just the counts instead. Beside it the element written with its mass number, atomic number and charge, and readouts for the element, atomic number, mass number, charge, isotope name (carbon-14), electrons per shell (2-8-1), valence electrons (outer shell for the transition metals and for an ion), family and whether it is the common isotope. Under it the first 36 elements in their real places (periods 1-4), each tile a button with its atomic number, symbol and atomic mass, coloured and hatched by family: click one (or Tab to it and press Enter) to build its common isotope, and highlight any of eight families, or the current element's. Presets (hydrogen-1, carbon-12 and carbon-14, sodium and the sodium ion, chlorine and the chloride ion, neon, iron), Make it neutral, Common isotope, Reset, three predict questions, a PNG snapshot and a one-page worksheet: three blank Bohr diagrams, a counting table with the board's atom worked as the example, and the 36 blank for colouring the families. Atomic weights from IUPAC 2021. On the simulation kit; nothing is stored."
     },
     {
      "href": "Tools/140-forces-and-motion.html",

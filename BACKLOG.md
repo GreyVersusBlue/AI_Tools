@@ -15017,21 +15017,11 @@ v806): the daylight chart in a 900x600 stage, the eight presets and the printed 
 
 ### 143 — Atom Builder
 
-*`Tools/143-atom-builder.html`, support in `Tools/atom-builder/`. Improvement list S13 (science.md "### S13"), part 1 of the
-spec's two shipped 2026-12-07 (AI-237, v774): the data (`ab-data.js`, `AtomData`, Z 1-36, IUPAC 2021 weights), the model
-(`ab-model.js`, `AtomModel.identify`, ion shells outermost first), the Bohr-style atom with the "just counts" view, the element
-card and particle key, the three steppers with Make it neutral / Common isotope / Reset, the readouts, three predict questions,
-snapshot, fullscreen: see HISTORY.*
+*`Tools/143-atom-builder.html`, support in `Tools/atom-builder/`. Improvement list S13 (science.md "### S13"), both parts of the
+spec's two shipped: part 1 2026-12-07 (AI-237, v774: the data, the model, the atom, the steppers, the readouts, predict,
+snapshot, fullscreen) and part 2 2026-12-10 (AI-265, v807: the clickable 36-element table across the stage's bottom, the
+family highlight and key, the nine presets, the worksheet through `SimKit.mountPrint`): see HISTORY.*
 
-- **Part 2 — the table, families, presets and print.** The clickable 36-element table in its real layout (periods 1-4) in the
-  stage's right 360x520 (spec item 4: tiles coloured *and* hatched by family with symbol, Z and mass, the current element
-  ringed; tiles are buttons in reading order; a click sets p, n = `commonN`, e = p). Part 1's element card and particle key sit
-  in that space now (`CARD_*`, `KEY_*` in the page): move the notation into the side column or above the atom when the table
-  comes. The "Highlight family" select (None + the 8 of `AtomData.FAMILIES`). The presets (Hydrogen-1; Carbon-12 then
-  Carbon-14; Sodium and sodium ion; Chlorine and chloride ion; Neon; Iron). Print through `SimKit.mountPrint`: three blank Bohr
-  diagrams with rings, the protons/neutrons/electrons/mass number/charge table with three rows from the current atom, and
-  periods 1-4 blank for family colouring, with its `smoke-preview-adopters` entry. Smoke: clicking Na builds `[2,8,1]`; a
-  stepper moves the family highlight; the table's keyboard order. Screenshot: the family highlight.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 ### 144 — Energy Skate Ramp
@@ -15039,7 +15029,7 @@ snapshot, fullscreen: see HISTORY.*
 *`Tools/144-energy-skate-ramp.html`, support in `Tools/energy-skate-ramp/`. Improvement list S17 (science.md "### S17"), parts 1
 and 2 of the spec's three shipped: part 1 2026-12-07 (AI-238, v777: the model, the frictionless half-pipe, the draggable
 skater, the four energy bars, the readouts, mass, the speed and height label, two predict questions, snapshot, fullscreen),
-part 2 2026-12-10 (AI-266, v807: the three tracks, the draggable h = 0 line (down only, never a negative energy), friction,
+part 2 2026-12-10 (AI-266, v808: the three tracks, the draggable h = 0 line (down only, never a negative energy), friction,
 the four places, the third predict question, 8 substeps a step, and the hill and ramp reshaped so a skater never needs a
 negative normal force): see HISTORY.*
 
