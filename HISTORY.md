@@ -145,6 +145,48 @@ BACKLOG.md's 141 section.
 - **Not verified.** Nothing shown on a real projector. The spec's "Where things stand" still described no tool (part 1
   built it); everything part 1's handoff said was left for part 2 was confirmed missing before building.
 
+## AI-269 S06 part 3 (selector line code): 140 Forces & Motion's presets, predict questions, share link and observation sheet (improvement list row 126, 2026-12-10, `CACHE_VERSION` v811; no decision numbers)
+
+Part 3, the last of the spec's three: S06 is complete except 087's `FRAME_TOOLS` entry (left out, as for 140-148).
+
+- **The model** (`fm-model.js`) gained the data part 3 needs, so one checker holds it: `PRESETS` (six, each with its
+  sentence), `PREDICT` (the three questions and explanations), `answer(id)` (each answer worked out by running the model,
+  never typed) and `releaseDue()` with a `release` option on `run()` (a preset's push let go at a set time).
+  `npm run test:fm-lesson` (pure): every preset is on the sliders' steps; every number in a preset's sentence or a question's
+  explanation is one the checker works out from the model for it, and the facts each is about are all said; a sentence that
+  says "does not move" is a preset the model leaves at 0 m; the answers are half, keeps its speed, no; a timed release over
+  400 seeded settings is exactly the two runs end to end; each number is pinned to its label and unit and each preset to its verb (a second model's review found the first checker held numbers only as a set); 17 mutants, each killed. The same review changed four sentences (Heavier cart now says the friction *limit* doubles, not the friction; static friction is "exactly as big as the push, pointing the other way"; Ice says why the cart still slows; the coasting question gives the speed) and found one bug, fixed: a link shared after a timed release had fired carried the push off.
+- **Two presets differ from the spec's numbers, a session's call (reversible in `PRESETS`).** The spec's "Carpet" (2 kg,
+  6 N, mu 0.50) and "Heavier cart, same push" (4 kg, 4 N, mu 0.10) both sit under the static limit (12.25 N and 4.90 N), so
+  neither moves. Carpet is now 1.5 kg and 10 N (friction 7.35 N, net 2.65 N, 1.77 m/s²), so it shows a big friction force
+  on a moving cart; Heavier cart keeps the spec's numbers, a true and useful result, and its sentence says why it does not
+  move (twice the weight, twice the friction) and points to No friction for the mass alone (1.00 against 2.00 m/s²). "No
+  friction: push, then coast", which the spec gives no mass or push, is 2 kg and 2 N released at 2 s, so it coasts at
+  2.00 m/s for 5 s before the end. Predict (a) is asked with no friction, where doubling the mass halves the acceleration
+  exactly; with friction it does not (on the smooth floor the 4 kg cart does not move at all).
+- **140.** "Start from" (the presets, in the side column so the toolbar stays one row at 1280x720 in both fonts); a timed
+  release is applied at the step it falls on, recorded as a second graph point at that time, announced once; Reset puts the
+  push back on so it happens again, and any setting changed by hand drops it. Predict (`p`) veils the picture, the graphs,
+  the readouts, the status and the preset sentence; each reveal shows the answer on the cart (4 kg; the push released and
+  the cart rolling, not under reduced motion; a second of steps at 0 m). Share: `SimKit.state` on `?sim=` (mass, push,
+  friction, pushing, the acceleration graph, a release), validated through `clampParams`; registry `share: { param: 'sim' }`,
+  an `inline-sinks` baseline line at 0. Print: `SimKit.mountPrint` with Preview pages and Print observation sheet (in the side
+  column): the setup, the class's graphs drawn again black on white into one PNG (so a dark-theme screen prints readable
+  ink), a three-trial table (mass, push, surface, time for 3 m, a = 6 ÷ t²) with its formula, a blank velocity-time grid,
+  claim, evidence and reasoning a line each, the word box. One page for every preset. It has no `smoke-preview-adopters`
+  entry: like 126 and the other sim pages its own suite holds the preview's count to Chromium's PDF.
+- **Part 2 verifier carry-over.** Every scene text is 28 logical px (24.3 px as drawn at 1280x720; the ticks, the scale and
+  the weight line were 19.1 px and the mass 22.5 px). Weight and normal force are two lines now (`#keyW`, `#keyN`, was one
+  `#keyWN`), and the net row, the mass label and the tick row moved to fit 39 px text boxes; `smoke-forces-and-motion.mjs`
+  now measures every scene text against 24 px (was 24 for arrow labels, 16 for the rest), a deliberate edit of an old
+  assertion, and reads the key as two lines.
+- **`npm run test:fm-lesson-smoke`** (port 9350): the presets, the releases at 3 s and 2 s, Reset and a hand change, the three
+  questions, share (as sent, clamped, refused), one printed page per preset light and dark, the black-on-white graphs, the
+  side column with every sentence and question at 1280x720, 1920x1080, 1024x768 and 360 px, axe, reduced motion. Run under
+  the default fonts and under DejaVu only.
+- **Not verified:** nothing printed on paper; the share sheet's QR not scanned; the wording was read by a second model,
+  not by a science teacher.
+
 ## AI-261 S04 part 2 (selector line code): 139 States of Matter's particle picture (improvement list row 125, 2026-12-09, `CACHE_VERSION` v804, built as v801 and moved above AI-259's v801, AI-262's v802 and AI-260's v803; no decision numbers)
 
 Part 2 of the spec's three. Part 3 (the mystery substance's controls, the presets, the share link and the print) is in

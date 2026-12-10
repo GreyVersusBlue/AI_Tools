@@ -14985,23 +14985,15 @@ AI-261, v804): see HISTORY.*
 ### 140 — Forces & Motion
 
 *`Tools/140-forces-and-motion.html`, support in `Tools/forces-and-motion/`. Improvement list S06 (science.md "### S06"),
-parts 1 and 2 of the spec's three shipped: part 1 2026-12-07 (AI-234, v778): the model (`fm-model.js`, `ForcesModel`), the
-cart on its 12 m track, the push, friction and net force arrows (weight and normal along the top), the readouts and status
-line, the mass, push, Pushing, surface and friction-coefficient controls, Play/Step/speed/Reset, snapshot, fullscreen; part 2
-2026-12-09 (AI-262, v802): the live position-time and velocity-time graphs under the scene (`fm-graphs.js`,
-`ForcesGraphs`; `SimKit.plot` and one `SimKit.recorder`), the "Show acceleration graph" toggle, the stage back to 900x600:
-see HISTORY.*
+all three parts of the spec shipped: part 1 2026-12-07 (AI-234, v778): the model (`fm-model.js`, `ForcesModel`), the cart
+on its 12 m track, the arrows, the readouts and status line, the controls; part 2 2026-12-09 (AI-262, v802): the live
+position-time and velocity-time graphs (`fm-graphs.js`) and the acceleration toggle; part 3 2026-12-10 (AI-269, v811): the
+six presets (two with a timed release), the three predict questions, the `?sim=` share link and the printed observation
+sheet, every scene text at 24 px or more at 1280x720: see HISTORY.*
 
-- **Part 3 — presets, predict, share and print.** The six presets (spec item 6; "Ice, release the push" turns Pushing off
-  at 3 s and "No friction: push, then coast" at 2 s, so a preset needs a timed release); the three predict questions
-  (item 7, `SimKit.predict`, hiding the arrows' labels and readouts); the `?sim=` share link (registry `share: { param:
-  'sim' }`, an `inline-sinks` baseline line, `test:handoffs`); the observation sheet through `SimKit.mountPrint` (three-trial
-  table, blank velocity-time axes, CER lines, the graphs as a PNG: `SimKit.snapshot.canvas` of `#graphPos`/`#graphVel`, or the
-  stage) and its `smoke-preview-adopters` entry. A predict question must veil the graphs as well as the readouts (the
-  velocity graph answers "keep its speed" outright: pass the canvases in `hide`). A timed release is a settings change at a
-  step, which the page already records as a second point at that time (`recordNow()`), so the graphs need nothing new.
-  Smoke: the "Push too small" preset leaves the cart at 0 m; the screenshot of "No friction: push, then coast".
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+- **Not verified — the observation sheet on paper.** One page in the preview and in Chromium's PDF for every preset, light
+  and dark, both fonts; nothing printed.
 
 ### 142 — Seasons & Tilt
 
