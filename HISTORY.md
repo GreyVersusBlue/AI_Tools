@@ -9,6 +9,28 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-277 second fix for AI-260 (selector line code): 138 Transformations Board's long decimals and closing a polygon with a too-long area (improvement list row 124's verifier faults on AI-270, 2026-12-10, `CACHE_VERSION` v818; no decision numbers)
+
+The AI-270 verifier failed its layout fix and found one more uncaught error; this fixes those two and nothing else.
+`tb-core.js` is unchanged.
+
+- **Long decimals in the Results card.** AI-270 let a coordinate break after the name, the comma and a fraction bar, but a
+  terminating decimal has no fraction bar: the example triangle dilated by 0.25 about (0.1, 0.3) six times ("0.1002197265625")
+  spilled at 360 px, and by 0.125 about (−9.875, 0.35) six times ("−9.874958515167236328125", 57 characters a cell) at every
+  size under both fonts. `coordText()` now also puts a `<wbr>` every three digits inside a run of seven or more (decimals,
+  numerators and denominators alike; the text is unchanged), and the cell's `.xy` takes `overflow-wrap: anywhere` as the
+  backstop. A break straight after the decimal point was tried and dropped: "0." alone at a line end reads badly.
+  `smoke-transformations-board.mjs`'s LONG set gains both decimal chains and the longest fraction image a search of 150,000
+  six-step chains reached (a pentagon, a translation, four dilations about fractional centers and a reflection over
+  x = −9.875; 40 characters), each measured in both number styles at 1280x720, 1024x768, 1920x1080 and 360 px; the suite
+  passes under the default fonts and under DejaVu only.
+- **Close polygon.** Vertices (1/999999937, 0), (5, 1/999999929), (−3, 4) and Close polygon (or Enter on A, or clicking A)
+  threw "a number left the exact range" from `T.area()` after `render()` had already caught it. `closePolygon()` now asks
+  `T.fits()` first, like every other change, refuses with the too-long message and leaves the polygon open. A page test
+  asserts no page error on both ways of closing.
+- **Not verified:** a real projector or phone; the printed sheet with the decimal chains on paper (the suite measures it
+  in print media at 1280 only, as before).
+
 ## AI-275 S10 part 2 (selector line code): 146 Natural Selection gets the finch beaks (improvement list row 136, 2026-12-10, `CACHE_VERSION` v817, built as v814 and moved above AI-272's v814, AI-276's v815 and AI-274's v816; no decision numbers)
 
 Part 2 of the spec's three. The presets, print, mutation switch, predict questions and share link (part 3) are in

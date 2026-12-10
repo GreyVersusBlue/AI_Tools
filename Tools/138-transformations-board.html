@@ -159,7 +159,7 @@
   table.vt th, table.vt td { padding: .2rem .25rem; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
   table.vt th { font-size: 1rem; color: var(--muted); font-weight: 600; white-space: normal; }
   table.vt td.pre, table.vt td.img { white-space: normal; }
-  table.vt td .xy { white-space: normal; }
+  table.vt td .xy { white-space: normal; overflow-wrap: anywhere; }
   table.vt td.arrow { width: 1.1em; text-align: center; color: var(--muted); }
   table.vt td.pre { color: #1f3a5f; font-weight: 700; }
   table.vt td.img { color: #9a3412; font-weight: 700; }
@@ -731,12 +731,14 @@
     if (list.length > 1) return 'Chain of ' + list.length + ' steps:  ' + T.ruleText({ kind: 'chain', ops: list }, style());
     return state.closed ? 'Polygon ' + state.pts.map(function (p, i) { return T.label(i); }).join('') : '';
   }
-  /* "A‴(−3.5, 3.5)" in a cell that may break after the name, after the comma, and after a fraction bar (a <wbr>,
-     so the text is unchanged): a six-step chain's "(−3627817/567000, −1666769/283500)" wraps inside a narrow
-     card instead of running past it (AI-270; it was one unbreakable run before) */
+  /* "A‴(−3.5, 3.5)" in a cell that may break after the name, after the comma, after a fraction bar, and every three
+     digits inside a run of seven or more (each a <wbr>, so the text is unchanged): a six-step
+     chain's "(−3627817/567000, −1666769/283500)" (AI-270) and "(−9.874958515167236328125, 0.350006294250488…)"
+     (AI-277: a terminating decimal has no fraction bar) wrap inside a narrow card instead of running past it */
   function coordText(parent, text) {
-    text.split('/').forEach(function (part, i, all) {
-      parent.appendChild(document.createTextNode(part + (i < all.length - 1 ? '/' : '')));
+    var marked = text.replace(/\/(?=\d)/g, '/\u0000').replace(/\d{7,}/g, function (run) { return run.replace(/\d{3}(?=\d)/g, '$&\u0000'); });
+    marked.split('\u0000').forEach(function (part, i, all) {
+      parent.appendChild(document.createTextNode(part));
       if (i < all.length - 1) parent.appendChild(document.createElement('wbr'));
     });
   }
@@ -790,7 +792,7 @@
     if (state.closed) { say('The polygon is closed. Clear all to start a new one, or drag its vertices.', true); return false; }
     if (state.pts.length >= T.MAX_VERTICES) { say('Ten vertices (A to J) is the most. Close the polygon.', true); return false; }
     var at = indexAt(p);
-    if (at === 0 && state.pts.length >= 3) { closePolygon(); return true; }
+    if (at === 0 && state.pts.length >= 3) return closePolygon();
     if (at >= 0) { say('Vertex ' + T.label(at) + ' is already at that point.', true); return false; }
     pushUndo();
     state.pts = state.pts.concat([p]); state.sel = -1;
@@ -801,13 +803,17 @@
     return true;
   }
   function closePolygon() {
-    if (state.closed || state.pts.length < 3) return;
+    if (state.closed || state.pts.length < 3) return false;
+    /* the area of the closed polygon can need numbers too long to show exactly, as a move or a step can (AI-277:
+       vertices (1/999999937, 0), (5, 1/999999929), (−3, 4) stopped the page here): refuse, and leave it open */
+    if (!T.fits(state.ops, state.pts)) { say(TOO_LONG + ' The polygon stays open: move or remove a vertex with a long fraction.', true); return false; }
     pushUndo();
     state.closed = true; state.sel = -1;
     render();
     var a = fmt(T.area(state.pts));
     say('Closed: polygon ' + state.pts.map(function (p, i) { return T.label(i); }).join('') + ', area ' + a + '. Now pick a move.');
     announce('Polygon closed. Area ' + spk(T.area(state.pts)) + ' square units.');
+    return true;
   }
   function moveVertex(i, p, record) {
     if (T.ptEq(state.pts[i], p)) return false;
