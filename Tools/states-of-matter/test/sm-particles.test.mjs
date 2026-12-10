@@ -174,6 +174,67 @@ function check({ M, P }, quick) {
     ok(jumpOut === 0 && !p.ret.some(Boolean) && P.rmsFromHome(p) < 8, `seed ${seed}: gas to ice in one jump, then 600 steps: inside the box throughout, all back on their sites (${jumpOut}, rms ${P.rmsFromHome(p).toFixed(2)})`);
   }
 
+  /* MID-BOIL HOLD (AI-271, the fix for AI-261's verifier FAIL): on the boiling plateau the gas stays in the gas region,
+     above the liquid, spread through it, and is never pressed under the liquid onto the floor. Before the fix a gas-liquid
+     pair shared the push and only a solid turned a velocity round, so the liquid's gravity drove the gas down: at Q 1923.8
+     with the heater off, gas in the bottom 80 px of the 380 px box went from 1 of 48 to 46 of 48 in 20 s. Each run is 30 s
+     simulated (3600 steps) at a fixed Q on the plateau, or with the heater on (or cooling) and Q kept on the plateau, looked
+     at every 5 s. A gas particle below the liquid's median height is "under the liquid"; at most max(2, 10%) of the gas may
+     be (a bubble on its way up, with the heater on), counted only while there are at least 12 liquid particles to be under.
+     Over the run the gas's mean height must be in the upper part of the box and its spread wide (the old code held the
+     gas in a thin layer on the floor: spread about 0.04 of the box). */
+  /* the rule itself, one pair at a time, away from every other particle: a gas particle overlapping a liquid one from
+     below is a bubble and is sent up (not pushed down out of it); one overlapping from above is pushed clear and bounces
+     off, and the liquid is not moved by it */
+  /* (every particle starts moving down at one speed, so the speed law scales them all alike; the run is repeated with the
+     gas particle left far away, and the liquid particle must end where it does there) */
+  const pair = (below, near) => {
+    const p = P.create({ seed: 139 });
+    P.setState(p, M.stateAt(1923.8, W));
+    for (let i = 0; i < P.N; i++) { p.x[i] = 20 + (i % 16) * 22; p.y[i] = 20 + Math.floor(i / 16) * 22; p.vx[i] = 0; p.vy[i] = 100; }
+    const l = p.mode.indexOf('liquid'), g = p.mode.indexOf('gas');
+    p.x[l] = 190; p.y[l] = 300;
+    if (near) { p.x[g] = 190; p.y[g] = below ? 300 + P.R : 300 - P.R; }
+    P.step(p, P.DT);
+    return { vy: p.vy[g], gap: Math.hypot(p.x[g] - p.x[l], p.y[g] - p.y[l]), ly: p.y[l] };
+  };
+  const bub = pair(true, true), land = pair(false, true), alone = pair(false, false);
+  ok(bub.vy < 0, `a gas particle inside the liquid from below rises: its velocity is turned upward (vy ${bub.vy.toFixed(1)})`);
+  ok(land.vy < 0 && land.gap >= 2 * P.R - 1e-9 && Math.abs(land.ly - alone.ly) < 1e-9,
+    `a gas particle landing on the liquid bounces off and is pushed clear, and the liquid is not moved by it (vy ${land.vy.toFixed(1)}, gap ${land.gap.toFixed(2)}, liquid at ${land.ly.toFixed(3)} against ${alone.ly.toFixed(3)} alone)`);
+  {
+    const runs = quick ? [[139, 1923.8, 0], [1, 1500, 100]]
+      : [139, 1, 2, 77, 4242].flatMap(seed => [[seed, 1100, 0], [seed, 1500, 0], [seed, 1923.8, 0], [seed, 2600, 0], [seed, 1500, 100], [seed, 2900, -100]]);
+    const bp = M.breakpoints(W);
+    for (const [seed, q0, heat] of runs) {
+      const p = P.create({ seed });
+      let q = q0, under = 0, firstUnder = '';
+      const means = [], sds = [];
+      P.setState(p, M.stateAt(q, W)); P.settle(p, 240);
+      for (let k = 1; k <= 3600; k++) {
+        q = Math.min(bp.Q4 - 60, Math.max(bp.Q3 + 300, q + heat / 120));
+        P.setState(p, M.stateAt(q, W)); P.step(p, P.DT);
+        if (k % 600) continue;
+        const liq = [], gas = [];
+        for (let i = 0; i < P.N; i++) { if (p.mode[i] === 'liquid') liq.push(p.y[i]); else if (p.mode[i] === 'gas') gas.push(p.y[i]); }
+        liq.sort((a, b) => a - b);
+        if (liq.length >= 12) {
+          const n = gas.filter(y => y > liq[liq.length >> 1]).length;
+          if (n > Math.max(2, Math.ceil(gas.length / 10))) { under++; if (!firstUnder) firstUnder = `${n} of ${gas.length} at ${k / 120} s`; }
+        }
+        if (gas.length >= 10) {
+          const m = gas.reduce((a, b) => a + b, 0) / gas.length;
+          means.push(m / p.h); sds.push(Math.sqrt(gas.reduce((a, b) => a + (b - m) ** 2, 0) / gas.length) / p.h);
+        }
+      }
+      const avg = a => a.reduce((s, v) => s + v, 0) / a.length;
+      const tag = `seed ${seed}, boiling from Q ${q0}${heat ? `, heater ${heat > 0 ? '+' : ''}${heat} J/s` : ', heater off'}, 30 s`;
+      ok(under === 0, `${tag}: no gas held under the liquid (${under} looks with too many; first ${firstUnder || 'none'})`);
+      ok(means.length > 0 && avg(means) < 0.65 && avg(sds) > 0.15 && P.inBounds(p),
+        `${tag}: the gas stays spread through the gas region above the liquid (mean height ${avg(means).toFixed(2)} of the box from the top, under 0.65; spread ${avg(sds).toFixed(2)}, over 0.15)`);
+    }
+  }
+
   /* the solid's swing goes as sqrt(T in kelvin): -20 C against 0 C, averaged over seeds and 2000 steps */
   if (!quick) {
     const swing = q => {
@@ -218,7 +279,9 @@ const MUTANTS = {
   'ranks in plain order': s => s.replace('depth.push({ i: i, d: Math.min(row, c, COLS - 1 - c) + rand() * 1.5 });', 'depth.push({ i: i, d: i + 0 * rand() });'),
   'one speed factor for all 96': s => s.replaceAll('g = p.ret[i] ? null : groups[p.mode[i]];', 'g = p.ret[i] ? null : groups.solid;'),
   'a frozen particle goes back on the spring': s => s.replace("if (m === 'solid' && p.ret[i]) {", "if (false && p.ret[i]) {"),
-  'counts off by one': s => s.replace('var n = Math.ceil(f * N - 0.5 - 1e-9);', 'var n = Math.ceil(f * N - 1e-9);')
+  'gas shares the push with the liquid (AI-261 as shipped)': s => s.replace("else if (mode[i] === 'gas' && mode[j] === 'liquid') gasOnLiquid(x, y, vx, vy, i, -ux, -uy, push);\n          else if (mode[i] === 'liquid' && mode[j] === 'gas') gasOnLiquid(x, y, vx, vy, j, ux, uy, push);\n", ''),
+  'a bubble is not sent up': s => s.replace('if (uy > 0) { if (vy[g] > 0) vy[g] = -vy[g]; return; }', 'if (uy > 0) return;'),
+  'counts off by one':s => s.replace('var n = Math.ceil(f * N - 0.5 - 1e-9);', 'var n = Math.ceil(f * N - 1e-9);')
 };
 for (const [name, mut] of Object.entries(MUTANTS)) {
   const res = check(load(mut), true);
