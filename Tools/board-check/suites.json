@@ -483,6 +483,8 @@
     "Tools/geography-bee-quiz-generator/test/geo-bee-parity.test.mjs",
     "Tools/geography-bee-quiz-generator/test/bank-ids.test.mjs",
     "Tools/geography-bee-quiz-generator/test/smoke-projector.mjs",
+    "Tools/geography-bee-quiz-generator/test/skill-questions.test.mjs",
+    "Tools/geography-bee-quiz-generator/test/smoke-skills.mjs",
     "Tools/grade-distribution-visualizer/test/chart-svg.test.mjs",
     "Tools/grade-distribution-visualizer/test/chart-svg-parity.test.mjs",
     "Tools/grade-distribution-visualizer/test/gd-items.test.mjs",

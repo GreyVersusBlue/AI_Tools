@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-278 S04 part 3 (selector line code): 139 States of Matter's mystery substance, presets, share link and printed sheet (improvement list row 125, 2026-12-10, `CACHE_VERSION` v818; no decision numbers)
+## AI-278 S04 part 3 (selector line code): 139 States of Matter's mystery substance, presets, share link and printed sheet (improvement list row 125, 2026-12-10, `CACHE_VERSION` v820, built as v818 and moved above AI-273's v818 and AI-277's v819; no decision numbers)
 
 - **What shipped.** The last of S04's three parts. A "What is heated" card under the readouts: Water or Mystery substance
   (`StatesModel.mystery()`, already in the model since part 1), its "Melting point (°C)" and "Boiling point (°C)" sliders
@@ -56,6 +56,56 @@ to add a to-do to this file, it belongs there instead.
   1024x768, and 360 px. The part 1/2 suite still passes (128).
 - **Not verified.** Nothing printed on paper. No teacher has run the mystery-substance activity. The particle box is still
   380x380, not 540x540 (AI-271's entry says why).
+
+## AI-277 second fix for AI-260 (selector line code): 138 Transformations Board's long decimals and closing a polygon with a too-long area (improvement list row 124's verifier faults on AI-270, 2026-12-10, `CACHE_VERSION` v819, built as v818 and moved above AI-273's v818; no decision numbers)
+
+The AI-270 verifier failed its layout fix and found one more uncaught error; this fixes those two and nothing else.
+`tb-core.js` is unchanged.
+
+- **Long decimals in the Results card.** AI-270 let a coordinate break after the name, the comma and a fraction bar, but a
+  terminating decimal has no fraction bar: the example triangle dilated by 0.25 about (0.1, 0.3) six times ("0.1002197265625")
+  spilled at 360 px, and by 0.125 about (−9.875, 0.35) six times ("−9.874958515167236328125", 57 characters a cell) at every
+  size under both fonts. `coordText()` now also puts a `<wbr>` every three digits inside a run of seven or more (decimals,
+  numerators and denominators alike; the text is unchanged), and the cell's `.xy` takes `overflow-wrap: anywhere` as the
+  backstop. A break straight after the decimal point was tried and dropped: "0." alone at a line end reads badly.
+  `smoke-transformations-board.mjs`'s LONG set gains both decimal chains and the longest fraction image a search of 150,000
+  six-step chains reached (a pentagon, a translation, four dilations about fractional centers and a reflection over
+  x = −9.875; 40 characters), each measured in both number styles at 1280x720, 1024x768, 1920x1080 and 360 px; the suite
+  passes under the default fonts and under DejaVu only.
+- **Close polygon.** Vertices (1/999999937, 0), (5, 1/999999929), (−3, 4) and Close polygon (or Enter on A, or clicking A)
+  threw "a number left the exact range" from `T.area()` after `render()` had already caught it. `closePolygon()` now asks
+  `T.fits()` first, like every other change, refuses with the too-long message and leaves the polygon open. A page test
+  asserts no page error on both ways of closing.
+- **Not verified:** a real projector or phone; the printed sheet with the decimal chains on paper (the suite measures it
+  in print media at 1280 only, as before).
+## AI-273 H10 step 2 (selector line code): 062 draws 28 map-skill questions (improvement list row 134, 2026-12-10, `CACHE_VERSION` v818, built as v812; no decision numbers)
+
+- **What a teacher sees.** A new category, Drawn Map Skills (`bi300`-`bi327`): 12 "which dot is at this latitude and
+  longitude" on a labelled 10 degree grid, 8 "about how far is dot A from dot B" with a scale bar in miles, 8 "which
+  direction is dot B from dot A". All three work on the card (choices beside the map on a wide screen, 24px lettering),
+  in the team tournament and on the printed quiz.
+- **Nothing is typed as an answer.** `gbq-skill.js` makes each question from `[id, kind, crop, seed]`; `renderSkill()` in
+  `gbq-map.js` draws it as SVG. `test:geo-bee-skill` works the 28 and 2,250 more seeded ones out again by its own
+  arithmetic (8 mutants). An Opus review re-worked all 28 and found no fault in them.
+- **The scale bar is honest because the picture is stretched.** On a plate carrée map a mile is not the same length east-west
+  and north-south, so for the distance and direction maps the height is multiplied by 1/cos of the latitude between the
+  dots, and the two dots are never more than 10 degrees of latitude apart.
+- **Calls made.** (1) A category of their own, not Map Skills: that filter's printed quiz versions stay the same papers.
+  A saved version number does draw a different paper under All categories or a region. (2) A new file, not the spec's
+  "in `gbq-map.js`": the page needs the words and answers before the map module loads, and the five other pages that load
+  `gbq-bank.js` get nothing new. They are not in the question-bank seed set (still 150). (3) Choices are kept in order for
+  dots (choice A is dot A) and distances. (4) 062 now has an `OPEN_ONCE` list (046's two outline files, `bmg-vector.js`,
+  `bmg-latlong.js`): before, a map drew offline only if one had been drawn online.
+- **AI-242's verifier notes.** bi219's answer is "A republic (a representative democracy)"; bi233 is asked and answered
+  differently ("It usually goes up"), because its old answer restated bi232's premise as a wrong choice; Norway's map
+  reaches 82° N so Svalbard is on it. The verifier's card-height note is left: the DR Congo card, answer shown, is 1,039px at 1920x1080,
+  inside the screen; the 400px of page header above it still makes the page scroll, and fitting both would shrink the map
+  to about 270px.
+- **Deliberate edits to old assertions.** The built-in count (260 to 288) in `smoke-map-tournament.mjs` and
+  `smoke-projector.mjs`, which also skips the 24px rule for drawn lettering on a phone; `smoke-seed-sets.mjs`'s 062
+  hashes were made again.
+- **Not verified:** nothing printed on paper or shown on a real projector; no teacher has tried the questions; offline
+  use after one visit was not driven in a browser.
 
 ## AI-275 S10 part 2 (selector line code): 146 Natural Selection gets the finch beaks (improvement list row 136, 2026-12-10, `CACHE_VERSION` v817, built as v814 and moved above AI-272's v814, AI-276's v815 and AI-274's v816; no decision numbers)
 
