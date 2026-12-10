@@ -15007,46 +15007,31 @@ v806): the daylight chart in a 900x600 stage, the eight presets and the printed 
 
 ### 143 — Atom Builder
 
-*`Tools/143-atom-builder.html`, support in `Tools/atom-builder/`. Improvement list S13 (science.md "### S13"), part 1 of the
-spec's two shipped 2026-12-07 (AI-237, v774): the data (`ab-data.js`, `AtomData`, Z 1-36, IUPAC 2021 weights), the model
-(`ab-model.js`, `AtomModel.identify`, ion shells outermost first), the Bohr-style atom with the "just counts" view, the element
-card and particle key, the three steppers with Make it neutral / Common isotope / Reset, the readouts, three predict questions,
-snapshot, fullscreen: see HISTORY.*
+*`Tools/143-atom-builder.html`, support in `Tools/atom-builder/`. Improvement list S13 (science.md "### S13"), both parts of the
+spec's two shipped: part 1 2026-12-07 (AI-237, v774: the data, the model, the atom, the steppers, the readouts, predict,
+snapshot, fullscreen) and part 2 2026-12-10 (AI-265, v807: the clickable 36-element table across the stage's bottom, the
+family highlight and key, the nine presets, the worksheet through `SimKit.mountPrint`): see HISTORY.*
 
-- **Part 2 — the table, families, presets and print.** The clickable 36-element table in its real layout (periods 1-4) in the
-  stage's right 360x520 (spec item 4: tiles coloured *and* hatched by family with symbol, Z and mass, the current element
-  ringed; tiles are buttons in reading order; a click sets p, n = `commonN`, e = p). Part 1's element card and particle key sit
-  in that space now (`CARD_*`, `KEY_*` in the page): move the notation into the side column or above the atom when the table
-  comes. The "Highlight family" select (None + the 8 of `AtomData.FAMILIES`). The presets (Hydrogen-1; Carbon-12 then
-  Carbon-14; Sodium and sodium ion; Chlorine and chloride ion; Neon; Iron). Print through `SimKit.mountPrint`: three blank Bohr
-  diagrams with rings, the protons/neutrons/electrons/mass number/charge table with three rows from the current atom, and
-  periods 1-4 blank for family colouring, with its `smoke-preview-adopters` entry. Smoke: clicking Na builds `[2,8,1]`; a
-  stepper moves the family highlight; the table's keyboard order. Screenshot: the family highlight.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 ### 144 — Energy Skate Ramp
 
-*`Tools/144-energy-skate-ramp.html`, support in `Tools/energy-skate-ramp/`. Improvement list S17 (science.md "### S17"), part 1
-of the spec's three shipped 2026-12-07 (AI-238, v777): the model (`er-model.js`, `RampModel`: a monotone-cubic track through 6
-points, arc-length motion by symplectic Euler at dt 1/480, friction, sticking, the four places, bumpers at the ends), the
-frictionless half-pipe on Earth with the draggable skater, the four energy bars, the readouts, the mass slider, the speed and
-height label, Play/Step/speed/Reset, two predict questions, snapshot, fullscreen: see HISTORY.*
+*`Tools/144-energy-skate-ramp.html`, support in `Tools/energy-skate-ramp/`. Improvement list S17 (science.md "### S17"), parts 1
+and 2 of the spec's three shipped: part 1 2026-12-07 (AI-238, v777: the model, the frictionless half-pipe, the draggable
+skater, the four energy bars, the readouts, mass, the speed and height label, two predict questions, snapshot, fullscreen),
+part 2 2026-12-10 (AI-266, v808: the three tracks, the draggable h = 0 line (down only, never a negative energy), friction,
+the four places, the third predict question, 8 substeps a step, and the hill and ramp reshaped so a skater never needs a
+negative normal force): see HISTORY.*
 
-- **Part 2 — other tracks, the reference line, friction and places.** The "Track shape" choice (Half-pipe / Hill and valley /
-  Ramp then flat: `RampModel.TRACKS` has all three, the model's suite holds the hill and a flat run; the page draws whatever
-  `T` is, but its grid, `GY` and `K` were sized for the half-pipe's 12 m by 6 m, and Ramp then flat is 18 m wide). The
-  draggable reference line "h = 0" (`yRef` on the run; the page draws it fixed at `GY` today): PE goes negative below it, and
-  the spec says never show a negative energy, so decide how the PE bar and readout read there and say so on the page.
-  "Friction (coefficient)" 0-0.3 step 0.01 (`run.mu`; the thermal bar and readout are already drawn and read 0) and "Place"
-  Earth / Moon / Mars / Jupiter (`RampModel.PLACES`, `run.g`; the side note that says Earth and no friction changes with
-  them). Predict (c), the friction question, comes with friction. Smoke: the thermal bar fills as the other two empty with
-  friction on, the bars still sum to the outline. Screenshot: the friction preset.
 - **Part 3 — draw-your-own, the plot, presets and print.** Draw your own (6 points with `SimKit.drag`, keys 0.1 m, x kept
   increasing so there is never an overhang); "Show energy against time" (`SimKit.recorder` and `SimKit.plot`, three series
   dashed differently, under the track: the stage will need the room); the six presets in spec item 6; a share link
   (`SimKit.state`, then the registry's `share` and an inline-sinks line); print through `SimKit.mountPrint` (the five-point
   table with `PE = m g h` and `KE = 1/2 m v^2`, three blank bar-chart boxes, CER lines) with its `smoke-preview-adopters`
-  entry. Screenshots: draw-your-own.
+  entry. Screenshots: draw-your-own. Draw-your-own is the first track the page does not shape: a teacher can draw a hump a
+  real skater would fly off (the model has no lift-off). The test is `cos th + 2 (highest - y) k >= 0` (the model's suite,
+  rule 18); say so on the page when a drawn track fails it, or keep the points where it holds. The hill and ramp presets
+  must use part 2's shapes (the hill is 3 m rims and a 2.3 m hump now, so "Hill: not high enough" starts under 2.3 m).
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 
@@ -15068,20 +15053,12 @@ HISTORY. Part 3 is what is left.*
 ### 145 — Supply & Demand Simulator
 
 *`Tools/145-supply-and-demand.html`, support in `Tools/supply-demand-simulator/`. Improvement list H15 (social-studies.md
-"### H15"), part 1 of the spec's two shipped 2026-12-07 (AI-239, v779): the model (`sds-model.js`, `SupplyDemandModel`), the
-0..100 chart, dragging, keys and steppers for both lines (shifts of 5, refused at the 5..95 wall), the starting lines (D1, S1,
-E1), the price ceiling or floor line with its shaded shortage or surplus, the Advanced slopes, Undo, Reset, snapshot,
-fullscreen: see HISTORY.*
+"### H15"), both parts of the spec's two shipped: part 1 on 2026-12-07 (AI-239, v779), the model (`sds-model.js`,
+`SupplyDemandModel`), the 0..100 chart, dragging, keys and steppers for both lines, the price ceiling or floor, Advanced
+slopes, Undo, Reset, snapshot, fullscreen; part 2 on 2026-12-10 (AI-267, v809), the 20 scenario cards (`sds-scenarios.js`,
+applied by `SupplyDemandModel.applyScenario`) and print (graph sheet, cards, key, with Preview): see HISTORY. No
+`sds_settings_v1` key: nothing is worth keeping (a sim writes no localStorage).*
 
-- **Part 2 — the 20 scenario cards and print.** `Tools/supply-demand-simulator/sds-scenarios.js` (data, precached) with the
-  spec's 20 cards `{ id, text, curve, direction, price, quantity, why }` (16 single-shift, 2 "both" whose ambiguous change the
-  card says is uncertain, 2 price controls), shown face down: the text first, the class predicts, Reveal applies the shift
-  through `SupplyDemandModel.shift` / `control` and shows the answer and the one-sentence `why` (the kit's `SimKit.predict`
-  may carry it: `answer`, `explain`, `onReveal`). The spec's generated test in `test:supply-demand`: every single-shift card's
-  stated price and quantity direction matches the model after the shift, the "both" cards assert only the direction the
-  model fixes, the controls the sign of the gap. Print through `PrintKit` with Preview (a blank graph sheet: axes, gridlines,
-  labels; the cards cut apart, with a key) and its `smoke-preview-adopters` entry. The spec's registry key `sds_settings_v1`
-  was not added in part 1 (nothing to keep); add it only if part 2 has a setting worth keeping.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 ### 146 — Natural Selection

@@ -1718,11 +1718,11 @@
      "href": "Tools/143-atom-builder.html",
      "tool": "atom-builder",
      "added": "2026-12-07",
-     "tags": "science chemistry physical science atom atoms atomic structure protons neutrons electrons nucleus electron shells bohr model element elements periodic table atomic number mass number isotope isotopes ion ions charge valence electrons simulation projector",
+     "tags": "science chemistry physical science atom atoms atomic structure protons neutrons electrons nucleus electron shells bohr model element elements periodic table atomic number mass number isotope isotopes ion ions charge valence electrons element families alkali metals halogens noble gases worksheet simulation projector",
      "filterTags": "projector science",
      "per": "143",
      "name": "Atom Builder",
-     "pitch": "Add protons, neutrons and electrons to a Bohr-style atom and watch the element, its mass number, its charge and its electron shells change.",
+     "pitch": "Add protons, neutrons and electrons to a Bohr-style atom, or click an element on the table of the first 36, and watch the element, its mass number, its charge and its electron shells change.",
      "comment": "One proton makes all the difference.",
      "chips": [
       "projector",
@@ -1730,7 +1730,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: one proton makes all the difference.",
-     "readme": "Steppers add or take away protons, neutrons and electrons (buttons, or Left/Right and +/- on the keyboard), for the first 36 elements. The picture is a Bohr-style atom: the nucleus packed with plus-signed protons and dotted neutrons, rings of electrons, and the notes that it is not to scale and that rings are a simple model; a switch shows just the counts instead. Beside it the element written with its mass number, atomic number and charge, and readouts for the element, atomic number, mass number, charge, isotope name (carbon-14), electrons per shell (2-8-1), valence electrons (outer shell for the transition metals), family and whether it is the common isotope. Make it neutral, Common isotope, Reset, three predict questions and a PNG snapshot. Atomic weights from IUPAC 2021. On the simulation kit; nothing is stored."
+     "readme": "Steppers add or take away protons, neutrons and electrons (buttons, or Left/Right and +/- on the keyboard), for the first 36 elements. The picture is a Bohr-style atom: the nucleus packed with plus-signed protons and dotted neutrons, rings of electrons, and the notes that it is not to scale and that rings are a simple model; a switch shows just the counts instead. Beside it the element written with its mass number, atomic number and charge, and readouts for the element, atomic number, mass number, charge, isotope name (carbon-14), electrons per shell (2-8-1), valence electrons (outer shell for the transition metals and for an ion), family and whether it is the common isotope. Under it the first 36 elements in their real places (periods 1-4), each tile a button with its atomic number, symbol and atomic mass, coloured and hatched by family: click one (or Tab to it and press Enter) to build its common isotope, and highlight any of eight families, or the current element's. Presets (hydrogen-1, carbon-12 and carbon-14, sodium and the sodium ion, chlorine and the chloride ion, neon, iron), Make it neutral, Common isotope, Reset, three predict questions, a PNG snapshot and a one-page worksheet: three blank Bohr diagrams, a counting table with the board's atom worked as the example, and the 36 blank for colouring the families. Atomic weights from IUPAC 2021. On the simulation kit; nothing is stored."
     },
     {
      "href": "Tools/140-forces-and-motion.html",
@@ -1809,11 +1809,11 @@
      "href": "Tools/145-supply-and-demand.html",
      "tool": "supply-and-demand",
      "added": "2026-12-07",
-     "tags": "social studies economics supply demand supply and demand market equilibrium price quantity shift demand curve supply curve shortage surplus price ceiling price floor rent control minimum price graph simulation projector",
+     "tags": "social studies economics supply demand supply and demand market equilibrium price quantity shift demand curve supply curve shortage surplus price ceiling price floor rent control minimum price graph simulation projector scenario cards predict print graph paper answer key",
      "filterTags": "projector charts social-studies",
      "per": "145",
      "name": "Supply & Demand Simulator",
-     "pitch": "Drag the demand or supply line on the projector and watch the market price and quantity move; add a price ceiling or floor and the shortage or surplus is shaded.",
+     "pitch": "Drag the demand or supply line on the projector and watch the market price and quantity move; add a price ceiling or floor and the shortage or surplus is shaded; 20 scenario cards to predict, then reveal.",
      "comment": "The price is where the lines agree.",
      "chips": [
       "projector",
@@ -1822,7 +1822,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: the price is where the lines agree.",
-     "readme": "A supply and demand graph, 0 to 100 on both axes, for the projector. Drag the demand or supply line's handle sideways (or focus it and press Left or Right, or use the steppers): each step shifts the line left or right, which moves it $5 up or down the price axis, and the equilibrium price and quantity move to where the lines cross, with a spoken line such as \"Demand shifted right. Price $52.50, quantity 42.5.\" A shift that would push the equilibrium off the chart is refused. Once a line moves, where the market started stays faintly on the graph (D1, S1, E1). A price ceiling or floor can be dragged up and down; when it binds the gap is shaded and labelled \"Shortage of N\" or \"Surplus of N\". Advanced steppers change the slopes. Undo, Reset, a PNG snapshot and fullscreen. On the simulation kit; nothing is stored."
+     "readme": "A supply and demand graph, 0 to 100 on both axes, for the projector. Drag the demand or supply line's handle sideways (or focus it and press Left or Right, or use the steppers): each step shifts the line left or right, which moves it $5 up or down the price axis, and the equilibrium price and quantity move to where the lines cross, with a spoken line such as \"Demand shifted right. Price $52.50, quantity 42.5.\" A shift that would push the equilibrium off the chart is refused. Once a line moves, where the market started stays faintly on the graph (D1, S1, E1). A price ceiling or floor can be dragged up and down; when it binds the gap is shaded and labelled \"Shortage of N\" or \"Surplus of N\". Advanced steppers change the slopes. Twenty scenario cards (\"A frost destroys much of the orange crop\"): Show card puts the market back at the start and shows the card, the class predicts which line shifts and what happens to price and quantity, and Reveal moves the lines and gives the answer with a one-sentence reason; two cards shift both lines and say which change depends on the sizes, and two are a rent ceiling and a milk price floor. Print a blank graph sheet, the cards to cut apart and an answer key, with a preview. Undo, Reset, a PNG snapshot and fullscreen. On the simulation kit; nothing is stored."
     },
     {
      "href": "Tools/146-natural-selection.html",

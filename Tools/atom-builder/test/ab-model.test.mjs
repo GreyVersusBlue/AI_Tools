@@ -5,6 +5,8 @@
 // Fe2+ [2,8,14]; {0,0,0} no element; the family counts 3/3/10/2/4/7/3/4. Then the whole table against an independent
 // copy, the ranges, the words, and every (p, e) the page can build. Then each rule is run against a deliberately broken
 // copy of the files (the spec's two mutants, outermost-first dropped and charge off by one, and more), which must fail.
+// Part 2 (AI-265): every element's period and group against an independently typed layout of periods 1-4, the
+// masses as written (trailing zeros kept), and the worksheet's three atoms (sheetAtoms, ionCharge) for every element.
 //   node Tools/atom-builder/test/ab-model.test.mjs   (npm run test:atom-builder)
 // Pure Node, no browser, no port. Exits 1 on any failure.
 import fs from 'node:fs';
@@ -32,6 +34,18 @@ function load(mutate) {
 /* An independent copy of the table, typed again from IUPAC CIAAW's 2021 abridged standard atomic weights (argon's
    conventional value 39.95) and the most abundant isotope of each element: symbol, mass, mass number of that isotope,
    neutral shells, family. Not read from ab-data.js. */
+/* The layout of periods 1-4, typed again by hand (symbol, period, group), not worked out from the shells. */
+const LAYOUT = `
+H 1 1|He 1 18
+Li 2 1|Be 2 2|B 2 13|C 2 14|N 2 15|O 2 16|F 2 17|Ne 2 18
+Na 3 1|Mg 3 2|Al 3 13|Si 3 14|P 3 15|S 3 16|Cl 3 17|Ar 3 18
+K 4 1|Ca 4 2|Sc 4 3|Ti 4 4|V 4 5|Cr 4 6|Mn 4 7|Fe 4 8|Co 4 9|Ni 4 10|Cu 4 11|Zn 4 12|Ga 4 13|Ge 4 14|As 4 15|Se 4 16|Br 4 17|Kr 4 18`
+  .trim().split(/[|\n]/).map(s => s.trim().split(' '));
+/* The worksheet's ion charge for each element, typed again (as the second-model check corrected it): 0 for the noble
+   gases, which form no ions. */
+const ION = 'H 1|He 0|Li 1|Be 2|B 3|C 4|N -3|O -2|F -1|Ne 0|Na 1|Mg 2|Al 3|Si 4|P -3|S -2|Cl -1|Ar 0|K 1|Ca 2|Sc 3|Ti 4|V 3|Cr 3|Mn 2|Fe 2|Co 2|Ni 2|Cu 2|Zn 2|Ga 3|Ge 4|As -3|Se -2|Br -1|Kr 0'
+  .split('|').map(s => s.split(' '));
+
 const TABLE = `
 H 1.008 1 1 nonmetal|He 4.0026 4 2 noble|Li 6.94 7 2,1 alkali|Be 9.0122 9 2,2 alkaline-earth|B 10.81 11 2,3 metalloid
 C 12.011 12 2,4 nonmetal|N 14.007 14 2,5 nonmetal|O 15.999 16 2,6 nonmetal|F 18.998 19 2,7 halogen|Ne 20.180 20 2,8 noble
@@ -61,12 +75,51 @@ function check({ D, M }) {
   eq(TABLE.length, 36, 'the independent copy has 36 rows');
   TABLE.forEach(([sym, mass, A, sh, fam], i) => {
     const el = E[i];
-    eq([el.symbol, el.mass, el.z + el.commonN, el.shells.join(','), el.family], [sym, Number(mass), Number(A), sh, fam], `row ${i + 1} matches the independent copy`);
+    eq([el.symbol, el.mass, el.massText, el.z + el.commonN, el.shells.join(','), el.family], [sym, Number(mass), mass, Number(A), sh, fam], `row ${i + 1} matches the independent copy`);
   });
+  /* ── the table's layout (part 2) ── */
+  eq(LAYOUT.length, 36, 'the typed layout has 36 places');
+  LAYOUT.forEach(([sym, period, group], i) => eq([E[i].symbol, E[i].period, E[i].group], [sym, Number(period), Number(group)], `${sym} is in period ${period}, group ${group}`));
+  eq(new Set(E.map(el => el.period + '/' + el.group)).size, 36, 'no two elements share a place');
+  eq([1, 2, 3, 4].map(p => E.filter(el => el.period === p).length), [2, 8, 8, 18], 'periods of 2, 8, 8 and 18');
+  ok(E.every(el => el.period === el.shells.length), 'the period is the number of shells');
+  ok(E.filter(el => el.period <= 3).every(el => el.group <= 2 || el.group >= 13), 'periods 1-3 have nothing in groups 3-12');
+  eq(E.filter(el => el.group === 1).map(el => el.symbol), ['H', 'Li', 'Na', 'K'], 'group 1: H, Li, Na, K (hydrogen sits there and is still a nonmetal)');
+  eq(E.filter(el => el.group === 18).map(el => el.symbol), ['He', 'Ne', 'Ar', 'Kr'], 'group 18: the noble gases');
+  eq(E.filter(el => el.group === 17).map(el => el.family), ['halogen', 'halogen', 'halogen'], 'group 17: the halogens');
+  ok(E.filter(el => el.group >= 3 && el.group <= 12).every(el => el.family === 'transition'), 'groups 3-12 are the transition metals');
+  /* ── the worksheet's atoms (part 2) ── */
+  ION.forEach(([sym, q], i) => eq([E[i].symbol, M.ionCharge(E[i])], [sym, Number(q)], `the worksheet's ion of ${sym} has charge ${q}`));
+  eq(M.ionCharge(null), 0, 'no element: no ion');
+  eq(M.sheetAtoms({ p: 6, n: 6, e: 6 }), [{ p: 6, n: 6, e: 6 }, { p: 6, n: 8, e: 6 }, { p: 6, n: 6, e: 2 }], 'carbon-12: the atom, carbon-14, a carbon ion +4');
+  eq(M.sheetAtoms({ p: 10, n: 10, e: 10 }), [{ p: 10, n: 10, e: 10 }, { p: 10, n: 12, e: 10 }, { p: 10, n: 11, e: 10 }], 'neon (no ions): the atom, neon-22, and neon-21, another isotope');
+  eq(M.sheetAtoms({ p: 11, n: 12, e: 10 }), [{ p: 11, n: 12, e: 10 }, { p: 11, n: 14, e: 11 }, { p: 11, n: 12, e: 11 }], 'Na+ on the board: Na+, sodium-25, and the neutral atom');
+  eq(M.sheetAtoms({ p: 0, n: 3, e: 1 }), [{ p: 6, n: 6, e: 6 }, { p: 6, n: 8, e: 6 }, { p: 6, n: 6, e: 2 }], 'no element on the board: the sheet uses carbon-12');
+  eq(M.sheetAtoms({ p: 36, n: 50, e: 36 }), [{ p: 36, n: 50, e: 36 }, { p: 36, n: 48, e: 36 }, { p: 36, n: 49, e: 36 }], 'at 50 neutrons the isotopes have two and one fewer (krypton: no ion)');
+  eq(M.sheetAtoms({ p: 17, n: 18, e: 17 })[2], { p: 17, n: 18, e: 18 }, 'chlorine: the chloride ion');
+  let sheetOk = true;
+  for (let p = 0; p <= 36; p++) for (const n of [0, 1, 25, 48, 49, 50]) {
+    const r = M.eRange(p);
+    for (let e = r.min; e <= r.max; e++) {
+      const s3 = M.sheetAtoms({ p, n, e }), pp = p || 6;
+      const [a0, a1, a2] = s3;
+      if (s3.some(t => JSON.stringify(t) !== JSON.stringify(M.clamp(t)))) sheetOk = false;
+      if (a0.p !== pp || a1.p !== pp || a2.p !== pp) sheetOk = false;                       /* one element throughout */
+      if (a1.n === a0.n || Math.abs(a1.n - a0.n) !== 2 || a1.e !== a1.p) sheetOk = false;    /* an isotope: n differs by 2, neutral */
+      const noble = D.byZ(pp).family === 'noble';
+      if (a0.e === a0.p && noble) { if (Math.abs(a2.n - a0.n) !== 1 || a2.e !== a2.p) sheetOk = false; }   /* a noble gas: another isotope, never an ion */
+      else {
+        if (a2.n !== a0.n) sheetOk = false;
+        if (a0.e === a0.p ? a2.e === a2.p : a2.e !== a2.p) sheetOk = false;                 /* an ion of a neutral atom, or the neutral atom of an ion */
+      }
+    }
+  }
+  ok(sheetOk, 'for every atom the page can build: one element, an isotope two neutrons off and neutral, an ion (or the neutral atom of an ion), all in range');
   const counts = D.FAMILIES.map(f => E.filter(el => el.family === f.id).length);
   eq(counts, [3, 3, 10, 2, 4, 7, 3, 4], 'family counts alkali 3, alkaline earth 3, transition 10, post-transition 2, metalloid 4, nonmetal 7, halogen 3, noble gas 4');
   eq(counts.reduce((a, b) => a + b, 0), 36, 'every element has one of the eight families');
   eq(D.FAMILIES.map(f => f.name), ['Alkali metals', 'Alkaline earth metals', 'Transition metals', 'Post-transition metals', 'Metalloids', 'Nonmetals', 'Halogens', 'Noble gases'], 'the families\' names');
+  eq(D.FAMILIES.map(f => f.one), ['alkali metal', 'alkaline earth metal', 'transition metal', 'post-transition metal', 'metalloid', 'nonmetal', 'halogen', 'noble gas'], 'each family\'s member, for a tile\'s label (noble gas, not "noble gase")');
   eq(D.byZ(1).family, 'nonmetal', 'hydrogen is a nonmetal, never a metal');
   eq(E.filter(el => el.family === 'transition').map(el => el.symbol).join(' '), 'Sc Ti V Cr Mn Fe Co Ni Cu Zn', 'the transition metals are Sc to Zn');
   ok(new Set(E.map(el => el.symbol)).size === 36 && new Set(E.map(el => el.name)).size === 36, 'symbols and names are unique');
@@ -156,10 +209,19 @@ const MUTANTS = [
   ['mass number as p + e', ({ data, model }) => ({ data, model: model.replace("massNumber: a.p + a.n,", 'massNumber: a.p + a.e,') })],
   ['call the transition metals\' outer shell valence', ({ data, model }) => ({ data, model: model.replace('valence: el && !transition ? outer : null,', 'valence: el ? outer : null,') })],
   ['the electron range one wider below', ({ data, model }) => ({ data, model: model.replace('E_BELOW = 4', 'E_BELOW = 5') })],
-  ['argon at the old 39.948', ({ data, model }) => ({ data: data.replace("'Argon', 39.95,", "'Argon', 39.948,"), model })],
+  ['argon at the old 39.948', ({ data, model }) => ({ data: data.replace("'Argon', '39.95',", "'Argon', '39.948',"), model })],
+  ['neon\'s mass written without its trailing zero', ({ data, model }) => ({ data: data.replace("'Neon', '20.180',", "'Neon', '20.18',"), model })],
+  ['periods 2-3 groups off by one past the gap', ({ data, model }) => ({ data: data.replace('outer <= 2 ? outer : outer + 10', 'outer <= 2 ? outer : outer + 11'), model })],
+  ['period 4 shifted one group', ({ data, model }) => ({ data: data.replace('period === 4 ? z - 18', 'period === 4 ? z - 17'), model })],
+  ['helium in group 2', ({ data, model }) => ({ data: data.replace('(z === 1 ? 1 : 18)', '(z === 1 ? 1 : 2)'), model })],
+  ['the worksheet\'s isotope keeps the same neutrons', ({ data, model }) => ({ data, model: model.replace('n: base.n + 2 <= N_MAX ? base.n + 2 : base.n - 2', 'n: base.n') })],
+  ['the worksheet\'s ion of an ion is another ion', ({ data, model }) => ({ data, model: model.replace("var ion = base.e !== base.p ? clamp({ p: base.p, n: base.n, e: base.p }) :", 'var ion =') })],
+  ['noble gases given an ion', ({ data, model }) => ({ data, model: model.replace("if (f === 'noble') return 0;", '') })],
+  ['scandium\'s worksheet ion +2', ({ data, model }) => ({ data, model: model.replace('21: 3, ', '') })],
+  ['halogens\' worksheet ion +1', ({ data, model }) => ({ data, model: model.replace("if (f === 'halogen') return -1;", "if (f === 'halogen') return 1;") })],
   ['nickel\'s common isotope as nickel-60', ({ data, model }) => ({ data: data.replace("[2, 8, 16, 2], 30]", "[2, 8, 16, 2], 32]"), model })],
   ['chromium\'s shells as [2,8,12,2]', ({ data, model }) => ({ data: data.replace('[2, 8, 13, 1], 28]', '[2, 8, 12, 2], 28]'), model })],
-  ['hydrogen called an alkali metal', ({ data, model }) => ({ data: data.replace("[1, 'H', 'Hydrogen', 1.008, 'nonmetal'", "[1, 'H', 'Hydrogen', 1.008, 'alkali'"), model })],
+  ['hydrogen called an alkali metal', ({ data, model }) => ({ data: data.replace("[1, 'H', 'Hydrogen', '1.008', 'nonmetal'", "[1, 'H', 'Hydrogen', '1.008', 'alkali'"), model })],
   ['the common isotope test off', ({ data, model }) => ({ data, model: model.replace('isCommonIsotope: !!el && a.n === el.commonN,', 'isCommonIsotope: !!el,') })],
   ['charge suffix with the sign first', ({ data, model }) => ({ data, model: model.replace("return (Math.abs(q) === 1 ? '' : String(Math.abs(q))) + (q > 0 ? '+' : MINUS);", "return (q > 0 ? '+' : MINUS) + (Math.abs(q) === 1 ? '' : String(Math.abs(q)));") })]
 ];

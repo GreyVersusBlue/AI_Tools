@@ -5,56 +5,61 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Atom Builder</title>
-<meta name="description" content="Build an atom on the projector one particle at a time: add protons, neutrons and electrons, and the element, mass number, charge, isotope name and electron shells update, with a Bohr-style picture of the nucleus and the shells.">
+<meta name="description" content="Build an atom on the projector one particle at a time, or click one of the first 36 elements on the table: the element, mass number, charge, isotope name and electron shells update, with a Bohr-style picture, a family highlight and a printable worksheet.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/143-atom-builder.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/143-atom-builder.html">
 <meta property="og:title" content="Atom Builder — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Build an atom on the projector one particle at a time: add protons, neutrons and electrons, and the element, mass number, charge, isotope name and electron shells update, with a Bohr-style picture of the nucleus and the shells.">
+<meta property="og:description" content="Build an atom on the projector one particle at a time, or click one of the first 36 elements on the table: the element, mass number, charge, isotope name and electron shells update, with a Bohr-style picture, a family highlight and a printable worksheet.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Atom Builder — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Build an atom on the projector one particle at a time: add protons, neutrons and electrons, and the element, mass number, charge, isotope name and electron shells update, with a Bohr-style picture of the nucleus and the shells.">
+<meta name="twitter:description" content="Build an atom on the projector one particle at a time, or click one of the first 36 elements on the table: the element, mass number, charge, isotope name and electron shells update, with a Bohr-style picture, a family highlight and a printable worksheet.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23c0392b'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%231f3a5f' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%231f3a5f' stroke-width='1.5'/%3E%3Ccircle cx='25' cy='16' r='2' fill='%231f5fa8'/%3E%3Ccircle cx='16' cy='3' r='2' fill='%231f5fa8'/%3E%3C/svg%3E">
-<!-- 143 Atom Builder (improvement list S13, AI-237, 2026-12-07). A tool page on the simulation kit
-     (_shared/sim-kit.js; its header is the reference), laid out like 139 States of Matter.
-
-     PART 1 OF TWO (the spec's split): the data, the model, the atom drawing and the steppers. The clickable
-     36-element table, the family highlight, the presets and print are part 2; BACKLOG.md's 143 section says
-     what is left, and where the table goes on this stage.
+<!-- 143 Atom Builder (improvement list S13: part 1 AI-237, 2026-12-07; part 2 AI-265, 2026-12-10). A tool page on
+     the simulation kit (_shared/sim-kit.js; its header is the reference), laid out like 139 States of Matter.
 
      What an atom IS comes from ONE place, Tools/atom-builder/ab-model.js (AtomModel.identify), over the
-     table in Tools/atom-builder/ab-data.js (AtomData, Z 1 to 36), both pure and held by
-     Tools/atom-builder/test/ab-model.test.mjs. The page keeps three whole numbers, p, n and e, and draws
-     what identify() says about them.
+     table in Tools/atom-builder/ab-data.js (AtomData, Z 1 to 36, with each element's period and group),
+     both pure and held by Tools/atom-builder/test/ab-model.test.mjs. The page keeps three whole numbers,
+     p, n and e, and draws what identify() says about them.
 
-     The stage is one 900 by 600 SVG. The left 530: the atom, a Bohr-style picture. The nucleus is its
-     protons and neutrons packed on a sunflower spiral (a proton has a plus sign and a plain outline, a
-     neutron no sign and a dotted outline, so colour is never the only signal), the electron shells are
-     rings with the electrons spaced evenly on each (an electron has a minus sign), and under it the two
-     notes the spec asks for: not to scale, and rings are a simple model. "Just counts" swaps the dots for
-     numbers. The right 360: the element as a chemist writes it (mass number, atomic number, symbol,
-     charge), its name, whether it is an atom or an ion, and a key to the particles with their counts.
+     The stage is one 900 by 600 SVG. The top 340: the atom on the left, a Bohr-style picture (a proton
+     has a plus sign and a plain outline, a neutron no sign and a dotted outline, so colour is never the
+     only signal; the electron shells are rings with the electrons spaced evenly, each with a minus sign);
+     to its right the element as a chemist writes it (mass number, atomic number, symbol, charge) with its
+     name and whether it is an atom or an ion, and under that the two notes the spec asks for (not to
+     scale; rings are a simple model) at 28 logical px. "Just counts" swaps the dots for numbers.
+     The bottom 255: the first 36 elements in their real layout (periods 1 to 4, groups 1 to 18), across
+     the whole width. THE SPEC PUT THE TABLE IN THE RIGHT 360 PX; eighteen columns there are 20 px each,
+     too small to read or to click, so it runs the full 900 (part 2's call, in HISTORY). Each tile is a
+     button (role="button", in reading order, Enter or Space) with its atomic number, symbol and atomic
+     mass, coloured AND hatched by family; the current element is ringed and aria-current. The gap in
+     period 1 holds the particle key; the gap in periods 2 and 3 holds the element's atomic mass and family.
+     "Highlight family" keeps one family's colour and hatching and turns the rest plain.
      Electrons are drawn still: no orbiting, so reduced motion needs nothing.
 
      Every line of text on the stage is measured as it is drawn (fitText, wrapText), never guessed, so it
-     stays inside its place under any font. Stage text is 20 logical px or more; the counts, the name and
-     the notation are 28 or more, which is 24 px or more as drawn at 1280 by 720.
+     stays inside its place under any font. The notation, name, counts, key, notes and the tiles' symbols
+     are 28 logical px or more, which is 24 px or more as drawn at 1280 by 720; a tile's atomic number and
+     mass are small print (the readouts and the gap say the current element's at 24 px and up).
 
      Kit pieces used: controls (three steppers, buttons, a toggle), readouts, announcer, predict (three
-     questions), snapshot and mountStage. No loop: nothing moves by itself. Nothing is stored on this
-     device; the page opens at carbon-12. -->
+     questions), snapshot, mountStage, observationSheet and mountPrint (the worksheet). No loop: nothing
+     moves by itself. Nothing is stored on this device; the page opens at carbon-12. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/base.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/sim-kit.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
 <style>
   [hidden] { display: none !important; }
   body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
@@ -63,17 +68,24 @@
   .app-header .sub, .app-header .back-link { font-size: 1.05rem; }
   .sim-stage { background: var(--card); }
 
-  /* the picture's own colours, scoped to the picture (no new :root tokens) */
-  #svg { --ab-proton: #c0392b; --ab-proton-sign: #ffffff; --ab-neutron: #d5d9df; --ab-neutron-edge: #2b2f36;
-    --ab-electron: #1f5fa8; --ab-electron-sign: #ffffff; --ab-ring: var(--line-strong); }
-  [data-theme="dark"] #svg { --ab-neutron: #8a919c; --ab-neutron-edge: #f1f3f6; --ab-electron: #3d7fd0; }
+  /* the picture's own colours, scoped to the picture and the legend (no new :root tokens). Each family has
+     a fill and a hatching, so a family is never told by colour alone. */
+  #svg, .ab-fam { --ab-proton: #c0392b; --ab-proton-sign: #ffffff; --ab-neutron: #d5d9df; --ab-neutron-edge: #2b2f36;
+    --ab-electron: #1f5fa8; --ab-electron-sign: #ffffff; --ab-ring: var(--line-strong); --ab-hatch: rgba(0, 0, 0, 0.32);
+    --ab-f-alkali: #f6c6c0; --ab-f-alkaline-earth: #f8d9a8; --ab-f-transition: #efe39a; --ab-f-post-transition: #cbe5bb;
+    --ab-f-metalloid: #b9e1db; --ab-f-nonmetal: #c6daf3; --ab-f-halogen: #dccdf0; --ab-f-noble: #f0cbe2; }
+  [data-theme="dark"] #svg, [data-theme="dark"] .ab-fam { --ab-neutron: #8a919c; --ab-neutron-edge: #f1f3f6; --ab-electron: #3d7fd0;
+    --ab-hatch: rgba(255, 255, 255, 0.34);
+    --ab-f-alkali: #6e2e28; --ab-f-alkaline-earth: #6a4a1c; --ab-f-transition: #5c5418; --ab-f-post-transition: #2e5226;
+    --ab-f-metalloid: #1d4f49; --ab-f-nonmetal: #23446b; --ab-f-halogen: #46356c; --ab-f-noble: #642a53; }
   #svg text { font-size: 22px; fill: var(--ink); }
-  #svg .ab-note { font-size: 20px; fill: var(--muted); }
-  #svg .ab-symbol { font-size: 120px; font-weight: 700; }
-  #svg .ab-sup { font-size: 36px; }
+  #svg .ab-note { font-size: 28px; fill: var(--muted); }
+  #svg .ab-symbol { font-size: 88px; font-weight: 700; }
+  #svg .ab-sup { font-size: 32px; }
   #svg .ab-name { font-size: 36px; font-weight: 700; }
   #svg .ab-kind { font-size: 28px; }
   #svg .ab-key { font-size: 28px; }
+  #svg .ab-info { font-size: 28px; }
   #svg .ab-count { font-size: 28px; font-weight: 700; }
   #svg .ab-empty { font-size: 28px; fill: var(--muted); }
   .ab-card { fill: var(--card); stroke: var(--line-strong); stroke-width: 2; }
@@ -86,6 +98,22 @@
   .ab-pill { fill: var(--card); stroke: var(--ab-ring); stroke-width: 2.5; }
   .ab-core { fill: var(--card); stroke: var(--ink); stroke-width: 2.5; }
 
+  /* the table: a tile's fill is its family's, its hatching on top, its text with a halo of the fill */
+  .ab-tile { cursor: pointer; }
+  .ab-tile:focus { outline: none; }
+  .ab-tile-bg { stroke: var(--line-strong); stroke-width: 1; }
+  .ab-hatch { stroke: var(--ab-hatch); stroke-width: 1.4; fill: none; }
+  .ab-hatch-dot { fill: var(--ab-hatch); }
+  #svg .ab-tz { font-size: 12px; }
+  #svg .ab-tsym { font-size: 28px; font-weight: 700; }
+  #svg .ab-tmass { font-size: 10.5px; }
+  #svg .ab-tile text { paint-order: stroke; stroke-width: 3px; stroke-linejoin: round; }
+  .ab-tile-ring { fill: none; stroke: var(--ink); stroke-width: 4; }
+  .ab-tile-focus { fill: none; stroke: transparent; stroke-width: 3; stroke-dasharray: 5 3; }
+  .ab-tile:focus-visible .ab-tile-focus { stroke: var(--accent); }
+  /* a highlighted family keeps its fill and hatching; the rest turn plain (no fill, no hatching) */
+  .ab-tile.ab-dim .ab-tile-hatch { display: none; }
+
   /* the readouts are read from the back of the room: 24 px and up */
   #outs .sim-readouts, #outs .sim-readout > .sim-label { font-size: 1.5rem; }
   #outs .sim-readout > .sim-value { font-size: 1.6rem; }
@@ -93,6 +121,28 @@
   /* the counts on the steppers are read from the back too */
   #ctl .sim-stepper-row .sim-value { font-size: 1.6rem; min-width: 2.6ch; }
   .ab-note-side { margin: 0; font-size: 1.1rem; color: var(--muted); }
+
+  /* the families: the highlight and the key to the fills and hatchings */
+  .ab-fam { border: 1px solid var(--line); border-radius: 8px; padding: 0.5rem 0.7rem 0.7rem; margin: 0; background: var(--card); }
+  .ab-fam legend { font-size: 1.1rem; font-weight: 700; padding: 0 0.3rem; }
+  .ab-fam label { display: block; font-size: 1.1rem; font-weight: 600; }
+  .ab-fam select { display: block; width: 100%; min-height: 44px; margin-top: 0.2rem; padding: 0.3rem 0.5rem;
+    font: inherit; font-size: 1.1rem; background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 6px; }
+  .ab-legend { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.3rem; font-size: 1.05rem; }
+  .ab-legend li { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+  .ab-swatch { flex: 0 0 auto; width: 34px; height: 22px; }
+
+  /* the worksheet, on paper only (#printArea.pk-paper is black on white) */
+  .ab-sheet-h { margin: 0.12in 0 0.06in; font-size: 12pt; }
+  .ab-bohrs { display: flex; gap: 0.15in; justify-content: space-between; break-inside: avoid; }
+  .ab-bohr { flex: 1 1 0; min-width: 0; margin: 0; text-align: center; }
+  .ab-bohr svg { display: block; width: 100%; max-width: 1.9in; height: auto; margin: 0 auto; }
+  .ab-bohr figcaption { font-size: 10.5pt; margin-top: 0.04in; }
+  .ab-ptable { break-inside: avoid; }
+  .ab-ptable svg { display: block; width: 100%; height: auto; }
+  .ab-pkey { list-style: none; margin: 0.06in 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.05in 0.15in; font-size: 10pt; }
+  .ab-pkey li { display: flex; align-items: center; gap: 0.06in; }
+  .ab-pkey .ab-box { flex: 0 0 auto; width: 0.32in; min-height: 0.2in; border: 1px solid #000; }
 </style>
 </head>
 <body>
@@ -100,29 +150,53 @@
   <div>
     <a class="back-link" href="../index.html">&larr; Toolkit</a>
     <h1>Atom Builder</h1>
-    <p class="sub">Add protons, neutrons and electrons. The protons decide the element; neutrons make isotopes; electrons make ions.</p>
+    <p class="sub">Add protons, neutrons and electrons, or click an element. The protons decide the element; neutrons make isotopes; electrons make ions.</p>
   </div>
 </header>
 <main>
   <div class="toolbar sim-toolbar" id="bar">
+    <label for="preset">Start from</label>
+    <select id="preset">
+      <option value="">Choose…</option>
+      <option value="h1">Hydrogen-1</option>
+      <option value="c12">Carbon-12</option>
+      <option value="c14">Carbon-14 (two more neutrons, still carbon)</option>
+      <option value="na">Sodium atom</option>
+      <option value="naion">Sodium ion, Na+</option>
+      <option value="cl">Chlorine atom</option>
+      <option value="clion">Chloride ion, Cl−</option>
+      <option value="ne">Neon (a full outer shell)</option>
+      <option value="fe">Iron</option>
+    </select>
     <button type="button" class="sim-btn" id="ask">Predict</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
+    <button type="button" class="sim-btn" id="preview">Preview pages</button>
+    <button type="button" class="sim-btn" id="print">Print worksheet</button>
   </div>
   <div id="simApp" class="sim-app">
     <div id="stage" class="sim-stage paper-sheet">
-      <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="A model of an atom"></svg>
+      <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="A model of an atom and a table of the first 36 elements"></svg>
     </div>
     <div id="panel" class="sim-side">
       <div id="ctl"></div>
       <div id="outs"></div>
+      <fieldset class="ab-fam" id="famBox">
+        <legend>Families</legend>
+        <label for="famSel">Highlight family</label>
+        <select id="famSel"></select>
+        <ul class="ab-legend" id="legend" aria-label="Key to the families' colours and hatching"></ul>
+      </fieldset>
+      <p class="ab-note-side">Click an element on the table (or Tab to it and press Enter) to build its common isotope.</p>
       <p class="ab-note-side">On a stepper, the Left and Right arrow keys and the + and − keys take one away or add one.</p>
       <p class="ab-note-side" id="tmNote" hidden>For the transition metals (scandium to zinc) the shells shown for an ion are a simplification.</p>
     </div>
   </div>
 </main>
+<div id="printArea" class="pk-paper"></div>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="atom-builder/ab-data.js"></script>
 <script src="atom-builder/ab-model.js"></script>
@@ -134,14 +208,32 @@
   var NS = 'http://www.w3.org/2000/svg';
   var svg = $('svg'), panelEl = $('panel');
 
-  /* the geometry of the picture */
-  var CX = 265, CY = 255, RING_MAX = 232, NUC_MAX = 80;      /* the atom */
-  var NOTE_X = 18, NOTE_Y = 518, NOTE_W = 500;                /* the two notes under it */
-  var CARD_X = 548, CARD_Y = 18, CARD_W = 334, CARD_H = 318;  /* the element card */
-  var KEY_X = 560, KEY_Y = 388, KEY_GAP = 54, KEY_W = 322;    /* the particle key */
+  /* the geometry of the picture (900 by 600) */
+  var CX = 200, CY = 171, RING_MAX = 160, NUC_MAX = 64, ATOM_W = 404, ATOM_H = 343;   /* the atom, top left */
+  var CARD_X = 410, CARD_Y = 8, CARD_W = 482, CARD_H = 128;                       /* the notation, top right */
+  var NOTE_X = 420, NOTE_Y = 178, NOTE_W = 462, NOTE_LH = 38.5, NOTE_BOX = { x: 410, y: 142, w: 482, h: 201 };
+  /* the table: groups 1-18 across, periods 1-4 down */
+  var TX0 = 3.5, PX = 49.6, TW = 48, TY0 = 343, PY = 64, TH = 63;
+  function tileX(group) { return TX0 + (group - 1) * PX + 0.8; }
+  function tileY(period) { return TY0 + (period - 1) * PY; }
+  /* the gap in period 1 (groups 2-17) holds the key; the gap in periods 2-3 (groups 3-12) the element's mass and family */
+  var KEY_BOX = { x: tileX(2) + 6, y: tileY(1), w: tileX(18) - tileX(2) - 12, h: TH };
+  var INFO_BOX = { x: tileX(3) + 6, y: tileY(2), w: tileX(12) + TW - tileX(3) - 12, h: PY + TH };
 
   var START = { p: 6, n: 6, e: 6 };
-  var A = { p: START.p, n: START.n, e: START.e, shells: true };
+  var A = { p: START.p, n: START.n, e: START.e, shells: true, highlight: '' };
+
+  var PRESETS = {
+    h1: { atom: { p: 1, n: 0, e: 1 }, words: 'Hydrogen-1: one proton, no neutrons, one electron. ' },
+    c12: { atom: { p: 6, n: 6, e: 6 }, words: 'Carbon-12. ' },
+    c14: { atom: { p: 6, n: 8, e: 6 }, words: 'Carbon-14: two more neutrons than carbon-12, and still carbon. ' },
+    na: { atom: { p: 11, n: 12, e: 11 }, words: 'A sodium atom. ' },
+    naion: { atom: { p: 11, n: 12, e: 10 }, words: 'A sodium ion: one electron fewer than a sodium atom. ' },
+    cl: { atom: { p: 17, n: 18, e: 17 }, words: 'A chlorine atom. ' },
+    clion: { atom: { p: 17, n: 18, e: 18 }, words: 'A chloride ion: one electron more than a chlorine atom. ' },
+    ne: { atom: { p: 10, n: 10, e: 10 }, words: 'Neon: its outer shell is full. ' },
+    fe: { atom: { p: 26, n: 30, e: 26 }, words: 'Iron. ' }
+  };
 
   function el(name, attrs, parent, text) {
     var n = document.createElementNS(NS, name);
@@ -160,7 +252,15 @@
     while (t.getComputedTextLength() > maxW && px > minPx) { px -= 1; t.style.fontSize = px + 'px'; }
     return t;
   }
-  function wrapText(parent, words, x, y, maxW, lineH, cls) {
+  /* a tile's symbol keeps its height: one too wide for the tile (Mg, Mn in a wide bold face) is narrowed, up to 15%,
+     by textLength; only past that does it shrink */
+  function squeezeText(t, maxW, minPx) {
+    var w = t.getComputedTextLength();
+    if (w <= maxW) return t;
+    if (w * 0.85 <= maxW) { t.setAttribute('textLength', r2(maxW)); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); return t; }
+    return fitText(t, maxW, minPx);
+  }
+  function wrapText(parent, words, x, y, maxW, lineH, cls, anchor) {
     var lines = [], line = '';
     var probe = el('text', { x: x, y: y, 'class': cls }, parent);
     words.split(' ').forEach(function (w) {
@@ -171,7 +271,11 @@
     });
     if (line) lines.push(line);
     parent.removeChild(probe);
-    return lines.map(function (s, i) { return el('text', { x: x, y: y + i * lineH, 'class': cls }, parent, s); });
+    return lines.map(function (s, i) {
+      var a = { x: x, y: y + i * lineH, 'class': cls };
+      if (anchor) a['text-anchor'] = anchor;
+      return el('text', a, parent, s);
+    });
   }
 
   /* ── words ── */
@@ -185,16 +289,45 @@
     if (a.isCommonIsotope) return 'Yes';
     return 'No: the common isotope is ' + a.name.toLowerCase() + '-' + (a.z + a.element.commonN);
   }
+  /* "Valence electrons" only for a neutral main-group atom; a transition metal or any ion says "Outer shell" */
+  function outerLabel(a) { return a.transition || a.charge !== 0 ? 'Outer shell' : 'Valence electrons'; }
   function describe() {
     var a = now();
     if (!a.element) return 'No element: ' + countWords(a) + '.';
     return a.isotopeName.charAt(0).toUpperCase() + a.isotopeName.slice(1) + ', ' + M.kindText(a.kind).toLowerCase() +
       (a.charge ? ' with charge ' + M.chargeText(a.charge) : '') + '. ' + countWords(a) + '. Electron shells ' + M.shellText(a.shells) + '.';
   }
+  function highlightFamily() {
+    if (A.highlight === 'current') { var a = now(); return a.family || ''; }
+    return A.highlight;
+  }
+
+  /* ── the family hatchings: one pattern per family, made for an <svg> under a prefix ── */
+  var HATCH = {
+    'alkali': [['line', { x1: 0, y1: 8, x2: 8, y2: 0 }], ['line', { x1: -2, y1: 2, x2: 2, y2: -2 }], ['line', { x1: 6, y1: 10, x2: 10, y2: 6 }]],
+    'alkaline-earth': [['line', { x1: 0, y1: 0, x2: 8, y2: 8 }], ['line', { x1: -2, y1: 6, x2: 2, y2: 10 }], ['line', { x1: 6, y1: -2, x2: 10, y2: 2 }]],
+    'transition': [['line', { x1: 0, y1: 4, x2: 8, y2: 4 }]],
+    'post-transition': [['line', { x1: 4, y1: 0, x2: 4, y2: 8 }]],
+    'metalloid': [['line', { x1: 0, y1: 8, x2: 8, y2: 0 }], ['line', { x1: 0, y1: 0, x2: 8, y2: 8 }]],
+    'nonmetal': [['circle', { cx: 4, cy: 4, r: 1.3 }]],
+    'halogen': [['line', { x1: 0, y1: 4, x2: 8, y2: 4 }], ['line', { x1: 4, y1: 0, x2: 4, y2: 8 }]],
+    'noble': [['circle', { cx: 4, cy: 4, r: 2.2, 'class': 'ab-hatch' }]]
+  };
+  function makeDefs(parent, prefix) {
+    var defs = el('defs', {}, parent);
+    D.FAMILIES.forEach(function (f) {
+      var pat = el('pattern', { id: prefix + f.id, width: 8, height: 8, patternUnits: 'userSpaceOnUse' }, defs);
+      HATCH[f.id].forEach(function (s) { el(s[0], Object.assign({ 'class': s[0] === 'circle' ? 'ab-hatch-dot' : 'ab-hatch' }, s[1]), pat); });   /* a 'class' in the shape wins: neon's rings are outlines */
+    });
+    return defs;
+  }
+  function fillOf(fam) { return 'var(--ab-f-' + fam + ')'; }
 
   /* ── the picture ── */
+  makeDefs(svg, 'abp-');
   var gRings = el('g', { id: 'rings' }, svg), gNuc = el('g', { id: 'nucleus' }, svg), gElec = el('g', { id: 'electrons' }, svg),
-    gNotes = el('g', { id: 'notes' }, svg), gCard = el('g', { id: 'card' }, svg), gKey = el('g', { id: 'key' }, svg);
+    gNotes = el('g', { id: 'notes' }, svg), gCard = el('g', { id: 'card' }, svg), gKey = el('g', { id: 'key' }, svg),
+    gInfo = el('g', { id: 'info' }, svg), gTable = el('g', { id: 'table', role: 'group', 'aria-label': 'The first 36 elements, periods 1 to 4' }, svg);
 
   /* the nucleus: N particles on a sunflower spiral, protons spread evenly among them */
   function nucleusLayout(p, n) {
@@ -234,7 +367,8 @@
     clear(gRings); clear(gNuc); clear(gElec);
     var a = now();
     if (!a.p && !a.n && !a.e) {
-      el('text', { x: CX, y: CY + 10, 'text-anchor': 'middle', 'class': 'ab-empty', id: 'emptyNote' }, gNuc, 'Add a proton to make an element');
+      wrapText(gNuc, 'Add a proton to make an element', CX, CY - 8, ATOM_W - 40, 38.5, 'ab-empty', 'middle')
+        .forEach(function (t, i) { t.setAttribute('id', i ? 'emptyNote' + i : 'emptyNote'); });
       return;
     }
     var lay, radii;
@@ -253,10 +387,10 @@
       });
     } else {
       /* just counts: the nucleus as a disc with its numbers, each ring with its count */
-      var R = 70;
+      var R = 64;
       el('circle', { cx: CX, cy: CY, r: R, 'class': 'ab-core', id: 'core' }, gNuc);
-      fitText(el('text', { x: CX, y: CY - 8, 'text-anchor': 'middle', 'class': 'ab-count', id: 'coreP' }, gNuc, a.p + ' p+'), 2 * R - 16, 20);
-      fitText(el('text', { x: CX, y: CY + 34, 'text-anchor': 'middle', 'class': 'ab-count', id: 'coreN' }, gNuc, a.n + ' n'), 2 * R - 16, 20);
+      fitText(el('text', { x: CX, y: CY - 7, 'text-anchor': 'middle', 'class': 'ab-count', id: 'coreP' }, gNuc, a.p + ' p+'), 2 * R - 16, 20);
+      fitText(el('text', { x: CX, y: CY + 35, 'text-anchor': 'middle', 'class': 'ab-count', id: 'coreN' }, gNuc, a.n + ' n'), 2 * R - 16, 20);
       radii = ringRadii(a.shells.length, R);
       a.shells.forEach(function (count, i) {
         var rr = radii[i];
@@ -275,38 +409,40 @@
   function drawNotes() {
     clear(gNotes);
     var lines = wrapText(gNotes, 'Not to scale: the real nucleus is about 1/10,000 the width of the atom. Electrons are better described as a cloud; rings are a simple model.',
-      NOTE_X, NOTE_Y, NOTE_W, 28, 'ab-note');
+      NOTE_X, NOTE_Y, NOTE_W, NOTE_LH, 'ab-note');
     lines.forEach(function (t, i) { t.setAttribute('data-note', i); });
   }
 
-  /* the element as a chemist writes it: mass number over atomic number, the symbol, the charge */
+  /* the element as a chemist writes it (mass number over atomic number, the symbol, the charge), its name beside */
   function drawCard() {
     clear(gCard);
     var a = now();
     el('rect', { x: CARD_X, y: CARD_Y, width: CARD_W, height: CARD_H, rx: 14, 'class': 'ab-card' }, gCard);
-    var mid = CARD_X + CARD_W / 2;
+    var x0 = CARD_X + 18, symBase = CARD_Y + 100;
+    var right;
     if (!a.element) {
-      el('text', { x: mid, y: 180, 'text-anchor': 'middle', 'class': 'ab-symbol', id: 'sym' }, gCard, '—');
-      fitText(el('text', { x: mid, y: 262, 'text-anchor': 'middle', 'class': 'ab-name', id: 'cardName' }, gCard, 'No element'), CARD_W - 24, 22);
-      fitText(el('text', { x: mid, y: 306, 'text-anchor': 'middle', 'class': 'ab-kind', id: 'cardKind' }, gCard, 'It takes a proton'), CARD_W - 24, 20);
+      var dash = el('text', { x: x0, y: symBase, 'class': 'ab-symbol', id: 'sym' }, gCard, '—');
+      right = x0 + dash.getComputedTextLength() + 24;
+      fitText(el('text', { x: right, y: CARD_Y + 54, 'class': 'ab-name', id: 'cardName' }, gCard, 'No element'), CARD_X + CARD_W - 14 - right, 28);
+      fitText(el('text', { x: right, y: CARD_Y + 98, 'class': 'ab-kind', id: 'cardKind' }, gCard, 'It takes a proton'), CARD_X + CARD_W - 14 - right, 24);
       return;
     }
-    var sym = el('text', { x: 0, y: 180, 'class': 'ab-symbol', id: 'sym' }, gCard, a.symbol);
-    var mass = el('text', { x: 0, y: 96, 'text-anchor': 'end', 'class': 'ab-sup', id: 'supMass' }, gCard, String(a.massNumber));
-    var num = el('text', { x: 0, y: 184, 'text-anchor': 'end', 'class': 'ab-sup', id: 'subZ' }, gCard, String(a.z));
-    var chg = el('text', { x: 0, y: 96, 'class': 'ab-sup', id: 'supCharge' }, gCard, M.chargeSuffix(a.charge));
+    var mass = el('text', { x: 0, y: CARD_Y + 46, 'text-anchor': 'end', 'class': 'ab-sup', id: 'supMass' }, gCard, String(a.massNumber));
+    var num = el('text', { x: 0, y: symBase + 4, 'text-anchor': 'end', 'class': 'ab-sup', id: 'subZ' }, gCard, String(a.z));
+    var sym = el('text', { x: 0, y: symBase, 'class': 'ab-symbol', id: 'sym' }, gCard, a.symbol);
+    var chg = el('text', { x: 0, y: CARD_Y + 46, 'class': 'ab-sup', id: 'supCharge' }, gCard, M.chargeSuffix(a.charge));
     var gap = 6;
     var left = Math.max(mass.getComputedTextLength(), num.getComputedTextLength());
-    var w = left + gap + sym.getComputedTextLength() + gap + chg.getComputedTextLength();
-    var x0 = mid - w / 2;
     mass.setAttribute('x', r2(x0 + left)); num.setAttribute('x', r2(x0 + left));
     sym.setAttribute('x', r2(x0 + left + gap));
-    chg.setAttribute('x', r2(x0 + left + gap + sym.getComputedTextLength() + gap));
-    fitText(el('text', { x: mid, y: 262, 'text-anchor': 'middle', 'class': 'ab-name', id: 'cardName' }, gCard, a.name), CARD_W - 24, 22);
-    fitText(el('text', { x: mid, y: 306, 'text-anchor': 'middle', 'class': 'ab-kind', id: 'cardKind' }, gCard, M.kindText(a.kind)), CARD_W - 24, 20);
+    var cx = x0 + left + gap + sym.getComputedTextLength() + gap;
+    chg.setAttribute('x', r2(cx));
+    right = cx + Math.max(chg.getComputedTextLength(), 18) + 20;
+    fitText(el('text', { x: r2(right), y: CARD_Y + 54, 'class': 'ab-name', id: 'cardName' }, gCard, a.name), CARD_X + CARD_W - 14 - right, 28);
+    fitText(el('text', { x: r2(right), y: CARD_Y + 98, 'class': 'ab-kind', id: 'cardKind' }, gCard, M.kindText(a.kind)), CARD_X + CARD_W - 14 - right, 24);
   }
 
-  /* the key: each particle as drawn, with how many there are */
+  /* the key, in period 1's gap: each particle as drawn, with how many there are */
   function drawKey() {
     clear(gKey);
     var a = now();
@@ -315,14 +451,63 @@
       { draw: function (g, x, y) { drawNeutron(g, x, y, 13); }, text: plural(a.n, 'neutron', 'neutrons'), id: 'keyN' },
       { draw: function (g, x, y) { drawElectron(g, x, y, 11); }, text: plural(a.e, 'electron', 'electrons'), id: 'keyE' }
     ];
+    var colW = KEY_BOX.w / 3, y = KEY_BOX.y + 42;
     rows.forEach(function (row, i) {
-      var y = KEY_Y + i * KEY_GAP;
-      row.draw(gKey, KEY_X + 14, y - 9);
-      fitText(el('text', { x: KEY_X + 40, y: y, 'class': 'ab-key', id: row.id }, gKey, row.text), KEY_W - 40, 22);
+      var x = KEY_BOX.x + 10 + i * colW;
+      row.draw(gKey, x + 14, y - 9);
+      fitText(el('text', { x: r2(x + 36), y: y, 'class': 'ab-key', id: row.id }, gKey, row.text), colW - 50, 24);
     });
   }
 
-  function render() { drawAtom(); drawCard(); drawKey(); }
+  /* periods 2 and 3's gap: the element's atomic mass (the average over its isotopes) and its family */
+  function drawInfo() {   /* "u", the unified atomic mass unit */
+    clear(gInfo);
+    var a = now(), x = INFO_BOX.x + 8, w = INFO_BOX.w - 16, y = INFO_BOX.y + 33;
+    var lines = a.element
+      ? ['Atomic mass ' + a.element.massText + ' u', '(a weighted average of isotopes)', a.familyName]
+      : ['No element yet:', 'add a proton.'];
+    lines.forEach(function (s, i) {
+      fitText(el('text', { x: x, y: y + i * 38.5, 'class': 'ab-info', id: 'info' + i }, gInfo, s), w, 24);
+    });
+  }
+
+  /* the table: one button per element, in reading order */
+  var tiles = [];
+  function buildTable() {
+    D.ELEMENTS.forEach(function (e) {
+      var x = tileX(e.group), y = tileY(e.period);
+      var g = el('g', { 'class': 'ab-tile ab-fam-' + e.family, role: 'button', tabindex: '0', 'data-z': e.z,
+        'aria-label': e.name + ', ' + e.symbol + ', atomic number ' + e.z + ', atomic mass ' + e.massText + ' u, ' + D.family(e.family).one }, gTable);
+      el('rect', { x: r2(x), y: r2(y), width: TW, height: TH, rx: 4, 'class': 'ab-tile-bg', style: 'fill:' + fillOf(e.family) }, g);
+      el('rect', { x: r2(x), y: r2(y), width: TW, height: TH, rx: 4, 'class': 'ab-tile-hatch', fill: 'url(#abp-' + e.family + ')' }, g);
+      var halo = 'stroke:' + fillOf(e.family);
+      el('text', { x: r2(x + 3), y: r2(y + 13), 'class': 'ab-tz', style: halo }, g, String(e.z));
+      squeezeText(el('text', { x: r2(x + TW / 2), y: r2(y + 43), 'text-anchor': 'middle', 'class': 'ab-tsym', style: halo }, g, e.symbol), TW - 4, 24);
+      fitText(el('text', { x: r2(x + TW / 2), y: r2(y + 60), 'text-anchor': 'middle', 'class': 'ab-tmass', style: halo }, g, e.massText), TW - 4, 8);
+      el('rect', { x: r2(x + 2.5), y: r2(y + 2.5), width: TW - 5, height: TH - 5, rx: 3, 'class': 'ab-tile-ring', 'data-ring': e.z, visibility: 'hidden' }, g);
+      el('rect', { x: r2(x - 1), y: r2(y - 1), width: TW + 2, height: TH + 2, rx: 5, 'class': 'ab-tile-focus' }, g);
+      g.addEventListener('click', function () { pickElement(e.z); });
+      g.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pickElement(e.z); }
+      });
+      tiles.push(g);
+    });
+  }
+  function drawTable() {
+    var a = now(), fam = highlightFamily();
+    tiles.forEach(function (g) {
+      var z = +g.getAttribute('data-z'), e = D.byZ(z), here = z === a.z;
+      g.querySelector('.ab-tile-ring').setAttribute('visibility', here ? 'visible' : 'hidden');
+      if (here) g.setAttribute('aria-current', 'true'); else g.removeAttribute('aria-current');
+      g.classList.toggle('ab-hi', !!fam && e.family === fam);
+      g.classList.toggle('ab-dim', !!fam && e.family !== fam);
+      var halo = 'stroke:' + (fam && e.family !== fam ? 'var(--paper)' : fillOf(e.family));
+      [].forEach.call(g.querySelectorAll('text'), function (t) { t.style.stroke = halo.slice(7); });
+      g.querySelector('.ab-tile-bg').style.fill = fam && e.family !== fam ? 'var(--paper)' : fillOf(e.family);
+    });
+  }
+
+  function render() { drawAtom(); drawCard(); drawKey(); drawInfo(); drawTable(); }
 
   /* ── the side column ── */
   var announcer = window.live = SimKit.announcer(document.body);
@@ -351,6 +536,36 @@
     { type: 'toggle', id: 'shells', label: 'Show electron shells (off: just counts)', value: true }
   ], { legend: 'Build an atom' });
 
+  /* the families: the highlight select and the key */
+  var famSel = $('famSel');
+  [['', 'None'], ['current', 'This element’s family']].concat(D.FAMILIES.map(function (f) { return [f.id, f.name]; })).forEach(function (o) {
+    var opt = document.createElement('option');
+    opt.value = o[0]; opt.textContent = o[1];
+    famSel.appendChild(opt);
+  });
+  var legendDefs = el('svg', { width: 0, height: 0, 'aria-hidden': 'true', focusable: 'false' });
+  legendDefs.style.position = 'absolute';
+  makeDefs(legendDefs, 'abl-');
+  $('famBox').appendChild(legendDefs);
+  D.FAMILIES.forEach(function (f) {
+    var li = document.createElement('li');
+    li.setAttribute('data-family', f.id);
+    var sw = el('svg', { viewBox: '0 0 34 22', 'class': 'ab-swatch', 'aria-hidden': 'true', focusable: 'false' }, li);
+    el('rect', { x: 0.5, y: 0.5, width: 33, height: 21, rx: 3, style: 'fill:' + fillOf(f.id) + ';stroke:var(--line-strong)' }, sw);
+    el('rect', { x: 0.5, y: 0.5, width: 33, height: 21, rx: 3, fill: 'url(#abl-' + f.id + ')' }, sw);
+    var span = document.createElement('span');
+    span.textContent = f.name;
+    li.appendChild(span);
+    $('legend').appendChild(li);
+  });
+  famSel.addEventListener('change', function () {
+    A.highlight = famSel.value;
+    drawTable();
+    var fam = highlightFamily();
+    var names = D.ELEMENTS.filter(function (e) { return e.family === fam; }).map(function (e) { return e.name; });
+    announcer.announce(fam ? 'Highlighting the ' + D.family(fam).name.toLowerCase() + ': ' + names.join(', ') + '.' : (A.highlight === 'current' ? 'No element, so no family to highlight.' : 'No family highlighted.'));
+  });
+
   var eWrap = panel.control('e'), eHint = eWrap.querySelector('.sim-hint');
   /* The electrons' range follows the protons: from max(0, p - 4) to p + 3. The kit's stepper has a fixed
      range, so the page holds the value to the moving one and sets its buttons to match. */
@@ -368,12 +583,12 @@
     outs.setText('charge', M.chargeText(a.charge));
     outs.setText('isotope', a.isotopeName || '—');
     outs.setText('shells', M.shellText(a.shells));
-    valenceLabel.textContent = a.transition ? 'Outer shell' : 'Valence electrons';
+    valenceLabel.textContent = outerLabel(a);
     outs.setText('valence', a.element ? String(a.outer) : '—');
     outs.setText('family', a.familyName || '—');
     outs.setText('common', commonWords(a));
     $('tmNote').hidden = !(a.transition && a.charge !== 0);
-    svg.setAttribute('aria-label', 'A model of an atom. ' + describe());
+    svg.setAttribute('aria-label', 'A model of an atom and a table of the first 36 elements. ' + describe());
   }
   function refresh() { showRange(); showReadouts(); render(); }
 
@@ -389,6 +604,7 @@
     if (quiet) return;
     var said = words || '';
     if (!words && before.z !== a.z) said = a.element ? 'Now ' + a.name.toLowerCase() + ': a different element. ' : 'No protons: no element. ';
+    if (A.highlight === 'current' && before.family !== a.family) said += a.family ? 'Highlighting the ' + a.familyName.toLowerCase() + '. ' : '';
     announcer.announce(said + describe(), { throttleMs: 300 });
   }
   /* a stepper button that has just been disabled would drop the focus: move it to the other one */
@@ -405,6 +621,16 @@
     setAtom({ p: A.p, n: el0.commonN, e: A.e }, 'The common isotope. ');
   }
   function reset() { setAtom(START, 'Back to carbon-12. '); }
+  /* a tile: that element's common isotope, neutral */
+  function pickElement(z) {
+    var e = D.byZ(z);
+    setAtom({ p: z, n: e.commonN, e: z }, e.name + ' from the table. ');
+  }
+  function preset(id) {
+    var pr = PRESETS[id];
+    if (pr) setAtom(pr.atom, pr.words);
+  }
+  $('preset').addEventListener('change', function () { preset(this.value); this.value = ''; });
 
   panel.onChange(function (id, val) {
     if (id === 'shells') { A.shells = !!val; render(); announcer.announce(val ? 'Showing the electrons on their shells.' : 'Showing just the counts.'); return; }
@@ -468,15 +694,86 @@
       .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
   });
 
+  /* ── the worksheet: three blank Bohr diagrams, the counting table, periods 1-4 blank for colouring ── */
+  function atomLabel(t) {
+    var a = M.identify(t);
+    return a.isotopeName + (a.charge ? ' ion, charge ' + M.chargeText(a.charge) : ' atom');
+  }
+  function sheetBohr(t) {
+    var a = M.identify(t);
+    var fig = document.createElement('figure');
+    fig.className = 'ab-bohr';
+    var s = el('svg', { viewBox: '0 0 200 200', role: 'img', 'aria-label': 'Blank Bohr diagram for ' + atomLabel(t) + ': a nucleus and ' + plural(a.shells.length, 'ring', 'rings') }, fig);
+    el('circle', { cx: 100, cy: 100, r: 26, fill: 'none', stroke: '#000', 'stroke-width': 2 }, s);
+    var n = a.shells.length, first = 42, gap = n > 1 ? Math.min(22, (94 - first) / (n - 1)) : 0;
+    for (var i = 0; i < n; i++) el('circle', { cx: 100, cy: 100, r: first + i * gap, fill: 'none', stroke: '#000', 'stroke-width': 1.4 }, s);
+    var cap = document.createElement('figcaption');
+    cap.textContent = atomLabel(t);
+    fig.appendChild(cap);
+    return fig;
+  }
+  function sheetTable() {
+    var box = document.createElement('div');
+    box.className = 'ab-ptable';
+    var h = document.createElement('h2'); h.className = 'ab-sheet-h';
+    h.textContent = 'The first 36 elements: colour each family, and colour its box in the key';
+    box.appendChild(h);
+    var W = 18 * 40, H = 4 * 44;
+    var s = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'A blank table of the first 36 elements, periods 1 to 4, each with its symbol and atomic number' }, box);
+    D.ELEMENTS.forEach(function (e) {
+      var x = (e.group - 1) * 40 + 1, y = (e.period - 1) * 44 + 1;
+      el('rect', { x: x, y: y, width: 38, height: 42, fill: '#fff', stroke: '#000', 'stroke-width': 1 }, s);
+      el('text', { x: x + 3, y: y + 11, 'font-size': 9, fill: '#000' }, s, String(e.z));
+      el('text', { x: x + 19, y: y + 32, 'font-size': 17, 'font-weight': 700, 'text-anchor': 'middle', fill: '#000' }, s, e.symbol);
+    });
+    var key = document.createElement('ul');
+    key.className = 'ab-pkey';
+    D.FAMILIES.forEach(function (f) {
+      var li = document.createElement('li');
+      var b = document.createElement('span'); b.className = 'ab-box';
+      li.appendChild(b);
+      li.appendChild(document.createTextNode(f.name));
+      key.appendChild(li);
+    });
+    box.appendChild(key);
+    return box;
+  }
+  function buildSheet() {
+    var atoms = M.sheetAtoms(A);
+    var rows = atoms.map(function (t, i) {
+      var a = M.identify(t);
+      if (i === 0) return [atomLabel(t) + ' (worked example)', String(a.p), String(a.n), String(a.e), String(a.massNumber), M.chargeText(a.charge)];
+      return [atomLabel(t), '', '', '', '', ''];
+    });
+    var sheet = SimKit.observationSheet({
+      title: 'Atoms, isotopes and ions',
+      learningGoal: 'The number of protons decides the element; isotopes of an element have different numbers of neutrons; ions have more or fewer electrons than protons.',
+      prompts: [],
+      tables: [{ caption: 'Fill in the missing numbers. The first row is done for you.', cols: ['Atom', 'Protons', 'Neutrons', 'Electrons', 'Mass number', 'Charge'], rows: rows }]
+    });
+    var h = document.createElement('h2'); h.className = 'ab-sheet-h';
+    h.textContent = 'Draw the electrons on the shells of each atom or ion, and write the protons and neutrons in each nucleus';
+    sheet.appendChild(h);
+    var bohrs = document.createElement('div');
+    bohrs.className = 'ab-bohrs';
+    atoms.forEach(function (t) { bohrs.appendChild(sheetBohr(t)); });
+    sheet.appendChild(bohrs);
+    sheet.appendChild(sheetTable());
+    return sheet;
+  }
+  window.sheet = SimKit.mountPrint($('print'), $('preview'), buildSheet);
+
   window.mounted = SimKit.mountStage($('simApp'), {
     fullscreenButton: $('full'), gate: gate,
     hotkeys: { r: reset, n: makeNeutral, c: commonIsotope, p: ask }
   });
 
   /* for the suite */
-  window.ab = { atom: A, now: now, setAtom: setAtom, describe: describe,
-    geometry: { CX: CX, CY: CY, RING_MAX: RING_MAX, CARD_X: CARD_X, CARD_Y: CARD_Y, CARD_W: CARD_W, CARD_H: CARD_H, KEY_X: KEY_X, KEY_W: KEY_W, NOTE_X: NOTE_X, NOTE_W: NOTE_W } };
+  window.ab = { atom: A, now: now, setAtom: setAtom, describe: describe, preset: preset, pickElement: pickElement, buildSheet: buildSheet,
+    geometry: { CX: CX, CY: CY, RING_MAX: RING_MAX, ATOM_W: ATOM_W, ATOM_H: ATOM_H, CARD_X: CARD_X, CARD_Y: CARD_Y, CARD_W: CARD_W, CARD_H: CARD_H,
+      NOTE_BOX: NOTE_BOX, KEY_BOX: KEY_BOX, INFO_BOX: INFO_BOX, TX0: TX0, PX: PX, TW: TW, TY0: TY0, PY: PY, TH: TH } };
 
+  buildTable();
   drawNotes();
   refresh();
   window.__ready = true;

@@ -7,6 +7,14 @@
 // within 0.5 percent with friction on the hill. Then: the skater never rises above its start; the track has no
 // wiggles; the bumpers keep energy; mass changes nothing in the motion; the helpers and the words. Then each rule is
 // run against deliberately broken copies of the file (the spec's three mutants and more), each of which must fail.
+// Part 2 (AI-266) adds: the h = 0 line (setRef), friction and place changed mid-run, atRest, climb along the hill's
+// ups and downs, low starts on Jupiter (the part 1 verifier found 0.9 percent drift from 2 cm), every shipped track
+// keeping the skater on it (its normal force never below zero), and THE SWEEP, run once on the real file: every
+// track x place x friction (0, 0.05, 0.15, 0.3) x start (1 cm to the rim, on each side, h = 0 at the lowest point and
+// 2 m below it), 6 s each: without friction the total moves under 0.5 percent; with it, PE + KE + thermal stays
+// within 0.5 percent of the start (the thermal energy accounts for what the other two lost) and the thermal energy
+// only grows; the skater stays on the track (inside its ends, never above its start, pressed onto it); no energy is
+// negative.
 //   node Tools/energy-skate-ramp/test/er-model.test.mjs   (npm run test:energy-skate-ramp)
 // Pure Node, no browser, no port. Exits 1 on any failure.
 import fs from 'node:fs';
@@ -221,6 +229,105 @@ function check(M) {
     ok(near(H.y(M.climb(H, 6.5, 0.1)), 0.1, 1e-9) && M.climb(H, 6.5, 0.1) > 7.5, 'from the bottom, up goes up the nearer wall');
     eq(M.climb(H, 6, -1), 6, 'down from the bottom stays put');
   }
+  // 14. the h = 0 line: down to 2 m under the lowest point, never above it; moving it shifts PE and the total alike
+  {
+    const r = M.run({ track: 'halfpipe', x0: x5 });
+    M.advance(r, 0.7);
+    const a = M.state(r);
+    M.setRef(r, -1.5);
+    const b = M.state(r);
+    ok(near(b.h, a.h + 1.5, 1e-9) && near(b.pe, a.pe + 50 * 9.81 * 1.5, 1e-6) && near(b.e0, a.e0 + 50 * 9.81 * 1.5, 1e-6), 'h = 0 moved 1.5 m down: h, PE and the starting total all go up by m g 1.5 = 735.75 J');
+    ok(near(b.ke, a.ke, 1e-12) && near(b.drift, a.drift * a.e0 / b.e0, 1e-9) && b.x === a.x, 'and the kinetic energy, the place and the joules of drift do not change');
+    eq([M.setRef(r, 3).yRef, M.setRef(r, -9).yRef], [0, -2], 'the line is held between the lowest point and 2 m under it, so h is never negative');
+    const c = M.run({ track: 'hill', yRef: -2, x0: 0 });
+    eq(c.yRef, -2, 'a run can start with the line 2 m down');
+    let low = 1e9; for (let i = 0; i < 480 * 4; i++) { M.step(c); low = Math.min(low, M.state(c).pe); }
+    ok(low >= 50 * 9.81 * 2 - 1e-6 && low <= 50 * 9.81 * 2 + 1, 'and then the potential energy never falls below m g 2 m, and reaches it at the bottom (' + low.toFixed(2) + ')');
+    eq(M.LIMITS.ref, { below: 2, step: 0.1 }, 'LIMITS.ref: 2 m below, 0.1 m steps');
+  }
+  // 15. friction mid-run keeps the thermal energy so far; place restarts with the new g
+  {
+    const r = M.run({ track: 'halfpipe', x0: x5, mu: 0.1 });
+    M.advance(r, 1.2);
+    const a = M.state(r);
+    M.setFriction(r, 0);
+    const b = M.state(r);
+    ok(a.eth > 0 && b.eth === a.eth && b.total === a.total, 'friction turned off mid-run: the thermal energy so far stays, the total too');
+    M.advance(r, 2);
+    ok(near(M.state(r).eth, a.eth, 1e-12), 'and no more thermal energy is made');
+    eq([M.setFriction(r, 0.9).mu, M.setFriction(r, -1).mu, M.setFriction(r, 'x').mu], [0.3, 0, 0], 'friction is held to 0..0.3');
+    const shallow = M.track([[0, 1], [4, 0.8], [8, 0.6], [12, 0.4], [16, 0.2], [20, 0]]);
+    const st = M.run({ track: shallow, mu: 0.1, x0: 6 });
+    M.step(st);
+    ok(st.stuck && M.atRest(st), 'held by friction on a slope of 0.05: stuck, at rest');
+    M.setFriction(st, 0.02);
+    ok(!st.stuck && !M.atRest(st), 'friction lowered below the slope: no longer stuck');
+    M.step(st);
+    ok(M.state(st).speed > 0, 'and it slides');
+    const pl = M.run({ track: 'halfpipe', x0: x5 });
+    M.advance(pl, 0.5);
+    M.setPlace(pl, 'jupiter', x5);
+    const ps = M.state(pl);
+    ok(pl.g === 24.79 && ps.speed === 0 && pl.t === 0 && near(ps.pe, 50 * 24.79 * 5, 1e-6) && near(ps.total, ps.e0, 1e-9), 'setPlace jupiter: g 24.79, back at rest at the start, PE m g h = 6197.5 J');
+    M.setPlace(pl, 1.62, x5);
+    eq(pl.g, 1.62, 'setPlace takes a g too');
+    ok(!M.atRest(M.run({ track: 'halfpipe', x0: x5 })) && M.atRest(M.run({ track: 'halfpipe', x0: 6 })), 'atRest: not on the wall with no friction; yes on the flat bottom');
+    const top = M.run({ track: 'hill', x0: 5.6, mu: 0.01 });
+    ok(M.atRest(top), 'and yes on the hill\'s top, where the track is level, with a little friction (with none, the top is a balance point it slides off)');
+  }
+  // 16. climb follows the hill's ups and downs
+  {
+    const Hl = M.named('hill');
+    const v = 1.7, t = 5.6;
+    const up = M.climb(Hl, v, 0.1);
+    ok(near(Hl.y(up), 0.85, 1e-9) && Math.abs(up - v) < 1, 'from the valley floor, Up goes 0.1 m up the nearer side of the valley, not across the hill (x ' + up.toFixed(3) + ')');
+    const side = M.climb(Hl, 3, 0.3);
+    ok(near(Hl.y(side), Hl.y(3) + 0.3, 1e-9) && side > 3 && side < t, 'on the hill\'s left slope, Up goes towards the top');
+    eq(M.climb(Hl, 4.9, 2), t, 'past the top it stops at the top');
+    eq(M.climb(Hl, t, 0.1), t, 'at the top, Up has nowhere to go');
+    const dn = M.climb(Hl, t, -0.1);
+    ok(near(Hl.y(dn), 2.2, 1e-9) && Math.abs(dn - t) < 1.5, 'from the top, Down goes 0.1 m down the nearer side');
+    eq(M.climb(Hl, 4, -3), v, 'down the left slope past the valley floor stops on the floor');
+    ok(near(Hl.y(M.climb(Hl, 12, 0.5)), Hl.y(12) + 0.5, 1e-9) && M.climb(Hl, 12, 0.5) > 12, 'up the right wall');
+    eq(M.climb(Hl, 13.9, 5), 14, 'and up past the rim stops at the rim');
+    eq(M.climb(H, 3, 0), 3, 'no change, no move');
+  }
+  // 17. low starts on Jupiter: the part 1 verifier's 0.9 percent, now under 0.5 on every track
+  {
+    const worst = [];
+    for (const id of Object.keys(M.TRACKS)) {
+      const T = M.named(id);
+      for (const h of [0.01, 0.02]) {
+        const x0 = M.xAtHeight(T, h, 'left');
+        const r = M.run({ track: id, g: M.PLACES.jupiter.g, x0 });
+        let d = 0;
+        for (let i = 0; i < 480 * 2; i++) { M.step(r); d = Math.max(d, Math.abs(M.state(r).drift)); }
+        if (!(d < 0.5)) worst.push(`${id} ${h} m: ${d.toFixed(3)} percent`);
+      }
+    }
+    eq(worst, [], 'Jupiter, released 1 cm and 2 cm up each track: the total moves under 0.5 percent');
+    eq(M.SUB, 8, 'each step is 8 substeps');
+  }
+  // 18. every shipped track keeps the skater on it: cos th + 2 (highest - y) k >= 0 everywhere, each side of every point
+  {
+    const off = [];
+    for (const id of Object.keys(M.TRACKS)) {
+      const T = M.named(id), Hy = T.highest.y;
+      let w = 1e9, at = 0;
+      for (let i = 1; i < 2400; i++) {
+        const x0 = T.xMin + (T.xMax - T.xMin) * i / 2400;
+        for (const e of [-1e-5, 1e-5]) {
+          const x = x0 + e, q = T.slope(x), d = 1e-6;
+          const k = (T.slope(x + d) - T.slope(x - d)) / (2 * d) / Math.pow(1 + q * q, 1.5);
+          const m = 1 / Math.sqrt(1 + q * q) + 2 * (Hy - T.y(x)) * k;
+          if (m < w) { w = m; at = x; }
+        }
+      }
+      if (!(w > 0.05)) off.push(`${id}: ${w.toFixed(3)} at x ${at.toFixed(2)}`);
+    }
+    eq(off, [], 'on every shipped track, from any start, the track can hold the skater on (normal force above 0.05 m g)');
+    ok(M.named('hill').highest.y - M.named('hill').points[2][1] >= 0.5, 'the hill\'s top is at least 0.5 m under its rims, so a skater can go over it');
+  }
   // 13. words
   eq([M.fmt(2452.5, 1), M.fmt(-0.004, 2), M.fmt(-3.14159, 2), M.fmt(0, 0)], ['2452.5', '0.00', '−3.14', '0'], 'fmt: decimals, a true minus sign, no -0');
   return bad;
@@ -231,6 +338,61 @@ const base = check(load());
 if (base.length) { failed += base.length; base.forEach(m => console.log('  FAIL ' + m)); }
 else passed++;
 console.log(base.length ? `model: ${base.length} failures` : 'model: every rule holds');
+
+/* THE SWEEP: once, on the real file (too slow to run per mutant; the quick rules above carry the mutants) */
+function sweep(M) {
+  const bad = [];
+  let runs = 0;
+  const curv = (T, x) => { const q = T.slope(x), d = 1e-6; return (T.slope(x + d) - T.slope(x - d)) / (2 * d) / Math.pow(1 + q * q, 1.5); };
+  for (const id of Object.keys(M.TRACKS)) {
+    const T = M.named(id);
+    for (const place of Object.values(M.PLACES)) {
+      for (const mu of [0, 0.05, 0.15, 0.3]) {
+        for (const below of [0, 2]) {
+          const hs = below ? [0.01, 0.5, 2] : [0.01, 0.03, 0.1, 0.15, 0.5, 1, 2, 3, 5, T.highest.y - T.lowest.y];
+          for (const h of hs) for (const sideName of ['left', 'right']) {
+            const x0 = M.xAtHeight(T, h, sideName);
+            if (x0 === null) continue;
+            runs++;
+            const r = M.run({ track: id, g: place.g, mu, x0, yRef: T.lowest.y - below });
+            const s0 = M.state(r), tag = `${id} ${place.id} mu ${mu} h0 ${h} ${sideName}${below ? ' ref -2' : ''}`;
+            let worst = 0, ethPrev = 0, top = s0.y, minN = 1e9, out = false, neg = false, back = false;
+            for (let i = 0; i < 480 * 6; i++) {
+              M.step(r);
+              const s = M.state(r);
+              worst = Math.max(worst, Math.abs(s.drift));
+              if (s.eth < ethPrev - 1e-9) back = true;
+              ethPrev = s.eth;
+              top = Math.max(top, s.y);
+              if (s.x < T.xMin - 1e-9 || s.x > T.xMax + 1e-9 || r.s < -1e-9 || r.s > T.length + 1e-9) out = true;
+              if (s.pe < -1e-9 || s.ke < 0 || s.eth < 0) neg = true;
+              const N = place.g / Math.sqrt(1 + s.slope * s.slope) + s.v * s.v * curv(T, s.x);
+              minN = Math.min(minN, N / place.g);
+            }
+            const end = M.state(r);
+            if (!(worst < 0.5)) bad.push(`${tag}: ${mu ? 'PE + KE + thermal' : 'the total'} moved ${worst.toFixed(3)} percent`);
+            if (back) bad.push(`${tag}: the thermal energy went down`);
+            if (mu > 0 && Math.abs(s0.slope) > mu && !(end.eth > 0)) bad.push(`${tag}: it slid with friction and made no thermal energy`);
+            if (mu > 0 && Math.abs(s0.slope) <= mu && !(end.eth === 0 && end.x === s0.x)) bad.push(`${tag}: friction should have held it`);
+            if (top > s0.y + 1e-3) bad.push(`${tag}: rose ${(top - s0.y).toFixed(4)} m above its start`);
+            if (out) bad.push(`${tag}: left the ends of the track`);
+            if (neg) bad.push(`${tag}: a negative energy`);
+            if (!(minN > 0)) bad.push(`${tag}: the track would have to pull the skater on (N ${minN.toFixed(3)} m g)`);
+          }
+        }
+      }
+    }
+  }
+  return { bad, runs };
+}
+{
+  const t0 = Date.now();
+  const { bad, runs } = sweep(load());
+  if (bad.length) { failed += bad.length; bad.slice(0, 20).forEach(m => console.log('  FAIL sweep: ' + m)); }
+  else passed++;
+  console.log(`sweep: ${runs} runs (3 tracks x 4 places x 4 frictions x starts), ${bad.length} problems, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  if (runs < 500) { failed++; console.log('  FAIL sweep: too few runs, ' + runs); }
+}
 
 const MUTANTS = {
   // the spec's three
@@ -248,7 +410,18 @@ const MUTANTS = {
   'no cap on mu': s => s.replace('mu: clamp(o.mu === undefined ? 0 : +o.mu, LIMITS.mu.min, LIMITS.mu.max)', 'mu: o.mu === undefined ? 0 : +o.mu'),
   'gravity along the track as g cos(th)': s => s.replace('var aG = -r.g * sin,', 'var aG = -r.g * cos * sign(q),'),
   'arithmetic-mean tangents (wiggles)': s => s.replace('m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]);', 'm[i] = 3 * (d[i - 1] + d[i]);'),
-  'Moon g 1.6': s => s.replace("moon:    { id: 'moon',    name: 'the Moon', g: 1.62 }", "moon:    { id: 'moon',    name: 'the Moon', g: 1.6 }")
+  'Moon g 1.6': s => s.replace("moon:    { id: 'moon',    name: 'the Moon', g: 1.62 }", "moon:    { id: 'moon',    name: 'the Moon', g: 1.6 }"),
+  // part 2 (AI-266)
+  'one step, no substeps': s => s.replace('var SUB = 8;', 'var SUB = 1;'),
+  'setRef leaves the starting total': s => s.replace('r.e0Kg += r.g * (r.yRef - y);', ''),
+  'the h = 0 line may go above the lowest point': s => s.replace('clamp(+yRef, low - REF_BELOW, low)', 'clamp(+yRef, low - REF_BELOW, low + 2)'),
+  'setPlace does not restart': s => s.replace('return restart(r, x0 === undefined ? r.track.xAt(r.s) : x0);', 'return r;'),
+  'a friction change clears the thermal energy': s => s.replace('r.mu = clamp(+mu || 0, LIMITS.mu.min, LIMITS.mu.max);', 'r.mu = clamp(+mu || 0, LIMITS.mu.min, LIMITS.mu.max); r.ethKg = 0;'),
+  'a friction change leaves it stuck': s => s.replace('if (r.stuck && !atRest(r)) r.stuck = false;', ''),
+  'climb does not cross level pieces': s => s.replace('else if (Math.abs(yb - yc) > 1e-12) return { x: best, reached: false };', 'else return { x: best, reached: false };'),
+  'climb only one way': s => s.replace('var a = walk(1), c = walk(-1);', 'var a = walk(1), c = { x: x, reached: false };'),
+  'part 1\'s hill, peaked': s => s.replace('[[0, 3], [1.7, 0.75], [5.6, 2.3], [11, 0], [13, 1], [14, 3]]', '[[0, 6], [2.4, 0.4], [5, 3.5], [7.6, 0], [10, 2], [12, 6]]'),
+  'part 1\'s ramp, kinked': s => s.replace('[[0, 5], [0.6, 4.2], [5, 0], [10, 0], [14, 0], [18, 0]]', '[[0, 5], [1.5, 2.2], [3, 0], [8, 0], [13, 0], [18, 0]]')
 };
 for (const [name, mut] of Object.entries(MUTANTS)) {
   const res = check(load(mut));
