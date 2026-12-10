@@ -15036,7 +15036,8 @@ HISTORY. Part 3 is what is left.*
 "### H15"), both parts of the spec's two shipped: part 1 on 2026-12-07 (AI-239, v779), the model (`sds-model.js`,
 `SupplyDemandModel`), the 0..100 chart, dragging, keys and steppers for both lines, the price ceiling or floor, Advanced
 slopes, Undo, Reset, snapshot, fullscreen; part 2 on 2026-12-10 (AI-267, v809), the 20 scenario cards (`sds-scenarios.js`,
-applied by `SupplyDemandModel.applyScenario`) and print (graph sheet, cards, key, with Preview): see HISTORY. No
+applied by `SupplyDemandModel.applyScenario`) and print (graph sheet, cards, key, with Preview); the graph sheet made
+to fit one page under DejaVu too, with the axis titles and the card's buttons at 24 px (AI-280, v822): see HISTORY. No
 `sds_settings_v1` key: nothing is worth keeping (a sim writes no localStorage).*
 
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.

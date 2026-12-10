@@ -76,7 +76,7 @@
     --sd-hatch: #0d0f12; --sd-ghost: #7d8692; }
   #svg text { font-size: 20px; fill: var(--ink); }
   #svg .sd-tick { font-size: 20px; fill: var(--muted); }
-  #svg .sd-axis { font-size: 24px; font-weight: 700; }
+  #svg .sd-axis { font-size: 28px; font-weight: 700; }
   #svg .sd-lab { font-size: 28px; font-weight: 700; paint-order: stroke; stroke: var(--card); stroke-width: 6px; stroke-linejoin: round; }
   #svg .sd-lab-d { fill: var(--sd-demand); }
   #svg .sd-lab-s { fill: var(--sd-supply); }
@@ -120,6 +120,7 @@
   #panel .sim-predict, #panel .sim-predict-q, #panel .sim-predict-choice { font-size: 1.5rem; }
   #panel .sim-predict-q { line-height: 1.3; }
   #panel .sim-predict-explain, #panel .sim-predict-answer, #panel .sim-predict-chosen { font-size: 1.5rem; line-height: 1.3; }
+  #panel .sim-predict-actions .sim-btn { font-size: 1.5rem; }
   .sd-pick { display: inline-flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; min-width: 0; max-width: 100%; }
   .sd-pick select { max-width: 100%; min-width: 0; font: inherit; padding: 0.25rem; }
   .sd-printbox { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
@@ -135,7 +136,7 @@
   .sds-print .sds-who { font-size: 11pt; margin: 0 0 8pt; display: flex; gap: 24pt; }
   .sds-print .sds-blank { display: inline-block; border-bottom: 0.8pt solid #000; min-width: 2in; }
   .sds-print .sds-graph { break-inside: avoid; page-break-inside: avoid; margin: 0 0 8pt; }
-  .sds-print .sds-graph svg { display: block; width: 100%; max-width: 6in; height: auto; }
+  .sds-print .sds-graph svg { display: block; width: 100%; max-width: 5.5in; height: auto; }
   .sds-print .sds-graph p { font-size: 11pt; margin: 3pt 0 0; }
   .sds-print .sds-graph p .sds-blank { min-width: 0; width: 60%; }
   .sds-print .sds-pcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
@@ -727,7 +728,7 @@
   }
   /* a blank graph: the same 0..100 chart, gridlines every 10, in black */
   function blankGraph() {
-    var W = 620, H = 380, L = 70, R = 600, T = 14, B = 320, kx = (R - L) / 100, ky = (B - T) / 100;
+    var W = 620, H = 364, L = 70, R = 600, T = 14, B = 320, kx = (R - L) / 100, ky = (B - T) / 100;
     var g = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'A blank graph: price ($) up the side, quantity along the bottom, each 0 to 100' });
     for (var v = 0; v <= 100; v += 10) {
       el('line', { x1: L + v * kx, y1: T, x2: L + v * kx, y2: B, stroke: '#000', 'stroke-width': v ? 0.6 : 1.6, 'stroke-opacity': v ? 0.45 : 1 }, g);
@@ -735,7 +736,7 @@
       el('text', { x: L + v * kx, y: B + 20, 'text-anchor': 'middle', 'font-size': 14, fill: '#000', 'font-family': 'Arial, sans-serif' }, g, String(v));
       el('text', { x: L - 8, y: B - v * ky + 5, 'text-anchor': 'end', 'font-size': 14, fill: '#000', 'font-family': 'Arial, sans-serif' }, g, String(v));
     }
-    el('text', { x: (L + R) / 2, y: H - 12, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 700, fill: '#000', 'font-family': 'Arial, sans-serif' }, g, 'Quantity');
+    el('text', { x: (L + R) / 2, y: H - 8, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 700, fill: '#000', 'font-family': 'Arial, sans-serif' }, g, 'Quantity');
     el('text', { x: 0, y: 0, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 700, fill: '#000', 'font-family': 'Arial, sans-serif',
       transform: 'translate(20 ' + ((T + B) / 2) + ') rotate(-90)' }, g, 'Price ($)');
     return g;
