@@ -409,6 +409,7 @@
     "test:slope-line-explorer-core": "node Tools/slope-line-explorer/test/sl-core.test.mjs",
     "test:equation-balance": "node Tools/equation-balance/test/smoke-equation-balance.mjs",
     "test:equation-balance-core": "node Tools/equation-balance/test/eb-core.test.mjs",
+    "test:equation-balance-demo": "node Tools/equation-balance/test/smoke-equation-balance-demo.mjs",
     "test:cer-paragraph-core": "node Tools/cer-paragraph-builder/test/cer-paragraph.test.mjs",
     "test:cer-paragraph": "node Tools/cer-paragraph-builder/test/smoke-cer.mjs",
     "test:spelling-words": "node Tools/spelling-list-builder/test/sl-words.test.mjs",
