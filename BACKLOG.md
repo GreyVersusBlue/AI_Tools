@@ -13312,7 +13312,7 @@ appropriately-leveled versions without duplicated authoring work.
 #### Major Features
 
 - **Starter keys, named keys, projected walk, pictures (improvement list S21, row 135).** Part 1 **done (AI-243, v781):**
-  the "Start from a key" shelf with five text-only starter keys (`dkb-starters.js`). Part 2 **done (AI-274, v815):** several
+  the "Start from a key" shelf with five text-only starter keys (`dkb-starters.js`). Part 2 **done (AI-274, v816):** several
   keys by name, the `Store` document at `dkb_key_v1` (`dkb-library.js`; see `HISTORY.md`). Left, in the spec's order
   (`~/projects/AI_Tools-IMPROVEMENT-SPECS/science.md`, "### S21"): the projected "walk the key" on `Stage.mount` (item 3; pull
   `traceState` and friends into `dkb-walk.js` first), then pictures per specimen in `gvb-media` (item 4; add `specimenImages`
@@ -15080,19 +15080,16 @@ see HISTORY.*
 the spec's three shipped 2026-12-07 (AI-245, v785): the model for all four instruments (`lb-model.js`, `BenchModel`: scales,
 the half-a-mark rule, accepted ranges, rider sums, geometry round trip, seeded readings on `Grouping.rng`, the practice run,
 `sheet()`'s item list), the drawing (`lb-draw.js`, `BenchDraw.drawInstrument`) of the four graduated cylinders and the
-ruler, Reveal, New reading, guide lines, presets, the two cylinder questions, snapshot, fullscreen: see HISTORY.*
+ruler, Reveal, New reading, guide lines, presets, the two cylinder questions, snapshot, fullscreen: see HISTORY. Part 2
+shipped 2026-12-10 (AI-276, v815): the triple-beam balance (with "Set the riders yourself") and the thermometer drawn, the
+balance question, the "Worked out" readout and a unit on every scale; `npm run test:lab-bench-draw` reads every drawn
+instrument back as its stated answer. See HISTORY.*
 
-- **Part 2 — the triple-beam balance and the thermometer.** Draw both in `BenchDraw.drawInstrument` from
-  `BenchModel.valueToGeometry` (the model already has them: `balance` riders `{ r500, r100, front }` summed by `readBalance`,
-  `thermo` -20 to 110 C, a red alcohol column, never mercury); add them to the Instrument choice, the presets "Triple-beam
-  balance" and "Thermometer", and `BenchModel.PRACTICE` (which changes the practice run's readings: say so in HISTORY); the
-  balance's "Set the riders yourself" mode with three draggable riders on `SimKit.drag` (keys step one notch, Shift the 10 g
-  beam jump) and the smoke assertion that a rider moved by keyboard changes the reading by exactly one notch; the spec's
-  predict prompt (b), largest rider first. Extend `smoke-lab-bench.mjs`'s leak, read-back and layout loops to both.
 - **Part 3 — the worksheet generator and the eye-level demo.** Print through `PrintKit` with Preview: items 6-20, an
   instruments mix (checkboxes), the seed shown and editable, each item drawn by `BenchDraw.drawInstrument` with "Reading:
   ______ unit", the key (true value and accepted range) on page two, and a one-page "How to read" card; the items are
-  `BenchModel.sheet(seed, { count, instruments })` (already pure and tested). A share link that regenerates the same sheet
+  `BenchModel.sheet(seed, { count, instruments })` (already pure and tested), drawn from the value alone (a balance item
+  without `opts.riders` is drawn from `ridersFor(value)`; `test:lab-bench-draw` already reads those back). A share link that regenerates the same sheet
   (`SimKit.state`, which needs a `share` entry in the registry and an inline-sinks baseline line), and the
   `smoke-preview-adopters` entry with two buttons (sheet and key). The "Eye level demo" toggle (cylinder only): an eye above,
   level with and below the surface, the line of sight and the apparent shift, marked "exaggerated".

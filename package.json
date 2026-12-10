@@ -351,6 +351,7 @@
     "test:natural-selection": "node Tools/natural-selection/test/ns-model.test.mjs",
     "test:natural-selection-smoke": "node Tools/natural-selection/test/smoke-natural-selection.mjs",
     "test:lab-bench": "node Tools/lab-bench/test/lb-model.test.mjs",
+    "test:lab-bench-draw": "node Tools/lab-bench/test/lb-draw.test.mjs",
     "test:lab-bench-smoke": "node Tools/lab-bench/test/smoke-lab-bench.mjs",
     "test:ray-box": "node Tools/ray-box/test/rb-model.test.mjs",
     "test:ray-box-smoke": "node Tools/ray-box/test/smoke-ray-box.mjs",

@@ -1847,11 +1847,11 @@
      "href": "Tools/147-virtual-lab-bench.html",
      "tool": "virtual-lab-bench",
      "added": "2026-12-07",
-     "tags": "science measurement lab skills graduated cylinder meniscus volume millilitre mL ruler length centimetre millimetre cm mm precision estimate significant digit reading instruments accepted range parallax eye level lab safety projector",
+     "tags": "science measurement lab skills graduated cylinder meniscus volume millilitre mL triple-beam balance mass gram riders thermometer temperature degrees Celsius ruler length centimetre millimetre cm mm precision estimate significant digit reading instruments accepted range parallax eye level lab safety projector",
      "filterTags": "projector science",
      "per": "147",
      "name": "Virtual Lab Bench",
-     "pitch": "A graduated cylinder or a ruler on the projector set to a hidden reading: the class reads it to the smallest mark plus one estimated digit, then Reveal shows the true value and the range that counts.",
+     "pitch": "A graduated cylinder, triple-beam balance, thermometer or ruler on the projector set to a hidden reading: the class reads it to the smallest mark plus one estimated digit, then Reveal shows the true value and the range that counts.",
      "comment": "Read the bottom of the curve.",
      "chips": [
       "projector",
@@ -1859,7 +1859,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: read the bottom of the curve.",
-     "readme": "A measuring instrument on the projector, set to a hidden reading for the class to read. A graduated cylinder (10, 25, 50 or 100 mL), drawn whole and magnified, with the meniscus curving up the glass; or a 30 cm ruler with the object on it and each end magnified, the object starting at the 0 mark or not (so the reading needs a subtraction). The class reads to the smallest mark and estimates one more digit; Reveal shows the true value, the accepted range (the value plus or minus half the smallest division, for example \"62.0 to 63.0 mL\"), the smallest division and a tip on technique. Before Reveal the reading is in no text and no screen-reader label. New reading (Reading #1, #2 and so on, the same on every machine), guide lines, presets, a practice run of six readings, two questions for the class about the meniscus and eye level, a PNG snapshot and fullscreen. On the simulation kit; nothing is stored. The balance and the thermometer, and a printable worksheet, are still to come."
+     "readme": "A measuring instrument on the projector, set to a hidden reading for the class to read. A graduated cylinder (10, 25, 50 or 100 mL), drawn whole and magnified, with the meniscus curving up the glass;; a triple-beam balance with its three riders (100 g notches, 10 g notches and a front beam in 0.1 g, magnified), or riders the teacher sets by dragging or by key, one notch at a time; a thermometer with a red alcohol column, drawn whole and magnified; or a 30 cm ruler with the object on it and each end magnified, the object starting at the 0 mark or not (so the reading needs a subtraction). The class reads to the smallest mark and estimates one more digit; Reveal shows the true value, the accepted range (the value plus or minus half the smallest division, for example \"62.0 to 63.0 mL\"), the smallest division, the working (the riders added, or the end less the start) and a tip on technique. Before Reveal the reading is in no text and no screen-reader label. New reading (Reading #1, #2 and so on, the same on every machine), guide lines, presets, a practice run of six readings, three questions for the class (the meniscus, which rider first, eye level), a PNG snapshot and fullscreen. On the simulation kit; nothing is stored. A printable worksheet is still to come."
     },
     {
      "href": "Tools/148-light-and-mirrors.html",

@@ -136,7 +136,7 @@ const TOOLS = [
     arrivedWant: 'Portuguese',
   },
   {
-    /* Since S21 part 2 (v815) 057 keeps keys by name in ONE Store document,
+    /* Since S21 part 2 (v816) 057 keeps keys by name in ONE Store document,
        { v: 2, data: { current, list: [{ id, name, title, steps }] } }, and an
        arrival is saved beside them under its title, nothing asked. Seeded with
        a second, private key, which must not travel. */

@@ -750,6 +750,7 @@
     "Tools/natural-selection/test/ns-model.test.mjs",
     "Tools/natural-selection/test/smoke-natural-selection.mjs",
     "Tools/lab-bench/test/lb-model.test.mjs",
+    "Tools/lab-bench/test/lb-draw.test.mjs",
     "Tools/lab-bench/test/smoke-lab-bench.mjs",
     "Tools/ray-box/test/rb-model.test.mjs",
     "Tools/ray-box/test/smoke-ray-box.mjs",

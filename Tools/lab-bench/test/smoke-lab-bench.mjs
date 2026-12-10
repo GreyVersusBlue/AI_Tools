@@ -1,4 +1,4 @@
-// smoke-lab-bench.mjs — 147 Virtual Lab Bench in a real browser (S19 part 1, AI-245).
+// smoke-lab-bench.mjs — 147 Virtual Lab Bench in a real browser (S19 part 1, AI-245; part 2, AI-276).
 //
 //   node Tools/lab-bench/test/smoke-lab-bench.mjs   (npm run test:lab-bench-smoke)
 //
@@ -20,11 +20,17 @@
 //     more as drawn at 1280x720; the side column's text inside the column, revealed and not; the stage whole on
 //     screen. At 360 px wide the page does not scroll sideways. Axe clean in both themes; nothing offsite.
 // Run it again with FONTCONFIG_FILE pointing at a DejaVu-only fonts.conf (as CI renders).
-// (The balance's keyboard riders are part 2's, and the worksheet's preview part 3's.)
+// Part 2 (AI-276) adds the triple-beam balance and the thermometer to all of the above (12 readings each, and the
+// practice run now holds both), with the picture read back the same way (the thermometer's column top against its
+// numbered marks; each rider against the numbers on its own beam, the front one again magnified, the three ADDED);
+// the "Worked out" readout (the riders added; the ruler's end less its start, off zero only); a unit on every scale;
+// the balance question; and "Set the riders yourself": the picture becomes a group of three slider handles, a key moves
+// a rider exactly one notch (100 g, 10 g, 0.1 g), Shift a bigger step, a pointer drag snaps to a notch, and the reading
+// follows. (The worksheet's preview is part 3's.)
 // Exits 1 on any failure.
 //
 // Port 9245.
-/* global BenchModel -- the page's model global, read inside page.evaluate() */
+/* global BenchModel, BenchDraw -- the page's model and drawing globals, read inside page.evaluate() */
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
 const PORT = 9245;
@@ -43,14 +49,15 @@ const VIEWS = [[1280, 720], [1920, 1080], [1024, 768]];
 const READINGS = [];
 for (const size of ['cyl10', 'cyl25', 'cyl50', 'cyl100']) for (let n = 1; n <= 12; n++) READINGS.push({ kind: 'cylinder', size, rulerStart: 'zero', no: n, practice: null });
 for (const rs of ['zero', 'off']) for (let n = 1; n <= 12; n++) READINGS.push({ kind: 'ruler', size: 'cyl100', rulerStart: rs, no: n, practice: null });
+for (const kind of ['balance', 'thermo']) for (let n = 1; n <= 12; n++) READINGS.push({ kind, size: 'cyl100', rulerStart: 'zero', no: n, practice: null });
 for (let k = 0; k < 6; k++) READINGS.push({ kind: 'cylinder', size: 'cyl100', rulerStart: 'zero', no: 1, practice: k });
 
 /* sets the page to a reading, hidden or revealed, inside the page */
 const SET = `(function (r, revealed) {
   var S = window.lb.state;
-  S.kind = r.kind; S.size = r.size; S.rulerStart = r.rulerStart; S.no = r.no; S.practice = r.practice; S.revealed = !!revealed;
+  S.kind = r.kind; S.size = r.size; S.rulerStart = r.rulerStart; S.no = r.no; S.practice = r.practice; S.revealed = !!revealed; S.setRiders = false;
   if (r.practice !== null) { var p = window.lb.practiceRun[r.practice], i = BenchModel.inst(p.instrument);
-    S.kind = i.kind === 'ruler' ? 'ruler' : 'cylinder'; if (i.kind === 'cylinder') S.size = p.instrument; else S.rulerStart = p.rulerStart; }
+    S.kind = i.kind === 'ruler' || i.kind === 'cylinder' ? i.kind : p.instrument; if (i.kind === 'cylinder') S.size = p.instrument; else if (i.kind === 'ruler') S.rulerStart = p.rulerStart; }
   window.lb.refresh();
   return window.lb.current();
 })`;
@@ -70,7 +77,7 @@ try {
     ['Reading #1', 'Hidden until Reveal', 'Hidden until Reveal', 'Hidden until Reveal', '0'], 'opens at Reading #1 with the reading hidden');
   eq(await label(), 'Graduated cylinder, 100 millilitre', 'the picture is named by its instrument alone');
   eq(await page.evaluate(() => document.getElementById('svg').getAttribute('role')), 'img', 'and it is one image (nothing in it takes focus)');
-  eq(await page.evaluate(() => [document.querySelector('[data-part="capacity"]').textContent, document.querySelector('[data-part="magnified"]').textContent]), ['100 mL', 'Magnified'], 'the whole cylinder is captioned 100 mL, the close-up "Magnified"');
+  eq(await page.evaluate(() => [document.querySelector('[data-part="capacity"]').textContent, document.querySelector('[data-part="magnified"]').textContent]), ['100 mL', 'Magnified (mL)'], 'the whole cylinder is captioned 100 mL, the close-up "Magnified (mL)" (its unit)');
   eq(await page.evaluate(() => document.getElementById('tip').hidden), true, 'no tip before Reveal');
   eq(await page.evaluate(() => [...document.querySelectorAll('#svg title, #svg desc')].length), 0, 'the picture has no <title> or <desc>');
 
@@ -106,10 +113,41 @@ try {
   /* ── the picture is the model ── */
   const drawn = await page.evaluate(({ READINGS, SET }) => {
     const set = eval(SET), bad = [];
-    let cyl = 0, rul = 0;
+    let cyl = 0, rul = 0, bal = 0, thm = 0;
     for (const r of READINGS) {
       const cur = set(r, false), M = BenchModel, I = M.inst(cur.instrument);
       const tag = cur.instrument + ' #' + r.no + (r.practice !== null ? ' practice ' + (r.practice + 1) : '') + ' (' + cur.text + ')';
+      if (I.kind === 'thermometer') {
+        thm++;
+        const nums = [...document.querySelectorAll('#svg [data-part="scale"]')].map(t => ({ v: Number(t.textContent), y: Number(t.getAttribute('y')) - 11 }));
+        if (nums.length < 2) { bad.push(tag + ': fewer than two numbered marks in view'); continue; }
+        const longs = [...document.querySelectorAll('#svg .lb-tick-long')].map(l => Number(l.getAttribute('y1')));
+        nums.forEach(n => { if (!longs.some(y => Math.abs(y - n.y) < 0.02)) bad.push(tag + ': the number ' + n.v + ' has no long mark beside it'); });
+        const a = nums[0], b = nums[nums.length - 1], perUnit = (a.y - b.y) / (b.v - a.v);
+        const top = a.v + (a.y - Number(document.querySelector('#svg [data-part="column"]').getAttribute('y'))) / perUnit;
+        if (Math.abs(top - cur.value) > 1e-3) bad.push(tag + ': the top of the column reads ' + top);
+        if (document.querySelector('#svg [data-part="capacity"]').textContent !== '°C' || document.querySelector('#svg [data-part="magnified"]').textContent !== 'Magnified (°C)') bad.push(tag + ': the thermometer has no °C on it');
+        continue;
+      }
+      if (I.kind === 'balance') {
+        bal++;
+        const sum = [];
+        for (const key of ['r500', 'r100', 'front']) {
+          const beam = document.querySelector('#svg [data-part="beam-' + key + '"]');
+          const nums = [...beam.querySelectorAll('[data-part="scale"]')].map(t => ({ v: Number(t.textContent), x: Number(t.getAttribute('x')) }));
+          const a = nums[0], b = nums[nums.length - 1];
+          sum.push(a.v + (Number(beam.querySelector('[data-part="pointer-' + key + '"]').getAttribute('x1')) - a.x) / ((b.x - a.x) / (b.v - a.v)));
+        }
+        const mag = document.querySelector('#svg [data-part="front"]');
+        const mn = [...mag.querySelectorAll('[data-part="scale"]')].map(t => ({ v: Number(t.textContent), x: Number(t.getAttribute('x')) }));
+        if (mn.length < 2) { bad.push(tag + ': fewer than two numbers on the magnified front beam'); continue; }
+        const front = mn[0].v + (Number(mag.querySelector('[data-part="pointer-mag"]').getAttribute('x1')) - mn[0].x) / ((mn[mn.length - 1].x - mn[0].x) / (mn[mn.length - 1].v - mn[0].v));
+        if (Math.abs(front - sum[2]) > 0.01) bad.push(tag + ': the front rider reads ' + sum[2] + ' on the beam, ' + front + ' magnified');
+        const total = Math.round(sum[0]) + Math.round(sum[1]) + front;
+        if (Math.abs(sum[0] - Math.round(sum[0])) > 1e-6 || Math.abs(sum[1] - Math.round(sum[1])) > 1e-6) bad.push(tag + ': a notch rider off its notch: ' + sum);
+        if (Math.abs(total - cur.value) > 1e-3) bad.push(tag + ': the riders add to ' + total);
+        continue;
+      }
       if (I.kind === 'cylinder') {
         cyl++;
         /* the numbered marks: each number's long tick is the line whose y is the text's baseline less 11 */
@@ -146,9 +184,10 @@ try {
       }
     }
     set(READINGS[0], false);
-    return { bad, cyl, rul };
+    return { bad, cyl, rul, bal, thm };
   }, { READINGS, SET });
-  eq(drawn.bad.slice(0, 10), [], `the drawing reads back as the model: the meniscus bottom (not its top) at the value on the drawn scale for ${drawn.cyl} cylinder readings, both ends of the object for ${drawn.rul} ruler readings`);
+  eq(drawn.bad.slice(0, 10), [], `the drawing reads back as the model: the meniscus bottom (not its top) at the value on the drawn scale for ${drawn.cyl} cylinder readings, both ends of the object for ${drawn.rul} ruler readings, the column top for ${drawn.thm} thermometer readings, the three riders added for ${drawn.bal} balance readings`);
+  ok(drawn.bal >= 12 && drawn.thm >= 12, 'the balance and the thermometer were among them');
 
   /* ── Reveal, New reading, the controls ── */
   await page.evaluate(() => window.lb.preset('cyl100'));
@@ -194,7 +233,7 @@ try {
   await page.selectOption('#preset', 'practice');
   const seq = [];
   for (let k = 0; k < 7; k++) { seq.push(await readout('reading') + ' ' + (await page.evaluate(() => window.lb.current().instrument))); await page.click('#next'); }
-  eq(seq, ['Practice 1 of 6 cyl100', 'Practice 2 of 6 cyl10', 'Practice 3 of 6 ruler', 'Practice 4 of 6 cyl50', 'Practice 5 of 6 ruler', 'Practice 6 of 6 cyl25', 'Practice 1 of 6 cyl100'], 'the practice run: six readings, round again');
+  eq(seq, ['Practice 1 of 6 cyl100', 'Practice 2 of 6 balance', 'Practice 3 of 6 ruler', 'Practice 4 of 6 thermo', 'Practice 5 of 6 ruler', 'Practice 6 of 6 cyl10', 'Practice 1 of 6 cyl100'], 'the practice run: six readings, every instrument, round again');
   eq(await page.evaluate(() => JSON.stringify(window.lb.practiceRun) === JSON.stringify(BenchModel.practice(1))), true, 'and it is BenchModel.practice(1)');
   await page.click('[data-sim-control="kind"] input[value="ruler"]');
   eq(await readout('reading'), 'Reading #1', 'changing the instrument leaves the practice run');
@@ -206,9 +245,89 @@ try {
   const res = await page.evaluate(() => window.gate.reveal());
   eq([res.answer, res.correct], ['bottom', true], 'the answer is the bottom of the curve');
   await page.evaluate(() => { window.gate.close(); window.gate.next(); });
-  ok(/Where should our eye be/.test(await page.textContent('.sim-predict')), 'the second question: where should our eye be');
+  ok(/Which rider on the triple-beam balance do we set first/.test(await page.textContent('.sim-predict')), 'the second question: which rider first');
+  eq(await label(), 'Triple-beam balance', 'and it puts the balance up for it');
+  eq(await page.evaluate(() => window.gate.reveal().answer), 'r500', 'the largest first: the 100 g rider');
+  ok(/one notch at a time/.test(await page.textContent('.sim-predict')), 'and says how');
+  await page.evaluate(() => { window.gate.close(); window.gate.next(); });
+  ok(/Where should our eye be/.test(await page.textContent('.sim-predict')), 'the third question: where should our eye be');
+  ok(/^Graduated cylinder/.test(await label()), 'with a cylinder up again');
   eq(await page.evaluate(() => window.gate.reveal().answer), 'level', 'level with the liquid surface');
   await page.evaluate(() => window.gate.close());
+  /* ── part 2: the instrument choice, the presets, Worked out, units ── */
+  await page.click('[data-sim-control="kind"] input[value="balance"]');
+  eq([await label(), await page.evaluate(() => [document.querySelector('[data-sim-control="size"]').hidden, document.querySelector('[data-sim-control="rulerStart"]').hidden, document.querySelector('[data-sim-control="setRiders"]').hidden])],
+    ['Triple-beam balance', [true, true, false]], 'Instrument: Triple-beam balance; only "Set the riders yourself" shows');
+  await page.click('[data-sim-control="kind"] input[value="thermo"]');
+  eq([await label(), await page.evaluate(() => document.querySelector('[data-sim-control="setRiders"]').hidden)], ['Thermometer, degrees Celsius', true], 'Instrument: Thermometer');
+  eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="kind"] input')].map(i => i.value)), ['cylinder', 'balance', 'thermo', 'ruler'], 'four instruments');
+  await page.selectOption('#preset', 'balance');
+  eq([await readout('reading'), await label(), await page.evaluate(() => window.lb.current().instrument)], ['Reading #1', 'Triple-beam balance', 'balance'], 'preset "Triple-beam balance"');
+  eq(await page.evaluate(() => document.querySelector('[data-sim-readout="work"]').hidden), false, 'the balance has a Worked out row');
+  eq(await readout('work'), 'Hidden until Reveal', 'hidden until Reveal');
+  await page.click('#reveal');
+  const rb = await page.evaluate(() => window.lb.current());
+  eq(await readout('work'), `${rb.riders.r500} g + ${rb.riders.r100} g + ${rb.riders.front.toFixed(2)} g = ${rb.text}`, 'Reveal: the three riders added');
+  eq(await readout('division'), '0.1 g', 'the smallest division 0.1 g');
+  ok(/^Reading #1 is [\d.]+ g\. \d+ g \+ \d+ g \+ [\d.]+ g = [\d.]+ g\. Accepted: /.test(await last()), 'and the announcement adds them');
+  ok(/Zero the balance first/.test(await page.textContent('#tip')), 'the balance tip');
+  eq(await page.evaluate(() => document.querySelector('#svg [data-part="units"]').textContent), 'Beams in grams', 'the beams are in grams');
+  await page.selectOption('#preset', 'thermo');
+  eq([await label(), await page.evaluate(() => document.querySelector('[data-sim-readout="work"]').hidden)], ['Thermometer, degrees Celsius', true], 'preset "Thermometer": no Worked out row');
+  await page.selectOption('#preset', 'rulerOff');
+  await page.click('#reveal');
+  const ro = await page.evaluate(() => window.lb.current());
+  eq(await readout('work'), `${ro.end.toFixed(2)} cm − ${ro.start.toFixed(2)} cm = ${ro.text}`, 'ruler not from zero, revealed: end less start, each to the estimated digit');
+  eq(await page.evaluate(() => [document.querySelector('#svg [data-part="unit"]').textContent, ...[...document.querySelectorAll('#svg [data-part="inset-title"]')].map(t => t.textContent)]), ['cm', 'Left end (cm)', 'Right end (cm)'], 'the ruler says cm, and so do its close-ups');
+  await page.selectOption('#preset', 'rulerZero');
+  await page.click('#reveal');
+  eq(await page.evaluate(() => document.querySelector('[data-sim-readout="work"]').hidden), true, 'a ruler from zero has nothing to subtract: no Worked out row');
+
+  /* ── part 2: Set the riders yourself ── */
+  await page.selectOption('#preset', 'balance');
+  eq(await page.evaluate(() => [document.getElementById('svg').getAttribute('role'), document.querySelectorAll('#svg .lb-handle').length]), ['img', 0], 'a seeded balance is one image, with no handles');
+  const before = await page.evaluate(() => window.lb.current().riders);
+  await page.click('[data-sim-control="setRiders"] input');
+  eq(await page.evaluate(() => [document.getElementById('svg').getAttribute('role'), document.querySelectorAll('#svg .lb-handle[role="slider"]').length]), ['group', 3], 'Set the riders yourself: the picture is a group with three slider handles');
+  eq([await readout('reading'), await page.evaluate(() => window.lb.current().riders)], ['Riders set by hand', before], 'the riders start where the reading had them');
+  eq(await label(), 'Triple-beam balance, the riders set by hand', 'and the picture says so, without the reading');
+  const step = async (key, press) => {
+    await page.focus(`#svg .lb-handle[data-rider="${key}"]`);
+    const a = await page.evaluate(() => window.lb.current().value);
+    await page.keyboard.press(press);
+    const b = await page.evaluate(() => window.lb.current());
+    return [Math.round((b.value - a) * 100) / 100, b.riders];
+  };
+  await page.evaluate(() => { window.lb.state.riders = { r500: 200, r100: 40, front: 6.35 }; window.lb.refresh(); });
+  eq((await step('front', 'ArrowRight'))[0], 0.1, 'front rider, Right: the reading goes up exactly one mark, 0.1 g');
+  eq((await step('front', 'ArrowLeft'))[0], -0.1, 'Left: down 0.1 g');
+  eq((await step('r100', 'ArrowRight'))[0], 10, 'middle rider, Right: up exactly one notch, 10 g');
+  eq((await step('r500', 'ArrowRight'))[0], 100, 'back rider, Right: up exactly one notch, 100 g');
+  eq((await step('r500', 'ArrowLeft'))[0], -100, 'Left: down one notch');
+  eq((await step('front', 'Shift+ArrowRight'))[0], 1, 'Shift on the front rider: 1 g');
+  eq((await step('r100', 'Shift+ArrowRight'))[0], 50, 'Shift on the middle rider: five notches, 50 g');
+  eq(await page.evaluate(() => window.lb.current().riders), { r500: 200, r100: 100, front: 7.35 }, 'the riders are where the keys put them');
+  eq((await step('r100', 'ArrowRight'))[0], 0, 'the middle rider stops at its last notch (100 g)');
+  eq(await page.evaluate(() => document.activeElement.getAttribute('data-rider')), 'r100', 'focus stays on the rider through the redraws');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#svg .lb-handle')].map(h => h.getAttribute('aria-valuetext'))), ['200 g', '100 g', '7.35 g'], 'each rider says its own grams');
+  /* a pointer drag snaps to a notch */
+  const hb = await page.locator('#svg .lb-handle[data-rider="r500"]').boundingBox();
+  await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
+  await page.mouse.down();
+  const per = await page.evaluate(() => { const r = document.getElementById('svg').getBoundingClientRect(); return r.width / 900 * (BenchDraw.BAL.X1 - BenchDraw.BAL.X0) / 5; });
+  await page.mouse.move(hb.x + hb.width / 2 + per * 1.3, hb.y + hb.height / 2, { steps: 5 });
+  await page.mouse.up();
+  eq(await page.evaluate(() => window.lb.current().riders.r500), 300, 'a drag of 1.3 notches lands the back rider in the next notch (300 g)');
+  await page.click('#reveal');
+  eq(await readout('value'), '407.35 g', 'Reveal reads the riders set by hand: 300 + 100 + 7.35');
+  eq(await readout('work'), '300 g + 100 g + 7.35 g = 407.35 g', 'and adds them');
+  await page.keyboard.press('Tab');
+  await page.focus('#svg .lb-handle[data-rider="front"]');
+  await page.keyboard.press('ArrowRight');
+  eq(await readout('value'), '407.45 g', 'once revealed, the reading follows the riders');
+  await page.click('#next');
+  eq([await readout('reading'), await page.evaluate(() => [document.getElementById('svg').getAttribute('role'), document.querySelectorAll('#svg .lb-handle').length])], ['Reading #2', ['img', 0]], 'New reading leaves "by hand": Reading #2, one image again');
+
   /* snapshot */
   await page.evaluate(() => window.lb.preset('cyl100'));
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#shot')]);
@@ -232,11 +351,12 @@ try {
           if (w === 1280 && x.px < 24) bad.push(tag + `: "${x.s}" is ${x.px.toFixed(1)} px as drawn`);
           /* a scale number stays inside its own box */
           if (x.t.getAttribute('data-part') === 'scale') {
-            const inset = x.t.closest('.lb-inset'), cylF = x.t.closest('.lb-cylinder');
-            const frame = inset ? inset.querySelector('.lb-frame') : cylF ? cylF.querySelector('.lb-frame') : x.t.closest('.lb-overview').querySelector('.lb-rulerbody');
+            const inset = x.t.closest('.lb-inset'), cylF = x.t.closest('.lb-cylinder, .lb-thermo'), beam = x.t.closest('.lb-beam');
+            const frame = inset ? inset.querySelector('.lb-frame') : cylF ? cylF.querySelector('.lb-frame') : beam ? beam.querySelector('.lb-beamface') : x.t.closest('.lb-overview').querySelector('.lb-rulerbody');
             if (!inside(x.r, frame.getBoundingClientRect(), 0.5)) bad.push(tag + ': a scale number outside its box: ' + x.s);
           }
-          if (x.t.getAttribute('data-part') === 'inset-title' && !inside(x.r, x.t.closest('.lb-inset').querySelector('.lb-frame').getBoundingClientRect(), 0.5)) bad.push(tag + ': an inset title outside its box');
+          if (['inset-title', 'magnified'].includes(x.t.getAttribute('data-part')) && x.t.closest('.lb-inset') && !inside(x.r, x.t.closest('.lb-inset').querySelector('.lb-frame').getBoundingClientRect(), 0.5)) bad.push(tag + ': an inset title outside its box');
+          if (x.t.getAttribute('data-part') === 'unit' && !inside(x.r, x.t.closest('.lb-overview').querySelector('.lb-rulerbody').getBoundingClientRect(), 0.5)) bad.push(tag + ': the ruler\'s cm outside the ruler');
         });
         for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) if (hit(texts[i].r, texts[j].r)) bad.push(tag + ': overlap: ' + texts[i].s + ' / ' + texts[j].s);
         /* the side column */
@@ -268,7 +388,7 @@ try {
   /* ── 360 px wide: no sideways scroll ── */
   await page.setViewportSize({ width: 360, height: 740 });
   await settle(page, 200);
-  for (const p of ['cyl100', 'cyl10', 'rulerOff']) {
+  for (const p of ['cyl100', 'cyl10', 'balance', 'thermo', 'rulerOff']) {
     await page.evaluate(p => { window.lb.preset(p); window.lb.reveal(); }, p);
     const sw = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
     ok(sw[0] <= sw[1], `360 px wide, ${p} revealed: the page does not scroll sideways (${sw[0]} <= ${sw[1]})`);
@@ -279,6 +399,9 @@ try {
   await page.evaluate(() => { window.lb.preset('rulerOff'); window.lb.setGuides(true); window.lb.reveal(); });
   const scanLight = await a11yScan(page);
   eq(scanLight.map(v => v.id + ': ' + v.nodes.join(', ')), [], 'axe is clean (light)');
+  await page.evaluate(() => { window.lb.preset('balance'); window.lb.setByHand(true); window.lb.reveal(); });
+  const scanHand = await a11yScan(page);
+  eq(scanHand.map(v => v.id + ': ' + v.nodes.join(', ')), [], 'axe is clean with the riders set by hand (three slider handles)');
   eq(await page.evaluate(() => Object.keys(localStorage)), [], 'the page has stored nothing');
   eq(page.__errs, [], 'no page or console errors');
   eq(page.__blocked, [], 'no offsite request');
@@ -286,6 +409,10 @@ try {
   await page.reload();
   await settle(page, 300);
   eq(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), 'dark', 'the page is in the dark theme');
+  await page.evaluate(() => { window.lb.preset('balance'); window.lb.setGuides(true); window.lb.reveal(); });
+  eq((await a11yScan(page)).map(v => v.id + ': ' + v.nodes.join(', ')), [], 'axe is clean (dark, the balance)');
+  await page.evaluate(() => { window.lb.preset('thermo'); window.lb.reveal(); });
+  eq((await a11yScan(page)).map(v => v.id + ': ' + v.nodes.join(', ')), [], 'axe is clean (dark, the thermometer)');
   await page.evaluate(() => { window.lb.preset('cyl10'); window.lb.reveal(); });
   const scanDark = await a11yScan(page);
   eq(scanDark.map(v => v.id + ': ' + v.nodes.join(', ')), [], 'axe is clean (dark)');
