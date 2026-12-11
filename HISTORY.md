@@ -9,6 +9,65 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-283 E14 session 2 (selector line code): 082 Citation Generator gets podcast, speech and poem types, annotations and an Annotated print, and the faults session 1 found are fixed (improvement list row 139, 2026-12-10, `CACHE_VERSION` v824; no decision numbers)
+
+- **Three new types** in `CgFormat.TYPES` (`Tools/citation-generator/cg-format.js`): Podcast Episode (host, episode
+  title, podcast name, season, episode number, network, date, URL), Speech or Address (speaker, title, event, venue,
+  city, date, recording URL) and Poem (poet, title, the book or website it is in, editor, publisher, city, year,
+  pages, URL, the in-text page). The spec's three goldens come out verbatim (MLA podcast, APA podcast, MLA speech).
+  MLA and Chicago title-case these three types' titles (`titleCase()`, which only raises a lowercase first letter or
+  lowers a capitalized minor word, never a name such as iPhone, NASA or McKay); APA keeps titles as typed and the form
+  says to type them in sentence case (`TITLE_HINT`, shown for the new types). MLA drops `https://` from these types'
+  URLs only; the older types keep a URL as typed. Manual sections used: MLA 9's core elements (podcast: host as
+  "host", season and episode as numbers, network as publisher; speech: event, date, venue, city; poem: as a work in a
+  container with "edited by" and p./pp.); APA 7 10.13 (podcast episode), 10.5's presentation pattern with [Speech]
+  (APA has no speech-specific form), 10.3 (a poem in an edited book) and 10.16 (a poem on a website); CMOS 17 14.106ff
+  (a poem in an edited book) and 14.206 (a poem on a website, site name roman). In-text: MLA and APA name the poet,
+  host or speaker, else the title; Chicago's first note points to the bibliography for all three, as for the other
+  non-note types.
+- **Not shipped, by the spec's rule:** Chicago podcast and Chicago speech. Sonnet could not verify CMOS 17's
+  bibliography form for either, so `CgFormat.CHECK_MANUAL` makes those entries read "Chicago: check the manual for
+  this type of source." A later session that can check the manual deletes the two keys and adds the cases back.
+- **Annotations.** Every type has an "Annotation, optional" box (`fields.annotation`, stored only when typed, like
+  `intextPage`, so an old source edited and saved keeps exactly its fields). It shows under the entry as text,
+  a paragraph per blank-line-separated block (`CgFormat.annotationParas`). The list's "Annotated" checkbox turns the
+  heading into "Annotated Bibliography" in every style (the spec's wording) and puts each annotation under its entry
+  as an indented paragraph in Print and in Copy full list; it is stored as `annotated: true` on the list only while
+  on, and a `?citations=` link keeps it only when it is exactly `true`. No new storage key; the registry's
+  `citegen:*` rows are unchanged; inline-sinks stays at 6 (the new markup is built in the existing strings, every
+  annotation through `esc()`).
+- **Session 1's carry-overs, each a deliberate change to the golden** (`test/golden-changes.json` lists all 68
+  outputs that moved; every other one of the 96 is byte for byte `golden-old.json`): no doubled period after an
+  initial or an abbreviation ("Rivera, M.." in every APA entry, "Park, Lena J.." in MLA and Chicago); the period
+  inside a closing quotation mark (“Title.”, none after ? or !); Chicago dates "September 2021" with no comma;
+  "Jun." (any trailing period) read as the month; an editor first name first ("edited by Ana Lopez", APA "In A. Lopez
+  (Ed.),"); in APA "(n.d.)" for a missing date, the title in the author's place when there is no author (so no
+  entry starts with a date, "Wikipedia.", a site's or an encyclopedia's name, or "Unknown."), and book, video, image
+  and webpage titles in italics with the site's name in roman (and left out when it is the author's). APA in-text
+  titles are title case (APA 7 8.14: "Tide pool" is cited as “Tide Pool,”). Chicago notes that lack what they are
+  built around (a title; a journal's, magazine's or newspaper's name) say what to type instead of printing a stray
+  comma or "( )", a city with no publisher is "City: n.p." (CMOS 14.132), and a quoted title ending in ? takes no
+  comma. `format.test.mjs` writes its mutants into the system temp folder, not the repo.
+- **Second-model check (Sonnet), every changed and new output** (68 changed entries, 18 new-type entries with their
+  in-text lines, 7 new in-text and note cases): every section A change correct; of the new types, MLA and APA all
+  correct, Chicago poem correct, Chicago podcast and speech "cannot verify" (now check-the-manual), and the note
+  "(Boston, n.d.)" wrong (now "Boston: n.p., n.d."). It also named faults this session did **not** touch, left for
+  session 3: MLA abbreviates September "Sept.", not "Sep."; MLA writes "pp." for a single page ("pp. A1", "pp. 8");
+  Chicago sets a website's name in italics in the bibliography (CMOS 14.206 sets it roman; the notes already do);
+  APA may want "p. A1" for a newspaper page (it was not sure); entries with blank fields still print junk such as
+  ", , pp. 8" and "Sample Books, ." (unchanged by this session).
+- **Suites:** `npm run test:citation-format` (pure, 993 checks, 26 mutants) and `npm run test:citation-page` (port
+  9255, 692 checks, default fonts and DejaVu only): the new types on the page, the annotation box on every type, the
+  title hint, stored shape, the toggle, Copy full list, the printed sheet (print media, Letter width: every line inside
+  the sheet, the annotation indented), a shared link with markup in an annotation runs nothing, layout at 1920x1080,
+  1280x720, 1024x768 and 360 px with a long annotation, axe clean. `npm run test:a11y -- --only 082` passes.
+- **Print audit:** `node Tools/board-check/audit-print.mjs --only 082`, 4 states, nothing to report (its seed is not an
+  annotated list; the annotated sheet is measured by `test:citation-page` instead).
+- **Not verified:** no paper print; the page still prints through its own `#printArea`, not the print kit, and has no
+  Preview; no teacher has read the new forms; MLA's annotation
+  indentation (the spec's "indented paragraph", here level with the entry's runover lines) was not checked against
+  the MLA Style Center.
+
 ## AI-281 (selector line code): 024's wordy prompts no longer cover Exit and the turn-and-talk timer in fullscreen (fix for AI-272, 2026-12-10, `CACHE_VERSION` v823, built as v822 and moved above AI-280's v822; no decision numbers)
 
 AI-272's verifier found 5 of the 96 built-in prompts overflowing the stage at 1280x720. With each prompt's teaching note
