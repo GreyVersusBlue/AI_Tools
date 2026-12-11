@@ -69,8 +69,8 @@ function kirchhoff(net, sol) {
     if (!near(w, v * i, 1e-9 * Math.max(1, Math.abs(v * i)))) bad.push(`${p.id}: power ${w} is not V I = ${v * i}`);
     if (p.type === 'battery') {
       add(p.a, i); add(p.b, -i);   // it delivers i out of a
-      /* a short is under 0.001 ohm across the battery; one not shorted holds its voltage (less 1e-9 ohm times its current) */
-      const isShorted = Math.abs(i) * 1e-3 > Math.abs(p.value.V);
+      /* a short is under 0.000001 ohm across the battery; one not shorted holds its voltage (less 1e-9 ohm times its current) */
+      const isShorted = Math.abs(i) * 1e-6 > Math.abs(p.value.V);
       if (!isShorted && !near(v, p.value.V, 1e-6 * Math.max(1, Math.abs(i)))) bad.push(`${p.id}: a battery not shorted holds ${v} V, not ${p.value.V}`);
       if (isShorted !== (sol.shorted || []).includes(p.id)) bad.push(`${p.id}: ${i} A from ${p.value.V} V, and shorted says ${(sol.shorted || []).includes(p.id)}`);
       if (isShorted && !shorted) bad.push(`${p.id}: ${i} A and no short warning`);
@@ -235,7 +235,7 @@ function check({ C, P }) {
 
   // constants the spec fixes
   ok(C.BULB_R === 10 && C.BULB_RATED_V === 4.5 && near(C.BULB_RATED_P, 2.025, 1e-12) && C.BULB_BLOW_V === 6.75, 'bulb: 10 ohm, rated 4.5 V, 2.025 W, blows over 6.75 V');
-  ok(C.VOLTMETER_R === 1e7 && C.GMIN === 1e-9 && C.SHORT_OHM === 1e-3 && C.SHORT_A === undefined, 'voltmeter 10 megaohm, gmin 1e-9, short under 0.001 ohm (no current rule)');
+  ok(C.VOLTMETER_R === 1e7 && C.GMIN === 1e-9 && C.SHORT_OHM === 1e-6 && C.SHORT_A === undefined, 'voltmeter 10 megaohm, gmin 1e-9, short under 0.000001 ohm (no current rule)');
   ok(JSON.stringify(C.BATTERY_VOLTS) === '[1.5,3,4.5,6,9]' && JSON.stringify(C.RESISTOR_OHMS) === '[5,10,20,50,100]', 'battery and resistor choices');
 
   // 4.5 V + one bulb: I = 0.45, P = 2.025, glow 1
@@ -313,11 +313,19 @@ function check({ C, P }) {
   ok(!s.warnings.includes('short') && s.shorted.length === 0 && near(s.partI.batt, 5.4, T) && near(C.summary({ parts: [batt(9), ...many(3)] }, s).resistance, 5 / 3, T), '5.4 A through 1.67 ohm is not a short');
   s = C.solve({ parts: [batt(9), ...many(20)], wires: [] });
   ok(!s.warnings.includes('short') && near(s.partI.batt, 36, T), '36 A through 0.25 ohm is not a short');
-  // the least resistance forty parts can give a battery: 20 batteries of 9 V in series on 20 resistors of 5 ohm side by side
+  // the closest a legal board of forty parts comes to the line: nineteen 9 V batteries and one of 1.5 V in series on
+  // twenty resistors of 5 ohm side by side: 172.5 V over 0.25 ohm is 690 A, and the 1.5 V battery sees 0.0022 ohm
   { const parts = many(20).map(r => ({ ...r, a: 20, b: 0 }));
-    for (let k = 0; k < 20; k++) parts.push({ id: 'b' + k, type: 'battery', a: k + 1, b: k, value: { V: 9 } });
+    for (let k = 0; k < 20; k++) parts.push({ id: 'b' + k, type: 'battery', a: k + 1, b: k, value: { V: k ? 9 : 1.5 } });
     s = C.solve({ parts, wires: [] });
-    ok(!s.warnings.includes('short') && near(s.partI.b0, 720, 1e-3), `forty parts at their worst (720 A, 0.0125 ohm a battery) is still not a short (${s.partI.b0})`); }
+    ok(!s.warnings.includes('short') && s.shorted.length === 0 && near(s.partI.b0, 690, 1e-3), `forty parts at their worst (690 A; the 1.5 V battery at 0.0022 ohm) is still not a short (${s.partI.b0})`);
+    // and forty batteries in one loop of wire is one: each sees its own 1e-9 ohm
+    const loop = Array.from({ length: 40 }, (_, k) => ({ id: 'b' + k, type: 'battery', a: (k + 1) % 40, b: k, value: { V: k % 2 ? 9 : 1.5 } }));
+    s = C.solve({ parts: loop, wires: [] });
+    ok(s.warnings.includes('short') && s.shorted.length === 40, `forty batteries in a ring: every one shorted (${s.shorted.length})`); }
+  // a battery driven backwards by a larger one is not shorted, and its current is negative (it takes energy in)
+  s = C.solve({ parts: [{ id: 'b1', type: 'battery', a: 1, b: 0, value: { V: 9 } }, { id: 'b2', type: 'battery', a: 1, b: 2, value: { V: 1.5 } }, { id: 'R', type: 'resistor', a: 2, b: 0, value: { R: 10 } }], wires: [] });
+  ok(!s.warnings.includes('short') && near(s.partI.b1, 0.75, T) && near(s.partI.b2, -0.75, T) && near(s.power.b2, -1.125, T), `9 V against a reversed 1.5 V on 10 ohm: 0.75 A, pushed back through the small battery (${s.partI.b2})`);
   // a closed switch or an ammeter across the battery is one
   ok(C.solve({ parts: [batt(1.5), { id: 'S', type: 'switch', a: 1, b: 0, value: { closed: true } }], wires: [] }).warnings.includes('short'), 'a closed switch across a 1.5 V battery: short');
   ok(C.solve({ parts: [batt(9), { id: 'AM', type: 'ammeter', a: 1, b: 0, value: {} }, bulb('A', 1, 0)], wires: [] }).warnings.includes('short'), 'an ammeter across the battery: short');
@@ -477,8 +485,9 @@ const MUTANTS = [
   ['a switch is always open', sub("return part.value && part.value.closed ? 0 : Infinity;", 'return Infinity;')],
   ['wires join nothing', sub('wires.forEach(function (w) { note(w[0]); note(w[1]); sup.union(w[0], w[1]); });', 'wires.forEach(function (w) { note(w[0]); note(w[1]); });')],
   ['glow in proportion to power, not its root', sub('Math.min(1, Math.sqrt(watts / BULB_RATED_P))', 'Math.min(1, watts / BULB_RATED_P)')],
-  ['short under 2 ohm (the old 5 A rule’s mistake)', sub('SHORT_OHM = 1e-3,', 'SHORT_OHM = 2,')],
-  ['short under 0.02 ohm', sub('SHORT_OHM = 1e-3,', 'SHORT_OHM = 0.02,')],
+  ['short under 2 ohm (the old 5 A rule’s mistake)', sub('SHORT_OHM = 1e-6,', 'SHORT_OHM = 2,')],
+  ['short under 0.01 ohm', sub('SHORT_OHM = 1e-6,', 'SHORT_OHM = 0.01,')],
+  ['short under 1e-10 ohm', sub('SHORT_OHM = 1e-6,', 'SHORT_OHM = 1e-10,')],
   ['short never warned', sub("if (shorted.length) warnings.push('short');", '')],
   ['short by current alone', sub('if (c * SHORT_OHM > E && c > OPEN_A) shorted.push(p.id);', 'if (c > 5) shorted.push(p.id);')],
   ['open never warned', sub("if (!anyCurrent) warnings.push('open');", '')],

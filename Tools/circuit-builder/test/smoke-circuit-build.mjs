@@ -96,13 +96,13 @@ try {
   /* ── BY POINTER: place, rotate, wire and solve a series pair ── */
   await dragTile('battery', 3, 5);
   eq(await net(), { parts: [['battery', 'Battery', N(3, 5), N(4, 5)]], wires: 0 }, 'a battery dragged from the tray lies where it was dropped, + on the left');
-  eq(await last(), 'Battery placed at column 4, row 6, pointing to the right. Open circuit: no complete loop, so no current.', 'and it is announced with its column and row');
+  eq(await last(), 'Battery placed, + end at column 4, row 6, − end at column 5, row 6. Open circuit: no complete loop, so no current.', 'and it is announced with its column and row');
   eq([await page.inputValue('#circuit'), await page.evaluate(() => document.getElementById('circuit').selectedOptions[0].textContent)], ['own', 'Your own circuit'], 'the menu now says it is the teacher’s own circuit');
   eq(await banner(), 'open', 'a battery alone: the open-circuit banner');
   eq((await read(PART))[0], 'Battery', 'the part just placed is the chosen one');
   await page.click('#rotate');
   eq((await net()).parts[0], ['battery', 'Battery', N(3, 5), N(3, 6)], 'Rotate turns it a quarter turn about its + end: now pointing down');
-  eq(await last(), 'Battery turned: now pointing down, from column 4, row 6 to column 4, row 7. Open circuit: no complete loop, so no current.', 'and says so');
+  eq(await last(), 'Battery turned: now + end at column 4, row 6, − end at column 4, row 7. Open circuit: no complete loop, so no current.', 'and says so');
   await dragTile('bulb', 6, 2);
   await dragTile('bulb', 11, 2);
   eq((await net()).parts.slice(1), [['bulb', 'Bulb A', N(6, 2), N(7, 2)], ['bulb', 'Bulb B', N(11, 2), N(12, 2)]], 'two bulbs dragged into place: Bulb A and Bulb B');
@@ -155,7 +155,7 @@ try {
   eq([await cursor(), await last()], [N(3, 5), 'Column 4, row 6, empty.'], 'the arrow keys move the cursor, and each move is announced');
   ok(await tabTo({ tile: 'battery' }), 'Tab reaches the Battery tile');
   await page.keyboard.press('Enter');
-  eq([await net(), await last()], [{ parts: [['battery', 'Battery', N(3, 5), N(4, 5)]], wires: 0 }, 'Battery placed at column 4, row 6, pointing to the right. Open circuit: no complete loop, so no current.'], 'Enter on the tile places a battery at the cursor');
+  eq([await net(), await last()], [{ parts: [['battery', 'Battery', N(3, 5), N(4, 5)]], wires: 0 }, 'Battery placed, + end at column 4, row 6, − end at column 5, row 6. Open circuit: no complete loop, so no current.'], 'Enter on the tile places a battery at the cursor');
   eq(await page.evaluate(() => document.activeElement.getAttribute('data-tile')), 'battery', 'the keyboard stays on the tile');
   await page.keyboard.press('r');
   eq((await net()).parts[0], ['battery', 'Battery', N(3, 5), N(3, 6)], 'R turns it: pointing down');
@@ -166,7 +166,7 @@ try {
   ok(await tabTo({ id: 'board' }, true), 'and back to the board');
   await press('ArrowRight', 5);
   await page.keyboard.press('Enter');
-  eq([(await net()).parts.slice(1), await last()], [[['bulb', 'Bulb A', N(6, 2), N(7, 2)], ['bulb', 'Bulb B', N(11, 2), N(12, 2)]], 'Bulb B placed at column 12, row 3, pointing to the right. Open circuit: no complete loop, so no current.'], 'Enter on the board places the chosen part (a bulb) at the cursor');
+  eq([(await net()).parts.slice(1), await last()], [[['bulb', 'Bulb A', N(6, 2), N(7, 2)], ['bulb', 'Bulb B', N(11, 2), N(12, 2)]], 'Bulb B placed, from column 12, row 3 to column 13, row 3. Open circuit: no complete loop, so no current.'], 'Enter on the board places the chosen part (a bulb) at the cursor');
   eq(await page.evaluate(() => document.activeElement.id), 'board', 'and the keyboard stays on the board');
   await press('ArrowLeft', 4);
   await page.keyboard.press('w');
@@ -221,7 +221,7 @@ try {
   await page.evaluate(() => window.cb.load('empty'));
   await dragTile('bulb', 4, 4);
   await dragTile('resistor', 4, 4);
-  eq([(await net()).parts[1], await last()], [['resistor', 'Resistor', 5 + 4 * 18 - 1, 5 + 5 * 18 - 1], 'Resistor placed at column 5, row 5, pointing down. Open circuit: no complete loop, so no current.'].map((v, i) => i ? v.replace('Open circuit: no complete loop, so no current.', 'No battery on the board, so no current.') : v), 'a part dropped on a taken edge goes the next way round, and says which way');
+  eq([(await net()).parts[1], await last()], [['resistor', 'Resistor', 5 + 4 * 18 - 1, 5 + 5 * 18 - 1], 'Resistor placed, from column 5, row 5 to column 5, row 6. Open circuit: no complete loop, so no current.'].map((v, i) => i ? v.replace('Open circuit: no complete loop, so no current.', 'No battery on the board, so no current.') : v), 'a part dropped on a taken edge goes the next way round, and says where its ends are');
   await page.click('[data-tile="wire"]');
   await dragWire([2, 4], [8, 4]);
   eq([(await net()).wires, await last()], [2, 'Wire laid to column 5, row 5: 2 pieces. A part is in the way. Wire stops at column 5, row 5. No battery on the board, so no current.'], 'a wire dragged into a part stops there, and says so');
@@ -288,11 +288,35 @@ try {
   await page.click('.cb-wire-hit[data-wire-hit="0"]', { force: true });
   ok(!/\d{4,}|e\+|Infinity|NaN/.test(await page.evaluate(() => document.body.innerText + [...document.querySelectorAll('#svg [aria-label]')].map(e => e.getAttribute('aria-label')).join(' ') + window.live.last())), 'no huge number, Infinity or NaN anywhere, with a wire of the short chosen');
 
+  /* ── a small battery driven backwards by a larger one is not said to deliver ── */
+  await page.evaluate(() => {
+    window.cb.load('empty');
+    const B = window.CircuitBoard, n = window.cb.state.net, N = (c, r) => r * 18 + c;
+    B.place(n, 'battery', N(3, 4), 1, { V: 6 }); B.place(n, 'battery', N(7, 2), 0, { V: 1.5 }); B.place(n, 'bulb', N(12, 4), 1);
+    B.lay(n, N(3, 4), N(3, 2)); B.lay(n, N(3, 2), N(7, 2)); B.lay(n, N(8, 2), N(12, 2)); B.lay(n, N(12, 2), N(12, 4)); B.lay(n, N(12, 5), N(12, 7)); B.lay(n, N(12, 7), N(3, 7)); B.lay(n, N(3, 7), N(3, 5));
+    window.cb.refresh();
+  });
+  await page.click('[data-part="p2"]');
+  eq([await read(PART), await last()], [['Battery 2', '1.50 V', '0.450 A', '—', '0.675 W taken in', '—'], 'Battery 2, 1.50 volts, driven backwards by a larger battery: 0.450 amperes enter its + terminal.'], '6.00 V against a reversed 1.50 V battery: the small one takes energy in, and is not said to deliver');
+  await page.click('[data-part="p1"]');
+  eq([await read(PART), await readout('current')], [['Battery', '6.00 V', '0.450 A', '—', '2.700 W delivered', '—'], 'Several batteries: click one to see its current'], 'the large one delivers; the circuit readout says to click a battery');
+  /* Escape stops Wire wherever the keyboard is; the board taking the keyboard lets go of a part chosen before */
+  await page.focus('[data-tile="wire"]');
+  await page.keyboard.press('Enter');
+  eq(await page.getAttribute('[data-tile="wire"]', 'aria-pressed'), 'true', 'Enter on the Wire tile switches Wire on');
+  await page.keyboard.press('Escape');
+  eq([await page.getAttribute('[data-tile="wire"]', 'aria-pressed'), await last()], ['false', 'Wire off.'], 'Escape stops it with the keyboard still on the tile');
+  await page.click('[data-part="p3"]');
+  await page.evaluate(() => window.cb.setCursor(0));
+  await page.focus('#board');
+  await page.keyboard.press('Delete');
+  eq([(await net()).parts.length, await last()], [3, 'Nothing to delete: click a part or a piece of wire, or move the board cursor onto one.'], 'with the keyboard on the board, Delete means the cursor: a part chosen earlier elsewhere is not removed');
+
   /* ── Clear board, Reset ── */
   await page.click('#clear');
   eq([await net(), await page.inputValue('#circuit'), await last()], [{ parts: [], wires: 0 }, 'empty', 'Board cleared. Undo brings it back.'], 'Clear board empties it');
   await page.click('#undo');
-  eq((await net()).parts.length, 4, 'and Undo brings it back');
+  eq((await net()).parts.length, 3, 'and Undo brings it back');
   await page.click('#reset');
   eq([await page.inputValue('#circuit'), await page.evaluate(() => window.panel.values()), await page.evaluate(() => [window.cb.state.wiring, window.cb.state.chosen])], ['series', { volts: '3', ohms: '10', numbers: false, schematic: false }, [false, 'bulb']], 'Reset: the series pair, the choices and the tray as they opened');
 

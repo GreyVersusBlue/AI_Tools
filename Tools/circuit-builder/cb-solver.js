@@ -48,12 +48,14 @@
    closed switch and ammeter is treated as one equal small resistance (two ammeters side by side share equally; an
    ammeter bypassed by a wire reads 0); then, inside each run of wire, each unit of wire is one equal small resistance.
 
-   'short' is about RESISTANCE, not current: a battery is shorted when what it drives is under 0.001 ohm, that is
-   when its current, times 0.001 ohm, is more than its own voltage (a wire, a closed switch or an ammeter straight
-   across it, or two unequal batteries side by side). Until 2026-12-11 the rule was "more than 5 A", which called a
-   legal circuit a short: 9 V on three 5 ohm resistors in parallel is 5.4 A through 1.67 ohm. The least resistance
-   the board's parts can make without a short is far above the line (forty parts, half batteries in series and half
-   5 ohm resistors side by side, give each battery 0.013 ohm), and a true short is far below it (1e-9 ohm). 'open' is no battery carrying more than 1 microamp
+   'short' is about RESISTANCE, not current: a battery is shorted when its own voltage divided by its current is
+   under 0.000001 ohm (a wire, a closed switch or an ammeter straight across it, or two unequal batteries side by
+   side). Until 2026-12-11 the rule was "more than 5 A", which called a legal circuit a short: 9 V on three 5 ohm
+   resistors in parallel is 5.4 A through 1.67 ohm. The line sits between the two kinds of circuit with room on
+   both sides: the closest a legal board of 40 parts comes is nineteen 9 V batteries and one 1.5 V battery in
+   series on twenty 5 ohm resistors side by side (690 A, which puts the 1.5 V battery at 0.0022 ohm, 2,000 times
+   over the line), and a true short is 1e-9 ohm a battery (forty batteries in one shorted loop: 1e-9 each; a 1.5 V
+   battery beside a 9 V one: 4e-10), 1,000 times under it. 'open' is no battery carrying more than 1 microamp
    (a voltmeter in series, 10 megaohm, is an open circuit by this test: the bulb is dark). 'floating' is a part with
    no path to a battery.
 
@@ -66,7 +68,7 @@
   var BULB_R = 10, BULB_RATED_V = 4.5, BULB_RATED_P = BULB_RATED_V * BULB_RATED_V / BULB_R;
   var BULB_BLOW_V = 1.5 * BULB_RATED_V;
   var VOLTMETER_R = 1e7, R_INTERNAL = 1e-9, GMIN = 1e-9;
-  var SHORT_OHM = 1e-3, OPEN_A = 1e-6;
+  var SHORT_OHM = 1e-6, OPEN_A = 1e-6;
   var BATTERY_VOLTS = [1.5, 3.0, 4.5, 6.0, 9.0], RESISTOR_OHMS = [5, 10, 20, 50, 100];
   var TYPES = ['battery', 'bulb', 'resistor', 'switch', 'ammeter', 'voltmeter'];
 

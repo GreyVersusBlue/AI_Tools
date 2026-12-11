@@ -73,8 +73,10 @@
      which is where the fixed "Aa" button sits. */
   @media (min-width: 821px) {
     #simApp { grid-template-columns: minmax(0, 1fr) clamp(372px, calc(100vw - (100vh - 12.5rem) * 1.5 - 4rem), 484px); }
-    #simApp.is-fullscreen { grid-template-columns: minmax(0, 1fr) clamp(372px, calc(100vw - (100vh - 1.5rem) * 1.5 - 3rem), 484px); }
+    #simApp.is-fullscreen { grid-template-columns: minmax(0, 1fr) clamp(320px, calc(100vw - (100vh - 1.5rem) * 1.5 - 3rem), 484px); }
     #panel { padding-right: 64px; }
+    /* fullscreen shows #simApp alone: no "Aa" button to keep clear of, so the stage gets the room */
+    #simApp.is-fullscreen #panel { padding-right: 0; }
   }
 
   #svg text { font-size: 28px; fill: var(--ink); paint-order: stroke; stroke: var(--card); stroke-width: 7px; stroke-linejoin: round; }
@@ -232,7 +234,6 @@
   var W = 900, BOARD_H = 500, STEP = 50, HALF = 25, LINE = 32;
   var DEFAULT = 'series';
   var HUGE = 'Too large to show', HUGE_A = 1e5;
-  var WAY = ['to the right', 'down', 'to the left', 'up'];
 
   /* fixed text */
   var RULES = [
@@ -244,15 +245,15 @@
   var HOWTO = [
     'Drag a part from the tray onto the board. Its two ends sit on two neighbouring dots.',
     'Press Wire, then drag from dot to dot to lay wire. Press Wire again to stop. Parts and wires are joined where they meet at a dot.',
-    'Click a part to choose it. Rotate (R) turns it a quarter turn about one end (a battery’s + end). Delete removes it. Click a switch to open or close it.',
+    'Click a part to choose it. Rotate (R) turns it clockwise about the end it was placed from (a battery’s + end): a quarter turn, or further if that way is taken. Delete removes it. Clicking a switch chooses it and also opens or closes it.',
     'Click a piece of wire to choose it, then Delete.',
-    'Keyboard: Tab to the board and move its cursor with the arrow keys. Enter places the chosen tray part at the cursor, W then the arrow keys lays wire, and Delete removes what is under the cursor.',
+    'Keyboard: Tab to the board and move its cursor with the arrow keys. Enter places the chosen tray part at the cursor. Press W to turn Wire on, then the arrow keys lay wire from the cursor; W again stops. Delete removes the part with an end at the cursor, or else the wire that meets there.',
     'Undo takes back the last change. A circuit you build is not saved when the page closes.'
   ];
   var ARROW_KEY = 'Arrows on the wires show conventional current: from the battery’s + terminal round to −.';
-  var MODEL = 'The model: the battery is ideal (it keeps its voltage whatever current it supplies). Every bulb is 10 Ω and rated 4.50 V (2.025 W at full brightness); more than 6.75 V across a bulb blows it. A real bulb’s resistance rises as its filament heats; here it stays fixed. Wires, a closed switch and the ammeter have no resistance; the voltmeter has 10 MΩ. A bulb is drawn at a brightness of the square root of (its power ÷ 2.025 W), so a bulb on a quarter of full power is drawn half as bright, and none is drawn brighter than full.';
+  var MODEL = 'The model: the battery is ideal (it keeps its voltage whatever current it supplies). Every bulb is 10 Ω and rated 4.50 V (2.025 W at full brightness); more than 6.75 V across a bulb blows it. A real bulb’s resistance rises as its filament heats; here it stays fixed. Wires, a closed switch and the ammeter have no resistance; the voltmeter has a resistance of 10 MΩ. A bulb is drawn at a brightness of the square root of (its power ÷ 2.025 W), so a bulb on a quarter of full power is drawn half as bright, and none is drawn brighter than full.';
   var EMPTY = { id: 'empty', name: 'Empty board', say: 'An empty board. Drag parts up from the tray, then press Wire and drag from dot to dot to join them.' };
-  var OWN = { id: 'own', name: 'Your own circuit', say: 'Your own circuit. It is not saved: it is gone when this page closes or another circuit is chosen (Undo brings it back).' };
+  var OWN = { id: 'own', name: 'Your own circuit', say: 'Your own circuit. It is not saved, so it is gone when this page closes. If you choose another circuit, Undo brings it back.' };
   var TILES = ['battery', 'bulb', 'resistor', 'switch', 'ammeter', 'voltmeter'];
 
   var S = { preset: DEFAULT, net: null, sol: null, sum: null, selected: null, wire: null, numbers: false, schematic: false,
@@ -294,6 +295,12 @@
   }
   /* a shorted battery: its current is not a number to show */
   function hugeCurrent(p) { return p.type === 'battery' && S.sol.shorted.indexOf(p.id) >= 0; }
+  /* a battery a larger one pushes current back through: it takes energy in, and must not be said to deliver */
+  function backwards(p) { return p.type === 'battery' && S.sol.partI[p.id] < -C.OPEN_A; }
+  /* where a part's two ends are; a battery's are named, + first */
+  function ends(p) {
+    return p.type === 'battery' ? '+ end at ' + B.where(p.a) + ', − end at ' + B.where(p.b) : 'from ' + B.where(p.a) + ' to ' + B.where(p.b);
+  }
   function labelLines(p, numbers) {
     var v = S.sol.partV[p.id], i = S.sol.partI[p.id], w = S.sol.power[p.id];
     if (p.type === 'battery') {
@@ -308,7 +315,9 @@
   }
   function describePart(p) {
     var v = S.sol.partV[p.id], i = S.sol.partI[p.id], w = S.sol.power[p.id];
-    if (p.type === 'battery') return hugeCurrent(p) ? p.name + ', ' + words(volts(p.value.V)) + ', shorted.' : p.name + ', ' + words(volts(p.value.V)) + ', delivering ' + words(amps(i)) + '.';
+    if (p.type === 'battery') return hugeCurrent(p) ? p.name + ', ' + words(volts(p.value.V)) + ', shorted.'
+      : backwards(p) ? p.name + ', ' + words(volts(p.value.V)) + ', driven backwards by a larger battery: ' + words(amps(i)) + ' enter its + terminal.'
+      : p.name + ', ' + words(volts(p.value.V)) + ', delivering ' + words(amps(i)) + '.';
     if (p.type === 'bulb') return isBlown(p) ? p.name + ': blown. More than 6.75 volts was across it, and it is now a break in the circuit.' : p.name + ': ' + words(volts(v)) + ', ' + words(amps(i)) + ', ' + words(watts(w)) + ', drawn at ' + percent(C.glow(w)) + ' brightness.';
     if (p.type === 'resistor') return p.name + ', ' + p.value.R + ' ohms: ' + words(volts(v)) + ', ' + words(amps(i)) + '.';
     if (p.type === 'switch') return p.name + ', ' + (p.value.closed ? 'closed' : 'open') + '. Press Enter to ' + (p.value.closed ? 'open' : 'close') + ' it.';
@@ -638,7 +647,7 @@
   }
   function showSide() {
     var dash = '—', sum = S.sum, short = isShort(), n = batteries();
-    outs.setText('current', short ? HUGE : n === 0 ? dash : n > 1 ? 'Click a battery for its own' : amps(sum.current));
+    outs.setText('current', short ? HUGE : n === 0 ? dash : n > 1 ? 'Several batteries: click one to see its current' : amps(sum.current));
     outs.setText('power', short || n === 0 ? dash : watts(sum.power));
     outs.setText('req', short ? 'Almost 0 Ω' : n !== 1 ? dash : sum.resistance === null ? 'Infinite: no complete loop' : ohms(Number(C.fmt(sum.resistance, 1))));
     var p = S.selected ? part(S.selected) : null, k = S.wire ? wireIndex(S.wire) : -1;
@@ -648,7 +657,7 @@
       outs.setText('v', huge ? dash : p.type === 'ammeter' || (p.type === 'switch' && p.value.closed) ? '0.00 V' : volts(v));
       outs.setText('i', huge ? HUGE : amps(i));
       outs.setText('r', resistanceText(p));
-      outs.setText('p', huge ? dash : p.type === 'battery' ? watts(w) + ' delivered' : watts(w));
+      outs.setText('p', huge ? dash : p.type === 'battery' ? watts(w) + (backwards(p) ? ' taken in' : ' delivered') : watts(w));
       outs.setText('glow', p.type === 'bulb' ? percent(C.glow(w)) : dash);
     } else if (k >= 0) {
       outs.setText('sel', 'A piece of wire');
@@ -822,12 +831,16 @@
   function wireSaid(n, blocked) {
     return 'Wire laid to ' + B.where(S.cursor) + ': ' + n + (n === 1 ? ' piece. ' : ' pieces. ') + (blocked ? stopSaid(blocked) + ' ' : '') + state();
   }
-  board.addEventListener('focus', function () { S.cursorOn = true; svg.classList.add('board-focus'); drawCursor(); });
+  /* the board takes the keyboard: Rotate and Delete now mean what is under its cursor, not a part chosen before */
+  board.addEventListener('focus', function () {
+    var had = S.selected || S.wire;
+    S.cursorOn = true; svg.classList.add('board-focus');
+    if (had && !run) { S.selected = null; S.wire = null; refresh(); } else drawCursor();
+  });
   board.addEventListener('blur', function () { svg.classList.remove('board-focus'); });
   board.addEventListener('keydown', function (ev) {
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); placeAt(S.chosen, S.cursor, 0); }
-    else if (ev.key === 'Escape' && S.wiring && !run) { ev.preventDefault(); setWiring(false); }
   });
 
   /* ── placing ── */
@@ -841,7 +854,7 @@
     pushUndo(before); own();
     S.selected = res.part.id; S.wire = null; S.cursor = at; S.cursorOn = true;
     refresh();
-    say(res.part.name + ' placed at ' + B.where(at) + ', pointing ' + WAY[res.dir] + '. ' + state());
+    say(res.part.name + ' placed, ' + ends(res.part) + '. ' + state());
     return res.part;
   }
   function choose(type) { S.chosen = type; drawTrayPictures(); showSide(); }
@@ -922,7 +935,7 @@
     pushUndo(before); own();
     S.selected = t.part.id; S.wire = null;
     refresh(true);
-    say(t.part.name + ' turned: now pointing ' + WAY[res.dir] + ', from ' + B.where(t.part.a) + ' to ' + B.where(t.part.b) + '. ' + state());
+    say(t.part.name + ' turned: now ' + ends(t.part) + '. ' + state());
   }
   function del() {
     var t = target();
@@ -977,6 +990,8 @@
     say('Board cleared. Undo brings it back.');
   });
   document.addEventListener('keydown', function (ev) {
+    /* Escape stops Wire wherever the keyboard is (a drag in progress takes Escape itself, to cancel) */
+    if (ev.key === 'Escape' && S.wiring && !run && !ev.defaultPrevented) { ev.preventDefault(); setWiring(false); return; }
     if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && (ev.key === 'z' || ev.key === 'Z') && !Stage.isTyping(document.activeElement)) { ev.preventDefault(); undo(); }
   });
 

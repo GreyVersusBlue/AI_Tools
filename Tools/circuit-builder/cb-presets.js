@@ -48,7 +48,7 @@
       parts: [battery(4.5), bulb('A', 'Bulb A', [5, 2], [6, 2], 'below'), bulb('B', 'Bulb B', [9, 5], [9, 6], 'right'), bulb('C', 'Bulb C', [14, 5], [14, 6], 'right')],
       wires: wires([[3, 5], [3, 2], [5, 2]], [[6, 2], [14, 2], [14, 5]], [[9, 2], [9, 5]], [[9, 6], [9, 9]], [[14, 6], [14, 9], [3, 9], [3, 6]]) },
     { id: 'switch', name: 'Switch in series',
-      say: 'A switch in series with a bulb. Open, there is no complete loop, so there is no current anywhere in the circuit; closed, the bulb lights.',
+      say: 'A switch in series with a bulb. When the switch is open there is no complete loop, so there is no current anywhere; when it is closed, the bulb lights.',
       parts: [battery(4.5),
         { id: 'S', type: 'switch', name: 'Switch', a: N(6, 2), b: N(7, 2), value: { closed: false }, label: 'below' },
         bulb('A', 'Bulb A', [11, 2], [12, 2], 'below')],
