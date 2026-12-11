@@ -93,6 +93,7 @@
 //   Tools/117-map-scale-distance.html
 //   Tools/141-food-web.html
 //   Tools/146-natural-selection.html
+//   Tools/147-virtual-lab-bench.html
 //   Tools/148-light-and-mirrors.html
 //
 // Exits 1 on any failure.
@@ -1534,6 +1535,24 @@ const TOOLS = [
     ],
   },
   {
+    // 147 (AI-293): portrait Letter; three Preview buttons: the worksheet (six items a page, then its key on a page of
+    // its own), the key alone and the one-page "How to read" card. Nothing is stored, so `after` fills the worksheet form.
+    n: '147', file: '147-virtual-lab-bench.html', paper: LETTER,
+    buttons: [
+      { preview: 'previewSheet', print: 'printSheet', what: ' worksheet', label: 'Preview worksheet', piece: '.lb-ws-item, .lb-key-table tbody tr' },
+      { preview: 'previewKey', print: 'printKey', what: ' key', label: 'Preview key', piece: '.lb-key-table tbody tr' },
+      { preview: 'previewCard', print: 'printCard', what: ' card', label: 'Preview card', piece: '.lb-card-item' },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: btn, onPrint: function \(\) \{ printIt\(which\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => { await page.evaluate(st => window.lb.writeSheetForm(st), s.sheet); },
+    states: [
+      { name: 'the default worksheet (10 items)', sheet: { count: 10, seed: 1, instruments: ['cyl10', 'cyl100', 'ruler'] }, pages: [3, 1, 1] },
+      { name: 'six items', sheet: { count: 6, seed: 4242, instruments: ['cyl25', 'balance', 'thermo'] }, pages: [2, 1, 1] },
+      { name: 'twenty items of every instrument', sheet: { count: 20, seed: 777, instruments: ['cyl10', 'cyl25', 'cyl50', 'cyl100', 'balance', 'thermo', 'ruler'] }, pages: [5, 1, 1] },
+    ],
+  },
+  {
     // 148 (AI-294, S20 part 3): portrait Letter, one page: the observation sheet (the setup and the stage as it is, the
     // protractor grid, the table of incidence, reflection and refraction at three settings, the formulas, one prompt).
     // Nothing is stored, so `after` picks a preset and the page's "Sheet" choice (the student sheet or the teacher's key).
@@ -1617,7 +1636,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146 and 148 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147 and 148 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

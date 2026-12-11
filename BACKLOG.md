@@ -13312,13 +13312,11 @@ appropriately-leveled versions without duplicated authoring work.
 
 #### Major Features
 
-- **Starter keys, named keys, projected walk, pictures (improvement list S21, row 135).** Part 1 **done (AI-243, v781):**
-  the "Start from a key" shelf with five text-only starter keys (`dkb-starters.js`). Part 2 **done (AI-274, v816):** several
-  keys by name, the `Store` document at `dkb_key_v1` (`dkb-library.js`; see `HISTORY.md`); writes merge by key and tabs stay in sync since AI-282 (v824). Part 3 **done
-  (AI-289, v829):** the projected "walk the key" (`dkb-present.js` on `Stage.mount`, the walk rules in `dkb-walk.js`). Left
-  (`~/projects/AI_Tools-IMPROVEMENT-SPECS/science.md`, "### S21", item 4): pictures per specimen in `gvb-media` (add
-  `specimenImages` to a library entry, which `DkbLibrary.normalize` already keeps; the walk's result screen
-  (`dkb-present.js`, the `result` branch of `render()`) is where a picture goes). No photographs ship.
+- ~~**Starter keys, named keys, projected walk, pictures (improvement list S21, row 135).**~~ **Done.** Part 1 (AI-243,
+  v781): the "Start from a key" shelf (`dkb-starters.js`). Part 2 (AI-274, v816; merges by key across tabs since AI-282, v824):
+  keys by name, the `Store` document at `dkb_key_v1` (`dkb-library.js`). Part 3 (AI-289, v829): the projected "walk the key"
+  (`dkb-present.js`, `dkb-walk.js`). Part 4 (AI-292, v834): a picture per specimen (`dkb-image.js`, `gvb-media` namespace
+  `dkb`) on the walk's result and the printed sheets. See `HISTORY.md`.
 - ~~A visual branching-tree view~~ **Shipped 2026-10-05 (v246):** a "Tree view" card drawn from the same
   `state.steps`, and an opt-in one-page print after the worksheet. See `HISTORY.md`.
 - **Import a key from a pasted outline** (a simple indented-text or
@@ -15043,30 +15041,22 @@ by the model, the `?sim=` link (example, seed, settings) and the one-page observ
 
 ### 147 — Virtual Lab Bench
 
-*`Tools/147-virtual-lab-bench.html`, support in `Tools/lab-bench/`. Improvement list S19 (science.md "### S19"), part 1 of
-the spec's three shipped 2026-12-07 (AI-245, v785): the model for all four instruments (`lb-model.js`, `BenchModel`: scales,
-the half-a-mark rule, accepted ranges, rider sums, geometry round trip, seeded readings on `Grouping.rng`, the practice run,
-`sheet()`'s item list), the drawing (`lb-draw.js`, `BenchDraw.drawInstrument`) of the four graduated cylinders and the
-ruler, Reveal, New reading, guide lines, presets, the two cylinder questions, snapshot, fullscreen: see HISTORY. Part 2
-shipped 2026-12-10 (AI-276, v815): the triple-beam balance (with "Set the riders yourself") and the thermometer drawn, the
-balance question, the "Worked out" readout and a unit on every scale; `npm run test:lab-bench-draw` reads every drawn
-instrument back as its stated answer. See HISTORY.*
+*`Tools/147-virtual-lab-bench.html`, support in `Tools/lab-bench/`. Improvement list S19 (science.md "### S19"), complete:
+part 1 shipped 2026-12-07 (AI-245, v785: the model for all four instruments, the cylinders and the ruler drawn, Reveal),
+part 2 2026-12-10 (AI-276, v815: the triple-beam balance with "Set the riders yourself", the thermometer, "Worked out"),
+part 3 2026-12-11 (AI-293, v835: the worksheet generator with its key on a page of its own, the key alone and the "How to
+read" card, all through the print kit with Preview; the ?sim= share link; the eye-level demo; part 2's verifier
+carry-overs). See HISTORY. `npm run test:lab-bench`, `npm run test:lab-bench-draw`, `npm run test:lab-bench-smoke`,
+`npm run test:lab-bench-sheet`.*
 
-- **Part 3 — the worksheet generator and the eye-level demo.** Print through `PrintKit` with Preview: items 6-20, an
-  instruments mix (checkboxes), the seed shown and editable, each item drawn by `BenchDraw.drawInstrument` with "Reading:
-  ______ unit", the key (true value and accepted range) on page two, and a one-page "How to read" card; the items are
-  `BenchModel.sheet(seed, { count, instruments })` (already pure and tested), drawn from the value alone (a balance item
-  without `opts.riders` is drawn from `ridersFor(value)`; `test:lab-bench-draw` already reads those back). A share link that regenerates the same sheet
-  (`SimKit.state`, which needs a `share` entry in the registry and an inline-sinks baseline line), and the
-  `smoke-preview-adopters` entry with two buttons (sheet and key). The "Eye level demo" toggle (cylinder only): an eye above,
-  level with and below the surface, the line of sight and the apparent shift, marked "exaggerated".
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-146.
 
 ### 148 — Light & Mirrors
 
 *`Tools/148-light-and-mirrors.html`, support in `Tools/ray-box/`. Improvement list S20 (science.md "### S20"): part 1
 shipped 2026-12-07 (AI-246, v786: the model, the ray box, the plane mirror, the slab, normals, protractor, readouts,
 two presets, predict (a) and (b)); part 2 on 2026-12-10 (AI-279, v820: the prism, the semicircular block, total internal
-reflection, the Start from menu, predict (c)); part 3 on 2026-12-11 (AI-294, v834: Show weak reflections, the periscope
+reflection, the Start from menu, predict (c)); part 3 on 2026-12-11 (AI-294, v836: Show weak reflections, the periscope
 and its preset, the one-page observation sheet with Preview, a ray box inside a block starting in the block, stage text
 24 px as drawn at 1024x768): see HISTORY. S20 is complete.*
 
