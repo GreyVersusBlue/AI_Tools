@@ -1390,7 +1390,9 @@ const TOOLS = [
         { id: 'b', type: 'website', fields: { author: '', title: 'How bridges carry weight', container: 'Example Engineering Library', pubMonth: 'March', pubDay: '4', pubYear: '2021', url: 'https://example.org/bridges' } },
         { id: 'c', type: 'journal', fields: { author: 'Chen, Wei', title: 'Tides and small harbors', container: 'Example Journal of Oceans', volume: '12', issue: '3', year: '2019', pages: '110-125' } }] }, pages: [1, 1, 1] },
       { name: 'thirty annotated sources, APA', doc: { name: 'Long', style: 'apa', annotated: true, sources: Array.from({ length: 30 }, (_, i) => ({ id: 'l' + i, type: 'book',
-        fields: { author: 'Author' + String(i).padStart(2, '0') + ', Sam', title: 'A book about rivers and roads, number ' + i, publisher: 'Example Press', year: '2010', annotation: 'What the book covers and how it will be used in the report, in a sentence or two.' } })) }, pages: [3, 1, 1] },
+        fields: { author: 'Author' + String(i).padStart(2, '0') + ', Sam', title: 'A book about rivers and roads, number ' + i, publisher: 'Example Press', year: '2010', annotation: 'What the book covers and how it will be used in the report, in a sentence or two.' } })) },
+        // the list's count is 3 under the default fonts and 5 under DejaVu (CI), so it is held only to the PDF's count
+        pages: [null, 1, 1] },
       { name: 'Chicago', doc: { name: 'C', style: 'chicago', sources: [{ id: 'a', type: 'book', fields: { author: 'Lee, Sam', title: 'Rivers', publisher: 'Example Press', year: '2001' } }] }, pages: [1, 1, 1] },
     ],
   },
