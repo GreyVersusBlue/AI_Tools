@@ -50,7 +50,7 @@
     commands: [
       { id: 'plus', label: 'Add one', group: 'Count' },
       { id: 'minus', label: 'Take one away', group: 'Count' },
-      { id: 'add', label: 'Add several', group: 'Count', arg: { kind: 'number', min: 1, max: 10 } },
+      { id: 'add', label: 'Add several', group: 'Count', arg: { kind: 'number', min: 1, max: 10, step: 1 } },
       { id: 'mode', label: 'Mode', group: 'Room', arg: { kind: 'choice', choices: ['quiet', 'pairs', 'groups'] } },
       { id: 'reset', label: 'Reset', group: 'Room', confirm: 'Set the count back to 0?' },
       { id: 'refuse', label: 'Refused one', group: 'Room' }

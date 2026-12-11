@@ -4,9 +4,15 @@
 // way the textbook says (demand right: both up; demand left: both down; supply right: price down, quantity up;
 // supply left: price up, quantity down); clamping never lets Q* or P* leave 5..95, over every reachable market and
 // a long random walk; a binding ceiling gives a shortage of Qd - Qs and a binding floor a surplus of Qs - Qd, a
-// control that does not bind gives neither; the words. (The 20 scenario cards, which part 2 adds, get their own
-// generated test then.) Then each rule is run against deliberately broken copies of the file, each of which must
-// fail.
+// control that does not bind gives neither; the words. PART 2 (AI-267), THE 20 SCENARIO CARDS
+// (sds-scenarios.js): 16 one-line cards (4 of each shift), 2 "both", 2 controls, every field well formed and every
+// `why` one sentence; a GENERATED test applies each of the 16 one-line cards through applyScenario, from the defaults
+// and from every reachable market at three pairs of slopes and at 1 to 4 steps, and the price and quantity move
+// exactly as the card says; for the 2 "both" cards only the change the model fixes is asserted, and the one the card
+// calls "either" is shown to go both ways as the sizes of the two shifts change (so "either" is never a guess); the
+// 2 controls give a shortage (ceiling) or a surplus (floor) of the right sign, and the price paid and the amount
+// sold move as the card says; the choices and answers; the key's words. Then each rule is run against deliberately
+// broken copies of the files, each of which must fail.
 //   node Tools/supply-demand-simulator/test/sds-model.test.mjs   (npm run test:supply-demand)
 // Pure Node, no browser, no port. Exits 1 on any failure.
 import fs from 'node:fs';
@@ -16,13 +22,20 @@ import { fileURLToPath } from 'node:url';
 
 const site = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const SRC = fs.readFileSync(path.join(site, 'Tools/supply-demand-simulator/sds-model.js'), 'utf8');
+const CARDS_SRC = fs.readFileSync(path.join(site, 'Tools/supply-demand-simulator/sds-scenarios.js'), 'utf8');
 
-function load(mutate) {
-  let src = SRC;
+/* load(mutate) mutates the model; load(null, mutateCards) the cards. The model is returned with the cards on it
+   as M.__cards, so check() sees both. */
+function load(mutate, mutateCards) {
+  let src = SRC, csrc = CARDS_SRC;
   if (mutate) { const o = mutate(src); if (o === src) throw new Error('mutant changed nothing'); src = o; }
+  if (mutateCards) { const o = mutateCards(csrc); if (o === csrc) throw new Error('mutant changed nothing'); csrc = o; }
   const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
   vm.runInContext(src, ctx);
-  return ctx.SupplyDemandModel;
+  vm.runInContext(csrc, ctx);
+  const M = ctx.SupplyDemandModel;
+  M.__cards = JSON.parse(JSON.stringify(ctx.SupplyDemandScenarios.CARDS));
+  return M;
 }
 const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
 
@@ -195,8 +208,121 @@ function check(M) {
   eq(M.announce(M.shift(m0, 'supply', -1)), 'Supply shifted left. Price $52.50, quantity 37.5.', 'supply left is announced');
   eq([M.fmtQ(40), M.fmtQ(42.5), M.fmtQ(26.666), M.fmtQ(-0.01), M.fmtP(50), M.fmtP(36.666), M.fmtP(0)], ['40', '42.5', '26.7', '0', '$50.00', '$36.67', '$0.00'], 'number formats');
   eq([M.controlName('ceiling'), M.controlName('floor'), M.controlName('none')], ['Price ceiling', 'Price floor', 'No price control'], 'control names');
+
+  // ── part 2: the 20 scenario cards ──
+  const CARDS = M.__cards;
+  eq(CARDS.length, 20, 'twenty cards');
+  eq(new Set(CARDS.map(c => c.id)).size, CARDS.length, 'every card id is different');
+  const kinds = {};
+  CARDS.forEach(c => { const k = c.curve === 'demand' || c.curve === 'supply' ? c.curve + '-' + c.direction : c.curve; kinds[k] = (kinds[k] || 0) + 1; });
+  eq(kinds, { 'demand-right': 4, 'demand-left': 4, 'supply-left': 4, 'supply-right': 4, both: 2, control: 2 }, '4 cards of each shift, 2 "both", 2 controls');
+  const TREND = { 'demand-right': ['up', 'up'], 'demand-left': ['down', 'down'], 'supply-right': ['down', 'up'], 'supply-left': ['up', 'down'] };
+  CARDS.forEach((c, i) => {
+    const tag = `card ${i + 1} (${c.id})`;
+    ok(typeof c.text === 'string' && c.text.length > 10 && /[.]$/.test(c.text), tag + ': the card has words ending in a full stop');
+    ok(typeof c.market === 'string' && c.market.length > 2 && c.market.length <= 24, tag + ': the market is named in a few words');
+    ok(typeof c.why === 'string' && /^[A-Z]/.test(c.why) && /\.$/.test(c.why) && (c.why.match(/[.!?](\s|$)/g) || []).length === 1, tag + ': the why is one sentence: ' + c.why);
+    ok(!/[<>&]/.test(c.text + c.why + c.market), tag + ': no markup characters in the words');
+    if (c.curve === 'demand' || c.curve === 'supply') {
+      ok(c.direction === 'right' || c.direction === 'left', tag + ': a one-line card shifts right or left');
+      eq([c.price, c.quantity], TREND[c.curve + '-' + c.direction], tag + ': the textbook price and quantity change for that shift');
+    } else if (c.curve === 'both') {
+      ok(['right', 'left'].includes(c.direction.demand) && ['right', 'left'].includes(c.direction.supply), tag + ': both lines have a direction');
+      ok((c.price === 'either') !== (c.quantity === 'either'), tag + ': exactly one of price and quantity is "either"');
+      ok(c.steps.demand !== c.steps.supply && c.steps.demand >= 1 && c.steps.supply >= 1, tag + ': the picture shifts the two lines by different amounts');
+    } else if (c.curve === 'control') {
+      ok((c.direction === 'ceiling' && c.offset < 0 && c.gap === 'shortage') || (c.direction === 'floor' && c.offset > 0 && c.gap === 'surplus'), tag + ': a ceiling below the price makes a shortage, a floor above it a surplus');
+    } else ok(false, tag + ': an unknown kind ' + c.curve);
+  });
+  // (m0, the default market, is the one above)
+  // the spec's generated test: every one-line card, from the defaults and from every reachable market, at 1 to 4 steps
+  const MARKETS = [];
+  for (const [b, d] of [[1, 1], [2, 0.5], [0.5, 1.75]]) for (let a = 20; a <= 180; a += 5) for (let c = -80; c <= 90; c += 5) { const m = { a, b, c, d }; if (M.inRange(m)) MARKETS.push(m); }
+  ok(MARKETS.length > 500, 'many reachable markets to try: ' + MARKETS.length);
+  let tried = 0;
+  CARDS.filter(c => c.curve === 'demand' || c.curve === 'supply').forEach(c => {
+    const r = M.applyScenario(m0, c);
+    ok(r.ok, c.id + ': applies from the defaults');
+    eq([r.price, r.quantity], [c.price, c.quantity], c.id + ': from the defaults the price and quantity move as the card says');
+    eq(r.market[c.curve === 'demand' ? 'a' : 'c'] - m0[c.curve === 'demand' ? 'a' : 'c'], (c.curve === 'demand' ? 1 : -1) * (c.direction === 'right' ? 1 : -1) * M.SCENARIO_STEPS * M.SHIFT, c.id + ': the card shifts its line SCENARIO_STEPS steps');
+    eq(r.market[c.curve === 'demand' ? 'c' : 'a'], m0[c.curve === 'demand' ? 'c' : 'a'], c.id + ': and leaves the other line alone');
+    eq(r.ctl.kind, 'none', c.id + ': a one-line card sets no price control');
+    let wrong = 0;
+    for (const m of MARKETS) for (let k = 1; k <= 4; k++) {
+      const x = M.applyScenario(m, c, k);
+      if (!x.ok) { if (!same(x.market, m)) wrong++; continue; }
+      tried++;
+      if (x.price !== c.price || x.quantity !== c.quantity) wrong++;
+    }
+    eq(wrong, 0, c.id + ': from every reachable market at 1 to 4 steps the change is the card\'s (or the card is refused and nothing moves)');
+  });
+  ok(tried > 20000, 'the one-line cards were applied ' + tried + ' times');
+  CARDS.filter(c => c.curve === 'both').forEach(c => {
+    const fixed = c.price === 'either' ? 'quantity' : 'price', open = fixed === 'price' ? 'quantity' : 'price';
+    const r = M.applyScenario(m0, c);
+    ok(r.ok, c.id + ': applies from the defaults');
+    eq(r[fixed], c[fixed], c.id + ': the ' + fixed + ' moves as the card says');
+    eq(r.ctl.kind, 'none', c.id + ': sets no price control');
+    const seen = new Set();
+    let wrong = 0;
+    for (const m of MARKETS) for (let dk = 1; dk <= 3; dk++) for (let sk = 1; sk <= 3; sk++) {
+      const x = M.applyScenario(m, c, { demand: dk, supply: sk });
+      if (!x.ok) continue;
+      if (x[fixed] !== c[fixed]) wrong++;
+      seen.add(x[open]);
+    }
+    eq(wrong, 0, c.id + ': the ' + fixed + ' moves as the card says for every size of the two shifts');
+    ok(seen.has('up') && seen.has('down'), c.id + ': the ' + open + ' goes up for some sizes and down for others, so "either" is right: ' + [...seen]);
+    const swapped = M.applyScenario(m0, c, { demand: c.steps.supply, supply: c.steps.demand });
+    ok(swapped[open] !== r[open] && swapped[open] !== 'same' && r[open] !== 'same', c.id + ': with the sizes swapped the ' + open + ' goes the other way');
+    const words = M.scenarioResultWords(c, r);
+    ok(words.includes('would have ' + (swapped[open] === 'up' ? 'risen' : 'fallen')), c.id + ': the reveal says what the swap would do: ' + words);
+  });
+  CARDS.filter(c => c.curve === 'control').forEach(c => {
+    let wrong = 0;
+    for (const m of MARKETS) {
+      const x = M.applyScenario(m, c), e = M.equilibrium(m);
+      const want = Math.min(100, Math.max(0, Math.round(e.p + c.offset)));
+      if (x.ctl.kind !== c.direction || x.ctl.price !== want) { wrong++; continue; }
+      if (!same(x.market, m)) wrong++;
+      if (!x.control.binds) { if (want > 0 && want < 100) wrong++; continue; }
+      if (x.gap !== c.gap || !(x.control.gap > 0)) wrong++;
+      if (c.gap === 'shortage' && !(x.control.qd > x.control.qs)) wrong++;
+      if (c.gap === 'surplus' && !(x.control.qs > x.control.qd)) wrong++;
+      if (x.price !== c.price || x.quantity !== c.quantity) wrong++;
+    }
+    eq(wrong, 0, c.id + ': over every reachable market the law binds with a ' + c.gap + ' of the right sign, and the price paid and amount sold move as the card says');
+    const r = M.applyScenario(m0, c);
+    eq([r.ctl.kind, r.ctl.price, M.fmtQ(r.control.gap), r.gap], [c.direction, 50 + c.offset, '30', c.gap], c.id + ': at the defaults the law is $15 from $50 and the gap is 30');
+  });
+  // the choices and the answer
+  CARDS.forEach(c => {
+    const ch = M.scenarioChoices(c), ans = M.scenarioAnswer(c);
+    ok(ch.some(x => x.id === ans), c.id + ': the answer is one of its choices: ' + ans);
+    ok(new Set(ch.map(x => x.label)).size === ch.length && ch.length >= 3, c.id + ': three or more different choices');
+    const r = M.applyScenario(m0, c), label = (ch.find(x => x.id === ans) || { label: '' }).label;
+    if (c.curve === 'demand' || c.curve === 'supply') {
+      eq(label, (c.curve === 'demand' ? 'Demand' : 'Supply') + ' shifts ' + c.direction, c.id + ': the right choice names the shift');
+      ok(M.scenarioResultWords(c, r).includes('price ' + (r.price === 'up' ? 'rises' : 'falls')) && M.scenarioResultWords(c, r).includes('quantity ' + (r.quantity === 'up' ? 'rises' : 'falls')), c.id + ': the reveal says which way price and quantity went');
+    }
+    if (c.curve === 'control') ok(label === (c.gap === 'shortage' ? 'A shortage' : 'A surplus'), c.id + ': the right choice is the gap');
+  });
+  eq(M.scenarioChoices(CARDS.find(c => c.curve === 'both')).map(x => x.id), ['up-up', 'either-up', 'up-either', 'down-down'], 'the "both" choices');
+  eq(M.scenarioAnswer(CARDS.find(c => c.id === 'school-notebooks')), 'either-up', 'notebooks: quantity rises, price either way');
+  eq(M.scenarioAnswer(CARDS.find(c => c.id === 'lemonade-heat-frost')), 'up-either', 'lemonade: price rises, quantity either way');
+  // the reveal's words, from the defaults
+  eq(M.scenarioResultWords(CARDS[0], M.applyScenario(m0, CARDS[0])), 'In the picture the price rises from $50.00 to $55.00 and the quantity rises from 40 to 45.', 'a one-line card\'s result words');
+  eq(M.scenarioResultWords(CARDS[8], M.applyScenario(m0, CARDS[8])), 'In the picture the price rises from $50.00 to $55.00 and the quantity falls from 40 to 35.', 'supply left\'s result words');
+  eq(M.scenarioResultWords(CARDS[18], M.applyScenario(m0, CARDS[18])), 'In the picture the ceiling is $35.00: quantity demanded 55, quantity supplied 25, a shortage of 30, and only 25 are bought and sold.', 'the ceiling\'s result words');
+  eq(M.scenarioResultWords(CARDS[16], M.applyScenario(m0, CARDS[16])), 'In the picture the price rises from $50.00 to $52.50 and the quantity rises from 40 to 47.5. Here demand shifted further than supply; had supply shifted further, the price would have fallen.', 'the notebooks\' result words');
+  // a card the market has no room for is refused whole
+  { const edge = { a: 185, b: 1, c: 0, d: 1 }; const x = M.applyScenario(edge, CARDS[0]); ok(M.inRange(edge) && !x.ok && same(x.market, edge), 'a card with no room is refused and nothing moves'); }
+  // the key's words
+  eq(CARDS.map(c => M.scenarioWhatWords(c)).filter((w, i, a) => a.indexOf(w) === i), ['Demand shifts right', 'Demand shifts left', 'Supply shifts left', 'Supply shifts right', 'Demand shifts right and supply shifts right', 'Demand shifts right and supply shifts left', 'A price ceiling below the market price: a shortage', 'A price floor above the market price: a surplus'], 'the key\'s "what happens" words');
+  eq(['up', 'down', 'either', 'same'].map(M.trendWord), ['Rises', 'Falls', 'Could rise or fall', 'Stays the same'], 'the key\'s price and quantity words');
   return bad;
 }
+function same(m, n) { return m.a === n.a && m.b === n.b && m.c === n.c && m.d === n.d; }
 
 let passed = 0, failed = 0;
 const main = check(load());
@@ -223,12 +349,38 @@ const MUTANTS = {
   'surplus called shortage': s => s.replace("(c.gapKind === 'shortage' ? 'Shortage of ' : 'Surplus of ')", "'Shortage of '"),
   'price shown to one place': s => s.replace("return '$' + r.toFixed(2);", () => "return '$' + r.toFixed(1);"),
   'slope not held': s => s.replace('v = round(Math.min(SLOPE.max, Math.max(SLOPE.min, value)), 2)', 'v = round(value, 2)'),
-  'segment clipped to 0..90': s => s.replace('var CHART = 100;', 'var CHART = 90;')
+  'segment clipped to 0..90': s => s.replace('var CHART = 100;', 'var CHART = 90;'),
+  // part 2: the scenarios in the model
+  'a card shifts one step': s => s.replace('var SCENARIO_STEPS = 2;', 'var SCENARIO_STEPS = 1;'),
+  'a card shifts the wrong way': s => s.replace("dir: card.direction === 'right' ? 1 : -1, steps:", "dir: card.direction === 'right' ? -1 : 1, steps:"),
+  'a both card ignores supply': s => s.replace("return ['demand', 'supply'].map(", "return ['demand'].map("),
+  'a refused card half done': s => s.replace('if (!ok) cur = market(m);', ''),
+  'control offset ignored': s => s.replace('round(e1.p + card.offset, 0)', 'round(e1.p - card.offset, 0)'),
+  'price after ignores the control': s => s.replace('var to = { p: c.binds ? c.price : e1.p, q: c.traded };', 'var to = { p: e1.p, q: c.traded };'),
+  'quantity after is the equilibrium': s => s.replace('var to = { p: c.binds ? c.price : e1.p, q: c.traded };', 'var to = { p: c.binds ? c.price : e1.p, q: e1.q };'),
+  'both answer swapped': s => s.replace("if (card.curve === 'both') return card.price + '-' + card.quantity;", "if (card.curve === 'both') return card.quantity + '-' + card.price;"),
+  'swap words inverted': s => s.replace("(swapped[which] === 'up' ? 'risen' : swapped[which] === 'down' ? 'fallen'", "(swapped[which] === 'down' ? 'risen' : swapped[which] === 'up' ? 'fallen'")
 };
+const CARD_MUTANTS = {
+  'a demand-right card says price falls': s => s.replace("curve: 'demand', direction: 'right', price: 'up', quantity: 'up',\n      text: 'A heat wave", "curve: 'demand', direction: 'right', price: 'down', quantity: 'up',\n      text: 'A heat wave"),
+  'the frost shifts supply right': s => s.replace("{ id: 'frost-oranges', market: 'Oranges', curve: 'supply', direction: 'left'", "{ id: 'frost-oranges', market: 'Oranges', curve: 'supply', direction: 'right'"),
+  'notebooks price made certain': s => s.replace("steps: { demand: 2, supply: 1 }, price: 'either', quantity: 'up'", "steps: { demand: 2, supply: 1 }, price: 'up', quantity: 'up'"),
+  'lemonade quantity made certain': s => s.replace("steps: { demand: 1, supply: 2 }, price: 'up', quantity: 'either'", "steps: { demand: 1, supply: 2 }, price: 'up', quantity: 'down'"),
+  'rent ceiling above the price': s => s.replace("direction: 'ceiling', offset: -15", "direction: 'ceiling', offset: 15"),
+  'milk floor gives a shortage': s => s.replace("offset: 15, gap: 'surplus'", "offset: 15, gap: 'shortage'"),
+  'a card dropped': s => s.replace(/\n {4}\{ id: 'good-weather-corn'[\s\S]*?\},\n/, '\n'),
+  'a why of two sentences': s => s.replace("so demand shifts right.' },\n    { id: 'show-game-console'", "so demand shifts right. Bikes cost money.' },\n    { id: 'show-game-console'"),
+  'equal sizes in a both picture': s => s.replace('steps: { demand: 2, supply: 1 }', 'steps: { demand: 1, supply: 1 }')
+};
+for (const [name, mut] of Object.entries(CARD_MUTANTS)) {
+  const res = check(load(null, mut));
+  if (res.length === 0) { failed++; console.log('  FAIL mutant survived: ' + name); }
+  else { passed++; console.log('  mutant killed: ' + name + ' (' + res.length + ')'); }
+}
 for (const [name, mut] of Object.entries(MUTANTS)) {
   const res = check(load(mut));
   if (res.length === 0) { failed++; console.log('  FAIL mutant survived: ' + name); }
   else { passed++; console.log('  mutant killed: ' + name + ' (' + res.length + ')'); }
 }
-console.log(failed ? `sds-model: ${passed} passed, ${failed} FAILED` : `sds-model: ${passed} passed (${Object.keys(MUTANTS).length} mutants killed)`);
+console.log(failed ? `sds-model: ${passed} passed, ${failed} FAILED` : `sds-model: ${passed} passed (${Object.keys(MUTANTS).length + Object.keys(CARD_MUTANTS).length} mutants killed)`);
 process.exit(failed ? 1 : 0);

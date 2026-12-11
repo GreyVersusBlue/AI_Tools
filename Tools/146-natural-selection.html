@@ -5,28 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Natural Selection</title>
-<meta name="description" content="Light and dark moths on a tree trunk, for the projector: birds take the moths they can see, the survivors breed, and a generation at a time the share of dark moths changes with how sooty the bark is, on a live chart.">
+<meta name="description" content="Light and dark moths on a tree trunk, or finches with different beak depths, for the projector: the moths birds can see are eaten, the finches whose beaks suit the seeds eat best, the survivors breed, and a generation at a time the population changes, on a live chart.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/146-natural-selection.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/146-natural-selection.html">
 <meta property="og:title" content="Natural Selection — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Light and dark moths on a tree trunk, for the projector: birds take the moths they can see, the survivors breed, and a generation at a time the share of dark moths changes with how sooty the bark is, on a live chart.">
+<meta property="og:description" content="Light and dark moths on a tree trunk, or finches with different beak depths, for the projector: the moths birds can see are eaten, the finches whose beaks suit the seeds eat best, the survivors breed, and a generation at a time the population changes, on a live chart.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Natural Selection — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Light and dark moths on a tree trunk, for the projector: birds take the moths they can see, the survivors breed, and a generation at a time the share of dark moths changes with how sooty the bark is, on a live chart.">
+<meta name="twitter:description" content="Light and dark moths on a tree trunk, or finches with different beak depths, for the projector: the moths birds can see are eaten, the finches whose beaks suit the seeds eat best, the survivors breed, and a generation at a time the population changes, on a live chart.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%238a7f6c'/%3E%3Cpath d='M16 14 C11 6 3 7 3 14 C3 21 11 22 16 18 Z' fill='%23efe9dc' stroke='%232a2522' stroke-width='1.5'/%3E%3Cpath d='M16 14 C21 6 29 7 29 14 C29 21 21 22 16 18 Z' fill='%232a2522' stroke='%23efe9dc' stroke-width='1.5'/%3E%3C/svg%3E">
 <!-- 146 Natural Selection (improvement list S10, AI-244, 2026-12-07). A teacher-run projector simulation on the
      simulation kit (_shared/sim-kit.js; its header is the reference), laid out like 139 and 145.
 
-     PART 1 OF THREE (the spec's split): the moths, the chart and Step through the three phases. The finch beaks are
-     part 2; the presets, print, the mutation switch, the predict questions and the share link are part 3. BACKLOG.md's
-     146 section says what is left.
+     ALL THREE PARTS (the spec's split): the moths, the chart and Step through the three phases (AI-244); the finch
+     beaks (AI-275), chosen with the Example choice; and part 3 (AI-290): the seven presets ("Start from…" at the top of
+     the side column, each starts
+     paused, from the run's seed; SelectionModel.PRESETS), the mutation switch (each newborn the other colour with
+     chance 0.01, either way, whatever the bark), the three predict questions (SimKit.predict; each answer is worked
+     out from the model when it is revealed), the ?sim= share link (SimKit.state: the example, the seed and the
+     settings, so a link replays the same run from generation 0; validate() clamps every field) and the one-page
+     observation sheet (print-kit; Preview pages first).
 
      Every number comes from ONE place, Tools/natural-selection/ns-model.js (SelectionModel), pure and held by
      Tools/natural-selection/test/ns-model.test.mjs: survival dark 0.4 + 0.4 s and light 0.8 - 0.4 s, the next dark
@@ -41,16 +46,37 @@
      the generation, with a Bark strip under it showing how sooty the bark was in each generation; along the bottom,
      the generation and the three phases, the current one filled. A generation is three Steps (Predation: the moths
      the birds take fade and are ringed; Survivors: they are gone; Reproduction: the survivors' young are the next
-     generation), one a second at 1x when playing. Reduced motion: no fade, no bird; each Step swaps the picture.
+     generation), one a second at 1x when playing. Reduced motion: no fade and no dip; the bird is drawn still during
+     Predation, and each Step swaps the picture.
+
+     THE FINCHES (Example: Finch beaks). Every bird is modelled (ns-model.js: beaks from N(9.0, 1.0), best beak
+     7 + 5 H mm, survival exp(-(b - best)^2 / (2 * 1.5^2)), young = a random survivor's beak + N(0, v), refilled to N).
+     The tile holds a row of five beak silhouettes, 6 to 14 mm deep, standing over the histogram's axis where those
+     depths fall, then the histogram of beak depth (0.5 mm bars) with the best beak for the seeds marked; the chart is
+     the mean beak depth with the best beak dashed and a Seeds strip under it. The first phase is Starvation (the birds
+     that die are the faded tops of the bars), then Survivors, then Reproduction. Texts in the tile are dark on its
+     fixed sand colour in both themes, like the bark.
      Stage text is 28 logical px, which is 24 px or more as drawn at 1280 by 720.
 
-     Nothing is stored on this device (a sim writes no localStorage); the page always opens at the defaults. -->
+     The clean-up preset's bark is a schedule (sooty until generation 15, then clean): the soot slider moves by
+     itself at generation 15; moving it by hand ends the schedule. Reset replays the run, schedule and all.
+
+     PRINT: the observation sheet is built from elements (never markup strings) into #printArea, a direct child of
+     <body>: the setup, the statement that variation exists before the environment changes, a generation table
+     (0 to 10, filled in for the generations this run has reached and blank after), blank axes for the class's graph
+     and a claim, evidence and reasoning frame. Print builds it and prints; Preview builds it and opens the kit's
+     preview; Ctrl+P gets it on beforeprint.
+
+     Nothing is stored on this device (a sim writes no localStorage); the page always opens at the defaults, or at
+     what a ?sim= link carries. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/base.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/sim-kit.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
 <style>
   [hidden] { display: none !important; }
   body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
@@ -74,6 +100,13 @@
   .ns-now { fill: var(--card); stroke: var(--ink); stroke-width: 3.5; }
   .ns-band-edge { fill: none; stroke: var(--ink); stroke-width: 2; }
   .ns-tile-edge { fill: none; stroke: var(--ink); stroke-width: 2; }
+  .ns-best-line { fill: none; stroke: var(--ink); stroke-width: 3; stroke-dasharray: 9 6; }
+  /* the finch tile is the picture too: dark text on its fixed sand colour in both themes */
+  #svg .ns-tile-text { fill: #2a2522; }
+  .ns-tile-axis { stroke: #2a2522; stroke-width: 2.5; }
+  .ns-tile-best { stroke: #2a2522; stroke-width: 3; stroke-dasharray: 9 6; }
+  .ns-bar { fill: #5c4a36; }
+  .ns-bar.ns-taken { stroke: #c0392b; stroke-width: 2; stroke-dasharray: 5 3; }
 
   /* the bark and the moths are the picture: the same colours in both themes */
   .ns-taken { opacity: 0.3; animation: ns-fade 0.8s ease-out; }
@@ -86,11 +119,29 @@
   @media (prefers-reduced-motion: reduce) { #svg .ns-taken, #svg .ns-bird { animation: none; } }
 
   /* the readouts are read from the back of the room: 24 px and up */
-  #outs .sim-readouts, #outs .sim-readout > .sim-label { font-size: 1.5rem; }
-  #outs .sim-readout > .sim-value { font-size: 1.6rem; }
-  #outs [data-sim-part="value"] { white-space: normal; text-align: right; }
+  #outs .sim-readouts, #outs .sim-readout > .sim-label, #fouts .sim-readouts, #fouts .sim-readout > .sim-label { font-size: 1.5rem; }
+  #outs .sim-readout > .sim-value, #fouts .sim-readout > .sim-value { font-size: 1.6rem; }
+  #outs [data-sim-part="value"], #fouts [data-sim-part="value"] { white-space: normal; text-align: right; }
   .ns-note { margin: 0; font-size: 1.1rem; color: var(--muted); }
   .ns-key { margin: 0; font-size: 1.2rem; font-weight: 600; }
+  #exampleCtl .sim-choice { font-size: 1.2rem; }
+  .ns-start { margin: 0; }
+  /* in the side column, not the toolbar: sized by its longest option, it pushed the toolbar to two rows at 1280 px */
+  .ns-preset { font: inherit; font-size: 1.15rem; padding: 0.35rem 0.4rem; width: 100%; max-width: 100%; }
+  .ns-say { margin: 0; font-size: 1.2rem; }
+  .ns-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
+
+  /* the observation sheet (only ever on paper or in the preview) */
+  .ns-sheet-fact { margin: 0 0 0.12in; padding: 0.05in 0.1in; border: 1.5pt solid #000; font-weight: 600; }
+  .ns-sheet-row { display: flex; gap: 0.2in; align-items: flex-start; break-inside: avoid; margin: 0 0 0.12in; }
+  .ns-sheet-row > * { flex: 1 1 0; min-width: 0; }
+  .ns-sheet-row .sim-sheet-table { margin: 0 0 0.1in; }
+  .ns-sheet-row .sim-sheet-data td { height: 0.24in; padding-top: 0; padding-bottom: 0; }
+  .ns-sheet-row > .ns-sheet-left { flex: 1.25 1 0; }
+  .ns-setup { width: 100%; margin: 0 0 0.12in; }
+  .ns-setup th { width: auto; white-space: nowrap; }
+  .ns-blank h2 { margin: 0 0 0.04in; }
+  .ns-blank svg { display: block; width: 100%; height: auto; }
 </style>
 </head>
 <body>
@@ -98,7 +149,7 @@
   <div>
     <a class="back-link" href="../index.html">&larr; Toolkit</a>
     <h1>Natural Selection</h1>
-    <p class="sub">Birds take the moths they can see. Step through a generation, or press Play, and watch the share of dark moths change with the bark.</p>
+    <p class="sub">Birds take the moths they can see; finches whose beaks suit the seeds eat best. Step through a generation, or press Play, and watch the population change.</p>
   </div>
 </header>
 <main>
@@ -110,27 +161,50 @@
     <button type="button" class="sim-btn" id="faster" aria-label="Faster">+</button>
     <button type="button" class="sim-btn" id="reset">Reset</button>
     <button type="button" class="sim-btn" id="newrun">New random run</button>
+    <button type="button" class="sim-btn" id="ask">Predict</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
   </div>
+  <p class="share-note" id="shareNote" hidden></p>
   <div id="simApp" class="sim-app">
     <div id="stage" class="sim-stage paper-sheet">
       <svg id="svg" viewBox="0 0 900 600" role="img" aria-label="Moths on a tree trunk and a chart of the percent of dark moths"></svg>
     </div>
     <div id="panel" class="sim-side">
+      <p class="ns-start"><select id="preset" class="ns-preset" aria-label="Start from a preset"><option value="">Start from…</option></select></p>
+      <div id="exampleCtl"></div>
+      <p class="ns-say" id="presetSay" hidden></p>
       <div id="outs"></div>
+      <div id="fouts" hidden></div>
       <p class="ns-key" id="advantage"></p>
       <p class="ns-note" id="chance">Same trait, same environment: different runs differ by chance.</p>
       <p class="ns-key" id="fixed" hidden></p>
       <p class="ns-note" id="each" hidden></p>
       <div id="ctl"></div>
-      <p class="ns-note">A model, inspired by the peppered moth: a moth's young look like it. No moth ever changes colour; the population changes because of which moths survive to breed.</p>
-      <p class="ns-note">A generation is three Steps: Predation (the moths the birds take are ringed and fade; the picture shows the number each survival chance predicts), Survivors, Reproduction. Under the chart, the Bark strip shows how sooty the bark was in each generation.</p>
+      <div id="fctl" hidden></div>
+      <p class="ns-actions"><button type="button" class="secondary sim-btn" id="preview">Preview pages</button>
+      <button type="button" class="sim-btn" id="print">Print observation sheet</button></p>
+      <div id="mothNotes">
+        <p class="ns-note">A model, inspired by the peppered moth: a moth's young look like it. No moth ever changes colour; the population changes because of which moths survive to breed.</p>
+        <p class="ns-note">A generation is three Steps: Predation (the moths the birds take are ringed and fade; the picture shows the number each survival chance predicts), Survivors, Reproduction. Under the chart, the Bark strip shows how sooty the bark was in each generation.</p>
+        <p class="ns-note">With the mutation switch on, each newborn has a 1 in 100 chance of being a different colour from its parent, dark or light alike, whatever the bark is like. The bark does not decide which colour is born; it decides which moths the birds find. (Real mutations are far rarer; 1 in 100 is used so that you can see them.)</p>
+      </div>
+      <div id="finchNotes" hidden>
+        <p class="ns-note">A model, inspired by the Galápagos ground finches: a finch's young have beaks like its own, give or take a little. In this model each young finch has one parent. No finch's beak changes to suit the seeds; the average beak changes because of which finches survive to breed.</p>
+        <p class="ns-note">A generation is three Steps: Starvation (the faded tops of the bars are the finches that died), Survivors, Reproduction. Each bar counts the finches with that beak depth; the beaks above the bars show what 6, 8, 10, 12 and 14 mm deep look like (a wider range than any one species). On the chart the dashed line is the best beak for the seeds, and the Seeds strip shows how hard the seeds were in each generation.</p>
+      </div>
     </div>
   </div>
 </main>
+<div id="printArea" class="pk-paper"></div>
 <script src="../_shared/grouping.js"></script>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
 <script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="natural-selection/ns-model.js"></script>
@@ -148,12 +222,17 @@
   var BAND0 = 476, BAND1 = 504;
   var STRIP_Y = 536, STRIP_H = 50;
 
+  var F = M.FINCH;
   var S = {
+    example: 'moths',          /* 'moths' | 'finches' */
     seed: Grouping.newSeed(),
     s: M.LIMITS.soot.value / 100,
     p0: M.LIMITS.start.value / 100,
     N: M.LIMITS.size.value,
     randomness: true,
+    mutation: false,           /* part 3: each newborn the other colour with chance M.MUTATION */
+    schedule: null,            /* part 3: the bark over time, { from, at, to } (the clean-up preset), or null */
+    survLog: [],               /* the share of the population that survived each generation's first phase */
     gen: 0,
     p: 0,
     phase: null,               /* null at generation 0, then 'predation' | 'survivors' | 'reproduction' */
@@ -161,8 +240,19 @@
     taken: null,               /* the last predation's counts */
     pending: null,             /* the next generation, worked out at predation */
     sootLog: [],               /* the soot during each generation's predation */
+    /* the finches */
+    H: F.hardness.value / 100,
+    v: F.vary.value,
+    Nf: F.size.value,
+    beaks: [],
+    alive: null,               /* the last starvation: alive[i] for beaks[i] */
+    starved: null,             /* its counts */
+    hLog: [],                  /* the hardness during each generation's starvation */
+    over: false,               /* no finch survived */
+    lastSurvived: null,        /* the share that survived the last starvation */
     version: 0
   };
+  function finches() { return S.example === 'finches'; }
   var rec = SimKit.recorder({ max: 2000 });
 
   function rngFor(tag) { return Grouping.rng(S.seed + ':' + S.gen + ':' + tag); }
@@ -214,24 +304,37 @@
     flecks.forEach(function (f) { f.setAttribute('fill-opacity', o.toFixed(3)); });
   }
 
-  /* the chart's frame: title, y gridlines and ticks every 25, the axis label, the Bark label */
-  (function drawChartFrame() {
-    el('text', { x: (CX0 + CX1) / 2 - 20, y: 38, 'text-anchor': 'middle', 'class': 'ns-title', 'data-text': 'title' }, gChart, 'Dark moths (%)');
-    for (var v = 0; v <= 100; v += 25) {
-      var y = CY1 - (CY1 - CY0) * v / 100;
-      if (v > 0) el('line', { x1: CX0, y1: y, x2: CX1, y2: y, 'class': 'ns-grid' }, gChart);
-      el('text', { x: CX0 - 10, y: y + 10, 'text-anchor': 'end', 'class': 'ns-tick', 'data-text': 'ytick' }, gChart, String(v));
+  /* the chart's frame: title, y gridlines and five ticks, the axis label, the strip's label. Moths: percent dark,
+     0 to 100. Finches: mean beak depth, 6 to 14 mm, with a key for the dashed best-beak line. */
+  var MM_LO = 6, MM_HI = 14;
+  function drawChartFrame() {
+    clear(gChart);
+    var f = finches();
+    el('text', { x: (CX0 + CX1) / 2 - 20, y: 38, 'text-anchor': 'middle', 'class': 'ns-title', 'data-text': 'title' }, gChart, f ? 'Mean beak (mm)' : 'Dark moths (%)');
+    for (var i = 0; i <= 4; i++) {
+      var y = CY1 - (CY1 - CY0) * i / 4;
+      if (i > 0) el('line', { x1: CX0, y1: y, x2: CX1, y2: y, 'class': 'ns-grid' }, gChart);
+      el('text', { x: CX0 - 10, y: y + 10, 'text-anchor': 'end', 'class': 'ns-tick', 'data-text': 'ytick' }, gChart, String(f ? MM_LO + i * (MM_HI - MM_LO) / 4 : i * 25));
     }
     el('line', { x1: CX0, y1: CY0, x2: CX0, y2: CY1, 'class': 'ns-axis' }, gChart);
     el('line', { x1: CX0, y1: CY1, x2: CX1, y2: CY1, 'class': 'ns-axis' }, gChart);
     el('text', { x: (CX0 + CX1) / 2, y: 462, 'text-anchor': 'middle', 'data-text': 'xlabel' }, gChart, 'Generation');
-    el('text', { x: CX0 - 10, y: BAND1 - 5, 'text-anchor': 'end', 'data-text': 'bark' }, gChart, 'Bark');
-  })();
+    var strip = el('text', { x: CX0 - 10, y: BAND1 - 5, 'text-anchor': 'end', 'data-text': 'bark' }, gChart, f ? 'Seeds' : 'Bark');
+    /* measured: in a wide font (DejaVu) "Seeds" is wider than the gap between the tile and the strip; fit it, same size */
+    var room = CX0 - 10 - (TX + TW + 12);
+    if (strip.getBBox().width > room) { strip.setAttribute('textLength', room); strip.setAttribute('lengthAdjust', 'spacingAndGlyphs'); }
+    if (f) {
+      el('line', { x1: 668, y1: 72, x2: 708, y2: 72, 'class': 'ns-best-line' }, gChart);
+      el('text', { x: 716, y: 82, 'class': 'ns-tick', 'data-text': 'key' }, gChart, 'best beak');
+    }
+  }
 
   /* ── the moths ── */
   var MOTH = {
-    dark: { fill: '#2a2522', stroke: '#f3efe6', spot: '#5b534c' },
-    light: { fill: '#efe9dc', stroke: '#2a2522', spot: '#6d655b' }
+    /* each outline is a shade of the moth's own colour, so a dark moth disappears into sooty bark and a light one
+       into clean bark (a light outline on a dark moth stood out on soot: the part 1 verifier's note) */
+    dark: { fill: '#2a2522', stroke: '#4a433d', spot: '#5b534c' },
+    light: { fill: '#efe9dc', stroke: '#b9b09f', spot: '#a69c8a' }
   };
   var WING_L = 'M0 -5 L-15 -9 C-16 -3 -13 3 -9 6 L-4 9 L0 5 Z', WING_R = 'M0 -5 L15 -9 C16 -3 13 3 9 6 L4 9 L0 5 Z';
   function drawMoth(m, parent) {
@@ -266,10 +369,69 @@
     }
   }
 
+  /* ── the finch tile: a row of beak silhouettes over the histogram of beak depth ── */
+  var SAND = '#efe6d2';
+  var HX0 = 30, HPX = 48;                     /* tile x of 5 mm, and px per mm (5 to 15 mm over 480 px) */
+  var HEAD_Y = 64, BEST_Y = 150, PLOT_TOP = 170, AXIS_Y = 392, TICK_Y = 428, ALABEL_Y = 478;
+  function hx(mm) { return HX0 + HPX * (mm - F.bins.lo); }
+  var gFinch = el('g', { id: 'finch', transform: 'translate(' + TX + ' ' + TY + ')' }, svg);
+  svg.insertBefore(gFinch, gChart);
+  var gBars, gBest, bestText;
+  (function drawFinchTile() {
+    el('rect', { x: 0, y: 0, width: TW, height: TH, fill: SAND }, gFinch);
+    /* five heads facing right; beak depth in proportion to the mm it stands for, centred on that depth's axis position */
+    [6, 8, 10, 12, 14].forEach(function (mm) {
+      var d = mm * 2.6, L = 10 + mm * 1.6, R = 24;
+      var g = el('g', { 'class': 'ns-head', 'data-beak': String(mm) }, gFinch);
+      var hc = hx(mm) - (2 * R + L) / 2 + R, bx = hc + R - 6, cy = HEAD_Y;
+      el('circle', { cx: r1(hc), cy: cy, r: R, fill: '#3b3530' }, g);
+      el('path', { d: 'M' + r1(bx) + ' ' + r1(cy - d / 2) + ' Q' + r1(bx + L * 0.6) + ' ' + r1(cy - d / 2) + ' ' + r1(bx + L) + ' ' + r1(cy + d * 0.08) +
+        ' Q' + r1(bx + L * 0.5) + ' ' + r1(cy + d / 2) + ' ' + r1(bx) + ' ' + r1(cy + d / 2) + ' Z', fill: '#c9a36a', stroke: '#3b3530', 'stroke-width': 2, 'stroke-linejoin': 'round' }, g);
+      el('line', { x1: r1(bx), y1: r1(cy + d * 0.05), x2: r1(bx + L * 0.85), y2: r1(cy + d * 0.07), stroke: '#3b3530', 'stroke-width': 1.5 }, g);
+      el('circle', { cx: r1(hc + 6), cy: cy - 7, r: 4.5, fill: '#f3efe6' }, g);
+      el('circle', { cx: r1(hc + 7), cy: cy - 7, r: 2.2, fill: '#1b1f24' }, g);
+    });
+    gBars = el('g', { id: 'bars' }, gFinch);
+    gBest = el('g', { id: 'best' }, gFinch);
+    el('line', { x1: HX0, y1: AXIS_Y, x2: HX0 + HPX * (F.bins.hi - F.bins.lo), y2: AXIS_Y, 'class': 'ns-tile-axis' }, gFinch);
+    [6, 8, 10, 12, 14].forEach(function (mm) {
+      el('line', { x1: hx(mm), y1: AXIS_Y, x2: hx(mm), y2: AXIS_Y + 8, 'class': 'ns-tile-axis' }, gFinch);
+      el('text', { x: hx(mm), y: TICK_Y, 'text-anchor': 'middle', 'class': 'ns-tile-text', 'data-text': 'btick' }, gFinch, String(mm));
+    });
+    el('text', { x: TW / 2, y: ALABEL_Y, 'text-anchor': 'middle', 'class': 'ns-tile-text', 'data-text': 'blabel' }, gFinch, 'Beak depth (mm)');
+  })();
+  function drawFinches() {
+    clear(gBars); clear(gBest);
+    var all = M.histogram(S.beaks), live = S.alive && S.phase !== 'reproduction' && S.phase !== null ? M.histogram(S.beaks, S.alive) : all;
+    var top = Math.max(Math.round(0.2 * S.beaks.length), Math.max.apply(null, all), 1);
+    var k = (AXIS_Y - PLOT_TOP) / top, bw = HPX * F.bins.width;
+    all.forEach(function (n, i) {
+      var x = r1(HX0 + i * bw + 1), w = r1(bw - 2), alive = live[i], hA = alive * k, hAll = n * k;
+      if (alive) el('rect', { x: x, y: r1(AXIS_Y - hA), width: w, height: r1(hA), 'class': 'ns-bar', 'data-bar': String(i) }, gBars);
+      if (S.phase === 'predation' && n > alive) el('rect', { x: x, y: r1(AXIS_Y - hAll), width: w, height: r1(hAll - hA), 'class': 'ns-bar ns-taken', 'data-died': String(n - alive) }, gBars);
+    });
+    /* the best beak for the seeds that will be (or were, during this generation's starvation) eaten */
+    var h = S.phase === 'predation' || S.phase === 'survivors' ? S.hLog[S.gen] : S.H, best = M.bestBeak(h), bx = hx(best);
+    el('line', { x1: r1(bx), y1: BEST_Y + 10, x2: r1(bx), y2: AXIS_Y, 'class': 'ns-tile-best', 'data-best': M.mm1(best) }, gBest);
+    bestText = el('text', { x: r1(bx), y: BEST_Y, 'text-anchor': 'middle', 'class': 'ns-tile-text', 'data-text': 'best' }, gBest, 'Best for these seeds: ' + M.mm1(best) + ' mm');
+    var w2 = bestText.getBBox().width / 2;
+    bestText.setAttribute('x', r1(Math.min(Math.max(bx, w2 + 6), TW - w2 - 6)));
+    /* the population's mean, a small mark under the axis */
+    var m = M.mean(S.phase === 'survivors' && S.starved ? S.starved.survivors : S.beaks);
+    if (isFinite(m)) { var mx = hx(Math.min(Math.max(m, F.bins.lo), F.bins.hi)); el('path', { d: 'M' + r1(mx) + ' ' + (AXIS_Y + 1) + ' l-7 11 h14 Z', fill: '#c0392b', 'data-mean': M.mm2(m) }, gBest); }
+  }
+
   /* ── the chart ── */
   function chartMax() { return Math.max(10, Math.ceil(S.gen / 10) * 10); }
   function gx(g) { return CX0 + (CX1 - CX0) * g / chartMax(); }
   function py(pct) { return CY1 - (CY1 - CY0) * pct / 100; }
+  function pmm(mm) { return CY1 - (CY1 - CY0) * (Math.min(Math.max(mm, MM_LO), MM_HI) - MM_LO) / (MM_HI - MM_LO); }
+  function yOf(d) { return finches() ? pmm(d.vals.mean) : py(d.vals.dark); }
+  var SOFT = [236, 222, 189], HARD = [110, 74, 38];
+  function seedColour(h) {
+    var c = SOFT.map(function (v, i) { return Math.round(v + (HARD[i] - v) * h); });
+    return 'rgb(' + c.join(',') + ')';
+  }
   function drawPlot() {
     clear(gPlot);
     var max = chartMax();
@@ -279,18 +441,21 @@
       el('text', { x: gx(g), y: CY1 + 38, 'text-anchor': g === max ? 'end' : g === 0 ? 'middle' : 'middle', 'class': 'ns-tick', 'data-text': 'xtick' }, gPlot, String(g));
     });
     /* the Bark strip: each generation's soot */
+    var f = finches(), log = f ? S.hLog : S.sootLog, now = f ? S.H : S.s, best = [];
     for (var g = 0; g <= S.gen && g < max; g++) {
-      var s = g < S.sootLog.length ? S.sootLog[g] : S.s;
-      el('rect', { x: r1(gx(g)), y: BAND0, width: r1(gx(g + 1) - gx(g)) + 0.5, height: BAND1 - BAND0, fill: barkColour(s), 'data-band': String(g) }, gPlot);
+      var s = g < log.length && log[g] !== undefined ? log[g] : now;
+      el('rect', { x: r1(gx(g)), y: BAND0, width: r1(gx(g + 1) - gx(g)) + 0.5, height: BAND1 - BAND0, fill: f ? seedColour(s) : barkColour(s), 'data-band': String(g) }, gPlot);
+      if (f) best.push(r1(gx(g)) + ',' + r1(pmm(M.bestBeak(s))), r1(gx(g + 1)) + ',' + r1(pmm(M.bestBeak(s))));
     }
     el('rect', { x: CX0, y: BAND0, width: CX1 - CX0, height: BAND1 - BAND0, 'class': 'ns-band-edge' }, gPlot);
+    if (f && best.length) el('polyline', { points: best.join(' '), 'class': 'ns-best-line', id: 'nsBest' }, gPlot);
     var data = rec.data();
     if (data.length) {
-      var pts = data.map(function (d) { return r1(gx(d.t)) + ',' + r1(py(d.vals.dark)); }).join(' ');
+      var pts = data.map(function (d) { return r1(gx(d.t)) + ',' + r1(yOf(d)); }).join(' ');
       el('polyline', { points: pts, 'class': 'ns-line', id: 'nsLine' }, gPlot);
-      if (data.length <= 41) data.forEach(function (d) { el('circle', { cx: r1(gx(d.t)), cy: r1(py(d.vals.dark)), r: 4.5, 'class': 'ns-dot' }, gPlot); });
+      if (data.length <= 41) data.forEach(function (d) { el('circle', { cx: r1(gx(d.t)), cy: r1(yOf(d)), r: 4.5, 'class': 'ns-dot' }, gPlot); });
       var last = data[data.length - 1];
-      el('circle', { cx: r1(gx(last.t)), cy: r1(py(last.vals.dark)), r: 7, 'class': 'ns-now' }, gPlot);
+      el('circle', { cx: r1(gx(last.t)), cy: r1(yOf(last)), r: 7, 'class': 'ns-now' }, gPlot);
     }
   }
 
@@ -317,17 +482,21 @@
   }
   function drawStrip() {
     stripParts.gen.textContent = 'Generation ' + S.gen;
-    M.PHASES.forEach(function (ph) { stripParts[ph].g.classList.toggle('is-on', S.phase === ph); });
+    var names = finches() ? M.FINCH_PHASE_NAMES : M.PHASE_NAMES;
+    M.PHASES.forEach(function (ph) { stripParts[ph].g.classList.toggle('is-on', S.phase === ph); stripParts[ph].text.textContent = names[ph]; });
     layoutStrip();
   }
 
   var drawn = -1;
   function render() {
     svg.classList.toggle('ns-still', SimKit.motion.reduced());
-    paintBark();
+    var f = finches();
+    gBark.style.display = gMoths.style.display = gBird.style.display = f ? 'none' : '';
+    gFinch.style.display = f ? '' : 'none';
+    if (!f) paintBark();
     drawPlot();
     drawStrip();
-    if (drawn !== S.version) { drawMoths(); drawn = S.version; }
+    if (drawn !== S.version) { if (f) { clear(gMoths); clear(gBird); drawFinches(); } else drawMoths(); drawn = S.version; }
   }
 
   /* ── the side column ── */
@@ -338,6 +507,7 @@
     { id: 'dark', label: 'Dark moths' },
     { id: 'survDark', label: 'Dark: survive to breed' },
     { id: 'survLight', label: 'Light: survive to breed' },
+    { id: 'survived', label: 'Share that survived this generation' },
     { id: 'bark', label: 'Bark' }
   ]);
   var panel = window.panel = SimKit.controls($('ctl'), [
@@ -348,14 +518,45 @@
     { type: 'slider', id: 'size', label: 'Population size', min: M.LIMITS.size.min, max: M.LIMITS.size.max, step: M.LIMITS.size.step,
       value: M.LIMITS.size.value, format: function (v) { return v + ' moths'; }, hint: 'Changing it starts the run again.' },
     { type: 'toggle', id: 'randomness', label: 'Chance events (randomness) on', value: true,
-      hint: 'Off: each generation is exactly what the survival chances predict. On: which survivors happen to leave more young is a matter of chance, so the next generation can differ from the survivors’ mix.' }
+      hint: 'Off: each generation is exactly what the survival chances predict. On: which survivors happen to leave more young is a matter of chance, so the next generation can differ from the survivors’ mix.' },
+    { type: 'toggle', id: 'mutation', label: 'A few newborns are the other colour (mutation)', value: false,
+      hint: 'Each newborn has a 1 in 100 chance of being a different colour from its parent, whatever the bark is like.' }
   ], { legend: 'The moths and their bark' });
+  var fouts = window.fouts = SimKit.readouts($('fouts'), [
+    { id: 'fgen', label: 'Generation' },
+    { id: 'fphase', label: 'Phase' },
+    { id: 'fmean', label: 'Mean beak depth' },
+    { id: 'fbest', label: 'Best beak for these seeds' },
+    { id: 'fsurv', label: 'Share that survived this generation' },
+    { id: 'fseeds', label: 'Seeds' }
+  ]);
+  var fpanel = window.fpanel = SimKit.controls($('fctl'), [
+    { type: 'slider', id: 'hardness', label: 'Seed hardness', min: F.hardness.min, max: F.hardness.max, step: F.hardness.step,
+      value: F.hardness.value, format: function (v) { return M.hardnessWords(v / 100); },
+      hint: 'Harder seeds suit deeper beaks: the best beak runs from 7.0 mm on the softest seeds to 12.0 mm on the hardest.' },
+    { type: 'slider', id: 'fsize', label: 'Population size', min: F.size.min, max: F.size.max, step: F.size.step,
+      value: F.size.value, format: function (v) { return v + ' finches'; }, hint: 'Changing it starts the run again.' },
+    { type: 'slider', id: 'vary', label: 'Differences between parent and child (mm)', min: F.vary.min, max: F.vary.max, step: F.vary.step,
+      value: F.vary.value, format: function (v) { return v.toFixed(1) + ' mm'; },
+      hint: 'A young finch’s beak is its parent’s, give or take about this much, by chance.' }
+  ], { legend: 'The finches and their seeds' });
+  var example = window.example = SimKit.controls($('exampleCtl'), [
+    { type: 'choice', id: 'example', label: 'Example', options: [{ value: 'moths', label: 'Moths' }, { value: 'finches', label: 'Finch beaks' }], value: 'moths' }
+  ]);
 
   function phaseWords() {
     if (S.phase === null) return 'Ready';
-    return M.PHASE_NAMES[S.phase];
+    return (finches() ? M.FINCH_PHASE_NAMES : M.PHASE_NAMES)[S.phase];
+  }
+  function genWords() { return finches() ? M.finchGenWords(S.gen, M.mean(S.beaks)) : M.genWords(S.gen, S.p); }
+  function describeFinches() {
+    var head = M.finchGenWords(S.gen, M.mean(S.beaks)) + ' Seeds: ' + M.hardnessWords(S.H).toLowerCase() + ', best beak ' + M.mm1(M.bestBeak(S.H)) + ' mm.';
+    if (S.phase === 'predation' && S.starved) return head + ' ' + M.starveWords(S.starved.died, S.beaks.length);
+    if (S.phase === 'survivors' && S.starved) return head + ' ' + M.finchSurvivorWords(S.starved.survivors.length, M.mean(S.starved.survivors));
+    return head + ' ' + S.beaks.length + ' finches.';
   }
   function describe() {
+    if (finches()) return describeFinches();
     var c = M.shownCounts(S.p, S.N);
     var head = M.genWords(S.gen, S.p) + ' Bark: ' + M.sootWords(S.s).toLowerCase() + '.';
     if (S.phase === 'predation' && S.taken) return head + ' ' + M.predationWords(S.taken);
@@ -363,16 +564,35 @@
     return head + ' ' + c.dark + ' dark and ' + c.light + ' light moths shown.';
   }
   function showSide() {
+    var f = finches();
+    $('outs').hidden = $('ctl').hidden = $('mothNotes').hidden = f;
+    $('fouts').hidden = $('fctl').hidden = $('finchNotes').hidden = !f;
+    if (f) {
+      fouts.setText('fgen', String(S.gen));
+      fouts.setText('fphase', phaseWords());
+      fouts.setText('fmean', M.mm2(M.mean(S.beaks)) + ' mm');
+      fouts.setText('fbest', M.mm1(M.bestBeak(S.H)) + ' mm');
+      fouts.setText('fsurv', S.lastSurvived === null ? '—' : M.pct1(S.lastSurvived) + '%');
+      fouts.setText('fseeds', M.hardnessWords(S.H));
+      $('advantage').textContent = M.finchAdvantageWords(S.H);
+      $('fixed').textContent = M.GONE_WORDS;
+      $('fixed').hidden = !S.over;
+      $('chance').hidden = false;
+      $('each').hidden = true;
+      svg.setAttribute('aria-label', 'A row of finch beaks over a histogram of beak depth, and a chart of the mean beak depth. ' + describe());
+      return;
+    }
     var sv = M.survival(S.s);
     outs.setText('gen', String(S.gen));
     outs.setText('phase', phaseWords());
     outs.setText('dark', M.pct1(S.p) + '%');
     outs.setText('survDark', M.pct0(sv.dark) + '%');
     outs.setText('survLight', M.pct0(sv.light) + '%');
+    outs.setText('survived', S.survLog[S.gen] === undefined ? '—' : M.pct1(S.survLog[S.gen]) + '%');
     outs.setText('bark', M.sootWords(S.s));
     $('advantage').textContent = M.advantageWords(S.s);
-    $('fixed').textContent = M.fixedWords(S.p);
-    $('fixed').hidden = !M.fixedWords(S.p);
+    $('fixed').textContent = M.fixedWords(S.p, S.mutation);
+    $('fixed').hidden = !M.fixedWords(S.p, S.mutation);
     $('chance').hidden = !S.randomness;
     var c = M.shownCounts(S.p, S.N);
     $('each').hidden = c.shown === S.N;
@@ -383,42 +603,104 @@
 
   /* ── a run ── */
   function startRun() {
-    S.gen = 0; S.p = S.p0; S.phase = null; S.taken = null; S.pending = null; S.sootLog = [];
-    S.moths = M.population(S.p, S.N, TW, TH, rngFor('place'));
-    rec.clear(); rec.push(0, { dark: S.p * 100 });
+    S.gen = 0; S.p = S.p0; S.phase = null; S.taken = null; S.pending = null; S.sootLog = []; S.survLog = [];
+    S.alive = null; S.starved = null; S.hLog = []; S.over = false; S.lastSurvived = null;
+    /* the clean-up preset's bark starts sooty again on Reset */
+    if (S.schedule && !finches()) { S.s = S.schedule.from; panel.set('soot', Math.round(S.s * 100), { silent: true }); }
+    rec.clear();
+    if (finches()) {
+      S.moths = [];
+      S.beaks = M.founders(S.Nf, rngFor('founders'));
+      rec.push(0, { mean: M.mean(S.beaks) });
+    } else {
+      S.moths = M.population(S.p, S.N, TW, TH, rngFor('place'));
+      rec.push(0, { dark: S.p * 100 });
+    }
     S.version++;
+  }
+  /* one finch phase: Starvation, Survivors, Reproduction; returns what to announce */
+  function stepFinches() {
+    if (S.over) return M.GONE_WORDS;
+    if (S.phase === null || S.phase === 'reproduction') {
+      S.starved = M.starve(S.beaks, S.H, rngFor('starve'));
+      S.alive = S.starved.alive;
+      S.hLog[S.gen] = S.H;
+      S.lastSurvived = S.starved.survivors.length / S.beaks.length;
+      S.survLog[S.gen] = S.lastSurvived;
+      S.phase = 'predation';
+      S.version++;
+      return M.starveWords(S.starved.died, S.beaks.length);
+    }
+    if (S.phase === 'predation') {
+      S.phase = 'survivors';
+      S.version++;
+      return M.finchSurvivorWords(S.starved.survivors.length, M.mean(S.starved.survivors));
+    }
+    if (!S.starved.survivors.length) {
+      S.over = true;
+      S.version++;
+      if (loop.running) loop.pause('end');
+      return M.GONE_WORDS;
+    }
+    S.beaks = M.breed(S.starved.survivors, S.Nf, S.v, rngFor('young'));   /* seeded by the parents' generation, as the moths' young are */
+    S.gen++;
+    S.alive = null;
+    rec.push(S.gen, { mean: M.mean(S.beaks) });
+    S.phase = 'reproduction';
+    S.version++;
+    return M.finchReproductionWords(S.gen, M.mean(S.beaks));
+  }
+  /* the clean-up preset: at its generation the bark changes by itself, the slider with it. Returns what to say. */
+  function followSchedule() {
+    var sc = S.schedule, to = sc ? M.sootAt(sc, S.gen) : S.s;
+    if (!sc || to === S.s) return '';
+    S.s = to;
+    panel.set('soot', Math.round(to * 100), { silent: true });
+    return 'Generation ' + S.gen + ': the air is cleaned up, and the bark is now ' + M.sootWords(to).toLowerCase() + '. ';
   }
   /* one phase; returns what to announce */
   function stepPhase() {
+    if (finches()) return stepFinches();
     if (S.phase === null || S.phase === 'reproduction') {
+      var news = followSchedule();
       var t = M.taken(S.moths, S.s, rngFor('take'));
       S.moths = t.moths; S.taken = t;
-      S.pending = M.generation(S.p, S.N, S.s, S.randomness, rngFor('young'));
+      S.pending = M.generation(S.p, S.N, S.s, S.randomness, rngFor('young'), S.mutation);
+      S.pending.mutation = S.mutation;
       S.sootLog[S.gen] = S.s;
+      var sv = M.survival(S.s);
+      S.survLog[S.gen] = S.p * sv.dark + (1 - S.p) * sv.light;
       S.phase = 'predation';
       S.version++;
-      return M.predationWords(t);
+      return news + M.predationWords(t);
     }
     if (S.phase === 'predation') {
       S.phase = 'survivors';
       S.version++;
       return M.survivorWords(S.taken);
     }
+    /* the mutation switch turned during this generation: its young are worked out again, from the same draws */
+    if (S.pending.mutation !== S.mutation) {
+      S.pending = M.generation(S.p, S.N, S.sootLog[S.gen], S.randomness, rngFor('young'), S.mutation);
+      S.pending.mutation = S.mutation;
+    }
+    var young = S.pending;
     S.gen++;
-    S.p = S.pending.p;
+    S.p = young.p;
     S.pending = null;
     S.moths = M.population(S.p, S.N, TW, TH, rngFor('place'));
     rec.push(S.gen, { dark: S.p * 100 });
     S.phase = 'reproduction';
     S.version++;
-    return M.reproductionWords(S.gen, S.p);
+    return M.reproductionWords(S.gen, S.p, young.mutation ? young : null);
   }
 
   var loop = window.loop = SimKit.loop({
     dt: 1,
     step: function () {
-      var said = stepPhase();
-      if (S.phase === 'reproduction') announcer.announce(M.genWords(S.gen, S.p));
+      var was = S.version, said = stepPhase();
+      if (S.over && S.version !== was) announcer.announce(said);
+      else if (S.phase === 'reproduction') announcer.announce(genWords());
       return said;
     },
     draw: function () { refresh(); },
@@ -430,7 +712,7 @@
   loop.on('pause', function (reason) {
     playBtn.textContent = 'Play';
     if (reason === 'hidden') announcer.announce(loop.hiddenNote);
-    else if (reason === 'user') announcer.announce('Paused. ' + M.genWords(S.gen, S.p));
+    else if (reason === 'user') announcer.announce('Paused. ' + genWords());
   });
   loop.on('speed', function () { showSpeed(); announcer.announce('Speed ' + loop.speed + 'x.'); });
   function play() { if (loop.running) loop.pause('user'); else loop.play(); }
@@ -438,7 +720,7 @@
     if (loop.running) loop.pause('user');
     var said = stepPhase();
     refresh();
-    announcer.announce(S.phase === 'reproduction' ? M.genWords(S.gen, S.p) + ' ' + said : said, { throttleMs: 0 });
+    announcer.announce(S.phase === 'reproduction' && !S.over ? genWords() + ' ' + said : said, { throttleMs: 0 });
   }
   function reset() { loop.reset(); announcer.announce('Back to generation 0. ' + describe(), { throttleMs: 0 }); }
   function newRun() {
@@ -453,9 +735,13 @@
   $('reset').addEventListener('click', reset);
   $('newrun').addEventListener('click', newRun);
   panel.onChange(function (id, val) {
+    clearSay();
     if (id === 'soot') {
-      S.s = val / 100; refresh();
+      S.s = val / 100; S.schedule = null; refresh();
       announcer.announce('Bark: ' + M.sootWords(S.s).toLowerCase() + '. ' + M.advantageWords(S.s));
+    } else if (id === 'mutation') {
+      S.mutation = !!val; refresh();
+      announcer.announce(S.mutation ? 'Mutation on: each newborn has a 1 in 100 chance of being a different colour from its parent.' : 'Mutation off: every newborn is its parent’s colour.');
     } else if (id === 'start' || id === 'size') {
       if (id === 'start') S.p0 = val / 100; else S.N = val;
       loop.reset();
@@ -465,29 +751,301 @@
       announcer.announce(S.randomness ? 'Chance events on.' : 'Chance events off: each generation is exactly what the survival chances predict.');
     }
   });
+  fpanel.onChange(function (id, val) {
+    clearSay();
+    if (id === 'hardness') {
+      S.H = val / 100; S.version++; refresh();
+      announcer.announce('Seeds: ' + M.hardnessWords(S.H).toLowerCase() + '. ' + M.finchAdvantageWords(S.H));
+    } else if (id === 'fsize') {
+      S.Nf = val;
+      loop.reset();
+      announcer.announce('Starting again. ' + describe());
+    } else if (id === 'vary') {
+      S.v = val; refresh();
+      announcer.announce('Differences between parent and child: about ' + val.toFixed(1) + ' mm.');
+    }
+  });
+  /* the Example choice: the run starts again on the other example */
+  function useExample(val, quiet) {
+    S.example = val === 'finches' ? 'finches' : 'moths';
+    example.set('example', S.example, { silent: true });
+    drawChartFrame();
+    loop.reset();
+    if (!quiet) announcer.announce((finches() ? 'Finch beaks. ' : 'Moths. ') + describe(), { throttleMs: 0 });
+  }
+  example.onChange(function (id, val) { clearSay(); useExample(val); });
+
+  /* ── the presets: each starts paused, from the run's seed ── */
+  var sayEl = $('presetSay');
+  function clearSay() { sayEl.textContent = ''; sayEl.hidden = true; }
+  /* put a whole setup in place and start the run: the fields of M.presetSetup(), plus seed (optional) */
+  function applySetup(c) {
+    loop.pause('user');
+    if (c.seed !== undefined) S.seed = c.seed;
+    S.schedule = c.soot && typeof c.soot === 'object' ? { from: c.soot.from, at: c.soot.at, to: c.soot.to } : null;
+    S.s = S.schedule ? S.schedule.from : c.soot;
+    S.p0 = c.start; S.N = c.size; S.randomness = !!c.randomness; S.mutation = !!c.mutation;
+    S.H = c.hardness; S.Nf = c.fsize; S.v = c.vary;
+    panel.setValues({ soot: Math.round(S.s * 100), start: Math.round(S.p0 * 100), size: S.N, randomness: S.randomness, mutation: S.mutation }, { silent: true });
+    fpanel.setValues({ hardness: Math.round(S.H * 100), fsize: S.Nf, vary: S.v }, { silent: true });
+    useExample(c.example, true);
+  }
+  var presetSel = $('preset');
+  M.PRESETS.forEach(function (p) {
+    var o = document.createElement('option'); o.value = p.id; o.textContent = p.label; presetSel.appendChild(o);
+  });
+  function preset(id) {
+    var p = M.presetById(id);
+    if (!p) return;
+    if (gate.open !== null) gate.close();
+    applySetup(M.presetSetup(p));
+    sayEl.textContent = p.say; sayEl.hidden = false;
+    announcer.announce(p.label + '. ' + p.say + ' ' + describe(), { throttleMs: 0 });
+  }
+  presetSel.addEventListener('change', function () { preset(this.value); this.value = ''; });
+
+  /* ── the predictions: each answer is worked out from the model when it is revealed ── */
+  var panelEl = $('panel');
+  function pctWords(p) { return M.pct1(p) + '%'; }
+  var gate = window.gate = SimKit.predict(panelEl, {
+    prompts: [
+      { id: 'soot', question: 'Smoke darkens the tree bark. After 10 generations dark moths will be:',
+        choices: [{ id: 'more', label: 'More common' }, { id: 'less', label: 'Less common' }, { id: 'same', label: 'The same' }],
+        answer: function () { return M.predictSoot(S.p, S.mutation).answer; },
+        explain: function () {
+          var r = M.predictSoot(S.p, S.mutation), sv = M.survival(1);
+          var tail = ' With chance events off, the model goes from ' + pctWords(r.from) + ' dark now to ' + pctWords(r.to) + ' in 10 generations. The bark is now sooty: press Play to watch.';
+          if (r.answer === 'more' && r.from <= 0) return 'More common, though only a little at first. There are no dark moths yet, so the only dark ones are the 1 in 100 newborns born a different colour from their parent. On sooty bark dark moths survive to breed ' + M.pct0(sv.dark) + '% of the time and light moths ' + M.pct0(sv.light) + '%, so the dark ones build up.' + tail;
+          if (r.answer === 'more') return 'More common. On sooty bark the birds find light moths more easily: dark moths survive to breed ' + M.pct0(sv.dark) + '% of the time and light moths ' + M.pct0(sv.light) + '%. So more of the survivors are dark, and they have dark young.' + tail;
+          if (r.answer === 'less') return 'Less common, by a little. Nearly every moth is dark already, and with the mutation switch on 1 in 100 newborns is light, so the share of dark moths settles just below where it is.' + tail;
+          return r.from <= 0 ? 'The same. There are no dark moths left to survive more often, so the mix cannot change.' + tail
+            : 'The same. Every moth is dark already, so there are no light moths for the birds to find first.' + tail;
+        } },
+      { id: 'turn', question: 'Does any one light moth turn dark to hide?',
+        choices: [{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'No' }],
+        answer: 'no',
+        explain: 'No. No moth changes colour during its life, in this model or in real peppered moths. The moths that were already dark survive more often and have dark young. Even with the mutation switch on, a newborn that is a different colour was born that way, by chance, the same chance on clean bark or sooty bark; nothing changed it.' },
+      { id: 'beak', question: 'Hard seeds become common. The average beak next generation will be:',
+        choices: [{ id: 'deeper', label: 'Deeper' }, { id: 'shallower', label: 'Shallower' }, { id: 'same', label: 'The same' }],
+        answer: function () { return M.predictBeak(S.beaks, 0.8).answer; },
+        explain: function () {
+          var r = M.predictBeak(S.beaks, 0.8);
+          var tail = ' From the beaks now (average ' + M.mm2(r.from) + ' mm), the model expects the young’s average beak to be about ' + M.mm2(r.to) + ' mm. The seeds are now hard: press Play to watch.';
+          if (r.answer === 'deeper') return 'Deeper. With hard seeds the best beak is ' + M.mm1(r.best) + ' mm. Finches with deeper beaks get more food from hard seeds, so more of them survive to breed, and their young have beaks like theirs.' + tail;
+          if (r.answer === 'shallower') return 'Shallower. The beaks now are deeper on average than the ' + M.mm1(r.best) + ' mm that does best on hard seeds, so the finches with the deepest beaks survive less often.' + tail;
+          return 'The same. The beaks now already centre on the ' + M.mm1(r.best) + ' mm that does best on hard seeds.' + tail;
+        } }
+    ],
+    hide: [svg, outs.el, fouts.el],
+    loop: loop,
+    announcer: announcer,
+    onShow: function (prompt) {
+      clearSay();
+      var want = prompt.id === 'beak' ? 'finches' : 'moths';
+      if (S.example !== want) useExample(want, true);
+    },
+    onReveal: function (res) {
+      if (res.prompt === 'soot') { S.schedule = null; panel.set('soot', 100); }
+      else if (res.prompt === 'beak') fpanel.set('hardness', 80);
+    }
+  });
+  panelEl.insertBefore(gate.el, panelEl.firstChild);
+  function ask() { if (gate.open === null || gate.revealed) gate.next(); }
+  $('ask').addEventListener('click', ask);
+
+  /* ── share: the example, the seed and the settings ride in ?sim=; nothing is stored on this device ── */
+  var shareNote = $('shareNote');
+  function snapTo(v, lim, d) {
+    var x = typeof v === 'number' && isFinite(v) ? v : d;
+    return Math.min(lim.max, Math.max(lim.min, Math.round((x - lim.min) / lim.step) * lim.step + lim.min));
+  }
+  var link = window.simState = SimKit.state({
+    tool: 'natural-selection',
+    get: function () {
+      var v = { e: finches() ? 'f' : 'm', k: typeof S.seed === 'number' ? S.seed : 0 };
+      if (finches()) { v.h = Math.round(S.H * 100); v.n = S.Nf; v.v = Math.round(S.v * 10); return v; }
+      var sc = S.schedule;
+      v.s = Math.round((sc ? sc.from : S.s) * 100); v.p = Math.round(S.p0 * 100); v.n = S.N; v.r = S.randomness; v.m = S.mutation;
+      if (sc) { v.a = sc.at; v.t = Math.round(sc.to * 100); }
+      return v;
+    },
+    validate: function (v) {
+      var L = M.LIMITS;
+      var seed = typeof v.k === 'number' && isFinite(v.k) && v.k >= 0 && v.k <= 4294967295 ? Math.floor(v.k) : Grouping.newSeed();
+      var c = M.presetSetup({ example: v.e === 'f' ? 'finches' : 'moths' });
+      c.seed = seed;
+      if (c.example === 'finches') {
+        c.hardness = snapTo(v.h, F.hardness, F.hardness.value) / 100;
+        c.fsize = snapTo(v.n, F.size, F.size.value);
+        c.vary = snapTo(v.v, { min: 1, max: 6, step: 1 }, F.vary.value * 10) / 10;
+        return c;
+      }
+      var s = snapTo(v.s, L.soot, L.soot.value) / 100;
+      var at = typeof v.a === 'number' && isFinite(v.a) ? Math.floor(v.a) : 0;
+      c.soot = at >= 1 && at <= 200 ? { from: s, at: at, to: snapTo(v.t, L.soot, L.soot.value) / 100 } : s;
+      c.start = snapTo(v.p, L.start, L.start.value) / 100;
+      c.size = snapTo(v.n, L.size, L.size.value);
+      c.randomness = v.r !== false;
+      c.mutation = v.m === true;
+      return c;
+    },
+    set: function (clean) {
+      if (gate.open !== null) gate.close();
+      clearSay();
+      applySetup(clean);
+      shareNote.textContent = 'Opened a shared run: Play replays it from generation 0.'; shareNote.hidden = false; shareNote.classList.remove('error');
+      announcer.announce('Opened a shared run. ' + describe());
+    },
+    title: 'Share this run',
+    noun: 'this run',
+    filename: 'natural-selection',
+    note: 'The example, the run’s seed and the settings travel in the link (the bark or the seeds, the starting share of dark moths, the population, chance events, mutation, and the parent-to-child difference), so it replays the same run from generation 0. Nothing is stored on this device.',
+    onMessage: function (text, isError) {
+      shareNote.textContent = text || '';
+      shareNote.hidden = !text;
+      shareNote.classList.toggle('error', !!isError);
+    }
+  });
+  link.mountShare($('share'));
+
+  /* ── print: the observation sheet ── */
+  function h(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  var SHEET_GENS = 10;
+  /* blank axes for the class's graph: generation 0 to 10 across; percent dark 0 to 100, or mean beak 6 to 14 mm, up */
+  function blankAxes() {
+    var f = finches(), box = h('section', 'ns-blank');
+    box.appendChild(h('h2', 'sim-sheet-h', f ? 'Graph the mean beak depth.' : 'Graph the percent of dark moths.'));
+    var g = document.createElementNS(NS, 'svg');
+    g.setAttribute('viewBox', '0 0 330 225');
+    g.setAttribute('role', 'img');
+    g.setAttribute('aria-label', 'Blank axes: generation 0 to ' + SHEET_GENS + ' across, ' + (f ? 'mean beak depth 6 to 14 mm' : 'percent of dark moths 0 to 100') + ' up');
+    var L = 58, R = 318, T = 14, B = 170, fs = 14;
+    var X = function (gen) { return L + (R - L) * gen / SHEET_GENS; };
+    for (var i = 0; i <= 8; i++) {
+      var y = r1(B - (B - T) * i / 8);
+      el('line', { x1: L, y1: y, x2: R, y2: y, stroke: '#000', 'stroke-width': i % 2 ? 0.4 : 0.7, 'stroke-dasharray': i % 2 ? '2 5' : '3 4' }, g);
+      if (i % 2 === 0) el('text', { x: L - 6, y: r1(y + fs * 0.35), 'text-anchor': 'end', 'font-size': fs, fill: '#000' }, g, String(f ? MM_LO + i : i * 12.5));
+    }
+    for (var gen = 0; gen <= SHEET_GENS; gen++) {
+      el('line', { x1: r1(X(gen)), y1: T, x2: r1(X(gen)), y2: B, stroke: '#000', 'stroke-width': 0.4, 'stroke-dasharray': '2 5' }, g);
+      el('line', { x1: r1(X(gen)), y1: B, x2: r1(X(gen)), y2: B + 5, stroke: '#000', 'stroke-width': 1.5 }, g);
+      el('text', { x: r1(X(gen)), y: B + fs + 6, 'text-anchor': 'middle', 'font-size': fs, fill: '#000' }, g, String(gen));
+    }
+    el('path', { d: 'M' + L + ' ' + T + ' V' + B + ' H' + R, stroke: '#000', fill: 'none', 'stroke-width': 2 }, g);
+    el('text', { x: (L + R) / 2, y: B + 2 * fs + 14, 'text-anchor': 'middle', 'font-size': fs, fill: '#000' }, g, 'Generation');
+    el('text', { x: 16, y: (T + B) / 2, 'text-anchor': 'middle', 'font-size': fs, fill: '#000', transform: 'rotate(-90 16 ' + (T + B) / 2 + ')' }, g, f ? 'Mean beak depth (mm)' : 'Dark moths (%)');
+    box.appendChild(g);
+    return box;
+  }
+  function buildSheet() {
+    var f = finches(), sc = S.schedule, rows = [], data = rec.data();
+    for (var gen = 0; gen <= SHEET_GENS; gen++) {
+      var d = null;
+      data.forEach(function (x) { if (x.t === gen) d = x.vals; });
+      rows.push([String(gen), d ? (f ? M.mm2(d.mean) : M.pct1(d.dark / 100)) : '', S.survLog[gen] === undefined ? '' : M.pct1(S.survLog[gen])]);
+    }
+    var setup = f ? [
+      { label: 'Seeds', value: M.hardnessWords(S.H) + ', best beak ' + M.mm1(M.bestBeak(S.H)) + ' mm' },
+      { label: 'Population', value: S.Nf + ' finches' },
+      { label: 'Parent to child', value: 'Young differ by about ' + S.v.toFixed(1) + ' mm' }
+    ] : [
+      { label: 'Tree bark', value: sc ? M.pct0(sc.from) + '% soot until generation ' + sc.at + ', then ' + M.pct0(sc.to) + '%' : M.sootWords(S.s) },
+      { label: 'Dark at the start', value: Math.round(S.p0 * 100) + '%' },
+      { label: 'Population', value: S.N + ' moths' },
+      { label: 'Chance events', value: S.randomness ? 'On' : 'Off' },
+      { label: 'Mutation', value: S.mutation ? 'On (1 in 100 newborns)' : 'Off' }
+    ];
+    var trait = f ? 'the mean beak depth' : 'the share of dark moths';
+    var sheet = SimKit.observationSheet({
+      title: 'Natural selection: observation sheet',
+      /* the setup is not the kit's one-column table: two settings a row, across the page, keeps the sheet to one page */
+      learningGoal: 'In this model no moth or finch changes its colour or beak; the population changes because of which individuals survive to breed.',
+      prompts: [
+        { label: 'Claim: Over the generations, ' + trait + ' ______.', lines: 1 },
+        { label: 'Evidence: In generation 0 it was ______; in generation ' + SHEET_GENS + ' it was ______.', lines: 1 },
+        { label: 'Reasoning: This happened because the ' + (f ? 'finches with beaks that ______' : 'moths that ______') + ' survived more often and had young that ______.', lines: 2 }
+      ],
+      tables: [
+        { caption: 'What happened each generation', cols: ['Generation', f ? 'Mean beak (mm)' : 'Dark moths (%)', 'Survived to breed (%)'], rows: rows }
+      ]
+    });
+    var goal = sheet.querySelector('.sim-sheet-goal');
+    var fact = h('p', 'ns-sheet-fact', f ? 'Variation exists before the environment changes: the finches had deep and shallow beaks before the seeds changed.'
+      : 'Variation exists before the environment changes: there were dark and light moths before the bark changed.');
+    goal.parentNode.insertBefore(fact, goal.nextSibling);
+    var st = h('table', 'sim-sheet-table sim-sheet-setup ns-setup'), tb = h('tbody');
+    st.appendChild(h('caption', '', 'Setup'));
+    for (var i = 0; i < setup.length; i += 2) {
+      var tr = h('tr');
+      [setup[i], setup[i + 1]].forEach(function (it) {
+        if (!it) { var gap = h('td'); gap.colSpan = 2; tr.appendChild(gap); return; }
+        var th = h('th', '', it.label); th.setAttribute('scope', 'row');
+        tr.appendChild(th); tr.appendChild(h('td', '', it.value));
+      });
+      tb.appendChild(tr);
+    }
+    st.appendChild(tb);
+    /* the setup across the page, then the generation table on the left and the blank axes on the right, before the claim */
+    var row = h('div', 'ns-sheet-row'), left = h('div', 'ns-sheet-left');
+    left.appendChild(sheet.querySelector('.sim-sheet-data'));
+    row.appendChild(left);
+    row.appendChild(blankAxes());
+    var first = sheet.querySelector('.sim-sheet-prompt');
+    sheet.insertBefore(st, first);
+    sheet.insertBefore(row, first);
+    return sheet;
+  }
+  /* Print builds the sheet and prints; Preview builds it and opens the kit's preview; Ctrl+P, which presses
+     neither, gets the sheet on beforeprint (the same three ways in as SimKit.mountPrint, written out so the
+     preview-adopters suite can hold the wiring, as 141 and 145 do) */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var fresh = false;
+  function buildPrint() {
+    var area = $('printArea');
+    while (area.firstChild) area.removeChild(area.firstChild);
+    area.appendChild(buildSheet());
+    return true;
+  }
+  function printIt() { buildPrint(); fresh = true; try { window.print(); } finally { fresh = false; } }
+  $('print').addEventListener('click', printIt);
+  $('preview').addEventListener('click', function () {
+    if (buildPrint()) PrintKit.preview({ trigger: $('preview'), onPrint: function () { printIt(); } });
+  });
+  window.addEventListener('beforeprint', function () { if (!fresh) buildPrint(); });
 
   /* ── snapshot ── */
   $('shot').addEventListener('click', function () {
-    SimKit.snapshot.save($('stage'), { filename: 'natural-selection-generation-' + S.gen + '-' + M.pct1(S.p).replace('.', '_') + 'pct-dark', width: 900,
+    var name = finches() ? 'natural-selection-finches-generation-' + S.gen + '-mean-' + M.mm2(M.mean(S.beaks)).replace('.', '_') + 'mm'
+      : 'natural-selection-generation-' + S.gen + '-' + M.pct1(S.p).replace('.', '_') + 'pct-dark';
+    SimKit.snapshot.save($('stage'), { filename: name, width: 900,
       caption: describe(), announcer: announcer })
       .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
   });
 
   window.mounted = SimKit.mountStage($('simApp'), {
-    fullscreenButton: $('full'), loop: loop,
-    hotkeys: { ' ': play, '.': step, r: reset }
+    fullscreenButton: $('full'), loop: loop, gate: gate,
+    hotkeys: { ' ': play, '.': step, r: reset, p: ask }
   });
   SimKit.motion.onChange(function () { refresh(); });
 
   /* for the suite */
   window.ns = { state: S, refresh: refresh, step: step, stepPhase: stepPhase, reset: reset, describe: describe, rec: rec,
+    preset: preset, applySetup: applySetup, useExample: useExample, buildSheet: buildSheet,
     setSeed: function (seed) { S.seed = seed; loop.reset(); },
-    geometry: { TX: TX, TY: TY, TW: TW, TH: TH, CX0: CX0, CX1: CX1, CY0: CY0, CY1: CY1, BAND0: BAND0, BAND1: BAND1, STRIP_Y: STRIP_Y, STRIP_H: STRIP_H } };
+    geometry: { TX: TX, TY: TY, TW: TW, TH: TH, CX0: CX0, CX1: CX1, CY0: CY0, CY1: CY1, BAND0: BAND0, BAND1: BAND1, STRIP_Y: STRIP_Y, STRIP_H: STRIP_H,
+      HX0: HX0, HPX: HPX, PLOT_TOP: PLOT_TOP, AXIS_Y: AXIS_Y, MM_LO: MM_LO, MM_HI: MM_HI } };
 
+  drawChartFrame();
   startRun();
   window.__ready = true;
   showSpeed();
   refresh();
+  link.receive();
 })();
 </script>
 <script src="../_shared/sw-register.js" defer></script>

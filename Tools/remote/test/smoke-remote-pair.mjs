@@ -98,6 +98,14 @@ eq(await join.textContent('#title'), 'Counter', 'the phone page is titled with t
 eq(await join.$$eval('#pad h3', els => els.map(e => e.textContent)), ['Count', 'Room'], 'the pad is grouped as declared');
 eq(await join.$$eval('#pad button', els => els.map(e => e.getAttribute('data-cmd'))), ['plus', 'minus', 'add', 'mode', 'reset', 'refuse'], 'one native button per command');
 ok(await join.$$eval('#pad button', els => els.every(e => !e.disabled)), 'all enabled while connected');
+{
+  const short = await join.$$eval('#pad button, #pad input, #pad select', els => els
+    .map(e => ({ el: e.tagName + (e.type ? ':' + e.type : ''), h: Math.round(e.getBoundingClientRect().height * 10) / 10 }))
+    .filter(x => x.h < 44));
+  const kinds = await join.$$eval('#pad input, #pad select', els => els.length);
+  ok(kinds >= 2, `the pad has a number box and a menu to measure (${kinds})`);
+  eq(JSON.stringify(short), '[]', 'every pad control is at least 44 px tall (a tap target)');
+}
 eq(await stateOf(join, 'count'), '0', 'the state list shows the count');
 eq(await stateOf(join, 'mode'), 'quiet', 'and the mode');
 const last = await join.evaluate(() => JSON.parse(localStorage.getItem('gvb-remote:last')));
@@ -125,6 +133,11 @@ await join.click('button[data-cmd="add"]');
 await settle(join, 400);
 eq((await received(host)).length, before, 'a number outside its range is not sent');
 ok(/from 1 to 10/.test(await join.textContent('#cmdStatus')), 'and the phone says what range it wants');
+await join.fill('#pad input[type="number"]', '2.5');
+await join.click('button[data-cmd="add"]');
+await settle(join, 400);
+eq((await received(host)).length, before, 'a number off its declared step is not sent');
+ok(/steps of 1/.test(await join.textContent('#cmdStatus')), 'and the phone says what step it wants');
 
 await join.selectOption('#pad select', 'pairs');
 await join.click('button[data-cmd="mode"]');

@@ -34,7 +34,11 @@
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/stage.js"></script>
+<script src="../_shared/store.js"></script>
 <script src="dichotomous-key-builder/dkb-starters.js"></script>
+<script src="dichotomous-key-builder/dkb-library.js"></script>
+<script src="dichotomous-key-builder/dkb-walk.js"></script>
+<script src="dichotomous-key-builder/dkb-present.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -118,6 +122,13 @@
   .shelf-note { font-size: .86rem; margin: .7rem 0 0; padding: .5rem .7rem; border-radius: 8px;
     background: var(--warn-bg); border: 1px solid var(--warn-line); }
 
+  /* ---- saved keys, by name (S21 part 2) ---- */
+  .lib-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .8rem; }
+  .lib-row select { flex: 1 1 14rem; width: auto; min-width: 0; margin-bottom: 0; }
+  .lib-row .btnrow { gap: .4rem; }
+  .lib-msg { font-size: .84rem; color: var(--muted); margin: -.4rem 0 .7rem; min-height: 0; overflow-wrap: anywhere; }
+  .lib-msg:empty { display: none; }
+
   .print-title { font-size: 1.3rem; margin: 0 0 .8rem; }
   .key-couplet { margin-bottom: .5rem; font-size: .92rem; }
   .key-couplet .cnum { font-weight: 700; }
@@ -184,6 +195,57 @@
   #treeCard.is-fullscreen .tv .tn .also { font-size: .75em; }
   #treeCard.is-fullscreen .tree-notes { font-size: 1.1rem; }
 
+
+  /* ---- the projected walk (S21 part 3, dkb-present.js) ----
+     Off stage it is not drawn at all; on stage it is the whole screen. Every
+     size is in px from --ws-size, which dkb-present.js fits to the screen
+     (never under 28px for the couplet text; nothing on it under 24px). */
+  .walk-present-row { margin-top: .7rem; }
+  #walkStage:not(.is-fullscreen):not(:fullscreen) { display: none; }
+  body.walk-presenting > .wrap { display: none; }
+  #walkStage.is-fullscreen {
+    --ws-size: 48px;
+    width: 100vw; height: 100vh; margin: 0; padding: 20px 36px 22px;
+    background: var(--paper); color: var(--ink); overflow: auto;
+    display: flex; flex-direction: column; gap: 14px; font-size: 24px; line-height: 1.25;
+  }
+  #walkStage:focus { outline: none; }
+  #walkStage .ws-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px; }
+  #walkStage .ws-title { margin: 0; font-size: 30px; color: var(--accent); min-width: 0; overflow-wrap: anywhere; }
+  #walkStage .ws-top-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; min-width: 0; }
+  @media (max-width: 600px) { #walkStage.is-fullscreen { padding: 12px 14px; } }
+  #walkStage .ws-btn { font-size: 24px; padding: 8px 18px; }
+  #walkStage .ws-chip { margin: 0; align-self: flex-start; max-width: 100%; font-size: 26px; padding: 6px 16px; border-radius: 999px;
+    background: var(--warn-bg); border: 2px solid var(--warn-line); overflow-wrap: anywhere; }
+  #walkStage .ws-route { margin: 0; font-size: 24px; color: var(--muted); overflow-wrap: anywhere; }
+  #walkStage .ws-crumb { font-weight: 700; color: var(--ink); }
+  #walkStage .ws-body { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 14px; min-height: 0; }
+  #walkStage .ws-couplet { margin: 0; font-size: 28px; font-weight: 700; color: var(--muted); }
+  #walkStage .ws-choices { display: flex; flex-direction: column; gap: 18px; }
+  #walkStage .ws-choice {
+    display: flex; align-items: center; gap: 24px; width: 100%; text-align: left;
+    font-size: var(--ws-size); font-weight: 600; line-height: 1.2; padding: .35em .5em;
+    background: var(--card); color: var(--ink); border: 3px solid var(--line-strong); border-radius: 14px;
+  }
+  #walkStage .ws-choice:hover { background: var(--card-2); border-color: var(--accent); color: var(--ink); }
+  #walkStage .ws-choice:focus-visible, #walkStage .ws-choice:focus { outline: 6px solid var(--accent); outline-offset: 3px; border-color: var(--accent); }
+  #walkStage .ws-letter {
+    flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+    width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-weight: 800;
+  }
+  #walkStage .ws-text { min-width: 0; overflow-wrap: anywhere; }
+  #walkStage .ws-result { border-radius: 14px; padding: 18px 26px; background: var(--good-bg); border: 3px solid var(--good-line); }
+  #walkStage .ws-result p { margin: 0 0 10px; overflow-wrap: anywhere; }
+  #walkStage .ws-result-label { font-size: 28px; font-weight: 700; color: var(--muted); }
+  #walkStage .ws-result-name { font-size: calc(var(--ws-size) * 1.15); font-weight: 800; line-height: 1.15; }
+  #walkStage .ws-examples { font-size: max(24px, calc(var(--ws-size) * .6)); }
+  #walkStage .ws-match { font-size: max(24px, calc(var(--ws-size) * .6)); font-weight: 700; }
+  #walkStage .ws-match.no { color: var(--err); }
+  #walkStage .ws-msg { margin: 0; font-size: var(--ws-size); line-height: 1.2; overflow-wrap: anywhere; }
+  #walkStage .ws-msg.bad { border-radius: 14px; padding: 18px 26px; background: var(--err-bg); border: 3px solid var(--err-line); }
+  #walkStage .ws-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  #walkStage .ws-keys { margin: 0 0 0 auto; font-size: 24px; color: var(--muted); }
+
   /* paper: fixed colours on purpose, like the specimen table */
   #printArea .tree-fit { width: max-content; }
   #printArea .tv { color: #000; font-size: 10pt; }
@@ -223,7 +285,18 @@
     <p class="shelf-note" id="shelfNote" aria-live="polite" hidden></p>
   </div>
 
-  <div class="card">
+  <div class="card" id="libraryCard">
+    <label for="keySelect">Saved keys</label>
+    <div class="lib-row">
+      <select id="keySelect"></select>
+      <span class="btnrow">
+        <button type="button" class="secondary small" id="newKeyBtn">New</button>
+        <button type="button" class="secondary small" id="dupKeyBtn">Duplicate</button>
+        <button type="button" class="secondary small" id="renameKeyBtn">Rename</button>
+        <button type="button" class="danger small" id="deleteKeyBtn">Delete</button>
+      </span>
+    </div>
+    <p class="lib-msg" id="keyMsg" aria-live="polite"></p>
     <label for="keyTitle">Key title</label>
     <input type="text" id="keyTitle" placeholder="e.g. Classifying Common Animals">
   </div>
@@ -240,6 +313,9 @@
       highlighted in the steps below, and the walk stops on a dead end or a loop, so you find those before
       a class does.</p>
     <div id="traceWrap"></div>
+    <div class="btnrow walk-present-row">
+      <button type="button" id="presentWalkBtn" title="Walk the key with the class, one couplet at a time on the whole screen">Present the walk (projector)</button>
+    </div>
   </div>
 
   <div class="card">
@@ -278,6 +354,8 @@
   </div>
 </div>
 
+<section id="walkStage" aria-label="Walk the key, one couplet at a time"></section>
+
 <div id="printArea"></div>
 
 <script>
@@ -287,9 +365,11 @@
 
   var els = {};
   ['keyTitle', 'stepsWrap', 'addStepBtn', 'printBtn', 'printArea', 'warningsCard', 'warningsList', 'includeSpecimens', 'traceWrap',
-   'shareBtn', 'shareNote', 'treeWrap', 'treeSummary', 'treeNotes', 'printTreeBtn', 'includeTree', 'shelf', 'shelfNote'].forEach(function (id) { els[id] = document.getElementById(id); });
+   'shareBtn', 'shareNote', 'treeWrap', 'treeSummary', 'treeNotes', 'printTreeBtn', 'includeTree', 'shelf', 'shelfNote',
+   'keySelect', 'newKeyBtn', 'dupKeyBtn', 'renameKeyBtn', 'deleteKeyBtn', 'keyMsg', 'presentWalkBtn', 'walkStage'].forEach(function (id) { els[id] = document.getElementById(id); });
 
   var state = { title: '', steps: [] };
+  var walk = null;   // the projected walk (dkb-present.js), mounted at the end
 
   function uid() { return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function escapeHtml(s) {
@@ -300,33 +380,309 @@
   function escapeAttr(s) { return String(s == null ? '' : s).replace(/"/g, '&quot;'); }
   function blankChoice() { return { text: '', leadsTo: '', result: '', examples: '' }; }
 
-  /** True when there was a saved key here — which is what tells an arriving
-      share link whether it is about to replace somebody's work or the starter
-      key every empty install shows. */
-  function load() {
-    var had = false;
-    try {
-      var saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-      if (saved && Array.isArray(saved.steps) && saved.steps.length) { state = saved; had = true; }
-    } catch (e) { /* ignore */ }
-    if (!state.steps.length) {
-      var step1Id = uid(), step2Id = uid();
-      state.steps = [
-        { id: step1Id, a: { text: 'Has a backbone', leadsTo: step2Id, result: '', examples: '' }, b: { text: 'No backbone', leadsTo: '', result: 'Invertebrate', examples: 'Earthworm, Jellyfish' } },
-        { id: step2Id, a: { text: 'Has fur', leadsTo: '', result: 'Mammal', examples: 'Dog, Whale' }, b: { text: 'No fur', leadsTo: '', result: 'Reptile, bird, fish, or amphibian', examples: 'Snake, Robin' } }
-      ];
-    }
-    return had;
+  /* ---------- saved keys, by name (S21 part 2) ----------
+     dkb-library.js has the document and its migration from the one bare
+     { title, steps } this key held before. `state` is always the key on
+     screen: an entry of doc.list, or a draft nobody has saved yet (the sample
+     key an empty install shows, or a starter from the shelf). The first edit
+     files a draft as a new key beside the others; it never replaces one. */
+  Store.configure({ toolName: 'Dichotomous Key Builder' });
+  var doc = { current: null, list: [] };
+  var draft = null;
+  var LIB_VERSION = DkbLibrary.VERSION;
+
+  function sampleKey() {
+    var step1Id = uid(), step2Id = uid();
+    return { title: '', steps: [
+      { id: step1Id, a: { text: 'Has a backbone', leadsTo: step2Id, result: '', examples: '' }, b: { text: 'No backbone', leadsTo: '', result: 'Invertebrate', examples: 'Earthworm, Jellyfish' } },
+      { id: step2Id, a: { text: 'Has fur', leadsTo: '', result: 'Mammal', examples: 'Dog, Whale' }, b: { text: 'No fur', leadsTo: '', result: 'Reptile, bird, fish, or amphibian', examples: 'Snake, Robin' } }
+    ] };
   }
-  function save() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* storage full/blocked */ }
-    if (!els.shelfNote.hidden) { els.shelfNote.hidden = true; els.shelfNote.textContent = ''; }
+  function currentKey() { return DkbLibrary.byId(doc, doc.current); }
+
+  /* Two tabs, one document (AI-282). A write never puts this tab's whole
+     library on disk: it reads the document again and merges in only the keys
+     this tab changed (`changed`, the open key's id for an edit) and the ones it
+     deleted, so a key another tab made, renamed or edited is never lost to a
+     tab that had not seen it. Store.onChange (syncFromDisk, below) keeps the
+     menu and the open key up to date between writes. */
+  var writing = false;
+  function readDisk() {
+    var d = DkbLibrary.normalize(Store.get(STORE_KEY, { version: LIB_VERSION, migrate: DkbLibrary.migrate, 'default': null })) ||
+      { current: null, list: [] };
+    d.list.forEach(cleanSteps);
+    return d;
+  }
+  /* A key saved by an older page, or typed into a file, can have a choice
+     with no text (or no result) at all; every reader below calls .trim() on
+     those, which threw (AI-282 verifier). Each missing field is read as '',
+     the same way every time, so two tabs clean a key identically; any other
+     field is kept. */
+  function cleanChoice(c) {
+    var o = c && typeof c === 'object' && !Array.isArray(c) ? c : {};
+    ['text', 'leadsTo', 'result', 'examples'].forEach(function (f) {
+      if (typeof o[f] !== 'string') o[f] = o[f] == null ? '' : String(o[f]);
+    });
+    return o;
+  }
+  function cleanSteps(entry) {
+    entry.steps = entry.steps.filter(function (st) { return st && typeof st === 'object' && !Array.isArray(st); });
+    entry.steps.forEach(function (st, i) {
+      if (typeof st.id !== 'string' || !st.id) st.id = 'x' + (i + 1);
+      st.a = cleanChoice(st.a);
+      st.b = cleanChoice(st.b);
+    });
+  }
+  /* What the page says when Store.set refused a write (AI-282 verifier: a
+     failed New still said "Started"). Store keeps the value for this tab and
+     shows its own notice; this says what that means for the key. */
+  function notSaved(what) {
+    return 'Not saved on this device: ' + what + '. Storage may be full or blocked; it will be lost when this tab closes.';
+  }
+  function menuOf(d) { return JSON.stringify(d.list.map(function (e) { return [e.id, e.name]; })); }
+  function commit(changed, deleted) {
+    var menuBefore = menuOf(doc);
+    /* the open key is always written from the object on screen, even if a
+       sync swapped doc.list underneath it */
+    if (!draft && state && state.id && (changed || []).indexOf(state.id) !== -1 && DkbLibrary.byId(doc, state.id) !== state) {
+      doc.list = doc.list.filter(function (e) { return e.id !== state.id; }).concat([state]);
+    }
+    doc = DkbLibrary.merge(readDisk(), doc, changed || [], deleted || []);
+    if (!draft && state && state.id) {
+      var mine = DkbLibrary.byId(doc, state.id);
+      if (mine) state = mine;
+    }
+    var res;
+    writing = true;
+    try { res = Store.set(STORE_KEY, doc, { version: LIB_VERSION }); } finally { writing = false; }
+    if (menuOf(doc) !== menuBefore) renderKeySelect();   // the merge brought in keys this tab had not seen
+    return res || { ok: false };
   }
 
-  function stepNumber(id) {
-    var idx = state.steps.findIndex(function (s) { return s.id === id; });
-    return idx === -1 ? '?' : idx + 1;
+  /** True when there was a saved key here. Reads only: a key saved in the old
+      shape is rewritten in the new one on the first change, not on a visit. */
+  function load() {
+    doc = readDisk();
+    draft = null;
+    var cur = currentKey();
+    if (cur) { state = cur; return true; }
+    draft = sampleKey();
+    state = draft;
+    return false;
   }
+  function save() {
+    if (state === draft && draft) {
+      var name = DkbLibrary.uniqueName(doc.list, draft.title.trim() || DkbLibrary.FIRST_NAME);
+      var entry = DkbLibrary.entryFrom({}, name);
+      entry.title = draft.title;
+      entry.steps = draft.steps;
+      doc.list.push(entry);
+      doc.current = entry.id;
+      draft = null;
+      state = entry;
+      var res = commit([entry.id]);
+      renderKeySelect();
+      say(res.ok ? 'Saved as “' + entry.name + '”.' : notSaved('filed as “' + entry.name + '”'));
+    } else if (state && state.id) {
+      commit([state.id]);
+    }
+    if (!els.shelfNote.hidden) { els.shelfNote.hidden = true; els.shelfNote.textContent = ''; }
+  }
+  function say(text) { els.keyMsg.textContent = text || ''; }
+
+  /* Built with the DOM: a key's name is typed text. */
+  function renderKeySelect() {
+    var sel = els.keySelect;
+    while (sel.firstChild) sel.removeChild(sel.firstChild);
+    if (draft) {
+      var o = document.createElement('option');
+      o.value = '';
+      o.textContent = doc.list.length
+        ? 'Not saved yet: ' + (draft.title.trim() || 'the sample key') + ' (an edit saves it as a new key)'
+        : 'No saved keys yet: edit below to save one';
+      o.selected = true;
+      sel.appendChild(o);
+    }
+    doc.list.forEach(function (e) {
+      var opt = document.createElement('option');
+      opt.value = e.id;
+      opt.textContent = e.name;
+      opt.selected = !draft && e.id === doc.current;
+      sel.appendChild(opt);
+    });
+    var none = !doc.list.length;
+    sel.disabled = none;
+    var onSaved = !draft && !none;
+    els.dupKeyBtn.disabled = !onSaved;
+    els.renameKeyBtn.disabled = !onSaved;
+    els.deleteKeyBtn.disabled = !onSaved;
+  }
+  function showKey() {
+    trace = [];
+    els.keyTitle.value = state.title;
+    renderKeySelect();
+    renderSteps();
+  }
+  function switchTo(id) {
+    var e = DkbLibrary.byId(doc, id);
+    if (!e) return;
+    var hadDraft = !!draft;
+    draft = null;
+    doc.current = id;
+    state = e;
+    commit([]);
+    if (!els.shelfNote.hidden) { els.shelfNote.hidden = true; els.shelfNote.textContent = ''; }
+    showKey();
+    say('Opened “' + e.name + '”.' + (hadDraft ? ' The unsaved key that was on screen is gone.' : ''));
+  }
+  els.keySelect.addEventListener('change', function () { if (els.keySelect.value) switchTo(els.keySelect.value); });
+
+  els.newKeyBtn.addEventListener('click', function () {
+    var name = window.prompt('Name for the new key:', DkbLibrary.uniqueName(doc.list, 'New key'));
+    if (name === null) return;
+    name = DkbLibrary.uniqueName(readDisk().list, name.trim() || 'New key');
+    var e = DkbLibrary.entryFrom({ title: name, steps: [{ id: uid(), a: blankChoice(), b: blankChoice() }] }, name);
+    doc.list.push(e);
+    doc.current = e.id;
+    draft = null;
+    state = e;
+    var res = commit([e.id]);
+    showKey();
+    say(res.ok ? 'Started “' + e.name + '” with one empty step.' : notSaved('started “' + e.name + '”'));
+  });
+  els.dupKeyBtn.addEventListener('click', function () {
+    var cur = currentKey();
+    if (!cur || draft) return;
+    var name = window.prompt('Name for the copy:', DkbLibrary.uniqueName(doc.list, cur.name + ' (copy)'));
+    if (name === null) return;
+    /* Step ids are kept: they are only names inside one key, and every
+       leadsTo points at them. */
+    var copy = DkbLibrary.entryFrom(cur, DkbLibrary.uniqueName(readDisk().list, name.trim() || cur.name + ' (copy)'));
+    doc.list.push(copy);
+    doc.current = copy.id;
+    state = copy;
+    var res = commit([copy.id]);
+    showKey();
+    say(res.ok ? 'Copied as “' + copy.name + '”.' : notSaved('copied as “' + copy.name + '”'));
+  });
+  els.renameKeyBtn.addEventListener('click', function () {
+    var cur = currentKey();
+    if (!cur || draft) return;
+    var name = window.prompt('Rename this key:', cur.name);
+    if (name === null || !name.trim() || name.trim() === cur.name) return;
+    var others = readDisk().list.filter(function (e) { return e.id !== cur.id; });
+    cur.name = DkbLibrary.uniqueName(others, name.trim());
+    var res = commit([cur.id]);
+    renderKeySelect();
+    say(res.ok ? 'Renamed to “' + cur.name + '”. The printed title is the Key title box, which did not change.'
+               : notSaved('renamed to “' + cur.name + '”'));
+  });
+  els.deleteKeyBtn.addEventListener('click', function () {
+    var cur = currentKey();
+    if (!cur || draft) return;
+    if (!window.confirm('Delete the key “' + cur.name + '” and all ' + cur.steps.length + ' of its steps? This cannot be undone.')) return;
+    var idx = doc.list.indexOf(cur);
+    doc.list.splice(idx, 1);
+    doc.current = doc.list.length ? doc.list[Math.max(0, idx - 1)].id : null;
+    deletedHere[cur.id] = cur.name;
+    var res = commit([], [cur.id]);
+    state = currentKey();
+    if (!state) { draft = sampleKey(); state = draft; }
+    showKey();
+    say(res.ok ? 'Deleted “' + cur.name + '”.' + (doc.list.length ? ' Showing “' + state.name + '”.' : ' Nothing is saved now; the sample key is on screen.')
+               : notSaved('deleted “' + cur.name + '” here'));
+  });
+
+  /* Another tab wrote the document (AI-282). The menu takes the library as it
+     is now. The open key: unchanged there, nothing on screen moves; edited
+     there, this tab shows that version (the last writer won that key) and
+     keeps the caret where it was; deleted there, this tab keeps its copy as a
+     new key and says so, rather than let it vanish. A draft on screen belongs
+     to this tab alone and stays as it is. */
+  /* The copy a tab keeps of a key deleted elsewhere has an id made from the
+     deleted one, so when two other tabs both had it open they keep ONE copy
+     (the second finds the first's and opens it), and the tab that deleted it
+     can tell what came back (AI-282 verifier: with three tabs it came back
+     twice and the deleting tab was not told). */
+  function keptIdFor(id) { return id + '-kept'; }
+  var deletedHere = {};   // id -> name, keys this tab deleted
+  function syncFromDisk() {
+    if (writing) return;
+    var disk = readDisk();
+    var openId = !draft && state ? state.id : null;
+    var onDisk = openId ? DkbLibrary.byId(disk, openId) : null;
+    var before = state;
+    doc = disk;
+    if (openId && !onDisk) {
+      var already = DkbLibrary.byId(doc, keptIdFor(openId));
+      if (already) {
+        doc.current = already.id;
+        state = already;
+        refreshOpenKey();
+        renderKeySelect();
+        say('Another tab deleted “' + before.name + '” while it was open here, and another tab kept a copy, “' +
+          already.name + '”; it is open here now. Delete the copy if you did not want to keep it.');
+        return;
+      }
+      var kept = DkbLibrary.entryFrom(before, DkbLibrary.uniqueName(doc.list, before.name), keptIdFor(openId));
+      doc.list.push(kept);
+      doc.current = kept.id;
+      state = kept;
+      commit([kept.id]);
+      renderKeySelect();
+      say('Another tab deleted “' + before.name + '” while it was open here. This tab kept its copy as a new key, “' +
+        state.name + '”; delete it here too if you meant to.');
+      return;
+    }
+    if (onDisk) {
+      doc.current = openId;
+      state = onDisk;
+      if (!DkbLibrary.same(onDisk.title, before.title) || !DkbLibrary.same(onDisk.steps, before.steps)) {
+        refreshOpenKey();
+        say('“' + state.name + '” was changed in another tab; this tab now shows that version.');
+      } else if (onDisk.name !== before.name) {
+        say('Another tab renamed this key to “' + state.name + '”.');
+      }
+    }
+    Object.keys(deletedHere).forEach(function (id) {
+      var back = DkbLibrary.byId(doc, keptIdFor(id));
+      if (!back) return;
+      say('“' + deletedHere[id] + '” was open in another tab, so that tab kept a copy, “' + back.name +
+        '”. Delete the copy here if you want the key gone.');
+      delete deletedHere[id];
+    });
+    renderKeySelect();
+  }
+  /* Redraws the open key without moving the teacher: the field that had focus
+     (found again by step, choice and field) gets it back, caret included. */
+  function refreshOpenKey() {
+    var a = document.activeElement, spot = null;
+    if (a === els.keyTitle) spot = { title: true };
+    else if (a && els.stepsWrap.contains(a) && a.getAttribute('data-field')) {
+      var row = a.closest('.choice-row');
+      if (row) spot = { step: row.getAttribute('data-step'), choice: row.getAttribute('data-choice'), field: a.getAttribute('data-field') };
+    }
+    var caret = spot && typeof a.selectionStart === 'number' ? [a.selectionStart, a.selectionEnd] : null;
+    if (els.keyTitle.value !== state.title) els.keyTitle.value = state.title;
+    renderSteps();
+    if (!spot) return;
+    var target = spot.title ? els.keyTitle : null;
+    if (!target) {
+      Array.prototype.some.call(els.stepsWrap.querySelectorAll('.choice-row'), function (r) {
+        if (r.getAttribute('data-step') !== spot.step || r.getAttribute('data-choice') !== spot.choice) return false;
+        target = r.querySelector('[data-field="' + spot.field + '"]');
+        return true;
+      });
+    }
+    if (!target) return;
+    target.focus();
+    if (caret && typeof target.setSelectionRange === 'function') {
+      var n = target.value.length;
+      try { target.setSelectionRange(Math.min(caret[0], n), Math.min(caret[1], n)); } catch (e) { /* not a text field */ }
+    }
+  }
+
+  function stepNumber(id) { return DkbWalk.stepNumber(state.steps, id); }
 
   function choiceOptionsHtml(currentLeadsTo, selfId) {
     var opts = '<option value=""' + (currentLeadsTo === '' ? ' selected' : '') + '>Final answer</option>';
@@ -362,6 +718,7 @@
     renderWarnings();
     renderTrace();
     renderTree();
+    if (walk) walk.refresh();
   }
 
   /* ---------- walk a specimen through the key ----------
@@ -373,7 +730,9 @@
      cannot reliably do by eye on a key with more than a few branches. */
   var trace = [];   // [{ stepId, letter }] — the couplets chosen so far
 
-  function stepById(id) { return state.steps.filter(function (s) { return s.id === id; })[0] || null; }
+  /* The rules of a walk are dkb-walk.js (S21 part 3), shared with the
+     projected walk; these are the card's own route through them. */
+  function stepById(id) { return DkbWalk.stepById(state.steps, id); }
   function traceHas(stepId, letter) {
     return trace.some(function (t) { return t.stepId === stepId && t.letter === letter; });
   }
@@ -381,41 +740,13 @@
   /** Re-walk the recorded route against the key as it stands now and drop
    *  anything that no longer follows — an edit to a "leads to", a deleted or
    *  reordered step can all strand a route mid-way. */
-  function normalizeTrace() {
-    var expected = state.steps.length ? state.steps[0].id : '';
-    var kept = [];
-    for (var i = 0; i < trace.length; i++) {
-      var entry = trace[i];
-      if (!expected || entry.stepId !== expected) break;
-      var step = stepById(entry.stepId);
-      if (!step || (entry.letter !== 'a' && entry.letter !== 'b')) break;
-      kept.push(entry);
-      expected = step[entry.letter].leadsTo;
-    }
-    trace = kept;
-  }
+  function normalizeTrace() { trace = DkbWalk.normalize(state.steps, trace); }
 
   /** Where the route currently stands: a step to answer, an ending, or a
    *  problem worth naming. */
   function traceState() {
     normalizeTrace();
-    if (!state.steps.length) return { kind: 'empty' };
-    if (!trace.length) return { kind: 'ask', step: state.steps[0] };
-    var last = trace[trace.length - 1];
-    var step = stepById(last.stepId);
-    var choice = step[last.letter];
-    if (!choice.leadsTo) {
-      if (choice.result.trim()) {
-        return { kind: 'result', choice: choice, label: stepNumber(step.id) + last.letter };
-      }
-      return { kind: 'dead-end', label: stepNumber(step.id) + last.letter };
-    }
-    var next = stepById(choice.leadsTo);
-    if (!next) return { kind: 'dead-end', label: stepNumber(step.id) + last.letter };
-    if (trace.some(function (t) { return t.stepId === next.id; })) {
-      return { kind: 'loop', step: next, label: stepNumber(step.id) + last.letter };
-    }
-    return { kind: 'ask', step: next };
+    return DkbWalk.state(state.steps, trace);
   }
 
   function renderTrace() {
@@ -767,10 +1098,11 @@
      another step by its id, so handing out fresh ids on import would keep the
      text and silently cut every branch of the key.
 
-     This tool keeps ONE key, so an arriving link has nowhere to land except on
-     top of what is here; it asks first, and only when `load()` found something
-     saved — the animal starter key an empty install shows is not somebody's
-     work. */
+     Since S21 part 2 (v816) the tool keeps keys by name, so an arriving link is
+     saved BESIDE the others, under its title ("(2)" added if that name is
+     taken), and nothing is asked, because nothing is taken away. The link
+     still carries only the key on screen, in the same { title, steps } shape:
+     a link made before v816 opens as it did. */
   var SHARE_PARAM = 'key';
 
   function setShareNote(text, isError) {
@@ -780,14 +1112,14 @@
   }
 
   Share.mount(els.shareBtn, {
-    getState: function () { return state; },
+    getState: function () { return { title: state.title, steps: state.steps }; },
     param: SHARE_PARAM,
     tool: 'dichotomous-key-builder',
     title: 'Share this key',
     noun: 'this key',
     filename: function () { return state.title || 'dichotomous key'; },
-    note: 'Every couplet travels, with the branches between them intact. Opening it replaces the key on the receiving device, which is asked first.',
-    successMessage: 'Link copied. Opening it on another device offers this whole key — every couplet, result and example — in place of whatever is there.',
+    note: 'Every couplet travels, with the branches between them intact. Opening it saves the key beside the receiving device\u2019s own keys; nothing there is replaced.',
+    successMessage: 'Link copied. Opening it on another device saves this whole key \u2014 every couplet, result and example \u2014 as a new key beside the ones there.',
     onMessage: function (text, isError) { setShareNote(text, isError); }
   });
 
@@ -810,20 +1142,22 @@
     };
   }
 
-  function importSharedKey(hadSaved) {
+  function importSharedKey() {
     return Share.receive({
       param: SHARE_PARAM,
       validate: isPlausibleKey,
       onError: function (message) { setShareNote(message, true); },
       onState: function (decoded) {
         var incoming = normalizeKey(decoded);
-        if (hadSaved && !confirm('Replace the key saved here with the shared one (' + incoming.steps.length + ' couplets)?')) {
-          setShareNote('Kept the key already on this device. The shared one was not loaded.');
-          return false;
-        }
-        state = incoming;
-        save();
-        setShareNote('Loaded a shared key' + (state.title ? ' — “' + state.title + '”' : '') + ', ' + state.steps.length + ' couplets.');
+        var entry = DkbLibrary.entryFrom(incoming, DkbLibrary.uniqueName(readDisk().list, incoming.title.trim() || 'Shared key'));
+        doc.list.push(entry);
+        doc.current = entry.id;
+        draft = null;
+        state = entry;
+        var res = commit([entry.id]);
+        var msg = 'Loaded a shared key' + (state.title ? ' \u2014 \u201C' + state.title + '\u201D' : '') + ', ' + state.steps.length +
+          ' couplets, saved as \u201C' + entry.name + '\u201D' + (doc.list.length > 1 ? ' beside your other keys.' : '.');
+        setShareNote(res.ok ? msg : notSaved(msg.replace(/\.$/, '').replace(/^L/, 'l')), !res.ok);
         return true;
       }
     });
@@ -831,28 +1165,21 @@
 
   /* ---------- the "Start from a key" shelf (S21 part 1) ----------
      The keys are dkb-starters.js. Loading one puts a copy on screen with fresh
-     step ids and writes nothing: the key saved here stays saved until the
-     teacher changes something, and the first edit (which goes through save()
-     like any other) replaces it. So a teacher can look through all five and
-     reload to get their own back. It asks first only when there is a saved
-     key; the animal key an empty install shows is nobody's work. */
-  function savedKeyHere() {
-    try {
-      var saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-      return !!(saved && Array.isArray(saved.steps) && saved.steps.length);
-    } catch (e) { return false; }
-  }
+     step ids, as a draft, and writes nothing. The first edit (which goes
+     through save() like any other) files it as a NEW saved key named after the
+     starter; since part 2 it never replaces a key, so nothing is asked. A
+     teacher can look through all five and pick a saved key from the menu (or
+     reload) to get back to their own. */
   function loadStarter(id) {
     var k = DkbStarters.byId(id);
     if (!k) return;
-    var hadKey = savedKeyHere();
-    if (hadKey && !confirm('Show the \u201C' + k.title + '\u201D key in place of yours? Your saved key stays saved until you change something; your first edit replaces it.')) return;
-    state = DkbStarters.instantiate(k, uid);
-    trace = [];
-    els.keyTitle.value = state.title;
-    renderSteps();
-    els.shelfNote.textContent = 'Showing the starter key \u201C' + k.title + '\u201D (' + state.steps.length + ' couplets). Nothing is saved until you change something' +
-      (hadKey ? '; reload the page to go back to your saved key.' : '.');
+    var hadKeys = doc.list.length > 0;
+    draft = DkbStarters.instantiate(k, uid);
+    state = draft;
+    showKey();
+    say('');
+    els.shelfNote.textContent = 'Showing the starter key “' + k.title + '” (' + state.steps.length + ' couplets). Nothing is saved until you change something' +
+      (hadKeys ? '; then it is saved as a new key beside yours, which are all still in the Saved keys menu.' : '.');
     els.shelfNote.hidden = false;
   }
   function renderShelf() {
@@ -880,16 +1207,29 @@
   var treeStage = Stage.mount(treeCard, {
     button: document.getElementById('treeFullscreenBtn'),
     labels: { enter: 'Fullscreen', exit: 'Exit fullscreen' },
+    enabled: function () { return !walk || !walk.isActive(); },   // F does not swap the walk for the tree
     onChange: function (active) { if (active) treeCard.open = true; }
   });
   treeCard.addEventListener('toggle', function () {
     if (!treeCard.open && treeStage.isActive()) treeCard.open = true;
   });
 
+  /* ---------- the projected walk: dkb-present.js (S21 part 3) ----------
+     The class walks the key on screen: one couplet, A or B, the route so
+     far, the result. It reads the key on screen each time it draws (a draft
+     included) and stores nothing. */
+  walk = DkbPresent.mount({
+    stage: els.walkStage,
+    enterButton: els.presentWalkBtn,
+    getKey: function () { return state; }
+  });
+
   /* ---------- boot ---------- */
-  var hadSaved = load();
-  importSharedKey(hadSaved);
+  load();
+  importSharedKey();
+  Store.onChange(STORE_KEY, syncFromDisk);
   els.keyTitle.value = state.title;
+  renderKeySelect();
   renderShelf();
   renderSteps();
 })();

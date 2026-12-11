@@ -9,6 +9,1357 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-291 fix for AI-288 (selector line code): 062's card counts the list it shows, and a map-set card fits a projector (2026-12-11, `CACHE_VERSION` v833; no decision numbers)
+
+Two faults the AI-288 verifier found, each of which also failed `test:geo-bee-labelset-smoke` at random.
+
+- **The count.** Changing Category (or Region) without Apply kept the old question order unless the shown slot did not
+  exist in the new list. After Make quiz shuffles a 50-place set, the 28 drawn skill questions could show as "of 50". Now
+  `resetOrder()` records which list it counted and `syncOrder()` (every redraw, and Shuffle) restarts the order when the
+  list is another one. Next, Prev, Shuffle and a format change then start that list at question 1.
+- **The height.** Multiple choice with long names could draw a 729px card at 1280x720 under DejaVu, depending on the
+  wrong choices. Place names have no length limit in 046, so tighter spacing alone could not fix it: at 1024px and wider
+  a set card has a smaller gap and line height, a choice stops at four lines and the answer and the set's name at three.
+  **Call made (reverse cheaply):** a name longer than that ends in "…" on the card; the printed quiz and key have it
+  whole, and narrower screens are unchanged. The suite's long names (up to 98 characters) are not cut.
+- **The suite no longer depends on the draw.** It puts every one of the 480 draws of the five long names into the card,
+  adds 500-character names, and forces the shuffle (0, just under 1 and twelve steps between) before changing the menu.
+  Run on the old page it failed 8 (default fonts) and 10 (DejaVu). Fixed: 148 passed, 10 runs in a row under each font.
+  Tallest card 660px.
+- **Not verified:** not shown on a real projector; no browser but Chromium.
+
+## AI-290 S10 part 3 (selector line code): 146 Natural Selection gets the presets, the mutation switch, the predict questions, the share link and the printed sheet (improvement list row 136, 2026-12-11, `CACHE_VERSION` v832, built as v829 and moved above AI-287's, AI-288's and AI-289's v827-v831 on merge; no decision numbers)
+
+The last of the spec's three parts. S10 is complete.
+
+- **`ns-model.js`** grows, pure as before: `MUTATION = 0.01` and `mutate(p, u)`; `generation(..., mutation)` gives each
+  newborn a 1 in 100 chance of being the other colour from its parent, **the same chance either way and whatever the bark**
+  (exactly p'' = p'(1 - u) + (1 - p')u with chance events off; a parent draw then a flip draw per young with them on), and
+  counts the flips (`toDark`, `toLight`). **With the switch off the draws are exactly part 1's**, so every seeded run and
+  every earlier suite replays unchanged. `sootAt()` reads a bark schedule `{ from, at, to }`; `PRESETS` (the spec's seven,
+  each with the sentence the page shows and an `expect` the suite checks), `presetById`, `presetSetup` (every field filled
+  from the defaults); `predictSoot` and `predictBeak`, which work out predict answers (a) and (c) from the model;
+  `mutationWords`, and `fixedWords(p, mutation)`, which no longer calls a lost colour lost for good when the switch is on.
+- **146.** "Start from…" at the top of the side column (each preset starts paused at generation 0, from the run's seed, its sentence shown
+  and announced; changing a control takes the sentence away). **"Clean-up: bark recovers" is a schedule**: the bark slider
+  moves to clean by itself at generation 15, announced; Reset puts it back to sooty; moving the slider by hand ends the
+  schedule. The mutation switch in the moth controls, with a note that real mutations are far rarer; turned during a
+  generation, that generation's young are worked out again from the same draws. A new moth readout, "Share that
+  survived this generation" (the finches had one). Predict (`SimKit.predict`, the P hotkey): (a) and (b) switch to the
+  moths, (c) to the finches; each answer and its numbers come from the model when it is revealed, and the reveal makes the
+  bark sooty or the seeds hard so Play shows it. Share: `?sim=` through `SimKit.state` carries the example, the seed and the
+  settings (the schedule too), so a link replays the same run from generation 0; `validate()` snaps every number to its
+  slider and treats only `true` as true; registry `share: { param: 'sim' }`, an inline-sinks line at 0. Print: a one-page
+  observation sheet through the print kit (`print-area.css`, `#printArea.pk-paper`, Preview pages first, a
+  `smoke-preview-adopters` entry): the setup, "Variation exists before the environment changes: …", a generation table 0
+  to 10 filled from the run for the generations reached and blank after, blank axes, and a claim, evidence and reasoning
+  frame. **Deliberate edit to an old assertion:** `smoke-natural-selection.mjs`'s "controls at the spec's defaults" now lists
+  `mutation: false`, the new switch at its spec default. `npm run test:natural-selection` adds the part 3 checks and 12 mutants (39 in all, each killed);
+  `npm run test:ns-lesson-smoke` (port 9403; 9402 went to AI-287 first) is new.
+- **Calls taken.** The generation table is filled for the generations the run has reached and blank after, so one sheet
+  serves both a class that records as it watches and a teacher printing a finished run. "Clean-up" turns the mutation switch
+  on: with 200 moths and chance events on, 15 sooty generations from 90% dark lose every light moth in most runs, and with
+  no light moth left clean bark could never bring them back (the pure suite checks the preset over 200 seeds). The spec's
+  question (b) and the switch's label keep the spec's own words, though the wording reviewer suggested softening "to hide".
+  The link opens at generation 0 rather than at the generation the sender had reached (the backlog's "the link only has to
+  carry the seed and the settings"). The share link carries no generation and no hand-moved bark history.
+- **The moth outline is camouflaged**: each moth's outline is a shade of its own colour (dark on dark, light on light, from
+  AI-275), so a dark moth disappears into sooty bark and a light one into clean bark. science.md's scene says "dark with a
+  light outline, light with a dark outline"; the page differs from the spec on purpose (the part 1 verifier's note).
+- **Checked.** A second model (Sonnet) read every sentence part 3 adds. Taken: the (a) explanation when there are no dark
+  moths yet but mutation is on; a dead "(With the mutation switch on…)" aside removed; "a different colour from their
+  parent" with the plural fixed; "in real peppered moths" and "born that way; nothing changed it" in (b)'s explanation;
+  "average beak" in (c)'s; the learning goal says "in this model no moth or finch changes its colour or beak"; "Survived
+  to breed (%)"; the small-population and clean-up sentences. The part 2 verifier's finch checker still passes (134,417 checks).
+- **What did not work.** "Start from…" went into the toolbar first, as on 139, but it is as wide as its longest option
+  (250 px) and pushed Fullscreen onto a second row, so at 1280x720 the stage ended 23 px below the window (part 1's suite
+  caught it); it moved to the side column. The first sheet ran to two pages (and then two under DejaVu only, where the setup labels wrapped):
+  the setup became a two-settings-a-row table across the page, the "Example" row went, the generation table's rows lost
+  their padding and the axes got shorter (the sheet is now one page for every state in the suite under both fonts). The blank
+  axes' top number stood 3 px above its picture until the plot's top moved down. A first `page.pdf()` check printed the
+  whole page because `print-area.css` was not linked yet.
+- **Not verified.** Nothing has been shown on a real projector or printed on paper.
+
+## AI-287 S17 part 3 (selector line code): 144 Energy Skate Ramp's draw-your-own track, energy plot, presets, share link and printed sheet (improvement list row 130, 2026-12-11, `CACHE_VERSION` v831, built as v827 and moved above AI-284's v827, AI-286's v828, AI-289's v829 and AI-288's v830; no decision numbers)
+
+The last of the spec's three parts: S17 is complete.
+
+- **Draw your own.** A fourth "Track shape". Six points, each a two-axis `SimKit.drag` handle (arrow keys 0.1 m, Shift or
+  PageUp/PageDown 1 m), in a fixed 14 by 6 m frame, so the picture does not move under the pointer. The page's frame floor
+  is now `Y0()` (a shipped track's lowest point, or the frame's 0 m). The ends stay at x = 0 and 14. Inner points stay 1 m
+  apart, on the 0.1 m grid, and each end is no lower than its neighbour. **Decision:** a shape is taken only while
+  `RampModel.keepsOn(track)` holds: cos th + 2 (highest - y) k >= 0.05 everywhere, read on both sides of each control
+  point. That is the part 2 rule for the shipped tracks, now in the model, with a small reserve. `movePoint` bisects to
+  where the shape last held and the page says why ("a sharper bend would throw a fast skater off the track, and this
+  model has no flying"). The other way the Operator offered, showing the skater leave the track, would need a flight model
+  the spec rules out (no jumps). Why ends no lower than their neighbours: in AI-287's first random sweep, a skater let go
+  at an end that sloped down into its bumper sat jittering against it and gained 13 percent (10 cm up, Jupiter). Reverse
+  it by dropping the two `Math.max` lines in `cleanDrawn` and the end rule in `movePoint`, and finding another fix for
+  that jitter.
+- **Energy against time.** The toggle "Show energy against time" turns on a `SimKit.plot` canvas (900 by 280, 28 px words)
+  under the picture. It plots potential, kinetic and thermal energy in the bars' colours, dashed differently, from one
+  `SimKit.recorder`. Every model step offers a sample and the recorder keeps one each 1/30 s, so Step records too. The
+  window is 10 s, or the whole run under reduced motion. A new start, mass or h = 0 line clears it. With the plot on, the
+  stage is taller than a 720-line screen, so the plot is below the fold there (and scrolls in fullscreen). Shrinking the
+  stage would have taken the words under 24 px.
+- **Presets** ("Start from", `RampModel.PRESETS`): the spec's six. "Flat run with friction" is let go from the height
+  `flatStart()` solves (1.196 m): h / mu = the ramp's horizontal run + 10 m, so it stops exactly 10 m along the flat, with
+  490.5 J made on the flat. "Hill: not high enough" starts at h = 2 m on the left rim (`xAtHeight(..., 'first')`, a new
+  side), under part 2's 2.3 m hilltop.
+- **Share** (`SimKit.state`, `?sim=`, registry `share: { param: 'sim' }`, an inline-sinks line at 0). The link carries the
+  track, the place, friction, mass, start x, the h = 0 line, both Show toggles, and a drawn track's points as text
+  (`pointsText`/`parsePoints`: six `x,y` pairs, 120 characters at most, digits only). `validate()` clamps every field and
+  refuses a drawn track that fails `keepsOn`.
+- **Print** (`SimKit.mountPrint`, the observation sheet, one Letter page). Five points A to E are marked on the picture
+  while the sheet is built: A is the start, C the lowest point, E where a frictionless skater turns back (or that end), and
+  B and D are halfway. They spread evenly when the start is near the bottom. Then a five-row table (point, h, v, KE, PE),
+  the formulas, three blank bar charts (at A, C and E) and claim, evidence and reasoning. There is no word box: it did not
+  fit. There is no `smoke-preview-adopters` entry, as for 139 and 140: that suite reads `PrintKit.preview(` off the page,
+  and a `mountPrint` page has none. Instead `smoke-er-lesson.mjs` holds preview = Chromium's PDF = 1 page for all six
+  presets and a drawn track, in light and dark.
+- **The part 2 verifier's carry-overs.** Every stage word is 28 logical px: the ticks, the note and "h = 0" were 20 and 22,
+  which drew at 17.3 and 19.1 px at 1280x720. Both 144 smokes now hold 24 px for all of them. The ticks are labelled every
+  2 m when a metre is under 40 px. The note is shortened (the dotted line is explained in the side column), and the room
+  under the floor went from 64 to 76 so "h = 0" at 2 m down clears it. The `setRef` comment now says the drift in joules
+  stays and the percent shrinks.
+- **Tests.** `test:energy-skate-ramp` adds rules 14 and 15 and THE DRAWN SWEEP: 60 random drawn tracks `keepsOn` accepts
+  (170 refused), 916 runs. It checks each against an independent work-energy check (speed at the first pass of the lowest
+  point, and the first turning height, with and without friction) and against the normal force, and finds 0 problems.
+  There are 9 more mutants, 32 in all, every one killed. New `test:er-lesson-smoke` (port 9402; 9396 went to AI-289 first): 144 passed under both
+  fonts.
+- **Checked.** A second model (Sonnet) checked 24 items: the preset sentences, the messages, the sheet's text and the
+  comments. It found no physics error. Two wording points were taken: the hill preset says "h = 2 m", and the formula line
+  now says that friction's loss is thermal energy and that KE + PE + thermal stays the same.
+- **Not verified.** Nothing has been printed on paper or shown on a real projector. The sheet's picture is the kit's
+  3.2 in box, so its marks are small on paper.
+
+## AI-288 H10 step 4 (selector line code): 062 makes questions from a label set saved in 046 (improvement list row 134, 2026-12-10, `CACHE_VERSION` v830, built as v827 and moved above AI-286's v828 and AI-289's v829; no decision numbers)
+
+The last of H10's four steps; nothing of H10 is left to build.
+
+- **What a teacher sees.** On 062's Question bank tab, a card "Questions from my map sets" lists the label sets saved in
+  the Blank Map Generator. Make quiz turns one into "Which place is at about 40.7° N, 74.0° W?" (short answer) or "Which
+  of these is the label at (…)?" (multiple choice, the wrong choices being other places of the set), under a category
+  "My map set" that works on the projector card, the team tournament and the printed quiz and key.
+- **`gbq-labelset.js`** (new, pure, precached) is given the text of `bmg_workspace_v1` and writes nothing. It does not use
+  046's `createStore()`, which saves the workspace the moment it is made. 062's registry row has `reads`.
+- **Calls made (reverse cheaply).** (1) One question per place, worded by the quiz format, not both wordings of each
+  place: two of them would give each other away. (2) The set's questions are in memory only and in a category of their
+  own, not in All categories, so no saved quiz version prints a different paper. The category is never the remembered
+  one, and the region filter does not apply to it. (3) Two differently named places within 0.1° both ways are left out
+  and named on the card (none of 046's 17 shipped sets has such a pair); a wrong choice is never within 0.5° of the
+  answer. (4) Only sets the teacher saved are listed, not 046's built-ins. (5) A new file, not the spec's page-only code,
+  so the checker can run it.
+- **Also.** Changing 062's Category menu without Apply and then pressing Next or Prev could throw on a shorter list; the
+  card now restarts the order instead. A new second-model (Opus) review found the "1 question are ready" wording, a note
+  wiped by a save in another tab and the too-close pair; all three are fixed.
+- **Step 2's verifier note** (map cards scroll past 1080 with the header) is left: measured again over all 110 map cards,
+  the tallest is 1,039px at 1920x1080 and 679px at 1280x720, so each fits the screen once the page header is scrolled
+  past.
+- **Checks.** `test:geo-bee-labelset` (a checker of its own over 2,700 questions from 624 sets, 10 mutants);
+  `test:geo-bee-labelset-smoke` (port 9393; 106 under the default fonts and DejaVu, at 1280x720, 1920x1080, 1024x768
+  and 360px, and the printed quiz).
+- **Not verified:** nothing printed on paper or shown on a real projector; no teacher has made a quiz from a set of their
+  own; the set was saved in the suite by 046's store, not by pressing 046's button.
+
+## AI-289 S21 part 3 (selector line code): 057 Dichotomous Key Builder gets a projected "walk the key" (improvement list row 135, 2026-12-11, `CACHE_VERSION` v829, built as v828 and moved above AI-286's v828; no decision numbers)
+
+**What shipped.** A **Present the walk (projector)** button under the "Walk a specimen through the key" card puts
+`#walkStage` (a `<section>` beside `.wrap`, not drawn off stage) on `Stage.mount` with the enter/exit pair: one couplet on the
+whole screen, two big buttons **A** and **B**, the route as couplet labels (`1b › 2b › 4a`, each crumb's title its choice text),
+the result with its example specimens, and a **Specimen to try** chip naming one of the key's own example specimens (N or
+"Another specimen" names another; the result screen says whether that specimen is listed there). Dead ends and loops get a
+line saying so. It reads the key on screen each time it draws, a draft included, and writes nothing. The authoring cards are
+hidden while it is up (`body.walk-presenting > .wrap`).
+- `Tools/dichotomous-key-builder/dkb-walk.js` (`DkbWalk`): the page's `traceState` / `normalizeTrace` / `stepNumber` moved out
+  pure, behaviour unchanged (`smoke-trace-path.mjs` unchanged and green), plus `specimens(steps)`. The card's functions are now
+  one-line calls into it.
+- `Tools/dichotomous-key-builder/dkb-present.js` (`DkbPresent.mount({ stage, enterButton, getKey })`): the stage, built with
+  `textContent` only (inline-sinks count for 057 unchanged).
+- Keys on stage only (`hotkeysWhenActive`, `fullscreenKey: false`): A, B; Left or Page Up back; R start over; N another
+  specimen; Escape leaves (the browser's in real fullscreen, Stage's in the fallback). The tree view's stage got `enabled`
+  so F does not swap the walk for the tree.
+- Sizes: every size on the stage is px; the couplet text starts at 7.5% of the screen height (54 px at 720p, capped at 80) and
+  `fit()` steps it down 2 px at a time until the stage fits, never under 28 px; nothing on it is under 24 px. A key whose
+  couplets are paragraphs scrolls inside the stage at 28 px rather than shrinking further.
+
+**Calls made (reversible).**
+- **The clicker.** A two-button presentation clicker sends Page Down / Page Up and cannot press A or B. Page Down (and the Right
+  and Down arrows) moves the highlight, which is real focus, between A and B; Enter, Space (the button's own activation) or "."
+  (the blank-screen key on many clickers) chooses it; Page Up goes back; on a result Page Down starts over. The spec names only
+  A, B, Left, R and Escape; this adds keys and changes none of those.
+- **The spec's "at least 3 rem" couplet text** became "starts at 54 px at 720p and is fitted down to a 28 px floor": the
+  stream key's longest couplets at a fixed 48 px did not fit 1280x720 with the route and the buttons.
+- Route crumbs are labels only, so a deep key's trail stays a line or two; the choice text is the crumb's title.
+- No picture slot yet: pictures are part 4.
+
+**The AI-282 verifier's carry-overs, fixed here.**
+- *Three tabs, delete a key two others show:* the copy a tab keeps of a key deleted elsewhere now has an id made from the
+  deleted one (`<id>-kept`), so the second tab finds the first's copy and opens it instead of making another, and the deleting
+  tab, which remembers what it deleted, says that a copy was kept. One copy, both other tabs on it, all three told.
+- *`commit()` ignored `Store.set`'s result:* it returns it, and New, Duplicate, Rename, Delete, the first save of a draft and a
+  share arrival say "Not saved on this device: …" instead of "Started …" when the write was refused.
+- *A saved choice with no text threw on `.trim()`:* `readDisk()` reads every missing choice field as `''` (deterministically,
+  so two tabs agree; other fields kept; a step with no id is named `x<n>` by position). Only 057 reads `dkb_key_v1`.
+
+**Checks.** New `npm run test:dichotomous-key-walk` (pure: every path of every starter reaches each result once with the
+key's own trail, 8/16/13/12/9 results; the spec's broad / one piece / lobes / opposite ends at Maple via 1b 2b 4a 5a; a
+40-couplet chain; dead end, loop, normalize; missing fields; `specimens()`; 8 of 8 mutants caught) and
+`npm run test:dichotomous-key-present` (port 9396, 114 checks, the same under DejaVu: the walk by keyboard and clicker, every
+path of every starter walked on stage at 1280x720 with every screen's text at least 24 px, couplet text at least 28 px, nothing
+outside its box or overlapping and the stage fitting; 1920x1080 and 1024x768; 360 px with no sideways scroll on page or stage
+(the stage's top row wrapped off the side until it was allowed to wrap); axe; a 25-couplet user key; the refused-fullscreen
+fallback and Escape; the three carry-overs). The six earlier 057 suites, `test:stage` and `test:a11y -- --only 057` unchanged
+and green.
+
+**Not verified.** No real projector, clicker or phone; the clicker mapping is from the keys clickers are documented to send.
+Whether "." is what a given clicker's blank key sends varies by model (some send "b", which chooses B).
+
+## AI-286 (selector line code): 141 Food Web part 3, Build my own, the saved web, the share link and the printed sheet (improvement list S09, 2026-12-10, `CACHE_VERSION` v828, built as v825 and moved above v827 on merge; no decision numbers)
+
+The last of the spec's three parts, plus the part 2 verifier's carry-overs.
+
+- **Build my own** is the Web picker's fourth choice. `Tools/food-web/fw-custom.js` (`CustomWeb`, pure) holds the palette
+  of 24 the spec asks for: the seven producers it names (kelp is new, with a drawing) and seventeen animals (the sea urchin,
+  which grazes kelp, is the other new drawing), in five groups; no person, no pet. An animal is added with its food ticked;
+  the food checklist offers only what cannot make a loop (never the species itself or anything that eats it, directly or
+  through others). **Call made: "only lower-level species" is read as "only food that would sit below it"**, because a
+  literal "strictly lower level than its level now" would stop a rabbit-level animal ever eating a mouse-level one; every
+  choice offered, ticked, leaves the species above its food, which the suite checks. An animal cannot be left with no food,
+  and a species that is some animal's only food is not deleted (the message names the animal). **Call made: a web is at most
+  5 levels tall** (`WebModel.LIMITS.levels`, also enforced on links): the pyramid's layout and its exact kcal text are built
+  for five, the presets are all five, and the page says why food chains are short. Taller is refused with that reason.
+- **Storage.** One key, `food-web:custom:v1` (teacher content, not student data, so the rollover keeps it), through
+  `Store`, in the registry with `share: { param: 'web' }`. **Two tabs never delete each other's species**: every edit is an
+  operation (`CustomWeb.apply(disk, op)`: add, food, delete, name, replace) applied to the web as it is on disk at that
+  moment, never the web the tab holds, and `Store.onChange` redraws the other tab (keeping positions, focus on a checkbox and
+  what is taken out). An edit of a species deleted in the other tab is refused with a sentence. This is AI-282's rule for
+  057, by species id instead of key id.
+- **The link.** Share my web sends the stored shape as `?web=`; `Share.receive` validates it with `WebModel.validate`
+  (24 species, species names of 30 characters, food only from the web, no loops, 5 levels, levels recomputed). **Call made:
+  a link never silently replaces a saved web**: with no saved web, or the same one, it is saved; over a different saved web
+  it opens unsaved, editing off, with Save it as my web and Back to my saved web.
+- **Print.** Preview pages and Print sheet build one Letter page through the print kit (`print-area.css`, `PrintKit.preview`,
+  wired as 145 is): the web showing as blank lanes with an alphabetical word bank, the decomposers line, the "If ____ is
+  removed, then ____ may ____ because ____" frame on three lines, and a blank pyramid with the producers' energy and the
+  transfer rule as set on the Energy pyramid tab. Entry in `smoke-preview-adopters.mjs`.
+- **Carry-overs.** The ripple badges are 28 logical px, 24 px or more as drawn at 1280x720 (they were 18, 15.6 px): rows 2 to 5
+  start just after their own "Level N" (only level 1 clears "Producers"), the tag and badge padding is tighter, tags are 84 tall
+  (system-ui's line box is about 1.45 em here) with a 9 px arrowhead for the narrower strip, and **the badge for the "slight"
+  status says "may dip"** (a side note says it means "may decrease a little"; the ripple list and descriptions keep the long
+  words), because three 21-character badges cannot share a row at 28 px. The suite checks every row state a preset can
+  reach (every set of species taken out, every round: 290 row states) at full size under both fonts. The side notes are 24 px.
+  The Pond web has its own question (water fleas disappear: the minnow, whose only food they are, may disappear next); the
+  energy question is asked from the Energy pyramid tab on any web.
+- **Deliberate changes to old assertions.** `smoke-food-web.mjs`: the picker has four choices, and the energy question is
+  reached from the pyramid tab (Pond asks its own). `fw-model.test.mjs`: a random web more than 5 levels tall is now refused
+  with that reason (it asserted every random web valid). Preview and Print are in the side column, as on 139 and 145: in the
+  toolbar they wrapped it and pushed the stage off a 1280x720 screen, and Tab must still go from Fullscreen into the
+  species. The drag check in that suite compares the tag's centre, not its top, with where it was (the tags are taller).
+- **Tests.** `npm run test:food-web-custom` (pure: every edit and refusal, loops never kept, the two-tab rule, the stored shape,
+  and a checker of the ripple on 300 random webs built only through `apply`, against an independent copy of the spec's rules,
+  with species nothing eats, many producers and one producer under everything; 9 mutants). `npm run test:food-web-build`
+  (port 9392): Build mode, the reachable-badge sweep, two tabs, the link and five bad links, print at one page (preview = PDF)
+  for each web light and dark, layout of teacher webs (24 species, seven producers, a chain of five) at three sizes, 360 px,
+  axe with the panel open. Green with the default fonts and DejaVu only.
+- **What did not work.** Taller writing lanes on the sheet (0.85 in rather than 0.62 in) put the Pond, Forest and a
+  teacher's web on two pages in Chromium's PDF, though the preview looked half empty; they stay 0.62 in. A first full
+  soft reset of this branch onto a `main` that had moved would have reverted AI-284's work in one commit; it was caught
+  before any merge and the branch rebuilt on its own base.
+- **Not verified.** Nothing printed on paper. A teacher's web with many species in one row is drawn smaller as a whole (seven
+  producers in a row are about a third of full size), so its text is under 24 px; the presets are all at full size. Browsers
+  other than Chromium. No real second device opened a share link.
+## AI-284 G05 part 2 (selector line code): 010's and 004's phone remotes notice a dropped link and make a new code by themselves (improvement list row 140, Path 8 P1 part 2, 2026-12-10, `CACHE_VERSION` v827, built as v824 and moved above AI-282's v824, AI-283's v825 and AI-285's v826; no decision numbers)
+
+**What shipped.** `_shared/remote.js` has a raw mode, `Remote.host({ raw: true, label, onMessage })`: no hello, no declared
+commands or state, every message that is not a ping or a pong goes to `onMessage` as it arrived, and `send(msg)` sends a tool's
+own message. It adds only the heartbeat and the re-offer. 010's `cc-remote.js` and 004's `ct-mirror.js` gained `startRemote(opts)`,
+which returns that controller on the same labels (`cc-remote`, `timer`); `startHost()` is kept as it was, because
+`remote-channel.test.mjs` holds it to its frozen copy (a first cut changed it and that suite went red). Both dialogs run on it: on a drop the badge goes off, the dialog,
+if open, shows "Making a new code…" and then the new code with a line above it saying the link dropped (first placed under
+the Connect button, where at 1280x720 it fell below the fold); a closed dialog is not opened over
+the board, and the next press goes straight to the new code. Each dialog gained a **New code** button. Their phone pages
+(`command-center/remote.html`, `classroom-timer/mirror.html`) look the same and gained two lines: `answerPings(join)` and a
+`Remote.isBeat()` skip in their `onMessage`.
+
+**The call that shapes it: the board pings only after the phone pings first.** Both phone pages draw *every* message they get
+(010's sets `latest = data` and redraws; 004's re-hides its buttons from it), so a ping sent to a phone page from before v824 would
+blank its screen. `Remote.answerPings` says `{ t:'ping' }` once on open; only then does the board start its heartbeat on that link.
+An older cached phone page is watched by the channel's own close, as before, and `smoke-remote-drop.mjs` section 5 pairs one
+(its `answerPings` stubbed out) and checks it got not one ping in seven seconds. A newer phone with an older board sends one
+`{ t:'ping' }` that 010's `applyRemoteCommand` refuses as a bad message and 004 ignores (no `type`).
+
+**Decided here, reversible: the dialogs were kept, `Remote.mountPairing` was not adopted on 010 and 004.** The spec's part 2 names
+"the panel", but the panel has no camera scan of the reply and no Copy code, both of which these dialogs have, and
+`smoke-remote.mjs`, `smoke-remote-commands.mjs` and `smoke-pairing-qr.mjs` drive the dialogs' ids (`#mStart`, `#mOfferCanvas`,
+`#mAnswerPaste`, `#rStart`, `#rOfferCanvas`) and had to pass unchanged. Adopting the panel means teaching it to scan first.
+
+**Part 1 verifier carry-overs, fixed.** The generic phone page's number box (40 px) and menu (42 px) are 44 px: a11y.css's
+phone-width `input:not([type=hidden])` rule outranked a bare `input` selector, so the rule is scoped to `.pad > .cmd` with
+`box-sizing: border-box` (`smoke-remote-pair.mjs` measures every pad control, both fonts). A number's declared `step` is now held
+by the board (`checkCommand`, counted from `min` or 0) and the phone says "Enter a number in steps of…" instead of sending what
+the board drops (the fixture's number command has `step: 1`). The seen maps in the validators are `Object.create(null)`, so an
+id, key or choice named `toString` or `constructor` is no longer refused.
+
+**Tests.** `npm run test:remote` 110 assertions and 17 mutants (8 new: raw mode, `step`, the seen map, `answerPings`); written
+first against v823, `npm run test:command-center-remote-pair` (port 9381) pairs 010 with its phone page through the real dialog
+(sections 1-2 passed on v823 unchanged; 010's pairing had no suite before), then a silent phone (its `send()` stubbed) dropped
+inside the 9 s timeout, a closed phone, New code, Stop; `npm run test:timer-remote-drop` (port 9382) the same for 004 plus the
+older phone. Both check the dropped-code dialog at 1280x720, 1920x1080, 1024x768 and 360 px (no sideways scroll), under both
+fonts, and run axe on it (the a11y sweep never reaches that state). `test:timer`, `test:command-center`, `test:remote-channel`, `test:pairing-qr`, `test:remote-pair` pass unchanged.
+
+**Not verified.** No real phone paired with either board (parked device check 4); the heartbeat was seen only between two
+Chromium contexts on one machine, where a phone's Wi-Fi sleeping is simulated by stubbing `send()`. 087 is still on its own
+wrapper (rank 9). The phone pages still say "Disconnected. Ask your teacher to start pairing again." on a drop and show the old
+reply code; making them say "Reconnecting…" and re-open the camera changes their look, which part 2 ruled out (rank 113, P2).
+
+## AI-285 S07 part 1 (selector line code): new tool 149 Circuit Builder, the solver and the seven preset circuits drawn read-only (improvement list row 141, 2026-12-10, `CACHE_VERSION` v826, built as v824 and moved above AI-283's v825; no decision numbers)
+
+Part 1 of the spec's three (its split point: solver + suite + preset netlists rendered read-only). Building a circuit (part
+2) and the moving dots, blown bulbs on the stage, predict, print and the share link (part 3) are in BACKLOG.md's 149 section.
+The spec's "Where things stand" held: no circuit, solver or editor code existed, and the sim kit was there to stand on.
+
+- **`Tools/circuit-builder/cb-solver.js`** (`CircuitSolver`, precached, pure): the whole of the spec's solver, so parts 2 and
+  3 add no physics. Nodes joined by wires, closed switches and ammeters are one node; modified nodal analysis with one
+  unknown current per battery; Gaussian elimination with partial pivoting; ground at the first battery's `b` in each
+  connected piece; bulbs 10 ohm rated 4.5 V, blown over 6.75 V and solved again; the voltmeter 10 megaohm; `short` over 5 A,
+  `open` under 1 microamp from every battery, `floating` for a part with no path to a battery. `solve()` also returns
+  `wireI` (the current in every wire, for the arrows and part 3's dots) and `floating`; `glow()`, `summary()` and `fmt()`
+  are the display helpers.
+- **Three calls that differ from the spec's wording, each so the numbers on screen are the textbook ones.** (1) The
+  battery's internal resistance is 1e-9 ohm, not 0.001: at 0.001 a 10 ohm bulb on 4.5 V carries 0.44996 A, and the spec also
+  says internal resistance must not be in the teacher-visible numbers. As a row entry in the battery's own equation (not a
+  1000 S conductance) it still keeps a shorted battery and two batteries side by side from being singular. (2) `gmin` goes
+  only on pieces with no battery: on every node it leaks about 1e-8 A out of a live circuit, more than the 1e-9 A the
+  spec holds Kirchhoff's current law to. The spec's mutant (drop gmin) still fails: a floating piece becomes NaN. (3) All
+  bulbs over 6.75 V in one pass blow together. Reverse any of these in `cb-solver.js`'s constants and header.
+- **The current in a wire, a closed switch and an ammeter** is not in the nodal equations, so it comes afterwards from
+  Kirchhoff's current law in two steps: wires shrunk to points and each closed switch and ammeter one equal small
+  resistance (two ammeters side by side read half each; an ammeter bypassed by a wire reads 0), then each unit of wire one
+  equal small resistance. That is the limit of wire << meter << everything else, and it is what an ammeter reading is.
+- **`npm run test:circuit-builder`** (pure): every Done-when number; two checkers that share nothing with nodal analysis,
+  Kirchhoff's laws applied to the answer (400 random board circuits on the 18 by 10 grid with bridges, stray parts and
+  wires, meters and second batteries: 100+ live, 40+ shorted, 20+ open, 20+ floating; the spec asks for 200) and a
+  series-parallel reduction by hand (300 random trees compared part by part, blown bulbs included); the wire-current
+  cases; the presets as legal boards; and 30 mutants, each killed (the spec's three, the battery's sign, gmin and a 0 ohm
+  voltmeter, among them). `fmt()` first had a 7-figure snap that a mutant showed did nothing; it is a 4e-9 nudge now.
+- **149.** On the sim kit, laid out like 148, with no loop (nothing moves yet). One 900 by 600 SVG: the 180 grid points,
+  the wires with an arrowhead on every unit that carries current (conventional current, and the key under the board says
+  so; none in a short), the parts as pictures or, by a toggle, schematic symbols (long plate +), bulbs filled, haloed and
+  rayed by `glow()`, a label by each part (its name; the battery's voltage, a resistor's ohms, a switch's state and a
+  meter's reading always; V, I, R and P on every part by the "Show the numbers on every part" toggle), and the spec's two
+  banners. A shorted battery says "shorted", carries a warning sign, and shows no current or voltage number anywhere. Every
+  part is a button: click, or Tab and Enter, gives its voltage, current, resistance, power and drawn brightness in the side
+  column; on the switch the same press opens or closes it. The circuit menu is a native select in the side column (so it
+  stays in fullscreen), not kit radios: seven long names took the whole column. Battery current, total power and
+  equivalent resistance are always shown; the Rules card has the spec's four; a model note says what is simplified.
+  Nothing stored. `npm run test:circuit-builder-smoke` (port 9384): 105 checks, green with the default fonts and with
+  DejaVu only, including a layout loop over 120 states at 1280x720, 1920x1080 and 1024x768, no sideways scroll at 360 px,
+  axe clean in both themes.
+- **Second-model check (Opus) of every sentence, label and rule: 41 items, 5 changed.** An open circuit's equivalent
+  resistance read "None" (now "Infinite: no complete loop"); a shorted battery's voltage readout showed 0.00 V, which is
+  the hidden internal resistance showing (now a dash); the home-page comment "Series dims; parallel does not." is false
+  against the page's own presets (now "In series, bulbs share the voltage."); the model note now says the battery is
+  ideal; the parallel preset's sentence gives the 0.600 A sum. The battery's minus mark is now level whichever way a
+  battery lies (it only looked right because every preset's battery is upright).
+- **Not built in part 1, by the split:** placing, wiring and deleting; the tray; moving dots; blown bulbs on the stage (no
+  preset can blow one); predict; print; the share link (so no registry `share`, no inline-sinks line). 087's `FRAME_TOOLS`
+  is the Operator's.
+- **Not verified:** a real projector; a touch screen; a screen reader on the parts' names. The label placement is only
+  proven for the seven presets (each names its sides); a board a teacher builds will need more.
+## AI-283 E14 session 2 (selector line code): 082 Citation Generator gets podcast, speech and poem types, annotations and an Annotated print, and the faults session 1 found are fixed (improvement list row 139, 2026-12-10, `CACHE_VERSION` v825, built as v824 and moved above AI-282's v824; no decision numbers)
+
+- **Three new types** in `CgFormat.TYPES` (`Tools/citation-generator/cg-format.js`): Podcast Episode (host, episode
+  title, podcast name, season, episode number, network, date, URL), Speech or Address (speaker, title, event, venue,
+  city, date, recording URL) and Poem (poet, title, the book or website it is in, editor, publisher, city, year,
+  pages, URL, the in-text page). The spec's three goldens come out verbatim (MLA podcast, APA podcast, MLA speech).
+  MLA and Chicago title-case these three types' titles (`titleCase()`, which only raises a lowercase first letter or
+  lowers a capitalized minor word, never a name such as iPhone, NASA or McKay); APA keeps titles as typed and the form
+  says to type them in sentence case (`TITLE_HINT`, shown for the new types). MLA drops `https://` from these types'
+  URLs only; the older types keep a URL as typed. Manual sections used: MLA 9's core elements (podcast: host as
+  "host", season and episode as numbers, network as publisher; speech: event, date, venue, city; poem: as a work in a
+  container with "edited by" and p./pp.); APA 7 10.13 (podcast episode), 10.5's presentation pattern with [Speech]
+  (APA has no speech-specific form), 10.3 (a poem in an edited book) and 10.16 (a poem on a website); CMOS 17 14.106ff
+  (a poem in an edited book) and 14.206 (a poem on a website, site name roman). In-text: MLA and APA name the poet,
+  host or speaker, else the title; Chicago's first note points to the bibliography for all three, as for the other
+  non-note types.
+- **Not shipped, by the spec's rule:** Chicago podcast and Chicago speech. Sonnet could not verify CMOS 17's
+  bibliography form for either, so `CgFormat.CHECK_MANUAL` makes those entries read "Chicago: check the manual for
+  this type of source." A later session that can check the manual deletes the two keys and adds the cases back.
+- **Annotations.** Every type has an "Annotation, optional" box (`fields.annotation`, stored only when typed, like
+  `intextPage`, so an old source edited and saved keeps exactly its fields). It shows under the entry as text,
+  a paragraph per blank-line-separated block (`CgFormat.annotationParas`). The list's "Annotated" checkbox turns the
+  heading into "Annotated Bibliography" in every style (the spec's wording) and puts each annotation under its entry
+  as an indented paragraph in Print and in Copy full list; it is stored as `annotated: true` on the list only while
+  on, and a `?citations=` link keeps it only when it is exactly `true`. No new storage key; the registry's
+  `citegen:*` rows are unchanged; inline-sinks stays at 6 (the new markup is built in the existing strings, every
+  annotation through `esc()`).
+- **Session 1's carry-overs, each a deliberate change to the golden** (`test/golden-changes.json` lists all 68
+  outputs that moved; every other one of the 96 is byte for byte `golden-old.json`): no doubled period after an
+  initial or an abbreviation ("Rivera, M.." in every APA entry, "Park, Lena J.." in MLA and Chicago); the period
+  inside a closing quotation mark (“Title.”, none after ? or !); Chicago dates "September 2021" with no comma;
+  "Jun." (any trailing period) read as the month; an editor first name first ("edited by Ana Lopez", APA "In A. Lopez
+  (Ed.),"); in APA "(n.d.)" for a missing date, the title in the author's place when there is no author (so no
+  entry starts with a date, "Wikipedia.", a site's or an encyclopedia's name, or "Unknown."), and book, video, image
+  and webpage titles in italics with the site's name in roman (and left out when it is the author's). APA in-text
+  titles are title case (APA 7 8.14: "Tide pool" is cited as “Tide Pool,”). Chicago notes that lack what they are
+  built around (a title; a journal's, magazine's or newspaper's name) say what to type instead of printing a stray
+  comma or "( )", a city with no publisher is "City: n.p." (CMOS 14.132), and a quoted title ending in ? takes no
+  comma. `format.test.mjs` writes its mutants into the system temp folder, not the repo.
+- **Second-model check (Sonnet), every changed and new output** (68 changed entries, 18 new-type entries with their
+  in-text lines, 7 new in-text and note cases): every section A change correct; of the new types, MLA and APA all
+  correct, Chicago poem correct, Chicago podcast and speech "cannot verify" (now check-the-manual), and the note
+  "(Boston, n.d.)" wrong (now "Boston: n.p., n.d."). It also named faults this session did **not** touch, left for
+  session 3: MLA abbreviates September "Sept.", not "Sep."; MLA writes "pp." for a single page ("pp. A1", "pp. 8");
+  Chicago sets a website's name in italics in the bibliography (CMOS 14.206 sets it roman; the notes already do);
+  APA may want "p. A1" for a newspaper page (it was not sure); entries with blank fields still print junk such as
+  ", , pp. 8" and "Sample Books, ." (unchanged by this session).
+- **Suites:** `npm run test:citation-format` (pure, 993 checks, 26 mutants) and `npm run test:citation-page` (port
+  9255, 692 checks, default fonts and DejaVu only): the new types on the page, the annotation box on every type, the
+  title hint, stored shape, the toggle, Copy full list, the printed sheet (print media, Letter width: every line inside
+  the sheet, the annotation indented), a shared link with markup in an annotation runs nothing, layout at 1920x1080,
+  1280x720, 1024x768 and 360 px with a long annotation, axe clean. `npm run test:a11y -- --only 082` passes.
+- **Print audit:** `node Tools/board-check/audit-print.mjs --only 082`, 4 states, nothing to report (its seed is not an
+  annotated list; the annotated sheet is measured by `test:citation-page` instead).
+- **Not verified:** no paper print; the page still prints through its own `#printArea`, not the print kit, and has no
+  Preview; no teacher has read the new forms; MLA's annotation
+  indentation (the spec's "indented paragraph", here level with the entry's runover lines) was not checked against
+  the MLA Style Center.
+
+## AI-282 (selector line code): 057's saved keys survive a second tab (fix for AI-274, 2026-12-10, `CACHE_VERSION` v824; no decision numbers)
+
+AI-274's verifier found data loss: every write put the whole library a tab held in memory on disk, and the page never
+listened for changes, so with 057 open in two tabs a key made in tab A ("Tab A key") vanished, with no warning, the moment
+tab B edited its own key. A shared link opened in a new tab and an edit in the old tab did the same. This fixes that and
+nothing else.
+
+- **Writes merge by key.** `DkbLibrary.merge(disk, mine, changed, deleted)` (pure, `dkb-library.js`): the page reads the
+  document again before every write (`commit()`, which replaced `writeDoc()`) and puts in only the keys this tab changed
+  (the open key for an edit; the new key for New, Duplicate, a share link or a filed draft; the renamed key) and takes out
+  only the key it deleted. Every other entry is disk's, so a stale tab cannot delete or overwrite a key it did not touch;
+  for a key both tabs change, the last writer wins, for that key alone. Names for New, Duplicate, Rename and a share
+  arrival are made unique against the disk, not memory.
+- **Tabs stay in sync.** `Store.onChange(dkb_key_v1)` (`syncFromDisk()`): the menu takes the library as it is now. The
+  open key edited elsewhere is redrawn with that version and the focused field and caret are put back; renamed elsewhere,
+  the tab says so. **Deleted elsewhere while open here, the tab keeps its copy as a new key (new id, same name) and says
+  so** ("delete it here too if you meant to"), as the Operator's brief asked; that also means a Backup & Restore restore
+  or a cleared key in another tab while 057 is open on a key brings that one key back. An unsaved draft on screen stays.
+- **The migration is unchanged except its id.** A pre-v816 `{ title, steps }` now gets the id `k0` plus a hash of its JSON
+  rather than a random one, so two tabs that both read the old value give it one id and their first saves make one key,
+  not two. Still lossless, still nothing written on a visit (`test:dichotomous-key-named` section 1 unchanged and green).
+- **Tests.** `npm run test:dichotomous-key-two-tabs` (new, port 9375, two pages in one context): the reported repro; a
+  write from a tab whose memory is stale (a key put on disk behind its back); an edit shown in the other tab with focus
+  and caret kept; delete of a key the other tab is not showing (stays deleted) and of the one it has open (kept as a new
+  key with its steps); rename in both tabs (one key, last name; a taken name numbered); a draft surviving the other tab's
+  save; an old-format key edited in both tabs (one key, both edits, old step ids); the message inside its card at
+  1280x720, 1920x1080, 1024x768 and no sideways scroll at 360 px. Green with the default fonts and DejaVu only. With the
+  old write-from-memory behaviour put back, the repro assertions fail; with the merge kept and the subscription removed,
+  the sync assertions fail. `test:dichotomous-key-library` gained the merge cases (66).
+- **Not verified.** Real browsers other than Chromium; two windows rather than two tabs (same storage, not tried). An
+  out-of-date 057 page (before v816) in another tab still writes the old one-key shape over the library; that is not
+  something a newer page can prevent.
+
+## AI-281 (selector line code): 024's wordy prompts no longer cover Exit and the turn-and-talk timer in fullscreen (fix for AI-272, 2026-12-10, `CACHE_VERSION` v823, built as v822 and moved above AI-280's v822; no decision numbers)
+
+AI-272's verifier found 5 of the 96 built-in prompts overflowing the stage at 1280x720. With each prompt's teaching note
+on screen, as a drawn prompt has it, the three longest also failed at 1920x1080: the verifier's probe loaded them
+without notes.
+
+- **The prompt has its own box.** In fullscreen `fitStage()` takes the largest size, up to the stylesheet's, at which
+  every line fits `#stage` by height and width, never under 24px. A `ResizeObserver` on the stage covers entering and
+  leaving fullscreen, resizing and the rows around it wrapping; leaving drops the size. The box scrolls inside itself
+  (`overflow: auto`), so text too long even at 24px cannot lie over the toolbar. The `.expr-list.long` rule is gone.
+- A single run of characters too wide even at 24px now breaks, on the stage and on a 360px phone, where a 30-digit
+  number scrolled the page sideways.
+- **The timer is still not passed as Stage `hud`**, as the M10 spec words it. `#timerRow` is already inside
+  `#stageArea`, so it is on the projector; `hud` moves elements into the stage and would only reorder the toolbar.
+- `npm run test:number-talks-stage-fit` (port 9372): every built-in prompt with its note and seven long typed strings
+  in fullscreen at 1920x1080, 1280x720 and 1024x768, a resize on the fallback overlay, and 360px. Run with the default
+  fonts and with DejaVu only.
+- **Not verified:** no real projector. Quick Images and the two routines were not changed or looped by the new suite.
+  A fitted size follows the lines shown, so a long string can get smaller as lines are revealed.
+
+## AI-280 fix for AI-267 (selector line code): 145 Supply & Demand's graph sheet fits one page under DejaVu (improvement list row 131's verifier fault, 2026-12-10, `CACHE_VERSION` v822, built as v819 and moved above main's v821; no decision numbers)
+
+The AI-267 verifier found one fault; this fixes it, plus the two cheap polish points it offered, and nothing else.
+
+- **The fault.** The blank graph sheet (heading, Name/Date, the drawing note, two graphs each with three lines to write
+  on) was 913 px tall with the default fonts and 972 px under DejaVu Sans (measured at the printed width, 7.5 in), against
+  the 960 px a Letter page holds inside the 0.5 in margins. Under DejaVu the second graph moved to a new page, so the graph
+  sheet printed 2 pages and the full print 5; `smoke-preview-adopters.mjs --only 145` failed 4 checks there, and AI-267's
+  entry below wrongly said DejaVu was green (corrected in place). Now each graph is at most 5.5 in wide (was 6 in) and
+  its drawing 620x364 (was 620x380; "Quantity" moved 4 units up to keep its room): 827 px with the default fonts (133
+  spare), 886 px under DejaVu (74 spare). The graph keeps its 0..100 grid every 10 and its labels.
+- **Polish.** The axis titles "Price ($)" and "Quantity" are 28 logical px (24.3 as drawn at 1280x720; were 20.8), and
+  the scenario card's "Reveal the answer" and "Close" buttons 1.5rem (24 px; were 17.6).
+- **Tests.** `smoke-supply-demand.mjs` (121 checks, green with the default fonts and DejaVu): the graph sheet is at least
+  40 px under 960 px at 720 px wide in print media (fails on AI-267's code under DejaVu: 972), and at 1280x720 the axis
+  titles and the card's action buttons are held to 24 px with the rest of the card's text. `smoke-preview-adopters.mjs
+  --only 145`: the preview's 4, 1 and 3 pages equal Chromium's PDF under both fonts.
+- **Not verified.** Nothing printed on paper.
+
+## AI-278 S04 part 3 (selector line code): 139 States of Matter's mystery substance, presets, share link and printed sheet (improvement list row 125, 2026-12-10, `CACHE_VERSION` v821, built as v818 and moved above AI-273's v818, AI-277's v819 and AI-279's v820; no decision numbers)
+
+- **What shipped.** The last of S04's three parts. A "What is heated" card under the readouts: Water or Mystery substance
+  (`StatesModel.mystery()`, already in the model since part 1), its "Melting point (°C)" and "Boiling point (°C)" sliders
+  (10 to 150 and 30 to 300 in tens; moving one keeps the boiling point at least 20 above the melting point and the other
+  slider follows), and "Hide the melting and boiling points", which takes the two sliders, the thermometer's two numbers
+  and its two longer marks off the screen and puts "Reveal" (with focus) in their place. Changing the substance or a point
+  starts the run again. The seven presets are data in the model (`StatesModel.PRESETS`, `presetById`), each with the T
+  and state `stateAt()` gives and the sentence the page shows; "Start from…" in the toolbar applies one paused. The
+  `?sim=` link (`SimKit.state`; registry `share: { param: 'sim' }`, an inline-sinks line at 0) carries the substance, its
+  points, whether they are hidden, Q, the most reached, the heater and the arrows. "Preview pages" and "Print observation
+  sheet" (`SimKit.mountPrint`) give one Letter page: the setup and the class's curve so far, blank axes, three boxes to
+  draw particles in, the table for the two flat parts, three prompts.
+- **Calls made (reverse cheaply).** (1) The spec's "Liquid water at 20 C (Q 460.0)" is 20.1 C; the preset is 459.4 (the
+  model test has a mutant for 460.0). (2) What "hides the values until Reveal" hides: the slider values, the thermometer's
+  numbers and longer marks, the limit note's end temperatures, the mystery preset's wording and the sheet's start
+  temperature (each is 20 degrees from a point). The curve, its axis and the temperature readout stay: reading the flat
+  parts off them is the task. The points do travel readable in a share link (its note says so). (3) The predict questions
+  are about water, so asking one while the mystery substance is shown switches back to water. (4) The mystery preset opens
+  with its points hidden; choosing "Mystery substance" in the card does not. (5) The sheet's curve is drawn as a static SVG
+  from the model's corners (`StatesModel.curve`), which `observationSheet` copies at once, not rasterized with
+  `ChartSvg.toPngBlob` from recorder points as the spec says: that is asynchronous, Ctrl+P does not wait, and the page has
+  no recorder (the curve is analytic). (6) No word box on the sheet: with it the sheet ran onto a second page, and the
+  spec's print list does not name one. (7) Blank axes for water run -20 to 120 C against 0 to 3200 J; for the mystery
+  substance -80 to 320 C (a number every 80, a grid line every 20; a number every 40 put the numbers' boxes on top of each
+  other) against 0 to 2000 J, which holds every mystery curve (lowest start -10 C, highest end 320 C, largest QMAX 1860 J).
+- **Carry-overs fixed.** The AI-271 verifier's bubble jump: `gasOnLiquid` pushed a gas particle the whole overlap (up to
+  2R) off each liquid neighbour in each of four passes, so with the heater on one jumped up to 38 px in a step. The push is
+  now capped at 3 px a pass (`GAS_PUSH`); the verifier's script now gives 14.4 px at most. 2 px a pass left a landing
+  particle 0.04 px short of clear in the existing two-particle case, so 3. The MID-BOIL HOLD block gained runs sweeping the
+  whole plateau both ways (20 J inside each end, five seeds) and, in every run, a bound of 2R on how far any gas particle
+  moves in a step beyond its own speed, with a mutant (the uncapped push) it kills. And at 1024x768 the readouts are all
+  on screen now: below 1200 px the readouts go to the top of the side column (`#outs { order: -1 }`).
+- **Content check.** Every preset, sentence, label and the sheet's text went to a second model (Sonnet): presets and water
+  constants confirmed; it found the hidden points leaking through the start temperature (fixed, call 2), the water sheet
+  captioning the table "The mystery substance" (fixed), "Solid particles" suggesting the particles are solid (now "Particles
+  in a solid"), the drawing heading not saying nothing goes between particles (now does), and the mystery note's
+  "specific heat" jargon (reworded).
+- **Tests.** `sm-model.test.mjs` 16 (presets against the model, their words' numbers, two new mutants); `sm-particles`
+  16; new `smoke-sm-lesson.mjs` (`npm run test:sm-lesson-smoke`, port 9363) 214 under both the default fonts and DejaVu:
+  presets, the mystery substance's plateaus at 60/140, 10/30 and 150/300, hide and reveal, share (as sent, clamped, inert
+  markup, another schema refused), print (one page in the preview and in Chromium's PDF for every preset and three mystery
+  substances, light and dark; every sheet text inside the sheet and its box at the printed width, none overlapping), and
+  the layout of every preset and five mystery substances at every breakpoint, shown and hidden, at 1280x720, 1920x1080 and
+  1024x768, and 360 px. The part 1/2 suite still passes (128).
+- **Not verified.** Nothing printed on paper. No teacher has run the mystery-substance activity. The particle box is still
+  380x380, not 540x540 (AI-271's entry says why).
+
+## AI-279 S20 part 2 (selector line code): 148 Light & Mirrors gets the prism, the semicircular block and total internal reflection (improvement list row 138, 2026-12-10, `CACHE_VERSION` v820, built as v819 and moved above AI-277's v819; no decision numbers)
+
+Part 2 of the spec's three. Part 3 (the weak reflections drawn on the stage, the periscope, print) is in BACKLOG.md's 148 section.
+
+- **The model.** `RayModel.prism(c, side, angle, n)` is an equilateral triangle (a polygon block, so `trace()` needed nothing
+  new for it). `RayModel.semicircle(c, r, angle, n)` is **a true arc, not a polygon**: `edgesOf()` gives it a flat face (a
+  diameter through c) and an arc edge, `hitArc()` intersects a ray with the circle and keeps the crossing on the dome's half,
+  and the normal there is (q - c) / r. BACKLOG's part-2 note had suggested "a polygon of enough sides"; with facets, a ray aimed
+  at the centre lands off a facet's middle and bends by up to half a facet, so the TIR preset would read 45.3 rather than 45.0.
+  Hits now carry `face` ('flat' or 'curved', null for others); `outline(obj)` samples any object for drawing and suites.
+- **The page.** Object gains Prism and Semicircle block; every block (the slab too) gets a round turning handle, and [ and ]
+  turn whichever block has focus. **When the middle ray is aimed through the semicircle's centre, turning the ray box swings
+  it round that centre** (not round where the ray first lands, as part 1 does), so the ray stays radial and the angle at the
+  flat face is the ray angle plus the block's turn. The presets are now one "Start from" menu (six would have wrapped the
+  toolbar at 1024 px): the old two plus "Bending away: glass to air at 40°" (77.7, critical 41.1), "Total internal
+  reflection" (45, the flat-face hit selected), "Prism" (glass, turned 20, ray at 75: 35.0 in, 22.2; 37.8, 68.8 out) and
+  "Water to air" (48: 82.1, critical 48.6; one ] passes it). This replaced part 1's two preset buttons, so the suite's clicks
+  on `#presetMirror`/`#presetSlab` became `selectOption('#preset', …)`: a deliberate change to what part 1's suite encoded.
+  The dispersion note shows only with the prism; predict question (c) is the spec's, onShow the TIR preset. The prism's and
+  the semicircle's material label is level text placed at whichever of a few spots is clearest of the rays, the normals, the
+  selected hit's arcs and the handles: inside the block when one is 18 px clear, otherwise beside it (it usually ends up
+  beside it: inside, the normal or a ray almost always passes through). Readouts name the face ("2 of 3: glass to air
+  (flat face)").
+- **The checker.** `Tools/ray-box/test/_rb-check.mjs` is an independent tracer (no code shared with the model: its own prism
+  corners, its own line and circle crossings, Snell and TIR in textbook form). `npm run test:ray-box-shapes` compares the
+  model hit by hit over 8,000 random rays at random prisms and semicircles (place, turn, index 1.00 to 2.50 and the four
+  materials) and 600 rays through the semicircle's centre: point, incidence, refraction, n1, n2, face, critical angle, and
+  TIR exactly when incidence passes asin(n2 / n1), to 1e-6 degrees and to the page's one decimal (skipping values within
+  1e-6 of a rounding edge). 14 planted bugs, each caught (Snell inverted, angle from the surface, the arc's normal wrong, the
+  arc on the wrong half, the far crossing first, a whole circle, the flat face a radius, the semicircle not turning, prism
+  corners 90 apart, the prism at its inscribed size, TIR early, the critical angle inverted, leaving into the block's index,
+  the arc's normal ignored). In the browser, `smoke-ray-box.mjs` drives 300 random prism and semicircle setups and checks,
+  at every hit, that the readouts and the stage labels equal the checker's values and that the angles measured off the drawn
+  SVG lines (ray in, ray out, the drawn normal) equal the readouts to 0.06 degrees. The rays through the centre showed acos
+  float noise of about 1e-6 degrees at the curved face, so that one tolerance is 1e-4 (the page shows 0.0).
+- **Physics wording, second-model review.** A Sonnet review recomputed every preset, readout and sentence: 11 of 13 items
+  right first time. It caught two expected values *I* had written into the smoke suite without computing them (35 at the flat
+  face leaves at 60.7, not 62.8; water at 39 leaves at 57.0, not 57.1): the page was right and the suite was wrong, and the
+  first run said so. Also "meets the flat face at the ray's angle" now says "(plus any turn of the block)".
+- **Part 1's verifier note, the SVG stage.** The note said HISTORY does not say why the stage is SVG and not the spec's
+  canvas; AI-246's entry above does say it (every kit sim draws in SVG, its text can be measured, and `SimKit.drag` handles
+  are SVG elements). Said again here so it is easy to find: part 2 kept SVG for the same reasons, and the drawn-angle check
+  depends on reading the drawn lines back.
+- **The spec's air-to-water number** is 22.03 (asin(0.5 / 1.333) = 22.0301), not 22.02, as AI-246 recorded; unchanged.
+- **Not verified:** a real projector; a touch screen dragging the block handle; a screen reader on the new drag targets.
+  The refraction label can sit over the outgoing ray far from the hit (the label placement avoids text and handles, not
+  rays: part 1's rule, unchanged).
+
+## AI-277 second fix for AI-260 (selector line code): 138 Transformations Board's long decimals and closing a polygon with a too-long area (improvement list row 124's verifier faults on AI-270, 2026-12-10, `CACHE_VERSION` v819, built as v818 and moved above AI-273's v818; no decision numbers)
+
+The AI-270 verifier failed its layout fix and found one more uncaught error; this fixes those two and nothing else.
+`tb-core.js` is unchanged.
+
+- **Long decimals in the Results card.** AI-270 let a coordinate break after the name, the comma and a fraction bar, but a
+  terminating decimal has no fraction bar: the example triangle dilated by 0.25 about (0.1, 0.3) six times ("0.1002197265625")
+  spilled at 360 px, and by 0.125 about (−9.875, 0.35) six times ("−9.874958515167236328125", 57 characters a cell) at every
+  size under both fonts. `coordText()` now also puts a `<wbr>` every three digits inside a run of seven or more (decimals,
+  numerators and denominators alike; the text is unchanged), and the cell's `.xy` takes `overflow-wrap: anywhere` as the
+  backstop. A break straight after the decimal point was tried and dropped: "0." alone at a line end reads badly.
+  `smoke-transformations-board.mjs`'s LONG set gains both decimal chains and the longest fraction image a search of 150,000
+  six-step chains reached (a pentagon, a translation, four dilations about fractional centers and a reflection over
+  x = −9.875; 40 characters), each measured in both number styles at 1280x720, 1024x768, 1920x1080 and 360 px; the suite
+  passes under the default fonts and under DejaVu only.
+- **Close polygon.** Vertices (1/999999937, 0), (5, 1/999999929), (−3, 4) and Close polygon (or Enter on A, or clicking A)
+  threw "a number left the exact range" from `T.area()` after `render()` had already caught it. `closePolygon()` now asks
+  `T.fits()` first, like every other change, refuses with the too-long message and leaves the polygon open. A page test
+  asserts no page error on both ways of closing.
+- **Not verified:** a real projector or phone; the printed sheet with the decimal chains on paper (the suite measures it
+  in print media at 1280 only, as before).
+## AI-273 H10 step 2 (selector line code): 062 draws 28 map-skill questions (improvement list row 134, 2026-12-10, `CACHE_VERSION` v818, built as v812; no decision numbers)
+
+- **What a teacher sees.** A new category, Drawn Map Skills (`bi300`-`bi327`): 12 "which dot is at this latitude and
+  longitude" on a labelled 10 degree grid, 8 "about how far is dot A from dot B" with a scale bar in miles, 8 "which
+  direction is dot B from dot A". All three work on the card (choices beside the map on a wide screen, 24px lettering),
+  in the team tournament and on the printed quiz.
+- **Nothing is typed as an answer.** `gbq-skill.js` makes each question from `[id, kind, crop, seed]`; `renderSkill()` in
+  `gbq-map.js` draws it as SVG. `test:geo-bee-skill` works the 28 and 2,250 more seeded ones out again by its own
+  arithmetic (8 mutants). An Opus review re-worked all 28 and found no fault in them.
+- **The scale bar is honest because the picture is stretched.** On a plate carrée map a mile is not the same length east-west
+  and north-south, so for the distance and direction maps the height is multiplied by 1/cos of the latitude between the
+  dots, and the two dots are never more than 10 degrees of latitude apart.
+- **Calls made.** (1) A category of their own, not Map Skills: that filter's printed quiz versions stay the same papers.
+  A saved version number does draw a different paper under All categories or a region. (2) A new file, not the spec's
+  "in `gbq-map.js`": the page needs the words and answers before the map module loads, and the five other pages that load
+  `gbq-bank.js` get nothing new. They are not in the question-bank seed set (still 150). (3) Choices are kept in order for
+  dots (choice A is dot A) and distances. (4) 062 now has an `OPEN_ONCE` list (046's two outline files, `bmg-vector.js`,
+  `bmg-latlong.js`): before, a map drew offline only if one had been drawn online.
+- **AI-242's verifier notes.** bi219's answer is "A republic (a representative democracy)"; bi233 is asked and answered
+  differently ("It usually goes up"), because its old answer restated bi232's premise as a wrong choice; Norway's map
+  reaches 82° N so Svalbard is on it. The verifier's card-height note is left: the DR Congo card, answer shown, is 1,039px at 1920x1080,
+  inside the screen; the 400px of page header above it still makes the page scroll, and fitting both would shrink the map
+  to about 270px.
+- **Deliberate edits to old assertions.** The built-in count (260 to 288) in `smoke-map-tournament.mjs` and
+  `smoke-projector.mjs`, which also skips the 24px rule for drawn lettering on a phone; `smoke-seed-sets.mjs`'s 062
+  hashes were made again.
+- **Not verified:** nothing printed on paper or shown on a real projector; no teacher has tried the questions; offline
+  use after one visit was not driven in a browser.
+
+## AI-275 S10 part 2 (selector line code): 146 Natural Selection gets the finch beaks (improvement list row 136, 2026-12-10, `CACHE_VERSION` v817, built as v814 and moved above AI-272's v814, AI-276's v815 and AI-274's v816; no decision numbers)
+
+Part 2 of the spec's three. The presets, print, mutation switch, predict questions and share link (part 3) are in
+BACKLOG.md's 146 section, with what the finches add to them.
+
+- **`ns-model.js`** grows the finch model, pure, every chance draw from the caller's `Grouping.rng`: `founders` (N beaks
+  from N(9.0, 1.0), Box-Muller), `bestBeak(H) = 7 + 5 H`, `beakSurvival(b, best) = exp(-(b - best)^2 / (2 * 1.5^2))`,
+  `starve` (one draw per bird), `breed` (each young from a random survivor, beak + N(0, v), refilled to N; no survivors,
+  no young, and the run is over), `finchGeneration`, `finchRun`, `histogram` (twenty 0.5 mm bars, 5 to 15 mm) and the
+  sentences. `npm run test:natural-selection` adds the spec's finch numbers (survivors' mean 9.615 +/- 0.03 at best 11,
+  also by numerical integration; 9.00 +/- 0.03 at best 9; refill to N), the young's variance = survivors' + v^2, a checker
+  over many seeds and settings for both examples (counts sum, the trait moves the stated way at every setting in every
+  run, drift with no selection under a bound and leaning neither way), and 11 finch mutants (the spec's dropped refill
+  among them; 27 in all, each killed). The suite runs the slow checker on the real model only (37 s).
+- **146.** An Example choice, Moths / Finch beaks, at the top of the side column; switching starts a run. Finches: the
+  tile (fixed sand colour, dark text, in both themes) holds a row of five beak silhouettes 6 to 14 mm deep, each over the
+  histogram's axis where its depth falls, and the histogram of beak depth with the best beak for the seeds dashed and
+  labelled and the mean marked under the axis; the chart is the mean beak, 6 to 14 mm, with the best beak dashed (keyed)
+  and a Seeds strip. Phases Starvation (the dying birds are the faded, red-dashed tops of the bars), Survivors,
+  Reproduction. Readouts: generation, phase, mean beak (2 decimals), best beak, the share that survived this generation,
+  seeds. Controls: seed hardness 0-100 step 5 default 40 (best 9.0 mm, no push), population 20-500 default 200, parent to
+  child 0.1-0.6 mm default 0.3. Hardness applies from the next Starvation; v from the next Reproduction.
+  `npm run test:natural-selection-finches` (port 9354): Step shows the three phase labels, the chart plots exactly the
+  model's per-generation means recomputed from the seed and draws each at the right place, replay after Reset, hard seeds
+  deeper and soft shallower, a run with no survivors stops, reduced motion, back to the moths, 234 finch states at three
+  viewports (texts inside their parts, none overlapping, bars and heads on the tile, 24 px at 1280x720), no sideways
+  scroll at 360 px, axe clean in both themes. Green with the default fonts and with DejaVu only.
+- **Part 1 verifier carry-overs.** The page header said "no bird" under reduced motion while a still bird is drawn: the
+  header now says the bird is drawn still (no fade, no dip), and the finch suite asserts it. The dark moth's outline was
+  light, which haloed it on sooty bark: each moth's outline and spots are now a shade of its own colour (asserted by
+  luminance in the finch suite).
+- **Calls taken.** The first finch phase is "Starvation", not "Predation": nothing eats the finches in this model. The
+  silhouettes are a fixed picture scale, not drawn birds. The young of generation g are seeded `seed:g:young`, as the
+  moths' are (the suite caught a first draft seeding them g + 1). The finches have no chance switch (the spec gives them
+  none), so the chance line always shows for them. The histogram's height scale is the larger of the tallest bar and 20%
+  of N, set per generation.
+- **Checked.** A second model (Sonnet) checked every finch sentence, label and number and the Galapagos framing: both
+  numbers right; taken: "Press Reset or New random run to start again", "No finch's beak changes to suit the seeds", "In
+  this model each young finch has one parent", "Best for these seeds" on the tile, "Share that survived this
+  generation", and the silhouette row noted as wider than one species. Not taken: the spec's own label "Differences
+  between parent and child (mm)" and its percent hardness scale stay.
+- **Not verified.** Nothing has been shown on a real projector.
+
+## AI-274 S21 part 2 (selector line code): 057 Dichotomous Key Builder keeps several keys by name (improvement list row 135, 2026-12-10, `CACHE_VERSION` v816, built as v813 and moved above AI-272's v814 and AI-276's v815; no decision numbers)
+
+- **What shipped.** A "Saved keys" row above the key title: a menu and New, Duplicate, Rename, Delete (073's pattern,
+  prompts and a confirm). The key `dkb_key_v1` is now a `_shared/store.js` document,
+  `{ v: 2, data: { current, list: [{ id, name, title, steps }] } }`, with the logic in the new pure
+  `Tools/dichotomous-key-builder/dkb-library.js` (`DkbLibrary`). No registry change: same key, not student data, no rollover rule.
+- **The migration.** The old bare `{ title, steps }` (Store version 0) becomes a library of one; the entry is the old object
+  with `id` and `name` added, so steps, ids and any unknown field are kept byte for byte. A visit writes nothing: the old
+  value stays on disk until the first change. A version-0 value with no steps, corrupt JSON, `null`, an array or a number is
+  refused, so the page shows its sample key and leaves the value on disk until the first save (what the old page did too).
+- **Calls taken.** (1) The migrated key is named after its title, or "My key" when it had none; the spec said always "My key",
+  but the title is what a teacher recognises in a menu. (2) The version lives in Store's envelope (`v: 2`), not as a
+  `version` field inside the document as the spec wrote it, following Store's rule 5. (3) **A share link now lands beside the
+  other keys, under its title ("(2)" when taken), with nothing asked** — the site's library convention since E10. Before, it
+  asked and replaced the one key. The link still carries only `{ title, steps }` of the key on screen, so old links open as
+  before. `smoke-share-rollout.mjs`'s 057 row moved from `confirms` to `libraryHooks`, deliberately. (4) **A starter from the
+  shelf is filed as a new key on the first edit and never replaces one**, so loading one with a key saved no longer asks.
+  `smoke-starters.mjs` section 5 changed with it, deliberately. (5) Deleting the last key puts the sample key back as an
+  unsaved draft. (6) Duplicate keeps the step ids (they are names inside one key). `specimenImages` (part 4) is not added
+  yet; `normalize()` keeps it when it appears.
+- **Part 1 verifier carry-overs** (second model checked the wording): stream q15 no longer says "two small hooks at the tail
+  end" (hellgrammites have them too) and now splits on size, jaws and the case; q5a's examples are "Hornsnail" only; glassware
+  q1 is "Liquid flows out through an open tip or stem at the bottom" / "Closed at the bottom: holds liquid, open at the top
+  only"; the rocks about text says calcite-cemented sandstone or conglomerate fizzes and can key out as limestone or marble.
+- **Tests.** `npm run test:dichotomous-key-library` (pure, the real `store.js` in a vm: a real old value, empty and corrupt
+  cases, normalize, names) and `npm run test:dichotomous-key-named` (port 9355: the migration in a browser, the four controls
+  with Cancel, delete-all, share round trip and an old-format link, the row's text inside its box at four sizes, 360 px).
+- **Not verified.** Nothing printed; no real teacher's saved key was migrated, only the shape the old page wrote. Parts 3
+  (projected walk) and 4 (pictures) are left.
+- **Got wrong (found by its verifier):** every write put the tab's whole library on disk and nothing listened for other
+  tabs, so a second tab silently deleted keys. Fixed in AI-282 (v824), above.
+## AI-276 S19 part 2 (selector line code): 147 Virtual Lab Bench's triple-beam balance and thermometer drawn (improvement list row 137, 2026-12-10, `CACHE_VERSION` v815; no decision numbers)
+
+Part 2 of the spec's three. Part 3 (the worksheet generator and the eye-level demo) is in BACKLOG.md's 147 section.
+
+- **`Tools/lab-bench/lb-draw.js`** draws the two instruments part 1 left out, from the same values the model states.
+  The **triple-beam balance**: the pan with a sample on it, three beams joined by a frame, the pointer at the zero mark (the
+  riders always balance what is on the pan), the numbers printed on each beam's face (0-500 in 100 g notches, 0-100 in 10 g
+  notches, 0-10 g on the front beam with 0.1 g marks) and the riders on top of the beams, so no rider covers a number; a
+  back or middle rider's tip sits in its notch, the front rider is read at its centre line; below, the front beam
+  magnified at 20 px a mark, centred on its rider, so the last two digits can be read. A seeded reading is drawn from
+  `BenchModel.ridersFor(value)`, riders set by hand from `opts.riders`; `BenchDraw.riderX(beam, grams)` is where a rider
+  sits, for the page's handles. The **thermometer**: drawn whole and small (a red alcohol column and bulb, never mercury)
+  with the part shown boxed, and magnified at 20 px a degree with the top of the column in the middle, marks every degree,
+  longer at 5, numbered at 10. Guide lines: down each rider, or across from the column's top. `drawInstrument` returns
+  the instrument's root `<g>`.
+- **Units on every scale** (part 1's verifier): the cylinder's close-up is titled "Magnified (mL)", the thermometer's
+  "Magnified (°C)" (its small view captioned "°C"), the ruler has "cm" printed once between its 0 and 5, as a real ruler
+  does, and its close-ups are "Left end (cm)" and "Right end (cm)"; the balance says "Beams in grams" and "Front beam,
+  magnified (g)". A unit by every number was not done: on the ruler's overview and the middle beam there is no room
+  between the numbers, and real instruments print it once.
+- **147.** Instrument is now four (Graduated cylinder, Triple-beam balance, Thermometer, Ruler); the "Start from" menu
+  gains "Triple-beam balance" and "Thermometer". **"Set the riders yourself"** (balance only): three clear handles over the
+  riders on `SimKit.drag` (axis x, `role="slider"`, the picture `role="group"` while they are on it and `img` again after);
+  a pointer drag snaps to a notch (the front rider to half a 0.1 g mark); a key moves a rider exactly one notch (100 g,
+  10 g, 0.1 g) and Shift a bigger step (the back rider still 100 g, the middle five notches, 50 g, the front 1 g); each
+  handle's `aria-valuetext` is its own grams. The riders start where the shown reading had them; the readouts follow them
+  live once revealed; New reading leaves by-hand mode. A new **"Worked out"** readout (part 1's verifier: an off-zero
+  ruler's reading should show the subtraction): after Reveal "9.35 cm − 2.00 cm = 7.35 cm" (each end to the estimated
+  digit), or for the balance "200 g + 40 g + 6.35 g = 246.35 g"; the row is hidden for the cylinders, the thermometer and a
+  ruler from zero, and says "Hidden until Reveal" before it. The announcement at Reveal says it too. The spec's predict
+  prompt (b), "Which rider on the triple-beam balance do we set first?" (the 100 g rider), is the second of three and
+  puts the balance up; (a) and (c) put a cylinder up.
+- **The practice run changed** (as part 1's BACKLOG note said it would): `BenchModel.PRACTICE` is now cyl100, balance,
+  ruler from zero, thermo, ruler off zero, cyl10 (it was cyl100, cyl10, ruler, cyl50, ruler, cyl25), so "Practice: read it
+  together" shows every instrument. Readings 1 and 3 and 5 are unchanged; 2, 4 and 6 are new readings. Nothing else reads
+  `PRACTICE` (grepped), and nothing about it is stored.
+- **`npm run test:lab-bench-draw`** (new, pure Node, no port): `drawInstrument` against a stand-in DOM, every picture read
+  the way a student reads it, from the drawn marks and the numbers beside them (never from the model's geometry): the
+  meniscus bottom, the column top, each rider against its own beam's numbers (the back and middle ones in a notch, the
+  front one again magnified) with the three added, each end of the ruler's object. For 2,470 readings (300 seeded readings
+  of every instrument, both ruler starts, the practice run, three 20-item worksheets of every instrument, four sets of
+  riders by hand at the ends of the beams) the picture reads as the stated answer to a hundredth of a division, the answer
+  is written to the places of half a division, sits on a whole half division and has the range plus or minus half a
+  division. Ten planted bugs, each caught: the column half a degree high, the thermometer's numbers a degree off their
+  marks or numbered from the wrong mark, the magnified front beam half a mark off its rider, riders placed on a beam one
+  notch too long, the 10 g beam numbered one notch on, the front rider drawn half a gram off, the riders drawn unsplit
+  (the whole value on the front beam), the cylinder surface half a mark high, the ruler's object from the wrong start.
+- **`npm run test:lab-bench-smoke`** (port 9245, unchanged): now 101 checks, green with the default fonts and with DejaVu
+  only. Its leak, read-back and layout loops take 12 balance and 12 thermometer readings too (102 readings): before
+  Reveal neither the value nor its range is in any text, aria-label or the live region; the drawn column top and the
+  riders added read as the value; every SVG text inside the picture and its own box (a beam's numbers inside the beam
+  face), none overlapping, 24 px or more at 1280x720, at 1280x720, 1920x1080 and 1024x768. New: the four instruments and
+  the presets, the Worked out row (balance, ruler off zero, hidden otherwise), the units, the balance question, and
+  by-hand mode (role group with three sliders; Right on each rider moves the reading by exactly 0.1 g, 10 g, 100 g; Shift
+  1 g and 50 g; the middle rider stops at 100 g; focus survives the redraws; a pointer drag of 1.3 notches lands in the
+  next notch; Reveal reads 300 + 100 + 7.35 = 407.35 g). No sideways scroll at 360 px for the balance and the
+  thermometer either; axe clean for the balance by hand (light) and the balance and the thermometer (dark).
+- **Not verified.** No teacher has read the balance on a projector, and the drawn balance is schematic (a real one has
+  its pan on the left of a single pivot; the pointer here is always at zero, the riders being the answer). The front
+  rider's half-mark readings (6.35 g) are drawn exactly between two marks; nobody has checked that a class can tell 6.35
+  from 6.30 at the back of a room. The thermometer's column has a flat top: alcohol's real meniscus is too small to draw.
+  Screenshots in the improvement shots folder (AI-276).
+
+## AI-272 M10 cut B (selector line code): 024 Number Talks' turn-and-talk timer (improvement list row 133, 2026-12-10, `CACHE_VERSION` v814, built as v811 and moved above main's)
+
+- **The timer.** A row beside the Fullscreen button, inside `#stageArea`, so it is on the projector without being a
+  `Stage.mount` `hud` element (the spec named `hud`; being inside the stage does the same and moves nothing): 30 s,
+  1 min (the default), 2 min, the time, Start/Pause, and "Start automatically after each reveal". It runs on
+  `_shared/countdown.js`, in memory only, and keeps running through a tab change or a new prompt. At zero the digits
+  turn red, the label says "Time’s up" and a status line says it to a screen reader. No sound (G14's).
+- **What counts as a reveal** (a call this session made): the next expression, Reveal all, Reveal & keep visible on a
+  quick image, a WODB reason, the estimation count. A Flash, a new prompt and a new set are not. Each reveal starts the
+  time over. The one thing saved is `autoTalk: true` in `gvb-number-talks:settings`, removed when unticked.
+- **Keys.** Space, Enter and Right still reveal on stage. Space or Enter on a focused timer button presses that button
+  instead; a mouse or touch press gives the focus back, so the next Space reveals. The checkbox is hidden on stage.
+- **Cut A carry-overs.** WODB set 4's "The only one with 2x as a term" now reads "The only two-term sum with an even
+  number in front of x" (checked by a second model). On a screen 5:4 or wider the estimation boxes and buttons sit beside
+  the dots, so the picture is at least 65% of the screen's height (it was 338 px at 720p). The fullscreen stage now sets
+  its own `--stage-ink`/`--stage-muted`, so a light school accent no longer gives dark text on it.
+- **Found on the way.** On main a four-line number string at 1280x720 ran over the stage toolbar, Exit button included.
+  Strings of three or four lines are now sized by the height on stage. Also: `revealCount`, `revealAll` and
+  `revealDotsKeepVisible` do nothing a second time, so Space after a reveal does not restart the timer.
+- **Tests.** `smoke-routines.mjs` (156 checks, default fonts and DejaVu) holds the timer on an injected clock, the keys,
+  `autoTalk`, the inks under a gold accent, and the measured layout of all three tabs.
+- **Not checked.** A real projector or touch board. A long word-problem string on stage was not measured.
+
+## AI-268 G21 part B (selector line code): 084 prints a stems poster, observer sheets, reflection half-sheets and participation (improvement list row 132, 2026-12-10, `CACHE_VERSION` v812, built as v807 and moved above main's v811; no decision numbers)
+
+The last part of G21; the row is done and 084's BACKLOG section is gone.
+
+- **`Tools/socratic-seminar-prep-organizer/ss-sheets.js`** (`SSSheets`, precached, pure): builders that return element specs,
+  rendered with `textContent`. `npm run test:seminar-sheets-core` (3,000 seeded seminars).
+- **084, "More printables":** a one-page landscape poster (five groups of four stems); an observer sheet for each
+  outer-circle student, five tick boxes a move; reflection half-sheets, two to a page with a cut line; the live tallies with
+  today's date and a notes column. Each has a Preview pages button (print kit). `npm run test:seminar-sheets` (port 9346),
+  and 084 is in `test:print-tail` and `test:preview-adopters`. The prep sheet's markup and paper are unchanged.
+- **From part A's check:** F no longer closes the projected queue (Stage's default key is off; Esc and Close do); a roster
+  entry with no name is left out instead of showing "undefined"; `smoke-seminar.mjs`'s "dyslexia font" pass had toggled a
+  class that does not exist (`a11y-dyslexia`; it is `a11y-dyslexic`) and now tests the font.
+- **Calls made:** with only one circle in use (no fishbowl, or nobody outside or inside) the observer sheet is one page with
+  the observer blank; reflection slips are one a student with the name filled in (two blank ones with no roster); the notes
+  line is a column, one a student. A participation table runs to a second page, header repeated, from about 30 students up
+  (the font decides); observer rows close up over 18 names.
+- **Wording** was checked by a second model; its six points (one label unlike the tracker's, the hint, two edge cases, two
+  stems alike, the observer instruction) are fixed.
+- **Not verified:** on paper.
+
+## AI-271 (selector line code): 139 States of Matter — gas no longer sinks under the liquid on the boiling plateau (fix for AI-261's verifier FAIL, improvement list row 125, 2026-12-10, `CACHE_VERSION` v811, built as v810 and moved above AI-270's v810; no decision numbers)
+
+- **The fault.** AI-261's overlap pass in `StatesParticles.step()` shared the push between a gas and a liquid particle and
+  turned a velocity round only off a solid. The liquid's gravity therefore pressed down on any gas particle under it, and
+  the gas worked its way through the liquid to the floor: the verifier saw gas in the bottom 80 px of the 380 px box go
+  from 1 of 48 to 46 of 48 in 20 s at Q 1923.8 with the heater off, and the liquid ended up floating on a layer of gas.
+  Reproduced in Node before the fix (seeds 139, 1, 2, 30 s: Q 1100 13/13 gas at the floor, Q 1500 30/30, Q 2600 up to 65/77).
+- **The rule now (`gasOnLiquid`).** A gas particle never moves a liquid one. Touching it from level or above, the gas is
+  pushed clear and bounces, as off a solid. Touching it from below (it is inside the liquid, a freshly boiled particle or
+  one that got in) it is not pushed (that pushed it down before) and is sent upward, so it rises through and leaves at the
+  surface like a bubble, drawn over the liquid particle for that moment. After the fix the same runs have 0 to 13 gas
+  particles in the bottom 80 px, all above the liquid's surface, and the page at 1280x720 shows 6 of 48 there after the
+  verifier's 20 s repro (the liquid's top is about 50 px up, so the band includes some gas region).
+- **The test.** `sm-particles.test.mjs` gained a MID-BOIL HOLD block: five seeds, Q 1100 / 1500 / 1923.8 / 2600 with the
+  heater off, Q 1500 heating at +100 J/s and Q 2900 cooling at -100 J/s (Q held on the plateau), 30 s simulated each, looked
+  at every 5 s. No more than max(2, 10%) of the gas may be below the liquid's median height while there are 12 or more
+  liquid particles; over the run the gas's mean height must be under 0.65 of the box from the top and its spread over 0.15
+  of the box (old code: about 0.04). Plus a two-particle case for each branch of the rule, and two mutants (the shared push
+  as AI-261 shipped it; a bubble not sent up). The bubble flip alone is not load-bearing for the hold numbers (a gas particle
+  that is not pushed reaches the floor and bounces up anyway); the two-particle case is what holds it. The suite is now
+  about 2 min 20 s (was 1 min 15 s).
+- **Unchanged and still green:** the mean speed law, equal group speeds on a plateau, in-bounds after every step, the solid
+  swing ratio, every count against the model. The verifier's independent checker
+  (`particles-check.mjs`) reports one leftover kind it also reports on AI-261's code (there more often): a still frame
+  stepped down the melting plateau in 5 J jumps with 240 steps each can catch a particle still on its way back to its site
+  (it returns at its own target speed, 90 to 210 px/s, by design), and the checker counts it in the solid's rms (12 px at
+  Q 130). Not a fault of the rule fixed here, and not changed.
+- **Polish not done, and why.** At 1024x768 the "Fraction" and "Average particle speed" readouts are below the fold on a
+  plateau (only "Average particle speed" under DejaVu): below 1200 px the page is one column beside a narrower side column
+  and the readouts are 24 px for the back of the room; shrinking them below 24 px or reflowing the side column was not cheap
+  inside a fix row. The particle box is 380x380, not the spec's 540x540, because the stage holds the box, the thermometer
+  and the heating curve side by side in the left column (about 780 px wide at 1280x720), and a 540 px box with a 340 px curve
+  does not fit beside the 420 px controls column; part 3 can revisit both with the presets and print.
+## AI-270 fix for AI-260 (selector line code): 138 Transformations Board's long fraction chains and the Results card (improvement list row 124's verifier faults, 2026-12-10, `CACHE_VERSION` v810, built as v809 and moved above AI-267's v809; no decision numbers)
+
+The AI-260 verifier found two faults in M19 part 2; this fixes those two and nothing else.
+
+- **The crash.** `tb-core.js`'s `add()` multiplied the two denominators before reducing and `mul()` multiplied straight
+  across, so the example triangle dilated by 0.1 four times and then 1/7, 1/9 or 3/7 threw "a number left the exact range"
+  from `sideSquares()` (the squared sides need about 10^19 on the way, though every answer is under 10^13): the step was
+  added and the page stopped updating. Now `add()` works over the least common denominator, `mul()` takes the cross
+  factors out first, and a step that still passes 2^53 on the way is redone in BigInt (`cmp()` too; `format()` writes a
+  terminating decimal in BigInt, since 10^k for a denominator such as 2^40 is past what a double holds). A result is now
+  exact whenever its reduced numerator and denominator are safe integers. One that is not throws a RangeError marked
+  `tooBig` (`isTooBig()`), and the new `fits(ops, poly)` works out everything the page shows for a chain; the page asks it
+  before adding a step, moving a vertex or removing one, and refuses with "That would make numbers too long to show
+  exactly (more than 15 digits)." `render()` also catches a `tooBig` that slips past and says so in the readout instead
+  of stopping half drawn. Checked: 20,000 random chains of 1 to 6 steps of every kind give byte-identical stages, sides,
+  areas, perimeters, rules and coordinate text before and after (the one the old kit threw on now works); the new core
+  tests run every chain of 1 to 6 dilations by 1/2, 2, 3, 0.1, 1/7, 1/9 and 3/7 about the origin (137,256 chains) and
+  1 to 4 with −2/3 too about (1, 2), each against a BigInt checker, and all fit.
+- **The Results card.** A coordinate pair was one `nowrap` run, so a six-step chain's "(−3627817/567000, −1666769/283500)"
+  (the longest a search of everyday factors and centers reached, 34 characters) pushed the table 60 to 390 px out of the
+  card at every size, 1920x1080 included, under either font. A cell may now break after the name, after the comma and
+  after a fraction bar (`<wbr>`, so the text is unchanged), on the page and on the printed sheet (whose cells were
+  `nowrap` too). Measured under DejaVu at 1280x720, 1024x768, 1920x1080 and 360 px: nothing outside the card, neither the
+  card nor the page scrolls sideways.
+- **Tests.** `tb-core.test.mjs` (131 checks): the three repros, the BigInt paths, `tooBig`, `fits()`, the sweep (about
+  9 s of the suite's time). `smoke-transformations-board.mjs` (679 checks, passes under the default fonts and DejaVu): the
+  repros through the UI with no console error, a too-long step refused with its message, and the two longest chains in
+  both number styles at the four sizes plus the printed sheet. The new assertions fail against the AI-260 code.
+- **Not done.** The polish the Operator offered "only if cheap": at 1024x768 the vertex labels draw at 23.3 px and the
+  axis numbers at 21.5 px (the board is scaled to the column there). Raising them means larger SVG font sizes and new
+  label placement at every size; it was not cheap and is left. No chain with typed nine-digit fractions was tried beyond
+  0.999999, which is refused at the second step as it should be.
+
+## AI-267 H15 part 2 (selector line code): 145 Supply & Demand Simulator's 20 scenario cards and print (improvement list row 131, 2026-12-10, `CACHE_VERSION` v809, built as v806 and moved above main's v808; no decision numbers)
+
+The last of the spec's two parts; H15 is finished.
+
+- **`Tools/supply-demand-simulator/sds-scenarios.js`** (`SupplyDemandScenarios`, precached, data only): the spec's 20
+  cards, `{ id, market, text, curve, direction, price, quantity, why }`: 4 each of demand right, demand left, supply
+  left and supply right, two "both" cards (notebooks: both right, quantity up, price `either`; lemonade: demand right,
+  supply left, price up, quantity `either`) with `steps` for how far each line moves in the picture, and two controls
+  (a rent ceiling $15 below the price, a milk floor $15 above it) with `offset` and `gap`. Every `why` is one sentence.
+- **`sds-model.js`** grew `applyScenario(m, card, steps?)`, what Reveal does: a one-line card shifts its line
+  `SCENARIO_STEPS` (2) steps through `shift()`, a "both" card each line its own steps, a control card puts the law at the
+  rounded price plus `offset`; a card with no room is refused whole. The price after is the price paid and the quantity
+  the amount bought and sold, so a shift card and a control card read the same way. Also the choices, the right answer,
+  the key's words and the reveal sentence ("In the picture the price rises from $50.00 to $55.00 and ..."; for a "both"
+  card it adds what swapping the two sizes would have done, worked out by the model, not typed).
+- **145.** A "Scenario card" picker with Show card and Next card in the toolbar (`p` is Next card). Show card puts the
+  market back at the start (Undo brings back what was there) and shows the card through `SimKit.predict`: its words and
+  its choices, nothing moved; the teacher taps what the class said; Reveal applies the card, so the old and new lines and
+  points (D1/S1/E1, D2/S2/E2) or the shaded shortage or surplus are on the picture, with the answer and the reason, at
+  24 px. Print (a box at the foot of the side column; "What to print": all, the blank graph sheet, or the cards and key)
+  goes through the print kit with Preview: the graph sheet (two blank 0..100 graphs with lines to write on), the cards
+  ten to a page to cut apart, and the key (card, what happens, price, quantity, why). The part 1 verifier's carry-over:
+  the control label and the "Supplied N"/"Demanded N" labels are 28 logical px (24.3 as drawn at 1280x720; they were
+  20.8 and 19.1).
+- **Calls taken.** The card picker went in the toolbar, not the side column: in the side column it pushed the price
+  control 695 px down at 1920x1080, which scrolled the graph off screen when the teacher pressed Ceiling (part 1's drag
+  test caught it). Print is wired by hand like 138 rather than through `SimKit.mountPrint`, so the preview-adopters suite
+  can hold the wiring. The one-line choices are the four shifts ("Demand shifts right"); the price and quantity change is
+  in the revealed reason. No `sds_settings_v1` key (nothing worth keeping; a sim writes no localStorage).
+- **Tests.** `npm run test:supply-demand`: twenty cards, 4/4/4/4/2/2, every field and one-sentence `why`; the spec's
+  generated test applies each of the 16 one-line cards from every reachable market at three slope pairs and 1 to 4 steps
+  (over 20,000 applications) and the price and quantity always move as the card says (or the card is refused with nothing
+  moved); the "both" cards hold the fixed change for every size and the `either` one goes both ways; the controls bind
+  with a gap of the right sign; 18 new mutants (9 of the model, 9 of the cards), 38 in all, each killed.
+  `npm run test:supply-demand-smoke` (port 9215, no new port): 120 checks, green with the default fonts and DejaVu only,
+  (**corrected by AI-280:** that suite was green under DejaVu, but `smoke-preview-adopters.mjs --only 145` was not: the
+  graph sheet ran to 2 pages there and the full print to 5; the 4, 1 and 3 below held only with the default fonts),
+  among them every card revealed in the page moving the market as the model says, every card shown and revealed at
+  1280x720, 1920x1080 and 1024x768 with every text in its place and the card's words 24 px or more, the three print
+  choices (pages, cards, rows, every printed text inside its card, cell or graph), 360 px with a card revealed, and axe
+  with a card shown and revealed in both themes. `smoke-preview-adopters.mjs` has a 145 entry: the preview's 4, 1 and 3
+  pages are Chromium's PDF count.
+- **Checked.** A second model (Sonnet) checked all 20 cards (which line, which way, price and quantity, every `why`),
+  the choices, the key and the reveal sentences against the model: no economic error. One real error, taken: the printed
+  prompt on cards 17 and 18 said "Which line shifts?" (now "Which lines shift?"). Three wording points taken (the graph
+  sheet says how to draw a ceiling or floor; "the law has no effect" for "does not bind"; a plainer blueberries `why`);
+  three left as optional.
+- **Not verified.** Nothing printed on paper or cut; nothing shown on a real projector.
+
+## AI-266 S17 part 2 (selector line code): 144 Energy Skate Ramp's tracks, h = 0 line, friction and places (improvement list row 130, 2026-12-10, `CACHE_VERSION` v808, built as v805 and moved above AI-263's v805, AI-264's v806 and AI-265's v807; no decision numbers)
+
+Part 2 of the spec's three. Part 3 (draw-your-own, the energy plot, the presets, share and print) is in BACKLOG.md's 144
+section.
+
+- **144.** "Track shape" (Half-pipe, Hill and valley, Ramp then flat: a `choice`); the picture is laid out again for each
+  track (`layout()`: K px per metre and the lowest point's y from the track's width, its height, the label's room above and
+  2 m of room under it), the grid counts metres up from the h = 0 line, and a bumper is drawn where a moving skater can reach
+  an end (Ramp then flat's far end only). "Place" (Earth, the Moon, Mars, Jupiter) puts the skater back at its start with the
+  new g. "Friction (coefficient)" 0 to 0.3 step 0.01 acts live: the thermal energy made so far stays, the thermal bar fills
+  as the others empty and the three still fill the outline. The side note says the place, g and the friction. The h = 0 line
+  is a second handle (`SimKit.drag`, a y-only slider: Up/Down 0.1 m, Shift 0.5, Home the lowest point, End 2 m down, and
+  the mouse in 0.1 m steps). The third predict question (where the "missing" energy goes; answer thermal energy) sets
+  friction 0.1 on the half-pipe and its reveal runs to the far side's stop.
+- **Model (`er-model.js`).** `setRef`, `setFriction`, `setPlace`, `atRest`, `SUB` and `LIMITS.ref`; `climb` rewritten to
+  walk the track point to point (between two control points the monotone cubic is monotone), so Up from the hill's valley
+  floor goes up the valley's side and not across the hill, and it stops at a hill top or an end.
+- **The part 1 verifier's carry-overs.** (1) Low Jupiter starts drifted up to 0.93 percent (measured: 2 cm up Ramp then
+  flat); each 1/480 s step is now 8 substeps, which takes the worst to about 0.12 percent (the error is in proportion to the
+  step; measured 0.93, 0.24, 0.12, 0.06 for 1, 4, 8, 16). The spec's dt is still what the loop and every caller step. (2)
+  Play on a skater that would not move now says why and starts nothing ("resting at the bottom. Drag it up", "Friction holds
+  the skater still here", "where the track is level"); part 1's Play started the loop, which ended on its first step with
+  "The skater is at rest", so the friendly line never showed. Step says the same. (3) `.`, `r` and `p` work while the
+  skater or the h = 0 line has focus (mountStage stands aside for a focused `[role=slider]`). (4) The playback output is
+  named "Playback speed"; the readout keeps "Speed". A second model's review (Sonnet) found one more, from part 1: Right
+  at the right end stepped the skater back 0.1 m (the kit's dx is 0 at a bound and the page read the direction from it); the
+  direction now comes from the key, on both handles. It also asked for Space on the h = 0 line, "at its cloud tops: it has
+  no solid ground" after Jupiter's g, no "left side" on the hill (the valley and the hump are both left of its lowest
+  point), and a plainer friction explanation (the energy spreads out as the jiggling of the board's and the track's
+  particles); all done.
+- **Calls taken (reversible).** (a) **The h = 0 line goes down only**, to 2 m under the lowest point, never above it, so
+  no potential energy is ever negative (the spec's "Do not: show negative energies"); the side column says so. Moving it
+  shifts every PE and the starting total by m g d and leaves the motion alone. (b) **The hill and the ramp were reshaped.**
+  A sliding skater stays on a track only while g cos(th) + v^2 k >= 0; the fastest it can be at height y is
+  v^2 = 2 g (highest - y), and g cancels, so a track is safe for every start and place when cos(th) + 2 (highest - y) k >= 0
+  everywhere. Part 1's hill (a 3.5 m peak between 6 m rims) failed that by 14 times at the peak (the skater would have
+  flown off and the picture kept it glued on), and the ramp's knee failed it too. Found by a random search over 6-point
+  shapes: the hill is now a broad 2.3 m hump between 3 m rims, 14 m wide (a single-point peak between two valleys has
+  curvature 6 dh / w^2, so a tall, narrow hill cannot pass with 6 points); the ramp curves into a 13 m flat. The model's
+  suite holds the margin (above 0.05 on all three) and the sweep checks the normal force along every run. Start heights:
+  5 m on the half-pipe and the ramp, 2.8 m on the hill. (c) A friction change mid-run does not restart the run; a place
+  change does (a new g mid-run would change the total). (d) The half-pipe's picture is a little smaller than part 1's
+  (36.25 px per metre, was 41) to leave room under it for the h = 0 line; part 1's "the line is at y 438" assertion now
+  reads the geometry (a deliberate edit).
+- **Tests.** `npm run test:energy-skate-ramp`: new rules 14-18 (the h = 0 line, friction and place mid-run, atRest, climb
+  on the hill, Jupiter from 1 and 2 cm, the normal-force margin of every track), and THE SWEEP, once on the real file: 1008
+  runs of 6 s (3 tracks x 4 places x friction 0, 0.05, 0.15, 0.3 x starts from 1 cm to the rim on each side, h = 0 at the
+  bottom and 2 m down): no friction, the total within 0.5 percent; with friction, PE + KE + thermal within 0.5 percent and
+  the thermal energy never falling; inside the track's ends, never above the start, the normal force above zero, no
+  negative energy. 10 new mutants (24 in all), each killed. About 110 s. `npm run test:energy-skate-ramp-smoke`: the tracks,
+  places, friction, the h = 0 line by keys and mouse, the rest messages, the hotkeys on a focused handle, the third question,
+  and the layout sweep over every track x h = 0 at 0 and 2 m x 20 kg Moon and 100 kg Jupiter x label on/off at three sizes,
+  360 px on every track.
+- **Not verified.** Nothing has been seen on a real projector. The normal-force rule uses the curvature of the drawn
+  track; the model still has no lift-off, so part 3's draw-your-own can draw a hump a real skater would leave (the
+  BACKLOG row says so).
+
+## AI-265 S13 part 2 (selector line code): 143 Atom Builder's clickable table, families, presets and worksheet (improvement list row 129, 2026-12-10, `CACHE_VERSION` v807, built as v804 and moved above AI-261's v804, AI-263's v805 and AI-264's v806; no decision numbers)
+
+Part 2 of 2; with AI-237's part 1 the S13 row is done.
+
+- **Where things stood.** As BACKLOG said: the page had the atom, the element card and the particle key on the stage, and no
+  table, family highlight, presets or print. Argon was already 39.95 (part 1's call, so the Operator's spec fix needed
+  nothing). The part 1 verifier's two carry-overs were real: the notes drew 17 px at 1280x720, and an ion was labelled
+  "Valence electrons".
+- **The table** runs the full width of the stage's bottom 255 px (periods 1-4, groups 1-18), not the spec's right 360 px:
+  eighteen columns there are 20 px each, unreadable and too small to click. The atom moved up (rings to 160, nucleus to 64),
+  the notation went to the top right (symbol 88 px) with the two notes under it at 28 px, the particle key into period 1's
+  gap and the element's atomic mass ("22.990 u", "(a weighted average of isotopes)") and family into the gap of periods 2-3.
+  Each tile is an SVG `role="button"` in reading order (Enter and Space) with its atomic number, symbol and mass, filled with
+  its family's colour and hatched with its family's pattern (eight fills, eight patterns, light and dark); the current
+  element is ringed and `aria-current`. A click builds the common isotope, neutral. A symbol too wide for its tile in a wide
+  bold face (Mg and Mn in DejaVu Sans Bold) is narrowed by `textLength`, keeping its 28 px height. **A tile's number and mass
+  are small print** (12 and 10.5 logical px, 10.4 and 9.1 as drawn at 1280x720): the Operator's 24 px floor cannot hold three
+  lines in a 48 by 63 tile; the readouts and the gap say the current element's at 24 px and up.
+- **Families.** "Highlight family" (None, This element's family, the eight) keeps one family's fill and hatching and turns
+  the rest plain; on "This element's family" a stepper moves it. A key of the eight beside it. Noble gases have a hatching
+  too (open rings), so a highlight is never colour alone. `AtomData.FAMILIES` gained `one` (a member's name, for tile labels).
+- **Data and model.** `ab-data.js`: masses typed as strings (`massText`, so 20.180, 22.990, 72.630 keep their zeros) and each
+  element's `period` and `group`, worked out from its shells. `ab-model.js`: `sheetAtoms(atom)` (the board's atom, an isotope
+  two neutrons off, its ion or, for an ion, its neutral atom; carbon-12 with no protons) and `ionCharge(el)`.
+- **Presets** in a "Start from" menu: hydrogen-1, carbon-12, carbon-14, sodium, Na+, chlorine, Cl−, neon, iron.
+- **The worksheet** (Preview pages, Print worksheet; `SimKit.mountPrint`, one Letter page): the counting table (atom,
+  protons, neutrons, electrons, mass number, charge) with row 1 the board's atom filled in and rows 2-3 its isotope and ion,
+  three blank Bohr diagrams with each atom's rings, and periods 1-4 blank with a key of eight boxes to colour. **No
+  `smoke-preview-adopters` entry**: that suite needs `PrintKit.preview(` in the page's own source, which no
+  `SimKit.mountPrint` page has (102, 114, 126, 128 neither); like them, 143's own suite holds preview = PDF = 1 page.
+- **Carry-overs.** Notes 28 logical px (24.3 as drawn). "Outer shell" for any ion as well as Sc-Zn (a deliberate edit of
+  part 1's N3- assertion, which said "Valence electrons").
+- **Checked.** `test:atom-builder`: the layout against an independently typed table, masses as written, ion charges typed
+  again, `sheetAtoms` over every atom the page can build, 22 mutants. `test:atom-builder-smoke` (port 9196, 180 checks, green
+  with the default fonts and DejaVu only): tiles placed and filled and hatched for all 36, Tab order, click and keys, the
+  highlight, presets, the worksheet for five states (preview and PDF one page, every text inside its box at the printable
+  width), and every stage text inside its place with no overlap for 110 atoms in both views at three sizes, tile texts by
+  their ink measured with canvas `measureText`. A second model (Sonnet) checked the 36 rows (mass, name, symbol, shells,
+  common isotope, period, group, family: all correct) and the new wording; it corrected the worksheet's ion charges (Sc +3,
+  Ti +4, V +3, Cr +3, B +3, C/Si/Ge +4, As −3, and no ion for the noble gases, which get a third isotope instead) and asked
+  for the mass's unit and "weighted". From its own knowledge, no web access.
+- **Not verified.** Nothing printed on paper; the hatching's legibility on a real projector; a screen reader on the tiles.
+
+## AI-264 S11 part 2 (selector line code): 142 Seasons & Tilt's daylight chart, eight presets and the printed worksheet (improvement list row 128, 2026-12-10, `CACHE_VERSION` v806, built as v803 and moved above AI-260's v803, AI-261's v804 and AI-263's v805; no decision numbers)
+
+Part 2, the last, of the spec's two. 142 is now the whole of science.md "### S11" except the share link (below).
+
+- **The daylight chart.** The stage is the kit's 900x600 (part 1's 900x340 and its `#stage` width override are gone): the
+  orbit view and the close-up keep the top 340 and the chart has the bottom 256 (the spec drew 300 + 280; the top band was
+  already laid out at 340, so the chart took what was left). Hours of daylight on each of the 365 days at the chosen latitude
+  and tilt, a faint dashed line for the sunlight per square metre as a share of the year's most (right-hand scale 0-100), a
+  cursor at the date with a dot on each line, month ticks and names. Both lines are `SeasonsModel.dayLength` / `sunlight` for
+  that day, worked out again only when the latitude or tilt changes. At a pole with no tilt there is no sunlight all year and
+  the dashed line is left out. Chart words are 28 logical px (24.3 px at 1280x720). The picture's `aria-label` adds the year in
+  words; a months-long run of 24 h or 0 h days is said with no date (the second model caught "0 h (about Jan 1)" at the pole).
+- **Presets** ("Start from", eight, the spec's item 6): the solstices and equinoxes (days 79, 172, 265, 355), tilt 0, tilt 45,
+  Equator all year and Arctic Circle (Where on Earth's places). Each is one jump that pauses Play, never a tween, and is
+  announced with a sentence and the state. The tilt and place presets keep the date.
+- **The worksheet** (Preview pages, Print worksheet; `SimKit.mountPrint` on the print kit, `print-area.css`, `#printArea.pk-paper`):
+  the year chart blank for the chosen latitude (an SVG the page draws for paper, black on white), a table with Mar 20, Jun 21,
+  Sep 22 and Dec 21 and blank noon-height and hours columns, the frame "The Sun's rays are ____ at the summer solstice (summer
+  in your hemisphere) because ____" (the spec's sentence plus the hemisphere note the reviewer asked for), a word box. One page
+  in the preview and in Chromium's PDF.
+- **Part 1's verifier carry-overs.** The noon readout, the close-up and the description now share one rule, `noonKind()`: at a
+  noon height of exactly 0 (tilt 0 at either pole) all three say "on the horizon" (the close-up used to say below). The angle's
+  label crowded the ray arrows at the equinoxes at 40 N: the background rays are now cut round it, and a ray whose arrowhead
+  it would cover is left out (at most two; the suite holds at least five). The tilt slider's step 0.01 / default 23.44 stays, as
+  accepted.
+
+**Calls made.** The presets and the worksheet buttons sit in the side column, not the toolbar: in the toolbar they wrapped it to
+two rows at 1280x720 and pushed the stage 23 px off the screen. **No `?sim=` share link** (the spec's kit list names `state`):
+the setup is three sliders and a menu, and a link would have meant a registry `share` param, an inline-sinks line and the
+handoffs suite for little gain; it is in BACKLOG's 142 section if wanted. No `smoke-preview-adopters` entry: like 102, the
+page's own suite holds the preview to Chromium's PDF.
+
+**Second model** (Sonnet) read the presets' sentences, the chart code, the worksheet and the notes: fixed the plateau dates
+above, "the Sun is overhead at the equator again" on Sep 22 (the model puts it 1.1 degrees south then: now "nearly"), the
+Arctic Circle preset's sentence (it keeps the date, so it now says "try both dates"), and the almanac note (8 to 10 minutes,
+not 10). Left as is: the model's September equinox falls about Sep 19 (uniform longitude; the spec's stated 2-day error).
+
+**Tests.** `smoke-seasons-tilt.mjs` (still port 9193, now 13x more checks): every drawn point of both lines against the spec's
+formulas written again in the suite (not the page's model), 15 latitudes x 6 tilts x 365 days; the cursor and dots; the tilt-0
+preset's flat line; each preset; the horizon agreement over 120 states; the angle label off every ray and arrowhead and chart
+words outside the plot, added to the 384-state layout grid at three sizes; the worksheet's contents, one page, its chart words
+inside it on paper; passes under the default fonts and DejaVu only. **Not verified:** nothing printed on paper; no projector.
+## AI-263 S09 part 2 (selector line code): 141 Food Web's Pond and Forest webs and the Energy pyramid tab (improvement list row 127, 2026-12-10, `CACHE_VERSION` v805, built as v803 and moved above AI-260's v803 and AI-261's v804; no decision numbers)
+
+Part 2 of the spec's three. Build mode, the `food-web:custom:v1` key with its `?web=` link, and print (part 3) are still in
+BACKLOG.md's 141 section.
+
+- **The webs.** `fw-webs.js` has the spec's Pond (10 species) and Forest (11) webs, link for link, each with a note
+  (what a tadpole and a dragonfly nymph are; the mouse eats acorns). `fw-icons.js` has 19 new shape drawings (the bass reuses
+  the tuna's, the minnow the herring's). A "Web" select in the toolbar picks the web, clears what was taken out and rebuilds
+  the picture. Links that skip a row (the fox eats the berry bush, the heron the minnow, the hawk the rabbit) are drawn as
+  polylines that climb straight up through a gap between the tags of each row they pass and slant only in the strips
+  between rows, so no arrow crosses a tag (arrows are `<polyline>` now, not `<line>`).
+- **The Energy pyramid tab.** A real tablist (Web / Energy pyramid, arrow keys and Home/End between them) toggles the SVG
+  between the web and the pyramid: one bar per level of the web showing, producers at the bottom, each with its energy from
+  `WebModel.pyramid` and its level, "Each level gets N% of the level below", and "Most energy is lost as heat at each step;
+  that is why food chains are short." Two `SimKit.controls` sliders (Transfer efficiency 5-20 step 1, default 10; Energy at
+  the producers 1,000-100,000 step 1,000, default 10,000) show on the pyramid tab only. `WebModel.kcal()` writes each value
+  exactly, grouped, with every decimal it has (1,000 kcal at 5 percent ends at 0.00625); `pyramid` now rounds at 1e-8, which
+  keeps every slider position exact to level 5. Play and Step are off on the pyramid tab.
+- **Predict.** Questions (b) Forest/hawks and (c) 10,000 kcal at 10 percent to the third level join (a). Predict asks the
+  question for what is showing: Ocean krill, Forest hawk, the energy question on the pyramid tab or the Pond web. Each
+  switches to its web or tab behind the veil; the reveals take the krill or the hawk out, or show the pyramid at 10,000/10.
+- **Part 1 verifier carry-overs.** Species names are 28 logical px, 24.3 or more as drawn at 1280x720 (they were 20.8);
+  so are the level labels, the title, the legend and the decomposers line (shortened to "Decomposers: bacteria and fungi";
+  "break down remains from every level" moved to the side note). Level 1 is labelled "Producers" under "Level 1". An increase
+  now says which eater changed and how: "Phytoplankton may increase: krill, which ate it, is gone." (was "fewer animals may
+  be eating it (krill)"); "which eats it, may decrease", "may decrease a little" for a slight eater. A decrease reads "it may
+  lose much of its food, because krill is gone" (was two colons in one sentence), with several parts joined by commas.
+- **Tests.** `npm run test:food-web`: the two webs' links, levels and names; an ORACLE (the ripple rules written again from
+  the spec) agreeing with `WebModel.ripple` on every removal of one, two or three species from each preset (535 cases) and
+  400 seeded random webs; the pyramid and its text checked with BigInt arithmetic at all 1,600 slider positions, five levels each;
+  18 mutants, each killed. `npm run test:food-web-smoke` (port 9194, 142 checks): the picker, every link drawn food to eater
+  in all three webs, the routed arrows, hawk out by keyboard, the tabs by keyboard, the bars' text read off the page against
+  the model at every efficiency and eight energies, both new predict questions, and the layout sweep (every text inside its
+  container, no overlap, no arrow across a tag, no preset row scaled down) for 114 states of the three webs and 18 pyramid
+  settings at 1280x720, 1920x1080 and 1024x768, with 28 px text at 24 px or more as drawn at 1280x720; no sideways scroll at
+  360 px on either tab. Green with the default fonts and with DejaVu only.
+- **Calls taken.** The badges stay at 18 logical px (15.6 as drawn): three "may decrease a little" badges in one row of
+  the Ocean's level 3 do not fit at 28 px without shrinking the row, and a shrunk row would make the names smaller too.
+  The pyramid's bars step down evenly in width (a bar to scale would be invisible above level 2) and carry the numbers.
+  Under DejaVu, a row where every tag is painted "may decrease a little" (the suite's measuring state, which no preset can
+  reach: a producer is never "slight") is drawn smaller; the suite holds every reachable state at full size.
+  Predict picks the question by what is showing rather than cycling through all three, so it never jumps to another web
+  unasked; the Pond web has no question of its own and asks the energy one.
+- **Checked.** A second model (Sonnet) checked all 30 species' links against the spec's lists and for biology, the levels,
+  the ripple implementation, sentences for 12 removals, the pyramid values and the three predict questions: no errors. From
+  its notes: a slight eater is now "may decrease a little" in an increase's reason, three-part reasons are joined with
+  commas, the hawk explanation adds that mice, rabbits and songbirds may increase too, and the energy explanation says most
+  of the other 90 percent is used for living and lost as heat, or never eaten.
+- **Not verified.** Nothing shown on a real projector. The spec's "Where things stand" still described no tool (part 1
+  built it); everything part 1's handoff said was left for part 2 was confirmed missing before building.
+
+## AI-269 S06 part 3 (selector line code): 140 Forces & Motion's presets, predict questions, share link and observation sheet (improvement list row 126, 2026-12-10, `CACHE_VERSION` v813, built as v811 and moved above AI-271's v811 and AI-268's v812; no decision numbers)
+
+Part 3, the last of the spec's three: S06 is complete except 087's `FRAME_TOOLS` entry (left out, as for 140-148).
+
+- **The model** (`fm-model.js`) gained the data part 3 needs, so one checker holds it: `PRESETS` (six, each with its
+  sentence), `PREDICT` (the three questions and explanations), `answer(id)` (each answer worked out by running the model,
+  never typed) and `releaseDue()` with a `release` option on `run()` (a preset's push let go at a set time).
+  `npm run test:fm-lesson` (pure): every preset is on the sliders' steps; every number in a preset's sentence or a question's
+  explanation is one the checker works out from the model for it, and the facts each is about are all said; a sentence that
+  says "does not move" is a preset the model leaves at 0 m; the answers are half, keeps its speed, no; a timed release over
+  400 seeded settings is exactly the two runs end to end; each number is pinned to its label and unit and each preset to its verb (a second model's review found the first checker held numbers only as a set); 17 mutants, each killed. The same review changed four sentences (Heavier cart now says the friction *limit* doubles, not the friction; static friction is "exactly as big as the push, pointing the other way"; Ice says why the cart still slows; the coasting question gives the speed) and found one bug, fixed: a link shared after a timed release had fired carried the push off.
+- **Two presets differ from the spec's numbers, a session's call (reversible in `PRESETS`).** The spec's "Carpet" (2 kg,
+  6 N, mu 0.50) and "Heavier cart, same push" (4 kg, 4 N, mu 0.10) both sit under the static limit (12.25 N and 4.90 N), so
+  neither moves. Carpet is now 1.5 kg and 10 N (friction 7.35 N, net 2.65 N, 1.77 m/s²), so it shows a big friction force
+  on a moving cart; Heavier cart keeps the spec's numbers, a true and useful result, and its sentence says why it does not
+  move (twice the weight, twice the friction) and points to No friction for the mass alone (1.00 against 2.00 m/s²). "No
+  friction: push, then coast", which the spec gives no mass or push, is 2 kg and 2 N released at 2 s, so it coasts at
+  2.00 m/s for 5 s before the end. Predict (a) is asked with no friction, where doubling the mass halves the acceleration
+  exactly; with friction it does not (on the smooth floor the 4 kg cart does not move at all).
+- **140.** "Start from" (the presets, in the side column so the toolbar stays one row at 1280x720 in both fonts); a timed
+  release is applied at the step it falls on, recorded as a second graph point at that time, announced once; Reset puts the
+  push back on so it happens again, and any setting changed by hand drops it. Predict (`p`) veils the picture, the graphs,
+  the readouts, the status and the preset sentence; each reveal shows the answer on the cart (4 kg; the push released and
+  the cart rolling, not under reduced motion; a second of steps at 0 m). Share: `SimKit.state` on `?sim=` (mass, push,
+  friction, pushing, the acceleration graph, a release), validated through `clampParams`; registry `share: { param: 'sim' }`,
+  an `inline-sinks` baseline line at 0. Print: `SimKit.mountPrint` with Preview pages and Print observation sheet (in the side
+  column): the setup, the class's graphs drawn again black on white into one PNG (so a dark-theme screen prints readable
+  ink), a three-trial table (mass, push, surface, time for 3 m, a = 6 ÷ t²) with its formula, a blank velocity-time grid,
+  claim, evidence and reasoning a line each, the word box. One page for every preset. It has no `smoke-preview-adopters`
+  entry: like 126 and the other sim pages its own suite holds the preview's count to Chromium's PDF.
+- **Part 2 verifier carry-over.** Every scene text is 28 logical px (24.3 px as drawn at 1280x720; the ticks, the scale and
+  the weight line were 19.1 px and the mass 22.5 px). Weight and normal force are two lines now (`#keyW`, `#keyN`, was one
+  `#keyWN`), and the net row, the mass label and the tick row moved to fit 39 px text boxes; `smoke-forces-and-motion.mjs`
+  now measures every scene text against 24 px (was 24 for arrow labels, 16 for the rest), a deliberate edit of an old
+  assertion, and reads the key as two lines.
+- **`npm run test:fm-lesson-smoke`** (port 9350): the presets, the releases at 3 s and 2 s, Reset and a hand change, the three
+  questions, share (as sent, clamped, refused), one printed page per preset light and dark, the black-on-white graphs, the
+  side column with every sentence and question at 1280x720, 1920x1080, 1024x768 and 360 px, axe, reduced motion. Run under
+  the default fonts and under DejaVu only.
+- **Not verified:** nothing printed on paper; the share sheet's QR not scanned; the wording was read by a second model,
+  not by a science teacher.
+
+## AI-261 S04 part 2 (selector line code): 139 States of Matter's particle picture (improvement list row 125, 2026-12-09, `CACHE_VERSION` v804, built as v801 and moved above AI-259's v801, AI-262's v802 and AI-260's v803; no decision numbers)
+
+Part 2 of the spec's three. Part 3 (the mystery substance's controls, the presets, the share link and the print) is in
+BACKLOG.md's 139 section.
+
+- **`Tools/states-of-matter/sm-particles.js`** (`StatesParticles`, precached, plain script, pure and seeded, mulberry32):
+  96 particles, a 12x8 lattice on the floor of a 380x380 box, radius 8, fixed dt 1/120. Driven by `stateAt()` and never
+  the other way round: particle i is gas when r_i < fBoil, else liquid when r_i < fMelt, else solid, with r_i = (k + 0.5)/96
+  for its place in a seeded order that puts the crystal's outside sites first (so it melts from the surface in, and what
+  melted first boils first). Solid: a damped spring to its site with random kicks (rms swing about 3 px, as sqrt(T_K));
+  liquid: no overlap, cohesion to liquid neighbours, gravity, the floor; gas: walls only. After every step each state's
+  particles are scaled by one factor so the mean speed of each state, and of all 96, is exactly S0 x `speedRatio(T)` (S0
+  150 px/s): the number the "Average particle speed" readout shows, and the same for solid, liquid and gas on a plateau. A
+  particle that freezes away from its site goes straight back at its own target speed and then joins the spring.
+  `npm run test:states-of-matter-particles` (new, pure, about 70 s): every Q 1 J apart for water and two mystery substances
+  on five seeds (counts and which particles against an independent count over the ranks, heating only releases and cooling
+  only returns, the mean speed of all 96 and of each state after a step), cooling with the particles moving and a gas-to-ice
+  jump (returning speed exact, nothing out, nothing NaN), 600 steps in each state inside the box, the solid's swing ratio
+  sqrt(273.15/253.15) within 0.03 from -20 C to 0 C, liquid in the bottom half, gas spread, determinism; 12 mutants, each
+  killed.
+- **139.** The stage is re-laid out (900x600 still): the box of particles left with "Particles" above it and "A model: 2-D,
+  not to scale, nothing between the particles." under it, the thermometer beside it, now with a mark every 20 degrees and
+  numbers at the melting and boiling points, the temperature in C and K under the box; the curve top right (x ticks every
+  1000 J now) and the state strip under it. "Show particle speed arrows" (clipped to the box). The SVG's label says what the
+  box shows ("48 sliding past each other, 48 flying free"). While the loop runs, each step moves the particles; any other
+  change (Step, Skip, a drag, a question, Reset) jumps: 240 silent steps to the new arrangement, drawn once.
+- **Calls taken (reversible).** The particles are SVG circles, not a Canvas as the spec said: one picture, so the snapshot
+  and the layout checks see them with no second rasterizer. **Play with the heater off now runs** (the particles at a steady
+  temperature; part 1 started nothing, and its assertion was edited on purpose): watching the plateau with the heater off is
+  the lesson. Under reduced motion the frame is still with an arrow on every particle, Play moves only the cursor, the frame
+  is redrawn at most once a second or when the state's name changes (not at each of the 96 changes), and Play with the
+  heater off does nothing. The side column: the kelvin readout joined the temperature row ("100.0 °C (373.2 K)"), the
+  fraction row's label is "Fraction" (its value names melted or boiled), the heater's hint moved to the note under the
+  readouts, the limit note moved under the readouts, and from 1200 px wide the column is 420 px, so every readout is on
+  screen at 1280x720 and 1920x1080 outside fullscreen (part 1's verifier found two below the fold). A no-break space before
+  every °C, K and J (at 360 px "°C" wrapped alone).
+- **Checked.** A second model (Sonnet) reviewed the physics, the coupling and every new string: two real problems, both
+  fixed (a reduced-motion run re-arranged the box at every count change, 15 to 30 times a second; a particle re-freezing far
+  from its site was flung back by the spring at up to 7x the speed law, which the group scaling hid in the mean), and the
+  heater note's "below 0" now says "with the slider below 0"; the reduced-motion start frame is settled so it shows the
+  swing. `npm run test:states-of-matter-smoke` (port 9186, 128 checks) green with the default fonts and with DejaVu only:
+  the box's counts are the model's at every point and after every frame of a full run, every particle inside the box after
+  600 steps in each state, arrows, the reduced-motion frame (96 arrows, length = speed, still while Play runs in a state,
+  at most 3 frames over 2 s of melting), every readout on screen at 1280x720 and 1920x1080 for 22 states, 360 px: no
+  sideways scroll and "°C" on its number's line. Guards green (list in the AI-261 audit notes).
+- **Not verified.** The motion's look on a real projector; performance on a slow school laptop (about 0.5 ms a step here,
+  so 240 steps/s at 2x; a drag across a plateau runs 60 silent steps per change). The model label is two SVG texts.
+
+## AI-260 M19 part 2 (selector line code): 138 Transformations Board's rotation, dilation, chains and print (improvement list row 124, 2026-12-09, `CACHE_VERSION` v803, built as v801 and moved above AI-259's v801 and AI-262's v802; no decision numbers)
+
+Part 2 of 2; with AI-232's part 1 the M19 row is done.
+
+- **Where things stood.** As the part 1 entry and BACKLOG said: `tb-core.js` had reflection and translation only, the page
+  replaced its one transformation on every press, and there was no print or picture. Confirmed by reading the code.
+- **The kit.** `rotate(p, deg, dir, centre)` (90, 180, 270, `ccw` or `cw`, cw read as 360 − deg), `dilate(p, k, centre)`
+  (`C + k(P − C)`, any non-zero rational), `stages`/`compose` for a chain, and `affine(op)` / `chainAffine(ops)`: every move
+  as `x′ = a·x + b·y + e`. `ruleText` now writes every rule from `affine()`, chains included (`{ kind: 'chain', ops }`), and
+  gives part 1's rules character for character (its 64 checks pass unchanged): a negative letter with a number puts the
+  number first ("6 − x", "2 − y"), a coefficient is 2x, 0.5x or x/3 (x/2 in the fraction style). `similarity`,
+  `chainScale` (lengths × ∏|k|, area × its square), `keepsOrientation` (odd reflections reverse it), `primed(i, steps)`
+  (A′, A″, A‴, A⁗, then repeated primes). `tb-core.test.mjs` (111 checks): the spec's table, 17 part 2 mutants, and an exact
+  checker of its own (BigInt fractions, the textbook formulas written again) over 3,000 seeds of rotations about the origin
+  and other centers, dilations with fraction and negative factors, and chains of up to six; each rule text is read back
+  as arithmetic and must give the same points.
+- **The page.** Rotate and Dilate panels (1/2, 2, 3 fill the factor), one Center fieldset for both ("the origin" or a typed
+  point, or "Pick the center on the grid": the next click sets it, Escape stops; the ringed cross shows the center before
+  it is used). Each move has two buttons: the plain one starts again from the polygon, "… the image" adds a step (up to
+  six), so a chain is never made by accident. Steps list, Undo last step, Clear transformations; Undo and Ctrl+Z take
+  steps back too. The images between are faint and unlabelled; the last is labelled with as many primes as steps. The
+  readout lists each step with its rule and one "Rule for the chain", and "Area: 4.5 → 18 square units (scale factor 2,
+  area × 4)" (with a negative factor in the chain, "lengths × 2", since the image is also turned). Guides: a turn draws the
+  center, two spokes to a vertex 6 units or less from it and an arc with an arrow; a dilation draws a ray per vertex.
+- **Print and save.** Print board / Preview board: one landscape Letter page through the print kit (`#printArea.pk-paper`,
+  `print-area.css`), the board copied with its own ids and no focusable handles, the readout and the table; Ctrl+P prints the
+  board as it is. Snapshot (PNG): the board and readout through `ChartSvg.toPngBlob`. Off until the polygon is closed. A
+  `smoke-preview-adopters.mjs` entry (138) holds the preview's count to Chromium's PDF.
+- **Part 1 verifier's carry-overs.** The "Rule:" line no longer uses a serif math font. Labels: among the spots clear of
+  axis numbers, labels and vertices the cheapest wins (a step out costs 10, a crossed line 15), with finer steps, so A′ in
+  the y = −x case sits at its vertex; a long coordinate label that still has to sit away gets a thin leader line. The smoke
+  suite now holds every label within one grid unit of its vertex or joined by a leader, for every move at three sizes.
+  Axis numbers: plates of the board colour hide the guide lines under each number, and the number text (with a halo) now
+  draws over the polygons, so no edge or line runs through a digit and no edge is hidden.
+- **Calls taken.** US spelling ("center") in everything a teacher reads; the spec's "centre" stays in code names
+  (`op.centre`). Dilation is "centered at", rotation "about". Negative factors are allowed (the spec says any non-zero
+  rational) and described as "turned 180° about the center". Factors and centers are limited to −10..10. The center is not
+  stored (settings only, as the spec says). The spec's dilation example "area 6 → 24" is 4.5 → 18 (part 1 found the 4.5).
+  The optional "Print student sheet" was not built.
+- **Checks.** `test:transformations-board-core` 111; `test:transformations-board` (port 9181) under default fonts and DejaVu,
+  including the layout sweep (every move and a chain, letters and coordinates, 1280x720, 1920x1080, 1024x768), the print
+  sheet in print media under DejaVu, 360 px; `test:preview-adopters -- --only 138`; a11y, theme, brand, registry; the guards.
+  A second model (Sonnet) checked the logic and wording: one wrong test label (a chain called "y = x" that is y = −x) and
+  the negative-factor wording, both fixed.
+- **Not verified.** No board has been printed on paper; the PNG was checked for size and header, not looked at on another
+  machine. Under DejaVu (CI's font) a three-step chain's results table ran past the card at 1280 and 1024; tighter padding
+  was not enough, so a table cell may now break after the vertex name (a `<wbr>`, the text unchanged): "A‴" above
+  "(−3.5, 3.5)" in a narrow card. The printed sheet also overflowed under DejaVu at first (the board is now 6.2 in, the
+  side text 10 pt).
+## AI-262 S06 part 2 (selector line code): 140 Forces & Motion's live position-time and velocity-time graphs, and the acceleration graph (improvement list row 126, 2026-12-09, `CACHE_VERSION` v802, built as v801 and moved above AI-259's v801; no decision numbers)
+
+Part 2 of the spec's three. The presets, predict questions, share link and print (part 3) are in BACKLOG.md's 140 section.
+
+- **`Tools/forces-and-motion/fm-graphs.js`** (`ForcesGraphs`, precached, plain script, pure): a graph point is the model's
+  own state after step n (x and v exactly as `ForcesModel.step` returned them, a from `ForcesModel.forces` in that state),
+  kept every 4th step (1/60 s) and on the step the cart stops (stuck by friction, or dead at an end); `view()` gives a graph
+  the last 10 s (the whole run under reduced motion), thinned to about 300 points with every stop and every change of
+  acceleration kept, the present state last, and an empty point at the next whole second so the time axis reads in whole
+  seconds (`SimKit.plot` ends its axis at the last point's time). `npm run test:fm-graphs`: the page's recording rule over
+  4,000 seeded runs (every mass, push, coefficient, start place and speed, a push released or reversed part way) replayed
+  against the model point by point, to the last bit; the named cases (coasting stops at 3.06 s with its stop step a point;
+  dead at 12 m and at 0 m; a 2 N push stays flat at 0; no friction, released at 2 s, stays at 4 m/s); the view rules; 13
+  mutants, each killed.
+- **140.** The stage is the kit's 900x600 again (the 3:1 width rules are gone): the 900x300 scene over two `SimKit.plot`
+  canvases, position (m) and velocity (m/s) against time, fed by one `SimKit.recorder` pushed in the loop's `step`; a
+  "Graphs" group with "Show acceleration graph" puts a third beside them (300 px each). Under reduced motion the graphs are
+  drawn only when the run is not playing (Step, pause, end, Reset, a setting changed), so nothing scrolls. A setting
+  changed while paused is one more point at that time, kept at the next step, so the acceleration graph shows the jump
+  once however far the slider was dragged. The side note now says friction is the coefficient times the normal force,
+  equal to the weight on a level track (part 1's verifier), and "1.25 times that friction force" (the reviewer: "that"
+  read as the weight); the README row says the same. `npm run test:fm-graphs-smoke` (port 9345): the graphs draw during
+  play; the page's own recorder against a model replay over 60 runs and one real Play run; the canvas text measured
+  (every `fillText` recorded with its `measureText` box) for two and three graphs at 1280x720, 1920x1080 and 1024x768 over
+  six states, inside, no overlaps, the legend's line clear, 24 px or more as drawn at 1280x720; snapshot 1800x1200;
+  fullscreen; 360 px; reduced motion; axe both themes. Part 1's suite: its snapshot line now wants 1800 by about 1200
+  (deliberate, the graphs are in the stage).
+- **Calls taken.** The live graphs are `SimKit.plot` as the spec says (it takes its axis tops from `chart-svg.js`;
+  `ChartSvg` itself builds static SVG strings, kept for part 3's print). Graph text is 28 logical px. The kit writes its y
+  label at the canvas's top edge, where the ² of m/s² is cut by 2 px, so the page passes no `yLabel` and writes it 4 px
+  lower after each draw. Three graphs label the time axis "t (s)" and the acceleration "Accel. (m/s²)": at 300 px "Time
+  (s)" ran into the axis numbers under DejaVu Sans and "Acceleration (m/s²)" does not fit. Each graph's one-line legend is
+  the symbol (x, v, a); the kit always draws a legend. The time axis moves on a whole second at a time, not smoothly.
+- **Checked.** A second model (Sonnet) reviewed the logic, the tests and the wording: no physics error and no point
+  that could differ from the model. Fixed on its advice: the note's "that"; a dragged slider piled up points at one time;
+  thinning could drop a change of acceleration; dead code in the pure test. Not taken: a live aria-label with values
+  (part 3's predict and describe work may want it). test:fm-graphs 14 (13 mutants), test:fm-graphs-smoke 52 with the
+  default fonts and with DejaVu only, test:forces-motion-smoke 82 both fonts, test:forces-motion 18, a11y --only 140,
+  theme, brand, registry, check:index, tests, dedupe, entities, hidden-flex, print-clip, inline-sinks, docs-commands,
+  adoption, registry, social, precache --base and lint green.
+- **Not verified.** Nothing has been shown on a real projector. Past 2 minutes the recorder drops its oldest points, so
+  under reduced motion the "whole run" then starts later than 0 s.
+
+## AI-259 M18 part 2 (selector line code): 137 Equation Balance, x on both sides, one side only, print and snapshot (improvement list row 123, 2026-12-09, `CACHE_VERSION` v801; no decision numbers)
+
+Part 2 of 2; with AI-231's part 1 (and AI-231b) the M18 row is built. 087's `FRAME_TOOLS` entry is still left out.
+
+- **Where things stood.** As the BACKLOG row said: `loadTyped()` refused x on both sides, `PAGE_KINDS` had no
+  `both-sides`, there was no x switch, no one-sided switch, no print and no snapshot; `apply(eq, op, n, side)` and `tilt()`
+  were in the core. Confirmed: the both-sides generator gave x = 0 on 47 of seeds 1-500.
+- **What shipped.** x on both sides is typed or made ("x on both sides" in the kind list, its number opens it again). An
+  "x terms (3 means 3x)" switch turns Add and Subtract into "Subtract 3x from both sides" (Multiply and Divide are off while
+  it is on). "Do it to one side only" (off at every visit, not stored) with Left/Right: the operation is done to that pan,
+  the beam tips toward the heavier pan, the state reads "Unbalanced: the left is now heavier", the step shows in the list
+  marked "(unbalanced)", the operations wait, and "Do the same to the other side" enters one both-sides step and levels it;
+  Undo takes a one-sided step back. "x = 8" reached on one side only is never called solved. An equation with no solution
+  or every number as its solution is drawn level, said in words, offers no one-sided demonstration, and once x cancels
+  reads "No solution: 1 = 3 is never true, whatever x is." "Print the steps" (with "Preview the steps") prints the start,
+  each completed step and the check on portrait Letter through the print kit; "Snapshot (PNG)" saves the scale and the
+  equation at 2200 × 1320 through `ChartSvg`, the beam turned by an SVG transform. Core: `oneSided()` (which pan is heavier,
+  or why it stays level).
+- **Calls taken.** (1) A non-zero tilt is drawn at 4° at least: the spec's clamp(L − R, ±12°) drew a difference of 1 at 1°,
+  which nobody at the back of a room sees; the core's `tilt()` is unchanged. (2) Part 1 drew a positive tilt as a clockwise
+  turn, which lowers the *right* pan when the left is heavier; it never showed because part 1 was always level. The page now
+  lowers the heavier pan. (3) The step list stays a worked solution: a one-sided step and its finish become one "… both
+  sides" step, and the printed sheet never holds a one-sided step. (4) When a one-sided change leaves the beam level (adding
+  0, an x term when x = 0, multiplying a side worth 0, the only three cases, proved in `oneSided`'s comment and held by the
+  core suite), the page says it "happens to stay level because of the numbers in this equation" and still waits. The first
+  wording said "x weighs nothing" and "that side weighs nothing at the answer"; the second-model review (Sonnet) pointed
+  out both give the hidden answer away, so neither names it now. The same review moved the no-solution state line to
+  "Drawn level, but no number for x makes the two sides equal" (the picture is level; the old line seemed to deny it) and
+  made a no-solution sheet say so before x cancels. (5) Carry-over: the both-sides generator draws x from −9..9 without 0
+  (in one place, so a mutant can find it); every seed 1-999,999 of all three kinds was checked in BigInt by a scratch checker
+  (0 wrong, 0 with x = 0, every one-sided ±x tips the right way), and the suite checks seeds 1-2,000. (6) Carry-over: the
+  panel and the "Steps" heading were about 16 px at 1280×720; the panel is now 1.5rem throughout and 26rem wide (31rem
+  shrank the scale's labels under 24 px), and the heading 1.6rem. The equation and steps are still never stored; the one
+  key is unchanged, so no registry, rollover or handoff change.
+- **Tests.** New `smoke-equation-balance-demo.mjs` (`npm run test:equation-balance-demo`, port 9306, 115 checks, also
+  green under the DejaVu-only fontconfig): both-sides walk-throughs, 24 generated equations solved to their x, the
+  one-sided demonstration both ways, the level cases, no solution, print, snapshot, the text-inside-container rule at three
+  screens over 40 states, 360 px, axe light and dark. `eb-core.test.mjs` gained the seed sweep, `oneSided` cases and a
+  3,000-equation property, and four mutants. `smoke-equation-balance.mjs` changed deliberately: x on both sides is no
+  longer a refusal (two = signs is, in its place), and the kind list has three kinds. `smoke-preview-adopters.mjs` has 137:
+  1, 1 and 3 pages (thirty steps).
+- **Not verified.** Nothing printed on paper, no PNG opened outside Chromium, no real projector. The review also flagged
+  the generator's 200-try loop as able to return an out-of-range pair; it cannot (the line after the loop puts a fixed
+  in-range equation in its place), so nothing was changed there.
+
 ## AI-258 M11 part 2 (selector line code): 012's Inequality, System of lines and System of inequalities worksheets, with keys (improvement list row 122, 2026-12-07, `CACHE_VERSION` v800, built as v798 and moved above AI-256's v798 and AI-257's v799; no decision numbers)
 
 Part 2 of 2; with AI-229's part 1 the M11 row is done.

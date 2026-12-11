@@ -7,12 +7,16 @@
    teacher types ("3", "-2.5", "1/2", "−3/4"), and format() shows one as an integer, a terminating
    decimal (style 'decimal', the default: 5/2 shows 2.5) or a fraction (style 'fraction': 5/2), and
    a denominator that does not terminate (1/3) is a fraction in either style. The minus sign shown is
-   U+2212. Arithmetic stays in safe integers for anything the board can hold (-10 to 10, steps a
-   teacher types); a result past Number.MAX_SAFE_INTEGER throws instead of rounding.
+   U+2212. Arithmetic reduces before it multiplies (a + b over the least common denominator, a × b with
+   the cross factors taken out first), and a step that would still pass Number.MAX_SAFE_INTEGER on the
+   way is done again in BigInt, so a result is exact whenever its reduced numerator and denominator are
+   safe integers (AI-270: multiplying the denominators first threw on a chain of five 1/7 dilations).
+   A reduced result past the safe integers throws a RangeError with `tooBig: true` (isTooBig(e) tests
+   for it) instead of rounding; the page refuses the step that would need one and says why.
 
    A point is { x, y } of rationals; a polygon is an array of points in order.
 
-   Transformations (part 1: reflection and translation; rotation, dilation and chaining are part 2):
+   Transformations (part 1, AI-232: reflection and translation; part 2, AI-260: rotation, dilation, chains):
      { kind: 'reflect', axis: 'x' }          over the x-axis        (x, y) → (x, −y)
      { kind: 'reflect', axis: 'y' }          over the y-axis        (x, y) → (−x, y)
      { kind: 'reflect', axis: 'y=x' }        over y = x             (x, y) → (y, x)
@@ -20,31 +24,68 @@
      { kind: 'reflect', axis: 'x=a', value } over the line x = a    (x, y) → (2a − x, y)
      { kind: 'reflect', axis: 'y=b', value } over the line y = b    (x, y) → (x, 2b − y)
      { kind: 'translate', dx, dy }                                  (x, y) → (x + dx, y + dy)
+     { kind: 'rotate', deg, dir, centre }    deg 90, 180 or 270; dir 'ccw' or 'cw'; centre a point
+                                             90° ccw about C: (cx − (y − cy), cy + (x − cx))
+     { kind: 'dilate', k, centre }           k a non-zero rational   C + k(P − C)
    apply(op, p) moves one point, applyAll(op, poly) a polygon; ruleText(op) is the rule
    "(x, y) → (−y, −x)" and words(op) the sentence "Reflection over the line y = −x".
+
+   CHAINS (part 2): a chain is a list of up to MAX_STEPS operations, each applied to the image of the one
+   before. stages(ops, poly) is [poly, image 1, image 2, …], compose(ops, poly) the last of them.
+   affine(op) writes any one operation as x′ = a·x + b·y + e, y′ = c·x + d·y + f (exact), and
+   chainAffine(ops) the whole chain as one such map, which ruleText() also takes ({ kind: 'chain', ops }),
+   so a chain has one rule, "(x, y) → (−x + 1, y)". Every operation here sends x′ to a multiple of x or
+   of y plus a number, so the rule never needs two letters in one coordinate (the writer handles them
+   anyway). ruleText writes every rule from affine(): a negative letter term with a number puts the
+   number first ("6 − x"), as part 1's rules did; a coefficient shows as 2x, 0.5x, or x/3 when it does not
+   end as a decimal (and x/2 in the fraction style).
+
+   similarity(op) is the scale factor's effect for a dilation ({ k, area: k², text: "area × 4" }) and null
+   for a move that keeps the size; chainScale(ops) multiplies the dilations of a chain (|k| for lengths,
+   k² for area). keepsOrientation(ops) is false when the chain has an odd number of reflections.
 
    Measures: area(poly) by the shoelace formula, exact (a rational); signedArea2 for orientation
    (a reflection reverses it, a translation keeps it); sideSquares(poly) the exact squared side
    lengths; perimeter(poly) a float, which the page shows to 2 decimals.
 
-   Exports (global `TransBoard`): rat, R, isRat, parse, format, speak, add, sub, neg, mul, eq, cmp,
-   toNumber, isInteger, pt, ptEq, AXES, reflect, translate, apply, applyAll, ruleText, words,
-   validOp, area, signedArea2, sideSquares, perimeter, orientation, label, primed, pointText,
-   MAX_VERTICES, LIMIT. */
+   Exports (global `TransBoard`): rat, R, isRat, isTooBig, parse, format, speak, add, sub, neg, mul, eq, cmp,
+   toNumber, isInteger, pt, ptEq, AXES, reflect, translate, rotate, dilate, apply, applyAll, stages,
+   compose, affine, chainAffine, applyAffine, ruleText, words, validOp, similarity, chainScale,
+   keepsOrientation, area, signedArea2, sideSquares, perimeter, orientation, fits, label, primed, pointText,
+   MAX_VERTICES, MAX_STEPS, ANGLES, LIMIT. */
 (function (root) {
   'use strict';
 
   var LIMIT = 10;                 /* the board runs from -LIMIT to LIMIT on both axes */
   var MAX_VERTICES = 10;          /* A to J */
+  var MAX_STEPS = 6;              /* the longest chain */
+  var ANGLES = [90, 180, 270];
   var MINUS = '−';
   var LETTERS = 'ABCDEFGHIJ';
   var AXES = ['x', 'y', 'y=x', 'y=-x', 'x=a', 'y=b'];
 
   /* ---------- rationals ---------- */
   function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a; }
+  function tooBig() {
+    var e = new RangeError('TransBoard: a number left the exact range');
+    e.tooBig = true;
+    return e;
+  }
+  function isTooBig(e) { return !!e && e.tooBig === true; }
   function safe(v) {
-    if (!Number.isSafeInteger(v)) throw new RangeError('TransBoard: a number left the exact range');
+    if (!Number.isSafeInteger(v)) throw tooBig();
     return v;
+  }
+  var S = Number.isSafeInteger;
+  /* the BigInt path: n / d reduced, back to safe integers, or tooBig */
+  function bgcd(a, b) { if (a < 0n) a = -a; if (b < 0n) b = -b; while (b) { var t = a % b; a = b; b = t; } return a; }
+  function fromBig(n, d) {
+    if (d < 0n) { n = -n; d = -d; }
+    var g = bgcd(n, d) || 1n;
+    n /= g; d /= g;
+    var lim = BigInt(Number.MAX_SAFE_INTEGER);
+    if (n > lim || -n > lim || d > lim) throw tooBig();
+    return { n: Number(n) + 0, d: Number(d) };
   }
   function rat(n, d) {
     if (d === undefined) d = 1;
@@ -59,12 +100,29 @@
     if (!r || typeof r !== 'object' || !Number.isSafeInteger(r.n) || !Number.isSafeInteger(r.d) || r.d <= 0) return false;
     return r.n === 0 ? r.d === 1 : gcd(r.n, r.d) === 1;
   }
-  function add(a, b) { return rat(safe(a.n * b.d + b.n * a.d), safe(a.d * b.d)); }
+  /* over the least common denominator: a.n·(b.d/g) + b.n·(a.d/g) over a.d·(b.d/g). A product of two safe
+     integers that is itself safe is exact in a double, and one that is not fails S(), so S() is the guard. */
+  function add(a, b) {
+    var g = gcd(a.d, b.d), ad = a.d / g, bd = b.d / g;
+    var l = a.n * bd, r = b.n * ad, n = l + r, d = a.d * bd;
+    if (S(l) && S(r) && S(n) && S(d)) return rat(n, d);
+    return fromBig(BigInt(a.n) * BigInt(bd) + BigInt(b.n) * BigInt(ad), BigInt(a.d) * BigInt(bd));
+  }
   function neg(a) { return rat(-a.n, a.d); }
   function sub(a, b) { return add(a, neg(b)); }
-  function mul(a, b) { return rat(safe(a.n * b.n), safe(a.d * b.d)); }
+  /* the cross factors out first: (a.n/g1)(b.n/g2) over (a.d/g2)(b.d/g1) is already reduced */
+  function mul(a, b) {
+    var g1 = gcd(a.n, b.d) || 1, g2 = gcd(b.n, a.d) || 1;
+    var n = (a.n / g1) * (b.n / g2), d = (a.d / g2) * (b.d / g1);
+    if (S(n) && S(d)) return rat(n, d);
+    return fromBig(BigInt(a.n / g1) * BigInt(b.n / g2), BigInt(a.d / g2) * BigInt(b.d / g1));
+  }
   function eq(a, b) { return a.n === b.n && a.d === b.d; }
-  function cmp(a, b) { var l = a.n * b.d, r = b.n * a.d; return l < r ? -1 : l > r ? 1 : 0; }
+  function cmp(a, b) {
+    var l = a.n * b.d, r = b.n * a.d;
+    if (!S(l) || !S(r)) { var L2 = BigInt(a.n) * BigInt(b.d), R2 = BigInt(b.n) * BigInt(a.d); return L2 < R2 ? -1 : L2 > R2 ? 1 : 0; }
+    return l < r ? -1 : l > r ? 1 : 0;
+  }
   function toNumber(a) { return a.n / a.d; }
   function isInteger(a) { return a.d === 1; }
   var TWO = rat(2);
@@ -95,9 +153,10 @@
     var sign = r.n < 0 ? MINUS : '', n = Math.abs(r.n), d = r.d;
     if (d === 1) return sign + n;
     if (style !== 'fraction' && terminates(d)) {
-      var k = 1, scale = 10;
-      while (scale % d !== 0) { k++; scale *= 10; }
-      var digits = String(n * (scale / d));
+      /* in BigInt: 10^k for a denominator such as 2^40 is past what a double holds exactly */
+      var k = 1, scale = 10n, bd = BigInt(d);
+      while (scale % bd !== 0n) { k++; scale *= 10n; }
+      var digits = String(BigInt(n) * (scale / bd));
       while (digits.length <= k) digits = '0' + digits;
       return sign + digits.slice(0, digits.length - k) + '.' + digits.slice(digits.length - k);
     }
@@ -125,6 +184,21 @@
     throw new RangeError('TransBoard.reflect: unknown line ' + axis);
   }
   function translate(p, dx, dy) { return { x: add(p.x, dx), y: add(p.y, dy) }; }
+  /* the counter-clockwise angle: 90° clockwise is 270° counter-clockwise */
+  function ccwOf(deg, dir) { return dir === 'cw' ? (360 - deg) % 360 : deg; }
+  function rotate(p, deg, dir, c) {
+    var u = sub(p.x, c.x), v = sub(p.y, c.y);
+    switch (ccwOf(deg, dir)) {
+      case 90: return { x: sub(c.x, v), y: add(c.y, u) };
+      case 180: return { x: sub(c.x, u), y: sub(c.y, v) };
+      case 270: return { x: add(c.x, v), y: sub(c.y, u) };
+    }
+    throw new RangeError('TransBoard.rotate: 90, 180 or 270 degrees only');
+  }
+  function dilate(p, k, c) {
+    if (k.n === 0) throw new RangeError('TransBoard.dilate: the scale factor cannot be 0');
+    return { x: add(c.x, mul(k, sub(p.x, c.x))), y: add(c.y, mul(k, sub(p.y, c.y))) };
+  }
 
   function validOp(op) {
     if (!op || typeof op !== 'object') return false;
@@ -133,47 +207,114 @@
       return (op.axis !== 'x=a' && op.axis !== 'y=b') || isRat(op.value);
     }
     if (op.kind === 'translate') return isRat(op.dx) && isRat(op.dy);
+    if (op.kind === 'rotate') return ANGLES.indexOf(op.deg) >= 0 && (op.dir === 'ccw' || op.dir === 'cw') && isPt(op.centre);
+    if (op.kind === 'dilate') return isRat(op.k) && op.k.n !== 0 && isPt(op.centre);
     return false;
   }
+  function isPt(p) { return !!p && typeof p === 'object' && isRat(p.x) && isRat(p.y); }
   function apply(op, p) {
     if (op.kind === 'reflect') return reflect(p, op.axis, op.value);
     if (op.kind === 'translate') return translate(p, op.dx, op.dy);
+    if (op.kind === 'rotate') return rotate(p, op.deg, op.dir, op.centre);
+    if (op.kind === 'dilate') return dilate(p, op.k, op.centre);
     throw new RangeError('TransBoard.apply: unknown transformation');
   }
   function applyAll(op, poly) { return poly.map(function (p) { return apply(op, p); }); }
+  /* [poly, image of step 1, image of step 2, …] */
+  function stages(ops, poly) {
+    var out = [poly];
+    ops.forEach(function (op) { out.push(applyAll(op, out[out.length - 1])); });
+    return out;
+  }
+  function compose(ops, poly) { var s = stages(ops, poly); return s[s.length - 1]; }
 
-  /* "x + 3", "x − 1/2", "x" */
-  function plus(v, r, style) {
-    if (r.n === 0) return v;
-    return v + (r.n > 0 ? ' + ' : ' ' + MINUS + ' ') + format(r.n > 0 ? r : neg(r), style);
-  }
-  /* "6 − x", "−x", "−4 − x" */
-  function minusFrom(c, v, style) {
-    if (c.n === 0) return MINUS + v;
-    return format(c, style) + ' ' + MINUS + ' ' + v;
-  }
-  function ruleText(op, style) {
-    var to;
+  /* ---------- the same moves as maps x′ = a·x + b·y + e, y′ = c·x + d·y + f ---------- */
+  var Z = rat(0), ONE = rat(1);
+  function A(a, b, c, d, e, f) { return { a: a, b: b, c: c, d: d, e: e, f: f }; }
+  var IDENTITY = A(ONE, Z, Z, ONE, Z, Z);
+  function affine(op) {
+    if (op.kind === 'chain') return chainAffine(op.ops);
+    if (op.kind === 'translate') return A(ONE, Z, Z, ONE, op.dx, op.dy);
     if (op.kind === 'reflect') {
       switch (op.axis) {
-        case 'x': to = 'x, ' + MINUS + 'y'; break;
-        case 'y': to = MINUS + 'x, y'; break;
-        case 'y=x': to = 'y, x'; break;
-        case 'y=-x': to = MINUS + 'y, ' + MINUS + 'x'; break;
-        case 'x=a': to = minusFrom(mul(TWO, op.value), 'x', style) + ', y'; break;
-        case 'y=b': to = 'x, ' + minusFrom(mul(TWO, op.value), 'y', style); break;
+        case 'x': return A(ONE, Z, Z, neg(ONE), Z, Z);
+        case 'y': return A(neg(ONE), Z, Z, ONE, Z, Z);
+        case 'y=x': return A(Z, ONE, ONE, Z, Z, Z);
+        case 'y=-x': return A(Z, neg(ONE), neg(ONE), Z, Z, Z);
+        case 'x=a': return A(neg(ONE), Z, Z, ONE, mul(TWO, op.value), Z);
+        case 'y=b': return A(ONE, Z, Z, neg(ONE), Z, mul(TWO, op.value));
       }
-    } else if (op.kind === 'translate') {
-      to = plus('x', op.dx, style) + ', ' + plus('y', op.dy, style);
     }
-    return '(x, y) → (' + to + ')';
+    var c = op.centre, m;
+    if (op.kind === 'rotate') {
+      switch (ccwOf(op.deg, op.dir)) {
+        case 90: m = [Z, neg(ONE), ONE, Z]; break;
+        case 180: m = [neg(ONE), Z, Z, neg(ONE)]; break;
+        case 270: m = [Z, ONE, neg(ONE), Z]; break;
+        default: throw new RangeError('TransBoard.affine: 90, 180 or 270 degrees only');
+      }
+    } else if (op.kind === 'dilate') {
+      m = [op.k, Z, Z, op.k];
+    } else throw new RangeError('TransBoard.affine: unknown transformation');
+    /* about C: P′ = C + M(P − C), so the number part is C − M·C */
+    return A(m[0], m[1], m[2], m[3],
+      sub(c.x, add(mul(m[0], c.x), mul(m[1], c.y))),
+      sub(c.y, add(mul(m[2], c.x), mul(m[3], c.y))));
+  }
+  /* first p then q: q(p(P)) */
+  function then(p, q) {
+    return A(add(mul(q.a, p.a), mul(q.b, p.c)), add(mul(q.a, p.b), mul(q.b, p.d)),
+      add(mul(q.c, p.a), mul(q.d, p.c)), add(mul(q.c, p.b), mul(q.d, p.d)),
+      add(add(mul(q.a, p.e), mul(q.b, p.f)), q.e), add(add(mul(q.c, p.e), mul(q.d, p.f)), q.f));
+  }
+  function chainAffine(ops) { return ops.reduce(function (m, op) { return then(m, affine(op)); }, IDENTITY); }
+  function applyAffine(m, p) {
+    return { x: add(add(mul(m.a, p.x), mul(m.b, p.y)), m.e), y: add(add(mul(m.c, p.x), mul(m.d, p.y)), m.f) };
+  }
+
+  /* a positive coefficient on a letter: "x", "2x", "0.5x", "x/3", "2x/3" (no sign) */
+  function term(k, v, style) {
+    if (eq(k, ONE)) return v;
+    var t = format(k, style);
+    if (t.indexOf('/') < 0) return t + v;
+    return (k.n === 1 ? '' : k.n) + v + '/' + k.d;
+  }
+  /* one coordinate of a rule, a·x + b·y + e: "x + 3", "6 − x", "2 − y", "−x", "x/2 + 0.5", "0" */
+  function side(kx, ky, e, style) {
+    var parts = [];
+    if (kx.n !== 0) parts.push({ neg: kx.n < 0, t: term(kx.n < 0 ? neg(kx) : kx, 'x', style) });
+    if (ky.n !== 0) parts.push({ neg: ky.n < 0, t: term(ky.n < 0 ? neg(ky) : ky, 'y', style) });
+    if (!parts.length) return format(e, style);
+    var num = function (r) { return format(r.n < 0 ? neg(r) : r, style); };
+    /* a single letter with a minus and a number: the number first, "6 − x", "−4 − x" */
+    if (parts.length === 1 && parts[0].neg && e.n !== 0) return format(e, style) + ' ' + MINUS + ' ' + parts[0].t;
+    var out = parts.map(function (q, i) { return i === 0 ? (q.neg ? MINUS : '') + q.t : (q.neg ? ' ' + MINUS + ' ' : ' + ') + q.t; }).join('');
+    if (e.n !== 0) out += (e.n > 0 ? ' + ' : ' ' + MINUS + ' ') + num(e);
+    return out;
+  }
+  function ruleText(op, style) {
+    var m = affine(op);
+    return '(x, y) → (' + side(m.a, m.b, m.e, style) + ', ' + side(m.c, m.d, m.f, style) + ')';
   }
 
   function units(r, style) {
     var a = r.n < 0 ? neg(r) : r;
     return format(a, style) + (eq(a, rat(1)) ? ' unit' : ' units');
   }
+  function about(c, style) {
+    return c.x.n === 0 && c.y.n === 0 ? 'the origin' : 'the point (' + format(c.x, style) + ', ' + format(c.y, style) + ')';
+  }
   function words(op, style) {
+    if (op.kind === 'rotate') {
+      return 'Rotation ' + op.deg + '°' + (op.deg === 180 ? '' : op.dir === 'cw' ? ' clockwise' : ' counterclockwise') + ' about ' + about(op.centre, style);
+    }
+    if (op.kind === 'dilate') {
+      var a = op.k.n < 0 ? neg(op.k) : op.k, c = cmp(a, ONE);
+      var size = c > 0 ? 'an enlargement' : c < 0 ? 'a reduction' : 'the same size';
+      /* a negative factor is the dilation by |k| and a half-turn about the same center */
+      return 'Dilation by a scale factor of ' + format(op.k, style) + ' centered at ' + about(op.centre, style) +
+        ' (' + size + (op.k.n < 0 ? ', turned 180° about the center' : '') + ')';
+    }
     if (op.kind === 'reflect') {
       switch (op.axis) {
         case 'x': return 'Reflection over the x-axis';
@@ -191,6 +332,22 @@
       return parts.length ? 'Translation ' + parts.join(' and ') : 'Translation by (0, 0), which moves nothing';
     }
     return '';
+  }
+
+  /* ---------- size ---------- */
+  function similarity(op) {
+    if (!op || op.kind !== 'dilate') return null;
+    var k2 = mul(op.k, op.k);
+    return { k: op.k, abs: op.k.n < 0 ? neg(op.k) : op.k, area: k2, text: 'area × ' + format(k2) };
+  }
+  /* lengths × abs, area × area, over a whole chain */
+  function chainScale(ops) {
+    var k = ONE;
+    ops.forEach(function (op) { if (op.kind === 'dilate') k = mul(k, op.k.n < 0 ? neg(op.k) : op.k); });
+    return { abs: k, area: mul(k, k) };
+  }
+  function keepsOrientation(ops) {
+    return ops.filter(function (op) { return op.kind === 'reflect'; }).length % 2 === 0;
   }
 
   /* ---------- measures ---------- */
@@ -220,19 +377,43 @@
     return sideSquares(poly).reduce(function (s, r) { return s + Math.sqrt(toNumber(r)); }, 0);
   }
 
+  /* ---------- can the page show it exactly? ---------- */
+  /* Everything the page works out for a polygon and a chain: every stage, each stage's area and squared
+     sides, each step's map and the chain's, and the chain's scale. True when all of it is exact; false when
+     some number would pass the safe integers (the page then refuses the step or the move and says so).
+     Any other error is a bug and is thrown. */
+  function fits(ops, poly) {
+    try {
+      stages(ops, poly).forEach(function (st) { signedArea2(st); sideSquares(st); });
+      ops.forEach(function (op) { affine(op); });
+      chainAffine(ops);
+      chainScale(ops);
+      return true;
+    } catch (e) {
+      if (isTooBig(e)) return false;
+      throw e;
+    }
+  }
+
   /* ---------- names ---------- */
   function label(i) { return LETTERS.charAt(i); }
-  function primed(i) { return LETTERS.charAt(i) + '′'; }
+  /* A′, A″, A‴, A⁗, then A′′′′′ …: the image after that many steps */
+  var PRIMES = ['', '′', '″', '‴', '⁗'];
+  function primed(i, steps) {
+    steps = steps === undefined ? 1 : steps;
+    return LETTERS.charAt(i) + (steps < PRIMES.length ? PRIMES[steps] : new Array(steps + 1).join('′'));
+  }
   function pointText(name, p, style) { return name + '(' + format(p.x, style) + ', ' + format(p.y, style) + ')'; }
 
   root.TransBoard = {
-    LIMIT: LIMIT, MAX_VERTICES: MAX_VERTICES, AXES: AXES, MINUS: MINUS,
-    rat: rat, R: rat, isRat: isRat, parse: parse, format: format, speak: speak,
+    LIMIT: LIMIT, MAX_VERTICES: MAX_VERTICES, MAX_STEPS: MAX_STEPS, ANGLES: ANGLES, AXES: AXES, MINUS: MINUS,
+    rat: rat, R: rat, isRat: isRat, isTooBig: isTooBig, parse: parse, format: format, speak: speak,
     add: add, sub: sub, neg: neg, mul: mul, eq: eq, cmp: cmp, toNumber: toNumber, isInteger: isInteger,
     pt: pt, ptEq: ptEq,
-    reflect: reflect, translate: translate, apply: apply, applyAll: applyAll, validOp: validOp,
-    ruleText: ruleText, words: words,
-    area: area, signedArea2: signedArea2, sideSquares: sideSquares, perimeter: perimeter, orientation: orientation,
+    reflect: reflect, translate: translate, rotate: rotate, dilate: dilate, apply: apply, applyAll: applyAll, validOp: validOp,
+    stages: stages, compose: compose, affine: affine, chainAffine: chainAffine, applyAffine: applyAffine,
+    ruleText: ruleText, words: words, similarity: similarity, chainScale: chainScale, keepsOrientation: keepsOrientation,
+    area: area, signedArea2: signedArea2, sideSquares: sideSquares, perimeter: perimeter, orientation: orientation, fits: fits,
     label: label, primed: primed, pointText: pointText
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -54,6 +54,27 @@ function check(M) {
   ok(near(T(459.4), 20, 1e-9), 'stateAt(459.4).T = 20 (375.8 + 4.18 x 20; the spec\'s preset says 460.0, which is 20.1 C)');
   ok(near(T(3073.9), 110, 1e-9), 'stateAt(3073.9).T = 110 (steam warms at 1/2.01 C per J)');
 
+  // the presets (AI-278): each one's T and phase are what the model gives at its Q, and its words say the same numbers
+  eq(M.PRESETS.map(p => p.id), ['ice', 'melting', 'liquid', 'boiling', 'steam', 'mystery', 'cooling'], 'the seven presets, in the spec\'s order');
+  M.PRESETS.forEach(p => {
+    const sub = p.substance === 'mystery' ? M.mystery(60, 140) : W, s = M.stateAt(p.Q, sub);
+    ok(s.limit === null && s.Q === p.Q, `preset ${p.id}: Q ${p.Q} is on the curve, not clamped`);
+    ok(s.phase === p.phase, `preset ${p.id}: the model's state at Q ${p.Q} is ${p.phase} (got ${s.phase})`);
+    if (p.T !== null) ok(near(s.T, p.T, 1e-9), `preset ${p.id}: the model's temperature at Q ${p.Q} is ${p.T} C (got ${s.T})`);
+    /* (the mystery preset's "20 °C below" is a difference, not a temperature; it has none of its own) */
+    const temps = p.T === null ? [] : (p.label + ' ' + p.say).match(/−?\d+(?=\s°C)/g) || [];
+    temps.forEach(t => ok(Number(t.replace('−', '-')) === p.T || (p.id === 'melting' && t === '0') || (p.id === 'boiling' && t === '100'), `preset ${p.id}: "${t} °C" in its words is its temperature`));
+    const joules = (p.say.match(/[\d.]+(?= J per gram)/g) || []).map(Number);
+    joules.forEach(j => ok(j === p.Q, `preset ${p.id}: "${j} J per gram" in its words is its Q`));
+    ok(M.presetById(p.id) === p, `presetById(${p.id})`);
+  });
+  ok(near(M.presetById('melting').Q, (b.Q1 + b.Q2) / 2, 1e-9) && near(M.stateAt(208.8, W).fMelt, 0.5, 1e-9), 'Melting is the middle of the melting plateau, half melted');
+  ok(near(M.presetById('boiling').Q, (b.Q3 + b.Q4) / 2, 1e-9) && near(M.stateAt(1923.8, W).fBoil, 0.5, 1e-9), 'Boiling is the middle of the boiling plateau, half boiled');
+  ok(M.presetById('liquid').Q === M.qForTemp(20, W), 'Liquid water at 20 C is qForTemp(20) = 459.4');
+  ok(M.presetById('steam').Q === b.QMAX && M.presetById('cooling').Q === b.QMAX && M.presetById('cooling').heater === -50, 'Steam and Cooling steam start at the end of the curve; cooling with the heater at -50 percent');
+  ok(M.presetById('ice').Q === 0 && M.presetById('mystery').Q === 0, 'Ice and the mystery substance start at the start');
+  ok(M.presetById('nope') === null, 'presetById of an unknown id is null');
+
   // the plateaus
   const meltLen = b.Q2 - b.Q1, boilLen = b.Q4 - b.Q3;
   ok(near(boilLen / meltLen, 6.77, 0.01), 'boiling plateau / melting plateau = 2260/334 = 6.77 +/- 0.01 (got ' + (boilLen / meltLen).toFixed(4) + ')');
@@ -166,6 +187,8 @@ const MUTANTS = {
   'Kelvin offset 273': s => s.replace('return tidy(T + 273.15); }', 'return tidy(T + 273); }'),
   'mystery boiling gap dropped': s => s.replace('m + R.boil.gap', 'R.boil.min'),
   'cooling names lost': s => s.replace("(cooling ? 'Freezing' : 'Melting')", "'Melting'"),
+  'liquid preset at the spec\'s 460.0': s => s.replace('Q: 459.4, heater: 0', 'Q: 460.0, heater: 0'),
+  'melting preset a third melted': s => s.replace('Q: 208.8, heater: 0', 'Q: 153.1, heater: 0'),
   'nextChange cools the wrong way': s => s.replace('if (list[i] < q - EPS) return list[i];', 'if (list[i] > q + EPS) return list[i];')
 };
 for (const [name, mut] of Object.entries(MUTANTS)) {

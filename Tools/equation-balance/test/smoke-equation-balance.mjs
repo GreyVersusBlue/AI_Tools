@@ -8,7 +8,7 @@
 // 2x = 8 and hides the check, Start over clears the steps; 3x = 4 ends at x = 4/3, never a decimal;
 // −2x + 5 = 11 ends at x = −3; the pans hold two x blocks and three unit weights against eleven, a negative
 // is a balloon whose text has the minus sign, past 8 x blocks one block and a "×12" badge, past 12 weights
-// one stack; refusals say why (no =, y for x, x on both sides, divide by 0, no amount) and change nothing;
+// one stack; refusals say why (no =, y for x, two = signs, divide by 0, no amount) and change nothing;
 // a generated equation's number opens the same equation again; the page stores only eqbal_settings_v1
 // (the kind, never an equation or a step) and a reload keeps the kind.
 // Layout: for the spec's equations and 24 generated ones (12 one-step, 12 two-step), at every step of
@@ -194,7 +194,8 @@ try {
 
     // ---- refusals ----
     await loadEq(page, '2x + 3 = 11');
-    for (const [t, re] of [['2x + 3', /= sign/], ['2y + 3 = 11', /Use x/], ['5x - 4 = 3x + 8', /x is on both sides/]]) {
+    // x on both sides is read since M18 part 2 (AI-259): smoke-equation-balance-demo.mjs holds it
+    for (const [t, re] of [['2x + 3', /= sign/], ['2y + 3 = 11', /Use x/], ['2x + 3 = = 11', /one = sign/]]) {
       await loadEq(page, t);
       ok(re.test(await text(page, '#loadNote')), `"${t}" is refused: ${await text(page, '#loadNote')}`);
       eq(await text(page, '#eqBig'), '2x + 3 = 11', `and "${t}" changes nothing`);
@@ -226,7 +227,7 @@ try {
     eq(await page.evaluate(() => JSON.parse(localStorage.getItem('eqbal_settings_v1'))), { kind: 'one-step' }, 'holding the kind, never an equation or a step');
     await page.reload({ waitUntil: 'load' }); await settle(page, 150);
     eq(await page.$eval('#kindSel', s => s.value), 'one-step', 'a reload keeps the kind');
-    eq(await page.$$eval('#kindSel option', o => o.map(x => x.value)), ['one-step', 'two-step'], 'the kinds offered are one-step and two-step');
+    eq(await page.$$eval('#kindSel option', o => o.map(x => x.value)), ['one-step', 'two-step', 'both-sides'], 'the kinds offered are one-step, two-step and x on both sides (AI-259)');
     eq(page.__errs, [], 'no page errors');
     eq(page.__blocked, [], 'no offsite requests');
     await page.context().close();

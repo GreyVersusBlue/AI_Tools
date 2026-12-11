@@ -5,30 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Seasons &amp; Tilt</title>
-<meta name="description" content="Earth circling the Sun with its axis tilted the same way all year, beside a close-up of one latitude at noon with the Sun's rays and their angle. Sliders for the date, the tilt and the latitude; readouts for the hours of daylight, the noon Sun height and the Earth-Sun distance, which is not the cause of the seasons.">
+<meta name="description" content="Earth circling the Sun with its axis tilted the same way all year, beside a close-up of one latitude at noon with the Sun's rays and their angle, and a chart of the hours of daylight through the year. Sliders for the date, the tilt and the latitude, eight presets, readouts for the noon Sun height and the Earth-Sun distance (not the cause of the seasons), and a printable worksheet.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/142-seasons-and-tilt.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/142-seasons-and-tilt.html">
 <meta property="og:title" content="Seasons &amp; Tilt — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Earth circling the Sun with its axis tilted the same way all year, beside a close-up of one latitude at noon with the Sun's rays and their angle. Sliders for the date, the tilt and the latitude; readouts for the hours of daylight, the noon Sun height and the Earth-Sun distance, which is not the cause of the seasons.">
+<meta property="og:description" content="Earth circling the Sun with its axis tilted the same way all year, beside a close-up of one latitude at noon with the Sun's rays and their angle, and a chart of the hours of daylight through the year. Sliders for the date, the tilt and the latitude, eight presets, readouts for the noon Sun height and the Earth-Sun distance (not the cause of the seasons), and a printable worksheet.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Seasons &amp; Tilt — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Earth circling the Sun with its axis tilted the same way all year, beside a close-up of one latitude at noon with the Sun's rays and their angle. Sliders for the date, the tilt and the latitude; readouts for the hours of daylight, the noon Sun height and the Earth-Sun distance, which is not the cause of the seasons.">
+<meta name="twitter:description" content="Earth circling the Sun with its axis tilted the same way all year, beside a close-up of one latitude at noon with the Sun's rays and their angle, and a chart of the hours of daylight through the year. Sliders for the date, the tilt and the latitude, eight presets, readouts for the noon Sun height and the Earth-Sun distance (not the cause of the seasons), and a printable worksheet.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%231f3a5f' stroke-width='2.5'/%3E%3Cpath d='M12 4 L20 28' stroke='%231f3a5f' stroke-width='2.5'/%3E%3C/svg%3E">
 <!-- 142 Seasons & Tilt (improvement list S11, AI-236, 2026-12-07). A tool page on the simulation kit
      (_shared/sim-kit.js; its header is the reference), laid out like 139 States of Matter.
 
-     PART 1 OF TWO (the spec's split): the model, the orbit and close-up views, and the date, tilt and
-     latitude sliders (with "Where on Earth", Play/Step/speed, the readouts and three predict questions).
-     The daylight chart (the spec's bottom 900 by 280 of the stage), the presets and the print sheet are
-     part 2; BACKLOG.md's 142 section says what is left. Until then the stage is the spec's top band
-     only, 900 by 340.
+     Built in two parts (the spec's split): part 1 (AI-236) the model, the orbit and close-up views, the
+     sliders, Where on Earth, Play/Step/speed, the readouts and three predict questions; part 2 (AI-264)
+     the daylight chart in the stage's bottom band, the eight presets ("Start from") and the printed
+     worksheet. The stage is the kit's 900 by 600: the orbit view and the close-up in the top 340, the
+     chart in the bottom 256.
 
      Every number comes from ONE place, Tools/seasons-and-tilt/st-model.js (SeasonsModel), pure and held
      by Tools/seasons-and-tilt/test/st-model.test.mjs. The page keeps the date (a day of the year, a
@@ -46,19 +46,38 @@
      rays come in level from the left, the axis leans toward them by the declination (the axis has not
      moved; this view turns with the Sun), and the observer on the latitude line sees the Sun at the
      noon height, 90 - |latitude - declination|, the angle drawn and labelled between the ray and the
-     ground. When that is 0 or less, no ray reaches the observer and the picture says the Sun stays below
-     the horizon.
+     ground; the background rays are cut where the angle's label sits. The readout, the picture and its
+     description share one rule, noonKind(): above 0.05 degrees the Sun is up (the ray and the angle are
+     drawn), within 0.05 of 0 it is on the horizon, below that it stays below the horizon all day.
 
-     Stage text is 20 logical px or more and the angle 28; at 1280 by 720 the stage is drawn at about
-     1:1. Kit pieces used: loop (Play, a year in 12 s), controls, readouts, announcer, predict (three
-     questions), snapshot and mountStage. Nothing is stored on this device; the page always opens paused
-     on Jun 21 at 40 degrees north with the real tilt, 23.44 degrees. -->
+     THE DAYLIGHT CHART is the hours of daylight on every day of the year (1 to 365) at the chosen
+     latitude and tilt, a solid line on a 0 to 24 hour scale, with a faint dashed line for the sunlight
+     per square metre as a share of the year's most (0 to 100 percent, the right-hand scale), a cursor at
+     the date with a dot on each line, and the months along the bottom. Every point is
+     SeasonsModel.dayLength / sunlight for that day; the two lines are worked out again only when the
+     latitude or the tilt changes. At a pole with no tilt there is no sunlight all year and the dashed
+     line is left out.
+
+     PRESETS ("Start from"): the four solstices and equinoxes (days 79, 172, 265, 355), "What if the tilt
+     were 0" and "45", "Equator all year" and "Arctic Circle". Each is one jump, never a tween, so
+     reduced motion needs nothing more. THE WORKSHEET (Print, Preview pages; SimKit.mountPrint on the
+     print kit) is the year chart blank for the chosen latitude, a four-date table to fill in from the
+     sim (date, noon Sun height, hours of daylight) and the sentence frame "The Sun's rays are ____ at
+     the summer solstice because ____". No ?sim= share link: the setup is three sliders.
+
+     Stage text is 20 logical px or more, the angle and the chart's words 28; at 1280 by 720 the stage
+     is drawn at 0.87. Kit pieces used: loop (Play, a year in 12 s), controls, readouts, announcer,
+     predict (three questions), snapshot, mountStage, observationSheet and mountPrint. Nothing is stored
+     on this device; the page always opens paused on Jun 21 at 40 degrees north with the real tilt,
+     23.44 degrees. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/base.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/sim-kit.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
 <style>
   [hidden] { display: none !important; }
   body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
@@ -66,9 +85,6 @@
   .app-header { margin-bottom: 0.6rem; }
   .app-header .sub, .app-header .back-link { font-size: 1.05rem; }
   .sim-stage { background: var(--card); }
-  /* the stage is 900 by 340, not the kit's 3:2, so its height allowance gives it more width */
-  #stage { width: min(100%, max(480px, calc((100vh - 12.5rem) * 2.647))); }
-  .sim-app.is-fullscreen #stage { width: min(100%, calc((100vh - 1.5rem) * 2.647)); }
 
   /* the picture's own colours, scoped to the picture (no new :root tokens) */
   #svg { --st-sun: #f4c430; --st-sun-edge: #b8860b; --st-day: #fff3c4; --st-night: #34435c; --st-ray: #c98a00; --st-ring: #c0392b; }
@@ -95,6 +111,25 @@
   .st-arc { fill: none; stroke: var(--ink); stroke-width: 2.5; }
   .st-observer { fill: var(--st-ring); stroke: var(--card); stroke-width: 2.5; }
   .st-divider { stroke: var(--line); stroke-width: 2; }
+  /* the daylight chart */
+  #svg .st-chart-text { font-size: 28px; }
+  #svg .st-chart-title { font-size: 28px; font-weight: 700; }
+  .st-grid { stroke: var(--line); stroke-width: 1.5; }
+  .st-frame { fill: none; stroke: var(--ink); stroke-width: 2; }
+  .st-tick { stroke: var(--ink); stroke-width: 2; }
+  .st-hours { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
+  .st-share { fill: none; stroke: var(--st-ray); stroke-width: 3; stroke-dasharray: 9 7; opacity: 0.85; }
+  .st-cursor { stroke: var(--st-ring); stroke-width: 3; }
+  .st-dot-hours { fill: var(--st-ring); stroke: var(--card); stroke-width: 2.5; }
+  .st-dot-share { fill: var(--card); stroke: var(--st-ray); stroke-width: 3; }
+  /* "Start from" and the worksheet buttons sit in the side column: the toolbar stays one row at 1280 */
+  .st-presets { display: flex; flex-direction: column; gap: 0.3rem; }
+  .st-presets label { font-weight: 600; font-size: 1.1rem; }
+  .st-presets select { font: inherit; font-size: 1.1rem; padding: 0.35rem 0.4rem; max-width: 100%; }
+  .st-sheet-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  /* the worksheet's blank chart, full width on paper */
+  .st-sheet-chartbox { margin: 0 0 0.16in; break-inside: avoid; }
+  .st-sheet-chart { display: block; width: 100%; height: auto; }
 
   /* under the stage (which is only 340 tall): the readouts in two columns, then the distance sentence */
   .st-main { display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; }
@@ -133,20 +168,40 @@
   <div id="simApp" class="sim-app">
     <div id="main" class="st-main">
       <div id="stage" class="sim-stage paper-sheet">
-        <svg id="svg" viewBox="0 0 900 340" role="group" aria-label="Earth's orbit and a close-up at noon"></svg>
+        <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="Earth's orbit, a close-up at noon and the hours of daylight through the year"></svg>
       </div>
       <div id="outs"></div>
       <p class="st-distance" id="distNote">Earth's distance from the Sun varies by only 3 percent and is not the cause of the seasons.</p>
     </div>
     <div id="panel" class="sim-side">
+      <div class="st-presets">
+        <label for="preset">Start from</label>
+        <select id="preset">
+          <option value="">A setup…</option>
+          <option value="mar">March equinox</option>
+          <option value="jun">June solstice</option>
+          <option value="sep">September equinox</option>
+          <option value="dec">December solstice</option>
+          <option value="tilt0">What if the tilt were 0°</option>
+          <option value="tilt45">What if the tilt were 45°</option>
+          <option value="equator">Equator all year</option>
+          <option value="arctic">Arctic Circle</option>
+        </select>
+      </div>
       <div id="ctl"></div>
       <p class="st-note">Not to scale. The orbit is very nearly a circle (its length and width differ by less than a thousandth, far too little to see); seen at a slant, it looks oval.</p>
-      <p class="st-note">Daylight is worked out from geometry, with no air: an almanac's day is about 10 minutes longer at middle latitudes, because the air bends sunlight over the horizon and sunrise is counted when the Sun's top edge appears.</p>
+      <p class="st-note">Daylight is worked out from geometry, with no air: an almanac's day is about 8 to 10 minutes longer at middle latitudes, because the air bends sunlight over the horizon and sunrise is counted when the Sun's top edge appears.</p>
       <p class="st-note">Step moves 1 day; Shift with Step, 30 days. Play goes round a year in 12 seconds.</p>
+      <div class="st-sheet-buttons" role="group" aria-label="Worksheet">
+        <button type="button" class="sim-btn" id="preview">Preview pages</button>
+        <button type="button" class="sim-btn" id="print">Print worksheet</button>
+      </div>
     </div>
   </div>
 </main>
+<div id="printArea" class="pk-paper"></div>
 <script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="seasons-and-tilt/st-model.js"></script>
@@ -167,6 +222,10 @@
   var CX = 770, CY = 195, CR = 90;                  /* the close-up Earth */
   var RAY_X0 = 606;                                 /* where the close-up's rays start */
   var DAYS_PER_SECOND = 365 / 12;                   /* Play: a year in 12 seconds */
+  /* the daylight chart, in the bottom band: the plot's box (0 h at Y_BOT, 24 h at Y_TOP) */
+  var CH = { X0: 72, X1: 812, Y_TOP: 410, Y_BOT: 548, BAND: 344 };
+  var MONTH_LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  var MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   /* the places "Where on Earth" offers; 'mine' is the latitude slider */
   var PLACES = {
@@ -199,9 +258,12 @@
     if (t === '0.0') return '0.0° (the equator)';
     return t + '° ' + (d > 0 ? 'N' : 'S');
   }
+  /* one rule for the readout, the close-up and the description: up, on the horizon, or below it */
+  function noonKind(h) { return h > 0.05 ? 'up' : h > -0.05 ? 'horizon' : 'below'; }
   function noonWords(h) {
-    if (h > 0.05) return M.degText(h) + '°';
-    if (h > -0.05) return '0.0° (on the horizon)';
+    var k = noonKind(h);
+    if (k === 'up') return M.degText(h) + '°';
+    if (k === 'horizon') return '0.0° (on the horizon)';
     return 'Below the horizon (' + M.degText(h) + '°)';
   }
   function shareWords(s) {
@@ -219,12 +281,13 @@
   function describe() {
     var n = now();
     return M.dateLabel(n.day) + ' at ' + M.latText(n.phi) + ', tilt ' + tiltText(n.eps) + ': ' +
-      M.hoursText(n.hours) + ' of daylight; noon Sun ' + (n.noon > 0.05 ? noonWords(n.noon) + ' above the horizon' : noonWords(n.noon).toLowerCase()) + '; Earth ' + kmWords(n.km) + ' from the Sun.';
+      M.hoursText(n.hours) + ' of daylight; noon Sun ' + (noonKind(n.noon) === 'up' ? noonWords(n.noon) + ' above the horizon' : noonWords(n.noon).toLowerCase()) + '; Earth ' + kmWords(n.km) + ' from the Sun.';
   }
 
   /* ── the orbit view ── */
   var gOrbit = el('g', {}, svg), gPolaris = el('g', {}, svg), gEarth = el('g', {}, svg);
   var gClose = el('g', {}, svg);
+  var gChartFrame = el('g', { 'data-view': 'chart' }, svg), gChart = el('g', { 'data-view': 'chart' }, svg);
 
   /* Earth's place: the angle round the orbit from the Sun's ecliptic longitude. June (lam 90) is
      on the left, September in front, December on the right, March at the back; seen from above
@@ -302,10 +365,11 @@
     var n = now(), d = n.delta * D2R, a = (n.phi - n.delta) * D2R;
     el('text', { x: 612, y: 30, 'class': 'st-title', id: 'closeTitle' }, gClose, 'Noon at ' + M.latText(n.phi).replace(' (the equator)', ''));
     /* the rays, level from the left, each stopping at the surface */
+    var rays = [];
     for (var k = -3; k <= 3; k++) {
       var y = CY + k * 28, x1 = CX - Math.sqrt(CR * CR - k * 28 * k * 28);
-      el('line', { x1: RAY_X0, y1: y, x2: r1(x1 - 12), y2: y, 'class': 'st-ray' }, gClose);
-      el('path', { d: 'M' + r1(x1) + ' ' + y + ' l-13 -6 v12 Z', 'class': 'st-ray-head' }, gClose);
+      rays.push({ line: el('line', { x1: RAY_X0, y1: y, x2: r1(x1 - 12), y2: y, 'class': 'st-ray' }, gClose),
+        head: el('path', { d: 'M' + r1(x1) + ' ' + y + ' l-13 -6 v12 Z', 'class': 'st-ray-head' }, gClose) });
     }
     el('text', { x: RAY_X0, y: 332, id: 'sunlightText', 'class': 'st-halo' }, gClose, 'Sunlight');
     /* day on the Sun's side, night on the other */
@@ -322,7 +386,8 @@
     var mx = CX + CR * sp * N.x, my = CY + CR * sp * N.y;
     el('line', { x1: r1(mx - P.x * CR * cp), y1: r1(my - P.y * CR * cp), x2: r1(mx + P.x * CR * cp), y2: r1(my + P.y * CR * cp), 'class': 'st-ring', id: 'latLine' }, gClose);
     var O = { x: CX + CR * (sp * N.x + cp * P.x), y: CY + CR * (sp * N.y + cp * P.y) };
-    if (n.noon > 0) {
+    var kind = noonKind(n.noon);
+    if (kind === 'up') {
       el('line', { x1: RAY_X0, y1: r1(O.y), x2: r1(O.x), y2: r1(O.y), 'class': 'st-ray-main', id: 'mainRay' }, gClose);
       /* the ground at the observer, on the Sun's side, and the angle between it and the ray */
       var sg = a > 0 ? 1 : -1, gx = sg * -Math.sin(a), gy = sg * Math.cos(a);
@@ -335,12 +400,44 @@
       var lx = O.x + bx / bl * 70, ly = O.y + by / bl * 70 + 10;
       if (by >= 0) ly = Math.max(ly, O.y + 36); else ly = Math.min(ly, O.y - 14);
       lx = Math.max(648, Math.min(860, lx)); ly = Math.max(70, Math.min(332, ly));
-      el('text', { x: r1(lx), y: r1(ly), 'text-anchor': 'middle', 'class': 'st-angle st-halo', id: 'angleText' }, gClose, M.degText(n.noon) + '°');
+      var label = el('text', { x: r1(lx), y: r1(ly), 'text-anchor': 'middle', 'class': 'st-angle st-halo', id: 'angleText' }, gClose, M.degText(n.noon) + '°');
+      clearRays(label, rays);
     } else {
-      el('text', { x: 750, y: 64, 'text-anchor': 'middle', 'class': 'st-halo', id: 'belowText' }, gClose, 'Sun below the horizon');
+      el('text', { x: 750, y: 64, 'text-anchor': 'middle', 'class': 'st-halo', id: 'belowText' }, gClose, kind === 'horizon' ? 'Sun on the horizon' : 'Sun below the horizon');
     }
     el('circle', { cx: r1(O.x), cy: r1(O.y), r: 7, 'class': 'st-observer', id: 'observer' }, gClose);
     placeNorth(northText, N, L);
+  }
+
+  /* The angle's label sits among the parallel rays, which are 28 apart, so no spot between them fits
+     it: the background rays it lands on are cut round it (measured), and it is kept off the arrowheads. */
+  function clearRays(label, rays) {
+    var PAD = 6, b = label.getBBox();
+    /* first slide the label left, as far as the close-up allows, to clear the arrowheads beside it */
+    var lastHead = Infinity;
+    rays.forEach(function (r) {
+      var hb = r.head.getBBox();
+      if (hb.y < b.y + b.height + 2 && hb.y + hb.height > b.y - 2) lastHead = Math.min(lastHead, hb.x);
+    });
+    if (b.x + b.width + PAD > lastHead) {
+      label.setAttribute('x', r1(Math.max(612 + b.width / 2, +label.getAttribute('x') - (b.x + b.width + PAD - lastHead))));
+      b = label.getBBox();
+    }
+    var left = b.x - PAD, right = b.x + b.width + PAD, top = b.y - PAD, bottom = b.y + b.height + PAD;
+    rays.forEach(function (r) {
+      var y = +r.line.getAttribute('y1'), xa = +r.line.getAttribute('x1'), xb = +r.line.getAttribute('x2'), hb = r.head.getBBox();
+      /* (2 above and below, not 6: the rays are 28 apart, so the label can reach two arrowheads, never three) */
+      var headHit = hb.x < right && hb.x + hb.width > left && hb.y < b.y + b.height + 2 && hb.y + hb.height > b.y - 2;
+      if (headHit) {                      /* no room either side: this ray is left out */
+        r.line.parentNode.removeChild(r.line);
+        r.head.parentNode.removeChild(r.head);
+        return;
+      }
+      if (y < top || y > bottom || xb < left || xa > right) return;
+      if (right < xb) el('line', { x1: r1(right), y1: y, x2: r1(xb), y2: y, 'class': 'st-ray', 'data-part': 'ray-cut' }, gClose);
+      if (left - xa > 4) r.line.setAttribute('x2', r1(left));
+      else r.line.parentNode.removeChild(r.line);
+    });
   }
 
   /* N goes just past the axis's north end; if it lands on the angle label, the observer or another
@@ -364,7 +461,75 @@
     t.setAttribute('x', r1(spots[0][0])); t.setAttribute('y', r1(spots[0][1]));
   }
 
-  function render() { drawPolaris(); drawEarth(); drawClose(); }
+  /* ── the daylight chart: hours of daylight on every day of the year ── */
+  function chartX(day) { return CH.X0 + (day - 0.5) / 365 * (CH.X1 - CH.X0); }
+  function chartY(hours) { return CH.Y_BOT - hours / 24 * (CH.Y_BOT - CH.Y_TOP); }
+  function shareY(share) { return CH.Y_BOT - share * (CH.Y_BOT - CH.Y_TOP); }
+
+  function drawChartFrame() {
+    clear(gChartFrame);
+    el('line', { x1: 14, y1: CH.BAND, x2: 886, y2: CH.BAND, 'class': 'st-divider' }, gChartFrame);
+    [6, 12, 18].forEach(function (h) {
+      el('line', { x1: CH.X0, y1: r1(chartY(h)), x2: CH.X1, y2: r1(chartY(h)), 'class': 'st-grid' }, gChartFrame);
+    });
+    el('rect', { x: CH.X0, y: CH.Y_TOP, width: CH.X1 - CH.X0, height: CH.Y_BOT - CH.Y_TOP, 'class': 'st-frame' }, gChartFrame);
+    [[0, '0', '0'], [12, '12', '50'], [24, '24', '100']].forEach(function (t) {
+      var y = r1(chartY(t[0]) + 10);
+      el('text', { x: CH.X0 - 8, y: y, 'text-anchor': 'end', 'class': 'st-chart-text', 'data-chart': 'hours-tick' }, gChartFrame, t[1]);
+      el('text', { x: CH.X1 + 8, y: y, 'text-anchor': 'start', 'class': 'st-chart-text', 'data-chart': 'share-tick' }, gChartFrame, t[2]);
+    });
+    var start = 0;
+    MONTH_LENGTHS.forEach(function (len, m) {
+      var x = r1(CH.X0 + start / 365 * (CH.X1 - CH.X0));
+      el('line', { x1: x, y1: CH.Y_BOT, x2: x, y2: CH.Y_BOT + 8, 'class': 'st-tick' }, gChartFrame);
+      el('text', { x: r1(CH.X0 + (start + len / 2) / 365 * (CH.X1 - CH.X0)), y: 590, 'text-anchor': 'middle', 'class': 'st-chart-text', 'data-chart': 'month' }, gChartFrame, MONTH_NAMES[m]);
+      start += len;
+    });
+    /* the legend, laid out from the right by measuring each word */
+    var right = 884, items = [['Sunlight (%)', 'st-share', 'legendShare'], ['Daylight (h)', 'st-hours', 'legendHours']];
+    items.forEach(function (it) {
+      var t = el('text', { x: right, y: 378, 'text-anchor': 'end', 'class': 'st-chart-text', id: it[2] }, gChartFrame, it[0]);
+      var w = t.getComputedTextLength();
+      el('line', { x1: r1(right - w - 44), y1: 368, x2: r1(right - w - 8), y2: 368, 'class': it[1] }, gChartFrame);
+      right = right - w - 44 - 26;
+    });
+  }
+
+  var curveKey = null;
+  function curveData(phi, eps) {
+    var most = M.yearSunlightMax(phi, eps), hours = [], share = [];
+    for (var d = 1; d <= 365; d++) {
+      var delta = M.declination(d, eps);
+      hours.push(M.dayLength(phi, delta));
+      share.push(most < 1e-6 * M.S0 ? null : Math.min(1, M.sunlight(phi, delta) / most));
+    }
+    return { hours: hours, share: share, none: most < 1e-6 * M.S0 };
+  }
+  function drawChart() {
+    var n = now(), key = n.phi + '|' + n.eps;
+    if (key !== curveKey) {
+      curveKey = key;
+      clear(gChart);
+      el('text', { x: 16, y: 378, 'class': 'st-chart-title', id: 'chartTitle' }, gChart, 'The year at ' + M.latText(n.phi).replace(' (the equator)', ''));
+      var c = curveData(n.phi, n.eps), hp = [], sp = [];
+      for (var d = 1; d <= 365; d++) {
+        hp.push(r1(chartX(d)) + ',' + r1(chartY(c.hours[d - 1])));
+        if (!c.none) sp.push(r1(chartX(d)) + ',' + r1(shareY(c.share[d - 1])));
+      }
+      if (sp.length) el('polyline', { points: sp.join(' '), 'class': 'st-share', id: 'shareCurve' }, gChart);
+      el('polyline', { points: hp.join(' '), 'class': 'st-hours', id: 'hoursCurve' }, gChart);
+      el('line', { x1: 0, y1: CH.Y_TOP, x2: 0, y2: CH.Y_BOT, 'class': 'st-cursor', id: 'chartCursor' }, gChart);
+      if (sp.length) el('circle', { r: 7, 'class': 'st-dot-share', id: 'shareDot' }, gChart);
+      el('circle', { r: 8, 'class': 'st-dot-hours', id: 'hoursDot' }, gChart);
+    }
+    var day = M.wrapDay(S.day), x = r1(chartX(Math.min(365, day)));
+    var cur = $('chartCursor'), hd = $('hoursDot'), sd = $('shareDot');
+    cur.setAttribute('x1', x); cur.setAttribute('x2', x);
+    hd.setAttribute('cx', x); hd.setAttribute('cy', r1(chartY(n.hours)));
+    if (sd) { sd.setAttribute('cx', x); sd.setAttribute('cy', r1(shareY(n.share === null ? 0 : n.share))); }
+  }
+
+  function render() { drawPolaris(); drawEarth(); drawClose(); drawChart(); }
 
   /* ── the side column ── */
   var announcer = window.live = SimKit.announcer(document.body);
@@ -395,12 +560,27 @@
     outs.setText('share', shareWords(n.share));
     outs.setText('season', seasonWords(n));
     outs.setText('dist', kmWords(n.km));
-    svg.setAttribute('aria-label', 'Earth\'s orbit and a close-up at noon. ' + describe());
+    svg.setAttribute('aria-label', 'Earth\'s orbit, a close-up at noon and the hours of daylight through the year. ' + describe() + ' ' + chartWords());
     var shown = Math.round(M.wrapDay(S.day));
     if (shown > 365) shown = 1;
     if (panel.get('date') !== shown) panel.set('date', shown, { silent: true });
   }
   function refresh() { showReadouts(); render(); }
+
+  /* the chart in words, for the picture's label: the longest and shortest day at this latitude */
+  function chartWords() {
+    var n = now(), hi = -1, lo = 25, dhi = 1, dlo = 1;
+    for (var d = 1; d <= 365; d++) {
+      var h = M.dayLength(n.phi, M.declination(d, n.eps));
+      if (h > hi + 1e-9) { hi = h; dhi = d; }
+      if (h < lo - 1e-9) { lo = h; dlo = d; }
+    }
+    if (hi - lo < 1 / 60) return 'Through the year: ' + M.hoursText(hi) + ' of daylight every day.';
+    /* a run of 24 h or 0 h days has no one date, so it is said without one */
+    var most = hi >= 24 - 1 / 60 ? 'on some days the Sun does not set' : 'the most daylight is ' + M.hoursText(hi) + ' (about ' + M.dateLabel(dhi) + ')';
+    var least = lo <= 1 / 60 ? 'on some days it does not rise' : 'the least is ' + M.hoursText(lo) + ' (about ' + M.dateLabel(dlo) + ')';
+    return 'Through the year: ' + most + ', and ' + least + '.';
+  }
 
   function setPlace(place) {
     S.place = place;
@@ -491,6 +671,78 @@
   function ask() { if (gate.open === null || gate.revealed) gate.next(); }
   $('ask').addEventListener('click', ask);
 
+  /* ── presets: one jump each, never a tween ── */
+  var PRESETS = {
+    mar: { set: { day: 79 }, say: 'March equinox: the Sun is overhead at the equator and almost everywhere has about 12 hours of daylight.' },
+    jun: { set: { day: 172 }, say: 'June solstice: the north end of the axis is on the Sun\'s side, so northern days are at their longest.' },
+    sep: { set: { day: 265 }, say: 'September equinox: the Sun is nearly overhead at the equator again and almost everywhere has about 12 hours of daylight.' },
+    dec: { set: { day: 355 }, say: 'December solstice: the north end of the axis is on the far side from the Sun, so northern days are at their shortest.' },
+    tilt0: { set: { tilt: 0 }, say: 'With no tilt, every place has 12 hours of daylight every day and the noon Sun is the same height all year: no seasons.' },
+    tilt45: { set: { tilt: 45 }, say: 'With a 45° tilt the seasons are stronger: summer days are longer, winter days shorter, and everywhere past 45° north or south has days when the Sun never sets and days when it never rises.' },
+    equator: { set: { place: 'equator' }, say: 'At the equator there are 12 hours of daylight every day of the year.' },
+    arctic: { set: { place: 'arctic' }, say: 'At the Arctic Circle the Sun stays up almost all day at the June solstice and is barely up at the December solstice: try both dates.' }
+  };
+  function preset(id) {
+    var p = PRESETS[id];
+    if (!p) return;
+    setRun(p.set);
+    announcer.announce(p.say + ' ' + describe());
+  }
+  $('preset').addEventListener('change', function () { preset(this.value); this.value = ''; });
+
+  /* ── the worksheet: the year chart blank for this latitude, a table to fill, a sentence frame ── */
+  var SHEET_DATES = [['Mar 20', 79], ['Jun 21', 172], ['Sep 22', 265], ['Dec 21', 355]];
+  function blankChart(phi) {
+    var X0 = 70, X1 = 690, YT = 36, YB = 228, W = 720, H = 262;
+    var svgP = document.createElementNS(NS, 'svg');
+    svgP.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svgP.setAttribute('role', 'img');
+    svgP.setAttribute('aria-label', 'A blank chart: hours of daylight, 0 to 24, against the months of the year, at ' + M.latText(phi) + '.');
+    svgP.setAttribute('class', 'st-sheet-chart');
+    var g = function (name, attrs, text) { var e = el(name, attrs, svgP, text); return e; };
+    for (var h = 0; h <= 24; h += 2) {
+      var y = r1(YB - h / 24 * (YB - YT));
+      g('line', { x1: X0, y1: y, x2: X1, y2: y, stroke: 'currentColor', 'stroke-width': h % 6 ? 0.5 : 1, 'stroke-opacity': h % 6 ? 0.45 : 0.8 });
+      if (h % 6 === 0) g('text', { x: X0 - 8, y: r1(+y + 5), 'text-anchor': 'end', 'font-size': 15, fill: 'currentColor' }, String(h));
+    }
+    var start = 0;
+    MONTH_LENGTHS.forEach(function (len, m) {
+      var x = r1(X0 + start / 365 * (X1 - X0));
+      g('line', { x1: x, y1: YT, x2: x, y2: YB + 6, stroke: 'currentColor', 'stroke-width': 0.5, 'stroke-opacity': 0.45 });
+      g('text', { x: r1(X0 + (start + len / 2) / 365 * (X1 - X0)), y: YB + 24, 'text-anchor': 'middle', 'font-size': 15, fill: 'currentColor' }, MONTH_NAMES[m]);
+      start += len;
+    });
+    g('rect', { x: X0, y: YT, width: X1 - X0, height: YB - YT, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5 });
+    g('text', { x: 18, y: r1((YT + YB) / 2), 'text-anchor': 'middle', 'font-size': 15, fill: 'currentColor', transform: 'rotate(-90 18 ' + r1((YT + YB) / 2) + ')' }, 'Hours of daylight');
+    g('text', { x: X0, y: 24, 'font-size': 16, 'font-weight': 700, fill: 'currentColor' }, 'Hours of daylight through the year at ' + M.latText(phi));
+    return svgP;
+  }
+  function buildSheet() {
+    var n = now(), phi = n.phi;
+    var sheet = SimKit.observationSheet({
+      title: 'Seasons and tilt: daylight through the year',
+      learningGoal: 'Explain how the tilt of Earth\'s axis, not its distance from the Sun, causes the seasons.',
+      setup: [
+        { label: 'Latitude', value: M.latText(phi) + (S.place === 'mine' ? '' : ' (' + PLACES[S.place].label.replace(/ \(.*\)$/, '') + ')') },
+        { label: 'Tilt of Earth\'s axis', value: tiltText(n.eps) + (Math.abs(n.eps - M.TILT) < 0.005 ? ' (the real tilt)' : ' (not the real tilt)') }
+      ],
+      prompts: [{ label: 'The Sun\'s rays are ________ at the summer solstice (summer in your hemisphere) because ________.', lines: 2 }],
+      tables: [{
+        caption: 'From the simulation at ' + M.latText(phi) + ', then plot the hours on the chart',
+        cols: ['Date', 'Noon Sun height (degrees)', 'Hours of daylight'],
+        rows: SHEET_DATES.map(function (d) { return [d[0], '', '']; })
+      }],
+      vocab: ['tilt', 'axis', 'solstice', 'equinox', 'latitude', 'daylight', 'noon Sun height']
+    });
+    var box = document.createElement('section');
+    box.className = 'st-sheet-chartbox';
+    box.appendChild(blankChart(phi));
+    var firstPrompt = sheet.querySelector('.sim-sheet-prompt');
+    sheet.insertBefore(box, firstPrompt);
+    return sheet;
+  }
+  window.sheet = SimKit.mountPrint($('print'), $('preview'), buildSheet);
+
   /* ── snapshot ── */
   $('shot').addEventListener('click', function () {
     var n = now();
@@ -505,10 +757,12 @@
 
   /* for the suite */
   window.st = { state: S, now: now, lat: lat, setRun: setRun, step: step, play: play, places: PLACES,
-    geometry: { OX: OX, OY: OY, OR: OR, CX: CX, CY: CY, CR: CR } };
+    preset: preset, presets: PRESETS, noonKind: noonKind, sheetDates: SHEET_DATES,
+    geometry: { OX: OX, OY: OY, OR: OR, CX: CX, CY: CY, CR: CR }, chart: CH };
 
   window.__ready = true;
   drawOrbit();
+  drawChartFrame();
   showSpeed();
   refresh();
 })();

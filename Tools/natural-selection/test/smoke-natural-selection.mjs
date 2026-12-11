@@ -59,7 +59,7 @@ try {
   /* ── opens at the defaults ── */
   await page.evaluate(() => window.ns.setSeed(2026));
   eq(await readAll(), ['0', 'Ready', '10.0%', '40%', '80%', 'Clean (0% soot)'], 'the readouts at the start: generation 0, 10.0% dark, survival 40% and 80%, clean bark');
-  eq(await page.evaluate(() => window.panel.values()), { soot: 0, start: 10, size: 200, randomness: true }, 'the controls at the spec’s defaults');
+  eq(await page.evaluate(() => window.panel.values()), { soot: 0, start: 10, size: 200, randomness: true, mutation: false }, 'the controls at the spec’s defaults (the mutation switch, part 3, off)');
   eq(await counts(), { moths: 200, dark: 20, rings: 0, takenDark: 0, bird: 0, points: 1 }, '200 moths drawn, 20 dark, no rings, no bird, one point on the chart');
   eq(await onPhase(), [], 'no phase filled before the first Step');
   eq(await page.evaluate(() => [...document.querySelectorAll('.ns-phase')].map(g => g.textContent)), ['Predation', 'Survivors', 'Reproduction'], 'the strip names the three phases in order');

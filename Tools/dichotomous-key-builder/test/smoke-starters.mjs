@@ -8,8 +8,9 @@
 //   Loading one shows it with no authoring warnings, a tree of the right size and
 //   a walk that ends where the key says; it writes NOTHING until the teacher
 //   edits, and the first edit saves it like any other change.
-//   With a saved key it asks first; Cancel changes nothing; OK shows the starter
-//   and the saved key comes back on reload.
+//   Since S21 part 2 (named keys) the first edit files a starter as a NEW key
+//   beside the saved ones, so loading one with a key saved asks nothing, the
+//   saved key is untouched, and it comes back from the menu or on reload.
 //   Every text the shelf and the loaded keys put on screen (shelf cards, trace
 //   choices, tree nodes) stays inside its box with no two boxes overlapping, at
 //   1280x720, 1920x1080 and 1024x768; at 360 px wide the page does not scroll
@@ -47,6 +48,9 @@ await page.evaluate(() => localStorage.clear());
 await page.reload({ waitUntil: 'networkidle' });
 
 const stored = () => page.evaluate(k => localStorage.getItem(k), KEY);
+/* The library inside Store's envelope ({ v: 2, data: { current, list } }), or null. */
+const library = async () => { const r = JSON.parse(await stored() || 'null'); return r && r.data ? r.data : null; };
+const currentOf = lib => lib && lib.list.find(e => e.id === lib.current);
 const starters = await page.evaluate(() => DkbStarters.list.map(k => ({ id: k.id, title: k.title, c: DkbStarters.counts(k) })));
 
 /* ── 1. the shelf ── */
@@ -105,29 +109,39 @@ eq(await page.evaluate(() => document.querySelectorAll('#traceWrap .crumb').leng
 /* ── 4. the first edit saves the starter ── */
 await page.fill('#stepsWrap .choice-row[data-choice="a"] input[data-field="text"]', 'Needle-shaped or scale-like leaves');
 await settle(page, 60);
-const saved = JSON.parse(await stored() || 'null');
-eq(saved && saved.title, 'Tree leaves (eastern United States)', 'the first edit saves the loaded key');
+const lib1 = await library();
+const saved = currentOf(lib1);
+eq(lib1 && lib1.list.length, 1, 'the first edit saves the loaded key as the one saved key');
+eq(saved && saved.name, 'Tree leaves (eastern United States)', 'named after the starter');
+eq(saved && saved.title, 'Tree leaves (eastern United States)', 'with its title');
 eq(saved && saved.steps.length, 7, 'with all its steps');
 eq(saved && saved.steps[0].a.text, 'Needle-shaped or scale-like leaves', 'and the edit');
 ok(await page.evaluate(() => document.getElementById('shelfNote').hidden), 'the note goes once the key is saved');
 
-/* ── 5. with a saved key: it asks; Cancel keeps; OK shows; reload brings the saved key back ── */
+/* ── 5. with a saved key: nothing asked; the starter is saved beside, never over ── */
 await page.reload({ waitUntil: 'networkidle' });
 eq(await page.inputValue('#keyTitle'), 'Tree leaves (eastern United States)', 'reload shows the saved key');
 answer = false; dialogs = [];
 await load('rocks');
 await settle(page, 60);
-eq(dialogs.length, 1, 'with a saved key, loading asks first');
-ok(/Common rocks/.test(dialogs[0] || '') && /saved key stays saved/.test(dialogs[0] || ''), `the question names the starter and what happens ("${dialogs[0]}")`);
-eq(await page.inputValue('#keyTitle'), 'Tree leaves (eastern United States)', 'Cancel keeps the key on screen');
-answer = true; dialogs = [];
-await load('rocks');
-await settle(page, 60);
-eq(await page.inputValue('#keyTitle'), 'Common rocks', 'OK shows the starter');
-ok(/reload the page to go back to your saved key\.$/.test(await page.textContent('#shelfNote')), 'the note says how to get the saved key back');
-eq(JSON.parse(await stored()).title, 'Tree leaves (eastern United States)', 'the saved key is untouched');
+eq(dialogs.length, 0, 'with a saved key, loading a starter asks nothing: it replaces nothing');
+eq(await page.inputValue('#keyTitle'), 'Common rocks', 'the starter is on screen');
+ok(/beside yours, which are all still in the Saved keys menu\.$/.test(await page.textContent('#shelfNote')), 'the note says where the saved key is');
+eq((await library()).list.map(e => e.title), ['Tree leaves (eastern United States)'], 'the saved key is untouched and nothing was added');
 await page.reload({ waitUntil: 'networkidle' });
 eq(await page.inputValue('#keyTitle'), 'Tree leaves (eastern United States)', 'reload brings the saved key back');
+answer = true;
+await load('rocks');
+await settle(page, 60);
+await page.fill('#stepsWrap .choice-row[data-choice="a"] input[data-field="text"]', 'Glassy, or full of gas holes like a sponge');
+await settle(page, 60);
+const lib2 = await library();
+eq(lib2.list.map(e => e.name), ['Tree leaves (eastern United States)', 'Common rocks'], 'the first edit files the starter as a second key beside the first');
+eq(currentOf(lib2).steps[0].a.text, 'Glassy, or full of gas holes like a sponge', 'with the edit');
+eq(lib2.list[0].steps[0].a.text, 'Needle-shaped or scale-like leaves', 'and the first key keeps its own edit');
+await page.selectOption('#keySelect', lib2.list[0].id);
+await settle(page, 60);
+eq(await page.inputValue('#keyTitle'), 'Tree leaves (eastern United States)', 'the menu brings the first key back');
 
 /* ── 6. text inside its box, no overlaps, at three sizes; 360 px no sideways scroll ── */
 await page.evaluate(() => localStorage.clear());

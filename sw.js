@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v800';
+const CACHE_VERSION = 'v833';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -356,6 +356,9 @@ const PRECACHE_URLS = [
   "Tools/dbq-source-packet-builder/dbq-examples.js",
   "Tools/057-dichotomous-key-builder.html",
   "Tools/dichotomous-key-builder/dkb-starters.js",
+  "Tools/dichotomous-key-builder/dkb-library.js",
+  "Tools/dichotomous-key-builder/dkb-walk.js",
+  "Tools/dichotomous-key-builder/dkb-present.js",
   "Tools/031-docx-merger.html",
   "Tools/docx-merger/dm-frame.js",
   "Tools/058-duty-roster-builder.html",
@@ -383,6 +386,8 @@ const PRECACHE_URLS = [
   "Tools/062-geography-bee-quiz-generator.html",
   "Tools/geography-bee-quiz-generator/gbq-bank.js",
   "Tools/geography-bee-quiz-generator/gbq-map.js",
+  "Tools/geography-bee-quiz-generator/gbq-skill.js",
+  "Tools/geography-bee-quiz-generator/gbq-labelset.js",
   "Tools/037-grade-distribution-visualizer.html",
   "Tools/grade-distribution-visualizer/gd-items.js",
   "Tools/063-grammar-mad-libs-generator.html",
@@ -558,6 +563,7 @@ const PRECACHE_URLS = [
   "Tools/seating-chart/seating.mjs",
   "Tools/084-socratic-seminar-prep-organizer.html",
   "Tools/socratic-seminar-prep-organizer/ss-queue.js",
+  "Tools/socratic-seminar-prep-organizer/ss-sheets.js",
   "Tools/075-staff-directory-builder.html",
   "Tools/staff-directory-builder/wallet-card.js",
   "Tools/033-ssr-log-tracker.html",
@@ -602,12 +608,14 @@ const PRECACHE_URLS = [
   "Tools/equation-balance/eb-core.js",
   "Tools/139-states-of-matter.html",
   "Tools/states-of-matter/sm-model.js",
+  "Tools/states-of-matter/sm-particles.js",
   "Tools/142-seasons-and-tilt.html",
   "Tools/seasons-and-tilt/st-model.js",
   "Tools/141-food-web.html",
   "Tools/food-web/fw-model.js",
   "Tools/food-web/fw-webs.js",
   "Tools/food-web/fw-icons.js",
+  "Tools/food-web/fw-custom.js",
   "Tools/143-atom-builder.html",
   "Tools/atom-builder/ab-data.js",
   "Tools/atom-builder/ab-model.js",
@@ -615,8 +623,10 @@ const PRECACHE_URLS = [
   "Tools/energy-skate-ramp/er-model.js",
   "Tools/140-forces-and-motion.html",
   "Tools/forces-and-motion/fm-model.js",
+  "Tools/forces-and-motion/fm-graphs.js",
   "Tools/145-supply-and-demand.html",
   "Tools/supply-demand-simulator/sds-model.js",
+  "Tools/supply-demand-simulator/sds-scenarios.js",
   "Tools/146-natural-selection.html",
   "Tools/natural-selection/ns-model.js",
   "Tools/147-virtual-lab-bench.html",
@@ -624,6 +634,9 @@ const PRECACHE_URLS = [
   "Tools/lab-bench/lb-draw.js",
   "Tools/148-light-and-mirrors.html",
   "Tools/ray-box/rb-model.js",
+  "Tools/149-circuit-builder.html",
+  "Tools/circuit-builder/cb-solver.js",
+  "Tools/circuit-builder/cb-presets.js",
   "Tools/134-economy-classroom-sim.html",
   "Tools/135-context-clues-practice.html",
   "Tools/context-clues-practice/cc-data.js",
@@ -950,6 +963,12 @@ const OPEN_ONCE = {
   ],
   "Tools/049-book-tasting-menu-generator.html": [
     "_shared/vendor/xlsx/xlsx.full.min.js"
+  ],
+  "Tools/062-geography-bee-quiz-generator.html": [
+    "Tools/blank-map-generator/bmg-latlong.js",
+    "Tools/blank-map-generator/bmg-vector.js",
+    "Tools/blank-map-generator/data/us-states-10m.json",
+    "Tools/blank-map-generator/data/world-countries-110m.json"
   ],
   "Tools/064-historical-trading-card-maker.html": [
     "Tools/064-historical-trading-card-maker.html",

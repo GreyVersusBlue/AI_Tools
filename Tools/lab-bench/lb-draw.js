@@ -14,7 +14,12 @@
    attribute a screen reader reads: the page names the picture by its instrument alone until
    Reveal. Only the geometry (where the surface is drawn) carries the value.
 
-   Part 1 draws the four cylinders and the ruler; the balance and the thermometer are part 2.
+   Part 1 (AI-245) drew the four cylinders and the ruler; part 2 (AI-276) the triple-beam balance and the
+   thermometer, and put the unit on every scale (the cylinder's and the thermometer's close-ups are titled
+   "Magnified (mL)" / "Magnified (°C)", the ruler says "cm" and its close-ups "(cm)", the balance "(g)").
+   The balance takes opts.riders ({ r500, r100, front }, the page's "Set the riders yourself"), else
+   BenchModel.ridersFor(value); BenchDraw.riderX(beam, grams) is where a rider is drawn, for the page's handles.
+   drawInstrument returns the instrument's root <g>.
 
    Every element carries an `lb-` class and no colour of its own: the page's stylesheet paints
    them (the snapshot copies the computed paint). Stage text is 30 logical px or more, which is
@@ -71,7 +76,7 @@
     var defs = el('defs', {}, root);
     var cp = el('clipPath', { id: clipId }, defs);
     el('rect', { x: C.WL - C.WALL - 18, y: C.TOP, width: C.WR - C.WL + 2 * C.WALL + 36, height: C.BOT - C.TOP }, cp);
-    el('text', { x: (C.WL + C.WR) / 2, y: C.TOP - 18, 'text-anchor': 'middle', 'class': 'lb-cap', 'data-part': 'magnified' }, root, 'Magnified');
+    el('text', { x: (C.WL + C.WR) / 2, y: C.TOP - 18, 'text-anchor': 'middle', 'class': 'lb-cap', 'data-part': 'magnified' }, root, 'Magnified (' + I.unit + ')');
     var mag = el('g', { 'clip-path': 'url(#' + clipId + ')' }, root);
     el('rect', { x: C.WL, y: C.TOP, width: C.WR - C.WL, height: C.BOT - C.TOP, 'class': 'lb-glass' }, mag);
     /* the liquid, with its surface curving up where it meets the glass (the meniscus) */
@@ -105,6 +110,7 @@
     if (opts.guides) {
       el('line', { x1: C.WL - C.WALL - 18, y1: r2(yb), x2: C.WR + C.WALL + 18, y2: r2(yb), 'class': 'lb-guide', 'data-part': 'guide' }, root);
     }
+    return root;
   }
 
   /* ── the ruler ──
@@ -129,6 +135,8 @@
       el('line', { x1: r2(ox(cm)), y1: R.BODY_T, x2: r2(ox(cm)), y2: R.BODY_T + len, 'class': 'lb-tick lb-tick-fine' }, top);
       if (mm % 50 === 0) el('text', { x: r2(ox(cm)), y: R.BODY_B - 11, 'text-anchor': 'middle', 'class': 'lb-num', 'data-part': 'scale' }, top, String(cm));
     }
+    /* the unit, printed once on the ruler as on a real one, between the 0 and the 5 */
+    el('text', { x: r2(ox(2.5)), y: R.BODY_B - 11, 'text-anchor': 'middle', 'class': 'lb-num', 'data-part': 'unit' }, top, I.unit);
     el('rect', { x: r2(ox(xs)), y: R.OBJ_T, width: r2(ox(xe) - ox(xs)), height: R.OBJ_B - R.OBJ_T, rx: 3, 'class': 'lb-object', 'data-part': 'object' }, top);
 
     /* each end, magnified */
@@ -139,7 +147,7 @@
       var clipId = pre + '-rulclip' + end[2];
       var cp = el('clipPath', { id: clipId }, el('defs', {}, box));
       el('rect', { x: fx0 + 2, y: R.I_OBJ_T - 4, width: fx1 - fx0 - 4, height: R.IN_B - R.I_OBJ_T + 2 }, cp);
-      el('text', { x: fx0 + 14, y: R.IN_T + 38, 'class': 'lb-cap', 'data-part': 'inset-title' }, box, end[0]);
+      el('text', { x: fx0 + 14, y: R.IN_T + 38, 'class': 'lb-cap', 'data-part': 'inset-title' }, box, end[0] + ' (' + I.unit + ')');
       var inner = el('g', { 'clip-path': 'url(#' + clipId + ')' }, box);
       el('rect', { x: r2(ix(-0.5)), y: R.I_BODY_T, width: r2(ix(31.0) - ix(-0.5)), height: R.I_BODY_B - R.I_BODY_T, rx: 6, 'class': 'lb-rulerbody' }, inner);
       var lo = Math.floor((end[1] - (cx - fx0) / (10 * R.IN_K * px)) * 10) - 1, hi = Math.ceil((end[1] + (fx1 - cx) / (10 * R.IN_K * px)) * 10) + 1;
@@ -155,6 +163,162 @@
       el('rect', { x: fx0, y: R.IN_T, width: fx1 - fx0, height: R.IN_B - R.IN_T, rx: 6, 'class': 'lb-frame' }, box);
       el('line', { x1: r2(ox(end[1])), y1: R.BODY_B + 2, x2: cx, y2: R.IN_T, 'class': 'lb-zoomline' }, root);
     });
+    return root;
+  }
+
+  /* ── the triple-beam balance ──
+     Top: the whole balance, the pan on the left with something on it, three beams (100 g notches, 10 g
+     notches, and the front beam, 0-10 g with 0.1 g marks), a rider on each, balanced: the pointer at
+     the zero mark on the right. Below: the front beam, magnified (20 px to the 0.1 g mark), centred on
+     its rider, so the last two digits can be read. Numbers are printed on the beams' faces; the riders
+     sit on top of the beams, so no rider ever covers a number. A back or middle rider's tip sits in its
+     notch; the front rider is read at its centre line. */
+  var BAL = { X0: 212, X1: 812, BAR_L: 176, BAR_R: 848,
+    BEAMS: [
+      { key: 'r500', max: 500, step: 100, top: 76, bottom: 124, base: 112 },
+      { key: 'r100', max: 100, step: 10, top: 162, bottom: 210, base: 198 },
+      { key: 'front', max: 10, step: 0.1, top: 250, bottom: 306, base: 294 }
+    ],
+    RIDER_H: 30, M_T: 332, M_B: 590, M_L: 20, M_R: 880, M_BAR_T: 440, M_BAR_B: 556, M_CX: 450 };
+
+  /* where a rider on beam `key` set to `grams` is drawn (its tip, or its centre line), on the overview */
+  function riderX(key, grams) {
+    var b = BAL.BEAMS.filter(function (x) { return x.key === key; })[0];
+    if (!b) throw new Error('BenchDraw: no beam "' + key + '"');
+    return BAL.X0 + grams / b.max * (BAL.X1 - BAL.X0);
+  }
+
+  function drawBalance(parent, id, value, opts) {
+    var M = global.BenchModel, I = M.inst(id), B = BAL, px = M.PX_PER_DIV, pre = opts.prefix || 'lb';
+    var rd = opts.riders || M.ridersFor(value);
+    var root = el('g', { 'class': 'lb-balance', 'data-instrument': id }, parent);
+    var ov = el('g', { 'class': 'lb-overview' }, root);
+    el('text', { x: 30, y: 34, 'class': 'lb-cap', 'data-part': 'units' }, ov, 'Beams in grams');
+
+    /* the pan, with a sample on it, and the stand */
+    el('rect', { x: 76, y: 268, width: 18, height: 52, 'class': 'lb-metal' }, ov);
+    el('path', { d: 'M18 262 Q85 290 152 262 Z', 'class': 'lb-metal' }, ov);
+    el('rect', { x: 39, y: 196, width: 92, height: 62, rx: 8, 'class': 'lb-sample', 'data-part': 'sample' }, ov);
+    el('rect', { x: 94, y: 306, width: B.BAR_L - 94, height: 14, 'class': 'lb-metal' }, ov);
+
+    /* the beams: a frame joining them, notches, marks and the numbers on each face */
+    el('rect', { x: B.BAR_L - 14, y: B.BEAMS[0].top, width: 14, height: B.BEAMS[2].bottom - B.BEAMS[0].top, 'class': 'lb-metal' }, ov);
+    el('rect', { x: B.BAR_R, y: B.BEAMS[0].top, width: 14, height: B.BEAMS[2].bottom - B.BEAMS[0].top, 'class': 'lb-metal' }, ov);
+    B.BEAMS.forEach(function (b) {
+      var g = el('g', { 'class': 'lb-beam', 'data-part': 'beam-' + b.key }, ov);
+      el('rect', { x: B.BAR_L, y: b.top, width: B.BAR_R - B.BAR_L, height: b.bottom - b.top, 'class': 'lb-beamface' }, g);
+      if (b.key === 'front') {
+        for (var t = 0; t <= 100; t++) {
+          var xf = B.X0 + t / 100 * (B.X1 - B.X0), lf = t % 10 === 0 ? 18 : t % 5 === 0 ? 12 : 7;
+          el('line', { x1: r2(xf), y1: b.top, x2: r2(xf), y2: b.top + lf, 'class': 'lb-tick lb-tick-fine' }, g);
+          if (t % 10 === 0) el('text', { x: r2(xf), y: b.base, 'text-anchor': 'middle', 'class': 'lb-num lb-num-beam', 'data-part': 'scale' }, g, String(t / 10));
+        }
+      } else {
+        for (var n = 0; n <= b.max / b.step; n++) {
+          var xn = B.X0 + n / (b.max / b.step) * (B.X1 - B.X0);
+          el('path', { d: 'M' + r2(xn - 7) + ' ' + b.top + ' L' + r2(xn) + ' ' + (b.top + 9) + ' L' + r2(xn + 7) + ' ' + b.top + ' Z', 'class': 'lb-notch' }, g);
+          el('text', { x: r2(xn), y: b.base, 'text-anchor': 'middle', 'class': 'lb-num lb-num-beam', 'data-part': 'scale' }, g, String(n * b.step));
+        }
+      }
+      /* the rider */
+      var x = riderX(b.key, rd[b.key]), y0 = b.top - B.RIDER_H;
+      var rg = el('g', { 'class': 'lb-rider', 'data-part': 'rider-' + b.key }, g);
+      if (b.key === 'front') {
+        el('rect', { x: r2(x - 14), y: y0, width: 28, height: B.RIDER_H - 4, rx: 3, 'class': 'lb-rider-body' }, rg);
+        el('line', { x1: r2(x), y1: y0, x2: r2(x), y2: b.top + 4, 'class': 'lb-rider-line', 'data-part': 'pointer-' + b.key }, rg);
+      } else {
+        el('path', { d: 'M' + r2(x - 17) + ' ' + y0 + ' H' + r2(x + 17) + ' V' + (b.top - 12) + ' L' + r2(x) + ' ' + (b.top + 8) + ' L' + r2(x - 17) + ' ' + (b.top - 12) + ' Z', 'class': 'lb-rider-body' }, rg);
+        el('line', { x1: r2(x), y1: y0 + 4, x2: r2(x), y2: b.top + 6, 'class': 'lb-rider-line', 'data-part': 'pointer-' + b.key }, rg);
+      }
+      if (opts.guides) el('line', { x1: r2(x), y1: y0 - 6, x2: r2(x), y2: b.top, 'class': 'lb-guide', 'data-part': 'guide' }, g);
+    });
+
+    /* the pointer, at zero: the riders balance what is on the pan */
+    var py = (B.BEAMS[0].top + B.BEAMS[2].bottom) / 2;
+    el('path', { d: 'M' + (B.BAR_R + 14) + ' ' + (py - 6) + ' L872 ' + py + ' L' + (B.BAR_R + 14) + ' ' + (py + 6) + ' Z', 'class': 'lb-metal', 'data-part': 'pointer' }, ov);
+    el('rect', { x: 874, y: py - 34, width: 16, height: 68, 'class': 'lb-beamface' }, ov);
+    el('line', { x1: 870, y1: py, x2: 894, y2: py, 'class': 'lb-tick lb-tick-long', 'data-part': 'zero-mark' }, ov);
+
+    /* the front beam, magnified around its rider */
+    var fv = rd.front, k = px / I.division;                    /* px per gram, magnified */
+    function mx(gm) { return B.M_CX + (gm - fv) * k; }
+    var mag = el('g', { 'class': 'lb-inset', 'data-part': 'front' }, root);
+    el('text', { x: B.M_L + 14, y: B.M_T + 36, 'class': 'lb-cap', 'data-part': 'magnified' }, mag, 'Front beam, magnified (' + I.unit + ')');
+    var clipId = pre + '-balclip';
+    var cp = el('clipPath', { id: clipId }, el('defs', {}, mag));
+    el('rect', { x: B.M_L + 2, y: B.M_T + 46, width: B.M_R - B.M_L - 4, height: B.M_B - B.M_T - 48 }, cp);
+    var inner = el('g', { 'clip-path': 'url(#' + clipId + ')' }, mag);
+    el('rect', { x: r2(mx(-0.3)), y: B.M_BAR_T, width: r2(mx(10.3) - mx(-0.3)), height: B.M_BAR_B - B.M_BAR_T, 'class': 'lb-beamface' }, inner);
+    var lo = Math.max(0, Math.floor((fv - (B.M_CX - B.M_L) / k) * 10) - 1), hi = Math.min(100, Math.ceil((fv + (B.M_R - B.M_CX) / k) * 10) + 1);
+    for (var t2 = lo; t2 <= hi; t2++) {
+      var gx = t2 / 10, xx = mx(gx), l2 = t2 % 10 === 0 ? 64 : t2 % 5 === 0 ? 44 : 26;
+      el('line', { x1: r2(xx), y1: B.M_BAR_T, x2: r2(xx), y2: B.M_BAR_T + l2, 'class': 'lb-tick' + (t2 % 10 === 0 ? ' lb-tick-long' : '') }, inner);
+      if (t2 % 10 === 0 && xx - 30 >= B.M_L + 4 && xx + 30 <= B.M_R - 4) {
+        el('text', { x: r2(xx), y: B.M_BAR_T + 64 + 38, 'text-anchor': 'middle', 'class': 'lb-num', 'data-part': 'scale' }, mag, String(gx));
+      }
+    }
+    var ry = B.M_BAR_T - 54;
+    el('rect', { x: B.M_CX - 34, y: ry, width: 68, height: 44, rx: 5, 'class': 'lb-rider-body' }, inner);
+    el('line', { x1: B.M_CX, y1: ry, x2: B.M_CX, y2: B.M_BAR_T + 18, 'class': 'lb-rider-line lb-rider-line-big', 'data-part': 'pointer-mag' }, inner);
+    if (opts.guides) el('line', { x1: B.M_CX, y1: ry - 4, x2: B.M_CX, y2: B.M_BAR_B, 'class': 'lb-guide', 'data-part': 'guide' }, inner);
+    el('rect', { x: B.M_L, y: B.M_T, width: B.M_R - B.M_L, height: B.M_B - B.M_T, rx: 6, 'class': 'lb-frame' }, mag);
+    el('line', { x1: r2(riderX('front', fv)), y1: B.BEAMS[2].bottom + 2, x2: B.M_CX, y2: B.M_T, 'class': 'lb-zoomline' }, root);
+    return root;
+  }
+
+  /* ── the thermometer ──
+     Left: the whole thermometer, small (a red alcohol column, never mercury), with the part that is
+     magnified boxed. Right: that part, magnified (20 px to the degree), the top of the column at its
+     middle; it is read at the top of the column. */
+  var THM = { TL: 92, TR: 108, BULB_Y: 534, BULB_R: 20, ZERO: 500, FULL: 150, TOP: 70, BOT: 560,
+    GL: 400, GR: 460, COL_L: 416, COL_R: 444, TICK_X: 470, SHORT: 26, MID: 44, LONG: 64, FL: 270, FR: 690 };
+
+  function drawThermometer(parent, id, value, opts) {
+    var M = global.BenchModel, I = M.inst(id), T = THM, px = M.PX_PER_DIV, pre = opts.prefix || 'lb';
+    var g = M.valueToGeometry(id, value), cy = (T.TOP + T.BOT) / 2;
+    function y(v) { return cy - (M.valueToGeometry(id, v).top - g.top); }
+    function ty(v) { return T.ZERO - (v - I.min) / (I.max - I.min) * (T.ZERO - T.FULL); }
+    var root = el('g', { 'class': 'lb-thermo', 'data-instrument': id }, parent);
+
+    /* the whole thermometer, small */
+    var th = el('g', { 'class': 'lb-thumb' }, root);
+    el('text', { x: (T.TL + T.TR) / 2, y: 92, 'text-anchor': 'middle', 'class': 'lb-cap', 'data-part': 'capacity' }, th, I.unit);
+    el('rect', { x: T.TL - 6, y: 112, width: T.TR - T.TL + 12, height: T.BULB_Y - 112, rx: 14, 'class': 'lb-glass' }, th);
+    el('rect', { x: T.TL + 3, y: r2(ty(value)), width: T.TR - T.TL - 6, height: r2(T.BULB_Y - ty(value)), 'class': 'lb-alcohol' }, th);
+    el('rect', { x: T.TL - 6, y: 112, width: T.TR - T.TL + 12, height: T.BULB_Y - 112, rx: 14, 'class': 'lb-glass-line' }, th);
+    el('circle', { cx: (T.TL + T.TR) / 2, cy: T.BULB_Y, r: T.BULB_R, 'class': 'lb-alcohol' }, th);
+    for (var tv = I.min; tv <= I.max + 1e-9; tv += I.label) {
+      el('line', { x1: T.TR + 6, y1: r2(ty(tv)), x2: T.TR + 22, y2: r2(ty(tv)), 'class': 'lb-tick' }, th);
+    }
+    var vTop = value + (cy - T.TOP) / px * I.division, vBot = value - (T.BOT - cy) / px * I.division;
+    var bTop = Math.max(108, ty(Math.min(vTop, I.max + 4))), bBot = Math.min(T.BULB_Y, ty(Math.max(vBot, I.min - 6)));
+    el('rect', { x: T.TL - 14, y: r2(bTop), width: T.TR - T.TL + 44, height: r2(Math.max(6, bBot - bTop)), 'class': 'lb-zoombox' }, th);
+    el('line', { x1: T.TR + 30, y1: r2(bTop), x2: T.FL, y2: T.TOP, 'class': 'lb-zoomline' }, th);
+    el('line', { x1: T.TR + 30, y1: r2(bBot), x2: T.FL, y2: T.BOT, 'class': 'lb-zoomline' }, th);
+
+    /* the magnified view */
+    var clipId = pre + '-thclip';
+    var cp = el('clipPath', { id: clipId }, el('defs', {}, root));
+    el('rect', { x: T.FL, y: T.TOP, width: T.FR - T.FL, height: T.BOT - T.TOP }, cp);
+    el('text', { x: (T.FL + T.FR) / 2, y: T.TOP - 18, 'text-anchor': 'middle', 'class': 'lb-cap', 'data-part': 'magnified' }, root, 'Magnified (' + I.unit + ')');
+    var mag = el('g', { 'clip-path': 'url(#' + clipId + ')' }, root);
+    el('rect', { x: T.GL, y: T.TOP - 10, width: T.GR - T.GL, height: T.BOT - T.TOP + 20, 'class': 'lb-glass' }, mag);
+    el('rect', { x: T.COL_L, y: r2(cy), width: T.COL_R - T.COL_L, height: r2(T.BOT + 10 - cy), 'class': 'lb-alcohol', 'data-part': 'column' }, mag);
+    el('rect', { x: T.GL, y: T.TOP - 10, width: T.GR - T.GL, height: T.BOT - T.TOP + 20, 'class': 'lb-glass-line' }, mag);
+    var first = Math.ceil((vBot - I.division) / I.division), last = Math.floor((vTop + I.division) / I.division);
+    for (var k = first; k <= last; k++) {
+      var v = k * I.division;
+      if (v < I.min - 1e-9 || v > I.max + 1e-9) continue;
+      var yy = y(v), isLabel = onStep(v, I.label), isMid = onStep(v, I.mid);
+      var len = isLabel ? T.LONG : isMid ? T.MID : T.SHORT;
+      el('line', { x1: T.TICK_X, y1: r2(yy), x2: T.TICK_X + len, y2: r2(yy), 'class': 'lb-tick' + (isLabel ? ' lb-tick-long' : '') }, mag);
+      if (isLabel && yy > T.TOP + 28 && yy < T.BOT - 26) {
+        el('text', { x: T.TICK_X + T.LONG + 12, y: r2(yy + 11), 'class': 'lb-num', 'data-part': 'scale' }, root, numText(v));
+      }
+    }
+    el('rect', { x: T.FL, y: T.TOP, width: T.FR - T.FL, height: T.BOT - T.TOP, 'class': 'lb-frame' }, root);
+    if (opts.guides) el('line', { x1: T.FL, y1: r2(cy), x2: T.FR, y2: r2(cy), 'class': 'lb-guide', 'data-part': 'guide' }, root);
+    return root;
   }
 
   function drawInstrument(parent, id, value, opts) {
@@ -162,8 +326,9 @@
     opts = opts || {};
     if (kind === 'cylinder') return drawCylinder(parent, id, value, opts);
     if (kind === 'ruler') return drawRuler(parent, id, value, opts);
-    throw new Error('BenchDraw: the ' + M.inst(id).name.toLowerCase() + ' is drawn in part 2 of this tool');
+    if (kind === 'balance') return drawBalance(parent, id, value, opts);
+    return drawThermometer(parent, id, value, opts);
   }
 
-  global.BenchDraw = { drawInstrument: drawInstrument, CYL: CYL, RUL: RUL };
+  global.BenchDraw = { drawInstrument: drawInstrument, riderX: riderX, CYL: CYL, RUL: RUL, BAL: BAL, THM: THM };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -122,6 +122,89 @@ async function suite(Remote, report) {
     const h = Remote.readHello({ t: 'hello', v: 1, title: 'T', commands: COMMANDS, stateView: [{ key: 'left', label: 'Left' }], state: { left: '4:00', other: 1 } });
     eq(h && h.state, { left: '4:00' }, 'readHello keeps the declared state');
     eq(Remote.readHello({ t: 'hello', v: 2, title: 'T' }), null, 'a hello of another version is not read');
+
+    /* part 1 verifier carry-overs: an id named like an Object method, and a declared step */
+    eq(Remote.cleanCommands([{ id: 'toString', label: 'T' }, { id: 'constructor', label: 'C' }]).map(x => x.id),
+      ['toString', 'constructor'], 'an id named like an Object method is kept (the seen map has no prototype)');
+    eq(Remote.cleanStateView([{ key: 'valueOf', label: 'V' }]).map(x => x.key), ['valueOf'], 'and a state key too');
+    eq(Remote.cleanCommands([{ id: 'c', label: 'C', arg: { kind: 'choice', choices: ['hasOwnProperty', 'b'] } }])[0].arg.choices,
+      ['hasOwnProperty', 'b'], 'and a choice too');
+    const stepCmds = Remote.cleanCommands([{ id: 'n', label: 'N', arg: { kind: 'number', min: 1, max: 30, step: 5 } },
+      { id: 'h', label: 'H', arg: { kind: 'number', step: 0.5 } }]);
+    eq(Remote.checkCommand({ t: 'cmd', id: 'n', arg: 11 }, stepCmds), { id: 'n', arg: 11 }, 'a number on its step (from min) runs');
+    eq(Remote.checkCommand({ t: 'cmd', id: 'n', arg: 10 }, stepCmds), null, 'a number off its step is dropped');
+    eq(Remote.checkCommand({ t: 'cmd', id: 'h', arg: 2.5 }, stepCmds), { id: 'h', arg: 2.5 }, 'a step with no min counts from 0');
+    eq(Remote.checkCommand({ t: 'cmd', id: 'h', arg: 2.25 }, stepCmds), null, 'and holds to it');
+  }
+
+  /* raw mode (part 2): a tool's own messages through, the heartbeat only once the phone pings */
+  {
+    const rrc = fakeRC();
+    const rclock = fakeClock();
+    const got = [];
+    const raw = Remote.host({ raw: true, label: 'timer', channel: rrc, timers: rclock, heartbeatMs: 3000, timeoutMs: 9000,
+      onMessage: (m) => { got.push(m); if (m.boom) throw new Error('the tool\'s bug'); } });
+    const rstat = [];
+    raw.onStatus(s => rstat.push(s));
+    await raw.ready;
+    eq(rrc.labels, ['timer'], 'raw mode uses the tool\'s own label');
+    eq(raw.send({ text: '1:00' }), false, 'nothing is sent before the link opens');
+    const r1 = rrc.hosts[0];
+    r1.fireOpen();
+    eq(raw.status(), 'connected', 'raw: the channel opening is connected');
+    eq(r1.count('hello'), 0, 'raw: no hello');
+    rclock.advance(30000);
+    eq(r1.count('ping'), 0, 'raw: an older phone page that never pings is never sent a ping');
+    eq(raw.status(), 'connected', 'and is not timed out (its channel\'s close still counts)');
+    eq(raw.send({ text: '4:59', running: true }), true, 'raw: send() passes the tool\'s message');
+    eq(r1.sent.pop(), { text: '4:59', running: true }, 'unchanged');
+    r1.fireMessage({ type: 'cmd', cmd: 'start' });
+    r1.fireMessage({ cmd: 'timer_toggle' });
+    r1.fireMessage({ boom: true });
+    r1.fireMessage({ type: 'cmd', cmd: 'pause' });
+    eq(got, [{ type: 'cmd', cmd: 'start' }, { cmd: 'timer_toggle' }, { boom: true }, { type: 'cmd', cmd: 'pause' }],
+      'raw: every message reaches onMessage as it arrived, a throw in it stops nothing');
+    eq(r1.count('ack'), 0, 'raw: nothing is acked');
+    raw.push();
+    eq(r1.count('state'), 0, 'raw: push() sends no state');
+    r1.fireMessage({ t: 'ping' });
+    eq(r1.lastOf('pong') ? 1 : 0, 1, 'raw: the phone\'s first ping is answered');
+    eq(got.length, 4, 'and is not handed to the tool');
+    rclock.advance(3000);
+    eq(r1.count('ping'), 1, 'raw: once the phone has pinged, the board pings every heartbeatMs');
+    r1.fireMessage({ t: 'pong' });
+    eq(got.length, 4, 'a pong is not handed to the tool either');
+    rclock.advance(9000);
+    eq(raw.status(), 'reconnecting', 'raw: silence for timeoutMs after that is a drop');
+    await tick();
+    eq(rrc.hosts.length, 2, 'raw: a new code by itself');
+    eq(rrc.labels[1], 'timer', 'on the same label');
+    const r2 = rrc.hosts[1];
+    r2.fireOpen();
+    rclock.advance(30000);
+    eq(r2.count('ping'), 0, 'raw: the new link waits for its own phone to ping (an older phone may scan it)');
+    r2.fireMessage({ t: 'ping' });
+    rclock.advance(3000);
+    eq(r2.count('ping'), 1, 'raw: and its phone pinging starts the heartbeat on the new link');
+    r2.fireClose();
+    eq(raw.status(), 'reconnecting', 'raw: the channel closing is a drop too');
+    await tick();
+    eq(rrc.hosts.length, 3, 'and asks for one new code');
+    eq(rstat, ['connected', 'reconnecting', 'connected', 'reconnecting'], 'raw: the status sequence');
+    raw.close();
+    eq(raw.send({ x: 1 }), false, 'nothing is sent after close');
+
+    /* the phone half */
+    const papi = fakeApi('o-p');
+    Remote.answerPings(papi);
+    papi.fireOpen();
+    eq(papi.count('ping'), 1, 'answerPings: the phone says ping once when the link opens');
+    papi.fireMessage({ t: 'ping' });
+    eq(papi.count('pong'), 1, 'and answers a ping with a pong');
+    papi.fireMessage({ text: '1:00' });
+    eq(papi.count('pong'), 1, 'and nothing else');
+    ok(Remote.isBeat({ t: 'ping' }) && Remote.isBeat({ t: 'pong' }), 'isBeat knows a ping and a pong');
+    ok(!Remote.isBeat({ text: '1:00' }) && !Remote.isBeat(null) && !Remote.isBeat({ type: 'cmd' }), 'and nothing else');
   }
 
   /* host: the first code, connect, hello */
@@ -311,7 +394,16 @@ const MUTANTS = [
   ['timeout early', "if (timers.now() - lastSeen >= timeout)", "if (timers.now() - lastSeen >= timeout / 2)"],
   ['stale generation listened to', "a.onClose(function () { if (my === gen) lost(); });", "a.onClose(function () { lost(); });"],
   ['state not cleaned', "return cleanState(s, stateView);", "return s;"],
-  ['no pong', "if (m.t === 'ping') { api.send({ t: 'pong' }); return; }", "if (m.t === 'ping') return;"]
+  ['no pong', "if (m.t === 'ping') { api.send({ t: 'pong' }); return; }", "if (m.t === 'ping') return;"],
+  ['seen map with a prototype', "var seen = Object.create(null), out = [];", "var seen = {}, out = [];"],
+  ['no step check', "if (Math.abs(k - Math.round(k)) > 1e-9) return null;", ""],
+  ['raw pings an older phone', "if (raw) return; // no hello", "if (raw) { beat.start(); return; } // no hello"],
+  ['raw sends a hello', "if (raw) return; // no hello", "// no hello"],
+  ['raw hands pings to the tool', "if (raw && m.t === 'ping' && !peerBeats) { peerBeats = true; beat.start(); }",
+    "if (raw && m.t === 'ping') { try { opts.onMessage(m); } catch (e) {} if (!peerBeats) { peerBeats = true; beat.start(); } }"],
+  ['raw drops the tool\'s messages', "try { if (typeof opts.onMessage === 'function') opts.onMessage(m); }", "try { }"],
+  ['raw: the new link trusts the old phone', "      peerBeats = false;\n", ""],
+  ['phone never announces', "api.onOpen(function () { api.send({ t: 'ping' }); });", ""]
 ];
 let killed = 0;
 for (const [name, from, to] of MUTANTS) {

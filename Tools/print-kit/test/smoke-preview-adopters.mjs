@@ -61,12 +61,15 @@
 //   Tools/119-lesson-plan-week-grid.html
 //   Tools/124-missing-work-tracker.html
 //   Tools/130-text-structure-toolkit.html
+//   Tools/138-transformations-board.html
 //   Tools/131-sentence-combining.html
 //   Tools/132-mentor-sentence.html
 //   Tools/133-figurative-language-lab.html
 //   Tools/136-reading-sorts.html
+//   Tools/137-equation-balance.html
 //   Tools/134-economy-classroom-sim.html
 //   Tools/135-context-clues-practice.html
+//   Tools/145-supply-and-demand.html
 //   Tools/120-graphic-organizer-maker.html
 //   Tools/121-probability-lab.html
 //   Tools/125-protractor-angle-maker.html
@@ -85,8 +88,11 @@
 //   Tools/111-cer-argument-builder.html
 //   Tools/113-spelling-list-builder.html
 //   Tools/083-propaganda-analysis-worksheet-generator.html
+//   Tools/084-socratic-seminar-prep-organizer.html
 //   Tools/116-coordinates-battleship.html
 //   Tools/117-map-scale-distance.html
+//   Tools/141-food-web.html
+//   Tools/146-natural-selection.html
 //
 // Exits 1 on any failure.
 
@@ -290,6 +296,14 @@ const inventoryOf = n => Object.fromEntries(Array.from({ length: n }, (_, i) => 
 }]));
 
 const LETTER = ['816px', '1056px'];
+// 084: a made-up seminar of n students, every other one in the outer circle
+const SEMINAR_084 = (n, fishbowl) => {
+  const pool = ['Aiden Smith', 'Priya Natarajan', 'Bella Cruz', 'Guadalupe Villanueva', 'Marcus Lee', 'Konstantinos Papadimitrakopoulos'];
+  const roster = Array.from({ length: n }, (_, i) => ({ id: 's' + i, name: pool[i % pool.length] + (i >= pool.length ? ' ' + (i + 1) : '') }));
+  return { name: 'Rivers', question: 'Who should decide how a river that crosses three states is shared in a drought year?', sourceTitle: 'Class reader', date: 'Friday, period 3',
+    roster, order: roster.map(r => r.id), fishbowl, groups: Object.fromEntries(roster.map((r, i) => [r.id, i % 2 ? 'outer' : 'inner'])),
+    tallies: Object.fromEntries(roster.map((r, i) => [r.id, { c: i % 5, b: i % 3, e: i % 2 }])) };
+};
 // 049 (E13 session 2): made-up books over `courses` genres, as one saved menu
 const btmgMenu = (courses, each) => ({ books: Array.from({ length: courses * each }, (_, i) => ({
   id: 'b' + i, title: 'Made-up Book ' + (i + 1), author: 'Invented Author', genre: 'Course ' + (1 + (i % courses)), blurb: '', cover: null,
@@ -1288,6 +1302,28 @@ const TOOLS = [
     ],
   },
   {
+    // 137 (AI-259): portrait Letter, the worked solution: the start, each step done to both sides and the check.
+    // The equation and the steps are never stored, so each state is typed on the page; a one-sided step is never printed.
+    n: '137', file: '137-equation-balance.html', piece: '.eb-sheet li, .eb-sheet .eb-check, .eb-sheet .eb-open', paper: LETTER,
+    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: ' the steps', label: 'Preview the steps' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => {
+      if (s.load) { await page.fill('#eqInput', s.load); await page.click('#loadBtn'); }
+      for (const [o, n] of s.ops || []) {
+        const xs = o.endsWith('x');
+        if (xs) await page.check('#xToggle'); else await page.uncheck('#xToggle');
+        await page.fill('#amountInput', String(n));
+        await page.click(`#opsRow [data-op="${xs ? o.slice(0, -1) : o}"]`);
+      }
+    },
+    states: [
+      { name: 'a first visit (2x + 3 = 11, no steps)', pages: [1] },
+      { name: '5x − 4 = 3x + 8 solved', load: '5x - 4 = 3x + 8', ops: [['subx', 3], ['add', 4], ['div', 2]], pages: [1] },
+      { name: 'thirty steps', load: '2x + 3 = 11', ops: [...Array(14)].flatMap(() => [['add', 1], ['sub', 1]]).concat([['sub', 3], ['div', 2]]), pages: [3] },
+    ],
+  },
+  {
     // 111 (AI-158): portrait Letter; the blank organizer (stems on, two or three evidence boxes; one page) and
     // the finished paragraph (marked, then plain), each with its Preview
     n: '111', file: '111-cer-argument-builder.html', piece: '.cer-sheet h3, .cer-sheet .sbox, .cer-sheet .part, .cer-sheet .plain-h, .cer-sheet .plain span', paper: LETTER, several: true,
@@ -1404,6 +1440,98 @@ const TOOLS = [
       { name: 'four hundred students, forty missing two', doc: MW_DOC(400, 40, 2), pages: [3, 20] },
     ],
   },
+  {
+    // 138 (AI-260): landscape Letter, one page: the board, the steps and rules, the area and perimeter, the table.
+    // The polygon is never stored, so `after` presses Example triangle and applies the moves; before that Print,
+    // Preview and Snapshot are off.
+    n: '138', file: '138-transformations-board.html', piece: '.tb-print', paper: [LETTER[1], LETTER[0]],
+    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: ' board', label: 'Preview board' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: () => [],
+    off: { off: true, buttons: ['previewBtn'] },
+    after: async (page, s) => {
+      await page.waitForSelector('body[data-ready="yes"]');
+      await page.click('#exampleBtn');
+      if (s.coords) await page.check('#optCoords');
+      for (const m of s.moves) {
+        await page.check(m.deg ? '#panelRotate' : '#panelDilate');
+        if (m.deg) await page.check('#ang' + m.deg);
+        else await page.fill('#valK', m.k);
+        if (m.c) { await page.check('#cenP'); await page.fill('#valCx', m.c[0]); await page.fill('#valCy', m.c[1]); } else await page.check('#cenO');
+        await page.click(m.chain ? (m.deg ? '#rotateImgBtn' : '#dilateImgBtn') : (m.deg ? '#rotateBtn' : '#dilateBtn'));
+      }
+    },
+    states: [
+      { name: 'the example triangle rotated 90° about (1, 1)', moves: [{ deg: 90, c: ['1', '1'] }], pages: [1] },
+      { name: 'a six-step chain, coordinates on', coords: true, moves: [{ k: '2' }, { deg: 90, chain: true }, { k: '1/2', c: ['1', '1'], chain: true }, { deg: 180, chain: true }, { k: '3', chain: true }, { deg: 270, c: ['-2', '3'], chain: true }], pages: [1] },
+    ],
+  },
+  {
+    // 145 (AI-267): portrait Letter; the blank graph sheet (two graphs), the 20 scenario cards on two pages of ten
+    // to cut apart, and the answer key. Nothing is stored, so `after` picks what to print in the page's "Print" choice.
+    n: '145', file: '145-supply-and-demand.html', piece: '.sds-graph, .sds-pcard, .sds-key tbody tr', paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: \$\('preview'\), onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => { if (s.what) await page.selectOption('#printWhat', s.what); },
+    states: [
+      { name: 'the graph sheet, the cards and the key', pages: [4] },
+      { name: 'the blank graph sheet', what: 'graph', pages: [1] },
+      { name: 'the cards and the key', what: 'cards', pages: [3] },
+    ],
+  },
+  {
+    // 084 (AI-268, G21 part B): four printables, a Preview button in front of each: the stems poster (one landscape
+    // page), the observer sheets (a page an outer-circle student, else one), the reflection half-sheets (two a page)
+    // and the participation table. The prep sheet keeps the page's own @page rule.
+    n: '084', file: '084-socratic-seminar-prep-organizer.html', several: true, printBlock: true,
+    buttons: [
+      { preview: 'previewStemsBtn', print: 'printStemsBtn', what: ' stems poster', label: 'Preview stems poster', piece: '.ss-card', paper: [LETTER[1], LETTER[0]] },
+      { preview: 'previewObserverBtn', print: 'printObserverBtn', what: ' observer sheets', label: 'Preview observer sheets', piece: '.ss-obs tbody tr:not([aria-hidden])', paper: LETTER },
+      { preview: 'previewReflectBtn', print: 'printReflectBtn', what: ' reflection slips', label: 'Preview reflection slips', piece: '.ss-reflect', paper: LETTER },
+      { preview: 'previewPartBtn', print: 'printPartBtn', what: ' participation', label: 'Preview participation', piece: '.ss-part tbody tr:not([aria-hidden])', paper: LETTER },
+    ],
+    store: s => [['socsem:list', JSON.stringify(['Rivers'])], ['socsem:current', 'Rivers'], ['socsem:data:Rivers', JSON.stringify(SEMINAR_084(s.n, s.bowl))]],
+    states: [
+      { name: 'a fishbowl of 10', n: 10, bowl: true, pages: [1, 5, 5, 1] },
+      { name: 'a plain class of 28', n: 28, bowl: false, pages: [1, 1, 14, 1] },
+      { name: 'a fishbowl of 36', n: 36, bowl: true, pages: [1, 18, 18, 2] },
+      { name: 'a plain class of 36', n: 36, bowl: false, pages: [1, 2, 18, 2] },
+    ],
+  },
+  {
+    // 141 (AI-286): portrait Letter, one page: the web showing as a blank lane diagram with its word bank, the
+    // "If ____ is removed, then ____ may ____ because ____" frame and a blank pyramid. The presets store nothing;
+    // the teacher's own web is food-web:custom:v1. `after` picks the web in the page's Web picker.
+    n: '141', file: '141-food-web.html', piece: '.fws h1, .fws .fws-bank li, .fws .fws-lane, .fws .fws-line, .fws .fws-pyr li', paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: \$\('preview'\), onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: s => s.custom ? [['food-web:custom:v1', JSON.stringify({ v: 1, data: s.custom })]] : [],
+    after: async (page, s) => { await page.selectOption('#webSel', s.web); },
+    states: [
+      { name: 'the Ocean web', web: 'ocean', pages: [1] },
+      { name: 'the Forest web', web: 'forest', pages: [1] },
+      { name: 'a teacher\'s web', web: 'custom', pages: [1], custom: { name: 'Kelp forest', species: [
+        { id: 'kelp', name: 'Kelp', kind: 'producer', eats: [] }, { id: 'phytoplankton', name: 'Phytoplankton', kind: 'producer', eats: [] },
+        { id: 'sea-urchin', name: 'Sea urchin', kind: 'consumer', eats: ['kelp'] }, { id: 'zooplankton', name: 'Zooplankton', kind: 'consumer', eats: ['phytoplankton'] },
+        { id: 'minnow', name: 'Minnow', kind: 'consumer', eats: ['zooplankton'] }] } },
+    ],
+  },
+  {
+    // 146 (AI-290): portrait Letter, one page: the observation sheet (the setup, the variation statement, the generation
+    // table filled for the generations reached, blank axes, the claim, evidence and reasoning frame). Nothing is stored,
+    // so `after` picks a preset and steps the run.
+    n: '146', file: '146-natural-selection.html', piece: '.sim-sheet-title, .ns-sheet-fact, .sim-sheet-data tbody tr, .ns-blank, .sim-sheet-prompt', paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: \$\('preview'\), onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => { await page.selectOption('#preset', s.preset); for (let i = 0; i < s.steps; i++) await page.evaluate(() => window.ns.step()); },
+    states: [
+      { name: 'the moths at the start', preset: 'clean', steps: 0, pages: [1] },
+      { name: 'the clean-up at generation 14', preset: 'cleanup', steps: 42, pages: [1] },
+      { name: 'the finches at generation 10', preset: 'drought', steps: 30, pages: [1] },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -1473,7 +1601,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135 and 136 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141 and 146 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

@@ -27,6 +27,7 @@
 // 062's were made again at v784, when its built-in bank grew from 120 to 260
 // (that the first 120 did not change is held by test:geo-bee-ids and
 // question-bank.test.mjs). 053's are still the v266 ones.
+// And again at v818, for the 28 drawn skill questions and two reworded answers.
 // Exits 1 on any failure.
 
 import crypto from 'node:crypto';
@@ -142,7 +143,9 @@ async function capture062(storage) {
     // place, so where a picture sits is held and what it looks like is not.
     return page.evaluate(() => {
       const p = document.getElementById('sheetProblems'), k = document.getElementById('sheetKey');
-      return (p.innerHTML + '\n#\n' + k.innerHTML).replace(/data:[^"')\s]+/g, 'data:…');
+      // A drawn skill question's map (v818) is cut out the same way: where its
+      // lettering sits depends on the machine's fonts (smoke-skills.mjs holds it).
+      return (p.innerHTML + '\n#\n' + k.innerHTML).replace(/data:[^"')\s]+/g, 'data:…').replace(/<svg [\s\S]*?<\/svg><\/div>/g, 'svg…</div>');
     });
   };
   out.sheet1 = await sheet(1, 10, 'short');
@@ -169,8 +172,8 @@ async function capture062(storage) {
 const PINS = {
   '053 empty': {"bank":"a57c7a8c2d434a9d","cards":"cdb20f65d2847f2b","print":"d6c611b09df63854","printAll":"d263728a42cd8acd"},
   '053 seeded': {"bank":"bbacbbe5827652f0","cards":"e41ca90bed5b919f","print":"01b86d9397e8130e","printAll":"aaed6d90657b144c"},
-  '062 empty': {"bank":"3133d57dc372cf66","cards":"7f6c753969fc10f9","sheet1":"1fdbaa1d5cf54ae8","sheet7":"36e7f6a8abc26d0a","sheet3":"166dfcc3ea63d8e0","maps":"97c8be584ee1b1d3"},
-  '062 seeded': {"bank":"9992150011e8b9d7","cards":"46c9f8f93dd7e61c","sheet1":"d2440ff24bef0195","sheet7":"370747ce5c52ff8d","sheet3":"59ca013b994c3152","maps":"ae29498e5ba78106"},
+  '062 empty': {"bank":"78ef02bf2d1983c5","cards":"7bc9d78dd3e5eab3","sheet1":"450a5a3315324e78","sheet7":"27c37ef802e4e21a","sheet3":"deec3c2d2d09c739","maps":"97c8be584ee1b1d3"},
+  '062 seeded': {"bank":"556c434eb10d157c","cards":"076654d4e3cae1d6","sheet1":"6373ee88898bc18b","sheet7":"93a6d42d2133254b","sheet3":"5b58beaf2b98c292","maps":"ae29498e5ba78106"},
 };
 for (const [name, run, storage] of [['053 empty', capture053, {}], ['053 seeded', capture053, STATE_053], ['062 empty', capture062, {}], ['062 seeded', capture062, STATE_062]]) {
   const got = await run(storage);

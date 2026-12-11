@@ -138,7 +138,7 @@ function check(M) {
   const p1 = M.practice(1), p1b = M.practice();
   eq(p1.length, 6, 'the practice run is six readings');
   eq(p1, p1b, 'and its seed is 1');
-  eq(p1.map(r => r.instrument), ['cyl100', 'cyl10', 'ruler', 'cyl50', 'ruler', 'cyl25'], 'cylinders and the ruler, both ruler starts');
+  eq(p1.map(r => r.instrument), ['cyl100', 'balance', 'ruler', 'thermo', 'ruler', 'cyl10'], 'every instrument, both ruler starts (part 2 put in the balance and the thermometer)');
   eq([p1[2].start === 0, p1[4].start > 0], [true, true], 'the first ruler reading starts at 0, the second off zero');
 
   // 6. a worksheet: the same seed repeats exactly, and its key is randomReading's

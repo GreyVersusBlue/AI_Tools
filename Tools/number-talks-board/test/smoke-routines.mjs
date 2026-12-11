@@ -4,7 +4,8 @@
 //
 // The tab and its two routines, the reason-by-reason reveal, the dot picture
 // and its hidden count, the stage keys, and that none of it is stored beyond
-// the two settings. Then every one of the twelve sets with all four reasons up,
+// the two settings. The turn-and-talk timer (cut B) on an injected clock, its
+// keys, autoTalk, and the stage's inks under a light school accent. Then every one of the twelve sets with all four reasons up,
 // and the largest and smallest pictures, are measured at 1280x720, 1920x1080
 // and 1024x768, on the page and on stage: text at least 24px, inside its card,
 // no overlaps, no word broken, nothing off the screen. Run it a second time
@@ -184,6 +185,159 @@ const blur = page => page.evaluate(() => document.activeElement.blur());
   await page.close();
 }
 
+/* ── 4b. the turn-and-talk timer, on an injected clock ────────────────── */
+const time = page => page.textContent('#timerTime');
+const startText = page => page.textContent('#timerStartBtn');
+const pressed = page => page.$$eval('.timer-len[aria-pressed="true"]', b => b.map(x => x.textContent).join());
+const focusedId = page => page.evaluate(() => document.activeElement.id || document.activeElement.tagName);
+{
+  const page = await prepPage(browser, BASE, { width: 1280, height: 900 });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.clock.install({ time: new Date('2026-12-10T10:00:00') });
+  await page.goto(URL_PAGE, { waitUntil: 'networkidle' });
+  await settle(page, 300);
+  ok(await shown(page, 'timerRow'), 'the timer is there on Number Strings');
+  eq(`${await time(page)} ${await startText(page)} ${await pressed(page)}`, '1:00 Start 1 min', 'one minute, stopped');
+  ok(!(await page.isChecked('#autoTalkBox')), 'not automatic by default');
+
+  await page.click('text=30 s');
+  eq(`${await time(page)} ${await pressed(page)}`, '0:30 30 s', '30 s chosen');
+  await page.click('#timerStartBtn');
+  eq(await startText(page), 'Pause', 'running');
+  await page.clock.runFor(10000);
+  eq(await time(page), '0:20', 'ten seconds later');
+  await page.click('#timerStartBtn');
+  await page.clock.runFor(60000);
+  eq(`${await time(page)} ${await startText(page)}`, '0:20 Start', 'Pause holds it');
+  await page.click('#timerStartBtn');
+  await page.click('#modeDotsBtn');
+  await page.clock.runFor(5000);
+  await page.click('#modeRoutinesBtn');
+  eq(`${await time(page)} ${await startText(page)}`, '0:15 Pause', 'it runs on through tab changes');
+  await page.clock.runFor(14500);
+  eq(await time(page), '0:01', 'a running timer never shows 0:00');
+  await page.clock.runFor(1000);
+  eq(`${await time(page)} ${await startText(page)} ${await page.textContent('#timerLabel')}`, '0:00 Start Time’s up', 'it ends');
+  eq(await page.textContent('#timerStatus'), 'Turn and talk time is up.', 'and says so to a screen reader');
+  ok(await page.$eval('#timerRow', r => r.classList.contains('done')), 'and shows it');
+  const doneAxe = await a11yScan(page, { include: '#stageArea' });
+  eq(doneAxe.length, 0, 'axe: nothing serious with the time up ' + JSON.stringify(doneAxe.map(v => v.id)));
+  await page.click('#timerStartBtn');
+  eq(`${await time(page)} ${await page.textContent('#timerLabel')}`, '0:30 Turn and talk', 'Start goes again from the full length');
+  await page.click('text=2 min');
+  eq(`${await time(page)} ${await startText(page)}`, '2:00 Start', 'a new length stops it');
+
+  /* a reveal starts nothing until the box is ticked */
+  await page.click('#wodbNextBtn');
+  await page.click('#wodbRevealBtn');
+  eq(await startText(page), 'Start', 'unticked, a reveal leaves the timer alone');
+  eq(Object.keys(await stored(page)).join(), 'gvb-number-talks:settings', 'the timer writes no key of its own');
+  ok(!('autoTalk' in JSON.parse((await stored(page))['gvb-number-talks:settings'])), 'autoTalk is absent while off');
+  await page.check('#autoTalkBox');
+  eq(JSON.parse((await stored(page))['gvb-number-talks:settings']).autoTalk, true, 'and saved when on');
+  await page.click('#wodbRevealBtn');
+  eq(`${await time(page)} ${await startText(page)}`, '2:00 Pause', 'WODB reveal starts it');
+  await page.clock.runFor(20000);
+  await page.click('#wodbRevealBtn');
+  eq(await time(page), '2:00', 'the next reveal starts it over');
+  await page.click('text=1 min');
+
+  await page.check('#routineEstimate');
+  await page.click('#estNextBtn');
+  eq(await startText(page), 'Start', 'a new picture is not a reveal');
+  await page.click('#estRevealBtn');
+  eq(`${await time(page)} ${await startText(page)}`, '1:00 Pause', 'the count reveal starts it');
+  await page.click('text=1 min');
+
+  await page.click('#modeStringsBtn');
+  await page.fill('#customInput', '1 + 1\n2 + 2\n3 + 3');
+  await page.click('#useCustomBtn');
+  eq(await startText(page), 'Start', 'a new string is not a reveal');
+  await page.click('#revealBtn');
+  eq(await startText(page), 'Pause', 'the next expression starts it');
+  await page.click('text=1 min');
+  await page.click('#revealAllBtn');
+  eq(await startText(page), 'Pause', 'so does Reveal all');
+  await page.click('text=1 min');
+
+  await page.click('#modeDotsBtn');
+  await page.click('#newDotImageBtn');
+  await page.click('#dotFlashBtn');
+  eq(await startText(page), 'Start', 'a flash is not a reveal');
+  await page.click('#dotRevealKeepBtn');
+  eq(await startText(page), 'Pause', 'Reveal & keep visible starts it');
+
+  await page.reload({ waitUntil: 'networkidle' });
+  await settle(page, 300);
+  eq(`${await time(page)} ${await startText(page)}`, '1:00 Start', 'a reload does not carry a timer');
+  ok(await page.isChecked('#autoTalkBox'), 'but remembers the box');
+  await page.uncheck('#autoTalkBox');
+  ok(!('autoTalk' in JSON.parse((await stored(page))['gvb-number-talks:settings'])), 'unticked, autoTalk is removed');
+
+  /* keys, on stage */
+  await page.click('#modeRoutinesBtn');
+  await page.check('#routineWodb');
+  await page.click('#wodbNextBtn');
+  await page.click('#fullscreenBtn');
+  await settle(page, 300);
+  ok(await shown(page, 'timerRow') && !(await shown(page, 'autoTalkBox')), 'on stage: the timer shows, the setting does not');
+  await page.focus('#timerStartBtn');
+  await page.keyboard.press('Space');
+  eq(await startText(page), 'Pause', 'Space on the focused Start button starts it');
+  await page.keyboard.press('Enter');
+  eq(await startText(page), 'Start', 'Enter pauses it');
+  eq((await reasons(page)).filter(Boolean).length, 0, 'and neither revealed a reason');
+  eq(await focusedId(page), 'timerStartBtn', 'a keyboard press keeps the focus');
+  await page.focus('.timer-len[data-sec="30"]');
+  await page.keyboard.press('Space');
+  eq(await pressed(page), '30 s', 'a length is chosen from the keyboard');
+  await page.click('#timerStartBtn');
+  eq(await focusedId(page), 'BODY', 'a mouse press gives the focus back');
+  await page.keyboard.press('Space');
+  eq((await reasons(page)).filter(Boolean).length, 1, 'so Space reveals again');
+  eq(await startText(page), 'Pause', 'with the timer still running');
+  eq(errors.join(' / '), '', 'no page errors');
+  await page.close();
+}
+
+/* ── 4c. the stage inks under a light school accent ───────────────────── */
+for (const theme of ['light', 'dark']) {
+  const page = await prepPage(browser, BASE, { width: 1280, height: 720 });
+  await page.addInitScript(t => {
+    localStorage.setItem('gvb-brand:settings.v1', JSON.stringify({ v: 1, accent: '#ffcc00' }));
+    localStorage.setItem('gvb-a11y-prefs', JSON.stringify({ theme: t }));
+  }, theme);
+  await page.goto(URL_PAGE, { waitUntil: 'networkidle' });
+  await settle(page, 300);
+  await page.fill('#customInput', '1 + 1\n2 + 2');
+  await page.click('#useCustomBtn');
+  await page.click('#fullscreenBtn');
+  await settle(page, 300);
+  const dim = () => page.evaluate(() => {
+    const lum = css => {
+      const c = document.createElement('canvas').getContext('2d');
+      c.fillStyle = css; c.fillRect(0, 0, 1, 1);
+      const [r, g, b] = [...c.getImageData(0, 0, 1, 1).data].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const back = lum('#0c0f16');
+    return [...document.querySelectorAll('#stage .expr-line, #stage .stage-caption, #stage .routine-prompt, #stage .wodb-item, #stage .wodb-reason, #timerLabel, #timerTime')]
+      .filter(el => (lum(getComputedStyle(el).color) + 0.05) / (back + 0.05) < 4.5)
+      .map(el => `${el.className || el.id} ${getComputedStyle(el).color}`);
+  });
+  eq((await dim()).join(), '', `${theme}, gold accent: number string and timer readable on stage`);
+  await page.click('#exitFullscreenBtn');
+  await settle(page, 300);
+  await page.click('#modeRoutinesBtn');
+  await page.click('#wodbNextBtn');
+  await page.click('#wodbRevealBtn');
+  await page.click('#fullscreenBtn');
+  await settle(page, 300);
+  eq((await dim()).join(), '', `${theme}, gold accent: the four cards readable on stage`);
+  await page.close();
+}
+
 /* ── 5. every set and the extreme pictures, measured ──────────────────── */
 
 /** Everything wrong with what is on the stage now. Runs in the page. */
@@ -197,12 +351,12 @@ function measure(onStage) {
   const inside = (r, o) => r.left >= o.left - 0.5 && r.right <= o.right + 0.5 && r.top >= o.top - 0.5 && r.bottom <= o.bottom + 0.5;
   const overlap = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
 
-  const texts = [...stage.querySelectorAll('.routine-prompt, .wodb-item, .wodb-reason, .est-answer'), ...area.querySelectorAll('.estimate-row label, .estimate-row input')].filter(visible);
+  const texts = [...stage.querySelectorAll('.expr-line, .routine-prompt, .wodb-item, .wodb-reason, .est-answer, .dot-hidden-msg'), ...area.querySelectorAll('.estimate-row label, .estimate-row input, .timer-label, .timer-time, .timer-row button, .timer-auto')].filter(visible);
   for (const el of texts) {
     const name = `${el.className || el.id || el.tagName} "${el.textContent.trim().slice(0, 40)}"`;
     if (parseFloat(getComputedStyle(el).fontSize) < 24) bad.push(`${name} is ${getComputedStyle(el).fontSize}`);
     if (el.tagName === 'INPUT') continue;
-    const holder = el.closest('.wodb-card') || el.closest('.estimate-row') || stage;
+    const holder = el.closest('.wodb-card') || el.closest('.estimate-row') || el.closest('.timer-row') || stage;
     for (const r of textRects(el)) if (!inside(r, box(holder))) bad.push(`${name} leaves its ${holder.className}`);
     if (el.scrollWidth > el.clientWidth + 1 && el.clientWidth) bad.push(`${name} is wider than its box`);
   }
@@ -225,6 +379,8 @@ function measure(onStage) {
   const pairs = list => { for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) if (overlap(box(list[i]), box(list[j]))) bad.push(`overlap: ${list[i].className || list[i].id} / ${list[j].className || list[j].id}`); };
   pairs(blocks);
   pairs([...stage.querySelectorAll('.wodb-card')]);
+  pairs([...area.querySelector('.timer-row').children].filter(c => !c.classList.contains('timer-status') && visible(c)));
+  pairs([...area.querySelector('.stage-toolbar').children].filter(visible));
   for (const card of stage.querySelectorAll('.wodb-card')) {
     pairs([...card.children]);
     for (const c of card.children) if (!inside(box(c), box(card))) bad.push('a card child leaves its card');
@@ -234,12 +390,14 @@ function measure(onStage) {
   if (svg) {
     const s = box(svg);
     if (!inside(s, box(stage))) bad.push('the picture leaves the stage');
-    if (Math.min(s.width, s.height) < 190) bad.push(`the picture is only ${Math.round(Math.min(s.width, s.height))}px`);
+    /* projected, the dots get most of the screen's height (a 250-dot picture was 338px at 720p) */
+    const least = onStage ? innerHeight * 0.65 : 190;
+    if (Math.min(s.width, s.height) < least) bad.push(`the picture is only ${Math.round(Math.min(s.width, s.height))}px`);
   }
   if (onStage) {
     if (area.scrollHeight > area.clientHeight + 1) bad.push(`the stage scrolls (${area.scrollHeight} > ${area.clientHeight})`);
     const screen = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
-    for (const el of [...texts, ...area.querySelectorAll('.routine-row button, .wodb-card')].filter(visible)) {
+    for (const el of [...texts, ...area.querySelectorAll('.routine-row button, .wodb-card, .timer-row button, .reveal-row button, .dot-reveal-row button, #exitFullscreenBtn')].filter(visible)) {
       if (!inside(box(el), screen)) bad.push(`${el.className || el.id} is off the screen`);
     }
   }
@@ -291,6 +449,47 @@ for (const [width, height] of SIZES) {
   }
 }
 
+/* the timer beside number strings and quick images, finished (its widest state) */
+for (const [width, height] of SIZES) {
+  const page = await prepPage(browser, BASE, { width, height });
+  await page.clock.install({ time: new Date('2026-12-10T10:00:00') });
+  await page.goto(URL_PAGE, { waitUntil: 'networkidle' });
+  await settle(page, 300);
+  await page.click('text=2 min');
+  await page.click('#timerStartBtn');
+  await page.clock.runFor(121000);
+  await page.fill('#customInput', '1000 - 998\n1000 - 888\n1000 - 777\n1000 - 666');
+  await page.click('#useCustomBtn');
+  await page.click('#revealAllBtn');
+  eq((await page.evaluate(measure, false)).join('; '), '', `${width}x${height} on the page: timer and a four-line string fit`);
+  await page.click('#fullscreenBtn');
+  await settle(page, 300);
+  eq((await page.evaluate(measure, true)).join('; '), '', `${width}x${height} on stage: timer and a four-line string fit`);
+  if (shots && width !== 1024) await page.screenshot({ path: `${shots}/timer-up-strings-${width}x${height}.png` });
+  await page.click('#exitFullscreenBtn');
+  await settle(page, 300);
+  await page.click('#modeDotsBtn');
+  await page.click('#newDotImageBtn');
+  await page.click('#dotRevealKeepBtn');
+  await page.click('#fullscreenBtn');
+  await settle(page, 300);
+  eq((await page.evaluate(measure, true)).join('; '), '', `${width}x${height} on stage: timer and a quick image fit`);
+  await page.click('#exitFullscreenBtn');
+  await settle(page, 300);
+  await page.click('#modeRoutinesBtn');
+  await page.click('#wodbNextBtn');
+  await page.click('#timerStartBtn');
+  await page.clock.runFor(13000);
+  await page.click('#fullscreenBtn');
+  await settle(page, 300);
+  if (shots) {
+    await page.click('#wodbRevealBtn');
+    await page.click('#wodbRevealBtn');
+    await page.screenshot({ path: `${shots}/timer-running-wodb-${width}x${height}.png` });
+  }
+  await page.close();
+}
+
 /* ── 6. a phone: no sideways scroll ───────────────────────────────────── */
 {
   const { page } = await open(360, 740);
@@ -303,7 +502,12 @@ for (const [width, height] of SIZES) {
     for (let n = 0; n < 4; n++) await page.click('#wodbRevealBtn');
     for (const b of await page.evaluate(measure, false)) problems.push(`set ${k + 1}: ${b}`);
   }
-  ok(!problems.length, '360px: all twelve sets fit, nothing scrolls sideways' + (problems.length ? ' — ' + problems.slice(0, 6).join('; ') : ''));
+  ok(!problems.length, '360px: all twelve sets and the timer fit, nothing scrolls sideways' + (problems.length ? ' — ' + problems.slice(0, 6).join('; ') : ''));
+  for (const mode of ['#modeStringsBtn', '#modeDotsBtn', '#modeRoutinesBtn']) {
+    await page.click(mode);
+    const [w, c] = await wide();
+    ok(w <= c, `360px: ${mode} does not scroll sideways with the timer (${w} <= ${c})`);
+  }
   await page.check('#routineEstimate');
   await page.selectOption('#estSizeSelect', 'large');
   await page.click('#estNextBtn');

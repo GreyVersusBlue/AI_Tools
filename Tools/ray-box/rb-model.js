@@ -20,6 +20,12 @@
      { kind: 'block', poly: [{x,y}, ...], n }                a transparent block of refractive index n, a closed
                                                              polygon; blocks must not overlap. Outside every block is
                                                              air (opts.ambient, default 1.000).
+     { kind: 'block', shape: 'semicircle', c, r, angle, n }  a D-shaped block (semicircle(), S20 part 2): a TRUE arc of
+                                                             radius r round c, not a polygon, so a ray aimed at c crosses
+                                                             the curved face exactly along its normal, and the flat face
+                                                             (a diameter through c) below it at angle 0.
+   prism() makes the 60-degree prism, an equilateral triangle (a polygon block). outline(obj) gives any object's outline
+   as points (the semicircle's arc sampled finely), for drawing and for the suites; trace() never uses it.
    trace(rays, scene, opts) follows each ray { x, y, dx, dy } for at most opts.maxHits (30) interactions and returns
      { segments: [{ x0, y0, x1, y1, intensity, kind, ray, n }], hits: [{ ray, index, point, normal, thetaI, thetaR,
        thetaT, n1, n2, tir, kind, object }], capped: [ray indices that hit the cap] }
@@ -114,6 +120,13 @@
     scene.forEach(function (o, oi) {
       if (o.kind === 'mirror') {
         edges.push({ a: o.a, b: o.b, normal: unit(o.front), obj: oi, mirror: true });
+      } else if (o.kind === 'block' && o.shape === 'semicircle') {
+        /* the flat face, a diameter through c (outward: away from the dome), and the curved face, a true arc whose
+           outward normal at a point q is (q - c) / r; the arc is the half of the circle on the dome's side */
+        var up = rotate({ x: 0, y: -1 }, { x: 0, y: 0 }, o.angle);
+        var fa = rotate({ x: o.c.x - o.r, y: o.c.y }, o.c, o.angle), fb = rotate({ x: o.c.x + o.r, y: o.c.y }, o.c, o.angle);
+        edges.push({ a: fa, b: fb, normal: { x: -up.x, y: -up.y }, obj: oi, n: o.n, face: 'flat' });
+        edges.push({ arc: { c: o.c, r: o.r, up: up }, obj: oi, n: o.n, face: 'curved' });
       } else if (o.kind === 'block') {
         var ccw = signedArea(o.poly) > 0;
         for (var i = 0; i < o.poly.length; i++) {
@@ -138,6 +151,23 @@
     var u = (wx * d.y - wy * d.x) / den;
     if (s <= EPS || u < -1e-9 || u > 1 + 1e-9) return null;
     return { s: s, u: u };
+  }
+  /* where the ray p + s d first crosses the arc (s > EPS), with the outward normal there, or null. The arc is the half
+     of the circle |q - c| = r with (q - c) . up >= 0 (the ends, on the diameter, belong to both faces) */
+  function hitArc(p, d, arc) {
+    var fx = p.x - arc.c.x, fy = p.y - arc.c.y;
+    var b = fx * d.x + fy * d.y, cc = fx * fx + fy * fy - arc.r * arc.r;
+    var disc = b * b - cc;
+    if (disc < 0) return null;
+    var sq = Math.sqrt(disc), roots = [-b - sq, -b + sq];
+    for (var i = 0; i < 2; i++) {
+      var s = roots[i];
+      if (s <= EPS) continue;
+      var qx = fx + d.x * s, qy = fy + d.y * s;
+      if (qx * arc.up.x + qy * arc.up.y < -1e-9 * arc.r) continue;
+      return { s: s, normal: { x: qx / arc.r, y: qy / arc.r } };
+    }
+    return null;
   }
   /* how far the ray p + s d runs before it leaves the box [0, w] x [0, h] */
   function exitBox(p, d, w, h) {
@@ -170,8 +200,8 @@
       while (true) {
         var best = null;
         for (var k = 0; k < edges.length; k++) {
-          var e = edges[k], c = hitSegment(R.p, R.d, e.a, e.b);
-          if (c && (!best || c.s < best.s - 1e-9)) best = { s: c.s, e: e };
+          var e = edges[k], c = e.arc ? hitArc(R.p, R.d, e.arc) : hitSegment(R.p, R.d, e.a, e.b);
+          if (c && (!best || c.s < best.s - 1e-9)) best = { s: c.s, e: e, normal: c.normal || e.normal };
         }
         if (!best) {
           var s = exitBox(R.p, R.d, w, h);
@@ -184,11 +214,12 @@
         R.count++;
         var e2 = best.e;
         /* the normal facing the incoming ray */
-        var facing = dot(R.d, e2.normal) < 0;
-        var nI = facing ? e2.normal : { x: -e2.normal.x, y: -e2.normal.y };
+        var en = best.normal;
+        var facing = dot(R.d, en) < 0;
+        var nI = facing ? en : { x: -en.x, y: -en.y };
         var thetaI = incidence(R.d, nI);
         var hit = { ray: R.ray, index: 0, point: q, normal: nI, thetaI: thetaI, thetaR: thetaI, thetaT: null,
-          n1: R.n, n2: R.n, tir: false, kind: 'mirror', object: e2.obj, weak: R.kind === 'weak' };
+          n1: R.n, n2: R.n, tir: false, kind: 'mirror', object: e2.obj, weak: R.kind === 'weak', face: e2.face || null };
         if (e2.mirror) {
           if (!facing) { hit.kind = 'back'; hit.thetaR = null; if (R.kind === 'main') { hit.index = countHits(hits, R.ray); hits.push(hit); } break; }
           if (R.kind === 'main') { hit.index = countHits(hits, R.ray); hits.push(hit); }
@@ -239,6 +270,29 @@
       .map(function (p) { return rotate(p, c, angle); });
     return { kind: 'block', poly: pts, n: n, c: c, w: w, h: h, angle: angle };
   }
+  /* the 60-degree prism: an equilateral triangle of side `side`, centred on its centroid c, turned `angle` degrees
+     clockwise on screen; at angle 0 its point is up and its base level */
+  function prism(c, side, angle, n) {
+    var R = side / Math.sqrt(3), pts = [];
+    for (var i = 0; i < 3; i++) pts.push(rotate({ x: c.x, y: c.y - R }, c, angle + i * 120));
+    return { kind: 'block', poly: pts, n: n, c: c, side: side, angle: angle, shape: 'prism' };
+  }
+  /* the semicircular (D-shaped) block: radius r round c, the centre of its flat face, turned `angle` degrees clockwise
+     on screen; at angle 0 the flat face is level along the bottom and the curved face is above it */
+  function semicircle(c, r, angle, n) {
+    return { kind: 'block', shape: 'semicircle', c: c, r: r, angle: angle, n: n };
+  }
+  /* any object's outline, as points: the mirror's two ends, a polygon's corners, the semicircle's diameter ends and its
+     arc sampled every `step` degrees (default 2) */
+  function outline(o, step) {
+    if (o.kind === 'mirror') return [o.a, o.b];
+    if (o.shape !== 'semicircle') return o.poly.slice();
+    var pts = [], st = step || 2;
+    for (var a = 180; a <= 360 + 1e-9; a += st) {
+      pts.push(rotate({ x: o.c.x + o.r * Math.cos(rad(a)), y: o.c.y + o.r * Math.sin(rad(a)) }, o.c, o.angle));
+    }
+    return pts;
+  }
   /* the parallel rays of a ray box: count rays `gap` apart across the beam, leaving from point p along `angle` */
   function beam(p, angle, count, gap) {
     var d = dirOf(angle), side = { x: d.y, y: -d.x }, out = [];
@@ -286,7 +340,8 @@
     AIR: AIR, MATERIALS: MATERIALS, LIMITS: LIMITS,
     rad: rad, deg: deg, dirOf: dirOf, angleOf: angleOf, reflect: reflect, incidence: incidence, snell: snell,
     critical: critical, isTir: isTir, fresnel: fresnel, lateralShift: lateralShift, refractDir: refractDir,
-    trace: trace, mirror: mirror, slab: slab, beam: beam, rotate: rotate, edgesOf: edgesOf,
+    trace: trace, mirror: mirror, slab: slab, prism: prism, semicircle: semicircle, outline: outline, beam: beam,
+    rotate: rotate, edgesOf: edgesOf, hitArc: hitArc,
     nText: nText, degText: degText, behaviour: behaviour, hitWords: hitWords, mediumName: mediumName
   };
 })(typeof window !== 'undefined' ? window : globalThis);

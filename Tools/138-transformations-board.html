@@ -5,29 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Transformations Board</title>
-<meta name="description" content="A coordinate plane for the projector: click to draw a polygon on the grid, then reflect it over an axis, y = x, y = −x or any line x = a or y = b, or translate it, and see the image with primed labels, a table of each vertex and its image, the rule and the area and perimeter.">
+<meta name="description" content="A coordinate plane for the projector: click to draw a polygon on the grid, then reflect, translate, rotate or dilate it (about the origin or a point you pick), chain up to six moves, and see the image with primed labels, a table of each vertex and its image, the rule and the area and perimeter; print the board or save it as a picture.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/138-transformations-board.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/138-transformations-board.html">
 <meta property="og:title" content="Transformations Board — AsPerMyLessonPlan.com">
-<meta property="og:description" content="A coordinate plane for the projector: click to draw a polygon on the grid, then reflect it over an axis, y = x, y = −x or any line x = a or y = b, or translate it, and see the image with primed labels, a table of each vertex and its image, the rule and the area and perimeter.">
+<meta property="og:description" content="A coordinate plane for the projector: click to draw a polygon on the grid, then reflect, translate, rotate or dilate it (about the origin or a point you pick), chain up to six moves, and see the image with primed labels, a table of each vertex and its image, the rule and the area and perimeter; print the board or save it as a picture.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Transformations Board — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="A coordinate plane for the projector: click to draw a polygon on the grid, then reflect it over an axis, y = x, y = −x or any line x = a or y = b, or translate it, and see the image with primed labels, a table of each vertex and its image, the rule and the area and perimeter.">
+<meta name="twitter:description" content="A coordinate plane for the projector: click to draw a polygon on the grid, then reflect, translate, rotate or dilate it (about the origin or a point you pick), chain up to six moves, and see the image with primed labels, a table of each vertex and its image, the rule and the area and perimeter; print the board or save it as a picture.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M16 3v26M3 16h26' stroke='%2316202e' stroke-width='1.5'/%3E%3Cpath d='M19 6l7 0 0 7z' fill='%231f3a5f'/%3E%3Cpath d='M13 6l-7 0 0 7z' fill='none' stroke='%239a3412' stroke-width='2'/%3E%3C/svg%3E">
-<!-- 138 Transformations Board (improvement list M19, AI-232, 2026-12-06). Part 1: drawing, reflection and
-     translation. Rotation about a centre, dilation, chaining and print are part 2 (BACKLOG.md, ### 138).
+<!-- 138 Transformations Board (improvement list M19). Part 1 (AI-232, 2026-12-06): drawing, reflection and
+     translation. Part 2 (AI-260, 2026-12-09): rotation (90°, 180°, 270° either way) and dilation (any non-zero
+     factor, 1/2, 2 and 3 to hand) about the origin or a center typed or picked on the grid; chains of up to six
+     steps ("… the image" adds a step; the plain button starts again from the polygon), each step a list item
+     that Undo takes back, with one rule for the whole chain; Print board through the print kit (a preview, one
+     landscape Letter page) and Snapshot (PNG) through ChartSvg.
 
      Tools/transformations-board/tb-core.js (TransBoard, pure) holds every number. A coordinate is an exact
      rational { n, d }, never a float: the page turns a click into a lattice point (whole numbers from -10 to
      10), the "Add point" form and the x = / y = and translate boxes go through TransBoard.parse(), and every
      image vertex, the rule and the area come from the kit. Only the perimeter is a float, to 2 decimals.
+     A chain is state.ops; TransBoard.stages() gives every image, the last one is labelled A″, A‴ … (as
+     many primes as steps) and the ones between are drawn faint and unlabelled.
 
      THE BOARD is one inline SVG on a .paper-sheet (light in both themes), built once. Its grid, axes and
      axis numbers never change; the polygon, the image, the mirror line or translation arrow and the labels
@@ -35,10 +41,15 @@
      "Vertex A at 1, 2") that is kept, not rebuilt, so a drag keeps its pointer capture and a nudge keeps
      focus. A label is placed where its measured box (getBBox) hits no axis number, no vertex and no label
      already placed, trying the direction away from the polygon's middle first; nothing guesses a width.
+     Among the spots that pass, the nearest wins, and crossing a line costs one step further out (AI-260:
+     first-fit sent A′ a whole unit away when every near spot touched a line). The axis numbers sit on
+     plates of the board's colour above the polygons and guide lines, so no edge or line runs through one.
+     A label that still lands more than 30 board units from its vertex gets a thin leader line to it.
 
      Colours come with dash patterns so greyscale reads: the pre-image is navy (solid, dashed once it has
      an image), the image burnt orange and solid with square vertices, the mirror line or arrow purple and
-     dotted. The board scales to the room; at 1280x720 a unit is at least 28 px and every number on it is
+     dotted, with a ringed cross at a rotation's or a dilation's center (shown while the panel is open, so a
+     picked center is seen before it is used). The board scales to the room; at 1280x720 a unit is at least 28 px and every number on it is
      at least 24 px (smoke-transformations-board.mjs measures both).
 
      Saved: transb_settings_v1 (coordinates beside the vertices, decimals or fractions, the open panel),
@@ -48,10 +59,14 @@
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/undo.js"></script>
+<script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/print-kit.js"></script>
 <script src="transformations-board/tb-core.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
 <style>
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -107,11 +122,15 @@
   .line-row input[type="radio"] { margin: 0; }
   .line-row label { display: inline; font-weight: 400; font-size: .92rem; margin: 0; }
   .line-row input.small { width: 5rem; padding: .3rem .45rem; }
-  .seg { display: flex; gap: 0; margin-bottom: .7rem; }
-  .seg label { flex: 1; display: flex; align-items: center; justify-content: center; gap: .35rem; margin: 0; padding: .4rem .5rem; border: 1px solid var(--line-strong); background: var(--card); font-weight: 600; font-size: .9rem; cursor: pointer; }
-  .seg label:first-child { border-radius: 7px 0 0 7px; }
-  .seg label:last-child { border-radius: 0 7px 7px 0; border-left: 0; }
-  .seg label:has(input:checked) { background: var(--card-2); border-color: var(--accent); }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; margin-bottom: .7rem; }
+  .seg label { display: flex; align-items: center; justify-content: center; gap: .35rem; margin: 0; padding: .4rem .5rem; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--card); font-weight: 600; font-size: .9rem; cursor: pointer; }
+  .seg label:has(input:checked) { background: var(--card-2); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .quick { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; margin-bottom: .6rem; font-size: .88rem; }
+  .quick button { padding: .3rem .7rem; }
+  button[aria-pressed="true"] { background: var(--card-2); border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+  .steps { margin: 0 0 .6rem; padding-left: 1.6rem; font-size: .9rem; }
+  .steps li { margin-bottom: .2rem; overflow-wrap: anywhere; }
+  .steps-empty { color: var(--muted); font-size: .88rem; margin: 0 0 .6rem; }
 
   /* ---- the board: a sheet of paper, light in either theme ---- */
   .tb-stage { background: var(--card); border-radius: 10px; }
@@ -136,15 +155,27 @@
   .readout p { margin: 0 0 .35rem; overflow-wrap: anywhere; }
   .readout .words { font-weight: 700; }
   .readout .note { font-size: 1.1rem; color: var(--muted); }
-  .readout .rule { font-family: "Cambria Math", "STIX Two Math", Cambria, "Times New Roman", serif; }
   table.vt { border-collapse: collapse; font-size: 1.5rem; width: 100%; }
-  table.vt th, table.vt td { padding: .2rem .4rem; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
-  table.vt th { font-size: 1rem; color: var(--muted); font-weight: 600; }
-  table.vt td.arrow { width: 1.6em; text-align: center; color: var(--muted); }
+  table.vt th, table.vt td { padding: .2rem .25rem; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.vt th { font-size: 1rem; color: var(--muted); font-weight: 600; white-space: normal; }
+  table.vt td.pre, table.vt td.img { white-space: normal; }
+  table.vt td .xy { white-space: normal; overflow-wrap: anywhere; }
+  table.vt td.arrow { width: 1.1em; text-align: center; color: var(--muted); }
   table.vt td.pre { color: #1f3a5f; font-weight: 700; }
   table.vt td.img { color: #9a3412; font-weight: 700; }
   table.vt td.off::after { content: " (off the board)"; font-size: .9rem; font-weight: 400; color: var(--muted); }
-  .results-sheet { padding: .7rem .8rem; border-radius: 8px; border: 1px solid var(--line-strong); overflow-x: auto; }
+  .results-sheet { padding: .7rem .5rem; border-radius: 8px; border: 1px solid var(--line-strong); overflow-x: auto; }
+
+  /* ---- the printed board: landscape Letter, the plane on the left, the readout and table beside it ---- */
+  .tb-print { font-family: Arial, Helvetica, sans-serif; color: #000; display: grid; grid-template-columns: 6.2in minmax(0, 1fr); gap: 0 .3in; align-items: start; }
+  .tb-print h3 { grid-column: 1 / -1; font-family: Georgia, "Times New Roman", serif; font-size: 16pt; margin: 0 0 6pt; }
+  .tb-print .tb-pic svg { display: block; width: 6.2in; height: 6.2in; }
+  .tb-print .tb-side { min-width: 0; }
+  .tb-print .tb-side p { font-size: 10pt; margin: 0 0 4pt; overflow-wrap: anywhere; }
+  .tb-print .tb-side p.words { font-weight: 700; font-size: 11pt; }
+  .tb-print table { border-collapse: collapse; font-size: 10.5pt; margin-top: 6pt; }
+  .tb-print th, .tb-print td { border: .8pt solid #000; padding: 2pt 6pt; text-align: left; white-space: nowrap; }
+  .tb-print th, .tb-print td { white-space: normal; }
 </style>
 </head>
 <body>
@@ -153,7 +184,7 @@
     <div>
       <a class="back-link" href="../index.html">&larr; Toolkit</a>
       <h1>Transformations Board</h1>
-      <p class="sub">Click the grid to draw a polygon, then reflect it or translate it. The image appears in a second colour with primed labels, beside a table of each vertex and its image, the rule, and the area and perimeter. Rotation, dilation, chains of moves and printing come next.</p>
+      <p class="sub">Click the grid to draw a polygon, then reflect, translate, rotate or dilate it, and chain up to six moves. The image appears in a second colour with primed labels, beside a table of each vertex and its image, the rule, and the area and perimeter.</p>
     </div>
   </div>
 
@@ -185,6 +216,8 @@
           <legend class="sr-only">Kind of transformation</legend>
           <label for="panelReflect"><input type="radio" name="panel" id="panelReflect" value="reflect"> Reflect</label>
           <label for="panelTranslate"><input type="radio" name="panel" id="panelTranslate" value="translate"> Translate</label>
+          <label for="panelRotate"><input type="radio" name="panel" id="panelRotate" value="rotate"> Rotate</label>
+          <label for="panelDilate"><input type="radio" name="panel" id="panelDilate" value="dilate"> Dilate</label>
         </fieldset>
         <div id="reflectPanel">
           <fieldset>
@@ -196,17 +229,47 @@
             <div class="line-row"><input type="radio" name="axis" id="axXA" value="x=a"><label for="axXA">the line x =</label><input type="text" id="valA" class="small" inputmode="decimal" autocomplete="off" aria-label="x equals this number" value="2"></div>
             <div class="line-row"><input type="radio" name="axis" id="axYB" value="y=b"><label for="axYB">the line y =</label><input type="text" id="valB" class="small" inputmode="decimal" autocomplete="off" aria-label="y equals this number" value="1"></div>
           </fieldset>
-          <div class="btnrow"><button type="button" id="reflectBtn">Reflect</button></div>
+          <div class="btnrow"><button type="button" id="reflectBtn">Reflect</button><button type="button" id="reflectImgBtn" class="secondary">Reflect the image</button></div>
         </div>
         <div id="translatePanel" hidden>
           <div class="pair">
             <div class="field"><label for="valDx">Right (+) or left (&minus;)</label><input type="text" id="valDx" class="small" inputmode="decimal" autocomplete="off" value="3"></div>
             <div class="field"><label for="valDy">Up (+) or down (&minus;)</label><input type="text" id="valDy" class="small" inputmode="decimal" autocomplete="off" value="-2"></div>
           </div>
-          <div class="btnrow"><button type="button" id="translateBtn">Translate</button></div>
+          <div class="btnrow"><button type="button" id="translateBtn">Translate</button><button type="button" id="translateImgBtn" class="secondary">Translate the image</button></div>
         </div>
-        <div class="btnrow"><button type="button" id="clearOpBtn" class="secondary">Clear transformation</button></div>
-        <p class="hint">Numbers may be whole, decimals or fractions (2, -2.5, 1/2). A new transformation replaces the last one; moving a vertex moves its image too.</p>
+        <div id="rotatePanel" hidden>
+          <fieldset>
+            <legend>Turn through</legend>
+            <div class="line-row"><input type="radio" name="angle" id="ang90" value="90"><label for="ang90">90°</label><input type="radio" name="angle" id="ang180" value="180"><label for="ang180">180°</label><input type="radio" name="angle" id="ang270" value="270"><label for="ang270">270°</label></div>
+          </fieldset>
+          <fieldset>
+            <legend>Direction</legend>
+            <div class="line-row"><input type="radio" name="dir" id="dirCcw" value="ccw"><label for="dirCcw">counterclockwise</label></div>
+            <div class="line-row"><input type="radio" name="dir" id="dirCw" value="cw"><label for="dirCw">clockwise</label></div>
+          </fieldset>
+        </div>
+        <div id="dilatePanel" hidden>
+          <div class="pair">
+            <div class="field"><label for="valK">Scale factor</label><input type="text" id="valK" class="small" inputmode="decimal" autocomplete="off" value="2"></div>
+          </div>
+          <div class="quick"><span>Quick:</span><button type="button" class="secondary" id="kHalf" aria-label="Scale factor 1/2">1/2</button><button type="button" class="secondary" id="kTwo" aria-label="Scale factor 2">2</button><button type="button" class="secondary" id="kThree" aria-label="Scale factor 3">3</button></div>
+        </div>
+        <div id="centrePanel" hidden>
+          <fieldset>
+            <legend>Center</legend>
+            <div class="line-row"><input type="radio" name="centre" id="cenO" value="origin"><label for="cenO">the origin</label></div>
+            <div class="line-row"><input type="radio" name="centre" id="cenP" value="point"><label for="cenP">the point (</label><input type="text" id="valCx" class="small" inputmode="decimal" autocomplete="off" aria-label="Center x" value="1"><span aria-hidden="true">,</span><input type="text" id="valCy" class="small" inputmode="decimal" autocomplete="off" aria-label="Center y" value="1"><span aria-hidden="true">)</span></div>
+          </fieldset>
+          <div class="btnrow"><button type="button" id="pickBtn" class="secondary" aria-pressed="false">Pick the center on the grid</button></div>
+          <div class="btnrow" id="rotateRow"><button type="button" id="rotateBtn">Rotate</button><button type="button" id="rotateImgBtn" class="secondary">Rotate the image</button></div>
+          <div class="btnrow" id="dilateRow"><button type="button" id="dilateBtn">Dilate</button><button type="button" id="dilateImgBtn" class="secondary">Dilate the image</button></div>
+        </div>
+        <h3 class="sr-only" id="stepsHead">Steps</h3>
+        <p class="steps-empty" id="stepsEmpty">No transformation yet.</p>
+        <ol class="steps" id="stepsList" aria-labelledby="stepsHead"></ol>
+        <div class="btnrow"><button type="button" id="undoStepBtn" class="secondary">Undo last step</button><button type="button" id="clearOpBtn" class="secondary">Clear transformations</button></div>
+        <p class="hint">Numbers may be whole, decimals or fractions (2, -2.5, 1/2). The first button of each move starts again from the polygon; “… the image” adds a step to the chain (up to six). Moving a vertex moves every image too.</p>
       </div>
 
       <div class="card">
@@ -218,6 +281,17 @@
           <option value="decimal">Decimals where they end (2.5)</option>
           <option value="fraction">Fractions (5/2)</option>
         </select>
+      </div>
+
+      <div class="card">
+        <h2>Print and save</h2>
+        <div class="btnrow">
+          <button type="button" id="snapshotBtn" class="secondary">Snapshot (PNG)</button>
+          <button type="button" class="secondary" id="previewBtn">Preview board</button>
+          <button type="button" id="printBtn">Print board</button>
+        </div>
+        <p class="hint">One landscape page: the board, the steps and rules, the area and perimeter, and the table.</p>
+        <p class="status" id="snapNote" role="status"></p>
       </div>
     </div>
 
@@ -253,6 +327,7 @@
   </div>
   <div id="live" class="sr-only" role="status" aria-live="polite"></div>
 </div>
+<div id="printArea" class="pk-paper"></div>
 
 <script>
 (function () {
@@ -262,14 +337,18 @@
   var SVGNS = 'http://www.w3.org/2000/svg';
   var U = 40;                                  /* viewBox units per grid unit */
   var L = T.LIMIT;                             /* -10 .. 10 */
-  var INK = '#16202e', NAVY = '#1f3a5f', ORANGE = '#9a3412', PURPLE = '#5b2a86', GRID = '#d3d9e2', FONT = 'Segoe UI, system-ui, Arial, sans-serif';
+  var INK = '#16202e', NAVY = '#1f3a5f', ORANGE = '#9a3412', PURPLE = '#5b2a86', GRID = '#d3d9e2', MID = '#6b7480', BOARD = '#fbfcfe', FONT = 'Segoe UI, system-ui, Arial, sans-serif';
   var NUM_SIZE = 35, LABEL_SIZE = 38;
+  var PANELS = ['reflect', 'translate', 'rotate', 'dilate'];
 
   var els = {};
   ['addForm', 'addX', 'addY', 'addBtn', 'closeBtn', 'removeBtn', 'exampleBtn', 'undoBtn', 'clearAllBtn', 'status',
-   'panelReflect', 'panelTranslate', 'reflectPanel', 'translatePanel', 'valA', 'valB', 'reflectBtn', 'valDx', 'valDy',
-   'translateBtn', 'clearOpBtn', 'optCoords', 'optNumbers', 'stageArea', 'stageRule', 'svg', 'stageBtn', 'readout',
-   'vtable', 'thPre', 'thImg', 'vbody', 'live'].forEach(function (id) { els[id] = document.getElementById(id); });
+   'panelReflect', 'panelTranslate', 'panelRotate', 'panelDilate', 'reflectPanel', 'translatePanel', 'rotatePanel', 'dilatePanel',
+   'centrePanel', 'rotateRow', 'dilateRow', 'valA', 'valB', 'reflectBtn', 'reflectImgBtn', 'valDx', 'valDy', 'translateBtn',
+   'translateImgBtn', 'rotateBtn', 'rotateImgBtn', 'valK', 'kHalf', 'kTwo', 'kThree', 'dilateBtn', 'dilateImgBtn', 'cenO', 'cenP',
+   'valCx', 'valCy', 'pickBtn', 'stepsList', 'stepsEmpty', 'undoStepBtn', 'clearOpBtn', 'optCoords', 'optNumbers', 'stageArea',
+   'stageRule', 'svg', 'stageBtn', 'readout', 'vtable', 'thPre', 'thImg', 'vbody', 'live', 'snapshotBtn', 'previewBtn', 'printBtn',
+   'snapNote', 'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
   function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
@@ -291,7 +370,7 @@
       if (!o || typeof o !== 'object') return;
       settings.coords = o.coords === true;
       if (o.numbers === 'fraction') settings.numbers = 'fraction';
-      if (o.panel === 'translate') settings.panel = 'translate';
+      if (PANELS.indexOf(o.panel) > 0) settings.panel = o.panel;
     } catch (e) { /* unreadable: keep the defaults */ }
   }
   function persist() { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) { /* storage full or blocked */ } }
@@ -299,16 +378,21 @@
   function fmt(r) { return T.format(r, style()); }
   function spk(r) { return T.speak(r, style()); }
 
-  /* ---------- state ---------- */
-  var state = { pts: [], closed: false, op: null, sel: -1 };
+  /* ---------- state: the polygon and the chain of steps on it ---------- */
+  var state = { pts: [], closed: false, ops: [], sel: -1 };
   /* one step back per change (a drag is one step), on the shared UndoStack; Ctrl+Z / Ctrl+Y work too */
   var undo = UndoStack.create({ onChange: function () { if (els.undoBtn) els.undoBtn.disabled = !undo.canUndo(); } });
   function pushUndo() { undo.push(state); }
-  function image() { return state.closed && state.op ? T.applyAll(state.op, state.pts) : null; }
+  function ops() { return state.closed ? state.ops : []; }
+  /* [polygon, image 1, …]; the last is the image the table and the readout talk about */
+  function stagesNow() { return T.stages(ops(), state.pts); }
+  function image() { var st = stagesNow(); return st.length > 1 ? st[st.length - 1] : null; }
+  function nSteps() { return ops().length; }
   function onBoard(p) { var a = T.toNumber(p.x), b = T.toNumber(p.y); return a >= -L && a <= L && b >= -L && b <= L; }
   function sx(r) { return T.toNumber(r) * U; }
   function sy(r) { return -T.toNumber(r) * U; }
   function indexAt(p) { for (var i = 0; i < state.pts.length; i++) if (T.ptEq(state.pts[i], p)) return i; return -1; }
+  function img1(i) { return T.primed(i, nSteps()); }
 
   /* ---------- the board, built once ---------- */
   var svg = els.svg, g = {}, axisBoxes = [];
@@ -319,7 +403,7 @@
     S('rect', { x: -L * U, y: -L * U, width: 2 * L * U, height: 2 * L * U }, clip);
     var mk = S('marker', { id: 'tbArrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs);
     S('path', { d: 'M 0 0 L 10 5 L 0 10 z', fill: PURPLE }, mk);
-    g.bg = S('rect', { x: -448, y: -448, width: 896, height: 896, fill: '#fbfcfe' }, svg);
+    g.bg = S('rect', { x: -448, y: -448, width: 896, height: 896, fill: BOARD }, svg);
     var grid = S('g', { 'aria-hidden': 'true' }, svg);
     for (var i = -L; i <= L; i++) {
       if (i === 0) continue;
@@ -331,26 +415,38 @@
     S('line', { x1: 0, y1: L * U + 18, x2: 0, y2: -L * U - 18, stroke: INK, 'stroke-width': 3 }, grid);
     S('path', { d: 'M ' + (L * U + 28) + ' 0 l -14 -8 l 0 16 z', fill: INK }, grid);
     S('path', { d: 'M 0 ' + (-L * U - 28) + ' l -8 14 l 16 0 z', fill: INK }, grid);
-    /* the mirror line and arrow go under the axis numbers, which carry a halo of the board's colour */
     g.guide = S('g', { 'clip-path': 'url(#tbPlane)', 'aria-hidden': 'true' }, svg);
-    var nums = S('g', { class: 'tb-axisnums', 'aria-hidden': 'true', stroke: '#fbfcfe', 'stroke-width': 6, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, svg);
-    var t;
-    for (i = -L; i <= L; i += 2) {
-      if (i === 0) continue;
-      t = S('text', { x: i * U, y: 12, 'font-size': NUM_SIZE, 'font-family': FONT, fill: INK, 'text-anchor': 'middle', 'dominant-baseline': 'hanging', class: 'tb-num' }, nums);
-      t.textContent = T.format(T.rat(i));
-      t = S('text', { x: -10, y: -i * U, 'font-size': NUM_SIZE, 'font-family': FONT, fill: INK, 'text-anchor': 'end', 'dominant-baseline': 'central', class: 'tb-num' }, nums);
-      t.textContent = T.format(T.rat(i));
-    }
-    t = S('text', { x: -10, y: 12, 'font-size': NUM_SIZE, 'font-family': FONT, fill: INK, 'text-anchor': 'end', 'dominant-baseline': 'hanging', class: 'tb-num' }, nums);
-    t.textContent = '0';
-    t = S('text', { x: L * U + 4, y: -16, 'font-size': NUM_SIZE + 4, 'font-style': 'italic', 'font-weight': 700, 'font-family': FONT, fill: INK, 'text-anchor': 'end', class: 'tb-num tb-axisname' }, nums);
-    t.textContent = 'x';
-    t = S('text', { x: 18, y: -L * U + 4, 'font-size': NUM_SIZE + 4, 'font-style': 'italic', 'font-weight': 700, 'font-family': FONT, fill: INK, 'text-anchor': 'start', 'dominant-baseline': 'hanging', class: 'tb-num tb-axisname' }, nums);
-    t.textContent = 'y';
+    /* AI-260: no line runs through an axis number. Each number has a plate of the board's colour over the
+       guide lines (a mirror line, a ray, an arc stops at the number), the polygons go over the plates (so no
+       edge is hidden), and the number's text goes over the polygons with a halo of the board's colour, so
+       an edge breaks only round the digits. Part 1 drew the polygons over the numbers. */
+    var plates = S('g', { 'aria-hidden': 'true', class: 'tb-plates' }, svg);
+    g.mids = S('g', { 'clip-path': 'url(#tbPlane)', 'aria-hidden': 'true', class: 'tb-mids' }, svg);
     g.pre = S('path', { fill: 'rgba(31,58,95,.14)', stroke: NAVY, 'stroke-width': 4, 'stroke-linejoin': 'round', class: 'tb-pre' }, svg);
     g.img = S('path', { fill: 'rgba(154,52,18,.14)', stroke: ORANGE, 'stroke-width': 4, 'stroke-linejoin': 'round', 'clip-path': 'url(#tbPlane)', class: 'tb-img' }, svg);
+    var nums = S('g', { class: 'tb-axisnums', 'aria-hidden': 'true', stroke: BOARD, 'stroke-width': 8, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, svg);
+    var t;
+    function num(attrs, text) {
+      var plate = S('rect', { fill: BOARD, class: 'tb-plate' }, plates);
+      var n = S('text', Object.assign({ 'font-size': NUM_SIZE, 'font-family': FONT, fill: INK, class: 'tb-num' }, attrs), nums);
+      n.textContent = text;
+      var b = n.getBBox();
+      plate.setAttribute('x', f(b.x - 3)); plate.setAttribute('y', f(b.y - 1));
+      plate.setAttribute('width', f(b.width + 6)); plate.setAttribute('height', f(b.height + 2));
+      return n;
+    }
+    for (i = -L; i <= L; i += 2) {
+      if (i === 0) continue;
+      num({ x: i * U, y: 12, 'text-anchor': 'middle', 'dominant-baseline': 'hanging' }, T.format(T.rat(i)));
+      num({ x: -10, y: -i * U, 'text-anchor': 'end', 'dominant-baseline': 'central' }, T.format(T.rat(i)));
+    }
+    num({ x: -10, y: 12, 'text-anchor': 'end', 'dominant-baseline': 'hanging' }, '0');
+    t = num({ x: L * U + 4, y: -16, 'font-size': NUM_SIZE + 4, 'font-style': 'italic', 'font-weight': 700, 'text-anchor': 'end' }, 'x');
+    t.setAttribute('class', 'tb-num tb-axisname');
+    t = num({ x: 18, y: -L * U + 4, 'font-size': NUM_SIZE + 4, 'font-style': 'italic', 'font-weight': 700, 'text-anchor': 'start', 'dominant-baseline': 'hanging' }, 'y');
+    t.setAttribute('class', 'tb-num tb-axisname');
     g.imgDots = S('g', { 'clip-path': 'url(#tbPlane)', 'aria-hidden': 'true' }, svg);
+    g.centre = S('g', { 'aria-hidden': 'true', class: 'tb-centre-mark' }, svg);
     g.labels = S('g', { class: 'tb-labels', 'aria-hidden': 'true' }, svg);
     g.handles = S('g', { class: 'tb-handles' }, svg);
     axisBoxes = [].map.call(nums.querySelectorAll('text'), function (n) { return box(n); });
@@ -364,7 +460,6 @@
     if (!poly.length) return '';
     return poly.map(function (p, i) { return (i ? 'L ' : 'M ') + f(sx(p.x)) + ' ' + f(sy(p.y)); }).join(' ') + (closed ? ' Z' : '');
   }
-  function vertexName(i) { return T.label(i); }
   function ensureHandles(n) {
     while (handles.length < n) {
       var h = S('g', { class: 'tb-handle', role: 'button', tabindex: '0', 'aria-pressed': 'false' }, g.handles);
@@ -389,33 +484,40 @@
     }
     return true;
   }
-  function placeLabels(items, segs) {
+  /* Each label goes where its measured box is inside the board and clear of every axis number, every label
+     already placed and every vertex. Among those spots the cheapest wins: a step further out costs 10,
+     each line the box crosses 15, leaving the outward direction 3. So a label crosses a line rather than
+     sit two steps away, and never floats a whole unit off when a near spot is free (AI-260). */
+  function placeLabels(items, segs, avoid) {
     clear(g.labels);
     var placed = [];
-    var dotBoxes = [];
+    var dotBoxes = (avoid || []).slice();
     items.forEach(function (it) { if (it.show) dotBoxes.push({ x: it.vx - 13, y: it.vy - 13, w: 26, h: 26 }); });
     var compass = [[1, -1], [-1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [1, 0], [-1, 0], [2, -1], [-2, -1], [2, 1], [-2, 1], [1, -2], [-1, -2], [1, 2], [-1, 2]];
-    var GAPS = [14, 34, 60, 95, 140];
+    var GAPS = [6, 14, 24, 36, 52, 76, 110, 150];
     items.forEach(function (it) {
       if (!it.show) return;
-      var t = S('text', { x: it.vx, y: it.vy, 'font-size': LABEL_SIZE, 'font-weight': 700, 'font-family': FONT, fill: it.color, 'text-anchor': 'middle', 'dominant-baseline': 'central', stroke: '#fbfcfe', 'stroke-width': 7, 'paint-order': 'stroke', 'stroke-linejoin': 'round', class: 'tb-label ' + it.cls }, g.labels);
+      var t = S('text', { x: it.vx, y: it.vy, 'font-size': LABEL_SIZE, 'font-weight': 700, 'font-family': FONT, fill: it.color, 'text-anchor': 'middle', 'dominant-baseline': 'central', stroke: BOARD, 'stroke-width': 7, 'paint-order': 'stroke', 'stroke-linejoin': 'round', class: 'tb-label ' + it.cls }, g.labels);
       t.textContent = it.text;
       var b = box(t), w = b.w, h = b.h;
       var dirs = [it.out].concat(compass.map(function (c) { var m = Math.hypot(c[0], c[1]); return [c[0] / m, c[1] / m]; }));
-      var best = null, soft = false;
-      var tries = dirs.length * GAPS.length;
-      for (var di = 0; di < tries && !best; di++) {
-        var d = dirs[di % dirs.length], gap = GAPS[Math.floor(di / dirs.length)];
-        var cx = it.vx + d[0] * (gap + w / 2), cy = it.vy + d[1] * (gap + h / 2);
-        var cand = { x: cx - w / 2, y: cy - h / 2, w: w, h: h };
-        var inside = cand.x >= -446 && cand.x + w <= 446 && cand.y >= -446 && cand.y + h <= 446;
-        if (!inside) continue;
-        var clash = axisBoxes.some(function (a) { return hit(cand, a, 2); }) || placed.some(function (a) { return hit(cand, a, 2); }) ||
-          dotBoxes.some(function (a) { return hit(cand, a, 0); });
-        if (!clash && !soft) clash = segs.some(function (sg) { return segHits(sg, cand, 1); });
-        if (!clash) best = { cx: cx, cy: cy, b: cand };
-        /* nothing clear of the lines too: take the first spot clear of every other text and dot */
-        if (!best && di === tries - 1 && !soft) { soft = true; di = -1; }
+      var best = null, bestCost = Infinity;
+      for (var gi = 0; gi < GAPS.length; gi++) {
+        if (best && gi * 10 >= bestCost) break;                 /* nothing further out can be cheaper */
+        for (var di = 0; di < dirs.length; di++) {
+          var d = dirs[di], gap = GAPS[gi];
+          /* the box's edge, not its centre, sits gap away from the vertex along d */
+          var reach = Math.min(Math.abs(d[0]) > 1e-9 ? (w / 2) / Math.abs(d[0]) : Infinity, Math.abs(d[1]) > 1e-9 ? (h / 2) / Math.abs(d[1]) : Infinity);
+          var cx = it.vx + d[0] * (gap + reach), cy = it.vy + d[1] * (gap + reach);
+          var cand = { x: cx - w / 2, y: cy - h / 2, w: w, h: h };
+          if (cand.x < -446 || cand.x + w > 446 || cand.y < -446 || cand.y + h > 446) continue;
+          if (axisBoxes.some(function (a) { return hit(cand, a, 2); }) || placed.some(function (a) { return hit(cand, a, 2); }) ||
+            dotBoxes.some(function (a) { return hit(cand, a, 0); })) continue;
+          var cross = 0;
+          segs.forEach(function (sg) { if (segHits(sg, cand, 1)) cross++; });
+          var cost = gi * 10 + cross * 15 + (di === 0 ? 0 : 3);
+          if (cost < bestCost) { bestCost = cost; best = { cx: cx, cy: cy, b: cand }; }
+        }
       }
       if (!best) {
         var d0 = it.out, cx0 = Math.max(-446 + w / 2, Math.min(446 - w / 2, it.vx + d0[0] * (14 + w / 2))), cy0 = Math.max(-446 + h / 2, Math.min(446 - h / 2, it.vy + d0[1] * (14 + h / 2)));
@@ -423,6 +525,15 @@
       }
       t.setAttribute('x', f(best.cx)); t.setAttribute('y', f(best.cy));
       placed.push(best.b);
+      /* a label that had to sit away from its vertex (a long "A′(2, 1)" in a crowded corner) gets a thin
+         leader line from the vertex to the nearest point of its box */
+      var bx = Math.max(best.b.x, Math.min(it.vx, best.b.x + w)), by = Math.max(best.b.y, Math.min(it.vy, best.b.y + h));
+      var dist = Math.hypot(bx - it.vx, by - it.vy);
+      if (dist > 30) {
+        var ux = (bx - it.vx) / dist, uy = (by - it.vy) / dist;
+        var ld = S('line', { x1: f(it.vx + ux * 14), y1: f(it.vy + uy * 14), x2: f(bx - ux * 3), y2: f(by - uy * 3), stroke: it.color, 'stroke-width': 2.5, class: 'tb-leader', 'data-for': it.text }, null);
+        g.labels.insertBefore(ld, g.labels.firstChild);
+      }
     });
   }
   function outward(poly, i) {
@@ -433,10 +544,16 @@
     return m < 1e-6 ? [0.7071, -0.7071] : [dx / m, dy / m];
   }
 
-  function drawGuide(op) {
+  var GUIDE = { stroke: PURPLE, 'stroke-width': 4, 'stroke-dasharray': '3 9', 'stroke-linecap': 'round' };
+  function guideLine(x1, y1, x2, y2, cls, extra) {
+    return S('line', Object.assign({ x1: f(x1), y1: f(y1), x2: f(x2), y2: f(y2), class: cls }, GUIDE, extra || {}), g.guide);
+  }
+  /* the last step's guide, drawn on the shape it started from: the mirror line, the translation arrow, the
+     turn (center, the two spokes to the first vertex that moves and the arc between them, with an arrow),
+     or the dilation's rays (center through each vertex and its image) */
+  function drawGuide(op, from, to) {
     clear(g.guide);
     if (!op) return;
-    var A = { stroke: PURPLE, 'stroke-width': 4, 'stroke-dasharray': '3 9', 'stroke-linecap': 'round', class: 'tb-mirror' };
     var E = L * U + 30;
     if (op.kind === 'reflect') {
       var line;
@@ -448,23 +565,83 @@
         case 'x=a': line = [sx(op.value), -E, sx(op.value), E]; break;
         case 'y=b': line = [-E, sy(op.value), E, sy(op.value)]; break;
       }
-      A.x1 = f(line[0]); A.y1 = f(line[1]); A.x2 = f(line[2]); A.y2 = f(line[3]);
-      S('line', A, g.guide);
-    } else if (op.kind === 'translate' && state.pts.length) {
-      var p = state.pts[0], q = T.apply(op, p);
-      if (!T.ptEq(p, q)) S('line', { x1: f(sx(p.x)), y1: f(sy(p.y)), x2: f(sx(q.x)), y2: f(sy(q.y)), stroke: PURPLE, 'stroke-width': 4, 'stroke-dasharray': '3 9', 'stroke-linecap': 'round', 'marker-end': 'url(#tbArrow)', class: 'tb-arrow' }, g.guide);
+      guideLine(line[0], line[1], line[2], line[3], 'tb-mirror');
+    } else if (op.kind === 'translate') {
+      var p = from[0], q = to[0];
+      if (!T.ptEq(p, q)) guideLine(sx(p.x), sy(p.y), sx(q.x), sy(q.y), 'tb-arrow', { 'marker-end': 'url(#tbArrow)' });
+    } else if (op.kind === 'rotate') {
+      /* the spokes go to the vertex farthest from the center within 6 units (the nearest one if all are
+         further), so the arc is big enough to read and stays on the board */
+      var c = op.centre, k = -1, kd = 0, near = -1, nd = Infinity;
+      from.forEach(function (q, i) {
+        var dd = Math.hypot(T.toNumber(q.x) - T.toNumber(c.x), T.toNumber(q.y) - T.toNumber(c.y));
+        if (dd === 0) return;
+        if (dd <= 6 && dd > kd) { k = i; kd = dd; }
+        if (dd < nd) { near = i; nd = dd; }
+      });
+      if (k < 0) k = near;
+      if (k < 0) return;
+      var cx = sx(c.x), cy = sy(c.y), ax = sx(from[k].x), ay = sy(from[k].y), bx = sx(to[k].x), by = sy(to[k].y);
+      var rad = Math.hypot(ax - cx, ay - cy);
+      guideLine(cx, cy, ax, ay, 'tb-spoke');
+      guideLine(cx, cy, bx, by, 'tb-spoke');
+      var r = rad >= 80 ? Math.max(40, rad * 0.5) : rad;
+      var sxA = cx + (ax - cx) * r / rad, syA = cy + (ay - cy) * r / rad, sxB = cx + (bx - cx) * r / rad, syB = cy + (by - cy) * r / rad;
+      /* on screen y runs down and the board draws y up, so a turn counterclockwise on the plane is
+         counterclockwise on screen, which is SVG's sweep 0; 270° takes the long way round */
+      var large = op.deg === 270 ? 1 : 0, sweep = op.dir === 'ccw' ? 0 : 1;
+      S('path', Object.assign({ d: 'M ' + f(sxA) + ' ' + f(syA) + ' A ' + f(r) + ' ' + f(r) + ' 0 ' + large + ' ' + sweep + ' ' + f(sxB) + ' ' + f(syB), fill: 'none', class: 'tb-turn', 'marker-end': 'url(#tbArrow)' }, GUIDE), g.guide);
+    } else if (op.kind === 'dilate') {
+      var cc = op.centre, kk = T.toNumber(op.k), ccx = sx(cc.x), ccy = sy(cc.y);
+      from.forEach(function (pp) {
+        if (T.ptEq(pp, cc)) return;
+        var px = sx(pp.x), py = sy(pp.y), lo = Math.min(0, 1, kk), hi = Math.max(0, 1, kk);
+        guideLine(ccx + (px - ccx) * lo, ccy + (py - ccy) * lo, ccx + (px - ccx) * hi, ccy + (py - ccy) * hi, 'tb-ray');
+      });
     }
   }
+  /* a ringed cross at the center a rotation or a dilation uses: the last step's, or, while the Rotate or Dilate
+     panel is open, the one the panel would use now, so a picked center shows before it is used */
+  function centreNow() {
+    var last = ops().length ? ops()[ops().length - 1] : null;
+    if (settings.panel === 'rotate' || settings.panel === 'dilate') { var c = readCentre(true); if (c) return c; }
+    return last && last.centre ? last.centre : null;
+  }
+  function drawCentre(c) {
+    clear(g.centre);
+    if (!c || !onBoard(c)) return null;
+    var x = sx(c.x), y = sy(c.y);
+    S('circle', { cx: f(x), cy: f(y), r: 13, fill: BOARD, stroke: PURPLE, 'stroke-width': 4, class: 'tb-centre' }, g.centre);
+    S('path', { d: 'M ' + f(x - 8) + ' ' + f(y) + ' h 16 M ' + f(x) + ' ' + f(y - 8) + ' v 16', stroke: PURPLE, 'stroke-width': 3 }, g.centre);
+    return { x: x - 15, y: y - 15, w: 30, h: 30 };
+  }
 
+  var TOO_LONG = 'That would make numbers too long to show exactly (more than 15 digits).';
+  /* every change is checked with T.fits() before it is made, so this should never catch; if one slips
+     through, the readout says so instead of the page stopping half drawn (AI-270) */
   function render() {
-    var pts = state.pts, img = image();
+    try { draw(); } catch (e) {
+      if (!T.isTooBig(e)) throw e;
+      clear(els.readout);
+      els.readout.appendChild(el('p', 'note', TOO_LONG.replace('That would make', 'This makes') + ' Undo the last change.'));
+      renderButtons();
+    }
+  }
+  function draw() {
+    var pts = state.pts, st = stagesNow(), n = st.length - 1, img = n ? st[n] : null;
     g.pre.setAttribute('d', pathFor(pts, state.closed));
     g.pre.setAttribute('fill', state.closed ? (img ? 'rgba(31,58,95,.06)' : 'rgba(31,58,95,.14)') : 'none');
     g.pre.setAttribute('stroke-dasharray', img ? '14 9' : 'none');
     g.img.setAttribute('d', img ? pathFor(img, true) : '');
+    clear(g.mids);
+    for (var s = 1; s < n; s++) {
+      S('path', { d: pathFor(st[s], true), fill: 'none', stroke: MID, 'stroke-width': 3, 'stroke-dasharray': '6 6', class: 'tb-mid' }, g.mids);
+      st[s].forEach(function (p) { S('circle', { cx: f(sx(p.x)), cy: f(sy(p.y)), r: 6, fill: MID }, g.mids); });
+    }
     clear(g.imgDots);
     if (img) img.forEach(function (p) { S('rect', { x: f(sx(p.x) - 8), y: f(sy(p.y) - 8), width: 16, height: 16, fill: ORANGE, stroke: '#fff', 'stroke-width': 2.5 }, g.imgDots); });
-    drawGuide(state.closed ? state.op : null);
+    drawGuide(n ? state.ops[n - 1] : null, n ? st[n - 1] : null, img);
+    var cBox = drawCentre(state.closed || settings.panel === 'rotate' || settings.panel === 'dilate' ? centreNow() : null);
 
     ensureHandles(pts.length);
     pts.forEach(function (p, i) {
@@ -472,7 +649,7 @@
       h.setAttribute('transform', 'translate(' + f(sx(p.x)) + ' ' + f(sy(p.y)) + ')');
       h.setAttribute('tabindex', '0');
       h.setAttribute('aria-pressed', String(state.sel === i));
-      h.setAttribute('aria-label', 'Vertex ' + vertexName(i) + ' at ' + spk(p.x) + ', ' + spk(p.y) +
+      h.setAttribute('aria-label', 'Vertex ' + T.label(i) + ' at ' + spk(p.x) + ', ' + spk(p.y) +
         (!state.closed && i === 0 && pts.length >= 3 ? '. Press Enter to close the polygon' : '') + '. Arrow keys move it, Delete removes it.');
     });
 
@@ -483,69 +660,117 @@
     });
     if (img) img.forEach(function (p, i) {
       items.push({ vx: sx(p.x), vy: sy(p.y), show: onBoard(p), color: ORANGE, cls: 'tb-label-img', out: outward(img, i),
-        text: settings.coords ? T.pointText(T.primed(i), p, style()) : T.primed(i) });
+        text: settings.coords ? T.pointText(img1(i), p, style()) : img1(i) });
     });
     var segs = [[-L * U, 0, L * U, 0], [0, -L * U, 0, L * U]];
     function edges(poly, closed) { for (var k = 0; k + 1 < poly.length + (closed ? 1 : 0); k++) { var a = poly[k], b = poly[(k + 1) % poly.length]; segs.push([sx(a.x), sy(a.y), sx(b.x), sy(b.y)]); } }
     edges(pts, state.closed);
-    if (img) edges(img, true);
+    for (s = 1; s <= n; s++) edges(st[s], true);
     [].forEach.call(g.guide.querySelectorAll('line'), function (l) { segs.push(['x1', 'y1', 'x2', 'y2'].map(function (k) { return +l.getAttribute(k); })); });
-    placeLabels(items, segs);
-    renderResults(img);
+    placeLabels(items, segs, cBox ? [cBox] : []);
+    renderSteps();
+    renderResults(st);
     renderButtons();
   }
 
   function renderButtons() {
-    var n = state.pts.length;
+    var n = state.pts.length, k = nSteps();
     els.closeBtn.disabled = state.closed || n < 3;
     els.removeBtn.disabled = state.sel < 0;
     els.undoBtn.disabled = !undo.canUndo();
     els.clearAllBtn.disabled = n === 0;
-    els.clearOpBtn.disabled = !state.op;
+    els.clearOpBtn.disabled = els.undoStepBtn.disabled = k === 0;
     els.addBtn.disabled = state.closed || n >= T.MAX_VERTICES;
-    els.reflectBtn.disabled = els.translateBtn.disabled = !state.closed;
+    els.reflectBtn.disabled = els.translateBtn.disabled = els.rotateBtn.disabled = els.dilateBtn.disabled = !state.closed;
+    els.reflectImgBtn.disabled = els.translateImgBtn.disabled = els.rotateImgBtn.disabled = els.dilateImgBtn.disabled = k === 0 || k >= T.MAX_STEPS;
+    els.snapshotBtn.disabled = els.previewBtn.disabled = els.printBtn.disabled = !state.closed;
   }
 
-  function renderResults(img) {
-    var pts = state.pts, op = state.closed ? state.op : null;
-    clear(els.readout);
-    function line(cls, text) { var p = el('p', cls, text); els.readout.appendChild(p); return p; }
-    var rule = '';
-    if (!pts.length) {
-      line('note', 'No polygon yet. Click the grid, type a point, or press Example triangle.');
-    } else if (!state.closed) {
-      line('note', pts.length < 3 ? 'Add at least three vertices, then close the polygon.' : 'Close the polygon to see its area and transform it.');
-    } else {
-      if (op) { line('words', T.words(op, style())); rule = T.ruleText(op, style()); line('rule', 'Rule: ' + rule); }
-      var a = fmt(T.area(pts)), per = T.perimeter(pts).toFixed(2);
-      /* a side whose squared length is not a perfect square makes the perimeter a rounded figure: say so */
-      var rounded = T.sideSquares(pts).some(function (q) { var n = Math.round(Math.sqrt(q.n)), d = Math.round(Math.sqrt(q.d)); return n * n !== q.n || d * d !== q.d; });
-      var perUnits = rounded ? ' units (to 2 decimals)' : ' units';
-      if (img) {
-        line('area', 'Area: ' + a + ' → ' + fmt(T.area(img)) + ' square units');
-        line('perim', 'Perimeter: ' + per + ' → ' + T.perimeter(img).toFixed(2) + perUnits);
-        if (T.orientation(pts) !== 0) line('orient', op.kind === 'reflect' ? 'Orientation: reversed (the letters run the other way round)' : 'Orientation: the same');
-        var off = img.map(function (p, i) { return onBoard(p) ? null : T.primed(i); }).filter(Boolean);
-        if (off.length) line('note', off.join(', ') + (off.length === 1 ? ' is' : ' are') + ' off the board (the grid runs from −10 to 10).');
-      } else {
-        line('area', 'Area: ' + a + ' square units');
-        line('perim', 'Perimeter: ' + per + perUnits);
-        line('note', 'Pick a reflection or a translation, then press its button.');
-      }
+  function renderSteps() {
+    clear(els.stepsList);
+    var list = ops();
+    els.stepsEmpty.hidden = list.length > 0;
+    els.stepsList.hidden = !list.length;
+    list.forEach(function (op) { els.stepsList.appendChild(el('li', '', T.words(op, style()))); });
+  }
+
+  /* the lines of the readout, shared by the page, the print and the snapshot */
+  function readLines(st) {
+    var pts = state.pts, list = ops(), n = list.length, img = n ? st[n] : null, out = [];
+    function line(cls, text) { out.push({ cls: cls, text: text }); }
+    if (!pts.length) { line('note', 'No polygon yet. Click the grid, type a point, or press Example triangle.'); return out; }
+    if (!state.closed) { line('note', pts.length < 3 ? 'Add at least three vertices, then close the polygon.' : 'Close the polygon to see its area and transform it.'); return out; }
+    if (n === 1) { line('words', T.words(list[0], style())); line('rule', 'Rule: ' + T.ruleText(list[0], style())); }
+    else if (n > 1) {
+      list.forEach(function (op, i) { line('step', (i + 1) + '. ' + T.words(op, style()) + ': ' + T.ruleText(op, style())); });
+      line('rule', 'Rule for the chain: ' + T.ruleText({ kind: 'chain', ops: list }, style()));
     }
-    els.stageRule.textContent = op ? T.words(op, style()) + ':  ' + rule : (state.closed ? 'Polygon ' + pts.map(function (p, i) { return T.label(i); }).join('') : '');
+    var a = fmt(T.area(pts)), per = T.perimeter(pts).toFixed(2);
+    /* a side whose squared length is not a perfect square makes the perimeter a rounded figure: say so */
+    function rounded(poly) { return T.sideSquares(poly).some(function (q) { var a2 = Math.round(Math.sqrt(q.n)), d = Math.round(Math.sqrt(q.d)); return a2 * a2 !== q.n || d * d !== q.d; }); }
+    if (img) {
+      var sc = T.chainScale(list), scaled = !T.eq(sc.abs, T.rat(1)) || list.some(function (op) { return op.kind === 'dilate'; });
+      /* with a negative factor in it the image is also turned, so the size is said as lengths, not a factor */
+      var negK = list.some(function (op) { return op.kind === 'dilate' && op.k.n < 0; });
+      var how = !scaled ? '' : ' (' + (negK ? 'lengths × ' : 'scale factor ') + fmt(sc.abs) + (n > 1 && !negK ? ' overall' : '') + ', area × ' + fmt(sc.area) + ')';
+      line('area', 'Area: ' + a + ' → ' + fmt(T.area(img)) + ' square units' + how);
+      line('perim', 'Perimeter: ' + per + ' → ' + T.perimeter(img).toFixed(2) + (rounded(pts) || rounded(img) ? ' units (to 2 decimals)' : ' units'));
+      if (T.orientation(pts) !== 0) line('orient', T.keepsOrientation(list) ? 'Orientation: the same' : 'Orientation: reversed (the letters run the other way round)');
+      var off = img.map(function (p, i) { return onBoard(p) ? null : img1(i); }).filter(Boolean);
+      if (off.length) line('note', off.join(', ') + (off.length === 1 ? ' is' : ' are') + ' off the board (the grid runs from −10 to 10).');
+    } else {
+      line('area', 'Area: ' + a + ' square units');
+      line('perim', 'Perimeter: ' + per + (rounded(pts) ? ' units (to 2 decimals)' : ' units'));
+      line('note', 'Pick a move, then press its button.');
+    }
+    return out;
+  }
+  function stageText() {
+    var list = ops();
+    if (list.length === 1) return T.words(list[0], style()) + ':  ' + T.ruleText(list[0], style());
+    if (list.length > 1) return 'Chain of ' + list.length + ' steps:  ' + T.ruleText({ kind: 'chain', ops: list }, style());
+    return state.closed ? 'Polygon ' + state.pts.map(function (p, i) { return T.label(i); }).join('') : '';
+  }
+  /* "A‴(−3.5, 3.5)" in a cell that may break after the name, after the comma, after a fraction bar, and every three
+     digits inside a run of seven or more (each a <wbr>, so the text is unchanged): a six-step
+     chain's "(−3627817/567000, −1666769/283500)" (AI-270) and "(−9.874958515167236328125, 0.350006294250488…)"
+     (AI-277: a terminating decimal has no fraction bar) wrap inside a narrow card instead of running past it */
+  function coordText(parent, text) {
+    var marked = text.replace(/\/(?=\d)/g, '/\u0000').replace(/\d{7,}/g, function (run) { return run.replace(/\d{3}(?=\d)/g, '$&\u0000'); });
+    marked.split('\u0000').forEach(function (part, i, all) {
+      parent.appendChild(document.createTextNode(part));
+      if (i < all.length - 1) parent.appendChild(document.createElement('wbr'));
+    });
+  }
+  function pointCell(cls, name, p, tail) {
+    var td = el('td', cls), xy = el('span', 'xy');
+    td.appendChild(document.createTextNode(name));
+    td.appendChild(document.createElement('wbr'));
+    coordText(xy, '(' + T.format(p.x, style()) + ',');
+    xy.appendChild(document.createTextNode(' '));
+    coordText(xy, T.format(p.y, style()) + ')');
+    td.appendChild(xy);
+    if (tail) td.appendChild(document.createTextNode(tail));
+    return td;
+  }
+  function renderResults(st) {
+    var pts = state.pts, n = nSteps(), img = n ? st[n] : null;
+    clear(els.readout);
+    readLines(st).forEach(function (l) { els.readout.appendChild(el('p', l.cls, l.text)); });
+    els.stageRule.textContent = stageText();
 
     clear(els.vbody);
     els.thImg.hidden = !img;
+    els.thImg.textContent = n > 1 ? 'Image after ' + n + ' steps' : 'Image';
     els.vtable.querySelector('.arrow-h').hidden = !img;
     els.thPre.textContent = img ? 'Pre-image' : 'Vertex';
     els.vtable.hidden = !pts.length;
     pts.forEach(function (p, i) {
       var tr = el('tr');
-      tr.appendChild(el('td', 'pre', T.pointText(T.label(i), p, style())));
+      tr.appendChild(pointCell('pre', T.label(i), p));
       if (img) {
         var ar = el('td', 'arrow', '→'); ar.setAttribute('aria-label', 'maps to'); tr.appendChild(ar);
-        tr.appendChild(el('td', 'img' + (onBoard(img[i]) ? '' : ' off'), T.pointText(T.primed(i), img[i], style())));
+        tr.appendChild(pointCell('img' + (onBoard(img[i]) ? '' : ' off'), img1(i), img[i]));
       }
       els.vbody.appendChild(tr);
     });
@@ -559,43 +784,55 @@
     var q = p.matrixTransform(m.inverse());
     return { x: q.x / U, y: -q.y / U };
   }
-  function addVertex(p, how) {
+  function imageWords(i) {
+    var img = image();
+    return img ? ' ' + img1(i) + ' at ' + spk(img[i].x) + ', ' + spk(img[i].y) + '.' : '';
+  }
+  function addVertex(p) {
     if (state.closed) { say('The polygon is closed. Clear all to start a new one, or drag its vertices.', true); return false; }
     if (state.pts.length >= T.MAX_VERTICES) { say('Ten vertices (A to J) is the most. Close the polygon.', true); return false; }
     var at = indexAt(p);
-    if (at === 0 && state.pts.length >= 3) { closePolygon(); return true; }
+    if (at === 0 && state.pts.length >= 3) return closePolygon();
     if (at >= 0) { say('Vertex ' + T.label(at) + ' is already at that point.', true); return false; }
     pushUndo();
     state.pts = state.pts.concat([p]); state.sel = -1;
     var name = T.label(state.pts.length - 1);
     render();
-    say('Added ' + T.pointText(name, p, style()) + (how === 'form' ? '.' : '.') + (state.pts.length >= 3 ? ' Click A or press Close polygon to finish.' : ''));
+    say('Added ' + T.pointText(name, p, style()) + '.' + (state.pts.length >= 3 ? ' Click A or press Close polygon to finish.' : ''));
     announce('Vertex ' + name + ' at ' + spk(p.x) + ', ' + spk(p.y) + '.');
     return true;
   }
   function closePolygon() {
-    if (state.closed || state.pts.length < 3) return;
+    if (state.closed || state.pts.length < 3) return false;
+    /* the area of the closed polygon can need numbers too long to show exactly, as a move or a step can (AI-277:
+       vertices (1/999999937, 0), (5, 1/999999929), (−3, 4) stopped the page here): refuse, and leave it open */
+    if (!T.fits(state.ops, state.pts)) { say(TOO_LONG + ' The polygon stays open: move or remove a vertex with a long fraction.', true); return false; }
     pushUndo();
     state.closed = true; state.sel = -1;
     render();
     var a = fmt(T.area(state.pts));
-    say('Closed: polygon ' + state.pts.map(function (p, i) { return T.label(i); }).join('') + ', area ' + a + '. Now reflect or translate it.');
+    say('Closed: polygon ' + state.pts.map(function (p, i) { return T.label(i); }).join('') + ', area ' + a + '. Now pick a move.');
     announce('Polygon closed. Area ' + spk(T.area(state.pts)) + ' square units.');
+    return true;
   }
   function moveVertex(i, p, record) {
     if (T.ptEq(state.pts[i], p)) return false;
     var at = indexAt(p);
     if (at >= 0 && at !== i) return false;
+    var next = state.pts.slice(); next[i] = p;
+    if (!T.fits(state.ops, next)) { say(TOO_LONG + ' Vertex ' + T.label(i) + ' stays where it is.', true); return false; }
     if (record) pushUndo();
-    var next = state.pts.slice(); next[i] = p; state.pts = next;
+    state.pts = next;
     render();
     return true;
   }
   function removeVertex(i) {
     if (i < 0 || i >= state.pts.length) return;
+    var left = state.pts.filter(function (q, j) { return j !== i; });
+    if (left.length >= 3 && !T.fits(state.ops, left)) { say(TOO_LONG + ' Vertex ' + T.label(i) + ' stays.', true); return; }
     pushUndo();
     var name = T.label(i);
-    state.pts = state.pts.filter(function (q, j) { return j !== i; });
+    state.pts = left;
     if (state.pts.length < 3) { state.closed = false; }
     state.sel = -1;
     render();
@@ -607,10 +844,11 @@
   function select(i) { state.sel = state.sel === i ? -1 : i; render(); }
 
   function wireHandle(h, i) {
-    var active = null, moved = false, startPt = null;
+    var active = null, moved = false;
     h.addEventListener('pointerdown', function (ev) {
       if (ev.button !== undefined && ev.button !== 0) return;
-      active = ev.pointerId; moved = false; startPt = state.pts[i];
+      if (picking) return;                                   /* picking a center: the click goes to the plane */
+      active = ev.pointerId; moved = false;
       try { h.setPointerCapture(ev.pointerId); } catch (e) { /* synthetic pointer */ }
       ev.preventDefault(); ev.stopPropagation();
       h.focus({ preventScroll: true });
@@ -630,14 +868,14 @@
         state.sel = i; render();
         var p = state.pts[i];
         say('Moved ' + T.label(i) + ' to (' + fmt(p.x) + ', ' + fmt(p.y) + ').');
-        announce('Vertex ' + T.label(i) + ' at ' + spk(p.x) + ', ' + spk(p.y) + '.' + (image() ? ' ' + T.primed(i) + ' at ' + spk(image()[i].x) + ', ' + spk(image()[i].y) + '.' : ''));
+        announce('Vertex ' + T.label(i) + ' at ' + spk(p.x) + ', ' + spk(p.y) + '.' + imageWords(i));
       } else if (ev.type === 'pointerup') {
         if (!state.closed && i === 0 && state.pts.length >= 3) closePolygon(); else select(i);
       }
     }
     h.addEventListener('pointerup', end);
     h.addEventListener('pointercancel', end);
-    h.addEventListener('click', function (ev) { ev.stopPropagation(); });
+    h.addEventListener('click', function (ev) { if (!picking) ev.stopPropagation(); });
     h.addEventListener('keydown', function (ev) {
       if (i >= state.pts.length) return;
       var p = state.pts[i], dx = 0, dy = 0;
@@ -656,19 +894,19 @@
       state.sel = i;
       moveVertex(i, np, true);
       handles[i].focus();
-      var img = image();
       say(T.label(i) + ' is at (' + fmt(np.x) + ', ' + fmt(np.y) + ').');
-      announce(T.label(i) + ' at ' + spk(np.x) + ', ' + spk(np.y) + '.' + (img ? ' ' + T.primed(i) + ' at ' + spk(img[i].x) + ', ' + spk(img[i].y) + '.' : ''));
+      announce(T.label(i) + ' at ' + spk(np.x) + ', ' + spk(np.y) + '.' + imageWords(i));
     });
   }
 
-  /* clicking the plane adds a vertex at the nearest lattice point */
+  /* clicking the plane adds a vertex at the nearest lattice point, or, while picking, sets the center */
   svg.addEventListener('click', function (ev) {
-    if (ev.target.closest && ev.target.closest('.tb-handle')) return;
     var b = toBoard(ev); if (!b) return;
     if (Math.abs(b.x) > L + 0.5 || Math.abs(b.y) > L + 0.5) return;
+    if (picking) { setPicked(T.pt(snapNum(b.x), snapNum(b.y))); return; }
+    if (ev.target.closest && ev.target.closest('.tb-handle')) return;
     if (state.closed) { if (state.sel >= 0) { state.sel = -1; render(); } return; }
-    addVertex(T.pt(snapNum(b.x), snapNum(b.y)), 'click');
+    addVertex(T.pt(snapNum(b.x), snapNum(b.y)));
   });
 
   els.addForm.addEventListener('submit', function (ev) {
@@ -676,15 +914,15 @@
     var x = T.parse(els.addX.value), y = T.parse(els.addY.value);
     var bad = function (r) { return !r || Math.abs(T.toNumber(r)) > L; };
     if (bad(x) || bad(y)) { say('Type x and y as numbers from −10 to 10 (like 3, -2.5 or 1/2).', true); (bad(x) ? els.addX : els.addY).focus(); return; }
-    if (addVertex(T.pt(x, y), 'form')) { els.addX.value = ''; els.addY.value = ''; els.addX.focus(); }
+    if (addVertex(T.pt(x, y))) { els.addX.value = ''; els.addY.value = ''; els.addX.focus(); }
   });
   els.closeBtn.addEventListener('click', closePolygon);
   els.removeBtn.addEventListener('click', function () { removeVertex(state.sel); });
   els.exampleBtn.addEventListener('click', function () {
     pushUndo();
-    state = { pts: [T.pt(1, 2), T.pt(4, 2), T.pt(1, 5)], closed: true, op: null, sel: -1 };
+    state = { pts: [T.pt(1, 2), T.pt(4, 2), T.pt(1, 5)], closed: true, ops: [], sel: -1 };
     render();
-    say('Triangle ABC: A(1, 2), B(4, 2), C(1, 5). Now reflect or translate it.');
+    say('Triangle ABC: A(1, 2), B(4, 2), C(1, 5). Now pick a move.');
     announce('Example triangle A at 1, 2; B at 4, 2; C at 1, 5.');
   });
   function stepBack() {
@@ -701,53 +939,127 @@
   document.addEventListener('keydown', UndoStack.keyHandler(undo, { undo: stepBack, redo: stepForward }));
   els.clearAllBtn.addEventListener('click', function () {
     pushUndo();
-    state = { pts: [], closed: false, op: null, sel: -1 };
+    state = { pts: [], closed: false, ops: [], sel: -1 };
     render();
     say('Cleared. Undo brings it back.');
   });
   els.clearOpBtn.addEventListener('click', function () {
-    if (!state.op) return;
-    pushUndo(); state.op = null; render(); say('Transformation cleared.'); announce('Transformation cleared.');
+    if (!state.ops.length) return;
+    pushUndo(); state.ops = []; render(); say('Transformations cleared.'); announce('Transformations cleared.');
+  });
+  els.undoStepBtn.addEventListener('click', function () {
+    if (!state.ops.length) return;
+    pushUndo();
+    var gone = state.ops[state.ops.length - 1];
+    state.ops = state.ops.slice(0, -1);
+    render();
+    say('Took off step ' + (state.ops.length + 1) + ': ' + T.words(gone, style()) + '.');
+    announce('Took off ' + T.words(gone, style()) + '. ' + (state.ops.length ? state.ops.length + (state.ops.length === 1 ? ' step' : ' steps') + ' left.' : 'No steps left.'));
   });
 
   /* ---------- transformations ---------- */
-  function applyOp(op) {
+  /* chain: false starts again from the polygon, true adds a step on the image */
+  function applyOp(op, chain) {
     if (!state.closed) { say('Close the polygon first.', true); return; }
+    if (chain && (!state.ops.length || state.ops.length >= T.MAX_STEPS)) { say(state.ops.length ? 'Six steps is the most. Undo a step or clear the transformations.' : 'Transform the polygon first; then this adds a step.', true); return; }
+    var next = chain ? state.ops.concat([op]) : [op];
+    /* a chain of fractions can reach numbers too long to show exactly (AI-270): refuse the step, keep the board */
+    if (!T.fits(next, state.pts)) { say(TOO_LONG + (chain ? ' Undo a step, or use a simpler factor or center.' : ' Use a simpler factor or center.'), true); return; }
     pushUndo();
-    state.op = op;
+    state.ops = next;
+    stopPicking();
     render();
-    var img = image();
-    var list = img.map(function (p, i) { return T.primed(i) + ' at ' + spk(p.x) + ', ' + spk(p.y); }).join('; ');
-    say(T.words(op, style()) + '.');
-    announce(T.words(op, style()) + '. ' + list + '.');
+    var img = image(), n = state.ops.length;
+    var list = img.map(function (p, i) { return img1(i) + ' at ' + spk(p.x) + ', ' + spk(p.y); }).join('; ');
+    var head = (n > 1 ? 'Step ' + n + ': ' : '') + T.words(op, style());
+    say(head + '.');
+    announce(head + '. ' + list + '.');
   }
-  function checkedAxis() { var r = document.querySelector('input[name="axis"]:checked'); return r ? r.value : 'x'; }
-  els.reflectBtn.addEventListener('click', function () {
-    var axis = checkedAxis(), op = { kind: 'reflect', axis: axis };
+  function checked(name, fallback) { var r = document.querySelector('input[name="' + name + '"]:checked'); return r ? r.value : fallback; }
+  function readReflect() {
+    var axis = checked('axis', 'x'), op = { kind: 'reflect', axis: axis };
     if (axis === 'x=a' || axis === 'y=b') {
       var box2 = axis === 'x=a' ? els.valA : els.valB, v = T.parse(box2.value);
-      if (!v || Math.abs(T.toNumber(v)) > L) { say('Type the line’s number from −10 to 10 (like 3, -2.5 or 1/2).', true); box2.focus(); return; }
+      if (!v || Math.abs(T.toNumber(v)) > L) { say('Type the line’s number from −10 to 10 (like 3, -2.5 or 1/2).', true); box2.focus(); return null; }
       op.value = v;
     }
-    applyOp(op);
-  });
-  els.translateBtn.addEventListener('click', function () {
+    return op;
+  }
+  function readTranslate() {
     var dx = T.parse(els.valDx.value), dy = T.parse(els.valDy.value);
     var bad = function (r) { return !r || Math.abs(T.toNumber(r)) > 2 * L; };
-    if (bad(dx) || bad(dy)) { say('Type how far to move as numbers from −20 to 20 (like 3, -2 or 1/2).', true); (bad(dx) ? els.valDx : els.valDy).focus(); return; }
-    applyOp({ kind: 'translate', dx: dx, dy: dy });
+    if (bad(dx) || bad(dy)) { say('Type how far to move as numbers from −20 to 20 (like 3, -2 or 1/2).', true); (bad(dx) ? els.valDx : els.valDy).focus(); return null; }
+    return { kind: 'translate', dx: dx, dy: dy };
+  }
+  /* the center the panel names; quiet: no message, null if the boxes do not read */
+  function readCentre(quiet) {
+    if (checked('centre', 'origin') === 'origin') return T.pt(0, 0);
+    var x = T.parse(els.valCx.value), y = T.parse(els.valCy.value);
+    var bad = function (r) { return !r || Math.abs(T.toNumber(r)) > L; };
+    if (bad(x) || bad(y)) {
+      if (!quiet) { say('Type the center as numbers from −10 to 10 (like 1, -2.5 or 1/2), or pick it on the grid.', true); (bad(x) ? els.valCx : els.valCy).focus(); }
+      return null;
+    }
+    return T.pt(x, y);
+  }
+  function readRotate() {
+    var c = readCentre(); if (!c) return null;
+    return { kind: 'rotate', deg: Number(checked('angle', '90')), dir: checked('dir', 'ccw'), centre: c };
+  }
+  function readDilate() {
+    var k = T.parse(els.valK.value);
+    if (!k || k.n === 0 || Math.abs(T.toNumber(k)) > L) { say('Type a scale factor that is not 0, from −10 to 10 (like 2, 0.5 or 1/3).', true); els.valK.focus(); return null; }
+    var c = readCentre(); if (!c) return null;
+    return { kind: 'dilate', k: k, centre: c };
+  }
+  [['reflect', readReflect], ['translate', readTranslate], ['rotate', readRotate], ['dilate', readDilate]].forEach(function (pair) {
+    els[pair[0] + 'Btn'].addEventListener('click', function () { var op = pair[1](); if (op) applyOp(op, false); });
+    els[pair[0] + 'ImgBtn'].addEventListener('click', function () { var op = pair[1](); if (op) applyOp(op, true); });
   });
-  /* typing in a line's box picks that line */
+  /* typing in a line's box picks that line; typing a center picks "the point" */
   els.valA.addEventListener('focus', function () { document.getElementById('axXA').checked = true; });
   els.valB.addEventListener('focus', function () { document.getElementById('axYB').checked = true; });
+  [els.valCx, els.valCy].forEach(function (b) {
+    b.addEventListener('focus', function () { if (!els.cenP.checked) { els.cenP.checked = true; render(); } });
+    b.addEventListener('input', function () { render(); });
+  });
+  [els.cenO, els.cenP].forEach(function (r) { r.addEventListener('change', function () { render(); }); });
+  [[els.kHalf, '1/2'], [els.kTwo, '2'], [els.kThree, '3']].forEach(function (q) {
+    q[0].addEventListener('click', function () { els.valK.value = q[1]; say('Scale factor ' + q[1] + '. Press Dilate.'); });
+  });
+
+  /* "Pick the center on the grid": the next click on the plane sets it (snapped to a whole-number point) */
+  var picking = false;
+  function stopPicking() { picking = false; els.pickBtn.setAttribute('aria-pressed', 'false'); svg.classList.remove('tb-picking'); }
+  function setPicked(p) {
+    stopPicking();
+    els.valCx.value = fmt(p.x).replace('−', '-'); els.valCy.value = fmt(p.y).replace('−', '-');
+    els.cenP.checked = true;
+    render();
+    say('Center set at (' + fmt(p.x) + ', ' + fmt(p.y) + '). Now press ' + (settings.panel === 'dilate' ? 'Dilate.' : 'Rotate.'));
+    announce('Center at ' + spk(p.x) + ', ' + spk(p.y) + '.');
+  }
+  els.pickBtn.addEventListener('click', function () {
+    if (picking) { stopPicking(); say('Picking the center stopped.'); return; }
+    picking = true; els.pickBtn.setAttribute('aria-pressed', 'true'); svg.classList.add('tb-picking');
+    say('Click the grid where the center goes (Escape stops).');
+  });
+  document.addEventListener('keydown', function (ev) { if (picking && ev.key === 'Escape') { stopPicking(); say('Picking the center stopped.'); } });
 
   function setPanel(p) {
     settings.panel = p;
-    els.panelReflect.checked = p === 'reflect'; els.panelTranslate.checked = p === 'translate';
-    els.reflectPanel.hidden = p !== 'reflect'; els.translatePanel.hidden = p !== 'translate';
+    PANELS.forEach(function (k) {
+      var key = k.charAt(0).toUpperCase() + k.slice(1);
+      els['panel' + key].checked = p === k;
+      els[k + 'Panel'].hidden = p !== k;
+    });
+    els.centrePanel.hidden = p !== 'rotate' && p !== 'dilate';
+    els.rotateRow.hidden = p !== 'rotate';
+    els.dilateRow.hidden = p !== 'dilate';
+    if (p !== 'rotate' && p !== 'dilate') stopPicking();
   }
-  [els.panelReflect, els.panelTranslate].forEach(function (r) {
-    r.addEventListener('change', function () { if (r.checked) { setPanel(r.value); persist(); } });
+  [els.panelReflect, els.panelTranslate, els.panelRotate, els.panelDilate].forEach(function (r) {
+    r.addEventListener('change', function () { if (r.checked) { setPanel(r.value); persist(); render(); } });
   });
   els.optCoords.addEventListener('change', function () { settings.coords = els.optCoords.checked; persist(); render(); });
   els.optNumbers.addEventListener('change', function () { settings.numbers = els.optNumbers.value === 'fraction' ? 'fraction' : 'decimal'; persist(); render(); });
@@ -758,10 +1070,105 @@
     onChange: function () { setTimeout(render, 60); }
   });
 
+  /* ---------- a copy of the board for paper and pictures ---------- */
+  /* the board carries every colour and font as attributes, so a copy needs no style sheet; the handles
+     lose their names and focus, and the copy gets ids of its own */
+  function boardCopy(suffix) {
+    var clone = svg.cloneNode(true);
+    ['id', 'class', 'role', 'aria-label'].forEach(function (a) { clone.removeAttribute(a); });
+    clone.querySelectorAll('[tabindex]').forEach(function (n) { ['tabindex', 'role', 'aria-label', 'aria-pressed'].forEach(function (a) { n.removeAttribute(a); }); });
+    clone.querySelectorAll('.tb-hit, .tb-ring').forEach(function (n) { n.parentNode.removeChild(n); });
+    clone.querySelectorAll('[id]').forEach(function (n) { n.setAttribute('id', n.getAttribute('id') + suffix); });
+    clone.querySelectorAll('[clip-path]').forEach(function (n) { n.setAttribute('clip-path', 'url(#tbPlane' + suffix + ')'); });
+    clone.querySelectorAll('[marker-end]').forEach(function (n) { n.setAttribute('marker-end', 'url(#tbArrow' + suffix + ')'); });
+    return clone;
+  }
+  function boardName() {
+    var list = ops();
+    return 'Polygon ' + state.pts.map(function (p, i) { return T.pointText(T.label(i), p, style()); }).join(', ') +
+      (list.length ? '; ' + list.map(function (op) { return T.words(op, style()); }).join(', then ') : '');
+  }
+
+  /* ---------- snapshot: the board and its readout, as a PNG on white ---------- */
+  function snapshotSvg() {
+    var W = 1100, foot = 0, lines = readLines(stagesNow()).filter(function (l) { return l.cls !== 'note'; });
+    var LH = 34, FOOT_TOP = 24;
+    foot = FOOT_TOP + lines.length * LH + 16;
+    var outer = S('svg', { xmlns: SVGNS, width: W, height: W + foot, viewBox: '0 0 ' + W + ' ' + (W + foot) });
+    S('rect', { width: W, height: W + foot, fill: '#fff' }, outer);
+    var clone = boardCopy('Snap');
+    clone.setAttribute('width', W); clone.setAttribute('height', W); clone.setAttribute('x', 0); clone.setAttribute('y', 0);
+    outer.appendChild(clone);
+    lines.forEach(function (l, i) {
+      var t = S('text', { x: 28, y: W + FOOT_TOP + (i + 0.75) * LH, 'font-family': 'Arial, Helvetica, sans-serif', 'font-size': l.cls === 'words' || l.cls === 'rule' ? 26 : 22, 'font-weight': l.cls === 'words' ? 700 : 400, fill: '#16202e' }, outer);
+      t.textContent = l.text;
+    });
+    return { svg: new XMLSerializer().serializeToString(outer), w: W, h: W + foot };
+  }
+  els.snapshotBtn.addEventListener('click', function () {
+    if (!state.closed) return;
+    var s2 = snapshotSvg(), name = 'transformation-' + state.pts.map(function (p, i) { return T.label(i); }).join('') + (nSteps() ? '-' + nSteps() + '-step' + (nSteps() === 1 ? '' : 's') : '') + '.png';
+    ChartSvg.toPngBlob(s2.svg, s2.w, s2.h, function (blob) {
+      ChartSvg.downloadBlob(blob, name);
+      els.snapNote.textContent = 'Saved ' + name + '.';
+    }, function () { els.snapNote.textContent = 'Could not make the picture in this browser.'; });
+  });
+
+  /* ---------- Print board: one landscape Letter page through the print kit ---------- */
+  PrintKit.setPage({ paper: 'letter', orientation: 'landscape', margin: '0.5in' });
+  var built = false;
+  function boardSheet() {
+    var st = stagesNow(), n = nSteps(), img = n ? st[n] : null;
+    var sheet = el('div', 'tb-print');
+    sheet.appendChild(el('h3', '', n ? 'Transformations: ' + (n === 1 ? T.words(ops()[0], style()) : 'a chain of ' + n + ' steps') : 'Transformations'));
+    var pic = el('div', 'tb-pic');
+    var clone = boardCopy('Print');
+    clone.setAttribute('role', 'img');
+    clone.setAttribute('aria-label', state.pts.length ? boardName() : 'An empty coordinate plane from negative 10 to 10');
+    pic.appendChild(clone);
+    sheet.appendChild(pic);
+    var side = el('div', 'tb-side');
+    readLines(st).forEach(function (l) { side.appendChild(el('p', l.cls, l.text)); });
+    if (state.pts.length) {
+      var t = el('table'), thead = el('thead'), head = el('tr');
+      head.appendChild(el('th', '', img ? 'Pre-image' : 'Vertex'));
+      if (img) head.appendChild(el('th', '', n > 1 ? 'Image after ' + n + ' steps' : 'Image'));
+      thead.appendChild(head); t.appendChild(thead);
+      var tb = el('tbody');
+      state.pts.forEach(function (p, i) {
+        var tr = el('tr');
+        tr.appendChild(pointCell('', T.label(i), p));
+        if (img) tr.appendChild(pointCell('', img1(i), img[i], onBoard(img[i]) ? '' : ' (off the board)'));
+        tb.appendChild(tr);
+      });
+      t.appendChild(tb);
+      side.appendChild(t);
+    }
+    sheet.appendChild(side);
+    return sheet;
+  }
+  function buildPrint() {
+    built = true;
+    PrintKit.renderSet(els.printArea, function () { return boardSheet(); },
+      { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
+    return true;
+  }
+  function printIt() { if (state.closed && buildPrint()) window.print(); }
+  els.printBtn.addEventListener('click', printIt);
+  els.previewBtn.addEventListener('click', function () {
+    if (state.closed && buildPrint()) PrintKit.preview({ trigger: els.previewBtn, onPrint: function () { printIt(); } });
+  });
+  /* Ctrl+P prints the board as it is, an empty plane included */
+  window.addEventListener('beforeprint', function () { if (!built) buildPrint(); });
+  window.addEventListener('afterprint', function () { built = false; });
+
   /* ---------- go ---------- */
   loadSettings();
   els.optCoords.checked = settings.coords; els.optNumbers.value = settings.numbers;
   document.getElementById('axX').checked = true;
+  document.getElementById('ang90').checked = true;
+  els.cenO.checked = true;
+  document.getElementById('dirCcw').checked = true;
   setPanel(settings.panel);
   buildBoard();
   render();

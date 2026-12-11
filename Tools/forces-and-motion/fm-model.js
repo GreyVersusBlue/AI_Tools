@@ -31,6 +31,14 @@
      status(s, p)                         { id, text } the status line
      arrowScale(p, room)                  px per N for the arrows: 12, or less so the longest one fits in room
      fmt(v, d), forceWords(v), vecWords(v, unit)
+   Part 3 (AI-269):
+     releaseDue(p, t, releaseAt)          true when a timed release is due: pushing, releaseAt set, t >= releaseAt
+     run(s, p, seconds, { release })      a run whose push is released at `release` seconds (a preset's)
+     PRESETS, presetById(id)              the six setups, each { id, label, m, F, mu, release, say }
+     PREDICT                              the three questions, each { id, question, choices, explain }
+     answer(id)                           a predict question's answer, worked out by running this model:
+                                          'mass' -> 'half' | 'double' | 'same', 'coast' -> 'slower' | 'same' |
+                                          'faster', 'small' -> 'yes' | 'no'
 */
 (function (root) {
   'use strict';
@@ -138,6 +146,11 @@
     return { x: x, v: v, t: t, end: end };
   }
 
+  /* a preset's timed release: the push is let go at the first step that starts at or after releaseAt */
+  function releaseDue(p, t, releaseAt) {
+    return p.pushing !== false && typeof releaseAt === 'number' && isFinite(releaseAt) && t >= releaseAt - EPS;
+  }
+
   function run(s, p, seconds, opts) {
     opts = opts || {};
     var dt = opts.dt || DT;
@@ -146,6 +159,7 @@
     var stopT = null, steps = 0;
     for (var i = 0; i < n; i++) {
       var was = cur.v;
+      if (releaseDue(p, cur.t, opts.release)) p = { m: p.m, F: p.F, mu: p.mu, pushing: false };
       cur = step(cur, p, dt, opts);
       steps++;
       if (stopT === null && !isZero(was) && isZero(cur.v)) {
@@ -192,6 +206,66 @@
     return Math.min(PX_PER_N, room / most);
   }
 
+  /* ── part 3: the presets and the predict answers ──
+     Each preset's `say` is checked against this model by test/fm-lesson.test.mjs (every number in it), so a change
+     to the rules that makes a sentence untrue fails there. Where these differ from the spec's list (science.md
+     S06 item 6) HISTORY.md says why: "Carpet" there (2 kg, 6 N) and "Heavier cart" both sit under the friction
+     limit; Carpet is moved to 1.5 kg and 10 N so it shows a big friction force on a moving cart, and Heavier cart
+     keeps the spec's numbers and says why it does not move. */
+  var PRESETS = [
+    { id: 'smooth', label: 'Push on a smooth floor', m: 2, F: 4, mu: 0.10, release: null,
+      say: 'A 4 N push on a 2 kg cart on a smooth floor. Friction is 1.96 N, so the net force is 2.04 N and the cart speeds up at 1.02 m/s².' },
+    { id: 'heavier', label: 'Heavier cart, same push', m: 4, F: 4, mu: 0.10, release: null,
+      say: 'The same 4 N push on a 4 kg cart on the same floor. Twice the mass presses down twice as hard on the floor, so the most friction can hold back is twice as big: it takes more than 4.90 N to start this cart, and it does not move. Choose No friction to see the mass alone: 1.00 m/s², half the 2 kg cart\'s 2.00 m/s².' },
+    { id: 'small', label: 'Push too small', m: 2, F: 2, mu: 0.10, release: null,
+      say: 'A 2 N push on a 2 kg cart on a smooth floor. It takes more than 2.45 N to start this cart, so it does not move: static friction is exactly as big as the push, pointing the other way, and the net force is 0 N.' },
+    { id: 'ice', label: 'Ice, release the push', m: 2, F: 4, mu: 0.03, release: 3,
+      say: 'A 4 N push on a 2 kg cart on ice, let go at 3 s. Friction on ice is only 0.59 N. After the push is released friction is the only force along the track, so the cart slows only a little, from 5.12 m/s to about 4.86 m/s, before it reaches the end of the track.' },
+    { id: 'coast', label: 'No friction: push, then coast', m: 2, F: 2, mu: 0, release: 2,
+      say: 'A 2 N push on a 2 kg cart with no friction, let go at 2 s. After that the net force is 0 N, so the cart keeps the same speed, 2.00 m/s, until it reaches the end of the track at 7 s.' },
+    { id: 'carpet', label: 'Carpet', m: 1.5, F: 10, mu: 0.50, release: null,
+      say: 'A 10 N push on a 1.5 kg cart on carpet. Friction is 7.35 N, so the net force is only 2.65 N and the cart speeds up at 1.77 m/s². The friction limit is 9.19 N, so a 9 N push would not start it at all.' }
+  ];
+  /* the predict questions (science.md S06 item 7). Their answers come from answer() below, never from here; their
+     explanations' numbers are checked against the model by test/fm-lesson.test.mjs. */
+  var PREDICT = [
+    { id: 'mass', question: 'No friction. The same 4 N push, but the cart has double the mass: 4 kg instead of 2 kg. The acceleration becomes:',
+      choices: [{ id: 'double', label: 'Double' }, { id: 'half', label: 'Half' }, { id: 'same', label: 'The same' }],
+      explain: 'Half: 1.00 m/s² instead of 2.00 m/s². The acceleration is the net force divided by the mass, so the same net force on twice the mass gives half the acceleration.' },
+    { id: 'coast', question: 'The cart rolls at 2.00 m/s with no friction at all, and the push is released. The cart will:',
+      choices: [{ id: 'slower', label: 'Slow down' }, { id: 'same', label: 'Keep its speed' }, { id: 'faster', label: 'Speed up' }],
+      explain: 'It keeps its speed, 2.00 m/s. With no push and no friction the net force is 0 N, so nothing changes the motion: a moving object needs no push to keep moving.' },
+    { id: 'small', question: 'A 2 N push on a 2 kg cart on a smooth floor (friction limit 2.45 N). Does it move?',
+      choices: [{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'No' }],
+      explain: 'No. The 2 N push is less than the 2.45 N friction limit, so static friction is exactly as big as the push, pointing the other way: the net force is 0 N and the cart stays at 0 m.' }
+  ];
+
+  function presetById(id) {
+    for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === id) return PRESETS[i];
+    return null;
+  }
+
+  /* the predict questions' answers, from running the model, never typed */
+  function answer(id) {
+    var rest = { x: 0, v: 0, t: 0 };
+    if (id === 'mass') {
+      /* the same 4 N push with no friction, on 2 kg and on 4 kg */
+      var a1 = forces(rest, { m: 2, F: 4, mu: 0, pushing: true }).a, a2 = forces(rest, { m: 4, F: 4, mu: 0, pushing: true }).a;
+      var r = a2 / a1;
+      return Math.abs(r - 0.5) < 1e-9 ? 'half' : Math.abs(r - 2) < 1e-9 ? 'double' : Math.abs(r - 1) < 1e-9 ? 'same' : null;
+    }
+    if (id === 'coast') {
+      /* rolling at 2 m/s with no friction, the push released: its speed 2 s later */
+      var c = run({ x: 2, v: 2, t: 0 }, { m: 2, F: 2, mu: 0, pushing: false }, 2).state.v;
+      return Math.abs(c - 2) < 1e-9 ? 'same' : c < 2 ? 'slower' : 'faster';
+    }
+    if (id === 'small') {
+      /* a 2 N push on a 2 kg cart on a smooth floor, for 5 s */
+      return run(rest, { m: 2, F: 2, mu: 0.10, pushing: true }, 5).state.x > 0 ? 'yes' : 'no';
+    }
+    return null;
+  }
+
   function fmt(v, d) {
     var s = (Math.round(Math.abs(v) * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d);
     return (v < 0 && Number(s) !== 0 ? '−' : '') + s;
@@ -207,7 +281,8 @@
 
   root.ForcesModel = {
     G: G, STATIC_RATIO: STATIC_RATIO, TRACK: TRACK, DT: DT, STEP_S: STEP_S, PX_PER_N: PX_PER_N,
-    LIMITS: LIMITS, SURFACES: SURFACES, STATUS: STATUS,
+    LIMITS: LIMITS, SURFACES: SURFACES, STATUS: STATUS, PRESETS: PRESETS, PREDICT: PREDICT,
+    presetById: presetById, answer: answer, releaseDue: releaseDue,
     sign: sign, surfaceById: surfaceById, surfaceFor: surfaceFor, clampParams: clampParams, push: push,
     forces: forces, step: step, run: run, status: status, arrowScale: arrowScale,
     fmt: fmt, vecWords: vecWords, forceWords: forceWords

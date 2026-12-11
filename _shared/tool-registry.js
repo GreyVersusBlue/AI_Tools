@@ -1147,8 +1147,9 @@
       title: 'Transformations Board',
       file: 'Tools/138-transformations-board.html',
       category: 'math',
-      /* Coordinates beside the vertices, decimals or fractions, and the open panel. The polygon is never
-         stored. A teacher's own choices; no student data. */
+      /* Coordinates beside the vertices, decimals or fractions, and the open panel (reflect, translate,
+         rotate or dilate). The polygon, the chain of moves and the center are never stored. A teacher's own
+         choices; no student data. */
       keys: [
         { k: 'transb_settings_v1' },
       ],
@@ -1751,6 +1752,10 @@
         { k: 'gbq_settings_v1' },
         { k: 'gbq_tournament_v1' },
       ],
+      /* Questions from a saved map label set (H10 step 4): 046's workspace is read, never written. */
+      reads: [
+        'bmg_workspace_v1',
+      ],
     },
     {
       slug: 'electoral-college-map',
@@ -2338,9 +2343,11 @@
       title: 'States of Matter',
       file: 'Tools/139-states-of-matter.html',
       category: 'science',
-      /* Nothing (a sim writes no localStorage). The energy added, the heater and the cursor are in
-         memory only; part 1 has no share link yet. */
+      /* Nothing (a sim writes no localStorage: SimKit.state). The substance, the mystery substance's
+         two points and whether they are hidden, the energy added, the heater and the speed arrows
+         travel in a ?sim= link or a file (AI-278). */
       keys: [],
+      share: { param: 'sim' },
     },
     {
       slug: 'atom-builder',
@@ -2356,9 +2363,10 @@
       title: 'Forces & Motion',
       file: 'Tools/140-forces-and-motion.html',
       category: 'science',
-      /* Nothing (a sim writes no localStorage). The cart, the push and the floor are in memory only;
-         part 1 has no share link yet. */
+      /* Nothing (a sim writes no localStorage: SimKit.state). The mass, the push, the friction, a
+         timed release and the acceleration graph travel in a ?sim= link or a file (AI-269). */
       keys: [],
+      share: { param: 'sim' },
     },
     {
       slug: 'seasons-and-tilt',
@@ -2374,19 +2382,25 @@
       title: 'Food Web',
       file: 'Tools/141-food-web.html',
       category: 'science',
-      /* Nothing yet: part 1 (AI-235) has only the preset Ocean web, and which species are taken out
-         and how far the ripple has gone are in memory only. Part 3 adds the teacher's own web,
-         food-web:custom:v1 (teacher content, not student data), with share: { param: 'web' }. */
-      keys: [],
+      share: { param: 'web' },
+      /* The teacher's own web from Build my own (part 3, AI-286): { name, species: [{ id, name, kind,
+         eats }] }, teacher content, not student data, so the year-end rollover keeps it. The presets
+         store nothing; which species are taken out and how far the ripple has gone are in memory only.
+         ?web= carries the same object, validated by WebModel.validate. */
+      keys: [
+        { k: 'food-web:custom:v1' },
+      ],
     },
     {
       slug: 'energy-skate-ramp',
       title: 'Energy Skate Ramp',
       file: 'Tools/144-energy-skate-ramp.html',
       category: 'science',
-      /* Nothing (a sim writes no localStorage). The run, the start and the mass are in memory only;
-         part 1 has no share link. */
+      /* Nothing (a sim writes no localStorage: SimKit.state). The track (and a drawn track's six points),
+         the place, friction, mass, start, the h = 0 line and the two Show choices travel in a ?sim= link
+         or a file (AI-287). */
       keys: [],
+      share: { param: 'sim' },
     },
     {
       slug: 'supply-and-demand',
@@ -2403,8 +2417,9 @@
       file: 'Tools/146-natural-selection.html',
       category: 'science',
       /* Nothing (a sim writes no localStorage). The run (its seed, the moths, the chart) is in memory only.
-         Part 1 has no share link; part 3 adds ?sim= through SimKit.state. */
+         The example, the run's seed and the settings travel in a ?sim= link or a file (SimKit.state, AI-290). */
       keys: [],
+      share: { param: 'sim' },
     },
     {
       slug: 'virtual-lab-bench',
@@ -2422,6 +2437,15 @@
       category: 'science',
       /* Nothing (a sim writes no localStorage). Where the ray box, the mirror and the slab are, the angle, the material
          and the switches are in memory only; part 1 has no share link. */
+      keys: [],
+    },
+    {
+      slug: 'circuit-builder',
+      title: 'Circuit Builder',
+      file: 'Tools/149-circuit-builder.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage). The chosen preset, the switch, the chosen part and the two toggles
+         are in memory only; part 1 has no share link (the ?circuit= link comes with part 3). */
       keys: [],
     },
     {

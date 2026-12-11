@@ -22,7 +22,19 @@
        ... remote.push() whenever the state changed ...
 
    The phone opens Tools/remote/remote.html (the generic page), scans the code
-   and sees the pad. 010's, 087's and 004's own pages are unchanged by this file.
+   and sees the pad.
+
+   RAW MODE (part 2): A TOOL THAT KEEPS ITS OWN PHONE PAGE. 010 and 004 have
+   their own phone pages and their own messages, and keep both. They call
+       var remote = Remote.host({ raw: true, label: 'timer', onMessage: fn });
+   and get the heartbeat and the new code on a drop, nothing else: no hello, no
+   declared commands, no state; every message that is not a ping or a pong goes
+   to `onMessage` as it arrived, and `remote.send(msg)` sends the tool's own
+   message (false when there is no open link). The board pings only once the
+   phone has pinged it first (Remote.answerPings on the phone page, below): a
+   phone page from before this never pings, so it is never sent a ping it would
+   try to draw, and its link is watched by the channel's own close as before.
+   087 still has its own wrapper (BACKLOG rank 9 moves it).
 
    A DROPPED LINK CANNOT COME BACK BY ITSELF. The pairing is manual (the codes
    travel by camera; there is no server), and a WebRTC connection's codes are
@@ -51,18 +63,23 @@
          ready when `controller.ready` resolves (and onOffer fires).
          opts: title, commands, stateView, state(), onCommand(id, arg),
                heartbeatMs (3000), timeoutMs (9000), label ('gvb-remote'),
-               channel (RemoteChannel), timers ({ now, setInterval, clearInterval })
+               channel (RemoteChannel), timers ({ now, setInterval, clearInterval }),
+               raw (false) with onMessage(msg): see RAW MODE above
        controller: offerPayload, ready, applyAnswer(text) -> Promise,
          push(), status(), onStatus(fn(status)), onOffer(fn(offerPayload)),
-         reoffer() -> Promise, close(), stats() { dropped, reoffers }
+         reoffer() -> Promise, close(), stats() { dropped, reoffers },
+         send(msg) -> bool (raw mode only)
          status: 'waiting' | 'connected' | 'reconnecting' | 'closed'
        Remote.join(offerPayload, opts) -> Promise<session>   (the phone side)
          session: answerPayload, status(), onStatus(fn), onHello(fn(hello)),
          onState(fn(state)), onAck(fn(id, ok)), send(id, arg) -> bool, close()
        Remote.mountPairing(container, controller, opts) -> { el, redraw(), destroy() }
          opts.joinUrl overrides the phone page's address shown in the panel.
+       Remote.answerPings(api), Remote.isBeat(msg): the phone half of raw mode.
        Remote.cleanCommands / cleanStateView / cleanState / checkCommand /
-         readHello: the validators, pure, exported for the tests.
+         readHello: the validators, pure, exported for the tests. A number
+         argument with a `step` is held to it (from `min`, or 0) by the board
+         as well as by the phone's box.
 
    No storage here (the phone page keeps `gvb-remote:last` itself), nothing
    leaves the two devices, and no STUN/TURN: webrtc-pair.js's host candidates
@@ -95,7 +112,7 @@
     }
     if (a.kind === 'choice') {
       if (!Array.isArray(a.choices)) return null;
-      var seen = {}, choices = [];
+      var seen = Object.create(null), choices = [];
       a.choices.slice(0, MAX_CHOICES).forEach(function (c) {
         var s = str(c, 60);
         if (s && !seen[s]) { seen[s] = true; choices.push(s); }
@@ -108,7 +125,7 @@
   /** The command list as it may cross the wire: known fields only, ids unique and well formed. */
   function cleanCommands(list) {
     if (!Array.isArray(list)) return [];
-    var seen = {}, out = [];
+    var seen = Object.create(null), out = [];
     list.slice(0, MAX_COMMANDS).forEach(function (c) {
       if (!c || typeof c !== 'object') return;
       if (typeof c.id !== 'string' || !ID_RE.test(c.id) || seen[c.id]) return;
@@ -132,7 +149,7 @@
 
   function cleanStateView(list) {
     if (!Array.isArray(list)) return [];
-    var seen = {}, out = [];
+    var seen = Object.create(null), out = [];
     list.slice(0, MAX_VIEW).forEach(function (v) {
       if (!v || typeof v !== 'object' || typeof v.key !== 'string' || !ID_RE.test(v.key) || seen[v.key]) return;
       var label = str(v.label, 60);
@@ -171,6 +188,11 @@
       if (num(msg.arg) === null) return null;
       if (a.min !== undefined && msg.arg < a.min) return null;
       if (a.max !== undefined && msg.arg > a.max) return null;
+      if (a.step !== undefined) {
+        // the phone's box steps by `step` from `min`; the board holds it to that
+        var k = (msg.arg - (a.min !== undefined ? a.min : 0)) / a.step;
+        if (Math.abs(k - Math.round(k)) > 1e-9) return null;
+      }
       return { id: cmd.id, arg: msg.arg };
     }
     if (a.kind === 'choice') return a.choices.indexOf(msg.arg) >= 0 ? { id: cmd.id, arg: msg.arg } : null;
@@ -224,11 +246,13 @@
     var label = typeof opts.label === 'string' && opts.label ? opts.label : 'gvb-remote';
     var every = opts.heartbeatMs > 0 ? opts.heartbeatMs : 3000;
     var timeout = opts.timeoutMs > 0 ? opts.timeoutMs : 9000;
+    var raw = opts.raw === true;
     var title = str(opts.title, 80) || 'Remote';
     var commands = cleanCommands(opts.commands);
     var stateView = cleanStateView(opts.stateView);
     var listeners = { status: [], offer: [] };
     var gen = 0, api = null, status = 'waiting', closed = false;
+    var peerBeats = false; // raw mode: the phone has shown it answers pings
     var stats = { dropped: 0, reoffers: 0 };
 
     var beat = heartbeat(timers, every, timeout, function (m) { if (api) api.send(m); }, function () { lost(); });
@@ -250,8 +274,14 @@
 
     function handle(m) {
       if (!m || typeof m !== 'object') return;
+      if (raw && m.t === 'ping' && !peerBeats) { peerBeats = true; beat.start(); }
       if (m.t === 'ping') { api.send({ t: 'pong' }); return; }
       if (m.t === 'pong') return;
+      if (raw) {
+        try { if (typeof opts.onMessage === 'function') opts.onMessage(m); }
+        catch (e) { /* the tool's own handler; a throw must not stop the channel */ }
+        return;
+      }
       if (m.t !== 'cmd') return;
       var run = checkCommand(m, commands);
       if (!run) { stats.dropped++; return; }
@@ -268,6 +298,7 @@
 
     function open() {
       var my = ++gen;
+      peerBeats = false;
       if (ctrl.offerPayload) { ctrl.offerPayload = null; emit('offer', null); }
       var p = RC.host(label).then(function (a) {
         if (my !== gen || closed) { a.close(); return ctrl; }
@@ -276,6 +307,7 @@
         a.onOpen(function () {
           if (my !== gen || closed) return;
           setStatus('connected');
+          if (raw) return; // no hello, and no heartbeat until the phone pings (an older phone page never does)
           a.send({ t: 'hello', v: VERSION, title: title, commands: commands, stateView: stateView, state: currentState() });
           beat.start();
         });
@@ -308,8 +340,15 @@
         return Promise.resolve(api.applyAnswer(t));
       },
       push: function () {
-        if (api && status === 'connected') api.send({ t: 'state', state: currentState() });
+        if (!raw && api && status === 'connected') api.send({ t: 'state', state: currentState() });
       },
+      /** Raw mode: a tool's own message, as it always sent it. False when there is no open link. */
+      send: function (m) {
+        if (!raw || !api || status !== 'connected' || !api.isOpen()) return false;
+        api.send(m);
+        return true;
+      },
+      raw: raw,
       status: function () { return status; },
       onStatus: function (fn) { listeners.status.push(fn); },
       onOffer: function (fn) { listeners.offer.push(fn); },
@@ -398,6 +437,21 @@
         close: function () { closed = true; beat.stop(); a.close(); setStatus('closed'); }
       };
     });
+  }
+
+  /* ── raw mode, the phone half ───────────────────────────────────────────
+     A tool's own phone page (010's remote.html, 004's mirror.html) keeps its
+     own messages and its own look. Two lines make it heartbeat-aware:
+         Remote.answerPings(join);                       // after RemoteChannel.join
+         join.onMessage(function (m) { if (Remote.isBeat(m)) return; ... });
+     It says { t:'ping' } once when the channel opens, which is how the board
+     learns this phone answers pings, and answers each ping with a pong. */
+  function isBeat(m) { return !!m && typeof m === 'object' && (m.t === 'ping' || m.t === 'pong'); }
+  function answerPings(api) {
+    api.onOpen(function () { api.send({ t: 'ping' }); });
+    api.onMessage(function (m) { if (m && typeof m === 'object' && m.t === 'ping') api.send({ t: 'pong' }); });
+    if (api.isOpen && api.isOpen()) api.send({ t: 'ping' });
+    return api;
   }
 
   /* ── the host-side panel ─────────────────────────────────────────────── */
@@ -516,6 +570,8 @@
     cleanState: cleanState,
     checkCommand: checkCommand,
     readHello: readHello,
+    isBeat: isBeat,
+    answerPings: answerPings,
     STATUS_TEXT: STATUS_TEXT
   };
 })(typeof window !== 'undefined' ? window : globalThis);

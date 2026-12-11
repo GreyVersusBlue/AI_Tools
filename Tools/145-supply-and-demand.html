@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Supply &amp; Demand Simulator</title>
-<meta name="description" content="A supply and demand graph on the projector: drag the demand or supply line, or press the arrow keys, and the market price and quantity move to the new equilibrium; add a price ceiling or floor and the shortage or surplus is shaded and counted.">
+<meta name="description" content="A supply and demand graph on the projector: drag the demand or supply line, or press the arrow keys, and the market price and quantity move to the new equilibrium; add a price ceiling or floor and the shortage or surplus is shaded and counted; 20 scenario cards to predict and reveal, and a printable graph sheet, cards and key.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/145-supply-and-demand.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/145-supply-and-demand.html">
 <meta property="og:title" content="Supply &amp; Demand Simulator — AsPerMyLessonPlan.com">
-<meta property="og:description" content="A supply and demand graph on the projector: drag the demand or supply line, or press the arrow keys, and the market price and quantity move to the new equilibrium; add a price ceiling or floor and the shortage or surplus is shaded and counted.">
+<meta property="og:description" content="A supply and demand graph on the projector: drag the demand or supply line, or press the arrow keys, and the market price and quantity move to the new equilibrium; add a price ceiling or floor and the shortage or surplus is shaded and counted; 20 scenario cards to predict and reveal, and a printable graph sheet, cards and key.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Supply &amp; Demand Simulator — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="A supply and demand graph on the projector: drag the demand or supply line, or press the arrow keys, and the market price and quantity move to the new equilibrium; add a price ceiling or floor and the shortage or surplus is shaded and counted.">
+<meta name="twitter:description" content="A supply and demand graph on the projector: drag the demand or supply line, or press the arrow keys, and the market price and quantity move to the new equilibrium; add a price ceiling or floor and the shortage or surplus is shaded and counted; 20 scenario cards to predict and reveal, and a printable graph sheet, cards and key.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M6 5 V27 H28' fill='none' stroke='%231b1f24' stroke-width='2'/%3E%3Cpath d='M9 8 L26 25' stroke='%231f5fa8' stroke-width='3'/%3E%3Cpath d='M9 25 L26 8' stroke='%23b4531a' stroke-width='3'/%3E%3C/svg%3E">
 <!-- 145 Supply & Demand Simulator (improvement list H15, AI-239, 2026-12-07). A teacher-run projector graph on the
@@ -26,9 +26,15 @@
      said to copy 080's head and board layout; since S01 the kit is the site's one way to build a draggable projector
      interactive (its drag, controls, readouts, announcer, snapshot and fullscreen), so the page stands on it instead.
 
-     PART 1 OF TWO (the spec's split): the model, the chart, dragging, keys and steppers, and the price control line.
-     The 20 scenario cards (face down, predict, Reveal applies the shift) and print (a blank graph sheet and the cards
-     with a key, through PrintKit with Preview) are part 2; BACKLOG.md's 145 section says what is left.
+     BUILT IN TWO PARTS (the spec's split). Part 1 (AI-239): the model, the chart, dragging, keys and steppers, and the
+     price control line. Part 2 (AI-267): the 20 scenario cards and print. A card is data in
+     Tools/supply-demand-simulator/sds-scenarios.js; "Show card" puts the market back at the start and shows the card
+     face down through the kit's predict gate (the card's words and its choices, nothing moved); the teacher taps
+     what the class said, and Reveal applies the card through SupplyDemandModel.applyScenario (a line shifted 2 steps,
+     both lines for the two "both" cards, a ceiling or floor $15 from the price for the two controls), so the old
+     and new equilibrium are on the picture with the answer and its one-sentence reason beside it. Print (through
+     the print kit, with Preview) gives a blank graph sheet, the cards to cut apart, and the
+     answer key; the "Print" choice picks all three, the graph sheet alone, or the cards and key.
 
      Every number comes from ONE place, Tools/supply-demand-simulator/sds-model.js (SupplyDemandModel), pure and held
      by Tools/supply-demand-simulator/test/sds-model.test.mjs: demand P = a - bQ, supply P = c + dQ, the equilibrium,
@@ -44,7 +50,7 @@
      $1, Shift $5); when it binds, the gap between quantity supplied and quantity demanded at that price is shaded
      and labelled "Shortage of N" or "Surplus of N". Every label is placed by measuring it (getBBox) against the
      labels already placed, the tick labels and the handles, so none overlaps another; stage text is 20 logical px or
-     more, the line, point and gap labels 26 or 28, which is 24 px or more as drawn at 1280 by 720.
+     more, and the line, point, gap, control and quantity labels 28, which is 24 px or more as drawn at 1280 by 720.
 
      Nothing is stored on this device (a sim writes no localStorage); the page always opens at the defaults. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
@@ -53,6 +59,8 @@
 <link rel="stylesheet" href="../_shared/base.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/sim-kit.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
 <style>
   [hidden] { display: none !important; }
   body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
@@ -68,15 +76,15 @@
     --sd-hatch: #0d0f12; --sd-ghost: #7d8692; }
   #svg text { font-size: 20px; fill: var(--ink); }
   #svg .sd-tick { font-size: 20px; fill: var(--muted); }
-  #svg .sd-axis { font-size: 24px; font-weight: 700; }
+  #svg .sd-axis { font-size: 28px; font-weight: 700; }
   #svg .sd-lab { font-size: 28px; font-weight: 700; paint-order: stroke; stroke: var(--card); stroke-width: 6px; stroke-linejoin: round; }
   #svg .sd-lab-d { fill: var(--sd-demand); }
   #svg .sd-lab-s { fill: var(--sd-supply); }
   #svg .sd-lab-ghost { fill: var(--muted); }
   #svg .sd-lab-e { fill: var(--ink); }
   #svg .sd-lab-gap { fill: var(--sd-gap); }
-  #svg .sd-lab-ctl { font-size: 24px; fill: var(--sd-control); }
-  #svg .sd-lab-q { font-size: 22px; font-weight: 700; fill: var(--ink); }
+  #svg .sd-lab-ctl { font-size: 28px; fill: var(--sd-control); }
+  #svg .sd-lab-q { font-size: 28px; font-weight: 700; fill: var(--ink); }
   .sd-grid { stroke: var(--line); stroke-width: 1; }
   .sd-axisline { stroke: var(--ink); stroke-width: 2.5; }
   .sd-demand { stroke: var(--sd-demand); stroke-width: 5; stroke-linecap: round; }
@@ -107,6 +115,41 @@
   #outs .sim-readout > .sim-value { font-size: 1.6rem; }
   #outs [data-sim-part="value"] { white-space: normal; text-align: right; }
   .sd-note-side { margin: 0; font-size: 1.1rem; color: var(--muted); }
+
+  /* the scenario cards: the card on show is read from the back of the room, 24 px and up */
+  #panel .sim-predict, #panel .sim-predict-q, #panel .sim-predict-choice { font-size: 1.5rem; }
+  #panel .sim-predict-q { line-height: 1.3; }
+  #panel .sim-predict-explain, #panel .sim-predict-answer, #panel .sim-predict-chosen { font-size: 1.5rem; line-height: 1.3; }
+  #panel .sim-predict-actions .sim-btn { font-size: 1.5rem; }
+  .sd-pick { display: inline-flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; min-width: 0; max-width: 100%; }
+  .sd-pick select { max-width: 100%; min-width: 0; font: inherit; padding: 0.25rem; }
+  .sd-printbox { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  .sd-printbox h2 { margin: 0; font-size: 1.25rem; }
+  .sd-printbox label { font-weight: 600; }
+  .sd-printbox select { max-width: 100%; min-width: 0; font: inherit; padding: 0.3rem; }
+  .sd-printbtns { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+  /* the printed sheets: black on white, sized in points (paper only; #printArea.pk-paper) */
+  .sds-print { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .sds-print h1 { font-family: Georgia, "Times New Roman", serif; font-size: 17pt; margin: 0 0 4pt; }
+  .sds-print h2 { font-family: Georgia, "Times New Roman", serif; font-size: 14pt; margin: 0 0 6pt; }
+  .sds-print .sds-who { font-size: 11pt; margin: 0 0 8pt; display: flex; gap: 24pt; }
+  .sds-print .sds-blank { display: inline-block; border-bottom: 0.8pt solid #000; min-width: 2in; }
+  .sds-print .sds-graph { break-inside: avoid; page-break-inside: avoid; margin: 0 0 8pt; }
+  .sds-print .sds-graph svg { display: block; width: 100%; max-width: 5.5in; height: auto; }
+  .sds-print .sds-graph p { font-size: 11pt; margin: 3pt 0 0; }
+  .sds-print .sds-graph p .sds-blank { min-width: 0; width: 60%; }
+  .sds-print .sds-pcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
+  .sds-print .sds-pcard { break-inside: avoid; page-break-inside: avoid; box-sizing: border-box; min-height: 1.78in; padding: 8pt 10pt;
+    border: 1pt dashed #000; overflow-wrap: anywhere; }
+  .sds-print .sds-pcard .sds-num { font-size: 9.5pt; margin: 0 0 3pt; }
+  .sds-print .sds-pcard .sds-mkt { font-size: 12pt; font-weight: 700; margin: 0 0 4pt; }
+  .sds-print .sds-pcard .sds-txt { font-size: 12pt; margin: 0; line-height: 1.3; }
+  .sds-print .sds-pcard .sds-ask { font-size: 9.5pt; margin: 5pt 0 0; font-style: italic; }
+  .sds-print table { border-collapse: collapse; width: 100%; font-size: 8.5pt; }
+  .sds-print caption { text-align: left; font-size: 9.5pt; margin-bottom: 4pt; }
+  .sds-print th, .sds-print td { border: 0.6pt solid #000; padding: 2.5pt 4pt; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  .sds-print tr { break-inside: avoid; page-break-inside: avoid; }
 </style>
 </head>
 <body>
@@ -123,6 +166,10 @@
     <button type="button" class="sim-btn" id="reset">Reset</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
+    <span class="sd-pick"><label for="cardPick">Scenario card</label>
+      <select id="cardPick"></select></span>
+    <button type="button" class="sim-btn" id="showCard">Show card</button>
+    <button type="button" class="sim-btn" id="nextCard">Next card</button>
   </div>
   <div id="simApp" class="sim-app">
     <div id="stage" class="sim-stage paper-sheet">
@@ -133,13 +180,30 @@
       <div id="ctl"></div>
       <p class="sd-note-side">Drag a line's round handle, or focus it and press Left or Right: each step shifts the line left or right, which moves it $5 up or down the price axis. A shift that would push the market off the chart is refused. The price control's handle moves with Up and Down ($1, Shift $5).</p>
       <p class="sd-note-side">Demand is the solid line, supply the dashed one. Once a line moves, D1, S1 and E1 show where the market started.</p>
+      <p class="sd-note-side">Show card puts the market back at the start and shows the card: the class predicts, you tap what they said, then Reveal moves the lines. Most cards change one thing at a time; in a real market several things can change at once, as cards 17 and 18 show.</p>
+      <section class="sd-printbox" aria-labelledby="printH">
+        <h2 id="printH">Print</h2>
+        <label for="printWhat">What to print</label>
+        <select id="printWhat">
+          <option value="all">Graph sheet, cards and key</option>
+          <option value="graph">Blank graph sheet</option>
+          <option value="cards">Cards and key</option>
+        </select>
+        <div class="sd-printbtns">
+          <button type="button" class="secondary sim-btn" id="preview">Preview pages</button>
+          <button type="button" class="sim-btn" id="print">Print</button>
+        </div>
+      </section>
     </div>
   </div>
 </main>
+<div id="printArea" class="pk-paper"></div>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="supply-demand-simulator/sds-model.js"></script>
+<script src="supply-demand-simulator/sds-scenarios.js"></script>
 <script>
 (function () {
   'use strict';
@@ -529,6 +593,7 @@
     announcer.announce('Undone. ' + describe(), { throttleMs: 0 });
   }
   function reset() {
+    if (gate) gate.close();
     S.market = M.market(); S.start = M.market(); S.ctl = { kind: 'none', price: 30 }; S.undo = [];
     refresh();
     announcer.announce('Back to the start. ' + describe(), { throttleMs: 0 });
@@ -607,6 +672,156 @@
     }
   });
 
+  /* ── the scenario cards: shown face down, the class predicts, Reveal applies the card ── */
+  var CARDS = SupplyDemandScenarios.CARDS, panelEl = $('panel'), pick = $('cardPick');
+  function cardAt(id) { for (var i = 0; i < CARDS.length; i++) if (CARDS[i].id === id) return i; return -1; }
+  CARDS.forEach(function (c, i) {
+    var o = document.createElement('option');
+    o.value = c.id;
+    o.textContent = 'Card ' + (i + 1) + ': ' + c.market;
+    pick.appendChild(o);
+  });
+  function cardQuestion(c, i) { return 'Card ' + (i + 1) + ' of ' + CARDS.length + ', ' + c.market.charAt(0).toLowerCase() + c.market.slice(1) + '. ' + c.text; }
+  /* what Reveal does, worked out from the starting market (the same one Show card put back) */
+  function cardResult(c) { return M.applyScenario(M.market(), c); }
+  var gate = window.gate = SimKit.predict(panelEl, {
+    prompts: CARDS.map(function (c, i) {
+      return {
+        id: c.id, question: cardQuestion(c, i), choices: M.scenarioChoices(c), answer: M.scenarioAnswer(c),
+        explain: function () { return c.why + ' ' + M.scenarioResultWords(c, cardResult(c)); }
+      };
+    }),
+    announcer: announcer,
+    /* the card is on show: the market goes back to the start, nothing moved yet (Undo brings back what was there) */
+    onShow: function (p) {
+      pushUndo();
+      S.market = M.market(); S.start = M.market(); S.ctl = { kind: 'none', price: S.ctl.price };
+      pick.value = p.id;
+      refresh();
+    },
+    onReveal: function (res) {
+      var c = CARDS[cardAt(res.prompt)], r = cardResult(c);
+      if (!r.ok) return;
+      pushUndo();
+      S.market = r.market; S.start = M.market();
+      S.ctl = r.ctl.kind === 'none' ? { kind: 'none', price: S.ctl.price } : { kind: r.ctl.kind, price: r.ctl.price };
+      refresh();
+    }
+  });
+  panelEl.insertBefore(gate.el, panelEl.firstChild);
+  /* Next card: the one after the card last shown (the first press shows the card in the picker) */
+  var shownOnce = false;
+  function showCard(id) { shownOnce = true; gate.show(id); }
+  function nextCard() {
+    var i = Math.max(0, cardAt(pick.value));
+    showCard(CARDS[shownOnce ? (i + 1) % CARDS.length : i].id);
+  }
+  $('showCard').addEventListener('click', function () { showCard(pick.value); });
+  $('nextCard').addEventListener('click', nextCard);
+
+  /* ── print: a blank graph sheet, the cards to cut apart, the answer key (letter, portrait) ── */
+  function h(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  /* a blank graph: the same 0..100 chart, gridlines every 10, in black */
+  function blankGraph() {
+    var W = 620, H = 364, L = 70, R = 600, T = 14, B = 320, kx = (R - L) / 100, ky = (B - T) / 100;
+    var g = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'A blank graph: price ($) up the side, quantity along the bottom, each 0 to 100' });
+    for (var v = 0; v <= 100; v += 10) {
+      el('line', { x1: L + v * kx, y1: T, x2: L + v * kx, y2: B, stroke: '#000', 'stroke-width': v ? 0.6 : 1.6, 'stroke-opacity': v ? 0.45 : 1 }, g);
+      el('line', { x1: L, y1: B - v * ky, x2: R, y2: B - v * ky, stroke: '#000', 'stroke-width': v ? 0.6 : 1.6, 'stroke-opacity': v ? 0.45 : 1 }, g);
+      el('text', { x: L + v * kx, y: B + 20, 'text-anchor': 'middle', 'font-size': 14, fill: '#000', 'font-family': 'Arial, sans-serif' }, g, String(v));
+      el('text', { x: L - 8, y: B - v * ky + 5, 'text-anchor': 'end', 'font-size': 14, fill: '#000', 'font-family': 'Arial, sans-serif' }, g, String(v));
+    }
+    el('text', { x: (L + R) / 2, y: H - 8, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 700, fill: '#000', 'font-family': 'Arial, sans-serif' }, g, 'Quantity');
+    el('text', { x: 0, y: 0, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 700, fill: '#000', 'font-family': 'Arial, sans-serif',
+      transform: 'translate(20 ' + ((T + B) / 2) + ') rotate(-90)' }, g, 'Price ($)');
+    return g;
+  }
+  function graphPage() {
+    var pg = h('section', 'pk-page sds-graphs');
+    pg.appendChild(h('h1', '', 'Supply and demand: graph sheet'));
+    var who = h('p', 'sds-who');
+    ['Name', 'Date'].forEach(function (w) { var sp = h('span', '', w + ' '); sp.appendChild(h('span', 'sds-blank')); who.appendChild(sp); });
+    pg.appendChild(who);
+    pg.appendChild(h('p', 'sds-who', 'Draw the market before and after the card. For a price ceiling or floor, draw the legal price as a line.'));
+    for (var k = 0; k < 2; k++) {
+      var box = h('div', 'sds-graph');
+      var top = h('p', '', 'Card number '); top.appendChild(h('span', 'sds-blank')); box.appendChild(top);
+      box.appendChild(blankGraph());
+      var a = h('p', '', 'Which line shifts, and which way? '); a.appendChild(h('span', 'sds-blank')); box.appendChild(a);
+      var b = h('p', '', 'What happens to price and quantity? '); b.appendChild(h('span', 'sds-blank')); box.appendChild(b);
+      pg.appendChild(box);
+    }
+    return pg;
+  }
+  function cardPages() {
+    var pages = [];
+    for (var at = 0; at < CARDS.length; at += 10) {
+      var pg = h('section', 'pk-page');
+      pg.appendChild(h('h2', '', 'Scenario cards ' + (at + 1) + ' to ' + Math.min(CARDS.length, at + 10) + ': cut along the dashed lines'));
+      var grid = h('div', 'sds-pcards');
+      CARDS.slice(at, at + 10).forEach(function (c, j) {
+        var card = h('div', 'sds-pcard');
+        card.appendChild(h('p', 'sds-num', 'Card ' + (at + j + 1)));
+        card.appendChild(h('p', 'sds-mkt', c.market));
+        card.appendChild(h('p', 'sds-txt', c.text));
+        card.appendChild(h('p', 'sds-ask', c.curve === 'control' ? 'What does the law do to the market?' : c.curve === 'both' ? 'Which lines shift? What happens to price and quantity?' : 'Which line shifts? What happens to price and quantity?'));
+        grid.appendChild(card);
+      });
+      pg.appendChild(grid);
+      pages.push(pg);
+    }
+    return pages;
+  }
+  function keyPage() {
+    var pg = h('section', 'pk-page sds-key');
+    pg.appendChild(h('h2', '', 'Answer key'));
+    var t = h('table'), cap = h('caption', '', 'Price is the price paid and quantity the amount bought and sold. For cards 17 and 18 one change depends on which shift is bigger.');
+    t.appendChild(cap);
+    var hr = h('tr');
+    ['Card', 'What happens', 'Price', 'Quantity', 'Why'].forEach(function (w) { var th = h('th', '', w); th.scope = 'col'; hr.appendChild(th); });
+    var thead = h('thead'); thead.appendChild(hr); t.appendChild(thead);
+    var tb = h('tbody');
+    CARDS.forEach(function (c, i) {
+      var tr = h('tr');
+      [String(i + 1) + '. ' + c.market, M.scenarioWhatWords(c), M.trendWord(c.price), M.trendWord(c.quantity), c.why].forEach(function (w) { tr.appendChild(h('td', '', w)); });
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    pg.appendChild(t);
+    return pg;
+  }
+  function buildSheet() {
+    var what = $('printWhat').value, root = h('div', 'sds-print');
+    root.setAttribute('data-print', what);
+    if (what !== 'cards') root.appendChild(graphPage());
+    if (what !== 'graph') { cardPages().forEach(function (pg) { root.appendChild(pg); }); root.appendChild(keyPage()); }
+    return root;
+  }
+  /* Print builds the sheet and prints; Preview builds it and opens the kit's preview; Ctrl+P, which presses
+     neither, gets the sheet on beforeprint (the same three ways in as SimKit.mountPrint, written out so the
+     preview-adopters suite can hold the wiring) */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var built = false;
+  function buildPrint() {
+    built = true;
+    var area = $('printArea');
+    while (area.firstChild) area.removeChild(area.firstChild);
+    area.appendChild(buildSheet());
+    return true;
+  }
+  function printIt() { if (buildPrint()) window.print(); }
+  $('print').addEventListener('click', printIt);
+  $('preview').addEventListener('click', function () {
+    if (buildPrint()) PrintKit.preview({ trigger: $('preview'), onPrint: function () { printIt(); } });
+  });
+  window.addEventListener('beforeprint', function () { if (!built) buildPrint(); });
+  window.addEventListener('afterprint', function () { built = false; });
+
   /* ── snapshot ── */
   $('shot').addEventListener('click', function () {
     var e = M.equilibrium(S.market);
@@ -616,12 +831,12 @@
 
   window.mounted = SimKit.mountStage($('simApp'), {
     fullscreenButton: $('full'),
-    hotkeys: { r: reset, u: undo }
+    hotkeys: { r: reset, u: undo, p: nextCard }
   });
 
   /* for the suite */
   window.sd = { state: S, refresh: refresh, shiftBy: shiftBy, setSlope: setSlope, setControl: setControl, undo: undo, reset: reset,
-    describe: describe, X: X, Y: Y, handlePoint: handlePoint, dropped: function () { return dropped.slice(); },
+    describe: describe, X: X, Y: Y, handlePoint: handlePoint, cards: CARDS, showCard: showCard, nextCard: nextCard, buildSheet: buildSheet, buildPrint: buildPrint, dropped: function () { return dropped.slice(); },
     geometry: { PX0: PX0, PX1: PX1, PY0: PY0, PY1: PY1, KX: KX, KY: KY } };
 
   drawGrid();

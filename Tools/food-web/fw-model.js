@@ -18,8 +18,11 @@
      WebModel.sentences(web, result) [[sentence, ...] for each round], the words the page shows
      WebModel.statusWords(status)    'may disappear', 'may decrease', ... ('' for stable)
      WebModel.pyramid(E1, pct, n)    the energy at levels 1..n: E1 x (pct/100)^(k-1)
+     WebModel.kcal(v)                that energy as text: '10,000', '0.0625' (exact, no rounding shown)
      WebModel.validate(obj)          a clean copy of a web, or null; WebModel.problems(obj) says why
-     WebModel.LIMITS                 { species: 24, name: 30 }
+     WebModel.LIMITS                 { species: 24, name: 30, levels: 5 }. A web more than 5 levels tall is refused
+                                     (part 3, AI-286): the energy pyramid and the exact kcal are drawn for 5, and real
+                                     food chains are rarely longer
 
    THE RIPPLE (the spec's rules, S09 item 2). Every species starts `stable`; the removed ones are
    `removed`. Each round looks only at the round before. Loss weights: removed or collapse 1,
@@ -38,7 +41,7 @@
 (function (root) {
   'use strict';
 
-  var LIMITS = { species: 24, name: 30 };
+  var LIMITS = { species: 24, name: 30, levels: 5 };
   var WEIGHT = { removed: 1, collapse: 1, decrease: 0.5, slight: 0.25 };
   var WORDS = {
     removed: 'removed', collapse: 'may disappear', decrease: 'may decrease',
@@ -152,11 +155,29 @@
       if (out.length) parts.push(join(out.map(name)) + (out.length > 1 ? ' are' : ' is') + ' gone');
       if (dis.length) parts.push(join(dis.map(name)) + ' may disappear');
       if (less.length) parts.push(join(less.map(name)) + ' may decrease');
-      return (status === 'slight' ? 'a small part of its food is affected: ' : 'it may lose much of its food: ') + join(parts);
+      /* the parts each hold an "and" of their own, so two or more are joined with commas: "krill is gone, and herring and
+         squid may decrease" */
+      var said = parts.length > 1 ? parts.slice(0, -1).join(', ') + ', and ' + parts[parts.length - 1] : parts[0];
+      return (status === 'slight' ? 'it may lose a little of its food, because ' : 'it may lose much of its food, because ') + said;
     }
     if (status === 'increase') {
-      var fewer = eatersOf(web, id).filter(function (x) { return weight(prev[x]) > 0; });
-      return 'fewer animals may be eating it (' + join(fewer.map(name)) + ')';
+      /* name each eater that has changed, by what happened to it: "krill, which ate it, is gone" */
+      var eaters = eatersOf(web, id);
+      var group = function (fn) { return eaters.filter(function (x) { return fn(prev[x]); }); };
+      var clause = function (ids, past, one, many) {
+        var n = ids.length > 1;
+        return join(ids.map(name)) + ', which ' + (past ? 'ate' : (n ? 'eat' : 'eats')) + ' it, ' + (n ? many : one);
+      };
+      var bits = [];
+      var g1 = group(function (st) { return st === 'removed'; });
+      var g2 = group(function (st) { return st === 'collapse'; });
+      var g3 = group(function (st) { return st === 'decrease'; });
+      var g4 = group(function (st) { return st === 'slight'; });
+      if (g1.length) bits.push(clause(g1, true, 'is gone', 'are gone'));
+      if (g2.length) bits.push(clause(g2, false, 'may disappear', 'may disappear'));
+      if (g3.length) bits.push(clause(g3, false, 'may decrease', 'may decrease'));
+      if (g4.length) bits.push(clause(g4, false, 'may decrease a little', 'may decrease a little'));
+      return bits.join('; ');
     }
     if (status === 'removed') return 'it was taken out of the web';
     return 'nothing it eats or that eats it has changed';
@@ -182,9 +203,21 @@
     var out = [];
     for (var k = 1; k <= n; k++) {
       var e = E1 * Math.pow(pct, k - 1) / Math.pow(100, k - 1);
-      out.push(Math.round(e * 1e6) / 1e6);
+      out.push(Math.round(e * 1e8) / 1e8);
     }
     return out;
+  }
+
+  /* the energy as the page writes it: grouped thousands and every decimal the exact value has. With E1 a
+     whole number of kcal and pct a whole percent, E1 x pct^(k-1) / 100^(k-1) has at most 2(k-1) decimals,
+     so up to level 5 nothing is cut off (the suite checks every slider position against exact integers) */
+  function kcal(v) {
+    var neg = v < 0, x = Math.abs(v);
+    var whole = Math.floor(x), frac = Math.round((x - whole) * 1e8);
+    if (frac >= 1e8) { whole += 1; frac -= 1e8; }
+    var w = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    var f = frac ? '.' + String(frac + 1e8).slice(1).replace(/0+$/, '') : '';
+    return (neg ? '-' : '') + w + f;
   }
 
   /* ── validate: a web from anywhere (a link, a file) is checked, never trusted ── */
@@ -219,7 +252,11 @@
       });
     });
     if (why.length) return why;
-    try { levels(v); } catch (e) { why.push(e.message); }
+    try {
+      var L = levels(v), top = 0;
+      Object.keys(L).forEach(function (id) { top = Math.max(top, L[id]); });
+      if (top > LIMITS.levels) why.push('the web is ' + top + ' levels tall, more than ' + LIMITS.levels + ' levels');
+    } catch (e) { why.push(e.message); }
     return why;
   }
 
@@ -235,7 +272,7 @@
 
   root.WebModel = {
     LIMITS: LIMITS, levels: levels, eatersOf: eatersOf, byLevel: byLevel, ripple: ripple,
-    reason: reason, sentences: sentences, statusWords: statusWords, pyramid: pyramid,
+    reason: reason, sentences: sentences, statusWords: statusWords, pyramid: pyramid, kcal: kcal,
     problems: problems, validate: validate
   };
 })(typeof window !== 'undefined' ? window : globalThis);
