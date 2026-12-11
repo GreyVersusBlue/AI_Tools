@@ -228,6 +228,22 @@ try {
   ok(await page.evaluate(() => document.getElementById('simApp').classList.contains('is-fullscreen')), 'Fullscreen puts the stage and its controls full screen');
   await page.evaluate(() => { if (document.fullscreenElement) return document.exitFullscreen(); if (window.mounted.stage.exit) window.mounted.stage.exit(); });
   await settle(page, 200);
+  /* at 1280x720 full screen every readout is on screen (AI-297: the column was 1,527 px tall and only the first showed);
+     the column scrolls by itself, so the steppers are still there */
+  {
+    const was = page.viewportSize();
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.click('#full');
+    await settle(page, 400);
+    const f = await page.evaluate(() => ({ below: [...document.querySelectorAll('#outs dd')].filter(e => e.getBoundingClientRect().bottom > innerHeight + 0.5).length,
+      n: document.querySelectorAll('#outs dd').length, scrolls: getComputedStyle(document.getElementById('panel')).overflowY,
+      steppers: !!document.querySelector('#ctl .sim-stepper-row') }));
+    eq(f, { below: 0, n: f.n, scrolls: 'auto', steppers: true }, `1280x720 full screen: all ${f.n} readouts on screen, the side column scrolls by itself, the steppers in it`);
+    await page.evaluate(() => { if (document.fullscreenElement) return document.exitFullscreen(); if (window.mounted.stage.exit) window.mounted.stage.exit(); });
+    await settle(page, 200);
+    await page.setViewportSize(was);
+    await settle(page, 200);
+  }
 
   /* ── part 2: the table ── */
   await set(6, 6, 6);

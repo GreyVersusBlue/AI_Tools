@@ -121,6 +121,10 @@
   /* the counts on the steppers are read from the back too */
   #ctl .sim-stepper-row .sim-value { font-size: 1.6rem; min-width: 2.6ch; }
   .ab-note-side { margin: 0; font-size: 1.1rem; color: var(--muted); }
+  /* fullscreen: the column was 1,527 px tall and only the first readout showed at 720 (AI-297). There the readouts
+     come first and the column scrolls on its own, the stage staying put; the steppers are a scroll (or n, c, r) away */
+  .sim-app.is-fullscreen #panel { max-height: calc(100vh - 1.5rem); overflow-y: auto; }
+  .sim-app.is-fullscreen #outs { order: -1; }
 
   /* the families: the highlight and the key to the fills and hatchings */
   .ab-fam { border: 1px solid var(--line); border-radius: 8px; padding: 0.5rem 0.7rem 0.7rem; margin: 0; background: var(--card); }
