@@ -156,7 +156,7 @@
              not listed here. ToolRegistry.mediaNamespaces(). */
           namespaces: [
             { ns: 'seating', student: true },
-            { ns: 'bmg-geo' }, { ns: 'cam' }, { ns: 'class-screen' }, { ns: 'ct-sounds' }, { ns: 'dbq' }, { ns: 'escape-room' }, { ns: 'fsb' }, { ns: 'htcm' },
+            { ns: 'bmg-geo' }, { ns: 'cam' }, { ns: 'class-screen' }, { ns: 'ct-sounds' }, { ns: 'dbq' }, { ns: 'dkb' }, { ns: 'escape-room' }, { ns: 'fsb' }, { ns: 'htcm' },
             { ns: 'labels' }, { ns: 'ppg' }, { ns: 'psa' }, { ns: 'rgb' }, { ns: 'scavenger-hunt' }, { ns: 'stviz-trace' }, { ns: 'tlb' }, { ns: 'vocab' },
           ] },
       ],
@@ -1571,6 +1571,12 @@
       file: 'Tools/057-dichotomous-key-builder.html',
       category: 'science',
       share: { param: 'key' },
+      /* Specimen pictures (S21 part 4) are not in this key: a saved key's
+         optional `specimenImages` maps a specimen name to an `idb:` reference,
+         and the images are in `gvb-media` (declared on the site row above)
+         under the `dkb/` namespace. Teacher content, not student data, so the
+         year rollover keeps them. Pictures no saved key points at are deleted
+         when the tool next loads. A share link never carries one. */
       keys: [
         { k: 'dkb_key_v1' },
       ],

@@ -13312,13 +13312,11 @@ appropriately-leveled versions without duplicated authoring work.
 
 #### Major Features
 
-- **Starter keys, named keys, projected walk, pictures (improvement list S21, row 135).** Part 1 **done (AI-243, v781):**
-  the "Start from a key" shelf with five text-only starter keys (`dkb-starters.js`). Part 2 **done (AI-274, v816):** several
-  keys by name, the `Store` document at `dkb_key_v1` (`dkb-library.js`; see `HISTORY.md`); writes merge by key and tabs stay in sync since AI-282 (v824). Part 3 **done
-  (AI-289, v829):** the projected "walk the key" (`dkb-present.js` on `Stage.mount`, the walk rules in `dkb-walk.js`). Left
-  (`~/projects/AI_Tools-IMPROVEMENT-SPECS/science.md`, "### S21", item 4): pictures per specimen in `gvb-media` (add
-  `specimenImages` to a library entry, which `DkbLibrary.normalize` already keeps; the walk's result screen
-  (`dkb-present.js`, the `result` branch of `render()`) is where a picture goes). No photographs ship.
+- ~~**Starter keys, named keys, projected walk, pictures (improvement list S21, row 135).**~~ **Done.** Part 1 (AI-243,
+  v781): the "Start from a key" shelf (`dkb-starters.js`). Part 2 (AI-274, v816; merges by key across tabs since AI-282, v824):
+  keys by name, the `Store` document at `dkb_key_v1` (`dkb-library.js`). Part 3 (AI-289, v829): the projected "walk the key"
+  (`dkb-present.js`, `dkb-walk.js`). Part 4 (AI-292, v834): a picture per specimen (`dkb-image.js`, `gvb-media` namespace
+  `dkb`) on the walk's result and the printed sheets. See `HISTORY.md`.
 - ~~A visual branching-tree view~~ **Shipped 2026-10-05 (v246):** a "Tree view" card drawn from the same
   `state.steps`, and an opt-in one-page print after the worksheet. See `HISTORY.md`.
 - **Import a key from a pasted outline** (a simple indented-text or
@@ -15046,7 +15044,7 @@ by the model, the `?sim=` link (example, seed, settings) and the one-page observ
 *`Tools/147-virtual-lab-bench.html`, support in `Tools/lab-bench/`. Improvement list S19 (science.md "### S19"), complete:
 part 1 shipped 2026-12-07 (AI-245, v785: the model for all four instruments, the cylinders and the ruler drawn, Reveal),
 part 2 2026-12-10 (AI-276, v815: the triple-beam balance with "Set the riders yourself", the thermometer, "Worked out"),
-part 3 2026-12-11 (AI-293, v834: the worksheet generator with its key on a page of its own, the key alone and the "How to
+part 3 2026-12-11 (AI-293, v835: the worksheet generator with its key on a page of its own, the key alone and the "How to
 read" card, all through the print kit with Preview; the ?sim= share link; the eye-level demo; part 2's verifier
 carry-overs). See HISTORY. `npm run test:lab-bench`, `npm run test:lab-bench-draw`, `npm run test:lab-bench-smoke`,
 `npm run test:lab-bench-sheet`.*

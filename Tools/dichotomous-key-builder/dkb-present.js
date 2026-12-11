@@ -3,7 +3,8 @@
  *
  * One couplet at a time on the whole screen, for a class to key out a
  * specimen together: two big buttons, A and B, the route so far, and at the
- * end the result with its example specimens. A "Specimen to try" chip names
+ * end the result with its example specimens, and the teacher's pictures of
+ * them where there are any (part 4). A "Specimen to try" chip names
  * one of the key's own example specimens for the class to walk, and the
  * result screen says whether that specimen is listed there.
  *
@@ -11,6 +12,8 @@
  *     stage:       the (empty) element to fill and put on stage
  *     enterButton: the page's "Present the walk" button
  *     getKey:      () => { title, steps } — the key on screen, read each time
+ *     pictureOf:   fn(name) — optional (part 4): an <img src> for that
+ *                  example specimen's picture, or '' when it has none
  *     onChange:    fn(active) — optional
  *   });
  *   walk.refresh();   redraw after the key changed (a no-op off stage)
@@ -172,6 +175,8 @@
         box.appendChild(el('p', 'ws-result-label', 'Result (choice ' + st.label + ')'));
         box.appendChild(el('p', 'ws-result-name', result));
         box.appendChild(el('p', 'ws-examples', ex.length ? 'Example specimens: ' + ex.join(', ') : 'No example specimens tagged under this result.'));
+        var pics = pictures(ex);
+        if (pics) box.appendChild(pics);
         if (specimen) {
           var listed = ex.some(function (x) { return x.toLowerCase() === specimen.name.toLowerCase(); });
           var m = el('p', 'ws-match ' + (listed ? 'yes' : 'no'),
@@ -195,6 +200,35 @@
         var a = document.activeElement;
         if (!a || a === document.body || !stage.contains(a) || a.disabled) stage.focus({ preventScroll: true });
       }
+    }
+
+    /* The teacher's pictures of this result's example specimens (part 4):
+       the chip's specimen first when it is listed here, then the rest in
+       list order, at most four, each with its name under it. Nothing is
+       drawn for a specimen with no picture. */
+    var MAX_PICS = 4;
+    function pictures(names) {
+      if (typeof opts.pictureOf !== 'function') return null;
+      var order = names.slice();
+      if (specimen) {
+        var i = order.map(function (n) { return n.toLowerCase(); }).indexOf(specimen.name.toLowerCase());
+        if (i > 0) order.unshift(order.splice(i, 1)[0]);
+      }
+      var row = el('div', 'ws-pics');
+      order.forEach(function (name) {
+        if (row.children.length >= MAX_PICS) return;
+        var src = opts.pictureOf(name);
+        if (!src) return;
+        var fig = el('figure', 'ws-pic');
+        var img = document.createElement('img');
+        img.alt = 'Picture of ' + name;
+        img.src = src;
+        img.addEventListener('load', function () { fit(); });
+        fig.appendChild(img);
+        fig.appendChild(el('figcaption', 'ws-pic-name', name));
+        row.appendChild(fig);
+      });
+      return row.children.length ? row : null;
     }
 
     /* The couplet text starts big for the back row and comes down a step at a
