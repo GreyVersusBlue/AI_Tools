@@ -6,11 +6,13 @@
    never shows it again until every sentence in the pool being shown has been seen, and then a new
    cycle starts. What is remembered is sentence ids only, never anything about a student:
 
-     state = { ids: [sentence id, ...], cycles: n }          stored as `deg_seen_v1`
+     state = { ids: [sentence id, ...], cycles: n, by?: { list: n } }     stored as `deg_seen_v1`
 
    `ids` spans every filter: a sentence seen under "Homophones" is also seen under "All error types",
    so changing the Error type menu starts from *that pool's* unseen set and leaves the rest alone.
-   `cycles` counts the times a pool ran out and began again.
+   Each list counts its own cycles: `cycles` is the unfiltered list's, and `by[list]` a filtered one's
+   (`list` is whatever string the caller names the filter with, '' or none for the unfiltered list).
+   `by` is present only once a filtered list has run out, so an older stored state reads as it was.
 
      DegRotation.clean(raw, knownIds?)         -> state     never throws; drops junk, repeats and (when
                                                             knownIds is given) ids no sentence has
@@ -20,14 +22,14 @@
          pool's ids are taken out of `seen` first (a new cycle) before one is chosen. `seen` is the
          list to keep; it does not yet hold `id` (that sentence is on show, not yet seen).
      DegRotation.mark(state, id)               -> state     adds id (once)
-     DegRotation.restart(pool, state)          -> state     takes the pool's ids out; cycles unchanged
-     DegRotation.order(pool, state, rng?)      -> { order, state, cycleDone }
+     DegRotation.restart(pool, state)          -> state     takes the pool's ids out; cycle counts unchanged
+     DegRotation.order(pool, state, rng?, list?) -> { order, state, cycleDone }
          The pool's unseen ids in pool order (shuffled when an rng is given), wrapping to a new cycle
-         (cycles + 1, the pool's ids cleared) when none is unseen. This is what the projector walks.
-     DegRotation.pick(pool, state, n, rng?)    -> { ids, state, cycleDone }
+         (that list's count + 1, the pool's ids cleared) when none is unseen. This is what the projector walks.
+     DegRotation.pick(pool, state, n, rng?, list?) -> { ids, state, cycleDone }
          n distinct ids (n capped at the pool's size) for a worksheet or a week, each marked seen,
          unseen ones first and a new cycle begun mid-pick if the unseen run out. No id twice in one pick.
-     DegRotation.progress(pool, state)         -> { seen, total, cycle }
+     DegRotation.progress(pool, state, list?)  -> { seen, total, cycle }
      DegRotation.label(progress)               -> "Seen 12 of 40 · cycle 2"
 
    Nothing here knows what a sentence says. */
@@ -54,12 +56,39 @@
       var c = Math.floor(Number(raw.cycles));
       cycles = isFinite(c) && c > 0 ? Math.min(c, 99999) : 0;
     }
+    var by = {}, any = false;
+    if (raw && raw.by && typeof raw.by === 'object') {
+      Object.keys(raw.by).slice(0, 200).forEach(function (k) {
+        var n = Math.floor(Number(raw.by[k]));
+        if (!k || k === '__proto__' || !isFinite(n) || n <= 0) return;
+        by[k] = Math.min(n, 99999);
+        any = true;
+      });
+    }
     if (knownIds) {
       var known = {};
       dedupe(knownIds).forEach(function (id) { known[id] = true; });
       ids = ids.filter(function (id) { return known[id] === true; });
     }
-    return { ids: ids, cycles: cycles };
+    return withBy(ids, cycles, any ? by : null);
+  }
+
+  function withBy(ids, cycles, by) {
+    var s = { ids: ids, cycles: cycles };
+    if (by) s.by = by;
+    return s;
+  }
+  function cyclesOf(s, list) {
+    if (!list) return s.cycles;
+    return s.by && Object.prototype.hasOwnProperty.call(s.by, list) ? s.by[list] : 0;
+  }
+  /* The state with `list` one cycle further on and the pool's ids cleared. */
+  function wrapped(pool, s, list) {
+    var by = s.by ? Object.assign({}, s.by) : null;
+    var cycles = s.cycles;
+    if (list) { by = by || {}; by[list] = cyclesOf(s, list) + 1; }
+    else cycles += 1;
+    return withBy(withoutPool(pool, s.ids), cycles, by);
   }
 
   function unseen(pool, ids) {
@@ -104,7 +133,7 @@
 
   function restart(pool, state) {
     var s = clean(state);
-    return { ids: withoutPool(pool, s.ids), cycles: s.cycles };
+    return withBy(withoutPool(pool, s.ids), s.cycles, s.by);
   }
 
   function shuffled(list, rng) {
@@ -119,19 +148,19 @@
     return a;
   }
 
-  function order(pool, state, rng) {
+  function order(pool, state, rng, list) {
     var s = clean(state), p = dedupe(pool), cycleDone = false;
     var left = unseen(p, s.ids);
     if (!p.length) return { order: [], state: s, cycleDone: false };
     if (!left.length) {
       cycleDone = true;
-      s = { ids: withoutPool(p, s.ids), cycles: s.cycles + 1 };
+      s = wrapped(p, s, list);
       left = p;
     }
     return { order: shuffled(left, rng), state: s, cycleDone: cycleDone };
   }
 
-  function pick(pool, state, n, rng) {
+  function pick(pool, state, n, rng, list) {
     var s = clean(state), p = dedupe(pool);
     var want = Math.max(0, Math.min(Math.floor(Number(n)) || 0, p.length));
     var ids = [], cycleDone = false;
@@ -140,7 +169,7 @@
       if (!left.length) {
         /* the unseen run out: begin a new cycle, but keep this pick's own ids out of the draw */
         cycleDone = true;
-        s = { ids: withoutPool(p, s.ids), cycles: s.cycles + 1 };
+        s = wrapped(p, s, list);
         left = p.filter(function (id) { return !has(ids, id); });
       }
       var id = choose(left, rng);
@@ -150,9 +179,9 @@
     return { ids: ids, state: s, cycleDone: cycleDone };
   }
 
-  function progress(pool, state) {
+  function progress(pool, state, list) {
     var s = clean(state), p = dedupe(pool);
-    return { seen: p.length - unseen(p, s.ids).length, total: p.length, cycle: s.cycles + 1 };
+    return { seen: p.length - unseen(p, s.ids).length, total: p.length, cycle: cyclesOf(s, list) + 1 };
   }
 
   function label(pr) {
