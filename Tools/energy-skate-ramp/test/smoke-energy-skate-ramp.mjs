@@ -14,7 +14,7 @@
 // moments of a run from the rim, label on and off, 20 kg and 100 kg): at 1280x720, 1920x1080 and 1024x768 every SVG
 // text is inside the picture and inside its own part (the track's, the bars', the label's box), no two overlap, and
 // the side column's text is inside the column; at 1280x720 the bars' words and numbers, the title and the label are
-// 24 px or more as drawn, every other stage text 16 px or more, and the readouts 24 px or more. At 360 px wide the
+// 24 px or more as drawn, and so is every other stage word (since AI-287: ticks, the note and "h = 0" were 17 to 19 px), and the readouts 24 px or more. At 360 px wide the
 // page does not scroll sideways. Reduced motion: it opens paused, letting go does not play, and Step jumps the
 // skater and the bars on 0.1 s. Axe clean in both themes; nothing stored; nothing offsite. Run it again with
 // FONTCONFIG_FILE pointing at a DejaVu-only fonts.conf (as CI renders).
@@ -472,7 +472,7 @@ try {
           const tag = `${w}x${h} ${show ? 'label' : 'no label'} ${sc.track} ref ${sc.ref} ${sc.mass} kg ${sc.place} at ${st.f.toFixed(2)} t ${st.t}`;
           m.out.forEach(o => bad.push(`${tag}: ${o}`));
           if (w === 1280) {
-            m.sizes.filter(s => s.px < (s.big ? 24 : 16)).forEach(s => bad.push(`${tag}: "${s.s}" is ${s.px.toFixed(1)} px as drawn (scale ${m.k.toFixed(3)})`));
+            m.sizes.filter(s => s.px < 24).forEach(s => bad.push(`${tag}: "${s.s}" is ${s.px.toFixed(1)} px as drawn (scale ${m.k.toFixed(3)})`));
             m.sidePx.filter(px => px < 24).forEach(px => bad.push(`${tag}: a readout is ${px} px`));
           }
         }

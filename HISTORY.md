@@ -9,6 +9,59 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-287 S17 part 3 (selector line code): 144 Energy Skate Ramp's draw-your-own track, energy plot, presets, share link and printed sheet (improvement list row 130, 2026-12-11, `CACHE_VERSION` v827; no decision numbers)
+
+The last of the spec's three parts: S17 is complete.
+
+- **Draw your own.** A fourth "Track shape". Six points, each a two-axis `SimKit.drag` handle (arrow keys 0.1 m, Shift or
+  PageUp/PageDown 1 m), in a fixed 14 by 6 m frame, so the picture does not move under the pointer. The page's frame floor
+  is now `Y0()` (a shipped track's lowest point, or the frame's 0 m). The ends stay at x = 0 and 14. Inner points stay 1 m
+  apart, on the 0.1 m grid, and each end is no lower than its neighbour. **Decision:** a shape is taken only while
+  `RampModel.keepsOn(track)` holds: cos th + 2 (highest - y) k >= 0.05 everywhere, read on both sides of each control
+  point. That is the part 2 rule for the shipped tracks, now in the model, with a small reserve. `movePoint` bisects to
+  where the shape last held and the page says why ("a sharper bend would throw a fast skater off the track, and this
+  model has no flying"). The other way the Operator offered, showing the skater leave the track, would need a flight model
+  the spec rules out (no jumps). Why ends no lower than their neighbours: in AI-287's first random sweep, a skater let go
+  at an end that sloped down into its bumper sat jittering against it and gained 13 percent (10 cm up, Jupiter). Reverse
+  it by dropping the two `Math.max` lines in `cleanDrawn` and the end rule in `movePoint`, and finding another fix for
+  that jitter.
+- **Energy against time.** The toggle "Show energy against time" turns on a `SimKit.plot` canvas (900 by 280, 28 px words)
+  under the picture. It plots potential, kinetic and thermal energy in the bars' colours, dashed differently, from one
+  `SimKit.recorder`. Every model step offers a sample and the recorder keeps one each 1/30 s, so Step records too. The
+  window is 10 s, or the whole run under reduced motion. A new start, mass or h = 0 line clears it. With the plot on, the
+  stage is taller than a 720-line screen, so the plot is below the fold there (and scrolls in fullscreen). Shrinking the
+  stage would have taken the words under 24 px.
+- **Presets** ("Start from", `RampModel.PRESETS`): the spec's six. "Flat run with friction" is let go from the height
+  `flatStart()` solves (1.196 m): h / mu = the ramp's horizontal run + 10 m, so it stops exactly 10 m along the flat, with
+  490.5 J made on the flat. "Hill: not high enough" starts at h = 2 m on the left rim (`xAtHeight(..., 'first')`, a new
+  side), under part 2's 2.3 m hilltop.
+- **Share** (`SimKit.state`, `?sim=`, registry `share: { param: 'sim' }`, an inline-sinks line at 0). The link carries the
+  track, the place, friction, mass, start x, the h = 0 line, both Show toggles, and a drawn track's points as text
+  (`pointsText`/`parsePoints`: six `x,y` pairs, 120 characters at most, digits only). `validate()` clamps every field and
+  refuses a drawn track that fails `keepsOn`.
+- **Print** (`SimKit.mountPrint`, the observation sheet, one Letter page). Five points A to E are marked on the picture
+  while the sheet is built: A is the start, C the lowest point, E where a frictionless skater turns back (or that end), and
+  B and D are halfway. They spread evenly when the start is near the bottom. Then a five-row table (point, h, v, KE, PE),
+  the formulas, three blank bar charts (at A, C and E) and claim, evidence and reasoning. There is no word box: it did not
+  fit. There is no `smoke-preview-adopters` entry, as for 139 and 140: that suite reads `PrintKit.preview(` off the page,
+  and a `mountPrint` page has none. Instead `smoke-er-lesson.mjs` holds preview = Chromium's PDF = 1 page for all six
+  presets and a drawn track, in light and dark.
+- **The part 2 verifier's carry-overs.** Every stage word is 28 logical px: the ticks, the note and "h = 0" were 20 and 22,
+  which drew at 17.3 and 19.1 px at 1280x720. Both 144 smokes now hold 24 px for all of them. The ticks are labelled every
+  2 m when a metre is under 40 px. The note is shortened (the dotted line is explained in the side column), and the room
+  under the floor went from 64 to 76 so "h = 0" at 2 m down clears it. The `setRef` comment now says the drift in joules
+  stays and the percent shrinks.
+- **Tests.** `test:energy-skate-ramp` adds rules 14 and 15 and THE DRAWN SWEEP: 60 random drawn tracks `keepsOn` accepts
+  (170 refused), 916 runs. It checks each against an independent work-energy check (speed at the first pass of the lowest
+  point, and the first turning height, with and without friction) and against the normal force, and finds 0 problems.
+  There are 9 more mutants, 32 in all, every one killed. New `test:er-lesson-smoke` (port 9396): 144 passed under both
+  fonts.
+- **Checked.** A second model (Sonnet) checked 24 items: the preset sentences, the messages, the sheet's text and the
+  comments. It found no physics error. Two wording points were taken: the hill preset says "h = 2 m", and the formula line
+  now says that friction's loss is thermal energy and that KE + PE + thermal stays the same.
+- **Not verified.** Nothing has been printed on paper or shown on a real projector. The sheet's picture is the kit's
+  3.2 in box, so its marks are small on paper.
+
 ## AI-285 S07 part 1 (selector line code): new tool 149 Circuit Builder, the solver and the seven preset circuits drawn read-only (improvement list row 141, 2026-12-10, `CACHE_VERSION` v826, built as v824 and moved above AI-283's v825; no decision numbers)
 
 Part 1 of the spec's three (its split point: solver + suite + preset netlists rendered read-only). Building a circuit (part

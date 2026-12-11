@@ -344,6 +344,7 @@
     "test:food-web-smoke": "node Tools/food-web/test/smoke-food-web.mjs",
     "test:energy-skate-ramp": "node Tools/energy-skate-ramp/test/er-model.test.mjs",
     "test:energy-skate-ramp-smoke": "node Tools/energy-skate-ramp/test/smoke-energy-skate-ramp.mjs",
+    "test:er-lesson-smoke": "node Tools/energy-skate-ramp/test/smoke-er-lesson.mjs",
     "test:forces-motion": "node Tools/forces-and-motion/test/fm-model.test.mjs",
     "test:forces-motion-smoke": "node Tools/forces-and-motion/test/smoke-forces-and-motion.mjs",
     "test:fm-graphs": "node Tools/forces-and-motion/test/fm-graphs.test.mjs",
