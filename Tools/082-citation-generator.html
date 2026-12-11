@@ -32,11 +32,14 @@
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
+<script src="../_shared/print-kit.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
 <link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
 <style>
+  [hidden] { display: none !important; }
   /* Path 5 P3. The scope note is the site's warning chip, so it takes 001's
      trio (the reference adopter) instead of keeping a fourth cream of its
      own; its light values shift very slightly as a result. */
@@ -107,15 +110,50 @@
 
   .scope-note { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 8px; padding: .6rem .8rem; font-size: .82rem; color: var(--warn-ink); margin-bottom: 1rem; }
 
-  #printArea .print-sheet { font-family: "Times New Roman", Georgia, serif; color: #111; padding: 0.5in; }
+  /* The printed list: 1-inch margins (PrintKit.setPage, below), each entry with a half-inch hanging
+     indent (MLA 9, APA 7 and CMOS 17 all use it), and an annotation as a paragraph indented a full
+     inch, half an inch past the entry's runover lines (session 3; until then the two lined up). */
+  #printArea .print-sheet { font-family: "Times New Roman", Georgia, serif; color: #111; }
   #printArea h1 { font-size: 14pt; text-align: center; font-weight: normal; margin: 0 0 1em; }
-  #printArea .wc-entry { font-size: 12pt; line-height: 2; margin: 0 0 0 2em; text-indent: -2em; }
-  /* An annotated list: the annotation is an indented paragraph under its entry. */
-  #printArea .wc-annot { font-size: 12pt; line-height: 2; margin: 0 0 0 2em; text-indent: 0; }
+  #printArea .wc-entry { font-size: 12pt; line-height: 2; margin: 0 0 0 0.5in; text-indent: -0.5in; }
+  #printArea .wc-annot { font-size: 12pt; line-height: 2; margin: 0 0 0 1in; text-indent: 0; }
   #printArea .wc-entry, #printArea .wc-annot { overflow-wrap: anywhere; }
-  @media print {
-    @page { margin: 0.75in; }
-  }
+
+  /* E14 session 3: the two one-page printables, on half-inch margins. Sized with min-height
+     and never clipped (print-kit.css's rule); every cell wraps. */
+  .printables p { margin: 0 0 .6rem; font-size: .88rem; }
+  .printables .btnrow { margin-bottom: .7rem; }
+  #printArea .cg-sheet { font-family: Georgia, "Times New Roman", serif; color: #111; }
+  #printArea .cg-sheet h1 { font-size: 14pt; margin: 0 0 3pt; text-align: left; font-weight: bold; }
+  #printArea .cg-sheet .cg-intro { font-size: 10pt; margin: 0 0 3pt; }
+  #printArea .cg-sheet ul.cg-tips { font-size: 9.5pt; line-height: 1.25; margin: 0 0 5pt; padding-left: 14pt; }
+  #printArea .cg-sheet ul.cg-tips li { margin: 0; }
+  #printArea table.cg-chart { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt; line-height: 1.22; }
+  #printArea table.cg-chart th, #printArea table.cg-chart td { border: 0.75pt solid #777; padding: 2.2pt 4pt; vertical-align: top; text-align: left; overflow-wrap: anywhere; }
+  #printArea table.cg-chart thead th { background: #e8e8e8; font-size: 9pt; }
+  #printArea table.cg-chart tbody th { font-weight: bold; }
+  #printArea table.cg-chart col.c-type { width: 15%; }
+  #printArea table.cg-chart col.c-entry { width: 57%; }
+  #printArea table.cg-chart col.c-intext { width: 28%; }
+  #printArea table.cg-chart .cg-narr { display: block; margin-top: 1pt; }
+  #printArea table.cg-chart .cg-entry { padding-left: 1.1em; text-indent: -0.8em; }
+  #printArea .cg-foot { font-size: 8.5pt; margin: 4pt 0 0; color: #333; }
+  #printArea .cg-check h1 { font-size: 16pt; }
+  #printArea .cg-check .cg-intro { font-size: 10.5pt; margin-bottom: 0; }
+  #printArea .cg-check .cg-line { font-size: 10.5pt; margin: 4pt 0 6pt; display: flex; gap: 12pt; }
+  #printArea .cg-check .cg-line span { flex: 1 1 auto; border-bottom: 0.75pt solid #111; min-height: 14pt; }
+  #printArea .cg-check .cg-line b { flex: 0 0 auto; font-weight: normal; }
+  #printArea .cg-check h2 { font-size: 11.5pt; margin: 7pt 0 1pt; break-after: avoid; }
+  #printArea .cg-check table { width: 100%; border-collapse: collapse; font-size: 10pt; line-height: 1.22; table-layout: fixed; }
+  #printArea .cg-check td { padding: 2pt 3pt; border-bottom: 0.5pt solid #bbb; vertical-align: top; overflow-wrap: anywhere; }
+  #printArea .cg-check col.c-q { width: 70%; }
+  #printArea .cg-check td.cg-ans { white-space: nowrap; font-size: 9pt; text-align: center; }
+  #printArea .cg-check .cg-box { display: inline-block; width: 9pt; height: 9pt; border: 0.75pt solid #111; vertical-align: -1pt; margin-right: 2pt; }
+  #printArea .cg-check .cg-verdict { border: 1.5pt solid #111; padding: 4pt 9pt 6pt; margin-top: 8pt; break-inside: avoid; font-size: 10.5pt; }
+  #printArea .cg-check .cg-verdict h2 { margin-top: 0; }
+  #printArea .cg-check .cg-verdict p { margin: 2pt 0; }
+  #printArea .cg-check .cg-rule { border-bottom: 0.75pt solid #111; min-height: 16pt; }
+  #printArea .cg-check .cg-foot { font-size: 9pt; margin-top: 6pt; }
 </style>
 </head>
 <body>
@@ -128,6 +166,7 @@
     </div>
     <div class="btnrow">
       <button type="button" class="secondary" id="copyBtn">Copy full list</button>
+      <button type="button" class="secondary" id="previewListBtn">Preview list</button>
       <button type="button" class="primary" id="printBtn">Print list</button>
     </div>
   </div>
@@ -170,7 +209,7 @@
       </div>
     </div>
     <div class="fields-grid" id="fieldsWrap"></div>
-    <p class="hint" id="titleHint" hidden></p>
+    <p class="hint" id="titleHint"></p>
     <div class="btnrow">
       <button type="button" class="primary" id="addBtn">Add to list</button>
       <button type="button" class="secondary" id="clearBtn">Clear form</button>
@@ -186,12 +225,27 @@
     <p class="hint" id="intextHint">Under each entry: how to cite it in the text. MLA and APA show the parenthetical (APA adds the narrative form); Chicago shows the first full footnote for books, articles and websites. Add a page in the form to see it in the citation.</p>
     <div id="listWrap"><p class="empty">No sources yet — add one above.</p></div>
   </div>
+
+  <div class="card printables">
+    <h2>Printables for your class</h2>
+    <p><b>How-to-cite chart:</b> one page in the style chosen above, with every source type and its in-text citation, written by the same formatter as your list (placeholders such as “Last, First” and “Year” stand in for a source).</p>
+    <div class="btnrow">
+      <button type="button" class="secondary" id="previewChartBtn">Preview chart</button>
+      <button type="button" class="primary" id="printChartBtn">Print how-to-cite chart</button>
+    </div>
+    <p><b>Source credibility checklist:</b> one page of yes / unsure / no questions about who made a source, when, why, how they know and who it is for, with a verdict box.</p>
+    <div class="btnrow">
+      <button type="button" class="secondary" id="previewCheckBtn">Preview checklist</button>
+      <button type="button" class="primary" id="printCheckBtn">Print credibility checklist</button>
+    </div>
+  </div>
 </div>
 
-<div id="printArea"></div>
+<div id="printArea" class="pk-paper"></div>
 
 <script src="../_shared/sample-data.js"></script>
 <script src="citation-generator/cg-format.js"></script>
+<script src="citation-generator/cg-printables.js"></script>
 <script>
 (function () {
   'use strict';
@@ -228,7 +282,12 @@
     shareNote: document.getElementById('shareNote'),
     shareBtn: document.getElementById('shareBtn'),
     titleHint: document.getElementById('titleHint'),
-    annotatedToggle: document.getElementById('annotatedToggle')
+    annotatedToggle: document.getElementById('annotatedToggle'),
+    previewListBtn: document.getElementById('previewListBtn'),
+    previewChartBtn: document.getElementById('previewChartBtn'),
+    printChartBtn: document.getElementById('printChartBtn'),
+    previewCheckBtn: document.getElementById('previewCheckBtn'),
+    printCheckBtn: document.getElementById('printCheckBtn')
   };
   els.titleHint.textContent = C.TITLE_HINT;
 
@@ -302,7 +361,6 @@
     html += '<div class="field wide"><label for="cgf-annotation">Annotation, optional</label>' +
       '<textarea id="cgf-annotation" data-k="annotation" rows="3" placeholder="What the source covers and how you will use it. Leave a blank line between paragraphs.">' + esc(existing.annotation) + '</textarea></div>';
     els.fieldsWrap.innerHTML = html;
-    els.titleHint.hidden = !C.NEW_TYPES[type];
   }
 
   function collectFields() {
@@ -512,8 +570,16 @@
     copyText(headingFor(doc.style, doc.annotated) + '\n\n' + lines.join('\n\n'), function () { setNote('Full list copied.', false); });
   });
 
-  els.printBtn.addEventListener('click', function () {
-    if (!doc.sources.length) { setNote('Add at least one source first.', true); return; }
+  /* ---------- printing (E14 session 3: through the print kit, with a preview) ----------
+     Three sheets share #printArea: the list (1-inch margins, the style's own), and the chart and
+     the checklist (half-inch margins). Each Print and Preview button builds its sheet first and
+     sets the page for it. Ctrl+P presses no button, so the list is built on beforeprint unless a
+     button has just built a sheet. The chart and the checklist are built from nodes; neither
+     reads anything a share link carries. */
+  var built = false;
+  function buildList() {
+    if (!doc.sources.length) { setNote('Add at least one source first.', true); return false; }
+    PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '1in' });
     var items = sortedEntries(), html = '<div class="print-sheet"><h1>' + esc(headingFor(doc.style, doc.annotated)) + '</h1>';
     for (var i = 0; i < items.length; i++) {
       html += '<p class="wc-entry">' + formatCitation(doc.style, items[i].type, items[i].fields) + '</p>';
@@ -523,8 +589,118 @@
     }
     html += '</div>';
     els.printArea.innerHTML = html;
-    window.print();
+    built = true;
+    return true;
+  }
+  function printList() { if (buildList()) window.print(); }
+  els.printBtn.addEventListener('click', printList);
+  els.previewListBtn.addEventListener('click', function () {
+    if (buildList()) PrintKit.preview({ trigger: els.previewListBtn, onPrint: printList });
   });
+
+  var P = window.CgPrintables;
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function buildChart() {
+    PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+    var c = P.chart(doc.style);
+    var box = el('div', 'cg-sheet cg-chart-sheet');
+    box.appendChild(el('h1', '', c.title));
+    box.appendChild(el('p', 'cg-intro', c.intro));
+    var tips = el('ul', 'cg-tips');
+    c.tips.forEach(function (t) { tips.appendChild(el('li', '', t)); });
+    box.appendChild(tips);
+    var table = el('table', 'cg-chart');
+    var cols = el('colgroup');
+    ['c-type', 'c-entry', 'c-intext'].forEach(function (k) { cols.appendChild(el('col', k)); });
+    table.appendChild(cols);
+    var head = el('thead'), hr = el('tr');
+    ['Source', c.heading + ' entry', c.intextLabel].forEach(function (h) { var th = el('th', '', h); th.scope = 'col'; hr.appendChild(th); });
+    head.appendChild(hr); table.appendChild(head);
+    var body = el('tbody');
+    c.rows.forEach(function (r) {
+      var tr = el('tr', 'cg-row');
+      var th = el('th', '', r.label); th.scope = 'row'; tr.appendChild(th);
+      var td = el('td', 'cg-entry'); td.appendChild(P.nodes(document, r.entry)); tr.appendChild(td);
+      var ti = el('td', 'cg-intext'); ti.appendChild(P.nodes(document, r.intext));
+      if (r.narrative) { var n = el('span', 'cg-narr', 'Or: '); n.appendChild(P.nodes(document, r.narrative)); ti.appendChild(n); }
+      tr.appendChild(ti);
+      body.appendChild(tr);
+    });
+    table.appendChild(body);
+    box.appendChild(table);
+    box.appendChild(el('p', 'cg-foot', 'Made with the Citation Generator. Some sources (several authors, missing details, unusual formats) need a check against the style guide.'));
+    els.printArea.replaceChildren(box);
+    built = true;
+    return true;
+  }
+  function buildChecklist() {
+    PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+    var k = P.CHECKLIST;
+    var box = el('div', 'cg-sheet cg-check');
+    box.appendChild(el('h1', '', k.title));
+    [['Name', 'Date'], ['Source (title or web address)']].forEach(function (labels) {
+      var line = el('div', 'cg-line');
+      labels.forEach(function (l) { line.appendChild(el('b', '', l + ':')); line.appendChild(el('span')); });
+      box.appendChild(line);
+    });
+    box.appendChild(el('p', 'cg-intro', k.intro));
+    k.sections.forEach(function (sec, si) {
+      box.appendChild(el('h2', '', (si + 1) + '. ' + sec.heading));
+      var t = el('table', 'cg-qs');
+      var cg = el('colgroup'); cg.appendChild(el('col', 'c-q'));
+      k.answers.forEach(function () { cg.appendChild(el('col', 'c-a')); });
+      t.appendChild(cg);
+      var tb = el('tbody');
+      sec.items.forEach(function (q) {
+        var tr = el('tr', 'cg-q');
+        tr.appendChild(el('td', '', q));
+        k.answers.forEach(function (a) {
+          var td = el('td', 'cg-ans');
+          td.appendChild(el('span', 'cg-box'));
+          td.appendChild(document.createTextNode(a));
+          tr.appendChild(td);
+        });
+        tb.appendChild(tr);
+      });
+      t.appendChild(tb);
+      box.appendChild(t);
+    });
+    var v = el('div', 'cg-verdict');
+    v.appendChild(el('h2', '', k.verdict.heading));
+    k.verdict.choices.forEach(function (ch) {
+      var p = el('p', 'cg-choice');
+      p.appendChild(el('span', 'cg-box'));
+      p.appendChild(document.createTextNode(' ' + ch));
+      v.appendChild(p);
+    });
+    v.appendChild(el('p', '', k.verdict.because));
+    v.appendChild(el('div', 'cg-rule'));
+    v.appendChild(el('div', 'cg-rule'));
+    box.appendChild(v);
+    box.appendChild(el('p', 'cg-foot', k.note));
+    els.printArea.replaceChildren(box);
+    built = true;
+    return true;
+  }
+  function wire(previewBtn, printBtn, build) {
+    function print() { if (build()) window.print(); }
+    printBtn.addEventListener('click', print);
+    previewBtn.addEventListener('click', function () {
+      if (build()) PrintKit.preview({ trigger: previewBtn, onPrint: print });
+    });
+  }
+  wire(els.previewChartBtn, els.printChartBtn, buildChart);
+  wire(els.previewCheckBtn, els.printCheckBtn, buildChecklist);
+  window.addEventListener('beforeprint', function () {
+    if (built) return;
+    if (doc && doc.sources.length) buildList();
+  });
+  window.addEventListener('afterprint', function () { built = false; });
 
   /* ---------- share a citation list: _shared/share.js (Path 6 P3) ----------
      This tool keeps a NAMED LIBRARY (a list of names plus a blob per name),

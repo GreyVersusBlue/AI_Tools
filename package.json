@@ -373,6 +373,7 @@
     "test:ray-box-shapes": "node Tools/ray-box/test/rb-shapes.test.mjs",
     "test:citation-format": "node Tools/citation-generator/test/format.test.mjs",
     "test:citation-page": "node Tools/citation-generator/test/smoke-cite-page.mjs",
+    "test:citation-printables": "node Tools/citation-generator/test/smoke-cite-printables.mjs",
     "test:seminar-queue-core": "node Tools/socratic-seminar-prep-organizer/test/ss-queue.test.mjs",
     "test:seminar": "node Tools/socratic-seminar-prep-organizer/test/smoke-seminar.mjs",
     "test:seminar-sheets-core": "node Tools/socratic-seminar-prep-organizer/test/ss-sheets.test.mjs",

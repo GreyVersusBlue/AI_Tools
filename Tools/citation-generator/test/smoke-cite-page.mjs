@@ -21,7 +21,7 @@
 // Bibliography", is stored as annotated: true only while on, and Print and Copy full list put each
 // annotation (its paragraphs) under its entry; a ?citations= link carrying markup in an annotation
 // and an annotated flag runs nothing and keeps only a true flag; the title hint shows for the new
-// types only; the printed sheet (print media, Letter width) keeps every line inside the sheet.
+// types only (since session 3, for every type); the printed sheet (print media, Letter width) keeps every line inside the sheet.
 // Run it again with FONTCONFIG_FILE pointing at a DejaVu-only fonts.conf
 // (as CI). Exits 1 on any failure.
 //
@@ -142,7 +142,7 @@ try {
   for (const type of await page.$$eval('#typeSelect option', os => os.map(o => o.value))) {
     await page.selectOption('#typeSelect', type);
     eq(await page.evaluate(() => { const a = document.querySelector('#fieldsWrap textarea[data-k="annotation"]'); return a && a.labels.length ? a.labels[0].textContent : null; }), 'Annotation, optional', `${type} has a labelled annotation box`);
-    eq(await page.isVisible('#titleHint'), ['podcast', 'speech', 'poem'].includes(type), `${type}: the title hint shows exactly for the new types`);
+    eq(await page.isVisible('#titleHint'), true, `${type}: the title hint shows (session 3: every type)`);
   }
   eq((await page.$$eval('#typeSelect option', os => os.map(o => o.textContent))).slice(-3), ['Podcast Episode', 'Speech or Address', 'Poem'], 'the new types are in the menu');
   await page.selectOption('#typeSelect', 'book');

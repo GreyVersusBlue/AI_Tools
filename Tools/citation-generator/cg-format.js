@@ -31,7 +31,7 @@
   var MONTHS = [
     {n:1,full:'January',abbr:'Jan.'},{n:2,full:'February',abbr:'Feb.'},{n:3,full:'March',abbr:'Mar.'},
     {n:4,full:'April',abbr:'Apr.'},{n:5,full:'May',abbr:'May'},{n:6,full:'June',abbr:'June'},
-    {n:7,full:'July',abbr:'July'},{n:8,full:'August',abbr:'Aug.'},{n:9,full:'September',abbr:'Sep.'},
+    {n:7,full:'July',abbr:'July'},{n:8,full:'August',abbr:'Aug.'},{n:9,full:'September',abbr:'Sept.'},
     {n:10,full:'October',abbr:'Oct.'},{n:11,full:'November',abbr:'Nov.'},{n:12,full:'December',abbr:'Dec.'}
   ];
 
@@ -213,7 +213,7 @@
   var TYPES = {
     book: { label: 'Book', fields: [
       {k:'author', label:'Author', ph:'Last, First (or organization)'},
-      {k:'title', label:'Book title', ph:'The Giver'},
+      {k:'title', label:'Book title', ph:'The giver'},
       {k:'publisher', label:'Publisher', ph:'HMH'},
       {k:'city', label:'City of publication (Chicago only, optional)', ph:'Boston'},
       {k:'year', label:'Year published', ph:'1993'},
@@ -222,7 +222,7 @@
     bookChapter: { label: 'Book Chapter / Essay in a Collection', fields: [
       {k:'author', label:'Chapter author', ph:'Last, First'},
       {k:'title', label:'Chapter/essay title', ph:'The Roaring Twenties'},
-      {k:'container', label:'Book title', ph:'An American History Reader'},
+      {k:'container', label:'Book title', ph:'An American history reader'},
       {k:'editors', label:'Editor(s), optional', ph:'Last, First'},
       {k:'publisher', label:'Publisher', ph:''},
       {k:'city', label:'City of publication (Chicago only, optional)', ph:''},
@@ -348,96 +348,105 @@
   };
   var TYPE_ORDER = ['book','bookChapter','magazine','newspaper','journal','website','wikipedia','encyclopedia','video','interview','image','govdoc','podcast','speech','poem'];
   var NEW_TYPES = { podcast: true, speech: true, poem: true };
-  var TITLE_HINT = 'APA keeps titles as you type them and uses sentence case (capitalize the first word, the first word after a colon, and names); MLA and Chicago capitalize the main words of a podcast, speech or poem title for you.';
+  /* Session 3: shown for every type. A title typed in sentence case is right in all three styles:
+     APA prints it as typed, and MLA and Chicago put every title in title case themselves. */
+  var TITLE_HINT = 'Type titles in sentence case: capitalize the first word, the first word after a colon or a dash, and names. APA uses a title as you type it; MLA and Chicago capitalize the main words for you. Type the name of a magazine, newspaper, journal or website as it is written.';
 
-  /* MLA 9 leaves http:// and https:// off a URL. Used by the three new types only; the
-     older types keep a URL exactly as typed (the golden holds them). */
-  function mlaUrl(u) { return esc(String(u || '').trim().replace(/^https?:\/\//i, '')); }
+  /* MLA 9 (5.95-5.98) leaves http:// and https:// off a URL; a DOI is written as a doi.org link
+     and keeps its https://. Every type since session 3 (until then only the three session 2 types
+     dropped it and the older ones kept the URL as typed). */
+  function mlaUrl(u) {
+    u = String(u || '').trim();
+    if (/^https?:\/\/(dx\.)?doi\.org\//i.test(u)) return esc(u.replace(/^http:/i, 'https:'));
+    return esc(u.replace(/^https?:\/\//i, ''));
+  }
   /* "p. 45" or "pp. 45-47". */
   function pagesLabel(p) { p = String(p || '').trim(); return p ? (/[-–—,]/.test(p) ? 'pp. ' : 'p. ') + esc(p) : ''; }
+  /* MLA and Chicago titles and the names of what holds them, in headline style (session 3: until
+     then only the session 2 types were; "Tide pool" now reads "Tide Pool"). titleCase() leaves a
+     title already in title case exactly as typed, so the golden's titles do not move. */
+  function tc(t) { return t ? titleCase(t) : ''; }
 
+  /* MLA 9. Session 3 (format.test.mjs, CHANGED, lists every output that moved): one container's
+     elements are separated by commas and the entry ends in one period, so a URL follows the date
+     or the pages after a comma, not a period; a single page is "p.", not "pp."; September is
+     "Sept."; an interviewer is named first name first; and a field left blank leaves no ", ," or
+     "uploaded by Unknown" behind. */
   function formatMLA(type, f) {
     var A = authorMLA(f.author), out = [];
     function add(x) { if (x && x.replace(/[.\s]/g,'')) out.push(x); }
+    // "<i>Container</i>, a, b, c." with any blank part left out; no container: "a, b, c."
+    function cont(container, parts) {
+      var rest = joinComma(parts);
+      if (container) return endDot(container + (rest ? ', ' + rest : ''));
+      return rest ? endDot(rest) : '';
+    }
+    var url = f.url ? mlaUrl(f.url) : '';
     switch (type) {
       case 'book':
-        add(A); add(italic(f.title) + '.'); add(joinComma([r(f.publisher), r(f.year)]) + '.');
+      case 'govdoc':
+        add(A); add(idot(tc(f.title))); add(cont('', [r(f.publisher), r(f.year), url]));
         break;
       case 'bookChapter':
-        add(A); add(qdot(f.title)); add(italic(f.container) + (f.editors ? ', edited by ' + nameFirstLast(f.editors) : '') + ',');
-        add(joinComma([r(f.publisher), r(f.year)]) + (f.pages ? ', pp. ' + esc(f.pages) : '') + '.');
+        add(A); add(qdot(tc(f.title)));
+        add(cont(italic(tc(f.container)), [f.editors ? 'edited by ' + nameFirstLast(f.editors) : '', r(f.publisher), r(f.year), pagesLabel(f.pages)]));
         break;
       case 'magazine':
       case 'newspaper':
-        add(A); add(qdot(f.title)); add(italic(f.container) + ',');
-        add(mlaDate(f) + (f.pages ? ', pp. ' + esc(f.pages) : '') + '.');
-        if (f.url) add(esc(f.url) + '.');
+        add(A); add(qdot(tc(f.title)));
+        add(cont(italic(tc(f.container)), [mlaDate(f), pagesLabel(f.pages), url]));
         break;
       case 'journal':
-        add(A); add(qdot(f.title)); add(italic(f.container) + ',');
-        var vi = [];
-        if (f.volume) vi.push('vol. ' + esc(f.volume));
-        if (f.issue) vi.push('no. ' + esc(f.issue));
-        add((vi.length ? vi.join(', ') + ', ' : '') + r(f.year) + (f.pages ? ', pp. ' + esc(f.pages) : '') + '.');
-        if (f.url) add(esc(f.url) + '.');
+        add(A); add(qdot(tc(f.title)));
+        add(cont(italic(tc(f.container)), [f.volume ? 'vol. ' + esc(f.volume) : '', f.issue ? 'no. ' + esc(f.issue) : '', r(f.year), pagesLabel(f.pages), url]));
         break;
       case 'website':
-        add(A); add(qdot(f.title)); add(italic(f.container) + ',');
-        add((f.publisher ? esc(f.publisher) + ', ' : '') + mlaDate(f) + ',');
-        add(esc(f.url) + '.');
+        add(A); add(qdot(tc(f.title)));
+        add(cont(italic(tc(f.container)), [r(f.publisher), mlaDate(f), url]));
         if (f.accessYear) add('Accessed ' + mlaAccessDate(f) + '.');
         break;
       case 'wikipedia':
-        add(qdot(f.title)); add(italic('Wikipedia') + ', Wikimedia Foundation,');
-        add((f.updatedYear ? mlaUpdatedDate(f) + ', ' : '') + esc(f.url) + '.');
+        add(qdot(tc(f.title)));
+        add(cont(italic('Wikipedia'), ['Wikimedia Foundation', mlaUpdatedDate(f), url]));
         if (f.accessYear) add('Accessed ' + mlaAccessDate(f) + '.');
         break;
       case 'encyclopedia':
-        add(A); add(qdot(f.title));
-        add(italic(f.container) + (f.edition ? ', ' + esc(f.edition) + ' ed.,' : ',') + ' ' + r(f.year) + '.');
-        if (f.url) add(esc(f.url) + '.');
+        add(A); add(qdot(tc(f.title)));
+        add(cont(italic(tc(f.container)), [f.edition ? esc(f.edition) + ' ed.' : '', r(f.year), url]));
         break;
       case 'video':
-        add(qdot(f.title)); add(italic(f.container || 'YouTube') + ', uploaded by ' + esc(f.author || 'Unknown') + ',');
-        add(mlaDate(f) + ', ' + esc(f.url) + '.');
+        add(qdot(tc(f.title)));
+        add(cont(italic(tc(f.container || 'YouTube')), [f.author ? 'uploaded by ' + esc(f.author) : '', mlaDate(f), url]));
         break;
       case 'interview':
-        add(A); add((f.interviewer ? 'Interview by ' + esc(f.interviewer) : 'Personal interview') + '.');
-        add(mlaDate(f) + '.');
+        add(A); add((f.interviewer ? 'Interview by ' + nameFirstLast(f.interviewer) : 'Personal interview') + '.');
+        add(mlaDate(f) ? mlaDate(f) + '.' : '');
         break;
       case 'image':
-        add(A); add(italic(f.title) + '.');
-        add(r(f.year) + ',' + (f.institution ? ' ' + esc(f.institution) + ',' : '') + (f.city ? ' ' + esc(f.city) + '.' : '.'));
-        if (f.url) add(esc(f.url) + '.');
-        break;
-      case 'govdoc':
-        add(A); add(italic(f.title) + '.'); add(joinComma([r(f.publisher), r(f.year)]) + '.');
-        if (f.url) add(esc(f.url) + '.');
+        add(A); add(idot(tc(f.title)));
+        add(cont('', [r(f.year), esc(f.institution), esc(f.city), url]));
         break;
       /* Session 2. The podcast and speech forms are the spec's goldens (MLA 9's core elements in
          order: author, title of source, title of container, other contributors, version, number,
-         publisher, date, location). */
+         publisher, date, location). A speech's recording is a second container, after a period. */
       case 'podcast': {
         var host = parseAuthor(f.author);
         if (host) add((host.org ? esc(host.name) : (host.first ? esc(host.last) + ', ' + esc(host.first) : esc(host.last))) + ', host.');
-        add(qdot(titleCase(f.title)));
-        var pc = joinComma([f.season ? 'season ' + esc(f.season) : '', f.episode ? 'episode ' + esc(f.episode) : '',
-          r(f.publisher), mlaDate(f), f.url ? mlaUrl(f.url) : '']);
-        add(f.container ? italic(f.container) + (pc ? ', ' + pc : '') + '.' : (pc ? pc + '.' : ''));
+        add(qdot(tc(f.title)));
+        add(cont(italic(tc(f.container)), [f.season ? 'season ' + esc(f.season) : '', f.episode ? 'episode ' + esc(f.episode) : '',
+          r(f.publisher), mlaDate(f), url]));
         break;
       }
       case 'speech':
-        add(A); add(qdot(titleCase(f.title)));
-        add(joinComma([esc(f.container), mlaDate(f), esc(f.institution), esc(f.city)]) + '.');
-        if (f.url) add(mlaUrl(f.url) + '.');
+        add(A); add(qdot(tc(f.title)));
+        add(cont('', [esc(f.container), mlaDate(f), esc(f.institution), esc(f.city)]));
+        if (url) add(url + '.');
         break;
-      case 'poem': {
-        add(A); add(qdot(titleCase(f.title)));
-        var pm = joinComma([f.editors ? 'edited by ' + nameFirstLast(f.editors) : '', r(f.publisher), r(f.year),
-          pagesLabel(f.pages), f.url ? mlaUrl(f.url) : '']);
-        add(f.container ? italic(f.container) + (pm ? ', ' + pm : '') + '.' : (pm ? pm + '.' : ''));
+      case 'poem':
+        add(A); add(qdot(tc(f.title)));
+        add(cont(italic(tc(f.container)), [f.editors ? 'edited by ' + nameFirstLast(f.editors) : '', r(f.publisher), r(f.year),
+          pagesLabel(f.pages), url]));
         break;
-      }
     }
     return out.join(' ').replace(/\s+/g, ' ').trim();
   }
@@ -467,18 +476,21 @@
         break;
       case 'bookChapter':
         lead(yearOnlyAPA(f.year), pdot(f.title));
-        add('In ' + (f.editors ? nameAPAEditor(f.editors) + ' (Ed.), ' : '') + italic(f.container) + (f.pages ? ' (pp. ' + esc(f.pages) + ')' : '') + '.');
+        if (f.container) add('In ' + (f.editors ? nameAPAEditor(f.editors) + ' (Ed.), ' : '') + italic(f.container) + (f.pages ? ' (pp. ' + esc(f.pages) + ')' : '') + '.');
         add(f.publisher ? endDot(esc(f.publisher)) : '');
         break;
       case 'magazine':
       case 'newspaper':
         lead(apaDateParen(f), pdot(f.title));
-        add(italic(f.container) + (f.pages ? ', ' + esc(f.pages) : '') + '.');
+        // Session 3: a blank name leaves no ", 8." behind.
+        add(joinComma([italic(f.container), esc(f.pages)]) ? endDot(joinComma([italic(f.container), esc(f.pages)])) : '');
         if (f.url) add(esc(f.url));
         break;
       case 'journal':
         lead(yearOnlyAPA(f.year), pdot(f.title));
-        add(italic(f.container) + (f.volume ? ', ' + italic(f.volume) : '') + (f.issue ? '(' + esc(f.issue) + ')' : '') + (f.pages ? ', ' + esc(f.pages) : '') + '.');
+        var jv = (f.volume ? italic(f.volume) : '') + (f.issue ? '(' + esc(f.issue) + ')' : '');
+        var jn = f.container ? italic(f.container) + (jv ? (f.volume ? ', ' : '') + jv : '') : jv;
+        add(joinComma([jn, esc(f.pages)]) ? endDot(joinComma([jn, esc(f.pages)])) : '');
         if (f.url) add(esc(f.url));
         break;
       case 'website': {
@@ -496,7 +508,7 @@
         break;
       case 'encyclopedia':
         lead(yearOnlyAPA(f.year), pdot(f.title));
-        add('In ' + italic(f.container) + (f.edition ? ' (' + esc(f.edition) + ' ed.)' : '') + '.');
+        if (f.container) add('In ' + italic(f.container) + (f.edition ? ' (' + esc(f.edition) + ' ed.)' : '') + '.');
         if (f.url) add(esc(f.url));
         break;
       case 'video':
@@ -505,10 +517,11 @@
         break;
       case 'interview':
         var who = parseAuthor(f.author);
-        add('Personal communications like interviews are not part of an APA reference list &mdash; cite them in-text only, e.g. (' + esc(who ? (who.org ? who.name : who.last) : 'Name') + ', personal communication, ' + apaInlineDate(f) + ').');
+        add('Personal communications like interviews are not part of an APA reference list &mdash; cite them in-text only, e.g. (' + (who ? (who.org ? esc(who.name) : (initialsOf(who.first) ? esc(initialsOf(who.first)) + ' ' : '') + esc(who.last)) : 'Name') + ', personal communication, ' + (apaInlineDate(f) || 'Month Day, Year') + ').');
         break;
       case 'image':
-        lead(yearOnlyAPA(f.year), bracket(f.title, 'Image', true)); add(f.institution ? endDot(esc(f.institution)) : '');
+        // 10.14: the museum and its city (session 3).
+        lead(yearOnlyAPA(f.year), bracket(f.title, 'Image', true)); add(joinComma([esc(f.institution), esc(f.city)]) ? endDot(joinComma([esc(f.institution), esc(f.city)])) : '');
         if (f.url) add(esc(f.url));
         break;
       case 'govdoc':
@@ -552,82 +565,100 @@
     return out.join(' ').replace(/\s+/g, ' ').trim();
   }
 
+  /* CMOS 17 bibliography entries. Session 3 (CHANGED lists every output that moved): a website's
+     name is roman (14.206), as the notes already had it; a newspaper's name loses an initial
+     "The" (14.191), as in the notes; an interviewer is named first name first; a missing date
+     is "n.d." where the entry is built around one (14.144); a website or a Wikipedia article
+     with no date of its own gives the access date (14.207) and never "Last modified ."; a city
+     with no publisher is "City: n.p." (14.132), as in the notes; and a field left blank leaves
+     no ", ." or "( )" behind. */
   function formatChicago(type, f) {
     var A = authorChicago(f.author), out = [];
     function add(x) { if (x && x.replace(/[.\s]/g,'')) out.push(x); }
-    var place;
+    // "City: Publisher, Year." with what is missing left out; "n.d." only beside a publisher.
+    function facts() {
+      var city = String(f.city || '').trim();
+      var who = f.publisher ? (city ? esc(city) + ': ' : '') + esc(f.publisher) : (city ? esc(city) + ': n.p.' : '');
+      var line = joinComma([who, r(f.year) || (who ? 'n.d.' : '')]);
+      return line ? endDot(line) : '';
+    }
+    function accessed() {
+      return f.accessYear ? 'Accessed ' + noteDate(f.accessMonth, f.accessDay, f.accessYear) + '.' : '';
+    }
+    var url = f.url ? esc(f.url) + '.' : '';
     switch (type) {
       case 'book':
-        add(A); add(italic(f.title) + '.');
-        place = f.city ? esc(f.city) + ': ' : '';
-        add(place + (f.publisher ? esc(f.publisher) : '') + ', ' + r(f.year) + '.');
+      case 'govdoc':
+        add(A); add(idot(tc(f.title))); add(facts()); add(url);
         break;
       case 'bookChapter':
-        add(A); add(qdot(f.title));
-        add('In ' + italic(f.container) + (f.editors ? ', edited by ' + nameFirstLast(f.editors) : '') + (f.pages ? ', ' + esc(f.pages) : '') + '.');
-        place = f.city ? esc(f.city) + ': ' : '';
-        add(place + (f.publisher ? esc(f.publisher) : '') + ', ' + r(f.year) + '.');
+        add(A); add(qdot(tc(f.title)));
+        if (f.container) add('In ' + italic(tc(f.container)) + (f.editors ? ', edited by ' + nameFirstLast(f.editors) : '') + (f.pages ? ', ' + esc(f.pages) : '') + '.');
+        add(facts());
         break;
       case 'magazine':
-      case 'newspaper':
-        add(A); add(qdot(f.title)); add(italic(f.container) + ', ' + chicagoDate(f) + '.');
-        if (f.url) add(esc(f.url) + '.');
+      case 'newspaper': {
+        add(A); add(qdot(tc(f.title)));
+        var paper = type === 'newspaper' ? stripArticleThe(f.container) : f.container;
+        var md = joinComma([italic(tc(paper)), chicagoDate(f) || 'n.d.']);
+        add(endDot(md));
+        add(url);
         break;
-      case 'journal':
-        add(A); add(qdot(f.title));
-        add(italic(f.container) + ' ' + r(f.volume) + (f.issue ? ', no. ' + esc(f.issue) : '') + ' (' + r(f.year) + ')' + (f.pages ? ': ' + esc(f.pages) : '') + '.');
-        if (f.url) add(esc(f.url) + '.');
+      }
+      case 'journal': {
+        add(A); add(qdot(tc(f.title)));
+        var j = italic(tc(f.container)) + (f.volume ? ' ' + r(f.volume) : '');
+        if (f.issue) j += (j ? ', ' : '') + 'no. ' + esc(f.issue);
+        j += (j ? ' ' : '') + '(' + (r(f.year) || 'n.d.') + ')' + (f.pages ? ': ' + esc(f.pages) : '');
+        add(j + '.');
+        add(url);
         break;
+      }
       case 'website':
-        add(A); add(qdot(f.title));
-        add(italic(f.container) + '.' + (f.publisher ? ' ' + esc(f.publisher) + ',' : '') + ' ' + chicagoDate(f) + '.');
-        add(esc(f.url) + '.');
+        add(A); add(qdot(tc(f.title)));
+        add(f.container ? pdot(tc(f.container)) : '');
+        add(joinComma([r(f.publisher), chicagoDate(f)]) ? endDot(joinComma([r(f.publisher), chicagoDate(f)])) : '');
+        if (!f.pubYear) add(accessed());
+        add(url);
         break;
       case 'wikipedia':
-        add(qdot(f.title)); add(italic('Wikipedia') + '.');
-        add('Last modified ' + chicagoUpdatedDate(f) + '.');
-        add(esc(f.url) + '.');
+        add(qdot(tc(f.title))); add('Wikipedia.');   // a site's name, roman (14.206), session 3
+        if (f.updatedYear) add('Last modified ' + chicagoUpdatedDate(f) + '.');
+        else add(accessed());
+        add(url);
         break;
       case 'encyclopedia':
-        add(A); add(qdot(f.title));
-        add(italic(f.container) + (f.edition ? ', ' + esc(f.edition) + ' ed.' : '') + ', ' + r(f.year) + '.');
-        if (f.url) add(esc(f.url) + '.');
+        add(A); add(qdot(tc(f.title)));
+        add(endDot(joinComma([italic(tc(f.container)), f.edition ? esc(f.edition) + ' ed.' : '', r(f.year)])));
+        add(url);
         break;
       case 'video':
-        add(qdot(f.title)); add('YouTube video.');
-        add('Posted by ' + esc(f.author || 'Unknown') + ', ' + chicagoDate(f) + '.');
-        add(esc(f.url) + '.');
+        add(qdot(tc(f.title))); add(esc(f.container || 'YouTube') + ' video.');
+        add(joinComma([f.author ? 'Posted by ' + esc(f.author) : '', chicagoDate(f)]) + '.');
+        add(url);
         break;
       case 'interview':
-        add(A); add('Interview' + (f.interviewer ? ' by ' + esc(f.interviewer) : '') + '.');
-        add(chicagoDate(f) + '.');
+        add(A); add('Interview' + (f.interviewer ? ' by ' + nameFirstLast(f.interviewer) : '') + '.');
+        add(chicagoDate(f) ? chicagoDate(f) + '.' : '');
         break;
       case 'image':
-        add(A); add(italic(f.title) + '.'); add(r(f.year) + '.');
-        add((f.institution ? esc(f.institution) : '') + (f.city ? ', ' + esc(f.city) : '') + '.');
-        if (f.url) add(esc(f.url) + '.');
-        break;
-      case 'govdoc':
-        add(A); add(italic(f.title) + '.');
-        place = f.city ? esc(f.city) + ': ' : '';
-        add(place + (f.publisher ? esc(f.publisher) : '') + ', ' + r(f.year) + '.');
-        if (f.url) add(esc(f.url) + '.');
+        add(A); add(idot(tc(f.title))); add(r(f.year) ? r(f.year) + '.' : '');
+        add(joinComma([esc(f.institution), esc(f.city)]) + '.');
+        add(url);
         break;
       /* Session 2, CMOS 17 bibliography entries. */
       case 'poem':
-        add(A); add(qdot(titleCase(f.title)));
+        add(A); add(qdot(tc(f.title)));
         if (f.publisher || f.editors || f.pages || !f.url) {
           // 14.106-14.112 (a part of an edited book): In <i>Book</i>, edited by Ana Lopez, 45. City: Publisher, Year.
-          if (f.container) add('In ' + italic(f.container) + (f.editors ? ', edited by ' + nameFirstLast(f.editors) : '') + (f.pages ? ', ' + esc(f.pages) : '') + '.');
-          place = f.city ? esc(f.city) + ': ' : '';
-          var py = joinComma([f.publisher ? place + esc(f.publisher) : esc(f.city), r(f.year)]);
-          add(py ? py + '.' : '');
+          if (f.container) add('In ' + italic(tc(f.container)) + (f.editors ? ', edited by ' + nameFirstLast(f.editors) : '') + (f.pages ? ', ' + esc(f.pages) : '') + '.');
+          add(facts());
         } else {
           // 14.206 (a page on a website): "Title." Site, Year. URL.
-          var sy = joinComma([esc(f.container), r(f.year)]);
+          var sy = joinComma([esc(tc(f.container)), r(f.year)]);
           add(sy ? sy + '.' : '');
         }
-        if (f.url) add(esc(f.url) + '.');
+        add(url);
         break;
     }
     return out.join(' ').replace(/\s+/g, ' ').trim();
@@ -717,7 +748,8 @@
   }
   function pageOf(type, f) {
     if (!hasPageField(type)) return '';
-    return String(f.intextPage || '').trim().replace(/^(pp?\.|pages?)\s*/i, '').trim();
+    // "p. 45", "pp.45", "page 45" -> the number; the word "Page" alone (the chart's placeholder) stays.
+    return String(f.intextPage || '').trim().replace(/^(pp?\.\s*|pages?\s+)/i, '').trim();
   }
   /* "March 14, 2022", "September 2021", "2022" (CMOS 9.37: no comma between a month and a year).
      A month typed as "Jun." or "sept" is written out. */
@@ -733,7 +765,7 @@
   function isRange(p) { return /[-–—,]/.test(p); }
 
   function mlaTitleCite(type, title) {
-    var t = shortTitle(NEW_TYPES[type] ? titleCase(title) : title, true);
+    var t = shortTitle(tc(title), true);   // session 3: every type's title in title case, as the entry has it
     if (!t) return '';
     return MLA_WHOLE[type] ? '<i>' + esc(t) + '</i>' : '“' + esc(t) + '”';
   }
@@ -820,6 +852,7 @@
       need.push(type === 'journal' ? 'the journal’s name' : type === 'magazine' ? 'the magazine’s name' : 'the newspaper’s name');
     }
     if (need.length) return { label: label, html: 'Type ' + need.join(' and ') + ' to see the note.', narrative: null, empty: true };
+    title = tc(title);   // session 3: headline style, as the bibliography entry has it
     if (a) parts.push(noteName(a));
     // A quoted title carries its comma inside the closing quotation mark, or none after ? or !.
     var qt = '“' + esc(title) + (endsTerminal(title) ? '' : ',') + '”';
@@ -834,7 +867,7 @@
       if (page) parts.push(esc(page));
     } else if (type === 'journal') {
       parts.push(qt);
-      var j = '<i>' + esc(f.container) + '</i>' +
+      var j = '<i>' + esc(tc(f.container)) + '</i>' +
         (f.volume ? ' ' + esc(f.volume) : '') +
         (f.issue ? ', no. ' + esc(f.issue) : '') +
         ' (' + (f.year ? esc(f.year) : 'n.d.') + ')' +
@@ -845,14 +878,14 @@
       parts.push(qt);
       // CMOS 14.191: a newspaper's name loses an initial "The" in a note.
       var paper = type === 'newspaper' ? stripArticleThe(f.container) : f.container;
-      if (paper) parts.push('<i>' + esc(paper) + '</i>');
+      if (paper) parts.push('<i>' + esc(tc(paper)) + '</i>');
       var d = noteDate(f.pubMonth, f.pubDay, f.pubYear);
       if (d) parts.push(d);
       if (page) parts.push(esc(page));
       if (f.url) parts.push(esc(f.url));
     } else { // website: the site's name in roman (CMOS 14.206), then the date or the access date
       parts.push(qt);
-      if (f.container) parts.push(esc(f.container));
+      if (f.container) parts.push(esc(tc(f.container)));
       if (f.publisher) parts.push(esc(f.publisher));
       var wd = f.pubYear ? noteDate(f.pubMonth, f.pubDay, f.pubYear) : '';
       if (wd) parts.push(wd);
