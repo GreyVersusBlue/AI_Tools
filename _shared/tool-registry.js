@@ -1752,6 +1752,10 @@
         { k: 'gbq_settings_v1' },
         { k: 'gbq_tournament_v1' },
       ],
+      /* Questions from a saved map label set (H10 step 4): 046's workspace is read, never written. */
+      reads: [
+        'bmg_workspace_v1',
+      ],
     },
     {
       slug: 'electoral-college-map',
@@ -2392,9 +2396,11 @@
       title: 'Energy Skate Ramp',
       file: 'Tools/144-energy-skate-ramp.html',
       category: 'science',
-      /* Nothing (a sim writes no localStorage). The run, the start and the mass are in memory only;
-         part 1 has no share link. */
+      /* Nothing (a sim writes no localStorage: SimKit.state). The track (and a drawn track's six points),
+         the place, friction, mass, start, the h = 0 line and the two Show choices travel in a ?sim= link
+         or a file (AI-287). */
       keys: [],
+      share: { param: 'sim' },
     },
     {
       slug: 'supply-and-demand',

@@ -26,11 +26,11 @@
 // more as drawn. At 360 px nothing scrolls sideways. Axe clean in both themes with a question open and a preset sentence
 // showing. Run it again with FONTCONFIG_FILE pointing at a DejaVu-only fonts.conf (as CI). Exits 1 on any failure.
 //
-// Port 9402.
+// Port 9403.
 /* global SelectionModel -- the page's model global, read inside page.evaluate() (Grouping and StateLink are site globals) */
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
-const PORT = 9402;
+const PORT = 9403;
 const BASE = `http://127.0.0.1:${PORT}`;
 const URL_PAGE = BASE + '/Tools/146-natural-selection.html';
 const pdfPageCount = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;

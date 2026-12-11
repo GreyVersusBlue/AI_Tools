@@ -5,34 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Energy Skate Ramp</title>
-<meta name="description" content="A skater slides on a half-pipe, a hill or a ramp on the projector while bars for potential, kinetic and thermal energy trade places and the total stays level: drag the skater up, let go, add friction or go to the Moon, and read the height, the speed and every energy in joules.">
+<meta name="description" content="A skater slides on a half-pipe, a hill, a ramp or a track you draw on the projector while bars for potential, kinetic and thermal energy trade places and the total stays level: drag the skater up, let go, add friction or go to the Moon, plot the energies against time, and print an observation sheet.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/144-energy-skate-ramp.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/144-energy-skate-ramp.html">
 <meta property="og:title" content="Energy Skate Ramp — AsPerMyLessonPlan.com">
-<meta property="og:description" content="A skater slides on a half-pipe, a hill or a ramp on the projector while bars for potential, kinetic and thermal energy trade places and the total stays level: drag the skater up, let go, add friction or go to the Moon, and read the height, the speed and every energy in joules.">
+<meta property="og:description" content="A skater slides on a half-pipe, a hill, a ramp or a track you draw on the projector while bars for potential, kinetic and thermal energy trade places and the total stays level: drag the skater up, let go, add friction or go to the Moon, plot the energies against time, and print an observation sheet.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Energy Skate Ramp — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="A skater slides on a half-pipe, a hill or a ramp on the projector while bars for potential, kinetic and thermal energy trade places and the total stays level: drag the skater up, let go, add friction or go to the Moon, and read the height, the speed and every energy in joules.">
+<meta name="twitter:description" content="A skater slides on a half-pipe, a hill, a ramp or a track you draw on the projector while bars for potential, kinetic and thermal energy trade places and the total stays level: drag the skater up, let go, add friction or go to the Moon, plot the energies against time, and print an observation sheet.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M3 6 C5 22 9 26 16 26 C23 26 27 22 29 6' fill='none' stroke='%231f3a5f' stroke-width='2.5'/%3E%3Crect x='6' y='9' width='5' height='9' rx='2' fill='%23c0392b' transform='rotate(-35 8 14)'/%3E%3C/svg%3E">
 <!-- 144 Energy Skate Ramp (improvement list S17, AI-238, 2026-12-07). A tool page on the simulation kit
      (_shared/sim-kit.js; its header is the reference), laid out like 139 States of Matter.
 
-     PARTS 1 AND 2 OF THREE (the spec's split). Part 1 (AI-238): the model, the half-pipe and the energy bars.
+     ALL THREE PARTS (the spec's split). Part 1 (AI-238): the model, the half-pipe and the energy bars.
      Part 2 (AI-266, 2026-12-10): the "Track shape" choice (Half-pipe, Hill and valley, Ramp then flat; the
      picture is laid out again for each, layout()), the draggable reference line "h = 0" (down to 2 m under the
      lowest point, never above it, so no potential energy is ever negative), the "Friction (coefficient)" slider
      (0 to 0.3, live: thermal energy so far stays) and the "Place" choice (Earth, the Moon, Mars, Jupiter: back to
      the start with the new g), the third predict question (where the "missing" energy goes), and the part 1
      verifier's carry-overs (Play on a skater that would not move says why; . r p work while a handle has focus;
-     the playback speed output is named "Playback speed"). Part 3 (draw-your-own, the energy plot, the presets,
-     share and print) is still to come; BACKLOG.md's 144 section says what is left.
+     the playback speed output is named "Playback speed"). Part 3 (AI-287, 2026-12-10): "Draw your own" (six
+     points dragged with SimKit.drag, or focused and moved 0.1 m a key, in a fixed 14 by 6 m frame so the picture
+     never moves under the pointer; a shape is only taken while it keeps the skater pressed onto the track,
+     RampModel.keepsOn, and a point that would bend it too sharply stops where it last did and the page says why),
+     "Show energy against time" (a SimKit.plot of the three energies under the picture, fed by one recorder), the six
+     presets ("Start from", RampModel.PRESETS), the ?sim= share link (track, place, friction, mass, start, the h = 0
+     line, the two toggles and a drawn track's points; validate() clamps every field and refuses a drawn track that
+     would not keep the skater on), and the one-page observation sheet (five marked points A to E on the picture, a
+     table for their heights, speeds and energies with the formulas, three blank bar charts, CER lines), with its
+     preview. The part 2 verifier's carry-over: every word on the stage is 28 logical px, 24 px or more as drawn at
+     1280 by 720.
 
      The motion and every energy come from ONE place, Tools/energy-skate-ramp/er-model.js (RampModel),
      pure and held by Tools/energy-skate-ramp/test/er-model.test.mjs. The page keeps one run and where it
@@ -46,17 +55,20 @@
      its height, a dotted line the height it started from, and a label above it says both numbers. The
      right: four bars, potential, kinetic, thermal and their total, each in an outline the length of the
      starting total, each with its own hatching so colour is never the only signal; the total bar is the
-     other three end to end, and stays the length of its outline. Stage text is 20 logical px or more; the
-     bars' words and numbers and the skater's label are 28, which is 24 px or more as drawn at 1280 by 720.
+     other three end to end, and stays the length of its outline. Every word on the stage is 28 logical px,
+     which is 24 px or more as drawn at 1280 by 720.
 
-     Kit pieces used: loop, drag (the skater and the h = 0 line), controls, readouts, announcer, predict
-     (three questions), snapshot and mountStage. Nothing is stored on this device; the page always opens
-     paused on the half-pipe on Earth, the skater at rest 5 m up the left wall. -->
+     Kit pieces used: loop, drag (the skater, the h = 0 line and a drawn track's points), controls, readouts,
+     announcer, predict (three questions), recorder, plot, snapshot, state, observationSheet, mountPrint and
+     mountStage. Nothing is stored on this device (the setup travels in a ?sim= link or a file); the page opens
+     paused on the half-pipe on Earth, the skater at rest 5 m up the left wall, unless a link says otherwise. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/base.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
 <link rel="stylesheet" href="../_shared/sim-kit.css">
 <style>
   [hidden] { display: none !important; }
@@ -71,10 +83,10 @@
     --er-grid: var(--line); --er-skater: #6c3fa0; --er-skin: #f0c8a0; }
   [data-theme="dark"] #svg { --er-pe: #5d97dd; --er-ke: #f0a24a; --er-th: #e0645a; --er-hatch: #0d0f12;
     --er-ground: #2c3138; --er-skater: #a77ad8; --er-skin: #d9b08a; }
-  #svg text { font-size: 20px; fill: var(--ink); }
-  #svg .er-tick { font-size: 20px; fill: var(--muted); }
-  #svg .er-ref { font-size: 22px; font-weight: 700; }
-  #svg .er-note { font-size: 20px; fill: var(--muted); }
+  #svg text { font-size: 28px; fill: var(--ink); }
+  #svg .er-tick { font-size: 28px; fill: var(--muted); }
+  #svg .er-ref { font-size: 28px; font-weight: 700; }
+  #svg .er-note { font-size: 28px; fill: var(--muted); }
   #svg .er-title { font-size: 28px; font-weight: 700; }
   #svg .er-bar-label { font-size: 28px; font-weight: 700; }
   #svg .er-bar-value { font-size: 28px; }
@@ -100,12 +112,32 @@
   .er-pat-pe { fill: var(--er-pe); } .er-pat-ke { fill: var(--er-ke); } .er-pat-th { fill: var(--er-th); }
   .er-pat-line { stroke: var(--er-hatch); stroke-width: 2.5; }
   .er-pat-dot { fill: var(--er-hatch); }
+  /* a drawn track's six points */
+  .er-point { cursor: move; }
+  .er-point:focus { outline: none; }
+  .er-point .er-dot { fill: var(--card); stroke: var(--ink); stroke-width: 4; }
+  .er-point:focus-visible .er-hit { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 6 4; }
+  .er-mark { fill: var(--card); stroke: var(--ink); stroke-width: 3; }
+  .er-mark-label { font-weight: 700; }
+  /* the energy plot, under the picture */
+  #plot { border-top: 1px solid var(--line); }
 
   /* the readouts are read from the back of the room: 24 px and up */
   #outs .sim-readouts, #outs .sim-readout > .sim-label { font-size: 1.5rem; }
   #outs .sim-readout > .sim-value { font-size: 1.6rem; }
   #outs [data-sim-part="value"] { white-space: normal; text-align: right; }
   .er-note-side { margin: 0; font-size: 1.1rem; color: var(--muted); }
+  .er-preset { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0; font-size: 1.2rem; }
+  .er-preset select { font: inherit; padding: 0.3rem 0.4rem; max-width: 100%; }
+  .er-say { margin: 0; font-size: 1.2rem; }
+  .er-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; }
+  /* the printed sheet */
+  .er-formula { margin: 0.04in 0 0; font-size: 10.5pt; }
+  .er-blank { break-inside: avoid; margin-top: 0.08in; }
+  .er-blank svg { display: block; width: 100%; height: auto; max-height: 1.08in; margin: 0 auto; }
+  /* five rows to write in, kept to one Letter page with the bar charts and the CER lines (a cell's height is a least) */
+  #printArea .sim-sheet-data th, #printArea .sim-sheet-data td { padding-top: 0.03in; padding-bottom: 0.03in; }
+  #printArea .sim-sheet-data td { height: 0.26in; }
 </style>
 </head>
 <body>
@@ -126,22 +158,37 @@
     <button type="button" class="sim-btn" id="reset">Reset</button>
     <button type="button" class="sim-btn" id="ask">Predict</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
   </div>
+  <p class="share-note" id="shareNote" hidden></p>
   <div id="simApp" class="sim-app">
     <div id="stage" class="sim-stage paper-sheet">
       <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="A skater on a track, with energy bars"></svg>
+      <canvas id="plot" class="sim-plot" hidden></canvas>
     </div>
     <div id="panel" class="sim-side">
+      <p class="er-preset"><label for="preset">Start from</label>
+      <select id="preset"><option value="">A setup…</option></select></p>
+      <p class="er-say" id="presetSay" hidden></p>
       <div id="ctl"></div>
       <div id="outs"></div>
+      <p class="er-actions"><button type="button" class="sim-btn" id="preview">Preview pages</button>
+      <button type="button" class="sim-btn" id="print">Print observation sheet</button></p>
       <p class="er-note-side" id="note">A sliding skater, not a rolling ball, on Earth (g = 9.81 m/s²), with no friction and no air resistance.</p>
       <p class="er-note-side">Where h = 0 goes is a choice. Drag the dashed h = 0 line down and every potential energy goes up by the same amount, while the motion does not change. It can go down to 2 m under the track's lowest point but never above it, so no energy here is ever negative.</p>
-      <p class="er-note-side">Drag the skater, or focus it and use the arrow keys: Up and Down move it 0.1 m higher or lower along the track, Left and Right 0.1 m along, Shift ten times as far. Enter lets go. Focus the h = 0 line and Up and Down move it 0.1 m. Step moves on 0.1 s.</p>
+      <p class="er-note-side">Drag the skater, or focus it and use the arrow keys: Up and Down move it 0.1 m higher or lower along the track, Left and Right 0.1 m along, Shift ten times as far. Enter lets go. Focus the h = 0 line and Up and Down move it 0.1 m. Step moves on 0.1 s. The dotted line across the picture is the height the skater started from.</p>
+      <p class="er-note-side" id="drawHelp" hidden>Draw your own: drag the six round points, or focus one and use the arrow keys (0.1 m a press, Shift 1 m). The ends stay at the edges and at least as high as the point next to them. A point stops where a bend would get too sharp: a fast skater would fly off the track there, and this model has no flying.</p>
     </div>
   </div>
 </main>
+<div id="printArea" class="pk-paper"></div>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
 <script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="energy-skate-ramp/er-model.js"></script>
@@ -154,10 +201,11 @@
   var svg = $('svg'), panelEl = $('panel');
 
   /* The geometry of the picture. The track is drawn at K px per metre with x = 0 m at TX0 and the
-     track's lowest point at GY; both are worked out for each track (layout()), so the widest (Ramp
-     then flat, 18 m) and the tallest (the half-pipe, 6 m) fit, with room above the highest start for
-     the label and room under the lowest point for the h = 0 line to go REF_BELOW metres down. */
-  var TX0 = 70, TRACK_R = 568, NOTE_Y = 536, TAG_ROOM = 182, REF_ROOM = 64;
+     frame's floor Y0 at GY: for a shipped track Y0 is its lowest point, for a drawn one the frame's 0 m, so
+     the picture does not move while a point is dragged. Both are worked out for each track (layout()), so
+     the widest (Ramp then flat, 18 m) and the tallest (6 m) fit, with room above the highest start for the
+     label and room under the floor for the h = 0 line to go REF_BELOW metres down. */
+  var TX0 = 70, TRACK_R = 568, NOTE_Y = 536, TAG_ROOM = 182, REF_ROOM = 76;
   var BX = 598, BW = 280, ROW_Y = 78, ROW_H = 122, BAR_H = 36;    /* the bars */
   var NOTE_X = 20, NOTE_W = 540;                                  /* the note under the track */
   var STEP_S = 0.1;
@@ -165,17 +213,34 @@
   var K = 36, GY = 400;
   var G = { TX0: TX0, K: K, GY: GY, TRACK_R: TRACK_R, BX: BX, BW: BW, ROW_Y: ROW_Y, ROW_H: ROW_H, BAR_H: BAR_H, NOTE_X: NOTE_X, NOTE_W: NOTE_W };
 
-  /* where each track starts: 5 m up the left wall, or near the top of the hill's lower rims */
+  /* where each track starts: 5 m up the left wall, or near the top of the hill's lower rims; a drawn track
+     from nine tenths of the way up its left end */
   var START_H = { halfpipe: 5, hill: 2.8, rampflat: 5 };
-  var TRACK_WORDS = { halfpipe: 'a half-pipe', hill: 'a hill-and-valley track', rampflat: 'a ramp that runs onto a flat' };
+  var TRACK_WORDS = { halfpipe: 'a half-pipe', hill: 'a hill-and-valley track', rampflat: 'a ramp that runs onto a flat', custom: 'a track drawn on the board' };
+  var TRACK_NAMES = { halfpipe: 'Half-pipe', hill: 'Hill and valley', rampflat: 'Ramp then flat', custom: 'Draw your own' };
+  var DRAW = M.DRAW;
 
   var trackId = 'halfpipe';
   var T = M.named(trackId);
-  var S = { startX: M.xAtHeight(T, START_H.halfpipe, 'left'), show: true, place: 'earth', refBelow: 0 };
+  var S = { startX: M.xAtHeight(T, START_H.halfpipe, 'left'), show: true, plot: false, place: 'earth', refBelow: 0,
+    drawn: DRAW.points.map(function (p) { return p.slice(); }) };
   var run = M.run({ track: trackId, x0: S.startX });
 
+  function trackFor(id) { return id === 'custom' ? M.track(S.drawn) : M.named(id); }
+  function startFor(id, tr) {
+    tr = tr || T;
+    if (id !== 'custom') return M.xAtHeight(tr, START_H[id], 'left');
+    var h = 0.9 * (tr.y(tr.xMin) - tr.lowest.y);
+    return h > 0.01 ? M.xAtHeight(tr, h, 'first') : tr.xMin;
+  }
+  /* the frame's floor and top, in metres of the track's own y */
+  function Y0() { return trackId === 'custom' ? DRAW.yMin : T.lowest.y; }
+  function frameTop() { return trackId === 'custom' ? DRAW.yMax : T.highest.y; }
+  /* the h = 0 line, in metres above the floor */
+  function refUp() { return T.lowest.y - S.refBelow - Y0(); }
+
   function layout() {
-    var w = T.xMax - T.xMin, ht = T.highest.y - T.lowest.y;
+    var w = trackId === 'custom' ? DRAW.xMax - DRAW.xMin : T.xMax - T.xMin, ht = frameTop() - Y0();
     K = Math.min((TRACK_R - TX0 - 8) / w, (NOTE_Y - REF_ROOM - TAG_ROOM) / (ht + REF_BELOW));
     GY = NOTE_Y - REF_ROOM - REF_BELOW * K;
     G.K = K; G.GY = GY;
@@ -191,7 +256,7 @@
   function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
   function r1(v) { return (Math.round(v * 10) / 10).toString(); }
   function px(x) { return TX0 + (x - T.xMin) * K; }
-  function py(y) { return GY - y * K; }          /* y is metres above the track's lowest point */
+  function py(y) { return GY - y * K; }          /* y is metres above the frame's floor, Y0() */
   function xm(sx) { return T.xMin + (sx - TX0) / K; }
   function now() { return M.state(run); }
   var F = M.fmt;
@@ -221,7 +286,7 @@
   function atBottom(s) { return s.y - T.lowest.y < 0.005; }
   function where(s) {
     /* the side of the lowest point; not on the hill, where the valley and the hump are both "left" of it */
-    var side = trackId === 'hill' ? '' : s.x < T.lowest.x ? 'left' : 'right';
+    var side = trackId === 'hill' || trackId === 'custom' ? '' : s.x < T.lowest.x ? 'left' : 'right';
     if (!S.refBelow) return atBottom(s) ? 'at the bottom' : F(s.h, 2) + ' m up' + (side ? ' the ' + side + ' side' : '');
     return atBottom(s) ? 'at the bottom, ' + F(s.h, 2) + ' m above the h = 0 line'
       : F(s.h, 2) + ' m above the h = 0 line' + (side ? ', on the ' + side + ' side' : '');
@@ -267,30 +332,32 @@
   ];
 
   var gGrid = el('g', { id: 'grid' }, svg), gTrack = el('g', { id: 'track' }, svg), gRef = el('g', { id: 'refLayer' }, svg),
-    gMarks = el('g', { id: 'marks' }, svg), gSkater = el('g', { id: 'skaterLayer' }, svg), gTag = el('g', { id: 'tag' }, svg),
+    gMarks = el('g', { id: 'marks' }, svg), gSkater = el('g', { id: 'skaterLayer' }, svg), gPoints = el('g', { id: 'points' }, svg),
+    gPrint = el('g', { id: 'printMarks' }, svg), gTag = el('g', { id: 'tag' }, svg),
     gNotes = el('g', { id: 'notes' }, svg), gBars = el('g', { id: 'bars' }, svg);
 
   /* the grid is metres of height above the h = 0 line, so it moves with the line; it starts at h = 0 */
   function drawGrid() {
     clear(gGrid);
-    var refY = -S.refBelow, top = T.highest.y - T.lowest.y, xMax = T.xMax, bottom = py(-REF_BELOW) + 4;
+    var refY = refUp(), top = frameTop() - Y0(), xMax = T.xMax, bottom = py(-REF_BELOW) + 4;
     for (var n = 0; refY + n <= top + 1e-9; n++) {
       var yy = py(refY + n);
       el('line', { x1: px(T.xMin), y1: r1(yy), x2: px(xMax), y2: r1(yy), 'class': 'er-grid' }, gGrid);
-      el('text', { x: TX0 - 10, y: r1(yy + 7), 'text-anchor': 'end', 'class': 'er-tick', 'data-tick': n }, gGrid, n + ' m');
+      /* a label each metre, or each 2 m when a metre is too short for 28 px words to stand apart */
+      if (n % (K < 40 ? 2 : 1) === 0) el('text', { x: TX0 - 16, y: r1(yy + 9), 'text-anchor': 'end', 'class': 'er-tick', 'data-tick': n }, gGrid, n + ' m');
     }
     for (var xx = Math.ceil(T.xMin); xx <= xMax + 1e-9; xx++) el('line', { x1: r1(px(xx)), y1: r1(bottom), x2: r1(px(xx)), y2: r1(py(top)), 'class': 'er-grid' }, gGrid);
   }
   function drawTrack() {
     clear(gTrack);
     var pts = [], bottom = py(-REF_BELOW) + 4;
-    for (var i = 0; i <= 300; i++) { var x = T.xMin + (T.xMax - T.xMin) * i / 300; pts.push(r1(px(x)) + ',' + r1(py(T.y(x) - T.lowest.y))); }
+    for (var i = 0; i <= 300; i++) { var x = T.xMin + (T.xMax - T.xMin) * i / 300; pts.push(r1(px(x)) + ',' + r1(py(T.y(x) - Y0()))); }
     el('path', { d: 'M' + pts[0] + ' L' + pts.slice(1).join(' L') + ' L' + r1(px(T.xMax)) + ',' + r1(bottom) + ' L' + r1(px(T.xMin)) + ',' + r1(bottom) + ' Z', 'class': 'er-ground' }, gTrack);
     el('polyline', { points: pts.join(' '), 'class': 'er-track', id: 'trackLine' }, gTrack);
     /* a bumper at an end the skater can reach moving (lower than the highest point): it sends the skater back at the same speed */
     [T.xMin, T.xMax].forEach(function (x, i) {
-      var y = T.y(x) - T.lowest.y;
-      if (y < T.highest.y - T.lowest.y - 0.01) {
+      var y = T.y(x) - Y0();
+      if (T.y(x) < T.highest.y - 0.01) {
         var bx = px(x) + (i ? 4 : -4);
         el('line', { x1: r1(bx), y1: r1(py(y) + 3), x2: r1(bx), y2: r1(py(y) - 0.9 * K), 'class': 'er-bumper', 'data-bumper': i ? 'right' : 'left' }, gTrack);
       }
@@ -303,7 +370,7 @@
   var refLabel = el('text', { 'text-anchor': 'end', 'class': 'er-ref', id: 'refLabel' }, gRef, 'h = 0');
   gRef.setAttribute('class', 'er-refhandle sim-drag');
   function drawRef() {
-    var y = py(-S.refBelow);
+    var y = py(refUp());
     refLine.setAttribute('x1', TX0 - 4); refLine.setAttribute('x2', TRACK_R);
     refLine.setAttribute('y1', r1(y)); refLine.setAttribute('y2', r1(y));
     refLabel.setAttribute('x', TRACK_R); refLabel.setAttribute('y', r1(y + 30));
@@ -321,12 +388,12 @@
   var startLine = el('line', { 'class': 'er-startline', id: 'startLine' }, gMarks);
 
   function drawSkater() {
-    var s = now(), x = px(s.x), y = py(s.y - T.lowest.y);
+    var s = now(), x = px(s.x), y = py(s.y - Y0());
     var ang = -Math.atan(s.slope) * 180 / Math.PI;
     skater.setAttribute('transform', 'translate(' + r1(x) + ' ' + r1(y) + ') rotate(' + r1(ang) + ')');
     hMark.setAttribute('x1', r1(x)); hMark.setAttribute('x2', r1(x));
-    hMark.setAttribute('y1', r1(py(-S.refBelow))); hMark.setAttribute('y2', r1(y));
-    var h0 = T.y(S.startX) - T.lowest.y;
+    hMark.setAttribute('y1', r1(py(refUp()))); hMark.setAttribute('y2', r1(y));
+    var h0 = T.y(S.startX) - Y0();
     startLine.setAttribute('x1', px(T.xMin)); startLine.setAttribute('x2', px(T.xMax));
     startLine.setAttribute('y1', r1(py(h0))); startLine.setAttribute('y2', r1(py(h0)));
     gMarks.style.display = S.show ? '' : 'none';
@@ -353,7 +420,7 @@
 
   function drawNotes() {
     clear(gNotes);
-    wrapText(gNotes, 'A sliding skater, not a rolling ball. The grid is 1 m. The dotted line is the starting height.', NOTE_X, NOTE_Y, NOTE_W, 28, 'er-note')
+    wrapText(gNotes, 'A sliding skater, not a rolling ball. Grid squares are 1 m.', NOTE_X, NOTE_Y, NOTE_W, 42, 'er-note')
       .forEach(function (t, i) { t.setAttribute('data-note', i); });
   }
 
@@ -394,8 +461,21 @@
     });
   }
 
+  /* a drawn track's six points: the track runs through them */
+  var pointEls = [];
+  function drawPoints() {
+    var on = trackId === 'custom';
+    gPoints.style.display = on ? '' : 'none';
+    $('drawHelp').hidden = !on;
+    if (!on) return;
+    pointEls.forEach(function (g, i) {
+      var p = S.drawn[i];
+      g.setAttribute('transform', 'translate(' + r1(px(p[0])) + ' ' + r1(py(p[1] - Y0())) + ')');
+    });
+  }
+
   function render() { drawSkater(); drawBars(); }
-  function redrawScene() { layout(); drawGrid(); drawTrack(); drawRef(); }
+  function redrawScene() { layout(); drawGrid(); drawTrack(); drawRef(); drawPoints(); }
 
   /* ── the side column ── */
   var announcer = window.live = SimKit.announcer(document.body);
@@ -411,12 +491,13 @@
   var L = M.LIMITS.mass, LM = M.LIMITS.mu;
   var panel = window.panel = SimKit.controls($('ctl'), [
     { type: 'choice', id: 'track', label: 'Track shape', value: 'halfpipe',
-      options: Object.keys(M.TRACKS).map(function (k) { return { value: k, label: M.TRACKS[k].name }; }) },
+      options: Object.keys(M.TRACKS).map(function (k) { return { value: k, label: M.TRACKS[k].name }; }).concat([{ value: 'custom', label: TRACK_NAMES.custom }]) },
     { type: 'choice', id: 'place', label: 'Place', value: 'earth',
       options: Object.keys(M.PLACES).map(function (k) { return { value: k, label: k === 'moon' ? 'The Moon' : M.PLACES[k].name }; }) },
     { type: 'slider', id: 'mu', label: 'Friction (coefficient)', min: LM.min, max: LM.max, step: LM.step, value: LM.value, format: function (v) { return F(v, 2); } },
     { type: 'slider', id: 'mass', label: 'Skater mass', min: L.min, max: L.max, step: L.step, value: L.value, unit: 'kg' },
-    { type: 'toggle', id: 'show', label: 'Show speed and height', value: true }
+    { type: 'toggle', id: 'show', label: 'Show speed and height', value: true },
+    { type: 'toggle', id: 'plot', label: 'Show energy against time', value: false }
   ], { legend: 'The ramp and the skater' });
 
   function showReadouts() {
@@ -445,11 +526,32 @@
   /* ── the run ── */
   var loop = window.loop = SimKit.loop({
     dt: M.DT,
-    step: function (dt) { M.step(run, dt); },
+    /* every step offers a sample; the recorder keeps one each 1/30 s */
+    step: function (dt, t) { M.step(run, dt); record(t + dt); },
     until: function () { return run.stuck; },
     draw: function () { showReadouts(); render(); },
-    onReset: function () { M.restart(run, S.startX); if (window.__ready) refresh(); }
+    onReset: function () { M.restart(run, S.startX); restartPlot(); if (window.__ready) refresh(); }
   });
+  loop.on('tick', function () { drawPlot(); });
+
+  /* ── the energy plot: the three energies against time, from one recorder ── */
+  var plotEl = $('plot');
+  var rec = window.rec = SimKit.recorder({ max: 1200, minDt: 1 / 30 });
+  var graph = null;
+  plotEl.setAttribute('aria-label', 'Graph of the potential, kinetic and thermal energy, in joules, against time in seconds');
+  function record(t) { var s = now(); rec.push(t === undefined ? loop.time : t, { pe: s.pe, ke: s.ke, eth: s.eth }); }
+  function restartPlot() { rec.clear(); record(); drawPlot(); }
+  function buildPlot() {
+    var cs = getComputedStyle(svg), col = function (v) { return cs.getPropertyValue(v).trim(); };
+    graph = window.graph = SimKit.plot(plotEl, {
+      series: [{ key: 'pe', label: 'Potential', color: col('--er-pe') }, { key: 'ke', label: 'Kinetic', color: col('--er-ke') },
+        { key: 'eth', label: 'Thermal', color: col('--er-th') }],
+      xLabel: 'Time (s)', yLabel: 'Energy (J)', window: SimKit.motion.reduced() ? 0 : 10, w: 900, h: 280, font: 28 });
+  }
+  function drawPlot() { if (S.plot && graph) graph.draw(rec.data(), { cursor: loop.time }); }
+  function showPlot() { plotEl.hidden = !S.plot; if (S.plot) { buildPlot(); drawPlot(); } }
+  SimKit.motion.onChange(function () { if (S.plot) showPlot(); });
+  new MutationObserver(function () { if (S.plot) showPlot(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   var playBtn = $('play'), speedOut = $('speed');
   function showSpeed() { speedOut.textContent = loop.speed + 'x'; }
   loop.on('play', function () { playBtn.textContent = 'Pause'; });
@@ -486,13 +588,13 @@
 
   /* ── the track, the place, friction, the h = 0 line ── */
   function setTrack(id, quiet) {
-    trackId = id; T = M.named(id);
+    trackId = id; T = trackFor(id);
     run.track = T;
     run.yRef = T.lowest.y - S.refBelow;
-    S.startX = M.xAtHeight(T, START_H[id], 'left');
+    S.startX = startFor(id);
     redrawScene();
     loop.reset();
-    if (!quiet) announcer.announce(M.TRACKS[id].name + '. ' + startWords() + ' ' + describe());
+    if (!quiet) announcer.announce(TRACK_NAMES[id] + '. ' + (id === 'custom' ? 'Drag the six round points to shape the track. ' : '') + startWords() + ' ' + describe());
   }
   function setPlace(id, quiet) {
     S.place = id;
@@ -512,12 +614,14 @@
     if (b === S.refBelow) return;
     S.refBelow = b;
     M.setRef(run, T.lowest.y - b);
-    drawGrid(); drawRef(); refresh();
+    drawGrid(); drawRef(); restartPlot(); refresh();
     if (!quiet) announcer.announce(refWords() + ' ' + describe(), { throttleMs: 600 });
   }
   panel.onChange(function (id, val) {
-    if (id === 'mass') { M.setMass(run, val); refresh(); announcer.announce('Mass ' + val + ' kg. ' + describe(), { throttleMs: 600 }); }
+    clearSay();
+    if (id === 'mass') { M.setMass(run, val); restartPlot(); refresh(); announcer.announce('Mass ' + val + ' kg. ' + describe(), { throttleMs: 600 }); }
     else if (id === 'show') { S.show = !!val; refresh(); }
+    else if (id === 'plot') { S.plot = !!val; showPlot(); announcer.announce(S.plot ? 'The energy plot is under the picture.' : 'The energy plot is hidden.'); }
     else if (id === 'track') setTrack(val);
     else if (id === 'place') setPlace(val);
     else if (id === 'mu') setFriction(val);
@@ -545,9 +649,9 @@
   var drag = window.skaterDrag = SimKit.drag(skater, {
     coords: 'svg', axis: 'x',
     bounds: function () { return { minX: px(T.xMin), maxX: px(T.xMax) }; },
-    position: function () { var s = now(); return { x: px(s.x), y: py(s.y - T.lowest.y) }; },
+    position: function () { var s = now(); return { x: px(s.x), y: py(s.y - Y0()) }; },
     label: 'The skater: drag it along the track to set where it starts',
-    onStart: function () { loop.pause('drag'); },
+    onStart: function () { loop.pause('drag'); clearSay(); },
     onMove: function (p) { setStart(xm(p.x), true); },
     onEnd: function () { letGo(); },
     onCancel: function (p) { setStart(xm(p.x), true); },
@@ -570,12 +674,12 @@
 
   var refDrag = window.refDrag = SimKit.drag(gRef, {
     coords: 'svg', axis: 'y',
-    bounds: function () { return { minY: py(0), maxY: py(-REF_BELOW) }; },
-    position: function () { return { x: TRACK_R - 30, y: py(-S.refBelow) }; },
+    bounds: function () { return { minY: py(T.lowest.y - Y0()), maxY: py(T.lowest.y - Y0() - REF_BELOW) }; },
+    position: function () { return { x: TRACK_R - 30, y: py(refUp()) }; },
     label: 'The h = 0 line: drag it down to measure heights from lower down',
-    onMove: function (p) { setRefBelow((p.y - GY) / K, true); },
+    onMove: function (p) { setRefBelow((p.y - py(T.lowest.y - Y0())) / K, true); },
     onEnd: function () { announcer.announce(refWords() + ' ' + describe()); },
-    onCancel: function (p) { setRefBelow((p.y - GY) / K, true); },
+    onCancel: function (p) { setRefBelow((p.y - py(T.lowest.y - Y0())) / K, true); },
     onNudge: function (dx, dy, ev) {
       var k = ev && ev.key, big = ev && ev.shiftKey, b = S.refBelow, d = big || k === 'PageUp' || k === 'PageDown' ? 0.5 : 0.1;
       if (k === 'Home') b = 0;
@@ -590,6 +694,94 @@
     else if (handleKeys(ev)) ev.preventDefault();
   });
 
+  /* ── draw your own: six points, each dragged or moved 0.1 m a key, held by RampModel.movePoint ── */
+  function pointWords(i) {
+    var p = S.drawn[i];
+    return 'Point ' + (i + 1) + ' of 6: ' + F(p[0], 1) + ' m along, ' + F(p[1], 1) + ' m high.';
+  }
+  function movePoint(i, x, y, quiet) {
+    var res = M.movePoint(S.drawn, i, x, y);
+    var changed = res.points.some(function (p, k) { return p[0] !== S.drawn[k][0] || p[1] !== S.drawn[k][1]; });
+    if (res.limited) announcer.announce('That point stops here: a sharper bend would throw a fast skater off the track, and this model has no flying.', { throttleMs: 1500 });
+    if (!changed) { drawPoints(); return false; }
+    clearSay();
+    S.drawn = res.points;
+    T = M.track(S.drawn);
+    run.track = T;
+    run.yRef = T.lowest.y - S.refBelow;
+    S.startX = Math.min(Math.max(S.startX, T.xMin), T.xMax);
+    drawGrid(); drawTrack(); drawRef(); drawPoints();
+    loop.reset();
+    pointDrags[i].setValueText(pointWords(i));
+    if (!quiet && !res.limited) announcer.announce(pointWords(i) + ' ' + startWords(), { throttleMs: 600 });
+    return true;
+  }
+  var pointDrags = [];
+  function pointAt(p) { return { x: xm(p.x), y: Y0() + (GY - p.y) / K }; }
+  for (var pi = 0; pi < 6; pi++) (function (i) {
+    var g = el('g', { 'class': 'er-point sim-drag', 'data-point': i }, gPoints);
+    el('circle', { r: 24, 'class': 'er-hit' }, g);
+    el('circle', { r: 11, 'class': 'er-dot' }, g);
+    pointEls.push(g);
+    pointDrags.push(SimKit.drag(g, {
+      coords: 'svg',
+      bounds: function () { return { minX: px(DRAW.xMin), maxX: px(DRAW.xMax), minY: py(DRAW.yMax - Y0()), maxY: py(DRAW.yMin - Y0()) }; },
+      position: function () { var q = S.drawn[i]; return { x: px(q[0]), y: py(q[1] - Y0()) }; },
+      label: 'Point ' + (i + 1) + ' of the track you draw' + (i === 0 || i === 5 ? ' (an end: it moves up and down only)' : ''),
+      onStart: function () { loop.pause('drag'); },
+      onMove: function (p) { var q = pointAt(p); movePoint(i, q.x, q.y, true); },
+      onEnd: function () { announcer.announce(pointWords(i) + ' ' + startWords()); },
+      onCancel: function (p) { var q = pointAt(p); movePoint(i, q.x, q.y, true); },
+      onNudge: function (dx, dy, ev) {
+        var k = ev && ev.key, d = ev && ev.shiftKey ? 1 : DRAW.step, q = S.drawn[i], x = q[0], y = q[1];
+        if (k === 'ArrowLeft') x -= d;
+        else if (k === 'ArrowRight') x += d;
+        else if (k === 'ArrowUp') y += d;
+        else if (k === 'ArrowDown') y -= d;
+        else if (k === 'PageUp') y += 1;
+        else if (k === 'PageDown') y -= 1;
+        else if (k === 'Home') x = DRAW.xMin;
+        else if (k === 'End') x = DRAW.xMax;
+        movePoint(i, x, y);
+      },
+      valueText: function () { return pointWords(i); }
+    }));
+    g.addEventListener('keydown', function (ev) {
+      if (ev.key === ' ') { ev.preventDefault(); play(); }
+      else if (handleKeys(ev)) ev.preventDefault();
+    });
+  })(pi);
+
+  /* ── a whole setup at once (a preset, a share link, a question): the skater at rest at its start, paused ── */
+  var sayEl = $('presetSay');
+  function clearSay() { if (!sayEl.hidden) { sayEl.textContent = ''; sayEl.hidden = true; } }
+  function apply(cfg, words) {
+    loop.pause('user');
+    if (cfg.points) S.drawn = cfg.points.map(function (q) { return q.slice(); });
+    trackId = cfg.track; T = trackFor(trackId);
+    S.place = cfg.place; S.refBelow = cfg.ref || 0; S.show = cfg.show !== false; S.plot = !!cfg.plot;
+    run.track = T; run.g = M.PLACES[S.place].g;
+    M.setMass(run, cfg.mass);
+    M.setFriction(run, cfg.mu);
+    run.yRef = T.lowest.y - S.refBelow;
+    S.startX = Math.min(Math.max(cfg.startX, T.xMin), T.xMax);
+    panel.setValues({ track: trackId, place: S.place, mu: run.mu, mass: run.m, show: S.show, plot: S.plot }, { silent: true });
+    redrawScene(); showNote(); showPlot();
+    sayEl.textContent = words || ''; sayEl.hidden = !words;
+    loop.reset();
+  }
+  var presetSel = $('preset');
+  M.PRESETS.forEach(function (p) {
+    var o = document.createElement('option'); o.value = p.id; o.textContent = p.label; presetSel.appendChild(o);
+  });
+  function preset(id) {
+    var p = M.presetById(id);
+    if (!p) return;
+    apply({ track: p.track, place: p.place, mu: p.mu, mass: p.m, startX: M.presetStart(p), ref: 0, show: S.show, plot: S.plot }, p.say);
+    announcer.announce(p.label + '. ' + p.say + ' ' + describe());
+  }
+  presetSel.addEventListener('change', function () { preset(this.value); this.value = ''; });
+
   /* ── the predictions ── */
   function stepsUntil(pred) {
     var r = M.run({ track: T, x0: S.startX, m: run.m, g: run.g, mu: run.mu, yRef: run.yRef }), n = 0;
@@ -598,17 +790,8 @@
   }
   /* the scene a question asks about: the half-pipe on Earth, h = 0 at the bottom, released from startH */
   function setScene(o) {
-    loop.pause('user');
-    run.m = o.mass;
-    panel.setValues({ track: 'halfpipe', place: 'earth', mu: o.mu, mass: o.mass }, { silent: true });
-    S.refBelow = 0;
-    if (trackId !== 'halfpipe') { trackId = 'halfpipe'; T = M.named('halfpipe'); run.track = T; redrawScene(); }
-    run.yRef = T.lowest.y;
-    S.place = 'earth'; run.g = M.PLACES.earth.g;
-    M.setFriction(run, o.mu);
-    drawGrid(); drawRef(); showNote();
-    S.startX = M.xAtHeight(T, o.startH, 'left');
-    loop.reset();
+    apply({ track: 'halfpipe', place: 'earth', mu: o.mu, mass: o.mass, startX: M.xAtHeight(M.named('halfpipe'), o.startH, 'left'),
+      ref: 0, show: S.show, plot: S.plot });
   }
   function setRun(mass, startH) { setScene({ mass: mass, startH: startH, mu: 0 }); }
   var gate = window.gate = SimKit.predict(panelEl, {
@@ -654,6 +837,134 @@
       .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
   });
 
+  /* ── share: the setup rides in ?sim=; nothing is stored on this device ── */
+  var note = $('shareNote');
+  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  var link = window.simState = SimKit.state({
+    tool: 'energy-skate-ramp',
+    get: function () {
+      var v = { track: trackId, place: S.place, mu: run.mu, mass: run.m, start: SimKit.roundTo(S.startX, 0.01), ref: S.refBelow, show: S.show, plot: S.plot };
+      if (trackId === 'custom') v.points = M.pointsText(S.drawn);
+      return v;
+    },
+    validate: function (v) {
+      function num(x, d) { return typeof x === 'number' && isFinite(x) ? x : d; }
+      var track = typeof v.track === 'string' && (v.track === 'custom' || has(M.TRACKS, v.track)) ? v.track : 'halfpipe';
+      var pts = null;
+      if (track === 'custom') {
+        pts = M.parsePoints(v.points);
+        if (!pts || !M.keepsOn(M.track(pts)).ok) return null;   /* a drawn track that would throw the skater off is refused */
+      }
+      var tr = pts ? M.track(pts) : M.named(track);
+      return {
+        track: track, points: pts,
+        place: typeof v.place === 'string' && has(M.PLACES, v.place) ? v.place : 'earth',
+        mu: SimKit.roundTo(SimKit.clamp(num(v.mu, 0), M.LIMITS.mu.min, M.LIMITS.mu.max), M.LIMITS.mu.step),
+        mass: SimKit.roundTo(SimKit.clamp(num(v.mass, M.LIMITS.mass.value), M.LIMITS.mass.min, M.LIMITS.mass.max), M.LIMITS.mass.step),
+        startX: SimKit.roundTo(SimKit.clamp(num(v.start, startFor(track, tr)), tr.xMin, tr.xMax), 0.01),
+        ref: SimKit.roundTo(SimKit.clamp(num(v.ref, 0), 0, REF_BELOW), 0.1),
+        show: v.show !== false, plot: v.plot === true
+      };
+    },
+    set: function (clean) {
+      apply(clean);
+      note.textContent = 'Opened a shared setup.'; note.hidden = false; note.classList.remove('error');
+      announcer.announce('Opened a shared setup. ' + describe());
+    },
+    title: 'Share this ramp',
+    noun: 'this ramp',
+    filename: 'energy-skate-ramp',
+    note: 'The track (and the points of one you drew), the place, the friction, the mass, where the skater starts, the h = 0 line and the two Show choices travel in the link. Nothing is stored on this device.',
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
+  link.mountShare($('share'));
+
+  /* ── print: the observation sheet ── */
+  /* five points to mark on the picture: A the start, C the lowest point, E where the skater would turn back on the
+     far side with no friction (or that end of the track), B and D halfway between; across the track instead when the
+     start is too near the bottom for five points to stand apart */
+  function markPoints() {
+    var A = S.startX, low = T.lowest.x, side = A <= low ? 'right' : 'left';
+    var E = M.xAtHeight(T, T.y(A) - T.lowest.y, side);
+    if (E === null) E = side === 'right' ? T.xMax : T.xMin;
+    var xs = [A, (A + low) / 2, low, (low + E) / 2, E];
+    if (Math.abs(E - A) < 0.4 * (T.xMax - T.xMin)) xs = [0.1, 0.3, 0.5, 0.7, 0.9].map(function (f) { return T.xMin + f * (T.xMax - T.xMin); });
+    return xs.map(function (x, i) { return { letter: 'ABCDE'[i], x: x }; });
+  }
+  function drawMarks() {
+    clear(gPrint);
+    markPoints().forEach(function (m) {
+      var x = px(m.x), y = py(T.y(m.x) - Y0());
+      el('circle', { cx: r1(x), cy: r1(y), r: 9, 'class': 'er-mark' }, gPrint);
+      el('text', { x: r1(Math.max(x, TX0 + 14)), y: r1(y - 22), 'text-anchor': 'middle', 'class': 'er-mark-label', 'data-mark': m.letter }, gPrint, m.letter);
+    });
+  }
+  function blankBars() {
+    var box = document.createElement('section');
+    box.className = 'er-blank';
+    var h = document.createElement('h2'); h.className = 'sim-sheet-h';
+    h.textContent = 'Draw the energy bars at A, C and E (PE potential, KE kinetic, Th thermal).';
+    box.appendChild(h);
+    var g = document.createElementNS(NS, 'svg');
+    g.setAttribute('viewBox', '0 0 660 128');
+    g.setAttribute('role', 'img');
+    g.setAttribute('aria-label', 'Three blank bar charts, at A, at C and at E, each with columns for potential, kinetic, thermal and total energy');
+    ['A', 'C', 'E'].forEach(function (L, k) {
+      var x0 = k * 220 + 30, base = 100, top = 24;
+      el('text', { x: x0 + 90, y: 18, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 700, fill: '#000' }, g, 'At ' + L);
+      el('line', { x1: x0, y1: top, x2: x0, y2: base, stroke: '#000', 'stroke-width': 2 }, g);
+      el('line', { x1: x0, y1: base, x2: x0 + 180, y2: base, stroke: '#000', 'stroke-width': 2 }, g);
+      for (var j = 1; j <= 4; j++) el('line', { x1: x0, y1: base - j * (base - top) / 4, x2: x0 + 180, y2: base - j * (base - top) / 4, stroke: '#000', 'stroke-width': 0.6, 'stroke-dasharray': '3 4' }, g);
+      ['PE', 'KE', 'Th', 'Total'].forEach(function (c, j) {
+        el('text', { x: x0 + 24 + j * 44, y: base + 22, 'text-anchor': 'middle', 'font-size': 15, fill: '#000' }, g, c);
+      });
+    });
+    box.appendChild(g);
+    return box;
+  }
+  function buildSheet() {
+    var s0 = M.state(M.run({ track: T, x0: S.startX, m: run.m, g: run.g, yRef: run.yRef }));
+    var hideTag = gTag.style.display, hideMarks = gMarks.style.display;
+    gTag.style.display = 'none'; gMarks.style.display = 'none';
+    drawMarks();
+    var sheet;
+    try {
+      sheet = SimKit.observationSheet({
+        title: 'Energy skate ramp: observation sheet',
+        learningGoal: 'Potential energy depends on height, kinetic energy on mass and speed. Energy changes from one kind to another, and the total stays the same.',
+        setup: [
+          { label: 'Track', value: trackId === 'custom' ? 'Drawn on the board' : TRACK_NAMES[trackId] },
+          { label: 'Skater', value: run.m + ' kg, sliding (not rolling)' },
+          { label: 'Place', value: placeWords() },
+          { label: 'Friction', value: run.mu ? 'coefficient ' + F(run.mu, 2) : 'none' },
+          { label: 'Start', value: F(s0.h, 2) + ' m above h = 0' }
+        ],
+        picture: svg,
+        pictureAlt: 'The skater on ' + TRACK_WORDS[trackId] + ' with five points marked A to E, and the energy bars. ' + describe(),
+        prompts: [{ label: 'Claim: what happens to the total energy as the skater moves?', lines: 1 },
+          { label: 'Evidence: from your table and your bar charts', lines: 1 },
+          { label: 'Reasoning: why the evidence supports the claim', lines: 1 }],
+        tables: [{ caption: 'At the five marked points (h measured from the h = 0 line)',
+          cols: ['Point', 'Height h (m)', 'Speed v (m/s)', 'KE (J)', 'PE (J)'],
+          rows: ['A', 'B', 'C', 'D', 'E'].map(function (L) { return [L, '', '', '', '']; }) }]
+      });
+    } finally {
+      clear(gPrint);
+      gTag.style.display = hideTag; gMarks.style.display = hideMarks;
+    }
+    var formula = document.createElement('p');
+    formula.className = 'er-formula';
+    formula.textContent = 'PE = m g h;  KE = ½ m v²;  m = ' + run.m + ' kg, g = ' + run.g + ' m/s². Friction makes KE + PE smaller; what it loses is thermal energy, so KE + PE + thermal stays the same.';
+    var first = sheet.querySelector('.sim-sheet-prompt');
+    [sheet.querySelector('.sim-sheet-data'), formula, blankBars()].forEach(function (n) { sheet.insertBefore(n, first); });
+    return sheet;
+  }
+  window.sheet = SimKit.mountPrint($('print'), $('preview'), buildSheet);
+
   window.mounted = SimKit.mountStage($('simApp'), {
     fullscreenButton: $('full'), loop: loop, gate: gate,
     hotkeys: { ' ': play, '.': step, r: reset, p: ask }
@@ -662,6 +973,7 @@
   /* for the suite */
   window.er = { run: run, state: S, now: now, setStart: setStart, setRun: setRun, setScene: setScene, step: step, play: play, describe: describe,
     setTrack: setTrack, setPlace: setPlace, setFriction: setFriction, setRefBelow: setRefBelow,
+    movePoint: movePoint, apply: apply, preset: preset, markPoints: markPoints, drawMarks: drawMarks, buildSheet: buildSheet,
     get track() { return T; }, get trackId() { return trackId; },
     px: px, py: py, geometry: G };
 
@@ -670,8 +982,10 @@
   buildBars();
   showSpeed();
   showNote();
+  record();
   window.__ready = true;
   refresh();
+  link.receive();
 })();
 </script>
 <script src="../_shared/sw-register.js" defer></script>

@@ -1791,7 +1791,7 @@
      "href": "Tools/144-energy-skate-ramp.html",
      "tool": "energy-skate-ramp",
      "added": "2026-12-07",
-     "tags": "science physics physical science energy kinetic energy potential energy gravitational potential energy thermal energy conservation of energy energy transfer skate park half-pipe ramp speed height mass joules simulation projector",
+     "tags": "science physics physical science energy kinetic energy potential energy gravitational potential energy thermal energy conservation of energy energy transfer skate park half-pipe ramp speed height mass joules friction moon gravity draw your own track energy graph presets observation sheet print share link simulation projector",
      "filterTags": "projector science",
      "per": "144",
      "name": "Energy Skate Ramp",
@@ -1803,7 +1803,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: the energy does not disappear; it changes form.",
-     "readme": "A skater slides on a half-pipe drawn to scale on a 1 m grid. Drag the skater up the track (or use the arrow keys) to set where it starts, and let go: it slides down and up the far side to the height it started from. Bars for potential, kinetic and thermal energy, and their total, each in an outline the length of the starting energy and each with its own hatching; the total stays level. Readouts for the height, the speed, every energy in joules and how far the total has moved. A skater mass slider (20 to 100 kg), a speed and height label, Play, Step (0.1 s), speed and Reset, two predict questions and a PNG snapshot. A sliding skater, not a rolling ball, on Earth with no friction. On the simulation kit; opens paused; nothing is stored."
+     "readme": "A skater slides on a track drawn to scale on a 1 m grid: a half-pipe, a hill and valley, a ramp that runs onto a flat, or one you draw by dragging six points (a bend too sharp for a fast skater to stay on is refused, and the page says why). Drag the skater up the track (or use the arrow keys) to set where it starts, and let go. Bars for potential, kinetic and thermal energy, and their total, each in an outline the length of the starting energy and each with its own hatching; the total stays level. A friction slider turns some energy into thermal energy; the place (Earth, the Moon, Mars, Jupiter) sets g; the h = 0 line can be dragged down. Readouts for the height, the speed and every energy in joules, an optional plot of the three energies against time, six preset setups, three predict questions, a share link, a PNG snapshot and a one-page observation sheet (five marked points, a table to fill in with PE = m g h and KE = 1/2 m v², blank bar charts, CER lines). A sliding skater, not a rolling ball. On the simulation kit; opens paused; nothing is stored."
     },
     {
      "href": "Tools/145-supply-and-demand.html",

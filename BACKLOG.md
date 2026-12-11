@@ -13314,10 +13314,11 @@ appropriately-leveled versions without duplicated authoring work.
 
 - **Starter keys, named keys, projected walk, pictures (improvement list S21, row 135).** Part 1 **done (AI-243, v781):**
   the "Start from a key" shelf with five text-only starter keys (`dkb-starters.js`). Part 2 **done (AI-274, v816):** several
-  keys by name, the `Store` document at `dkb_key_v1` (`dkb-library.js`; see `HISTORY.md`); writes merge by key and tabs stay in sync since AI-282 (v824). Left, in the spec's order
-  (`~/projects/AI_Tools-IMPROVEMENT-SPECS/science.md`, "### S21"): the projected "walk the key" on `Stage.mount` (item 3; pull
-  `traceState` and friends into `dkb-walk.js` first), then pictures per specimen in `gvb-media` (item 4; add `specimenImages`
-  to a library entry, which `DkbLibrary.normalize` already keeps). No photographs ship.
+  keys by name, the `Store` document at `dkb_key_v1` (`dkb-library.js`; see `HISTORY.md`); writes merge by key and tabs stay in sync since AI-282 (v824). Part 3 **done
+  (AI-289, v829):** the projected "walk the key" (`dkb-present.js` on `Stage.mount`, the walk rules in `dkb-walk.js`). Left
+  (`~/projects/AI_Tools-IMPROVEMENT-SPECS/science.md`, "### S21", item 4): pictures per specimen in `gvb-media` (add
+  `specimenImages` to a library entry, which `DkbLibrary.normalize` already keeps; the walk's result screen
+  (`dkb-present.js`, the `result` branch of `render()`) is where a picture goes). No photographs ship.
 - ~~A visual branching-tree view~~ **Shipped 2026-10-05 (v246):** a "Tree view" card drawn from the same
   `state.steps`, and an opt-in one-page print after the worksheet. See `HISTORY.md`.
 - **Import a key from a pasted outline** (a simple indented-text or
@@ -13624,9 +13625,6 @@ Major Features below, or find a genuinely new gap.
 
 #### Major Features
 
-- **Quiz from a 046 label set** (improvement list H10, step 4, optional; spec `social-studies.md` "### H10" in
-  Devon's `AI_Tools-IMPROVEMENT-SPECS`): read `bmg_workspace_v1` and never write it;
-  add it to 062's registry row as `reads`.
 - **Map questions and the team tournament — shipped (SS demo round 2,
   `smoke-map-tournament.mjs`, 74 assertions):** a Map Questions category drawn
   from 046's vector data, and a tournament mode (teams, turn rotation, points,
@@ -14995,22 +14993,10 @@ family highlight and key, the nine presets, the worksheet through `SimKit.mountP
 
 ### 144 — Energy Skate Ramp
 
-*`Tools/144-energy-skate-ramp.html`, support in `Tools/energy-skate-ramp/`. Improvement list S17 (science.md "### S17"), parts 1
-and 2 of the spec's three shipped: part 1 2026-12-07 (AI-238, v777: the model, the frictionless half-pipe, the draggable
-skater, the four energy bars, the readouts, mass, the speed and height label, two predict questions, snapshot, fullscreen),
-part 2 2026-12-10 (AI-266, v808: the three tracks, the draggable h = 0 line (down only, never a negative energy), friction,
-the four places, the third predict question, 8 substeps a step, and the hill and ramp reshaped so a skater never needs a
-negative normal force): see HISTORY.*
+*`Tools/144-energy-skate-ramp.html`, support in `Tools/energy-skate-ramp/`. Improvement list S17 (science.md "### S17"), all
+three parts shipped: part 1 2026-12-07 (AI-238, v777), part 2 2026-12-10 (AI-266, v808), part 3 2026-12-11 (AI-287, v831:
+draw your own, the energy plot, the six presets, the share link, the one-page observation sheet): see HISTORY.*
 
-- **Part 3 — draw-your-own, the plot, presets and print.** Draw your own (6 points with `SimKit.drag`, keys 0.1 m, x kept
-  increasing so there is never an overhang); "Show energy against time" (`SimKit.recorder` and `SimKit.plot`, three series
-  dashed differently, under the track: the stage will need the room); the six presets in spec item 6; a share link
-  (`SimKit.state`, then the registry's `share` and an inline-sinks line); print through `SimKit.mountPrint` (the five-point
-  table with `PE = m g h` and `KE = 1/2 m v^2`, three blank bar-chart boxes, CER lines) with its `smoke-preview-adopters`
-  entry. Screenshots: draw-your-own. Draw-your-own is the first track the page does not shape: a teacher can draw a hump a
-  real skater would fly off (the model has no lift-off). The test is `cos th + 2 (highest - y) k >= 0` (the model's suite,
-  rule 18); say so on the page when a drawn track fails it, or keep the points where it holds. The hill and ramp presets
-  must use part 2's shapes (the hill is 3 m rims and a 2.3 m hump now, so "Hill: not high enough" starts under 2.3 m).
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 
@@ -15048,10 +15034,10 @@ through Predation / Survivors / Reproduction, Play, speed, Reset (replays the se
 see HISTORY. Part 2, the finch beaks, shipped 2026-12-10 (AI-275, v817): the Example choice Moths / Finch beaks, the finch
 model in `SelectionModel` (`founders`, `starve`, `breed`, `histogram`), the row of beak silhouettes over the histogram, the
 mean-beak chart with the best beak dashed and a Seeds strip, `npm run test:natural-selection-finches` (port 9354): see HISTORY.
-Part 3 shipped 2026-12-11 (AI-290, v829): the seven presets (the clean-up's bark a schedule, clean at generation 15), the
+Part 3 shipped 2026-12-11 (AI-290, v832): the seven presets (the clean-up's bark a schedule, clean at generation 15), the
 mutation switch (1 in 100 newborns the other colour, either way, whatever the bark), the three predict questions answered
 by the model, the `?sim=` link (example, seed, settings) and the one-page observation sheet with Preview,
-`npm run test:ns-lesson-smoke` (port 9402): see HISTORY. S10 is complete.*
+`npm run test:ns-lesson-smoke` (port 9403): see HISTORY. S10 is complete.*
 
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-145.
 

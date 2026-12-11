@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v829';
+const CACHE_VERSION = 'v832';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -357,6 +357,8 @@ const PRECACHE_URLS = [
   "Tools/057-dichotomous-key-builder.html",
   "Tools/dichotomous-key-builder/dkb-starters.js",
   "Tools/dichotomous-key-builder/dkb-library.js",
+  "Tools/dichotomous-key-builder/dkb-walk.js",
+  "Tools/dichotomous-key-builder/dkb-present.js",
   "Tools/031-docx-merger.html",
   "Tools/docx-merger/dm-frame.js",
   "Tools/058-duty-roster-builder.html",
@@ -385,6 +387,7 @@ const PRECACHE_URLS = [
   "Tools/geography-bee-quiz-generator/gbq-bank.js",
   "Tools/geography-bee-quiz-generator/gbq-map.js",
   "Tools/geography-bee-quiz-generator/gbq-skill.js",
+  "Tools/geography-bee-quiz-generator/gbq-labelset.js",
   "Tools/037-grade-distribution-visualizer.html",
   "Tools/grade-distribution-visualizer/gd-items.js",
   "Tools/063-grammar-mad-libs-generator.html",

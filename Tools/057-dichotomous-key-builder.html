@@ -37,6 +37,8 @@
 <script src="../_shared/store.js"></script>
 <script src="dichotomous-key-builder/dkb-starters.js"></script>
 <script src="dichotomous-key-builder/dkb-library.js"></script>
+<script src="dichotomous-key-builder/dkb-walk.js"></script>
+<script src="dichotomous-key-builder/dkb-present.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -193,6 +195,57 @@
   #treeCard.is-fullscreen .tv .tn .also { font-size: .75em; }
   #treeCard.is-fullscreen .tree-notes { font-size: 1.1rem; }
 
+
+  /* ---- the projected walk (S21 part 3, dkb-present.js) ----
+     Off stage it is not drawn at all; on stage it is the whole screen. Every
+     size is in px from --ws-size, which dkb-present.js fits to the screen
+     (never under 28px for the couplet text; nothing on it under 24px). */
+  .walk-present-row { margin-top: .7rem; }
+  #walkStage:not(.is-fullscreen):not(:fullscreen) { display: none; }
+  body.walk-presenting > .wrap { display: none; }
+  #walkStage.is-fullscreen {
+    --ws-size: 48px;
+    width: 100vw; height: 100vh; margin: 0; padding: 20px 36px 22px;
+    background: var(--paper); color: var(--ink); overflow: auto;
+    display: flex; flex-direction: column; gap: 14px; font-size: 24px; line-height: 1.25;
+  }
+  #walkStage:focus { outline: none; }
+  #walkStage .ws-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px; }
+  #walkStage .ws-title { margin: 0; font-size: 30px; color: var(--accent); min-width: 0; overflow-wrap: anywhere; }
+  #walkStage .ws-top-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; min-width: 0; }
+  @media (max-width: 600px) { #walkStage.is-fullscreen { padding: 12px 14px; } }
+  #walkStage .ws-btn { font-size: 24px; padding: 8px 18px; }
+  #walkStage .ws-chip { margin: 0; align-self: flex-start; max-width: 100%; font-size: 26px; padding: 6px 16px; border-radius: 999px;
+    background: var(--warn-bg); border: 2px solid var(--warn-line); overflow-wrap: anywhere; }
+  #walkStage .ws-route { margin: 0; font-size: 24px; color: var(--muted); overflow-wrap: anywhere; }
+  #walkStage .ws-crumb { font-weight: 700; color: var(--ink); }
+  #walkStage .ws-body { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 14px; min-height: 0; }
+  #walkStage .ws-couplet { margin: 0; font-size: 28px; font-weight: 700; color: var(--muted); }
+  #walkStage .ws-choices { display: flex; flex-direction: column; gap: 18px; }
+  #walkStage .ws-choice {
+    display: flex; align-items: center; gap: 24px; width: 100%; text-align: left;
+    font-size: var(--ws-size); font-weight: 600; line-height: 1.2; padding: .35em .5em;
+    background: var(--card); color: var(--ink); border: 3px solid var(--line-strong); border-radius: 14px;
+  }
+  #walkStage .ws-choice:hover { background: var(--card-2); border-color: var(--accent); color: var(--ink); }
+  #walkStage .ws-choice:focus-visible, #walkStage .ws-choice:focus { outline: 6px solid var(--accent); outline-offset: 3px; border-color: var(--accent); }
+  #walkStage .ws-letter {
+    flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+    width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-weight: 800;
+  }
+  #walkStage .ws-text { min-width: 0; overflow-wrap: anywhere; }
+  #walkStage .ws-result { border-radius: 14px; padding: 18px 26px; background: var(--good-bg); border: 3px solid var(--good-line); }
+  #walkStage .ws-result p { margin: 0 0 10px; overflow-wrap: anywhere; }
+  #walkStage .ws-result-label { font-size: 28px; font-weight: 700; color: var(--muted); }
+  #walkStage .ws-result-name { font-size: calc(var(--ws-size) * 1.15); font-weight: 800; line-height: 1.15; }
+  #walkStage .ws-examples { font-size: max(24px, calc(var(--ws-size) * .6)); }
+  #walkStage .ws-match { font-size: max(24px, calc(var(--ws-size) * .6)); font-weight: 700; }
+  #walkStage .ws-match.no { color: var(--err); }
+  #walkStage .ws-msg { margin: 0; font-size: var(--ws-size); line-height: 1.2; overflow-wrap: anywhere; }
+  #walkStage .ws-msg.bad { border-radius: 14px; padding: 18px 26px; background: var(--err-bg); border: 3px solid var(--err-line); }
+  #walkStage .ws-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  #walkStage .ws-keys { margin: 0 0 0 auto; font-size: 24px; color: var(--muted); }
+
   /* paper: fixed colours on purpose, like the specimen table */
   #printArea .tree-fit { width: max-content; }
   #printArea .tv { color: #000; font-size: 10pt; }
@@ -260,6 +313,9 @@
       highlighted in the steps below, and the walk stops on a dead end or a loop, so you find those before
       a class does.</p>
     <div id="traceWrap"></div>
+    <div class="btnrow walk-present-row">
+      <button type="button" id="presentWalkBtn" title="Walk the key with the class, one couplet at a time on the whole screen">Present the walk (projector)</button>
+    </div>
   </div>
 
   <div class="card">
@@ -298,6 +354,8 @@
   </div>
 </div>
 
+<section id="walkStage" aria-label="Walk the key, one couplet at a time"></section>
+
 <div id="printArea"></div>
 
 <script>
@@ -308,9 +366,10 @@
   var els = {};
   ['keyTitle', 'stepsWrap', 'addStepBtn', 'printBtn', 'printArea', 'warningsCard', 'warningsList', 'includeSpecimens', 'traceWrap',
    'shareBtn', 'shareNote', 'treeWrap', 'treeSummary', 'treeNotes', 'printTreeBtn', 'includeTree', 'shelf', 'shelfNote',
-   'keySelect', 'newKeyBtn', 'dupKeyBtn', 'renameKeyBtn', 'deleteKeyBtn', 'keyMsg'].forEach(function (id) { els[id] = document.getElementById(id); });
+   'keySelect', 'newKeyBtn', 'dupKeyBtn', 'renameKeyBtn', 'deleteKeyBtn', 'keyMsg', 'presentWalkBtn', 'walkStage'].forEach(function (id) { els[id] = document.getElementById(id); });
 
   var state = { title: '', steps: [] };
+  var walk = null;   // the projected walk (dkb-present.js), mounted at the end
 
   function uid() { return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function escapeHtml(s) {
@@ -349,8 +408,36 @@
      menu and the open key up to date between writes. */
   var writing = false;
   function readDisk() {
-    return DkbLibrary.normalize(Store.get(STORE_KEY, { version: LIB_VERSION, migrate: DkbLibrary.migrate, 'default': null })) ||
+    var d = DkbLibrary.normalize(Store.get(STORE_KEY, { version: LIB_VERSION, migrate: DkbLibrary.migrate, 'default': null })) ||
       { current: null, list: [] };
+    d.list.forEach(cleanSteps);
+    return d;
+  }
+  /* A key saved by an older page, or typed into a file, can have a choice
+     with no text (or no result) at all; every reader below calls .trim() on
+     those, which threw (AI-282 verifier). Each missing field is read as '',
+     the same way every time, so two tabs clean a key identically; any other
+     field is kept. */
+  function cleanChoice(c) {
+    var o = c && typeof c === 'object' && !Array.isArray(c) ? c : {};
+    ['text', 'leadsTo', 'result', 'examples'].forEach(function (f) {
+      if (typeof o[f] !== 'string') o[f] = o[f] == null ? '' : String(o[f]);
+    });
+    return o;
+  }
+  function cleanSteps(entry) {
+    entry.steps = entry.steps.filter(function (st) { return st && typeof st === 'object' && !Array.isArray(st); });
+    entry.steps.forEach(function (st, i) {
+      if (typeof st.id !== 'string' || !st.id) st.id = 'x' + (i + 1);
+      st.a = cleanChoice(st.a);
+      st.b = cleanChoice(st.b);
+    });
+  }
+  /* What the page says when Store.set refused a write (AI-282 verifier: a
+     failed New still said "Started"). Store keeps the value for this tab and
+     shows its own notice; this says what that means for the key. */
+  function notSaved(what) {
+    return 'Not saved on this device: ' + what + '. Storage may be full or blocked; it will be lost when this tab closes.';
   }
   function menuOf(d) { return JSON.stringify(d.list.map(function (e) { return [e.id, e.name]; })); }
   function commit(changed, deleted) {
@@ -365,9 +452,11 @@
       var mine = DkbLibrary.byId(doc, state.id);
       if (mine) state = mine;
     }
+    var res;
     writing = true;
-    try { Store.set(STORE_KEY, doc, { version: LIB_VERSION }); } finally { writing = false; }
+    try { res = Store.set(STORE_KEY, doc, { version: LIB_VERSION }); } finally { writing = false; }
     if (menuOf(doc) !== menuBefore) renderKeySelect();   // the merge brought in keys this tab had not seen
+    return res || { ok: false };
   }
 
   /** True when there was a saved key here. Reads only: a key saved in the old
@@ -391,9 +480,9 @@
       doc.current = entry.id;
       draft = null;
       state = entry;
-      commit([entry.id]);
+      var res = commit([entry.id]);
       renderKeySelect();
-      say('Saved as “' + entry.name + '”.');
+      say(res.ok ? 'Saved as “' + entry.name + '”.' : notSaved('filed as “' + entry.name + '”'));
     } else if (state && state.id) {
       commit([state.id]);
     }
@@ -457,9 +546,9 @@
     doc.current = e.id;
     draft = null;
     state = e;
-    commit([e.id]);
+    var res = commit([e.id]);
     showKey();
-    say('Started “' + e.name + '” with one empty step.');
+    say(res.ok ? 'Started “' + e.name + '” with one empty step.' : notSaved('started “' + e.name + '”'));
   });
   els.dupKeyBtn.addEventListener('click', function () {
     var cur = currentKey();
@@ -472,9 +561,9 @@
     doc.list.push(copy);
     doc.current = copy.id;
     state = copy;
-    commit([copy.id]);
+    var res = commit([copy.id]);
     showKey();
-    say('Copied as “' + copy.name + '”.');
+    say(res.ok ? 'Copied as “' + copy.name + '”.' : notSaved('copied as “' + copy.name + '”'));
   });
   els.renameKeyBtn.addEventListener('click', function () {
     var cur = currentKey();
@@ -483,9 +572,10 @@
     if (name === null || !name.trim() || name.trim() === cur.name) return;
     var others = readDisk().list.filter(function (e) { return e.id !== cur.id; });
     cur.name = DkbLibrary.uniqueName(others, name.trim());
-    commit([cur.id]);
+    var res = commit([cur.id]);
     renderKeySelect();
-    say('Renamed to “' + cur.name + '”. The printed title is the Key title box, which did not change.');
+    say(res.ok ? 'Renamed to “' + cur.name + '”. The printed title is the Key title box, which did not change.'
+               : notSaved('renamed to “' + cur.name + '”'));
   });
   els.deleteKeyBtn.addEventListener('click', function () {
     var cur = currentKey();
@@ -494,11 +584,13 @@
     var idx = doc.list.indexOf(cur);
     doc.list.splice(idx, 1);
     doc.current = doc.list.length ? doc.list[Math.max(0, idx - 1)].id : null;
-    commit([], [cur.id]);
+    deletedHere[cur.id] = cur.name;
+    var res = commit([], [cur.id]);
     state = currentKey();
     if (!state) { draft = sampleKey(); state = draft; }
     showKey();
-    say('Deleted “' + cur.name + '”.' + (doc.list.length ? ' Showing “' + state.name + '”.' : ' Nothing is saved now; the sample key is on screen.'));
+    say(res.ok ? 'Deleted “' + cur.name + '”.' + (doc.list.length ? ' Showing “' + state.name + '”.' : ' Nothing is saved now; the sample key is on screen.')
+               : notSaved('deleted “' + cur.name + '” here'));
   });
 
   /* Another tab wrote the document (AI-282). The menu takes the library as it
@@ -507,6 +599,13 @@
      keeps the caret where it was; deleted there, this tab keeps its copy as a
      new key and says so, rather than let it vanish. A draft on screen belongs
      to this tab alone and stays as it is. */
+  /* The copy a tab keeps of a key deleted elsewhere has an id made from the
+     deleted one, so when two other tabs both had it open they keep ONE copy
+     (the second finds the first's and opens it), and the tab that deleted it
+     can tell what came back (AI-282 verifier: with three tabs it came back
+     twice and the deleting tab was not told). */
+  function keptIdFor(id) { return id + '-kept'; }
+  var deletedHere = {};   // id -> name, keys this tab deleted
   function syncFromDisk() {
     if (writing) return;
     var disk = readDisk();
@@ -515,7 +614,17 @@
     var before = state;
     doc = disk;
     if (openId && !onDisk) {
-      var kept = DkbLibrary.entryFrom(before, DkbLibrary.uniqueName(doc.list, before.name));
+      var already = DkbLibrary.byId(doc, keptIdFor(openId));
+      if (already) {
+        doc.current = already.id;
+        state = already;
+        refreshOpenKey();
+        renderKeySelect();
+        say('Another tab deleted “' + before.name + '” while it was open here, and another tab kept a copy, “' +
+          already.name + '”; it is open here now. Delete the copy if you did not want to keep it.');
+        return;
+      }
+      var kept = DkbLibrary.entryFrom(before, DkbLibrary.uniqueName(doc.list, before.name), keptIdFor(openId));
       doc.list.push(kept);
       doc.current = kept.id;
       state = kept;
@@ -535,6 +644,13 @@
         say('Another tab renamed this key to “' + state.name + '”.');
       }
     }
+    Object.keys(deletedHere).forEach(function (id) {
+      var back = DkbLibrary.byId(doc, keptIdFor(id));
+      if (!back) return;
+      say('“' + deletedHere[id] + '” was open in another tab, so that tab kept a copy, “' + back.name +
+        '”. Delete the copy here if you want the key gone.');
+      delete deletedHere[id];
+    });
     renderKeySelect();
   }
   /* Redraws the open key without moving the teacher: the field that had focus
@@ -566,10 +682,7 @@
     }
   }
 
-  function stepNumber(id) {
-    var idx = state.steps.findIndex(function (s) { return s.id === id; });
-    return idx === -1 ? '?' : idx + 1;
-  }
+  function stepNumber(id) { return DkbWalk.stepNumber(state.steps, id); }
 
   function choiceOptionsHtml(currentLeadsTo, selfId) {
     var opts = '<option value=""' + (currentLeadsTo === '' ? ' selected' : '') + '>Final answer</option>';
@@ -605,6 +718,7 @@
     renderWarnings();
     renderTrace();
     renderTree();
+    if (walk) walk.refresh();
   }
 
   /* ---------- walk a specimen through the key ----------
@@ -616,7 +730,9 @@
      cannot reliably do by eye on a key with more than a few branches. */
   var trace = [];   // [{ stepId, letter }] — the couplets chosen so far
 
-  function stepById(id) { return state.steps.filter(function (s) { return s.id === id; })[0] || null; }
+  /* The rules of a walk are dkb-walk.js (S21 part 3), shared with the
+     projected walk; these are the card's own route through them. */
+  function stepById(id) { return DkbWalk.stepById(state.steps, id); }
   function traceHas(stepId, letter) {
     return trace.some(function (t) { return t.stepId === stepId && t.letter === letter; });
   }
@@ -624,41 +740,13 @@
   /** Re-walk the recorded route against the key as it stands now and drop
    *  anything that no longer follows — an edit to a "leads to", a deleted or
    *  reordered step can all strand a route mid-way. */
-  function normalizeTrace() {
-    var expected = state.steps.length ? state.steps[0].id : '';
-    var kept = [];
-    for (var i = 0; i < trace.length; i++) {
-      var entry = trace[i];
-      if (!expected || entry.stepId !== expected) break;
-      var step = stepById(entry.stepId);
-      if (!step || (entry.letter !== 'a' && entry.letter !== 'b')) break;
-      kept.push(entry);
-      expected = step[entry.letter].leadsTo;
-    }
-    trace = kept;
-  }
+  function normalizeTrace() { trace = DkbWalk.normalize(state.steps, trace); }
 
   /** Where the route currently stands: a step to answer, an ending, or a
    *  problem worth naming. */
   function traceState() {
     normalizeTrace();
-    if (!state.steps.length) return { kind: 'empty' };
-    if (!trace.length) return { kind: 'ask', step: state.steps[0] };
-    var last = trace[trace.length - 1];
-    var step = stepById(last.stepId);
-    var choice = step[last.letter];
-    if (!choice.leadsTo) {
-      if (choice.result.trim()) {
-        return { kind: 'result', choice: choice, label: stepNumber(step.id) + last.letter };
-      }
-      return { kind: 'dead-end', label: stepNumber(step.id) + last.letter };
-    }
-    var next = stepById(choice.leadsTo);
-    if (!next) return { kind: 'dead-end', label: stepNumber(step.id) + last.letter };
-    if (trace.some(function (t) { return t.stepId === next.id; })) {
-      return { kind: 'loop', step: next, label: stepNumber(step.id) + last.letter };
-    }
-    return { kind: 'ask', step: next };
+    return DkbWalk.state(state.steps, trace);
   }
 
   function renderTrace() {
@@ -1066,9 +1154,10 @@
         doc.current = entry.id;
         draft = null;
         state = entry;
-        commit([entry.id]);
-        setShareNote('Loaded a shared key' + (state.title ? ' \u2014 \u201C' + state.title + '\u201D' : '') + ', ' + state.steps.length +
-          ' couplets, saved as \u201C' + entry.name + '\u201D' + (doc.list.length > 1 ? ' beside your other keys.' : '.'));
+        var res = commit([entry.id]);
+        var msg = 'Loaded a shared key' + (state.title ? ' \u2014 \u201C' + state.title + '\u201D' : '') + ', ' + state.steps.length +
+          ' couplets, saved as \u201C' + entry.name + '\u201D' + (doc.list.length > 1 ? ' beside your other keys.' : '.');
+        setShareNote(res.ok ? msg : notSaved(msg.replace(/\.$/, '').replace(/^L/, 'l')), !res.ok);
         return true;
       }
     });
@@ -1118,10 +1207,21 @@
   var treeStage = Stage.mount(treeCard, {
     button: document.getElementById('treeFullscreenBtn'),
     labels: { enter: 'Fullscreen', exit: 'Exit fullscreen' },
+    enabled: function () { return !walk || !walk.isActive(); },   // F does not swap the walk for the tree
     onChange: function (active) { if (active) treeCard.open = true; }
   });
   treeCard.addEventListener('toggle', function () {
     if (!treeCard.open && treeStage.isActive()) treeCard.open = true;
+  });
+
+  /* ---------- the projected walk: dkb-present.js (S21 part 3) ----------
+     The class walks the key on screen: one couplet, A or B, the route so
+     far, the result. It reads the key on screen each time it draws (a draft
+     included) and stores nothing. */
+  walk = DkbPresent.mount({
+    stage: els.walkStage,
+    enterButton: els.presentWalkBtn,
+    getKey: function () { return state; }
   });
 
   /* ---------- boot ---------- */

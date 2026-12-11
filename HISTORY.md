@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-290 S10 part 3 (selector line code): 146 Natural Selection gets the presets, the mutation switch, the predict questions, the share link and the printed sheet (improvement list row 136, 2026-12-11, `CACHE_VERSION` v829; no decision numbers)
+## AI-290 S10 part 3 (selector line code): 146 Natural Selection gets the presets, the mutation switch, the predict questions, the share link and the printed sheet (improvement list row 136, 2026-12-11, `CACHE_VERSION` v832, built as v829 and moved above AI-287's, AI-288's and AI-289's v827-v831 on merge; no decision numbers)
 
 The last of the spec's three parts. S10 is complete.
 
@@ -36,7 +36,7 @@ The last of the spec's three parts. S10 is complete.
   to 10 filled from the run for the generations reached and blank after, blank axes, and a claim, evidence and reasoning
   frame. **Deliberate edit to an old assertion:** `smoke-natural-selection.mjs`'s "controls at the spec's defaults" now lists
   `mutation: false`, the new switch at its spec default. `npm run test:natural-selection` adds the part 3 checks and 12 mutants (39 in all, each killed);
-  `npm run test:ns-lesson-smoke` (port 9402) is new.
+  `npm run test:ns-lesson-smoke` (port 9403; 9402 went to AI-287 first) is new.
 - **Calls taken.** The generation table is filled for the generations the run has reached and blank after, so one sheet
   serves both a class that records as it watches and a teacher printing a finished run. "Clean-up" turns the mutation switch
   on: with 200 moths and chance events on, 15 sooty generations from 90% dark lose every light moth in most runs, and with
@@ -60,6 +60,141 @@ The last of the spec's three parts. S10 is complete.
   axes' top number stood 3 px above its picture until the plot's top moved down. A first `page.pdf()` check printed the
   whole page because `print-area.css` was not linked yet.
 - **Not verified.** Nothing has been shown on a real projector or printed on paper.
+
+## AI-287 S17 part 3 (selector line code): 144 Energy Skate Ramp's draw-your-own track, energy plot, presets, share link and printed sheet (improvement list row 130, 2026-12-11, `CACHE_VERSION` v831, built as v827 and moved above AI-284's v827, AI-286's v828, AI-289's v829 and AI-288's v830; no decision numbers)
+
+The last of the spec's three parts: S17 is complete.
+
+- **Draw your own.** A fourth "Track shape". Six points, each a two-axis `SimKit.drag` handle (arrow keys 0.1 m, Shift or
+  PageUp/PageDown 1 m), in a fixed 14 by 6 m frame, so the picture does not move under the pointer. The page's frame floor
+  is now `Y0()` (a shipped track's lowest point, or the frame's 0 m). The ends stay at x = 0 and 14. Inner points stay 1 m
+  apart, on the 0.1 m grid, and each end is no lower than its neighbour. **Decision:** a shape is taken only while
+  `RampModel.keepsOn(track)` holds: cos th + 2 (highest - y) k >= 0.05 everywhere, read on both sides of each control
+  point. That is the part 2 rule for the shipped tracks, now in the model, with a small reserve. `movePoint` bisects to
+  where the shape last held and the page says why ("a sharper bend would throw a fast skater off the track, and this
+  model has no flying"). The other way the Operator offered, showing the skater leave the track, would need a flight model
+  the spec rules out (no jumps). Why ends no lower than their neighbours: in AI-287's first random sweep, a skater let go
+  at an end that sloped down into its bumper sat jittering against it and gained 13 percent (10 cm up, Jupiter). Reverse
+  it by dropping the two `Math.max` lines in `cleanDrawn` and the end rule in `movePoint`, and finding another fix for
+  that jitter.
+- **Energy against time.** The toggle "Show energy against time" turns on a `SimKit.plot` canvas (900 by 280, 28 px words)
+  under the picture. It plots potential, kinetic and thermal energy in the bars' colours, dashed differently, from one
+  `SimKit.recorder`. Every model step offers a sample and the recorder keeps one each 1/30 s, so Step records too. The
+  window is 10 s, or the whole run under reduced motion. A new start, mass or h = 0 line clears it. With the plot on, the
+  stage is taller than a 720-line screen, so the plot is below the fold there (and scrolls in fullscreen). Shrinking the
+  stage would have taken the words under 24 px.
+- **Presets** ("Start from", `RampModel.PRESETS`): the spec's six. "Flat run with friction" is let go from the height
+  `flatStart()` solves (1.196 m): h / mu = the ramp's horizontal run + 10 m, so it stops exactly 10 m along the flat, with
+  490.5 J made on the flat. "Hill: not high enough" starts at h = 2 m on the left rim (`xAtHeight(..., 'first')`, a new
+  side), under part 2's 2.3 m hilltop.
+- **Share** (`SimKit.state`, `?sim=`, registry `share: { param: 'sim' }`, an inline-sinks line at 0). The link carries the
+  track, the place, friction, mass, start x, the h = 0 line, both Show toggles, and a drawn track's points as text
+  (`pointsText`/`parsePoints`: six `x,y` pairs, 120 characters at most, digits only). `validate()` clamps every field and
+  refuses a drawn track that fails `keepsOn`.
+- **Print** (`SimKit.mountPrint`, the observation sheet, one Letter page). Five points A to E are marked on the picture
+  while the sheet is built: A is the start, C the lowest point, E where a frictionless skater turns back (or that end), and
+  B and D are halfway. They spread evenly when the start is near the bottom. Then a five-row table (point, h, v, KE, PE),
+  the formulas, three blank bar charts (at A, C and E) and claim, evidence and reasoning. There is no word box: it did not
+  fit. There is no `smoke-preview-adopters` entry, as for 139 and 140: that suite reads `PrintKit.preview(` off the page,
+  and a `mountPrint` page has none. Instead `smoke-er-lesson.mjs` holds preview = Chromium's PDF = 1 page for all six
+  presets and a drawn track, in light and dark.
+- **The part 2 verifier's carry-overs.** Every stage word is 28 logical px: the ticks, the note and "h = 0" were 20 and 22,
+  which drew at 17.3 and 19.1 px at 1280x720. Both 144 smokes now hold 24 px for all of them. The ticks are labelled every
+  2 m when a metre is under 40 px. The note is shortened (the dotted line is explained in the side column), and the room
+  under the floor went from 64 to 76 so "h = 0" at 2 m down clears it. The `setRef` comment now says the drift in joules
+  stays and the percent shrinks.
+- **Tests.** `test:energy-skate-ramp` adds rules 14 and 15 and THE DRAWN SWEEP: 60 random drawn tracks `keepsOn` accepts
+  (170 refused), 916 runs. It checks each against an independent work-energy check (speed at the first pass of the lowest
+  point, and the first turning height, with and without friction) and against the normal force, and finds 0 problems.
+  There are 9 more mutants, 32 in all, every one killed. New `test:er-lesson-smoke` (port 9402; 9396 went to AI-289 first): 144 passed under both
+  fonts.
+- **Checked.** A second model (Sonnet) checked 24 items: the preset sentences, the messages, the sheet's text and the
+  comments. It found no physics error. Two wording points were taken: the hill preset says "h = 2 m", and the formula line
+  now says that friction's loss is thermal energy and that KE + PE + thermal stays the same.
+- **Not verified.** Nothing has been printed on paper or shown on a real projector. The sheet's picture is the kit's
+  3.2 in box, so its marks are small on paper.
+
+## AI-288 H10 step 4 (selector line code): 062 makes questions from a label set saved in 046 (improvement list row 134, 2026-12-10, `CACHE_VERSION` v830, built as v827 and moved above AI-286's v828 and AI-289's v829; no decision numbers)
+
+The last of H10's four steps; nothing of H10 is left to build.
+
+- **What a teacher sees.** On 062's Question bank tab, a card "Questions from my map sets" lists the label sets saved in
+  the Blank Map Generator. Make quiz turns one into "Which place is at about 40.7° N, 74.0° W?" (short answer) or "Which
+  of these is the label at (…)?" (multiple choice, the wrong choices being other places of the set), under a category
+  "My map set" that works on the projector card, the team tournament and the printed quiz and key.
+- **`gbq-labelset.js`** (new, pure, precached) is given the text of `bmg_workspace_v1` and writes nothing. It does not use
+  046's `createStore()`, which saves the workspace the moment it is made. 062's registry row has `reads`.
+- **Calls made (reverse cheaply).** (1) One question per place, worded by the quiz format, not both wordings of each
+  place: two of them would give each other away. (2) The set's questions are in memory only and in a category of their
+  own, not in All categories, so no saved quiz version prints a different paper. The category is never the remembered
+  one, and the region filter does not apply to it. (3) Two differently named places within 0.1° both ways are left out
+  and named on the card (none of 046's 17 shipped sets has such a pair); a wrong choice is never within 0.5° of the
+  answer. (4) Only sets the teacher saved are listed, not 046's built-ins. (5) A new file, not the spec's page-only code,
+  so the checker can run it.
+- **Also.** Changing 062's Category menu without Apply and then pressing Next or Prev could throw on a shorter list; the
+  card now restarts the order instead. A new second-model (Opus) review found the "1 question are ready" wording, a note
+  wiped by a save in another tab and the too-close pair; all three are fixed.
+- **Step 2's verifier note** (map cards scroll past 1080 with the header) is left: measured again over all 110 map cards,
+  the tallest is 1,039px at 1920x1080 and 679px at 1280x720, so each fits the screen once the page header is scrolled
+  past.
+- **Checks.** `test:geo-bee-labelset` (a checker of its own over 2,700 questions from 624 sets, 10 mutants);
+  `test:geo-bee-labelset-smoke` (port 9393; 106 under the default fonts and DejaVu, at 1280x720, 1920x1080, 1024x768
+  and 360px, and the printed quiz).
+- **Not verified:** nothing printed on paper or shown on a real projector; no teacher has made a quiz from a set of their
+  own; the set was saved in the suite by 046's store, not by pressing 046's button.
+
+## AI-289 S21 part 3 (selector line code): 057 Dichotomous Key Builder gets a projected "walk the key" (improvement list row 135, 2026-12-11, `CACHE_VERSION` v829, built as v828 and moved above AI-286's v828; no decision numbers)
+
+**What shipped.** A **Present the walk (projector)** button under the "Walk a specimen through the key" card puts
+`#walkStage` (a `<section>` beside `.wrap`, not drawn off stage) on `Stage.mount` with the enter/exit pair: one couplet on the
+whole screen, two big buttons **A** and **B**, the route as couplet labels (`1b › 2b › 4a`, each crumb's title its choice text),
+the result with its example specimens, and a **Specimen to try** chip naming one of the key's own example specimens (N or
+"Another specimen" names another; the result screen says whether that specimen is listed there). Dead ends and loops get a
+line saying so. It reads the key on screen each time it draws, a draft included, and writes nothing. The authoring cards are
+hidden while it is up (`body.walk-presenting > .wrap`).
+- `Tools/dichotomous-key-builder/dkb-walk.js` (`DkbWalk`): the page's `traceState` / `normalizeTrace` / `stepNumber` moved out
+  pure, behaviour unchanged (`smoke-trace-path.mjs` unchanged and green), plus `specimens(steps)`. The card's functions are now
+  one-line calls into it.
+- `Tools/dichotomous-key-builder/dkb-present.js` (`DkbPresent.mount({ stage, enterButton, getKey })`): the stage, built with
+  `textContent` only (inline-sinks count for 057 unchanged).
+- Keys on stage only (`hotkeysWhenActive`, `fullscreenKey: false`): A, B; Left or Page Up back; R start over; N another
+  specimen; Escape leaves (the browser's in real fullscreen, Stage's in the fallback). The tree view's stage got `enabled`
+  so F does not swap the walk for the tree.
+- Sizes: every size on the stage is px; the couplet text starts at 7.5% of the screen height (54 px at 720p, capped at 80) and
+  `fit()` steps it down 2 px at a time until the stage fits, never under 28 px; nothing on it is under 24 px. A key whose
+  couplets are paragraphs scrolls inside the stage at 28 px rather than shrinking further.
+
+**Calls made (reversible).**
+- **The clicker.** A two-button presentation clicker sends Page Down / Page Up and cannot press A or B. Page Down (and the Right
+  and Down arrows) moves the highlight, which is real focus, between A and B; Enter, Space (the button's own activation) or "."
+  (the blank-screen key on many clickers) chooses it; Page Up goes back; on a result Page Down starts over. The spec names only
+  A, B, Left, R and Escape; this adds keys and changes none of those.
+- **The spec's "at least 3 rem" couplet text** became "starts at 54 px at 720p and is fitted down to a 28 px floor": the
+  stream key's longest couplets at a fixed 48 px did not fit 1280x720 with the route and the buttons.
+- Route crumbs are labels only, so a deep key's trail stays a line or two; the choice text is the crumb's title.
+- No picture slot yet: pictures are part 4.
+
+**The AI-282 verifier's carry-overs, fixed here.**
+- *Three tabs, delete a key two others show:* the copy a tab keeps of a key deleted elsewhere now has an id made from the
+  deleted one (`<id>-kept`), so the second tab finds the first's copy and opens it instead of making another, and the deleting
+  tab, which remembers what it deleted, says that a copy was kept. One copy, both other tabs on it, all three told.
+- *`commit()` ignored `Store.set`'s result:* it returns it, and New, Duplicate, Rename, Delete, the first save of a draft and a
+  share arrival say "Not saved on this device: …" instead of "Started …" when the write was refused.
+- *A saved choice with no text threw on `.trim()`:* `readDisk()` reads every missing choice field as `''` (deterministically,
+  so two tabs agree; other fields kept; a step with no id is named `x<n>` by position). Only 057 reads `dkb_key_v1`.
+
+**Checks.** New `npm run test:dichotomous-key-walk` (pure: every path of every starter reaches each result once with the
+key's own trail, 8/16/13/12/9 results; the spec's broad / one piece / lobes / opposite ends at Maple via 1b 2b 4a 5a; a
+40-couplet chain; dead end, loop, normalize; missing fields; `specimens()`; 8 of 8 mutants caught) and
+`npm run test:dichotomous-key-present` (port 9396, 114 checks, the same under DejaVu: the walk by keyboard and clicker, every
+path of every starter walked on stage at 1280x720 with every screen's text at least 24 px, couplet text at least 28 px, nothing
+outside its box or overlapping and the stage fitting; 1920x1080 and 1024x768; 360 px with no sideways scroll on page or stage
+(the stage's top row wrapped off the side until it was allowed to wrap); axe; a 25-couplet user key; the refused-fullscreen
+fallback and Escape; the three carry-overs). The six earlier 057 suites, `test:stage` and `test:a11y -- --only 057` unchanged
+and green.
+
+**Not verified.** No real projector, clicker or phone; the clicker mapping is from the keys clickers are documented to send.
+Whether "." is what a given clicker's blank key sends varies by model (some send "b", which chooses B).
 
 ## AI-286 (selector line code): 141 Food Web part 3, Build my own, the saved web, the share link and the printed sheet (improvement list S09, 2026-12-10, `CACHE_VERSION` v828, built as v825 and moved above v827 on merge; no decision numbers)
 

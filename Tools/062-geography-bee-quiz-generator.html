@@ -34,6 +34,7 @@
 <script src="../_shared/share.js"></script>
 <script src="geography-bee-quiz-generator/gbq-bank.js"></script>
 <script src="geography-bee-quiz-generator/gbq-skill.js"></script>
+<script src="geography-bee-quiz-generator/gbq-labelset.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -87,7 +88,7 @@
   button.small { padding: .25rem .6rem; font-size: .8rem; }
   .btnrow { display: flex; gap: .6rem; flex-wrap: wrap; }
   .controls { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; }
-  .controls .field { min-width: 10rem; }
+  .controls .field { min-width: 10rem; max-width: 100%; }
   .controls select, .controls input { width: 100%; }
 
   .tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0; }
@@ -104,6 +105,8 @@
   /* The card is the projector view: its text is 1.5rem (24px) or more. */
   .display-num { color: var(--muted); font-size: 1.5rem; letter-spacing: .05em; text-transform: uppercase; }
   .display-cat { display: inline-block; font-size: 1.5rem; font-weight: 700; padding: .1rem .9rem; border-radius: 999px; background: var(--info-bg); color: var(--accent-2); text-transform: uppercase; }
+  /* A label set's names can run to several lines each. */
+  .display-card.has-set { padding-top: 1rem; padding-bottom: 1rem; }
   .display-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3rem 1.2rem; }
   .display-q { font-size: 2rem; }
   /* A tall crop (South America, Africa) shrinks to the room the screen has, so
@@ -123,7 +126,10 @@
   .display-options.revealed .mc-opt.correct .mc-letter,
   .display-options.revealed .mc-opt.correct span:last-child { color: var(--ok); font-weight: 700; }
 
-  .mc-print-options { margin-top: .35rem; display: grid; grid-template-columns: 1fr 1fr; gap: .2rem .9rem; font-size: .9rem; }
+  /* A place name from a teacher's label set can be one very long word. */
+  .mc-opt span:last-child, .mc-print-opt { overflow-wrap: anywhere; }
+  .bulk-note, .problem, .key-list li, .tour-turn { overflow-wrap: anywhere; }
+  .mc-print-options { margin-top: .35rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .2rem .9rem; font-size: .9rem; }
   .mc-print-opt { padding-left: .1rem; }
 
   /* map questions */
@@ -395,6 +401,22 @@
       </div>
       <p class="bulk-note" id="mapGenNote" style="display:none;" aria-live="polite"></p>
     </div>
+    <div class="card" id="mapSetCard">
+      <h2>Questions from my map sets</h2>
+      <p class="hint">Makes &ldquo;which place is at this latitude and longitude?&rdquo; questions from a label set you
+        saved in the <a href="046-blank-map-generator.html">Blank Map Generator</a>. Your set is only read, never
+        changed. The questions are not added to your bank: they last until you close or reload this page.</p>
+      <div class="controls">
+        <div class="field">
+          <label for="mapSetSelect">Saved label set</label>
+          <select id="mapSetSelect"></select>
+        </div>
+        <div class="field">
+          <button type="button" class="secondary" id="mapSetBtn">Make quiz</button>
+        </div>
+      </div>
+      <p class="bulk-note" id="mapSetNote" style="display:none;" aria-live="polite"></p>
+    </div>
     <div class="card">
       <h2>Bulk import a custom bank</h2>
       <p class="hint">One question per line: <code>question | answer | category</code> (or paste straight from a
@@ -437,6 +459,12 @@
   var isArea = GBQ_BANK.isArea;
   var mapQuestionText = GBQ_BANK.mapQuestionText;
   var BUILTIN = GBQ_BANK.items().concat(GBQ_SKILLS.items());
+  /* Questions made from a 046 label set (gbq-labelset.js). Memory only, and a
+     category of their own: they are not in All categories, so a quiz version
+     number prints the same paper with or without them. */
+  var GBQ_SETS = window.GeographyBeeLabelSet;
+  var setQuiz = null; // { name, items }
+  var savedCategory = ''; // what to remember while the set quiz is showing
 
   var els = {};
   ['categoryFilter', 'regionFilter', 'formatSelect', 'applyFilterBtn', 'displayNum', 'displayCat', 'displayQ', 'displayMap', 'displayOptions', 'displayA', 'prevBtn', 'revealBtn', 'nextBtn', 'shuffleBtn',
@@ -447,7 +475,7 @@
    'tourToggleBtn', 'tournamentCard', 'tourSetup', 'tourTeams', 'tourPoints', 'tourStartBtn', 'tourNames',
    'tourLive', 'tourBoard', 'tourTurn', 'tourRightBtn', 'tourWrongBtn', 'tourStandingsBtn', 'tourEndBtn',
    'tourStandings', 'tourStandingsTitle', 'tourStandingsList', 'tourResumeBtn', 'tourNewBtn',
-   'shareBtn', 'shareNote'
+   'shareBtn', 'shareNote', 'mapSetSelect', 'mapSetBtn', 'mapSetNote'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
   var custom = [];
@@ -507,7 +535,7 @@
     try {
       var s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
       if (s && typeof s === 'object') {
-        if (typeof s.category === 'string') els.categoryFilter.value = s.category;
+        if (typeof s.category === 'string') els.categoryFilter.value = savedCategory = s.category;
         if (typeof s.region === 'string') els.regionFilter.value = s.region;
         if (s.sheetCount) els.sheetCount.value = s.sheetCount;
         if (s.format === 'mc' || s.format === 'short') els.formatSelect.value = s.format;
@@ -516,9 +544,11 @@
     } catch (e) { /* ignore */ }
   }
   function saveSettings() {
+    // The set quiz is gone after a reload, so it is never the remembered category.
+    if (els.categoryFilter.value !== GBQ_SETS.CATEGORY) savedCategory = els.categoryFilter.value;
     try {
       localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-        category: els.categoryFilter.value, region: els.regionFilter.value, sheetCount: els.sheetCount.value,
+        category: savedCategory, region: els.regionFilter.value, sheetCount: els.sheetCount.value,
         format: els.formatSelect.value, quizVersion: els.quizVersion.value
       }));
     } catch (e) { /* storage full/blocked */ }
@@ -538,6 +568,8 @@
   function filteredQuestions() {
     var cat = els.categoryFilter.value;
     var region = els.regionFilter.value;
+    // A label set's places carry no region, so the region filter does not apply.
+    if (cat === GBQ_SETS.CATEGORY) return setQuiz ? setQuiz.items : [];
     // Category and region are independent axes and combine with AND: "map
     // questions about Africa" is a real request, and so is "everything about
     // Africa" across all four categories.
@@ -606,7 +638,10 @@
        offered as a wrong answer to a state question. Nothing leaks by naming a
        region that has no question of its own: the answer IS the place name. */
     var regionSource = item.map && REGION_LABELS[item.map.dataset];
-    if (regionSource && regionSource.length > 3) {
+    if (item.category === GBQ_SETS.CATEGORY) {
+      // The other places of the same label set, already without the answer.
+      candidates = (item.distractors || []).slice();
+    } else if (regionSource && regionSource.length > 3) {
       regionSource.forEach(function (label) {
         var key = String(label).trim().toLowerCase();
         if (seen[key]) return;
@@ -732,15 +767,19 @@
       els.displayOptions.classList.add('hidden');
       return;
     }
+    // The category menu changed without Apply: the old order may not fit it.
+    if (!all[order[idx]]) resetOrder();
     var item = all[order[idx]];
+    displayCard.classList.toggle('has-set', item.category === GBQ_SETS.CATEGORY);
     els.displayNum.textContent = 'Question ' + (idx + 1) + ' of ' + order.length;
-    els.displayCat.textContent = (CAT_LABELS[item.category] || item.category) +
+    els.displayCat.textContent = (item.catLabel || CAT_LABELS[item.category] || item.category) +
       (item.area && item.area !== 'global' ? ' · ' + AREA_LABELS[item.area] : '');
-    els.displayQ.textContent = item.q;
     if (item.map) renderDisplayMap(item, token);
     if (item.scene) renderSkillMap(item, token);
 
     var opts = els.formatSelect.value === 'mc' ? buildMcOptions(item, all, Math.random) : null;
+    // "Which of these..." only reads right with the choices under it.
+    els.displayQ.textContent = opts && item.mcQ ? item.mcQ : item.q;
     if (opts) {
       currentMc = opts;
       els.displayOptions.innerHTML = opts.map(function (o, i) {
@@ -819,7 +858,7 @@
     // "quiz version 3" stays byte-for-byte reproducible.
     return attachPrintSnippets(data).then(function () {
       els.sheetProblems.innerHTML = data.map(function (d, i) {
-        var head = '<div class="problem"><span class="pnum">' + (i + 1) + '.</span>' + escapeHtml(d.item.q);
+        var head = '<div class="problem"><span class="pnum">' + (i + 1) + '.</span>' + escapeHtml(d.mc && d.item.mcQ ? d.item.mcQ : d.item.q);
         if (d.snippet) {
           head += '<img class="map-snippet" src="' + d.snippet.url + '" width="' + d.snippet.width +
             '" height="' + d.snippet.height + '" alt="Outline map with one region shaded in">';
@@ -1007,6 +1046,92 @@
     });
   }
   els.mapGenBtn.addEventListener('click', function () { generateMapQuestions(); });
+
+  /* ---------- questions from a 046 label set ----------
+     046's workspace key is read here and never written. It is read again on
+     every Make quiz, so a set edited in another tab is quizzed as it is now. */
+  function readMapSets() {
+    var raw;
+    try { raw = localStorage.getItem('bmg_workspace_v1'); } catch (e) { return { state: 'unreadable', sets: [] }; }
+    return GBQ_SETS.read(raw);
+  }
+  function setMapSetNote(text, isError) {
+    els.mapSetNote.textContent = text || '';
+    els.mapSetNote.className = 'bulk-note' + (isError ? ' error' : '');
+    els.mapSetNote.style.display = text ? '' : 'none';
+  }
+  function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+  /* `keepNote` leaves what the card last said (a quiz just made, what was left
+     out) when the list is only being re-read for another tab's save. */
+  function refreshMapSets(keepNote) {
+    var found = readMapSets();
+    var chosen = els.mapSetSelect.value;
+    els.mapSetSelect.textContent = '';
+    found.sets.forEach(function (set) {
+      var option = document.createElement('option');
+      option.value = set.id;
+      option.textContent = set.name + ' (' + plural(set.places.length, 'place') + ')';
+      els.mapSetSelect.appendChild(option);
+    });
+    if (found.sets.some(function (set) { return set.id === chosen; })) els.mapSetSelect.value = chosen;
+    els.mapSetSelect.disabled = els.mapSetBtn.disabled = !found.sets.length;
+    if (found.state === 'unreadable') {
+      setMapSetNote('The Blank Map Generator\u2019s saved maps could not be read in this browser, so there are no sets to list.', true);
+    } else if (!found.sets.length) {
+      setMapSetNote('No saved label sets yet. In the Blank Map Generator, open Label Sets and choose \u201cSave current labels as a set\u201d, then come back.', false);
+    } else if (!keepNote) {
+      setMapSetNote('', false);
+    }
+    return found;
+  }
+  function makeSetQuiz() {
+    var wanted = els.mapSetSelect.value;
+    var found = refreshMapSets();
+    var set = found.sets.filter(function (s) { return s.id === wanted; })[0];
+    if (!set) {
+      setMapSetNote('That set is no longer saved in the Blank Map Generator.', true);
+      return;
+    }
+    var made = GBQ_SETS.build(set);
+    var left = [];
+    if (set.dropped) left.push((set.dropped === 1 ? '1 entry' : set.dropped + ' entries') + ' with no name or no usable coordinates');
+    if (made.clashed.length) {
+      var names = made.clashed.filter(function (n, i) { return made.clashed.indexOf(n) === i; });
+      left.push(plural(made.clashed.length, 'place') + ' too close to a differently named one to tell apart (' +
+        names.slice(0, 4).join(', ') + (names.length > 4 ? ', \u2026' : '') + ')');
+    }
+    var leftText = left.length ? ' Left out: ' + left.join('; ') + '.' : '';
+    if (!made.items.length) {
+      setMapSetNote('No questions could be made from \u201c' + set.name + '\u201d.' + leftText, true);
+      return;
+    }
+    made.items.forEach(function (item) { item.catLabel = 'My map set: ' + set.name; });
+    setQuiz = { name: set.name, items: made.items };
+    var option = els.categoryFilter.querySelector('option[value="' + GBQ_SETS.CATEGORY + '"]');
+    if (!option) {
+      option = document.createElement('option');
+      option.value = GBQ_SETS.CATEGORY;
+      option.textContent = 'My map set';
+      els.categoryFilter.appendChild(option);
+    }
+    els.categoryFilter.value = GBQ_SETS.CATEGORY;
+    resetOrder();
+    shuffle(order); // a set is often saved in map order, which gives answers away
+    renderDisplay();
+    // Any sheet already built is for another list: Print builds a new one.
+    els.sheetProblems.textContent = '';
+    els.sheetKey.textContent = '';
+    setMapSetNote(plural(made.items.length, 'question') + ' from \u201c' + set.name +
+      '\u201d ' + (made.items.length === 1 ? 'is' : 'are') + ' ready on Projector display and Printable quiz, under the category My map set.' + leftText, false);
+  }
+  els.mapSetBtn.addEventListener('click', makeSetQuiz);
+  window.addEventListener('storage', function (ev) {
+    if (ev.key !== null && ev.key !== 'bmg_workspace_v1') return;
+    var wasOff = els.mapSetBtn.disabled;
+    var found = refreshMapSets(true);
+    // The "none yet" or "unreadable" note is out of date once there is a set.
+    if (wasOff && found.sets.length) setMapSetNote('', false);
+  });
 
   /* ---------- team tournament ----------
      Teacher-operated on purpose: no timers, no buzzers, no student devices.
@@ -1315,6 +1440,7 @@
   resetOrder();
   renderDisplay();
   renderBank();
+  refreshMapSets();
   renderTeamNameInputs();
   renderTournament();
   if (tour) {
