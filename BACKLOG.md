@@ -13623,9 +13623,6 @@ Major Features below, or find a genuinely new gap.
 
 #### Major Features
 
-- **Quiz from a 046 label set** (improvement list H10, step 4, optional; spec `social-studies.md` "### H10" in
-  Devon's `AI_Tools-IMPROVEMENT-SPECS`): read `bmg_workspace_v1` and never write it;
-  add it to 062's registry row as `reads`.
 - **Map questions and the team tournament — shipped (SS demo round 2,
   `smoke-map-tournament.mjs`, 74 assertions):** a Map Questions category drawn
   from 046's vector data, and a tournament mode (teams, turn rotation, points,
