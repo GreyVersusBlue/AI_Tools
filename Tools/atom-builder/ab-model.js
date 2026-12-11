@@ -128,9 +128,9 @@
      is neutral. The ion's charge is the one a middle-school table gives: +1 for the alkali metals and
      hydrogen, +2 for the alkaline earth metals and most transition metals (scandium +3, titanium +4,
      vanadium +3, chromium +3), +3 for aluminum and gallium, -1 for the halogens, -2 for oxygen, sulfur
-     and selenium, -3 for nitrogen, phosphorus and arsenic. The noble gases form no ions, and nor, as a
-     middle-school table has it, do boron, carbon, silicon and germanium, which share electrons in
-     covalent bonds instead (AI-297: the sheet had shown B3+, C4+, Si4+ and Ge4+, which are not real ions);
+     and selenium, -3 for nitrogen, phosphorus and arsenic. The noble gases form no ions. A middle-school
+     table also leaves out boron, carbon, silicon and germanium, which share electrons in covalent
+     bonds instead (AI-297: the sheet had shown B3+, C4+, Si4+ and Ge4+, which are not real ions);
      for all of these ionCharge is 0 and the third atom is another isotope, one neutron off. Every charge is
      inside the electrons' range, so clamp() changes none. A second model checked these charges (AI-265,
      and the four covalent ones again in AI-297). */
