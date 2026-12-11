@@ -169,6 +169,18 @@ function check(ctx) {
     ok(!!gone.error, 'and tab A, not yet redrawn, cannot change the deer: it is told it changed in another tab');
     const only = C.apply(W(C.apply(b2, { type: 'eats', id: 'hawk', eats: ['mouse'] })), { type: 'delete', id: 'mouse' });
     ok(/only food of hawk/.test(only.error), 'tab B cannot delete the hawk\'s only food that tab A set');
+    /* ticks for the same species, from a tab that missed the other's storage event (ML-85): merged by food */
+    const t1 = W(C.apply(b1, { type: 'eats', id: 'fox', add: ['deer'] }));        /* tab A ticks the deer for the fox */
+    eq(sp(t1, 'fox').eats, ['rabbit', 'mouse', 'deer'], 'a tick adds that one food to what the disk holds');
+    const t2 = W(C.apply(t1, { type: 'eats', id: 'fox', remove: ['mouse'] }));    /* stale tab B, still showing rabbit + mouse, unticks the mouse */
+    eq(sp(t2, 'fox').eats, ['rabbit', 'deer'], 'a stale tab\'s untick keeps the food the other tab ticked for that species');
+    const t3 = W(C.apply(t2, { type: 'eats', id: 'fox', add: ['mouse'] }));
+    eq(sp(t3, 'fox').eats, ['rabbit', 'mouse', 'deer'], 'and ticking it again puts it back, the deer still there');
+    eq(sp(W(C.apply(t3, { type: 'eats', id: 'fox', add: ['deer'] })), 'fox').eats, ['rabbit', 'mouse', 'deer'], 'a tick the disk already holds changes nothing');
+    ok(/must eat something/.test(C.apply(W(C.apply(w, { type: 'eats', id: 'caterpillar', eats: ['oak'] })), { type: 'eats', id: 'caterpillar', remove: ['oak'] }).error), 'an untick that would leave no food is refused');
+    const lostTick = C.apply(del.web, { type: 'eats', id: 'fox', add: ['deer'] });
+    ok(/cannot eat deer now: the web was changed in another tab/.test(lostTick.error || ''), 'a tick for food another tab deleted is refused with a sentence, not dropped quietly: ' + lostTick.error);
+    ok(/would make a loop/.test(C.apply(w, { type: 'eats', id: 'caterpillar', add: ['fox'] }).error || ''), 'a tick that would make a loop on disk is refused');
   }
 
   /* ── the checker: the ripple and the pyramid on webs a teacher could build ── */
@@ -249,6 +261,9 @@ const MUTANTS = [
   ['the level check skipped', s => s.replace('var bad = check(web);', 'var bad = null;')],
   ['a pet on the palette', s => s.replace("C('fox', 'Fox', 'fox', 'mammal')", "C('fox', 'Fox', 'fox', 'mammal'),\n    C('dog', 'Dog', 'fox', 'mammal')")],
   ['the stored web keeps the drawing', s => s.replace("return M().validate(web);\n  }\n  function withIcons", "return copy(web);\n  }\n  function withIcons")],
+  ['a tick replaces the food on disk', s => s.replace("var keep = s.eats.filter(function (f) { return rem.indexOf(f) < 0; }).concat(add);", "var keep = add.length ? add : s.eats.filter(function (f) { return rem.indexOf(f) < 0; });")],
+  ['an untick is ignored', s => s.replace("return rem.indexOf(f) < 0; }).concat(add);", "return true; }).concat(add);")],
+  ['a lost tick is dropped quietly', s => s.replace('if (lost.length) {', 'if (false) {')],
   ['an edit to a deleted species is applied anyway', s => s.replace("if (!s) return { error: 'That species is no longer in the web", "if (!s) return { web: web, x: 'That species is no longer in the web")]
 ];
 let caught = 0;

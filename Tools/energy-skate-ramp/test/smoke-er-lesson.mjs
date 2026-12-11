@@ -150,6 +150,14 @@ try {
   await settle(sp, 300);
   eq([await sp.evaluate(() => window.er.trackId), await sp.evaluate(() => document.getElementById('shareNote').classList.contains('error'))], ['halfpipe', true],
     'a drawn track that would throw the skater off is refused, and the page says so');
+  eq(await sp.textContent('#shareNote'), 'That shared setup could not be opened: its drawn track bends too sharply, and a fast skater would fly off it. The page is as it was.',
+    'with the real reason, not "it may have been cut short" (ML-85)');
+  await sp.goto(BASE + await linkFor({ schema: 1, values: { track: 'custom', points: '0,5 2.5,1' } }));
+  await settle(sp, 300);
+  ok(/six points of its drawn track could not be read/.test(await sp.textContent('#shareNote')), 'a drawn track whose points cannot be read says that');
+  await sp.goto(BASE + await linkFor({ schema: 9, values: before }));
+  await settle(sp, 300);
+  ok(/cut short/.test(await sp.textContent('#shareNote')), 'and a link refused for another reason still gets share.js\'s own sentence');
   await sp.goto(BASE + await linkFor({ schema: 9, values: before }));
   await settle(sp, 300);
   eq([await sp.evaluate(() => window.er.trackId), await sp.evaluate(() => document.getElementById('shareNote').classList.contains('error'))], ['halfpipe', true], 'a link of another schema is refused');
@@ -227,7 +235,7 @@ try {
           document.querySelectorAll('#points [data-point]').forEach(p => { if (document.getElementById('points').style.display !== 'none') { const r = p.querySelector('.er-dot').getBoundingClientRect(); if (r.left < area.left || r.right > area.right || r.top < area.top || r.bottom > area.bottom) out.push('a point outside the track area'); } });
           const plot = document.getElementById('plot').getBoundingClientRect(), stage = document.getElementById('stage').getBoundingClientRect();
           if (plot.left < stage.left - 0.5 || plot.right > stage.right + 0.5 || plot.bottom > stage.bottom + 0.5) out.push('the plot leaves the stage');
-          const plotFont = 28 * plot.width / 900;
+          const plotFont = +window.er.plotFit.split('/')[1] * plot.width / 900;
           return { out, small: texts.filter(x => x.px < 24).map(x => `"${x.s}" ${x.px.toFixed(1)} px`), plotFont };
         });
         m.out.forEach(o => bad.push(`${w}x${h} ${sc}${marks ? ' marks' : ''}: ${o}`));
@@ -235,11 +243,37 @@ try {
           m.small.forEach(o => bad.push(`${w}x${h} ${sc}: ${o} as drawn`));
           if (m.plotFont < 24) bad.push(`${w}x${h}: the plot's words are ${m.plotFont.toFixed(1)} px`);
         }
+        /* ML-85: the plot's words are 24 px or more at every size (they were 20.2 px at 1024x768) */
+        if (w !== 1280 && m.plotFont < 24) bad.push(`${w}x${h}: the plot's words are ${m.plotFont.toFixed(1)} px`);
         await page.evaluate(() => window.er.drawMarks && document.getElementById('printMarks').replaceChildren());
       }
     }
     eq(bad.slice(0, 12), [], `${w}x${h}: every stage word inside the picture, none overlapping, 24 px or more at 1280x720 (${bad.length} problems)`);
   }
+
+  /* ── fullscreen with the plot (ML-85): the picture and the whole plot on screen, every word 24 px or more at 1280x720 ── */
+  for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.selectOption('#preset', 'friction');
+    if (!(await page.evaluate(() => window.er.state.plot))) await page.click('[data-sim-control="plot"] input');
+    await page.click('#full');
+    await settle(page, 250);
+    const f = await page.evaluate(() => {
+      const st = document.getElementById('stage').getBoundingClientRect(), pl = document.getElementById('plot').getBoundingClientRect();
+      const svg = document.getElementById('svg'), k = svg.getBoundingClientRect().width / 900;
+      const px = Math.min(...[...svg.querySelectorAll('text')].filter(t => t.textContent.trim() && t.getBoundingClientRect().width > 0).map(t => parseFloat(getComputedStyle(t).fontSize) * k));
+      return { full: document.getElementById('simApp').classList.contains('is-fullscreen'), stageBottom: st.bottom, plotTop: pl.top, plotBottom: pl.bottom, plotH: pl.height, vh: innerHeight,
+        picPx: px, plotPx: +window.er.plotFit.split('/')[1] * pl.width / 900, fit: window.er.plotFit };
+    });
+    ok(f.full && f.plotBottom <= f.vh + 0.5 && f.stageBottom <= f.vh + 0.5, `${w}x${h} fullscreen: the whole plot is on screen (plot ${f.plotTop.toFixed(0)}-${f.plotBottom.toFixed(0)}, screen ${f.vh})`);
+    ok(f.plotH >= 140, `${w}x${h} fullscreen: the plot is ${f.plotH.toFixed(0)} px tall (it showed 94 px)`);
+    ok(f.plotPx >= 24, `${w}x${h} fullscreen: the plot's words are ${f.plotPx.toFixed(1)} px (${f.fit})`);
+    if (w !== 1024) ok(f.picPx >= 24, `${w}x${h} fullscreen with the plot: the picture's words are ${f.picPx.toFixed(1)} px`);
+    await page.evaluate(() => { if (document.fullscreenElement) return document.exitFullscreen(); if (window.mounted.stage.exit) window.mounted.stage.exit(); });
+    await settle(page, 200);
+    eq(await page.evaluate(() => window.er.plotFit.split('/')[0]), '280', `${w}x${h}: out of fullscreen the plot is 280 logical px tall again`);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
 
   /* ── 360 px wide ── */
   await page.setViewportSize({ width: 360, height: 740 });

@@ -1,0 +1,251 @@
+// cb-board.test.mjs — CircuitBoard, the rules of building on 149 Circuit Builder's board (S07 part 2, AI-296).
+//
+//   node Tools/circuit-builder/test/cb-board.test.mjs   (npm run test:circuit-board)
+//
+// What it holds: a part lies on one edge of the 18 by 10 grid with `a` on the point asked for; an edge holds one
+// thing; a part that will not fit one way is put the next way round, clockwise; Rotate turns a part about its `a`
+// terminal to the next free edge and says when there is none; a wire is laid along the row and then the column and
+// stops at a part; nothing is laid twice; 40 parts and 120 pieces of wire at most; Delete at a point takes the part
+// there (the one whose `a` is there first) and otherwise every piece of wire ending there; names (Bulb A, Bulb B,
+// Battery, Battery 2) never repeat and a deleted name is given again; a battery's volts and a resistor's ohms come
+// from the choices only. Then A SERIES PAIR BUILT WITH THESE CALLS ALONE solves to the spec's numbers (3.0 V, two
+// bulbs: 0.15 A, 1.5 V and 0.225 W each), and 300 random builds stay legal boards the solver answers with no NaN.
+// Mutants, each of which must fail. Pure Node, no browser, no port.
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const site = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const read = f => fs.readFileSync(path.join(site, 'Tools/circuit-builder', f), 'utf8');
+const SRC = read('cb-board.js'), SOLVER = read('cb-solver.js'), PRESETS = read('cb-presets.js');
+
+function load(mutate) {
+  let src = SRC;
+  if (mutate) { const o = mutate(src); if (o === src) throw new Error('mutant changed nothing'); src = o; }
+  const ctx = {}; ctx.window = ctx; ctx.globalThis = ctx; vm.createContext(ctx);
+  vm.runInContext(SOLVER, ctx, { timeout: 5000 });
+  vm.runInContext(PRESETS, ctx, { timeout: 5000 });
+  vm.runInContext(src, ctx, { timeout: 5000 });
+  return { B: ctx.CircuitBoard, C: ctx.CircuitSolver, P: ctx.CircuitPresets };
+}
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const near = (a, b) => typeof a === 'number' && Math.abs(a - b) <= 1e-3;
+
+/* a legal board: every part and wire on one edge of the grid, no edge used twice, ids and names unique, in the limits */
+function legal(B, net) {
+  const bad = [], edges = new Set(), ids = new Set(), names = new Set();
+  const edge = (a, b) => Math.min(a, b) + '-' + Math.max(a, b);
+  const nb = (a, b) => Number.isInteger(a) && Number.isInteger(b) && a >= 0 && b >= 0 && a < 180 && b < 180 && Math.abs(a % 18 - b % 18) + Math.abs(Math.floor(a / 18) - Math.floor(b / 18)) === 1;
+  for (const p of net.parts) {
+    if (!nb(p.a, p.b)) bad.push(`${p.id}: not on one edge (${p.a}, ${p.b})`);
+    if (edges.has(edge(p.a, p.b))) bad.push(`${p.id}: its edge is used twice`);
+    edges.add(edge(p.a, p.b));
+    if (ids.has(p.id)) bad.push(`id ${p.id} twice`);
+    if (names.has(p.name)) bad.push(`name ${p.name} twice`);
+    ids.add(p.id); names.add(p.name);
+    if (!B.TYPES.includes(p.type)) bad.push(`${p.id}: type ${p.type}`);
+  }
+  for (const w of net.wires) {
+    if (!nb(w[0], w[1])) bad.push(`a wire not on one edge (${w})`);
+    if (edges.has(edge(w[0], w[1]))) bad.push(`edge ${w} used twice`);
+    edges.add(edge(w[0], w[1]));
+  }
+  if (net.parts.length > 40) bad.push(net.parts.length + ' parts');
+  if (net.wires.length > 120) bad.push(net.wires.length + ' wires');
+  return bad;
+}
+
+function check({ B, C, P }) {
+  const bad = [];
+  const ok = (c, m) => { if (!c) bad.push(m); };
+  const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
+  const N = B.node, empty = () => ({ parts: [], wires: [] });
+
+  ok(B.COLS === 18 && B.ROWS === 10 && B.MAX_PARTS === 40 && B.MAX_WIRES === 120, 'the board: 18 by 10, 40 parts, 120 wires');
+  eq([B.COLS, B.ROWS], [P.COLS, P.ROWS], 'the same grid as the presets');
+  eq([N(3, 2), P.node(3, 2), B.col(39), B.row(39)], [39, 39, 3, 2], 'a point is row * 18 + col');
+  eq([B.BATTERY_VOLTS, B.RESISTOR_OHMS], [C.BATTERY_VOLTS, C.RESISTOR_OHMS], 'the same choices as the solver');
+  eq(B.TYPES, C.TYPES, 'the same part types as the solver');
+  eq([B.where(N(3, 2)), B.where(0), B.where(179)], ['column 4, row 3', 'column 1, row 1', 'column 18, row 10'], 'a point is said counted from 1');
+  eq([B.step(0, 0), B.step(0, 1), B.step(0, 2), B.step(0, 3), B.step(17, 0), B.step(179, 1)], [1, 18, null, null, null, null], 'a step: right, down, and none off the board');
+  eq([B.adjacent(17, 18), B.adjacent(0, 1), B.adjacent(0, 18), B.adjacent(0, 19), B.adjacent(0, 0), B.adjacent(-1, 0)], [false, true, true, false, false, false], 'neighbours: not round the end of a row, not on the slant');
+  eq(JSON.stringify(B.walk(N(2, 2), N(4, 4))), JSON.stringify([N(3, 2), N(4, 2), N(4, 3), N(4, 4)]), 'a walk goes along the row, then the column');
+  eq(B.walk(5, 5), [], 'a walk to the same point is nothing');
+
+  /* placing */
+  let net = empty();
+  let r = B.place(net, 'battery', N(3, 5), 1, { V: 4.5 });
+  ok(r.ok && r.part.a === N(3, 5) && r.part.b === N(3, 6) && r.dir === 1 && r.part.value.V === 4.5 && r.part.name === 'Battery' && r.part.type === 'battery', 'a battery placed pointing down: + on the point asked for');
+  r = B.place(net, 'bulb', N(6, 2), 0);
+  eq([r.part.a, r.part.b, r.part.name, r.part.value], [N(6, 2), N(7, 2), 'Bulb A', {}], 'a bulb placed to the right');
+  eq(B.place(net, 'bulb', N(11, 2), 0).part.name, 'Bulb B', 'the second bulb is Bulb B');
+  eq(B.place(net, 'battery', N(1, 1), 0).part.name, 'Battery 2', 'the second battery is Battery 2');
+  eq(B.place(net, 'battery', N(1, 3), 0, { V: 7 }).part.value, { V: 3 }, 'a voltage not among the choices is 3.0');
+  eq([B.place(net, 'resistor', N(1, 7), 0, { R: 50 }).part.value, B.place(net, 'resistor', N(1, 8), 0).part.value, B.place(net, 'switch', N(5, 8), 0).part.value], [{ R: 50 }, { R: 10 }, { closed: false }], 'a resistor takes its ohms; a switch starts open');
+  eq(new Set(net.parts.map(p => p.id)).size, net.parts.length, 'ids are unique');
+  eq(B.place(net, 'lamp', 0, 0), { ok: false, reason: 'type' }, 'an unknown part is refused');
+  /* the edge is taken: the next way round */
+  r = B.place(net, 'ammeter', N(6, 2), 0);
+  ok(r.ok && r.dir === 1 && r.part.b === N(6, 3), 'on a taken edge, the part goes the next way round (down)');
+  r = B.place(net, 'voltmeter', N(17, 0), 0);
+  ok(r.ok && r.dir === 1 && r.part.b === N(17, 1), 'off the right edge of the board: down instead');
+  r = B.place(net, 'voltmeter', N(17, 9), 0);
+  ok(r.ok && r.dir === 2 && r.part.b === N(16, 9), 'in the bottom right corner: left');
+  /* no room at all */
+  let box = empty();
+  B.addWire(box, 0, 1); B.addWire(box, 0, 18);
+  eq(B.place(box, 'bulb', 0, 0), { ok: false, reason: 'no-room' }, 'a corner with wire both ways: no room');
+  eq(box.parts.length, 0, 'and nothing was added');
+  /* a deleted name is given again */
+  let names = empty();
+  const a1 = B.place(names, 'bulb', 0, 0).part; B.place(names, 'bulb', 36, 0); B.removePart(names, a1.id);
+  eq(B.place(names, 'bulb', 72, 0).part.name, 'Bulb A', 'a deleted bulb’s letter is given to the next');
+  let lots = empty();
+  for (let k = 0; k < 28; k++) B.place(lots, 'bulb', N(k % 9 * 2, Math.floor(k / 9) * 2), 0);
+  eq([lots.parts[25].name, lots.parts[26].name, lots.parts[27].name], ['Bulb Z', 'Bulb AA', 'Bulb AB'], 'after Bulb Z: AA, AB');
+  /* 40 parts at most */
+  let full = empty();
+  for (let k = 0; k < 40; k++) ok(B.place(full, 'resistor', N(k % 9 * 2, Math.floor(k / 9) * 2), 0).ok, 'part ' + (k + 1) + ' of 40 placed');
+  eq([B.place(full, 'bulb', N(0, 9), 0), full.parts.length], [{ ok: false, reason: 'full' }, 40], 'the forty-first is refused');
+
+  /* rotating */
+  net = empty();
+  const bat = B.place(net, 'battery', N(5, 5), 0).part;
+  const turns = [];
+  for (let k = 0; k < 4; k++) { const t = B.rotate(net, bat.id); turns.push([t.ok, t.dir, bat.a, bat.b]); }
+  eq(turns, [[true, 1, N(5, 5), N(5, 6)], [true, 2, N(5, 5), N(4, 5)], [true, 3, N(5, 5), N(5, 4)], [true, 0, N(5, 5), N(6, 5)]], 'Rotate: a quarter clockwise about the + terminal each time, and round again');
+  B.addWire(net, N(5, 5), N(5, 6));
+  eq([B.rotate(net, bat.id).dir, bat.b], [2, N(4, 5)], 'Rotate skips an edge that is taken');
+  const corner = B.place(net, 'bulb', 0, 0).part;
+  eq([B.rotate(net, corner.id).dir, B.rotate(net, corner.id).dir, corner.b], [1, 0, 1], 'in a corner Rotate has two ways only');
+  B.addWire(net, 0, 18);
+  eq([B.rotate(net, corner.id), corner.b], [{ ok: false, reason: 'no-room' }, 1], 'no free edge: Rotate says so and leaves the part');
+  eq(B.rotate(net, 'nobody'), { ok: false, reason: 'missing' }, 'no such part');
+  const preset = P.get('series');
+  B.rotate(preset, 'A');
+  ok(preset.parts[1].label === undefined && preset.parts[2].label === 'below', 'a turned preset part gives up its label side; the others keep theirs');
+  eq(legal(B, preset), [], 'a preset with a part turned is still a legal board');
+
+  /* wires */
+  net = empty();
+  eq([B.addWire(net, 0, 1), B.addWire(net, 1, 0), net.wires], [{ ok: true, added: true }, { ok: true, added: false }, [[0, 1]]], 'a wire is laid once, whichever way it is asked for');
+  eq([B.addWire(net, 0, 2), B.addWire(net, 17, 18), B.addWire(net, 0, 19), B.addWire(net, 179, 180)], [{ ok: false, reason: 'apart' }, { ok: false, reason: 'apart' }, { ok: false, reason: 'apart' }, { ok: false, reason: 'off' }], 'a wire joins neighbours only');
+  const blocker = B.place(net, 'bulb', N(4, 0), 0).part;
+  eq(B.addWire(net, N(4, 0), N(5, 0)), { ok: false, reason: 'part' }, 'no wire along a part');
+  eq([B.lay(net, N(1, 0), N(8, 0)), net.wires.length], [{ added: 3, reached: N(4, 0), blocked: 'part' }, 4], 'a laid wire stops at a part');
+  eq(B.lay(net, N(0, 0), N(2, 2)), { added: 2, reached: N(2, 2), blocked: null }, 'a laid wire reuses what is there: 2 new pieces of 4');
+  eq(B.lay(net, N(2, 2), N(2, 2)), { added: 0, reached: N(2, 2), blocked: null }, 'a wire to the same point lays nothing');
+  eq(B.occupant(net, N(5, 0), N(4, 0)).part.id, blocker.id, 'an edge knows its part from either end');
+  eq([B.occupant(net, 1, 0).kind, B.occupant(net, 100, 101)], ['wire', null], 'and its wire, or nothing');
+  let reel = empty();
+  for (let rr = 0; rr < 7; rr++) B.lay(reel, N(0, rr), N(17, rr));
+  eq(reel.wires.length, 119, 'seven rows of wire: 119 pieces');
+  eq([B.lay(reel, N(0, 8), N(5, 8)), reel.wires.length], [{ added: 1, reached: N(1, 8), blocked: 'full' }, 120], 'the board is full at 120 pieces of wire');
+  eq(B.addWire(reel, N(0, 9), N(1, 9)), { ok: false, reason: 'full' }, 'and one more is refused');
+  eq(B.addWire(reel, N(0, 0), N(1, 0)), { ok: true, added: false }, 'a full board still knows a wire that is there');
+
+  /* deleting */
+  net = empty();
+  const b1 = B.place(net, 'bulb', N(4, 4), 0).part, b2 = B.place(net, 'resistor', N(5, 4), 0).part;
+  B.lay(net, N(4, 4), N(4, 7)); B.addWire(net, N(4, 4), N(3, 4));
+  eq([B.at(net, N(5, 4)).part.id, B.at(net, N(4, 4)).part.id, B.at(net, N(6, 4)).part.id], [b2.id, b1.id, b2.id], 'at a point: the part whose a terminal is there first, then one whose b is');
+  eq(B.at(net, N(4, 4)).wires.length, 2, 'and the wires that end there');
+  eq(B.at(net, N(10, 9)), { part: null, wires: [] }, 'an empty point has nothing');
+  let gone = B.removeAt(net, N(5, 4));
+  ok(gone.kind === 'part' && gone.part.id === b2.id && net.parts.length === 1, 'Delete at a point takes the part whose a is there');
+  gone = B.removeAt(net, N(4, 4));
+  ok(gone.kind === 'part' && gone.part.id === b1.id && net.wires.length === 4, 'then the other part, and no wire yet');
+  eq([B.removeAt(net, N(4, 4)), net.wires.length], [{ kind: 'wire', count: 2 }, 2], 'with no part there, every piece of wire ending at the point');
+  eq([B.removeAt(net, N(4, 4)), B.removeAt(net, N(10, 9))], [null, null], 'nothing there: nothing removed');
+  eq([B.removeWire(net, N(4, 6), N(4, 5)), B.removeWire(net, N(4, 6), N(4, 5)), net.wires.length], [true, false, 1], 'one piece of wire is removed by its two ends, once');
+  eq([B.removePart(net, 'nobody'), B.isEmpty(net), B.isEmpty(empty())], [null, false, true], 'removing nobody; an empty board is empty');
+
+  /* values */
+  net = empty();
+  const vb = B.place(net, 'battery', 0, 0).part, vr = B.place(net, 'resistor', 36, 0).part, vl = B.place(net, 'bulb', 72, 0).part;
+  eq([B.setValue(net, vb.id, { V: 9 }), vb.value.V, B.setValue(net, vb.id, { V: 12 }), vb.value.V], [true, 9, false, 9], 'a battery takes a voltage from the choices only');
+  eq([B.setValue(net, vr.id, { R: 100 }), vr.value.R, B.setValue(net, vr.id, { R: 0 }), vr.value.R], [true, 100, false, 100], 'a resistor takes ohms from the choices only');
+  eq([B.setValue(net, vl.id, { R: 5 }), B.setValue(net, vb.id, { R: 5 }), B.setValue(net, 'nobody', { V: 3 }), vl.value], [false, false, false, {}], 'a bulb has no value to set');
+
+  /* ── a series pair built with these calls alone solves to the spec's numbers ── */
+  net = empty();
+  const battery = B.place(net, 'battery', N(3, 5), 0, { V: 3 }).part;
+  B.rotate(net, battery.id);   /* + at (3,5), - at (3,6): pointing down */
+  const A = B.place(net, 'bulb', N(6, 2), 0).part, Bb = B.place(net, 'bulb', N(11, 2), 0).part;
+  B.lay(net, N(3, 5), N(3, 2)); B.lay(net, N(3, 2), N(6, 2)); B.lay(net, N(7, 2), N(11, 2));
+  B.lay(net, N(12, 2), N(15, 2)); B.lay(net, N(15, 2), N(15, 9)); B.lay(net, N(15, 9), N(3, 9)); B.lay(net, N(3, 9), N(3, 6));
+  eq(legal(B, net), [], 'the built series pair is a legal board');
+  let s = C.solve(net);
+  ok(near(s.partI[battery.id], 0.15) && near(s.partV[A.id], 1.5) && near(s.partV[Bb.id], 1.5) && near(s.power[A.id], 0.225) && s.warnings.length === 0, `built by hand, two bulbs in series on 3.0 V: 0.15 A, 1.5 V and 0.225 W each (${s.partI[battery.id]}, ${s.partV[A.id]})`);
+  const want = P.get('series');
+  eq([net.wires.length, net.parts.map(p => [p.type, p.a, p.b])], [want.wires.length, want.parts.map(p => [p.type, p.a, p.b])], 'and it is the preset’s board, part for part');
+  B.removePart(net, Bb.id);
+  s = C.solve(net);
+  ok(s.warnings.includes('open') && Math.abs(s.partI[A.id]) < 1e-9, 'take one bulb out of the series pair: open, and the other is dark');
+  B.addWire(net, N(11, 2), N(12, 2));
+  s = C.solve(net);
+  ok(near(s.partI[battery.id], 0.3) && s.warnings.length === 0, 'a wire in its place: 0.30 A');
+  B.setValue(net, battery.id, { V: 9 });
+  eq(C.solve(net).blown, [A.id], '9.0 V on the one bulb blows it');
+
+  /* ── 300 random builds: always a legal board, always an answer ── */
+  for (let seed = 1; seed <= 300; seed++) {
+    const rnd = rng(seed), pick = n => Math.floor(rnd() * n);
+    const b = seed % 5 === 0 ? P.get(P.ids[seed % 7]) : empty();
+    for (let k = 0; k < 90; k++) {
+      const op = rnd();
+      if (op < 0.35) B.place(b, B.TYPES[pick(6)], pick(180), pick(4), { V: B.BATTERY_VOLTS[pick(5)], R: B.RESISTOR_OHMS[pick(5)], closed: rnd() < 0.7 });
+      else if (op < 0.7) B.lay(b, pick(180), pick(180));
+      else if (op < 0.8 && b.parts.length) B.rotate(b, b.parts[pick(b.parts.length)].id);
+      else if (op < 0.9) B.removeAt(b, pick(180));
+      else if (b.wires.length) { const w = b.wires[pick(b.wires.length)]; B.removeWire(b, w[1], w[0]); }
+    }
+    const l = legal(B, b);
+    if (l.length) { bad.push(`build #${seed}: ${l[0]}`); if (bad.length > 20) return bad; continue; }
+    const sol = C.solve(b);
+    const nums = Object.values(sol.partI).concat(Object.values(sol.partV), Object.values(sol.power), sol.wireI);
+    ok(nums.every(Number.isFinite), `build #${seed}: a number that is not one`);
+  }
+  return bad;
+}
+
+const base = check(load());
+let failed = 0;
+if (base.length) { failed++; console.log('FAIL the board:'); base.slice(0, 25).forEach(b => console.log('     ' + b)); }
+else console.log('ok   the board’s rules, a series pair built by hand, and 300 random builds');
+
+const sub = (a, b) => src => src.replace(a, b);
+const MUTANTS = [
+  ['a part may share an edge', sub('if (b === null || occupant(net, at, b)) continue;', 'if (b === null) continue;')],
+  ['a part may hang off the board', sub('return c < 0 || c >= COLS || r < 0 || r >= ROWS ? null : node(c, r);', 'return node(c, r);')],
+  ['placing never tries another way', sub('for (var k = 0; k < 4; k++) {\n      var d = (first + k) % 4, b = step(at, d);', 'for (var k = 0; k < 1; k++) {\n      var d = (first + k) % 4, b = step(at, d);')],
+  ['Rotate turns anticlockwise', sub('var d = (now + k) % 4, b = step(part.a, d);', 'var d = (now + 4 - k) % 4, b = step(part.a, d);')],
+  ['Rotate turns onto a taken edge', sub('if (b === null || occupant(net, part.a, b, id)) continue;', 'if (b === null) continue;')],
+  ['Rotate keeps a preset’s label side', sub('delete part.label;', '')],
+  ['41 parts', sub('if (net.parts.length >= MAX_PARTS)', 'if (net.parts.length > MAX_PARTS)')],
+  ['121 wires', sub('if (net.wires.length >= MAX_WIRES)', 'if (net.wires.length > MAX_WIRES)')],
+  ['a wire laid twice', sub("if (o && o.kind === 'wire') return { ok: true, added: false };", '')],
+  ['a wire along a part', sub("if (o) return { ok: false, reason: 'part' };", '')],
+  ['a wire on the slant', sub('Math.abs(col(a) - col(b)) + Math.abs(row(a) - row(b)) === 1', 'Math.abs(col(a) - col(b)) <= 1 && Math.abs(row(a) - row(b)) <= 1')],
+  ['a walk goes down the column first', sub('while (c !== c2) { c += c2 > c ? 1 : -1; out.push(node(c, r)); }\n    while (r !== r2) { r += r2 > r ? 1 : -1; out.push(node(c, r)); }', 'while (r !== r2) { r += r2 > r ? 1 : -1; out.push(node(c, r)); }\n    while (c !== c2) { c += c2 > c ? 1 : -1; out.push(node(c, r)); }')],
+  ['a laid wire jumps a part', sub("if (!res.ok) { out.blocked = res.reason; break; }", "if (!res.ok) { out.blocked = res.reason; out.reached = path[i]; continue; }")],
+  ['Delete takes the wires with the part', sub("if (here.part) return { kind: 'part', part: removePart(net, here.part.id) };", "if (here.part) { net.wires = net.wires.filter(function (w) { return w[0] !== n && w[1] !== n; }); return { kind: 'part', part: removePart(net, here.part.id) }; }")],
+  ['Delete takes one piece of wire only', sub('net.wires = net.wires.filter(function (w) { return w[0] !== n && w[1] !== n; });', 'net.wires.splice(here.wires[0], 1);')],
+  ['at a point, the b terminal first', sub('if (net.parts[i].a === n) { part = net.parts[i]; break; }', 'if (net.parts[i].b === n) { part = net.parts[i]; break; }')],
+  ['every bulb is Bulb A', sub('if (!used[name]) return name;', 'return name;')],
+  ['any voltage is taken', sub("if (part.type === 'battery' && BATTERY_VOLTS.indexOf(v.V) >= 0)", "if (part.type === 'battery')")],
+  ['a new battery is 9 V', sub("BATTERY_VOLTS.indexOf(v.V) >= 0 ? v.V : 3.0", "BATTERY_VOLTS.indexOf(v.V) >= 0 ? v.V : 9.0")],
+  ['rows counted from 0', sub("', row ' + (row(n) + 1)", "', row ' + row(n)")]
+];
+for (const [name, fn] of MUTANTS) {
+  let res;
+  try { res = check(load(fn)); } catch (e) { res = ['threw: ' + e.message]; }
+  if (res.length) console.log(`ok   mutant fails: ${name} (${res.length}: ${res[0].slice(0, 100)})`);
+  else { failed++; console.log(`FAIL mutant survives: ${name}`); }
+}
+console.log(failed ? `cb-board: ${failed} FAILED` : `cb-board: the rules, 300 random builds and ${MUTANTS.length} mutants, all as they should be`);
+process.exit(failed ? 1 : 0);

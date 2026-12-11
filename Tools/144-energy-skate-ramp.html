@@ -119,8 +119,11 @@
   .er-point:focus-visible .er-hit { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 6 4; }
   .er-mark { fill: var(--card); stroke: var(--ink); stroke-width: 3; }
   .er-mark-label { font-weight: 700; }
-  /* the energy plot, under the picture */
+  /* the energy plot, under the picture. In fullscreen it is drawn 200 logical px tall (280 on the page) and the stage
+     is sized so that the picture and the whole plot fit the screen's height: 1280x720 draws the picture 783 px wide,
+     its words 24 px or more (ML-85: only the plot's top 94 px used to show) */
   #plot { border-top: 1px solid var(--line); }
+  .sim-app.is-fullscreen .sim-stage.er-plot-on { width: min(100%, calc((100vh - 1.5rem - 3px) * 1.125)); }
 
   /* the readouts are read from the back of the room: 24 px and up */
   #outs .sim-readouts, #outs .sim-readout > .sim-label { font-size: 1.5rem; }
@@ -541,15 +544,32 @@
   plotEl.setAttribute('aria-label', 'Graph of the potential, kinetic and thermal energy, in joules, against time in seconds');
   function record(t) { var s = now(); rec.push(t === undefined ? loop.time : t, { pe: s.pe, ke: s.ke, eth: s.eth }); }
   function restartPlot() { rec.clear(); record(); drawPlot(); }
+  /* the plot's size: 280 logical px tall, 200 in fullscreen (see the CSS); its words 28 logical px, more where the
+     plot is drawn under 6/7 of its size (1024 px wide windows), so that they are 24 px or more as drawn (ML-85: 20.2) */
+  var plotFit = '';
+  function plotSize() {
+    var full = $('simApp').classList.contains('is-fullscreen');
+    var k = plotEl.getBoundingClientRect().width / 900;
+    return { h: full ? 200 : 280, font: k > 0 ? Math.min(36, Math.max(28, Math.ceil(24 / k))) : 28 };
+  }
   function buildPlot() {
-    var cs = getComputedStyle(svg), col = function (v) { return cs.getPropertyValue(v).trim(); };
+    var cs = getComputedStyle(svg), col = function (v) { return cs.getPropertyValue(v).trim(); }, z = plotSize();
+    plotFit = z.h + '/' + z.font;
     graph = window.graph = SimKit.plot(plotEl, {
       series: [{ key: 'pe', label: 'Potential', color: col('--er-pe') }, { key: 'ke', label: 'Kinetic', color: col('--er-ke') },
         { key: 'eth', label: 'Thermal', color: col('--er-th') }],
-      xLabel: 'Time (s)', yLabel: 'Energy (J)', window: SimKit.motion.reduced() ? 0 : 10, w: 900, h: 280, font: 28 });
+      xLabel: 'Time (s)', yLabel: 'Energy (J)', window: SimKit.motion.reduced() ? 0 : 10, w: 900, h: z.h, font: z.font });
   }
   function drawPlot() { if (S.plot && graph) graph.draw(rec.data(), { cursor: loop.time }); }
-  function showPlot() { plotEl.hidden = !S.plot; if (S.plot) { buildPlot(); drawPlot(); } }
+  function showPlot() {
+    $('stage').classList.toggle('er-plot-on', S.plot);
+    plotEl.hidden = !S.plot;
+    if (S.plot) { buildPlot(); drawPlot(); }
+  }
+  /* fullscreen on and off, and a window resized: the plot is drawn again only when its size or its words change */
+  function refitPlot() { if (!S.plot) return; var z = plotSize(); if (z.h + '/' + z.font !== plotFit) { buildPlot(); drawPlot(); } }
+  if (window.ResizeObserver) new ResizeObserver(refitPlot).observe($('stage'));
+  new MutationObserver(refitPlot).observe($('simApp'), { attributes: true, attributeFilter: ['class'] });
   SimKit.motion.onChange(function () { if (S.plot) showPlot(); });
   new MutationObserver(function () { if (S.plot) showPlot(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   var playBtn = $('play'), speedOut = $('speed');
@@ -840,6 +860,8 @@
   /* ── share: the setup rides in ?sim=; nothing is stored on this device ── */
   var note = $('shareNote');
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  /* why validate() refused the last link, when it knows: said in place of share.js's "may have been cut short" */
+  var refusedWhy = '';
   var link = window.simState = SimKit.state({
     tool: 'energy-skate-ramp',
     get: function () {
@@ -851,9 +873,14 @@
       function num(x, d) { return typeof x === 'number' && isFinite(x) ? x : d; }
       var track = typeof v.track === 'string' && (v.track === 'custom' || has(M.TRACKS, v.track)) ? v.track : 'halfpipe';
       var pts = null;
+      refusedWhy = '';
       if (track === 'custom') {
         pts = M.parsePoints(v.points);
-        if (!pts || !M.keepsOn(M.track(pts)).ok) return null;   /* a drawn track that would throw the skater off is refused */
+        if (!pts) { refusedWhy = 'That shared setup could not be opened: the six points of its drawn track could not be read. The page is as it was.'; return null; }
+        if (!M.keepsOn(M.track(pts)).ok) {   /* a drawn track that would throw the skater off is refused */
+          refusedWhy = 'That shared setup could not be opened: its drawn track bends too sharply, and a fast skater would fly off it. The page is as it was.';
+          return null;
+        }
       }
       var tr = pts ? M.track(pts) : M.named(track);
       return {
@@ -876,6 +903,8 @@
     filename: 'energy-skate-ramp',
     note: 'The track (and the points of one you drew), the place, the friction, the mass, where the skater starts, the h = 0 line and the two Show choices travel in the link. Nothing is stored on this device.',
     onMessage: function (text, isError) {
+      if (isError && refusedWhy && /could not be read|not one this tool can open/.test(text || '')) text = refusedWhy;
+      refusedWhy = '';
       note.textContent = text || '';
       note.hidden = !text;
       note.classList.toggle('error', !!isError);
@@ -975,7 +1004,7 @@
     setTrack: setTrack, setPlace: setPlace, setFriction: setFriction, setRefBelow: setRefBelow,
     movePoint: movePoint, apply: apply, preset: preset, markPoints: markPoints, drawMarks: drawMarks, buildSheet: buildSheet,
     get track() { return T; }, get trackId() { return trackId; },
-    px: px, py: py, geometry: G };
+    px: px, py: py, geometry: G, get plotFit() { return plotFit; } };
 
   redrawScene();
   drawNotes();

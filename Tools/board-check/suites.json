@@ -777,6 +777,8 @@
     "Tools/ray-box/test/smoke-rb-lesson.mjs",
     "Tools/circuit-builder/test/cb-solver.test.mjs",
     "Tools/circuit-builder/test/smoke-circuit-builder.mjs",
+    "Tools/circuit-builder/test/cb-board.test.mjs",
+    "Tools/circuit-builder/test/smoke-circuit-build.mjs",
     "Tools/citation-generator/test/format.test.mjs",
     "Tools/citation-generator/test/smoke-cite-page.mjs",
     "Tools/citation-generator/test/smoke-cite-printables.mjs",
