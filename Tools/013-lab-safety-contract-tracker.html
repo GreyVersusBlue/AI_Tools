@@ -1649,7 +1649,11 @@
   function isMarked(id) { return scene.found.indexOf(id) !== -1 || scene.revealed.indexOf(id) !== -1; }
   function renderScene(msg) {
     var total = LabScene.HAZARDS.length;
-    var shown = scene.found.concat(scene.revealed);
+    /* Listed by the hazard's own number, so the list reads 1, 2, 3 however the marks came in (a Reveal all
+       used to put the revealed ones after the found ones with their numbers out of order). */
+    var shown = scene.found.concat(scene.revealed).sort(function (a, b) {
+      return hazardNumber(LabScene.HAZARDS.filter(function (x) { return x.id === a; })[0]) - hazardNumber(LabScene.HAZARDS.filter(function (x) { return x.id === b; })[0]);
+    });
     while (sceneMarks.firstChild) sceneMarks.removeChild(sceneMarks.firstChild);
     els.sceneFound.textContent = '';
     shown.forEach(function (id) {

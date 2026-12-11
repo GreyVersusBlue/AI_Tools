@@ -99,13 +99,16 @@ function check(L) {
     ok(L.caption(pop) === 'Mean of 3 trials. Error bars: ± 1 SD (population).', 'population caption');
     ok(L.caption(half) === 'Mean of 3 trials. Error bars: ± half the range.', 'half-range caption');
 
-    /* the axis: niceMax(max(mean + err) * 1.15) */
+    /* the axis: the top is max(mean + err) x 1.05 moved out to a whole 1-2-5 step (about six intervals) */
     const ax = L.axis(r.rows);
     ok(ax.lo === 0 && ax.hi === 200 && ax.step === 50, 'Ramp axis 0 to 200 by 50: ' + JSON.stringify(ax));
     const axd = L.axis(L.analyze(DISSOLVE).rows);
-    ok(axd.lo === 0 && axd.hi === 200, 'Dissolving axis 0 to 200 (98.67 + 3.51 = 102.2, x 1.15 = 117.5, niceMax 200): ' + JSON.stringify(axd));
+    ok(axd.lo === 0 && axd.hi === 120 && axd.step === 20, 'Dissolving axis 0 to 120 by 20, not 0 to 200 with the bars in the lower half (98.67 + 3.51 = 102.2): ' + JSON.stringify(axd));
     const wide = L.axis([{ n: 3, mean: 10, err: 8 }]);
-    ok(wide.hi === 50, 'the error bar counts: mean 10 + 8 = 18, x 1.15 = 20.7, niceMax 50 (not 20 from the mean alone): ' + JSON.stringify(wide));
+    ok(wide.hi === 20, 'the error bar counts: mean 10 + 8 = 18 reaches 20 (the mean alone would stop at 12): ' + JSON.stringify(wide));
+    /* a decimal comma is a decimal; a thousands comma is not */
+    ok(L.cellOf('1,5').value === 1.5 && L.cellOf('0,500').value === 0.5 && L.cellOf('12,5').value === 12.5 && L.cellOf('-2,25').value === -2.25, 'decimal comma read as a decimal');
+    ok(L.cellOf('1,500').value === 1500 && L.cellOf('12,345,678').value === 12345678 && L.cellOf('1,5').kind === 'number' && L.cellOf('1,234.5').value === 1234.5, 'thousands comma still a thousands comma');
     const neg = L.axis([{ n: 2, mean: -4, err: 1 }, { n: 2, mean: 6, err: 1 }]);
     ok(neg.lo < -5 && neg.hi > 7, 'a negative mean gives the axis room below 0: ' + JSON.stringify(neg));
 

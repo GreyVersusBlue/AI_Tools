@@ -58,6 +58,7 @@
 //   Tools/096-civilization-comparison-chart.html
 //   Tools/094-primary-secondary-sort.html
 //   Tools/118-constitution-cards.html
+//   Tools/013-lab-safety-contract-tracker.html
 //   Tools/082-citation-generator.html
 //   Tools/119-lesson-plan-week-grid.html
 //   Tools/124-missing-work-tracker.html
@@ -1593,6 +1594,15 @@ const TOOLS = [
       { name: 'the periscope, the teacher\'s key', preset: 'periscope', kind: 'key', pages: [1] },
     ],
   },
+  {
+    // 013 (AI-301): the "Spot the hazard" scene, two portrait Letter pages (the picture to circle on with twelve answer
+    // lines, then the numbered key), built by the Print button into #printSceneArea; nothing is stored.
+    n: '013', file: '013-lab-safety-contract-tracker.html', printBlock: true, areaId: 'printSceneArea', piece: '.scene-page', paper: LETTER,
+    buttons: [{ preview: 'scenePreviewBtn', print: 'scenePrintBtn', what: ' scene sheets', label: 'Preview pages' }],
+    wiring: [/PrintKit\.preview\(\{ area: els\.printSceneArea, trigger: e\.currentTarget, title: 'Spot the hazard', onPrint: function \(\) \{ window\.print\(\); \} \}\)/],
+    store: () => [],
+    states: [{ name: 'the scene and its key', pages: [2] }],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -1619,7 +1629,9 @@ const isOff = (page, id) => page.evaluate(i => document.getElementById(i).disabl
 const statesFor = (tool, b) => tool.states.filter(s => !s.only || s.only === b.preview);
 
 /** What the open preview shows, beside the live sheet it was copied from. */
-const readPreview = (page, piece) => page.evaluate(piece => {
+/* The sheet's own area is #printArea unless a tool says `areaId` (013's is #printSceneArea). */
+let AREA = 'printArea';
+const readPreview = (page, piece) => page.evaluate(([piece, areaId]) => {
   const dialog = document.querySelector('dialog.pk-preview');
   const frame = dialog.querySelector('iframe');
   const d = frame.contentDocument;
@@ -1628,7 +1640,7 @@ const readPreview = (page, piece) => page.evaluate(piece => {
   body.style.transform = 'none';
   const pitch = body.getBoundingClientRect().width + 400;
   const pageOf = el => { const rs = el.getClientRects(); return rs.length ? Math.floor((rs[0].left + 0.5) / pitch) : -1; };
-  const live = document.getElementById('printArea');
+  const live = document.getElementById(areaId);
   const pieces = [...d.querySelectorAll(piece)].map(pageOf);
   const shots = c => { try { return c.width + 'x' + c.height + ':' + c.toDataURL().length + ':' + c.toDataURL().slice(-64); } catch (e) { return 'tainted'; } };
   const out = {
@@ -1648,19 +1660,19 @@ const readPreview = (page, piece) => page.evaluate(piece => {
   };
   body.style.transform = keep;
   return out;
-}, piece);
+}, [piece, AREA]);
 
 // `area` and `body` leave out which of several areas is showing: that is `rest`,
 // read by the tool's own function and compared on its own.
-const snapshot = (page, tool) => page.evaluate(rest => ({
+const snapshot = (page, tool) => page.evaluate(([rest, areaId]) => ({
   rest: rest ? (0, eval)('(' + rest + ')')() : '',
-  area: document.getElementById('printArea').outerHTML.replace(/ ?\b(active|sheet-asked)\b/g, '').replace(/ class=""/g, ''),
+  area: document.getElementById(areaId).outerHTML.replace(/ ?\b(active|sheet-asked)\b/g, '').replace(/ class=""/g, ''),
   sheets: [...document.styleSheets].map(s => (s.ownerNode.tagName + ':' + (s.href || s.ownerNode.textContent.length) + ':' + s.media.mediaText + ':' + s.cssRules.length)).join('|'),
   html: [...document.documentElement.attributes].map(a => a.name + '=' + a.value).join('|'),
   body: document.body.className.replace(/ ?\bprint-(bulk|inventory)\b/g, '') + '|' + (document.body.getAttribute('style') || ''),
   kids: document.body.children.length,
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
-}), tool && tool.rest ? String(tool.rest) : null);
+}), [tool && tool.rest ? String(tool.rest) : null, AREA]);
 
 console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147 and 148 (PrintKit.preview)');
 
@@ -1669,6 +1681,7 @@ const browser = await launch();
 
 for (const tool of TOOLS) {
   const T = tool.n;
+  AREA = tool.areaId || 'printArea';
   // ---- the page itself -------------------------------------------------------
   const src = fs.readFileSync(path.join(SITE, 'Tools', tool.file), 'utf8');
   const buttons = tool.buttons || ONE;

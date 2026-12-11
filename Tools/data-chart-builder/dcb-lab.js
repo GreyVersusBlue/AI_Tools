@@ -47,7 +47,13 @@
   function cellOf(raw) {
     var s = raw == null ? '' : String(raw).trim();
     if (s === '') return { kind: 'blank' };
-    var t = s.replace(/,/g, '');
+    /* One comma between digits, no dot: a decimal comma ("1,5" is 1.5, "0,500" is 0.5) unless it
+       is a thousands comma, which has exactly three digits after it and a first group of 1-3
+       digits that is not a lone 0 ("1,500" stays 1500; "12,345,678" has two commas). */
+    var t;
+    var one = /^([-+]?)(\d+),(\d+)$/.exec(s);
+    if (one && !(one[3].length === 3 && one[2].length <= 3 && one[2] !== '0')) t = one[1] + one[2] + '.' + one[3];
+    else t = s.replace(/,/g, '');
     if (NUM_RE.test(t)) {
       var v = Number(t);
       if (isFinite(v)) return { kind: 'number', value: v };
@@ -144,9 +150,11 @@
     var step = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10;
     return step * mag;
   }
-  /* hi = niceMax(largest mean + error, times 1.15), as the spec asks; lo is 0 unless a mean minus its
-     error is below 0. The step is a 1, 2 or 5 that gives about five intervals, and both ends are
-     moved out to whole steps. Worked from every row, so a reveal never moves it. */
+  /* The top is the largest mean + error with 5% room, moved out to a whole step; the bottom is 0
+     unless a mean minus its error is below 0 (5% room likewise). The step is a 1, 2 or 5 times a
+     power of ten that gives about six intervals. (It was niceMax(top x 1.15), which gave a chart
+     whose largest bar reached 102 a 0-200 axis, half empty: AI-301.) Worked from every row, so a
+     reveal never moves it. */
   function axis(rows) {
     var top = 0, bottom = 0;
     charted(rows).forEach(function (r) {
@@ -156,8 +164,8 @@
       if (r.mean > top) top = r.mean;
       if (r.mean < bottom) bottom = r.mean;
     });
-    var hi = top > 0 ? niceMax(top * 1.15) : (bottom < 0 ? 0 : 1);
-    var lo = bottom < 0 ? -niceMax(-bottom * 1.15) : 0;
+    var hi = top > 0 ? top * 1.05 : (bottom < 0 ? 0 : 1);
+    var lo = bottom < 0 ? bottom * 1.05 : 0;
     var step = niceMax((hi - lo) / 6);
     hi = Math.ceil(hi / step - 1e-9) * step;
     lo = -Math.ceil(-lo / step - 1e-9) * step;
