@@ -14806,20 +14806,18 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/082-citation-generator.html`; formatting in `Tools/citation-generator/cg-format.js` (`CgFormat`).*
 
-- **Improvement list E14, sessions 2 and 3 left** (session 1 shipped v787, AI-247: the formatters moved into
-  `cg-format.js` behind `test/golden-old.json`, and every entry shows its in-text citation, with an optional page
-  field, `fields.intextPage`). Session 2: types `podcast`, `speech`, `poem` (the spec's goldens in
-  `AI_Tools-IMPROVEMENT-SPECS/ela.md` E14), `fields.annotation` and the Annotated print. Session 3: the "how to cite"
-  chart, built by calling the formatter, and the credibility checklist. **Found in session 1, existing output the
-  golden still holds, for session 2 to fix deliberately (each changes `golden-old.json`'s expectations, so list it in
-  `format.test.mjs`'s ESCAPED-style exceptions and in HISTORY):** APA writes a doubled period after initials
-  ("Rivera, M.. (2019)"); every style puts the period outside a closing quotation mark ("“Title”."); APA's Wikipedia
-  entry starts with "Wikipedia.", an authorless website or encyclopedia entry with the site's name and a video with no
-  channel with "Unknown." (APA 7 puts the title first; the in-text line already follows the manual, so entry and
-  in-text disagree there); APA leaves book, report and video titles roman; Chicago's dates read "September, 2021"
-  with no day; "Jun." is not recognised as June. A second model also objected to the spec's "see the bibliography
-  entry" for Chicago chapters, government documents, interviews and reference works, which CMOS 17 cites in a full
-  note; session 2 or 3 may build those notes.
+- **Improvement list E14, session 3 left** (session 1 shipped v787, AI-247: `cg-format.js` behind
+  `test/golden-old.json`, and the in-text line with `fields.intextPage`; session 2 shipped v825, AI-283: types
+  `podcast`, `speech`, `poem`, `fields.annotation` with the Annotated print and copy, and session 1's recorded faults,
+  each moved output listed in `test/golden-changes.json`). Session 3: the "how to cite" chart, built by calling the
+  formatter with placeholder fields, and the credibility checklist (`AI_Tools-IMPROVEMENT-SPECS/ela.md` E14 steps 5-6).
+  **Found in session 2, for session 3 to fix deliberately (each a line in `golden-changes.json` and in HISTORY):**
+  Chicago podcast and speech say "check the manual" (`CgFormat.CHECK_MANUAL`; the second model could not verify CMOS
+  17's forms; build them only with the manual open); MLA abbreviates September "Sep." (MLA 9: "Sept."); MLA writes
+  "pp." for a single page; Chicago bibliography entries set a website's name in italics (CMOS 14.206: roman; the notes
+  already do); an entry with blank fields prints junk such as ", , pp. 8" or "Sample Books, .". A second model also
+  objected to "see the bibliography entry" for Chicago chapters, government documents, interviews and reference works,
+  which CMOS 17 cites in a full note.
 
 ### 107 — Daily Agenda
 

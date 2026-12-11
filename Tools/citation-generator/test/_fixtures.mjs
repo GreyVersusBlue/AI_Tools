@@ -52,3 +52,15 @@ export const FIXTURES = [
 ];
 
 export const STYLES = ['mla', 'apa', 'chicago'];
+
+// E14 session 2: the three new types. Not in golden-old.json (they did not exist); format.test.mjs
+// holds them to NEW_GOLDEN, whose podcast and speech lines are the spec's goldens. Titles are typed
+// in sentence case, as APA wants them; MLA and Chicago title-case these three types.
+export const NEW_FIXTURES = [
+  { name: 'podcast-full', type: 'podcast', fields: { author: 'Rivera, Maya', title: 'The last lighthouse', container: 'Coastlines', season: '2', episode: '5', publisher: 'Harbor Audio', pubMonth: 'March', pubDay: '14', pubYear: '2022', url: 'https://www.example.org/coastlines/e5' } },
+  { name: 'podcast-nohost', type: 'podcast', fields: { author: '', title: 'Tides at night', container: 'Coastlines', season: '', episode: '', publisher: '', pubMonth: '', pubDay: '', pubYear: '2021', url: 'https://www.example.org/coastlines/tides' } },
+  { name: 'speech-full', type: 'speech', fields: { author: 'Park, Lena', title: 'Why maps matter', container: 'Annual Geography Fair', institution: 'Lincoln Middle School', city: 'Springfield', pubMonth: 'May', pubDay: '9', pubYear: '2023', url: '' } },
+  { name: 'speech-recorded', type: 'speech', fields: { author: 'Chen, Wei', title: 'A city of bridges', container: 'Example Civic Lecture Series', institution: '', city: 'Rivertown', pubMonth: 'Oct.', pubDay: '', pubYear: '2019', url: 'https://www.example.org/lectures/bridges' } },
+  { name: 'poem-book', type: 'poem', fields: { author: 'Okafor, Chidi', title: 'Salt on the window', container: 'Harbor Voices: New Poems', editors: 'Lopez, Ana', publisher: 'Example Press', city: 'Chicago', year: '2017', pages: '45', url: '' } },
+  { name: 'poem-web', type: 'poem', fields: { author: 'Lee, Sam', title: 'What the river keeps', container: 'Example Poetry Library', editors: '', publisher: '', city: '', year: '2021', pages: '', url: 'https://www.example.org/poems/river' } },
+];
