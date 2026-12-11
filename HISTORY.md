@@ -9,6 +9,54 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-292 S21 part 4 (selector line code): 057 Dichotomous Key Builder gets a picture per specimen (improvement list row 135, 2026-12-11, `CACHE_VERSION` v834; no decision numbers)
+
+**What shipped.** A **Specimen pictures (optional)** card under the steps lists every example specimen of the key on screen
+once (each result's comma list, in key order) with **Add picture** / **Change picture** / **Remove**. A picked file is
+downscaled to 640 px (JPEG, white under any transparency) and kept in `gvb-media` under the new `dkb` namespace; the key's
+library entry gets one optional field, `specimenImages: { '<name, trimmed, spaces collapsed, lower case>': 'idb:<hash>' }`,
+written only once the key has a picture (a key without pictures is stored byte for byte as before). The projected walk's
+result screen shows the pictures of that result's specimens (the "Specimen to try" first when it is listed there, at most
+four, each captioned, sized from the fitted `--ws-size` so `fit()` still governs); the printed worksheet and answer key put a
+40 px picture beside the specimen's name and call `print()` only once those pictures are decoded (with no pictures it prints at
+once, as before). No photograph ships: the starter keys are text only.
+- `Tools/dichotomous-key-builder/dkb-image.js` (`DkbImage`): a pure half (`nameKey`, `pictureOf`, `setPicture`, `valuesIn`,
+  `clean`) and the store half on `MediaDB.images({ ns: 'dkb' })` (`fromFile`, `url`, `hydrate`, `gc`). `clean()` runs on every
+  read, so only an `idb:` reference or a base64 PNG/JPEG/GIF/WebP data URL can reach an `<img src>`.
+- `dkb-present.js` takes an optional `pictureOf(name)`; `_shared/media-db.js` and `dkb-image.js` are linked and precached;
+  057's page plus folder are 129,217 bytes, under the open-once line.
+- Registry: 057's row says where the pictures are, and `dkb` is in `gvb-media`'s namespaces (not student data, so the year
+  rollover keeps them). 009 backs `gvb-media` up by default; restoring it is 009's opt-in tick, as for every tool.
+- A share link and its .json are unchanged (`{ title, steps }`); the share sheet's note now says the pictures stay on the device.
+
+**Calls made (reversible).**
+- **Pictures are kept by name, per key**, not per couplet: retyping " red  MAPLE" keeps Red maple's picture, and a name that
+  leaves the list keeps its picture until the key is deleted (so a typo mid-edit does not lose it). Images no saved key points
+  at are deleted at the next load (`gc`, with its ten-minute grace for another tab).
+- **Adding a picture to a starter or the sample key saves that key**, as any other edit does.
+- **IndexedDB out of room** is told to the teacher with MediaDB's message and nothing is saved; another IndexedDB refusal (a
+  browser with none) keeps a 320 px inline copy in the key instead, so the picture is not lost.
+- **The couplet floor stays at 28 px** (AI-289's call), now measured: across every screen of all five starter keys the fitted
+  couplet text is never under 74 px at 1920x1080, 42 px at 1280x720 and 38 px at 1024x768 (DejaVu; 80, 44 and 44 with the
+  default fonts), and no screen scrolls. A 48 px floor would make the stream key scroll at 720p.
+- The result name's line height went from 1.15 to 1.2: DejaVu's glyphs at 92 px overflowed their line box.
+
+**The AI-289 verifier's carry-overs, fixed here.**
+- *Storage FULL, a refused New key dropped off the menu when another key was opened* (Store keeps a refused write in memory
+  only when storage is blocked, not full). The page now remembers the ids of keys whose write was refused and carries them in
+  every later write and every sync, so the key stays in the menu for the tab's life, as `notSaved()` promises, and is saved by
+  the first write that fits. `_shared/store.js` was not touched.
+- *A refused share arrival said "Not saved … saved as X"*: it now says "Not saved on this device: the shared key — “X”, N
+  couplets is open here as “X”".
+
+**Suites.** New `test:dichotomous-key-image` (pure, 41 passed, 9 of 9 mutants caught) and `test:dichotomous-key-pictures`
+(port 9405; 70 passed under the default fonts and under DejaVu): the card, the stored reference and record, the walk's result at
+1280x720, 1920x1080 and 1024x768, the print (40 px, decoded before `print()`, a Chromium PDF), retyped names, Remove dropping
+the field, a reload, a second tab, the share link, a 009 backup and restore into an empty browser, a lost picture, IndexedDB
+full, both carry-overs, 360 px, axe. The nine earlier 057 suites pass unchanged.
+**Not verified:** no picture was printed on paper or shown on a real projector; no browser but Chromium; a real full disk was
+simulated by throwing from `setItem` / `IDBObjectStore.put`.
+
 ## AI-291 fix for AI-288 (selector line code): 062's card counts the list it shows, and a map-set card fits a projector (2026-12-11, `CACHE_VERSION` v833; no decision numbers)
 
 Two faults the AI-288 verifier found, each of which also failed `test:geo-bee-labelset-smoke` at random.
