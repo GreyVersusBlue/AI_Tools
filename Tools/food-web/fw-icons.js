@@ -55,6 +55,15 @@
       ['path', { d: 'M31 36 C27 28 36 22 32 12', cls: L }],
       ['circle', { cx: 11, cy: 20, r: 3, cls: F }], ['circle', { cx: 22, cy: 18, r: 3, cls: F }], ['circle', { cx: 32, cy: 24, r: 3, cls: F }]
     ],
+    kelp: [
+      ['path', { d: 'M14 38 C10 28 18 22 14 12 C12 8 15 4 15 4 M24 38 C28 28 20 20 26 8', cls: L }],
+      ['path', { d: 'M15 30 C22 28 23 22 18 20 C14 22 13 27 15 30 Z', cls: F }], ['path', { d: 'M25 22 C32 20 32 13 27 12 C23 14 23 19 25 22 Z', cls: F }],
+      ['circle', { cx: 14, cy: 12, r: 2.5, cls: F }], ['circle', { cx: 26, cy: 8, r: 2.5, cls: F }]
+    ],
+    urchin: [
+      ['circle', { cx: 20, cy: 22, r: 9, cls: F }],
+      ['path', { d: 'M20 13 V4 M20 31 V39 M11 22 H2 M29 22 H38 M13.6 15.6 L7 9 M26.4 15.6 L33 9 M13.6 28.4 L7 35 M26.4 28.4 L33 35', cls: L }]
+    ],
     pondweed: [
       ['path', { d: 'M20 38 V6', cls: L }],
       ['ellipse', { cx: 13, cy: 14, rx: 7, ry: 3, cls: F }], ['ellipse', { cx: 27, cy: 20, rx: 7, ry: 3, cls: F }],

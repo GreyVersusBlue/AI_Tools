@@ -5,29 +5,44 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Food Web</title>
-<meta name="description" content="Ocean, pond and forest food webs on the projector, in rows by feeding level, with arrows for the energy moving from each food to its eater. Remove a species and the effect ripples out round by round: which species may disappear, which may decrease and which may increase, and why. An energy pyramid shows how little reaches the top.">
+<meta name="description" content="Ocean, pond and forest food webs on the projector, or one you build, in rows by feeding level, with arrows for the energy moving from each food to its eater. Remove a species and the effect ripples out round by round: which species may disappear, which may decrease and which may increase, and why. An energy pyramid shows how little reaches the top, and a one-page worksheet prints.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/141-food-web.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/141-food-web.html">
 <meta property="og:title" content="Food Web — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Ocean, pond and forest food webs on the projector, in rows by feeding level, with arrows for the energy moving from each food to its eater. Remove a species and the effect ripples out round by round: which species may disappear, which may decrease and which may increase, and why. An energy pyramid shows how little reaches the top.">
+<meta property="og:description" content="Ocean, pond and forest food webs on the projector, or one you build, in rows by feeding level, with arrows for the energy moving from each food to its eater. Remove a species and the effect ripples out round by round: which species may disappear, which may decrease and which may increase, and why. An energy pyramid shows how little reaches the top, and a one-page worksheet prints.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Food Web — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Ocean, pond and forest food webs on the projector, in rows by feeding level, with arrows for the energy moving from each food to its eater. Remove a species and the effect ripples out round by round: which species may disappear, which may decrease and which may increase, and why. An energy pyramid shows how little reaches the top.">
+<meta name="twitter:description" content="Ocean, pond and forest food webs on the projector, or one you build, in rows by feeding level, with arrows for the energy moving from each food to its eater. Remove a species and the effect ripples out round by round: which species may disappear, which may decrease and which may increase, and why. An energy pyramid shows how little reaches the top, and a one-page worksheet prints.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M16 6 L8 16 M16 6 L24 16 M8 16 L16 26 M24 16 L16 26' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Ccircle cx='16' cy='6' r='3.5' fill='%231f3a5f'/%3E%3Ccircle cx='8' cy='16' r='3.5' fill='%231f3a5f'/%3E%3Ccircle cx='24' cy='16' r='3.5' fill='%231f3a5f'/%3E%3Ccircle cx='16' cy='26' r='3.5' fill='%232e7d32'/%3E%3C/svg%3E">
 <!-- 141 Food Web (improvement list S09, AI-235, 2026-12-07). A tool page on the simulation kit
      (_shared/sim-kit.js; its header is the reference), laid out like 139 States of Matter.
 
-     PARTS 1 AND 2 OF THREE (the spec's split): the model, the Ocean web and remove/ripple (part 1, AI-235);
-     the Pond and Forest webs, the "Web" picker and the Energy pyramid tab with its two sliders (part 2,
-     AI-263). Build mode, the custom-web key, the share link and print (part 3) are still to come;
-     BACKLOG.md's 141 section says what is left.
+     ALL THREE PARTS (the spec's split): the model, the Ocean web and remove/ripple (part 1, AI-235); the
+     Pond and Forest webs, the "Web" picker and the Energy pyramid tab with its two sliders (part 2, AI-263);
+     Build mode, the teacher's own web on this device, its share link and the printed sheet (part 3, AI-286).
+
+     BUILD MY OWN (part 3). The last choice in the Web picker. Organisms come from a palette of 24
+     (Tools/food-web/fw-custom.js, CustomWeb), and an animal's food is a checklist that offers only what
+     cannot make a cycle (never itself, never anything that eats it), so every web drawn is one WebModel
+     accepts; a web is at most 5 levels tall (WebModel.LIMITS.levels). It is kept in ONE key,
+     food-web:custom:v1, through _shared/store.js: teacher content, not student data. Every edit is an
+     operation applied to what is on disk at that moment (CustomWeb.apply), never the web this tab holds,
+     and Store.onChange redraws the other tabs, so two tabs never delete each other's species. Share my web
+     sends the web as ?web= (share.js); a link is validated by WebModel.validate (24 species, names of 30
+     characters, food only from the web, levels recomputed), and it is saved only when it would replace
+     nothing: over a different saved web it is shown unsaved until the teacher keeps it.
+
+     PRINT (part 3). Preview pages and Print sheet build one Letter page through the print kit: the web
+     showing as a blank lane diagram with its species in a word bank (write each in its level, draw the
+     arrows), the "If ____ is removed, then ____ may ____ because ____" frame on three lines, and a blank
+     pyramid with the transfer rule as set on the Energy pyramid tab.
 
      Everything the ripple says comes from ONE place, Tools/food-web/fw-model.js (WebModel), pure and held
      by Tools/food-web/test/fw-model.test.mjs with mutants. The webs are data in fw-webs.js (FoodWebs) and
@@ -47,15 +62,17 @@
 
      Kit pieces used: drag (a tag slides along its row; Enter removes it or adds it back), loop (the
      ripple, one round each 1.2 s), controls (the pyramid's two sliders), readouts, announcer, predict
-     (the Ocean, Forest and energy questions; Predict asks the one for the web or tab showing), snapshot
-     and mountStage. Under reduced motion Play shows every round at once as the
-     numbered list, and Step still reveals one at a time. Nothing is stored on this device. -->
+     (the Ocean, Pond, Forest and energy questions; Predict asks the one for the web or tab showing),
+     snapshot and mountStage. Under reduced motion Play shows every round at once as the numbered list,
+     and Step still reveals one at a time. The presets store nothing; only Build my own does. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/base.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/sim-kit.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
 <style>
   [hidden] { display: none !important; }
   body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
@@ -63,21 +80,26 @@
   .app-header { margin-bottom: 0.6rem; }
   .app-header .sub, .app-header .back-link { font-size: 1.05rem; }
   .sim-stage { background: var(--card); }
+  /* part 3 added "Build my own" to the Web picker; a 6 px gap keeps the toolbar on one row at 1280 under DejaVu too, so the
+     stage stays whole on a 1280x720 screen */
+  #bar { gap: 6px; }
 
   /* the picture's own colours, scoped to the picture (no new :root tokens) */
   #svg { --fw-prod: #dcefd6; --fw-anim: #dce8f5; --fw-down: #fbe0dc; --fw-up: #d9f0dc; --fw-band: rgba(31, 58, 95, 0.05); }
   [data-theme="dark"] #svg { --fw-prod: #23402a; --fw-anim: #1f3350; --fw-down: #4d2622; --fw-up: #1f4228; --fw-band: rgba(255, 255, 255, 0.05); }
   /* 28 logical px is 24 px or more as drawn at 1280x720, where the 900-wide picture is about 780 px wide.
-     The badges stay at 18: three "may decrease a little" badges in one row do not fit at 28 */
-  #svg text { fill: var(--ink); font-size: 28px; }
+     Since part 3 the badges are 28 too: a badge is only as wide as the longest status its species can
+     reach in its web (a producer is never "may decrease a little"), and the suite holds every preset row
+     at full size with those */
+  #svg text { fill: var(--ink); font-size: 28px; text-rendering: geometricPrecision; }
   #svg .fw-name { font-size: 28px; font-weight: 700; }
-  #svg .fw-badge-text { font-size: 18px; }
+  #svg .fw-badge-text { font-size: 28px; }
   #svg .fw-title { font-size: 28px; font-weight: 700; }
   #svg .fw-strong { font-weight: 700; }
   .fw-bar { stroke: var(--ink); stroke-width: 2.5; fill: var(--fw-anim); }
   .fw-bar-1 { fill: var(--fw-prod); }
   .fw-tabs { display: inline-flex; gap: 0; border: 2px solid var(--line-strong); border-radius: 10px; overflow: hidden; }
-  .fw-tabs [role="tab"] { min-height: 44px; padding: 0.3rem 0.9rem; border: 0; background: var(--card); color: var(--ink); font: inherit; font-size: 1.1rem; font-weight: 600; cursor: pointer; }
+  .fw-tabs [role="tab"] { min-height: 44px; padding: 0.3rem 0.7rem; border: 0; background: var(--card); color: var(--ink); font: inherit; font-size: 1.1rem; font-weight: 600; cursor: pointer; }
   .fw-tabs [role="tab"][aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
   .fw-tabs [role="tab"]:focus-visible { outline: 3px solid var(--ink); outline-offset: -5px; }
   .fw-band { fill: var(--fw-band); }
@@ -114,7 +136,50 @@
   .fw-rounds ul { margin: 0.15rem 0 0; padding-left: 1.1rem; list-style: disc; }
   .fw-rounds ul li { margin-bottom: 0.25rem; }
   .fw-empty { margin: 0; font-size: 1.5rem; color: var(--muted); }
-  .fw-note { margin: 0; font-size: 1.1rem; color: var(--muted); }
+  .fw-note { margin: 0; font-size: 1.5rem; line-height: 1.4; color: var(--muted); }
+
+  /* Build my own: the panel in the side column (24 px, like the rest of the column) */
+  .fw-build { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.6rem 0.75rem; border: 2px solid var(--line-strong); border-radius: 10px; background: var(--card); font-size: 1.5rem; }
+  .fw-build h2 { margin: 0; font-size: 1.5rem; }
+  .fw-build label, .fw-build legend { font-weight: 600; }
+  .fw-build input[type="text"], .fw-build select { font: inherit; font-size: 1.5rem; max-width: 100%; min-width: 0; box-sizing: border-box; padding: 0.2rem 0.35rem; }
+  .fw-build fieldset { margin: 0; padding: 0.3rem 0.5rem 0.4rem; border: 1px solid var(--line-strong); border-radius: 8px; min-width: 0; }
+  .fw-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11em), 1fr)); gap: 0.15rem 0.6rem; }
+  .fw-checks label { font-weight: 400; display: flex; gap: 0.4rem; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
+  .fw-checks input { width: 1.4rem; height: 1.4rem; flex: none; }
+  .fw-build .sim-btn { font-size: 1.5rem; }
+  .fw-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .fw-print { margin: 0; }
+  .fw-print .sim-btn { font-size: 1.5rem; }
+  .fw-msg { margin: 0; font-size: 1.5rem; line-height: 1.4; overflow-wrap: anywhere; }
+  .fw-msg:empty { display: none; }
+  .fw-msg.fw-err { color: var(--err); font-weight: 600; }
+
+  /* the printed sheet: black on white, sized in points (paper only; #printArea.pk-paper) */
+  .fws { font-family: Arial, Helvetica, sans-serif; color: #000; font-size: 11pt; }
+  .fws h1 { font-family: Georgia, "Times New Roman", serif; font-size: 17pt; margin: 0 0 3pt; }
+  .fws h2 { font-size: 12pt; margin: 9pt 0 4pt; }
+  .fws p { margin: 0 0 4pt; }
+  .fws .fws-who { display: flex; gap: 24pt; margin: 0 0 6pt; }
+  .fws .fws-blank { display: inline-block; border-bottom: 0.8pt solid #000; min-width: 1.1in; }
+  .fws .fws-who .fws-blank { min-width: 2.2in; }
+  .fws .fws-bank { border: 1pt solid #000; padding: 4pt 6pt; margin: 0 0 5pt; }
+  .fws .fws-bank ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2pt 14pt; }
+  .fws .fws-lanes { border: 1pt solid #000; }
+  .fws .fws-lane { display: flex; min-height: 0.62in; border-top: 0.6pt solid #000; break-inside: avoid; page-break-inside: avoid; }
+  .fws .fws-lane:first-child { border-top: 0; }
+  .fws .fws-lane-name { flex: none; width: 0.95in; padding: 3pt 5pt; border-right: 0.6pt solid #000; font-weight: 700; font-size: 10pt; }
+  .fws .fws-lane-name span { display: block; font-weight: 400; }
+  .fws .fws-decomp { border-top: 0.6pt dashed #000; padding: 3pt 5pt; font-size: 10pt; }
+  .fws .fws-frame { break-inside: avoid; page-break-inside: avoid; }
+  .fws .fws-line { border-bottom: 0.8pt solid #000; min-height: 22pt; display: flex; align-items: flex-end; gap: 3pt; flex-wrap: wrap; padding-bottom: 1pt; }
+  .fws .fws-line .fws-blank { flex: 1 1 0.9in; }
+  .fws .fws-pyr { display: flex; gap: 12pt; align-items: center; break-inside: avoid; page-break-inside: avoid; }
+  .fws .fws-pyr svg { display: block; width: 3.2in; height: auto; flex: none; }
+  .fws .fws-pyr ol { margin: 0; padding: 0; list-style: none; flex: 1; }
+  .fws .fws-pyr li { display: flex; align-items: flex-end; gap: 4pt; min-height: 0.36in; }
+  .fws .fws-pyr li .fws-blank { min-width: 1.2in; }
+  .fws .fws-wide { min-width: 4.4in; }
 </style>
 </head>
 <body>
@@ -147,12 +212,48 @@
     <div id="panel" class="sim-side">
       <div id="outs"></div>
       <div id="pyrControls" hidden></div>
+      <p class="fw-row fw-print"><button type="button" class="secondary sim-btn" id="preview">Preview pages</button>
+      <button type="button" class="sim-btn" id="print">Print sheet</button></p>
+      <p class="fw-msg fw-err" id="linkMsg" role="alert"></p>
+      <section class="fw-build" id="buildPanel" aria-labelledby="buildTitle" hidden>
+        <h2 id="buildTitle">Build my own web</h2>
+        <p class="fw-msg" id="sharedNote" hidden></p>
+        <div class="fw-row" id="sharedBtns" hidden>
+          <button type="button" class="sim-btn" id="keepShared">Save it as my web</button>
+          <button type="button" class="sim-btn" id="dropShared">Back to my saved web</button>
+        </div>
+        <div id="buildEdit" class="fw-build-edit">
+          <label for="webName">Web name</label>
+          <input type="text" id="webName" maxlength="60" autocomplete="off" spellcheck="false">
+          <label for="addSel">Add organism</label>
+          <select id="addSel"></select>
+          <fieldset id="addEats" hidden>
+            <legend id="addEatsLegend">It eats</legend>
+            <div class="fw-checks" id="addEatsList"></div>
+          </fieldset>
+          <div class="fw-row"><button type="button" class="sim-btn" id="addBtn">Add to my web</button></div>
+          <label for="editSel">Change a species</label>
+          <select id="editSel"></select>
+          <p class="fw-msg" id="editNote"></p>
+          <fieldset id="editEats" hidden>
+            <legend id="editEatsLegend">Eats</legend>
+            <div class="fw-checks" id="editEatsList"></div>
+          </fieldset>
+          <div class="fw-row">
+            <button type="button" class="sim-btn" id="delBtn">Delete from my web</button>
+            <button type="button" class="sim-btn" id="shareBtn">Share my web</button>
+            <button type="button" class="sim-btn" id="startOver">Start over</button>
+          </div>
+        </div>
+        <p class="fw-msg" id="buildMsg" role="status"></p>
+      </section>
       <section class="fw-rounds-wrap" id="roundsWrap" aria-labelledby="roundsTitle">
         <h2 id="roundsTitle">The ripple</h2>
         <p class="fw-empty" id="roundsEmpty">Take a species out to start a ripple.</p>
         <ol class="fw-rounds" id="rounds"></ol>
       </section>
       <p class="fw-note">Press a species (or Tab to it and press Enter) to take it out or put it back. The arrow keys slide it along its row.</p>
+      <p class="fw-note">A badge says what may happen to that species: “may dip” means it may decrease a little.</p>
       <p class="fw-note">Level = one more than the highest level it eats. Arrows show energy moving from the food to the eater. Decomposers break down remains from every level.</p>
       <p class="fw-note" id="pyrNote" hidden>Each level holds the energy at the producers times the transfer efficiency once for every step up: level k gets E × (efficiency)<sup>k−1</sup>.</p>
       <p class="fw-note" id="webNote"></p>
@@ -160,6 +261,13 @@
     </div>
   </div>
 </main>
+<div id="printArea" class="pk-paper"></div>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/print-kit.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/sim-kit.js"></script>
@@ -167,6 +275,7 @@
 <script src="food-web/fw-model.js"></script>
 <script src="food-web/fw-webs.js"></script>
 <script src="food-web/fw-icons.js"></script>
+<script src="food-web/fw-custom.js"></script>
 <script>
 (function () {
   'use strict';
@@ -177,14 +286,19 @@
 
   /* the geometry of the picture */
   var X0 = 112, X1 = 856;              /* where tags may sit along a row (X0 is moved to just after the measured "Level N") */
+  var XL = {};                         /* each row's own start: just after its own label (part 3: only level 1 has to clear "Producers") */
   var Y0 = 56, Y1 = 530;               /* the rows, top to bottom */
-  var TAG_H = 76, PAD = 8, ICON = 40, GAP = 10;
+  var TAG_H = 84, PAD = 8, ICON = 40, GAP = 6;
   var DEC_Y = 544, DEC_H = 46, TRUNK_X = 878;
   var ROUND_S = 1.2;
 
   /* the web and the run */
   var webId = 'ocean';
   var web = FoodWebs.get(webId);
+  var CUSTOM = 'custom';
+  function isCustom() { return webId === CUSTOM; }
+  /* "Ocean food web" for a preset; the teacher's own web goes by the name they gave it */
+  function webTitle() { return isCustom() ? web.name : web.name + ' food web'; }
   var S = { removed: [], shown: 0, selected: null, cx: {}, view: 'web', E1: 10000, eff: 10 };
   var result = M.ripple(web, []), said = [];
 
@@ -223,29 +337,55 @@
     else if (status === 'increase') el('path', { d: 'M' + (x + 7) + ' ' + (y + 9) + ' v-17 M' + x + ' ' + (y - 1) + ' l7 -7 l7 7', 'class': 'fw-glyph' }, g);
   }
 
-  function badgeWords(status) { return status === 'removed' ? 'Removed' : M.statusWords(status); }
+  /* a teacher's web name may be longer than the room beside the legend: it is cut with an ellipsis, never
+     drawn over the legend (the full name is in the picture's description and on the printed sheet) */
+  function fitTitle(t, room) {
+    var full = t.textContent;
+    if (t.getComputedTextLength() <= room) return;
+    for (var n = full.length - 1; n > 1; n--) {
+      t.textContent = full.slice(0, n).replace(/\s+$/, '') + '…';
+      if (t.getComputedTextLength() <= room) return;
+    }
+  }
 
-  function buildWeb() {
+  /* the badge's words. "may decrease a little" is 21 characters, too long for three badges in one row at 28 px, so on the
+     badge (only) it is "may dip"; the ripple list, the descriptions and the read-outs keep "may decrease a little", and the
+     side note says what the badge means */
+  function badgeWords(status) { return status === 'removed' ? 'Removed' : status === 'slight' ? 'may dip' : M.statusWords(status); }
+
+  function buildWeb(keep) {
     LEVELS = M.levels(web); ROWS = M.byLevel(web);
     clear(gBands); clear(gTitle); clear(gDecomp); clear(gArrows); clear(gTags);
     Object.keys(tags).forEach(function (id) { tags[id].drag.destroy(); });
     tags = {}; S.cx = {};
-    el('text', { x: 16, y: 34, 'class': 'fw-title', id: 'webTitle' }, gTitle, web.name + ' food web');
+    el('text', { x: 16, y: 34, 'class': 'fw-title', id: 'webTitle' }, gTitle, webTitle());
+    if (!web.species.length) {
+      /* the teacher's own web before its first organism */
+      el('text', { x: 450, y: 290, 'text-anchor': 'middle', id: 'emptyNote' }, gTitle, 'Add an organism to start your web:');
+      el('text', { x: 450, y: 330, 'text-anchor': 'middle', id: 'emptyNote2' }, gTitle, 'use the Build my own web panel.');
+      fitTitle($('webTitle'), 868);
+      $('webNote').hidden = true;
+      return;
+    }
     var legend = el('g', { id: 'legend' }, gTitle);
     var lt = el('text', { x: 884, y: 34, 'text-anchor': 'end', id: 'legendText' }, legend, 'Arrows show energy moving to the eater');
     var lx = 884 - lt.getComputedTextLength() - 8;
     el('line', { x1: r1(lx - 52), y1: 27, x2: r1(lx - 12), y2: 27, 'class': 'fw-arrow' }, legend);
     el('path', { d: 'M' + r1(lx) + ' 27 l-14 -7 v14 Z', 'class': 'fw-head' }, legend);
+    fitTitle($('webTitle'), lx - 52 - 16 - 16);
     ROWS.forEach(function (ids, i) {
       var k = i + 1, top = laneTop(k);
       if (k % 2) el('rect', { x: 8, y: r1(top), width: 884, height: r1(laneH()), 'class': 'fw-band' }, gBands);
       /* level 1 is named as well as numbered: "Producers" under "Level 1" */
-      el('text', { x: 16, y: r1(top + laneH() / 2 + (k === 1 ? -12 : 10)), 'class': 'fw-lane', 'data-lane': k }, gBands, 'Level ' + k);
-      if (k === 1) el('text', { x: 16, y: r1(top + laneH() / 2 + 27), 'class': 'fw-lane fw-lane-name', id: 'producersLabel' }, gBands, 'Producers');
+      el('text', { x: 8, y: r1(top + laneH() / 2 + (k === 1 ? -12 : 10)), 'class': 'fw-lane', 'data-lane': k }, gBands, 'Level ' + k);
+      if (k === 1) el('text', { x: 8, y: r1(top + laneH() / 2 + 27), 'class': 'fw-lane fw-lane-name', id: 'producersLabel' }, gBands, 'Producers');
     });
-    var widest = 0;
-    gBands.querySelectorAll('.fw-lane').forEach(function (t) { widest = Math.max(widest, t.getComputedTextLength()); });
-    X0 = Math.ceil(16 + widest + 12);
+    XL = {};
+    gBands.querySelectorAll('.fw-lane').forEach(function (t) {
+      var k = t.id === 'producersLabel' ? 1 : +t.getAttribute('data-lane');
+      XL[k] = Math.max(XL[k] || 0, Math.ceil(8 + t.getComputedTextLength() + 6));
+    });
+    X0 = Math.min.apply(null, Object.keys(XL).map(function (k) { return XL[k]; }));
     /* the decomposers: a bar under the web, dashed arrows in from every level */
     el('rect', { x: X0 - 4, y: DEC_Y, width: TRUNK_X + 14 - (X0 - 4), height: DEC_H, rx: 8, 'class': 'fw-decomp' }, gDecomp);
     el('text', { x: X0 + 10, y: DEC_Y + 33, id: 'decompText' }, gDecomp, 'Decomposers: bacteria and fungi');
@@ -257,7 +397,8 @@
       el('path', { d: 'M' + (X1 + 4) + ' ' + r1(y) + ' H' + TRUNK_X, 'class': 'fw-dash' }, gDecomp);
     });
     /* the tags, in level order (the Tab order: producers first) */
-    ROWS.forEach(function (ids) {
+    ROWS.forEach(function (ids, i) {
+      var x0 = XL[i + 1];
       ids.forEach(function (id, j) {
         var s = sp(id);
         var g = el('g', { 'class': 'fw-tag' + (s.kind === 'producer' ? ' fw-producer' : ''), 'data-id': id }, gTags);
@@ -270,7 +411,7 @@
         var name = el('text', { 'class': 'fw-name' }, g, s.name);
         var badge = el('g', { 'class': 'fw-badge' }, g);
         tags[id] = { g: g, box: box, art: art, name: name, badge: badge, w: 0 };
-        S.cx[id] = X0 + (X1 - X0) * (j + 0.5) / ids.length;
+        S.cx[id] = keep && keep[id] !== undefined ? keep[id] : x0 + (X1 - x0) * (j + 0.5) / ids.length;
       });
     });
     ROWS.forEach(function (ids) { ids.forEach(makeDrag); });
@@ -281,7 +422,8 @@
   /* size each tag from its measured text, then push the tags of a row apart so none overlap */
   function layoutTags(st) {
     Object.keys(tags).forEach(function (id) {
-      var t = tags[id], status = forced || st[id];
+      var f = forced && (typeof forced === 'string' ? forced : forced[id]);
+      var t = tags[id], status = f || st[id];
       clear(t.badge);
       var words = badgeWords(status);
       var nameW = t.name.getComputedTextLength();
@@ -289,7 +431,7 @@
       if (words) {
         t.badge.setAttribute('data-status', status);
         var bt = el('text', { 'class': 'fw-badge-text' }, t.badge, words);
-        bw = 24 + bt.getComputedTextLength() + 8;
+        bw = 22 + bt.getComputedTextLength() + 7;
         t.badgeText = bt;
       } else {
         t.badge.removeAttribute('data-status');
@@ -297,18 +439,19 @@
       }
       t.status = status;
       t.nameW = nameW; t.bw = bw;
-      t.w = Math.max(PAD + ICON + 8 + nameW + PAD, bw + 2 * 5);
+      t.w = Math.max(PAD + ICON + 8 + nameW + PAD, bw + 2 * 2);
     });
     ROWS.forEach(function (ids) {
       /* a row too long for the picture is drawn smaller as a whole (no preset needs this: the suite
          holds every preset row at full size; a teacher's own web in part 3 may) */
       var total = GAP * (ids.length - 1);
       ids.forEach(function (id) { total += tags[id].w; });
-      var k = Math.min(1, (X1 - X0) / total);
+      var x0 = XL[LEVELS[ids[0]]];
+      var k = Math.min(1, (X1 - x0) / total);
       ids.forEach(function (id) { tags[id].scale = k; tags[id].sw = tags[id].w * k; });
       var order = ids.slice().sort(function (a, b) { return S.cx[a] - S.cx[b]; });
-      /* left to right, then right to left, inside X0..X1 */
-      var edge = X0;
+      /* left to right, then right to left, inside the row's start..X1 */
+      var edge = x0;
       order.forEach(function (id) { var w = tags[id].sw; S.cx[id] = Math.max(S.cx[id], edge + w / 2); edge = S.cx[id] + w / 2 + GAP * k; });
       edge = X1;
       order.slice().reverse().forEach(function (id) { var w = tags[id].sw; S.cx[id] = Math.min(S.cx[id], edge - w / 2); edge = S.cx[id] - w / 2 - GAP * k; });
@@ -322,15 +465,15 @@
       t.box.setAttribute('width', r1(w));
       var hasBadge = !!t.badgeText;
       var rowW = ICON + 8 + t.nameW, x = (w - rowW) / 2;
-      var nameY = hasBadge ? 34 : 48;
+      var nameY = hasBadge ? 32 : 53;
       t.art.setAttribute('transform', 'translate(' + r1(x) + ' ' + (nameY - 30) + ') scale(0.8) translate(0 5)');
       t.name.setAttribute('x', r1(x + ICON + 8)); t.name.setAttribute('y', nameY);
       if (hasBadge) {
         var bx = (w - t.bw) / 2;
-        var bb = el('rect', { x: r1(bx), y: 45, width: r1(t.bw), height: 26, rx: 13, 'class': 'fw-badge-box' });
+        var bb = el('rect', { x: r1(bx), y: 46, width: r1(t.bw), height: 34, rx: 17, 'class': 'fw-badge-box' });
         t.badge.insertBefore(bb, t.badge.firstChild);
-        glyph(t.badge, t.status, bx + 7, 58);
-        t.badgeText.setAttribute('x', r1(bx + 26)); t.badgeText.setAttribute('y', 64);
+        glyph(t.badge, t.status, bx + 5, 63);
+        t.badgeText.setAttribute('x', r1(bx + 22)); t.badgeText.setAttribute('y', 73);
       }
       t.g.classList.toggle('fw-removed', S.removed.indexOf(id) >= 0);
       t.g.classList.toggle('fw-sel', S.selected === id);
@@ -346,7 +489,7 @@
   function gapX(k, want) {
     var row = ROWS[k - 1].map(function (id) { return { l: S.cx[id] - tags[id].sw / 2, r: S.cx[id] + tags[id].sw / 2 }; })
       .sort(function (p, q) { return p.l - q.l; });
-    var gaps = [], edge = X0;
+    var gaps = [], edge = XL[k];
     row.forEach(function (t) { gaps.push([edge, t.l]); edge = t.r; });
     gaps.push([edge, X1]);
     var best = null;
@@ -381,10 +524,10 @@
         var last = pts[pts.length - 1];
         var dx = x2 - last[0], dy = y2 - last[1], len = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / len, uy = dy / len;
         var off = gone[food] || gone[eater.id];
-        var bx = x2 - ux * 14, by = y2 - uy * 14;
+        var bx = x2 - ux * 9, by = y2 - uy * 9;   /* 9 long: the strip between two rows is about 11 */
         pts.push([bx, by]);
         el('polyline', { points: pts.map(function (p) { return r1(p[0]) + ',' + r1(p[1]); }).join(' '), 'class': 'fw-arrow' + (off ? ' fw-arrow-off' : ''), 'data-from': food, 'data-to': eater.id }, gArrows);
-        el('path', { d: 'M' + r1(x2) + ' ' + r1(y2) + ' L' + r1(bx - uy * 7) + ' ' + r1(by + ux * 7) + ' L' + r1(bx + uy * 7) + ' ' + r1(by - ux * 7) + ' Z',
+        el('path', { d: 'M' + r1(x2) + ' ' + r1(y2) + ' L' + r1(bx - uy * 6) + ' ' + r1(by + ux * 6) + ' L' + r1(bx + uy * 6) + ' ' + r1(by - ux * 6) + ' Z',
           'class': 'fw-head' + (off ? ' fw-head-off' : ''), 'data-from': food, 'data-to': eater.id }, gArrows);
       });
     });
@@ -403,7 +546,9 @@
   function drawPyramid() {
     clear(gPyr);
     var n = ROWS.length, vals = pyramidValues();
-    el('text', { x: 16, y: 38, 'class': 'fw-title', id: 'pyrTitle' }, gPyr, 'Energy pyramid: ' + lower(web.name) + ' food web');
+    var pt = el('text', { x: 16, y: 38, 'class': 'fw-title', id: 'pyrTitle' }, gPyr, 'Energy pyramid: ' + (isCustom() ? web.name : lower(web.name) + ' food web'));
+    fitTitle(pt, 868);
+    if (!n) { el('text', { x: 16, y: 120, id: 'pyrEmpty' }, gPyr, 'Add an organism to your web first.'); return; }
     el('text', { x: 16, y: 80, id: 'pyrRule' }, gPyr, 'Each level gets ' + S.eff + '% of the level below');
     var h = (PYR.bottom - PYR.top) / n;
     for (var k = 1; k <= n; k++) {
@@ -418,7 +563,7 @@
   }
   function pyramidWords() {
     var vals = pyramidValues();
-    return 'Energy pyramid for the ' + lower(web.name) + ' food web at ' + S.eff + ' percent a step: ' +
+    return 'Energy pyramid for ' + (isCustom() ? web.name : 'the ' + lower(web.name) + ' food web') + ' at ' + S.eff + ' percent a step: ' +
       vals.map(function (v, i) { return levelName(i + 1).replace(' · ', ', ') + ' ' + M.kcal(v) + ' kcal'; }).join('; ') +
       '. Most energy is lost as heat at each step; that is why food chains are short.';
   }
@@ -443,7 +588,8 @@
   }
   function describe() {
     if (S.view === 'pyramid') return pyramidWords();
-    var st = statuses(), parts = [web.name + ' food web, ' + web.species.length + ' species.'];
+    var st = statuses(), parts = [webTitle() + ', ' + web.species.length + ' species.'];
+    if (!web.species.length) return webTitle() + ', no species yet. Add an organism from the Build my own web panel.';
     if (!S.removed.length) return parts[0] + ' Nothing has been taken out.';
     parts.push('Taken out: ' + removedWords() + '.');
     if (S.shown) {
@@ -516,6 +662,7 @@
     S.selected = id;
     setRemoved(on ? S.removed.filter(function (x) { return x !== id; }) : S.removed.concat([id]));
     var name = sp(id).name;
+    if (isCustom() && editSel.value !== id) { editSel.value = id; showEditEats(); }
     if (on) announcer.announce(name + ' is back in the web. ' + (S.removed.length ? 'Press Play ripple or Step to see what may happen.' : 'Nothing is taken out.'));
     else announcer.announce(name + ' taken out of the web. ' + (result.rounds.length ? 'Press Play ripple or Step to see what may happen.' : 'Nothing else in this web changes.'));
   }
@@ -584,7 +731,7 @@
   function bounds(id) {
     var row = ROWS[LEVELS[id] - 1].slice().sort(function (a, b) { return S.cx[a] - S.cx[b]; });
     var i = row.indexOf(id), w = tags[id].sw || 0, g = GAP * (tags[id].scale || 1);
-    var lo = i > 0 ? S.cx[row[i - 1]] + (tags[row[i - 1]].sw || 0) / 2 + g + w / 2 : X0 + w / 2;
+    var lo = i > 0 ? S.cx[row[i - 1]] + (tags[row[i - 1]].sw || 0) / 2 + g + w / 2 : XL[LEVELS[id]] + w / 2;
     var hi = i < row.length - 1 ? S.cx[row[i + 1]] - (tags[row[i + 1]].sw || 0) / 2 - g - w / 2 : X1 - w / 2;
     return { minX: Math.round(lo), maxX: Math.round(Math.max(lo, hi)) };
   }
@@ -620,22 +767,23 @@
 
   /* ── the web picker ── */
   var webSel = $('webSel');
-  FoodWebs.list().forEach(function (w) {
+  FoodWebs.list().concat([{ id: CUSTOM, name: 'Build my own' }]).forEach(function (w) {
     var o = document.createElement('option');
     o.value = w.id; o.textContent = w.name;
     webSel.appendChild(o);
   });
   webSel.value = webId;
   function setWeb(id, quiet) {
-    if (!FoodWebs.get(id)) return;
+    if (id !== CUSTOM && !FoodWebs.get(id)) return;
     loop.pause('user');
-    webId = id; web = FoodWebs.get(id); webSel.value = id;
+    webId = id; web = id === CUSTOM ? CustomWeb.withIcons(customWeb()) : FoodWebs.get(id); webSel.value = id;
     S.removed = []; S.shown = 0; S.selected = null; said = [];
     result = M.ripple(web, []);
     gWeb.removeAttribute('display');   /* the tags are measured, so the web must be drawn while it is built */
     buildWeb();
     render();
     applyView();
+    showBuild();
     if (!quiet) announcer.announce(describe());
   }
   webSel.addEventListener('change', function () { setWeb(webSel.value); });
@@ -650,6 +798,7 @@
     if (pyr) gPyr.removeAttribute('display'); else gPyr.setAttribute('display', 'none');
     $('pyrControls').hidden = !pyr; $('pyrNote').hidden = !pyr;
     $('roundsWrap').hidden = pyr;
+    $('buildPanel').hidden = pyr || !isCustom();
     ['play', 'step'].forEach(function (id) { $(id).disabled = pyr; });
     refresh();
   }
@@ -688,6 +837,10 @@
         choices: [{ id: 'blue-whale', label: 'Blue whale' }, { id: 'herring', label: 'Herring' }, { id: 'orca', label: 'Orca' }],
         answer: 'blue-whale',
         explain: 'The blue whale. In this web krill are its only food, so it may disappear. Herring still have zooplankton to eat, and the orca eats seals and tuna, so they may decrease instead. Real blue whales eat almost nothing but krill.' },
+      { id: 'water-flea', question: 'Water fleas disappear from the pond. Which animal may disappear next?',
+        choices: [{ id: 'minnow', label: 'Minnow' }, { id: 'dragonfly-nymph', label: 'Dragonfly nymph' }, { id: 'snail', label: 'Snail' }],
+        answer: 'minnow',
+        explain: 'The minnow. In this web water fleas are its only food, so it may disappear too. The dragonfly nymph also eats tadpoles, so it may decrease instead. The snail does not eat water fleas at all; it may even increase, because the frogs that eat it may lose some of their food. Real minnows eat other small animals as well.' },
       { id: 'hawk', question: 'Hawks are removed from the forest. The snake population will most likely:',
         choices: [{ id: 'increase', label: 'Increase' }, { id: 'decrease', label: 'Decrease' }, { id: 'same', label: 'Stay the same' }],
         answer: 'increase',
@@ -706,7 +859,7 @@
         setView('pyramid', true);
         return;
       }
-      var want = prompt.id === 'hawk' ? 'forest' : 'ocean';
+      var want = prompt.id === 'hawk' ? 'forest' : prompt.id === 'water-flea' ? 'pond' : 'ocean';
       if (webId !== want) setWeb(want, true);
       if (S.view !== 'web') setView('web', true);
       S.selected = null; setRemoved([]);
@@ -719,14 +872,14 @@
   panelEl.insertBefore(gate.el, panelEl.firstChild);
   function promptFor() {
     if (S.view === 'pyramid') return 'energy';
-    return webId === 'ocean' ? 'krill' : webId === 'forest' ? 'hawk' : 'energy';
+    return webId === 'ocean' ? 'krill' : webId === 'forest' ? 'hawk' : webId === 'pond' ? 'water-flea' : 'energy';
   }
   function ask() { if (gate.open === null || gate.revealed) gate.show(promptFor()); }
   $('ask').addEventListener('click', ask);
 
   /* ── snapshot ── */
   $('shot').addEventListener('click', function () {
-    var name = 'food-web-' + webId + (S.view === 'pyramid' ? '-energy-pyramid' : (S.removed.length ? '-without-' + S.removed.join('-') : '') + (S.shown ? '-round-' + S.shown : ''));
+    var name = 'food-web-' + (isCustom() ? 'my-web' : webId) + (S.view === 'pyramid' ? '-energy-pyramid' : (S.removed.length ? '-without-' + S.removed.join('-') : '') + (S.shown ? '-round-' + S.shown : ''));
     SimKit.snapshot.save($('stage'), { filename: name, width: 900, caption: describe(), announcer: announcer })
       .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
   });
@@ -736,17 +889,300 @@
     hotkeys: { ' ': play, '.': step, r: resetWeb, p: ask }
   });
 
+  /* ── Build my own: the teacher's web, kept in food-web:custom:v1 ── */
+  var CUSTOM_KEY = 'food-web:custom:v1';
+  var shared = null;          /* a web opened from a link that was not saved (it would have replaced a different web) */
+  var writing = false;
+  function readDisk() { return CustomWeb.fromStored(Store.get(CUSTOM_KEY, { 'default': null })); }
+  function customWeb() { return shared || readDisk(); }
+  function same(a, b) { return JSON.stringify(CustomWeb.toStored(a)) === JSON.stringify(CustomWeb.toStored(b)); }
+  var buildMsg = $('buildMsg');
+  function say(text, isError) {
+    buildMsg.textContent = text || '';
+    buildMsg.classList.toggle('fw-err', !!isError);
+    if (text) announcer.announce(text, isError ? { assertive: true } : undefined);
+  }
+  /* the web on screen again from the disk (or the unsaved shared web), keeping where the tags were, what is taken
+     out and the round showing as far as the web still allows */
+  function syncCustom() {
+    if (!isCustom()) { fillBuild(); return; }
+    var keep = Object.assign({}, S.cx), removed = S.removed.slice(), shown = S.shown;
+    web = CustomWeb.withIcons(customWeb());
+    var ids = web.species.map(function (x) { return x.id; });
+    S.removed = removed.filter(function (id) { return ids.indexOf(id) >= 0; });
+    if (S.selected && ids.indexOf(S.selected) < 0) S.selected = null;
+    result = M.ripple(web, S.removed);
+    S.shown = S.removed.length === removed.length ? Math.min(shown, result.rounds.length) : 0;
+    buildWeb(keep);
+    if (S.view === 'web') render();
+    refresh();
+    fillBuild();
+  }
+  /* every edit: read the disk, apply this one change, write the result. A tab never writes the web it holds */
+  function commit(op, okText) {
+    if (shared) { say('This shared web is not saved. Save it as your web first, or go back to your saved web.', true); return false; }
+    var res = CustomWeb.apply(readDisk(), op);
+    if (res.error) { say(res.error, true); syncCustom(); return false; }
+    var out = CustomWeb.toStored(res.web), wrote;
+    writing = true;
+    try {
+      if (out) wrote = Store.set(CUSTOM_KEY, out);
+      else { Store.remove(CUSTOM_KEY); wrote = { ok: true }; }
+    } finally { writing = false; }
+    syncCustom();
+    if (wrote && !wrote.ok) { say('That change could not be saved on this device; it is showing until the page is closed.', true); return false; }
+    say((typeof okText === 'function' ? okText() : okText) || '');
+    return true;
+  }
+  Store.onChange(CUSTOM_KEY, function () { if (!writing && isCustom() && !shared) syncCustom(); else if (!writing) fillBuild(); });
+
+  var addSel = $('addSel'), editSel = $('editSel'), webName = $('webName');
+  function option(sel, value, text) { var o = document.createElement('option'); o.value = value; o.textContent = text; sel.appendChild(o); return o; }
+  function checks(box, ids, ticked, onChange) {
+    /* a redraw keeps the keyboard where it was: the same food's box gets the focus back */
+    var had = document.activeElement && box.contains(document.activeElement) ? document.activeElement.value : null;
+    while (box.firstChild) box.removeChild(box.firstChild);
+    ids.forEach(function (id) {
+      var lab = document.createElement('label');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.value = id; cb.checked = ticked.indexOf(id) >= 0;
+      if (onChange) cb.addEventListener('change', function () { onChange(cb); });
+      lab.appendChild(cb);
+      lab.appendChild(document.createTextNode(sp2(id).name + ' (level ' + LEVELS2[id] + ')'));
+      box.appendChild(lab);
+      if (id === had) cb.focus();
+    });
+  }
+  var B = { web: CustomWeb.empty() }, LEVELS2 = {};
+  function sp2(id) { for (var i = 0; i < B.web.species.length; i++) if (B.web.species[i].id === id) return B.web.species[i]; return { name: id }; }
+  function ticked(box) { return [].slice.call(box.querySelectorAll('input:checked')).map(function (c) { return c.value; }); }
+  /* the panel's controls from the web as it is (on disk, or the unsaved shared one) */
+  function fillBuild() {
+    B.web = customWeb();
+    LEVELS2 = B.web.species.length ? M.levels(B.web) : {};
+    var have = {};
+    B.web.species.forEach(function (x) { have[x.id] = true; });
+    if (document.activeElement !== webName) webName.value = B.web.name;
+    /* Add organism: the palette less what is in the web, in its groups */
+    var keepAdd = addSel.value;
+    while (addSel.firstChild) addSel.removeChild(addSel.firstChild);
+    option(addSel, '', B.web.species.length >= M.LIMITS.species ? 'The web is full (24 species)' : 'Choose an organism');
+    CustomWeb.GROUPS.forEach(function (g) {
+      var og = document.createElement('optgroup'); og.label = g.label;
+      CustomWeb.PALETTE.forEach(function (p) {
+        if (p.group !== g.id || have[p.id]) return;
+        var o = document.createElement('option'); o.value = p.id; o.textContent = p.name; og.appendChild(o);
+      });
+      if (og.children.length) addSel.appendChild(og);
+    });
+    addSel.value = have[keepAdd] ? '' : keepAdd;
+    if (addSel.value !== keepAdd) addSel.value = '';
+    showAddEats();
+    /* Change a species: every species in the web, in level order */
+    var keepEdit = S.selected && have[S.selected] ? S.selected : editSel.value;
+    while (editSel.firstChild) editSel.removeChild(editSel.firstChild);
+    option(editSel, '', B.web.species.length ? 'Choose a species' : 'No species yet');
+    (B.web.species.length ? M.byLevel(B.web) : []).forEach(function (row) {
+      row.forEach(function (id) { option(editSel, id, sp2(id).name + ' (level ' + LEVELS2[id] + ')'); });
+    });
+    editSel.value = have[keepEdit] ? keepEdit : '';
+    showEditEats();
+    var sharedOn = !!shared;
+    $('sharedNote').hidden = $('sharedBtns').hidden = !sharedOn;
+    if (sharedOn) {
+      var saved = readDisk();
+      $('sharedNote').textContent = 'This web came in a shared link and is not saved. Your saved web, “' + saved.name + '”, is unchanged.';
+    }
+    $('buildEdit').hidden = sharedOn;
+    var none = isCustom() && !web.species.length;
+    ['print', 'preview'].forEach(function (id) { $(id).disabled = none; });
+  }
+  var addFor = null;
+  function showAddEats() {
+    var p = null;
+    CustomWeb.PALETTE.forEach(function (x) { if (x.id === addSel.value) p = x; });
+    var animal = !!p && p.kind === 'consumer';
+    $('addEats').hidden = !animal;
+    if (animal) {
+      $('addEatsLegend').textContent = 'The ' + p.name.toLowerCase() + ' eats';
+      /* ticks are kept through a redraw for the same organism only */
+      var keep = addFor === p.id ? ticked($('addEatsList')) : [];
+      addFor = p.id;
+      checks($('addEatsList'), CustomWeb.foodChoices(B.web, p.id), keep);
+      if (!B.web.species.length) $('addEatsLegend').textContent = 'The ' + p.name.toLowerCase() + ' needs food: add a producer first';
+    }
+    $('addBtn').disabled = !p;
+  }
+  function showEditEats() {
+    var id = editSel.value, s = id ? sp2(id) : null;
+    var animal = !!s && s.kind === 'consumer';
+    $('editEats').hidden = !animal;
+    $('editNote').textContent = !s ? '' : animal ? '' : s.name + ' is a producer: it makes its own food from sunlight.';
+    if (animal) {
+      $('editEatsLegend').textContent = s.name + ' eats (only food that cannot make a loop)';
+      checks($('editEatsList'), CustomWeb.foodChoices(B.web, id), s.eats, function (cb) {
+        var want = ticked($('editEatsList'));
+        /* the redraw after the write (or the refusal) puts every tick back as the disk has it */
+        commit({ type: 'eats', id: id, eats: want }, s.name + (cb.checked ? ' now eats ' : ' no longer eats ') + sp2(cb.value).name.toLowerCase() + '.');
+      });
+    }
+    $('delBtn').disabled = !s;
+  }
+  addSel.addEventListener('change', showAddEats);
+  editSel.addEventListener('change', function () { S.selected = editSel.value || null; if (isCustom()) { showReadouts(); drawTags(); } showEditEats(); });
+  $('addBtn').addEventListener('click', function () {
+    var id = addSel.value;
+    if (!id) return;
+    var name = '';
+    CustomWeb.PALETTE.forEach(function (x) { if (x.id === id) name = x.name; });
+    var eats = $('addEats').hidden ? [] : ticked($('addEatsList'));
+    if (commit({ type: 'add', id: id, eats: eats }, function () { return name + ' is in the web, at level ' + M.levels(readDisk())[id] + '.'; })) {
+      addSel.value = ''; addFor = null; showAddEats();
+    }
+  });
+  $('delBtn').addEventListener('click', function () {
+    var id = editSel.value;
+    if (!id) return;
+    var name = sp2(id).name;
+    if (commit({ type: 'delete', id: id }, name + ' is deleted from your web.')) { editSel.value = ''; S.selected = null; showEditEats(); }
+  });
+  webName.addEventListener('change', function () { commit({ type: 'name', name: webName.value }, 'The web is called “' + CustomWeb.fromStored(Store.get(CUSTOM_KEY, { 'default': null })).name + '”.'); });
+  $('startOver').addEventListener('click', function () {
+    if (!readDisk().species.length) { commit({ type: 'replace', web: null }, 'Your web is empty.'); return; }
+    if (!window.confirm('Delete every species in your web on this device? This cannot be undone.')) return;
+    commit({ type: 'replace', web: null }, 'Your web is empty. Add an organism to start again.');
+  });
+  $('keepShared').addEventListener('click', function () {
+    var w = shared;
+    shared = null;
+    commit({ type: 'replace', web: w }, 'Saved: the shared web is now your web on this device.');
+  });
+  $('dropShared').addEventListener('click', function () {
+    shared = null;
+    syncCustom();
+    say('Back to your saved web. The shared web was not kept.');
+  });
+  function showBuild() { fillBuild(); if (!isCustom()) say(''); }
+
+  /* Share my web: the stored shape, nothing else, as ?web= */
+  Share.mount($('shareBtn'), {
+    getState: function () { var w = CustomWeb.toStored(readDisk()); return w && w.species.length ? w : null; },
+    param: 'web', tool: 'food-web', title: 'Share this food web', noun: 'web',
+    filename: function () { return 'food-web-' + readDisk().name; },
+    emptyMessage: 'Add an organism to your web before sharing it.',
+    onMessage: function (text, isError) { say(text, isError); }
+  });
+  /* a link: validated, never trusted; saved only when it would replace nothing */
+  function arrive(w) {
+    var disk = readDisk();
+    if (!disk.species.length || same(disk, w)) {
+      shared = null;
+      setWeb(CUSTOM, true);
+      commit({ type: 'replace', web: w }, 'The shared web “' + w.name + '” is open and saved as your web on this device.');
+    } else {
+      shared = w;
+      setWeb(CUSTOM, true);
+      say('The shared web “' + w.name + '” is open. It is not saved: your own web is unchanged.');
+    }
+  }
+
+  /* ── print: one Letter page, the web as a blank lane diagram, the frame, a blank pyramid ── */
+  function h(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function blank(cls) { return h('span', 'fws-blank' + (cls ? ' ' + cls : '')); }
+  function buildSheet() {
+    var root = h('div', 'fws');
+    root.appendChild(h('h1', '', webTitle()));
+    var who = h('p', 'fws-who');
+    ['Name', 'Date'].forEach(function (w) { var f = h('span'); f.appendChild(document.createTextNode(w + ' ')); f.appendChild(blank()); who.appendChild(f); });
+    root.appendChild(who);
+    var n = ROWS.length;
+    root.appendChild(h('h2', '', '1. Write each organism in its level. Then draw an arrow from each food to its eater.'));
+    var bank = h('div', 'fws-bank');
+    bank.appendChild(h('p', '', 'Word bank'));
+    var ul = h('ul');
+    web.species.map(function (x) { return x.name; }).sort(function (a, b) { return a.localeCompare(b); }).forEach(function (nm) { ul.appendChild(h('li', '', nm)); });
+    bank.appendChild(ul);
+    root.appendChild(bank);
+    var lanes = h('div', 'fws-lanes');
+    for (var k = n; k >= 1; k--) {
+      var lane = h('div', 'fws-lane');
+      var nm = h('div', 'fws-lane-name', 'Level ' + k);
+      if (k === 1) nm.appendChild(h('span', '', 'producers'));
+      lane.appendChild(nm);
+      lanes.appendChild(lane);
+    }
+    lanes.appendChild(h('div', 'fws-decomp', 'Decomposers (bacteria and fungi) break down remains from every level.'));
+    root.appendChild(lanes);
+    var frame = h('div', 'fws-frame');
+    frame.appendChild(h('h2', '', '2. Pick one organism to take out of the web. What may happen?'));
+    var l1 = h('p', 'fws-line');
+    ['If ', ' is removed, then ', ' may ', ' because'].forEach(function (bit, i) { if (i) l1.appendChild(blank()); l1.appendChild(document.createTextNode(bit)); });
+    frame.appendChild(l1);
+    frame.appendChild(h('p', 'fws-line'));
+    frame.appendChild(h('p', 'fws-line'));
+    root.appendChild(frame);
+    root.appendChild(h('h2', '', '3. Energy pyramid. The producers get ' + M.kcal(S.E1) + ' kcal, and each level gets ' + S.eff + '% of the level below. Fill in each level.'));
+    var pyr = h('div', 'fws-pyr');
+    var pv = document.createElementNS(NS, 'svg');
+    pv.setAttribute('viewBox', '0 0 320 ' + (n * 40 + 4));
+    pv.setAttribute('role', 'img');
+    pv.setAttribute('aria-label', 'A blank energy pyramid of ' + n + ' level' + (n === 1 ? '' : 's') + ', producers at the bottom');
+    for (var j = 1; j <= n; j++) {
+      var w = n > 1 ? 300 - 200 * (j - 1) / (n - 1) : 300, y = (n - j) * 40 + 2;
+      el('rect', { x: r1(160 - w / 2), y: y, width: r1(w), height: 36, rx: 3, fill: 'none', stroke: '#000', 'stroke-width': 1.5 }, pv);
+    }
+    pyr.appendChild(pv);
+    var ol = h('ol');
+    for (var q = n; q >= 1; q--) {
+      var li = h('li');
+      li.appendChild(document.createTextNode((q === 1 ? 'Level 1 (producers): ' : 'Level ' + q + ': ')));
+      if (q === 1) li.appendChild(document.createTextNode(M.kcal(S.E1)));
+      else li.appendChild(blank());
+      li.appendChild(document.createTextNode(' kcal'));
+      ol.appendChild(li);
+    }
+    pyr.appendChild(ol);
+    root.appendChild(pyr);
+    root.appendChild(h('p', '', 'Why are food chains short? ')).appendChild(blank('fws-wide'));
+    return root;
+  }
+  /* Print builds the sheet and prints; Preview builds it and opens the kit's preview; Ctrl+P, which presses
+     neither, gets the sheet on beforeprint (the same three ways in as SimKit.mountPrint, written out so the
+     preview-adopters suite can hold the wiring, as 145 does) */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var built = false;
+  function buildPrint() {
+    if (!web.species.length) return false;
+    built = true;
+    var area = $('printArea');
+    while (area.firstChild) area.removeChild(area.firstChild);
+    area.appendChild(buildSheet());
+    return true;
+  }
+  function printIt() { if (buildPrint()) window.print(); }
+  $('print').addEventListener('click', printIt);
+  $('preview').addEventListener('click', function () {
+    if (buildPrint()) PrintKit.preview({ trigger: $('preview'), onPrint: function () { printIt(); } });
+  });
+  window.addEventListener('beforeprint', function () { if (!built) buildPrint(); });
+  window.addEventListener('afterprint', function () { built = false; });
+
   /* for the suite */
   window.fw = {
     state: S, web: function () { return web; }, result: function () { return result; }, statuses: statuses,
     toggle: toggle, setRemoved: setRemoved, step: step, play: play, refresh: refresh, setWeb: setWeb, setView: setView,
     force: function (st) { forced = st || null; render(); },
-    tag: function (id) { return tags[id]; }, geometry: { X0: X0, X1: X1, Y0: Y0, Y1: Y1, TAG_H: TAG_H, DEC_Y: DEC_Y }
+    tag: function (id) { return tags[id]; }, geometry: { X0: X0, X1: X1, Y0: Y0, Y1: Y1, TAG_H: TAG_H, DEC_Y: DEC_Y },
+    commit: commit, readDisk: readDisk, shared: function () { return shared; }, buildSheet: buildSheet
   };
 
   window.__ready = true;
   buildWeb();
   applyView();
+  showBuild();
+  Share.receive({ param: 'web', validate: function (v) { return !!M.validate(v); },
+    onState: function (v) { arrive(M.validate(v)); },
+    onError: function (text) { $('linkMsg').textContent = text + ' A shared web must have 1 to 24 species, species names of up to 30 characters, food only from the web, no loops and at most 5 levels.'; } });
 })();
 </script>
 <script src="../_shared/sw-register.js" defer></script>
