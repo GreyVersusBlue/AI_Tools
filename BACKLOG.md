@@ -14803,18 +14803,13 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/082-citation-generator.html`; formatting in `Tools/citation-generator/cg-format.js` (`CgFormat`).*
 
-- **Improvement list E14, session 3 left** (session 1 shipped v787, AI-247: `cg-format.js` behind
-  `test/golden-old.json`, and the in-text line with `fields.intextPage`; session 2 shipped v825, AI-283: types
-  `podcast`, `speech`, `poem`, `fields.annotation` with the Annotated print and copy, and session 1's recorded faults,
-  each moved output listed in `test/golden-changes.json`). Session 3: the "how to cite" chart, built by calling the
-  formatter with placeholder fields, and the credibility checklist (`AI_Tools-IMPROVEMENT-SPECS/ela.md` E14 steps 5-6).
-  **Found in session 2, for session 3 to fix deliberately (each a line in `golden-changes.json` and in HISTORY):**
-  Chicago podcast and speech say "check the manual" (`CgFormat.CHECK_MANUAL`; the second model could not verify CMOS
-  17's forms; build them only with the manual open); MLA abbreviates September "Sep." (MLA 9: "Sept."); MLA writes
-  "pp." for a single page; Chicago bibliography entries set a website's name in italics (CMOS 14.206: roman; the notes
-  already do); an entry with blank fields prints junk such as ", , pp. 8" or "Sample Books, .". A second model also
-  objected to "see the bibliography entry" for Chicago chapters, government documents, interviews and reference works,
-  which CMOS 17 cites in a full note.
+- **Improvement list E14 is complete** (session 1 v787, AI-247; session 2 v825, AI-283; session 3 v836, AI-295: the
+  "how to cite" chart and the credibility checklist in `cg-printables.js`, Preview through the print kit, and session
+  2's recorded format faults; HISTORY "AI-295"). Left, not built: Chicago podcast and speech still say "check the
+  manual" (`CgFormat.CHECK_MANUAL`; build them only with CMOS open); optional volume / issue fields for an APA magazine
+  and publisher / pages for an encyclopedia; a second model objected to "see the bibliography entry" for Chicago
+  chapters, government documents, interviews and reference works, which CMOS 17 cites in a full note; two readers
+  disagree on MLA 9 and a newspaper's initial "The" (kept) and on APA "p." before a newspaper page (left off).
 
 ### 107 — Daily Agenda
 
@@ -15041,42 +15036,27 @@ by the model, the `?sim=` link (example, seed, settings) and the one-page observ
 
 ### 147 — Virtual Lab Bench
 
-*`Tools/147-virtual-lab-bench.html`, support in `Tools/lab-bench/`. Improvement list S19 (science.md "### S19"), part 1 of
-the spec's three shipped 2026-12-07 (AI-245, v785): the model for all four instruments (`lb-model.js`, `BenchModel`: scales,
-the half-a-mark rule, accepted ranges, rider sums, geometry round trip, seeded readings on `Grouping.rng`, the practice run,
-`sheet()`'s item list), the drawing (`lb-draw.js`, `BenchDraw.drawInstrument`) of the four graduated cylinders and the
-ruler, Reveal, New reading, guide lines, presets, the two cylinder questions, snapshot, fullscreen: see HISTORY. Part 2
-shipped 2026-12-10 (AI-276, v815): the triple-beam balance (with "Set the riders yourself") and the thermometer drawn, the
-balance question, the "Worked out" readout and a unit on every scale; `npm run test:lab-bench-draw` reads every drawn
-instrument back as its stated answer. See HISTORY.*
+*`Tools/147-virtual-lab-bench.html`, support in `Tools/lab-bench/`. Improvement list S19 (science.md "### S19"), complete:
+part 1 shipped 2026-12-07 (AI-245, v785: the model for all four instruments, the cylinders and the ruler drawn, Reveal),
+part 2 2026-12-10 (AI-276, v815: the triple-beam balance with "Set the riders yourself", the thermometer, "Worked out"),
+part 3 2026-12-11 (AI-293, v835: the worksheet generator with its key on a page of its own, the key alone and the "How to
+read" card, all through the print kit with Preview; the ?sim= share link; the eye-level demo; part 2's verifier
+carry-overs). See HISTORY. `npm run test:lab-bench`, `npm run test:lab-bench-draw`, `npm run test:lab-bench-smoke`,
+`npm run test:lab-bench-sheet`.*
 
-- **Part 3 — the worksheet generator and the eye-level demo.** Print through `PrintKit` with Preview: items 6-20, an
-  instruments mix (checkboxes), the seed shown and editable, each item drawn by `BenchDraw.drawInstrument` with "Reading:
-  ______ unit", the key (true value and accepted range) on page two, and a one-page "How to read" card; the items are
-  `BenchModel.sheet(seed, { count, instruments })` (already pure and tested), drawn from the value alone (a balance item
-  without `opts.riders` is drawn from `ridersFor(value)`; `test:lab-bench-draw` already reads those back). A share link that regenerates the same sheet
-  (`SimKit.state`, which needs a `share` entry in the registry and an inline-sinks baseline line), and the
-  `smoke-preview-adopters` entry with two buttons (sheet and key). The "Eye level demo" toggle (cylinder only): an eye above,
-  level with and below the surface, the line of sight and the apparent shift, marked "exaggerated".
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-146.
 
 ### 148 — Light & Mirrors
 
-*`Tools/148-light-and-mirrors.html`, support in `Tools/ray-box/`. Improvement list S20 (science.md "### S20"), part 1 of
-the spec's three shipped 2026-12-07 (AI-246, v786): the model (`rb-model.js`, `RayModel`: reflection, Snell, the critical
-angle, Fresnel, the lateral shift, `trace()` over mirrors and polygon blocks with the 30-interaction cap), the ray box (1, 3
-or 5 rays; drag, turning handle, slider, `[` and `]`), the plane mirror and the slab (glass, acrylic, water, custom 1.00 to
-2.50), normals, protractor, angle labels and the readouts at the selected hit, Next hit, the two presets "Plane mirror:
-reflection law" and "Into a glass slab", the predict questions (a) and (b), snapshot, fullscreen. Part 2 shipped
-2026-12-10 (AI-279, v820): the 60-degree prism and the semicircular block (a true arc in the model), a turning handle for
-every block, the four new presets in a "Start from" menu, the dispersion note, predict question (c): see HISTORY.*
+*`Tools/148-light-and-mirrors.html`, support in `Tools/ray-box/`. Improvement list S20 (science.md "### S20"): part 1
+shipped 2026-12-07 (AI-246, v786: the model, the ray box, the plane mirror, the slab, normals, protractor, readouts,
+two presets, predict (a) and (b)); part 2 on 2026-12-10 (AI-279, v820: the prism, the semicircular block, total internal
+reflection, the Start from menu, predict (c)); part 3 on 2026-12-11 (AI-294, v837: Show weak reflections, the periscope
+and its preset, the one-page observation sheet with Preview, a ray box inside a block starting in the block, stage text
+24 px as drawn at 1024x768): see HISTORY. S20 is complete.*
 
-- **Part 3 — weak reflections, the periscope, print.** "Show weak reflections" (default off; `trace(..., { weak: true })`
-  already returns `kind: 'weak'` segments with Fresnel intensities: draw them fainter, and drop "(a faint reflection, not drawn)" from
-  the reflection readout when they show), "Two mirrors (periscope)" (two mirrors at 45 degrees; the pure suite already holds
-  the exit ray parallel and displaced), its preset, an optional ray sweep that is off under reduced motion, and print
-  through `SimKit.mountPrint` (a protractor grid for drawing the rays, a table of incidence, reflection and refraction at
-  three settings prefilled for the teacher's key, the formulas; Preview and the `smoke-preview-adopters` entry). A `?sim=`
-  share link through `SimKit.state` only if wanted (registry `share`, inline-sinks baseline, the handoffs/rollover suites).
+- **Not built — the spec's optional ray "sweep" and a `?sim=` link.** Neither is in the spec's "Done when". A link would be
+  `SimKit.state` plus a registry `share` entry, an inline-sinks baseline line and the handoffs/rollover suites.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-147.
 
 ### 149 — Circuit Builder

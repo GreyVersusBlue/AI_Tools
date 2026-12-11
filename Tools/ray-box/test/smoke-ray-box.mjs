@@ -14,7 +14,7 @@
 // the slab in glass, water and n = 2.50, every ray angle from -80 to 80 in steps of 10 and 45, 1 and 5 rays, every hit
 // of the middle ray selected, the protractor on and off): at 1280x720, 1920x1080 and 1024x768 every stage text is
 // inside the picture, no two texts overlap, the slab's material label is inside the slab, and the side column's text
-// is inside the column; at 1280x720 every stage text is 24 px or more as drawn, and the readouts 24 px or more. At
+// is inside the column; at 1280x720 and (since part 3) 1024x768 every stage text is 24 px or more as drawn, and the readouts 24 px or more at 1280x720. At
 // 360 px wide the page does not scroll sideways. Snapshot, fullscreen, axe clean in both themes, nothing stored,
 // nothing offsite, and no text says light "wants" anything or calls it a particle. Run it again with FONTCONFIG_FILE
 // pointing at a DejaVu-only fonts.conf (as CI). Exits 1 on any failure.
@@ -62,7 +62,7 @@ try {
   const blur = () => page.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
 
   /* ── opens at the defaults ── */
-  eq(await page.evaluate(() => window.panel.values()), { object: 'mirror', rays: '1', angle: 30, material: 'glass', index: 1.52, normals: true, protractor: false, angles: true }, 'the controls at the spec’s defaults');
+  eq(await page.evaluate(() => window.panel.values()), { object: 'mirror', rays: '1', angle: 30, material: 'glass', index: 1.52, normals: true, protractor: false, weak: false, angles: true }, 'the controls at the spec’s defaults');
   eq(await readAll(), ['1 of 1: the mirror', '30.0°', '30.0°', '—', '—', '—', '—', 'Reflects: angle of reflection = angle of incidence'], 'the readouts: incidence and reflection 30.0 from the normal');
   eq(await page.evaluate(() => [...document.querySelectorAll('#labels text')].map(t => t.textContent)), ['incidence 30.0°', 'reflection 30.0°'], 'the stage labels the two angles');
   eq(await page.textContent('#what'), 'The ray arrives at the mirror 30.0 degrees from the normal and reflects 30.0 degrees from the normal on the other side.', 'the side says it, from the normal');
@@ -172,7 +172,7 @@ try {
 
   /* ── part 2: the semicircle, total internal reflection, the prism ── */
   const opts = await page.evaluate(() => [...document.querySelectorAll('#preset option')].map(o => o.textContent));
-  eq(opts, ['A setup…', 'Plane mirror: reflection law', 'Into a glass slab', 'Bending away: glass to air at 40°', 'Total internal reflection', 'Prism', 'Water to air'], 'the Start from menu holds the six presets');
+  eq(opts, ['A setup…', 'Plane mirror: reflection law', 'Into a glass slab', 'Bending away: glass to air at 40°', 'Total internal reflection', 'Prism', 'Periscope', 'Water to air'], 'the Start from menu holds the seven presets (Periscope since part 3)');
   await page.selectOption('#preset', 'away');
   eq(await readAll(), ['2 of 2: glass to air (flat face)', '40.0°', '40.0° (a faint reflection, not drawn)', '77.7°', '1.52', '1.00', '41.1°', 'Bends away from the normal'], 'bending away: glass to air at 40, 77.7, critical 41.1');
   eq(await page.evaluate(() => document.getElementById('preset').value), '', 'the menu goes back to "A setup…"');
@@ -348,7 +348,7 @@ try {
             .map(t => ({ t, s: t.textContent, r: t.getBoundingClientRect(), px: parseFloat(getComputedStyle(t).fontSize) * k }));
           texts.forEach(x => {
             if (!inside(x.r, sr, 0.5)) bad.push(tag + ': outside the picture: ' + x.s);
-            if (w === 1280 && x.px < 24) bad.push(tag + `: "${x.s}" is ${x.px.toFixed(1)} px as drawn`);
+            if (w <= 1280 && x.px < 24) bad.push(tag + `: "${x.s}" is ${x.px.toFixed(1)} px as drawn`);
           });
           for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) if (hit(texts[i].r, texts[j].r)) bad.push(tag + ': overlap: ' + texts[i].s + ' / ' + texts[j].s);
           /* the material label inside the slab (each line inside the slab's box, the slab being level) */

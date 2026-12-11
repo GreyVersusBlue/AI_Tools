@@ -58,6 +58,7 @@
 //   Tools/096-civilization-comparison-chart.html
 //   Tools/094-primary-secondary-sort.html
 //   Tools/118-constitution-cards.html
+//   Tools/082-citation-generator.html
 //   Tools/119-lesson-plan-week-grid.html
 //   Tools/124-missing-work-tracker.html
 //   Tools/130-text-structure-toolkit.html
@@ -93,6 +94,8 @@
 //   Tools/117-map-scale-distance.html
 //   Tools/141-food-web.html
 //   Tools/146-natural-selection.html
+//   Tools/147-virtual-lab-bench.html
+//   Tools/148-light-and-mirrors.html
 //
 // Exits 1 on any failure.
 
@@ -1371,6 +1374,31 @@ const TOOLS = [
     ],
   },
   {
+    // 082 (AI-295, E14 session 3): three sheets in one #printArea, portrait Letter: the list (1-inch margins,
+    // through the kit since this session), the one-page "how to cite" chart in the list's style and the one-page
+    // credibility checklist (half-inch margins). The chart and the checklist do not depend on the list.
+    n: '082', file: '082-citation-generator.html', paper: LETTER, calls: 2,
+    buttons: [
+      { preview: 'previewListBtn', print: 'printBtn', what: ' list', piece: '#printArea .wc-entry', label: 'Preview list' },
+      { preview: 'previewChartBtn', print: 'printChartBtn', what: ' chart', piece: '#printArea tr.cg-row', label: 'Preview chart' },
+      { preview: 'previewCheckBtn', print: 'printCheckBtn', what: ' checklist', piece: '#printArea tr.cg-q', label: 'Preview checklist' },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewListBtn, onPrint: printList \}\)/, /PrintKit\.preview\(\{ trigger: previewBtn, onPrint: print \}\)/],
+    store: s => [['citegen:list', JSON.stringify([s.doc.name])], ['citegen:current', s.doc.name], ['citegen:data:' + s.doc.name, JSON.stringify(s.doc)]],
+    states: [
+      // pages: [list, chart, checklist]
+      { name: 'three sources, MLA', doc: { name: 'Bridges', style: 'mla', sources: [
+        { id: 'a', type: 'book', fields: { author: 'Example, Sample', title: 'A short history of bridges', publisher: 'Example Press', city: 'Springfield', year: '2015' } },
+        { id: 'b', type: 'website', fields: { author: '', title: 'How bridges carry weight', container: 'Example Engineering Library', pubMonth: 'March', pubDay: '4', pubYear: '2021', url: 'https://example.org/bridges' } },
+        { id: 'c', type: 'journal', fields: { author: 'Chen, Wei', title: 'Tides and small harbors', container: 'Example Journal of Oceans', volume: '12', issue: '3', year: '2019', pages: '110-125' } }] }, pages: [1, 1, 1] },
+      { name: 'thirty annotated sources, APA', doc: { name: 'Long', style: 'apa', annotated: true, sources: Array.from({ length: 30 }, (_, i) => ({ id: 'l' + i, type: 'book',
+        fields: { author: 'Author' + String(i).padStart(2, '0') + ', Sam', title: 'A book about rivers and roads, number ' + i, publisher: 'Example Press', year: '2010', annotation: 'What the book covers and how it will be used in the report, in a sentence or two.' } })) },
+        // the list's count is 3 under the default fonts and 5 under DejaVu (CI), so it is held only to the PDF's count
+        pages: [null, 1, 1] },
+      { name: 'Chicago', doc: { name: 'C', style: 'chicago', sources: [{ id: 'a', type: 'book', fields: { author: 'Lee, Sam', title: 'Rivers', publisher: 'Example Press', year: '2001' } }] }, pages: [1, 1, 1] },
+    ],
+  },
+  {
     // 116 (AI-173): portrait Letter; one team board a page (the map and grid, the fleet checklist, a ten-line log) for
     // each of two to four teams, and the call sheet of 20 on one page. The tall maps (South America, Africa) are held
     // to a page by the board's max-height; smoke-coord-battleship.mjs runs every map and step.
@@ -1532,6 +1560,39 @@ const TOOLS = [
       { name: 'the finches at generation 10', preset: 'drought', steps: 30, pages: [1] },
     ],
   },
+  {
+    // 147 (AI-293): portrait Letter; three Preview buttons: the worksheet (six items a page, then its key on a page of
+    // its own), the key alone and the one-page "How to read" card. Nothing is stored, so `after` fills the worksheet form.
+    n: '147', file: '147-virtual-lab-bench.html', paper: LETTER,
+    buttons: [
+      { preview: 'previewSheet', print: 'printSheet', what: ' worksheet', label: 'Preview worksheet', piece: '.lb-ws-item, .lb-key-table tbody tr' },
+      { preview: 'previewKey', print: 'printKey', what: ' key', label: 'Preview key', piece: '.lb-key-table tbody tr' },
+      { preview: 'previewCard', print: 'printCard', what: ' card', label: 'Preview card', piece: '.lb-card-item' },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: btn, onPrint: function \(\) \{ printIt\(which\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => { await page.evaluate(st => window.lb.writeSheetForm(st), s.sheet); },
+    states: [
+      { name: 'the default worksheet (10 items)', sheet: { count: 10, seed: 1, instruments: ['cyl10', 'cyl100', 'ruler'] }, pages: [3, 1, 1] },
+      { name: 'six items', sheet: { count: 6, seed: 4242, instruments: ['cyl25', 'balance', 'thermo'] }, pages: [2, 1, 1] },
+      { name: 'twenty items of every instrument', sheet: { count: 20, seed: 777, instruments: ['cyl10', 'cyl25', 'cyl50', 'cyl100', 'balance', 'thermo', 'ruler'] }, pages: [5, 1, 1] },
+    ],
+  },
+  {
+    // 148 (AI-294, S20 part 3): portrait Letter, one page: the observation sheet (the setup and the stage as it is, the
+    // protractor grid, the table of incidence, reflection and refraction at three settings, the formulas, one prompt).
+    // Nothing is stored, so `after` picks a preset and the page's "Sheet" choice (the student sheet or the teacher's key).
+    n: '148', file: '148-light-and-mirrors.html', piece: '.sim-sheet-title, .sim-sheet-top, .rb-sheet-grid, .sim-sheet-data tbody tr, .rb-sheet-formulas, .sim-sheet-prompt', paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: \$\('preview'\), onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => { await page.evaluate(p => window.rb.preset(p), s.preset); await page.selectOption('#sheetKind', s.kind); },
+    states: [
+      { name: 'the slab, the student sheet', preset: 'slab', kind: 'student', pages: [1] },
+      { name: 'water to air, the teacher\'s key', preset: 'water', kind: 'key', pages: [1] },
+      { name: 'the periscope, the teacher\'s key', preset: 'periscope', kind: 'key', pages: [1] },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -1601,7 +1662,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141 and 146 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147 and 148 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

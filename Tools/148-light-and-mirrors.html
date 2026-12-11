@@ -5,34 +5,41 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Light &amp; Mirrors</title>
-<meta name="description" content="A ray box for the projector: drag and aim it at a plane mirror, or at a glass, acrylic or water slab, prism or semicircular block, and read the angles of incidence, reflection and refraction, each measured from the normal, at every place the light meets a surface, with total internal reflection past the critical angle.">
+<meta name="description" content="A ray box for the projector: drag and aim it at a plane mirror, a two-mirror periscope, or a glass, acrylic or water slab, prism or semicircular block, and read the angles of incidence, reflection and refraction, each measured from the normal, at every place the light meets a surface, with total internal reflection past the critical angle.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/148-light-and-mirrors.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/148-light-and-mirrors.html">
 <meta property="og:title" content="Light &amp; Mirrors — AsPerMyLessonPlan.com">
-<meta property="og:description" content="A ray box for the projector: drag and aim it at a plane mirror, or at a glass, acrylic or water slab, prism or semicircular block, and read the angles of incidence, reflection and refraction, each measured from the normal, at every place the light meets a surface, with total internal reflection past the critical angle.">
+<meta property="og:description" content="A ray box for the projector: drag and aim it at a plane mirror, a two-mirror periscope, or a glass, acrylic or water slab, prism or semicircular block, and read the angles of incidence, reflection and refraction, each measured from the normal, at every place the light meets a surface, with total internal reflection past the critical angle.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Light &amp; Mirrors — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="A ray box for the projector: drag and aim it at a plane mirror, or at a glass, acrylic or water slab, prism or semicircular block, and read the angles of incidence, reflection and refraction, each measured from the normal, at every place the light meets a surface, with total internal reflection past the critical angle.">
+<meta name="twitter:description" content="A ray box for the projector: drag and aim it at a plane mirror, a two-mirror periscope, or a glass, acrylic or water slab, prism or semicircular block, and read the angles of incidence, reflection and refraction, each measured from the normal, at every place the light meets a surface, with total internal reflection past the critical angle.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232a2522'/%3E%3Crect x='3' y='24' width='26' height='4' fill='%23cfd8de'/%3E%3Cpath d='M5 5 L16 24 L27 5' fill='none' stroke='%23ff7a2e' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
 <!-- 148 Light & Mirrors (improvement list S20, AI-246, 2026-12-07). A teacher-run projector simulation on the
      simulation kit (_shared/sim-kit.js; its header is the reference), laid out like 144 and 146.
 
-     PARTS 1 AND 2 OF THREE (the spec's split). Part 1 (AI-246): the model, the plane mirror and the slab. Part 2
+     ALL THREE PARTS (the spec's split). Part 1 (AI-246): the model, the plane mirror and the slab. Part 2
      (AI-279): the 60-degree prism and the semicircular (D-shaped) block, whose curved face is a true arc in the model
      (RayModel.semicircle), so a ray aimed at the centre of the flat face crosses the curved face along its normal
      without bending; a turning handle for every block; the presets in one "Start from" menu (bending away at 40
      degrees, total internal reflection, the prism, water to air); predict question (c). When the middle ray is aimed
      through the semicircle's centre, turning the ray box swings it round that centre, so the ray stays radial and the
      angle at the flat face is the ray angle plus the block's turn
-     (a positive ray angle leans right; a positive turn is clockwise). The weak reflections drawn on the stage, the
-     periscope and print are part 3. BACKLOG.md's 148 section says what is left.
+     (a positive ray angle leans right; a positive turn is clockwise). Part 3 (AI-294): "Show weak reflections" draws
+     the model's Fresnel partial reflections as dotted lines, fainter the less light they carry, and the reflection
+     readout gives the share; "Two mirrors (periscope)", two mirrors at 45 degrees that each drag and turn, and its
+     preset; the observation sheet (the setup and the stage, a protractor grid, the table of incidence, reflection and
+     refraction at 20, 40 and 60 degrees, blank for the student or filled from the model for the teacher's key, the
+     formulas) through the print kit, one Letter page, with Preview; a ray box put inside a block starts its ray in the
+     block (RayModel.mediumAt); stage text grows past 28 logical px (--rb-fs, to 34) when the picture is drawn small, so
+     it is 24 px as drawn at 1024 by 768 too; an angle label keeps clear of the middle ray's other hits. The spec's
+     optional ray "sweep" is not built (nothing on this page moves by itself), nor a ?sim= link.
 
      Every number comes from ONE place, Tools/ray-box/rb-model.js (RayModel), pure and held by
      Tools/ray-box/test/rb-model.test.mjs: the law of reflection r = d - 2 (d . n) n, Snell's law
@@ -45,8 +52,8 @@
      behind the box, or [ and ]) swings the box round the place its middle ray first meets something, so the ray stays
      on its spot. The mirror and the slab drag by their bodies; the mirror turns by its handle; both turn with [ and ].
      The normals, the protractor (ticks every 10 degrees from the normal) and the angle labels are drawn at the
-     selected hit; Next hit moves along the middle ray. Stage text is 28 logical px, 24 px or more as drawn at 1280 by
-     720. Nothing moves by itself (no loop), so reduced motion has nothing to stop.
+     selected hit; Next hit moves along the middle ray. Stage text is 28 logical px or more, 24 px or more as drawn at
+     1280 by 720 and at 1024 by 768. Nothing moves by itself (no loop), so reduced motion has nothing to stop.
 
      Nothing is stored on this device (a sim writes no localStorage); the page always opens at the defaults. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
@@ -55,6 +62,8 @@
 <link rel="stylesheet" href="../_shared/base.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/sim-kit.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
 <style>
   [hidden] { display: none !important; }
   body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
@@ -63,7 +72,9 @@
   .app-header .sub, .app-header .back-link { font-size: 1.05rem; }
   .sim-stage { background: var(--card); }
 
-  #svg text { font-size: 28px; fill: var(--ink); paint-order: stroke; stroke: var(--card); stroke-width: 7px; stroke-linejoin: round; }
+  /* 28 logical px, more where the picture is drawn small (--rb-fs, set by fitText()), so stage text stays 24 px or more
+     as drawn down to a 1024 px wide window */
+  #svg text { font-size: var(--rb-fs, 28px); fill: var(--ink); paint-order: stroke; stroke: var(--card); stroke-width: 7px; stroke-linejoin: round; }
   #svg .rb-label-i, #svg .rb-label-r, #svg .rb-label-t { font-weight: 700; }
   #svg .rb-material { font-weight: 700; }
 
@@ -71,6 +82,9 @@
   .rb-ray { fill: none; stroke: #e8590c; stroke-width: 5; stroke-linecap: round; }
   .rb-ray-dash { fill: none; stroke: #fff4e0; stroke-width: 2; stroke-dasharray: 10 9; stroke-linecap: butt; }
   .rb-arrow { fill: #e8590c; stroke: #fff4e0; stroke-width: 1.5; }
+  /* a weak (partial) reflection: thinner, dotted, and fainter the less light it carries, so it reads as "some of the
+     light" beside the main ray in colour and in greyscale */
+  .rb-weak { fill: none; stroke: #e8590c; stroke-width: 3; stroke-dasharray: 2 7; stroke-linecap: round; }
   .rb-normal { stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 2 7; stroke-linecap: round; }
   .rb-normal-sel { stroke-width: 3.5; }
   .rb-arc { fill: none; stroke: var(--ink); stroke-width: 2.5; }
@@ -102,6 +116,23 @@
   .rb-key { margin: 0; font-size: 1.3rem; font-weight: 600; }
   .rb-preset { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0; }
   .rb-preset select { font: inherit; padding: 0.3rem 0.4rem; max-width: 100%; }
+  .rb-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0; }
+  .rb-actions label { font-size: 1.1rem; }
+  .rb-actions select { font: inherit; font-size: 1.05rem; padding: 0.3rem 0.4rem; max-width: 100%; }
+
+  /* the observation sheet (only ever on paper or in the preview) */
+  .rb-sheet-row { display: flex; gap: 0.2in; align-items: flex-start; break-inside: avoid; margin: 0 0 0.1in; }
+  .rb-sheet-row > * { flex: 1 1 0; min-width: 0; }
+  .rb-sheet-row > .rb-sheet-grid { flex: 0 0 2.6in; }
+  .rb-sheet-grid h2, .rb-sheet-formulas h2 { margin: 0 0 0.05in; }
+  .rb-sheet-grid p { margin: 0 0 0.05in; }
+  .rb-sheet-grid svg { display: block; width: 2.6in; height: 2.6in; }
+  .rb-sheet-row .sim-sheet-table { margin: 0 0 0.1in; width: 100%; }
+  .rb-sheet-row .sim-sheet-data td { height: 0.26in; padding-top: 0; padding-bottom: 0; }
+  .rb-sheet-formulas { break-inside: avoid; margin: 0 0 0.1in; }
+  .rb-sheet-formulas ul { margin: 0; padding-left: 0.2in; }
+  .rb-sheet-formulas li { margin: 0 0 0.03in; }
+  .rb-sheet-key { font-weight: 700; margin: 0 0 0.08in; }
 </style>
 </head>
 <body>
@@ -109,7 +140,7 @@
   <div>
     <a class="back-link" href="../index.html">&larr; Toolkit</a>
     <h1>Light &amp; Mirrors</h1>
-    <p class="sub">Aim the ray box at a mirror, a slab, a prism or a semicircular block. Every angle is measured from the normal, the dotted line at right angles to the surface.</p>
+    <p class="sub">Aim the ray box at a mirror, a periscope, a slab, a prism or a semicircular block. Every angle is measured from the normal, the dotted line at right angles to the surface.</p>
   </div>
 </header>
 <main>
@@ -129,13 +160,20 @@
       <p class="rb-key" id="what"></p>
       <div id="outs"></div>
       <div id="ctl"></div>
+      <p class="rb-actions"><label for="sheetKind">Sheet</label>
+      <select id="sheetKind"><option value="student">Student sheet (blank table)</option><option value="key">Teacher’s key (table filled in)</option></select></p>
+      <p class="rb-actions"><button type="button" class="secondary sim-btn" id="preview">Preview pages</button>
+      <button type="button" class="sim-btn" id="print">Print observation sheet</button></p>
       <p class="rb-note" id="prismNote" hidden>A real prism also spreads white light into colours (dispersion), because glass bends each colour by a slightly different amount. This model uses one colour of light, so it shows the bending at each face but not the colours.</p>
       <p class="rb-note">Drag the ray box or the object. Turn the ray box by its round handle, the slider, or [ and ] (Shift for 10 degrees); turn the mirror or a block by its round handle, or with [ and ] while it has focus. Arrow keys move whatever has focus 5 px, Shift 25 px.</p>
       <p class="rb-note">One colour of light only. The angles are drawn at the selected hit; Next hit moves to the next place the middle ray meets a surface.</p>
+      <p class="rb-note" id="weakNote" hidden>Where light crosses into or out of glass, acrylic or water, a little of it also reflects (about 4% at glass when the light arrives along the normal). The dotted lines show these weak reflections, fainter when they carry less light.</p>
     </div>
   </div>
 </main>
+<div id="printArea" class="pk-paper"></div>
 <script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="ray-box/rb-model.js"></script>
@@ -151,11 +189,15 @@
   /* the objects' defaults and sizes */
   var MIRROR_LEN = 360, SLAB_W = 300, SLAB_H = 120, PRISM_SIDE = 280, SEMI_R = 170;
   var BLOCKS = ['slab', 'prism', 'semicircle'];
-  var NOUN = { mirror: 'mirror', slab: 'slab', prism: 'prism', semicircle: 'semicircular block' };
+  var NOUN = { mirror: 'mirror', slab: 'slab', prism: 'prism', semicircle: 'semicircular block', periscope: 'mirrors' };
+  /* the periscope: two mirrors of PERI_LEN facing each other at 45 degrees, the first turning a ray going straight down
+     to the right, the second turning it back down (S20 part 3) */
+  var PERI_LEN = 150;
+  var PERI_HOME = { a: { c: { x: 290, y: 300 }, angle: 45 }, b: { c: { x: 610, y: 300 }, angle: -135 } };
   var BOX_L = 76, BOX_W = 44, HANDLE_BACK = 30, ARM = 70;
   var DEFAULTS = {
     object: 'mirror', rays: '1', angle: M.LIMITS.angle.value, material: 'glass', index: M.LIMITS.index.value,
-    normals: true, protractor: false, angles: true
+    normals: true, protractor: false, angles: true, weak: false
   };
   var HOME = {
     mirror: { c: { x: 450, y: 480 }, angle: 0, aim: { x: 450, y: 480 }, dist: 330 },
@@ -163,17 +205,19 @@
     /* the prism's ray aims at the middle of its upper-left face; the semicircle's at the centre of its flat face, through
        the curved face, which it then crosses along the normal */
     prism: { c: { x: 450, y: 350 }, angle: 0, aim: function () { var p = blockObj().poly; return { x: (p[2].x + p[0].x) / 2, y: (p[2].y + p[0].y) / 2 }; }, dist: 250 },
-    semicircle: { c: { x: 450, y: 430 }, angle: 0, aim: function () { return { x: S.semicircle.c.x, y: S.semicircle.c.y }; }, dist: 400 }
+    semicircle: { c: { x: 450, y: 430 }, angle: 0, aim: function () { return { x: S.semicircle.c.x, y: S.semicircle.c.y }; }, dist: 400 },
+    periscope: { aim: function () { return { x: S.periscope.a.c.x, y: S.periscope.a.c.y }; }, dist: 220 }
   };
 
   var S = {
     object: DEFAULTS.object, rays: 1, angle: DEFAULTS.angle, material: DEFAULTS.material, index: DEFAULTS.index,
-    normals: true, protractor: false, angles: true,
+    normals: true, protractor: false, angles: true, weak: false,
     box: { x: 0, y: 0 },
     mirror: { c: { x: 450, y: 480 }, angle: 0 },
     slab: { c: { x: 450, y: 400 }, angle: 0 },
     prism: { c: { x: 450, y: 350 }, angle: 0 },
     semicircle: { c: { x: 450, y: 430 }, angle: 0 },
+    periscope: { a: { c: { x: 290, y: 300 }, angle: 45 }, b: { c: { x: 610, y: 300 }, angle: -135 } },
     sel: 0,
     trace: null
   };
@@ -202,6 +246,7 @@
   }
   function scene() {
     if (S.object === 'mirror') return [M.mirror(S.mirror.c, MIRROR_LEN, S.mirror.angle)];
+    if (S.object === 'periscope') return [M.mirror(S.periscope.a.c, PERI_LEN, S.periscope.a.angle), M.mirror(S.periscope.b.c, PERI_LEN, S.periscope.b.angle)];
     if (isBlock(S.object)) return [blockObj()];
     return [];
   }
@@ -211,7 +256,7 @@
   function gap() { return S.rays === 5 ? 8 : 12; }
   function middle() { return (S.rays - 1) / 2; }
   function run() {
-    S.trace = M.trace(M.beam(boxFront(), S.angle, S.rays, gap()), scene(), { width: W, height: H });
+    S.trace = M.trace(M.beam(boxFront(), S.angle, S.rays, gap()), scene(), { width: W, height: H, weak: S.weak });
     var n = hitsOfMiddle().length;
     if (S.sel >= n) S.sel = 0;
   }
@@ -255,7 +300,10 @@
   }
   function home(object) {
     var h = HOME[object];
-    if (h) {
+    if (object === 'periscope') {
+      S.periscope = JSON.parse(JSON.stringify(PERI_HOME));
+      placeBox(h.aim(), h.dist);
+    } else if (h) {
       S[object] = { c: { x: h.c.x, y: h.c.y }, angle: h.angle };
       placeBox(typeof h.aim === 'function' ? h.aim() : h.aim, h.dist, object === 'semicircle' ? SEMI_R + BOX_L / 2 + 20 : 90);
     } else {
@@ -286,34 +334,45 @@
   var boxG = el('g', { 'class': 'rb-drag', 'data-drag': 'box' }, gBox);
   var boxHandleG = el('g', { 'class': 'rb-drag', 'data-drag': 'box-handle' }, gBox);
 
-  function drawMirror() {
-    clear(mirrorG); clear(mirrorHandleG);
-    var on = S.object === 'mirror';
-    mirrorG.style.display = on ? '' : 'none';
-    mirrorHandleG.style.display = on ? '' : 'none';
-    if (on) { mirrorG.removeAttribute('aria-hidden'); mirrorHandleG.removeAttribute('aria-hidden'); mirrorG.setAttribute('tabindex', '0'); mirrorHandleG.setAttribute('tabindex', '0'); }
-    else { mirrorG.setAttribute('tabindex', '-1'); mirrorHandleG.setAttribute('tabindex', '-1'); return; }
-    var m = M.mirror(S.mirror.c, MIRROR_LEN, S.mirror.angle);
-    var back = { x: -m.front.x, y: -m.front.y };
-    el('line', { x1: r2(m.a.x), y1: r2(m.a.y), x2: r2(m.b.x), y2: r2(m.b.y), 'class': 'rb-hit-area' }, mirrorG);
-    /* the hatched back */
-    var along = { x: (m.b.x - m.a.x) / MIRROR_LEN, y: (m.b.y - m.a.y) / MIRROR_LEN };
-    for (var s = 8; s < MIRROR_LEN; s += 18) {
-      var p = { x: m.a.x + along.x * s + back.x * 4, y: m.a.y + along.y * s + back.y * 4 };
-      el('line', { x1: r2(p.x), y1: r2(p.y), x2: r2(p.x + back.x * 12 - along.x * 10), y2: r2(p.y + back.y * 12 - along.y * 10), 'class': 'rb-hatch' }, mirrorG);
-    }
-    el('line', { x1: r2(m.a.x), y1: r2(m.a.y), x2: r2(m.b.x), y2: r2(m.b.y), 'class': 'rb-mirror-face' }, mirrorG);
-    el('line', { x1: r2(m.a.x + m.front.x * 4), y1: r2(m.a.y + m.front.y * 4), x2: r2(m.b.x + m.front.x * 4), y2: r2(m.b.y + m.front.y * 4), 'class': 'rb-mirror-line' }, mirrorG);
-    el('line', { x1: r2(m.a.x), y1: r2(m.a.y), x2: r2(m.b.x), y2: r2(m.b.y), 'class': 'rb-focus' }, mirrorG);
-    var hp = mirrorHandle();
-    el('line', { x1: r2(m.b.x), y1: r2(m.b.y), x2: r2(hp.x), y2: r2(hp.y), 'class': 'rb-handle-arm' }, mirrorHandleG);
-    el('circle', { cx: r2(hp.x), cy: r2(hp.y), r: 13, 'class': 'rb-handle' }, mirrorHandleG);
-    el('circle', { cx: r2(hp.x), cy: r2(hp.y), r: 18, 'class': 'rb-focus' }, mirrorHandleG);
+  /* the periscope's two mirrors, each with a body to drag and a handle to turn it */
+  var periG = { a: el('g', { 'class': 'rb-drag', 'data-drag': 'peri-a' }, gObj), b: el('g', { 'class': 'rb-drag', 'data-drag': 'peri-b' }, gObj) };
+  var periHandleG = { a: el('g', { 'class': 'rb-drag', 'data-drag': 'peri-a-handle' }, gObj), b: el('g', { 'class': 'rb-drag', 'data-drag': 'peri-b-handle' }, gObj) };
+  function showG(g, on) {
+    g.style.display = on ? '' : 'none';
+    g.setAttribute('tabindex', on ? '0' : '-1');
   }
-  function mirrorHandle() {
-    var m = M.mirror(S.mirror.c, MIRROR_LEN, S.mirror.angle), along = { x: (m.b.x - m.a.x) / MIRROR_LEN, y: (m.b.y - m.a.y) / MIRROR_LEN };
+  /* one plane mirror of length len (state st: { c, angle }) into its body and handle groups */
+  function paintMirror(g, hg, st, len) {
+    var m = M.mirror(st.c, len, st.angle);
+    var back = { x: -m.front.x, y: -m.front.y };
+    el('line', { x1: r2(m.a.x), y1: r2(m.a.y), x2: r2(m.b.x), y2: r2(m.b.y), 'class': 'rb-hit-area' }, g);
+    /* the hatched back */
+    var along = { x: (m.b.x - m.a.x) / len, y: (m.b.y - m.a.y) / len };
+    for (var s = 8; s < len; s += 18) {
+      var p = { x: m.a.x + along.x * s + back.x * 4, y: m.a.y + along.y * s + back.y * 4 };
+      el('line', { x1: r2(p.x), y1: r2(p.y), x2: r2(p.x + back.x * 12 - along.x * 10), y2: r2(p.y + back.y * 12 - along.y * 10), 'class': 'rb-hatch' }, g);
+    }
+    el('line', { x1: r2(m.a.x), y1: r2(m.a.y), x2: r2(m.b.x), y2: r2(m.b.y), 'class': 'rb-mirror-face' }, g);
+    el('line', { x1: r2(m.a.x + m.front.x * 4), y1: r2(m.a.y + m.front.y * 4), x2: r2(m.b.x + m.front.x * 4), y2: r2(m.b.y + m.front.y * 4), 'class': 'rb-mirror-line' }, g);
+    el('line', { x1: r2(m.a.x), y1: r2(m.a.y), x2: r2(m.b.x), y2: r2(m.b.y), 'class': 'rb-focus' }, g);
+    var hp = mirrorHandleOf(st, len);
+    el('line', { x1: r2(m.b.x), y1: r2(m.b.y), x2: r2(hp.x), y2: r2(hp.y), 'class': 'rb-handle-arm' }, hg);
+    el('circle', { cx: r2(hp.x), cy: r2(hp.y), r: 13, 'class': 'rb-handle' }, hg);
+    el('circle', { cx: r2(hp.x), cy: r2(hp.y), r: 18, 'class': 'rb-focus' }, hg);
+  }
+  function drawMirror() {
+    [mirrorG, mirrorHandleG, periG.a, periG.b, periHandleG.a, periHandleG.b].forEach(clear);
+    showG(mirrorG, S.object === 'mirror'); showG(mirrorHandleG, S.object === 'mirror');
+    ['a', 'b'].forEach(function (k) { showG(periG[k], S.object === 'periscope'); showG(periHandleG[k], S.object === 'periscope'); });
+    if (S.object === 'mirror') paintMirror(mirrorG, mirrorHandleG, S.mirror, MIRROR_LEN);
+    if (S.object === 'periscope') ['a', 'b'].forEach(function (k) { paintMirror(periG[k], periHandleG[k], S.periscope[k], PERI_LEN); });
+  }
+  /* a mirror's turning handle: 34 px beyond its b end, along it */
+  function mirrorHandleOf(st, len) {
+    var m = M.mirror(st.c, len, st.angle), along = { x: (m.b.x - m.a.x) / len, y: (m.b.y - m.a.y) / len };
     return { x: m.b.x + along.x * 34, y: m.b.y + along.y * 34 };
   }
+  function mirrorHandle() { return mirrorHandleOf(S.mirror, MIRROR_LEN); }
   var matText = null;
   /* the block's turning handle: beyond its right end, in its own frame (the slab's end, the prism's lower-right
      corner along its base, the end of the semicircle's flat face), turned with it */
@@ -371,8 +430,8 @@
       var sideSign = cnt && sum / cnt > 0 ? -1 : 1;
       matText = el('text', { 'text-anchor': 'middle', 'class': 'rb-material', 'data-text': 'material',
         transform: 'translate(' + r2(S.slab.c.x) + ' ' + r2(S.slab.c.y) + ') rotate(' + S.slab.angle + ')' }, g);
-      var t1 = el('tspan', { x: 0, y: -6 }, matText, name);
-      var t2 = el('tspan', { x: 0, y: 26 }, matText, nLine);
+      var t1 = el('tspan', { x: 0, y: r2(-FS * 0.21) }, matText, name);
+      var t2 = el('tspan', { x: 0, y: r2(FS * 0.93) }, matText, nLine);
       /* measured: the wider line's edge 14 px inside the slab's end */
       var wide = Math.max(t1.getComputedTextLength(), t2.getComputedTextLength());
       var lx = sideSign * Math.max(0, SLAB_W / 2 - 14 - wide / 2);
@@ -387,9 +446,12 @@
   var MAT_CLEAR = 18;
   var MAT_SPOTS = {
     prism: { inside: [[0, 30], [-62, 48], [62, 48], [0, 0], [-92, 56], [92, 56], [0, -30]],
-      outside: [[0, 150], [-170, 60], [170, 60], [-150, -70], [150, -70], [0, -210]] },
+      outside: [[0, 150], [-170, 60], [170, 60], [-150, -70], [150, -70], [0, -210],
+        /* further out, for the larger text of a small window (fitText) */
+        [0, 190], [-210, 120], [210, 120], [-260, 0], [260, 0], [-220, -130], [220, -130]] },
     semicircle: { inside: [[0, -110], [-78, -62], [78, -62], [0, -50], [-100, -30], [100, -30], [-48, -118], [48, -118]],
-      outside: [[-110, 60], [110, 60], [-200, 60], [200, 60], [0, 60], [-230, -40], [230, -40], [0, -230]] }
+      outside: [[-110, 60], [110, 60], [-200, 60], [200, 60], [0, 60], [-230, -40], [230, -40], [0, -230],
+        [0, 110], [-260, 100], [260, 100], [-290, -60], [290, -60]] }
   };
   function inPoly(p, poly) {
     var inside = false;
@@ -425,7 +487,7 @@
   function placeMaterial(b, g, name, nLine) {
     matText = el('text', { 'text-anchor': 'middle', 'class': 'rb-material', 'data-text': 'material', x: 0, y: 0 }, g);
     var t1 = el('tspan', { x: 0, y: 0 }, matText, name);
-    var t2 = el('tspan', { x: 0, dy: 32 }, matText, nLine);
+    var t2 = el('tspan', { x: 0, dy: r2(FS * 1.15) }, matText, nLine);
     var bb = matText.getBBox(), tw = bb.width, th = bb.height, top = bb.y;
     var outl = M.outline(b, 2), st = S[S.object];
     /* what the text keeps clear of: every ray, every normal drawn, a circle round the selected hit (its arcs and
@@ -490,6 +552,13 @@
   }
   function drawRays() {
     clear(gRays);
+    /* the weak reflections first, under the main ray: dotted, their opacity rising with the light they carry (a
+       glass face's 4% reads at about half strength) */
+    if (S.weak) S.trace.segments.forEach(function (s) {
+      if (s.kind !== 'weak' || Math.hypot(s.x1 - s.x0, s.y1 - s.y0) < 1) return;
+      el('line', { x1: r2(s.x0), y1: r2(s.y0), x2: r2(s.x1), y2: r2(s.y1), 'class': 'rb-weak', 'data-weak': String(s.ray),
+        'data-intensity': String(Math.round(s.intensity * 10000) / 10000), opacity: String(weakOpacity(s.intensity)) }, gRays);
+    });
     S.trace.segments.forEach(function (s) {
       if (s.kind !== 'main') return;
       var a = { x1: r2(s.x0), y1: r2(s.y0), x2: r2(s.x1), y2: r2(s.y1) };
@@ -502,6 +571,15 @@
         el('polygon', { points: p.map(function (q) { return r2(q[0]) + ',' + r2(q[1]); }).join(' '), 'class': 'rb-arrow' }, gRays);
       }
     });
+  }
+  function weakOpacity(I) { return Math.round(clamp(0.35 + 2.5 * I, 0.35, 0.9) * 100) / 100; }
+  /* stage text: 28 logical px, or more when the picture is drawn under 6/7 of its size, so that it is 24 px as drawn
+     (capped at 34, which a 1024 px wide window needs) */
+  var FS = 28;
+  function fitText() {
+    var k = svg.getBoundingClientRect().width / W;
+    var fs = k > 0 ? clamp(Math.ceil(24 / k * 10) / 10, 28, 34) : 28;
+    if (fs !== FS) { FS = fs; svg.style.setProperty('--rb-fs', fs + 'px'); }
   }
   function arcPath(c, r, a0, a1) {
     /* a0, a1: angles of unit directions, in radians, screen frame */
@@ -575,6 +653,14 @@
     avoid.push(local(boxHandleG.getBoundingClientRect()));
     if (S.object === 'mirror') avoid.push(local(mirrorHandleG.getBoundingClientRect()));
     if (isBlock(S.object)) avoid.push(local(blockHandleG.getBoundingClientRect()));
+    if (S.object === 'periscope') { avoid.push(local(periHandleG.a.getBoundingClientRect())); avoid.push(local(periHandleG.b.getBoundingClientRect())); }
+    /* the other places the middle ray meets a surface: a label beside one of those reads as that hit's angle (the part
+       2 verifier saw the refraction label sit by the next hit) */
+    var nHard = avoid.length;
+    hitsOfMiddle().forEach(function (o) {
+      if (o === h) return;
+      avoid.push({ l: o.point.x - 34, r: o.point.x + 34, t: o.point.y - 34, b: o.point.y + 34 });
+    });
     var placed = [];
     want.forEach(function (w) {
       /* the part of the ray's direction square to the normal: which way is "away from the normal" */
@@ -589,17 +675,28 @@
       var t = el('text', { 'class': w.cls, 'data-text': 'label-' + w.key, 'text-anchor': 'middle', x: 0, y: 0 }, gLabels, w.text);
       labelEls.push(t);
       var bb = t.getBBox(), tw = bb.width, th = bb.height, base = -bb.y - th / 2;
-      var best = null;
+      var best = null, bestCost = Infinity;
+      /* what a spot costs when nothing is clear: overlapping a placed label, the material, the ray box or a handle is
+         the worst; being by another hit is next (the label would read as that hit's) */
+      function cost(bx) {
+        var c = 0;
+        placed.concat(avoid.slice(0, nHard)).forEach(function (o) { if (hit(bx, o, 6)) c += 10; });
+        avoid.slice(nHard).forEach(function (o) { if (hit(bx, o, 0)) c += 1; });
+        return c;
+      }
       /* beside the ray on the far side from the normal first; only if no radius is clear, on the near side */
-      [1, -1].some(function (side) { return [150, 120, 190, 95, 230, 270, 310].some(function (rad) {
-        var px = h.point.x + w.to.x * rad, py = h.point.y + w.to.y * rad;
-        var cx = px + side * away.x * (tw / 2 + 12), cy = py + side * away.y * (th / 2 + 12);
+      /* then, when the ray box or another hit crowds the ray (a short segment), nearer the hit and further off the ray */
+      /* and last, for a ray close to grazing, lifted off the surface along the label's own normal */
+      [[1, 0, 0], [-1, 0, 0], [1, 40, 0], [1, 80, 0], [-1, 40, 0], [1, 0, 55], [1, 0, 95]].some(function (sd) { var side = sd[0]; return [150, 120, 190, 95, 230, 270, 310, 70].some(function (rad) {
+        var px = h.point.x + w.to.x * rad + w.from.x * sd[2], py = h.point.y + w.to.y * rad + w.from.y * sd[2];
+        var cx = px + side * away.x * (tw / 2 + 12 + sd[1]), cy = py + side * away.y * (th / 2 + 12 + sd[1]);
         var bx = { l: cx - tw / 2, r: cx + tw / 2, t: cy - th / 2, b: cy + th / 2 };
         var dx = bx.l < 8 ? 8 - bx.l : bx.r > W - 8 ? W - 8 - bx.r : 0, dy = bx.t < 8 ? 8 - bx.t : bx.b > H - 8 ? H - 8 - bx.b : 0;
         cx += dx; cy += dy; bx = { l: bx.l + dx, r: bx.r + dx, t: bx.t + dy, b: bx.b + dy };
         var cand = { x: cx, y: cy + base, b: bx };
-        if (!best) best = cand;
         if (!placed.concat(avoid).some(function (o) { return hit(bx, o, 6); })) { best = cand; return true; }
+        var c = cost(bx);
+        if (c < bestCost) { bestCost = c; best = cand; }
         return false;
       }); });
       t.setAttribute('x', r2(best.x)); t.setAttribute('y', r2(best.y));
@@ -608,6 +705,7 @@
   }
 
   function render() {
+    fitText();
     run();
     drawMirror();
     drawBlocks();
@@ -631,7 +729,7 @@
   var panel = window.panel = SimKit.controls($('ctl'), [
     { type: 'choice', id: 'object', label: 'Object', value: DEFAULTS.object,
       options: [{ value: 'none', label: 'None' }, { value: 'mirror', label: 'Plane mirror' }, { value: 'slab', label: 'Slab' },
-        { value: 'prism', label: 'Prism' }, { value: 'semicircle', label: 'Semicircle block' }] },
+        { value: 'prism', label: 'Prism' }, { value: 'semicircle', label: 'Semicircle block' }, { value: 'periscope', label: 'Two mirrors (periscope)' }] },
     { type: 'choice', id: 'rays', label: 'Number of rays', value: DEFAULTS.rays,
       options: [{ value: '1', label: '1' }, { value: '3', label: '3' }, { value: '5', label: '5' }] },
     { type: 'slider', id: 'angle', label: 'Ray angle (degrees)', min: M.LIMITS.angle.min, max: M.LIMITS.angle.max, step: M.LIMITS.angle.step,
@@ -642,13 +740,15 @@
       value: DEFAULTS.index, format: function (v) { return S.material === 'custom' ? v.toFixed(2) : M.nText(M.MATERIALS[S.material].n); } },
     { type: 'toggle', id: 'normals', label: 'Show normals', value: DEFAULTS.normals },
     { type: 'toggle', id: 'protractor', label: 'Show protractor', value: DEFAULTS.protractor },
+    { type: 'toggle', id: 'weak', label: 'Show weak reflections', value: DEFAULTS.weak },
     { type: 'toggle', id: 'angles', label: 'Show angles', value: DEFAULTS.angles },
     { type: 'button', id: 'next', label: 'Next hit', onClick: function () { nextHit(); } }
   ], { legend: 'The ray box and the object' });
 
   function hitName(h) {
-    if (h.kind === 'mirror') return 'the mirror';
-    if (h.kind === 'back') return 'the back of the mirror';
+    var which = S.object === 'periscope' ? (h.object === 0 ? 'first ' : 'second ') : '';
+    if (h.kind === 'mirror') return 'the ' + which + 'mirror';
+    if (h.kind === 'back') return 'the back of the ' + which + 'mirror';
     return M.mediumName(h.n1, materialWord()) + ' to ' + M.mediumName(h.n2, materialWord()) + (h.face ? ' (' + h.face + ' face)' : '');
   }
   function showSide() {
@@ -656,7 +756,7 @@
     var dash = '—';
     outs.setText('hit', h ? (S.sel + 1) + ' of ' + hs.length + ': ' + hitName(h) : 'None');
     outs.setText('incidence', h && h.kind !== 'back' ? M.degText(h.thetaI) : dash);
-    outs.setText('reflection', !h || h.kind === 'back' ? dash : h.kind === 'refract' ? (Math.abs(h.n1 - h.n2) < 1e-9 ? dash : M.degText(h.thetaR) + ' (a faint reflection, not drawn)') : M.degText(h.thetaR));
+    outs.setText('reflection', !h || h.kind === 'back' ? dash : h.kind === 'refract' ? (Math.abs(h.n1 - h.n2) < 1e-9 ? dash : M.degText(h.thetaR) + weakText(h)) : M.degText(h.thetaR));
     outs.setText('refraction', h && h.kind === 'refract' ? M.degText(h.thetaT) : h && h.tir ? 'None: no light leaves' : dash);
     var atBlock = h && (h.kind === 'refract' || h.kind === 'tir');
     outs.setText('n1', atBlock ? M.nText(h.n1) : dash);
@@ -666,6 +766,7 @@
     outs.setText('does', M.behaviour(h));
     $('what').textContent = S.object === 'none' ? 'Choose an object for the ray to meet.' : (h ? M.hitWords(h, materialWord()) : 'The ray misses: drag the ray box or the ' + NOUN[S.object] + '.');
     $('prismNote').hidden = S.object !== 'prism';
+    $('weakNote').hidden = !S.weak;
     panel.disable('material', !isBlock(S.object), 'Choose a slab, prism or semicircle block first.');
     panel.disable('index', !isBlock(S.object) || S.material !== 'custom', !isBlock(S.object) ? 'Choose a slab, prism or semicircle block first.' : 'Choose Custom to set your own index.');
     panel.disable('next', hs.length < 2, 'The middle ray meets only one surface.');
@@ -676,12 +777,21 @@
     mirrorHandleDrag.setValueText('Mirror turned ' + Math.round(S.mirror.angle) + ' degrees');
     slabDrag.setValueText('Slab at ' + Math.round(S.slab.c.x) + ', ' + Math.round(S.slab.c.y) + ', turned ' + Math.round(S.slab.angle) + ' degrees');
     prismDrag.setValueText('Prism at ' + Math.round(S.prism.c.x) + ', ' + Math.round(S.prism.c.y) + ', turned ' + Math.round(S.prism.angle) + ' degrees');
+    ['a', 'b'].forEach(function (k, i) {
+      var st = S.periscope[k], nm = i ? 'Second mirror' : 'First mirror';
+      periDrag[k].setValueText(nm + ' at ' + Math.round(st.c.x) + ', ' + Math.round(st.c.y) + ', turned ' + Math.round(st.angle) + ' degrees');
+      periHandleDrag[k].setValueText(nm + ' turned ' + Math.round(st.angle) + ' degrees');
+    });
     semiDrag.setValueText('Semicircle block at ' + Math.round(S.semicircle.c.x) + ', ' + Math.round(S.semicircle.c.y) + ', turned ' + Math.round(S.semicircle.angle) + ' degrees');
     if (isBlock(S.object)) blockHandleDrag.setValueText(cap(NOUN[S.object]) + ' turned ' + Math.round(S[S.object].angle) + ' degrees');
   }
+  /* the weak reflection at a refracting hit: how much of the light arriving reflects (unpolarized Fresnel), drawn
+     when "Show weak reflections" is on */
+  function weakPct(h) { var R = M.fresnel(h.thetaI, h.n1, h.n2) * 100; return R < 9.95 ? R.toFixed(1) : String(Math.round(R)); }
+  function weakText(h) { return S.weak ? ' (weak: ' + weakPct(h) + '% of the light)' : ' (a faint reflection, not drawn)'; }
   function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
   function describe() {
-    var obj = S.object === 'mirror' ? 'a plane mirror' : isBlock(S.object) ? 'a ' + (S.material === 'custom' ? 'custom-index' : materialWord()) + ' ' + NOUN[S.object] : 'nothing in its path';
+    var obj = S.object === 'mirror' ? 'a plane mirror' : S.object === 'periscope' ? 'two parallel plane mirrors, each tilted so the ray meets it 45 degrees from the normal (a periscope)' : isBlock(S.object) ? 'a ' + (S.material === 'custom' ? 'custom-index' : materialWord()) + ' ' + NOUN[S.object] : 'nothing in its path';
     var h = selected();
     return 'A ray box aiming ' + S.angle + ' degrees from straight down at ' + obj + '. ' + (S.object === 'none' ? '' : M.hitWords(h, materialWord()));
   }
@@ -727,6 +837,34 @@
     onEnd: function () { announcer.announce('Mirror turned ' + S.mirror.angle + ' degrees. ' + sayHit(), { throttleMs: 0 }); },
     onNudge: function (dx, dy, ev) { turnObject('mirror', (dx > 0 || dy > 0 ? 1 : -1) * (ev && ev.shiftKey ? 10 : 1)); }
   });
+  /* the periscope's mirrors: drag by the body, turn by the handle or [ and ] */
+  var periDrag = {}, periHandleDrag = {};
+  ['a', 'b'].forEach(function (k, i) {
+    var nm = i ? 'Second mirror' : 'First mirror';
+    periDrag[k] = SimKit.drag(periG[k], {
+      coords: 'svg', label: nm, bounds: inStage(40), keyboardStep: 5, keyboardBig: 25,
+      position: function () { return { x: S.periscope[k].c.x, y: S.periscope[k].c.y }; },
+      onMove: function (p) { S.periscope[k].c = { x: p.x, y: p.y }; refresh(); },
+      onEnd: function () { announcer.announce(sayHit(), { throttleMs: 0 }); },
+      onNudge: function (dx, dy, ev, p) { S.periscope[k].c = { x: p.x, y: p.y }; refresh(); announcer.announce(sayHit()); }
+    });
+    periHandleDrag[k] = SimKit.drag(periHandleG[k], {
+      coords: 'svg', label: nm + ' turning handle', keyboardStep: 5, keyboardBig: 25,
+      position: function () { return mirrorHandleOf(S.periscope[k], PERI_LEN); },
+      onMove: function (p) {
+        var st = S.periscope[k];
+        st.angle = norm180(Math.round(Math.atan2(p.y - st.c.y, p.x - st.c.x) * 180 / Math.PI)); refresh();
+      },
+      onEnd: function () { announcer.announce(nm + ' turned ' + S.periscope[k].angle + ' degrees. ' + sayHit(), { throttleMs: 0 }); },
+      onNudge: function (dx, dy, ev) { turnPeri(k, (dx > 0 || dy > 0 ? 1 : -1) * (ev && ev.shiftKey ? 10 : 1)); }
+    });
+  });
+  function turnPeri(k, by) {
+    var st = S.periscope[k];
+    st.angle = norm180(st.angle + by);
+    refresh();
+    announcer.announce((k === 'a' ? 'First' : 'Second') + ' mirror turned ' + st.angle + ' degrees. ' + sayHit(), { throttleMs: 0 });
+  }
   function blockDrag(g, which, label) {
     return SimKit.drag(g, {
       coords: 'svg', label: label, bounds: inStage(60), keyboardStep: 5, keyboardBig: 25,
@@ -780,13 +918,17 @@
   prismG.addEventListener('keydown', function (ev) { bracket(ev, function (by) { turnObject('prism', by); }); });
   semiG.addEventListener('keydown', function (ev) { bracket(ev, function (by) { turnObject('semicircle', by); }); });
   blockHandleG.addEventListener('keydown', function (ev) { bracket(ev, function (by) { turnObject(S.object, by); }); });
+  ['a', 'b'].forEach(function (k) {
+    periG[k].addEventListener('keydown', function (ev) { bracket(ev, function (by) { turnPeri(k, by); }); });
+    periHandleG[k].addEventListener('keydown', function (ev) { bracket(ev, function (by) { turnPeri(k, by); }); });
+  });
 
   function sayHit() { var h = selected(); return S.object === 'none' ? 'No object.' : M.hitWords(h, materialWord()); }
 
   panel.onChange(function (id, val) {
     if (id === 'object') {
       S.object = val; home(val); refresh();
-      announcer.announce(val === 'none' ? 'No object: the ray goes straight on.' : (val === 'mirror' ? 'A plane mirror. ' : 'A ' + materialWord() + ' ' + NOUN[val] + '. ') + sayHit());
+      announcer.announce(val === 'none' ? 'No object: the ray goes straight on.' : (val === 'mirror' ? 'A plane mirror. ' : val === 'periscope' ? 'Two parallel mirrors, each tilted so the ray meets it 45 degrees from the normal: a periscope. ' : 'A ' + materialWord() + ' ' + NOUN[val] + '. ') + sayHit());
     } else if (id === 'rays') {
       S.rays = parseInt(val, 10); refresh();
       announcer.announce(S.rays + (S.rays === 1 ? ' ray.' : ' parallel rays. The angles are for the middle one.'));
@@ -805,6 +947,10 @@
       announcer.announce('Refractive index ' + M.nText(val) + '. ' + sayHit());
     } else if (id === 'normals' || id === 'protractor' || id === 'angles') {
       S[id] = !!val; refresh();
+    } else if (id === 'weak') {
+      S.weak = !!val; refresh();
+      var sh = selected();
+      announcer.announce(S.weak ? 'Weak reflections shown: where light crosses into or out of a block, a little of it reflects.' + (sh && sh.kind === 'refract' && Math.abs(sh.n1 - sh.n2) > 1e-9 ? ' At the selected hit ' + weakPct(sh) + '% of the light reflects.' : '') : 'Weak reflections hidden.');
     }
   });
   function nextHit() {
@@ -818,9 +964,9 @@
   /* ── presets and reset ── */
   function applySetup(o) {
     S.object = o.object; S.rays = o.rays; S.angle = o.angle; S.material = o.material; S.index = o.index;
-    S.normals = o.normals; S.protractor = o.protractor; S.angles = o.angles;
+    S.normals = o.normals; S.protractor = o.protractor; S.angles = o.angles; S.weak = !!o.weak;
     panel.setValues({ object: o.object, rays: String(o.rays), angle: o.angle, material: o.material, index: o.index,
-      normals: o.normals, protractor: o.protractor, angles: o.angles }, { silent: true });
+      normals: o.normals, protractor: o.protractor, angles: o.angles, weak: !!o.weak }, { silent: true });
     home(o.object);
     /* a preset may turn its block first; the box is then aimed again at the turned block */
     if (o.turn && HOME[o.object]) { S[o.object].angle = o.turn; var h = HOME[o.object]; placeBox(typeof h.aim === 'function' ? h.aim() : h.aim, h.dist, o.object === 'semicircle' ? SEMI_R + BOX_L / 2 + 20 : 90); }
@@ -839,10 +985,12 @@
       say: ' 45 degrees is past glass’s critical angle of 41.1 degrees, so no light leaves the flat face: it all reflects back into the glass.' },
     prism: { name: 'Prism', object: 'prism', rays: 1, angle: 75, turn: 20, material: 'glass', index: 1.52, normals: true, protractor: false, angles: true,
       say: ' The ray bends toward the normal going into the glass and away from it coming out, so it leaves heading in a new direction. One colour only: the colours a real prism makes are not shown.' },
+    periscope: { name: 'Periscope', object: 'periscope', rays: 1, angle: 0, material: 'glass', index: 1.52, normals: true, protractor: false, angles: true,
+      say: ' Each mirror meets the light 45 degrees from the normal and turns it through 90 degrees, so it leaves parallel to the way it came in, shifted sideways.' },
     water: { name: 'Water to air', object: 'semicircle', rays: 1, angle: 48, material: 'water', index: 1.33, normals: true, protractor: false, angles: true, sel: 1,
       say: ' The critical angle from water to air is 48.6 degrees. Turn the ray box one degree with ] to pass it.' }
   };
-  var PRESET_ORDER = ['mirror', 'slab', 'away', 'tir', 'prism', 'water'];
+  var PRESET_ORDER = ['mirror', 'slab', 'away', 'tir', 'prism', 'periscope', 'water'];
   function preset(id) {
     applySetup(PRESETS[id]);
     announcer.announce('Preset: ' + PRESETS[id].name + '. ' + sayHit() + (id === 'slab' ? ' The ray leaves the slab parallel to the way it came in, shifted sideways.' : PRESETS[id].say || ''), { throttleMs: 0 });
@@ -854,7 +1002,7 @@
   presetSel.addEventListener('change', function () { if (this.value) preset(this.value); this.value = ''; });
   function reset() {
     applySetup({ object: DEFAULTS.object, rays: 1, angle: DEFAULTS.angle, material: DEFAULTS.material, index: DEFAULTS.index,
-      normals: DEFAULTS.normals, protractor: DEFAULTS.protractor, angles: DEFAULTS.angles });
+      normals: DEFAULTS.normals, protractor: DEFAULTS.protractor, angles: DEFAULTS.angles, weak: DEFAULTS.weak });
     announcer.announce('Back to the start. ' + sayHit(), { throttleMs: 0 });
   }
   $('reset').addEventListener('click', reset);
@@ -883,6 +1031,121 @@
   function ask() { if (gate.open === null || gate.revealed) gate.next(); }
   $('ask').addEventListener('click', ask);
 
+  /* ── the observation sheet (S20 part 3) ──
+     One Letter page: the setup and the stage as it is now, a protractor grid to draw the incident ray, the normal and
+     the reflected (or refracted) ray on, the table of incidence, reflection and refraction at three settings, and the
+     formulas. The table's numbers come from the model (the law of reflection; Snell's law from air into the chosen
+     material); on the student sheet only the angle of incidence is filled in, on the teacher's key every cell. Built
+     from elements, never markup strings. */
+  var SHEET_ANGLES = [20, 40, 60];
+  function sh(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function sheetRows(key) {
+    var block = isBlock(S.object), n = blockIndex();
+    var rows = SHEET_ANGLES.map(function (i) {
+      var row = [M.degText(i), key ? M.degText(i) : ''];
+      if (block) row.push(key ? M.degText(M.snell(i, M.AIR, n)) : '');
+      return row;
+    });
+    rows.push(block ? ['', '', ''] : ['', '']);
+    return rows;
+  }
+  /* the protractor grid: a light square grid, the surface across the middle, the dotted normal, and a protractor with a
+     tick every 10 degrees, numbered from the NORMAL (0 along it, 90 along the surface) in all four quarters */
+  function protractorGrid() {
+    var g = document.createElementNS(NS, 'svg');
+    g.setAttribute('viewBox', '0 0 300 300');
+    g.setAttribute('role', 'img');
+    g.setAttribute('aria-label', 'A protractor grid: the surface across the middle, the normal up and down through its centre, and the angles from the normal every 10 degrees.');
+    var C = 150, R = 118;
+    for (var v = 0; v <= 300; v += 15) {
+      el('line', { x1: v, y1: 0, x2: v, y2: 300, stroke: '#bbb', 'stroke-width': 0.6 }, g);
+      el('line', { x1: 0, y1: v, x2: 300, y2: v, stroke: '#bbb', 'stroke-width': 0.6 }, g);
+    }
+    el('circle', { cx: C, cy: C, r: R, fill: 'none', stroke: '#000', 'stroke-width': 1.2 }, g);
+    for (var d = 0; d < 360; d += 10) {
+      var a = d * Math.PI / 180, big = d % 30 === 0, r0 = R - (big ? 12 : 6);
+      el('line', { x1: r2(C + Math.sin(a) * r0), y1: r2(C - Math.cos(a) * r0), x2: r2(C + Math.sin(a) * R), y2: r2(C - Math.cos(a) * R), stroke: '#000', 'stroke-width': big ? 1.4 : 0.8 }, g);
+      var fromNormal = d <= 90 ? d : d <= 180 ? 180 - d : d <= 270 ? d - 180 : 360 - d;
+      /* 30 and 60 in each quarter; 0 and 90 would sit on the normal and the surface, which are named instead */
+      if (big && (fromNormal === 30 || fromNormal === 60)) {
+        var rt = R - 27;
+        el('text', { x: r2(C + Math.sin(a) * rt), y: r2(C - Math.cos(a) * rt + 5), 'text-anchor': 'middle', 'font-size': 14, fill: '#000', 'data-sheet-text': '1' }, g, fromNormal + '°');
+      }
+    }
+    el('line', { x1: 4, y1: C, x2: 296, y2: C, stroke: '#000', 'stroke-width': 2.4 }, g);
+    el('line', { x1: C, y1: 4, x2: C, y2: 296, stroke: '#000', 'stroke-width': 1.4, 'stroke-dasharray': '2 4' }, g);
+    el('text', { x: 292, y: C - 6, 'text-anchor': 'end', 'font-size': 14, fill: '#000', 'font-weight': 700, 'data-sheet-text': '1' }, g, 'surface');
+    el('text', { x: C + 6, y: 18, 'font-size': 14, fill: '#000', 'font-weight': 700, 'data-sheet-text': '1' }, g, 'normal');
+    return g;
+  }
+  function buildSheet() {
+    var key = $('sheetKind').value === 'key', block = isBlock(S.object), n = blockIndex();
+    var matName = S.material === 'custom' ? 'Custom' : M.MATERIALS[S.material].label;
+    var objName = { none: 'None', mirror: 'A plane mirror', periscope: 'Two mirrors (a periscope)' }[S.object] || (matName + ' ' + NOUN[S.object]);
+    var setup = [{ label: 'Object', value: objName }];
+    if (block) setup.push({ label: 'Refractive index', value: 'n = ' + M.nText(n) });
+    setup.push({ label: 'Ray angle', value: S.angle + '° from straight down' });
+    var h0 = selected();
+    if (h0 && h0.kind !== 'back') setup.push({ label: 'Selected hit', value: 'incidence ' + M.degText(h0.thetaI) + (h0.kind === 'refract' ? ', refraction ' + M.degText(h0.thetaT) : h0.tir ? ', total internal reflection' : ', reflection ' + M.degText(h0.thetaR)) });
+    var cols = ['Angle of incidence', 'Angle of reflection'];
+    if (block) cols.push('Angle of refraction');
+    var sheet = SimKit.observationSheet({
+      title: 'Light and mirrors: observation sheet' + (key ? ' (teacher’s key)' : ''),
+      learningGoal: 'Light reflects off a surface at the same angle it arrives, and bends when it crosses into a material with a different refractive index. Every angle is measured from the normal.',
+      setup: setup,
+      picture: svg,
+      pictureAlt: describe(),
+      prompts: [
+        { label: block ? 'What happened to the ray going into the ' + matName.toLowerCase() + ', and how do you know? Use the angles you measured.' : 'What happened to the ray at the mirror, and how do you know? Use the angles you measured.', lines: 2 }
+      ],
+      tables: [{ caption: block ? 'From air into ' + matName.toLowerCase() + ' (n = ' + M.nText(n) + '); the last row is your own angle' : 'A plane mirror; the last row is your own angle',
+        cols: cols, rows: sheetRows(key) }]
+    });
+    /* the grid on the left; the table and the formulas on the right; after the setup and the picture */
+    var row = sh('div', 'rb-sheet-row');
+    var grid = sh('div', 'rb-sheet-grid');
+    grid.appendChild(sh('h2', 'sim-sheet-h', 'Protractor grid'));
+    grid.appendChild(sh('p', '', 'Angles are from the normal. Draw a ray arriving at 40°, then the ' + (block ? 'refracted' : 'reflected') + ' ray. Label both angles.'));
+    grid.appendChild(protractorGrid());
+    var right = sh('div', 'rb-sheet-right');
+    right.appendChild(sheet.querySelector('.sim-sheet-data'));
+    var form = sh('div', 'rb-sheet-formulas');
+    form.appendChild(sh('h2', 'sim-sheet-h', 'Formulas'));
+    var ul = sh('ul');
+    ['Law of reflection: angle of reflection = angle of incidence.',
+      'Snell’s law: n₁ × sin(incidence) = n₂ × sin(refraction).',
+      'Critical angle (only into a lower index): sin(critical) = n₂ ÷ n₁. At a larger angle of incidence, all the light reflects.',
+      'n: air 1.00, water 1.333, acrylic 1.49, glass 1.52.'
+    ].forEach(function (t) { ul.appendChild(sh('li', '', t)); });
+    form.appendChild(ul);
+    if (key) right.appendChild(sh('p', 'rb-sheet-key', block ? 'Key: refraction by Snell’s law, air (n = 1.00) into n = ' + M.nText(n) + '.' : 'Key: reflection equals incidence.'));
+    right.appendChild(form);
+    row.appendChild(grid); row.appendChild(right);
+    var first = sheet.querySelector('.sim-sheet-prompt');
+    sheet.insertBefore(row, first);
+    /* the stage's text is painted stroke first (a halo in the card colour, then the ink); the kit's copy writes each
+       node's paint but not paint-order, so put it back or the halo covers the letters on paper */
+    [].forEach.call(sheet.querySelectorAll('.sim-sheet-picture text'), function (t) { t.setAttribute('paint-order', 'stroke'); });
+    return sheet;
+  }
+  /* Print builds the sheet and prints; Preview builds it and opens the kit's preview; Ctrl+P, which presses neither,
+     gets the sheet on beforeprint (the same three ways in as SimKit.mountPrint, written out so the preview-adopters
+     suite can hold the wiring, as 141 and 146 do) */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var fresh = false;
+  function buildPrint() {
+    var area = $('printArea');
+    while (area.firstChild) area.removeChild(area.firstChild);
+    area.appendChild(buildSheet());
+    return true;
+  }
+  function printIt() { buildPrint(); fresh = true; try { window.print(); } finally { fresh = false; } }
+  $('print').addEventListener('click', printIt);
+  $('preview').addEventListener('click', function () {
+    if (buildPrint()) PrintKit.preview({ trigger: $('preview'), onPrint: function () { printIt(); } });
+  });
+  window.addEventListener('beforeprint', function () { if (!fresh) buildPrint(); });
+
   /* ── snapshot ── */
   $('shot').addEventListener('click', function () {
     SimKit.snapshot.save($('stage'), { filename: 'light-and-mirrors-' + S.object + '-' + S.angle + '-degrees', width: W,
@@ -898,7 +1161,9 @@
 
   /* for the suite */
   window.rb = { state: S, refresh: refresh, preset: preset, reset: reset, setAngle: function (a) { setAngle(a); panel.set('angle', S.angle, { silent: true }); refresh(); },
-    selected: selected, hits: hitsOfMiddle, labels: function () { return labelEls; }, describe: describe, presets: PRESETS };
+    selected: selected, hits: hitsOfMiddle, labels: function () { return labelEls; }, describe: describe, presets: PRESETS,
+    buildSheet: buildSheet, sheetRows: sheetRows };
+  window.addEventListener('resize', function () { var before = FS; fitText(); if (FS !== before) refresh(); });
 
   home(S.object);
   refresh();

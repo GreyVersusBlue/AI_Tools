@@ -29,27 +29,36 @@
      the ruler and Reveal. Part 2 (AI-276): the triple-beam balance (three beams, the front one magnified, and "Set
      the riders yourself": three riders dragged or stepped by key, notch by notch) and the thermometer, the balance
      question, the "Worked out" readout (the riders added, or the ruler's end minus its start) and a unit on every
-     scale. Part 3, still to come (BACKLOG.md's 147 section): the worksheet generator and the eye-level demo.
+     scale. Part 3 (AI-293): the worksheet generator (6 to 20 items, the instruments ticked, the sheet number shown
+     and editable; each item drawn by the same function as the stage, its answer key on a page of its own, the key
+     alone, and a one-page "How to read" card), all printed through the print kit with Preview; a ?sim= share link
+     (the instrument, the reading's number and the worksheet's settings, never the reading); the eye-level demo, a
+     side view of a cylinder with an eye above, level with and below the surface (no number on it); and part 2's
+     verifier carry-overs (the beams' numbers in the regular weight, the side column under the stage below 1100 px
+     so stage text stays 24 px and up, the thermometer's tip says to read level with the top of the column).
 
      Every number comes from ONE place, Tools/lab-bench/lb-model.js (BenchModel), pure and held by
      Tools/lab-bench/test/lb-model.test.mjs: the scales, the rule (read to the smallest mark, estimate half a mark;
      every true value is a whole number of half divisions; the accepted range is the value plus or minus half the
      smallest division), the seeded readings (Grouping.rng, never Math.random), the practice run and the tips.
      Every picture comes from ONE function, Tools/lab-bench/lb-draw.js's BenchDraw.drawInstrument, which the
-     worksheet will call too.
+     worksheet and the card call too, so a printed item is drawn exactly as the stage would draw its key's value.
 
      THE READING NEVER REACHES TEXT BEFORE REVEAL: not the readouts, not the picture's aria-label (which names only
      the instrument: "Graduated cylinder, 100 millilitre"), not a <title>, not an announcement, not the snapshot's
-     file name or caption. The smoke suite reads the page's text and every aria-label for it.
+     file name or caption, not a share link. The smoke suite reads the page's text and every aria-label for it.
+     (A printed worksheet's key is in #printArea, which is never shown on screen; its items are other readings.)
 
      Nothing is stored on this device (a sim writes no localStorage); the page opens at the 100 mL cylinder,
-     Reading #1. -->
+     Reading #1, or at what a ?sim= link carries. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/base.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/sim-kit.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
 <style>
   [hidden] { display: none !important; }
   body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
@@ -60,16 +69,28 @@
   .lb-start { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 1rem; max-width: 100%; min-width: 0; }
   .lb-start select { font: inherit; padding: 0.35rem 0.4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); max-width: 100%; min-width: 0; }
 
-  /* the picture's own colours, scoped to the picture (no new :root tokens) */
-  #svg { --lb-liquid: #9cc7ef; --lb-surface: #1f5fa8; --lb-glass: #eef4f8; --lb-glass-edge: #b9c6d0; --lb-wood: #f3dfa8;
+  /* below 1100 px wide the side column goes under the stage, so the stage keeps its size: at 1024 x 768 beside a
+     320 px column it drew its 30 px text at 21.6 px. The stage is then as wide as the window's height leaves room
+     for under the header and toolbar (16rem), and never under 720 px, where 30 px text draws at 24 px: at 1024 x 768
+     that is 768 px wide, 25.6 px text, and the stage whole on screen */
+  @media (max-width: 1099px) {
+    .sim-app { grid-template-columns: minmax(0, 1fr); }
+    .sim-app:not(.is-fullscreen) .sim-stage { width: min(100%, max(720px, calc((100vh - 16rem) * 1.5))); }
+  }
+
+  /* the picture's own colours, scoped to the picture (no new :root tokens); a printed picture (.lb-sheet-svg) keeps
+     the light ones and black ink whatever the theme, on its white paper */
+  #svg, .lb-sheet-svg { --lb-liquid: #9cc7ef; --lb-surface: #1f5fa8; --lb-glass: #eef4f8; --lb-glass-edge: #b9c6d0; --lb-wood: #f3dfa8;
     --lb-object: #c0392b; --lb-guide: #6a2c91; --lb-metal: #8a949e; --lb-sample: #c9a46b; --lb-beam: #f4f6f8; --lb-rider: #e8b931;
     --lb-alcohol: #c0392b; }
   [data-theme="dark"] #svg { --lb-liquid: #2a5f8f; --lb-surface: #9cc7ef; --lb-glass: #1e2833; --lb-glass-edge: #55606b; --lb-wood: #5a4a24;
     --lb-object: #ef7a6c; --lb-guide: #c08ae6; --lb-metal: #6b7580; --lb-sample: #8a6d3e; --lb-beam: #2a323b; --lb-rider: #a07c12;
     --lb-alcohol: #ef7a6c; }
-  #svg text { fill: var(--ink); }
-  #svg .lb-num { font-size: 32px; font-weight: 700; }
-  #svg .lb-cap { font-size: 30px; font-weight: 700; }
+  .lb-sheet-svg { --ink: #000; --muted: #555; }
+  #svg text, .lb-sheet-svg text { fill: var(--ink); }
+  .lb-sheet-svg text { font-family: system-ui, sans-serif; }
+  #svg .lb-num, .lb-sheet-svg .lb-num { font-size: 32px; font-weight: 700; }
+  #svg .lb-cap, .lb-sheet-svg .lb-cap { font-size: 30px; font-weight: 700; }
   .lb-tick { stroke: var(--ink); stroke-width: 2.5; }
   .lb-tick-long { stroke-width: 3.5; }
   .lb-tick-fine { stroke-width: 1.2; }
@@ -84,7 +105,9 @@
   .lb-rulerbody { fill: var(--lb-wood); stroke: var(--ink); stroke-width: 1.5; }
   .lb-object { fill: var(--lb-object); }
   .lb-guide { stroke: var(--lb-guide); stroke-width: 3; stroke-dasharray: 10 6; }
-  #svg .lb-num-beam { font-size: 30px; }
+  /* a beam's numbers in the regular weight: the 10 g beam's "90" and "100" are 60 px apart, and bold DejaVu
+     all but closed the gap (part 2's verifier) */
+  #svg .lb-num-beam, .lb-sheet-svg .lb-num-beam { font-size: 30px; font-weight: 400; }
   .lb-metal { fill: var(--lb-metal); }
   .lb-sample { fill: var(--lb-sample); stroke: var(--ink); stroke-width: 1.5; }
   .lb-beamface { fill: var(--lb-beam); stroke: var(--ink); stroke-width: 1.5; }
@@ -96,6 +119,42 @@
   /* "Set the riders yourself": a clear box over each rider takes the pointer and the keys */
   .lb-handle { fill: transparent; stroke: none; }
   .lb-handle:focus-visible, .lb-handle.sim-dragging { stroke: var(--lb-guide); stroke-width: 3; stroke-dasharray: 6 4; }
+  /* the eye-level demo */
+  .lb-eyeball { fill: var(--card); stroke: var(--ink); stroke-width: 3; }
+  .lb-pupil { fill: var(--ink); }
+  .lb-sight { stroke-width: 3; }
+  .lb-sight-dot { fill: var(--lb-guide); stroke: var(--ink); stroke-width: 1.5; }
+
+  /* the worksheet card */
+  .lb-ws { border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem 0.8rem; display: flex; flex-direction: column; gap: 0.5rem; }
+  .lb-ws h2 { margin: 0; font-size: 1.3rem; }
+  .lb-ws label, .lb-ws legend { font-size: 1.05rem; }
+  .lb-ws fieldset { margin: 0; padding: 0.3rem 0.6rem; border: 1px solid var(--line); border-radius: 6px; display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; }
+  .lb-ws input[type="number"] { font: inherit; width: 7.5rem; max-width: 100%; padding: 0.25rem 0.35rem; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); }
+  .lb-ws .lb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin: 0; }
+  .lb-ws .lb-row > label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+
+  /* the printed sheets (only ever on paper or in the preview: #printArea is not shown on screen) */
+  .lb-print { font-family: system-ui, sans-serif; font-size: 11pt; line-height: 1.3; }
+  .lb-print h1 { font-size: 17pt; margin: 0 0 0.04in; }
+  .lb-print h2 { font-size: 13pt; margin: 0 0 0.04in; }
+  .lb-print p { margin: 0 0 0.05in; }
+  .lb-ws-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.05in 0.3in; margin: 0 0 0.05in; }
+  .lb-ws-rule { font-size: 10pt; }
+  .lb-ws-row { display: flex; gap: 0.3in; break-inside: avoid; margin: 0 0 0.12in; }
+  .lb-ws-item, .lb-card-item { padding-top: 0.04in; }
+  .lb-ws-item { flex: 1 1 0; min-width: 0; }
+  .lb-ws-item .lb-ws-q { font-weight: 700; margin: 0 0 0.03in; }
+  .lb-print .lb-sheet-svg { display: block; width: 3.2in; max-width: 100%; height: auto; margin: 0 auto; border: 1pt solid #000; }
+  .lb-ws-ans { margin: 0.06in 0 0; font-size: 12pt; }
+  .lb-key-after { break-before: page; }
+  .lb-key-table { width: 100%; border-collapse: collapse; font-size: 10pt; }
+  .lb-key-table th, .lb-key-table td { border: 1pt solid #000; padding: 0.03in 0.05in; text-align: left; vertical-align: top; }
+  .lb-key-table tr { break-inside: avoid; }
+  .lb-card-row { display: flex; gap: 0.3in; break-inside: avoid; margin: 0 0 0.1in; }
+  .lb-card-item { flex: 1 1 0; min-width: 0; }
+  .lb-card-item ol { margin: 0.04in 0 0; padding-left: 0.22in; font-size: 10pt; }
+  .lb-card-item li { margin: 0 0 0.02in; }
 
   /* the readouts are read from the back of the room: 24 px and up */
   #outs .sim-readouts, #outs .sim-readout > .sim-label { font-size: 1.5rem; }
@@ -131,8 +190,10 @@
     <button type="button" class="sim-btn" id="reveal">Reveal</button>
     <button type="button" class="sim-btn" id="ask">Predict</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
   </div>
+  <p class="share-note" id="shareNote" hidden></p>
   <div id="simApp" class="sim-app">
     <div id="stage" class="sim-stage paper-sheet">
       <svg id="svg" viewBox="0 0 900 600" role="img" aria-label="Graduated cylinder, 100 millilitre"></svg>
@@ -141,11 +202,40 @@
       <div id="outs"></div>
       <p id="tip" class="lb-tip" hidden></p>
       <div id="ctl"></div>
+      <section class="lb-ws" aria-labelledby="wsHead">
+        <h2 id="wsHead">Worksheet</h2>
+        <p class="lb-row"><label for="wsCount">Items <input type="number" id="wsCount" min="6" max="20" step="1" value="10"></label></p>
+        <fieldset id="wsKinds">
+          <legend>Instruments</legend>
+          <label><input type="checkbox" value="cyl10" checked> 10 mL cylinder</label>
+          <label><input type="checkbox" value="cyl25"> 25 mL cylinder</label>
+          <label><input type="checkbox" value="cyl50"> 50 mL cylinder</label>
+          <label><input type="checkbox" value="cyl100" checked> 100 mL cylinder</label>
+          <label><input type="checkbox" value="balance"> Balance</label>
+          <label><input type="checkbox" value="thermo"> Thermometer</label>
+          <label><input type="checkbox" value="ruler" checked> Ruler</label>
+        </fieldset>
+        <p class="lb-row"><label for="wsSeed">Sheet number <input type="number" id="wsSeed" min="1" max="999999" step="1" value="1"></label>
+          <button type="button" class="sim-btn" id="wsNew">New sheet number</button></p>
+        <p class="lb-note-side" id="wsSay">The same sheet number makes the same sheet on any computer.</p>
+        <p class="lb-row"><button type="button" class="secondary sim-btn" id="previewSheet">Preview worksheet</button>
+          <button type="button" class="sim-btn" id="printSheet">Print worksheet</button></p>
+        <p class="lb-row"><button type="button" class="secondary sim-btn" id="previewKey">Preview key</button>
+          <button type="button" class="sim-btn" id="printKey">Print key</button></p>
+        <p class="lb-row"><button type="button" class="secondary sim-btn" id="previewCard">Preview card</button>
+          <button type="button" class="sim-btn" id="printCard">Print “How to read” card</button></p>
+      </section>
       <p class="lb-note-side" id="rule"></p>
-      <p class="lb-note-side">Keys: N new reading, R reveal, G guide lines, P a question for the class, F fullscreen. Setting the riders yourself: Tab to a rider, then the arrow keys move it one step (a notch; on the front beam, one 0.1 g mark). Shift: a bigger step.</p>
+      <p class="lb-note-side">Keys: N new reading, R reveal, G guide lines, E the eye level demo (cylinders), P a question for the class, F fullscreen. Setting the riders yourself: Tab to a rider, then the arrow keys move it one step (a notch; on the front beam, one 0.1 g mark). Shift: a bigger step.</p>
     </div>
   </div>
 </main>
+<div id="printArea" class="pk-paper"></div>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
+<script src="../_shared/print-kit.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/grouping.js"></script>
@@ -172,6 +262,7 @@
     revealed: false,
     reveals: 0,
     guides: false,
+    eye: false,             /* the cylinder's eye-level demo (part 3) */
     setRiders: false,       /* the balance: "Set the riders yourself" */
     riders: { r500: 0, r100: 0, front: 0 }
   };
@@ -211,11 +302,20 @@
   }
 
   function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+  /* the eye-level demo is the cylinder's: it takes the stage while it is on and a cylinder is shown */
+  function eyeOn() { return S.eye && M.inst(current().instrument).kind === 'cylinder'; }
+  var EYE_NAME = 'Eye level demo: a side view of a graduated cylinder, with an eye above, level with and below the liquid’s surface. ' +
+    'From above, the surface lines up with a mark that is too high; from below, with one that is too low; level, with the right one.';
   function render() {
     var r = current();
     clear(pic);
-    BenchDraw.drawInstrument(pic, r.instrument, r.value, { start: r.start, riders: r.riders, guides: S.guides, prefix: 'stage' });
-    svg.setAttribute('aria-label', pictureName(r));
+    if (eyeOn()) {
+      BenchDraw.drawEyeDemo(pic);
+      svg.setAttribute('aria-label', EYE_NAME + (S.revealed ? ' Revealed: ' + r.text + ', accepted ' + r.rangeText + '.' : ''));
+    } else {
+      BenchDraw.drawInstrument(pic, r.instrument, r.value, { start: r.start, riders: r.riders, guides: S.guides, prefix: 'stage' });
+      svg.setAttribute('aria-label', pictureName(r));
+    }
     syncHandles();
   }
 
@@ -305,7 +405,8 @@
     { type: 'choice', id: 'rulerStart', label: 'Object starts at', value: 'zero',
       options: [{ value: 'zero', label: 'The 0 mark' }, { value: 'off', label: 'Not zero' }] },
     { type: 'toggle', id: 'setRiders', label: 'Set the riders yourself', value: false },
-    { type: 'toggle', id: 'guides', label: 'Show guide lines', value: false }
+    { type: 'toggle', id: 'guides', label: 'Show guide lines', value: false },
+    { type: 'toggle', id: 'eye', label: 'Eye level demo', value: false }
   ], { legend: 'The instrument' });
 
   function showPanel() {
@@ -314,6 +415,8 @@
     panel.set('rulerStart', S.rulerStart, { silent: true });
     panel.set('setRiders', S.setRiders && S.practice === null, { silent: true });
     panel.set('guides', S.guides, { silent: true });
+    panel.set('eye', S.eye && S.kind === 'cylinder', { silent: true });
+    panel.control('eye').hidden = S.kind !== 'cylinder';
     panel.control('size').hidden = S.kind !== 'cylinder';
     panel.control('rulerStart').hidden = S.kind !== 'ruler';
     panel.control('setRiders').hidden = S.kind !== 'balance';
@@ -342,6 +445,7 @@
   function show(change) {
     S.revealed = false;
     change();
+    if (S.kind !== 'cylinder') S.eye = false;
     refresh();
     announcer.announce(sayShown(), { throttleMs: 0 });
   }
@@ -366,6 +470,11 @@
     refresh();
     var work = workText(r);
     announcer.announce(readingName() + ' is ' + r.text + '. ' + (work ? work + '. ' : '') + 'Accepted: ' + r.rangeText + '. ' + M.tip(r.instrument), { throttleMs: 0 });
+  }
+  function setEye(on) {
+    S.eye = !!on && S.kind === 'cylinder';
+    refresh();
+    announcer.announce(S.eye ? 'Eye level demo on: a side view of the cylinder with three eyes.' : 'Eye level demo off.', { throttleMs: 0 });
   }
   function setGuides(on) {
     S.guides = !!on;
@@ -399,6 +508,7 @@
   $('preset').addEventListener('change', function () { var v = this.value; this.value = ''; if (v) preset(v); });
   panel.onChange(function (id, val) {
     if (id === 'guides') { setGuides(val); return; }
+    if (id === 'eye') { setEye(val); return; }
     if (id === 'setRiders') { setByHand(val); return; }
     show(function () {
       S.practice = null;
@@ -414,7 +524,7 @@
       { id: 'meniscus', question: 'The water in the cylinder curves up at the edges. Which part do we read?',
         choices: [{ id: 'top', label: 'The top of the curve' }, { id: 'bottom', label: 'The bottom of the curve' }, { id: 'wall', label: 'The water on the glass wall' }],
         answer: 'bottom',
-        explain: 'The bottom of the curve. Water clings to the glass and climbs it a little, so the surface is curved (the meniscus). Read the flat bottom of the curve, in the middle, with your eye level with it.' },
+        explain: 'The bottom of the curve. Water clings to the glass and climbs it a little, so the surface is curved (the meniscus). Read the lowest point of the curve, in the middle, with your eye level with it.' },
       { id: 'rider', question: 'Which rider on the triple-beam balance do we set first?',
         choices: [{ id: 'r500', label: 'The 100 g rider' }, { id: 'r100', label: 'The 10 g rider' }, { id: 'front', label: 'The front beam' }],
         answer: 'r500',
@@ -444,17 +554,211 @@
   window.mounted = SimKit.mountStage($('simApp'), {
     fullscreenButton: $('full'),
     gate: gate,
-    hotkeys: { n: newReading, r: reveal, g: function () { setGuides(!S.guides); } }
+    hotkeys: { n: newReading, r: reveal, g: function () { setGuides(!S.guides); }, e: function () { if (S.kind === 'cylinder') setEye(!S.eye); } }
   });
 
   $('rule').textContent = M.RULE + ' The accepted range is the true value plus or minus half the smallest division.';
 
+  /* ── the worksheet (part 3): its settings are the form, and a ?sim= link; nothing is stored ── */
+  var wsCount = $('wsCount'), wsSeed = $('wsSeed'), wsKinds = $('wsKinds');
+  function kindBoxes() { return [].slice.call(wsKinds.querySelectorAll('input[type="checkbox"]')); }
+  function readSheetForm() {
+    return M.sheetSettings({ count: wsCount.value, seed: wsSeed.value,
+      instruments: kindBoxes().filter(function (b) { return b.checked; }).map(function (b) { return b.value; }) });
+  }
+  function writeSheetForm(st) {
+    wsCount.value = String(st.count);
+    wsSeed.value = String(st.seed);
+    kindBoxes().forEach(function (b) { b.checked = st.instruments.indexOf(b.value) >= 0; });
+  }
+  /* a typed value outside the limits is put back inside them, where the teacher can see it */
+  function tidySheetForm() { writeSheetForm(readSheetForm()); }
+  wsCount.addEventListener('change', tidySheetForm);
+  wsSeed.addEventListener('change', tidySheetForm);
+  wsKinds.addEventListener('change', tidySheetForm);
+  $('wsNew').addEventListener('click', function () {
+    wsSeed.value = String(Grouping.newSeed() % M.SEED_MAX + 1);
+    announcer.announce('Sheet number ' + wsSeed.value + '.', { throttleMs: 0 });
+  });
+
+  /* ── the printed sheets, built from elements (never markup strings) into #printArea ── */
+  function h(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  /* one picture on paper: the stage's own drawing, at the value given, named by its instrument only */
+  function paperPicture(id, value, o, prefix, name) {
+    var p = document.createElementNS(NS, 'svg');
+    p.setAttribute('viewBox', '0 0 900 600');
+    p.setAttribute('class', 'lb-sheet-svg');
+    p.setAttribute('role', 'img');
+    p.setAttribute('aria-label', name);
+    BenchDraw.drawInstrument(p, id, value, { start: o.start, riders: o.riders, guides: !!o.guides, prefix: prefix });
+    return p;
+  }
+  function itemName(r) {
+    var i = M.inst(r.instrument);
+    if (i.kind === 'ruler') return i.name + (r.start === 0 ? ', from the 0 mark' : ', not from zero');
+    return i.name;
+  }
+  /* the key's shorter name, so that a row of the key is one line and 20 of them fit a page under any font */
+  function keyName(r) {
+    var i = M.inst(r.instrument);
+    if (i.kind === 'cylinder') return i.max + ' mL cylinder';
+    if (i.kind === 'ruler') return r.start === 0 ? 'Ruler from 0' : 'Ruler not from 0';
+    return i.kind === 'balance' ? 'Balance' : 'Thermometer';
+  }
+  function inPairs(list, rowCls, make) {
+    var out = [];
+    for (var k = 0; k < list.length; k += 2) {
+      var row = h('div', rowCls);
+      row.appendChild(make(list[k], k));
+      if (list[k + 1]) row.appendChild(make(list[k + 1], k + 1));
+      out.push(row);
+    }
+    return out;
+  }
+  function sheetHead(root, title, st) {
+    root.appendChild(h('h1', '', title));
+    var head = h('div', 'lb-ws-head');
+    head.appendChild(h('p', '', 'Name ____________________________'));
+    head.appendChild(h('p', '', 'Date ______________'));
+    head.appendChild(h('p', '', 'Sheet ' + st.seed + ' · ' + st.count + ' items'));
+    root.appendChild(head);
+  }
+  function buildWorksheet(st) {
+    var sh = M.sheet(st.seed, { count: st.count, instruments: st.instruments });
+    var root = h('div', 'lb-print lb-ws-sheet');
+    sheetHead(root, 'Read the instrument', st);
+    root.appendChild(h('p', 'lb-ws-rule', M.RULE));
+    inPairs(sh.items, 'lb-ws-row', function (r, k) {
+      var item = h('div', 'lb-ws-item');
+      item.appendChild(h('p', 'lb-ws-q', (k + 1) + '. ' + itemName(r)));
+      item.appendChild(paperPicture(r.instrument, r.value, { start: r.start }, 'ws' + (k + 1), 'Item ' + (k + 1) + ': ' + itemName(r)));
+      item.appendChild(h('p', 'lb-ws-ans', 'Reading: ____________ ' + M.inst(r.instrument).unit));
+      return item;
+    }).forEach(function (row) { root.appendChild(row); });
+    return root;
+  }
+  /* the key: on a page of its own, after the sheet or alone */
+  function buildKey(st, after) {
+    var sh = M.sheet(st.seed, { count: st.count, instruments: st.instruments });
+    var root = h('div', 'lb-print lb-key' + (after ? ' lb-key-after' : ''));
+    root.appendChild(h('h1', '', 'Answer key: sheet ' + st.seed));
+    root.appendChild(h('p', '', 'The best answer is the true value. Any reading in the accepted range counts as right: the true value plus or minus half the smallest division.'));
+    var t = h('table', 'lb-key-table'), hr = h('tr'), tb = h('tbody'), th = h('thead');
+    ['Item', 'Instrument', 'Reading', 'Accepted range', 'Worked out'].forEach(function (c) { var x = h('th', '', c); x.setAttribute('scope', 'col'); hr.appendChild(x); });
+    th.appendChild(hr);
+    t.appendChild(th);
+    sh.items.forEach(function (r, k) {
+      var tr = h('tr');
+      [String(k + 1), keyName(r), r.text, r.rangeText, workText(r)].forEach(function (c) { tr.appendChild(h('td', '', c)); });
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    root.appendChild(t);
+    return root;
+  }
+  /* the one-page "How to read" card: a worked example of each instrument, guide lines on */
+  function buildCard() {
+    var root = h('div', 'lb-print lb-card');
+    root.appendChild(h('h1', '', 'How to read the instruments'));
+    root.appendChild(h('p', 'lb-ws-rule', M.RULE + ' Your answer is right if it is within half of the smallest mark of the true reading.'));
+    inPairs(M.HOW_TO, 'lb-card-row', function (ex, k) {
+      var item = h('div', 'lb-card-item');
+      item.appendChild(h('h2', '', ex.title));
+      item.appendChild(paperPicture(ex.instrument, ex.value, { start: ex.start, guides: true }, 'card' + (k + 1), ex.title + ', a worked example'));
+      var ol = h('ol');
+      ex.steps.forEach(function (step) { ol.appendChild(h('li', '', step)); });
+      item.appendChild(ol);
+      return item;
+    }).forEach(function (row) { root.appendChild(row); });
+    return root;
+  }
+
+  /* Print builds its sheet and prints; Preview builds it and opens the kit's preview; Ctrl+P, which presses
+     neither, gets on beforeprint the last of the three a button asked for (the worksheet and its key until one
+     has), rebuilt from the form as it is now */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var fresh = false, lastWhich = 'sheet';
+  function build(which) {
+    var area = $('printArea'), st = readSheetForm();
+    lastWhich = which;
+    writeSheetForm(st);
+    while (area.firstChild) area.removeChild(area.firstChild);
+    if (which === 'card') area.appendChild(buildCard());
+    else if (which === 'key') area.appendChild(buildKey(st, false));
+    else { area.appendChild(buildWorksheet(st)); area.appendChild(buildKey(st, true)); }
+    return true;
+  }
+  function printIt(which) { build(which); fresh = true; try { window.print(); } finally { fresh = false; } }
+  function previewFor(which, btn) {
+    if (build(which)) PrintKit.preview({ trigger: btn, onPrint: function () { printIt(which); } });
+  }
+  [['sheet', 'previewSheet', 'printSheet'], ['key', 'previewKey', 'printKey'], ['card', 'previewCard', 'printCard']].forEach(function (w) {
+    $(w[2]).addEventListener('click', function () { printIt(w[0]); });
+    $(w[1]).addEventListener('click', function () { previewFor(w[0], this); });
+  });
+  window.addEventListener('beforeprint', function () { if (!fresh) build(lastWhich); });
+
+  /* ── share: the instrument, the reading's number and the worksheet ride in ?sim=; never the reading itself,
+     never whether it was revealed; nothing is stored on this device ── */
+  var shareNote = $('shareNote');
+  var KINDS = ['cylinder', 'balance', 'thermo', 'ruler'];
+  function wholeIn(v, lo, hi) { return typeof v === 'number' && isFinite(v) && v >= lo && v <= hi ? Math.floor(v) : null; }
+  var link = window.simState = SimKit.state({
+    tool: 'virtual-lab-bench',
+    get: function () {
+      var st = readSheetForm();
+      return { i: S.kind, z: S.size, o: S.rulerStart, n: S.no, p: S.practice === null ? -1 : S.practice, g: S.guides, e: S.eye,
+        c: st.count, k: st.seed, w: st.instruments.join(',') };
+    },
+    validate: function (v) {
+      var kind = KINDS.indexOf(v.i) >= 0 ? v.i : 'cylinder';
+      return {
+        kind: kind,
+        size: M.CYLINDERS.indexOf(v.z) >= 0 ? v.z : 'cyl100',
+        rulerStart: v.o === 'off' ? 'off' : 'zero',
+        no: wholeIn(v.n, 1, M.SEED_MAX) || 1,
+        practice: wholeIn(v.p, 0, practiceRun.length - 1),
+        guides: v.g === true,
+        eye: v.e === true && kind === 'cylinder',
+        sheet: M.sheetSettings({ count: v.c, seed: v.k, instruments: typeof v.w === 'string' ? v.w.split(',') : [] })
+      };
+    },
+    set: function (c) {
+      if (gate.open !== null) gate.close();
+      S.kind = c.kind; S.size = c.size; S.rulerStart = c.rulerStart; S.no = c.no; S.practice = c.practice;
+      S.guides = c.guides; S.eye = c.eye; S.setRiders = false; S.revealed = false;
+      syncToPractice();
+      writeSheetForm(c.sheet);
+      refresh();
+      shareNote.textContent = 'Opened a shared setup: ' + readingName() + ', and worksheet sheet ' + c.sheet.seed + ' (' + c.sheet.count + ' items). The reading is hidden until Reveal.';
+      shareNote.hidden = false; shareNote.classList.remove('error');
+      announcer.announce('Opened a shared setup. ' + sayShown(), { throttleMs: 0 });
+    },
+    title: 'Share this setup',
+    noun: 'this setup',
+    filename: 'lab-bench',
+    note: 'The instrument, which random reading it is (Reading #7, say) and the worksheet’s settings (its sheet number, items and instruments) travel in the link, so it opens the same hidden reading and prints the same worksheet. The reading itself is not in the link. Nothing is stored on this device.',
+    onMessage: function (text, isError) {
+      shareNote.textContent = text || '';
+      shareNote.hidden = !text;
+      shareNote.classList.toggle('error', !!isError);
+    }
+  });
+  link.mountShare($('share'));
+
   /* for the suite */
   window.lb = { state: S, refresh: refresh, current: current, reveal: reveal, newReading: newReading, preset: preset,
-    setGuides: setGuides, setByHand: setByHand, show: show, practiceRun: practiceRun, workText: workText };
+    setGuides: setGuides, setEye: setEye, setByHand: setByHand, show: show, practiceRun: practiceRun, workText: workText,
+    readSheetForm: readSheetForm, writeSheetForm: writeSheetForm, build: build, buildWorksheet: buildWorksheet, buildKey: buildKey, buildCard: buildCard, itemName: itemName, keyName: keyName };
 
   window.__ready = true;
   refresh();
+  link.receive();
 })();
 </script>
 <script src="../_shared/sw-register.js" defer></script>

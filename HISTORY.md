@@ -9,6 +9,183 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-294 S20 part 3 (selector line code): 148 Light & Mirrors gets the weak reflections, the periscope and the printed sheet (improvement list row 138, 2026-12-11, `CACHE_VERSION` v837, built as v834 and moved above AI-292's v834, AI-293's v835 and AI-295's v836 on merge; no decision numbers)
+
+The last of the spec's three parts. S20 is complete apart from two pieces the spec calls optional (below).
+
+- **First, the part 2 verifier's fault: a ray box put inside a block.** `trace()` started every ray in the air, so a box
+  dragged into the slab read n1 = n2 = 1.00 and "goes straight on". Now a ray starts in the block that holds its start
+  point (`RayModel.inside()` / `mediumAt()`: crossings for a polygon, the dome side of the diameter for the semicircle),
+  unless the ray gives its own `n`. Inside glass at 30 degrees the ray now leaves at 49.5 degrees, bending away. At 42 degrees
+  it totally reflects. `test:ray-box` holds this in the slab, the semicircle and the prism. It also holds two new mutants
+  (start in air; the semicircle's inside on the wrong side). `test:ray-box-lesson-smoke` moves the box in with the arrow
+  keys, as the verifier did.
+- **The verifier's other two notes.** Stage text was 20.2 px as drawn at 1024x768. Now `fitText()` sets `--rb-fs` from the
+  drawn scale: 28 logical px, up to 34, so text is 24 px or more as drawn at 1280x720 and at 1024x768. `smoke-ray-box`'s
+  size check now covers 1024 too, over its 1,668 states. An angle label could sit by the next hit. Now each other hit of
+  the middle ray is something to avoid. When no spot is clear, the spot that costs least wins (a label, the material,
+  the box or a handle costs 10; another hit costs 1). There are more spots further from the ray, and some lifted off the
+  surface for rays near grazing. The larger text needed further-out spots for the material label of the prism and the
+  semicircle (`MAT_SPOTS`).
+- **Show weak reflections** (default off). These are the model's existing Fresnel `weak` segments. They are drawn
+  dotted, with opacity 0.35 + 2.5 × intensity (0.35 to 0.9), so a glass face's 4% reads at about half strength. The
+  reflection readout says "(weak: 4.4% of the light)" in place of "(a faint reflection, not drawn)". A note says what
+  the dotted lines are. The main ray's angles do not change. A new pure assertion checks that the main ray keeps
+  1 − R at each face. Its mutant is a weak ray that takes no light from the main ray.
+- **Two mirrors (periscope).** This is a new Object choice: two 150 px mirrors at (290, 300) turned 45 degrees and at
+  (610, 300) turned −135 degrees. Each one drags and turns by its handle or by [ and ]. There is a "Periscope" preset:
+  the ray goes straight down and leaves straight down, 320 px along. The readouts name the first and second mirror. The
+  mirror drawing is now one `paintMirror()` for all three mirrors.
+- **The observation sheet**, one Letter page, through the print kit (Print, Preview pages, and Ctrl+P on `beforeprint`).
+  It has the kit's setup table and stage picture; a protractor grid (surface, dotted normal, 30 and 60 numbered from
+  the normal in each quarter, a light grid); a table of incidence, reflection and refraction at 20, 40 and 60 degrees
+  plus a blank row; the formulas; and one prompt. **Call made (reverse cheaply):** a "Sheet" choice next to Print. The
+  student sheet fills in only the incidence column. The teacher's key fills in every cell from the model: reflection
+  equals incidence, and refraction is Snell's law from air into the chosen index. A mirror's table has no refraction
+  column. Height is 880 of 960 px under DejaVu. The sheet started at two pages; moving the formulas next to the grid
+  and keeping one prompt fixed that. The kit's picture copy writes each node's paint but not `paint-order`, so the
+  stage text's halo covered its letters on paper. The page puts `paint-order="stroke"` back on the copy. **Found, not
+  fixed (shared code):** `styledClone()`'s `SVG_PROPS` in `_shared/sim-kit.js` lacks `paint-order`, so any sim whose
+  stage text has a stroke halo prints the same way. The fix is one word, in a session that may touch `_shared/`.
+  The page has a `smoke-preview-adopters` entry (three states, one page each).
+- **Not built:** the spec's optional ray "sweep" (nothing on this page moves by itself, so it needs no `SimKit.loop`),
+  and a `?sim=` link (not in the spec's "Done when"; BACKLOG said "only if wanted"). A second model (Sonnet) checked
+  every new sentence and number. It found no wrong number (water's key would read 14.9, 28.8 and 40.5). Its rewording
+  of the weak-reflection note, the periscope's name ("parallel mirrors, each tilted so the ray meets it 45 degrees
+  from the normal"), the critical-angle formula and the grid's instruction was taken.
+- **Suites:** `test:ray-box` (16 mutants), `test:ray-box-shapes`, `test:ray-box-smoke` (100; its defaults and presets
+  assertions now include `weak` and Periscope), the new `test:ray-box-lesson-smoke` (port 9411, 102), and
+  `test:preview-adopters --only 148`. All of these pass under default fonts and under DejaVu.
+- **Not verified:** not printed on paper; no projector; no browser but Chromium.
+
+## AI-295 E14 session 3 (selector line code): 082 Citation Generator gets the "how to cite" chart, the credibility checklist and Preview, and session 2's verifier's format faults are fixed (improvement list row 139, 2026-12-11, `CACHE_VERSION` v836, built as v834 and moved above AI-292's v834 and AI-293's v835; no decision numbers)
+
+- **The "how to cite" chart** (`Tools/citation-generator/cg-printables.js`, `CgPrintables.chart(style)`): one Letter page
+  in the style the list is set to, one row per type in the menu's order, each with its entry and its in-text citation
+  (APA adds the narrative form; Chicago the first footnote, or "See the bibliography entry." for the types with no
+  note). Every cell is `CgFormat.format()` / `intext()` called on `CHART_FIELDS`, a placeholder source per type
+  ("Last, First", "Book title", "Publisher", "Year", "Page"), so the chart cannot drift from the formatter. Titles are
+  typed in sentence case, so APA's row shows sentence case and MLA's and Chicago's show title case. Three tips per
+  style above the table. The page draws it with `CgPrintables.nodes()` (text and `<i>` only), not `innerHTML`.
+- **The source credibility checklist** (`CgPrintables.CHECKLIST`): one original Letter page. Name, date and source
+  lines; five numbered headings (who made it, when, why, how do they know, who is it for), 14 questions with
+  Yes / Unsure / No boxes, each phrased so a yes is the good sign; a verdict box (use it / use it but check its facts
+  elsewhere / find a better source, and two "Because" lines). It names no published evaluation test.
+- **Printing now goes through the print kit.** `print-kit.js`/`.css` on 082, `#printArea.pk-paper`, and a Preview
+  button in front of each of the three Print buttons (list, chart, checklist), held by a new
+  `smoke-preview-adopters.mjs` entry. The list prints on 1-inch margins (`PrintKit.setPage`; until now the page's own
+  0.75in `@page` plus a 0.5in sheet padding made 1.25in) with a half-inch hanging indent (it was 2em, a third of an
+  inch); an annotation is indented a full inch, half an inch past the entry's runover lines (the session 2 verifier:
+  the two lined up). The chart and checklist use half-inch margins. Ctrl+P prints the list unless a button has just
+  built a sheet (before this it printed whatever the last button left, or a blank page).
+- **Session 2's verifier's faults, each a deliberate change to the golden** (37 outputs moved this session; every
+  output that differs from `golden-old.json` is in `test/golden-changes.json`): MLA "p." for a single page ("p. A1",
+  "p. 8"); MLA "Sept."; MLA separates one container's elements with commas, so a URL follows the date or the pages
+  after a comma (magazine, newspaper, journal, encyclopedia, image, government document; a speech's recording stays
+  after a period, a second container); MLA drops `https://` from every type's URL now (MLA 9 5.95-5.98), keeping a
+  DOI as `https://doi.org/...`; MLA and Chicago titles and container names in title case for every type
+  (`titleCase()`, so "Tide pool" is "Tide Pool" and "Ten Facts About Frogs" is "Ten Facts about Frogs"; the MLA
+  in-text title and the Chicago note follow); an interviewer first name first ("Interview by Sam Lee"); no stray
+  ", ,", ",.", "( )", "uploaded by Unknown", "Posted by Unknown", "Last modified ." or "In ." when a field is blank;
+  Chicago bibliography: a website's and Wikipedia's name roman (CMOS 17 14.206), a newspaper's name without its
+  initial "The" (14.191, as the notes had it), "n.d." beside a publisher or in a journal's parentheses (14.144), the
+  access date for a site or Wikipedia article with no date (14.207), "City: n.p." (14.132), and the platform's name
+  in "YouTube video." (it was always YouTube); APA: an image's city after the museum (10.14), and the interview
+  sentence's example citation with the initial, "(M. Rivera, personal communication, ...)", as the in-text line had
+  it, and "Month Day, Year" when no date is typed. `format.test.mjs` adds a sweep (every type filled one field at a
+  time and with one field left blank, 600-odd sources, three styles) that finds no stray punctuation, 14 named
+  session 3 cases, the chart and checklist checks, and 14 more mutants (2,166 checks).
+- **APA titles: decided, not converted.** The verifier asked for sentence case in APA's older types. Lowering a title
+  automatically would lower names ("North America", "the Roaring Twenties"), a worse error and one the teacher could
+  not undo, so APA keeps a title as typed for every type, and the form's hint (now under every type, not only the
+  three session 2 types) says to type titles in sentence case: that is right in all three styles, because MLA and
+  Chicago now title-case every title themselves. The golden's fixtures are typed in title case, so their APA lines
+  still read in title case; reverse this by adding a sentence-case converter to `formatAPA` if Devon prefers.
+- **Second-model check (Sonnet), every moved output, the three charts with their tips, the checklist and the hint:**
+  85 correct, 9 wrong, 3 could not verify. Fixed from it: Chicago's Wikipedia name roman, APA image city, APA
+  interview initial, the APA/hint capitalization rule naming "a dash", and the checklist's "links still work" line
+  (now says to leave it blank for a source that is not online). **Not taken, on purpose:** MLA dropping "The" from a
+  newspaper's name (MLA 9's examples keep it, e.g. *The New York Times*; this reader and that one disagree, so the
+  output is left as it was); APA "p." before a newspaper page (APA 7 10.1's examples have none, and session 2's
+  reader was unsure the other way); APA magazine volume and issue, and an encyclopedia's publisher and pages (the
+  form has no such fields; a later session adds them as optional fields); Chicago encyclopedia and video forms, which
+  it could not verify (unchanged older forms); the "n.d." it suggested for a Chicago website with no date or access
+  date (CMOS 17 asks for an access date there; the form has the field).
+- **Still "check the manual":** Chicago podcast and speech (`CgFormat.CHECK_MANUAL`), as session 2 left them; the chart
+  shows the same words in their rows.
+- **Suites:** `npm run test:citation-format` (pure, 2,166 checks, 38 mutants), `npm run test:citation-page` (port
+  9255, 692; the hint now shows for every type), new `npm run test:citation-printables` (port 9414, 60, default fonts
+  and DejaVu: the chart's cells are `CgPrintables.chart()` in each style, one page in Chromium's PDF for each chart
+  and the checklist with every line inside its cell at the 7.5in printable width, Preview opens the dialog and prints
+  nothing, Ctrl+P, an empty list, a `?citations=` link with markup changes nothing on the chart and runs nothing,
+  printing stores nothing, the Printables card at 1920x1080, 1280x720, 1024x768 and 360 px, axe) and
+  `npm run test:preview-adopters -- --only 082`. No storage key, registry row or share field changed.
+- **Not verified:** nothing printed on paper; no teacher has read the chart or the checklist; the MLA, APA and CMOS
+  manuals were not open (both readings are from the models' knowledge of them).
+
+## AI-293 S19 part 3 (selector line code): 147 Virtual Lab Bench gets the worksheet generator, its key and a "How to read" card, a share link and the eye-level demo (improvement list row 137, 2026-12-11, `CACHE_VERSION` v835, built as v834 and moved above AI-292's v834; no decision numbers)
+
+The last of the spec's three parts; S19 is complete.
+
+- **The worksheet** (a card in the side column): Items (6 to 20), Instruments (seven tick boxes: the four cylinders,
+  the balance, the thermometer, the ruler; the default is part 1's 10 mL and 100 mL cylinders and the ruler), Sheet number
+  (the seed, shown and editable, 1 to 999999, "New sheet number" draws one with `Grouping.newSeed()`). A value typed out
+  of range is put back inside the limits where the teacher can see it (`BenchModel.sheetSettings`, pure). The items are
+  part 1's `BenchModel.sheet(seed, settings)`; each is drawn by `BenchDraw.drawInstrument` at its value, the same function
+  as the stage, six to a Letter page in pairs, with "Reading: ____ unit" under it, the sheet number in the heading and
+  each picture named "Item 3: 100 mL graduated cylinder" (never its reading). **The key** (item, instrument, reading,
+  accepted range, and the working for the balance and a ruler off zero) starts a page of its own after the sheet, so six
+  items are page one and the key page two; ten items are three pages, twenty five. "Print key" prints the key alone (one
+  page), and **"Print 'How to read' card"** one page: the four instruments' worked examples, the spec's own numbers (62.5 mL,
+  200 g + 40 g + 6.35 g = 246.35 g, 23.5 °C, 9.35 cm − 2.00 cm = 7.35 cm), each drawn with guide lines and three steps
+  (`BenchModel.HOW_TO`). All three print through the print kit (`print-area.css`, `#printArea.pk-paper`, `setPage` Letter
+  portrait) with a Preview button in front of each; Ctrl+P prints the last of the three a button asked for (the worksheet
+  until one has), rebuilt from the form as it is then. A printed picture keeps the light colours and black ink in either
+  theme (`.lb-sheet-svg` scopes them; no `:root` change). The key's instrument names are short ("10 mL cylinder",
+  "Ruler not from 0") so a row is one line: with the long names, DejaVu wrapped most rows and 20 of them ran to 962 px of
+  a 960 px page.
+- **Share** (toolbar): `SimKit.state`, `?sim=`: the instrument, cylinder size, ruler start, the reading's number, the
+  practice reading, guide lines, the eye demo, and the worksheet's count, sheet number and instruments. Never the reading,
+  its range or whether it was revealed: a shared link opens the same reading hidden. Every field is clamped or dropped
+  (`validate`); registry `share: { param: 'sim' }`; inline-sinks baseline 0.
+- **The eye-level demo** ("Eye level demo", cylinders only; key E): the stage shows a side view of a cylinder, the
+  scale on the near glass, and three eyes beside it, above, level with and below the surface. Each line of sight runs
+  from the pupil to the bottom of the meniscus (in the middle of the liquid, behind the near glass); the dot where it
+  crosses the scale is the mark the eye sees the surface against (`BenchModel.sightCross`, similar triangles): above
+  reads too high, level correct, below too low. "Shift exaggerated" is written on it. It has no number on it at all and
+  is the same for every cylinder and reading, so it cannot give a reading away; its name says so in words. Changing to
+  another instrument turns it off.
+- **Part 2's verifier carry-overs.** Below 1100 px wide the side column goes under the stage, and the stage is sized from
+  the window's height and never under 720 px wide: at 1024x768 the stage's 30 px text drew at 21.6 px beside the column
+  and now draws at 25.6 px, with the stage whole on screen. The beams' numbers are in the regular weight: the 10 g beam's
+  "90" and "100" are 60 px apart and bold DejaVu all but closed the gap (now 6 px or more as drawn at 1024 and 1280, under
+  both fonts). The thermometer's tip ends "Then read with your eye level with the top of the column."
+- **Tests.** `npm run test:lab-bench` (pure): `sheetSettings`' limits, `sightCross` is parallax by similar triangles
+  (above high, level true, below low, symmetric), the thermometer tip, the card's examples valid and their written
+  answers the model's; 15 mutants (5 new). `npm run test:lab-bench-draw` (pure): 2,714 drawn readings read back, now with
+  every item of 20 worksheets made from form settings and the card's four examples, and the eye demo read from its drawn
+  coordinates (each sight line pupil to meniscus bottom, the dot on the near glass's face where the line crosses it,
+  above/level/below, no digit, "exaggerated"); 14 planted bugs (4 new). New `npm run test:lab-bench-sheet` (port 9408):
+  67 checks, green with the default fonts and DejaVu only: each printed item is the stage's drawing of its key's value
+  (identical SVG) and the key is `randomReading`'s; same sheet number, same sheet; the key on a page of its own in the
+  preview with page counts equal to Chromium's PDF (10/6/20 items: 3/2/5 pages; key and card one page each); every
+  printed text inside its item, cell or picture at Letter size; the share link both ways, junk clamped, markup inert,
+  another schema refused; the eye demo leaks nothing for 48 readings, its drawn geometry, its layout at three sizes; stage
+  text 24 px and up at 1024x768; no sideways scroll at 360 px; axe clean both themes. `smoke-preview-adopters` has a 147
+  entry with three buttons (312 checks for 147, both fonts). The part 2 verifier's own checker
+  (`check.mjs`) passes unchanged, and with its readers run over 3,900 worksheet items from 300 sheets.
+- **Calls taken.** Three Preview/Print pairs (worksheet with key, key alone, card) where the spec's bookkeeping line said
+  two (sheet and key): the card needed one of its own. The demo replaces the picture while it is on rather than
+  overlaying it: the side view needs the stage's width for 28 px labels. The demo is generic (the same for every
+  cylinder), so it carries no reading.
+- **Checked.** A second model (Sonnet) checked the 42 content items (the tips, the rule, the card's four examples and
+  twelve steps, the parallax claim and the demo's geometry and labels, the page's new sentences): no errors; four wording
+  points taken (the worksheet no longer says "write the unit", which its answer lines already print; the card says "your
+  answer is right if it is within half of the smallest mark of the true reading"; the meniscus explanation says "the
+  lowest point of the curve", not "the flat bottom"; the share note says "which random reading it is").
+- **Not verified.** Nothing printed on paper; no class has read a printed item at 3.2 inches wide (the scale numbers are
+  about 8 pt there). The demo ignores refraction at the glass, as textbook diagrams do.
+
 ## AI-292 S21 part 4 (selector line code): 057 Dichotomous Key Builder gets a picture per specimen (improvement list row 135, 2026-12-11, `CACHE_VERSION` v834; no decision numbers)
 
 **What shipped.** A **Specimen pictures (optional)** card under the steps lists every example specimen of the key on screen
