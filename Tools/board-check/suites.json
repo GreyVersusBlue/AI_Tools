@@ -759,6 +759,7 @@
     "Tools/natural-selection/test/ns-model.test.mjs",
     "Tools/natural-selection/test/smoke-natural-selection.mjs",
     "Tools/natural-selection/test/smoke-ns-finches.mjs",
+    "Tools/natural-selection/test/smoke-ns-lesson.mjs",
     "Tools/lab-bench/test/lb-model.test.mjs",
     "Tools/lab-bench/test/lb-draw.test.mjs",
     "Tools/lab-bench/test/smoke-lab-bench.mjs",

@@ -2411,8 +2411,9 @@
       file: 'Tools/146-natural-selection.html',
       category: 'science',
       /* Nothing (a sim writes no localStorage). The run (its seed, the moths, the chart) is in memory only.
-         Part 1 has no share link; part 3 adds ?sim= through SimKit.state. */
+         The example, the run's seed and the settings travel in a ?sim= link or a file (SimKit.state, AI-290). */
       keys: [],
+      share: { param: 'sim' },
     },
     {
       slug: 'virtual-lab-bench',

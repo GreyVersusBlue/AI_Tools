@@ -359,6 +359,7 @@
     "test:natural-selection": "node Tools/natural-selection/test/ns-model.test.mjs",
     "test:natural-selection-smoke": "node Tools/natural-selection/test/smoke-natural-selection.mjs",
     "test:natural-selection-finches": "node Tools/natural-selection/test/smoke-ns-finches.mjs",
+    "test:ns-lesson-smoke": "node Tools/natural-selection/test/smoke-ns-lesson.mjs",
     "test:lab-bench": "node Tools/lab-bench/test/lb-model.test.mjs",
     "test:lab-bench-draw": "node Tools/lab-bench/test/lb-draw.test.mjs",
     "test:lab-bench-smoke": "node Tools/lab-bench/test/smoke-lab-bench.mjs",

@@ -9,6 +9,58 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-290 S10 part 3 (selector line code): 146 Natural Selection gets the presets, the mutation switch, the predict questions, the share link and the printed sheet (improvement list row 136, 2026-12-11, `CACHE_VERSION` v829; no decision numbers)
+
+The last of the spec's three parts. S10 is complete.
+
+- **`ns-model.js`** grows, pure as before: `MUTATION = 0.01` and `mutate(p, u)`; `generation(..., mutation)` gives each
+  newborn a 1 in 100 chance of being the other colour from its parent, **the same chance either way and whatever the bark**
+  (exactly p'' = p'(1 - u) + (1 - p')u with chance events off; a parent draw then a flip draw per young with them on), and
+  counts the flips (`toDark`, `toLight`). **With the switch off the draws are exactly part 1's**, so every seeded run and
+  every earlier suite replays unchanged. `sootAt()` reads a bark schedule `{ from, at, to }`; `PRESETS` (the spec's seven,
+  each with the sentence the page shows and an `expect` the suite checks), `presetById`, `presetSetup` (every field filled
+  from the defaults); `predictSoot` and `predictBeak`, which work out predict answers (a) and (c) from the model;
+  `mutationWords`, and `fixedWords(p, mutation)`, which no longer calls a lost colour lost for good when the switch is on.
+- **146.** "Start from…" at the top of the side column (each preset starts paused at generation 0, from the run's seed, its sentence shown
+  and announced; changing a control takes the sentence away). **"Clean-up: bark recovers" is a schedule**: the bark slider
+  moves to clean by itself at generation 15, announced; Reset puts it back to sooty; moving the slider by hand ends the
+  schedule. The mutation switch in the moth controls, with a note that real mutations are far rarer; turned during a
+  generation, that generation's young are worked out again from the same draws. A new moth readout, "Share that
+  survived this generation" (the finches had one). Predict (`SimKit.predict`, the P hotkey): (a) and (b) switch to the
+  moths, (c) to the finches; each answer and its numbers come from the model when it is revealed, and the reveal makes the
+  bark sooty or the seeds hard so Play shows it. Share: `?sim=` through `SimKit.state` carries the example, the seed and the
+  settings (the schedule too), so a link replays the same run from generation 0; `validate()` snaps every number to its
+  slider and treats only `true` as true; registry `share: { param: 'sim' }`, an inline-sinks line at 0. Print: a one-page
+  observation sheet through the print kit (`print-area.css`, `#printArea.pk-paper`, Preview pages first, a
+  `smoke-preview-adopters` entry): the setup, "Variation exists before the environment changes: …", a generation table 0
+  to 10 filled from the run for the generations reached and blank after, blank axes, and a claim, evidence and reasoning
+  frame. **Deliberate edit to an old assertion:** `smoke-natural-selection.mjs`'s "controls at the spec's defaults" now lists
+  `mutation: false`, the new switch at its spec default. `npm run test:natural-selection` adds the part 3 checks and 12 mutants (39 in all, each killed);
+  `npm run test:ns-lesson-smoke` (port 9402) is new.
+- **Calls taken.** The generation table is filled for the generations the run has reached and blank after, so one sheet
+  serves both a class that records as it watches and a teacher printing a finished run. "Clean-up" turns the mutation switch
+  on: with 200 moths and chance events on, 15 sooty generations from 90% dark lose every light moth in most runs, and with
+  no light moth left clean bark could never bring them back (the pure suite checks the preset over 200 seeds). The spec's
+  question (b) and the switch's label keep the spec's own words, though the wording reviewer suggested softening "to hide".
+  The link opens at generation 0 rather than at the generation the sender had reached (the backlog's "the link only has to
+  carry the seed and the settings"). The share link carries no generation and no hand-moved bark history.
+- **The moth outline is camouflaged**: each moth's outline is a shade of its own colour (dark on dark, light on light, from
+  AI-275), so a dark moth disappears into sooty bark and a light one into clean bark. science.md's scene says "dark with a
+  light outline, light with a dark outline"; the page differs from the spec on purpose (the part 1 verifier's note).
+- **Checked.** A second model (Sonnet) read every sentence part 3 adds. Taken: the (a) explanation when there are no dark
+  moths yet but mutation is on; a dead "(With the mutation switch on…)" aside removed; "a different colour from their
+  parent" with the plural fixed; "in real peppered moths" and "born that way; nothing changed it" in (b)'s explanation;
+  "average beak" in (c)'s; the learning goal says "in this model no moth or finch changes its colour or beak"; "Survived
+  to breed (%)"; the small-population and clean-up sentences. The part 2 verifier's finch checker still passes (134,417 checks).
+- **What did not work.** "Start from…" went into the toolbar first, as on 139, but it is as wide as its longest option
+  (250 px) and pushed Fullscreen onto a second row, so at 1280x720 the stage ended 23 px below the window (part 1's suite
+  caught it); it moved to the side column. The first sheet ran to two pages (and then two under DejaVu only, where the setup labels wrapped):
+  the setup became a two-settings-a-row table across the page, the "Example" row went, the generation table's rows lost
+  their padding and the axes got shorter (the sheet is now one page for every state in the suite under both fonts). The blank
+  axes' top number stood 3 px above its picture until the plot's top moved down. A first `page.pdf()` check printed the
+  whole page because `print-area.css` was not linked yet.
+- **Not verified.** Nothing has been shown on a real projector or printed on paper.
+
 ## AI-286 (selector line code): 141 Food Web part 3, Build my own, the saved web, the share link and the printed sheet (improvement list S09, 2026-12-10, `CACHE_VERSION` v828, built as v825 and moved above v827 on merge; no decision numbers)
 
 The last of the spec's three parts, plus the part 2 verifier's carry-overs.

@@ -15047,19 +15047,12 @@ from `Grouping.rng` with them on), the bark and up to 200 moths, the live chart 
 through Predation / Survivors / Reproduction, Play, speed, Reset (replays the seed), New random run, snapshot, fullscreen:
 see HISTORY. Part 2, the finch beaks, shipped 2026-12-10 (AI-275, v817): the Example choice Moths / Finch beaks, the finch
 model in `SelectionModel` (`founders`, `starve`, `breed`, `histogram`), the row of beak silhouettes over the histogram, the
-mean-beak chart with the best beak dashed and a Seeds strip, `npm run test:natural-selection-finches` (port 9354): see HISTORY.*
+mean-beak chart with the best beak dashed and a Seeds strip, `npm run test:natural-selection-finches` (port 9354): see HISTORY.
+Part 3 shipped 2026-12-11 (AI-290, v829): the seven presets (the clean-up's bark a schedule, clean at generation 15), the
+mutation switch (1 in 100 newborns the other colour, either way, whatever the bark), the three predict questions answered
+by the model, the `?sim=` link (example, seed, settings) and the one-page observation sheet with Preview,
+`npm run test:ns-lesson-smoke` (port 9402): see HISTORY. S10 is complete.*
 
-- **Part 3 — presets, print, mutation, predict, share.** The seven presets (Clean bark; Factories arrive; Clean-up: bark
-  recovers, which changes s at generation 15; No difference; Small population, big luck; Drought: hard seeds; Wet year), the
-  mutation switch (each newborn flips colour with chance 0.01, in the model, held by the pure suite), the three predict
-  questions (`SimKit.predict`), the observation sheet through `SimKit.mountPrint` (generation table, blank axes, a
-  claim-evidence-reasoning frame, "variation exists before the environment changes"; Preview and its
-  `smoke-preview-adopters` entry), and `?sim=` through `SimKit.state` with the seed in it (registry `share`, inline-sinks
-  baseline line, the handoffs/rollover suites). The spec's smoke items: "Factories arrive" at 4x passes 50% dark within 15
-  generations with chance off, and a link reproduces a seeded run. Reset already replays a run from its seed, so the link
-  only has to carry the seed and the settings. For the finches the link carries the example, the hardness, the size and
-  v too; the finch presets ("Drought: hard seeds" H 0.8, "Wet year: small soft seeds" H 0.1) set the Example to Finch
-  beaks first. Predict (c) is about the finches.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-145.
 
 ### 147 — Virtual Lab Bench
