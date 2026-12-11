@@ -217,6 +217,31 @@ try {
   await page.keyboard.press('Control+z'); await page.keyboard.press('Control+z');
   eq(await net(), SERIES, 'two Undos: back to the series pair');
 
+  /* ── Wire on: a drag may start on a dot that already has wire (the AI-296 verifier's finding: the 20 px hit line
+     of a laid wire took the pointer there, so a branch from a corner, a T or the end of a stroke laid nothing) ── */
+  await page.evaluate(() => window.cb.load('empty'));
+  await page.click('[data-tile="wire"]');
+  await dragWire([2, 2], [6, 2]);
+  eq((await net()).wires, 4, 'Wire on: a first stroke, 4 pieces');
+  const under = async (c, r) => { const p = await dot(c, r); return page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e.id || e.getAttribute('class'); }, p); };
+  eq([await under(6, 2), await under(4, 2), await under(2, 2)], ['board', 'board', 'board'], 'with Wire on, the board (not a laid wire) is under the pointer at a wired dot');
+  await dragWire([6, 2], [6, 5]);
+  eq([(await net()).wires, await last()], [7, 'Wire laid to column 7, row 6: 3 pieces. No battery on the board, so no current.'], 'a drag from the end of the earlier stroke lays 3 more pieces, announced');
+  await dragWire([4, 2], [4, 4]);
+  eq((await net()).wires, 9, 'a drag from the middle of a laid wire branches off it: 2 more');
+  ok(await page.evaluate(() => !!document.querySelector('[data-joint="' + (2 * 18 + 4) + '"]')), 'which makes a T-junction there');
+  await dragWire([4, 2], [4, 0]);
+  eq([(await net()).wires, await last()], [11, 'Wire laid to column 5, row 1: 2 pieces. No battery on the board, so no current.'], 'a drag from the T-junction lays 2 more, announced');
+  await dragWire([6, 2], [8, 2]);
+  eq((await net()).wires, 13, 'and a drag from a corner lays 2 more');
+  await page.click('[data-tile="wire"]');
+  eq(await under(3, 2), 'cb-wire-hit', 'with Wire off, a laid wire takes the pointer again');
+  const wmid = await at(25 + 50 * 2 + 25, 25 + 50 * 2);
+  await page.mouse.click(wmid[0], wmid[1]);
+  eq((await read(PART))[0], 'A piece of wire', 'so a click still chooses a piece of wire');
+  await page.keyboard.press('Delete');
+  eq((await net()).wires, 12, 'and Delete still removes it');
+
   /* ── refusals, each said ── */
   await page.evaluate(() => window.cb.load('empty'));
   await dragTile('bulb', 4, 4);

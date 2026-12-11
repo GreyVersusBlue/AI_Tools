@@ -126,8 +126,10 @@
   .cb-cursor { fill: none; stroke: var(--accent-2); stroke-width: 2.5; stroke-dasharray: 5 4; }
   #svg.board-focus .cb-cursor { stroke-width: 5; stroke-dasharray: none; }
   .cb-cursor-dot { fill: var(--accent-2); }
-  /* while Wire is on, the whole board takes the pointer: a wire can start on a part's end */
-  #svg.is-wiring #parts, #svg.is-wiring #wires { pointer-events: none; }
+  /* while Wire is on, the whole board takes the pointer: a wire can start on a part's end, and on a dot that has
+     wire already (a corner, a T, the end of an earlier stroke). .cb-wire-hit sets pointer-events itself, so it is
+     named here: a value inherited from #wires does not reach it. */
+  #svg.is-wiring #parts, #svg.is-wiring #wires, #svg.is-wiring .cb-wire-hit { pointer-events: none; }
   #svg.is-wiring .cb-board { cursor: crosshair; }
   #svg.is-wiring .cb-cursor { stroke: #e8590c; }
   #svg.is-wiring .cb-cursor-dot { fill: #e8590c; }
