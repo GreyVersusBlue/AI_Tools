@@ -291,7 +291,7 @@
         { name: 'House committee hearing and markup', minutes: 9, cue: 'Chair runs a hearing, then the markup. Each amendment is moved, seconded, and voted on by the committee.' },
         { name: 'House debate and vote', minutes: 9, cue: 'One minute per speaker, alternating for and against. Representatives vote; a majority passes it to the Senate.' },
         { name: 'Senate committee and Senate vote', minutes: 10, cue: 'The Senate committee adds the summer care plan. Senators debate briefly and vote on the bill as amended.' },
-        { name: 'Conference: one text for both chambers', minutes: 7, cue: 'Sponsor, House chair, Senate chair, and two Senators agree on one text. Both chambers then pass that exact text.' },
+        { name: 'Conference: one text for both chambers', minutes: 7, cue: 'Sponsor, House chair, Senate chair, and two Senators agree on one text. Each chamber\'s conferees vote as a group: a majority of the 2 House members and a majority of the 3 Senate members must agree. Both chambers then pass that exact text.' },
         { name: 'The President acts, and debrief', minutes: 8, cue: 'Sign, veto, or wait. If it is vetoed, each chamber votes on an override by show of hands: two-thirds of each is needed.' }
       ],
       ballot: {
@@ -331,7 +331,7 @@
         { name: 'Campaign stops', minutes: 12, cue: 'Candidates visit state tables, at most two minutes per stop. Managers decide the route. Ask who skipped a state, and why.' },
         { name: 'Town hall', minutes: 8, cue: 'Voters ask both candidates the same question. Each answers in one minute.' },
         { name: 'Voting and state counts', minutes: 6, cue: 'Secret ballots go to each state\'s delegation. Each delegation counts out loud and writes its count on the board.' },
-        { name: 'Electoral count and debrief', minutes: 10, cue: 'Add the popular vote, then the electoral votes. Show that a candidate can win fewer votes and still win: winning the Large State 3 to 2 and the Small State 2 to 1 while losing the Medium State 0 to 4 is 5 of the 12 votes but 10 electoral votes. That has happened in U.S. elections, in 1876, 1888, 2000 and 2016.' }
+        { name: 'Electoral count and debrief', minutes: 10, cue: 'Add the popular vote, then the electoral votes. Show that a candidate can win fewer votes and still win: winning the Large State 3 to 2 and the Small State 2 to 1 while losing the Medium State 0 to 4 is 5 of the 12 votes but 10 electoral votes. That has happened in U.S. elections, in 1876, 1888, 2000 and 2016. In 1824 no candidate had a majority of electoral votes, so the House of Representatives chose John Quincy Adams, who had fewer popular votes than Andrew Jackson.' }
       ],
       ballot: {
         title: 'Voter Ballot',

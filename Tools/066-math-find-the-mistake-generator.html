@@ -472,6 +472,8 @@
       revealStage = 0;
     }
     updateRevealBtnLabel();
+    // a revealed solution makes the card taller: keep Prev / Reveal / Next on screen on a short window (AI-302)
+    if (els.nextBtn.scrollIntoView) els.nextBtn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
   els.shuffleBtn.addEventListener('click', function () { shuffle(order); idx = 0; renderDisplay(); });
 
@@ -653,7 +655,8 @@
         : 'Nothing new: seed ' + seed + ' made problems that are already in the list.';
     } else {
       msg = 'Made ' + genNoun(type, added.length) + ' from seed ' + seed + '. Type ' + seed + ' in the seed box to make the same set again.';
-      if (added.length < made.length) msg += ' ' + plural(made.length - added.length, 'was', 'were') + ' already in the list.';
+      if (made.repeats) msg += ' There ' + (made.length - made.repeats === 1 ? 'is only 1 different problem' : 'are only ' + (made.length - made.repeats) + ' different problems') + ' of this kind, so ' + plural(made.repeats, 'repeat was', 'repeats were') + ' left out.';
+      else if (added.length < made.length) msg += ' ' + plural(made.length - added.length, 'was', 'were') + ' already in the list.';
       var hidden = added.filter(function (p) { return !passesFilters(p); }).length;
       if (hidden) msg += ' ' + (hidden === added.length ? 'They are' : hidden + ' of them are') + ' in a topic or grade band the filters above leave out.';
     }

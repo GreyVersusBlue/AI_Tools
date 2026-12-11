@@ -17,7 +17,7 @@
 //   - the printed worksheet, with each print option, keeps every blank, label
 //     and key row inside its box at those sizes and on a letter page, the key
 //     matches the blank order, and Chromium's PDF has one page more with the key; the worksheet is one page
-//     inside 0.4in margins too.
+//     in both label modes at the 0.5in margins the print kit writes into @page.
 // Also the seven new tags in the bank editor, tag chips, the random fill and the
 // hyphen fix in a blank's label; every story's preview inside its boxes at those
 // sizes and 360px, with no sideways scroll. Run it again under DejaVu Sans (CI's only font).
@@ -352,15 +352,10 @@ const MEASURE = () => {
         });
         ok(probs.length === 0, `${tag} @${w}x${h} on paper: ${probs.slice(0, 3).join('; ') || 'every blank, label and key row inside its box'}`);
       }
-      if (mode === 'pos') {
-        const pages = await pdfPages();
-        if (!key) { base[ti] = pages; eq(pages, 1, `${tag}: the worksheet is one page in Chromium's PDF`); }
-        else eq(pages, base[ti] + 1, `${tag}: the key is exactly one more page`);
-        if (!key) {
-          const m = await page.pdf({ format: 'Letter', margin: { top: '0.4in', bottom: '0.4in', left: '0.4in', right: '0.4in' } });
-          eq((m.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length, 1, `${tag}: still one page inside 0.4in printer margins`);
-        }
-      }
+      // both label modes, at the 0.5in margins PrintKit.setPage() writes into @page
+      const pages = await pdfPages();
+      if (!key) { base[ti + mode] = pages; eq(pages, 1, `${tag}: the worksheet is one page in Chromium's PDF`); }
+      else eq(pages, base[ti + mode] + 1, `${tag}: the key is exactly one more page`);
       await page.emulateMedia({ media: 'screen' });
       await page.setViewportSize({ width: 1280, height: 720 });
     }

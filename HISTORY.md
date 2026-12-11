@@ -9,6 +9,131 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-302 polish batch ML-85 (selector line code): 066, 138, 012, 008, 027 and the home page (2026-12-11, `CACHE_VERSION` v842, built as v839 and moved above AI-296's v838, AI-299's v840 and AI-300's v841; no decision numbers)
+
+Verifier findings, each checked against the code first. **Already fixed, nothing changed:** 066's bank list follows the topic
+filter (`renderBank` filters); 137's panel and Steps heading are 24 px or more and its both-sides generator already excludes
+x = 0 (AI-259); 138's index tags are right (rotation and dilation shipped in AI-260; tags kept), its image edges and mirror
+lines already stop at the axis numbers (AI-260 plates); 012's transformation weighting is even (400 draws on the default range:
+8% to 13% for each of the ten rules, so the comment was right) and no key label sat over another dot in 600 problems on four
+uneven ranges; 024's WODB set 4 reason was reworded in AI-272 and its estimation picture is already held at 65% of the
+height (`smoke-routines.mjs`). **Could not reproduce:** 138's "Rule:" line in a serif (Chrome's platform fonts for it are
+Liberation Sans/Noto Sans, and DejaVu Sans only under CI's fonts). **Left as designed:** 138's A' label in the y = -x case
+sits inside the triangle's corner about 1.3 units from its vertex because the axis number "-2" occupies the nearer spots.
+
+- **066.** A fix or work line never writes a whole number as "n/1" (`over()`; it came from `5/1` in div-no-flip's flipped
+  fraction and `3/1` in subtract-the-tops-and-bottoms); div-no-flip no longer draws a/b divided by a/b; the batch's repeat
+  budget went from 30 to 300 tries and `make().repeats` counts a repeat that survives, which the page reports ("There are only
+  N different problems of this kind, so M repeats were left out") instead of the old "already in the list"; after Reveal the
+  card's buttons are scrolled into view (a 1280x720 window cut them off). A sticky button bar was tried first and dropped: it
+  covered text at 1024x768.
+- **012.** A System-of-lines key's solution label stood on a boundary line in 36% of 600 problems (every one of the 14 near
+  spots touches one of the two crossing lines). There is now an outer ring of eight spots with a small cost (`FAR_PENALTY`)
+  and a boundary line costs 3 per unit (`LINE_WEIGHT`, was 0.02), so a label leaves a line where there is room: 0.5% now. Other
+  worksheet types are unchanged in the 600-problem sample. `smoke-plane-ineq-core.mjs` section 6 holds it (fails on the old
+  renderer: 213 of 600).
+- **138.** The axis-number halo is 6 px each side (was 4).
+- **008.** The initials-mode note now says the Class store's Recent purchases list still shows full names.
+- **Home page.** Going to "I need to..." and back no longer replays the start-up fade (a blank list for ~0.8 s): `showView()`
+  puts `.ink-spent` on the bar, header and list the first time it hides them. `smoke-home.mjs` checks it.
+- **027.** At 1280x720 (and 1024x768) five circles with the timer and three words fit without scrolling: cards three across,
+  timer and words side by side, the timer's buttons beside its clock (`@media (min-width: 1000px) and (max-height: 820px)`).
+  The "F or Esc leaves" hint is full ink, not grey. The buttons carry `aria-controls`/`aria-expanded`. A mouse click on "Show
+  student names" hands focus back to the board so Space starts the timer (the shared `Stage.isTyping` was left alone).
+  Not fixed: a role name too long to sit beside its name (the default roles under DejaVu Sans) wraps and the board scrolls,
+  as it was always allowed to; the test uses short roles for the no-scroll claim.
+- Content check (Opus): 26 generated 066 problems (div-no-flip, sub-tops-bottoms) worked by hand, 855 swept for "n/1", the
+  066 status wording and the 008 note: all pass. Not verified: nothing printed, no real projector.
+
+## AI-300 (selector line code): verifier polish for 046, 015, 086, 062 and 050 (MASTER-LIST ML-85, 2026-12-11, `CACHE_VERSION` v841, built as v838 and moved above AI-296's and AI-298's v838/v839 and AI-299's v840 on merge; no decision numbers)
+
+Small fixes the verifiers of H02, H03, H05, H09, H10 and H13 left. Each item was checked in the code first; several were already fixed.
+
+- **046, coordinates sheet.** A key's answer used to go right of its dot, or left at the edge, and could cover a neighbouring
+  point. Now it takes the first of eight spots round the dot (right, left, above, below, four corners) that stays on the
+  map and covers no other dot and no other answer (`coordAnswerSpots()`). The printed page carries the boxes in
+  `data-answer-boxes`, and `test:blank-map-coordsheet-smoke` checks both keys on world and usa-48. Grid labels on screen and
+  on paper now read like the answers ("20° S", "90° W", "0°", "180°"; they said "-20°"). A grid label is kept inside the map,
+  so the last meridian's label sits left of its line, and one that would then cover its neighbour (180° beside 135° E on a portrait world map) is left off. The worksheet panel is headed "Coordinates worksheet & answer key" on
+  a coordinates sheet, and the numbered sheet's paragraph hides. The suite has a 360 px check too.
+- **046, starters (H03).** The Louisiana Purchase note now covers the Florida Parishes. It also says only small parts of
+  Texas and New Mexico, at the disputed edge, were in the purchase, though both are hatched whole. The Roman Empire hatches
+  Saudi Arabia for Arabia Petraea, and the note says so (37 regions). The River Valley note says the rivers are not drawn,
+  because the data has none (no map data added).
+  **Not done: the Silk Road crop.** Changing the `silk-road` preset's bounds would move every saved Silk Road project's
+  labels: stage units come from `pixelSizeFor(preset.bounds)`. Moving the north edge alone to 60 also only letterboxes a
+  widescreen map: the route needs 88 degrees of longitude, so about 49 degrees of latitude show anyway. The route sits low
+  because the south edge is 24 N. The fix is a new preset (or a starter view with a lower south edge). That is left in
+  `BACKLOG.md` under 046.
+- **015.** The Voting Rights Act now "suspended" literacy tests where they were used. A 1970 law suspended them nationwide,
+  and 1975 made the ban permanent (it said "banned"). The Civil War timeline's Reconstruction band now has the 14th
+  Amendment (July 9, 1868) and "Reconstruction ends" (April 1877). The 12-event cap stays, so First Bull Run and Sherman's
+  March came out (the call: the five battles standards name are kept); the blurb now says 1857 to 1877. The map print's
+  strip keeps the poster width that prints largest of five (`MAP_POSTER_WIDTHS`) and less white above and below it
+  (`buildTimelinePoster(extra, tight)`). Strip titles went from 6.08 px to 6.98-10.09 px; `test:timeline-starters-smoke`'s
+  floor is now 6.0 px (DejaVu Sans prints Egypt at 6.39 px). Already fixed by AI-255: the pin merges and the "Thebes (Luxor)" label.
+- **086.** Energy, Renaissance, Triangle, Pottery and Soil are now 90-130 words with every link kept, so all 99 articles
+  are in the band. `test:wiki-race-corpus-graph` now checks all 99. Peek, Hint and their dialog titles have no emoji. The
+  two flags are a small inline SVG, because the emoji showed as boxes under DejaVu Sans. Already fixed: the Athens, Inca and
+  Thirteen Colonies wording, and Himalayas/Map/Compass are at 121-130 words.
+- **062.** Nothing changed. bi219 and bi232 were fixed in AI-242/AI-273. The card fits each screen: at most 1039 px at
+  1920x1080, and DR Congo is 762 px at 1024x768. But it starts 401 px down the page, below the controls, so the page
+  scrolls for every question, not only map cards. Fitting card and controls in one screen needs a present or full-screen
+  mode, which is a design call, so it is in `BACKLOG.md` under 062.
+- **050.** The conference committee cue says each chamber's conferees vote as a group: a majority of the 2 House members
+  and of the 3 Senate members. The election debrief adds 1824, when the House chose John Quincy Adams over Jackson.
+- A second model (Sonnet) checked every changed fact and sentence: 10 items across `tlb-starters.js`, `bmg-starters.js`,
+  `crcg-templates.js` and five 086 articles. Its notes on the VRA, 1877, New Mexico, 1824 and Triangle's "strongest" were
+  taken.
+- Not verified: nothing printed on paper.
+
+## AI-299 polish (selector line code, MASTER-LIST ML-85): 055, 063, 040 and 135 verifier fixes (2026-12-11, `CACHE_VERSION` v840; no decision numbers)
+
+**055 Daily Editing.** The cycle count is now per list: `deg_seen_v1` keeps `cycles` for the whole bank and an optional `by: { "<type>|<grade>": n }` for a filtered list, written only once a filtered list wraps (an older state reads as it was). This reverses AI-224's "the cycle number stays the tool's own" and the old suite line that pinned it. The category hint no longer shows before Reveal (its element lacked the class the CSS hides). Legend: the apostrophe and quotation marks sit in an upside-down caret, Insert is a caret alone (the bar above it read as something else), Transpose spaces its two letters and runs the curve over the first and under the second so "so" stays readable, the New paragraph Fixed line is indented. `.key-why` uses `var(--muted)`; two rules split onto two lines; Add a sentence's Error type menu clears the "Why" label; on stage the why, number, hint and cycle line are never under 24 px (the fit shrink stops at 24). Content: b59, b99, b152, b154 no longer plant a comma splice (they plant a stray semicolon, a colon for a semicolon, a comma for a colon before a list, a semicolon inside an appositive); paragraph p2 s4 reads "stretched ... then practice passing"; p13 s2's why reworded. Not done: the six whys of b3 to b19 (AI-252 already rewrote them); the paragraph tab's error list is 21.6 px at 1280x720 on stage (left; part 2's layout).
+
+**063 Grammar Mad Libs.** Print goes through the print kit (`print-kit.css`, `print-area.css`, `PrintKit.setPage` at 0.5in) with a Preview pages button, the sheet built on `beforeprint` so Ctrl+P prints the story showing, and an entry in `smoke-preview-adopters.mjs`; the worksheet is one page in both label modes for all stories at 0.5in under DejaVu (the suite now checks that, instead of 0.4in). Cooking Contest: "invent {adjective} snacks for the fall contest". Already fixed before this row: the "Eight words each" comment, the shared "past-tense verb" label (a story with both marks the first "(-ed)"), the raw tag on the printed blank. "although the bowl tipped over" left as it is: the second model found every conjunction in the bank reads in that frame as it stood; a rewrite broke "unless".
+
+**040 vocab starters.** `derive` is defined in the intransitive sense its example uses; `criteria` carries "(singular: criterion)"; the roots bene, scrib, aud and chron have examples that no longer reuse benefit, describe, audience and chronological order.
+
+**135 Context Clues.** k9 "symbiotic" no longer says both benefit (that is mutualism): "describing a close, long-term relationship between two different kinds of living things". Suffix menu sizes to its text (was cut off at 12em in fullscreen); fullscreen text is `clamp(26px, 2.2vw, 52px)` (the first try, 2.7vw, failed the suite's fit check on the builder; the lower half is still not full); storage goes through `Store` with `raw: true`, so each `ccp_*` key holds the same bytes as before and a full disk now says so.
+
+**Second model (Opus)** read every changed item: A6, C (the conjunction rewrite) and D needed fixes, applied; the rest passed. Content files: `deg-bank.js` (4 rows), `deg-paragraphs.js` (2), `Tools/055...html` legend (2 rules), `ml-data.js` (1 story), `vfg-starters.js` (6), `cc-data.js` (1).
+
+**Tests.** `test:editing-rotation` (per-list cycles, 637 + page 361 under DejaVu), `smoke-paragraph` 356, `smoke-clues` 844 (+360 px), `smoke-play` 2681 (both fonts), `smoke-preview-adopters --only 063` 105, a11y sweep on 055, 063, 135. **Not verified:** nothing printed on paper; the legend marks were judged by eye on a Chromium render.
+
+## AI-298 polish (selector line code, MASTER-LIST ML-85): 141 Food Web and 144 Energy Skate Ramp verifier fixes (2026-12-11, `CACHE_VERSION` v839, built as v838 and moved above AI-296's v838 on merge; no decision numbers)
+
+Verifier findings for 141, 144, 145 and 146. Each was checked against the code first. Most were already fixed by a later part of the same tool.
+
+- **141: ticks from a stale tab now merge.** Ticking or unticking a food used to send the whole checklist (`{ type: 'eats', eats }`).
+  So a tab that had missed the other tab's storage event wrote its old ticks over that tab's ticks for the species. The page
+  now sends one change, `{ type: 'eats', id, add: [f] }` or `{ remove: [f] }`. `CustomWeb.apply()` applies it to the food on disk
+  at that moment and keeps the order the checklist shows. A tick for food the other tab deleted, or one that would now make a loop,
+  is refused with a sentence, not dropped quietly. `{ eats }` still replaces, as before. `test:food-web-custom` has the merge cases
+  and three new mutants (12 of 12 caught). `test:food-web-build` writes a tick from tab B's own page, so B gets no storage event,
+  then checks that B's next tick and untick keep it.
+- **144: in fullscreen the whole energy plot is on screen.** At 1280x720 only the top 94 px of the plot used to show. In fullscreen
+  the plot is now 200 logical px tall (280 on the page), and the stage is `(100vh - 1.5rem - 3px) × 1.125` wide. So the picture is
+  783 px wide, its words 24.4 px, and the plot is 174 px tall and fully on screen.
+- **144: the plot's words scale to stay readable.** They are 28 logical px, or more where the plot is drawn small, up to 36, so they
+  are 24 px or more as drawn. At 1024x768 they had been 20.2 px. The plot is redrawn when its size changes (`ResizeObserver` and
+  fullscreen).
+- **144: a refused drawn-track link gives the real reason.** It now says the track "bends too sharply, and a fast skater would
+  fly off it", or that its six points could not be read. It used to say the link "may have been cut short". Any other refusal
+  keeps share.js's own sentence.
+- `test:er-lesson-smoke` covers all three 144 fixes: fullscreen at three sizes, plot words at every size, and both sentences.
+- **Already fixed, so not changed.**
+  - 141 part 1 (28 px names, the "Producers" label, "krill, which ate it, is gone"): AI-263/AI-286.
+  - 144 part 1 (resting-at-the-bottom message, r and . with the skater focused, "Playback speed"): AI-266. Its suite asserts all three.
+  - 145 "Ceiling/Floor" and "Supplied/Demanded" were 24 and 22 logical px. AI-267 raised them to 28 and its suite checks them.
+  - 146: the header now says the still bird is drawn under reduced motion, and each moth's outline is a shade of its own colour. Both in AI-275.
+- **Skipped.**
+  - 141's food is not checked for ecology. That was Devon's decision.
+  - Crowded teacher webs need a design decision; see BACKLOG 141. The probe measured names at 9 to 14 px at 1280x720 in a 24-species
+    web, whose rows are 7 and 9 tags in a 94 px lane, with arrows crossing tags. The 900x600 stage cannot draw 24 tags at 24 px.
+- **Not verified.** 144's picture words at 1024x768 are still about 20 px as drawn, on the page and in fullscreen. The verifier did
+  not raise this, and it was not changed. No real projector was used.
+
 ## AI-294 S20 part 3 (selector line code): 148 Light & Mirrors gets the weak reflections, the periscope and the printed sheet (improvement list row 138, 2026-12-11, `CACHE_VERSION` v837, built as v834 and moved above AI-292's v834, AI-293's v835 and AI-295's v836 on merge; no decision numbers)
 
 The last of the spec's three parts. S20 is complete apart from two pieces the spec calls optional (below).
