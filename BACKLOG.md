@@ -14803,18 +14803,13 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/082-citation-generator.html`; formatting in `Tools/citation-generator/cg-format.js` (`CgFormat`).*
 
-- **Improvement list E14, session 3 left** (session 1 shipped v787, AI-247: `cg-format.js` behind
-  `test/golden-old.json`, and the in-text line with `fields.intextPage`; session 2 shipped v825, AI-283: types
-  `podcast`, `speech`, `poem`, `fields.annotation` with the Annotated print and copy, and session 1's recorded faults,
-  each moved output listed in `test/golden-changes.json`). Session 3: the "how to cite" chart, built by calling the
-  formatter with placeholder fields, and the credibility checklist (`AI_Tools-IMPROVEMENT-SPECS/ela.md` E14 steps 5-6).
-  **Found in session 2, for session 3 to fix deliberately (each a line in `golden-changes.json` and in HISTORY):**
-  Chicago podcast and speech say "check the manual" (`CgFormat.CHECK_MANUAL`; the second model could not verify CMOS
-  17's forms; build them only with the manual open); MLA abbreviates September "Sep." (MLA 9: "Sept."); MLA writes
-  "pp." for a single page; Chicago bibliography entries set a website's name in italics (CMOS 14.206: roman; the notes
-  already do); an entry with blank fields prints junk such as ", , pp. 8" or "Sample Books, .". A second model also
-  objected to "see the bibliography entry" for Chicago chapters, government documents, interviews and reference works,
-  which CMOS 17 cites in a full note.
+- **Improvement list E14 is complete** (session 1 v787, AI-247; session 2 v825, AI-283; session 3 v836, AI-295: the
+  "how to cite" chart and the credibility checklist in `cg-printables.js`, Preview through the print kit, and session
+  2's recorded format faults; HISTORY "AI-295"). Left, not built: Chicago podcast and speech still say "check the
+  manual" (`CgFormat.CHECK_MANUAL`; build them only with CMOS open); optional volume / issue fields for an APA magazine
+  and publisher / pages for an encyclopedia; a second model objected to "see the bibliography entry" for Chicago
+  chapters, government documents, interviews and reference works, which CMOS 17 cites in a full note; two readers
+  disagree on MLA 9 and a newspaper's initial "The" (kept) and on APA "p." before a newspaper page (left off).
 
 ### 107 — Daily Agenda
 
@@ -15056,7 +15051,7 @@ carry-overs). See HISTORY. `npm run test:lab-bench`, `npm run test:lab-bench-dra
 *`Tools/148-light-and-mirrors.html`, support in `Tools/ray-box/`. Improvement list S20 (science.md "### S20"): part 1
 shipped 2026-12-07 (AI-246, v786: the model, the ray box, the plane mirror, the slab, normals, protractor, readouts,
 two presets, predict (a) and (b)); part 2 on 2026-12-10 (AI-279, v820: the prism, the semicircular block, total internal
-reflection, the Start from menu, predict (c)); part 3 on 2026-12-11 (AI-294, v836: Show weak reflections, the periscope
+reflection, the Start from menu, predict (c)); part 3 on 2026-12-11 (AI-294, v837: Show weak reflections, the periscope
 and its preset, the one-page observation sheet with Preview, a ray box inside a block starting in the block, stage text
 24 px as drawn at 1024x768): see HISTORY. S20 is complete.*
 

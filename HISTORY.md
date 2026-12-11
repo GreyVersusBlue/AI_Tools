@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-294 S20 part 3 (selector line code): 148 Light & Mirrors gets the weak reflections, the periscope and the printed sheet (improvement list row 138, 2026-12-11, `CACHE_VERSION` v836, built as v834 and moved above AI-292's v834 and AI-293's v835 on merge; no decision numbers)
+## AI-294 S20 part 3 (selector line code): 148 Light & Mirrors gets the weak reflections, the periscope and the printed sheet (improvement list row 138, 2026-12-11, `CACHE_VERSION` v837, built as v834 and moved above AI-292's v834, AI-293's v835 and AI-295's v836 on merge; no decision numbers)
 
 The last of the spec's three parts. S20 is complete apart from two pieces the spec calls optional (below).
 
@@ -57,6 +57,71 @@ The last of the spec's three parts. S20 is complete apart from two pieces the sp
   assertions now include `weak` and Periscope), the new `test:ray-box-lesson-smoke` (port 9411, 102), and
   `test:preview-adopters --only 148`. All of these pass under default fonts and under DejaVu.
 - **Not verified:** not printed on paper; no projector; no browser but Chromium.
+
+## AI-295 E14 session 3 (selector line code): 082 Citation Generator gets the "how to cite" chart, the credibility checklist and Preview, and session 2's verifier's format faults are fixed (improvement list row 139, 2026-12-11, `CACHE_VERSION` v836, built as v834 and moved above AI-292's v834 and AI-293's v835; no decision numbers)
+
+- **The "how to cite" chart** (`Tools/citation-generator/cg-printables.js`, `CgPrintables.chart(style)`): one Letter page
+  in the style the list is set to, one row per type in the menu's order, each with its entry and its in-text citation
+  (APA adds the narrative form; Chicago the first footnote, or "See the bibliography entry." for the types with no
+  note). Every cell is `CgFormat.format()` / `intext()` called on `CHART_FIELDS`, a placeholder source per type
+  ("Last, First", "Book title", "Publisher", "Year", "Page"), so the chart cannot drift from the formatter. Titles are
+  typed in sentence case, so APA's row shows sentence case and MLA's and Chicago's show title case. Three tips per
+  style above the table. The page draws it with `CgPrintables.nodes()` (text and `<i>` only), not `innerHTML`.
+- **The source credibility checklist** (`CgPrintables.CHECKLIST`): one original Letter page. Name, date and source
+  lines; five numbered headings (who made it, when, why, how do they know, who is it for), 14 questions with
+  Yes / Unsure / No boxes, each phrased so a yes is the good sign; a verdict box (use it / use it but check its facts
+  elsewhere / find a better source, and two "Because" lines). It names no published evaluation test.
+- **Printing now goes through the print kit.** `print-kit.js`/`.css` on 082, `#printArea.pk-paper`, and a Preview
+  button in front of each of the three Print buttons (list, chart, checklist), held by a new
+  `smoke-preview-adopters.mjs` entry. The list prints on 1-inch margins (`PrintKit.setPage`; until now the page's own
+  0.75in `@page` plus a 0.5in sheet padding made 1.25in) with a half-inch hanging indent (it was 2em, a third of an
+  inch); an annotation is indented a full inch, half an inch past the entry's runover lines (the session 2 verifier:
+  the two lined up). The chart and checklist use half-inch margins. Ctrl+P prints the list unless a button has just
+  built a sheet (before this it printed whatever the last button left, or a blank page).
+- **Session 2's verifier's faults, each a deliberate change to the golden** (37 outputs moved this session; every
+  output that differs from `golden-old.json` is in `test/golden-changes.json`): MLA "p." for a single page ("p. A1",
+  "p. 8"); MLA "Sept."; MLA separates one container's elements with commas, so a URL follows the date or the pages
+  after a comma (magazine, newspaper, journal, encyclopedia, image, government document; a speech's recording stays
+  after a period, a second container); MLA drops `https://` from every type's URL now (MLA 9 5.95-5.98), keeping a
+  DOI as `https://doi.org/...`; MLA and Chicago titles and container names in title case for every type
+  (`titleCase()`, so "Tide pool" is "Tide Pool" and "Ten Facts About Frogs" is "Ten Facts about Frogs"; the MLA
+  in-text title and the Chicago note follow); an interviewer first name first ("Interview by Sam Lee"); no stray
+  ", ,", ",.", "( )", "uploaded by Unknown", "Posted by Unknown", "Last modified ." or "In ." when a field is blank;
+  Chicago bibliography: a website's and Wikipedia's name roman (CMOS 17 14.206), a newspaper's name without its
+  initial "The" (14.191, as the notes had it), "n.d." beside a publisher or in a journal's parentheses (14.144), the
+  access date for a site or Wikipedia article with no date (14.207), "City: n.p." (14.132), and the platform's name
+  in "YouTube video." (it was always YouTube); APA: an image's city after the museum (10.14), and the interview
+  sentence's example citation with the initial, "(M. Rivera, personal communication, ...)", as the in-text line had
+  it, and "Month Day, Year" when no date is typed. `format.test.mjs` adds a sweep (every type filled one field at a
+  time and with one field left blank, 600-odd sources, three styles) that finds no stray punctuation, 14 named
+  session 3 cases, the chart and checklist checks, and 14 more mutants (2,166 checks).
+- **APA titles: decided, not converted.** The verifier asked for sentence case in APA's older types. Lowering a title
+  automatically would lower names ("North America", "the Roaring Twenties"), a worse error and one the teacher could
+  not undo, so APA keeps a title as typed for every type, and the form's hint (now under every type, not only the
+  three session 2 types) says to type titles in sentence case: that is right in all three styles, because MLA and
+  Chicago now title-case every title themselves. The golden's fixtures are typed in title case, so their APA lines
+  still read in title case; reverse this by adding a sentence-case converter to `formatAPA` if Devon prefers.
+- **Second-model check (Sonnet), every moved output, the three charts with their tips, the checklist and the hint:**
+  85 correct, 9 wrong, 3 could not verify. Fixed from it: Chicago's Wikipedia name roman, APA image city, APA
+  interview initial, the APA/hint capitalization rule naming "a dash", and the checklist's "links still work" line
+  (now says to leave it blank for a source that is not online). **Not taken, on purpose:** MLA dropping "The" from a
+  newspaper's name (MLA 9's examples keep it, e.g. *The New York Times*; this reader and that one disagree, so the
+  output is left as it was); APA "p." before a newspaper page (APA 7 10.1's examples have none, and session 2's
+  reader was unsure the other way); APA magazine volume and issue, and an encyclopedia's publisher and pages (the
+  form has no such fields; a later session adds them as optional fields); Chicago encyclopedia and video forms, which
+  it could not verify (unchanged older forms); the "n.d." it suggested for a Chicago website with no date or access
+  date (CMOS 17 asks for an access date there; the form has the field).
+- **Still "check the manual":** Chicago podcast and speech (`CgFormat.CHECK_MANUAL`), as session 2 left them; the chart
+  shows the same words in their rows.
+- **Suites:** `npm run test:citation-format` (pure, 2,166 checks, 38 mutants), `npm run test:citation-page` (port
+  9255, 692; the hint now shows for every type), new `npm run test:citation-printables` (port 9414, 60, default fonts
+  and DejaVu: the chart's cells are `CgPrintables.chart()` in each style, one page in Chromium's PDF for each chart
+  and the checklist with every line inside its cell at the 7.5in printable width, Preview opens the dialog and prints
+  nothing, Ctrl+P, an empty list, a `?citations=` link with markup changes nothing on the chart and runs nothing,
+  printing stores nothing, the Printables card at 1920x1080, 1280x720, 1024x768 and 360 px, axe) and
+  `npm run test:preview-adopters -- --only 082`. No storage key, registry row or share field changed.
+- **Not verified:** nothing printed on paper; no teacher has read the chart or the checklist; the MLA, APA and CMOS
+  manuals were not open (both readings are from the models' knowledge of them).
 
 ## AI-293 S19 part 3 (selector line code): 147 Virtual Lab Bench gets the worksheet generator, its key and a "How to read" card, a share link and the eye-level demo (improvement list row 137, 2026-12-11, `CACHE_VERSION` v835, built as v834 and moved above AI-292's v834; no decision numbers)
 

@@ -16,6 +16,11 @@
 // that point to the bibliography, a field holding markup in every style and type, and each rule
 // against a deliberately broken copy of the module, which must fail it.
 //   node Tools/citation-generator/test/format.test.mjs   (npm run test:citation-format)
+// Session 3 adds: the faults session 2's verifier found, each fixed on purpose (every moved output is
+// in golden-changes.json; HISTORY "AI-295" lists them); a sweep that fills every type one field at a
+// time, and with one field left blank, and finds no stray ", ," / ",." / "( )" / "Unknown" in any
+// style; and CgPrintables (cg-printables.js): every chart row is CgFormat.format() and intext() of
+// the placeholder source, one per type, and the checklist has its five headings.
 // Pure Node, no browser, no port. Exits 1 on any failure.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,9 +34,13 @@ const SRC = fs.readFileSync(process.env.CG_MUTANT || path.join(here, '..', 'cg-f
 const GOLDEN = JSON.parse(fs.readFileSync(path.join(here, 'golden-old.json'), 'utf8'));
 const CHANGED = JSON.parse(fs.readFileSync(path.join(here, 'golden-changes.json'), 'utf8'));
 
+const PRINTABLES = fs.readFileSync(path.join(here, '..', 'cg-printables.js'), 'utf8');
+let PR = null;
 function load(src = SRC) {
   const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
   vm.runInContext(src, ctx);
+  vm.runInContext(PRINTABLES, ctx);
+  PR = ctx.CgPrintables;
   return ctx.CgFormat;
 }
 
@@ -212,6 +221,90 @@ ok(C.shortTitle('A Short History of Bridges', false) === 'A Short History of Bri
 ok(C.shortTitle('Ten Thousand Years Floods Droughts Ash', false) === 'Ten Thousand Years Floods Droughts Ash', 'shortTitle: no preposition, kept whole');
 ok(C.toPlain('<i>Salt &amp; Pepper</i> “x” &lt;b&gt;') === 'Salt & Pepper "x" <b>', 'toPlain');
 
+// ---- session 3 ----
+// Titles typed in sentence case: APA prints them as typed, MLA and Chicago title-case them.
+const S3 = [
+  ['mla', 'book', { author: 'Rivera, Maya', title: 'The long road to North Bay', publisher: 'Harbor Press', year: '2019' }, 'Rivera, Maya. <i>The Long Road to North Bay</i>. Harbor Press, 2019.'],
+  ['apa', 'book', { author: 'Rivera, Maya', title: 'The long road to North Bay', publisher: 'Harbor Press', year: '2019' }, 'Rivera, M. (2019). <i>The long road to North Bay</i>. Harbor Press.'],
+  ['chicago', 'book', { author: 'Rivera, Maya', title: 'The long road to North Bay', publisher: 'Harbor Press', year: '2019' }, 'Rivera, Maya. <i>The Long Road to North Bay</i>. Harbor Press, 2019.'],
+  // MLA: a DOI keeps https://doi.org/, a plain URL loses https://, after a comma
+  ['mla', 'journal', { author: 'Chen, Wei', title: 'Tides', container: 'Example Journal', volume: '1', year: '2019', pages: '4', url: 'http://doi.org/10.0000/x' }, 'Chen, Wei. “Tides.” <i>Example Journal</i>, vol. 1, 2019, p. 4, https://doi.org/10.0000/x.'],
+  ['mla', 'magazine', { author: 'Lee, Sam', title: 'Bats', container: 'Example Nature', pubMonth: '9', pubYear: '2021', pages: '8-9', url: 'HTTPS://www.example.org/bats' }, 'Lee, Sam. “Bats.” <i>Example Nature</i>, Sept. 2021, pp. 8-9, www.example.org/bats.'],
+  ['mla', 'interview', { author: 'Rivera, Maya', interviewer: 'Lee, Sam', pubYear: '2024' }, 'Rivera, Maya. Interview by Sam Lee. 2024.'],
+  ['mla', 'video', { author: '', title: 'Clouds', container: 'Example Video', pubYear: '2019', url: 'https://www.example.org/v' }, '“Clouds.” <i>Example Video</i>, 2019, www.example.org/v.'],
+  ['mla', 'book', { author: 'Rivera, Maya', title: 'Rivers', publisher: 'Example Co.' }, 'Rivera, Maya. <i>Rivers</i>. Example Co.'],
+  // Chicago: the site's name in roman, "The" off a newspaper's name, n.d., the access date, City: n.p.
+  ['chicago', 'website', { author: '', title: 'Winter', container: 'Example Parks', url: 'https://www.example.org/w', accessMonth: '1', accessDay: '5', accessYear: '2025' }, '“Winter.” Example Parks. Accessed January 5, 2025. https://www.example.org/w.'],
+  ['chicago', 'newspaper', { author: 'Lee, Sam', title: 'Rain', container: 'The Example Daily', pubMonth: 'June', pubDay: '30', pubYear: '2020' }, 'Lee, Sam. “Rain.” <i>Example Daily</i>, June 30, 2020.'],
+  ['chicago', 'book', { author: 'Lee, Sam', title: 'Rivers', city: 'Boston' }, 'Lee, Sam. <i>Rivers</i>. Boston: n.p., n.d.'],
+  ['chicago', 'wikipedia', { title: 'Tide pool', url: 'https://en.wikipedia.org/wiki/Tide_pool', accessMonth: 'March', accessDay: '1', accessYear: '2024' }, '“Tide Pool.” Wikipedia. Accessed March 1, 2024. https://en.wikipedia.org/wiki/Tide_pool.'],
+  ['chicago', 'video', { author: '', title: 'Clouds', container: 'Example Video', pubYear: '2019' }, '“Clouds.” Example Video video. 2019.'],
+  ['apa', 'journal', { author: 'Chen, Wei', title: 'Tides', container: '', volume: '12', issue: '3', year: '2019', pages: '4' }, 'Chen, W. (2019). Tides. <i>12</i>(3), 4.'],
+];
+for (const [s, type, f, want] of S3) {
+  const got = C.format(s, type, f);
+  ok(got === want, `session 3 ${s} ${type}:\n     got ${JSON.stringify(got)}\n    want ${JSON.stringify(want)}`);
+}
+ok(C.intext('mla', 'wikipedia', { title: 'Tide pool' }).html === '(“Tide Pool”)', 'MLA in-text title in title case, as the entry has it');
+ok(C.intext('chicago', 'website', { title: 'how bridges work', container: 'example library' }).html === '1. “How Bridges Work,” Example Library.', 'Chicago note title and site in title case');
+ok(C.intext('apa', 'book', { author: 'Rivera, Maya', year: '2019', intextPage: 'Page' }).html === '(Rivera, 2019, p. Page)', 'the word Page alone is kept as the page (the chart)');
+ok(C.intext('apa', 'book', { author: 'Rivera, Maya', year: '2019', intextPage: 'page 45' }).html === '(Rivera, 2019, p. 45)', '"page 45" is the page 45');
+ok(/sentence case/.test(C.TITLE_HINT) && /MLA and Chicago/.test(C.TITLE_HINT), 'the title hint says to type sentence case');
+
+// Every type, filled one field at a time and with one field left blank: no stray punctuation.
+const STRAY = [/,\s*,/, /,\s*\./, /\(\s*\)/, /\s,/, /\s\./, /\.\./, /Unknown/, /Last modified \./, /^[,.:;]/, /:\s*[,.]/, /\(\s*,/, /,\s*\)/];
+const VAL = { author: 'Rivera, Maya', url: 'https://www.example.org/x', pages: '8', volume: '12', issue: '3', season: '2', episode: '5', edition: '2nd', editors: 'Lopez, Ana', interviewer: 'Lee, Sam', city: 'Boston', year: '2020', publisher: 'Example Co.' };
+const fill = (o, g) => { if (g.kind === 'date') { o[g.k + 'Month'] = 'March'; o[g.k + 'Day'] = '4'; o[g.k + 'Year'] = '2021'; } else o[g.k] = VAL[g.k] || 'Sample text'; return o; };
+let swept = 0;
+for (const type of C.TYPE_ORDER) {
+  const flds = C.TYPES[type].fields.filter(g => g.k !== 'intextPage');
+  const sources = [{}];
+  for (const g of flds) { sources.push(fill({}, g)); sources.push(flds.filter(h => h !== g).reduce(fill, {})); }
+  for (const s of STYLES) for (const f of sources) {
+    if (type === 'interview' && s === 'apa') continue;   // a sentence, not an entry
+    const out = C.toPlain(C.format(s, type, f));
+    const hit = STRAY.find(re => re.test(out));
+    ok(!hit, `${s} ${type} ${JSON.stringify(f).slice(0, 70)}: stray ${hit} in ${out}`);
+    swept++;
+  }
+}
+ok(swept > 300, `the sweep formatted ${swept} sources`);
+
+// ---- CgPrintables: the chart and the checklist ----
+for (const s of STYLES) {
+  const ch = PR.chart(s);
+  ok(ch.rows.length === C.TYPE_ORDER.length && ch.rows.every((r, i) => r.type === C.TYPE_ORDER[i]), `${s} chart: one row per type, in the menu's order`);
+  for (const r of ch.rows) {
+    const f = PR.CHART_FIELDS[r.type];
+    ok(r.entry === C.format(s, r.type, f), `${s} chart ${r.type}: the entry is CgFormat.format() of the placeholders`);
+    const it = C.intext(s, r.type, f);
+    ok(r.intext === (it.seeBib ? 'See the bibliography entry.' : it.html) && r.narrative === (it.narrative || ''), `${s} chart ${r.type}: the in-text column is CgFormat.intext()`);
+    ok(!it.empty, `${s} chart ${r.type}: the placeholders make a citation`);
+    ok(r.label === C.TYPES[r.type].label, `${s} chart ${r.type}: labelled as in the menu`);
+    for (const k of Object.keys(f)) ok(C.TYPES[r.type].fields.some(g => g.k === k || (g.kind === 'date' && k.indexOf(g.k) === 0)), `${r.type}: placeholder field ${k} is one of the type's fields`);
+  }
+  ok(ch.heading === C.headingFor(s) && ch.tips.length === 3 && ch.title.length > 10, `${s} chart: heading, title and three tips`);
+}
+ok(/Last, First/.test(PR.chart('mla').rows[0].entry) && /Year/.test(PR.chart('apa').rows[0].entry), 'the chart shows placeholders');
+ok(PR.chart('apa').rows[0].entry.indexOf('<i>Book title</i>') > -1 && PR.chart('mla').rows[0].entry.indexOf('<i>Book Title</i>') > -1, 'the chart shows each style\'s capitals');
+ok(PR.chart('nonsense').style === 'mla', 'an unknown style charts MLA');
+const K = PR.CHECKLIST;
+ok(K.sections.map(x => x.heading).join('|') === 'Who made it?|When was it made?|Why was it made?|How do they know?|Who is it for?', 'checklist: the five headings');
+ok(K.sections.every(x => x.items.length >= 2 && x.items.length <= 3 && x.items.every(q => /\?$/.test(q))), 'checklist: two or three questions each');
+ok(K.answers.join() === 'Yes,Unsure,No' && K.verdict.choices.length === 3, 'checklist: yes / unsure / no and a verdict');
+ok(!/CRAAP|SIFT|RADAR|CARS|5W/i.test(JSON.stringify(K)), 'checklist: no named published test');
+// nodes(): only text and <i>; anything else that looks like a tag is text
+{
+  const made = [];
+  const fake = { createDocumentFragment: () => { const f = { kids: [], appendChild(n) { this.kids.push(n); return n; } }; return f; },
+    createElement: t => { made.push(t); return { tag: t, kids: [], appendChild(n) { this.kids.push(n); return n; } }; },
+    createTextNode: t => ({ text: t }) };
+  const fr = PR.nodes(fake, 'A <i>B &amp; C</i> &lt;img src=x&gt; <b>D</b>&mdash;');
+  ok(made.join() === 'i', `nodes() makes only <i> (made ${made.join()})`);
+  const flat = fr.kids.map(k => k.text != null ? k.text : '[' + k.kids.map(x => x.text).join('') + ']').join('');
+  ok(flat === 'A [B & C] <img src=x> <b>D</b>\u2014', `nodes() text: ${flat}`);
+}
+
 // ---- mutants: each must break at least one check above ----
 if (!process.env.CG_MUTANT) {
   const MUTANTS = [
@@ -239,6 +332,20 @@ if (!process.env.CG_MUTANT) {
     ['Chicago note with no title', s => s.replace("if (need.length) return", "if (false) return")],
     ['check-manual ignored', s => s.replace("if (CHECK_MANUAL[style + ' ' + type]) return checkManual(style);", '')],
     ['annotated heading', s => s.replace("if (annotated) return 'Annotated Bibliography';", '')],
+    // session 3
+    ['MLA Sep.', s => s.replace("abbr:'Sept.'", "abbr:'Sep.'")],
+    ['MLA pp. for one page', s => s.replace("add(cont(italic(tc(f.container)), [mlaDate(f), pagesLabel(f.pages), url]));", "add(cont(italic(tc(f.container)), [mlaDate(f), f.pages ? 'pp. ' + esc(f.pages) : '', url]));")],
+    ['MLA period before a URL', s => s.replace("if (container) return endDot(container + (rest ? ', ' + rest : ''));", "if (container) return endDot(container + (rest ? ', ' + rest : '')).replace(/, ([^,]*example\\.org[^,]*)$/, '. $1');")],
+    ['MLA drops the DOI https', s => s.replace("if (/^https?:\\/\\/(dx\\.)?doi\\.org\\//i.test(u)) return esc(u.replace(/^http:/i, 'https:'));", '')],
+    ['MLA uploaded by Unknown', s => s.replace("f.author ? 'uploaded by ' + esc(f.author) : ''", "'uploaded by ' + esc(f.author || 'Unknown')")],
+    ['interviewer last name first', s => s.replace("add((f.interviewer ? 'Interview by ' + nameFirstLast(f.interviewer)", "add((f.interviewer ? 'Interview by ' + esc(f.interviewer)")],
+    ['no title case for old types', s => s.replace("function tc(t) { return t ? titleCase(t) : ''; }", "function tc(t) { return t || ''; }")],
+    ['Chicago site name italic', s => s.replace("add(f.container ? pdot(tc(f.container)) : '');", "add(f.container ? idot(tc(f.container)) : '');")],
+    ['Chicago bibliography keeps The', s => s.replace("var paper = type === 'newspaper' ? stripArticleThe(f.container) : f.container;\n        var md", "var paper = f.container;\n        var md")],
+    ['Chicago no n.d.', s => s.replace("var line = joinComma([who, r(f.year) || (who ? 'n.d.' : '')]);", "var line = joinComma([who, r(f.year)]);")],
+    ['Chicago Last modified blank', s => s.replace("if (f.updatedYear) add('Last modified ' + chicagoUpdatedDate(f) + '.');", "add('Last modified ' + chicagoUpdatedDate(f) + '.');")],
+    ['APA In . with no book', s => s.replace("if (f.container) add('In ' + (f.editors ? nameAPAEditor(f.editors) + ' (Ed.), ' : '') + italic(f.container) + (f.pages ? ' (pp. '", "add('In ' + (f.editors ? nameAPAEditor(f.editors) + ' (Ed.), ' : '') + italic(f.container) + (f.pages ? ' (pp. '")],
+    ['Page placeholder stripped', s => s.replace("replace(/^(pp?\\.\\s*|pages?\\s+)/i, '')", "replace(/^(pp?\\.|pages?)\\s*/i, '')")],
   ];
   const { execFileSync } = await import('node:child_process');
   for (const [name, m] of MUTANTS) {
