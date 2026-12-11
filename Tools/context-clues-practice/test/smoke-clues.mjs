@@ -418,6 +418,15 @@ try {
     await page.click('#tab-bank'); await scan('bank');
     await page.close();
   }
+  // ---- AI-299: 360 px (DejaVu in CI): no sideways scroll on any tab
+  {
+    const page = await open({ width: 360, height: 740 });
+    for (const t of ['clue', 'build', 'sheet', 'bank']) {
+      await page.click('#tab-' + t);
+      ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `360 px: the ${t} tab does not scroll sideways`);
+    }
+    await page.close();
+  }
 } catch (e) {
   failed++; console.log('  FAIL threw: ' + (e && e.stack || e));
 } finally {

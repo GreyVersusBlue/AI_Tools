@@ -68,6 +68,8 @@
     padding: .45rem .6rem; margin-bottom: .6rem;
   }
   textarea { resize: vertical; min-height: 2.6rem; }
+  /* Add a sentence: the Error type menu stands clear of the "Why (optional)" label under it. */
+  #newCategory { display: block; margin-bottom: .8rem; }
 
   button {
     font-family: inherit; font-size: .92rem; font-weight: 600; cursor: pointer;
@@ -111,9 +113,10 @@
   .display-why.shown:not(:empty) { display: block; }
   label.check { display: flex; align-items: center; gap: .45rem; font-weight: 600; margin: 0 0 .7rem; }
   label.check input { margin: 0; width: 1.05rem; height: 1.05rem; }
-  .key-why { display: block; font-size: .78rem; color: #444; margin: .05rem 0 0 1.2rem; }
+  .key-why { display: block; font-size: .78rem; color: var(--muted); margin: .05rem 0 0 1.2rem; }
   #printArea.no-why .key-why { display: none; }
-  .bank-row .bwhy { display: block; color: var(--muted); font-size: .8rem; margin-top: .15rem; }  .display-nav { display: flex; gap: .8rem; justify-content: center; margin-top: 1rem; }
+  .bank-row .bwhy { display: block; color: var(--muted); font-size: .8rem; margin-top: .15rem; }
+  .display-nav { display: flex; gap: .8rem; justify-content: center; margin-top: 1rem; }
   /* "Seen 12 of 40 · cycle 2" and the button that starts the pool over (E02 part 1). */
   .rot-row { display: flex; gap: .8rem; align-items: center; justify-content: center; flex-wrap: wrap; }
   .rot-line { color: var(--muted); font-size: .95rem; margin: 0; }
@@ -129,7 +132,6 @@
   #stage-display.is-fullscreen .display-tools { justify-content: flex-end; }
   #stage-display.is-fullscreen #shuffleBtn,
   #stage-display.is-fullscreen #rotResetBtn { display: none; }
-  #stage-display.is-fullscreen .rot-line { font-size: 1.5rem; }
   /* The stage is exactly the screen and the card takes what the tools row leaves (flex: 1 1 0 with
      min-height: 0), so the card never grows past the viewport. Inside it the text part is the only
      thing that gives: pageFit() shrinks --fit (a scale on every size below) until the text fits, and
@@ -143,16 +145,16 @@
     flex: 1 1 auto; min-height: 0; overflow: auto; }
   #stage-display.is-fullscreen .display-nav, #stage-paragraph.is-fullscreen .display-nav { flex: none; margin-top: 0; }
   #stage-display.is-fullscreen .display-fit { gap: calc(2rem * var(--fit, 1)); }
-  #stage-display.is-fullscreen .display-why { font-size: calc(clamp(1.25rem, min(2vw, 3.2vh), 2rem) * var(--fit, 1)); max-width: 60rem; }
-  #stage-display.is-fullscreen .display-num { font-size: calc(1.4rem * var(--fit, 1)); }
+  #stage-display.is-fullscreen .display-why { font-size: max(1.5rem, calc(clamp(1.5rem, min(2vw, 3.5vh), 2rem) * var(--fit, 1))); max-width: 60rem; }
+  #stage-display.is-fullscreen .display-num { font-size: max(1.5rem, calc(1.5rem * var(--fit, 1))); }
   #stage-display.is-fullscreen .display-broken,
   #stage-display.is-fullscreen .display-fixed { font-size: calc(clamp(1.9rem, min(4.4vw, 6vh), 4.4rem) * var(--fit, 1)); line-height: 1.3; }
   @media (max-height: 800px) {
     #stage-display.is-fullscreen .display-card, #stage-paragraph.is-fullscreen .display-card { padding: 1.2rem 2.5rem .9rem; gap: .8rem; }
     #stage-display.is-fullscreen .display-fit { gap: calc(1.1rem * var(--fit, 1)); }
   }
-  #stage-display.is-fullscreen .hint { font-size: calc(1.4rem * var(--fit, 1)); }
-  #stage-display.is-fullscreen .rot-line { font-size: calc(1.5rem * var(--fit, 1)); }
+  #stage-display.is-fullscreen .hint { font-size: max(1.5rem, calc(1.5rem * var(--fit, 1))); }
+  #stage-display.is-fullscreen .rot-line { font-size: max(1.5rem, calc(1.5rem * var(--fit, 1))); }
   #stage-display.is-fullscreen .display-nav button, #stage-paragraph.is-fullscreen .display-nav button { font-size: 1.3rem; padding: .7rem 1.4rem; }
 
   /* Edit the paragraph. The broken paragraph is one block of running text with a small number in front of
@@ -230,18 +232,23 @@
   .pm-intro { font-size: .86rem; margin: 0 0 .6rem; }
   .pm-row { display: grid; grid-template-columns: 3.7rem minmax(0, 1fr) minmax(0, 1.35fr); gap: 0 .8rem;
     align-items: center; padding: .28rem 0; border-top: 1px solid #c9c9c9; break-inside: avoid; }
+  .pm-row.pm-tall { padding-top: .6rem; }
   .pm-sym { width: 3.5rem; height: 2.3rem; fill: none; stroke: #b3261e; stroke-width: 2;
     stroke-linecap: round; stroke-linejoin: round; }
   .pm-sym .f { fill: #b3261e; stroke: none; }
   .pm-name { font-weight: 700; font-size: .95rem; }
   .pm-rule { font-size: .8rem; line-height: 1.3; color: #333; }
   .pm-line { font-size: .95rem; line-height: 2.1; white-space: nowrap; }
+  .pm-line .pm-indent { display: inline-block; width: calc(3.6rem + 1.6em); }
   .pm-line .pm-tag { display: inline-block; width: 3.6rem; font-size: .72rem; font-weight: 700; letter-spacing: .04em;
     text-transform: uppercase; color: #555; }
   .pm-t { position: relative; display: inline-block; line-height: 1.3; }
   .pm-over { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none;
     fill: none; stroke: #b3261e; stroke-width: 1.6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
   .pm-over path { vector-effect: non-scaling-stroke; }
+  /* The two letters being transposed stand apart, so the curve runs around them and not through them. */
+  .pm-swap { letter-spacing: .4em; padding-left: .3em; margin-right: -.05em; }
+  .pm-swap .pm-over { stroke-width: 1.3; }
   .pm-gap { position: relative; display: inline-block; width: 0; height: 1em; }
   .pm-mk { position: absolute; overflow: visible; fill: none; stroke: #b3261e; stroke-width: 1.6;
     stroke-linecap: round; stroke-linejoin: round; }
@@ -324,7 +331,7 @@
         <div class="display-num" id="displayNum"></div>
         <div class="display-broken" id="displayBroken"></div>
         <div class="display-fixed" id="displayFixed"></div>
-        <div class="hint" id="displayCat"></div>
+        <div class="hint display-cat" id="displayCat"></div>
         <div class="display-why" id="displayWhy"></div>
         <div class="rot-row">
           <p class="rot-line" id="rotLine"></p>
@@ -420,7 +427,7 @@
           <h2 class="sheet-title">Proofreading Marks</h2>
           <p class="pm-intro">Mark each mistake right where it happens. The first column shows each mark by itself; the worked lines show it in use.</p>
           <div class="pm-row">
-            <svg class="pm-sym" viewBox="0 0 56 36" role="img" aria-label="Insert: a caret with the new text written above it"><path d="M18 31 L28 19 L38 31"/><path d="M15 8 H41"/></svg>
+            <svg class="pm-sym" viewBox="0 0 56 36" role="img" aria-label="Insert: a caret"><path d="M17 28 L28 10 L39 28"/></svg>
             <div><div class="pm-name">Insert</div><div class="pm-rule">Add a missing word, letter or mark at the caret. Write it above the line.</div></div>
             <div><div class="pm-line"><span class="pm-tag">Marked</span>We walked<span class="pm-gap"><span class="pm-above">to</span><svg class="pm-mk" width="12" height="10" viewBox="0 0 12 10" style="left:-6px;top:calc(100% - 1px)" aria-hidden="true"><path d="M1 9 L6 2 L11 9"/></svg></span> the park.</div><div class="pm-line"><span class="pm-tag">Fixed</span>We walked to the park.</div></div>
           </div>
@@ -442,7 +449,7 @@
           <div class="pm-row">
             <svg class="pm-sym" viewBox="0 0 56 36" role="img" aria-label="New paragraph: the paragraph sign"><path d="M27 5 H21 A5.5 5.5 0 0 0 21 16 H27"/><path d="M27 5 V31 M32 5 V31"/></svg>
             <div><div class="pm-name">New paragraph</div><div class="pm-rule">The paragraph sign shows where a new paragraph begins.</div></div>
-            <div><div class="pm-line"><span class="pm-tag">Marked</span>The game ended. <svg class="pm-pilcrow" viewBox="0 0 12 16" aria-hidden="true"><path d="M7 1 H5 A3.5 3.5 0 0 0 5 8 H7"/><path d="M7 1 V15 M10 1 V15"/></svg>We walked home.</div><div class="pm-line"><span class="pm-tag">Fixed</span>The game ended.<br>We walked home.</div></div>
+            <div><div class="pm-line"><span class="pm-tag">Marked</span>The game ended. <svg class="pm-pilcrow" viewBox="0 0 12 16" aria-hidden="true"><path d="M7 1 H5 A3.5 3.5 0 0 0 5 8 H7"/><path d="M7 1 V15 M10 1 V15"/></svg>We walked home.</div><div class="pm-line"><span class="pm-tag">Fixed</span>The game ended.<br><span class="pm-indent"></span>We walked home.</div></div>
           </div>
           <div class="pm-row">
             <svg class="pm-sym" viewBox="0 0 56 36" role="img" aria-label="Add a period: a circled dot"><circle cx="28" cy="18" r="8"/><circle class="f" cx="28" cy="18" r="1.9"/></svg>
@@ -454,20 +461,20 @@
             <div><div class="pm-name">Add a comma</div><div class="pm-rule">Write the comma above a caret.</div></div>
             <div><div class="pm-line"><span class="pm-tag">Marked</span>Yes<span class="pm-gap" style="margin-right:.3em"><svg class="pm-mk" width="12" height="16" viewBox="0 0 12 16" style="left:-3px;top:calc(100% - 9px)" aria-hidden="true"><circle class="f" cx="6" cy="2.6" r="1.5"/><path d="M6.3 3.5 Q6.5 7.5 3.4 9.2"/><path d="M1.5 15 L6 10 L10.5 15"/></svg></span> I can help.</div><div class="pm-line"><span class="pm-tag">Fixed</span>Yes, I can help.</div></div>
           </div>
-          <div class="pm-row">
-            <svg class="pm-sym" viewBox="0 0 56 36" role="img" aria-label="Add an apostrophe: an apostrophe raised over a caret"><path d="M18 32 L28 22 L38 32"/><circle class="f" cx="27" cy="7" r="2.1"/><path d="M28 8 Q28.5 14 23.5 16"/></svg>
-            <div><div class="pm-name">Add an apostrophe</div><div class="pm-rule">Write the apostrophe high above a caret.</div></div>
-            <div><div class="pm-line"><span class="pm-tag">Marked</span>Please don<span class="pm-gap"><svg class="pm-mk" width="12" height="26" viewBox="0 0 12 26" style="left:-6px;top:calc(100% - 19px)" aria-hidden="true"><circle class="f" cx="6" cy="2" r="1.5"/><path d="M6.3 3 Q6.5 6.5 3.4 8"/><path d="M1.5 25 L6 20 L10.5 25"/></svg></span>t run.</div><div class="pm-line"><span class="pm-tag">Fixed</span>Please don’t run.</div></div>
+          <div class="pm-row pm-tall">
+            <svg class="pm-sym" viewBox="0 0 56 36" role="img" aria-label="Add an apostrophe: an apostrophe inside an upside-down caret"><path d="M16 10 L28 33 L40 10"/><circle class="f" cx="28" cy="8" r="2.1"/><path d="M29 9 Q29.5 15 24.5 17"/></svg>
+            <div><div class="pm-name">Add an apostrophe</div><div class="pm-rule">Write the apostrophe high up, inside an upside-down caret.</div></div>
+            <div><div class="pm-line"><span class="pm-tag">Marked</span>Please don<span class="pm-gap"><svg class="pm-mk" width="14" height="17" viewBox="0 0 14 17" style="left:-7px;top:-12px" aria-hidden="true"><circle class="f" cx="7" cy="2.4" r="1.4"/><path d="M7.3 3.4 Q7.5 6.6 4.8 8"/><path d="M1 3 L7 15 L13 3"/></svg></span>t run.</div><div class="pm-line"><span class="pm-tag">Fixed</span>Please don’t run.</div></div>
           </div>
-          <div class="pm-row">
-            <svg class="pm-sym" viewBox="0 0 56 36" role="img" aria-label="Add quotation marks: quotation marks over a caret"><path d="M18 32 L28 22 L38 32"/><circle class="f" cx="22" cy="7" r="1.9"/><path d="M23 8 Q23.4 13 19 15"/><circle class="f" cx="32" cy="7" r="1.9"/><path d="M33 8 Q33.4 13 29 15"/></svg>
-            <div><div class="pm-name">Add quotation marks</div><div class="pm-rule">Write the marks above a caret at each end of the words spoken.</div></div>
-            <div><div class="pm-line"><span class="pm-tag">Marked</span><span class="pm-gap" style="margin-left:.6em"><svg class="pm-mk" width="14" height="26" viewBox="0 0 14 26" style="left:-7px;top:calc(100% - 19px)" aria-hidden="true"><circle class="f" cx="4.5" cy="2" r="1.4"/><path d="M5 3 Q5.2 6 2.4 7.4"/><circle class="f" cx="9.5" cy="2" r="1.4"/><path d="M10 3 Q10.2 6 7.4 7.4"/><path d="M2.5 25 L7 20 L11.5 25"/></svg></span>Stop right there,<span class="pm-gap"><svg class="pm-mk" width="14" height="26" viewBox="0 0 14 26" style="left:-7px;top:calc(100% - 19px)" aria-hidden="true"><circle class="f" cx="4.5" cy="2" r="1.4"/><path d="M5 3 Q5.2 6 2.4 7.4"/><circle class="f" cx="9.5" cy="2" r="1.4"/><path d="M10 3 Q10.2 6 7.4 7.4"/><path d="M2.5 25 L7 20 L11.5 25"/></svg></span> said the guard.</div><div class="pm-line"><span class="pm-tag">Fixed</span>“Stop right there,” said the guard.</div></div>
+          <div class="pm-row pm-tall">
+            <svg class="pm-sym" viewBox="0 0 56 36" role="img" aria-label="Add quotation marks: quotation marks inside an upside-down caret"><path d="M10 9 L28 33 L46 9"/><circle class="f" cx="24" cy="8" r="1.9"/><path d="M25 9 Q25.4 14 21 16"/><circle class="f" cx="34" cy="8" r="1.9"/><path d="M35 9 Q35.4 14 31 16"/></svg>
+            <div><div class="pm-name">Add quotation marks</div><div class="pm-rule">Write the marks inside an upside-down caret at each end of the quoted words.</div></div>
+            <div><div class="pm-line"><span class="pm-tag">Marked</span><span class="pm-gap" style="margin-left:.6em"><svg class="pm-mk" width="18" height="17" viewBox="0 0 18 17" style="left:-9px;top:-12px" aria-hidden="true"><circle class="f" cx="7" cy="2.4" r="1.3"/><path d="M7.3 3.3 Q7.5 6 5.3 7.2"/><circle class="f" cx="11.5" cy="2.4" r="1.3"/><path d="M11.8 3.3 Q12 6 9.8 7.2"/><path d="M1 2 L9 15 L17 2"/></svg></span>Stop right there,<span class="pm-gap"><svg class="pm-mk" width="18" height="17" viewBox="0 0 18 17" style="left:-9px;top:-12px" aria-hidden="true"><circle class="f" cx="7" cy="2.4" r="1.3"/><path d="M7.3 3.3 Q7.5 6 5.3 7.2"/><circle class="f" cx="11.5" cy="2.4" r="1.3"/><path d="M11.8 3.3 Q12 6 9.8 7.2"/><path d="M1 2 L9 15 L17 2"/></svg></span> said the guard.</div><div class="pm-line"><span class="pm-tag">Fixed</span>“Stop right there,” said the guard.</div></div>
           </div>
           <div class="pm-row">
             <svg class="pm-sym" viewBox="0 0 56 36" role="img" aria-label="Transpose: a curved line that swaps two letters or words"><path d="M9 22 C9 6 27 6 27 20 C27 33 46 33 46 17"/><path d="M9 25 V32 M27 25 V32 M46 22 V32" stroke-width="1.4"/></svg>
             <div><div class="pm-name">Transpose</div><div class="pm-rule">A curved line over and under two letters or words swaps their order.</div></div>
-            <div><div class="pm-line"><span class="pm-tag">Marked</span>Please cl<span class="pm-t">so<svg class="pm-over" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M-14 60 C-4 18 40 18 50 58 C60 98 104 98 114 56"/></svg></span>e the door.</div><div class="pm-line"><span class="pm-tag">Fixed</span>Please close the door.</div></div>
+            <div><div class="pm-line"><span class="pm-tag">Marked</span>Please cl<span class="pm-t pm-swap">so<svg class="pm-over" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M8 58 C10 -50 46 -50 51 58 C56 166 90 166 94 58"/></svg></span>e the door.</div><div class="pm-line"><span class="pm-tag">Fixed</span>Please close the door.</div></div>
           </div>
         </div>
       </div>
@@ -647,6 +654,12 @@
     try { localStorage.setItem(SEEN_KEY, JSON.stringify(rot)); } catch (e) { /* storage full/blocked */ }
   }
   function idsOf(list) { return list.map(function (it) { return it.id; }); }
+  /* The name a filtered list counts its cycles under ('' for the whole bank). */
+  function listKey(cats, grade) {
+    var c = (cats || []).filter(Boolean).sort().join('+');
+    return c || grade ? c + '|' + (grade || '') : '';
+  }
+  function shownKey() { return listKey([els.categoryFilter.value], els.gradeFilter.value); }
 
   /* The projector walks `order`, the filtered list's unseen sentences (shuffled when asked); when none is
      unseen a new cycle begins (true is returned so the caller can save it). */
@@ -654,7 +667,7 @@
     var all = filteredSentences();
     var pos = {};
     all.forEach(function (it, i) { pos[it.id] = i; });
-    var o = DegRotation.order(idsOf(all), rot, randomise ? Math.random : null);
+    var o = DegRotation.order(idsOf(all), rot, randomise ? Math.random : null, shownKey());
     order = o.order.map(function (id) { return pos[id]; });
     idx = 0;
     if (o.cycleDone) rot = o.state;
@@ -667,7 +680,7 @@
   }
   function renderRotation() {
     var pool = idsOf(filteredSentences());
-    var pr = DegRotation.progress(pool, rot);
+    var pr = DegRotation.progress(pool, rot, shownKey());
     els.rotLine.textContent = (cycleBegan && pr.total ? 'Every sentence has been shown. A new cycle begins. ' : '') + DegRotation.label(pr);
     els.rotResetBtn.hidden = !pr.total;
     els.rotResetBtn.disabled = !pr.seen;
@@ -733,7 +746,7 @@
   els.buildSheetBtn.addEventListener('click', function () {
     var all = filteredSentences();
     var count = Math.max(1, Math.min(30, parseInt(els.sheetCount.value, 10) || 5, all.length));
-    var picked = DegRotation.pick(idsOf(all), rot, count, Math.random);
+    var picked = DegRotation.pick(idsOf(all), rot, count, Math.random, shownKey());
     rot = picked.state;
     saveRot();
     var byId = {};
@@ -960,7 +973,7 @@
       weekMessage('That focus has ' + pool.length + ' sentence' + (pool.length === 1 ? '' : 's') + ' and a week needs five. Choose a second error type' + (els.gradeFilter.value ? ' or All grades' : '') + ', or add sentences in the Sentence bank.', true);
       return;
     }
-    var picked = DegRotation.pick(idsOf(pool), rot, DAYS.length, Math.random);
+    var picked = DegRotation.pick(idsOf(pool), rot, DAYS.length, Math.random, listKey(focus.cats, els.gradeFilter.value));
     rot = picked.state;
     saveRot();
     var byId = {};

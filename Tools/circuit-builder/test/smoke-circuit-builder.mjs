@@ -1,5 +1,5 @@
-// smoke-circuit-builder.mjs — 149 Circuit Builder in a real browser (S07 part 1, AI-285: the seven preset circuits
-// drawn read-only).
+// smoke-circuit-builder.mjs — 149 Circuit Builder in a real browser: the seven preset circuits (S07 part 1, AI-285).
+// Building on the board is smoke-circuit-build.mjs.
 //
 //   node Tools/circuit-builder/test/smoke-circuit-builder.mjs   (npm run test:circuit-builder-smoke)
 //
@@ -53,12 +53,12 @@ try {
 
   /* ── opens on two bulbs in series ── */
   eq(await page.inputValue('#circuit'), 'series', 'opens on two bulbs in series');
-  eq(await page.evaluate(() => [...document.querySelectorAll('#circuit option')].map(o => o.textContent)), ['One bulb', 'Two bulbs in series', 'Two bulbs in parallel', 'Series and parallel mix', 'Switch in series', 'Short circuit (what not to do)', 'Meters practice'], 'the seven presets, by name');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#circuit option')].map(o => o.textContent)), ['One bulb', 'Two bulbs in series', 'Two bulbs in parallel', 'Series and parallel mix', 'Switch in series', 'Short circuit (what not to do)', 'Meters practice', 'Empty board'], 'the seven presets, by name, and an empty board');
   eq(await read(CIRCUIT), ['0.150 A', '0.450 W', '20 Ω'], 'series: 0.150 A, 0.450 W, 20 ohm');
   eq(await read(PART), ['None: click a part', '—', '—', '—', '—', '—'], 'no part chosen yet');
-  eq(await labels(), { battery: ['Battery', '3.0 V'], A: ['Bulb A'], B: ['Bulb B'] }, 'the stage names the parts and the battery’s voltage');
+  eq(await labels(), { battery: ['Battery', '3.00 V'], A: ['Bulb A'], B: ['Bulb B'] }, 'the stage names the parts and the battery’s voltage');
   eq(await banner(), '', 'no banner');
-  ok(/^Two bulbs in series share the battery’s 3\.0 V/.test(await page.textContent('#what')), 'the side says what the circuit shows');
+  ok(/^Two bulbs in series share the battery’s 3\.00 V: 1\.50 V across each/.test(await page.textContent('#what')), 'the side says what the circuit shows');
   eq(await page.getAttribute('#svg', 'aria-label'), 'Two bulbs in series. Battery current 0.150 amperes, total power 0.450 watts.', 'the picture describes itself');
   eq(await page.evaluate(() => document.querySelectorAll('#rules li').length), 4, 'the four rules');
   const gSeries = await glow('A');
@@ -104,11 +104,11 @@ try {
   eq(await labels(), { battery: ['Battery', '4.50 V', '0.225 A', '1.013 W'], AM: ['Ammeter', '0.225 A'], R: ['Resistor', '4.50 V', '0.225 A', '20 Ω', '1.013 W'], VM: ['Voltmeter', '4.50 V'] }, 'the meters read 0.225 A and 4.50 V');
   eq(await page.evaluate(() => [...document.querySelectorAll('[data-text="letter"]')].map(t => t.textContent)), ['A', 'V'], 'the ammeter is marked A and the voltmeter V');
   await page.click('[data-sim-control="numbers"] input');
-  eq(await labels(), { battery: ['Battery', '4.5 V'], AM: ['Ammeter', '0.225 A'], R: ['Resistor', '20 Ω'], VM: ['Voltmeter', '4.50 V'] }, 'numbers off: the meters still read');
+  eq(await labels(), { battery: ['Battery', '4.50 V'], AM: ['Ammeter', '0.225 A'], R: ['Resistor', '20 Ω'], VM: ['Voltmeter', '4.50 V'] }, 'numbers off: the meters still read');
 
   /* ── the short ── */
   await choose('short');
-  eq(await labels(), { battery: ['Battery', '4.5 V', 'shorted'], A: ['Bulb A'] }, 'the short: the battery says shorted');
+  eq(await labels(), { battery: ['Battery', '4.50 V', 'shorted'], A: ['Bulb A'] }, 'the short: the battery says shorted');
   ok(await page.evaluate(() => !!document.querySelector('[data-short-mark="battery"]')), 'and carries a warning sign');
   eq(await page.evaluate(() => document.querySelector('[data-text="banner"]').textContent), 'Short circuit: the battery would overheat', 'the banner says so');
   eq(await glow('A'), 0, 'the bulb is dark');
@@ -140,7 +140,7 @@ try {
 
   /* ── the switch: pointer, then keyboard ── */
   await choose('switch');
-  eq(await labels(), { battery: ['Battery', '4.5 V'], S: ['Switch', 'open'], A: ['Bulb A'] }, 'the switch starts open');
+  eq(await labels(), { battery: ['Battery', '4.50 V'], S: ['Switch', 'open'], A: ['Bulb A'] }, 'the switch starts open');
   eq(await page.evaluate(() => document.querySelector('[data-text="banner"]').textContent), 'Open circuit: no complete loop', 'the banner says open');
   eq(await glow('A'), 0, 'the bulb is dark');
   await page.click('[data-part="S"]');
@@ -161,12 +161,12 @@ try {
 
   /* ── schematic symbols ── */
   await choose('meters');
-  eq(await page.evaluate(() => [document.querySelectorAll('.cb-zigzag').length, document.querySelectorAll('.cb-plate').length, document.querySelectorAll('.cb-resistor').length]), [0, 0, 1], 'pictures first');
+  eq(await page.evaluate(() => [document.querySelectorAll('#parts .cb-zigzag').length, document.querySelectorAll('#parts .cb-plate').length, document.querySelectorAll('#parts .cb-resistor').length, document.querySelectorAll('#tray .cb-zigzag').length]), [0, 0, 1, 0], 'pictures first');
   await page.click('[data-sim-control="schematic"] input');
-  eq(await page.evaluate(() => [document.querySelectorAll('.cb-zigzag').length, document.querySelectorAll('.cb-plate').length, document.querySelectorAll('.cb-resistor').length]), [1, 2, 0], 'schematic: a zigzag resistor and a two-plate battery');
+  eq(await page.evaluate(() => [document.querySelectorAll('#parts .cb-zigzag').length, document.querySelectorAll('#parts .cb-plate').length, document.querySelectorAll('#parts .cb-resistor').length, document.querySelectorAll('#tray .cb-zigzag').length]), [1, 2, 0, 1], 'schematic: a zigzag resistor and a two-plate battery, on the board and in the tray');
   ok(await page.evaluate(() => { const [long, short] = [...document.querySelectorAll('.cb-plate')].map(l => Math.abs(l.y2.baseVal.value - l.y1.baseVal.value)); return long > short && document.querySelectorAll('.cb-plate')[0].x1.baseVal.value < 0; }), 'the long plate is the + terminal');
   await page.click('#reset');
-  eq([await page.inputValue('#circuit'), await page.evaluate(() => window.panel.values())], ['series', { numbers: false, schematic: false }], 'Reset: back to the series pair, pictures, numbers off');
+  eq([await page.inputValue('#circuit'), await page.evaluate(() => window.panel.values())], ['series', { volts: '3', ohms: '10', numbers: false, schematic: false }], 'Reset: back to the series pair, pictures, numbers off');
 
   /* ── snapshot, fullscreen ── */
   const shot = await page.evaluate(() => SimKit.snapshot.stage(document.getElementById('stage'), { width: 900 }).then(b => createImageBitmap(b)).then(i => [i.width, i.height]));
@@ -248,6 +248,61 @@ try {
     ok(bottom <= h + 1, `${w}x${h}: the stage is whole on screen (bottom ${Math.round(bottom)})`);
   }
   await page.setViewportSize({ width: 1920, height: 1080 });
+
+  /* ── the part 1 verifier's three: the menu shows its longest name, the "Aa" button covers no text in the side
+     column, and the battery's voltage is written one way everywhere ── */
+  for (const [w, h] of VIEWS) {
+    await page.setViewportSize({ width: w, height: h });
+    await settle(page, 200);
+    const menu = await page.evaluate(() => {
+      const sel = document.getElementById('circuit'), cs = getComputedStyle(sel);
+      const c = document.createElement('canvas').getContext('2d'); c.font = cs.font;
+      const longest = Math.max(...[...sel.options].map(o => c.measureText(o.textContent).width));
+      /* what the text has: the box, less its padding and the 24 px the arrow takes */
+      return [Math.ceil(longest), Math.floor(sel.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 24)];
+    });
+    ok(menu[0] <= menu[1], `${w}x${h}: the circuit menu shows its longest name whole (${menu[0]} px of text in ${menu[1]})`);
+    for (const id of ['mix', 'meters']) {
+      await page.evaluate(id => { window.cb.load(id); window.cb.act(window.cb.state.net.parts[1].id); }, id);
+      const under = await page.evaluate(async () => {
+        const aa = document.querySelector('.a11y-toggle'), side = document.getElementById('panel'), bad = [];
+        if (!aa) return ['no Aa button'];
+        for (const top of [0, document.documentElement.scrollHeight]) {
+          window.scrollTo(0, top);
+          await new Promise(r => requestAnimationFrame(() => r()));
+          const b = aa.getBoundingClientRect();
+          const walker = document.createTreeWalker(side, NodeFilter.SHOW_TEXT);
+          for (let nd; (nd = walker.nextNode());) {
+            if (!nd.textContent.trim() || nd.parentElement.closest('[hidden], .sim-sr, option')) continue;
+            const range = document.createRange(); range.selectNodeContents(nd);
+            for (const r of range.getClientRects()) if (r.width && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top) { bad.push(nd.textContent.trim().slice(0, 30)); break; }
+          }
+          side.querySelectorAll('button, select, input').forEach(e => { const r = e.getBoundingClientRect(); if (r.width && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top) bad.push(e.id || e.tagName); });
+        }
+        window.scrollTo(0, 0);
+        return bad;
+      });
+      eq(under, [], `${w}x${h}, ${id}: the "Aa" button covers no text or control in the side column, at the top or scrolled to the end`);
+    }
+  }
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  for (const id of ['one', 'mix']) {
+    const seen = await page.evaluate(id => {
+      window.cb.load(id);
+      const line = () => document.querySelector('[data-label="battery"]').querySelectorAll('tspan')[1].textContent;
+      window.panel.setValues({ numbers: false }); const off = line();
+      window.panel.setValues({ numbers: true }); const on = line();
+      window.cb.act('battery');
+      const read = document.querySelector('[data-sim-readout="v"] [data-sim-part="value"]').textContent;
+      const said = /(\d\.\d+) volts/.exec(window.live.last())[1] + ' V';
+      const choice = document.querySelector('[data-sim-control="volts"] input:checked').parentElement.textContent.trim();
+      window.panel.setValues({ numbers: false });
+      return [off, on, read, said, choice];
+    }, id);
+    eq(seen, Array(5).fill('4.50 V'), `${id}: the battery’s voltage reads 4.50 V on its label (numbers off and on), in the readout, aloud and in the choice`);
+  }
+  ok(!/\d\.\d V\b/.test(await page.evaluate(() => window.CircuitPresets.list.map(p => p.say).join(' ') + document.getElementById('model').textContent)), 'no sentence on the page writes a voltage to one decimal place');
+  await page.evaluate(() => window.cb.reset());
 
   /* ── 360 px wide: no sideways scroll ── */
   await page.setViewportSize({ width: 360, height: 740 });

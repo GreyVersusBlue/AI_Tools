@@ -372,6 +372,8 @@
     "test:ray-box-lesson-smoke": "node Tools/ray-box/test/smoke-rb-lesson.mjs",
     "test:circuit-builder": "node Tools/circuit-builder/test/cb-solver.test.mjs",
     "test:circuit-builder-smoke": "node Tools/circuit-builder/test/smoke-circuit-builder.mjs",
+    "test:circuit-board": "node Tools/circuit-builder/test/cb-board.test.mjs",
+    "test:circuit-build": "node Tools/circuit-builder/test/smoke-circuit-build.mjs",
     "test:ray-box-shapes": "node Tools/ray-box/test/rb-shapes.test.mjs",
     "test:citation-format": "node Tools/citation-generator/test/format.test.mjs",
     "test:citation-page": "node Tools/citation-generator/test/smoke-cite-page.mjs",
