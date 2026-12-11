@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-298 polish (selector line code, MASTER-LIST ML-85): 141 Food Web and 144 Energy Skate Ramp verifier fixes (2026-12-11, `CACHE_VERSION` v838; no decision numbers)
+## AI-298 polish (selector line code, MASTER-LIST ML-85): 141 Food Web and 144 Energy Skate Ramp verifier fixes (2026-12-11, `CACHE_VERSION` v839, built as v838 and moved above AI-296's v838 on merge; no decision numbers)
 
 Verifier findings for 141, 144, 145 and 146. Each was checked against the code first. Most were already fixed by a later part of the same tool.
 
