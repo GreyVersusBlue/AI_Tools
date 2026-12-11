@@ -65,8 +65,8 @@
      sim (date, noon Sun height, hours of daylight) and the sentence frame "The Sun's rays are ____ at
      the summer solstice because ____". No ?sim= share link: the setup is three sliders.
 
-     Stage text is 20 logical px or more, the angle and the chart's words 28; at 1280 by 720 the stage
-     is drawn at 0.87. Kit pieces used: loop (Play, a year in 12 s), controls, readouts, announcer,
+     Stage text is 28 logical px (AI-297; it was 20), so at 1280 by 720, where the stage is drawn at
+     0.87, every picture word is 24 px or more. Kit pieces used: loop (Play, a year in 12 s), controls, readouts, announcer,
      predict (three questions), snapshot, mountStage, observationSheet and mountPrint. Nothing is stored
      on this device; the page always opens paused on Jun 21 at 40 degrees north with the real tilt,
      23.44 degrees. -->
@@ -89,8 +89,9 @@
   /* the picture's own colours, scoped to the picture (no new :root tokens) */
   #svg { --st-sun: #f4c430; --st-sun-edge: #b8860b; --st-day: #fff3c4; --st-night: #34435c; --st-ray: #c98a00; --st-ring: #c0392b; }
   [data-theme="dark"] #svg { --st-day: #f6e7a8; --st-night: #1d2636; --st-ray: #f0b429; --st-ring: #ff7a6b; }
-  #svg text { font-size: 20px; fill: var(--ink); }
-  #svg .st-title { font-size: 22px; font-weight: 700; }
+  /* every picture text is 28 logical px, 24 px as drawn at 1280 by 720 (AI-297; it was 20, 17.3 px drawn) */
+  #svg text { font-size: 28px; fill: var(--ink); }
+  #svg .st-title { font-size: 28px; font-weight: 700; }
   #svg .st-sun-text { fill: #222; font-weight: 700; }
   #svg .st-angle { font-size: 28px; font-weight: 700; }
   #svg .st-halo { paint-order: stroke; stroke: var(--card); stroke-width: 6px; stroke-linejoin: round; }
@@ -215,11 +216,11 @@
   var svg = $('svg'), panelEl = $('panel');
 
   /* the geometry of the picture */
-  var OX = 300, OY = 190, OR = 190;                 /* the orbit: centre and radius (screen x) */
+  var OX = 300, OY = 190, OR = 170;                 /* the orbit: centre and radius (screen x); 170 leaves room for 28 px names */
   var SINB = 0.4, COSB = Math.sqrt(1 - SINB * SINB); /* the view: sin of its height above the orbit's plane */
   var SUN_R = 36, ER = 20;                          /* the Sun and Earth in the orbit view */
-  var POL_X = 540, POL_Y = 92, POL_LEN = 48;       /* the tail of the "To Polaris" arrow */
-  var CX = 770, CY = 195, CR = 90;                  /* the close-up Earth */
+  var POL_X = 506, POL_Y = 92, POL_LEN = 48;       /* the tail of the "To Polaris" arrow (its name clear of the divider) */
+  var CX = 800, CY = 195, CR = 90;                  /* the close-up Earth (right of centre: room for the angle label, AI-297) */
   var RAY_X0 = 606;                                 /* where the close-up's rays start */
   var DAYS_PER_SECOND = 365 / 12;                   /* Play: a year in 12 seconds */
   /* the daylight chart, in the bottom band: the plot's box (0 h at Y_BOT, 24 h at Y_TOP) */
@@ -308,7 +309,7 @@
     el('text', { x: 16, y: 30, 'class': 'st-title', id: 'orbitTitle' }, gOrbit, 'Earth\'s orbit, seen at a slant');
     el('ellipse', { cx: OX, cy: OY, rx: OR, ry: OR * SINB, 'class': 'st-orbit' }, gOrbit);
     /* the solstices and equinoxes, marked on the orbit and named outside it */
-    [[90, 'Jun 21', 'end', -10, 58], [180, 'Sep 22', 'middle', 0, 56], [270, 'Dec 21', 'start', 10, 58], [0, 'Mar 20', 'middle', 0, -50]].forEach(function (m) {
+    [[90, 'Jun 21', 'end', -10, 68], [180, 'Sep 22', 'middle', 0, 66], [270, 'Dec 21', 'start', 10, 68], [0, 'Mar 20', 'middle', 0, -52]].forEach(function (m) {
       var p = orbitPoint(m[0]);
       el('circle', { cx: r1(p.x), cy: r1(p.y), r: 4, 'class': 'st-mark' }, gOrbit);
       el('text', { x: r1(p.x + m[3]), y: r1(p.y + m[4]), 'text-anchor': m[2], 'data-mark': m[1] }, gOrbit, m[1]);
@@ -371,7 +372,10 @@
       rays.push({ line: el('line', { x1: RAY_X0, y1: y, x2: r1(x1 - 12), y2: y, 'class': 'st-ray' }, gClose),
         head: el('path', { d: 'M' + r1(x1) + ' ' + y + ' l-13 -6 v12 Z', 'class': 'st-ray-head' }, gClose) });
     }
-    el('text', { x: RAY_X0, y: 332, id: 'sunlightText', 'class': 'st-halo' }, gClose, 'Sunlight');
+    /* "Sunlight" names the rays: above them while the Sun is up (the angle's label needs the room below them), under
+       them while it is down (the top left then says so) */
+    var sunUp = noonKind(n.noon) === 'up';
+    el('text', { x: RAY_X0, y: sunUp ? 72 : 332, id: 'sunlightText', 'class': 'st-halo' }, gClose, 'Sunlight');
     /* day on the Sun's side, night on the other */
     el('circle', { cx: CX, cy: CY, r: CR, 'class': 'st-night', id: 'closeEarth' }, gClose);
     el('path', { d: 'M' + CX + ' ' + (CY - CR) + ' A' + CR + ' ' + CR + ' 0 0 0 ' + CX + ' ' + (CY + CR) + ' Z', 'class': 'st-day' }, gClose);
@@ -396,17 +400,70 @@
       var R = 34, a0 = Math.atan2(gy, gx), a1 = Math.PI, sweep = (a1 - a0 + 2 * Math.PI) % (2 * Math.PI) > Math.PI ? 0 : 1;
       el('path', { d: 'M' + r1(O.x + R * gx) + ' ' + r1(O.y + R * gy) + ' A' + R + ' ' + R + ' 0 0 ' + sweep + ' ' + r1(O.x - R) + ' ' + r1(O.y), 'class': 'st-arc', id: 'angleArc' }, gClose);
       var bx = gx - 1, by = gy, bl = Math.hypot(bx, by) || 1;
-      /* the label in the angle, kept off the ray it measures and inside the close-up */
-      var lx = O.x + bx / bl * 70, ly = O.y + by / bl * 70 + 10;
-      if (by >= 0) ly = Math.max(ly, O.y + 36); else ly = Math.min(ly, O.y - 14);
-      lx = Math.max(648, Math.min(860, lx)); ly = Math.max(70, Math.min(332, ly));
-      var label = el('text', { x: r1(lx), y: r1(ly), 'text-anchor': 'middle', 'class': 'st-angle st-halo', id: 'angleText' }, gClose, M.degText(n.noon) + '°');
+      var label = el('text', { x: 0, y: 0, 'text-anchor': 'middle', 'class': 'st-angle st-halo', id: 'angleText' }, gClose, M.degText(n.noon) + '°');
+      placeAngle(label, O, { x: gx, y: gy }, { x: bx / bl, y: by / bl }, rays);
       clearRays(label, rays);
     } else {
-      el('text', { x: 750, y: 64, 'text-anchor': 'middle', 'class': 'st-halo', id: 'belowText' }, gClose, kind === 'horizon' ? 'Sun on the horizon' : 'Sun below the horizon');
+      /* "Sun below the horizon" is wider than the close-up at 28 px, so it is two lines in the top left, two texts in
+         one group (each line's box is its own, so the observer just under the first line is clear of it) */
+      var bt = el('g', { id: 'belowText' }, gClose);
+      (kind === 'horizon' ? ['Sun on the ', 'horizon'] : ['Sun below the ', 'horizon']).forEach(function (w, i) {
+        el('text', { x: 612, y: 70 + 40 * i, 'class': 'st-halo', 'data-part': 'below-line' }, bt, w);
+      });
     }
     el('circle', { cx: r1(O.x), cy: r1(O.y), r: 7, 'class': 'st-observer', id: 'observer' }, gClose);
     placeNorth(northText, N, L);
+  }
+
+  /* The angle's label: in the angle, on its bisector, kept inside the close-up and clear of the ground, the ray it
+     measures and the observer (AI-297: at 40 N near an equinox the narrow wedge, clamped against the close-up's left
+     edge, put the label across the ground line). Further out along the bisector first, then above or below the ray. */
+  function placeAngle(label, O, g, bis, rays) {
+    var PAD = 4, others = ['sunlightText', 'closeTitle'].map($).filter(Boolean).map(function (o) { return o.getBBox(); });
+    var heads = rays.map(function (r) { return r.head.getBBox(); });
+    function clear(b) {
+      if (b.x < 610 || b.x + b.width > 896 || b.y < 40 || b.y + b.height > 338) return false;
+      /* the other words, by their whole boxes */
+      if (others.some(function (o) { return b.x < o.x + o.width && b.x + b.width > o.x && b.y < o.y + o.height && b.y + b.height > o.y; })) return false;
+      /* the lines, by the ink: digits, a point and a degree sign, from 0.75 em above the baseline to just under it */
+      var y0 = +label.getAttribute('y');
+      var l = b.x - PAD, r = b.x + b.width + PAD, t = y0 - 21 - PAD, bo = y0 + 2 + PAD;
+      /* the ray it measures: level, from the close-up's left edge to the observer, 5 wide */
+      if (O.y + 3 > t && O.y - 3 < bo && l < O.x) return false;
+      /* the arrowheads (clearRays would slide it left off one, perhaps onto the ground) */
+      if (heads.some(function (h) { return h.x < r && h.x + h.width > l && h.y < b.y + b.height + 2 && h.y + h.height > b.y - 2; })) return false;
+      /* the observer and the arc round it (34 from it) */
+      var nx = Math.max(l, Math.min(O.x, r)), ny = Math.max(t, Math.min(O.y, bo));
+      if (Math.hypot(nx - O.x, ny - O.y) < 36) return false;
+      /* the ground line, sampled every 2 px */
+      for (var u = -24; u <= 58; u += 2) {
+        var x = O.x + g.x * u, y = O.y + g.y * u;
+        if (x > l && x < r && y > t && y < bo) return false;
+      }
+      return true;
+    }
+    var spots = [];
+    [70, 90, 110, 130].forEach(function (d) {
+      var y = O.y + bis.y * d + 10;
+      spots.push([O.x + bis.x * d, bis.y >= 0 ? Math.max(y, O.y + 36) : Math.min(y, O.y - 14)]);
+    });
+    /* then left of the arc, on the angle's side of the ray first, then (a wedge too narrow for it) the other side */
+    var side = bis.y >= 0 ? 1 : -1;
+    /* past the end of the ground line, still in the angle (a steep, narrow one, where it is too tight inside) */
+    [[-60, 86], [-100, 86], [-60, 106], [-100, 106]].forEach(function (o) { spots.push([O.x + o[0], O.y + (side > 0 ? o[1] : -o[1] + 24)]); });
+    [[-60, 32], [-100, 32], [-140, 32], [-60, -8], [-100, -8], [-140, -8]].forEach(function (o) { spots.push([O.x + o[0], O.y + (side > 0 ? o[1] : -o[1] + 24)]); });
+    [[-70, -16], [-70, 40], [-110, -16], [-110, 40], [-150, -16], [-150, 40]].forEach(function (o) { spots.push([O.x + o[0], O.y + o[1]]); });
+    var w = 0;
+    for (var i = 0; i < spots.length; i++) {
+      label.setAttribute('x', r1(spots[i][0])); label.setAttribute('y', r1(spots[i][1]));
+      var b = label.getBBox();
+      w = b.width;
+      /* slid inside the close-up first */
+      var dx = Math.max(0, 612 - b.x) - Math.max(0, b.x + b.width - 894);
+      if (dx) { label.setAttribute('x', r1(spots[i][0] + dx)); b = label.getBBox(); }
+      if (clear(b)) return;
+    }
+    label.setAttribute('x', r1(Math.max(612 + w / 2, spots[0][0]))); label.setAttribute('y', r1(spots[0][1]));
   }
 
   /* The angle's label sits among the parallel rays, which are 28 apart, so no spot between them fits
@@ -443,9 +500,12 @@
   /* N goes just past the axis's north end; if it lands on the angle label, the observer or another
      word there, it moves to one side of the axis or the other, whichever is clear (measured). */
   function placeNorth(t, N, L) {
-    var others = ['angleText', 'observer', 'sunlightText', 'belowText', 'closeTitle'].map($).filter(Boolean);
+    var others = ['angleText', 'observer', 'sunlightText', 'closeTitle'].map($).filter(Boolean)
+      .concat([].slice.call(gClose.querySelectorAll('[data-part="below-line"]')));
     var ex = CX + N.x * (L + 14), ey = CY + N.y * (L + 14) + 7, px = -N.y, py = N.x;
-    var spots = [[ex, ey], [ex + px * 22, ey + py * 22], [ex - px * 22, ey - py * 22], [CX + N.x * (L - 22) + px * 22, CY + N.y * (L - 22) + py * 22 + 7], [CX + N.x * (L - 22) - px * 22, CY + N.y * (L - 22) - py * 22 + 7], [ex + px * 46, ey + py * 46], [ex - px * 46, ey - py * 46]];
+    var spots = [[ex, ey], [ex + px * 22, ey + py * 22], [ex - px * 22, ey - py * 22], [CX + N.x * (L - 22) + px * 22, CY + N.y * (L - 22) + py * 22 + 7], [CX + N.x * (L - 22) - px * 22, CY + N.y * (L - 22) - py * 22 + 7], [ex + px * 46, ey + py * 46], [ex - px * 46, ey - py * 46],
+      /* the axis pointing off the right edge (a tilt of 90): beside its end, inside */
+      [CX + N.x * (L - 22) + px * 46, CY + N.y * (L - 22) + py * 46 + 7], [CX + N.x * (L - 22) - px * 46, CY + N.y * (L - 22) - py * 46 + 7]];
     function clash() {
       var a = t.getBBox();
       if (a.x < 602 || a.x + a.width > 898 || a.y < 2 || a.y + a.height > 338) return true;
@@ -672,15 +732,18 @@
   $('ask').addEventListener('click', ask);
 
   /* ── presets: one jump each, never a tween ── */
+  /* each preset sets every setting its sentence talks about (AI-297): a date's sentence is about the real tilt, so a
+     date puts the real tilt back (after "tilt 0" the June solstice sentence was false); the Arctic Circle's is about the
+     real tilt and starts on the June solstice it names */
   var PRESETS = {
-    mar: { set: { day: 79 }, say: 'March equinox: the Sun is overhead at the equator and almost everywhere has about 12 hours of daylight.' },
-    jun: { set: { day: 172 }, say: 'June solstice: the north end of the axis is on the Sun\'s side, so northern days are at their longest.' },
-    sep: { set: { day: 265 }, say: 'September equinox: the Sun is nearly overhead at the equator again and almost everywhere has about 12 hours of daylight.' },
-    dec: { set: { day: 355 }, say: 'December solstice: the north end of the axis is on the far side from the Sun, so northern days are at their shortest.' },
+    mar: { set: { day: 79, tilt: M.TILT }, say: 'March equinox: the Sun is nearly overhead at the equator and almost everywhere has about 12 hours of daylight.' },
+    jun: { set: { day: 172, tilt: M.TILT }, say: 'June solstice: the north end of the axis is on the Sun\'s side, so northern days are at their longest.' },
+    sep: { set: { day: 265, tilt: M.TILT }, say: 'September equinox: the Sun is nearly overhead at the equator again and almost everywhere has about 12 hours of daylight.' },
+    dec: { set: { day: 355, tilt: M.TILT }, say: 'December solstice: the north end of the axis is on the far side from the Sun, so northern days are at their shortest.' },
     tilt0: { set: { tilt: 0 }, say: 'With no tilt, every place has 12 hours of daylight every day and the noon Sun is the same height all year: no seasons.' },
     tilt45: { set: { tilt: 45 }, say: 'With a 45° tilt the seasons are stronger: summer days are longer, winter days shorter, and everywhere past 45° north or south has days when the Sun never sets and days when it never rises.' },
     equator: { set: { place: 'equator' }, say: 'At the equator there are 12 hours of daylight every day of the year.' },
-    arctic: { set: { place: 'arctic' }, say: 'At the Arctic Circle the Sun stays up almost all day at the June solstice and is barely up at the December solstice: try both dates.' }
+    arctic: { set: { place: 'arctic', tilt: M.TILT, day: 172 }, say: 'At the Arctic Circle the Sun stays up almost all day at the June solstice and is barely up at the December solstice: this is June 21, try December 21 too.' }
   };
   function preset(id) {
     var p = PRESETS[id];
