@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-285 S07 part 1 (selector line code): new tool 149 Circuit Builder, the solver and the seven preset circuits drawn read-only (improvement list row 141, 2026-12-10, `CACHE_VERSION` v824, built above main's v823; no decision numbers)
+## AI-285 S07 part 1 (selector line code): new tool 149 Circuit Builder, the solver and the seven preset circuits drawn read-only (improvement list row 141, 2026-12-10, `CACHE_VERSION` v825, built as v824 and moved above AI-282's v824; no decision numbers)
 
 Part 1 of the spec's three (its split point: solver + suite + preset netlists rendered read-only). Building a circuit (part
 2) and the moving dots, blown bulbs on the stage, predict, print and the share link (part 3) are in BACKLOG.md's 149 section.
@@ -63,6 +63,38 @@ The spec's "Where things stand" held: no circuit, solver or editor code existed,
   is the Operator's.
 - **Not verified:** a real projector; a touch screen; a screen reader on the parts' names. The label placement is only
   proven for the seven presets (each names its sides); a board a teacher builds will need more.
+## AI-282 (selector line code): 057's saved keys survive a second tab (fix for AI-274, 2026-12-10, `CACHE_VERSION` v824; no decision numbers)
+
+AI-274's verifier found data loss: every write put the whole library a tab held in memory on disk, and the page never
+listened for changes, so with 057 open in two tabs a key made in tab A ("Tab A key") vanished, with no warning, the moment
+tab B edited its own key. A shared link opened in a new tab and an edit in the old tab did the same. This fixes that and
+nothing else.
+
+- **Writes merge by key.** `DkbLibrary.merge(disk, mine, changed, deleted)` (pure, `dkb-library.js`): the page reads the
+  document again before every write (`commit()`, which replaced `writeDoc()`) and puts in only the keys this tab changed
+  (the open key for an edit; the new key for New, Duplicate, a share link or a filed draft; the renamed key) and takes out
+  only the key it deleted. Every other entry is disk's, so a stale tab cannot delete or overwrite a key it did not touch;
+  for a key both tabs change, the last writer wins, for that key alone. Names for New, Duplicate, Rename and a share
+  arrival are made unique against the disk, not memory.
+- **Tabs stay in sync.** `Store.onChange(dkb_key_v1)` (`syncFromDisk()`): the menu takes the library as it is now. The
+  open key edited elsewhere is redrawn with that version and the focused field and caret are put back; renamed elsewhere,
+  the tab says so. **Deleted elsewhere while open here, the tab keeps its copy as a new key (new id, same name) and says
+  so** ("delete it here too if you meant to"), as the Operator's brief asked; that also means a Backup & Restore restore
+  or a cleared key in another tab while 057 is open on a key brings that one key back. An unsaved draft on screen stays.
+- **The migration is unchanged except its id.** A pre-v816 `{ title, steps }` now gets the id `k0` plus a hash of its JSON
+  rather than a random one, so two tabs that both read the old value give it one id and their first saves make one key,
+  not two. Still lossless, still nothing written on a visit (`test:dichotomous-key-named` section 1 unchanged and green).
+- **Tests.** `npm run test:dichotomous-key-two-tabs` (new, port 9375, two pages in one context): the reported repro; a
+  write from a tab whose memory is stale (a key put on disk behind its back); an edit shown in the other tab with focus
+  and caret kept; delete of a key the other tab is not showing (stays deleted) and of the one it has open (kept as a new
+  key with its steps); rename in both tabs (one key, last name; a taken name numbered); a draft surviving the other tab's
+  save; an old-format key edited in both tabs (one key, both edits, old step ids); the message inside its card at
+  1280x720, 1920x1080, 1024x768 and no sideways scroll at 360 px. Green with the default fonts and DejaVu only. With the
+  old write-from-memory behaviour put back, the repro assertions fail; with the merge kept and the subscription removed,
+  the sync assertions fail. `test:dichotomous-key-library` gained the merge cases (66).
+- **Not verified.** Real browsers other than Chromium; two windows rather than two tabs (same storage, not tried). An
+  out-of-date 057 page (before v816) in another tab still writes the old one-key shape over the library; that is not
+  something a newer page can prevent.
 
 ## AI-281 (selector line code): 024's wordy prompts no longer cover Exit and the turn-and-talk timer in fullscreen (fix for AI-272, 2026-12-10, `CACHE_VERSION` v823, built as v822 and moved above AI-280's v822; no decision numbers)
 
@@ -321,6 +353,8 @@ BACKLOG.md's 146 section, with what the finches add to them.
   with Cancel, delete-all, share round trip and an old-format link, the row's text inside its box at four sizes, 360 px).
 - **Not verified.** Nothing printed; no real teacher's saved key was migrated, only the shape the old page wrote. Parts 3
   (projected walk) and 4 (pictures) are left.
+- **Got wrong (found by its verifier):** every write put the tab's whole library on disk and nothing listened for other
+  tabs, so a second tab silently deleted keys. Fixed in AI-282 (v824), above.
 ## AI-276 S19 part 2 (selector line code): 147 Virtual Lab Bench's triple-beam balance and thermometer drawn (improvement list row 137, 2026-12-10, `CACHE_VERSION` v815; no decision numbers)
 
 Part 2 of the spec's three. Part 3 (the worksheet generator and the eye-level demo) is in BACKLOG.md's 147 section.

@@ -340,13 +340,40 @@
     ] };
   }
   function currentKey() { return DkbLibrary.byId(doc, doc.current); }
-  function writeDoc() { Store.set(STORE_KEY, doc, { version: LIB_VERSION }); }
+
+  /* Two tabs, one document (AI-282). A write never puts this tab's whole
+     library on disk: it reads the document again and merges in only the keys
+     this tab changed (`changed`, the open key's id for an edit) and the ones it
+     deleted, so a key another tab made, renamed or edited is never lost to a
+     tab that had not seen it. Store.onChange (syncFromDisk, below) keeps the
+     menu and the open key up to date between writes. */
+  var writing = false;
+  function readDisk() {
+    return DkbLibrary.normalize(Store.get(STORE_KEY, { version: LIB_VERSION, migrate: DkbLibrary.migrate, 'default': null })) ||
+      { current: null, list: [] };
+  }
+  function menuOf(d) { return JSON.stringify(d.list.map(function (e) { return [e.id, e.name]; })); }
+  function commit(changed, deleted) {
+    var menuBefore = menuOf(doc);
+    /* the open key is always written from the object on screen, even if a
+       sync swapped doc.list underneath it */
+    if (!draft && state && state.id && (changed || []).indexOf(state.id) !== -1 && DkbLibrary.byId(doc, state.id) !== state) {
+      doc.list = doc.list.filter(function (e) { return e.id !== state.id; }).concat([state]);
+    }
+    doc = DkbLibrary.merge(readDisk(), doc, changed || [], deleted || []);
+    if (!draft && state && state.id) {
+      var mine = DkbLibrary.byId(doc, state.id);
+      if (mine) state = mine;
+    }
+    writing = true;
+    try { Store.set(STORE_KEY, doc, { version: LIB_VERSION }); } finally { writing = false; }
+    if (menuOf(doc) !== menuBefore) renderKeySelect();   // the merge brought in keys this tab had not seen
+  }
 
   /** True when there was a saved key here. Reads only: a key saved in the old
       shape is rewritten in the new one on the first change, not on a visit. */
   function load() {
-    var d = Store.get(STORE_KEY, { version: LIB_VERSION, migrate: DkbLibrary.migrate, 'default': null });
-    doc = DkbLibrary.normalize(d) || { current: null, list: [] };
+    doc = readDisk();
     draft = null;
     var cur = currentKey();
     if (cur) { state = cur; return true; }
@@ -364,10 +391,12 @@
       doc.current = entry.id;
       draft = null;
       state = entry;
+      commit([entry.id]);
       renderKeySelect();
       say('Saved as “' + entry.name + '”.');
+    } else if (state && state.id) {
+      commit([state.id]);
     }
-    writeDoc();
     if (!els.shelfNote.hidden) { els.shelfNote.hidden = true; els.shelfNote.textContent = ''; }
   }
   function say(text) { els.keyMsg.textContent = text || ''; }
@@ -412,7 +441,7 @@
     draft = null;
     doc.current = id;
     state = e;
-    writeDoc();
+    commit([]);
     if (!els.shelfNote.hidden) { els.shelfNote.hidden = true; els.shelfNote.textContent = ''; }
     showKey();
     say('Opened “' + e.name + '”.' + (hadDraft ? ' The unsaved key that was on screen is gone.' : ''));
@@ -422,13 +451,13 @@
   els.newKeyBtn.addEventListener('click', function () {
     var name = window.prompt('Name for the new key:', DkbLibrary.uniqueName(doc.list, 'New key'));
     if (name === null) return;
-    name = DkbLibrary.uniqueName(doc.list, name.trim() || 'New key');
+    name = DkbLibrary.uniqueName(readDisk().list, name.trim() || 'New key');
     var e = DkbLibrary.entryFrom({ title: name, steps: [{ id: uid(), a: blankChoice(), b: blankChoice() }] }, name);
     doc.list.push(e);
     doc.current = e.id;
     draft = null;
     state = e;
-    writeDoc();
+    commit([e.id]);
     showKey();
     say('Started “' + e.name + '” with one empty step.');
   });
@@ -439,11 +468,11 @@
     if (name === null) return;
     /* Step ids are kept: they are only names inside one key, and every
        leadsTo points at them. */
-    var copy = DkbLibrary.entryFrom(cur, DkbLibrary.uniqueName(doc.list, name.trim() || cur.name + ' (copy)'));
+    var copy = DkbLibrary.entryFrom(cur, DkbLibrary.uniqueName(readDisk().list, name.trim() || cur.name + ' (copy)'));
     doc.list.push(copy);
     doc.current = copy.id;
     state = copy;
-    writeDoc();
+    commit([copy.id]);
     showKey();
     say('Copied as “' + copy.name + '”.');
   });
@@ -452,9 +481,9 @@
     if (!cur || draft) return;
     var name = window.prompt('Rename this key:', cur.name);
     if (name === null || !name.trim() || name.trim() === cur.name) return;
-    var others = doc.list.filter(function (e) { return e !== cur; });
+    var others = readDisk().list.filter(function (e) { return e.id !== cur.id; });
     cur.name = DkbLibrary.uniqueName(others, name.trim());
-    writeDoc();
+    commit([cur.id]);
     renderKeySelect();
     say('Renamed to “' + cur.name + '”. The printed title is the Key title box, which did not change.');
   });
@@ -465,12 +494,77 @@
     var idx = doc.list.indexOf(cur);
     doc.list.splice(idx, 1);
     doc.current = doc.list.length ? doc.list[Math.max(0, idx - 1)].id : null;
-    if (doc.list.length) { state = currentKey(); }
-    else { draft = sampleKey(); state = draft; }
-    writeDoc();
+    commit([], [cur.id]);
+    state = currentKey();
+    if (!state) { draft = sampleKey(); state = draft; }
     showKey();
     say('Deleted “' + cur.name + '”.' + (doc.list.length ? ' Showing “' + state.name + '”.' : ' Nothing is saved now; the sample key is on screen.'));
   });
+
+  /* Another tab wrote the document (AI-282). The menu takes the library as it
+     is now. The open key: unchanged there, nothing on screen moves; edited
+     there, this tab shows that version (the last writer won that key) and
+     keeps the caret where it was; deleted there, this tab keeps its copy as a
+     new key and says so, rather than let it vanish. A draft on screen belongs
+     to this tab alone and stays as it is. */
+  function syncFromDisk() {
+    if (writing) return;
+    var disk = readDisk();
+    var openId = !draft && state ? state.id : null;
+    var onDisk = openId ? DkbLibrary.byId(disk, openId) : null;
+    var before = state;
+    doc = disk;
+    if (openId && !onDisk) {
+      var kept = DkbLibrary.entryFrom(before, DkbLibrary.uniqueName(doc.list, before.name));
+      doc.list.push(kept);
+      doc.current = kept.id;
+      state = kept;
+      commit([kept.id]);
+      renderKeySelect();
+      say('Another tab deleted “' + before.name + '” while it was open here. This tab kept its copy as a new key, “' +
+        state.name + '”; delete it here too if you meant to.');
+      return;
+    }
+    if (onDisk) {
+      doc.current = openId;
+      state = onDisk;
+      if (!DkbLibrary.same(onDisk.title, before.title) || !DkbLibrary.same(onDisk.steps, before.steps)) {
+        refreshOpenKey();
+        say('“' + state.name + '” was changed in another tab; this tab now shows that version.');
+      } else if (onDisk.name !== before.name) {
+        say('Another tab renamed this key to “' + state.name + '”.');
+      }
+    }
+    renderKeySelect();
+  }
+  /* Redraws the open key without moving the teacher: the field that had focus
+     (found again by step, choice and field) gets it back, caret included. */
+  function refreshOpenKey() {
+    var a = document.activeElement, spot = null;
+    if (a === els.keyTitle) spot = { title: true };
+    else if (a && els.stepsWrap.contains(a) && a.getAttribute('data-field')) {
+      var row = a.closest('.choice-row');
+      if (row) spot = { step: row.getAttribute('data-step'), choice: row.getAttribute('data-choice'), field: a.getAttribute('data-field') };
+    }
+    var caret = spot && typeof a.selectionStart === 'number' ? [a.selectionStart, a.selectionEnd] : null;
+    if (els.keyTitle.value !== state.title) els.keyTitle.value = state.title;
+    renderSteps();
+    if (!spot) return;
+    var target = spot.title ? els.keyTitle : null;
+    if (!target) {
+      Array.prototype.some.call(els.stepsWrap.querySelectorAll('.choice-row'), function (r) {
+        if (r.getAttribute('data-step') !== spot.step || r.getAttribute('data-choice') !== spot.choice) return false;
+        target = r.querySelector('[data-field="' + spot.field + '"]');
+        return true;
+      });
+    }
+    if (!target) return;
+    target.focus();
+    if (caret && typeof target.setSelectionRange === 'function') {
+      var n = target.value.length;
+      try { target.setSelectionRange(Math.min(caret[0], n), Math.min(caret[1], n)); } catch (e) { /* not a text field */ }
+    }
+  }
 
   function stepNumber(id) {
     var idx = state.steps.findIndex(function (s) { return s.id === id; });
@@ -967,12 +1061,12 @@
       onError: function (message) { setShareNote(message, true); },
       onState: function (decoded) {
         var incoming = normalizeKey(decoded);
-        var entry = DkbLibrary.entryFrom(incoming, DkbLibrary.uniqueName(doc.list, incoming.title.trim() || 'Shared key'));
+        var entry = DkbLibrary.entryFrom(incoming, DkbLibrary.uniqueName(readDisk().list, incoming.title.trim() || 'Shared key'));
         doc.list.push(entry);
         doc.current = entry.id;
         draft = null;
         state = entry;
-        writeDoc();
+        commit([entry.id]);
         setShareNote('Loaded a shared key' + (state.title ? ' \u2014 \u201C' + state.title + '\u201D' : '') + ', ' + state.steps.length +
           ' couplets, saved as \u201C' + entry.name + '\u201D' + (doc.list.length > 1 ? ' beside your other keys.' : '.'));
         return true;
@@ -1033,6 +1127,7 @@
   /* ---------- boot ---------- */
   load();
   importSharedKey();
+  Store.onChange(STORE_KEY, syncFromDisk);
   els.keyTitle.value = state.title;
   renderKeySelect();
   renderShelf();

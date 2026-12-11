@@ -13313,7 +13313,7 @@ appropriately-leveled versions without duplicated authoring work.
 
 - **Starter keys, named keys, projected walk, pictures (improvement list S21, row 135).** Part 1 **done (AI-243, v781):**
   the "Start from a key" shelf with five text-only starter keys (`dkb-starters.js`). Part 2 **done (AI-274, v816):** several
-  keys by name, the `Store` document at `dkb_key_v1` (`dkb-library.js`; see `HISTORY.md`). Left, in the spec's order
+  keys by name, the `Store` document at `dkb_key_v1` (`dkb-library.js`; see `HISTORY.md`); writes merge by key and tabs stay in sync since AI-282 (v824). Left, in the spec's order
   (`~/projects/AI_Tools-IMPROVEMENT-SPECS/science.md`, "### S21"): the projected "walk the key" on `Stage.mount` (item 3; pull
   `traceState` and friends into `dkb-walk.js` first), then pictures per specimen in `gvb-media` (item 4; add `specimenImages`
   to a library entry, which `DkbLibrary.normalize` already keeps). No photographs ship.
@@ -15109,7 +15109,7 @@ every block, the four new presets in a "Start from" menu, the dispersion note, p
 ### 149 — Circuit Builder
 
 *`Tools/149-circuit-builder.html`, support in `Tools/circuit-builder/`. Improvement list S07 (science.md "### S07"), part 1
-of the spec's three shipped 2026-12-10 (AI-285, v824): the solver (`cb-solver.js`, `CircuitSolver`: every part type, the
+of the spec's three shipped 2026-12-10 (AI-285, v825): the solver (`cb-solver.js`, `CircuitSolver`: every part type, the
 meters, blown bulbs, the open, short and floating warnings, the current in every wire), the seven preset netlists
 (`cb-presets.js`, `CircuitPresets`) and the page drawing them read-only (bulb brightness, current arrows, banners, the
 numbers on every part, schematic symbols, a part's readouts by click or Tab and Enter, the switch, the Rules card,
