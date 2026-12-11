@@ -32,15 +32,15 @@
 
   var PRESETS = [
     { id: 'one', name: 'One bulb',
-      say: 'One bulb on a 4.5 V battery. The bulb is at the voltage it is rated for, so it is at full brightness.',
+      say: 'One bulb on a 4.50 V battery. The bulb is at the voltage it is rated for, so it is at full brightness.',
       parts: [battery(4.5), bulb('A', 'Bulb A', [8, 2], [9, 2], 'below')],
       wires: wires([[3, 5], [3, 2], [8, 2]], [[9, 2], [15, 2], [15, 9], [3, 9], [3, 6]]) },
     { id: 'series', name: 'Two bulbs in series',
-      say: 'Two bulbs in series share the battery’s 3.0 V: 1.5 V across each. The same current passes through both, and each is dim.',
+      say: 'Two bulbs in series share the battery’s 3.00 V: 1.50 V across each. The same current passes through both, and each is dim.',
       parts: [battery(3.0), bulb('A', 'Bulb A', [6, 2], [7, 2], 'below'), bulb('B', 'Bulb B', [11, 2], [12, 2], 'below')],
       wires: wires([[3, 5], [3, 2], [6, 2]], [[7, 2], [11, 2]], [[12, 2], [15, 2], [15, 9], [3, 9], [3, 6]]) },
     { id: 'parallel', name: 'Two bulbs in parallel',
-      say: 'Two bulbs in parallel: each has the battery’s full 3.0 V across it. Each is brighter than in series on the same 3.0 V battery, and the battery’s current is the two bulb currents added: 0.600 A.',
+      say: 'Two bulbs in parallel: each has the battery’s full 3.00 V across it. Each is brighter than in series on the same 3.00 V battery, and the battery’s current is the two bulb currents added: 0.600 A.',
       parts: [battery(3.0), bulb('A', 'Bulb A', [8, 5], [8, 6], 'right'), bulb('B', 'Bulb B', [13, 5], [13, 6], 'right')],
       wires: wires([[3, 5], [3, 2], [13, 2], [13, 5]], [[8, 2], [8, 5]], [[8, 6], [8, 9]], [[13, 6], [13, 9], [3, 9], [3, 6]]) },
     { id: 'mix', name: 'Series and parallel mix',
