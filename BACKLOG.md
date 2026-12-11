@@ -92,7 +92,7 @@ later: **a new export is a reader in `Tools/student-anonymizer/`** (a layout lab
   Their detail is in `HISTORY.md` under each code; the header list of them that stood here is gone.
 
 **Start here.** Start at **rank 9, Path 8 P2** (the phone-remote rollout on `_shared/remote.js`; Path 8 P1 is built,
-both parts: AI-248 v788 and AI-284 v824, which moved 010's and 004's host side onto `Remote.host({ raw: true })`).
+both parts: AI-248 v788 and AI-284 v827, which moved 010's and 004's host side onto `Remote.host({ raw: true })`).
 - Rank 140's next increment is 035's `PresentationMode` object itself (enter, exit, the legend mirror, the auto-cycle; ~75 lines, which the v607 wiring module reaches by bare name).
   Nothing in Tier 1 needs Blender.
 - Held, not a session's call: anything student-facing (110, 50, 52's device half), content Devon writes (136), and the
@@ -268,7 +268,7 @@ phase, is the alternative; it is a re-rank, and a re-rank is still not a session
 | 59 | Path 20 P1, what is left — the curriculum gazetteer only if a second tool wants it (the port shipped in v401; 062's `gbq-map.js` switched to `_shared/geo-project.js` in v424) | `_shared/` | 1 | | [Path 20](#path-20--blank-map-live-vectors-dropped-geojson-shared-geometry) |
 | 66 | Phone-sized layout pass beyond 005: sideways overflow is gone from all 90 pages at 360 px (v490-v491) and the three toolbars over half a 740 px screen fold behind a More button (011, 032, 054; v498, `test:phone-toolbar`); left: only that a real phone has not been tried | site | ½ | | [Cross-cutting](#cross-cutting-work-sweeps-and-loose-ends) |
 | 110 | A student-initiated request flow (**held: student-facing**, Devon's "nothing is student-facing right now" stands). The schedule half is built: a Period column and a "By period" report from 032's bell schedules through `SchoolDay` (v315) | 001 | ½ | | [001 Digital Hall Pass / Sign-Out Log](#001--digital-hall-pass--sign-out-log) |
-| 113 | A reconnecting mirror and phone remote: the board half is built (AI-284, v824: 004's mirror is on `Remote.host({ raw: true })`, so a drop makes a new code by itself); left is the phone half, `mirror.html` keeping its view greyed with "Reconnecting…" and re-opening its camera on a drop instead of "Disconnected. Ask your teacher to start pairing again.". The multi-timer board shipped v279 and "Rest of this period" from 032's bell schedule through `SchoolDay` v314 | 004 | ½ | | [004 Classroom Timer](#004--classroom-timer) |
+| 113 | A reconnecting mirror and phone remote: the board half is built (AI-284, v827: 004's mirror is on `Remote.host({ raw: true })`, so a drop makes a new code by itself); left is the phone half, `mirror.html` keeping its view greyed with "Reconnecting…" and re-opening its camera on a drop instead of "Disconnected. Ask your teacher to start pairing again.". The multi-timer board shipped v279 and "Rest of this period" from 032's bell schedule through `SchoolDay` v314 | 004 | ½ | | [004 Classroom Timer](#004--classroom-timer) |
 | 118 | Per-record conflict resolution ("keep the newer of each"; needs per-record timestamps) | 009 | ½ | | [009 Backup & Restore](#009--backup--restore) |
 | 136 | A shipped starter source collection | 028 | ½ | | [028 Primary Source Analysis Worksheet Generator](#028--primary-source-analysis-worksheet-generator) |
 | 140 | 035 what is left: the page's inline script is still ~1,860 lines. Moved out so far: the bell and subjects editors to `sv-settings-editors.js` at v543, the snapshot manager to `sv-snapshots.js` at v550, the storage-headroom warning to `sv-storage.js` at v554, the whole autosave path (debounce, write, Saved indicator, load with its quarantine copy) to `sv-autosave.js` at v556-v558, `applyBlueprintData` to `sv-apply.js` at v559, the recovery manager (`RecoveryManager`, `formatRecoveryTime`) to `sv-recovery-ui.js` at v579, the welcome and Help dialogs (`initOnboardingAndHelp()`) to `sv-onboarding.js` at v583, and presentation mode (`initPresentationMode()` at v607, the `PresentationMode` object at v614) to `sv-presentation.js`; the next increment is whatever the inline script still holds that is a self-contained object, read from the page first (`AppState` stays on the page, read by bare name). Accessibility routing (Path 11 P3) is built; what is left of it is accessibility-aware *evacuation* routing (a wheelchair user's route out: step-free and no elevator), which turns on P3's Devon question about what counts as an exit, so it stays out | 035 | ½ | | [035 School Layout Visualizer](#035--school-layout-visualizer) |
@@ -2494,7 +2494,7 @@ re-implements the host/join/QR dance.
   page, `gvb-remote:last`), harness `pairTwo()` / `readQr()`, `npm run test:remote` and
   `npm run test:remote-pair`, a `PAIRINGS` line. A dropped link is not revived silently (there is
   no server): the board shows a new code by itself and the phone re-opens its camera. **Part 2
-  built (AI-284, 2026-12-10, v824):** `Remote.host({ raw: true })` passes a tool's own messages
+  built (AI-284, 2026-12-10, v827):** `Remote.host({ raw: true })` passes a tool's own messages
   through and adds only ping/pong and the re-offer; 010's and 004's host side are on it, keeping
   their own dialogs (not `mountPairing`, see `HISTORY.md`). Their phone pages look the same and
   only answer pings (`Remote.answerPings`). P1 is done; the phone pages' own "Reconnecting…" is
@@ -13314,7 +13314,7 @@ appropriately-leveled versions without duplicated authoring work.
 
 - **Starter keys, named keys, projected walk, pictures (improvement list S21, row 135).** Part 1 **done (AI-243, v781):**
   the "Start from a key" shelf with five text-only starter keys (`dkb-starters.js`). Part 2 **done (AI-274, v816):** several
-  keys by name, the `Store` document at `dkb_key_v1` (`dkb-library.js`; see `HISTORY.md`). Left, in the spec's order
+  keys by name, the `Store` document at `dkb_key_v1` (`dkb-library.js`; see `HISTORY.md`); writes merge by key and tabs stay in sync since AI-282 (v824). Left, in the spec's order
   (`~/projects/AI_Tools-IMPROVEMENT-SPECS/science.md`, "### S21"): the projected "walk the key" on `Stage.mount` (item 3; pull
   `traceState` and friends into `dkb-walk.js` first), then pictures per specimen in `gvb-media` (item 4; add `specimenImages`
   to a library entry, which `DkbLibrary.normalize` already keeps). No photographs ship.
@@ -14807,20 +14807,18 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/082-citation-generator.html`; formatting in `Tools/citation-generator/cg-format.js` (`CgFormat`).*
 
-- **Improvement list E14, sessions 2 and 3 left** (session 1 shipped v787, AI-247: the formatters moved into
-  `cg-format.js` behind `test/golden-old.json`, and every entry shows its in-text citation, with an optional page
-  field, `fields.intextPage`). Session 2: types `podcast`, `speech`, `poem` (the spec's goldens in
-  `AI_Tools-IMPROVEMENT-SPECS/ela.md` E14), `fields.annotation` and the Annotated print. Session 3: the "how to cite"
-  chart, built by calling the formatter, and the credibility checklist. **Found in session 1, existing output the
-  golden still holds, for session 2 to fix deliberately (each changes `golden-old.json`'s expectations, so list it in
-  `format.test.mjs`'s ESCAPED-style exceptions and in HISTORY):** APA writes a doubled period after initials
-  ("Rivera, M.. (2019)"); every style puts the period outside a closing quotation mark ("“Title”."); APA's Wikipedia
-  entry starts with "Wikipedia.", an authorless website or encyclopedia entry with the site's name and a video with no
-  channel with "Unknown." (APA 7 puts the title first; the in-text line already follows the manual, so entry and
-  in-text disagree there); APA leaves book, report and video titles roman; Chicago's dates read "September, 2021"
-  with no day; "Jun." is not recognised as June. A second model also objected to the spec's "see the bibliography
-  entry" for Chicago chapters, government documents, interviews and reference works, which CMOS 17 cites in a full
-  note; session 2 or 3 may build those notes.
+- **Improvement list E14, session 3 left** (session 1 shipped v787, AI-247: `cg-format.js` behind
+  `test/golden-old.json`, and the in-text line with `fields.intextPage`; session 2 shipped v825, AI-283: types
+  `podcast`, `speech`, `poem`, `fields.annotation` with the Annotated print and copy, and session 1's recorded faults,
+  each moved output listed in `test/golden-changes.json`). Session 3: the "how to cite" chart, built by calling the
+  formatter with placeholder fields, and the credibility checklist (`AI_Tools-IMPROVEMENT-SPECS/ela.md` E14 steps 5-6).
+  **Found in session 2, for session 3 to fix deliberately (each a line in `golden-changes.json` and in HISTORY):**
+  Chicago podcast and speech say "check the manual" (`CgFormat.CHECK_MANUAL`; the second model could not verify CMOS
+  17's forms; build them only with the manual open); MLA abbreviates September "Sep." (MLA 9: "Sept."); MLA writes
+  "pp." for a single page; Chicago bibliography entries set a website's name in italics (CMOS 14.206: roman; the notes
+  already do); an entry with blank fields prints junk such as ", , pp. 8" or "Sample Books, .". A second model also
+  objected to "see the bibliography entry" for Chicago chapters, government documents, interviews and reference works,
+  which CMOS 17 cites in a full note.
 
 ### 107 — Daily Agenda
 
@@ -15106,6 +15104,34 @@ every block, the four new presets in a "Start from" menu, the dispersion note, p
   three settings prefilled for the teacher's key, the formulas; Preview and the `smoke-preview-adopters` entry). A `?sim=`
   share link through `SimKit.state` only if wanted (registry `share`, inline-sinks baseline, the handoffs/rollover suites).
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-147.
+
+### 149 — Circuit Builder
+
+*`Tools/149-circuit-builder.html`, support in `Tools/circuit-builder/`. Improvement list S07 (science.md "### S07"), part 1
+of the spec's three shipped 2026-12-10 (AI-285, v826): the solver (`cb-solver.js`, `CircuitSolver`: every part type, the
+meters, blown bulbs, the open, short and floating warnings, the current in every wire), the seven preset netlists
+(`cb-presets.js`, `CircuitPresets`) and the page drawing them read-only (bulb brightness, current arrows, banners, the
+numbers on every part, schematic symbols, a part's readouts by click or Tab and Enter, the switch, the Rules card,
+snapshot, fullscreen): see HISTORY.*
+
+- **Part 2 — building a circuit.** The tray in the stage's bottom 100 px (it holds the conventional-current key now: move
+  the key to the side column), placing by drag and by Enter at a roving grid cursor (`SimKit.drag`), R to rotate, wires by
+  drag and by `W` then arrows, Delete, Clear board, the "Battery voltage" and "Resistor value" choices, 40 parts and 120
+  wire edges at most, each action announced. The solver already takes any netlist the board can make (the pure suite runs
+  400 random board circuits through Kirchhoff's laws) and returns `floating` for a part with no path to a battery. What part
+  2 must add to the drawing: a label side for a part the teacher places (the presets name theirs, `label`; the page's
+  default is below a level part and right of an upright one, and nothing yet moves a label off a neighbour), the banner
+  over row 0 (the presets keep row 0 empty), and an empty board's wording (`solve()` says `open` with no battery).
+  Extend `smoke-circuit-builder.mjs`'s layout loop to built boards, and add the spec's smoke item (place, rotate, wire
+  and solve a series pair by pointer and again by keyboard only; Delete removes).
+- **Part 3 — motion, blown bulbs, predict, print, share.** Current as dots moving from the battery's + (`SimKit.loop`; under
+  reduced motion the arrowheads part 1 draws, plus an I label on each part); blown bulbs on the stage (the solver returns
+  `blown` and takes `value.blown` back in, so "Replace bulbs" is clearing that flag; no preset blows one, so part 1 draws
+  none) with the "A bulb has blown" banner; the three predict questions; the printed blank board and table through
+  `SimKit.mountPrint` with Preview and the `smoke-preview-adopters` entry; the `?circuit=` link through `SimKit.state`
+  (registry `share: { param: 'circuit' }`, an inline-sinks baseline line, the handoffs and rollover suites). The spec's
+  fullscreen screenshot and second-model review of any new wording.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-148.
 
 ## Deferred notes moved from index.html (AI-75)
 

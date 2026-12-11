@@ -14,13 +14,21 @@
 // markup typed into a year, a date or a publisher shows as text and runs nothing; THE LAYOUT:
 // at 1920x1080, 1280x720 and 1024x768 no entry's text runs outside its box and the page does not
 // scroll sideways, and at 360 px wide it does not scroll sideways either; axe is clean with the
-// list in each style. Run it again with FONTCONFIG_FILE pointing at a DejaVu-only fonts.conf
+// list in each style.
+// Session 2 adds: the three new types render like the rest; THE ANNOTATION box is on every type,
+// stored as fields.annotation only when typed, shown under its entry as text, and an old source
+// edited without one gets no key; THE ANNOTATED toggle changes the heading to "Annotated
+// Bibliography", is stored as annotated: true only while on, and Print and Copy full list put each
+// annotation (its paragraphs) under its entry; a ?citations= link carrying markup in an annotation
+// and an annotated flag runs nothing and keeps only a true flag; the title hint shows for the new
+// types only; the printed sheet (print media, Letter width) keeps every line inside the sheet.
+// Run it again with FONTCONFIG_FILE pointing at a DejaVu-only fonts.conf
 // (as CI). Exits 1 on any failure.
 //
 // Port 9255.
-/* global CgFormat -- the page's formatting global, read inside page.evaluate() */
+/* global CgFormat -- the page's formatting global, read inside page.evaluate() (StateLink is a site global already) */
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
-import { FIXTURES, STYLES } from './_fixtures.mjs';
+import { FIXTURES, NEW_FIXTURES, STYLES } from './_fixtures.mjs';
 
 const PORT = 9255;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -34,7 +42,8 @@ const ok = (cond, label) => {
 const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 
 const listOf = (style, sources) => ({ name: 'Fixture List', style, sources });
-const ALL = FIXTURES.map((f, i) => ({ id: 'f' + i, type: f.type, fields: f.fields }));
+const EVERY = FIXTURES.concat(NEW_FIXTURES);
+const ALL = EVERY.map((f, i) => ({ id: 'f' + i, type: f.type, fields: f.fields }));
 
 async function seed(page, doc) {
   await page.goto(URL_PAGE);
@@ -98,7 +107,7 @@ try {
           seeBib: !!want.seeBib, empty: !!want.empty, text: entry.querySelector('.it-main').textContent
         };
       });
-    }, { fx: FIXTURES, style });
+    }, { fx: EVERY, style });
     for (const r of res) {
       if (r.missing) { ok(false, `${style} ${r.name}: no entry on the page`); continue; }
       ok(r.ref, `${style} ${r.name}: the entry is CgFormat.format()`);
@@ -109,7 +118,7 @@ try {
     }
     const bib = res.filter(r => r.seeBib).map(r => r.name.split('-')[0]);
     if (style === 'chicago') {
-      eq([...new Set(bib)].sort(), ['bookChapter', 'encyclopedia', 'govdoc', 'image', 'interview', 'video', 'wikipedia'], 'chicago: the types that point to the bibliography');
+      eq([...new Set(bib)].sort(), ['bookChapter', 'encyclopedia', 'govdoc', 'image', 'interview', 'podcast', 'poem', 'speech', 'video', 'wikipedia'], 'chicago: the types that point to the bibliography');
     } else ok(!bib.length, `${style}: no entry points to the bibliography`);
     ok(res.filter(r => r.empty).map(r => r.name).join() === (style === 'chicago' ? 'book-empty' : 'book-empty,interview-empty'),
       `${style}: only the empty fixtures say there is nothing to cite (${res.filter(r => r.empty).map(r => r.name).join()})`);
@@ -120,13 +129,22 @@ try {
   await seed(page, listOf('apa', ALL));
   const t = async id => (await page.innerText(`.entry[data-id="${id}"] .intext`)).replace(/\s+/g, ' ').trim();
   eq(await t('f1'), 'In text: (National Park Service, 2020) Narrative: National Park Service (2020)', 'APA organization');
-  eq(await t('f20'), 'In text: (“Tide pool,” n.d.) Narrative: “Tide pool” (n.d.)', 'APA n.d., no author');
+  eq(await t('f20'), 'In text: (“Tide Pool,” n.d.) Narrative: “Tide Pool” (n.d.)', 'APA n.d., no author, title case in the text');
+  eq(await t('f' + EVERY.findIndex(f => f.name === 'podcast-full')), 'In text: (Rivera, 2022) Narrative: Rivera (2022)', 'APA podcast in text');
 
   /* ── the page field ── */
   await seed(page, listOf('mla', []));
   const hasField = async type => { await page.selectOption('#typeSelect', type); return page.locator('#fieldsWrap input[data-k="intextPage"]').count(); };
   for (const type of ['book', 'bookChapter', 'magazine', 'newspaper', 'journal', 'encyclopedia', 'govdoc']) eq(await hasField(type), 1, `${type} has the page field`);
-  for (const type of ['website', 'wikipedia', 'video', 'interview', 'image']) eq(await hasField(type), 0, `${type} has no page field`);
+  for (const type of ['website', 'wikipedia', 'video', 'interview', 'image', 'podcast', 'speech']) eq(await hasField(type), 0, `${type} has no page field`);
+  eq(await hasField('poem'), 1, 'poem has the page field');
+  /* the annotation box and the title hint, on every type */
+  for (const type of await page.$$eval('#typeSelect option', os => os.map(o => o.value))) {
+    await page.selectOption('#typeSelect', type);
+    eq(await page.evaluate(() => { const a = document.querySelector('#fieldsWrap textarea[data-k="annotation"]'); return a && a.labels.length ? a.labels[0].textContent : null; }), 'Annotation, optional', `${type} has a labelled annotation box`);
+    eq(await page.isVisible('#titleHint'), ['podcast', 'speech', 'poem'].includes(type), `${type}: the title hint shows exactly for the new types`);
+  }
+  eq((await page.$$eval('#typeSelect option', os => os.map(o => o.textContent))).slice(-3), ['Podcast Episode', 'Speech or Address', 'Poem'], 'the new types are in the menu');
   await page.selectOption('#typeSelect', 'book');
   const lbl = await page.evaluate(() => { const i = document.querySelector('#fieldsWrap input[data-k="intextPage"]'); return i.labels && i.labels.length ? i.labels[0].textContent : ''; });
   eq(lbl, 'Page for the in-text citation, optional', 'the page field is labelled');
@@ -161,6 +179,87 @@ try {
   await settle(page, 100);
   eq(await page.evaluate(() => navigator.clipboard.readText()), 'Smith, Jo. Salt & Pepper. Smith & Sons, 2011.', 'Copy puts & on the clipboard, not &amp;');
 
+  /* ── the annotation and the Annotated toggle ── */
+  await seed(page, listOf('mla', []));
+  await page.selectOption('#typeSelect', 'speech');
+  await page.fill('#fieldsWrap input[data-k="author"]', 'Park, Lena');
+  await page.fill('#fieldsWrap input[data-k="title"]', 'Why maps matter');
+  await page.fill('#fieldsWrap input[data-k="container"]', 'Annual Geography Fair');
+  await page.fill('#fieldsWrap input[data-k="city"]', 'Springfield');
+  await page.fill('#fieldsWrap input[data-k="pubYear"]', '2023');
+  await page.fill('#fieldsWrap textarea[data-k="annotation"]', 'Park argues that maps shape <b>what</b> we notice.\n\nI use her second point in my introduction.');
+  await page.click('#addBtn');
+  await page.selectOption('#typeSelect', 'book');
+  await page.fill('#fieldsWrap input[data-k="author"]', 'Lee, Sam');
+  await page.fill('#fieldsWrap input[data-k="title"]', 'Rivers');
+  await page.click('#addBtn');
+  let st = await page.evaluate(() => JSON.parse(localStorage.getItem('citegen:data:Fixture List')));
+  eq(st.sources[0].fields.annotation, 'Park argues that maps shape <b>what</b> we notice.\n\nI use her second point in my introduction.', 'a typed annotation is stored as fields.annotation');
+  ok(!('annotation' in st.sources[1].fields), 'a source saved with no annotation stores no annotation key');
+  ok(!('annotated' in st), 'the list stores no annotated flag until the toggle is on');
+  eq(await page.$$eval('.entry .annot p', ps => ps.map(p => p.textContent)), ['Park argues that maps shape <b>what</b> we notice.', 'I use her second point in my introduction.'], 'the annotation shows under its entry, as text, a paragraph each');
+  eq(await page.locator('#listWrap b').count(), 0, 'markup in an annotation stays text');
+  eq(await page.textContent('#listHeading'), 'Works Cited (2)', 'heading before the toggle');
+  await page.check('#annotatedToggle');
+  eq(await page.textContent('#listHeading'), 'Annotated Bibliography (2)', 'heading with the toggle on');
+  st = await page.evaluate(() => JSON.parse(localStorage.getItem('citegen:data:Fixture List')));
+  eq(st.annotated, true, 'the toggle is stored as annotated: true');
+  await page.click('#copyBtn');
+  await settle(page, 100);
+  eq(await page.evaluate(() => navigator.clipboard.readText()),
+    'Annotated Bibliography\n\nLee, Sam. <i>Rivers</i>.'.replace(/<\/?i>/g, '') + '\n\nPark, Lena. "Why Maps Matter." Annual Geography Fair, 2023, Springfield.\nPark argues that maps shape <b>what</b> we notice.\nI use her second point in my introduction.',
+    'Copy full list puts each annotation under its entry');
+  await page.evaluate(() => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; });
+  await page.click('#printBtn');
+  const sheet = await page.evaluate(() => ({
+    h1: document.querySelector('#printArea h1').textContent,
+    rows: [...document.querySelectorAll('#printArea .print-sheet > p')].map(p => p.className + ': ' + p.textContent),
+    b: document.querySelectorAll('#printArea b').length, printed: window.__printed
+  }));
+  eq(sheet.h1, 'Annotated Bibliography', 'the printed heading');
+  eq(sheet.rows, ['wc-entry: Lee, Sam. Rivers.', 'wc-entry: Park, Lena. “Why Maps Matter.” Annual Geography Fair, 2023, Springfield.',
+    'wc-annot: Park argues that maps shape <b>what</b> we notice.', 'wc-annot: I use her second point in my introduction.'], 'the printed sheet: each annotation an indented paragraph under its entry');
+  eq([sheet.b, sheet.printed], [0, 1], 'print ran once and the annotation printed as text');
+  /* the printed sheet at Letter width in print media: nothing outside the sheet */
+  await page.emulateMedia({ media: 'print' });
+  await page.setViewportSize({ width: 816, height: 1056 });
+  const pr = await page.evaluate(() => {
+    const sh = document.querySelector('#printArea .print-sheet').getBoundingClientRect(), bad = [];
+    document.querySelectorAll('#printArea p, #printArea h1').forEach(p => {
+      const rg = document.createRange(); rg.selectNodeContents(p);
+      for (const r of rg.getClientRects()) if (r.left < sh.left - 0.5 || r.right > sh.right + 0.5) { bad.push(p.textContent.slice(0, 40)); break; }
+    });
+    // Where each paragraph's first line of text starts: the entry's hangs out, the annotation's is indented.
+    const firstLeft = el => { const rg = document.createRange(); rg.selectNodeContents(el); return rg.getClientRects()[0].left; };
+    return { bad, annotLeft: firstLeft(document.querySelector('#printArea .wc-annot')), entryLeft: firstLeft(document.querySelector('#printArea .wc-entry')),
+      wide: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+  });
+  ok(!pr.bad.length && pr.wide <= 0, `print: every line stays inside the sheet ${pr.bad.join(' | ')} (${pr.wide}px)`);
+  ok(pr.annotLeft > pr.entryLeft + 10, `print: the annotation is indented (${pr.annotLeft} vs ${pr.entryLeft})`);
+  await page.emulateMedia({ media: 'screen' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.uncheck('#annotatedToggle');
+  st = await page.evaluate(() => JSON.parse(localStorage.getItem('citegen:data:Fixture List')));
+  ok(!('annotated' in st), 'turning the toggle off removes the flag');
+  await page.click('.entry:nth-child(1) [data-act="edit"]');
+  await page.click('#addBtn');
+  st = await page.evaluate(() => JSON.parse(localStorage.getItem('citegen:data:Fixture List')));
+  ok(!('annotation' in st.sources.find(x => x.fields.title === 'Rivers').fields), 'a source edited and saved with no annotation still has no annotation key');
+
+  /* ── a shared link with an annotation ── */
+  const shared = { name: 'Shared', style: 'apa', annotated: true, sources: [
+    { id: 'z', type: 'poem', fields: { author: 'Okafor, Chidi', title: 'Salt on the window', year: '2017', annotation: '<img src=x onerror="window.__ran=1">A poem.' } },
+    { id: 'y', type: 'nonsense', fields: { title: 'dropped' } }] };
+  const link = await page.evaluate(d => StateLink.buildShareUrl('citations', d, { base: location.href.split('?')[0] }), shared);
+  await page.goto(link);
+  await settle(page, 200);
+  eq(await page.evaluate(() => [document.querySelectorAll('#listWrap img').length, window.__ran || 0, document.querySelectorAll('#listWrap .entry').length]), [0, 0, 1], 'a link with markup in an annotation runs nothing; an unknown type is dropped');
+  eq(await page.textContent('#listHeading'), 'Annotated Bibliography (1)', 'a shared annotated list arrives annotated');
+  const notTrue = { ...shared, name: 'Shared 2', annotated: 'yes' };
+  await page.goto(await page.evaluate(d => StateLink.buildShareUrl('citations', d, { base: location.href.split('?')[0] }), notTrue));
+  await settle(page, 200);
+  ok(!('annotated' in await page.evaluate(() => JSON.parse(localStorage.getItem('citegen:data:Shared 2')))), 'an annotated flag that is not true is not kept');
+
   /* ── an old list ── */
   const OLD = listOf('apa', [
     { id: 'o1', type: 'book', fields: { author: 'Rivera, Maya', title: 'The Long Road', publisher: 'Harbor Press', city: 'Boston', year: '2019' } },
@@ -189,7 +288,8 @@ try {
   const LONG = listOf('apa', ALL.concat([{ id: 'long', type: 'website', fields: {
     author: 'Example Geological Society Education and Outreach Office', title: 'How Sedimentary Layers Record Ten Thousand Years of Floods, Droughts and Volcanic Ash in a Single River Valley',
     container: 'Example Earth Science Learning Portal', pubYear: '2021', url: 'https://www.example.org/earth-science/learning-portal/sedimentary-layers/floods-droughts-and-volcanic-ash/a-single-river-valley-over-ten-thousand-years',
-    accessMonth: 'October', accessDay: '30', accessYear: '2026' } }]));
+    accessMonth: 'October', accessDay: '30', accessYear: '2026',
+    annotation: 'A long annotation that names the Example Geological Society Education and Outreach Office and https://www.example.org/earth-science/learning-portal/sedimentary-layers/annotations-without-spaces-to-test-wrapping, so its words must wrap inside the entry.\n\nA second paragraph.' } }]));
   for (const style of STYLES) {
     LONG.style = style;
     for (const [w, h] of [[1920, 1080], [1280, 720], [1024, 768], [360, 800]]) {

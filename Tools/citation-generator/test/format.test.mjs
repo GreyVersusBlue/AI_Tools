@@ -2,9 +2,16 @@
 // The golden: every fixture in _fixtures.mjs, in MLA, APA and Chicago, must come out exactly as
 // the page's own formatters wrote it before they moved into cg-format.js (golden-old.json,
 // recorded by _record-golden.mjs from the page at a fixed commit), and so must the sort keys and
-// the headings. One output differs, and it is listed below (ESCAPED): a publisher, year or date
-// holding & < > used to reach the page's innerHTML unescaped; the module escapes it, so the HTML
-// differs by that entity and the text a reader sees does not.
+// the headings. The outputs that differ on purpose are in golden-changes.json ("fixture style"
+// -> the new output), and only those: session 1 escaped a publisher holding & (book-escape mla);
+// session 2 fixed the faults session 1 found and left (BACKLOG 082, HISTORY "AI-283"): no doubled
+// period after an initial ("Rivera, M.."), the period inside a closing quotation mark, no comma
+// between a Chicago month and year, "Jun." read as June, an editor's name first-name-first (APA
+// "A. Lopez"), and in APA "(n.d.)" for a missing date, the title in the author's place when
+// there is no author, and book, video, image and webpage titles in italics with the site's name
+// in roman. Every other output must be byte for byte the golden's.
+// The three session 2 types (podcast, speech, poem) are held to NEW_GOLDEN below; its MLA
+// podcast, APA podcast and MLA speech lines are the spec's goldens, verbatim.
 // Then the in-text citations (E14 session 1): named MLA 9 / APA 7 / Chicago 17 cases, the types
 // that point to the bibliography, a field holding markup in every style and type, and each rule
 // against a deliberately broken copy of the module, which must fail it.
@@ -14,11 +21,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { FIXTURES, STYLES } from './_fixtures.mjs';
+import os from 'node:os';
+import { FIXTURES, NEW_FIXTURES, STYLES } from './_fixtures.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SRC = fs.readFileSync(process.env.CG_MUTANT || path.join(here, '..', 'cg-format.js'), 'utf8');
 const GOLDEN = JSON.parse(fs.readFileSync(path.join(here, 'golden-old.json'), 'utf8'));
+const CHANGED = JSON.parse(fs.readFileSync(path.join(here, 'golden-changes.json'), 'utf8'));
 
 function load(src = SRC) {
   const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
@@ -32,28 +41,67 @@ const ok = (cond, msg) => { if (cond) passed++; else fails.push(msg); };
 
 const C = load();
 
-// The golden outputs the module changes on purpose, each with the change: only escaping.
-const ESCAPED = {
-  'book-escape mla': s => s.replace('Smith & Sons', 'Smith &amp; Sons'),
-};
-
 // ---- the golden ----
 ok(Object.keys(GOLDEN.fixtures).length === FIXTURES.length, `golden has ${Object.keys(GOLDEN.fixtures).length} fixtures, _fixtures.mjs ${FIXTURES.length}`);
-const types = new Set(FIXTURES.map(f => f.type));
+const types = new Set(FIXTURES.concat(NEW_FIXTURES).map(f => f.type));
 ok(C.TYPE_ORDER.every(t => types.has(t)), 'every type has a fixture: missing ' + C.TYPE_ORDER.filter(t => !types.has(t)).join(', '));
 for (const fx of FIXTURES) {
   const g = GOLDEN.fixtures[fx.name];
   if (!g) { fails.push(`${fx.name}: not in golden-old.json`); continue; }
   for (const s of STYLES) {
     const got = C.format(s, fx.type, fx.fields);
-    const want = ESCAPED[fx.name + ' ' + s] ? ESCAPED[fx.name + ' ' + s](g[s]) : g[s];
-    ok(got === want, `${fx.name} ${s}:\n     got ${JSON.stringify(got)}\n    want ${JSON.stringify(want)}`);
-    ok(C.toPlain(got) === C.toPlain(g[s]), `${fx.name} ${s}: the text a reader sees is the golden's`);
+    const key = fx.name + ' ' + s;
+    const want = key in CHANGED ? CHANGED[key] : g[s];
+    ok(got === want, `${key}:\n     got ${JSON.stringify(got)}\n    want ${JSON.stringify(want)}`);
+    if (key in CHANGED) ok(CHANGED[key] !== g[s], `${key}: golden-changes.json lists an output that did not change`);
     ok(C.format(s, fx.type, { ...fx.fields, intextPage: '99' }) === got, `${fx.name} ${s}: the reference entry ignores intextPage`);
   }
   ok(C.sortKeyFor(fx.fields) === g.sortKey, `${fx.name} sort key: ${C.sortKeyFor(fx.fields)} vs ${g.sortKey}`);
 }
 for (const s of STYLES) ok(C.headingFor(s) === GOLDEN.headings[s], `heading ${s}`);
+for (const s of STYLES) ok(C.headingFor(s, true) === 'Annotated Bibliography', `annotated heading ${s}`);
+ok(Object.keys(CHANGED).every(k => FIXTURES.some(f => k === f.name + ' mla' || k === f.name + ' apa' || k === f.name + ' chicago')), 'golden-changes.json names only real fixtures');
+
+// ---- the session 2 types ----
+// Chicago podcast and speech are in CgFormat.CHECK_MANUAL (not verifiable), so they have no line here.
+const NEW_GOLDEN = {
+  'podcast-full mla': 'Rivera, Maya, host. “The Last Lighthouse.” <i>Coastlines</i>, season 2, episode 5, Harbor Audio, 14 Mar. 2022, www.example.org/coastlines/e5.',
+  'podcast-full apa': 'Rivera, M. (Host). (2022, March 14). The last lighthouse (No. 5) [Audio podcast episode]. In <i>Coastlines</i>. Harbor Audio. https://www.example.org/coastlines/e5',
+  'podcast-nohost mla': '“Tides at Night.” <i>Coastlines</i>, 2021, www.example.org/coastlines/tides.',
+  'podcast-nohost apa': 'Tides at night [Audio podcast episode]. (2021). In <i>Coastlines</i>. https://www.example.org/coastlines/tides',
+  'speech-full mla': 'Park, Lena. “Why Maps Matter.” Annual Geography Fair, 9 May 2023, Lincoln Middle School, Springfield.',
+  'speech-full apa': 'Park, L. (2023, May 9). <i>Why maps matter</i> [Speech]. Annual Geography Fair, Springfield.',
+  'speech-recorded mla': 'Chen, Wei. “A City of Bridges.” Example Civic Lecture Series, Oct. 2019, Rivertown. www.example.org/lectures/bridges.',
+  'speech-recorded apa': 'Chen, W. (2019, October). <i>A city of bridges</i> [Speech]. Example Civic Lecture Series, Rivertown. https://www.example.org/lectures/bridges',
+  'poem-book mla': 'Okafor, Chidi. “Salt on the Window.” <i>Harbor Voices: New Poems</i>, edited by Ana Lopez, Example Press, 2017, p. 45.',
+  'poem-book apa': 'Okafor, C. (2017). Salt on the window. In A. Lopez (Ed.), <i>Harbor Voices: New Poems</i> (p. 45). Example Press.',
+  'poem-book chicago': 'Okafor, Chidi. “Salt on the Window.” In <i>Harbor Voices: New Poems</i>, edited by Ana Lopez, 45. Chicago: Example Press, 2017.',
+  'poem-web mla': 'Lee, Sam. “What the River Keeps.” <i>Example Poetry Library</i>, 2021, www.example.org/poems/river.',
+  'poem-web apa': 'Lee, S. (2021). <i>What the river keeps</i>. Example Poetry Library. https://www.example.org/poems/river',
+  'poem-web chicago': 'Lee, Sam. “What the River Keeps.” Example Poetry Library, 2021. https://www.example.org/poems/river.',
+};
+for (const fx of NEW_FIXTURES) for (const s of STYLES) {
+  const key = fx.name + ' ' + s, got = C.format(s, fx.type, fx.fields);
+  const want = C.CHECK_MANUAL[s + ' ' + fx.type] ? null : NEW_GOLDEN[key];
+  if (want === null) ok(/check the manual/.test(got), `${key}: says to check the manual`);
+  else ok(got === want, `${key}:\n     got ${JSON.stringify(got)}\n    want ${JSON.stringify(want)}`);
+  ok(C.format(s, fx.type, { ...fx.fields, intextPage: '99', annotation: 'A note.' }) === got, `${key}: the entry ignores intextPage and annotation`);
+}
+ok(['podcast', 'speech', 'poem'].every(t => C.TYPE_ORDER.includes(t) && C.TYPES[t]), 'the three types are in TYPES and TYPE_ORDER');
+// Title case raises a lowercase first letter and lowers a capitalized minor word; it never lowers a name.
+for (const [inp, kind, want] of [
+  ['the last lighthouse', 'headline', 'The Last Lighthouse'],
+  ['a tale Of two cities', 'headline', 'A Tale of Two Cities'],
+  ['songs from the iPhone era', 'headline', 'Songs from the iPhone Era'],
+  ['what NASA saw: a look back', 'headline', 'What NASA Saw: A Look Back'],
+  ['plan a', 'headline', 'Plan A'],
+  ['twenty-first-century maps', 'headline', 'Twenty-First-Century Maps'],
+  ['tide pool', 'apa', 'Tide Pool'],
+  ['life with bears', 'apa', 'Life With Bears'],
+  ['life with bears', 'headline', 'Life with Bears'],
+  ['the case of the McKay letters', 'apa', 'The Case of the McKay Letters'],
+]) ok(C.titleCase(inp, kind) === want, `titleCase(${inp}, ${kind}) = ${C.titleCase(inp, kind)}, want ${want}`);
+ok(JSON.stringify(C.annotationParas('One  line\nstill one.\n\n Two. \r\n\r\nThree')) === JSON.stringify(['One line still one.', 'Two.', 'Three']), 'annotationParas splits on blank lines');
 
 // ---- in-text ----
 const P = { intextPage: '45' };
@@ -66,6 +114,9 @@ const NEWS = { author: 'Okafor, Chidi', title: 'Town Votes on New Library', cont
 const WEB = { author: '', title: 'How Bridges Carry Weight', container: 'Example Engineering Library', publisher: '', pubMonth: 'March', pubDay: '4', pubYear: '2021', url: 'https://example.org/bridges', accessMonth: 'October', accessDay: '30', accessYear: '2026' };
 const WEB_NODATE = { author: 'Lee, Sam', title: 'Visiting in Winter', container: 'Example Parks', url: 'https://www.example.org/winter', accessMonth: '1', accessDay: '5', accessYear: '2025' };
 const INTERVIEW = { author: 'Rivera, Maya', interviewer: '', pubMonth: 'April', pubDay: '12', pubYear: '2024' };
+const PODCAST = NEW_FIXTURES.find(f => f.name === 'podcast-full').fields;
+const SPEECH = NEW_FIXTURES.find(f => f.name === 'speech-full').fields;
+const POEM = NEW_FIXTURES.find(f => f.name === 'poem-book').fields;
 
 // [style, type, fields, html, narrative]
 const CASES = [
@@ -91,7 +142,19 @@ const CASES = [
   ['apa', 'encyclopedia', { title: 'Glacier', container: 'Example Encyclopedia', year: '2012', intextPage: '45' }, '(“Glacier,” 2012, p. 45)', '“Glacier” (2012) … (p. 45)'],
   ['apa', 'video', { author: '', title: 'Clouds in Motion', pubYear: '2019' }, '(<i>Clouds in Motion</i>, 2019)', '<i>Clouds in Motion</i> (2019)'],
   ['apa', 'video', { author: 'Example Science Channel', title: 'How Tides Work', pubYear: '2020' }, '(Example Science Channel, 2020)', 'Example Science Channel (2020)'],
-  ['apa', 'wikipedia', { title: 'Tide pool' }, '(“Tide pool,” n.d.)', '“Tide pool” (n.d.)'],
+  ['apa', 'wikipedia', { title: 'Tide pool' }, '(“Tide Pool,” n.d.)', '“Tide Pool” (n.d.)'],
+  ['apa', 'book', { ...NOAUTH, title: 'the impact Of warming' }, '(<i>The Impact of Warming</i>, 2018)', '<i>The Impact of Warming</i> (2018)'],
+  // session 2 types
+  ['mla', 'podcast', PODCAST, '(Rivera)', null],
+  ['mla', 'podcast', { ...PODCAST, author: '' }, '(“Last Lighthouse”)', null],
+  ['mla', 'speech', SPEECH, '(Park)', null],
+  ['mla', 'poem', { ...POEM, ...P }, '(Okafor 45)', null],
+  ['mla', 'poem', { ...POEM, author: '' }, '(“Salt on the Window”)', null],
+  ['apa', 'podcast', PODCAST, '(Rivera, 2022)', 'Rivera (2022)'],
+  ['apa', 'podcast', { ...PODCAST, author: '' }, '(“The Last Lighthouse,” 2022)', '“The Last Lighthouse” (2022)'],
+  ['apa', 'speech', { ...SPEECH, author: '' }, '(<i>Why Maps Matter</i>, 2023)', '<i>Why Maps Matter</i> (2023)'],
+  ['apa', 'poem', { ...POEM, ...P }, '(Okafor, 2017, p. 45)', 'Okafor (2017) … (p. 45)'],
+  ['apa', 'speech', { ...SPEECH, intextPage: '45' }, '(Park, 2023)', 'Park (2023)'],
   ['apa', 'wikipedia', { title: 'Lighthouse', updatedYear: '2024' }, '(“Lighthouse,” 2024)', '“Lighthouse” (2024)'],
   ['apa', 'interview', INTERVIEW, '(M. Rivera, personal communication, April 12, 2024)', 'M. Rivera (personal communication, April 12, 2024)'],
   ['chicago', 'book', { ...BOOK, ...P }, '1. Maya Rivera, <i>The Long Road</i> (Boston: Harbor Press, 2019), 45.', null],
@@ -105,6 +168,8 @@ const CASES = [
   ['chicago', 'magazine', { ...MAG, pubMonth: '9', pubDay: '', pages: '' }, '1. Maya Rivera, “Why Owls Hunt at Night,” <i>Example Nature</i>, September 2022.', null],
   ['chicago', 'newspaper', NEWS, '1. Chidi Okafor, “Town Votes on New Library,” <i>Example Gazette</i>, September 3, 2023.', null],
   ['chicago', 'website', WEB, '1. “How Bridges Carry Weight,” Example Engineering Library, March 4, 2021, https://example.org/bridges.', null],
+  ['chicago', 'book', { ...BOOK, publisher: '', year: '' }, '1. Maya Rivera, <i>The Long Road</i> (Boston: n.p., n.d.).', null],
+  ['chicago', 'magazine', { ...MAG, title: 'Is the Owl Awake?', pubDay: '', pages: '' }, '1. Maya Rivera, “Is the Owl Awake?” <i>Example Nature</i>, March 2022.', null],
   ['chicago', 'website', WEB_NODATE, '1. Sam Lee, “Visiting in Winter,” Example Parks, accessed January 5, 2025, https://www.example.org/winter.', null],
 ];
 for (const [s, type, f, html, narr] of CASES) {
@@ -113,6 +178,15 @@ for (const [s, type, f, html, narr] of CASES) {
   ok(r.narrative === narr, `intext ${s} ${type} narrative: got ${r.narrative}, want ${narr}`);
   ok(!r.empty && !r.seeBib, `intext ${s} ${type}: a citation, not a placeholder`);
 }
+// Chicago notes missing what they are built around say what to type (session 2).
+for (const [type, f, want] of [
+  ['book', { author: 'Rivera, Maya', publisher: 'Harbor Press' }, 'Type the title to see the note.'],
+  ['journal', { author: 'Chen, Wei', title: 'Tides', volume: '12' }, 'Type the journal’s name to see the note.'],
+  ['journal', { author: 'Chen, Wei', container: 'J' }, 'Type the article title to see the note.'],
+  ['magazine', { author: 'Rivera, Maya' }, 'Type the article title and the magazine’s name to see the note.'],
+  ['newspaper', { title: 'Rain', pubYear: '2020' }, 'Type the newspaper’s name to see the note.'],
+  ['website', { author: 'Lee, Sam', container: 'Example Parks' }, 'Type the page title to see the note.'],
+]) { const r = C.intext('chicago', type, f); ok(r.empty && r.html === want, `chicago ${type} with blanks: ${r.html}`); }
 ok(C.intext('mla', 'book', BOOK).label === 'In text' && C.intext('apa', 'book', BOOK).label === 'In text' && C.intext('chicago', 'book', BOOK).label === 'First footnote', 'labels');
 for (const type of C.TYPE_ORDER) {
   const r = C.intext('chicago', type, BOOK);
@@ -153,16 +227,30 @@ if (!process.env.CG_MUTANT) {
     ['APA site name for an author', s => s.replace("if (type !== 'wikipedia' && a) lead = esc(a.org ? a.name : a.last);", "if (type !== 'wikipedia' && a) lead = esc(a.org ? a.name : a.last); else if (f.container) lead = esc(f.container);")],
     ['Chicago keeps The', s => s.replace("return String(t || '').replace(/^the\\s+/i, '');", "return String(t || '');")],
     ['Chicago month-year comma', s => s.replace("(day ? ', ' : ' ')", "', '")],
+    ['doubled period after an initial', s => s.replace("function endDot(html) { return /[.?!]$/.test(html) ? html : html + '.'; }", "function endDot(html) { return html + '.'; }")],
+    ['period outside the quotation mark', s => s.replace("function qdot(t) { return t ? '“' + esc(t) + (endsTerminal(t) ? '' : '.') + '”' : ''; }", "function qdot(t) { return t ? '“' + esc(t) + '”.' : ''; }")],
+    ['APA entry no n.d.', s => s.replace("return y ? '(' + esc(y) + ').' : '(n.d.).';", "return y ? '(' + esc(y) + ').' : '';")],
+    ['APA date before the title', s => s.replace("} else if (titlePart) { add(titlePart); add(date); }", "} else { add(date); add(titlePart); }")],
+    ['APA book title roman', s => s.replace("lead(yearOnlyAPA(f.year), idot(f.title)); add(f.publisher ? endDot(esc(f.publisher)) : '');\n        break;\n      case 'bookChapter'", "lead(yearOnlyAPA(f.year), pdot(f.title)); add(f.publisher ? endDot(esc(f.publisher)) : '');\n        break;\n      case 'bookChapter'")],
+    ['no title case', s => s.replace("    return parts.join('');\n  }", "    return t;\n  }")],
+    ['title case lowers names', s => s.replace("if (/[A-Z]/.test(core.slice(1))) return piece;", "")],
+    ['Jun. not June', s => s.replace(".toLowerCase().replace(/\\.$/, '');\n    if (!s) return null;", ".toLowerCase();\n    if (!s) return null;")],
+    ['MLA keeps https://', s => s.replace("replace(/^https?:\\/\\//i, '')", "replace(/^$/, '')")],
+    ['Chicago note with no title', s => s.replace("if (need.length) return", "if (false) return")],
+    ['check-manual ignored', s => s.replace("if (CHECK_MANUAL[style + ' ' + type]) return checkManual(style);", '')],
+    ['annotated heading', s => s.replace("if (annotated) return 'Annotated Bibliography';", '')],
   ];
   const { execFileSync } = await import('node:child_process');
   for (const [name, m] of MUTANTS) {
     const src = m(SRC);
     if (src === SRC) { fails.push(`mutant "${name}" changed nothing`); continue; }
-    const tmp = path.join(here, '.mutant-cg-format.js');
+    // In the system's temp folder, never the repo: a killed run leaves nothing behind there.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cg-mutant-'));
+    const tmp = path.join(dir, 'cg-format.js');
     fs.writeFileSync(tmp, src);
     let died = false;
     try { execFileSync(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, CG_MUTANT: tmp }, stdio: 'pipe' }); } catch { died = true; }
-    fs.unlinkSync(tmp);
+    fs.rmSync(dir, { recursive: true, force: true });
     ok(died, `mutant "${name}" is caught`);
   }
 }

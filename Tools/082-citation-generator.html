@@ -53,7 +53,7 @@
 
   label { display: block; font-weight: 600; font-size: .82rem; margin-bottom: .3rem; }
   .hint { color: var(--muted); font-size: .78rem; margin: -.15rem 0 .8rem; }
-  select, input[type="text"] {
+  select, input[type="text"], textarea {
     width: 100%; font-family: inherit; font-size: .9rem; color: var(--ink);
     background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
     padding: .45rem .55rem;
@@ -78,6 +78,11 @@
 
   .fields-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .7rem .9rem; margin-bottom: .9rem; }
   .field.date-field .date-row { display: flex; gap: .4rem; }
+  /* E14 session 2: the annotation box spans the grid. */
+  .field.wide { grid-column: 1 / -1; }
+  textarea { resize: vertical; min-height: 4.5rem; line-height: 1.4; }
+  .check-label { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; font-size: .85rem; margin: 0; cursor: pointer; }
+  .check-label input { width: 1.1rem; height: 1.1rem; margin: 0; }
   .date-row input { min-width: 0; }
 
   .list-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .5rem; margin-bottom: .8rem; }
@@ -90,7 +95,9 @@
   .entry .cite { overflow-wrap: anywhere; min-width: 0; }
   /* E14 session 1: how the source is cited in the text, under the entry. */
   .entry .intext { margin-top: .4rem; padding-top: .35rem; border-top: 1px dashed var(--line); font-size: .88rem; }
-  .entry .intext .lbl { font-weight: 600; color: var(--muted); }
+  .entry .intext .lbl, .entry .annot .lbl { font-weight: 600; color: var(--muted); }
+  .entry .annot { margin-top: .4rem; padding-top: .35rem; border-top: 1px dashed var(--line); font-size: .88rem; }
+  .entry .annot p { margin: .2rem 0 0; }
   .entry .row-btns { display: flex; gap: .4rem; flex-wrap: wrap; }
   .entry .row-btns button { padding: .3rem .6rem; font-size: .78rem; }
   .entry .type-tag { display: inline-block; font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: .25rem; }
@@ -103,6 +110,9 @@
   #printArea .print-sheet { font-family: "Times New Roman", Georgia, serif; color: #111; padding: 0.5in; }
   #printArea h1 { font-size: 14pt; text-align: center; font-weight: normal; margin: 0 0 1em; }
   #printArea .wc-entry { font-size: 12pt; line-height: 2; margin: 0 0 0 2em; text-indent: -2em; }
+  /* An annotated list: the annotation is an indented paragraph under its entry. */
+  #printArea .wc-annot { font-size: 12pt; line-height: 2; margin: 0 0 0 2em; text-indent: 0; }
+  #printArea .wc-entry, #printArea .wc-annot { overflow-wrap: anywhere; }
   @media print {
     @page { margin: 0.75in; }
   }
@@ -160,6 +170,7 @@
       </div>
     </div>
     <div class="fields-grid" id="fieldsWrap"></div>
+    <p class="hint" id="titleHint" hidden></p>
     <div class="btnrow">
       <button type="button" class="primary" id="addBtn">Add to list</button>
       <button type="button" class="secondary" id="clearBtn">Clear form</button>
@@ -170,6 +181,7 @@
   <div class="card">
     <div class="list-head">
       <h2 id="listHeading">Works Cited</h2>
+      <label class="check-label" for="annotatedToggle"><input type="checkbox" id="annotatedToggle"> Annotated (print and copy each annotation under its entry)</label>
     </div>
     <p class="hint" id="intextHint">Under each entry: how to cite it in the text. MLA and APA show the parenthetical (APA adds the narrative form); Chicago shows the first full footnote for books, articles and websites. Add a page in the form to see it in the citation.</p>
     <div id="listWrap"><p class="empty">No sources yet — add one above.</p></div>
@@ -214,8 +226,11 @@
     printBtn: document.getElementById('printBtn'),
     printArea: document.getElementById('printArea'),
     shareNote: document.getElementById('shareNote'),
-    shareBtn: document.getElementById('shareBtn')
+    shareBtn: document.getElementById('shareBtn'),
+    titleHint: document.getElementById('titleHint'),
+    annotatedToggle: document.getElementById('annotatedToggle')
   };
+  els.titleHint.textContent = C.TITLE_HINT;
 
   var doc = null;
   var editingId = null;
@@ -282,16 +297,22 @@
           '<input type="text" id="cgf-' + f.k + '" data-k="' + f.k + '" placeholder="' + escAttr(f.ph || '') + '" value="' + escAttr(existing[f.k]) + '"></div>';
       }
     }
+    /* E14 session 2: every type takes an annotation, shown under the entry and printed in an
+       annotated list; no reference-list formatter reads it. */
+    html += '<div class="field wide"><label for="cgf-annotation">Annotation, optional</label>' +
+      '<textarea id="cgf-annotation" data-k="annotation" rows="3" placeholder="What the source covers and how you will use it. Leave a blank line between paragraphs.">' + esc(existing.annotation) + '</textarea></div>';
     els.fieldsWrap.innerHTML = html;
+    els.titleHint.hidden = !C.NEW_TYPES[type];
   }
 
   function collectFields() {
     var f = {};
-    var inputs = els.fieldsWrap.querySelectorAll('input[data-k]');
+    var inputs = els.fieldsWrap.querySelectorAll('input[data-k], textarea[data-k]');
     for (var i = 0; i < inputs.length; i++) { f[inputs[i].getAttribute('data-k')] = inputs[i].value.trim(); }
     /* The in-text page is new (E14): a source saved without one stores no key, so a list saved
        before it, edited and saved again, keeps exactly the fields it had. */
     if (!f.intextPage) delete f.intextPage;
+    if (!f.annotation) delete f.annotation;   // the same for the annotation (session 2)
     return f;
   }
 
@@ -310,7 +331,7 @@
   }
 
   function renderList() {
-    els.listHeading.textContent = headingFor(doc.style) + (doc.sources.length ? ' (' + doc.sources.length + ')' : '');
+    els.listHeading.textContent = headingFor(doc.style, doc.annotated) + (doc.sources.length ? ' (' + doc.sources.length + ')' : '');
     if (!doc.sources.length) { els.listWrap.innerHTML = '<p class="empty">No sources yet &mdash; add one above.</p>'; return; }
     var items = sortedEntries(), html = '';
     for (var i = 0; i < items.length; i++) {
@@ -321,7 +342,7 @@
         '<div class="cite"><span class="type-tag">' + esc((TYPES[it.type] || {}).label || it.type) + '</span><br><span class="ref">' + cite + '</span>' +
         '<div class="intext"><span class="lbl">' + esc(inText.label) + ':</span> <span class="it-main">' + inText.html + '</span>' +
         (inText.narrative ? '<br><span class="lbl">Narrative:</span> <span class="it-narr">' + inText.narrative + '</span>' : '') +
-        '</div></div>' +
+        '</div>' + annotHtml(it.fields) + '</div>' +
         '<div class="row-btns">' +
         '<button type="button" class="secondary" data-act="copy">Copy</button>' +
         '<button type="button" class="secondary" data-act="copy-intext"' + (inText.empty || inText.seeBib ? ' disabled' : '') + '>Copy in-text</button>' +
@@ -330,6 +351,13 @@
         '</div></div>';
     }
     els.listWrap.innerHTML = html;
+  }
+
+  function annotHtml(fields) {
+    var paras = C.annotationParas(fields && fields.annotation);
+    if (!paras.length) return '';
+    return '<div class="annot"><span class="lbl">Annotation:</span>' +
+      paras.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>';
   }
 
   function copyText(text, ok, fail) {
@@ -358,6 +386,7 @@
   function refreshAll() {
     els.projName.value = doc.name;
     els.styleSelect.value = doc.style;
+    els.annotatedToggle.checked = !!doc.annotated;
     refreshProjSelect();
     renderList();
     resetFormToAdd();
@@ -422,6 +451,14 @@
     renderList();
   });
 
+  /* Stored as annotated: true only while it is on, so a list that never used it keeps exactly
+     the shape it had. */
+  els.annotatedToggle.addEventListener('change', function () {
+    if (els.annotatedToggle.checked) doc.annotated = true; else delete doc.annotated;
+    saveDoc(doc);
+    renderList();
+  });
+
   els.projSwitch.addEventListener('change', function () {
     var name = els.projSwitch.value;
     var loaded = loadDoc(name);
@@ -464,14 +501,26 @@
   els.copyBtn.addEventListener('click', function () {
     if (!doc.sources.length) { setNote('Add at least one source first.', true); return; }
     var items = sortedEntries(), lines = [];
-    for (var i = 0; i < items.length; i++) { lines.push(toPlain(formatCitation(doc.style, items[i].type, items[i].fields))); }
-    copyText(headingFor(doc.style) + '\n\n' + lines.join('\n\n'), function () { setNote('Full list copied.', false); });
+    for (var i = 0; i < items.length; i++) {
+      var line = toPlain(formatCitation(doc.style, items[i].type, items[i].fields));
+      if (doc.annotated) {
+        var paras = C.annotationParas(items[i].fields.annotation);
+        if (paras.length) line += '\n' + paras.join('\n');
+      }
+      lines.push(line);
+    }
+    copyText(headingFor(doc.style, doc.annotated) + '\n\n' + lines.join('\n\n'), function () { setNote('Full list copied.', false); });
   });
 
   els.printBtn.addEventListener('click', function () {
     if (!doc.sources.length) { setNote('Add at least one source first.', true); return; }
-    var items = sortedEntries(), html = '<div class="print-sheet"><h1>' + esc(headingFor(doc.style)) + '</h1>';
-    for (var i = 0; i < items.length; i++) { html += '<p class="wc-entry">' + formatCitation(doc.style, items[i].type, items[i].fields) + '</p>'; }
+    var items = sortedEntries(), html = '<div class="print-sheet"><h1>' + esc(headingFor(doc.style, doc.annotated)) + '</h1>';
+    for (var i = 0; i < items.length; i++) {
+      html += '<p class="wc-entry">' + formatCitation(doc.style, items[i].type, items[i].fields) + '</p>';
+      if (doc.annotated) {
+        html += C.annotationParas(items[i].fields.annotation).map(function (p) { return '<p class="wc-annot">' + esc(p) + '</p>'; }).join('');
+      }
+    }
     html += '</div>';
     els.printArea.innerHTML = html;
     window.print();
@@ -536,6 +585,7 @@
   function normalizeCitationList(obj, name) {
     var STYLES = { mla: true, apa: true, chicago: true };
     var out = { name: name, style: STYLES[obj.style] ? obj.style : 'mla', sources: [] };
+    if (obj.annotated === true) out.annotated = true;
     obj.sources.forEach(function (src) {
       if (!src || typeof src !== 'object' || !TYPES[src.type]) return;
       var fields = {}, raw = (src.fields && typeof src.fields === 'object') ? src.fields : {};

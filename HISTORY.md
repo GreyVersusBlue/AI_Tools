@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-284 G05 part 2 (selector line code): 010's and 004's phone remotes notice a dropped link and make a new code by themselves (improvement list row 140, Path 8 P1 part 2, 2026-12-10, `CACHE_VERSION` v824; no decision numbers)
+## AI-284 G05 part 2 (selector line code): 010's and 004's phone remotes notice a dropped link and make a new code by themselves (improvement list row 140, Path 8 P1 part 2, 2026-12-10, `CACHE_VERSION` v827, built as v824 and moved above AI-282's v824, AI-283's v825 and AI-285's v826; no decision numbers)
 
 **What shipped.** `_shared/remote.js` has a raw mode, `Remote.host({ raw: true, label, onMessage })`: no hello, no declared
 commands or state, every message that is not a ping or a pong goes to `onMessage` as it arrived, and `send(msg)` sends a tool's
@@ -52,6 +52,152 @@ fonts, and run axe on it (the a11y sweep never reaches that state). `test:timer`
 Chromium contexts on one machine, where a phone's Wi-Fi sleeping is simulated by stubbing `send()`. 087 is still on its own
 wrapper (rank 9). The phone pages still say "Disconnected. Ask your teacher to start pairing again." on a drop and show the old
 reply code; making them say "Reconnecting…" and re-open the camera changes their look, which part 2 ruled out (rank 113, P2).
+
+## AI-285 S07 part 1 (selector line code): new tool 149 Circuit Builder, the solver and the seven preset circuits drawn read-only (improvement list row 141, 2026-12-10, `CACHE_VERSION` v826, built as v824 and moved above AI-283's v825; no decision numbers)
+
+Part 1 of the spec's three (its split point: solver + suite + preset netlists rendered read-only). Building a circuit (part
+2) and the moving dots, blown bulbs on the stage, predict, print and the share link (part 3) are in BACKLOG.md's 149 section.
+The spec's "Where things stand" held: no circuit, solver or editor code existed, and the sim kit was there to stand on.
+
+- **`Tools/circuit-builder/cb-solver.js`** (`CircuitSolver`, precached, pure): the whole of the spec's solver, so parts 2 and
+  3 add no physics. Nodes joined by wires, closed switches and ammeters are one node; modified nodal analysis with one
+  unknown current per battery; Gaussian elimination with partial pivoting; ground at the first battery's `b` in each
+  connected piece; bulbs 10 ohm rated 4.5 V, blown over 6.75 V and solved again; the voltmeter 10 megaohm; `short` over 5 A,
+  `open` under 1 microamp from every battery, `floating` for a part with no path to a battery. `solve()` also returns
+  `wireI` (the current in every wire, for the arrows and part 3's dots) and `floating`; `glow()`, `summary()` and `fmt()`
+  are the display helpers.
+- **Three calls that differ from the spec's wording, each so the numbers on screen are the textbook ones.** (1) The
+  battery's internal resistance is 1e-9 ohm, not 0.001: at 0.001 a 10 ohm bulb on 4.5 V carries 0.44996 A, and the spec also
+  says internal resistance must not be in the teacher-visible numbers. As a row entry in the battery's own equation (not a
+  1000 S conductance) it still keeps a shorted battery and two batteries side by side from being singular. (2) `gmin` goes
+  only on pieces with no battery: on every node it leaks about 1e-8 A out of a live circuit, more than the 1e-9 A the
+  spec holds Kirchhoff's current law to. The spec's mutant (drop gmin) still fails: a floating piece becomes NaN. (3) All
+  bulbs over 6.75 V in one pass blow together. Reverse any of these in `cb-solver.js`'s constants and header.
+- **The current in a wire, a closed switch and an ammeter** is not in the nodal equations, so it comes afterwards from
+  Kirchhoff's current law in two steps: wires shrunk to points and each closed switch and ammeter one equal small
+  resistance (two ammeters side by side read half each; an ammeter bypassed by a wire reads 0), then each unit of wire one
+  equal small resistance. That is the limit of wire << meter << everything else, and it is what an ammeter reading is.
+- **`npm run test:circuit-builder`** (pure): every Done-when number; two checkers that share nothing with nodal analysis,
+  Kirchhoff's laws applied to the answer (400 random board circuits on the 18 by 10 grid with bridges, stray parts and
+  wires, meters and second batteries: 100+ live, 40+ shorted, 20+ open, 20+ floating; the spec asks for 200) and a
+  series-parallel reduction by hand (300 random trees compared part by part, blown bulbs included); the wire-current
+  cases; the presets as legal boards; and 30 mutants, each killed (the spec's three, the battery's sign, gmin and a 0 ohm
+  voltmeter, among them). `fmt()` first had a 7-figure snap that a mutant showed did nothing; it is a 4e-9 nudge now.
+- **149.** On the sim kit, laid out like 148, with no loop (nothing moves yet). One 900 by 600 SVG: the 180 grid points,
+  the wires with an arrowhead on every unit that carries current (conventional current, and the key under the board says
+  so; none in a short), the parts as pictures or, by a toggle, schematic symbols (long plate +), bulbs filled, haloed and
+  rayed by `glow()`, a label by each part (its name; the battery's voltage, a resistor's ohms, a switch's state and a
+  meter's reading always; V, I, R and P on every part by the "Show the numbers on every part" toggle), and the spec's two
+  banners. A shorted battery says "shorted", carries a warning sign, and shows no current or voltage number anywhere. Every
+  part is a button: click, or Tab and Enter, gives its voltage, current, resistance, power and drawn brightness in the side
+  column; on the switch the same press opens or closes it. The circuit menu is a native select in the side column (so it
+  stays in fullscreen), not kit radios: seven long names took the whole column. Battery current, total power and
+  equivalent resistance are always shown; the Rules card has the spec's four; a model note says what is simplified.
+  Nothing stored. `npm run test:circuit-builder-smoke` (port 9384): 105 checks, green with the default fonts and with
+  DejaVu only, including a layout loop over 120 states at 1280x720, 1920x1080 and 1024x768, no sideways scroll at 360 px,
+  axe clean in both themes.
+- **Second-model check (Opus) of every sentence, label and rule: 41 items, 5 changed.** An open circuit's equivalent
+  resistance read "None" (now "Infinite: no complete loop"); a shorted battery's voltage readout showed 0.00 V, which is
+  the hidden internal resistance showing (now a dash); the home-page comment "Series dims; parallel does not." is false
+  against the page's own presets (now "In series, bulbs share the voltage."); the model note now says the battery is
+  ideal; the parallel preset's sentence gives the 0.600 A sum. The battery's minus mark is now level whichever way a
+  battery lies (it only looked right because every preset's battery is upright).
+- **Not built in part 1, by the split:** placing, wiring and deleting; the tray; moving dots; blown bulbs on the stage (no
+  preset can blow one); predict; print; the share link (so no registry `share`, no inline-sinks line). 087's `FRAME_TOOLS`
+  is the Operator's.
+- **Not verified:** a real projector; a touch screen; a screen reader on the parts' names. The label placement is only
+  proven for the seven presets (each names its sides); a board a teacher builds will need more.
+## AI-283 E14 session 2 (selector line code): 082 Citation Generator gets podcast, speech and poem types, annotations and an Annotated print, and the faults session 1 found are fixed (improvement list row 139, 2026-12-10, `CACHE_VERSION` v825, built as v824 and moved above AI-282's v824; no decision numbers)
+
+- **Three new types** in `CgFormat.TYPES` (`Tools/citation-generator/cg-format.js`): Podcast Episode (host, episode
+  title, podcast name, season, episode number, network, date, URL), Speech or Address (speaker, title, event, venue,
+  city, date, recording URL) and Poem (poet, title, the book or website it is in, editor, publisher, city, year,
+  pages, URL, the in-text page). The spec's three goldens come out verbatim (MLA podcast, APA podcast, MLA speech).
+  MLA and Chicago title-case these three types' titles (`titleCase()`, which only raises a lowercase first letter or
+  lowers a capitalized minor word, never a name such as iPhone, NASA or McKay); APA keeps titles as typed and the form
+  says to type them in sentence case (`TITLE_HINT`, shown for the new types). MLA drops `https://` from these types'
+  URLs only; the older types keep a URL as typed. Manual sections used: MLA 9's core elements (podcast: host as
+  "host", season and episode as numbers, network as publisher; speech: event, date, venue, city; poem: as a work in a
+  container with "edited by" and p./pp.); APA 7 10.13 (podcast episode), 10.5's presentation pattern with [Speech]
+  (APA has no speech-specific form), 10.3 (a poem in an edited book) and 10.16 (a poem on a website); CMOS 17 14.106ff
+  (a poem in an edited book) and 14.206 (a poem on a website, site name roman). In-text: MLA and APA name the poet,
+  host or speaker, else the title; Chicago's first note points to the bibliography for all three, as for the other
+  non-note types.
+- **Not shipped, by the spec's rule:** Chicago podcast and Chicago speech. Sonnet could not verify CMOS 17's
+  bibliography form for either, so `CgFormat.CHECK_MANUAL` makes those entries read "Chicago: check the manual for
+  this type of source." A later session that can check the manual deletes the two keys and adds the cases back.
+- **Annotations.** Every type has an "Annotation, optional" box (`fields.annotation`, stored only when typed, like
+  `intextPage`, so an old source edited and saved keeps exactly its fields). It shows under the entry as text,
+  a paragraph per blank-line-separated block (`CgFormat.annotationParas`). The list's "Annotated" checkbox turns the
+  heading into "Annotated Bibliography" in every style (the spec's wording) and puts each annotation under its entry
+  as an indented paragraph in Print and in Copy full list; it is stored as `annotated: true` on the list only while
+  on, and a `?citations=` link keeps it only when it is exactly `true`. No new storage key; the registry's
+  `citegen:*` rows are unchanged; inline-sinks stays at 6 (the new markup is built in the existing strings, every
+  annotation through `esc()`).
+- **Session 1's carry-overs, each a deliberate change to the golden** (`test/golden-changes.json` lists all 68
+  outputs that moved; every other one of the 96 is byte for byte `golden-old.json`): no doubled period after an
+  initial or an abbreviation ("Rivera, M.." in every APA entry, "Park, Lena J.." in MLA and Chicago); the period
+  inside a closing quotation mark (“Title.”, none after ? or !); Chicago dates "September 2021" with no comma;
+  "Jun." (any trailing period) read as the month; an editor first name first ("edited by Ana Lopez", APA "In A. Lopez
+  (Ed.),"); in APA "(n.d.)" for a missing date, the title in the author's place when there is no author (so no
+  entry starts with a date, "Wikipedia.", a site's or an encyclopedia's name, or "Unknown."), and book, video, image
+  and webpage titles in italics with the site's name in roman (and left out when it is the author's). APA in-text
+  titles are title case (APA 7 8.14: "Tide pool" is cited as “Tide Pool,”). Chicago notes that lack what they are
+  built around (a title; a journal's, magazine's or newspaper's name) say what to type instead of printing a stray
+  comma or "( )", a city with no publisher is "City: n.p." (CMOS 14.132), and a quoted title ending in ? takes no
+  comma. `format.test.mjs` writes its mutants into the system temp folder, not the repo.
+- **Second-model check (Sonnet), every changed and new output** (68 changed entries, 18 new-type entries with their
+  in-text lines, 7 new in-text and note cases): every section A change correct; of the new types, MLA and APA all
+  correct, Chicago poem correct, Chicago podcast and speech "cannot verify" (now check-the-manual), and the note
+  "(Boston, n.d.)" wrong (now "Boston: n.p., n.d."). It also named faults this session did **not** touch, left for
+  session 3: MLA abbreviates September "Sept.", not "Sep."; MLA writes "pp." for a single page ("pp. A1", "pp. 8");
+  Chicago sets a website's name in italics in the bibliography (CMOS 14.206 sets it roman; the notes already do);
+  APA may want "p. A1" for a newspaper page (it was not sure); entries with blank fields still print junk such as
+  ", , pp. 8" and "Sample Books, ." (unchanged by this session).
+- **Suites:** `npm run test:citation-format` (pure, 993 checks, 26 mutants) and `npm run test:citation-page` (port
+  9255, 692 checks, default fonts and DejaVu only): the new types on the page, the annotation box on every type, the
+  title hint, stored shape, the toggle, Copy full list, the printed sheet (print media, Letter width: every line inside
+  the sheet, the annotation indented), a shared link with markup in an annotation runs nothing, layout at 1920x1080,
+  1280x720, 1024x768 and 360 px with a long annotation, axe clean. `npm run test:a11y -- --only 082` passes.
+- **Print audit:** `node Tools/board-check/audit-print.mjs --only 082`, 4 states, nothing to report (its seed is not an
+  annotated list; the annotated sheet is measured by `test:citation-page` instead).
+- **Not verified:** no paper print; the page still prints through its own `#printArea`, not the print kit, and has no
+  Preview; no teacher has read the new forms; MLA's annotation
+  indentation (the spec's "indented paragraph", here level with the entry's runover lines) was not checked against
+  the MLA Style Center.
+
+## AI-282 (selector line code): 057's saved keys survive a second tab (fix for AI-274, 2026-12-10, `CACHE_VERSION` v824; no decision numbers)
+
+AI-274's verifier found data loss: every write put the whole library a tab held in memory on disk, and the page never
+listened for changes, so with 057 open in two tabs a key made in tab A ("Tab A key") vanished, with no warning, the moment
+tab B edited its own key. A shared link opened in a new tab and an edit in the old tab did the same. This fixes that and
+nothing else.
+
+- **Writes merge by key.** `DkbLibrary.merge(disk, mine, changed, deleted)` (pure, `dkb-library.js`): the page reads the
+  document again before every write (`commit()`, which replaced `writeDoc()`) and puts in only the keys this tab changed
+  (the open key for an edit; the new key for New, Duplicate, a share link or a filed draft; the renamed key) and takes out
+  only the key it deleted. Every other entry is disk's, so a stale tab cannot delete or overwrite a key it did not touch;
+  for a key both tabs change, the last writer wins, for that key alone. Names for New, Duplicate, Rename and a share
+  arrival are made unique against the disk, not memory.
+- **Tabs stay in sync.** `Store.onChange(dkb_key_v1)` (`syncFromDisk()`): the menu takes the library as it is now. The
+  open key edited elsewhere is redrawn with that version and the focused field and caret are put back; renamed elsewhere,
+  the tab says so. **Deleted elsewhere while open here, the tab keeps its copy as a new key (new id, same name) and says
+  so** ("delete it here too if you meant to"), as the Operator's brief asked; that also means a Backup & Restore restore
+  or a cleared key in another tab while 057 is open on a key brings that one key back. An unsaved draft on screen stays.
+- **The migration is unchanged except its id.** A pre-v816 `{ title, steps }` now gets the id `k0` plus a hash of its JSON
+  rather than a random one, so two tabs that both read the old value give it one id and their first saves make one key,
+  not two. Still lossless, still nothing written on a visit (`test:dichotomous-key-named` section 1 unchanged and green).
+- **Tests.** `npm run test:dichotomous-key-two-tabs` (new, port 9375, two pages in one context): the reported repro; a
+  write from a tab whose memory is stale (a key put on disk behind its back); an edit shown in the other tab with focus
+  and caret kept; delete of a key the other tab is not showing (stays deleted) and of the one it has open (kept as a new
+  key with its steps); rename in both tabs (one key, last name; a taken name numbered); a draft surviving the other tab's
+  save; an old-format key edited in both tabs (one key, both edits, old step ids); the message inside its card at
+  1280x720, 1920x1080, 1024x768 and no sideways scroll at 360 px. Green with the default fonts and DejaVu only. With the
+  old write-from-memory behaviour put back, the repro assertions fail; with the merge kept and the subscription removed,
+  the sync assertions fail. `test:dichotomous-key-library` gained the merge cases (66).
+- **Not verified.** Real browsers other than Chromium; two windows rather than two tabs (same storage, not tried). An
+  out-of-date 057 page (before v816) in another tab still writes the old one-key shape over the library; that is not
+  something a newer page can prevent.
 
 ## AI-281 (selector line code): 024's wordy prompts no longer cover Exit and the turn-and-talk timer in fullscreen (fix for AI-272, 2026-12-10, `CACHE_VERSION` v823, built as v822 and moved above AI-280's v822; no decision numbers)
 
@@ -310,6 +456,8 @@ BACKLOG.md's 146 section, with what the finches add to them.
   with Cancel, delete-all, share round trip and an old-format link, the row's text inside its box at four sizes, 360 px).
 - **Not verified.** Nothing printed; no real teacher's saved key was migrated, only the shape the old page wrote. Parts 3
   (projected walk) and 4 (pictures) are left.
+- **Got wrong (found by its verifier):** every write put the tab's whole library on disk and nothing listened for other
+  tabs, so a second tab silently deleted keys. Fixed in AI-282 (v824), above.
 ## AI-276 S19 part 2 (selector line code): 147 Virtual Lab Bench's triple-beam balance and thermometer drawn (improvement list row 137, 2026-12-10, `CACHE_VERSION` v815; no decision numbers)
 
 Part 2 of the spec's three. Part 3 (the worksheet generator and the eye-level demo) is in BACKLOG.md's 147 section.
