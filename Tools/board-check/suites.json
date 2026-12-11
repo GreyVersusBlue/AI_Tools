@@ -742,6 +742,8 @@
     "Tools/atom-builder/test/smoke-atom-builder.mjs",
     "Tools/food-web/test/fw-model.test.mjs",
     "Tools/food-web/test/smoke-food-web.mjs",
+    "Tools/food-web/test/fw-custom.test.mjs",
+    "Tools/food-web/test/smoke-food-web-build.mjs",
     "Tools/energy-skate-ramp/test/er-model.test.mjs",
     "Tools/energy-skate-ramp/test/smoke-energy-skate-ramp.mjs",
     "Tools/forces-and-motion/test/fm-model.test.mjs",

@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v824';
+const CACHE_VERSION = 'v825';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -612,6 +612,7 @@ const PRECACHE_URLS = [
   "Tools/food-web/fw-model.js",
   "Tools/food-web/fw-webs.js",
   "Tools/food-web/fw-icons.js",
+  "Tools/food-web/fw-custom.js",
   "Tools/143-atom-builder.html",
   "Tools/atom-builder/ab-data.js",
   "Tools/atom-builder/ab-model.js",
