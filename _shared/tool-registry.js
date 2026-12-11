@@ -2433,6 +2433,15 @@
       keys: [],
     },
     {
+      slug: 'circuit-builder',
+      title: 'Circuit Builder',
+      file: 'Tools/149-circuit-builder.html',
+      category: 'science',
+      /* Nothing (a sim writes no localStorage). The chosen preset, the switch, the chosen part and the two toggles
+         are in memory only; part 1 has no share link (the ?circuit= link comes with part 3). */
+      keys: [],
+    },
+    {
       slug: 'economy-classroom-sim',
       title: 'Budget / Economy Classroom Simulation',
       file: 'Tools/134-economy-classroom-sim.html',

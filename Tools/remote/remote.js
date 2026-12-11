@@ -172,6 +172,11 @@
       var outside = !isFinite(arg) || input.value.trim() === '' ||
         (c.arg.min !== undefined && arg < c.arg.min) || (c.arg.max !== undefined && arg > c.arg.max);
       if (outside) { cmdStatus('Enter a number' + (c.arg.min !== undefined && c.arg.max !== undefined ? ' from ' + c.arg.min + ' to ' + c.arg.max : '') + '.', true); return; }
+      // the board holds a number to its step too (Remote.checkCommand), so say it here rather than send what it drops
+      if (c.arg.step !== undefined && !window.Remote.checkCommand({ t: 'cmd', id: c.id, arg: arg }, [c])) {
+        cmdStatus('Enter a number in steps of ' + c.arg.step + (c.arg.min !== undefined ? ' from ' + c.arg.min : '') + '.', true);
+        return;
+      }
     } else if (c.arg) arg = input.value;
     if (c.confirm && !window.confirm(typeof c.confirm === 'string' ? c.confirm : c.label + '?')) return;
     if (session.send(c.id, arg)) cmdStatus('Sent: ' + c.label + '…');

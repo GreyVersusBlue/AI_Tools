@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="../../_shared/a11y.css">
 <script src="../../_shared/webrtc-pair.js"></script>
 <script src="../../_shared/remote-channel.js"></script>
+<script src="../../_shared/remote.js"></script>
 <script src="../../_shared/qr-scan.js"></script>
 <script src="../../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../../_shared/qr-draw.js"></script>
@@ -129,7 +130,7 @@
 </div>
 
 <script type="module">
-import { startJoin, drawQR } from './cc-remote.js';
+import { startJoin, drawQR, answerPings } from './cc-remote.js';
 
 const setupCard = document.getElementById('setupCard');
 const setupBody = document.getElementById('setupBody');
@@ -197,6 +198,8 @@ async function connect(offerPayload) {
     setStatus(err.message, 'bad');
     return;
   }
+  // The board's heartbeat (G05 part 2): ping once on open, answer its pings.
+  answerPings(join);
 
   join.onOpen(() => {
     setupCard.hidden = true;
@@ -209,7 +212,7 @@ async function connect(offerPayload) {
     setupCard.hidden = false;
     setStatus('Disconnected. Ask your teacher to start pairing again.', 'bad');
   });
-  join.onMessage((data) => { latest = data; render(); });
+  join.onMessage((data) => { if (window.Remote.isBeat(data)) return; latest = data; render(); });
 
   setupBody.innerHTML = `
     <p>Show this code back to your teacher, or read them the text below:</p>

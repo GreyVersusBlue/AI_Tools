@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="../../_shared/a11y.css">
 <script src="../../_shared/webrtc-pair.js"></script>
 <script src="../../_shared/remote-channel.js"></script>
+<script src="../../_shared/remote.js"></script>
 <script src="../../_shared/qr-scan.js"></script>
 <script src="../../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../../_shared/qr-draw.js"></script>
@@ -130,7 +131,7 @@
 </div>
 
 <script type="module">
-import { startJoin, drawQR } from './ct-mirror.js';
+import { startJoin, drawQR, answerPings } from './ct-mirror.js';
 
 const setupCard = document.getElementById('setupCard');
 const setupBody = document.getElementById('setupBody');
@@ -188,6 +189,8 @@ async function connect(offerPayload) {
     setStatus(err.message, 'bad');
     return;
   }
+  // The board's heartbeat (G05 part 2): ping once on open, answer its pings.
+  answerPings(join);
 
   join.onOpen(() => {
     setupCard.hidden = true;
@@ -199,6 +202,7 @@ async function connect(offerPayload) {
     setStatus('Disconnected. Ask your teacher to start pairing again.', 'bad');
   });
   join.onMessage((data) => {
+    if (window.Remote.isBeat(data)) return;
     if (typeof data.text === 'string') mirrorTime.textContent = data.text;
     if (typeof data.sub === 'string') mirrorSub.textContent = data.sub;
     // Drive the remote-control buttons off the same snapshot the display
