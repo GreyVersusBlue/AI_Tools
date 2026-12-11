@@ -9,6 +9,42 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-302 polish batch ML-85 (selector line code): 066, 138, 012, 008, 027 and the home page (2026-12-11, `CACHE_VERSION` v839; no decision numbers)
+
+Verifier findings, each checked against the code first. **Already fixed, nothing changed:** 066's bank list follows the topic
+filter (`renderBank` filters); 137's panel and Steps heading are 24 px or more and its both-sides generator already excludes
+x = 0 (AI-259); 138's index tags are right (rotation and dilation shipped in AI-260; tags kept), its image edges and mirror
+lines already stop at the axis numbers (AI-260 plates); 012's transformation weighting is even (400 draws on the default range:
+8% to 13% for each of the ten rules, so the comment was right) and no key label sat over another dot in 600 problems on four
+uneven ranges; 024's WODB set 4 reason was reworded in AI-272 and its estimation picture is already held at 65% of the
+height (`smoke-routines.mjs`). **Could not reproduce:** 138's "Rule:" line in a serif (Chrome's platform fonts for it are
+Liberation Sans/Noto Sans, and DejaVu Sans only under CI's fonts). **Left as designed:** 138's A' label in the y = -x case
+sits inside the triangle's corner about 1.3 units from its vertex because the axis number "-2" occupies the nearer spots.
+
+- **066.** A fix or work line never writes a whole number as "n/1" (`over()`; it came from `5/1` in div-no-flip's flipped
+  fraction and `3/1` in subtract-the-tops-and-bottoms); div-no-flip no longer draws a/b divided by a/b; the batch's repeat
+  budget went from 30 to 300 tries and `make().repeats` counts a repeat that survives, which the page reports ("There are only
+  N different problems of this kind, so M repeats were left out") instead of the old "already in the list"; after Reveal the
+  card's buttons are scrolled into view (a 1280x720 window cut them off). A sticky button bar was tried first and dropped: it
+  covered text at 1024x768.
+- **012.** A System-of-lines key's solution label stood on a boundary line in 36% of 600 problems (every one of the 14 near
+  spots touches one of the two crossing lines). There is now an outer ring of eight spots with a small cost (`FAR_PENALTY`)
+  and a boundary line costs 3 per unit (`LINE_WEIGHT`, was 0.02), so a label leaves a line where there is room: 0.5% now. Other
+  worksheet types are unchanged in the 600-problem sample. `smoke-plane-ineq-core.mjs` section 6 holds it (fails on the old
+  renderer: 213 of 600).
+- **138.** The axis-number halo is 6 px each side (was 4).
+- **008.** The initials-mode note now says the Class store's Recent purchases list still shows full names.
+- **Home page.** Going to "I need to..." and back no longer replays the start-up fade (a blank list for ~0.8 s): `showView()`
+  puts `.ink-spent` on the bar, header and list the first time it hides them. `smoke-home.mjs` checks it.
+- **027.** At 1280x720 (and 1024x768) five circles with the timer and three words fit without scrolling: cards three across,
+  timer and words side by side, the timer's buttons beside its clock (`@media (min-width: 1000px) and (max-height: 820px)`).
+  The "F or Esc leaves" hint is full ink, not grey. The buttons carry `aria-controls`/`aria-expanded`. A mouse click on "Show
+  student names" hands focus back to the board so Space starts the timer (the shared `Stage.isTyping` was left alone).
+  Not fixed: a role name too long to sit beside its name (the default roles under DejaVu Sans) wraps and the board scrolls,
+  as it was always allowed to; the test uses short roles for the no-scroll claim.
+- Content check (Opus): 26 generated 066 problems (div-no-flip, sub-tops-bottoms) worked by hand, 855 swept for "n/1", the
+  066 status wording and the 008 note: all pass. Not verified: nothing printed, no real projector.
+
 ## AI-294 S20 part 3 (selector line code): 148 Light & Mirrors gets the weak reflections, the periscope and the printed sheet (improvement list row 138, 2026-12-11, `CACHE_VERSION` v837, built as v834 and moved above AI-292's v834, AI-293's v835 and AI-295's v836 on merge; no decision numbers)
 
 The last of the spec's three parts. S20 is complete apart from two pieces the spec calls optional (below).

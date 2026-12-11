@@ -92,9 +92,7 @@
   .display-explain { font-size: .95rem; color: var(--accent-2); display: none; }
   .display-explain.shown { display: block; }
   .mistake-line { display: block; margin-top: .4rem; font-weight: 600; color: var(--ink); }
-  /* sticky so Prev, Reveal and Next stay on screen when the card with both reveals open is taller than a 1280x720
-     window (AI-302); the card's own background shows behind them while they ride along the bottom edge */
-  .display-nav { display: flex; gap: .8rem; justify-content: center; margin-top: .4rem; padding: .6rem 0; width: 100%; position: sticky; bottom: 0; background: var(--card); }
+  .display-nav { display: flex; gap: .8rem; justify-content: center; margin-top: 1rem; }
 
   .bank-row { padding: .5rem 0; border-bottom: 1px dashed var(--line); font-size: .86rem; }
   .bank-row:last-child { border-bottom: none; }
@@ -474,6 +472,8 @@
       revealStage = 0;
     }
     updateRevealBtnLabel();
+    // a revealed solution makes the card taller: keep Prev / Reveal / Next on screen on a short window (AI-302)
+    if (els.nextBtn.scrollIntoView) els.nextBtn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
   els.shuffleBtn.addEventListener('click', function () { shuffle(order); idx = 0; renderDisplay(); });
 

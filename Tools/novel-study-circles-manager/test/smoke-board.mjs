@@ -305,9 +305,12 @@ for (const [name, mtg] of CASES) {
 
 // ── AI-302: five circles on a 1280x720 projector fit without scrolling; the key hint reads ───────────
 {
+  // short role names: a role that does not fit beside its name on one line wraps and the stage scrolls, as it is allowed to (the
+  // default roles do fit in Arial-width fonts but not in CI's DejaVu Sans, which is wider)
+  const SHORT = ['Director', 'Wizard', 'Picker', 'Connector'];
   const FIVE = { id: 'm5', date: '2026-12-07', together: true, wholeClassCheckpoint: 'Ch. 1–3',
     vocab: [{ word: 'austerity', definition: 'extreme plainness' }, { word: 'utilitarian', definition: '' }, { word: 'dusk', definition: 'the dim part of the evening' }],
-    groups: Array.from({ length: 5 }, (_, g) => group(g + 1, ['Mira Pell', 'Oto Vance', 'Juno Hart', 'Tess Alder'].map((n, k) => n + (g ? ' ' + 'ABCDE'[g] : '')), ROLES)) };
+    groups: Array.from({ length: 5 }, (_, g) => group(g + 1, ['Mira Pell', 'Oto Vance', 'Juno Hart', 'Tess Alder'].map((n, k) => n + (g ? ' ' + 'ABCDE'[g] : '')), SHORT)) };
   for (const dark of [false, true]) {
     page = await open(proj(FIVE), { size: { width: 1280, height: 720 }, dark });
     await openBoard(page);
