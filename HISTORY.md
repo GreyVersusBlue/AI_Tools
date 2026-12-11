@@ -9,6 +9,44 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-303 polish batch ML-85 (selector line code): 033, 049, 072, 130, 131, 132, 133, 136 (2026-12-11, `CACHE_VERSION` v843; no decision numbers)
+
+Verifier findings, each checked against the code first. **Already fixed, nothing changed:** 049's first-save-fails case (`writeMenu`
+writes the books before it lists the name, `migrateLegacy` returns the unsaved books, and `smoke-menus.mjs` already asserts no
+"My menu (2)"), and its closing "every assertion ran" line is a real count (it was 67, now 71 plus its own; not `eq(0, 0)`).
+**Skipped (Devon's eye or deliberate):** 072's Present vertical scroll with filled evidence and the sample switching back to the
+mountain. Calls taken, cheap to reverse: 133's default worksheet starts round the ten devices at a place that changes each day
+(`Date.now()/864e5 % 10`, in memory) with a **Next devices** button, rather than a stored seed; 072's cause-and-effect blank
+sheet prints no story-element lines at all (it is about events), and a story map's "label it yourself" sheet drops its
+Characters and Setting lines (they are two of its answers) and says in the word bank that the Event and Cause/Effect boxes run
+in order; 033's genre filter makes books finished and the genre pills follow it, while the challenge bands stay on all books and
+are labelled "(all genres)".
+
+- **033.** Books finished and the genre pills follow the genre filter (`finishedInFilter`, pure, in `ssr-dashboard.js`); the
+  sub-line says "N readers on the roster"; the genre pills carry their own "Books finished by genre:" label so "(no genre yet)"
+  is not read as a fifth band; the stage spreads its rows (`space-evenly`) so 1080p has no empty band; `afterprint` empties
+  `#printArea`, so a plain Ctrl+P cannot reprint the last sheet.
+- **049.** New key `btmg_legacy_moved_v1` (set once the old stack moved in; an emptied list is never refilled from it;
+  registry row added, not student data); the rotation chart is 16 px with 14.4 px headings on screen (print unchanged); the
+  suite also measures 360 px.
+- **072.** `normalizeStages` keeps the mountain's five keys and any other key only when filled (a link used to store 21);
+  a mood of only spaces is not saved and a typed one is trimmed; the blank-sheet lines above.
+- **130.** Content in `tst-data.js` (Opus-checked, 4 passages changed, 5 fixes after its review): p10's "For example" now
+  introduces a real example (sunflower sea star) and the brain/blood sentence stands alone; p12 "including storing honey and
+  pollen and sheltering ... young bees", ripe-honey capping; p21 "Unlike a virus, a bacterium can live on its own almost
+  anywhere"; p26 gives the stands their own stated problem and closes on "Now every bike has a place". The worksheet list hides
+  each passage's structure behind "Show each passage's structure (the answers)"; 360 px no longer scrolls sideways (a wide select).
+- **131.** The tag has a right margin so a comma never touches its border; the Clauses-marked help says the check counts
+  clauses and does not check bracket placement; status lines have a line height; the suite proves markup in a crafted
+  `?combining=` link stays inert.
+- **132.** A month whose 1st is a Saturday or Sunday (May 2027) starts at the next Monday, with no empty week; Paper refreshes the panel.
+- **133.** See above for the worksheet; posters say on the Worksheet tab when a device's grade 6 examples are hidden; the sticky
+  button bar no longer covers the last Sort card at 1280x720 fullscreen (`padding-bottom` on the board).
+- **136.** A selected card has a 4 px **double** border (a wrong card stays dashed, a right one solid); the fullscreen board
+  leaves room under the sticky bar; `rs-sort.js` names `rs-bank.test.mjs`, the suite that exists.
+
+Not verified: nothing was printed on paper; the screenshots are Chromium's.
+
 ## AI-302 polish batch ML-85 (selector line code): 066, 138, 012, 008, 027 and the home page (2026-12-11, `CACHE_VERSION` v842, built as v839 and moved above AI-296's v838, AI-299's v840 and AI-300's v841; no decision numbers)
 
 Verifier findings, each checked against the code first. **Already fixed, nothing changed:** 066's bank list follows the topic
