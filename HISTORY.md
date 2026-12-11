@@ -9,6 +9,69 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-293 S19 part 3 (selector line code): 147 Virtual Lab Bench gets the worksheet generator, its key and a "How to read" card, a share link and the eye-level demo (improvement list row 137, 2026-12-11, `CACHE_VERSION` v834; no decision numbers)
+
+The last of the spec's three parts; S19 is complete.
+
+- **The worksheet** (a card in the side column): Items (6 to 20), Instruments (seven tick boxes: the four cylinders,
+  the balance, the thermometer, the ruler; the default is part 1's 10 mL and 100 mL cylinders and the ruler), Sheet number
+  (the seed, shown and editable, 1 to 999999, "New sheet number" draws one with `Grouping.newSeed()`). A value typed out
+  of range is put back inside the limits where the teacher can see it (`BenchModel.sheetSettings`, pure). The items are
+  part 1's `BenchModel.sheet(seed, settings)`; each is drawn by `BenchDraw.drawInstrument` at its value, the same function
+  as the stage, six to a Letter page in pairs, with "Reading: ____ unit" under it, the sheet number in the heading and
+  each picture named "Item 3: 100 mL graduated cylinder" (never its reading). **The key** (item, instrument, reading,
+  accepted range, and the working for the balance and a ruler off zero) starts a page of its own after the sheet, so six
+  items are page one and the key page two; ten items are three pages, twenty five. "Print key" prints the key alone (one
+  page), and **"Print 'How to read' card"** one page: the four instruments' worked examples, the spec's own numbers (62.5 mL,
+  200 g + 40 g + 6.35 g = 246.35 g, 23.5 °C, 9.35 cm − 2.00 cm = 7.35 cm), each drawn with guide lines and three steps
+  (`BenchModel.HOW_TO`). All three print through the print kit (`print-area.css`, `#printArea.pk-paper`, `setPage` Letter
+  portrait) with a Preview button in front of each; Ctrl+P prints the last of the three a button asked for (the worksheet
+  until one has), rebuilt from the form as it is then. A printed picture keeps the light colours and black ink in either
+  theme (`.lb-sheet-svg` scopes them; no `:root` change). The key's instrument names are short ("10 mL cylinder",
+  "Ruler not from 0") so a row is one line: with the long names, DejaVu wrapped most rows and 20 of them ran to 962 px of
+  a 960 px page.
+- **Share** (toolbar): `SimKit.state`, `?sim=`: the instrument, cylinder size, ruler start, the reading's number, the
+  practice reading, guide lines, the eye demo, and the worksheet's count, sheet number and instruments. Never the reading,
+  its range or whether it was revealed: a shared link opens the same reading hidden. Every field is clamped or dropped
+  (`validate`); registry `share: { param: 'sim' }`; inline-sinks baseline 0.
+- **The eye-level demo** ("Eye level demo", cylinders only; key E): the stage shows a side view of a cylinder, the
+  scale on the near glass, and three eyes beside it, above, level with and below the surface. Each line of sight runs
+  from the pupil to the bottom of the meniscus (in the middle of the liquid, behind the near glass); the dot where it
+  crosses the scale is the mark the eye sees the surface against (`BenchModel.sightCross`, similar triangles): above
+  reads too high, level correct, below too low. "Shift exaggerated" is written on it. It has no number on it at all and
+  is the same for every cylinder and reading, so it cannot give a reading away; its name says so in words. Changing to
+  another instrument turns it off.
+- **Part 2's verifier carry-overs.** Below 1100 px wide the side column goes under the stage, and the stage is sized from
+  the window's height and never under 720 px wide: at 1024x768 the stage's 30 px text drew at 21.6 px beside the column
+  and now draws at 25.6 px, with the stage whole on screen. The beams' numbers are in the regular weight: the 10 g beam's
+  "90" and "100" are 60 px apart and bold DejaVu all but closed the gap (now 6 px or more as drawn at 1024 and 1280, under
+  both fonts). The thermometer's tip ends "Then read with your eye level with the top of the column."
+- **Tests.** `npm run test:lab-bench` (pure): `sheetSettings`' limits, `sightCross` is parallax by similar triangles
+  (above high, level true, below low, symmetric), the thermometer tip, the card's examples valid and their written
+  answers the model's; 15 mutants (5 new). `npm run test:lab-bench-draw` (pure): 2,714 drawn readings read back, now with
+  every item of 20 worksheets made from form settings and the card's four examples, and the eye demo read from its drawn
+  coordinates (each sight line pupil to meniscus bottom, the dot on the near glass's face where the line crosses it,
+  above/level/below, no digit, "exaggerated"); 14 planted bugs (4 new). New `npm run test:lab-bench-sheet` (port 9408):
+  67 checks, green with the default fonts and DejaVu only: each printed item is the stage's drawing of its key's value
+  (identical SVG) and the key is `randomReading`'s; same sheet number, same sheet; the key on a page of its own in the
+  preview with page counts equal to Chromium's PDF (10/6/20 items: 3/2/5 pages; key and card one page each); every
+  printed text inside its item, cell or picture at Letter size; the share link both ways, junk clamped, markup inert,
+  another schema refused; the eye demo leaks nothing for 48 readings, its drawn geometry, its layout at three sizes; stage
+  text 24 px and up at 1024x768; no sideways scroll at 360 px; axe clean both themes. `smoke-preview-adopters` has a 147
+  entry with three buttons (312 checks for 147, both fonts). The part 2 verifier's own checker
+  (`check.mjs`) passes unchanged, and with its readers run over 3,900 worksheet items from 300 sheets.
+- **Calls taken.** Three Preview/Print pairs (worksheet with key, key alone, card) where the spec's bookkeeping line said
+  two (sheet and key): the card needed one of its own. The demo replaces the picture while it is on rather than
+  overlaying it: the side view needs the stage's width for 28 px labels. The demo is generic (the same for every
+  cylinder), so it carries no reading.
+- **Checked.** A second model (Sonnet) checked the 42 content items (the tips, the rule, the card's four examples and
+  twelve steps, the parallax claim and the demo's geometry and labels, the page's new sentences): no errors; four wording
+  points taken (the worksheet no longer says "write the unit", which its answer lines already print; the card says "your
+  answer is right if it is within half of the smallest mark of the true reading"; the meniscus explanation says "the
+  lowest point of the curve", not "the flat bottom"; the share note says "which random reading it is").
+- **Not verified.** Nothing printed on paper; no class has read a printed item at 3.2 inches wide (the scale numbers are
+  about 8 pt there). The demo ignores refraction at the glass, as textbook diagrams do.
+
 ## AI-291 fix for AI-288 (selector line code): 062's card counts the list it shows, and a map-set card fits a projector (2026-12-11, `CACHE_VERSION` v833; no decision numbers)
 
 Two faults the AI-288 verifier found, each of which also failed `test:geo-bee-labelset-smoke` at random.

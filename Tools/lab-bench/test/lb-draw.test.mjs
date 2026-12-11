@@ -16,6 +16,8 @@
 // answer is written to the places of half a division (the estimated digit), it is a whole number of half divisions, and
 // its accepted range is the value plus or minus half a division. Each number on a scale has a long mark beside it.
 // (That the reading is never written before Reveal is the smoke suite's, which reads the page's text.)
+// Part 3 (AI-293): also every item of 20 worksheets made from the page's form settings, the "How to read" card's four
+// worked examples, and the eye-level demo, read from its drawn coordinates (see checkEye).
 // Then planted bugs in lb-draw.js, each of which must be caught.
 // Pure Node, no browser, no port. Exits 1 on any failure.
 import fs from 'node:fs';
@@ -131,6 +133,17 @@ function check(M, D) {
   }
   M.practice(1).forEach(r => readings.push(r));
   for (const seed of [1, 7, 2026]) M.sheet(seed, { count: 20, instruments: Object.keys(M.INSTRUMENTS) }).items.forEach(r => readings.push(r));
+  /* part 3 (AI-293): the worksheets the page prints, from its form's settings (the default three instruments and
+     others), and the "How to read" card's four worked examples, drawn from their values as the card draws them */
+  for (let seed = 1; seed <= 20; seed++) {
+    const st = M.sheetSettings({ count: 6 + (seed % 15), seed, instruments: seed % 2 ? ['cyl10', 'cyl100', 'ruler'] : ['cyl25', 'cyl50', 'balance', 'thermo', 'ruler'] });
+    M.sheet(st.seed, st).items.forEach(r => readings.push(r));
+  }
+  M.HOW_TO.forEach(x => {
+    const r = { instrument: x.instrument, value: x.value, text: M.fmtUnit(x.instrument, x.value), range: M.accepted(x.instrument, x.value) };
+    if (x.instrument === 'ruler') { r.start = x.start; r.end = Number((x.start + x.value).toFixed(2)); }
+    readings.push(r);
+  });
   /* a few riders set by hand, at the ends of the beams */
   for (const rd of [{ r500: 0, r100: 0, front: 0 }, { r500: 500, r100: 100, front: 10 }, { r500: 300, r100: 0, front: 9.95 }, { r500: 0, r100: 90, front: 0.05 }]) {
     const v = M.readBalance(rd);
@@ -159,7 +172,46 @@ function check(M, D) {
     }
     if (bad.length > 30) break;
   }
+  checkEye(M, D, bad);
   return { bad, counts, n: readings.length };
+}
+
+/* ── the eye-level demo, read from what is drawn: each line of sight runs from its eye's pupil to the bottom of the
+   meniscus; the dot on it sits on the near glass's outer face, where the scale's marks start; the eye above sees the
+   surface against a higher mark (the dot above the surface), level against the surface's own mark, below a lower one.
+   No number anywhere on it (it must never give a reading away), and it says the shift is exaggerated. ── */
+function checkEye(M, D, bad) {
+  const svg = new El('svg');
+  D.drawEyeDemo(svg);
+  const texts = svg.find(n => n.name === 'text').map(t => t.textContent);
+  if (texts.some(t => /\d/.test(t))) bad.push('eye demo: a number is written on it: ' + texts.join(' | '));
+  if (!texts.some(t => /exaggerated/i.test(t))) bad.push('eye demo: it does not say the shift is exaggerated');
+  const mb = svg.part('meniscus-bottom')[0], mx = num(mb.getAttribute('cx')), my = num(mb.getAttribute('cy'));
+  /* the meniscus path's lowest point is the dot marked as its bottom */
+  const mp = nums(svg.part('meniscus')[0].getAttribute('d')), ys = mp.filter((v, i) => i % 2 === 1);
+  if (Math.abs(Math.max(...ys) - my) > 1e-6) bad.push('eye demo: the meniscus bottom is not the lowest point of the curve (' + Math.max(...ys) + ' vs ' + my + ')');
+  const wall = svg.part('near-wall')[0], face = num(wall.getAttribute('x')) + num(wall.getAttribute('width'));
+  const marks = svg.part('eye-mark');
+  if (!marks.length || marks.some(m => num(m.getAttribute('x1')) !== face)) bad.push('eye demo: the scale is not on the near glass\'s outer face');
+  if (!marks.some(m => num(m.getAttribute('y1')) === my)) bad.push('eye demo: no mark at the surface (the level eye\'s reading)');
+  const seen = {};
+  ['above', 'level', 'below'].forEach(key => {
+    const line = svg.part('sight-' + key)[0], dot = svg.part('cross-' + key)[0], eye = svg.part('eye-' + key)[0];
+    const pupil = eye.find(n => n.name === 'circle' && n.hasClass('lb-pupil'))[0];
+    const ex = num(pupil.getAttribute('cx')), ey = num(pupil.getAttribute('cy'));
+    const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map(a => num(line.getAttribute(a)));
+    if (x1 !== ex || y1 !== ey || x2 !== mx || y2 !== my) bad.push('eye demo ' + key + ': the line of sight does not run from the pupil to the meniscus bottom');
+    if (!(ex > face && face > mx)) bad.push('eye demo ' + key + ': the scale is not between the eye and the meniscus');
+    const cx = num(dot.getAttribute('cx')), cy = num(dot.getAttribute('cy'));
+    const onLine = ey + (cx - ex) / (mx - ex) * (my - ey);
+    if (cx !== face || Math.abs(cy - onLine) > 0.01) bad.push('eye demo ' + key + ': the dot is not where the line crosses the scale (' + cx + ', ' + cy + ' vs ' + face + ', ' + onLine.toFixed(2) + ')');
+    seen[key] = { ey, cy, label: eye.find(n => n.name === 'text')[0].textContent };
+  });
+  if (!(seen.above.ey < my && seen.above.cy < my - 10)) bad.push('eye demo: the eye above does not see the surface against a higher mark');
+  if (Math.abs(seen.level.ey - my) > 1e-9 || Math.abs(seen.level.cy - my) > 0.01) bad.push('eye demo: the level eye is not level, or sees another mark');
+  if (!(seen.below.ey > my && seen.below.cy > my + 10)) bad.push('eye demo: the eye below does not see the surface against a lower mark');
+  if (!/above/i.test(seen.above.label) || !/high/i.test(seen.above.label) || !/level/i.test(seen.level.label) || !/correct/i.test(seen.level.label) || !/below/i.test(seen.below.label) || !/low/i.test(seen.below.label))
+    bad.push('eye demo: the labels do not say above too high, level correct, below too low: ' + JSON.stringify(seen));
 }
 
 let failed = 0;
@@ -180,6 +232,10 @@ const MUTANTS = [
   ['the front rider drawn from the wrong beam', s => s.replace("var x = riderX(b.key, rd[b.key]), y0", "var x = riderX(b.key, b.key === 'front' ? rd.front + 0.5 : rd[b.key]), y0")],
   ['the riders drawn from the value, not split (the whole value on the front beam)', s => s.replace('var rd = opts.riders || M.ridersFor(value);', 'var rd = opts.riders || { r500: 0, r100: 0, front: Math.min(10, value) };')],
   ['cylinder surface drawn half a mark high', s => s.replace('var yb = cy, yt = cy - (g.top - g.bottom);', 'var yb = cy - 10, yt = cy - 10 - (g.top - g.bottom);')],
+  ['eye demo: the dot on the far glass, not the scale', s => s.replace("el('circle', { cx: wallX, cy: r2(cy), r: 8,", "el('circle', { cx: E.FAR, cy: r2(cy), r: 8,")],
+  ['eye demo: lines of sight to the top of the curve at the glass', s => s.replace("el('line', { x1: E.EX, y1: e.y, x2: E.MX, y2: E.MY,", "el('line', { x1: E.EX, y1: e.y, x2: E.NEAR, y2: E.MY - E.CLIMB,")],
+  ['eye demo: the labels of the eye above and below swapped', s => s.replace("label: 'Above: too high', ly: 90 }", "label: 'Below: too low', ly: 90 }")],
+  ['eye demo: the meniscus bottom marked off the curve', s => s.replace("el('circle', { cx: E.MX, cy: E.MY, r: 6,", "el('circle', { cx: E.MX, cy: E.MY - 12, r: 6,")],
   ['the ruler object drawn from the wrong start', s => s.replace('var xs = g.x0 * cmPerGeo, xe = g.x1 * cmPerGeo;', 'var xs = (g.x0 + 10) * cmPerGeo, xe = g.x1 * cmPerGeo;')]
 ];
 let caught = 0;

@@ -366,6 +366,7 @@
     "test:lab-bench": "node Tools/lab-bench/test/lb-model.test.mjs",
     "test:lab-bench-draw": "node Tools/lab-bench/test/lb-draw.test.mjs",
     "test:lab-bench-smoke": "node Tools/lab-bench/test/smoke-lab-bench.mjs",
+    "test:lab-bench-sheet": "node Tools/lab-bench/test/smoke-lab-bench-sheet.mjs",
     "test:ray-box": "node Tools/ray-box/test/rb-model.test.mjs",
     "test:ray-box-smoke": "node Tools/ray-box/test/smoke-ray-box.mjs",
     "test:circuit-builder": "node Tools/circuit-builder/test/cb-solver.test.mjs",

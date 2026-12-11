@@ -2427,8 +2427,10 @@
       file: 'Tools/147-virtual-lab-bench.html',
       category: 'science',
       /* Nothing (a sim writes no localStorage). The instrument, the reading number, whether it is revealed and
-         the count of reveals are in memory only; part 1 has no share link (the worksheet's link is part 3). */
+         the count of reveals are in memory only. The instrument, the reading's number and the worksheet's settings
+         (never the reading) travel in a ?sim= link or a file (SimKit.state, AI-293). */
       keys: [],
+      share: { param: 'sim' },
     },
     {
       slug: 'ray-box',
