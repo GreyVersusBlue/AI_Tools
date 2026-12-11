@@ -13625,9 +13625,6 @@ Major Features below, or find a genuinely new gap.
 
 #### Major Features
 
-- **Quiz from a 046 label set** (improvement list H10, step 4, optional; spec `social-studies.md` "### H10" in
-  Devon's `AI_Tools-IMPROVEMENT-SPECS`): read `bmg_workspace_v1` and never write it;
-  add it to 062's registry row as `reads`.
 - **Map questions and the team tournament — shipped (SS demo round 2,
   `smoke-map-tournament.mjs`, 74 assertions):** a Map Questions category drawn
   from 046's vector data, and a tournament mode (teams, turn rotation, points,
@@ -14997,7 +14994,7 @@ family highlight and key, the nine presets, the worksheet through `SimKit.mountP
 ### 144 — Energy Skate Ramp
 
 *`Tools/144-energy-skate-ramp.html`, support in `Tools/energy-skate-ramp/`. Improvement list S17 (science.md "### S17"), all
-three parts shipped: part 1 2026-12-07 (AI-238, v777), part 2 2026-12-10 (AI-266, v808), part 3 2026-12-11 (AI-287, v830:
+three parts shipped: part 1 2026-12-07 (AI-238, v777), part 2 2026-12-10 (AI-266, v808), part 3 2026-12-11 (AI-287, v831:
 draw your own, the energy plot, the six presets, the share link, the one-page observation sheet): see HISTORY.*
 
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.

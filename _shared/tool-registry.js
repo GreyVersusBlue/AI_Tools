@@ -1752,6 +1752,10 @@
         { k: 'gbq_settings_v1' },
         { k: 'gbq_tournament_v1' },
       ],
+      /* Questions from a saved map label set (H10 step 4): 046's workspace is read, never written. */
+      reads: [
+        'bmg_workspace_v1',
+      ],
     },
     {
       slug: 'electoral-college-map',

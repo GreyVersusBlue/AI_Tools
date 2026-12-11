@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-287 S17 part 3 (selector line code): 144 Energy Skate Ramp's draw-your-own track, energy plot, presets, share link and printed sheet (improvement list row 130, 2026-12-11, `CACHE_VERSION` v830, built as v827 and moved above AI-284's v827, AI-286's v828 and AI-289's v829; no decision numbers)
+## AI-287 S17 part 3 (selector line code): 144 Energy Skate Ramp's draw-your-own track, energy plot, presets, share link and printed sheet (improvement list row 130, 2026-12-11, `CACHE_VERSION` v831, built as v827 and moved above AI-284's v827, AI-286's v828, AI-289's v829 and AI-288's v830; no decision numbers)
 
 The last of the spec's three parts: S17 is complete.
 
@@ -61,6 +61,35 @@ The last of the spec's three parts: S17 is complete.
   now says that friction's loss is thermal energy and that KE + PE + thermal stays the same.
 - **Not verified.** Nothing has been printed on paper or shown on a real projector. The sheet's picture is the kit's
   3.2 in box, so its marks are small on paper.
+
+## AI-288 H10 step 4 (selector line code): 062 makes questions from a label set saved in 046 (improvement list row 134, 2026-12-10, `CACHE_VERSION` v830, built as v827 and moved above AI-286's v828 and AI-289's v829; no decision numbers)
+
+The last of H10's four steps; nothing of H10 is left to build.
+
+- **What a teacher sees.** On 062's Question bank tab, a card "Questions from my map sets" lists the label sets saved in
+  the Blank Map Generator. Make quiz turns one into "Which place is at about 40.7° N, 74.0° W?" (short answer) or "Which
+  of these is the label at (…)?" (multiple choice, the wrong choices being other places of the set), under a category
+  "My map set" that works on the projector card, the team tournament and the printed quiz and key.
+- **`gbq-labelset.js`** (new, pure, precached) is given the text of `bmg_workspace_v1` and writes nothing. It does not use
+  046's `createStore()`, which saves the workspace the moment it is made. 062's registry row has `reads`.
+- **Calls made (reverse cheaply).** (1) One question per place, worded by the quiz format, not both wordings of each
+  place: two of them would give each other away. (2) The set's questions are in memory only and in a category of their
+  own, not in All categories, so no saved quiz version prints a different paper. The category is never the remembered
+  one, and the region filter does not apply to it. (3) Two differently named places within 0.1° both ways are left out
+  and named on the card (none of 046's 17 shipped sets has such a pair); a wrong choice is never within 0.5° of the
+  answer. (4) Only sets the teacher saved are listed, not 046's built-ins. (5) A new file, not the spec's page-only code,
+  so the checker can run it.
+- **Also.** Changing 062's Category menu without Apply and then pressing Next or Prev could throw on a shorter list; the
+  card now restarts the order instead. A new second-model (Opus) review found the "1 question are ready" wording, a note
+  wiped by a save in another tab and the too-close pair; all three are fixed.
+- **Step 2's verifier note** (map cards scroll past 1080 with the header) is left: measured again over all 110 map cards,
+  the tallest is 1,039px at 1920x1080 and 679px at 1280x720, so each fits the screen once the page header is scrolled
+  past.
+- **Checks.** `test:geo-bee-labelset` (a checker of its own over 2,700 questions from 624 sets, 10 mutants);
+  `test:geo-bee-labelset-smoke` (port 9393; 106 under the default fonts and DejaVu, at 1280x720, 1920x1080, 1024x768
+  and 360px, and the printed quiz).
+- **Not verified:** nothing printed on paper or shown on a real projector; no teacher has made a quiz from a set of their
+  own; the set was saved in the suite by 046's store, not by pressing 046's button.
 
 ## AI-289 S21 part 3 (selector line code): 057 Dichotomous Key Builder gets a projected "walk the key" (improvement list row 135, 2026-12-11, `CACHE_VERSION` v829, built as v828 and moved above AI-286's v828; no decision numbers)
 
