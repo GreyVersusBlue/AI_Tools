@@ -116,29 +116,62 @@ function measureCard() {
   const card = document.querySelector('.display-card');
   const c = card.getBoundingClientRect();
   const bad = [];
+  let cut = 0; // elements the line clamp has shortened
   const els = [...card.querySelectorAll('#displayNum, #displayCat, #displayQ, .mc-opt, #displayA, .display-nav button')].filter(e => e.offsetParent);
   const boxes = els.map(e => e.getBoundingClientRect());
   els.forEach((e, i) => {
     const r = boxes[i], name = e.id || e.className;
     if (r.left < c.left - 1 || r.right > c.right + 1 || r.top < c.top - 1 || r.bottom > c.bottom + 1) bad.push(name + ' leaves the card');
     for (const t of [e, ...e.querySelectorAll('*')]) {
-      if (getComputedStyle(t).display !== 'inline' && t.scrollWidth > t.clientWidth + 1) bad.push(name + ' text overflows it');
+      const style = getComputedStyle(t);
+      if (style.webkitLineClamp !== 'none') {
+        // Lines past the clamp count towards scrollWidth, so look at the painted ones.
+        if (t.scrollHeight > t.clientHeight + 1) cut++;
+        const b = t.getBoundingClientRect(), words = document.createRange();
+        words.selectNodeContents(t);
+        for (const w of words.getClientRects()) if (w.width && w.top < b.bottom - 1 && (w.left < b.left - 1 || w.right > b.right + 1)) bad.push(name + ' text overflows it');
+      } else if (style.display !== 'inline' && t.scrollWidth > t.clientWidth + 1) bad.push(name + ' text overflows it');
     }
     // The words themselves, not just the box.
     const range = document.createRange();
     range.selectNodeContents(e);
-    for (const w of range.getClientRects()) if (w.width && (w.left < r.left - 1 || w.right > r.right + 1)) bad.push(name + ' ink leaves its box');
+    for (const w of range.getClientRects()) if (w.width && w.top < r.bottom - 1 && (w.left < r.left - 1 || w.right > r.right + 1)) bad.push(name + ' ink leaves its box');
     boxes.forEach((o, j) => { if (j > i && Math.min(r.right, o.right) - Math.max(r.left, o.left) > 1 && Math.min(r.bottom, o.bottom) - Math.max(r.top, o.top) > 1) bad.push(name + ' is over another'); });
     if (e.tagName !== 'BUTTON' && innerWidth >= 1024) for (const t of [e, ...e.querySelectorAll('span')]) if (parseFloat(getComputedStyle(t).fontSize) < 23.9) bad.push(name + ' is under 24px');
   });
   if (document.documentElement.scrollWidth > document.documentElement.clientWidth) bad.push('the page scrolls sideways');
   return {
-    bad, height: Math.round(c.height),
+    bad, cut, height: Math.round(c.height),
     cat: document.getElementById('displayCat').textContent,
     q: document.getElementById('displayQ').textContent,
     a: document.getElementById('displayA').textContent,
     options: [...document.querySelectorAll('#displayOptions .mc-opt span:last-child')].map(s => s.textContent),
   };
+}
+/** Every card multiple choice can draw from the question now showing: every three
+    of the set's other names, in every order, put into the card's own elements. The
+    page picks at random, so one pass over the set says nothing about the worst draw. */
+function everyDraw(measure, names) {
+  const spans = [...document.querySelectorAll('#displayOptions .mc-opt span:last-child')];
+  const line = document.getElementById('displayA');
+  const answer = document.querySelector('#displayOptions .mc-opt.correct span:last-child').textContent;
+  const arrange = (pool, n) => n ? pool.flatMap((x, i) => arrange(pool.filter((_, j) => j !== i), n - 1).map(r => [x, ...r])) : [[]];
+  let tallest = 0, drawn = 0, cut = 0;
+  const bad = new Set();
+  for (const draw of arrange(names, 4)) {
+    if (!draw.includes(answer)) continue;
+    draw.forEach((name, i) => {
+      spans[i].textContent = name;
+      spans[i].parentElement.classList.toggle('correct', name === answer);
+    });
+    line.textContent = `Correct answer: ${'ABCD'[draw.indexOf(answer)]}) ${answer}`;
+    const m = measure();
+    drawn++;
+    tallest = Math.max(tallest, m.height);
+    cut += m.cut;
+    m.bad.forEach(b => bad.add(b));
+  }
+  return { tallest, drawn, cut, bad: [...bad] };
 }
 const US = await (async () => (await import('../../blank-map-generator/bmg-label-sets.js')).BUILT_IN_LABEL_SETS.find(s => s.key === 'us-states').places)();
 
@@ -153,12 +186,13 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [1024, 768], [360, 740
     for (const format of ['mc', 'short']) {
       await page.selectOption('#formatSelect', format);
       const bad = [], answers = new Set();
-      let tallest = 0;
+      let tallest = 0, drawn = 0, cut = 0;
       for (let i = 0; i < places.length; i++) {
         await page.click('#revealBtn');
         const m = await page.evaluate(measureCard);
         tallest = Math.max(tallest, m.height);
         bad.push(...m.bad);
+        cut += m.cut;
         const answer = format === 'mc' ? m.a.replace(/^Correct answer: [A-D]\) /, '') : m.a;
         answers.add(answer);
         const place = places.find(p => p.name === answer);
@@ -170,15 +204,53 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [1024, 768], [360, 740
           if (m.options.length !== 4 || new Set(m.options).size !== 4 || m.options[letter] !== answer || !m.options.every(o => places.some(p => p.name === o))) bad.push('choices ' + m.options.join(' / '));
         } else if (m.options.length) bad.push('choices under a short-answer question');
         if (!m.cat.startsWith('My map set: ')) bad.push('the card says ' + m.cat);
+        if (format === 'mc' && places === LONG) {
+          const worst = await page.evaluate(`(${everyDraw})(${measureCard}, ${JSON.stringify(LONG.map(p => p.name))})`);
+          drawn += worst.drawn;
+          cut += worst.cut;
+          tallest = Math.max(tallest, worst.tallest);
+          bad.push(...worst.bad);
+        }
         await page.click('#nextBtn');
       }
       eq([bad.length, bad.slice(0, 6)], [0, []], `${width}x${height} ${format} set ${index}: every card holds`);
       eq(answers.size, places.length, `${width}x${height} ${format} set ${index}: every place is asked`);
+      eq(cut, 0, `${width}x${height} ${format} set ${index}: no name is cut short`);
+      // 5 answers, each with any 3 of the other 4, in any of 24 orders.
+      if (format === 'mc' && places === LONG) eq(drawn, 5 * 4 * 24, `${width}x${height} ${format} set ${index}: every draw is measured`);
       if (width >= 1024) ok(tallest <= height, `${width}x${height} ${format} set ${index}: the tallest card (${tallest}px) fits the screen`);
     }
   }
   eq(await workspace(page), before, `${width}px: 046’s workspace is byte for byte as it was`);
   eq(await page.evaluate(() => window.__pwned || 0), 0, `${width}px: a name that looks like markup stays text`);
+  await done(page);
+}
+
+/* ── names of any length still fit a projector ───────────────────────────── */
+const HUGE = [0, 1, 2, 3, 4].map(i => ({
+  name: i % 2 ? 'W'.repeat(500) + i : `Place ${i} ` + 'of the very long official name '.repeat(20).trim(),
+  lat: i * 5, lon: i * 5,
+}));
+for (const [width, height] of [[1280, 720], [1920, 1080], [1024, 768]]) {
+  const page = await open(width, height, [['A very long set name '.repeat(20).trim(), HUGE]]);
+  await makeQuiz(page, 0);
+  await page.click('.tab-btn[data-stage="display"]');
+  for (const format of ['mc', 'short']) {
+    await page.selectOption('#formatSelect', format);
+    const bad = [];
+    let tallest = 0, cut = 0;
+    for (let i = 0; i < HUGE.length; i++) {
+      await page.click('#revealBtn');
+      const m = await page.evaluate(measureCard);
+      tallest = Math.max(tallest, m.height);
+      bad.push(...m.bad);
+      cut += m.cut;
+      await page.click('#nextBtn');
+    }
+    ok(cut > 0, `${width}x${height} ${format}, endless names: they are cut short on the card`);
+    eq(bad.slice(0, 4), [], `${width}x${height} ${format}, endless names: every card holds`);
+    ok(tallest <= height, `${width}x${height} ${format}, endless names: the tallest card (${tallest}px) fits the screen`);
+  }
   await done(page);
 }
 
@@ -253,15 +325,45 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [1024, 768], [360, 740
   await page.click('#tourStandingsBtn');
   await page.click('#tourNewBtn');
 
-  // The menu changed without Apply, past the end of the shorter list.
-  await makeQuiz(page, 1);
-  await makeQuiz(page, 0);
-  await page.click('.tab-btn[data-stage="display"]');
+  // A menu changed without Apply: the card counts the list it shows, however the set was shuffled.
+  // A Math.random of 0 leaves slot 50 holding question 1, which the shorter list also has; just
+  // under 1 leaves the set in its saved order, so slot 50 holds a question it does not have.
+  const shuffles = [0, 0.999999, ...Array.from({ length: 12 }, (_, i) => (i + 0.5) / 12)];
+  const wrong = [];
+  for (const value of shuffles) {
+    for (const action of ['next', 'prev', 'shuffle', 'format']) {
+      await page.evaluate(v => { window.__random = window.__random || Math.random; Math.random = () => v; }, value);
+      await makeQuiz(page, 0);
+      await page.evaluate(() => { Math.random = window.__random; });
+      await page.click('.tab-btn[data-stage="display"]');
+      await page.click('#prevBtn');
+      await page.selectOption('#categoryFilter', 'skills');
+      if (action === 'format') await page.selectOption('#formatSelect', await page.inputValue('#formatSelect') === 'mc' ? 'short' : 'mc');
+      else await page.click(`#${action}Btn`);
+      const got = [await page.textContent('#displayNum'), await page.textContent('#displayCat')];
+      if (got[0] !== 'Question 1 of 28' || !got[1].startsWith('Drawn Map Skills')) wrong.push(`${value} ${action}: ${got.join(' / ')}`);
+    }
+  }
+  eq(wrong.slice(0, 4), [], 'a menu changed without Apply shows that list and its count');
   await page.click('#prevBtn');
-  await page.selectOption('#categoryFilter', 'skills');
+  eq(await page.textContent('#displayNum'), 'Question 28 of 28', 'and Prev goes round that list');
+
+  // The Region menu is a change of list too, from and to a list with nothing in it.
+  const listed = () => page.evaluate(() => window.__gbqTestHooks.filteredQuestions().length);
+  await page.selectOption('#categoryFilter', 'capitals');
+  await page.click('#applyFilterBtn');
   await page.click('#nextBtn');
-  await page.click('#prevBtn');
-  ok((await page.textContent('#displayNum')).endsWith('of 28'), 'a menu changed without Apply shows that list, not an error');
+  await page.selectOption('#regionFilter', 'africa');
+  await page.click('#nextBtn');
+  eq(await page.textContent('#displayNum'), `Question 1 of ${await listed()}`, 'a region changed without Apply shows that list');
+  await page.selectOption('#categoryFilter', 'economics');
+  await page.click('#applyFilterBtn');
+  eq(await page.textContent('#displayQ'), 'No questions match this filter.', 'a list with nothing in it says so');
+  await page.selectOption('#regionFilter', '');
+  await page.click('#shuffleBtn');
+  eq(await page.textContent('#displayNum'), `Question 1 of ${await listed()}`, 'and Shuffle brings up the list the menus now name');
+  await page.selectOption('#categoryFilter', '');
+  await page.click('#applyFilterBtn');
 
   eq(await workspace(page), before, '046’s workspace is byte for byte as it was');
   const keys = await page.evaluate(() => Object.keys(localStorage).filter(k => !k.startsWith('gvb-')).sort());

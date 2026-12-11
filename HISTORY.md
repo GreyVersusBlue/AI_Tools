@@ -9,6 +9,25 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-291 fix for AI-288 (selector line code): 062's card counts the list it shows, and a map-set card fits a projector (2026-12-11, `CACHE_VERSION` v833; no decision numbers)
+
+Two faults the AI-288 verifier found, each of which also failed `test:geo-bee-labelset-smoke` at random.
+
+- **The count.** Changing Category (or Region) without Apply kept the old question order unless the shown slot did not
+  exist in the new list. After Make quiz shuffles a 50-place set, the 28 drawn skill questions could show as "of 50". Now
+  `resetOrder()` records which list it counted and `syncOrder()` (every redraw, and Shuffle) restarts the order when the
+  list is another one. Next, Prev, Shuffle and a format change then start that list at question 1.
+- **The height.** Multiple choice with long names could draw a 729px card at 1280x720 under DejaVu, depending on the
+  wrong choices. Place names have no length limit in 046, so tighter spacing alone could not fix it: at 1024px and wider
+  a set card has a smaller gap and line height, a choice stops at four lines and the answer and the set's name at three.
+  **Call made (reverse cheaply):** a name longer than that ends in "…" on the card; the printed quiz and key have it
+  whole, and narrower screens are unchanged. The suite's long names (up to 98 characters) are not cut.
+- **The suite no longer depends on the draw.** It puts every one of the 480 draws of the five long names into the card,
+  adds 500-character names, and forces the shuffle (0, just under 1 and twelve steps between) before changing the menu.
+  Run on the old page it failed 8 (default fonts) and 10 (DejaVu). Fixed: 148 passed, 10 runs in a row under each font.
+  Tallest card 660px.
+- **Not verified:** not shown on a real projector; no browser but Chromium.
+
 ## AI-290 S10 part 3 (selector line code): 146 Natural Selection gets the presets, the mutation switch, the predict questions, the share link and the printed sheet (improvement list row 136, 2026-12-11, `CACHE_VERSION` v832, built as v829 and moved above AI-287's, AI-288's and AI-289's v827-v831 on merge; no decision numbers)
 
 The last of the spec's three parts. S10 is complete.

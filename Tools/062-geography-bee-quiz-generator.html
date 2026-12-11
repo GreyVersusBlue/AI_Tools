@@ -107,6 +107,17 @@
   .display-cat { display: inline-block; font-size: 1.5rem; font-weight: 700; padding: .1rem .9rem; border-radius: 999px; background: var(--info-bg); color: var(--accent-2); text-transform: uppercase; }
   /* A label set's names can run to several lines each. */
   .display-card.has-set { padding-top: 1rem; padding-bottom: 1rem; }
+  /* A place name has no length limit. On a projector a choice stops at four lines
+     and the answer and the set's name at three, so the card fits the screen; the
+     printed quiz and key have them whole. */
+  @media screen and (min-width: 1024px) {
+    .display-card.has-set { gap: .5rem; line-height: 1.25; }
+    .has-set .mc-opt { padding-top: .35rem; padding-bottom: .35rem; }
+    .has-set .display-cat, .has-set .mc-opt span:last-child, .has-set .display-a.shown {
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+    }
+    .has-set .mc-opt span:last-child { -webkit-line-clamp: 4; line-clamp: 4; }
+  }
   .display-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3rem 1.2rem; }
   .display-q { font-size: 2rem; }
   /* A tall crop (South America, Africa) shrinks to the room the screen has, so
@@ -481,6 +492,7 @@
   var custom = [];
   var disabled = {};
   var order = [];
+  var orderFor = ''; // which list `order` counts, as listKey() names it
   var idx = 0;
 
   /* ---------- the map module ----------
@@ -578,10 +590,19 @@
     });
   }
 
+  function listKey(all) {
+    return all.length + ':' + all.map(function (item) { return item.id; }).join();
+  }
   function resetOrder() {
     var all = filteredQuestions();
     order = all.map(function (_, i) { return i; });
+    orderFor = listKey(all);
     idx = 0;
+  }
+  /* The Category or Region menu can be changed without Apply: an order made for
+     another list would count that list on the card. */
+  function syncOrder() {
+    if (listKey(filteredQuestions()) !== orderFor) resetOrder();
   }
   function shuffle(arr) {
     for (var i = arr.length - 1; i > 0; i--) {
@@ -751,6 +772,7 @@
   });
 
   function renderDisplay() {
+    syncOrder();
     var all = filteredQuestions();
     currentMc = null;
     var token = ++renderToken;
@@ -767,8 +789,6 @@
       els.displayOptions.classList.add('hidden');
       return;
     }
-    // The category menu changed without Apply: the old order may not fit it.
-    if (!all[order[idx]]) resetOrder();
     var item = all[order[idx]];
     displayCard.classList.toggle('has-set', item.category === GBQ_SETS.CATEGORY);
     els.displayNum.textContent = 'Question ' + (idx + 1) + ' of ' + order.length;
@@ -807,7 +827,7 @@
     // team that hasn't answered yet.
     tourSetScoringEnabled(els.displayA.classList.contains('shown'));
   });
-  els.shuffleBtn.addEventListener('click', function () { shuffle(order); idx = 0; renderDisplay(); });
+  els.shuffleBtn.addEventListener('click', function () { syncOrder(); shuffle(order); idx = 0; renderDisplay(); });
 
   /* Printed map snippets are narrower than the projector's and drawn at a
      higher pixel ratio: ~230 CSS px at 2.6x is about 600 px of bitmap, which
