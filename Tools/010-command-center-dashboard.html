@@ -43,6 +43,7 @@
 <script src="../_shared/seating-read.js"></script>
 <script src="../_shared/webrtc-pair.js"></script>
 <script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
 <script src="../_shared/qr-scan.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
@@ -1913,7 +1914,7 @@
    messages are handed to window.__ccApplyRemoteCommand (defined in the
    classic script above — see REMOTE CONTROL there), and a snapshot goes back
    out on an interval so the phone has something to show between taps. */
-import { drawQR, startHost } from './command-center/cc-remote.js';
+import { drawQR, startRemote } from './command-center/cc-remote.js';
 
 const overlay = document.getElementById('remoteOverlay');
 const body = document.getElementById('remoteBody');
@@ -1923,9 +1924,19 @@ const liveBadge = document.getElementById('remoteLiveBadge');
 
 const REMOTE_PUSH_MS = 1000;
 
-let host = null;
+/* Since G05 part 2 the connection is a _shared/remote.js controller in raw
+   mode (cc-remote.js's startRemote): the phone's messages and this page's
+   snapshots are what they always were, and the controller adds a heartbeat and
+   a new code made by itself the moment the link drops. A dropped link cannot
+   come back on its own (the codes are single-use and there is no server), so a
+   drop shows the new code in this dialog, if it is open, with a line saying
+   so; the dialog is not opened over the board by itself, and the next press of
+   "Remote control…" goes straight to the new code. */
+let remote = null;
 let pushTimer = null;
 let scanHandle = null;
+let failTimer = null;
+let dropped = false; // the last change was a drop: the code view says so
 
 function stopPushing() {
   if (pushTimer) { clearInterval(pushTimer); pushTimer = null; }
@@ -1933,11 +1944,16 @@ function stopPushing() {
 function stopScanning() {
   if (scanHandle) { scanHandle.stop(); scanHandle = null; }
 }
+function clearFailTimer() {
+  if (failTimer) { clearTimeout(failTimer); failTimer = null; }
+}
 function teardownConnection() {
   stopPushing();
   stopScanning();
-  if (host && host.pc) host.pc.close();
-  host = null;
+  clearFailTimer();
+  if (remote) remote.close();
+  remote = null;
+  dropped = false;
   liveBadge.classList.remove('show');
 }
 
@@ -1950,8 +1966,10 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !overlay
 
 openBtn.addEventListener('click', () => {
   openModal();
-  if (host) renderConnected();
-  else renderIntro();
+  if (!remote) renderIntro();
+  else if (remote.status() === 'connected') renderConnected();
+  else if (remote.offerPayload) renderOffer();
+  else renderPreparing();
 });
 
 function escapeHtml(s) {
@@ -1973,34 +1991,85 @@ function renderIntro() {
   document.getElementById('rStart').addEventListener('click', beginPairing);
 }
 
+function renderPreparing() {
+  stopScanning();
+  body.innerHTML = dropped
+    ? `<p>The link to the phone dropped. Making a new code&hellip;</p>`
+    : `<p>Preparing a pairing code&hellip;</p>`;
+}
+
+function onStatus(s) {
+  if (s === 'connected') {
+    clearFailTimer();
+    dropped = false;
+    remote.send(window.__ccRemoteSnapshot());
+    stopPushing();
+    pushTimer = setInterval(() => { if (remote) remote.send(window.__ccRemoteSnapshot()); }, REMOTE_PUSH_MS);
+    liveBadge.classList.add('show');
+    renderConnected();
+  } else if (s === 'reconnecting') {
+    stopPushing();
+    clearFailTimer();
+    dropped = true;
+    liveBadge.classList.remove('show');
+    if (!overlay.hidden) renderPreparing();
+  }
+}
+
 async function beginPairing() {
-  body.innerHTML = `<p>Preparing a pairing code&hellip;</p>`;
+  dropped = false;
+  renderPreparing();
+  const ctrl = startRemote({
+    onMessage: (data) => {
+      window.__ccApplyRemoteCommand(data);
+      // Push back immediately after applying a command, rather than waiting up
+      // to REMOTE_PUSH_MS, so the phone's own UI (e.g. the picked name, or the
+      // student it just signed in dropping off the "who's out" list) updates
+      // right away instead of looking like the tap did nothing for a second.
+      ctrl.send(window.__ccRemoteSnapshot());
+    },
+  });
+  remote = ctrl;
+  ctrl.onStatus(onStatus);
+  // Every code after the first (a drop, or New code) is drawn here as it comes.
+  ctrl.onOffer((code) => {
+    if (code && remote === ctrl && !overlay.hidden && ctrl.status() !== 'connected') renderOffer();
+  });
   try {
-    host = await startHost();
+    await ctrl.ready;
   } catch (err) {
+    if (remote === ctrl) { ctrl.close(); remote = null; }
     body.innerHTML = `<p>Couldn&rsquo;t start pairing: ${escapeHtml(err.message)}</p>
       <div class="remote-actions"><button type="button" id="rBack">Back</button></div>`;
     document.getElementById('rBack').addEventListener('click', renderIntro);
     return;
   }
-  renderOffer();
+  if (remote === ctrl && !document.getElementById('rOfferCanvas')) renderOffer();
 }
 
 function renderOffer() {
+  stopScanning();
   body.innerHTML = `
+    ${dropped ? `<p class="remote-status bad" id="rDropNote" role="status" style="margin-top:0;">The link to the phone dropped, so this is a new code: scan it with the phone again and connect its reply. (A dropped link cannot come back by itself.)</p>` : ''}
     <p>On the phone, open this Command Center's <b>Remote control</b> page and scan this code, or copy/paste it by hand:</p>
     <canvas id="rOfferCanvas" width="320" height="320"></canvas>
-    <div class="remote-actions"><button type="button" id="rCopyOffer">Copy code</button></div>
+    <div class="remote-actions"><button type="button" id="rCopyOffer">Copy code</button> <button type="button" id="rNewCode">New code</button></div>
     <p style="margin-top:1rem;">Then connect their reply:</p>
     <div class="remote-actions"><button type="button" id="rScanAnswer">Scan their code with camera</button></div>
     <textarea id="rAnswerPaste" rows="3" placeholder="…or paste their reply code here"></textarea>
     <div class="remote-actions"><button type="button" id="rConnect">Connect</button></div>
-    <p class="remote-status" id="rStatus"></p>
+    <p class="remote-status" id="rStatus" role="status"></p>
   `;
-  drawQR(document.getElementById('rOfferCanvas'), host.offerPayload);
+  drawQR(document.getElementById('rOfferCanvas'), remote.offerPayload);
   document.getElementById('rCopyOffer').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(host.offerPayload); setStatus('Code copied.', 'good'); }
+    try { await navigator.clipboard.writeText(remote.offerPayload); setStatus('Code copied.', 'good'); }
     catch (e) { setStatus('Could not copy — select the code by hand from the QR reader.', 'bad'); }
+  });
+  document.getElementById('rNewCode').addEventListener('click', () => {
+    clearFailTimer();
+    dropped = false;
+    renderPreparing();
+    remote.reoffer();
   });
   document.getElementById('rConnect').addEventListener('click', () => {
     const val = document.getElementById('rAnswerPaste').value.trim();
@@ -2036,34 +2105,15 @@ function scanAnswerWithCamera() {
 async function connectWithAnswer(answerPayload) {
   setStatus('Connecting…');
   try {
-    await host.applyAnswer(answerPayload, host.pc);
+    await remote.applyAnswer(answerPayload);
   } catch (err) {
     setStatus(err.message, 'bad');
     return;
   }
-  const failTimer = setTimeout(() => {
+  clearFailTimer();
+  failTimer = setTimeout(() => {
     setStatus('Still trying — make sure both devices are on the same Wi-Fi network.', 'bad');
   }, 8000);
-  host.onOpen(() => {
-    clearTimeout(failTimer);
-    host.send(window.__ccRemoteSnapshot());
-    pushTimer = setInterval(() => host.send(window.__ccRemoteSnapshot()), REMOTE_PUSH_MS);
-    liveBadge.classList.add('show');
-    renderConnected();
-  });
-  host.onMessage((data) => {
-    window.__ccApplyRemoteCommand(data);
-    // Push back immediately after applying a command, rather than waiting up
-    // to REMOTE_PUSH_MS, so the phone's own UI (e.g. the picked name, or the
-    // student it just signed in dropping off the "who's out" list) updates
-    // right away instead of looking like the tap did nothing for a second.
-    host.send(window.__ccRemoteSnapshot());
-  });
-  host.onClose(() => {
-    stopPushing();
-    liveBadge.classList.remove('show');
-    if (!overlay.hidden) renderIntro();
-  });
 }
 
 function renderConnected() {

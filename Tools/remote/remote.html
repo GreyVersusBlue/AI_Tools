@@ -58,7 +58,9 @@
   .pad { display: flex; flex-wrap: wrap; gap: .5rem; }
   .pad > .cmd { flex: 1 1 9rem; min-width: 0; display: flex; flex-direction: column; gap: .35rem; }
   .pad > .cmd label { font-size: .85rem; color: var(--muted); }
-  .pad > .cmd input, .pad > .cmd select { width: 100%; min-width: 0; }
+  /* 44 px tap targets like the buttons (G05 part 1 verifier: the number box was 40 px and the menu 42;
+     a11y.css's phone-width input:not([type=hidden]) rule outranks a bare `input`, hence the scope) */
+  .pad > .cmd input, .pad > .cmd select { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; }
   .pad > .cmd button { width: 100%; overflow-wrap: anywhere; }
   dl.state { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: .3rem .9rem; margin: 0; }
   dl.state dt { color: var(--muted); }

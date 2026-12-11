@@ -2382,10 +2382,14 @@
       title: 'Food Web',
       file: 'Tools/141-food-web.html',
       category: 'science',
-      /* Nothing yet: part 1 (AI-235) has only the preset Ocean web, and which species are taken out
-         and how far the ripple has gone are in memory only. Part 3 adds the teacher's own web,
-         food-web:custom:v1 (teacher content, not student data), with share: { param: 'web' }. */
-      keys: [],
+      share: { param: 'web' },
+      /* The teacher's own web from Build my own (part 3, AI-286): { name, species: [{ id, name, kind,
+         eats }] }, teacher content, not student data, so the year-end rollover keeps it. The presets
+         store nothing; which species are taken out and how far the ripple has gone are in memory only.
+         ?web= carries the same object, validated by WebModel.validate. */
+      keys: [
+        { k: 'food-web:custom:v1' },
+      ],
     },
     {
       slug: 'energy-skate-ramp',

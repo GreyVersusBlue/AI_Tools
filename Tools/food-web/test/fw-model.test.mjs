@@ -11,6 +11,7 @@
 // or three species from each preset and on 400 seeded random webs; the "which ate it" wording for an increase; and the
 // pyramid and its text checked EXACTLY, with integers, at every slider position (1,000 to 100,000 by 1,000; 5 to 20
 // percent) for five levels.
+// Part 3 (AI-286): WebModel.LIMITS.levels, 5: a random web taller than that is refused by validate, with the reason.
 //   node Tools/food-web/test/fw-model.test.mjs   (npm run test:food-web)
 // Pure Node, no browser, no port. Exits 1 on any failure.
 import fs from 'node:fs';
@@ -256,7 +257,7 @@ function check(ctx) {
     }
   }
   /* 400 seeded random webs: up to 24 species, links only to earlier species (so acyclic) */
-  let seed = 20261210;
+  let seed = 20261210, tooTall = 0;
   const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
   for (let t = 0; t < 400; t++) {
     const n = 2 + Math.floor(rnd() * 23), sp = [];
@@ -266,12 +267,16 @@ function check(ctx) {
       sp.push({ id: 's' + i, name: 'S' + i, kind: prod ? 'producer' : 'consumer', eats });
     }
     const w = { name: 'r' + t, species: sp };
-    ok(M.validate(w) !== null, `random web ${t} is valid`);
+    /* part 3 (AI-286): a web more than 5 levels tall is refused (WebModel.LIMITS.levels); the ripple is still held on every one */
+    const tall = Math.max(...Object.values(M.levels(w))) > M.LIMITS.levels;
+    if (tall) { tooTall++; ok(M.validate(w) === null && M.problems(w).some(p => /more than 5 levels/.test(p)), `random web ${t}, more than 5 levels tall, is refused with that reason`); }
+    else ok(M.validate(w) !== null, `random web ${t} is valid`);
     const rem = sp.filter(() => rnd() < 0.15).map(s => s.id);
     compared++;
     if (JSON.stringify(plain(M.ripple(w, rem).rounds.map(r => r.statuses))) !== JSON.stringify(oracle(w, rem))) bad.push(`random web ${t}: the ripple differs from the oracle`);
   }
   ok(compared > 900, 'the oracle was compared on ' + compared + ' cases');
+  ok(tooTall > 20 && tooTall < 380, 'and both sides of the level limit were seen: ' + tooTall + ' of 400 webs too tall');
 
   /* ── the pyramid, EXACTLY: integers only. Level k = E1 x pct^(k-1) / 100^(k-1); its text is that rational in decimal ── */
   {

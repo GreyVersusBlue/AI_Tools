@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="../_shared/a11y.css">
 <script src="../_shared/webrtc-pair.js"></script>
 <script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
 <script src="../_shared/qr-scan.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/countdown.js"></script>
@@ -722,7 +723,7 @@
 <script type="module" src="classroom-timer/ct-app.js"></script>
 <script type="module">
 import { getDisplaySnapshot, applyRemoteCommand } from './classroom-timer/ct-app.js';
-import { drawQR, startHost } from './classroom-timer/ct-mirror.js';
+import { drawQR, startRemote } from './classroom-timer/ct-mirror.js';
 
 const overlay = document.getElementById('mirrorOverlay');
 const body = document.getElementById('mirrorBody');
@@ -730,9 +731,19 @@ const closeBtn = document.getElementById('mirrorCloseBtn');
 const openBtn = document.getElementById('mirrorBtn');
 const liveBadge = document.getElementById('mirrorLiveBadge');
 
-let host = null;      // the active WebRTCPair/ct-mirror host handle, once pairing starts
-let pushTimer = null; // interval pushing getDisplaySnapshot() over the data channel
+/* Since G05 part 2 the connection is a _shared/remote.js controller in raw
+   mode (ct-mirror.js's startRemote): the snapshots pushed out and the phone's
+   {type:'cmd'} messages are what they always were, and the controller adds a
+   heartbeat and a new code made by itself the moment the link drops. A
+   dropped link cannot come back on its own (the codes are single-use and
+   there is no server), so a drop shows the new code in this dialog, if it is
+   open, with a line saying so; the dialog is not opened over the projected
+   timer by itself, and the next press of "Mirror" goes straight to the code. */
+let remote = null;     // the Remote.host controller, once pairing starts
+let pushTimer = null;  // interval pushing getDisplaySnapshot() over the data channel
 let scanHandle = null; // active QRScan handle, if the camera is open
+let failTimer = null;
+let dropped = false;   // the last change was a drop: the code view says so
 
 function stopPushing() {
   if (pushTimer) { clearInterval(pushTimer); pushTimer = null; }
@@ -742,11 +753,17 @@ function stopScanning() {
   if (scanHandle) { scanHandle.stop(); scanHandle = null; }
 }
 
+function clearFailTimer() {
+  if (failTimer) { clearTimeout(failTimer); failTimer = null; }
+}
+
 function teardownConnection() {
   stopPushing();
   stopScanning();
-  if (host && host.pc) host.pc.close();
-  host = null;
+  clearFailTimer();
+  if (remote) remote.close();
+  remote = null;
+  dropped = false;
   liveBadge.classList.remove('show');
 }
 
@@ -759,8 +776,10 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !overlay
 
 openBtn.addEventListener('click', () => {
   openModal();
-  if (host) renderConnected();
-  else renderIntro();
+  if (!remote) renderIntro();
+  else if (remote.status() === 'connected') renderConnected();
+  else if (remote.offerPayload) renderOffer();
+  else renderPreparing();
 });
 
 function renderIntro() {
@@ -771,24 +790,58 @@ function renderIntro() {
   document.getElementById('mStart').addEventListener('click', beginPairing);
 }
 
+function renderPreparing() {
+  stopScanning();
+  body.innerHTML = dropped
+    ? `<p>The link to the other device dropped. Making a new code&hellip;</p>`
+    : `<p>Preparing a pairing code&hellip;</p>`;
+}
+
+function onStatus(s) {
+  if (s === 'connected') {
+    clearFailTimer();
+    dropped = false;
+    stopPushing();
+    pushTimer = setInterval(() => { if (remote) remote.send(getDisplaySnapshot()); }, 300);
+    liveBadge.classList.add('show');
+    renderConnected();
+  } else if (s === 'reconnecting') {
+    stopPushing();
+    clearFailTimer();
+    dropped = true;
+    liveBadge.classList.remove('show');
+    if (!overlay.hidden) renderPreparing();
+  }
+}
+
 async function beginPairing() {
-  body.innerHTML = `<p>Preparing a pairing code&hellip;</p>`;
-  try {
-    host = await startHost();
-    // The paired phone's remote-control buttons (mirror.html) send
-    // {type:'cmd', cmd:'start'|'pause'|'resume'|'next'} over this same
-    // connection the display snapshot is pushed out on — apply each one
-    // through the exact function the matching on-screen button calls.
-    host.onMessage((data) => {
+  dropped = false;
+  renderPreparing();
+  // The paired phone's remote-control buttons (mirror.html) send
+  // {type:'cmd', cmd:'start'|'pause'|'resume'|'next'} over this same
+  // connection the display snapshot is pushed out on — apply each one
+  // through the exact function the matching on-screen button calls.
+  const ctrl = startRemote({
+    onMessage: (data) => {
       if (data && data.type === 'cmd') applyRemoteCommand(data.cmd);
-    });
+    },
+  });
+  remote = ctrl;
+  ctrl.onStatus(onStatus);
+  // Every code after the first (a drop, or New code) is drawn here as it comes.
+  ctrl.onOffer((code) => {
+    if (code && remote === ctrl && !overlay.hidden && ctrl.status() !== 'connected') renderOffer();
+  });
+  try {
+    await ctrl.ready;
   } catch (err) {
+    if (remote === ctrl) { ctrl.close(); remote = null; }
     body.innerHTML = `<p>Couldn&rsquo;t start pairing: ${escapeHtml(err.message)}</p>
       <div class="mirror-actions"><button type="button" id="mBack">Back</button></div>`;
     document.getElementById('mBack').addEventListener('click', renderIntro);
     return;
   }
-  renderOffer();
+  if (remote === ctrl && !document.getElementById('mOfferCanvas')) renderOffer();
 }
 
 function escapeHtml(s) {
@@ -796,11 +849,14 @@ function escapeHtml(s) {
 }
 
 function renderOffer() {
+  stopScanning();
   body.innerHTML = `
+    ${dropped ? `<p class="mirror-status bad" id="mDropNote" role="status" style="margin-top:0;">The link to the other device dropped, so this is a new code: scan it with that device again and connect its reply. (A dropped link cannot come back by itself.)</p>` : ''}
     <p>On the other device, open <b>Classroom Timer &rarr; Mirror this timer</b> and scan this code, or copy/paste it by hand:</p>
     <canvas id="mOfferCanvas" width="320" height="320"></canvas>
     <div class="mirror-actions">
       <button type="button" id="mCopyOffer">Copy code</button>
+      <button type="button" id="mNewCode">New code</button>
     </div>
     <p style="margin-top:1rem;">Then connect their reply:</p>
     <div class="mirror-actions">
@@ -810,12 +866,18 @@ function renderOffer() {
     <div class="mirror-actions">
       <button type="button" id="mConnect">Connect</button>
     </div>
-    <p class="mirror-status" id="mStatus"></p>
+    <p class="mirror-status" id="mStatus" role="status"></p>
   `;
-  drawQR(document.getElementById('mOfferCanvas'), host.offerPayload);
+  drawQR(document.getElementById('mOfferCanvas'), remote.offerPayload);
   document.getElementById('mCopyOffer').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(host.offerPayload); setStatus('Code copied.', 'good'); }
+    try { await navigator.clipboard.writeText(remote.offerPayload); setStatus('Code copied.', 'good'); }
     catch (e) { setStatus('Could not copy — select the code by hand from the QR reader.', 'bad'); }
+  });
+  document.getElementById('mNewCode').addEventListener('click', () => {
+    clearFailTimer();
+    dropped = false;
+    renderPreparing();
+    remote.reoffer();
   });
   document.getElementById('mConnect').addEventListener('click', () => {
     const val = document.getElementById('mAnswerPaste').value.trim();
@@ -851,25 +913,15 @@ function scanAnswerWithCamera() {
 async function connectWithAnswer(answerPayload) {
   setStatus('Connecting…');
   try {
-    await host.applyAnswer(answerPayload, host.pc);
+    await remote.applyAnswer(answerPayload);
   } catch (err) {
     setStatus(err.message, 'bad');
     return;
   }
-  const failTimer = setTimeout(() => {
+  clearFailTimer();
+  failTimer = setTimeout(() => {
     setStatus('Still trying — make sure both devices are on the same Wi-Fi network.', 'bad');
   }, 8000);
-  host.onOpen(() => {
-    clearTimeout(failTimer);
-    pushTimer = setInterval(() => host.send(getDisplaySnapshot()), 300);
-    liveBadge.classList.add('show');
-    renderConnected();
-  });
-  host.onClose(() => {
-    stopPushing();
-    liveBadge.classList.remove('show');
-    if (!overlay.hidden) renderIntro();
-  });
 }
 
 function renderConnected() {

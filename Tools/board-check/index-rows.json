@@ -1773,11 +1773,11 @@
      "href": "Tools/141-food-web.html",
      "tool": "food-web",
      "added": "2026-12-07",
-     "tags": "science life science biology ecology ecosystem food web food chain producer consumer predator prey trophic level energy flow energy pyramid ten percent rule phytoplankton krill blue whale orca ocean pond forest heron hawk decomposers simulation projector",
+     "tags": "science life science biology ecology ecosystem food web food chain producer consumer predator prey trophic level energy flow energy pyramid ten percent rule phytoplankton krill blue whale orca ocean pond forest heron hawk decomposers build your own worksheet printable simulation projector",
      "filterTags": "projector science",
      "per": "141",
      "name": "Food Web",
-     "pitch": "Ocean, pond and forest food webs in rows by feeding level, arrows from food to eater. Take a species out and watch the effect ripple out; an energy pyramid shows what reaches the top.",
+     "pitch": "Ocean, pond and forest food webs, or one you build, in rows by feeding level, arrows from food to eater. Take a species out and watch the effect ripple out; an energy pyramid shows what reaches the top.",
      "comment": "Krill: load-bearing.",
      "chips": [
       "projector",
@@ -1785,7 +1785,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: krill: load-bearing.",
-     "readme": "Three food webs of real species, picked from a Web menu: Ocean (phytoplankton, krill, the blue whale, the orca and five more), Pond (algae and pondweed up to the heron) and Forest (oak, grass and berry bush up to the hawk), each in rows by feeding level, producers at the bottom and decomposers under them, with an arrow from each food to its eater, the way the energy moves. Press a species, or Tab to it and press Enter, to take it out; Play ripple or Step shows what may happen, one round at a time: which species may disappear, may decrease or may increase, with a badge on each and a sentence saying why. Slide a species along its row by dragging or with the arrow keys. An Energy pyramid tab draws a bar per level with the energy each one gets, from sliders for the transfer efficiency (5 to 20 percent) and the energy at the producers, and says why food chains are short. Three predict questions and a PNG snapshot. Qualitative: it says may, never how many. On the simulation kit; opens paused; nothing is stored."
+     "readme": "Three food webs of real species, picked from a Web menu: Ocean (phytoplankton, krill, the blue whale, the orca and five more), Pond (algae and pondweed up to the heron) and Forest (oak, grass and berry bush up to the hawk), each in rows by feeding level, producers at the bottom and decomposers under them, with an arrow from each food to its eater, the way the energy moves. Press a species, or Tab to it and press Enter, to take it out; Play ripple or Step shows what may happen, one round at a time: which species may disappear, may decrease or may increase, with a badge on each and a sentence saying why. Slide a species along its row by dragging or with the arrow keys. An Energy pyramid tab draws a bar per level with the energy each one gets, from sliders for the transfer efficiency (5 to 20 percent) and the energy at the producers, and says why food chains are short. Build my own makes a web of up to 24 organisms from a palette (grass and kelp to the hawk and the fox), with a checklist of what each animal eats that offers only food lower in the web, so there are no loops; it is saved on this device and travels as a share link. Four predict questions, a PNG snapshot and a one-page worksheet: the web as blank levels with a word bank, an \"If ____ is removed, then ____ may ____ because ____\" frame and a blank energy pyramid. Qualitative: it says may, never how many. On the simulation kit; opens paused; only Build my own stores anything."
     },
     {
      "href": "Tools/144-energy-skate-ramp.html",

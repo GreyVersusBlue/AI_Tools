@@ -91,6 +91,7 @@
 //   Tools/084-socratic-seminar-prep-organizer.html
 //   Tools/116-coordinates-battleship.html
 //   Tools/117-map-scale-distance.html
+//   Tools/141-food-web.html
 //
 // Exits 1 on any failure.
 
@@ -1497,6 +1498,24 @@ const TOOLS = [
       { name: 'a plain class of 36', n: 36, bowl: false, pages: [1, 2, 18, 2] },
     ],
   },
+  {
+    // 141 (AI-286): portrait Letter, one page: the web showing as a blank lane diagram with its word bank, the
+    // "If ____ is removed, then ____ may ____ because ____" frame and a blank pyramid. The presets store nothing;
+    // the teacher's own web is food-web:custom:v1. `after` picks the web in the page's Web picker.
+    n: '141', file: '141-food-web.html', piece: '.fws h1, .fws .fws-bank li, .fws .fws-lane, .fws .fws-line, .fws .fws-pyr li', paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: \$\('preview'\), onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: s => s.custom ? [['food-web:custom:v1', JSON.stringify({ v: 1, data: s.custom })]] : [],
+    after: async (page, s) => { await page.selectOption('#webSel', s.web); },
+    states: [
+      { name: 'the Ocean web', web: 'ocean', pages: [1] },
+      { name: 'the Forest web', web: 'forest', pages: [1] },
+      { name: 'a teacher\'s web', web: 'custom', pages: [1], custom: { name: 'Kelp forest', species: [
+        { id: 'kelp', name: 'Kelp', kind: 'producer', eats: [] }, { id: 'phytoplankton', name: 'Phytoplankton', kind: 'producer', eats: [] },
+        { id: 'sea-urchin', name: 'Sea urchin', kind: 'consumer', eats: ['kelp'] }, { id: 'zooplankton', name: 'Zooplankton', kind: 'consumer', eats: ['phytoplankton'] },
+        { id: 'minnow', name: 'Minnow', kind: 'consumer', eats: ['zooplankton'] }] } },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -1566,7 +1585,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136 and 138 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138 and 141 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();
