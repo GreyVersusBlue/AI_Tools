@@ -219,6 +219,69 @@ The last of the spec's three parts; S19 is complete.
 - **Not verified.** Nothing printed on paper; no class has read a printed item at 3.2 inches wide (the scale numbers are
   about 8 pt there). The demo ignores refraction at the glass, as textbook diagrams do.
 
+## AI-296 S07 part 2 (selector line code): 149 Circuit Builder can be built on (improvement list row 141, 2026-12-11, `CACHE_VERSION` v838; no decision numbers)
+
+**What shipped.** The board of 149 is no longer read-only. A **tray** in the stage's bottom 100 px holds the six parts and a
+Wire tool. A part is dragged from the tray onto the board (a ghost shows the edge it will lie on), or placed with Enter at
+the **board cursor**; wire is laid by dragging from dot to dot with Wire on, or with `W` and the arrow keys; **Rotate** (`R`)
+turns a part about the end it was placed from; **Delete** (the button, Delete or Backspace) removes the chosen part or
+piece of wire, or what is at the cursor; **Undo** (the button, Ctrl+Z; 60 steps) and **Clear board**; "Battery voltage" and
+"Resistor value" choices (the spec's five each) that set the chosen battery or resistor and the next one placed; an
+**Empty board** in the menu. A preset that is changed becomes "Your own circuit" in the menu. Every change is announced
+with its column and row, counted from 1.
+- `Tools/circuit-builder/cb-board.js` (`CircuitBoard`, pure) holds every rule: a part or a piece of wire lies on one edge
+  of the 18 by 10 grid and an edge holds one thing; a part that does not fit one way goes the next way round, clockwise;
+  40 parts and 120 pieces of wire; names (Bulb A, Bulb B; Battery, Battery 2). The pointer and the keyboard call the same
+  functions, which is why the suite can hold "built by pointer" and "built by keyboard" to the same netlist, and both to
+  the preset "Two bulbs in series".
+- **One focusable element is the board and its cursor**: `#board`, a `SimKit.drag` handle, so the arrow keys (the kit's)
+  and a pointer move one cursor, and a wire drag is the same code as a wire by arrows. A tray tile is a `SimKit.drag`
+  handle too (its `aria-describedby` is replaced: a tile does not move with the arrows).
+- **Labels and the banner now find room.** A label goes on the first side where it touches no part, wire, other label,
+  the banner or the stage's edge (a preset's own side first, so the seven presets are drawn as before); with the numbers
+  on, one that fits nowhere is tried with the name alone; one that still fits nowhere is not drawn, and the side column
+  counts them. The banner goes over the first row with nothing under it (top, bottom, then between), and with no row
+  free it is written in the side column and not over the parts.
+- Suites: `npm run test:circuit-board` (pure, 20 mutants, 300 random builds), `npm run test:circuit-build` (port 9417:
+  the spec's smoke item by pointer and by keyboard alone, the refusals, the layout of every board it builds at three
+  sizes, 360 px, axe in both themes; 326 checks, also under DejaVu). 149’s page and folder are 94,672 bytes, under the
+  open-once line.
+
+**The part 1 verifier's four.**
+- **A short is now about resistance, not current.** `solve()` called a battery shorted over 5 A, which named a legal
+  circuit a short (9 V on three 5 ohm resistors side by side: 5.4 A through 1.67 ohm, and the page said "Almost 0 ohm").
+  The rule is now the battery's own voltage over its current under 0.000001 ohm (`SHORT_OHM`; `SHORT_A` is gone), and
+  `solve()` returns `shorted: [battery ids]`. I first wrote the line at 0.001 ohm with a worst legal case of 0.0125 ohm;
+  the second-model review found a closer one (nineteen 9 V batteries and one of 1.5 V in series on twenty 5 ohm
+  resistors: 0.0022 ohm at the small battery), so the line moved to where there are three orders of magnitude on each
+  side, and that circuit is in the suite.
+- The circuit menu shows its longest name: the side column takes the width the stage cannot use (372 to 484 px; the stage
+  is held by the window's height), and the menu is a full-width row. The suite measures the text against the box.
+- The fixed "Aa" button covers nothing in the side column on a wide window (64 px kept clear on the right; not in
+  fullscreen, where the button is not shown). The suite checks it at the top and scrolled to the end, at three sizes.
+- A voltage is written to two decimals everywhere a teacher reads it: the battery's label (it said 4.5 V with the numbers
+  off and 4.50 V with them on), the choices, the model note and the presets' sentences.
+
+**Decisions taken here, each cheap to reverse.**
+- `R` was Reset's key in part 1 and is Rotate's now (the spec's key). Reset is the button only.
+- Delete at the cursor takes the part with an end there (the one placed from that dot first), and only with no part
+  there every piece of wire that ends at the dot.
+- The board taking the keyboard lets go of a part chosen earlier, so Delete there always means the cursor.
+- A battery a larger one drives backwards reads "taken in" and "driven backwards", never "delivering" (found by the review).
+- Part 2 writes "blown" on a bulb over 6.75 V and nothing more; the drawing, the banner and Replace bulbs are part 3.
+- A placed part cannot be dragged to a new place (not in the spec); BACKLOG says so.
+- Undo was not in the spec. Clear board and the menu replace a built circuit with one press, and nothing is saved.
+
+**Second-model review (Opus):** 78 teacher-visible strings read against the code; five must-fix and eight suggestions,
+all applied (the reversed battery; Escape now stops Wire wherever the keyboard is; the Rotate sentence; a part's ends are
+said, a battery's as + and −, where it said "pointing to the right"; the short rule's margin; and wording).
+
+**Not verified.** No interactive whiteboard or touch screen was used: the drags were Playwright's mouse. No screen reader
+read the announcements; the suite reads the live region's text. The layout was measured on the boards the suite builds
+(a series pair, parts on the top and bottom rows, a crowded 40-part board), not on every board a teacher could make; the
+rule that drops a label with no room is what stands behind the rest. `ci-touched.mjs` is tools-and-games' script and
+does not exist here; the guards and suites named in the audit note are what ran.
+
 ## AI-292 S21 part 4 (selector line code): 057 Dichotomous Key Builder gets a picture per specimen (improvement list row 135, 2026-12-11, `CACHE_VERSION` v834; no decision numbers)
 
 **What shipped.** A **Specimen pictures (optional)** card under the steps lists every example specimen of the key on screen

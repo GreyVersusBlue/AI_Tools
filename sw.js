@@ -639,6 +639,7 @@ const PRECACHE_URLS = [
   "Tools/149-circuit-builder.html",
   "Tools/circuit-builder/cb-solver.js",
   "Tools/circuit-builder/cb-presets.js",
+  "Tools/circuit-builder/cb-board.js",
   "Tools/134-economy-classroom-sim.html",
   "Tools/135-context-clues-practice.html",
   "Tools/context-clues-practice/cc-data.js",
