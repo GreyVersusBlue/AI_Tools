@@ -9,6 +9,44 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-301 polish batch for the science lab tools (MASTER-LIST ML-85, 2026-12-11, `CACHE_VERSION` v838; no decision numbers)
+
+Verifier-found polish on 065, 059, 038, 013, 074 (and `_shared/safety-symbols.js`), 073 and 022. Each item was confirmed in the
+code first; each is measured by `npm run test:lab-polish` (port 9432, 26 checks, the same under DejaVu), which also holds the
+360 px no-sideways-scroll check for all seven pages.
+
+- **065.** The column-name box is on a row of its own (kind, units and the move/remove buttons share the row under it): it was
+  31 px wide in the editor column and is now 340 px (280 at 360 px). The header strip is gone because its labels no longer line
+  up with the boxes (each box keeps its placeholder and aria-label). The Safety comment now says what is true: `byKey()` knows
+  all 22 pictures, so a crafted link can print any of them (harmless fixed drawings). **Left as it is, on purpose:** 065 and 013
+  still accept all 22 keys; narrowing them to the nine hazards would be a policy call and no harm comes of it.
+- **059.** The sample measure and the placeholder example are "a stopwatch (seconds)": the hand-off reads a unit only from a
+  trailing "(unit)", so "a stopwatch, in seconds" gave the Measurement column no units. The hand-off (`_shared/handoffs.js`)
+  is untouched; parsing ", in seconds" there was the other option and was not taken, because a free-text parser guesses.
+- **038.** (1) "Send to a lab report" is a button of its own beside Share (the share sheet keeps its row): the same hand-off
+  entry, state `{ data, hasHeaders, title }`, columns only, nothing here changes. (2) `cellOf` reads one comma between digits,
+  with no dot, as a decimal comma: "1,5" is 1.5 and "0,500" is 0.5. **The ambiguity is real and decided this way:** a comma
+  followed by exactly three digits after a first group of 1-3 digits other than a lone 0 stays a thousands comma ("1,500" is
+  1500, "12,345,678" is 12345678), so a European "1,500" (one and a half) reads as fifteen hundred. A teacher who types
+  that should write "1,50". (3) The lab chart's axis is the largest mean + error with 5% room, moved out to a whole 1-2-5 step
+  of about six intervals (it was niceMax(x 1.15), which gave the Dissolving template, top 102.2, a 0-200 axis). Dissolving is now
+  0-120 by 20; the large-values smoke is 0-1.5M. The error bar still counts.
+- **013.** Rule 5 (eyewash) has the `eyewash` picture (the key exists since S25); `lab-rules.test.mjs` pins the new list. The
+  found list after Reveal all is ordered by the hazard's own number (it listed the marked ones first, then the revealed, with
+  their numbers out of order). The scene print is in `smoke-preview-adopters.mjs` (2 pages, 41 checks): that suite now takes an
+  `areaId` for a page whose sheet is not `#printArea` (013's is `#printSceneArea`).
+- **074 / `safety-symbols.js`.** GHS01 is redrawn as a round bomb with a fuse and a spark; GHS05 as two tilted tubes dripping onto a
+  metal bar with an eaten top edge and a hand. A disabled `button` is flat, grey and `not-allowed` on 074 and 073.
+- **073.** The disabled .ics button looks disabled; the results sheet's Project column has a width (34%) and Rank a narrow one;
+  every rubric descriptor box is as tall as its text (`field-sizing: content`, with a small fit function where a browser lacks
+  it); the judge sheet's table text is .8rem (was .68rem), and its page counts still hold in `test:preview-adopters`. The BACKLOG
+  adoption row is regenerated from `npm run check:adoption` (it was "of 91" and listed 073 nowhere).
+- **022.** A schedule is numbered 1 to N however far in the rotation it starts (a 6-day schedule on Day 3 reads Day 3 ... Day 6,
+  Day 1, Day 2) and its heading says "N days, starting on Day X" then; from Day 1 it still says "days 1 to N". The roles in each column
+  are unchanged. The button reads "Undo" (it also undoes a day rotation). The schedule's on-screen note is off the printed page.
+- **Did not verify:** nothing was printed on paper; the pictograms were looked at only as a rendered picture, and a second model
+  checked their descriptions, not a person with the GHS standard in hand.
+
 ## AI-294 S20 part 3 (selector line code): 148 Light & Mirrors gets the weak reflections, the periscope and the printed sheet (improvement list row 138, 2026-12-11, `CACHE_VERSION` v837, built as v834 and moved above AI-292's v834, AI-293's v835 and AI-295's v836 on merge; no decision numbers)
 
 The last of the spec's three parts. S20 is complete apart from two pieces the spec calls optional (below).
