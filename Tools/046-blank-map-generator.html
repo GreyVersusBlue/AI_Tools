@@ -3770,14 +3770,16 @@ function gridLabelText(value, axis) {
 }
 
 /** A grid label's white box at (x, y), kept inside a map cssW x cssH: the last meridian's label sits left of its line rather than off the edge. */
-function drawPngGridLabel(ctx, text, x, y, cssW = Infinity, cssH = Infinity) {
+function drawPngGridLabel(ctx, text, x, y, cssW = Infinity, cssH = Infinity, minX = -Infinity) {
   ctx.font = '11px sans-serif';
   const w = ctx.measureText(text).width;
   const bx = Math.max(0, Math.min(x, cssW - w - 8)), by = Math.max(0, Math.min(y, cssH - 14));
+  if (bx < minX) return null;   // it would cover the label before it
   ctx.fillStyle = 'rgba(255,255,255,.85)';
   ctx.fillRect(bx, by, w + 8, 14);
   ctx.fillStyle = '#1f3550';
   ctx.fillText(text, bx + 4, by + 11);
+  return { x0: bx, x1: bx + w + 8 };
 }
 
 /** Draws a label's white text box with its left edge at `boxX`, vertically centred on `centerY` — the on-map look shared by ordinary labels and by an answer key's numbered ones. `hideText` keeps the empty box (Student Handout Mode's fill-in-the-blank). */
@@ -4058,13 +4060,16 @@ async function drawMapContent(ctx, cssW, cssH, opts = {}) {
     const { vLines, hLines } = computeGraticule(project.calibration, currentSize.width, currentSize.height);
     ctx.strokeStyle = 'rgba(31,53,80,.35)';
     ctx.lineWidth = 1;
+    let lastLabelRight = -Infinity;
     vLines.forEach(({ lon, x: gx }) => {
       const p = viewer.stageToScreen(gx, 0);
       ctx.beginPath();
       ctx.moveTo(p.x, 0);
       ctx.lineTo(p.x, cssH);
       ctx.stroke();
-      drawPngGridLabel(ctx, gridLabelText(lon, 'lon'), p.x, 0, cssW, cssH);
+      // a label kept inside the map can land on its neighbour's (180° beside 135° E on a narrow map): it is left off
+      const box = drawPngGridLabel(ctx, gridLabelText(lon, 'lon'), p.x, 0, cssW, cssH, lastLabelRight + 2);
+      if (box) lastLabelRight = box.x1;
     });
     hLines.forEach(({ lat, y: gy }) => {
       const p = viewer.stageToScreen(0, gy);

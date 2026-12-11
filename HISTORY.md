@@ -18,7 +18,7 @@ Small fixes the verifiers of H02, H03, H05, H09, H10 and H13 left. Each item was
   map and covers no other dot and no other answer (`coordAnswerSpots()`). The printed page carries the boxes in
   `data-answer-boxes`, and `test:blank-map-coordsheet-smoke` checks both keys on world and usa-48. Grid labels on screen and
   on paper now read like the answers ("20° S", "90° W", "0°", "180°"; they said "-20°"). A grid label is kept inside the map,
-  so the last meridian's label sits left of its line. The worksheet panel is headed "Coordinates worksheet & answer key" on
+  so the last meridian's label sits left of its line, and one that would then cover its neighbour (180° beside 135° E on a portrait world map) is left off. The worksheet panel is headed "Coordinates worksheet & answer key" on
   a coordinates sheet, and the numbered sheet's paragraph hides. The suite has a 360 px check too.
 - **046, starters (H03).** The Louisiana Purchase note now covers the Florida Parishes. It also says only small parts of
   Texas and New Mexico, at the disputed edge, were in the purchase, though both are hatched whole. The Roman Empire hatches
