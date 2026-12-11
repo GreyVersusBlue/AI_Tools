@@ -29,6 +29,9 @@
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<script src="../_shared/print-kit.js"></script>
 <script src="../_shared/store.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="grammar-mad-libs/ml-data.js"></script>
@@ -73,8 +76,8 @@
   /* The printed sheet is set tighter than the screen, its word bank in three
      columns: a story with 18 kinds of blank, in a wide fallback font, otherwise
      runs onto a second page inside a printer's margins. */
-  #printStory { font-size: 1.1rem; line-height: 1.7; }
-  #printBank { columns: 3; column-gap: 1rem; font-size: .78rem; margin-top: .7rem; padding: .6rem .8rem; }
+  #printStory { font-size: 1.05rem; line-height: 1.6; }
+  #printBank { columns: 3; column-gap: 1rem; font-size: .75rem; line-height: 1.35; margin-top: .5rem; padding: .45rem .7rem; }
   #printBank > b { display: block; column-span: all; margin-bottom: .3rem; }
   #printBank > br { display: none; }
   #printBank .bank-group { break-inside: avoid; }
@@ -106,18 +109,13 @@
   .key-table th, .key-table td { border: 1px solid #888; padding: .35rem .6rem; text-align: left; vertical-align: top; }
   .key-table th { background: #eee; }
   .key-table td.key-n { width: 4rem; font-weight: 700; text-align: center; }
-  #printArea { display: none; }
   @media print {
-    body * { visibility: hidden; }
-    #printArea, #printArea * { visibility: visible; }
-    /* What visibility hides still takes its height, and that height printed as
-       blank sheets after this one. Everything but the sheet leaves the flow. */
-    body > *:not(#printArea) { display: none !important; }
-    #printArea { display: block; position: absolute; top: 0; left: 0; width: 100%; padding: 0; margin: 0; }
-    #printKey { page-break-before: always; }
+    body { padding: 0; }
+    #printKey { break-before: page; }
   }
+  #printArea .hint { margin-bottom: .35rem; }
   .sheet-title { font-size: 1.3rem; margin: 0 0 .2rem; }
-  .sheet-sub { color: #555; font-size: .85rem; margin: 0 0 1rem; }
+  .sheet-sub { color: #555; font-size: .85rem; margin: 0 0 .6rem; }
 
   /* Play aloud: the projector view. Every word is at least 24px; the prompt is
      the largest thing on the screen. #playStage is always rendered (an empty
@@ -149,6 +147,7 @@
       <p class="sub">Pick a story, see the parts of speech it needs, and print a blank worksheet with a word bank.</p>
     </div>
     <div class="btnrow" style="margin-bottom:0;">
+      <button type="button" class="secondary" id="previewBtn">Preview pages</button>
       <button class="secondary" id="printBtn">Print worksheet</button>
     </div>
   </div>
@@ -212,7 +211,7 @@
   </div>
 </div>
 
-<div id="printArea">
+<div id="printArea" class="pk-paper">
   <div class="sheet-page">
     <h2 class="sheet-title">Mad Libs</h2>
     <p class="sheet-sub">Name: __________________________ &nbsp; Date: __________</p>
@@ -266,7 +265,7 @@
 
   var els = {};
   ['templateSelect', 'customText', 'useCustomBtn', 'storyPreview', 'bankBox', 'fillRandomBtn', 'clearFillBtn',
-   'printBtn', 'printStory', 'printBank', 'printKey', 'tagRef', 'blankLabelMode', 'includeKey',
+   'previewBtn', 'printBtn', 'printStory', 'printBank', 'printKey', 'tagRef', 'blankLabelMode', 'includeKey',
    'playBtn', 'playStage', 'playInner', 'playHead', 'playClose', 'playAsk', 'playPrompt', 'playHint', 'playInput',
    'playNext', 'playSuggest', 'playBack', 'playMsg', 'playReveal', 'playDone', 'playStory', 'playRevealBack', 'playAgain',
    'bankTagSelect', 'bankWordsInput', 'bankBuiltinHint', 'resetBankBtn',
@@ -721,12 +720,21 @@
     return { mode: els.blankLabelMode.value === 'number' ? 'number' : 'pos', key: !!els.includeKey.checked };
   }
 
-  els.printBtn.addEventListener('click', function () {
+  /* The sheet is built by the Print and Preview buttons, and on beforeprint so
+     that Ctrl+P prints the story showing and not an empty sheet. */
+  function buildSheet() {
     var opts = printOptions();
     renderStory(els.printStory, true, opts);
     renderBank(els.printBank);
     renderKey(opts.key);
-    window.print();
+  }
+  function printIt() { buildSheet(); window.print(); }
+  PrintKit.setPage({ paper: 'letter', margin: '0.5in' });
+  window.addEventListener('beforeprint', buildSheet);
+  els.printBtn.addEventListener('click', printIt);
+  els.previewBtn.addEventListener('click', function () {
+    buildSheet();
+    PrintKit.preview({ trigger: els.previewBtn, onPrint: function () { printIt(); } });
   });
 
   /* ---------- Play aloud ---------- */
