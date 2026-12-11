@@ -120,6 +120,24 @@ function check(M) {
   eq([M.mystery(NaN, 'x').Tm, M.mystery(NaN, 'x').Tb], [60, 140], 'mystery: nonsense gives the defaults');
   eq(M.mystery(150, 150).Tb, 170, 'mystery: boiling at least 20 above melting even at the top');
 
+  // the mystery substance's margins (AI-297): not a fixed 20, so the start and the end do not name the points
+  { const Y = M.mystery(60, 140, 10, 30), yb = M.breakpoints(Y);
+    eq([Y.below, Y.above, yb.T0, yb.Tend, yb.Q1, yb.Q2, yb.Q3, yb.Q4, yb.QMAX], [10, 30, 50, 170, 20, 220, 380, 1380, 1440], 'mystery 60/140 with margins 10 and 30: starts at 50 C, ends at 170 C');
+    ok(M.stateAt((yb.Q1 + yb.Q2) / 2, Y).T === 60 && M.stateAt((yb.Q3 + yb.Q4) / 2, Y).T === 140, 'and still melts at 60 and boils at 140'); }
+  eq([M.mystery(60, 140).below, M.mystery(60, 140).above], [20, 20], 'mystery without margins (an old link): 20 and 20');
+  eq([M.mystery(60, 140, 3, 99).below, M.mystery(60, 140, 3, 99).above, M.mystery(60, 140, 17, 'x').below, M.mystery(60, 140, 17, 'x').above], [10, 30, 15, 20], 'margins held to 10..30, snapped to 5, nonsense 20');
+  eq([M.mystery(150, 300, 30, 30).above, M.mystery(150, 290, 30, 30).above], [20, 30], 'the end is held to 320 C, the top of the sheet\'s blank axes');
+  eq(M.breakpoints(W).T0, -20, 'water still starts at -20 C');
+  { const seen = new Set(), ends = new Set(); let inRange = true;
+    for (let i = 0; i < 400; i++) {
+      const tb = 30 + 10 * (i % 28), r = M.randomMargins(tb);
+      seen.add(r.below); ends.add(r.above);
+      if (r.below < 10 || r.below > 30 || r.above < 10 || r.above > Math.min(30, 320 - tb) || r.below % 5 || r.above % 5) inRange = false;
+    }
+    ok(inRange, 'randomMargins: every pick 10 to 30 in steps of 5, the end never past 320 C');
+    eq([[...seen].sort((a, b) => a - b), [...ends].sort((a, b) => a - b)], [[10, 15, 20, 25, 30], [10, 15, 20, 25, 30]], 'and every margin comes up');
+    eq([M.randomMargins(140, () => 0), M.randomMargins(140, () => 0.9999), M.randomMargins(300, () => 0.9999)], [{ below: 10, above: 10 }, { below: 30, above: 30 }, { below: 30, above: 20 }], 'randomMargins reads its rand(): lowest, highest, highest at a boiling point of 300'); }
+
   // the heater
   eq(M.heat(0, 1, 1, W), 100, 'full heater for 1 s adds 100 J');
   eq(M.heat(100, -0.5, 2, W), 0, 'half-power cooling for 2 s removes 100 J');
@@ -186,6 +204,9 @@ const MUTANTS = {
   'speed goes as T, not its square root': s => s.replace('return Math.sqrt(Math.max(0, T + 273.15) / 273.15);', 'return Math.max(0, T + 273.15) / 273.15;'),
   'Kelvin offset 273': s => s.replace('return tidy(T + 273.15); }', 'return tidy(T + 273); }'),
   'mystery boiling gap dropped': s => s.replace('m + R.boil.gap', 'R.boil.min'),
+  'mystery margins ignored (a fixed 20 again)': s => s.replace('var T0 = s.Tm - (s.below === undefined ? MARGIN : s.below)', 'var T0 = s.Tm - MARGIN'),
+  'margin above not held to the blank axes': s => s.replace('snapMargin(above, R.margin.top - b)', 'snapMargin(above, R.margin.max)'),
+  'randomMargins never picks the top margin': s => s.replace('Math.floor((hi - R.min) / R.step) + 1', 'Math.floor((hi - R.min) / R.step)'),
   'cooling names lost': s => s.replace("(cooling ? 'Freezing' : 'Melting')", "'Melting'"),
   'liquid preset at the spec\'s 460.0': s => s.replace('Q: 459.4, heater: 0', 'Q: 460.0, heater: 0'),
   'melting preset a third melted': s => s.replace('Q: 208.8, heater: 0', 'Q: 153.1, heater: 0'),
