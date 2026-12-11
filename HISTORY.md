@@ -9,8 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-<<<<<<< HEAD
-## AI-285 S07 part 1 (selector line code): new tool 149 Circuit Builder, the solver and the seven preset circuits drawn read-only (improvement list row 141, 2026-12-10, `CACHE_VERSION` v825, built as v824 and moved above AI-282's v824; no decision numbers)
+## AI-285 S07 part 1 (selector line code): new tool 149 Circuit Builder, the solver and the seven preset circuits drawn read-only (improvement list row 141, 2026-12-10, `CACHE_VERSION` v826, built as v824 and moved above AI-283's v825; no decision numbers)
 
 Part 1 of the spec's three (its split point: solver + suite + preset netlists rendered read-only). Building a circuit (part
 2) and the moving dots, blown bulbs on the stage, predict, print and the share link (part 3) are in BACKLOG.md's 149 section.
@@ -64,7 +63,6 @@ The spec's "Where things stand" held: no circuit, solver or editor code existed,
   is the Operator's.
 - **Not verified:** a real projector; a touch screen; a screen reader on the parts' names. The label placement is only
   proven for the seven presets (each names its sides); a board a teacher builds will need more.
-=======
 ## AI-283 E14 session 2 (selector line code): 082 Citation Generator gets podcast, speech and poem types, annotations and an Annotated print, and the faults session 1 found are fixed (improvement list row 139, 2026-12-10, `CACHE_VERSION` v825, built as v824 and moved above AI-282's v824; no decision numbers)
 
 - **Three new types** in `CgFormat.TYPES` (`Tools/citation-generator/cg-format.js`): Podcast Episode (host, episode
@@ -124,7 +122,6 @@ The spec's "Where things stand" held: no circuit, solver or editor code existed,
   indentation (the spec's "indented paragraph", here level with the entry's runover lines) was not checked against
   the MLA Style Center.
 
->>>>>>> main
 ## AI-282 (selector line code): 057's saved keys survive a second tab (fix for AI-274, 2026-12-10, `CACHE_VERSION` v824; no decision numbers)
 
 AI-274's verifier found data loss: every write put the whole library a tab held in memory on disk, and the page never

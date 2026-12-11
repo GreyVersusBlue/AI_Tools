@@ -15107,7 +15107,7 @@ every block, the four new presets in a "Start from" menu, the dispersion note, p
 ### 149 — Circuit Builder
 
 *`Tools/149-circuit-builder.html`, support in `Tools/circuit-builder/`. Improvement list S07 (science.md "### S07"), part 1
-of the spec's three shipped 2026-12-10 (AI-285, v825): the solver (`cb-solver.js`, `CircuitSolver`: every part type, the
+of the spec's three shipped 2026-12-10 (AI-285, v826): the solver (`cb-solver.js`, `CircuitSolver`: every part type, the
 meters, blown bulbs, the open, short and floating warnings, the current in every wire), the seven preset netlists
 (`cb-presets.js`, `CircuitPresets`) and the page drawing them read-only (bulb brightness, current arrows, banners, the
 numbers on every part, schematic symbols, a part's readouts by click or Tab and Enter, the switch, the Rules card,
