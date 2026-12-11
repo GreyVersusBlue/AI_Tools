@@ -715,7 +715,9 @@
     var tb = el('tbody');
     /* weeks: from the Monday on or before the 1st, Monday to Friday, until past the last day */
     var d = new Date(Date.UTC(y, m - 1, 1));
-    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+    /* a 1st on Saturday or Sunday starts at the next Monday: Monday to Friday of the week before holds no day of the month */
+    var dow = (d.getUTCDay() + 6) % 7;
+    d.setUTCDate(d.getUTCDate() + (dow >= 5 ? 7 - dow : -dow));
     while (d.toISOString().slice(0, 10) <= mp.end) {
       var tr = el('tr');
       for (var k = 0; k < 5; k++) {
@@ -774,7 +776,7 @@
       sheetLines = n; saveSettings(); drawPrint();
     });
   });
-  els.paperSelect.addEventListener('change', function () { paper = els.paperSelect.value === 'a4' ? 'a4' : 'letter'; saveSettings(); });
+  els.paperSelect.addEventListener('change', function () { paper = els.paperSelect.value === 'a4' ? 'a4' : 'letter'; saveSettings(); drawPrint(); });
   els.calMonth.addEventListener('change', drawPrint);
 
   /* ---------- bank ---------- */

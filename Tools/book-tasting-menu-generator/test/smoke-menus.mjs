@@ -129,6 +129,15 @@ await page.reload({ waitUntil: 'load' }); await settle(page, 300);
 eq(j(await names(page)), j(['My menu']), 'and the old key does not come back after a delete (it was never written)');
 await page.close();
 
+/* AI-303: the old stack moves in once; a list emptied later (a restore, a clear) is not refilled from it */
+page = await open({ btmg_books_v1: OLD_RAW });
+eq(await page.evaluate(() => localStorage.getItem('btmg_legacy_moved_v1')), '1', 'the first move of the old stack leaves its done flag');
+await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.indexOf('btmg_menu') === 0) localStorage.removeItem(k); });
+await page.reload({ waitUntil: 'load' }); await settle(page, 300);
+eq(j(await names(page)), j(['My menu']), 'with the list emptied and the flag set the page starts a fresh My menu');
+eq(j(await rows(page)), '[]', 'and the old stack is not copied in again');
+await page.close();
+
 /* ── a share link saves beside, asking nothing ─────────────────────────── */
 const link = await (async () => {
   const p = await open(null);
@@ -216,7 +225,7 @@ const LONGNAME = 'Fall tasting with a very long name that will need to wrap or s
 const seed = { btmg_menus_list_v1: j([LONGNAME, 'My menu']), btmg_menu_current_v1: LONGNAME };
 seed['btmg_menu_v1:' + LONGNAME] = j({ books: LONG });
 seed['btmg_menu_v1:My menu'] = j({ books: [] });
-for (const size of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }, { width: 1024, height: 768 }]) {
+for (const size of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }, { width: 1024, height: 768 }, { width: 360, height: 740 }]) {
   page = await open(seed, { size });
   const bad = await page.evaluate(() => {
     const out = [];
@@ -240,7 +249,7 @@ for (const size of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 },
 }
 
 // so a section that silently stops running turns this red
-eq(passed + failed, 67, 'every assertion above ran');
+eq(passed + failed, 71, 'every assertion above ran');
 await browser.close();
 server.close();
 console.log(`\n${passed} passed, ${failed} failed`);

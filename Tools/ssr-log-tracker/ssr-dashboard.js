@@ -12,6 +12,9 @@
    The class page goal is on the totals the Class summary shows, so it follows the From/To filter.
    The percent is floored, never rounded: 99.6% of the goal reads 99%, never "100%, 4 to go".
 
+   `finishedInFilter`, when a row has it (a genre filter is on), is the books finished in that genre and
+   replaces finishedCount in the books-finished total only; the challenge bands stay on all books.
+
    Book challenge (E09 session 2): `state.bookChallenge` is the target (0 or absent is off). The output
    carries band counts only, how many readers have finished at least a quarter, a half, three quarters and
    all of the target (10, 20, 30 and 40 for the 40-book challenge). Nobody is named and no figure is per
@@ -44,7 +47,7 @@
     var bandAt = target ? bandsFor(target) : [], bandCount = bandAt.map(function () { return 0; });
     rows.forEach(function (r) {
       r = r || {};
-      pages += num(r.pages); minutes += num(r.minutes); finished += num(r.finishedCount);
+      pages += num(r.pages); minutes += num(r.minutes); finished += num(r.finishedInFilter != null ? r.finishedInFilter : r.finishedCount);
       bandAt.forEach(function (n, i) { if (num(r.finishedCount) >= n) bandCount[i]++; });
       if ((wp || wm) && (!wp || num(r.weekPages) >= wp) && (!wm || num(r.weekMinutes) >= wm)) met++;
       (Array.isArray(r.finishedGenres) ? r.finishedGenres : []).forEach(function (g) {

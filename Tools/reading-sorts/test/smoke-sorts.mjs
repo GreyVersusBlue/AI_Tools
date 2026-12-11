@@ -4,7 +4,7 @@
 //
 // Pins: a visit stores nothing; each of the three sort tabs shows its own columns (3, 3 and 4) and
 // deals 8 cards of that sort, no repeat, a card in every column; a card is a button that is
-// Selected in words and by a thick dashed border; a column button places it (mouse and keyboard),
+// Selected in words and by a thick double border; a column button places it (mouse and keyboard),
 // "Cards to sort" takes it back, a column with nothing selected says so; Check (and C) marks every
 // placed card Right or Wrong in words and by a solid or dashed border, says the count and leaves an
 // unplaced card unmarked; a move clears the marks; Reset and Deal; each sort keeps its own round;
@@ -158,7 +158,7 @@ try {
     const a = ids[0];
     await page.click(`#sortView .rs-card[data-id="${a}"]`);
     ok(await page.$eval(`#sortView .rs-card[data-id="${a}"]`, n => n.getAttribute('aria-pressed') === 'true' && n.textContent.startsWith('Selected')), 'a pressed card is Selected, in words');
-    ok(await page.$eval(`#sortView .rs-card[data-id="${a}"]`, n => getComputedStyle(n).borderTopStyle === 'dashed' && parseFloat(getComputedStyle(n).borderTopWidth) >= 4), 'and by a thick dashed border, not colour alone');
+    ok(await page.$eval(`#sortView .rs-card[data-id="${a}"]`, n => getComputedStyle(n).borderTopStyle === 'double' && parseFloat(getComputedStyle(n).borderTopWidth) >= 4), 'and by a thick double border (a wrong card is dashed, a right one solid), not colour alone');
     await page.click(`#sortView .rs-colbtn[data-col="${ansOf(a)}"]`);
     eq(await colOf(a), ansOf(a), 'a column button places the selected card there');
     eq(await countText(), '8 cards · 1 placed', 'the count says one placed');
