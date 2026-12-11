@@ -366,7 +366,7 @@
         'The 14th Amendment made people born in the United States citizens, including those who had been enslaved, and promised every person the equal protection of the laws.',
         null),
       ev(12, 1877, null, 'Reconstruction ends', 'Government', 'April 1877',
-        'After the disputed election of 1876, President Rutherford B. Hayes withdrew the last federal troops guarding Southern state governments. Over the next decades, Southern states took away many rights Black citizens had won.',
+        'After the disputed election of 1876, President Rutherford B. Hayes withdrew the last federal troops from Southern state capitals. Over the next decades, Southern states took away many rights Black citizens had gained.',
         null)
     ]);
   }
@@ -447,7 +447,7 @@
         'Marchers demanding the right to vote were beaten on the Edmund Pettus Bridge in Selma. Two weeks later thousands marched to Montgomery.',
         at('Selma, Alabama', 32.41, -87.02)),
       ev(10, 1965, null, 'Voting Rights Act', 'Voting', 'August 6, 1965',
-        'The Voting Rights Act suspended literacy tests where they had been used to keep Black citizens from voting, and sent federal examiners to sign up voters. A 1970 law banned the tests nationwide.',
+        'The Voting Rights Act suspended literacy tests where they had been used to keep Black citizens from voting, and sent federal examiners to sign up voters. A 1970 law suspended them nationwide, and a 1975 law made the ban permanent.',
         null),
       ev(11, 1968, null, 'Dr. King killed', 'Leaders', 'April 4, 1968',
         'Dr. Martin Luther King Jr. was shot and killed in Memphis, Tennessee, where he had come to support striking sanitation workers.',

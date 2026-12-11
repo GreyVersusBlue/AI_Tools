@@ -35,7 +35,9 @@ const SHOTS = process.env.SHOTS || '';
 const SIZES = [[1280, 720], [1920, 1080], [1024, 768]];
 // The smallest a starter's strip titles may print. The American Revolution example prints at about 6.9px;
 // must not print smaller (Egypt's 3,000 years printed at about 1.9px before the map print capped its width; the example prints at about 6.9px).
-const MIN_TITLE_PX = 5.5;
+// Since AI-300 the strip keeps the poster width that prints largest and less white above and below it: the
+// smallest starter went from about 6.1px to about 7.0px.
+const MIN_TITLE_PX = 6.5;
 
 let passed = 0, failed = 0;
 const ok = (cond, label) => {
