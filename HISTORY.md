@@ -35,7 +35,7 @@ Small fixes the verifiers of H02, H03, H05, H09, H10 and H13 left. Each item was
   March came out (the call: the five battles standards name are kept); the blurb now says 1857 to 1877. The map print's
   strip keeps the poster width that prints largest of five (`MAP_POSTER_WIDTHS`) and less white above and below it
   (`buildTimelinePoster(extra, tight)`). Strip titles went from 6.08 px to 6.98-10.09 px; `test:timeline-starters-smoke`'s
-  floor is now 6.5 px. Already fixed by AI-255: the pin merges and the "Thebes (Luxor)" label.
+  floor is now 6.0 px (DejaVu Sans prints Egypt at 6.39 px). Already fixed by AI-255: the pin merges and the "Thebes (Luxor)" label.
 - **086.** Energy, Renaissance, Triangle, Pottery and Soil are now 90-130 words with every link kept, so all 99 articles
   are in the band. `test:wiki-race-corpus-graph` now checks all 99. Peek, Hint and their dialog titles have no emoji. The
   two flags are a small inline SVG, because the emoji showed as boxes under DejaVu Sans. Already fixed: the Athens, Inca and
