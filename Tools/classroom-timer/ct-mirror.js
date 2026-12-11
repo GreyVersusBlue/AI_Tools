@@ -50,6 +50,26 @@ export function startHost() {
   return window.RemoteChannel.host('timer');
 }
 
+/** Board side as the page uses it since G05 part 2: a _shared/remote.js
+    controller in raw mode, on the same label, returned at once with its first
+    code ready when `.ready` resolves (`offerPayload`, `onOffer`). This tool's
+    own messages are unchanged: `opts.onMessage(msg)` receives what the phone
+    sends and `send(msg)` sends what it always sent, while the controller adds
+    the heartbeat and makes a new code by itself when the link drops
+    (`onStatus`: waiting, connected, reconnecting, closed). startHost() above is
+    kept as it was (remote-channel.test.mjs pins it against the frozen copy).
+    Pages load remote.js after remote-channel.js. */
+export function startRemote(opts) {
+  return window.Remote.host(Object.assign({}, opts, { raw: true, label: 'timer' }));
+}
+
+/** Phone side's half of the heartbeat: says ping when the link opens and
+    answers the board's pings; the page's own onMessage skips them with
+    window.Remote.isBeat(msg). */
+export function answerPings(join) {
+  return window.Remote.answerPings(join);
+}
+
 /** Join side. Resolves once the answer is ready; `answerPayload` is what to draw as a QR back. */
 export function startJoin(offerPayload) {
   return window.RemoteChannel.join(offerPayload);

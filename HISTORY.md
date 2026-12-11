@@ -9,6 +9,50 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-284 G05 part 2 (selector line code): 010's and 004's phone remotes notice a dropped link and make a new code by themselves (improvement list row 140, Path 8 P1 part 2, 2026-12-10, `CACHE_VERSION` v824; no decision numbers)
+
+**What shipped.** `_shared/remote.js` has a raw mode, `Remote.host({ raw: true, label, onMessage })`: no hello, no declared
+commands or state, every message that is not a ping or a pong goes to `onMessage` as it arrived, and `send(msg)` sends a tool's
+own message. It adds only the heartbeat and the re-offer. 010's `cc-remote.js` and 004's `ct-mirror.js` gained `startRemote(opts)`,
+which returns that controller on the same labels (`cc-remote`, `timer`); `startHost()` is kept as it was, because
+`remote-channel.test.mjs` holds it to its frozen copy (a first cut changed it and that suite went red). Both dialogs run on it: on a drop the badge goes off, the dialog,
+if open, shows "Making a new code…" and then the new code with a line above it saying the link dropped (first placed under
+the Connect button, where at 1280x720 it fell below the fold); a closed dialog is not opened over
+the board, and the next press goes straight to the new code. Each dialog gained a **New code** button. Their phone pages
+(`command-center/remote.html`, `classroom-timer/mirror.html`) look the same and gained two lines: `answerPings(join)` and a
+`Remote.isBeat()` skip in their `onMessage`.
+
+**The call that shapes it: the board pings only after the phone pings first.** Both phone pages draw *every* message they get
+(010's sets `latest = data` and redraws; 004's re-hides its buttons from it), so a ping sent to a phone page from before v824 would
+blank its screen. `Remote.answerPings` says `{ t:'ping' }` once on open; only then does the board start its heartbeat on that link.
+An older cached phone page is watched by the channel's own close, as before, and `smoke-remote-drop.mjs` section 5 pairs one
+(its `answerPings` stubbed out) and checks it got not one ping in seven seconds. A newer phone with an older board sends one
+`{ t:'ping' }` that 010's `applyRemoteCommand` refuses as a bad message and 004 ignores (no `type`).
+
+**Decided here, reversible: the dialogs were kept, `Remote.mountPairing` was not adopted on 010 and 004.** The spec's part 2 names
+"the panel", but the panel has no camera scan of the reply and no Copy code, both of which these dialogs have, and
+`smoke-remote.mjs`, `smoke-remote-commands.mjs` and `smoke-pairing-qr.mjs` drive the dialogs' ids (`#mStart`, `#mOfferCanvas`,
+`#mAnswerPaste`, `#rStart`, `#rOfferCanvas`) and had to pass unchanged. Adopting the panel means teaching it to scan first.
+
+**Part 1 verifier carry-overs, fixed.** The generic phone page's number box (40 px) and menu (42 px) are 44 px: a11y.css's
+phone-width `input:not([type=hidden])` rule outranked a bare `input` selector, so the rule is scoped to `.pad > .cmd` with
+`box-sizing: border-box` (`smoke-remote-pair.mjs` measures every pad control, both fonts). A number's declared `step` is now held
+by the board (`checkCommand`, counted from `min` or 0) and the phone says "Enter a number in steps of…" instead of sending what
+the board drops (the fixture's number command has `step: 1`). The seen maps in the validators are `Object.create(null)`, so an
+id, key or choice named `toString` or `constructor` is no longer refused.
+
+**Tests.** `npm run test:remote` 110 assertions and 17 mutants (8 new: raw mode, `step`, the seen map, `answerPings`); written
+first against v823, `npm run test:command-center-remote-pair` (port 9381) pairs 010 with its phone page through the real dialog
+(sections 1-2 passed on v823 unchanged; 010's pairing had no suite before), then a silent phone (its `send()` stubbed) dropped
+inside the 9 s timeout, a closed phone, New code, Stop; `npm run test:timer-remote-drop` (port 9382) the same for 004 plus the
+older phone. Both check the dropped-code dialog at 1280x720, 1920x1080, 1024x768 and 360 px (no sideways scroll), under both
+fonts, and run axe on it (the a11y sweep never reaches that state). `test:timer`, `test:command-center`, `test:remote-channel`, `test:pairing-qr`, `test:remote-pair` pass unchanged.
+
+**Not verified.** No real phone paired with either board (parked device check 4); the heartbeat was seen only between two
+Chromium contexts on one machine, where a phone's Wi-Fi sleeping is simulated by stubbing `send()`. 087 is still on its own
+wrapper (rank 9). The phone pages still say "Disconnected. Ask your teacher to start pairing again." on a drop and show the old
+reply code; making them say "Reconnecting…" and re-open the camera changes their look, which part 2 ruled out (rank 113, P2).
+
 ## AI-281 (selector line code): 024's wordy prompts no longer cover Exit and the turn-and-talk timer in fullscreen (fix for AI-272, 2026-12-10, `CACHE_VERSION` v823, built as v822 and moved above AI-280's v822; no decision numbers)
 
 AI-272's verifier found 5 of the 96 built-in prompts overflowing the stage at 1280x720. With each prompt's teaching note
