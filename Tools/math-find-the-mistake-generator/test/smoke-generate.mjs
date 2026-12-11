@@ -296,6 +296,36 @@ for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
   ok(!cardBad.length, `${w}x${h}: the Make new mistakes card's text and controls stay inside it and apart` + (cardBad.length ? ': ' + cardBad.slice(0, 4).join('; ') : ''));
   const sh = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
   ok(sh, `${w}x${h}: the page does not scroll sideways`);
+  /* AI-302: Prev, Reveal and Next are never cut off by the window's bottom edge, with both reveals open, once the card is in view
+     and also while it is scrolled half out of view (they ride along the card's bottom edge) */
+  const navFit = await page.evaluate(() => {
+    const card = document.querySelector('.display-card'), out = [];
+    const check = (where) => {
+      for (const id of ['prevBtn', 'revealBtn', 'nextBtn']) {
+        const r = document.getElementById(id).getBoundingClientRect();
+        if (r.bottom > innerHeight + 0.5 || r.top < -0.5) out.push(`${where}: ${id} is at ${Math.round(r.top)}-${Math.round(r.bottom)} in a ${innerHeight}px window`);
+      }
+    };
+    card.scrollIntoView({ block: 'start' }); check('card at top');
+    window.scrollTo(0, card.getBoundingClientRect().top + scrollY - innerHeight * 0.6); check('card 40% on screen');
+    return out;
+  });
+  ok(!navFit.length, `${w}x${h}: the Prev / Reveal / Next buttons stay in the window` + (navFit.length ? ': ' + navFit.join('; ') : ''));
+}
+
+/* AI-302: a made set that runs out of different problems says so, and 360 px does not scroll sideways */
+{
+  await fresh();
+  await page.evaluate(() => {
+    const real = window.MftmGen.make;
+    window.MftmGen.make = (t, c, s) => { const out = real(t, 1, s).slice(0, 1); for (let i = 1; i < c; i++) out.push(Object.assign({}, out[0], { id: 'dup' + i })); out.repeats = c - 1; return out; };
+  });
+  await makeSet('percent', 4, 77);
+  ok(/only 1 different problem of this kind, so 3 repeats were left out/.test(await status()), 'a pool that ran out says so: ' + (await status()));
+  await page.setViewportSize({ width: 360, height: 640 });
+  await settle(page, 150);
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), '360 px: the page does not scroll sideways');
+  await page.setViewportSize({ width: 1300, height: 950 });
 }
 
 // The measurement itself can fail: an unbreakable line wider than the card is caught.

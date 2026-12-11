@@ -458,7 +458,7 @@
       var steps = Math.max(1, Math.ceil(Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)) / 0.03));
       for (var st = 0; st <= steps; st++) {
         var ex = ax + (bx - ax) * st / steps, ey = ay + (by - ay) * st / steps;
-        occupied.push({ x: ex - 0.012, y: ey - 0.012, w: 0.024, h: 0.024, weight: 0.02 });
+        occupied.push({ x: ex - 0.012, y: ey - 0.012, w: 0.024, h: 0.024, weight: LINE_WEIGHT });
       }
     }
     marks.forEach(function (m) {
@@ -516,14 +516,21 @@
         [cx + g, cy - h / 2], [cx - g - w, cy - h / 2], [cx - w / 2, cy - g - h], [cx - w / 2, cy + g],
         // and a row further out, for a dot hemmed in by its neighbours or the axis numbers
         [cx + g, cy - g - 2 * h], [cx - g - w, cy - g - 2 * h], [cx + g, cy + g + h], [cx - g - w, cy + g + h],
-        [cx - w / 2, cy - g - 2 * h], [cx - w / 2, cy + g + h]
-      ].map(function (sp) {
+        [cx - w / 2, cy - g - 2 * h], [cx - w / 2, cy + g + h],
+        // and a ring further out still (AI-302): two lines through a dot (a system's solution)
+        // cut the near spots into wedges the label cannot fit, so a label may stand a little
+        // away from its dot where that keeps it off the lines; it costs FAR_PENALTY to do so
+        [cx + g + 2 * h, cy - h / 2], [cx - g - w - 2 * h, cy - h / 2],
+        [cx + g + 1.5 * h, cy - g - 2.5 * h], [cx - g - w - 1.5 * h, cy - g - 2.5 * h],
+        [cx + g + 1.5 * h, cy + g + 1.5 * h], [cx - g - w - 1.5 * h, cy + g + 1.5 * h],
+        [cx - w / 2, cy - g - 3 * h], [cx - w / 2, cy + g + 2 * h]
+      ].map(function (sp, spotIndex) {
         var b = { x: sp[0], y: sp[1], w: w, h: h };
         var spill = Math.max(0, gb.x - b.x) + Math.max(0, b.x + b.w - (gb.x + gb.w)) +
           Math.max(0, gb.y - b.y) + Math.max(0, b.y + b.h - (gb.y + gb.h));
         // hard: off the grid, or on a dot, an axis number or a label placed
         // before; soft: a figure's edge, which a label only avoids where it can
-        var hard = spill > 0, cost = spill * HARD_WEIGHT;
+        var hard = spill > 0, cost = spill * HARD_WEIGHT + (spotIndex >= 14 ? FAR_PENALTY : 0);
         occupied.forEach(function (o) {
           if (o.weight) { cost += overlapArea(b, o) * 100 * o.weight; return; }
           var a = overlapArea(b, padBox(o));
@@ -567,6 +574,12 @@
   }
   // per square inch off the grid or over a dot, axis number or label (an edge costs 2)
   var HARD_WEIGHT = 1e6;
+  // what a label pays to stand in the outer ring of spots (the ones past the fourteen near its dot):
+  // a little more than a light brush with a figure's edge, so it moves out only to leave a line
+  var FAR_PENALTY = 0.05;
+  // a boundary line costs a label that sits on it up to about 1 (a figure's edge, weight 0.02, about 0.01),
+  // so a label leaves a line for the outer ring but still takes a spot beside a figure's edge
+  var LINE_WEIGHT = 3;
   // a millionth of an inch round a hard obstacle: touching counts as on it
   var HARD_PAD = 1e-6;
   function padBox(o) { return { x: o.x - HARD_PAD, y: o.y - HARD_PAD, w: o.w + 2 * HARD_PAD, h: o.h + 2 * HARD_PAD }; }
@@ -1371,7 +1384,8 @@
     var box = clampBox(range, 5);
     var inRange = function (p) { return p[0] >= range.xMin && p[0] <= range.xMax && p[1] >= range.yMin && p[1] <= range.yMax; };
     // One of ten rules, evenly, then up to TRANSFORM_ATTEMPTS triangles for it; another
-    // rule only if none fits the range. About 1 in 10 each on the default range (AI-258).
+    // rule only if none fits the range. About 1 in 10 each on the default range (AI-258; 400 draws on it
+    // gave 8% to 13% for each of the ten, rotate 90 and 270 and dilate 1/2 included, 2026-12-11).
     var variants = TRANSFORM_VARIANTS;
     for (var round = 0; round < 40; round++) {
       var vr = variants[randInt(rng, 0, variants.length - 1)];

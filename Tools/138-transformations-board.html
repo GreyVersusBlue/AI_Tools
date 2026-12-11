@@ -419,12 +419,14 @@
     /* AI-260: no line runs through an axis number. Each number has a plate of the board's colour over the
        guide lines (a mirror line, a ray, an arc stops at the number), the polygons go over the plates (so no
        edge is hidden), and the number's text goes over the polygons with a halo of the board's colour, so
-       an edge breaks only round the digits. Part 1 drew the polygons over the numbers. */
+       an edge breaks only round the digits (the halo is 6 px each side of a glyph since AI-302, up from 4: a mirror line or an
+       image edge along y = -1 or x = -1 passes the lower half of every number on the axis, and a thin halo left it
+       touching the digits). Part 1 drew the polygons over the numbers. */
     var plates = S('g', { 'aria-hidden': 'true', class: 'tb-plates' }, svg);
     g.mids = S('g', { 'clip-path': 'url(#tbPlane)', 'aria-hidden': 'true', class: 'tb-mids' }, svg);
     g.pre = S('path', { fill: 'rgba(31,58,95,.14)', stroke: NAVY, 'stroke-width': 4, 'stroke-linejoin': 'round', class: 'tb-pre' }, svg);
     g.img = S('path', { fill: 'rgba(154,52,18,.14)', stroke: ORANGE, 'stroke-width': 4, 'stroke-linejoin': 'round', 'clip-path': 'url(#tbPlane)', class: 'tb-img' }, svg);
-    var nums = S('g', { class: 'tb-axisnums', 'aria-hidden': 'true', stroke: BOARD, 'stroke-width': 8, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, svg);
+    var nums = S('g', { class: 'tb-axisnums', 'aria-hidden': 'true', stroke: BOARD, 'stroke-width': 12, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, svg);
     var t;
     function num(attrs, text) {
       var plate = S('rect', { fill: BOARD, class: 'tb-plate' }, plates);
