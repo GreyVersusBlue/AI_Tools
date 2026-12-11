@@ -817,8 +817,8 @@
       <div id="labelSetStatus" class="status" hidden></div>
     </div>
     <div id="worksheetPanel" class="card no-print" hidden>
-      <h2>Numbered worksheet &amp; answer key</h2>
-      <p class="hint">
+      <h2 id="wsHeading">Numbered worksheet &amp; answer key</h2>
+      <p id="wsNamesHint" class="hint">
         Turns this map into the standard social-studies labeling worksheet: every text label on the map &mdash;
         and every numbered marker whose key caption holds its answer &mdash; becomes a numbered item, with a
         numbered answer line for each one beside or below the map, an optional shuffled word bank, and a matching
@@ -1352,7 +1352,7 @@ function renderGrid() {
     label.className = 'grid-label';
     label.style.left = `${x}px`;
     label.style.top = '0px';
-    label.textContent = `${lon}°`;
+    label.textContent = gridLabelText(lon, 'lon');
     layer.appendChild(label);
   });
   hLines.forEach(({ lat, y }) => {
@@ -1364,7 +1364,7 @@ function renderGrid() {
     label.className = 'grid-label';
     label.style.left = '0px';
     label.style.top = `${y}px`;
-    label.textContent = `${lat}°`;
+    label.textContent = gridLabelText(lat, 'lat');
     layer.appendChild(label);
   });
 }
@@ -3764,13 +3764,20 @@ function drawPngArrowhead(ctx, from, to, hex) {
   ctx.fill();
 }
 
-function drawPngGridLabel(ctx, text, x, y) {
+/** A grid line's label, written the way the answers are: "20° S", "40° E", "0°", and "180°" on the date line (AI-300: it said "-20°"). */
+function gridLabelText(value, axis) {
+  return Math.abs(value) === 180 ? '180°' : CoordSheet.formatCoord(value, axis);
+}
+
+/** A grid label's white box at (x, y), kept inside a map cssW x cssH: the last meridian's label sits left of its line rather than off the edge. */
+function drawPngGridLabel(ctx, text, x, y, cssW = Infinity, cssH = Infinity) {
   ctx.font = '11px sans-serif';
   const w = ctx.measureText(text).width;
+  const bx = Math.max(0, Math.min(x, cssW - w - 8)), by = Math.max(0, Math.min(y, cssH - 14));
   ctx.fillStyle = 'rgba(255,255,255,.85)';
-  ctx.fillRect(x, y, w + 8, 14);
+  ctx.fillRect(bx, by, w + 8, 14);
   ctx.fillStyle = '#1f3550';
-  ctx.fillText(text, x + 4, y + 11);
+  ctx.fillText(text, bx + 4, by + 11);
 }
 
 /** Draws a label's white text box with its left edge at `boxX`, vertically centred on `centerY` — the on-map look shared by ordinary labels and by an answer key's numbered ones. `hideText` keeps the empty box (Student Handout Mode's fill-in-the-blank). */
@@ -4057,7 +4064,7 @@ async function drawMapContent(ctx, cssW, cssH, opts = {}) {
       ctx.moveTo(p.x, 0);
       ctx.lineTo(p.x, cssH);
       ctx.stroke();
-      drawPngGridLabel(ctx, `${lon}°`, p.x, 0);
+      drawPngGridLabel(ctx, gridLabelText(lon, 'lon'), p.x, 0, cssW, cssH);
     });
     hLines.forEach(({ lat, y: gy }) => {
       const p = viewer.stageToScreen(0, gy);
@@ -4065,7 +4072,7 @@ async function drawMapContent(ctx, cssW, cssH, opts = {}) {
       ctx.moveTo(0, p.y);
       ctx.lineTo(cssW, p.y);
       ctx.stroke();
-      drawPngGridLabel(ctx, `${lat}°`, 0, p.y);
+      drawPngGridLabel(ctx, gridLabelText(lat, 'lat'), 0, p.y, cssW, cssH);
     });
   }
 
@@ -4135,20 +4142,43 @@ async function drawMapContent(ctx, cssW, cssH, opts = {}) {
     }
   });
 
-  for (const p of opts.letterPoints || []) {
-    const size = 22;
-    const pt = viewer.stageToScreen(p.x, p.y);
-    const img = await svgToImage(markerIconSvg('number', size, '#1f3550', p.letter));
-    ctx.drawImage(img, pt.x - size / 2, pt.y - size / 2, size, size);
-    if (opts.showAnswers) {
-      // beside the dot, or on its left when the right would run off the map
-      const box = { text: CoordSheet.answerText(p), size: 'small' };
-      ctx.font = `400 ${labelFontSizePx('small')}px "Segoe UI", Georgia, serif`;
-      const boxW = ctx.measureText(box.text).width + 14;
-      const right = pt.x + size / 2 + 4;
-      drawPngTextBox(ctx, box, right + boxW > cssW - 2 ? pt.x - size / 2 - 4 - boxW : right, pt.y, false);
-    }
+  const LETTER_PX = 22;
+  const letters = (opts.letterPoints || []).map(p => ({ p, pt: viewer.stageToScreen(p.x, p.y) }));
+  for (const { p, pt } of letters) {
+    const img = await svgToImage(markerIconSvg('number', LETTER_PX, '#1f3550', p.letter));
+    ctx.drawImage(img, pt.x - LETTER_PX / 2, pt.y - LETTER_PX / 2, LETTER_PX, LETTER_PX);
   }
+  if (opts.showAnswers && letters.length) {
+    // Each answer goes in the first spot round its dot that stays on the map and covers no other dot and no
+    // answer already placed (AI-300: right-or-left alone put a key's coordinates over a neighbouring point).
+    const fontPx = labelFontSizePx('small');
+    const taken = letters.map(({ pt }) => ({ x0: pt.x - LETTER_PX / 2 - 2, y0: pt.y - LETTER_PX / 2 - 2, x1: pt.x + LETTER_PX / 2 + 2, y1: pt.y + LETTER_PX / 2 + 2 }));
+    const onMap = r => r.x0 >= 2 && r.y0 >= 2 && r.x1 <= cssW - 2 && r.y1 <= cssH - 2;
+    const clear = r => taken.every(o => r.x1 <= o.x0 || o.x1 <= r.x0 || r.y1 <= o.y0 || o.y1 <= r.y0);
+    for (const { p, pt } of letters) {
+      const box = { text: CoordSheet.answerText(p), size: 'small' };
+      ctx.font = `400 ${fontPx}px "Segoe UI", Georgia, serif`;
+      const spots = coordAnswerSpots(pt, ctx.measureText(box.text).width + 14, fontPx + 8, LETTER_PX / 2 + 4);
+      const spot = spots.find(r => onMap(r) && clear(r)) || spots.find(onMap) || spots[0];
+      taken.push(spot);
+      if (opts.answerBoxes) opts.answerBoxes.push({ letter: p.letter, ...spot });
+      drawPngTextBox(ctx, box, spot.x0, (spot.y0 + spot.y1) / 2, false);
+    }
+    if (opts.answerBoxes) opts.answerBoxes.dots = taken.slice(0, letters.length);
+  }
+}
+
+/** Where a coordinates key's answer box (w x h) may sit round a dot at pt, `gap` from its centre, in the order tried:
+    right, left, above, below, then the four corners. Each is a rectangle { x0, y0, x1, y1 } in map pixels. */
+function coordAnswerSpots(pt, w, h, gap) {
+  const at = (x0, y0) => ({ x0, y0, x1: x0 + w, y1: y0 + h });
+  const midY = pt.y - h / 2;
+  return [
+    at(pt.x + gap, midY), at(pt.x - gap - w, midY),
+    at(pt.x - w / 2, pt.y - gap - h), at(pt.x - w / 2, pt.y + gap),
+    at(pt.x + gap - 6, pt.y - gap - h + 4), at(pt.x + gap - 6, pt.y + gap - 4),
+    at(pt.x - gap - w + 6, pt.y - gap - h + 4), at(pt.x - gap - w + 6, pt.y + gap - 4),
+  ];
 }
 
 /** Draws one worksheet blank: a numbered circle where the label sits, plus (on an answer key) the label's own text beside it. */
@@ -4738,7 +4768,9 @@ async function renderWorksheetPage({ version, versions, showAnswers, settings, d
   if (coords && currentSize.width && mapBox.w > 20 && mapBox.h > 20) {
     points = coordSheetPoints(mapBox.w, mapBox.h, version, coordEntries);
     canvas.coordPoints = points;
-    const mapCanvas = await renderWorksheetMapCanvas(mapBox.w, mapBox.h, dpr, { forceGrid: true, letterPoints: points, showAnswers });
+    const answerBoxes = [];
+    const mapCanvas = await renderWorksheetMapCanvas(mapBox.w, mapBox.h, dpr, { forceGrid: true, letterPoints: points, showAnswers, answerBoxes });
+    if (showAnswers) canvas.coordAnswerBoxes = { w: mapBox.w, h: mapBox.h, boxes: answerBoxes.slice(), dots: answerBoxes.dots || [] };
     ctx.drawImage(mapCanvas, mapBox.x, mapBox.y, mapBox.w, mapBox.h);
     ctx.strokeStyle = '#c9c6bc';
     ctx.lineWidth = 1;
@@ -4809,6 +4841,9 @@ function syncWorksheetType() {
   const coords = el('wsType').value === 'coords';
   el('wsWordBankWrap').hidden = coords;
   el('wsCoordsHint').hidden = !coords;
+  // the heading and the opening paragraph name the sheet being made (AI-300: a coordinates sheet was still headed "Numbered worksheet")
+  el('wsHeading').textContent = coords ? 'Coordinates worksheet & answer key' : 'Numbered worksheet & answer key';
+  el('wsNamesHint').hidden = coords;
 }
 
 function saveWorksheetSettings() {
@@ -4966,6 +5001,7 @@ async function printWorksheet() {
         const page = document.createElement('div');
         page.className = 'worksheetPage';
         if (canvas.coordPoints) page.dataset.coords = canvas.coordPoints.map(p => `${p.letter} ${CoordSheet.answerText(p)}`).join('; ');
+        if (canvas.coordAnswerBoxes) page.dataset.answerBoxes = JSON.stringify(canvas.coordAnswerBoxes);
         const img = document.createElement('img');
         img.alt = '';
         img.src = canvas.toDataURL('image/png');

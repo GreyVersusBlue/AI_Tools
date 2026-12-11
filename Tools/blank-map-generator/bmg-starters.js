@@ -61,7 +61,7 @@ export const STARTER_PROJECTS = [
     page: 'widescreen',
     preset: 'usa-48', style: 'land', borders: true,
     blurb: 'Two time slices, 1783 and 1803, shaded on today’s state borders: the United States bought Louisiana from France in 1803.',
-    note: 'Today’s state borders, not the borders of the time. The United States bought Louisiana from France in 1803 for $15 million, about 828,000 square miles. The purchase’s western edge was never clearly drawn; hatched states are only partly inside it. Maine was part of Massachusetts until 1820, and West Virginia part of Virginia until 1863. In 1783 Kentucky was part of Virginia and Tennessee part of North Carolina, and Vermont was disputed, until the early 1790s. Alabama and Mississippi are hatched because their Gulf coast was Spanish West Florida.',
+    note: 'Today’s state borders, not the borders of the time. The United States bought Louisiana from France in 1803 for $15 million, about 828,000 square miles. The purchase’s western edge was never clearly drawn; hatched states are only partly inside it. Maine was part of Massachusetts until 1820, and West Virginia part of Virginia until 1863. In 1783 Kentucky was part of Virginia and Tennessee part of North Carolina, and Vermont was disputed, until the early 1790s. Alabama and Mississippi are hatched because their Gulf coast was Spanish West Florida. Louisiana is shaded whole, but its Florida Parishes, east of the Mississippi and north of Lake Pontchartrain, were Spanish West Florida too and were not in the purchase; the United States took them in 1810. Only a strip of Texas and New Mexico was in the purchase, though they are hatched whole.',
     slices: [
       {
         name: '1783: the 13 states and the western border', year: 1783,
@@ -95,7 +95,7 @@ export const STARTER_PROJECTS = [
     page: 'widescreen',
     preset: 'mediterranean', style: 'land', borders: true,
     blurb: 'The Roman Empire near its greatest extent, about AD 117 under Trajan (not counting his short-lived eastern conquests), shaded on today’s countries, with five of its cities.',
-    note: 'Today’s countries, not the borders of the time, so the shading is approximate: solid countries lay mostly inside the empire about AD 117, under Trajan; hatched ones only in part. Trajan’s short-lived eastern provinces (Armenia and Mesopotamia), given up in 117–118, are not shaded. Byzantium was renamed Constantinople in AD 330.',
+    note: 'Today’s countries, not the borders of the time, so the shading is approximate: solid countries lay mostly inside the empire about AD 117, under Trajan; hatched ones only in part. Trajan’s short-lived eastern provinces (Armenia and Mesopotamia), given up in 117–118, are not shaded. Saudi Arabia is hatched for the province of Arabia Petraea, which reached into its northwest corner. Byzantium was renamed Constantinople in AD 330.',
     shade: [
       {
         names: ['Italy', 'France', 'Spain', 'Portugal', 'Greece', 'Turkey', 'Switzerland', 'Austria', 'Belgium', 'Luxembourg',
@@ -104,7 +104,7 @@ export const STARTER_PROJECTS = [
         color: 'red', pattern: 'solid', caption: 'Roman, AD 117',
       },
       {
-        names: ['United Kingdom', 'Germany', 'Netherlands', 'Hungary', 'Romania', 'Morocco', 'Algeria', 'Libya'],
+        names: ['United Kingdom', 'Germany', 'Netherlands', 'Hungary', 'Romania', 'Morocco', 'Algeria', 'Libya', 'Saudi Arabia'],
         color: 'red', pattern: 'hatch', caption: 'Partly Roman',
       },
     ],
@@ -145,7 +145,7 @@ export const STARTER_PROJECTS = [
     page: 'widescreen',
     preset: 'asia', style: 'land', borders: false,
     blurb: 'Mesopotamia, Egypt, the Indus Valley and Shang China, each labelled on its river with an approximate start date.',
-    note: 'Today’s countries are shaded, hatched, to show where each civilization grew up: Iraq, Egypt, Pakistan and China. Each civilization covered only the land along its river, not the whole country, and two reached past today’s borders: Mesopotamia into Syria, Turkey and Iran, and the Indus Valley civilization into northwest India and Afghanistan. The key names the rivers; the Huang He is the Yellow River. The dates are approximate, and historians give different ones.',
+    note: 'Today’s countries are shaded, hatched, to show where each civilization grew up: Iraq, Egypt, Pakistan and China. Each civilization covered only the land along its river, not the whole country, and two reached past today’s borders: Mesopotamia into Syria, Turkey and Iran, and the Indus Valley civilization into northwest India and Afghanistan. The key names the rivers; the Huang He is the Yellow River. The rivers themselves are not drawn: this map’s data has coastlines and borders but no rivers. The dates are approximate, and historians give different ones.',
     shade: [
       { names: ['Iraq'], color: 'red', pattern: 'hatch', caption: 'Tigris, Euphrates' },
       { names: ['Egypt'], color: 'gold', pattern: 'hatch', caption: 'Nile' },
