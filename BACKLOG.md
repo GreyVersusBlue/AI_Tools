@@ -12604,7 +12604,9 @@ where. New quick wins surfaced by future rounds go here.
 - **Done —** **Historical starter projects** (H03, AI-208, v749): Louisiana Purchase (1783 and 1803 slices), Roman
   Empire, Silk Road and River Valley Civilizations, shaded on today's borders from the data already shipped
   (`bmg-starters.js`; `HISTORY.md` has the calls).
-No Major Features remain open.
+- **Silk Road starter crop** (open, AI-300, 2026-12-11): the route sits in the bottom third because the `silk-road`
+  preset's south edge is 24 N. Do not change that preset's bounds: saved projects' labels would move (stage units come
+  from the preset's bounds). Add a new preset, or give the starter a view, with a lower south edge, then move the key.
 
 #### Moonshot / North Star
 
@@ -13635,6 +13637,9 @@ Major Features below, or find a genuinely new gap.
 - ~~**A timed "bee" mode**~~ (closed, not built: Devon, 2026-11-03): sudden-death elimination format with a visible
   countdown per question, matching how an actual geography bee competition
   runs (as opposed to the current self-paced practice format).
+- **Card and controls in one screen** (open, design call; AI-300, 2026-12-11): the question card fits each screen
+  (at most 1039 px at 1920x1080), but it starts 401 px down, below the controls, so the page scrolls for every
+  question. A present or full-screen mode (`_shared/stage.js`) would put the card alone on the projector.
 
 #### Moonshot / North Star
 

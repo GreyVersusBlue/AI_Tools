@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-302 polish batch ML-85 (selector line code): 066, 138, 012, 008, 027 and the home page (2026-12-11, `CACHE_VERSION` v841, built as v839 and moved above AI-296's v838 and the v840 on main; no decision numbers)
+## AI-302 polish batch ML-85 (selector line code): 066, 138, 012, 008, 027 and the home page (2026-12-11, `CACHE_VERSION` v842, built as v839 and moved above AI-296's v838, AI-299's v840 and AI-300's v841; no decision numbers)
 
 Verifier findings, each checked against the code first. **Already fixed, nothing changed:** 066's bank list follows the topic
 filter (`renderBank` filters); 137's panel and Steps heading are 24 px or more and its both-sides generator already excludes
@@ -44,6 +44,48 @@ sits inside the triangle's corner about 1.3 units from its vertex because the ax
   as it was always allowed to; the test uses short roles for the no-scroll claim.
 - Content check (Opus): 26 generated 066 problems (div-no-flip, sub-tops-bottoms) worked by hand, 855 swept for "n/1", the
   066 status wording and the 008 note: all pass. Not verified: nothing printed, no real projector.
+
+## AI-300 (selector line code): verifier polish for 046, 015, 086, 062 and 050 (MASTER-LIST ML-85, 2026-12-11, `CACHE_VERSION` v841, built as v838 and moved above AI-296's and AI-298's v838/v839 and AI-299's v840 on merge; no decision numbers)
+
+Small fixes the verifiers of H02, H03, H05, H09, H10 and H13 left. Each item was checked in the code first; several were already fixed.
+
+- **046, coordinates sheet.** A key's answer used to go right of its dot, or left at the edge, and could cover a neighbouring
+  point. Now it takes the first of eight spots round the dot (right, left, above, below, four corners) that stays on the
+  map and covers no other dot and no other answer (`coordAnswerSpots()`). The printed page carries the boxes in
+  `data-answer-boxes`, and `test:blank-map-coordsheet-smoke` checks both keys on world and usa-48. Grid labels on screen and
+  on paper now read like the answers ("20° S", "90° W", "0°", "180°"; they said "-20°"). A grid label is kept inside the map,
+  so the last meridian's label sits left of its line, and one that would then cover its neighbour (180° beside 135° E on a portrait world map) is left off. The worksheet panel is headed "Coordinates worksheet & answer key" on
+  a coordinates sheet, and the numbered sheet's paragraph hides. The suite has a 360 px check too.
+- **046, starters (H03).** The Louisiana Purchase note now covers the Florida Parishes. It also says only small parts of
+  Texas and New Mexico, at the disputed edge, were in the purchase, though both are hatched whole. The Roman Empire hatches
+  Saudi Arabia for Arabia Petraea, and the note says so (37 regions). The River Valley note says the rivers are not drawn,
+  because the data has none (no map data added).
+  **Not done: the Silk Road crop.** Changing the `silk-road` preset's bounds would move every saved Silk Road project's
+  labels: stage units come from `pixelSizeFor(preset.bounds)`. Moving the north edge alone to 60 also only letterboxes a
+  widescreen map: the route needs 88 degrees of longitude, so about 49 degrees of latitude show anyway. The route sits low
+  because the south edge is 24 N. The fix is a new preset (or a starter view with a lower south edge). That is left in
+  `BACKLOG.md` under 046.
+- **015.** The Voting Rights Act now "suspended" literacy tests where they were used. A 1970 law suspended them nationwide,
+  and 1975 made the ban permanent (it said "banned"). The Civil War timeline's Reconstruction band now has the 14th
+  Amendment (July 9, 1868) and "Reconstruction ends" (April 1877). The 12-event cap stays, so First Bull Run and Sherman's
+  March came out (the call: the five battles standards name are kept); the blurb now says 1857 to 1877. The map print's
+  strip keeps the poster width that prints largest of five (`MAP_POSTER_WIDTHS`) and less white above and below it
+  (`buildTimelinePoster(extra, tight)`). Strip titles went from 6.08 px to 6.98-10.09 px; `test:timeline-starters-smoke`'s
+  floor is now 6.0 px (DejaVu Sans prints Egypt at 6.39 px). Already fixed by AI-255: the pin merges and the "Thebes (Luxor)" label.
+- **086.** Energy, Renaissance, Triangle, Pottery and Soil are now 90-130 words with every link kept, so all 99 articles
+  are in the band. `test:wiki-race-corpus-graph` now checks all 99. Peek, Hint and their dialog titles have no emoji. The
+  two flags are a small inline SVG, because the emoji showed as boxes under DejaVu Sans. Already fixed: the Athens, Inca and
+  Thirteen Colonies wording, and Himalayas/Map/Compass are at 121-130 words.
+- **062.** Nothing changed. bi219 and bi232 were fixed in AI-242/AI-273. The card fits each screen: at most 1039 px at
+  1920x1080, and DR Congo is 762 px at 1024x768. But it starts 401 px down the page, below the controls, so the page
+  scrolls for every question, not only map cards. Fitting card and controls in one screen needs a present or full-screen
+  mode, which is a design call, so it is in `BACKLOG.md` under 062.
+- **050.** The conference committee cue says each chamber's conferees vote as a group: a majority of the 2 House members
+  and of the 3 Senate members. The election debrief adds 1824, when the House chose John Quincy Adams over Jackson.
+- A second model (Sonnet) checked every changed fact and sentence: 10 items across `tlb-starters.js`, `bmg-starters.js`,
+  `crcg-templates.js` and five 086 articles. Its notes on the VRA, 1877, New Mexico, 1824 and Triangle's "strongest" were
+  taken.
+- Not verified: nothing printed on paper.
 
 ## AI-299 polish (selector line code, MASTER-LIST ML-85): 055, 063, 040 and 135 verifier fixes (2026-12-11, `CACHE_VERSION` v840; no decision numbers)
 

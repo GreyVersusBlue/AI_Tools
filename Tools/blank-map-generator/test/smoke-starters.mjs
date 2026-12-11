@@ -143,7 +143,7 @@ ok(reloaded && reloaded.data.labels.length >= 45, 'the sample reopens with its l
 // also means every shaded name resolved (starters.test.mjs holds the names to the data without a browser).
 const HISTORICAL = [
   { i: 3, name: 'Louisiana Purchase', preset: 'usa-48', regions: 26, labels: 2, keyRows: 3, slices: ['1783', '1803'] },
-  { i: 4, name: 'Roman Empire', preset: 'mediterranean', regions: 36, labels: 5, keyRows: 2 },
+  { i: 4, name: 'Roman Empire', preset: 'mediterranean', regions: 37, labels: 5, keyRows: 2 }, // 37 since AI-300 hatched Saudi Arabia (Arabia Petraea)
   { i: 5, name: 'Silk Road', preset: 'silk-road', regions: 0, labels: 0, lines: 1, numbered: 7, keyRows: 8 },
   { i: 6, name: 'River Valley Civilizations', preset: 'asia', regions: 4, labels: 4, keyRows: 4 },
 ];
