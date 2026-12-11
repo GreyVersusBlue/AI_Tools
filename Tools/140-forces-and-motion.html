@@ -602,7 +602,9 @@
     validate: function (v) {
       function num(x, d) { return typeof x === 'number' && isFinite(x) ? x : d; }
       var c = M.clampParams({ m: num(v.m, M.LIMITS.m.value), F: num(v.F, M.LIMITS.F.value), mu: num(v.mu, M.LIMITS.mu.value), pushing: v.pushing !== false });
-      var rel = typeof v.release === 'number' && isFinite(v.release) && v.release > 0 ? SimKit.roundTo(SimKit.clamp(v.release, M.STEP_S, 10), M.STEP_S) : null;
+      /* a release lets go of a push: with the push off there is nothing to let go, so a hand-made link with both opens
+         (and shares again) as the push off and no release, not as the push on (AI-297) */
+      var rel = c.pushing && typeof v.release === 'number' && isFinite(v.release) && v.release > 0 ? SimKit.roundTo(SimKit.clamp(v.release, M.STEP_S, 10), M.STEP_S) : null;
       return { m: c.m, F: c.F, mu: c.mu, pushing: c.pushing, accel: v.accel === true, release: rel };
     },
     title: 'Share this cart',
