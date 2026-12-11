@@ -15106,6 +15106,34 @@ every block, the four new presets in a "Start from" menu, the dispersion note, p
   share link through `SimKit.state` only if wanted (registry `share`, inline-sinks baseline, the handoffs/rollover suites).
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-147.
 
+### 149 — Circuit Builder
+
+*`Tools/149-circuit-builder.html`, support in `Tools/circuit-builder/`. Improvement list S07 (science.md "### S07"), part 1
+of the spec's three shipped 2026-12-10 (AI-285, v824): the solver (`cb-solver.js`, `CircuitSolver`: every part type, the
+meters, blown bulbs, the open, short and floating warnings, the current in every wire), the seven preset netlists
+(`cb-presets.js`, `CircuitPresets`) and the page drawing them read-only (bulb brightness, current arrows, banners, the
+numbers on every part, schematic symbols, a part's readouts by click or Tab and Enter, the switch, the Rules card,
+snapshot, fullscreen): see HISTORY.*
+
+- **Part 2 — building a circuit.** The tray in the stage's bottom 100 px (it holds the conventional-current key now: move
+  the key to the side column), placing by drag and by Enter at a roving grid cursor (`SimKit.drag`), R to rotate, wires by
+  drag and by `W` then arrows, Delete, Clear board, the "Battery voltage" and "Resistor value" choices, 40 parts and 120
+  wire edges at most, each action announced. The solver already takes any netlist the board can make (the pure suite runs
+  400 random board circuits through Kirchhoff's laws) and returns `floating` for a part with no path to a battery. What part
+  2 must add to the drawing: a label side for a part the teacher places (the presets name theirs, `label`; the page's
+  default is below a level part and right of an upright one, and nothing yet moves a label off a neighbour), the banner
+  over row 0 (the presets keep row 0 empty), and an empty board's wording (`solve()` says `open` with no battery).
+  Extend `smoke-circuit-builder.mjs`'s layout loop to built boards, and add the spec's smoke item (place, rotate, wire
+  and solve a series pair by pointer and again by keyboard only; Delete removes).
+- **Part 3 — motion, blown bulbs, predict, print, share.** Current as dots moving from the battery's + (`SimKit.loop`; under
+  reduced motion the arrowheads part 1 draws, plus an I label on each part); blown bulbs on the stage (the solver returns
+  `blown` and takes `value.blown` back in, so "Replace bulbs" is clearing that flag; no preset blows one, so part 1 draws
+  none) with the "A bulb has blown" banner; the three predict questions; the printed blank board and table through
+  `SimKit.mountPrint` with Preview and the `smoke-preview-adopters` entry; the `?circuit=` link through `SimKit.state`
+  (registry `share: { param: 'circuit' }`, an inline-sinks baseline line, the handoffs and rollover suites). The spec's
+  fullscreen screenshot and second-model review of any new wording.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-148.
+
 ## Deferred notes moved from index.html (AI-75)
 
 These were an HTML comment at the top of `index.html`, removed in AI-75 (2026-11-17) so the page stops shipping dev notes to every visitor. Text is verbatim. Note 4 is no longer enforced by anything on the page; `check:index` and `build:index` hold the generated rows.

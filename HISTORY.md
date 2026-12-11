@@ -9,6 +9,61 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-285 S07 part 1 (selector line code): new tool 149 Circuit Builder, the solver and the seven preset circuits drawn read-only (improvement list row 141, 2026-12-10, `CACHE_VERSION` v824, built above main's v823; no decision numbers)
+
+Part 1 of the spec's three (its split point: solver + suite + preset netlists rendered read-only). Building a circuit (part
+2) and the moving dots, blown bulbs on the stage, predict, print and the share link (part 3) are in BACKLOG.md's 149 section.
+The spec's "Where things stand" held: no circuit, solver or editor code existed, and the sim kit was there to stand on.
+
+- **`Tools/circuit-builder/cb-solver.js`** (`CircuitSolver`, precached, pure): the whole of the spec's solver, so parts 2 and
+  3 add no physics. Nodes joined by wires, closed switches and ammeters are one node; modified nodal analysis with one
+  unknown current per battery; Gaussian elimination with partial pivoting; ground at the first battery's `b` in each
+  connected piece; bulbs 10 ohm rated 4.5 V, blown over 6.75 V and solved again; the voltmeter 10 megaohm; `short` over 5 A,
+  `open` under 1 microamp from every battery, `floating` for a part with no path to a battery. `solve()` also returns
+  `wireI` (the current in every wire, for the arrows and part 3's dots) and `floating`; `glow()`, `summary()` and `fmt()`
+  are the display helpers.
+- **Three calls that differ from the spec's wording, each so the numbers on screen are the textbook ones.** (1) The
+  battery's internal resistance is 1e-9 ohm, not 0.001: at 0.001 a 10 ohm bulb on 4.5 V carries 0.44996 A, and the spec also
+  says internal resistance must not be in the teacher-visible numbers. As a row entry in the battery's own equation (not a
+  1000 S conductance) it still keeps a shorted battery and two batteries side by side from being singular. (2) `gmin` goes
+  only on pieces with no battery: on every node it leaks about 1e-8 A out of a live circuit, more than the 1e-9 A the
+  spec holds Kirchhoff's current law to. The spec's mutant (drop gmin) still fails: a floating piece becomes NaN. (3) All
+  bulbs over 6.75 V in one pass blow together. Reverse any of these in `cb-solver.js`'s constants and header.
+- **The current in a wire, a closed switch and an ammeter** is not in the nodal equations, so it comes afterwards from
+  Kirchhoff's current law in two steps: wires shrunk to points and each closed switch and ammeter one equal small
+  resistance (two ammeters side by side read half each; an ammeter bypassed by a wire reads 0), then each unit of wire one
+  equal small resistance. That is the limit of wire << meter << everything else, and it is what an ammeter reading is.
+- **`npm run test:circuit-builder`** (pure): every Done-when number; two checkers that share nothing with nodal analysis,
+  Kirchhoff's laws applied to the answer (400 random board circuits on the 18 by 10 grid with bridges, stray parts and
+  wires, meters and second batteries: 100+ live, 40+ shorted, 20+ open, 20+ floating; the spec asks for 200) and a
+  series-parallel reduction by hand (300 random trees compared part by part, blown bulbs included); the wire-current
+  cases; the presets as legal boards; and 30 mutants, each killed (the spec's three, the battery's sign, gmin and a 0 ohm
+  voltmeter, among them). `fmt()` first had a 7-figure snap that a mutant showed did nothing; it is a 4e-9 nudge now.
+- **149.** On the sim kit, laid out like 148, with no loop (nothing moves yet). One 900 by 600 SVG: the 180 grid points,
+  the wires with an arrowhead on every unit that carries current (conventional current, and the key under the board says
+  so; none in a short), the parts as pictures or, by a toggle, schematic symbols (long plate +), bulbs filled, haloed and
+  rayed by `glow()`, a label by each part (its name; the battery's voltage, a resistor's ohms, a switch's state and a
+  meter's reading always; V, I, R and P on every part by the "Show the numbers on every part" toggle), and the spec's two
+  banners. A shorted battery says "shorted", carries a warning sign, and shows no current or voltage number anywhere. Every
+  part is a button: click, or Tab and Enter, gives its voltage, current, resistance, power and drawn brightness in the side
+  column; on the switch the same press opens or closes it. The circuit menu is a native select in the side column (so it
+  stays in fullscreen), not kit radios: seven long names took the whole column. Battery current, total power and
+  equivalent resistance are always shown; the Rules card has the spec's four; a model note says what is simplified.
+  Nothing stored. `npm run test:circuit-builder-smoke` (port 9384): 105 checks, green with the default fonts and with
+  DejaVu only, including a layout loop over 120 states at 1280x720, 1920x1080 and 1024x768, no sideways scroll at 360 px,
+  axe clean in both themes.
+- **Second-model check (Opus) of every sentence, label and rule: 41 items, 5 changed.** An open circuit's equivalent
+  resistance read "None" (now "Infinite: no complete loop"); a shorted battery's voltage readout showed 0.00 V, which is
+  the hidden internal resistance showing (now a dash); the home-page comment "Series dims; parallel does not." is false
+  against the page's own presets (now "In series, bulbs share the voltage."); the model note now says the battery is
+  ideal; the parallel preset's sentence gives the 0.600 A sum. The battery's minus mark is now level whichever way a
+  battery lies (it only looked right because every preset's battery is upright).
+- **Not built in part 1, by the split:** placing, wiring and deleting; the tray; moving dots; blown bulbs on the stage (no
+  preset can blow one); predict; print; the share link (so no registry `share`, no inline-sinks line). 087's `FRAME_TOOLS`
+  is the Operator's.
+- **Not verified:** a real projector; a touch screen; a screen reader on the parts' names. The label placement is only
+  proven for the seven presets (each names its sides); a board a teacher builds will need more.
+
 ## AI-281 (selector line code): 024's wordy prompts no longer cover Exit and the turn-and-talk timer in fullscreen (fix for AI-272, 2026-12-10, `CACHE_VERSION` v823, built as v822 and moved above AI-280's v822; no decision numbers)
 
 AI-272's verifier found 5 of the 96 built-in prompts overflowing the stage at 1280x720. With each prompt's teaching note
