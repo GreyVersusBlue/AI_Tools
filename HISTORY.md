@@ -56,6 +56,10 @@ The last of the spec's three parts, plus the part 2 verifier's carry-overs.
   (port 9392): Build mode, the reachable-badge sweep, two tabs, the link and five bad links, print at one page (preview = PDF)
   for each web light and dark, layout of teacher webs (24 species, seven producers, a chain of five) at three sizes, 360 px,
   axe with the panel open. Green with the default fonts and DejaVu only.
+- **What did not work.** Taller writing lanes on the sheet (0.85 in rather than 0.62 in) put the Pond, Forest and a
+  teacher's web on two pages in Chromium's PDF, though the preview looked half empty; they stay 0.62 in. A first full
+  soft reset of this branch onto a `main` that had moved would have reverted AI-284's work in one commit; it was caught
+  before any merge and the branch rebuilt on its own base.
 - **Not verified.** Nothing printed on paper. A teacher's web with many species in one row is drawn smaller as a whole (seven
   producers in a row are about a third of full size), so its text is under 24 px; the presets are all at full size. Browsers
   other than Chromium. No real second device opened a share link.
