@@ -225,7 +225,8 @@ try {
   const s1 = await page.evaluate(() => window.fw.state.cx.squid);
   ok(s1 < s0 - 20, 'dragging squid left slides it along its row: ' + s0.toFixed(1) + ' to ' + s1.toFixed(1));
   eq((await fwS()).removed, [], 'and takes nothing out');
-  ok(Math.abs(await page.evaluate(() => document.querySelector('[data-id="squid"]').getBoundingClientRect().top) - sq.y) < 60, 'it stays in its row (the drag is sideways only)');
+  /* part 3 (AI-286): the tags are taller (84), so this compares the tag's centre with where it was, not its top */
+  ok(Math.abs(await page.evaluate(() => { const r = document.querySelector('[data-id="squid"] .fw-box').getBoundingClientRect(); return r.top + r.height / 2; }) - sq.y) < 2, 'it stays in its row (the drag is sideways only)');
 
   /* ── Play at 1x: a round each 1.2 s, then it stops ── */
   await page.evaluate(() => window.fw.setRemoved(['krill']));

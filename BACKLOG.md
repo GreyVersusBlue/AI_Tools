@@ -15019,14 +15019,11 @@ negative normal force): see HISTORY.*
 
 *`Tools/141-food-web.html`, support in `Tools/food-web/`. Improvement list S09 (science.md "### S09"): part 1 shipped
 2026-12-07 (AI-235, v775: the model, the Ocean web, remove/ripple), part 2 2026-12-10 (AI-263, v805: the Pond and Forest webs,
-the Web select, routed skip-row arrows, the Energy pyramid tab with its two sliders, predict questions (b) and (c)): see
-HISTORY. Part 3 is what is left.*
+the Web select, routed skip-row arrows, the Energy pyramid tab with its two sliders, predict questions (b) and (c)), part 3
+2026-12-10 (AI-286, v825: Build my own on a 24-organism palette, the key `food-web:custom:v1` merged by species across tabs,
+the `?web=` link, the one-page print sheet with Preview, 28 px badges, 24 px side notes, the Pond question): see HISTORY. All
+three parts of the spec are built.*
 
-- **Part 3 — Build mode, storage and print.** "Build my own" with the 24-organism palette and the "Eats" checklist (lower
-  levels only); the key `food-web:custom:v1` (teacher content) and `share: { param: 'web' }` in the registry, through
-  `WebModel.validate` (the link carries the same object), with an inline-sinks baseline line and `test:handoffs`; the print
-  sheet (blank lane diagram with a word bank, the "If ____ is removed" frame, a blank pyramid) and its `smoke-preview-adopters`
-  entry. Smoke: Build adds a species and offers only lower-level food; link round-trip.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 

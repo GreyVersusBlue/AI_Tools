@@ -9,6 +9,57 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-286 (selector line code): 141 Food Web part 3, Build my own, the saved web, the share link and the printed sheet (improvement list S09, 2026-12-10, `CACHE_VERSION` v825; no decision numbers)
+
+The last of the spec's three parts, plus the part 2 verifier's carry-overs.
+
+- **Build my own** is the Web picker's fourth choice. `Tools/food-web/fw-custom.js` (`CustomWeb`, pure) holds the palette
+  of 24 the spec asks for: the seven producers it names (kelp is new, with a drawing) and seventeen animals (the sea urchin,
+  which grazes kelp, is the other new drawing), in five groups; no person, no pet. An animal is added with its food ticked;
+  the food checklist offers only what cannot make a loop (never the species itself or anything that eats it, directly or
+  through others). **Call made: "only lower-level species" is read as "only food that would sit below it"**, because a
+  literal "strictly lower level than its level now" would stop a rabbit-level animal ever eating a mouse-level one; every
+  choice offered, ticked, leaves the species above its food, which the suite checks. An animal cannot be left with no food,
+  and a species that is some animal's only food is not deleted (the message names the animal). **Call made: a web is at most
+  5 levels tall** (`WebModel.LIMITS.levels`, also enforced on links): the pyramid's layout and its exact kcal text are built
+  for five, the presets are all five, and the page says why food chains are short. Taller is refused with that reason.
+- **Storage.** One key, `food-web:custom:v1` (teacher content, not student data, so the rollover keeps it), through
+  `Store`, in the registry with `share: { param: 'web' }`. **Two tabs never delete each other's species**: every edit is an
+  operation (`CustomWeb.apply(disk, op)`: add, food, delete, name, replace) applied to the web as it is on disk at that
+  moment, never the web the tab holds, and `Store.onChange` redraws the other tab (keeping positions, focus on a checkbox and
+  what is taken out). An edit of a species deleted in the other tab is refused with a sentence. This is AI-282's rule for
+  057, by species id instead of key id.
+- **The link.** Share my web sends the stored shape as `?web=`; `Share.receive` validates it with `WebModel.validate`
+  (24 species, species names of 30 characters, food only from the web, no loops, 5 levels, levels recomputed). **Call made:
+  a link never silently replaces a saved web**: with no saved web, or the same one, it is saved; over a different saved web
+  it opens unsaved, editing off, with Save it as my web and Back to my saved web.
+- **Print.** Preview pages and Print sheet build one Letter page through the print kit (`print-area.css`, `PrintKit.preview`,
+  wired as 145 is): the web showing as blank lanes with an alphabetical word bank, the decomposers line, the "If ____ is
+  removed, then ____ may ____ because ____" frame on three lines, and a blank pyramid with the producers' energy and the
+  transfer rule as set on the Energy pyramid tab. Entry in `smoke-preview-adopters.mjs`.
+- **Carry-overs.** The ripple badges are 28 logical px, 24 px or more as drawn at 1280x720 (they were 18, 15.6 px): rows 2 to 5
+  start just after their own "Level N" (only level 1 clears "Producers"), the tag and badge padding is tighter, tags are 84 tall
+  (system-ui's line box is about 1.45 em here) with a 9 px arrowhead for the narrower strip, and **the badge for the "slight"
+  status says "may dip"** (a side note says it means "may decrease a little"; the ripple list and descriptions keep the long
+  words), because three 21-character badges cannot share a row at 28 px. The suite checks every row state a preset can
+  reach (every set of species taken out, every round: 290 row states) at full size under both fonts. The side notes are 24 px.
+  The Pond web has its own question (water fleas disappear: the minnow, whose only food they are, may disappear next); the
+  energy question is asked from the Energy pyramid tab on any web.
+- **Deliberate changes to old assertions.** `smoke-food-web.mjs`: the picker has four choices, and the energy question is
+  reached from the pyramid tab (Pond asks its own). `fw-model.test.mjs`: a random web more than 5 levels tall is now refused
+  with that reason (it asserted every random web valid). Preview and Print are in the side column, as on 139 and 145: in the
+  toolbar they wrapped it and pushed the stage off a 1280x720 screen, and Tab must still go from Fullscreen into the
+  species. The drag check in that suite compares the tag's centre, not its top, with where it was (the tags are taller).
+- **Tests.** `npm run test:food-web-custom` (pure: every edit and refusal, loops never kept, the two-tab rule, the stored shape,
+  and a checker of the ripple on 300 random webs built only through `apply`, against an independent copy of the spec's rules,
+  with species nothing eats, many producers and one producer under everything; 9 mutants). `npm run test:food-web-build`
+  (port 9392): Build mode, the reachable-badge sweep, two tabs, the link and five bad links, print at one page (preview = PDF)
+  for each web light and dark, layout of teacher webs (24 species, seven producers, a chain of five) at three sizes, 360 px,
+  axe with the panel open. Green with the default fonts and DejaVu only.
+- **Not verified.** Nothing printed on paper. A teacher's web with many species in one row is drawn smaller as a whole (seven
+  producers in a row are about a third of full size), so its text is under 24 px; the presets are all at full size. Browsers
+  other than Chromium. No real second device opened a share link.
+
 ## AI-282 (selector line code): 057's saved keys survive a second tab (fix for AI-274, 2026-12-10, `CACHE_VERSION` v824; no decision numbers)
 
 AI-274's verifier found data loss: every write put the whole library a tab held in memory on disk, and the page never

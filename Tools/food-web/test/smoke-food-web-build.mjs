@@ -77,7 +77,9 @@ function measure() {
   texts.forEach(t => { if (!inside(t.r, sr, 0.5)) out.push('outside the picture: ' + t.s); });
   for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) if (hit(texts[i].r, texts[j].r)) out.push('overlap: ' + texts[i].s + ' / ' + texts[j].s);
   const tags = [...svg.querySelectorAll('.fw-tag')].map(g => ({ id: g.dataset.id, g, r: g.querySelector('.fw-box').getBoundingClientRect() }));
-  tags.forEach(t => t.g.querySelectorAll('text').forEach(x => { if (!inside(x.getBoundingClientRect(), t.r, -1)) out.push('text outside its tag: ' + t.id); }));
+  /* inside its tag with a margin of half a logical px as drawn (a crowded row of a teacher's web is drawn smaller, and a
+     tag drawn at a third of its size rounds to the pixel) */
+  tags.forEach(t => { const m = 0.5 * (window.fw.tag(t.id).scale || 1) * sr.width / 900; t.g.querySelectorAll('text').forEach(x => { const q = x.getBoundingClientRect(); if (!inside(q, t.r, -m)) out.push('text outside its tag: ' + t.id + ' "' + x.textContent + '" ' + [q.left - t.r.left, t.r.right - q.right, q.top - t.r.top, t.r.bottom - q.bottom].map(v => v.toFixed(2)).join('/') + ' m ' + m.toFixed(2)); }); });
   for (let i = 0; i < tags.length; i++) for (let j = i + 1; j < tags.length; j++) if (hit(tags[i].r, tags[j].r)) out.push('tags overlap: ' + tags[i].id + ' / ' + tags[j].id);
   const lanes = [...svg.querySelectorAll('.fw-lane')].map(t => t.getBoundingClientRect());
   tags.forEach(t => lanes.forEach(l => { if (hit(t.r, l)) out.push('tag on a Level label: ' + t.id); }));
@@ -185,8 +187,8 @@ try {
   eq(await disk(page), { v: 1, data: { name: 'My web', species: [
     { id: 'grass', name: 'Grass', kind: 'producer', eats: [] }, { id: 'oak', name: 'Oak', kind: 'producer', eats: [] },
     { id: 'rabbit', name: 'Rabbit', kind: 'consumer', eats: ['grass'] }, { id: 'caterpillar', name: 'Caterpillar', kind: 'consumer', eats: ['oak'] },
-    { id: 'mouse', name: 'Mouse', kind: 'consumer', eats: ['oak', 'caterpillar'] }, { id: 'fox', name: 'Fox', kind: 'consumer', eats: ['mouse', 'rabbit'] }] } },
-  'the web is saved in food-web:custom:v1, in the stored shape and nothing else');
+    { id: 'mouse', name: 'Mouse', kind: 'consumer', eats: ['oak', 'caterpillar'] }, { id: 'fox', name: 'Fox', kind: 'consumer', eats: ['rabbit', 'mouse'] }] } },
+  'the web is saved in food-web:custom:v1, in the stored shape and nothing else (food in the checklist\'s order, by level)');
 
   /* only lower-level food is offered */
   await page.selectOption('#editSel', 'caterpillar');
@@ -194,16 +196,20 @@ try {
   eq(offer, ['grass', 'oak', 'rabbit'], 'the caterpillar is offered grass, oak and rabbit: not itself, the mouse or the fox, which eat it');
   const lower = await page.evaluate(offer => offer.map(f => {
     const w = JSON.parse(JSON.stringify(window.fw.readDisk()));
-    w.species.find(s => s.id === 'caterpillar').eats.push(f);
+    const c = w.species.find(s => s.id === 'caterpillar');
+    if (!c.eats.includes(f)) c.eats.push(f);
     const L = window.WebModel.levels(w);
     return L[f] < L.caterpillar && window.WebModel.validate(w) !== null;
   }), offer);
   ok(lower.every(Boolean), 'every food offered, ticked, sits at a lower level than the caterpillar and leaves a valid web');
-  await page.uncheck('#editEatsList input[value="oak"]');
-  ok(/must eat something/.test(await msg(page)) && await page.isChecked('#editEatsList input[value="oak"]'), 'unticking an animal\'s only food is refused and the tick comes back');
+  await page.focus('#editEatsList input[value="oak"]');
+  await page.keyboard.press('Space');
+  await settle(page, 60);
+  ok(/must eat something/.test(await msg(page)) && await page.isChecked('#editEatsList input[value="oak"]'), 'unticking an animal\'s only food (Space, keyboard) is refused and the tick comes back');
+  eq(await page.evaluate(() => document.activeElement.value), 'oak', 'and the keyboard is still on that box after the redraw');
   await page.check('#editEatsList input[value="grass"]');
   ok(/Caterpillar now eats grass/.test(await msg(page)), 'ticking more food saves it and says so');
-  eq((await disk(page)).data.species.find(s => s.id === 'caterpillar').eats, ['oak', 'grass'], 'on disk too');
+  eq((await disk(page)).data.species.find(s => s.id === 'caterpillar').eats, ['grass', 'oak'], 'on disk too');
   await page.selectOption('#editSel', 'rabbit');
   await page.click('#delBtn');
   eq([await tagIds(page), (await disk(page)).data.species.find(s => s.id === 'fox').eats], [['grass', 'oak', 'caterpillar', 'mouse', 'fox'], ['mouse']], 'Delete takes the rabbit out of the web and off the fox\'s food');
@@ -218,7 +224,8 @@ try {
   await add(page, 'hawk', ['snake']);
   eq(await page.evaluate(() => window.WebModel.byLevel(window.fw.web()).length), 5, 'a web five levels tall');
   await page.selectOption('#editSel', 'fox');
-  await page.check('#editEatsList input[value="hawk"]');
+  await page.click('#editEatsList input[value="hawk"]');
+  await settle(page, 60);
   ok(/more than 5 levels/.test(await msg(page)) && !(await disk(page)).data.species.find(s => s.id === 'fox').eats.includes('hawk'), 'food that would make a sixth level is refused, with the reason, and not saved');
   /* the name */
   await page.fill('#webName', 'Back field');
@@ -298,8 +305,10 @@ try {
       if (r.width && !inside(r, ar)) out.push('outside the sheet: ' + e.className + ' ' + e.textContent.slice(0, 20));
       if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') out.push('overflows its box: ' + (e.className || e.tagName) + ' ' + e.textContent.slice(0, 20));
     });
-    const blocks = [...area.querySelectorAll('.fws h1, .fws h2, .fws-who, .fws-bank, .fws-lanes, .fws-frame, .fws-pyr')].map(e => [e.className || e.tagName, e.getBoundingClientRect()]);
+    const els = [...area.querySelectorAll('.fws h1, .fws h2, .fws-who, .fws-bank, .fws-lanes, .fws-frame .fws-line, .fws-pyr')];
+    const blocks = els.map(e => [e.className || e.tagName, e.getBoundingClientRect()]);
     for (let i = 0; i < blocks.length; i++) for (let j = i + 1; j < blocks.length; j++) {
+      if (els[i].contains(els[j]) || els[j].contains(els[i])) continue;
       const a = blocks[i][1], b = blocks[j][1];
       if (a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5) out.push('overlap: ' + blocks[i][0] + ' / ' + blocks[j][0]);
     }
@@ -441,7 +450,7 @@ try {
 
   /* ── axe with the panel open, both themes ── */
   await page.evaluate(() => window.fw.setWeb('custom', true));
-  await page.selectOption('#editSel', 'fox');
+  await page.selectOption('#editSel', 'hawk');
   await page.selectOption('#addSel', 'kelp').catch(() => {});
   const scanLight = await a11yScan(page);
   eq(scanLight.map(v => v.id + ': ' + v.nodes.join(', ')), [], 'axe is clean with the build panel open (light)');
@@ -449,7 +458,7 @@ try {
   await page.reload();
   await settle(page, 300);
   await page.selectOption('#webSel', 'custom');
-  await page.selectOption('#editSel', 'fox');
+  await page.selectOption('#editSel', 'hawk');
   const scanDark = await a11yScan(page);
   eq(scanDark.map(v => v.id + ': ' + v.nodes.join(', ')), [], 'axe is clean with the build panel open (dark)');
   /* Start over asks first, then empties the web and removes the key */

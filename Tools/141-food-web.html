@@ -80,6 +80,9 @@
   .app-header { margin-bottom: 0.6rem; }
   .app-header .sub, .app-header .back-link { font-size: 1.05rem; }
   .sim-stage { background: var(--card); }
+  /* part 3 added "Build my own" to the Web picker; a 6 px gap keeps the toolbar on one row at 1280 under DejaVu too, so the
+     stage stays whole on a 1280x720 screen */
+  #bar { gap: 6px; }
 
   /* the picture's own colours, scoped to the picture (no new :root tokens) */
   #svg { --fw-prod: #dcefd6; --fw-anim: #dce8f5; --fw-down: #fbe0dc; --fw-up: #d9f0dc; --fw-band: rgba(31, 58, 95, 0.05); }
@@ -88,7 +91,7 @@
      Since part 3 the badges are 28 too: a badge is only as wide as the longest status its species can
      reach in its web (a producer is never "may decrease a little"), and the suite holds every preset row
      at full size with those */
-  #svg text { fill: var(--ink); font-size: 28px; }
+  #svg text { fill: var(--ink); font-size: 28px; text-rendering: geometricPrecision; }
   #svg .fw-name { font-size: 28px; font-weight: 700; }
   #svg .fw-badge-text { font-size: 28px; }
   #svg .fw-title { font-size: 28px; font-weight: 700; }
@@ -96,7 +99,7 @@
   .fw-bar { stroke: var(--ink); stroke-width: 2.5; fill: var(--fw-anim); }
   .fw-bar-1 { fill: var(--fw-prod); }
   .fw-tabs { display: inline-flex; gap: 0; border: 2px solid var(--line-strong); border-radius: 10px; overflow: hidden; }
-  .fw-tabs [role="tab"] { min-height: 44px; padding: 0.3rem 0.9rem; border: 0; background: var(--card); color: var(--ink); font: inherit; font-size: 1.1rem; font-weight: 600; cursor: pointer; }
+  .fw-tabs [role="tab"] { min-height: 44px; padding: 0.3rem 0.7rem; border: 0; background: var(--card); color: var(--ink); font: inherit; font-size: 1.1rem; font-weight: 600; cursor: pointer; }
   .fw-tabs [role="tab"][aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
   .fw-tabs [role="tab"]:focus-visible { outline: 3px solid var(--ink); outline-offset: -5px; }
   .fw-band { fill: var(--fw-band); }
@@ -133,7 +136,7 @@
   .fw-rounds ul { margin: 0.15rem 0 0; padding-left: 1.1rem; list-style: disc; }
   .fw-rounds ul li { margin-bottom: 0.25rem; }
   .fw-empty { margin: 0; font-size: 1.5rem; color: var(--muted); }
-  .fw-note { margin: 0; font-size: 1.5rem; line-height: 1.3; color: var(--muted); }
+  .fw-note { margin: 0; font-size: 1.5rem; line-height: 1.4; color: var(--muted); }
 
   /* Build my own: the panel in the side column (24 px, like the rest of the column) */
   .fw-build { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.6rem 0.75rem; border: 2px solid var(--line-strong); border-radius: 10px; background: var(--card); font-size: 1.5rem; }
@@ -146,7 +149,9 @@
   .fw-checks input { width: 1.4rem; height: 1.4rem; flex: none; }
   .fw-build .sim-btn { font-size: 1.5rem; }
   .fw-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  .fw-msg { margin: 0; font-size: 1.5rem; overflow-wrap: anywhere; }
+  .fw-print { margin: 0; }
+  .fw-print .sim-btn { font-size: 1.5rem; }
+  .fw-msg { margin: 0; font-size: 1.5rem; line-height: 1.4; overflow-wrap: anywhere; }
   .fw-msg:empty { display: none; }
   .fw-msg.fw-err { color: var(--err); font-weight: 600; }
 
@@ -199,8 +204,6 @@
     <button type="button" class="sim-btn" id="ask">Predict</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
-    <button type="button" class="secondary sim-btn" id="preview">Preview pages</button>
-    <button type="button" class="sim-btn" id="print">Print sheet</button>
   </div>
   <div id="simApp" class="sim-app">
     <div id="stage" class="sim-stage paper-sheet">
@@ -209,6 +212,8 @@
     <div id="panel" class="sim-side">
       <div id="outs"></div>
       <div id="pyrControls" hidden></div>
+      <p class="fw-row fw-print"><button type="button" class="secondary sim-btn" id="preview">Preview pages</button>
+      <button type="button" class="sim-btn" id="print">Print sheet</button></p>
       <p class="fw-msg fw-err" id="linkMsg" role="alert"></p>
       <section class="fw-build" id="buildPanel" aria-labelledby="buildTitle" hidden>
         <h2 id="buildTitle">Build my own web</h2>
@@ -248,6 +253,7 @@
         <ol class="fw-rounds" id="rounds"></ol>
       </section>
       <p class="fw-note">Press a species (or Tab to it and press Enter) to take it out or put it back. The arrow keys slide it along its row.</p>
+      <p class="fw-note">A badge says what may happen to that species: “may dip” means it may decrease a little.</p>
       <p class="fw-note">Level = one more than the highest level it eats. Arrows show energy moving from the food to the eater. Decomposers break down remains from every level.</p>
       <p class="fw-note" id="pyrNote" hidden>Each level holds the energy at the producers times the transfer efficiency once for every step up: level k gets E × (efficiency)<sup>k−1</sup>.</p>
       <p class="fw-note" id="webNote"></p>
@@ -282,7 +288,7 @@
   var X0 = 112, X1 = 856;              /* where tags may sit along a row (X0 is moved to just after the measured "Level N") */
   var XL = {};                         /* each row's own start: just after its own label (part 3: only level 1 has to clear "Producers") */
   var Y0 = 56, Y1 = 530;               /* the rows, top to bottom */
-  var TAG_H = 76, PAD = 8, ICON = 40, GAP = 10;
+  var TAG_H = 84, PAD = 8, ICON = 40, GAP = 6;
   var DEC_Y = 544, DEC_H = 46, TRUNK_X = 878;
   var ROUND_S = 1.2;
 
@@ -342,7 +348,10 @@
     }
   }
 
-  function badgeWords(status) { return status === 'removed' ? 'Removed' : M.statusWords(status); }
+  /* the badge's words. "may decrease a little" is 21 characters, too long for three badges in one row at 28 px, so on the
+     badge (only) it is "may dip"; the ripple list, the descriptions and the read-outs keep "may decrease a little", and the
+     side note says what the badge means */
+  function badgeWords(status) { return status === 'removed' ? 'Removed' : status === 'slight' ? 'may dip' : M.statusWords(status); }
 
   function buildWeb(keep) {
     LEVELS = M.levels(web); ROWS = M.byLevel(web);
@@ -368,13 +377,13 @@
       var k = i + 1, top = laneTop(k);
       if (k % 2) el('rect', { x: 8, y: r1(top), width: 884, height: r1(laneH()), 'class': 'fw-band' }, gBands);
       /* level 1 is named as well as numbered: "Producers" under "Level 1" */
-      el('text', { x: 16, y: r1(top + laneH() / 2 + (k === 1 ? -12 : 10)), 'class': 'fw-lane', 'data-lane': k }, gBands, 'Level ' + k);
-      if (k === 1) el('text', { x: 16, y: r1(top + laneH() / 2 + 27), 'class': 'fw-lane fw-lane-name', id: 'producersLabel' }, gBands, 'Producers');
+      el('text', { x: 8, y: r1(top + laneH() / 2 + (k === 1 ? -12 : 10)), 'class': 'fw-lane', 'data-lane': k }, gBands, 'Level ' + k);
+      if (k === 1) el('text', { x: 8, y: r1(top + laneH() / 2 + 27), 'class': 'fw-lane fw-lane-name', id: 'producersLabel' }, gBands, 'Producers');
     });
     XL = {};
     gBands.querySelectorAll('.fw-lane').forEach(function (t) {
       var k = t.id === 'producersLabel' ? 1 : +t.getAttribute('data-lane');
-      XL[k] = Math.max(XL[k] || 0, Math.ceil(16 + t.getComputedTextLength() + 12));
+      XL[k] = Math.max(XL[k] || 0, Math.ceil(8 + t.getComputedTextLength() + 6));
     });
     X0 = Math.min.apply(null, Object.keys(XL).map(function (k) { return XL[k]; }));
     /* the decomposers: a bar under the web, dashed arrows in from every level */
@@ -422,7 +431,7 @@
       if (words) {
         t.badge.setAttribute('data-status', status);
         var bt = el('text', { 'class': 'fw-badge-text' }, t.badge, words);
-        bw = 30 + bt.getComputedTextLength() + 10;
+        bw = 22 + bt.getComputedTextLength() + 7;
         t.badgeText = bt;
       } else {
         t.badge.removeAttribute('data-status');
@@ -430,7 +439,7 @@
       }
       t.status = status;
       t.nameW = nameW; t.bw = bw;
-      t.w = Math.max(PAD + ICON + 8 + nameW + PAD, bw + 2 * 5);
+      t.w = Math.max(PAD + ICON + 8 + nameW + PAD, bw + 2 * 2);
     });
     ROWS.forEach(function (ids) {
       /* a row too long for the picture is drawn smaller as a whole (no preset needs this: the suite
@@ -456,15 +465,15 @@
       t.box.setAttribute('width', r1(w));
       var hasBadge = !!t.badgeText;
       var rowW = ICON + 8 + t.nameW, x = (w - rowW) / 2;
-      var nameY = hasBadge ? 30 : 48;
+      var nameY = hasBadge ? 32 : 53;
       t.art.setAttribute('transform', 'translate(' + r1(x) + ' ' + (nameY - 30) + ') scale(0.8) translate(0 5)');
       t.name.setAttribute('x', r1(x + ICON + 8)); t.name.setAttribute('y', nameY);
       if (hasBadge) {
         var bx = (w - t.bw) / 2;
-        var bb = el('rect', { x: r1(bx), y: 40, width: r1(t.bw), height: 34, rx: 17, 'class': 'fw-badge-box' });
+        var bb = el('rect', { x: r1(bx), y: 46, width: r1(t.bw), height: 34, rx: 17, 'class': 'fw-badge-box' });
         t.badge.insertBefore(bb, t.badge.firstChild);
-        glyph(t.badge, t.status, bx + 9, 57);
-        t.badgeText.setAttribute('x', r1(bx + 30)); t.badgeText.setAttribute('y', 67);
+        glyph(t.badge, t.status, bx + 5, 63);
+        t.badgeText.setAttribute('x', r1(bx + 22)); t.badgeText.setAttribute('y', 73);
       }
       t.g.classList.toggle('fw-removed', S.removed.indexOf(id) >= 0);
       t.g.classList.toggle('fw-sel', S.selected === id);
@@ -515,10 +524,10 @@
         var last = pts[pts.length - 1];
         var dx = x2 - last[0], dy = y2 - last[1], len = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / len, uy = dy / len;
         var off = gone[food] || gone[eater.id];
-        var bx = x2 - ux * 14, by = y2 - uy * 14;
+        var bx = x2 - ux * 9, by = y2 - uy * 9;   /* 9 long: the strip between two rows is about 11 */
         pts.push([bx, by]);
         el('polyline', { points: pts.map(function (p) { return r1(p[0]) + ',' + r1(p[1]); }).join(' '), 'class': 'fw-arrow' + (off ? ' fw-arrow-off' : ''), 'data-from': food, 'data-to': eater.id }, gArrows);
-        el('path', { d: 'M' + r1(x2) + ' ' + r1(y2) + ' L' + r1(bx - uy * 7) + ' ' + r1(by + ux * 7) + ' L' + r1(bx + uy * 7) + ' ' + r1(by - ux * 7) + ' Z',
+        el('path', { d: 'M' + r1(x2) + ' ' + r1(y2) + ' L' + r1(bx - uy * 6) + ' ' + r1(by + ux * 6) + ' L' + r1(bx + uy * 6) + ' ' + r1(by - ux * 6) + ' Z',
           'class': 'fw-head' + (off ? ' fw-head-off' : ''), 'data-from': food, 'data-to': eater.id }, gArrows);
       });
     });
@@ -922,7 +931,7 @@
     } finally { writing = false; }
     syncCustom();
     if (wrote && !wrote.ok) { say('That change could not be saved on this device; it is showing until the page is closed.', true); return false; }
-    say(okText || '');
+    say((typeof okText === 'function' ? okText() : okText) || '');
     return true;
   }
   Store.onChange(CUSTOM_KEY, function () { if (!writing && isCustom() && !shared) syncCustom(); else if (!writing) fillBuild(); });
@@ -930,6 +939,8 @@
   var addSel = $('addSel'), editSel = $('editSel'), webName = $('webName');
   function option(sel, value, text) { var o = document.createElement('option'); o.value = value; o.textContent = text; sel.appendChild(o); return o; }
   function checks(box, ids, ticked, onChange) {
+    /* a redraw keeps the keyboard where it was: the same food's box gets the focus back */
+    var had = document.activeElement && box.contains(document.activeElement) ? document.activeElement.value : null;
     while (box.firstChild) box.removeChild(box.firstChild);
     ids.forEach(function (id) {
       var lab = document.createElement('label');
@@ -939,6 +950,7 @@
       lab.appendChild(cb);
       lab.appendChild(document.createTextNode(sp2(id).name + ' (level ' + LEVELS2[id] + ')'));
       box.appendChild(lab);
+      if (id === had) cb.focus();
     });
   }
   var B = { web: CustomWeb.empty() }, LEVELS2 = {};
@@ -985,6 +997,7 @@
     var none = isCustom() && !web.species.length;
     ['print', 'preview'].forEach(function (id) { $(id).disabled = none; });
   }
+  var addFor = null;
   function showAddEats() {
     var p = null;
     CustomWeb.PALETTE.forEach(function (x) { if (x.id === addSel.value) p = x; });
@@ -992,7 +1005,9 @@
     $('addEats').hidden = !animal;
     if (animal) {
       $('addEatsLegend').textContent = 'The ' + p.name.toLowerCase() + ' eats';
-      var keep = ticked($('addEatsList'));
+      /* ticks are kept through a redraw for the same organism only */
+      var keep = addFor === p.id ? ticked($('addEatsList')) : [];
+      addFor = p.id;
       checks($('addEatsList'), CustomWeb.foodChoices(B.web, p.id), keep);
       if (!B.web.species.length) $('addEatsLegend').textContent = 'The ' + p.name.toLowerCase() + ' needs food: add a producer first';
     }
@@ -1007,8 +1022,8 @@
       $('editEatsLegend').textContent = s.name + ' eats (only food that cannot make a loop)';
       checks($('editEatsList'), CustomWeb.foodChoices(B.web, id), s.eats, function (cb) {
         var want = ticked($('editEatsList'));
-        var ok = commit({ type: 'eats', id: id, eats: want }, s.name + (cb.checked ? ' now eats ' : ' no longer eats ') + sp2(cb.value).name.toLowerCase() + '.');
-        if (!ok) cb.checked = !cb.checked;
+        /* the redraw after the write (or the refusal) puts every tick back as the disk has it */
+        commit({ type: 'eats', id: id, eats: want }, s.name + (cb.checked ? ' now eats ' : ' no longer eats ') + sp2(cb.value).name.toLowerCase() + '.');
       });
     }
     $('delBtn').disabled = !s;
@@ -1021,8 +1036,8 @@
     var name = '';
     CustomWeb.PALETTE.forEach(function (x) { if (x.id === id) name = x.name; });
     var eats = $('addEats').hidden ? [] : ticked($('addEatsList'));
-    if (commit({ type: 'add', id: id, eats: eats }, name + ' is in the web, at level ' + (M.levels(readDisk())[id] || 1) + '.')) {
-      addSel.value = ''; showAddEats();
+    if (commit({ type: 'add', id: id, eats: eats }, function () { return name + ' is in the web, at level ' + M.levels(readDisk())[id] + '.'; })) {
+      addSel.value = ''; addFor = null; showAddEats();
     }
   });
   $('delBtn').addEventListener('click', function () {
