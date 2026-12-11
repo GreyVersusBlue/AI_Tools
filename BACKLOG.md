@@ -13314,10 +13314,11 @@ appropriately-leveled versions without duplicated authoring work.
 
 - **Starter keys, named keys, projected walk, pictures (improvement list S21, row 135).** Part 1 **done (AI-243, v781):**
   the "Start from a key" shelf with five text-only starter keys (`dkb-starters.js`). Part 2 **done (AI-274, v816):** several
-  keys by name, the `Store` document at `dkb_key_v1` (`dkb-library.js`; see `HISTORY.md`); writes merge by key and tabs stay in sync since AI-282 (v824). Left, in the spec's order
-  (`~/projects/AI_Tools-IMPROVEMENT-SPECS/science.md`, "### S21"): the projected "walk the key" on `Stage.mount` (item 3; pull
-  `traceState` and friends into `dkb-walk.js` first), then pictures per specimen in `gvb-media` (item 4; add `specimenImages`
-  to a library entry, which `DkbLibrary.normalize` already keeps). No photographs ship.
+  keys by name, the `Store` document at `dkb_key_v1` (`dkb-library.js`; see `HISTORY.md`); writes merge by key and tabs stay in sync since AI-282 (v824). Part 3 **done
+  (AI-289, v828):** the projected "walk the key" (`dkb-present.js` on `Stage.mount`, the walk rules in `dkb-walk.js`). Left
+  (`~/projects/AI_Tools-IMPROVEMENT-SPECS/science.md`, "### S21", item 4): pictures per specimen in `gvb-media` (add
+  `specimenImages` to a library entry, which `DkbLibrary.normalize` already keeps; the walk's result screen
+  (`dkb-present.js`, the `result` branch of `render()`) is where a picture goes). No photographs ship.
 - ~~A visual branching-tree view~~ **Shipped 2026-10-05 (v246):** a "Tree view" card drawn from the same
   `state.steps`, and an opt-in one-page print after the worksheet. See `HISTORY.md`.
 - **Import a key from a pasted outline** (a simple indented-text or

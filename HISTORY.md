@@ -9,6 +9,59 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-289 S21 part 3 (selector line code): 057 Dichotomous Key Builder gets a projected "walk the key" (improvement list row 135, 2026-12-11, `CACHE_VERSION` v828; no decision numbers)
+
+**What shipped.** A **Present the walk (projector)** button under the "Walk a specimen through the key" card puts
+`#walkStage` (a `<section>` beside `.wrap`, not drawn off stage) on `Stage.mount` with the enter/exit pair: one couplet on the
+whole screen, two big buttons **A** and **B**, the route as couplet labels (`1b › 2b › 4a`, each crumb's title its choice text),
+the result with its example specimens, and a **Specimen to try** chip naming one of the key's own example specimens (N or
+"Another specimen" names another; the result screen says whether that specimen is listed there). Dead ends and loops get a
+line saying so. It reads the key on screen each time it draws, a draft included, and writes nothing. The authoring cards are
+hidden while it is up (`body.walk-presenting > .wrap`).
+- `Tools/dichotomous-key-builder/dkb-walk.js` (`DkbWalk`): the page's `traceState` / `normalizeTrace` / `stepNumber` moved out
+  pure, behaviour unchanged (`smoke-trace-path.mjs` unchanged and green), plus `specimens(steps)`. The card's functions are now
+  one-line calls into it.
+- `Tools/dichotomous-key-builder/dkb-present.js` (`DkbPresent.mount({ stage, enterButton, getKey })`): the stage, built with
+  `textContent` only (inline-sinks count for 057 unchanged).
+- Keys on stage only (`hotkeysWhenActive`, `fullscreenKey: false`): A, B; Left or Page Up back; R start over; N another
+  specimen; Escape leaves (the browser's in real fullscreen, Stage's in the fallback). The tree view's stage got `enabled`
+  so F does not swap the walk for the tree.
+- Sizes: every size on the stage is px; the couplet text starts at 7.5% of the screen height (54 px at 720p, capped at 80) and
+  `fit()` steps it down 2 px at a time until the stage fits, never under 28 px; nothing on it is under 24 px. A key whose
+  couplets are paragraphs scrolls inside the stage at 28 px rather than shrinking further.
+
+**Calls made (reversible).**
+- **The clicker.** A two-button presentation clicker sends Page Down / Page Up and cannot press A or B. Page Down (and the Right
+  and Down arrows) moves the highlight, which is real focus, between A and B; Enter, Space (the button's own activation) or "."
+  (the blank-screen key on many clickers) chooses it; Page Up goes back; on a result Page Down starts over. The spec names only
+  A, B, Left, R and Escape; this adds keys and changes none of those.
+- **The spec's "at least 3 rem" couplet text** became "starts at 54 px at 720p and is fitted down to a 28 px floor": the
+  stream key's longest couplets at a fixed 48 px did not fit 1280x720 with the route and the buttons.
+- Route crumbs are labels only, so a deep key's trail stays a line or two; the choice text is the crumb's title.
+- No picture slot yet: pictures are part 4.
+
+**The AI-282 verifier's carry-overs, fixed here.**
+- *Three tabs, delete a key two others show:* the copy a tab keeps of a key deleted elsewhere now has an id made from the
+  deleted one (`<id>-kept`), so the second tab finds the first's copy and opens it instead of making another, and the deleting
+  tab, which remembers what it deleted, says that a copy was kept. One copy, both other tabs on it, all three told.
+- *`commit()` ignored `Store.set`'s result:* it returns it, and New, Duplicate, Rename, Delete, the first save of a draft and a
+  share arrival say "Not saved on this device: …" instead of "Started …" when the write was refused.
+- *A saved choice with no text threw on `.trim()`:* `readDisk()` reads every missing choice field as `''` (deterministically,
+  so two tabs agree; other fields kept; a step with no id is named `x<n>` by position). Only 057 reads `dkb_key_v1`.
+
+**Checks.** New `npm run test:dichotomous-key-walk` (pure: every path of every starter reaches each result once with the
+key's own trail, 8/16/13/12/9 results; the spec's broad / one piece / lobes / opposite ends at Maple via 1b 2b 4a 5a; a
+40-couplet chain; dead end, loop, normalize; missing fields; `specimens()`; 8 of 8 mutants caught) and
+`npm run test:dichotomous-key-present` (port 9396, 114 checks, the same under DejaVu: the walk by keyboard and clicker, every
+path of every starter walked on stage at 1280x720 with every screen's text at least 24 px, couplet text at least 28 px, nothing
+outside its box or overlapping and the stage fitting; 1920x1080 and 1024x768; 360 px with no sideways scroll on page or stage
+(the stage's top row wrapped off the side until it was allowed to wrap); axe; a 25-couplet user key; the refused-fullscreen
+fallback and Escape; the three carry-overs). The six earlier 057 suites, `test:stage` and `test:a11y -- --only 057` unchanged
+and green.
+
+**Not verified.** No real projector, clicker or phone; the clicker mapping is from the keys clickers are documented to send.
+Whether "." is what a given clicker's blank key sends varies by model (some send "b", which chooses B).
+
 ## AI-284 G05 part 2 (selector line code): 010's and 004's phone remotes notice a dropped link and make a new code by themselves (improvement list row 140, Path 8 P1 part 2, 2026-12-10, `CACHE_VERSION` v827, built as v824 and moved above AI-282's v824, AI-283's v825 and AI-285's v826; no decision numbers)
 
 **What shipped.** `_shared/remote.js` has a raw mode, `Remote.host({ raw: true, label, onMessage })`: no hello, no declared
