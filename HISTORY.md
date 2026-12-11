@@ -9,6 +9,55 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-294 S20 part 3 (selector line code): 148 Light & Mirrors gets the weak reflections, the periscope and the printed sheet (improvement list row 138, 2026-12-11, `CACHE_VERSION` v834; no decision numbers)
+
+The last of the spec's three parts. S20 is complete apart from two pieces the spec calls optional (below).
+
+- **First, the part 2 verifier's fault: a ray box put inside a block.** `trace()` started every ray in the air, so a box
+  dragged into the slab read n1 = n2 = 1.00 and "goes straight on". Now a ray starts in the block that holds its start
+  point (`RayModel.inside()` / `mediumAt()`: crossings for a polygon, the dome side of the diameter for the semicircle),
+  unless the ray gives its own `n`. Inside glass at 30 degrees the ray now leaves at 49.5 degrees, bending away. At 42 degrees
+  it totally reflects. `test:ray-box` holds this in the slab, the semicircle and the prism. It also holds two new mutants
+  (start in air; the semicircle's inside on the wrong side). `test:ray-box-lesson-smoke` moves the box in with the arrow
+  keys, as the verifier did.
+- **The verifier's other two notes.** Stage text was 20.2 px as drawn at 1024x768. Now `fitText()` sets `--rb-fs` from the
+  drawn scale: 28 logical px, up to 34, so text is 24 px or more as drawn at 1280x720 and at 1024x768. `smoke-ray-box`'s
+  size check now covers 1024 too, over its 1,668 states. An angle label could sit by the next hit. Now each other hit of
+  the middle ray is something to avoid. When no spot is clear, the spot that costs least wins (a label, the material,
+  the box or a handle costs 10; another hit costs 1). There are more spots further from the ray, and some lifted off the
+  surface for rays near grazing. The larger text needed further-out spots for the material label of the prism and the
+  semicircle (`MAT_SPOTS`).
+- **Show weak reflections** (default off). These are the model's existing Fresnel `weak` segments. They are drawn
+  dotted, with opacity 0.35 + 2.5 × intensity (0.35 to 0.9), so a glass face's 4% reads at about half strength. The
+  reflection readout says "(weak: 4.4% of the light)" in place of "(a faint reflection, not drawn)". A note says what
+  the dotted lines are. The main ray's angles do not change. A new pure assertion checks that the main ray keeps
+  1 − R at each face. Its mutant is a weak ray that takes no light from the main ray.
+- **Two mirrors (periscope).** This is a new Object choice: two 150 px mirrors at (290, 300) turned 45 degrees and at
+  (610, 300) turned −135 degrees. Each one drags and turns by its handle or by [ and ]. There is a "Periscope" preset:
+  the ray goes straight down and leaves straight down, 320 px along. The readouts name the first and second mirror. The
+  mirror drawing is now one `paintMirror()` for all three mirrors.
+- **The observation sheet**, one Letter page, through the print kit (Print, Preview pages, and Ctrl+P on `beforeprint`).
+  It has the kit's setup table and stage picture; a protractor grid (surface, dotted normal, 30 and 60 numbered from
+  the normal in each quarter, a light grid); a table of incidence, reflection and refraction at 20, 40 and 60 degrees
+  plus a blank row; the formulas; and one prompt. **Call made (reverse cheaply):** a "Sheet" choice next to Print. The
+  student sheet fills in only the incidence column. The teacher's key fills in every cell from the model: reflection
+  equals incidence, and refraction is Snell's law from air into the chosen index. A mirror's table has no refraction
+  column. Height is 880 of 960 px under DejaVu. The sheet started at two pages; moving the formulas next to the grid
+  and keeping one prompt fixed that. The kit's picture copy writes each node's paint but not `paint-order`, so the
+  stage text's halo covered its letters on paper. The page puts `paint-order="stroke"` back on the copy. **Found, not
+  fixed (shared code):** `styledClone()`'s `SVG_PROPS` in `_shared/sim-kit.js` lacks `paint-order`, so any sim whose
+  stage text has a stroke halo prints the same way. The fix is one word, in a session that may touch `_shared/`.
+  The page has a `smoke-preview-adopters` entry (three states, one page each).
+- **Not built:** the spec's optional ray "sweep" (nothing on this page moves by itself, so it needs no `SimKit.loop`),
+  and a `?sim=` link (not in the spec's "Done when"; BACKLOG said "only if wanted"). A second model (Sonnet) checked
+  every new sentence and number. It found no wrong number (water's key would read 14.9, 28.8 and 40.5). Its rewording
+  of the weak-reflection note, the periscope's name ("parallel mirrors, each tilted so the ray meets it 45 degrees
+  from the normal"), the critical-angle formula and the grid's instruction was taken.
+- **Suites:** `test:ray-box` (16 mutants), `test:ray-box-shapes`, `test:ray-box-smoke` (100; its defaults and presets
+  assertions now include `weak` and Periscope), the new `test:ray-box-lesson-smoke` (port 9411, 102), and
+  `test:preview-adopters --only 148`. All of these pass under default fonts and under DejaVu.
+- **Not verified:** not printed on paper; no projector; no browser but Chromium.
+
 ## AI-291 fix for AI-288 (selector line code): 062's card counts the list it shows, and a map-set card fits a projector (2026-12-11, `CACHE_VERSION` v833; no decision numbers)
 
 Two faults the AI-288 verifier found, each of which also failed `test:geo-bee-labelset-smoke` at random.

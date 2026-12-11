@@ -771,6 +771,7 @@
     "Tools/ray-box/test/rb-model.test.mjs",
     "Tools/ray-box/test/rb-shapes.test.mjs",
     "Tools/ray-box/test/smoke-ray-box.mjs",
+    "Tools/ray-box/test/smoke-rb-lesson.mjs",
     "Tools/circuit-builder/test/cb-solver.test.mjs",
     "Tools/circuit-builder/test/smoke-circuit-builder.mjs",
     "Tools/citation-generator/test/format.test.mjs",

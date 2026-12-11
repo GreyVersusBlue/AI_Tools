@@ -93,6 +93,7 @@
 //   Tools/117-map-scale-distance.html
 //   Tools/141-food-web.html
 //   Tools/146-natural-selection.html
+//   Tools/148-light-and-mirrors.html
 //
 // Exits 1 on any failure.
 
@@ -1532,6 +1533,21 @@ const TOOLS = [
       { name: 'the finches at generation 10', preset: 'drought', steps: 30, pages: [1] },
     ],
   },
+  {
+    // 148 (AI-294, S20 part 3): portrait Letter, one page: the observation sheet (the setup and the stage as it is, the
+    // protractor grid, the table of incidence, reflection and refraction at three settings, the formulas, one prompt).
+    // Nothing is stored, so `after` picks a preset and the page's "Sheet" choice (the student sheet or the teacher's key).
+    n: '148', file: '148-light-and-mirrors.html', piece: '.sim-sheet-title, .sim-sheet-top, .rb-sheet-grid, .sim-sheet-data tbody tr, .rb-sheet-formulas, .sim-sheet-prompt', paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: \$\('preview'\), onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => { await page.evaluate(p => window.rb.preset(p), s.preset); await page.selectOption('#sheetKind', s.kind); },
+    states: [
+      { name: 'the slab, the student sheet', preset: 'slab', kind: 'student', pages: [1] },
+      { name: 'water to air, the teacher\'s key', preset: 'water', kind: 'key', pages: [1] },
+      { name: 'the periscope, the teacher\'s key', preset: 'periscope', kind: 'key', pages: [1] },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -1601,7 +1617,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141 and 146 (PrintKit.preview)');
+console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146 and 148 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();
