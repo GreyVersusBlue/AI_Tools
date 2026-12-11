@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v827';
+const CACHE_VERSION = 'v830';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -357,6 +357,8 @@ const PRECACHE_URLS = [
   "Tools/057-dichotomous-key-builder.html",
   "Tools/dichotomous-key-builder/dkb-starters.js",
   "Tools/dichotomous-key-builder/dkb-library.js",
+  "Tools/dichotomous-key-builder/dkb-walk.js",
+  "Tools/dichotomous-key-builder/dkb-present.js",
   "Tools/031-docx-merger.html",
   "Tools/docx-merger/dm-frame.js",
   "Tools/058-duty-roster-builder.html",
@@ -612,6 +614,7 @@ const PRECACHE_URLS = [
   "Tools/food-web/fw-model.js",
   "Tools/food-web/fw-webs.js",
   "Tools/food-web/fw-icons.js",
+  "Tools/food-web/fw-custom.js",
   "Tools/143-atom-builder.html",
   "Tools/atom-builder/ab-data.js",
   "Tools/atom-builder/ab-model.js",

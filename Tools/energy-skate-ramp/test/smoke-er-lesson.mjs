@@ -21,11 +21,11 @@
 // the points showing; nothing stored; nothing offsite. Run it once more with FONTCONFIG_FILE pointing at a
 // DejaVu-only fonts.conf (as CI renders). Exits 1 on any failure.
 //
-// Port 9396.
+// Port 9402.
 /* global RampModel -- the page's global, read inside page.evaluate() */
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
-const PORT = 9396;
+const PORT = 9402;
 const BASE = `http://127.0.0.1:${PORT}`;
 const URL_PAGE = BASE + '/Tools/144-energy-skate-ramp.html';
 const pdfPageCount = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;

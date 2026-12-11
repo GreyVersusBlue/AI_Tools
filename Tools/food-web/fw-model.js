@@ -20,7 +20,9 @@
      WebModel.pyramid(E1, pct, n)    the energy at levels 1..n: E1 x (pct/100)^(k-1)
      WebModel.kcal(v)                that energy as text: '10,000', '0.0625' (exact, no rounding shown)
      WebModel.validate(obj)          a clean copy of a web, or null; WebModel.problems(obj) says why
-     WebModel.LIMITS                 { species: 24, name: 30 }
+     WebModel.LIMITS                 { species: 24, name: 30, levels: 5 }. A web more than 5 levels tall is refused
+                                     (part 3, AI-286): the energy pyramid and the exact kcal are drawn for 5, and real
+                                     food chains are rarely longer
 
    THE RIPPLE (the spec's rules, S09 item 2). Every species starts `stable`; the removed ones are
    `removed`. Each round looks only at the round before. Loss weights: removed or collapse 1,
@@ -39,7 +41,7 @@
 (function (root) {
   'use strict';
 
-  var LIMITS = { species: 24, name: 30 };
+  var LIMITS = { species: 24, name: 30, levels: 5 };
   var WEIGHT = { removed: 1, collapse: 1, decrease: 0.5, slight: 0.25 };
   var WORDS = {
     removed: 'removed', collapse: 'may disappear', decrease: 'may decrease',
@@ -250,7 +252,11 @@
       });
     });
     if (why.length) return why;
-    try { levels(v); } catch (e) { why.push(e.message); }
+    try {
+      var L = levels(v), top = 0;
+      Object.keys(L).forEach(function (id) { top = Math.max(top, L[id]); });
+      if (top > LIMITS.levels) why.push('the web is ' + top + ' levels tall, more than ' + LIMITS.levels + ' levels');
+    } catch (e) { why.push(e.message); }
     return why;
   }
 

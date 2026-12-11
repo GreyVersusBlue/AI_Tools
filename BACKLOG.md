@@ -91,8 +91,8 @@ later: **a new export is a reader in `Tools/student-anonymizer/`** (a layout lab
 - Before it, the nightly landings #382-#384 (2026-11-04 to 11-07) brought the huginn-local commits to origin: v574 to v589.
   Their detail is in `HISTORY.md` under each code; the header list of them that stood here is gone.
 
-**Start here.** Start at **rank 8, Path 8 P1** (`_shared/remote.js`, a generic join page, reconnect on drop): it is the
-platform piece ranks 9-11, 42 (007's phone remote) and 113 (004's reconnecting mirror) all wait on.
+**Start here.** Start at **rank 9, Path 8 P2** (the phone-remote rollout on `_shared/remote.js`; Path 8 P1 is built,
+both parts: AI-248 v788 and AI-284 v827, which moved 010's and 004's host side onto `Remote.host({ raw: true })`).
 - Rank 140's next increment is 035's `PresentationMode` object itself (enter, exit, the legend mirror, the auto-cycle; ~75 lines, which the v607 wiring module reaches by bare name).
   Nothing in Tier 1 needs Blender.
 - Held, not a session's call: anything student-facing (110, 50, 52's device half), content Devon writes (136), and the
@@ -251,7 +251,6 @@ phase, is the alternative; it is a re-rank, and a re-rank is still not a session
 
 | Rank | Item | Area | Size | Claimed | Detail |
 |---:|---|---|---|---|---|
-| 8 | Path 8 P1 part 2 — move 010's and 004's host side onto `Remote.host({ raw: true })` (heartbeat, re-offer, the panel) without changing their phone pages' look or their messages. Part 1 (`_shared/remote.js`, `Tools/remote/remote.html`, harness `pairTwo`) is built (AI-248, v788) | 010, 004, `_shared/` | ½ | | [Path 8](#path-8--phone-as-remote-and-pairing-rollout) |
 | 9 | Path 8 P2 — phone-as-remote rollout: 007, 030, 021, 004, 023/025/024, 001, 010 | site | 2+ | | [Path 8](#path-8--phone-as-remote-and-pairing-rollout) |
 | 10 | Path 8 P3 — `Remote.display()`: the room sees one thing, the teacher another | `_shared/` | 1 | | [Path 8](#path-8--phone-as-remote-and-pairing-rollout) |
 | 11 | Path 8 P4 — device-to-device project transfer through the share sheet | `_shared/` | 1 | | [Path 8](#path-8--phone-as-remote-and-pairing-rollout) |
@@ -269,7 +268,7 @@ phase, is the alternative; it is a re-rank, and a re-rank is still not a session
 | 59 | Path 20 P1, what is left — the curriculum gazetteer only if a second tool wants it (the port shipped in v401; 062's `gbq-map.js` switched to `_shared/geo-project.js` in v424) | `_shared/` | 1 | | [Path 20](#path-20--blank-map-live-vectors-dropped-geojson-shared-geometry) |
 | 66 | Phone-sized layout pass beyond 005: sideways overflow is gone from all 90 pages at 360 px (v490-v491) and the three toolbars over half a 740 px screen fold behind a More button (011, 032, 054; v498, `test:phone-toolbar`); left: only that a real phone has not been tried | site | ½ | | [Cross-cutting](#cross-cutting-work-sweeps-and-loose-ends) |
 | 110 | A student-initiated request flow (**held: student-facing**, Devon's "nothing is student-facing right now" stands). The schedule half is built: a Period column and a "By period" report from 032's bell schedules through `SchoolDay` (v315) | 001 | ½ | | [001 Digital Hall Pass / Sign-Out Log](#001--digital-hall-pass--sign-out-log) |
-| 113 | A reconnecting mirror and phone remote (waits on Path 8 P1 part 2, rank 8, which moves 004's mirror onto `Remote.host`'s heartbeat and re-offer). The multi-timer board shipped v279 and "Rest of this period" from 032's bell schedule through `SchoolDay` v314 | 004 | ½ | | [004 Classroom Timer](#004--classroom-timer) |
+| 113 | A reconnecting mirror and phone remote: the board half is built (AI-284, v827: 004's mirror is on `Remote.host({ raw: true })`, so a drop makes a new code by itself); left is the phone half, `mirror.html` keeping its view greyed with "Reconnecting…" and re-opening its camera on a drop instead of "Disconnected. Ask your teacher to start pairing again.". The multi-timer board shipped v279 and "Rest of this period" from 032's bell schedule through `SchoolDay` v314 | 004 | ½ | | [004 Classroom Timer](#004--classroom-timer) |
 | 118 | Per-record conflict resolution ("keep the newer of each"; needs per-record timestamps) | 009 | ½ | | [009 Backup & Restore](#009--backup--restore) |
 | 136 | A shipped starter source collection | 028 | ½ | | [028 Primary Source Analysis Worksheet Generator](#028--primary-source-analysis-worksheet-generator) |
 | 140 | 035 what is left: the page's inline script is still ~1,860 lines. Moved out so far: the bell and subjects editors to `sv-settings-editors.js` at v543, the snapshot manager to `sv-snapshots.js` at v550, the storage-headroom warning to `sv-storage.js` at v554, the whole autosave path (debounce, write, Saved indicator, load with its quarantine copy) to `sv-autosave.js` at v556-v558, `applyBlueprintData` to `sv-apply.js` at v559, the recovery manager (`RecoveryManager`, `formatRecoveryTime`) to `sv-recovery-ui.js` at v579, the welcome and Help dialogs (`initOnboardingAndHelp()`) to `sv-onboarding.js` at v583, and presentation mode (`initPresentationMode()` at v607, the `PresentationMode` object at v614) to `sv-presentation.js`; the next increment is whatever the inline script still holds that is a self-contained object, read from the page first (`AppState` stays on the page, read by bare name). Accessibility routing (Path 11 P3) is built; what is left of it is accessibility-aware *evacuation* routing (a wheelchair user's route out: step-free and no elevator), which turns on P3's Devon question about what counts as an exit, so it stays out | 035 | ½ | | [035 School Layout Visualizer](#035--school-layout-visualizer) |
@@ -2494,10 +2493,12 @@ re-implements the host/join/QR dance.
   `.mountPairing`, the validators), `Tools/remote/remote.html` + `remote.js` (the generic phone
   page, `gvb-remote:last`), harness `pairTwo()` / `readQr()`, `npm run test:remote` and
   `npm run test:remote-pair`, a `PAIRINGS` line. A dropped link is not revived silently (there is
-  no server): the board shows a new code by itself and the phone re-opens its camera. **Left
-  (part 2):** `Remote.host({ raw: true })`, passing a tool's own messages through and adding only
-  ping/pong and the re-offer, and 010's and 004's host side moved onto it with their phone pages
-  and `test:command-center`, `test:timer`, `test:class-screen`, `test:remote-channel` unchanged.
+  no server): the board shows a new code by itself and the phone re-opens its camera. **Part 2
+  built (AI-284, 2026-12-10, v827):** `Remote.host({ raw: true })` passes a tool's own messages
+  through and adds only ping/pong and the re-offer; 010's and 004's host side are on it, keeping
+  their own dialogs (not `mountPairing`, see `HISTORY.md`). Their phone pages look the same and
+  only answer pings (`Remote.answerPings`). P1 is done; the phone pages' own "Reconnecting…" is
+  rank 113 (004) and part of P2 (010).
 - **P2 — Rollout.** Name Picker (pick, undo, mark absent), Review Game Board
   (reveal, award, next), PE Stations (next rotation, pause), Timer (already a
   mirror; becomes a remote), Exit Ticket / Writing Prompt / Number Talks (next
@@ -13313,10 +13314,11 @@ appropriately-leveled versions without duplicated authoring work.
 
 - **Starter keys, named keys, projected walk, pictures (improvement list S21, row 135).** Part 1 **done (AI-243, v781):**
   the "Start from a key" shelf with five text-only starter keys (`dkb-starters.js`). Part 2 **done (AI-274, v816):** several
-  keys by name, the `Store` document at `dkb_key_v1` (`dkb-library.js`; see `HISTORY.md`); writes merge by key and tabs stay in sync since AI-282 (v824). Left, in the spec's order
-  (`~/projects/AI_Tools-IMPROVEMENT-SPECS/science.md`, "### S21"): the projected "walk the key" on `Stage.mount` (item 3; pull
-  `traceState` and friends into `dkb-walk.js` first), then pictures per specimen in `gvb-media` (item 4; add `specimenImages`
-  to a library entry, which `DkbLibrary.normalize` already keeps). No photographs ship.
+  keys by name, the `Store` document at `dkb_key_v1` (`dkb-library.js`; see `HISTORY.md`); writes merge by key and tabs stay in sync since AI-282 (v824). Part 3 **done
+  (AI-289, v829):** the projected "walk the key" (`dkb-present.js` on `Stage.mount`, the walk rules in `dkb-walk.js`). Left
+  (`~/projects/AI_Tools-IMPROVEMENT-SPECS/science.md`, "### S21", item 4): pictures per specimen in `gvb-media` (add
+  `specimenImages` to a library entry, which `DkbLibrary.normalize` already keeps; the walk's result screen
+  (`dkb-present.js`, the `result` branch of `render()`) is where a picture goes). No photographs ship.
 - ~~A visual branching-tree view~~ **Shipped 2026-10-05 (v246):** a "Tree view" card drawn from the same
   `state.steps`, and an opt-in one-page print after the worksheet. See `HISTORY.md`.
 - **Import a key from a pasted outline** (a simple indented-text or
@@ -14995,7 +14997,7 @@ family highlight and key, the nine presets, the worksheet through `SimKit.mountP
 ### 144 — Energy Skate Ramp
 
 *`Tools/144-energy-skate-ramp.html`, support in `Tools/energy-skate-ramp/`. Improvement list S17 (science.md "### S17"), all
-three parts shipped: part 1 2026-12-07 (AI-238, v777), part 2 2026-12-10 (AI-266, v808), part 3 2026-12-11 (AI-287, v827:
+three parts shipped: part 1 2026-12-07 (AI-238, v777), part 2 2026-12-10 (AI-266, v808), part 3 2026-12-11 (AI-287, v830:
 draw your own, the energy plot, the six presets, the share link, the one-page observation sheet): see HISTORY.*
 
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
@@ -15005,14 +15007,11 @@ draw your own, the energy plot, the six presets, the share link, the one-page ob
 
 *`Tools/141-food-web.html`, support in `Tools/food-web/`. Improvement list S09 (science.md "### S09"): part 1 shipped
 2026-12-07 (AI-235, v775: the model, the Ocean web, remove/ripple), part 2 2026-12-10 (AI-263, v805: the Pond and Forest webs,
-the Web select, routed skip-row arrows, the Energy pyramid tab with its two sliders, predict questions (b) and (c)): see
-HISTORY. Part 3 is what is left.*
+the Web select, routed skip-row arrows, the Energy pyramid tab with its two sliders, predict questions (b) and (c)), part 3
+2026-12-10 (AI-286, v828: Build my own on a 24-organism palette, the key `food-web:custom:v1` merged by species across tabs,
+the `?web=` link, the one-page print sheet with Preview, 28 px badges, 24 px side notes, the Pond question): see HISTORY. All
+three parts of the spec are built.*
 
-- **Part 3 — Build mode, storage and print.** "Build my own" with the 24-organism palette and the "Eats" checklist (lower
-  levels only); the key `food-web:custom:v1` (teacher content) and `share: { param: 'web' }` in the registry, through
-  `WebModel.validate` (the link carries the same object), with an inline-sinks baseline line and `test:handoffs`; the print
-  sheet (blank lane diagram with a word bank, the "If ____ is removed" frame, a blank pyramid) and its `smoke-preview-adopters`
-  entry. Smoke: Build adds a species and offers only lower-level food; link round-trip.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
 
 

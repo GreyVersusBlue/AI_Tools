@@ -25,6 +25,10 @@
 // read off the page; the Forest hawk and the 10,000 kcal predict questions; and the whole layout sweep is run for all three
 // webs and the pyramid.
 //
+// Part 3 (AI-286) changed two things this suite held: the Web picker has a fourth choice, Build my own, and the Pond web
+// asks a question of its own (the energy question is asked from the Energy pyramid tab). The rest of part 3 is held by
+// smoke-food-web-build.mjs.
+//
 // Port 9194.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -221,7 +225,8 @@ try {
   const s1 = await page.evaluate(() => window.fw.state.cx.squid);
   ok(s1 < s0 - 20, 'dragging squid left slides it along its row: ' + s0.toFixed(1) + ' to ' + s1.toFixed(1));
   eq((await fwS()).removed, [], 'and takes nothing out');
-  ok(Math.abs(await page.evaluate(() => document.querySelector('[data-id="squid"]').getBoundingClientRect().top) - sq.y) < 60, 'it stays in its row (the drag is sideways only)');
+  /* part 3 (AI-286): the tags are taller (84), so this compares the tag's centre with where it was, not its top */
+  ok(Math.abs(await page.evaluate(() => { const r = document.querySelector('[data-id="squid"] .fw-box').getBoundingClientRect(); return r.top + r.height / 2; }) - sq.y) < 2, 'it stays in its row (the drag is sideways only)');
 
   /* ── Play at 1x: a round each 1.2 s, then it stops ── */
   await page.evaluate(() => window.fw.setRemoved(['krill']));
@@ -253,7 +258,8 @@ try {
   await page.evaluate(() => window.gate.close());
 
   /* ── part 2: the Web picker, the Pond and Forest webs ── */
-  eq(await page.evaluate(() => [...document.querySelectorAll('#webSel option')].map(o => o.value + ':' + o.textContent)), ['ocean:Ocean', 'pond:Pond', 'forest:Forest'], 'the Web picker lists the three webs');
+  /* part 3 (AI-286) added a fourth choice, Build my own, held by smoke-food-web-build.mjs */
+  eq(await page.evaluate(() => [...document.querySelectorAll('#webSel option')].map(o => o.value + ':' + o.textContent)), ['ocean:Ocean', 'pond:Pond', 'forest:Forest', 'custom:Build my own'], 'the Web picker lists the three webs, then Build my own');
   eq(await page.evaluate(() => document.querySelector('label[for="webSel"]').textContent), 'Web', 'and is labelled');
   for (const [id, ids] of Object.entries(WEBS)) {
     await page.selectOption('#webSel', id);
@@ -329,8 +335,11 @@ try {
   ok(await page.evaluate(() => !document.getElementById('webView').getAttribute('display') && document.getElementById('pyrControls').hidden), 'the web is back');
 
   /* ── part 2: the Forest and energy predict questions ── */
+  /* part 3 (AI-286): the Pond web has a question of its own now (smoke-food-web-build.mjs), so the energy question is
+     reached from the Energy pyramid tab, which asks it on any web */
+  await page.evaluate(() => window.fw.setView('pyramid'));
   await page.click('#ask');
-  ok(/Pond/.test(await page.evaluate(() => window.fw.web().name)) && /How much reaches the third level/.test(await page.evaluate(() => window.gate.el.textContent)), 'on the Pond web Predict asks the energy question');
+  ok(/Pond/.test(await page.evaluate(() => window.fw.web().name)) && /How much reaches the third level/.test(await page.evaluate(() => window.gate.el.textContent)), 'on the Energy pyramid tab Predict asks the energy question');
   eq(await page.evaluate(() => window.fw.state.view), 'pyramid', 'with the pyramid behind the veil');
   ok(await page.evaluate(() => document.getElementById('svg').classList.contains('sim-veiled')), 'which hides it');
   await page.evaluate(() => { window.gate.choose('100'); window.gate.reveal(); });
