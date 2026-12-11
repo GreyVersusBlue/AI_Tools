@@ -9,6 +9,39 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-298 polish (selector line code, MASTER-LIST ML-85): 141 Food Web and 144 Energy Skate Ramp verifier fixes (2026-12-11, `CACHE_VERSION` v838; no decision numbers)
+
+Verifier findings for 141, 144, 145 and 146. Each was checked against the code first. Most were already fixed by a later part of the same tool.
+
+- **141: ticks from a stale tab now merge.** Ticking or unticking a food used to send the whole checklist (`{ type: 'eats', eats }`).
+  So a tab that had missed the other tab's storage event wrote its old ticks over that tab's ticks for the species. The page
+  now sends one change, `{ type: 'eats', id, add: [f] }` or `{ remove: [f] }`. `CustomWeb.apply()` applies it to the food on disk
+  at that moment and keeps the order the checklist shows. A tick for food the other tab deleted, or one that would now make a loop,
+  is refused with a sentence, not dropped quietly. `{ eats }` still replaces, as before. `test:food-web-custom` has the merge cases
+  and three new mutants (12 of 12 caught). `test:food-web-build` writes a tick from tab B's own page, so B gets no storage event,
+  then checks that B's next tick and untick keep it.
+- **144: in fullscreen the whole energy plot is on screen.** At 1280x720 only the top 94 px of the plot used to show. In fullscreen
+  the plot is now 200 logical px tall (280 on the page), and the stage is `(100vh - 1.5rem - 3px) × 1.125` wide. So the picture is
+  783 px wide, its words 24.4 px, and the plot is 174 px tall and fully on screen.
+- **144: the plot's words scale to stay readable.** They are 28 logical px, or more where the plot is drawn small, up to 36, so they
+  are 24 px or more as drawn. At 1024x768 they had been 20.2 px. The plot is redrawn when its size changes (`ResizeObserver` and
+  fullscreen).
+- **144: a refused drawn-track link gives the real reason.** It now says the track "bends too sharply, and a fast skater would
+  fly off it", or that its six points could not be read. It used to say the link "may have been cut short". Any other refusal
+  keeps share.js's own sentence.
+- `test:er-lesson-smoke` covers all three 144 fixes: fullscreen at three sizes, plot words at every size, and both sentences.
+- **Already fixed, so not changed.**
+  - 141 part 1 (28 px names, the "Producers" label, "krill, which ate it, is gone"): AI-263/AI-286.
+  - 144 part 1 (resting-at-the-bottom message, r and . with the skater focused, "Playback speed"): AI-266. Its suite asserts all three.
+  - 145 "Ceiling/Floor" and "Supplied/Demanded" were 24 and 22 logical px. AI-267 raised them to 28 and its suite checks them.
+  - 146: the header now says the still bird is drawn under reduced motion, and each moth's outline is a shade of its own colour. Both in AI-275.
+- **Skipped.**
+  - 141's food is not checked for ecology. That was Devon's decision.
+  - Crowded teacher webs need a design decision; see BACKLOG 141. The probe measured names at 9 to 14 px at 1280x720 in a 24-species
+    web, whose rows are 7 and 9 tags in a 94 px lane, with arrows crossing tags. The 900x600 stage cannot draw 24 tags at 24 px.
+- **Not verified.** 144's picture words at 1024x768 are still about 20 px as drawn, on the page and in fullscreen. The verifier did
+  not raise this, and it was not changed. No real projector was used.
+
 ## AI-294 S20 part 3 (selector line code): 148 Light & Mirrors gets the weak reflections, the periscope and the printed sheet (improvement list row 138, 2026-12-11, `CACHE_VERSION` v837, built as v834 and moved above AI-292's v834, AI-293's v835 and AI-295's v836 on merge; no decision numbers)
 
 The last of the spec's three parts. S20 is complete apart from two pieces the spec calls optional (below).

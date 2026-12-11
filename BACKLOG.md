@@ -15003,6 +15003,10 @@ the `?web=` link, the one-page print sheet with Preview, 28 px badges, 24 px sid
 three parts of the spec are built.*
 
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+- **Open, needs Devon's call — crowded teacher webs.** A web built from the whole 24-organism palette puts 7 and 9 tags in
+  one 94 px lane. Its names are drawn at 9 to 14 px at 1280x720, and arrows cross tags (measured by AI-298, 2026-12-11).
+  The 900x600 stage cannot hold 24 tags at 24 px. The choices: cap species per level, give a crowded web a taller stage
+  (two sub-rows a lane), or number the tags and add a key.
 
 
 ### 145 — Supply & Demand Simulator
