@@ -35,10 +35,12 @@
 <script src="../_shared/share.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/store.js"></script>
+<script src="../_shared/media-db.js"></script>
 <script src="dichotomous-key-builder/dkb-starters.js"></script>
 <script src="dichotomous-key-builder/dkb-library.js"></script>
 <script src="dichotomous-key-builder/dkb-walk.js"></script>
 <script src="dichotomous-key-builder/dkb-present.js"></script>
+<script src="dichotomous-key-builder/dkb-image.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -237,7 +239,7 @@
   #walkStage .ws-result { border-radius: 14px; padding: 18px 26px; background: var(--good-bg); border: 3px solid var(--good-line); }
   #walkStage .ws-result p { margin: 0 0 10px; overflow-wrap: anywhere; }
   #walkStage .ws-result-label { font-size: 28px; font-weight: 700; color: var(--muted); }
-  #walkStage .ws-result-name { font-size: calc(var(--ws-size) * 1.15); font-weight: 800; line-height: 1.15; }
+  #walkStage .ws-result-name { font-size: calc(var(--ws-size) * 1.15); font-weight: 800; line-height: 1.2; }   /* 1.15 clipped DejaVu at 92px */
   #walkStage .ws-examples { font-size: max(24px, calc(var(--ws-size) * .6)); }
   #walkStage .ws-match { font-size: max(24px, calc(var(--ws-size) * .6)); font-weight: 700; }
   #walkStage .ws-match.no { color: var(--err); }
@@ -245,6 +247,24 @@
   #walkStage .ws-msg.bad { border-radius: 14px; padding: 18px 26px; background: var(--err-bg); border: 3px solid var(--err-line); }
   #walkStage .ws-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   #walkStage .ws-keys { margin: 0 0 0 auto; font-size: 24px; color: var(--muted); }
+
+  /* ---- specimen pictures (S21 part 4, dkb-image.js) ---- */
+  .pic-list { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .6rem; }
+  .pic-item { display: flex; gap: .6rem; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: .45rem .55rem; background: var(--card-2); min-width: 0; }
+  .pic-thumb { flex: 0 0 64px; width: 64px; height: 64px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--card);
+    display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: .72rem; color: var(--muted); text-align: center; line-height: 1.15; }
+  .pic-thumb img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+  .pic-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: .25rem; }
+  .pic-name { font-weight: 700; font-size: .9rem; overflow-wrap: anywhere; }
+  .pic-under { font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+  .pic-under.lost { color: var(--err); }
+  .pic-info .btnrow { gap: .35rem; }
+  #walkStage .ws-pics { display: flex; flex-wrap: wrap; gap: 14px 22px; margin: 4px 0 10px; }
+  #walkStage .ws-pic { margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; max-width: 100%; }
+  #walkStage .ws-pic img { display: block; height: calc(var(--ws-size) * 3.4); max-height: 46vh; max-width: min(42vw, 100%); width: auto;
+    object-fit: contain; border-radius: 10px; border: 2px solid var(--good-line); background: #fff; }
+  #walkStage .ws-pic-name { font-size: max(24px, calc(var(--ws-size) * .5)); font-weight: 600; overflow-wrap: anywhere; max-width: min(42vw, 100%); }
+  table.spec-table .spec-thumb { width: 40px; height: 40px; object-fit: contain; vertical-align: middle; margin-right: .45rem; }
 
   /* paper: fixed colours on purpose, like the specimen table */
   #printArea .tree-fit { width: max-content; }
@@ -324,6 +344,18 @@
     <button class="secondary" id="addStepBtn">+ Add step</button>
   </div>
 
+  <div class="card" id="picCard">
+    <h2>Specimen pictures (optional)</h2>
+    <p class="hint" style="margin:-.3rem 0 0;">Give an example specimen a picture of your own &mdash; a photo of
+      the one on your tray, a drawing, a scan. It shows when the projected walk reaches that specimen&rsquo;s result,
+      and small beside its name on the printed worksheet and answer key. Pictures stay on this device: a share link
+      carries the key&rsquo;s words only. Backup &amp; Restore includes them.</p>
+    <p class="hint" id="picEmpty" style="margin:.6rem 0 0;">No example specimens yet. Type some under a result in the steps above.</p>
+    <ul class="pic-list" id="picList" aria-label="Example specimens and their pictures"></ul>
+    <p class="lib-msg" id="picMsg" aria-live="polite" style="margin:.6rem 0 0;"></p>
+    <input type="file" id="picFile" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+  </div>
+
   <div class="card">
     <details class="tree-card" id="treeCard" open>
       <summary>Tree view</summary>
@@ -366,7 +398,8 @@
   var els = {};
   ['keyTitle', 'stepsWrap', 'addStepBtn', 'printBtn', 'printArea', 'warningsCard', 'warningsList', 'includeSpecimens', 'traceWrap',
    'shareBtn', 'shareNote', 'treeWrap', 'treeSummary', 'treeNotes', 'printTreeBtn', 'includeTree', 'shelf', 'shelfNote',
-   'keySelect', 'newKeyBtn', 'dupKeyBtn', 'renameKeyBtn', 'deleteKeyBtn', 'keyMsg', 'presentWalkBtn', 'walkStage'].forEach(function (id) { els[id] = document.getElementById(id); });
+   'keySelect', 'newKeyBtn', 'dupKeyBtn', 'renameKeyBtn', 'deleteKeyBtn', 'keyMsg', 'presentWalkBtn', 'walkStage',
+   'picList', 'picEmpty', 'picMsg', 'picFile'].forEach(function (id) { els[id] = document.getElementById(id); });
 
   var state = { title: '', steps: [] };
   var walk = null;   // the projected walk (dkb-present.js), mounted at the end
@@ -411,6 +444,7 @@
     var d = DkbLibrary.normalize(Store.get(STORE_KEY, { version: LIB_VERSION, migrate: DkbLibrary.migrate, 'default': null })) ||
       { current: null, list: [] };
     d.list.forEach(cleanSteps);
+    d.list.forEach(DkbImage.clean);   // only a picture value can reach an <img src>
     return d;
   }
   /* A key saved by an older page, or typed into a file, can have a choice
@@ -440,8 +474,18 @@
     return 'Not saved on this device: ' + what + '. Storage may be full or blocked; it will be lost when this tab closes.';
   }
   function menuOf(d) { return JSON.stringify(d.list.map(function (e) { return [e.id, e.name]; })); }
+  /* Keys whose last write was refused (AI-289 verifier). With storage FULL,
+     Store keeps the refused value only in its own memory and goes on reading
+     the disk, so a key made by a refused New was dropped from the menu by the
+     next merge (opening another key), although notSaved() promises it lasts
+     until the tab closes. Every later write carries these ids again, so they
+     stay in this tab and are saved the moment there is room. */
+  var unsaved = {};
   function commit(changed, deleted) {
     var menuBefore = menuOf(doc);
+    changed = (changed || []).slice();
+    (deleted || []).forEach(function (id) { delete unsaved[id]; });
+    Object.keys(unsaved).forEach(function (id) { if (changed.indexOf(id) === -1 && DkbLibrary.byId(doc, id)) changed.push(id); });
     /* the open key is always written from the object on screen, even if a
        sync swapped doc.list underneath it */
     if (!draft && state && state.id && (changed || []).indexOf(state.id) !== -1 && DkbLibrary.byId(doc, state.id) !== state) {
@@ -455,6 +499,8 @@
     var res;
     writing = true;
     try { res = Store.set(STORE_KEY, doc, { version: LIB_VERSION }); } finally { writing = false; }
+    if (res && res.ok) unsaved = {};
+    else changed.forEach(function (id) { if (DkbLibrary.byId(doc, id)) unsaved[id] = true; });
     if (menuOf(doc) !== menuBefore) renderKeySelect();   // the merge brought in keys this tab had not seen
     return res || { ok: false };
   }
@@ -471,22 +517,25 @@
     return false;
   }
   function save() {
+    var res = null;
     if (state === draft && draft) {
       var name = DkbLibrary.uniqueName(doc.list, draft.title.trim() || DkbLibrary.FIRST_NAME);
       var entry = DkbLibrary.entryFrom({}, name);
       entry.title = draft.title;
       entry.steps = draft.steps;
+      if (draft[DkbImage.FIELD]) entry[DkbImage.FIELD] = draft[DkbImage.FIELD];   // a picture added to a draft saves it
       doc.list.push(entry);
       doc.current = entry.id;
       draft = null;
       state = entry;
-      var res = commit([entry.id]);
+      res = commit([entry.id]);
       renderKeySelect();
       say(res.ok ? 'Saved as “' + entry.name + '”.' : notSaved('filed as “' + entry.name + '”'));
     } else if (state && state.id) {
-      commit([state.id]);
+      res = commit([state.id]);
     }
     if (!els.shelfNote.hidden) { els.shelfNote.hidden = true; els.shelfNote.textContent = ''; }
+    return res;
   }
   function say(text) { els.keyMsg.textContent = text || ''; }
 
@@ -609,6 +658,8 @@
   function syncFromDisk() {
     if (writing) return;
     var disk = readDisk();
+    var keepIds = Object.keys(unsaved).filter(function (id) { return !!DkbLibrary.byId(doc, id); });
+    if (keepIds.length) disk = DkbLibrary.merge(disk, doc, keepIds);   // a refused write stays in this tab
     var openId = !draft && state ? state.id : null;
     var onDisk = openId ? DkbLibrary.byId(disk, openId) : null;
     var before = state;
@@ -643,6 +694,7 @@
       } else if (onDisk.name !== before.name) {
         say('Another tab renamed this key to “' + state.name + '”.');
       }
+      if (!DkbLibrary.same(onDisk[DkbImage.FIELD], before[DkbImage.FIELD])) sayPic('The pictures of this key were changed in another tab.');
     }
     Object.keys(deletedHere).forEach(function (id) {
       var back = DkbLibrary.byId(doc, keptIdFor(id));
@@ -652,6 +704,7 @@
       delete deletedHere[id];
     });
     renderKeySelect();
+    refreshPictures();
   }
   /* Redraws the open key without moving the teacher: the field that had focus
      (found again by step, choice and field) gets it back, caret included. */
@@ -718,6 +771,7 @@
     renderWarnings();
     renderTrace();
     renderTree();
+    renderPictures();
     if (walk) walk.refresh();
   }
 
@@ -964,6 +1018,7 @@
     step[letter][field] = ev.target.value;
     if (field === 'leadsTo') { save(); renderSteps(); return; }
     save();
+    if (field === 'examples' || field === 'result') renderPictures();
   });
 
   els.stepsWrap.addEventListener('click', function (ev) {
@@ -1062,15 +1117,20 @@
           var choice = step[letter];
           if (!choice.leadsTo && choice.examples) {
             choice.examples.split(',').map(function (s) { return s.trim(); }).filter(Boolean).forEach(function (name) {
-              specimens.push({ name: name, result: choice.result || '' });
+              specimens.push({ name: name, result: choice.result || '', src: pictureSrc(name) });
             });
           }
         });
       });
     }
     var shuffled = shuffle(specimens.slice());
-    var worksheetRows = shuffled.map(function (s) { return '<tr><td>' + escapeHtml(s.name) + '</td><td>&nbsp;</td></tr>'; }).join('');
-    var keyRows = shuffled.map(function (s) { return '<tr><td>' + escapeHtml(s.name) + '</td><td>' + escapeHtml(s.result) + '</td></tr>'; }).join('');
+    /* A specimen's picture (part 4), 40 px, beside its name; its src is only
+       ever an object URL or a checked data: URL (DkbImage.url). */
+    function nameCell(s) {
+      return '<td>' + (s.src ? '<img class="spec-thumb" src="' + escapeAttr(s.src) + '" alt="">' : '') + escapeHtml(s.name) + '</td>';
+    }
+    var worksheetRows = shuffled.map(function (s) { return '<tr>' + nameCell(s) + '<td>&nbsp;</td></tr>'; }).join('');
+    var keyRows = shuffled.map(function (s) { return '<tr>' + nameCell(s) + '<td>' + escapeHtml(s.result) + '</td></tr>'; }).join('');
 
     var specimenSection = specimens.length
       ? '<table class="spec-table"><thead><tr><th>Specimen</th><th>Classification</th></tr></thead><tbody>' + '{{ROWS}}' + '</tbody></table>'
@@ -1083,7 +1143,140 @@
       (els.includeTree.checked ? '<div class="sheet-page tree-page" id="treePage"></div>' : '') +
       (specimens.length ? '<div><h1 class="print-title">Answer Key</h1>' + specimenSection.replace('{{ROWS}}', keyRows) + '</div>' : '');
     if (els.includeTree.checked) fillTreePage(title);
-    window.print();
+    /* With pictures on the sheet, print once they are drawn (an object URL
+       decodes asynchronously); without, print at once, as before. */
+    var imgs = Array.prototype.slice.call(els.printArea.querySelectorAll('img'));
+    if (!imgs.length) { window.print(); return; }
+    Promise.all(imgs.map(function (img) {
+      return typeof img.decode === 'function' ? img.decode().catch(function () {}) : null;
+    })).then(function () { window.print(); });
+  }
+
+  /* ---------- specimen pictures: dkb-image.js (S21 part 4) ----------
+     One row per example specimen of the key on screen (every result's list,
+     each name once), with the teacher's picture of it or a button to add one.
+     The picture is kept on the key's entry by the specimen's name, so it
+     follows the name wherever it is listed; adding one to a starter or the
+     sample key saves that key, as any other edit does. Built with the DOM: a
+     specimen name is typed text. */
+  function specimenList() {
+    var out = [], seen = {};
+    state.steps.forEach(function (step, i) {
+      ['a', 'b'].forEach(function (L) {
+        var c = step[L];
+        if (c.leadsTo) return;
+        DkbWalk.splitExamples(c.examples).forEach(function (name) {
+          var k = DkbImage.nameKey(name);
+          if (seen[k]) return;
+          seen[k] = true;
+          out.push({ name: name, result: c.result.trim(), label: (i + 1) + L });
+        });
+      });
+    });
+    return out;
+  }
+  function pictureSrc(name) { return DkbImage.url(DkbImage.pictureOf(state, name)); }
+  function sayPic(text) { els.picMsg.textContent = text || ''; }
+
+  function renderPictures() {
+    var list = specimenList();
+    els.picList.textContent = '';
+    els.picEmpty.hidden = list.length > 0;
+    els.picList.hidden = !list.length;
+    list.forEach(function (sp) {
+      var v = DkbImage.pictureOf(state, sp.name);
+      var src = DkbImage.url(v);
+      var li = el('li', 'pic-item');
+      li.setAttribute('data-specimen', DkbImage.nameKey(sp.name));
+      var th = el('div', 'pic-thumb');
+      if (src) {
+        var img = document.createElement('img');
+        img.alt = 'Picture of ' + sp.name;
+        img.src = src;
+        th.appendChild(img);
+      } else {
+        th.textContent = !v ? 'No picture' : DkbImage.isMissing(v) ? 'Not on this device' : 'Loading…';
+      }
+      li.appendChild(th);
+      var info = el('div', 'pic-info');
+      info.appendChild(el('span', 'pic-name', sp.name));
+      var lost = v && DkbImage.isMissing(v);
+      info.appendChild(el('span', 'pic-under' + (lost ? ' lost' : ''), lost
+        ? 'Its picture is not in this browser (cleared, or the key came from another device). Add it again.'
+        : 'Under ' + sp.label + ': ' + (sp.result || '(no result yet)')));
+      var row = el('span', 'btnrow');
+      var add = el('button', 'secondary small', v ? 'Change picture' : 'Add picture');
+      add.type = 'button';
+      add.setAttribute('data-pic-add', '');
+      add.setAttribute('aria-label', (v ? 'Change the picture of ' : 'Add a picture of ') + sp.name);
+      add.addEventListener('click', function () { pickPicture(sp.name); });
+      row.appendChild(add);
+      if (v) {
+        var rm = el('button', 'danger small', 'Remove');
+        rm.type = 'button';
+        rm.setAttribute('data-pic-remove', '');
+        rm.setAttribute('aria-label', 'Remove the picture of ' + sp.name);
+        rm.addEventListener('click', function () { removePicture(sp.name); });
+        row.appendChild(rm);
+      }
+      info.appendChild(row);
+      li.appendChild(info);
+      els.picList.appendChild(li);
+    });
+  }
+
+  var picking = null;   // { target: the key it is for, name }
+  function pickPicture(name) {
+    picking = { target: state, name: name };
+    els.picFile.value = '';
+    els.picFile.click();
+  }
+  els.picFile.addEventListener('change', function () {
+    var f = els.picFile.files && els.picFile.files[0];
+    var job = picking;
+    picking = null;
+    if (!f || !job) return;
+    sayPic('Adding the picture of ' + job.name + '…');
+    DkbImage.fromFile(f).then(function (value) { putPicture(job, value); },
+      function (err) { sayPic((err && err.message) || 'That picture could not be read.'); });
+  });
+  /* The file is read asynchronously, so the key on screen may have changed
+     by the time it is ready: the picture goes on the key it was picked for,
+     or nowhere (a starter that was never saved and is no longer open). */
+  function putPicture(job, value) {
+    var target = job.target;
+    if (target !== state) {
+      target = target && target.id ? DkbLibrary.byId(doc, target.id) : null;
+      if (!target) { sayPic('The picture of ' + job.name + ' was not added: the key it was for is no longer open.'); return; }
+    }
+    DkbImage.setPicture(target, job.name, value);
+    var res = target === state ? save() : commit([target.id]);
+    renderPictures();
+    if (walk) walk.refresh();
+    sayPic(res && res.ok ? 'Added the picture of ' + job.name + '.' : notSaved('the picture of ' + job.name));
+  }
+  function removePicture(name) {
+    if (!DkbImage.setPicture(state, name, '')) return;
+    var res = save();
+    renderPictures();
+    if (walk) walk.refresh();
+    sayPic(res && res.ok ? 'Removed the picture of ' + name + '.' : notSaved('removed the picture of ' + name));
+  }
+  /* Reads every picture the saved keys point at that this tab has not read
+     yet, then redraws what shows them. */
+  function pictureValues() {
+    var vals = [];
+    doc.list.forEach(function (e) { vals = vals.concat(DkbImage.valuesIn(e)); });
+    if (draft) vals = vals.concat(DkbImage.valuesIn(draft));
+    return vals;
+  }
+  function refreshPictures() {
+    var vals = pictureValues();
+    if (!vals.length) return Promise.resolve();
+    return DkbImage.hydrate(vals).then(function () {
+      renderPictures();
+      if (walk) walk.refresh();
+    }, function () { /* nothing stored reads as no pictures */ });
   }
 
   /* ---------- share a key: _shared/share.js (Path 6 P3) ----------
@@ -1118,7 +1311,7 @@
     title: 'Share this key',
     noun: 'this key',
     filename: function () { return state.title || 'dichotomous key'; },
-    note: 'Every couplet travels, with the branches between them intact. Opening it saves the key beside the receiving device\u2019s own keys; nothing there is replaced.',
+    note: 'Every couplet travels, with the branches between them intact. Opening it saves the key beside the receiving device\u2019s own keys; nothing there is replaced. Specimen pictures stay on this device.',
     successMessage: 'Link copied. Opening it on another device saves this whole key \u2014 every couplet, result and example \u2014 as a new key beside the ones there.',
     onMessage: function (text, isError) { setShareNote(text, isError); }
   });
@@ -1155,9 +1348,9 @@
         draft = null;
         state = entry;
         var res = commit([entry.id]);
-        var msg = 'Loaded a shared key' + (state.title ? ' \u2014 \u201C' + state.title + '\u201D' : '') + ', ' + state.steps.length +
-          ' couplets, saved as \u201C' + entry.name + '\u201D' + (doc.list.length > 1 ? ' beside your other keys.' : '.');
-        setShareNote(res.ok ? msg : notSaved(msg.replace(/\.$/, '').replace(/^L/, 'l')), !res.ok);
+        var what = (state.title ? ' \u2014 \u201C' + state.title + '\u201D' : '') + ', ' + state.steps.length + ' couplets';
+        var msg = 'Loaded a shared key' + what + ', saved as \u201C' + entry.name + '\u201D' + (doc.list.length > 1 ? ' beside your other keys.' : '.');
+        setShareNote(res.ok ? msg : notSaved('the shared key' + what + ' is open here as \u201C' + entry.name + '\u201D'), !res.ok);
         return true;
       }
     });
@@ -1221,7 +1414,8 @@
   walk = DkbPresent.mount({
     stage: els.walkStage,
     enterButton: els.presentWalkBtn,
-    getKey: function () { return state; }
+    getKey: function () { return state; },
+    pictureOf: pictureSrc
   });
 
   /* ---------- boot ---------- */
@@ -1232,6 +1426,14 @@
   renderKeySelect();
   renderShelf();
   renderSteps();
+  /* Pictures (part 4): read the ones the saved keys point at, then delete
+     stored ones no saved key points at any more (gc spares anything saved in
+     the last ten minutes, which another open tab may be about to save). */
+  refreshPictures().then(function () {
+    var keep = pictureValues();
+    readDisk().list.forEach(function (e) { keep = keep.concat(DkbImage.valuesIn(e)); });
+    return DkbImage.gc(keep);
+  })['catch'](function () { /* no IndexedDB: nothing to tidy */ });
 })();
 </script>
 <script src="../_shared/sw-register.js" defer></script>
