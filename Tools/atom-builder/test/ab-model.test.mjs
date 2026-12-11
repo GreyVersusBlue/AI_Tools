@@ -42,8 +42,8 @@ Na 3 1|Mg 3 2|Al 3 13|Si 3 14|P 3 15|S 3 16|Cl 3 17|Ar 3 18
 K 4 1|Ca 4 2|Sc 4 3|Ti 4 4|V 4 5|Cr 4 6|Mn 4 7|Fe 4 8|Co 4 9|Ni 4 10|Cu 4 11|Zn 4 12|Ga 4 13|Ge 4 14|As 4 15|Se 4 16|Br 4 17|Kr 4 18`
   .trim().split(/[|\n]/).map(s => s.trim().split(' '));
 /* The worksheet's ion charge for each element, typed again (as the second-model check corrected it): 0 for the noble
-   gases, which form no ions. */
-const ION = 'H 1|He 0|Li 1|Be 2|B 3|C 4|N -3|O -2|F -1|Ne 0|Na 1|Mg 2|Al 3|Si 4|P -3|S -2|Cl -1|Ar 0|K 1|Ca 2|Sc 3|Ti 4|V 3|Cr 3|Mn 2|Fe 2|Co 2|Ni 2|Cu 2|Zn 2|Ga 3|Ge 4|As -3|Se -2|Br -1|Kr 0'
+   gases, which form no ions, and for boron, carbon, silicon and germanium, which bond covalently (AI-297). */
+const ION = 'H 1|He 0|Li 1|Be 2|B 0|C 0|N -3|O -2|F -1|Ne 0|Na 1|Mg 2|Al 3|Si 0|P -3|S -2|Cl -1|Ar 0|K 1|Ca 2|Sc 3|Ti 4|V 3|Cr 3|Mn 2|Fe 2|Co 2|Ni 2|Cu 2|Zn 2|Ga 3|Ge 0|As -3|Se -2|Br -1|Kr 0'
   .split('|').map(s => s.split(' '));
 
 const TABLE = `
@@ -91,10 +91,12 @@ function check({ D, M }) {
   /* ── the worksheet's atoms (part 2) ── */
   ION.forEach(([sym, q], i) => eq([E[i].symbol, M.ionCharge(E[i])], [sym, Number(q)], `the worksheet's ion of ${sym} has charge ${q}`));
   eq(M.ionCharge(null), 0, 'no element: no ion');
-  eq(M.sheetAtoms({ p: 6, n: 6, e: 6 }), [{ p: 6, n: 6, e: 6 }, { p: 6, n: 8, e: 6 }, { p: 6, n: 6, e: 2 }], 'carbon-12: the atom, carbon-14, a carbon ion +4');
+  eq(M.sheetAtoms({ p: 6, n: 6, e: 6 }), [{ p: 6, n: 6, e: 6 }, { p: 6, n: 8, e: 6 }, { p: 6, n: 7, e: 6 }], 'carbon-12: the atom, carbon-14, and carbon-13 (carbon forms no simple ion)');
+  eq([5, 14, 32].map(p => M.sheetAtoms({ p, n: p, e: p })[2]), [{ p: 5, n: 6, e: 5 }, { p: 14, n: 15, e: 14 }, { p: 32, n: 33, e: 32 }], 'boron, silicon, germanium: another isotope, never B3+, Si4+ or Ge4+');
+  eq(M.sheetAtoms({ p: 13, n: 14, e: 13 })[2], { p: 13, n: 14, e: 10 }, 'aluminum still gets Al3+');
   eq(M.sheetAtoms({ p: 10, n: 10, e: 10 }), [{ p: 10, n: 10, e: 10 }, { p: 10, n: 12, e: 10 }, { p: 10, n: 11, e: 10 }], 'neon (no ions): the atom, neon-22, and neon-21, another isotope');
   eq(M.sheetAtoms({ p: 11, n: 12, e: 10 }), [{ p: 11, n: 12, e: 10 }, { p: 11, n: 14, e: 11 }, { p: 11, n: 12, e: 11 }], 'Na+ on the board: Na+, sodium-25, and the neutral atom');
-  eq(M.sheetAtoms({ p: 0, n: 3, e: 1 }), [{ p: 6, n: 6, e: 6 }, { p: 6, n: 8, e: 6 }, { p: 6, n: 6, e: 2 }], 'no element on the board: the sheet uses carbon-12');
+  eq(M.sheetAtoms({ p: 0, n: 3, e: 1 }), [{ p: 6, n: 6, e: 6 }, { p: 6, n: 8, e: 6 }, { p: 6, n: 7, e: 6 }], 'no element on the board: the sheet uses carbon-12');
   eq(M.sheetAtoms({ p: 36, n: 50, e: 36 }), [{ p: 36, n: 50, e: 36 }, { p: 36, n: 48, e: 36 }, { p: 36, n: 49, e: 36 }], 'at 50 neutrons the isotopes have two and one fewer (krypton: no ion)');
   eq(M.sheetAtoms({ p: 17, n: 18, e: 17 })[2], { p: 17, n: 18, e: 18 }, 'chlorine: the chloride ion');
   let sheetOk = true;
@@ -106,7 +108,7 @@ function check({ D, M }) {
       if (s3.some(t => JSON.stringify(t) !== JSON.stringify(M.clamp(t)))) sheetOk = false;
       if (a0.p !== pp || a1.p !== pp || a2.p !== pp) sheetOk = false;                       /* one element throughout */
       if (a1.n === a0.n || Math.abs(a1.n - a0.n) !== 2 || a1.e !== a1.p) sheetOk = false;    /* an isotope: n differs by 2, neutral */
-      const noble = D.byZ(pp).family === 'noble';
+      const noble = D.byZ(pp).family === 'noble' || [5, 6, 14, 32].includes(pp);   /* no ion: the noble gases, B, C, Si, Ge */
       if (a0.e === a0.p && noble) { if (Math.abs(a2.n - a0.n) !== 1 || a2.e !== a2.p) sheetOk = false; }   /* a noble gas: another isotope, never an ion */
       else {
         if (a2.n !== a0.n) sheetOk = false;
@@ -217,6 +219,8 @@ const MUTANTS = [
   ['the worksheet\'s isotope keeps the same neutrons', ({ data, model }) => ({ data, model: model.replace('n: base.n + 2 <= N_MAX ? base.n + 2 : base.n - 2', 'n: base.n') })],
   ['the worksheet\'s ion of an ion is another ion', ({ data, model }) => ({ data, model: model.replace("var ion = base.e !== base.p ? clamp({ p: base.p, n: base.n, e: base.p }) :", 'var ion =') })],
   ['noble gases given an ion', ({ data, model }) => ({ data, model: model.replace("if (f === 'noble') return 0;", '') })],
+  ['carbon given its old C4+ again', ({ data, model }) => ({ data, model: model.replace('6: 0, ', '6: 4, ') })],
+  ['silicon falls through to the nonmetal rule', ({ data, model }) => ({ data, model: model.replace('14: 0, ', '') })],
   ['scandium\'s worksheet ion +2', ({ data, model }) => ({ data, model: model.replace('21: 3, ', '') })],
   ['halogens\' worksheet ion +1', ({ data, model }) => ({ data, model: model.replace("if (f === 'halogen') return -1;", "if (f === 'halogen') return 1;") })],
   ['nickel\'s common isotope as nickel-60', ({ data, model }) => ({ data: data.replace("[2, 8, 16, 2], 30]", "[2, 8, 16, 2], 32]"), model })],

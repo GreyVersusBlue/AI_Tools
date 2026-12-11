@@ -124,15 +124,17 @@
   /* ── the worksheet's three atoms (S13 part 2, AI-265) ──
      sheetAtoms(atom) -> [the atom on the board, an isotope of it, an ion of it (or, when the atom on the
      board is already an ion, the neutral atom)], each a clamped { p, n, e }. With no protons on the board
-     the sheet uses carbon-12. The isotope has two more neutrons (two fewer at the top of the range) and
+     the sheet uses carbon-12 (so its third atom is carbon-13, another isotope). The isotope has two more neutrons (two fewer at the top of the range) and
      is neutral. The ion's charge is the one a middle-school table gives: +1 for the alkali metals and
      hydrogen, +2 for the alkaline earth metals and most transition metals (scandium +3, titanium +4,
-     vanadium +3, chromium +3), +3 for boron, aluminum and gallium, +4 for carbon, silicon and germanium,
-     -1 for the halogens, -2 for oxygen, sulfur and selenium, -3 for nitrogen, phosphorus and arsenic.
-     The noble gases form no ions (ionCharge 0): for them the third atom is another isotope, one neutron
-     off. Every charge is inside the electrons' range, so clamp() changes none. A second model checked
-     these charges (AI-265). */
-  var ION_EXCEPT = { 21: 3, 22: 4, 23: 3, 24: 3, 5: 3, 6: 4, 14: 4, 32: 4, 33: -3 };   /* Sc Ti V Cr, B C Si Ge As */
+     vanadium +3, chromium +3), +3 for aluminum and gallium, -1 for the halogens, -2 for oxygen, sulfur
+     and selenium, -3 for nitrogen, phosphorus and arsenic. The noble gases form no ions, and nor, as a
+     middle-school table has it, do boron, carbon, silicon and germanium, which share electrons in
+     covalent bonds instead (AI-297: the sheet had shown B3+, C4+, Si4+ and Ge4+, which are not real ions);
+     for all of these ionCharge is 0 and the third atom is another isotope, one neutron off. Every charge is
+     inside the electrons' range, so clamp() changes none. A second model checked these charges (AI-265,
+     and the four covalent ones again in AI-297). */
+  var ION_EXCEPT = { 21: 3, 22: 4, 23: 3, 24: 3, 5: 0, 6: 0, 14: 0, 32: 0, 33: -3 };   /* Sc Ti V Cr, B C Si Ge (no ion), As */
   function ionCharge(el) {
     if (!el) return 0;
     var f = el.family, outer = el.shells[el.shells.length - 1];
@@ -153,7 +155,7 @@
     var q = ionCharge(el), ion;
     if (base.e !== base.p) ion = clamp({ p: base.p, n: base.n, e: base.p });
     else if (q) ion = clamp({ p: base.p, n: base.n, e: base.p - q });
-    else ion = clamp({ p: base.p, n: base.n + 1 <= N_MAX ? base.n + 1 : base.n - 1, e: base.p });   /* a noble gas: no ion */
+    else ion = clamp({ p: base.p, n: base.n + 1 <= N_MAX ? base.n + 1 : base.n - 1, e: base.p });   /* no ion (a noble gas, B, C, Si, Ge) */
     return [base, iso, ion];
   }
 
