@@ -156,5 +156,46 @@ const read = ctx => ctx.Store.get(KEY, { version: ctx.DkbLibrary.VERSION, migrat
   ok(lost.current !== lost.list[0].id, 'mutant: a lost current is visible');
 }
 
+/* 7. two tabs (AI-282): merge() writes only what a tab changed */
+{
+  const ctx = context();
+  const L = ctx.DkbLibrary;
+  const st = t => [{ id: 's1', a: { text: t, leadsTo: '', result: 'R', examples: '' }, b: { text: 'n', leadsTo: '', result: 'S', examples: '' } }];
+  const E = (id, name, t) => ({ id, name, title: name, steps: st(t || name) });
+  // the reported case: tab A added "Tab A key"; tab B, which never saw it, edits "My key"
+  const disk = { current: 'a', list: [E('m', 'My key'), E('a', 'Tab A key')] };
+  const tabB = { current: 'm', list: [E('m', 'My key', 'edited in B')] };
+  const out = plain(L.merge(disk, tabB, ['m'], []));
+  eq(out.list.map(e => e.id), ['m', 'a'], 'a key the writing tab never saw is kept');
+  eq(out.list[0].steps[0].a.text, 'edited in B', 'and the key it changed takes its edit');
+  eq(out.current, 'm', 'current is the writing tab\'s');
+  // a stale copy of a key the tab did not change never overwrites disk's
+  const disk2 = { current: 'a', list: [E('m', 'My key', 'new on disk'), E('a', 'A')] };
+  const stale = { current: 'a', list: [E('m', 'My key', 'old'), E('a', 'A', 'edit')] };
+  const out2 = plain(L.merge(disk2, stale, ['a'], []));
+  eq(out2.list[0].steps[0].a.text, 'new on disk', 'an unchanged stale entry does not overwrite disk');
+  eq(out2.list[1].steps[0].a.text, 'edit', 'the changed one does');
+  // delete: only the id asked for goes; a key added elsewhere stays
+  const out3 = plain(L.merge({ current: 'm', list: [E('m', 'M'), E('x', 'X'), E('y', 'Y')] }, { current: 'm', list: [E('m', 'M'), E('x', 'X')] }, [], ['x']));
+  eq(out3.list.map(e => e.id), ['m', 'y'], 'a delete removes that key only');
+  // a stale tab's list missing a key does not delete it
+  eq(plain(L.merge({ current: 'm', list: [E('m', 'M'), E('y', 'Y')] }, { current: 'm', list: [E('m', 'M')] }, [], [])).list.map(e => e.id), ['m', 'y'], 'a key missing from the tab\'s memory is not deleted');
+  // a new key is appended; a changed key deleted elsewhere comes back (the edit wins)
+  eq(plain(L.merge({ current: 'm', list: [E('m', 'M')] }, { current: 'n', list: [E('m', 'M'), E('n', 'N')] }, ['n'], [])).list.map(e => e.id), ['m', 'n'], 'a new key is added at the end');
+  eq(plain(L.merge({ current: 'y', list: [E('y', 'Y')] }, { current: 'm', list: [E('m', 'M', 'typed')] }, ['m'], [])).list.map(e => e.id), ['y', 'm'], 'an edited key another tab deleted is written back, not lost');
+  // current falls back when the tab's current is gone
+  eq(plain(L.merge({ current: 'y', list: [E('y', 'Y'), E('z', 'Z')] }, { current: 'gone', list: [] }, [], [])).current, 'y', 'current falls back to disk\'s');
+  eq(plain(L.merge({ current: 'x', list: [E('x', 'X'), E('z', 'Z')] }, { current: 'm', list: [] }, [], ['x'])).current, 'z', 'then to the first key');
+  eq(plain(L.merge(null, { current: 'n', list: [E('n', 'N')] }, ['n'], [])).list.map(e => e.id), ['n'], 'an empty disk takes the new key');
+  // pure
+  const d0 = { current: 'm', list: [E('m', 'M')] }, d0s = JSON.stringify(d0);
+  L.merge(d0, { current: 'm', list: [E('m', 'M', 'x')] }, ['m'], ['m']);
+  eq(JSON.stringify(d0), d0s, 'merge changes neither argument');
+  // the migration's id is the same in every tab that reads the same old value
+  const a = plain(L.migrate(0, JSON.parse(OLD))), b = plain(L.migrate(0, JSON.parse(OLD)));
+  eq(a.list[0].id, b.list[0].id, 'two tabs migrating the same old key give it one id');
+  ok(a.list[0].id !== plain(L.migrate(0, { title: 'Other', steps: JSON.parse(OLD).steps })).list[0].id, 'a different old key gets a different id');
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -13313,7 +13313,7 @@ appropriately-leveled versions without duplicated authoring work.
 
 - **Starter keys, named keys, projected walk, pictures (improvement list S21, row 135).** Part 1 **done (AI-243, v781):**
   the "Start from a key" shelf with five text-only starter keys (`dkb-starters.js`). Part 2 **done (AI-274, v816):** several
-  keys by name, the `Store` document at `dkb_key_v1` (`dkb-library.js`; see `HISTORY.md`). Left, in the spec's order
+  keys by name, the `Store` document at `dkb_key_v1` (`dkb-library.js`; see `HISTORY.md`); writes merge by key and tabs stay in sync since AI-282 (v824). Left, in the spec's order
   (`~/projects/AI_Tools-IMPROVEMENT-SPECS/science.md`, "### S21"): the projected "walk the key" on `Stage.mount` (item 3; pull
   `traceState` and friends into `dkb-walk.js` first), then pictures per specimen in `gvb-media` (item 4; add `specimenImages`
   to a library entry, which `DkbLibrary.normalize` already keeps). No photographs ship.
@@ -14807,7 +14807,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 *`Tools/082-citation-generator.html`; formatting in `Tools/citation-generator/cg-format.js` (`CgFormat`).*
 
 - **Improvement list E14, session 3 left** (session 1 shipped v787, AI-247: `cg-format.js` behind
-  `test/golden-old.json`, and the in-text line with `fields.intextPage`; session 2 shipped v824, AI-283: types
+  `test/golden-old.json`, and the in-text line with `fields.intextPage`; session 2 shipped v825, AI-283: types
   `podcast`, `speech`, `poem`, `fields.annotation` with the Annotated print and copy, and session 1's recorded faults,
   each moved output listed in `test/golden-changes.json`). Session 3: the "how to cite" chart, built by calling the
   formatter with placeholder fields, and the credibility checklist (`AI_Tools-IMPROVEMENT-SPECS/ela.md` E14 steps 5-6).
