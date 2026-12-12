@@ -257,7 +257,7 @@ try {
         const r = await page.$eval('#stage-paragraph', el => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom, innerWidth, innerHeight]; });
         eq(r, [0, 0, w, h, w, h], `${where}: the stage is exactly the screen`);
       }
-      let bad = [], lines = 0, minPx = 999, minRevealedPx = 999;
+      let bad = [], lines = 0, minPx = 999, minRevealedPx = 999, minErrPx = 999;
       for (let i = 0; i < LIST.length; i++) {
         for (const revealed of [false, true]) {
           if (revealed) await page.click('#pgRevealBtn');
@@ -268,7 +268,10 @@ try {
             const sc = await page.$eval('#pgBody', el => el.scrollHeight - el.clientHeight);
             if (sc > 0.5) bad.push(`[p${i}${revealed ? ' revealed' : ''}] the text part scrolls by ${sc}px`);
             const px = await page.$eval('#pgText', el => parseFloat(getComputedStyle(el).fontSize));
-            if (revealed) minRevealedPx = Math.min(minRevealedPx, px); else minPx = Math.min(minPx, px);
+            if (revealed) {
+              minRevealedPx = Math.min(minRevealedPx, px);
+              minErrPx = Math.min(minErrPx, await page.$eval('#pgErrors li', el => parseFloat(getComputedStyle(el).fontSize)));
+            } else minPx = Math.min(minPx, px);
           }
           if (revealed) await page.click('#pgRevealBtn');
         }
@@ -278,6 +281,7 @@ try {
       ok(lines > 24 * 12, `${where}: the check saw text lines (${lines})`);
       if (full) {
         ok(minPx >= (h >= 1000 ? 28 : 20), `${where}: the paragraph is never under ${h >= 1000 ? 28 : 20}px before Reveal (smallest ${minPx.toFixed(1)}px)`);
+        ok(minErrPx >= 24, `${where}: the error list on stage is never under 24px (smallest ${minErrPx.toFixed(1)}px)`);
         ok(minRevealedPx >= 14, `${where}: the fixed paragraph is never under 14px after Reveal (smallest ${minRevealedPx.toFixed(1)}px)`);
       }
       eq(page.__errs, [], `${where}: no page errors`);
