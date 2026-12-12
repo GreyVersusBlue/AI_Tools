@@ -236,7 +236,7 @@ for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
       await page.click('#fullscreenBtn');
       await settle(page, 400);
     }
-    if (name === 'large values') eq(await page.evaluate(() => [...document.querySelectorAll('#chart-stage .lab-tick')].map(t => t.textContent).slice(-1)[0]), '2M', 'large values: the top tick reads 2M (1,252,667 + 56,048 = 1,308,714, x 1.15, niceMax 2,000,000)');
+    if (name === 'large values') eq(await page.evaluate(() => [...document.querySelectorAll('#chart-stage .lab-tick')].map(t => t.textContent).slice(-1)[0]), '1.5M', 'large values: the top tick reads 1.5M (1,252,667 + 56,048 = 1,308,714, x 1.05, a 500,000 step)');
   }
 }
 await page.setViewportSize({ width: 1400, height: 1000 });

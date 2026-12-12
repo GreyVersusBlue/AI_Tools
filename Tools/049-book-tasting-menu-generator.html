@@ -417,7 +417,12 @@
     var names = listMenus();
     // v758-v795 could list "My menu" and then fail to save its books.
     var empty = names.length === 1 && names[0] === FIRST_NAME && localStorage.getItem(DATA_PREFIX + FIRST_NAME) === null;
-    if (names.length && !empty) return null;
+    if (names.length && !empty) {
+      // Menus already exist (a teacher who moved before the flag was written, or any other path): the old stack
+      // is done with. Record that now, so a restore that empties the list never copies it back in.
+      try { if (localStorage.getItem(MOVED_KEY) !== '1') localStorage.setItem(MOVED_KEY, '1'); } catch (e) { /* ignore */ }
+      return null;
+    }
     if (!empty && localStorage.getItem(MOVED_KEY) === '1') return null;
     var legacy = safeParse(localStorage.getItem(LEGACY_KEY), []);
     if (!Array.isArray(legacy)) legacy = [];

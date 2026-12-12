@@ -4060,16 +4060,20 @@ async function drawMapContent(ctx, cssW, cssH, opts = {}) {
     const { vLines, hLines } = computeGraticule(project.calibration, currentSize.width, currentSize.height);
     ctx.strokeStyle = 'rgba(31,53,80,.35)';
     ctx.lineWidth = 1;
-    let lastLabelRight = -Infinity;
+    const lastLabelRight = [-Infinity, -Infinity];   // right edge of the last label on each of two rows
     vLines.forEach(({ lon, x: gx }) => {
       const p = viewer.stageToScreen(gx, 0);
       ctx.beginPath();
       ctx.moveTo(p.x, 0);
       ctx.lineTo(p.x, cssH);
       ctx.stroke();
-      // a label kept inside the map can land on its neighbour's (180° beside 135° E on a narrow map): it is left off
-      const box = drawPngGridLabel(ctx, gridLabelText(lon, 'lon'), p.x, 0, cssW, cssH, lastLabelRight + 2);
-      if (box) lastLabelRight = box.x1;
+      // a label kept inside the map can land on its neighbour's (180° beside 135° E on a portrait map): it drops to a
+      // second row under it, and is left off only if that row is taken too (AI-308)
+      const text = gridLabelText(lon, 'lon');
+      for (let row = 0; row < 2; row++) {
+        const box = drawPngGridLabel(ctx, text, p.x, row * 15, cssW, cssH, lastLabelRight[row] + 2);
+        if (box) { lastLabelRight[row] = box.x1; break; }
+      }
     });
     hLines.forEach(({ lat, y: gy }) => {
       const p = viewer.stageToScreen(0, gy);

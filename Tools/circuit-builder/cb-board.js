@@ -30,7 +30,28 @@
      at(net, point)                    -> { part: the part Delete or Rotate would take there or null, wires: [index] }
      occupant(net, a, b)               -> { kind: 'part', part } | { kind: 'wire', index } | null
      where(point)                      -> 'column 4, row 3' (both counted from 1)
-     nameFor(net, type), newId(net), walk(from, to), step(point, dir), dirOf(a, b), isEmpty(net) */
+     nameFor(net, type), newId(net), walk(from, to), step(point, dir), dirOf(a, b), isEmpty(net)
+
+   A BOARD THAT ARRIVES FROM OUTSIDE (part 3: the ?circuit= link) is never drawn as it came:
+     clean(raw)                        any value in; a board that holds every rule above out, or null when `raw` is
+                                       not an object. -> { net: { parts, wires }, dropped: how many things were left
+                                       out }. A part is kept only with a known type on two neighbouring points of
+                                       the board, on an edge nothing kept before it holds, while there are under 40;
+                                       its value is one of the choices (a battery's volts, a resistor's ohms), a
+                                       switch's `closed` and a bulb's `blown` are true or absent; its id is made here
+                                       (p1, p2 ...) and so is its name, unless the name is one nameFor() could have
+                                       given that type and no part kept before it has it. A wire is kept the same
+                                       way, up to 120. Nothing else in `raw` is copied: no text of the sender's can
+                                       reach the page.
+     pack(net)                         the board as a short string of [0-9a-z_-] only (so a link stays short enough
+                                       for a QR code): '1', then six characters a part (type letter, point `a` as
+                                       two base 36 digits, the direction of `b`, the value's place in its choices or
+                                       0 / 1 for a switch closed and a bulb blown, the name's number or _), '-', then
+                                       three characters a wire (the lower point, and 0 right or 1 down).
+     unpack(text)                      -> a board (as clean() gives it), or null. Null for anything pack() could not
+                                       have written, and for a board that breaks a rule: a link is refused whole,
+                                       never half drawn.
+     sameLayout(netA, netB)            the same parts on the same edges in the same order, and the same wires */
 (function (root) {
   'use strict';
   var COLS = 18, ROWS = 10, MAX_PARTS = 40, MAX_WIRES = 120;
@@ -192,12 +213,110 @@
   }
   function isEmpty(net) { return !net.parts.length && !net.wires.length; }
 
+  /* ── a board from outside ── */
+  /* the name nameFor() gives the k-th part of a type (k from 0), and k for a name, or -1 */
+  function nameOf(type, k) { return type === 'bulb' ? 'Bulb ' + letters(k) : NOUN[type] + (k ? ' ' + (k + 1) : ''); }
+  var NAME_MAX = 36 * 36;
+  function nameIndex(type, name) {
+    if (typeof name !== 'string' || name.length > 20) return -1;
+    var m, k;
+    if (type === 'bulb') {
+      m = /^Bulb ([A-Z]{1,2})$/.exec(name);
+      if (!m) return -1;
+      for (k = 0, m = m[1]; m.length; m = m.slice(1)) k = k * 26 + (m.charCodeAt(0) - 64);
+      return k - 1;
+    }
+    if (name === NOUN[type]) return 0;
+    m = /^([A-Za-z]+) ([1-9][0-9]{0,3})$/.exec(name);
+    if (!m || m[1] !== NOUN[type] || Number(m[2]) < 2) return -1;
+    return Number(m[2]) - 1;
+  }
+  function clean(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var net = { parts: [], wires: [] }, dropped = 0, used = {}, unnamed = [];
+    var parts = Array.isArray(raw.parts) ? raw.parts : [], wires = Array.isArray(raw.wires) ? raw.wires : [];
+    if (!Array.isArray(raw.parts) && raw.parts !== undefined) dropped++;
+    if (!Array.isArray(raw.wires) && raw.wires !== undefined) dropped++;
+    parts.forEach(function (p) {
+      if (!p || typeof p !== 'object' || typeof p.type !== 'string' || TYPES.indexOf(p.type) < 0 || !adjacent(p.a, p.b)
+        || net.parts.length >= MAX_PARTS || occupant(net, p.a, p.b)) { dropped++; return; }
+      var v = p.value && typeof p.value === 'object' ? p.value : {}, value = defaultValue(p.type, v);
+      if (p.type === 'bulb' && v.blown === true) value.blown = true;
+      var part = { id: 'p' + (net.parts.length + 1), type: p.type, name: '', a: p.a, b: p.b, value: value };
+      var k = nameIndex(p.type, p.name);
+      if (k >= 0 && k < NAME_MAX && !used[nameOf(p.type, k)]) { part.name = nameOf(p.type, k); used[part.name] = true; }
+      else unnamed.push(part);
+      net.parts.push(part);
+    });
+    unnamed.forEach(function (part) { part.name = nameFor(net, part.type); });
+    wires.forEach(function (w) {
+      if (!Array.isArray(w) || w.length !== 2 || !adjacent(w[0], w[1]) || net.wires.length >= MAX_WIRES || occupant(net, w[0], w[1])) { dropped++; return; }
+      net.wires.push([w[0], w[1]]);
+    });
+    return { net: net, dropped: dropped };
+  }
+
+  var LETTER = { battery: 'b', bulb: 'l', resistor: 'r', 'switch': 's', ammeter: 'a', voltmeter: 'v' };
+  var TYPE_OF = { b: 'battery', l: 'bulb', r: 'resistor', s: 'switch', a: 'ammeter', v: 'voltmeter' };
+  var PACKED = /^1((?:[blrsav][0-9a-z]{2}[0-3][0-9][0-9a-z_])*)-((?:[0-9a-z]{2}[01])*)$/;
+  var PACK_MAX = 2 + MAX_PARTS * 6 + MAX_WIRES * 3;
+  function two(n) { return (n < 36 ? '0' : '') + n.toString(36); }
+  function pack(net) {
+    var out = '1';
+    (net.parts || []).forEach(function (p) {
+      var v = p.type === 'battery' ? Math.max(0, BATTERY_VOLTS.indexOf(p.value.V)) : p.type === 'resistor' ? Math.max(0, RESISTOR_OHMS.indexOf(p.value.R))
+        : p.type === 'switch' ? (p.value.closed ? 1 : 0) : p.type === 'bulb' ? (p.value.blown ? 1 : 0) : 0;
+      var k = nameIndex(p.type, p.name);
+      out += LETTER[p.type] + two(p.a) + dirOf(p.a, p.b) + v + (k >= 0 && k < 36 ? k.toString(36) : '_');
+    });
+    out += '-';
+    (net.wires || []).forEach(function (w) {
+      var lo = Math.min(w[0], w[1]), hi = Math.max(w[0], w[1]);
+      out += two(lo) + (hi - lo === 1 ? 0 : 1);
+    });
+    return out;
+  }
+  function unpack(text) {
+    if (typeof text !== 'string' || text.length > PACK_MAX) return null;
+    var m = PACKED.exec(text);
+    if (!m) return null;
+    var raw = { parts: [], wires: [] }, i, bad = false;
+    for (i = 0; i < m[1].length; i += 6) {
+      var type = TYPE_OF[m[1].charAt(i)], a = parseInt(m[1].substr(i + 1, 2), 36), d = Number(m[1].charAt(i + 3)), v = Number(m[1].charAt(i + 4)), n = m[1].charAt(i + 5);
+      var b = onBoard(a) ? step(a, d) : null, value = {};
+      if (b === null) { bad = true; break; }
+      if (type === 'battery') { if (v >= BATTERY_VOLTS.length) { bad = true; break; } value.V = BATTERY_VOLTS[v]; }
+      else if (type === 'resistor') { if (v >= RESISTOR_OHMS.length) { bad = true; break; } value.R = RESISTOR_OHMS[v]; }
+      else if (v > 1 || (v === 1 && type !== 'switch' && type !== 'bulb')) { bad = true; break; }
+      else if (type === 'switch') value.closed = v === 1;
+      else if (type === 'bulb' && v === 1) value.blown = true;
+      raw.parts.push({ type: type, a: a, b: b, value: value, name: n === '_' ? '' : nameOf(type, parseInt(n, 36)) });
+    }
+    for (i = 0; !bad && i < m[2].length; i += 3) {
+      var lo = parseInt(m[2].substr(i, 2), 36), hi = onBoard(lo) ? step(lo, Number(m[2].charAt(i + 2))) : null;
+      if (hi === null) { bad = true; break; }
+      raw.wires.push([lo, hi]);
+    }
+    if (bad) return null;
+    var res = clean(raw);
+    return res && !res.dropped ? res.net : null;
+  }
+  function sameLayout(x, y) {
+    if (!x || !y || x.parts.length !== y.parts.length || x.wires.length !== y.wires.length) return false;
+    for (var i = 0; i < x.parts.length; i++) {
+      if (x.parts[i].type !== y.parts[i].type || x.parts[i].a !== y.parts[i].a || x.parts[i].b !== y.parts[i].b) return false;
+    }
+    for (var k = 0; k < x.wires.length; k++) if (!same(x.wires[k][0], x.wires[k][1], y.wires[k][0], y.wires[k][1])) return false;
+    return true;
+  }
+
   root.CircuitBoard = {
     COLS: COLS, ROWS: ROWS, MAX_PARTS: MAX_PARTS, MAX_WIRES: MAX_WIRES, TYPES: TYPES, NOUN: NOUN,
     BATTERY_VOLTS: BATTERY_VOLTS, RESISTOR_OHMS: RESISTOR_OHMS,
     col: col, row: row, node: node, onBoard: onBoard, adjacent: adjacent, step: step, dirOf: dirOf, where: where,
     occupant: occupant, find: find, newId: newId, nameFor: nameFor,
     place: place, rotate: rotate, addWire: addWire, walk: walk, lay: lay,
-    removePart: removePart, removeWire: removeWire, at: at, removeAt: removeAt, setValue: setValue, isEmpty: isEmpty
+    removePart: removePart, removeWire: removeWire, at: at, removeAt: removeAt, setValue: setValue, isEmpty: isEmpty,
+    clean: clean, pack: pack, unpack: unpack, sameLayout: sameLayout, PACK_MAX: PACK_MAX
   };
 })(typeof window !== 'undefined' ? window : globalThis);
