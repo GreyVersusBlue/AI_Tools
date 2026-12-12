@@ -58,6 +58,9 @@ const B = ctx.FllBank;
 const ROWS = B.rows();
 const KEYS = B.DEVICES.map(d => d.key);
 const MIXED = ctx.FllSort.mix(ROWS, KEYS);
+// AI-303: the default worksheet starts round the ten devices from a place that changes each day
+const ROT = Math.floor(Date.now() / 864e5) % 10;
+const ROTATED = MIXED.slice(ROT).concat(MIXED.slice(0, ROT));
 const D = k => B.DEVICES.find(d => d.key === k);
 const NAMES = B.DEVICES.map(d => d.name);
 
@@ -304,17 +307,29 @@ try {
       await page.emulateMedia({ media: null });
     };
     await page.click('#tab-sheet');
-    eq(await ids('#sheetList li'), MIXED.slice(0, 8).map(r => r.id), 'the default worksheet: the first eight in mixed order');
-    eq(new Set(MIXED.slice(0, 8).map(r => r.device)).size, 8, 'which are eight different devices, not eight similes');
+    eq(await ids('#sheetList li'), ROTATED.slice(0, 8).map(r => r.id), 'the default worksheet: the first eight in mixed order');
+    eq(new Set(ROTATED.slice(0, 8).map(r => r.device)).size, 8, 'which are eight different devices, not eight similes');
+    {
+      // AI-303: Next devices walks the start round the ten, so every device reaches a default worksheet
+      const dev = id => ROWS[Number(id.slice(1))].device;
+      const seen = new Set((await ids('#sheetList li')).map(dev));
+      for (let i = 0; i < 4; i++) {
+        await page.click('#sheetNextBtn');
+        for (const id of await ids('#sheetList li')) seen.add(dev(id));
+      }
+      eq([...seen].sort(), KEYS.slice().sort(), 'every one of the ten devices reaches the default worksheet within a few Next devices');
+      await page.click('#sheetNextBtn');   // eight at a time, five clicks round the ten: back where it began
+      eq(await ids('#sheetList li'), ROTATED.slice(0, 8).map(r => r.id), 'and five clicks of eight come back to the start');
+    }
     await page.click('#printBtn');
     eq(await page.evaluate(() => window.__printCalls), 1, 'Print prints once');
     eq(await page.$$eval('#printArea > .pk-page', ns => ns.length), 2, 'a worksheet page and a key page');
     eq(await texts(page, '#printArea .fll-devlist span'), NAMES, 'the worksheet lists the ten devices at the top');
-    eq(await ids('#printArea .fll-items > li'), MIXED.slice(0, 8).map(r => r.id), 'the worksheet carries the eight sentences');
-    eq(await texts(page, '#printArea .fll-p-sentence'), MIXED.slice(0, 8).map(r => r.sentence), 'as written');
+    eq(await ids('#printArea .fll-items > li'), ROTATED.slice(0, 8).map(r => r.id), 'the worksheet carries the eight sentences');
+    eq(await texts(page, '#printArea .fll-p-sentence'), ROTATED.slice(0, 8).map(r => r.sentence), 'as written');
     ok(!(await page.$eval('#printArea .fll-items', (n, names) => names.some(x => n.textContent.includes(x + ':')), NAMES)), 'no answer on the worksheet');
-    eq(await ids('#printArea .fll-key > li'), MIXED.slice(0, 8).map(r => r.id), 'and the key the same eight, in the same order');
-    eq(await texts(page, '#printArea .fll-key > li'), MIXED.slice(0, 8).map(r => D(r.device).name + ': ' + r.why), 'each key line is the device and the why');
+    eq(await ids('#printArea .fll-key > li'), ROTATED.slice(0, 8).map(r => r.id), 'and the key the same eight, in the same order');
+    eq(await texts(page, '#printArea .fll-key > li'), ROTATED.slice(0, 8).map(r => D(r.device).name + ': ' + r.why), 'each key line is the device and the why');
     eq(await pdf(), 2, 'eight sentences and their key are two PDF pages');
     await onPaper('eight');
     // twenty, mixed, idioms only
@@ -501,6 +516,12 @@ try {
   {
     const page = await open({ store: [['fll_hidden_v1', JSON.stringify(['b0'])]] });
     await page.click('#tab-sheet');
+    eq(await page.textContent('#posterNote'), '', 'with all grade 6 examples in place the poster note is empty');
+    await page.evaluate(() => { localStorage.setItem('fll_hidden_v1', JSON.stringify(FllBank.rows().filter(r => r.device === 'simile' && r.grade === 6).map(r => r.id))); });
+    await page.reload(); await page.waitForSelector('body[data-ready="yes"]'); await page.click('#tab-sheet');
+    ok(/Grade 6 examples are hidden or too few for Simile/.test(await page.textContent('#posterNote')), 'hiding the grade 6 similes puts a note on the Worksheet tab: ' + await page.textContent('#posterNote'));
+    await page.evaluate(() => { localStorage.setItem('fll_hidden_v1', JSON.stringify(['b0'])); });
+    await page.reload(); await page.waitForSelector('body[data-ready="yes"]'); await page.click('#tab-sheet');
     await page.click('#posterPrintBtn');
     eq(await page.evaluate(() => window.__printCalls), 1, 'Print the ten posters prints once');
     eq(await page.$$eval('#printArea > .pk-page.fll-poster', ns => ns.map(n => n.dataset.device)), KEYS, 'ten poster pages, in teaching order');

@@ -74,8 +74,8 @@ eq(L.get('nonsense').label, 'Plot mountain', 'get() of an unknown name is the mo
 
 // ── stages ──
 const ns = L.normalizeStages({ exposition: 'a', climax: 5, event2: 'e', junk: 'x', cause3: null });
-eq(Object.keys(ns), L.allKeys(), 'normalizeStages has every key of every layout, in layout order, and no other');
-eq([ns.exposition, ns.climax, ns.event2, ns.cause3, ns.junk], ['a', '5', 'e', '', undefined], 'values become strings; null is blank; unknown keys are dropped');
+eq(Object.keys(ns), ['exposition', 'rising', 'climax', 'falling', 'resolution', 'event2'], 'normalizeStages keeps the mountain\u2019s five and any other key only when filled, in layout order, and no other');
+eq([ns.exposition, ns.climax, ns.event2, ns.cause3, ns.junk], ['a', '5', 'e', undefined, undefined], 'values become strings; null is left out; unknown keys are dropped');
 for (const bad of [undefined, null, 'text', 4, []]) {
   eq(Object.values(L.normalizeStages(bad)).every((v) => v === ''), true, `normalizeStages(${JSON.stringify(bad)}) is all blanks`);
 }

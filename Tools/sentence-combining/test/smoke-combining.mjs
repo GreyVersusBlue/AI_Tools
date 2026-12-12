@@ -293,6 +293,22 @@ try {
     eq((await getLS(page, 'sc_custom_v1')).types.length, 2, 'Delete removes an own sentence');
     // what the share sheet would send carries the marking
     eq(await page.evaluate(() => JSON.parse(localStorage.getItem('sc_custom_v1')).types.filter(t => t.marked).length), 2, 'two own sentences keep their marking');
+    // AI-303: markup in a crafted link is text, never elements
+    const evil = { combine: [{ target: 'compound', parts: ['<img src=x onerror="window.__pwn=1">One.', '<b id=pwnb>Two</b>.'], models: ['<img src=x onerror="window.__pwn=2">'], why: '<i id=pwni>w</i>' }],
+      types: [{ sentence: 'We <img src=x onerror="window.__pwn=3"> ran.', type: 'simple', why: '<b id=pwnb2>y</b>', marked: '[We <img src=x onerror="window.__pwn=4"> ran]ind.' }] };
+    const evilLink = await page.evaluate(p => StateLink.buildShareUrl('combining', p), evil);
+    await page.goto(evilLink); await page.waitForSelector('body[data-ready="yes"]');
+    ok((await page.textContent('#shareNote')).startsWith('Added'), 'the crafted rows were taken in (so the checks below are not vacuous): ' + await page.textContent('#shareNote'));
+    await page.click('#tab-bank');
+    await page.selectOption('#typeSelect', 'simple').catch(() => {});
+    await page.click('#tab-combine');
+    await page.selectOption('#typeSelect', 'simple').catch(() => {});
+    for (let i = 0; i < 16; i++) { await page.click('#revealBtn').catch(() => {}); await page.click('#nextBtn').catch(() => {}); }
+    await page.selectOption('#typeSelect', 'compound').catch(() => {});
+    for (let i = 0; i < 10; i++) { await page.click('#revealBtn').catch(() => {}); await page.click('#nextBtn').catch(() => {}); }
+    await page.click('#tab-bank');
+    eq(await page.evaluate(() => [window.__pwn === undefined, document.querySelectorAll('img, #pwnb, #pwni, #pwnb2').length]), [true, 0], 'markup in a crafted ?combining= link stays inert: no element made, no handler run');
+    ok((await page.textContent('body')).includes('<img'), 'the crafted markup is shown as plain text');
     await page.close();
   }
 

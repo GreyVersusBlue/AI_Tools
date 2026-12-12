@@ -276,7 +276,7 @@
   #dashStage { display: none; }
   #dashStage.is-fullscreen {
     display: flex; flex-direction: column; gap: 1.2vmin; box-sizing: border-box; padding: 2.4vmin 4vw;
-    background: var(--paper); color: var(--ink); overflow: auto;
+    background: var(--paper); color: var(--ink); overflow: auto; justify-content: space-evenly;
   }
   .dash-top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
   .dash-title { flex: 1; min-width: 0; font-size: clamp(1.5rem, 2.6vw, 3rem); font-weight: 800; line-height: 1.15; margin: 0; }
@@ -295,6 +295,9 @@
   .dash-line { font-size: clamp(1.5rem, 2.4vw, 2.6rem); margin: 0; }
   .dash-line b { font-size: 1.3em; color: var(--accent); }
   #dashBands { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.2vw; }
+  /* the genre pills carry their own label, so a lone "(no genre yet)" pill is not read as a fifth band */
+  #dashGenres::before { content: 'Books finished by genre:'; font-size: clamp(1.5rem, 2.4vw, 2.6rem); align-self: center; margin-right: .4rem; }
+  #dashGenres:empty { display: none; }
   #dashBands[hidden] { display: none !important; }
   .dash-genres { display: flex; flex-wrap: wrap; gap: .5rem .8rem; list-style: none; padding: 0; margin: 0; }
   .dash-genres li { font-size: clamp(1.5rem, 2vw, 2.2rem); background: var(--card); border: 2px solid var(--line-strong); border-radius: 999px; padding: .1rem .9rem; }
@@ -1976,6 +1979,11 @@
   function renderDashboard() {
     var rows = summaryRows().map(function (r) {
       r.finishedGenres = studentFinished(r.name).map(function (k) { return genreFor(k); });
+      /* with a genre filter the books finished and the genre pills follow it, like the pages and minutes do */
+      if (currentGenreFilter()) {
+        r.finishedGenres = r.finishedGenres.filter(function (x) { return (x || UNTAGGED) === currentGenreFilter(); });
+        r.finishedInFilter = r.finishedGenres.length;
+      }
       return r;
     });
     var d = SsrDashboard.build(rows, state);
@@ -1983,7 +1991,7 @@
     var period = from && to ? SsrReport.short(from) + ' to ' + SsrReport.short(to)
       : from ? 'From ' + SsrReport.short(from) : to ? 'Up to ' + SsrReport.short(to) : 'All dates';
     dashSet(els.dashTitle, state.name + ' reading');
-    dashSet(els.dashSub, period + (g ? ' \u00b7 ' + g : '') + ' \u00b7 ' + d.readers + ' reader' + (d.readers === 1 ? '' : 's'));
+    dashSet(els.dashSub, period + (g ? ' \u00b7 ' + g : '') + ' \u00b7 ' + d.readers + ' reader' + (d.readers === 1 ? '' : 's') + ' on the roster');
     els.dashStats.textContent = '';
     els.dashStats.appendChild(dashStat(d.pages, 'pages read'));
     els.dashStats.appendChild(dashStat(d.minutes, 'minutes read'));
@@ -2010,7 +2018,7 @@
     els.dashBandsList.textContent = '';
     els.dashBands.hidden = !d.challenge;
     if (d.challenge) {
-      dashSet(els.dashBandsTitle, d.challenge.target + '-book challenge: readers who have finished');
+      dashSet(els.dashBandsTitle, d.challenge.target + '-book challenge: readers who have finished' + (g ? ' (all genres)' : ''));
       d.challenge.bands.forEach(function (b) {
         var li = document.createElement('li'); li.appendChild(document.createTextNode((b.at === d.challenge.target ? 'All ' + b.at : b.at + '+ books') + ': '));
         var n = document.createElement('b'); n.textContent = b.count; li.appendChild(n); els.dashBandsList.appendChild(li);
@@ -2098,6 +2106,9 @@
   els.exportCsvBtn.addEventListener('click', exportCsv);
 
   /* ---------- printing ---------- */
+  /* Every print on this page fills #printArea and calls window.print(). Empty it afterwards, so a later
+     plain Ctrl+P does not print the last sheet again (a log can name a student). */
+  window.addEventListener('afterprint', function () { els.printArea.textContent = ''; });
   function printStudentLog() {
     if (!activeStudent) return;
     var entries = studentEntries(activeStudent);

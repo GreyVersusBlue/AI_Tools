@@ -86,7 +86,8 @@
   button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
   button[aria-pressed="true"].secondary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   .bar { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; margin: 0 0 .7rem; }
-  .bar .field { display: flex; gap: .4rem; align-items: center; }
+  .bar .field { display: flex; gap: .4rem; align-items: center; max-width: 100%; }
+  .bar .field select { min-width: 0; max-width: 100%; }
   .bar .views { display: flex; gap: .4rem; flex-wrap: wrap; }
   .status { font-size: .88rem; color: var(--muted); margin: 0; min-height: 1.2em; }
 
@@ -168,6 +169,7 @@
   .tst-wslist { margin: 0 0 .6rem; padding-left: 1.6rem; }
   .tst-wslist li { margin: 0 0 .15rem; }
   .tst-wslist .tst-wskey { color: var(--muted); }
+  .tst-keyshow { display: block; margin: .4rem 0; }
 
   /* ---- paper: #printArea, black on white ---- */
   #printArea .tst-sheet { color: #000; font-family: Arial, sans-serif; }
@@ -282,6 +284,7 @@
       <button type="button" class="secondary" id="mixBtn">New mix</button>
     </div>
     <ol class="tst-wslist" id="sheetList"></ol>
+    <label class="tst-keyshow"><input type="checkbox" id="sheetKeyShow"> Show each passage's structure (the answers)</label>
     <div class="bar">
       <button type="button" class="secondary" id="previewSheetBtn">Preview worksheet</button>
       <button type="button" id="printSheetBtn">Print worksheet and key</button>
@@ -301,7 +304,7 @@
   ['structSelect', 'gradeSelect', 'gradeField', 'shuffleBtn', 'stage', 'view', 'prevBtn', 'revealBtn', 'nextBtn',
    'stageBtn', 'keysHint', 'printWhich', 'paperSelect', 'previewPostersBtn', 'printPostersBtn', 'previewOrgsBtn',
    'printOrgsBtn', 'printArea', 'sheetGrade', 'sheetCount', 'mixBtn', 'sheetList', 'previewSheetBtn', 'printSheetBtn',
-   'sheetNote'].forEach(function (id) { els[id] = document.getElementById(id); });
+   'sheetNote', 'sheetKeyShow'].forEach(function (id) { els[id] = document.getElementById(id); });
   var viewBtns = Array.prototype.slice.call(document.querySelectorAll('[data-view]'));
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
@@ -625,7 +628,9 @@
     chosen.forEach(function (p) {
       var li = el('li', '', p.title + ' (grade ' + p.grade + ') ');
       li.dataset.id = p.id;
-      li.appendChild(el('span', 'tst-wskey', '· key: ' + D.structure(p.structure).name));
+      var ks = el('span', 'tst-wskey', '· key: ' + D.structure(p.structure).name);
+      ks.hidden = !els.sheetKeyShow.checked;
+      li.appendChild(ks);
       els.sheetList.appendChild(li);
     });
     var want = Number(els.sheetCount.value);
@@ -633,6 +638,9 @@
       : chosen.length + ' passage' + (chosen.length === 1 ? '' : 's') + (chosen.length < want ? ' (all that match)' : '') + ' on the worksheet, and the key on the pages after it.';
     els.previewSheetBtn.disabled = els.printSheetBtn.disabled = !chosen.length;
   }
+  els.sheetKeyShow.addEventListener('change', function () {
+    Array.prototype.forEach.call(els.sheetList.querySelectorAll('.tst-wskey'), function (k) { k.hidden = !els.sheetKeyShow.checked; });
+  });
   function wsPage() {
     var page = el('div', 'tst-sheet pk-page tst-sheet-ws');
     page.appendChild(el('h2', 'tst-ws-title', 'Text structure: circle the signal words'));

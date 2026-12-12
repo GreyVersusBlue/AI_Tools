@@ -120,6 +120,8 @@
   button.danger { background: var(--card); color: var(--err); border-color: var(--err); }
   button.danger:hover { background: var(--err); color: var(--status-ink); }
   button.small { padding: .2rem .5rem; font-size: .76rem; }
+  /* A disabled button must not look pressable: flat, grey text, no hover colour (AI-301). */
+  button:disabled, button:disabled:hover { background: var(--card-2); color: var(--muted); border-color: var(--line); opacity: .75; cursor: not-allowed; }
   .btnrow { display: flex; gap: .6rem; flex-wrap: wrap; }
 
   .queue-row { display: flex; align-items: center; gap: .6rem; padding: .4rem 0; border-bottom: 1px dashed var(--line); }

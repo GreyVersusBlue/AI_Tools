@@ -526,6 +526,7 @@
         <button class="btn-primary" id="btn-png" disabled>Download PNG</button>
         <button class="btn-secondary" id="btn-svg" disabled>Download SVG</button>
         <button type="button" class="btn-secondary" id="shareBtn" title="Send this chart, with its data, to another teacher">Share this chart&hellip;</button>
+        <button type="button" class="btn-secondary" id="labReportBtn" title="Open the Lab Report Template Builder with this table's columns as a blank data table; no values go">Send to a lab report</button>
       </div>
       <p id="shareNote" class="share-note" style="display:none;" aria-live="polite"></p>
       <div class="btn-row">
@@ -607,7 +608,7 @@
    'y-axis-label-group', 'y-axis-label', 'show-values', 'sort-row', 'sort-values', 'chart-stage', 'stats-grid', 'stdev-mode', 'stdev-pop', 'stdev-sample', 'filename', 'btn-png', 'btn-svg', 'msg',
    'btn-choose-file', 'file-input', 'dataset-name', 'btn-save-dataset', 'saved-datasets-select',
    'btn-load-dataset', 'btn-delete-dataset', 'btn-undo-delete-dataset', 'grayscale-mode', 'show-error-bars', 'error-bars-config',
-   'btn-print-worksheet', 'print-area', 'shareBtn', 'shareNote',
+   'btn-print-worksheet', 'print-area', 'shareBtn', 'shareNote', 'labReportBtn',
    'sheet-add', 'sheet-msg', 'sheet-list', 'sheet-per', 'sheet-preview', 'sheet-print', 'sheet-clear', 'chartSheet',
    'hist-group', 'bin-width', 'bin-start', 'bin-note', 'show-freq', 'freq-blank', 'freq-wrap', 'first-col-note', 'stats-method',
    'lab-card', 'lab-on', 'lab-controls', 'lab-label-col', 'lab-trial-list', 'lab-spread-range', 'lab-sd-pop', 'lab-problems', 'lab-wrap',
@@ -1917,6 +1918,16 @@
     successMessage: 'Link copied. It carries this chart and the data in the box \u2014 none of your saved datasets.',
     emptyMessage: 'Paste some data and draw a chart first.',
     onMessage: function (text, isError) { setShareNote(text, isError); }
+  });
+
+  /* "Send to a lab report" (S23): the same hand-off as the share sheet's row, as a button of its own.
+     Only the columns travel (the entry's transform drops every value); nothing here changes. */
+  var LAB_HANDOFF = window.Handoffs && Handoffs.from('data-chart-builder').filter(function (h) { return h.to === 'lab-report-template-builder'; })[0];
+  els.labReportBtn.addEventListener('click', function () {
+    if (!LAB_HANDOFF) { setShareNote('The hand-off is not available on this page.', true); return; }
+    if (!els.dataInput.value.trim()) { setShareNote('Paste a table first; its columns become the lab report\u2019s data table.', true); return; }
+    var r = Handoffs.open(LAB_HANDOFF, { data: els.dataInput.value, hasHeaders: els.hasHeaders.checked, title: els.chartTitle.value });
+    setShareNote(r.message, !r.ok);
   });
 
   function isPlausibleChart(obj) {

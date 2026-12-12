@@ -21,8 +21,8 @@
 // questions veil the picture and readouts (never the distance sentence) and set what they ask about. THE LAYOUT, FOR
 // EVERY STATE IN A GRID (8 dates x 4 tilts x 12 places): at 1280x720, 1920x1080 and 1024x768, every SVG text is inside
 // its own view of the picture, no two overlap, the side column and the readouts stay in their columns, nothing scrolls
-// sideways; at 1280x720 the readouts are 24 px or more as drawn, the angle 24 or more and every other picture text 16 or
-// more. At 360 px wide the page does not scroll sideways. Run it once more with FONTCONFIG_FILE pointing at a
+// sideways; at 1280x720 the readouts and every picture text are 24 px or more as drawn (AI-297; other picture text was
+// held to 16), and the angle's label is clear of the ground line and the ray it measures. At 360 px wide the page does not scroll sideways. Run it once more with FONTCONFIG_FILE pointing at a
 // DejaVu-only fonts.conf (as CI renders). Fullscreen; the snapshot is the whole stage; reduced motion opens paused at
 // 1x; axe clean in both themes; nothing stored, nothing offsite. Exits 1 on any failure.
 //
@@ -179,7 +179,7 @@ try {
   const g = await page.evaluate(() => window.st.geometry);
   ok(near(jun.x, g.OX - g.OR, 1) && near(jun.y, g.OY, 4), 'Jun 21: Earth on the left of the Sun: ' + jun.x + ',' + jun.y);
   ok(near(dec.x, g.OX + g.OR, 1) && near(dec.y, g.OY, 4), 'Dec 21: Earth on the right: ' + dec.x + ',' + dec.y);
-  ok(sep.y > g.OY + 70 && mar.y < g.OY - 70, 'Sep 22 in front (lower), Mar 20 at the back (higher)');
+  ok(sep.y > g.OY + 0.35 * g.OR && mar.y < g.OY - 0.35 * g.OR, 'Sep 22 in front (lower), Mar 20 at the back (higher)');
   ok(Math.abs(jun.lit) < 2 && Math.abs(Math.abs(dec.lit) - 180) < 2, 'the lit half faces the Sun: to the right in June, to the left in December (' + jun.lit + ', ' + dec.lit + ')');
   eq([sep.axis, dec.axis, mar.axis], [jun.axis, jun.axis, jun.axis], 'Earth\'s axis is drawn the same way at every date');
   ok(jun.axis[2] > jun.axis[0] && jun.axis[3] < jun.axis[1], 'its north end leans to the right, the Sun\'s side in June: ' + jun.axis);
@@ -283,10 +283,12 @@ try {
   /* ── the eight presets ── */
   {
     const bad = [];
-    const start = { day: 120, tilt: 23.44, lat: 40, place: 'mine' };
+    /* from a made-up tilt, so a preset whose sentence is about the real tilt has to put it back (AI-297: after "tilt 0"
+       the June solstice preset still said northern days were longest, and at tilt 45 the Arctic Circle's was false) */
+    const start = { day: 120, tilt: 10, lat: 40, place: 'mine' };
     const want = {
       mar: { day: 79, tilt: 23.44, lat: 40 }, jun: { day: 172, tilt: 23.44, lat: 40 }, sep: { day: 265, tilt: 23.44, lat: 40 }, dec: { day: 355, tilt: 23.44, lat: 40 },
-      tilt0: { day: 120, tilt: 0, lat: 40 }, tilt45: { day: 120, tilt: 45, lat: 40 }, equator: { day: 120, tilt: 23.44, lat: 0 }, arctic: { day: 120, tilt: 23.44, lat: 66.56 }
+      tilt0: { day: 120, tilt: 0, lat: 40 }, tilt45: { day: 120, tilt: 45, lat: 40 }, equator: { day: 120, tilt: 10, lat: 0 }, arctic: { day: 172, tilt: 23.44, lat: 66.56 }
     };
     const opts = await page.evaluate(() => [...document.querySelectorAll('#preset option')].map(o => o.value).filter(Boolean));
     eq(opts, Object.keys(want), 'the eight presets of the spec are offered');
@@ -297,7 +299,7 @@ try {
       const got = await page.evaluate(() => ({ day: window.st.state.day, tilt: window.st.state.tilt, lat: window.st.lat(), running: window.loop.running,
         slider: +document.querySelector('[data-sim-control="tilt"] input').value, said: window.live.last() }));
       /* a preset that leaves the date alone keeps whatever day Play had reached; every preset stops Play there */
-      const dateSet = ['mar', 'jun', 'sep', 'dec'].includes(id);
+      const dateSet = ['mar', 'jun', 'sep', 'dec', 'arctic'].includes(id);
       if ((dateSet && got.day !== want[id].day) || got.tilt !== want[id].tilt || got.lat !== want[id].lat) bad.push(`${id}: ${JSON.stringify(got)}`);
       if (got.running) bad.push(`${id}: still playing`);
       await page.waitForTimeout(150);
@@ -307,7 +309,21 @@ try {
       const r = await readout('date');
       if (r !== await page.evaluate(d => SeasonsModel.dateLabel(d), got.day)) bad.push(`${id}: the date reads ${r}`);
     }
-    eq(bad, [], 'each preset sets what it names in one jump, pauses Play and is announced');
+    eq(bad, [], 'each preset sets what it names in one jump (a date and the Arctic Circle put the real tilt back), pauses Play and is announced');
+    /* and what each sentence says holds in the state it leaves (AI-297): the equinoxes about 12 h with the Sun within
+       2 degrees of overhead at the equator, June long and December short in the north, the Arctic Circle up nearly all
+       day on the June solstice */
+    const facts = [];
+    for (const id of opts) {
+      await run(start);
+      await page.selectOption('#preset', id);
+      const f = await page.evaluate(() => { const n = window.st.now(); return { dec: n.delta, hours: n.hours, eq: SeasonsModel.dayLength(0, n.delta), n40: SeasonsModel.dayLength(40, n.delta) }; });
+      if ((id === 'mar' || id === 'sep') && (Math.abs(f.dec) > 2 || Math.abs(f.n40 - 12) > 0.5)) facts.push(id + ': ' + JSON.stringify(f));
+      if (id === 'jun' && !(f.n40 > 14.5)) facts.push('jun: ' + JSON.stringify(f));
+      if (id === 'dec' && !(f.n40 < 9.5)) facts.push('dec: ' + JSON.stringify(f));
+      if (id === 'arctic' && !(f.hours > 23 && f.hours < 24)) facts.push('arctic: ' + JSON.stringify(f));
+    }
+    eq(facts, [], 'what each preset says is true of the state it leaves, from any tilt');
     await run({ place: 'mine' });
   }
 
@@ -418,6 +434,20 @@ try {
         if (ang) {
           const a = ang.getBoundingClientRect();
           svg.querySelectorAll('.st-ray, .st-ray-head').forEach(r => { if (hit(a, r.getBoundingClientRect())) out.push('the angle label is on a ray: ' + ang.textContent); });
+          /* and clear of the ground line and the ray it measures (AI-297: at 40 N near an equinox it sat across the ground) */
+          const gl = document.getElementById('ground'), mr = document.getElementById('mainRay');
+          if (mr && (() => { const r = mr.getBoundingClientRect(), am = ang.getScreenCTM(), base = am.b * +ang.getAttribute('x') + am.d * +ang.getAttribute('y') + am.f; return hit({ left: a.left, right: a.right, top: base - 21 * am.d, bottom: base + 2 * am.d }, r); })()) out.push('the angle label is on the ray it measures: ' + ang.textContent);
+          if (gl) {
+            const m = gl.getScreenCTM(), pt = (x, y) => ({ x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f });
+            const p1 = pt(+gl.getAttribute('x1'), +gl.getAttribute('y1')), p2 = pt(+gl.getAttribute('x2'), +gl.getAttribute('y2'));
+            /* the label's ink: digits, a point and a degree sign, 0.75 em above its baseline to just under it */
+            const am = ang.getScreenCTM(), base = am.b * +ang.getAttribute('x') + am.d * +ang.getAttribute('y') + am.f, em = 28 * am.d;
+            const inkTop = base - 0.75 * em, inkBottom = base + 0.07 * em;
+            for (let u = 0; u <= 1.0001; u += 0.02) {
+              const x = p1.x + (p2.x - p1.x) * u, y = p1.y + (p2.y - p1.y) * u;
+              if (x > a.left && x < a.right && y > inkTop && y < inkBottom) { out.push('the angle label is on the ground line: ' + ang.textContent); break; }
+            }
+          }
         }
         if (svg.querySelectorAll('.st-ray-head').length < 5) out.push('fewer than five parallel rays are left in the close-up');
         /* the chart's words are clear of its curves' frame: tick labels outside the plot box */
@@ -455,7 +485,7 @@ try {
       }, set);
       m.out.forEach(o => bad.push(`${w}x${h} ${JSON.stringify(set)}: ${o}`));
       if (w === 1280) {
-        m.sizes.filter(s => s.px < (s.big ? 24 : 16)).forEach(s => bad.push(`1280x720 ${JSON.stringify(set)}: "${s.s}" is ${s.px.toFixed(1)} px as drawn (scale ${m.k.toFixed(3)})`));
+        m.sizes.filter(s => s.px < 24).forEach(s => bad.push(`1280x720 ${JSON.stringify(set)}: "${s.s}" is ${s.px.toFixed(1)} px as drawn (scale ${m.k.toFixed(3)})`));
         m.outsPx.filter(px => px < 24).forEach(px => bad.push(`1280x720: a readout is ${px} px`));
       }
     }

@@ -397,6 +397,7 @@
     "Tools/lab-group-role-randomizer/test/smoke-undo.mjs",
     "Tools/lab-group-role-randomizer/test/smoke-locks.mjs",
     "Tools/lab-group-role-randomizer/test/lab-roles.test.mjs",
+    "Tools/lab-polish/test/smoke-lab-polish.mjs",
     "Tools/lab-group-role-randomizer/test/smoke-today-lab.mjs",
     "Tools/field-trip-permission-slip/test/smoke-bilingual.mjs",
     "Tools/math-drill-generator/test/drill-math.test.mjs",

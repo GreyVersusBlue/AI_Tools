@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-304 S07 part 3 (selector line code): 149 Circuit Builder gets moving dots, blown bulbs that stay blown, Predict, the worksheet and the `?circuit=` link; and the AI-296 verifier's wiring bug is fixed (improvement list row 141, 2026-12-11, `CACHE_VERSION` v843; no decision numbers)
+## AI-304 S07 part 3 (selector line code): 149 Circuit Builder gets moving dots, blown bulbs that stay blown, Predict, the worksheet and the `?circuit=` link; and the AI-296 verifier's wiring bug is fixed (improvement list row 141, 2026-12-11, `CACHE_VERSION` v846, built as v843 and moved above AI-303's v843, AI-297's v844 and AI-301's v845 on merge; no decision numbers)
 
 **S07 is complete with this**: all three parts of the spec's split have shipped (part 1 AI-285 v826, part 2 AI-296 v838).
 
@@ -61,6 +61,124 @@ the base64's `+` and `/`, and read the refusal that followed as the page's; `Sta
 now. `unpack()`'s length cap has no mutant: anything past it already breaks the 40 and 120 limits. Not verified: the
 worksheet on paper, the link's QR code on a phone, the dots on a real projector, a hidden tab's pause (the kit's own suite
 holds that). Not built, as before: moving a placed part, 087's `FRAME_TOOLS` entry.
+## AI-301 polish batch for the science lab tools (MASTER-LIST ML-85, 2026-12-11, `CACHE_VERSION` v845, built as v838 and moved above AI-297..AI-300's on merge; no decision numbers)
+
+Verifier-found polish on 065, 059, 038, 013, 074 (and `_shared/safety-symbols.js`), 073 and 022. Each item was confirmed in the
+code first; each is measured by `npm run test:lab-polish` (port 9432, 26 checks, the same under DejaVu), which also holds the
+360 px no-sideways-scroll check for all seven pages.
+
+- **065.** The column-name box is on a row of its own (kind, units and the move/remove buttons share the row under it): it was
+  31 px wide in the editor column and is now 340 px (280 at 360 px). The header strip is gone because its labels no longer line
+  up with the boxes (each box keeps its placeholder and aria-label). The Safety comment now says what is true: `byKey()` knows
+  all 22 pictures, so a crafted link can print any of them (harmless fixed drawings). **Left as it is, on purpose:** 065 and 013
+  still accept all 22 keys; narrowing them to the nine hazards would be a policy call and no harm comes of it.
+- **059.** The sample measure and the placeholder example are "a stopwatch (seconds)": the hand-off reads a unit only from a
+  trailing "(unit)", so "a stopwatch, in seconds" gave the Measurement column no units. The hand-off (`_shared/handoffs.js`)
+  is untouched; parsing ", in seconds" there was the other option and was not taken, because a free-text parser guesses.
+- **038.** (1) "Send to a lab report" is a button of its own beside Share (the share sheet keeps its row): the same hand-off
+  entry, state `{ data, hasHeaders, title }`, columns only, nothing here changes. (2) `cellOf` reads one comma between digits,
+  with no dot, as a decimal comma: "1,5" is 1.5 and "0,500" is 0.5. **The ambiguity is real and decided this way:** a comma
+  followed by exactly three digits after a first group of 1-3 digits other than a lone 0 stays a thousands comma ("1,500" is
+  1500, "12,345,678" is 12345678), so a European "1,500" (one and a half) reads as fifteen hundred. A teacher who types
+  that should write "1,50". (3) The lab chart's axis is the largest mean + error with 5% room, moved out to a whole 1-2-5 step
+  of about six intervals (it was niceMax(x 1.15), which gave the Dissolving template, top 102.2, a 0-200 axis). Dissolving is now
+  0-120 by 20; the large-values smoke is 0-1.5M. The error bar still counts.
+- **013.** Rule 5 (eyewash) has the `eyewash` picture (the key exists since S25); `lab-rules.test.mjs` pins the new list. The
+  found list after Reveal all is ordered by the hazard's own number (it listed the marked ones first, then the revealed, with
+  their numbers out of order). The scene print is in `smoke-preview-adopters.mjs` (2 pages, 41 checks): that suite now takes an
+  `areaId` for a page whose sheet is not `#printArea` (013's is `#printSceneArea`).
+- **074 / `safety-symbols.js`.** GHS01 is redrawn as a round bomb with a fuse and a spark; GHS05 as two tilted tubes dripping onto a
+  metal bar with an eaten top edge and a hand. A disabled `button` is flat, grey and `not-allowed` on 074 and 073.
+- **073.** The disabled .ics button looks disabled; the results sheet's Project column has a width (34%) and Rank a narrow one;
+  every rubric descriptor box is as tall as its text (`field-sizing: content`, with a small fit function where a browser lacks
+  it); the judge sheet's table text is .8rem (was .68rem), and its page counts still hold in `test:preview-adopters`. The BACKLOG
+  adoption row is regenerated from `npm run check:adoption` (it was "of 91" and listed 073 nowhere).
+- **022.** A schedule is numbered 1 to N however far in the rotation it starts (a 6-day schedule on Day 3 reads Day 3 ... Day 6,
+  Day 1, Day 2) and its heading says "N days, starting on Day X" then; from Day 1 it still says "days 1 to N". The roles in each column
+  are unchanged. The button reads "Undo" (it also undoes a day rotation). The schedule's on-screen note is off the printed page.
+- **Did not verify:** nothing was printed on paper; the pictograms were looked at only as a rendered picture, and a second model
+  checked their descriptions, not a person with the GHS standard in hand.
+## AI-297 polish batch (selector line code, MASTER-LIST ML-85): 139, 140, 142, 143 and the sims' preview-adopter entries (2026-12-11, `CACHE_VERSION` v844, built as v838 and moved above main's v843 on merge)
+
+Verifier findings on four sims, each small. What was already fixed when this session looked, and was left alone: 139's
+"°C" no-break space, thermometer marks and readouts on screen at 1280x720 (AI-261/AI-278); 140's friction sentence ("times
+the normal force, which equals its weight on a level track", AI-269); 142's noon-height agreement at exactly 0 (one
+`noonKind()`, AI-264); 143's "Outer shell" for an ion (AI-265) and its picture text at 1280x720 (all 24 px or more).
+
+- **139: the mystery substance's points could be worked out.** The curve always started 20 degrees below the melting point
+  and ended 20 above the boiling point, so the start readout (and the top of the axis) named them. Now
+  `StatesModel.mystery(Tm, Tb, below, above)` carries two margins, each 10 to 30 in steps of 5, drawn by
+  `randomMargins()` every time the substance, a point or the mystery preset is chosen. The end is held to 320 C, the top
+  of the printed blank axes, so at a boiling point of 300 the margin above is 10 to 20 (a small leak at the very top,
+  accepted). The margins travel in `?sim=` (`l`, `u`); a link made before this has none and keeps 20 and 20, the curve it
+  was made with. Water is unchanged. `sm-model.test` has the margins and three new mutants; `smoke-sm-lesson` checks 30
+  choices vary and stay in range, the link round trip, the old-link default and the five layout pairs with margins. Its
+  header no longer claims a word box the sheet does not have.
+- **140: a hand-made `?sim=` with the push off and a release** opened with the push off but shared again as the push on.
+  `validate()` now drops a release when the push is off (there is nothing to let go), so the link round-trips.
+  The `inline-sinks-baseline.json` line for 140 moved next to 139's (the file's tail is otherwise still unsorted).
+- **142: presets set every setting their sentence talks about.** The four dates put the real tilt back (after "tilt 0" the
+  June solstice sentence was false); the Arctic Circle sets the real tilt and June 21 ("this is June 21, try December 21
+  too"); the March equinox says "nearly overhead at the equator", as September does (day 79 is 0.2 degrees S). The suite
+  starts every preset from a made-up tilt and checks each sentence's claim in the state it leaves. **Picture text is now 28
+  logical px** (24.3 px drawn at 1280x720; it was 20, 17.3 px), which moved things: the orbit's radius 190 to 170 and the
+  Polaris arrow left so "Dec 21" and "To Polaris" stay left of the divider, the solstice names lower, the close-up Earth
+  30 px right (CX 800), "Sunlight" above the rays while the Sun is up, "Sun below the horizon" as two lines. **The angle's
+  label** at 40 N near an equinox sat across the ground line (the wedge was clamped against the close-up's edge): it is now
+  placed by `placeAngle()`, which tries the bisector, then past the ground line's end, then beside the arc, testing the
+  label's ink (0.75 em above its baseline to just under it) against the ground, the ray it measures, the arrowheads and the
+  arc, and its whole box against the other words. The suite's layout grid (384 states, three sizes) now holds every
+  picture word at 24 px drawn at 1280x720 and the label off the ground line and its ray; it passed under both fonts.
+  At 1024x768 picture words are 20.2 px drawn (as on 139 and 148 before its `fitText`): not changed.
+- **143: CONTENT FIX.** The worksheet's third atom for boron, carbon, silicon and germanium was B3+, C4+, Si4+ and Ge4+,
+  which are not real ions (they bond covalently). `ionCharge()` is now 0 for them, so the third atom is another isotope,
+  one neutron off, as for the noble gases; carbon-12 (also the sheet with nothing on the board) now gives carbon-13.
+  Checked by a second model. **Fullscreen:** the side column was 1,527 px tall and only the first readout showed at 720;
+  in fullscreen the readouts come first and the column scrolls by itself (`smoke-atom-builder` checks all nine on screen at
+  1280x720). Not changed: 1024x768 picture text 20.2 px (the stage scale, same as the other sims).
+- **The sims' preview entries (Common #9).** 102, 114, 126, 128, 139, 140, 142, 143 and 144 print through
+  `SimKit.mountPrint`, which wires the preview itself, so none had a `smoke-preview-adopters` entry. Each now has one with
+  `kit: true` (the button class is `sim-btn`, the wiring is the one `mountPrint` call, the page calls no `PrintKit.preview`),
+  two presets each, one page in the preview and Chromium's PDF, light and dark, under both fonts.
+- Not verified: nothing printed on paper; no teacher has used the random margins.
+
+## AI-303 polish batch ML-85 (selector line code): 033, 049, 072, 130, 131, 132, 133, 136 (2026-12-11, `CACHE_VERSION` v843; no decision numbers)
+
+Verifier findings, each checked against the code first. **Already fixed, nothing changed:** 049's first-save-fails case (`writeMenu`
+writes the books before it lists the name, `migrateLegacy` returns the unsaved books, and `smoke-menus.mjs` already asserts no
+"My menu (2)"), and its closing "every assertion ran" line is a real count (it was 67, now 71 plus its own; not `eq(0, 0)`).
+**Skipped (Devon's eye or deliberate):** 072's Present vertical scroll with filled evidence and the sample switching back to the
+mountain. Calls taken, cheap to reverse: 133's default worksheet starts round the ten devices at a place that changes each day
+(`Date.now()/864e5 % 10`, in memory) with a **Next devices** button, rather than a stored seed; 072's cause-and-effect blank
+sheet prints no story-element lines at all (it is about events), and a story map's "label it yourself" sheet drops its
+Characters and Setting lines (they are two of its answers) and says in the word bank that the Event and Cause/Effect boxes run
+in order; 033's genre filter makes books finished and the genre pills follow it, while the challenge bands stay on all books and
+are labelled "(all genres)".
+
+- **033.** Books finished and the genre pills follow the genre filter (`finishedInFilter`, pure, in `ssr-dashboard.js`); the
+  sub-line says "N readers on the roster"; the genre pills carry their own "Books finished by genre:" label so "(no genre yet)"
+  is not read as a fifth band; the stage spreads its rows (`space-evenly`) so 1080p has no empty band; `afterprint` empties
+  `#printArea`, so a plain Ctrl+P cannot reprint the last sheet.
+- **049.** New key `btmg_legacy_moved_v1` (set once the old stack moved in; an emptied list is never refilled from it;
+  registry row added, not student data); the rotation chart is 16 px with 14.4 px headings on screen (print unchanged); the
+  suite also measures 360 px.
+- **072.** `normalizeStages` keeps the mountain's five keys and any other key only when filled (a link used to store 21);
+  a mood of only spaces is not saved and a typed one is trimmed; the blank-sheet lines above.
+- **130.** Content in `tst-data.js` (Opus-checked, 4 passages changed, 5 fixes after its review): p10's "For example" now
+  introduces a real example (sunflower sea star) and the brain/blood sentence stands alone; p12 "including storing honey and
+  pollen and sheltering ... young bees", ripe-honey capping; p21 "Unlike a virus, a bacterium can live on its own almost
+  anywhere"; p26 gives the stands their own stated problem and closes on "Now every bike has a place". The worksheet list hides
+  each passage's structure behind "Show each passage's structure (the answers)"; 360 px no longer scrolls sideways (a wide select).
+- **131.** The tag has a right margin so a comma never touches its border; the Clauses-marked help says the check counts
+  clauses and does not check bracket placement; status lines have a line height; the suite proves markup in a crafted
+  `?combining=` link stays inert.
+- **132.** A month whose 1st is a Saturday or Sunday (May 2027) starts at the next Monday, with no empty week; Paper refreshes the panel.
+- **133.** See above for the worksheet; posters say on the Worksheet tab when a device's grade 6 examples are hidden; the sticky
+  button bar no longer covers the last Sort card at 1280x720 fullscreen (`padding-bottom` on the board).
+- **136.** A selected card has a 4 px **double** border (a wrong card stays dashed, a right one solid); the fullscreen board
+  leaves room under the sticky bar; `rs-sort.js` names `rs-bank.test.mjs`, the suite that exists.
+
+Not verified: nothing was printed on paper; the screenshots are Chromium's.
 
 ## AI-302 polish batch ML-85 (selector line code): 066, 138, 012, 008, 027 and the home page (2026-12-11, `CACHE_VERSION` v842, built as v839 and moved above AI-296's v838, AI-299's v840 and AI-300's v841; no decision numbers)
 
