@@ -1021,9 +1021,9 @@
     if (animal) {
       $('editEatsLegend').textContent = s.name + ' eats (only food that cannot make a loop)';
       checks($('editEatsList'), CustomWeb.foodChoices(B.web, id), s.eats, function (cb) {
-        var want = ticked($('editEatsList'));
-        /* the redraw after the write (or the refusal) puts every tick back as the disk has it */
-        commit({ type: 'eats', id: id, eats: want }, s.name + (cb.checked ? ' now eats ' : ' no longer eats ') + sp2(cb.value).name.toLowerCase() + '.');
+        /* one tick or untick, applied to the food on disk now: ticks another tab made for this species are kept;
+           the redraw after the write (or the refusal) puts every tick back as the disk has it */
+        commit(cb.checked ? { type: 'eats', id: id, add: [cb.value] } : { type: 'eats', id: id, remove: [cb.value] }, s.name + (cb.checked ? ' now eats ' : ' no longer eats ') + sp2(cb.value).name.toLowerCase() + '.');
       });
     }
     $('delBtn').disabled = !s;

@@ -88,15 +88,15 @@
        'Coach Rivera always starts with a warm-up lap around the field.'],
       ['Maya and Jonah is the fastest runners on the team.',
        'Maya and Jonah are the fastest runners on the team.'],
-      ['Yesterday we practiced passing and then scrimmage for twenty minutes.',
-       'Yesterday we practiced passing and then scrimmaged for twenty minutes.'],
+      ['Yesterday we stretched and then practice passing for twenty minutes.',
+       'Yesterday we stretched and then practiced passing for twenty minutes.'],
       ['Its hard to stop smiling after a good game',
        'It’s hard to stop smiling after a good game.']
     ], [
       [1, 'capitalization', 'Days of the week are proper nouns, so each begins with a capital letter.'],
       [1, 'capitalization', 'Days of the week are proper nouns, so each begins with a capital letter.'],
       [3, 'subject-verb', 'A subject joined by and is plural, so it takes the plural verb are.'],
-      [4, 'verb-tense', 'Yesterday tells us the action is over, so the verb must be past tense: scrimmaged.'],
+      [4, 'verb-tense', 'Yesterday tells us the action is over, so the verb must be past tense: practiced.'],
       [5, 'homophones', 'Its shows ownership; it’s is short for it is, and the apostrophe stands for the missing letter.'],
       [5, 'punctuation', 'A statement ends with a period.']
     ]),
@@ -307,7 +307,7 @@
       ['mr. Dube noticed the mud when we leave footprints down the hall.',
        'Mr. Dube noticed the mud when we left footprints down the hall.']
     ], [
-      [2, 'commas', 'Do not put a comma before a that clause, which tells you which one is meant.'],
+      [2, 'commas', 'A that clause tells which one you mean, so never put a comma before that.'],
       [3, 'commas', 'Put a comma before the conjunction that joins two complete sentences.'],
       [4, 'run-ons', 'A comma alone cannot join two complete sentences; add a conjunction such as and.'],
       [5, 'capitalization', 'A title before a name, such as Mr., is part of the name, and every sentence begins with a capital letter.'],

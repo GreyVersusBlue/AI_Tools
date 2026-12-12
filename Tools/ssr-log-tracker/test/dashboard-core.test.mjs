@@ -103,5 +103,13 @@ const keys = Object.keys(d).sort();
 eq(keys, ['booksFinished', 'challenge', 'classGoalMet', 'classGoalPages', 'classGoalPercent', 'genres', 'minutes', 'pages', 'readers', 'readersMetWeeklyGoal', 'weeklyGoalMinutes', 'weeklyGoalPages', 'weeklyGoalSet'], 'the output has exactly these class-level fields');
 ok(!Array.isArray(d.readers) && !('rows' in d) && !('students' in d), 'no per-student list');
 
+// AI-303: finishedInFilter replaces finishedCount in the books-finished total only; the challenge bands stay on all books
+{
+  const rs = [Object.assign(R('a', 10, 10, 5, 0, 0, ['Mystery']), { finishedInFilter: 1 }), Object.assign(R('b', 10, 10, 2, 0, 0, []), { finishedInFilter: 0 })];
+  const f = D.build(rs, { bookChallenge: 4 });
+  eq([f.booksFinished, f.challenge.bands.map(b => b.count)], [1, [2, 2, 1, 1]], 'a genre filter counts only that genre\u2019s books, the bands stay on all books');
+  eq(D.build([R('a', 1, 1, 3, 0, 0, [])], {}).booksFinished, 3, 'without it finishedCount is used');
+}
+
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

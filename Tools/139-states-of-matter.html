@@ -34,16 +34,18 @@
      the temperature readout stay, because reading the two flat parts off them is the class's task. Changing
      the substance or either point starts the run again from the start. The predict questions are about
      water: asking one switches back to water. The presets are StatesModel.PRESETS; the mystery preset
-     hides the points it starts with.
+     hides the points it starts with. Its curve starts 10 to 30 degrees below the melting point and ends 10 to
+     30 above the boiling point, drawn afresh each time (StatesModel.randomMargins, AI-297): with water's fixed 20
+     the start readout and the top of the axis gave the hidden points away.
 
-     SHARE: the substance, its two points and whether they are hidden, the energy added, the most reached,
+     SHARE: the substance, its two points and its two margins and whether they are hidden, the energy added, the most reached,
      the heater and the arrows travel in ?sim= (SimKit.state, validate() clamps every field). The points are
      in the link even while hidden here. Nothing is stored on this device.
 
      PRINT: SimKit.mountPrint builds a one-page observation sheet: the setup and the curve drawn so far
      (redrawn in black on white from the model's corners), a table for the two flat parts of the mystery
      substance, blank axes to sketch on, three boxes to draw the particles of a solid, a liquid and a gas
-     in, and the prompts. Hidden points are not printed, nor the start temperature (20 degrees below one).
+     in, and the prompts. Hidden points are not printed, nor the start temperature (a margin below one).
 
      The temperature and the state come from ONE place, Tools/states-of-matter/sm-model.js (StatesModel),
      pure and held by Tools/states-of-matter/test/sm-model.test.mjs. It is worked out, not simulated, so
@@ -217,8 +219,12 @@
   var sub = M.water();
   var MR = M.MYSTERY_RANGES;
   /* substance 'water' or 'mystery'; Tm and Tb the mystery substance's points as the teacher set them (kept while water
-     is shown, so switching back finds them); hidden: those two are off the screen until Reveal */
-  var S = { Q: 0, reached: 0, dir: 1, heater: 0, arrows: false, substance: 'water', Tm: MR.melt.value, Tb: MR.boil.value, hidden: false };
+     is shown, so switching back finds them); lo and hi how far below the melting point its curve starts and above the
+     boiling point it ends, drawn afresh each time the substance or a point is chosen (AI-297: a fixed 20 gave the hidden
+     points away from the start readout and the top of the axis); hidden: the two points are off the screen until Reveal */
+  var S = { Q: 0, reached: 0, dir: 1, heater: 0, arrows: false, substance: 'water', Tm: MR.melt.value, Tb: MR.boil.value,
+    lo: MR.margin.value, hi: MR.margin.value, hidden: false };
+  function newMargins() { var r = M.randomMargins(S.Tb); S.lo = r.below; S.hi = r.above; }
   function hiddenNow() { return S.substance === 'mystery' && S.hidden; }
   /* the start frame: settled once, so even a still frame shows the solid's swing about its sites */
   function freshParts() { var p = P.create({ w: BW, h: BH, seed: 139 }); P.settle(p, SETTLE); return p; }
@@ -450,7 +456,7 @@
     outs.setText('fraction', fractionWords(s));
     outs.setText('speed', speedWords(s));
     var hot = S.Q >= b.QMAX - 1e-9 && S.heater >= 0, cold = S.Q <= 1e-9 && S.heater <= 0 && S.dir < 0;
-    /* while the mystery substance's points are hidden the ends are not named: each is 20 degrees from a point */
+    /* while the mystery substance's points are hidden the ends are not named (each is a margin from a point) */
     var hid = hiddenNow();
     if (hot) limitEl.textContent = 'Limit reached: the model stops at ' + sub.gas + (hid ? '' : ' at ' + M.fmt1(b.Tend) + '\u00a0°C') + '. Turn the heater below 0 to take energy out.';
     else if (cold) limitEl.textContent = 'Limit reached: the model starts at ' + sub.solid + (hid ? '' : ' at ' + M.fmt1(b.T0) + '\u00a0°C') + '. Turn the heater above 0 to add energy.';
@@ -633,7 +639,7 @@
   function useSubstance(id, quiet) {
     loop.pause('user');
     S.substance = id === 'mystery' ? 'mystery' : 'water';
-    sub = S.substance === 'mystery' ? M.mystery(S.Tm, S.Tb) : M.water();
+    sub = S.substance === 'mystery' ? M.mystery(S.Tm, S.Tb, S.lo, S.hi) : M.water();
     S.Tm = S.substance === 'mystery' ? sub.Tm : S.Tm; S.Tb = S.substance === 'mystery' ? sub.Tb : S.Tb;
     subPanel.setValues({ substance: S.substance, melt: S.Tm, boil: S.Tb }, { silent: true });
     S.Q = 0; S.reached = 0; S.dir = 1;
@@ -655,13 +661,14 @@
     announcer.announce(on ? 'The melting and boiling points are hidden.' : 'Melting point ' + degWords(sub.Tm) + ', boiling point ' + degWords(sub.Tb) + '.');
   }
   subPanel.onChange(function (id, val) {
-    if (id === 'substance') useSubstance(val);
+    if (id === 'substance') { if (val === 'mystery') newMargins(); useSubstance(val); }
     else if (id === 'melt' || id === 'boil') {
       if (id === 'melt') S.Tm = val; else S.Tb = val;
       /* the model keeps the boiling point at least 20 degrees above the melting point; the sliders follow it */
       var m = M.mystery(S.Tm, id === 'melt' ? Math.max(S.Tb, S.Tm + MR.boil.gap) : S.Tb);
       if (id === 'boil' && m.Tb !== val) m = M.mystery(Math.min(S.Tm, val - MR.boil.gap), val);
       S.Tm = m.Tm; S.Tb = m.Tb;
+      newMargins();
       useSubstance('mystery');
     }
   });
@@ -669,10 +676,10 @@
   /* ── the presets: each starts paused ── */
   var sayEl = $('presetSay');
   function clearSay() { sayEl.textContent = ''; sayEl.hidden = true; }
-  /* put a whole setup in place: { substance, Tm, Tb, hidden, Q, reached, heater, arrows } */
+  /* put a whole setup in place: { substance, Tm, Tb, lo, hi, hidden, Q, reached, heater, arrows } */
   function apply(cfg) {
     loop.pause('user');
-    S.Tm = cfg.Tm; S.Tb = cfg.Tb; S.hidden = !!cfg.hidden;
+    S.Tm = cfg.Tm; S.Tb = cfg.Tb; S.lo = cfg.lo; S.hi = cfg.hi; S.hidden = !!cfg.hidden;
     useSubstance(cfg.substance, true);
     S.arrows = !!cfg.arrows;
     panel.set('arrows', S.arrows, { silent: true });
@@ -687,7 +694,8 @@
     var p = M.presetById(id);
     if (!p) return;
     var mys = p.substance === 'mystery';
-    apply({ substance: p.substance, Tm: S.Tm, Tb: S.Tb, hidden: mys, Q: p.Q, reached: p.Q, heater: p.heater, arrows: S.arrows });
+    if (mys) newMargins();
+    apply({ substance: p.substance, Tm: S.Tm, Tb: S.Tb, lo: S.lo, hi: S.hi, hidden: mys, Q: p.Q, reached: p.Q, heater: p.heater, arrows: S.arrows });
     sayEl.textContent = p.say; sayEl.hidden = false;
     announcer.announce(p.say + ' ' + describe());
   }
@@ -699,17 +707,18 @@
     tool: 'states-of-matter',
     get: function () {
       var v = { s: S.substance, q: Math.round(S.Q * 10) / 10, r: Math.round(S.reached * 10) / 10, h: S.heater, a: S.arrows };
-      if (S.substance === 'mystery') { v.m = sub.Tm; v.b = sub.Tb; v.x = S.hidden; }
+      if (S.substance === 'mystery') { v.m = sub.Tm; v.b = sub.Tb; v.l = sub.below; v.u = sub.above; v.x = S.hidden; }
       return v;
     },
     validate: function (v) {
       function num(x, d) { return typeof x === 'number' && isFinite(x) ? x : d; }
       var mys = v.s === 'mystery';
-      var m = M.mystery(num(v.m, MR.melt.value), num(v.b, MR.boil.value));
+      /* a link from before AI-297 has no margins: it keeps 20 and 20, the curve it was made with */
+      var m = M.mystery(num(v.m, MR.melt.value), num(v.b, MR.boil.value), num(v.l, MR.margin.value), num(v.u, MR.margin.value));
       var su = mys ? m : M.water();
       var q = M.clampQ(num(v.q, 0), su);
       return {
-        substance: mys ? 'mystery' : 'water', Tm: m.Tm, Tb: m.Tb, hidden: mys && v.x === true,
+        substance: mys ? 'mystery' : 'water', Tm: m.Tm, Tb: m.Tb, lo: m.below, hi: m.above, hidden: mys && v.x === true,
         Q: q, reached: Math.max(q, M.clampQ(num(v.r, q), su)),
         heater: SimKit.clamp(Math.round(num(v.h, 0) / 10) * 10, -100, 100), arrows: v.a === true
       };
@@ -771,8 +780,8 @@
     return g;
   }
   /* blank axes to sketch on: water's -20 to 120 C, a number every 20; the mystery substance's -80 to 320 C, a number every
-     80 and a grid line every 20, which holds any of its curves (they run from 10 - 20 = -10 C at the lowest to 300 + 20 =
-     320 C at the highest; a number every 40 put the numbers' boxes on top of each other) */
+     80 and a grid line every 20, which holds any of its curves (they run from 10 - 30 = -20 C at the lowest to 320 C at the
+     highest, where the model holds the margin above the boiling point; a number every 40 put the numbers' boxes on top of each other) */
   function blankAxes() {
     var mys = S.substance === 'mystery';
     var box = document.createElement('section');

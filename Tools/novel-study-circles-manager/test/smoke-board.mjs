@@ -141,6 +141,27 @@ await page.context().close();
 page = await open(proj(basic()), { clock: true });
 await openBoard(page);
 eq(await clock(page), '5:00', 'the timer is 5:00 at first');
+// AI-302: the buttons say what they control; a click on the names box hands the keys back to the board
+eq(await page.getAttribute('#boardBtn', 'aria-controls'), 'boardStage', 'the Project button names the board it opens');
+eq(await page.getAttribute('#boardClose', 'aria-controls'), 'boardStage', 'the Close button names the board');
+eq(await page.getAttribute('#boardBtn', 'aria-expanded'), 'true', 'the Project button says the board is open');
+await page.click('#boardNames');
+ok(!(await page.$eval('#boardNames', e => e.checked)), 'a click on Show student names turns the names off');
+await page.keyboard.press(' ');
+ok(!(await page.$eval('#boardNames', e => e.checked)), 'Space after that click does not flip the checkbox again');
+eq(await text(page, '#boardStart'), 'Pause', 'Space after that click starts the timer');
+await page.keyboard.press(' ');
+await page.keyboard.press('r');
+await page.click('#boardNames');
+ok(await page.$eval('#boardNames', e => e.checked), 'a second click turns the names back on');
+await page.focus('#boardNames');
+await page.keyboard.press(' ');
+ok(!(await page.$eval('#boardNames', e => e.checked)), 'by keyboard, Space on the focused checkbox still toggles it (focus stays)');
+await page.keyboard.press(' ');
+ok(await page.$eval('#boardNames', e => e.checked), 'and again');
+await page.focus('#boardStage');
+await page.keyboard.press('r');
+eq(await clock(page), '5:00', 'the timer is back at 5:00');
 eq(await page.$$eval('[data-b-min]', e => e.map(x => x.getAttribute('aria-pressed'))), ['true', 'false', 'false', 'false'], 'the 5 minute button is the one pressed');
 await page.click('#boardStart');
 await page.clock.runFor(61000);
@@ -169,6 +190,7 @@ await page.click('#boardStart');
 await page.click('#boardClose');
 await settle(page, 150);
 ok(await page.$eval('#boardStage', e => e.hidden), 'closing hides the board');
+eq(await page.getAttribute('#boardBtn', 'aria-expanded'), 'false', 'and the Project button says it is closed');
 const frozen = await clock(page);
 await page.clock.runFor(60000);
 eq(await clock(page), frozen, 'closing stops the clock from ticking the hidden board');
@@ -277,6 +299,35 @@ for (const [name, mtg] of CASES) {
     const m2 = await page.evaluate(measure);
     ok(!m2.small.length && !m2.outside.length && !m2.overlaps.length && !m2.sideways, `${tag}, names off: 24 px, inside, no overlap, no sideways scroll ${JSON.stringify([m2.small, m2.outside, m2.overlaps].map(a => a.slice(0, 2)))}`);
     eq(page.errors, [], `${tag}: no console error`);
+    await page.context().close();
+  }
+}
+
+// ── AI-302: five circles on a 1280x720 projector fit without scrolling; the key hint reads ───────────
+{
+  // short role names: a role that does not fit beside its name on one line wraps and the stage scrolls, as it is allowed to (the
+  // default roles do fit in Arial-width fonts but not in CI's DejaVu Sans, which is wider)
+  const SHORT = ['Director', 'Wizard', 'Picker', 'Connector'];
+  const FIVE = { id: 'm5', date: '2026-12-07', together: true, wholeClassCheckpoint: 'Ch. 1–3',
+    vocab: [{ word: 'austerity', definition: 'extreme plainness' }, { word: 'utilitarian', definition: '' }, { word: 'dusk', definition: 'the dim part of the evening' }],
+    groups: Array.from({ length: 5 }, (_, g) => group(g + 1, ['Mira Pell', 'Oto Vance', 'Juno Hart', 'Tess Alder'].map((n, k) => n + (g ? ' ' + 'ABCDE'[g] : '')), SHORT)) };
+  for (const dark of [false, true]) {
+    page = await open(proj(FIVE), { size: { width: 1280, height: 720 }, dark });
+    await openBoard(page);
+    const fit = await page.$eval('#boardStage', e => ({ sh: e.scrollHeight, ch: e.clientHeight }));
+    ok(fit.sh <= fit.ch + 1, `five circles, 1280x720${dark ? ' dark' : ''}: the board does not scroll (${fit.sh} > ${fit.ch})`);
+    const m = await page.evaluate(measure);
+    ok(!m.small.length && !m.outside.length && !m.overlaps.length && !m.sideways, `five circles, 1280x720${dark ? ' dark' : ''}: 24 px, inside, no overlap ${JSON.stringify([m.small, m.outside, m.overlaps].map(a => a.slice(0, 2)))}`);
+    const lastBottom = await page.$eval('#boardStage', e => Math.max(...[...e.querySelectorAll('.b-card, .b-timer, .b-vocab')].map(c => c.getBoundingClientRect().bottom)));
+    ok(lastBottom <= 720, `five circles, 1280x720${dark ? ' dark' : ''}: the last card, the timer and the words end on screen (${Math.round(lastBottom)})`);
+    const ratio = await page.$eval('#boardKeys', e => {
+      const rgb = c => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+      const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+      let bg = e; while (bg && /rgba\(.*, 0\)|transparent/.test(getComputedStyle(bg).backgroundColor)) bg = bg.parentElement;
+      const a = lum(rgb(getComputedStyle(e).color)), b = lum(rgb(getComputedStyle(bg).backgroundColor));
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+    ok(ratio >= 4.5, `the "F or Esc leaves" hint has contrast ${ratio.toFixed(1)}:1 (4.5 or more)${dark ? ' dark' : ''}`);
     await page.context().close();
   }
 }

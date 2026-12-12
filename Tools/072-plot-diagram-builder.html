@@ -537,7 +537,7 @@
   });
   // Written only when they say something, like the layout.
   els.elPov.addEventListener('change', function () { if (els.elPov.value) state.pov = els.elPov.value; else delete state.pov; save(); });
-  els.elMood.addEventListener('input', function () { if (els.elMood.value) state.mood = els.elMood.value; else delete state.mood; save(); });
+  els.elMood.addEventListener('input', function () { if (els.elMood.value.trim()) state.mood = els.elMood.value.trim(); else delete state.mood; save(); });
 
   function renderDiagramSelect() {
     var names = listDiagrams();
@@ -656,6 +656,20 @@
     }).join('') + '</ul></div>';
   }
 
+  /** The element lines a blank sheet carries. A story map draws Characters and Setting as boxes, so on a
+      "label it yourself" sheet those two header lines would hand out two of the answers; a cause and effect
+      organizer is about events, so it has none of the story-element lines. */
+  function blankElementLabels(name, mode) {
+    if (name === 'causeeffect') return [];
+    var all = ['Characters', 'Setting', 'Conflict', 'Theme', 'Point of view', 'Mood'];
+    if (name === 'storymap' && mode === 'self') return all.filter(function (l) { return l !== 'Characters' && l !== 'Setting'; });
+    return all;
+  }
+  /** What a word bank adds for a layout whose boxes are numbered: the words alone cannot say which is which. */
+  var BANK_ORDER_NOTE = {
+    storymap: 'The three Event boxes run in the order the events happen: write Event 1, Event 2 and Event 3 from the first box to the last.',
+    causeeffect: 'Each Cause is paired with its Effect: write Cause 1 and Effect 1 in the first pair, and so on down the page.'
+  };
   function buildPrintHtml(st, mode) {
     var name = PdbLayouts.normalizeLayout(st.layout);
     var lay = PdbLayouts.get(name);
@@ -667,10 +681,10 @@
     if (blank) {
       head = '<h1 class="print-title">' + escapeHtml(lay.label) + '</h1>' +
         '<p class="print-sheet-name">Name <span class="print-blank-line"></span> &nbsp; Story <span class="print-blank-line"></span></p>';
-      elementsHtml = '<div class="print-elements">' +
-        ['Characters', 'Setting', 'Conflict', 'Theme', 'Point of view', 'Mood'].map(function (l) {
+      elementsHtml = blankElementLabels(name, mode).map(function (l) {
           return '<div><b>' + l + ':</b> <span class="print-blank-line"></span></div>';
-        }).join('') + '</div>';
+        }).join('');
+      elementsHtml = elementsHtml ? '<div class="print-elements">' + elementsHtml + '</div>' : '';
     } else {
       var title = (st.title || '').trim() || 'Plot Diagram';
       var author = (st.author || '').trim() ? 'by ' + escapeHtml(st.author.trim()) : '';
@@ -706,7 +720,7 @@
     var bank = '';
     if (mode === 'self') {
       bank = '<div class="print-wordbank"><div class="print-wordbank-title">Word bank</div>' +
-        '<p class="print-wordbank-note">Write each term in the box where it belongs.</p><div class="print-wordbank-words">' +
+        '<p class="print-wordbank-note">Write each term in the box where it belongs.' + (BANK_ORDER_NOTE[name] ? ' ' + escapeHtml(BANK_ORDER_NOTE[name]) : '') + '</p><div class="print-wordbank-words">' +
         PdbLayouts.wordBank(name).map(function (w) { return '<span class="print-word">' + escapeHtml(w) + '</span>'; }).join('') +
         '</div></div>';
     }

@@ -94,7 +94,7 @@
   .bar { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; margin: 0 0 .7rem; }
   .bar .field { display: flex; gap: .4rem; align-items: center; }
   .tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin: 0 0 .7rem; }
-  .status { font-size: .88rem; color: var(--muted); margin: 0; min-height: 1.2em; }
+  .status { font-size: .88rem; color: var(--muted); margin: 0; min-height: 1.2em; line-height: 1.4; }
 
   /* ---- the stage ---- */
   .sc-stage { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.4rem; }
@@ -135,7 +135,7 @@
   .sc-clause[data-kind="ind"] .sc-ctext { text-decoration-style: solid; }
   .sc-clause[data-kind="dep"] .sc-ctext { text-decoration-style: dashed; }
   .sc-lab { display: inline-block; font-size: max(24px, .74em); line-height: 1.2; font-weight: 700; font-style: normal;
-    letter-spacing: .02em; padding: 0 .4em; border: 2px solid var(--ink); border-radius: 6px; white-space: nowrap; }
+    letter-spacing: .02em; padding: 0 .4em; margin-right: .2em; border: 2px solid var(--ink); border-radius: 6px; white-space: nowrap; }
   .sc-clause[data-kind="ind"] .sc-lab { background: var(--ink); color: var(--card); }
   .sc-clause[data-kind="dep"] .sc-lab { background: var(--card); color: var(--ink); border-style: dashed; }
   .sc-empty { font-size: 24px; color: var(--muted); }
@@ -276,7 +276,7 @@
         <h2>Add a sentence to name</h2>
         <div class="form-row"><label for="newSentence">Sentence</label><input type="text" id="newSentence"></div>
         <div class="form-row"><label for="newType">Type</label><select id="newType"></select></div>
-        <div class="form-row"><label for="newMarked">Clauses marked (optional)</label><input type="text" id="newMarked" aria-describedby="newMarkedHelp" placeholder="[Although it rained]dep, [we played outside]ind."><p class="status" id="newMarkedHelp">Put each clause in square brackets and write ind or dep after it. Leave it blank and Reveal shows the type without the clauses marked.</p></div>
+        <div class="form-row"><label for="newMarked">Clauses marked (optional)</label><input type="text" id="newMarked" aria-describedby="newMarkedHelp" placeholder="[Although it rained]dep, [we played outside]ind."><p class="status" id="newMarkedHelp">Put each clause in square brackets and write ind or dep after it. The check counts the clauses (independent and dependent) against the type; it does not check where each bracket starts and ends, so you read that. Leave it blank and Reveal shows the type without the clauses marked.</p></div>
         <div class="form-row"><label for="newTWhy">Why</label><input type="text" id="newTWhy"></div>
         <button type="button" id="addTypeBtn">Add sentence</button>
         <p class="status" id="typeMsg" aria-live="polite"></p>

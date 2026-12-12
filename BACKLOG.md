@@ -118,7 +118,7 @@ both parts: AI-248 v788 and AI-284 v827, which moved 010's and 004's host side o
 | Inline markup sinks | **448** across the 57 pages that take link input (`check:inline-sinks` baseline) |
 | Accessibility allowlist | **0** page-rule allowances (`Tools/a11y-sweep/allowlist.json`) |
 | Tool registry | 93 rows (091's has `keys: []`), **245 keys and 30 prefixes across 139 files** (`check:registry`); **65** lines carry `student: true` (a grep for `{ k:`/`{ p:` lines with the flag) |
-| Shared-file adoption (of 91) | `a11y.css` 89 · `sw-register.js` 89 · `a11y.js` 88 · `ink-paper.css` 80 · `base.css` 74 · `qr-draw.js` 61 · `state-link.js` 57 · `share.js` 56 · `store.js` 45 · `roster.js` 35 · `print-area.css` 32 · `print-kit.css` 20 · `print-kit.js` 20 · `export.js` 18 · `media-db.js` 18 · `stage.js` 17 · `tool-registry.js` 14 · `qr-scan.js` 10 · `sample-data.js` 10 · `handoffs.js` 9 · `school-day.js` 9 · `webrtc-pair.js` 8 · `paste-table.js` 7 (+2 via a module) · `grouping.js` 6 · `list-sentence.js` 6 (+3 via a module) · `question-bank.js` 6 · `student-flags.js` 6 · `undo.js` 6 · `word-list.js` 6 · `speak.js` 5 · `theme.css` 5 · `chart-svg.js` 4 · `levels.js` 4 · `seating-read.js` 4 · `countdown.js` 3 · `remote-channel.js` 3 · `restore-kit.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `rotation.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-details.js` 1 (+1 via a module) · `geo-project.js` 0 (+2 via a module) |
+| Shared-file adoption (of 149) | `a11y.css` 147 · `sw-register.js` 147 · `a11y.js` 146 · `ink-paper.css` 138 · `base.css` 132 · `print-area.css` 89 · `qr-draw.js` 85 · `print-kit.css` 83 · `print-kit.js` 83 · `state-link.js` 82 · `share.js` 81 · `stage.js` 80 · `store.js` 60 · `roster.js` 38 · `chart-svg.js` 32 · `export.js` 24 · `media-db.js` 20 · `sim-kit.css` 20 · `sim-kit.js` 20 · `tool-registry.js` 15 · `grouping.js` 14 · `school-day.js` 14 · `sample-data.js` 13 · `list-sentence.js` 11 (+2 via a module) · `handoffs.js` 10 · `qr-scan.js` 10 · `countdown.js` 8 · `paste-table.js` 8 (+2 via a module) · `student-flags.js` 8 · `webrtc-pair.js` 8 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `levels.js` 5 · `rng.js` 5 · `theme.css` 5 · `seating-read.js` 4 · `book-titles.js` 3 · `remote-channel.js` 3 · `restore-kit.js` 3 · `rotation.js` 3 · `safety-symbols.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `remote.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-details.js` 1 (+1 via a module) · `geo-project.js` 0 (+5 via a module) |
 | Printing | 80 tool pages call `window.print()` in their HTML; 56 contain `@media print` (`grep -lE '@media\s+print' Tools/[0-9]*.html`) |
 | Tools | 91 (`001`–`091`); next free number **092** |
 | Tier 1 rows | **26 ranked rows, ranks 8 to 144**, with gaps where rows shipped or closed; ranks are not renumbered between landings |
@@ -12604,7 +12604,9 @@ where. New quick wins surfaced by future rounds go here.
 - **Done —** **Historical starter projects** (H03, AI-208, v749): Louisiana Purchase (1783 and 1803 slices), Roman
   Empire, Silk Road and River Valley Civilizations, shaded on today's borders from the data already shipped
   (`bmg-starters.js`; `HISTORY.md` has the calls).
-No Major Features remain open.
+- **Silk Road starter crop** (open, AI-300, 2026-12-11): the route sits in the bottom third because the `silk-road`
+  preset's south edge is 24 N. Do not change that preset's bounds: saved projects' labels would move (stage units come
+  from the preset's bounds). Add a new preset, or give the starter a view, with a lower south edge, then move the key.
 
 #### Moonshot / North Star
 
@@ -13635,6 +13637,9 @@ Major Features below, or find a genuinely new gap.
 - ~~**A timed "bee" mode**~~ (closed, not built: Devon, 2026-11-03): sudden-death elimination format with a visible
   countdown per question, matching how an actual geography bee competition
   runs (as opposed to the current self-paced practice format).
+- **Card and controls in one screen** (open, design call; AI-300, 2026-12-11): the question card fits each screen
+  (at most 1039 px at 1920x1080), but it starts 401 px down, below the controls, so the page scrolls for every
+  question. A present or full-screen mode (`_shared/stage.js`) would put the card alone on the projector.
 
 #### Moonshot / North Star
 
@@ -15003,6 +15008,10 @@ the `?web=` link, the one-page print sheet with Preview, 28 px badges, 24 px sid
 three parts of the spec are built.*
 
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+- **Open, needs Devon's call — crowded teacher webs.** A web built from the whole 24-organism palette puts 7 and 9 tags in
+  one 94 px lane. Its names are drawn at 9 to 14 px at 1280x720, and arrows cross tags (measured by AI-298, 2026-12-11).
+  The 900x600 stage cannot hold 24 tags at 24 px. The choices: cap species per level, give a crowded web a taller stage
+  (two sub-rows a lane), or number the tags and add a key.
 
 
 ### 145 — Supply & Demand Simulator
@@ -15061,30 +15070,24 @@ and its preset, the one-page observation sheet with Preview, a ray box inside a 
 
 ### 149 — Circuit Builder
 
-*`Tools/149-circuit-builder.html`, support in `Tools/circuit-builder/`. Improvement list S07 (science.md "### S07"), part 1
-of the spec's three shipped 2026-12-10 (AI-285, v826): the solver (`cb-solver.js`, `CircuitSolver`: every part type, the
-meters, blown bulbs, the open, short and floating warnings, the current in every wire), the seven preset netlists
-(`cb-presets.js`, `CircuitPresets`) and the page drawing them read-only (bulb brightness, current arrows, banners, the
-numbers on every part, schematic symbols, a part's readouts by click or Tab and Enter, the switch, the Rules card,
-snapshot, fullscreen): see HISTORY.*
+*`Tools/149-circuit-builder.html`, support in `Tools/circuit-builder/`. Improvement list S07 (science.md "### S07"). Parts
+1 and 2 of the spec's three have shipped: part 1 on 2026-12-10 (AI-285, v826: the solver `cb-solver.js`, the seven preset
+netlists `cb-presets.js`, the page drawing them) and part 2 on 2026-12-11 (AI-296, v838: building, on the pure rules in
+`cb-board.js`: the tray, placing by drag and by Enter at the board cursor, wire by drag and by `W` and the arrows, Rotate,
+Delete, Undo, Clear board, the battery and resistor choices, 40 parts and 120 pieces of wire). See HISTORY.*
 
-- **Part 2 — building a circuit.** The tray in the stage's bottom 100 px (it holds the conventional-current key now: move
-  the key to the side column), placing by drag and by Enter at a roving grid cursor (`SimKit.drag`), R to rotate, wires by
-  drag and by `W` then arrows, Delete, Clear board, the "Battery voltage" and "Resistor value" choices, 40 parts and 120
-  wire edges at most, each action announced. The solver already takes any netlist the board can make (the pure suite runs
-  400 random board circuits through Kirchhoff's laws) and returns `floating` for a part with no path to a battery. What part
-  2 must add to the drawing: a label side for a part the teacher places (the presets name theirs, `label`; the page's
-  default is below a level part and right of an upright one, and nothing yet moves a label off a neighbour), the banner
-  over row 0 (the presets keep row 0 empty), and an empty board's wording (`solve()` says `open` with no battery).
-  Extend `smoke-circuit-builder.mjs`'s layout loop to built boards, and add the spec's smoke item (place, rotate, wire
-  and solve a series pair by pointer and again by keyboard only; Delete removes).
 - **Part 3 — motion, blown bulbs, predict, print, share.** Current as dots moving from the battery's + (`SimKit.loop`; under
-  reduced motion the arrowheads part 1 draws, plus an I label on each part); blown bulbs on the stage (the solver returns
-  `blown` and takes `value.blown` back in, so "Replace bulbs" is clearing that flag; no preset blows one, so part 1 draws
-  none) with the "A bulb has blown" banner; the three predict questions; the printed blank board and table through
-  `SimKit.mountPrint` with Preview and the `smoke-preview-adopters` entry; the `?circuit=` link through `SimKit.state`
-  (registry `share: { param: 'circuit' }`, an inline-sinks baseline line, the handoffs and rollover suites). The spec's
-  fullscreen screenshot and second-model review of any new wording.
+  reduced motion the arrowheads the page draws now, plus an I label on each part); blown bulbs on the stage with the "A bulb
+  has blown" banner and **Replace bulbs** (part 2 only writes "blown" on the bulb's label and readout, and a bulb is blown
+  for as long as the solver says so: lower the voltage and it lights again. The solver takes `value.blown` back in, so
+  making it stay blown is storing that flag, and Replace bulbs is clearing it); the three predict questions; the printed
+  blank board and table through `SimKit.mountPrint` with Preview and the `smoke-preview-adopters` entry; the `?circuit=`
+  link through `SimKit.state` (registry `share: { param: 'circuit' }`, an inline-sinks baseline line, the handoffs and
+  rollover suites; a link's netlist must be cleaned before it is drawn: `CircuitBoard` has the rules a clean must hold,
+  one thing an edge, neighbours only, the choices only, 40 and 120, and no `clean()` yet). The spec's second-model review
+  of any new wording.
+- **Not built in part 2, and not in the spec: moving a placed part.** A part is deleted and placed again; Rotate turns it
+  about the end it was placed from. Dragging a placed part would be one more `SimKit.drag` per part.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-148.
 
 ## Deferred notes moved from index.html (AI-75)

@@ -63,6 +63,7 @@ async function printSheets(page, { versions = '2', placement } = {}) {
   await page.waitForFunction(b => window.__printCalls > b, before, { timeout: 60000 });
   const pages = await page.$$eval('#worksheetPages .worksheetPage', els => els.map(e => ({
     src: e.querySelector('img').src, coords: e.dataset.coords || null,
+    boxes: e.dataset.answerBoxes ? JSON.parse(e.dataset.answerBoxes) : null,
   })));
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   return pages;
@@ -107,6 +108,8 @@ for (const key of ['world', 'usa-48']) {
   ok(await page.inputValue('#wsInstructions') === 'Write the latitude and longitude of each lettered point to the nearest degree.', `${key}: choosing coordinates swaps in the spec's instructions`);
   ok(await page.isHidden('#wsWordBankWrap'), `${key}: no word bank on a coordinates sheet`);
   ok(await page.isVisible('#wsCoordsHint'), `${key}: the coordinates hint shows`);
+  ok((await page.textContent('#wsHeading')) === 'Coordinates worksheet & answer key' && await page.isHidden('#wsNamesHint'),
+    `${key}: the panel is headed for a coordinates sheet, without the numbered sheet's paragraph (AI-300)`);
   if (key === 'world') {
     const scan = await a11yScan(page);
     ok(scan.length === 0, `axe: nothing serious with the coordinates panel open: ${scan.map(v => v.id).join(', ')}`);
@@ -120,6 +123,19 @@ for (const key of ['world', 'usa-48']) {
   ok(sheets[0].coords === sheets[1].coords && sheets[2].coords === sheets[3].coords, `${key}: a worksheet page and its key have the same points`);
   ok(sheets[0].coords !== sheets[2].coords, `${key}: version 2 puts its points elsewhere`);
   ok(sheets[0].src !== sheets[1].src, `${key}: the key page is a different picture (the answers are on it)`);
+  // AI-300: a key's answer sits on the map and covers no other lettered dot and no other answer
+  ok(sheets[0].boxes === null && sheets[2].boxes === null, `${key}: a worksheet page has no answer boxes`);
+  for (const k of [1, 3]) {
+    const { w, h, boxes, dots } = sheets[k].boxes || { boxes: [], dots: [] };
+    const hit = (a, b) => a.x0 < b.x1 - 0.5 && b.x0 < a.x1 - 0.5 && a.y0 < b.y1 - 0.5 && b.y0 < a.y1 - 0.5;
+    const bad = [];
+    boxes.forEach((b, i) => {
+      if (b.x0 < 0 || b.y0 < 0 || b.x1 > w || b.y1 > h) bad.push(`${b.letter} off the map`);
+      dots.forEach((d, j) => { if (j !== i && hit(b, d)) bad.push(`${b.letter} covers dot ${boxes[j].letter}`); });
+      boxes.forEach((o, j) => { if (j > i && hit(b, o)) bad.push(`${b.letter} overlaps ${o.letter}`); });
+    });
+    ok(boxes.length === 6 && dots.length === 6 && bad.length === 0, `${key}: key page ${k + 1}'s six answers sit clear of the other points and each other: ${bad.join(', ') || 'clear'}`);
+  }
   console.log(`  ${key} version 1: ${sheets[0].coords}`);
   const ws = await savedWorksheet(page);
   ok(ws && ws.type === 'coords', `${key}: the coordinates type is remembered`);
@@ -129,6 +145,7 @@ for (const key of ['world', 'usa-48']) {
   // back to names: the names instructions come back
   await page.selectOption('#wsType', 'names');
   ok(await page.inputValue('#wsInstructions') === 'Write the name of each numbered place on the lines.', `${key}: back to names, the names instructions come back`);
+  ok((await page.textContent('#wsHeading')) === 'Numbered worksheet & answer key' && await page.isVisible('#wsNamesHint'), `${key}: and the numbered sheet's heading and paragraph`);
   ok(!(await page.isHidden('#wsWordBankWrap')), `${key}: and the word bank is back`);
   ok(page.__errs.length === 0, `${key}: no page errors: ${page.__errs.join(' | ')}`);
   ok(page.__blocked.length === 0, `${key}: nothing left the browser: ${page.__blocked.join(' ')}`);
@@ -153,6 +170,9 @@ for (const key of ['world', 'usa-48']) {
   await settle(page, 300);
   const on = await state();
   ok(on.compass && on.grid && on.scale && on.unit, `Map skills: compass, grid and scale bar on (${JSON.stringify(on)})`);
+  // AI-300: the grid is labelled the way the answers are written, "40° N" and "90° W", never "-90°"
+  const gridLabels = await page.$$eval('#gridLayer .grid-label', els => els.map(e => e.textContent));
+  ok(gridLabels.length > 4 && gridLabels.every(t => /^(\d+(\.\d+)?° [NSEW]|0°|180°)$/.test(t)), `Map skills: grid labels read like the answers (${gridLabels.join(', ')})`);
   const ws = await savedWorksheet(page);
   ok(ws && ws.title === 'My Map' && JSON.stringify({ ...wsBefore, title: 'My Map' }) === JSON.stringify(ws), `Map skills: the title is the project's name, and nothing else in the worksheet settings changes (${JSON.stringify(ws)})`);
   ok(await page.evaluate(() => Object.keys(localStorage).sort().join(',')) === keysBefore, 'Map skills: no new storage key');
@@ -162,6 +182,20 @@ for (const key of ['world', 'usa-48']) {
   ok(/already on/.test(await page.textContent('#toolMsg')), 'Map skills a second time: everything was already on');
   ok((await state()).grid, 'Map skills never turns anything off');
   ok(page.__errs.length === 0, `Map skills: no page errors: ${page.__errs.join(' | ')}`);
+  await page.context().close();
+}
+
+/* ---- 360 px: the page with the coordinates panel open does not scroll sideways (AI-300; run under DejaVu too) ---- */
+{
+  const page = await prepPage(browser, BASE, { width: 360, height: 740 });
+  await page.goto(`${BASE}/Tools/046-blank-map-generator.html`, { waitUntil: 'networkidle' });
+  await settle(page, 600);
+  await loadMap(page, 'world', null);
+  await page.click('#btnWorksheet');
+  await page.selectOption('#wsType', 'coords');
+  await settle(page, 200);
+  const sw = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+  ok(sw[0] <= sw[1], `360 px: no sideways scroll with the coordinates panel open (scrollWidth ${sw[0]}, clientWidth ${sw[1]})`);
   await page.context().close();
 }
 

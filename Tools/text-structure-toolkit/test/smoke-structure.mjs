@@ -404,6 +404,22 @@ try {
     await page.close();
   }
 
+  // ---- AI-303: the answers are not on screen until asked for; no sideways scroll at 360px ----
+  {
+    const page = await open({ width: 1280, height: 720 });
+    eq(await page.$$eval('#sheetList .tst-wskey', ns => ns.filter(n => n.offsetParent !== null).length), 0, 'the worksheet list shows no structure answers by default');
+    await page.check('#sheetKeyShow');
+    eq(await page.$$eval('#sheetList .tst-wskey', ns => ns.filter(n => n.offsetParent === null).length), 0, 'ticking Show structures shows every answer');
+    await page.click('#mixBtn');
+    ok(await page.$$eval('#sheetList .tst-wskey', ns => ns.length > 0 && ns.every(n => n.offsetParent !== null)), 'a new mix keeps the answers as ticked');
+    await page.uncheck('#sheetKeyShow');
+    eq(await page.$$eval('#sheetList .tst-wskey', ns => ns.filter(n => n.offsetParent !== null).length), 0, 'unticking hides them again');
+    await page.close();
+    const narrow = await open({ width: 360, height: 740 });
+    ok(await narrow.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'no sideways scroll at 360px');
+    await narrow.close();
+  }
+
   // ---- axe ----------------------------------------------------------------------
   for (const dark of [false, true]) {
     const page = await open({ dark });

@@ -46,7 +46,12 @@
    THE MYSTERY SUBSTANCE is made up on purpose so a class can read its two plateau temperatures off
    the graph: melting point 10 to 150 C in steps of 10, boiling point at least 20 C above it and at
    most 300 C, every specific heat 2.0 J/g per degree C, Lf 200 J/g, Lv 1000 J/g. It is not a real
-   substance and the page must not call it one.
+   substance and the page must not call it one. Its curve does NOT start 20 degrees below the melting
+   point and end 20 above the boiling point as water's does (AI-297): with a fixed margin the start
+   readout and the top of the axis gave the hidden points away. It starts `below` degrees below and ends
+   `above` degrees above, each 10 to 30 in steps of 5 (randomMargins picks them; the end is held to at
+   most 320 C, the top of the sheet's blank axes, so at a boiling point of 300 `above` is 10 to 20). A
+   substance made without them (an old share link) keeps 20 and 20.
 
    THE HEATER adds P x PMAX joules per second, P from -1 to +1 (a negative P removes energy) and
    PMAX 100 J/s; the loop's speed multiplies the time, not the power.
@@ -54,7 +59,12 @@
    API
        StatesModel.WATER, StatesModel.PMAX, StatesModel.MYSTERY_RANGES
        StatesModel.water()                    the water substance (a fresh copy)
-       StatesModel.mystery(Tm, Tb)            the mystery substance, Tm and Tb clamped and snapped
+       StatesModel.mystery(Tm, Tb, below, above)
+                                              the mystery substance, Tm and Tb clamped and snapped;
+                                              below and above (the margins) snapped to 5 and clamped,
+                                              20 each when left out
+       StatesModel.randomMargins(Tb, rand)    { below, above } for a boiling point Tb, drawn with
+                                              rand() (0 to 1; Math.random when left out)
        StatesModel.breakpoints(sub)           { Q0: 0, Q1, Q2, Q3, Q4, QMAX }
        StatesModel.stateAt(Q, sub)            { Q, T, phase, fMelt, fBoil, limit }
                                               phase 'solid' | 'melting' | 'liquid' | 'boiling' | 'gas';
@@ -80,7 +90,7 @@
                                               Q, heater, T, phase, say }; Q is joules per gram on that
                                               substance's curve, heater a percent of PMAX, T and phase what
                                               stateAt(Q) gives there (the suite holds every one to it); the
-                                              mystery preset has no Q of its own and starts at 0, 20 degrees
+                                              mystery preset has no Q of its own and starts at 0, its margin
                                               below whatever melting point the teacher set
 
    THE PRESETS' NUMBERS (water, 1 g): half melted is Q1 + Lf / 2 = 41.8 + 167 = 208.8; liquid water at 20 C is
@@ -99,7 +109,8 @@
   });
   var MYSTERY_RANGES = Object.freeze({
     melt: { min: 10, max: 150, step: 10, value: 60 },
-    boil: { min: 30, max: 300, step: 10, value: 140, gap: 20 }
+    boil: { min: 30, max: 300, step: 10, value: 140, gap: 20 },
+    margin: { min: 10, max: 30, step: 5, value: 20, top: 320 }
   });
 
   /* float noise off a sum of products (2.09 * 20 is 41.800000000000004) */
@@ -108,7 +119,14 @@
 
   function water() { return Object.assign({}, WATER); }
 
-  function mystery(Tm, Tb) {
+  /* a margin snapped to its step and held to its range; the one above also to the top of the blank axes */
+  function snapMargin(v, most) {
+    var R = MYSTERY_RANGES.margin;
+    var n = Number(v);
+    if (!isFinite(n)) n = R.value;
+    return clamp(Math.round(n / R.step) * R.step, R.min, Math.min(R.max, most));
+  }
+  function mystery(Tm, Tb, below, above) {
     var R = MYSTERY_RANGES;
     var m = Number(Tm), b = Number(Tb);
     if (!isFinite(m)) m = R.melt.value;
@@ -116,14 +134,24 @@
     m = clamp(Math.round(m / R.melt.step) * R.melt.step, R.melt.min, R.melt.max);
     b = clamp(Math.round(b / R.boil.step) * R.boil.step, m + R.boil.gap, R.boil.max);
     return { id: 'mystery', name: 'Mystery substance', solid: 'solid', liquid: 'liquid', gas: 'gas',
-      Tm: m, Tb: b, cS: 2.0, cL: 2.0, cG: 2.0, Lf: 200, Lv: 1000 };
+      Tm: m, Tb: b, cS: 2.0, cL: 2.0, cG: 2.0, Lf: 200, Lv: 1000,
+      below: snapMargin(below, R.margin.max), above: snapMargin(above, R.margin.top - b) };
+  }
+  function randomMargins(Tb, rand) {
+    var R = MYSTERY_RANGES.margin, r = typeof rand === 'function' ? rand : Math.random;
+    var b = mystery(MYSTERY_RANGES.melt.min, Tb).Tb;
+    function pick(most) {
+      var hi = Math.min(R.max, most), n = Math.floor((hi - R.min) / R.step) + 1;
+      return R.min + Math.min(n - 1, Math.floor(r() * n)) * R.step;
+    }
+    return { below: pick(R.max), above: pick(R.top - b) };
   }
 
   function sub0(sub) { return sub || WATER; }
 
   function breakpoints(sub) {
     var s = sub0(sub);
-    var T0 = s.Tm - MARGIN, Tend = s.Tb + MARGIN;
+    var T0 = s.Tm - (s.below === undefined ? MARGIN : s.below), Tend = s.Tb + (s.above === undefined ? MARGIN : s.above);
     var Q1 = tidy(s.cS * (s.Tm - T0));
     var Q2 = tidy(Q1 + s.Lf);
     var Q3 = tidy(Q2 + s.cL * (s.Tb - s.Tm));
@@ -251,7 +279,7 @@
 
   global.StatesModel = {
     WATER: WATER, PMAX: PMAX, MARGIN: MARGIN, MYSTERY_RANGES: MYSTERY_RANGES,
-    water: water, mystery: mystery, breakpoints: breakpoints, stateAt: stateAt, clampQ: clampQ, heat: heat,
+    water: water, mystery: mystery, randomMargins: randomMargins, breakpoints: breakpoints, stateAt: stateAt, clampQ: clampQ, heat: heat,
     nextChange: nextChange, qForTemp: qForTemp, curve: curve, kelvin: kelvin, speedRatio: speedRatio,
     phaseName: phaseName, niceStep: niceStep, fmt1: fmt1, PRESETS: PRESETS, presetById: presetById
   };

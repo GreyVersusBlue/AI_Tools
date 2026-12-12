@@ -280,6 +280,20 @@ try {
     const stale = await B.evaluate(() => window.fw.commit({ type: 'eats', id: 'deer', eats: ['grass'] }));
     ok(stale === false && /changed in another tab/.test(await msg(B)), 'an edit of the deleted deer from tab B is refused with a sentence');
     ok(!(await disk(page)).data.species.some(s => s.id === 'deer') && (await disk(page)).data.species.some(s => s.id === 'frog'), 'and nothing comes back or goes missing');
+    /* ML-85: a tab that missed the other tab's storage event for a species' food keeps that food when it ticks.
+       The other tab's tick is written from B's own page (a tab gets no storage event for its own write), so B's
+       ticks stay as they were, exactly as if it had missed the event. */
+    await B.selectOption('#editSel', 'frog');
+    eq(await B.evaluate(() => [...document.querySelectorAll('#editEatsList input:checked')].map(i => i.value)), ['caterpillar'], 'tab B shows the frog eating the caterpillar');
+    await B.evaluate(k => { const r = JSON.parse(localStorage.getItem(k)); r.data.species.find(x => x.id === 'frog').eats.push('mouse'); localStorage.setItem(k, JSON.stringify(r)); }, KEY);
+    eq(await B.isChecked('#editEatsList input[value="mouse"]'), false, 'tab B still shows the old ticks (it missed the other tab\'s tick of the mouse)');
+    await B.check('#editEatsList input[value="songbird"]');
+    await settle(B, 100);
+    eq((await disk(page)).data.species.find(x => x.id === 'frog').eats, ['caterpillar', 'mouse', 'songbird'], 'tab B\'s tick of the songbird keeps the mouse the other tab ticked for the frog (it used to overwrite it)');
+    await B.uncheck('#editEatsList input[value="caterpillar"]');
+    await settle(B, 100);
+    eq((await disk(page)).data.species.find(x => x.id === 'frog').eats, ['mouse', 'songbird'], 'an untick takes off only that food');
+    eq(await B.evaluate(() => [...document.querySelectorAll('#editEatsList input:checked')].map(i => i.value)), ['mouse', 'songbird'], 'and tab B\'s ticks are redrawn as the disk has them');
     /* a Start over in one tab empties the other's view, with nothing written from it */
     eq(errsB, [], 'no page errors in tab B');
     await B.close();

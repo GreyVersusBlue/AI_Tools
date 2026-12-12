@@ -207,8 +207,10 @@ try {
     eq(await shown(p2), 'the game was close we won by one point', 'the unseen one comes up');
     await next(p2);
     const st = await seen(p2);
-    eq([st.cycles, st.ids.length, st.ids.includes('b17'), st.ids.includes('b20')], [1, N - RUNONS, false, false], `finishing the list begins its cycle 2 and clears only its own ${RUNONS} ids`);
+    eq([st.cycles, st.by, st.ids.length, st.ids.includes('b17'), st.ids.includes('b20')], [0, { 'run-ons|': 1 }, N - RUNONS, false, false], `finishing the list begins its cycle 2 and clears only its own ${RUNONS} ids`);
     ok(/^Every sentence has been shown\./.test(await rot(p2)), 'with the notice');
+    await p2.selectOption('#categoryFilter', '');
+    ok((await rot(p2)).endsWith(`of ${N} · cycle 1`), 'and the whole bank is still on its first cycle: ' + await rot(p2));
     await p2.close();
   }
   {
@@ -284,7 +286,7 @@ try {
     const week2 = await weekNow();
     eq(new Set(week2).size, 5, 'the week across the end of the list is five different sentences');
     eq(week2.filter(t => !used.has(t)).length, SV - used.size, `${SV - used.size} of them are the ones the earlier weeks left over`);
-    eq((await seen(page)).cycles, 1, 'and a new cycle began for that focus');
+    eq((await seen(page)).by, { 'subject-verb|': 1 }, 'and a new cycle began for that focus');
     // all error types: two weeks in a row share nothing
     await page.selectOption('#weekFocus1', '');
     await page.click('#weekBuildBtn');
@@ -352,6 +354,7 @@ try {
     eq(await page.inputValue('#bulkCategory'), 'other', 'and so does the bulk default');
     eq(await page.$$eval('#gradeFilter option', ns => ns.map(n => n.textContent)), ['All grades', 'Grade 6', 'Grade 7', 'Grade 8'], 'a Grade menu: All, 6, 7, 8');
     // the why on Reveal
+    ok(!(await page.isVisible('#displayCat')), 'the error type is hidden until Reveal (AI-299)');
     ok(!(await page.isVisible('#displayWhy')), 'the why is hidden until Reveal');
     await page.click('#revealBtn');
     ok(await page.isVisible('#displayWhy'), 'Reveal shows the why');
@@ -370,7 +373,7 @@ try {
     ok((await rot(page)).includes('cycle 2'), 'and the grade 8 list begins its cycle 2');
     eq((await seen(page)).ids.filter(id => ['b0', 'b1', 'b2'].includes(id)), ['b0', 'b1', 'b2'], 'the grade 6 marks are left alone');
     await page.selectOption('#gradeFilter', '6');
-    eq(await rot(page), `Seen 3 of ${G6} · cycle 2`, 'changing Grade starts from that list’s unseen set (three of grade 6 already seen; the cycle count is the tool’s, as with Error type)');
+    eq(await rot(page), `Seen 3 of ${G6} · cycle 1`, 'changing Grade starts from that list’s unseen set (three of grade 6 already seen) and its own cycle count');
     ok(!['their going to the movies tonight', 'the dog chased its tail for an hour', 'your the best friend ive ever had'].includes(await shown(page)), 'so the projector opens on an unseen grade 6 sentence: ' + await shown(page));
     await page.selectOption('#categoryFilter', 'subject-verb');
     eq(await num(page), `Sentence 1 of ${G6SV}`, `Grade and Error type filter together (grade 6 subject-verb: ${G6SV})`);
@@ -580,6 +583,21 @@ try {
       eq(v.map(x => x.id), [], `axe: nothing serious on ${tab}${dark ? ' (dark)' : ''}`);
     }
     await page.close();
+  }
+  // ---- AI-299: 360 px, and the why on stage is 24 px or more at 1280x720 (nothing shrinks it below)
+  {
+    const page = await open({ width: 360, height: 740 });
+    for (const tab of ['display', 'paragraph', 'sheet', 'bank']) {
+      await page.click(`[data-stage="${tab}"]`);
+      eq(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, `360 px: the ${tab} tab does not scroll sideways`);
+    }
+    await page.close();
+    const p2 = await open({ width: 1280, height: 720 });
+    await p2.click('#fullscreenBtn'); await settle(p2, 250);
+    await p2.click('#revealBtn');
+    const px = await p2.$eval('#displayWhy', n => parseFloat(getComputedStyle(n).fontSize));
+    ok(px >= 24, `on stage at 1280x720 the why is ${px}px (24 or more)`);
+    await p2.close();
   }
 } finally {
   await browser.close();

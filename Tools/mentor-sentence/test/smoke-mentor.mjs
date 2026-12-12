@@ -469,6 +469,14 @@ try {
       await page.selectOption('#paperSelect', 'letter');
       eq(pdfs, [], `${tag}: every month offered is one page, all crafts on Letter and A4 and one craft`);
       eq(lay.slice(0, 3), [], `${tag}: and on paper every month keeps its text inside its cells, none overlapping`);
+      // AI-303: May 2027 starts on a Saturday: no week row holds only blank cells, and the first row holds the 3rd
+      await page.selectOption('#calMonth', '2027-05');
+      await page.click('#printCalBtn');
+      eq(await page.$$eval('#printArea .ms-cal-grid tbody tr', trs => trs.filter(tr => !tr.querySelector('.ms-cal-date')).length), 0, `${tag}: May 2027 (the 1st is a Saturday) has no empty week row`);
+      eq(await page.$eval('#printArea .ms-cal-grid tbody tr .ms-cal-date', n => n.textContent), '3', `${tag}: and its first row starts at Monday the 3rd`);
+      await page.selectOption('#paperSelect', 'a4');
+      eq(await page.evaluate(() => document.getElementById('paperSelect').value), 'a4', `${tag}: Paper change leaves the panel consistent`);
+      await page.selectOption('#paperSelect', 'letter');
       await page.selectOption('#calMonth', '2026-12');
       await page.click('#printCalBtn');
       const app = await cells(page);
