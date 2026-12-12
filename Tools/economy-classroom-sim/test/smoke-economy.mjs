@@ -276,6 +276,37 @@ try {
     }
     await page.close();
   }
+  /* AI-305: the ledger fits the page at 1920, the dark chart is on the theme's card, 360 px does not scroll sideways, and the debrief puts the coverage plan's cost beside what it saves */
+  {
+    const page = await open({ width: 1920, height: 1080 });
+    await tab(page, 'ledger');
+    const fit = await page.evaluate(() => { const x = document.querySelector('.ecs-wrapx'); return [x.scrollWidth, x.clientWidth]; });
+    ok(fit[0] <= fit[1], 'the teacher ledger fits at 1920 with no sideways scroll (' + fit.join(' / ') + ')');
+    await page.close();
+  }
+  for (const dark of [false, true]) {
+    const page = await open({ dark, store: seeded({ n: 12, mode: 'deal' }) });
+    await tab(page, 'helper');
+    const c = await page.evaluate(() => {
+      const svg = document.querySelector('.ecs-chart svg'), bg = svg.querySelector(':scope > rect'), card = getComputedStyle(document.querySelector('.ecs-chart')).backgroundColor;
+      const bar = [...svg.querySelectorAll('rect')].find(r => r !== bg && r.getAttribute('fill'));
+      return { bg: getComputedStyle(bg).fill, ink: getComputedStyle(svg.querySelector('text')).fill, barFill: bar && bar.getAttribute('fill'), page: getComputedStyle(document.body).backgroundColor, card };
+    });
+    ok(dark ? c.bg !== 'rgb(255, 255, 255)' : true, (dark ? 'dark' : 'light') + ': the chart card is the theme\'s, not a white panel (' + c.bg + ')');
+    ok(/^#[0-9a-f]{6}$/i.test(c.barFill || ''), (dark ? 'dark' : 'light') + ': the bar colour is a hex taken from the theme\'s accent (' + c.barFill + ')');
+    if (dark) ok(c.barFill.toLowerCase() !== '#3b6fb6', 'dark: the bar is not the old fixed blue');
+    await page.close();
+  }
+  {
+    const page = await open({ width: 360, height: 740, store: seeded({ n: 12, mode: 'deal' }) });
+    for (const t of ['households', 'events', 'prices', 'debrief', 'key', 'helper']) {
+      await tab(page, t);
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      ok(over <= 0, 'at 360 px the ' + t + ' tab does not scroll the page sideways (' + over + ')');
+    }
+    await page.close();
+  }
+  ok(D.DEBRIEF.some(q => /\$160/.test(q) && /\$170/.test(q) && /pay for itself/.test(q)), 'the debrief asks whether the plan paid for itself, with its $160 cost and $170 saving');
   eq(errors, [], 'no page errors');
 } finally {
   await browser.close();

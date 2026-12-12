@@ -35,6 +35,84 @@ motion at 1280x720, 1920x1080 and 1024x768: each label carries its current (a bu
 preset loses one; layout holds. Run against the old page it fails 13 ways (parallel's and the mix's bulbs among them).
 `smoke-circuit-build` (396, both fonts) checks the shortened count. Wording read by a second model: two must-fixes applied
 ("the dots stay still" implied still dots were drawn). **Not verified:** on a projector; with a screen reader.
+## AI-309 polish batch ML-85 (selector line code): 049, 132, 131, 033, 136, 133 (2026-12-12, `CACHE_VERSION` v849)
+
+AI-303 verifier findings, each confirmed in the code first, all still present.
+- **049**: `migrateLegacy` now records `btmg_legacy_moved_v1` whenever menus already exist, not only after a fresh move, so a teacher
+  who moved before v843 and has `btmg_books_v1` is not refilled with "Holes" when a restore empties the list. Saved data identical
+  (the key was already in the registry). New case in `smoke-menus` fails on the old page (2 assertions, run and seen).
+- **132**: the Paper choice is now visible: the worksheet and calendar notes begin "Paper: US Letter (8.5 x 11 in)" / "A4 (210 x 297 mm)",
+  and the test reads those notes, not the select's value. The Bank grid's `minmax(22rem, 1fr)` forced a sideways scroll at 360 px; now
+  `min(22rem, 100%)`. Key-page screenshot taken (`AI_Tools-IMPROVEMENT-SHOTS/AI-309/132-key-page.png`).
+- **131 and 132**: a 360 px no-sideways-scroll check on every tab, run under DejaVu. 131 had the same grid rule; fixed the same way (so did 136).
+- **033**: the print rules apply only while `#printArea` holds a sheet (`body:has(#printArea:not(:empty))`), so after afterprint empties it a
+  plain Ctrl+P prints the page, not a blank sheet. Tested in print media before, during and after a sheet.
+- **136**: NOT fully done, a design call. Eight cards of these lengths are 5 to 6 lines each at 24 px, about 700k px of text: they cannot fit
+  1280x720 (or 1024x768) without scrolling in any layout, so what was done is compaction on the projector (title, question, count and tray
+  button share a row, line-height 1.2): POV at 1280x720 went from 1064 to 894 px tall (1024x768: 1124 to 982), 1920x1080 already fit. To make
+  8 fit, the cards need shorter text or a smaller deal (6 cards fit at every size): left for Devon.
+- **133**: the suite's rotation day is computed from a pinned clock (`page.clock.setFixedTime`), no longer from the real time on both sides.
+- Ran (default font and DejaVu): smoke-sorts 202, smoke-lab 1418, smoke-mentor 173, smoke-combining 860, smoke-dashboard 188, smoke-menus 75.
+
+## AI-306 polish batch ML-85 (selector line code): 055, 135, 082, 057, 148 (2026-12-12, `CACHE_VERSION` v848, built as v845 and moved above main's v847; no decision numbers)
+
+- **055** On stage the revealed error list is never under 24 px (it was 21.6 at 1280x720). At that size it cannot sit beside the paragraph, so the revealed stage stacks: the fixed paragraph full width, the list under it in two columns, each why on the same line as its heading. Cost: the fixed paragraph is a little smaller at 1024x768 (floor 14 px held). `smoke-paragraph.mjs` asserts the 24 px floor at all three sizes, both fonts.
+- **135** On stage `fitStage()` finds the largest font (26 px up to 5.6% of the height) at which the row or word fits without scrolling, so the lower half is no longer empty: 1280x720 fonts 32-40 px, content reaching 577-664 of 720 (was 28 px). The text size now differs from row to row on stage. Suite asserts a floor and 70% fill, all sizes, both fonts.
+- **082** Chicago facts(): a source with a title or author but no publisher, place or date ends "N.d." (CMOS 17 14.144; `govdoc-person chicago` in golden-changes.json, Opus-checked: correct, no printed CMOS example of a standalone "N.d." recalled). MLA interview with month/day and no year no longer ends "Sept.." (`endDot`). `titleCase` comment corrected. `smoke-cite-printables.mjs` asserts the crafted `?citations=` list loaded. BACKLOG 082 now names the APA sentence-case decision. Left: Opus notes MLA 9 may word a self-conducted interview "Interview by the author"; the tool says "Personal interview" (unchanged, wording is Devon's call).
+- **057** On the projected result the picture sits in a right column beside the words: 477x335 at 1280x720 (was 193x136), 707x496 at 1920x1080, 423x298 at 1024x768; 2 pictures 4.4x, 3-4 share. `escapeAttr` now escapes & < > " '. Suites assert 36% of the screen height and the round trip.
+- **148** The slab's material label slides along the slab clear of a ray box dragged into it (6 px), and when the box fills the middle it is drawn above the box (`#material-top`). Sweep of 147 positions/angles in `smoke-ray-box.mjs`. Observation sheet retaken (unchanged wording).
+- Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-306/` (057-before/after, 148-slab-label-before/after, 148-observation-sheet-student). Did not verify: 055/135 on a real projector.
+
+## AI-307 027 board fit (selector line code, AI-302 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v847; no decision numbers)
+
+**Where it stood, confirmed before building.** All three findings were live: with the tool's default role names (Discussion
+Director, Summarizer, Word Wizard, Passage Picker) five circles scrolled at 1024x768 (895 in 768, the clock cut off), at 1920x1080
+(1129 in 1080, `max-height: 820px` never matched a 1080 window) and, in DejaVu, at 1280x720. AI-302's own test used short role
+names (`Director`, `Wizard`) and proved only that. The v842 entry's 027 bullet claimed "1280x720 (and 1024x768)"; the clause is
+corrected in place (the only edit to an old entry).
+
+**What changed.** `drawBoard()` sets `data-few` on `#boardStage` when the meeting has five circles or fewer; for those, at any
+window 1000 px wide or more (tall or short), one grid of cards at least 480 px wide (two across at 1280 and 1024, three at 1920)
+has the timer as the cell after the last card, so five circles plus the timer are three rows. The date sits under the book
+title, "Read through" and the controls are in the top bar's right column, the timer's buttons are compact (padding only; the text
+stays 24 px or more), the words share a row with their heading, and the "Space starts..." hint moved out of the timer box to a line of
+its own under the grid (`#boardKeys`, `.b-keys`; it is still a sibling inside `.b-side`, so a board of six or more keeps the
+side column). A board of six or more circles keeps the old layout and scrolls, as it is allowed to; the old short-window rule
+stays for it.
+
+**Test.** `smoke-board.mjs` gained five circles with the default roles at 1280x720, 1920x1080 and 1024x768, light and dark:
+no vertical or sideways scroll, every text 24 px or more, inside its card, no overlaps, the key hint on screen, and the page not
+scrolling sideways at 360 wide with the board shut and open. Eight of those assertions failed on the old CSS (run and seen).
+It passes under the default fonts and under DejaVu (`FONTCONFIG_FILE`, CI's font).
+
+**Not done / not verified.** Six to eight circles still scroll at these sizes (by design; not asked). Nothing was projected on a
+real screen.
+
+## AI-308 (selector line code): ML-85 leftovers on 046 and 015 (v850, built as v847)
+
+Three items from the AI-300 verifier, all confirmed still present in the code before changing anything.
+
+- **046 note, a content fix.** The Louisiana Purchase starter's teacher note said the Florida Parishes "were not in the
+  purchase", which takes Spain's side as fact. It now says the United States claimed them as part of the purchase, but Spain
+  held them until 1810, when American settlers there rebelled and the United States took possession, and puts the northern
+  edge of the lakes right (north of Lakes Maurepas and Pontchartrain). An Opus second read called the claim and the 1810
+  sequence accurate and suggested the settlers' rebellion; applied. Its other findings on sentences this row did not touch
+  (the 1819 Adams-Onis line, Tennessee reaching statehood only in 1796, Spain's wider 1783 claim north of 31 degrees) are
+  left for a content pass and are not in the note yet. Content file: `Tools/blank-map-generator/bmg-starters.js`, 1 note.
+- **046, the 180 degree label on a portrait key.** The PNG export left the last meridian's label off when it would land on
+  135 E's (world map, answer sheet with the map beside the key: 180 was simply missing at the right edge). A longitude label
+  that would cover its neighbour now drops to a second row 15 px lower, inside the map; it is left off only if that row is
+  taken too. Measured on the world coordinates sheet: "beside" labels 180 on row two, "below" fits on row one as before.
+  `smoke-coordsheet` records every grid label the export draws and asserts the east 180 is drawn inside the map and no two
+  longitude labels on one row overlap.
+- **015, map-print strip titles 7.0 px -> 8 px or more.** The strip is the timeline scaled to fit, so its text size is
+  fixed by its height and its width. Measured per starter (all eleven, both fonts) with the poster widths, strip height and
+  pin cluster as the variables: the map box went 372 -> 290 px tall and the strip 218 -> 300 (the page budget is the same
+  590), three narrower poster widths are tried (1000, 850, 700), and the pin cluster distance went 6 -> 3 px because Memphis
+  and Giza shared a badge on the shorter map (the starters suite's own "one badge joins two places" check caught it).
+  Smallest title now 8.1 px under DejaVu Sans (worldWars), 8.9 px under the default; the suite floor is 8.0 and each starter
+  is also counted at one page in Chromium's PDF. What I did not verify: a sheet on paper; the shorter map (290 px) is a real
+  cost on wide maps and Devon may prefer to keep the map and accept smaller strip text, which is two constants.
 
 ## AI-304 S07 part 3 (selector line code): 149 Circuit Builder gets moving dots, blown bulbs that stay blown, Predict, the worksheet and the `?circuit=` link; and the AI-296 verifier's wiring bug is fixed (improvement list row 141, 2026-12-11, `CACHE_VERSION` v846, built as v843 and moved above AI-303's v843, AI-297's v844 and AI-301's v845 on merge; no decision numbers)
 
@@ -125,6 +203,19 @@ code first; each is measured by `npm run test:lab-polish` (port 9432, 26 checks,
   are unchanged. The button reads "Undo" (it also undoes a day rotation). The schedule's on-screen note is off the printed page.
 - **Did not verify:** nothing was printed on paper; the pictograms were looked at only as a rendered picture, and a second model
   checked their descriptions, not a person with the GHS standard in hand.
+
+## AI-305 polish batch (selector line code, MASTER-LIST ML-85): 083, 115, 116, 117, 054, 056, 134, remote (2026-12-12, `CACHE_VERSION` v851)
+
+- **083** the poster's fear line brand is the invented "Tarnby" (was "SafeStep", possibly real); closing Preview poster clears the built state (`onClose`), so Ctrl+P prints the worksheet again (new case in `smoke-ads.mjs`, mutation-checked). BACKLOG's "083 needs an uploaded image" note updated (it has Load example).
+- **115** wording only: the page comment and this file's 115 entry say `usa-48` plus insets, and "no icon" now says "no icon of its own (111 to 113 reuse one)". The strip and mock panel below the 1080 fold is left: the map fills the screen by design, a layout call for Devon.
+- **116** full screen scales the board to the screen (`#board` width 100%, height from the viewport), and `fitLabels()` sets `--cb-fs` so axis and shot labels are 24 px as drawn (measured 24.0 at 1280x720, 1920x1080 and 1024x768). A label that would touch the one before it on its edge is left off (grid line stays). A second shot at one crossing stacks its tag above the first. Smoke: width, 24 px, no touching tags or labels, 360 px.
+- **117** twelve questions: three columns of questions, map up to 5.2 in, map words larger in the map's own units (about 10 pt on Africa); the grey band under a short sheet was the page's paper tint, now white in print (`<style media="print">`, not an `@media print` block, which `test:preview-adopters` forbids). "Which two" step is 25 below 500 (Europe in miles had one in 46% of 12-question worksheets, now 64%; pinned at 55% for every map and unit). The frame's right edge does not draw in the printed PDF (pre-existing, left).
+- **054** pressed sort choice is a framed card with a dot, no longer Reveal's filled accent; `button:disabled` looks off; the opinion hint skips "perfect score", "best seller", "wrong turn" and similar factual uses (`FACTUAL_RE`; Opus-checked, "wrong side" and "best practice" removed on its advice; 21 mutants).
+- **056** a composite source is marked "Composite: written for this packet" on the teacher page; the reading line names the tag's own range ("reads below about grade 7" / "around grades 7 to 9" / "around grade 10 and up") so it cannot contradict the tag (the estimator's band is cut at other grades). The earlier HISTORY line saying composites read Easier is corrected: the two Silk Road ones read On level.
+- **134** the debrief's coverage-plan question now says it costs $160 bought every month and saves $170 only if the medical card is drawn (about one household in four): the numbers are unchanged (Opus-checked). Ledger min-width 1500 -> 1400 so it fits at 1920; the chart's card, words and rules follow the theme and the bar is the theme's accent (redrawn on a theme change). Skipped: childcare cost for households with children (content design).
+- **084** nothing to do: `fullscreenKey: false` already keeps F from closing the queue, a nameless roster entry is left out (both tested), and no BACKLOG line says v779 for 084. **remote** the 44 px rule and its test were already there; the group map is now `Object.create(null)` (a group named "toString" lists; fixture and suite carry one). Skipped: step not enforced by the board (design).
+- **Not verified:** nothing printed on paper; no projector. 054's pressed-choice look was measured, not photographed.
+
 ## AI-297 polish batch (selector line code, MASTER-LIST ML-85): 139, 140, 142, 143 and the sims' preview-adopter entries (2026-12-11, `CACHE_VERSION` v844, built as v838 and moved above main's v843 on merge)
 
 Verifier findings on four sims, each small. What was already fixed when this session looked, and was left alone: 139's
@@ -234,7 +325,7 @@ sits inside the triangle's corner about 1.3 units from its vertex because the ax
 - **008.** The initials-mode note now says the Class store's Recent purchases list still shows full names.
 - **Home page.** Going to "I need to..." and back no longer replays the start-up fade (a blank list for ~0.8 s): `showView()`
   puts `.ink-spent` on the bar, header and list the first time it hides them. `smoke-home.mjs` checks it.
-- **027.** At 1280x720 (and 1024x768) five circles with the timer and three words fit without scrolling: cards three across,
+- **027.** At 1280x720 (not at 1024x768, which AI-307 found still scrolled; "and 1024x768" was wrong, and so was "five circles" without "with short role names") five circles with the timer and three words fit without scrolling: cards three across,
   timer and words side by side, the timer's buttons beside its clock (`@media (min-width: 1000px) and (max-height: 820px)`).
   The "F or Esc leaves" hint is full ink, not grey. The buttons carry `aria-controls`/`aria-expanded`. A mouse click on "Show
   student names" hands focus back to the board so Space starts the timer (the shared `Stage.isTyping` was left alone).
@@ -4343,7 +4434,7 @@ with its key.
 - The Caesar question now asks why he hesitates and what "the die is cast" means. The cut leaves out why crossing under arms was illegal, so the old question could not be answered from the source.
 - The guide says caravans "avoid crossing" the Taklamakan, in place of "no caravan crosses it".
 
-**Not verified.** Nothing was printed on paper. The tags read Plutarch and Suetonius as Challenging and the composites as Easier; the thresholds were not tuned. The "about 400 CE" monk and the "about 720 CE" ledger are plausible settings, not documented events.
+**Not verified.** Nothing was printed on paper. The tags read Plutarch and Suetonius as Challenging and the Roman composites as Easier (the two Silk Road composites, the Han court record at grade 7.6 and the monk's letter at 7.4, read On level, not Easier, as AI-305 found); the thresholds were not tuned. The "about 400 CE" monk and the "about 720 CE" ledger are plausible settings, not documented events.
 ## AI-181 E05 session 2 (selector line code): 025's 112 reading and poetry prompts and their tags (improvement list row 81, 2026-12-05, `CACHE_VERSION` v710, no decision numbers; built as v709, moved above AI-183's v709 when main was merged in)
 
 **Where things stood.** As AI-176 left it and the verifier's brief said: four new genres with 4 placeholder prompts per band (32), all tagged; the page's text still said "200 prompts"; 025's own files were 194,464 bytes, under the 200,000 B open-once line.
@@ -4464,7 +4555,7 @@ with its key.
 
 **Where things stood.** As the spec said: 046 has `computeScaleBar`, `metersPerMapPixel` and `computeDistance` in `bmg-latlong.js` (at lines 80, 115 and 155, as the spec said), its scale is east-west at one latitude, and no tool printed distance questions. The gazetteer is `GAZETTEER` in `Tools/timeline-builder/tlb-places.js` (line 43). It holds only five African cities (Cairo, Timbuktu, Lagos, Nairobi, Cape Town), so the four the spec allowed were added. `haversineKm` in `bmg-latlong.js` is not exported, so the module has its own.
 
-**What it is.** `Tools/117-map-scale-distance.html` (083's layout: named worksheets, `#printArea`, a projector view through `_shared/stage.js`) with `Tools/map-scale-distance/msd-logic.js` (pure: the three maps' cities, the frame, the bar through `computeScaleBar`, the 10% check against the globe, the four kinds of question, the key, the stored-document cleaner) and `msd-map.js` (046's data files and `BASE_MAP_PRESETS` through 062's guarded dynamic import, traced by `_shared/geo-project.js`'s `traceFeature` into SVG paths, as 115 does). The maps are usa-48, europe and africa, each with six seeded cities lettered A to F, a scale bar in 1-2-5 steps in miles or kilometers, an eight-point compass and up to twelve questions: "How far is it from A to B?", "Which two cities are about N apart?", "Is B closer to A or to C?" and "In what direction is B from A?". The worksheet and the key print through the print kit, one page each, each with a Preview; the projector shows one question at a time with a reveal (R, the arrow keys). Stored: `msd_docs_v1` (the names and which is open) and `msd_doc:<name>` through `Store`; nothing about a student, no share link. `OPEN_ONCE["Tools/117-map-scale-distance.html"]` names 046's `bmg-latlong.js`, `bmg-vector.js` and the two data files (all already open-once under 046); the page and its two modules are precached. Not added to 087's `FRAME_TOOLS`. No icon (no tool after 087 has one).
+**What it is.** `Tools/117-map-scale-distance.html` (083's layout: named worksheets, `#printArea`, a projector view through `_shared/stage.js`) with `Tools/map-scale-distance/msd-logic.js` (pure: the three maps' cities, the frame, the bar through `computeScaleBar`, the 10% check against the globe, the four kinds of question, the key, the stored-document cleaner) and `msd-map.js` (046's data files and `BASE_MAP_PRESETS` through 062's guarded dynamic import, traced by `_shared/geo-project.js`'s `traceFeature` into SVG paths, as 115 does). The maps are usa-48, europe and africa, each with six seeded cities lettered A to F, a scale bar in 1-2-5 steps in miles or kilometers, an eight-point compass and up to twelve questions: "How far is it from A to B?", "Which two cities are about N apart?", "Is B closer to A or to C?" and "In what direction is B from A?". The worksheet and the key print through the print kit, one page each, each with a Preview; the projector shows one question at a time with a reveal (R, the arrow keys). Stored: `msd_docs_v1` (the names and which is open) and `msd_doc:<name>` through `Store`; nothing about a student, no share link. `OPEN_ONCE["Tools/117-map-scale-distance.html"]` names 046's `bmg-latlong.js`, `bmg-vector.js` and the two data files (all already open-once under 046); the page and its two modules are precached. Not added to 087's `FRAME_TOOLS`. No icon of its own (it takes one already in the sprite; 111 to 113 reuse one the same way).
 
 **Calls made, each cheap to reverse.**
 - *The frame is plate carrée with its width multiplied by cos(middle latitude),* so one map unit is the same distance east-west and north-south along the middle line. On 046's own frame (equal degrees) a north-south pair in Europe would read about 40% short with an east-west bar, and almost no pair would pass the 10% check. This is still 046's projection arithmetic (`fromLatLon`/`toLatLon` are linear on each axis); no Mercator, no new data. The page says "accurate along the middle of the map" and names which edge reads long or short.
@@ -4499,7 +4590,7 @@ with its key.
 
 **Where things stood.** As the spec said: not built, and every piece it named was where it said (`projectPoint` / `unprojectPoint` at `_shared/geo-project.js:42,50`, `buildRegionIndex` / `hitTestRegion` at 191 and 232, 046's presets in `bmg-vector.js`, 062's guarded import and loader in `gbq-map.js`). 115 (AI-171) had since shown the SVG route (`traceFeature` into a path recorder), which this tool copies instead of 062's canvas.
 
-**What it is.** `Tools/116-coordinates-battleship.html` on 062's layout, with `Tools/coordinates-battleship/cb-logic.js` (pure: `parseCoord`, the labels, `gridLines`, `stepsFor`, `snap`, `onGrid`, `placeShot`, `shipPoints`, `fleetOk`, `parseFleet`, the seeded `callSheet`, `tally`, `cleanGame`) and `cb-map.js` (046's `world-countries-110m.json` on 046's preset bounds through 062's guarded dynamic import of `bmg-vector.js`, with the bounds kept as a fallback; land and borders traced as SVG paths; `layout()` and `pointFor()` put every grid line, axis label and shot through `projectPoint`; the country at a hit through `buildRegionIndex` / `hitTestRegion`). Setup: seven maps, the grid step, two to four named teams, "Name the country at a hit" (off by default), New game. Play: firing team and target team, the coordinate box (Enter fires), Fire, Hit and Miss (set the last shot: a filled dot or an open ring, a dashed ring before it is marked, each labelled with the firing team's number and the word), Undo, a "show" filter, a per-team tally, full screen through `Stage.mount`. A shot log, a call sheet of 20 crossings with its number (the seed) shown and typeable, and an optional fleet check (one ship a line, "to" between the ends, nothing stored). Prints through the kit, portrait Letter, each with a Preview: one board per team (the map and grid with labels on all four sides, the rule, a fleet checklist with hit boxes, a ten-line log of the team's own shots) and the call sheet. One key, `cb_game_v1` through `Store`. No new map data, no `_shared` change, no share link, no icon (no tool after 087 has one), not in 087's `FRAME_TOOLS`.
+**What it is.** `Tools/116-coordinates-battleship.html` on 062's layout, with `Tools/coordinates-battleship/cb-logic.js` (pure: `parseCoord`, the labels, `gridLines`, `stepsFor`, `snap`, `onGrid`, `placeShot`, `shipPoints`, `fleetOk`, `parseFleet`, the seeded `callSheet`, `tally`, `cleanGame`) and `cb-map.js` (046's `world-countries-110m.json` on 046's preset bounds through 062's guarded dynamic import of `bmg-vector.js`, with the bounds kept as a fallback; land and borders traced as SVG paths; `layout()` and `pointFor()` put every grid line, axis label and shot through `projectPoint`; the country at a hit through `buildRegionIndex` / `hitTestRegion`). Setup: seven maps, the grid step, two to four named teams, "Name the country at a hit" (off by default), New game. Play: firing team and target team, the coordinate box (Enter fires), Fire, Hit and Miss (set the last shot: a filled dot or an open ring, a dashed ring before it is marked, each labelled with the firing team's number and the word), Undo, a "show" filter, a per-team tally, full screen through `Stage.mount`. A shot log, a call sheet of 20 crossings with its number (the seed) shown and typeable, and an optional fleet check (one ship a line, "to" between the ends, nothing stored). Prints through the kit, portrait Letter, each with a Preview: one board per team (the map and grid with labels on all four sides, the rule, a fleet checklist with hit boxes, a ten-line log of the team's own shots) and the call sheet. One key, `cb_game_v1` through `Store`. No new map data, no `_shared` change, no share link, no icon of its own (it takes an icon already in the sprite; 111 to 113 reuse one the same way), not in 087's `FRAME_TOOLS`.
 
 **Calls made, each cheap to reverse.**
 - *The steps are what keeps a board at 13 by 13, not the spec's "world 20°, continents 10°".* The world at 20° has 18 meridians and Asia at 10° has 16, both over the spec's own ceiling. `stepsFor()` offers each map the steps from 10, 15, 20, 30 that give at most 13 lines each way, at least 24 crossings and a line of 5: world 30° (5 by 12), North America 10° or 15°, South America 10°, Europe 10°, Asia 15° or 20°, Africa 10° or 15°, Oceania 10°.
@@ -4546,7 +4637,7 @@ with its key.
 
 ## AI-171 H14 (selector line code): new tool 115, Electoral College Map (improvement list row 77, 2026-12-05, `CACHE_VERSION` v699, no decision numbers; built as v697, moved above AI-169's v697 and AI-170's v698 at the merge)
 
-**What it is.** `Tools/115-electoral-college-map.html` on 062's layout, with `Tools/electoral-college-map/ecm-data.js` (the 2020-census and 2010-census electoral-vote tables, the 2024, 2020, 2016 and 2012 results as won on election night, the tally's three messages), `ecm-logic.js` (pure: the 56 units, i.e. 50 states, DC, Maine's and Nebraska's statewide pair and their five districts; the click cycle; the tally; the 270 / 269-269 / no-majority verdict; the class mock election; the stored-state cleaner) and `ecm-map.js` (046's `us-states-10m.json` framed by 046's `usa-50` preset through 062's guarded dynamic import, traced by `_shared/geo-project.js`'s `traceFeature` into SVG paths through a small path recorder, and hit-tested with its `buildRegionIndex`/`hitTestRegion`). Click a state for A, again for B, again to clear (A, B, C, clear with the optional grey third candidate); a bar and three big numbers against a 270 line; a "small and split" strip of 16 chips (DC, RI, DE, CT, NJ, MD, MA, VT, NH, ME 2, ME-1, ME-2, NE 2, NE-1, NE-2, NE-3), and every unit as a button under "Every state as a button" for the keyboard; a census switch; a class mock election table of per-unit counts (larger wins, ties left unassigned and marked). One key, `ecm_state_v1` through `Store`: the shading, the typed names, the census, the third switch and the counts; no names of students. No new map data, no new `_shared` code, no share link, no print, no icon (no tool after 087 has one yet). Not added to 087's `FRAME_TOOLS`.
+**What it is.** `Tools/115-electoral-college-map.html` on 062's layout, with `Tools/electoral-college-map/ecm-data.js` (the 2020-census and 2010-census electoral-vote tables, the 2024, 2020, 2016 and 2012 results as won on election night, the tally's three messages), `ecm-logic.js` (pure: the 56 units, i.e. 50 states, DC, Maine's and Nebraska's statewide pair and their five districts; the click cycle; the tally; the 270 / 269-269 / no-majority verdict; the class mock election; the stored-state cleaner) and `ecm-map.js` (046's `us-states-10m.json` framed by 046's `usa-48` preset (the lower 48; Alaska and Hawaii are insets, see the correction below) through 062's guarded dynamic import, traced by `_shared/geo-project.js`'s `traceFeature` into SVG paths through a small path recorder, and hit-tested with its `buildRegionIndex`/`hitTestRegion`). Click a state for A, again for B, again to clear (A, B, C, clear with the optional grey third candidate); a bar and three big numbers against a 270 line; a "small and split" strip of 16 chips (DC, RI, DE, CT, NJ, MD, MA, VT, NH, ME 2, ME-1, ME-2, NE 2, NE-1, NE-2, NE-3), and every unit as a button under "Every state as a button" for the keyboard; a census switch; a class mock election table of per-unit counts (larger wins, ties left unassigned and marked). One key, `ecm_state_v1` through `Store`: the shading, the typed names, the census, the third switch and the counts; no names of students. No new map data, no new `_shared` code, no share link, no print, no icon of its own (it takes an icon already in the sprite; 111 to 113 reuse one the same way). Not added to 087's `FRAME_TOOLS`.
 
 **Calls made, each cheap to reverse.**
 - *The winner of a past result is Candidate A every year,* whoever it was, and the year note says so: one neutral rule instead of a party colour. The candidates' colours are teal and orange (grey for a third), each with a pattern (lines, dots, stripes across: SVG patterns on the map, CSS gradients on the bar and the swatches), so no party colour appears.

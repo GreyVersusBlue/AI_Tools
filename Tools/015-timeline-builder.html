@@ -1869,19 +1869,19 @@
   // title, the place key (which may wrap to two lines when a timeline has a
   // lot of separate places) and the category legend.
   var MAP_BOX_W_PX = MAP_PAGE_W_PX;
-  var MAP_BOX_H_PX = 372;
-  var MAP_STRIP_H_PX = 218;
+  var MAP_BOX_H_PX = 290;
+  var MAP_STRIP_H_PX = 300;
   // The strip gives up height to a long place key or legend, down to this.
   // Below it the markers stop being readable, so the page grows instead.
   var MAP_STRIP_MIN_PX = 130;
   // The poster widths the strip tries (printMapTimeline keeps the one whose text prints largest).
-  var MAP_POSTER_WIDTHS = [1940, 1700, 1500, 1300, 1150];
+  var MAP_POSTER_WIDTHS = [1940, 1700, 1500, 1300, 1150, 1000, 850, 700];
   // Two events within PIN_CLUSTER_PX of each other are the same place and
   // share one numbered badge; anything further apart keeps its own badge, and
   // badges are then nudged until at least PIN_BADGE_GAP_PX of map shows
   // between any two badges' boxes (measured, so "1,2,5" gets the room it
   // needs), without moving the dots that mark the true locations.
-  var PIN_CLUSTER_PX = 6;
+  var PIN_CLUSTER_PX = 3;
   var PIN_BADGE_GAP_PX = 2;
 
   /** Chronological pin numbers, keyed by event id. Only placed events get one,

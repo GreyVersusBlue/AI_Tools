@@ -161,9 +161,30 @@ try {
   await page.click('#fsBtn');
   await settle(page, 300);
   eq(await page.evaluate(() => document.getElementById('playStage').classList.contains('is-fullscreen')), true, 'Full screen puts the play view on stage');
+  {
+    const m = await page.evaluate(() => {
+      const svg = document.getElementById('board'), r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+      const scale = Math.min(r.width / vb.width, r.height / vb.height);
+      const px = el => parseFloat(getComputedStyle(el).fontSize) * scale;
+      const axis = [...svg.querySelectorAll('.cb-axis')].filter(t => t.getAttribute('display') !== 'none');
+      const tags = [...svg.querySelectorAll('.cb-tag')].map(t => t.getBoundingClientRect());
+      let tagTouch = 0;
+      tags.forEach((a, i) => tags.forEach((b, j) => { if (j > i && a.left < b.right && b.left < a.right && a.top < b.bottom - 1 && b.top < a.bottom - 1) tagTouch++; }));
+      let axisTouch = 0;
+      const box = axis.map(t => t.getBoundingClientRect());
+      box.forEach((a, i) => box.forEach((b, j) => { if (j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) axisTouch++; }));
+      return { w: r.width, minAxis: Math.min(...axis.map(px)), minTag: tags.length ? Math.min(...[...svg.querySelectorAll('.cb-tag')].map(px)) : 99, tagTouch, axisTouch, shown: axis.length };
+    });
+    ok(m.w > 1128 * 1.2, 'full screen scales the board to the screen, not the fixed 1128 px (' + Math.round(m.w) + ')');
+    ok(m.minAxis >= 23.9, 'axis labels are at least 24 px on stage (' + m.minAxis.toFixed(1) + ')');
+    ok(m.minTag >= 23.9, 'shot tags are at least 24 px on stage (' + m.minTag.toFixed(1) + ')');
+    eq(m.tagTouch, 0, 'no two shot tags touch, two shots at one crossing included');
+    eq(m.axisTouch, 0, 'no two axis labels touch (a label that would is left off; ' + m.shown + ' shown)');
+  }
   await page.click('#fsBtn');
   await settle(page, 300);
   eq(await page.evaluate(() => document.getElementById('playStage').classList.contains('is-fullscreen')), false, 'and back');
+  eq(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#board .cb-axis')).fontSize)), 15, 'off stage the labels go back to 15 units');
 
   /* ── the print preview: one page a board, on every map ── */
   const previewPages = async btn => {
@@ -250,6 +271,18 @@ try {
   await off.click('#fireBtn');
   eq(await off.evaluate(() => document.querySelectorAll('#shots [data-shot]').length), 1, 'offline, a shot plots');
   await off.context().close();
+
+  /* ── 360 px: no sideways scroll, in the page and on stage ── */
+  const narrow = await prepPage(browser, BASE, { width: 360, height: 740 });
+  await narrow.goto(URL_PAGE);
+  await narrow.waitForSelector('#board .cb-land');
+  await settle(narrow, 300);
+  const over = () => narrow.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  ok((await over()) <= 0, 'no sideways scroll at 360 px (' + await over() + ')');
+  await narrow.click('#fsBtn');
+  await settle(narrow, 400);
+  ok((await over()) <= 0, 'nor on stage at 360 px (' + await over() + ')');
+  await narrow.context().close();
 } catch (err) {
   failed++;
   console.log('  FAIL threw: ' + (err && err.stack || err));

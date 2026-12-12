@@ -5,7 +5,7 @@
 //   SHOTS_DIR=<folder> node ...                          also saves the screenshots
 //
 // The board is Tools/remote/test/fixture-host.html, a toy counter declared for
-// this suite (not a tool): six commands in two groups, two state fields, and the
+// this suite (not a tool): seven commands in three groups (the last in a group named toString), two state fields, and the
 // panel from Remote.mountPairing(). The phone is the generic page. The pairing
 // is harness.mjs's pairTwo(): the offer read off the board's QR canvas with
 // jsQR, the reply pasted back.
@@ -95,8 +95,8 @@ const { answer: answer1 } = await pairTwo(browser, { pages: { host, join } });
 eq(await hostStatus(host), 'connected', 'the board says connected');
 eq(await join.textContent('#linkLine'), 'Connected to Counter', 'the phone says connected, with the board tool\'s title');
 eq(await join.textContent('#title'), 'Counter', 'the phone page is titled with the board tool');
-eq(await join.$$eval('#pad h3', els => els.map(e => e.textContent)), ['Count', 'Room'], 'the pad is grouped as declared');
-eq(await join.$$eval('#pad button', els => els.map(e => e.getAttribute('data-cmd'))), ['plus', 'minus', 'add', 'mode', 'reset', 'refuse'], 'one native button per command');
+eq(await join.$$eval('#pad h3', els => els.map(e => e.textContent)), ['Count', 'Room', 'toString'], 'the pad is grouped as declared, a group named toString included');
+eq(await join.$$eval('#pad button', els => els.map(e => e.getAttribute('data-cmd'))), ['plus', 'minus', 'add', 'mode', 'reset', 'refuse', 'tostr'], 'one native button per command');
 ok(await join.$$eval('#pad button', els => els.every(e => !e.disabled)), 'all enabled while connected');
 {
   const short = await join.$$eval('#pad button, #pad input, #pad select', els => els
@@ -178,7 +178,7 @@ await join.waitForSelector('#linkLine[data-status="reconnecting"]', { timeout: 8
 eq(await lineStatus(join), 'reconnecting', 'the phone flips to reconnecting');
 ok(/^Reconnecting…/.test(await join.textContent('#linkLine')), 'and says "Reconnecting…"');
 eq(await join.isVisible('#padCard'), true, 'the pad stays on screen');
-ok(await join.$$eval('#pad button', els => els.length === 6 && els.every(e => e.disabled)), 'every pad button is disabled');
+ok(await join.$$eval('#pad button', els => els.length === 7 && els.every(e => e.disabled)), 'every pad button is disabled');
 eq(await join.isVisible('#scanBox'), true, 'and the camera is open again for the new code');
 await axeClean(join, 'phone, reconnecting');
 await at360(join, 'phone, reconnecting');

@@ -33,11 +33,13 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const URL_PAGE = BASE + '/Tools/015-timeline-builder.html';
 const SHOTS = process.env.SHOTS || '';
 const SIZES = [[1280, 720], [1920, 1080], [1024, 768]];
-// The smallest a starter's strip titles may print. The American Revolution example prints at about 6.9px;
-// must not print smaller (Egypt's 3,000 years printed at about 1.9px before the map print capped its width; the example prints at about 6.9px).
-// Since AI-300 the strip keeps the poster width that prints largest and less white above and below it: the
-// smallest starter went from about 6.1px to about 7.0px (6.4px under DejaVu Sans).
-const MIN_TITLE_PX = 6.0;
+// The smallest a starter's strip titles may print, in CSS px (8 px is the smallest print a student can read at arm's
+// length). History: Egypt's 3,000 years printed at about 1.9px before the map print capped its width; AI-300 kept the
+// poster width that prints largest and trimmed the white above and below, and the smallest starter went from about
+// 6.1px to about 7.0px (6.4px under DejaVu Sans); AI-308 moved 42 px from the map to the strip (map 372 -> 290, strip
+// 218 -> 300), tried three narrower poster widths and cut the pin cluster distance from 6 to 3 px (Memphis and Giza
+// shared a badge on the shorter map); the smallest is now about 8.1px under DejaVu Sans, 8.9px under the default.
+const MIN_TITLE_PX = 8.0;
 
 let passed = 0, failed = 0;
 const ok = (cond, label) => {
@@ -268,6 +270,9 @@ for (const m of menu) {
   if (SHOTS && m.key !== 'americanRevolution') {
     await pp.locator('#mapPrintPages .mapPage').screenshot({ path: path.join(SHOTS, `print-${m.key}.png`) });
   }
+  // AI-308: the strip's larger titles still leave the sheet one page in Chromium's own PDF (it fires afterprint, so this is last)
+  const pdf = (await pp.pdf({ preferCSSPageSize: true })).toString('latin1');
+  eq((pdf.match(/\/Type\s*\/Page[^s]/g) || []).length, 1, `${L} the map + timeline sheet is one page in the PDF`);
   await pp.emulateMedia({ media: 'screen' });
   await pp.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   await settle(pp, 150);

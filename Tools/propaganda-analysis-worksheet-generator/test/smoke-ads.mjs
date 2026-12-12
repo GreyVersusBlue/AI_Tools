@@ -136,6 +136,21 @@ try {
     await page.context().close();
   }
 
+  // ---- after a poster preview is closed, Ctrl+P prints the worksheet again ----------------
+  {
+    const page = await open();
+    await page.click('#previewPosterBtn');
+    await page.waitForSelector('dialog.pk-preview[data-pk-pages]', { timeout: 30000 });
+    ok(/Propaganda Techniques/.test(await text(page, '#printArea')), 'the poster preview shows the poster');
+    await page.keyboard.press('Escape');
+    await settle(page, 200);
+    await page.emulateMedia({ media: 'print' });
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    const t = await text(page, '#printArea');
+    ok(/Propaganda & Persuasion Analysis/.test(t) && !/Propaganda Techniques/.test(t), 'after closing Preview poster, Ctrl+P prints the worksheet, not the poster');
+    await page.context().close();
+  }
+
   // ---- the poster ---------------------------------------------------------------
   for (const theme of ['light', 'dark']) {
     const page = await open(theme);

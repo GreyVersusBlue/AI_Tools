@@ -149,7 +149,7 @@
     'What did your household give up so it could save? Was it worth it?',
     'Which event card hit households hardest, and why did the same card cost some households more than others?',
     'What does scarcity mean in your budget? Name a choice you made because there was not enough money for everything.',
-    'What did the extra coverage plan buy your household, even in a month with no medical bill?',
+    'Bought every month, the plan costs $160, and it saves $170 only if you draw the medical bill, which about one household in four does. Did it pay for itself? If not, what did it buy?',
     'If your household got a raise of $200 a month, how would your choices change?',
     'What would you tell the household next door before they start their four months?'
   ];

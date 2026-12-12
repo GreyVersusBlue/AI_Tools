@@ -228,6 +228,44 @@ try {
     ok(wide, 'phone: nothing scrolls sideways');
     await page.context().close();
   }
+
+  /* 4b. 360 px: nothing scrolls sideways */
+  {
+    const page = await prepPage(browser, BASE, { width: 360, height: 740 });
+    await page.goto(URL_PAGE);
+    await page.waitForSelector('body[data-ready="yes"]', { timeout: 20000 });
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    ok(over <= 0, 'at 360 px nothing scrolls sideways (' + over + ')');
+    await page.context().close();
+  }
+
+  /* 5. twelve questions on Africa (the tall map): the words on the printed map stay legible, and the paper under a short sheet is white */
+  {
+    const page = await prepPage(browser, BASE, { width: 1280, height: 900 });
+    await page.goto(URL_PAGE);
+    await page.waitForSelector('body[data-ready="yes"]', { timeout: 20000 });
+    await page.selectOption('#mapSel', 'africa');
+    await settle(page, 500);
+    await page.fill('#countIn', '12');
+    await page.dispatchEvent('#countIn', 'change');
+    await settle(page, 700);
+    await page.evaluate(() => { window.print = () => {}; });
+    await page.click('#printSheetBtn');
+    await page.emulateMedia({ media: 'print' });
+    await settle(page, 300);
+    const m = await page.evaluate(() => {
+      const svg = document.querySelector('#printArea .msd-map'), r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+      const scale = Math.min(r.width / vb.width, r.height / vb.height);   // CSS px per user unit; 0.75 pt per CSS px
+      const pt = sel => parseFloat(getComputedStyle(svg.querySelector(sel)).fontSize) * scale * 0.75;
+      return { bar: pt('.bar-t'), lbl: pt('.lbl'), bodyBg: getComputedStyle(document.body).backgroundColor, htmlBg: getComputedStyle(document.documentElement).backgroundColor, cols: getComputedStyle(document.querySelector('#printArea .pq')).gridTemplateColumns.split(' ').length };
+    });
+    ok(m.bar >= 9, 'printed, 12 questions on Africa: the scale bar words are at least 9 pt (' + m.bar.toFixed(1) + ')');
+    ok(m.lbl >= 9, 'and the city letters are at least 9 pt (' + m.lbl.toFixed(1) + ')');
+    eq([m.bodyBg, m.htmlBg], ['rgb(255, 255, 255)', 'rgb(255, 255, 255)'], 'the page behind a short sheet prints white, not the paper tint');
+    eq(m.cols, 3, 'twelve questions run in three columns');
+    await page.emulateMedia({ media: null });
+    await page.context().close();
+  }
 } finally {
   await browser.close();
   server.close();

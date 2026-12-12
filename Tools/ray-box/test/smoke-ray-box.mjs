@@ -103,6 +103,36 @@ try {
   await page.evaluate(() => { window.panel.set('material', 'glass'); window.rb.setAngle(0); });
   eq([await readout('incidence'), await readout('refraction'), await readout('does')], ['0.0°', '0.0°', 'Crosses along the normal without bending'], 'straight down: no bending');
 
+  /* ── AI-306: a ray box dragged into the slab never sits on the "Glass n = 1.52" label ── */
+  {
+    await page.selectOption('#preset', 'slab');
+    const sweep = await page.evaluate(() => {
+      const S = window.rb.state, svg = document.querySelector('svg'), c = S.slab.c, bad = [];
+      let n = 0, raised = 0, moved = 0;
+      const first = svg.querySelector('[data-text="material"]').getBoundingClientRect().left;
+      for (const ang of [0, 90, -90, 180, 25, -25, 50])
+        for (const dx of [-130, -80, -40, 0, 40, 80, 130]) for (const dy of [-30, 0, 30]) {
+          S.object = 'slab'; S.box = { x: c.x + dx, y: c.y + dy }; S.angle = ang; window.rb.refresh();
+          const mat = svg.querySelector('[data-text="material"]'), box = document.getElementById('raybox');   // the box and its handle
+          const m = mat.getBoundingClientRect(), b = box.getBoundingClientRect();
+          const exact = ang % 90 === 0;   // a level or upright box: its box is its own bounding box
+          const hit = m.left < b.right && m.right > b.left && m.top < b.bottom && m.bottom > b.top;
+          const above = mat.parentNode.id === 'material-top';
+          n++; if (above) raised++; if (Math.abs(m.left - first) > 1) moved++;
+          if (hit && !above && exact) bad.push(`${ang}° at ${dx},${dy}: label under the box`);
+          const near = m.left < b.right + 7 && m.right > b.left - 7 && m.top < b.bottom + 7 && m.bottom > b.top - 7;   // the 6 stage px of room the label keeps
+          if (above && !near) bad.push(`${ang}° at ${dx},${dy}: raised with nothing to clear`);
+          const slab = svg.querySelector('[data-drag="slab"] polygon').getBoundingClientRect();
+          if (m.left < slab.left - 0.5 || m.right > slab.right + 0.5) bad.push(`${ang}° at ${dx},${dy}: label leaves the slab`);
+        }
+      return { n, bad, raised, moved };
+    });
+    eq(sweep.bad, [], `a ray box anywhere over the slab (${sweep.n} places and angles): the label is clear of it, or drawn above it when the box fills the middle`);
+    ok(sweep.moved > 0, `and the label does move out of the box's way (${sweep.moved} of ${sweep.n} places)`);
+    await page.selectOption('#preset', 'slab');
+    await page.evaluate(() => { window.panel.set('material', 'glass'); window.rb.setAngle(0); });
+  }
+
   /* ── keyboard rotate changes the angle ── */
   await page.selectOption('#preset', 'mirror');
   await page.focus('[data-drag="box"]');

@@ -61,6 +61,11 @@
   function escapeRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
   var OPINION_RE = new RegExp('(^|[^A-Za-z’\'-])(' + OPINION_WORDS.slice().sort(function (a, b) { return b.length - a.length; })
     .map(function (w) { return escapeRe(w).replace(/'/g, "['’]").replace(/ /g, '\\s+'); }).join('|') + ')(?![A-Za-z’\'-])', 'gi');
+  /* Uses of an opinion word that name a fact (a perfect score, a best-selling list,
+     a wrong turn): blanked out before the opinion words are looked for, so the hint
+     does not fire on them. */
+  var FACTUAL_RE = new RegExp('(^|[^A-Za-z’\'-])(?:perfect\\s+(?:scores?|games?|attendance|records?|seasons?|brackets?|squares?|cubes?)|best\\s+sellers?|best\\s+selling|best\\s+(?:picture|actor|actress|director|friends?|buy|of\\s+(?:three|five|seven))|personal\\s+best|worst\\s+case|best\\s+case|wrong\\s+(?:number|turn|way|address|door|road|answers?|place)|(?:go|goes|going|went|gone)\\s+wrong)(?![A-Za-z’\'-])', 'gi');
+
   var MONTH_RE = new RegExp('\\b(' + MONTHS.join('|') + ')\\b|\\bMay(?=\\s+\\d)|\\b(?:in|on|since|until|by|last|next|this)\\s+(May)\\b', 'g');
   var DAY_RE = new RegExp('\\b(' + DAYS.join('|') + ')\\b', 'g');
   var NUMBER_RE = new RegExp('\\d[\\d,.]*%?|\\b(' + NUMBER_WORDS.join('|') + ')\\b', 'gi');
@@ -138,7 +143,8 @@
     var names = properNouns(s).filter(function (n) { return dates.indexOf(n) === -1; });
     var checkable = uniq(numbers.concat(dates, names));
     if (checkable.length) hints.push({ kind: 'checkable', words: checkable });
-    var opinion = uniq(collect(OPINION_RE, s, 2).map(function (x) { return x.replace(/\s+/g, ' '); }));
+    var plain = s.replace(FACTUAL_RE, function (m, pre) { return pre + ' '; });
+    var opinion = uniq(collect(OPINION_RE, plain, 2).map(function (x) { return x.replace(/\s+/g, ' '); }));
     if (opinion.length) hints.push({ kind: 'opinion', words: opinion });
     return hints;
   }

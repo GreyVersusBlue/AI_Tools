@@ -124,7 +124,8 @@ for (const ex of EXAMPLES) {
     text: b.querySelector('textarea[data-field="text"]').value,
     // The line without its tag: the tag is its own element, first.
     gauge: Array.from(b.querySelector('.src-gauge').childNodes).filter(n => n.nodeType === 3).map(n => n.textContent).join(''),
-    tag: (b.querySelector('.src-tag') || {}).textContent || ''
+    tag: (b.querySelector('.src-tag') || {}).textContent || '',
+    composite: !!b.querySelector('.src-composite')
   })));
   eq(blocks.length, ex.sources.length, `${ex.key}: ${ex.sources.length} sources`);
   blocks.forEach((b, i) => {
@@ -132,7 +133,9 @@ for (const ex of EXAMPLES) {
     eq(b.text, s.text, `${L}: text loaded as written`);
     ok(b.citation.trim().length > 0, `${L}: citation not empty`);
     ok(b.gauge.startsWith(a.words + ' words'), `${L}: the editor shows ${a.words} words, Node's count (got ${JSON.stringify(b.gauge.slice(0, 40))})`);
-    ok(b.gauge.includes(R.summaryLine(s.text)), `${L}: the editor shows CedgReadability's summary line`);
+    const range = { Easier: 'below about grade 7', 'On level': 'around grades 7 to 9', Challenging: 'around grade 10 and up' }[tagFor(a.grade)];
+    ok(b.gauge.includes(R.summaryLine(s.text).replace('reads ' + a.band, 'reads ' + range)), `${L}: the editor shows CedgReadability's summary line, its band worded as the tag's range (${range})`);
+    eq(b.composite, /written for this packet/i.test(b.citation), `${L}: a composite is marked composite on the page, a verbatim source is not`);
     eq(b.tag, tagFor(a.grade), `${L}: tag read off grade ${a.grade}`);
     ok(/A rough gauge: it cannot judge old-fashioned words, so read the source yourself\./.test(b.gauge), `${L}: the gauge carries its caveat`);
   });
