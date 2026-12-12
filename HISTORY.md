@@ -35,6 +35,7 @@ motion at 1280x720, 1920x1080 and 1024x768: each label carries its current (a bu
 preset loses one; layout holds. Run against the old page it fails 13 ways (parallel's and the mix's bulbs among them).
 `smoke-circuit-build` (396, both fonts) checks the shortened count. Wording read by a second model: two must-fixes applied
 ("the dots stay still" implied still dots were drawn). **Not verified:** on a projector; with a screen reader.
+
 ## AI-309 polish batch ML-85 (selector line code): 049, 132, 131, 033, 136, 133 (2026-12-12, `CACHE_VERSION` v849)
 
 AI-303 verifier findings, each confirmed in the code first, all still present.
