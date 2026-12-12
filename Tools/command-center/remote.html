@@ -70,6 +70,7 @@
   .cmd-status { font-size: .8rem; color: var(--muted); min-height: 1.2em; margin-top: .2rem; }
   .cmd-status.bad { color: var(--err); }
   .cmd-status.good { color: var(--accent-2); }
+  .step-line { font-weight: 700; color: var(--err); margin: 0 0 .6rem; }
 </style>
 </head>
 <body>
@@ -93,6 +94,7 @@
   </div>
 
   <div class="stage" id="stage">
+    <p class="step-line" id="stepLine" role="status" hidden></p>
     <div class="card">
       <div class="row-label">Timer</div>
       <div class="timer-remaining" id="timerRemaining">--:--</div>
@@ -141,6 +143,19 @@ const liveBadge = document.getElementById('liveBadge');
 let scanHandle = null;
 let join = null;
 let latest = null; // most recent snapshot pushed from the dashboard
+/* The board's step (Devon, 2026-12-12): each command carries the step this page
+   was showing; the board refuses one meant for another step, and this page
+   then waits, its buttons off, under "Waiting for step N…", until that step's
+   snapshot arrives. A snapshot older than the one on screen is never drawn. */
+let follow = window.Remote.follow();
+const CMD_STATUS = { timer_toggle: 'timerCmdStatus', next_student: 'rosterCmdStatus', sign_in: 'hallpassCmdStatus', advance_period: 'periodCmdStatus', start_day: 'startDayCmdStatus' };
+function showStep() {
+  const n = follow.waiting();
+  const line = document.getElementById('stepLine');
+  line.hidden = n === null;
+  line.textContent = n === null ? '' : window.Remote.waitingText(n);
+  if (n !== null) stage.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+}
 
 function setStatus(text, kind) {
   setupStatus.textContent = text;
@@ -212,7 +227,19 @@ async function connect(offerPayload) {
     setupCard.hidden = false;
     setStatus('Disconnected. Ask your teacher to start pairing again.', 'bad');
   });
-  join.onMessage((data) => { if (window.Remote.isBeat(data)) return; latest = data; render(); });
+  follow = window.Remote.follow();
+  join.onMessage((data) => {
+    if (window.Remote.isBeat(data)) return;
+    if (data && data.type === 'refused') {
+      follow.refused(data.step, data.board);
+      cmdStatus(CMD_STATUS[data.cmd] || 'timerCmdStatus', 'Not done. ' + window.Remote.REFUSED_TEXT, 'bad');
+      showStep();
+      return;
+    }
+    if (!follow.see(data && data.step, data && data.board)) return; // a late snapshot, older than the one shown
+    latest = data;
+    render();
+  });
 
   setupBody.innerHTML = `
     <p>Show this code back to your teacher, or read them the text below:</p>
@@ -230,31 +257,27 @@ async function connect(offerPayload) {
 }
 
 function send(cmd) {
-  if (!join) return;
-  join.send(cmd);
+  if (!join || follow.waiting() !== null) return false;
+  join.send(follow.stamp(cmd));
+  return true;
 }
 
 document.getElementById('timerBtn').addEventListener('click', () => {
-  send({ cmd: 'timer_toggle' });
-  cmdStatus('timerCmdStatus', 'Sent.', 'good');
+  if (send({ cmd: 'timer_toggle' })) cmdStatus('timerCmdStatus', 'Sent.', 'good');
 });
 document.getElementById('nextStudentBtn').addEventListener('click', () => {
-  send({ cmd: 'next_student' });
-  cmdStatus('rosterCmdStatus', 'Sent.', 'good');
+  if (send({ cmd: 'next_student' })) cmdStatus('rosterCmdStatus', 'Sent.', 'good');
 });
 document.getElementById('advancePeriodBtn').addEventListener('click', () => {
-  send({ cmd: 'advance_period' });
-  cmdStatus('periodCmdStatus', 'Sent.', 'good');
+  if (send({ cmd: 'advance_period' })) cmdStatus('periodCmdStatus', 'Sent.', 'good');
 });
 document.getElementById('startDayBtn').addEventListener('click', () => {
-  send({ cmd: 'start_day' });
-  cmdStatus('startDayCmdStatus', 'Sent.', 'good');
+  if (send({ cmd: 'start_day' })) cmdStatus('startDayCmdStatus', 'Sent.', 'good');
 });
 document.getElementById('hallpassList').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-signin]');
   if (!btn) return;
-  send({ cmd: 'sign_in', section: btn.dataset.section, id: btn.dataset.signin });
-  cmdStatus('hallpassCmdStatus', 'Signing in ' + btn.dataset.name + '…', 'good');
+  if (send({ cmd: 'sign_in', section: btn.dataset.section, id: btn.dataset.signin })) cmdStatus('hallpassCmdStatus', 'Signing in ' + btn.dataset.name + '…', 'good');
 });
 
 /** Redraws every card from the most recent snapshot pushed by the dashboard.
@@ -292,6 +315,7 @@ function render() {
   const startDayBtn = document.getElementById('startDayBtn');
   startDayBtn.disabled = false;
   startDayBtn.textContent = latest.dayStarted ? 'Run the start-of-day reset again' : 'Start the day';
+  showStep();
 }
 </script>
 
