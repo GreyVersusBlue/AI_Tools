@@ -187,7 +187,16 @@
   #stage-paragraph.is-fullscreen .pg-cols { gap: calc(1.2rem * var(--fit, 1)) calc(2.5rem * var(--fit, 1)); }
   #stage-paragraph.is-fullscreen .pg-cols.revealed { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
   #stage-paragraph.is-fullscreen .pg-text { font-size: calc(clamp(1.5rem, min(2.6vw, 4.6vh), 3rem) * var(--fit, 1)); line-height: 1.6; }
-  #stage-paragraph.is-fullscreen .pg-errors { font-size: calc(clamp(1.1rem, min(1.7vw, 3vh), 1.9rem) * var(--fit, 1)); }
+  #stage-paragraph.is-fullscreen .pg-errors { font-size: max(1.5rem, calc(clamp(1.1rem, min(1.7vw, 3vh), 1.9rem) * var(--fit, 1))); }
+  /* On stage the list is never under 24 px, so it is packed tight: a short line height, a small gap, and the
+     fixed paragraph runs full width with the list under it in two columns (pageFit() takes the paragraph down to fit). */
+  #stage-paragraph.is-fullscreen .pg-errors { line-height: 1.18; padding-left: 1.3em; }
+  #stage-paragraph.is-fullscreen .pg-errors li { margin-bottom: .15em; }
+  #stage-paragraph.is-fullscreen .pg-cols.revealed { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  #stage-paragraph.is-fullscreen .pg-errors { columns: 2; column-gap: calc(2rem * var(--fit, 1)); }
+  #stage-paragraph.is-fullscreen .pg-errors li { break-inside: avoid; }
+  #stage-paragraph.is-fullscreen .pg-ew { display: inline; }
+  #stage-paragraph.is-fullscreen .pg-ew::before { content: ' \2014  '; }
   #stage-paragraph.is-fullscreen .pg-key-title { font-size: calc(1.2rem * var(--fit, 1)); }
   @media (max-width: 900px) { #stage-paragraph.is-fullscreen .pg-cols.revealed { grid-template-columns: minmax(0, 1fr); } }
   /* A phone: four tabs and Prev / Reveal / Next are wider than 360 px in DejaVu Sans. */

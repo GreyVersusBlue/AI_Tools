@@ -319,6 +319,7 @@
   var gProt = el('g', { id: 'protractor' }, svg);
   var gArcs = el('g', { id: 'arcs' }, svg);
   var gBox = el('g', { id: 'raybox' }, svg);
+  var gMat = el('g', { id: 'material-top' }, svg);   /* the slab's material label when the ray box sits where no clear spot is left: drawn above the box */
   var gLabels = el('g', { id: 'labels' }, svg);
 
   /* the mirror: a body to drag and a handle to turn it */
@@ -391,6 +392,7 @@
   }
   function drawBlocks() {
     matText = null;
+    clear(gMat);
     BLOCKS.forEach(function (o) {
       var g = BLOCK_G[o], on = S.object === o;
       clear(g);
@@ -434,11 +436,48 @@
       var t2 = el('tspan', { x: 0, y: r2(FS * 0.93) }, matText, nLine);
       /* measured: the wider line's edge 14 px inside the slab's end */
       var wide = Math.max(t1.getComputedTextLength(), t2.getComputedTextLength());
-      var lx = sideSign * Math.max(0, SLAB_W / 2 - 14 - wide / 2);
+      var maxL = Math.max(0, SLAB_W / 2 - 14 - wide / 2), lx = sideSign * maxL;
+      /* the ray box (and its handle) can be dragged into the slab and is drawn after the block: slide the label along the
+         slab to the nearest spot that is clear of both (6 px), if the first one is not */
+      var obstacles = slabLabelObstacles();
+      if (obstacles.length && !labelClear(lx)) {
+        var best = null;
+        for (var dx = 0; dx <= 2 * maxL + 0.1 && !best; dx += 8) {
+          [lx - sideSign * dx, lx + sideSign * dx].forEach(function (c) { if (!best && Math.abs(c) <= maxL + 0.1 && labelClear(c)) best = { x: c }; });
+        }
+        if (best) lx = best.x;
+        else {
+          /* the box covers the middle of the slab and no spot beside it is wide enough: keep the first spot and draw the
+             label above the box (its halo keeps it readable) instead of leaving it under the box */
+          gMat.appendChild(matText);
+        }
+      }
       t1.setAttribute('x', r2(lx)); t2.setAttribute('x', r2(lx));
+      function labelClear(x) {
+        t1.setAttribute('x', r2(x)); t2.setAttribute('x', r2(x));
+        var bb = matText.getBBox(), pad = 6;
+        return !obstacles.some(function (q) { return q.x > bb.x - pad && q.x < bb.x + bb.width + pad && q.y > bb.y - pad && q.y < bb.y + bb.height + pad; });
+      }
     } else {
       placeMaterial(b, g, name, nLine);
     }
+  }
+  /* points sampling the ray box and its handle (the stage's drawing of them), in the slab's own frame, for drawBlocks */
+  function slabLabelObstacles() {
+    var out = [], ba = -S.angle * Math.PI / 180, sa = -S.slab.angle * Math.PI / 180;
+    function add(x, y) {   /* a stage point into the slab's frame */
+      var dx = x - S.slab.c.x, dy = y - S.slab.c.y;
+      out.push({ x: dx * Math.cos(sa) - dy * Math.sin(sa), y: dx * Math.sin(sa) + dy * Math.cos(sa) });
+    }
+    for (var u = -BOX_W / 2; u <= BOX_W / 2 + 0.1; u += 4) {
+      for (var v = -BOX_L / 2; v <= BOX_L / 2 + 0.1; v += 4) {
+        add(S.box.x + u * Math.cos(ba) - v * Math.sin(ba), S.box.y + u * Math.sin(ba) + v * Math.cos(ba));
+      }
+    }
+    var d = dir(), hb = handlePoint();
+    for (var t = 0; t <= 1.001; t += 0.1) add(S.box.x - d.x * (BOX_L / 2 + HANDLE_BACK * t), S.box.y - d.y * (BOX_L / 2 + HANDLE_BACK * t));
+    for (var q = 0; q < 8; q++) add(hb.x + 13 * Math.cos(q * Math.PI / 4), hb.y + 13 * Math.sin(q * Math.PI / 4));
+    return out.filter(function (p) { return Math.abs(p.x) < SLAB_W / 2 + 40 && Math.abs(p.y) < SLAB_H / 2 + 40; });
   }
   /* the prism's and the semicircle's material: level text, at whichever of a few spots is clearest of the rays, the
      normals, the selected hit's arcs and the handles (measured, not guessed). A spot wholly inside the block wins when

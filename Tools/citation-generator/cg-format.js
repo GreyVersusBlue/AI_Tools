@@ -363,8 +363,10 @@
   /* "p. 45" or "pp. 45-47". */
   function pagesLabel(p) { p = String(p || '').trim(); return p ? (/[-–—,]/.test(p) ? 'pp. ' : 'p. ') + esc(p) : ''; }
   /* MLA and Chicago titles and the names of what holds them, in headline style (session 3: until
-     then only the session 2 types were; "Tide pool" now reads "Tide Pool"). titleCase() leaves a
-     title already in title case exactly as typed, so the golden's titles do not move. */
+     then only the session 2 types were; "Tide pool" now reads "Tide Pool"). titleCase() raises a
+     lowercase first letter and lowers a minor word typed with a capital ("Of" becomes "of"); a
+     word with a capital after its first letter (iPhone, NASA) is left as typed. A title already in
+     headline style therefore comes through unchanged, and one with a capitalized minor word does not. */
   function tc(t) { return t ? titleCase(t) : ''; }
 
   /* MLA 9. Session 3 (format.test.mjs, CHANGED, lists every output that moved): one container's
@@ -420,7 +422,7 @@
         break;
       case 'interview':
         add(A); add((f.interviewer ? 'Interview by ' + nameFirstLast(f.interviewer) : 'Personal interview') + '.');
-        add(mlaDate(f) ? mlaDate(f) + '.' : '');
+        add(mlaDate(f) ? endDot(mlaDate(f)) : '');   // "3 Sept." already ends in its period
         break;
       case 'image':
         add(A); add(idot(tc(f.title)));
@@ -579,7 +581,9 @@
     function facts() {
       var city = String(f.city || '').trim();
       var who = f.publisher ? (city ? esc(city) + ': ' : '') + esc(f.publisher) : (city ? esc(city) + ': n.p.' : '');
-      var line = joinComma([who, r(f.year) || (who ? 'n.d.' : '')]);
+      // CMOS 17 14.144: a missing date is "n.d." in the date's place; with no publisher or place before it the
+      // element begins with it, so it is capitalized ("N.d."). A source with no title or author stays empty.
+      var line = joinComma([who, r(f.year) || (who ? 'n.d.' : ((f.title || f.author) ? 'N.d.' : ''))]);
       return line ? endDot(line) : '';
     }
     function accessed() {

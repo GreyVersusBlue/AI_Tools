@@ -216,7 +216,8 @@ for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
   eq(await page.evaluate(() => (document.querySelector('#walkStage .ws-result-name') || {}).textContent), 'Maple', `${w}x${h}: B B A A walks to Maple`);
   const m = await measureStage();
   eq(m.pics.map(p => p.alt), ['Picture of Red maple'], `${w}x${h}: the result shows the picture of Red maple`);
-  ok(m.pics.every(p => p.loaded && p.inside && p.h >= 90), `${w}x${h}: drawn, inside the stage, at least 90 px tall (${JSON.stringify(m.pics)})`);
+    ok(m.pics.every(p => p.loaded && p.inside && p.h >= 90), `${w}x${h}: drawn, inside the stage, at least 90 px tall (${JSON.stringify(m.pics)})`);
+  ok(m.pics.every(p => p.h >= h * 0.36), `${w}x${h}: a lone picture is big on the projected result, at least 36% of the screen height (${m.pics.map(p => p.h + ' of ' + h).join(', ')})`);
   ok(m.minPx >= 24, `${w}x${h}: all stage text at least 24 px (${m.minPx})`);
   eq(m.outside, [], `${w}x${h}: every stage text inside its box`);
   ok(m.fits && !m.sideways, `${w}x${h}: the stage fits the screen`);
@@ -445,6 +446,15 @@ await page2.setViewportSize({ width: 1280, height: 720 });
 await settle(page2, 100);
 const ax = await a11yScan(page2, { include: '#picCard' });
 eq((ax || []).map(v => v.id), [], 'axe: nothing serious in the picture card');
+/* AI-306: a description holding & < > " ' comes back from the editor exactly as typed (escapeAttr escapes all five) */
+{
+  const NASTY = `A & B <i>x</i> "q" 'z' &amp; &#39; </textarea><b>`;
+  await page2.evaluate(v => { const i = document.querySelector('input[data-field="text"]'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); }, NASTY);
+  await settle(page2, 300);
+  await page2.reload(); await settle(page2, 400);
+  eq(await page2.$eval('input[data-field="text"]', i => i.value), NASTY, 'a couplet description with & < > " and \' reads back exactly after a reload');
+  eq(await page2.evaluate(() => document.querySelectorAll('#stepsWrap b, #stepsWrap i').length), 0, 'and no markup it carried became an element');
+}
 eq(pageErrs, [], 'no page or console errors on the first page');
 eq(page2.__errs, [], 'no page or console errors on the second page');
 
