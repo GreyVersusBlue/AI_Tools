@@ -210,7 +210,7 @@ await phone.waitForFunction(() => !document.getElementById('stepLine').hidden, n
 eq((await st()).current, second, 'step: the board stays on the screen the teacher chose');
 eq((await st()).screens[0].widgets.find((w) => w.type === 'timer').data.endsAt, endsBefore, 'step: the phone\'s +1:00 for the step before is refused: the first screen\'s timer is unchanged');
 ok(/^Waiting for step \d+ from the board…$/.test(await phone.textContent('#stepLine')), 'step: the phone shows "Waiting for step N"');
-ok(/^Not done\. The board had moved on/.test(await phone.textContent('#cmdNote')), 'step: and says the press was not done');
+ok(/^Not done\. The board had changed since you looked/.test(await phone.textContent('#cmdNote')), 'step: and says the press was not done');
 ok(await phone.evaluate(() => [...document.querySelectorAll('#controls button, #controls select')].every(c => c.disabled)), 'step: its controls are off while it waits');
 await board.selectOption('#screenSelect', first);           // and back
 await settle(board, 1300);                                  // the next push (every second) is held too

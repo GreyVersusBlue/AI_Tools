@@ -199,7 +199,7 @@
     } else if (c.arg) arg = input.value;
     if (c.confirm && !window.confirm(typeof c.confirm === 'string' ? c.confirm : c.label + '?')) return;
     if (session.send(c.id, arg)) cmdStatus('Sent: ' + c.label + '…');
-    else if (session.waiting() !== null) cmdStatus('Not sent: ' + window.Remote.waitingText(session.waiting()), true);
+    else if (session.waiting() !== null) cmdStatus('Not sent. Wait for the board to catch up, then press again.', true);
     else cmdStatus('Not sent: the board is not connected.', true);
   }
 

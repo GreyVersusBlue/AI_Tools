@@ -2498,7 +2498,9 @@ re-implements the host/join/QR dance.
   through and adds only ping/pong and the re-offer; 010's and 004's host side are on it, keeping
   their own dialogs (not `mountPairing`, see `HISTORY.md`). Their phone pages look the same and
   only answer pings (`Remote.answerPings`). P1 is done; the phone pages' own "Reconnecting…" is
-  rank 113 (004) and part of P2 (010).
+  rank 113 (004) and part of P2 (010). **The step (AI-319, v856):** every remote board numbers its state
+  (`Remote.steps`) and refuses a press made for another step; the phone waits for the board's step
+  (`Remote.follow`). 004, 010, 087, 021 and the generic page have it; a new remote tool does the same.
 - **P2 — Rollout.** Name Picker (pick, undo, mark absent), Review Game Board
   (reveal, award, next), PE Stations (next rotation, pause), Timer (already a
   mirror; becomes a remote), Exit Ticket / Writing Prompt / Number Talks (next
@@ -13637,9 +13639,6 @@ Major Features below, or find a genuinely new gap.
 - ~~**A timed "bee" mode**~~ (closed, not built: Devon, 2026-11-03): sudden-death elimination format with a visible
   countdown per question, matching how an actual geography bee competition
   runs (as opposed to the current self-paced practice format).
-- **Card and controls in one screen** (open, design call; AI-300, 2026-12-11): the question card fits each screen
-  (at most 1039 px at 1920x1080), but it starts 401 px down, below the controls, so the page scrolls for every
-  question. A present or full-screen mode (`_shared/stage.js`) would put the card alone on the projector.
 
 #### Moonshot / North Star
 

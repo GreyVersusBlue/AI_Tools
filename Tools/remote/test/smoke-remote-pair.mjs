@@ -191,7 +191,7 @@ await shot(join, 'phone-pad-connected-375.png', { fullPage: true });
   eq((await received(host)).length, ranBefore, 'a command for the step before the board\'s change is refused: nothing ran');
   eq(await host.textContent('#count'), countBefore, 'and the board did not change');
   eq(await join.textContent('#stepLine'), `Waiting for step ${stepBefore + 1} from the board…`, 'the phone shows "Waiting for step N"');
-  ok(/^Not done: Add one\. The board had moved on/.test(await join.textContent('#cmdStatus')), 'and says the press was not done');
+  ok(/^Not done: Add one\. The board had changed since you looked/.test(await join.textContent('#cmdStatus')), 'and says the press was not done');
   ok(await join.$$eval('#pad button, #pad input, #pad select', els => els.every(e => e.disabled)), 'its pad is greyed out while it waits');
   await axeClean(join, 'phone, waiting for a step');
   await at360(join, 'phone, waiting for a step');

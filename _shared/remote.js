@@ -300,7 +300,7 @@
   }
 
   function waitingText(n) { return 'Waiting for step ' + n + ' from the board…'; }
-  var REFUSED_TEXT = 'The board had moved on, so that was not done. Check the board, then press again if you still want it.';
+  var REFUSED_TEXT = 'The board had changed since you looked. Check the board, then press again if you still want it.';
 
   function defaultTimers() {
     return {

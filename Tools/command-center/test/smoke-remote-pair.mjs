@@ -149,7 +149,7 @@ await phone.waitForFunction(() => !document.getElementById('stepLine').hidden, n
 await settle(board, 300);
 eq(await board.textContent('#startPauseBtn'), 'Pause', 'step: the phone\'s tap for the step before is refused: the timer is not paused under the teacher');
 ok(/^Waiting for step \d+ from the board…$/.test(await phone.textContent('#stepLine')), 'step: the phone shows "Waiting for step N"');
-ok(/^Not done\. The board had moved on/.test(await phone.textContent('#timerCmdStatus')), 'step: and says the tap was not done');
+ok(/^Not done\. The board had changed since you looked/.test(await phone.textContent('#timerCmdStatus')), 'step: and says the tap was not done');
 ok(await phone.evaluate(() => [...document.querySelectorAll('#stage button')].every(b => b.disabled)), 'step: its buttons are off while it waits');
 await board.click('#startPauseBtn');                     // the teacher pauses again
 await settle(board, 1300);                               // the board's next push (every second) is held too
