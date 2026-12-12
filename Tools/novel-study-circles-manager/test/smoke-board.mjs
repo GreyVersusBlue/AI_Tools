@@ -332,6 +332,41 @@ for (const [name, mtg] of CASES) {
   }
 }
 
+// ── AI-307: five circles with the DEFAULT role names fit without scrolling at three projector sizes ───────────────────
+// AI-302's verifier found that AI-302's own check used short role names. The tool's real default roles (Discussion Director,
+// Summarizer, Word Wizard, Passage Picker) are what a teacher sees; they wrap beside a name in a narrow card and in DejaVu Sans
+// (CI's font, wider than the default). Run this file again under FONTCONFIG_FILE=<DejaVu conf> for that font.
+{
+  const DEF4 = ['Discussion Director', 'Summarizer', 'Word Wizard', 'Passage Picker'];
+  const names = ['Mira Pell', 'Oto Vance', 'Juno Hart', 'Tess Alder'];
+  const FIVE_DEF = { id: 'm5d', date: '2026-12-07', together: true, wholeClassCheckpoint: 'Ch. 1–3',
+    vocab: [{ word: 'austerity', definition: 'extreme plainness' }, { word: 'utilitarian', definition: '' }, { word: 'dusk', definition: 'the dim part of the evening' }],
+    groups: Array.from({ length: 5 }, (_, g) => group(g + 1, names.map(n => n + (g ? ' ' + 'ABCDE'[g] : '')), DEF4)) };
+  for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
+    for (const dark of [false, true]) {
+      page = await open(proj(FIVE_DEF), { size: { width: w, height: h }, dark });
+      await openBoard(page);
+      const tag = `five circles, default roles, ${w}x${h}${dark ? ' dark' : ''}`;
+      const fit = await page.$eval('#boardStage', e => ({ sh: e.scrollHeight, ch: e.clientHeight, sw: e.scrollWidth, cw: e.clientWidth }));
+      ok(fit.sh <= fit.ch + 1, `${tag}: the board does not scroll (${fit.sh} in ${fit.ch})`);
+      ok(fit.sw <= fit.cw + 1, `${tag}: the board does not scroll sideways`);
+      const m = await page.evaluate(measure);
+      ok(m.n > 30 && !m.small.length && !m.outside.length && !m.overlaps.length, `${tag}: ${m.n} texts, 24 px, inside, no overlap ${JSON.stringify([m.small, m.outside, m.overlaps].map(a => a.slice(0, 2)))}`);
+      const parts = await page.$eval('#boardStage', e => Math.max(...[...e.querySelectorAll('.b-card, .b-timer, .b-vocab, #boardKeys')].map(c => c.getBoundingClientRect().bottom)));
+      ok(parts <= h + 0.5, `${tag}: the last card, the timer, the words and the key hint end on screen (${Math.round(parts)} of ${h})`);
+      ok(m.clock >= 72, `${tag}: the clock is ${m.clock} px`);
+      eq(page.errors, [], `${tag}: no console error`);
+      await page.context().close();
+    }
+  }
+  // the page itself does not scroll sideways at 360 wide (board closed and open)
+  page = await open(proj(FIVE_DEF), { size: { width: 360, height: 640 } });
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), '360 wide: the page does not scroll sideways');
+  await openBoard(page);
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), '360 wide: and not with the board open');
+  await page.context().close();
+}
+
 // ── axe, light and dark ──────────────────────────────────────────────────────
 for (const dark of [false, true]) {
   page = await open(proj(basic()), { dark });

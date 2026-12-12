@@ -9,6 +9,31 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-307 027 board fit (selector line code, AI-302 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v847; no decision numbers)
+
+**Where it stood, confirmed before building.** All three findings were live: with the tool's default role names (Discussion
+Director, Summarizer, Word Wizard, Passage Picker) five circles scrolled at 1024x768 (895 in 768, the clock cut off), at 1920x1080
+(1129 in 1080, `max-height: 820px` never matched a 1080 window) and, in DejaVu, at 1280x720. AI-302's own test used short role
+names (`Director`, `Wizard`) and proved only that. The v842 entry's 027 bullet claimed "1280x720 (and 1024x768)"; the clause is
+corrected in place (the only edit to an old entry).
+
+**What changed.** `drawBoard()` sets `data-few` on `#boardStage` when the meeting has five circles or fewer; for those, at any
+window 1000 px wide or more (tall or short), one grid of cards at least 480 px wide (two across at 1280 and 1024, three at 1920)
+has the timer as the cell after the last card, so five circles plus the timer are three rows. The date sits under the book
+title, "Read through" and the controls are in the top bar's right column, the timer's buttons are compact (padding only; the text
+stays 24 px or more), the words share a row with their heading, and the "Space starts..." hint moved out of the timer box to a line of
+its own under the grid (`#boardKeys`, `.b-keys`; it is still a sibling inside `.b-side`, so a board of six or more keeps the
+side column). A board of six or more circles keeps the old layout and scrolls, as it is allowed to; the old short-window rule
+stays for it.
+
+**Test.** `smoke-board.mjs` gained five circles with the default roles at 1280x720, 1920x1080 and 1024x768, light and dark:
+no vertical or sideways scroll, every text 24 px or more, inside its card, no overlaps, the key hint on screen, and the page not
+scrolling sideways at 360 wide with the board shut and open. Eight of those assertions failed on the old CSS (run and seen).
+It passes under the default fonts and under DejaVu (`FONTCONFIG_FILE`, CI's font).
+
+**Not done / not verified.** Six to eight circles still scroll at these sizes (by design; not asked). Nothing was projected on a
+real screen.
+
 ## AI-304 S07 part 3 (selector line code): 149 Circuit Builder gets moving dots, blown bulbs that stay blown, Predict, the worksheet and the `?circuit=` link; and the AI-296 verifier's wiring bug is fixed (improvement list row 141, 2026-12-11, `CACHE_VERSION` v846, built as v843 and moved above AI-303's v843, AI-297's v844 and AI-301's v845 on merge; no decision numbers)
 
 **S07 is complete with this**: all three parts of the spec's split have shipped (part 1 AI-285 v826, part 2 AI-296 v838).
@@ -207,7 +232,7 @@ sits inside the triangle's corner about 1.3 units from its vertex because the ax
 - **008.** The initials-mode note now says the Class store's Recent purchases list still shows full names.
 - **Home page.** Going to "I need to..." and back no longer replays the start-up fade (a blank list for ~0.8 s): `showView()`
   puts `.ink-spent` on the bar, header and list the first time it hides them. `smoke-home.mjs` checks it.
-- **027.** At 1280x720 (and 1024x768) five circles with the timer and three words fit without scrolling: cards three across,
+- **027.** At 1280x720 (not at 1024x768, which AI-307 found still scrolled; "and 1024x768" was wrong, and so was "five circles" without "with short role names") five circles with the timer and three words fit without scrolling: cards three across,
   timer and words side by side, the timer's buttons beside its clock (`@media (min-width: 1000px) and (max-height: 820px)`).
   The "F or Esc leaves" hint is full ink, not grey. The buttons carry `aria-controls`/`aria-expanded`. A mouse click on "Show
   student names" hands focus back to the board so Space starts the timer (the shared `Stage.isTyping` was left alone).
