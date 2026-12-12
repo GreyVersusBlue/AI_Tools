@@ -59,7 +59,9 @@ const ROWS = B.rows();
 const KEYS = B.DEVICES.map(d => d.key);
 const MIXED = ctx.FllSort.mix(ROWS, KEYS);
 // AI-303: the default worksheet starts round the ten devices from a place that changes each day
-const ROT = Math.floor(Date.now() / 864e5) % 10;
+// AI-309: the page's clock is pinned, so the rotation (a day count mod 10) never changes between the page and this suite across UTC midnight
+const FIXED = new Date('2026-12-07T12:00:00Z');
+const ROT = Math.floor(FIXED.getTime() / 864e5) % 10;
 const ROTATED = MIXED.slice(ROT).concat(MIXED.slice(0, ROT));
 const D = k => B.DEVICES.find(d => d.key === k);
 const NAMES = B.DEVICES.map(d => d.name);
@@ -69,6 +71,7 @@ const browser = await launch();
 
 async function open(opts = {}) {
   const page = await prepPage(browser, BASE, { width: opts.width || 1400, height: opts.height || 1000 });
+  await page.clock.setFixedTime(FIXED);
   await page.addInitScript(o => {
     window.__printCalls = 0; window.print = () => { window.__printCalls++; };
     if (o.dark) localStorage.setItem('gvb-a11y-prefs', JSON.stringify({ theme: 'dark' }));
