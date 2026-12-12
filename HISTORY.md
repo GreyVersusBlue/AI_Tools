@@ -9,6 +9,32 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-308 (selector line code): ML-85 leftovers on 046 and 015 (v847)
+
+Three items from the AI-300 verifier, all confirmed still present in the code before changing anything.
+
+- **046 note, a content fix.** The Louisiana Purchase starter's teacher note said the Florida Parishes "were not in the
+  purchase", which takes Spain's side as fact. It now says the United States claimed them as part of the purchase, but Spain
+  held them until 1810, when American settlers there rebelled and the United States took possession, and puts the northern
+  edge of the lakes right (north of Lakes Maurepas and Pontchartrain). An Opus second read called the claim and the 1810
+  sequence accurate and suggested the settlers' rebellion; applied. Its other findings on sentences this row did not touch
+  (the 1819 Adams-Onis line, Tennessee reaching statehood only in 1796, Spain's wider 1783 claim north of 31 degrees) are
+  left for a content pass and are not in the note yet. Content file: `Tools/blank-map-generator/bmg-starters.js`, 1 note.
+- **046, the 180 degree label on a portrait key.** The PNG export left the last meridian's label off when it would land on
+  135 E's (world map, answer sheet with the map beside the key: 180 was simply missing at the right edge). A longitude label
+  that would cover its neighbour now drops to a second row 15 px lower, inside the map; it is left off only if that row is
+  taken too. Measured on the world coordinates sheet: "beside" labels 180 on row two, "below" fits on row one as before.
+  `smoke-coordsheet` records every grid label the export draws and asserts the east 180 is drawn inside the map and no two
+  longitude labels on one row overlap.
+- **015, map-print strip titles 7.0 px -> 8 px or more.** The strip is the timeline scaled to fit, so its text size is
+  fixed by its height and its width. Measured per starter (all eleven, both fonts) with the poster widths, strip height and
+  pin cluster as the variables: the map box went 372 -> 290 px tall and the strip 218 -> 300 (the page budget is the same
+  590), three narrower poster widths are tried (1000, 850, 700), and the pin cluster distance went 6 -> 3 px because Memphis
+  and Giza shared a badge on the shorter map (the starters suite's own "one badge joins two places" check caught it).
+  Smallest title now 8.1 px under DejaVu Sans (worldWars), 8.9 px under the default; the suite floor is 8.0 and each starter
+  is also counted at one page in Chromium's PDF. What I did not verify: a sheet on paper; the shorter map (290 px) is a real
+  cost on wide maps and Devon may prefer to keep the map and accept smaller strip text, which is two constants.
+
 ## AI-304 S07 part 3 (selector line code): 149 Circuit Builder gets moving dots, blown bulbs that stay blown, Predict, the worksheet and the `?circuit=` link; and the AI-296 verifier's wiring bug is fixed (improvement list row 141, 2026-12-11, `CACHE_VERSION` v846, built as v843 and moved above AI-303's v843, AI-297's v844 and AI-301's v845 on merge; no decision numbers)
 
 **S07 is complete with this**: all three parts of the spec's split have shipped (part 1 AI-285 v826, part 2 AI-296 v838).
