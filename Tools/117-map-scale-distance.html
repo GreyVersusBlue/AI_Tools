@@ -358,7 +358,9 @@ function drawMap(opts) {
     svg.appendChild(svgEl('text', { x: (pt.x + (left ? -12 : 12)).toFixed(1), y: (pt.y - 10).toFixed(1), class: 'lbl',
       'font-size': size, 'text-anchor': left ? 'end' : 'start' }, c.letter));
   }
-  svg.appendChild(svgEl('rect', { x: 0, y: 0, width: W, height: H, class: 'frame' }));
+  // The frame sits a half-stroke inside the map's edge (stroke 2): drawn on the edge, half of it was
+  // outside the SVG, and on paper the right and bottom lines vanished (AI-313).
+  svg.appendChild(svgEl('rect', { x: 1, y: 1, width: W - 2, height: H - 2, class: 'frame' }));
   // The strip: the scale bar on the left, the compass on the right, the note under the bar.
   svg.appendChild(svgEl('rect', { x: 0, y: H, width: W, height: STRIP_H, class: 'strip' }));
   const bar = result.bar;
