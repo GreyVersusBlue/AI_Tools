@@ -9,6 +9,40 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-317 (selector line code): 136 Reading Sorts deals what fits the screen; 115 Electoral College Map's strip and mock election beside the map (Devon's ML-85 decisions, 2026-12-12, `CACHE_VERSION` v855; no decision numbers)
+
+- **136 adaptive deal.** AI-309 found eight cards at 24 px cannot fit 1280x720 or 1024x768 and left the call to Devon; the call is: 8 where
+  they fit, else 6, with the rest of the deal in the following round(s). A deal is still up to 8 cards (the Cards select, unchanged, so the
+  teacher's 6/7/8 and the stored `count` are the same). `fitRound()` draws the board with the whole remaining deal, measures it, and
+  steps down to 6, then (on the projector only) 5 and 4, taking the first that fits; "fits" is no scroll in fullscreen (stage `scrollHeight` against
+  `clientHeight`) and a stage no taller than the window on the page, with one more line of room for a card's "Selected" flag, measured with
+  the cards in the tray. It runs when a deal starts, on Next round, on Reset, on fullscreen entering/leaving (a class `MutationObserver`)
+  and on resize, and a round already begun (a card selected, placed or checked) keeps its cards. Round 1 of 2 says "6 of 8 cards fit this
+  screen"; a deal that fits whole keeps the old "8 cards · 0 placed" line, so no old assertion moved. **Next round** (hidden when the deal
+  fits, off until Check) shows the next cards; Check marks only the round on view and keeps each card's mark, so the last round's line ends
+  "all 8 cards: 7 right" and progress ("3 of 8 placed") counts every card. Reset goes back to round 1. Card text, the bank, print and share
+  are untouched; nothing stored is new (no key, no share param).
+- **Also changed in 136:** AI-309's `padding-bottom: 3.4em` on the projector board is now `.3em`: the sticky bar sits below the board in the
+  flow, so the last card is never under it, and the padding was 88 px of dead height (it is what stopped 6 cards fitting 1280x720).
+- **Measured** (default font and DejaVu, 8 deals per sort per screen): fullscreen 1920x1080 all 8 cards in every sort; 1280x720 8 for
+  topic/plot/theme, 6 for point of view and purpose (4 or 5 for the longest DejaVu deals); 1024x768 6 down to 4; **no deal scrolls in
+  fullscreen at rest, nothing cut, every line 24 px or more**. **On the page (not fullscreen) the floor is 6 and the stage can still be taller
+  than a 720p window** (the header, tabs and filters are above it), so the page scrolls to reach it as it always did: no sideways scroll, nothing
+  cut, 24 px; this is the page's, not the projector's, rule. **Cards stacked in columns take more height than the tray did** (four narrow
+  columns wrap a long card to 5-6 lines); the fullscreen stage scrolls then and its buttons stay in view, as before. Not fitted for that state.
+- **115 layout.** The right column was a 304 px "Candidates" box with empty space under it while the strip and the mock election sat
+  below the map (strip at y=1080, Apply at y=1375 at 1920x1080). Now the column (`clamp(21rem, 28vw, 31rem)`) holds Candidates, then the
+  small-and-split strip with its note and "Every state as a button", then the mock election: at 1920x1080 the strip ends at y=640 and Put the
+  class result on the map is at y=875-912 (above the fold), the map 1368 px wide. Under 900 px it stacks below the map in that order. The mock table
+  lost its Result column (the result is a line under the state name, so a long candidate name or "Tie: left unassigned" cannot widen the table)
+  and its "Electoral votes" header reads "Votes" (title keeps the full words); inputs shrink to fit, so the table does not scroll sideways at 1920, 1280,
+  1024 or 360 in either font. The state's result is now inside its row-header cell, so a screen reader reads it with the state name.
+- **Tests.** `smoke-sorts` 351 (default) / 357 (DejaVu): the new section plays every deal round by round at the three screens in the page
+  and in fullscreen (round sizes, the note, no scroll, 24 px, nothing cut, each card used once, Next round, Reset, the whole-deal count);
+  `smoke-electoral-map` 84 both fonts: the column order, above the fold at 1920x1080, the table fits at four widths, no sideways scroll at 360.
+  Screenshots before and after in `AI_Tools-IMPROVEMENT-SHOTS/AI-317/`. **Not verified:** a real projector, a phone, a screen reader on the
+  moved result line. UI strings only, no content changed, so no second-model content check.
+
 ## AI-312 027 board fit for realistic names and circles of five and six (selector line code, AI-307 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v853; no decision numbers)
 
 **Where it stood, confirmed before building** (the verifier's checker rerun on local main, both fonts): with realistic names (up to
