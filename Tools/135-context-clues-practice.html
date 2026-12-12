@@ -576,7 +576,12 @@
     st.style.removeProperty('--cc-fs');
     if (!st.classList.contains('is-fullscreen')) return;
     var fits = function () { return st.scrollHeight <= st.clientHeight + 1; };
-    var lo = 26, hi = Math.floor(Math.min(window.innerHeight * 0.056, window.innerWidth * 0.034, 64));
+    /* before Reveal a question holds only the sentence, the question and the chips, which at the revealed cap filled
+       the top 40% of a 1280 by 720 screen; it is let grow further, until it fills the screen or reaches this cap */
+    var asking = tab === 'clue' && !revealed && !!els.view.querySelector('.cc-card');
+    var lo = 26, hi = asking
+      ? Math.floor(Math.min(window.innerHeight * 0.08, window.innerWidth * 0.05, 96))
+      : Math.floor(Math.min(window.innerHeight * 0.056, window.innerWidth * 0.034, 64));
     if (hi <= lo) return;
     st.style.setProperty('--cc-fs', hi + 'px');
     if (fits()) return;

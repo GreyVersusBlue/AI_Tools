@@ -437,26 +437,68 @@
       /* measured: the wider line's edge 14 px inside the slab's end */
       var wide = Math.max(t1.getComputedTextLength(), t2.getComputedTextLength());
       var maxL = Math.max(0, SLAB_W / 2 - 14 - wide / 2), lx = sideSign * maxL;
-      /* the ray box (and its handle) can be dragged into the slab and is drawn after the block: slide the label along the
-         slab to the nearest spot that is clear of both (6 px), if the first one is not */
-      var obstacles = slabLabelObstacles();
-      if (obstacles.length && !labelClear(lx)) {
-        var best = null;
-        for (var dx = 0; dx <= 2 * maxL + 0.1 && !best; dx += 8) {
-          [lx - sideSign * dx, lx + sideSign * dx].forEach(function (c) { if (!best && Math.abs(c) <= maxL + 0.1 && labelClear(c)) best = { x: c }; });
+      /* the label keeps 6 px clear of the rays, the normals and the ray box (with its handle), which are all drawn after
+         the block. It slides along the slab, and up or down inside it, to the nearest spot clear of all three; failing
+         that, of the rays and the box; failing that, of the box alone. A refracted ray crosses the slab on a slant, so a
+         spot low on one side often clears it where a centred one does not (the wider DejaVu text met the ray on the
+         printed sheet). With no spot clear even of the box, it keeps the first spot and is drawn above the box (its halo
+         keeps it readable) instead of being left under the box. */
+      var y1 = -FS * 0.21, y2 = FS * 0.93;
+      var bb0 = matText.getBBox();
+      var upV = Math.max(0, bb0.y - (-SLAB_H / 2 + 6)), downV = Math.max(0, SLAB_H / 2 - 6 - (bb0.y + bb0.height));
+      var boxPts = slabLabelObstacles(), rayPts = slabRayObstacles(false, 40), normPts = slabRayObstacles(true, 40);
+      var tiers = [boxPts.concat(rayPts, normPts), boxPts.concat(rayPts), boxPts];
+      var spot = { x: lx, y: 0 }, found = false, foundTier = 3;
+      for (var ti = 0; ti < tiers.length && !found; ti++) {
+        var obstacles = tiers[ti], cands = [];
+        for (var dx = 0; dx <= 2 * maxL + 0.1; dx += 8) {
+          [lx - sideSign * dx, lx + sideSign * dx].forEach(function (c) { if (Math.abs(c) <= maxL + 0.1) cands.push(c); });
         }
-        if (best) lx = best.x;
-        else {
-          /* the box covers the middle of the slab and no spot beside it is wide enough: keep the first spot and draw the
-             label above the box (its halo keeps it readable) instead of leaving it under the box */
-          gMat.appendChild(matText);
+        var ys = [0];
+        /* the last tier (the box alone) is the old rule: along the slab only */
+        if (ti < tiers.length - 1) for (var dv = 4; dv <= Math.max(upV, downV) + 0.1; dv += 4) { if (dv <= downV + 0.1) ys.push(dv); if (dv <= upV + 0.1) ys.push(-dv); }
+        /* nearest first: along the slab before up or down */
+        var tries = [];
+        cands.forEach(function (c) { ys.forEach(function (v) { tries.push({ x: c, y: v, d: Math.abs(c - lx) + 2 * Math.abs(v) }); }); });
+        tries.sort(function (p, q) { return p.d - q.d; });
+        for (var k = 0; k < tries.length; k++) if (labelClear(tries[k].x, tries[k].y, obstacles)) { spot = tries[k]; found = true; break; }
+        if (found) foundTier = ti;
+      }
+      /* on paper only (the observation sheet's picture), a label no spot inside can keep clear of the rays and normals goes just
+         outside the slab, above or below it, clear of the rays, the normals, the box and both handles and inside the
+         picture; the stage keeps it inside the slab, where a teacher dragging the box expects it */
+      if (PAPER && foundTier > 0) {
+        var far = boxPts.concat(slabRayObstacles(false, 400), slabRayObstacles(true, 400), slabHandleObstacles());
+        var outTries = [], below = SLAB_H / 2 + 8 - bb0.y, above = -SLAB_H / 2 - 8 - (bb0.y + bb0.height);
+        for (var ox = 0; ox <= SLAB_W / 2 + 0.1; ox += 8) {
+          [lx - sideSign * ox, lx + sideSign * ox, -lx - sideSign * ox, -lx + sideSign * ox].forEach(function (c) {
+            [below, above, below + 16, above - 16].forEach(function (v, j) { outTries.push({ x: c, y: v, d: Math.abs(c - lx) + 40 * j }); });
+          });
+        }
+        outTries.sort(function (p, q) { return p.d - q.d; });
+        for (var ok2 = 0; ok2 < outTries.length; ok2++) {
+          if (labelClear(outTries[ok2].x, outTries[ok2].y, far) && inPicture(outTries[ok2].x, outTries[ok2].y)) { spot = outTries[ok2]; found = true; foundTier = -1; break; }
         }
       }
-      t1.setAttribute('x', r2(lx)); t2.setAttribute('x', r2(lx));
-      function labelClear(x) {
+      if (!found) { spot = { x: lx, y: 0 }; gMat.appendChild(matText); }
+      matText.setAttribute('data-place', foundTier === -1 ? 'outside' : 'inside');
+      setLabel(spot.x, spot.y);
+      function setLabel(x, v) {
         t1.setAttribute('x', r2(x)); t2.setAttribute('x', r2(x));
-        var bb = matText.getBBox(), pad = 6;
-        return !obstacles.some(function (q) { return q.x > bb.x - pad && q.x < bb.x + bb.width + pad && q.y > bb.y - pad && q.y < bb.y + bb.height + pad; });
+        t1.setAttribute('y', r2(y1 + v)); t2.setAttribute('y', r2(y2 + v));
+      }
+      /* the text's box at (x, v), every corner inside the picture (10 px in from its edge) */
+      function inPicture(x, v) {
+        var ca = Math.cos(S.slab.angle * Math.PI / 180), sn = Math.sin(S.slab.angle * Math.PI / 180);
+        return [[bb0.x + x, bb0.y + v], [bb0.x + bb0.width + x, bb0.y + v], [bb0.x + x, bb0.y + bb0.height + v], [bb0.x + bb0.width + x, bb0.y + bb0.height + v]].every(function (q) {
+          var X = S.slab.c.x + q[0] * ca - q[1] * sn, Y = S.slab.c.y + q[0] * sn + q[1] * ca;
+          return X >= 10 && X <= W - 10 && Y >= 10 && Y <= H - 10;
+        });
+      }
+      /* the text's box at (x, v): the box measured at (0, 0), moved (the tspans only move) */
+      function labelClear(x, v, obstacles) {
+        var l = bb0.x + x - 6, r = bb0.x + bb0.width + x + 6, t = bb0.y + v - 6, b = bb0.y + bb0.height + v + 6;
+        return !obstacles.some(function (q) { return q.x > l && q.x < r && q.y > t && q.y < b; });
       }
     } else {
       placeMaterial(b, g, name, nLine);
@@ -476,8 +518,36 @@
     }
     var d = dir(), hb = handlePoint();
     for (var t = 0; t <= 1.001; t += 0.1) add(S.box.x - d.x * (BOX_L / 2 + HANDLE_BACK * t), S.box.y - d.y * (BOX_L / 2 + HANDLE_BACK * t));
-    for (var q = 0; q < 8; q++) add(hb.x + 13 * Math.cos(q * Math.PI / 4), hb.y + 13 * Math.sin(q * Math.PI / 4));
+    /* the handle to its focus ring (18), densely enough that a label moved up or down cannot slip between two points */
+    for (var q = 0; q < 24; q++) [6, 13, 18].forEach(function (r) { add(hb.x + r * Math.cos(q * Math.PI / 12), hb.y + r * Math.sin(q * Math.PI / 12)); });
     return out.filter(function (p) { return Math.abs(p.x) < SLAB_W / 2 + 40 && Math.abs(p.y) < SLAB_H / 2 + 40; });
+  }
+  /* points sampling the drawn rays (normals false) or the drawn normals (true), every 4 px, in the slab's own frame:
+     what placeMaterial keeps the prism's and the semicircle's label clear of, for the slab's */
+  function slabRayObstacles(normals, margin) {
+    var out = [], sa = -S.slab.angle * Math.PI / 180, segs = [];
+    if (!normals) segs = S.trace.segments.filter(function (sg) { return sg.kind === 'main'; });
+    else if (S.normals) hitsOfMiddle().forEach(function (k, i) {
+      if (k.kind === 'back') return;
+      var L = i === S.sel ? 120 : 70;
+      segs.push({ x0: k.point.x - k.normal.x * L, y0: k.point.y - k.normal.y * L, x1: k.point.x + k.normal.x * L, y1: k.point.y + k.normal.y * L });
+    });
+    segs.forEach(function (sg) {
+      var len = Math.hypot(sg.x1 - sg.x0, sg.y1 - sg.y0), n = Math.max(1, Math.ceil(len / 4));
+      for (var i = 0; i <= n; i++) {
+        var dx = sg.x0 + (sg.x1 - sg.x0) * i / n - S.slab.c.x, dy = sg.y0 + (sg.y1 - sg.y0) * i / n - S.slab.c.y;
+        var x = dx * Math.cos(sa) - dy * Math.sin(sa), y = dx * Math.sin(sa) + dy * Math.cos(sa);
+        if (Math.abs(x) < SLAB_W / 2 + margin && Math.abs(y) < SLAB_H / 2 + margin) out.push({ x: x, y: y });
+      }
+    });
+    return out;
+  }
+  /* the slab's own turning handle (and its arm), in the slab's frame: a label outside the slab keeps clear of it */
+  function slabHandleObstacles() {
+    var out = [], l = handleLocal('slab');
+    for (var q = 0; q < 12; q++) out.push({ x: l.x + 18 * Math.cos(q * Math.PI / 6), y: l.y + 18 * Math.sin(q * Math.PI / 6) });
+    for (var t = 0; t <= 34; t += 4) out.push({ x: l.x - t, y: l.y });
+    return out;
   }
   /* the prism's and the semicircle's material: level text, at whichever of a few spots is clearest of the rays, the
      normals, the selected hit's arcs and the handles (measured, not guessed). A spot wholly inside the block wins when
@@ -614,10 +684,11 @@
   function weakOpacity(I) { return Math.round(clamp(0.35 + 2.5 * I, 0.35, 0.9) * 100) / 100; }
   /* stage text: 28 logical px, or more when the picture is drawn under 6/7 of its size, so that it is 24 px as drawn
      (capped at 34, which a 1024 px wide window needs) */
-  var FS = 28;
+  var FS = 28, PAPER = false;
   function fitText() {
     var k = svg.getBoundingClientRect().width / W;
-    var fs = k > 0 ? clamp(Math.ceil(24 / k * 10) / 10, 28, 34) : 28;
+    /* on paper (PAPER, while the sheet's picture is copied) the base size: the sheet is the same size on any screen */
+    var fs = PAPER ? 28 : k > 0 ? clamp(Math.ceil(24 / k * 10) / 10, 28, 34) : 28;
     if (fs !== FS) { FS = fs; svg.style.setProperty('--rb-fs', fs + 'px'); }
   }
   function arcPath(c, r, a0, a1) {
@@ -1128,6 +1199,10 @@
     if (h0 && h0.kind !== 'back') setup.push({ label: 'Selected hit', value: 'incidence ' + M.degText(h0.thetaI) + (h0.kind === 'refract' ? ', refraction ' + M.degText(h0.thetaT) : h0.tir ? ', total internal reflection' : ', reflection ' + M.degText(h0.thetaR)) });
     var cols = ['Angle of incidence', 'Angle of reflection'];
     if (block) cols.push('Angle of refraction');
+    /* the picture is drawn for paper (PAPER: the base text size, and a slab label that leaves the slab rather than sit
+       on a ray) while the kit copies it, then the stage is drawn again as it was */
+    PAPER = true; render();
+    try {
     var sheet = SimKit.observationSheet({
       title: 'Light and mirrors: observation sheet' + (key ? ' (teacher’s key)' : ''),
       learningGoal: 'Light reflects off a surface at the same angle it arrives, and bends when it crosses into a material with a different refractive index. Every angle is measured from the normal.',
@@ -1140,6 +1215,7 @@
       tables: [{ caption: block ? 'From air into ' + matName.toLowerCase() + ' (n = ' + M.nText(n) + '); the last row is your own angle' : 'A plane mirror; the last row is your own angle',
         cols: cols, rows: sheetRows(key) }]
     });
+    } finally { PAPER = false; render(); }
     /* the grid on the left; the table and the formulas on the right; after the setup and the picture */
     var row = sh('div', 'rb-sheet-row');
     var grid = sh('div', 'rb-sheet-grid');
@@ -1183,7 +1259,13 @@
   $('preview').addEventListener('click', function () {
     if (buildPrint()) PrintKit.preview({ trigger: $('preview'), onPrint: function () { printIt(); } });
   });
-  window.addEventListener('beforeprint', function () { if (!fresh) buildPrint(); });
+  /* a stage with no layout (already in print media, as when a PDF is made by script) measures no text, so a sheet built
+     then would place its labels blind: keep the sheet already built, if there is one */
+  window.addEventListener('beforeprint', function () {
+    if (fresh) return;
+    if (!svg.getBoundingClientRect().width && $('printArea').querySelector('.sim-sheet')) return;
+    buildPrint();
+  });
 
   /* ── snapshot ── */
   $('shot').addEventListener('click', function () {

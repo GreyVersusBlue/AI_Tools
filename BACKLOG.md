@@ -14815,6 +14815,9 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
   and publisher / pages for an encyclopedia; a second model objected to "see the bibliography entry" for Chicago
   chapters, government documents, interviews and reference works, which CMOS 17 cites in a full note; two readers
   disagree on MLA 9 and a newspaper's initial "The" (kept) and on APA "p." before a newspaper page (left off).
+  MLA interview wording (AI-315, v856): kept "Personal interview." / "Interview by …", since no MLA 9 example was found
+  and MLA's own eighth-edition posts write "Interview. Conducted by …"; the form names that alternative under the fields.
+  Change it only with the ninth-edition handbook open.
   APA titles are kept as typed, with no sentence-case converter, because lowering a title would lower names; the form's
   hint says to type them in sentence case (decided in AI-295, HISTORY "APA titles: decided, not converted"; adding
   a converter to `formatAPA` is Devon's call).

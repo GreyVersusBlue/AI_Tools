@@ -9,6 +9,41 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-315 leftovers on 135, 148's sheet and 082's MLA interview (selector line code, AI-306 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v856, one above local main's v855; no decision numbers)
+
+**Where it stood, confirmed before building.** 135: in fullscreen before Reveal every row drew at the revealed cap (40 px at
+1280x720, `fitStage` capped at 5.6% of the height) and ended 285-343 px down a 720 px screen; the suite measured only revealed
+rows. 148: the sheet's picture is a copy of the stage, and at 1024x768 the stage draws its text at 33.4 logical px (`--rb-fs`), so
+in DejaVu the slab's "n = 1.52" was 157 units wide in a 300-unit slab and met the refracted ray (0.004 line heights apart on the
+stage; visible on the printed sheet). The label dodged only the ray box. 082: MLA interviews print "Personal interview." or
+"Interview by Sam Lee.".
+
+**What changed.** 135: before Reveal the cap is 8% of the height and 5% of the width (57 px at 1280x720, 86 at 1920x1080, 51 at
+1024x768); the binary search still shrinks a long row to fit, and Reveal goes back to the old cap. Every row before Reveal now ends
+578-660 px down at 1280x720 (both fonts). 148: the slab's label looks for a spot inside the slab clear of the rays, the normals and
+the box, sliding along it and up or down, then clear of the rays and the box, then the box alone (the old rule, including the
+raise above the box). On paper only (`PAPER`, set while the kit copies the picture) the text is the base 28 px whatever the
+screen, and a label that no inside spot keeps clear of the rays and normals goes just above or below the slab, clear of
+everything and inside the picture; the stage is drawn again as it was. `beforeprint` keeps a sheet already built when the stage
+has no layout (a script's `page.pdf()` fires it in print media, where the text cannot be measured; a real Ctrl+P fires it before
+the switch). 082: kept, with a one-line note under the interview form naming the other form.
+
+**Decision (the Operator's rule for conflicting sources).** The MLA Style Center's interview posts (2017, 2019) write
+"Interview. Conducted by Christine Stevens, 24-25 May 2016." and "Oral interview. By Rachel Green." and say they are eighth
+edition; Purdue OWL (no edition stated) writes "Personal interview."; no ninth-edition example was found (style.mla.org's
+interview pages at the obvious addresses 404). So no golden moved; the note says "MLA: some guides, among them MLA Style Center
+posts written for the eighth edition, write “Interview. Conducted by Sam Lee, 3 Sept. 2024.” …". A second model (Sonnet)
+checked the note: form and date style correct; it asked that the claim be scoped to the eighth-edition posts, which it now is.
+Change the entry only with the ninth-edition handbook open.
+
+**Tests.** `smoke-clues` checks all 40 rows before Reveal in fullscreen at three screens: 24 px or more, inside the stage, no
+overlap, no scroll, reaching 60% of the height, no smaller than after Reveal. `smoke-rb-lesson` builds the slab's sheet from
+three screens for every ray angle from -70 to 70 in glass, water and n = 2.50 and checks the label is 4 units or more from every
+ray, inside the picture, at 28 px, with the stage's label unchanged afterwards. `smoke-cite-page` checks the interview note shows
+on the interview only. **Not verified:** nothing printed on paper; the sweep was not run against the old page (the old measure,
+0.004 line heights at 1024x768 DejaVu, is the evidence); the label beside the slab on paper may touch a normal in a few states
+(the sweep counts them and asserts only the rays).
+
 ## AI-312 027 board fit for realistic names and circles of five and six (selector line code, AI-307 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v853; no decision numbers)
 
 **Where it stood, confirmed before building** (the verifier's checker rerun on local main, both fonts): with realistic names (up to
