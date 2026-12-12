@@ -9,6 +9,15 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-306 polish batch ML-85 (selector line code): 055, 135, 082, 057, 148 (2026-12-12, `CACHE_VERSION` v845; no decision numbers)
+
+- **055** On stage the revealed error list is never under 24 px (it was 21.6 at 1280x720). At that size it cannot sit beside the paragraph, so the revealed stage stacks: the fixed paragraph full width, the list under it in two columns, each why on the same line as its heading. Cost: the fixed paragraph is a little smaller at 1024x768 (floor 14 px held). `smoke-paragraph.mjs` asserts the 24 px floor at all three sizes, both fonts.
+- **135** On stage `fitStage()` finds the largest font (26 px up to 5.6% of the height) at which the row or word fits without scrolling, so the lower half is no longer empty: 1280x720 fonts 32-40 px, content reaching 577-664 of 720 (was 28 px). The text size now differs from row to row on stage. Suite asserts a floor and 70% fill, all sizes, both fonts.
+- **082** Chicago facts(): a source with a title or author but no publisher, place or date ends "N.d." (CMOS 17 14.144; `govdoc-person chicago` in golden-changes.json, Opus-checked: correct, no printed CMOS example of a standalone "N.d." recalled). MLA interview with month/day and no year no longer ends "Sept.." (`endDot`). `titleCase` comment corrected. `smoke-cite-printables.mjs` asserts the crafted `?citations=` list loaded. BACKLOG 082 now names the APA sentence-case decision. Left: Opus notes MLA 9 may word a self-conducted interview "Interview by the author"; the tool says "Personal interview" (unchanged, wording is Devon's call).
+- **057** On the projected result the picture sits in a right column beside the words: 477x335 at 1280x720 (was 193x136), 707x496 at 1920x1080, 423x298 at 1024x768; 2 pictures 4.4x, 3-4 share. `escapeAttr` now escapes & < > " '. Suites assert 36% of the screen height and the round trip.
+- **148** The slab's material label slides along the slab clear of a ray box dragged into it (6 px), and when the box fills the middle it is drawn above the box (`#material-top`). Sweep of 147 positions/angles in `smoke-ray-box.mjs`. Observation sheet retaken (unchanged wording).
+- Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-306/` (057-before/after, 148-slab-label-before/after, 148-observation-sheet-student). Did not verify: 055/135 on a real projector.
+
 ## AI-297 polish batch (selector line code, MASTER-LIST ML-85): 139, 140, 142, 143 and the sims' preview-adopter entries (2026-12-11, `CACHE_VERSION` v844, built as v838 and moved above main's v843 on merge)
 
 Verifier findings on four sims, each small. What was already fixed when this session looked, and was left alone: 139's
