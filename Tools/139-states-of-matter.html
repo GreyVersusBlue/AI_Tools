@@ -129,6 +129,14 @@
   /* narrower, the 320 px column wraps each readout onto two lines: the readouts go to the top of it (after a question,
      which veils them), so at 1024 by 768 they are all on screen and the heater below them still is (AI-278) */
   @media (max-width: 1199px) { #outs { order: -1; } }
+  /* and so 139 keeps its column beside the stage down to 821 px, where the kit puts it under the stage below 1100 px
+     (AI-316): under it, the readouts would be below the window at 1024 by 768. The cost: 28 px stage text draws at
+     20.2 px at 1024 by 768 (24.3 at 1280 by 720) */
+  @media (min-width: 821px) and (max-width: 1099px) {
+    .sim-app { grid-template-columns: minmax(0, 1fr) 320px; }
+    .sim-stage { width: min(100%, max(480px, calc((100vh - 12.5rem) * 1.5))); }
+    .sim-app.is-fullscreen .sim-stage { width: min(100%, calc((100vh - 1.5rem) * 1.5)); }
+  }
   #outs .sim-readouts { row-gap: 0.15rem; }
   .sm-limit { margin: 0; padding: 0.5rem 0.7rem; border: 2px solid var(--ink); border-radius: 8px; font-size: 1.2rem; font-weight: 600; }
   .sm-note { margin: 0; font-size: 1.1rem; color: var(--muted); }

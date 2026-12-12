@@ -20,7 +20,9 @@ with the plot: 70 px of graph at 1280x720. 143's tile numbers 10.4 px, masses 9.
 
 **What changed.** `sim-kit.css`: below 1100 px wide the column goes under the stage, which is as wide as the height leaves
 (16rem for header and toolbar), never under 780 px (28 px draws at 24.3) and never wider than the window, in fullscreen too
-(the column's top shows under it). A page that sizes its own stage keeps its rule (095 and 104 have a caption). 149's own column
+(the column's top shows under it). A page that sizes its own stage keeps its rule (095 and 104 have a caption). **139 opts out** (821-1099 px keeps the
+column beside the stage): its lesson suite holds every readout on screen at 1024x768 (AI-278), which a column under the
+stage breaks, so its 28 px text stays 20.2 px at 1024x768. 149's own column
 rule now starts at 1100 px. `sim-kit.js`: `paint-order` is one of the copied properties (checked on all ten sims: 0 of N kept
 before, N of N after); `SimKit.plot` has `legendRows` (one legend line a series; default unchanged). 144: fullscreen with the
 plot from 1100 px wide is a grid, the picture left (800 px at 1280x720, words 24.9 px), the plot at 560x420 with `legendRows`

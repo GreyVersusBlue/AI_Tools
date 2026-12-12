@@ -14962,6 +14962,8 @@ hidden until Reveal, the seven presets (`StatesModel.PRESETS`), the `?sim=` shar
   numbers 20, the model notes 20, the titles 22 logical), 095 12.5, 102 15.6, 103 9.8 (its Punnett table), 104 14.9,
   106 15.6, 114 14.9, 126 17.3, 127 17.1 (128 draws on a canvas, not measured). Each picture is laid out for 18-22
   logical px; 28 needs each one laid out again, with its suite's overlap checks, a page at a time (an L row each).
+  139 also keeps its column beside the stage at 1024x768 (its readouts must all be on screen there, AI-278), so its
+  28 px text draws at 20.2 px at that size: the one sim the kit's 1024 layout could not lift.
 
 ### 140 — Forces & Motion
 
