@@ -369,6 +369,7 @@
   /* the narrow table: the role column only as wide as its longest word (a role wraps where a name already takes two lines) */
   .b-table.b-tight tbody th { width: 1%; }
   .b-table.b-tight th, .b-table.b-tight td { padding: 0 .3em; }
+  .b-card.b-scrolls { overflow-y: auto; }
   .b-card ul.b-flow { display: flex; flex-wrap: wrap; gap: 0 .4em; }
   .b-card ul.b-flow li { display: inline; }
   .b-card ul.b-flow li:not(:last-child)::after { content: "\00a0\00b7"; font-weight: 700; color: var(--muted); }
@@ -1784,7 +1785,7 @@
     // (names off) is a column per circle listing its roles; 'flow' (names off) is the cards with each card's roles on one wrapped
     // line. fitBoard() picks the first that fits the window, and pages the circles only when none does.
     var wide = window.matchMedia('(min-width: 1000px)');
-    var fit = { layout: 'cards', per: 0, page: 0 };
+    var fit = { layout: 'cards', per: 0, page: 0, scroll: false };
 
     function cardsFor(groups, together, withNames, flow) {
       groups.forEach(function (g) {
@@ -1862,7 +1863,7 @@
       table.appendChild(body);
       b.boardGroups.appendChild(table);
     }
-    function drawGroups(meeting, layout, per, page) {
+    function drawGroups(meeting, layout, per, page, scroll) {
       var groups = meeting.groups || [];
       var together = !!meeting.together;
       var withNames = b.boardNames.checked;
@@ -1870,12 +1871,28 @@
       var pages = per ? Math.ceil(groups.length / per) : 1;
       b.boardGroups.textContent = '';
       el.setAttribute('data-layout', layout);
-      b.boardPages.hidden = pages < 2;
-      b.boardPageNote.textContent = pages < 2 ? '' : 'Too many to fit on one screen: page ' + (page + 1) + ' of ' + pages;
+      b.boardPages.hidden = pages < 2 && !scroll;
+      b.boardPageNote.textContent = b.boardPages.hidden ? '' : 'Too many to fit on one screen: ' + (pages > 1 ? 'page ' + (page + 1) + ' of ' + pages + (scroll ? '. Scroll the circle for the rest.' : '') : 'scroll the circle for the rest.');
+      b.boardPrev.hidden = b.boardNext.hidden = pages < 2;
       b.boardPrev.disabled = page < 1;
       b.boardNext.disabled = page >= pages - 1;
       if (layout === 'table' || layout === 'table-tight' || layout === 'table-roles') tableFor(shown, together, layout !== 'table', layout === 'table-roles');
       else cardsFor(shown, together, withNames, layout === 'flow');
+      if (scroll) holdCard();
+    }
+    // AI-314: the last case, one circle alone that no way of drawing fits (six members with long names and long roles, own pace,
+    // at 1024x768). The circle's card scrolls inside itself, so the clock, the words and the keys stay where they are; the note
+    // says so, and the card can be focused and scrolled with the keyboard. Never smaller type: only the card's height is held.
+    function holdCard() {
+      var card = b.boardGroups.querySelector('.b-card');
+      if (!card) return;
+      var excess = el.scrollHeight - el.clientHeight;
+      if (excess <= 1) return;
+      card.style.maxHeight = Math.max(card.offsetHeight - excess, 72) + 'px';
+      card.classList.add('b-scrolls');
+      card.tabIndex = 0;
+      card.setAttribute('role', 'region');
+      card.setAttribute('aria-label', (card.querySelector('h3') ? card.querySelector('h3').textContent : 'Circle') + ', scrolls');
     }
     function fits() { return el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1; }
     // Measured, never guessed: each way of drawing is laid out and the stage's own scroll size read back. Every page of a
@@ -1902,12 +1919,15 @@
             if (all) chosen = { layout: tries[t], per: per === n ? 0 : per };
           }
         }
+        // nothing fits, not even one circle alone: one circle a page, the card scrolling inside itself (AI-314)
+        if (!chosen) chosen = { layout: b.boardNames.checked ? 'cards' : 'flow', per: n > 1 ? 1 : 0, scroll: true };
       }
       if (!chosen) chosen = { layout: 'cards', per: 0 };
       fit.layout = chosen.layout;
       fit.per = chosen.per;
+      fit.scroll = !!chosen.scroll;
       fit.page = Math.min(fit.page, chosen.per ? Math.ceil(n / chosen.per) - 1 : 0);
-      drawGroups(meeting, fit.layout, fit.per, fit.page);
+      drawGroups(meeting, fit.layout, fit.per, fit.page, fit.scroll);
       el.scrollTop = 0;
     }
     function turnPage(step) {
@@ -1917,7 +1937,7 @@
       var next = Math.max(0, Math.min(pages - 1, fit.page + step));
       if (next === fit.page) return;
       fit.page = next;
-      drawGroups(meeting, fit.layout, fit.per, fit.page);
+      drawGroups(meeting, fit.layout, fit.per, fit.page, fit.scroll);
       say('Page ' + (next + 1) + ' of ' + pages + '.');
     }
 

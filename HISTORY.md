@@ -9,6 +9,44 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-314 027 board: the last silent scroll, and AI-312's HISTORY lines corrected (selector line code, AI-312 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v855, one above local main's v854; no decision numbers)
+
+**Where it stood, confirmed before building.** The verifier's matrix (kept in the scratch folder, `mine.mjs`) and a one-circle probe
+on main's page: a circle with more members than a screen holds at 24 px (20 members with 38-letter names and long custom roles, own
+pace) scrolled the whole stage with no note: 1053 px in 768 in the default fonts, 1744 in 768 in DejaVu, and in DejaVu the clock's
+bottom edge at 892 px (cut off). `fitBoard()` had nothing to try after one circle a page, and fell back to the cards and the
+stage's scroll, as its own comment admitted. At three circles of twelve the same: three pages, each one scrolling, the note "page 1 of 3" saying nothing about it.
+
+**What changed.** When nothing fits, not even one circle alone, `fitBoard()` now picks one circle a page (a single circle for one)
+with `scroll: true`; `holdCard()` measures how much the stage overflows and limits that card's height by exactly that, so the card
+scrolls inside itself (`overflow-y: auto`, `tabindex="0"`, `role="region"`, labelled "Group 1, scrolls") and the stage does not:
+the clock, the buttons, the words and the key hint stay on screen, and nothing is smaller than 24 px (no row was shrunk; the card is
+only given a height). The one-line note says it: "Too many to fit on one screen: scroll the circle for the rest." for one circle,
+"...: page 2 of 3. Scroll the circle for the rest." for several; the Previous/Next buttons are hidden when there is one page. A
+phone (under 1000 px wide), and six or more circles are unchanged (the cards and the stage's scroll, as before). This is the only code
+change; no storage key, share link or registry row was touched.
+
+**What was measured.** The AI-312 verifier's checker with one rule changed (text inside a `.b-scrolls` card is clipped on purpose;
+the card's own box is still held to the screen and to the other parts): 30- and 38-letter names, default and long roles, 1 to 5
+circles of 4 to 6, together and own pace, names on and off, every page, 1024x768 (both fonts), 1280x720 and 1920x1080 (both
+fonts): 1807 rows (302 + 389 at 1024x768, 284 + 332 at 1280x720, 246 + 254 at 1920x1080, default fonts + DejaVu), 0 failing cases; no row scrolls silently, the clock is on screen in every row. `smoke-board.mjs`
+gets the case (`npm run test:nsc-board`): one circle of 20 and three of 12 members, 38-letter names, long roles, own pace, at
+1024x768, plus one, three and five circles of six: the stage never scrolls, clock, card and key hint are on screen, text 24 px or more, the note is one line and
+names the scroll when the card scrolls, the card can be focused, every name is in some page, and the timer runs. It fails on
+main's page 10 ways in the default fonts and 14 in DejaVu (run and seen). Now 1009 passed in the default fonts, 1037 in DejaVu, 0 failed.
+Six members of 38-letter names at their own pace fit a page alone in the default fonts (paged, no scroll) and scroll in their card
+in DejaVu; both are held.
+
+**HISTORY.** The AI-312 entry above is corrected in place (three lines, and the verifier's record is the source): the suite's pass
+counts were 931 (default) and 943 (DejaVu), not 927 and 941; the layout of four and five circles is stated exactly (in the default
+fonts at 1024x768 four and five circles of four stay cards, names on and off); and what pages is described by the matrix, not by
+the one example. Commit a38994b3's message says "names-off separator spacing", but the commit changed only `HISTORY.md` and `sw.js`;
+the spacing (the `\00a0\00b7` separator in the names-off one-line roles) was in 5358ff27. History is not rewritten.
+
+**Not verified:** a real projector or a real keyboard-only pass over the scrolling card (the card takes focus and the arrow keys
+scroll it, as any scrollable region does; the suite checks the `tabindex` and the role, not the scrolling by key). Phones: the
+board under 1000 px is unchanged and still scrolls the stage. Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-314/` (`before-*` / `after-*`).
+
 ## AI-312 027 board fit for realistic names and circles of five and six (selector line code, AI-307 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v853; no decision numbers)
 
 **Where it stood, confirmed before building** (the verifier's checker rerun on local main, both fonts): with realistic names (up to
@@ -32,9 +70,23 @@ page, a long role or name wraps inside its group card.
 
 **What fits, measured** (`smoke-board.mjs`, 30 invented names of 7 to 18 letters, the six default roles, together and at their own
 pace): one to five circles of four, five or six, names on and off, at 1024x768, 1280x720 and 1920x1080, in the default fonts and in
-DejaVu Sans, all on one screen with no scroll and no pages. 1920x1080 stays cards; up to three circles are cards at every size;
-four or five circles are the table at 1280x720 and 1024x768. Tightest: five circles of six at their own pace at 1024x768 in DejaVu
-(the narrow table, 768 of 768). What pages: 38-letter names with long custom roles (five circles of five: three pages at 1280x720 in DejaVu).
+DejaVu Sans, all on one screen with no scroll and no pages. 1920x1080 stays cards; up to three circles are cards at every size.
+Four and five circles, exactly (read off the suite's layout table, names on / names off): at 1280x720 they are the table / the
+cards with one wrapped line of roles, in both fonts (own-pace five of six in DejaVu: the narrow table / the table of roles); at
+1024x768 in the default fonts four and five circles *of four* stay cards (names on and off), and four or five of five or six are
+the table / the one-line-roles cards; at 1024x768 in DejaVu four of four and five of four are the table with names on and cards with
+names off. Tightest: five circles of six at their own pace at 1024x768 in DejaVu (the narrow table, 768 of 768).
+**What pages, read off the AI-312 verifier's matrix (names of 9, 18, 30 and 38 letters, default and long roles, 1 to 5 circles of
+4 to 6; this entry first said only "38-letter names with long custom roles", which understated it):** the circles go on pages when
+none of the layouts fits, and that is not only a 38-letter case. 18-letter names with long custom roles page at 1280x720 for four
+circles of six and five circles of five or six (two or three pages), and at 1024x768 from three circles of six; 30- and 38-letter
+names page with the *default* roles from five circles of five at 1280x720 (two pages) and four or five circles of five or six at
+1024x768; with names off, long roles and five circles of six at their own pace page in two (the table of roles) at 1280x720 and
+1024x768 whatever the names are; at 1920x1080 only five circles of six with 30- or 38-letter names page (two). The 30 names the
+suite uses are 7 to 18 letters, mostly shorter; thirty names that are *all* 18 letters (the verifier's second set) page for five
+circles of six at their own pace at 1024x768 in DejaVu (two pages, the narrow table), so "1 to 5 circles of 4 to 6 fit one screen" is
+true of names up to about 12 letters on average, not of every 18-letter name. The AI-314 entry above has the last case, one
+circle too long for any page, which the first version of this board left scrolling the whole stage.
 **Cost:** in the narrow table a name longer than its column (DejaVu at 1024x768: "Montgomery", "Featherstone") breaks inside the
 word; the whole name is shown.
 
@@ -44,8 +96,10 @@ and name on the board exactly once; the table's structure (headers with `scope`,
 names off shows no name in either layout; under 1000 px the cards come back; the paged case's note, buttons, keys, announcement
 and running timer; the page not scrolling sideways at 360, 1024 and 1280 with long roles, board shut and open. The four-circle
 meeting the suite opens first is checked at 1920x1080, where it is cards (at 1280x720 the cards do not fit, so the board now draws it as the table).
-Against the old page: 79 failures (run and seen). Now 927 passed in the default fonts, 941 in DejaVu (more pages in the long case),
-0 failed. The verifier's checker: 0 of 221 rows failing in both fonts (was 50 and 72).
+Against the old page: 79 failures (run and seen). Now 931 passed in the default fonts, 943 in DejaVu (more pages in the long case; this line first said 927 and 941, wrong, corrected by AI-314),
+0 failed. The verifier's checker: 0 of 221 rows failing in both fonts (was 50 and 72). Commit a38994b3's message
+says it also fixed "names-off separator spacing", but it changed only HISTORY.md and sw.js (the spacing was in 5358ff27); git
+history is not rewritten, this line is the correction.
 Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-312/` (`before-*` / `after-*`, default and DejaVu). Not verified: a real projector.
 
 ## AI-310 (selector line code): 149 Circuit Builder's reduced-motion labels carry the current on every preset, and Play is off under reduced motion (the AI-304 verifier's FAIL, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v852, one above local main's v851; no decision numbers)
