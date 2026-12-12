@@ -20,7 +20,7 @@ stage; visible on the printed sheet). The label dodged only the ray box. 082: ML
 
 **What changed.** 135: before Reveal the cap is 8% of the height and 5% of the width (57 px at 1280x720, 86 at 1920x1080, 51 at
 1024x768); the binary search still shrinks a long row to fit, and Reveal goes back to the old cap. Every row before Reveal now ends
-578-660 px down at 1280x720 (both fonts). 148: the slab's label looks for a spot inside the slab clear of the rays, the normals and
+470-636 px down at 1280x720 (544-627 in DejaVu; 53-57 px text), 704-1016 of 1080 at 1920x1080. 148: the slab's label looks for a spot inside the slab clear of the rays, the normals and
 the box, sliding along it and up or down, then clear of the rays and the box, then the box alone (the old rule, including the
 raise above the box). On paper only (`PAPER`, set while the kit copies the picture) the text is the base 28 px whatever the
 screen, and a label that no inside spot keeps clear of the rays and normals goes just above or below the slab, clear of
