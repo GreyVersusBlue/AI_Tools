@@ -253,7 +253,7 @@ try {
       const z = +t.getAttribute('data-z'), e = AtomData.byZ(z), r = t.querySelector('.ab-tile-bg');
       const texts = [...t.querySelectorAll('text')].map(x => x.textContent);
       return { z, role: t.getAttribute('role'), tab: t.getAttribute('tabindex'), label: t.getAttribute('aria-label'), texts,
-        want: [String(z), e.symbol, e.massText],
+        want: [String(z), e.symbol, e.mass.toFixed(1)],
         place: Math.abs(+r.getAttribute('x') - (g.TX0 + (e.group - 1) * g.PX + 0.8)) < 0.01 && Math.abs(+r.getAttribute('y') - (g.TY0 + (e.period - 1) * g.PY)) < 0.01,
         inSvg: (b => b.left >= sr.left && b.right <= sr.right + 0.5 && b.bottom <= sr.bottom + 0.5)(r.getBoundingClientRect()), k };
     });
@@ -261,7 +261,7 @@ try {
   eq(table.length, 36, 'the table has 36 tiles');
   eq(table.map(t => t.z), Array.from({ length: 36 }, (_, i) => i + 1), 'the tiles are in reading order in the page (H, He, Li, ... Kr)');
   eq(table.filter(t => t.role !== 'button' || t.tab !== '0').map(t => t.z), [], 'every tile is a button in the tab order');
-  eq(table.filter(t => JSON.stringify(t.texts) !== JSON.stringify(t.want)).map(t => t.z + ': ' + t.texts), [], 'every tile shows its atomic number, symbol and atomic mass');
+  eq(table.filter(t => JSON.stringify(t.texts) !== JSON.stringify(t.want)).map(t => t.z + ': ' + t.texts), [], 'every tile shows its atomic number, symbol and atomic mass (to one decimal place)');
   eq(table.filter(t => !t.place).map(t => t.z), [], 'every tile is where its period and group put it');
   eq(table.filter(t => !t.inSvg).map(t => t.z), [], 'every tile is inside the picture');
   eq(table[10].label, 'Sodium, Na, atomic number 11, atomic mass 22.990 u, alkali metal', 'a tile names itself (sodium)');
@@ -427,7 +427,7 @@ try {
           const svg = document.getElementById('svg'), sr = svg.getBoundingClientRect(), k = sr.width / 900, g = window.ab.geometry;
           const box = (x, y, wd, ht) => ({ left: sr.left + x * k, top: sr.top + y * k, right: sr.left + (x + wd) * k, bottom: sr.top + (y + ht) * k });
           const BIG = ['ab-symbol', 'ab-sup', 'ab-name', 'ab-kind', 'ab-key', 'ab-count', 'ab-empty', 'ab-note', 'ab-info', 'ab-tsym'];
-          const SMALL = { 'ab-tz': 10, 'ab-tmass': 9 };   /* a tile's atomic number and mass: small print, with these floors */
+          const SMALL = { 'ab-tz': 16, 'ab-tmass': 16 };   /* a tile's atomic number and mass: 16 px and up (ML-85; were 10 and 9) */
           const texts = [...svg.querySelectorAll('text')].filter(t => t.textContent.trim() && !t.closest('defs')).map(t => ({ t, s: t.textContent, r: t.getBoundingClientRect(), px: parseFloat(getComputedStyle(t).fontSize) * k, big: BIG.some(c => t.classList.contains(c)), small: Object.keys(SMALL).filter(c => t.classList.contains(c)).map(c => SMALL[c])[0], tile: t.closest('.ab-tile') }));
           const out = [];
           const inside = (a, b, pad) => a.left >= b.left - pad && a.right <= b.right + pad && a.top >= b.top - pad && a.bottom <= b.bottom + pad;
@@ -441,7 +441,9 @@ try {
             if (!inside(x.r, where[1], 0.5)) out.push(`outside ${where[0]}: ${x.s}`);
           });
           for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
-            if (texts[i].tile && texts[i].tile === texts[j].tile) continue;
+            /* a tile's texts are held by their ink, below: each inside its own tile, and the tiles do not overlap. Their
+               font boxes (the line's full height) reach past a tile's edge since the tile numbers are 19 px (ML-85) */
+            if (texts[i].tile && texts[j].tile) continue;
             if (hit(texts[i].r, texts[j].r)) out.push('overlap: ' + texts[i].s + ' / ' + texts[j].s);
           }
           /* the regions do not overlap one another or any tile */

@@ -323,7 +323,7 @@ try {
           if (!inside(x.r, sr, 0.5)) bad.push(tag + ': outside the picture: ' + x.s);
           if (x.t.closest('#labels') && !inside(x.r, plot, 0.5)) bad.push(tag + ': a label outside the chart: ' + x.s);
           if (x.t.closest('#grid') && hit(x.r, { left: plot.left + 2 * k, right: plot.right - 22 * k, top: plot.top + 22 * k, bottom: plot.bottom - 2 * k })) bad.push(tag + ': a tick or axis title inside the chart: ' + x.s);
-          if (w === 1280 && x.px < (x.big || x.t.classList.contains('sd-axis') ? 24 : 16)) bad.push(tag + `: "${x.s}" is ${x.px.toFixed(1)} px as drawn`);
+          if (x.px < 24) bad.push(tag + `: "${x.s}" is ${x.px.toFixed(1)} px as drawn`);
         });
         for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) if (hit(texts[i].r, texts[j].r)) bad.push(tag + ': overlap: ' + texts[i].s + ' / ' + texts[j].s);
         /* no label sits on a handle */

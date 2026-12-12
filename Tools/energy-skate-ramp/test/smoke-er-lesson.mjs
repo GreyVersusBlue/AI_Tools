@@ -235,7 +235,7 @@ try {
           document.querySelectorAll('#points [data-point]').forEach(p => { if (document.getElementById('points').style.display !== 'none') { const r = p.querySelector('.er-dot').getBoundingClientRect(); if (r.left < area.left || r.right > area.right || r.top < area.top || r.bottom > area.bottom) out.push('a point outside the track area'); } });
           const plot = document.getElementById('plot').getBoundingClientRect(), stage = document.getElementById('stage').getBoundingClientRect();
           if (plot.left < stage.left - 0.5 || plot.right > stage.right + 0.5 || plot.bottom > stage.bottom + 0.5) out.push('the plot leaves the stage');
-          const plotFont = +window.er.plotFit.split('/')[1] * plot.width / 900;
+          const plotFont = +window.er.plotFit.split('/')[1] * plot.width / +window.er.plotFit.split('/')[2];
           return { out, small: texts.filter(x => x.px < 24).map(x => `"${x.s}" ${x.px.toFixed(1)} px`), plotFont };
         });
         m.out.forEach(o => bad.push(`${w}x${h} ${sc}${marks ? ' marks' : ''}: ${o}`));
@@ -262,13 +262,24 @@ try {
       const st = document.getElementById('stage').getBoundingClientRect(), pl = document.getElementById('plot').getBoundingClientRect();
       const svg = document.getElementById('svg'), k = svg.getBoundingClientRect().width / 900;
       const px = Math.min(...[...svg.querySelectorAll('text')].filter(t => t.textContent.trim() && t.getBoundingClientRect().width > 0).map(t => parseFloat(getComputedStyle(t).fontSize) * k));
-      return { full: document.getElementById('simApp').classList.contains('is-fullscreen'), stageBottom: st.bottom, plotTop: pl.top, plotBottom: pl.bottom, plotH: pl.height, vh: innerHeight,
-        picPx: px, plotPx: +window.er.plotFit.split('/')[1] * pl.width / 900, fit: window.er.plotFit };
+      const [lh, font, lw] = window.er.plotFit.split('/').map(Number), sk = pl.width / lw, rows = lw !== 900;
+      /* the graph's own height: the plot less the kit's margins for its words (SimKit.plot: top 1.7 font, or 1.25 a
+         legend line + 0.45 with legendRows; bottom 2.6 font) */
+      const graphH = (lh - font * (rows ? 1.25 * 3 + 0.45 : 1.7) - font * 2.6) * sk;
+      const sv = svg.getBoundingClientRect();
+      return { full: document.getElementById('simApp').classList.contains('is-fullscreen'), stageBottom: Math.max(st.bottom, sv.bottom), plotTop: pl.top, plotBottom: pl.bottom, plotH: pl.height, vh: innerHeight,
+        picPx: px, plotPx: font * sk, fit: window.er.plotFit, graphH, rows, side: pl.left >= sv.right - 0.5 };
     });
     ok(f.full && f.plotBottom <= f.vh + 0.5 && f.stageBottom <= f.vh + 0.5, `${w}x${h} fullscreen: the whole plot is on screen (plot ${f.plotTop.toFixed(0)}-${f.plotBottom.toFixed(0)}, screen ${f.vh})`);
     ok(f.plotH >= 140, `${w}x${h} fullscreen: the plot is ${f.plotH.toFixed(0)} px tall (it showed 94 px)`);
     ok(f.plotPx >= 24, `${w}x${h} fullscreen: the plot's words are ${f.plotPx.toFixed(1)} px (${f.fit})`);
-    if (w !== 1024) ok(f.picPx >= 24, `${w}x${h} fullscreen with the plot: the picture's words are ${f.picPx.toFixed(1)} px`);
+    /* ML-85 (AI-316): the picture's words 24 px at 1024x768 too (20.7), and from 1100 px wide the plot beside the
+       picture with 150 px or more of graph (70 px under it at 1280x720) */
+    ok(f.picPx >= 24, `${w}x${h} fullscreen with the plot: the picture's words are ${f.picPx.toFixed(1)} px`);
+    if (w >= 1100) {
+      ok(f.side && f.rows, `${w}x${h} fullscreen: the plot is beside the picture, its legend a line a series (${f.fit})`);
+      ok(f.graphH >= 150, `${w}x${h} fullscreen: the plot's graph is ${f.graphH.toFixed(0)} px tall (70 under the picture at 1280x720)`);
+    }
     await page.evaluate(() => { if (document.fullscreenElement) return document.exitFullscreen(); if (window.mounted.stage.exit) window.mounted.stage.exit(); });
     await settle(page, 200);
     eq(await page.evaluate(() => window.er.plotFit.split('/')[0]), '280', `${w}x${h}: out of fullscreen the plot is 280 logical px tall again`);

@@ -14955,8 +14955,13 @@ hidden until Reveal, the seven presets (`StatesModel.PRESETS`), the `?sim=` shar
 - **Not verified — the observation sheet on paper.** One page in the preview and in Chromium's PDF for every preset and
   three mystery substances, light and dark, both fonts; nothing printed.
 - **Left as it is — the particle box is 380x380, not the spec's 540x540** (the stage holds the box, the thermometer and the
-  curve side by side beside a 420 px controls column; HISTORY, AI-271), and at 1024x768 the picture's smallest text is
-  about 20 px as drawn (the 24 px rule is for 1280x720).
+  curve side by side beside a 420 px controls column; HISTORY, AI-271).
+- **Open — stage text under 24 px as drawn, here and in the sims built before the 24 px rule (AI-316, measured).** Since
+  v855 the kit draws a sim the same size at 1024x768 as at 1280x720 (the column goes under the stage below 1100 px), so
+  what is left is the same at both: the smallest stage text as drawn at 1280x720 is 139 17.3 px (axis and thermometer
+  numbers 20, the model notes 20, the titles 22 logical), 095 12.5, 102 15.6, 103 9.8 (its Punnett table), 104 14.9,
+  106 15.6, 114 14.9, 126 17.3, 127 17.1 (128 draws on a canvas, not measured). Each picture is laid out for 18-22
+  logical px; 28 needs each one laid out again, with its suite's overlap checks, a page at a time (an L row each).
 
 ### 140 — Forces & Motion
 
@@ -14999,6 +15004,9 @@ three parts shipped: part 1 2026-12-07 (AI-238, v777), part 2 2026-12-10 (AI-266
 draw your own, the energy plot, the six presets, the share link, the one-page observation sheet): see HISTORY.*
 
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+- **Left as it is — fullscreen with the plot at 1024x768** (AI-316). From 1100 px wide the plot sits beside the picture with
+  164 px of graph; at 1024 there is no room beside a picture whose words are 24 px, so it stays under it with about 70 px
+  of graph (picture and plot words 24 px or more).
 
 
 ### 141 — Food Web
@@ -15070,6 +15078,8 @@ and its preset, the one-page observation sheet with Preview, a ray box inside a 
 - **Not built — the spec's optional ray "sweep" and a `?sim=` link.** Neither is in the spec's "Done when". A link would be
   `SimKit.state` plus a registry `share` entry, an inline-sinks baseline line and the handoffs/rollover suites.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-147.
+- **Redundant now — the sheet's `paint-order` workaround** (three lines at the end of `buildSheet()`). The kit's copy has
+  kept `paint-order` since v855 (AI-316); the lines were left because AI-315 had 148 open. Delete them with 148's next change.
 
 ### 149 — Circuit Builder
 

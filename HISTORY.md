@@ -9,6 +9,37 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-316 sims at 1024x768, the kit's copy keeps a halo, 144's fullscreen plot, 143's tile numbers (selector line code, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v855; no decision numbers)
+
+**Where it stood, measured before building** (every sim's stage text as drawn, both fonts): at 1024x768 the stage sat beside
+the 320 px column at 650 px wide, so 28 px stage text drew at 20.2 px (140, 141, 142, 144, 146, 149 at 18.5; 148 had its own
+fix). The kit's `styledClone` dropped `paint-order`: in every sim with haloed text (095, 102, 114, 126, 127, 142, 143, 145, 148,
+149) every haloed text lost it in a snapshot and on the observation sheet (148 put it back on its sheet only). 144 in fullscreen
+with the plot: 70 px of graph at 1280x720. 143's tile numbers 10.4 px, masses 9.1 px. **What differed from the item:** "24 px at
+1280x720 as well" holds only for the sims built under the 24 px rule; nine older ones are under it at 1280 too (below).
+
+**What changed.** `sim-kit.css`: below 1100 px wide the column goes under the stage, which is as wide as the height leaves
+(16rem for header and toolbar), never under 780 px (28 px draws at 24.3) and never wider than the window, in fullscreen too
+(the column's top shows under it). A page that sizes its own stage keeps its rule (095 and 104 have a caption). 149's own column
+rule now starts at 1100 px. `sim-kit.js`: `paint-order` is one of the copied properties (checked on all ten sims: 0 of N kept
+before, N of N after); `SimKit.plot` has `legendRows` (one legend line a series; default unchanged). 144: fullscreen with the
+plot from 1100 px wide is a grid, the picture left (800 px at 1280x720, words 24.9 px), the plot at 560x420 with `legendRows`
+top right (164 px of graph), the controls under it, scrolling; the stage box is `display: contents` there. 143: tile number
+and mass 19 logical px (16.5 px drawn); **the mass on a tile is to one decimal place** (the only width that fits; the gap, the
+readouts and each tile's accessible name keep the full value; Sonnet checked all 36 roundings, no problems); Mg's tail made room
+for. 145: axis numbers 28 logical (24.3 px), the quantity axis's 0 and 100 anchored to stay off the price axis and the edge.
+
+**Assertions changed on purpose.** 143: tiles show `mass.toFixed(1)`, the small-print floors are 16 px (were 10 and 9), and two
+tiles' texts are no longer compared by font box (the box is taller than the 63 px tile; each tile's ink is held inside its
+tile, as before). 145: every stage text 24 px at every size (ticks had a 16 px floor). 144: the picture's words 24 px at
+1024x768 fullscreen too (was exempt), and from 1100 px the plot beside the picture with 150 px of graph. sim-kit smoke: the
+1024 and 1099 layout and a halo kept by class and by attribute.
+
+**Not done.** The older sims' text is under 24 px at 1280x720 and now at 1024 the same: 139 17.3, 095 12.5, 102 15.6, 103 9.8,
+104 14.9, 106 15.6, 114 14.9, 126 17.3, 127 17.1 (BACKLOG 139 lists them; each picture needs laying out again). 144 at
+1024x768 fullscreen keeps the plot under the picture (70 px of graph). 148's sheet workaround is now redundant but left (AI-315
+had 148 open). Nothing printed on paper; the snapshot PNGs were not looked at by eye, only their copies' computed paint-order.
+
 ## AI-312 027 board fit for realistic names and circles of five and six (selector line code, AI-307 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v853; no decision numbers)
 
 **Where it stood, confirmed before building** (the verifier's checker rerun on local main, both fonts): with realistic names (up to

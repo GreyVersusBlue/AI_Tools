@@ -53,6 +53,19 @@ try {
   ok(st0.bottom <= 720, 'the whole stage is on screen at 1280 by 720 (bottom ' + Math.round(st0.bottom) + ')');
   ok(await page.evaluate(() => [...document.querySelectorAll('#svg text')].every(t => parseFloat(getComputedStyle(t).fontSize) >= 18)), 'stage text is at least 18 logical px');
   eq(await page.getAttribute('#svg', 'role'), 'group', 'the svg that holds a handle is a group, not an img');
+  /* ML-85 (AI-316): below 1100 px wide the column goes under the stage, which keeps 780 px (28 px text draws at 24.3
+     px); at 1024 by 768 beside the column it was 650 px and drew 28 px text at 20.2 px */
+  for (const [vw, vh] of [[1024, 768], [1099, 768]]) {
+    await page.setViewportSize({ width: vw, height: vh });
+    await settle(page, 150);
+    const st = await box('#stage'), sd = await box('#side');
+    ok(st.w >= 779.5 && sd.y >= st.bottom - 0.5, `${vw}x${vh}: the stage is ${Math.round(st.w)} px wide and the column is under it (column top ${Math.round(sd.y)}, stage bottom ${Math.round(st.bottom)})`);
+  }
+  await page.setViewportSize({ width: 1100, height: 768 });
+  await settle(page, 150);
+  ok((await box('#side')).x >= (await box('#stage')).right - 0.5, '1100 px wide: the column is beside the stage again');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await settle(page, 150);
 
   /* ── it opens paused; Play runs on the browser's frames ── */
   eq(await L(), { running: false, time: 0, steps: 0, speed: 1 }, 'the page opens paused at time 0');
@@ -300,7 +313,7 @@ try {
   const refs = await page.evaluate(() => {
     const NS = 'http://www.w3.org/2000/svg';
     const style = document.createElement('style');
-    style.textContent = '.t-arrow { marker-end: url(#t-head); } .t-off { visibility: hidden; }';
+    style.textContent = '.t-arrow { marker-end: url(#t-head); } .t-off { visibility: hidden; } .t-halo { paint-order: stroke; stroke: #fff; stroke-width: 6px; }';
     document.head.appendChild(style);
     const host = document.createElement('div');
     host.innerHTML = '<svg xmlns="' + NS + '" viewBox="0 0 100 100"><defs>' +
@@ -309,7 +322,8 @@ try {
       '<path id="t-a" d="M10 10L90 10" stroke="#000" marker-end="url(#t-head)"/>' +
       '<path id="t-b" class="t-arrow" d="M10 50L90 50" stroke="#000"/>' +
       '<rect x="10" y="70" width="80" height="20" fill="url(#t-grad)"/>' +
-      '<text class="t-off" x="10" y="95">hidden</text></svg>';
+      '<text class="t-off" x="10" y="95">hidden</text><text class="t-halo" x="10" y="40">halo</text>' +
+      '<text paint-order="stroke" stroke="#fff" stroke-width="6" x="50" y="40">attr</text><text x="10" y="60">plain</text></svg>';
     document.body.appendChild(host);
     const sheet = SimKit.observationSheet({ title: 't', picture: host.firstChild });
     const copy = sheet.querySelector('.sim-sheet-picture svg');
@@ -324,12 +338,14 @@ try {
       attr: resolves(paths[0], 'marker-end'),
       byClass: resolves(paths[1], 'marker-end'),
       grad: resolves(copy.querySelector(':scope > rect'), 'fill'),
-      hidden: getComputedStyle(copy.querySelector('text')).visibility
+      hidden: getComputedStyle(copy.querySelector('text')).visibility,
+      /* a halo is painted stroke first: by a class or an attribute, the copy keeps the order (ML-85) */
+      halo: [...copy.querySelectorAll('text')].slice(1).map(t => getComputedStyle(t).paintOrder)
     };
     sheet.remove(); host.remove(); style.remove();
     return out;
   });
-  eq(refs, { attr: true, byClass: true, grad: true, hidden: 'hidden' }, 'a copy\'s marker-end (attribute or class) and gradient fill name its own renamed ids; a hidden-on-purpose node stays hidden');
+  eq(refs, { attr: true, byClass: true, grad: true, hidden: 'hidden', halo: ['stroke', 'stroke', 'normal'] }, 'a copy\'s marker-end (attribute or class) and gradient fill name its own renamed ids; a hidden-on-purpose node stays hidden; a halo keeps its paint order');
   // the Print button builds the sheet and calls print()
   await page.evaluate(() => { window.printed = 0; window.print = () => { window.printed++; }; window.panel.set('mass', 1.2); });
   await page.click('#print');
