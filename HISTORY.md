@@ -9,6 +9,50 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-297 polish batch (selector line code, MASTER-LIST ML-85): 139, 140, 142, 143 and the sims' preview-adopter entries (2026-12-11, `CACHE_VERSION` vVERSION)
+
+Verifier findings on four sims, each small. What was already fixed when this session looked, and was left alone: 139's
+"°C" no-break space, thermometer marks and readouts on screen at 1280x720 (AI-261/AI-278); 140's friction sentence ("times
+the normal force, which equals its weight on a level track", AI-269); 142's noon-height agreement at exactly 0 (one
+`noonKind()`, AI-264); 143's "Outer shell" for an ion (AI-265) and its picture text at 1280x720 (all 24 px or more).
+
+- **139: the mystery substance's points could be worked out.** The curve always started 20 degrees below the melting point
+  and ended 20 above the boiling point, so the start readout (and the top of the axis) named them. Now
+  `StatesModel.mystery(Tm, Tb, below, above)` carries two margins, each 10 to 30 in steps of 5, drawn by
+  `randomMargins()` every time the substance, a point or the mystery preset is chosen. The end is held to 320 C, the top
+  of the printed blank axes, so at a boiling point of 300 the margin above is 10 to 20 (a small leak at the very top,
+  accepted). The margins travel in `?sim=` (`l`, `u`); a link made before this has none and keeps 20 and 20, the curve it
+  was made with. Water is unchanged. `sm-model.test` has the margins and three new mutants; `smoke-sm-lesson` checks 30
+  choices vary and stay in range, the link round trip, the old-link default and the five layout pairs with margins. Its
+  header no longer claims a word box the sheet does not have.
+- **140: a hand-made `?sim=` with the push off and a release** opened with the push off but shared again as the push on.
+  `validate()` now drops a release when the push is off (there is nothing to let go), so the link round-trips.
+  The `inline-sinks-baseline.json` line for 140 moved next to 139's (the file's tail is otherwise still unsorted).
+- **142: presets set every setting their sentence talks about.** The four dates put the real tilt back (after "tilt 0" the
+  June solstice sentence was false); the Arctic Circle sets the real tilt and June 21 ("this is June 21, try December 21
+  too"); the March equinox says "nearly overhead at the equator", as September does (day 79 is 0.2 degrees S). The suite
+  starts every preset from a made-up tilt and checks each sentence's claim in the state it leaves. **Picture text is now 28
+  logical px** (24.3 px drawn at 1280x720; it was 20, 17.3 px), which moved things: the orbit's radius 190 to 170 and the
+  Polaris arrow left so "Dec 21" and "To Polaris" stay left of the divider, the solstice names lower, the close-up Earth
+  30 px right (CX 800), "Sunlight" above the rays while the Sun is up, "Sun below the horizon" as two lines. **The angle's
+  label** at 40 N near an equinox sat across the ground line (the wedge was clamped against the close-up's edge): it is now
+  placed by `placeAngle()`, which tries the bisector, then past the ground line's end, then beside the arc, testing the
+  label's ink (0.75 em above its baseline to just under it) against the ground, the ray it measures, the arrowheads and the
+  arc, and its whole box against the other words. The suite's layout grid (384 states, three sizes) now holds every
+  picture word at 24 px drawn at 1280x720 and the label off the ground line and its ray; it passed under both fonts.
+  At 1024x768 picture words are 20.2 px drawn (as on 139 and 148 before its `fitText`): not changed.
+- **143: CONTENT FIX.** The worksheet's third atom for boron, carbon, silicon and germanium was B3+, C4+, Si4+ and Ge4+,
+  which are not real ions (they bond covalently). `ionCharge()` is now 0 for them, so the third atom is another isotope,
+  one neutron off, as for the noble gases; carbon-12 (also the sheet with nothing on the board) now gives carbon-13.
+  Checked by a second model. **Fullscreen:** the side column was 1,527 px tall and only the first readout showed at 720;
+  in fullscreen the readouts come first and the column scrolls by itself (`smoke-atom-builder` checks all nine on screen at
+  1280x720). Not changed: 1024x768 picture text 20.2 px (the stage scale, same as the other sims).
+- **The sims' preview entries (Common #9).** 102, 114, 126, 128, 139, 140, 142, 143 and 144 print through
+  `SimKit.mountPrint`, which wires the preview itself, so none had a `smoke-preview-adopters` entry. Each now has one with
+  `kit: true` (the button class is `sim-btn`, the wiring is the one `mountPrint` call, the page calls no `PrintKit.preview`),
+  two presets each, one page in the preview and Chromium's PDF, light and dark, under both fonts.
+- Not verified: nothing printed on paper; no teacher has used the random margins.
+
 ## AI-294 S20 part 3 (selector line code): 148 Light & Mirrors gets the weak reflections, the periscope and the printed sheet (improvement list row 138, 2026-12-11, `CACHE_VERSION` v837, built as v834 and moved above AI-292's v834, AI-293's v835 and AI-295's v836 on merge; no decision numbers)
 
 The last of the spec's three parts. S20 is complete apart from two pieces the spec calls optional (below).
