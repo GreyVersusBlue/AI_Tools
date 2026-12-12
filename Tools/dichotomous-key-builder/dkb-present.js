@@ -176,7 +176,7 @@
         box.appendChild(el('p', 'ws-result-name', result));
         box.appendChild(el('p', 'ws-examples', ex.length ? 'Example specimens: ' + ex.join(', ') : 'No example specimens tagged under this result.'));
         var pics = pictures(ex);
-        if (pics) box.appendChild(pics);
+        if (pics) { box.classList.add('has-pics'); box.appendChild(pics); }
         if (specimen) {
           var listed = ex.some(function (x) { return x.toLowerCase() === specimen.name.toLowerCase(); });
           var m = el('p', 'ws-match ' + (listed ? 'yes' : 'no'),
@@ -228,6 +228,7 @@
         fig.appendChild(el('figcaption', 'ws-pic-name', name));
         row.appendChild(fig);
       });
+      if (row.children.length) row.setAttribute('data-count', String(row.children.length));
       return row.children.length ? row : null;
     }
 

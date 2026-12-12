@@ -185,6 +185,38 @@ for (const key of ['world', 'usa-48']) {
   await page.context().close();
 }
 
+/* ---- AI-308: a portrait world key labels the 180 degree meridian at the right edge, on a second row, inside the map ---- */
+for (const placement of ['beside', 'below']) {
+  const page = await prepPage(browser, BASE, { width: 1300, height: 950 });
+  await page.addInitScript(() => {
+    window.__grid = [];
+    const o = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (t, x, y) {
+      if (/°/.test(t) && y < 40) window.__grid.push({ t, x, y, w: this.measureText(t).width, cw: this.canvas.width });
+      return o.apply(this, arguments);
+    };
+  });
+  await page.goto(`${BASE}/Tools/046-blank-map-generator.html`, { waitUntil: 'networkidle' });
+  await settle(page, 600);
+  await page.evaluate(() => { window.__printCalls = 0; window.print = () => { window.__printCalls++; }; });
+  await loadMap(page, 'world', null);
+  await printSheets(await (async () => { await page.click('#btnWorksheet'); await page.selectOption('#wsType', 'coords'); return page; })(), { versions: '1', placement });
+  // the worksheet and its key draw the same grid: one copy of each label, longitudes only
+  const seen = new Set();
+  const g = (await page.evaluate(() => window.__grid)).filter(l => !/ [NS]$/.test(l.t) && !seen.has(l.t + l.x + l.y + l.cw) && seen.add(l.t + l.x + l.y + l.cw));
+  const east = g.filter(l => l.t === '180°').pop();
+  const topRow = g.filter(l => l.y < 20 && l !== east);
+  ok(!!east && east.x >= 0 && east.x + east.w + 8 <= east.cw, `${placement}: the east 180° label is drawn and inside the map (${JSON.stringify(east)})`);
+  // no two labels on one row overlap
+  const rows = new Map();
+  for (const l of g) { const k = l.cw + ':' + Math.round(l.y / 15); (rows.get(k) || rows.set(k, []).get(k)).push(l); }
+  let clash = 0;
+  for (const list of rows.values()) { list.sort((a, b) => a.x - b.x); for (let i = 1; i < list.length; i++) if (list[i].x < list[i - 1].x + list[i - 1].w + 4) clash++; }   // each label's box starts 4 px left of its text and is 8 px wider
+  ok(clash === 0, `${placement}: no two longitude labels overlap (${clash})`);
+  ok(topRow.length >= 8, `${placement}: the other meridians are still labelled (${topRow.length})`);
+  await page.context().close();
+}
+
 /* ---- 360 px: the page with the coordinates panel open does not scroll sideways (AI-300; run under DejaVu too) ---- */
 {
   const page = await prepPage(browser, BASE, { width: 360, height: 740 });

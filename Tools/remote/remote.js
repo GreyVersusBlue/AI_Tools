@@ -96,7 +96,7 @@
     var pad = $('pad');
     pad.textContent = '';
     buttons = [];
-    var groups = [], byName = {};
+    var groups = [], byName = Object.create(null);   // a group named "toString" is a group, not an Object method
     h.commands.forEach(function (c) {
       var g = c.group || '';
       if (!byName[g]) { byName[g] = []; groups.push(g); }

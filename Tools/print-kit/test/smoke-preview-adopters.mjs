@@ -1399,7 +1399,7 @@ const TOOLS = [
     // loaded and a first visit print the same sheet.
     n: '083', file: '083-propaganda-analysis-worksheet-generator.html', piece: '.poster-entry', paper: LETTER,
     buttons: [{ preview: 'previewPosterBtn', print: 'printPosterBtn', what: ' poster', label: 'Preview poster' }],
-    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewPosterBtn, onPrint: printSheet \}\)/],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewPosterBtn, onPrint: printSheet, onClose: function \(\) \{ built = false; \} \}\)/],
     store: s => s.doc ? [['propa:list', JSON.stringify([s.doc.name])], ['propa:current', s.doc.name], ['propa:data:' + s.doc.name, JSON.stringify(s.doc)]] : [],
     states: [
       { name: 'a first visit', doc: null, pages: [1] },

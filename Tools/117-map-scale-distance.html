@@ -137,7 +137,13 @@
   #printArea h1 { font-size: 15pt; margin: 0 0 .05in; }
   #printArea .meta { font-size: 10.5pt; margin: 0 0 .1in; }
   #printArea .msd-map { width: auto; max-width: 100%; max-height: 6in; margin: 0 auto; }
-  #printArea .sheet.many .msd-map { max-height: 4.4in; }
+  #printArea .sheet.many .msd-map { max-height: 5.2in; }
+  #printArea .sheet.many .pq { grid-template-columns: 1fr 1fr 1fr; gap: .06in .2in; }
+  #printArea .sheet.many .pq li { font-size: 10pt; }
+  /* a taller map is drawn smaller, so its words are set larger in the map's own units (about 10 pt on paper) */
+  #printArea .sheet.many .msd-map .bar-t { font-size: 32px; }
+  #printArea .sheet.many .msd-map .note-t { font-size: 26px; }
+  #printArea .sheet.many .msd-map .lbl { font-size: 34px; }
   #printArea .sheet.many .pq .line { min-height: .24in; }
   #printArea .key.many .msd-map { max-height: 2.3in; }
   #printArea .key.many .pk-table { font-size: 9pt; }
@@ -163,6 +169,8 @@
     .preview-grid, .stage-grid { grid-template-columns: 1fr; }
   }
 </style>
+<!-- the page's own paper tint showed as a grey band under a short sheet when background graphics were on -->
+<style media="print">html, body { background: #fff !important; }</style>
 </head>
 <body>
 <div class="wrap">

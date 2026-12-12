@@ -33,8 +33,8 @@ const WEST_1783 = ['Vermont', 'Kentucky', 'Tennessee', 'Ohio', 'Indiana', 'Illin
 // Only partly inside it: the Gulf coast below 31° N was Spanish West Florida, and Minnesota west of the river was not.
 const PART_1783 = ['Alabama', 'Mississippi', 'Minnesota'];
 // The purchase, by today's states.
-// Louisiana is solid: all of it west of the river, and New Orleans, were in the purchase; only the Florida Parishes
-// east of the river were Spanish West Florida (annexed in 1810).
+// Louisiana is solid: all of it west of the river, and New Orleans, were in the purchase; the Florida Parishes east of
+// the river were claimed under it but held by Spain, as West Florida, until 1810.
 const PURCHASE_WHOLE = ['Arkansas', 'Missouri', 'Iowa', 'Oklahoma', 'Kansas', 'Nebraska', 'South Dakota', 'Louisiana'];
 const PURCHASE_PART = ['North Dakota', 'Minnesota', 'Montana', 'Wyoming', 'Colorado', 'New Mexico', 'Texas'];
 
@@ -61,7 +61,7 @@ export const STARTER_PROJECTS = [
     page: 'widescreen',
     preset: 'usa-48', style: 'land', borders: true,
     blurb: 'Two time slices, 1783 and 1803, shaded on today’s state borders: the United States bought Louisiana from France in 1803.',
-    note: 'Today’s state borders, not the borders of the time. The United States bought Louisiana from France in 1803 for $15 million, about 828,000 square miles. The purchase’s western edge was never clearly drawn; hatched states are only partly inside it. Maine was part of Massachusetts until 1820, and West Virginia part of Virginia until 1863. In 1783 Kentucky was part of Virginia and Tennessee part of North Carolina, and Vermont was disputed, until the early 1790s. Alabama and Mississippi are hatched because their Gulf coast was Spanish West Florida. Louisiana is shaded whole, but its Florida Parishes, east of the Mississippi and north of Lake Pontchartrain, were Spanish West Florida too and were not in the purchase; the United States took them in 1810. Only small parts of Texas and New Mexico, at the purchase’s disputed southwestern edge, were in it, though both are hatched whole.',
+    note: 'Today’s state borders, not the borders of the time. The United States bought Louisiana from France in 1803 for $15 million, about 828,000 square miles. The purchase’s western edge was never clearly drawn; hatched states are only partly inside it. Maine was part of Massachusetts until 1820, and West Virginia part of Virginia until 1863. In 1783 Kentucky was part of Virginia and Tennessee part of North Carolina, and Vermont was disputed, until the early 1790s. Alabama and Mississippi are hatched because their Gulf coast was Spanish West Florida. Louisiana is shaded whole, but its Florida Parishes, east of the Mississippi and north of Lakes Maurepas and Pontchartrain, were Spanish West Florida too: the United States claimed them as part of the purchase, but Spain held them until 1810, when American settlers there rebelled and the United States took possession. Only small parts of Texas and New Mexico, at the purchase’s disputed southwestern edge, were in it, though both are hatched whole.',
     slices: [
       {
         name: '1783: the 13 states and the western border', year: 1783,

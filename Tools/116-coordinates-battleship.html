@@ -82,7 +82,10 @@
   .cb-team .ct { font-variant-numeric: tabular-nums; }
   .cb-mapbox { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0.4rem; }
   #board { display: block; max-width: 100%; width: auto; height: auto; max-height: calc(100vh - 230px); margin: 0 auto; }
-  #playStage.is-fullscreen #board { max-height: calc(100vh - 190px); }
+  /* full screen: the board is scaled to the screen (a fixed 1128 x 618 stayed small), and
+     fitLabels() sets --cb-fs so the axis and shot labels are 24 px on screen, not 15 */
+  #playStage.is-fullscreen .cb-mapbox { padding: 0.9rem 1.6rem; }
+  #playStage.is-fullscreen #board { width: 100%; height: calc(100vh - 262px); max-height: none; overflow: visible; }
   .cb-loading { padding: 3rem 1rem; text-align: center; color: var(--muted); }
 
   /* the board's drawing, on screen */
@@ -93,12 +96,12 @@
   #board .cb-grid.zero { stroke-width: 2.4; opacity: 1; }
   #board .cb-node { fill: var(--cb-grid); }
   #board .cb-frame { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
-  #board .cb-axis { font-size: 15px; font-weight: 600; fill: var(--ink); }
+  #board .cb-axis { font-size: var(--cb-fs, 15px); font-weight: 600; fill: var(--ink); }
   #board .cb-hit { fill: var(--cb-hit); stroke: var(--card); stroke-width: 2.5; }
   #board .cb-miss { fill: none; stroke: var(--ink); stroke-width: 4; }
   #board .cb-wait { fill: none; stroke: var(--accent-2); stroke-width: 3.5; stroke-dasharray: 5 4; }
   #board .cb-last { fill: none; stroke: var(--accent-2); stroke-width: 2.5; }
-  #board .cb-tag { font-size: 15px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+  #board .cb-tag { font-size: var(--cb-fs, 15px); font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
 
   .cb-log { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   .cb-log th, .cb-log td { text-align: left; padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--line); }
@@ -294,9 +297,9 @@ function drawBase(svg, b) {
   svg.appendChild(g);
   svg.appendChild(svgEl('rect', { x: x0.x, y: x0.y, width: b.w, height: b.h }, 'cb-frame'));
   const axis = svgEl('g', { 'aria-hidden': 'true' });
-  const text = (x, y, anchor, s) => { const t = svgEl('text', { x, y, 'text-anchor': anchor }, 'cb-axis'); t.textContent = s; axis.appendChild(t); };
-  for (const { lat, y } of b.latY) { text(x0.x - 7, y + 5, 'end', latLabel(lat)); text(x0.x + b.w + 7, y + 5, 'start', latLabel(lat)); }
-  for (const { lon, x } of b.lonX) { text(x, x0.y - 9, 'middle', lonLabel(lon)); text(x, x0.y + b.h + 21, 'middle', lonLabel(lon)); }
+  const text = (x, y, anchor, s, edge) => { const t = svgEl('text', { x, y, 'text-anchor': anchor, 'data-edge': edge }, 'cb-axis'); t.textContent = s; axis.appendChild(t); };
+  for (const { lat, y } of b.latY) { text(x0.x - 7, y + 5, 'end', latLabel(lat), 'l'); text(x0.x + b.w + 7, y + 5, 'start', latLabel(lat), 'r'); }
+  for (const { lon, x } of b.lonX) { text(x, x0.y - 9, 'middle', lonLabel(lon), 't'); text(x, x0.y + b.h + 21, 'middle', lonLabel(lon), 'b'); }
   svg.appendChild(axis);
 }
 
@@ -317,13 +320,43 @@ function drawShots() {
     const shot = svgEl('g', { 'data-shot': i, 'data-result': s.result || 'wait' });
     if (i === last) shot.appendChild(svgEl('circle', { cx: p.x, cy: p.y, r: 18 }, 'cb-last'));
     shot.appendChild(svgEl('circle', { cx: p.x, cy: p.y, r: s.result === 'hit' ? 11 : 10 }, s.result === 'hit' ? 'cb-hit' : s.result === 'miss' ? 'cb-miss' : 'cb-wait'));
-    const t = svgEl('text', { x: p.x + 15, y: p.y - 12 + n * 17 }, 'cb-tag');
+    const t = svgEl('text', { x: p.x + 15, y: p.y - 12, 'data-py': p.y, 'data-n': n }, 'cb-tag');
     t.textContent = (s.by + 1) + ' ' + (s.result === 'hit' ? 'hit' : s.result === 'miss' ? 'miss' : '?');
     shot.appendChild(t);
     g.appendChild(shot);
   });
   svg.appendChild(g);
+  fitLabels();
 }
+
+/* On screen the board's labels are 15 units; full screen scales the board, so the unit is
+   made bigger until the label is 24 px as drawn. A label that would then touch the one before
+   it on its edge is left off (the grid line stays; the labels are aria-hidden anyway), and a
+   second shot at the same crossing stacks its tag above the first, a line apart. */
+function fitLabels() {
+  const svg = $('board');
+  const vb = svg.viewBox && svg.viewBox.baseVal;
+  const r = svg.getBoundingClientRect();
+  if (!vb || !vb.width || !r.width || !r.height) return;
+  const full = $('playStage').classList.contains('is-fullscreen');
+  const scale = Math.min(r.width / vb.width, r.height / vb.height);
+  const fs = full ? Math.max(15, Math.ceil(240 / scale) / 10) : 15;
+  svg.style.setProperty('--cb-fs', fs + 'px');
+  svg.querySelectorAll('.cb-tag').forEach(t => {
+    t.setAttribute('y', Number(t.dataset.py) - 12 - Number(t.dataset.n) * (fs + 3));
+  });
+  for (const edge of ['l', 'r', 't', 'b']) {
+    let kept = null;
+    svg.querySelectorAll('.cb-axis[data-edge="' + edge + '"]').forEach(t => {
+      t.removeAttribute('display');
+      const b = t.getBBox();
+      const gap = edge === 't' || edge === 'b' ? 6 : 2;
+      const clash = kept && (edge === 't' || edge === 'b' ? b.x < kept.x + kept.width + gap : b.y < kept.y + kept.height + gap);
+      if (clash) t.setAttribute('display', 'none'); else kept = b;
+    });
+  }
+}
+if (window.ResizeObserver) new ResizeObserver(() => fitLabels()).observe($('board'));
 
 async function drawBoard() {
   if (!boundsTable) boundsTable = await loadBounds();

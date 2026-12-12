@@ -82,6 +82,9 @@
   button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
   button.danger { background: var(--card); color: var(--err); border-color: var(--err); }
   button.danger:hover { background: var(--err); color: var(--status-ink); }
+  /* a button that cannot be pressed must not look pressable (Back on the first sentence) */
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.secondary:disabled:hover { background: var(--card); border-color: var(--line-strong); }
   button.small { padding: .2rem .5rem; font-size: .76rem; }
   button.full { width: 100%; }
   .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; }
@@ -201,7 +204,9 @@
   .proj-sort { display: flex; gap: 1.2rem; flex-wrap: wrap; align-items: center; }
   .proj-stage button { font-size: 1.6rem; padding: .6rem 1.4rem; border-radius: 10px; }
   .proj-sort button.sort-choice { min-width: 10rem; }
-  .proj-sort button.sort-choice[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  /* the chosen answer is a framed card with a dot, not a filled button: the filled accent is Reveal's */
+  .proj-sort button.sort-choice[aria-pressed="true"] { background: var(--card-2); color: var(--ink); border: 4px solid var(--accent); font-weight: 700; padding: calc(.6rem - 3px) calc(1.4rem - 3px); }
+  .proj-sort button.sort-choice[aria-pressed="true"]::before { content: "\25CF  "; color: var(--accent); }
   .proj-sort button.sort-choice.is-answer { outline: 5px solid var(--accent-2); outline-offset: 4px; }
   .proj-sort button.sort-choice.is-answer::after { content: " \2713"; }
   .proj-reveal-line { margin: 0; font-size: 2rem; font-weight: 700; min-height: 2.6rem; }
