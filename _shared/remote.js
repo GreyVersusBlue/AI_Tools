@@ -47,9 +47,9 @@
 
    THE WIRE. A message is JSON text through RemoteChannel, every one with a
    `t` no tool's own vocabulary uses:
-       host -> phone  { t:'hello', v:1, title, commands, stateView, state }
-                      { t:'state', state }   { t:'ack', id, ok }
-       phone -> host  { t:'cmd', id, arg? }
+       host -> phone  { t:'hello', v:1, title, commands, stateView, state, step }
+                      { t:'state', state, step }   { t:'ack', id, ok, step, stale? }
+       phone -> host  { t:'cmd', id, arg?, step }
        both ways      { t:'ping' }  { t:'pong' }
    Input from the other device is untrusted, both ways. The host runs a command
    only if its `id` is one it declared and its `arg` fits the declaration
@@ -58,24 +58,47 @@
    writes them with textContent. State values are strings, finite numbers,
    booleans or null; nothing else crosses.
 
+   THE STEP (Devon, 2026-12-12: "the board enforces the step"). The board
+   numbers its state: `step` starts at 0 and goes up by one every time a
+   command runs, and every time the tool's own `stepKey()` (what a command's
+   meaning depends on: the segment, the screen, running or not; never the
+   ticking clock) comes out different. Every hello and state carries it; the
+   phone sends back the step it was showing with each command. A command for
+   any other step (a double tap, a press made while the teacher changed
+   something at the board, an old message arriving late) is REFUSED: nothing
+   runs, the phone gets { t:'ack', ok:false, stale:true, step: <the board's> }
+   and the state. The phone shows "Waiting for step N", greys its pad, ignores
+   any state older than the newest it has seen, and comes back as soon as the
+   board's step N arrives. `Remote.steps(keyFn)` (the board's counter) and
+   `Remote.follow()` (the phone's) are the same two pieces 004, 010 and 087
+   use in their own vocabularies.
+
    THE API.
        Remote.host(opts) -> controller, synchronously; its first code is
          ready when `controller.ready` resolves (and onOffer fires).
          opts: title, commands, stateView, state(), onCommand(id, arg),
                heartbeatMs (3000), timeoutMs (9000), label ('gvb-remote'),
                channel (RemoteChannel), timers ({ now, setInterval, clearInterval }),
-               raw (false) with onMessage(msg): see RAW MODE above
+               raw (false) with onMessage(msg): see RAW MODE above,
+               stepKey() -> string: see THE STEP above
        controller: offerPayload, ready, applyAnswer(text) -> Promise,
          push(), status(), onStatus(fn(status)), onOffer(fn(offerPayload)),
-         reoffer() -> Promise, close(), stats() { dropped, reoffers },
+         reoffer() -> Promise, close(), stats() { dropped, reoffers, stale },
+         step() -> the board's step now,
          send(msg) -> bool (raw mode only)
          status: 'waiting' | 'connected' | 'reconnecting' | 'closed'
        Remote.join(offerPayload, opts) -> Promise<session>   (the phone side)
          session: answerPayload, status(), onStatus(fn), onHello(fn(hello)),
-         onState(fn(state)), onAck(fn(id, ok)), send(id, arg) -> bool, close()
+         onState(fn(state)), onAck(fn(id, ok, stale)), onStep(fn({ step, waiting })),
+         step(), waiting() -> the step it waits for, or null,
+         send(id, arg) -> bool (false while waiting), close()
        Remote.mountPairing(container, controller, opts) -> { el, redraw(), destroy() }
          opts.joinUrl overrides the phone page's address shown in the panel.
        Remote.answerPings(api), Remote.isBeat(msg): the phone half of raw mode.
+       Remote.steps(keyFn) -> { current(), ran(), check(step), stamp(obj) }
+       Remote.follow() -> { see(step, board), refused(step, board), stamp(msg), step(), waiting() }
+         (`board` is the page-load id stamp() adds, so a reloaded board is followed from 0)
+       Remote.waitingText(n): the phone's line while it waits.
        Remote.cleanCommands / cleanStateView / cleanState / checkCommand /
          readHello: the validators, pure, exported for the tests. A number
          argument with a `step` is held to it (from `min`, or 0) by the board
@@ -207,9 +230,77 @@
       title: str(msg.title, 80) || 'Remote',
       commands: cleanCommands(msg.commands),
       stateView: stateView,
-      state: cleanState(msg.state, stateView)
+      state: cleanState(msg.state, stateView),
+      step: isStep(msg.step) ? msg.step : null
     };
   }
+
+  /* ── the step ────────────────────────────────────────────────────────── */
+  function isStep(s) { return typeof s === 'number' && isFinite(s) && s >= 0 && Math.floor(s) === s; }
+
+  /** The board's counter. `keyFn()` names what a command's meaning depends on;
+      the step goes up when it comes out different and when a command runs. */
+  function steps(keyFn) {
+    var step = 0;
+    // which page load this counter belongs to: a reloaded board starts at 0
+    // again, and a phone that kept its page open must start over with it
+    var id = Math.random().toString(36).slice(2, 10);
+    function key() {
+      if (typeof keyFn !== 'function') return '';
+      try { return String(keyFn()); } catch (e) { return last; }
+    }
+    var last = key();
+    function current() {
+      var k = key();
+      if (k !== last) { last = k; step++; }
+      return step;
+    }
+    return {
+      current: current,
+      /** A command ran: one step on, whatever it changed. */
+      ran: function () { current(); last = key(); step++; return step; },
+      /** True only for the step the board is on now. */
+      check: function (s) { return isStep(s) && s === current(); },
+      stamp: function (obj) { obj.step = current(); obj.board = id; return obj; },
+      id: id
+    };
+  }
+
+  /** The phone's side: the newest step seen, and the one it waits for. */
+  function follow() {
+    var latest = -1, waiting = null, board = null;
+    function sameBoard(b) {
+      if (typeof b !== 'string' || b === board) return;
+      if (board !== null) { latest = -1; waiting = null; } // the board page was reloaded: its steps start again
+      board = b;
+    }
+    return {
+      /** A state's step. False: older than one already shown, so drop it. A
+          state with no step (a board from before steps) is shown as it was.
+          `b` is the board's page-load id (Remote.steps' stamp), if it sent one. */
+      see: function (s, b) {
+        sameBoard(b);
+        if (!isStep(s)) return true;
+        if (s < latest) return false;
+        latest = s;
+        if (waiting !== null && s >= waiting) waiting = null;
+        return true;
+      },
+      /** The board refused a command and is on step `s`. */
+      refused: function (s, b) {
+        sameBoard(b);
+        if (isStep(s) && s > latest) waiting = waiting === null ? s : Math.max(waiting, s);
+        return waiting;
+      },
+      stamp: function (msg) { if (latest >= 0) msg.step = latest; return msg; },
+      step: function () { return latest; },
+      waiting: function () { return waiting; },
+      reset: function () { latest = -1; waiting = null; }
+    };
+  }
+
+  function waitingText(n) { return 'Waiting for step ' + n + ' from the board…'; }
+  var REFUSED_TEXT = 'The board had moved on, so that was not done. Check the board, then press again if you still want it.';
 
   function defaultTimers() {
     return {
@@ -253,7 +344,8 @@
     var listeners = { status: [], offer: [] };
     var gen = 0, api = null, status = 'waiting', closed = false;
     var peerBeats = false; // raw mode: the phone has shown it answers pings
-    var stats = { dropped: 0, reoffers: 0 };
+    var stats = { dropped: 0, reoffers: 0, stale: 0 };
+    var stepper = steps(opts.stepKey);
 
     var beat = heartbeat(timers, every, timeout, function (m) { if (api) api.send(m); }, function () { lost(); });
 
@@ -285,13 +377,21 @@
       if (m.t !== 'cmd') return;
       var run = checkCommand(m, commands);
       if (!run) { stats.dropped++; return; }
+      if (!stepper.check(m.step)) {
+        // meant for another step (or none): nothing runs; the phone is told where the board is
+        stats.stale++;
+        api.send({ t: 'ack', id: run.id, ok: false, stale: true, step: stepper.current() });
+        ctrl.push();
+        return;
+      }
       var r;
       try { r = typeof opts.onCommand === 'function' ? opts.onCommand(run.id, run.arg) : false; }
       catch (e) { r = false; }
+      if (r !== false) stepper.ran();
       var mine = api;
       Promise.resolve(r).then(function (v) { return v !== false; }, function () { return false; }).then(function (okd) {
         if (api !== mine || closed) return;
-        api.send({ t: 'ack', id: run.id, ok: okd });
+        api.send({ t: 'ack', id: run.id, ok: okd, step: stepper.current() });
         ctrl.push();
       });
     }
@@ -308,7 +408,7 @@
           if (my !== gen || closed) return;
           setStatus('connected');
           if (raw) return; // no hello, and no heartbeat until the phone pings (an older phone page never does)
-          a.send({ t: 'hello', v: VERSION, title: title, commands: commands, stateView: stateView, state: currentState() });
+          a.send({ t: 'hello', v: VERSION, title: title, commands: commands, stateView: stateView, state: currentState(), step: stepper.current() });
           beat.start();
         });
         a.onClose(function () { if (my === gen) lost(); });
@@ -340,7 +440,7 @@
         return Promise.resolve(api.applyAnswer(t));
       },
       push: function () {
-        if (!raw && api && status === 'connected') api.send({ t: 'state', state: currentState() });
+        if (!raw && api && status === 'connected') api.send({ t: 'state', state: currentState(), step: stepper.current() });
       },
       /** Raw mode: a tool's own message, as it always sent it. False when there is no open link. */
       send: function (m) {
@@ -367,7 +467,8 @@
         api = null;
         setStatus('closed');
       },
-      stats: function () { return { dropped: stats.dropped, reoffers: stats.reoffers }; },
+      stats: function () { return { dropped: stats.dropped, reoffers: stats.reoffers, stale: stats.stale }; },
+      step: function () { return stepper.current(); },
       commands: commands,
       stateView: stateView,
       title: title
@@ -383,8 +484,10 @@
     var timers = opts.timers || defaultTimers();
     var every = opts.heartbeatMs > 0 ? opts.heartbeatMs : 3000;
     var timeout = opts.timeoutMs > 0 ? opts.timeoutMs : 9000;
-    var listeners = { status: [], hello: [], state: [], ack: [] };
+    var listeners = { status: [], hello: [], state: [], ack: [], step: [] };
     var status = 'waiting', hello = null, closed = false, api = null;
+    var follower = follow();
+    function stepInfo() { emit('step', { step: follower.step(), waiting: follower.waiting() }); }
 
     function emit(kind) {
       var args = Array.prototype.slice.call(arguments, 1);
@@ -411,13 +514,28 @@
           var h = readHello(m);
           if (!h) return;
           hello = h;
+          follower.reset();
+          follower.see(h.step);
           setStatus('connected');
           emit('hello', h);
+          stepInfo();
           return;
         }
         if (!hello) return;
-        if (m.t === 'state') { emit('state', cleanState(m.state, hello.stateView)); return; }
-        if (m.t === 'ack' && typeof m.id === 'string' && ID_RE.test(m.id)) emit('ack', m.id, m.ok === true);
+        if (m.t === 'state') {
+          var was = follower.waiting();
+          if (!follower.see(m.step)) return; // older than what is on screen: a late message
+          emit('state', cleanState(m.state, hello.stateView));
+          if (was !== follower.waiting()) stepInfo();
+          else if (isStep(m.step)) stepInfo();
+          return;
+        }
+        if (m.t === 'ack' && typeof m.id === 'string' && ID_RE.test(m.id)) {
+          var stale = m.stale === true;
+          if (stale) follower.refused(m.step);
+          emit('ack', m.id, m.ok === true && !stale, stale);
+          if (stale) stepInfo();
+        }
       });
       return {
         answerPayload: a.answerPayload,
@@ -427,11 +545,14 @@
         onHello: function (fn) { listeners.hello.push(fn); },
         onState: function (fn) { listeners.state.push(fn); },
         onAck: function (fn) { listeners.ack.push(fn); },
+        onStep: function (fn) { listeners.step.push(fn); },
+        step: function () { return follower.step(); },
+        waiting: function () { return follower.waiting(); },
         send: function (id, arg) {
-          if (status !== 'connected' || !a.isOpen()) return false;
+          if (status !== 'connected' || !a.isOpen() || follower.waiting() !== null) return false;
           var m = { t: 'cmd', id: id };
           if (arg !== undefined && arg !== null) m.arg = arg;
-          a.send(m);
+          a.send(follower.stamp(m));
           return true;
         },
         close: function () { closed = true; beat.stop(); a.close(); setStatus('closed'); }
@@ -572,6 +693,11 @@
     readHello: readHello,
     isBeat: isBeat,
     answerPings: answerPings,
+    steps: steps,
+    follow: follow,
+    isStep: isStep,
+    waitingText: waitingText,
+    REFUSED_TEXT: REFUSED_TEXT,
     STATUS_TEXT: STATUS_TEXT
   };
 })(typeof window !== 'undefined' ? window : globalThis);

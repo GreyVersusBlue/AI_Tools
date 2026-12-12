@@ -121,6 +121,58 @@ await phone.click('#timerBtn');
 await board.waitForFunction(() => document.getElementById('startPauseBtn').textContent === 'Start', null, { timeout: 5000 }).catch(() => {});
 eq(await board.textContent('#startPauseBtn'), 'Start', 'a second tap paused it');
 
+/* ── 2b. the board enforces the step (AI-319, Devon 2026-12-12) ───────── */
+/* The board's snapshots are held back so the phone stays behind: its tap for
+   the step before the teacher's own change is refused (nothing changes) and
+   it shows "Waiting for step N" with its buttons off; the held snapshots then
+   arrive newest first and the older one is never drawn; a replayed old command
+   and a double tap each change nothing more. */
+await board.evaluate(() => {
+  const orig = RTCDataChannel.prototype.send;
+  window.__held = []; window.__hold = false;
+  RTCDataChannel.prototype.send = function (d) {
+    if (window.__hold && typeof d === 'string' && d.indexOf('"timer":') >= 0) { window.__held.push([this, d]); return; }
+    return orig.call(this, d);
+  };
+  window.__release = (reverse) => { const h = window.__held.splice(0); if (reverse) h.reverse(); h.forEach(([c, d]) => orig.call(c, d)); return h.length; };
+});
+await phone.evaluate(() => {
+  const orig = RTCDataChannel.prototype.send;
+  RTCDataChannel.prototype.send = function (d) { window.__dc = this; return orig.call(this, d); };
+});
+await phone.waitForFunction(() => document.getElementById('timerBtn').textContent === 'Start timer', null, { timeout: 5000 }).catch(() => {});
+await board.evaluate(() => { window.__hold = true; });
+await board.click('#startPauseBtn');                     // the teacher starts it at the board
+eq(await board.textContent('#startPauseBtn'), 'Pause', 'step: the teacher started the timer at the board');
+await phone.click('#timerBtn');                          // the phone still says "Start timer"
+await phone.waitForFunction(() => !document.getElementById('stepLine').hidden, null, { timeout: 5000 }).catch(() => {});
+await settle(board, 300);
+eq(await board.textContent('#startPauseBtn'), 'Pause', 'step: the phone\'s tap for the step before is refused: the timer is not paused under the teacher');
+ok(/^Waiting for step \d+ from the board…$/.test(await phone.textContent('#stepLine')), 'step: the phone shows "Waiting for step N"');
+ok(/^Not done\. The board had moved on/.test(await phone.textContent('#timerCmdStatus')), 'step: and says the tap was not done');
+ok(await phone.evaluate(() => [...document.querySelectorAll('#stage button')].every(b => b.disabled)), 'step: its buttons are off while it waits');
+await board.click('#startPauseBtn');                     // the teacher pauses again
+await settle(board, 1300);                               // the board's next push (every second) is held too
+const held = await board.evaluate(() => { window.__hold = false; return window.__release(true); });
+ok(held >= 2, `step: snapshots were held back (${held}) and are let go newest first`);
+await phone.waitForFunction(() => document.getElementById('stepLine').hidden, null, { timeout: 5000 }).catch(() => {});
+eq(await phone.isHidden('#stepLine'), true, 'step: the board\'s step arriving ends the wait');
+await settle(phone, 200);
+eq(await phone.textContent('#timerBtn'), 'Start timer', 'step: the older (running) snapshot arriving late is not drawn');
+ok(await phone.evaluate(() => !document.getElementById('timerBtn').disabled), 'step: and the button is live again');
+await phone.evaluate(() => window.__dc.send(JSON.stringify({ cmd: 'timer_toggle', step: 0 })));
+await settle(board, 400);
+eq(await board.textContent('#startPauseBtn'), 'Start', 'step: a replayed command for an old step changes nothing');
+await phone.evaluate(() => { const b = document.getElementById('timerBtn'); b.click(); b.click(); });
+await settle(board, 600);
+eq(await board.textContent('#startPauseBtn'), 'Pause', 'step: a double tap toggles the timer once, not twice');
+await phone.waitForFunction(() => document.getElementById('stepLine').hidden && document.getElementById('timerBtn').textContent === 'Pause timer', null, { timeout: 5000 }).catch(() => {});
+await phone.click('#timerBtn');
+await board.waitForFunction(() => document.getElementById('startPauseBtn').textContent === 'Start', null, { timeout: 5000 }).catch(() => {});
+eq(await board.textContent('#startPauseBtn'), 'Start', 'step: the next tap, on the board\'s step, goes through');
+if (process.env.SHOTS_DIR) await phone.screenshot({ path: `${process.env.SHOTS_DIR}/010-phone-after-step-390.png` });
+await board.evaluate(() => { window.__hold = false; });
+
 /* ── 3. a silent phone: the heartbeat notices, a new code by itself ───── */
 await board.click('#remoteBtn');
 ok(await board.isVisible('#rStop'), 'reopening the dialog while connected shows the connected view');

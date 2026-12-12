@@ -96,6 +96,8 @@
   .mirror-remote { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; width: 100%; margin-top: 0.6rem; }
   .mirror-remote button { width: auto; flex: 1 1 130px; margin-bottom: 0; padding: 0.9rem 0.7rem; font-size: 1rem; }
   .mirror-remote button[hidden] { display: none; }
+  .mirror-step { font-weight: 700; color: var(--color-danger); margin: 0.4rem 0 0; text-align: center; }
+  .mirror-step[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -120,6 +122,7 @@
     <span class="mirror-live"><span class="dot" aria-hidden="true"></span>Live</span>
     <div class="mirror-time" id="mirrorTime">&mdash;</div>
     <div class="mirror-sub" id="mirrorSub"></div>
+    <p class="mirror-step" id="mirrorStep" role="status" hidden></p>
     <div class="mirror-remote" id="mirrorRemote">
       <button type="button" id="remoteStart">&#9654; Start</button>
       <button type="button" id="remotePause" hidden>&#10074;&#10074; Pause</button>
@@ -143,6 +146,8 @@ const remoteStart = document.getElementById('remoteStart');
 const remotePause = document.getElementById('remotePause');
 const remoteResume = document.getElementById('remoteResume');
 const remoteNext = document.getElementById('remoteNext');
+const mirrorStep = document.getElementById('mirrorStep');
+const remoteButtons = [remoteStart, remotePause, remoteResume, remoteNext];
 
 let scanHandle = null;
 
@@ -191,6 +196,17 @@ async function connect(offerPayload) {
   }
   // The board's heartbeat (G05 part 2): ping once on open, answer its pings.
   answerPings(join);
+  // The board's step (Devon, 2026-12-12): each press carries the step this page
+  // was showing; a press for another step is refused by the board, and this page
+  // waits, buttons off, until that step's snapshot arrives. A snapshot older than
+  // the one on screen is never drawn.
+  const follow = window.Remote.follow();
+  function showStep() {
+    const n = follow.waiting();
+    mirrorStep.hidden = n === null;
+    mirrorStep.textContent = n === null ? '' : window.Remote.waitingText(n);
+    remoteButtons.forEach((b) => { b.disabled = n !== null; });
+  }
 
   join.onOpen(() => {
     setupCard.hidden = true;
@@ -203,6 +219,9 @@ async function connect(offerPayload) {
   });
   join.onMessage((data) => {
     if (window.Remote.isBeat(data)) return;
+    if (data && data.type === 'refused') { follow.refused(data.step, data.board); showStep(); return; }
+    if (!follow.see(data.step, data.board)) return; // a late snapshot, older than the one shown
+    showStep();
     if (typeof data.text === 'string') mirrorTime.textContent = data.text;
     if (typeof data.sub === 'string') mirrorSub.textContent = data.sub;
     // Drive the remote-control buttons off the same snapshot the display
@@ -221,7 +240,10 @@ async function connect(offerPayload) {
   // display snapshot arrives on — see applyRemoteCommand() in ct-app.js for
   // how the teacher's device applies each one (through the exact function
   // its own matching on-screen button calls, not a second implementation).
-  function sendCmd(cmd) { join.send({ type: 'cmd', cmd }); }
+  function sendCmd(cmd) {
+    if (follow.waiting() !== null) return;
+    join.send(follow.stamp({ type: 'cmd', cmd }));
+  }
   remoteStart.addEventListener('click', () => sendCmd('start'));
   remotePause.addEventListener('click', () => sendCmd('pause'));
   remoteResume.addEventListener('click', () => sendCmd('resume'));

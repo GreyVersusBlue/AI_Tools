@@ -44,6 +44,7 @@
      the page's own inline script that uses window.WebRTCPair / window.QRScan
      / window.qrcode / window.jsQR. -->
 <script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote.js"></script>
 <script src="../_shared/qr-scan.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
@@ -240,6 +241,8 @@
   .remote-tiles { text-align: left; font-size: .85rem; }
   .remote-tile { background: rgba(255,255,255,.08); border-radius: 6px; padding: .5rem .7rem; margin-bottom: .5rem; }
   .remote-pair-btn { margin-bottom: 1.1rem; }
+  .remote-step { font-size: 1rem; font-weight: 700; color: #ffd8d0; margin: 0 0 .8rem; }
+  .remote-step[hidden] { display: none; }
 
   /* ── "Pair over Wi-Fi" modal — WebRTC data-channel pairing between this
      display and a phone on the same LAN, an alternative to the same-device
@@ -482,6 +485,7 @@
     <div class="remote-sub" id="remoteSub">Rotation 1</div>
     <div class="remote-time" id="remoteTime">--:--</div>
     <div class="remote-status" id="remoteStatus"></div>
+    <p class="remote-step" id="remoteStep" role="status" hidden></p>
     <div class="remote-controls">
       <button id="remoteStartBtn" type="button">Start</button>
       <button id="remotePauseBtn" class="secondary" type="button" hidden>Pause</button>
@@ -539,7 +543,7 @@
    'championBanner', 'bracketCard', 'bracketTitle', 'bracketView',
    'printArea', 'printTitle', 'printSub', 'printScheduleWrap', 'printBracketWrap', 'printCardsArea',
    'printScoresArea', 'printScoresTitle', 'printScoresSub', 'printScoresWrap',
-   'remoteView', 'remoteConn', 'remoteSub', 'remoteTime', 'remoteStatus', 'remoteTiles',
+   'remoteView', 'remoteConn', 'remoteSub', 'remoteTime', 'remoteStatus', 'remoteStep', 'remoteTiles',
    'remoteStartBtn', 'remotePauseBtn', 'remoteResumeBtn', 'remoteRotateBtn', 'remoteResetBtn',
    'pairPhoneBtn', 'pairJoinBtn', 'pairOverlay', 'pairBody', 'pairCloseBtn'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
@@ -1246,6 +1250,32 @@
   var rtc = { pc: null, channel: null, scanHandle: null };
   var remoteConnected = false; // (remote page only) true once either transport has delivered a state snapshot
 
+  /* The step (Devon, 2026-12-12: the board enforces it). Every state message
+     carries the display's step, which moves when a command runs and when the
+     rotation number or running/paused changes here (never the seconds). The
+     remote sends back the step it was showing; a command for any other step (a
+     double tap on Rotate now, a press made as the rotation turned over by
+     itself, a message arriving late) is refused: nothing changes, the remote is
+     told { type:'refused', step } and waits, its buttons off, for that step's
+     state. A command with no step comes from a page older than this and runs
+     as before. The remote never draws a state older than the one shown. */
+  var remoteSteps = window.Remote.steps(function () {
+    if (!state) return '';
+    var r = state.rotation;
+    return [r.count, !!r.running, !!r.paused, state.stations.length].join('|');
+  });
+  var remoteFollow = window.Remote.follow();
+  function sendToRemotes(msg) {
+    if (bc) { try { bc.postMessage(msg); } catch (e) { /* ignore */ } }
+    if (rtc.channel && rtc.channel.readyState === 'open') { try { rtc.channel.send(JSON.stringify(msg)); } catch (e) { /* ignore */ } }
+  }
+  function showRemoteStep() {
+    var n = remoteFollow.waiting();
+    els.remoteStep.hidden = n === null;
+    els.remoteStep.textContent = n === null ? '' : window.Remote.waitingText(n);
+    [els.remoteStartBtn, els.remotePauseBtn, els.remoteResumeBtn, els.remoteRotateBtn, els.remoteResetBtn].forEach(function (b) { b.disabled = n !== null; });
+  }
+
   function buildStateMessage() {
     var map = computeAssignment();
     var nextMap = cycleSlots().length > 1 ? computeAssignment(state.rotation.count + 1) : map;
@@ -1256,11 +1286,11 @@
         next: (nextMap[i] || []).map(function (g) { return g.name || 'Group'; })
       };
     });
-    return {
+    return remoteSteps.stamp({
       type: 'state', unit: state.name,
       sub: els.stageSub.textContent, time: els.stageTime.textContent, status: els.stageStatus.textContent,
       running: state.rotation.running, paused: state.rotation.paused, tiles: tiles
-    };
+    });
   }
 
   function broadcastState() {
@@ -1278,11 +1308,18 @@
     if (!msg || !state) return;
     if (msg.type === 'hello') { broadcastState(); return; }
     if (msg.type !== 'cmd') return;
+    if (msg.step !== undefined && !remoteSteps.check(msg.step)) {
+      sendToRemotes(remoteSteps.stamp({ type: 'refused', cmd: String(msg.cmd).slice(0, 20) }));
+      broadcastState();
+      return;
+    }
     if (msg.cmd === 'start') doStart();
     else if (msg.cmd === 'pause') doPause();
     else if (msg.cmd === 'resume') doResume();
     else if (msg.cmd === 'rotate') doRotateNow();
     else if (msg.cmd === 'reset') doReset();
+    remoteSteps.ran();
+    broadcastState();
   }
 
   if (bc && !isRemote) bc.onmessage = function (e) { applyRemoteCmd(e && e.data); };
@@ -1298,7 +1335,10 @@
 
   /** Remote/phone side: renders a {type:'state'} snapshot, from either transport. */
   function applyDisplayState(msg) {
+    if (msg && msg.type === 'refused') { remoteFollow.refused(msg.step, msg.board); showRemoteStep(); return; }
     if (!msg || msg.type !== 'state') return;
+    if (!remoteFollow.see(msg.step, msg.board)) return; // a late state, older than the one shown
+    showRemoteStep();
     remoteConnected = true;
     els.remoteConn.textContent = 'Connected — ' + (msg.unit || 'unit');
     els.remoteSub.textContent = msg.sub || '';
@@ -1315,7 +1355,8 @@
   /** Remote/phone side: sends a {type:'cmd'} — over the WebRTC data channel if
    *  paired, otherwise over BroadcastChannel (the same-device case). */
   function sendRemoteCmd(cmd) {
-    var msg = { type: 'cmd', cmd: cmd };
+    if (remoteFollow.waiting() !== null) return;
+    var msg = remoteFollow.stamp({ type: 'cmd', cmd: cmd });
     if (rtc.channel && rtc.channel.readyState === 'open') { try { rtc.channel.send(JSON.stringify(msg)); } catch (e) { /* ignore */ } return; }
     if (bc) { try { bc.postMessage(msg); } catch (e) { /* ignore */ } }
   }

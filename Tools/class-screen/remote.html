@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="../../_shared/a11y.css">
 <script src="../../_shared/webrtc-pair.js"></script>
 <script src="../../_shared/remote-channel.js"></script>
+<script src="../../_shared/remote.js"></script>
 <script src="../../_shared/qr-scan.js"></script>
 <script src="../../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../../_shared/vendor/jsqr/jsqr.js"></script>
@@ -58,6 +59,8 @@
   .status { font-size: .86rem; color: var(--muted); min-height: 1.2em; margin: .2rem 0 0; }
   .status.bad { color: var(--err); }
   .status.good { color: var(--accent-2); }
+  .step-line { font-weight: 700; color: var(--err); margin: 0 0 .6rem; }
+  #cmdNote:empty { display: none; }
   .live { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; color: var(--accent-2); font-weight: 700; margin-bottom: .7rem; }
   .live .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent-2); }
   .big { font-family: Consolas, "Courier New", monospace; font-weight: 700; font-size: 2.2rem; text-align: center; margin-bottom: .5rem; font-variant-numeric: tabular-nums; }
@@ -98,6 +101,8 @@
   </div>
 
   <div id="controls" hidden>
+    <p class="step-line" id="stepLine" role="status" hidden></p>
+    <p class="status bad" id="cmdNote" role="status"></p>
     <div class="card">
       <label for="screenPick" class="row-label">Screen</label>
       <select id="screenPick"></select>
@@ -166,13 +171,35 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var join = null, scanner = null, latest = null;
+  /* The board's step (Devon, 2026-12-12): each command carries the step this
+     page was showing; the board refuses one meant for another step, and this
+     page then waits, its controls off, under "Waiting for step N…", until that
+     step's snapshot arrives. A snapshot older than the one on screen is never
+     drawn. */
+  var follow = window.Remote.follow();
+  function showStep() {
+    var n = follow.waiting(), line = $('stepLine');
+    line.hidden = n === null;
+    line.textContent = n === null ? '' : window.Remote.waitingText(n);
+    Array.prototype.forEach.call($('controls').querySelectorAll('button, select'), function (c) {
+      if (n !== null) { if (!c.disabled) { c.disabled = true; c.setAttribute('data-step-off', ''); } }
+      else if (c.hasAttribute('data-step-off')) { c.removeAttribute('data-step-off'); c.disabled = false; }
+    });
+    if (n === null && latest && latest.names) $('pickBtn').disabled = !latest.names.ready;
+  }
 
   function setStatus(text, kind) {
     $('setupStatus').textContent = text;
     $('setupStatus').className = 'status' + (kind ? ' ' + kind : '');
   }
   function stopScan() { if (scanner) { scanner.stop(); scanner = null; } $('scanVideo').hidden = true; }
-  function send(msg) { if (join) join.send(msg); }
+  function send(msg) {
+    if (!join) return;
+    if (msg.cmd === 'hello') { join.send(msg); return; }
+    if (follow.waiting() !== null) return;
+    $('cmdNote').textContent = '';
+    join.send(follow.stamp(msg));
+  }
 
   $('scanBtn').addEventListener('click', function () {
     if (scanner) { stopScan(); $('scanBtn').textContent = 'Scan the board’s code'; return; }
@@ -207,7 +234,21 @@
         $('step1').hidden = false; $('step2').hidden = true;
         setStatus('Disconnected. Press Start pairing on the board again.', 'bad');
       });
-      j.onMessage(function (data) { if (data && data.type === 'snapshot') { latest = data; render(); } });
+      follow = window.Remote.follow();
+      j.onMessage(function (data) {
+        if (data && data.type === 'refused') {
+          follow.refused(data.step, data.board);
+          $('cmdNote').textContent = 'Not done. ' + window.Remote.REFUSED_TEXT;
+          showStep();
+          return;
+        }
+        if (data && data.type === 'snapshot') {
+          if (!follow.see(data.step, data.board)) return; // a late snapshot, older than the one shown
+          latest = data;
+          render();
+          showStep();
+        }
+      });
       $('step1').hidden = true; $('step2').hidden = false;
       $('answerText').value = j.answerPayload;
       var room = $('answerCanvas').parentNode.clientWidth;
