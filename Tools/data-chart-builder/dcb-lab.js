@@ -63,7 +63,8 @@
     if (NUM_RE.test(s)) t = s;
     else if ((m = THOUSANDS_RE.exec(s))) {
       /* a lone 0 before a single comma is a decimal comma ("0,500" is 0.5, not 0500) */
-      if (m[2].indexOf(',') !== m[2].lastIndexOf(',') || m[2].split(',')[0] !== '0' || m[3]) t = m[1] + m[2].replace(/,/g, '') + (m[3] || '');
+      if (m[2].split(',')[0] === '0' && (m[2].indexOf(',') !== m[2].lastIndexOf(',') || m[3])) t = null; /* a leading 0 group is never thousands */
+      else if (m[2].indexOf(',') !== m[2].lastIndexOf(',') || m[2].split(',')[0] !== '0' || m[3]) t = m[1] + m[2].replace(/,/g, '') + (m[3] || '');
     }
     if (t === null && (m = DECIMAL_COMMA_RE.exec(s))) t = m[1] + m[2] + '.' + m[3];
     if (t !== null && NUM_RE.test(t)) {
@@ -71,7 +72,7 @@
       if (isFinite(v)) return { kind: 'number', value: v };
     }
     var cell = { kind: 'text', text: s };
-    if (/^[-+]?[\d.,]+$/.test(s) && s.indexOf(',') !== -1) cell.ambiguous = true;
+    if (s.indexOf(',') !== -1 && (/^[-+]?[\d.,]+$/.test(s) || NUM_RE.test(s.replace(',', '.')))) cell.ambiguous = true;
     return cell;
   }
 

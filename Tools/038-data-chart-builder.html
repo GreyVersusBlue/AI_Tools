@@ -771,9 +771,9 @@
     rep.forEach(function (c, i) {
       if (numericCols.indexOf(i) !== -1 || !c.unreadable.length || c.numbers < c.unreadable.length) return;
       said[i] = true;
-      var shown = c.unreadable.slice(0, 3).map(function (u) { return 'line ' + t.lines[u.row - 1] + ' reads \u201c' + u.text + '\u201d' + (ChartLab.cellOf(u.text).ambiguous ? ' (a comma that could be a decimal point or a thousands separator, so it is kept as text; type 1.5 or 1500 to make it a number)' : ''); });
+      var shown = c.unreadable.slice(0, 3).map(function (u) { return 'line ' + t.lines[u.row - 1] + ' reads \u201c' + u.text + '\u201d' + (ChartLab.cellOf(u.text).ambiguous ? ', which has a comma this page can\u2019t read as a decimal point or a thousands separator. Use a dot for a decimal (1.5), and use commas only between groups of three digits (1,500).' : ''); });
       notes.push('\u201c' + t.headers[i] + '\u201d is not offered as a value column: ' + shown.join('; ') +
-        (c.unreadable.length > 3 ? ' (and ' + (c.unreadable.length - 3) + ' more)' : '') + ', which is not a number.');
+        (c.unreadable.length > 3 ? ' (and ' + (c.unreadable.length - 3) + ' more)' : '') + (c.unreadable.every(function (u) { return ChartLab.cellOf(u.text).ambiguous; }) ? '' : ', which is not a number.'));
     });
     /* A cell that could be a decimal comma or a thousands comma is kept as text, never guessed. */
     var amb = [];
@@ -781,9 +781,9 @@
       r.forEach(function (v, ci) { if (!said[ci] && ChartLab.cellOf(v).ambiguous) amb.push({ row: ri + 1, col: ci, text: String(v).trim() }); });
     });
     if (amb.length) {
-      notes.push(amb.slice(0, 3).map(function (u) { return 'line ' + t.lines[u.row - 1] + ', \u201c' + t.headers[u.col] + '\u201d reads \u201c' + u.text + '\u201d'; }).join('; ') +
+      notes.push(amb.slice(0, 3).map(function (u) { return 'Line ' + t.lines[u.row - 1] + ', \u201c' + t.headers[u.col] + '\u201d reads \u201c' + u.text + '\u201d'; }).join('; ') +
         (amb.length > 3 ? ' (and ' + (amb.length - 3) + ' more)' : '') +
-        ': a comma that could be a decimal point or a thousands separator, so it is kept as text. Type it as 1.5 or 1500 to make it a number.');
+        '. ' + (amb.length === 1 ? 'It has a comma' : 'Each has a comma') + ' this page can\u2019t read as a decimal point or a thousands separator, so ' + (amb.length === 1 ? 'it is' : 'they are') + ' kept as text. Use a dot for a decimal (1.5), and use commas only between groups of three digits (1,500).');
     }
     els.valueColsNote.textContent = notes.join(' ');
     els.valueColsNote.hidden = !notes.length;
@@ -1519,7 +1519,7 @@
       var line = table.lines && table.lines[p.row - 1] ? table.lines[p.row - 1] : p.row;
       if (p.kind === 'empty') return 'Line ' + line + ' has no number in the trial columns, so it is left off the chart.';
       if (p.kind === 'blank') return 'Line ' + line + ': “' + p.header + '” is blank, so that mean uses the other trials.';
-      if (p.ambiguous) return 'Line ' + line + ': \u201c' + p.header + '\u201d reads \u201c' + p.text + '\u201d, a comma that could be a decimal point or a thousands separator, so it is kept as text and left out of that mean.';
+      if (p.ambiguous) return 'Line ' + line + ': \u201c' + p.header + '\u201d reads \u201c' + p.text + '\u201d, which has a comma this page can\u2019t read as a decimal point or a thousands separator, so it is left out of that row\u2019s mean. Use a dot for a decimal (1.5).';
       return 'Line ' + line + ': “' + p.header + '” reads “' + p.text + '”, which is not a number, so it is left out of that mean.';
     });
     /* A sample standard deviation needs two trials: a row with one has no error bar, and says so. */

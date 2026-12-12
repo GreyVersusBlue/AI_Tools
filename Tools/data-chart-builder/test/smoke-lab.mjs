@@ -328,7 +328,7 @@ await page.context().close();
   ok(/A: x 1\.5, y 2\.5, z 0\.5\./.test(desc || ''), 'the main view reads 1,5 as 1.5 and 0,500 as 0.5: ' + desc);
   ok(cols === 'AB', 'the main view offers only the columns whose cells are all clear: ' + cols);
   const vnote = await page.textContent('#value-cols-note');
-  ok(await page.isVisible('#value-cols-note') && /“1,5,7”/.test(vnote) && /“,5”/.test(vnote) && /“1\.234,5”/.test(vnote) && /decimal point or a thousands separator/.test(vnote), 'the main view says which cells it kept as text and why: ' + vnote);
+  ok(await page.isVisible('#value-cols-note') && /“1,5,7”/.test(vnote) && /“,5”/.test(vnote) && /“1\.234,5”/.test(vnote) && /can’t read as a decimal point or a thousands separator/.test(vnote), 'the main view says which cells it kept as text and why: ' + vnote);
   await page.context().close();
 
   page = await open();
@@ -336,7 +336,7 @@ await page.context().close();
   await labOn(page);
   const lab = await page.evaluate(() => ({ means: [...document.querySelectorAll('#chart-stage .lab-bar')].map(b => Number(b.dataset.mean)), note: document.getElementById('lab-problems').textContent }));
   ok(lab.means.length === 4 && Math.abs(lab.means[0] - 2) < 1e-9 && Math.abs(lab.means[1] - 501.5) < 1e-9 && Math.abs(lab.means[2] - 2) < 1e-9 && Math.abs(lab.means[3] - 1.75) < 1e-9, 'the lab view reads the same cells: x is the mean of 1.5 and 2.5, y of 0.5, 1500 and 4, z of 2, 3 and 1, w of 1.5 and 2: ' + lab.means.join(','));
-  ok(/“T3” reads “1,5,7”, a comma that could be a decimal point or a thousands separator, so it is kept as text/.test(lab.note) && /“,5”/.test(lab.note), 'the lab view names the ambiguous cells: ' + lab.note);
+  ok(/“T3” reads “1,5,7”, which has a comma this page can’t read as a decimal point or a thousands separator, so it is left out/.test(lab.note) && /“,5”/.test(lab.note), 'the lab view names the ambiguous cells: ' + lab.note);
   await page.context().close();
 }
 

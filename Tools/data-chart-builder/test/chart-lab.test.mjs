@@ -110,7 +110,7 @@ function check(L) {
     ok(L.cellOf('1,5').value === 1.5 && L.cellOf('0,500').value === 0.5 && L.cellOf('12,5').value === 12.5 && L.cellOf('-2,25').value === -2.25, 'decimal comma read as a decimal');
     ok(L.cellOf('1,500').value === 1500 && L.cellOf('12,345,678').value === 12345678 && L.cellOf('1,5').kind === 'number' && L.cellOf('1,234.5').value === 1234.5, 'thousands comma still a thousands comma');
     /* AI-311: what could be read two ways is text, flagged, never guessed; and the page's main reader is this one */
-    for (const amb of ['1,5,7', ',5', '1.234,5', '1,', '1,2,3', '1,234,5', '1,5.5']) {
+    for (const amb of ['1,5,7', ',5', '1.234,5', '1,', '1,2,3', '1,234,5', '1,5.5', '0,500,000', '1,5e3']) {
       const c = L.cellOf(amb);
       ok(c.kind === 'text' && c.ambiguous === true && c.text === amb, 'ambiguous stays text with the flag: ' + amb + ' ' + JSON.stringify(c));
     }
