@@ -192,6 +192,60 @@ eq(await teacher.isHidden('#startBtn'), false, 'a stray Pause while idle left St
 const idleRunning = await teacher.evaluate(() => localStorage.getItem('ct_running_v1'));
 eq(idleRunning, null, 'and nothing got persisted as running');
 
+/* ── 6b. the board enforces the step (AI-319, Devon 2026-12-12) ─────────── */
+/* The teacher's snapshots are held back (its RTCDataChannel.send filtered) so
+   the phone stays behind: a press it makes for the step before the teacher's
+   own change is refused, nothing changes, and the phone shows "Waiting for
+   step N" with its buttons off. The held snapshots then arrive newest first:
+   the phone takes the newest and never draws the older one. A replayed old
+   command and a double tap on Next segment each change nothing more. */
+await teacher.click('.mode-tab[data-mode="agenda"]');
+await settle(teacher, 300);
+await teacher.click('#startBtn');
+await settle(teacher, 700);
+await teacher.evaluate(() => {
+  const orig = RTCDataChannel.prototype.send;
+  window.__held = []; window.__hold = false;
+  RTCDataChannel.prototype.send = function (d) {
+    if (window.__hold && typeof d === 'string' && d.indexOf('"text":') >= 0) { window.__held.push([this, d]); return; }
+    return orig.call(this, d);
+  };
+  window.__release = (reverse) => { const h = window.__held.splice(0); if (reverse) h.reverse(); h.forEach(([c, d]) => orig.call(c, d)); return h.length; };
+});
+await phone.evaluate(() => {
+  const orig = RTCDataChannel.prototype.send;
+  RTCDataChannel.prototype.send = function (d) { window.__dc = this; return orig.call(this, d); };
+});
+eq(await phone.isHidden('#remoteNext'), false, 'step: the phone offers Next segment on a running agenda');
+const segBefore = await teacher.textContent('#agendaCurrent');
+await teacher.evaluate(() => { window.__hold = true; });
+await settle(teacher, 100);
+await teacher.click('#pauseBtn');                 // the teacher's own change: the step moves
+await phone.click('#remoteNext');                 // the phone still shows "running", the old step
+await phone.waitForFunction(() => !document.getElementById('mirrorStep').hidden, null, { timeout: 5000 }).catch(() => {});
+eq(await teacher.textContent('#agendaCurrent'), segBefore, 'step: a Next pressed for the step before the teacher paused is refused (same segment)');
+const pausedNow = await teacher.evaluate(() => JSON.parse(localStorage.getItem('ct_running_v1') || 'null'));
+eq(pausedNow && pausedNow.phase.status, 'paused', 'step: and the board stays as the teacher left it');
+ok(/^Waiting for step \d+ from the board…$/.test(await phone.textContent('#mirrorStep')), 'step: the phone shows "Waiting for step N"');
+ok(await phone.evaluate(() => ['remoteStart', 'remotePause', 'remoteResume', 'remoteNext'].every(id => document.getElementById(id).disabled)), 'step: with its buttons off');
+await teacher.evaluate(() => { document.getElementById('resumeBtn').click(); });   // a second change at the board
+await settle(teacher, 400);
+const held = await teacher.evaluate(() => { window.__hold = false; return window.__release(true); });
+ok(held >= 2, `step: snapshots were held back (${held}) and are let go newest first`);
+await phone.waitForFunction(() => document.getElementById('mirrorStep').hidden, null, { timeout: 5000 }).catch(() => {});
+eq(await phone.isHidden('#mirrorStep'), true, 'step: the board\'s step arriving ends the wait');
+await settle(phone, 200);
+eq(JSON.stringify([await phone.isHidden('#remotePause'), await phone.isHidden('#remoteResume')]), '[false,true]', 'step: the older (paused) snapshot arriving late is not drawn: the phone shows running');
+await phone.evaluate(() => window.__dc.send(JSON.stringify({ type: 'cmd', cmd: 'next', step: 0 })));
+await settle(teacher, 400);
+eq(await teacher.textContent('#agendaCurrent'), segBefore, 'step: a replayed Next for an old step changes nothing');
+await phone.evaluate(() => { const b = document.getElementById('remoteNext'); b.click(); b.click(); });
+await settle(teacher, 700);
+eq(await teacher.textContent('#agendaCurrent'), segNames[segNames.indexOf(segBefore) + 1], 'step: a double tap on Next segment moves one segment, not two');
+eq(await phone.isHidden('#mirrorStep'), true, 'step: and the phone is not left waiting');
+await teacher.click('#resetBtn');
+await settle(teacher, 300);
+
 /* ── 7. no console noise, nothing left the site ──────────────────────────── */
 eq(teacher.__errs.length, 0, 'no errors on the teacher page: ' + JSON.stringify(teacher.__errs.slice(0, 3)));
 eq(phone.__errs.length, 0, 'no errors on the phone page: ' + JSON.stringify(phone.__errs.slice(0, 3)));

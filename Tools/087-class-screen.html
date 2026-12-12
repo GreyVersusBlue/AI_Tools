@@ -32,6 +32,7 @@
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/webrtc-pair.js"></script>
 <script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
 <script src="class-screen/cs-remote.js"></script>
 <script src="../_shared/countdown.js"></script>
 <script src="../_shared/grouping.js"></script>
@@ -3289,6 +3290,41 @@
     return snap;
   }
 
+  /* The step (Devon, 2026-12-12: the board enforces it). Every snapshot carries
+     the board's step, which moves when a command runs and when anything a
+     command's meaning depends on changes on this board (the screen, which
+     widget is on top, a timer starting or stopping, a sequence's step, the
+     name picked; never the seconds ticking). The phone sends back the step it
+     was showing; a command for any other step (a double tap, a press made as
+     the teacher changed the screen, a message arriving late) is refused:
+     nothing changes, the phone is told { type:'refused', step } and waits for
+     that step's snapshot. A command with no step comes from a phone page older
+     than this and runs as before. */
+  function remoteStepKey() {
+    var snap = remoteSnapshot();
+    if (snap.timer) snap.timer = { running: snap.timer.running, done: snap.timer.done };
+    if (snap.stopwatch) snap.stopwatch = { running: snap.stopwatch.running };
+    var tops = SNAP_TYPES.map(function (t) {
+      var w = topWidget(t);
+      return w ? w.id + (w.type === 'sequence' && w.data ? '@' + w.data.i : '') : '';
+    });
+    return JSON.stringify([snap, tops]);
+  }
+  var remoteSteps = window.Remote.steps(remoteStepKey);
+  function onRemoteMessage(msg) {
+    var h = remoteHost;
+    var isHello = msg && typeof msg === 'object' && msg.cmd === 'hello';
+    if (!isHello && msg && typeof msg === 'object' && msg.step !== undefined && !remoteSteps.check(msg.step)) {
+      if (h && h.isOpen()) h.send(remoteSteps.stamp({ type: 'refused', cmd: String(msg.cmd).slice(0, 20) }));
+      pushSnapshot();
+      return false;
+    }
+    var done = applyRemote(msg);
+    if (done && !isHello) remoteSteps.ran();
+    pushSnapshot();
+    return done;
+  }
+
   var remoteDialog = document.getElementById('remoteDialog');
   var remoteBody = document.getElementById('remoteBody');
   var remoteLive = document.getElementById('remoteLive');
@@ -3311,7 +3347,7 @@
     remoteHost = null;
     remoteLive.hidden = true;
   }
-  function pushSnapshot() { if (remoteHost && remoteHost.isOpen()) remoteHost.send(remoteSnapshot()); }
+  function pushSnapshot() { if (remoteHost && remoteHost.isOpen()) remoteHost.send(remoteSteps.stamp(remoteSnapshot())); }
   function setRdStatus(text, kind) {
     var n = document.getElementById('rdStatus');
     if (!n) return;
@@ -3347,7 +3383,7 @@
         pushTimer = setInterval(pushSnapshot, 1000);
         if (remoteDialog.open) rdConnected();
       });
-      h.onMessage(function (msg) { applyRemote(msg); pushSnapshot(); });
+      h.onMessage(onRemoteMessage);
       h.onClose(function () {
         clearInterval(pushTimer); pushTimer = 0; remoteLive.hidden = true;
         if (remoteHost === h) remoteHost = null;
@@ -3486,7 +3522,7 @@
   window.__classScreen = {
     state: function () { return JSON.parse(JSON.stringify(state)); },
     key: KEY,
-    remote: { apply: applyRemote, snapshot: remoteSnapshot }
+    remote: { apply: applyRemote, snapshot: remoteSnapshot, step: function () { return remoteSteps.current(); } }
   };
 })();
 </script>

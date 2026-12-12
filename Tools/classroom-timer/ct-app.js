@@ -161,6 +161,15 @@ export function getDisplaySnapshot() {
   };
 }
 
+/** What a remote command's meaning depends on, for the phone remote's step
+    (_shared/remote.js, Remote.steps; Devon 2026-12-12: the board enforces the
+    step): the mode, idle/running/paused/done, the Agenda segment, the
+    round-robin station and whether the board is up. Never the ticking time,
+    so a running clock alone does not move the step. */
+export function getRemoteStepKey() {
+  return [mode, phase.status, phase.segIndex ?? '', phase.station ?? '', board && board.isOpen() ? 'board' : ''].join('|');
+}
+
 /** Applies a command sent from the paired phone's remote-control buttons
     (see mirror.html / ct-mirror.js) by calling the exact same functions the
     on-screen Start/Pause/Resume buttons call — this is not a second

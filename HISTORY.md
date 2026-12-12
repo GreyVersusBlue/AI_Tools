@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-314 027 board: the last silent scroll, and AI-312's HISTORY lines corrected (selector line code, AI-312 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v856, built as v855 and moved one above local main's v855 (AI-313's) at the merge; no decision numbers)
+## AI-314 027 board: the last silent scroll, and AI-312's HISTORY lines corrected (selector line code, AI-312 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v857, built as v855 and moved above AI-313's v855 and AI-319's v856 at the merges; no decision numbers)
 
 **Where it stood, confirmed before building.** The verifier's matrix (kept in the scratch folder, `mine.mjs`) and a one-circle probe
 on main's page: a circle with more members than a screen holds at 24 px (20 members with 38-letter names and long custom roles, own
@@ -46,6 +46,49 @@ the spacing (the `\00a0\00b7` separator in the names-off one-line roles) was in 
 **Not verified:** a real projector or a real keyboard-only pass over the scrolling card (the card takes focus and the arrow keys
 scroll it, as any scrollable region does; the suite checks the `tabindex` and the role, not the scrolling by key). Phones: the
 board under 1000 px is unchanged and still scrolls the stage. Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-314/` (`before-*` / `after-*`).
+
+## AI-319 (selector line code): phone remotes — the board enforces the step; 062 Present view (Devon's ML-85 decisions via the Operator, 2026-12-12, `CACHE_VERSION` v856, one above local main's v855; no decision numbers)
+
+**What the item was, and what was built.** ML-85's "step shown on the phone but not enforced by the board
+(remote.js:170-174)" was the AI-248 verifier's note about the generic pad's *number* box (`step` on an
+`<input type=number>`), and that half was already fixed in AI-284 (v827, `Remote.checkCommand` holds a number to its
+`step`). Devon's decision (2026-12-12, through the Operator) asked for something wider, and that is what shipped: **the board
+numbers its state and refuses a press meant for another step.** `_shared/remote.js` gained `Remote.steps(keyFn)` (the
+board's counter: +1 when a command runs, +1 when `keyFn()` — what a command's meaning depends on, never the ticking clock —
+comes out different; `stamp()` adds `step` and a page-load id `board`) and `Remote.follow()` (the phone's: the newest step
+seen, the step it waits for; a state older than the newest is dropped; a new `board` id starts it over, so a reloaded board
+is followed from 0). The generic host checks `m.step` before `onCommand` and answers `{ t:'ack', ok:false, stale:true, step }`
+plus the state; hello, state and ack carry `step`. Every tool that accepts remote actions (grep of `webrtc-pair.js` /
+`remote-channel.js` users) has it in its own vocabulary: **004** (mode, status, Agenda segment, station, board up),
+**010** (the snapshot less the timer's seconds), **087** (the snapshot less the clocks, plus which widget is on top and a
+sequence's step) and **021** (rotation number, running, paused, station count; both the Wi-Fi and the same-browser
+BroadcastChannel remote). A refusal is `{ type:'refused', step, board }` then the snapshot. The phone pages (generic, 004's
+mirror, 010's, 087's, 021's `?remote=1`) send the step they show, grey their controls under "Waiting for step N from the
+board…" and come back when step N arrives; the refused press is named ("Not done…"). 001, 006, 009, 035 and the escape room
+use the channel to move data, not to take commands, and are untouched.
+
+**Decided here, reversible.** (1) On 004, 010, 087 and 021 a command with **no** step is run as before: it comes from a phone
+page cached before v856, which never receives a refusal it could not draw. The generic page (no real tool uses it yet) refuses
+a missing step. (2) Every command that runs moves the step, so a double tap of "+1:00" adds one minute; the second tap is
+refused and the phone waits a moment. (3) The step number is shown only while waiting (Devon's wording, "Waiting for step N").
+
+**062 Present.** The card sat under about 400 px of filters and tabs (AI-300's open design call, now deleted from BACKLOG).
+A Present button (and F) puts `.display-card` alone on the screen through `_shared/stage.js`: type scaled to the screen's
+height (question 44.6 px, choices 28.8 px at 1280x720; never under 24 px), the cut-out map taking the room the rest leaves,
+a drawn skill map sized by `skillRoom()` from the measured heading, question and buttons, and `fitPresent()` stepping a
+`--fit` factor down (toward the 24 px floor) until the card does not scroll, then drawing a skill map smaller if it still
+does (DejaVu ran three questions 5-12 px over before it). Prev / Reveal / Next stay on the card as buttons (Tab, Enter);
+Right/Page Down, Left/Page Up and R are the keyboard and clicker; Esc (in the refused-fullscreen fallback; real fullscreen's
+Esc is the browser's) or "Leave present view (Esc)" leaves, focus back on Present. Nothing is stored. **Not built:** the
+team-tournament scoring buttons are not on the Present card (leave, score, press F again).
+
+**Tests.** `npm run test:remote` 144 assertions, 26/26 mutants (9 new: steps, follow, reload id); `test:remote-pair` 79 (a
+board-side change, states held back and let go newest first, a replayed old command, one with no step, a double tap),
+both fonts. Step sections added to `test:timer`'s `smoke-remote.mjs` (45), `test:command-center-remote-pair` (46),
+`test:class-screen`'s `smoke-remote.mjs` (68) and `test:pe-stations`'s `smoke-pe-remote.mjs` (23). `smoke-projector.mjs`
+(062) 93 in both fonts: all 288 built-ins in Present at 1280x720, 1920x1080 and 1024x768 (24 px, inside their boxes, no
+overlap, no scroll), axe, the keys, the fallback, 360 px. Second-model wording check (Sonnet). Shots:
+`AI_Tools-IMPROVEMENT-SHOTS/AI-319/`. **Not verified:** a real phone, a real projector, Esc in a real (non-headless) fullscreen.
 
 ## AI-313 (selector line code): 116's full-screen map is never smaller than off stage, its labels and tags never touch; 117 "which two" on nearly every sheet and its printed frame whole; 054's opinion hint on figurative roads (the AI-305 verifier's FAIL and two leftovers, MASTER-LIST ML-85, 2026-12-12, v855)
 

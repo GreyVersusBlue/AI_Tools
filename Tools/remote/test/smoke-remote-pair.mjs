@@ -158,7 +158,78 @@ await join.waitForFunction(() => /did not do/.test(document.getElementById('cmdS
 eq(await join.textContent('#cmdStatus'), 'The board did not do: Refused one', 'a command the board refused says so');
 await shot(join, 'phone-pad-connected-375.png', { fullPage: true });
 
-/* ── drop 1: the phone goes silent; the board's heartbeat notices ──── */
+/* ── the step: the board refuses a command meant for another step ───── */
+/* Devon, 2026-12-12: the board enforces the step. The board's state messages
+   are held back here (its RTCDataChannel.send filtered) so the phone stays
+   behind long enough to be seen waiting; then they are let go newest first,
+   so the older one arrives out of order. */
+{
+  await host.evaluate(() => {
+    const orig = RTCDataChannel.prototype.send;
+    window.__held = [];
+    window.__hold = false;
+    RTCDataChannel.prototype.send = function (d) {
+      if (window.__hold && typeof d === 'string' && d.indexOf('"t":"state"') >= 0) { window.__held.push([this, d]); return; }
+      return orig.call(this, d);
+    };
+    window.__release = (reverse) => { const h = window.__held.splice(0); if (reverse) h.reverse(); h.forEach(([c, d]) => orig.call(c, d)); return h.length; };
+  });
+  await join.evaluate(() => {
+    const orig = RTCDataChannel.prototype.send;
+    RTCDataChannel.prototype.send = function (d) { window.__dc = this; return orig.call(this, d); };
+  });
+  const stepBefore = Number(await join.getAttribute('#padCard', 'data-step'));
+  ok(stepBefore > 0, `the phone shows the board's step (${stepBefore})`);
+  eq(await host.evaluate(() => window.remote.step()), stepBefore, 'the same step the board is on');
+  const countBefore = await host.textContent('#count');
+  const ranBefore = (await received(host)).length;
+
+  // the teacher changes the mode at the board; the phone has not heard yet
+  await host.evaluate(() => { window.__hold = true; window.boardMode('groups', false); });
+  await join.click('button[data-cmd="plus"]');
+  await join.waitForFunction(() => !document.getElementById('stepLine').hidden, null, { timeout: 5000 }).catch(() => {});
+  eq((await received(host)).length, ranBefore, 'a command for the step before the board\'s change is refused: nothing ran');
+  eq(await host.textContent('#count'), countBefore, 'and the board did not change');
+  eq(await join.textContent('#stepLine'), `Waiting for step ${stepBefore + 1} from the board…`, 'the phone shows "Waiting for step N"');
+  ok(/^Not done: Add one\. The board had changed since you looked/.test(await join.textContent('#cmdStatus')), 'and says the press was not done');
+  ok(await join.$$eval('#pad button, #pad input, #pad select', els => els.every(e => e.disabled)), 'its pad is greyed out while it waits');
+  await axeClean(join, 'phone, waiting for a step');
+  await at360(join, 'phone, waiting for a step');
+  await shot(join, 'phone-waiting-step-375.png', { fullPage: true });
+
+  // a second change at the board, then both held states arrive newest first
+  await host.evaluate(() => window.boardMode('quiet'));
+  const held = await host.evaluate(() => { window.__hold = false; return window.__release(true); });
+  ok(held >= 2, `two states were held back (${held})`);
+  await join.waitForFunction(() => document.getElementById('stepLine').hidden, null, { timeout: 5000 }).catch(() => {});
+  eq(await join.isVisible('#stepLine'), false, 'the board\'s step arriving ends the wait');
+  ok(await join.$$eval('#pad button', els => els.every(e => !e.disabled)), 'and the pad is live again');
+  await settle(join, 300);
+  eq(await stateOf(join, 'mode'), 'quiet', 'the older state arriving late is not drawn over the newer one');
+  eq(Number(await join.getAttribute('#padCard', 'data-step')), stepBefore + 2, 'the phone is on the board\'s step');
+
+  // an old command replayed on the channel (a stale message) is refused too
+  await join.evaluate((s) => window.__dc.send(JSON.stringify({ t: 'cmd', id: 'plus', step: s })), stepBefore);
+  await join.evaluate(() => window.__dc.send(JSON.stringify({ t: 'cmd', id: 'plus' })));
+  await settle(host, 500);
+  eq((await received(host)).length, ranBefore, 'a replayed command for an old step, and one with no step, run nothing');
+  eq(await host.evaluate(() => window.remote.stats().stale), 3, 'the board counted three refusals');
+
+  // and a press for the step it is on now runs once; a double tap does not run twice
+  await join.evaluate(() => { const b = document.querySelector('button[data-cmd="plus"]'); b.click(); b.click(); });
+  await join.waitForFunction(() => /^Done: Add one/.test(document.getElementById('cmdStatus').textContent), null, { timeout: 5000 }).catch(() => {});
+  await settle(join, 300);
+  eq(await host.textContent('#count'), String(Number(countBefore) + 1), 'a press for the board\'s step runs, and a double tap runs it once');
+  await join.waitForFunction((c) => document.querySelector('#stateList dd[data-key="count"]').textContent === c, String(Number(countBefore) + 1), { timeout: 5000 }).catch(() => {});
+  eq(await join.isVisible('#stepLine'), false, 'and the phone is not left waiting');
+  await join.evaluate((c) => { document.querySelector('button[data-cmd="minus"]').click(); }, countBefore);
+  await join.waitForFunction((c) => document.querySelector('#stateList dd[data-key="count"]').textContent === c, countBefore, { timeout: 5000 }).catch(() => {});
+  eq(await host.textContent('#count'), countBefore, 'the next press goes through once the state is back');
+  await host.evaluate(() => window.boardMode('pairs'));
+  await join.waitForFunction(() => document.querySelector('#stateList dd[data-key="mode"]').textContent === 'pairs', null, { timeout: 5000 }).catch(() => {});
+}
+
+
 await join.evaluate(() => {
   window.__send = RTCDataChannel.prototype.send;
   RTCDataChannel.prototype.send = function () {};
