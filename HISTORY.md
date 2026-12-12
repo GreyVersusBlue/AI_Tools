@@ -52,6 +52,7 @@ the normal force, which equals its weight on a level track", AI-269); 142's noon
   `kit: true` (the button class is `sim-btn`, the wiring is the one `mountPrint` call, the page calls no `PrintKit.preview`),
   two presets each, one page in the preview and Chromium's PDF, light and dark, under both fonts.
 - Not verified: nothing printed on paper; no teacher has used the random margins.
+
 ## AI-303 polish batch ML-85 (selector line code): 033, 049, 072, 130, 131, 132, 133, 136 (2026-12-11, `CACHE_VERSION` v843; no decision numbers)
 
 Verifier findings, each checked against the code first. **Already fixed, nothing changed:** 049's first-save-fails case (`writeMenu`
